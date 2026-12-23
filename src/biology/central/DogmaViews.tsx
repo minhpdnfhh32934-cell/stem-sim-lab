@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
+import { pageCovered } from '@/perf/frames';
 import { cx } from '@/ui/cx';
 import { IconButton } from '@/ui/IconButton';
 import { L, usePublishCard } from '../common';
@@ -133,6 +134,7 @@ export function DogmaStage({
   useEffect(() => {
     if (!st.playing) return;
     const id = window.setInterval(() => {
+      if (pageCovered() || document.hidden) return;
       const s = useDogmaStore.getState();
       if (s.step >= steps - 1) useDogmaStore.setState({ playing: false });
       else useDogmaStore.setState({ step: s.step + 1 });

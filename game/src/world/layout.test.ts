@@ -4,6 +4,7 @@ import { resolveConfig } from '../core/config';
 import { Registry } from '../core/Registry';
 import { bundledContent } from '../content';
 import { routeBetween } from '../game/catalog';
+import { oldPhysicsHall } from '../game/parkedPhysics';
 import { buildContent, type Content, type RawContent } from '../game/content';
 import { BUILT_IN_BEHAVIORS } from '../gameplay/interaction/behaviors';
 import { ItemDefinitionSchema } from '../gameplay/item';
@@ -134,7 +135,9 @@ function addAnnex(
 
 /** Every problem of the bundled content after `breakIt`: P1–P5 and P8, then P6, then P7. */
 function problemsAfter(breakIt: Breaker): string[] {
-  const raw = structuredClone(bundledContent);
+  // The fixtures break the Physics hall as it was (Phase N11 parked it: parkedPhysics.ts); the
+  // shipped wing is checked whole above.
+  const raw = oldPhysicsHall();
   breakIt(raw);
   const c: Content = {
     ...shipped,
@@ -224,7 +227,7 @@ describe('malformed layouts are reported by their rule', () => {
     ],
     [
       'P3a: the fume hood through the ceiling',
-      (raw) => move(raw, 'chemistry-lab', 'fume-hood', [3, 2.4, -3.5]),
+      (raw) => move(raw, 'chemistry-lab', 'fume-hood', [3, 3.4, -3.5]), // 5.5 m high since Phase N1
       'P3a rooms.chemistry-lab.placements.fume-hood',
     ],
     [
@@ -240,19 +243,19 @@ describe('malformed layouts are reported by their rule', () => {
     [
       'P3c: the pendulum pivot above the ceiling',
       (raw) => {
-        itemIn(raw, 'pendulum-stand').pendulum!.pivot = [0, 4.6, 0];
+        itemIn(raw, 'pendulum-stand').pendulum!.pivot = [0, 5.1, 0]; // the corner is 5 m high (Phase N1)
       },
       'P3c rooms.pendulum-bay.placements.pendulum: its pendulum.pivot',
     ],
     [
       'P4: the microscope 100 mm into the bench',
-      (raw) => move(raw, 'biology-lab', 'microscope', [-9.286, 0.8, -3.421]),
+      (raw) => move(raw, 'biology-lab', 'microscope', [-0.9, 0.8, -3.421]),
       'P4 rooms.biology-lab.placements.microscope: overlaps biology-lab/bench',
     ],
     [
       'P4: two balls overlapping by 40 mm',
-      (raw) => move(raw, 'projectile-range', 'ball-2', [-3.83, 0.8, 9.5]),
-      'P4 rooms.projectile-range.placements.ball-1: overlaps projectile-range/ball-2',
+      (raw) => move(raw, 'physics-lab', 'ball-2', [-2.08, 0.8, 5.75]),
+      'P4 rooms.physics-lab.placements.ball-1: overlaps physics-lab/ball-2',
     ],
     [
       'P4: the desk lamp inside the closed PPE cabinet (in front of its open box)',
@@ -367,13 +370,13 @@ describe.each<[string, (raw: RawContent, past: number) => void, string, number]>
   ],
   [
     'P3b: a ceiling light set into the ceiling',
-    (raw, past) => move(raw, 'physics-lab', 'light-1', [-2.5, 4.94 + past, 0]),
+    (raw, past) => move(raw, 'physics-lab', 'light-1', [-2.5, 5.94 + past, 0]), // the 6 m hall (N1)
     'P3b rooms.physics-lab.placements.light-1',
     PANEL_EMBED,
   ],
   [
     'P4: the microscope sunk into the bench',
-    (raw, past) => move(raw, 'biology-lab', 'microscope', [-9.286, 0.9 - past, -3.421]),
+    (raw, past) => move(raw, 'biology-lab', 'microscope', [-0.9, 0.9 - past, -3.421]),
     'P4 rooms.biology-lab.placements.microscope: overlaps biology-lab/bench',
     CONTACT_TOLERANCE,
   ],
@@ -403,6 +406,13 @@ describe('well-formed layouts pass every rule', () => {
       problemsAfter((raw) =>
         addAnnex(raw, [E + T, 0, -1.5], [E + 4, 3, 2.5], { center: 0.5, width: 1, height: 2.1 }),
       ),
+    ).toEqual([]);
+  });
+
+  it('a piece on a shelf has no place in the room until it is taken out: its position is free', () => {
+    // The Charles tube names shelf E2: placed on its bench it would overlap it, and nothing is wrong.
+    expect(
+      problemsAfter((raw) => move(raw, 'waves-optics', 'charles-tube-8', [27, 0.9, 3.65])),
     ).toEqual([]);
   });
 

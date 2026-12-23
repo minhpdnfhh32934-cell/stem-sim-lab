@@ -17,13 +17,18 @@ export interface LoadedInfo {
  */
 export interface SimulationHost {
   load(engineId: string, params: unknown): Promise<LoadedInfo>;
-  /** Requests the next frame. Calls made while one is in flight are merged. */
-  requestFrame(frameSeconds: number, speed: number, paused: boolean): void;
+  /**
+   * Requests the next frame. Calls made while one is in flight are merged. `steps`: engine steps to
+   * run besides the time (the Step button), whatever the engine's own step is.
+   */
+  requestFrame(frameSeconds: number, speed: number, paused: boolean, steps?: number): void;
   onFrame(cb: (frame: Frame) => void): () => void;
   onError(cb: (error: HostError) => void): () => void;
   reset(params: unknown): void;
   input(msg: EngineInput): void;
   seek(state: Float64Array, t: number): void;
+  /** Keeps the run at this shown state: play still on its way is dropped, the engine goes back. */
+  hold(state: Float64Array, t: number): void;
   dispose(): void;
 }
 
@@ -52,9 +57,9 @@ export class InProcessHost implements SimulationHost {
     return { stateSize: engine.stateSize, dt: engine.dt };
   }
 
-  requestFrame(frameSeconds: number, speed: number, paused: boolean): void {
+  requestFrame(frameSeconds: number, speed: number, paused: boolean, steps = 0): void {
     if (!this.runner) return;
-    const out = this.runner.frame(frameSeconds, speed, paused);
+    const out = this.runner.frame(frameSeconds, speed, paused, steps);
     if ('code' in out) this.errors.emit(out);
     else this.frames.emit(out);
   }
@@ -74,6 +79,9 @@ export class InProcessHost implements SimulationHost {
   seek(state: Float64Array, t: number): void {
     this.runner?.seek(state, t);
   }
+  hold(): void {
+    // Every ask is answered at once: nothing is ever on its way.
+  }
   dispose(): void {
     this.runner = undefined;
   }
@@ -86,9 +94,14 @@ export class WorkerHost implements SimulationHost {
   private pending = new Map<number, (info: LoadedInfo) => void>();
   private nextRequest = 1;
   private seq = 0;
-  private inFlight = false;
+  /** Frames with a lower `seq` were asked for before the last seek or reset: another run's moment. */
+  private staleBelow = 0;
+  /** Whether the ask in flight moves the run (a paused frame does not); undefined when none is. */
+  private inFlight: boolean | undefined;
   private loaded = false;
-  private queued: { frameSeconds: number; speed: number; paused: boolean } | undefined;
+  /** Merged time and steps waiting for the answer in flight; whether a paused frame is owed after. */
+  private queued: { frameSeconds: number; speed: number; steps: number } | undefined;
+  private pausedQueued = false;
 
   constructor() {
     this.worker = new Worker(new URL('./sim.worker.ts', import.meta.url), { type: 'module' });
@@ -113,19 +126,34 @@ export class WorkerHost implements SimulationHost {
         return;
       }
       case 'frame': {
-        this.inFlight = false;
-        this.frames.emit(msg.frame);
-        const q = this.queued;
-        if (q) {
-          this.queued = undefined;
-          this.requestFrame(q.frameSeconds, q.speed, q.paused);
-        }
+        this.inFlight = undefined;
+        if (msg.seq >= this.staleBelow) this.frames.emit(msg.frame);
+        this.sendQueued();
         return;
       }
-      case 'error':
-        this.inFlight = false;
-        this.errors.emit(msg.error);
+      case 'error': {
+        // One ask is in flight at a time, the last one sent: before a seek or reset, another run's.
+        const stale = this.inFlight !== undefined && this.seq < this.staleBelow;
+        this.inFlight = undefined;
+        if (!stale) {
+          // The run stops here: time that waited must not run on after it.
+          this.queued = undefined;
+          this.errors.emit(msg.error);
+        }
+        this.sendQueued();
         return;
+      }
+    }
+  }
+
+  private sendQueued(): void {
+    const q = this.queued;
+    if (q) {
+      this.queued = undefined;
+      this.requestFrame(q.frameSeconds, q.speed, false, q.steps);
+    } else if (this.pausedQueued) {
+      this.pausedQueued = false;
+      this.requestFrame(0, 1, true);
     }
   }
 
@@ -137,17 +165,24 @@ export class WorkerHost implements SimulationHost {
     });
   }
 
-  requestFrame(frameSeconds: number, speed: number, paused: boolean): void {
+  requestFrame(frameSeconds: number, speed: number, paused: boolean, steps = 0): void {
     // Frames requested before the engine has loaded would be dropped by the worker.
     if (!this.loaded) return;
-    if (this.inFlight) {
-      // Backpressure: merge elapsed time instead of queueing many frames.
-      const prev = this.queued?.frameSeconds ?? 0;
-      this.queued = { frameSeconds: prev + frameSeconds, speed, paused };
+    if (this.inFlight !== undefined) {
+      // Backpressure: merge elapsed time instead of queueing many frames. A paused ask waits behind
+      // it: it must not replace a Step, nor add its seconds to one.
+      if (paused) this.pausedQueued = true;
+      else {
+        const { frameSeconds: seconds, steps: before } = this.queued ?? {
+          frameSeconds: 0,
+          steps: 0,
+        };
+        this.queued = { frameSeconds: seconds + frameSeconds, speed, steps: before + steps };
+      }
       return;
     }
-    this.inFlight = true;
-    this.send({ type: 'frame', seq: ++this.seq, frameSeconds, speed, paused });
+    this.inFlight = !paused && (frameSeconds > 0 || steps > 0);
+    this.send({ type: 'frame', seq: ++this.seq, frameSeconds, speed, paused, steps });
   }
 
   onFrame(cb: (frame: Frame) => void) {
@@ -156,16 +191,26 @@ export class WorkerHost implements SimulationHost {
   onError(cb: (error: HostError) => void) {
     return this.errors.add(cb);
   }
-  reset(params: unknown): void {
+  /** From here on the worker's answers are another moment's: what waits goes, the rest is dropped. */
+  private dropAsks(): void {
     this.queued = undefined;
+    this.pausedQueued = false;
+    this.staleBelow = this.seq + 1;
+  }
+  reset(params: unknown): void {
+    this.dropAsks();
     this.send({ type: 'reset', params });
   }
   input(msg: EngineInput): void {
     this.send({ type: 'input', msg });
   }
   seek(state: Float64Array, t: number): void {
-    this.queued = undefined;
+    this.dropAsks();
     this.send({ type: 'seek', t, state });
+  }
+  hold(state: Float64Array, t: number): void {
+    const q = this.queued;
+    if (this.inFlight || (q && q.frameSeconds + q.steps > 0)) this.seek(state, t);
   }
   dispose(): void {
     this.worker.terminate();

@@ -4,17 +4,23 @@
  * engine state as the canvas; while it is shown this keeps the engine running (the canvas, which
  * normally drives it, is not mounted).
  */
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import { useWorkspaceStore } from '@/app/workspaceStore';
 import type { Bio3DLesson } from '@/biology/view3d/prefs';
 import { useShow3d } from '@/biology/view3d/support';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
+import { cancelFrame, requestFrame } from '@/perf/frames';
 import type { PhysicsScene } from '@/physics/types';
+import { SceneExplanation } from './SceneExplanation';
+import { frameMeter } from '@/ui/three/loop';
 import { sim } from './runtime';
 import { StageCanvas } from './StageCanvas';
+import { StageSkeleton } from './StageSkeleton';
 
 /**
- * Advances the engine every animation frame (what `StageCanvas`'s loop does, minus drawing) while
- * the run plays or a frame is owed; paused, it sleeps until the runtime wakes it (#402).
+ * Advances the engine at most 60 times a second (what `StageCanvas`'s loop does, minus drawing) while
+ * the run plays or a frame is owed; paused, it sleeps until the runtime wakes it (#402). While it
+ * plays, its frames are measured like any 3D view's: too slow, and the overload ladder steps in.
  */
 function useEngineClock(on: boolean): void {
   useEffect(() => {
@@ -22,21 +28,26 @@ function useEngineClock(on: boolean): void {
     // -1: just (re)started, the first frame only reads the clock (as in `StageCanvas`).
     let last = -1;
     let raf = 0;
+    const meter = frameMeter();
     const loop = (now: number) => {
-      sim.tick(last < 0 ? 0 : (now - last) / 1000);
+      const dt = last < 0 ? 0 : (now - last) / 1000;
       last = now;
-      raf = sim.awake ? requestAnimationFrame(loop) : 0;
+      if (useWorkspaceStore.getState().playing) meter.frame(now, dt);
+      else meter.stop();
+      sim.tick(dt);
+      raf = sim.awake ? requestFrame(loop) : 0;
     };
     const wake = () => {
       if (raf) return;
       last = -1;
-      raf = requestAnimationFrame(loop);
+      raf = requestFrame(loop);
     };
     wake();
     const off = sim.onWake(wake);
     return () => {
       off();
-      cancelAnimationFrame(raf);
+      cancelFrame(raf);
+      meter.stop();
     };
   }, [on]);
 }
@@ -48,17 +59,24 @@ export function SceneStage({ scene }: { scene: PhysicsScene }) {
   const View3D = scene.view3d;
   const on = View3D !== undefined && show3d;
   useEngineClock(on);
-  if (!View3D) return <StageCanvas scene={scene} />;
-  return on ? (
-    <Suspense fallback={null}>
-      <View3D />
-    </Suspense>
-  ) : (
+  const [covered, setCovered] = useState({ right: 0, bottom: 0 });
+  return (
     <>
-      <StageCanvas scene={scene} />
-      <div className="stage__view-switch">
-        <Bio3DToolbar lesson={lesson} />
-      </div>
+      {!View3D ? (
+        <StageCanvas scene={scene} insetRight={covered.right} insetBottom={covered.bottom} />
+      ) : on ? (
+        <Suspense fallback={<StageSkeleton />}>
+          <View3D />
+        </Suspense>
+      ) : (
+        <>
+          <StageCanvas scene={scene} insetRight={covered.right} insetBottom={covered.bottom} />
+          <div className="stage__view-switch">
+            <Bio3DToolbar lesson={lesson} />
+          </div>
+        </>
+      )}
+      <SceneExplanation scene={scene} onCover={setCovered} />
     </>
   );
 }

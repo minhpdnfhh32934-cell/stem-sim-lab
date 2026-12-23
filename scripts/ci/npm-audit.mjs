@@ -1,7 +1,7 @@
 // npm audit for CI (security.yml): fails on any high or critical advisory except the reviewed
 // ones listed in .github/npm-audit-allow.json (id, package, reason, date). npm audit has no
 // ignore list of its own. An allowed advisory that npm no longer reports prints a warning: its
-// entry should then be removed.
+// entry should then be removed. Both lock files are read: the app's and the SimLab 3D game's.
 // Usage: node scripts/ci/npm-audit.mjs
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -40,22 +40,47 @@ export function check(report, allow) {
   };
 }
 
-function main() {
-  const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-  const allow = JSON.parse(readFileSync(resolve(root, '.github/npm-audit-allow.json'), 'utf8'));
+/**
+ * The advisories of one folder's `npm audit --json`. A report without them (npm's `{ error }`, an
+ * empty output) is no clean report: null, and the check fails.
+ */
+export function vulnerabilitiesOf(report) {
+  const v = report && typeof report === 'object' && !report.error ? report.vulnerabilities : null;
+  return v && typeof v === 'object' && !Array.isArray(v) ? v : null;
+}
+
+/** The folders with a lock file of their own: the app and the SimLab 3D game (`game/`). */
+const FOLDERS = ['.', 'game'];
+
+/** `npm audit --json` of one folder (its lock file is enough: nothing needs to be installed). */
+function audit(cwd) {
   const run = spawnSync('npm', ['audit', '--json'], {
-    cwd: root,
+    cwd,
     encoding: 'utf8',
     shell: process.platform === 'win32',
     maxBuffer: 64 * 1024 * 1024,
   });
-  let report;
+  let found = null;
   try {
-    report = JSON.parse(run.stdout);
+    found = vulnerabilitiesOf(JSON.parse(run.stdout));
   } catch {
-    console.error(`npm audit gave no report (exit ${String(run.status)}):\n${run.stderr}`);
-    process.exit(1);
+    // not JSON: no report
   }
+  if (found) return found;
+  console.error(
+    `npm audit gave no report in ${cwd} (exit ${String(run.status)}):\n${run.stdout}\n${run.stderr}`,
+  );
+  process.exit(1);
+}
+
+function main() {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+  const allow = JSON.parse(readFileSync(resolve(root, '.github/npm-audit-allow.json'), 'utf8'));
+  // One report for both folders, so an allowed advisory is stale only when neither reports it.
+  const report = { vulnerabilities: {} };
+  for (const folder of FOLDERS)
+    for (const [pkg, v] of Object.entries(audit(resolve(root, folder))))
+      report.vulnerabilities[folder === '.' ? pkg : `${folder}/${pkg}`] = v;
   const r = check(report, allow);
   for (const a of r.allowed) console.log(`allowed (reviewed): ${a.id} ${a.package} — ${a.title}`);
   for (const id of r.stale)

@@ -1,6 +1,7 @@
 import { Disposables } from '../../core/EventBus';
 import type { GameSystem } from '../../core/SystemRunner';
 import type { Game } from '../../game/Game';
+import { SUBJECTS, subjectsOf } from '../../game/progressSummary';
 import type { CharacterDefinition } from '../../gameplay/character';
 import {
   CommandSchema,
@@ -23,8 +24,10 @@ import {
 import { z } from 'zod';
 import { BURNING_KEY } from '../../gameplay/fire/FireSystem';
 import { CIRCUIT_KEY } from '../../gameplay/circuit/CircuitSystem';
+import { SAVE_VERSION } from '../../persistence/saveData';
 
 import { doingOf } from './doing';
+import { encodeStumble } from '../../multiplayer/stumbleWire';
 import { EMBEDDED, SIMLAB_ROOMS_ORIGIN } from './simlabHost';
 
 const SHARED = new Set<string>(SHARED_STATE_KEYS);
@@ -69,6 +72,8 @@ const IDLE_RELEASE_S = 60;
 const POSE_KEEP_S = 1;
 /** A person of the world this game drives is sent this often (a second). */
 const NPC_HZ = 8;
+/** A round-trip probe unanswered this long (ms) is given up (dropped, or sent to a server left). */
+const PING_GIVE_UP_MS = 10_000;
 
 /**
  * The browser's side of LAN rooms (Phase M): talks to the room server on the server that served
@@ -99,6 +104,8 @@ export class LanRooms implements GameSystem {
   /** The connection to the room server dropped: no rooms until the page reloads. */
   lost = false;
   private source: EventSource | null = null;
+  /** Streams asked for: a connect given up for a newer one opens none. */
+  private connections = 0;
   /** This connection's name in the POSTs (the stream's `hello`). */
   private clientId: string | null = null;
   /**
@@ -207,6 +214,7 @@ export class LanRooms implements GameSystem {
    * connection; dropped after that, the rooms are lost until a reload.
    */
   private async connect(): Promise<void> {
+    const connection = ++this.connections;
     const base = this.base();
     try {
       const answer = await fetch(`${base}/hello`);
@@ -214,11 +222,14 @@ export class LanRooms implements GameSystem {
     } catch {
       return; // no server at all (the page from a file)
     }
+    // Given up meanwhile (another server chosen, the game closed): no stream of its own.
+    if (connection !== this.connections) return;
     const source = new EventSource(`${base}/events`);
     this.source = source;
     let hello: () => void = () => undefined;
     const said = new Promise<void>((resolve) => (hello = resolve));
     source.addEventListener('hello', (event) => {
+      if (this.source !== source) return; // a stream given up: not this game's connection
       const id = (JSON.parse((event as MessageEvent<string>).data) as { id?: unknown }).id;
       if (typeof id !== 'string') return;
       this.clientId = id;
@@ -228,6 +239,7 @@ export class LanRooms implements GameSystem {
       hello();
     });
     source.onmessage = (event: MessageEvent<string>) => {
+      if (this.source !== source) return;
       let data: unknown;
       try {
         data = JSON.parse(event.data);
@@ -240,7 +252,7 @@ export class LanRooms implements GameSystem {
       source.addEventListener('error', () => resolve()),
     );
     await Promise.race([said, failed]);
-    source.onerror = () => {
+    const dropped = () => {
       source.close(); // no reconnecting: a new stream would be a new player, out of the room
       if (this.source !== source) return; // one this game closed itself
       if (this.at !== null) {
@@ -259,6 +271,10 @@ export class LanRooms implements GameSystem {
       this.game.peers.left();
       this.changed();
     };
+    source.onerror = dropped;
+    // Failed before its hello, for good (an error status: another computer's server gone, this
+    // page's server answers 404): the browser tells no more, so it is taken up now.
+    if (this.source === source && source.readyState === EventSource.CLOSED) dropped();
   }
 
   update(dt: number): void {
@@ -271,6 +287,7 @@ export class LanRooms implements GameSystem {
     if (!peers.room) return;
     // Every 2 s, a probe: its round trip (up as a POST, back on the stream) is what moves take.
     this.pingClock += dt;
+    if (this.ping && performance.now() - this.ping.at > PING_GIVE_UP_MS) this.ping = null;
     if (this.pingClock >= 2 && this.ping === null) {
       this.pingClock = 0;
       this.ping = { n: ++this.pings, at: performance.now() };
@@ -311,9 +328,11 @@ export class LanRooms implements GameSystem {
               }),
               act: this.game.actions.current?.sequence.id ?? null,
               doing: doingOf(this.game),
+              ...(player.stumble && { stumble: encodeStumble(player.stumble, o) }),
             }
           : null;
-      const key = JSON.stringify(pose);
+      // A stumble's `t` runs on by itself: only its start (or the keep-alive) is sent anew.
+      const key = JSON.stringify(pose, (k, v: unknown) => (k === 't' && pose?.stumble ? 0 : v));
       if (key !== this.last || this.keepClock >= POSE_KEEP_S) {
         this.last = key;
         this.keepClock = 0;
@@ -340,6 +359,7 @@ export class LanRooms implements GameSystem {
   }
 
   dispose(): void {
+    this.connections++; // a connect under way opens no stream now
     this.subscriptions.dispose();
     this.listeners.clear();
     if (this.game.peers.room) this.send({ t: 'leave' });
@@ -356,11 +376,19 @@ export class LanRooms implements GameSystem {
     this.send({ t: 'list' });
   }
 
+  /** What games must have alike to share a room: the save version, then a bit per open subject. */
+  private get content(): number {
+    const open = subjectsOf(this.game.content);
+    return open.reduce((n, subject) => n + 2 ** SUBJECTS.indexOf(subject), SAVE_VERSION * 8);
+  }
+
   /** A new room, always on this page's server (this computer's). */
   create(room: string, player: string, character: CharacterDefinition): void {
     this.refusal = null;
     this.sentCharacter = character;
-    void this.use(null).then(() => this.send({ t: 'create', room, player, character }));
+    void this.use(null).then(() =>
+      this.send({ t: 'create', room, player, character, content: this.content }),
+    );
   }
 
   /** Into a room: on the server it is on (another computer's, through this one's). */
@@ -369,7 +397,9 @@ export class LanRooms implements GameSystem {
     this.sentCharacter = character;
     const id = roomId.trim().toUpperCase();
     const at = this.rooms.find((room) => room.id === id)?.at ?? null;
-    void this.use(at).then(() => this.send({ t: 'join', roomId, player, character }));
+    void this.use(at).then(() =>
+      this.send({ t: 'join', roomId, player, character, content: this.content }),
+    );
   }
 
   /** The stream to `at`'s server (null: this page's), opened anew if it goes elsewhere now. */
@@ -575,7 +605,11 @@ export class LanRooms implements GameSystem {
               answer: b.answer,
             };
       this.boardSent = b.version;
-      const say = npcs.talkingWith?.id === id ? (npcs.say?.text.slice(0, 600) ?? null) : null;
+      // A personal line (a test's score) stays with the player it is said to.
+      const say =
+        npcs.talkingWith?.id === id && !npcs.script?.personal
+          ? (npcs.say?.text.slice(0, 600) ?? null)
+          : null;
       const shared = RoomEventSchema.safeParse({ k: 'npc', npc: id, view: snapshot, say, board });
       if (shared.success) this.event(shared.data);
     }

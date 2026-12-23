@@ -36,6 +36,9 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      # Hand and arm control by webcam: checks the pinned MediaPipe models (size, SHA-256) on every
+      # push; the build copies them into dist/.
+      - run: npm run fetch-models
       - run: npm run build
 
   e2e:
@@ -51,6 +54,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      # The hand-camera spec runs the real MediaPipe worker: its two models (git-ignored).
+      - run: npm run fetch-models
       # The 3D specs draw WebGL in software (SwiftShader) on this CPU, so their frame times
       # depend on it: the @perf test's numbers are compared per CPU model.
       - run: grep -m1 'model name' /proc/cpuinfo; nproc

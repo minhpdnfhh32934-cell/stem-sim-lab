@@ -87,7 +87,8 @@ const bookshelf: PropBuilder = ([w = 0, h = 0, d = 0]) => {
 
 /**
  * A whiteboard on the wall (its back at −z): a white board in a slim steel frame over a steel
- * marker tray along its bottom. Blank: nothing is written on it.
+ * marker tray along its bottom. Blank: nothing is written on it. Its face is lit (`board-face`,
+ * Phú 2026-11-30: the teacher's board clearly seen), over a backing panel that is the body.
  */
 const whiteboard: PropBuilder = ([w = 0, h = 0, d = 0]) => {
   const [bottom, top, back] = [-h / 2, h / 2, -d / 2];
@@ -95,8 +96,10 @@ const whiteboard: PropBuilder = ([w = 0, h = 0, d = 0]) => {
   const deep = Math.min(0.022, d); // the frame's depth off the wall
   const tray = Math.min(0.035, h / 10);
   const y0 = bottom + tray; // the frame's bottom, on the tray
+  const face = back + deep - 0.006; // the writing face (gameplay/npc/board.ts writes 1 mm over it)
   return [
-    part('body', false, [span(-w / 2 + f, y0 + f, back, w / 2 - f, top - f, back + deep - 0.006)]),
+    part('body', false, [span(-w / 2 + f, y0 + f, back, w / 2 - f, top - f, back + 0.004)]),
+    part('board-face', false, [span(-w / 2 + f, y0 + f, back + 0.004, w / 2 - f, top - f, face)]),
     part('steel', false, [
       span(-w / 2, top - f, back, w / 2, top, back + deep),
       span(-w / 2, y0, back, w / 2, y0 + f, back + deep),

@@ -1,3 +1,4 @@
+import type { LocalizedText } from '@/core/data/dataset';
 import type { Params } from '../types';
 
 /**
@@ -27,6 +28,17 @@ export const FLUIDS: readonly Fluid[] = [AIR, WATER];
 
 /** Range of Reynolds numbers where a smooth sphere's C_d stays close to constant (FLD-2). */
 export const RE_CONSTANT_CD: readonly [number, number] = [1e3, 2e5];
+
+/** The note for a Reynolds number (at the terminal speed) outside that range; null inside it (or when Re is unknown). */
+export function reynoldsWarning(re: number): LocalizedText | null {
+  const [low, high] = RE_CONSTANT_CD;
+  if (!(re < low || re > high)) return null;
+  // The limit it passes, not Re itself: 200 000,45 would be printed as the limit.
+  return {
+    vi: `Số Reynolds ở tốc độ giới hạn ${re > high ? 'lớn hơn 2·10⁵' : 'nhỏ hơn 10³'}, ngoài khoảng 10³ – 2·10⁵: hệ số cản thực của quả cầu khác hằng số, kết quả chỉ gần đúng.`,
+    en: `The Reynolds number at the terminal speed is ${re > high ? 'above 2·10⁵' : 'below 10³'}, outside 10³ – 2·10⁵: the sphere’s real drag coefficient is not constant there, so the result is approximate.`,
+  };
+}
 
 /** Density (kg/m³) above which the fluid counts as a liquid (gases at ordinary pressure are far below it). */
 export const LIQUID_RHO = 100;

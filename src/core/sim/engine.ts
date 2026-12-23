@@ -4,8 +4,8 @@
  */
 export type EngineInput =
   | { kind: 'dragStart'; body: number; x: number; y: number }
-  | { kind: 'dragMove'; x: number; y: number }
-  | { kind: 'dragEnd' }
+  | { kind: 'dragMove'; body: number; x: number; y: number }
+  | { kind: 'dragEnd'; body: number }
   | { kind: 'setParam'; name: string; value: number };
 
 export interface EngineDiagnostics {

@@ -20,7 +20,11 @@ export interface Tracking {
   materials: () => Set<number>;
 }
 
-export function testKit(tier: QualityTier = 'medium', maxParticles = 4000) {
+export function testKit(
+  tier: QualityTier = 'medium',
+  maxParticles = 4000,
+  token: (name: string) => string = () => '#808080',
+) {
   const geo = vi.spyOn(THREE.BufferGeometry.prototype, 'dispose');
   const mat = vi.spyOn(THREE.Material.prototype, 'dispose');
   const track: Tracking = {
@@ -32,7 +36,7 @@ export function testKit(tier: QualityTier = 'medium', maxParticles = 4000) {
     tier,
     segments: tier === 'high' ? 24 : tier === 'medium' ? 16 : 8,
     maxParticles,
-    token: () => '#808080',
+    token,
   });
   return { kit, track, start };
 }

@@ -111,6 +111,17 @@ export class World {
     return this.neighbours[this.neighbourIndex(sceneId)]?.rooms ?? [];
   }
 
+  /** A resident room (the current scene's or a neighbour's) as the world has it: session frame. */
+  room(roomId: string): RoomDefinition | undefined {
+    const own = this.rooms.find((r) => r.id === roomId);
+    if (own) return own;
+    for (const n of this.neighbours) {
+      const found = n.rooms.find((r) => r.id === roomId);
+      if (found) return found;
+    }
+    return undefined;
+  }
+
   /** Whether room `roomId` is the current scene's or a resident neighbour's. */
   hasRoom(roomId: string): boolean {
     return (

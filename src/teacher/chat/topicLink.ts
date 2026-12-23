@@ -4,7 +4,7 @@
  * chat offers "Xem mô phỏng: Nguyên phân". Found by plain text matching on the catalog, never
  * chosen by the AI; every number in the simulation still comes from its engine.
  */
-import { CATALOG, normalizeForSearch } from '@/app/catalog';
+import { CATALOG, normalizeForSearch, subSims } from '@/app/catalog';
 import { translate, type Locale } from '@/app/i18n';
 import { SUBJECTS } from '@/app/workspaceStore';
 
@@ -54,31 +54,43 @@ function sameWord(said: Word, title: Word): boolean {
   return said.accented ? said.exact === title.exact : said.folded === title.folded;
 }
 
-/** Whole-word phrase match (so "phân" alone never matches "nguyên phân"). */
-function containsPhrase(haystack: readonly Word[], phrase: readonly Word[]): boolean {
+/**
+ * Whole-word phrase match (so "phân" alone never matches "nguyên phân"). A very short name needs
+ * its accents typed: "tăng do g" does not mean "đo g".
+ */
+function containsPhrase(haystack: readonly Word[], phrase: readonly Word[], short: boolean) {
   if (phrase.length === 0) return false;
+  const same = short ? (a: Word, b: Word) => a.exact === b.exact : sameWord;
   for (let i = 0; i + phrase.length <= haystack.length; i++) {
-    if (phrase.every((w, j) => sameWord(haystack[i + j] as Word, w))) return true;
+    if (phrase.every((w, j) => same(haystack[i + j] as Word, w))) return true;
   }
   return false;
 }
 
-/** The best available topic named in `text`: the longest title found wins. */
+/** The best available topic (or simulation of a lesson's row, #454) named in `text`: the longest name wins. */
 export function topicForText(text: string, locale: Locale): TopicLink | null {
   const haystack = wordsOf(text);
   let best: TopicLink | null = null;
   let bestLength = 0;
+  const consider = (link: TopicLink, name: string) => {
+    const phrase = wordsOf(name);
+    const length = phrase.reduce((n, w) => n + w.folded.length, 0);
+    if (length > bestLength && containsPhrase(haystack, phrase, length < 4)) {
+      best = link;
+      bestLength = length;
+    }
+  };
   for (const subject of SUBJECTS) {
     for (const chapter of CATALOG[subject]) {
       for (const topic of chapter.topics) {
         if (topic.status !== 'available') continue;
         const title = translate(locale, topic.titleKey);
         // "Con lắc đơn", "Định luật Hardy–Weinberg": the title without brackets and dashes.
-        const phrase = wordsOf(title.replace(/\(.*?\)/g, ' '));
-        const length = phrase.reduce((n, w) => n + w.folded.length, 0);
-        if (length >= 4 && length > bestLength && containsPhrase(haystack, phrase)) {
-          best = { id: topic.id, title };
-          bestLength = length;
+        consider({ id: topic.id, title }, title.replace(/\(.*?\)/g, ' '));
+        for (const sub of subSims(topic.id)) {
+          const link = { id: sub.id, title: translate(locale, sub.titleKey) };
+          for (const name of [link.title, ...translate(locale, sub.wordsKey).split(', ')])
+            consider(link, name);
         }
       }
     }

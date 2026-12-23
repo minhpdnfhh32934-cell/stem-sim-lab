@@ -10,6 +10,7 @@
   },
   "requiredEquipment": ["air-track-pulley"],
   "model": "dynamics.air-track-cart",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "hangingMass",
@@ -180,7 +181,12 @@
     "cardLength": 0.1,
     "gateA": 0.2,
     "travel": 1.2,
-    "dropHeight": 0.8
+    "dropHeight": 0.8,
+    "tilt": 0,
+    "gateAOffset": 0,
+    "gateALead": 1,
+    "gateBLead": 1,
+    "hangerFree": 1
   },
   "inputs": {
     "launchSpeed": {
@@ -231,7 +237,8 @@
       },
       "symbol": "s",
       "unit": "m",
-      "variable": "distance"
+      "variable": "distance",
+      "instrument": "motion-sensor"
     },
     {
       "id": "speed",
@@ -241,7 +248,8 @@
       },
       "symbol": "v",
       "unit": "m/s",
-      "variable": "speed"
+      "variable": "speed",
+      "instrument": "motion-sensor"
     },
     {
       "id": "labTime",
@@ -265,7 +273,8 @@
       "unit": "s",
       "variable": "blockedA",
       "reduce": "final",
-      "theory": "blockedA"
+      "theory": "blockedA",
+      "instrument": "timer"
     },
     {
       "id": "blockedB",
@@ -277,7 +286,8 @@
       "unit": "s",
       "variable": "blockedB",
       "reduce": "final",
-      "theory": "blockedB"
+      "theory": "blockedB",
+      "instrument": "timer"
     },
     {
       "id": "timeAB",
@@ -289,7 +299,8 @@
       "unit": "s",
       "variable": "timeAB",
       "reduce": "final",
-      "theory": "timeAB"
+      "theory": "timeAB",
+      "instrument": "timer"
     },
     {
       "id": "speedA",
@@ -301,7 +312,8 @@
       "unit": "m/s",
       "variable": "speedA",
       "reduce": "final",
-      "theory": "speedA"
+      "theory": "speedA",
+      "instrument": "timer"
     },
     {
       "id": "speedB",
@@ -313,7 +325,8 @@
       "unit": "m/s",
       "variable": "speedB",
       "reduce": "final",
-      "theory": "speedB"
+      "theory": "speedB",
+      "instrument": "timer"
     },
     {
       "id": "averageSpeed",
@@ -325,7 +338,8 @@
       "unit": "m/s",
       "variable": "averageSpeed",
       "reduce": "final",
-      "theory": "averageSpeed"
+      "theory": "averageSpeed",
+      "instrument": "timer"
     },
     {
       "id": "measuredAcceleration",
@@ -337,7 +351,8 @@
       "unit": "m/s²",
       "variable": "measuredAcceleration",
       "reduce": "final",
-      "theory": "measuredAcceleration"
+      "theory": "measuredAcceleration",
+      "instrument": "timer"
     },
     {
       "id": "force",
@@ -373,7 +388,8 @@
       "unit": "N",
       "variable": "tension",
       "reduce": "final",
-      "theory": "tension"
+      "theory": "tension",
+      "instrument": "timer"
     },
     {
       "id": "acceleration",
@@ -385,7 +401,8 @@
       "unit": "m/s²",
       "variable": "acceleration",
       "reduce": "final",
-      "theory": "acceleration"
+      "theory": "acceleration",
+      "instrument": "timer"
     }
   ],
   "instruments": [
@@ -495,32 +512,43 @@
       }
     },
     {
-      "id": "mass",
-      "instruction": "Set the hanging mass with its dial: none for uniform motion, 5–20 g for Newton's second law.",
+      "id": "assemble",
+      "instruction": "Assemble the air track: its levelling foot, the blower and hose, the glider, the pulley and string, both light gates and the timer.",
       "vi": {
-        "instruction": "Đặt quả nặng treo bằng núm xoay của nó: không treo cho chuyển động thẳng đều, 5–20 g cho định luật II Newton."
+        "instruction": "Lắp đệm khí: chân vít cân bằng, máy thổi khí và ống dẫn, xe trượt, ròng rọc và dây, hai cổng quang và đồng hồ."
       },
       "done": {
-        "kind": "adjusted",
-        "parameter": "hangingMass"
+        "kind": "setup",
+        "step": "timer"
+      }
+    },
+    {
+      "id": "level",
+      "instruction": "Aim at the levelling screw foot; press G until the bubble is centred.",
+      "vi": {
+        "instruction": "Nhắm chân vít cân bằng, nhấn G cho tới khi bọt thủy ở giữa."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "level"
       }
     },
     {
       "id": "gate",
-      "instruction": "Set how far along the track light gate B stands.",
+      "instruction": "Hold the left mouse button on light gate B and drag it to x_B (0.4–0.7 m).",
       "vi": {
-        "instruction": "Đặt vị trí của cổng quang điện B trên máng."
+        "instruction": "Giữ chuột trái vào cổng quang B, kéo tới x_B (0,4–0,7 m)."
       },
       "done": {
-        "kind": "adjusted",
-        "parameter": "gateB"
+        "kind": "setup",
+        "step": "gate-b-position"
       }
     },
     {
       "id": "run",
-      "instruction": "Press RUN: watch the glider pass the two gates and the timer's lamps.",
+      "instruction": "Hold the left mouse button on the glider, drag it back to the launcher, release.",
       "vi": {
-        "instruction": "Nhấn CHẠY: quan sát xe đi qua hai cổng và các đèn của đồng hồ."
+        "instruction": "Giữ chuột trái vào xe trượt, kéo về sát bộ phóng rồi thả chuột."
       },
       "done": {
         "kind": "completed"
@@ -528,9 +556,9 @@
     },
     {
       "id": "results",
-      "instruction": "Read v_A, v_B and the acceleration on the results monitor: equal speeds when it coasts, and a against F/(M + m) when pulled.",
+      "instruction": "Press E on the digital timer: read v_A, v_B and a.",
       "vi": {
-        "instruction": "Đọc v_A, v_B và gia tốc trên màn hình kết quả: hai tốc độ bằng nhau khi xe tự chạy, và so sánh a với F/(M + m) khi xe được kéo."
+        "instruction": "Nhấn E vào đồng hồ đo thời gian hiện số: đọc v_A, v_B và a."
       },
       "done": {
         "kind": "viewed"
@@ -538,12 +566,73 @@
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change the hanging or glider mass and run again to add a point to the analysis.",
+      "instruction": "Press E on the glider to steady it; change the hanging mass, then run again.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, đổi khối lượng quả nặng hoặc khối lượng xe rồi chạy lại để thêm một điểm vào đồ thị phân tích."
+        "instruction": "Nhấn E vào xe trượt để giữ yên; đổi khối lượng treo, rồi chạy lại."
       },
       "done": {
         "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "masses",
+      "phase": "setup",
+      "text": "Settings: m is everything hung — the 5 g hanger plus each 5 g rider (up to 20 g). M is the glider plus its slotted pairs.",
+      "vi": {
+        "text": "Cài đặt: m là tổng mọi thứ được treo — móc treo 5 g cộng mỗi quả nặng 5 g (tối đa 20 g). M là xe cộng các cặp quả nặng có rãnh."
+      }
+    },
+    {
+      "id": "timer",
+      "phase": "setup",
+      "text": "Optional: G on the digital timer's switch changes its resolution d_t.",
+      "vi": {
+        "text": "Tùy chọn: nhấn G vào núm của đồng hồ đo thời gian hiện số để đổi độ phân giải d_t."
+      }
+    },
+    {
+      "id": "start",
+      "phase": "setup",
+      "milestone": "completed",
+      "text": "Start: hold the left mouse button on the glider, drag it back to the launcher, release. Watch it pass gates A and B (a few seconds).",
+      "vi": {
+        "text": "Bắt đầu: giữ chuột trái vào xe trượt, kéo về sát bộ phóng rồi thả chuột. Xem xe đi qua cổng A và B (vài giây)."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "run",
+      "milestone": "viewed",
+      "text": "See the result: aim at the digital timer and press E.",
+      "vi": {
+        "text": "Xem kết quả: nhắm đồng hồ đo thời gian hiện số, nhấn E."
+      }
+    },
+    {
+      "id": "values",
+      "phase": "results",
+      "text": "Read v_A and v_B, then a from the gates and F/(M + m) beside it.",
+      "vi": {
+        "text": "Đọc v_A và v_B, rồi a tính từ hai cổng và F/(M + m) bên cạnh."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "Newton's second law: a from the gates is close to F/(M + m). With nothing hung, v_A = v_B.",
+      "vi": {
+        "text": "Định luật II Newton: a tính từ hai cổng gần bằng F/(M + m). Khi không treo gì, v_A = v_B."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Repeat: press E on the glider to steady it, fit one more 5 g rider on the hanger, run again. Keep M the same: the points make a line of slope 1.",
+      "vi": {
+        "text": "Lặp lại: nhấn E vào xe trượt để giữ yên, lắp thêm một quả nặng 5 g vào móc treo, rồi chạy lại. Giữ M không đổi: các điểm nằm trên đường thẳng hệ số góc 1."
       }
     }
   ],
@@ -687,10 +776,10 @@
       {
         "id": "gate-b",
         "name": "Light gate B",
-        "role": "At x_B, set at the desk: v_B = L/Δt_B, and the time t_AB from A.",
+        "role": "At x_B, slid along the rail by hand: v_B = L/Δt_B, and the time t_AB from A.",
         "vi": {
           "name": "Cổng quang B",
-          "role": "Ở vị trí x_B đặt tại bàn điều khiển: v_B = L/Δt_B, và thời gian t_AB từ A tới B."
+          "role": "Ở vị trí x_B, trượt bằng tay dọc thanh ray: v_B = L/Δt_B, và thời gian t_AB từ A tới B."
         },
         "anchor": {
           "part": "gate-b"
@@ -772,5 +861,511 @@
         "parts": ["track", "pulley"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "track",
+        "kind": "air-track",
+        "slot": "bench",
+        "label": "Air track",
+        "vi": {
+          "label": "Đệm khí"
+        },
+        "owns": []
+      },
+      {
+        "id": "foot",
+        "kind": "air-track-foot",
+        "slot": "NL2",
+        "label": "Levelling foot",
+        "vi": {
+          "label": "Chân vít cân bằng"
+        },
+        "owns": []
+      },
+      {
+        "id": "blower",
+        "kind": "air-blower",
+        "slot": "NL2",
+        "label": "Blower",
+        "vi": {
+          "label": "Máy thổi khí"
+        },
+        "owns": []
+      },
+      {
+        "id": "hose",
+        "kind": "air-hose",
+        "slot": "NL2",
+        "label": "Hose",
+        "vi": {
+          "label": "Ống dẫn khí"
+        },
+        "owns": []
+      },
+      {
+        "id": "glider",
+        "kind": "air-track-glider",
+        "slot": "NL2",
+        "label": "Glider",
+        "vi": {
+          "label": "Xe trượt"
+        },
+        "owns": ["gliderMass"]
+      },
+      {
+        "id": "glider-mass",
+        "kind": "glider-mass",
+        "slot": "NL2",
+        "label": "Glider masses",
+        "vi": {
+          "label": "Quả nặng trên xe"
+        },
+        "owns": []
+      },
+      {
+        "id": "pulley",
+        "kind": "bench-pulley",
+        "slot": "NL3",
+        "label": "Pulley",
+        "vi": {
+          "label": "Ròng rọc"
+        },
+        "owns": []
+      },
+      {
+        "id": "string",
+        "kind": "track-string",
+        "slot": "NL3",
+        "label": "String",
+        "vi": {
+          "label": "Dây"
+        },
+        "owns": []
+      },
+      {
+        "id": "hanger",
+        "kind": "mass-hanger",
+        "slot": "NL3",
+        "label": "Mass hanger",
+        "vi": {
+          "label": "Móc treo"
+        },
+        "owns": ["hangingMass"]
+      },
+      {
+        "id": "rider",
+        "kind": "rider-mass",
+        "slot": "NL3",
+        "label": "5 g rider",
+        "vi": {
+          "label": "Quả nặng 5 g"
+        },
+        "owns": []
+      },
+      {
+        "id": "gate-a",
+        "kind": "light-gate",
+        "slot": "NL1",
+        "label": "Light gate A",
+        "vi": {
+          "label": "Cổng quang A"
+        },
+        "owns": []
+      },
+      {
+        "id": "gate-b",
+        "kind": "light-gate",
+        "slot": "NL1",
+        "label": "Light gate B",
+        "vi": {
+          "label": "Cổng quang B"
+        },
+        "owns": ["gateB"]
+      },
+      {
+        "id": "timer",
+        "kind": "digital-timer",
+        "slot": "NL1",
+        "label": "Timer",
+        "vi": {
+          "label": "Đồng hồ"
+        },
+        "owns": ["timerResolution"]
+      },
+      {
+        "id": "motion-sensor",
+        "kind": "motion-sensor",
+        "slot": "NL1",
+        "label": "Motion sensor",
+        "vi": {
+          "label": "Cảm biến chuyển động"
+        },
+        "owns": []
+      }
+    ],
+    "setup": [
+      {
+        "id": "foot",
+        "instruction": "Screw the levelling foot in under the track's near end.",
+        "refusal": "First screw the levelling foot in under the track's near end.",
+        "place": "foot",
+        "onto": "track",
+        "by": "attach",
+        "subAssembly": true,
+        "attachKind": "screw",
+        "vi": {
+          "instruction": "Vặn chân vít cân bằng vào dưới đầu gần của đệm khí.",
+          "refusal": "Trước hết hãy vặn chân vít cân bằng vào dưới đầu gần của đệm khí."
+        },
+        "mount": "foot"
+      },
+      {
+        "id": "level",
+        "instruction": "Aim at the levelling screw foot and press G until the bubble is centred (4 presses from new; E turns it back).",
+        "refusal": "Level the track with its foot.",
+        "place": "foot",
+        "onto": "track",
+        "by": "adjust",
+        "after": ["foot"],
+        "subAssembly": true,
+        "adjust": {
+          "kind": "level",
+          "of": "turn",
+          "tolerance": 90,
+          "notice": "The track is not level: the glider ran on its slope, which pulled it along the track with g·sin θ too, so a is not m·g/(M + m).",
+          "vi": {
+            "notice": "Đệm khí chưa nằm ngang: xe chạy trên mặt nghiêng, thành phần g·sin θ dọc đệm cũng kéo xe, nên a không bằng m·g/(M + m).",
+            "standard": "Bọt khí ở giữa: lệch không quá một phần tư vòng vít (±0,25 mm)"
+          },
+          "shifts": {
+            "input": "tilt",
+            "per": 0.000001984
+          },
+          "standard": "Bubble centred: within a quarter turn of the foot (±0.25 mm)"
+        },
+        "vi": {
+          "instruction": "Nhắm chân vít cân bằng, nhấn G cho tới khi bọt thủy ở giữa (lúc đầu: 4 lần; E vặn ngược lại).",
+          "refusal": "Hãy chỉnh đệm khí nằm ngang bằng chân vít."
+        }
+      },
+      {
+        "id": "blower",
+        "instruction": "Stand the blower on the bench by the track's near end.",
+        "refusal": "Stand the blower by the track's near end first.",
+        "place": "blower",
+        "onto": "track",
+        "by": "attach",
+        "vi": {
+          "instruction": "Đặt máy thổi khí trên bàn cạnh đầu gần của đệm khí.",
+          "refusal": "Hãy đặt máy thổi khí cạnh đầu gần của đệm khí trước."
+        },
+        "mount": "blower"
+      },
+      {
+        "id": "hose",
+        "instruction": "Connect the hose from the blower to the track's inlet.",
+        "refusal": "Connect the hose to the blower first.",
+        "place": "hose",
+        "onto": "blower",
+        "by": "attach",
+        "after": ["blower"],
+        "vi": {
+          "instruction": "Nối ống dẫn khí từ máy thổi vào lỗ khí của đệm.",
+          "refusal": "Hãy nối ống dẫn khí vào máy thổi trước."
+        },
+        "mount": "hose"
+      },
+      {
+        "id": "glider",
+        "instruction": "Put the glider on the track, against the launcher.",
+        "refusal": "Put the glider on the track first.",
+        "place": "glider",
+        "onto": "track",
+        "by": "attach",
+        "sums": {
+          "parameter": "gliderMass"
+        },
+        "vi": {
+          "instruction": "Đặt xe trượt lên đệm khí, sát bộ phóng.",
+          "refusal": "Hãy đặt xe trượt lên đệm khí trước."
+        },
+        "mount": "glider",
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "glider-masses",
+        "instruction": "Optional: put slotted masses on the glider's pegs, 0.1 kg a pair, for a heavier M.",
+        "refusal": "Put the glider on the track first.",
+        "place": "glider-mass",
+        "onto": "glider",
+        "by": "attach",
+        "after": ["glider"],
+        "optional": true,
+        "sums": {
+          "parameter": "gliderMass"
+        },
+        "vi": {
+          "instruction": "Tùy chọn: lắp các quả nặng có rãnh vào chốt của xe, 0,1 kg mỗi cặp, để M lớn hơn.",
+          "refusal": "Hãy đặt xe trượt lên đệm khí trước."
+        }
+      },
+      {
+        "id": "pulley",
+        "instruction": "Clamp the pulley at the bench's end, past the track's far end, its wheel out over the end so the hanger hangs free beside the bench.",
+        "refusal": "Clamp the pulley at the bench's end first.",
+        "place": "pulley",
+        "onto": "track",
+        "by": "attach",
+        "subAssembly": true,
+        "attachKind": "clip",
+        "vi": {
+          "instruction": "Kẹp ròng rọc ở đầu bàn, ngoài đầu xa của đệm khí, bánh xe chìa ra ngoài mép bàn để quả treo treo tự do bên cạnh bàn.",
+          "refusal": "Hãy kẹp ròng rọc ở mép bàn trước."
+        },
+        "mount": "pulley",
+        "fit": {
+          "orient": "reversible",
+          "mistake": {
+            "input": "hangerFree",
+            "value": 0
+          }
+        }
+      },
+      {
+        "id": "string",
+        "instruction": "Tie the string to the glider and lay it over the pulley.",
+        "refusal": "Tie the string to the glider and over the pulley first.",
+        "place": "string",
+        "onto": "pulley",
+        "by": "attach",
+        "after": ["pulley", "glider"],
+        "vi": {
+          "instruction": "Buộc dây vào xe và vắt qua ròng rọc.",
+          "refusal": "Hãy buộc dây vào xe và vắt qua ròng rọc trước."
+        },
+        "mount": "string"
+      },
+      {
+        "id": "hanger",
+        "instruction": "Hang the mass hanger (5 g) on the string's end for a pull; without it the glider coasts.",
+        "refusal": "Hang the mass hanger on the string's end first.",
+        "place": "hanger",
+        "onto": "string",
+        "by": "hang",
+        "after": ["string"],
+        "optional": true,
+        "sums": {
+          "parameter": "hangingMass"
+        },
+        "vi": {
+          "instruction": "Treo móc treo (5 g) vào đầu dây để kéo xe; không treo thì xe tự chạy.",
+          "refusal": "Hãy treo móc treo vào đầu dây trước."
+        }
+      },
+      {
+        "id": "riders",
+        "instruction": "Add 5 g riders to the hanger: the hanging mass is everything hung, added up.",
+        "refusal": "Hang the mass hanger on the string first.",
+        "place": "rider",
+        "onto": "hanger",
+        "by": "hang",
+        "after": ["hanger"],
+        "optional": true,
+        "sums": {
+          "parameter": "hangingMass"
+        },
+        "vi": {
+          "instruction": "Thêm các quả nặng 5 g vào móc treo: khối lượng treo là tổng mọi thứ được treo.",
+          "refusal": "Hãy treo móc treo vào dây trước."
+        }
+      },
+      {
+        "id": "gate-a",
+        "instruction": "Clamp light gate A on the track's rail.",
+        "refusal": "Clamp light gate A on the track's rail first.",
+        "place": "gate-a",
+        "onto": "track",
+        "by": "attach",
+        "mount": "gate-a",
+        "vi": {
+          "instruction": "Kẹp cổng quang A lên thanh ray của đệm khí.",
+          "refusal": "Hãy kẹp cổng quang A lên thanh ray trước."
+        },
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "gate-a-mark",
+        "instruction": "Hold the left mouse button on light gate A and drag it onto its 0.20 m mark.",
+        "refusal": "Slide gate A to its mark.",
+        "place": "gate-a",
+        "onto": "track",
+        "by": "adjust",
+        "after": ["gate-a"],
+        "adjust": {
+          "kind": "align",
+          "of": "slide",
+          "tolerance": 0.003,
+          "notice": "Light gate A is off its mark: it timed the glider where it stands, but x_A = 0.20 m was used to work the speeds and a out, so they are off.",
+          "vi": {
+            "notice": "Cổng quang A lệch khỏi vạch: nó đo thời gian tại chỗ nó đứng, nhưng tốc độ và a được tính với x_A = 0,20 m, nên bị sai.",
+            "standard": "Đúng vạch 0,20 m, lệch không quá ±3 mm"
+          },
+          "shifts": {
+            "input": "gateAOffset",
+            "per": 1
+          },
+          "standard": "On its 0.20 m mark, within ±3 mm"
+        },
+        "vi": {
+          "instruction": "Giữ chuột trái vào cổng quang A, kéo đúng tới vạch 0,20 m của nó.",
+          "refusal": "Hãy trượt cổng A tới vạch của nó."
+        }
+      },
+      {
+        "id": "gate-b",
+        "instruction": "Clamp light gate B on the track's rail.",
+        "refusal": "Clamp light gate B on the track's rail first.",
+        "place": "gate-b",
+        "onto": "track",
+        "by": "attach",
+        "mount": "gate-b",
+        "vi": {
+          "instruction": "Kẹp cổng quang B lên thanh ray của đệm khí.",
+          "refusal": "Hãy kẹp cổng quang B lên thanh ray trước."
+        },
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "gate-b-position",
+        "instruction": "Hold the left mouse button on light gate B and drag it along the rail to x_B (0.4–0.7 m).",
+        "refusal": "Set x_B first: slide light gate B along the rail.",
+        "place": "gate-b",
+        "onto": "track",
+        "by": "slide",
+        "slides": {
+          "parameter": "gateB"
+        },
+        "after": ["gate-b"],
+        "vi": {
+          "instruction": "Giữ chuột trái vào cổng quang B, kéo dọc thanh ray tới x_B (0,4–0,7 m).",
+          "refusal": "Hãy đặt x_B trước: trượt cổng quang B dọc thanh ray."
+        }
+      },
+      {
+        "id": "timer",
+        "instruction": "Stand the timer on the bench by the track and plug both gates' leads into it.",
+        "refusal": "Stand the timer by the track and plug both gates into it first.",
+        "place": "timer",
+        "onto": "track",
+        "by": "attach",
+        "after": ["gate-a", "gate-b"],
+        "vi": {
+          "instruction": "Đặt đồng hồ trên bàn cạnh đệm khí và cắm dây của cả hai cổng vào nó.",
+          "refusal": "Hãy đặt đồng hồ cạnh đệm khí và cắm cả hai cổng vào trước."
+        },
+        "mount": "timer",
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "gate-a-lead",
+              "kind": "plug",
+              "label": "Plug gate A's lead into the timer's socket A",
+              "wrong": "Plug gate A's lead into socket B",
+              "input": "gateALead",
+              "vi": {
+                "label": "Cắm dây của cổng A vào ổ A của đồng hồ",
+                "wrong": "Cắm dây của cổng A vào ổ B"
+              }
+            },
+            {
+              "id": "gate-b-lead",
+              "kind": "plug",
+              "label": "Plug gate B's lead into the timer's socket B",
+              "wrong": "Plug gate B's lead into socket A",
+              "input": "gateBLead",
+              "vi": {
+                "label": "Cắm dây của cổng B vào ổ B của đồng hồ",
+                "wrong": "Cắm dây của cổng B vào ổ A"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "sensor",
+        "instruction": "Optional: stand the motion sensor behind the launcher to log s(t) and v(t) for the graphs.",
+        "refusal": "Stand the motion sensor behind the launcher first.",
+        "place": "motion-sensor",
+        "onto": "track",
+        "by": "attach",
+        "optional": true,
+        "vi": {
+          "instruction": "Tùy chọn: đặt cảm biến chuyển động sau bộ phóng để ghi s(t) và v(t) cho các đồ thị.",
+          "refusal": "Hãy đặt cảm biến chuyển động sau bộ phóng trước."
+        },
+        "mount": "sensor"
+      }
+    ],
+    "release": {
+      "place": "glider",
+      "variable": "distance"
+    },
+    "assembly": {
+      "purpose": "To find how the acceleration a of a glider on a level air track depends on the pull m·g of a hanging mass and on the masses M + m it moves, from the times two light gates give.",
+      "specs": [
+        {
+          "label": "Track",
+          "value": "1.5 m, aluminium, air cushion",
+          "vi": {
+            "label": "Đệm khí",
+            "value": "1,5 m, nhôm, đệm không khí"
+          }
+        },
+        {
+          "label": "Glider",
+          "value": "0.2 kg; +0.1 kg a pair of slotted masses",
+          "vi": {
+            "label": "Xe trượt",
+            "value": "0,2 kg; +0,1 kg mỗi cặp gia trọng"
+          }
+        },
+        {
+          "label": "Hanging mass",
+          "value": "0–20 g in 5 g steps (the hanger is 5 g)",
+          "vi": {
+            "label": "Khối lượng treo",
+            "value": "0–20 g, mỗi bậc 5 g (móc treo 5 g)"
+          }
+        },
+        {
+          "label": "Light gates",
+          "value": "A at 0.20 m; B at 0.40–0.70 m; card 0.10 m",
+          "vi": {
+            "label": "Cổng quang",
+            "value": "A ở 0,20 m; B ở 0,40–0,70 m; tấm chắn 0,10 m"
+          }
+        },
+        {
+          "label": "Timer",
+          "value": "resolution 0.1 ms to 10 ms",
+          "vi": {
+            "label": "Đồng hồ đo thời gian",
+            "value": "độ phân giải 0,1 ms đến 10 ms"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Tìm sự phụ thuộc của gia tốc a của xe trên đệm khí nằm ngang vào lực kéo m·g của khối lượng treo và vào khối lượng M + m được kéo, từ thời gian hai cổng quang đo được."
+      }
+    }
   }
 }

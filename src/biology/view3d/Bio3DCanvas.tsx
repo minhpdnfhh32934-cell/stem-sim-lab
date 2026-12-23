@@ -18,9 +18,11 @@ import { GROUND_POLAR_LIMITS, VIEW_FOV } from '@/ui/three/camera';
 import {
   DEFAULT_VIEW,
   NO_INSETS,
+  addInsets,
   fitPoints,
   fitPointsDistance,
   fitSphereDistance,
+  fitStanding,
   pointsInView,
 } from '@/ui/three/frame';
 import { declutterLayer } from '@/ui/three/labelDeclutter';
@@ -31,11 +33,13 @@ import { useFrameLoop } from '@/ui/three/loop';
 import { quality3d } from '@/ui/three/quality3d';
 import { webglRenderer, type RendererFactory } from '@/ui/three/renderer';
 import { ThreeHost, useThreeHost, type QualityInEffect } from '@/ui/three/useThreeHost';
-import { SceneKit, type Bio3DScene, type SceneFrame, type Vec3 } from './kit';
+import { SceneKit, type Bio3DCameraMode, type Bio3DScene, type SceneFrame, type Vec3 } from './kit';
 import { useBio3DHealth, type Bio3DLesson } from './prefs';
 
-/** Vertical field of view (degrees): the style guide's, like every 3D view. */
-const FOV = VIEW_FOV;
+export type { Bio3DCameraMode } from './kit';
+
+/** Vertical field of view (degrees) of a real place: wide, as someone standing there sees it. */
+const STANDING_FOV = 50;
 
 /** Read-only hook for end-to-end tests (dev builds only). */
 export interface Bio3DDebug {
@@ -59,6 +63,14 @@ export interface Bio3DDebug {
   /** Ids of the name callouts drawn now. */
   callouts(): string[];
 }
+
+export interface Bio3DFollowCamera {
+  /** Fills a reusable point with the followed body's world position. */
+  readTarget: (out: Vec3) => boolean;
+  /** Fixed camera offset in world units when following begins. */
+  offset: Vec3;
+}
+
 declare global {
   interface Window {
     __simlabBio3d?: Bio3DDebug;
@@ -81,7 +93,15 @@ export interface Bio3DCanvasProps {
   frame?: number;
   /** Illustrative motion runs (scene.tick every frame). */
   running?: boolean;
+  /** Optional follow camera; other biology and physics views keep their overview framing. */
+  cameraMode?: Bio3DCameraMode;
+  followCamera?: Bio3DFollowCamera;
   viewDir?: Vec3;
+  /**
+   * The scene is a real place: the camera stands this high (world units) with a wide view, and
+   * never goes under the ground.
+   */
+  eye?: number | undefined;
   /** Width / height of the subject (for counting a corner control from the top or the side). */
   aspect?: number;
   /** Incremented to frame the subject again from the default direction. */
@@ -101,10 +121,22 @@ export interface Bio3DCanvasProps {
   callouts?: Readonly<Record<string, string>> | null;
 }
 
+/** The stage around the view, with the cards the page lays over it; the view's own HUD without one. */
+const stageOf = (hudRef?: RefObject<HTMLElement | null>): HTMLElement | null =>
+  hudRef?.current?.closest<HTMLElement>('.stage') ?? hudRef?.current ?? null;
+
 function tokenReader(): (name: string) => string {
   const css = getComputedStyle(document.documentElement);
   // Theme tokens only; the neutral fallback is for environments without the stylesheet.
   return (name) => css.getPropertyValue(name).trim() || 'gray';
+}
+
+function followWindowHeight(host: ThreeHost): number {
+  const camera = host.camera;
+  const view = camera.view;
+  const visibleHeight = view?.enabled && view.fullHeight > 0 ? view.height / view.fullHeight : 1;
+  const distance = camera.position.distanceTo(host.controls.target);
+  return 2 * distance * Math.tan((camera.fov * Math.PI) / 360) * visibleHeight;
 }
 
 export function Bio3DCanvas(props: Bio3DCanvasProps) {
@@ -115,7 +147,10 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     time,
     frame: engineFrame,
     running = false,
+    cameraMode,
+    followCamera,
     viewDir = DEFAULT_VIEW,
+    eye,
     aspect = 1.4,
     resetNonce = 0,
     hudRef,
@@ -129,6 +164,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
   const tierName: QualityTier = usePerfStore(effectiveTier);
   const theme = useResolvedTheme();
   const quality = quality3d(tierName, tier);
+  const FOV = eye === undefined ? VIEW_FOV : STANDING_FOV;
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<Bio3DScene | null>(null);
   const labelsRef = useRef<CSS2DRenderer | null>(null);
@@ -139,9 +175,24 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
   const selectedRef = useRef(selected);
   const viewNameRef = useRef(view);
   const calloutsRef = useRef(callouts);
+  const cameraModeRef = useRef(cameraMode);
+  const followCameraRef = useRef(followCamera);
+  const followTargetRef = useRef<Vec3>([0, 0, 0]);
+  const previousCameraModeRef = useRef<Bio3DCameraMode | undefined>(undefined);
   const calloutLayerRef = useRef<LabelLayer | null>(null);
-  /** What the camera framed last (a new subject size is framed again). */
-  const framedRef = useRef<{ radius: number; center: Vec3 } | null>(null);
+  const priorityLabelRef = useRef<HTMLElement | null>(null);
+  const coveredRef = useRef(false);
+  /**
+   * What the camera framed last (a new subject size is framed again). In a real place also the tilt
+   * of someone who stands there (`up`) and the learner's own, when a view from above was `kept`.
+   */
+  const framedRef = useRef<{
+    radius: number;
+    center: Vec3;
+    up: number;
+    kept: number | null;
+  } | null>(null);
+  const framedPoseRef = useRef<{ position: Vec3; target: Vec3 } | null>(null);
   // The latest props for the effects below (layout effects run before them).
   useLayoutEffect(() => {
     buildRef.current = props.build;
@@ -150,6 +201,8 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     pickRef.current = props.onPick;
     selectedRef.current = selected;
     calloutsRef.current = callouts;
+    cameraModeRef.current = cameraMode;
+    followCameraRef.current = followCamera;
   });
 
   /** The framing in effect: the scene's named `view`, or the whole subject. */
@@ -158,10 +211,34 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
       bounds: s.bounds,
     };
 
+  const syncFollow = (h: ThreeHost) => {
+    if (cameraModeRef.current !== 'follow') return;
+    const camera = followCameraRef.current;
+    if (camera?.readTarget(followTargetRef.current)) {
+      h.follow(followTargetRef.current, camera.offset);
+      sceneRef.current?.setCameraMode?.('follow', followWindowHeight(h));
+    }
+  };
+
+  const resizeFollowWindow = (h: ThreeHost) => {
+    if (cameraModeRef.current === 'follow')
+      sceneRef.current?.setCameraMode?.('follow', followWindowHeight(h));
+  };
+
   /**
    * Fits the framing in effect from `dir` ('view': the framing's own direction, else the view's;
    * null: keep the learner's direction), at once or (`animate`) gliding there.
    */
+  /** The camera is still where `frame` put it: the learner has not turned or zoomed the view. */
+  const asFramed = (h: ThreeHost): boolean => {
+    const pose = framedPoseRef.current;
+    const at = (v: THREE.Vector3, p: Vec3) =>
+      (v.x - p[0]) ** 2 + (v.y - p[1]) ** 2 + (v.z - p[2]) ** 2 < 1e-8;
+    return (
+      pose !== null && at(h.camera.position, pose.position) && at(h.controls.target, pose.target)
+    );
+  };
+
   const frame = (h: ThreeHost, dir: 'view' | null, animate = false) => {
     const s = sceneRef.current;
     if (!s) return;
@@ -172,30 +249,62 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
         : h.camera.position.clone().sub(h.controls.target).normalize();
     if (d.lengthSq() < 1e-9) d.set(...viewRef.current).normalize();
     const b = f.bounds;
-    const insets = h.currentInsets();
+    const insets = addInsets(h.currentInsets(), b.labelInsets);
+    const standingEye = b.fitEye ?? eye;
+    const standing =
+      standingEye !== undefined && b.points
+        ? fitStanding(
+            b.points,
+            b.center,
+            [d.x, d.y, d.z],
+            standingEye,
+            FOV,
+            h.width(),
+            h.height(),
+            insets,
+            b.fitMargin,
+          )
+        : null;
     const toCamera: [number, number, number] = [d.x, d.y, d.z];
+    const far = (distance: number) =>
+      b.points?.length ? Math.max(b.radius * 0.6, distance) : distance;
     // A subject given by its outline is framed tightly (the target slides to its middle), unless
     // it has name callouts (the habitats): their columns need the margins of a fit about the
     // centre, or a tight fit leaves them no room and they disappear. A sphere: about its centre.
-    const fit =
+    const free =
       b.points?.length && !s.callouts
-        ? fitPoints(b.points, b.center, toCamera, FOV, h.width(), h.height(), insets)
+        ? fitPoints(b.points, b.center, toCamera, FOV, h.width(), h.height(), insets, b.fitMargin)
         : {
             target: b.center,
             distance: b.points?.length
               ? fitPointsDistance(b.points, b.center, toCamera, FOV, h.width(), h.height(), insets)
               : fitSphereDistance(b.radius, FOV, h.width(), h.height(), insets),
           };
-    const dist = b.points?.length ? Math.max(b.radius * 0.6, fit.distance) : fit.distance;
+    // Someone who looks from above in a real place stays there (a view kept once still is), unless
+    // the new subject is so low that the same direction would end below their eyes.
+    const was = framedRef.current;
+    const above =
+      dir === null &&
+      was !== null &&
+      standingEye !== undefined &&
+      ((was.kept !== null && Math.abs(d.y - was.kept) < 0.02) ||
+        (Math.abs(d.y - was.up) > 0.02 && h.camera.position.y > 1.05 * standingEye)) &&
+      free.target[1] + d.y * far(free.distance) >= standingEye;
+    const stand = above ? null : standing;
+    if (stand) d.set(...stand.back);
+    const fit = stand ?? free;
+    const dist = far(fit.distance);
     const cam = h.camera;
     cam.near = Math.max(0.01, dist / 400);
     cam.far = dist * 20;
     cam.updateProjectionMatrix();
     const [cx, cy, cz] = fit.target;
+    const target: Vec3 = [cx, cy, cz];
+    const position: Vec3 = [cx + d.x * dist, cy + d.y * dist, cz + d.z * dist];
     h.place(
       {
-        target: [cx, cy, cz],
-        position: [cx + d.x * dist, cy + d.y * dist, cz + d.z * dist],
+        target,
+        position,
         // Zooming in stops outside the subject's sphere (or, for a flat subject, at a third of
         // the framing distance); out, at three times it.
         min: b.points?.length ? dist * 0.3 : Math.max(b.radius * 1.05, dist * 0.35),
@@ -203,7 +312,24 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
       },
       { animate },
     );
-    framedRef.current = { radius: b.radius, center: [...b.center] };
+    framedPoseRef.current = h.moving()
+      ? { position, target }
+      : {
+          position: [cam.position.x, cam.position.y, cam.position.z],
+          target: [h.controls.target.x, h.controls.target.y, h.controls.target.z],
+        };
+    framedRef.current = {
+      radius: b.radius,
+      center: [...b.center],
+      up: standing ? standing.back[1] : d.y,
+      kept: above ? d.y : null,
+    };
+    // A new place to stand: the photo on the ground is seen from there (`enterPlace`).
+    if (stand) (s.kit.scene.userData.stand as (() => void) | undefined)?.();
+    if (cameraModeRef.current === 'follow') {
+      h.stopFollowing();
+      syncFollow(h);
+    }
   };
 
   /** Screen boxes (canvas px) of the scene's own labels: the callouts never cover them. */
@@ -268,16 +394,34 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
       far: 2000,
       canvasClass: 'bio3d__canvas',
       // Every population lives on the ground: the orbit never goes under it.
-      polarLimits: GROUND_POLAR_LIMITS,
-      insets: () =>
-        hostRef.current
-          ? measureInsets(hostRef.current, hudRef?.current ?? null, NO_INSETS, aspect)
-          : NO_INSETS,
-      observe: () => hudRef?.current?.querySelectorAll('[data-inset]') ?? [],
+      // (A real place lets it look up from just above the ground.)
+      ...(eye === undefined ? { polarLimits: GROUND_POLAR_LIMITS } : { floor: 0.15 * eye }),
+      insets: () => {
+        return hostRef.current
+          ? measureInsets(hostRef.current, stageOf(hudRef), NO_INSETS, aspect)
+          : NO_INSETS;
+      },
+      observe: () => {
+        const root = stageOf(hudRef);
+        if (!root) return [];
+        const elements = [...root.querySelectorAll<HTMLElement>('[data-inset]')];
+        // The explanation is mounted hidden before its five-second delay, so the host observes it
+        // from the start and remeasures when it becomes a visible stage inset.
+        const explanation = root.querySelector<HTMLElement>('.scene-explanation');
+        if (explanation) elements.push(explanation);
+        return elements;
+      },
       onLayout: (h) => {
         labelsRef.current?.setSize(h.width(), h.height());
-        frame(h, null);
+        // The card that explains a run came, went or moved: the picture glides clear of it and
+        // back, unless the learner has chosen their own view. Any other change fits at once.
+        const covered = Boolean(stageOf(hudRef)?.querySelector('.scene-explanation[data-inset]'));
+        const byCard = covered || coveredRef.current;
+        coveredRef.current = covered;
+        if (byCard && (h.dragging() || !(h.moving() || asFramed(h)))) return;
+        frame(h, null, byCard);
       },
+      onCameraChange: resizeFollowWindow,
       onFail: () => {
         useBio3DHealth.setState({ failed: true });
       },
@@ -285,9 +429,14 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
         const labels = labelsRef.current;
         if (h.scene && labels) {
           labels.render(h.scene, h.camera);
-          declutterLayer(labels.domElement);
+          declutterLayer(labels.domElement, priorityLabelRef.current ?? undefined);
         }
         drawCallouts(h);
+        // Down at the eyes or lower it is the floor that tilts the view, not the learner.
+        const f = framedRef.current;
+        const { position } = h.camera;
+        if (f && f.kept === null && eye !== undefined && position.y <= 1.05 * eye)
+          f.up = (position.y - h.controls.target.y) / (position.distanceTo(h.controls.target) || 1);
       },
       onTap: (ray) => {
         const s = sceneRef.current;
@@ -354,8 +503,24 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
         };
       },
     },
-    `${lesson}|${String(aspect)}`,
+    `${lesson}|${String(aspect)}|${String(eye)}`,
   );
+
+  // Not a layout effect: the page attaches the HUD's ref after this component's layout effects.
+  useEffect(() => {
+    const hud = hudRef?.current;
+    if (!hud) {
+      priorityLabelRef.current = null;
+      return;
+    }
+    const update = () => {
+      priorityLabelRef.current = hud.querySelector<HTMLElement>('[data-label-priority]');
+    };
+    update();
+    const observer = typeof MutationObserver === 'undefined' ? null : new MutationObserver(update);
+    observer?.observe(hud, { childList: true, subtree: true });
+    return () => observer?.disconnect();
+  }, [hudRef]);
 
   // Page-drawn labels (sharp at any zoom), one layer per renderer.
   useEffect(() => {
@@ -402,43 +567,60 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
       kit.dispose();
       throw e;
     }
-    if (timeRef.current !== undefined) built.setTime?.(timeRef.current);
-    built.select?.(selectedRef.current);
-    sceneRef.current = built;
-    h.setScene(built.kit.scene);
-    const prev = framedRef.current;
-    const b = frameOf(built).bounds;
-    const pose = h.pose();
-    const moved =
-      !prev ||
-      Math.abs(b.radius - prev.radius) > 0.05 * prev.radius ||
-      Math.hypot(
-        b.center[0] - prev.center[0],
-        b.center[1] - prev.center[1],
-        b.center[2] - prev.center[2],
-      ) >
-        0.1 * prev.radius ||
-      // Same size, but part of the outline is out of view (an electron added, another molecule).
-      (b.points !== undefined &&
-        !pointsInView(
-          b.points,
-          pose.target,
-          pose.position,
-          FOV,
-          h.width(),
-          h.height(),
-          h.currentInsets(),
-        ));
-    // A new subject size is framed again (keeping the learner's direction once they orbited);
-    // while the whole outline stays in view, the learner's own zoom and orbit stay too.
-    if (moved) frame(h, prev ? null : 'view');
-    h.request();
+    let active = true;
+    const mount = () => {
+      if (!active || kit.isDisposed) return;
+      if (timeRef.current !== undefined) built.setTime?.(timeRef.current);
+      built.select?.(selectedRef.current);
+      sceneRef.current = built;
+      h.setScene(built.kit.scene, () => {
+        kit.dispose();
+      });
+      const prev = framedRef.current;
+      const b = frameOf(built).bounds;
+      const pose = h.pose();
+      const moved =
+        !prev ||
+        Math.abs(b.radius - prev.radius) > 0.05 * prev.radius ||
+        Math.hypot(
+          b.center[0] - prev.center[0],
+          b.center[1] - prev.center[1],
+          b.center[2] - prev.center[2],
+        ) >
+          0.1 * prev.radius ||
+        // Same size, but part of the outline is out of view (an electron added, another molecule).
+        (b.points !== undefined &&
+          !pointsInView(
+            b.points,
+            pose.target,
+            pose.position,
+            FOV,
+            h.width(),
+            h.height(),
+            h.currentInsets(),
+          ));
+      // A new subject size is framed again (keeping the learner's direction once they orbited);
+      // while the whole outline stays in view, the learner's own zoom and orbit stay too.
+      h.stopFollowing();
+      if (cameraModeRef.current === 'follow') syncFollow(h);
+      else if (moved) frame(h, prev ? null : 'view');
+      h.request();
+    };
+    const preparation = kit.prepare(h.renderer);
+    if (preparation) {
+      void preparation.then(mount).catch((error: unknown) => {
+        if (!active || kit.isDisposed) return;
+        console.error(error);
+        useBio3DHealth.setState({ failed: true });
+      });
+    } else mount();
     return () => {
+      active = false;
+      // Shown: the host frees it once the next scene is drawn. Never shown: nobody else will.
       if (sceneRef.current === built) {
         sceneRef.current = null;
         h.setScene(null);
-      }
-      kit.dispose();
+      } else kit.dispose();
     };
     // `frame` and `frameOf` only read refs and the scene.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -462,8 +644,27 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     const s = sceneRef.current;
     if (!s || time === undefined) return;
     s.setTime?.(time);
-    hostRt.current?.request();
+    const h = hostRt.current;
+    if (cameraModeRef.current === 'follow' && h) syncFollow(h);
+    h?.request();
   }, [time, engineFrame, hostRt]);
+
+  // Changes of camera choice go through the same measured overview frame or follow placement.
+  useEffect(() => {
+    if (cameraMode === undefined) return;
+    const h = hostRt.current;
+    if (!h) return;
+    const previous = previousCameraModeRef.current;
+    previousCameraModeRef.current = cameraMode;
+    if (cameraMode === 'follow') syncFollow(h);
+    else {
+      sceneRef.current?.setCameraMode?.('overview');
+      h.stopFollowing();
+      if (previous === 'follow') frame(h, 'view', true);
+    }
+    // syncFollow and frame read the current scene and camera props through refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cameraMode, hostRt]);
 
   // The picked part: the scene marks it; its card (a `data-inset` box) may have come or gone.
   useEffect(() => {
@@ -509,7 +710,9 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     const s = sceneRef.current;
     if (s?.tick) {
       s.tick(dt);
-      hostRt.current?.request();
+      const h = hostRt.current;
+      if (cameraModeRef.current === 'follow' && h) syncFollow(h);
+      h?.request();
     }
   });
 

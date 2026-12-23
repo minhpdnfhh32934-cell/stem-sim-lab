@@ -37,7 +37,9 @@ function uiTexts() {
     'game/src/platform/ui/dom.ts',
     'game/src/platform/ui/DialogueView.ts',
     'game/src/platform/ui/MainMenu.ts',
+    'game/src/platform/ui/ExplainView.ts',
     'game/src/platform/ui/PauseMenu.ts',
+    'game/src/platform/ui/settings.ts',
     'game/src/platform/ui/characterPage/CharacterPage.ts',
     'game/src/platform/ui/characterPage/Customiser.ts',
   ]) {
@@ -76,7 +78,7 @@ const NAMED_KEYS = {
 const MOUSE_KEYS = { Mouse0: 'key.mouseLeft', Mouse1: 'key.mouseMiddle', Mouse2: 'key.mouseRight' };
 
 /**
- * The controls panel of the game inside SimLab (game/src/platform/ui/ControlsPanel.ts `GROUPS`,
+ * The controls panel of the game inside SimLab (game/src/platform/ui/ControlsPanel.ts `GROUPS` and `HANDS`,
  * embedded build: no "hold to talk" row). Keys: binding names (first key of each), `*name` (every
  * key of a binding), `@key.text` (an interface text), `=literal`.
  */
@@ -85,7 +87,7 @@ const CONTROLS = [
     'controls.movement',
     [
       [['moveForward', 'moveLeft', 'moveBack', 'moveRight'], 'controls.move'],
-      [['run'], 'controls.run'],
+      [['run'], 'controls.walk'],
       [['jump'], 'controls.jump'],
       [['@key.mouse'], 'controls.look'],
     ],
@@ -95,6 +97,7 @@ const CONTROLS = [
     [
       [['interact'], 'controls.interact'],
       [['secondary'], 'controls.secondary'],
+      [['examine'], 'controls.examine'],
       [['throw'], 'controls.throw'],
       [['*pour'], 'controls.pour'],
       [['*inspect'], 'controls.inspect'],
@@ -113,6 +116,17 @@ const CONTROLS = [
     ],
   ],
   ['controls.room', [[['chat'], 'controls.chat']]],
+  [
+    'controls.hands',
+    [
+      [['@key.finger'], 'controls.handWalk'],
+      [['@key.vSign'], 'controls.handBack'],
+      [['@key.openHand'], 'controls.handLook'],
+      [['@key.fist'], 'controls.handUse'],
+      [['@key.fistSwing'], 'controls.handSwing'],
+      [['@key.handPanel'], 'controls.handPanel'],
+    ],
+  ],
   ['controls.system', [[['=Esc'], 'controls.pause']]],
 ];
 
@@ -142,10 +156,19 @@ function controls(ui, keys, locale) {
 export function buildGameGuide() {
   const ui = uiTexts();
   const keys = bindings();
-  const labs = json('laboratories.json');
-  const rooms = json('rooms.json');
-  const topics = json('topics.json');
-  const tasks = json('tasks.json');
+  // Only what a player finds (game/src/content/openSubjects.ts): the other laboratories are closed.
+  const open = json('open-subjects.json');
+  const allLabs = json('laboratories.json');
+  const labs = allLabs.filter((lab) => open.includes(lab.type));
+  const closedLabs = allLabs.filter((lab) => !open.includes(lab.type));
+  const closedRooms = new Set(closedLabs.flatMap((lab) => lab.rooms));
+  const closedExperiments = new Set(closedLabs.flatMap((lab) => lab.experiments));
+  const kept = (entries) => entries?.filter((e) => e.subject === undefined || open.includes(e.subject));
+  const rooms = json('rooms.json')
+    .filter((r) => !closedRooms.has(r.id))
+    .map((r) => ({ ...r, openings: kept(r.openings), placements: kept(r.placements) }));
+  const topics = json('topics.json').filter((t) => open.includes(t.subject));
+  const tasks = json('tasks.json').filter((t) => !closedRooms.has(t.room));
   const procedures = json('procedures.json');
   const npcs = json('npcs.json');
   const responders = json('responders.json');
@@ -153,12 +176,14 @@ export function buildGameGuide() {
   const experiments = readdirSync(`${CONTENT}experiments`)
     .filter((f) => f.endsWith('.json'))
     .sort()
-    .map((f) => json(`experiments/${f}`));
+    .map((f) => json(`experiments/${f}`))
+    .filter((e) => !closedExperiments.has(e.id));
   const roomOf = new Map(rooms.map((r) => [r.id, r]));
   const labOf = new Map(labs.flatMap((lab) => lab.rooms.map((room) => [room, lab])));
   const experimentOf = new Map(experiments.map((e) => [e.id, e]));
   const placed = new Map(); // experiment id → rooms where its apparatus stands
-  for (const { room, placements } of json('lab-placements.json')) {
+  const stands = json('lab-placements.json').filter((p) => !closedRooms.has(p.room));
+  for (const { room, placements } of stands) {
     for (const p of placements) {
       const id = p.params?.experimentId;
       if (id && !(placed.get(id) ?? []).includes(room)) placed.set(id, [...(placed.get(id) ?? []), room]);
@@ -168,25 +193,43 @@ export function buildGameGuide() {
   const itemName = new Map(
     [...json('core-items.json'), ...json('items.json')].map((it) => [it.id, it]),
   );
+  /** Whether something in the open rooms does this (an interaction of its item). */
+  const does = (interaction) =>
+    [...rooms, ...stands].some(({ placements }) =>
+      placements?.some((p) => itemName.get(p.item)?.interactions?.includes(interaction)),
+    );
+  const desks = does('experiment-control');
+  const glass = does('container');
   const periodic = json('periodic-table.json').elements;
   const books = readdirSync(`${CONTENT}books`)
     .filter((f) => f.endsWith('.json'))
     .sort()
-    .map((f) => json(`books/${f}`));
+    .map((f) => json(`books/${f}`))
+    .filter((b) => open.includes(b.subject));
   const banks = readdirSync(`${CONTENT}questions`)
     .filter((f) => f.endsWith('.json'))
     .sort()
-    .map((f) => json(`questions/${f}`));
+    .map((f) => json(`questions/${f}`))
+    .filter((b) => !closedExperiments.has(b.id));
   const allQuestions = banks.flatMap((b) => b.questions);
   const countBy = (field, value) => allQuestions.filter((q) => q[field] === value).length;
   const perExperiment = banks.length ? allQuestions.length / banks.length : 0;
-  const bySubject = (subject) => experiments.filter((e) => e.category === subject).length;
   const fill = (tpl, set = {}) => tpl.replace(/\{(\w+)\}/g, (m, k) => (k in set ? String(set[k]) : m));
+  const examplesOf = (e, locale) =>
+    (e.examples ?? []).map((ex) => fill(text(ex, 'question', locale), ex.set)).filter((q) => !q.includes('{'));
   const itemLabel = (id, locale) => text(itemName.get(id), 'displayName', locale) || id;
   const roomName = (id, locale) => text(roomOf.get(id), 'displayName', locale) || id;
+  /** A room and the laboratory it is in: "Động học – Phòng thí nghiệm Vật lý". */
+  const placeName = (id, locale) => {
+    const lab = text(labOf.get(id), 'displayName', locale);
+    return lab && lab !== roomName(id, locale) ? `${roomName(id, locale)} – ${lab}` : roomName(id, locale);
+  };
   const sceneName = (id, locale) => text(scenes.find((s) => s.id === id), 'displayName', locale) || id;
   const expName = (id, locale) => text(experimentOf.get(id), 'name', locale) || id;
   const SUBJECT = { physics: L('Vật lý', 'Physics'), chemistry: L('Hóa học', 'Chemistry'), biology: L('Sinh học', 'Biology') };
+  /** "Vật lý 37": the open subjects with their number of experiments. */
+  const bySubject = (locale) =>
+    list(open.map((s) => `${SUBJECT[s][locale]} ${experiments.filter((e) => e.category === s).length}`));
   const sections = [];
   const add = (id, file, build) => {
     const section = { id, source: file };
@@ -208,31 +251,37 @@ export function buildGameGuide() {
       `${l === 'vi' ? 'Các phòng thí nghiệm' : 'The laboratories'}: ${labs
         .map((lab) => `${text(lab, 'displayName', l)} (${list(lab.rooms.map((r) => roomName(r, l)))})`)
         .join('; ')}.`,
+      closedLabs.length > 0 &&
+        (l === 'vi'
+          ? `Bản này tập trung vào ${list(open.map((s) => SUBJECT[s][l]))}: ${closedLabs.map((lab) => text(lab, 'displayName', l)).join(' và ')} đang đóng, chưa vào được.`
+          : `This version is about ${list(open.map((s) => SUBJECT[s][l]))}: the ${closedLabs.map((lab) => text(lab, 'displayName', l)).join(' and the ')} are closed for now.`),
       l === 'vi'
         ? `${text(teacher, 'title', l)} ở ${roomName(teacher.scene, l)}. Game có tiếng Việt và tiếng Anh (Cài đặt → Ngôn ngữ); lần mở đầu theo ngôn ngữ của SimLab. Tiến độ chơi được lưu trên máy này.`
         : `${text(teacher, 'title', l)} is in the ${roomName(teacher.scene, l)}. The game speaks Vietnamese and English (Settings → Language); the first time it follows SimLab's language. Progress is saved on this computer.`,
       l === 'vi'
-        ? 'Bản trong SimLab không có trò chuyện bằng giọng nói, không có "khuôn mặt từ ảnh" và không có mức đồ họa Ultra (còn Thấp, Trung bình, Cao; kết quả thí nghiệm như nhau ở mọi mức). Nội dung khoa học trong game đang chờ giáo viên duyệt.'
-        : 'The copy inside SimLab has no voice chat, no "face from a photo" and no Ultra graphics (Low, Medium and High remain; experiment results are the same at every level). The science in the game is still waiting for a teacher’s review.',
+        ? 'Bản trong SimLab không có trò chuyện bằng giọng nói, không có "khuôn mặt từ ảnh". Đồ họa có ba mức Thấp, Trung bình, Cao; kết quả thí nghiệm như nhau ở mọi mức. Nội dung khoa học trong game đang chờ giáo viên duyệt.'
+        : 'The copy inside SimLab has no voice chat and no "face from a photo". Graphics have three levels, Low, Medium and High; experiment results are the same at every level. The science in the game is still waiting for a teacher’s review.',
       l === 'vi'
-        ? `Tóm tắt các hệ thống trong game: ${characters.length} nhân vật để chọn và tự tạo "Nhân vật của bạn"; ${text(teacher, 'title', l)} giảng từng bộ phận của mô phỏng, viết ví dụ giải mẫu lên bảng trắng của phòng và ra đề, chấm bài kiểm tra trên giấy (ngân hàng ${allQuestions.length} câu hỏi); laptop ở bàn lễ tân Sảnh SIMLAB mở ${books.length} cuốn sách kiến thức (${books.reduce((n, b) => n + b.chapters.reduce((m, c) => m + c.lessons.length, 0), 0)} bài học lớp 10–12); Bảng tuần hoàn ${periodic.length} nguyên tố và Bảng Tiến độ học tập ở Sảnh; ${experiments.length} thí nghiệm (Vật lý ${bySubject('physics')}, Hóa học ${bySubject('chemistry')}, Sinh học ${bySubject('biology')}) thuộc ${topics.length} chủ đề và ${tasks.length} nhiệm vụ hướng dẫn (phím T); bàn điều khiển, bàn làm việc 5 bước, sai số dụng cụ và khớp đường thẳng; chập mạch, cháy và gọi 114/113 bằng điện thoại (phím P); lưu nhiều tiến trình và chơi nhiều người qua LAN.`
-        : `The game's systems at a glance: ${characters.length} characters to choose from plus a custom "Nhân vật của bạn"; ${text(teacher, 'title', l)} explains a simulation part by part, writes worked examples on the room's whiteboard and sets and marks paper tests (a bank of ${allQuestions.length} questions); the laptop on the reception counter of the SIMLAB Hub opens ${books.length} knowledge books (${books.reduce((n, b) => n + b.chapters.reduce((m, c) => m + c.lessons.length, 0), 0)} lessons for grades 10–12); a ${periodic.length}-element periodic table and a Learning Progress board in the Hub; ${experiments.length} experiments (Physics ${bySubject('physics')}, Chemistry ${bySubject('chemistry')}, Biology ${bySubject('biology')}) in ${topics.length} topics and ${tasks.length} guided tasks (T key); the control desk, the 5-stage workbench, instrument uncertainty and linear fits; short circuits, fires and calling 114/113 on the phone (P key); several saves and LAN multiplayer.`,
-    ].join('\n'),
+        ? `Tóm tắt các hệ thống trong game: ${characters.length} nhân vật để chọn và tự tạo "Nhân vật của bạn"; ${text(teacher, 'title', l)} giảng từng bộ phận của mô phỏng, viết ví dụ giải mẫu lên bảng trắng của phòng và ra đề, chấm bài kiểm tra trên giấy (ngân hàng ${allQuestions.length} câu hỏi); laptop ở bàn lễ tân Sảnh SIMLAB mở ${books.length} cuốn sách kiến thức (${books.reduce((n, b) => n + b.chapters.reduce((m, c) => m + c.lessons.length, 0), 0)} bài học lớp 10–12); Bảng tuần hoàn ${periodic.length} nguyên tố và Bảng Tiến độ học tập ở Sảnh; ${experiments.length} thí nghiệm (${bySubject(l)}) thuộc ${topics.length} chủ đề${tasks.length ? ` và ${tasks.length} nhiệm vụ hướng dẫn (phím T)` : ''}; ${desks ? 'bàn điều khiển, bàn làm việc 5 bước, ' : ''}sai số dụng cụ và khớp đường thẳng; chập mạch, cháy và gọi 114/113 bằng điện thoại (phím P); lưu nhiều tiến trình và chơi nhiều người qua LAN.`
+        : `The game's systems at a glance: ${characters.length} characters to choose from plus a custom "Nhân vật của bạn"; ${text(teacher, 'title', l)} explains a simulation part by part, writes worked examples on the room's whiteboard and sets and marks paper tests (a bank of ${allQuestions.length} questions); the laptop on the reception counter of the SIMLAB Hub opens ${books.length} knowledge books (${books.reduce((n, b) => n + b.chapters.reduce((m, c) => m + c.lessons.length, 0), 0)} lessons for grades 10–12); a ${periodic.length}-element periodic table and a Learning Progress board in the Hub; ${experiments.length} experiments (${bySubject(l)}) in ${topics.length} topics${tasks.length ? ` and ${tasks.length} guided tasks (T key)` : ''}; ${desks ? 'the control desk, the 5-stage workbench, ' : ''}instrument uncertainty and linear fits; short circuits, fires and calling 114/113 on the phone (P key); several saves and LAN multiplayer.`,
+    ]
+      .filter(Boolean)
+      .join('\n'),
   }));
 
   add('controls', 'game/src/core/config.ts · game/src/platform/ui/ControlsPanel.ts', (l) => ({
     title: l === 'vi' ? 'Phím điều khiển' : 'Controls',
     text: [
-      `${l === 'vi' ? 'Phím điều khiển mặc định (đổi được trong Cài đặt → Điều khiển)' : 'Default controls (they can be changed in Settings → Controls)'}:\n${controls(ui, keys, l)}`,
+      `${l === 'vi' ? 'Phím điều khiển (mặc định di chuyển là tự chạy; Cài đặt → Điều khiển đổi được sang giữ Shift để chạy)' : 'Controls (moving runs by default; Settings → Controls can change that to holding Shift to run)'}:\n${controls(ui, keys, l)}`,
       l === 'vi'
-        ? 'Điện thoại (P): 0–9 bấm số, E gọi hoặc cúp máy, F xóa một số, Q cất điện thoại; 114 là cứu hỏa, 113 là cảnh sát.'
-        : 'Phone (P): 0–9 dial, E call or hang up, F delete a digit, Q put it away; 114 is the fire brigade, 113 the police.',
+        ? 'Điện thoại (P): 0–9 bấm số, E gọi hoặc cúp máy, G xóa một số, Q cất điện thoại; 114 là cứu hỏa, 113 là cảnh sát.'
+        : 'Phone (P): 0–9 dial, E call or hang up, G delete a digit, Q put it away; 114 is the fire brigade, 113 the police.',
       l === 'vi'
         ? 'Túi đồ (I): 1–9 hoặc con lăn chuột chọn ô trên thanh vật dụng, Q cất vào túi hoặc lấy ra; trong túi, Enter hoặc nhấp chuột chuyển cả chồng, Shift+Enter hoặc chuột phải tách một nửa. Đồ bảo hộ được mặc lên người và trả về giá treo hoặc thùng rác chứ không cất vào túi.'
         : 'Bag (I): 1–9 or the mouse wheel pick a hotbar slot, Q stows or takes out; in the bag Enter or a click moves a whole stack and Shift+Enter or a right click splits half. Protective gear is worn and put back on its rack or in the bin, not stowed in the bag.',
       l === 'vi'
-        ? `Hội thoại và chế độ Giải thích: nhấp chuột, E, Space hoặc Enter để sang câu tiếp theo; có nút ${ui('dialogue.auto', l)} và ${ui('dialogue.skip', l)}; Esc để đóng.`
-        : `Dialogue and Explain view: click, E, Space or Enter go to the next line; there are ${ui('dialogue.auto', l)} and ${ui('dialogue.skip', l)} buttons; Esc closes.`,
+        ? `Hội thoại: nhấp chuột, E, Space hoặc Enter để sang câu tiếp theo; có nút ${ui('dialogue.auto', l)} và ${ui('dialogue.skip', l)}; Esc để đóng. Bảng Giải thích (H cạnh một thí nghiệm): phím ← → hoặc hai nút "${ui('explain.prev', l)}", "${ui('explain.next', l)}" để chuyển bước; H hoặc Esc để đóng.`
+        : `Dialogue: click, E, Space or Enter go to the next line; there are ${ui('dialogue.auto', l)} and ${ui('dialogue.skip', l)} buttons; Esc closes. The Explain view (H beside an experiment): the ← → keys or the "${ui('explain.prev', l)}" and "${ui('explain.next', l)}" buttons change the step; H or Esc closes.`,
       l === 'vi'
         ? 'Màn hình cảm ứng có cần điều khiển ảo, kéo để nhìn quanh, nút hành động và nhìn bằng cách nghiêng máy; tay cầm (gamepad) cũng dùng được. Độ nhạy chuột chỉnh từ 0,25× đến 3× trong Cài đặt → Điều khiển.'
         : 'Touch screens have a virtual thumbstick, drag to look, action buttons and tilt-to-look; a gamepad works too. Look sensitivity goes from 0.25× to 3× in Settings → Controls.',
@@ -266,6 +315,7 @@ export function buildGameGuide() {
     ].join('\n'),
   }));
 
+  const without = experiments.filter((e) => !e.examples?.length);
   add(`npc:${teacher.id}`, 'game/src/content/npcs.json', (l) => ({
     title: text(teacher, 'title', l),
     text: [
@@ -277,11 +327,11 @@ export function buildGameGuide() {
       )}.`,
       text(teacher.lesson.ask, 'text', l),
       l === 'vi'
-        ? `Thầy đi lại quanh ${roomName(teacher.scene, l)} theo lịch: bàn lễ tân, cửa phòng Hóa học, Bảng tuần hoàn, mô hình ADN, cửa phòng Sinh học, ghế nghỉ, mô hình sóng, cửa phòng Vật lý; có lúc ngồi nghỉ.`
-        : `He walks around the ${roomName(teacher.scene, l)} on a schedule: the reception counter, the Chemistry door, the periodic table, the DNA model, the Biology door, the benches, the wave model, the Physics door; sometimes he sits down.`,
+        ? `Thầy đi lại quanh ${roomName(teacher.scene, l)} theo lịch: bàn lễ tân, Bảng tuần hoàn, ghế nghỉ, mô hình sóng, cửa phòng Vật lý; có lúc ngồi nghỉ.`
+        : `He walks around the ${roomName(teacher.scene, l)} on a schedule: the reception counter, the periodic table, the benches, the wave model, the Physics door; sometimes he sits down.`,
       l === 'vi'
-        ? `Lựa chọn 1 "${text(teacher.options[0], 'label', l)}": em dẫn thầy tới thí nghiệm (thầy đi theo, gặp cửa đóng thì tự quẹt thẻ mở), nhấn E vào thiết bị và chọn "${askExplain(l, 'Thầy Quang')}". Thầy đứng bên phải trạm, chỉ vào từng bộ phận và giảng nguyên lý từng bước, rồi hỏi "${text(teacher.lesson.outro, 'text', l)}". Chọn "${text(teacher.lesson.choices.board, 'label', l)}" thì thầy viết ví dụ giải mẫu lên bảng trắng của phòng: Cho, Tìm, công thức, và Đáp số gạch đỏ; chọn "${text(teacher.lesson.choices.another, 'label', l)}" để xem ví dụ khác. Có ví dụ trên bảng cho ${experiments.filter((e) => e.examples?.length).length}/${experiments.length} thí nghiệm; ${experiments.filter((e) => !e.examples?.length).map((e) => text(e, 'name', l)).join(', ')} chưa có ví dụ trên bảng.`
-        : `Choice 1 "${text(teacher.options[0], 'label', l)}": lead him to the experiment (he follows and taps his keycard on a shut door), press E on the apparatus and choose "${askExplain(l, 'Mr. Quang')}". He stands to the right of the station, points at each part and explains the principle step by step, then asks "${text(teacher.lesson.outro, 'text', l)}". Choose "${text(teacher.lesson.choices.board, 'label', l)}" and he writes worked examples on the room's whiteboard: Given, Find, formulas and a red-underlined answer; choose "${text(teacher.lesson.choices.another, 'label', l)}" for another example. Board examples exist for ${experiments.filter((e) => e.examples?.length).length}/${experiments.length} experiments; ${experiments.filter((e) => !e.examples?.length).map((e) => text(e, 'name', l)).join(', ')} have none.`,
+        ? `Lựa chọn 1 "${text(teacher.options[0], 'label', l)}": em dẫn thầy tới thí nghiệm (thầy đi theo, gặp cửa đóng thì tự quẹt thẻ mở), nhấn E vào thiết bị và chọn "${askExplain(l, 'Thầy Quang')}". Thầy đứng bên phải trạm, chỉ vào từng bộ phận và giảng nguyên lý từng bước, rồi hỏi "${text(teacher.lesson.outro, 'text', l)}". Chọn "${text(teacher.lesson.choices.board, 'label', l)}" thì thầy viết ví dụ giải mẫu lên bảng trắng của phòng: Cho, Tìm, công thức, và Đáp số gạch đỏ; chọn "${text(teacher.lesson.choices.another, 'label', l)}" để xem ví dụ khác. Có ví dụ trên bảng cho ${experiments.filter((e) => e.examples?.length).length}/${experiments.length} thí nghiệm${without.length ? `; ${list(without.map((e) => text(e, 'name', l)))} chưa có ví dụ trên bảng` : ''}.`
+        : `Choice 1 "${text(teacher.options[0], 'label', l)}": lead him to the experiment (he follows and taps his keycard on a shut door), press E on the apparatus and choose "${askExplain(l, 'Mr. Quang')}". He stands to the right of the station, points at each part and explains the principle step by step, then asks "${text(teacher.lesson.outro, 'text', l)}". Choose "${text(teacher.lesson.choices.board, 'label', l)}" and he writes worked examples on the room's whiteboard: Given, Find, formulas and a red-underlined answer; choose "${text(teacher.lesson.choices.another, 'label', l)}" for another example. Board examples exist for ${experiments.filter((e) => e.examples?.length).length}/${experiments.length} experiments${without.length ? `; ${list(without.map((e) => text(e, 'name', l)))} have none` : ''}.`,
       l === 'vi'
         ? 'Lựa chọn 2 "Giúp giải đề" chưa làm xong (sắp có). Lựa chọn 3 "Ra đề kiểm tra kiến thức": xem mục bài kiểm tra trên giấy.'
         : 'Choice 2 "Help me solve a problem" is not finished yet (planned). Choice 3 "Give me a test": see the paper tests section.',
@@ -310,7 +360,7 @@ export function buildGameGuide() {
   }));
 
   add('laptop-books', 'game/src/content/books.ts · game/src/content/books/*.json', (l) => ({
-    title: l === 'vi' ? 'Laptop ở sảnh và 9 cuốn sách kiến thức' : 'The hub laptop and its 9 knowledge books',
+    title: l === 'vi' ? `Laptop ở sảnh và ${books.length} cuốn sách kiến thức` : `The hub laptop and its ${books.length} knowledge books`,
     text: [
       l === 'vi'
         ? `Chiếc ${itemLabel('hub-laptop', l)} đặt trên bàn lễ tân ở ${roomName('simlab-hub', l)}; nhấn E để mở "Thư viện kiến thức SimLab" với ${books.length} cuốn sách giáo khoa, tổng ${books.reduce((n, b) => n + b.chapters.reduce((m, c) => m + c.lessons.length, 0), 0)} bài học.`
@@ -320,8 +370,8 @@ export function buildGameGuide() {
           `${b.title}: ${b.chapters.length} ${l === 'vi' ? 'chương' : 'chapters'}, ${b.chapters.reduce((m, c) => m + c.lessons.length, 0)} ${l === 'vi' ? 'bài' : 'lessons'} — ${b.chapters.map((c) => c.title).join('; ')}.`,
       ),
       l === 'vi'
-        ? 'Mỗi bài có "Em có biết?", các mục nội dung, công thức, "Ví dụ", "Mẹo", "Ghi nhớ", "Tự kiểm tra" (bấm "Xem đáp án" để hiện đáp án) và "Thử ngay trong SimLab".'
-        : 'Each lesson has "Em có biết?" (Did you know?), content sections, formulas, "Ví dụ" (examples), "Mẹo" (tips), "Ghi nhớ" (remember), "Tự kiểm tra" (self-check, press "Xem đáp án" to show the answer) and "Thử ngay trong SimLab" (try it in SimLab).',
+        ? 'Mỗi bài có "Em có biết?", các mục nội dung, công thức, "Ví dụ", "Mẹo", "Ghi nhớ", "Tự kiểm tra" (bấm "Xem đáp án" để hiện đáp án); bài nào có thí nghiệm trong game thì ghi "Thử ngay trong SimLab".'
+        : 'Each lesson has "Em có biết?" (Did you know?), content sections, formulas, "Ví dụ" (examples), "Mẹo" (tips), "Ghi nhớ" (remember), "Tự kiểm tra" (self-check, press "Xem đáp án" to show the answer); a lesson with an experiment in the game says "Thử ngay trong SimLab" (try it in SimLab).',
     ].join('\n'),
   }));
 
@@ -332,26 +382,26 @@ export function buildGameGuide() {
         : 'The periodic table, learning progress board and displays in the SIMLAB Hub',
     text: [
       l === 'vi'
-        ? `Bảng tuần hoàn (hub-periodic-table) treo ở tường phía bắc ${roomName('simlab-hub', l)}, cạnh cửa phòng Hóa học: ${periodic.length} nguyên tố (Z = 1–${periodic.length}), chia ${new Set(periodic.map((e) => e.category)).size} nhóm; mỗi nguyên tố có tên, nguyên tử khối (hoặc số khối), cấu hình electron, độ âm điện Pauling, số oxi hóa, trạng thái ở điều kiện phòng, nhiệt độ nóng chảy và sôi (K), khối lượng riêng, năng lượng ion hóa (eV, kJ/mol), ái lực electron, bán kính van der Waals (pm) và năm phát hiện.`
-        : `The periodic table (hub-periodic-table) hangs on the north wall of the ${roomName('simlab-hub', l)}, by the Chemistry door: ${periodic.length} elements (Z = 1–${periodic.length}) in ${new Set(periodic.map((e) => e.category)).size} categories; each has its name, atomic weight (or mass number), electron configuration, Pauling electronegativity, oxidation states, state at room conditions, melting and boiling point (K), density, ionisation energy (eV, kJ/mol), electron affinity, van der Waals radius (pm) and year of discovery.`,
+        ? `Bảng tuần hoàn (hub-periodic-table) treo ở tường phía bắc ${roomName('simlab-hub', l)}: ${periodic.length} nguyên tố (Z = 1–${periodic.length}), chia ${new Set(periodic.map((e) => e.category)).size} nhóm; mỗi nguyên tố có tên, nguyên tử khối (hoặc số khối), cấu hình electron, độ âm điện Pauling, số oxi hóa, trạng thái ở điều kiện phòng, nhiệt độ nóng chảy và sôi (K), khối lượng riêng, năng lượng ion hóa (eV, kJ/mol), ái lực electron, bán kính van der Waals (pm) và năm phát hiện.`
+        : `The periodic table (hub-periodic-table) hangs on the north wall of the ${roomName('simlab-hub', l)}: ${periodic.length} elements (Z = 1–${periodic.length}) in ${new Set(periodic.map((e) => e.category)).size} categories; each has its name, atomic weight (or mass number), electron configuration, Pauling electronegativity, oxidation states, state at room conditions, melting and boiling point (K), density, ionisation energy (eV, kJ/mol), electron affinity, van der Waals radius (pm) and year of discovery.`,
       l === 'vi'
-        ? `Bảng Tiến độ học tập (hub-progress-board) ở tường phía nam, cạnh cửa Phòng chuẩn bị: số thí nghiệm đã xong trên ${experiments.length} (Vật lý ${bySubject('physics')}, Hóa học ${bySubject('chemistry')}, Sinh học ${bySubject('biology')} thí nghiệm có trong game), số chủ đề đã xong trên ${topics.length}, điểm các bài kiểm tra trên giấy (số bài, điểm trung bình, điểm cao nhất, 10 bài gần nhất), số nhiệm vụ hướng dẫn đã xong trên ${tasks.length} và thí nghiệm gợi ý làm tiếp.`
-        : `The Learning Progress board (hub-progress-board) is on the south wall, by the Preparation Room door: experiments done out of ${experiments.length} (the game has ${bySubject('physics')} Physics, ${bySubject('chemistry')} Chemistry and ${bySubject('biology')} Biology), topics done out of ${topics.length}, paper-test marks (count, mean, best, the latest 10), guided tasks done out of ${tasks.length} and the next experiment suggested.`,
+        ? `Bảng Tiến độ học tập (hub-progress-board) ở tường phía nam, cạnh cửa Phòng chuẩn bị: số thí nghiệm đã xong trên ${experiments.length} (${bySubject(l)}), số chủ đề đã xong trên ${topics.length}, điểm các bài kiểm tra trên giấy (số bài, điểm trung bình, điểm cao nhất, 10 bài gần nhất), số nhiệm vụ có hướng dẫn đã xong và thí nghiệm gợi ý làm tiếp.`
+        : `The Learning Progress board (hub-progress-board) is on the south wall, by the Preparation Room door: experiments done out of ${experiments.length} (${bySubject(l)}), topics done out of ${topics.length}, paper-test marks (count, mean, best, the latest 10), guided tasks done and the next experiment suggested.`,
       l === 'vi'
-        ? 'Sảnh còn có mô hình nguyên tử, mô hình ADN, mô hình sóng, sàn kính ở giữa nhìn xuống thành phố 120 m bên dưới, ghế nghỉ (nhấn E để ngồi) và giếng trời tròn trên trần.'
-        : 'The Hub also has an atom model, a DNA model, a wave model, a glass floor in the middle looking 120 m down at the city, benches (press E to sit) and a round skylight (oculus) in the ceiling.',
+        ? 'Sảnh còn có mô hình nguyên tử, mô hình sóng, sàn kính ở giữa nhìn xuống thành phố 120 m bên dưới, ghế nghỉ (nhấn E để ngồi) và giếng trời tròn trên trần.'
+        : 'The Hub also has an atom model, a wave model, a glass floor in the middle looking 120 m down at the city, benches (press E to sit) and a round skylight (oculus) in the ceiling.',
     ].join('\n'),
   }));
 
   add('how-experiments-work', 'game/src/content/strings.json · items.json', (l) => ({
     title:
       l === 'vi'
-        ? 'Cách làm thí nghiệm, bàn làm việc, sai số và phân tích dữ liệu'
-        : 'How to run experiments, the workbench, uncertainty and data analysis',
+        ? `Cách làm thí nghiệm, ${desks ? 'bàn làm việc, ' : ''}sai số và phân tích dữ liệu`
+        : `How to run experiments, ${desks ? 'the workbench, ' : ''}uncertainty and data analysis`,
     text: [
       l === 'vi'
-        ? 'Có ba cách làm một thí nghiệm. (1) Bàn điều khiển: nhìn vào núm thông số, nhấn E để tăng, F để giảm, rồi bấm CHẠY, DỪNG hoặc ĐẶT LẠI; nhấn H cạnh thiết bị để xem tên từng bộ phận và nguyên lý. (2) Bàn làm việc 5 bước: Chuẩn bị → Chạy → Quan sát → Đo → Phân tích. (3) Làm bằng tay với dụng cụ thật và bảng mạch: E cầm, đặt, cắm linh kiện, nối dây; C săm soi; F đóng hoặc mở nút bình; R rót, bóp hoặc lật.'
-        : 'There are three ways to run an experiment. (1) The control desk: look at a dial, press E to raise and F to lower, then press CHẠY (run), DỪNG (stop) or ĐẶT LẠI (reset); press H beside the apparatus for the name of each part and the principle. (2) The 5-stage workbench: Chuẩn bị (set up) → Chạy (run) → Quan sát (observe) → Đo (measure) → Phân tích (analyse). (3) By hand with real glassware and circuit boards: E grabs, sets down, plugs in and connects wires; C inspects closely; F stoppers or unstoppers; R pours, squeezes or turns over.',
+        ? `Các thí nghiệm Vật lý làm bằng tay ngay tại bàn riêng của mình, không có bàn điều khiển: nhấn E để lấy từng bộ phận và lắp vào chỗ của nó, hoặc chọn "Lắp ráp" tại thiết bị để nhìn gần và kéo từng bộ phận từ khay vào; giữ chuột trái và rê chuột để kéo một bộ phận dọc theo thước hoặc rãnh (giữ thêm Shift để chỉnh chậm); làm đúng bước mà thẻ "BƯỚC" trên màn hình đang chỉ (phím bấm ghi trên thẻ); thao tác cuối, ví dụ ngắt điện nam châm, là lúc thí nghiệm chạy. Máy tính bảng thí nghiệm lấy ở giá: kết nối với bộ thí nghiệm để xem Đồ thị, Các lần chạy, Hướng dẫn và thẻ Mô phỏng (những thiết lập phòng thí nghiệm thật không làm được, ví dụ đổi g).${desks ? ' Trạm có bàn điều khiển (các phòng khác): nhìn vào núm thông số, nhấn E để tăng, G để giảm, rồi bấm CHẠY, DỪNG hoặc ĐẶT LẠI; vài trạm có "Làm việc tại bàn thí nghiệm" với 5 bước Chuẩn bị → Chạy → Quan sát → Đo → Phân tích.' : ''} Nhấn H cạnh thiết bị để xem tên từng bộ phận và nguyên lý.${glass ? ' Với đồ thủy tinh: C nhìn kỹ; G đóng hoặc mở nút bình; R rót, bóp hoặc lật.' : ''}`
+        : `Physics experiments are done by hand at their own bench, with no control desk: press E to take each part and fit it in its place, or choose "Assemble" at the apparatus to see it close up and drag the parts in from a tray; hold the left mouse button and move the mouse to drag a part along its ruler or track (hold Shift too for a fine adjustment); follow the "STEP" card on the screen (the key is written on it); the last action, for example switching the electromagnet off, runs the experiment. Take a lab tablet from its dock and connect it to the apparatus for the Graph, Runs, Guide and Simulation tabs (Simulation: settings no real lab can have, such as another g).${desks ? ' At a station with a control desk (the other rooms): look at a dial, press E to raise and G to lower, then press RUN, STOP or RESET; a few stations offer "Work at the bench", in 5 stages: Prepare → Run → Observe → Measure → Analyse.' : ''} Press H beside the apparatus for the name of each part and the principle.${glass ? ' With glassware: C looks closely; G stoppers or unstoppers; R pours, squeezes or turns over.' : ''}`,
       l === 'vi'
         ? 'Màn hình kết quả đặt Lý thuyết, Mô phỏng và Chênh lệch cạnh nhau. Số đọc dụng cụ là giá trị mô phỏng làm tròn theo độ chia d của dụng cụ; độ không đảm bảo chuẩn do độ phân giải là u = d/√12 và sai số làm tròn lớn nhất là d/2. Ô "Tự tính" cho em nhập đáp số tự tính để game kiểm tra.'
         : 'The results monitor puts Theory, Simulated and Difference side by side. An instrument reading is the simulated value rounded to the instrument\'s resolution d; the standard uncertainty from resolution is u = d/√12 and the largest rounding error is d/2. The "Tự tính" field lets you enter your own worked-out answer for the game to check.',
@@ -393,8 +443,8 @@ export function buildGameGuide() {
         ? 'Màn mở đầu là cảnh phóng tên lửa kết hợp cả ba môn: Hóa học (phản ứng cháy metan với oxi CH₄ + 2O₂ → CO₂ + 2H₂O ở đuôi tàu), Vật lí (các vectơ lực đẩy, trọng lực và lực cản), Sinh học (nhịp tim, SpO₂, nhịp thở của phi hành gia Khoa; số liệu minh họa). Có nút bỏ qua.'
         : 'The opening is a rocket launch that mixes all three subjects: Chemistry (methane burning in oxygen, CH₄ + 2O₂ → CO₂ + 2H₂O, at the stern), Physics (thrust, weight and drag vectors) and Biology (heart rate, SpO₂ and breathing of astronaut Khoa; illustrative numbers). It can be skipped.',
       l === 'vi'
-        ? `Menu chính: Chơi (Chơi một mình hoặc Chơi nhiều người), Chọn nhân vật, Danh mục thí nghiệm, Điều khiển, Cài đặt, và trong SimLab thêm "${ui('menu.backToSimlab', l)}". Nền menu chọn "Mặc định" hoặc "Trực tiếp" (sân thượng với Linh và Khoa, đổi theo buổi sáng, chiều, tối, đêm).`
-        : `Main menu: Play (solo or multiplayer), Choose character, Experiment catalog, Controls, Settings and, inside SimLab, "${ui('menu.backToSimlab', l)}". The menu background is "Mặc định" (default) or "Trực tiếp" (a live rooftop with Linh and Khoa that follows morning, afternoon, evening and night).`,
+        ? `Menu chính: Chơi (Chơi một mình hoặc Chơi nhiều người), Chọn nhân vật, Danh mục thí nghiệm, Điều khiển, Cài đặt, và trong SimLab thêm "${ui('menu.backToSimlab', l)}". Nền menu chọn "${ui('menu.menuBackgroundDefault', l)}" hoặc "${ui('menu.menuBackgroundLive', l)}" (sân thượng với Minh và Khoa nhìn xuống thành phố, từ chiều sang đêm).`
+        : `Main menu: Play (solo or multiplayer), Choose character, Experiment catalog, Controls, Settings and, inside SimLab, "${ui('menu.backToSimlab', l)}". The menu background is "${ui('menu.menuBackgroundDefault', l)}" or "${ui('menu.menuBackgroundLive', l)}" (Minh and Khoa on a rooftop over the city, from afternoon into night).`,
       l === 'vi'
         ? 'Danh mục thí nghiệm liệt kê mọi thí nghiệm, đã làm hay chưa, đặt ở phòng nào và chỉ đường đi từng bước qua các cửa từ chỗ em đang đứng.'
         : 'The experiment catalog lists every experiment, whether it is done, which room it is in and step-by-step directions through the doors from where you stand.',
@@ -486,7 +536,7 @@ export function buildGameGuide() {
     add(`experiment:${e.id}`, `game/src/content/experiments/${e.id}.json`, (l) => ({
       title: text(e, 'name', l),
       text: [
-        `${l === 'vi' ? 'Thí nghiệm' : 'Experiment'} ${text(e, 'name', l)} (${SUBJECT[e.category]?.[l] ?? e.category}${where.length ? `, ${list(where.map((r) => roomName(r, l)))}` : ''}). ${text(e, 'description', l)}`,
+        `${l === 'vi' ? 'Thí nghiệm' : 'Experiment'} ${text(e, 'name', l)} (${SUBJECT[e.category]?.[l] ?? e.category}${where.length ? `, ${list(where.map((r) => placeName(r, l)))}` : ''}). ${text(e, 'description', l)}`,
         e.parameters?.length
           ? `${l === 'vi' ? 'Thông số chỉnh được' : 'Settings'}: ${e.parameters
               .map((p) => {
@@ -524,8 +574,9 @@ export function buildGameGuide() {
         e.explain?.steps?.length
           ? `${l === 'vi' ? 'Giải thích từng bước' : 'Step-by-step principle'}: ${e.explain.steps.map((s, i) => `${i + 1}. ${text(s, 'text', l)}`).join(' ')}`
           : '',
-        e.examples?.length
-          ? `${l === 'vi' ? 'Ví dụ thầy Quang giảng trên bảng' : 'Worked examples Mr. Quang writes on the board'}: ${e.examples.map((ex) => fill(text(ex, 'question', l), ex.set)).join(' | ')}`
+        // (An example whose question quotes a computed value has no number to give here.)
+        examplesOf(e, l).length
+          ? `${l === 'vi' ? 'Ví dụ thầy Quang giảng trên bảng' : 'Worked examples Mr. Quang writes on the board'}: ${examplesOf(e, l).join(' | ')}`
           : '',
       ]
         .filter(Boolean)

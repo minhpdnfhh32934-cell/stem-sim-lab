@@ -4,9 +4,11 @@ import { standingWave } from '../wave/scenes';
 import { freeFall, horizontalProjectile } from '../projectile/scenes';
 import { uniformMotion } from '../linear/scenes';
 import { energyConservation } from '../track/scenes';
+import { kiteBalance } from '../forces/kiteBalance/scenes';
 import type { DrawOptions, PhysicsScene, ThemeColors } from '../types';
 import { Camera } from './camera';
-import { arrow, drawGrid, labelRuns, text } from './draw';
+import { labelRuns } from '@/ui/labelRuns';
+import { arrow, drawGrid, forceArrow, text } from './draw';
 
 interface Call {
   op: 'fillText' | 'strokeText' | 'fill';
@@ -136,6 +138,23 @@ describe('stage labels (UI-03)', () => {
   });
 });
 
+describe('the grid', () => {
+  it('is left out where its step is lost in rounding (it would never end)', () => {
+    const lines = (cx: number) => {
+      const r = recorder();
+      const cam = new Camera();
+      cam.cx = cx;
+      drawGrid(r.ctx, cam, colors, 'vi');
+      return r.fills().length;
+    };
+    expect(lines(1e6)).toBeGreaterThan(0);
+    expect(lines(1e30)).toBe(0);
+    expect(lines(-1e30)).toBe(0);
+    expect(lines(Infinity)).toBe(0);
+    expect(lines(NaN)).toBe(0);
+  });
+});
+
 describe('stage pictures (UI-03, UI-04, UI-05, UI-15)', () => {
   it("a charge's sign inside its disc has no halo to thicken it", () => {
     const f = frame(electricField);
@@ -210,5 +229,59 @@ describe('stage pictures (UI-03, UI-04, UI-05, UI-15)', () => {
       .fills()
       .map((c) => c.text);
     expect(names.lastIndexOf('M')).toBeGreaterThan(names.lastIndexOf('E'));
+  });
+});
+
+describe('forceArrow', () => {
+  it('a force too small for an arrow keeps its name; a force of zero has none', () => {
+    const cam = new Camera();
+    cam.resize(808, 385);
+    cam.fit({ xMin: 0, xMax: 8, yMin: 0, yMax: 4 });
+    const names = (dx: number) => {
+      const r = recorder();
+      forceArrow(r.ctx, cam, 1, 1, dx, 0, '#000', 'F_D');
+      return r.fills().map((c) => c.text);
+    };
+    expect(names(1).join('')).toContain('F');
+    expect(names(1e-3).join('')).toContain('F');
+    expect(names(0)).toEqual([]);
+  });
+
+  it('the names of the forces on the kite never cover each other, whatever the values and the zoom', () => {
+    const cam = new Camera();
+    cam.resize(808, 385);
+    for (const m of [0.1, 0.5, 1])
+      for (const T of [1, 5, 9.81, 20])
+        for (const degrees of [20, 45, 80])
+          for (const g of [1.62, 9.81, 25]) {
+            const p = { m, T, theta: (degrees * Math.PI) / 180, g };
+            cam.fit(kiteBalance.view(p));
+            for (const factor of [1, 0.6, 0.3, 0.1]) {
+              cam.zoomAt(404, 192, factor);
+              for (const locale of ['vi', 'en'] as const) {
+                const r = recorder();
+                kiteBalance.draw({
+                  ctx: r.ctx,
+                  cam,
+                  state: new Float64Array(4),
+                  p,
+                  opts: { ...opts(), locale },
+                });
+                // Boxes at 140 % text: 17 px high, 10 px a letter ("F" has its subscript).
+                const names = r
+                  .fills()
+                  .filter((c) => ['F', 'P', 'W', 'T', 'R'].includes(c.text))
+                  .sort((one, other) => one.x - other.x);
+                expect(names).toHaveLength(5);
+                for (const [i, one] of names.entries())
+                  for (const other of names.slice(i + 1))
+                    expect(
+                      other.x - one.x >= (one.text === 'F' ? 18 : 10) ||
+                        Math.abs(one.y - other.y) >= 17,
+                      JSON.stringify({ p, factor, locale, one, other }),
+                    ).toBe(true);
+              }
+            }
+          }
   });
 });

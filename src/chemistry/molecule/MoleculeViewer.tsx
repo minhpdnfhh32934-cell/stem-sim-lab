@@ -35,6 +35,22 @@ interface Props extends ViewerOptions {
   ariaLabel: string;
 }
 
+/** What stays while the molecule, the picked atoms or the options change. */
+interface Viewer {
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  controls: OrbitControls;
+  sphereGeo: THREE.SphereGeometry;
+  cylGeo: THREE.CylinderGeometry;
+  mat: (
+    color: string,
+    opts?: Partial<THREE.MeshStandardMaterialParameters>,
+  ) => THREE.MeshStandardMaterial;
+  request: () => void;
+  pickables: THREE.Object3D[];
+  placeLabels: () => void;
+}
+
 const BOND_R = 0.075;
 
 /** Ball radius: scaled covalent radius (Cordero), so H is visibly smaller than Cl. */
@@ -66,13 +82,12 @@ export function MoleculeViewer(props: Props) {
     cbRef.current = { atom: props.onPickAtom, bond: props.onPickBond };
   });
 
+  const viewerRef = useRef<Viewer | null>(null);
+
+  // The renderer, camera and controls: made once, whatever is picked or shown afterwards.
   useEffect(() => {
     const host = hostRef.current;
-    const labelHost = labelRef.current;
-    if (!host || !labelHost) return;
-    const css = getComputedStyle(document.documentElement);
-    const token = (n: string) => css.getPropertyValue(n).trim();
-
+    if (!host) return;
     const renderer = new THREE.WebGLRenderer({
       antialias: tier.antialias,
       alpha: true,
@@ -97,11 +112,10 @@ export function MoleculeViewer(props: Props) {
     camera.add(sun);
     scene.add(camera);
 
-    const disposables: { dispose: () => void }[] = [];
     const seg = Math.max(8, tier.sphereSegments);
     const sphereGeo = new THREE.SphereGeometry(1, seg, Math.round(seg * 0.75));
     const cylGeo = new THREE.CylinderGeometry(BOND_R, BOND_R, 1, Math.max(6, seg / 2), 1);
-    disposables.push(sphereGeo, cylGeo);
+    // Kept for the viewer's life: a colour used again costs no new program.
     const matCache = new Map<string, THREE.MeshStandardMaterial>();
     const mat = (color: string, opts: Partial<THREE.MeshStandardMaterialParameters> = {}) => {
       const key = `${color}|${JSON.stringify(opts)}`;
@@ -109,14 +123,99 @@ export function MoleculeViewer(props: Props) {
       if (!m) {
         m = new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.05, ...opts });
         matCache.set(key, m);
-        disposables.push(m);
       }
       return m;
     };
 
+    const controls = new OrbitControls(camera, renderer.domElement);
+    let frame = 0;
+    const render = () => {
+      frame = 0;
+      renderer.render(scene, camera);
+      viewer.placeLabels();
+    };
+    const request = () => {
+      if (!frame) frame = requestAnimationFrame(render);
+    };
+    controls.addEventListener('change', request);
+    const viewer: Viewer = {
+      scene,
+      camera,
+      controls,
+      sphereGeo,
+      cylGeo,
+      mat,
+      request,
+      pickables: [],
+      placeLabels: () => undefined,
+    };
+    viewerRef.current = viewer;
+
+    // Picking (a click without a drag)
+    const ray = new THREE.Raycaster();
+    let down: { x: number; y: number } | null = null;
+    const onDown = (e: PointerEvent) => {
+      down = { x: e.clientX, y: e.clientY };
+    };
+    const onUp = (e: PointerEvent) => {
+      if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) return;
+      down = null;
+      const rect = renderer.domElement.getBoundingClientRect();
+      const ndc = new THREE.Vector2(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1,
+      );
+      ray.setFromCamera(ndc, camera);
+      const hit = ray.intersectObjects(viewer.pickables, false)[0];
+      const data = hit?.object.userData as { atom?: number; bond?: number } | undefined;
+      if (data?.atom !== undefined) cbRef.current.atom?.(data.atom, e.shiftKey || e.ctrlKey);
+      else if (data?.bond !== undefined) cbRef.current.bond?.(data.bond);
+    };
+    renderer.domElement.addEventListener('pointerdown', onDown);
+    renderer.domElement.addEventListener('pointerup', onUp);
+
+    const ro = new ResizeObserver(() => {
+      const w = host.clientWidth;
+      const h = host.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      request();
+    });
+    ro.observe(host);
+
+    return () => {
+      viewerRef.current = null;
+      ro.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+      controls.dispose();
+      renderer.domElement.removeEventListener('pointerdown', onDown);
+      renderer.domElement.removeEventListener('pointerup', onUp);
+      sphereGeo.dispose();
+      cylGeo.dispose();
+      for (const m of matCache.values()) m.dispose();
+      renderer.dispose();
+      // Hand the WebGL context back now (browsers cap live contexts; a phone has few to spare).
+      renderer.forceContextLoss();
+      renderer.domElement.remove();
+    };
+  }, [tier]);
+
+  // The molecule as it is shown now.
+  useEffect(() => {
+    const host = hostRef.current;
+    const labelHost = labelRef.current;
+    const viewer = viewerRef.current;
+    if (!host || !labelHost || !viewer) return;
+    const { scene, camera, controls, sphereGeo, cylGeo, mat } = viewer;
+    const css = getComputedStyle(document.documentElement);
+    const token = (n: string) => css.getPropertyValue(n).trim();
+
     const group = new THREE.Group();
     scene.add(group);
     const pickables: THREE.Object3D[] = [];
+    viewer.pickables = pickables;
     const v = (p: Vec3) => new THREE.Vector3(p[0], p[1], p[2]);
 
     // Atoms
@@ -253,26 +352,15 @@ export function MoleculeViewer(props: Props) {
     }
 
     // Net dipole arrow (towards δ−)
+    let arrow: THREE.ArrowHelper | null = null;
     if (dipole) {
       const pol = polarity(molecule);
       if (pol.verdict === 'polar' || pol.verdict === 'weak') {
         const dir = v(pol.vector).normalize();
         const len = 1.1 + Math.min(1.4, pol.magnitude);
         const start = dir.clone().multiplyScalar(-len / 2);
-        const arrow = new THREE.ArrowHelper(
-          dir,
-          start,
-          len,
-          token('--chart-4') || '#d55e00',
-          0.35,
-          0.22,
-        );
+        arrow = new THREE.ArrowHelper(dir, start, len, token('--chart-4') || '#d55e00', 0.35, 0.22);
         group.add(arrow);
-        disposables.push({
-          dispose: () => {
-            arrow.dispose();
-          },
-        });
       }
     }
 
@@ -286,7 +374,6 @@ export function MoleculeViewer(props: Props) {
     else camera.position.set(sphere.center.x, sphere.center.y + r * 0.2, sphere.center.z + dist);
     camera.lookAt(saved?.target ?? sphere.center);
 
-    const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.copy(saved?.target ?? sphere.center);
     controls.minDistance = r * 0.8;
     controls.maxDistance = dist * 4;
@@ -305,7 +392,7 @@ export function MoleculeViewer(props: Props) {
       return el;
     });
     const tmp = new THREE.Vector3();
-    const placeLabels = () => {
+    viewer.placeLabels = () => {
       const w = host.clientWidth;
       const h = host.clientHeight;
       const boxes = atomMeshes.map((m, i) => {
@@ -334,70 +421,15 @@ export function MoleculeViewer(props: Props) {
       });
     };
 
-    let frame = 0;
-    const render = () => {
-      frame = 0;
-      renderer.render(scene, camera);
-      placeLabels();
-    };
-    const request = () => {
-      if (!frame) frame = requestAnimationFrame(render);
-    };
-    controls.addEventListener('change', request);
-    request();
-
-    // Picking (a click without a drag)
-    const ray = new THREE.Raycaster();
-    let down: { x: number; y: number } | null = null;
-    const onDown = (e: PointerEvent) => {
-      down = { x: e.clientX, y: e.clientY };
-    };
-    const onUp = (e: PointerEvent) => {
-      if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) return;
-      down = null;
-      const rect = renderer.domElement.getBoundingClientRect();
-      const ndc = new THREE.Vector2(
-        ((e.clientX - rect.left) / rect.width) * 2 - 1,
-        -((e.clientY - rect.top) / rect.height) * 2 + 1,
-      );
-      ray.setFromCamera(ndc, camera);
-      const hit = ray.intersectObjects(pickables, false)[0];
-      const data = hit?.object.userData as { atom?: number; bond?: number } | undefined;
-      if (data?.atom !== undefined) cbRef.current.atom?.(data.atom, e.shiftKey || e.ctrlKey);
-      else if (data?.bond !== undefined) cbRef.current.bond?.(data.bond);
-    };
-    renderer.domElement.addEventListener('pointerdown', onDown);
-    renderer.domElement.addEventListener('pointerup', onUp);
-
-    const ro = new ResizeObserver(() => {
-      const w = host.clientWidth;
-      const h = host.clientHeight;
-      if (!w || !h) return;
-      renderer.setSize(w, h);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      request();
-    });
-    ro.observe(host);
-
+    viewer.request();
     return () => {
       viewRef.current = {
         id: molecule.id,
         pos: camera.position.clone(),
         target: controls.target.clone(),
       };
-      ro.disconnect();
-      if (frame) cancelAnimationFrame(frame);
-      controls.dispose();
-      renderer.domElement.removeEventListener('pointerdown', onDown);
-      renderer.domElement.removeEventListener('pointerup', onUp);
-      disposables.forEach((d) => {
-        d.dispose();
-      });
-      renderer.dispose();
-      // Hand the WebGL context back now (browsers cap live contexts; a phone has few to spare).
-      renderer.forceContextLoss();
-      renderer.domElement.remove();
+      scene.remove(group);
+      arrow?.dispose();
       labelHost.replaceChildren();
     };
   }, [molecule, showLp, labels, dipole, selectedAtoms, selectedBond, polarityColors, tier, theme]);

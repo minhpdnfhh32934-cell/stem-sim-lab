@@ -10,6 +10,7 @@
   },
   "requiredEquipment": ["ray-optics-board"],
   "model": "optics.refraction",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "index",
@@ -146,7 +147,9 @@
     }
   ],
   "initialConditions": {
-    "sweepRate": 10
+    "sweepRate": 10,
+    "rayOffset": 0,
+    "rayAway": 0
   },
   "inputs": {
     "sweepRate": {
@@ -168,7 +171,8 @@
       },
       "symbol": "i",
       "unit": "°",
-      "variable": "incidenceDeg"
+      "variable": "incidenceDeg",
+      "instrument": "disc"
     },
     {
       "id": "reflection",
@@ -178,7 +182,8 @@
       },
       "symbol": "i′",
       "unit": "°",
-      "variable": "reflectionDeg"
+      "variable": "reflectionDeg",
+      "instrument": "disc"
     },
     {
       "id": "last-incidence",
@@ -188,7 +193,8 @@
       },
       "symbol": "i_r",
       "unit": "°",
-      "variable": "lastIncidenceDeg"
+      "variable": "lastIncidenceDeg",
+      "instrument": "disc"
     },
     {
       "id": "refraction",
@@ -198,7 +204,8 @@
       },
       "symbol": "r",
       "unit": "°",
-      "variable": "refractionDeg"
+      "variable": "refractionDeg",
+      "instrument": "disc"
     },
     {
       "id": "sin-block",
@@ -208,7 +215,8 @@
       },
       "symbol": "sin θ_block",
       "unit": "",
-      "variable": "sinBlock"
+      "variable": "sinBlock",
+      "instrument": "disc"
     },
     {
       "id": "sin-air",
@@ -218,7 +226,8 @@
       },
       "symbol": "sin θ_air",
       "unit": "",
-      "variable": "sinAir"
+      "variable": "sinAir",
+      "instrument": "disc"
     },
     {
       "id": "reflectance",
@@ -228,7 +237,8 @@
       },
       "symbol": "R",
       "unit": "",
-      "variable": "reflectance"
+      "variable": "reflectance",
+      "instrument": "disc"
     },
     {
       "id": "tir",
@@ -238,7 +248,8 @@
       },
       "symbol": "TIR",
       "unit": "",
-      "variable": "tir"
+      "variable": "tir",
+      "instrument": "disc"
     }
   ],
   "results": [
@@ -252,7 +263,8 @@
       "unit": "°",
       "variable": "incidenceDeg",
       "reduce": "final",
-      "theory": "incidenceDeg"
+      "theory": "incidenceDeg",
+      "instrument": "disc"
     },
     {
       "id": "reflection",
@@ -264,7 +276,8 @@
       "unit": "°",
       "variable": "reflectionDeg",
       "reduce": "final",
-      "theory": "reflectionDeg"
+      "theory": "reflectionDeg",
+      "instrument": "disc"
     },
     {
       "id": "tir",
@@ -291,7 +304,8 @@
             "label": "Có"
           }
         }
-      ]
+      ],
+      "instrument": "disc"
     },
     {
       "id": "last-incidence",
@@ -303,7 +317,8 @@
       "unit": "°",
       "variable": "lastIncidenceDeg",
       "reduce": "final",
-      "theory": "lastIncidenceDeg"
+      "theory": "lastIncidenceDeg",
+      "instrument": "disc"
     },
     {
       "id": "refraction",
@@ -315,7 +330,8 @@
       "unit": "°",
       "variable": "refractionDeg",
       "reduce": "final",
-      "theory": "refractionDeg"
+      "theory": "refractionDeg",
+      "instrument": "disc"
     },
     {
       "id": "sin-block",
@@ -327,7 +343,8 @@
       "unit": "",
       "variable": "sinBlock",
       "reduce": "final",
-      "theory": "sinBlock"
+      "theory": "sinBlock",
+      "instrument": "disc"
     },
     {
       "id": "sin-air",
@@ -339,7 +356,8 @@
       "unit": "",
       "variable": "sinAir",
       "reduce": "final",
-      "theory": "sinAir"
+      "theory": "sinAir",
+      "instrument": "disc"
     },
     {
       "id": "reflectance",
@@ -351,7 +369,8 @@
       "unit": "",
       "variable": "reflectance",
       "reduce": "final",
-      "theory": "reflectance"
+      "theory": "reflectance",
+      "instrument": "disc"
     }
   ],
   "graphs": [
@@ -401,48 +420,48 @@
     {
       "result": "incidence",
       "quantity": "Angle of incidence i",
-      "name": "Protractor disc",
+      "name": "Protractor disc (refraction)",
       "resolution": "resolution",
       "excludes": "lining the ray up with the scale by eye, the width of the ray and where the block sits on the disc",
       "vi": {
         "quantity": "Góc tới i",
-        "name": "Đĩa chia độ",
+        "name": "Đĩa chia độ (khúc xạ)",
         "excludes": "việc dóng tia sáng với vạch chia bằng mắt, bề rộng của tia sáng và vị trí đặt khối trên đĩa"
       }
     },
     {
       "result": "reflection",
       "quantity": "Angle of reflection i′",
-      "name": "Protractor disc",
+      "name": "Protractor disc (refraction)",
       "resolution": "resolution",
       "excludes": "lining the ray up with the scale by eye, the width of the ray and where the block sits on the disc",
       "vi": {
         "quantity": "Góc phản xạ i′",
-        "name": "Đĩa chia độ",
+        "name": "Đĩa chia độ (khúc xạ)",
         "excludes": "việc dóng tia sáng với vạch chia bằng mắt, bề rộng của tia sáng và vị trí đặt khối trên đĩa"
       }
     },
     {
       "result": "refraction",
       "quantity": "Angle of refraction r of the last refracted ray",
-      "name": "Protractor disc",
+      "name": "Protractor disc (refraction)",
       "resolution": "resolution",
       "excludes": "lining the ray up with the scale by eye, the width and spreading of the ray, and where the block sits on the disc",
       "vi": {
         "quantity": "Góc khúc xạ r của tia khúc xạ cuối cùng",
-        "name": "Đĩa chia độ",
+        "name": "Đĩa chia độ (khúc xạ)",
         "excludes": "việc dóng tia sáng với vạch chia bằng mắt, bề rộng và độ loe của tia sáng, và vị trí đặt khối trên đĩa"
       }
     },
     {
       "result": "last-incidence",
       "quantity": "Angle of incidence of the last refracted ray",
-      "name": "Protractor disc",
+      "name": "Protractor disc (refraction)",
       "resolution": "resolution",
       "excludes": "judging by eye when the refracted ray vanishes: it fades gradually as it grazes the face",
       "vi": {
         "quantity": "Góc tới của tia khúc xạ cuối cùng",
-        "name": "Đĩa chia độ",
+        "name": "Đĩa chia độ (khúc xạ)",
         "excludes": "việc dùng mắt để xác định lúc tia khúc xạ biến mất: tia mờ dần khi đi sát mặt phân cách"
       }
     }
@@ -461,21 +480,32 @@
       }
     },
     {
-      "id": "material",
-      "instruction": "Choose the block's material with the dial on the control desk.",
+      "id": "assemble",
+      "instruction": "Assemble from shelf RF beside this bench (RF1: protractor disc and ray box; RF2: semicircular block, n on its label): lay the disc on the board, set a block on its centre, stand the ray box at the disc's edge.",
       "vi": {
-        "instruction": "Chọn vật liệu của khối bằng núm xoay trên bàn điều khiển."
+        "instruction": "Lắp bằng các bộ phận trên kệ RF cạnh bàn này (ngăn RF1: đĩa chia độ và đèn chiếu; ngăn RF2: khối bán trụ, chiết suất n ghi trên nhãn): đặt đĩa chia độ lên bảng, đặt một khối bán trụ vào tâm đĩa, dựng đèn chiếu ở mép đĩa."
       },
       "done": {
-        "kind": "adjusted",
-        "parameter": "index"
+        "kind": "setup",
+        "step": "ray-box"
+      }
+    },
+    {
+      "id": "align",
+      "instruction": "Slide the ray box sideways until its ray passes through the disc's centre.",
+      "vi": {
+        "instruction": "Trượt đèn chiếu sang ngang cho tới khi tia sáng đi qua tâm đĩa."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "align"
       }
     },
     {
       "id": "angle",
-      "instruction": "Set the angle of incidence i.",
+      "instruction": "Aim at the ray box's stop (its back end), press G until it shows i.",
       "vi": {
-        "instruction": "Đặt góc tới i."
+        "instruction": "Nhắm vào chốt chặn ở đuôi đèn chiếu, nhấn G cho tới khi chỉ góc tới i."
       },
       "done": {
         "kind": "adjusted",
@@ -484,9 +514,9 @@
     },
     {
       "id": "run",
-      "instruction": "Press RUN: the ray box turns from 0° to i. Watch the refracted ray bend.",
+      "instruction": "Aim at the ray box's switch, press E: it swings from 0° to i. Watch the ray bend.",
       "vi": {
-        "instruction": "Nhấn CHẠY: đèn chiếu xoay từ 0° đến i. Quan sát tia khúc xạ bị lệch."
+        "instruction": "Nhắm vào công tắc đèn chiếu, nhấn E: đèn xoay từ 0° đến i. Quan sát tia sáng bị lệch."
       },
       "done": {
         "kind": "completed"
@@ -494,9 +524,9 @@
     },
     {
       "id": "results",
-      "instruction": "Read i, i′ and r on the results monitor and compare them with Snell's law.",
+      "instruction": "Aim at the Protractor disc, press E: read i, i′ and r and compare with Snell's law.",
       "vi": {
-        "instruction": "Đọc i, i′ và r trên màn hình kết quả và so sánh với định luật khúc xạ."
+        "instruction": "Nhắm vào đĩa chia độ, nhấn E: đọc i, i′ và r rồi so với định luật khúc xạ."
       },
       "done": {
         "kind": "viewed"
@@ -504,9 +534,9 @@
     },
     {
       "id": "direction",
-      "instruction": "Turn the ray to go from the block into the air and find the angle where the refracted ray disappears.",
+      "instruction": "Turn the block round (G) so that the light goes from the block into the air, and find the angle where the refracted ray disappears.",
       "vi": {
-        "instruction": "Đổi chiều tia sáng để đi từ khối ra không khí và tìm góc tới mà tia khúc xạ biến mất."
+        "instruction": "Xoay ngược khối (G) để ánh sáng đi từ khối ra không khí, và tìm góc tới mà tia khúc xạ biến mất."
       },
       "done": {
         "kind": "adjusted",
@@ -515,12 +545,50 @@
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change i, and run again.",
+      "instruction": "Aim at the ray box's switch, press E again: the last run is kept, a new one starts.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, thay đổi i, rồi chạy lại."
+        "instruction": "Nhắm vào công tắc đèn chiếu, nhấn E lần nữa: lần chạy trước được lưu, lần mới bắt đầu."
       },
       "done": {
         "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "angle",
+      "phase": "setup",
+      "milestone": "adjusted:angle",
+      "text": "Set the angle i: aim at the ray box's stop, at its back end, and press G until it shows 40°. Check that the ray box faces the disc's centre.",
+      "vi": {
+        "text": "Đặt góc tới i: nhắm vào chốt chặn ở đuôi đèn chiếu, nhấn G cho tới khi chỉ 40°. Kiểm tra đèn chiếu hướng vào tâm đĩa."
+      }
+    },
+    {
+      "id": "watch",
+      "phase": "run",
+      "milestone": "completed",
+      "text": "Watch the disc: the ray box swings from 0° to i, and the ray in the block bends towards the normal. The run ends when it stops.",
+      "vi": {
+        "text": "Quan sát đĩa: đèn chiếu xoay từ 0° đến i, tia trong khối lệch về phía pháp tuyến. Lần chạy kết thúc khi đèn dừng."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "results",
+      "milestone": "viewed",
+      "text": "Read the result: aim at the Protractor disc (refraction) and press E. i′ equals i, and r is smaller than i. Snell's law: sin i = n·sin r.",
+      "vi": {
+        "text": "Đọc kết quả: nhắm vào đĩa chia độ (khúc xạ) và nhấn E. i′ bằng i, còn r nhỏ hơn i. Định luật khúc xạ: sin i = n·sin r."
+      }
+    },
+    {
+      "id": "vary",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Press G on the ray box's stop for another i, and E on its switch for a new run. With the block turned round (G on it), find the angle where the ray stays inside.",
+      "vi": {
+        "text": "Nhấn G ở chốt chặn của đèn chiếu để đổi i, rồi E ở công tắc để chạy lại. Xoay ngược khối (G vào khối) và tìm góc mà tia không ló ra được."
       }
     }
   ],
@@ -563,25 +631,48 @@
       "vi": {
         "question": "Một tia sáng truyền từ không khí tới thủy tinh crown (n = {index}) với góc tới {angle}°. Tìm góc khúc xạ."
       },
-      "set": { "index": 1.52, "direction": 0, "angle": 40 },
-      "find": [{ "theory": "sinBlock" }, { "theory": "refractionDeg" }],
+      "set": {
+        "index": 1.52,
+        "direction": 0,
+        "angle": 40
+      },
+      "find": [
+        {
+          "theory": "sinBlock"
+        },
+        {
+          "theory": "refractionDeg"
+        }
+      ],
       "steps": [
         {
           "say": "Snell’s law, with air’s index taken as 1.",
-          "vi": { "say": "Định luật khúc xạ, coi chiết suất không khí bằng 1." },
+          "vi": {
+            "say": "Định luật khúc xạ, coi chiết suất không khí bằng 1."
+          },
           "write": "n₁·sin i = n₂·sin r  →  sin r = sin i/n"
         },
         {
           "say": "Put in the numbers.",
-          "vi": { "say": "Thay số." },
+          "vi": {
+            "say": "Thay số."
+          },
           "write": "sin r = sin {angle}°/{index} ≈ {@sinBlock}",
-          "check": { "expr": "sin(rad(angle))/index", "equals": "sinBlock" }
+          "check": {
+            "expr": "sin(rad(angle))/index",
+            "equals": "sinBlock"
+          }
         },
         {
           "say": "The ray bends towards the normal: r is smaller than i.",
-          "vi": { "say": "Tia khúc xạ lệch lại gần pháp tuyến: r nhỏ hơn i." },
+          "vi": {
+            "say": "Tia khúc xạ lệch lại gần pháp tuyến: r nhỏ hơn i."
+          },
           "write": "r = arcsin {@sinBlock} ≈ {@refractionDeg}°",
-          "check": { "expr": "deg(asin(sin(rad(angle))/index))", "equals": "refractionDeg" }
+          "check": {
+            "expr": "deg(asin(sin(rad(angle))/index))",
+            "equals": "refractionDeg"
+          }
         }
       ]
     },
@@ -591,10 +682,20 @@
       "vi": {
         "question": "Trong khối acrylic (n = {index}), một tia sáng tới mặt phẳng với góc tới {angle}° rồi ló ra không khí. Tìm góc giới hạn phản xạ toàn phần và góc khúc xạ."
       },
-      "set": { "index": 1.49, "direction": 1, "angle": 40 },
+      "set": {
+        "index": 1.49,
+        "direction": 1,
+        "angle": 40
+      },
       "find": [
-        { "theory": "criticalAngleDeg", "symbol": "C", "unit": "°" },
-        { "theory": "refractionDeg" }
+        {
+          "theory": "criticalAngleDeg",
+          "symbol": "C",
+          "unit": "°"
+        },
+        {
+          "theory": "refractionDeg"
+        }
       ],
       "steps": [
         {
@@ -603,13 +704,21 @@
             "say": "Khi truyền từ môi trường chiết quang hơn ra không khí, tia khúc xạ đi sát mặt phân cách (r = 90°) tại góc giới hạn: sin C = 1/n."
           },
           "write": "sin C = 1/n = 1/{index}  →  C ≈ {@criticalAngleDeg}°",
-          "check": { "expr": "deg(asin(1/index))", "equals": "criticalAngleDeg" }
+          "check": {
+            "expr": "deg(asin(1/index))",
+            "equals": "criticalAngleDeg"
+          }
         },
         {
           "say": "{angle}° is less than C, so the light still gets out, bent away from the normal.",
-          "vi": { "say": "{angle}° nhỏ hơn C nên ánh sáng vẫn ló ra được, lệch xa pháp tuyến." },
+          "vi": {
+            "say": "{angle}° nhỏ hơn C nên ánh sáng vẫn ló ra được, lệch xa pháp tuyến."
+          },
           "write": "sin r = n·sin i = {index}·sin {angle}°  →  r ≈ {@refractionDeg}°",
-          "check": { "expr": "deg(asin(index*sin(rad(angle))))", "equals": "refractionDeg" }
+          "check": {
+            "expr": "deg(asin(index*sin(rad(angle))))",
+            "equals": "refractionDeg"
+          }
         }
       ]
     }
@@ -658,10 +767,10 @@
       },
       {
         "id": "disc",
-        "name": "Protractor disc",
+        "name": "Protractor disc (refraction)",
         "role": "Reads the angles of the rays from the normal.",
         "vi": {
-          "name": "Đĩa chia độ",
+          "name": "Đĩa chia độ (khúc xạ)",
           "role": "Đọc góc của các tia sáng so với pháp tuyến."
         },
         "anchor": {
@@ -761,5 +870,226 @@
         "parts": ["disc"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "board",
+        "kind": "ray-optics-board",
+        "slot": "bench",
+        "label": "Ray-optics board",
+        "vi": {
+          "label": "Bảng quang học"
+        },
+        "owns": []
+      },
+      {
+        "id": "disc",
+        "kind": "refraction-disc",
+        "slot": "RF1",
+        "label": "Protractor disc",
+        "vi": {
+          "label": "Đĩa chia độ"
+        },
+        "owns": ["resolution"]
+      },
+      {
+        "id": "block",
+        "kind": "semicircular-block",
+        "slot": "RF2",
+        "label": "Semicircular block",
+        "vi": {
+          "label": "Khối bán trụ"
+        },
+        "owns": ["index", "direction"]
+      },
+      {
+        "id": "ray-box",
+        "kind": "ray-box",
+        "slot": "RF1",
+        "label": "Ray box",
+        "vi": {
+          "label": "Đèn chiếu tia sáng"
+        },
+        "owns": ["angle"]
+      }
+    ],
+    "materials": [
+      {
+        "id": "block-water",
+        "kind": "semicircular-block",
+        "label": "Semicircular water cell (n = 1.33)",
+        "vi": {
+          "label": "Bình nước bán trụ (n = 1,33)"
+        },
+        "sets": {
+          "parameter": "index",
+          "value": 1.33
+        }
+      },
+      {
+        "id": "block-acrylic",
+        "kind": "semicircular-block",
+        "label": "Semicircular acrylic block (n = 1.49)",
+        "vi": {
+          "label": "Khối bán trụ acrylic (n = 1,49)"
+        },
+        "sets": {
+          "parameter": "index",
+          "value": 1.49
+        }
+      },
+      {
+        "id": "block-crown",
+        "kind": "semicircular-block",
+        "label": "Semicircular crown-glass block (n = 1.52)",
+        "vi": {
+          "label": "Khối bán trụ thủy tinh crown (n = 1,52)"
+        },
+        "sets": {
+          "parameter": "index",
+          "value": 1.52
+        }
+      },
+      {
+        "id": "block-flint",
+        "kind": "semicircular-block",
+        "label": "Semicircular flint-glass block (n = 1.62)",
+        "vi": {
+          "label": "Khối bán trụ thủy tinh flint (n = 1,62)"
+        },
+        "sets": {
+          "parameter": "index",
+          "value": 1.62
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "disc",
+        "instruction": "Lay the protractor disc on the board.",
+        "refusal": "First lay the protractor disc on the board.",
+        "vi": {
+          "instruction": "Đặt đĩa chia độ lên bảng.",
+          "refusal": "Trước hết hãy đặt đĩa chia độ lên bảng."
+        },
+        "place": "disc",
+        "onto": "board",
+        "by": "attach",
+        "mount": "disc",
+        "fit": {
+          "orient": "any"
+        }
+      },
+      {
+        "id": "block",
+        "instruction": "Set a semicircular block on the disc, the centre of its flat face on the disc's centre: its material (n on its label) is the block's.",
+        "refusal": "Set a semicircular block on the disc first.",
+        "vi": {
+          "instruction": "Đặt một khối bán trụ lên đĩa, tâm mặt phẳng của khối trùng tâm đĩa: vật liệu của nó (chiết suất n ghi trên nhãn) là của khối.",
+          "refusal": "Hãy đặt một khối bán trụ lên đĩa trước."
+        },
+        "place": "block",
+        "onto": "board",
+        "by": "attach",
+        "mount": "block",
+        "after": ["disc"],
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "ray-box",
+        "instruction": "Stand the ray box at the disc's edge, its slit towards the centre.",
+        "refusal": "Stand the ray box at the disc's edge first.",
+        "vi": {
+          "instruction": "Dựng đèn chiếu ở mép đĩa, khe hướng vào tâm.",
+          "refusal": "Hãy dựng đèn chiếu ở mép đĩa trước."
+        },
+        "place": "ray-box",
+        "onto": "board",
+        "by": "attach",
+        "mount": "ray-box",
+        "after": ["disc"],
+        "fit": {
+          "orient": "reversible",
+          "mistake": {
+            "input": "rayAway",
+            "value": 1
+          }
+        }
+      },
+      {
+        "id": "align",
+        "instruction": "Slide the ray box sideways until its ray passes through the disc's centre.",
+        "refusal": "Align the ray with the disc's centre.",
+        "vi": {
+          "instruction": "Trượt đèn chiếu sang ngang cho tới khi tia sáng đi qua tâm đĩa.",
+          "refusal": "Hãy chỉnh tia sáng đi qua tâm đĩa."
+        },
+        "place": "ray-box",
+        "onto": "board",
+        "by": "adjust",
+        "after": ["ray-box"],
+        "adjust": {
+          "kind": "align",
+          "of": "slide",
+          "tolerance": 0.001,
+          "notice": "The ray does not pass through the disc's centre: it met the block off its centre, so the angles read on the disc are where the rays cross the rims, not their own, and the ray leaving the block no longer runs along a radius.",
+          "vi": {
+            "notice": "Tia sáng không đi qua tâm đĩa: nó tới khối lệch khỏi tâm, nên các góc đọc trên đĩa là chỗ các tia cắt mép đĩa chứ không phải góc của chính tia, và tia đi ra khỏi khối không còn đi theo bán kính.",
+            "standard": "Tia đi qua tâm đĩa, lệch không quá ±1 mm"
+          },
+          "shifts": {
+            "input": "rayOffset",
+            "per": -1
+          },
+          "standard": "The ray through the disc's centre, within ±1 mm"
+        }
+      }
+    ],
+    "power": {
+      "place": "ray-box"
+    },
+    "assembly": {
+      "purpose": "To measure how a ray bends where it crosses between air and a transparent block (Snell's law n₁·sin i = n₂·sin r), find the block's refractive index n from sin (air) against sin (block), and find the critical angle at which the light is totally reflected.",
+      "specs": [
+        {
+          "label": "Protractor disc",
+          "value": "26 cm across, marked every degree from the normal",
+          "vi": {
+            "label": "Đĩa chia độ",
+            "value": "đường kính 26 cm, chia từng độ tính từ pháp tuyến"
+          }
+        },
+        {
+          "label": "Block",
+          "value": "semicircular, 10 cm across and 2 cm deep: water 1.33, acrylic 1.49, crown glass 1.52, flint glass 1.62",
+          "vi": {
+            "label": "Khối bán trụ",
+            "value": "đường kính 10 cm, dày 2 cm: nước 1,33; acrylic 1,49; thủy tinh crown 1,52; thủy tinh flint 1,62"
+          }
+        },
+        {
+          "label": "Ray box",
+          "value": "a thin red-filtered ray from a slit; stop at 20°, 40°, 60° or 80°",
+          "vi": {
+            "label": "Đèn chiếu tia sáng",
+            "value": "tia sáng mảnh qua kính lọc đỏ từ một khe; chốt chặn ở 20°, 40°, 60° hoặc 80°"
+          }
+        },
+        {
+          "label": "Reading resolution",
+          "value": "0.5°, 1°, 2° or 5°",
+          "vi": {
+            "label": "Độ phân giải khi đọc",
+            "value": "0,5°; 1°; 2° hoặc 5°"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Đo độ lệch của tia sáng khi đi qua mặt phân cách giữa không khí và một khối trong suốt (định luật khúc xạ n₁·sin i = n₂·sin r), tìm chiết suất n của khối từ đồ thị sin (không khí) theo sin (khối), và tìm góc giới hạn mà từ đó ánh sáng bị phản xạ toàn phần."
+      }
+    }
   }
 }

@@ -2,92 +2,200 @@
   "id": "measuring-speed",
   "name": "Measuring speed with photogates",
   "category": "physics",
-  "description": "A steel ball 2 cm across is held by an electromagnet at the top of a rail tilted at an angle α. RUN releases it: it rolls down through two photogates, A 0.30 m down the rail and B at the distance set at the desk. The digital timer gives how long each beam was blocked, Δt_A and Δt_B, and the time t_AB from A to B. The speed at a gate is v = d/Δt, with d the ball's diameter; the average speed between the gates is AB/t_AB. The ball speeds up as it rolls: v_B is larger than v_A, and v² grows in proportion to the distance rolled.",
+  "description": "A steel ball 2 cm across is held by an electromagnet at the top of a rail tilted at an angle α by the block under its top end. Switching the magnet off releases it: it rolls down through two photogates, A 0.30 m down the rail and B where it is slid along the rail. The digital timer gives how long each beam was blocked, Δt_A and Δt_B, and the time t_AB from A to B. The speed at a gate is v = d/Δt, with d the ball's diameter; the average speed between the gates is AB/t_AB. The ball speeds up as it rolls: v_B is larger than v_A, and v² grows in proportion to the distance rolled.",
   "vi": {
     "name": "Đo tốc độ bằng cổng quang điện",
-    "description": "Một viên bi thép đường kính 2 cm được nam châm điện giữ ở đầu trên của một máng nghiêng góc α. Nhấn CHẠY để thả bi: bi lăn xuống, đi qua hai cổng quang điện, cổng A cách điểm thả 0,30 m dọc theo máng và cổng B ở khoảng cách đặt tại bàn. Đồng hồ đo thời gian hiện số cho biết thời gian mỗi chùm tia bị chắn, Δt_A và Δt_B, và thời gian t_AB bi đi từ A đến B. Tốc độ của bi tại một cổng là v = d/Δt, với d là đường kính viên bi; tốc độ trung bình giữa hai cổng là AB/t_AB. Bi lăn ngày càng nhanh: v_B lớn hơn v_A, và v² tăng tỉ lệ thuận với quãng đường bi đã lăn.",
+    "description": "Một viên bi thép đường kính 2 cm được nam châm điện giữ ở đầu trên của một máng nghiêng góc α nhờ khối kê dưới đầu trên của máng. Ngắt điện nam châm để thả bi: bi lăn xuống, đi qua hai cổng quang điện, cổng A cách điểm thả 0,30 m dọc theo máng và cổng B ở chỗ được trượt tới dọc theo máng. Đồng hồ đo thời gian hiện số cho biết thời gian mỗi chùm tia bị chắn, Δt_A và Δt_B, và thời gian t_AB bi đi từ A đến B. Tốc độ của bi tại một cổng là v = d/Δt, với d là đường kính viên bi; tốc độ trung bình giữa hai cổng là AB/t_AB. Bi lăn ngày càng nhanh: v_B lớn hơn v_A, và v² tăng tỉ lệ thuận với quãng đường bi đã lăn.",
     "note": "Đồng hồ hiện số đo thời gian chùm tia hồng ngoại của cổng quang điện bị viên bi chắn: chùm tia đi qua đường kính của viên bi, nên nó bị chắn trong khi tâm viên bi còn cách cổng không quá d/2. Tốc độ v = d/Δt là tốc độ trung bình khi bi đi qua quãng đường bằng chính đường kính của nó; vì d nhỏ, sách giáo khoa coi đó là tốc độ tức thời của bi tại cổng (ở đây chênh dưới 0,1 % so với tốc độ của tâm bi khi đi qua chùm tia). Tốc độ trung bình giữa hai cổng là quãng đường AB chia cho thời gian t_AB. Đây là mô hình dạy học đơn giản hóa: viên bi đặc lăn không trượt trên máng, nên gia tốc của nó là a = (5/7)·g·sin α, nhỏ hơn g·sin α của một vật trượt không ma sát vì một phần thế năng chuyển thành động năng quay; không có lực cản lăn, không có lực cản không khí, và bi được thả không vận tốc đầu đúng ở điểm 0 của máng. Từ s = ½·a·t², tốc độ khi tâm bi đi được quãng đường x là v = √(2·a·x): chạy với nhiều khoảng cách của cổng B, đồ thị (d/Δt_B)² theo khoảng cách đó là một đường thẳng có hệ số góc 2a. Đồng hồ đọc thời gian mô phỏng theo độ phân giải d_t của nó (bội số gần nhất của d_t, độ bất định d_t/√12 chỉ do độ phân giải); không có sai số ngẫu nhiên nào được thêm vào, và các tốc độ được tính từ các thời gian mô phỏng, không phải từ số đọc. Trong phòng thí nghiệm thật, bi lăn trên hai mép của máng nên gia tốc nhỏ hơn một chút, có lực cản lăn, chùm tia có bề rộng riêng và cổng có thể không đặt đúng ngang tâm bi, nên các thời gian đo được lệch đôi chút so với các giá trị này."
   },
   "requiredEquipment": ["photogate-rail"],
   "model": "kinematics.photogate-speed",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "angle",
       "label": "Rail angle",
-      "vi": { "label": "Góc nghiêng của máng" },
+      "vi": {
+        "label": "Góc nghiêng của máng"
+      },
       "symbol": "α",
       "unit": "°",
       "default": 10,
       "min": 5,
       "max": 15,
       "presets": [
-        { "label": "5°", "vi": { "label": "5°" }, "value": 5 },
-        { "label": "10°", "vi": { "label": "10°" }, "value": 10 },
-        { "label": "15°", "vi": { "label": "15°" }, "value": 15 }
+        {
+          "label": "5°",
+          "vi": {
+            "label": "5°"
+          },
+          "value": 5
+        },
+        {
+          "label": "10°",
+          "vi": {
+            "label": "10°"
+          },
+          "value": 10
+        },
+        {
+          "label": "15°",
+          "vi": {
+            "label": "15°"
+          },
+          "value": 15
+        }
       ]
     },
     {
       "id": "gateB",
       "label": "Gate B down the rail",
-      "vi": { "label": "Vị trí cổng B trên máng" },
+      "vi": {
+        "label": "Vị trí cổng B trên máng"
+      },
       "symbol": "x_B",
       "unit": "m",
       "default": 0.8,
       "min": 0.5,
       "max": 0.9,
       "presets": [
-        { "label": "0.5 m", "vi": { "label": "0,5 m" }, "value": 0.5 },
-        { "label": "0.6 m", "vi": { "label": "0,6 m" }, "value": 0.6 },
-        { "label": "0.7 m", "vi": { "label": "0,7 m" }, "value": 0.7 },
-        { "label": "0.8 m", "vi": { "label": "0,8 m" }, "value": 0.8 },
-        { "label": "0.9 m", "vi": { "label": "0,9 m" }, "value": 0.9 }
+        {
+          "label": "0.5 m",
+          "vi": {
+            "label": "0,5 m"
+          },
+          "value": 0.5
+        },
+        {
+          "label": "0.6 m",
+          "vi": {
+            "label": "0,6 m"
+          },
+          "value": 0.6
+        },
+        {
+          "label": "0.7 m",
+          "vi": {
+            "label": "0,7 m"
+          },
+          "value": 0.7
+        },
+        {
+          "label": "0.8 m",
+          "vi": {
+            "label": "0,8 m"
+          },
+          "value": 0.8
+        },
+        {
+          "label": "0.9 m",
+          "vi": {
+            "label": "0,9 m"
+          },
+          "value": 0.9
+        }
       ]
     },
     {
       "id": "timerResolution",
       "label": "Timer resolution",
-      "vi": { "label": "Độ phân giải của đồng hồ" },
+      "vi": {
+        "label": "Độ phân giải của đồng hồ"
+      },
       "symbol": "d_t",
       "unit": "s",
       "default": 0.001,
       "min": 0.0001,
       "max": 0.01,
       "presets": [
-        { "label": "0.0001 s", "vi": { "label": "0,0001 s" }, "value": 0.0001 },
-        { "label": "0.001 s", "vi": { "label": "0,001 s" }, "value": 0.001 },
-        { "label": "0.01 s", "vi": { "label": "0,01 s" }, "value": 0.01 }
+        {
+          "label": "0.0001 s",
+          "vi": {
+            "label": "0,0001 s"
+          },
+          "value": 0.0001
+        },
+        {
+          "label": "0.001 s",
+          "vi": {
+            "label": "0,001 s"
+          },
+          "value": 0.001
+        },
+        {
+          "label": "0.01 s",
+          "vi": {
+            "label": "0,01 s"
+          },
+          "value": 0.01
+        }
       ]
     }
   ],
-  "initialConditions": { "gravity": 9.81, "ballDiameter": 0.02, "gateA": 0.3, "railLength": 1 },
-  "inputs": {
-    "gravity": { "symbol": "g", "unit": "m/s²", "desk": false },
-    "ballDiameter": { "symbol": "d", "unit": "m" },
-    "gateA": { "symbol": "x_A", "unit": "m" },
-    "railLength": { "symbol": "L", "unit": "m", "desk": false }
+  "initialConditions": {
+    "gravity": 9.81,
+    "ballDiameter": 0.02,
+    "gateA": 0.3,
+    "railLength": 1,
+    "gateAOffset": 0,
+    "releaseOffset": 0,
+    "gateALead": 1,
+    "gateBLead": 1
   },
-  "simulation": { "timeStep": 0.0005, "maxDuration": 5, "sampleInterval": 0.01 },
+  "inputs": {
+    "gravity": {
+      "symbol": "g",
+      "unit": "m/s²",
+      "desk": false
+    },
+    "ballDiameter": {
+      "symbol": "d",
+      "unit": "m"
+    },
+    "gateA": {
+      "symbol": "x_A",
+      "unit": "m"
+    },
+    "railLength": {
+      "symbol": "L",
+      "unit": "m",
+      "desk": false
+    }
+  },
+  "simulation": {
+    "timeStep": 0.0005,
+    "maxDuration": 5,
+    "sampleInterval": 0.01
+  },
   "measurements": [
     {
       "id": "distance",
       "label": "Distance down the rail",
-      "vi": { "label": "Quãng đường trên máng" },
+      "vi": {
+        "label": "Quãng đường trên máng"
+      },
       "symbol": "s",
       "unit": "m",
-      "variable": "distance"
+      "variable": "distance",
+      "instrument": "motion-sensor"
     },
     {
       "id": "speed",
       "label": "Speed of the ball",
-      "vi": { "label": "Tốc độ của viên bi" },
+      "vi": {
+        "label": "Tốc độ của viên bi"
+      },
       "symbol": "v",
       "unit": "m/s",
-      "variable": "speed"
+      "variable": "speed",
+      "instrument": "motion-sensor"
     },
     {
       "id": "labTime",
       "label": "Time",
-      "vi": { "label": "Thời gian" },
+      "vi": {
+        "label": "Thời gian"
+      },
       "symbol": "t",
       "unit": "s",
       "variable": "clock"
@@ -97,82 +205,106 @@
     {
       "id": "blockedA",
       "label": "Time gate A was blocked Δt_A",
-      "vi": { "label": "Thời gian chắn cổng A, Δt_A" },
+      "vi": {
+        "label": "Thời gian chắn cổng A, Δt_A"
+      },
       "symbol": "Δt_A",
       "unit": "s",
       "variable": "blockedA",
       "reduce": "final",
-      "theory": "blockedA"
+      "theory": "blockedA",
+      "instrument": "timer"
     },
     {
       "id": "blockedB",
       "label": "Time gate B was blocked Δt_B",
-      "vi": { "label": "Thời gian chắn cổng B, Δt_B" },
+      "vi": {
+        "label": "Thời gian chắn cổng B, Δt_B"
+      },
       "symbol": "Δt_B",
       "unit": "s",
       "variable": "blockedB",
       "reduce": "final",
-      "theory": "blockedB"
+      "theory": "blockedB",
+      "instrument": "timer"
     },
     {
       "id": "timeAB",
       "label": "Time from A to B t_AB",
-      "vi": { "label": "Thời gian đi từ A đến B, t_AB" },
+      "vi": {
+        "label": "Thời gian đi từ A đến B, t_AB"
+      },
       "symbol": "t_AB",
       "unit": "s",
       "variable": "timeAB",
       "reduce": "final",
-      "theory": "timeAB"
+      "theory": "timeAB",
+      "instrument": "timer"
     },
     {
       "id": "speedA",
       "label": "Speed at gate A, v_A = d/Δt_A",
-      "vi": { "label": "Tốc độ tại cổng A, v_A = d/Δt_A" },
+      "vi": {
+        "label": "Tốc độ tại cổng A, v_A = d/Δt_A"
+      },
       "symbol": "v_A",
       "unit": "m/s",
       "variable": "speedA",
       "reduce": "final",
-      "theory": "speedA"
+      "theory": "speedA",
+      "instrument": "timer"
     },
     {
       "id": "speedB",
       "label": "Speed at gate B, v_B = d/Δt_B",
-      "vi": { "label": "Tốc độ tại cổng B, v_B = d/Δt_B" },
+      "vi": {
+        "label": "Tốc độ tại cổng B, v_B = d/Δt_B"
+      },
       "symbol": "v_B",
       "unit": "m/s",
       "variable": "speedB",
       "reduce": "final",
-      "theory": "speedB"
+      "theory": "speedB",
+      "instrument": "timer"
     },
     {
       "id": "averageSpeed",
       "label": "Average speed from A to B, AB/t_AB",
-      "vi": { "label": "Tốc độ trung bình từ A đến B, AB/t_AB" },
+      "vi": {
+        "label": "Tốc độ trung bình từ A đến B, AB/t_AB"
+      },
       "symbol": "v_AB",
       "unit": "m/s",
       "variable": "averageSpeed",
       "reduce": "final",
-      "theory": "averageSpeed"
+      "theory": "averageSpeed",
+      "instrument": "timer"
     },
     {
       "id": "speedBSquared",
       "label": "Square of the speed at gate B, v_B²",
-      "vi": { "label": "Bình phương tốc độ tại cổng B, v_B²" },
+      "vi": {
+        "label": "Bình phương tốc độ tại cổng B, v_B²"
+      },
       "symbol": "v_B²",
       "unit": "m²/s²",
       "variable": "speedBSquared",
       "reduce": "final",
-      "theory": "speedBSquared"
+      "theory": "speedBSquared",
+      "instrument": "timer"
     },
     {
       "id": "acceleration",
       "label": "Acceleration of the ball (model)",
-      "vi": { "label": "Gia tốc của viên bi (mô hình)" },
+      "vi": {
+        "label": "Gia tốc của viên bi (mô hình)"
+      },
       "symbol": "a",
       "unit": "m/s²",
       "variable": "acceleration",
       "reduce": "final",
-      "theory": "acceleration"
+      "theory": "acceleration",
+      "instrument": "timer"
     }
   ],
   "instruments": [
@@ -217,7 +349,9 @@
     {
       "id": "distance-time",
       "title": "Distance down the rail against time",
-      "vi": { "title": "Quãng đường trên máng theo thời gian" },
+      "vi": {
+        "title": "Quãng đường trên máng theo thời gian"
+      },
       "x": "labTime",
       "y": ["distance"],
       "yLabel": "s"
@@ -225,14 +359,20 @@
     {
       "id": "speed-time",
       "title": "Speed against time",
-      "vi": { "title": "Tốc độ theo thời gian" },
+      "vi": {
+        "title": "Tốc độ theo thời gian"
+      },
       "x": "labTime",
       "y": ["speed"],
       "yLabel": "v"
     }
   ],
   "monitor": "speed-time",
-  "compare": [{ "graph": "speed-time" }],
+  "compare": [
+    {
+      "graph": "speed-time"
+    }
+  ],
   "analyses": [
     {
       "id": "speed-squared-distance",
@@ -248,7 +388,9 @@
       "columns": ["angle", "gateB", "blockedB", "speedB", "speedBSquared"],
       "slope": {
         "label": "Slope of v_B² against x_B",
-        "vi": { "label": "Hệ số góc của v_B² theo x_B" },
+        "vi": {
+          "label": "Hệ số góc của v_B² theo x_B"
+        },
         "symbol": "2a",
         "unit": "m/s²",
         "theory": "twiceAcceleration"
@@ -260,44 +402,129 @@
     {
       "id": "read",
       "instruction": "Read the measuring speed instructions on the board.",
-      "vi": { "instruction": "Đọc hướng dẫn thí nghiệm đo tốc độ trên bảng." },
-      "done": { "kind": "inspected", "item": "measuring-speed-instructions" }
+      "vi": {
+        "instruction": "Đọc hướng dẫn thí nghiệm đo tốc độ trên bảng."
+      },
+      "done": {
+        "kind": "inspected",
+        "item": "measuring-speed-instructions"
+      }
+    },
+    {
+      "id": "assemble",
+      "instruction": "Assemble the rail: an angle block under its top end, the electromagnet with the ball, photogates A and B, the timer.",
+      "vi": {
+        "instruction": "Lắp máng: khối kê góc dưới đầu trên, nam châm điện giữ viên bi, cổng quang A và B, đồng hồ."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "timer"
+      }
     },
     {
       "id": "angle",
-      "instruction": "Set the rail's angle α with its dial on the control desk.",
-      "vi": { "instruction": "Đặt góc nghiêng α của máng bằng núm xoay trên bàn điều khiển." },
-      "done": { "kind": "adjusted", "parameter": "angle" }
+      "instruction": "Choose α: fit the 5°, 10° or 15° angle block under the rail's top end.",
+      "vi": {
+        "instruction": "Chọn α: đặt khối kê góc 5°, 10° hoặc 15° dưới đầu trên của máng."
+      },
+      "done": {
+        "kind": "adjusted",
+        "parameter": "angle"
+      }
     },
     {
       "id": "gate",
-      "instruction": "Set how far down the rail gate B stands.",
-      "vi": { "instruction": "Đặt vị trí của cổng B trên máng." },
-      "done": { "kind": "adjusted", "parameter": "gateB" }
+      "instruction": "Hold the left mouse button on photogate B and drag it to x_B (0.5–0.9 m).",
+      "vi": {
+        "instruction": "Giữ chuột trái vào cổng quang B, kéo tới x_B (0,5–0,9 m)."
+      },
+      "done": {
+        "kind": "adjusted",
+        "parameter": "gateB"
+      }
     },
     {
       "id": "run",
-      "instruction": "Press RUN: the magnet lets the ball go; watch the timer's lamps as it passes the gates.",
+      "instruction": "Aim at the rail electromagnet and press E to switch it off. Watch the ball roll through A and B.",
       "vi": {
-        "instruction": "Nhấn CHẠY: nam châm thả viên bi; quan sát đèn của đồng hồ khi bi đi qua các cổng."
+        "instruction": "Nhắm nam châm điện của máng, nhấn E để ngắt điện. Xem bi lăn qua cổng A và B."
       },
-      "done": { "kind": "completed" }
+      "done": {
+        "kind": "completed"
+      }
     },
     {
       "id": "results",
-      "instruction": "Read Δt_A, Δt_B and t_AB on the results monitor, and the speeds v_A = d/Δt_A, v_B = d/Δt_B and AB/t_AB: which is largest?",
+      "instruction": "Press E on the digital timer: read Δt_A, Δt_B, t_AB and the speeds v_A, v_B, AB/t_AB.",
       "vi": {
-        "instruction": "Đọc Δt_A, Δt_B và t_AB trên màn hình kết quả, cùng các tốc độ v_A = d/Δt_A, v_B = d/Δt_B và AB/t_AB: tốc độ nào lớn nhất?"
+        "instruction": "Nhấn E vào đồng hồ đo thời gian hiện số: đọc Δt_A, Δt_B, t_AB và các tốc độ v_A, v_B, AB/t_AB."
       },
-      "done": { "kind": "viewed" }
+      "done": {
+        "kind": "viewed"
+      }
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, move gate B and run again to add a point to the v² analysis.",
+      "instruction": "Press E on the electromagnet to put the ball back, drag gate B to a new x_B, run again.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, dời cổng B rồi chạy lại để thêm một điểm vào đồ thị phân tích v²."
+        "instruction": "Nhấn E vào nam châm điện để gắn lại bi, kéo cổng B tới x_B mới, rồi chạy lại."
       },
-      "done": { "kind": "reset" }
+      "done": {
+        "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "settings",
+      "phase": "setup",
+      "text": "Settings: the angle block you fit sets α; drag photogate B to set x_B (0.5–0.9 m). Optional: G on the timer's switch changes d_t.",
+      "vi": {
+        "text": "Cài đặt: khối kê góc đã lắp đặt α; kéo cổng quang B để đặt x_B (0,5–0,9 m). Tùy chọn: G vào núm của đồng hồ để đổi d_t."
+      }
+    },
+    {
+      "id": "start",
+      "phase": "setup",
+      "milestone": "completed",
+      "text": "Start: aim at the rail electromagnet and press E (Switch off the electromagnet). Watch the ball roll through gates A and B (1–2 s).",
+      "vi": {
+        "text": "Bắt đầu: nhắm nam châm điện của máng, nhấn E (Tắt nam châm điện). Xem bi lăn qua cổng A và B (1–2 s)."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "run",
+      "milestone": "viewed",
+      "text": "See the result: aim at the digital timer and press E.",
+      "vi": {
+        "text": "Xem kết quả: nhắm đồng hồ đo thời gian hiện số, nhấn E."
+      }
+    },
+    {
+      "id": "values",
+      "phase": "results",
+      "text": "Read Δt_A and Δt_B (each beam blocked), t_AB, then v_A = d/Δt_A, v_B = d/Δt_B and AB/t_AB.",
+      "vi": {
+        "text": "Đọc Δt_A và Δt_B (thời gian che mỗi chùm tia), t_AB, rồi v_A = d/Δt_A, v_B = d/Δt_B và AB/t_AB."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "The ball speeds up: v_B > v_A, and the average speed AB/t_AB lies between them.",
+      "vi": {
+        "text": "Bi chạy nhanh dần: v_B > v_A, và tốc độ trung bình AB/t_AB nằm giữa hai giá trị đó."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Repeat: press E on the electromagnet to put the ball back, drag gate B to another x_B, run again. v_B² against x_B is a straight line.",
+      "vi": {
+        "text": "Lặp lại: nhấn E vào nam châm điện để gắn lại bi, kéo cổng B tới x_B khác, rồi chạy lại. v_B² theo x_B là một đường thẳng."
+      }
     }
   ],
   "examples": [
@@ -307,8 +534,18 @@
       "vi": {
         "question": "Một viên bi đường kính {ballDiameter} m lăn không vận tốc đầu xuống máng nghiêng {angle}°. Cổng quang B, cách điểm thả {gateB} m, bị che trong Δt_B = {@blockedB|4} s. Tìm tốc độ của bi tại đó và gia tốc theo lí thuyết (g = {gravity} m/s²)."
       },
-      "set": { "angle": 15, "gateB": 0.6 },
-      "find": [{ "theory": "speedB" }, { "theory": "acceleration" }],
+      "set": {
+        "angle": 15,
+        "gateB": 0.6
+      },
+      "find": [
+        {
+          "theory": "speedB"
+        },
+        {
+          "theory": "acceleration"
+        }
+      ],
       "steps": [
         {
           "say": "The beam is blocked while the ball moves its own diameter: d/Δt is its mean speed over that short distance, taken as its speed at the gate.",
@@ -316,7 +553,10 @@
             "say": "Chùm tia bị che trong lúc bi đi được một đoạn bằng đường kính của nó: d/Δt là tốc độ trung bình trên đoạn rất ngắn đó, được coi là tốc độ tức thời tại cổng."
           },
           "write": "v_B = d/Δt_B = {ballDiameter}/{@blockedB|4} ≈ {@speedB} m/s",
-          "check": { "expr": "ballDiameter/@blockedB", "equals": "speedB" }
+          "check": {
+            "expr": "ballDiameter/@blockedB",
+            "equals": "speedB"
+          }
         },
         {
           "say": "A solid ball rolling without slipping speeds up at (5/7)·g·sin α — less than g·sin α, because part of its energy goes into turning.",
@@ -324,13 +564,21 @@
             "say": "Viên bi đặc lăn không trượt có gia tốc (5/7)·g·sin α — nhỏ hơn g·sin α, vì một phần năng lượng dùng để làm bi quay."
           },
           "write": "a = (5/7)·{gravity}·sin {angle}° ≈ {@acceleration} m/s²",
-          "check": { "expr": "5/7*gravity*sin(rad(angle))", "equals": "acceleration" }
+          "check": {
+            "expr": "5/7*gravity*sin(rad(angle))",
+            "equals": "acceleration"
+          }
         },
         {
           "say": "Check: from rest, v² = 2·a·x gives nearly the same speed at x_B.",
-          "vi": { "say": "Kiểm tra: từ nghỉ, v² = 2·a·x cho tốc độ tại x_B gần như bằng thế." },
+          "vi": {
+            "say": "Kiểm tra: từ nghỉ, v² = 2·a·x cho tốc độ tại x_B gần như bằng thế."
+          },
           "write": "v = √(2·a·x_B) = √(2·{@acceleration}·{gateB}) ≈ {@centreSpeedB} m/s",
-          "check": { "expr": "sqrt(2*@acceleration*gateB)", "equals": "centreSpeedB" }
+          "check": {
+            "expr": "sqrt(2*@acceleration*gateB)",
+            "equals": "centreSpeedB"
+          }
         }
       ]
     },
@@ -340,14 +588,29 @@
       "vi": {
         "question": "Cổng A cách điểm thả {gateA} m, cổng B cách {gateB} m trên máng nghiêng {angle}°. Đồng hồ đo được Δt_A = {@blockedA|4} s tại cổng A và t_AB = {@timeAB|4} s từ A đến B. Tìm tốc độ tại A và tốc độ trung bình giữa hai cổng."
       },
-      "set": { "angle": 5, "gateB": 0.9 },
-      "find": [{ "theory": "speedA" }, { "theory": "averageSpeed" }],
+      "set": {
+        "angle": 5,
+        "gateB": 0.9
+      },
+      "find": [
+        {
+          "theory": "speedA"
+        },
+        {
+          "theory": "averageSpeed"
+        }
+      ],
       "steps": [
         {
           "say": "At gate A, the diameter over the time the beam is blocked.",
-          "vi": { "say": "Tại cổng A, lấy đường kính chia cho thời gian chùm tia bị che." },
+          "vi": {
+            "say": "Tại cổng A, lấy đường kính chia cho thời gian chùm tia bị che."
+          },
           "write": "v_A = d/Δt_A = {ballDiameter}/{@blockedA|4} ≈ {@speedA|4} m/s",
-          "check": { "expr": "ballDiameter/@blockedA", "equals": "speedA" }
+          "check": {
+            "expr": "ballDiameter/@blockedA",
+            "equals": "speedA"
+          }
         },
         {
           "say": "The average speed between the gates is the distance AB over the time between them.",
@@ -355,7 +618,10 @@
             "say": "Tốc độ trung bình giữa hai cổng bằng quãng đường AB chia cho thời gian đi giữa hai cổng."
           },
           "write": "v_AB = (x_B − x_A)/t_AB = {=gateB-gateA}/{@timeAB|4} ≈ {@averageSpeed} m/s",
-          "check": { "expr": "(gateB-gateA)/@timeAB", "equals": "averageSpeed" }
+          "check": {
+            "expr": "(gateB-gateA)/@timeAB",
+            "equals": "averageSpeed"
+          }
         }
       ]
     }
@@ -369,10 +635,10 @@
       {
         "id": "rail",
         "name": "Tilted rail",
-        "role": "An aluminium channel tilted at the angle α set at the desk.",
+        "role": "An aluminium channel tilted at the angle α by the block under its top end.",
         "vi": {
           "name": "Máng nghiêng",
-          "role": "Máng nhôm nghiêng góc α đặt ở bàn điều khiển."
+          "role": "Máng nhôm nghiêng góc α nhờ khối kê dưới đầu trên."
         },
         "anchor": {
           "part": "rail"
@@ -381,10 +647,10 @@
       {
         "id": "magnet",
         "name": "Electromagnet",
-        "role": "Holds the steel ball at the top of the rail and lets it go, at rest, when RUN is pressed.",
+        "role": "Holds the steel ball at the top of the rail and lets it go, at rest, when switched off.",
         "vi": {
           "name": "Nam châm điện",
-          "role": "Giữ viên bi thép ở đầu máng và thả nó, không vận tốc đầu, khi nhấn CHẠY."
+          "role": "Giữ viên bi thép ở đầu máng và thả nó, không vận tốc đầu, khi bị ngắt điện."
         },
         "anchor": {
           "part": "magnet"
@@ -417,10 +683,10 @@
       {
         "id": "gate-b",
         "name": "Photogate B",
-        "role": "At the distance x_B set at the desk: times Δt_B.",
+        "role": "Where it is slid to, x_B down the rail: times Δt_B.",
         "vi": {
           "name": "Cổng quang điện B",
-          "role": "Ở khoảng cách x_B đặt tại bàn điều khiển: đo Δt_B."
+          "role": "Ở chỗ được trượt tới, cách đầu máng x_B: đo Δt_B."
         },
         "anchor": {
           "part": "gate-b"
@@ -483,5 +749,387 @@
         "parts": ["gate-b", "timer"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "rail",
+        "kind": "photogate-rail",
+        "slot": "bench",
+        "label": "Rail",
+        "vi": {
+          "label": "Máng"
+        },
+        "owns": []
+      },
+      {
+        "id": "block",
+        "kind": "angle-block",
+        "slot": "MS3",
+        "label": "Angle block",
+        "vi": {
+          "label": "Khối kê góc"
+        },
+        "owns": ["angle"]
+      },
+      {
+        "id": "magnet",
+        "kind": "rail-magnet",
+        "slot": "MS3",
+        "label": "Electromagnet",
+        "vi": {
+          "label": "Nam châm điện"
+        },
+        "owns": []
+      },
+      {
+        "id": "ball",
+        "kind": "rail-ball",
+        "slot": "MS3",
+        "label": "Steel ball",
+        "vi": {
+          "label": "Viên bi thép"
+        },
+        "owns": []
+      },
+      {
+        "id": "gate-a",
+        "kind": "light-gate",
+        "slot": "MS2",
+        "label": "Photogate A",
+        "vi": {
+          "label": "Cổng quang A"
+        },
+        "owns": []
+      },
+      {
+        "id": "gate-b",
+        "kind": "light-gate",
+        "slot": "MS2",
+        "label": "Photogate B",
+        "vi": {
+          "label": "Cổng quang B"
+        },
+        "owns": ["gateB"]
+      },
+      {
+        "id": "timer",
+        "kind": "digital-timer",
+        "slot": "MS1",
+        "label": "Timer",
+        "vi": {
+          "label": "Đồng hồ"
+        },
+        "owns": ["timerResolution"]
+      },
+      {
+        "id": "motion-sensor",
+        "kind": "motion-sensor",
+        "slot": "MS1",
+        "label": "Motion sensor",
+        "vi": {
+          "label": "Cảm biến chuyển động"
+        },
+        "owns": []
+      }
+    ],
+    "materials": [
+      {
+        "id": "block-5",
+        "kind": "angle-block-5",
+        "label": "Angle block, 5°",
+        "vi": {
+          "label": "Khối kê góc 5°"
+        },
+        "sets": {
+          "parameter": "angle",
+          "value": 5
+        }
+      },
+      {
+        "id": "block-10",
+        "kind": "angle-block-10",
+        "label": "Angle block, 10°",
+        "vi": {
+          "label": "Khối kê góc 10°"
+        },
+        "sets": {
+          "parameter": "angle",
+          "value": 10
+        }
+      },
+      {
+        "id": "block-15",
+        "kind": "angle-block-15",
+        "label": "Angle block, 15°",
+        "vi": {
+          "label": "Khối kê góc 15°"
+        },
+        "sets": {
+          "parameter": "angle",
+          "value": 15
+        }
+      }
+    ],
+    "setup": [
+      {
+        "id": "block",
+        "instruction": "Put an angle block under the rail's top end: it sets the angle α (5°, 10° or 15°).",
+        "refusal": "First put an angle block under the rail's top end.",
+        "vi": {
+          "instruction": "Đặt một khối kê góc dưới đầu trên của máng: nó đặt góc nghiêng α (5°, 10° hoặc 15°).",
+          "refusal": "Trước hết hãy đặt một khối kê góc dưới đầu trên của máng."
+        },
+        "place": "block",
+        "onto": "rail",
+        "by": "attach",
+        "mount": "block",
+        "subAssembly": true,
+        "attachKind": "place",
+        "fit": {
+          "orient": "any"
+        }
+      },
+      {
+        "id": "magnet",
+        "instruction": "Clip the electromagnet on the rail's top end.",
+        "refusal": "Clip the electromagnet on the rail's top end first.",
+        "vi": {
+          "instruction": "Kẹp nam châm điện vào đầu trên của máng.",
+          "refusal": "Hãy kẹp nam châm điện vào đầu trên của máng trước."
+        },
+        "place": "magnet",
+        "onto": "rail",
+        "by": "attach",
+        "mount": "magnet",
+        "subAssembly": true,
+        "attachKind": "clip",
+        "fit": {
+          "orient": "any"
+        }
+      },
+      {
+        "id": "magnet-mark",
+        "instruction": "Slide the electromagnet up to the stop at the rail's top end: the ball it holds is then on the rail's 0 mark.",
+        "refusal": "Slide the electromagnet to the rail's 0 mark.",
+        "vi": {
+          "instruction": "Trượt nam châm điện lên sát chốt chặn ở đầu trên của máng: khi đó viên bi nó giữ nằm đúng vạch 0 của máng.",
+          "refusal": "Hãy trượt nam châm điện tới vạch 0 của máng."
+        },
+        "place": "magnet",
+        "onto": "rail",
+        "by": "adjust",
+        "after": ["magnet"],
+        "adjust": {
+          "kind": "align",
+          "of": "slide",
+          "tolerance": 0.003,
+          "notice": "The electromagnet is clipped below the rail's 0 mark: the ball was let go that far down the rail, so it rolled less far to each gate than the marks say, and v² = 2·a·x is off by that much.",
+          "vi": {
+            "notice": "Nam châm điện kẹp thấp hơn vạch 0 của máng: bi được thả từ chỗ thấp hơn chừng đó, nên nó lăn ít hơn quãng đường các vạch cho biết tới mỗi cổng, và v² = 2·a·x bị lệch đi chừng đó.",
+            "standard": "Bi đúng vạch 0, lệch không quá ±3 mm"
+          },
+          "shifts": {
+            "input": "releaseOffset",
+            "per": 1
+          },
+          "standard": "Ball on the 0 mark, within ±3 mm"
+        }
+      },
+      {
+        "id": "ball",
+        "instruction": "Hold the steel ball against the electromagnet: it holds it at the rail's 0.",
+        "refusal": "Put the steel ball on the electromagnet first.",
+        "vi": {
+          "instruction": "Đưa viên bi thép chạm vào nam châm điện: nam châm giữ nó ở vạch 0 của máng.",
+          "refusal": "Hãy gắn viên bi thép vào nam châm điện trước."
+        },
+        "place": "ball",
+        "onto": "magnet",
+        "by": "hang",
+        "after": ["magnet"]
+      },
+      {
+        "id": "gate-a",
+        "instruction": "Clip photogate A astride the rail.",
+        "refusal": "Clip photogate A astride the rail first.",
+        "vi": {
+          "instruction": "Kẹp cổng quang A vắt ngang máng.",
+          "refusal": "Hãy kẹp cổng quang A vắt ngang máng trước."
+        },
+        "place": "gate-a",
+        "onto": "rail",
+        "by": "attach",
+        "mount": "gate-a",
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "gate-a-mark",
+        "instruction": "Slide photogate A to its mark, 0.30 m down the rail.",
+        "refusal": "Slide photogate A to its mark.",
+        "vi": {
+          "instruction": "Trượt cổng quang A tới vạch của nó, cách đầu máng 0,30 m.",
+          "refusal": "Hãy trượt cổng quang A tới vạch của nó."
+        },
+        "place": "gate-a",
+        "onto": "rail",
+        "by": "adjust",
+        "after": ["gate-a"],
+        "adjust": {
+          "kind": "align",
+          "of": "slide",
+          "tolerance": 0.003,
+          "notice": "Photogate A is off its mark: it timed the ball where it stands, but the average speed was worked out with x_A = 0.30 m, so it is off.",
+          "vi": {
+            "notice": "Cổng quang A lệch khỏi vạch: nó đo thời gian của bi tại chỗ nó đứng, nhưng tốc độ trung bình được tính với x_A = 0,30 m, nên bị sai.",
+            "standard": "Đúng vạch 0,30 m, lệch không quá ±3 mm"
+          },
+          "shifts": {
+            "input": "gateAOffset",
+            "per": 1
+          },
+          "standard": "On its 0.30 m mark, within ±3 mm"
+        }
+      },
+      {
+        "id": "gate-b",
+        "instruction": "Clip photogate B astride the rail.",
+        "refusal": "Clip photogate B astride the rail first.",
+        "vi": {
+          "instruction": "Kẹp cổng quang B vắt ngang máng.",
+          "refusal": "Hãy kẹp cổng quang B vắt ngang máng trước."
+        },
+        "place": "gate-b",
+        "onto": "rail",
+        "by": "attach",
+        "mount": "gate-b",
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "gate-b-position",
+        "instruction": "Slide photogate B along the rail to x_B (0.5–0.9 m on its scale).",
+        "refusal": "Set x_B first: slide photogate B along the rail.",
+        "vi": {
+          "instruction": "Trượt cổng quang B dọc theo máng tới x_B (0,5–0,9 m trên thước).",
+          "refusal": "Hãy đặt x_B trước: trượt cổng quang B dọc theo máng."
+        },
+        "place": "gate-b",
+        "onto": "rail",
+        "by": "slide",
+        "slides": {
+          "parameter": "gateB"
+        },
+        "after": ["gate-b"]
+      },
+      {
+        "id": "timer",
+        "instruction": "Stand the timer on the rail's base and plug both photogates' leads into it.",
+        "refusal": "Stand the timer on the base and plug both photogates into it first.",
+        "vi": {
+          "instruction": "Đặt đồng hồ trên tấm đế của máng và cắm dây của cả hai cổng quang vào nó.",
+          "refusal": "Hãy đặt đồng hồ trên tấm đế và cắm cả hai cổng quang vào trước."
+        },
+        "place": "timer",
+        "onto": "rail",
+        "by": "attach",
+        "after": ["gate-a", "gate-b"],
+        "mount": "timer",
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "gate-a-lead",
+              "kind": "plug",
+              "label": "Plug photogate A's lead into the timer's socket A",
+              "wrong": "Plug photogate A's lead into socket B",
+              "input": "gateALead",
+              "vi": {
+                "label": "Cắm dây của cổng quang A vào ổ A của đồng hồ",
+                "wrong": "Cắm dây của cổng quang A vào ổ B"
+              }
+            },
+            {
+              "id": "gate-b-lead",
+              "kind": "plug",
+              "label": "Plug photogate B's lead into the timer's socket B",
+              "wrong": "Plug photogate B's lead into socket A",
+              "input": "gateBLead",
+              "vi": {
+                "label": "Cắm dây của cổng quang B vào ổ B của đồng hồ",
+                "wrong": "Cắm dây của cổng quang B vào ổ A"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "sensor",
+        "instruction": "Optional: stand the motion sensor beyond the rail's top end to log s(t) and v(t) for the graphs.",
+        "refusal": "Stand the motion sensor beyond the rail's top end first.",
+        "vi": {
+          "instruction": "Tùy chọn: đặt cảm biến chuyển động phía sau đầu trên của máng để ghi s(t) và v(t) cho các đồ thị.",
+          "refusal": "Hãy đặt cảm biến chuyển động phía sau đầu trên của máng trước."
+        },
+        "place": "motion-sensor",
+        "onto": "rail",
+        "by": "attach",
+        "optional": true
+      }
+    ],
+    "trigger": {
+      "place": "magnet"
+    },
+    "assembly": {
+      "purpose": "To find the speed of a rolling ball at two photogates from the time it blocks each beam, v = d/Δt, and to show that v² grows in proportion to the distance rolled.",
+      "specs": [
+        {
+          "label": "Rail",
+          "value": "1 m, aluminium, on a base board",
+          "vi": {
+            "label": "Máng",
+            "value": "dài 1 m, bằng nhôm, đặt trên tấm đế"
+          }
+        },
+        {
+          "label": "Angle blocks",
+          "value": "5°, 10° or 15° under the top end",
+          "vi": {
+            "label": "Khối kê góc",
+            "value": "5°, 10° hoặc 15° dưới đầu trên"
+          }
+        },
+        {
+          "label": "Ball",
+          "value": "steel, d = 2 cm",
+          "vi": {
+            "label": "Viên bi",
+            "value": "thép, d = 2 cm"
+          }
+        },
+        {
+          "label": "Photogates",
+          "value": "A at 0.30 m; B at 0.5–0.9 m down the rail",
+          "vi": {
+            "label": "Cổng quang",
+            "value": "A cách đầu máng 0,30 m; B cách 0,5–0,9 m"
+          }
+        },
+        {
+          "label": "Timer",
+          "value": "resolution 0.1 ms to 10 ms",
+          "vi": {
+            "label": "Đồng hồ đo thời gian",
+            "value": "độ phân giải 0,1 ms đến 10 ms"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Xác định tốc độ của viên bi lăn tại hai cổng quang từ thời gian nó che mỗi chùm tia, v = d/Δt, và chứng tỏ v² tăng tỉ lệ thuận với quãng đường đã lăn."
+      }
+    }
   }
 }

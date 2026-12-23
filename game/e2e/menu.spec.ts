@@ -1,5 +1,11 @@
 import { expect, type Page, test } from '@playwright/test';
-import { expectDebug, menuNewGame, openSettings, closeSettings } from './support';
+import {
+  closeSettings,
+  expectDebug,
+  expectOneGameCanvas,
+  menuNewGame,
+  openSettings,
+} from './support';
 
 // The main menu's sky and emblem: the stars drift slowly behind the panel, science glyphs now and
 // then cross the sky far away, and the emblem above the name barely moves — all decorative, never
@@ -46,7 +52,7 @@ test('menu sky and emblem: slow motion behind the panel, still under reduced mot
   await page.addInitScript(() => localStorage.setItem('simlab.settings.menuBackground', 'default'));
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'SIMLAB', exact: true })).toBeVisible();
-  await expect(page.locator('canvas')).toHaveCount(1); // no second canvas: all of it is CSS and SVG
+  await expectOneGameCanvas(page); // no second canvas of the game's: all of it is CSS and SVG
   const sky = page.locator('.menu-sky');
   await expect(sky).toHaveAttribute('aria-hidden', 'true');
   expect(await sky.evaluate((e) => getComputedStyle(e).pointerEvents)).toBe('none');
@@ -226,7 +232,7 @@ test('menu cursor trail: one faint tapering line behind the mouse, out when stil
   await page.addInitScript(() => localStorage.setItem('simlab.settings.menuBackground', 'default'));
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'SIMLAB', exact: true })).toBeVisible();
-  await expect(page.locator('canvas')).toHaveCount(1);
+  await expectOneGameCanvas(page);
   expect(await page.evaluate(() => matchMedia('(pointer: fine)').matches)).toBe(true);
   const trail = page.locator('.menu-trail');
   await expect(trail).toHaveAttribute('aria-hidden', 'true');
@@ -350,6 +356,18 @@ test('the promo video: a small button under the name opens it, it plays, Esc sto
     .toBeGreaterThan(1);
   const length = await video.evaluate((v: HTMLVideoElement) => v.duration);
   expect(length).toBeGreaterThan(170);
+  // Its player as YouTube's (2026-11-30): K pauses, L skips 10 s on, the time line clicked goes
+  // there.
+  const at = () => video.evaluate((v: HTMLVideoElement) => v.currentTime);
+  await page.keyboard.press('k');
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+  const paused = await at();
+  await page.keyboard.press('l');
+  expect(await at()).toBeCloseTo(paused + 10, 0);
+  const seek = await page.locator('.promo-seek').boundingBox();
+  expect(seek).not.toBeNull();
+  if (seek) await page.mouse.click(seek.x + seek.width / 2, seek.y + seek.height / 2);
+  expect(Math.abs((await at()) - length / 2)).toBeLessThan(2);
 
   // Esc closes it, stopped where it was; the focus back on the button.
   await page.keyboard.press('Escape');

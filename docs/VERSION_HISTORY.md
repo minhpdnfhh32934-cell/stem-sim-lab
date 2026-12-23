@@ -10,12 +10,13 @@ Dự án bắt đầu ngày 28/09/2026: Phase 0–7 (khung app, lõi tính toán
 
 Tài liệu này được tạo tự động từ release-notes/versions.json (npm run release-notes). Mọi mốc thời gian lấy từ git, GitHub (PR, Actions, Releases) và tài liệu trong repo; ô ghi 'Chưa xác minh được' nghĩa là chưa có bằng chứng, không có nghĩa là việc đó không xảy ra. Giờ được đổi sang giờ Việt Nam (UTC+7); giá trị gốc nằm trong versions.json.
 
-- Số phiên bản ghi nhận: 25 (0.1.0 → 0.12.4).
+- Số phiên bản ghi nhận: 26 (0.1.0 → 0.12.5).
 - Đã phát hành trên GitHub: 0.2.0 (05/10/2026), 0.3.0 (06/10/2026), 0.4.1 (12/10/2026), 0.5.0 (13/10/2026), 0.5.2 (13/10/2026), 0.6.0 (19/10/2026), 0.7.0 (20/10/2026), 0.7.1 (22/10/2026), 0.8.1 (13/11/2026), 0.8.2 (14/11/2026), 0.9.0 (16/11/2026), 0.9.1 (16/11/2026), 0.10.0 (17/11/2026), 0.11.0 (18/11/2026), 0.12.0 (20/11/2026), 0.12.1 (21/11/2026), 0.12.2 (30/11/2026), 0.12.3 (03/12/2026), 0.12.4 (08/12/2026).
 - Đã gộp, chưa phát hành: 0.5.1, 0.8.0.
+- Đang xét duyệt: 0.12.5.
 - Bản phát triển, không phát hành: 0.1.0.
 - Chưa xác minh: 0.4.0, 0.4.2, 0.4.3.
-- Phiên bản mới nhất trong dữ liệu: 0.12.4 (Đã phát hành).
+- Phiên bản mới nhất trong dữ liệu: 0.12.5 (Đang xét duyệt).
 
 ## II. Dòng thời gian phát triển từ bản gốc
 
@@ -48,6 +49,7 @@ Cũ nhất ở trên. Cột "Ngày phát hành" chỉ ghi ngày khi có GitHub R
 | 0.12.2 | Đã phát hành | 30/11/2026 (đã xác minh) | [#355](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/355), [#356](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/356), [#360](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/360), [#361](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/361), [#362](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/362), [#365](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/365) | [v0.12.2](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.2) |
 | 0.12.3 | Đã phát hành | 03/12/2026 (đã xác minh) | [#366](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/366), [#367](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/367), [#368](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/368), [#369](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/369), [#370](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/370), [#374](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/374), [#375](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/375), [#377](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/377), [#378](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/378), [#379](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/379), [#380](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/380), [#381](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/381), [#382](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/382), [#383](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/383), [#384](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/384), [#385](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/385), [#386](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/386), [#387](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/387) | [v0.12.3](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.3) |
 | 0.12.4 | Đã phát hành | 08/12/2026 (đã xác minh) | [#388](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/388), [#389](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/389), [#394](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/394), [#395](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/395), [#396](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/396), [#397](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/397), [#398](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/398), [#400](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/400) | [v0.12.4](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.4) |
+| 0.12.5 | Đang xét duyệt | Chưa phát hành | [#401](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/401), [#403](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/403), [#404](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/404), [#405](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/405), [#406](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/406), [#407](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/407), [#408](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/408), [#409](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/409), [#410](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/410), [#411](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/411), [#414](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/414), [#415](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/415) | — |
 
 ### Các mốc phát triển
 
@@ -87,6 +89,62 @@ Cũ nhất ở trên. Cột "Ngày phát hành" chỉ ghi ngày khi có GitHub R
 | 13/11/2026 21:23 | Phát hành 0.8.1 (v0.8.1): giao diện Bàn thí nghiệm, nhiều bài mới theo sách Kết nối tri thức, trò chơi SimLab 3D, AI Teacher mới | GitHub Release v0.8.1, published\_at 2026-11-13T14:23:52Z (gh api releases/latest) |
 
 ## III. Chi tiết từng phiên bản
+
+### 0.12.5 (Đang xét duyệt)
+
+Bản 0.12.5: trên điện thoại Android, menu Tệp lưu và mở được tệp, các nút AI nói rõ là chưa có trên điện thoại, bài học đang dừng đỡ tốn pin và APK nhẹ hơn; hộp "Tôi hiểu đề như sau" cho thấy từng bước SimLab xử lý một đề bài.
+
+- Trạng thái: Đang xét duyệt.
+- Kênh phân phối: Không phân phối.
+- Ghi chú trạng thái: Bản Android: APK arm64 0.12.5 (versionCode 12005) dựng từ nhánh release/0.12.5, ký bằng khóa của người dùng, để tải lên APKPure theo yêu cầu của người dùng ngày 10/12/2026 ("cố gắng đóng gói nhanh nhất có thể rồi up lên apkpure"); sau khi tải lên, APKPure duyệt bằng tay. Chưa có GitHub Release hay bản Microsoft Store cho 0.12.5 khi viết dòng này. Phần lõi đổi (tauri-plugin-fs chỉ cho Android, serde 1.0.230), nên phần web và phần lõi cùng lên 0.12.5. Đợt 2 của #402 (SimLab 3D trên điện thoại, thao tác chạm) không có trong bản này.
+- Ghi chú công khai: đã duyệt để công bố (hiện trong hộp "Có gì mới").
+
+| Mốc | Thời điểm (giờ VN) | Giá trị gốc |
+| --- | --- | --- |
+| Bắt đầu phát triển | 08/12/2026 19:51 | `2026-12-08T12:51:29Z` |
+| Commit đầu tiên | 08/12/2026 19:54 | `2026-12-08T19:54:31+07:00` |
+| Commit cuối cùng | 10/12/2026 17:44 | `2026-12-10T17:44:35+07:00` |
+| Gộp vào nhánh (merge) | 10/12/2026 19:12 | `2026-12-10T12:12:37Z` |
+| Dựng bộ cài (GitHub Actions) | Chưa xác minh được | — |
+| Phát hành (GitHub Release) | Chưa xác minh được | — |
+| Tạo tag | Chưa xác minh được | — |
+
+**Tính năng mới**
+
+- Hộp "Tôi hiểu đề như sau" có thêm phần "Cách SimLab xử lý đề này": các bước từ đọc đề đến chạy mô phỏng, mỗi bước ghi ai làm (AI, SimLab hay bạn) và đang ở trạng thái nào. AI chỉ đọc đề; mọi con số do SimLab tính. Ở chế độ Cơ bản phần này gập lại.
+
+**Cải tiến**
+
+- Tệp → Thông tin máy (chế độ Nâng cao) cho biết thêm về màn hình và trình duyệt của máy, để đo SimLab trên điện thoại; các bài 3D cũng báo số khung hình mỗi giây khi hình đang chuyển động.
+
+**Sửa lỗi**
+
+- Trên điện thoại Android, menu Tệp chạy được: lưu và mở tệp .stemsim, xuất ảnh PNG và CSV, lưu báo cáo của Science Studio, xuất và nhập bài soạn, thêm tệp vào thư viện kiến thức. Thông báo ghi tên tệp.
+
+**Hiệu năng**
+
+- Bài học đang dừng không vẽ lại liên tục nữa: hình chỉ vẽ lại khi có gì thay đổi (đổi thông số, bấm Bước, đổi giao diện…), nên máy đỡ tốn pin. Mở SimLab 3D thì bài đang chạy tự dừng.
+- APK cho điện thoại nhẹ hơn: không còn video giới thiệu SimLab 3D (nút xem video ẩn trên điện thoại) và không còn phần chạy AI trên máy. Bộ cài máy tính bỏ một tệp trùng.
+
+**Thay đổi**
+
+- Trên điện thoại Android, AI Teacher, Kết nối AI, Gemma và giọng đọc trên máy hiện rõ "chưa có trên điện thoại" thay vì báo lỗi; "Tự dựng cảnh" là nút chính của ô đề bài. Các mô phỏng vẫn dùng đầy đủ.
+- Trên điện thoại Android, "Cập nhật" và "Lịch sử phiên bản" mở trang SimLab trên APKPure.
+
+**Điểm nổi bật trong app**
+
+- Điện thoại: menu Tệp lưu, mở và xuất tệp được trên Android.
+- Điện thoại: các nút AI nói rõ "chưa có trên điện thoại" thay vì báo lỗi.
+- Bài học đang dừng không vẽ lại liên tục nữa, máy đỡ tốn pin.
+- APK nhẹ hơn: bỏ video giới thiệu SimLab 3D và phần chạy AI trên máy.
+- Hộp "Tôi hiểu đề như sau" cho thấy từng bước SimLab xử lý đề, và ai làm bước đó.
+
+**Bằng chứng**
+
+- devStart: GitHub Release v0.12.4 published\_at 2026-12-08T12:51:29Z (mục 0.12.4)
+- firstCommit: ea8e2dfe 2026-12-08T19:54:31+07:00, lastCommit: 35c0f843 2026-12-10T17:44:35+07:00 (git log --no-merges v0.12.4..origin/main)
+- merged: #414 2026-12-10T12:12:37Z, PR cuối gộp vào main trước nhánh release/0.12.5 (gh pr list --state merged)
+- PR gộp vào main sau v0.12.4 (git log --first-parent v0.12.4..da4593c1): #401, #408, #411 (đoàn tàu đợt 1 của #402: #403, #404, #405, #406, #407, #409, #410), #415, #414
 
 ### 0.12.4 (Đã phát hành)
 
@@ -1858,6 +1916,7 @@ Gom từ các ghi chú có area teacher, voice, gemma và api, cũ nhất ở tr
 - **0.12.2** (Đã phát hành, tính năng mới): AI Teacher trả lời câu hỏi về chính SimLab: các màn hình, phím tắt, cài đặt và các chế độ AI.
 - **0.12.3** (Đã phát hành, cải tiến): AI Teacher có biểu tượng mới: quả cầu chấm giống trang AI Teacher, thay cho mặt cười.
 - **0.12.4** (Đã phát hành, cải tiến): Màn hình thấp như điện thoại xoay ngang (rộng dưới 1100 px): khung trò chuyện mở cạnh bài học hẹp lại để mô phỏng vẫn có chỗ, ô nhập câu hỏi và các nút nằm trên một hàng khi đủ chỗ; trang AI Teacher đặt quả cầu bên cạnh khung trò chuyện (và bảng, khi mở bảng), cả trang cuộn được và các nút yêu cầu nhanh ("Giải thích lại", "Chậm hơn"…) nằm trên một hàng cuộn ngang.
+- **0.12.5** (Đang xét duyệt, thay đổi): Trên điện thoại Android, AI Teacher, Kết nối AI, Gemma và giọng đọc trên máy hiện rõ "chưa có trên điện thoại" thay vì báo lỗi; "Tự dựng cảnh" là nút chính của ô đề bài. Các mô phỏng vẫn dùng đầy đủ.
 
 ### Giọng nói
 
@@ -2018,6 +2077,8 @@ Mô phỏng 3D Sinh học xuất hiện lần đầu ở phiên bản 0.6.0 (Đ�
 - **0.6.0** (Đã phát hành): Không tra Wikipedia khi Gemma đã có ghi chú phù hợp trong thư viện.
 - **0.7.0** (Đã phát hành): Hình 3D chỉ vẽ lại khi có thay đổi, chia mức chi tiết theo chất lượng hiển thị và giải phóng bộ nhớ khi rời bài; khi máy chậm, chuyển động bớt mượt nhưng số liệu vẫn giữ nguyên độ chính xác.
 - **0.7.1** (Đã phát hành): Các hiệu ứng ánh sáng nặng chỉ bật ở chất lượng Cao trên máy có card đồ họa rời; máy dùng đồ họa tích hợp không bị nâng mức và không có các hiệu ứng này, mức Thấp vẫn dùng hình 2D.
+- **0.12.5** (Đang xét duyệt): Bài học đang dừng không vẽ lại liên tục nữa: hình chỉ vẽ lại khi có gì thay đổi (đổi thông số, bấm Bước, đổi giao diện…), nên máy đỡ tốn pin. Mở SimLab 3D thì bài đang chạy tự dừng.
+- **0.12.5** (Đang xét duyệt): APK cho điện thoại nhẹ hơn: không còn video giới thiệu SimLab 3D (nút xem video ẩn trên điện thoại) và không còn phần chạy AI trên máy. Bộ cài máy tính bỏ một tệp trùng.
 
 ### Kết quả kiểm thử
 
@@ -2192,14 +2253,20 @@ Mô phỏng 3D Sinh học xuất hiện lần đầu ở phiên bản 0.6.0 (Đ�
 - #400 (nhánh release/0.12.4 @ 92eeeee1): CI (4), Security checks (4) và Android (1): 9 kiểm tra đạt, gồm E2E Playwright, Rust trên ubuntu-24.04 và windows-latest, cargo audit và APK Android thử (gh pr view 400); main b245036d: CI và Security checks đạt
 - Lượt Release 48059996339: job "Tests before packaging" đạt trước khi đóng gói
 
+**0.12.5** (Đang xét duyệt)
+
+- #408 và #411 được tự gộp sau khi các kiểm tra bắt buộc trên GitHub đạt (CI, Security checks, Android)
+- Đoàn tàu #411, máy A 10/12/2026: Vitest 6122 đạt, Rust 296 đạt, trò chơi 4241 đạt, E2E Playwright 247 đạt
+
 ## VII. Những vấn đề chưa hoàn thành
 
-### Vấn đề đã biết của bản mới nhất (0.12.4, Đã phát hành)
+### Vấn đề đã biết của bản mới nhất (0.12.5, Đang xét duyệt)
 
 Chưa có mục nào.
 
 ### Phiên bản chưa phát hành hoặc chưa xác minh
 
+- **0.12.5** (Đang xét duyệt): Bản Android: APK arm64 0.12.5 (versionCode 12005) dựng từ nhánh release/0.12.5, ký bằng khóa của người dùng, để tải lên APKPure theo yêu cầu của người dùng ngày 10/12/2026 ("cố gắng đóng gói nhanh nhất có thể rồi up lên apkpure"); sau khi tải lên, APKPure duyệt bằng tay. Chưa có GitHub Release hay bản Microsoft Store cho 0.12.5 khi viết dòng này. Phần lõi đổi (tauri-plugin-fs chỉ cho Android, serde 1.0.230), nên phần web và phần lõi cùng lên 0.12.5. Đợt 2 của #402 (SimLab 3D trên điện thoại, thao tác chạm) không có trong bản này.
 - **0.8.0** (Đã gộp, chưa phát hành): PR phiên bản (#92) gộp vào main ngày 28/10/2026; không phát hành riêng. Toàn bộ nội dung gộp vào 0.8.1 (issue #194, kế hoạch người dùng đã duyệt). Bộ cài 0.8.0 chỉ dùng cho máy demo 07/11/2026. notesReady giữ false để hộp "Có gì mới" không hiện hai lần cùng một nội dung.
 - **0.5.1** (Đã gộp, chưa phát hành): Không có tag v0.5.1 và không có GitHub Release riêng; bộ cài lõi 0.5.1 được phát hành lần đầu kèm Release v0.5.2. Gói Microsoft Store 0.5.1.0 đã gửi duyệt ngày 13/10/2026 và được chọn giữ lại; chưa có tài liệu nào cho thấy app đã lên Store.
 - **0.4.3** (Chưa xác minh): Nhãn nội bộ, chưa bao giờ là số phiên bản trong package.json (commit cbb176a nâng thẳng 0.4.1 → 0.5.0). Không có tag, Release hay ZIP. Nội dung, trừ bảng giảng LessonBoard đã bị thay, đến với người dùng trong 0.5.0.
@@ -2223,6 +2290,7 @@ Kho mã: [https://github.com/minhpdnfhh32934-cell/stem-sim-lab](https://github.c
 
 | Phiên bản | Tag | Commit của tag | GitHub Release | PR | Commit (đầu → cuối) | Nhánh |
 | --- | --- | --- | --- | --- | --- | --- |
+| 0.12.5 | — | — | — | [#401](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/401), [#403](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/403), [#404](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/404), [#405](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/405), [#406](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/406), [#407](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/407), [#408](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/408), [#409](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/409), [#410](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/410), [#411](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/411), [#414](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/414), [#415](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/415) | `ea8e2dfe` → `35c0f843` | `feat/arch-pipeline-view`, `feat/402-0-measure`, `feat/402-1-phone-tests`, `feat/402-2-android-files`, `feat/402-3-ai-honest`, `feat/402-4-battery`, `feat/402-5a-apk-size`, `feat/402-5b-unused-files`, `train/402-wave1`, `release/0.12.5` |
 | 0.12.4 | `v0.12.4` | `b245036d79544e6bb6b7e5cb2fd6aed489827dde` | [Release v0.12.4](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.4) | [#388](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/388), [#389](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/389), [#394](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/394), [#395](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/395), [#396](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/396), [#397](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/397), [#398](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/398), [#400](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/400) | `9c4f4f64` → `19c381f7` | `docs/0.12.3-released`, `fix/studio-biology-e2e-flaky`, `fix/serde-json-rustsec`, `fix/phone-ui`, `feat/android-release-signing`, `fix/game-spelling-hoa`, `train/merge-394-395-396-397`, `release/0.12.4` |
 | 0.12.3 | `v0.12.3` | `37e62396ecad2e599b8723c4a57b35bdb387d0bc` | [Release v0.12.3](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.3) | [#366](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/366), [#367](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/367), [#368](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/368), [#369](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/369), [#370](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/370), [#374](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/374), [#375](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/375), [#377](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/377), [#378](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/378), [#379](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/379), [#380](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/380), [#381](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/381), [#382](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/382), [#383](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/383), [#384](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/384), [#385](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/385), [#386](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/386), [#387](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/387) | `4aca791c` → `38e83f62` | `feat/364-responsive`, `feat/364-android`, `feat/library-2d3d-thirdlaw-rough`, `fix/flaky-dogma3d-cellzoom`, `chore/deps-2026-12-02`, `fix/flaky-mitosis3d-layout`, `feat/teacher-orb-mark`, `feat/game-back-in-menu`, `chore/376-3d-train`, `fix/376-3d-review`, `release/0.12.3`, `docs/0.12.3-store-9` |
 | 0.12.2 | `v0.12.2` | `65d16a8055238a6859feb9b8eb310e2d0b6e3ef8` | [Release v0.12.2](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.2) | [#355](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/355), [#356](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/356), [#360](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/360), [#361](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/361), [#362](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/362), [#365](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/365) | `a8c1924f` → `8468084b` | `store/screenshots-0.12.1`, `docs/0.12.1-released`, `feat/ai-teacher-game-guide`, `fix/cargo-audit-cookie-url`, `chore/local-checks-flaky-tests`, `release/0.12.2` |

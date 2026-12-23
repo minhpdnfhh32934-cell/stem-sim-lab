@@ -1,3 +1,5 @@
+import type { StumblePose } from '../../../gameplay/player/stumble';
+
 /** What a person's arms and head do (`actor.ts` animates each). */
 export type Gesture =
   | 'idle'
@@ -23,12 +25,26 @@ export type Gesture =
   | 'lance'
   | 'scratch'
   /** Startled (a blast): both hands over the head, the head down, the knees giving. */
-  | 'guard';
+  | 'guard'
+  /** Climbing onto or down from a bench/table: hands pressing edge, knee up, trailing leg follows. */
+  | 'climb';
+
+/** A stumble in progress, as drawn (another player's: `stumble.ts` sampled for them). */
+export interface StumbleView {
+  readonly kind: 'brace' | 'fall';
+  /** The way the body faces at the stumble's start (yaw). */
+  readonly facing: number;
+  /** How far (0…1) the body is turned to `facing` from the heading. */
+  readonly blend: number;
+  readonly pose: Readonly<StumblePose>;
+}
 
 /** A person as drawn this frame: the character page's people and the world's (Phase Y). */
 export interface PersonView {
   readonly id: string;
   readonly x: number;
+  /** Feet height (m, default 0: floor; non-zero when standing or climbing on a bench). */
+  readonly y?: number;
   readonly z: number;
   /** Where the body faces (rad): 0 away from the camera (−z), π towards it. */
   readonly heading: number;
@@ -50,4 +66,6 @@ export interface PersonView {
   readonly pen?: 'blue' | 'red' | null;
   /** Where the head looks up (+) or down (−), rad (another player's view): the head follows. */
   readonly pitch?: number;
+  /** A stumble going on: the body is drawn in its pose (a brace on a bench, a fall). */
+  readonly stumble?: StumbleView | null;
 }

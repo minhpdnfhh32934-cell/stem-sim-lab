@@ -1,7 +1,7 @@
 {
   "name": "stem-sim-lab",
   "private": true,
-  "version": "0.12.4",
+  "version": "0.12.5",
   "description": "SimLab — offline desktop simulator for Physics, Chemistry and Biology (Tauri + React)",
   "type": "module",
   "engines": {
@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/ci/check-dev-pages.mjs",
     "postinstall": "node scripts/copy-ort-wasm.mjs",
     "preview": "vite preview",
     "tauri": "tauri",
@@ -20,6 +20,13 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:slow": "vitest run --mode slow src/physics/endless.slow.test.ts",
+    "gestures:trial": "vitest run --config vitest.gestures.config.ts tests/gestures/pilot.gestures.ts",
+    "gestures:prepare": "vitest run --config vitest.gestures.config.ts tests/gestures/prepare.gestures.ts",
+    "gestures:eval": "vitest run --config vitest.gestures.config.ts tests/gestures/eval.gestures.ts",
+    "gestures:export": "vitest run --config vitest.gestures.config.ts tests/gestures/export.gestures.ts",
+    "gestures:torch": "node scripts/gestures/py.mjs scripts/gestures/torch_train.py",
+    "gestures:pytest": "node scripts/gestures/py.mjs -m unittest discover -s scripts/gestures/tests -t scripts/gestures",
+    "gestures:fixture": "node scripts/gestures/py.mjs scripts/gestures/make_torch_fixture.py",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test",
     "test:e2e": "playwright test",
     "android:smoke": "node scripts/android/smoke.mjs",
@@ -27,12 +34,14 @@
     "build:game": "node scripts/game/build.mjs",
     "game-guide": "node scripts/game/gen-game-guide.mjs",
     "app-guide": "node scripts/data/gen-app-guide.mjs",
+    "fetch-models": "node scripts/mediapipe/fetch-models.mjs",
     "release-notes": "node scripts/release-notes/build.mjs"
   },
   "dependencies": {
     "@fontsource/pangolin": "5.3.0",
     "@fontsource/patrick-hand": "5.3.0",
     "@huggingface/transformers": "^4.3.2",
+    "@mediapipe/tasks-vision": "^1.2.3",
     "@rdkit/rdkit": "^2026.9.2",
     "@tauri-apps/api": "^2.12.5",
     "katex": "^0.19.1",
@@ -46,6 +55,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
+    "@dimforge/rapier3d-compat": "^0.21.0",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "1.65",
     "@tauri-apps/cli": "^2.12.6",

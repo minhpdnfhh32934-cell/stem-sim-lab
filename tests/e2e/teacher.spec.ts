@@ -437,12 +437,13 @@ test('the open chat takes its own column: it never covers the simulation (user r
   expect(docked.width).toBeGreaterThanOrEqual(440);
   expect((await box('.sidebar')).width).toBe(200);
   expect((await box('.inspector')).width).toBe(240);
-  // Every control of the centre stays inside it: none is under the chat.
+  // Every control of the centre stays inside it: none is under the chat. The row of simulations
+  // scrolls when its names are wider (the font of another system): there the row itself counts.
   const outside = await center.evaluate((c) => {
     const right = c.getBoundingClientRect().right;
     return [...c.querySelectorAll('button, select, input, [role=tab]')]
       .filter((e) => {
-        const el = e as HTMLElement;
+        const el = (e.closest('.lesson-sims') ?? e) as HTMLElement;
         if (!el.offsetParent || el.closest('.graph-panel__picker')) return false;
         return el.getBoundingClientRect().right > right + 1;
       })

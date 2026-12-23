@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { translate, type MessageKey } from '@/app/i18n';
+import { normalizeForSearch, subSims } from '@/app/catalog';
 import type { ChatMessageRecord } from './chatStore';
 import { latestTopic, questionBefore, topicForText } from './topicLink';
 
@@ -16,6 +18,86 @@ describe('answer → simulation link (audit EDU-03)', () => {
     ).toBe('mitosis');
     expect(topicForText('Thả một vật rơi tự do từ 20 m', 'vi')?.id).toBe('freeFall');
     expect(topicForText('can bang phuong trinh H2 + O2', 'vi')?.id).toBe('equationBalancing');
+  });
+
+  it('finds a simulation of a lesson’s row by its names (#454)', () => {
+    for (const q of ['Làm sao để đo g?', 'Cổng quang hoạt động thế nào?', 'cong quang la gi'])
+      expect(topicForText(q, 'vi'), q).toEqual({
+        id: 'gravityTiming',
+        title: 'Đo gia tốc rơi tự do',
+      });
+    for (const q of ['Trò thước rơi', 'Thời gian phản xạ của em là bao nhiêu?'])
+      expect(topicForText(q, 'vi')?.id, q).toBe('reactionRuler');
+    expect(topicForText('How do I measure g?', 'en')?.id).toBe('gravityTiming');
+    expect(topicForText('What is the human reaction time?', 'en')?.id).toBe('reactionRuler');
+  });
+
+  it('a textbook called “Cánh Diều” is not the kite', () => {
+    expect(topicForText('Giảm phân trong sách Cánh Diều', 'vi')?.id).toBe('meiosis');
+    expect(topicForText('Vì sao thả diều phải giữ dây?', 'vi')?.id).toBe('kiteBalance');
+    expect(topicForText('How do I hold a kite string?', 'en')?.id).toBe('kiteBalance');
+    for (const q of ['Bai nay day dieu gi?', 'Trong gio hoc nay co dieu gi moi?'])
+      expect(topicForText(q, 'vi')?.id, q).not.toBe('kiteBalance');
+  });
+
+  it('bubbles and a ball held under water are not the rising ball', () => {
+    expect(topicForText('Vì sao quả bóng nổi lên khi thả trong nước?', 'vi')?.id).toBe('ballRise');
+    for (const q of [
+      'Vì sao nước sôi có bong bóng nổi lên?',
+      'Cho Zn vào HCl thấy bong bóng nổi lên, viết phương trình',
+      'Vì sao bóng dưới nước của cái cây bị lộn ngược?',
+    ])
+      expect(topicForText(q, 'vi')?.id, q).not.toBe('ballRise');
+    expect(
+      topicForText('a rubber ball under water at 5 m depth: what is the pressure?', 'en')?.id,
+    ).not.toBe('ballRise');
+  });
+
+  it('names of the friction simulations are not everyday words', () => {
+    expect(topicForText('Vì sao thùng hàng trượt trên xe ben?', 'vi')?.id).toBe('dumpBed');
+    expect(topicForText('Túi đậu dừng ở đâu khi đẩy túi đậu?', 'vi')?.id).toBe('bagSlide');
+    for (const q of [
+      'Hai xe bên nhau chuyển động thế nào?',
+      'Tui dau hieu bai nay',
+      'Một bao đậu nặng 50 kg có trọng lượng bao nhiêu?',
+    ])
+      expect(['dumpBed', 'bagSlide'], q).not.toContain(topicForText(q, 'vi')?.id);
+    expect(topicForText('A dump truck accelerates from rest', 'en')?.id).not.toBe('dumpBed');
+    // The bag of the lesson never leaves the floor: a throw is not about it.
+    expect(
+      topicForText('Ném túi đậu với v0 = 5 m/s, góc 30° thì tầm xa bao nhiêu?', 'vi'),
+    ).toBeNull();
+    expect(topicForText('A bean bag is thrown horizontally from a table', 'en')).toBeNull();
+  });
+
+  it('the library finds the friction simulations by "ma sát" and "friction"', () => {
+    for (const [locale, query] of [
+      ['vi', 'ma sát'],
+      ['vi', 'lực ma sát'],
+      ['en', 'friction'],
+    ] as const) {
+      const t = (key: MessageKey) => translate(locale, key);
+      const found = subSims('newtonLaws').filter((s) =>
+        normalizeForSearch(t(s.wordsKey)).includes(normalizeForSearch(query)),
+      );
+      expect(
+        found.map((s) => s.id),
+        query,
+      ).toEqual(expect.arrayContaining(['dumpBed', 'bagSlide']));
+    }
+  });
+
+  it('the reaction time of a chemistry question is not the falling ruler', () => {
+    for (const q of [
+      'How does temperature affect the reaction time?',
+      'Why does a catalyst shorten the reaction time?',
+      'What is the reaction time of sodium with water?',
+    ])
+      expect(topicForText(q, 'en'), q).toBeNull();
+  });
+
+  it('a very short name needs its accents: "tăng do g" is not "đo g"', () => {
+    expect(topicForText('Vận tốc tăng do g không đổi', 'vi')).toBeNull();
   });
 
   it('prefers the most specific title and needs whole words', () => {

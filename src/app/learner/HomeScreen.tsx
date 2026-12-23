@@ -18,7 +18,7 @@ import { useT, type MessageKey } from '@/app/i18n';
 import { useLayoutStore } from '@/app/layout/layoutStore';
 import { availableCount, suggestions } from '@/app/levels';
 import { SUBJECT_ICON } from '@/app/subjectIcons';
-import { openTopic, subjectOf } from '@/app/topics';
+import { openLessonSim, openTopic, subjectOf } from '@/app/topics';
 import { SUBJECTS, useWorkspaceStore, type Subject } from '@/app/workspaceStore';
 import { useAiStore } from '@/ai/aiStore';
 import { cx } from '@/ui/cx';
@@ -39,7 +39,12 @@ export function HomeScreen() {
   const t = useT();
   const teacherOff = useTeacherBlock();
   const profile = useProfileStore(
-    useShallow((s) => ({ grade: s.grade, interests: s.interests, lastTopic: s.lastTopic })),
+    useShallow((s) => ({
+      grade: s.grade,
+      interests: s.interests,
+      lastTopic: s.lastTopic,
+      lastLesson: s.lastLesson,
+    })),
   );
   const lastSubject = profile.lastTopic ? subjectOf(profile.lastTopic) : undefined;
   const picks = suggestions(profile.grade, profile.interests);
@@ -61,7 +66,7 @@ export function HomeScreen() {
             type="button"
             className={cx('btn btn--accent home__continue', `subject--${lastSubject}`)}
             onClick={() => {
-              void openTopic(profile.lastTopic ?? '');
+              void openLessonSim(profile.lastLesson ?? '', profile.lastTopic ?? '');
             }}
           >
             <Play size={18} strokeWidth={2} aria-hidden="true" />

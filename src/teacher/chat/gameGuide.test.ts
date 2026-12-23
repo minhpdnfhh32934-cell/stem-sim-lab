@@ -13,7 +13,8 @@ const GAME = [
   'Thầy Quang ở đâu?',
   'thay quang o dau',
   'Ở phòng chuẩn bị phải làm gì?',
-  'Khu ném xiên có thí nghiệm gì?',
+  'Phòng Động học có thí nghiệm gì?',
+  'phong dong hoc co thi nghiem gi',
   'How do I open SimLab 3D?',
   'Where is Mr. Quang in the game?',
   'Em muốn tạo nhân vật của bạn trong SimLab 3D thì làm sao?',
@@ -35,6 +36,11 @@ const NOT_GAME = [
   'Thầy ra đề kiểm tra kiến thức động học cho em nhé.',
   'Khi phát hiện cháy thì phải gọi 114 đúng không?',
   'Trong phòng thực hành hóa học cần lưu ý gì về an toàn?',
+  'Mô phỏng động học của vật rơi tự do',
+  'Mo phong dong hoc cua vat roi tu do',
+  'mo phong quang hoc voi thau kinh hoi tu',
+  'mo-phong quang hoc voi thau kinh hoi tu',
+  'Mô-phỏng quang học với thấu kính hội tụ',
 ];
 
 describe('isGameQuestion', () => {
@@ -101,6 +107,8 @@ describe('searchGameGuide', () => {
     ['Trong game, bàn làm việc có mấy bước và sai số tính thế nào?', 'vi', 'how-experiments-work'],
     ['Trong game, cháy mạch điện thì gọi 114 thế nào?', 'vi', 'emergency'],
     ['Màn mở đầu tên lửa của SimLab 3D có gì?', 'vi', 'menu-and-saves'],
+    // "mở phòng" is no "mô phỏng" (simulation), though both fold to "mo phong".
+    ['Mở phòng giáo viên từ sảnh SimLab', 'vi', 'room:teacher-room'],
   ] as const)('answers "%s" with its section first', async (q, locale, id) => {
     const [best] = await searchGameGuide(q, locale, 1);
     expect(best?.id).toBe(`builtin:game:${id}`);

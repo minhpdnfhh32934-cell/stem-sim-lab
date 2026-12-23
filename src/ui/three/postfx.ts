@@ -25,6 +25,7 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { LAYER } from './layers';
+import type { RendererLike } from './renderer';
 
 /** Style-guide values of the chain. */
 export const POSTFX = {
@@ -39,15 +40,14 @@ export const POSTFX = {
 
 /** Layers each camera of the chain draws (bit masks). */
 export const POSTFX_LAYERS = {
-  /** HDR half: opaque parts and refracting glass (refraction needs the opaque scene). */
-  hdr: (1 << LAYER.OPAQUE) | (1 << LAYER.GLASS),
+  /** HDR half: the backdrop, opaque parts and refracting glass (refraction needs both). */
+  hdr: (1 << LAYER.BACKDROP) | (1 << LAYER.OPAQUE) | (1 << LAYER.GLASS),
   /** Ambient occlusion: opaque parts only. */
   ao: 1 << LAYER.OPAQUE,
   /** Screen half, forward: see-through shells and haze. */
   forward: (1 << LAYER.SHELL) | (1 << LAYER.FX),
   /**
-   * Screen half, backdrop: a layer no object uses, so the renderer draws only the background
-   * (three.js draws it on every layer; a camera that sees no layer would skip it too).
+   * Screen half, backdrop: only the scene-owned sky mesh is on this layer.
    */
   backdrop: 1 << 31,
 } as const;
@@ -78,6 +78,11 @@ export interface PostFx {
   setTheme(theme: 'light' | 'dark'): void;
   setHighlight(on: boolean): void;
   setSize(width: number, height: number, pixelRatio: number): void;
+  /**
+   * Compiles what the next frame draws, off the page's thread where the browser can: the scene's
+   * materials for each half (a program for a render target is not the screen's) and the passes'.
+   */
+  compileAsync(): Promise<void>;
   render(): void;
   /** Turns off the next costly part (AO, then bloom, then refraction); null when none is left. */
   degrade(): keyof PostFxState | null;
@@ -158,6 +163,49 @@ function compositeMaterial(depth: THREE.DepthTexture): THREE.ShaderMaterial {
 
 const devicePx = (css: number, pixelRatio: number) => Math.max(1, Math.round(css * pixelRatio));
 
+function isMaterial(value: unknown): value is THREE.Material {
+  return value instanceof THREE.Material;
+}
+
+function materialsOf(pass: object): THREE.Material[] {
+  return Object.values(pass).flatMap((value) => {
+    if (isMaterial(value)) return [value];
+    if (Array.isArray(value)) {
+      const values: unknown[] = value;
+      return values.filter(isMaterial);
+    }
+    return [];
+  });
+}
+
+/**
+ * Every program of the renderer is linked. `compileAsync` asks only for the one its material used
+ * last, which is another as soon as the scene is drawn without the chain meanwhile.
+ */
+async function programsReady(renderer: THREE.WebGLRenderer, gone: () => boolean): Promise<void> {
+  const linking = () =>
+    (renderer.info.programs as { isReady(): boolean }[] | null | undefined)?.some(
+      (p) => !p.isReady(),
+    );
+  // 200 times: the host waits no longer than that either (`PROGRAM_COMPILE_TIMEOUT_MS`).
+  for (let i = 0; i < 200 && !gone() && linking(); i++) {
+    await new Promise((next) => setTimeout(next, 10));
+  }
+}
+
+/** The scene as `camera` draws it, for `compile`, which looks at every object it is given. */
+function drawnBy(scene: THREE.Scene, camera: THREE.Camera): THREE.Object3D {
+  const part = new THREE.Object3D();
+  part.traverse = (visit) => {
+    scene.traverse((o) => {
+      if (o.layers.test(camera.layers)) visit(o);
+    });
+  };
+  // Its lights are read from the scene itself.
+  part.traverseVisible = () => undefined;
+  return part;
+}
+
 export function createPostFx(
   renderer: THREE.WebGLRenderer,
   initialScene: THREE.Scene,
@@ -236,6 +284,9 @@ export function createPostFx(
 
   const state: PostFxState = { ao: true, bloom: true, transmission: true };
   let highlight = false;
+  let passesCompiled = false;
+  /** Also on a lost context: the host frees the chain then. */
+  let disposed = false;
   const sync = () => {
     gtao.enabled = state.ao;
     bloom.enabled = state.bloom && highlight;
@@ -324,6 +375,53 @@ export function createPostFx(
       sync();
     },
     setSize,
+    compileAsync() {
+      const { compileAsync } = renderer as RendererLike;
+      if (!compileAsync) return Promise.resolve();
+      syncCameras();
+      const surface = new THREE.PlaneGeometry();
+      // `FullScreenQuad` has no normals, and a program is made for the attributes it is given.
+      const screenQuad = new THREE.PlaneGeometry().deleteAttribute('normal');
+      const quads = (materials: THREE.Material[]) =>
+        new THREE.Scene().add(...materials.map((m) => new THREE.Mesh(screenQuad, m)));
+      // The passes' own materials are the same for every scene.
+      const passes = passesCompiled
+        ? []
+        : [...materialsOf(gtao), ...materialsOf(bloom), ...(smaa ? materialsOf(smaa) : [])];
+      passesCompiled = true;
+      // The AO pass draws every surface of the scene with its own material, instanced ones too.
+      const normals = new THREE.Scene().add(
+        new THREE.Mesh(surface, gtao.normalMaterial),
+        new THREE.InstancedMesh(surface, gtao.normalMaterial, 1),
+      );
+      const start = () => {
+        const target = renderer.getRenderTarget();
+        const compile = (o: THREE.Object3D, by: THREE.Camera, lit?: THREE.Scene) =>
+          compileAsync.call(renderer, o as THREE.Scene, by, lit);
+        try {
+          const screen = [
+            compile(drawnBy(scene, backdropCamera), backdropCamera, scene),
+            compile(drawnBy(scene, forwardCamera), forwardCamera, scene),
+            compile(quads([composite]), forwardCamera),
+          ];
+          renderer.setRenderTarget(hdr);
+          return Promise.all([
+            ...screen,
+            compile(drawnBy(scene, hdrCamera), hdrCamera, scene),
+            compile(normals, aoCamera, scene),
+            ...(passes.length ? [compile(quads(passes), forwardCamera)] : []),
+          ]);
+        } finally {
+          renderer.setRenderTarget(target);
+        }
+      };
+      return start()
+        .then(() => programsReady(renderer, () => disposed))
+        .finally(() => {
+          surface.dispose();
+          screenQuad.dispose();
+        });
+    },
     render,
     degrade() {
       const next = DEGRADE_ORDER.find((k) => state[k]) ?? null;
@@ -334,6 +432,7 @@ export function createPostFx(
       return next;
     },
     dispose() {
+      disposed = true;
       renderer.transmissionResolutionScale = previousTransmissionScale;
       gtao.dispose();
       bloom.dispose();

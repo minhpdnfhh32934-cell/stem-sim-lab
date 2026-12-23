@@ -2,17 +2,24 @@ import type { Disposables } from '../../core/EventBus';
 import type { Vec3 } from '../../core/math';
 import type { Game } from '../../game/Game';
 import { handPoint } from '../../gameplay/action/handPoint';
+import { HANDLE_HIT_HARD } from '../../gameplay/experiment/HandleSystem';
 import { arrivalRoom, type HungPlacement, hungUnder } from '../../gameplay/emergency/hung';
 import type { ResponderSquad } from '../../gameplay/emergency/squad';
 import { LIGHTS_OFF } from '../../gameplay/interaction/behaviors';
+import type { ItemDefinition } from '../../gameplay/item';
+import { carryLoad, LIGHT_KG, stepGain } from '../../gameplay/player/carry';
+import { FALL_IMPACT_S } from '../../gameplay/player/stumble';
 import type { RoomDefinition } from '../../world/definitions';
 import type { Bank, Cue } from './bank';
+import { FALL_S } from '../render/leafFall';
 import { roomRt60 } from './synth';
 
 /** What the cues ask of the sound engine (AudioView; a recorder in tests). */
 export interface SoundOut {
   /** Plays a sound once: at a point of the world (or everywhere), after `delay` s, `gain` × its volume. */
   play(soundId: string, at: Vec3 | null, delay?: number, gain?: number): void;
+  /** Every voice of `soundId` still playing faded out at once (a show's hum, the show ended or paused). */
+  stop(soundId: string): void;
   /** The room the player is in: its air (a looped sound, or none) and its reverberation time (s). */
   room(roomId: string, ambience: string | null, rt60: number): void;
   /** Rooms the player may soon walk into (a scene coming in), as `room` takes them: made ahead. */
@@ -30,6 +37,9 @@ const IMPACT_FULL = 3;
 /** The gain of the faintest knock and of the hardest (a throw against a wall). */
 const IMPACT_QUIETEST = 0.15;
 const IMPACT_LOUDEST = 1.3;
+/** A part slid by hand into an end of its track: a clank's gain at HANDLE_HIT_HARD, its loudest. */
+const CLANK_GAIN = 0.8;
+const CLANK_LOUDEST = 1.6;
 
 /**
  * When the game makes which sound, and where (Phase S): read from game events and entity states,
@@ -94,6 +104,25 @@ export class SoundCues {
     );
     s.add(events.subscribe('DoorRequested', ({ entityId }) => (this.asked = entityId)));
     s.add(events.subscribe('DoorChanged', ({ doorIds, state }) => this.door(doorIds, state)));
+    // A door kicked in (Phú 2026-12-01): each kick's thud on its leaf; broken, the crash of it
+    // giving way, then the leaves landing on the floor (render/leafFall.ts: FALL_S).
+    s.add(
+      events.subscribe('DoorKicked', ({ entityId }) => {
+        const entity = this.game.world.entity(entityId);
+        if (!this.settled || !entity) return;
+        const knock = this.bank.impacts[entity.item.visual.material];
+        this.out.play(knock, entity.pose.position, 0, IMPACT_LOUDEST);
+      }),
+    );
+    s.add(
+      events.subscribe('DoorBroken', ({ entityId }) => {
+        const entity = this.game.world.entity(entityId);
+        if (!this.settled || !entity) return;
+        this.cue('debris', entity.pose.position);
+        const knock = this.bank.impacts[entity.item.visual.material];
+        this.out.play(knock, entity.pose.position, FALL_S, IMPACT_LOUDEST);
+      }),
+    );
     s.add(
       events.subscribe('ActionBlocked', ({ entityId, actionId }) => {
         const entity = this.game.world.entity(entityId);
@@ -127,8 +156,12 @@ export class SoundCues {
         this.at[0] = p.position[0] + Math.cos(p.yaw) * side;
         this.at[1] = p.position[1];
         this.at[2] = p.position[2] - Math.sin(p.yaw) * side;
-        const gain = Math.max(0.5, Math.min(1.5, speed / WALK));
+        // Carrying a heavy load (from 2 kg): a heavier step, with a dull thump under it.
+        const massKg = p.carry.heldKg;
+        const gain = Math.max(0.5, Math.min(1.5, speed / WALK)) * stepGain(massKg);
         this.out.play(this.bank.footsteps[floor], this.at, 0, gain);
+        if (massKg >= LIGHT_KG)
+          this.out.play(this.bank.impacts.matte, this.at, 0, 0.35 * carryLoad(massKg));
       }),
     );
     s.add(
@@ -152,6 +185,22 @@ export class SoundCues {
       }),
     );
     s.add(
+      events.subscribe('HandleHitLimit', ({ entityId, handleId, speed, position }) => {
+        if (!this.settled) return;
+        const entity = this.game.world.entity(entityId);
+        if (!entity) return;
+        const hit = handleHit(this.bank, entity.item, handleId, speed);
+        this.out.play(hit.sound, position, 0, hit.gain);
+      }),
+    );
+    // A slid piece settling on a graduation of its scale: its notch clicks (owner's decision 2026-12-05).
+    s.add(
+      events.subscribe('HandleSnapped', ({ position }) => {
+        if (!this.settled) return;
+        this.cue('ui-click', position);
+      }),
+    );
+    s.add(
       events.subscribe('DoorSlid', ({ open, position }) => {
         if (!this.settled) return;
         // A door's two leaves start together: one hiss for the door.
@@ -165,6 +214,19 @@ export class SoundCues {
       }),
     );
     s.add(
+      events.subscribe('LightShowSound', ({ sound, position }) => {
+        if (sound === 'over') {
+          this.out.stop(this.bank.cues['show-hum']);
+          return;
+        }
+        if (!this.settled) return;
+        this.cue(
+          sound === 'hum' ? 'show-hum' : sound === 'tick' ? 'show-tick' : 'show-clunk',
+          position,
+        );
+      }),
+    );
+    s.add(
       events.subscribe('ExperimentStarted', ({ sessionId }) => {
         // The station's apparatus beeps as its run starts (Phú, 2026-11-05).
         if (!this.settled) return;
@@ -175,12 +237,35 @@ export class SoundCues {
       events.subscribe('CircuitIncident', ({ boardId, what }) => {
         // A part or lead giving way cracks (Phase E-2); smoke starts quietly.
         if (!this.settled || what === 'smoke') return;
-        this.cue('spark', this.game.world.entity(boardId)?.pose.position ?? null);
+        const at = this.game.world.entity(boardId)?.pose.position ?? null;
+        // An electrolytic capacitor (owner's request 2026-12-11): its vent hissing open, then the
+        // bang of the can bursting, the ears ringing after it close by.
+        if (what === 'venting') {
+          this.cue('cap-hiss', at);
+          return;
+        }
+        if (what !== 'ruptured') {
+          this.cue('spark', at);
+          return;
+        }
+        this.cue('cap-burst', at);
+        const p = this.game.state.player.position;
+        const d = at ? Math.hypot(at[0] - p[0], at[1] - p[1] - 1.5, at[2] - p[2]) : Infinity;
+        if (d < CAP_RING_M) this.out.play(this.bank.cues.tinnitus, null, 0.15, 1 - d / CAP_RING_M);
       }),
     );
     s.add(
       events.subscribe('PlayerHit', ({ entityId }) => {
         if (entityId.startsWith('responder:')) this.cue('slap', null);
+      }),
+    );
+    // The player's own fall (never a brace): the thud as the back hits the floor, the breath
+    // knocked out after it — that, a hurt, only as the settings ask (`controls.hurtEffect`).
+    s.add(
+      events.subscribe('PlayerStumbled', ({ kind }) => {
+        if (!this.settled || kind !== 'fall') return;
+        this.cue('fall-thud', null, FALL_IMPACT_S);
+        if (this.game.controls.hurtEffect) this.cue('hurt-exhale', null, FALL_IMPACT_S + 0.12);
       }),
     );
     s.add(
@@ -197,6 +282,13 @@ export class SoundCues {
     );
     s.add(events.subscribe('TaskStepCompleted', () => this.cue('ui-step', null)));
     s.add(events.subscribe('TaskCompleted', () => this.cue('ui-task', null)));
+    // A piece dragged onto its place in the assembly view (owner's feedback 2026-12-04): the soft
+    // click of the interface (a refusal already sounds as one: ActionBlocked).
+    s.add(
+      events.subscribe('AssemblyDropped', ({ result }) => {
+        if (result === 'fitted' || result === 'wrong') this.cue('ui-click', null);
+      }),
+    );
   }
 
   /** A click of the interface (a menu button, a choice). */
@@ -410,6 +502,9 @@ export class SoundCues {
   }
 }
 
+/** Within this distance (m) of a bursting capacitor the ears ring after the bang, less the farther. */
+const CAP_RING_M = 1.6;
+
 /** The shards ringing after the crash (s after it). */
 const SHARDS_S = [0.04, 0.11, 0.19, 0.3, 0.44, 0.62];
 
@@ -417,4 +512,24 @@ function rt60(room: RoomDefinition): number {
   const [x0, y0, z0] = room.bounds.min;
   const [x1, y1, z1] = room.bounds.max;
   return roomRt60(x1 - x0, y1 - y0, z1 - z0);
+}
+
+/**
+ * What a part slid by hand sounds like striking an end of its track at `speed` (m/s): from
+ * HANDLE_HIT_HARD a clank of its material (the apparatus's look without one), louder with speed;
+ * slower, a soft knock, fainter as it slows.
+ */
+export function handleHit(
+  bank: Bank,
+  item: ItemDefinition,
+  handleId: string,
+  speed: number,
+): { sound: string; gain: number } {
+  const handle = item.bench?.handles?.find((h) => h.id === handleId);
+  const material = handle?.material ?? item.visual.material;
+  const hard = speed >= HANDLE_HIT_HARD;
+  const gain = hard
+    ? Math.min(CLANK_LOUDEST, (CLANK_GAIN * speed) / HANDLE_HIT_HARD)
+    : IMPACT_QUIETEST + (0.45 * speed) / HANDLE_HIT_HARD;
+  return { sound: hard ? bank.impacts[material] : bank.impacts.rubber, gain };
 }

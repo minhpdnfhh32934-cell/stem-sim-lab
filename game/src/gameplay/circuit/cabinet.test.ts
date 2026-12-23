@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { Vec3 } from '../../core/math';
 import type { Game } from '../../game/Game';
 import type { GameEvents } from '../../game/GameEvents';
-import { bootTestGame, lookAt, placePlayer } from '../../game/testing';
+import { actToEnd, bootTestGame, lookAt, placePlayer } from '../../game/testing';
 import type { Placement } from '../../world/definitions';
 import { lampOhms } from '../../simulation/circuitSolver';
 import {
@@ -17,6 +17,7 @@ import {
   type BoardSpec,
   type PartSpec,
 } from './board';
+import { oldPhysicsHall } from '../../game/parkedPhysics';
 
 // Every part in the circuit bench's cabinet, as the content places it, used as a player would in
 // the real Physics Lab (real Rapier): aimed at on its shelf in the open cabinet and taken, plugged
@@ -32,14 +33,14 @@ const BOARD = `${LAB}/circuit-trainer`;
 const CABINET = `${LAB}/circuit-cabinet`;
 const SERIES = `${LAB}/part-resistor-10-5w-1`;
 /** The board's centre on the bench top, turned π; its top face 4 cm up. */
-const AT: Vec3 = [0.98, 0.9, 6.98];
+const AT: Vec3 = [9.98, 0.9, 11.48];
 const TOP = 0.04;
 /** The front row's first edge (holes 21–22) for the part tried; the next (22–23) for SERIES. */
 const EDGE = 18;
 const SERIES_EDGE = 19;
 const LOOP = SUPPLY_OHMS + 2 * LEAD_OHMS;
-/** Where the player stands to take a part: 1 m before the cabinet's open front (z 7.0). */
-const STAND_Z = 6.0;
+/** Where the player stands to take a part: 1 m before the cabinet’s open front (z 11.5). */
+const STAND_Z = 10.5;
 const LOW_OHMS = ['switch', 'fuse', 'ammeter'];
 
 const world = ([x, z]: [number, number], over = 0): Vec3 => [
@@ -119,7 +120,7 @@ function plug(edge = EDGE): void {
   atBench();
   aim(world(middle(edge)));
   expect(board().aim).toEqual({ kind: 'edge', edge });
-  expect(game.interaction.perform(BOARD, 'plug-in')).toBe(true);
+  expect(actToEnd(game, BOARD, 'plug-in')).toBe(true);
   expect(game.interaction.heldId).toBeNull();
   expect(game.world.entity(held!.id)).toBeUndefined();
   expect(board().state.parts).toHaveLength(before + 1);
@@ -132,7 +133,7 @@ function handBack(id: string, edge = EDGE): void {
   const home = game.content.rooms.get(LAB).placements.find((p) => `${LAB}/${p.id}` === id)!;
   placePlayer(game, [home.position[0], 0, STAND_Z]);
   game.update(H);
-  aim([home.position[0], 1.2, 7.46]); // its back, between the third shelf and the top one
+  aim([home.position[0], 1.2, 11.96]); // its back, between the third shelf and the top one
   expect(game.interaction.focused?.id).toBe(CABINET);
   expect(game.interaction.perform(CABINET, 'return-part')).toBe(true);
   expect(game.interaction.heldId).toBeNull();
@@ -221,15 +222,22 @@ function check(part: PartSpec, outside: number): void {
   }
 }
 
+// The circuit cabinet's own: not the parts kept in cabinet D's stock (Phase N2, `params.shelf`),
+// nor those bound to a station (Ohm's law by hand has its own).
 const placements = (): Placement[] =>
   game.content.rooms
     .get(LAB)
-    .placements.filter((p) => game.content.items.tryGet(p.item)?.circuit !== undefined);
+    .placements.filter(
+      (p) =>
+        game.content.items.tryGet(p.item)?.circuit !== undefined &&
+        typeof p.params.shelf !== 'string' &&
+        p.params.station === undefined,
+    );
 const kindOf = (p: Placement) => game.content.items.get(p.item).circuit!;
 
 describe('every part in the circuit cabinet', () => {
   beforeAll(async () => {
-    ({ game } = await bootTestGame());
+    ({ game } = await bootTestGame({ content: oldPhysicsHall() }));
     await game.newGame('researcher-male');
     game.state.world.entityStates[CABINET] = { open: true };
     await game.scenes.load(LAB);

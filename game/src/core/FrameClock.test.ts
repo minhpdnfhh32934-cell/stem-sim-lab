@@ -38,6 +38,22 @@ describe('FrameClock', () => {
     expect(fps).toBeLessThanOrEqual(expected + 0.5);
   });
 
+  it.each([
+    [60.05, 60, 1], // a "60 Hz" panel a hair fast: every frame, never a skipped one
+    [59.94, 60, 1],
+    [120.1, 60, 2], // every other frame, never a 1- or 3-frame gap
+    [119.9, 60, 2],
+    [144.05, 72, 2],
+  ])('a %f Hz display capped at %i keeps an even beat of %i display frames', (hz, cap, every) => {
+    const clock = new FrameClock(0, 0.1);
+    let lastRun = 0;
+    for (let i = 1; i <= hz * 60; i++) {
+      if (clock.tick((i * 1000) / hz, cap) === null) continue;
+      if (i > every) expect(i - lastRun).toBe(every);
+      lastRun = i;
+    }
+  });
+
   it('advances the simulation by real time whatever the cap', () => {
     for (const cap of [0, 30, 60, 90, 120]) {
       // 10 s of frames: the time steps add up to the time that passed (to the last frame run).

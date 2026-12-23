@@ -63,6 +63,35 @@ function catalog() {
   return { describe, count };
 }
 
+/** Lessons with several simulations (LESSON_SIMS in src/physics/registry.ts): "Rơi tự do (Thả rơi, …)". */
+function lessonRows(l) {
+  const src = read('src/physics/registry.ts');
+  const start = src.indexOf('const LESSON_SIMS');
+  if (start < 0) throw new Error('app-guide: no LESSON_SIMS in physics registry');
+  const end = src.indexOf('\n};', start);
+  if (end < 0) throw new Error('app-guide: unterminated LESSON_SIMS in physics registry');
+  const block = src.slice(start, end);
+  const file = read(`src/app/i18n/locales/${l}.ts`);
+  const topics = labels(file, 'topics');
+  const sims = labels(file, 'lessonSims');
+  const lessons = [...block.matchAll(/(?:^|\n) {2}(\w+): \[/g)];
+  return [
+    ...lessons.map((match, i) => {
+      const rowsStart = (match.index ?? 0) + match[0].length;
+      const rowsEnd = lessons[i + 1]?.index ?? block.length;
+      return [match[1], block.slice(rowsStart, rowsEnd)];
+    }),
+  ]
+    .map(([lesson, rows]) => {
+      // An entry's own `name` is what its button shows; the others are named in `lessonSims`.
+      const names = [
+        ...rows.matchAll(/\bid: '(\w+)'(?:,\s*name: \{ vi: '([^']+)', en: '([^']+)' \})?/g),
+      ].map(([, id, vi, en]) => (l === 'vi' ? vi : en) ?? sims[id] ?? id);
+      return `${topics[lesson] ?? lesson} (${list(names)})`;
+    })
+    .join('; ');
+}
+
 const ACTIONS = {
   playPause: ['Chạy / Tạm dừng', 'Play / Pause'],
   reset: ['Đặt lại', 'Reset'],
@@ -87,6 +116,7 @@ const ACTIONS = {
 const SETTINGS = {
   appearance: ['Giao diện', 'Appearance'],
   simulation: ['Mô phỏng', 'Simulation'],
+  camera: ['Camera và cử chỉ', 'Camera and gestures'],
   ai: ['Kết nối AI', 'AI connection'],
   teacher: ['AI Teacher', 'AI Teacher'],
   local: ['AI trong SimLab', 'AI inside SimLab'],
@@ -167,6 +197,33 @@ export function buildAppGuide() {
   );
 
   add(
+    'app-hand-camera',
+    'docs/USER_GUIDE.md · CLAUDE.md "Hand control by camera"',
+    {
+      title: 'Điều khiển bằng tay qua camera',
+      text: [
+        'Trong bài vật lý có vật kéo được (chế độ 2D, trên Windows), nút "Dùng tay (camera)" trên thanh công cụ của khung mô phỏng bật camera. Đưa tay tới vật đến khi có vòng nét đứt quanh vật, nắm tay lại (hoặc chụm ngón cái và ngón trỏ) để cầm, giữ tay nắm rồi di chuyển để kéo, xòe tay để thả. Hai tay cầm được hai vật cùng lúc ở bài cho phép (hai vật va chạm; một nguồn sóng và điểm M; hai điểm M và N trong điện trường đều). Chuột và cảm ứng vẫn dùng được.',
+        'Khi camera bật, góc dưới bên phải khung mô phỏng có dấu "Camera đang bật", nút "Tắt camera" và hình camera nhỏ lật như gương, có vẽ xương các ngón tay và cánh tay mà máy nhận ra; khung nét đứt trong đó là vùng ứng với cả khung mô phỏng (dùng hai tay thì mỗi tay có một khung riêng). Camera tắt khi bấm nút đó, khi rời bài, khi chuyển sang 3D hoặc khi cửa sổ bị thu nhỏ. Hình chỉ được đổi thành tọa độ khớp tay trên máy rồi bỏ đi, không lưu và không gửi đi đâu. Kéo vật bằng tay cũng làm Thẻ Khoa học ghi "Đã có can thiệp"; riêng nguồn sóng và các điểm M, N thì kéo là đổi thông số, bài chạy lại từ đầu.',
+        'Cài đặt → "Camera và cử chỉ": chọn camera (có thể là camera rời), bật hay tắt hình camera nhỏ, độ nhạy. Tính năng này chưa có trên điện thoại.',
+        'Trò chơi SimLab 3D cũng chơi được bằng tay: trong game bấm Esc, chọn "Chơi bằng tay (camera)", rồi "Tiếp tục chơi".',
+        'Lần đầu bật camera trong game mỗi khi mở SimLab, góc dưới bên phải có phần làm quen: lần lượt giơ ngón trỏ (đi tới), giơ ngón trỏ và ngón giữa thành chữ V (lùi), xòe tay (nhìn), nắm tay (dùng), rồi hạ tay ra khỏi khung hình (đứng yên); giữ mỗi dáng khoảng nửa giây là qua bước. Trong lúc làm quen, nhân vật đứng yên và tay chưa điều khiển thế giới; nếu một bảng game đang mở, tay vẫn là con trỏ của bảng và phần làm quen chờ đến khi bảng đóng. Bấm "Bỏ qua" để chơi ngay, "Làm quen lại" để tập lại.',
+        'Ngón trỏ đi tới theo năm hướng tính từ chỗ vừa giơ: giữ giữa để đi thẳng, chéo lên để vừa đi vừa rẽ, sang hẳn một bên để xoay tại chỗ, lên thẳng để chạy. Chữ V lùi từ chỗ vừa giơ: giữ giữa để lùi thẳng, sang hẳn một bên để xoay tại chỗ, chéo lên để vừa lùi vừa rẽ; lùi không chạy.',
+      ].join('\n'),
+    },
+    {
+      title: 'Hand control by camera',
+      text: [
+        'In a physics lesson with a body you can drag (2D view, on Windows), the "Dùng tay (camera)" (use your hand) button on the simulation toolbar turns the camera on. Move your hand to a body until it has a dashed ring, make a fist (or pinch your thumb and index finger) to pick it up, keep your hand closed and move it to drag the body, open your hand to let go. Two hands can hold two bodies at once where the lesson allows it (the two colliding disks; one wave source and point M; points M and N in the uniform electric field). The mouse and touch keep working.',
+        'While the camera is on, the bottom right of the stage shows "Camera đang bật" (camera on), a "Tắt camera" (turn the camera off) button and a small mirrored camera picture with the finger and arm bones it found; the dashed frame in it stands for the whole stage (with two hands, each has its own). The camera turns off with that button, when you leave the lesson, switch to 3D or minimise the window. Pictures only become hand-joint coordinates on the computer and are then dropped: nothing is stored or sent. Dragging by hand also makes the Science Card say "Đã có can thiệp" (intervened); dragging a wave source or the points M and N changes a parameter instead, and the run starts again.',
+        'Settings → "Camera và cử chỉ" (camera and gestures): choose the camera (an external one too), show or hide the small picture, sensitivity. Not available on phones yet.',
+        'The SimLab 3D game can be played by hand too: in the game press Esc, choose "Chơi bằng tay (camera)" (play with my hands), then "Tiếp tục chơi" (resume).',
+        'The first time the camera is turned on in the game after SimLab opens, the bottom right shows a practice: raise your index finger (walk forward), raise your index and middle fingers in a V (step back), open your hand (look), make a fist (use), then lower your arm out of the picture (stand still); holding each sign for about half a second passes the step. While practising, the character stands still and the hands do not control the world; while a game panel is open, the hand remains its pointer and practice waits until it closes. "Bỏ qua" (skip) plays at once, "Làm quen lại" (practise again) runs it again.',
+        'The index finger walks forward in five ways measured from where you raised it: keep it in the middle to walk straight, move it up and aside to walk and turn, out to one side to turn on the spot, or straight up to run. The V steps back from where you raised it: keep it in the middle to back up straight, out to one side to turn on the spot, or up and aside to back up and turn; it never runs.',
+      ].join('\n'),
+    },
+  );
+
+  add(
     'app-ai-teacher',
     'docs/AI_TUTOR.md',
     {
@@ -213,7 +270,7 @@ export function buildAppGuide() {
         'Kết nối AI (đám mây): Gemini (mặc định, khóa miễn phí tại aistudio.google.com/apikey), Claude (Anthropic) và khóa dự phòng miễn phí Groq (console.groq.com/keys; tự chuyển trong 10 phút khi gặp lỗi hết hạn mức 429/402). Khóa lưu trong Windows Credential Manager (OS Keychain); có nút "Kiểm tra key" và giới hạn lượt gọi mỗi ngày.',
         'Deepthink: cần từ hai nhà cung cấp trở lên; AI thứ nhất viết bản nháp, AI thứ hai độc lập phản biện và viết lại; bước phản biện không dùng khóa dự phòng để một nhà cung cấp không tự chấm chính mình.',
         'AI trong SimLab (chạy ngay trong máy): Gemma qua WebGPU và bộ nhớ OPFS (Gemma 3 270M ≈ 345 MB, Gemma 3 1B ≈ 880 MB, Gemma 4 E2B ≈ 3,8 GB và đọc được ảnh) và Qwen 3.5 9B (≈ 5,6 GB, chạy qua llama-server Vulkan đi kèm, cần card đồ họa rời ≥ 8 GB VRAM; tự giải phóng sau 10 phút rỗi hoặc bấm "Giải phóng bộ nhớ card").',
-        'GPU cho Gemma: chọn Tự động, Card rời hoặc Đồ họa tích hợp (dùng --use-adapter-luid, áp dụng sau khi khởi động lại); SimLab tự bảo vệ khi GPU tích hợp gặp sự cố.',
+        'GPU cho Gemma: chọn card đồ họa cho cả SimLab, vừa vẽ mô phỏng vừa chạy Gemma (dùng --use-adapter-luid, áp dụng sau khi khởi động lại; Mô phỏng & hiệu năng ghi card đang vẽ và có nút tới đây); SimLab tự bảo vệ khi GPU tích hợp gặp sự cố.',
         'AI trên máy khác: kết nối Ollama (:11434), LM Studio (:1234), llama.cpp (:8080) hoặc địa chỉ loopback tự nhập; có "Tìm trên máy này", "Kiểm tra kết nối", "Kiểm tra trả lời". Model đám mây của Ollama bị từ chối và SimLab không bao giờ âm thầm chuyển sang AI trực tuyến.',
       ].join('\n'),
     },
@@ -223,7 +280,7 @@ export function buildAppGuide() {
         'AI connection (cloud): Gemini (default, a free key at aistudio.google.com/apikey), Claude (Anthropic) and the free fallback Groq (console.groq.com/keys; it takes over for 10 minutes after a 429/402 quota error). Keys are stored in the Windows Credential Manager (OS keychain); there is a "Kiểm tra key" (test key) button and a daily cap.',
         'Deepthink: needs two or more providers; the first AI writes a draft and a second, independent one reviews and rewrites it; the quota fallback is not used for the review, so a provider never reviews itself.',
         'AI inside SimLab (runs on this computer): Gemma through WebGPU and OPFS storage (Gemma 3 270M ≈ 345 MB, Gemma 3 1B ≈ 880 MB, Gemma 4 E2B ≈ 3.8 GB, which also reads images) and Qwen 3.5 9B (≈ 5.6 GB, run by the bundled Vulkan llama-server, needs a discrete GPU with ≥ 8 GB VRAM; it unloads after 10 idle minutes or with "Giải phóng bộ nhớ card").',
-        'GPU for Gemma: Auto, Discrete or Integrated graphics (uses --use-adapter-luid, applied after a restart); SimLab protects itself if an integrated GPU crashes.',
+        'GPU for Gemma: chooses the graphics card for all of SimLab, both drawing the simulations and running Gemma (uses --use-adapter-luid, applied after a restart; "Mô phỏng & hiệu năng" names the card that draws and has a button to this page); SimLab protects itself if an integrated GPU crashes.',
         'AI on another program: connect Ollama (:11434), LM Studio (:1234), llama.cpp (:8080) or a custom loopback address; there are "Tìm trên máy này" (find on this computer), "Kiểm tra kết nối" (test connection) and "Kiểm tra trả lời" (test reply). Ollama cloud models are refused and SimLab never silently switches to an online AI.',
       ].join('\n'),
     },
@@ -247,11 +304,11 @@ export function buildAppGuide() {
     'docs/USER_GUIDE.md',
     {
       title: 'Thẻ Khoa học, độ tin cậy và Học bằng khám phá',
-      text: 'Thẻ Khoa học có nhãn độ tin cậy: "Định lượng chính xác" (xanh lá), "Định lượng gần đúng" (vàng), "Định tính / minh họa" (xanh dương); nhãn "Đã có can thiệp" hiện khi em kéo vật bằng chuột; cảnh báo khi năng lượng lệch quá 1e-9. Chế độ Cơ bản ẩn bớt chi tiết, chế độ Nâng cao hiện đủ (Quét tham số, thẻ Ghi nhớ, Lượt dùng). Học bằng khám phá có thẻ "Thử thách": "Dự đoán trước", các thử thách, "Gợi ý từng bước", dấu ✓ Đã học / Hoàn thành, huy hiệu và nhắc nghỉ mắt sau 45 phút. Mỗi chủ đề trong Thư viện có nhãn 2D hoặc 3D: nhãn 3D là chủ đề có hình 3D (máy yếu sẽ hiện hình 2D).',
+      text: 'Thẻ Khoa học có nhãn độ tin cậy: "Định lượng chính xác" (xanh lá), "Định lượng gần đúng" (vàng), "Định tính / minh họa" (xanh dương); nhãn "Đã có can thiệp" hiện khi em kéo vật bằng chuột; cảnh báo khi năng lượng lệch quá 1e-9. Chế độ Cơ bản ẩn bớt chi tiết, chế độ Nâng cao hiện đủ (Quét tham số, thẻ Ghi nhớ, Lượt dùng). Học bằng khám phá có thẻ "Thử thách": "Dự đoán trước", các thử thách, "Gợi ý từng bước", dấu ✓ Đã mở / Hoàn thành, huy hiệu và nhắc nghỉ mắt sau 45 phút. Mỗi chủ đề trong Thư viện có nhãn 2D hoặc 3D: nhãn 3D là chủ đề có hình 3D (máy yếu sẽ hiện hình 2D).',
     },
     {
       title: 'The Science Card, confidence labels and Learn by exploring',
-      text: 'The Science Card carries a confidence label: "Định lượng chính xác" (exact quantitative, green), "Định lượng gần đúng" (approximate quantitative, yellow), "Định tính / minh họa" (qualitative or illustrative, blue); an "Đã có can thiệp" (intervened) label appears when you drag an object with the mouse; and a warning when energy drifts by more than 1e-9. Basic mode hides detail and Advanced mode shows everything (Parameter sweep, the Memory and Usage tabs). Learn by exploring has a "Thử thách" (challenge) tab: "Dự đoán trước" (predict first), challenges, "Gợi ý từng bước" (step hints), ✓ Learned / Completed marks, badges and an eye-break reminder after 45 minutes. Every Library topic carries a 2D or 3D mark: 3D means the topic has a 3D view (a slow computer shows the 2D picture).',
+      text: 'The Science Card carries a confidence label: "Định lượng chính xác" (exact quantitative, green), "Định lượng gần đúng" (approximate quantitative, yellow), "Định tính / minh họa" (qualitative or illustrative, blue); an "Đã có can thiệp" (intervened) label appears when you drag an object with the mouse; and a warning when energy drifts by more than 1e-9. Basic mode hides detail and Advanced mode shows everything (Parameter sweep, the Memory and Usage tabs). Learn by exploring has a "Thử thách" (challenge) tab: "Dự đoán trước" (predict first), challenges, "Gợi ý từng bước" (step hints), ✓ Opened / Completed marks, badges and an eye-break reminder after 45 minutes. Every Library topic carries a 2D or 3D mark: 3D means the topic has a 3D view (a slow computer shows the 2D picture).',
     },
   );
 
@@ -260,11 +317,11 @@ export function buildAppGuide() {
     'src/app/catalog.ts · docs/USER_GUIDE.md',
     {
       title: 'Vật lý trong SimLab: chủ đề và công cụ',
-      text: `Thư viện Vật lý có ${cat.count('physics')} chủ đề: ${cat.describe('physics', 'vi')}.\nCông cụ nổi trên sân khấu: V chọn, H kéo, M thước, A thước đo góc, T đồng hồ bấm giờ, F vừa khung nhìn; vectơ, vết quỹ đạo; "Ghim lần chạy này để so sánh". Dòng thời gian ×0,1 đến ×4. Bảng dưới có Đồ thị (kể cả Không gian pha và Vòng tròn pha), Lời giải, Sổ ghi (20 lần chạy gần nhất) và Quét tham số (5–50 điểm, Nâng cao, xuất CSV); nhiều chủ đề có chế độ xem 3D.`,
+      text: `Thư viện Vật lý có ${cat.count('physics')} chủ đề: ${cat.describe('physics', 'vi')}.\nCông cụ nổi trên sân khấu: V chọn, H kéo, M thước, A thước đo góc, T đồng hồ bấm giờ, F vừa khung nhìn; vectơ, vết quỹ đạo; "Ghim lần chạy này để so sánh". Dòng thời gian ×0,1 đến ×4. Bảng dưới có Đồ thị (kể cả Không gian pha và Vòng tròn pha), Lời giải, Sổ ghi (20 lần chạy gần nhất) và Quét tham số (5–50 điểm, Nâng cao, xuất CSV); nhiều chủ đề có chế độ xem 3D.\nMột bài có thể có nhiều mô phỏng: hàng nút ngay trên sân khấu, mỗi nút mở một mô phỏng của bài, nút có huy hiệu là mô phỏng đã làm xong dự đoán và thử thách. Các bài có hàng nút: ${lessonRows('vi')}. Tìm trong Thư viện hoặc Ctrl+K cũng ra từng mô phỏng.`,
     },
     {
       title: 'Physics in SimLab: topics and tools',
-      text: `The Physics library has ${cat.count('physics')} topics: ${cat.describe('physics', 'en')}.\nFloating stage tools: V select, H drag, M ruler, A protractor, T stopwatch, F fit view; vectors and trails; "Ghim lần chạy này để so sánh" (pin this run to compare). The Timeline runs ×0.1 to ×4. The bottom panel has Graphs (including Phase space and the Phasor circle), Solution, the Run log "Sổ ghi" (latest 20 runs) and Parameter sweep "Quét tham số" (5–50 points, Advanced, CSV export); many topics have a 3D view.`,
+      text: `The Physics library has ${cat.count('physics')} topics: ${cat.describe('physics', 'en')}.\nFloating stage tools: V select, H drag, M ruler, A protractor, T stopwatch, F fit view; vectors and trails; "Ghim lần chạy này để so sánh" (pin this run to compare). The Timeline runs ×0.1 to ×4. The bottom panel has Graphs (including Phase space and the Phasor circle), Solution, the Run log "Sổ ghi" (latest 20 runs) and Parameter sweep "Quét tham số" (5–50 points, Advanced, CSV export); many topics have a 3D view.\nA lesson may have several simulations: a row of buttons just above the stage opens each of them, and a medal marks one whose prediction and challenges are done. Lessons with such a row: ${lessonRows('en')}. The Library search and Ctrl+K find each simulation too.`,
     },
   );
 

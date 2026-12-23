@@ -1,8 +1,12 @@
 import type {
+  Capsule,
   Collider,
   ColliderDesc,
+  TempContactManifold as ContactManifold,
   Cuboid,
+  Cylinder,
   KinematicCharacterController,
+  QueryFilterFlags,
   Ray,
   RigidBody,
   World as RapierWorld,
@@ -26,26 +30,72 @@ import type { GameEvents } from '../game/GameEvents';
 import type { GameState } from '../game/GameState';
 import type { DoorDriver } from '../gameplay/door/DoorSystem';
 import type { HingeDriver } from '../gameplay/door/HingeSystem';
+import type { FlightHit, FlightSensor } from '../gameplay/experiment/flight';
+import { canonicalBenchYaw } from '../gameplay/experiment/stationLayout';
+import { workPoint } from '../gameplay/experiment/workPositions';
 import {
   headingOf,
   heldClearance,
-  holdPoint,
+  holdPointOf,
   holdRotation,
+  levelled,
   type LineOfSight,
+  longHeading,
   mulQuat,
   type ObjectHolder,
+  type PlaceTaken,
   type RayHit,
   type SetDownPlan,
+  type SetDownPose,
+  type SetDownRefusal,
+  type SlotSnap,
   tiltOf,
   turnYaw,
+  WORK_SNAP_M,
 } from '../gameplay/interaction/hold';
-import type { ItemDefinition } from '../gameplay/item';
+import { carryVelocity } from '../gameplay/player/carry';
+import {
+  DEFAULT_HOLLOW_BOTTOM,
+  DEFAULT_HOLLOW_SEGMENTS,
+  DEFAULT_HOLLOW_WALL,
+  type ItemDefinition,
+} from '../gameplay/item';
 import type { RoomDefinition } from '../world/definitions';
 import type { EntityStates } from '../world/EntityStates';
 import { leafPose, swingAngle } from '../world/hinge';
+import { markRead, restUnchanged, type RestWatch, unwatched, watchBody } from './restWatch';
 import { roomSlabs } from '../world/roomGeometry';
 import type { World, WorldEntity } from '../world/World';
+import {
+  CLIMB_HEADROOM_MARGIN,
+  CLIMB_MAX_HEIGHT,
+  CLIMB_MIN_HEIGHT,
+  type ClimbClearance,
+  type ClimbSpaceProbe,
+  sampleClimbFeet,
+} from '../gameplay/player/climb';
+import { isSprintSpeed } from '../gameplay/player/sprintStop';
+import { isRoller, kickImpulse, kickSpeed, underFoot } from '../gameplay/player/stumble';
 import { loadRapier, type Rapier } from './rapier';
+import { tiltedBox } from './tilt';
+
+/** The setting (degrees) of a station's parameter now: what turns an item's `tilting` boxes. */
+export type TiltRule = (entityId: string, parameter: string) => number;
+/**
+ * Where a piece fitted on a station is along its mount (m): NaN while it is not fitted. Read for
+ * the boxes of a tilting board that are solid only with a piece on it (`tilting.boxes[].piece`).
+ */
+export type FittedRule = (entityId: string, piece: string) => number;
+
+/** An apparatus's board turning with its setting: its colliders and the angle they stand at. */
+interface Tilt {
+  readonly entityId: string;
+  readonly item: ItemDefinition;
+  readonly colliders: readonly Collider[];
+  angle: number;
+  /** Per box: whether it is solid and its offset (x, y, z) as last applied (4 numbers each). */
+  readonly applied: Float64Array;
+}
 
 /** Gap (m) the character controller keeps from surfaces; subtracted so feet read y = floor. */
 const SKIN = 0.01;
@@ -60,6 +110,8 @@ const EPS = 1e-9;
 const IMPACT_MIN = 0.7;
 /** After an impact a body is quiet this long (s): a bounce train knocks, a jitter does not. */
 const IMPACT_QUIET_S = 0.08;
+/** A step that loses at most this share of the move it wanted is a free one (`detectStop`). */
+const FREE_LOSS = 0.1;
 /** A pour spout further than this (m) from its item's axis is held ahead of the view (grab). */
 const SPOUT_OFF_AXIS = 0.005;
 
@@ -75,6 +127,12 @@ const groups = (member: number, filter: number) => ((member << 16) | filter) >>>
 const DEFAULT_GROUPS = groups(ALL, ALL);
 const PLAYER_GROUPS = groups(PLAYER, ALL & ~HELD);
 const HELD_GROUPS = groups(HELD, ALL & ~PLAYER);
+/**
+ * A held object the hands carry along a two-handed path (`setHeldAt`) touches nothing: the hands
+ * place it into its socket (it never shoves the apparatus it goes into); the sweep against static
+ * surfaces still stops it at a wall or the bench.
+ */
+const GUIDED_GROUPS = groups(HELD, 0);
 const AGENT_GROUPS = groups(AGENT, ALL);
 /** What an aim ray meets: everything but people (one is looked at by the box around them). */
 const RAY_GROUPS = groups(ALL, ALL & ~AGENT);
@@ -100,6 +158,14 @@ const SET_DOWN_GAP = 0.001;
 const SETTLE_DISTANCE = 0.001;
 const SETTLE_ANGLE = 0.01;
 const SETTLE_S = 1;
+/**
+ * A set-down further than this (m) below its rest height is lifted before it is moved across: a
+ * load carried low (arms lowered by its mass, `carry.ts`) goes up over the bench's edge, never
+ * dragged against its side (it ran out of SETTLE_S there and was let go off its place).
+ */
+const LIFT_FIRST = 0.02;
+/** A turn of the wheel (Phase N7) settles this near its 15° step (rad), so steps add up exactly. */
+const TURN_SETTLE_ANGLE = 0.0005;
 /** An upright item let go tipped less than this (2°) is locked as it is; more: stood up first. */
 const UPRIGHT_TILT = (2 * Math.PI) / 180;
 const UPRIGHT: Readonly<Quat> = [0, 0, 0, 1];
@@ -107,8 +173,61 @@ const UPRIGHT: Readonly<Quat> = [0, 0, 0, 1];
 const REST_SPEED = 0.05;
 const REST_STEPS = 15;
 const ZERO: Readonly<Vec3> = [0, 0, 0];
+/** A watched body touches what its contact manifold puts within this (m) of it (`BodyTouched`). */
+const TOUCH_SLOP = 0.01;
 
 type Seat = NonNullable<ItemDefinition['seats']>[number];
+
+/** Carried upright and never toppling: `upright` items and `long` ones (Phase N7). */
+const standsUpright = (item: ItemDefinition) =>
+  item.physical.handling === 'upright' || item.physical.handling === 'long';
+
+/** One collider belonging to an entity, with its local pose in the body's frame. */
+interface OwnCollider {
+  readonly collider: Collider;
+  readonly pos: Vec3;
+  readonly rot: Quat;
+}
+
+/** A collider spec before creating it in Rapier. */
+interface ColliderSpec {
+  readonly desc: ColliderDesc;
+  readonly pos: Vec3;
+  readonly rot: Quat;
+  readonly volume: number;
+}
+
+/** Mounted piece colliders attached onto a holder apparatus's body. */
+interface MountedColliderEntry {
+  readonly holderId: string;
+  readonly colliders: readonly Collider[];
+  readonly localPos: readonly Vec3[];
+  readonly localRot: readonly Quat[];
+  readonly relPos: Vec3;
+  readonly relRot: Quat;
+}
+
+const IDENTITY_QUAT: Readonly<Quat> = [0, 0, 0, 1];
+const DEG_TO_RAD = Math.PI / 180;
+
+/** Intrinsic XYZ Euler angles in degrees → unit quaternion [x, y, z, w]. */
+function eulerDegToQuat(deg: Readonly<Vec3>): Quat {
+  const hx = (deg[0] * DEG_TO_RAD) / 2;
+  const hy = (deg[1] * DEG_TO_RAD) / 2;
+  const hz = (deg[2] * DEG_TO_RAD) / 2;
+  const cx = Math.cos(hx);
+  const sx = Math.sin(hx);
+  const cy = Math.cos(hy);
+  const sy = Math.sin(hy);
+  const cz = Math.cos(hz);
+  const sz = Math.sin(hz);
+  return [
+    sx * cy * cz + cx * sy * sz,
+    cx * sy * cz - sx * cy * sz,
+    cx * cy * sz + sx * sy * cz,
+    cx * cy * cz - sx * sy * sz,
+  ];
+}
 
 interface EntityBody {
   readonly body: RigidBody;
@@ -116,6 +235,8 @@ interface EntityBody {
   readonly dynamic: boolean;
   /** Its item's `physical.handling` is not "free": held upright, set down, never dropped. */
   readonly oriented: boolean;
+  /** Colliders belonging to the entity itself (excluding any mounted piece colliders). */
+  readonly own: readonly OwnCollider[];
   /** Its pose one step before the last (drawing only: see `renderPose`). */
   readonly previousPosition: Vec3;
   readonly previousRotation: Quat;
@@ -123,6 +244,8 @@ interface EntityBody {
   readonly previousVelocity: Vec3;
   /** The physics clock (s) before which it makes no new impact (one knock, not a rattle). */
   quietUntil: number;
+  /** When the three above may be reused instead of read again (`rememberPrevious`). */
+  readonly rest: RestWatch;
 }
 
 /** A set-down on its way to its rest pose (weightless and passing the player, as when held). */
@@ -130,6 +253,8 @@ interface Settle {
   readonly position: Vec3;
   readonly rotation: Quat;
   seconds: number;
+  /** How near (rad) its turn must come: SETTLE_ANGLE, or finer for a turn of the wheel (Phase N7). */
+  readonly angle?: number;
 }
 
 interface PlayerBody {
@@ -222,7 +347,14 @@ export interface PhysicsSystemDeps {
  * dynamic entity's Pose, which rendering and interaction read.
  */
 export class PhysicsSystem
-  implements GameSystem, ObjectHolder, LineOfSight, DoorDriver, HingeDriver
+  implements
+    GameSystem,
+    ObjectHolder,
+    LineOfSight,
+    DoorDriver,
+    HingeDriver,
+    FlightSensor,
+    ClimbSpaceProbe
 {
   readonly id = 'physics';
   private status: PhysicsStatus = 'idle';
@@ -239,8 +371,21 @@ export class PhysicsSystem
   private readonly bodies = new Map<string, EntityBody>();
   /** The dynamic subset, so per-step work scales with moving objects, not furniture. */
   private readonly dynamics = new Set<EntityBody>();
+  /** Small round free objects a foot slips on (`isRoller`), and those the foot pushes now. */
+  private readonly rollers = new Set<EntityBody>();
+  private readonly underfoot = new Set<EntityBody>();
+  /** How fast (m/s) the capsule last moved freely across the floor; held back since (a stop). */
+  private strideSpeed = 0;
+  private stopped = false;
+  private readonly feetAt: Vec3 = [0, 0, 0];
+  private readonly rollerAt: Vec3 = [0, 0, 0];
+  private readonly kick = { x: 0, y: 0, z: 0 };
   /** Body handle → entity id, to name what a ray hit. */
   private readonly entityByBody = new Map<number, string>();
+  /** Collider handle → mounted piece entity id (checked before `entityByBody`). */
+  private readonly entityByCollider = new Map<number, string>();
+  /** Mounted pieces whose solid colliders are attached to their holder apparatus's body. */
+  private readonly mountedColliders = new Map<string, MountedColliderEntry>();
   /** The dynamic body the player holds; stays dynamic, driven towards the hold point. */
   private held: EntityBody | null = null;
   /** A held oriented body's tilt asked for, and its heading kept relative to the view (rad). */
@@ -249,7 +394,33 @@ export class PhysicsSystem
   private spoutAt: Vec3 | null = null;
   private readonly spoutGoal: Vec3 = [0, 0, 0];
   private readonly spoutOffset: Vec3 = [0, 0, 0];
+  /** Where the held object's centre is carried instead of the hold point (`setHeldAt`), or null. */
+  private heldAt: Vec3 | null = null;
+  /** The held object touches nothing while it is fitted with both hands (`setHeldGhost`). */
+  private heldGhost = false;
+  private readonly heldGoal: Vec3 = [0, 0, 0];
+  /** The carried path's own speed (m/s), fed forward so the object keeps up with the hands. */
+  private readonly heldPathSpeed: Vec3 = [0, 0, 0];
   private holdHeading = 0;
+  /** A held object held as grabbed (not oriented), turned by the wheel: the turn it goes to. */
+  private readonly freeTarget: Quat = [0, 0, 0, 1];
+  private freeTurning = false;
+  /** Whether a bench's work position has another apparatus on it (StationSystem's, Phase N7). */
+  private placeTaken: PlaceTaken | null = null;
+  /** Items with boards that turn with a setting (`tilting`), and what reads their setting. */
+  private readonly tilts = new Map<string, Tilt>();
+  private tiltRule: TiltRule | null = null;
+  private fittedRule: FittedRule | null = null;
+  private readonly tiltOffset: Vec3 = [0, 0, 0];
+  private readonly tiltBox = { center: [0, 0, 0] as Vec3, size: [0, 0, 0] as Vec3 };
+  private readonly tiltAt: Vec3 = [0, 0, 0];
+  private readonly tiltBy: Quat = [0, 0, 0, 1];
+  /** Staging slot snapper for workspace pieces set down beside an apparatus (StationSystem's). */
+  private slotSnap: SlotSnap | null = null;
+  /** A work position's place in the world, reused (`workPlaceAt`). */
+  private readonly placeAt: Vec3 = [0, 0, 0];
+  /** A staging slot's snapped pose in the world, reused (`findSetDown`). */
+  private readonly slotAt = { x: 0, z: 0, yaw: 0 };
   /** The accepted set-down `planSetDown` found last, for `setDown` (the same frame). */
   private plan: { entry: EntityBody; position: Vec3; rotation: Quat } | null = null;
   /** Set-downs being driven to their rest pose. */
@@ -278,8 +449,14 @@ export class PhysicsSystem
   private readonly leafCentre: Vec3 = [0, 0, 0];
   /** A box reused for doorway queries (its half extents are set before each). */
   private doorway: Cuboid | null = null;
+  /** Shapes reused for climb clearance queries (headroom, clutter, floor drop). */
+  private climbCapsule: Capsule | null = null;
+  private climbFootprint: Cylinder | null = null;
+  private readonly climbFeet: Vec3 = [0, 0, 0];
+  private snapEnabled = true;
   private ray: Ray | null = null;
   private readonly holdTarget: Vec3 = [0, 0, 0];
+  private readonly swayVelocity: Vec3 = [0, 0, 0];
   private readonly velocity = { x: 0, y: 0, z: 0 };
   private readonly sweep = { x: 0, y: 0, z: 0 };
   private readonly zero = { x: 0, y: 0, z: 0 };
@@ -291,10 +468,20 @@ export class PhysicsSystem
   private grounded = false;
   private stepsLastFrame = 0;
   private stepMs = 0;
+  /**
+   * Seated or lying (`state.player.rest`): the capsule is held at the seat, and `restFrom` is
+   * where the player stood, where it goes back as they get up.
+   */
+  private resting = false;
+  private readonly restFrom: Vec3 = [0, 0, 0];
   /** Player feet position as last written by physics; any other value means a teleport. */
   private readonly synced: Vec3 = [NaN, NaN, NaN];
   /** The player's feet one step before the last (drawing only: see `renderPlayer`). */
   private readonly previousPlayer: Vec3 = [0, 0, 0];
+  /** Every `world.step` run (any length): a resting body's read is reused across one only. */
+  private worldSteps = 0;
+  /** Reuse resting bodies' reads (tests turn it off to compare with reading every body). */
+  private reuseRest = true;
   /** How far the time not yet stepped reaches into the next step (0–1). */
   private alpha = 0;
   /** The views (rad) the last step and the one before held towards, for drawing what is held. */
@@ -314,6 +501,63 @@ export class PhysicsSystem
   private readonly leafAt = { x: 0, y: 0, z: 0 };
   private readonly queryAt = { x: 0, y: 0, z: 0 };
   private readonly queryTurn = { x: 0, y: 0, z: 0, w: 1 };
+  private readonly compoundOffset: Vec3 = [0, 0, 0];
+  private readonly compoundRot: Quat = [0, 0, 0, 1];
+  private readonly mountInv: Quat = [0, 0, 0, 1];
+  private readonly mountDiff: Vec3 = [0, 0, 0];
+  private readonly mountRelPos: Vec3 = [0, 0, 0];
+  private readonly mountRelRot: Quat = [0, 0, 0, 1];
+  /** A launched ball's sweep (FlightSensor), reused. */
+  private readonly flightHit: FlightHit = { fraction: 0, normal: [0, 0, 0], entityId: null };
+  private readonly flightFrom = { x: 0, y: 0, z: 0 };
+  private readonly flightDir = { x: 0, y: 0, z: 0 };
+  private readonly flightTurn = { x: 0, y: 0, z: 0, w: 1 };
+  /** Watched bodies (`watchTouches`) and the colliders each touched at the last step. */
+  private readonly watched = new Map<EntityBody, Set<number>>();
+  /** The pair the reused contact callbacks below read, and what is touched this step. */
+  private touchEntry: EntityBody | null = null;
+  private touchCollider: Collider | null = null;
+  private touchOther: Collider | null = null;
+  private touchSeen: Set<number> | null = null;
+  private readonly touchNow = new Set<number>();
+  private readonly touchNormal: Vec3 = [0, 0, 0];
+  private readonly touchAt: Vec3 = [0, 0, 0];
+  private readonly touchVector = { x: 0, y: 0, z: 0 };
+  private readonly eachTouchPair = (other: Collider): void => {
+    const collider = this.touchCollider;
+    if (!collider || other.isSensor()) return;
+    this.touchOther = other;
+    this.world?.contactPair(collider, other, this.eachTouchManifold);
+  };
+  private readonly eachTouchManifold = (manifold: ContactManifold, flipped: boolean): void => {
+    const { touchEntry: entry, touchOther: other, touchSeen: seen } = this;
+    if (!entry || !other || !seen) return;
+    let near = false;
+    for (let i = 0; i < manifold.numContacts(); i++) {
+      if (manifold.contactDist(i) <= TOUCH_SLOP) near = true;
+    }
+    if (!near) return;
+    // Once per collider newly touched (a pair can have more than one manifold).
+    const fresh = !seen.has(other.handle) && !this.touchNow.has(other.handle);
+    this.touchNow.add(other.handle);
+    if (!fresh) return;
+    // The manifold's normal points out of its first collider: the watched body's unless flipped.
+    const n = manifold.normal(this.touchVector);
+    const sign = flipped ? 1 : -1;
+    this.touchNormal[0] = sign * n.x;
+    this.touchNormal[1] = sign * n.y;
+    this.touchNormal[2] = sign * n.z;
+    const t = entry.body.translation(this.t);
+    this.touchAt[0] = t.x;
+    this.touchAt[1] = t.y;
+    this.touchAt[2] = t.z;
+    this.deps.events.publish('BodyTouched', {
+      entityId: entry.entity.id,
+      otherId: this.entityOf(other),
+      normal: this.touchNormal,
+      position: this.touchAt,
+    });
+  };
 
   constructor(private readonly deps: PhysicsSystemDeps) {}
 
@@ -366,10 +610,12 @@ export class PhysicsSystem
     // buildScene) when a body is disabled before the next real step, e.g. Continue into the
     // Physics Lab with a ball in the launcher. One real step of the still-empty world avoids it.
     this.world.step();
+    this.worldSteps++;
     const controller = this.world.createCharacterController(SKIN);
     controller.setSlideEnabled(true);
     // Keeps a grounded capsule on the floor without pushing into it every step (see moveCharacter).
     controller.enableSnapToGround(SNAP_DISTANCE);
+    this.snapEnabled = true;
     // Objects are obstacles for now; pushing them belongs with grab/throw handling (Phase 3).
     controller.setApplyImpulsesToDynamicBodies(false);
     // shortcut: no autostep — every floor is flat; enable it when stairs or thresholds exist.
@@ -390,6 +636,8 @@ export class PhysicsSystem
     }
     const { fixedStep, maxSubSteps } = this.deps.config.physics;
     this.applyTeleport();
+    this.followRest();
+    this.turnTilts();
     this.accumulator = Math.min(this.accumulator + dt, fixedStep * maxSubSteps);
     const start = performance.now();
     while (this.accumulator >= fixedStep - EPS) {
@@ -402,7 +650,9 @@ export class PhysicsSystem
       this.moveAgents();
       this.rememberPrevious();
       world.step();
+      this.worldSteps++;
       this.detectImpacts(fixedStep);
+      this.reportTouches();
       this.stepYaw = this.deps.state.player.yaw; // the view driveHeld held towards this step
       this.stepPitch = this.deps.state.player.pitch;
       this.stepsLastFrame++;
@@ -489,8 +739,14 @@ export class PhysicsSystem
       this.previousPlayer[1] = t.y - player.halfHeight - SKIN;
       this.previousPlayer[2] = t.z;
     }
+    const steps = this.worldSteps;
     for (const entry of this.dynamics) {
       if (this.driven.has(entry)) continue;
+      // At rest and untouched since read: what the entry holds is what would be read (restWatch).
+      const asleep = entry.body.isSleeping();
+      const unchanged = this.reuseRest && restUnchanged(entry.rest, asleep, steps);
+      markRead(entry.rest, asleep, steps);
+      if (unchanged) continue;
       const t = entry.body.translation(this.t);
       const q = entry.body.rotation(this.q);
       const p = entry.previousPosition;
@@ -553,22 +809,31 @@ export class PhysicsSystem
     const { position, rotation } = entry.entity.pose;
     for (let i = 0; i < 3; i++) entry.previousPosition[i] = position[i] ?? 0;
     for (let i = 0; i < 4; i++) entry.previousRotation[i] = rotation[i] ?? 0;
+    entry.rest.touched = true; // no longer what was read from the body
   }
 
   dispose(): void {
     this.status = 'disposed';
     this.subscriptions.dispose();
     this.bodies.clear();
+    this.tilts.clear();
     this.dynamics.clear();
+    this.rollers.clear();
+    this.underfoot.clear();
     this.leaves.clear();
     this.agents.clear();
     this.entityByBody.clear();
+    this.entityByCollider.clear();
+    this.mountedColliders.clear();
     this.held = null;
     this.plan = null;
     this.settling.clear();
     this.uprighting.clear();
+    this.watched.clear();
     this.ray = null;
     this.doorway = null;
+    this.climbCapsule = null;
+    this.climbFootprint = null;
     this.roomBodies.clear();
     this.player = null;
     this.controller = null;
@@ -622,27 +887,41 @@ export class PhysicsSystem
    * it through the contact solver — with gravity off, CCD on, and a velocity drive towards the
    * hold point each step. Its mass and materials are untouched.
    */
-  grab(entityId: string): boolean {
+  grab(entityId: string, level = false): boolean {
     const entry = this.bodies.get(entityId);
     if (!entry?.dynamic || this.held || this.driven.has(entry)) return false;
     const { body } = entry;
+    // Its own seat collider on the holder would block the carried body (and ghost where it was).
+    this.detachMountCollider(entityId);
     body.setGravityScale(0, true);
     body.enableCcd(true);
-    body.collider(0).setCollisionGroups(HELD_GROUPS);
+    this.setBodyCollisionGroups(body, HELD_GROUPS);
     this.settling.delete(entry); // grabbed again on its way down: held from where it is
     this.uprighting.delete(entry);
     if (entry.oriented) {
       // Held upright, keeping the heading it had relative to the view as the view turns; a spout
-      // off its axis (a wash bottle's nozzle) is turned ahead, where the player looks.
+      // off its axis (a wash bottle's nozzle) is turned ahead, where the player looks; a long
+      // item (Phase N7) its length along the view, so it goes through a doorway end first.
       body.setEnabledRotations(true, true, true, true);
       const spout = entry.entity.item.container?.pour?.spout;
+      const relative = headingOf(this.rotationOf(body)) - this.deps.state.player.yaw;
       this.holdHeading =
         spout && Math.hypot(spout[0], spout[2]) > SPOUT_OFF_AXIS
           ? -Math.atan2(-spout[0], -spout[2])
-          : headingOf(this.rotationOf(body)) - this.deps.state.player.yaw;
+          : entry.entity.item.physical.handling === 'long'
+            ? longHeading(relative)
+            : relative;
     }
+    // Held as grabbed, a piece turns level in the hands (owner's feedback 2026-12-04): to its own
+    // heading, the right way up, on the wheel's path (`freeTarget`), so the wheel turns it from
+    // there and the heading a fit reads is the one it had.
+    const tipped = !entry.oriented && level && tiltOf(this.rotationOf(body)) > SETTLE_ANGLE;
+    if (tipped) levelled(this.rotationOf(body), this.freeTarget);
+    this.freeTurning = tipped;
     this.holdTilt = 0;
     this.spoutAt = null;
+    this.heldAt = null;
+    this.heldGhost = false;
     this.held = entry;
     return true;
   }
@@ -655,6 +934,7 @@ export class PhysicsSystem
     this.plan = null;
     this.holdTilt = 0;
     this.spoutAt = null;
+    this.heldAt = null;
     this.letGo(entry, velocity);
   }
 
@@ -662,11 +942,201 @@ export class PhysicsSystem
     this.holdTilt = rad;
   }
 
+  turnHeld(rad: number): void {
+    const entry = this.held;
+    if (!entry) return;
+    if (entry.oriented) {
+      this.holdHeading += rad;
+      return;
+    }
+    // Held as grabbed: turned about the vertical from where it is turned now (or going to).
+    const from = this.freeTurning ? this.freeTarget : this.rotationOf(entry.body);
+    turnYaw(from, rad, this.freeTarget);
+    this.freeTurning = true;
+  }
+
+  /** Whether `entityId` stands or falls by itself: its body switched on, not clamped or loaded. */
+  loose(entityId: string): boolean {
+    const entry = this.bodies.get(entityId);
+    return entry !== undefined && entry.body.isEnabled() && !this.driven.has(entry);
+  }
+
+  /** How far (m) what is straight under `entityId`'s centre lies from it; Infinity: nothing near. */
+  groundBelow(entityId: string): number {
+    const { world, rapier } = this;
+    const body = this.bodies.get(entityId)?.body;
+    if (!world || !rapier || !body) return Infinity;
+    const ray = (this.ray ??= new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 }));
+    Object.assign(ray.origin, body.translation(this.t));
+    Object.assign(ray.dir, { x: 0, y: -1, z: 0 });
+    const flags = rapier.QueryFilterFlags.EXCLUDE_SENSORS;
+    const hit = world.castRay(ray, 2, true, flags, undefined, undefined, body);
+    return hit?.timeOfImpact ?? Infinity;
+  }
+
+  turnBody(entityId: string, rad: number): boolean {
+    const { world, rapier } = this;
+    const entry = this.bodies.get(entityId);
+    if (!world || !rapier || !entry?.dynamic || entry === this.held || this.driven.has(entry)) {
+      return false;
+    }
+    const { body } = entry;
+    const Q = rapier.QueryFilterFlags;
+    const t = body.translation(this.t);
+    const target = turnYaw(this.rotationOf(body), rad, [0, 0, 0, 1]);
+    // What it stands on (straight down from its centre) is no obstacle to its turn.
+    const ray = (this.ray ??= new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 }));
+    ray.origin.x = t.x;
+    ray.origin.y = t.y;
+    ray.origin.z = t.z;
+    ray.dir.x = 0;
+    ray.dir.y = -1;
+    ray.dir.z = 0;
+    const under = world.castRay(ray, 10, true, Q.EXCLUDE_SENSORS, undefined, undefined, body);
+    const above: Vec3 = [t.x, t.y + 2 * SET_DOWN_GAP, t.z];
+    if (this.bodyOverlaps(entry, above, target, Q.EXCLUDE_SENSORS, under?.collider)) {
+      return false;
+    }
+    this.uprighting.delete(entry);
+    body.setGravityScale(0, true);
+    this.settling.set(entry, {
+      position: [t.x, t.y, t.z],
+      rotation: target,
+      seconds: 0,
+      angle: TURN_SETTLE_ANGLE,
+    });
+    return true;
+  }
+
+  /**
+   * Sets the rule that tells whether a bench's work position has another apparatus on it (Phase
+   * N7); a set-down snapping there is then refused (`taken`). Returns its removal.
+   */
+  setPlaceRule(rule: PlaceTaken): () => void {
+    this.placeTaken = rule;
+    return () => {
+      if (this.placeTaken === rule) this.placeTaken = null;
+    };
+  }
+
+  /**
+   * Plugs in the rule that snaps a held workspace piece to its station's fixed staging layout slot
+   * (StationSystem); both `planSetDown` and `previewSetDown` use it. Returns its removal.
+   */
+  setSlotSnapper(snap: SlotSnap): () => void {
+    this.slotSnap = snap;
+    return () => {
+      if (this.slotSnap === snap) this.slotSnap = null;
+    };
+  }
+
+  /** Plugs in what reads a station's setting for the boards that turn with it. Returns its removal. */
+  setTiltRule(rule: TiltRule, fitted?: FittedRule): () => void {
+    this.tiltRule = rule;
+    this.fittedRule = fitted ?? null;
+    return () => {
+      if (this.tiltRule === rule) {
+        this.tiltRule = null;
+        this.fittedRule = null;
+      }
+    };
+  }
+
+  /**
+   * Turns each tilting board to its setting now, and its piece boxes to where their pieces are, when
+   * either changed (a collider move, no allocation).
+   */
+  private turnTilts(): void {
+    const rule = this.tiltRule;
+    if (!rule) return;
+    for (const tilt of this.tilts.values()) {
+      const tilting = tilt.item.tilting;
+      if (!tilting) continue;
+      const angle = rule(tilt.entityId, tilting.parameter);
+      if (!Number.isFinite(angle)) continue;
+      const turned = angle !== tilt.angle;
+      tilt.angle = angle;
+      tilting.boxes.forEach((box, i) => {
+        const collider = tilt.colliders[i];
+        if (!collider) return;
+        const slot = i * 4;
+        const { applied } = tilt;
+        this.tiltOffset[0] = 0;
+        this.tiltOffset[1] = 0;
+        this.tiltOffset[2] = 0;
+        let solid = true;
+        if (box.piece !== undefined) {
+          solid = Number.isFinite(this.fittedRule?.(tilt.entityId, box.piece) ?? NaN);
+          for (const slide of solid ? (box.slides ?? []) : []) {
+            const along = this.fittedRule?.(tilt.entityId, slide.piece) ?? NaN;
+            if (!Number.isFinite(along)) solid = false;
+            for (let k = 0; k < 3; k++) {
+              this.tiltOffset[k] = (this.tiltOffset[k] ?? 0) + (slide.axis[k] ?? 0) * along;
+            }
+          }
+        }
+        const same =
+          applied[slot] === (solid ? 1 : 0) &&
+          applied[slot + 1] === this.tiltOffset[0] &&
+          applied[slot + 2] === this.tiltOffset[1] &&
+          applied[slot + 3] === this.tiltOffset[2];
+        if (same && !turned) return;
+        if (applied[slot] !== (solid ? 1 : 0)) collider.setEnabled(solid);
+        applied[slot] = solid ? 1 : 0;
+        applied[slot + 1] = this.tiltOffset[0];
+        applied[slot + 2] = this.tiltOffset[1];
+        applied[slot + 3] = this.tiltOffset[2];
+        if (!solid) return;
+        for (let k = 0; k < 3; k++) {
+          this.tiltBox.center[k] = (box.center[k] ?? 0) + (this.tiltOffset[k] ?? 0);
+        }
+        tiltedBox(tilting, this.tiltBox, angle, this.tiltAt, this.tiltBy);
+        collider.setTranslationWrtParent({
+          x: this.tiltAt[0],
+          y: this.tiltAt[1],
+          z: this.tiltAt[2],
+        });
+        collider.setRotationWrtParent({
+          x: this.tiltBy[0],
+          y: this.tiltBy[1],
+          z: this.tiltBy[2],
+          w: this.tiltBy[3],
+        });
+      });
+    }
+  }
+
   setSpoutAt(point: Readonly<Vec3> | null): void {
     if (!point) this.spoutAt = null;
     else {
       this.spoutAt = this.spoutGoal;
       for (let i = 0; i < 3; i++) this.spoutGoal[i] = point[i] ?? 0;
+    }
+  }
+
+  setHeldAt(point: Readonly<Vec3> | null, velocity?: Readonly<Vec3>): void {
+    const held = this.held;
+    if (!point || !held) {
+      if (this.heldAt && held) {
+        this.setBodyCollisionGroups(held.body, this.heldGhost ? GUIDED_GROUPS : HELD_GROUPS);
+      }
+      this.heldAt = null;
+      return;
+    }
+    if (!this.heldAt) this.setBodyCollisionGroups(held.body, GUIDED_GROUPS);
+    this.heldAt = this.heldGoal;
+    for (let i = 0; i < 3; i++) {
+      this.heldGoal[i] = point[i] ?? 0;
+      this.heldPathSpeed[i] = velocity?.[i] ?? 0;
+    }
+  }
+
+  setHeldGhost(ghost: boolean): void {
+    this.heldGhost = ghost;
+    const held = this.held;
+    // Carried along a path it touches nothing already; back to the hold point it is as asked.
+    if (held && !this.heldAt) {
+      this.setBodyCollisionGroups(held.body, ghost ? GUIDED_GROUPS : HELD_GROUPS);
     }
   }
 
@@ -679,7 +1149,35 @@ export class PhysicsSystem
    * capsule included, which a set-down no longer passes once let go.
    */
   planSetDown(): SetDownPlan {
-    this.plan = null;
+    const found = this.findSetDown();
+    if (!found.ok) {
+      this.plan = null;
+      return found;
+    }
+    this.plan = { entry: found.entry, position: found.position, rotation: found.rotation };
+    return { ok: true, surfaceId: found.surfaceId, seat: found.seat, place: found.place };
+  }
+
+  previewSetDown(out: SetDownPose): boolean {
+    const found = this.findSetDown();
+    if (!found.ok) return false;
+    for (let i = 0; i < 3; i++) out.position[i] = found.position[i] ?? 0;
+    for (let i = 0; i < 4; i++) out.rotation[i] = found.rotation[i] ?? 0;
+    return true;
+  }
+
+  /** What `planSetDown` checks, and the rest pose it found; keeps nothing. */
+  private findSetDown():
+    | { ok: false; reason: SetDownRefusal }
+    | {
+        ok: true;
+        surfaceId: string | null;
+        seat: string | null;
+        place: string | null;
+        entry: EntityBody;
+        position: Vec3;
+        rotation: Quat;
+      } {
     const { held: entry, world, rapier } = this;
     if (!entry || !world || !rapier) return { ok: false, reason: 'no-surface' };
     const { player: state } = this.deps.state;
@@ -716,68 +1214,198 @@ export class PhysicsSystem
     if (seat && !seat.accepts.some((tag) => entry.entity.item.tags.includes(tag))) {
       return { ok: false, reason: 'wrong-seat' };
     }
-    const rotation = turnYaw([0, 0, 0, 1], headingOf(this.rotationOf(body)), [0, 0, 0, 1]);
+    // Phase N7: a portable apparatus on a bench snaps to its nearest work position (0.4 m) and
+    // squares itself to the bench so every bench gives the same tidy facing; one taken is refused.
+    const place =
+      !seat && surfaceId !== null && entry.entity.item.portable
+        ? this.workPlaceAt(surfaceId, spot)
+        : null;
+    if (place !== null && surfaceId !== null && this.placeTaken?.(entry.entity, surfaceId, place)) {
+      return { ok: false, reason: 'taken' };
+    }
+    let yaw = headingOf(this.rotationOf(body));
+    const aimedX = spot[0];
+    const aimedZ = spot[2];
+    const aimedYaw = yaw;
+    let snappedSlot = false;
+    if (place !== null && surfaceId !== null) {
+      const bench = this.deps.world.entity(surfaceId);
+      if (bench) {
+        yaw = canonicalBenchYaw(
+          headingOf(bench.pose.rotation),
+          yaw,
+          entry.entity.item.visual.size,
+          bench.item.visual.size,
+        );
+      }
+    } else if (!seat && place === null && this.slotSnap !== null) {
+      // A workspace piece aimed near its station's fixed staging slot snaps to the slot and its
+      // canonical facing (front toward the student).
+      if (this.slotSnap(entry.entity, surfaceId, spot, this.slotAt) !== null) {
+        spot[0] = this.slotAt.x;
+        spot[2] = this.slotAt.z;
+        yaw = this.slotAt.yaw;
+        snappedSlot = true;
+      }
+    }
     const bottom = entry.entity.item.visual.size[1] / 2; // the upright shape's lowest point
-    const shape = body.collider(0).shape;
-    const turn = { x: rotation[0], y: rotation[1], z: rotation[2], w: rotation[3] };
-    const top = spot[1] + bottom + PROBE_HEIGHT;
-    const y = this.restHeight(body, spot[0], top, spot[2], turn, 2 * PROBE_HEIGHT);
-    if (y === null || Math.abs(y - bottom - spot[1]) > STEP_TOLERANCE) {
-      return { ok: false, reason: 'no-room' };
+    let fit = this.fitSetDownPose(entry, hit.collider, bottom, spot[0], spot[1], spot[2], yaw);
+    if (!fit && snappedSlot) {
+      // If the snapped slot is obstructed, fall back to the player's originally aimed free spot.
+      fit = this.fitSetDownPose(entry, hit.collider, bottom, aimedX, spot[1], aimedZ, aimedYaw);
     }
-    const at = { x: spot[0], y, z: spot[2] };
-    // Tested a hair above its rest, and never against the surface it is set on: the overlap test's
-    // tolerance grows with the other shape, and the floor (one box for the whole room) took a
-    // cylinder 0.5 mm above it as touching — in the larger labs of Phase U-2 even a hair above it.
-    const above = { x: at.x, y: at.y + 2 * SET_DOWN_GAP, z: at.z };
-    if (
-      world.intersectionWithShape(
-        above,
-        turn,
-        shape,
-        Q.EXCLUDE_SENSORS,
-        undefined,
-        hit.collider,
-        body,
-      )
-    ) {
-      return { ok: false, reason: 'no-room' };
-    }
-    this.plan = { entry, position: [at.x, at.y, at.z], rotation };
-    return { ok: true, surfaceId, seat: seat?.id ?? null };
+    if (!fit) return { ok: false, reason: 'no-room' };
+    return {
+      ok: true,
+      surfaceId,
+      seat: seat?.id ?? null,
+      place,
+      entry,
+      position: fit.position,
+      rotation: fit.rotation,
+    };
   }
 
   /**
-   * The height (m) of the body's centre resting, turned by `turn`, on the first fixed or
+   * Checks resting height and overlap for placing `body` upright with `yaw` at `(x, surfaceY, z)`,
+   * returning its rest pose or null when there is no room.
+   */
+  private fitSetDownPose(
+    entry: EntityBody,
+    surfaceCollider: Collider,
+    bottom: number,
+    x: number,
+    surfaceY: number,
+    z: number,
+    yaw: number,
+  ): { position: Vec3; rotation: Quat } | null {
+    const { rapier } = this.required();
+    const Q = rapier.QueryFilterFlags;
+    const rotation = turnYaw([0, 0, 0, 1], yaw, [0, 0, 0, 1]);
+    const top = surfaceY + bottom + PROBE_HEIGHT;
+    const y = this.restHeight(entry, x, top, z, rotation, 2 * PROBE_HEIGHT);
+    if (y === null || Math.abs(y - bottom - surfaceY) > STEP_TOLERANCE) return null;
+    // Tested a hair above its rest, and never against the surface it is set on: the overlap test's
+    // tolerance grows with the other shape, and the floor (one box for the whole room) took a
+    // cylinder 0.5 mm above it as touching — in the larger labs of Phase U-2 even a hair above it.
+    const above: Vec3 = [x, y + 2 * SET_DOWN_GAP, z];
+    if (this.bodyOverlaps(entry, above, rotation, Q.EXCLUDE_SENSORS, surfaceCollider)) {
+      return null;
+    }
+    return { position: [x, y, z], rotation };
+  }
+
+  /**
+   * The surface entity's work position (Phase N7, `workPositions`) nearest the spot within
+   * WORK_SNAP_M, or null; `spot` is then moved over it (x, z).
+   */
+  private workPlaceAt(surfaceId: string, spot: Vec3): string | null {
+    const surface = this.deps.world.entity(surfaceId);
+    const positions = surface?.item.workPositions;
+    if (!surface || !positions) return null;
+    let best: string | null = null;
+    let bestDistance = WORK_SNAP_M;
+    let bx = 0;
+    let bz = 0;
+    const at = this.placeAt;
+    for (const p of positions) {
+      workPoint(surface, p.at, at);
+      const d = Math.hypot(at[0] - spot[0], at[2] - spot[2]);
+      if (d > bestDistance) continue;
+      best = p.id;
+      bestDistance = d;
+      bx = at[0];
+      bz = at[2];
+    }
+    if (best === null) return null;
+    spot[0] = bx;
+    spot[2] = bz;
+    return best;
+  }
+
+  /**
+   * The height (m) of the body's centre resting, turned by `rotation`, on the first fixed or
    * kinematic surface below (x, top, z) within `drop` m (SET_DOWN_GAP left), or null if none.
    */
   private restHeight(
-    body: RigidBody,
+    entry: EntityBody,
     x: number,
     top: number,
     z: number,
-    turn: { x: number; y: number; z: number; w: number },
+    rotation: Readonly<Quat>,
     drop: number,
   ): number | null {
     const { world, rapier } = this.required();
     const Q = rapier.QueryFilterFlags;
-    this.queryAt.x = x;
-    this.queryAt.y = top;
-    this.queryAt.z = z;
-    const cast = world.castShape(
-      this.queryAt,
-      turn,
-      this.down,
-      body.collider(0).shape,
-      SET_DOWN_GAP,
-      drop,
-      false,
-      Q.EXCLUDE_DYNAMIC | Q.EXCLUDE_SENSORS,
-      undefined,
-      this.player?.collider,
-      body,
-    );
-    return cast ? top - cast.time_of_impact : null;
+    let best = Infinity;
+    for (const part of entry.own) {
+      rotate(rotation, part.pos, this.compoundOffset);
+      this.queryAt.x = x + this.compoundOffset[0];
+      this.queryAt.y = top + this.compoundOffset[1];
+      this.queryAt.z = z + this.compoundOffset[2];
+      mulQuat(rotation, part.rot, this.compoundRot);
+      this.queryTurn.x = this.compoundRot[0];
+      this.queryTurn.y = this.compoundRot[1];
+      this.queryTurn.z = this.compoundRot[2];
+      this.queryTurn.w = this.compoundRot[3];
+      const cast = world.castShape(
+        this.queryAt,
+        this.queryTurn,
+        this.down,
+        part.collider.shape,
+        SET_DOWN_GAP,
+        drop,
+        false,
+        Q.EXCLUDE_DYNAMIC | Q.EXCLUDE_SENSORS,
+        undefined,
+        this.player?.collider,
+        entry.body,
+      );
+      if (cast && cast.time_of_impact < best) best = cast.time_of_impact;
+    }
+    return best < Infinity ? top - best : null;
+  }
+
+  /** Whether any of `entry`'s own colliders at `(position, rotation)` overlaps a solid collider. */
+  private bodyOverlaps(
+    entry: EntityBody,
+    position: Readonly<Vec3>,
+    rotation: Readonly<Quat>,
+    flags: QueryFilterFlags,
+    excludeCollider?: Collider,
+  ): boolean {
+    const { world } = this.required();
+    for (const part of entry.own) {
+      rotate(rotation, part.pos, this.compoundOffset);
+      this.queryAt.x = position[0] + this.compoundOffset[0];
+      this.queryAt.y = position[1] + this.compoundOffset[1];
+      this.queryAt.z = position[2] + this.compoundOffset[2];
+      mulQuat(rotation, part.rot, this.compoundRot);
+      this.queryTurn.x = this.compoundRot[0];
+      this.queryTurn.y = this.compoundRot[1];
+      this.queryTurn.z = this.compoundRot[2];
+      this.queryTurn.w = this.compoundRot[3];
+      if (
+        world.intersectionWithShape(
+          this.queryAt,
+          this.queryTurn,
+          part.collider.shape,
+          flags,
+          undefined,
+          excludeCollider,
+          entry.body,
+        )
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Sets collision groups on every collider attached to `body` (own and mounted). */
+  private setBodyCollisionGroups(body: RigidBody, groupBits: number): void {
+    const count = body.numColliders();
+    for (let i = 0; i < count; i++) body.collider(i).setCollisionGroups(groupBits);
   }
 
   setDown(): boolean {
@@ -787,6 +1415,23 @@ export class PhysicsSystem
     this.held = null;
     this.holdTilt = 0;
     this.settling.set(plan.entry, { position: plan.position, rotation: plan.rotation, seconds: 0 });
+    return true;
+  }
+
+  setDownAt(pose: Readonly<SetDownPose>): boolean {
+    const entry = this.held;
+    if (!entry) return false;
+    this.held = null;
+    this.plan = null;
+    this.holdTilt = 0;
+    this.spoutAt = null;
+    this.heldAt = null;
+    const { position: p, rotation: q } = pose;
+    this.settling.set(entry, {
+      position: [p[0], p[1], p[2]],
+      rotation: [q[0], q[1], q[2], q[3]],
+      seconds: 0,
+    });
     return true;
   }
 
@@ -820,13 +1465,13 @@ export class PhysicsSystem
     const { body, entity } = entry;
     body.setGravityScale(1, true);
     body.enableCcd(entity.item.physical.ccd);
-    body.collider(0).setCollisionGroups(DEFAULT_GROUPS);
+    this.setBodyCollisionGroups(body, DEFAULT_GROUPS);
     this.velocity.x = velocity[0];
     this.velocity.y = velocity[1];
     this.velocity.z = velocity[2];
     body.setLinvel(this.velocity, true);
     body.setAngvel(this.zero, true);
-    if (entity.item.physical.handling !== 'upright') return;
+    if (!standsUpright(entity.item)) return;
     // Tipped (let go mid-pour): free to fall as it will, then stood up once at rest (standUp).
     if (tiltOf(this.rotationOf(body)) < UPRIGHT_TILT)
       body.setEnabledRotations(false, true, false, true);
@@ -877,14 +1522,17 @@ export class PhysicsSystem
       const angle = this.turnTowards(body, s.rotation);
       s.seconds += h;
       if (
-        (Math.hypot(dx, dy, dz) < SETTLE_DISTANCE && angle < SETTLE_ANGLE) ||
+        (Math.hypot(dx, dy, dz) < SETTLE_DISTANCE && angle < (s.angle ?? SETTLE_ANGLE)) ||
         s.seconds >= SETTLE_S
       ) {
         this.settling.delete(entry);
         this.letGo(entry, ZERO);
+        // At rest where it was set down or turned (Phase N7: a station recomputes from there).
+        this.deps.events.publish('ObjectSettled', { entityId: entry.entity.id });
         continue;
       }
-      this.chase(body, dx, dy, dz);
+      const across = dy > LIFT_FIRST ? 0 : 1;
+      this.chase(body, dx * across, dy, dz * across);
     }
   }
 
@@ -908,10 +1556,9 @@ export class PhysicsSystem
       // would press into the surface and stick): a set-down onto the surface below it.
       this.uprighting.delete(entry);
       const rotation: Quat = turnYaw(UPRIGHT, headingOf(this.rotationOf(body)), [0, 0, 0, 1]);
-      const turn = { x: rotation[0], y: rotation[1], z: rotation[2], w: rotation[3] };
       const reach = Math.hypot(...entry.entity.item.visual.size) / 2; // its bounding sphere
       const t = body.translation(this.t);
-      const y = this.restHeight(body, t.x, t.y + reach, t.z, turn, 2 * reach + PROBE_HEIGHT);
+      const y = this.restHeight(entry, t.x, t.y + reach, t.z, rotation, 2 * reach + PROBE_HEIGHT);
       if (y === null) continue; // nothing under it (it fell through?): left as it lies
       body.setGravityScale(0, true);
       this.settling.set(entry, { position: [t.x, y, t.z], rotation, seconds: 0 });
@@ -920,9 +1567,9 @@ export class PhysicsSystem
 
   /** Sets a body's velocity closing the gap (dx, dy, dz) at the hold drive's rate, capped. */
   /** A velocity that closes the gap (dx, dy, dz) in HOLD_RESPONSE, plus a carried one (m/s). */
-  private chase(body: RigidBody, dx: number, dy: number, dz: number, cx = 0, cz = 0): void {
+  private chase(body: RigidBody, dx: number, dy: number, dz: number, cx = 0, cz = 0, cy = 0): void {
     let vx = cx + dx / HOLD_RESPONSE;
-    let vy = dy / HOLD_RESPONSE;
+    let vy = cy + dy / HOLD_RESPONSE;
     let vz = cz + dz / HOLD_RESPONSE;
     const speed = Math.hypot(vx, vy, vz);
     if (speed > MAX_HOLD_SPEED) {
@@ -938,6 +1585,8 @@ export class PhysicsSystem
   }
 
   private entityOf(collider: Collider): string | null {
+    const mounted = this.entityByCollider.get(collider.handle);
+    if (mounted !== undefined) return mounted;
     const parent = collider.parent();
     return parent ? (this.entityByBody.get(parent.handle) ?? null) : null;
   }
@@ -961,10 +1610,126 @@ export class PhysicsSystem
   }
 
   /**
+   * Attaches solid collider(s) for a driven (mounted) piece onto `holderId`'s body at `pieceId`'s
+   * current entity pose, or updates their relative pose when already attached.
+   */
+  syncMountCollider(pieceId: string, holderId: string): void {
+    const { world, rapier } = this;
+    const piece = this.bodies.get(pieceId);
+    const holder = this.bodies.get(holderId);
+    // Only a piece the driver holds on its mount is solid there; a carried or released one is not.
+    if (!world || !rapier || !piece || !holder || this.driven.has(holder)) return;
+    if (!this.driven.has(piece) || this.held === piece) return;
+    const hp = holder.entity.pose.position;
+    const hq = holder.entity.pose.rotation;
+    const pp = piece.entity.pose.position;
+    const pq = piece.entity.pose.rotation;
+    this.mountInv[0] = -hq[0];
+    this.mountInv[1] = -hq[1];
+    this.mountInv[2] = -hq[2];
+    this.mountInv[3] = hq[3];
+    this.mountDiff[0] = pp[0] - hp[0];
+    this.mountDiff[1] = pp[1] - hp[1];
+    this.mountDiff[2] = pp[2] - hp[2];
+    rotate(this.mountInv, this.mountDiff, this.mountRelPos);
+    mulQuat(this.mountInv, pq, this.mountRelRot);
+
+    const existing = this.mountedColliders.get(pieceId);
+    if (existing && existing.holderId === holderId) {
+      let same = true;
+      for (let i = 0; i < 3; i++) {
+        if (Math.abs((existing.relPos[i] ?? 0) - (this.mountRelPos[i] ?? 0)) > 1e-6) same = false;
+      }
+      for (let i = 0; i < 4; i++) {
+        if (Math.abs((existing.relRot[i] ?? 0) - (this.mountRelRot[i] ?? 0)) > 1e-6) same = false;
+      }
+      if (same) return;
+      for (let i = 0; i < 3; i++) existing.relPos[i] = this.mountRelPos[i] ?? 0;
+      for (let i = 0; i < 4; i++) existing.relRot[i] = this.mountRelRot[i] ?? 0;
+      for (let i = 0; i < existing.colliders.length; i++) {
+        const col = existing.colliders[i];
+        const lPos = existing.localPos[i];
+        const lRot = existing.localRot[i];
+        if (!col || !lPos || !lRot) continue;
+        rotate(this.mountRelRot, lPos, this.compoundOffset);
+        this.queryAt.x = this.mountRelPos[0] + this.compoundOffset[0];
+        this.queryAt.y = this.mountRelPos[1] + this.compoundOffset[1];
+        this.queryAt.z = this.mountRelPos[2] + this.compoundOffset[2];
+        mulQuat(this.mountRelRot, lRot, this.compoundRot);
+        this.queryTurn.x = this.compoundRot[0];
+        this.queryTurn.y = this.compoundRot[1];
+        this.queryTurn.z = this.compoundRot[2];
+        this.queryTurn.w = this.compoundRot[3];
+        col.setTranslationWrtParent(this.queryAt);
+        col.setRotationWrtParent(this.queryTurn);
+      }
+      return;
+    }
+    if (existing) this.detachMountCollider(pieceId);
+
+    const specs = this.buildColliderSpecs(rapier, piece.entity.item);
+    const colliders: Collider[] = [];
+    const localPos: Vec3[] = [];
+    const localRot: Quat[] = [];
+    const { friction, restitution } = piece.entity.item.physical;
+    const groupBits = holder === this.held ? HELD_GROUPS : DEFAULT_GROUPS;
+    for (const spec of specs) {
+      rotate(this.mountRelRot, spec.pos, this.compoundOffset);
+      const px = this.mountRelPos[0] + this.compoundOffset[0];
+      const py = this.mountRelPos[1] + this.compoundOffset[1];
+      const pz = this.mountRelPos[2] + this.compoundOffset[2];
+      mulQuat(this.mountRelRot, spec.rot, this.compoundRot);
+      spec.desc
+        .setTranslation(px, py, pz)
+        .setRotation({
+          x: this.compoundRot[0],
+          y: this.compoundRot[1],
+          z: this.compoundRot[2],
+          w: this.compoundRot[3],
+        })
+        .setFriction(friction)
+        .setRestitution(restitution)
+        .setDensity(0)
+        .setCollisionGroups(groupBits);
+      const col = world.createCollider(spec.desc, holder.body);
+      this.entityByCollider.set(col.handle, pieceId);
+      colliders.push(col);
+      localPos.push(spec.pos);
+      localRot.push(spec.rot);
+    }
+    this.mountedColliders.set(pieceId, {
+      holderId,
+      colliders,
+      localPos,
+      localRot,
+      relPos: [this.mountRelPos[0], this.mountRelPos[1], this.mountRelPos[2]],
+      relRot: [this.mountRelRot[0], this.mountRelRot[1], this.mountRelRot[2], this.mountRelRot[3]],
+    });
+  }
+
+  /** Detaches any mounted collider(s) previously attached for `pieceId`. */
+  detachMountCollider(pieceId: string): void {
+    const entry = this.mountedColliders.get(pieceId);
+    if (!entry) return;
+    this.mountedColliders.delete(pieceId);
+    for (const col of entry.colliders) {
+      this.entityByCollider.delete(col.handle);
+      this.world?.removeCollider(col, false);
+    }
+  }
+
+  /**
    * Re-enables the body at the entity's current pose with no velocity, as an ordinary dynamic
    * body (gravity, collision groups, CCD and the upright lock restored, as a let-go does).
    */
   stopDriving(entityId: string): void {
+    this.detachMountCollider(entityId);
+    this.endDriving(entityId, ZERO);
+  }
+
+  /** As `stopDriving`, moving at `velocity` (m/s): a driven body handed back in motion. */
+  private endDriving(entityId: string, velocity: Readonly<Vec3>): void {
+    this.detachMountCollider(entityId);
     const entry = this.bodies.get(entityId);
     if (!entry || !this.driven.delete(entry)) return;
     const { body, entity } = entry;
@@ -980,9 +1745,99 @@ export class PhysicsSystem
     this.q.w = qw;
     body.setRotation(this.q, false);
     body.setEnabled(true);
-    this.letGo(entry, ZERO); // zero velocity; undoes a set-down's weightless held state
+    this.letGo(entry, velocity); // undoes a set-down's weightless held state too
     body.wakeUp();
     this.snapBody(entry); // drawn from where the driver left it, not from before it drove
+  }
+
+  // ---- Flight sensor (a launched ball, Phase N D2) -------------------------------------------
+
+  /**
+   * A shape cast of the ball's own collider along the segment, through every solid collider but
+   * the ignored entity's body (the launcher) and sensors; the driven ball itself is disabled, so
+   * never in the way. An initial overlap is not a touch (`stopAtPenetration` false): a ball that
+   * just grazed a surface at the launcher's level goes on along its path.
+   */
+  castBall(
+    ballId: string,
+    from: Readonly<Vec3>,
+    to: Readonly<Vec3>,
+    ignoreId: string,
+  ): FlightHit | null {
+    const { world, rapier } = this;
+    const ball = this.bodies.get(ballId);
+    if (!world || !rapier || !ball) return null;
+    const dx = to[0] - from[0];
+    const dy = to[1] - from[1];
+    const dz = to[2] - from[2];
+    const length = Math.hypot(dx, dy, dz);
+    if (length < EPS) return null;
+    this.flightFrom.x = from[0];
+    this.flightFrom.y = from[1];
+    this.flightFrom.z = from[2];
+    this.flightDir.x = dx / length;
+    this.flightDir.y = dy / length;
+    this.flightDir.z = dz / length;
+    const hit = world.castShape(
+      this.flightFrom,
+      this.flightTurn,
+      this.flightDir,
+      ball.body.collider(0).shape,
+      0,
+      length,
+      false,
+      rapier.QueryFilterFlags.EXCLUDE_SENSORS,
+      RAY_GROUPS,
+      undefined,
+      this.bodies.get(ignoreId)?.body,
+    );
+    if (!hit) return null;
+    const out = this.flightHit;
+    out.fraction = hit.time_of_impact / length;
+    // World.castShape: `normal1` is on the hit collider, outward, in world space.
+    out.normal[0] = hit.normal1.x;
+    out.normal[1] = hit.normal1.y;
+    out.normal[2] = hit.normal1.z;
+    out.entityId = this.entityOf(hit.collider);
+    return out;
+  }
+
+  launch(entityId: string, velocity: Readonly<Vec3>): void {
+    this.endDriving(entityId, velocity);
+  }
+
+  watchTouches(entityId: string, on: boolean): void {
+    const entry = this.bodies.get(entityId);
+    if (!entry?.dynamic) return;
+    if (!on) this.watched.delete(entry);
+    else if (!this.watched.has(entry)) this.watched.set(entry, new Set());
+  }
+
+  /**
+   * After a step: each watched body's contacts (its first collider's manifolds with a point within
+   * TOUCH_SLOP), a `BodyTouched` for each collider it was not touching the step before.
+   */
+  private reportTouches(): void {
+    if (this.watched.size === 0) return;
+    const world = this.world;
+    if (!world) return;
+    for (const [entry, seen] of this.watched) {
+      if (this.driven.has(entry) || this.held === entry) continue;
+      this.touchEntry = entry;
+      this.touchSeen = seen;
+      this.touchNow.clear();
+      const count = entry.body.numColliders();
+      for (let i = 0; i < count; i++) {
+        this.touchCollider = entry.body.collider(i);
+        world.contactPairsWith(this.touchCollider, this.eachTouchPair);
+      }
+      seen.clear();
+      for (const handle of this.touchNow) seen.add(handle);
+    }
+    this.touchEntry = null;
+    this.touchCollider = null;
+    this.touchOther = null;
+    this.touchSeen = null;
   }
 
   // ---- Door driver ---------------------------------------------------------------------------
@@ -1120,6 +1975,167 @@ export class PhysicsSystem
     }
   }
 
+  // ---- Climb clearance queries (ClimbSpaceProbe) --------------------------------------------
+
+  /**
+   * Checks headroom, standing capsule clearance, footprint clutter on the bench top, and rise
+   * clearance above `from` for climbing onto `benchId` at `to`.
+   */
+  checkClimbSpace(
+    from: Readonly<Vec3>,
+    to: Readonly<Vec3>,
+    benchId: string,
+    topY: number,
+  ): ClimbClearance {
+    const { world, rapier, player } = this;
+    if (!world || !rapier || !player) return 'cluttered';
+    const height = this.deps.state.player.height;
+    const room = this.deps.world.roomAt(to[0], to[2]);
+    if (room && topY + height + CLIMB_HEADROOM_MARGIN > room.bounds.max[1]) return 'ceiling';
+
+    const radius = Math.max(0.1, this.deps.config.player.radius - 0.02);
+    const totalH = height + CLIMB_HEADROOM_MARGIN;
+    const segHalfH = Math.max(0.05, totalH / 2 - radius);
+    const cap = (this.climbCapsule ??= new rapier.Capsule(segHalfH, radius));
+    cap.halfHeight = segHalfH;
+    cap.radius = radius;
+
+    const foot = (this.climbFootprint ??= new rapier.Cylinder(0.21, 0.2));
+    foot.halfHeight = 0.21;
+    foot.radius = 0.2;
+
+    const benchBody = this.bodies.get(benchId)?.body;
+    const flags = rapier.QueryFilterFlags.EXCLUDE_SENSORS;
+    this.queryTurn.x = 0;
+    this.queryTurn.y = 0;
+    this.queryTurn.z = 0;
+    this.queryTurn.w = 1;
+
+    // 1. Footprint clutter right on the tabletop (catches small flasks, lamps, boxes on the bench).
+    this.queryAt.x = to[0];
+    this.queryAt.y = topY + 0.015 + foot.halfHeight;
+    this.queryAt.z = to[2];
+    if (
+      world.intersectionWithShape(
+        this.queryAt,
+        this.queryTurn,
+        foot,
+        flags,
+        PLAYER_GROUPS,
+        player.collider,
+        benchBody,
+      ) !== null
+    ) {
+      return 'cluttered';
+    }
+
+    // 2. Full standing capsule on top of the bench (catches ceiling, overhanging shelves, tall clutter).
+    this.queryAt.x = to[0];
+    this.queryAt.y = topY + 0.04 + totalH / 2;
+    this.queryAt.z = to[2];
+    const hitStand = world.intersectionWithShape(
+      this.queryAt,
+      this.queryTurn,
+      cap,
+      flags,
+      PLAYER_GROUPS,
+      player.collider,
+      benchBody,
+    );
+    if (hitStand !== null) {
+      const hitId = this.entityOf(hitStand);
+      if (hitId === null) return 'ceiling'; // room slab (ceiling or wall)
+      const hitEntity = this.deps.world.entity(hitId);
+      const hitBottom = hitEntity
+        ? hitEntity.pose.position[1] - hitEntity.item.visual.size[1] / 2
+        : 0;
+      return hitBottom > topY + 0.45 ? 'ceiling' : 'cluttered';
+    }
+
+    // 3. Vertical rise clearance above `from` so the player does not clip an overhang while rising.
+    this.queryAt.x = from[0];
+    this.queryAt.y = topY + 0.04 + totalH / 2;
+    this.queryAt.z = from[2];
+    const hitRise = world.intersectionWithShape(
+      this.queryAt,
+      this.queryTurn,
+      cap,
+      flags,
+      PLAYER_GROUPS,
+      player.collider,
+      benchBody,
+    );
+    if (hitRise !== null) {
+      const hitId = this.entityOf(hitRise);
+      if (hitId === null) return 'ceiling';
+      const hitEntity = this.deps.world.entity(hitId);
+      const hitBottom = hitEntity
+        ? hitEntity.pose.position[1] - hitEntity.item.visual.size[1] / 2
+        : 0;
+      return hitBottom > topY + 0.45 ? 'ceiling' : 'cluttered';
+    }
+
+    return 'ok';
+  }
+
+  /**
+   * Probes the floor directly beneath `(x, z)` when climbing down off `benchId`; returns floor Y
+   * if within `[CLIMB_MIN_HEIGHT, CLIMB_MAX_HEIGHT]` below `from[1]` and standing space is clear.
+   */
+  checkDropFloor(from: Readonly<Vec3>, x: number, z: number, benchId: string): number | null {
+    const { world, rapier, player } = this;
+    if (!world || !rapier || !player) return null;
+    const benchBody = this.bodies.get(benchId)?.body;
+    const ray = (this.ray ??= new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }));
+    ray.origin.x = x;
+    ray.origin.y = from[1] + 0.05;
+    ray.origin.z = z;
+    ray.dir.x = 0;
+    ray.dir.y = -1;
+    ray.dir.z = 0;
+    const hit = world.castRay(
+      ray,
+      CLIMB_MAX_HEIGHT + 0.1,
+      true,
+      rapier.QueryFilterFlags.EXCLUDE_SENSORS,
+      PLAYER_GROUPS,
+      player.collider,
+      benchBody,
+    );
+    if (!hit) return null;
+    const floorY = from[1] + 0.05 - hit.timeOfImpact;
+    const drop = from[1] - floorY;
+    if (drop < CLIMB_MIN_HEIGHT || drop > CLIMB_MAX_HEIGHT) return null;
+
+    const radius = Math.max(0.1, this.deps.config.player.radius - 0.02);
+    const totalH = this.deps.state.player.height;
+    const segHalfH = Math.max(0.05, totalH / 2 - radius);
+    const cap = (this.climbCapsule ??= new rapier.Capsule(segHalfH, radius));
+    cap.halfHeight = segHalfH;
+    cap.radius = radius;
+    this.queryAt.x = x;
+    this.queryAt.y = floorY + 0.04 + totalH / 2;
+    this.queryAt.z = z;
+    this.queryTurn.x = 0;
+    this.queryTurn.y = 0;
+    this.queryTurn.z = 0;
+    this.queryTurn.w = 1;
+    if (
+      world.intersectionWithShape(
+        this.queryAt,
+        this.queryTurn,
+        cap,
+        rapier.QueryFilterFlags.EXCLUDE_SENSORS,
+        PLAYER_GROUPS,
+        player.collider,
+        benchBody,
+      ) !== null
+    ) {
+      return null;
+    }
+    return floorY;
+  }
+
   // ---- Ray queries (LineOfSight) ------------------------------------------------------------
 
   /** First solid collider along the ray, ignoring the player capsule and the held object. */
@@ -1209,6 +2225,7 @@ export class PhysicsSystem
   private registerColliders(world: RapierWorld): void {
     world.timestep = 0;
     world.step();
+    this.worldSteps++;
     world.timestep = this.deps.config.physics.fixedStep;
   }
 
@@ -1248,8 +2265,16 @@ export class PhysicsSystem
       body,
     );
     this.player = { body, collider, halfHeight };
+    this.resting = false; // a new scene: stood at its spawn, never back to a seat's old spot
+    state.player.climb = null;
+    if (this.controller && !this.snapEnabled) {
+      this.controller.enableSnapToGround(SNAP_DISTANCE);
+      this.snapEnabled = true;
+    }
     this.verticalSpeed = 0;
     this.grounded = false;
+    this.strideSpeed = 0;
+    this.underfoot.clear();
     this.synced[0] = x;
     this.synced[1] = y;
     this.synced[2] = z;
@@ -1287,42 +2312,68 @@ export class PhysicsSystem
         .setCcdEnabled(physical.ccd);
     }
     const body = world.createRigidBody(desc);
+    // A free body's every changing call from now on is marked (reads at rest are reused). Others
+    // are never in `dynamics`, never read there.
+    const rest = dynamic ? watchBody(body) : unwatched();
     const { hinged } = entity.item;
-    // A hinged item is its carcass (none: only its leaves are solid), an item with colliders
-    // those boxes, each box a collider.
-    const boxes = hinged?.carcass ?? entity.item.colliders;
-    const shapes = boxes
-      ? boxes.map(({ center, size }) =>
-          rapier.ColliderDesc.cuboid(size[0] / 2, size[1] / 2, size[2] / 2).setTranslation(
-            center[0],
-            center[1],
-            center[2],
-          ),
-        )
-      : [this.shapeOf(rapier, entity.item)];
-    for (const shape of shapes) {
-      world.createCollider(
-        shape
+    const specs = this.buildColliderSpecs(rapier, entity.item);
+    let totalVolume = 0;
+    for (const s of specs) totalVolume += s.volume;
+    const own: OwnCollider[] = [];
+    for (const spec of specs) {
+      const share = totalVolume > 0 ? spec.volume / totalVolume : 1 / specs.length;
+      const collider = world.createCollider(
+        spec.desc
+          .setTranslation(spec.pos[0], spec.pos[1], spec.pos[2])
+          .setRotation({ x: spec.rot[0], y: spec.rot[1], z: spec.rot[2], w: spec.rot[3] })
           .setFriction(physical.friction)
           .setRestitution(physical.restitution)
           // Mass is authoritative; Rapier derives density and inertia from it and the shape.
-          .setMass(physical.massKg / shapes.length),
+          .setMass(physical.massKg * share),
         body,
       );
+      own.push({ collider, pos: spec.pos, rot: spec.rot });
+    }
+    const { tilting } = entity.item;
+    if (tilting) {
+      // Massless solid parts of the same body: the turning board, and the stand's rod that stays.
+      const solid = (box: { center: Vec3; size: Vec3; piece?: string | undefined }) => {
+        const collider = world.createCollider(
+          rapier.ColliderDesc.cuboid(box.size[0] / 2, box.size[1] / 2, box.size[2] / 2)
+            .setTranslation(box.center[0], box.center[1], box.center[2])
+            .setDensity(0)
+            .setFriction(physical.friction)
+            .setRestitution(physical.restitution),
+          body,
+        );
+        // A piece's box is solid once the piece is fitted (turnTilts).
+        if (box.piece !== undefined) collider.setEnabled(false);
+        return collider;
+      };
+      for (const box of tilting.still ?? []) solid(box);
+      this.tilts.set(entity.id, {
+        entityId: entity.id,
+        item: entity.item,
+        colliders: tilting.boxes.map(solid),
+        angle: NaN,
+        applied: new Float64Array(tilting.boxes.length * 4).fill(NaN),
+      });
     }
     const entry: EntityBody = {
       body,
       entity,
       dynamic,
       oriented: dynamic && physical.handling !== 'free',
+      own,
       previousPosition: [x, y, z],
       previousRotation: [qx, qy, qz, qw],
       previousVelocity: [0, 0, 0],
       quietUntil: 0,
+      rest,
     };
     // Placements are turned about +y only: an upright item spawns upright, and is kept so. One
     // saved tipped (let go mid-pour, saved before it stood up) stands up as a let-go one does.
-    if (dynamic && physical.handling === 'upright') {
+    if (dynamic && standsUpright(entity.item)) {
       if (tiltOf(entity.pose.rotation) < UPRIGHT_TILT)
         body.setEnabledRotations(false, true, false, false);
       else this.uprighting.set(entry, 0);
@@ -1331,6 +2382,7 @@ export class PhysicsSystem
     this.entityByBody.set(body.handle, entity.id);
     if (hinged) this.addSwing(entity);
     if (dynamic) this.dynamics.add(entry);
+    if (dynamic && isRoller(entity.item)) this.rollers.add(entry);
     // A neighbour scene comes in a few placements a frame and its rooms' floors only at
     // SceneAttached: until then a free body would fall through them (the Physics Lab's lamp, beside
     // the hub, fell for ever). It waits, disabled, where it was placed. (Not one carried out of a
@@ -1381,6 +2433,12 @@ export class PhysicsSystem
   }
 
   private removeEntity(entityId: string): void {
+    this.detachMountCollider(entityId);
+    for (const [pieceId, mounted] of [...this.mountedColliders]) {
+      if (mounted.holderId !== entityId) continue;
+      this.mountedColliders.delete(pieceId);
+      for (const col of mounted.colliders) this.entityByCollider.delete(col.handle);
+    }
     const swing = this.swings.get(entityId);
     if (swing) {
       for (const body of swing.bodies) {
@@ -1389,6 +2447,7 @@ export class PhysicsSystem
       }
       this.swings.delete(entityId);
     }
+    this.tilts.delete(entityId);
     const entry = this.bodies.get(entityId);
     if (!entry) return;
     if (this.held === entry) this.held = null;
@@ -1396,11 +2455,99 @@ export class PhysicsSystem
     this.settling.delete(entry);
     this.uprighting.delete(entry);
     this.driven.delete(entry);
+    this.watched.delete(entry);
     this.leaves.delete(entityId);
     this.entityByBody.delete(entry.body.handle);
     this.world?.removeRigidBody(entry.body); // also removes its colliders
     this.bodies.delete(entityId);
     this.dynamics.delete(entry);
+    this.rollers.delete(entry);
+    this.underfoot.delete(entry);
+  }
+
+  /** All collider specs of an item's own body (carcass, compound colliders, or visual primitive). */
+  private buildColliderSpecs(rapier: Rapier, item: ItemDefinition): ColliderSpec[] {
+    if (item.hinged) {
+      return item.hinged.carcass.map(({ center, size }) => ({
+        desc: rapier.ColliderDesc.cuboid(size[0] / 2, size[1] / 2, size[2] / 2),
+        pos: [center[0], center[1], center[2]],
+        rot: [...IDENTITY_QUAT],
+        volume: size[0] * size[1] * size[2],
+      }));
+    }
+    if (!item.colliders) {
+      const [w, h, d] = item.visual.size;
+      const volume =
+        item.visual.shape === 'sphere'
+          ? (Math.PI / 6) * w * w * w
+          : item.visual.shape === 'cylinder'
+            ? (Math.PI / 4) * w * w * h
+            : w * h * d;
+      return [
+        { desc: this.shapeOf(rapier, item), pos: [0, 0, 0], rot: [...IDENTITY_QUAT], volume },
+      ];
+    }
+    const specs: ColliderSpec[] = [];
+    for (const c of item.colliders) {
+      const [w, h, d] = c.size;
+      const baseRot: Quat = c.rotationDeg ? eulerDegToQuat(c.rotationDeg) : [...IDENTITY_QUAT];
+      if (c.shape === 'hollow') {
+        const rBot = w / 2;
+        const rTop = (c.topDiameter ?? w) / 2;
+        const wall = Math.min(c.wall ?? DEFAULT_HOLLOW_WALL, Math.min(rBot, rTop) * 0.45);
+        const bottom = c.bottom ?? DEFAULT_HOLLOW_BOTTOM;
+        const segments = c.segments ?? DEFAULT_HOLLOW_SEGMENTS;
+        if (bottom > 0) {
+          const local: Vec3 = [0, -h / 2 + bottom / 2, 0];
+          const off = rotate(baseRot, local, [0, 0, 0]);
+          specs.push({
+            desc: rapier.ColliderDesc.cylinder(bottom / 2, rBot),
+            pos: [c.center[0] + off[0], c.center[1] + off[1], c.center[2] + off[2]],
+            rot: [...baseRot],
+            volume: Math.PI * rBot * rBot * bottom,
+          });
+        }
+        const wallH = Math.max(h - bottom, 0.001);
+        const yMid = -h / 2 + bottom + wallH / 2;
+        const dr = rBot - rTop;
+        const slantH = Math.hypot(dr, wallH);
+        const tilt = Math.atan2(dr, wallH);
+        const rAvg = (rBot + rTop) / 2;
+        const rMid = Math.max(rAvg - wall / 2, wall / 2);
+        const segW = 2 * Math.max(rBot, rTop) * Math.tan(Math.PI / segments);
+        const st = Math.sin(tilt / 2);
+        const ct = Math.cos(tilt / 2);
+        const tiltQ: Quat = [0, 0, st, ct];
+        for (let k = 0; k < segments; k++) {
+          const a = (2 * Math.PI * k) / segments;
+          const local: Vec3 = [rMid * Math.cos(a), yMid, rMid * Math.sin(a)];
+          const off = rotate(baseRot, local, [0, 0, 0]);
+          const yawQ: Quat = [0, Math.sin(-a / 2), 0, Math.cos(-a / 2)];
+          const segRot = mulQuat(baseRot, mulQuat(yawQ, tiltQ, [0, 0, 0, 1]), [0, 0, 0, 1]);
+          specs.push({
+            desc: rapier.ColliderDesc.cuboid(wall / 2, slantH / 2, segW / 2),
+            pos: [c.center[0] + off[0], c.center[1] + off[1], c.center[2] + off[2]],
+            rot: segRot,
+            volume: wall * slantH * segW,
+          });
+        }
+      } else if (c.shape === 'cylinder') {
+        specs.push({
+          desc: rapier.ColliderDesc.cylinder(h / 2, w / 2),
+          pos: [c.center[0], c.center[1], c.center[2]],
+          rot: baseRot,
+          volume: (Math.PI / 4) * w * w * h,
+        });
+      } else {
+        specs.push({
+          desc: rapier.ColliderDesc.cuboid(w / 2, h / 2, d / 2),
+          pos: [c.center[0], c.center[1], c.center[2]],
+          rot: baseRot,
+          volume: w * h * d,
+        });
+      }
+    }
+    return specs;
   }
 
   /** Collider matching the item's visual primitive, centred on the entity pose. */
@@ -1442,10 +2589,101 @@ export class PhysicsSystem
     this.snapPlayer(); // a teleport is drawn at once, never slid to
   }
 
+  /**
+   * Seats (RestSystem decides, gameplay never moves the capsule): sitting or lying down, the
+   * capsule is put at the seat (its feet at the floor they stood on, under the seat: the view and
+   * the body are drawn from `rest`), and held there; getting up, it is put back where they stood
+   * (`rest.from`, where it was free). Teleports, drawn at once; the furniture is not an obstacle
+   * meanwhile (the controller does not move it).
+   */
+  private followRest(): void {
+    const rest = this.deps.state.player.rest;
+    if (rest && !this.resting) {
+      this.resting = true;
+      this.restFrom[0] = rest.from[0];
+      this.restFrom[1] = rest.from[1];
+      this.restFrom[2] = rest.from[2];
+      this.placePlayer(rest.at[0], rest.from[1], rest.at[2]);
+    } else if (!rest && this.resting) {
+      this.resting = false;
+      this.placePlayer(this.restFrom[0], this.restFrom[1], this.restFrom[2]);
+    }
+  }
+
+  /** Puts the capsule's feet at (x, y, z) at once, and the player's position with it. */
+  private placePlayer(x: number, y: number, z: number): void {
+    const position = this.deps.state.player.position;
+    position[0] = x;
+    position[1] = y;
+    position[2] = z;
+    this.synced[0] = NaN; // read as a teleport: applyTeleport moves the capsule there
+    this.applyTeleport();
+  }
+
   private moveCharacter(h: number): void {
     const { player, controller, rapier } = this;
     if (!player || !controller || !rapier) return;
+    if (this.resting) {
+      // Held at the seat: no walking, no gravity, nothing pushed out of the furniture.
+      this.deps.state.player.jump = false;
+      this.verticalSpeed = 0;
+      this.grounded = true;
+      this.strideSpeed = 0;
+      player.body.setNextKinematicTranslation(player.body.translation(this.t));
+      return;
+    }
     const state = this.deps.state.player;
+    const climb = state.climb;
+    if (climb) this.strideSpeed = 0;
+    if (climb) {
+      // Cancel-safe if the bench was removed while climbing.
+      if (!this.deps.world.entity(climb.entityId)) {
+        state.climb = null;
+        if (!this.snapEnabled) {
+          controller.enableSnapToGround(SNAP_DISTANCE);
+          this.snapEnabled = true;
+        }
+      } else {
+        state.jump = false;
+        this.verticalSpeed = 0;
+        if (this.snapEnabled) {
+          controller.disableSnapToGround();
+          this.snapEnabled = false;
+        }
+        climb.t = Math.min(1, climb.t + h / climb.duration);
+        sampleClimbFeet(climb, this.climbFeet);
+        const t = player.body.translation(this.t);
+        const curY = t.y - player.halfHeight - SKIN;
+        this.desired.x = this.climbFeet[0] - t.x;
+        this.desired.y = this.climbFeet[1] - curY;
+        this.desired.z = this.climbFeet[2] - t.z;
+        controller.computeColliderMovement(
+          player.collider,
+          this.desired,
+          rapier.QueryFilterFlags.EXCLUDE_SENSORS,
+          PLAYER_GROUPS,
+        );
+        controller.computedMovement(this.movement);
+        this.next.x = t.x + this.movement.x;
+        this.next.y = t.y + this.movement.y;
+        this.next.z = t.z + this.movement.z;
+        player.body.setNextKinematicTranslation(this.next);
+        if (climb.t >= 1) {
+          controller.enableSnapToGround(SNAP_DISTANCE);
+          this.snapEnabled = true;
+          this.grounded = true;
+          this.verticalSpeed = 0;
+          state.climb = null;
+        } else {
+          this.grounded = false;
+        }
+        return;
+      }
+    }
+    if (!this.snapEnabled) {
+      controller.enableSnapToGround(SNAP_DISTANCE);
+      this.snapEnabled = true;
+    }
     const intent = state.moveIntent;
     // A jump (asked for since the last step) leaves the ground at the jump speed; asked for in
     // the air, it is dropped.
@@ -1467,6 +2705,7 @@ export class PhysicsSystem
     this.desired.x = intent[0] * h;
     this.desired.y = this.verticalSpeed * h;
     this.desired.z = intent[2] * h;
+    this.pushRollers(intent);
     controller.computeColliderMovement(
       player.collider,
       this.desired,
@@ -1474,6 +2713,7 @@ export class PhysicsSystem
       PLAYER_GROUPS, // the held object is not an obstacle for its carrier
     );
     controller.computedMovement(this.movement);
+    this.detectStop(h, controller);
     // Still rising from a jump: not on the ground, though it is still within the controller's
     // reach of it (else the next step would take the rise away and snap the capsule back down).
     this.grounded = this.verticalSpeed > 0 ? false : controller.computedGrounded();
@@ -1484,6 +2724,121 @@ export class PhysicsSystem
     this.next.y = t.y + this.movement.y;
     this.next.z = t.z + this.movement.z;
     player.body.setNextKinematicTranslation(this.next);
+  }
+
+  /**
+   * Small round objects under the moving foot (`underFoot`) are pushed away by an impulse along
+   * the way from the capsule to them — at the foot's speed walking, kicked harder running
+   * (`kickSpeed`) — only up to that speed (an object already going away faster is left alone). The
+   * first step a foot pushes one is a `PlayerSteppedOn` (the player system decides on a slip).
+   */
+  private pushRollers(intent: Readonly<Vec3>): void {
+    const player = this.player;
+    if (!player || this.rollers.size === 0) return;
+    const { radius, walkSpeed } = this.deps.config.player;
+    const speed = Math.hypot(intent[0], intent[2]);
+    const t = player.body.translation(this.t);
+    const feet = this.feetAt;
+    feet[0] = t.x;
+    feet[1] = t.y - player.halfHeight - SKIN;
+    feet[2] = t.z;
+    const height = 2 * player.halfHeight;
+    const sprint = isSprintSpeed(speed, walkSpeed);
+    // Only a run kicks: walking, the capsule's own contact moves a roller as it always did. A foot
+    // that is off the floor (a jump) kicks nothing and slips on nothing, so a slip is never spent.
+    const kicks = sprint && this.grounded;
+    for (const entry of this.rollers) {
+      const { body } = entry;
+      let pushed = false;
+      if (
+        kicks &&
+        entry !== this.held &&
+        !this.driven.has(entry) &&
+        !this.settling.has(entry) &&
+        body.isEnabled()
+      ) {
+        const c = body.translation(this.t);
+        const at = this.rollerAt;
+        at[0] = c.x;
+        at[1] = c.y;
+        at[2] = c.z;
+        const [w, hh, d] = entry.entity.item.visual.size;
+        if (underFoot(feet, radius, height, at, Math.max(w, hh, d) / 2)) {
+          const dx = at[0] - feet[0];
+          const dz = at[2] - feet[2];
+          const way = Math.hypot(dx, dz);
+          const nx = way > 1e-6 ? dx / way : intent[0] / speed;
+          const nz = way > 1e-6 ? dz / way : intent[2] / speed;
+          const towards = (intent[0] * nx + intent[2] * nz) / speed;
+          if (towards > 0.2) {
+            pushed = true;
+            const v = body.linvel(this.t);
+            const j = kickImpulse(
+              body.mass(),
+              v.x * nx + v.z * nz,
+              kickSpeed(speed * towards, sprint),
+            );
+            if (j > 0) {
+              this.kick.x = nx * j;
+              this.kick.y = 0;
+              this.kick.z = nz * j;
+              body.applyImpulse(this.kick, true);
+            }
+          }
+        }
+      }
+      if (!pushed) {
+        this.underfoot.delete(entry);
+      } else if (!this.underfoot.has(entry)) {
+        this.underfoot.add(entry);
+        this.deps.events.publish('PlayerSteppedOn', { entityId: entry.entity.id, speed });
+      }
+    }
+  }
+
+  /**
+   * After the controller's move: the first step a run (`isSprintSpeed`, measured on the last free
+   * step) is held back by at least half of what it wanted is a `PlayerImpact` — with what it met
+   * (the obstacle facing the move most) and its face's normal. Only then are the controller's
+   * collisions read. A run started against a bench never moved freely: no impact.
+   */
+  private detectStop(h: number, controller: KinematicCharacterController): void {
+    const wantX = this.desired.x;
+    const wantZ = this.desired.z;
+    const want = Math.hypot(wantX, wantZ);
+    const moved = Math.hypot(this.movement.x, this.movement.z);
+    const lost = Math.hypot(wantX - this.movement.x, wantZ - this.movement.z);
+    // A free step (nothing much in the way) sets the speed a stop is measured from; a step held
+    // back by half or more is a stop, reported once until the player moves freely again.
+    if (lost <= FREE_LOSS * want) {
+      this.strideSpeed = moved / h;
+      this.stopped = false;
+      return;
+    }
+    if (lost < want / 2 || this.stopped) return;
+    this.stopped = true;
+    const before = this.strideSpeed;
+    this.strideSpeed = moved / h;
+    if (!isSprintSpeed(before, this.deps.config.player.walkSpeed)) return;
+    let best = 0;
+    let entityId: string | null = null;
+    const normal: Vec3 = [0, 0, 0];
+    for (let i = 0; i < controller.numComputedCollisions(); i++) {
+      const hit = controller.computedCollision(i);
+      if (!hit) continue;
+      const n = hit.normal1;
+      const across = Math.hypot(n.x, n.z);
+      if (across < 0.5) continue; // the floor, or something stood on
+      const facing = -(n.x * wantX + n.z * wantZ) / (across * want);
+      if (facing <= best) continue;
+      best = facing;
+      entityId = hit.collider ? this.entityOf(hit.collider) : null;
+      normal[0] = n.x / across;
+      normal[1] = 0;
+      normal[2] = n.z / across;
+    }
+    if (best <= 0) return;
+    this.deps.events.publish('PlayerImpact', { entityId, speed: before, normal });
   }
 
   /**
@@ -1500,7 +2855,10 @@ export class PhysicsSystem
     // hold point lags the player by at most one frame.
     const { player } = this.deps.config;
     const spout = entry.entity.item.container?.pour?.spout;
-    if (this.spoutAt && spout) {
+    if (this.heldAt) {
+      // Carried along the hands' path (a two-handed action): its centre there.
+      for (let i = 0; i < 3; i++) this.holdTarget[i] = this.heldAt[i] ?? 0;
+    } else if (this.spoutAt && spout) {
       // The spout at its goal, the body turned as it is now: its centre that far back from it.
       rotate(entry.entity.pose.rotation, spout, this.spoutOffset);
       for (let i = 0; i < 3; i++) {
@@ -1512,12 +2870,12 @@ export class PhysicsSystem
       this.holdTarget[1] = Math.max(this.holdTarget[1], this.spoutAt[1] + Math.max(w, d) / 2);
     } else {
       const clear = heldClearance(player.radius, entry.entity.item);
-      holdPoint(
+      holdPointOf(
+        entry.entity.item,
         this.deps.state.player,
         player.holdDistance,
         this.holdTarget,
         clear,
-        entry.entity.item.heldAside,
       );
     }
     const { body } = entry;
@@ -1526,25 +2884,41 @@ export class PhysicsSystem
     let dy = this.holdTarget[1] - t.y;
     let dz = this.holdTarget[2] - t.z;
     const gap = Math.hypot(dx, dy, dz);
+    let blocked = false;
     if (gap > 1e-6) {
       this.sweep.x = dx / gap;
       this.sweep.y = dy / gap;
       this.sweep.z = dz / gap;
-      const hit = world.castShape(
-        t,
-        body.rotation(this.q),
-        this.sweep,
-        body.collider(0).shape,
-        HOLD_CLEARANCE,
-        gap,
-        false,
-        rapier.QueryFilterFlags.EXCLUDE_DYNAMIC | rapier.QueryFilterFlags.EXCLUDE_SENSORS,
-        undefined,
-        this.player?.collider, // its carrier is no obstacle (held objects pass the capsule)
-        body,
-      );
-      if (hit) {
-        const k = hit.time_of_impact / gap;
+      const bodyRot = this.rotationOf(body);
+      let bestToi = Infinity;
+      for (const part of entry.own) {
+        rotate(bodyRot, part.pos, this.compoundOffset);
+        this.queryAt.x = t.x + this.compoundOffset[0];
+        this.queryAt.y = t.y + this.compoundOffset[1];
+        this.queryAt.z = t.z + this.compoundOffset[2];
+        mulQuat(bodyRot, part.rot, this.compoundRot);
+        this.queryTurn.x = this.compoundRot[0];
+        this.queryTurn.y = this.compoundRot[1];
+        this.queryTurn.z = this.compoundRot[2];
+        this.queryTurn.w = this.compoundRot[3];
+        const hit = world.castShape(
+          this.queryAt,
+          this.queryTurn,
+          this.sweep,
+          part.collider.shape,
+          HOLD_CLEARANCE,
+          gap,
+          false,
+          rapier.QueryFilterFlags.EXCLUDE_DYNAMIC | rapier.QueryFilterFlags.EXCLUDE_SENSORS,
+          undefined,
+          this.player?.collider, // its carrier is no obstacle (held objects pass the capsule)
+          body,
+        );
+        if (hit && hit.time_of_impact < bestToi) bestToi = hit.time_of_impact;
+      }
+      if (bestToi < Infinity) {
+        blocked = true;
+        const k = bestToi / gap;
         dx *= k;
         dy *= k;
         dz *= k;
@@ -1552,17 +2926,26 @@ export class PhysicsSystem
     }
     // Carried along at the player's own speed, chasing only what is left: a 0.08 s chase alone
     // left it 0.36 m behind a running player (4.5 m/s) — at an arm's reach, in the player's face.
+    // and by the hand's swing with the gait (the target moves with it: the object stays in the hand).
     const h = this.deps.config.physics.fixedStep;
+    const { yaw, carry } = this.deps.state.player;
+    carryVelocity(carry, yaw, this.swayVelocity);
+    // (not when held to pour, nor while the sweep stops it at a surface: no pushing into it)
+    const swayed = this.spoutAt || blocked ? 0 : 1;
+    const path = this.heldAt ? this.heldPathSpeed : null;
     this.chase(
       body,
       dx,
       dy,
       dz,
-      this.spoutAt ? 0 : this.movement.x / h,
-      this.spoutAt ? 0 : this.movement.z / h,
+      path ? path[0] : this.spoutAt ? 0 : this.movement.x / h + this.swayVelocity[0] * swayed,
+      path ? path[2] : this.spoutAt ? 0 : this.movement.z / h + this.swayVelocity[2] * swayed,
+      path ? path[1] : this.swayVelocity[1] * swayed,
     );
     if (!entry.oriented) {
-      body.setAngvel(this.zero, true); // keep its orientation steady while carried
+      // Kept steady while carried, but for a turn of the wheel (Phase N7).
+      if (!this.freeTurning) body.setAngvel(this.zero, true);
+      else if (this.turnTowards(body, this.freeTarget) < SETTLE_ANGLE) this.freeTurning = false;
       return;
     }
     // shortcut: rotation is not swept (only the hold point is); the turn-rate cap and contacts

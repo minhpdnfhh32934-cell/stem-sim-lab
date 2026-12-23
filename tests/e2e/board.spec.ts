@@ -400,10 +400,32 @@ async function fakeVoice(page: Page) {
       }),
     );
     let current: { onerror?: (e: { error: string }) => void; timer?: number } | null = null;
+    // Since #457 nothing is read without a listed voice, and the browser's own utterance takes only
+    // its own voices: one installed voice and a plain utterance stand in for Windows'.
+    const VOICE = {
+      name: 'Microsoft An - Vietnamese (Vietnam)',
+      voiceURI: 'Microsoft An - Vietnamese (Vietnam)',
+      lang: 'vi-VN',
+      localService: true,
+      default: true,
+    };
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+      configurable: true,
+      value: class {
+        lang = '';
+        voice: unknown = null;
+        rate = 1;
+        pitch = 1;
+        onend: ((e: Event) => void) | null = null;
+        onerror: ((e: { error: string }) => void) | null = null;
+        onboundary: ((e: Event) => void) | null = null;
+        constructor(public text: string) {}
+      },
+    });
     Object.defineProperty(window, 'speechSynthesis', {
       configurable: true,
       value: {
-        getVoices: () => [],
+        getVoices: () => [VOICE],
         speak(u: SpeechSynthesisUtterance & { timer?: number }) {
           current = u as never;
           u.timer = window.setTimeout(() => {

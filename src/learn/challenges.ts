@@ -1,6 +1,16 @@
 import type { LocalizedText } from '@/core/data/dataset';
 import { toSI } from '@/core/units';
 import type { ParamSource, Params, PhysicsScene } from '@/physics/types';
+import { DRONE_LANDING_TOLERANCE, DRONE_LANDING_MAT_DISTANCE } from '@/physics/projectile/variants';
+import { COASTING_CART_CHALLENGE } from '@/physics/incline/coastingCart/learning';
+import { CARGO_TOW_CHALLENGE } from '@/physics/incline/cargoTow/learning';
+import { DUMP_BED_CHALLENGE } from '@/physics/incline/dumpBed/learning';
+import { BAG_SLIDE_CHALLENGE } from '@/physics/incline/bagSlide/learning';
+import { SPRING_LAUNCHER_CHALLENGE } from '@/physics/thirdlaw/springLauncher/learning';
+import { FALL_MARKER_CHALLENGE } from '@/physics/projectile/fallMarker/learning';
+import { TWIN_DROP_CHALLENGE } from '@/physics/projectile/twinDrop/learning';
+import { BALL_RISE_CHALLENGE } from '@/physics/fluid/ballRise/learning';
+import { KITE_BALANCE_CHALLENGE } from '@/physics/forces/kiteBalance/learning';
 
 /**
  * "Thử thách nhỏ" (PROMPT_PHAN_2 A4.1): the learner changes one or two parameters to reach a
@@ -29,6 +39,8 @@ export interface Challenge {
 const L = (vi: string, en: string): LocalizedText => ({ vi, en });
 
 export const CHALLENGES: readonly Challenge[] = [
+  DUMP_BED_CHALLENGE,
+  BAG_SLIDE_CHALLENGE,
   {
     id: 'uniformMotion.meet5',
     topic: 'uniformMotion',
@@ -75,6 +87,41 @@ export const CHALLENGES: readonly Challenge[] = [
     ),
   },
   {
+    id: 'gravityTiming.bestGate',
+    topic: 'gravityTiming',
+    title: L('Đồng hồ kém mà vẫn đo tốt', 'A good result from a coarse timer'),
+    task: L(
+      'Đồng hồ chỉ có độ chia 0,01 s. Đặt cổng quang ở đâu để độ lệch lớn nhất mà độ chia này có thể gây ra là nhỏ nhất?',
+      'The timer only has a division of 0.01 s. Where should the light gate be so that the largest deviation this division can cause is as small as possible?',
+    ),
+    controls: ['s'],
+    start: { s: 0.3, tau: 0.01 },
+    goal: { answer: 'max_deviation', kind: 'min' },
+    hint: L(
+      'Số chỉ của đồng hồ lệch nhiều nhất nửa độ chia, dù rơi ngắn hay dài. So với thời gian rơi dài, phần lệch đó lớn hay nhỏ? Cổng ở gần vẫn có lúc cho g đúng, nhưng đó là nhờ may.',
+      'The reading is off by half a division at most, for a short fall or a long one. Is that a large or a small part of a long time? A near gate may still give the right g, but only by luck.',
+    ),
+  },
+  FALL_MARKER_CHALLENGE,
+  TWIN_DROP_CHALLENGE,
+  BALL_RISE_CHALLENGE,
+  KITE_BALANCE_CHALLENGE,
+  {
+    id: 'reactionRuler.t015',
+    topic: 'reactionRuler',
+    title: L('Phản xạ 0,15 giây', 'A reaction time of 0.15 s'),
+    task: L(
+      'Phải bắt thước ở vạch nào để thời gian phản xạ đúng 0,15 s?',
+      'At which mark must the ruler be caught for a reaction time of exactly 0.15 s?',
+    ),
+    controls: ['d'],
+    goal: { answer: 'reaction_time', kind: 'target', value: 0.15, tol: 0.002 },
+    hint: L(
+      'Dãy số bên trái thước ghi thời gian rơi tới từng vạch có ghi số. Vạch cần tìm nằm giữa hai vạch như thế.',
+      'The numbers on the left of the ruler give the time to fall to each numbered mark. The mark you want lies between two of them.',
+    ),
+  },
+  {
     id: 'horizontalProjectile.range40',
     topic: 'horizontalProjectile',
     title: L('Ném trúng đích 40 m', 'Hit a target 40 m away'),
@@ -87,6 +134,42 @@ export const CHALLENGES: readonly Challenge[] = [
     hint: L(
       'Độ cao không đổi nên thời gian rơi không đổi. Tầm xa phụ thuộc vận tốc ném thế nào?',
       'The height is fixed, so the fall time is fixed. How does the range depend on the speed?',
+    ),
+  },
+  {
+    id: 'droneDrop.landingMat',
+    topic: 'droneDrop',
+    title: L('Thả hàng vào tấm đích', 'Drop onto the landing mat'),
+    task: L(
+      'Chỉnh độ cao thả để kiện hàng rơi lên tấm đích trong mô hình.',
+      'Adjust the release height so the parcel lands on the target mat in the model.',
+    ),
+    controls: ['h0'],
+    start: { h0: 10 },
+    goal: {
+      answer: 'range',
+      kind: 'target',
+      value: DRONE_LANDING_MAT_DISTANCE,
+      tol: DRONE_LANDING_TOLERANCE,
+    },
+    hint: L(
+      'Tấm đích nằm tại tầm xa của giá trị ban đầu. Tăng độ cao thả để kiện hàng bay lâu hơn và chạm tấm.',
+      'The mat is at the default range. Increase the release height to keep the parcel in the air longer and reach it.',
+    ),
+  },
+  {
+    id: 'tableEdge.mat1',
+    topic: 'tableEdge',
+    title: L('Bi rơi cách chân bàn khoảng 1 m', 'Land about 1 m from the table foot'),
+    task: L(
+      'Chỉnh tốc độ lúc viên bi rời mép bàn để nó rơi cách chân bàn khoảng 1 m (sai lệch tối đa 5 cm).',
+      'Set the marble’s speed as it leaves the table so it lands about 1 m from the table foot (within 5 cm).',
+    ),
+    controls: ['v0'],
+    goal: { answer: 'range', kind: 'target', value: 1, tol: 0.05 },
+    hint: L(
+      'Độ cao bàn quyết định thời gian rơi; trong thời gian đó, vận tốc ngang quyết định tầm xa.',
+      'The table height determines the fall time; during that time, horizontal speed sets the range.',
     ),
   },
   {
@@ -106,6 +189,54 @@ export const CHALLENGES: readonly Challenge[] = [
     ),
   },
   {
+    id: 'shotPut.maxRange',
+    topic: 'shotPut',
+    title: L('Tìm góc ném xa nhất', 'Find the farthest release angle'),
+    task: L(
+      'Giữ nguyên độ cao buông và vận tốc ban đầu, tìm góc buông tạ cho tầm xa lớn nhất.',
+      'Keep the release height and initial speed fixed, then find the release angle that gives the greatest range.',
+    ),
+    controls: ['angle'],
+    start: { angle: (20 * Math.PI) / 180 },
+    goal: { answer: 'range', kind: 'max' },
+    hint: L(
+      'So sánh các góc quanh 45°. Độ cao buông tạ làm thời gian bay khác với khi ném từ mặt đất.',
+      'Compare angles near 45°. A raised release point gives a different flight time from a ground-level throw.',
+    ),
+  },
+  {
+    id: 'basketShot.score',
+    topic: 'basketShot',
+    title: L('Ném vào rổ khi không có sức cản', 'Score without air drag'),
+    task: L(
+      'Ở góc ném 52° và độ cao buông 2,1 m, chỉnh vận tốc để tâm bóng đi xuống qua vành và vào rổ.',
+      'At a 52° launch angle and 2.1 m release height, set the speed so the ball centre descends through the rim and scores.',
+    ),
+    controls: ['v0'],
+    start: { v0: 5.5 },
+    goal: { answer: 'basket_miss', kind: 'target', value: 0, tol: 0 },
+    hint: L(
+      'Bóng phải đi xuống ở cao độ vành; khoảng lệch ngang không được vượt quá nửa đường kính trong của vành trừ bán kính bóng.',
+      'The ball must cross rim height while descending; its horizontal offset must fit inside the inner rim radius minus the ball radius.',
+    ),
+  },
+  {
+    id: 'basketShotDrag.score',
+    topic: 'basketShotDrag',
+    title: L('Ném vào rổ khi có sức cản', 'Score with air drag'),
+    task: L(
+      'Ở góc ném 52° và độ cao buông 2,1 m, chỉnh vận tốc để tâm bóng đi xuống qua vành và vào rổ.',
+      'At a 52° launch angle and 2.1 m release height, set the speed so the ball centre descends through the rim and scores.',
+    ),
+    controls: ['v0'],
+    start: { v0: 5.5 },
+    goal: { answer: 'basket_miss', kind: 'target', value: 0, tol: 0 },
+    hint: L(
+      'Sức cản làm giảm vận tốc theo phương ngang trong suốt chuyến bay. Hãy dùng từng bước vận tốc nhỏ để tìm khoảng ném trúng.',
+      'Drag reduces horizontal speed throughout the flight. Use small speed steps to find the scoring interval.',
+    ),
+  },
+  {
     id: 'newtonLaws.a3',
     topic: 'newtonLaws',
     title: L('Gia tốc 3 m/s²', 'Acceleration of 3 m/s²'),
@@ -120,6 +251,8 @@ export const CHALLENGES: readonly Challenge[] = [
       'Friction always opposes. How much larger than friction must the pull be?',
     ),
   },
+  COASTING_CART_CHALLENGE,
+  CARGO_TOW_CHALLENGE,
   {
     id: 'inclinedPlane.t2',
     topic: 'inclinedPlane',
@@ -240,6 +373,7 @@ export const CHALLENGES: readonly Challenge[] = [
       'Both carts get equal forces for the same time: how many times slower is the heavier one?',
     ),
   },
+  SPRING_LAUNCHER_CHALLENGE,
   {
     id: 'fluidFall.vt10',
     topic: 'fluidFall',
@@ -630,7 +764,8 @@ export function evaluate(
   const value = answerValue(scene, params, c.goal.answer);
   if (value === null) return { state: 'invalid' };
   if (c.goal.kind === 'target') {
-    const ok = Math.abs(value - c.goal.value) <= c.goal.tol;
+    // A value exactly on the margin counts, whatever its last binary digit.
+    const ok = Math.abs(value - c.goal.value) <= c.goal.tol * (1 + 1e-9);
     return { state: ok ? 'done' : 'trying', value, goal: c.goal.value, tol: c.goal.tol };
   }
   const target = best ?? optimum(scene, c, params).value;

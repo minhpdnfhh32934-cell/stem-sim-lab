@@ -6,6 +6,8 @@
     "vi": {
       "name": "Động học"
     },
+    "status": "open",
+    "room": "phys-kinematics",
     "experiments": ["free-fall", "projectile-motion", "measuring-speed", "newtons-second-law"]
   },
   {
@@ -15,6 +17,8 @@
     "vi": {
       "name": "Động lực học"
     },
+    "status": "open",
+    "room": "phys-dynamics",
     "experiments": [
       "newtons-second-law",
       "atwood-machine",
@@ -32,6 +36,8 @@
     "vi": {
       "name": "Các định luật bảo toàn"
     },
+    "status": "open",
+    "room": "phys-energy",
     "experiments": ["mechanical-energy", "collisions"]
   },
   {
@@ -41,6 +47,8 @@
     "vi": {
       "name": "Chất lưu"
     },
+    "status": "open",
+    "room": "phys-matter",
     "experiments": ["buoyancy", "liquid-pressure"]
   },
   {
@@ -50,6 +58,8 @@
     "vi": {
       "name": "Dao động và sóng"
     },
+    "status": "open",
+    "room": "phys-waves",
     "experiments": [
       "pendulum",
       "resonance",
@@ -66,6 +76,8 @@
     "vi": {
       "name": "Điện học"
     },
+    "status": "open",
+    "room": "phys-electricity",
     "experiments": ["electric-field", "ohms-law", "electrical-power", "capacitor", "cell-emf"]
   },
   {
@@ -75,6 +87,8 @@
     "vi": {
       "name": "Quang học"
     },
+    "status": "open",
+    "room": "phys-optics",
     "experiments": ["refraction", "reflection", "converging-lens", "double-slit"]
   },
   {
@@ -84,6 +98,8 @@
     "vi": {
       "name": "Vật lí nhiệt"
     },
+    "status": "open",
+    "room": "phys-matter",
     "experiments": ["specific-heat", "latent-heat"]
   },
   {
@@ -93,6 +109,8 @@
     "vi": {
       "name": "Khí lí tưởng"
     },
+    "status": "open",
+    "room": "phys-matter",
     "experiments": ["boyle", "charles"]
   },
   {
@@ -102,6 +120,8 @@
     "vi": {
       "name": "Từ trường"
     },
+    "status": "open",
+    "room": "phys-magnetism",
     "experiments": ["magnetic-force", "induction", "ac-generator"]
   },
   {
@@ -111,6 +131,8 @@
     "vi": {
       "name": "Vật lí hạt nhân"
     },
+    "status": "open",
+    "room": "phys-magnetism",
     "experiments": ["radioactive-decay"]
   },
   {

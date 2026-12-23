@@ -86,7 +86,14 @@ export class GaitSystem implements GameSystem {
   update(dt: number): void {
     const { state, world, events } = this.deps;
     const player = state.player;
-    if (state.session.phase !== 'playing') {
+    // Seated, lying, climbing, braced or fallen (a stumble), no walk: the capsule's moves are not
+    // walking steps.
+    if (
+      state.session.phase !== 'playing' ||
+      player.rest !== null ||
+      player.climb !== null ||
+      (player.stumble ?? null) !== null
+    ) {
       this.gait.reset();
       return;
     }

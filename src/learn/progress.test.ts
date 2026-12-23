@@ -67,9 +67,13 @@ describe('progress and badges', () => {
   it('badges reward trying and finishing — no streaks or ranks', () => {
     expect(earnedBadges(empty)).toEqual([]);
     const ids = (p: Parameters<typeof earnedBadges>[0]) => earnedBadges(p).map((b) => b.id);
-    expect(ids({ ...empty, visited: { freeFall: true } })).toEqual(['firstSteps']);
-    const all = { freeFall: true, periodicTable: true, mitosis: true } as const;
-    expect(ids({ ...empty, visited: all })).toContain('allSubjects');
+    // Opening topics alone earns nothing, however many and in however many subjects.
+    const opened = Object.fromEntries(
+      Object.values(CATALOG).flatMap((chapters) =>
+        chapters.flatMap((c) => c.topics.map((t) => [t.id, true] as const)),
+      ),
+    );
+    expect(ids({ ...empty, visited: opened })).toEqual([]);
     const kin = CATALOG.physics.find((c) => c.id === 'kinematics');
     const challenges = Object.fromEntries(
       (kin?.topics ?? []).flatMap((t) => challengesFor(t.id)).map((c) => [c.id, 1]),

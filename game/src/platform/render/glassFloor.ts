@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-// A room's glass floor (Phase V-2, a room's `glassFloor`): under High and Ultra its floor slab is
+// A room's glass floor (Phase V-2, a room's `glassFloor`): under High its floor slab is
 // laid round the glass area, and the area is laminated glass in a steel grid, flush with the floor,
 // over the city below. Drawn only: the floor physics walks on is the slab, whole, at every preset.
 

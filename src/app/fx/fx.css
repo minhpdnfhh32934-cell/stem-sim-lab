@@ -271,37 +271,48 @@
   background: currentcolor;
   content: '';
 }
+/* They drift into place and stay: moving for ever kept a processor core busy (#481). */
 :root[data-fx='on']:not([data-motion='reduce']) .launch__float {
-  animation: fx-float 18s ease-in-out infinite alternate;
+  --side: 1;
+
+  animation: fx-float 6s var(--ease-out);
 }
 :root[data-fx='on']:not([data-motion='reduce']) .launch__float:nth-child(2n) {
-  animation-duration: 23s;
-  animation-direction: alternate-reverse;
+  --side: -1;
+
+  animation-duration: 7s;
 }
 :root[data-fx='on']:not([data-motion='reduce']) .launch__float:nth-child(3n) {
-  animation-duration: 27s;
-  animation-delay: -9s;
+  animation-duration: 5s;
 }
 :root[data-fx='on']:not([data-motion='reduce']) .launch__pendulum {
-  animation: fx-swing 2.8s ease-in-out infinite alternate;
+  animation: fx-swing 8s ease-in-out;
 }
 @keyframes fx-float {
   from {
-    transform: translate3d(0, 0, 0) rotate(-8deg);
-  }
-  50% {
-    transform: translate3d(2.4vmin, -2.8vmin, 0) rotate(4deg);
-  }
-  to {
-    transform: translate3d(-1.6vmin, 1.8vmin, 0) rotate(10deg);
+    transform: translate3d(calc(var(--side) * 5vmin), calc(var(--side) * -6vmin), 0)
+      rotate(calc(var(--side) * -24deg));
   }
 }
+/* Swings that die away. */
 @keyframes fx-swing {
-  from {
+  0% {
     transform: rotate(-16deg);
   }
-  to {
-    transform: rotate(16deg);
+  16% {
+    transform: rotate(12deg);
+  }
+  33% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+  67% {
+    transform: rotate(-3deg);
+  }
+  84% {
+    transform: rotate(1.5deg);
   }
 }
 @media (max-width: 720px) {
@@ -348,8 +359,17 @@
   --fx-delay: 380ms;
 }
 /* The launch page waits for the opening to fade. */
-:root[data-intro]
-  :is(.launch__eyebrow, .launch__title, .launch__subtitle, .launch-card, .launch__privacy) {
+:root[data-intro][data-fx]
+  :is(
+    .launch__eyebrow,
+    .launch__title,
+    .launch__subtitle,
+    .launch-card,
+    .launch__privacy,
+    .launch__float,
+    .launch__pendulum,
+    .launch__blob
+  ) {
   animation-play-state: paused;
 }
 :root[data-fx='on']:not([data-motion='reduce']) .toast {

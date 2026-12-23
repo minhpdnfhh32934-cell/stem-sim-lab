@@ -2,14 +2,17 @@
   "id": "free-fall",
   "name": "Free fall",
   "category": "physics",
-  "description": "A steel ball is released from rest at a chosen height h and falls without air resistance. Its height, velocity and acceleration are measured until it reaches the floor, and the fall time and impact velocity are compared with the theory.",
+  "description": "A steel ball held by an electromagnet at a chosen height h is let go from rest when the magnet is switched off, and falls without air resistance. Its height, velocity and acceleration are measured until it reaches the floor, and the fall time and impact velocity are compared with the theory.",
   "requiredEquipment": ["drop-tower"],
   "model": "kinematics.free-fall",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "height",
       "label": "Drop height",
-      "vi": { "label": "Độ cao thả" },
+      "vi": {
+        "label": "Độ cao thả"
+      },
       "symbol": "h",
       "unit": "m",
       "default": 1.5,
@@ -20,92 +23,162 @@
     {
       "id": "gravity",
       "label": "Gravitational acceleration",
-      "vi": { "label": "Gia tốc trọng trường" },
+      "vi": {
+        "label": "Gia tốc trọng trường"
+      },
       "symbol": "g",
       "unit": "m/s²",
       "default": 9.81,
       "min": 1,
       "max": 25,
       "step": 0.1,
+      "simulated": true,
       "presets": [
-        { "label": "Moon", "vi": { "label": "Mặt Trăng" }, "value": 1.62 },
-        { "label": "Mars", "vi": { "label": "Sao Hỏa" }, "value": 3.71 },
-        { "label": "Earth", "vi": { "label": "Trái Đất" }, "value": 9.81 },
-        { "label": "Jupiter", "vi": { "label": "Sao Mộc" }, "value": 24.79 }
+        {
+          "label": "Moon",
+          "vi": {
+            "label": "Mặt Trăng"
+          },
+          "value": 1.62
+        },
+        {
+          "label": "Mars",
+          "vi": {
+            "label": "Sao Hỏa"
+          },
+          "value": 3.71
+        },
+        {
+          "label": "Earth",
+          "vi": {
+            "label": "Trái Đất"
+          },
+          "value": 9.81
+        },
+        {
+          "label": "Jupiter",
+          "vi": {
+            "label": "Sao Mộc"
+          },
+          "value": 24.79
+        }
       ]
     },
     {
       "id": "resolution",
       "label": "Timer resolution",
-      "vi": { "label": "Độ phân giải đồng hồ" },
+      "vi": {
+        "label": "Độ phân giải đồng hồ"
+      },
       "symbol": "d",
       "unit": "s",
       "default": 0.01,
       "min": 0.001,
       "max": 0.1,
       "presets": [
-        { "label": "0.001 s", "value": 0.001 },
-        { "label": "0.01 s", "value": 0.01 },
-        { "label": "0.1 s", "value": 0.1 }
+        {
+          "label": "0.001 s",
+          "value": 0.001
+        },
+        {
+          "label": "0.01 s",
+          "value": 0.01
+        },
+        {
+          "label": "0.1 s",
+          "value": 0.1
+        }
       ]
     }
   ],
-  "initialConditions": { "initialVelocity": 0 },
-  "inputs": { "initialVelocity": { "symbol": "v₀", "unit": "m/s" } },
-  "simulation": { "timeStep": 0.001, "maxDuration": 60, "sampleInterval": 0.01 },
+  "initialConditions": {
+    "initialVelocity": 0,
+    "ballRadius": 0.025,
+    "gateOffset": 0,
+    "magnetLead": 1,
+    "gateLead": 1
+  },
+  "inputs": {
+    "initialVelocity": {
+      "symbol": "v₀",
+      "unit": "m/s"
+    }
+  },
+  "simulation": {
+    "timeStep": 0.001,
+    "maxDuration": 60,
+    "sampleInterval": 0.01
+  },
   "measurements": [
     {
       "id": "height",
       "label": "Height",
-      "vi": { "label": "Độ cao" },
+      "vi": {
+        "label": "Độ cao"
+      },
       "symbol": "y",
       "unit": "m",
-      "variable": "y"
+      "variable": "y",
+      "instrument": "motion-sensor"
     },
     {
       "id": "velocity",
       "label": "Velocity",
-      "vi": { "label": "Vận tốc" },
+      "vi": {
+        "label": "Vận tốc"
+      },
       "symbol": "v",
       "unit": "m/s",
-      "variable": "v"
+      "variable": "v",
+      "instrument": "motion-sensor"
     },
     {
       "id": "acceleration",
       "label": "Acceleration",
-      "vi": { "label": "Gia tốc" },
+      "vi": {
+        "label": "Gia tốc"
+      },
       "symbol": "a",
       "unit": "m/s²",
-      "variable": "a"
+      "variable": "a",
+      "instrument": "motion-sensor"
     }
   ],
   "results": [
     {
       "id": "fall-time",
       "label": "Fall time",
-      "vi": { "label": "Thời gian rơi" },
+      "vi": {
+        "label": "Thời gian rơi"
+      },
       "symbol": "t",
       "unit": "s",
-      "variable": "time",
+      "variable": "timer",
       "reduce": "final",
-      "theory": "fallTime"
+      "theory": "fallTime",
+      "instrument": "timer"
     },
     {
       "id": "impact-velocity",
       "label": "Impact velocity",
-      "vi": { "label": "Vận tốc chạm sàn" },
+      "vi": {
+        "label": "Vận tốc chạm sàn"
+      },
       "symbol": "v",
       "unit": "m/s",
-      "variable": "v",
+      "variable": "timedSpeed",
       "reduce": "final",
-      "theory": "impactVelocity"
+      "theory": "impactVelocity",
+      "instrument": "timer"
     }
   ],
   "graphs": [
     {
       "id": "height-time",
       "title": "Height against time",
-      "vi": { "title": "Độ cao theo thời gian" },
+      "vi": {
+        "title": "Độ cao theo thời gian"
+      },
       "x": "time",
       "y": ["height"],
       "mark": "fallTime"
@@ -113,20 +186,31 @@
     {
       "id": "velocity-time",
       "title": "Velocity against time",
-      "vi": { "title": "Vận tốc theo thời gian" },
+      "vi": {
+        "title": "Vận tốc theo thời gian"
+      },
       "x": "time",
       "y": ["velocity"]
     },
     {
       "id": "acceleration-time",
       "title": "Acceleration against time",
-      "vi": { "title": "Gia tốc theo thời gian" },
+      "vi": {
+        "title": "Gia tốc theo thời gian"
+      },
       "x": "time",
       "y": ["acceleration"]
     }
   ],
   "monitor": "height-time",
-  "compare": [{ "graph": "height-time" }, { "graph": "velocity-time" }],
+  "compare": [
+    {
+      "graph": "height-time"
+    },
+    {
+      "graph": "velocity-time"
+    }
+  ],
   "instruments": [
     {
       "result": "fall-time",
@@ -144,39 +228,138 @@
   "note": "Theory, for a release from rest without air resistance: t = √(2h/g) and v = −√(2gh), with h the height of the ball's lowest point above the floor. Velocity is positive upwards, so the ball lands with a negative velocity; its acceleration is −g throughout. The mass does not enter: every ball falls the same way.",
   "vi": {
     "name": "Rơi tự do",
-    "description": "Một viên bi thép được thả từ trạng thái nghỉ ở độ cao h đã chọn và rơi không có lực cản không khí. Độ cao, vận tốc và gia tốc của nó được đo cho đến khi chạm sàn; thời gian rơi và vận tốc chạm sàn được so sánh với lý thuyết.",
+    "description": "Một viên bi thép được nam châm điện giữ ở độ cao h đã chọn và được thả từ trạng thái nghỉ khi ngắt điện nam châm, rồi rơi không có lực cản không khí. Độ cao, vận tốc và gia tốc của nó được đo cho đến khi chạm sàn; thời gian rơi và vận tốc chạm sàn được so sánh với lý thuyết.",
     "note": "Lý thuyết, cho vật thả từ trạng thái nghỉ không có lực cản không khí: t = √(2h/g) và v = −√(2gh), với h là độ cao điểm thấp nhất của bi so với sàn. Vận tốc dương hướng lên, nên bi chạm sàn với vận tốc âm; gia tốc của nó luôn bằng −g. Khối lượng không ảnh hưởng: mọi viên bi đều rơi như nhau."
   },
   "procedure": [
     {
       "id": "read",
-      "instruction": "Read the free-fall instructions on the board.",
-      "vi": { "instruction": "Đọc hướng dẫn rơi tự do trên bảng." },
-      "done": { "kind": "inspected", "item": "free-fall-instructions" }
+      "instruction": "Aim at the Free fall board on the wall and read it.",
+      "key": "interact",
+      "why": "The board sums up the whole experiment in four lines.",
+      "vi": {
+        "instruction": "Nhìn vào bảng “Rơi tự do” trên tường và đọc.",
+        "why": "Bảng tóm tắt cả thí nghiệm trong bốn dòng."
+      },
+      "done": {
+        "kind": "inspected",
+        "item": "free-fall-instructions"
+      }
+    },
+    {
+      "id": "assemble",
+      "instruction": "Assemble the tower: one piece at a time, as this card says.",
+      "why": "The tower needs the electromagnet, the steel ball, the light gate and the timer.",
+      "vi": {
+        "instruction": "Lắp tháp: mỗi lần một bộ phận, theo đúng thẻ này.",
+        "why": "Tháp cần nam châm điện, viên bi thép, cổng quang và đồng hồ."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "timer"
+      }
     },
     {
       "id": "height",
-      "instruction": "Set the drop height h with its dial on the control desk.",
-      "vi": { "instruction": "Đặt độ cao thả h bằng núm xoay của nó trên bàn điều khiển." },
-      "done": { "kind": "adjusted", "parameter": "height" }
+      "instruction": "Drag the electromagnet along the ruler to your height h, e.g. 1.5 m.",
+      "key": "drag",
+      "why": "Read h at the red line. The higher the drop, the longer the fall.",
+      "vi": {
+        "instruction": "Kéo nam châm điện dọc thước tới độ cao h, ví dụ 1,5 m.",
+        "why": "Đọc h ở vạch đỏ. Thả càng cao, bi rơi càng lâu."
+      },
+      "done": {
+        "kind": "adjusted",
+        "parameter": "height"
+      }
     },
     {
       "id": "run",
-      "instruction": "Press RUN and watch the ball fall.",
-      "vi": { "instruction": "Nhấn CHẠY và quan sát bi rơi." },
-      "done": { "kind": "completed" }
+      "instruction": "Switch off the electromagnet and watch the ball fall.",
+      "key": "interact",
+      "why": "Switching off starts the timer; the ball crossing the light gate stops it.",
+      "vi": {
+        "instruction": "Ngắt điện nam châm điện và quan sát bi rơi.",
+        "why": "Ngắt điện thì đồng hồ bắt đầu đếm; bi đi qua cổng quang thì đồng hồ dừng."
+      },
+      "done": {
+        "kind": "completed"
+      }
     },
     {
       "id": "results",
-      "instruction": "Read the fall time against theory on the results monitor.",
-      "vi": { "instruction": "Đọc thời gian rơi so với lý thuyết trên màn hình kết quả." },
-      "done": { "kind": "viewed" }
+      "instruction": "Open the results on the timer and compare t with the theory.",
+      "key": "interact",
+      "why": "Without air, t = √(2h/g): the two agree to the timer's last digit.",
+      "vi": {
+        "instruction": "Mở kết quả trên đồng hồ, so t đo được với lý thuyết.",
+        "why": "Không có lực cản, t = √(2h/g): hai giá trị khớp tới chữ số cuối của đồng hồ."
+      },
+      "done": {
+        "kind": "viewed"
+      }
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, change h or g and run again to compare.",
-      "vi": { "instruction": "Nhấn ĐẶT LẠI, đổi h hoặc g rồi chạy lại để so sánh." },
-      "done": { "kind": "reset" }
+      "instruction": "Put the ball back on the electromagnet, change h, then drop again.",
+      "key": "interact",
+      "why": "Four times the height only doubles the fall time: compare two drops.",
+      "vi": {
+        "instruction": "Gắn lại bi vào nam châm điện, đổi h rồi thả lại.",
+        "why": "Độ cao gấp bốn thì thời gian rơi chỉ gấp đôi: hãy so hai lần thả."
+      },
+      "done": {
+        "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "look",
+      "phase": "results",
+      "milestone": "viewed",
+      "text": "Look at the fall time t: measured beside theory.",
+      "key": "look",
+      "why": "Measured t is the timer's reading; theory is √(2h/g) for your h and g.",
+      "vi": {
+        "text": "Xem thời gian rơi t: số đo đặt cạnh lý thuyết.",
+        "why": "t đo được là số đồng hồ hiện; lý thuyết là √(2h/g) với h và g của bạn."
+      }
+    },
+    {
+      "id": "record",
+      "phase": "results",
+      "milestone": "recorded",
+      "text": "Write down h and t for this drop.",
+      "key": "look",
+      "why": "The results panel keeps every drop of this session and exports them as CSV.",
+      "vi": {
+        "text": "Ghi lại h và t của lần thả này.",
+        "why": "Bảng kết quả giữ mọi lần thả trong buổi này và xuất được ra CSV."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "results",
+      "milestone": "repeated",
+      "text": "Drop again from another height, e.g. 0.5 m, and compare t.",
+      "key": "drag",
+      "why": "t grows like √h: a quarter of the height gives half the time.",
+      "vi": {
+        "text": "Thả lại ở độ cao khác, ví dụ 0,5 m, rồi so sánh t.",
+        "why": "t tăng theo √h: độ cao giảm bốn lần thì thời gian giảm một nửa."
+      }
+    },
+    {
+      "id": "mass",
+      "phase": "results",
+      "text": "Mass is not in t = √(2h/g): every ball falls alike.",
+      "key": "look",
+      "why": "Without air resistance only gravity acts, and it speeds every mass up the same.",
+      "vi": {
+        "text": "Khối lượng không có trong t = √(2h/g): mọi viên bi rơi như nhau.",
+        "why": "Không có lực cản, chỉ trọng lực tác dụng và nó làm mọi khối lượng nhanh dần như nhau."
+      }
     }
   ],
   "explain": {
@@ -193,27 +376,33 @@
           "name": "Viên bi thép",
           "role": "Vật rơi; chỉ có trọng lực tác dụng lên nó (mô hình bỏ qua lực cản không khí)."
         },
-        "anchor": { "part": "ball" }
+        "anchor": {
+          "part": "ball"
+        }
       },
       {
         "id": "clamp",
-        "name": "Release clamp",
-        "role": "Holds the ball still, then opens its jaws: the ball starts from rest, v₀ = 0.",
+        "name": "Electromagnet release",
+        "role": "Holds the steel ball still, then lets it go when switched off: the ball starts from rest, v₀ = 0.",
         "vi": {
-          "name": "Kẹp thả",
-          "role": "Giữ viên bi đứng yên rồi mở hai má kẹp: viên bi bắt đầu rơi từ trạng thái nghỉ, v₀ = 0."
+          "name": "Nam châm điện giữ bi",
+          "role": "Giữ viên bi thép đứng yên rồi thả nó khi ngắt điện: viên bi bắt đầu rơi từ trạng thái nghỉ, v₀ = 0."
         },
-        "anchor": { "part": "release-head" }
+        "anchor": {
+          "part": "release-head"
+        }
       },
       {
         "id": "index",
         "name": "Height index",
-        "role": "The red line on the carriage marks the drop height h on the scale.",
+        "role": "The red line on the electromagnet’s carriage marks the drop height h on the scale.",
         "vi": {
           "name": "Vạch chỉ độ cao",
-          "role": "Vạch đỏ trên giá trượt chỉ độ cao thả h trên thước."
+          "role": "Vạch đỏ trên giá trượt của nam châm điện chỉ độ cao thả h trên thước."
         },
-        "anchor": { "part": "index" }
+        "anchor": {
+          "part": "index"
+        }
       },
       {
         "id": "scale",
@@ -223,17 +412,21 @@
           "name": "Thước đo độ cao",
           "role": "Đọc độ cao tính từ sàn; h là độ cao điểm thấp nhất của viên bi so với sàn."
         },
-        "anchor": { "part": "height-scale" }
+        "anchor": {
+          "part": "height-scale"
+        }
       },
       {
         "id": "gate",
         "name": "Light gate",
-        "role": "At the bottom, where the ball arrives; the timer gives the fall time t.",
+        "role": "At the foot, where the ball arrives; the timer gives the fall time t.",
         "vi": {
           "name": "Cổng quang",
           "role": "Đặt ở dưới cùng, nơi viên bi rơi tới; đồng hồ cho thời gian rơi t."
         },
-        "anchor": { "part": "gate-bar" }
+        "anchor": {
+          "at": [0, 0.07, 0.22]
+        }
       },
       {
         "id": "mat",
@@ -243,14 +436,16 @@
           "name": "Tấm đệm",
           "role": "Mặt sàn của chuyển động rơi: lần chạy kết thúc khi viên bi chạm tới nó."
         },
-        "anchor": { "part": "mat" }
+        "anchor": {
+          "part": "mat"
+        }
       }
     ],
     "steps": [
       {
-        "text": "The clamp holds the ball at rest at the height h, then opens. Nothing pushes the ball: gravity alone pulls it down.",
+        "text": "The electromagnet holds the ball at rest at the height h, then lets it go when it is switched off. Nothing pushes the ball: gravity alone pulls it down.",
         "vi": {
-          "text": "Kẹp giữ viên bi đứng yên ở độ cao h rồi mở ra. Không có gì đẩy viên bi: chỉ trọng lực kéo nó xuống."
+          "text": "Nam châm điện giữ viên bi đứng yên ở độ cao h rồi thả nó khi bị ngắt điện. Không có gì đẩy viên bi: chỉ trọng lực kéo nó xuống."
         },
         "parts": ["clamp", "ball", "index", "scale"]
       },
@@ -269,9 +464,9 @@
         "parts": ["ball", "scale", "mat"]
       },
       {
-        "text": "Four times the height gives only twice the fall time. Raise or lower h at the desk, or change g, and compare runs.",
+        "text": "Four times the height gives only twice the fall time. Slide the electromagnet to raise or lower h, or change g on the tablet, and compare runs.",
         "vi": {
-          "text": "Độ cao gấp bốn thì thời gian rơi chỉ gấp đôi. Tăng hoặc giảm h ở bàn điều khiển, hoặc đổi g, rồi so sánh các lần chạy."
+          "text": "Độ cao gấp bốn thì thời gian rơi chỉ gấp đôi. Trượt nam châm điện để tăng hoặc giảm h, hoặc đổi g trên máy tính bảng, rồi so sánh các lần chạy."
         },
         "parts": ["index", "scale"]
       },
@@ -298,8 +493,18 @@
       "vi": {
         "question": "Trên Mặt Trăng (g = {gravity} m/s²), một quả bóng được thả rơi từ độ cao {height} m. Nó rơi trong bao lâu, và chạm đất với vận tốc bao nhiêu?"
       },
-      "set": { "height": 2, "gravity": 1.62 },
-      "find": [{ "theory": "fallTime" }, { "theory": "impactVelocity" }],
+      "set": {
+        "height": 2,
+        "gravity": 1.62
+      },
+      "find": [
+        {
+          "theory": "fallTime"
+        },
+        {
+          "theory": "impactVelocity"
+        }
+      ],
       "steps": [
         {
           "say": "Dropped from rest, it speeds up evenly at g: the height fallen grows with the square of the time.",
@@ -310,9 +515,14 @@
         },
         {
           "say": "So the time is the square root of two h over g.",
-          "vi": { "say": "Vậy thời gian rơi bằng căn bậc hai của hai h chia g." },
+          "vi": {
+            "say": "Vậy thời gian rơi bằng căn bậc hai của hai h chia g."
+          },
           "write": "t = √(2h/g) = √(2·{height}/{gravity}) ≈ {@fallTime} s",
-          "check": { "expr": "sqrt(2*height/gravity)", "equals": "fallTime" }
+          "check": {
+            "expr": "sqrt(2*height/gravity)",
+            "equals": "fallTime"
+          }
         },
         {
           "say": "Its velocity grows by g every second, downwards. Taking up as positive, v is minus g times t: the minus sign means down.",
@@ -320,7 +530,10 @@
             "say": "Mỗi giây vận tốc tăng thêm g, hướng xuống. Chọn chiều dương hướng lên thì v bằng trừ g nhân t: dấu trừ nghĩa là hướng xuống."
           },
           "write": "v = −g·t = −{gravity}·{@fallTime} ≈ {@impactVelocity} m/s",
-          "check": { "expr": "-gravity*@fallTime", "equals": "impactVelocity" }
+          "check": {
+            "expr": "-gravity*@fallTime",
+            "equals": "impactVelocity"
+          }
         }
       ]
     },
@@ -330,8 +543,18 @@
       "vi": {
         "question": "Trên Trái Đất (g = {gravity} m/s²), một quả bóng rơi {height} m. Nó chạm đất với vận tốc bao nhiêu? Hãy tính mà không cần thời gian."
       },
-      "set": { "height": 3, "gravity": 9.81 },
-      "find": [{ "theory": "impactVelocity" }, { "theory": "fallTime" }],
+      "set": {
+        "height": 3,
+        "gravity": 9.81
+      },
+      "find": [
+        {
+          "theory": "impactVelocity"
+        },
+        {
+          "theory": "fallTime"
+        }
+      ],
       "steps": [
         {
           "say": "Without the time, use v² = v₀² + 2gh; it starts from rest, so v₀ is zero.",
@@ -346,15 +569,294 @@
             "say": "Vậy tốc độ bằng căn bậc hai của hai g h; vật đi xuống, nên với chiều dương hướng lên thì vận tốc mang dấu âm."
           },
           "write": "v = −√(2gh) = −√(2·{gravity}·{height}) ≈ {@impactVelocity} m/s",
-          "check": { "expr": "-sqrt(2*gravity*height)", "equals": "impactVelocity" }
+          "check": {
+            "expr": "-sqrt(2*gravity*height)",
+            "equals": "impactVelocity"
+          }
         },
         {
           "say": "And the time follows from the speed: t is the speed over g.",
-          "vi": { "say": "Còn thời gian suy ra từ tốc độ: t bằng tốc độ chia g." },
+          "vi": {
+            "say": "Còn thời gian suy ra từ tốc độ: t bằng tốc độ chia g."
+          },
           "write": "t = |v|/g = {=abs(@impactVelocity)}/{gravity} ≈ {@fallTime} s",
-          "check": { "expr": "abs(@impactVelocity)/gravity", "equals": "fallTime" }
+          "check": {
+            "expr": "abs(@impactVelocity)/gravity",
+            "equals": "fallTime"
+          }
         }
       ]
     }
-  ]
+  ],
+  "workspace": {
+    "pieces": [
+      {
+        "id": "tower",
+        "kind": "drop-tower",
+        "slot": "floor",
+        "label": "Free-fall tower",
+        "vi": {
+          "label": "Tháp rơi tự do"
+        },
+        "owns": []
+      },
+      {
+        "id": "magnet",
+        "kind": "electromagnet",
+        "slot": "FF3",
+        "label": "Electromagnet",
+        "vi": {
+          "label": "Nam châm điện"
+        },
+        "owns": ["height"]
+      },
+      {
+        "id": "ball",
+        "kind": "drop-ball",
+        "slot": "FF3",
+        "label": "Steel ball",
+        "vi": {
+          "label": "Viên bi thép"
+        },
+        "owns": []
+      },
+      {
+        "id": "light-gate",
+        "kind": "light-gate",
+        "slot": "FF2",
+        "label": "Light gate",
+        "vi": {
+          "label": "Cổng quang"
+        },
+        "owns": []
+      },
+      {
+        "id": "timer",
+        "kind": "digital-timer",
+        "slot": "FF1",
+        "label": "Timer",
+        "vi": {
+          "label": "Đồng hồ"
+        },
+        "owns": ["resolution"]
+      },
+      {
+        "id": "motion-sensor",
+        "kind": "motion-sensor",
+        "slot": "FF1",
+        "label": "Motion sensor",
+        "vi": {
+          "label": "Cảm biến chuyển động"
+        },
+        "owns": []
+      }
+    ],
+    "setup": [
+      {
+        "id": "magnet",
+        "instruction": "Fit the electromagnet on the tower's sliding rail.",
+        "refusal": "First clamp the electromagnet on the tower's carriage rail.",
+        "key": "drag",
+        "why": "It holds the steel ball still, then lets it go when switched off.",
+        "vi": {
+          "instruction": "Lắp nam châm điện vào ray trượt của tháp.",
+          "refusal": "Trước hết hãy kẹp nam châm điện lên ray giá trượt của tháp.",
+          "why": "Nó giữ viên bi đứng yên rồi thả bi khi ngắt điện."
+        },
+        "place": "magnet",
+        "onto": "tower",
+        "by": "attach",
+        "subAssembly": true,
+        "attachKind": "clip"
+      },
+      {
+        "id": "ball",
+        "instruction": "Put the steel ball under the electromagnet: it sticks there.",
+        "refusal": "Put the steel ball on the electromagnet first.",
+        "key": "drag",
+        "why": "Held still, the ball starts its fall from rest: v₀ = 0.",
+        "vi": {
+          "instruction": "Gắn viên bi thép vào ngay dưới nam châm điện: bi tự hút dính.",
+          "refusal": "Hãy gắn viên bi thép vào nam châm điện trước.",
+          "why": "Được giữ yên nên bi bắt đầu rơi từ trạng thái nghỉ: v₀ = 0."
+        },
+        "place": "ball",
+        "onto": "magnet",
+        "by": "hang",
+        "after": ["magnet"]
+      },
+      {
+        "id": "height",
+        "instruction": "Drag the electromagnet along the ruler to your height h, e.g. 1.5 m.",
+        "refusal": "Set the drop height h on the scale first: slide the electromagnet.",
+        "key": "drag",
+        "why": "h is read at the red line: from the ball's bottom to the floor, at eye level.",
+        "vi": {
+          "instruction": "Kéo nam châm điện dọc thước tới độ cao h, ví dụ 1,5 m.",
+          "refusal": "Hãy đặt độ cao thả h trên thước trước: trượt nam châm điện.",
+          "why": "Đọc h ở vạch đỏ, ngang tầm mắt: tính từ đáy viên bi tới sàn."
+        },
+        "place": "magnet",
+        "onto": "tower",
+        "by": "slide",
+        "slides": {
+          "parameter": "height"
+        },
+        "after": ["ball"]
+      },
+      {
+        "id": "gate",
+        "instruction": "Stand the light gate on the tower's foot, over the rubber mat.",
+        "refusal": "Stand the light gate on the tower's foot first.",
+        "key": "drag",
+        "why": "The falling ball cuts its light beam, and that stops the timer.",
+        "vi": {
+          "instruction": "Đặt cổng quang ở chân tháp, ngay trên tấm đệm cao su.",
+          "refusal": "Hãy đặt cổng quang ở chân tháp trước.",
+          "why": "Bi rơi cắt chùm sáng của cổng, và đồng hồ dừng đếm."
+        },
+        "place": "light-gate",
+        "onto": "tower",
+        "by": "attach",
+        "mount": "gate",
+        "fit": {
+          "orient": "symmetric"
+        }
+      },
+      {
+        "id": "gate-plumb",
+        "instruction": "Drag the light gate sideways until it is right under the electromagnet.",
+        "refusal": "Align the light gate under the electromagnet.",
+        "key": "drag",
+        "why": "Within ±5 mm the ball cuts the beam; 25 mm off, the timer shows nothing.",
+        "vi": {
+          "instruction": "Kéo cổng quang sang ngang tới khi thẳng ngay dưới nam châm điện.",
+          "refusal": "Hãy căn cổng quang thẳng dưới nam châm điện.",
+          "why": "Lệch trong ±5 mm thì bi cắt chùm sáng; lệch 25 mm, đồng hồ không hiện gì."
+        },
+        "place": "light-gate",
+        "onto": "tower",
+        "by": "adjust",
+        "after": ["gate", "magnet"],
+        "adjust": {
+          "kind": "align",
+          "of": "slide",
+          "tolerance": 0.005,
+          "notice": "The light gate is not plumb under the electromagnet: 25 mm or more aside, the ball misses its beam and the timer reads nothing.",
+          "vi": {
+            "notice": "Cổng quang chưa thẳng dưới nam châm điện: lệch từ 25 mm trở lên thì bi rơi trượt qua chùm sáng và đồng hồ không hiện gì.",
+            "standard": "Thẳng dưới nam châm điện, lệch không quá ±5 mm"
+          },
+          "shifts": {
+            "input": "gateOffset",
+            "per": 1
+          },
+          "standard": "Straight under the electromagnet, within ±5 mm"
+        }
+      },
+      {
+        "id": "timer",
+        "instruction": "Stand the timer left of the tower's foot, then plug in its two leads.",
+        "refusal": "Stand the timer by the tower and plug the electromagnet and the light gate in first.",
+        "key": "drag",
+        "why": "Socket A (electromagnet) starts the count; socket B (light gate) stops it.",
+        "vi": {
+          "instruction": "Đặt đồng hồ bên trái chân tháp, rồi cắm hai dây của nó.",
+          "refusal": "Hãy đặt đồng hồ cạnh tháp và cắm nam châm điện và cổng quang vào trước.",
+          "why": "Ổ A (nam châm điện) bắt đầu đếm; ổ B (cổng quang) dừng đếm."
+        },
+        "place": "timer",
+        "onto": "tower",
+        "by": "attach",
+        "after": ["magnet", "gate"],
+        "mount": "timer",
+        "fit": {
+          "orient": "any",
+          "finish": [
+            {
+              "id": "magnet-lead",
+              "kind": "plug",
+              "label": "Plug the electromagnet's lead into the timer's socket A (start)",
+              "wrong": "Plug the electromagnet's lead into socket B",
+              "input": "magnetLead",
+              "vi": {
+                "label": "Cắm dây của nam châm điện vào ổ A của đồng hồ (bắt đầu)",
+                "wrong": "Cắm dây của nam châm điện vào ổ B"
+              }
+            },
+            {
+              "id": "gate-lead",
+              "kind": "plug",
+              "label": "Plug the light gate's lead into the timer's socket B (stop)",
+              "wrong": "Plug the light gate's lead into socket A",
+              "input": "gateLead",
+              "vi": {
+                "label": "Cắm dây của cổng quang vào ổ B của đồng hồ (dừng)",
+                "wrong": "Cắm dây của cổng quang vào ổ A"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "sensor",
+        "instruction": "Optional: fit the motion sensor under the tower's head, facing down.",
+        "refusal": "Fit the motion sensor under the tower's head first.",
+        "key": "drag",
+        "why": "It records y(t), v(t) and a(t) for the graphs.",
+        "vi": {
+          "instruction": "Tùy chọn: lắp cảm biến chuyển động dưới đầu tháp, hướng xuống.",
+          "refusal": "Hãy lắp cảm biến chuyển động dưới đầu tháp trước.",
+          "why": "Nó ghi y(t), v(t) và a(t) để vẽ đồ thị."
+        },
+        "place": "motion-sensor",
+        "onto": "tower",
+        "by": "attach",
+        "optional": true
+      }
+    ],
+    "trigger": {
+      "place": "magnet"
+    },
+    "assembly": {
+      "purpose": "Time a steel ball dropped from rest at height h; compare with t = √(2h/g).",
+      "specs": [
+        {
+          "label": "Drop height",
+          "value": "h = 0.2–3 m, to the ball’s lowest point",
+          "vi": {
+            "label": "Độ cao thả",
+            "value": "h = 0,2–3 m, tính tới điểm thấp nhất của viên bi"
+          }
+        },
+        {
+          "label": "Ball",
+          "value": "steel, 50 mm across, 0.51 kg",
+          "vi": {
+            "label": "Viên bi",
+            "value": "thép, đường kính 50 mm, 0,51 kg"
+          }
+        },
+        {
+          "label": "Release",
+          "value": "electromagnet on the rail, switched off to let go",
+          "vi": {
+            "label": "Cơ cấu thả",
+            "value": "nam châm điện trên ray, ngắt điện để thả"
+          }
+        },
+        {
+          "label": "Timer",
+          "value": "started by the magnet, stopped by the light gate; resolution 1 ms to 100 ms",
+          "vi": {
+            "label": "Đồng hồ đo thời gian",
+            "value": "nam châm điện khởi động, cổng quang dừng; độ phân giải 1 ms đến 100 ms"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Đo thời gian rơi của viên bi thép thả từ độ cao h, so với t = √(2h/g)."
+      }
+    }
+  }
 }

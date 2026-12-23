@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { type GraphicsQuality, highOrMore } from '../../../persistence/settings';
+import type { GraphicsQuality } from '../../../persistence/settings';
 import { Particles } from '../particles';
 import { glow } from './helicopter';
 
@@ -20,7 +20,6 @@ const TIERS: Record<
   low: { debris: 28, dust: 40, sparks: 24, ring: 14, motes: 6 },
   medium: { debris: 64, dust: 110, sparks: 60, ring: 34, motes: 22 },
   high: { debris: 90, dust: 170, sparks: 90, ring: 48, motes: 34 },
-  ultra: { debris: 90, dust: 240, sparks: 130, ring: 64, motes: 48 },
 };
 const MAX_DEBRIS = 90;
 const G = 9.81;
@@ -144,7 +143,7 @@ export class CeilingBreach {
   };
   private count = 0;
   private settled = false;
-  /** Ultra: the blast's dust settled on the floor round the spot under the hole (G2-4). */
+  /** High: the blast's dust settled on the floor round the spot under the hole (G2-4). */
   private readonly floorDust: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
   // Daylight through the hole, and the sky over it.
   private readonly shaft: THREE.Mesh;
@@ -420,9 +419,9 @@ export class CeilingBreach {
       const h = this.center.y - floor;
       this.shaft.scale.set(this.radius * 0.95, h, this.radius * 0.95);
       this.shaft.position.set(this.center.x, floor + h / 2, this.center.z);
-      // Ultra: the dust coming down on the floor over ten seconds, gone as the hole is mended.
+      // High: the dust coming down on the floor over ten seconds, gone as the hole is mended.
       const settled = blast < 0 ? 1 : Math.min(1, Math.max(0, (blast - 2) / 10));
-      const dust = highOrMore(this.quality()) ? breach * settled * 0.85 : 0;
+      const dust = this.quality() === 'high' ? breach * settled * 0.85 : 0;
       this.floorDust.material.opacity = dust;
       this.floorDust.visible = dust > 0.005;
       this.floorDust.position.set(this.center.x, floor + 0.004, this.center.z);

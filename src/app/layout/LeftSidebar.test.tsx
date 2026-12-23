@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { closeGame, useGameStore } from '@/app/game/gameStore';
 import { useProfileStore } from '@/app/learner/profileStore';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { goHome, openTopic } from '@/app/topics';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { useProgressStore } from '@/learn/progressStore';
 import { LeftSidebar } from './LeftSidebar';
@@ -15,26 +16,26 @@ beforeEach(() => {
 });
 
 describe('library marks: learned, steps left, complete', () => {
-  it('an opened topic is "Đã học" in every subject; physics also shows the steps left', () => {
+  it('an opened topic is "Đã mở" in every subject; physics also shows the steps left', () => {
     useProgressStore.setState({ visited: { freeFall: true, periodicTable: true, mitosis: true } });
     render(<LeftSidebar />);
     // The marks are a description: the button keeps the topic's name.
     const freeFall = screen.getByRole('button', { name: 'Rơi tự do' });
     expect(freeFall).toHaveAccessibleDescription(
-      'Có hình 3D. Đã học — xong 1/3 bước, còn: Dự đoán trước, 1 thử thách',
+      'Có hình 3D. Đã mở — xong 1/3 bước, còn: Dự đoán trước, 1 thử thách',
     );
     // The visible count itself (the hidden description also contains "1/3").
     expect(freeFall.querySelector('.tree__steps')).toHaveTextContent('1/3');
     // The same text on hover and keyboard focus of the whole row.
     expect(freeFall).toHaveAttribute(
       'data-tip',
-      'Đã học — xong 1/3 bước, còn: Dự đoán trước, 1 thử thách',
+      'Đã mở — xong 1/3 bước, còn: Dự đoán trước, 1 thử thách',
     );
     // A topic not opened yet is described by its 2D / 3D mark only.
     expect(screen.getByRole('button', { name: 'Ném ngang' })).toHaveAccessibleDescription(
       'Có hình 3D.',
     );
-    expect(screen.getByLabelText('1/5 chủ đề đã học')).toHaveTextContent('1/5');
+    expect(screen.getByLabelText('1/5 chủ đề đã mở')).toHaveTextContent('1/5');
 
     for (const [subject, topic, view] of [
       ['chemistry', 'Bảng tuần hoàn', 'Hình 2D.'],
@@ -44,7 +45,7 @@ describe('library marks: learned, steps left, complete', () => {
         useWorkspaceStore.getState().setSubject(subject);
       });
       expect(screen.getByRole('button', { name: topic })).toHaveAccessibleDescription(
-        `${view} Đã học`,
+        `${view} Đã mở`,
       );
     }
   });
@@ -53,10 +54,11 @@ describe('library marks: learned, steps left, complete', () => {
     useProgressStore.setState({ visited: { freeFall: true } });
     render(<LeftSidebar />);
     fireEvent.change(screen.getByRole('searchbox', { name: 'Tìm chủ đề…' }), {
-      target: { value: 'rơi' },
+      target: { value: 'ném ngang' },
     });
-    expect(screen.queryByLabelText(/chủ đề đã học/)).toBeNull();
-    expect(screen.getByRole('button', { name: /Động học/ })).toHaveTextContent(/1$/);
+    expect(screen.queryByLabelText(/chủ đề đã mở/)).toBeNull();
+    // The topic and the table-edge alias both match this query.
+    expect(screen.getByRole('button', { name: /Động học/ })).toHaveTextContent(/2$/);
   });
 
   it('every step done → the "Hoàn thành" mark instead of the tick and the count', () => {
@@ -70,6 +72,45 @@ describe('library marks: learned, steps left, complete', () => {
     expect(freeFall).toHaveAccessibleDescription('Có hình 3D. Đã hoàn thành chủ đề');
     expect(freeFall.querySelector('.tree__steps')).toBeNull();
     expect(freeFall.querySelector('.tree__mark')).toHaveAttribute('data-state', 'complete');
+  });
+});
+
+describe('searching for a simulation of a lesson’s row (#454)', () => {
+  const search = (value: string) => {
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Tìm chủ đề…' }), {
+      target: { value },
+    });
+    return [...document.querySelectorAll('.tree__topic-title')].map((el) => el.textContent);
+  };
+
+  it('finds it by its names; without a search the library lists topics only', () => {
+    render(<LeftSidebar />);
+    const all = search('');
+    expect(all).toContain('Rơi tự do');
+    expect(all).not.toContain('Đo gia tốc rơi tự do');
+    for (const q of ['đo g', 'do g', 'cổng quang'])
+      expect(search(q), q).toContain('Đo gia tốc rơi tự do');
+    for (const q of ['thước rơi', 'thời gian phản xạ'])
+      expect(search(q), q).toEqual(['Thước rơi và thời gian phản xạ']);
+    expect(search('rơi tự do')).toEqual(['Rơi tự do', 'Đo gia tốc rơi tự do']);
+  });
+
+  it('marks the open simulation while searching, its lesson otherwise: never two rows or none', async () => {
+    render(<LeftSidebar />);
+    const marked = (q: string) => {
+      search(q);
+      return [...document.querySelectorAll('[aria-current="true"] .tree__topic-title')].map(
+        (el) => el.textContent,
+      );
+    };
+    await act(() => openTopic('gravityTiming'));
+    expect(marked('')).toEqual(['Rơi tự do']);
+    expect(marked('rơi tự do')).toEqual(['Đo gia tốc rơi tự do']);
+    // Also a library topic, opened from the row.
+    await act(() => openTopic('fluidFall', { lesson: 'freeFall' }));
+    expect(marked('')).toEqual(['Rơi tự do']);
+    expect(marked('chất lưu')).toEqual(['Lực cản của chất lưu']);
+    act(goHome);
   });
 });
 

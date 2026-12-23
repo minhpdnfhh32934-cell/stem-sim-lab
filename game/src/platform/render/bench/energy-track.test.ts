@@ -313,21 +313,23 @@ describe('energy track bench model', () => {
     const { rig, root, named } = build();
     const settings = inputs({ releaseHeight: 0.3, mass: 1, sailArea: 0.04 });
     const frames = run(settings, 1 / 120);
-    const dark = named('dark-parts') as THREE.Mesh;
-    const position = dark.geometry.getAttribute('position') as THREE.BufferAttribute;
-    const index = dark.geometry.index!;
     root.updateMatrixWorld(true);
     const triangles: THREE.Triangle[] = [];
-    for (let i = 0; i < index.count; i += 3) {
-      const t = new THREE.Triangle(
-        new THREE.Vector3().fromBufferAttribute(position, index.getX(i)),
-        new THREE.Vector3().fromBufferAttribute(position, index.getX(i + 1)),
-        new THREE.Vector3().fromBufferAttribute(position, index.getX(i + 2)),
-      );
-      t.a.applyMatrix4(dark.matrixWorld);
-      t.b.applyMatrix4(dark.matrixWorld);
-      t.c.applyMatrix4(dark.matrixWorld);
-      triangles.push(t);
+    for (const name of ['dark-parts', 'gate-a', 'gate-b']) {
+      const dark = named(name) as THREE.Mesh;
+      const position = dark.geometry.getAttribute('position') as THREE.BufferAttribute;
+      const index = dark.geometry.index!;
+      for (let i = 0; i < index.count; i += 3) {
+        const t = new THREE.Triangle(
+          new THREE.Vector3().fromBufferAttribute(position, index.getX(i)),
+          new THREE.Vector3().fromBufferAttribute(position, index.getX(i + 1)),
+          new THREE.Vector3().fromBufferAttribute(position, index.getX(i + 2)),
+        );
+        t.a.applyMatrix4(dark.matrixWorld);
+        t.b.applyMatrix4(dark.matrixWorld);
+        t.c.applyMatrix4(dark.matrixWorld);
+        triangles.push(t);
+      }
     }
     const cart = named('cart');
     const local = new THREE.Triangle();
@@ -431,10 +433,33 @@ describe('energy track bench model', () => {
     expect(paintedFreed).toBe(false);
   });
 
-  it('draws the frame in 6 meshes and the rig in 10', () => {
+  it('draws the frame in 5 meshes and the rig in 14 (the gates and the timer are pieces)', () => {
     const { frame, rig } = build();
-    expect(1 + meshCount(frame.parts)).toBe(6);
-    expect(meshCount(rig.group)).toBe(10);
+    expect(1 + meshCount(frame.parts)).toBe(5);
+    expect(meshCount(rig.group)).toBe(14);
+  });
+
+  it('assembled by hand: draws the cart, each gate where it was slid and the timer only once fitted', () => {
+    const { rig, named } = build();
+    const fitted = new Set<string>();
+    const slides: Record<string, number> = { 'gate-a': 0 };
+    const byHand: BenchPose = {
+      ...pose('configured', inputs()),
+      piece: (id) => ({ fitted: fitted.has(id), slide: slides[id] ?? 0, turn: 0 }),
+    };
+    rig.pose(byHand, 1 / 60);
+    for (const name of ['cart', 'gate-a', 'gate-b', 'timer', 'timer-digits', 'lamp-a']) {
+      expect(named(name).visible, name).toBe(false);
+    }
+    const before = named('gate-a').position.x;
+    slides['gate-a'] = 0.015;
+    for (const id of ['cart', 'gate-a', 'gate-b', 'timer']) fitted.add(id);
+    rig.pose(byHand, 1 / 60);
+    for (const name of ['cart', 'gate-a', 'gate-b', 'timer', 'timer-digits', 'lamp-a', 'lamp-b']) {
+      expect(named(name).visible, name).toBe(true);
+    }
+    expect(named('gate-a').position.x).toBeCloseTo(before + 0.015, 12);
+    expect(named('lamp-a').position.x).toBeCloseTo(before + 0.015, 12);
   });
 
   describe('with a canvas (as in a browser)', () => {
@@ -456,7 +481,7 @@ describe('energy track bench model', () => {
     it('paints the rulers and the timer’s panel in their planes’ proportions, and frees them', () => {
       stubCanvas();
       const { frame, rig, root, named } = build();
-      expect(1 + meshCount(frame.parts)).toBe(6); // textures add no meshes
+      expect(1 + meshCount(frame.parts)).toBe(5); // textures add no meshes
       const maps = new Set<THREE.Texture>();
       root.traverse((o) => {
         if (o instanceof THREE.Mesh) {

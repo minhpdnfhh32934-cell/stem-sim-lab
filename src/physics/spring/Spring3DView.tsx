@@ -8,6 +8,7 @@ import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
+import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { L } from '../common/scene-helpers';
 import { plain, sym } from '../common/symbols';
@@ -48,9 +49,8 @@ export default function Spring3DView() {
             q,
             texts: {
               v: 'v',
-              // 3D labels are plain text: F_đh reads Fđh (no subscript).
-              F: plain(S.springForce).replace('_', ''),
-              P: plain(S.weight).replace('_', ''),
+              F: plain(S.springForce),
+              P: plain(S.weight),
               O: 'O',
               eq: Lz(L('VTCB', 'equilibrium')),
               l0: 'l₀',
@@ -68,11 +68,12 @@ export default function Spring3DView() {
       }}
       top={
         <>
-          <span className="chem-chip mono">{header}</span>
+          <span className="chem-chip chem-chip--inputs mono">{header}</span>
           <span className="chem-chip mono">x = {fmtQty(locale, x, 'cm', 3)}</span>
         </>
       }
       caption={Lz(q.vertical ? CAPTION.vertical : CAPTION.horizontal)}
+      captionSummary={<PhysicsCaptionSummary />}
     />
   );
 }

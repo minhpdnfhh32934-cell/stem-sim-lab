@@ -9,7 +9,7 @@ import type { GameState, InventoryStack } from '../../game/GameState';
 import type { Placement, RoomDefinition } from '../../world/definitions';
 import { entityFromPlacement, type World, type WorldEntity } from '../../world/World';
 import { heldClearance } from '../interaction/hold';
-import type { ItemDefinition } from '../item';
+import { boundingRadius, type ItemDefinition } from '../item';
 import type { InputState } from '../player/InputState';
 
 /** The hotbar keys (config bindings): the hotbar is the inventory's first slots. */
@@ -39,10 +39,6 @@ export const MAX_CARRIED_RADIUS = 0.3;
  * let go before, it goes back in the bag. Under the hold's own release of a stuck object (0.5 s).
  */
 const EMERGE_SECONDS = 0.3;
-
-/** The radius of a sphere around an item's box (its sphere, for a ball), from its centre. */
-const boundingRadius = ({ visual: { shape, size } }: ItemDefinition) =>
-  shape === 'sphere' ? size[0] / 2 : Math.hypot(...size) / 2;
 
 /** What the inventory needs from the player's hands (implemented by the interaction system). */
 export interface InventoryHands {

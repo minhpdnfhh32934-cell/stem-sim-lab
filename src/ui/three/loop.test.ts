@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePerfStore } from '@/perf/perfStore';
-import { useFrameLoop } from './loop';
+import { frameMeter, shownTime, useFrameLoop } from './loop';
 
 /** Manual requestAnimationFrame queue: each `frames(n)` advances n frames of `ms`. */
 let queue = new Map<number, FrameRequestCallback>();
@@ -21,7 +21,7 @@ const fps = () => usePerfStore.getState().fps;
 
 beforeEach(() => {
   queue = new Map();
-  now = 1000;
+  now += 1000;
   vi.spyOn(performance, 'now').mockImplementation(() => now);
   vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
     id += 1;
@@ -87,4 +87,33 @@ describe('useFrameLoop frame rate (#402)', () => {
     frames(40);
     expect(fps()).toBeNull();
   });
+});
+
+describe('the overload ladder of a 3D view with two loops (#481)', () => {
+  afterEach(() => {
+    usePerfStore.setState({ coarse: false, degraded: false });
+  });
+
+  it('half the pixels get their own 45 slow frames before the tier goes down', () => {
+    usePerfStore.setState({ preference: 'medium', coarse: false, degraded: false });
+    const [engine, picture] = [frameMeter(), frameMeter()];
+    const slow = (n: number) => {
+      for (let i = 0; i < n; i++) {
+        now += 50;
+        engine.frame(now, 0.05);
+        picture.frame(now, 0.05);
+      }
+    };
+    slow(45);
+    expect(usePerfStore.getState()).toMatchObject({ coarse: true, degraded: false });
+    slow(40);
+    expect(usePerfStore.getState().degraded).toBe(false);
+    slow(10);
+    expect(usePerfStore.getState().degraded).toBe(true);
+  });
+});
+
+it('shownTime: ten steps a second while it plays, the exact time when it stands', () => {
+  expect(shownTime({ t: 1.2345, playing: true })).toBe(1.2);
+  expect(shownTime({ t: 1.2345, playing: false })).toBe(1.2345);
 });

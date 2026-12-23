@@ -44,10 +44,34 @@ export function runLength(q: ThirdLawInput): number {
   return contactTime(q) + Math.min(3, Math.max(0.5, 1.2 / fastest));
 }
 
+/** Values in the state (`TL`). */
+const STATE_SIZE = 10;
+
+/** The engine's state at time t (s), in closed form. */
+export function thirdLawState(q: ThirdLawInput, t: number, out: Float64Array): Float64Array {
+  const s = stateAt(q, t);
+  out[TL.x1] = s.x1;
+  out[TL.v1] = s.v1;
+  out[TL.x2] = s.x2;
+  out[TL.v2] = s.v2;
+  // The spring pushes cart 1 to the left (−x) and cart 2 to the right (+x).
+  out[TL.F21] = -s.F;
+  out[TL.F12] = s.F;
+  out[TL.f1] = s.f1;
+  out[TL.f2] = s.f2;
+  out[TL.a1] = (s.f1 - s.F) / q.m1;
+  out[TL.a2] = (s.F + s.f2) / q.m2;
+  return out;
+}
+
+/** `PhysicsScene.exactState` of the scenes this engine runs. */
+export const exactThirdLawState = (p: Params, t: number) =>
+  thirdLawState(thirdLawInput(p), t, new Float64Array(STATE_SIZE));
+
 /** Two carts pushed apart by a spring: every step is the closed form at t = steps·dt (exact). */
 export class ThirdLawEngine implements SimulationEngine<Params> {
   readonly id = 'phys.thirdLaw';
-  readonly stateSize = 10;
+  readonly stateSize = STATE_SIZE;
   dt = 1 / 240;
   private steps = 0;
   private q: ThirdLawInput = thirdLawInput({});
@@ -68,18 +92,7 @@ export class ThirdLawEngine implements SimulationEngine<Params> {
   }
 
   readState(out: Float64Array): void {
-    const s = stateAt(this.q, this.time());
-    out[TL.x1] = s.x1;
-    out[TL.v1] = s.v1;
-    out[TL.x2] = s.x2;
-    out[TL.v2] = s.v2;
-    // The spring pushes cart 1 to the left (−x) and cart 2 to the right (+x).
-    out[TL.F21] = -s.F;
-    out[TL.F12] = s.F;
-    out[TL.f1] = s.f1;
-    out[TL.f2] = s.f2;
-    out[TL.a1] = (s.f1 - s.F) / this.q.m1;
-    out[TL.a2] = (s.F + s.f2) / this.q.m2;
+    thirdLawState(this.q, this.time(), out);
   }
 
   writeState(_s: Float64Array, t: number): void {

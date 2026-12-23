@@ -6,6 +6,8 @@ export interface TabItem<T extends string> {
   id: T;
   label: string;
   icon?: LucideIcon;
+  /** What the icon says, for a tab whose icon carries a meaning (tooltip and screen reader). */
+  description?: string;
 }
 
 interface TabsProps<T extends string> {
@@ -57,6 +59,8 @@ export function Tabs<T extends string>({
               role="tab"
               id={`${baseId}-${item.id}`}
               aria-selected={selected}
+              aria-description={item.description}
+              data-tip={item.description}
               tabIndex={selected ? 0 : -1}
               className={cx('tabs__tab', selected && 'is-selected')}
               onClick={() => {

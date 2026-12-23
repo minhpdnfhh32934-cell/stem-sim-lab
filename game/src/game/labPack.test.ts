@@ -182,8 +182,8 @@ describe('the lab pack', () => {
     const first = await bootTestGame({ storage });
     await first.game.newGame('researcher-male');
     await first.game.scenes.load('physics-lab');
-    expect(first.game.world.entity('physics-lab/tower')).toBeDefined(); // a station of the pack's
-    const ball = 'projectile-range/ball-1';
+    expect(first.game.world.entity('phys-kinematics/tower')).toBeDefined(); // a station of the pack's
+    const ball = 'phys-kinematics/ball-1';
     const carried = [{ slot: 0, item: 'projectile-ball', placements: [ball] }];
     first.game.state.player.inventory.stacks = structuredClone(carried);
     expect(first.game.save()?.ok).toBe(true);
@@ -204,7 +204,7 @@ describe('the lab pack', () => {
     expect((await game.continueGame()).ok).toBe(true);
     expect(game.state.player.inventory.stacks.filter((s) => s.item !== 'phone')).toEqual(carried);
     expect(game.world.entity(ball)).toBeUndefined(); // carried, not placed again
-    expect(game.world.entity('projectile-range/ball-2')).toBeDefined();
-    expect(game.world.entity('physics-lab/tower')).toBeDefined();
+    expect(game.world.entity('phys-kinematics/ball-2')).toBeDefined();
+    expect(game.world.entity('phys-kinematics/tower')).toBeDefined();
   });
 });

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { Disposables } from '../../core/EventBus';
 import type { Vec3 } from '../../core/math';
+import { takeFromShelf } from '../../game/stockTesting';
 import { bootTestGame, placePlayer, untilIdle } from '../../game/testing';
 import { handPoint } from '../../gameplay/action/handPoint';
 import rawBank from '../../content/sounds.json';
 import { parseBank } from './bank';
 import { SoundCues, type SoundOut } from './cues';
+import { oldPhysicsHall } from '../../game/parkedPhysics';
 
 const PREP = 'preparation-room';
 const H = 1 / 60;
@@ -19,7 +21,7 @@ interface Played {
 
 /** The game, its cues and what they asked the engine for. */
 async function heard() {
-  const { game } = await bootTestGame();
+  const { game } = await bootTestGame({ content: oldPhysicsHall() });
   const parsed = parseBank(rawBank);
   if (!('bank' in parsed)) throw new Error(parsed.problems);
   const played: Played[] = [];
@@ -28,6 +30,7 @@ async function heard() {
   const out: SoundOut = {
     play: (id, at, delay = 0, gain = 1) =>
       played.push({ id, at: at ? [at[0], at[1], at[2]] : null, delay, gain }),
+    stop: (id) => played.push({ id: `stop:${id}`, at: null, delay: 0, gain: 0 }),
     room: (roomId, ambience, rt60) => rooms.push({ roomId, ambience, rt60 }),
     prepare: (some) => prepared.push(...some.map((r) => r.roomId)),
   };
@@ -154,7 +157,7 @@ describe('when the game makes which sound, and where (SoundCues)', () => {
     // the room, away from it.
     const o = game.scenes.offsetOf('physics-lab')!;
     game.state.player.position = [o[0] + 1, 0, o[2]];
-    game.npcs.lectureAt('teacher', 'physics-lab/tower');
+    game.npcs.lectureAt('teacher', 'pendulum-bay/tower');
     const view = game.npcs.view('teacher')!;
     for (let i = 0; i < 60 * 25; i++) {
       frame();
@@ -298,6 +301,42 @@ describe('when the game makes which sound, and where (SoundCues)', () => {
       { id: sound, at: [1, 0.5, -2], delay: 0, gain: 0.25 },
       { id: sound, at: [1, 0.5, -2], delay: 0, gain: 1.3 }, // the hardest, no louder
     ]);
+  });
+
+  it('a part slid into an end of its track clanks as its material, louder the faster; slow, a soft knock', async () => {
+    const { game, played, frame } = await heard();
+    await game.newGame('researcher-male');
+    await game.scenes.load('physics-lab');
+    // The air track's pieces (Phase N2), taken from their cabinets' stock and put down: the metal
+    // glider, the plastic light gate A.
+    for (const id of ['physics-lab/newton-glider', 'physics-lab/newton-gate-a']) {
+      takeFromShelf(game, id);
+      game.interaction.drop();
+    }
+    const glider = game.world.entity('physics-lab/newton-glider');
+    const gate = game.world.entity('physics-lab/newton-gate-a');
+    expect(glider?.item.visual.material).toBe('metal');
+    expect(gate?.item.visual.material).toBe('plastic');
+    frame();
+    played.length = 0;
+    const hit = (entityId: string, handleId: string, speed: number) =>
+      game.events.publish('HandleHitLimit', { entityId, handleId, speed, position: [1, 1, 2] });
+    hit(glider?.id ?? '', 'draw', 0.6);
+    hit(glider?.id ?? '', 'draw', 1.2);
+    hit(glider?.id ?? '', 'draw', 30); // a flick: no louder than the loudest
+    hit(gate?.id ?? '', 'slide', 0.9);
+    hit(glider?.id ?? '', 'draw', 0.3);
+    const impacts = rawBank.impacts as Record<string, string>;
+    expect(played.map((p) => p.id)).toEqual([
+      impacts.metal,
+      impacts.metal,
+      impacts.metal,
+      impacts.plastic,
+      impacts.rubber,
+    ]);
+    const gains = [0.8, 1.6, 1.6, 1.2, 0.375];
+    played.forEach((p, i) => expect(p.gain).toBeCloseTo(gains[i] ?? 0, 9));
+    expect(played[0]?.at).toEqual([1, 1, 2]);
   });
 
   it('a run starting beeps at its station, once the scene has settled', async () => {

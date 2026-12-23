@@ -12,12 +12,15 @@ vi.stubGlobal(
 
 let queue = new Map<number, FrameRequestCallback>();
 let nextId = 0;
+let now = 0;
+/** A 60 Hz screen. */
 function frames(n: number) {
   act(() => {
     for (let i = 0; i < n; i++) {
       const due = [...queue.values()];
       queue = new Map();
-      for (const cb of due) cb(performance.now());
+      now = Math.max(now, performance.now()) + 1000 / 60;
+      for (const cb of due) cb(now);
     }
   });
 }

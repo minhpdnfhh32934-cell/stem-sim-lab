@@ -214,6 +214,25 @@
   --bio3d-foliage: #56614f;
   --bio3d-foliage-2: #4f5b4b;
   --bio3d-bark: #74665b;
+  /* Things drawn into the physics lessons' real places (#454): painted steel, print on a ruler,
+     a timer's digits, a magnet's copper coil, a hand without its picture. The same in both
+     themes, since the photo behind them is. */
+  --place-paint: #b5301f;
+  --place-paint-yellow: #f2c94c;
+  --place-paint-white: #fffdf3;
+  --place-steel: #e4e6e6;
+  --place-ink: #1c1e21;
+  --place-ruler: #f3ead0;
+  --place-digits: #ff3b2f;
+  --place-coil: #b4622e;
+  --place-skin: #d9a487;
+  --place-deck: #8b5b31;
+  --place-ball: #a85b27;
+  --place-carton: #b9864f;
+  --place-tape: #dfc98d;
+  --place-label: #f5f2e9;
+  --place-water: #3d86a3;
+  --place-brass: #b08a45;
   /* Spindle fibres (light steel) and the dark theme's rim-light tint of the 3D stage. */
   --m3d-spindle: #8d99ab;
   --m3d-rim-tint: var(--subject-biology);
@@ -359,4 +378,11 @@
 :root[data-motion='reduce'] {
   --dur-fast: 0ms;
   --dur-med: 0ms;
+}
+
+/* A slow computer: blurring what moves behind the floating panels cost a third of the frames of a
+   playing lesson without a graphics card (#481), so they are solid there. */
+:root[data-glass='solid'] {
+  --glass-bg: var(--bg-panel);
+  --glass-blur: none;
 }

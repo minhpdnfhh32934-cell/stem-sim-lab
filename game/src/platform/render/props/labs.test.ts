@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PROPS } from '../../../gameplay/props';
 import { FINISHES } from '../palette';
 import { PROP_BUILDERS } from './index';
-import { LAB_PROPS } from './labs';
+import { LAB_PROPS, RING_BAND } from './labs';
 import type { PropPart } from './parts';
 import { bounds, EPSILON, expectProp, triangles } from './testing';
 
@@ -30,7 +30,9 @@ const SHIPPED = [
   ['refrigerator', 'box', [0.7, 1.8, 0.7], 120], // bio-refrigerator
   ['plant-shelf', 'box', [1.4, 1.8, 0.45], 900], // bio-plant-shelf
   ['fume-hood', 'box', [1.5, 2.2, 0.8], 500], // fume-hood
+  ['ring-desk', 'box', [16, 0.9, 8], 700], // ring-desk: the Physics Lab's O (one copy, 4 layers)
   ['light-switch', 'box', [0.086, 0.086, 0.016], 40], // lab-light-switch
+  ['call-teacher-button', 'box', [0.14, 0.18, 0.024], 260], // call-teacher-button
 ] as const;
 
 const finish = (parts: readonly PropPart[], name: PropPart['finish']) => {
@@ -260,5 +262,52 @@ describe('laboratory props', () => {
       }
     }
     expect(bounds(finish(parts, 'steel')).max.y).toBeCloseTo(h / 2, 6); // the exhaust collar
+  });
+  // N8 ring desk (Phú 2026-12-11): the O-desk is one piece. Its worktop is the box's top all round
+  // the band (every 5 cm, at its outer edge, middle and inner edge), open only over its middle
+  // (2026-12-12: its west way in closed); each layer is one piece round the ring, no box whose bevel
+  // (High) would draw a seam.
+  it('draw the O-desk as one piece: its top unbroken all round the band, open only over its middle', () => {
+    const [w, h, d] = [16, 0.9, 8];
+    const parts = LAB_PROPS['ring-desk']([w, h, d]);
+    const holes: string[] = [];
+    for (const across of [0.03, RING_BAND / 2, RING_BAND - 0.03]) {
+      const [x0, x1, z0, z1] = [-w / 2 + across, w / 2 - across, -d / 2 + across, d / 2 - across];
+      const spots: [number, number][] = [];
+      for (let x = x0; x <= x1; x += 0.05) spots.push([x, z0], [x, z1]);
+      for (let z = z0; z <= z1; z += 0.05) {
+        spots.push([x1, z], [x0, z]);
+      }
+      for (const [x, z] of spots) {
+        const top = topAt(parts, x, z);
+        if (top?.finish !== 'body' || Math.abs(top.y - h / 2) > EPSILON) holes.push(`${x},${z}`);
+      }
+    }
+    expect(holes).toEqual([]);
+    expect(topAt(parts, -w / 2 + RING_BAND / 2, 0)?.finish).toBe('body'); // where the way in was
+    expect(topAt(parts, 0, 0)).toBeNull(); // the middle of the O
+    for (const { finish: name, geometry } of parts) {
+      const pieces = geometry.userData.pieces as { type: string }[];
+      expect(
+        pieces.map((p) => p.type),
+        name,
+      ).toEqual([name === 'body' ? 'ExtrudeGeometry' : 'BufferGeometry']);
+    }
+    // The layers under the worktop are walls alone: no cap hidden under the top to be drawn anyway
+    // (2026-12-11: ~30 ms a frame on the e2e's software renderer at a ring bench).
+    for (const { finish: name, geometry } of parts.filter((p) => p.finish !== 'body')) {
+      const normal = geometry.getAttribute('normal');
+      for (let i = 0; i < normal.count; i++)
+        expect(Math.abs(normal.getY(i)), name).toBeLessThan(1e-6);
+      // Each wall faces away from the band: the outer edge's out, the middle's in (2026-12-12).
+      const position = geometry.getAttribute('position');
+      for (let i = 0; i < position.count; i++) {
+        const [x, z] = [position.getX(i), position.getZ(i)];
+        const inner =
+          Math.abs(x) < w / 2 - RING_BAND + 0.1 && Math.abs(z) < d / 2 - RING_BAND + 0.1;
+        const out = normal.getX(i) * x + normal.getZ(i) * z;
+        expect(inner ? out < 0 : out > 0, `${name} wall at ${x},${z}`).toBe(true);
+      }
+    }
   });
 });

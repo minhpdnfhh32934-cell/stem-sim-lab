@@ -1,4 +1,8 @@
-import type { ExperimentDefinition, TopicDefinition } from '../simulation/experiment';
+import {
+  type ExperimentDefinition,
+  experimentStatusIn,
+  type TopicDefinition,
+} from '../simulation/experiment';
 import type { Content } from './content';
 import type { ProgressionState } from './GameState';
 
@@ -33,12 +37,16 @@ export interface ProgressSummary {
   readonly next: { experiment: ExperimentDefinition; topic: TopicDefinition } | null;
 }
 
-type ContentPart = Pick<Content, 'experiments' | 'topics' | 'tasks'>;
+type ContentPart = Pick<Content, 'laboratories' | 'experiments' | 'topics' | 'tasks'>;
+
+/** The subjects that have a laboratory in this game, in the board's order. */
+export const subjectsOf = (content: Pick<Content, 'laboratories'>): Subject[] =>
+  SUBJECTS.filter((subject) => content.laboratories.all().some((l) => l.type === subject));
 
 export function progressSummary(content: ContentPart, progress: ProgressionState): ProgressSummary {
   const done = new Set(progress.completedExperiments);
   const experiments = content.experiments.all();
-  const subjects = SUBJECTS.map((subject) => {
+  const subjects = subjectsOf(content).map((subject) => {
     const of = experiments.filter((e) => e.category === subject);
     return { subject, done: of.filter((e) => done.has(e.id)).length, total: of.length };
   });
@@ -47,7 +55,9 @@ export function progressSummary(content: ContentPart, progress: ProgressionState
   const topicsStarted = topics.filter((t) => t.experiments.some((id) => done.has(id))).length;
   let next: ProgressSummary['next'] = null;
   for (const topic of topics) {
-    const id = topic.experiments.find((e) => !done.has(e));
+    const id = topic.experiments.find(
+      (e) => !done.has(e) && experimentStatusIn(topics, e) === 'open',
+    );
     const experiment = id === undefined ? undefined : content.experiments.tryGet(id);
     if (experiment) {
       next = { experiment, topic };

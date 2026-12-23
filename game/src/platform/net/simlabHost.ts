@@ -30,12 +30,63 @@ function host(): SimlabRooms | null {
   }
 }
 
+/** What the player's hands ask for, read by SimLab from the camera (src/input/hand/play.ts). */
+export interface HandPlay {
+  /** 1 forward, 0 standing or turning on the spot (hands never step back: the S key and the gamepad do). */
+  readonly walk: number;
+  readonly run: boolean;
+  /** Turning, walking or on the spot: < 0 left, > 0 right, 0 straight on (× `TURN_RATE` in handInput.ts). */
+  readonly turn: number;
+  /** How far an open hand has drawn the view since the start, in widths and heights of reach. */
+  readonly lookX: number;
+  readonly lookY: number;
+  /** How much of `lookY` is taken back if the arm turns out to be on its way down to rest. */
+  readonly fall: number;
+  /** Fists closed since the start: each is one press of "use". */
+  readonly uses: number;
+  /** Cumulative use id for each hand, so the game can keep fist ownership separate. */
+  readonly usesByHand: readonly [number, number];
+  /** Each hand whose fist is still current; an unseen or low hand expires after SAME_WALK. */
+  readonly closed: readonly boolean[];
+  /** For each hand, the last use id seen to open without a swing; one only lost from sight has not opened. */
+  readonly opened: readonly [number, number];
+  /** Swings of a fist since the start: forward (a throw), quickly up (a jump). */
+  readonly throws: number;
+  readonly jumps: number;
+  /** Sideways swings of a fist: to the right less to the left, one hotbar slot each. */
+  readonly items: number;
+  /**
+   * Over a panel only (`play('panel')`): where one hand points on the view, 0..1 from its top-left
+   * corner, and whether it is closed (handCursor.ts). A pointer, never a joint or a picture.
+   */
+  readonly cursor: {
+    readonly x: number;
+    readonly y: number;
+    readonly pressed: boolean;
+    readonly revision?: number;
+  } | null;
+}
+
+/** SimLab's hand control by camera: the game never sees the camera, only what the hands ask. */
+export interface SimlabHand {
+  start(): void;
+  stop(): void;
+  on(): boolean;
+  /**
+   * `shows`: the world, which heeds the hands; or a panel over it, or a menu, which do not (a panel
+   * gets the hand's pointer instead).
+   */
+  play(shows: 'world' | 'panel' | 'menu'): HandPlay | null;
+}
+
 /** What SimLab puts on its window for the way back (`window.simlabGame`). */
 export interface SimlabGame {
   /** Closes the game and shows SimLab again. */
   back(): void;
   /** SimLab's Android copy (#402): its APK leaves the trailer out. */
   readonly android?: boolean;
+  /** Hand control by camera, where SimLab offers it (not on Android). */
+  readonly hand?: SimlabHand | null;
 }
 
 /** SimLab's way back, or null outside SimLab (or when SimLab did not give one). */

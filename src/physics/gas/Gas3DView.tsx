@@ -7,6 +7,7 @@ import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
+import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { prefersReducedMotion } from '@/ui/three/availability';
 import { L } from './card';
@@ -44,6 +45,7 @@ export function Gas3DView({ top }: { top: ReactNode }) {
   return (
     <Bio3DView
       lesson="idealGas"
+      className="phys3d"
       scene={{
         build: (kit: SceneKit) => buildGasScene(kit, { cylinders, texts }),
         buildKey: JSON.stringify([s1, s2, locale]),
@@ -53,6 +55,7 @@ export function Gas3DView({ top }: { top: ReactNode }) {
       }}
       top={top}
       caption={Lz(CAPTION)}
+      captionSummary={<PhysicsCaptionSummary />}
     />
   );
 }

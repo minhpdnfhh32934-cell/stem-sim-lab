@@ -1,47 +1,71 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import {
+  aimAtBox,
+  ballBack,
+  LAUNCHER_HAND,
+  LAUNCHER_ID,
+  LAUNCHER_TAPE,
+  launcherStates,
+  loadBall,
+  pullCord,
+  switchOff,
+  TOWER_HAND,
+  TOWER_ID,
+  TOWER_TIMER,
+  towerStates,
+  turnTape,
+  turnTimer,
+} from './byHand';
+import {
   Aim,
   approach,
-  AT_DESK,
-  AT_MONITOR,
-  BAY,
   continueFrom,
-  dial,
   expectDebug,
   expectStation,
   exportRun,
+  fallTime,
   freeMouse,
   labSave,
+  menuContinue,
   openResults,
-  PENDULUM_TARGETS as P,
-  pendulumPeriod30,
-  PROJECTILE_TARGETS as T,
   projectileTheory,
-  RANGE,
   readCsv,
   shot,
-  use,
   type Vec3,
-  menuContinue,
 } from './support';
+import { LAUNCHER } from './station';
 
-// Phase 6C.4 in the real app, reached by Continue: at each station the instrument's resolution d
-// is set with its desk dial, a run read at d = 0.1, the same run again at d = 0.001. The results
-// panel shows each run's reading, d, u = d/√12 and d/2 with what they leave out; the records keep
-// their own d; a comparison shows each run's own reading and u; the CSVs carry the same samples
-// with each run's own measurement lines; a reload and Continue bring the dial back and the runs
-// (the run history, P2b), and a new run is numbered after them.
-// Rendering is software WebGL.
+// Phase 6C.4 in the real app, reached by Continue, by hand since Phase N3 (the desks are gone): at
+// each station, Continued from a save of it assembled by hand (the entity states an assembly keeps:
+// e2e/byHand.ts), the instrument's resolution d is turned on the instrument itself, a run read at
+// d = 0.1, the same run again at d = 0.001 — the projectile's range by the tape hooked on the
+// launcher's foot (the camera at its side films the flight: its samples, graphs and CSV), a fall
+// time by the timer by the free-fall tower (the motion sensor under its head logs the fall). F on
+// the instrument turns its range up through d's presets and round (0.01 → 0.1 → 0.001); E on it
+// reads the results. RUN is the launcher's cord pulled (E on it) / the electromagnet switched off;
+// the launcher's next run starts with the next ball from the cart loaded (no RESET by hand), the
+// tower's with the ball put back on the electromagnet. The results panel shows each run's reading,
+// d, u = d/√12 and d/2 with what they leave out; the records keep their own d; a comparison shows
+// each run's own reading and u; the CSVs carry the same samples with each run's own measurement
+// lines; a reload and Continue bring the instrument's setting back and the runs (the run history,
+// P2b), and a new run is numbered after them. Since Phase N11 both stations are in Kinematics: the
+// launcher on its launch pad, the tower on its floor bay (e2e/station.ts, byHand's LAUNCHER_HAND and
+// TOWER_HAND).
 
-/** At the projectile desk, a ball loaded, the defaults v₀ 8 m/s, θ 45°, Earth, d 0.01 m. */
-const RANGE_SAVE = labSave([AT_DESK.x, 0, AT_DESK.z], T.dialResolution, {
-  [`${RANGE}/launcher`]: { loaded: `${RANGE}/ball-2` },
-});
-/** The cart's first ball (ball-2 is the one loaded and shot). */
-const BALL_1: Vec3 = [-3.85, 0.83, 9.5];
-/** East of the pendulum desk: dials, RUN, RESET and the results monitor within reach. */
-const BAY_STAND: Vec3 = [3.6, 0, -8.7];
-const BAY_SAVE = labSave(BAY_STAND, P.run, { [`${BAY}/pendulum`]: { 'param.angle': 30 } });
+/** Before the launcher, facing it: the tape on its foot, the camera at its side, ball-2 loaded. */
+const RANGE_SAVE = labSave(
+  [LAUNCHER_HAND.stand.x, 0, LAUNCHER_HAND.stand.z],
+  LAUNCHER_HAND.launcher,
+  launcherStates({ camera: true }),
+);
+/** The cart's first and last balls (ball-2, the middle one, is loaded in the save and shot first). */
+const [BALL_1, , BALL_3] = LAUNCHER_HAND.balls as [Vec3, Vec3, Vec3];
+/** Before the free-fall tower assembled by hand (h 1.5 m, Earth, d 0.01 s), the motion sensor on. */
+const TOWER_SAVE = labSave(
+  [TOWER_HAND.stand.x, 0, TOWER_HAND.stand.z],
+  TOWER_HAND.timer,
+  towerStates({ sensor: true }),
+);
 
 /** A value's reading at d = 10⁻ᵏ, from its decimal rounding (the test's own reference). */
 function expectedReading(value: number, places: number): string {
@@ -73,14 +97,31 @@ async function reloadAndContinue(page: Page, aim: Aim) {
   await aim.sync();
 }
 
+/**
+ * The instrument's prompt says what each key does — E reads the results, F turns its range up
+ * (the by-hand form of the desk dial saying what it sets) — then F `times` (byHand turnTape /
+ * turnTimer: approach, aim, 'Turn the' checked, each press read in its own frame).
+ */
+async function turnUp(page: Page, aim: Aim, which: 'tape' | 'timer', times: number) {
+  const stand = which === 'tape' ? LAUNCHER_HAND.stand : TOWER_HAND.stand;
+  await approach(page, aim, stand.x, stand.z);
+  await aimAtBox(page, aim, which === 'tape' ? LAUNCHER_TAPE : TOWER_TIMER, 'turn-up', {
+    ...(which === 'tape' && { slide: 0 }),
+  });
+  await expectDebug(page, 'Focus', which === 'tape' ? LAUNCHER_TAPE : TOWER_TIMER);
+  await expect(page.locator('.hud-prompt')).toContainText(/Read the results.*Turn the .+ up/);
+  if (which === 'tape') await turnTape(page, aim, 'g', times);
+  else await turnTimer(page, aim, 'g', times);
+}
+
 test('projectile: the range read by a tape at 0.1 m and 0.001 m; one flight, two readings', async ({
   page,
 }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(600_000); // two trips to the cart and back at a few frames a second
   const errors = await continueFrom(page, RANGE_SAVE);
   const aim = new Aim(page);
   await aim.sync();
-  const launcher = `${RANGE}/launcher`;
+  const launcher = LAUNCHER_ID;
   const theory = projectileTheory(8, 45, 9.81);
   const fine = expectedReading(theory.range, 3);
   const coarse = expectedReading(theory.range, 1);
@@ -88,36 +129,46 @@ test('projectile: the range read by a tape at 0.1 m and 0.001 m; one flight, two
     page,
     launcher,
     'configured velocity=8 angle=45 gravity=9.81 resolution=0.01 ',
+    30_000,
   );
 
-  // Run 1 with the tape at 0.1 m (E: 0.01 → 0.1); the dial says what it sets.
-  await use(page, aim, T.dialResolution, `${RANGE}/dial-resolution`, 'Raise tape resolution d');
+  // Run 1 with the tape at 0.1 m (F: 0.01 → 0.1); its prompt says what each key does. The cord
+  // pulled: RUN.
+  await turnUp(page, aim, 'tape', 1);
   await expectStation(
     page,
     launcher,
     'configured velocity=8 angle=45 gravity=9.81 resolution=0.1 ',
   );
-  await use(page, aim, T.run, `${RANGE}/button-run`, 'RUN');
-  await expectStation(page, launcher, `completed .* range=${theory.range.toFixed(3)} `);
+  await pullCord(page, aim);
+  await expectStation(page, launcher, `completed .* range=${theory.range.toFixed(3)} `, 30_000);
 
-  // Run 2: the same shot with the tape at 0.001 m (F twice), RESET, RUN.
-  await dial(page, aim, T.dialResolution, `${RANGE}/dial-resolution`, 'f', 2);
+  // Run 2: the same shot with the tape at 0.001 m (F once more: 0.1 → 0.001, the range switch goes
+  // round). By hand no RESET button: the next ball from the cart loaded is the next run's (the
+  // last run kept in the history, no current run), then the cord pulled: RUN.
+  await turnUp(page, aim, 'tape', 1);
   await expectStation(
     page,
     launcher,
     'completed velocity=8 angle=45 gravity=9.81 resolution=0.001 ',
   );
-  await use(page, aim, T.reset, `${RANGE}/button-reset`, 'RESET');
-  await use(page, aim, T.run, `${RANGE}/button-run`, 'RUN');
+  await loadBall(page, aim, LAUNCHER.piece('ball-1'), BALL_1);
+  await expectStation(
+    page,
+    launcher,
+    'configured velocity=8 angle=45 gravity=9.81 resolution=0.001 ',
+  );
+  await pullCord(page, aim);
   await expectStation(
     page,
     launcher,
     `completed .*resolution=0.001 .* range=${theory.range.toFixed(3)} `,
+    30_000,
   );
 
-  // The current run: theory, simulated (unrounded to 3 decimals), then the tape's reading.
-  await approach(page, aim, AT_MONITOR.x, AT_MONITOR.z);
-  const panel = await openResults(page, aim, T.monitor, `${RANGE}/monitor`);
+  // The current run: theory, simulated (unrounded to 3 decimals), then the tape's reading. The
+  // tape is read where it hangs, on the launcher's foot (E on it), in place of the wall monitor.
+  const panel = await openResults(page, aim, LAUNCHER_HAND.tape, LAUNCHER_TAPE);
   await expect(panel.locator('h2')).toContainText('run 2 (completed)');
   await expect(
     panel.locator('table.results-table').first().locator('tr').first().locator('th'),
@@ -139,7 +190,7 @@ test('projectile: the range read by a tape at 0.1 m and 0.001 m; one flight, two
   }
   await shot(page, 'measurement-1-projectile-run-2');
 
-  // Run 1 alone: its own d and reading, while the dial reads 0.001 m.
+  // Run 1 alone: its own d and reading, while the tape reads 0.001 m.
   await freeMouse(page);
   await panel.getByRole('checkbox', { name: 'Select run 1' }).check();
   await expect(panel.locator('h2')).toContainText('run 1 (completed)');
@@ -205,26 +256,25 @@ test('projectile: the range read by a tape at 0.1 m and 0.001 m; one flight, two
   );
   expect((await exportRun(page, panel, 1)).text).toBe(one.text);
 
-  // Reload and Continue: the tape's setting was saved, and the runs were kept (the run history):
-  // a new shot is #3, listed first, above the two from before.
+  // Reload and Continue: the tape's setting was saved (nothing loaded: ball-1 flew), and the runs
+  // were kept (the run history): a new shot with the cart's last ball is #3, listed first, above
+  // the two from before.
   await reloadAndContinue(page, aim);
-  await expectStation(page, launcher, 'idle velocity=8 angle=45 gravity=9.81 resolution=0.001 ');
-  await approach(page, aim, AT_DESK.x, AT_DESK.z);
-  await approach(page, aim, -3.6, 10.4);
-  await use(page, aim, BALL_1, `${RANGE}/ball-1`, 'Grab');
-  await expectDebug(page, 'Holding', `${RANGE}/ball-1`);
-  await approach(page, aim, -2.1, 11.75);
-  await use(page, aim, T.launcher, `${RANGE}/launcher`, 'Load into the launcher');
+  await expectStation(
+    page,
+    launcher,
+    'idle velocity=8 angle=45 gravity=9.81 resolution=0.001 ',
+    30_000,
+  );
+  await loadBall(page, aim, LAUNCHER.piece('ball-3'), BALL_3);
   await expectStation(
     page,
     launcher,
     'configured velocity=8 angle=45 gravity=9.81 resolution=0.001 ',
   );
-  await approach(page, aim, AT_DESK.x, AT_DESK.z);
-  await use(page, aim, T.run, `${RANGE}/button-run`, 'RUN');
-  await expectStation(page, launcher, `completed .* range=${theory.range.toFixed(3)} `);
-  await approach(page, aim, AT_MONITOR.x, AT_MONITOR.z);
-  const again = await openResults(page, aim, T.monitor, `${RANGE}/monitor`);
+  await pullCord(page, aim);
+  await expectStation(page, launcher, `completed .* range=${theory.range.toFixed(3)} `, 30_000);
+  const again = await openResults(page, aim, LAUNCHER_HAND.tape, LAUNCHER_TAPE);
   const rows = again.locator('li.results-run[data-run]');
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toContainText('#3 · v₀ 8 m/s · θ 45 ° · g Earth · d 0.001 m');
@@ -234,58 +284,61 @@ test('projectile: the range read by a tape at 0.1 m and 0.001 m; one flight, two
   expect(errors).toEqual([]);
 });
 
-test('pendulum: the period read by a timer at 0.1 s and 0.001 s; one swing, two readings', async ({
+test('free fall: the fall time read by a timer at 0.1 s and 0.001 s; one drop, two readings', async ({
   page,
 }) => {
   test.setTimeout(300_000);
-  const errors = await continueFrom(page, BAY_SAVE);
+  const errors = await continueFrom(page, TOWER_SAVE);
   const aim = new Aim(page);
   await aim.sync();
-  const pendulum = `${BAY}/pendulum`;
-  const period = pendulumPeriod30(1, 9.81);
-  const smallAngle = 2 * Math.PI * Math.sqrt(1 / 9.81);
-  const fine = expectedReading(period, 3);
-  const coarse = expectedReading(period, 1);
-  await expectStation(page, pendulum, 'configured length=1 angle=30 gravity=9.81 resolution=0.01 ');
+  const t = fallTime(1.5, 9.81);
+  const v = Math.sqrt(2 * 9.81 * 1.5);
+  const fine = expectedReading(t, 3);
+  const coarse = expectedReading(t, 1);
+  await expectStation(page, TOWER_ID, 'configured height=1.5 gravity=9.81 resolution=0.01 ');
 
-  // Run 1 with the timer at 0.1 s, run 2 at 0.001 s: the same swing (L 1 m, θ₀ 30°, Earth).
-  await use(page, aim, P.dialResolution, `${BAY}/dial-resolution`, 'Raise timer resolution d');
-  await expectStation(page, pendulum, 'configured length=1 angle=30 gravity=9.81 resolution=0.1 ');
-  await use(page, aim, P.run, `${BAY}/button-run`, 'RUN');
-  await expectStation(page, pendulum, `completed .* period=${period.toFixed(3)} `);
-  await dial(page, aim, P.dialResolution, `${BAY}/dial-resolution`, 'f', 2);
-  await use(page, aim, P.reset, `${BAY}/button-reset`, 'RESET');
-  await use(page, aim, P.run, `${BAY}/button-run`, 'RUN');
-  await expectStation(
-    page,
-    pendulum,
-    `completed .*resolution=0.001 .* period=${period.toFixed(3)} `,
-  );
+  // Run 1 with the timer at 0.1 s (F: 0.01 → 0.1), the electromagnet switched off: RUN.
+  await turnUp(page, aim, 'timer', 1);
+  await expectStation(page, TOWER_ID, 'configured height=1.5 gravity=9.81 resolution=0.1 ');
+  await switchOff(page, aim, 1.5);
+  await expectStation(page, TOWER_ID, `completed .* fall-time=${t.toFixed(3)} `);
 
-  // The current run: both theories kept apart, one simulated period, one timer reading.
-  const panel = await openResults(page, aim, P.monitor, `${BAY}/monitor`);
+  // Run 2 at 0.001 s (F once more: the range switch goes round): the same drop (h 1.5 m, Earth),
+  // the ball put back on the electromagnet (RESET by hand) and let go again.
+  await turnUp(page, aim, 'timer', 1);
+  await expectStation(page, TOWER_ID, 'completed height=1.5 gravity=9.81 resolution=0.001 ');
+  await ballBack(page, aim, 1.5);
+  await expectStation(page, TOWER_ID, 'configured height=1.5 gravity=9.81 resolution=0.001 ');
+  await switchOff(page, aim, 1.5);
+  await expectStation(page, TOWER_ID, `completed .*resolution=0.001 .* fall-time=${t.toFixed(3)} `);
+
+  // The current run: theory and simulated for both results, one timer reading of the fall time.
+  // The timer is read where it stands, by the tower's foot (E on it), in place of the wall monitor.
+  const panel = await openResults(page, aim, TOWER_HAND.timer, TOWER_TIMER);
   await expect(panel.locator('h2')).toContainText('run 2 (completed)');
-  const small = panel.locator('tr[data-result="period-small-angle"]');
-  const exact = panel.locator('tr[data-result="period"]');
-  await expect(small.locator('.theory')).toHaveText(`${smallAngle.toFixed(3)} s`);
-  await expect(exact.locator('.theory')).toHaveText(`${period.toFixed(3)} s`);
-  await expect(small.locator('.measured')).toHaveText(`${period.toFixed(3)} s`);
-  await expect(exact.locator('.measured')).toHaveText(`${period.toFixed(3)} s`);
+  const time = panel.locator('tr[data-result="fall-time"]');
+  const impact = panel.locator('tr[data-result="impact-velocity"]');
+  await expect(time.locator('.theory')).toHaveText(`${t.toFixed(3)} s`);
+  await expect(time.locator('.measured')).toHaveText(`${t.toFixed(3)} s`);
+  await expect(impact.locator('.theory')).toHaveText(`−${v.toFixed(3)} m/s`);
+  await expect(impact.locator('.measured')).toHaveText(`−${v.toFixed(3)} m/s`);
   await expect(panel.locator('table.results-reading')).toHaveCount(1);
   await expect(panel.locator('.results-main h3')).toHaveText(
-    'Period T, read with: Timer (period mode)',
+    'Fall time t, read with: Timer (light gates)',
   );
-  await expectReading(panel, 'period', [`${fine} s`, '0.001 s', '0.00029 s', '0.0005 s']);
+  await expectReading(panel, 'fall-time', [`${fine} s`, '0.001 s', '0.00029 s', '0.0005 s']);
   await expect(panel.locator('.results-main .results-note').first()).toContainText(
     "a person's reaction time with a stopwatch",
   );
-  await shot(page, 'measurement-4-pendulum-run-2');
+  await shot(page, 'measurement-4-free-fall-run-2');
 
-  // Run 1 alone, then both compared: each run's own d, reading and u; the same swing.
+  // Run 1 alone, then both compared: each run's own d, reading and u; the same drop.
   await freeMouse(page);
   await panel.getByRole('checkbox', { name: 'Select run 1' }).check();
   await expect(panel.locator('h2')).toContainText('run 1 (completed)');
-  await expectReading(panel, 'period', [`${coarse} s`, '0.1 s', '0.029 s', '0.05 s']);
+  await expect(panel.locator('.results-params dd').nth(2)).toHaveText('0.1 s');
+  await expectReading(panel, 'fall-time', [`${coarse} s`, '0.1 s', '0.029 s', '0.05 s']);
+  await expect(panel.locator('.results-recorded')).toContainText('d 0.001 s');
   await panel.getByRole('checkbox', { name: 'Select run 2' }).check();
   await expect(panel.locator('h2')).toContainText('comparing runs #1, #2');
   const table = panel.locator('table.results-compare');
@@ -293,58 +346,72 @@ test('pendulum: the period read by a timer at 0.1 s and 0.001 s; one swing, two 
     '0.1 s',
     '0.001 s',
   ]);
-  const readings = table.locator('tr[data-reading="period"] td');
+  const readings = table.locator('tr[data-reading="fall-time"] td');
   await expect(readings.locator('.reading')).toHaveText([`${coarse} s`, `${fine} s`]);
   await expect(readings.locator('.uncertainty')).toHaveText(['u 0.029 s', 'u 0.00029 s']);
   await expect(panel.locator('.results-legend')).toContainText('#1 · d 0.1 s');
-  const angle = panel.locator('svg[data-compare="angle-time"]');
+  await expect(panel.locator('.results-legend')).toContainText('#2 · d 0.001 s');
+  const height = panel.locator('svg[data-compare="height-time"]');
   const points = (run: number) =>
-    angle.locator(`polyline[data-run="${run}"]`).getAttribute('points');
+    height.locator(`polyline[data-run="${run}"]`).getAttribute('points');
   expect(await points(2)).toBe(await points(1));
-  const marks = angle.locator('line.mark');
+  const marks = height.locator('line.mark');
   expect(await marks.nth(1).getAttribute('data-value')).toBe(
     await marks.nth(0).getAttribute('data-value'),
   );
-  await shot(page, 'measurement-5-pendulum-compare');
+  await shot(page, 'measurement-5-free-fall-compare');
   await page.setViewportSize({ width: 1699, height: 935 });
-  await shot(page, 'measurement-5b-pendulum-compare-1699x935');
+  await shot(page, 'measurement-5b-free-fall-compare-1699x935');
   await page.setViewportSize({ width: 1280, height: 720 });
 
-  // The CSVs: identical samples and period; each run's own resolution, reading and u.
-  const a = readCsv((await exportRun(page, panel, 1)).text);
-  const b = readCsv((await exportRun(page, panel, 2)).text);
+  // The CSVs: identical samples and fall time; each run's own resolution, reading and u.
+  const one = await exportRun(page, panel, 1);
+  const two = await exportRun(page, panel, 2);
+  expect([one.name, two.name]).toEqual([
+    'simlab-free-fall-run-001.csv',
+    'simlab-free-fall-run-002.csv',
+  ]);
+  const a = readCsv(one.text);
+  const b = readCsv(two.text);
+  expect(b.header).toEqual(['time_s', 'height_m', 'velocity_m_s', 'acceleration_m_s2']);
   expect(b.header).toEqual(a.header);
   expect(b.rows).toEqual(a.rows);
-  expect(a.rows.at(-1)?.[0]).toBeCloseTo(3 * period, 6);
-  const result = (meta: string[]) => meta.find((l) => l.startsWith('# Result period '));
-  expect(result(b.meta)).toBe(result(a.meta));
+  expect(a.rows.at(-1)?.[0]).toBeCloseTo(t, 9);
+  expect(a.rows.at(-1)?.[1]).toBe(0);
+  const result = (meta: string[]) => meta.find((l) => l.startsWith('# Result fall-time '));
+  expect(result(b.meta)).toBe(result(a.meta)); // one simulated fall time, unrounded
+  expect(a.meta).toContain('# Parameter resolution (d) = 0.1 s');
+  expect(b.meta).toContain('# Parameter resolution (d) = 0.001 s');
   expect(a.meta).toContain(
-    `# Measurement period (Period T) by Timer (period mode): reading = ${coarse} s ` +
+    `# Measurement fall-time (Fall time t) by Timer (light gates): reading = ${coarse} s ` +
       'at resolution d = 0.1 s',
   );
+  expect(a.meta).toContain(
+    `# Measurement fall-time: standard uncertainty u = d/√12 = ${0.1 / Math.sqrt(12)} s; ` +
+      'bound d/2 = 0.05 s',
+  );
   expect(b.meta).toContain(
-    `# Measurement period (Period T) by Timer (period mode): reading = ${fine} s ` +
+    `# Measurement fall-time (Fall time t) by Timer (light gates): reading = ${fine} s ` +
       'at resolution d = 0.001 s',
   );
   expect(b.meta).toContain(
-    `# Measurement period: standard uncertainty u = d/√12 = ${0.001 / Math.sqrt(12)} s; ` +
+    `# Measurement fall-time: standard uncertainty u = d/√12 = ${0.001 / Math.sqrt(12)} s; ` +
       'bound d/2 = 0.0005 s',
   );
+  expect((await exportRun(page, panel, 1)).text).toBe(one.text);
 
-  // Reload and Continue: the timer's setting was saved and the runs were kept — a new run is #3.
+  // Reload and Continue: the timer's setting was saved and the runs were kept — a new run (the
+  // electromagnet switched off again) is #3, listed first, above the two from before.
   await reloadAndContinue(page, aim);
-  await expectStation(
-    page,
-    pendulum,
-    'configured length=1 angle=30 gravity=9.81 resolution=0.001 ',
-  );
-  await use(page, aim, P.run, `${BAY}/button-run`, 'RUN');
-  await expectStation(page, pendulum, `completed .* period=${period.toFixed(3)} `);
-  const again = await openResults(page, aim, P.monitor, `${BAY}/monitor`);
+  await expectStation(page, TOWER_ID, 'configured height=1.5 gravity=9.81 resolution=0.001 ');
+  await switchOff(page, aim, 1.5);
+  await expectStation(page, TOWER_ID, `completed .* fall-time=${t.toFixed(3)} `);
+  const again = await openResults(page, aim, TOWER_HAND.timer, TOWER_TIMER);
   const rows = again.locator('li.results-run[data-run]');
   await expect(rows).toHaveCount(3);
-  await expect(rows.nth(0)).toContainText('#3 · L 1 m · θ₀ 30 ° · g Earth · d 0.001 s');
-  await expect(rows.nth(2)).toContainText('#1 · L 1 m · θ₀ 30 ° · g Earth · d 0.1 s');
-  await expectReading(again, 'period', [`${fine} s`, '0.001 s', '0.00029 s', '0.0005 s']);
+  await expect(rows.nth(0)).toContainText('#3 · h 1.5 m · g Earth · d 0.001 s');
+  await expect(rows.nth(1)).toContainText('#2 · h 1.5 m · g Earth · d 0.001 s');
+  await expect(rows.nth(2)).toContainText('#1 · h 1.5 m · g Earth · d 0.1 s');
+  await expectReading(again, 'fall-time', [`${fine} s`, '0.001 s', '0.00029 s', '0.0005 s']);
   expect(errors).toEqual([]);
 });

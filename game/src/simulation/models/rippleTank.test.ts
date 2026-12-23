@@ -64,6 +64,59 @@ describe('ripple tank', () => {
     expect(v(20)).toBeLessThan(v(25));
   });
 
+  // Phase N8d: the tank not level (a levelling foot off).
+  describe('set up wrong', () => {
+    const slow = { ...INPUTS, frequency: 10, sourceSeparation: 0.08 };
+    const lambdaOf = (inputs: Record<string, number>) =>
+      model.predict?.(inputs).wavelengthFromMaxima ?? NaN;
+
+    it('is the right tank when the setup inputs are absent or zero', () => {
+      expect(model.predict?.({ ...INPUTS, tilt: 0 })).toEqual(model.predict?.(INPUTS));
+    });
+
+    it('a tilted tank is deeper at the dippers by tilt·0.10 m: longer waves, as hand-worked', () => {
+      // 10 Hz: ω = 2π·10 = 62.83 rad/s, ω² = 3948 (m/s²)². Dispersion ω² = (g·k + (σ/ρ)·k³)·tanh(k·h),
+      // g = 9.81, σ/ρ = 0.0728/998 = 7.294·10⁻⁵ m³/s².
+      // h = 5 mm: k = 283.4 rad/m → (2780 + 1655)·tanh(1.417) = 4435·0.8903 = 3948 ✓, λ = 2π/k = 22.17 mm.
+      expect(lambdaOf(slow)).toBeCloseTo(0.02217, 4);
+      // A slope 0.02 (2 cm over 1 m): h = 5 mm + 0.02·0.10 m = 7 mm. k = 271.6 rad/m →
+      // (2664 + 1461)·tanh(1.901) = 4125·0.9571 = 3948 ✓, λ = 23.13 mm.
+      expect(lambdaOf({ ...slow, tilt: 0.02 })).toBeCloseTo(0.02313, 4);
+      // The other way, h = 3 mm: shorter waves; and it is the same as setting that depth itself.
+      expect(lambdaOf({ ...slow, tilt: -0.02 })).toBeLessThan(lambdaOf(slow));
+      expect(lambdaOf({ ...slow, tilt: -0.02 })).toBeCloseTo(
+        lambdaOf({ ...slow, depth: 0.003 }),
+        12,
+      );
+      // The theory is the water as it stands: v = λ·f follows it.
+      expect(model.predict?.({ ...slow, tilt: 0.02 }).waveSpeed).toBeCloseTo(
+        lambdaOf({ ...slow, tilt: 0.02 }) * 10,
+        12,
+      );
+    });
+
+    it('a tilt of a quarter turn of the foot is a small change (the water 0.06 mm deeper)', () => {
+      // 1 mm a turn over the 0.44 m between the front and back legs: a quarter turn is 0.25 mm,
+      // slope 0.25/440 = 5.7·10⁻⁴, 0.10 m behind the centre: 0.057 mm of depth.
+      const small = 0.00025 / 0.44;
+      const dl = lambdaOf({ ...slow, tilt: small }) - lambdaOf(slow);
+      // The sensitivity near 5 mm is (23.13 − 22.17) mm per 2 mm ≈ 0.48 mm per mm: 0.057 mm → 27 µm.
+      expect(dl).toBeGreaterThan(1e-5);
+      expect(dl).toBeLessThan(5e-5); // under 0.25 % of 22 mm
+    });
+
+    it('refuses a tilt that leaves the dippers in less than 2 mm of water, or a wild slope', () => {
+      const state = new Float64Array(model.variables.length);
+      expect(() => model.init({ ...INPUTS, tilt: -0.04 }, state)).toThrow(/depth/); // 5 − 4 = 1 mm
+      expect(() => model.init({ ...INPUTS, tilt: 0.6 }, state)).toThrow(/tilt/);
+    });
+
+    it('refuses a tilt that is not a number', () => {
+      const state = new Float64Array(model.variables.length);
+      expect(() => model.init({ ...INPUTS, tilt: Number.NaN }, state)).toThrow(/tilt/);
+    });
+  });
+
   it('refuses what it cannot run', () => {
     const state = new Float64Array(model.variables.length);
     expect(() => model.init({ ...INPUTS, frequency: 100 }, state)).toThrow(/frequency/);

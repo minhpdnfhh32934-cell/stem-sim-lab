@@ -18,13 +18,15 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { effectiveTier, usePerfStore } from '@/perf/perfStore';
+import { cancelFrame, requestFrame } from '@/perf/frames';
+import { effectiveTier, loweredByApp, usePerfStore } from '@/perf/perfStore';
 import type { QualityTier } from '@/perf/tiers';
 import { prefersReducedMotion } from './availability';
 import { orbitForKey, tweenCamera, type CameraPose, type Vec3 } from './camera';
-import { NO_INSETS, viewWindow, type Insets } from './frame';
+import { NO_INSETS, type Insets } from './frame';
 import { gpuClass, postFxOverride, rendererString, type GpuClass } from './gpuInfo';
 import { sameInsets } from './insets';
+import { applyHostViewportProjection } from './viewport';
 import { assignLayers, seeAllLayers } from './layers';
 import { createEnvironment, type Environment } from './lighting';
 import { createTapTracker, ndcFromEvent } from './pick';
@@ -33,6 +35,7 @@ import { PostFxGuard, disableTransmission, sceneWantsBloom } from './postfxSuppo
 import type { Quality3D } from './quality3d';
 import { isWebGLRenderer, type RendererFactory, type RendererLike } from './renderer';
 import { StageKeeper, currentTheme } from './stage';
+import { prepareStudio } from './studio';
 
 /** Where the camera goes and how far it may zoom from there. */
 export interface Placement extends CameraPose {
@@ -55,6 +58,8 @@ export interface ThreeHostOptions {
   insets?: () => Insets;
   /** The canvas or the controls over it changed size; `insetsChanged`: the safe area moved. */
   onLayout?: (host: ThreeHost, insetsChanged: boolean) => void;
+  /** Orbit/zoom changed the camera; runs before the requested frame is drawn. */
+  onCameraChange?: (host: ThreeHost) => void;
   /** The renderer could not start, or its GPU context was lost (never retried). */
   onFail: () => void;
   /** A tap (not a drag, not a pinch) on the canvas: the ray under the pointer. */
@@ -70,6 +75,8 @@ export interface ThreeHostOptions {
    * the camera never goes under the ground. Default: free.
    */
   polarLimits?: readonly [number, number];
+  /** The camera never goes below this height (world units), however it orbits or zooms. */
+  floor?: number;
   /** Development builds: registers read-only test hooks; returns their cleanup. */
   debug?: (host: ThreeHost) => () => void;
 }
@@ -82,6 +89,13 @@ export interface QualityInEffect {
   postFx: 'none' | 'full';
   gpu: GpuClass;
 }
+
+type CompileAttempt = { scene: THREE.Scene; postfx: PostFx | null; version: number };
+
+const PROGRAM_COMPILE_TIMEOUT_MS = 2_000;
+const OLD_PICTURE_MS = 150;
+/** Pixels per side once 3D was too slow (`perfStore.coarse`): half as many to fill. */
+export const COARSE_PIXELS = 0.7;
 
 /** Read-only hooks of the 3D views for end-to-end tests (dev builds only). */
 declare global {
@@ -101,18 +115,40 @@ export class ThreeHost {
   /** Frames drawn so far. */
   frames = 0;
   private readonly el: HTMLElement;
-  private readonly env: Environment;
+  /** null: the studio's light is still being made (`studio.ts`); nothing is drawn before it. */
+  private env: Environment | null = null;
   private readonly stage = new StageKeeper();
   private postfx: PostFx | null = null;
+  /** What each scene's programs were compiled for: the chain, or null for the direct path. */
+  private readonly compiled = new WeakMap<THREE.Scene, PostFx | null>();
+  private compiling: CompileAttempt | null = null;
+  private compileTimer: ReturnType<typeof setTimeout> | null = null;
+  private sceneVersion = 0;
   private readonly guard = new PostFxGuard();
   private readonly fov: number;
   private insets: Insets = NO_INSETS;
   private raf = 0;
   private tween: { from: CameraPose; to: Placement; start: number } | null = null;
+  private readonly followedTarget = new THREE.Vector3();
+  private readonly followDelta = new THREE.Vector3();
+  private readonly followPlacement: Placement = {
+    target: [0, 0, 0],
+    position: [0, 0, 0],
+    min: 5,
+    max: 20,
+  };
+  private following = false;
   /** The learner is dragging the camera (orbit or pinch) right now. */
   private held = false;
   private readonly cleanups: (() => void)[] = [];
   private disposed = false;
+  private disposeScene: (() => void) | null = null;
+  /** The scene set last has been drawn. */
+  private drawn = false;
+  /** Frees the scene before it, whose picture is still shown. */
+  private replaced: (() => void) | null = null;
+  private hideTimer: ReturnType<typeof setTimeout> | undefined;
+  private contextLost = false;
   private readonly opts: () => ThreeHostOptions;
 
   /** Throws when the renderer cannot start (no WebGL). */
@@ -124,18 +160,29 @@ export class ThreeHost {
     this.fov = o.fov;
     this.renderer = o.createRenderer({
       antialias: o.quality.antialias,
-      shadows: o.quality.shadows,
+      // A place's sun casts shadows on any real graphics card; without one nothing is drawn.
+      shadows: o.quality.shadows || o.quality.accents,
     });
     this.canvas = this.renderer.domElement;
     this.renderer.localClippingEnabled = true;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, o.quality.pixelRatioCap));
-    this.renderer.setSize(this.width(), this.height());
+    this.fitPixels();
     this.canvas.className = o.canvasClass;
     el.appendChild(this.canvas);
     // Studio lighting for every scene this renderer draws (none with a fake renderer).
-    this.env = o.quality.envMap
-      ? createEnvironment(this.renderer)
-      : { texture: null, dispose: () => undefined };
+    const light = () => {
+      if (this.disposed || this.contextLost) return;
+      this.env = o.quality.envMap
+        ? createEnvironment(this.renderer)
+        : { texture: null, dispose: () => undefined };
+      this.request();
+    };
+    if (o.quality.envMap && isWebGLRenderer(this.renderer)) {
+      void prepareStudio()
+        .then(light)
+        .catch(() => {
+          this.opts().onFail();
+        });
+    } else light();
     this.camera = new THREE.PerspectiveCamera(o.fov, 1, o.near ?? 0.1, o.far ?? 400);
     // The camera draws every layer; picking rays test every layer (shells can be picked).
     seeAllLayers(this.camera);
@@ -153,6 +200,7 @@ export class ThreeHost {
       this.controls.maxPolarAngle = THREE.MathUtils.degToRad(o.polarLimits[1]);
     }
     const onChange = () => {
+      this.opts().onCameraChange?.(this);
       this.request();
     };
     const onStart = () => {
@@ -184,7 +232,8 @@ export class ThreeHost {
     const actual = gpuClass(rendererString(r.getContext()));
     if (postFxOverride() !== 'on' && actual !== 'discrete' && actual !== 'unknown') return;
     void import('./postfx').then(({ createPostFx }) => {
-      if (this.disposed) return;
+      if (this.disposed || this.contextLost) return;
+      this.cancelCompilation();
       this.postfx = createPostFx(r, this.scene ?? new THREE.Scene(), this.camera, {
         width: this.width(),
         height: this.height(),
@@ -203,8 +252,21 @@ export class ThreeHost {
     if (!fx) return;
     fx.setScene(scene);
     fx.setTheme(currentTheme());
-    fx.setSubject(new THREE.Box3().setFromObject(scene));
+    const box = new THREE.Box3();
+    for (const o of scene.children) if (!o.userData.place) box.expandByObject(o);
+    fx.setSubject(box);
     if (!fx.state.transmission) disableTransmission(scene);
+  }
+
+  /** The canvas at the element's size, with the tier's pixels (fewer once 3D was too slow). */
+  private fitPixels(): void {
+    const r = this.renderer;
+    const ratio = Math.min(window.devicePixelRatio || 1, this.quality.pixelRatioCap);
+    r.setPixelRatio(usePerfStore.getState().coarse ? ratio * COARSE_PIXELS : ratio);
+    r.setSize(this.width(), this.height());
+    if (this.postfx && isWebGLRenderer(r)) {
+      this.postfx.setSize(this.width(), this.height(), r.getPixelRatio());
+    }
   }
 
   width(): number {
@@ -220,19 +282,62 @@ export class ThreeHost {
     return this.insets;
   }
 
+  projectionFov(): number {
+    return this.fov;
+  }
+
   /** Draws a frame soon (once, however often it is asked before then). */
   request = (): void => {
-    if (!this.raf && !this.disposed) this.raf = requestAnimationFrame(this.render);
+    if (!this.raf && !this.disposed) this.raf = requestFrame(this.render);
   };
 
-  setScene(scene: THREE.Scene | null): void {
+  /**
+   * Shows a scene and owns it: `dispose` runs once the next scene is drawn, or with the host. Until
+   * then the last picture, its labels and its compiled programs stay, so a slider that builds the
+   * lesson's scene anew at every step does not blank the view (#481) — for `OLD_PICTURE_MS` at most:
+   * an old picture must not stand next to new numbers while programs compile or a place loads.
+   * `null`: the next scene is on its way, or there is none.
+   */
+  setScene(scene: THREE.Scene | null, dispose?: () => void): void {
+    if (this.disposed) {
+      dispose?.();
+      return;
+    }
+    this.cancelCompilation();
+    if (this.drawn) {
+      this.replaced = this.disposeScene;
+      this.hideTimer = setTimeout(this.hide, OLD_PICTURE_MS);
+    } else this.disposeScene?.();
+    this.disposeScene = dispose ?? null;
+    this.drawn = false;
+    if (this.frames === 0) this.hide();
     this.scene = scene;
+    this.sceneVersion++;
     if (scene) {
       assignLayers(scene);
       this.stage.apply(scene, this.renderer, this.quality.envIntensity);
       this.preparePostFx(scene);
     }
     this.request();
+  }
+
+  /** Nothing of an earlier scene is shown any more, the names drawn over it included. */
+  private readonly hide = (): void => {
+    this.show(false);
+    this.freeReplaced();
+  };
+
+  /** The canvas and the page-drawn layers over it, not their element: that one holds the focus. */
+  private show(on: boolean): void {
+    for (const layer of this.el.children) {
+      (layer as HTMLElement).style.visibility = on ? '' : 'hidden';
+    }
+  }
+
+  private freeReplaced(): void {
+    clearTimeout(this.hideTimer);
+    this.replaced?.();
+    this.replaced = null;
   }
 
   /** The camera's pose now. */
@@ -255,16 +360,23 @@ export class ThreeHost {
    * always at once when the learner asked for reduced motion.
    */
   place(p: Placement, o: { animate?: boolean } = {}): void {
+    const from = this.pose();
+    // What is left of the last orbit's glide would turn the new pose as well: spend it first.
+    this.controls.enableDamping = false;
+    this.controls.update();
+    this.controls.enableDamping = true;
     if (!o.animate || prefersReducedMotion() || this.frames === 0) {
       this.tween = null;
       this.setPose(p);
       this.controls.minDistance = p.min;
       this.controls.maxDistance = p.max;
+      // The floor's limit of the last view would lift this one; `render` sets its own again.
+      if (this.opts().floor !== undefined) this.controls.maxPolarAngle = Math.PI;
       this.controls.update();
       this.request();
       return;
     }
-    const from = this.pose();
+    this.setPose(from);
     const d0 = this.camera.position.distanceTo(this.controls.target);
     const d1 = Math.hypot(
       p.position[0] - p.target[0],
@@ -276,6 +388,40 @@ export class ThreeHost {
     this.controls.maxDistance = Math.max(p.max, d0, d1);
     this.tween = { from, to: p, start: performance.now() };
     this.request();
+  }
+
+  /**
+   * Keeps a world-space target centred without allocating per frame. The first placement uses the
+   * regular camera helper; later updates translate the camera and target together, preserving the
+   * learner's orbit and zoom.
+   */
+  follow(target: Vec3, offset: Vec3): void {
+    if (!this.following) {
+      const p = this.followPlacement;
+      const distance = Math.hypot(offset[0], offset[1], offset[2]);
+      p.target[0] = target[0];
+      p.target[1] = target[1];
+      p.target[2] = target[2];
+      p.position[0] = target[0] + offset[0];
+      p.position[1] = target[1] + offset[1];
+      p.position[2] = target[2] + offset[2];
+      p.min = distance * 0.65;
+      p.max = distance * 1.8;
+      this.place(p);
+      this.following = true;
+    } else {
+      this.followDelta.set(target[0], target[1], target[2]).sub(this.followedTarget);
+      if (this.followDelta.lengthSq() > 0) {
+        this.controls.target.add(this.followDelta);
+        this.camera.position.add(this.followDelta);
+      }
+    }
+    this.followedTarget.set(target[0], target[1], target[2]);
+  }
+
+  /** Ends camera tracking before the normal overview framing is placed. */
+  stopFollowing(): void {
+    this.following = false;
   }
 
   /** True while an animated camera move is running. */
@@ -321,7 +467,7 @@ export class ThreeHost {
   /** Quality tier in effect, and whether the app lowered it by itself (overload). */
   static tierInEffect(): { tier: QualityTier; degraded: boolean } {
     const perf = usePerfStore.getState();
-    return { tier: effectiveTier(perf), degraded: perf.degraded };
+    return { tier: effectiveTier(perf), degraded: loweredByApp(perf) };
   }
 
   /** The tier in effect plus what this host draws with (post-processing, GPU class). */
@@ -350,14 +496,18 @@ export class ThreeHost {
 
   dispose(): void {
     this.disposed = true;
-    if (this.raf) cancelAnimationFrame(this.raf);
+    this.cancelCompilation();
+    if (this.raf) cancelFrame(this.raf);
     this.raf = 0;
     for (const c of this.cleanups.splice(0)) c();
+    this.freeReplaced();
+    this.disposeScene?.();
+    this.disposeScene = null;
     this.controls.dispose();
     this.postfx?.dispose();
     this.postfx = null;
     this.stage.dispose();
-    this.env.dispose();
+    this.env?.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss?.();
     this.canvas.remove();
@@ -371,16 +521,24 @@ export class ThreeHost {
   }
 
   private applyViewport(): void {
-    const win = viewWindow(this.width(), this.height(), this.insets);
-    this.camera.fov = this.fov;
-    this.camera.aspect = win.fullWidth / win.fullHeight;
-    this.camera.setViewOffset(win.fullWidth, win.fullHeight, win.x, win.y, win.width, win.height);
-    this.camera.updateProjectionMatrix();
+    applyHostViewportProjection(this.camera, this);
   }
 
   private readonly render = (): void => {
     this.raf = 0;
-    if (this.disposed) return;
+    if (this.disposed || this.contextLost || !this.env) return;
+    const scene = this.scene;
+    let fx = this.postfx;
+    if (scene) {
+      // A place lights its scene with its own photo's light (`enterPlace`), else the studio.
+      scene.environment =
+        (scene.userData.environment as THREE.Texture | undefined) ?? this.env.texture;
+      if (!this.preparePrograms(scene, fx)) {
+        // The chain came after this scene's first picture: drawn without it until it can be used.
+        if (!this.drawn) return;
+        fx = null;
+      }
+    }
     const tw = this.tween;
     if (tw) {
       const u = (performance.now() - tw.start) / CAMERA_MOVE_MS;
@@ -392,12 +550,15 @@ export class ThreeHost {
       }
       this.request();
     }
+    const floor = this.opts().floor;
+    if (floor !== undefined) {
+      const c = this.controls;
+      const down = (floor - c.target.y) / this.camera.position.distanceTo(c.target);
+      c.maxPolarAngle = Math.acos(THREE.MathUtils.clamp(down, -1, 1));
+    }
     // Damping: keeps gliding (and asking for frames through 'change') until it settles.
     this.controls.update();
-    const scene = this.scene;
     if (!scene) return;
-    scene.environment = this.env.texture;
-    const fx = this.postfx;
     if (fx) {
       // Parts may have turned see-through since the last frame (fades): keep them out of AO.
       assignLayers(scene);
@@ -407,9 +568,66 @@ export class ThreeHost {
     } else {
       this.renderer.render(scene, this.camera);
     }
+    if (this.canvas.style.visibility) this.show(true);
     this.frames++;
+    this.drawn = true;
+    // Before the labels are laid out: those of the old scene would push the new ones away.
+    this.freeReplaced();
     this.opts().onFrame?.(this);
   };
+
+  /** Holds the first draw until the scene and, when present, its post-processing programs compile. */
+  private preparePrograms(scene: THREE.Scene, fx: PostFx | null): boolean {
+    if (this.compiled.get(scene) === fx || (!fx && !this.renderer.compileAsync)) return true;
+    if (
+      this.compiling?.scene === scene &&
+      this.compiling.postfx === fx &&
+      this.compiling.version === this.sceneVersion
+    ) {
+      return false;
+    }
+
+    const attempt = { scene, postfx: fx, version: this.sceneVersion };
+    this.compiling = attempt;
+    const finish = () => {
+      if (!this.isCurrentCompilation(attempt)) return;
+      this.clearCompileTimer();
+      this.compiling = null;
+      this.compiled.set(scene, fx);
+      this.request();
+    };
+    this.compileTimer = setTimeout(finish, PROGRAM_COMPILE_TIMEOUT_MS);
+    let compilation: Promise<unknown> | undefined;
+    try {
+      compilation = fx ? fx.compileAsync() : this.renderer.compileAsync?.(scene, this.camera);
+    } catch {
+      // Compiled at the first draw instead.
+    }
+    void Promise.resolve(compilation).then(finish, finish);
+    return false;
+  }
+
+  private isCurrentCompilation(attempt: CompileAttempt): boolean {
+    return (
+      !this.disposed &&
+      !this.contextLost &&
+      this.compiling === attempt &&
+      this.scene === attempt.scene &&
+      this.postfx === attempt.postfx &&
+      this.sceneVersion === attempt.version
+    );
+  }
+
+  private clearCompileTimer(): void {
+    if (this.compileTimer === null) return;
+    clearTimeout(this.compileTimer);
+    this.compileTimer = null;
+  }
+
+  private cancelCompilation(): void {
+    this.clearCompileTimer();
+    this.compiling = null;
+  }
 
   /** Slow animated frames turn off one costly part at a time (visual only, never a number). */
   private watchPostFx(scene: THREE.Scene, fx: PostFx): void {
@@ -441,11 +659,11 @@ export class ThreeHost {
     const onUp = (e: PointerEvent) => {
       if (!tap.up(e)) return;
       const cb = this.opts().onTap;
-      if (cb && this.scene) cb(rayFor(e), e);
+      if (cb && this.drawn) cb(rayFor(e), e);
     };
     const onDouble = (e: MouseEvent) => {
       const cb = this.opts().onDoubleTap;
-      if (cb && this.scene) cb(rayFor(e), e);
+      if (cb && this.drawn) cb(rayFor(e), e);
     };
     // Keyboard users orbit with the arrow keys (the host element takes the focus).
     const onKey = (e: KeyboardEvent) => {
@@ -459,6 +677,8 @@ export class ThreeHost {
     // A lost GPU context (driver reset) never retries: the 2D view takes over.
     const onLost = (e: Event) => {
       e.preventDefault();
+      this.contextLost = true;
+      this.cancelCompilation();
       this.postfx?.dispose();
       this.postfx = null;
       this.opts().onFail();
@@ -478,13 +698,20 @@ export class ThreeHost {
       this.el.removeEventListener('keydown', onKey);
     });
 
+    this.cleanups.push(
+      usePerfStore.subscribe((s, before) => {
+        if (s.coarse === before.coarse) return;
+        this.fitPixels();
+        if (!this.drawn) return;
+        // At once: a resized canvas is empty until it is drawn.
+        cancelFrame(this.raf);
+        this.render();
+      }),
+    );
+
     if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(() => {
-      this.renderer.setSize(this.width(), this.height());
-      const r = this.renderer;
-      if (this.postfx && isWebGLRenderer(r)) {
-        this.postfx.setSize(this.width(), this.height(), r.getPixelRatio());
-      }
+      this.fitPixels();
       const next = this.opts().insets?.() ?? NO_INSETS;
       const changed = !sameInsets(next, this.insets);
       this.insets = next;

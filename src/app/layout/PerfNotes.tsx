@@ -1,7 +1,8 @@
-import { Gauge, Turtle } from 'lucide-react';
+import { Gauge, HandGrab, Turtle } from 'lucide-react';
 import { formatNumber, useT } from '@/app/i18n';
 import { useSettingsStore } from '@/app/settings/settingsStore';
-import { usePerfStore } from '@/perf/perfStore';
+import { useHandStore } from '@/input/hand/handStore';
+import { loweredByApp, usePerfStore } from '@/perf/perfStore';
 
 /**
  * What the overload ladder did, said on the stage (MASTER_PROMPT §2.6: smoothness goes first,
@@ -15,14 +16,19 @@ export function PerfNotes({ className }: { className?: string }) {
   const t = useT();
   const locale = useSettingsStore((s) => s.locale);
   const timeScale = usePerfStore((s) => s.timeScale);
-  const degraded = usePerfStore((s) => s.degraded);
+  const degraded = usePerfStore(loweredByApp);
+  const handSlowed = useHandStore((s) => s.slowed);
   const slow = timeScale < 0.98;
-  const spoken = [slow && t('quality.slowMotionSpoken'), degraded && t('perf.degraded')]
+  const spoken = [
+    slow && t('quality.slowMotionSpoken'),
+    degraded && t('perf.degraded'),
+    handSlowed && t('hand.slowed'),
+  ]
     .filter(Boolean)
     .join('. ');
   return (
     <>
-      {(slow || degraded) && (
+      {(slow || degraded || handSlowed) && (
         <span className={className}>
           {slow && (
             <span className="stage__chip stage__chip--warn">
@@ -36,6 +42,12 @@ export function PerfNotes({ className }: { className?: string }) {
             <span className="stage__chip stage__chip--warn">
               <Gauge size={12} strokeWidth={2} aria-hidden="true" />
               {t('perf.degraded')}
+            </span>
+          )}
+          {handSlowed && (
+            <span className="stage__chip stage__chip--warn">
+              <HandGrab size={12} strokeWidth={2} aria-hidden="true" />
+              {t('hand.slowed')}
             </span>
           )}
         </span>

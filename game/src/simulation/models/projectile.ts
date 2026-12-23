@@ -5,7 +5,44 @@ const Y = 1;
 const VX = 2;
 const VY = 3;
 const SPEED = 4;
+const TAPE = 5;
 const DEG = Math.PI / 180;
+
+/**
+ * Phase N8d, what the tape as set up does (each absent: as it should be), as [input, default,
+ * accepts, rule]: `tapeZero` how far past the launcher's foot the tape's 0 mark lies, along the
+ * flight (m; the tape slid along its hook), `tapeSkew` how far the tape is turned off the line of
+ * flight about its hook (°, either way). Both only change what the tape reads (`tape`), never the
+ * flight.
+ */
+const SETUP: readonly (readonly [string, number, (value: number) => boolean, string])[] = [
+  ['tapeZero', 0, Number.isFinite, 'a finite distance in m'],
+  [
+    'tapeSkew',
+    0,
+    (a) => Math.abs(a) < 90,
+    'an angle between −90° and 90° (a tape across the flight reads nothing)',
+  ],
+];
+
+/** A setup input's value, its default when absent; refused with its reason when not accepted. */
+function setup(inputs: Readonly<Record<string, number>>, id: string): number {
+  const entry = SETUP.find((e) => e[0] === id);
+  if (!entry) throw new Error(`Projectile setup input "${id}" is unknown`);
+  const [, fallback, accepts, rule] = entry;
+  const value = inputs[id] ?? fallback;
+  if (!accepts(value)) throw new Error(`Projectile input "${id}" must be ${rule}, got ${value}`);
+  return value;
+}
+
+/**
+ * What the tape reads when the ball is x from the launch point along the flight: the distance
+ * from its own 0 mark (`tapeZero` past the foot) projected on the tape's line (turned `tapeSkew`
+ * off the flight): (x − tapeZero)·cos(tapeSkew). The ball's lateral offset from the tape's line is
+ * not modelled (the tape is read where the ball's mark meets it).
+ */
+const tapeReading = (x: number, inputs: Readonly<Record<string, number>>) =>
+  (x - setup(inputs, 'tapeZero')) * Math.cos(setup(inputs, 'tapeSkew') * DEG);
 
 /** Time until a body at height h ≥ 0 moving up at vy lands on y = 0 under gravity g > 0. */
 const timeToLand = (vy: number, g: number, h: number) => (vy + Math.sqrt(vy * vy + 2 * g * h)) / g;
@@ -24,11 +61,12 @@ const timeToLand = (vy: number, g: number, h: number) => (vy + Math.sqrt(vy * vy
  */
 export const projectileModel: SimulationModel = {
   id: 'kinematics.projectile',
-  inputs: ['velocity', 'angle', 'gravity', 'height'],
-  variables: ['x', 'y', 'vx', 'vy', 'speed'],
+  inputs: ['velocity', 'angle', 'gravity', 'height', 'tapeZero', 'tapeSkew'],
+  variables: ['x', 'y', 'vx', 'vy', 'speed', 'tape'],
   predictions: ['flightTime', 'range', 'maxHeight', 'impactSpeed'],
 
   init(inputs, state) {
+    state[TAPE] = tapeReading(0, inputs);
     const v = inputs.velocity ?? 0;
     const theta = (inputs.angle ?? 0) * DEG;
     state[X] = 0;
@@ -53,6 +91,7 @@ export const projectileModel: SimulationModel = {
     }
     state[X] = (state[X] ?? 0) + vx * t;
     state[VY] = vy - g * t;
+    state[TAPE] = tapeReading(state[X], inputs);
     state[SPEED] = Math.hypot(vx, vy - g * t);
     return t;
   },

@@ -15,6 +15,16 @@ export interface Insets {
 
 export const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
+/** Add screen-space room for scene labels to the insets measured from the view controls. */
+export function addInsets(insets: Insets, extra: Partial<Insets> = {}): Insets {
+  return {
+    top: insets.top + Math.max(0, extra.top ?? 0),
+    right: insets.right + Math.max(0, extra.right ?? 0),
+    bottom: insets.bottom + Math.max(0, extra.bottom ?? 0),
+    left: insets.left + Math.max(0, extra.left ?? 0),
+  };
+}
+
 /** Default viewing direction of a 3D view: slightly from the side and above. */
 export const DEFAULT_VIEW: [number, number, number] = [0.45, 0.5, 1];
 
@@ -244,4 +254,39 @@ export function fitPoints(
     ],
     distance,
   };
+}
+
+/** How steeply a standing person looks down at a low subject: the sine of the angle (37°). */
+const LOOK_DOWN = 0.6;
+
+/**
+ * `fitPoints` for a person standing in front of the subject: the camera's height is `eye` (world
+ * units) and only its distance changes, so a tall subject is looked up at, as in a real place.
+ * `dir` gives the side to stand on (its height is ignored); `back` turns it into a unit vector
+ * from the target to the camera.
+ */
+export function fitStanding(
+  points: readonly V3[],
+  center: V3,
+  dir: V3,
+  eye: number,
+  fovDeg: number,
+  width: number,
+  height: number,
+  insets: Insets,
+  margin = 1.06,
+): { target: V3; distance: number; back: V3 } {
+  const flat = Math.hypot(dir[0], dir[2]) || 1;
+  let back: V3 = [dir[0] / flat, 0, dir[2] / flat];
+  let fit = fitPoints(points, center, back, fovDeg, width, height, insets, margin);
+  // Where the camera ends depends on how it tilts, and the other way round: a few rounds settle it.
+  for (let k = 0; k < 12; k++) {
+    const sin = Math.min(LOOK_DOWN, (eye - fit.target[1]) / fit.distance);
+    const cos = Math.sqrt(1 - sin * sin);
+    back = [(cos * dir[0]) / flat, sin, (cos * dir[2]) / flat];
+    fit = fitPoints(points, center, back, fovDeg, width, height, insets, margin);
+  }
+  // A low subject: a step back, instead of bending over it.
+  const distance = Math.max(fit.distance, (eye - fit.target[1]) / LOOK_DOWN);
+  return { target: fit.target, distance, back };
 }

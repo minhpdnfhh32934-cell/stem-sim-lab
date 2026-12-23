@@ -78,7 +78,7 @@ describe('a frame’s fixed parts merged (mergeStill)', () => {
     }
   });
 
-  it('keeps Ultra’s detail: a box turned any way is still bevelled in the merge', () => {
+  it('keeps High’s detail: a box turned any way is still bevelled in the merge', () => {
     const steel = new THREE.MeshStandardMaterial();
     const frame = new THREE.Group();
     const strut = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.3, 0.03), steel);

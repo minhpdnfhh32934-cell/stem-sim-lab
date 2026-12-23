@@ -13,7 +13,10 @@ $labels = @(
   @('ready-to-merge',    '5319E7', 'Review passed, waiting for the user to merge'),
   @('needs-human',       'B60205', 'Automatic loop stopped, the user must look'),
   @('agent-failed',      '000000', 'A Claude run failed, see .agent-logs on that machine'),
-  @('agent-ping',        'EDEDED', 'Connection test between the two machines')
+  @('agent-ping',        'EDEDED', 'Connection test between the two machines'),
+  @('agent:claude',      'D4C5F9', 'Code written by Claude Code'),
+  @('agent:codex',       'C2E0C6', 'Code written by Codex, checked by Claude'),
+  @('agent:agy',         'FEF2C0', 'Code written by Antigravity (agy), checked by Claude')
 )
 foreach ($l in $labels) {
   & gh label create $l[0] --color $l[1] --description $l[2] --force

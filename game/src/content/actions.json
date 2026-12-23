@@ -1197,6 +1197,72 @@
     ]
   },
   {
+    "id": "ramp-knob-up",
+    "on": { "action": "turn-up", "item": "ramp-support" },
+    "seconds": 3.8,
+    "holds": true,
+    "stepIn": true,
+    "effect": 1.4,
+    "keys": [
+      { "t": 0.35, "right": { "at": "target", "offset": [0, 0.03, 0.08], "fingers": "open" } },
+      { "t": 0.6, "right": { "at": "target", "offset": [0, 0, 0], "fingers": "grip" } },
+      {
+        "t": 0.8,
+        "right": { "at": "target", "offset": [0, 0, 0], "palm": "in", "fingers": "grip" }
+      },
+      { "t": 1.0, "right": { "at": "target", "offset": [0, 0, 0], "fingers": "grip" } },
+      {
+        "t": 1.2,
+        "right": { "at": "target", "offset": [0, 0, 0], "palm": "in", "fingers": "grip" }
+      },
+      { "t": 1.4, "right": { "at": "target", "offset": [0, 0, 0], "fingers": "grip" } },
+      { "t": 2.3, "right": { "at": "target", "offset": [0, 0.03, 0], "fingers": "fist" } },
+      {
+        "t": 2.5,
+        "right": { "at": "target", "offset": [0, 0, 0], "palm": "in", "fingers": "grip" }
+      },
+      { "t": 2.7, "right": { "at": "target", "offset": [0, 0, 0], "fingers": "grip" } },
+      {
+        "t": 2.9,
+        "right": { "at": "target", "offset": [0, 0, 0], "palm": "in", "fingers": "grip" }
+      },
+      { "t": 3.2, "right": { "at": "target", "offset": [0, 0.06, 0.1], "fingers": "open" } }
+    ]
+  },
+  {
+    "id": "ramp-knob-down",
+    "on": { "action": "turn-down", "item": "ramp-support" },
+    "seconds": 3.8,
+    "holds": true,
+    "stepIn": true,
+    "effect": 1.4,
+    "keys": [
+      { "t": 0.35, "right": { "at": "target", "offset": [0, 0.03, 0.08], "fingers": "open" } },
+      { "t": 0.6, "right": { "at": "target", "offset": [0, 0, 0], "fingers": "grip" } },
+      {
+        "t": 0.8,
+        "right": { "at": "target", "offset": [0, 0, 0], "palm": "in", "fingers": "grip" }
+      },
+      { "t": 1.0, "right": { "at": "target", "offset": [0, 0, 0], "fingers": "grip" } },
+      {
+        "t": 1.2,
+        "right": { "at": "target", "offset": [0, 0, 0], "palm": "in", "fingers": "grip" }
+      },
+      { "t": 1.4, "right": { "at": "target", "offset": [0, 0, 0], "fingers": "grip" } },
+      { "t": 2.3, "right": { "at": "target", "offset": [0, -0.03, 0], "fingers": "fist" } },
+      {
+        "t": 2.5,
+        "right": { "at": "target", "offset": [0, 0, 0], "palm": "in", "fingers": "grip" }
+      },
+      { "t": 2.7, "right": { "at": "target", "offset": [0, 0, 0], "fingers": "grip" } },
+      {
+        "t": 2.9,
+        "right": { "at": "target", "offset": [0, 0, 0], "palm": "in", "fingers": "grip" }
+      },
+      { "t": 3.2, "right": { "at": "target", "offset": [0, 0.06, 0.1], "fingers": "open" } }
+    ]
+  },
+  {
     "id": "dial-up",
     "on": {
       "action": "raise"
@@ -1309,11 +1375,108 @@
     "on": {
       "action": "load"
     },
-    "seconds": 0.5,
+    "seconds": 1.55,
+    "holds": true,
+    "stepIn": true,
+    "twoHand": { "kind": "insert" },
     "keys": [
       {
-        "t": 0.2,
+        "t": 0.35,
         "right": {
+          "at": "target",
+          "offset": [0, 0, 0],
+          "fingers": "grip"
+        },
+        "left": {
+          "at": "target",
+          "offset": [0, 0, 0],
+          "fingers": "grip"
+        }
+      },
+      {
+        "t": 1.2,
+        "right": {
+          "at": "target",
+          "offset": [0, 0, 0],
+          "fingers": "grip"
+        },
+        "left": {
+          "at": "target",
+          "offset": [0, 0, 0],
+          "fingers": "grip"
+        }
+      }
+    ]
+  },
+  {
+    "id": "attach",
+    "on": {
+      "action": "attach"
+    },
+    "seconds": 1,
+    "holds": true,
+    "stepIn": true,
+    "twoHand": { "kind": "place", "seconds": 1 },
+    "keys": [
+      {
+        "t": 0.25,
+        "right": {
+          "at": "target",
+          "offset": [0, 0, 0],
+          "fingers": "grip"
+        },
+        "left": {
+          "at": "target",
+          "offset": [0, 0, 0],
+          "fingers": "grip"
+        }
+      },
+      {
+        "t": 0.8,
+        "right": {
+          "at": "target",
+          "offset": [0, 0, 0],
+          "fingers": "grip"
+        },
+        "left": {
+          "at": "target",
+          "offset": [0, 0, 0],
+          "fingers": "grip"
+        }
+      }
+    ]
+  },
+  {
+    "id": "plug-in",
+    "on": {
+      "action": "plug-in"
+    },
+    "seconds": 0.7,
+    "holds": true,
+    "stepIn": true,
+    "twoHand": { "kind": "insert", "seconds": 0.7 },
+    "keys": [
+      {
+        "t": 0.18,
+        "right": {
+          "at": "target",
+          "offset": [0, 0, 0],
+          "fingers": "grip"
+        },
+        "left": {
+          "at": "target",
+          "offset": [0, 0, 0],
+          "fingers": "grip"
+        }
+      },
+      {
+        "t": 0.55,
+        "right": {
+          "at": "target",
+          "offset": [0, 0, 0],
+          "fingers": "grip"
+        },
+        "left": {
           "at": "target",
           "offset": [0, 0, 0],
           "fingers": "grip"

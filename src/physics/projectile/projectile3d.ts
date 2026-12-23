@@ -26,6 +26,42 @@ export interface Throw3D {
   /** Ground marks: every `tick` metres from `ticks[0]`. */
   tick: number;
   ticks: number[];
+  /** No sideways motion (cos 90° is not exactly 0 in floating point). */
+  vertical: boolean;
+  /** Height marks on the tower below h₀: every `heightTick` metres. */
+  heightTick: number;
+  heights: number[];
+}
+
+/** Marks on a tower of height `h`: its paint changes every `band` metres, a text at each height. */
+export function heightMarks(h: number): { band: number; heights: number[] } {
+  const band = niceStep(Math.max(h, 0.1), 4);
+  const heights: number[] = [];
+  // The last mark stays clear of the label of h itself.
+  for (let k = 1; k * band < h - 0.4 * band; k++) heights.push(k * band);
+  return { band, heights };
+}
+
+/** At most three positive in-range labels, spaced across the throw; optionally retain the origin. */
+export function visibleDistanceMarks(
+  ticks: readonly number[],
+  range: number,
+  limit = 3,
+  includeLaunch = false,
+): number[] {
+  const count = Math.max(0, Math.floor(limit));
+  const launch = includeLaunch && ticks.includes(0) ? [0] : [];
+  if (count === 0) return launch;
+  const marks = ticks.filter((x) => x > 0 && x < range);
+  if (marks.length <= count) return [...launch, ...marks];
+  if (count === 1) return [...launch, marks[Math.floor((marks.length - 1) / 2)] ?? 0];
+  return [
+    ...launch,
+    ...Array.from({ length: count }, (_, i) => {
+      const index = Math.round((i * (marks.length - 1)) / (count - 1));
+      return marks[index] ?? 0;
+    }),
+  ];
 }
 
 export function throw3d(inp: ProjectileInput): Throw3D {
@@ -50,5 +86,20 @@ export function throw3d(inp: ProjectileInput): Throw3D {
   const tick = niceStep(xMax - xMin, 3);
   const ticks: number[] = [];
   for (let k = Math.ceil(xMin / tick); k * tick <= xMax + 1e-9; k++) ticks.push(k * tick);
-  return { r, s, xMin, xMax, zHalf: 0.1 * s, path, kv, ka, tick, ticks };
+  const { band: heightTick, heights } = heightMarks(inp.h0);
+  return {
+    r,
+    s,
+    xMin,
+    xMax,
+    zHalf: 0.1 * s,
+    path,
+    kv,
+    ka,
+    tick,
+    ticks,
+    vertical: Math.abs(r.vx0) <= 1e-9 * Math.max(1, inp.v0),
+    heightTick,
+    heights,
+  };
 }

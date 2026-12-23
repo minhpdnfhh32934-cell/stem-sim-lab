@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Vec3 } from '../core/math';
 import type { Game } from '../game/Game';
+import type { RawContent } from '../game/content';
+import { oldPhysicsHall } from '../game/parkedPhysics';
 import { bootTestGame, placePlayer } from '../game/testing';
 import { type ItemDefinition, ItemDefinitionSchema } from '../gameplay/item';
 import { MemorySaveStorage } from '../persistence/SaveSystem';
@@ -121,49 +123,93 @@ describe('continuePose', () => {
  * covered by the spawn and arrival checks below and by the unit suite itself.
  */
 const SAVED: [string, Vec3, string][] = [
-  // The Physics wing of Phase T-1a: in front of each station's desk or board.
-  [
-    'physics-lab',
-    [12.417, 0, -5.35],
-    'e2e analysis, hooke, oscillation, pause, progress, pointer-lock, settings',
-  ],
-  ['physics-lab', [2.017, 0, -5.35], 'e2e free-fall, settings, vietnamese'],
-  ['physics-lab', [6.967, 0, -5.65], 'pause.test'],
-  ['physics-lab', [3.967, 0, 0], 'e2e canvas, draw-calls lab-ceiling'],
-  ['physics-lab', [3.967, 0, -3.632], 'e2e settings (lab ceiling)'],
-  ['physics-lab', [11.05, 0, 1.132], 'e2e inclined-plane'],
-  ['physics-lab', [3.583, 0, 5.6], 'e2e ohms-law'],
-  ['physics-lab', [27.35, 0, -3.15], 'e2e refraction'],
-  ['physics-lab', [15.217, 0, -5.6], 'e2e physics-benches (buoyancy)'],
-  ['physics-lab', [5.717, 0, 1.132], 'e2e physics-benches (energy)'],
-  ['physics-lab', [9.35, 0, -1.132], 'e2e physics-benches (collisions)'],
-  ['physics-lab', [-2.95, 0, -13.35], 'e2e physics-benches (circular motion)'],
-  ['physics-lab', [27.35, 0, 1.45], 'e2e physics-benches (reflection)'],
-  ['physics-lab', [27.05, 0, 3.8], 'e2e physics-benches (lens)'],
-  ['physics-lab', [7.05, 0, 5.6], 'e2e physics-benches (power)'],
-  ['physics-lab', [-2.067, 0, -3.574], 'e2e inventory (the teacher’s bench)'],
-  [
-    'physics-lab',
-    [-1.2, 0, 13.1],
-    'e2e history, measurement, results-view, run-history, draw-calls; bench',
-  ],
-  ['physics-lab', [2.4, 0, -8.4], 'e2e draw-calls pendulum; bench; PendulumStation.test'],
-  ['physics-lab', [0, 0, -8.7], 'e2e settings, draw-calls bay-wall'],
-  ['physics-lab', [3.6, 0, -8.7], 'e2e history, measurement, results-view; bench'],
-  ['physics-lab', [-2.167, 0, -5.474], 'e2e pendulum'],
-  ['physics-lab', [-3.95, 0, 0], 'e2e resources'],
-  ['physics-lab', [0.6, 0, 14.5], 'bench'],
-  ['physics-lab', [-3.85, 0, 10.5], 'StationHistory.test'],
+  // The Physics wing of Phase N11: the hub door's spawn side of the gallery, before each coming-soon
+  // front, and the stand points of every station, shelf and teacher's area (stationZones.test).
   ['physics-lab', [-1.5, 0, 0], 'Game.test; continuePose.test'],
-  ['physics-lab', [0, 0, 0], 'Game.test; e2e topics'],
+  ['physics-lab', [0, 0, 0], 'Game.test'],
+  ['physics-lab', [9, 0, 1], 'before the first coming-soon front'],
+  ['physics-lab', [-0.5, 0, -3.2], 'Kinematics, inside its door'],
+  ['physics-lab', [2.25, 0, -3.8], 'the launcher'],
+  ['physics-lab', [1.5, 0, -3.5], 'the cart'],
+  ['physics-lab', [3.6, 0, -3.3], 'shelf PM'],
+  ['physics-lab', [-2.83, 0, -12.5], 'the speed bench'],
+  ['physics-lab', [-3.6, 0, -10.9], 'shelf MS'],
+  ['physics-lab', [-2.75, 0, -17.15], 'the free-fall tower'],
+  ['physics-lab', [-2.02, 0, -14.92], 'the free-fall board'],
+  ['physics-lab', [-3.6, 0, -18.6], 'shelf FF'],
+  ['physics-lab', [-2.83, 0, -21.5], 'the air track bench'],
+  ['physics-lab', [-3.6, 0, -24.3], 'shelf NL'],
+  ['physics-lab', [-3.4, 0, -3.3], "Kinematics' board"],
+  ['physics-lab', [-3.4, 0, -5.8], "Kinematics' demonstration bench"],
+  ['physics-lab', [2, 0, 3.3], 'Electricity, inside its door'],
+  ['physics-lab', [6.88, 0, 5.25], "Ohm's law's bench"],
+  ['physics-lab', [7.6, 0, 3.65], 'shelf OL'],
+  ['physics-lab', [6.88, 0, 9.95], "the EMF's bench"],
+  ['physics-lab', [6.4, 0, 12.13], "electrical power's bench"],
+  ['physics-lab', [4.8, 0, 13.0], 'shelf EP'],
+  ['physics-lab', [-2.88, 0, 9.0], "the capacitor's bench"],
+  ['physics-lab', [-3.6, 0, 7.4], 'shelf CP'],
+  ['physics-lab', [1.5, 0, 12.85], 'the circuit table'],
+  ['physics-lab', [3.0, 0, 13.2], 'shelf CB'],
+  ['physics-lab', [-2.4, 0, 3.3], "Electricity's board"],
+  ['physics-lab', [-2.4, 0, 17.45], 'the field bench'],
+  ['physics-lab', [-4.0, 0, 17.7], 'shelf EF'],
   ['simlab-hub', [11.2, 0, -3], 'e2e topics'],
   ['simlab-hub', [0, 0, 4.95], 'e2e preparation'],
   ['simlab-hub', [0, 0, 0], 'Game.test; e2e topics'],
 ];
 
+/**
+ * The save poses the unit tests of the old hall Continue from (parkedPhysics.ts: the parked
+ * experiments and the station rules are tested there), checked against that hall. Their e2e uses
+ * are the lead's to rewrite with the station helper (spec §6).
+ */
+const HALL_SAVED: [string, Vec3, string][] = [
+  // The Physics hall of Phase N1: in front of each station's desk or board (a ring station's
+  // board stand 0.6 m beside its desk), the corner's and the booth's.
+  [
+    'physics-lab',
+    [28.65, 0, -9.6],
+    'e2e analysis, hooke, oscillation, pause, progress, pointer-lock, settings',
+  ],
+  ['physics-lab', [27.75, 0, -9.6], 'e2e hooke'],
+  ['physics-lab', [25.35, 0, -9.6], 'e2e free-fall, settings, vietnamese'],
+  ['physics-lab', [5.567, 0, -2.382], 'pause.test'],
+  ['physics-lab', [3.5, 0, 0], 'e2e canvas, draw-calls lab-ceiling'], // 3.967 until 2026-12-12 (the O-desk's west joint at x 4)
+  ['physics-lab', [-3.73, 0, -2.27], 'e2e settings (lab ceiling)'],
+  ['physics-lab', [25.5, 0, -5.15], 'e2e inclined-plane'],
+  ['physics-lab', [5.1, 0, 5.05], 'e2e ohms-law (where its desk stood); OhmsLawStation.test'],
+  ['physics-lab', [25.35, 0, 5.65], 'e2e refraction'],
+  ['physics-lab', [13.6, 0, -5.1], 'e2e physics-benches (buoyancy)'],
+  ['physics-lab', [9.6, 0, -5.1], 'e2e physics-benches (energy)'],
+  ['physics-lab', [7.6, 0, -5.1], 'e2e physics-benches (collisions)'],
+  ['physics-lab', [11.6, 0, -5.15], 'e2e physics-benches (circular motion)'],
+  ['physics-lab', [27.85, 0, 5.65], 'e2e physics-benches (reflection)'],
+  ['physics-lab', [30.35, 0, 5.65], 'e2e physics-benches (lens)'],
+  ['physics-lab', [6.4, 0, 5.1], 'e2e physics-benches (power)'],
+  ['physics-lab', [-2.067, 0, 9.9], 'e2e inventory (the teacher’s bench)'],
+  [
+    'physics-lab',
+    [0.55, 0, 9.35],
+    'e2e history, measurement, results-view, run-history, draw-calls; bench',
+  ],
+  ['physics-lab', [25.9, 0, -2.9], 'e2e draw-calls pendulum; bench; PendulumStation.test'],
+  ['physics-lab', [26.2, 0, -5.3], 'e2e draw-calls corner wall'],
+  ['physics-lab', [26.2, 0, -1.7], 'e2e history, measurement, results-view; bench'],
+  ['physics-lab', [-2.167, 0, 8], 'e2e pendulum'],
+  ['physics-lab', [-3.95, 0, 0], 'e2e resources'],
+  ['physics-lab', [2.35, 0, 10.75], 'bench'],
+  ['physics-lab', [-2.1, 0, 3.25], 'StationHistory.test'],
+  ['physics-lab', [15.8, 0, 7.38], 'e2e room-sleep (towards the booth door)'],
+  ['physics-lab', [18.04, 0, 6.5], 'e2e room-sleep (nearer)'],
+  ['physics-lab', [25, 0, -0.132], 'e2e teacher (the Atwood machine)'],
+  ['physics-lab', [-1.5, 0, 0], 'Game.test; continuePose.test'],
+  ['physics-lab', [0, 0, 0], 'Game.test; e2e topics'],
+];
+
 describe('continuePose in the shipped world', () => {
-  async function shipped() {
-    const { game } = await bootTestGame();
+  async function shipped(raw?: RawContent) {
+    const { game } = await bootTestGame(raw ? { content: raw } : {});
     await game.loadLab(); // the labs' placements, as Continue has them
     const { content } = game;
     const height = Math.max(...content.characters.all().map((c) => c.appearance.heightM));
@@ -202,14 +248,22 @@ describe('continuePose in the shipped world', () => {
     expect(doors).toBeGreaterThan(0);
   });
 
+  it('keeps every save pose the old hall’s unit tests use, in that hall', async () => {
+    const { pose } = await shipped(oldPhysicsHall());
+    for (const [sceneId, position, where] of HALL_SAVED) {
+      expect(pose(sceneId, position), `${where}: ${sceneId} ${position.join(', ')}`).toBeNull();
+    }
+  });
+
   it('puts a save in a doorway or in a solid in front of the nearest door', async () => {
     const { pose, door } = await shipped();
-    // Inside the closed door to the hub; in the hub's east doorway; in the teacher's bench.
+    // Inside the closed door to the hub; in the hub's east doorway; in Kinematics' demonstration
+    // bench.
     expect(pose('physics-lab', [-4.98, 0, 0])).toEqual(door('physics-lab/door-hub'));
     expect(pose('simlab-hub', [12.98, 0, -3])).toEqual(door('simlab-hub/door-physics'));
-    expect(pose('physics-lab', [-1.667, 0, -4.474])).toEqual(door('physics-lab/door-hub'));
-    // In the opening from the lab to the projectile range (in no room's bounds).
-    expect(pose('physics-lab', [-2, 0, 7.6])).toEqual(door('physics-lab/door-hub'));
+    expect(pose('physics-lab', [-3.4, 0, -4.6])).toEqual(door('physics-lab/door-hub'));
+    // In Kinematics' doorway, in the wall between the gallery and the room (in no room's bounds).
+    expect(pose('physics-lab', [-0.5, 0, -2.125])).toEqual(door('physics-lab/door-hub'));
   });
 
   it('counts a closed door leaf (a kinematic body) as solid; the doorway behind it is no room', async () => {
@@ -244,7 +298,7 @@ describe('Continue in the real game', () => {
   }
 
   it('puts a save inside a solid at the nearest door: on the floor, still, warned', async () => {
-    const { game, logs } = await continueFrom([-1.667, 0, -4.474]); // inside the teacher's bench
+    const { game, logs } = await continueFrom([-3.4, 0, -4.6]); // inside Kinematics' demo bench
     const lab = game.content.rooms.get('physics-lab');
     const want = arrivalAt(lab, 'door-hub');
     const { player } = game.state;
@@ -255,7 +309,7 @@ describe('Continue in the real game', () => {
         level: 'warn',
         channel: 'SIMLAB',
         message: expect.stringContaining(
-          'Saved position -1.667, 0, -4.474 in "physics-lab" is not free',
+          'Saved position -3.4, 0, -4.6 in "physics-lab" is not free',
         ) as string,
       },
     ]);

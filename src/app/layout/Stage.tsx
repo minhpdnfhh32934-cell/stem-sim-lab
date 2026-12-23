@@ -20,7 +20,11 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { changedParams, togglePin, useCompareStore } from '@/app/sim/compare';
 import { sim as runtime } from '@/app/sim/runtime';
+import { useGameStore } from '@/app/game/gameStore';
+import { HandPanel, HandToggle } from '@/app/sim/HandStage';
+import { useHandOffered } from '@/app/sim/handOffered';
 import { SceneStage } from '@/app/sim/SceneStage';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { Stopwatch } from '@/app/sim/Stopwatch';
 import { ValidationFixes } from '@/app/sim/ValidationFixes';
 import { useSimStore } from '@/app/sim/simStore';
@@ -58,6 +62,8 @@ const TOGGLES: { id: Toggle; icon: LucideIcon; basic: boolean }[] = [
  */
 export const Stage = memo(function Stage() {
   const t = useT();
+  // Over the game the camera has a panel of its own.
+  const gameOpen = useGameStore((s) => s.open);
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const advanced = useSettingsStore((s) => s.uiMode === 'advanced');
@@ -100,6 +106,7 @@ export const Stage = memo(function Stage() {
   );
   const { show3d } = useShow3d((sim.scene?.id ?? '') as Bio3DLesson);
   const in3d = sim.scene?.view3d !== undefined && show3d;
+  const handOffered = useHandOffered(sim.scene) && !in3d;
   const SubjectIcon = SUBJECT_ICON[subject];
   const disabled = !hasSimulation;
   // On a short stage the tool column scrolls: a fade says more tools are below.
@@ -204,8 +211,15 @@ export const Stage = memo(function Stage() {
               }}
             />
           )}
+          {handOffered && (
+            <>
+              <span className="stage__toolbar-sep" aria-hidden="true" />
+              <HandToggle disabled={disabled} />
+            </>
+          )}
         </div>
       )}
+      {handOffered && !gameOpen && sim.scene && <HandPanel key={sim.scene.id} />}
 
       {sim.scene && <StageAnnouncer title={Lz(sim.scene.title)} />}
       {/* No aria-live here: the time changes every frame (StageAnnouncer speaks state changes). */}
@@ -261,7 +275,7 @@ export const Stage = memo(function Stage() {
         </div>
       )}
 
-      {sim.loading && <Skeleton label={t('stage.loading')} className="stage__skeleton" />}
+      {sim.loading && <StageSkeleton />}
 
       {!hasSimulation && !sim.loading && (
         <div className="stage__empty">

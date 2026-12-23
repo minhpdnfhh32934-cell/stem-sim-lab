@@ -1,0 +1,65 @@
+{
+  "field": {
+    "asset": "air_museum_playground",
+    "sun": {
+      "direction": [
+        -0.7501,
+        0.5158,
+        0.4139
+      ],
+      "irradiance": [
+        5.2539,
+        4.4566,
+        3.1558
+      ]
+    },
+    "ground": [
+      0.1933,
+      0.2165,
+      0.0562
+    ],
+    "shade": 0.6127
+  },
+  "workshop": {
+    "asset": "university_workshop",
+    "sun": {
+      "direction": [
+        -0.0265,
+        0.9376,
+        0.3468
+      ],
+      "irradiance": [
+        1.502,
+        1.7607,
+        1.3526
+      ]
+    },
+    "ground": [
+      0.3346,
+      0.297,
+      0.2275
+    ],
+    "shade": 0.5719
+  },
+  "court": {
+    "asset": "netball_court",
+    "sun": {
+      "direction": [
+        0.1296,
+        0.1253,
+        -0.9836
+      ],
+      "irradiance": [
+        0.0002,
+        0.0002,
+        0.0002
+      ]
+    },
+    "ground": [
+      0.1108,
+      0.1979,
+      0.2061
+    ],
+    "shade": 1.0
+  }
+}

@@ -208,6 +208,158 @@ release-notes` generates `docs/VERSION_HISTORY.md`, `docs/CHANGELOG.md` and
   (`stemsim.whatsnew`). A version has at most 5 `learnerHighlights` (the parser rejects a sixth):
   merge or drop a line to add one. Procedure: `release-notes/README.md`.
 
+## Hand control by camera (user decisions 2026-12-14)
+
+The learner may drive SimLab with a hand and arm in front of the camera (Q5–Q8; first use: physics
+lessons with draggable bodies; VR later). **An exception to "No other model may be bundled or run
+inside the app without asking" (above):** MediaPipe `HandLandmarker` + `PoseLandmarker` lite
+(`@mediapipe/tasks-vision`, the version in `game/package.json`; models `hand_landmarker.task`,
+`pose_landmarker_lite.task`; all Apache-2.0, `docs/THIRD_PARTY.md`) are bundled and run on the
+device. It is an input device, **not a chat AI**: no AI label, no daily cap, no provider.
+Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
+
+- Camera only after the learner presses a button; while it runs a visible "camera on" mark and an
+  off button (≥ 40 px); tracks stop on off, on leaving the lesson and when the page is hidden.
+  Frames are read on the device into joint coordinates and never sent or stored (no picture, no
+  video, no coordinates outside the dev recording page below).
+- **MediaPipe's web tasks post usage metrics to Google** (`https://odml.pa.googleapis.com/v1/log`,
+  every 60 s, from `vision_bundle.mjs`; MediaPipe privacy notice). The app's CSP blocks it: never
+  add that host (`tests/tauri-config.test.ts` pins the hosts). The tracker worker also blocks it in
+  code (`src/input/hand/netGuard.ts`: GET or HEAD of the exact MediaPipe wasm and model files on the app's own origin, plus blob: and data:), since
+  `npm run dev` and E2E in a plain browser have no Tauri CSP; `tests/e2e/hand-camera.spec.ts`
+  checks that no request reaches that host (it fails with the guard removed).
+- Mouse and touch always keep working. The hand is one more pointer on the same path, so dragging
+  a body turns the Science Card to "Đã có can thiệp" through `withIntervention`, as with the mouse.
+- **No 18+ gate** (Q8): the 18+ gate is for the AI / API features only; the simulations, and hand
+  control with them, stay open to everyone (as "under 18 keeps the simulations, AI off"). The user
+  or the school confirms the notice / consent duties (§2l). Windows first; **never on Android**
+  (the APK asks for no camera permission).
+- **Runtime:** `src/input/hand/` — `tracker.worker.ts` (MediaPipe in a module worker,
+  GPU delegate only when every task's own WebGL2 canvas names a supported discrete card model; CPU
+  otherwise, never infer on an integrated card. A GPU initialization failure is retried once in a
+  fresh CPU-only worker. MediaPipe 1.2.3 still converts each frame through a small WebGL
+  context in the worker, the only input path it has; `vision_wasm_module_internal` files, models
+  from `public/mediapipe/`, `npm run fetch-models`, also in CI's E2E job), `protocol.ts`,
+  `convert.ts`, `handControl.ts` (camera → frames → one `createHandPointer` per hand → `VIRTUAL_POINTERS`;
+  stops on off, a hidden page or minimised Tauri window — WebView2 does not report a minimised
+  window as hidden, so `onResized` + `isMinimized` — a camera track that ends, repeated frame
+  errors; one frame in flight), `rate.ts` (at most 30 / 30 / 20 Hz by tier, the recording page 10 on Low;
+  it lowers its own rate and climbs back — outside a recording a late frame only sets that count back by
+  one: asked for 30 quick frames in a row it stayed at 10 Hz for minutes — never the stage's tier, and sets `handStore.slowed`, said
+  by the `StatusBar` and `PerfNotes` as `hand.slowed`). **Lag (user report 16/12/2026):** the pointer's
+  One Euro filter keeps its `beta` (without it: 150 ms behind), the box of reach has its own slow
+  filter (the shoulders' reading shakes more than the hand), the next picture goes out as soon as an
+  answer is in, lessons read the arm every 4th frame, one hand alone is followed by a tracker for
+  one (`handReader.ts`), and the pointer looks ahead by its picture's age (`docs/PERFORMANCE.md`).
+  **Holding (user report 16/12/2026, "khó cầm đồ vật"):** a fist, a pinch or a hand closed as around a
+  cup takes hold (`grasp.ts` `closureOf`, its own thresholds: those of `gestures.ts` are the baseline the
+  trained model is scored against, never tune them for the pointer); the pointer is the palm, which stays
+  still while the fingers close, and the box of reach always lies where a whole hand is seen
+  (`mapping.ts`), frozen while a hand holds; a hand missed for ≤ 0.35 s goes on holding (`pointer.ts`
+  `GRACE`) but never starts to, and readings that say "open" end a hold only after 0.2 s (`LET_GO`); the
+  matcher believes the joints before MediaPipe's left / right label (`hands.ts`). Shoulders nearer to each
+  other than 1.8 palms are a misreading (a hand before the chest) and do not move the box; with no hand
+  seen for 1 s, only shoulders suddenly under 0.7 of their last width are refused. On the stage
+  a hand takes a body from up to 36 px beside it, which keeps its place beside the hand, never pans the
+  view, and the body it would take has a dashed ring (`StageCanvas`). Texts say the fist first: the
+  pinch is misread from the front. Also there: `handStore.ts` (`stemsim.hand`: camera
+  `deviceId`, preview, sensitivity; status and stream in memory only), `CameraSettings.tsx`
+  (Settings page `camera`). Stage: `src/app/sim/HandStage.tsx` (toolbar `HandToggle`,
+  `HandPanel`: camera-on mark, off button, hint, mirrored preview; unmounting it — another
+  lesson, the 3D view, leaving the lab — turns the camera off) and `handOffered.ts` (2D physics
+  scene with a draggable body, not Android).
+- **Two hands (user request 16/12/2026):** the lessons look for two hands (`start(2)`), the recording
+  page for one, so recordings keep their format. `hands.ts` `createHandMatcher` keeps each hand on its own
+  pointer when MediaPipe swaps their order or the hands cross. With both in view each has its own box of
+  reach, moved to its side (`mapping.ts` `ASIDE`): hands that nearly touch are seen as one or none. The
+  side is the hand's place in the picture, changed only after 1 s the other way round; one hand alone, or
+  a second one seen for an instant, keeps the whole box. `CameraPreview.tsx` (lessons and recording
+  page) draws the finger and arm bones found over the picture (`skeleton.ts`), from memory only. Two
+  hands hold two bodies at once only where both can move
+  (`canHoldToo` in `StageCanvas`): `PhysicsScene.twoDrags` (the engine keeps one drag per body:
+  collisions) or two `dragTo` bodies that set different parameters (a source and M, M and N). `dragMove`
+  / `dragEnd` carry the body.
+- **SimLab 3D by hand (user decision 17/12/2026):** the game is played with the hands too, from the button
+  in its pause menu (embedded copy only, never on Android). SimLab's page owns the camera
+  (`src/app/game/gameHand.ts`, pointers of its own so that no lesson behind moves) and hands the frame
+  commands only (`window.simlabGame.hand.play()` → `HandPlay`): never a picture or a joint. Signs →
+  commands is the pure `src/input/hand/play.ts`. **Five ways (user decision 18/12/2026: "5 hướng trên, hạ
+  tay không lùi"):** index finger up walks forward from where the sign was made, slanted up walks and
+  turns, sideways turns on the spot, high runs; a lowered arm walks on; only a palm below the picture's
+  bottom edge, or another sign, stops. **The upright V walks back** (user decision 18/12/2026: index and
+  middle finger, the net's pose `two` from HaGRID's peace / two_up; IPN's two fingers pointed at the
+  screen stay 'none'): the same ways from where it was made (sideways turns on the spot, slanted backs and
+  turns), never running; walk ↔ back is a new sign. Its bars in `signs.test.ts` were set by the user the
+  same day ('nothing' and 'point' recall in photos 0.965, resting webcam hands read as point < 5.2 %). The borders
+  are measured in the box of reach the sign began in (a second hand coming into view splits the box).
+  Open hand looks, a whole fist is one E press (never the pointer's grasp: it took a raised finger seen
+  from below for a pinch and pressed E in mid-walk). A change to these rules is
+  tried at 10 readings a second too, with misses and misreads (slow computers read that seldom). While the
+  game is paused or a panel is open, the gamepad and the hands leave the world alone (`panelOpen` in
+  `game/src/main.ts`; not for a station's results, which close by looking away). **Over an open panel
+  the hand is its pointer** (user request 18/12/2026, "cử chỉ riêng" in the lab: `followCursor` in
+  `gameHand.ts`, `game/src/platform/handCursor.ts`; a fist clicks), and after a panel or the menu closes a
+  walk needs a sign made after it. **Nearest person only** (user request 18/12/2026): the tracker reads up
+  to three people (`numPoses`), follows the one nearest the camera (widest shoulders, `nearest.ts`) and
+  keeps only that person's hands; a change of person starts both hands fresh (never counting a held fist
+  as opened), a hand only lost for a moment keeps its walk and its fist. **Practice** (user choice
+  18/12/2026): the first time hand play starts after SimLab opens, `handPractice.ts` asks for each sign in
+  turn (skip / practise again); it checks and guides only, nothing is stored or adapted. The game's side is
+  `game/src/platform/handInput.ts`, through `InputState` like the gamepad; both set `readsInput`, which
+  runs them before every other system (after the player they had no effect: a frame's input is cleared
+  at its end), and a test registers them through `platformSystems`, never calls `update` by itself. The
+  frame is of the same origin: that it reads commands only is a rule for its code, not a wall. Opening
+  or closing the game stops the camera. The signs are read by a small network trained on
+  HaGRIDv2's hand joints and, since 18/12/2026, the hand joints the app's own reader finds in IPN Hand's
+  webcam videos of its train people (whole hands only; user request 17/12/2026, "training kĩ rồi add vào trong SimLab 3D để thử nghiệm";
+  `src/input/hand/signs.ts`, `data/hand_sign_model.json` ← `scripts/gestures/hand_signs.py`, never edited
+  by hand, `docs/HAND_SIGNS.md`): no recording of ours is in it, it is for the game's signs only, and in
+  doubt it says nothing (the sign made before goes on, for a second at most). The lessons keep `grasp.ts`; a change is compared
+  on the people HaGRID and IPN Hand hold out, and in the game. **Swings of a fist (user decision 17/12/2026, a trial):**
+  pushed forward throws, sideways steps the hotbar, quickly up jumps (`src/input/hand/swings.ts`,
+  `data/hand_swing_model.json` ← `scripts/gestures/hand_swings.py`: half simulated arms, half real people
+  throwing with an open hand in the public videos of IPN Hand, CC BY 4.0, read by the app's own hand reader
+  (`read-videos.mjs`; never the landmarks of IPN HandS: their pictures are numbered otherwise than the list of
+  gestures); the push is simulated only, and no real
+  fist has been tried in the game — never claim more). What a hand did before it closed is no swing, and an arm
+  coming home, also somewhat past where it set out or in two stages, is none to the other side, however late; a change to when a
+  swing is told is made in `fire` of the Python too (`hand-swings-golden.json`). With something held, a closing fist is E only once that hand is seen to
+  open (pressed at once, the thing was put down before it could be thrown); a swing cancels it, and a
+  hand lost from sight has not opened. A push counts only if the palm itself grew: fingers that open make
+  the hand larger too, and threw what was held 51 times in 56.
+- Training data (Q7, Q9): recorded by the 4 team members, each with a consent form signed by the
+  student **and** a parent, and by **1 adult volunteer** (user decision 15/12/2026; 5 people, the
+  minimum the evaluation accepts), with their own signed consent; joint coordinates only (no
+  frames), on the device only, codes (P1–P9, drawn at random on paper) instead of names.
+- **Recording page:** `?dev=gestures` on the dev server only (`src/input/hand/dev/`, loaded behind
+  `import.meta.env.DEV` in `main.tsx`); it saves through the dev-server plugin
+  `scripts/gestures/recorderPlugin.ts` (append only, loopback, main checkout only).
+  `scripts/ci/check-dev-pages.mjs` fails a build that holds either of them.
+- **3D test room (user request 16/12/2026):** `?dev=room` on the dev server only
+  (`src/input/hand/dev/room/`): a lab bench like SimLab 3D's with cubes, a ball, a beaker and a box under
+  Rapier (a dev dependency at the game's own version, 0.21: the app's tests import the game, and CI type-checks the game's physics against the app's copy), to try hand control. A hand
+  takes what its line of sight points at, whatever its depth (a flat screen does not show depth); the
+  hand's distance to the camera only moves a thing already held (`lab.ts`, `space.ts`). The mouse is a hand too.
+  It records nothing and is not a lesson: no Science Card, never in a build (same check).
+- **Gesture training (user decisions 15/12/2026):** consent form `docs/GESTURE_DATA_CONSENT.md`
+  (a draft the user and the school approve before any recording). Raw recordings and everything
+  derived from them live only in `scripts/data/gesture_training/` of the main checkout
+  (git-ignored except its `README.md`): **coding agents (Claude, agy, Codex) never open, list,
+  print or copy anything there**; only the gesture npm scripts read it and they print aggregates.
+  The recordings stay in the everyday Windows account (user decision 16/12/2026: no separate
+  account), so this rule is all that keeps agents out; the consent form says so.
+  agy and Codex never run in the main checkout. No session log, work log, issue or PR links a
+  participant code to a person, or says which codes are minors. Both trainers are kept and
+  compared: TypeScript (the app's own `features.ts`) and Python + PyTorch on the RTX 5060 only
+  (venv `D:\Projects\simlab-gesture-env`, never the AMD iGPU, never in CI); one TypeScript
+  evaluator decides on held-out people against a bar written before recording. A model that
+  clears it may be committed and shipped; only results pooled over the five people are
+  published, never one person's, not even under a letter (user decision 15/12/2026, replaces the
+  anonymised A–E table); what `gestures:trial` prints about the adult's trial stays on the screen. Rules (`gestures.ts`) stay the default and the fallback (the
+  game's signs apart, above). Generated
+  files: `data/gesture_model.json` ← `tests/gestures/export.gestures.ts`,
+  `tests/fixtures/gestures/torch-golden.json` ← `scripts/gestures/make_torch_fixture.py`.
+
 ## Giao diện: the classic window (the bench was removed)
 
 **User decisions 15/11/2026 (#263) and 18/11/2026:** the classic window (`AppShell`: TopBar,
@@ -439,8 +591,8 @@ Progress log: `docs/PROGRESS.md`.
 - Two Claude Code instances (two Windows machines, two Claude accounts) share work only through
   GitHub: **Lead** `/sl-plan` → issue (label `plan`) → user adds `approved` → **Builder**
   `/sl-implement <issue>` → branch `feat/<n>-…` + PR (`needs-review`) → **Lead** `/sl-review <pr>`
-  → user merges. Commands in `.claude/commands/`, shared permissions in `.claude/settings.json`
-  (merge, release and pushes to `main` denied). Setup guide: `docs/TWO_MACHINE_WORKFLOW.md`.
+  → merge (rule below). Commands in `.claude/commands/`, permissions in `.claude/settings.json`
+  (whatever it allows, Claude never pushes to `main`, force-pushes, releases or reads `.env`). Setup guide: `docs/TWO_MACHINE_WORKFLOW.md`.
 - One issue = one branch = one machine. The Lead never commits to the Builder's branch.
 - **Every PR targets `main`** (user decision 13/11/2026): never open a PR on another PR's branch.
   When work needs a change that is not on `main` yet, wait for that PR to merge, then merge `main`
@@ -456,10 +608,25 @@ Progress log: `docs/PROGRESS.md`.
   `scripts/agents/setup-labels.ps1`. Per-machine setup prompts: `docs/agents/lead/` and `docs/agents/builder/`.
   Temporary files and logs go to `.agent-logs/` (git-ignored). Keep the scripts PowerShell 5.1
   compatible and saved as UTF-8 with BOM.
-- Each machine uses its own GitHub account (both collaborators). `main` (user decision 2026-10-13):
-  2 approvals required, admins not bound. The owner account (admin, machine A) may merge alone with
-  "bypass branch protections"; machine B's account (write) cannot. With only two accounts a PR
-  never reaches 2 approvals, so the owner merges every PR. Claude never merges (`gh pr merge` denied).
+- Each machine uses its own GitHub account (both collaborators). `main` today: a PR with the 8
+  required CI checks (strict), 0 approvals, admins not bound (the 2 approvals of 2026-10-13 were
+  dropped).
+- **Merging (user decision 14/12/2026, replaces "Claude never merges"):** Claude may merge a PR
+  itself with `gh pr merge <n> --merge` when all of these hold: (1) every required check passed on
+  the PR's current head; (2) a reviewer of another model family than the author (`AGENTS.md`
+  "Roles") reviewed that same head (a commit added after the review gets its own cross review,
+  a short one on that commit is enough); Claude's own `/sl-review` never counts as the cross
+  review of a PR Claude wrote; (3) every must-fix point is fixed and re-checked by Claude; (4) no
+  merge order is left unmet, whether it is written in the PR, its linked issue or by the user
+  ("Gộp sau #423"); (5) the PR does not touch `site/**` (merging it publishes the Pages site:
+  the user approves that merge first). Never `--admin` or a bypass of branch protection, never past
+  a failing or pending check, never a release (tags, `gh release`, the Release workflow stay with
+  the user). After a merge:
+  `git pull --ff-only` and `graphify update .` in the main checkout. agy and Codex never merge.
+- **Máy B stopped for good (11/11/2026):** one machine plans, builds and reviews. **Other coding
+  agents (user decision 14/12/2026):** Antigravity (`agy`) builds and Codex reviews, each in its
+  own worktree, started only by `scripts/agents/delegate.mjs` (`/sl-delegate`); only Claude
+  commits, pushes and opens PRs. Rules: `AGENTS.md` "Roles"; how: `docs/agents/README.md`.
 - Work done in Claude Cowork arrives as `docs/HANDOFF.md` (prompt: `docs/COWORK_HANDOFF_PROMPT.md`).
   Read it before planning or implementing; it records facts and decisions, not approvals.
 - **Session log (both machines, every session):** at the end of every work session — including
@@ -657,9 +824,10 @@ Progress log: `docs/PROGRESS.md`.
 - `poe.ts`: one "Dự đoán trước" per physics topic; the right choice is computed from `solve()`
   before/after (`observe`). The learner writes the explanation (never stored or sent).
 - `progressStore` (`stemsim.progress`, local only), `progress.ts` (topic/chapter progress, badges —
-  no streaks or ranks; `topicStatus`: the library marks every opened topic "Đã học", a topic with
+  no streaks or ranks; `topicStatus`: the library marks every opened topic "Đã mở", a topic with
   steps left adds "1/3" (its tooltip lists what is left), all done → the "Đã hoàn thành chủ đề"
-  mark; badges keep the "complete" rule),
+  mark; badges keep the "complete" rule; user decision 10/12/2026: no badge for merely opening
+  topics, the three "opened" badges were removed — do not add them back),
   `breakReminder.ts` + `useBreakReminder` (~45 min of continuous use).
 - SolutionPanel: a typed-in problem shows hints first (Gợi ý n → Lời giải đầy đủ, "Xem lời giải ngay").
 - New physics scene → add a challenge and a POE item, or the tests fail.
@@ -884,7 +1052,7 @@ Progress log: `docs/PROGRESS.md`.
   page-drawn CSS2D labels, render on demand, `FrameMonitor` while animating, dispose on unmount),
   `Bio3DView` (stage layout) / `Bio3DFigureBody` (figure above a page of tables: Hardy–Weinberg), `SceneKit`
   (owns and frees every geometry/material), `frame.ts` + `insets.ts` (camera
-  keeps the subject clear of controls marked `data-inset`), `playback.ts`/`player.tsx`. A lesson's
+  keeps the subject clear of controls marked `data-inset`), `playback.ts`. A lesson's
   3D = pure numbers file (tested against its model) + `scene3d.ts` builder + lazy `Xxx3D.tsx`;
   chips are shared with the 2D view so the text is identical. New 3D text → DATA_REVIEW (#26).
   Shared biology pieces: `lessonStore.ts` (`createLesson3DStore`; `useMitosis3D` is one),
@@ -952,11 +1120,43 @@ Progress log: `docs/PROGRESS.md`.
     `thermo-phys3d.spec.ts`, `nuclear-phys3d.spec.ts`, `orbital-phys3d.spec.ts`,
     `mechanics-phys3d.spec.ts` (`phys3d` in `HEAVY_3D`); every test sets `stemsim.perf` itself (a
     slow runner's benchmark picks Low: 2D). Wording: DATA_REVIEW PHY3D-*.
+  - **Several simulations in one lesson, in real places (user decisions 17/12/2026, #454; pilot: free
+    fall):** `LESSON_SIMS` in `src/physics/registry.ts` gives a lesson its row of simulations
+    (`LessonSims.tsx` above the stage: own scene id, start values, question); the ones in `SUB_SIMS`
+    are neither library topics nor choices for the AI (its topic list stays byte-identical). Going
+    along the row keeps what the learner set (`sim.open` `resume`), opening anything else forgets it.
+    "As realistic as possible": a view in a place asks `usePlace('field' | 'workshop')`
+    (`src/physics/view3d/place.ts`: a 360° CC0 photo, the light and the sun measured in it, a ground in
+    metres painted with the photo; the camera stands at eye height, `Bio3DView` `eye` →
+    `fitStanding`), builds its apparatus from `props.ts` (`Parts` batches what never moves) and
+    `tower.ts`, and works without the files (`null`: the plain stage). A place is a backdrop: no number
+    comes from it, the caption says what is drawn larger or left out, and a body whose position is read
+    is never behind refracting glass. Hands are a real person's (`build_hand.py`, Rocketbox, MIT), never
+    tubes (user request 17/12/2026). `public/places/` and `hand.json` / `places.json` are generated
+    (`scripts/places/`), sources in `public/places/CREDITS.md` (ships with the app); a new photo is a
+    download: ask first. Budget: `PLACE_BUDGET` (`placeTesting.ts`). Wording: DATA_REVIEW `LES-*`, `PLACE-*`.
 - Projects (Phase 6): `src/app/project/` — `snapshot.ts` (.stemsim schema; inputs only), `undo.ts`,
   `history.ts` (Rust SQLite `src-tauri/src/history.rs`), `actions.ts` (save/open/PNG/CSV via Rust
   dialogs in `files.rs`), `FileMenu`, `SourcesDialog` (lazy), `Tour` (first run, `stemsim.tourDone`).
   **Every new module must set `ModuleView.state = bindStore(store, inputKeys)`** so files, history
   and undo work. E2E runs with `tests/e2e/storage-state.json` (tour already done).
+- **Animation loops (#481)** use `requestFrame` / `cancelFrame` / `frameClock` (`src/perf/frames.ts`),
+  never `requestAnimationFrame`: one beat of at most 60 a second for all, stopped while the game
+  covers the page. A simulation never ties its own step to the frame rate (`GAS_STEP`, the engines'
+  fixed `dt`). `setInterval` lessons ask `pageCovered()`. Measured with `scripts/perf/measure-app.ps1`.
+- **Loaded on first use (#481):** `SettingsDialog` and `ChatPanel` go through `useLoaded` (never a static import
+  from the shell). `shownTime` (`src/ui/three/loop.ts`) is the time a 3D lesson's bars show: 10 steps a second
+  while playing. In the game, a label is a `PaintedTexture` (painted at upload, canvas let go then), and rooms far
+  from the player sleep before the entry readies its first frame (`docs/PERFORMANCE.md`).
+- **Opening and moving a 3D view (#481):** `ThreeHost.setScene(scene, dispose)` owns the scene: the old
+  picture stays until the new one is drawn (≤ `OLD_PICTURE_MS`), then the old scene is freed; a view
+  never hides its canvas itself. The studio light and the card's name come from `studio.worker.ts`
+  (`prepareStudio()`, started by `AppShell`); a program is compiled ahead for the target it is drawn
+  into and for the attributes of the geometry it is drawn on, or three.js makes it again mid-frame.
+- Overload in 3D: `report3dOverload()` first draws half the pixels (`perfStore.coarse`), then lowers the
+  tier; `loweredByApp()` is what the `StatusBar` and `PerfNotes` say. Frames are measured by
+  `frameMeter()` (`src/ui/three/loop.ts`), physics 3D included. On Low, or when lowered, `data-glass` is
+  `solid`: panels lose their blur.
 - Overload: render loops call `reportOverload()` from a `FrameMonitor`; memory watchdog in
   `src/perf/memory.ts` (`registerCacheRelease`). Advanced shows the render quality, FPS and RAM in
   the status bar and, with the quality's measurement, in Tệp → "Thông tin máy"

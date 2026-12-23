@@ -12,6 +12,7 @@ import {
 import { useEffect, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLocalized } from '@/app/i18n/localized';
+import { cancelFrame, frameClock, requestFrame } from '@/perf/frames';
 import { IconButton } from '@/ui/IconButton';
 import { cx } from '@/ui/cx';
 import { L, usePublishCard } from '../common';
@@ -68,7 +69,7 @@ export function ReactionStage() {
   useEffect(() => {
     if (!st.playing || !mech) return;
     let raf = 0;
-    let prev = performance.now();
+    let prev = frameClock();
     const tick = (now: number) => {
       const dt = Math.min(0.1, (now - prev) / 1000);
       prev = now;
@@ -87,11 +88,11 @@ export function ReactionStage() {
         }
         useReactionStore.setState({ t: next });
       }
-      raf = requestAnimationFrame(tick);
+      raf = requestFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
+    raf = requestFrame(tick);
     return () => {
-      cancelAnimationFrame(raf);
+      cancelFrame(raf);
     };
   }, [st.playing, mech, last]);
 

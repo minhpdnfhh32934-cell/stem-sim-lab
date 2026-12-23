@@ -18,6 +18,7 @@ export type AiStatus = 'offline' | 'cloud';
 export const SETTINGS_SECTIONS = [
   'appearance',
   'simulation',
+  'camera',
   'ai',
   'teacher',
   'local',

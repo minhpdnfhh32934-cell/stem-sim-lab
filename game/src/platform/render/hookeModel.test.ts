@@ -188,4 +188,34 @@ describe('spring stand model', () => {
     root.traverse(() => n++);
     expect(n).toBe(children);
   });
+
+  it('assembled by hand: the spring, the hanger and its own discs each shown only when asked', () => {
+    const { hanger, named } = build();
+    hanger.show(false, false, false);
+    for (const name of [
+      'top-loop',
+      'coil',
+      'bottom-loop',
+      'hanger-eye',
+      'pointer',
+      'hanger-base',
+      'masses',
+    ]) {
+      expect(named(name).visible, name).toBe(false);
+    }
+    hanger.show(true, true, false); // by hand: slotted masses are drawn as themselves
+    for (const name of [
+      'top-loop',
+      'coil',
+      'bottom-loop',
+      'hanger-eye',
+      'pointer',
+      'hanger-base',
+    ]) {
+      expect(named(name).visible, name).toBe(true);
+    }
+    expect(named('masses').visible).toBe(false);
+    hanger.show(true, true, true); // at a desk: all of it
+    expect(named('masses').visible).toBe(true);
+  });
 });

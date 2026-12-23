@@ -3,7 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { EngineRunner, isRunnerError } from '@/core/sim/runner';
 import { projectile } from './analytic';
 import { PS, ProjectileEngine } from './engine';
-import { freeFall, horizontalProjectile, numericCheck, obliqueProjectile } from './scenes';
+import {
+  droneDrop,
+  freeFall,
+  horizontalProjectile,
+  numericCheck,
+  obliqueProjectile,
+  shotPut,
+  tableEdge,
+} from './scenes';
+import { compareCheck } from '../tolerance';
 
 const deg = (d: number) => (d * Math.PI) / 180;
 
@@ -69,10 +78,10 @@ describe('projectile engine', () => {
     engine.reset({ v0: 0, angle: 0, h0: 5, g: 9.81 });
     expect(engine.input({ kind: 'dragStart', body: 0, x: 0, y: 5 })).toBe(true);
     for (let i = 0; i < 60; i++) {
-      engine.input({ kind: 'dragMove', x: i * 0.05, y: 5 });
+      engine.input({ kind: 'dragMove', body: 0, x: i * 0.05, y: 5 });
       engine.step();
     }
-    engine.input({ kind: 'dragEnd' });
+    engine.input({ kind: 'dragEnd', body: 0 });
     const s = new Float64Array(7);
     engine.readState(s);
     expect(s[PS.vx]).toBeGreaterThan(1); // moving right with the pointer
@@ -82,15 +91,15 @@ describe('projectile engine', () => {
 
 describe('projectile scenes', () => {
   it('each scene produces a solution whose answers agree with the numeric check', () => {
-    for (const scene of [obliqueProjectile, horizontalProjectile, freeFall]) {
+    for (const scene of [obliqueProjectile, horizontalProjectile, droneDrop, tableEdge, freeFall]) {
       const sol = scene.solve(scene.defaults, 'vi');
       expect(sol.answers.length).toBeGreaterThan(1);
       for (const a of sol.answers) {
         if (a.check === undefined) continue;
-        expect(Math.abs(a.value - a.check)).toBeLessThan(1e-7 * Math.max(1, Math.abs(a.value)));
+        expect(compareCheck(a.value, a.check).agrees).toBe(true);
       }
       const card = scene.scienceCard(scene.defaults);
-      expect(card.confidence).toBe('exact');
+      expect(card.confidence).toBe(scene.id === 'droneDrop' ? 'approx' : 'exact');
       expect(card.sources.length).toBeGreaterThan(0);
     }
   });
@@ -150,6 +159,20 @@ describe('a launch from the ground with no upward velocity', () => {
       expect(note?.vi).not.toMatch(/\de[+-]\d/);
       expect(note?.en).not.toMatch(/\de[+-]\d/);
       expect(note?.vi).toMatch(/sai lệch tương đối (0|\d·10[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)\)/);
+    }
+  });
+});
+
+describe('projectile drag cards', () => {
+  it('labels live drag estimates as current settings for each throw illustration', () => {
+    for (const scene of [shotPut, droneDrop, tableEdge]) {
+      const params = { ...scene.defaults, v0: (scene.defaults.v0 ?? 0) + 1 };
+      const validity = scene.scienceCard(params).validity;
+      const defaultValidity = scene.scienceCard(scene.defaults).validity;
+      expect(validity?.vi, scene.id).toMatch(/giá trị (đang đặt|hiện tại)/);
+      expect(validity?.en, scene.id).toMatch(/current settings/i);
+      expect(validity?.en, scene.id).not.toMatch(/defaults/i);
+      expect(validity?.en, scene.id).not.toBe(defaultValidity?.en);
     }
   });
 });

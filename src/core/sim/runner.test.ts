@@ -18,13 +18,6 @@ describe('FixedStepClock', () => {
     expect(c.advance(0.1, 0.1).steps).toBe(1);
     expect(c.advance(0.1, 4).steps).toBe(40);
   });
-
-  it('caps substeps and reports dropped time (no spiral of death)', () => {
-    const c = new FixedStepClock(0.001, 10);
-    const a = c.advance(0.1);
-    expect(a.steps).toBe(10);
-    expect(a.dropped).toBeCloseTo(0.09, 9);
-  });
 });
 
 describe('EngineRunner', () => {
@@ -40,6 +33,47 @@ describe('EngineRunner', () => {
     expect(frame.curr[0]).toBeCloseTo(0.1 * Math.cos(omega * frame.t), 5);
     expect(frame.stats.maxRelDrift).toBeLessThan(1e-4);
     expect(frame.stats.intervened).toBe(false);
+  });
+
+  it('reports the time represented by its interpolated state', () => {
+    const engine = new OscillatorEngine(params);
+    const runner = new EngineRunner(engine, 1000);
+    const frame = runner.frame(1 / 96, 1);
+    if (isRunnerError(frame)) throw new Error('unexpected');
+    expect(frame.alpha).toBeCloseTo(0.5, 9);
+    expect(frame.renderTime).toBeCloseTo(frame.t - (1 - frame.alpha) * engine.dt, 12);
+  });
+
+  it('never draws a time before the start or before a seek (prev is curr there)', () => {
+    const engine = new OscillatorEngine(params);
+    const runner = new EngineRunner(engine, 1000);
+    // Less than one step: no step taken, prev and curr are both the t = 0 state.
+    const start = runner.frame(engine.dt / 2, 1);
+    if (isRunnerError(start)) throw new Error('unexpected');
+    expect(start.stats.steps).toBe(0);
+    expect(start.renderTime).toBe(0);
+    const state = Float64Array.from(start.curr);
+    runner.seek(state, 0.5);
+    const after = runner.frame(engine.dt / 2, 1);
+    if (isRunnerError(after)) throw new Error('unexpected');
+    expect(after.stats.steps).toBe(0);
+    expect(after.renderTime).toBeCloseTo(0.5, 12);
+  });
+
+  it('playing on from a pause never draws a state older than the paused one', () => {
+    const engine = new OscillatorEngine(params);
+    const runner = new EngineRunner(engine, 1000);
+    runner.frame(engine.dt * 3.5, 1);
+    const paused = runner.frame(0, 1, true);
+    if (isRunnerError(paused)) throw new Error('unexpected');
+    expect(paused.renderTime).toBe(paused.t);
+    for (const seconds of [0, engine.dt / 4]) {
+      const next = runner.frame(seconds, 1);
+      if (isRunnerError(next)) throw new Error('unexpected');
+      expect(next.stats.steps).toBe(0);
+      expect(next.renderTime).toBe(paused.t);
+      expect(next.prev).toEqual(paused.curr);
+    }
   });
 
   it('recovers from NaN by restoring the last valid state', () => {
@@ -84,7 +118,7 @@ describe('EngineRunner', () => {
   });
 
   it('reports real-time speed on high-refresh screens (no false slow motion)', () => {
-    // Wide budget: this checks the substep cap, not wall-clock time (a slow CI frame went over 8 ms).
+    // Wide budget: this checks the clock, not wall-clock time (a slow CI frame went over 8 ms).
     const runner = new EngineRunner(new OscillatorEngine(params), 1000);
     let steps = 0;
     for (let i = 0; i < 144; i++) {
@@ -98,11 +132,22 @@ describe('EngineRunner', () => {
     expect(Math.abs(steps - 240)).toBeLessThanOrEqual(1);
   });
 
+  it('reaches ×1000 on every screen while the budget allows (#481)', () => {
+    for (const hz of [60, 165]) {
+      const runner = new EngineRunner(new OscillatorEngine(params), 10_000);
+      let last;
+      for (let i = 0; i < hz / 5; i++) last = runner.frame(1 / hz, 1000);
+      if (!last || isRunnerError(last)) throw new Error('unexpected');
+      expect(last.stats.throttled).toBe(false);
+      expect(last.t).toBeCloseTo(200, 1);
+    }
+  });
+
   it('marks user intervention and drops the energy reference', () => {
     const engine: SimulationEngine = new OscillatorEngine(params);
     engine.input = () => true;
     const runner = new EngineRunner(engine);
-    runner.input({ kind: 'dragEnd' });
+    runner.input({ kind: 'dragEnd', body: 0 });
     const f = runner.frame(0.05, 1);
     expect(!isRunnerError(f) && f.stats.intervened).toBe(true);
   });

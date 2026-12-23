@@ -116,6 +116,15 @@ test('the opening plays, then the launch page; the lab opens at once', async ({ 
   expect(errors).toEqual([]);
 });
 
+test('the launch page comes to rest: left alone, nothing on it moves (#481)', async ({ page }) => {
+  await page.goto('/?fx=1');
+  await expect(intro(page)).toHaveCount(0, { timeout: 10_000 });
+  const running = () =>
+    page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
+  expect(await running()).toBeGreaterThan(0);
+  await expect.poll(running, { timeout: 20_000 }).toBe(0);
+});
+
 test('a key skips the opening', async ({ page }) => {
   await page.goto('/?fx=1');
   await expect(intro(page)).toBeVisible();

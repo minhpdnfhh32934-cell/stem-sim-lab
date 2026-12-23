@@ -1,10 +1,13 @@
-import { act, render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
+import { lazy } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Frame } from '@/core/sim/runner';
+import Throw3DView from '@/physics/projectile/Throw3DView';
 import type { PhysicsScene } from '@/physics/types';
 import type { SimulationHost } from '@/workers/host';
 import { sim } from './runtime';
 import { SceneStage } from './SceneStage';
+import { usePerfStore } from '@/perf/perfStore';
 import { useSimStore } from './simStore';
 
 // The learner chose 3D (and the machine can draw it).
@@ -17,10 +20,10 @@ vi.mock('@/biology/view3d/support', async (importOriginal) => ({
 let queue = new Map<number, FrameRequestCallback>();
 let nextId = 0;
 let now = 0;
-function frames(n: number) {
+function frames(n: number, ms = 1000 / 60) {
   act(() => {
     for (let i = 0; i < n; i++) {
-      now = Math.max(now, performance.now()) + 1000 / 60;
+      now = Math.max(now, performance.now()) + ms;
       const due = [...queue.values()];
       queue = new Map();
       for (const cb of due) cb(now);
@@ -57,6 +60,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   sim.shutdown();
+  usePerfStore.setState({ coarse: false, degraded: false, fps: null });
   vi.restoreAllMocks();
 });
 
@@ -86,6 +90,26 @@ describe('the engine clock of a physics 3D view (#402)', () => {
     requests.mockClear();
     frames(100);
     expect(requests).not.toHaveBeenCalled();
+  });
+
+  it('measures the frames while it plays: too slow, and 3D gives up pixels, then 3D (#481)', async () => {
+    // A run that goes on until it is paused: a throw would be over first.
+    await act(() => sim.open('simplePendulum'));
+    frames(100, 50);
+    expect(usePerfStore.getState()).toMatchObject({ coarse: false, fps: null });
+    act(() => {
+      sim.togglePlay();
+    });
+    frames(50, 50);
+    expect(usePerfStore.getState()).toMatchObject({ coarse: true, degraded: false });
+    expect(usePerfStore.getState().fps).toBeCloseTo(20, 0);
+    frames(50, 50);
+    expect(usePerfStore.getState().degraded).toBe(true);
+    act(() => {
+      sim.togglePlay();
+    });
+    frames(3);
+    expect(usePerfStore.getState().fps).toBeNull();
   });
 
   it('a parameter changed while paused reaches the 3D view in a new frame', () => {
@@ -123,6 +147,18 @@ const VIEWS = import.meta.glob<string>('/src/physics/**/*3DView.tsx', {
 });
 
 describe('physics 3D views (#402)', () => {
+  it('says that it is loading while the 3D view itself is fetched (#454)', () => {
+    const scene = useSimStore.getState().scene as PhysicsScene;
+    const View = lazy(() => new Promise<never>(() => {}));
+    render(<SceneStage scene={{ ...scene, view3d: View }} />);
+    expect(screen.getByRole('status')).toHaveTextContent('Đang tải mô phỏng…');
+  });
+
+  it('says that it is loading until the pictures of its place are there (#454)', () => {
+    render(<Throw3DView />);
+    expect(screen.getByRole('status')).toHaveTextContent('Đang tải mô phỏng…');
+  });
+
   it('every view that draws the engine state moves its scene on each new frame', () => {
     const drawState = Object.entries(VIEWS).filter(([, src]) => src.includes('sim.renderState'));
     expect(drawState.length).toBeGreaterThan(10);

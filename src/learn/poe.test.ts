@@ -3,7 +3,9 @@ import { tFor } from '@/app/i18n';
 import { fromSI } from '@/core/units';
 import { loadScene, sceneIds } from '@/physics/registry';
 import type { Params } from '@/physics/types';
-import { observe, POES, poeFor } from './poe';
+import { choiceLabel } from './poeLabels';
+import { changedValue, observe, POES, poeFor } from './poe';
+import { answerValue, CHALLENGES, optimum, startParams } from './challenges';
 
 describe('predict – observe – explain', () => {
   it('every physics topic has a prediction question', () => {
@@ -32,8 +34,22 @@ describe('predict – observe – explain', () => {
   it('the question asks what the buttons answer (UI-11)', () => {
     for (const poe of POES) {
       // "sớm hơn, muộn hơn hay…" / "lâu hơn, ngắn hơn hay…": words no button uses.
-      expect(poe.question.vi, poe.id).not.toMatch(/hơn, .* hơn hay/);
-      if (poe.choices.some((c) => c.kind === 'direction')) {
+      if (!poe.compareTo) expect(poe.question.vi, poe.id).not.toMatch(/hơn, .* hơn hay/);
+      if (poe.optimum) {
+        expect(poe.question.vi, poe.id).toContain('nhỏ hơn, bằng hay lớn hơn 45°');
+        expect(poe.question.en, poe.id).toContain('less than, equal to, or greater than 45°');
+        expect(
+          poe.choices.map((choice) => choiceLabel(tFor('vi'), 'vi', choice)),
+          poe.id,
+        ).toEqual(['Nhỏ hơn 45°', 'Bằng 45°', 'Lớn hơn 45°']);
+        expect(
+          poe.choices.map((choice) => choiceLabel(tFor('en'), 'en', choice)),
+          poe.id,
+        ).toEqual(['Less than 45°', 'Equal to 45°', 'Greater than 45°']);
+      } else if (poe.compareTo) {
+        expect(poe.question.vi, poe.id).toContain('nhanh hơn, chậm hơn hay như cũ');
+        expect(poe.question.en, poe.id).toContain('faster, slower, or at the same speed');
+      } else if (poe.choices.some((c) => c.kind === 'direction')) {
         expect(poe.question.vi, poe.id).toContain('tăng, giảm hay không đổi');
         expect(poe.question.en, poe.id).toMatch(/go up, (go )?down or stay/);
       }
@@ -67,6 +83,9 @@ describe('predict – observe – explain', () => {
     const ff = await pick('freeFall.h0');
     expect(ff.out.after / ff.out.before).toBeCloseTo(Math.SQRT2, 6);
     expect(ff.poe.choices[ff.out.correct]).toEqual({ kind: 'ratio', ratio: Math.SQRT2 });
+    const drone = await pick('droneDrop.h0');
+    expect(drone.out.after / drone.out.before).toBeCloseTo(Math.SQRT2, 6);
+    expect(drone.poe.choices[drone.out.correct]).toEqual({ kind: 'ratio', ratio: Math.SQRT2 });
     const ua = await pick('uniformAcceleration.vA');
     expect(ua.out.after / ua.out.before).toBeCloseTo(4, 6);
     const hk = await pick('hookeSpring.m');
@@ -88,5 +107,51 @@ describe('predict – observe – explain', () => {
     expect(hk.poe.choices[hk.out.correct]).toEqual({ kind: 'ratio', ratio: 2 });
     const ob = await pick('obliqueProjectile.m');
     expect(ob.poe.choices[ob.out.correct]).toEqual({ kind: 'ratio', ratio: 1 });
+  });
+
+  it('computes the shot-put POE answer from the scene solve optimum', async () => {
+    const poe = poeFor('shotPut');
+    const challenge = CHALLENGES.find((item) => item.id === 'shotPut.maxRange');
+    if (!poe || !challenge || !poe.optimum) throw new Error('missing shot-put POE');
+    const s = await loadScene('shotPut');
+    for (const g of [9.8, 9.81, 10]) {
+      const params = startParams(s, challenge, g);
+      const expected = optimum(s, challenge, params).params.angle;
+      const out = observe(s, poe, { ...params, angle: poe.optimum.reference });
+      expect(out?.before).toBe(poe.optimum.reference);
+      expect(out?.after).toBeCloseTo(expected ?? NaN, 12);
+      expect(out?.correct).toBe(0); // choice 0 is lower than 45°
+      expect(changedValue(poe, params, s)).toBeCloseTo(expected ?? NaN, 12);
+    }
+  });
+
+  it('computes basketball POE outcomes and compares required speeds from solve()', async () => {
+    const noDrag = await loadScene('basketShot');
+    const noDragPoe = poeFor('basketShot');
+    if (!noDragPoe) throw new Error('missing no-drag basketball POE');
+    const noDragParams = { ...noDrag.defaults };
+    const noDragAfter = {
+      ...noDragParams,
+      v0: (noDragParams.v0 ?? 0) * noDragPoe.factor,
+    };
+    const outcome = observe(noDrag, noDragPoe, noDragParams);
+    expect(outcome?.after).toBe(answerValue(noDrag, noDragAfter, 'basket_miss'));
+    expect(noDragPoe.choices[outcome?.correct ?? -1]).toEqual({
+      kind: 'basketOutcome',
+      outcome: 'long',
+    });
+
+    const drag = await loadScene('basketShotDrag');
+    const dragPoe = poeFor('basketShotDrag');
+    if (!dragPoe?.compareTo) throw new Error('missing drag speed comparison');
+    const dragParams = { ...drag.defaults };
+    const comparison = observe(drag, dragPoe, dragParams);
+    expect(comparison?.before).toBe(answerValue(drag, dragParams, dragPoe.compareTo));
+    expect(comparison?.after).toBe(answerValue(drag, dragParams, dragPoe.answer));
+    expect(dragPoe.choices[comparison?.correct ?? -1]).toEqual({
+      kind: 'direction',
+      dir: 'up',
+    });
+    expect(changedValue(dragPoe, dragParams, drag)).toBe(comparison?.after);
   });
 });

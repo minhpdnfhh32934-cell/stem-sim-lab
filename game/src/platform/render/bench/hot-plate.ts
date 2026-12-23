@@ -583,7 +583,7 @@ function rig(item: ItemDefinition): BenchRig {
   // Steam is haze, not a solid: unlit, and rounder than the small bubbles' sphere.
   const vapour = own(
     new THREE.MeshBasicMaterial({
-      name: STEAM, // soft and torn on Ultra (finishes.ts)
+      name: STEAM, // soft and torn on High (finishes.ts)
       color: '#f4f7f9',
       transparent: true,
       opacity: 0.16,

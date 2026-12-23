@@ -43,7 +43,9 @@ for (const size of SIZES) {
     await expect(library(page)).toHaveCount(0);
     await libraryToggle(page).click();
     await expect(libraryToggle(page)).toHaveAttribute('aria-pressed', 'true');
-    await library(page).getByRole('button', { name: 'Ném xiên', exact: true }).click();
+    // A lesson without a row of simulations: lessons with one (Ném xiên since #454) keep the row
+    // over the stage, checked by "a lesson with several simulations" below.
+    await library(page).getByRole('button', { name: 'Chuyển động tròn đều', exact: true }).click();
     await expect(library(page)).toHaveCount(0);
 
     await expect(page.locator('.stage')).toBeVisible();
@@ -99,6 +101,49 @@ test.describe('a phone in landscape, by touch', () => {
     await expect(page.locator('.shell[data-presentation]')).toHaveCount(1);
   });
 });
+
+/** The row of a lesson's simulations (#454) scrolls inside itself, never the page. */
+for (const size of [
+  { width: 390, height: 844 },
+  { width: 844, height: 390 },
+  { width: 748, height: 360 },
+]) {
+  test.describe(`${size.width}×${size.height}, by touch: a lesson with several simulations`, () => {
+    test.use({ viewport: size, hasTouch: true });
+
+    test('the row stands over the stage and its last simulation can be reached', async ({
+      page,
+    }, info) => {
+      await openLab(page);
+      await page.getByRole('radio', { name: 'Vật lý' }).click();
+      await libraryToggle(page).click();
+      await library(page).getByRole('button', { name: 'Rơi tự do', exact: true }).click();
+      const row = page.getByRole('tablist', { name: 'Các mô phỏng của bài' });
+      await expect(row).toBeVisible({ timeout: 20_000 });
+      const title = page.locator('.stage__hud-title');
+      await expect(title).toBeVisible({ timeout: 20_000 });
+
+      const last = row.getByRole('tab').last();
+      await last.click();
+      await expect(last).toHaveAttribute('aria-selected', 'true');
+      await expect(title).toBeVisible({ timeout: 20_000 });
+      // Whole, but for the part of a pixel that a scroll position rounds away.
+      await expect(last).toBeInViewport({ ratio: 0.99 });
+
+      const rowBox = await row.boundingBox();
+      const stage = await page.locator('.stage').boundingBox();
+      const timeline = await page.locator('.timeline').boundingBox();
+      expect((rowBox?.y ?? 0) + (rowBox?.height ?? 0)).toBeLessThanOrEqual((stage?.y ?? 0) + 1);
+      expect(stage?.height ?? 0).toBeGreaterThan(120);
+      expect((stage?.y ?? 0) + (stage?.height ?? 0)).toBeLessThanOrEqual((timeline?.y ?? 0) + 1);
+      for (const tab of await row.getByRole('tab').all())
+        expect((await tab.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(39.5);
+      expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
+      for (const button of barEnds(page)) await expect(button).toBeInViewport({ ratio: 1 });
+      await page.screenshot({ path: info.outputPath('lesson-sims.png') });
+    });
+  });
+}
 
 /** A tablet in landscape keeps the columns; a wide phone in landscape gets the drawers. */
 const TOUCH_SIZES = [

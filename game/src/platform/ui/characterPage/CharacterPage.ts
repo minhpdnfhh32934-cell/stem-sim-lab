@@ -195,7 +195,6 @@ export class CharacterPage {
         quality,
         !this.made(),
         () => this.game.frameCap,
-        (message) => this.game.log.warn(message),
       );
       this.stage = stage;
       // The player waiting: a person a frame; else in idle time, after the app's opening.

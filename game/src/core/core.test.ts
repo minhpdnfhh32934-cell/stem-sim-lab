@@ -126,6 +126,21 @@ describe('SystemRunner', () => {
     expect(calls).toEqual(['init:a', 'init:b', 'update:a', 'update:b', 'dispose:b', 'dispose:a']);
   });
 
+  it('updates input devices first, and inits and disposes them in their turn', async () => {
+    const calls: string[] = [];
+    const runner = new SystemRunner(captureLogger().log);
+    runner.add(system('world', calls));
+    runner.add(system('pad', calls, { readsInput: true }));
+    runner.add(system('hands', calls, { readsInput: true }));
+    await runner.initAll();
+    runner.update(0.016);
+    runner.disposeAll();
+    expect(calls.join(' ')).toBe(
+      'init:world init:pad init:hands update:pad update:hands update:world ' +
+        'dispose:hands dispose:pad dispose:world',
+    );
+  });
+
   it('rejects duplicate ids', () => {
     const runner = new SystemRunner(captureLogger().log);
     runner.add(system('a', []));

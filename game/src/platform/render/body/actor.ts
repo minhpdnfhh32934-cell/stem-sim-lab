@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { CharacterDefinition, SIGNATURE_POSES } from '../../../gameplay/character';
 import type { WornOn } from '../../../gameplay/item';
 import { runShare, stepLength } from '../../../gameplay/player/gait';
+import { HIP_SHARE } from '../../../gameplay/player/stumble';
 import {
   type BodyModel,
   bodyShapeOf,
@@ -19,10 +20,9 @@ import {
   toonGradient,
 } from './BodyModel';
 import { Cloth } from './cloth';
-import { fabricTexture, type Motion, secondaryMotion } from './motion';
-import { type PrepareReal, RealBody, realPerson } from './realBody';
+import { type Motion, secondaryMotion } from './motion';
 import { blushColour, lipColour } from './head';
-import type { Gesture, PersonView } from './person';
+import type { Gesture, PersonView, StumbleView } from './person';
 
 /*
  * A person on the character page: their body (`buildBody`, the player's own model) animated by
@@ -341,6 +341,22 @@ function gestureTargets(g: Gesture, t: number, seed: number, out: Targets): Targ
       put(out, 'shinR', -0.55, 0, 0);
       put(out, 'shinL', -0.55, 0, 0);
       break;
+    case 'climb': {
+      // Climbing onto a bench: both arms pressing down on the edge, torso leaning forward,
+      // one knee driving up onto the table while the other leg follows.
+      const cycle = 0.5 + 0.5 * s(t * 4.5 + seed);
+      put(out, 'spine', -0.36, 0, 0);
+      put(out, 'head', 0.12, 0, 0);
+      put(out, 'upperArmR', 0.85 - 0.3 * cycle, 0, 0.14);
+      put(out, 'upperArmL', 0.85 - 0.3 * cycle, 0, -0.14);
+      put(out, 'foreArmR', 0.7 - 0.35 * cycle, 0, 0);
+      put(out, 'foreArmL', 0.7 - 0.35 * cycle, 0, 0);
+      put(out, 'thighR', 0.55 + 0.85 * cycle, 0, 0.06);
+      put(out, 'shinR', -0.8 - 0.9 * cycle, 0, 0);
+      put(out, 'thighL', 0.3 + 0.85 * (1 - cycle), 0, -0.06);
+      put(out, 'shinL', -0.55 - 0.9 * (1 - cycle), 0, 0);
+      break;
+    }
     case 'scratch':
       // Puzzled: the right hand scratching the back of the head, the head on one side.
       put(out, 'upperArmR', 1.25, 0, 0.95);
@@ -382,6 +398,8 @@ export class Actor {
   private glow = 0;
   private glowing = false;
   private readonly current = new Map<BoneName, THREE.Euler>();
+  /** The hand that last reached for a `point` (−1 left, 1 right): the one that does the job. */
+  working: -1 | 1 = 1;
   /** This frame's target angles per limb (written in place). */
   private readonly targets = newTargets();
   /** Scratch: a shoulder's place in the world (pointing). */
@@ -402,18 +420,10 @@ export class Actor {
   /** A pen (its cap the colour of its ink): Phase Y-5. */
   private pen: THREE.Object3D | null = null;
   private penInk: THREE.MeshToonMaterial | null = null;
+  /** The ink the cap shows now (its own material): set again only when it changes, not parsed each frame. */
+  private inkShown: 'red' | 'blue' = 'blue';
   /** Max (Phase Max): hair and clothes follow the body (motion.ts), made the first time it is on. */
   private motion: Motion | null = null;
-  /** Max: the real person drawn in the drawn body's stead (realBody.ts), once loaded. */
-  private real: RealBody | null = null;
-  private realOn = false;
-  private realShown = false;
-  private realLoading = false;
-  private disposed = false;
-  /** What an owner put on the drawn body that a real person has of its own (a squad's gear). */
-  private readonly drawnKit: THREE.Object3D[] = [];
-  /** What is worn now (the real person dresses as this when it comes). */
-  private worn: Partial<Record<WornOn, string>> = {};
 
   constructor(
     readonly character: CharacterDefinition,
@@ -473,7 +483,6 @@ export class Actor {
     }
     this.model.shadows.coat.visible = character.profile.coat;
     if (this.model.outlines) this.model.outlines.coat.visible = character.profile.coat;
-    if (character.profile.coat) this.worn = { body: COAT_WHITE };
     this.hip = this.model.bones.thighL.getWorldPosition(new THREE.Vector3()).y;
     for (const name of Object.keys(this.model.bones) as BoneName[]) {
       this.current.set(name, new THREE.Euler());
@@ -595,8 +604,6 @@ export class Actor {
    * with nothing on it — the lab coat, goggles, a face shield, gloves (the hands' colour).
    */
   wear(worn: Partial<Record<WornOn, string>>): void {
-    this.worn = { ...worn };
-    this.real?.wear(this.worn);
     for (const mesh of this.model.meshes) {
       const slot = SHOWN_BY[mesh.userData.surface as Surface];
       if (slot) mesh.visible = worn[slot] !== undefined;
@@ -623,10 +630,12 @@ export class Actor {
     time: number,
     look: { x: number; z: number } | null,
     point: { readonly x: number; readonly y: number; readonly z: number } | null = null,
+    steady: { readonly x: number; readonly y: number; readonly z: number } | null = null,
   ): void {
     this.motion?.update(dt, time, view.speed);
     const g = this.group;
-    g.position.set(view.x, 0, view.z);
+    const baseY = view.y ?? 0;
+    g.position.set(view.x, baseY, view.z);
     g.rotation.y = view.heading;
     const k = 1 - Math.exp(-EASE * dt);
     this.sit += ((view.sit ? 1 : 0) - this.sit) * k;
@@ -659,7 +668,7 @@ export class Actor {
       put(targets, 'foreArmR', 0.25 + 1.2 * run, 0, 0);
       put(targets, 'spine', -0.2 * run, 0, 0);
       put(targets, 'head', 0.1 * run, 0, 0);
-      g.position.y = (0.018 + 0.04 * run) * Math.abs(Math.cos(p));
+      g.position.y = baseY + (0.018 + 0.04 * run) * Math.abs(Math.cos(p));
     }
     if (this.sit > 0.01) {
       const s = this.sit;
@@ -672,6 +681,8 @@ export class Actor {
       g.position.x += Math.sin(view.heading) * 0.12 * s;
       g.position.z += Math.cos(view.heading) * 0.12 * s;
     }
+    const stumble = view.stumble ?? null;
+    if (stumble) this.stumbled(stumble, view, targets, baseY);
     if (view.pitch) {
       // Their view's pitch (another player): most in the head, some in the neck.
       const pitch = THREE.MathUtils.clamp(view.pitch, -1.2, 1.2);
@@ -692,12 +703,15 @@ export class Actor {
     }
     if (point && view.speed === 0 && this.sit < 0.5) {
       // A card to a reader, a pen on a board: the right hand.
-      this.aim(
+      const side = this.aim(
         targets,
         view.heading,
         point,
-        view.card === true || view.paper === true || view.gesture === 'write',
+        view.card === true || view.paper === true || view.gesture === 'write' ? 1 : 0,
       );
+      this.working = side;
+      // A two-handed job: the other hand holds the apparatus steady (eased there like the first).
+      if (steady) this.aim(targets, view.heading, steady, side === 1 ? -1 : 1);
     }
 
     // Lit up while chosen (Phú, 2026-11-08): the outline swells and glows gold, pulsing.
@@ -708,12 +722,14 @@ export class Actor {
       const width = 0.0022 + this.glow * (0.0035 + 0.0012 * pulse);
       setOutlineWidth(this.outline, width);
       this.glowing = this.glow > 0.001;
-      // A real person has no ink line: only the glow, while called.
-      this.real?.glow(this.glowing, this.outline.color, width);
     }
 
     const bones = this.model.bones;
-    const ease = posing && this.strike < 1 ? Math.min(1, k * 2.2) : k;
+    const ease = stumble
+      ? Math.min(1, k * 3)
+      : posing && this.strike < 1
+        ? Math.min(1, k * 2.2)
+        : k;
     for (let i = 0; i < LIMBS.length; i++) {
       const name = LIMBS[i] as Limb;
       const euler = this.current.get(name);
@@ -735,7 +751,7 @@ export class Actor {
       euler.z += (finger.sign * curl[d] * (d === 'thumb' ? 0.6 : 1.3) - euler.z) * k;
       bones[finger.name].rotation.copy(euler);
     }
-    this.cloth.step(dt, SEAT * this.sit);
+    this.cloth.step(dt, this.sit > 0.01 ? SEAT * this.sit : baseY);
     for (let i = 0; i < this.props.length; i++) {
       const entry = this.props[i];
       if (entry) entry[1].visible = false;
@@ -746,8 +762,60 @@ export class Actor {
     }
     if (this.keyCard) this.keyCard.visible = view.card === true;
     if (this.pen) this.pen.visible = (view.pen ?? null) !== null;
-    if (view.pen) this.penInk?.color.set(view.pen === 'red' ? '#c62828' : '#1d3fa8');
-    if (this.realShown) this.real?.drive(dt);
+    if (view.pen) {
+      const ink = view.pen === 'red' ? 'red' : 'blue';
+      if (ink !== this.inkShown && this.penInk) {
+        this.inkShown = ink;
+        this.penInk.color.set(ink === 'red' ? '#c62828' : '#1d3fa8');
+      }
+    }
+  }
+
+  /**
+   * Another player stumbling (`stumble.ts`'s pose, as the player's own body is drawn): the whole
+   * body turned and tilted about the hips, the back bowed, the legs thrown out (a fall) and the
+   * arms out to the bench or the floor. Targets and the group's place are written here.
+   */
+  private stumbled(s: StumbleView, view: PersonView, targets: Targets, baseY: number): void {
+    const p = s.pose;
+    const g = this.group;
+    const diff = Math.atan2(Math.sin(s.facing - view.heading), Math.cos(s.facing - view.heading));
+    const yaw = view.heading + diff * s.blend;
+    const sin = Math.sin(yaw);
+    const cos = Math.cos(yaw);
+    const hipLocal = HIP_SHARE * this.character.appearance.heightM;
+    const behind = -p.hipForward - Math.sin(p.torso) * hipLocal;
+    g.rotation.order = 'YXZ';
+    g.rotation.set(p.torso, yaw, 0);
+    g.position.set(
+      view.x + sin * behind,
+      baseY + p.hipY - Math.cos(p.torso) * hipLocal,
+      view.z + cos * behind,
+    );
+    put(targets, 'spine', -p.bow, 0, 0);
+    put(targets, 'thighL', p.thigh * 1.08, 0, -0.06);
+    put(targets, 'thighR', p.thigh * 0.92, 0, 0.06);
+    put(targets, 'shinL', p.knee, 0, 0);
+    put(targets, 'shinR', p.knee * 1.1, 0, 0);
+    put(targets, 'footL', 0, 0, 0);
+    put(targets, 'footR', 0, 0, 0);
+    targets.neck[0] += 0.3 * p.bow;
+    targets.head[0] += 0.7 * p.bow;
+    const w = p.handWeight;
+    if (s.kind === 'brace') {
+      // Both arms out in front onto the bench top (the bow already carries them forward).
+      const reach = w * 0.9 + p.bow;
+      put(targets, 'upperArmL', reach, 0, -0.14);
+      put(targets, 'upperArmR', reach, 0, 0.14);
+      put(targets, 'foreArmL', 0.1, 0, 0);
+      put(targets, 'foreArmR', 0.1, 0, 0);
+    } else {
+      // Down: the arms out beside the body, the hands on the floor.
+      put(targets, 'upperArmL', -0.2 * w, 0, -0.3 - 0.25 * w);
+      put(targets, 'upperArmR', -0.2 * w, 0, 0.3 + 0.25 * w);
+      put(targets, 'foreArmL', 0.15, 0, 0);
+      put(targets, 'foreArmR', 0.15, 0, 0);
+    }
   }
 
   /**
@@ -759,12 +827,12 @@ export class Actor {
     targets: Targets,
     heading: number,
     point: { readonly x: number; readonly y: number; readonly z: number },
-    rightHand: boolean,
-  ): void {
+    hand: -1 | 0 | 1,
+  ): -1 | 1 {
     const c = Math.cos(heading);
     const s = Math.sin(heading);
     const across = (point.x - this.group.position.x) * c - (point.z - this.group.position.z) * s;
-    const side = rightHand || across >= 0 ? 1 : -1;
+    const side = hand !== 0 ? hand : across >= 0 ? 1 : -1;
     const at = this.model.bones[side === 1 ? 'upperArmR' : 'upperArmL'].getWorldPosition(
       this.shoulder,
     );
@@ -778,84 +846,16 @@ export class Actor {
     const a = Math.asin(THREE.MathUtils.clamp(dx, -0.3, 1));
     const b = Math.atan2(-dz, -dy);
     arms(targets, side, b, 0, a, 0.08, 0, 0, 0, 0, -0.1);
+    return side;
   }
 
-  /** Max's motion on or off with the owner's graphics level (quality.ts `motion`); each frame is fine. */
+  /** Motion on or off with the graphics level (quality.ts `motion`); each frame is fine. */
   setMotion(on: boolean): void {
-    if (on && !this.motion) this.motion = secondaryMotion(this, fabricTexture());
+    if (on && !this.motion) this.motion = secondaryMotion(this);
     this.motion?.setOn(on);
   }
 
-  /**
-   * Max's real person on or off with the owner's graphics level (quality.ts `realPeople`), for a
-   * character that names one (`realBody`); loaded the first time, shared; each frame is fine.
-   */
-  setReal(on: boolean, warn: (message: string) => void, prepare: PrepareReal | null = null): void {
-    const id = this.character.realBody;
-    this.realOn = on && id !== undefined;
-    if (this.realOn && id !== undefined && !this.real && !this.realLoading) {
-      this.realLoading = true;
-      void realPerson(id, warn).then(async (asset) => {
-        if (!asset || this.disposed) {
-          this.realLoading = false;
-          return;
-        }
-        let real: RealBody;
-        try {
-          real = new RealBody(asset, this.model, this.character.appearance.heightM);
-        } catch (error) {
-          this.realLoading = false;
-          warn(`Ultra: the real person ${id} could not be built (${String(error)})`);
-          return;
-        }
-        // Ready to draw before it is shown (its maps uploaded, its programs compiled): the
-        // drawn body stays meanwhile.
-        if (prepare) {
-          await prepare(real.group, asset.maps).catch((error: unknown) =>
-            warn(`Ultra: the real person ${id} was not prepared (${String(error)})`),
-          );
-        }
-        this.realLoading = false;
-        if (this.gone()) {
-          real.dispose(); // disposed while it was prepared
-          return;
-        }
-        this.real = real;
-        real.wear(this.worn);
-        this.group.add(real.group);
-        this.showReal();
-      });
-    }
-    this.showReal();
-  }
-
-  /** Gear on the drawn body hidden while the real person is shown (it wears its own). */
-  drawnOnly(objects: readonly THREE.Object3D[]): void {
-    this.drawnKit.push(...objects);
-    for (const o of objects) o.visible = !this.realShown;
-  }
-
-  /** Disposed (read after an await: a field check there reads as its value before it). */
-  private gone(): boolean {
-    return this.disposed;
-  }
-
-  /** The real person or the drawn body (its materials, outline and shadow), as `realOn` says. */
-  private showReal(): void {
-    const real = this.realOn && this.real !== null;
-    if (real === this.realShown) return;
-    this.realShown = real;
-    if (this.real) this.real.group.visible = real;
-    for (const material of Object.values(this.materials)) material.visible = !real;
-    this.outline.visible = !real;
-    this.model.shadows.body.castShadow = !real;
-    this.model.shadows.coat.castShadow = !real;
-    for (const o of this.drawnKit) o.visible = !real;
-  }
-
   dispose(): void {
-    this.disposed = true;
-    this.real?.dispose();
     for (const mesh of [...this.model.meshes, this.model.shadows.body, this.model.shadows.coat]) {
       mesh.geometry.dispose();
     }

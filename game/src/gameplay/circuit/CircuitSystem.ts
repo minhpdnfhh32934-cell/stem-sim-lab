@@ -1,17 +1,20 @@
 import { Disposables, type EventBus } from '../../core/EventBus';
 import type { Texts } from '../../core/i18n';
 import type { Logger } from '../../core/Logger';
-import { directionFromYawPitch, type Vec3 } from '../../core/math';
+import { type Quat, rayBox, rotate, type Vec3 } from '../../core/math';
 import type { Registry } from '../../core/Registry';
 import type { GameSystem } from '../../core/SystemRunner';
 import type { GameEvents } from '../../game/GameEvents';
 import type { GameState } from '../../game/GameState';
+import { capacitorFault, type CapacitorFault } from '../../simulation/capacitorFault';
 import { heatStep, lampWear, type HeatSpec } from '../../simulation/circuitHeat';
 import { solveCircuit, type Solution } from '../../simulation/circuitSolver';
 import type { EntityStates } from '../../world/EntityStates';
 import type { RoomDefinition } from '../../world/definitions';
 import { entityFromPlacement, type World, type WorldEntity } from '../../world/World';
 import { CHARRED_KEY } from '../fire/FireSystem';
+import { aimRay } from '../interaction/aim';
+import { steadyTowards, type TwoHandSocket } from '../action/twoHand';
 import type { InteractionAction, Interactable } from '../interaction/InteractionSystem';
 import type { ItemDefinition } from '../item';
 import {
@@ -23,10 +26,12 @@ import {
   edgeNodes,
   LEAD_OHMS,
   netlist,
+  nextRange,
   type PartSpec,
   SWITCH_OHMS,
   nodeAt,
   partNodes,
+  partCode,
   readBoard,
   spotAt,
   PART_AIM_HEIGHT,
@@ -38,6 +43,10 @@ import {
 export const CIRCUIT_KEY = 'circuit';
 /** A part's entity state: damaged (burnt, blown, melted, dead) — it carries nothing on a board. */
 export const BROKEN_KEY = 'broken';
+/** A part's entity state: an electrolytic capacitor burst (its remains drawn so), with BROKEN_KEY. */
+export const RUPTURED_KEY = 'ruptured';
+/** How many times a board is solved again while capacitors break down one after another. */
+const FAULT_PASSES = 4;
 /** How far round a replaced board (m) the soot is cleaned off. */
 const CLEAN_RADIUS = 1.5;
 /** How far a rheostat's slider moves per press: a tenth of its track. */
@@ -77,7 +86,23 @@ export interface CircuitSystemDeps {
   reach: number;
   /** Whether a fire burns on an entity now (the fire system), for what may be done meanwhile. */
   burning?: (entityId: string) => boolean;
+  /**
+   * Why action `actionId` on a board (`part`: the mounted part aimed at, if any) is refused now by
+   * another system's rule, or null (Phase N: a station's board while its run goes, or before the
+   * board is on its work position). The circuit's own checks stay this system's.
+   */
+  guard?: (boardId: string, actionId: string, part: MountedPart | null) => string | null;
 }
+
+/**
+ * A board that is also an object of its own (Phase N: a baseboard taken from a shelf, fitted on a
+ * work position) is aimed at for its circuit by this target over its face (`<entity id>#board`);
+ * its edges, a rim this wide (m), stay the object's own (taken by them).
+ */
+export const BOARD_TARGET = '#board';
+const BOARD_RIM = 0.03;
+/** How high (m) over such a board's face its target reaches: over the tallest part. */
+const BOARD_REACH_UP = 0.1;
 
 /** One board in the world: its layout, what is on it, the circuit solved, what the aim is on. */
 export interface Board {
@@ -90,6 +115,8 @@ export interface Board {
   aim: Spot | null;
   /** The aim's spot as a code (-1: none), to tell when it moves. */
   aimCode: SpotCode;
+  /** Bitmask of action-scoped `aimBoxes` hit on the aimed mounted part (0: none). */
+  aimPartMask: number;
   /** Where on its face [x, z] the aim is, while it is on it. */
   readonly aimAt: [number, number];
   /** Changes whenever what it holds or its circuit changes (views redraw then). */
@@ -99,9 +126,16 @@ export interface Board {
   partWear: number[];
   /** Each lead's rise over the room (K), by lead. */
   wireRise: number[];
+  /**
+   * By mounted part: an electrolytic capacitor whose dielectric the circuit breaks down, and why
+   * (`simulation/capacitorFault`), else null; found at each solve.
+   */
+  faults: (CapacitorFault | null)[];
   /** Which solver part each mounted part and lead is (−1: none, it carries nothing). */
   partOrigin: number[];
   wireOrigin: number[];
+  /** A board that is an object of its own: its target's centre over its face (`BOARD_TARGET`). */
+  readonly face: Vec3 | null;
 }
 
 /** A part's reading: the voltage across it (a to b), the current through it, the power it takes. */
@@ -109,6 +143,13 @@ export interface Reading {
   volts: number;
   amps: number;
   watts: number;
+}
+
+/** The supply's output (`CircuitSystem.supply`). */
+export interface SupplyOutput {
+  volts: number;
+  amps: number;
+  limited: boolean;
 }
 
 /**
@@ -121,8 +162,9 @@ export interface Reading {
  *
  * Aimed at with empty hands: a hole (or post) starts a lead, a second one ends it (F gives up);
  * a click on a hole takes its last lead off. On a part, E works it (a switch opens or closes, a
- * rheostat's slider goes up, F down; a cell or meter is turned round), a click takes it off (E
- * too for a part with nothing to work). On the supply's panel E raises its voltage, F lowers it.
+ * rheostat's slider goes up, G down; a cell, meter or capacitor is turned round, G turns a meter's
+ * range switch, Phase N4), a click takes it off (E
+ * too for a part with nothing to work). On the supply's panel E raises its voltage, G lowers it.
  * Holding a part, E plugs it in on the edge aimed at.
  */
 export class CircuitSystem implements GameSystem {
@@ -132,11 +174,38 @@ export class CircuitSystem implements GameSystem {
   private readonly subscriptions = new Disposables();
   /** A lead begun at a node of a board, waiting for its other end. */
   private pending: { boardId: string; node: number } | null = null;
+  /**
+   * A part the player's hands are plugging in (`plugSocket`, two-handed): the edge aimed at when E
+   * was pressed, kept for the plug-in (the aim moves with the step up and the lean) until freed.
+   */
+  private keptPlug: {
+    readonly part: string;
+    readonly boardId: string;
+    readonly edge: number;
+  } | null = null;
   private readonly eye: Vec3 = [0, 0, 0];
   private readonly dir: Vec3 = [0, 0, 0];
+  private readonly dir2: Vec3 = [0, 0, 0];
+  /** Scratch vectors for mounted-part action-box ray tests (`aim`, no allocation). */
+  private readonly localEye: Vec3 = [0, 0, 0];
+  private readonly localDir: Vec3 = [0, 0, 0];
+  private readonly boxAt: Vec3 = [0, 0, 0];
+  private readonly boxHalf: Vec3 = [0, 0, 0];
+  private readonly partQuat: Quat = [0, 0, 0, 1];
   private readonly scratch: Reading = { volts: 0, amps: 0, watts: 0 };
   /** Mounted ids by saved circuit string, so `holds` parses each saved board once. */
   private readonly mountedBy = new Map<string, Set<string>>();
+  /**
+   * Every id mounted on a board, saved or in the world (`holds`), made from `heldFrom` (the entity
+   * states it was read from); null: to be made again. Before (perf audit 2026-12-15), `holds` walked
+   * every entity's states once per placement spawned (`away`): O(placements × entity states), on
+   * every load and attach — 1014 × hundreds in the Physics wing after a playthrough.
+   */
+  private held: Set<string> | null = null;
+  private heldFrom: object | null = null;
+  private readonly forgetHeld = (): void => {
+    this.held = null;
+  };
 
   constructor(private readonly deps: CircuitSystemDeps) {}
 
@@ -155,6 +224,15 @@ export class CircuitSystem implements GameSystem {
     this.subscriptions.add(
       events.subscribe('CircuitPartReturned', ({ entityId }) => this.returnPart(entityId)),
     );
+    // What `holds` read goes stale with a board's circuit set (its only writer: EntityStates.set),
+    // and is read afresh at each load or attach (states written straight into the save's own).
+    this.subscriptions.add(
+      events.subscribe('EntityStateChanged', ({ key }) => {
+        if (key === CIRCUIT_KEY) this.held = null;
+      }),
+    );
+    this.subscriptions.add(events.subscribe('SceneLoading', this.forgetHeld));
+    this.subscriptions.add(events.subscribe('SceneAttaching', this.forgetHeld));
     for (const entity of this.deps.world.allEntities()) {
       if (entity.item.circuitBoard) this.add(entity, entity.item.circuitBoard);
     }
@@ -168,6 +246,29 @@ export class CircuitSystem implements GameSystem {
   /** The boards in the world. */
   all(): IterableIterator<Board> {
     return this.boards.values();
+  }
+
+  /** What a part item is in a circuit (its kind, ohms…), if it is a circuit part. */
+  partSpec(itemId: string): PartSpec | undefined {
+    return this.deps.items.tryGet(itemId)?.circuit;
+  }
+
+  /** The board that is entity `entityId`, if it is one in the world. */
+  board(entityId: string): Board | undefined {
+    return this.boards.get(entityId);
+  }
+
+  /**
+   * Sets the voltage of a board whose posts are a separate supply's (`externalSupply`, Phase N):
+   * its station's supply knob, or 0 without a supply. Saved and solved as any change.
+   */
+  setSupply(boardId: string, volts: number): void {
+    const board = this.boards.get(boardId);
+    if (!board?.spec.externalSupply) return;
+    const v = Math.min(board.spec.maxVolts, Math.max(0, volts));
+    if (board.state.volts === v) return;
+    board.state.volts = v;
+    this.changed(board, 'adjust');
   }
 
   /**
@@ -201,6 +302,7 @@ export class CircuitSystem implements GameSystem {
     board.wireRise = [];
     this.solve(board);
     board.aimCode = -2;
+    board.aimPartMask = 0;
     board.version++;
     this.deps.events.publish('CircuitChanged', { boardId, cause: 'remote' });
   }
@@ -212,8 +314,19 @@ export class CircuitSystem implements GameSystem {
 
   /** True while the instance (entity id) is plugged into a board, saved or in the world. */
   holds(entityId: string): boolean {
-    for (const states of Object.values(this.deps.state.world.entityStates)) {
-      const saved = states[CIRCUIT_KEY];
+    const states = this.deps.state.world.entityStates;
+    if (this.held === null || this.heldFrom !== states) {
+      this.held = this.mountedIds(states);
+      this.heldFrom = states; // a save loaded or a playthrough reset replaces it
+    }
+    return this.held.has(entityId);
+  }
+
+  /** The ids mounted on every board whose circuit `states` hold. */
+  private mountedIds(states: GameState['world']['entityStates']): Set<string> {
+    const all = new Set<string>();
+    for (const id in states) {
+      const saved = states[id]?.[CIRCUIT_KEY];
       if (typeof saved !== 'string') continue;
       let ids = this.mountedBy.get(saved);
       if (!ids) {
@@ -227,9 +340,9 @@ export class CircuitSystem implements GameSystem {
         if (this.mountedBy.size > 64) this.mountedBy.clear();
         this.mountedBy.set(saved, ids);
       }
-      if (ids.has(entityId)) return true;
+      for (const part of ids) all.add(part);
     }
-    return false;
+    return all;
   }
 
   /** A mounted part's reading on its board (zero before the board is solved). */
@@ -246,19 +359,20 @@ export class CircuitSystem implements GameSystem {
     return out;
   }
 
-  /** The supply's output: its terminal voltage, the current it gives, whether it is limiting. */
-  supply(board: Board): { volts: number; amps: number; limited: boolean } {
+  /**
+   * The supply's output: its terminal voltage, the current it gives, whether it is limiting —
+   * written into `out` when given (a view reading it every frame makes no object).
+   */
+  supply(board: Board, out: SupplyOutput = { volts: 0, amps: 0, limited: false }): SupplyOutput {
     const s = board.solution;
-    if (!s) return { volts: 0, amps: 0, limited: false };
-    const [plus, minus] = [
-      board.spec.cols * board.spec.rows,
-      board.spec.cols * board.spec.rows + 1,
-    ];
-    return {
-      volts: (s.volts[plus] ?? 0) - (s.volts[minus] ?? 0),
-      amps: -(s.amps[0] ?? 0),
-      limited: s.limited[0] === 1,
-    };
+    out.volts = out.amps = 0;
+    out.limited = false;
+    if (!s) return out;
+    const plus = board.spec.cols * board.spec.rows;
+    out.volts = (s.volts[plus] ?? 0) - (s.volts[plus + 1] ?? 0);
+    out.amps = -(s.amps[0] ?? 0);
+    out.limited = s.limited[0] === 1;
+    return out;
   }
 
   /** The current in lead `k` (A), 0 before the board is solved. */
@@ -268,17 +382,27 @@ export class CircuitSystem implements GameSystem {
   }
 
   update(dt = 0): void {
-    const { state } = this.deps;
-    const player = state.player;
-    this.eye[0] = player.position[0];
-    this.eye[1] = player.position[1] + player.eyeHeight;
-    this.eye[2] = player.position[2];
-    directionFromYawPitch(player.yaw, player.pitch, this.dir);
-    const holding = this.deps.hands.heldEntity?.item.circuit !== undefined;
+    // The eye's view, or the mouse's ray through the assembly view (Phase N8a).
+    const aiming = aimRay(this.deps.state, this.eye, this.dir);
+    const held = this.deps.hands.heldEntity;
+    const holding = held?.item.circuit !== undefined;
     for (const board of this.boards.values()) {
-      this.aim(board, holding);
+      if (board.face) this.placeFace(board, board.face);
+      // A board in the hands is carried, not worked; with the pointer on no 3D view, none is aimed.
+      if (held === board.entity || !aiming) this.aimed(board, -1);
+      else this.aim(board, holding);
       if (dt > 0) this.heat(board, dt);
     }
+  }
+
+  /** A board's target over its face, where the board is now (in place). */
+  private placeFace(board: Board, out: Vec3): void {
+    const { position, rotation } = board.entity.pose;
+    this.dir2[0] = 0;
+    this.dir2[1] = board.entity.item.visual.size[1] / 2 + BOARD_REACH_UP / 2;
+    this.dir2[2] = 0;
+    rotate(rotation, this.dir2, out);
+    for (let i = 0; i < 3; i++) out[i] = (out[i] ?? 0) + (position[i] ?? 0);
   }
 
   // ---- heat and what it does (Phase E-2) ----------------------------------------------------
@@ -307,6 +431,10 @@ export class CircuitSystem implements GameSystem {
           damaged = true;
           this.incident(board, 'burnt-out', part, r, this.middle(board, part.edge));
         }
+        continue;
+      }
+      if (spec.kind === 'capacitor') {
+        if (this.capacitorHeat(board, i, part, spec, r, dt)) damaged = true;
         continue;
       }
       const heat = spec.heat;
@@ -361,6 +489,37 @@ export class CircuitSystem implements GameSystem {
     if (damaged) this.changed(board, 'damage');
   }
 
+  /**
+   * An electrolytic capacitor heated by what its broken-down dielectric takes, V·I (nothing while
+   * it stands open: `faults`): past its venting rise its scored top bulges open and hisses, past
+   * its bursting rise the can ruptures — ruined, it carries nothing (`ruptured`). True: it burst.
+   */
+  private capacitorHeat(
+    board: Board,
+    i: number,
+    part: MountedPart,
+    spec: PartSpec,
+    r: Reading,
+    dt: number,
+  ): boolean {
+    const heat = spec.heat;
+    if (!heat) return false;
+    const fault = board.faults[i] ?? null;
+    const watts = part.broken || !fault ? 0 : Math.abs(r.volts * r.amps);
+    const was = board.partRise[i] ?? 0;
+    const rise = heatStep(heat, was, watts, dt);
+    board.partRise[i] = rise;
+    if (part.broken || !fault) return false;
+    if (heat.smoke !== undefined && was < heat.smoke && rise >= heat.smoke) {
+      this.incident(board, 'venting', part, r, this.middle(board, part.edge), watts, fault);
+    }
+    if (heat.fail === undefined || rise < heat.fail) return false;
+    part.broken = true;
+    part.ruptured = true;
+    this.incident(board, 'ruptured', part, r, this.middle(board, part.edge), watts, fault);
+    return true;
+  }
+
   /** The middle of edge `edge` on the board's face: [x, z]. */
   private middle(board: Board, edge: number): [number, number] {
     const [m, n] = edgeNodes(board.spec, edge);
@@ -376,6 +535,7 @@ export class CircuitSystem implements GameSystem {
     r: Reading,
     at: [number, number],
     watts = r.watts,
+    cause?: CapacitorFault,
   ): void {
     this.deps.events.publish('CircuitIncident', {
       boardId: board.entity.id,
@@ -385,6 +545,8 @@ export class CircuitSystem implements GameSystem {
       volts: r.volts,
       amps: r.amps,
       at,
+      ...(cause ? { cause } : {}),
+      ...(part ? { partId: part.id } : {}),
     });
   }
 
@@ -416,12 +578,50 @@ export class CircuitSystem implements GameSystem {
     hands.place();
     world.despawn(held.id);
     entityStates.set(held.id, BROKEN_KEY, false);
+    entityStates.set(held.id, RUPTURED_KEY, false);
     entityStates.set(held.id, CHARRED_KEY, false);
     world.spawn(entityFromPlacement(home.room.id, home.placement, held.item));
   }
 
   /**
-   * A burnt board replaced (its parts back on their shelves, sound; no leads; the supply at 0) and
+   * Empties board `boardId` for a station reset (Phase N11, 2026-12-14): clears all mounted parts,
+   * leads, heat, burnt flag and supply voltage, clears damaged states on removed parts, and returns
+   * the removed part entity ids so the caller can return them to their shelves (or respawns any
+   * unstocked part at its home placement when `respawnUnstocked` says so).
+   */
+  clearBoard(boardId: string, isStocked?: (entityId: string) => boolean): readonly string[] {
+    const board = this.boards.get(boardId);
+    if (!board) return [];
+    const { world, entityStates, items } = this.deps;
+    const removed: string[] = [];
+    for (const part of board.state.parts) {
+      removed.push(part.id);
+      entityStates.set(part.id, BROKEN_KEY, false);
+      entityStates.set(part.id, RUPTURED_KEY, false);
+      entityStates.set(part.id, CHARRED_KEY, false);
+      if (isStocked && !isStocked(part.id) && !world.entity(part.id)) {
+        const item = items.tryGet(part.item);
+        const home = item ? this.placementOf(part.id, item.id) : null;
+        if (home && item) world.spawn(entityFromPlacement(home.room.id, home.placement, item));
+      }
+    }
+    if (this.pending?.boardId === boardId) this.pending = null;
+    if (this.keptPlug?.boardId === boardId) this.keptPlug = null;
+    const hadAnything =
+      board.state.parts.length > 0 ||
+      board.state.wires.length > 0 ||
+      board.state.volts !== 0 ||
+      board.state.burnt;
+    board.state = { parts: [], wires: [], volts: 0, burnt: false };
+    board.partRise = [];
+    board.partWear = [];
+    board.wireRise = [];
+    entityStates.set(boardId, CHARRED_KEY, false);
+    if (hadAnything) this.changed(board, 'replace');
+    return removed;
+  }
+
+  /** A burnt board replaced (its parts back on their shelves, sound; no leads; the supply at 0) and
    * the soot round it cleaned off. Never while something still burns there.
    */
   private replaceBoard(board: Board): void {
@@ -430,6 +630,7 @@ export class CircuitSystem implements GameSystem {
       const item = items.tryGet(part.item);
       const home = item ? this.placementOf(part.id, item.id) : null;
       entityStates.set(part.id, BROKEN_KEY, false);
+      entityStates.set(part.id, RUPTURED_KEY, false);
       entityStates.set(part.id, CHARRED_KEY, false);
       if (home && item) world.spawn(entityFromPlacement(home.room.id, home.placement, item));
     }
@@ -467,27 +668,40 @@ export class CircuitSystem implements GameSystem {
       origins: [],
       aim: null,
       aimCode: -1,
+      aimPartMask: 0,
       aimAt: [0, 0],
       version: 0,
       partRise: [],
       partWear: [],
       wireRise: [],
+      faults: [],
       partOrigin: [],
       wireOrigin: [],
+      // An object of its own (it has interactions: taken, fitted): aimed at for its circuit over
+      // its face, by its edges as the object.
+      face: entity.item.interactions.length > 0 ? [0, 0, 0] : null,
     };
     this.boards.set(entity.id, board);
     this.solve(board);
     const [w, h, d] = entity.item.visual.size;
     const texts = this.deps.texts;
+    const face = board.face;
+    if (face) this.placeFace(board, face);
     this.unregister.set(
       entity.id,
       this.deps.interaction.register({
-        id: entity.id,
+        id: face ? `${entity.id}${BOARD_TARGET}` : entity.id,
         get displayName() {
           return texts.of(entity.item, 'displayName');
         },
-        center: entity.pose.position,
-        halfExtents: [w / 2, h / 2, d / 2],
+        center: face ?? entity.pose.position,
+        halfExtents: face
+          ? [
+              Math.max(0.01, w / 2 - BOARD_RIM),
+              BOARD_REACH_UP / 2,
+              Math.max(0.01, d / 2 - BOARD_RIM),
+            ]
+          : [w / 2, h / 2, d / 2],
         rotation: entity.pose.rotation,
         actions: this.actionsOf(board),
       }),
@@ -517,6 +731,13 @@ export class CircuitSystem implements GameSystem {
     const top = board.entity.item.visual.size[1] / 2;
     const t = this.dir[1] < -1e-6 ? (top - oy) / this.dir[1] : -1;
     let code: SpotCode = -1;
+    let mask = 0;
+    this.localEye[0] = lx;
+    this.localEye[1] = oy;
+    this.localEye[2] = lz;
+    this.localDir[0] = dx;
+    this.localDir[1] = this.dir[1];
+    this.localDir[2] = dz;
     if (t > 0 && t <= this.deps.reach) {
       board.aimAt[0] = lx + dx * t;
       board.aimAt[1] = lz + dz * t;
@@ -532,13 +753,82 @@ export class CircuitSystem implements GameSystem {
         lz + dz * tp,
       );
     }
-    this.aimed(board, code);
+    if (!holding) {
+      const spot = spotOf(code);
+      if (spot?.kind === 'part') {
+        mask = this.partHitMask(board, spot.index, top);
+      } else {
+        // An elevated knob/lever (e.g. an open knife switch blade) may be aimed at directly even
+        // when the ray does not cross its base footprint at PART_AIM_HEIGHT.
+        let bestD = this.deps.reach;
+        for (let i = 0; i < board.state.parts.length; i++) {
+          const hit = this.partNearestHit(board, i, top);
+          if (hit !== null && hit.distance <= bestD) {
+            bestD = hit.distance;
+            code = partCode(i);
+            mask = hit.mask;
+          }
+        }
+      }
+    }
+    this.aimed(board, code, mask);
   }
 
-  /** Sets what the aim is on; the prompt follows when it moves to another spot. */
-  private aimed(board: Board, code: SpotCode): void {
-    if (code === board.aimCode) return;
+  /** Bitmask of action-scoped `aimBoxes` on mounted part `index` hit by the local aim ray. */
+  private partHitMask(board: Board, index: number, top: number): number {
+    return this.partNearestHit(board, index, top)?.mask ?? 0;
+  }
+
+  /** Nearest action-scoped `aimBoxes` hit on mounted part `index` within reach, or null. */
+  private partNearestHit(
+    board: Board,
+    index: number,
+    top: number,
+  ): { distance: number; mask: number } | null {
+    const mounted = board.state.parts[index];
+    if (!mounted) return null;
+    const item = this.deps.items.tryGet(mounted.item);
+    const boxes = item?.aimBoxes;
+    if (!item || !boxes) return null;
+    const [m, n] = edgeNodes(board.spec, mounted.edge);
+    const [ax, az] = nodeAt(board.spec, m);
+    const [bx, bz] = nodeAt(board.spec, n);
+    const cx = (ax + bx) / 2;
+    const cy = top + item.visual.size[1] / 2;
+    const cz = (az + bz) / 2;
+    const partYaw = (ax === bx ? -Math.PI / 2 : 0) + (mounted.flip ? Math.PI : 0);
+    const pc = Math.cos(partYaw);
+    const ps = Math.sin(partYaw);
+    this.partQuat[0] = 0;
+    this.partQuat[1] = Math.sin(partYaw / 2);
+    this.partQuat[2] = 0;
+    this.partQuat[3] = Math.cos(partYaw / 2);
+    let best = Infinity;
+    let mask = 0;
+    for (let i = 0; i < boxes.length; i++) {
+      const box = boxes[i];
+      if (!box?.actions) continue;
+      const [vx, vy, vz] = box.center;
+      this.boxAt[0] = cx + pc * vx + ps * vz;
+      this.boxAt[1] = cy + vy;
+      this.boxAt[2] = cz - ps * vx + pc * vz;
+      this.boxHalf[0] = box.size[0] / 2;
+      this.boxHalf[1] = box.size[1] / 2;
+      this.boxHalf[2] = box.size[2] / 2;
+      const d = rayBox(this.localEye, this.localDir, this.boxAt, this.boxHalf, this.partQuat);
+      if (d !== null && d <= this.deps.reach) {
+        if (d < best) best = d;
+        mask |= 1 << i;
+      }
+    }
+    return mask === 0 ? null : { distance: best, mask };
+  }
+
+  /** Sets what the aim is on; the prompt follows when it moves to another spot or part control. */
+  private aimed(board: Board, code: SpotCode, mask = 0): void {
+    if (code === board.aimCode && mask === board.aimPartMask) return;
     board.aimCode = code;
+    board.aimPartMask = mask;
     board.aim = spotOf(code);
     this.deps.events.publish('CircuitAimChanged', { boardId: board.entity.id });
   }
@@ -552,11 +842,40 @@ export class CircuitSystem implements GameSystem {
   }
 
   private solve(board: Board): void {
-    const { parts, origins } = netlist(
-      board.spec,
-      board.state,
-      (id) => this.deps.items.tryGet(id)?.circuit,
-    );
+    const specOf = (id: string) => this.deps.items.tryGet(id)?.circuit;
+    const nodes = board.spec.cols * board.spec.rows + 2;
+    // A capacitor stands open; one the circuit drives the wrong way round or past its surge
+    // voltage breaks down and conducts, which changes the rest: solved again until none more
+    // breaks down (once broken down it stays so for this circuit).
+    const faults = board.faults;
+    faults.length = board.state.parts.length;
+    faults.fill(null);
+    let net = netlist(board.spec, board.state, specOf, faults);
+    for (let pass = 0; pass < FAULT_PASSES; pass++) {
+      let more = false;
+      try {
+        const open = solveCircuit(nodes, net.parts);
+        for (let i = 0; i < board.state.parts.length; i++) {
+          const part = board.state.parts[i];
+          const spec = part ? specOf(part.item) : undefined;
+          if (!part || spec?.kind !== 'capacitor' || part.broken || faults[i]) continue;
+          const [a, b] = partNodes(board.spec, part);
+          const fault = capacitorFault(
+            (open.volts[a] ?? 0) - (open.volts[b] ?? 0),
+            spec.volts ?? Infinity,
+          );
+          if (fault) {
+            faults[i] = fault;
+            more = true;
+          }
+        }
+      } catch {
+        break; // the solve below says why
+      }
+      if (!more) break;
+      net = netlist(board.spec, board.state, specOf, faults);
+    }
+    const { parts, origins } = net;
     board.origins = origins;
     board.partOrigin = board.state.parts.map(() => -1);
     board.wireOrigin = board.state.wires.map(() => -1);
@@ -574,7 +893,7 @@ export class CircuitSystem implements GameSystem {
     }
     for (let k = 0; k < board.state.wires.length; k++) board.wireRise[k] ??= 0;
     try {
-      board.solution = solveCircuit(board.spec.cols * board.spec.rows + 2, parts);
+      board.solution = solveCircuit(nodes, parts);
     } catch (error) {
       this.deps.log.error(`Circuit on "${board.entity.id}" could not be solved`, error);
       board.solution = null;
@@ -598,7 +917,12 @@ export class CircuitSystem implements GameSystem {
     const free = () => hands.heldEntity === null;
     const onNode = () => free() && at()?.kind === 'node';
     const pendingHere = () => this.pending?.boardId === board.entity.id;
-    const polar = () => ['cell', 'ammeter', 'voltmeter'].includes(kind() ?? '');
+    const polar = () => ['cell', 'ammeter', 'voltmeter', 'capacitor'].includes(kind() ?? '');
+    // A meter's range switch (Phase N4: its resolution), worked on the board.
+    const ranged = () => {
+      const p = part();
+      return p ? this.deps.items.tryGet(p.item)?.circuit?.ranges !== undefined : false;
+    };
     // Nothing on a burning board is touched — but its supply can still be turned down (off).
     const onFire = () =>
       this.deps.burning?.(board.entity.id)
@@ -610,6 +934,25 @@ export class CircuitSystem implements GameSystem {
         ? texts.ui('circuit.boardBurnt', 'The board has burnt: replace it before building again.')
         : null);
     const works = () => ['switch', 'rheostat'].includes(kind() ?? '') || polar();
+    /** Whether `actionId` on the aimed mounted part is allowed by its action-scoped `aimBoxes`. */
+    const partActionAllowed = (actionId: string): boolean => {
+      const p = part();
+      if (!p) return true;
+      const boxes = this.deps.items.tryGet(p.item)?.aimBoxes;
+      if (!boxes) return true;
+      let restricted = false;
+      let matched = false;
+      for (let i = 0; i < boxes.length; i++) {
+        const actions = boxes[i]?.actions;
+        if (!actions || !actions.includes(actionId)) continue;
+        restricted = true;
+        if ((board.aimPartMask & (1 << i)) !== 0) matched = true;
+      }
+      return !restricted || matched;
+    };
+    // Another system's rule on this board (a station's run), after the circuit's own reasons.
+    const rule = (actionId: string) => this.deps.guard?.(board.entity.id, actionId, part()) ?? null;
+    const panel = () => free() && at()?.kind === 'panel' && board.spec.externalSupply !== true;
     return [
       {
         id: 'plug-in',
@@ -625,7 +968,7 @@ export class CircuitSystem implements GameSystem {
           if (reason) return reason;
           return board.state.parts.some((p) => p.edge === spot.edge)
             ? texts.ui('circuit.taken', 'Something is already plugged in there.')
-            : null;
+            : rule('plug-in');
         },
         perform: () => this.plugIn(board),
       },
@@ -637,7 +980,7 @@ export class CircuitSystem implements GameSystem {
             : texts.ui('circuit.leadStart', 'Start a lead here');
         },
         isAvailable: onNode,
-        blocked: ruined,
+        blocked: () => ruined() ?? rule('lead'),
         perform: () => this.lead(board),
       },
       {
@@ -655,17 +998,20 @@ export class CircuitSystem implements GameSystem {
               return texts.ui('circuit.turnRound', 'Turn it round (swap + and −)');
           }
         },
-        isAvailable: () => free() && works(),
-        blocked: onFire,
+        isAvailable: () => free() && works() && partActionAllowed('work'),
+        blocked: () => onFire() ?? rule('work'),
         perform: () => this.work(board, 1),
       },
       {
         id: 'work-down',
         get label() {
-          return texts.ui('circuit.rheostatDown', 'Slide down (less resistance)');
+          return kind() === 'rheostat'
+            ? texts.ui('circuit.rheostatDown', 'Slide down (less resistance)')
+            : texts.ui('circuit.rangeSwitch', 'Turn the range switch');
         },
-        isAvailable: () => free() && kind() === 'rheostat',
-        blocked: onFire,
+        isAvailable: () =>
+          free() && (kind() === 'rheostat' || ranged()) && partActionAllowed('work-down'),
+        blocked: () => onFire() ?? rule('work-down'),
         perform: () => this.work(board, -1),
       },
       {
@@ -685,7 +1031,7 @@ export class CircuitSystem implements GameSystem {
         get label() {
           return texts.ui('circuit.voltsUp', 'Raise the supply voltage');
         },
-        isAvailable: () => free() && at()?.kind === 'panel',
+        isAvailable: panel,
         blocked: ruined,
         perform: () => this.setVolts(board, 1),
       },
@@ -694,7 +1040,7 @@ export class CircuitSystem implements GameSystem {
         get label() {
           return texts.ui('circuit.voltsDown', 'Lower the supply voltage');
         },
-        isAvailable: () => free() && at()?.kind === 'panel',
+        isAvailable: panel,
         perform: () => this.setVolts(board, -1),
       },
       {
@@ -704,7 +1050,7 @@ export class CircuitSystem implements GameSystem {
           return texts.ui('circuit.takeOff', 'Take it off the board');
         },
         isAvailable: () => free() && part() !== null,
-        blocked: onFire,
+        blocked: () => onFire() ?? rule('take-off'),
         perform: () => this.takeOff(board),
       },
       {
@@ -722,7 +1068,7 @@ export class CircuitSystem implements GameSystem {
             board.state.wires.some(([m, n]) => m === spot.node || n === spot.node)
           );
         },
-        blocked: onFire,
+        blocked: () => onFire() ?? rule('unlead'),
         perform: () => this.unlead(board),
       },
       {
@@ -743,10 +1089,54 @@ export class CircuitSystem implements GameSystem {
     ];
   }
 
+  /**
+   * Where the player's hands plug the held part `held` into board `boardId` (two-handed, into
+   * `out`): down into the edge aimed at, its legs in the two holes; the other hand on the board's
+   * face beside it, towards its middle. That edge is kept for the plug-in (`freePlug`). False: no
+   * part held, no free edge aimed at, or nothing may go on the board now.
+   */
+  plugSocket(boardId: string, held: WorldEntity, out: TwoHandSocket): boolean {
+    const board = this.boards.get(boardId);
+    if (!board || !held.item.circuit || board.state.burnt) return false;
+    // Asked again after the step up (the aim has moved since): the edge kept when pressed.
+    const kept = this.keptPlug;
+    const spot = board.aim;
+    const edge =
+      kept && kept.part === held.id && kept.boardId === boardId
+        ? kept.edge
+        : spot?.kind === 'edge'
+          ? spot.edge
+          : null;
+    if (edge === null || board.state.parts.some((p) => p.edge === edge)) return false;
+    this.keptPlug = { part: held.id, boardId, edge };
+    this.pointOf(boardId, { edge }, held.item.visual.size[1] / 2, out.seat);
+    out.axis[0] = 0;
+    out.axis[1] = 1;
+    out.axis[2] = 0;
+    out.depth = 0;
+    out.kind = 'insert';
+    // The steadying hand on the board's face, towards its middle from the seat (within reach).
+    const [sx, sy, sz] = board.entity.item.visual.size;
+    const mid = out.top;
+    this.toWorld(board, 0, sy / 2, 0, mid);
+    steadyTowards(out, mid[0], mid[1], mid[2], sx, sz);
+    return true;
+  }
+
+  /** The two-handed plug-in is over (plugged in, or given up): its kept edge is let go. */
+  freePlug(): void {
+    this.keptPlug = null;
+  }
+
   private plugIn(board: Board): void {
     const { hands, world } = this.deps;
     const held = hands.heldEntity;
-    const spot = board.aim;
+    const kept = this.keptPlug;
+    // Plugged by both hands: into the edge aimed at when pressed (the aim has moved since).
+    const spot: Spot | null =
+      kept && held && kept.part === held.id && kept.boardId === board.entity.id
+        ? { kind: 'edge', edge: kept.edge }
+        : board.aim;
     const spec = held?.item.circuit;
     if (!held || !spec || spot?.kind !== 'edge') return;
     if (board.state.parts.some((p) => p.edge === spot.edge)) return;
@@ -761,6 +1151,7 @@ export class CircuitSystem implements GameSystem {
       flip: false,
       setting,
       broken: this.deps.entityStates.get(held.id, BROKEN_KEY) === true,
+      ruptured: this.deps.entityStates.get(held.id, RUPTURED_KEY) === true,
     });
     this.changed(board, 'plug-in');
   }
@@ -784,6 +1175,7 @@ export class CircuitSystem implements GameSystem {
     board.partRise.splice(spot.index, 1);
     board.partWear.splice(spot.index, 1);
     this.deps.entityStates.set(part.id, BROKEN_KEY, part.broken);
+    this.deps.entityStates.set(part.id, RUPTURED_KEY, part.ruptured);
     this.changed(board, 'take-off');
     // The object it was, where it was plugged in, straight into the hands.
     const entity = entityFromPlacement(room.id, placement, item);
@@ -840,11 +1232,13 @@ export class CircuitSystem implements GameSystem {
     const part = board.state.parts[spot.index];
     const kind = part ? this.deps.items.tryGet(part.item)?.circuit?.kind : undefined;
     if (!part || !kind) return;
+    const spec = this.deps.items.tryGet(part.item)?.circuit;
     if (kind === 'switch') part.setting = part.setting >= 0.5 ? 0 : 1;
     else if (kind === 'rheostat') {
       const next = Math.round((part.setting + direction * RHEOSTAT_STEP) * 10) / 10;
       part.setting = Math.min(1, Math.max(0, next));
-    } else part.flip = !part.flip;
+    } else if (direction < 0 && spec?.ranges) part.setting = nextRange(spec, part.setting);
+    else part.flip = !part.flip;
     this.changed(board, kind === 'switch' ? 'switch' : 'adjust');
   }
 
@@ -853,6 +1247,85 @@ export class CircuitSystem implements GameSystem {
     const next = Math.round(board.state.volts / step + direction) * step;
     board.state.volts = Math.min(maxVolts, Math.max(0, +next.toFixed(6)));
     this.changed(board, 'adjust');
+  }
+
+  // ---- The teacher's demonstration: the same circuit, built by his hand -------------------------
+
+  /**
+   * Where a part plugged into `edge` (or a lead's end in hole `node`) of board `boardId` is in the
+   * world: over the board's face, `up` m above it, into `out`; null if no such board.
+   */
+  pointOf(boardId: string, at: { edge: number } | { node: number }, up: number, out: Vec3) {
+    const board = this.boards.get(boardId);
+    if (!board) return null;
+    let x: number;
+    let z: number;
+    if ('edge' in at) {
+      const [m, n] = edgeNodes(board.spec, at.edge);
+      const [ax, az] = nodeAt(board.spec, m);
+      const [bx, bz] = nodeAt(board.spec, n);
+      x = (ax + bx) / 2;
+      z = (az + bz) / 2;
+    } else [x, z] = nodeAt(board.spec, at.node);
+    this.toWorld(board, x, board.entity.item.visual.size[1] / 2 + up, z, out);
+    return out;
+  }
+
+  /**
+   * The teacher's hand plugs the demonstration's part `entity` (carried to its place, never the
+   * player's hands) into `edge` of board `boardId`, its + terminal at the higher hole if `flip`: as
+   * the player's plug-in. False if the place is taken or it is no part.
+   */
+  plugDemo(boardId: string, entity: WorldEntity, edge: number, flip: boolean): boolean {
+    const board = this.boards.get(boardId);
+    const spec = entity.item.circuit;
+    if (!board || !spec || board.state.parts.some((p) => p.edge === edge)) return false;
+    this.deps.world.despawn(entity.id);
+    board.state.parts.push({
+      id: entity.id,
+      item: entity.item.id,
+      edge,
+      flip,
+      setting: spec.kind === 'rheostat' ? 1 : 0,
+      broken: false,
+      ruptured: false,
+    });
+    this.changed(board, 'plug-in');
+    return true;
+  }
+
+  /** The demonstration's part `partId` taken off board `boardId` by the teacher's hand (it leaves the board). */
+  unplugDemo(boardId: string, partId: string): boolean {
+    const board = this.boards.get(boardId);
+    const index = board ? board.state.parts.findIndex((p) => p.id === partId) : -1;
+    if (!board || index < 0) return false;
+    board.state.parts.splice(index, 1);
+    board.partRise.splice(index, 1);
+    board.partWear.splice(index, 1);
+    this.changed(board, 'take-off');
+    return true;
+  }
+
+  /** A lead drawn by the teacher's hand from hole `m` to hole `n` of board `boardId`. */
+  leadDemo(boardId: string, m: number, n: number): boolean {
+    const board = this.boards.get(boardId);
+    if (!board || m === n) return false;
+    board.state.wires.push([m, n]);
+    this.changed(board, 'lead');
+    return true;
+  }
+
+  /** The switch `partId` on board `boardId` closed (or opened) by the teacher's hand: as the player's. */
+  switchDemo(boardId: string, partId: string, closed: boolean): boolean {
+    const board = this.boards.get(boardId);
+    const part = board?.state.parts.find((p) => p.id === partId);
+    if (!board || !part || this.deps.items.tryGet(part.item)?.circuit?.kind !== 'switch') {
+      return false;
+    }
+    if (part.setting >= 0.5 === closed) return true;
+    part.setting = closed ? 1 : 0;
+    this.changed(board, 'switch');
+    return true;
   }
 
   /** A point of the board's frame in the world, into `out`. */

@@ -8,6 +8,7 @@ import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
+import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { L } from '../common/scene-helpers';
 import { plain, sym } from '../common/symbols';
@@ -43,7 +44,7 @@ export default function Pendulum3DView() {
             showSmall,
             texts: {
               v: 'v',
-              P: plain(sym(locale).weight).replace('_', ''),
+              P: plain(sym(locale).weight),
               T: 'T',
               small: Lz(L('góc nhỏ', 'small-angle')),
             },
@@ -58,11 +59,12 @@ export default function Pendulum3DView() {
       }}
       top={
         <>
-          <span className="chem-chip mono">{header}</span>
+          <span className="chem-chip chem-chip--inputs mono">{header}</span>
           <span className="chem-chip mono">α = {fmtQty(locale, th, 'deg', 3)}</span>
         </>
       }
       caption={Lz(CAPTION)}
+      captionSummary={<PhysicsCaptionSummary />}
     />
   );
 }

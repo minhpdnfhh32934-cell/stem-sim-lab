@@ -69,6 +69,50 @@ describe('point charges', () => {
     expect(model.isComplete?.(state, INPUTS)).toBe(true);
   });
 
+  it('is as before with its setup inputs absent or at their defaults (Phase N8d)', () => {
+    const read = (extra: Record<string, number>) => {
+      const state = new Float64Array(model.variables.length);
+      model.init({ ...INPUTS, secondCharge: 5e-9, ...extra }, state);
+      model.step(state, 2, { ...INPUTS, secondCharge: 5e-9, ...extra });
+      return Array.from(state);
+    };
+    expect(read({ zeroError: 0, probeSense: 1 })).toEqual(read({}));
+  });
+
+  it('reads every field too high by the zero error of a probe not zeroed (Phase N8d)', () => {
+    // Q1 = 5 nC at r0 = 0.1 m: E = k·Q/r² = 8.98755e9·5e-9/0.01 = 4493.8 V/m; the screw 2 steps
+    // off, 100 V/m a step (the doc's conversion) = +200 V/m on the meter. F = q·E = 1e-9·(E+200).
+    const inputs = { ...INPUTS, zeroError: 200 };
+    const state = new Float64Array(model.variables.length);
+    model.init(inputs, state);
+    model.step(state, 3, inputs); // r = 0.03 + 0.22·3/6 = 0.14 m
+    expect(state[2]).toBeCloseTo((COULOMB_K * 5e-9) / 0.14 ** 2 + 200, 8);
+    expect(state[5]).toBeCloseTo(4493.775 + 200, 2);
+    expect(state[6]).toBeCloseTo(1e-9 * (4493.776 + 200), 10);
+    // the field itself is as it was: its theory and each charge's share are untouched
+    expect(model.predict?.(inputs)).toEqual(model.predict?.(INPUTS));
+    expect(state[3]).toBeCloseTo(4493.775, 2);
+  });
+
+  it('reads minus the field with the probe clipped on the wrong way round (Phase N8d)', () => {
+    // Q1 = +5 nC, Q2 = −5 nC, d = 0.2: E1 = +4493.8, E2 = −8.98755e9·5e-9/0.3² = −499.3 V/m,
+    // E = +3994.4 V/m; reversed, the meter reads −E1, −E2 and −E; F = q·(−E) = −3.9944 µN.
+    const inputs = { ...INPUTS, secondCharge: -5e-9, probeSense: -1 };
+    const state = new Float64Array(model.variables.length);
+    model.init(inputs, state);
+    expect(state[3]).toBeCloseTo(-4493.775, 2);
+    expect(state[4]).toBeCloseTo(499.306, 2);
+    expect(state[5]).toBeCloseTo(-3994.469, 2);
+    expect(state[6]).toBeCloseTo(-3.994469e-6, 9);
+    expect(model.predict?.(inputs).fieldSum).toBeCloseTo(3994.469, 2); // the real field
+  });
+
+  it('refuses a zero error or sense it cannot run (Phase N8d)', () => {
+    const state = new Float64Array(model.variables.length);
+    expect(() => model.init({ ...INPUTS, probeSense: 0 }, state)).toThrow(/probeSense/);
+    expect(() => model.init({ ...INPUTS, zeroError: Infinity }, state)).toThrow(/zeroError/);
+  });
+
   it('refuses what it cannot run', () => {
     const state = new Float64Array(model.variables.length);
     expect(() => model.init({ ...INPUTS, charge: 0 }, state)).toThrow(/charge/);

@@ -148,7 +148,7 @@ describe('falling and rising through a fluid (VL10 Bài 19)', () => {
     const slow = { ...base, fluid: 1, m: 0.00004, r: 0.002 };
     expect(reInRange(fallInput(slow))).toBe(false);
     expect(fluidFall.scienceCard(slow).confidence).toBe('approx');
-    expect(fluidFall.solve(slow, 'vi').notes?.[0]?.vi).toMatch(/^Re = [\d.,]+ nằm ngoài/);
+    expect(fluidFall.solve(slow, 'vi').notes?.[0]?.vi).toContain('nhỏ hơn 10³');
     // In water Re is in range, but the speeding-up phase ignores the history force: approx.
     const ball = { ...base, fluid: 1, m: 0.05, r: 0.01 };
     expect(reInRange(fallInput(ball))).toBe(true);

@@ -37,6 +37,8 @@ struct Member {
 struct Room {
     id: String,
     name: String,
+    /// The content version of the page that made it: only pages with the same one may join.
+    content: Option<u64>,
     host_id: String,
     /// In the order they came (the first one left hosts the room).
     members: Vec<Member>,
@@ -155,6 +157,7 @@ impl RoomHub {
                 room,
                 player,
                 character,
+                content,
             } => {
                 if self.rooms.len() >= MAX_ROOMS {
                     let refused = json!({ "t": "refused", "reason": "too-many-rooms" });
@@ -166,6 +169,7 @@ impl RoomHub {
                 self.rooms.push(Room {
                     id: id.clone(),
                     name: room,
+                    content,
                     host_id: String::new(),
                     members: Vec::new(),
                     locks: BTreeMap::new(),
@@ -177,12 +181,17 @@ impl RoomHub {
                 room_id,
                 player,
                 character,
+                content,
             } => {
                 let Some(room) = self.rooms.iter().find(|r| r.id == room_id) else {
                     let refused = json!({ "t": "refused", "reason": "unknown-room" });
                     push(out, client, &refused);
                     return;
                 };
+                if room.content != content {
+                    push(out, client, &json!({ "t": "refused", "reason": "version" }));
+                    return;
+                }
                 if self.room_of.get(&client) == Some(&room_id) {
                     return;
                 }
@@ -720,6 +729,28 @@ mod tests {
         h.tick();
         h.receive(a, create("R", "A"));
         assert_eq!(h.hub.room_count(), 1);
+    }
+
+    #[test]
+    fn only_games_with_the_same_content_version_share_a_room() {
+        let mut h = Harness::new();
+        let (a, b, old) = (h.connect(), h.connect(), h.connect());
+        let versioned = |mut m: Value, content: u64| {
+            m["content"] = json!(content);
+            m
+        };
+        h.receive(a, versioned(create("R", "A"), 24));
+        let id = h.room_id(a);
+        h.receive(old, join(&id, "Old"));
+        assert_eq!(
+            h.last(old, "refused").expect("refused")["reason"],
+            "version"
+        );
+        h.receive(b, versioned(join(&id, "B"), 23));
+        assert_eq!(h.last(b, "refused").expect("refused")["reason"], "version");
+        h.receive(b, versioned(join(&id, "B"), 24));
+        assert!(h.last(b, "joined").is_some());
+        assert_eq!(h.hub.list()[0]["players"], 2);
     }
 
     #[test]

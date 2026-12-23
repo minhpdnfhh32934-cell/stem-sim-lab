@@ -24,10 +24,11 @@ let seq = 0;
 export async function openModule(id: string): Promise<void> {
   const mine = ++seq;
   useModuleStore.setState({ loading: true, error: null, requested: id });
-  usePerfStore.setState({ degraded: false });
   try {
     const view = await loadModule(id);
     if (mine !== seq) return;
+    // Only now: the lesson before it runs, and is measured, until this one is there.
+    usePerfStore.setState({ degraded: false, coarse: false });
     useModuleStore.setState({ active: { id, view }, loading: false });
   } catch (e) {
     if (mine !== seq) return;

@@ -4,7 +4,8 @@ import { analyzeProblem } from '@/ai/pipeline';
 import { normalizeProblem } from '@/ai/cache';
 import type { LlmTransport } from '@/ai/transport';
 import type { ChatRequest } from '@/ai/types';
-import { loadScene } from '@/physics/registry';
+import { CATALOG } from '@/app/catalog';
+import { hasScene, loadScene } from '@/physics/registry';
 import golden from './physics.json';
 
 interface GoldenItem {
@@ -250,6 +251,19 @@ describe('AI pipeline with a fake LLM', () => {
       code: 'invalidJson',
     });
     expect(t.calls).toHaveLength(3);
+  });
+
+  it('offers library topics only, never a simulation of a lesson’s row (#454)', async () => {
+    const t = fakeTransport({
+      topic_classification: [
+        JSON.stringify({ topic: 'unsupported', reason: 'x', unsupported_parts: [] }),
+      ],
+    });
+    await analyzeProblem(item.text, { ...baseCfg, transport: t });
+    const library = CATALOG.physics.flatMap((c) => c.topics.map((x) => x.id)).filter(hasScene);
+    const schema = t.calls[0]?.jsonSchema as { properties: { topic: { enum: string[] } } };
+    expect([...schema.properties.topic.enum].sort()).toEqual([...library, 'unsupported'].sort());
+    expect(t.calls[0]?.system).not.toMatch(/gravityTiming|reactionRuler/);
   });
 
   it('reports unsupported problems honestly', async () => {

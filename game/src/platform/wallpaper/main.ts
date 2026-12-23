@@ -8,7 +8,8 @@ import { startWallpaper } from './Wallpaper';
  * `w`/`h` (a fixed canvas), `t` (a frozen clock, s), `mx`/`my` (a fixed mouse, −1…1), and while
  * tuning the framing `eye`, `target` (x,y,z) and `fov`; `time` (auto, afternoon, sunset, night),
  * `bright` (0.5–1.5), `fps` (0: the screen's), `hide` (parts left out, to measure them),
- * `yaw` (the view turned round the two to the left, degrees, as the wheel scrolled down).
+ * `yaw` (the view turned round the two to the left, degrees, as the wheel scrolled down), `act`
+ * and `actAt` (one of Minh's actions started then: `act=plane&actAt=5`).
  */
 
 const query = new URLSearchParams(location.search);
@@ -52,8 +53,7 @@ startWallpaper(host, {
   mouse: mx !== null && my !== null ? { x: mx, y: my } : null,
   hide: new Set((query.get('hide') ?? '').split(',').filter(Boolean)),
   settings,
-  lapAt: number('lapAt'),
-  chatAt: number('chatAt'),
+  act: query.has('act') ? { name: query.get('act') ?? '', at: number('actAt') ?? 0 } : null,
   // The city's models packed into the build for Lively (empty under the dev server: fetched).
   cityFiles: packedCity,
   // (Degrees in the address, + left as the wheel scrolled down turns it.)

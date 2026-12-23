@@ -6,10 +6,11 @@
   "vi": {
     "name": "Momen lực: đòn bẩy cân bằng",
     "description": "Một thanh được đặt trên trục quay ở chính giữa, mang các quả nặng có rãnh treo trên hai móc: m1 cách trục d1 về bên trái, m2 cách trục d2 về bên phải. Trọng lực của mỗi quả nặng làm thanh quay quanh trục với momen M = m·g·d. Thả thanh ở vị trí nằm ngang: nếu hai momen bằng nhau, thanh đứng yên nằm ngang; nếu không, thanh quay về phía momen lớn hơn cho đến khi tựa vào điểm chặn. Tìm vị trí treo móc bên phải để thanh cân bằng: m1·d1 = m2·d2.",
-    "note": "Momen của một lực đối với một trục quay là M = F·d, với d là cánh tay đòn — khoảng cách từ trục quay đến giá của lực. Trọng lực của quả nặng treo cách trục d có momen m·g·d khi thanh nằm ngang (cánh tay đòn d·cos θ khi thanh nghiêng góc θ). Quy tắc momen lực: thanh có trục quay cố định cân bằng khi tổng các momen làm nó quay theo chiều kim đồng hồ bằng tổng các momen làm nó quay ngược chiều kim đồng hồ, ở đây M1 = M2. Chạy với nhiều vị trí của móc bên phải, cùng m1, d1 và m2: đồ thị M2 − M1 theo d2 là một đường thẳng có hệ số góc m2·g, cắt trục hoành tại d2 = m1·d1/m2, vị trí cân bằng. Đây là mô hình dạy học đơn giản hóa: trọng lượng của thanh cân bằng trên trục, móc treo không có khối lượng, các quả nặng coi như chất điểm, ma sát nhớt ở trục (giá trị minh họa) làm thanh dừng dần; thanh quay đến điểm chặn ở ±10° thì dừng lại ở đó. Các momen được tính từ khối lượng và khoảng cách đặt tại bàn, không có sai số ngẫu nhiên nào được thêm vào. Trong phòng thí nghiệm thật, trục có ma sát khô nên thanh có thể đứng yên dù hai momen chênh nhau một chút, các lỗ trên thanh có dung sai vị trí, và các quả nặng có sai số khối lượng."
+    "note": "Momen của một lực đối với một trục quay là M = F·d, với d là cánh tay đòn — khoảng cách từ trục quay đến giá của lực. Trọng lực của quả nặng treo cách trục d có momen m·g·d khi thanh nằm ngang (cánh tay đòn d·cos θ khi thanh nghiêng góc θ). Quy tắc momen lực: thanh có trục quay cố định cân bằng khi tổng các momen làm nó quay theo chiều kim đồng hồ bằng tổng các momen làm nó quay ngược chiều kim đồng hồ, ở đây M1 = M2. Chạy với nhiều vị trí của móc bên phải, cùng m1, d1 và m2: đồ thị M2 − M1 theo d2 là một đường thẳng có hệ số góc m2·g, cắt trục hoành tại d2 = m1·d1/m2, vị trí cân bằng. Đây là mô hình dạy học đơn giản hóa: trọng lượng của thanh cân bằng trên trục, móc treo không có khối lượng, các quả nặng coi như chất điểm, ma sát nhớt ở trục (giá trị minh họa) làm thanh dừng dần; thanh quay đến điểm chặn ở ±10° thì dừng lại ở đó. Các momen được tính từ các khối lượng treo và khoảng cách treo chúng, không có sai số ngẫu nhiên nào được thêm vào. Trong phòng thí nghiệm thật, trục có ma sát khô nên thanh có thể đứng yên dù hai momen chênh nhau một chút, các lỗ trên thanh có dung sai vị trí, và các quả nặng có sai số khối lượng."
   },
   "requiredEquipment": ["lever-balance"],
   "model": "statics.lever",
+  "presentation": "physical-lab",
   "parameters": [
     {
       "id": "mass1",
@@ -84,7 +85,9 @@
     "barInertia": 0.01,
     "damping": 0.02,
     "stopAngle": 10,
-    "duration": 4
+    "duration": 4,
+    "pivotOffset": 0,
+    "barMoment": 0
   },
   "inputs": {
     "gravity": { "symbol": "g", "unit": "m/s²", "desk": false },
@@ -101,6 +104,7 @@
       "vi": { "label": "Góc nghiêng của thanh" },
       "symbol": "θ",
       "unit": "°",
+      "instrument": "rotary-sensor",
       "variable": "tilt"
     },
     {
@@ -149,6 +153,7 @@
       "vi": { "label": "Vị trí thanh dừng lại" },
       "symbol": "side",
       "unit": "",
+      "instrument": "pivot",
       "variable": "atStop",
       "reduce": "final",
       "theory": "restingSide",
@@ -194,51 +199,129 @@
       }
     }
   ],
-  "note": "The moment of a force about an axis is M = F·d, d the lever arm — the distance from the axis to the force's line. A mass hung d from the pivot has the weight's moment m·g·d while the bar is level (lever arm d·cos θ when it tilts θ). The principle of moments: a body on a fixed axis balances when the moments turning it clockwise add up to those turning it anticlockwise, here M1 = M2. Run with the right hanger at several distances, with the same m1, d1 and m2: M2 − M1 against d2 is a straight line of slope m2·g, crossing zero at d2 = m1·d1/m2, where it balances. A simplified teaching model: the bar's own weight balanced on the pivot, weightless hangers, the masses as points, viscous friction at the pivot (an illustrative value) that brings the bar to rest; at ±10° it rests on a stop. The moments come from the masses and distances set at the desk; no random error is added. In a real lab the pivot has dry friction, so the bar can stay level with slightly unequal moments, the holes in the bar have a position tolerance, and the masses their own.",
+  "note": "The moment of a force about an axis is M = F·d, d the lever arm — the distance from the axis to the force's line. A mass hung d from the pivot has the weight's moment m·g·d while the bar is level (lever arm d·cos θ when it tilts θ). The principle of moments: a body on a fixed axis balances when the moments turning it clockwise add up to those turning it anticlockwise, here M1 = M2. Run with the right hanger at several distances, with the same m1, d1 and m2: M2 − M1 against d2 is a straight line of slope m2·g, crossing zero at d2 = m1·d1/m2, where it balances. A simplified teaching model: the bar's own weight balanced on the pivot, weightless hangers, the masses as points, viscous friction at the pivot (an illustrative value) that brings the bar to rest; at ±10° it rests on a stop. The moments come from the masses hung and the distances they hang at; no random error is added. In a real lab the pivot has dry friction, so the bar can stay level with slightly unequal moments, the holes in the bar have a position tolerance, and the masses their own.",
   "procedure": [
     {
       "id": "read",
       "instruction": "Read the moment of a force instructions on the board.",
-      "vi": { "instruction": "Đọc hướng dẫn thí nghiệm momen lực trên bảng." },
-      "done": { "kind": "inspected", "item": "moment-of-force-instructions" }
+      "vi": {
+        "instruction": "Đọc hướng dẫn thí nghiệm momen lực trên bảng."
+      },
+      "done": {
+        "kind": "inspected",
+        "item": "moment-of-force-instructions"
+      }
+    },
+    {
+      "id": "assemble",
+      "instruction": "Hang the bar on the pivot, screw on its balancing nut and hang a hanger either side.",
+      "vi": {
+        "instruction": "Treo thanh lên trục quay, vặn ốc cân bằng vào thanh và treo một móc treo ở mỗi bên."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "hanger-right"
+      }
+    },
+    {
+      "id": "balance",
+      "instruction": "Aim at the balancing nut and press G three times: the empty bar rests level.",
+      "vi": {
+        "instruction": "Nhắm vào ốc cân bằng, nhấn G 3 lần: thanh chưa treo gì nằm ngang."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "balance"
+      }
     },
     {
       "id": "left",
-      "instruction": "Set the left mass and its distance with their dials on the control desk.",
+      "instruction": "Hang the masses m1 on the left hanger and slide it to d1.",
       "vi": {
-        "instruction": "Đặt khối lượng và khoảng cách bên trái bằng các núm xoay trên bàn điều khiển."
+        "instruction": "Treo các quả nặng m1 vào móc bên trái và trượt nó tới d1."
       },
-      "done": { "kind": "adjusted", "parameter": "mass1" }
+      "done": {
+        "kind": "setup",
+        "step": "distance-left"
+      }
     },
     {
       "id": "right",
-      "instruction": "Set the right hanger's distance d2.",
-      "vi": { "instruction": "Đặt khoảng cách d2 của móc bên phải." },
-      "done": { "kind": "adjusted", "parameter": "distance2" }
+      "instruction": "Slide the right hanger to d2.",
+      "vi": {
+        "instruction": "Trượt móc bên phải tới d2."
+      },
+      "done": {
+        "kind": "setup",
+        "step": "distance-right"
+      }
     },
     {
       "id": "run",
-      "instruction": "Press RUN: the bar is released level; watch which way it turns.",
+      "instruction": "Aim at the lever bar and press E to let go; watch which way it turns for 4 s.",
       "vi": {
-        "instruction": "Nhấn CHẠY: thanh được thả ở vị trí nằm ngang; quan sát thanh quay về phía nào."
+        "instruction": "Nhắm vào thanh đòn bẩy, nhấn E để buông; quan sát thanh quay về phía nào trong 4 s."
       },
-      "done": { "kind": "completed" }
+      "done": {
+        "kind": "completed"
+      }
     },
     {
       "id": "results",
-      "instruction": "Read M1, M2 and M2 − M1 on the results monitor: does the bar rest where the larger moment turns it?",
+      "instruction": "Open the Lab tablet: read M1, M2 and M2 − M1. Did the bar tip to the larger moment's side?",
       "vi": {
-        "instruction": "Đọc M1, M2 và M2 − M1 trên màn hình kết quả: thanh có dừng ở phía momen lớn hơn làm nó quay tới không?"
+        "instruction": "Mở máy tính bảng thí nghiệm: đọc M1, M2 và M2 − M1. Thanh có nghiêng về phía momen lớn hơn không?"
       },
-      "done": { "kind": "viewed" }
+      "done": {
+        "kind": "viewed"
+      }
     },
     {
       "id": "reset",
-      "instruction": "Press RESET, move only the right hanger and run again: find where the bar balances.",
+      "instruction": "Steady the bar (E on it), slide only the right hanger and let go again: find where the bar balances.",
       "vi": {
-        "instruction": "Nhấn ĐẶT LẠI, chỉ dời móc bên phải rồi chạy lại: tìm vị trí thanh cân bằng."
+        "instruction": "Giữ yên thanh (nhấn E vào thanh), chỉ trượt móc bên phải rồi buông lại: tìm vị trí thanh cân bằng."
       },
-      "done": { "kind": "reset" }
+      "done": {
+        "kind": "reset"
+      }
+    }
+  ],
+  "guideNotes": [
+    {
+      "id": "let-go",
+      "phase": "setup",
+      "milestone": "completed",
+      "text": "Start: aim at the lever bar and press E (Let go of the lever bar). Wait 4 s: the bar stays level or tips until it rests on a stop.",
+      "vi": {
+        "text": "Bắt đầu: nhắm vào thanh đòn bẩy, nhấn E (Buông Thanh đòn bẩy). Chờ 4 s: thanh nằm ngang hoặc nghiêng tới khi tựa vào miếng chặn."
+      }
+    },
+    {
+      "id": "read",
+      "phase": "run",
+      "milestone": "reset",
+      "text": "Open the Lab tablet and read M1, M2 and M2 − M1. The bar tips to the side with the larger moment. Then aim at the bar and press E (Steady).",
+      "vi": {
+        "text": "Mở máy tính bảng thí nghiệm, đọc M1, M2 và M2 − M1. Thanh nghiêng về phía có momen lớn hơn. Rồi nhắm vào thanh, nhấn E (Giữ yên)."
+      }
+    },
+    {
+      "id": "repeat",
+      "phase": "run",
+      "milestone": "repeated",
+      "text": "Slide only the right hanger to another hole, then let go again (E on the bar). Find the hole where the bar stays level.",
+      "vi": {
+        "text": "Chỉ trượt móc treo bên phải sang lỗ khác, rồi buông lại (E vào thanh). Tìm lỗ mà thanh đứng yên nằm ngang."
+      }
+    },
+    {
+      "id": "compare",
+      "phase": "results",
+      "text": "Compare with theory: the bar balances when m1·d1 = m2·d2. In the analysis, M2 − M1 against d2 is a straight line crossing 0 there.",
+      "vi": {
+        "text": "So với lý thuyết: thanh cân bằng khi m1·d1 = m2·d2. Trong phần phân tích, M2 − M1 theo d2 là đường thẳng cắt 0 tại đó."
+      }
     }
   ],
   "examples": [
@@ -427,5 +510,320 @@
         "parts": ["pivot"]
       }
     ]
+  },
+  "workspace": {
+    "pieces": [
+      {
+        "id": "pivot",
+        "kind": "lever-pivot",
+        "slot": "bench",
+        "label": "Pivot post",
+        "vi": {
+          "label": "Cột trục quay"
+        },
+        "owns": []
+      },
+      {
+        "id": "bar",
+        "kind": "lever-bar",
+        "slot": "MF2",
+        "label": "Lever bar",
+        "vi": {
+          "label": "Thanh đòn bẩy"
+        },
+        "owns": []
+      },
+      {
+        "id": "nut",
+        "kind": "lever-nut",
+        "slot": "MF2",
+        "label": "Balancing nut",
+        "vi": {
+          "label": "Ốc cân bằng"
+        },
+        "owns": []
+      },
+      {
+        "id": "hanger-left",
+        "kind": "lever-hanger",
+        "slot": "MF3",
+        "label": "Left hanger",
+        "vi": {
+          "label": "Móc treo bên trái"
+        },
+        "owns": ["mass1", "distance1"]
+      },
+      {
+        "id": "mass-left",
+        "kind": "slotted-mass",
+        "slot": "MF3",
+        "label": "Slotted mass, left",
+        "vi": {
+          "label": "Quả nặng có rãnh, bên trái"
+        },
+        "owns": []
+      },
+      {
+        "id": "hanger-right",
+        "kind": "lever-hanger",
+        "slot": "MF3",
+        "label": "Right hanger",
+        "vi": {
+          "label": "Móc treo bên phải"
+        },
+        "owns": ["mass2", "distance2"]
+      },
+      {
+        "id": "mass-right",
+        "kind": "slotted-mass",
+        "slot": "MF3",
+        "label": "Slotted mass, right",
+        "vi": {
+          "label": "Quả nặng có rãnh, bên phải"
+        },
+        "owns": []
+      },
+      {
+        "id": "rotary-sensor",
+        "kind": "rotary-sensor",
+        "slot": "MF1",
+        "label": "Rotary sensor",
+        "vi": {
+          "label": "Cảm biến chuyển động quay"
+        },
+        "owns": []
+      }
+    ],
+    "setup": [
+      {
+        "id": "bar",
+        "instruction": "Hang the lever bar on the pivot by its middle hole.",
+        "refusal": "First hang the lever bar on the pivot.",
+        "vi": {
+          "instruction": "Treo thanh đòn bẩy lên trục quay qua lỗ ở chính giữa.",
+          "refusal": "Trước hết hãy treo thanh đòn bẩy lên trục quay."
+        },
+        "place": "bar",
+        "onto": "pivot",
+        "by": "attach",
+        "mount": "bar",
+        "fit": {
+          "orient": "keyed",
+          "alsoFits": ["bar-hole"],
+          "mistake": { "input": "pivotOffset", "value": 0.05 }
+        }
+      },
+      {
+        "id": "nut",
+        "instruction": "Screw the balancing nut onto the bar's right end.",
+        "refusal": "Screw the balancing nut onto the bar first.",
+        "vi": {
+          "instruction": "Vặn ốc cân bằng vào đầu bên phải của thanh.",
+          "refusal": "Hãy vặn ốc cân bằng vào thanh trước."
+        },
+        "place": "nut",
+        "onto": "bar",
+        "by": "attach",
+        "mount": "nut",
+        "after": ["bar"],
+        "subAssembly": true,
+        "attachKind": "screw",
+        "fit": { "orient": "any" }
+      },
+      {
+        "id": "balance",
+        "instruction": "With nothing hung, aim at the balancing nut and press G three times, until the bar rests level on its own (E turns it the other way).",
+        "refusal": "Balance the empty bar with its nut.",
+        "vi": {
+          "instruction": "Khi chưa treo gì, nhắm vào ốc cân bằng và nhấn G 3 lần, tới khi thanh tự nằm ngang (E vặn theo chiều ngược lại).",
+          "refusal": "Hãy cân bằng thanh chưa treo gì bằng ốc của nó."
+        },
+        "place": "nut",
+        "onto": "bar",
+        "by": "adjust",
+        "after": ["nut"],
+        "subAssembly": true,
+        "adjust": {
+          "kind": "level",
+          "of": "turn",
+          "tolerance": 45,
+          "notice": "The lever was not balanced empty: the bar's own weight turns it, and the run went with that moment added to the hung masses'. The thread moves the nut about 2 mm per turn, so each degree it is off moves the moment by 1.09 µN·m (a 20 g nut, g = 9.81 m/s²).",
+          "vi": {
+            "notice": "Đòn bẩy chưa được cân bằng khi chưa treo gì: trọng lượng của chính thanh làm nó quay, và lần chạy đã tính thêm momen đó vào momen của các quả nặng. Ren dời ốc khoảng 2 mm mỗi vòng, nên mỗi độ lệch làm momen thay đổi 1,09 µN·m (ốc 20 g, g = 9,81 m/s²).",
+            "standard": "Thanh chưa treo gì tự nằm ngang, ốc lệch không quá ±45°"
+          },
+          "shifts": {
+            "input": "barMoment",
+            "per": 0.00000109
+          },
+          "standard": "The empty bar rests level, the nut within ±45° of its place"
+        }
+      },
+      {
+        "id": "hanger-left",
+        "instruction": "Hang a 50 g hanger on the bar left of the pivot: m1 is everything hung there, added up.",
+        "refusal": "Hang a hanger left of the pivot first.",
+        "vi": {
+          "instruction": "Treo một móc treo 50 g lên thanh ở bên trái trục quay: m1 là tổng mọi thứ treo ở đó.",
+          "refusal": "Hãy treo một móc treo ở bên trái trục quay trước."
+        },
+        "place": "hanger-left",
+        "onto": "bar",
+        "by": "hang",
+        "mount": "left",
+        "after": ["bar"],
+        "sums": {
+          "parameter": "mass1"
+        }
+      },
+      {
+        "id": "masses-left",
+        "instruction": "Optional: slip 50 g slotted masses onto the left hanger, up to 200 g in all.",
+        "refusal": "Hang the left hanger first.",
+        "vi": {
+          "instruction": "Tùy chọn: lồng thêm các quả nặng 50 g có rãnh vào móc bên trái, tổng cộng tối đa 200 g.",
+          "refusal": "Hãy treo móc bên trái trước."
+        },
+        "place": "mass-left",
+        "onto": "hanger-left",
+        "by": "hang",
+        "after": ["hanger-left"],
+        "optional": true,
+        "sums": {
+          "parameter": "mass1"
+        }
+      },
+      {
+        "id": "distance-left",
+        "instruction": "Slide the left hanger along the bar to d1 (5–25 cm from the pivot, a hole every 5 cm).",
+        "refusal": "Set d1 first: slide the left hanger along the bar.",
+        "vi": {
+          "instruction": "Trượt móc bên trái dọc thanh tới d1 (5–25 cm tính từ trục quay, cứ 5 cm một lỗ).",
+          "refusal": "Hãy đặt d1 trước: trượt móc bên trái dọc thanh."
+        },
+        "place": "hanger-left",
+        "onto": "bar",
+        "by": "slide",
+        "slides": {
+          "parameter": "distance1"
+        },
+        "after": ["hanger-left"]
+      },
+      {
+        "id": "hanger-right",
+        "instruction": "Hang a 50 g hanger on the bar right of the pivot: m2 is everything hung there, added up.",
+        "refusal": "Hang a hanger right of the pivot first.",
+        "vi": {
+          "instruction": "Treo một móc treo 50 g lên thanh ở bên phải trục quay: m2 là tổng mọi thứ treo ở đó.",
+          "refusal": "Hãy treo một móc treo ở bên phải trục quay trước."
+        },
+        "place": "hanger-right",
+        "onto": "bar",
+        "by": "hang",
+        "mount": "right",
+        "after": ["bar"],
+        "sums": {
+          "parameter": "mass2"
+        }
+      },
+      {
+        "id": "masses-right",
+        "instruction": "Optional: slip 50 g slotted masses onto the right hanger, up to 200 g in all.",
+        "refusal": "Hang the right hanger first.",
+        "vi": {
+          "instruction": "Tùy chọn: lồng thêm các quả nặng 50 g có rãnh vào móc bên phải, tổng cộng tối đa 200 g.",
+          "refusal": "Hãy treo móc bên phải trước."
+        },
+        "place": "mass-right",
+        "onto": "hanger-right",
+        "by": "hang",
+        "after": ["hanger-right"],
+        "optional": true,
+        "sums": {
+          "parameter": "mass2"
+        }
+      },
+      {
+        "id": "distance-right",
+        "instruction": "Slide the right hanger along the bar to d2 (5–30 cm from the pivot, a hole every 5 cm).",
+        "refusal": "Set d2 first: slide the right hanger along the bar.",
+        "vi": {
+          "instruction": "Trượt móc bên phải dọc thanh tới d2 (5–30 cm tính từ trục quay, cứ 5 cm một lỗ).",
+          "refusal": "Hãy đặt d2 trước: trượt móc bên phải dọc thanh."
+        },
+        "place": "hanger-right",
+        "onto": "bar",
+        "by": "slide",
+        "slides": {
+          "parameter": "distance2"
+        },
+        "after": ["hanger-right"]
+      },
+      {
+        "id": "sensor",
+        "instruction": "Optional: fit the rotary sensor at the pivot to log the bar's tilt θ(t) for the graph.",
+        "refusal": "Hang the lever bar on the pivot first.",
+        "vi": {
+          "instruction": "Tùy chọn: lắp cảm biến chuyển động quay ở trục để ghi góc nghiêng θ(t) của thanh cho đồ thị.",
+          "refusal": "Hãy treo thanh đòn bẩy lên trục quay trước."
+        },
+        "place": "rotary-sensor",
+        "onto": "pivot",
+        "by": "attach",
+        "after": ["bar"],
+        "optional": true
+      }
+    ],
+    "release": {
+      "place": "bar"
+    },
+    "assembly": {
+      "purpose": "To find when a bar pivoted at its middle balances: the moment M = m·g·d of the masses hung on one side against that of the other, M1 = M2 (the principle of moments).",
+      "specs": [
+        {
+          "label": "Bar",
+          "value": "wood, 62 cm long, a hole every 5 cm, hung by its middle hole",
+          "vi": {
+            "label": "Thanh",
+            "value": "gỗ, dài 62 cm, cứ 5 cm một lỗ, treo qua lỗ ở chính giữa"
+          }
+        },
+        {
+          "label": "Hangers",
+          "value": "50 g each, hooked into the holes, 50 g slotted masses on them",
+          "vi": {
+            "label": "Móc treo",
+            "value": "mỗi móc 50 g, móc vào các lỗ, lồng thêm quả nặng 50 g có rãnh"
+          }
+        },
+        {
+          "label": "Mass each side",
+          "value": "m1, m2 = 50–200 g, all that hangs there added up",
+          "vi": {
+            "label": "Khối lượng mỗi bên",
+            "value": "m1, m2 = 50–200 g, tổng mọi thứ treo ở bên đó"
+          }
+        },
+        {
+          "label": "Distances",
+          "value": "d1 = 5–25 cm left, d2 = 5–30 cm right of the pivot",
+          "vi": {
+            "label": "Khoảng cách",
+            "value": "d1 = 5–25 cm bên trái, d2 = 5–30 cm bên phải trục quay"
+          }
+        },
+        {
+          "label": "Stops",
+          "value": "the bar rests on a rubber stop at ±10°",
+          "vi": {
+            "label": "Chốt chặn",
+            "value": "thanh tựa lên miếng chặn cao su ở ±10°"
+          }
+        }
+      ],
+      "vi": {
+        "purpose": "Tìm điều kiện để thanh có trục quay ở giữa cân bằng: momen M = m·g·d của các quả nặng treo ở một bên so với bên kia, M1 = M2 (quy tắc momen)."
+      }
+    }
   }
 }

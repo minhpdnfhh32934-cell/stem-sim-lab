@@ -100,6 +100,103 @@ for (const [name, title] of TOPICS) {
   });
 }
 
+test('a lesson with several simulations: each one opens from the row over the stage (#454)', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  const library = await openPhysicsLibrary(page);
+  const lesson = library.getByRole('button', { name: 'Rơi tự do', exact: true });
+  await lesson.click();
+  const row = page.getByRole('tablist', { name: 'Các mô phỏng của bài' });
+  const title = page.locator('.stage__hud-title');
+  await expect(title).toHaveText('Rơi tự do và ném thẳng đứng', { timeout: 20_000 });
+  const names = [
+    'Thả rơi',
+    'Đo g bằng cổng quang',
+    'Không khí và chân không',
+    'Thước rơi',
+    'Quả tạ qua vạch màu',
+    'Hai quả tạ rơi',
+  ];
+  await expect(row.getByRole('tab')).toHaveText(names);
+
+  // Back to the first one at the end.
+  for (const name of [...names.slice(1), 'Thả rơi']) {
+    const before = await title.textContent();
+    const tab = row.getByRole('tab', { name });
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    await expect(title).toBeVisible({ timeout: 20_000 });
+    expect(await title.textContent()).not.toBe(before);
+    await expect(page.locator('.stage').getByRole('alert')).toHaveCount(0);
+    // The library still shows which lesson this is.
+    await expect(lesson).toHaveAttribute('aria-current', 'true');
+    // Its own row: above the picture, never on it.
+    const rowBox = await row.boundingBox();
+    const stage = await page.locator('.stage').boundingBox();
+    expect((rowBox?.y ?? 0) + (rowBox?.height ?? 0)).toBeLessThanOrEqual((stage?.y ?? 0) + 1);
+    expect((await tab.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(39.5);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  }
+
+  // fluidFall from the library uses its own row; both new scenes open there.
+  await library.getByRole('button', { name: 'Lực cản của chất lưu', exact: true }).click();
+  await expect(title).toHaveText('Lực cản của chất lưu', { timeout: 20_000 });
+  const fluidNames = ['Rơi trong chất lưu', 'Quả bóng nổi', 'Diều trong gió'];
+  await expect(row.getByRole('tab')).toHaveText(fluidNames);
+  await row.getByRole('tab', { name: 'Quả bóng nổi', exact: true }).click();
+  await expect(title).toHaveText('Quả bóng nổi trong bể nước', { timeout: 20_000 });
+  await row.getByRole('tab', { name: 'Diều trong gió', exact: true }).click();
+  await expect(title).toHaveText('Diều đứng yên trong gió', { timeout: 20_000 });
+
+  // The same fluidFall link from freeFall must keep the freeFall row context.
+  await library.getByRole('button', { name: 'Rơi tự do', exact: true }).click();
+  await expect(row.getByRole('tab')).toHaveText(names);
+  await row.getByRole('tab', { name: 'Không khí và chân không', exact: true }).click();
+  await expect(title).toHaveText('Lực cản của chất lưu', { timeout: 20_000 });
+  await expect(row.getByRole('tab')).toHaveText(names);
+
+  // A search finds a simulation that is no library topic, and opens it in its lesson's row.
+  await library.getByRole('searchbox').fill('cổng quang');
+  await library.getByRole('button', { name: 'Đo gia tốc rơi tự do', exact: true }).click();
+  await expect(row.getByRole('tab', { name: 'Đo g bằng cổng quang' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+    { timeout: 20_000 },
+  );
+  expect(errors).toEqual([]);
+});
+
+test('the Ném ngang row opens the tower, drone parcel and table-edge scenes', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  const library = await openPhysicsLibrary(page);
+  const lesson = library.getByRole('button', { name: 'Ném ngang', exact: true });
+  await lesson.click();
+  const row = page.getByRole('tablist', { name: 'Các mô phỏng của bài' });
+  const title = page.locator('.stage__hud-title');
+  const entries = [
+    ['Ném từ tháp', 'Ném ngang'],
+    ['Drone thả hàng', 'Drone thả hàng'],
+    ['Bi lăn khỏi mép bàn', 'Bi lăn khỏi mép bàn'],
+  ] as const;
+  await expect(row.getByRole('tab')).toHaveText(entries.map(([name]) => name));
+  for (const [name, expectedTitle] of entries) {
+    const tab = row.getByRole('tab', { name });
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    await expect(title).toHaveText(expectedTitle, { timeout: 20_000 });
+    await expect(page.locator('.stage').locator('canvas')).toBeVisible();
+    await expect(page.locator('.stage').getByRole('alert')).toHaveCount(0);
+    await expect(lesson).toHaveAttribute('aria-current', 'true');
+  }
+  expect(errors).toEqual([]);
+});
+
 test('phase portraits (#54 item 3): the phase circle of the spring, the phase space of the pendulum', async ({
   page,
 }) => {
@@ -132,5 +229,33 @@ test('phase portraits (#54 item 3): the phase circle of the spring, the phase sp
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
+
+test('five seconds after a run ends, a card says why it came out so (#454)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  const library = await openPhysicsLibrary(page);
+  await library.getByRole('button', { name: 'Ném xiên', exact: true }).click();
+  await expect(page.locator('.stage__hud-title')).toHaveText('Ném xiên', { timeout: 20_000 });
+  await page.locator('.stage__view-switch').getByRole('radio', { name: '2D' }).click();
+  await page.getByRole('button', { name: 'Chạy (Space)' }).first().click();
+  await expect(page.locator('.stage__hud')).toContainText('Kết thúc', { timeout: 20_000 });
+  const card = page.locator('.scene-explanation');
+  await page.waitForTimeout(2000);
+  await expect(card).toBeHidden();
+  await expect(card).toBeVisible({ timeout: 10_000 });
+  await expect(card).toContainText('Tầm xa');
+  await expect(card.locator('.solution__steps .katex').first()).toBeVisible();
+
+  // Inside the stage, clear of the controls over it.
+  const stage = await page.locator('.stage').boundingBox();
+  const box = await card.boundingBox();
+  if (!stage || !box) throw new Error('no stage or card');
+  expect(box.x + box.width).toBeLessThanOrEqual(stage.x + stage.width);
+  expect(box.y + box.height).toBeLessThanOrEqual(stage.y + stage.height);
+
+  await page.keyboard.press('Escape');
+  await expect(card).toBeHidden();
   expect(errors).toEqual([]);
 });

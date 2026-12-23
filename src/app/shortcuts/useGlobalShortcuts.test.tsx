@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useNavigationStore, type AppScreen } from '@/app/navigationStore';
+import { useLayoutStore } from '@/app/layout/layoutStore';
 import { sim } from '@/app/sim/runtime';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { useGlobalShortcuts } from './useGlobalShortcuts';
@@ -39,6 +40,22 @@ describe('global shortcuts', () => {
       expect(play).not.toHaveBeenCalled();
     },
   );
+
+  it('wait for Settings asked for but still loading (#481); Esc withdraws it', () => {
+    useNavigationStore.getState().setScreen('lab');
+    useWorkspaceStore.getState().setSettingsOpen(true);
+    renderHook(() => {
+      useGlobalShortcuts();
+    });
+    press('F5');
+    press('z', true);
+    expect(useLayoutStore.getState().presentation).toBe(false);
+    expect(undo.undo).not.toHaveBeenCalled();
+    press('Escape');
+    expect(useWorkspaceStore.getState().settingsOpen).toBe(false);
+    press('z', true);
+    expect(undo.undo).toHaveBeenCalledTimes(1);
+  });
 
   it('act on the open topic in the lab', () => {
     const play = vi.spyOn(sim, 'togglePlay').mockImplementation(() => undefined);

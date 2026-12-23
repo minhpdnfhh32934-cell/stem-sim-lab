@@ -1,16 +1,19 @@
 import { act, fireEvent, render } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import { closeGame, openGame } from '@/app/game/gameStore';
 import { useLayoutStore } from '@/app/layout/layoutStore';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { usePerfStore } from '@/perf/perfStore';
+import { PS } from '@/physics/projectile/engine';
 import type { Camera } from '@/physics/render/camera';
-import type { PhysicsScene } from '@/physics/types';
+import type { BodyDef, PhysicsScene } from '@/physics/types';
 import type { SimulationHost } from '@/workers/host';
 import { useCompareStore } from './compare';
 import { sim } from './runtime';
 import { useSimStore } from './simStore';
 import { StageCanvas } from './StageCanvas';
+import { clearVirtualPointers, VIRTUAL_POINTERS } from './virtualPointer';
 
 // Every picture starts with the grid: counting it counts the pictures drawn (jsdom draws nothing).
 // It also hands over the camera, to find a body on screen and read the zoom.
@@ -46,7 +49,7 @@ let now = 0;
 function frames(n: number) {
   act(() => {
     for (let i = 0; i < n; i++) {
-      now = Math.max(now, performance.now()) + 16;
+      now = Math.max(now, performance.now()) + 1000 / 60;
       const due = [...queue.values()];
       queue = new Map();
       for (const cb of due) cb(now);
@@ -55,6 +58,42 @@ function frames(n: number) {
 }
 
 let canvas: HTMLCanvasElement;
+let unmount: () => void;
+let rerender: ReturnType<typeof render>['rerender'];
+const ctx = {
+  setTransform() {},
+  clearRect() {},
+  imageSmoothingEnabled: true,
+  beginPath() {},
+  closePath() {},
+  save() {},
+  restore() {},
+  moveTo() {},
+  lineTo() {},
+  translate() {},
+  rotate() {},
+  roundRect() {},
+  arc: vi.fn(),
+  setLineDash() {},
+  fill: vi.fn(),
+  stroke: vi.fn(),
+  fillText() {},
+  strokeText() {},
+  measureText: (text: string) => ({ width: text.length * 7 }),
+  font: '12px sans-serif',
+};
+
+/** Shows the open lesson in a new canvas, its bodies replaced when given. */
+function mount(bodies?: BodyDef[], extra: Partial<PhysicsScene> = {}) {
+  const scene = useSimStore.getState().scene as PhysicsScene;
+  const view = render(
+    <StageCanvas scene={{ ...scene, draw: () => {}, bodies: bodies ?? scene.bodies, ...extra }} />,
+  );
+  canvas = view.container.querySelector('canvas') as HTMLCanvasElement;
+  unmount = view.unmount;
+  rerender = view.rerender;
+  frames(3);
+}
 
 beforeEach(async () => {
   queue = new Map();
@@ -67,25 +106,20 @@ beforeEach(async () => {
   vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => {
     queue.delete(id);
   });
-  const ctx = { setTransform() {}, clearRect() {}, imageSmoothingEnabled: true };
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as never);
-  // jsdom lays nothing out: a canvas of 800 × 600 px gives the camera a real scale.
-  vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(
-    DOMRect.fromRect({ width: 800, height: 600 }),
-  );
   Object.assign(HTMLCanvasElement.prototype, {
     setPointerCapture() {},
     hasPointerCapture: () => false,
     releasePointerCapture() {},
   });
   await sim.open('obliqueProjectile');
-  const scene = useSimStore.getState().scene as PhysicsScene;
-  const { container } = render(<StageCanvas scene={{ ...scene, draw: () => {} }} />);
-  canvas = container.querySelector('canvas') as HTMLCanvasElement;
-  frames(3);
+  mount();
 });
 
 afterEach(() => {
+  act(() => {
+    clearVirtualPointers();
+  });
   sim.shutdown();
   useSettingsStore.setState({ locale: 'vi', fontScale: 1, theme: 'system' });
   useLayoutStore.setState({ presentation: false });
@@ -148,6 +182,56 @@ describe('StageCanvas while the run is paused (#402)', () => {
         sim.setParam('v0', 12);
       }),
     ).toBe(1);
+  });
+
+  it('draws the new drone scene in its first paused frame (#402)', async () => {
+    const before = grid.drawn;
+    const { droneDrop } = await import('@/physics/projectile/scenes');
+    const draw = vi.spyOn(droneDrop, 'draw');
+    await act(async () => {
+      await sim.open('droneDrop');
+    });
+    act(() => {
+      rerender(<StageCanvas scene={droneDrop} />);
+    });
+    frames(5);
+    expect(grid.drawn).toBeGreaterThan(before);
+    expect(draw).toHaveBeenCalled();
+  });
+
+  it('draws the drone at the interpolated render-state time', async () => {
+    const { droneDrop } = await import('@/physics/projectile/scenes');
+    await act(async () => {
+      await sim.open('droneDrop');
+    });
+    act(() => {
+      rerender(<StageCanvas scene={droneDrop} />);
+    });
+    frames(3);
+
+    const renderState = sim.renderState;
+    if (!renderState) throw new Error('missing interpolated render state');
+    const drawnTime = 0.0125;
+    renderState[PS.x] = (useSimStore.getState().params.v0 ?? 0) * drawnTime;
+    sim.renderTime = drawnTime;
+    const draw = vi.spyOn(droneDrop, 'draw');
+    expect(
+      drawnBy(() => {
+        useSimStore.setState({ vectors: !useSimStore.getState().vectors });
+      }),
+    ).toBe(1);
+    let frame = draw.mock.calls.at(-1)?.[0];
+    expect(frame?.state).toBe(sim.renderState);
+    expect(frame?.opts.time).toBeCloseTo((frame?.state[PS.x] ?? 0) / (frame?.p.v0 ?? 1), 12);
+
+    draw.mockClear();
+    expect(
+      drawnBy(() => {
+        useSimStore.setState({ scrubTime: 0 });
+      }),
+    ).toBe(1);
+    frame = draw.mock.calls.at(-1)?.[0];
+    expect(frame?.opts.time).toBe(0);
   });
 
   it('a pinned run (the dashed copy)', () => {
@@ -242,6 +326,44 @@ describe('StageCanvas while the run is paused (#402)', () => {
     ).toBe(1);
   });
 
+  it('a panel over the right edge: fitted clear of it, never over a view the learner chose', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 800, 400),
+    );
+    let seen: { scale: number; cx: number; cy: number } = { scale: 0, cx: 0, cy: 0 };
+    const scene: PhysicsScene = {
+      ...(useSimStore.getState().scene as PhysicsScene),
+      draw: ({ cam }) => {
+        seen = { scale: cam.scale, cx: cam.cx, cy: cam.cy };
+      },
+    };
+    const cover = (right: number, bottom = 0) =>
+      drawnBy(() => {
+        rerender(<StageCanvas scene={scene} insetRight={right} insetBottom={bottom} />);
+      });
+    cover(0);
+    const open = { ...seen };
+    expect(cover(300)).toBe(1);
+    expect(seen.scale).toBeLessThan(open.scale);
+    expect(seen.cx).toBeGreaterThan(open.cx);
+    cover(0);
+    expect(seen).toEqual(open);
+    expect(cover(0, 160)).toBe(1);
+    expect(seen.scale).toBeLessThan(open.scale);
+    expect(seen.cy).toBeLessThan(open.cy);
+    cover(0, 0);
+    expect(seen).toEqual(open);
+
+    act(() => {
+      fireEvent.wheel(canvas, { deltaY: -120, clientX: 200, clientY: 100 });
+    });
+    frames(5);
+    const own = { ...seen };
+    expect(own).not.toEqual(open);
+    cover(300, 160);
+    expect(seen).toEqual(own);
+  });
+
   it('leaving a measuring tool (its line goes)', () => {
     act(() => {
       useWorkspaceStore.setState({ activeTool: 'ruler' });
@@ -256,6 +378,14 @@ describe('StageCanvas while the run is paused (#402)', () => {
 });
 
 describe('a finger on the stage (#402 step 46: a pinch never touches the run)', () => {
+  beforeEach(() => {
+    // jsdom lays nothing out: a canvas of 800 × 600 px gives the camera a real scale.
+    vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ width: 800, height: 600 }),
+    );
+    unmount();
+    mount();
+  });
   const finger = (id: number, x: number, y: number) => ({
     pointerId: id,
     pointerType: 'touch',
@@ -314,6 +444,32 @@ describe('a finger on the stage (#402 step 46: a pinch never touches the run)', 
     expect(s.input.mock.calls.at(-1)?.[0].kind).toBe('dragEnd');
   });
 
+  it('a second finger turns a pan into a pinch, but leaves a drag to its one finger', () => {
+    const s = spies();
+    const b = ball();
+    drawnBy(() => fireEvent.pointerDown(canvas, finger(1, b.x + 200, b.y - 200)));
+    drawnBy(() => fireEvent.pointerMove(canvas, finger(1, b.x + 230, b.y - 200)));
+    const scale = grid.cam?.scale ?? 0;
+    drawnBy(() => fireEvent.pointerDown(canvas, finger(2, b.x + 330, b.y - 200)));
+    drawnBy(() => fireEvent.pointerMove(canvas, finger(2, b.x + 430, b.y - 200)));
+    expect(grid.cam?.scale).toBeCloseTo(scale * 2, 6);
+    drawnBy(() => fireEvent.pointerUp(canvas, finger(1, 0, 0)));
+    drawnBy(() => fireEvent.pointerUp(canvas, finger(2, 0, 0)));
+    expect(s.input).not.toHaveBeenCalled();
+
+    const at = ball();
+    drawnBy(() => fireEvent.pointerDown(canvas, finger(3, at.x, at.y)));
+    drawnBy(() => fireEvent.pointerMove(canvas, finger(3, at.x + 20, at.y)));
+    const zoomed = grid.cam?.scale;
+    drawnBy(() => fireEvent.pointerDown(canvas, finger(4, at.x + 100, at.y)));
+    drawnBy(() => fireEvent.pointerMove(canvas, finger(4, at.x + 200, at.y)));
+    drawnBy(() => fireEvent.pointerUp(canvas, finger(4, at.x + 200, at.y)));
+    expect(grid.cam?.scale).toBe(zoomed);
+    expect(s.input.mock.calls.map(([i]) => i.kind)).not.toContain('dragEnd');
+    drawnBy(() => fireEvent.pointerUp(canvas, finger(3, at.x + 20, at.y)));
+    expect(s.input.mock.calls.at(-1)?.[0].kind).toBe('dragEnd');
+  });
+
   it('a tap on the ball only selects it', () => {
     const s = spies();
     const b = ball();
@@ -330,5 +486,689 @@ describe('a finger on the stage (#402 step 46: a pinch never touches the run)', 
     drawnBy(() => fireEvent.pointerDown(canvas, { pointerId: 1, clientX: b.x, clientY: b.y }));
     expect(s.input.mock.calls.map(([i]) => i.kind)).toEqual(['dragStart']);
     drawnBy(() => fireEvent.pointerUp(canvas, { pointerId: 1 }));
+  });
+});
+
+const [useVirtualPointer] = VIRTUAL_POINTERS;
+
+const hand = (x: number, y: number, pressed: boolean, which: 0 | 1 = 0) => {
+  act(() => {
+    VIRTUAL_POINTERS[which].getState().set({ source: 'hand', x, y, pressed });
+  });
+};
+
+describe('StageCanvas virtual pointer (webcam hand)', () => {
+  /** A body that every press hits. */
+  const body = (extra: Partial<BodyDef>): BodyDef => ({
+    id: 'ball',
+    label: { vi: 'Bóng', en: 'Ball' },
+    position: () => ({ x: 0, y: 0 }),
+    radius: () => 1e9,
+    draggable: false,
+    ...extra,
+  });
+  const kinds = (spy: { mock: { calls: unknown[][] } }) =>
+    spy.mock.calls.map(([m]) => (m as { kind: string }).kind);
+
+  it('a mouse drag on a draggable body is unchanged', () => {
+    unmount();
+    mount([body({ draggable: true })]);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 300, clientY: 300 });
+    fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 340, clientY: 330 });
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+    expect(kinds(input)).toEqual(['dragStart', 'dragMove', 'dragEnd']);
+  });
+
+  it('a pinch on a draggable body drags it like the mouse (an intervention)', () => {
+    unmount();
+    mount([body({ draggable: true })]);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    hand(0.5, 0.5, false);
+    expect(input).not.toHaveBeenCalled();
+    hand(0.5, 0.5, true);
+    hand(0.6, 0.55, true);
+    hand(0.6, 0.55, false);
+    expect(kinds(input)).toEqual(['dragStart', 'dragMove', 'dragEnd']);
+    expect(useSimStore.getState().selected).toBe('ball');
+  });
+
+  it('a pinch on a dragTo body starts a new run with the new parameters', () => {
+    unmount();
+    mount([body({ dragTo: () => ({ v0: 13 }) })]);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    const setParams = vi.spyOn(sim, 'setParams').mockImplementation(() => {});
+    hand(0.5, 0.5, true);
+    hand(0.6, 0.5, true);
+    hand(0.6, 0.5, false);
+    expect(setParams).toHaveBeenCalledWith({ v0: 13 }, 'user', false);
+    expect(input).not.toHaveBeenCalled();
+  });
+
+  /** Body "a" on the left, "b" on the right: a press takes the nearer one. */
+  const pair = (a: Partial<BodyDef>, b: Partial<BodyDef>, twoDrags?: boolean) => {
+    unmount();
+    mount(
+      [
+        body({ id: 'a', position: () => ({ x: -1, y: 0 }), ...a }),
+        body({ id: 'b', position: () => ({ x: 1, y: 0 }), ...b }),
+      ],
+      twoDrags === undefined ? {} : { twoDrags },
+    );
+  };
+
+  it('two hands pull two bodies where the engine can, and let go one by one', () => {
+    pair({ draggable: true }, { draggable: true }, true);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    hand(0.01, 0.5, true, 0);
+    hand(0.99, 0.5, true, 1);
+    hand(0.02, 0.5, true, 0);
+    hand(0.98, 0.5, true, 1);
+    hand(0.02, 0.5, false, 0);
+    hand(0.98, 0.5, false, 1);
+    expect(input.mock.calls.map(([m]) => [m.kind, 'body' in m ? m.body : null])).toEqual([
+      ['dragStart', 0],
+      ['dragStart', 1],
+      ['dragMove', 0],
+      ['dragMove', 1],
+      ['dragEnd', 0],
+      ['dragEnd', 1],
+    ]);
+  });
+
+  it('a second hand waits where the engine pulls one body, and on the body already held', () => {
+    pair({ draggable: true }, { draggable: true });
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    hand(0.01, 0.5, true, 0);
+    hand(0.99, 0.5, true, 1);
+    hand(0.98, 0.5, true, 1);
+    hand(0.98, 0.5, false, 1);
+    expect(kinds(input)).toEqual(['dragStart']);
+    hand(0.01, 0.5, false, 0);
+
+    pair({ draggable: true }, { draggable: true }, true);
+    input.mockClear();
+    hand(0.01, 0.5, true, 0);
+    hand(0.02, 0.5, true, 1);
+    hand(0.02, 0.5, false, 1);
+    expect(kinds(input)).toEqual(['dragStart']);
+  });
+
+  it('two hands set two bodies by their parameters, never the same parameters twice', () => {
+    const setParams = vi.spyOn(sim, 'setParams').mockImplementation(() => {});
+    pair({ dragTo: () => ({ v0: 13 }) }, { dragTo: () => ({ angle: 1 }) });
+    hand(0.01, 0.5, true, 0);
+    hand(0.99, 0.5, true, 1);
+    hand(0.02, 0.5, true, 0);
+    hand(0.98, 0.5, true, 1);
+    expect(setParams.mock.calls.map(([p]) => p)).toEqual([{ v0: 13 }, { angle: 1 }]);
+    hand(0.02, 0.5, false, 0);
+    hand(0.98, 0.5, false, 1);
+
+    setParams.mockClear();
+    pair({ dragTo: () => ({ v0: 13 }) }, { dragTo: () => ({ v0: 14 }) });
+    hand(0.01, 0.5, true, 0);
+    hand(0.99, 0.5, true, 1);
+    hand(0.98, 0.5, true, 1);
+    expect(setParams).not.toHaveBeenCalled();
+  });
+
+  it('a second finger neither takes over the body held nor lets go of it', () => {
+    pair({ draggable: true }, { draggable: true }, true);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 1, clientY: 300 });
+    fireEvent.pointerDown(canvas, { pointerId: 2, clientX: 700, clientY: 300 });
+    fireEvent.pointerMove(canvas, { pointerId: 2, clientX: 710, clientY: 300 });
+    fireEvent.pointerUp(canvas, { pointerId: 2 });
+    expect(kinds(input)).toEqual(['dragStart']);
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+    expect(kinds(input)).toEqual(['dragStart', 'dragEnd']);
+  });
+
+  it('on a fixed body lying on a draggable one, a click selects the first, a drag the second', () => {
+    const setParams = vi.spyOn(sim, 'setParams').mockImplementation(() => {});
+    unmount();
+    mount([body({ id: 'charge' }), body({ id: 'M', dragTo: () => ({ v0: 13 }), draggable: true })]);
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 300, clientY: 300 });
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+    expect(useSimStore.getState().selected).toBe('charge');
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 300, clientY: 300 });
+    fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 340, clientY: 300 });
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+    expect(setParams).toHaveBeenCalled();
+    expect(useSimStore.getState().selected).toBe('M');
+  });
+
+  it('opening the fingers moves nothing: the body stays where the hand held it', () => {
+    pair({ draggable: true }, { draggable: true });
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    hand(0.01, 0.5, true);
+    hand(0.02, 0.5, true);
+    hand(0.03, 0.52, false);
+    expect(kinds(input)).toEqual(['dragStart', 'dragMove', 'dragEnd']);
+  });
+
+  it('a Reset lets go: the hand still closed changes nothing in the new run', () => {
+    pair({ dragTo: () => ({ v0: 13 }) }, { dragTo: () => ({ angle: 1 }) });
+    act(() => {
+      sim.togglePlay();
+    });
+    hand(0.01, 0.5, true, 0);
+    act(() => {
+      sim.reset();
+    });
+    const setParams = vi.spyOn(sim, 'setParams').mockImplementation(() => {});
+    hand(0.02, 0.5, true, 0);
+    expect(setParams).not.toHaveBeenCalled();
+    hand(0.99, 0.5, true, 1);
+    hand(0.98, 0.5, true, 1);
+    expect(setParams).toHaveBeenCalledWith({ angle: 1 }, 'user', false);
+    hand(0.02, 0.5, false, 0);
+    hand(0.98, 0.5, false, 1);
+    expect(useWorkspaceStore.getState().playing).toBe(false);
+  });
+
+  it('a run that was playing plays on only after both hands let go', () => {
+    pair({ dragTo: () => ({ v0: 13 }) }, { dragTo: () => ({ angle: 1 }) });
+    act(() => {
+      sim.togglePlay();
+    });
+    hand(0.01, 0.5, true, 0);
+    hand(0.02, 0.5, true, 0);
+    hand(0.99, 0.5, true, 1);
+    hand(0.98, 0.5, true, 1);
+    hand(0.02, 0.5, false, 0);
+    expect(useWorkspaceStore.getState().playing).toBe(false);
+    hand(0.98, 0.5, false, 1);
+    expect(useWorkspaceStore.getState().playing).toBe(true);
+  });
+
+  it('opening SimLab 3D lets go of a held point, and the lesson stays paused behind it', () => {
+    pair({ dragTo: () => ({ v0: 13 }) }, { dragTo: () => ({ angle: 1 }) });
+    act(() => {
+      sim.togglePlay();
+    });
+    hand(0.01, 0.5, true, 0);
+    hand(0.02, 0.5, true, 0);
+    expect(useWorkspaceStore.getState().playing).toBe(false);
+    act(() => {
+      openGame('vi');
+    });
+    expect(VIRTUAL_POINTERS[0].getState().source).toBeNull();
+    expect(useWorkspaceStore.getState().playing).toBe(false);
+    closeGame();
+  });
+
+  describe('beside a small body', () => {
+    let input: MockInstance<typeof sim.input>;
+    /** How many places have a ring around them. */
+    const rings = () => new Set(ctx.arc.mock.calls.map(([x]) => x as number)).size;
+    /** Where the body is in metres, and the hand's place `px` pixels to its right. */
+    let at = { x: 0, y: 0 };
+    let tenPixels = 0;
+    let beside = (px: number): [number, number] => [px, 0];
+
+    beforeEach(() => {
+      unmount();
+      mount([body({ draggable: true })]);
+      input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+      fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 100, clientY: 80 });
+      fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 100, clientY: 80 });
+      fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 110, clientY: 80 });
+      fireEvent.pointerUp(canvas, { pointerId: 1 });
+      const [, one, two] = input.mock.calls.map(([sent]) => sent as { x: number; y: number });
+      at = { x: one?.x ?? 0, y: one?.y ?? 0 };
+      tenPixels = (two?.x ?? 0) - at.x;
+      // The hand's ring tells how many pixels the whole stage is.
+      ctx.arc.mockClear();
+      hand(1, 1, false);
+      frames(2);
+      const [w, h] = ctx.arc.mock.lastCall as [number, number];
+      beside = (px) => [(100 + px) / w, 80 / h];
+      unmount();
+      mount([body({ draggable: true, position: () => at, radius: () => 1e-9 })]);
+      input.mockClear();
+      ctx.arc.mockClear();
+    });
+
+    it('a hand takes the body, which keeps its place beside it', () => {
+      hand(...beside(40), false);
+      frames(2);
+      // A ring around the body it would take, and the hand's own.
+      expect(rings()).toBe(2);
+      hand(...beside(40), true);
+      hand(...beside(50), true);
+      const [start, move] = input.mock.calls.map(([sent]) => (sent as { x: number }).x);
+      expect(start).toBe(at.x);
+      expect(((move ?? 0) - at.x) / tenPixels).toBeCloseTo(1, 6);
+    });
+
+    it('no ring where the hand cannot take the body: measuring, or held by the other hand', () => {
+      act(() => {
+        useWorkspaceStore.setState({ activeTool: 'ruler' });
+      });
+      hand(...beside(40), false);
+      frames(2);
+      expect(rings()).toBe(1);
+      act(() => {
+        useWorkspaceStore.setState({ activeTool: 'select' });
+        useVirtualPointer.getState().clear();
+      });
+      hand(...beside(20), true, 0);
+      frames(2);
+      ctx.arc.mockClear();
+      hand(...beside(40), false, 1);
+      frames(2);
+      // In each picture one ring around the body, for the first hand, and the two hands' own.
+      const around = ctx.arc.mock.calls.filter(([x]) => Math.abs((x as number) - 100) < 1);
+      expect(around.length).toBeGreaterThan(0);
+      expect(ctx.arc.mock.calls).toHaveLength(3 * around.length);
+    });
+
+    it('a hand closing on nothing drags nothing along, but takes what it reaches at once', () => {
+      const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+      hand(...beside(200), false);
+      frames(2);
+      expect(rings()).toBe(1);
+      hand(...beside(200), true);
+      hand(...beside(150), true);
+      expect(input).not.toHaveBeenCalled();
+      clock.mockReturnValue(1200);
+      hand(...beside(20), true);
+      expect(kinds(input)).toEqual(['dragStart']);
+      hand(...beside(20), false);
+      input.mockClear();
+      // Nor does a hand that closed in the run before a Reset.
+      hand(...beside(200), true);
+      act(() => {
+        sim.reset();
+      });
+      input.mockClear();
+      hand(...beside(20), true);
+      expect(input).not.toHaveBeenCalled();
+      hand(...beside(20), false);
+      // Nor after a slider started the run over, or the mouse dragged something.
+      hand(...beside(200), true);
+      act(() => {
+        sim.setParams({ v0: 13 });
+      });
+      hand(...beside(20), true);
+      expect(input).not.toHaveBeenCalled();
+      hand(...beside(20), false);
+      hand(...beside(200), true);
+      fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 100, clientY: 80 });
+      fireEvent.pointerUp(canvas, { pointerId: 1 });
+      input.mockClear();
+      hand(...beside(20), true);
+      expect(input).not.toHaveBeenCalled();
+      hand(...beside(20), false);
+      // A hand closed for longer is only passing by.
+      hand(...beside(200), true);
+      clock.mockReturnValue(2000);
+      hand(...beside(20), true);
+      expect(input).not.toHaveBeenCalled();
+    });
+
+    it('but a restart by what the other hand drags does not take the body from it', () => {
+      vi.spyOn(performance, 'now').mockReturnValue(1000);
+      unmount();
+      let v0 = 13;
+      const small = { radius: () => 1e-9 };
+      const there = { x: at.x + 30 * tenPixels, y: at.y };
+      mount([
+        body({ ...small, position: () => at, dragTo: () => ({ angle: 1 }) }),
+        body({ ...small, id: 'b', position: () => there, dragTo: () => ({ v0: v0++ }) }),
+      ]);
+      const setParams = vi.spyOn(sim, 'setParams');
+      hand(...beside(300), false, 1);
+      hand(...beside(300), true, 1);
+      hand(...beside(150), true);
+      hand(...beside(310), true, 1);
+      expect(setParams).toHaveBeenCalledTimes(1);
+      hand(...beside(20), true);
+      hand(...beside(30), true);
+      expect(setParams).toHaveBeenLastCalledWith({ angle: 1 }, 'user', false);
+    });
+  });
+
+  it('a hand still closed after a Reset starts nothing in the new run, and holds nothing', () => {
+    unmount();
+    mount([body({ draggable: true })]);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    hand(0.5, 0.5, true);
+    expect(kinds(input)).toEqual(['dragStart']);
+    act(() => {
+      sim.reset();
+    });
+    input.mockClear();
+    hand(0.51, 0.5, true);
+    expect(input).not.toHaveBeenCalled();
+    frames(2);
+    ctx.arc.mockClear();
+    hand(0.52, 0.5, true);
+    frames(1);
+    // The hand's own mark, no ring around the body.
+    expect(ctx.arc).toHaveBeenCalledTimes(1);
+    hand(0.52, 0.5, false);
+    hand(0.52, 0.5, true);
+    expect(kinds(input)).toEqual(['dragStart']);
+  });
+
+  it('a slider that starts the run over ends the pull: no ring, no dragEnd in the new run', () => {
+    unmount();
+    mount([body({ draggable: true })]);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    hand(0.5, 0.5, true);
+    frames(2);
+    expect(kinds(input)).toEqual(['dragStart']);
+    act(() => {
+      sim.setParams({ v0: 13 });
+    });
+    input.mockClear();
+    frames(2);
+    ctx.arc.mockClear();
+    hand(0.52, 0.5, true);
+    frames(2);
+    // The hand's own dot only, no ring around the body.
+    expect(ctx.arc.mock.calls.filter(([, , r]) => (r as number) > 1e6)).toEqual([]);
+    hand(0.52, 0.5, false);
+    expect(input).not.toHaveBeenCalled();
+  });
+
+  it("a hand that moved nothing leaves the learner's Pause as it is", () => {
+    unmount();
+    mount([body({ dragTo: () => ({}) })]);
+    act(() => {
+      sim.togglePlay();
+    });
+    hand(0.5, 0.5, true);
+    act(() => {
+      sim.togglePlay();
+    });
+    hand(0.5, 0.5, false);
+    expect(useWorkspaceStore.getState().playing).toBe(false);
+  });
+
+  it('nor when it moves the body after that Pause', () => {
+    unmount();
+    mount([body({ dragTo: () => ({ v0: 13 }) })]);
+    act(() => {
+      sim.togglePlay();
+    });
+    hand(0.5, 0.5, true);
+    act(() => {
+      sim.togglePlay();
+    });
+    hand(0.6, 0.5, true);
+    expect(useSimStore.getState().params.v0).toBe(13);
+    hand(0.6, 0.5, false);
+    expect(useWorkspaceStore.getState().playing).toBe(false);
+  });
+
+  it('nor once the learner has played, paused or started the run over while holding', () => {
+    const toggle = () => {
+      act(() => {
+        sim.togglePlay();
+      });
+    };
+    let v0 = 13;
+    for (const meanwhile of [
+      () => {
+        toggle();
+        toggle();
+      },
+      () => {
+        act(() => {
+          sim.setParams({ angle: 1 });
+        });
+      },
+    ]) {
+      unmount();
+      mount([body({ dragTo: () => ({ v0: v0++ }) })]);
+      toggle();
+      hand(0.5, 0.5, true);
+      hand(0.6, 0.5, true);
+      expect(useWorkspaceStore.getState().playing).toBe(false);
+      meanwhile();
+      hand(0.6, 0.5, false);
+      expect(useWorkspaceStore.getState().playing).toBe(false);
+    }
+  });
+
+  it('a hand that closed on a body the mouse held does not take it from the mouse', () => {
+    unmount();
+    mount([body({ draggable: true })]);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 300, clientY: 300 });
+    hand(0.5, 0.5, true);
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+    hand(0.51, 0.5, true);
+    expect(kinds(input)).toEqual(['dragStart', 'dragEnd']);
+  });
+
+  it('a hand takes nothing that is not drawn, and has a ring with the drag tool too', () => {
+    unmount();
+    mount([body({ draggable: true })]);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    const marks = () => {
+      ctx.arc.mockClear();
+      hand(0.5 + Math.random() / 100, 0.5, false);
+      frames(1);
+      return ctx.arc.mock.calls.length;
+    };
+    act(() => {
+      useWorkspaceStore.setState({ activeTool: 'drag' });
+    });
+    frames(2);
+    expect(marks()).toBe(2);
+    act(() => {
+      useSimStore.setState({ validation: [{ vi: 'sai', en: 'wrong' }] as never });
+    });
+    frames(2);
+    expect(marks()).toBe(1);
+    hand(0.5, 0.5, true);
+    expect(input).not.toHaveBeenCalled();
+  });
+
+  it('the same reading again draws no new picture of a paused run', () => {
+    hand(0.4, 0.4, false);
+    frames(3);
+    expect(
+      drawnBy(() => {
+        hand(0.4, 0.4, false);
+      }),
+    ).toBe(0);
+    expect(
+      drawnBy(() => {
+        hand(0.41, 0.4, false);
+      }),
+    ).toBe(1);
+  });
+
+  it('losing the hand mid-drag ends the drag', () => {
+    unmount();
+    mount([body({ draggable: true })]);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    hand(0.5, 0.5, true);
+    act(() => {
+      useVirtualPointer.getState().clear();
+    });
+    expect(kinds(input)).toEqual(['dragStart', 'dragEnd']);
+  });
+
+  it('a hovering hand does not move a mouse drag', () => {
+    unmount();
+    mount([body({ draggable: true })]);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 300, clientY: 300 });
+    hand(0.2, 0.2, false);
+    hand(0.3, 0.3, false);
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+    expect(kinds(input)).toEqual(['dragStart', 'dragEnd']);
+  });
+
+  it('one pointer at a time: a press while the other one drags is ignored (both orders)', () => {
+    unmount();
+    mount([body({ draggable: true })]);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    // Mouse first: the hand's pinch and release leave the mouse drag alone.
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 300, clientY: 300 });
+    hand(0.5, 0.5, true);
+    hand(0.5, 0.5, false);
+    expect(kinds(input)).toEqual(['dragStart']);
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+    expect(kinds(input)).toEqual(['dragStart', 'dragEnd']);
+    // Hand first: the mouse's press and release leave the hand drag alone.
+    input.mockClear();
+    hand(0.5, 0.5, true);
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 300, clientY: 300 });
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+    expect(kinds(input)).toEqual(['dragStart']);
+    hand(0.5, 0.5, false);
+    expect(kinds(input)).toEqual(['dragStart', 'dragEnd']);
+  });
+
+  it('a drag ends when the canvas goes (3D view), never in a newly opened lesson', async () => {
+    unmount();
+    mount([body({ draggable: true })]);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    hand(0.5, 0.5, true);
+    unmount();
+    expect(kinds(input)).toEqual(['dragStart', 'dragEnd']);
+    // The mouse's drag too.
+    mount([body({ draggable: true })]);
+    hand(0.5, 0.5, false);
+    input.mockClear();
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 300, clientY: 300 });
+    unmount();
+    expect(kinds(input)).toEqual(['dragStart', 'dragEnd']);
+    // Another lesson opened: its new engine gets no `dragEnd`.
+    mount([body({ draggable: true })]);
+    input.mockClear();
+    hand(0.5, 0.5, true);
+    await act(() => sim.open('simplePendulum'));
+    unmount();
+    expect(kinds(input)).toEqual(['dragStart']);
+  });
+
+  it('a reopened lesson (new engine) gets no dragEnd and keeps its play state', async () => {
+    unmount();
+    mount([body({ draggable: true })]);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    // Released after the reopen.
+    hand(0.5, 0.5, true);
+    await act(() => sim.open('obliqueProjectile'));
+    hand(0.5, 0.5, false);
+    // Unmounted after the reopen.
+    hand(0.5, 0.5, true);
+    await act(() => sim.open('obliqueProjectile'));
+    unmount();
+    expect(kinds(input)).toEqual(['dragStart', 'dragStart']);
+    // A parameter drag of a playing run: the new run stays paused.
+    mount([body({ dragTo: () => ({ v0: 13 }) })]);
+    hand(0.5, 0.5, false);
+    vi.spyOn(sim, 'setParams').mockImplementation(() => {});
+    act(() => {
+      sim.togglePlay();
+    });
+    hand(0.5, 0.5, true);
+    hand(0.6, 0.5, true);
+    await act(() => sim.open('obliqueProjectile'));
+    const toggle = vi.spyOn(sim, 'togglePlay');
+    unmount();
+    expect(toggle).not.toHaveBeenCalled();
+    expect(useWorkspaceStore.getState().playing).toBe(false);
+  });
+
+  it('a Reset during a drag is a new run: no dragEnd, no play restored', () => {
+    unmount();
+    mount([body({ draggable: true })]);
+    const input = vi.spyOn(sim, 'input').mockImplementation(() => {});
+    hand(0.5, 0.5, true);
+    act(() => {
+      sim.reset();
+    });
+    hand(0.5, 0.5, false);
+    expect(kinds(input)).toEqual(['dragStart']);
+    expect(useWorkspaceStore.getState().playing).toBe(false);
+    // A parameter drag of a playing run.
+    unmount();
+    mount([body({ dragTo: () => ({ v0: 13 }) })]);
+    act(() => {
+      sim.togglePlay();
+    });
+    hand(0.5, 0.5, true);
+    act(() => {
+      sim.reset();
+    });
+    hand(0.5, 0.5, false);
+    expect(useWorkspaceStore.getState().playing).toBe(false);
+  });
+
+  it('a parameter drag of a playing run plays on after its own restarts', () => {
+    unmount();
+    mount([body({ dragTo: () => ({ v0: 13 }) })]);
+    act(() => {
+      sim.togglePlay();
+    });
+    frames(3);
+    hand(0.5, 0.5, true);
+    hand(0.6, 0.5, true);
+    expect(useSimStore.getState().params.v0).toBe(13);
+    // The new run starts paused.
+    expect(useWorkspaceStore.getState().playing).toBe(false);
+    hand(0.6, 0.5, false);
+    expect(useWorkspaceStore.getState().playing).toBe(true);
+  });
+
+  it('a pinch on the pendulum bob marks the run intervened (the real engine)', async () => {
+    unmount();
+    await act(() => sim.open('simplePendulum'));
+    mount([body({ draggable: true })]);
+    expect(useSimStore.getState().intervened).toBe(false);
+    hand(0.5, 0.5, true);
+    hand(0.6, 0.6, true);
+    frames(3);
+    expect(useSimStore.getState().intervened).toBe(true);
+    hand(0.6, 0.6, false);
+  });
+
+  it('draws a ring while open, a dot while pressed, nothing without a hand', () => {
+    hand(0.5, 0.5, false);
+    frames(2);
+    expect(ctx.stroke).toHaveBeenCalled();
+    expect(ctx.fill).not.toHaveBeenCalled();
+    hand(0.5, 0.5, true);
+    frames(2);
+    expect(ctx.fill).toHaveBeenCalled();
+    act(() => {
+      useVirtualPointer.getState().clear();
+    });
+    frames(2);
+    ctx.arc.mockClear();
+    act(() => {
+      useSimStore.setState({ vectors: !useSimStore.getState().vectors });
+    });
+    frames(2);
+    expect(ctx.arc).not.toHaveBeenCalled();
+  });
+
+  it('a paused run redraws when the hand moves, presses or leaves (#402)', () => {
+    expect(
+      drawnBy(() => {
+        hand(0.5, 0.5, false);
+      }),
+    ).toBe(1);
+    expect(
+      drawnBy(() => {
+        hand(0.52, 0.5, false);
+      }),
+    ).toBe(1);
+    expect(
+      drawnBy(() => {
+        useVirtualPointer.getState().clear();
+      }),
+    ).toBe(1);
+    expect(drawnBy(() => {})).toBe(0);
   });
 });

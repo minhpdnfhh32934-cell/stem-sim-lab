@@ -45,13 +45,17 @@ describe('room lights', () => {
     }
   });
 
-  it('give every room of every world scene exactly one key; a dark room none', () => {
+  it('give every room of every world scene exactly one key; a dark room and a passage none', () => {
+    // The Physics gallery (Phase N11) is a passage lit by two fills, no shadows of its own: the
+    // wing's light budget (spec §6) fits the renderer's pool with the hub's lights beside it.
+    const passages = new Set(['physics-lab']);
     for (const scene of content.scenes.all()) {
       if (scene.kind !== 'world') continue;
       for (const id of scene.rooms) {
         const keys = roomLights(content.rooms.get(id), itemOf).filter((l) => l.role === 'key');
         // A darkened room (the optics room, Phase T-1a) is lit by its dim fill only.
-        expect(keys, id).toHaveLength(content.rooms.get(id).dark ? 0 : 1);
+        const none = content.rooms.get(id).dark || passages.has(id);
+        expect(keys, id).toHaveLength(none ? 0 : 1);
       }
     }
   });
@@ -59,13 +63,7 @@ describe('room lights', () => {
   it('reach a lab’s bench tops: the key’s cone covers every corner at its reachHeight (lighting polish)', () => {
     // Sized to the floor's corners, a 10 × 8 m lab's key left its bench-top corners outside its
     // cone (72.7° off its axis against 68.1°) and, with a 0.6 penumbra, faded well before them.
-    const labs = [
-      'physics-lab',
-      'projectile-range',
-      'chemistry-lab',
-      'biology-lab',
-      'pendulum-bay',
-    ];
+    const labs = ['phys-kinematics', 'phys-electricity', 'chemistry-lab', 'biology-lab'];
     for (const id of labs) {
       const room = content.rooms.get(id);
       const key = roomLights(room, itemOf).find((l) => l.role === 'key')!;

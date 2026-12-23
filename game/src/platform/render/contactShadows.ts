@@ -12,9 +12,9 @@ const SETTLE = 0.0005;
 /**
  * Soft contact shadows under vessels (render-quality audit F14): glass and liquids never cast a
  * shadow (a standard material would cast a solid black one), so without these a flask looks
- * pasted on the bench. One blurred disc per vessel, all in one instanced mesh: one draw for them
- * all, shown from Medium up (quality.ts `contactShadows`). Placed by the renderer from each
- * vessel's drawn pose; nothing here moves anything or reads game state. Writing a place assigns
+ * pasted on the bench. Under loose apparatus at rest too (#481): Low draws no shadows at all. One
+ * blurred disc each, all in one instanced mesh: one draw for them all. Placed by the renderer from
+ * each one's drawn pose; nothing here moves anything or reads game state. Writing a place assigns
  * into the instance buffer: nothing is allocated per frame.
  */
 export class ContactShadows {
@@ -23,7 +23,7 @@ export class ContactShadows {
   private readonly ids: string[] = [];
   private enabled = false;
 
-  constructor(readonly capacity = 64) {
+  constructor(private capacity = 64) {
     const geometry = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2); // a unit disc's square
     const material = new THREE.MeshBasicMaterial({
       color: 0x000000,
@@ -44,22 +44,31 @@ export class ContactShadows {
     this.mesh.visible = false;
   }
 
-  /** Shown (from Medium up) or not: no draw at all when off or empty. */
+  /** Shown (in the enhanced scenes) or not: no draw at all when off or empty. */
   set visible(on: boolean) {
     this.enabled = on;
     this.mesh.visible = on && this.mesh.count > 0;
   }
 
   /**
-   * `id`'s shadow centred at (x, y, z), `radius` m across its half; radius 0 hides it. Hidden too
+   * `id`'s shadow centred at (x, y, z), `radius` m across its half (`depth` along its own z, turned
+   * by `yaw`, for one longer than it is wide); radius 0 hides it. Hidden too
    * while its height moves (more than SETTLE since the last place: the vessel falls or is lifted,
    * and a disc would hang in the air), shown again once it is still. Uploads only a change.
    */
-  place(id: string, x: number, y: number, z: number, radius: number): void {
+  place(
+    id: string,
+    x: number,
+    y: number,
+    z: number,
+    radius: number,
+    depth = radius,
+    yaw = 0,
+  ): void {
     let slot = this.slots.get(id);
     const fresh = slot === undefined;
     if (slot === undefined) {
-      if (this.ids.length >= this.capacity) return; // shortcut: more vessels than slots go ungrounded
+      if (this.ids.length >= this.capacity) this.grow();
       slot = this.ids.length;
       this.ids.push(id);
       this.slots.set(id, slot);
@@ -71,17 +80,34 @@ export class ContactShadows {
     // As stored (32-bit), so an unchanged place compares equal.
     const h = Math.fround(y + LIFT);
     const r = Math.fround(!fresh && Math.abs((e[i + 13] ?? h) - h) > SETTLE ? 0 : radius);
+    const d = r > 0 ? depth : 0;
+    const xx = Math.fround(r * Math.cos(yaw));
+    const zz = Math.fround(d * Math.cos(yaw));
     const fx = Math.fround(x);
     const fz = Math.fround(z);
-    if (!fresh && e[i] === r && e[i + 12] === fx && e[i + 13] === h && e[i + 14] === fz) return;
-    e[i] = r;
+    if (!fresh && e[i] === xx && e[i + 10] === zz && e[i + 12] === fx && e[i + 13] === h) {
+      if (e[i + 14] === fz) return;
+    }
+    e[i] = xx;
+    e[i + 2] = -r * Math.sin(yaw);
     e[i + 5] = r > 0 ? 1 : 0;
-    e[i + 10] = r;
+    e[i + 8] = d * Math.sin(yaw);
+    e[i + 10] = zz;
     e[i + 12] = fx;
     e[i + 13] = h;
     e[i + 14] = fz;
     e[i + 15] = 1;
     this.mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Twice the room: the card's buffer is freed with the old size and made again at the next draw. */
+  private grow(): void {
+    this.capacity *= 2;
+    const larger = new Float32Array(this.capacity * 16);
+    larger.set(this.mesh.instanceMatrix.array);
+    this.mesh.dispose();
+    this.mesh.instanceMatrix = new THREE.InstancedBufferAttribute(larger, 16);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   }
 
   /** `id`'s shadow gone: the last one takes its slot. */

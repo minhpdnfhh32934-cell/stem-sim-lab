@@ -18,7 +18,7 @@ import { prefersReducedMotion } from '@/ui/three/availability';
 import { measureInsets } from '@/ui/three/insets';
 import { LabelLayer } from '@/ui/three/labelLayer';
 import { LABEL_EDGE } from '@/ui/three/labels';
-import { usePlayback } from '@/ui/three/loop';
+import { usePlayback, shownTime } from '@/ui/three/loop';
 import { quality3d } from '@/ui/three/quality3d';
 import { webglRenderer, type RendererFactory } from '@/ui/three/renderer';
 import { TagLayer } from '@/ui/three/tagLayer';
@@ -122,7 +122,7 @@ function goTo(t: number) {
 /** Transcription and translation, each filled as far as the clock has gone. */
 function PhaseStrip({ clock }: { clock: DogmaClock }) {
   const Lz = useLocalized();
-  const t = useDogma3D((s) => s.t);
+  const t = useDogma3D(shownTime);
   const phases = [
     { id: 'transcription' as const, start: 0, end: clock.tlStart },
     ...(clock.steps > 0
@@ -157,7 +157,7 @@ function PhaseStrip({ clock }: { clock: DogmaClock }) {
 function Scrubber({ clock, model }: { clock: DogmaClock; model: DogmaModel3D }) {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
-  const t = useDogma3D((s) => s.t);
+  const t = useDogma3D(shownTime);
   const fmt = (v: number) => formatNumber(locale, v);
   return (
     <input
@@ -529,7 +529,9 @@ function Dogma3DScene({
       accents: quality.accents,
     });
     sceneRef.current = sc;
-    h.setScene(sc.scene);
+    h.setScene(sc.scene, () => {
+      sc.dispose();
+    });
     const ui = useDogma3D.getState();
     sc.update(momentAt(clock, ui.t));
     sc.setSelection(ui.selected);
@@ -569,7 +571,6 @@ function Dogma3DScene({
         sceneRef.current = null;
         h.setScene(null);
       }
-      sc.dispose();
     };
     // frameCamera, placement and follow only read refs and the model.
     // eslint-disable-next-line react-hooks/exhaustive-deps

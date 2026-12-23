@@ -1,7 +1,7 @@
 import type { GameConfig } from '../../core/config';
 import type { Texts } from '../../core/i18n';
-import type { Game } from '../../game/Game';
-import { EMBEDDED } from '../net/simlabHost';
+import type { ControlSettings, Game } from '../../game/Game';
+import { EMBEDDED, simlabGame } from '../net/simlabHost';
 import { el, keyLabel } from './dom';
 
 type Bindings = GameConfig['input']['bindings'];
@@ -9,7 +9,7 @@ type Bindings = GameConfig['input']['bindings'];
 /** One row: what to press (keys, each a list of alternatives) and what it does. */
 interface Row {
   readonly keys: (b: Bindings, t: Texts) => readonly string[];
-  readonly does: (t: Texts) => string;
+  readonly does: (t: Texts, controls: Readonly<ControlSettings>) => string;
 }
 
 const first = (codes: readonly string[], t: Texts) => keyLabel(codes[0], t);
@@ -25,9 +25,16 @@ const GROUPS: readonly { title: (t: Texts) => string; rows: readonly Row[] }[] =
       {
         keys: (b, t) =>
           [b.moveForward, b.moveLeft, b.moveBack, b.moveRight].map((c) => first(c, t)),
-        does: (t) => t.ui('controls.move', 'Walk (or the arrow keys)'),
+        does: (t) => t.ui('controls.move', 'Move (or the arrow keys)'),
       },
-      { keys: (b, t) => [first(b.run, t)], does: (t) => t.ui('controls.run', 'Run, held') },
+      {
+        keys: (b, t) => [first(b.run, t)],
+        // With auto-run (the default) moving runs, and the key held walks.
+        does: (t, c) =>
+          c.runMode === 'auto'
+            ? t.ui('controls.walk', 'Walk, held (moving runs by itself)')
+            : t.ui('controls.run', 'Run, held'),
+      },
       { keys: (b, t) => [first(b.jump, t)], does: (t) => t.ui('controls.jump', 'Jump') },
       {
         keys: (_, t) => [t.ui('key.mouse', 'Mouse')],
@@ -45,7 +52,19 @@ const GROUPS: readonly { title: (t: Texts) => string; rows: readonly Row[] }[] =
       },
       {
         keys: (b, t) => [first(b.secondary, t)],
-        does: (t) => t.ui('controls.secondary', 'The other action shown, such as Inspect'),
+        does: (t) =>
+          t.ui(
+            'controls.secondary',
+            'Aimed at equipment: view its 3D model and info; else the other action shown',
+          ),
+      },
+      {
+        keys: (b, t) => [first(b.examine, t)],
+        does: (t) =>
+          t.ui(
+            'controls.examine',
+            'Holding a piece: view its 3D model, what it is, what it does and how it is used (G/F or Esc closes)',
+          ),
       },
       {
         keys: (b, t) => [first(b.throw, t)],
@@ -83,7 +102,11 @@ const GROUPS: readonly { title: (t: Texts) => string; rows: readonly Row[] }[] =
       },
       {
         keys: (_, t) => [t.ui('key.wheel', 'Wheel')],
-        does: (t) => t.ui('controls.wheel', 'Next or previous hotbar slot'),
+        does: (t) =>
+          t.ui(
+            'controls.wheel',
+            'Turn what you hold, or the apparatus you aim at, 15°; else the next or previous hotbar slot',
+          ),
       },
       {
         keys: (b, t) => [first(b.inventory, t)],
@@ -91,7 +114,7 @@ const GROUPS: readonly { title: (t: Texts) => string; rows: readonly Row[] }[] =
       },
       {
         keys: (b, t) => [first(b.tasks, t)],
-        does: (t) => t.ui('controls.tasks', 'The guided tasks of the lab: choose one or stop it'),
+        does: (t) => t.ui('controls.tasks', 'The guide you follow: see it, or stop it'),
       },
       {
         keys: (b, t) => [first(b.explain, t)],
@@ -135,6 +158,58 @@ const GROUPS: readonly { title: (t: Texts) => string; rows: readonly Row[] }[] =
   },
 ];
 
+/** Where SimLab offers hand control by camera: the signs it reads (src/input/hand/play.ts). */
+const HANDS = {
+  title: (t: Texts) =>
+    t.ui('controls.hands', 'By hand, with the camera (start it in the pause menu, Esc)'),
+  rows: [
+    {
+      keys: (_: Bindings, t: Texts) => [t.ui('key.finger', 'Index finger up')],
+      does: (t: Texts) =>
+        t.ui(
+          'controls.handWalk',
+          'Walk forward; the hand up and aside walks and turns, out to a side turns on the spot, straight up runs; let it down out of the picture to stop',
+        ),
+    },
+    {
+      keys: (_: Bindings, t: Texts) => [t.ui('key.vSign', 'Index and middle fingers up (V)')],
+      does: (t: Texts) =>
+        t.ui(
+          'controls.handBack',
+          'Step back from where the V was raised; keep it in the middle to back up straight, move it to one side to turn on the spot, or up and aside to back up and turn; never run backward',
+        ),
+    },
+    {
+      keys: (_: Bindings, t: Texts) => [t.ui('key.openHand', 'Open hand')],
+      does: (t: Texts) => t.ui('controls.handLook', 'Look round: move the hand that way'),
+    },
+    {
+      keys: (_: Bindings, t: Texts) => [t.ui('key.fist', 'Fist')],
+      does: (t: Texts) =>
+        t.ui(
+          'controls.handUse',
+          'Like E: grab, use, a door (open the hand first); holding something, close and open the hand to put it down; drag parts of the apparatus with the mouse',
+        ),
+    },
+    {
+      keys: (_: Bindings, t: Texts) => [t.ui('key.fistSwing', 'Swing the fist')],
+      does: (t: Texts) =>
+        t.ui(
+          'controls.handSwing',
+          'Trial: push it forward to throw, sideways to change the item slot, up to jump',
+        ),
+    },
+    {
+      keys: (_: Bindings, t: Texts) => [t.ui('key.handPanel', 'Hand, with a panel open')],
+      does: (t: Texts) =>
+        t.ui(
+          'controls.handPanel',
+          'A pointer: make a fist to press, open the hand to let go, keep it closed and move it up or down to scroll; no walking, looking or E',
+        ),
+    },
+  ],
+};
+
 /** Development builds only: the developer panel's key. */
 const DEVELOPER = {
   title: (t: Texts) => t.ui('controls.developer', 'Development'),
@@ -154,19 +229,25 @@ export function controlGroups(game: Game): HTMLElement[] {
   const { config, texts: t } = game;
   // A phone or tablet plays by touch (TouchControls): its guide, not the keyboard's keys.
   const device = document.documentElement.dataset.device;
-  if (device === 'phone' || device === 'tablet') return touchGroups(t);
-  const groups = config.debug.enabled ? [...GROUPS, DEVELOPER] : GROUPS;
-  return groups.map((group) => {
+  const touch = device === 'phone' || device === 'tablet';
+  const groups = [
+    // First: SimLab's camera panel lies over the last ones in the pause menu.
+    ...(simlabGame()?.hand ? [HANDS] : []),
+    ...(touch ? [] : GROUPS),
+    ...(config.debug.enabled && !touch ? [DEVELOPER] : []),
+  ];
+  const shown = groups.map((group) => {
     const list = el('dl', 'controls-list');
     for (const row of group.rows) {
       const keys = el('dt', 'controls-keys');
       keys.append(...row.keys(config.input.bindings, t).map((k) => el('kbd', undefined, k)));
-      list.append(keys, el('dd', 'controls-does', row.does(t)));
+      list.append(keys, el('dd', 'controls-does', row.does(t, game.controls)));
     }
     const section = el('section', 'controls-group');
     section.append(el('h3', 'controls-group-title', group.title(t)), list);
     return section;
   });
+  return touch ? [...shown, ...touchGroups(t)] : shown;
 }
 
 /**
@@ -211,7 +292,9 @@ export class ControlsPanel {
   }
 
   show(): void {
-    if (!this.root.open) this.root.showModal();
+    if (this.root.open) return;
+    this.render(); // the run key's row follows the run mode
+    this.root.showModal();
   }
 }
 
@@ -248,7 +331,14 @@ function touchGroups(t: Texts): HTMLElement[] {
           'E',
           t.ui('touch.guideUse', 'Use what the dot in the middle points at: open, take, sit, talk'),
         ],
-        ['F', t.ui('touch.guideMore', 'Its other action, e.g. Inspect')],
+        [
+          'G',
+          t.ui(
+            'touch.guideMore',
+            'Aimed at equipment: view 3D model and info; else its other action',
+          ),
+        ],
+        ['F', t.ui('touch.guideExamine', 'Holding a piece: view its 3D model and use')],
         ['⤴', t.ui('touch.guideThrow', 'Throw what you hold')],
         ['R', t.ui('touch.guidePour', 'Hold: pour the glassware you hold')],
         ['C', t.ui('touch.guideCloser', 'Hold: look closer')],

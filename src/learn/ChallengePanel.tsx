@@ -68,6 +68,9 @@ function useCurrentG(): number | undefined {
   return useSimStore((s) => s.params.g);
 }
 
+/** g of a new start: the one from Settings. With a g left on the slider some goals are out of reach. */
+const startG = () => useSettingsStore.getState().defaultGravity;
+
 /* ---------------- Predict – Observe – Explain ---------------- */
 
 /** "Dự đoán trước" of a topic whose prediction is a Science Studio lesson's first step. */
@@ -103,7 +106,6 @@ function PredictCard({ scene, poe }: { scene: PhysicsScene; poe: Poe }) {
   const t = useT();
   const L = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
-  const g = useCurrentG();
   const record = useProgressStore((s) => s.recordPrediction);
   const [choice, setChoice] = useState<number | null>(null);
   const [observed, setObserved] = useState<{
@@ -116,10 +118,14 @@ function PredictCard({ scene, poe }: { scene: PhysicsScene; poe: Poe }) {
   const groupId = useId();
   const noteId = useId();
   const def = scene.params.find((d) => d.key === poe.param);
-  const meta = answerMeta(scene, scene.defaults, poe.answer);
+  const meta =
+    poe.optimum && def
+      ? { label: def.label, unit: def.unit ?? '1' }
+      : answerMeta(scene, scene.defaults, poe.answer);
+  const observedChoice = observed ? poe.choices[observed.correct] : undefined;
 
   const run = () => {
-    const base = scene.usesGravity && g !== undefined ? { ...scene.defaults, g } : scene.defaults;
+    const base = scene.usesGravity ? { ...scene.defaults, g: startG() } : scene.defaults;
     const start = { ...base, ...poe.start };
     const out = observe(scene, poe, start);
     if (!out || choice === null) {
@@ -130,8 +136,8 @@ function PredictCard({ scene, poe }: { scene: PhysicsScene; poe: Poe }) {
     setObserved(out);
     record(poe.id, choice === out.correct);
     // Observe: the simulation runs with the changed value (marked "đã chỉnh").
-    sim.applyParams(start, defaultSources(scene));
-    sim.setParam(poe.param, changedValue(poe, start), 'user');
+    sim.applyParams(start, defaultSources(scene), 'observe');
+    sim.setParam(poe.param, changedValue(poe, start, scene), 'user', 'observe');
     if (!useWorkspaceStore.getState().playing) sim.togglePlay();
   };
 
@@ -201,12 +207,21 @@ function PredictCard({ scene, poe }: { scene: PhysicsScene; poe: Poe }) {
           </p>
           {meta && (
             <p>
-              {t('learn.observed', {
-                quantity: L(meta.label),
-                param: def ? L(def.label) : poe.param,
-                before: fmtQty(locale, observed.before, meta.unit),
-                after: fmtQty(locale, observed.after, meta.unit),
-              })}
+              {poe.compareTo
+                ? t('learn.comparedObserved', {
+                    before: fmtQty(locale, observed.before, meta.unit),
+                    after: fmtQty(locale, observed.after, meta.unit),
+                  })
+                : observedChoice?.kind === 'basketOutcome'
+                  ? t('learn.basketObserved', {
+                      outcome: choiceLabel(t, locale, observedChoice),
+                    })
+                  : t('learn.observed', {
+                      quantity: L(meta.label),
+                      param: def ? L(def.label) : poe.param,
+                      before: fmtQty(locale, observed.before, meta.unit),
+                      after: fmtQty(locale, observed.after, meta.unit),
+                    })}
             </p>
           )}
           <label htmlFor={noteId} className="learn-result__label">
@@ -239,8 +254,12 @@ function ChallengeCard({ scene, challenge: c }: { scene: PhysicsScene; challenge
   const t = useT();
   const L = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
-  const { params, sources } = useSimStore(
-    useShallow((s) => ({ params: s.params, sources: s.sources })),
+  const { params, sources, lastChangeOrigin } = useSimStore(
+    useShallow((s) => ({
+      params: s.params,
+      sources: s.sources,
+      lastChangeOrigin: s.lastChangeOrigin,
+    })),
   );
   const done = useProgressStore((s) => s.challenges[c.id] !== undefined);
   const complete = useProgressStore((s) => s.completeChallenge);
@@ -257,7 +276,13 @@ function ChallengeCard({ scene, challenge: c }: { scene: PhysicsScene; challenge
         : undefined,
     [active, scene, c, g],
   );
-  const status = active ? evaluate(scene, c, params, sources, best) : null;
+  // The card always shows where the values stand; only the learner's own values can solve it
+  // (a demonstration or the app's start values, also when undo/redo brings them back, never do).
+  const measured = active ? evaluate(scene, c, params, sources, best) : null;
+  const status =
+    measured?.state === 'done' && lastChangeOrigin !== 'learner'
+      ? { ...measured, state: 'trying' as const }
+      : measured;
   const meta = answerMeta(scene, scene.defaults, c.goal.answer);
   const controls = c.controls
     .map((k) => scene.params.find((d) => d.key === k))
@@ -271,7 +296,7 @@ function ChallengeCard({ scene, challenge: c }: { scene: PhysicsScene; challenge
   }, [solved, complete, c.id]);
 
   const start = () => {
-    sim.applyParams(startParams(scene, c, g), defaultSources(scene));
+    sim.applyParams(startParams(scene, c, startG()), defaultSources(scene));
     setActive(true);
     setHint(false);
   };
@@ -344,7 +369,7 @@ function ChallengeCard({ scene, challenge: c }: { scene: PhysicsScene; challenge
                     goal: q(status.goal),
                     diff: q(Math.abs(status.value - status.goal)),
                   })
-                : t('learn.successBest', {
+                : t(c.goal.kind === 'max' ? 'learn.successBest' : 'learn.successBestMin', {
                     quantity: L(meta.label),
                     value: q(status.value),
                     best: q(status.goal),

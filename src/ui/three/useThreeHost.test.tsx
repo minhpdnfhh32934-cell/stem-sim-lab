@@ -1,13 +1,18 @@
 import { act, fireEvent, render } from '@testing-library/react';
 import { useEffect, useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { usePerfStore } from '@/perf/perfStore';
 import { TIERS } from '@/perf/tiers';
+import { NO_INSETS, type Insets } from './frame';
 import { LAYER } from './layers';
+import * as lighting from './lighting';
 import { lightRig } from './lighting';
 import { quality3d, type Quality3D } from './quality3d';
-import type { RendererFactory } from './renderer';
+import type { RendererFactory, RendererLike } from './renderer';
+import type { PostFx } from './postfx';
 import { fakeRenderer, withReducedMotion } from './testing';
-import { CAMERA_MOVE_MS, useThreeHost, type ThreeHost } from './useThreeHost';
+import { CAMERA_MOVE_MS, COARSE_PIXELS, useThreeHost, type ThreeHost } from './useThreeHost';
+import { applyHostViewportProjection } from './viewport';
 import * as THREE from 'three';
 
 /** The post-processing chain must never load for a fake renderer (no WebGL). */
@@ -24,7 +29,7 @@ let now = 1000;
 
 beforeEach(() => {
   frames.length = 0;
-  now = 1000;
+  now += 1000;
   vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
     frames.push(cb);
     return frames.length;
@@ -33,15 +38,44 @@ beforeEach(() => {
   vi.spyOn(performance, 'now').mockImplementation(() => now);
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
-function flush(dt = 16) {
+function flush(dt = 1000 / 60) {
   now += dt;
   const due = frames.splice(0);
   act(() => {
     for (const cb of due) cb(now);
   });
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+function fakePostFx(compileAsync: () => Promise<void> = () => Promise.resolve()) {
+  const compile = vi.fn(compileAsync);
+  const render = vi.fn();
+  const dispose = vi.fn();
+  const postfx = {
+    state: { ao: false, bloom: false, transmission: false },
+    highlight: false,
+    setScene: vi.fn(),
+    setSubject: vi.fn(),
+    setTheme: vi.fn(),
+    setHighlight: vi.fn(),
+    setSize: vi.fn(),
+    compileAsync: compile,
+    render,
+    degrade: vi.fn(() => null),
+    dispose,
+  } as unknown as PostFx;
+  return { postfx, compile, render, dispose };
 }
 
 /** Receives the host after each render. */
@@ -62,16 +96,22 @@ const outBox = (): Out => {
 function Host(props: {
   factory: RendererFactory;
   onFail?: () => void;
+  onFrame?: () => void;
   out: Out;
   quality?: Quality3D;
+  fov?: number;
+  viewport?: { width: number; height: number };
+  insets?: Insets;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const host = useThreeHost(ref, {
     createRenderer: props.factory,
     quality: props.quality ?? quality3d('medium', TIERS.medium),
-    fov: 40,
+    fov: props.fov ?? 40,
     canvasClass: 'test-canvas',
+    insets: () => props.insets ?? NO_INSETS,
     onFail: props.onFail ?? (() => undefined),
+    onFrame: () => props.onFrame?.(),
     debug: (h) => {
       const un = (window.__simlab3d ??= {});
       un.test = { frames: () => h.frames };
@@ -84,10 +124,69 @@ function Host(props: {
   useEffect(() => {
     out.set(host.current);
   });
-  return <div ref={ref} data-testid="host" />;
+  return (
+    <div
+      ref={(element) => {
+        ref.current = element;
+        const viewport = props.viewport;
+        if (!element || !viewport) return;
+        Object.defineProperties(element, {
+          clientWidth: { configurable: true, get: () => viewport.width },
+          clientHeight: { configurable: true, get: () => viewport.height },
+        });
+      }}
+      data-testid="host"
+    />
+  );
 }
 
 describe('useThreeHost', () => {
+  it('too slow: the same host draws with fewer pixels, at once (#481)', () => {
+    const { factory, made } = fakeRenderer();
+    const out = outBox();
+    const view = render(<Host factory={factory} out={out} />);
+    const r = made[0]!;
+    out.host?.setScene(new THREE.Scene());
+    flush();
+    vi.mocked(r.render).mockClear();
+    expect(r.setPixelRatio).toHaveBeenLastCalledWith(1);
+    act(() => {
+      usePerfStore.setState({ coarse: true });
+    });
+    expect(r.setPixelRatio).toHaveBeenLastCalledWith(COARSE_PIXELS);
+    // The resized canvas is empty: drawn before the browser shows it.
+    expect(r.render).toHaveBeenCalledTimes(1);
+    expect(made).toHaveLength(1);
+    view.unmount();
+    act(() => {
+      usePerfStore.setState({ coarse: false });
+    });
+    expect(r.setPixelRatio).toHaveBeenLastCalledWith(COARSE_PIXELS);
+  });
+
+  it('applies projection from the host viewport and inset inputs', () => {
+    const { factory } = fakeRenderer();
+    const out = outBox();
+    const viewport = { width: 808, height: 425 };
+    const insets: Insets = { top: 48, right: 182, bottom: 98, left: 12 };
+    const fov = 50;
+    const view = render(
+      <Host factory={factory} out={out} fov={fov} viewport={viewport} insets={insets} />,
+    );
+    const host = out.host;
+    if (!host) throw new Error('no host');
+    const expected = new THREE.PerspectiveCamera(fov, viewport.width / viewport.height, 0.1, 400);
+    applyHostViewportProjection(expected, {
+      width: () => viewport.width,
+      height: () => viewport.height,
+      projectionFov: () => fov,
+      currentInsets: () => insets,
+    });
+
+    expect(host.camera.projectionMatrix.elements).toEqual(expected.projectionMatrix.elements);
+    view.unmount();
+  });
+
   it('creates the renderer once, draws on demand, frees everything on unmount', () => {
     const { factory, made } = fakeRenderer();
     const out = outBox();
@@ -112,6 +211,341 @@ describe('useThreeHost', () => {
     expect(window.__simlab3d?.test).toBeUndefined();
   });
 
+  it('awaits async program compilation before the first draw', async () => {
+    const { factory, made } = fakeRenderer();
+    const compilation = deferred<undefined>();
+    const compileAsync = vi.fn(() => compilation.promise);
+    const withCompilation: RendererFactory = (options) => {
+      const renderer = factory(options);
+      renderer.compileAsync = compileAsync;
+      return renderer;
+    };
+    const out = outBox();
+    const view = render(<Host factory={withCompilation} out={out} />);
+    const scene = new THREE.Scene();
+    out.host!.setScene(scene);
+    flush();
+
+    expect(compileAsync).toHaveBeenCalledWith(scene, out.host!.camera);
+    expect(made[0]?.render).not.toHaveBeenCalled();
+
+    await act(async () => {
+      compilation.resolve(undefined);
+      await compilation.promise;
+      await Promise.resolve();
+    });
+    flush();
+    expect(made[0]?.render).toHaveBeenCalledTimes(1);
+    view.unmount();
+  });
+
+  it('does not draw a stale scene or draw after unmount while compilation is pending', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const { factory, made } = fakeRenderer();
+    const pending: ReturnType<typeof deferred<undefined>>[] = [];
+    const withCompilation: RendererFactory = (options) => {
+      const renderer = factory(options);
+      renderer.compileAsync = vi.fn(() => {
+        const task = deferred<undefined>();
+        pending.push(task);
+        return task.promise;
+      });
+      return renderer;
+    };
+    const out = outBox();
+    const view = render(<Host factory={withCompilation} out={out} />);
+    const first = new THREE.Scene();
+    const second = new THREE.Scene();
+    out.host!.setScene(first);
+    flush();
+    expect(vi.getTimerCount()).toBe(1);
+    out.host!.setScene(second);
+    flush();
+    expect(vi.getTimerCount()).toBe(1);
+
+    await act(async () => {
+      pending[0]!.resolve(undefined);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    flush();
+    expect(made[0]?.render).not.toHaveBeenCalled();
+    await act(async () => {
+      pending[1]!.resolve(undefined);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(vi.getTimerCount()).toBe(0);
+    flush();
+    expect(made[0]?.render).toHaveBeenCalledTimes(1);
+    expect(made[0]?.render).toHaveBeenCalledWith(second, out.host!.camera);
+
+    out.host!.setScene(new THREE.Scene());
+    flush();
+    view.unmount();
+    expect(vi.getTimerCount()).toBe(0);
+    await act(async () => {
+      pending[2]!.resolve(undefined);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(made[0]?.render).toHaveBeenCalledTimes(1);
+  });
+
+  it('with the chain: compiles every scene for it, and never draws a stale one', async () => {
+    const { factory, made } = fakeRenderer();
+    const pending: ReturnType<typeof deferred<undefined>>[] = [];
+    const later = () => {
+      const task = deferred<undefined>();
+      pending.push(task);
+      return task.promise;
+    };
+    const direct = vi.fn(() => Promise.resolve());
+    const withCompilation: RendererFactory = (options) =>
+      Object.assign(factory(options), { compileAsync: direct });
+    const { postfx: fx, compile: compileFx, render: renderFx } = fakePostFx(later);
+    const out = outBox();
+    const view = render(<Host factory={withCompilation} out={out} />);
+    const settle = (k: number) =>
+      act(async () => {
+        pending[k]!.resolve(undefined);
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+    // Drawn directly first: the chain is loaded while the picture is already there.
+    out.host!.setScene(new THREE.Scene());
+    flush();
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    flush();
+    expect(direct).toHaveBeenCalledTimes(1);
+    (out.host as unknown as { postfx: PostFx | null }).postfx = fx;
+    out.host!.request();
+    flush();
+    // Its programs are others than the screen's: this scene is compiled again, for the chain.
+    expect(compileFx).toHaveBeenCalledTimes(1);
+    // A new moment of the same scene meanwhile: shown without the chain, never held back.
+    const shown = out.host!.frames;
+    out.host!.request();
+    flush();
+    expect(out.host!.frames).toBe(shown + 1);
+    expect(made[0]?.render).toHaveBeenCalledTimes(shown + 1);
+
+    out.host!.setScene(new THREE.Scene());
+    flush();
+    expect(compileFx).toHaveBeenCalledTimes(2);
+    await settle(0);
+    flush();
+    expect(renderFx).not.toHaveBeenCalled();
+    await settle(1);
+    flush();
+    expect(renderFx).toHaveBeenCalledTimes(1);
+    expect(direct).toHaveBeenCalledTimes(1);
+    view.unmount();
+  });
+
+  it('clears a pending postfx compilation on teardown', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const { factory, made } = fakeRenderer();
+    const pending = deferred<undefined>();
+    const {
+      postfx: fx,
+      compile: compileFx,
+      dispose: disposeFx,
+    } = fakePostFx(() => pending.promise);
+    const out = outBox();
+    const view = render(<Host factory={factory} out={out} />);
+    (out.host as unknown as { postfx: PostFx | null }).postfx = fx;
+    out.host!.setScene(new THREE.Scene());
+    flush();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(compileFx).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(1);
+
+    view.unmount();
+    expect(disposeFx).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+    await act(async () => {
+      pending.resolve(undefined);
+      await pending.promise;
+      await Promise.resolve();
+    });
+    expect(made[0]?.render).not.toHaveBeenCalled();
+  });
+
+  it('draws after the compile timeout and does not wait for the same scene again', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const { factory, made } = fakeRenderer();
+    const pending = deferred<undefined>();
+    const withCompilation: RendererFactory = (options) => {
+      const renderer = factory(options);
+      renderer.compileAsync = vi.fn(() => pending.promise);
+      return renderer;
+    };
+    const out = outBox();
+    const view = render(<Host factory={withCompilation} out={out} />);
+    const scene = new THREE.Scene();
+    out.host!.setScene(scene);
+    flush();
+    expect(made[0]?.render).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_000);
+    });
+    expect(vi.getTimerCount()).toBe(0);
+    flush();
+    expect(made[0]?.render).toHaveBeenCalledWith(scene, out.host!.camera);
+
+    out.host!.setScene(scene);
+    flush();
+    expect(made[0]?.compileAsync).toHaveBeenCalledTimes(1);
+    expect(made[0]?.render).toHaveBeenCalledTimes(2);
+    view.unmount();
+    await act(async () => {
+      pending.resolve(undefined);
+      await pending.promise;
+      await Promise.resolve();
+    });
+  });
+
+  it('falls back to drawing if compilation throws synchronously', async () => {
+    const { factory, made } = fakeRenderer();
+    const withCompilation: RendererFactory = (options) => {
+      const renderer = factory(options);
+      renderer.compileAsync = vi.fn(() => {
+        throw new Error('compile failed synchronously');
+      });
+      return renderer;
+    };
+    const out = outBox();
+    const view = render(<Host factory={withCompilation} out={out} />);
+    const scene = new THREE.Scene();
+    out.host!.setScene(scene);
+    flush();
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    flush();
+    expect(made[0]?.render).toHaveBeenCalledWith(scene, out.host!.camera);
+    view.unmount();
+  });
+
+  it('frees the old scene before the labels of the new one are laid out', () => {
+    const { factory } = fakeRenderer();
+    const out = outBox();
+    const log: string[] = [];
+    render(<Host factory={factory} out={out} onFrame={() => log.push('labels')} />);
+    out.host!.setScene(new THREE.Scene(), () => log.push('old scene freed'));
+    flush();
+    out.host!.setScene(new THREE.Scene());
+    flush();
+    expect(log).toEqual(['labels', 'old scene freed', 'labels']);
+  });
+
+  it('keeps the drawn scene for a moment, then hides it until its replacement is drawn', async () => {
+    const { factory, made } = fakeRenderer();
+    const pending = deferred<undefined>();
+    let waitingFor: THREE.Scene | null = null;
+    const withCompilation: RendererFactory = (options) => {
+      const renderer = factory(options);
+      renderer.compileAsync = vi.fn((scene: THREE.Object3D) =>
+        scene === waitingFor ? pending.promise : Promise.resolve(),
+      );
+      return renderer;
+    };
+    const out = outBox();
+    const view = render(<Host factory={withCompilation} out={out} />);
+    const first = new THREE.Scene();
+    const second = new THREE.Scene();
+    const canvas = made[0]!.domElement;
+    // The names the view draws over the picture (`LabelLayer`) belong to the scene they name.
+    const names = canvas.parentElement!.appendChild(document.createElement('div'));
+    const freed: string[] = [];
+    out.host!.setScene(first, () => freed.push('first'));
+    flush();
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    flush();
+    expect(canvas.style.visibility).toBe('');
+    expect(made[0]?.render).toHaveBeenCalledWith(first, out.host!.camera);
+
+    waitingFor = second;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    // Replaced before it was drawn: freed at once, and the picture's time is not extended.
+    out.host!.setScene(new THREE.Scene(), () => freed.push('never drawn'));
+    vi.advanceTimersByTime(100);
+    out.host!.setScene(second, () => freed.push('second'));
+    expect(freed).toEqual(['never drawn']);
+    expect(canvas.style.visibility).toBe('');
+    flush();
+    expect(made[0]?.render).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(60);
+    vi.useRealTimers();
+    expect(canvas.style.visibility).toBe('hidden');
+    expect(names.style.visibility).toBe('hidden');
+    expect(freed).toEqual(['never drawn', 'first']);
+    await act(async () => {
+      pending.resolve(undefined);
+      await pending.promise;
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    flush();
+    expect(made[0]?.render).toHaveBeenLastCalledWith(second, out.host!.camera);
+    expect(canvas.style.visibility).toBe('');
+    expect(names.style.visibility).toBe('');
+    // The next one is ready in time: no blank, and the scene before it is freed once it is drawn.
+    out.host!.setScene(first, () => freed.push('third'));
+    expect(freed).toHaveLength(2);
+    flush();
+    expect(canvas.style.visibility).toBe('');
+    expect(freed.at(-1)).toBe('second');
+    view.unmount();
+    expect(freed).toEqual(['never drawn', 'first', 'second', 'third']);
+  });
+
+  it('falls back to drawing if async program compilation rejects', async () => {
+    const { factory, made } = fakeRenderer();
+    const withCompilation: RendererFactory = (options) => {
+      const renderer = factory(options);
+      renderer.compileAsync = vi.fn(() => Promise.reject(new Error('compile failed')));
+      return renderer;
+    };
+    const out = outBox();
+    const view = render(<Host factory={withCompilation} out={out} />);
+    out.host!.setScene(new THREE.Scene());
+    flush();
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    flush();
+    expect(made[0]?.render).toHaveBeenCalledTimes(1);
+    view.unmount();
+  });
+
+  it('builds the environment once for a renderer across scene changes', () => {
+    const createEnvironment = vi.spyOn(lighting, 'createEnvironment');
+    const { factory } = fakeRenderer();
+    const out = outBox();
+    const view = render(<Host factory={factory} out={out} />);
+    out.host!.setScene(new THREE.Scene());
+    flush();
+    out.host!.setScene(new THREE.Scene());
+    flush();
+    expect(createEnvironment).toHaveBeenCalledTimes(1);
+    view.unmount();
+  });
+
   it('a renderer that cannot start reports the failure', () => {
     const onFail = vi.fn();
     const failing: RendererFactory = () => {
@@ -121,12 +555,61 @@ describe('useThreeHost', () => {
     expect(onFail).toHaveBeenCalledTimes(1);
   });
 
-  it('a lost GPU context is reported (never retried)', () => {
+  it('a studio light that cannot be made reports the failure instead of an empty view', async () => {
+    const { factory } = fakeRenderer();
+    const real: RendererFactory = (options) =>
+      Object.setPrototypeOf(factory(options), THREE.WebGLRenderer.prototype) as RendererLike;
+    vi.spyOn(lighting, 'createEnvironment').mockImplementation(() => {
+      throw new Error('no memory');
+    });
+    const onFail = vi.fn();
+    render(<Host factory={real} out={outBox()} onFail={onFail} />);
+    await act(async () => {
+      await new Promise((done) => setTimeout(done));
+    });
+    expect(onFail).toHaveBeenCalledTimes(1);
+  });
+
+  it('a scene set after the host is gone is freed at once, without a timer', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const { factory } = fakeRenderer();
+    const out = outBox();
+    const view = render(<Host factory={factory} out={out} />);
+    const host = out.host!;
+    host.setScene(new THREE.Scene());
+    flush();
+    view.unmount();
+    const dispose = vi.fn();
+    host.setScene(new THREE.Scene(), dispose);
+    expect(dispose).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('a lost GPU context clears the compile timeout and is never retried', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const onFail = vi.fn();
     const { factory, made } = fakeRenderer();
-    render(<Host factory={factory} onFail={onFail} out={outBox()} />);
+    const pending = deferred<undefined>();
+    const withCompilation: RendererFactory = (options) => {
+      const renderer = factory(options);
+      renderer.compileAsync = vi.fn(() => pending.promise);
+      return renderer;
+    };
+    const out = outBox();
+    const view = render(<Host factory={withCompilation} onFail={onFail} out={out} />);
+    out.host!.setScene(new THREE.Scene());
+    flush();
+    expect(vi.getTimerCount()).toBe(1);
     fireEvent(made[0]!.domElement, new Event('webglcontextlost', { cancelable: true }));
     expect(onFail).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+    await act(async () => {
+      pending.resolve(undefined);
+      await pending.promise;
+      await Promise.resolve();
+    });
+    expect(made[0]?.render).not.toHaveBeenCalled();
+    view.unmount();
     expect(made).toHaveLength(1);
   });
 
@@ -156,6 +639,25 @@ describe('useThreeHost', () => {
     } finally {
       restore();
     }
+  });
+
+  it('follows a target at a close offset without losing the learner’s orbit', () => {
+    const { factory } = fakeRenderer();
+    const out = outBox();
+    render(<Host factory={factory} out={out} />);
+    const h = out.host!;
+    const target: [number, number, number] = [1, 45, 0];
+    const offset: [number, number, number] = [2.5, 1.6, 8];
+
+    h.follow(target, offset);
+    expect(h.controls.target.toArray()).toEqual(target);
+    expect(h.camera.position.toArray()).toEqual([3.5, 46.6, 8]);
+
+    target[1] = 42;
+    h.follow(target, offset);
+    expect(h.controls.target.toArray()).toEqual(target);
+    expect(h.camera.position.toArray()).toEqual([3.5, 43.6, 8]);
+    h.stopFollowing();
   });
 
   it('arrow keys orbit the camera around its target', () => {

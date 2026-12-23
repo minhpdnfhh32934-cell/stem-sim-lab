@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { FrameClock } from '../core/FrameClock';
 import type { FrameCap } from '../persistence/settings';
 import type { Game } from './Game';
+import { BOYLE, boyleSave, pushPiston } from './handBenchTesting';
 import { bootTestGame } from './testing';
+import { oldPhysicsHall } from './parkedPhysics';
 
 // The frame-rate cap (Settings) in the game's own loop: main.ts runs FrameClock exactly like
 // `drive` below, on display frames at 144 Hz. The cap changes how often frames run, never what
@@ -10,7 +12,7 @@ import { bootTestGame } from './testing';
 // experiment run ends at the same simulated time with the same results.
 
 const LAB = 'physics-lab';
-const STAND = `${LAB}/spring`;
+const STAND = BOYLE.station; // by hand since N5-A: continued from a save of it assembled
 const HZ = 144;
 
 /** `seconds` of 144 Hz display frames through FrameClock under `cap`, as main.ts runs them. */
@@ -34,9 +36,16 @@ function drive(game: Game, cap: FrameCap, seconds: number, start = 0) {
 }
 
 async function lab() {
-  const { game } = await bootTestGame();
+  const { game } = await bootTestGame({ content: oldPhysicsHall() });
   await game.newGame('researcher-male');
   await game.scenes.load(LAB);
+  return game;
+}
+
+/** Continued from a save standing at Boyle's law assembled by hand (its piston is RUN). */
+async function boyle() {
+  const { game } = await bootTestGame({ content: oldPhysicsHall(), storage: await boyleSave() });
+  expect((await game.continueGame()).ok).toBe(true);
   return game;
 }
 
@@ -54,25 +63,25 @@ describe('the frame-rate cap paces frames, not the simulation', () => {
     }
   }, 20_000); // six Physics Lab boots, as above
 
-  it("a Hooke's law run ends at the same simulated time with the same results under every cap", async () => {
+  it("a Boyle's law run ends at the same simulated time with the same results under every cap", async () => {
     const outcomes = [];
     for (const cap of [0, 30, 60, 120] as const) {
-      const game = await lab();
-      expect(game.interaction.perform(`${LAB}/spring-run`, 'run')).toBe(true);
+      const game = await boyle();
+      expect(pushPiston(game)).toBe(true);
       drive(game, cap, 40);
       const run = game.experiments.find(STAND)?.run;
       expect(run?.status).toBe('completed');
       expect(run?.endReason).toBe('model');
       outcomes.push({ time: run?.time, results: run?.results, samples: run?.sampleCount });
-      expect(game.state.progression.completedExperiments).toEqual(['hookes-law']);
+      expect(game.state.progression.completedExperiments).toEqual(['boyle']);
       game.dispose();
     }
     for (const outcome of outcomes) expect(outcome).toEqual(outcomes[0]);
   }, 20_000); // four Physics Lab boots: about 1 s alone, past 5 s in a full parallel run
 
   it('a pause under a cap stops the run, and resuming takes one ordinary step: no catch-up', async () => {
-    const game = await lab();
-    game.interaction.perform(`${LAB}/spring-run`, 'run');
+    const game = await boyle();
+    expect(pushPiston(game)).toBe(true);
     drive(game, 30, 0.5);
     const run = game.experiments.find(STAND)?.run;
     game.pause();

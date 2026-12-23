@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { menuNewGame, menuContinue } from './support';
+import { expectOneGameCanvas, menuContinue, menuNewGame } from './support';
 
 // Runs against `vite preview` of a fresh production build (project "production"). three.js and
 // the world renderer are a chunk of their own: not loaded with the menu, downloaded with Rapier
@@ -28,9 +28,11 @@ test('production: the menu without the renderer; the first world brings it with 
   await expect(page.getByRole('heading', { name: 'SIMLAB', exact: true })).toBeVisible();
   const menuBytes = total(await scripts(page));
   // A three.js regression guard, not a product limit (three.js adds ~470 KB): raised 500,000 →
-  // 600,000 by Phú, 2026-11-05 ("the size is not limited"), when the menu reached 502 KB.
-  expect(menuBytes).toBeLessThan(600_000); // the game without three.js (971,540 bytes with it)
-  await expect(page.locator('canvas')).toHaveCount(1);
+  // 600,000 by Phú, 2026-11-05 ("the size is not limited"), when the menu reached 502 KB; raised
+  // to 1,400,000 on 2026-12-05 when the N8 real lab's game code (stations, assembly view, handles)
+  // brought the menu to 1,174,943 bytes, still without three.js: with it, it would be ~1.65 MB.
+  expect(menuBytes).toBeLessThan(1_400_000); // the game without three.js
+  await expectOneGameCanvas(page);
 
   await menuNewGame(page);
   await expect(page.locator('.hud-toast').first()).toHaveText('Preparation Room');
@@ -45,7 +47,7 @@ test('production: the menu without the renderer; the first world brings it with 
   await menuContinue(page);
   await expect(page.getByRole('heading', { name: 'SIMLAB', exact: true })).toBeHidden();
   expect(await scripts(page)).toEqual(playing);
-  await expect(page.locator('canvas')).toHaveCount(1);
+  await expectOneGameCanvas(page);
 
   test
     .info()
@@ -81,8 +83,12 @@ test('production: a failed renderer download keeps the menu, says why, and New g
 
   await menuNewGame(page);
   await expect(page.locator('.menu-message')).toContainText('3D view could not be loaded:');
+  // The menu stays where it was: on its Single player page, with the reason. Back to the main page.
+  await expect(page.getByRole('heading', { name: 'Single player', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Back', exact: true }).click(); // to Play
+  await page.getByRole('button', { name: 'Back', exact: true }).click(); // to the menu
   await expect(heading).toBeVisible();
-  await expect(page.locator('canvas')).toHaveCount(1);
+  await expectOneGameCanvas(page);
   failing = false;
 
   await menuNewGame(page);

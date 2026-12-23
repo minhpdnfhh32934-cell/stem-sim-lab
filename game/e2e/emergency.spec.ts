@@ -1,5 +1,15 @@
 import { expect, type Page, test } from '@playwright/test';
-import { Aim, expectDebug, lookAngles, menuContinue, shot, type Vec3 } from './support';
+import {
+  Aim,
+  continueFrom,
+  expectDebug,
+  labSave,
+  lookAngles,
+  menuContinue,
+  shot,
+  type Vec3,
+} from './support';
+import { CIRCUIT_TABLE, HUB_DOOR } from './station';
 
 // An emergency call answered in the real app (Phú 2026-11-13): 113 on the phone in the hub brings
 // the police by helicopter. It blows a hole in the ceiling over the hall, four come down the ropes,
@@ -128,5 +138,106 @@ test('114 for nothing: the firefighters find the caller, tell them off and slap 
   await shot(page, 'emergency-fire-3-slapped');
   await expect(fire).toContainText(/fire-squad (regroup|ascend)/, { timeout: 30_000 });
   await shot(page, 'emergency-fire-4-leaving');
+  expect(errors).toEqual([]);
+});
+
+// 114 with a fire in the Physics Lab (Phú 2026-12-01): they come down in the middle of the hall as
+// always, but the lab's door is kicked in — never opened — and they run in through it, put the
+// fire out, go back out and up the ropes; the door is whole again when the call is over. The player
+// stands in the lab, looking at that door (the hall behind it not drawn until the first kick).
+// Since Phase N11 the fire is on the free circuit bench in Electricity: they run in through the
+// gallery and Electricity's sliding door (e2e/station.ts); the player stands in the gallery.
+const LAB_STAND: Vec3 = [HUB_DOOR.at[0] + 3.35, 0, 0.6];
+const LAB_DOOR: Vec3 = HUB_DOOR.at;
+const BOARD = CIRCUIT_TABLE.trainer;
+/** A 0.25 W resistor of 10 Ω across 12 V (circuit-fire.spec.ts): smoke, then fire within seconds. */
+const OVERLOAD = JSON.stringify({
+  parts: [
+    {
+      id: CIRCUIT_TABLE.part('part-resistor-10-1'),
+      item: 'part-resistor-10',
+      edge: 18,
+      flip: false,
+      setting: 0,
+      broken: false,
+    },
+  ],
+  wires: [
+    [28, 21],
+    [22, 29],
+  ],
+  volts: 12,
+  burnt: false,
+});
+
+test('114 with a fire in the Physics Lab: they land in the hall, kick the lab door in, put the fire out, walk out and go', async ({
+  page,
+}) => {
+  test.setTimeout(600_000);
+  const errors = await continueFrom(
+    page,
+    labSave(LAB_STAND, LAB_DOOR, { [BOARD]: { circuit: OVERLOAD } }),
+  );
+  const aim = new Aim(page);
+  [aim.yaw, aim.pitch] = lookAngles(LAB_STAND, LAB_DOOR);
+  await expectDebug(page, 'Fire', `${BOARD} 0\\.\\d\\d`);
+  await page.keyboard.press('p');
+  await expectDebug(page, 'Phone', 'out — idle');
+  let dialled = '';
+  for (const digit of '114') {
+    await page.keyboard.press('Digit' + digit);
+    dialled += digit;
+    await expectDebug(page, 'Phone', 'out ' + dialled + ' idle');
+  }
+  await page.keyboard.press('e');
+  await expectDebug(page, 'Phone', 'out 114 talking dispatched');
+  await page.keyboard.press('q');
+  await expectDebug(page, 'Phone', 'away');
+  const text = page.locator('.debug-text');
+  const DOOR = /Doors:\s+\S*(physics-lab\/door-hub|simlab-hub\/door-physics) (\w+)( broken)?/;
+
+  // Down the ropes in the middle of the hall, as always (the ropes round its centre, 0, −3).
+  await expect(text).toContainText(/fire-squad mission [\d.]+ · lead simlab-hub/, {
+    timeout: 60_000,
+  });
+  const landed = /lead simlab-hub (-?[\d.]+), (-?[\d.]+)/.exec(await text.innerText());
+  expect(landed).not.toBeNull();
+  expect(Math.abs(Number(landed![1]))).toBeLessThan(2.5);
+  expect(Math.abs(Number(landed![2]) + 3)).toBeLessThan(2.5);
+  await shot(page, 'emergency-kick-1-door-shut');
+
+  // The leader at the lab's door, kicking it: watched every 100 ms until it is down, the pair never
+  // opened by a card (no preparing or opening on its way).
+  let kicked = false;
+  const seen = new Set<string>();
+  for (let i = 0; i < 1200; i++) {
+    const now = await text.innerText();
+    if (/m\/s kick/.test(now)) kicked = true;
+    const door = DOOR.exec(now);
+    if (door) seen.add(`${door[2]}${door[3] ?? ''}`);
+    if (door?.[3]) break;
+    await page.waitForTimeout(100);
+  }
+  expect(kicked).toBe(true);
+  expect([...seen]).toEqual(['open broken']);
+  await page.waitForTimeout(1500); // the leaves down on the floor (0.55 s; slower frames under SwiftShader)
+  await shot(page, 'emergency-kick-2-broken');
+
+  // In through it, the fire out, back out and up the ropes; the door still down meanwhile.
+  await expect(text).toContainText(/lead physics-lab/, { timeout: 30_000 });
+  await shot(page, 'emergency-kick-3-in');
+  await expect(text).toContainText(/Fire:\s+— · fire-squad/, { timeout: 90_000 });
+  await expect(text).toContainText(/fire-squad (regroup|ascend)/, { timeout: 30_000 });
+  await expect(text).toContainText(/fire-squad ascend [\d.]+ · lead simlab-hub/, {
+    timeout: 90_000,
+  });
+  expect(DOOR.exec(await text.innerText())?.[3]).toBe(' broken');
+  await shot(page, 'emergency-kick-4-climbing');
+
+  // The call over, the ceiling whole: the door whole again (standing in its open slot, then shut).
+  await expect(text).not.toContainText(/fire-squad/, { timeout: 240_000 });
+  await expect(text).not.toContainText(/door-hub open broken|door-physics open broken/);
+  await page.waitForTimeout(1600); // stood up again (1.4 s)
+  await shot(page, 'emergency-kick-5-whole');
   expect(errors).toEqual([]);
 });

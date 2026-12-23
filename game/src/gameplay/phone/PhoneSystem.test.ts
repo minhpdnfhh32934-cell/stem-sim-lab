@@ -3,6 +3,7 @@ import type { InputAction } from '../../core/config';
 import type { Game } from '../../game/Game';
 import { bootTestGame } from '../../game/testing';
 import { PHONE_ID, RING_S } from './PhoneSystem';
+import { oldPhysicsHall } from '../../game/parkedPhysics';
 
 const H = 1 / 60;
 const run = (game: Game, seconds: number) => {
@@ -17,7 +18,7 @@ const press = (game: Game, action: InputAction) => {
 };
 
 async function lab() {
-  const { game } = await bootTestGame();
+  const { game } = await bootTestGame({ content: oldPhysicsHall() });
   await game.newGame('researcher-male');
   await game.scenes.load('physics-lab');
   return game;

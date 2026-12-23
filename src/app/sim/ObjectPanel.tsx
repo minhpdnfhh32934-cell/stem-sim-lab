@@ -8,13 +8,19 @@ import { bodyActive } from './pick';
 import { sim } from './runtime';
 import { useSimStore } from './simStore';
 
-/** Live properties of the selected body (refreshed ~10 Hz). */
+/** Live properties of the selected body (refreshed ~10 Hz, and at every replayed moment). */
 export function ObjectPanel() {
   const t = useT();
   const L = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const { scene, selected, params } = useSimStore(
-    useShallow((s) => ({ scene: s.scene, selected: s.selected, params: s.params, tick: s.tick })),
+    useShallow((s) => ({
+      scene: s.scene,
+      selected: s.selected,
+      params: s.params,
+      tick: s.tick,
+      scrubTime: s.scrubTime,
+    })),
   );
   const body = scene?.bodies.find((b) => b.id === selected && bodyActive(b, params));
   const state = sim.renderState;

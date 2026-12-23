@@ -25,6 +25,34 @@ interface Forces {
   readonly r: number;
   readonly theta: number;
   readonly directions: readonly [number, number, number];
+  /** Phase N8d: each balance's zero error (N), added to what its dial reads. */
+  readonly zeros: readonly [number, number, number];
+  /** The angle α set on the protractor (rad); `alpha` is the angle the clamp really stands at. */
+  readonly alphaSet: number;
+}
+
+/**
+ * Phase N8d, what the apparatus as set up does (each input optional: absent, as it should be), as
+ * [input, default, accepts, rule]: `zero1`, `zero2`, `zero3` the balance's zero error in N (what its
+ * dial reads with nothing pulling it: its zero screw off 0); `protractorFlip` 1 the clamp's pointer
+ * was read on the other scale of the protractor, so the clamp really stands at 180° − α.
+ */
+const SETUP: readonly (readonly [string, number, (value: number) => boolean, string])[] = [
+  ['zero1', 0, (z) => Math.abs(z) <= 0.5, 'within ±0.5 N (a zero screw’s range)'],
+  ['zero2', 0, (z) => Math.abs(z) <= 0.5, 'within ±0.5 N (a zero screw’s range)'],
+  ['zero3', 0, (z) => Math.abs(z) <= 0.5, 'within ±0.5 N (a zero screw’s range)'],
+  ['protractorFlip', 0, (x) => x === 0 || x === 1, '0 (read on the right scale) or 1 (the other)'],
+];
+
+/** A setup input's value, its default when absent; refused with its reason when not accepted. */
+function setup(inputs: Readonly<Record<string, number>>, id: string): number {
+  const entry = SETUP.find((e) => e[0] === id);
+  if (!entry) throw new Error(`Concurrent forces setup input "${id}" is unknown`);
+  const [, fallback, accepts, rule] = entry;
+  const value = inputs[id] ?? fallback;
+  if (!accepts(value))
+    throw new Error(`Concurrent forces input "${id}" must be ${rule}, got ${value}`);
+  return value;
 }
 
 const DOMAIN: readonly (readonly [string, (value: number) => boolean, string])[] = [
@@ -46,7 +74,9 @@ function forces(inputs: Readonly<Record<string, number>>): Forces {
   }
   const f1 = inputs.force1 ?? NaN;
   const f2 = inputs.force2 ?? NaN;
-  const alpha = (inputs.angle ?? NaN) * DEG;
+  const alphaSet = (inputs.angle ?? NaN) * DEG;
+  // The other scale of the protractor reads the supplement: the clamp stands at 180° − α.
+  const alpha = setup(inputs, 'protractorFlip') === 1 ? Math.PI - alphaSet : alphaSet;
   const x = f1 + f2 * Math.cos(alpha);
   const y = f2 * Math.sin(alpha);
   const r = Math.hypot(x, y);
@@ -68,6 +98,8 @@ function forces(inputs: Readonly<Record<string, number>>): Forces {
     r,
     theta,
     directions: [0, alpha, theta + Math.PI],
+    zeros: [setup(inputs, 'zero1'), setup(inputs, 'zero2'), setup(inputs, 'zero3')],
+    alphaSet,
   };
 }
 
@@ -85,12 +117,14 @@ function derive(state: Float64Array, f: Forces, t: number): void {
   const at = [f.f1, f.f2, f.r];
   [READING1, READING2, READING3].forEach((slot, i) => {
     const direction = f.directions[i] ?? 0;
-    state[slot] = (at[i] ?? NaN) - f.k * u * Math.cos(direction - towards);
+    // A balance off zero reads its zero error on top of its force (the force itself is not changed).
+    state[slot] = (at[i] ?? NaN) - f.k * u * Math.cos(direction - towards) + (f.zeros[i] ?? 0);
   });
   state[RESULTANT] = f.r;
   state[RESULTANT_ANGLE] = f.theta / DEG;
   state[RESULTANT_SQUARED] = (state[READING3] ?? NaN) ** 2;
-  state[COS_ANGLE] = Math.cos(f.alpha);
+  // cos α is the angle set on the protractor, which is what the student plots against.
+  state[COS_ANGLE] = Math.cos(f.alphaSet);
 }
 
 /**
@@ -110,12 +144,29 @@ function derive(state: Float64Array, f: Forces, t: number): void {
  * run ends after `duration` s. Strings and ring weightless, the board frictionless at rest, the
  * balances ideal springs. A resultant past the third balance's 10 N is refused.
  *
+ * Phase N8d, setup inputs (absent: as it should be; `SETUP`): `zero1`–`zero3`, a balance not zeroed
+ * reads its zero error on top of its force (balance 3: F3 = R + z3; the pulls themselves are those
+ * set, so the theory is unchanged and the reading differs from it); `protractorFlip` 1, the clamp's
+ * angle read on the other scale: the ring is really pulled at 180° − α, so R, θ and the settling
+ * are those of that angle (the theory is the physics of the setup as it stands) while cos α, what
+ * the student plots against, is that of the angle set — F3² against it has a negative slope.
+ *
  * Variables: `clock` t (s), `offset` u (m), `reading1`, `reading2`, `reading3` (N), `resultant` R
  * and `resultantAngle` θ (° from F1), `resultantSquared` F3² (N²), `cosAngle` cos α.
  */
 export const concurrentForcesModel: SimulationModel = {
   id: 'statics.concurrent-forces',
-  inputs: ['force1', 'force2', 'angle', 'stiffness', 'settleFrequency', 'startOffset', 'duration'],
+  inputs: [
+    'force1',
+    'force2',
+    'angle',
+    'stiffness',
+    'settleFrequency',
+    'startOffset',
+    'duration',
+    // Phase N8d setup inputs, each optional (absent: as it should be): zero1, zero2, zero3,
+    // protractorFlip (SETUP).
+  ],
   variables: [
     'clock',
     'offset',
@@ -161,7 +212,7 @@ export const concurrentForcesModel: SimulationModel = {
       resultant: f.r,
       resultantAngle: f.theta / DEG,
       resultantSquared: f.r * f.r,
-      cosAngle: Math.cos(f.alpha),
+      cosAngle: Math.cos(f.alphaSet),
       squaresSum: f.f1 * f.f1 + f.f2 * f.f2,
       productTwice: 2 * f.f1 * f.f2,
     };

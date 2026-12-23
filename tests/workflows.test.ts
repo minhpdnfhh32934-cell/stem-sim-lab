@@ -17,7 +17,7 @@ import { resolve } from 'node:path';
 import process from 'node:process';
 import { afterAll, describe, expect, it } from 'vitest';
 import { signedMessageV2 } from '../scripts/release/manifest-message.mjs';
-import { check, type AllowEntry } from '../scripts/ci/npm-audit.mjs';
+import { check, vulnerabilitiesOf, type AllowEntry } from '../scripts/ci/npm-audit.mjs';
 
 /**
  * Supply-chain and release-integrity rules for the GitHub workflows (audit SEC-01 / SEC-05,
@@ -562,6 +562,15 @@ describe('dependency checks', () => {
     };
     expect(check(other, sample).blocking.map((a) => a.id)).toEqual(['GHSA-aaaa-bbbb-cccc']);
     expect(check(other, sample).stale).toEqual(['GHSA-fc5q-39xc-vjpf']);
+  });
+
+  it('npm audit: a folder whose audit gave no report fails, never counts as clean', () => {
+    expect(vulnerabilitiesOf({ vulnerabilities: {} })).toEqual({});
+    expect(vulnerabilitiesOf({ error: { code: 'ENOLOCK' } })).toBeNull();
+    expect(vulnerabilitiesOf({ error: { code: 'E503' }, vulnerabilities: {} })).toBeNull();
+    expect(vulnerabilitiesOf({})).toBeNull();
+    expect(vulnerabilitiesOf(null)).toBeNull();
+    expect(vulnerabilitiesOf({ vulnerabilities: [] })).toBeNull();
   });
 
   it('fail cargo audit on any unsound or yanked crate except the reviewed Linux-only notices', () => {

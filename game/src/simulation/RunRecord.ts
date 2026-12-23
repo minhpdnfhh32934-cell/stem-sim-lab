@@ -28,6 +28,12 @@ interface RecordedRun extends RunData {
   readonly sessionId: string;
   /** Its number at that station: run #1, #2, … */
   readonly sequence: number;
+  /**
+   * Adjustments that were off when it ran (setup step ids, Phase N D5): frozen with it, shown with
+   * it, exported. Its values are those of an adjusted apparatus where the model has no such input;
+   * Phase N8b: an adjustment that shifts an input (`adjust.shifts`) ran as the apparatus stood.
+   */
+  readonly flags: readonly string[];
 }
 
 /**
@@ -64,6 +70,7 @@ export function recordRun(run: ExperimentRuntime, sessionId: string, sequence: n
     runId: run.runId,
     sessionId,
     sequence,
+    flags: Object.freeze([...run.flags]),
     definition: run.definition,
     time: run.time,
     inputs: frozen(run.inputs),
@@ -86,4 +93,18 @@ export function recordRun(run: ExperimentRuntime, sessionId: string, sequence: n
   }
   if (run.status === 'stopped') return Object.freeze({ ...base, status: 'stopped', results: null });
   throw new Error(`Run ${run.runId} has not ended (${run.status})`);
+}
+
+/**
+ * The record with `flags` noted on it too (Phase N D2: what a launcher saw of its ball's landing,
+ * known only once the ball is down, which can be after the model's flight has ended). Its data —
+ * inputs, results, theory, samples — is the same frozen data; only the flags grow, each kept once,
+ * in the order noted. The record itself unless a flag is new.
+ */
+export function withFlags(record: RunRecord, flags: readonly string[]): RunRecord {
+  const added = flags.filter(
+    (flag, i) => !record.flags.includes(flag) && flags.indexOf(flag) === i,
+  );
+  if (added.length === 0) return record;
+  return Object.freeze({ ...record, flags: Object.freeze([...record.flags, ...added]) });
 }

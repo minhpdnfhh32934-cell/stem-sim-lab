@@ -131,7 +131,7 @@ Nút thùng rác **Xóa cuộc trò chuyện** xóa ngay, rồi hiện thông b�
   Mô hình được lưu trên máy, mở lại app không phải tải lại. Khi Gemma đang trả lời, hãy để cửa sổ
   app hiện trên màn hình (thu nhỏ cửa sổ có thể làm máy tạm dừng GPU).
 - **Chọn card đồ họa (GPU) cho Gemma** (bản desktop trên Windows): máy có cả card tích hợp và card
-  rời (ví dụ laptop chơi game) thì vào Cài đặt → GPU cho Gemma → **Card đồ họa (GPU) chạy Gemma** để
+  rời (ví dụ laptop chơi game) thì vào Cài đặt → GPU cho Gemma → **Card đồ họa (GPU) của SimLab** để
   chọn.
   Card rời (thường có nhãn "Nên dùng cho Gemma") chạy nhanh hơn nhiều nhưng tốn pin hơn; card được
   chọn chạy cả phần hiển thị của app. Đổi card xong phải **mở lại app** (có nút **Mở lại ngay**);
@@ -309,10 +309,12 @@ Với mỗi chủ đề Vật lý, mở thẻ **Thử thách** ở bảng dướ
   máy đặt "giảm chuyển động").
 - **Gợi ý từng bước**: khi bạn nhập đề bài, thẻ **Lời giải** ẩn đáp số để bạn tự giải trước: bấm
   **Gợi ý 1**, **Gợi ý 2**… đến **Lời giải đầy đủ**, hoặc **Xem lời giải ngay** để đối chiếu.
-- **Tiến độ và huy hiệu**: mở một chủ đề (môn nào cũng vậy) là có dấu ✓ **Đã học** trong Thư viện.
+- **Tiến độ và huy hiệu**: mở một chủ đề (môn nào cũng vậy) là có dấu ✓ **Đã mở** trong Thư viện.
   Chủ đề Vật lí còn việc thì có thêm số nhỏ như "1/3" (di chuột vào để xem còn Dự đoán trước hay
   thử thách nào); làm xong hết (đã mở, đã dự đoán, đã làm mọi thử thách) thì dấu ✓ đổi thành biểu
-  tượng **Hoàn thành**. Mỗi chương có số "đã học/tổng". Huy hiệu hiện ở trang "Hôm nay học gì?".
+  tượng **Hoàn thành**. Mỗi chương có số "đã mở/tổng". Huy hiệu (đã dự đoán ở 5 chủ đề, xong thử
+  thách đầu tiên, xong mọi thử thách của một chương) hiện ở trang "Hôm nay học gì?"; chỉ mở chủ đề
+  thì không có huy hiệu.
   Không có chuỗi ngày hay bảng xếp hạng. Tiến độ chỉ lưu trên máy này.
 - **Nhắc nghỉ mắt**: sau khoảng 45 phút dùng liên tục, app hiện một lời nhắc nhỏ (không chặn màn
   hình). Nghỉ từ 5 phút trở lên thì đếm lại từ đầu.
@@ -388,6 +390,9 @@ hiện. Cài đặt, tiến độ và lựa chọn 3D/2D đã lưu vẫn đượ
 - **Giữa:** khi chưa mở chủ đề là trang "Hôm nay học gì?". Khi mở một chủ đề là khung mô phỏng và
   thanh công cụ nổi; bên dưới là thanh thời gian (chạy, dừng, từng bước, đặt lại, tua, tốc độ). Chủ
   đề Hóa học, Sinh học (và bài Hoạ âm của Vật lý) có nút điều khiển riêng ngay trên khung mô phỏng.
+  Bài có nhiều mô phỏng (ví dụ Rơi tự do) có thêm **một hàng nút phía trên khung mô phỏng**: mỗi nút
+  mở một mô phỏng của bài, nút có huy hiệu là mô phỏng đã làm xong dự đoán và thử thách. Ô tìm chủ
+  đề và Ctrl+K cũng tìm ra từng mô phỏng (gõ "cổng quang", "thước rơi").
 - **Dưới:** Đồ thị, Lời giải, Thử thách, Số liệu (chế độ Nâng cao). Chủ đề Hóa học, Sinh học hiện
   bảng hoặc đồ thị riêng của chủ đề ở đây.
 - **Cột phải (Thuộc tính):** nút Cơ bản/Nâng cao, bài Science Studio của chủ đề (nếu có), vật đang
@@ -618,6 +623,17 @@ huấn luyện AI**; nếu tài khoản có tùy chọn "Zero Data Retention", n
 
 ## An toàn và quyền riêng tư
 
+**Điều khiển bằng tay qua camera (chỉ trên Windows).** Trong bài vật lý có vật kéo được, nút "Dùng
+tay (camera)" trên thanh công cụ của khung mô phỏng bật camera. Đưa tay tới vật đến khi
+có vòng nét đứt quanh vật, nắm tay lại (hoặc chụm ngón cái và ngón trỏ) để cầm, giữ tay nắm rồi di
+chuyển để kéo, xòe tay để thả. Khung nét đứt trong hình camera là vùng ứng với cả khung mô phỏng; dùng hai tay thì mỗi tay có một khung riêng. Khi camera bật, góc dưới bên phải có dấu
+"Camera đang bật", nút "Tắt camera" và hình camera nhỏ lật như gương. Camera tắt khi bấm nút đó, khi
+rời bài, khi chuyển sang chế độ 3D, hoặc khi cửa sổ bị thu nhỏ. Hình chỉ được đổi thành tọa độ các
+khớp tay ngay trên máy rồi bỏ đi; SimLab không lưu và không gửi hình, video hay tọa độ, và chặn số
+liệu thống kê mà thư viện MediaPipe định gửi về Google. Tính năng này không phải AI trò chuyện và mở
+cho mọi người dùng. Kéo vật bằng tay cũng như bằng chuột: Thẻ Khoa học ghi "Đã có can thiệp". SimLab 3D
+cũng chơi được bằng tay (mục "Trò chơi SimLab 3D"), với cùng các quy định về camera; đóng trò chơi thì camera tắt.
+
 **Lần đầu mở app** sẽ có câu hỏi **"Trước khi bắt đầu"**:
 
 - Đánh dấu "Tôi đã đọc… và đồng ý", bấm **Tôi đủ 18 tuổi — bật AI**. Nếu bấm **Tôi chưa đủ 18
@@ -786,9 +802,18 @@ Từng bài:
 Trong Virtual Lab, cột trái có nút **SimLab 3D** (ngay dưới nút Science Studio). Nút này mở một
 phòng thí nghiệm 3D, em nhìn qua mắt người chơi:
 
-- Em vào phòng chuẩn bị, đọc nội quy, mặc đồ bảo hộ và rửa tay, rồi mới vào phòng Vật lý.
-- Trong phòng Vật lý, em làm các thí nghiệm rơi tự do, ném xiên, con lắc và lò xo. Sau mỗi lần chạy, em xem số đo đặt cạnh kết quả lý thuyết.
-- Đi lại bằng W A S D, nhìn quanh bằng chuột. Bảng "Điều khiển" trong menu của trò chơi ghi đủ các phím.
+- Em vào phòng chuẩn bị, đọc nội quy, mặc đồ bảo hộ và rửa tay, rồi mới vào các phòng thí nghiệm.
+- Khu Vật lý là một hành lang dẫn vào các phòng theo mảng kiến thức: Động học, Động lực học, Năng lượng & Động lượng, Chất lưu, Nhiệt & Chất khí, Dao động & Sóng, Quang học, Điện học, Từ trường và Vật lí hạt nhân. Mỗi thí nghiệm có một bàn riêng: em lấy từng bộ phận, lắp vào chỗ của nó rồi tự chạy, sau đó xem số đo đặt cạnh kết quả lý thuyết.
+- Một số thí nghiệm bắt đầu bằng cách giữ chuột trái và kéo một bộ phận (con lắc, lò xo…).
+- Đi lại bằng W A S D (tự chạy; giữ Shift để đi chậm), nhìn quanh bằng chuột. Bảng "Điều khiển" trong menu của trò chơi ghi đủ các phím.
+- **Chơi bằng tay qua camera (chỉ trên Windows):** đang chơi thì bấm Esc, chọn **Chơi bằng tay (camera)**, cho phép camera, rồi bấm **Tiếp tục chơi**. Ngồi sao cho camera thấy vai và cả bàn tay. Một tay là đủ:
+  - Giơ **ngón trỏ** để đi tới. Tính từ chỗ vừa giơ ngón: đưa tay chéo lên trái hoặc phải để vừa đi vừa rẽ, sang hẳn một bên để xoay tại chỗ, lên thẳng để chạy. Hạ tay thấp hơn vẫn đi tới. Muốn dừng thì hạ tay cho lòng bàn tay ra khỏi mép dưới của khung hình.
+  - Giơ **ngón trỏ và ngón giữa thành chữ V** để lùi. Tính từ chỗ vừa giơ V: giữ tay ở giữa để lùi thẳng, đưa tay sang hẳn một bên để xoay tại chỗ, chéo lên để vừa lùi vừa rẽ. Lùi không chạy.
+  - **Xòe tay** rồi di chuyển để nhìn quanh. Muốn nhìn lên hay xuống thì giơ tay lên xong, dừng một nhịp rồi mới đưa. Muốn quay thêm thì hạ thẳng tay xuống hẳn, rồi giơ lên ở chỗ cũ và xòe lại.
+  - **Nắm tay** là một lần bấm phím E: cầm, mở cửa, bấm nút. Muốn bấm lần nữa thì xòe tay ra nửa giây rồi nắm lại. Đang cầm đồ thì nắm rồi mở tay để đặt xuống.
+  - **Vung nắm tay (thử nghiệm):** tay vẫn nắm mà đẩy mạnh tới trước thì ném vật đang cầm, vung sang trái hay phải thì đổi ô đồ, vung nhanh lên thì nhảy. Đưa tay về chỗ cũ không tính là vung ngược lại. Phần này còn hay bỏ sót, nhất là trên máy chậm; phím và chuột luôn dùng được.
+  - Khi một bảng đang mở (bàn thí nghiệm, túi đồ, máy tính, hội thoại…), bàn tay là con trỏ: nắm tay để bấm, xòe tay để thả, nắm rồi kéo lên xuống để cuộn; lúc đó tay không làm nhân vật đi hay nhìn. Rót, mở túi đồ và kéo bộ phận của dụng cụ thí nghiệm vẫn dùng phím và chuột. Tắt camera bằng nút ở góc dưới bên phải (bấm Esc để hiện chuột) hoặc **Thôi dùng tay**.
+  - Lần đầu bật camera mỗi khi mở SimLab, góc dưới bên phải có phần **làm quen** ngắn: em lần lượt giơ ngón trỏ, giơ ngón trỏ và ngón giữa thành chữ V, xòe tay, nắm tay, rồi hạ tay ra khỏi khung hình. Giữ yên mỗi dáng khoảng nửa giây là qua bước. Lúc này nhân vật đứng yên. Đã quen thì bấm **Bỏ qua**; muốn tập lại thì bấm **Làm quen lại**.
 - Bấm **Về SimLab** trong menu chính của trò chơi để quay lại (đang chơi: Esc → **Về màn hình chính** → **Về SimLab**). Lượt chơi được lưu trên máy này.
 
 **Chơi chung trong cùng mạng (LAN):** bấm **Chơi** → **Chơi nhiều người**. Một máy tạo phòng; các máy
@@ -808,7 +833,7 @@ Giới hạn hiện tại:
 
 - Nội dung khoa học trong trò chơi đang chờ giáo viên duyệt.
 - Chơi chung chỉ trong cùng mạng LAN, chưa chơi qua Internet.
-- Không có mức đồ hoạ Ultra, trò chuyện bằng giọng hay khuôn mặt từ ảnh.
+- Không có trò chuyện bằng giọng hay khuôn mặt từ ảnh; mức đồ họa Cao không có ảnh chụp bề mặt thật.
 
 ## Lưu, mở, xuất và lịch sử
 
@@ -865,8 +890,11 @@ tên lên/xuống để chuyển trang). Mỗi trang gồm vài ô nhỏ.
   Windows để thế nào, chỉ còn mờ dần khi đổi màn hình và ở màn mở đầu; "Đầy đủ" giữ chúng dù Windows
   đặt giảm); khôi phục bố cục.
 - **Mô phỏng & hiệu năng:** chất lượng hiển thị (Tự động / Thấp / Trung bình / Cao, nút Đo lại — chỉ
-  ảnh hưởng hình ảnh, không ảnh hưởng số liệu); g mặc định (9,80665 / 9,81 / 9,8 / 10 m/s², chỉ dùng
+  ảnh hưởng hình ảnh, không ảnh hưởng số liệu), tên card đồ họa đang vẽ (bản Windows có nút **Chọn card
+  đồ họa**); g mặc định (9,80665 / 9,81 / 9,8 / 10 m/s², chỉ dùng
   khi đề không cho g).
+- **Camera và cử chỉ:** cách dùng tay; chọn camera (camera mặc định hoặc camera rời cắm thêm, nút
+  Tìm lại camera); hiện hay ẩn hình camera nhỏ; độ nhạy (càng cao thì tay đi ít mà vật đi xa).
 - **Phím tắt:** danh sách đầy đủ.
 - **Kết nối AI:** ô "Nhà cung cấp và khóa API" (Gemini khuyên dùng, Claude, Groq miễn phí hoặc tắt;
   hướng dẫn lấy khóa; mô hình; nút Kiểm tra key), ô "Thời gian chờ và giới hạn mỗi ngày" và ô "Dự

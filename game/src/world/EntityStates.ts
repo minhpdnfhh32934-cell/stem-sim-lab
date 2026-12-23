@@ -20,6 +20,9 @@ export class EntityStates {
 
   set(entityId: string, key: string, value: EntityStateValue): void {
     const states = this.state.world.entityStates;
+    // A name every object carries ("__proto__", "constructor") is no entity: written to, it would
+    // change every object of the page.
+    if (entityId in Object.prototype) return;
     const entry = (states[entityId] ??= {});
     if (entry[key] === value) return;
     entry[key] = value;

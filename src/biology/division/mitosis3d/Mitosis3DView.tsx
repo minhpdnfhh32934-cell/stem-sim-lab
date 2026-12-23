@@ -21,7 +21,7 @@ import { effectiveTier, usePerfStore, useTierConfig } from '@/perf/perfStore';
 import { prefersReducedMotion } from '@/ui/three/availability';
 import { measureInsets } from '@/ui/three/insets';
 import { LabelLayer } from '@/ui/three/labelLayer';
-import { usePlayback } from '@/ui/three/loop';
+import { usePlayback, shownTime } from '@/ui/three/loop';
 import { quality3d } from '@/ui/three/quality3d';
 import { webglRenderer, type RendererFactory, type RendererLike } from '@/ui/three/renderer';
 import { ThreeHost, useThreeHost, type QualityInEffect } from '@/ui/three/useThreeHost';
@@ -133,7 +133,7 @@ function goToStage(tl: Timeline, index: number) {
  */
 function StageStrip({ tl }: { tl: Timeline }) {
   const Lz = useLocalized();
-  const t = useMitosis3D((s) => s.t);
+  const t = useMitosis3D(shownTime);
   const current = tl.stageAt(t).index;
   return (
     <div className="m3d__stages" role="group" aria-label={Lz(L('Các kì', 'Stages'))}>
@@ -589,7 +589,9 @@ export function Mitosis3DView({
       accents: quality.accents,
     });
     sceneRef.current = { scene: ms, tl };
-    h.setScene(ms.scene);
+    h.setScene(ms.scene, () => {
+      ms.dispose();
+    });
     const ui = useMitosis3D.getState();
     ms.update(stateFor(tl, ui.t));
     ms.setSelection(ui.selected);
@@ -623,7 +625,6 @@ export function Mitosis3DView({
         sceneRef.current = null;
         h.setScene(null);
       }
-      ms.dispose();
     };
     // createRenderer: a new renderer (tests) needs a new scene too. frameCamera and refit only
     // read refs.

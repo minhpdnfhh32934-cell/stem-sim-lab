@@ -51,7 +51,8 @@ export const useBuiltinStore = create<BuiltinState>()((set, get) => {
     try {
       await work();
     } catch (e) {
-      set({ error: message(e) });
+      // Stopped while it was starting (the learner stopped it, or opened the game): no fault.
+      if (toAiError(e).code !== 'cancelled') set({ error: message(e) });
     } finally {
       set({ busy: null });
       await get().refresh();

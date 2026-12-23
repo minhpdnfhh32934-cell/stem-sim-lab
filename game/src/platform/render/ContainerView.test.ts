@@ -346,7 +346,7 @@ describe('ContainerViews', () => {
     views.dispose();
   });
 
-  it('Ultra: the meniscus and ripples where a stream falls in, dying away; other levels unchanged', () => {
+  it('High: the meniscus and ripples where a stream falls in, dying away; other levels unchanged', () => {
     const pouring: ContainerDefinition = {
       ...beaker,
       pour: {
@@ -373,7 +373,7 @@ describe('ContainerViews', () => {
       sheen.onBeforeCompile(shader as never, {} as never);
       return shader;
     };
-    // Below Ultra: no define, nothing drawn differently.
+    // Below High: no define, nothing drawn differently.
     expect(sheen.defines ?? {}).not.toHaveProperty('LIQUID_DETAIL');
     views.setDetail(true);
     expect(sheen.defines).toHaveProperty('LIQUID_DETAIL');

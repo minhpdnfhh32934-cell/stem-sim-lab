@@ -37,6 +37,25 @@ export function ellipticK(k: number): number {
   return Math.PI / (2 * a);
 }
 
+/**
+ * Phase N8b: the angle (rad) at which the bob cuts the light gate's beam — the gate standing
+ * `gateOffset` m aside of straight under the pivot, at the lowest point's height — or NaN when it
+ * times nothing: its lead not plugged in (`gateLead` 0) or the gate farther aside than the string
+ * is long. 0 for a gate under the pivot (each absent: as it should be).
+ */
+export function gateAngle(inputs: Readonly<Record<string, number>>): number {
+  if ((inputs.gateLead ?? 1) === 0) return NaN;
+  const ratio = (inputs.gateOffset ?? 0) / (inputs.length ?? 1);
+  return Math.abs(ratio) < 1 ? Math.asin(ratio) : NaN;
+}
+
+/**
+ * The angle (rad) the bob is really let go at: `angle` as read on the protractor plus the
+ * protractor's zero offset (Phase N8b, `angleOffset` °: its 0 off the hanging string; absent 0).
+ */
+export const releaseAngle = (inputs: Readonly<Record<string, number>>) =>
+  ((inputs.angle ?? 0) + (inputs.angleOffset ?? 0)) * DEG;
+
 /** sin²(θmax/2) for a release at θ₀ (rad) with angular velocity ω₀, from energy conservation. */
 const halfAmplitudeSin2 = (theta0: number, omega0: number, c: number) =>
   Math.sin(theta0 / 2) ** 2 + (omega0 * omega0) / (4 * c);
@@ -89,9 +108,21 @@ function derive(state: Float64Array, inputs: Readonly<Record<string, number>>): 
  * a crossing and ω'' ≈ 0 at a turning point. The period is timed between zero crossings (each
  * a half period apart); the run ends exactly at the turning point that completes
  * PENDULUM_OSCILLATIONS oscillations (the last step is shortened to it).
+ *
+ * Phase N8b, the apparatus as the hand set it up (each absent: as it should be). The protractor
+ * not zeroed (`angleOffset`, °: its 0 that far off the hanging string, + towards +x): the bob drawn
+ * to θ₀ read on it is let go at θ₀ + the offset, the swing (and its theory) from there. The light
+ * gate: it stands
+ * `gateOffset` m aside of straight under the pivot, so the bob cuts its beam at θ_g = asin(x/L)
+ * — the half swings it times alternate long and short, and the period worked out from an odd
+ * number of them is off (the theory's period is the swing's own); its lead not plugged in
+ * (`gateLead` 0), or standing farther aside than the swing reaches, it times nothing: the period
+ * stays 0 (unknown).
  */
 export const pendulumModel: SimulationModel = {
   id: 'mechanics.pendulum',
+  // Phase N8b setup inputs, each optional (absent: as it should be): `angleOffset`, `gateOffset`,
+  // `gateLead`.
   inputs: ['length', 'angle', 'gravity', 'mass', 'omega0'],
   variables: [
     'theta',
@@ -115,7 +146,7 @@ export const pendulumModel: SimulationModel = {
 
   init(inputs, state) {
     state.fill(0);
-    state[THETA] = (inputs.angle ?? 0) * DEG;
+    state[THETA] = releaseAngle(inputs);
     state[OMEGA] = inputs.omega0 ?? 0;
     derive(state, inputs);
   },
@@ -139,10 +170,14 @@ export const pendulumModel: SimulationModel = {
         rk4(thetaA, omegaA, c, h, next);
       }
     }
-    // A zero crossing (θ changes sign); consecutive ones are half a period apart.
+    // The beam cut (θ passes the gate's angle; under the pivot, θ changes sign): consecutive cuts
+    // are half a period apart only for a gate under the pivot (Phase N8b: aside, they alternate).
     const thetaB = next[0] ?? 0;
-    if ((thetaA > 0 && thetaB <= 0) || (thetaA < 0 && thetaB >= 0)) {
-      const crossing = t0 + (h * thetaA) / (thetaA - thetaB);
+    const gate = gateAngle(inputs);
+    const a = thetaA - gate;
+    const b = thetaB - gate;
+    if ((a > 0 && b <= 0) || (a < 0 && b >= 0)) {
+      const crossing = t0 + (h * a) / (a - b);
       const count = (state[CROSSINGS] ?? 0) + 1;
       state[CROSSINGS] = count;
       if (count === 1) state[FIRST_CROSSING] = crossing;
@@ -163,7 +198,7 @@ export const pendulumModel: SimulationModel = {
     const g = inputs.gravity ?? 0;
     const mass = inputs.mass ?? 0;
     const c = g / length;
-    const s2 = halfAmplitudeSin2((inputs.angle ?? 0) * DEG, inputs.omega0 ?? 0, c);
+    const s2 = halfAmplitudeSin2(releaseAngle(inputs), inputs.omega0 ?? 0, c);
     const k = Math.sqrt(Math.min(1, s2)); // k = sin(θmax/2); at 1 it swings over the top
     return {
       smallAnglePeriod: 2 * Math.PI * Math.sqrt(length / g),

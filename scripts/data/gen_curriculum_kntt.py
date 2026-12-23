@@ -465,7 +465,7 @@ COUNT_NOTES = [
 PLACEMENTS = [
     ("uniformMotion", "VL10", [4, 5, 7], "Tên Bài 4–5: độ dịch chuyển, quãng đường, tốc độ, vận tốc; Tên Bài 7: đồ thị độ dịch chuyển – thời gian (cảnh vẽ đồ thị tọa độ – thời gian)."),
     ("uniformAcceleration", "VL10", [8, 9], "Tên Bài 8–9: gia tốc và chuyển động thẳng biến đổi đều."),
-    ("freeFall", "VL10", [10], "Tên Bài 10: sự rơi tự do."),
+    ("freeFall", "VL10", [10, 11], "Tên Bài 10: sự rơi tự do; Tên Bài 11: thực hành đo gia tốc rơi tự do (mô phỏng con trong cùng bài: trụ thép rơi qua cổng quang, g tính từ số chỉ của đồng hồ). Mô phỏng con \"Thước rơi và thời gian phản xạ\" là ứng dụng thêm của s = ½gt², không có tên bài nào nêu: nhờ giáo viên xác nhận."),
     ("horizontalProjectile", "VL10", [12], "Tên Bài 12: chuyển động ném."),
     ("obliqueProjectile", "VL10", [12], "Tên Bài 12: chuyển động ném."),
     ("forceComposition", "VL10", [13], "Tên Bài 13: tổng hợp và phân tích lực, cân bằng lực (cảnh có 2–3 lực đồng quy, hợp lực, hai thành phần theo trục, vòng đứng yên khi hợp lực bằng 0)."),

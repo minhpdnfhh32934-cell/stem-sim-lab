@@ -68,6 +68,22 @@ function distanceAfter(inputs: Record<string, number>, t: number): number {
 }
 
 describe('inclined plane bench model', () => {
+  it('assembled by hand: the support, the strip, the release stop and the block drawn only once fitted', () => {
+    const { rig, named } = build();
+    const fitted = new Set<string>();
+    const byHand: BenchPose = {
+      ...pose('configured', { angle: 30, surface: 3, mass: 0.5, length: 1 }),
+      piece: (id) => ({ fitted: fitted.has(id), slide: 0, turn: 0 }),
+    };
+    const parts = ['support', 'strip', 'release-stop', 'block'];
+    rig.pose(byHand, 1 / 60);
+    for (const name of parts) expect(named(name).visible, name).toBe(false);
+    for (const id of ['support', 'strip', 'stop', 'block']) fitted.add(id);
+    rig.pose(byHand, 1 / 60);
+    for (const name of parts) expect(named(name).visible, name).toBe(true);
+    expect(named('ramp').visible).toBe(true); // the ramp is the apparatus itself
+  });
+
   it('reads only what the incline model outputs', () => {
     expect(inclineRamp.reads).toEqual(['distance']);
     for (const v of inclineRamp.reads!) expect(inclineModel.variables).toContain(v);

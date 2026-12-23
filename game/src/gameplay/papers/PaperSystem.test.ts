@@ -95,6 +95,7 @@ describe('the hub teacher’s tests (PaperSystem, Phase Y-5)', () => {
     // Taken: the hand reaches it, and as it grips, the paper is in the bag (chosen in the hotbar).
     takeIt(game);
     expect(game.npcs.say?.text).toMatch(/^Here you are/);
+    expect(game.npcs.script?.personal).toBe(false); // heard by a LAN room
     game.npcs.advance();
     expect(view.paper).toBe('none');
     expect(game.npcs.mode('teacher')).toBe('day');
@@ -162,6 +163,7 @@ describe('the hub teacher’s tests (PaperSystem, Phase Y-5)', () => {
     expect(game.npcs.say?.text).toBe(
       "You scored 10 out of 10. I've written on the sheet what went well and what to work on.",
     );
+    expect(game.npcs.script?.personal).toBe(true); // the mark: never sent to a LAN room
     game.npcs.advance();
     expect(game.inventory.holds('paper-1')).toBe(true);
     // Marked, no answer changes any more; the sheet's grade is the same.

@@ -2,34 +2,57 @@ import { expect, type Page, test } from '@playwright/test';
 import {
   Aim,
   approach,
-  AT_DESK,
-  AT_MONITOR,
   continueFrom,
-  dial,
   expectDebug,
   expectStation,
   exportRun,
   freeMouse,
   labSave,
   openResults,
-  PROJECTILE_TARGETS as T,
   projectileTheory,
-  RANGE,
   use,
+  type Vec3,
   menuNewGame,
   menuContinue,
 } from './support';
+import {
+  dragLauncher,
+  LAUNCHER_HAND,
+  LAUNCHER_TAPE,
+  launcherStates,
+  loadBall,
+  pullCord,
+} from './byHand';
+import { LAUNCHER as PAD } from './station';
 
 // Phase P2b in the real app: ended runs are kept in the browser's run history (IndexedDB, its
 // own database, apart from the save in localStorage). Two projectile runs survive a reload and
 // Continue — listed once each, compared with their own theory, exported to the same CSV — a new
 // run is numbered after them, and New game keeps them. With the history store failing, the run
-// is reported as not kept and the completion is still saved. Rendering is software WebGL.
+// is reported as not kept and the completion is still saved. Since Phase N3 the launcher is worked
+// by hand, from a save of it assembled by hand (byHand.ts: no desk, so this outlives the desks,
+// N4–N6): the tape on its foot and the camera at its side (every reading and graph offered, as the
+// desk's monitor showed them), a ball from the cart in it; θ dragged on the barrel, RUN the cord
+// pulled, the next run a ball from the cart loaded (that discards the finished run: RESET by
+// hand), the results read on the tape. Since Phase N11 the launcher is on its launch pad in
+// Kinematics (e2e/station.ts).
 
-const RANGE_SAVE = labSave([AT_DESK.x, 0, AT_DESK.z], T.dialVelocity, {
-  [`${RANGE}/launcher`]: { loaded: `${RANGE}/ball-2` },
-});
-const LAUNCHER = `${RANGE}/launcher`;
+const LAUNCHER = PAD.id;
+/** Before the launcher assembled by hand, ball-2 in it, v₀ 8 m/s, θ 45°, Earth, d 0.01 m. */
+const RANGE_SAVE = labSave(
+  [LAUNCHER_HAND.stand.x, 0, LAUNCHER_HAND.stand.z],
+  LAUNCHER_HAND.launcher,
+  launcherStates({ camera: true }),
+);
+/** The cart's other two balls (ball-2 between them), as their grab points. */
+const CART_BALL_1 = { id: PAD.piece('ball-1'), at: LAUNCHER_HAND.balls[0] as Vec3 };
+const CART_BALL_3 = { id: PAD.piece('ball-3'), at: LAUNCHER_HAND.balls[2] as Vec3 };
+
+/** Reads the launcher's results: on the tape hooked on its foot, from before it. */
+async function rangeResults(page: Page, aim: Aim) {
+  await approach(page, aim, LAUNCHER_HAND.stand.x, LAUNCHER_HAND.stand.z);
+  return openResults(page, aim, LAUNCHER_HAND.tape, LAUNCHER_TAPE);
+}
 
 /** What the run history database holds now, read by the page itself (not the game's memory). */
 const storedRuns = (page: Page) =>
@@ -78,19 +101,21 @@ test('two runs survive a reload: listed once, compared, exported the same; numbe
   const first = projectileTheory(8, 45, 9.81);
   const second = projectileTheory(8, 30, 9.81);
 
-  // Run 1 at 45°, run 2 at 30°.
-  await use(page, aim, T.run, `${RANGE}/button-run`, 'RUN');
+  // Run 1 at 45° (the cord pulled); run 2 at 30°: the barrel dragged down, the next ball from the
+  // cart loaded (by hand that is RESET: the finished run is done with), the cord pulled.
+  await expectStation(page, LAUNCHER, 'configured velocity=8 angle=45 gravity=9.81 ');
+  await pullCord(page, aim);
   await expectStation(page, LAUNCHER, `completed .* range=${first.range.toFixed(3)} `);
-  await dial(page, aim, T.dialAngle, `${RANGE}/dial-angle`, 'f', 3);
-  await use(page, aim, T.reset, `${RANGE}/button-reset`, 'RESET');
-  await use(page, aim, T.run, `${RANGE}/button-run`, 'RUN');
+  await dragLauncher(page, aim, 'barrel', 45, 30);
+  await loadBall(page, aim, CART_BALL_1.id, CART_BALL_1.at);
+  await expectStation(page, LAUNCHER, 'configured velocity=8 angle=30 ');
+  await pullCord(page, aim);
   await expectStation(page, LAUNCHER, `completed .*angle=30 .* range=${second.range.toFixed(3)} `);
 
   // In the history database (its own, version 1, one store keyed by run id), not in the save.
   await expect.poll(async () => (await storedRuns(page)).ids).toEqual(ids(1, 2));
   expect(await storedRuns(page)).toMatchObject({ version: 1, stores: ['runs'], keyPath: 'runId' });
-  await approach(page, aim, AT_MONITOR.x, AT_MONITOR.z);
-  let panel = await openResults(page, aim, T.monitor, `${RANGE}/monitor`);
+  let panel = await rangeResults(page, aim);
   await freeMouse(page);
   await panel.getByRole('checkbox', { name: 'Select run 1' }).check();
   const csv = await exportRun(page, panel, 1);
@@ -99,8 +124,14 @@ test('two runs survive a reload: listed once, compared, exported the same; numbe
   await reloadAndContinue(page, aim);
   const save = (await savedText(page)) ?? '';
   expect(save).not.toContain('sampleTimes');
-  expect(save.length).toBeLessThan(10_000); // the save stays small: no run data in it
-  panel = await openResults(page, aim, T.monitor, `${RANGE}/monitor`);
+  // The save stays small, no run data in it: under 300 characters a station's or piece's states
+  // and 150 an object's pose (the bases set where they stood before N7: 33 poses), as
+  // StationHistory.test bounds it; one run alone would take thousands.
+  const world = (JSON.parse(save) as { world: { entityStates: object; objects: object } }).world;
+  const bound =
+    800 + 300 * Object.keys(world.entityStates).length + 150 * Object.keys(world.objects).length;
+  expect(save.length).toBeLessThan(bound);
+  panel = await rangeResults(page, aim);
   const rows = panel.locator('li.results-run[data-run]');
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText('#2 · v₀ 8 m/s · θ 30 ° · g Earth');
@@ -125,16 +156,17 @@ test('two runs survive a reload: listed once, compared, exported the same; numbe
   expect(again.name).toBe(csv.name);
   expect(again.text).toBe(csv.text);
 
-  // A new run is #3: no id is reused, nothing is duplicated.
-  await approach(page, aim, AT_DESK.x, AT_DESK.z);
+  // A new run is #3: no id is reused, nothing is duplicated. The third ball from the cart (ball-1
+  // and ball-2 lie where they landed): walking to the cart closes the results.
+  await approach(page, aim, LAUNCHER_HAND.atCart.x, LAUNCHER_HAND.atCart.z);
   await expect(panel).toBeHidden();
-  await approach(page, aim, -3.6, 10.4);
-  await use(page, aim, [-3.85, 0.83, 9.5], `${RANGE}/ball-1`, 'Grab');
-  await expectDebug(page, 'Holding', `${RANGE}/ball-1`);
-  await approach(page, aim, -2.1, 11.75);
-  await use(page, aim, T.launcher, LAUNCHER, 'Load into the launcher');
-  await approach(page, aim, AT_DESK.x, AT_DESK.z);
-  await use(page, aim, T.run, `${RANGE}/button-run`, 'RUN');
+  await use(page, aim, CART_BALL_3.at, CART_BALL_3.id, 'Grab');
+  await expectDebug(page, 'Holding', CART_BALL_3.id);
+  await approach(page, aim, LAUNCHER_HAND.atLoad.x, LAUNCHER_HAND.atLoad.z);
+  await use(page, aim, LAUNCHER_HAND.launcher, LAUNCHER, 'Load into the launcher');
+  await expectDebug(page, 'Holding', '—');
+  await expectStation(page, LAUNCHER, 'configured velocity=8 angle=30 ');
+  await pullCord(page, aim);
   await expectStation(page, LAUNCHER, 'completed ');
   await expect.poll(async () => (await storedRuns(page)).ids).toEqual(ids(1, 2, 3));
 
@@ -162,7 +194,7 @@ test('with the history store failing, the run is reported as not kept and the co
   const errors = await continueFrom(page, RANGE_SAVE);
   const aim = new Aim(page);
   await aim.sync();
-  await use(page, aim, T.run, `${RANGE}/button-run`, 'RUN');
+  await pullCord(page, aim);
   await expectStation(page, LAUNCHER, 'completed ');
   await expect(page.locator('.hud-toast.error').last()).toContainText(
     'The run history could not be kept (The quota has been exceeded.)',
@@ -179,9 +211,11 @@ test('with the history store failing, the run is reported as not kept and the co
 
   await reloadAndContinue(page, aim);
   await expectDebug(page, 'Completed', 'projectile-motion');
-  // The run was not kept, and is not shown as if it had been.
-  await approach(page, aim, AT_MONITOR.x, AT_MONITOR.z);
-  await aim.at(T.monitor);
+  // The run was not kept, and is not shown as if it had been: the tape (the launcher's results,
+  // where its desk's monitor read them) refuses to read with the reason.
+  await approach(page, aim, LAUNCHER_HAND.stand.x, LAUNCHER_HAND.stand.z);
+  await aim.at(LAUNCHER_HAND.tape);
+  await expectDebug(page, 'Focus', LAUNCHER_TAPE);
   await expect(page.locator('.hud-prompt')).toContainText(
     'No results yet: run the experiment first.',
   );

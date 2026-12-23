@@ -291,6 +291,51 @@ describe('circular-motion inputs: refused with a reason, never clamped', () => {
   });
 });
 
+describe('circular motion set up wrong (Phase N8d)', () => {
+  it('with the setup inputs absent, 0 or 1 it is the run it was', () => {
+    const plain = whirl(inputsOf(), 0.001).state;
+    const same = whirl(inputsOf({ clipGap: 0, clipGrip: 1 }), 0.001).state;
+    expect(Array.from(same)).toEqual(Array.from(plain));
+  });
+
+  it('a clip 5 cm below the tube whirls the bung on a string 5 cm shorter', () => {
+    // M = 0.2 kg, m = 0.04 kg, L set 0.30 m, clip 0.05 m below the tube: L = 0.25 m really.
+    // ω² = M·g/(m·L) = 0.2 × 9.81 / (0.04 × 0.25) = 1.962 / 0.01 = 196.2 rad²/s²
+    // T² = 4π²/ω² = 39.4784176 / 196.2 = 0.2012152 s²; r = 0.25 × √(1 − 0.2²) = 0.25 × 0.9797959
+    // = 0.2449490 m; the circle is 0.25 × 0.2 = 0.05 m below the tube's top.
+    const inputs = inputsOf({ clipGap: 0.05 });
+    const { state } = whirl(inputs, 0.001);
+    expect(state[OMEGA]! ** 2).toBeCloseTo(196.2, 6);
+    expect(state[slot('periodSquared')]!).toBeCloseTo(0.2012152, 6);
+    expect(state[slot('radius')]!).toBeCloseTo(0.244949, 6);
+    expect(state[slot('drop')]!).toBeCloseTo(0.05, 12);
+    // Ten turns in 10 T = 10 × 0.44857 s, against 4.9138 s for the 0.30 m the player set.
+    expect(state[STOPWATCH]!).toBeCloseTo(10 * Math.sqrt(0.2012152), 6);
+    expect(state[STOPWATCH]!).toBeLessThan(10 * circularModel.predict!(inputsOf()).period!);
+  });
+
+  it('keeps the theory that of the L set: the measured values show the clip off', () => {
+    const theory = circularModel.predict!(inputsOf({ clipGap: 0.05 }));
+    expect(theory).toEqual(circularModel.predict!(inputsOf()));
+    const { state } = whirl(inputsOf({ clipGap: 0.05 }), 0.001);
+    // T = 0.44857 s measured against T = 0.49138 s for 0.30 m: a ratio √(0.25/0.30) = 0.91287.
+    expect(state[PERIOD]! / theory.period!).toBeCloseTo(Math.sqrt(0.25 / 0.3), 8);
+  });
+
+  it('refuses a clip below the tube by the whole string or more, or by less than none', () => {
+    expect(() => circularModel.predict!(inputsOf({ clipGap: 0.3 }))).toThrow(/clipGap/);
+    expect(() => circularModel.predict!(inputsOf({ clipGap: -0.01 }))).toThrow(/clipGap/);
+    expect(() => circularModel.predict!(inputsOf({ clipGap: NaN }))).toThrow(/clipGap/);
+  });
+
+  it('a clip not squeezed on the string holds nothing: refused with that reason', () => {
+    const state = new Float64Array(circularModel.variables.length);
+    expect(() => circularModel.predict!(inputsOf({ clipGrip: 0 }))).toThrow(/not squeezed shut/);
+    expect(() => circularModel.init(inputsOf({ clipGrip: 0 }), state)).toThrow(/squeeze the clip/);
+    expect(() => circularModel.predict!(inputsOf({ clipGrip: 0.5 }))).toThrow(/clipGrip/);
+  });
+});
+
 describe('circular motion in the experiment runtime', () => {
   const presets = (values: number[]) => values.map((value) => ({ label: `${value}`, value }));
   const definition = ExperimentDefinitionSchema.parse({

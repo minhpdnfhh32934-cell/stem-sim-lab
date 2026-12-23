@@ -7,15 +7,15 @@ The infrastructure every system relies on. All of it is headless and covered by
 
 `Game.boot(options)` is the only entry point. Options:
 
-| Option            | Purpose                                                                          |
-| ----------------- | -------------------------------------------------------------------------------- |
-| `storage`         | Where saves go (`SaveStorage`: localStorage in the browser, memory in tests)     |
-| `config`          | Partial config overrides (validated)                                             |
-| `logSink`         | Where log lines go (console by default)                                          |
-| `content`         | Raw content (defaults to the bundled JSON: the core at boot, the lab pack later) |
-| `models`          | Simulation models (default: the lab pack's `BUILT_IN_MODELS`)                    |
-| `labPack`         | Loads the lab pack (default: its own chunk, `game/labPack.ts`; tests stand-ins)  |
-| `platformSystems` | Factory for browser systems; they run after the game systems                     |
+| Option            | Purpose                                                                                                                |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `storage`         | Where saves go (`SaveStorage`: localStorage in the browser, memory in tests)                                           |
+| `config`          | Partial config overrides (validated)                                                                                   |
+| `logSink`         | Where log lines go (console by default)                                                                                |
+| `content`         | Raw content (defaults to the bundled JSON: the core at boot, the lab pack later)                                       |
+| `models`          | Simulation models (default: the lab pack's `BUILT_IN_MODELS`)                                                          |
+| `labPack`         | Loads the lab pack (default: its own chunk, `game/labPack.ts`; tests stand-ins)                                        |
+| `platformSystems` | Factory for browser systems; they run after the game systems, input devices read each frame (`readsInput`) before them |
 
 Stages: `configuration → core-services → content → game-state → systems → initial-scene`. A
 failure throws `BootError` with `stage` and the cause; already-created systems are disposed. The
@@ -105,7 +105,7 @@ other user settings (sensitivity, audio) are later work.
 
 ## Languages — `src/core/i18n.ts`
 
-English (`en`, the default and the fallback) and Vietnamese (`vi`). One `Texts` object
+English (`en`, what texts are written in and the fallback for missing translations) and Vietnamese (`vi`, the first-visit language). One `Texts` object
 (`game.texts`) gives every text in the current language; systems and views get it as a
 dependency and read it when they show something, so a change of language reaches them at once.
 Text is looked up by key or by field, never by `if (language === …)`:
@@ -134,15 +134,16 @@ station's guard refuses first, in the player's language).
 
 The choice is a preference of the browser, not of a playthrough: `localStorage` key
 `simlab.settings.language`, outside the save (`src/persistence/settings.ts`). A stored value that
-is not a language (edited, or from a later version) gives English and a warning; if the browser
-cannot read or store it, English or the choice lasts until the tab closes. The main menu's
+is not a language (edited, or from a later version) gives Vietnamese and a warning; if the browser
+cannot read or store it, Vietnamese or the choice lasts until the tab closes. The main menu's
 Settings sets it, names each language in itself (English, Tiếng Việt) and sets `<html lang>` for
 screen readers. `LanguageChanged` makes the menu, HUD, results panel and station screens render
 again; signs are drawn when their scene loads (the language is only chosen in the main menu).
 
 **Frame-rate cap** (Phase P3.3, Settings in the main and pause menus): 30, 60 (the default since
-08/12/2026, user decision: phones ran hot at their display's 90–120 Hz), 90 or 120 FPS, or no
-limit (the pace the browser and display give). It paces frames only. The one frame loop
+08/12/2026, user decision: phones ran hot at their display's 90–120 Hz), 90 or 120 FPS, or no limit (the pace the browser and display give). It paces frames
+only. A frame within 1 ms of the beat moves the beat onto it, so the beat stays locked to the
+display's vsync: a display a hair off the cap (60.05 Hz at 60) never drifts into a skipped frame. The one frame loop
 (`main.ts`, `requestAnimationFrame`) asks `FrameClock` (`src/core/FrameClock.ts`) whether to run
 each display frame; a skipped frame is neither updated nor drawn, and a frame that runs gets the
 real time since the last one (capped at 0.1 s, as before). So physics takes its fixed steps for the
@@ -166,7 +167,9 @@ every scene load. It concerns enhanced scenes (every world scene since UX1). Sin
   and the player's shadow caster is not drawn), no image-based light, and at most one device pixel
   per CSS pixel (`maxPixelRatio` in `quality.ts`; Medium and High keep the config's cap, 2) — on a
   1.5–2× laptop screen a half to a quarter of the pixels. The labs stay lit through that fallback:
-  the sun, the fill and a stronger hemisphere (1.25 against 0.55 under room lights).
+  the sun, the fill and a stronger hemisphere (1.25 against 0.55 under room lights). Corners, wall feet
+  and furniture get their soft shade from one small map (`roomShade.ts`, #481), and what stands
+  still its contact shadow (`contactShadows.ts`).
   `src/platform/render/quality.test.ts` proves it in every world scene, on the scene `init()`
   assembles (`WorldRenderer.assemble`), with a stand-in for the room light so that its absence at
   Low and Medium is checked, not assumed. Under every preset (today's materials do not depend on

@@ -41,8 +41,15 @@ vi.mock('@/ai/webGemma', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/ai/webGemma')>();
   return { ...real, webGPUStatus: () => 'webgpu' };
 });
+/** Runs while the files are looked up (a GPU fault may come then). */
+const duringReady = { current: null as (() => void) | null };
+/** Whether Gemma's files are on this computer. */
+const filesHere = { current: true };
 vi.mock('@/ai/gemmaTransport', () => ({
-  gemmaReady: () => Promise.resolve(true),
+  gemmaReady: () => {
+    duringReady.current?.();
+    return Promise.resolve(filesHere.current);
+  },
   gemmaChatText: (args: GemmaCall) => {
     gemmaCalls.push(args);
     if (failure.current) return Promise.reject(new Error(failure.current));
@@ -186,6 +193,55 @@ describe('on-device Gemma failures', () => {
       expect(calls).toHaveLength(0);
     },
   );
+
+  it.each([
+    ['before the question', false],
+    ['while its files are looked up', true],
+  ])('a GPU fault %s: nothing goes to Wikipedia either', async (_when, during) => {
+    if (during)
+      duringReady.current = () => {
+        noteGpuFault('device-lost', null);
+      };
+    else noteGpuFault('device-lost', null);
+    useChatStore.setState({ webLookup: true });
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'));
+    try {
+      // Not in the built-in library: only Wikipedia could add to it.
+      const answer = askTeacher('Thuật toán sắp xếp nổi bọt hoạt động ra sao?', 'vi', [], {
+        includeScreen: false,
+        think: false,
+      });
+      await expect(answer).rejects.toThrow(/Gemma tạm dừng tới khi em mở lại app/);
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(gemmaCalls).toHaveLength(0);
+    } finally {
+      duringReady.current = null;
+      fetchSpy.mockRestore();
+      useChatStore.setState({ webLookup: false });
+    }
+  });
+
+  it.each([
+    ['before the question', false],
+    ['while its files are looked up', true],
+  ])('a GPU lockout %s is said as such, also when the files are missing', async (_w, during) => {
+    if (during) {
+      duringReady.current = () => {
+        noteGpuFault('device-lost', null);
+      };
+    } else noteGpuFault('device-lost', null);
+    filesHere.current = false;
+    try {
+      const answer = askTeacher('Lực ma sát là gì?', 'vi', [], {
+        includeScreen: false,
+        think: false,
+      });
+      await expect(answer).rejects.toThrow(/Gemma tạm dừng tới khi em mở lại app/);
+    } finally {
+      duringReady.current = null;
+      filesHere.current = true;
+    }
+  });
 
   it('maps raw engine errors to the learner sentence', () => {
     expect(gemmaErrorKey('Error: gemma-stalled')).toBe('chat.errors.gemmaStalled');

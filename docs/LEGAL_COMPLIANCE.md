@@ -87,13 +87,13 @@ So sánh đầy đủ và đề xuất: `docs/VOICE_BENCHMARK.md`. Chỉ ghi đi
 
 ## 3. Luật Việt Nam liên quan
 
-| Văn bản                                                           | Điểm liên quan (theo kết quả tra)                                                                                                                                                  | Ghi chú                                                            |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 (hiệu lực 2026-01-01) | Điều 24: xử lý thông tin của trẻ từ đủ 7 tuổi cần đồng ý của trẻ **và** người đại diện theo pháp luật.                                                                             | Nghị định 13/2023 được thay bằng Nghị định 356/2025 từ 2026-01-01. |
-| Luật Trẻ em số 102/2016/QH13                                      | Trẻ em là người dưới 16 tuổi; Điều 21 quyền bí mật đời sống riêng tư; trẻ từ 7 tuổi cần được hỏi ý kiến.                                                                           | —                                                                  |
-| Nghị định 56/2017/NĐ-CP, Điều 33 và 36                            | Bảo vệ thông tin bí mật đời sống riêng tư của trẻ em trên môi trường mạng.                                                                                                         | **CHƯA KIỂM CHỨNG** còn hiệu lực đầy đủ.                           |
-| Luật Trí tuệ nhân tạo số 134/2025/QH15 (hiệu lực 2026-03-01)      | Điều 11: người dùng phải biết mình đang tương tác với AI, nội dung do AI tạo phải được gắn nhãn. Điều 7: cấm lợi dụng trẻ em. Hệ thống giáo dục có thời gian chuyển tiếp 18 tháng. | Nhãn AI đã có.                                                     |
-| Luật Công nghiệp công nghệ số số 71/2025/QH15, Điều 44            | Đánh dấu sản phẩm do AI tạo ra.                                                                                                                                                    | —                                                                  |
+| Văn bản                                                           | Điểm liên quan (theo kết quả tra)                                                                                                                                                                                                                                                                 | Ghi chú                                                            |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 (hiệu lực 2026-01-01) | Điều 24 khoản 2: người đại diện theo pháp luật thay mặt trẻ em thực hiện các quyền của chủ thể dữ liệu; xử lý dữ liệu của trẻ từ đủ 7 tuổi **nhằm công bố, tiết lộ** thông tin về đời sống riêng tư, bí mật cá nhân cần đồng ý của trẻ **và** người đại diện (đọc nguyên văn 2026-12-14, mục 2l). | Nghị định 13/2023 được thay bằng Nghị định 356/2025 từ 2026-01-01. |
+| Luật Trẻ em số 102/2016/QH13                                      | Trẻ em là người dưới 16 tuổi; Điều 21 quyền bí mật đời sống riêng tư; trẻ từ 7 tuổi cần được hỏi ý kiến.                                                                                                                                                                                          | —                                                                  |
+| Nghị định 56/2017/NĐ-CP, Điều 33 và 36                            | Bảo vệ thông tin bí mật đời sống riêng tư của trẻ em trên môi trường mạng.                                                                                                                                                                                                                        | **CHƯA KIỂM CHỨNG** còn hiệu lực đầy đủ.                           |
+| Luật Trí tuệ nhân tạo số 134/2025/QH15 (hiệu lực 2026-03-01)      | Điều 11: người dùng phải biết mình đang tương tác với AI, nội dung do AI tạo phải được gắn nhãn. Điều 7: cấm lợi dụng trẻ em. Hệ thống giáo dục có thời gian chuyển tiếp 18 tháng.                                                                                                                | Nhãn AI đã có.                                                     |
+| Luật Công nghiệp công nghệ số số 71/2025/QH15, Điều 44            | Đánh dấu sản phẩm do AI tạo ra.                                                                                                                                                                                                                                                                   | —                                                                  |
 
 Nên đối chiếu nguyên văn trên Cơ sở dữ liệu quốc gia về văn bản pháp luật (vbpl.vn) trước khi
 thử nghiệm.
@@ -388,6 +388,169 @@ Người dùng cần tự xác nhận trước khi đăng (bổ sung vào mục 
 8. Trang `site/privacy.html` (đường dẫn trong trang app) mô tả đúng bản APK được đăng. Trang đó là mô
    tả kỹ thuật theo mã hiện tại, **không phải ý kiến pháp lý**.
 
+## 2l. Camera: tay và cánh tay (tra 2026-12-14)
+
+Quyết định của người dùng ngày 14/12/2026 (Q5–Q8, CLAUDE.md "Hand control by camera"): người học
+điều khiển SimLab bằng tay và cánh tay trước camera, trước hết để kéo vật trong các bài vật lý. Hai
+mô hình MediaPipe (Hand Landmarker, Pose Landmarker lite) được đóng gói và chạy ngay trên máy. Tính
+năng mở cho **mọi người dùng, không có cổng 18+**; người dùng hoặc nhà trường tự xác nhận phần thông
+báo và đồng ý. Dữ liệu để train bộ nhận cử chỉ do 4 thành viên nhóm tự ghi, có phiếu đồng ý của
+học sinh và phụ huynh; ngày 14/12/2026 người dùng quyết định thêm người lớn tình nguyện (giáo
+viên, người thân), tự ký phiếu đồng ý, để giảm phần dữ liệu của người dưới 18 tuổi; ngày 15/12/2026
+chốt **1 người lớn** (tổng 5 người). Cũng ngày 15/12/2026: mô hình học từ dữ liệu này **được phép
+công khai** trên GitHub và trong bản phát hành nếu đạt ngưỡng đã chốt trước; **chỉ công khai kết quả
+gộp của cả 5 người**, không có kết quả của từng người, kể cả dưới dạng chữ cái (thay cho quyết định
+trước đó trong ngày là bảng A–E). Làm cho Windows trước, không có trên Android. Mục này chỉ liệt kê, **không
+phải kết luận pháp lí**.
+
+Thiết kế đã chốt (mã làm ở các PR sau; mã khác thiết kế này thì sửa mục này):
+
+- Camera chỉ bật khi người học bấm nút "Dùng tay", và Windows hỏi quyền trước. Khi đang bật có dấu
+  "camera đang bật" và nút tắt. Camera tắt khi bấm tắt, khi rời bài và khi trang bị ẩn.
+- Khung hình chỉ nằm trong bộ nhớ. MediaPipe đọc nó ngay trên máy thành tọa độ khớp: 21 điểm mỗi
+  bàn tay, vai, khuỷu, cổ tay. Không lưu ảnh hay video, không gửi khung hình đi đâu. Tọa độ chỉ để
+  điều khiển con trỏ (nắm hoặc chụm là nhấn, di là kéo, xòe là thả) và không được lưu, trừ trang ghi dữ liệu
+  train ở bản dev (bên dưới).
+- **SimLab 3D (người dùng quyết 17/12/2026):** trò chơi cũng điều khiển được bằng tay, với nút bật riêng
+  trong bảng tạm dừng của game, cùng dấu "camera đang bật" và nút tắt. SimLab đọc camera và chỉ đưa cho
+  khung game các lệnh (đi, rẽ, nhìn, dùng, ném, nhảy, đổi ô đồ); game không nhận hình hay tọa độ (khung game là mã của SimLab,
+  cùng nguồn: đây là quy định cho mã, có kiểm thử phần lệnh). Đóng game thì camera tắt.
+- Chuột và cảm ứng vẫn dùng được. Kéo vật bằng tay cũng làm Thẻ Khoa học hiện "Đã có can thiệp".
+- Chỉ tay của người gần camera nhất điều khiển (18/12/2026, `src/input/hand/nearest.ts`): MediaPipe đọc khớp của
+  tối đa 3 người và 4 bàn tay trong hình, trong bộ nhớ, để biết ai gần nhất; tay và vai mà app nhận ra là của
+  người khác bị bỏ ngay trong worker, không đưa lên trang, không lưu, không gửi.
+- Không phải AI trò chuyện, không gửi gì cho nhà cung cấp AI, không tính vào lượt dùng AI trong
+  ngày.
+- Dữ liệu train (Q7): trang ghi chỉ có ở bản dev; chỉ ghi tọa độ (không ảnh), lưu trên máy, trong
+  thư mục không đưa lên git (`scripts/data/gesture_training/`), ở tài khoản Windows hằng ngày (người
+  dùng chốt 16/12/2026; các AI lập trình chạy cùng tài khoản, chỉ có quy định cấm mở); người ghi dùng mã P1–P9 bốc thăm
+  trên giấy thay tên; có ô "đã có phiếu đồng ý". Mẫu phiếu (bản nháp chờ duyệt):
+  `docs/GESTURE_DATA_CONSENT.md`.
+
+Điều tra được:
+
+- **Giấy phép.** `@mediapipe/tasks-vision` 1.2.3: Apache-2.0 (trường `license` trong `package.json`
+  của gói; kho https://github.com/google-ai-edge/mediapipe có tệp `LICENSE` Apache-2.0). Gói npm
+  không kèm tệp giấy phép. Hai thẻ mô hình mà trang hướng dẫn chính thức của Google dẫn tới
+  (https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker,
+  https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker; thẻ nằm ở
+  https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Full và
+  https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite) đều ghi "Licensed under
+  Apache License, Version 2.0". Chi tiết: `docs/THIRD_PARTY.md`.
+- **Dữ liệu train dáng tay trong SimLab 3D (tra 2026-12-17).** `data/hand_sign_model.json` được train từ
+  tọa độ khớp tay của HaGRIDv2 (github.com/hukenovs/hagrid; dùng tệp nhãn, không tải ảnh). README ghi
+  "a variant of" CC BY-SA 4.0; toàn văn (`license/en_us.pdf`) là giấy phép riêng theo bộ luật dân sự Nga:
+  Section 2(a)(1) cho dùng, sao chép, tạo "Adapted Material"; Section 3(a) đòi ghi nguồn và nói rõ thay đổi;
+  Section 3(b) đòi bản chuyển thể dùng giấy phép cùng loại; Section 2(b)(1) ghi quyền riêng tư và quyền về
+  hình ảnh của người trong ảnh **không** được cấp. Tệp nhãn còn có tuổi, giới tính, chủng tộc do máy
+  đoán: script không dùng, không giữ lại. Từ 18/12/2026 mô hình còn học từ tọa độ khớp bàn tay trong video
+  webcam của IPN Hand (mục dưới; 36 người trong danh sách train của bộ đó, 12 người trong danh sách test chỉ để
+  chấm): cùng giấy phép CC BY 4.0, cùng cách đọc ngay trên máy; nguồn và giấy phép của cả hai bộ ghi trong tệp.
+  Chi tiết: `docs/HAND_SIGNS.md`.
+- **Dữ liệu train cú vung của nắm tay (tra 2026-12-17).** `data/hand_swing_model.json` được train từ cánh tay
+  mô phỏng và từ tọa độ bàn tay trong video công khai của IPN Hand (github.com/GibranBenitez/IPN-hand): đọc cả
+  200 video, học từ 132 video của 36 người, 41 video của 12 người khác chỉ để chấm, 27 video bị bỏ ra.
+  README ghi: "the data and annotations of the IPN Hand dataset are licensed under a Creative Commons
+  Attribution 4.0 License"; README không nhắc riêng tới video. CC BY 4.0 đòi ghi nguồn, đường dẫn tới giấy phép
+  và nói rõ đã thay đổi gì (ghi ở `docs/THIRD_PARTY.md` và trong chính tệp); không cấp quyền về hình ảnh hay riêng
+  tư của người trong video. Đã tải ngày 17 và 18/12/2026, khi người dùng đồng ý: danh sách cử chỉ, các video (có
+  **khuôn mặt** người quay), và tệp tọa độ của IPN HandS (nay không dùng). Bộ đọc tay của SimLab đọc video ngay
+  trên máy phát triển, chỉ giữ lại tọa độ khớp bàn tay; hình không gửi đi đâu, không nằm trong kho mã hay bản cài.
+  Tên tệp video là mã, không phải tên người. Chi tiết: `docs/HAND_SIGNS.md`.
+- **Thẻ mô hình nói về nhận diện người.** Cả hai thẻ ghi: "Any form of surveillance or identity
+  recognition is explicitly out of scope and not enabled by this technology". Thẻ Hand Tracking
+  (10/2021) ghi thêm: "The model has been trained on limited datasets and is meant for experimental
+  usage"; ứng dụng được nêu gồm "Gesture recognition", "Hand control". Thẻ BlazePose GHUM 3D
+  (16/04/2021) xếp ngoài phạm vi: nhiều người trong ảnh, "Head is not visible", người đứng xa hơn
+  4 m.
+- **MediaPipe gửi số đo về Google.** Ghi chú quyền riêng tư của MediaPipe (sửa 05/06/2026,
+  https://github.com/google-ai-edge/mediapipe, mục "Privacy Notice"; https://goo.gle/mediapipe-privacy
+  dẫn tới https://developers.google.com/edge/mediapipe/solutions/tasks): "processing of the input
+  data (e.g. images, video, text) takes place on device, and MediaPipe does not send that input data
+  to Google servers"; nhưng "MediaPipe Tasks APIs send metrics about the performance and utilization
+  of the APIs in your app to Google", và "You are responsible for obtaining informed consent from
+  your app users about Google's processing of MediaPipe metrics data as required by applicable
+  law." Mã của gói 1.2.3 (`vision_bundle.mjs`, đọc ngày 2026-12-14): mỗi tác vụ tạo một bộ ghi, cứ
+  60 giây gửi POST tới `https://odml.pa.googleapis.com/v1/log` (thấy mã loại tác vụ, chế độ chạy và
+  các số đếm, thời gian; chưa giải mã hết nội dung, chưa bắt gói mạng để kiểm); gửi lỗi một lần thì
+  bộ ghi dừng. CSP của SimLab (bản phát hành và `tauri dev`) không có địa chỉ này nên lần gửi bị
+  chặn; `tests/tauri-config.test.ts` giữ đúng danh sách địa chỉ. Chạy giao diện trong trình duyệt
+  thường (`npm run dev`, E2E) thì không có CSP của Tauri, nên worker nhận dạng cũng chặn địa chỉ
+  này ngay trong mã; PR làm phần chạy (runtime) thêm một test trong trình duyệt để chắc không có
+  yêu cầu nào tới đó.
+- **Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15** (Công báo số 971 + 972 ngày 24/7/2025,
+  https://congbaocdn.chinhphu.vn/CongBaoCP/VanBan/2025/6/45578/57730-1-2025971-97291-2025-qh15.pdf;
+  thông qua 26/6/2025, hiệu lực 01/01/2026 theo Điều 38 khoản 1), nguyên văn:
+  - Điều 2 khoản 1: "Dữ liệu cá nhân là dữ liệu số hoặc thông tin dưới dạng khác xác định hoặc giúp
+    xác định một con người cụ thể"; "Dữ liệu cá nhân sau khi khử nhận dạng không còn là dữ liệu cá
+    nhân." Khoản 6: xử lý gồm "thu thập, phân tích, tổng hợp, … và hoạt động khác tác động đến dữ
+    liệu cá nhân". Khoản 7: "Bên kiểm soát dữ liệu cá nhân là cơ quan, tổ chức, cá nhân quyết định
+    mục đích và phương tiện xử lý dữ liệu cá nhân."
+  - Điều 1 (phạm vi): không thấy câu nào loại trừ việc xử lý cho mục đích cá nhân hay gia đình.
+  - Điều 9 khoản 2: sự đồng ý "chỉ có hiệu lực khi dựa trên sự tự nguyện và biết rõ" loại dữ liệu,
+    mục đích; bên kiểm soát; quyền và nghĩa vụ của chủ thể. Khoản 3: thể hiện "rõ ràng, cụ thể, có
+    thể in, sao chép bằng văn bản". Khoản 4 điểm d: "Sự im lặng hoặc không phản hồi không được coi
+    là sự đồng ý."
+  - Điều 24 khoản 2: với trẻ em, "người đại diện theo pháp luật thay mặt thực hiện các quyền của chủ
+    thể dữ liệu cá nhân"; "Việc xử lý dữ liệu cá nhân của trẻ em nhằm công bố, tiết lộ thông tin về
+    đời sống riêng tư, bí mật cá nhân của trẻ em từ đủ 07 tuổi trở lên thì phải có sự đồng ý của trẻ
+    em và người đại diện theo pháp luật." Trẻ em là người dưới 16 tuổi (Luật Trẻ em, mục 3).
+  - Điều 30 khoản 4: "Việc xử lý dữ liệu cá nhân bằng trí tuệ nhân tạo phải thực hiện phân loại theo
+    mức độ rủi ro để có biện pháp bảo vệ dữ liệu cá nhân phù hợp."
+  - Điều 31 khoản 2: "Dữ liệu sinh trắc học là dữ liệu về thuộc tính vật lý, đặc điểm sinh học cá
+    biệt và ổn định của một người để xác định người đó." Khoản 4 điểm a: bên thu thập, xử lý dữ liệu
+    sinh trắc học phải bảo mật vật lý thiết bị lưu trữ và truyền tải, hạn chế quyền truy cập, có hệ
+    thống theo dõi để phòng ngừa, phát hiện xâm phạm.
+  - Điều 21: bên kiểm soát lập hồ sơ đánh giá tác động và gửi cơ quan chuyên trách trong 60 ngày.
+    Điều 38 khoản 2–3: doanh nghiệp nhỏ, khởi nghiệp được chọn làm hay không trong 5 năm; hộ kinh
+    doanh, doanh nghiệp siêu nhỏ không phải làm; trừ bên kinh doanh dịch vụ xử lý dữ liệu, bên "trực
+    tiếp xử lý dữ liệu cá nhân nhạy cảm" và bên xử lý dữ liệu của số lượng lớn chủ thể.
+- **Nghị định 356/2025/NĐ-CP** (ký 31/12/2025; Công báo số 18 ngày 18/01/2026,
+  https://congbaocdn.chinhphu.vn/180507251028987904/2026/1/17/356signed-1768638052103952849513.pdf;
+  trang văn bản https://vanban.chinhphu.vn/?pageid=27160&docid=216387; hiệu lực 01/01/2026 theo Điều
+  42), nguyên văn:
+  - Điều 3 khoản 6: "Hình ảnh của cá nhân" là dữ liệu cá nhân cơ bản.
+  - Điều 4 khoản 1 điểm đ: "Dữ liệu sinh trắc học, đặc điểm di truyền" là dữ liệu cá nhân nhạy cảm.
+    Nghị định không định nghĩa thêm dữ liệu sinh trắc học (chỉ có định nghĩa ở Điều 31 của Luật).
+  - Điều 6 khoản 1: cách xin đồng ý phải "bảo đảm khả năng kiểm chứng được" người đồng ý, thời điểm
+    và nội dung; khoản 2: bên kiểm soát lưu sự đồng ý; khoản 3: không được "thiết lập phương thức mặc
+    định đồng ý"; khoản 4: "Đối với việc xin sự đồng ý xử lý dữ liệu cá nhân nhạy cảm, chủ thể dữ
+    liệu phải được thông báo rằng dữ liệu cần xử lý là dữ liệu cá nhân nhạy cảm."
+  - Điều 10 khoản 1: được dùng dữ liệu cá nhân "để nghiên cứu, phát triển các thuật toán tự học, hệ
+    thống trí tuệ nhân tạo" nhưng phải tuân thủ quy định bảo vệ dữ liệu. Khoản 3: bên kiểm soát
+    thông báo việc xử lý tự động, "giải thích nguyên tắc hoạt động của thuật toán" và cho chủ thể
+    quyền không tham gia.
+  - Điều 29 khoản 1: sự cố với dữ liệu sinh trắc học thì báo chủ thể trong 72 giờ.
+- **CHƯA KIỂM CHỨNG** (không tìm thấy văn bản chính thức nào nói rõ):
+  - Tọa độ khớp tay, cánh tay chỉ ở trong bộ nhớ, không lưu và không gắn tên có phải là dữ liệu cá
+    nhân hay dữ liệu sinh trắc học không. Định nghĩa ở Điều 31 khoản 2 nói tới dữ liệu "để xác định
+    người đó"; thẻ mô hình nói công nghệ này không nhận diện người; nhưng không có hướng dẫn nào của
+    cơ quan có thẩm quyền về tọa độ khớp.
+  - Khung hình camera chỉ ở trong bộ nhớ trong lúc được đọc có tính là "hình ảnh của cá nhân" đang
+    được "thu thập" không.
+  - Ai là bên kiểm soát khi mọi việc xử lý chỉ diễn ra trên máy của người học và nhóm phát hành
+    SimLab không nhận dữ liệu nào: người học, nhà trường (chủ máy), hay nhóm.
+  - Luật Trí tuệ nhân tạo số 134/2025/QH15 (mục 3) có áp dụng cho bộ nhận cử chỉ này không: chưa
+    tra.
+
+Người dùng / nhà trường cần tự xác nhận (bổ sung vào mục 6, số 27–31 và 36):
+
+1. Thông báo hay đồng ý cho người dùng **mọi lứa tuổi**: chỉ cần một thông báo trước khi bật camera,
+   hay cần sự đồng ý theo Điều 9 Luật 91/2025 và Điều 6 Nghị định 356/2025; với học sinh dưới 16
+   tuổi, cha mẹ có cần đồng ý không (Điều 24 khoản 2); ai là bên kiểm soát.
+2. Tọa độ khớp giữ trong bộ nhớ có phải là dữ liệu sinh trắc học (dữ liệu nhạy cảm) không. Nếu có:
+   phải báo người dùng đó là dữ liệu nhạy cảm (Điều 6 khoản 4 Nghị định 356/2025), có các biện pháp
+   ở Điều 31 khoản 4 Luật 91/2025, và có thể phải lập hồ sơ đánh giá tác động (Điều 21).
+3. Phiếu đồng ý kép khi ghi dữ liệu train (học sinh **và** phụ huynh cùng ký) có đủ không: nội dung
+   phiếu theo Điều 9 khoản 2 (loại dữ liệu, mục đích, ai giữ, quyền rút lại); cách ký kiểm chứng
+   được và ai lưu phiếu (Điều 6 Nghị định 356/2025); lưu tọa độ bao lâu, xóa thế nào; có cần nói
+   đây là dữ liệu nhạy cảm không (điểm 2); dùng để train AI theo Điều 10 Nghị định 356/2025.
+4. Có cần thông báo và giải thích cách bộ nhận cử chỉ hoạt động, cho quyền không dùng (Điều 10
+   khoản 3 Nghị định 356/2025; Điều 30 khoản 4 Luật 91/2025) không. Chuột và cảm ứng luôn dùng được.
+5. `site/privacy.html` nói camera không gửi gì đi. Điều đó đúng nhờ CSP chặn số đo MediaPipe; trước
+   mỗi bản phát hành có tính năng này, kiểm tra lại (ví dụ bằng công cụ xem mạng) rằng không có yêu
+   cầu nào tới `odml.pa.googleapis.com`.
+
 ## 5. Ứng dụng xử lý dữ liệu thế nào (tóm tắt kỹ thuật)
 
 - Không tài khoản, không quảng cáo, không thống kê sử dụng. Mạng chỉ dùng khi: gọi AI (người dùng
@@ -406,6 +569,13 @@ Người dùng cần tự xác nhận trước khi đăng (bổ sung vào mục 
   thức được khoanh đi kèm câu hỏi tới AI đang chọn (trên mạng nếu chọn API; cả AI rà soát khi bật Think); ảnh vùng khoanh chỉ
   được tạo khi không có chữ, và chỉ gửi cho mô hình đọc ảnh trên máy (Gemma trong app hoặc chương
   trình trên máy), không bao giờ lên mạng.
+- Camera điều khiển bằng tay (mục 2l, thiết kế đã chốt 2026-12-14, mã trong `src/input/hand/`): chỉ bật khi
+  người học bấm nút, có dấu "camera đang bật" và nút tắt; chỉ trên Windows. Khung hình được hai mô
+  hình MediaPipe đọc ngay trên máy thành tọa độ khớp, chỉ dùng để điều khiển con trỏ; không lưu ảnh,
+  video hay tọa độ, không gửi đi. Số đo hiệu năng mà MediaPipe tự gửi về Google bị CSP chặn, và worker nhận dạng cũng chặn trong mã. Không
+  có cổng 18+. Dữ liệu train (chỉ tọa độ) chỉ ghi ở bản dev, do 4 thành viên nhóm (có phiếu đồng ý
+  của học sinh và phụ huynh) và 1–2 người lớn tình nguyện (giáo viên, người thân; có phiếu đồng ý
+  của chính họ) ghi.
 - Gửi cho nhà cung cấp AI: nội dung đề bài và kết quả đã tính. Đề có dấu hiệu thông tin cá nhân,
   nội dung không phù hợp, hoặc dấu hiệu khủng hoảng **không được gửi** (`src/safety/moderation.ts`).
 - Khóa API: kho khóa của hệ điều hành (Rust), trang web không bao giờ thấy khóa.
@@ -481,3 +651,45 @@ Người dùng cần tự xác nhận trước khi đăng (bổ sung vào mục 
     USD) không.
 26. APKPure: quy định của Việt Nam về phân phối ứng dụng có áp dụng cho APK học tập miễn phí này
     không (chưa tra, mục 2k).
+27. Camera tay và cánh tay (mục 2l, ghi 2026-12-14): với người dùng **mọi lứa tuổi**, chỉ cần một
+    thông báo trước khi bật camera hay cần sự đồng ý theo Điều 9 Luật 91/2025 và Điều 6 Nghị định
+    356/2025; với học sinh dưới 16 tuổi, cha mẹ có cần đồng ý không (Điều 24 khoản 2 Luật 91/2025);
+    ai là bên kiểm soát khi mọi việc xử lý chỉ diễn ra trên máy của người học (người học, nhà trường
+    chủ máy, hay nhóm phát hành SimLab).
+28. Tọa độ khớp tay, cánh tay chỉ giữ trong bộ nhớ có phải là dữ liệu cá nhân, hay dữ liệu sinh trắc
+    học (dữ liệu nhạy cảm, Điều 4 khoản 1 điểm đ Nghị định 356/2025) không: **chưa tìm thấy văn bản
+    chính thức** nói rõ. Nếu có: phải báo người dùng đó là dữ liệu nhạy cảm (Điều 6 khoản 4 Nghị
+    định 356/2025), áp dụng Điều 31 khoản 4 Luật 91/2025, và xem có phải lập hồ sơ đánh giá tác động
+    không (Điều 21, Điều 38 Luật 91/2025).
+29. Dữ liệu train cử chỉ: phiếu đồng ý kép (học sinh **và** phụ huynh cùng ký) có đủ không; phiếu
+    nêu loại dữ liệu (chỉ tọa độ), mục đích, ai giữ, giữ bao lâu, cách rút lại (Điều 9 khoản 2 Luật
+    91/2025); ký theo cách kiểm chứng được và ai lưu phiếu (Điều 6 Nghị định 356/2025); có cần ghi đó
+    là dữ liệu nhạy cảm không (điểm 28); việc dùng để train AI (Điều 10 khoản 1 Nghị định 356/2025).
+30. Có cần thông báo, giải thích cách bộ nhận cử chỉ hoạt động và cho quyền không dùng (Điều 10
+    khoản 3 Nghị định 356/2025, Điều 30 khoản 4 Luật 91/2025) không; Luật Trí tuệ nhân tạo
+    134/2025/QH15 có áp dụng cho bộ nhận cử chỉ chạy trên máy không (chưa tra).
+31. `site/privacy.html` nói camera không gửi gì đi: điều này chỉ đúng khi CSP chặn số đo mà
+    MediaPipe tự gửi về Google (`odml.pa.googleapis.com`). Kiểm tra lại trên bản phát hành đầu tiên
+    có tính năng này. Trang đó là mô tả kỹ thuật, **không phải ý kiến pháp lý**.
+32. Mô hình bộ nhận cử chỉ học từ tọa độ tay của học sinh dưới 18 tuổi, **công khai** trên GitHub
+    và trong bản phát hành (người dùng cho phép ngày 15/12/2026, nếu đạt ngưỡng): mô hình (vài nghìn
+    con số) có phải dữ liệu cá nhân hay "dữ liệu đã khử nhận dạng" (Điều 2 khoản 1 Luật 91/2025)
+    không; việc công khai có phải "công bố" cần đồng ý của trẻ **và** người đại diện (Điều 24 khoản 2)
+    không. Phiếu mẫu đã hỏi riêng ý này.
+33. Rút lại sự đồng ý sau khi mô hình đã công khai: mô hình và bảng kết quả đã đưa lên GitHub còn
+    trong lịch sử và trong các bản cài đã tải, không thu hồi được. Phiếu mẫu nói rõ điều này; cách
+    ghi như vậy có đủ để sự đồng ý "biết rõ" (Điều 9 khoản 2) không.
+34. Đã chọn chỉ công bố số liệu gộp của 5 người (không còn bảng từng người A–E). Số liệu gộp của một
+    nhóm nhỏ như vậy có còn được coi là dữ liệu cá nhân không.
+35. Ai giữ phiếu đã ký và danh sách "mã ↔ tên" (nhà trường hay người dùng), giữ bao lâu, ai là bên
+    kiểm soát dữ liệu ghi trên phiếu (ô `……` trong `docs/GESTURE_DATA_CONSENT.md`).
+36. Mô hình dáng tay của SimLab 3D train từ HaGRIDv2 và (từ 18/12/2026) một phần từ IPN Hand, mô hình cú vung
+    train một phần từ IPN Hand (mục 2l, ghi 2026-12-17). Với HaGRIDv2: trọng số có phải "Adapted
+    Material" (bản chuyển thể) không; nếu có, tệp `data/hand_sign_model.json` phải theo giấy phép cùng loại
+    (đã ghi nguồn và giấy phép trong tệp), và điều kiện đó có chạm tới phần còn lại của SimLab không. Nếu đúng là bản
+    chuyển thể, tệp trọng số nay chuyển thể từ cả HaGRID (giấy phép riêng, kiểu share-alike) và IPN Hand (CC BY 4.0):
+    hai điều kiện đó có dùng chung được trong một tệp không. Việc dùng tọa độ khớp
+    tay của người trong hai bộ dữ liệu công khai đó có vướng quy định bảo vệ dữ liệu cá nhân của Việt Nam không:
+    **chưa tra**; cũng chưa tra việc tải và xử lý trên máy phát triển các video IPN Hand có khuôn mặt người quay. Giấy
+    phép của IPN Hand có gồm cả video không (README chỉ ghi "data and annotations"), và các video đã tải (có khuôn mặt)
+    giữ bao lâu hay xóa ngay.

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { BenchPose } from '../../../gameplay/experiment/StationSystem';
+import type { BenchPose, PieceState } from '../../../gameplay/experiment/StationSystem';
 import type { ItemDefinition } from '../../../gameplay/item';
 import { decimals, quantize } from '../../../simulation/measurement';
 import { trackPoint } from '../../../simulation/models/energy';
@@ -21,7 +21,9 @@ import type { BenchFrame, BenchModel, BenchRig } from './registry';
 // point on the flat (the rig's origin), the track in the x–y plane, the cart starting on −x. The
 // track's shape here is the definition's (`TRACK`, pinned by the test) and every point of it comes
 // from the model's own `trackPoint`, so the drawn track, the resting cart and a run's `x`, `height`
-// and `trackAngle` agree. `pose` only assigns and skips what has not changed.
+// and `trackAngle` agree. `pose` only assigns and skips what has not changed. Assembled by hand
+// (Phase N3, `pose.piece`): the cart, each gate (where the hand slid it) and the timer are drawn
+// only once their piece is fitted; at a desk (no `piece`) everything is drawn.
 
 const DEG = Math.PI / 180;
 /** The track as the definition's `initialConditions` set it (the dials never change these). */
@@ -71,6 +73,10 @@ const RULER = { x: 0.58, z: 0.075, width: 0.03, top: 0.4 } as const;
 /** The idle setup until the station gives its dials: the definition's defaults. */
 const IDLE = { releaseHeight: 0.2, mass: 0.5, sailArea: 0, timerResolution: 0.001 } as const;
 const DASH = 0x40;
+/** Every piece fitted: a desk station's rig, where every part is the apparatus's own. */
+const FITTED: Readonly<PieceState> = { fitted: true, slide: 0, turn: 0 };
+/** Piece `id` as assembled now (`BenchPose.piece`), every piece at a desk. */
+const pieceOf = (p: BenchPose, id: string) => p.piece?.(id) ?? FITTED;
 const SLOTS = 8; // a digit's seven segments and its decimal point
 
 /** Gate A's beam point on the flat, in the item's frame: `bench.top`. */
@@ -169,7 +175,7 @@ function beamAt(s: number): THREE.Vector3 {
 
 /**
  * The fixed parts: the track with its rails and end stops (the entity's mesh), its legs and feet,
- * the gates' U-frames and heads, the timer's case and panel, and the two rulers.
+ * and the two rulers (the gates and the timer are pieces: the rig's).
  */
 function frame(item: ItemDefinition, _painted: THREE.MeshStandardMaterial): BenchFrame {
   const top = topOf(item);
@@ -224,59 +230,19 @@ function frame(item: ItemDefinition, _painted: THREE.MeshStandardMaterial): Benc
     legsAt.map(({ x, z }) => at(x, floor + FOOT.height / 2, z)),
   ).castShadow = false;
 
-  // 3. Dark plastic: each gate's U (its base under the track, uprights outside the rails, heads
-  //    facing each other across the flag), the timer's case and the rulers' feet.
-  const gates = [beamAt(0), beamAt(GATE_B)].flatMap((beam) => {
-    const postTop = beam.y + GATE.above;
-    return [
-      box(GATE.width, GATE.base, 2 * GATE.z + GATE.post, beam.x, floor + GATE.base / 2, 0),
-      ...[-1, 1].flatMap((side) => [
-        box(GATE.width, postTop - floor, GATE.post, beam.x, (postTop + floor) / 2, side * GATE.z),
-        box(GATE.head, GATE.head, 0.012, beam.x, beam.y, side * (GATE.z - GATE.post / 2 - 0.006)),
-      ]),
-    ];
-  });
+  // 3. Dark plastic: the rulers' feet.
   mesh(
     keep(
-      merged([
-        ...gates,
-        slab(TIMER.width, TIMER.depth, TIMER.height, 0.006, 0.002).translate(
-          TIMER.x,
-          floor,
-          TIMER.z,
-        ),
-        ...[-1, 1].map((side) =>
+      merged(
+        [-1, 1].map((side) =>
           box(0.05, 0.006, 0.03, side * RULER.x, floor + 0.003, RULER.z + 0.012),
         ),
-      ]),
+      ),
     ),
     plastic,
   ).name = 'dark-parts';
 
-  // 4. The timer's panel: pale LCD glass with each readout's name; the digits are the rig's.
-  const panel = painted2d(520, 160, (ctx) => {
-    ctx.fillStyle = '#c4d2b0';
-    ctx.fillRect(0, 0, 520, 160);
-    ctx.fillStyle = '#1d2731';
-    ctx.font = '600 34px system-ui, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText('A  Δt', 36, 48);
-    ctx.fillText('B  Δt', 296, 48);
-    ctx.textAlign = 'right';
-    ctx.fillText('s', 250, 130);
-    ctx.fillText('s', 510, 130);
-  });
-  if (panel) textures.push(panel);
-  const front = TIMER.z + TIMER.depth / 2;
-  const screen = mesh(
-    keep(new THREE.PlaneGeometry(0.13, 0.04)),
-    own(new THREE.MeshBasicMaterial({ color: panel ? '#ffffff' : '#c4d2b0', map: panel })),
-  );
-  screen.name = 'timer-panel';
-  screen.position.set(TIMER.x, floor + 0.04, front + 0.0005);
-  screen.castShadow = false;
-
-  // 5. The rulers: one scale, 0 at the flat, centimetres to 0.40 m, figures every 5 cm, standing
+  // 4. The rulers: one scale, 0 at the flat, centimetres to 0.40 m, figures every 5 cm, standing
   //    on the bench in front of each ramp.
   const rulerH = RULER.top + 0.02 - floor;
   const scale = painted2d(128, Math.round((128 * rulerH) / RULER.width), (ctx) => {
@@ -496,6 +462,60 @@ function rig(item: ItemDefinition): BenchRig {
   pointer.position.set(-RULER.x + RULER.width / 2 + 0.006, 0, RULER.z);
   pointer.castShadow = false;
 
+  // Each gate's U (its base under the track, uprights outside the rails, heads facing each other
+  // across the flag), about its beam's x: a piece, drawn where the hand slid it.
+  const gateMeshes = [beamAt(0), beamAt(GATE_B)].map((beam, i) => {
+    const postTop = beam.y + GATE.above;
+    const gate = mesh(
+      keep(
+        merged([
+          box(GATE.width, GATE.base, 2 * GATE.z + GATE.post, 0, floor + GATE.base / 2, 0),
+          ...[-1, 1].flatMap((side) => [
+            box(GATE.width, postTop - floor, GATE.post, 0, (postTop + floor) / 2, side * GATE.z),
+            box(GATE.head, GATE.head, 0.012, 0, beam.y, side * (GATE.z - GATE.post / 2 - 0.006)),
+          ]),
+        ]),
+      ),
+      plastic,
+    );
+    gate.name = i === 0 ? 'gate-a' : 'gate-b';
+    gate.position.x = beam.x;
+    return gate;
+  });
+  const beamX = [beamAt(0).x, beamAt(GATE_B).x];
+
+  // The timer's case and its panel: pale LCD glass with each readout's name.
+  const timer = new THREE.Group();
+  timer.name = 'timer';
+  kit.group.add(timer);
+  mesh(
+    keep(
+      slab(TIMER.width, TIMER.depth, TIMER.height, 0.006, 0.002).translate(TIMER.x, floor, TIMER.z),
+    ),
+    plastic,
+    timer,
+  ).name = 'timer-case';
+  const panel = painted2d(520, 160, (ctx) => {
+    ctx.fillStyle = '#c4d2b0';
+    ctx.fillRect(0, 0, 520, 160);
+    ctx.fillStyle = '#1d2731';
+    ctx.font = '600 34px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('A  Δt', 36, 48);
+    ctx.fillText('B  Δt', 296, 48);
+    ctx.textAlign = 'right';
+    ctx.fillText('s', 250, 130);
+    ctx.fillText('s', 510, 130);
+  });
+  const screen = mesh(
+    keep(new THREE.PlaneGeometry(0.13, 0.04)),
+    own(new THREE.MeshBasicMaterial({ color: panel ? '#ffffff' : '#c4d2b0', map: panel })),
+    timer,
+  );
+  screen.name = 'timer-panel';
+  screen.position.set(TIMER.x, floor + 0.04, TIMER.z + TIMER.depth / 2 + 0.0005);
+  screen.castShadow = false;
+
   // Each gate's lamp on its front upright's top: lit while its beam is blocked.
   const lamps = [beamAt(0), beamAt(GATE_B)].map((beam, i) => {
     const lamp = mesh(keep(box(0.008, 0.005, 0.008)), lampOff);
@@ -538,7 +558,23 @@ function rig(item: ItemDefinition): BenchRig {
   let timeA = NaN;
   let timeB = NaN;
   const spin = new THREE.Matrix4();
-  const pose = ({ parameters, sample }: BenchPose) => {
+  const pose = (p: BenchPose) => {
+    const { parameters, sample } = p;
+    cart.visible = pieceOf(p, 'cart').fitted;
+    timer.visible = digits.mesh.visible = pieceOf(p, 'timer').fitted;
+    for (let i = 0; i < 2; i++) {
+      const gate = pieceOf(p, i === 0 ? 'gate-a' : 'gate-b');
+      const g = gateMeshes[i];
+      const lamp = lamps[i];
+      if (g) {
+        g.visible = gate.fitted;
+        g.position.x = (beamX[i] ?? 0) + gate.slide;
+      }
+      if (lamp) {
+        lamp.visible = gate.fitted;
+        lamp.position.x = (beamX[i] ?? 0) + gate.slide;
+      }
+    }
     const h = finite(parameters.releaseHeight, IDLE.releaseHeight);
     if (h !== release) {
       release = h;
@@ -609,7 +645,14 @@ function rig(item: ItemDefinition): BenchRig {
     }
   };
   pose({ status: 'idle', parameters: {}, sample: {} });
-  return { group: kit.group, pose, dispose: () => kit.dispose() };
+  return {
+    group: kit.group,
+    pose,
+    dispose: () => {
+      kit.dispose();
+      panel?.dispose(); // a material never frees its map
+    },
+  };
 }
 
 const finite = (value: number | undefined, otherwise: number) =>

@@ -11,7 +11,7 @@ duyệt** (DATA_REVIEW `GAME-1`): bỏ nhãn trên giao diện không có nghĩa
 Trò chơi góc nhìn thứ nhất, viết bằng TypeScript + three.js + Rapier, do máy B làm:
 
 - Người chơi chuẩn bị ở phòng chuẩn bị (đọc nội quy, mặc đồ bảo hộ, rửa tay…).
-- Sau đó đi qua sảnh vào phòng Vật lý, rồi làm các thí nghiệm: rơi tự do, ném xiên, con lắc đơn, định luật Hooke, dao động lò xo.
+- Sau đó đi qua sảnh vào các phòng thí nghiệm. Khu Vật lý có mười phòng, mỗi phòng một mảng kiến thức (Động học, Điện học, Quang học…); học sinh tự lắp dụng cụ tại bàn của từng thí nghiệm rồi chạy.
 - Kết quả đo được đặt cạnh kết quả lý thuyết.
 
 Có tiếng Việt và tiếng Anh.
@@ -24,7 +24,7 @@ Có tiếng Việt và tiếng Anh.
 - **Không đưa vào kho:**
   - `node_modules`, `.git`, `.claude`, `dist`;
   - `public/models` (mô hình MediaPipe; muốn dùng "khuôn mặt từ ảnh" khi chạy game độc lập thì tải lại theo báo cáo giai đoạn F của game).
-- **Texture Ultra** (`game/public/ultra`, 107 MB, ambientCG CC0) có trong kho để mã nguồn đủ và test `surfaces.test.ts` của game đạt (người dùng chọn ngày 13/11/2026). App **không** dùng các texture này: `npm run build:game` bỏ chúng khỏi `public/game/`.
+- **Texture bề mặt** (`game/public/ultra`, 107 MB, ambientCG CC0; mức Cao của bản độc lập dùng) có trong kho để mã nguồn đủ và test `surfaces.test.ts` của game đạt (người dùng chọn ngày 13/11/2026). App **không** dùng các texture này: `npm run build:game` bỏ chúng khỏi `public/game/`, và bản nhúng không tìm tải chúng (`quality.ts`).
 
 ### Bản cập nhật 19/11/2026
 
@@ -33,6 +33,28 @@ Có tiếng Việt và tiếng Anh.
 - Video giới thiệu `game/public/video/simlab3d-gioi-thieu.mp4` (57 MB): người dùng xác nhận ngày 19/11/2026 là do mình làm, được phát hành cùng app. Ngày 09/12/2026 (#402, câu hỏi 3) người dùng chọn bỏ video khỏi **bản Android** (APK) và ẩn nút xem video ở đó; bản máy tính vẫn có video (mục "Bản nhúng khác bản gốc ở đâu").
 - Mô hình người Microsoft Rocketbox (`game/public/max/people`, MIT) và vải, vết mòn (`game/public/max/textures`) chỉ dùng ở mức Ultra: có trong mã nguồn, **không** đóng gói vào app (`npm run build:game` bỏ `max`).
 - Bốn chỗ `VITE_SIMLAB_EMBED` của bản nhúng (bảng dưới) không có trong bản zip mới (bản zip làm tiếp từ kho riêng của game) và đã được làm lại trên mã mới.
+
+### Bản cập nhật 22/12/2026
+
+- Tệp `SimLab3D-source-825419c.zip` người dùng đưa ngày 22/12/2026: "Đây là phiên bản game mới nhất, đã loại bỏ phòng sinh và hóa. Chỉ tập trung vào vật lí". **Trong tệp nhận được, hai phòng Hóa học, Sinh học và 42 thí nghiệm của chúng vẫn còn** (79 thí nghiệm, 37 của Vật lý); đã báo và hỏi người dùng. Người dùng quyết định cùng ngày: **"Đóng phòng hóa và sinh"** (mục "Môn đang mở" bên dưới).
+- Cách đưa vào: **ghép ba bên**, không thay cả thư mục. Commit `6ef1b2f1` đặt bản zip lên bản nhập ngày 19/11/2026, rồi gộp với `main`; nhờ vậy mọi phần SimLab đã sửa trong `game/` vẫn còn (bản nhúng, phòng LAN, cảm ứng, chơi bằng tay, chính tả). Lần sau cũng làm như vậy: đặt zip mới lên `6ef1b2f1` thành một commit, rồi gộp vào nhánh.
+- Có gì mới: khu Vật lý chia thành mười phòng theo mảng kiến thức, mỗi thí nghiệm một bàn, tự lắp và kéo từng bộ phận bằng tay, không còn bàn điều khiển ở khu này; máy tính bảng đọc đồ thị và kết quả; phím F, G xem mô hình 3D của bộ phận; mặc định tự chạy, giữ Shift để đi chậm; đồ họa còn ba mức, Cao là mức cao nhất (mức Ultra và mô hình người, vải của nó đã bỏ).
+- **Không đưa vào kho**, như lần trước: vỏ Electron, phần đóng gói hình nền, thử âm thanh, mô hình MediaPipe.
+- `game/public/max/people` có hai người Microsoft Rocketbox (MIT) mà bản zip đã bỏ. SimLab giữ lại vì chính SimLab đọc chúng: `scripts/places/build_hand.py`, `build_people.py` và một test. Game không dùng và không đóng gói.
+- Máy chủ phòng LAN (`src-tauri/src/rooms/`) nhận thêm các tin mới của game (đặt lại cả trạm, leo trèo, vấp ngã) và từ chối vào phòng khi hai máy khác bản nội dung game. `tests/room-protocol.test.ts` so danh sách từ của hai bên. Đây là thay đổi phần native: bản phát hành sau phải tăng cả hai số phiên bản.
+- **Chưa làm được bằng tay qua camera:** kéo bộ phận của dụng cụ (giữ chuột trái). Tám thí nghiệm chỉ bắt đầu bằng cách kéo nên lúc này cần chuột.
+
+## Môn đang mở (người dùng quyết định 22/12/2026)
+
+Người chơi chỉ vào được phòng Vật lý. Phòng Hóa học và phòng Sinh học **đóng, không xóa**: nội dung của chúng vẫn nằm trong `game/src/content/` và vẫn được test.
+
+- **Một chỗ quyết định:** `game/src/content/open-subjects.json` (`["physics"]`). `openSubjects.ts` lọc nội dung trước khi game đọc: phòng, cảnh, thí nghiệm, chủ đề, nhiệm vụ, câu hỏi, và những gì ở Sảnh có ghi `"subject"` trong `rooms.json`, `npcs.json` (cửa, biển, đèn lối đi, mô hình ADN, chặng đi của thầy Quang). Laptop, Bảng Tiến độ và danh sách thí nghiệm tự theo.
+- **Bảng tuần hoàn và mô hình nguyên tử vẫn ở Sảnh** vì Vật lý cũng dùng. Màn mở đầu tên lửa vẫn nhắc cả ba môn.
+- **Tệp lưu cũ:** người đang đứng trong phòng đã đóng sẽ chơi tiếp ở Sảnh. Những gì đã làm ở phòng Hóa, Sinh (thí nghiệm đã xong, dung dịch đang pha, chỗ để dụng cụ, nhiệm vụ đang theo) vẫn nằm trong tệp lưu, chờ ngày mở lại, nhưng không được đếm. Bài kiểm tra có câu hỏi của phòng đã đóng thì không chấm nữa: bài đã chấm giữ điểm cũ, bài chưa chấm giữ nguyên. Thứ duy nhất bị bỏ là dụng cụ của hai phòng này đang ở trong túi.
+- **Chơi chung qua LAN:** số `content` gửi khi vào phòng gồm phiên bản tệp lưu và các môn đang mở (`LanRooms.ts`), nên hai bản mở môn khác nhau không vào chung phòng.
+- **Nhiệm vụ hướng dẫn (phím T):** sáu nhiệm vụ viết sẵn đều thuộc phòng Hóa học nên không còn. Khu Vật lý dùng hướng dẫn của từng thí nghiệm, mở từ màn hình tường; phím T dừng hướng dẫn đang theo, và Bảng Tiến độ đếm các hướng dẫn này (0/37).
+- **Test** chạy với cả ba môn (`bootTestGame`; máy chủ E2E đặt `VITE_ALL_SUBJECTS=1`, bản dựng phát hành luôn bỏ biến này). `openSubjects.test.ts` kiểm tra đúng bản người chơi nhận.
+- **Mở lại một môn:** thêm nó vào `open-subjects.json`, chạy `npm run game-guide`, chụp lại `game/public/menu/live-still.jpg`, rồi `npm run build:game`.
 
 ## Dựng lại bản dùng trong SimLab (`public/game/`)
 
@@ -44,7 +66,7 @@ npm run build:game
 
 1. Cài thư viện riêng của game (`game/package-lock.json`, `npm ci --ignore-scripts`) nếu chưa cài.
 2. Dựng game với `VITE_SIMLAB_EMBED=1` và `--base ./` vào `public/game/`.
-3. Bỏ hai thư mục `ultra` và `models`.
+3. Bỏ các thư mục `ultra`, `max` và `models`.
 
 Kết quả khoảng 22 MB: JS, Rapier wasm, mô hình glTF của thành phố dưới sàn sảnh, âm thanh. Ngày 13/11/2026, dựng lại từ `game/` cho ra **đúng từng byte** bản đã có trong `public/game/` (`git status` sạch). Vì vậy bản cài 0.8.1 khớp với mã nguồn này. Từ bản cập nhật 19/11/2026 bản dựng khoảng **80 MB**: thêm video giới thiệu (57 MB) và ảnh menu sống động; bỏ `ultra`, `max`, `models`.
 
@@ -63,9 +85,9 @@ Cờ đọc lúc dựng (`import.meta.env.VITE_SIMLAB_EMBED === '1'`). Bản đ�
 | -------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Khuôn mặt từ ảnh** (camera + MediaPipe Face Landmarker / Hair Segmenter) | `game/src/platform/ui/characterPage/Customiser.ts`                    | CLAUDE.md: không chạy thêm mô hình nào trong app nếu chưa hỏi người dùng; quyền riêng tư camera. Mã đọc ảnh không được đưa vào bản dựng (không có `tasks-vision`), thư mục `models/` bị bỏ |
 | **Trò chuyện bằng giọng**                                                  | `game/src/main.ts`, `ChatView.ts`, `ControlsPanel.ts`, `PlayPages.ts` | Người dùng chọn ngày 19/11/2026 không bật giọng nói (micro, không lọc được). Không tạo `VoiceChat`; chữ hướng dẫn chỉ nói chat. Phòng LAN thì **có** (xem "Chơi chung qua LAN")            |
-| **Chất lượng đồ hoạ Ultra**                                                | `game/src/platform/ui/settings.ts`                                    | 107 MB texture PBR (CC0) và 94 MB người thật, vải (`max`) làm bộ cài và bản cập nhật web nặng gấp nhiều lần; ba mức Thấp / Trung bình / Cao vẫn còn                                        |
+| **Bề mặt chụp ảnh của mức Cao**                                            | `game/src/platform/render/quality.ts`                                 | 107 MB texture (`ultra`, CC0) làm bộ cài và bản cập nhật web nặng gấp nhiều lần; mức Cao trong SimLab vẫn có mọi hiệu ứng khác                                                             |
 
-Ngoài ra bản nhúng chỉ **thêm** ba chỗ, cùng ở `game/src/platform/net/simlabHost.ts`: phần nối phòng LAN với SimLab (mục "Chơi chung qua LAN"), nút **"Về SimLab"** ở menu chính (`MainMenu.ts`, `simlabGame()`; mục "Cách mở trong SimLab"), và cờ **bản Android** (`onSimlabAndroid()`, #402). Bản độc lập không có nút này và không bao giờ coi mình là bản Android.
+Ngoài ra bản nhúng chỉ **thêm** bốn chỗ, cùng ở `game/src/platform/net/simlabHost.ts`: nút **"Chơi bằng tay (camera)"** ở bảng tạm dừng (`PauseMenu.ts`, mục "Cách mở trong SimLab"), phần nối phòng LAN với SimLab (mục "Chơi chung qua LAN"), nút **"Về SimLab"** ở menu chính (`MainMenu.ts`, `simlabGame()`; mục "Cách mở trong SimLab"), và cờ **bản Android** (`onSimlabAndroid()`, #402). Bản độc lập không có nút này và không bao giờ coi mình là bản Android.
 
 Bản Android (APK) không có video giới thiệu (người dùng chọn ngày 09/12/2026, #402): `scripts/android/prune-dist.mjs` xóa `game/video` khỏi `dist/` chỉ khi build cho Android (`docs/ANDROID.md`). SimLab đặt cờ `android` trên `window.simlabGame` (`src/app/game/gameBridge.ts`, theo dấu `<html data-platform="android">` của `src/app/android/android.ts`); game đọc cờ qua `simlabHost.ts`, không đọc trang của SimLab, và ẩn nút xem video (`MainMenu.ts`). `public/game` vẫn là một bản dựng chung cho máy tính và Android.
 
@@ -97,12 +119,59 @@ Người dùng báo giao diện lỗi sau khi cài 0.12.0. Ba chỗ sửa trong 
   `docs/LEGAL_COMPLIANCE.md` mục 2j.
 - Trong trình duyệt thường (`npm run dev`, E2E) không có máy chủ: thẻ "Chơi nhiều người" ghi "Máy chủ
   phòng chưa chạy".
+- Điểm bài kiểm tra là của riêng người làm bài: câu thầy Quang đọc điểm (`NpcScript.personal`) không bao giờ gửi lên phòng, các câu khác của thầy vẫn chung (`LanRooms.ts`, test `LanRooms.test.ts`).
 
 ## Cách mở trong SimLab
 
 - Virtual Lab → cột Thư viện bên trái → nút **SimLab 3D** (ngay dưới nút Science Studio).
 - Game mở trong một `<dialog>` toàn màn hình (`src/app/game/GameDialog.tsx`, tên hộp "SimLab 3D"). Game chạy trong một `<iframe>` cùng nguồn và chiếm cả hộp: **không có thanh nào phía trên** (người dùng quyết ngày 02/12/2026, bỏ thanh "← Về SimLab | SimLab 3D").
 - Đường về là nút **"Về SimLab"** trong menu chính của game (dưới "Cài đặt"; đang chơi: Esc → "Về màn hình chính" → "Về SimLab"). Nút gọi `window.simlabGame.back()` mà SimLab đặt lên cửa sổ của mình khi mở game (`src/app/game/gameBridge.ts`, giống `window.simlabRooms`); không có thì nút ẩn. Màn báo lỗi khởi động của game cũng có nút "Back to SimLab". Esc khi con trỏ đang ở phía SimLab và nút Back của Android vẫn đóng hộp.
+- **Nhắc nghỉ mắt (A4.1):** chơi cũng tính là dùng liên tục. Thao tác trong iframe không tới cửa sổ của SimLab, nên `GameDialog` chuyển phím, chuột, chạm và cuộn trong khung lên `useBreakReminder` (`forwardFrameActivity`, sự kiện `simlab:activity`; không sửa game); 5 phút không thao tác vẫn bắt đầu lại. Hộp game có `Toaster` riêng (thông báo của SimLab nằm dưới lớp trên cùng của hộp), nên lời nhắc hiện trên game, không dừng game và không chặn thao tác; bấm vào thông báo thì bàn phím trở lại game. Chỉ chơi bằng tay cầm (gamepad) thì chưa được tính: tay cầm không phát sự kiện nào.
+- **Chơi bằng tay qua camera (người dùng quyết ngày 17–18/12/2026; chỉ trên Windows):** bảng tạm dừng (Esc) có nút "Chơi bằng tay (camera)". SimLab bật camera và đọc tay (`src/app/game/gameHand.ts`, cùng bộ nhận dạng với bài vật lý; chỉ tay của người gần camera nhất, `src/input/hand/nearest.ts`), đổi dáng tay thành lệnh chơi (`src/input/hand/play.ts`, hàm thuần) và đưa qua `window.simlabGame.hand`. Game chỉ đọc lệnh (`game/src/platform/handInput.ts`: đi tới, lùi, rẽ, nhìn, một lần bấm E, ném, nhảy, đổi ô đồ) và báo lại khi nó đang bỏ qua tay vì tạm dừng hay mở bảng (`play('menu')`, `play('panel')`; khi mở bảng thì nhận thêm con trỏ của một bàn tay, xem dưới), SimLab không đưa hình camera hay tọa độ khớp cho game. Khung game cùng nguồn với SimLab, nên đây là quy định cho mã của game, không phải một bức tường kỹ thuật. Hai tay như nhau, một tay cũng chơi được:
+
+  | Dáng tay                              | Trong game                                                                                                              |
+  | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+  | Giơ ngón trỏ                          | Đi tới theo năm hướng tính từ chỗ vừa giơ (bảng dưới); lòng bàn tay ra khỏi mép dưới của hình thì dừng                  |
+  | Giơ ngón trỏ và ngón giữa thành chữ V | Lùi; tính từ chỗ vừa giơ: giữ ở giữa để lùi thẳng, sang bên để xoay tại chỗ, chéo lên để vừa lùi vừa rẽ; không chạy lùi |
+  | Xòe tay rồi di chuyển                 | Nhìn quanh, như kéo chuột; hạ thẳng tay xuống hẳn rồi giơ lên xòe lại thì hướng nhìn giữ nguyên                         |
+  | Nắm tay                               | Một lần phím E: cầm, đặt xuống, dùng, mở cửa. Lỡ hở tay dưới 0,5 giây vẫn là một lần nắm                                |
+
+  Năm hướng của ngón trỏ (người dùng quyết ngày 18/12/2026), tính từ chỗ vừa giơ ngón:
+
+  | ↖ chéo lên trái: vừa đi vừa rẽ trái | ↑ thẳng lên cao: chạy        | ↗ chéo lên phải: vừa đi vừa rẽ phải |
+  | ----------------------------------- | ---------------------------- | ----------------------------------- |
+  | ← sang hẳn bên trái: xoay tại chỗ   | ● chỗ vừa giơ ngón: đi thẳng | → sang hẳn bên phải: xoay tại chỗ   |
+
+  Hạ tay thấp hơn chỗ vừa giơ vẫn đi tới (thấp và sang hẳn một bên thì xoay tại chỗ). Chữ V thẳng lùi; đưa tay chéo lên
+  từ chỗ giơ V thì vừa lùi vừa rẽ, sang hẳn một bên thì xoay tại chỗ. Rẽ và xoay luôn cùng một tốc độ, tay xa hay gần cũng vậy: khoảng 69° mỗi giây ở độ nhạy 1×
+  (`TURN` trong `play.ts` × `TURN_RATE` của `handInput.ts`), khoảng nửa tốc độ khi đẩy hết cần phải của tay cầm, vì
+  tay không thể nhẹ dần trước chỗ muốn nhìn. Đo trên 40 video IPN Hand của những người bộ dữ liệu để riêng để chấm, mà mạng đọc dáng
+  chưa học (tay do app tự đọc, 15 lần mỗi giây; mạng đã train thêm IPN Hand ở cả hai cột; script thử không nằm trong
+  repo): lúc người trong video chỉ tay, nhân vật đi hoặc xoay 91,3 % thời gian (luật cũ: 78,3 %) và bị ngắt 4,6 lần
+  mỗi phút (luật cũ: 12,3). Riêng đi tới thì ít hơn: 52,8 % thời gian (luật cũ: 72,3 %), bị ngắt 21,8 lần mỗi phút
+  (luật cũ: 10,7), chạy 6,2 % (luật cũ: 19,5 %), vì người trong các video này đưa ngón tay qua lại như một con trỏ,
+  nay thành xoay tại chỗ (38,5 % thời gian). Lúc họ không làm cử chỉ nào, nhân vật đi hoặc xoay nhầm 7,3 % thời gian
+  (luật cũ: 6,1 %): năm hướng mà không đọc bàn tay bị mép dưới cắt thì 6,7 %, phần còn lại vì bàn tay bị cắt như
+  thế nay cũng được đọc (`docs/HAND_SIGNS.md`).
+
+  Ba cú vung của nắm tay (người dùng duyệt ngày 17/12/2026, **bản thử nghiệm**), làm khi tay vẫn nắm:
+
+  | Vung nắm tay       | Trong game                                                   |
+  | ------------------ | ------------------------------------------------------------ |
+  | Đẩy mạnh tới trước | Ném vật đang cầm (tay không thì không làm gì)                |
+  | Sang trái / phải   | Ô đồ trước / sau trên thanh công cụ, như nút ‹ › của tay cầm |
+  | Vung nhanh lên     | Nhảy                                                         |
+
+  Đang cầm vật mà nắm tay lại thì game đợi tay mở ra rồi mới đặt vật xuống, và một cú vung hủy lần đặt đó; nếu bấm E ngay thì vật rơi trước khi kịp ném; camera mất dấu tay thì vật vẫn được giữ (`game/src/platform/handInput.ts`). Cú vung do một mạng nhỏ đọc từ đường đi của lòng bàn tay trong 0,6 giây (`src/input/hand/swings.ts`), train trên cánh tay mô phỏng và trên tọa độ tay mà app tự đọc trong video của 36 người thật thuộc một bộ dữ liệu công khai, chưa thử với nắm tay thật trong game: giới hạn và số đo ở `docs/HAND_SIGNS.md`. Đường đi của tay trước khi nắm lại không tính, và đưa tay về sau khi vung, kể cả về làm hai chặng, không phải là vung ngược lại.
+
+  **Tay trên các bảng (người dùng yêu cầu ngày 18/12/2026: "khi vào phòng thí nghiệm để thí nghiệm thì sẽ sử dụng cử chỉ riêng để tránh bị nhầm lẫn"):** khi một bảng đang mở (bàn thí nghiệm của một thiết bị, túi đồ, máy tính, nhiệm vụ, giải thích, hội thoại, tờ giấy, chat) thì bàn tay là con trỏ: một vòng tròn trên màn hình đi theo lòng bàn tay, như soi gương (`game/src/platform/handCursor.ts`). Nắm tay là nhấn chuột xuống, xòe tay là nhả; nhả trên đúng thứ vừa nhấn thì là một cú bấm, nhả chỗ khác thì không (như chuột). Chụm tay hay khum tay như cầm cốc cũng là nhấn: cùng `grasp.ts` với con trỏ của bài học. Tay đang nắm lúc bảng mở (cú nắm vừa bấm E để mở bàn thí nghiệm) phải xòe ra một lần rồi mới nhấn được; mất dấu tay rồi thấy lại cũng vậy. Đi, nhìn, phím E và các cú vung không làm gì khi bảng mở. Thấy hai tay thì con trỏ theo một tay. Lúc bảng mở, nó chọn tay đang giơ trong hình (không phải tay đã hạ xuống dưới mép hình) và gần camera hơn, tức to hơn trong hình. Tay đang nắm thì giữ con trỏ; con trỏ sang tay kia khi tay này mất dấu hay hạ xuống, hoặc khi tay kia to hơn rõ rệt (hơn 1,3 lần). Mỗi lần đổi tay, cú nhấn đang dở được nhả mà không thành cú bấm, và tay mới phải xòe ra một lần rồi mới nhấn được (`src/app/game/gameHand.ts`). Đây chỉ là chọn giữa hai tay mà bộ đọc tay đưa ra; tay của người khác thì bộ đọc tay đã bỏ ra từ trước (chỉ tay của người gần camera nhất, `src/input/hand/nearest.ts`). Ra khỏi bảng: bấm nút thoát hay đóng của bảng bằng con trỏ (Esc vẫn dùng được). SimLab chỉ đưa vị trí con trỏ (0..1 của khung game) và tay đang nắm hay không (`HandPlay.cursor`). Nút, nhãn của nút tròn và hộp kiểm, hình bấm được trong bản vẽ (chai hóa chất, ô nguyên tố) và nút "Thoát" đều bấm được; danh sách thả xuống thì mỗi lần bấm chuyển sang lựa chọn kế tiếp (trình duyệt không mở danh sách cho cú bấm do mã gửi); ô chữ được chọn để gõ bằng bàn phím. Nắm tay rồi kéo lên hay xuống quá 24 điểm ảnh thì vùng cuộn được dưới chỗ nhấn (tờ bài kiểm tra, danh sách nhiệm vụ, trang sách trên máy tính…) cuộn theo tay, như vuốt trên màn hình cảm ứng, và nhả tay ra không bấm gì; chỉ cuộn lên xuống, không cuộn ngang. Nắm tay trên mô hình 3D (khung xem bộ phận, khung lắp ráp) rồi di chuyển thì mô hình xoay hay bộ phận đi theo tay: thứ đã nhấn nhận cả đường kéo cho tới lúc nhả, và mất dấu tay thì lần kéo bị hủy. Nút đang tắt và khung cảnh phía sau bảng không nhận gì từ con trỏ. Danh sách "Điều khiển" ở bảng tạm dừng (Esc) có thêm dòng "Tay khi mở một bảng".
+
+  Dáng bàn tay do một mạng nhỏ đọc, đã train trên khớp tay của 52.239 người trong ảnh (HaGRID) và 36 người trong video webcam (IPN Hand) (`docs/HAND_SIGNS.md`); khi không chắc thì dáng cũ giữ nguyên, tối đa 1 giây. Dáng tay phải giữ 0,12 giây và có trong ít nhất 3 lần đọc mới tính, nên một khung hình đọc nhầm không làm đi hay dừng. Khi một phần bàn tay ra khỏi hình ở phía trên hoặc hai bên thì dáng cũ giữ nguyên; chỉ ra ở phía dưới mà lòng bàn tay (trung bình cổ tay và bốn khớp gốc ngón) còn trong hình thì dáng tay vẫn được đọc; lòng bàn tay ra khỏi mép dưới là tay đã hạ xuống nghỉ: nhân vật đứng lại ngay và không còn lệnh nào, cho tới khi lòng bàn tay lên lại trên 0,97 chiều cao hình (nên tay rung ở mép dưới không làm nhân vật đi đi dừng dừng); mất dấu tay quá 0,35 giây thì đứng lại, và nếu ngón trỏ hiện lại trong vòng 1 giây (kể cả sau một lần nắm tay) thì vẫn tính từ chỗ giơ cũ. Mốc (cả cao thấp lẫn sang bên) tính từ chỗ cánh tay dừng lại sau khi giơ ngón trỏ, nên đang giơ tay lên, kể cả chéo lên, thì chưa phải chạy hay rẽ; chạy khi tay lên quá 0,3 chiều cao tầm với và còn ở giữa, thôi chạy khi xuống dưới 0,2. Sang bên: lệch quá 0,14 bề rộng tầm với thì rẽ, về trong 0,1 thì đi thẳng lại, nên tay trôi nhẹ (đo được khoảng 0,1) không làm rẽ. Ngang hay chéo tính theo góc thật của cánh tay trong phòng (khung tầm với rộng hơn cao, `mapping.ts`): dưới 15° là ngang, trên 30° là chéo, ở giữa thì giữ như cũ, để tay ở gần ranh giới không làm nhân vật đổi qua đổi lại. Nhìn lên xuống cũng vậy: sau khi giơ tay lên, chạy hay hạ thấp hẳn, cánh tay phải dừng lại 0,25 giây thì phần lên xuống mới tính (nhìn sang bên thì tính ngay). Đang xòe mà hạ tay xuống nghỉ thì hướng nhìn trở về chỗ cánh tay dừng lần cuối, ngay từ lúc cổ tay ra khỏi mép dưới (lòng bàn tay còn trong hình cũng vậy); đưa tay ra khỏi cạnh bên của hình thì giữ nguyên. Bảng camera nói nhân vật đang làm gì (đi, chạy, xoay tại chỗ) và vì sao đứng lại: tay đang hạ (nói trong 3 giây), hoặc thấy tay mà quá 1 giây chưa đọc được dáng nào (khi đó cần đưa cả bàn tay vào hình, gần camera hơn, lòng bàn tay hướng về camera); các câu này chỉ là chữ, không đổi gì trong game. Khi túi đồ hay một bảng đang mở thì tay không điều khiển nhân vật mà là con trỏ của bảng (đoạn "Tay trên các bảng" ở trên). Phím, chuột và tay cầm vẫn dùng được; rót và mở túi đồ vẫn dùng phím hoặc chuột. Góc dưới bên phải game có dấu "Camera đang bật", nút "Tắt camera" và hình camera nhỏ (`GameHandPanel.tsx`); khi một bảng của game đang mở thì chỉ còn dấu, hai nút và một dòng nhắc "Bàn tay đang là con trỏ trên bảng: nắm tay để bấm, xòe tay để thả, nắm rồi kéo lên xuống để cuộn.", để khỏi che nút của bảng. Camera tắt khi bấm nút đó, khi đóng game và khi cửa sổ bị ẩn; mở game cũng tắt camera của bài học phía sau. Bản độc lập và bản Android không có nút này.
+
+**Làm quen trước khi chơi (người dùng quyết ngày 18/12/2026):** lần đầu bật tay trong mỗi lần mở SimLab (chỉ nhớ trong bộ nhớ, không lưu), bảng camera hỏi lần lượt năm dáng: giơ ngón trỏ (đi tới), giơ ngón trỏ và ngón giữa thành chữ V (lùi), xòe tay (nhìn), nắm tay (dùng), hạ tay ra khỏi hình (đứng, nghỉ tay). Bước làm quen chỉ dạy hai dấu đi tới và lùi, không dạy hướng đi. Hàm thuần `src/app/game/handPractice.ts` chỉ tính dáng thấy trong chính khung hình đó mà game cũng đang nhận (`play.ts` `signs()`): game giữ dáng cũ qua một bàn tay bị cắt ở mép trên hay hai bên, hay một bàn tay mạng không chắc, nhưng những lần đọc đó không tính cho bước làm quen (bước cuối: không còn tay nào trong hình, hay chỉ còn tay ở dưới mép). Một bước qua khi dáng của nó được đọc liền 0,5 giây; ở 10 lần đọc mỗi giây, lỡ một hai lần đọc vẫn tính, mất quá 0,35 giây thì tính lại từ đầu. Sau 4 giây chưa qua thì hiện mẹo (lại gần camera, quay lòng bàn tay về phía camera, giơ thẳng cả ngón trỏ hoặc cả hai ngón tạo chữ V). Trong lúc làm quen game không nhận lệnh nào (`gameHand.play()` trả `null`), nên nhân vật đứng yên; nếu một bảng của game đang mở (mở bằng phím hay chuột) thì bàn tay vẫn là con trỏ của bảng như dòng nhắc nói, và phần làm quen chờ tới khi bảng đóng. Như khi chơi, chỉ tay của người gần camera nhất được tính (`src/input/hand/nearest.ts`; giới hạn ở `docs/PERFORMANCE.md`). Bảng có nút "Bỏ qua", sau đó là nút "Làm quen lại"; mỗi bước đổi, mẹo và câu "Camera thấy rồi, giữ yên nhé…" được đọc qua một vùng thông báo lịch sự (`aria-live="polite"`, có sẵn từ khi mở game và chỉ có chữ khi camera đã bật); thanh đầy dần khi giữ dáng không hiện khi chọn giảm chuyển động. Tắt camera giữa chừng thì lần bật sau làm quen lại từ đầu. Phần này chỉ kiểm tra và hướng dẫn: không lưu hay gửi hình, khớp tay hay số liệu của người chơi, và không chỉnh mạng nhận dáng theo từng người.
+
+**Sau một bảng hay menu (#460, 18/12/2026):** mỗi bàn tay bị chặn với dáng nó đang làm lúc thế giới bị che, và chỉ ra lệnh lại khi chính tay đó làm một dáng khác giữ ổn định, hay rời khỏi hình (hoặc xuống dưới mép hình) quá 1 giây (`SAME_WALK`); nắm tay chỉ tính nếu bắt đầu sau lúc đó. Giới hạn đã biết, Codex tìm ra khi soát và chưa sửa vì hiếm gặp, ít hại: (1) ở 10 lần đọc mỗi giây, một tay đang không làm gì, bị đọc nắm hai lần rồi không chắc ba lần ngay trước khi đóng bảng, vẫn có thể bấm E nếu giữ nắm tay; (2) một tay đang trỏ bị dịch sang ngang, xòe ba lần đọc rồi trỏ lại tại chỗ thì nhân vật xoay thay vì đi thẳng. Chưa ai thử với tay thật.
+
 - Đóng hộp thì gỡ iframe, nên ngữ cảnh WebGL của game được giải phóng.
 - Lần mở đầu, game theo ngôn ngữ của app: ghi `simlab.settings.language`, khoá riêng của game. Nếu người học đã đổi ngôn ngữ trong game thì lựa chọn đó được giữ.
 - Game lưu bài chơi trong `localStorage` với tiền tố `simlab.*`, không đụng khoá `stemsim.*` của SimLab.
@@ -137,12 +206,14 @@ Game không tải gì từ Internet. Phần phòng LAN chỉ hỏi máy chủ ph
   - âm thanh Kenney (`public/game/audio/CREDITS.md`);
   - mô hình thành phố Quaternius "Downtown City MegaKit" (`public/game/hub-city/README.md`).
 - Video giới thiệu: do người dùng làm (xác nhận 19/11/2026).
-- Chỉ trong mã nguồn, không đóng gói: người Microsoft Rocketbox (MIT, `game/public/max/people/LICENSE-Rocketbox.md`).
+- **Cần người dùng xác nhận:** từ bản 22/12/2026, nhân vật Minh trong cảnh nền của menu mặc áo đồng phục có phù hiệu FPT rất nhỏ trên ngực (`fptMark` trong `game/src/platform/wallpaper/props.ts`, tác giả game tự vẽ lại, không phải tệp gốc). Khung hình menu nhìn từ sau lưng nên không thấy phù hiệu. Tác giả game ghi trong `game/docs/phase-w-report.md`: đưa game ra công chúng thì cần trường cho phép dùng phù hiệu.
+- Chỉ trong mã nguồn, không đóng gói cùng game: hai người Microsoft Rocketbox (MIT, `game/public/max/people/LICENSE-Rocketbox.md`), SimLab dùng cho các bài vật lý.
 
 Xem `docs/THIRD_PARTY.md`.
 
 ## Kiểm thử
 
-- `src/app/game/GameDialog.test.tsx`: mở và đóng, không có nút của SimLab, `window.simlabGame.back()` đóng hộp và gỡ iframe, ngôn ngữ lần đầu.
+- `src/app/game/GameDialog.test.tsx`: mở và đóng, không có nút của SimLab, `window.simlabGame.back()` đóng hộp và gỡ iframe, ngôn ngữ lần đầu, thao tác trong khung tới lời nhắc nghỉ và thông báo hiện trong hộp; `src/learn/useBreakReminder.test.tsx`: chơi 45 phút thì nhắc, 5 phút không thao tác thì đếm lại.
 - `game/src/platform/net/simlabHost.test.ts`: `simlabGame()` chỉ có trong bản nhúng.
+- Chơi bằng tay: `src/input/hand/play.test.ts` (dáng tay thành lệnh), `src/app/game/gameHand.test.ts` (không kéo bài học phía sau, tắt sạch), `game/src/platform/handInput.test.ts` (lệnh thành bước đi, hướng nhìn, phím E), `game/src/platform/handCursor.test.ts` (con trỏ trên bảng: nhấn, bấm, nhả chỗ khác, tay nắm sẵn), `tests/e2e/post198-game.spec.ts` (camera giả: bật trên game, đóng game thì tắt). Số đo: `docs/PERFORMANCE.md`.
 - `tests/e2e/post198-game.spec.ts` (WebGL phần mềm): mở từ Virtual Lab, không có thanh, menu game tiếng Việt, "Chơi đơn" và "Chơi nhiều người", rồi "Quay lại" và "Về SimLab" trong menu của game đóng lại, không lỗi trang.

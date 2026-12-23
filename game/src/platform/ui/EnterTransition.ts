@@ -14,6 +14,8 @@ const WHITE_MS = 650;
 const CLEAR_MS = 900;
 const STILL_MS = 300;
 const FAIL_MS = 260;
+/** The longest the light waits over the screen for the world to be ready to be shown (ms). */
+const READY_WAIT_MS = 20_000;
 /** Light streaks rushing past: a fixed few, made once. */
 const STREAKS = 28;
 
@@ -87,12 +89,19 @@ export class EnterTransition {
   }
 
   /**
-   * The world is ready: the portal flies out as a white light rises over the screen, then the
-   * light clears off the world, and the overlay goes.
+   * The world is loaded: the portal flies out as a white light rises over the screen, then the
+   * light clears off the world once it is `ready` to be shown, and the overlay goes. The world's
+   * first frame is prepared under the light (2026-12-13, N11 loading: its shaders compiled, its
+   * first draws made), not in frames already shown.
    */
-  done(): void {
+  done(ready: Promise<void> = Promise.resolve()): void {
+    let timer = 0;
+    const shown = Promise.race([
+      ready.catch(() => undefined),
+      new Promise<void>((resolve) => (timer = window.setTimeout(resolve, READY_WAIT_MS))),
+    ]).finally(() => window.clearTimeout(timer));
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      this.close('opening', STILL_MS);
+      void shown.then(() => this.close('opening', STILL_MS));
       return;
     }
     if (!this.closing) {
@@ -111,8 +120,10 @@ export class EnterTransition {
         window.setTimeout(go, ms * 3);
       };
       after(WHITE_MS, () => {
-        this.root.classList.add('clearing');
-        after(CLEAR_MS, () => this.root.remove());
+        void shown.then(() => {
+          this.root.classList.add('clearing');
+          after(CLEAR_MS, () => this.root.remove());
+        });
       });
     }
     this.close('whiteout', null);

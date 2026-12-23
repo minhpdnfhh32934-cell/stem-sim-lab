@@ -121,6 +121,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The web update replaces the installed web part, so it carries the MediaPipe models too.
+      - run: npm run fetch-models
       # One update channel (the high-school pilot edition was removed 2026-10-12).
       - run: npm run build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -244,6 +246,10 @@ jobs:
       # checked) goes into the installers and the Store package.
       - name: Fetch llama-server
         run: node scripts/llama/fetch-llama-server.mjs
+      # Hand and arm control by webcam: the pinned MediaPipe models (size, SHA-256 checked) go into
+      # dist/, embedded in the installers and the Store package.
+      - name: Fetch MediaPipe models
+        run: npm run fetch-models
       - name: Rust tests
         run: cargo test
         working-directory: src-tauri

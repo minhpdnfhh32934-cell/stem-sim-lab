@@ -6,7 +6,8 @@ import { bootTestGame } from '../game/testing';
 // works: refused to this player, its copy following that player's commands and settings.
 
 const H = 1 / 60;
-const BOARD = 'physics-lab/circuit'; // Ohm's law
+// The galvanic cell at its desk (the Physics hall's stations are worked by hand since N2–N4).
+const BOARD = 'chemistry-lab/galvanic';
 const room = { id: 'ABC234', name: 'Lớp 11A', host: 'An', players: 2, max: 8 };
 
 const frames = (game: Game, seconds: number) => {
@@ -17,7 +18,7 @@ async function inRoom() {
   const booted = await bootTestGame();
   const { game } = booted;
   await game.newGame('researcher-male');
-  await game.scenes.load('physics-lab');
+  await game.scenes.load('chemistry-lab');
   frames(game, 1);
   const character = game.content.characters.all()[1]!;
   const seen: string[] = [];
@@ -100,8 +101,8 @@ describe('Peers (LAN rooms, Phase M)', () => {
     game.peers.setLocks({ [BOARD]: 'p2' });
     expect(game.peers.holder(BOARD)).toBe('An');
     const before = { ...params(game) };
-    expect(game.interaction.perform('physics-lab/ohm-dial-voltage', 'raise')).toBe(false);
-    expect(game.interaction.perform('physics-lab/ohm-run', 'run')).toBe(false);
+    expect(game.interaction.perform('chemistry-lab/galvanic-dial-left', 'lower')).toBe(false);
+    expect(game.interaction.perform('chemistry-lab/galvanic-run', 'run')).toBe(false);
     game.events.publish('ExperimentCommand', { stationId: BOARD, command: 'run' });
     expect(params(game)).toEqual(before);
     expect(game.stations.view(BOARD)?.session.state).toBe('configured');
@@ -112,7 +113,7 @@ describe('Peers (LAN rooms, Phase M)', () => {
     // Theirs no more: the player's again.
     game.peers.setLocks({ [BOARD]: 'p1' });
     expect(game.peers.holder(BOARD)).toBeNull();
-    expect(game.interaction.perform('physics-lab/ohm-dial-voltage', 'raise')).toBe(true);
+    expect(game.interaction.perform('chemistry-lab/galvanic-dial-left', 'lower')).toBe(true);
   });
 
   it("follows another player's commands: their settings first, then what they did", async () => {
@@ -122,18 +123,23 @@ describe('Peers (LAN rooms, Phase M)', () => {
     game.events.publish('ExperimentCommand', {
       stationId: BOARD,
       command: 'adjust',
-      parameter: 'voltage',
+      parameter: 'leftConcentration',
       direction: 1,
       from: 'An',
-      params: { voltage: 12, resistance1: 100, resistance2: 220, configuration: 2 },
+      params: {
+        pair: 2,
+        leftConcentration: 0.01,
+        rightConcentration: 1,
+        voltmeterResolution: 0.001,
+      },
     });
     expect(params(game)).toEqual({
-      voltage: 12,
-      resistance1: 100,
-      resistance2: 220,
-      configuration: 2,
+      pair: 2,
+      leftConcentration: 0.01,
+      rightConcentration: 1,
+      voltmeterResolution: 0.001,
     });
-    expect(game.entityStates.get(BOARD, 'param.voltage')).toBe(12);
+    expect(game.entityStates.get(BOARD, 'param.leftConcentration')).toBe(0.01);
     game.events.publish('ExperimentCommand', { stationId: BOARD, command: 'run', from: 'An' });
     expect(game.stations.view(BOARD)?.session.state).toBe('running');
     // One this copy cannot follow is only logged: no notice for the player.

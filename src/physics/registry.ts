@@ -1,4 +1,5 @@
-import type { PhysicsScene } from './types';
+import type { LocalizedText } from '@/core/data/dataset';
+import type { Params, PhysicsScene } from './types';
 
 /**
  * Topic id → lazily loaded scene definition. Only scenes listed here are "available"
@@ -9,13 +10,20 @@ const SCENES: Record<string, () => Promise<PhysicsScene>> = {
   uniformAcceleration: () => import('./linear/scenes').then((m) => m.uniformAcceleration),
   forceComposition: () => import('./forces/scenes').then((m) => m.forceComposition),
   newtonLaws: () => import('./incline/scenes').then((m) => m.newtonLaws),
+  coastingCart: () => import('./incline/coastingCart/scenes').then((m) => m.coastingCart),
+  cargoTow: () => import('./incline/cargoTow/scenes').then((m) => m.cargoTow),
+  dumpBed: () => import('./incline/dumpBed/scenes').then((m) => m.dumpBed),
+  bagSlide: () => import('./incline/bagSlide/scenes').then((m) => m.bagSlide),
   newtonThirdLaw: () => import('./thirdlaw/scenes').then((m) => m.newtonThirdLaw),
+  springLauncher: () => import('./thirdlaw/springLauncher/scenes').then((m) => m.springLauncher),
   stringTension: () => import('./tension/scenes').then((m) => m.stringTension),
   inclinedPlane: () => import('./incline/scenes').then((m) => m.inclinedPlane),
   pulley: () => import('./pulley/scenes').then((m) => m.pulley),
   hookeSpring: () => import('./spring/scenes').then((m) => m.hookeSpring),
   torqueBalance: () => import('./torque/scenes').then((m) => m.torqueBalance),
   fluidFall: () => import('./fluid/scenes').then((m) => m.fluidFall),
+  ballRise: () => import('./fluid/ballRise/scenes').then((m) => m.ballRise),
+  kiteBalance: () => import('./forces/kiteBalance/scenes').then((m) => m.kiteBalance),
   liquidPressure: () => import('./pressure/scenes').then((m) => m.liquidPressure),
   springPendulum: () => import('./spring/scenes').then((m) => m.springPendulum),
   simplePendulum: () => import('./pendulum/scenes').then((m) => m.simplePendulum),
@@ -23,8 +31,15 @@ const SCENES: Record<string, () => Promise<PhysicsScene>> = {
   energyConservation: () => import('./track/scenes').then((m) => m.energyConservation),
   collisions: () => import('./collision/scenes').then((m) => m.collisions),
   freeFall: () => import('./projectile/scenes').then((m) => m.freeFall),
+  fallMarker: () => import('./projectile/fallMarker/scenes').then((m) => m.fallMarker),
+  twinDrop: () => import('./projectile/twinDrop/scenes').then((m) => m.twinDrop),
   horizontalProjectile: () => import('./projectile/scenes').then((m) => m.horizontalProjectile),
+  droneDrop: () => import('./projectile/scenes').then((m) => m.droneDrop),
+  tableEdge: () => import('./projectile/scenes').then((m) => m.tableEdge),
   obliqueProjectile: () => import('./projectile/scenes').then((m) => m.obliqueProjectile),
+  shotPut: () => import('./projectile/scenes').then((m) => m.shotPut),
+  basketShot: () => import('./projectile/scenes').then((m) => m.basketShot),
+  basketShotDrag: () => import('./projectile/scenes').then((m) => m.basketShotDrag),
   uniformCircularMotion: () => import('./circular/scenes').then((m) => m.uniformCircularMotion),
   interference: () => import('./interference/scenes').then((m) => m.interference),
   standingWave: () => import('./wave/scenes').then((m) => m.standingWave),
@@ -36,10 +51,12 @@ const SCENES: Record<string, () => Promise<PhysicsScene>> = {
   forcedOscillation: () => import('./resonance/scenes').then((m) => m.forcedOscillation),
   dcCircuit: () => import('./circuit/scenes').then((m) => m.dcCircuit),
   keplerOrbit: () => import('./kepler/scenes').then((m) => m.keplerOrbit),
+  gravityTiming: () => import('./timing/scenes').then((m) => m.gravityTiming),
+  reactionRuler: () => import('./timing/scenes').then((m) => m.reactionRuler),
 };
 
 export function hasScene(topicId: string): boolean {
-  return topicId in SCENES;
+  return Object.hasOwn(SCENES, topicId);
 }
 
 export async function loadScene(topicId: string): Promise<PhysicsScene> {
@@ -50,4 +67,133 @@ export async function loadScene(topicId: string): Promise<PhysicsScene> {
 
 export function sceneIds(): string[] {
   return Object.keys(SCENES);
+}
+
+/**
+ * The simulations of one lesson, in the order of the row of buttons over the stage (#454); the
+ * first is the library topic itself. Each is a scene of its own, so files, undo, history,
+ * challenges and predictions work for it unchanged. One that is also a library topic (`fluidFall`)
+ * is a link: the same scene, opened with the lesson's own starting values.
+ */
+export interface LessonSim {
+  id: string;
+  /** Starting values (SI) when opened from the row; omitted: the scene's defaults. */
+  params?: Params;
+  /** Its name in this row, when the shared one (`lessonSims.<id>`) says what another lesson uses it for. */
+  name?: LocalizedText;
+  /** The question this scene asks in the lesson row. */
+  question?: LocalizedText;
+}
+
+const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
+  newtonLaws: [
+    { id: 'newtonLaws' },
+    {
+      id: 'coastingCart',
+      params: { m: 15, v0: 2, length: 6 },
+      question: {
+        vi: 'Khi không còn lực đẩy, xe có tự dừng không?',
+        en: 'When the push stops, does the cart stop by itself?',
+      },
+    },
+    {
+      id: 'cargoTow',
+      params: { m: 40, F: 60, length: 4 },
+      question: {
+        vi: 'Phải tăng lực kéo thế nào để xe chở hàng giữ thời gian vận chuyển?',
+        en: 'How must the pull change to keep the loaded cart’s travel time?',
+      },
+    },
+    {
+      id: 'dumpBed',
+      params: { theta: (25 * Math.PI) / 180, muS: 0.4, muK: 0.3, m: 40, d: 2.4 },
+      question: {
+        vi: 'Nâng sàn xe tới góc nào thì thùng hàng trượt?',
+        en: 'At which bed angle does the crate slide?',
+      },
+    },
+    {
+      id: 'bagSlide',
+      params: { v0: 4, mu: 0.4, m: 1, L: 3 },
+      question: {
+        vi: 'Phải đẩy nhanh bao nhiêu để túi dừng đúng vạch?',
+        en: 'How fast must the push be for the bag to stop on the line?',
+      },
+    },
+  ],
+  newtonThirdLaw: [
+    { id: 'newtonThirdLaw' },
+    {
+      id: 'springLauncher',
+      params: { m1: 1, m2: 2, k: 20, d: 0.1 },
+      question: {
+        vi: 'Bệ nặng hơn có nhận lực lò xo nhỏ hơn không?',
+        en: 'Does the heavier launcher receive a smaller spring force?',
+      },
+    },
+  ],
+  horizontalProjectile: [{ id: 'horizontalProjectile' }, { id: 'droneDrop' }, { id: 'tableEdge' }],
+  obliqueProjectile: [
+    { id: 'obliqueProjectile' },
+    { id: 'shotPut' },
+    { id: 'basketShot' },
+    { id: 'basketShotDrag' },
+  ],
+  freeFall: [
+    { id: 'freeFall' },
+    { id: 'gravityTiming' },
+    // A table-tennis ball from 8 m: in air it lands a quarter of a second after the one in vacuum.
+    { id: 'fluidFall', params: { fluid: 0, m: 0.0027, r: 0.02, cd: 0.47, H: 8 } },
+    { id: 'reactionRuler' },
+    { id: 'fallMarker' },
+    { id: 'twinDrop' },
+  ],
+  fluidFall: [
+    { id: 'fluidFall', name: { vi: 'Rơi trong chất lưu', en: 'Falling in a fluid' } },
+    {
+      id: 'ballRise',
+      question: {
+        vi: 'Vì sao quả bóng nổi lên mà không nhanh mãi?',
+        en: 'Why does the rising ball stop speeding up?',
+      },
+    },
+    {
+      id: 'kiteBalance',
+      question: {
+        vi: 'Lực nâng có bằng trọng lượng của diều không?',
+        en: 'Is the lift equal to the kite’s weight?',
+      },
+    },
+  ],
+};
+
+/** The simulations of a lesson (none when it has only its own). */
+export function lessonSims(lesson: string): readonly LessonSim[] {
+  // A file may name any lesson, 'constructor' too.
+  return (Object.hasOwn(LESSON_SIMS, lesson) && LESSON_SIMS[lesson]) || [];
+}
+
+/** Scenes that open only from their lesson's row: not library topics, not choices for the AI. */
+const SUB_SIMS: Readonly<Record<string, string>> = {
+  coastingCart: 'newtonLaws',
+  cargoTow: 'newtonLaws',
+  dumpBed: 'newtonLaws',
+  bagSlide: 'newtonLaws',
+  springLauncher: 'newtonThirdLaw',
+  droneDrop: 'horizontalProjectile',
+  tableEdge: 'horizontalProjectile',
+  shotPut: 'obliqueProjectile',
+  basketShot: 'obliqueProjectile',
+  basketShotDrag: 'obliqueProjectile',
+  gravityTiming: 'freeFall',
+  reactionRuler: 'freeFall',
+  fallMarker: 'freeFall',
+  twinDrop: 'freeFall',
+  ballRise: 'fluidFall',
+  kiteBalance: 'fluidFall',
+};
+
+/** The library topic a scene belongs to: itself, or the lesson of a simulation in its row. */
+export function lessonOf(sceneId: string): string {
+  return SUB_SIMS[sceneId] ?? sceneId;
 }

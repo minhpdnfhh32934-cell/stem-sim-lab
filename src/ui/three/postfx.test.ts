@@ -84,6 +84,7 @@ function fakeRenderer(maxSamples = 4) {
     shadowMap: { autoUpdate: true },
     info: { autoReset: true, reset },
     getPixelRatio: () => 1,
+    getRenderTarget: () => target,
     setRenderTarget(t: THREE.WebGLRenderTarget | null) {
       target = t;
     },
@@ -114,6 +115,72 @@ afterEach(() => {
 });
 
 describe('post-processing chain (High tier, discrete GPU)', () => {
+  it('compiles ahead what each half draws, for the target it is drawn into (#481)', async () => {
+    const { renderer } = fakeRenderer();
+    const compiled: { into: THREE.RenderTarget | null; materials: THREE.Material[] }[] = [];
+    renderer.compileAsync = vi.fn((part: THREE.Object3D) => {
+      const materials: THREE.Material[] = [];
+      part.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        materials.push(o.material as THREE.Material);
+        // As `FullScreenQuad` draws them: a geometry with normals would be another program.
+        if (o.material instanceof THREE.ShaderMaterial)
+          expect((o.geometry as THREE.BufferGeometry).hasAttribute('normal')).toBe(false);
+      });
+      compiled.push({ into: renderer.getRenderTarget(), materials });
+      return Promise.resolve(part);
+    });
+    const solid = new THREE.MeshStandardMaterial();
+    const shell = new THREE.MeshStandardMaterial();
+    const scene = new THREE.Scene();
+    const geometry = new THREE.BufferGeometry();
+    const shellMesh = new THREE.Mesh(geometry, shell);
+    shellMesh.layers.set(LAYER.SHELL);
+    scene.add(new THREE.Mesh(geometry, solid), shellMesh);
+    const fx = createPostFx(renderer, scene, new THREE.PerspectiveCamera(), opts);
+    const passMaterial = new THREE.ShaderMaterial();
+    const gtao = pass('gtao');
+    if (!gtao) throw new Error('GTAO pass was not created');
+    Object.assign(gtao, { materials: [passMaterial] });
+
+    await fx.compileAsync();
+
+    const into = (m: THREE.Material) =>
+      compiled.filter((c) => c.materials.includes(m)).map((c) => (c.into ? 'target' : 'screen'));
+    expect(into(solid)).toEqual(['target']);
+    expect(into(shell)).toEqual(['screen']);
+    expect(into(passMaterial)).toEqual(['target']);
+    expect(renderer.getRenderTarget()).toBeNull();
+    // The passes' own materials once, whatever scene comes next.
+    compiled.length = 0;
+    const said = vi.spyOn(console, 'error');
+    fx.setScene(new THREE.Scene());
+    await fx.compileAsync();
+    expect(into(passMaterial)).toEqual([]);
+    expect(said).not.toHaveBeenCalled();
+    // Ready means linked: the scene may be drawn without the chain, with other programs, meanwhile.
+    let linked = false;
+    Object.assign(renderer.info, { programs: [{ isReady: () => linked }] });
+    let ready = false;
+    const wait = fx.compileAsync().then(() => (ready = true));
+    await new Promise((done) => setTimeout(done, 30));
+    expect(ready).toBe(false);
+    linked = true;
+    await wait;
+    // The view closes first: nobody asks any more.
+    const isReady = vi.fn(() => false);
+    Object.assign(renderer.info, { programs: [{ isReady }] });
+    const abandoned = fx.compileAsync();
+    await new Promise((done) => setTimeout(done, 30));
+    expect(isReady).toHaveBeenCalled();
+    fx.dispose();
+    await abandoned;
+    const asked = isReady.mock.calls.length;
+    await new Promise((done) => setTimeout(done, 30));
+    expect(isReady).toHaveBeenCalledTimes(asked);
+    passMaterial.dispose();
+  });
+
   it('HDR half on a 4× MSAA HalfFloat target with a depth texture; passes in device pixels', () => {
     const { renderer, draws } = fakeRenderer();
     const fx = createPostFx(renderer, new THREE.Scene(), new THREE.PerspectiveCamera(), {
@@ -157,18 +224,18 @@ describe('post-processing chain (High tier, discrete GPU)', () => {
       `scene:${POSTFX_LAYERS.forward}`,
     ]);
     const [hdr, screenBackdrop, quad, forward] = draws;
-    // 1. Opaque parts and refracting glass, over the backdrop (refraction sees it), cleared.
-    expect(hdr?.mask).toBe((1 << LAYER.OPAQUE) | (1 << LAYER.GLASS));
+    // 1. The sky and opaque/refracting parts share the HDR pass; refraction sees the sky.
+    expect(hdr?.mask).toBe((1 << LAYER.BACKDROP) | (1 << LAYER.OPAQUE) | (1 << LAYER.GLASS));
     expect(hdr?.background).toBe(backdrop);
     expect(hdr?.autoClear).toBe(true);
     // AO reads the HDR picture, never with the backdrop as a surface.
     const ao = pass('gtao')?.renders[0];
     expect(ao?.read).toBe(hdr?.target);
     expect(ao?.background).toBeNull();
-    // 2. On screen: the backdrop alone (the camera sees no object's layer), clearing first.
+    // 2. On screen: the sky mesh alone, clearing first.
     expect(screenBackdrop?.target).toBeNull();
     expect(screenBackdrop?.mask).toBe(POSTFX_LAYERS.backdrop);
-    for (const l of Object.values(LAYER)) expect(POSTFX_LAYERS.backdrop & (1 << l)).toBe(0);
+    expect(POSTFX_LAYERS.backdrop).toBe(1 << LAYER.BACKDROP);
     expect(screenBackdrop?.background).toBe(backdrop);
     expect(screenBackdrop?.autoClear).toBe(true);
     // 3. The surfaces, tone-mapped once, writing their depth over it (no clear).

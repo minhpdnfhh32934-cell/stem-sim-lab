@@ -1,5 +1,5 @@
-import { render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { act, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAiStore } from '@/ai/aiStore';
 import { useLocalAiStore } from '@/ai/local/localAiStore';
 import { setTransportForTests, type LlmTransport } from '@/ai/transport';
@@ -29,6 +29,9 @@ function flow() {
       .map((li) => li.textContent),
   };
 }
+
+const voice = (name: string, local: boolean) =>
+  ({ name, lang: 'vi-VN', voiceURI: name, localService: local }) as SpeechSynthesisVoice;
 
 describe('"Dữ liệu của em đi đâu?" with the AI on this computer', () => {
   beforeEach(() => {
@@ -78,6 +81,106 @@ describe('"Dữ liệu của em đi đâu?" with the AI on this computer', () =>
       /^Deepthink đang bật: câu hỏi, bản nháp của AI trên máy, trích đoạn tài liệu liên quan, tóm tắt phần trò chuyện cũ \(nếu có\) và ngữ cảnh màn hình \(nếu em bật\) → Claude để rà soát\. Không gửi tới nhà cung cấp dự phòng\.$/,
     );
     expect(sent[1]).toBe('Tra Wikipedia đang bật: câu hỏi → Wikipedia.');
+  });
+
+  it('reading aloud with a voice that reads online names it; one that reads here sends nothing', () => {
+    const hoaiMy = voice('Microsoft HoaiMy Online (Natural) - Vietnamese (Vietnam)', false);
+    const an = voice('Microsoft An - Vietnamese (Vietnam)', true);
+    useVoiceStore.setState({ enabled: true, engine: 'system', voiceURI: '' });
+    try {
+      vi.stubGlobal('speechSynthesis', { getVoices: () => [hoaiMy] });
+      const only = render(<TeacherSettings />);
+      expect(flow().sent).toEqual([
+        'Đọc to bằng giọng “Microsoft HoaiMy Online (Natural) - Vietnamese (Vietnam)” của máy, giọng này đọc qua mạng: chữ của câu trả lời → máy chủ của hãng làm giọng đó.',
+      ]);
+      only.unmount();
+      // "Tự động" reads with "Microsoft An" once it is installed: nothing goes online.
+      vi.stubGlobal('speechSynthesis', { getVoices: () => [hoaiMy, an] });
+      const both = render(<TeacherSettings />);
+      expect(flow().sent).toEqual([expect.stringMatching(/^Không có gì được gửi lên mạng/)]);
+      both.unmount();
+      // A Google voice that reads online is named too (not "Microsoft").
+      vi.stubGlobal('speechSynthesis', {
+        getVoices: () => [voice('Google Tiếng Việt', false)],
+      });
+      render(<TeacherSettings />);
+      expect(flow().sent).toEqual([expect.stringContaining('“Google Tiếng Việt”')]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('the on-device voice that cannot read falls back to an online system voice: said', () => {
+    const hoaiMy = voice('Microsoft HoaiMy Online (Natural) - Vietnamese (Vietnam)', false);
+    useVoiceStore.setState({ enabled: true, engine: 'local', voiceURI: '' });
+    try {
+      vi.stubGlobal('speechSynthesis', { getVoices: () => [hoaiMy] });
+      render(<TeacherSettings />);
+      expect(flow().sent).toEqual([
+        expect.stringMatching(/^Khi giọng đã chọn không đọc được, giọng “Microsoft HoaiMy/),
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('no Vietnamese voice: the default voice reads, and one that reads online is named', () => {
+    const english = {
+      name: 'Google US English',
+      lang: 'en-US',
+      voiceURI: 'Google US English',
+      localService: false,
+      default: true,
+    } as SpeechSynthesisVoice;
+    useVoiceStore.setState({ enabled: true, engine: 'system', voiceURI: '' });
+    try {
+      vi.stubGlobal('speechSynthesis', { getVoices: () => [english] });
+      render(<TeacherSettings />);
+      expect(flow().sent).toEqual([expect.stringContaining('“Google US English”')]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('a voice list that arrives before the box listens is still read', () => {
+    const hoaiMy = voice('Microsoft HoaiMy Online (Natural) - Vietnamese (Vietnam)', false);
+    useVoiceStore.setState({ enabled: true, engine: 'system', voiceURI: '' });
+    let reads = 0;
+    try {
+      // Empty at the first render, full afterwards, and no "voiceschanged" ever comes.
+      vi.stubGlobal('speechSynthesis', {
+        getVoices: () => (reads++ === 0 ? [] : [hoaiMy]),
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      });
+      render(<TeacherSettings />);
+      expect(flow().sent).toEqual([expect.stringContaining('đọc qua mạng')]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('a voice list that loads late updates what the box says', () => {
+    const hoaiMy = voice('Microsoft HoaiMy Online (Natural) - Vietnamese (Vietnam)', false);
+    useVoiceStore.setState({ enabled: true, engine: 'system', voiceURI: '' });
+    let list: SpeechSynthesisVoice[] = [];
+    const target = new EventTarget();
+    try {
+      vi.stubGlobal('speechSynthesis', {
+        getVoices: () => list,
+        addEventListener: target.addEventListener.bind(target),
+        removeEventListener: target.removeEventListener.bind(target),
+      });
+      render(<TeacherSettings />);
+      expect(flow().sent).toEqual([expect.stringMatching(/^Không có gì được gửi lên mạng/)]);
+      list = [hoaiMy];
+      act(() => {
+        target.dispatchEvent(new Event('voiceschanged'));
+      });
+      expect(flow().sent).toEqual([expect.stringContaining('đọc qua mạng')]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('chosen but no program picked yet: still nothing online', () => {

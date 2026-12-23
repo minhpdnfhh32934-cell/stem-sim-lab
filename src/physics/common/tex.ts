@@ -53,7 +53,11 @@ export function texQty(locale: Locale, valueSI: number, unit: string, sig = 4): 
   const v = fromSI(valueSI, unit);
   const u = unitLabel(unit);
   if (!u) return texNum(locale, v, sig);
-  if (unit === 'deg') return `${texNum(locale, v, sig)}^\\circ`;
+  if (unit === 'deg') {
+    const num = texNum(locale, v, sig);
+    // A power of ten cannot take a second superscript.
+    return `${num}${num.includes('^') ? '{}' : ''}^\\circ`;
+  }
   return `${texNum(locale, v, sig)}\\,${texUnit(u)}`;
 }
 
@@ -84,4 +88,14 @@ export function fmtQty(locale: Locale, valueSI: number, unit: string, sig = 4): 
   const s = exp <= -4 ? `${num(v / 10 ** exp)}·10${pow}` : num(v);
   const u = unitLabel(unit, locale);
   return u ? (unit === 'deg' ? `${s}°` : `${s} ${u}`) : s;
+}
+
+/** An answer as the lesson shows it: an instrument's reading keeps its digits ("0,40 s"). */
+export function fmtAnswer(
+  locale: Locale,
+  a: { value: number; unit: string; decimals?: number },
+): string {
+  if (a.decimals === undefined) return fmtQty(locale, a.value, a.unit, 4);
+  const shown = { minimumFractionDigits: a.decimals, maximumFractionDigits: a.decimals };
+  return `${formatNumber(locale, fromSI(a.value, a.unit), shown)} ${unitLabel(a.unit, locale)}`;
 }

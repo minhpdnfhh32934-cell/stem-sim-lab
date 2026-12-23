@@ -482,7 +482,9 @@ function Transport3DScene({
         ? buildDiffusionScene(diffusion, opts)
         : buildOsmosisScene(osmosis, opts);
     sceneRef.current = sc;
-    h.setScene(sc.scene);
+    h.setScene(sc.scene, () => {
+      sc.dispose();
+    });
     applyFrame(sc, viewRef.current);
     if (sc.mode === 'osmosis') sc.setPhase(phaseRef.current);
     const ui = useTransport3D.getState();
@@ -508,7 +510,6 @@ function Transport3DScene({
         sceneRef.current = null;
         h.setScene(null);
       }
-      sc.dispose();
     };
     // frameCamera and placement only read refs and the store.
     // eslint-disable-next-line react-hooks/exhaustive-deps

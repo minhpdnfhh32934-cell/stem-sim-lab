@@ -18,8 +18,53 @@ const KINETIC_PERCENT = 12;
 const GATE_TIME_A = 13;
 const GATE_TIME_B = 14;
 const COLLIDED = 15;
+const GATE1_TIME = 16; // how long gate 1's beam has really been blocked (s)
+const GATE2_TIME = 17;
 
 const positive = (x: number) => x > 0 && x < Infinity;
+const lead = (x: number) => x === 1 || x === 0 || x === -1;
+
+/** g (m/s²) for the slope's pull on a glider when the track is not level (the other experiments' 9.81). */
+const G = 9.81;
+
+/**
+ * Phase N8d, what the apparatus as set up does (each absent: as it should be), as [input, default,
+ * accepts, rule]: `tilt` sin θ of the track's slope, + down towards the far end (a levelling foot
+ * off level); `gate1Lead`, `gate2Lead` each gate's lead: 1 in its own timer socket, 0 not plugged in,
+ * −1 in the other gate's socket.
+ */
+const SETUP: readonly (readonly [string, number, (value: number) => boolean, string])[] = [
+  ['tilt', 0, (x) => x > -1 && x < 1, 'a finite sin θ between −1 and 1'],
+  ['gate1Lead', 1, lead, '1 (in socket 1), 0 (not plugged in) or −1 (in socket 2)'],
+  ['gate2Lead', 1, lead, '1 (in socket 2), 0 (not plugged in) or −1 (in socket 1)'],
+];
+
+/** A setup input's value, its default when absent; refused with its reason when not accepted. */
+function setup(inputs: Inputs, id: string): number {
+  const entry = SETUP.find((e) => e[0] === id);
+  if (!entry) throw new Error(`Collision setup input "${id}" is unknown`);
+  const [, fallback, accepts, rule] = entry;
+  const value = inputs[id] ?? fallback;
+  if (!accepts(value)) throw new Error(`Collision input "${id}" must be ${rule}, got ${value}`);
+  return value;
+}
+
+/** The acceleration of both gliders along the track from its slope (m/s², + towards the far end). */
+const slope = (inputs: Inputs) => G * setup(inputs, 'tilt');
+
+/** Which gate's beam the timer's socket 1 (or 2) times: 1, 2, or 0 for none (each socket takes one lead, gate 1's first). */
+function socketGate(inputs: Inputs, socket: 1 | 2): 0 | 1 | 2 {
+  const l1 = setup(inputs, 'gate1Lead');
+  const l2 = setup(inputs, 'gate2Lead');
+  if (socket === 1) return l1 === 1 ? 1 : l2 === -1 ? 2 : 0;
+  return l2 === 1 ? 2 : l1 === -1 ? 1 : 0;
+}
+
+/** Time for a glider at speed v with acceleration α to go d ≥ 0 (Infinity: it never gets there). */
+function timeTo(d: number, v: number, alpha: number): number {
+  const root = v * v + 2 * alpha * d;
+  return root < 0 ? Infinity : (2 * d) / (v + Math.sqrt(root));
+}
 
 /**
  * What the model accepts, as [input, accepts, rule]; anything else is refused with its reason,
@@ -46,14 +91,16 @@ const read = (inputs: Inputs, id: string) => inputs[id] ?? NaN;
  * vB′ − vA′ = e·u with momentum conserved, written about the centre of mass so that equal masses
  * at e = 1 give vA′ = 0 exactly (vA′ = v_cm − e·m_B·u/M, vB′ = v_cm + e·m_A·u/M, M = m_A + m_B).
  */
-function after(inputs: Inputs): { vA: number; vB: number } {
+function after(inputs: Inputs, vAt = read(inputs, 'speed'), vBt = 0): { vA: number; vB: number } {
   const mA = read(inputs, 'massA');
   const mB = read(inputs, 'massB');
-  const u = read(inputs, 'speed');
   const e = read(inputs, 'restitution');
   const total = mA + mB;
-  const centre = (mA * u) / total;
-  return { vA: centre - (e * mB * u) / total, vB: centre + (e * mA * u) / total };
+  // Both gliders feel the same slope, so they meet at the speed A was launched with, whatever
+  // each has gained since: vA − vB = u (B at rest and level: vB = 0).
+  const approach = vAt - vBt;
+  const centre = (mA * vAt + mB * vBt) / total;
+  return { vA: centre - (e * mB * approach) / total, vB: centre + (e * mA * approach) / total };
 }
 
 /** Refuses inputs or a layout the model cannot run, with the reason, before anything is computed. */
@@ -70,20 +117,43 @@ function refuseInvalid(inputs: Inputs): void {
   const g1 = read(inputs, 'gate1');
   const g2 = read(inputs, 'gate2');
   const end = read(inputs, 'trackLength') - l / 2; // B's centre when it meets the far buffer
+  // A track off level: both gliders drift with α; the gap between them closes at u regardless, so
+  // the impact comes at T = (b0 − l − a0)/u, B having moved ½·α·T² by then.
+  const alpha = slope(inputs);
+  const u = read(inputs, 'speed');
+  const impactAt = (b0 - l - a0) / u;
+  const bHit = b0 + 0.5 * alpha * impactAt * impactAt;
   // The layout, in the order a run meets it: each gate times one whole card, one way.
   const layout: readonly (readonly [boolean, string])[] = [
     [half * 2 <= l, 'the card must not be longer than its glider'],
     [a0 - l / 2 >= 0, 'glider A must start on the track'],
     [a0 + half <= g1, "glider A's card must start before light gate 1"],
-    [g1 + half <= b0 - l, "glider A's card must clear light gate 1 before A reaches glider B"],
-    [b0 + half <= g2, "glider B's card must start clear of light gate 2"],
+    [
+      u + alpha * impactAt > 0,
+      'the track slopes up towards the far end: glider A would stop and roll back before it reaches glider B',
+    ],
+    [g1 + half <= bHit - l, "glider A's card must clear light gate 1 before A reaches glider B"],
+    [
+      Math.max(b0, bHit) + half <= g2,
+      "glider B's card must start clear of light gate 2 (the track's slope moves it before the impact)",
+    ],
     [g2 + half <= end, "glider B's card must clear light gate 2 before B reaches the far end"],
   ];
   for (const [holds, rule] of layout) if (!holds) throw new Error(`Collision layout: ${rule}`);
   // Only the impact is modelled: glider A must not rebound into the launcher end first.
-  const { vA, vB } = after(inputs);
-  const aAtEnd = b0 - l + vA * ((end - b0) / vB);
-  if (!(aAtEnd - l / 2 >= 0)) {
+  const { vA, vB } = after(inputs, u + alpha * impactAt, alpha * impactAt);
+  if (!(vB * vB + 2 * alpha * (end - bHit) > 0)) {
+    throw new Error(
+      'Collision: the track slopes up towards the far end and glider B would stop before it ' +
+        'reaches the far end; level the track or launch faster',
+    );
+  }
+  const toEnd = timeTo(end - bHit, vB, alpha);
+  const aAtEnd = bHit - l + vA * toEnd + 0.5 * alpha * toEnd * toEnd;
+  // Down a slope A comes back to a minimum before the end: the lowest of the path counts.
+  const turn = alpha > 0 && vA < 0 ? -vA / alpha : Infinity;
+  const aLowest = turn < toEnd ? bHit - l + vA * turn + 0.5 * alpha * turn * turn : aAtEnd;
+  if (!(aLowest - l / 2 >= 0)) {
     throw new Error(
       'Collision: glider A would bounce back into the launcher end before glider B reaches the ' +
         'far end; make glider A heavier, the bumpers less elastic or the track longer',
@@ -105,7 +175,14 @@ function derive(state: Float64Array, inputs: Inputs): void {
   const kinetic = 0.5 * mA * vA * vA + 0.5 * mB * vB * vB;
   state[KINETIC] = kinetic;
   state[KINETIC_PERCENT] = (100 * kinetic) / (state[KINETIC_BEFORE] ?? NaN);
+  // The timer shows what its sockets' leads bring: a lead out gives 0, a crossed pair swaps them.
+  state[GATE_TIME_A] = shownAt(state, socketGate(inputs, 1));
+  state[GATE_TIME_B] = shownAt(state, socketGate(inputs, 2));
 }
+
+/** What a socket shows: the blocked time of the gate whose lead is in it (0: none). */
+const shownAt = (state: Float64Array, gate: 0 | 1 | 2) =>
+  gate === 1 ? (state[GATE1_TIME] ?? 0) : gate === 2 ? (state[GATE2_TIME] ?? 0) : 0;
 
 /** The nearest of three stops ahead of x (Infinity if none is): a moving glider's next event. */
 const nextStop = (x: number, a: number, b: number, c: number) =>
@@ -142,6 +219,19 @@ const nextStop = (x: number, a: number, b: number, c: number) =>
  * glider B reaches the far buffer; the bounce off it is not modelled. Layouts in which a gate
  * would not time one whole card one way, or glider A would rebound into the launcher end before
  * the run ends, are refused with the reason.
+ *
+ * Phase N8d, the apparatus as the hand set it up (each input absent: as it should be). A track off
+ * level (`tilt`, sin θ, + down towards the far end) pulls both gliders with α = g·sin θ, B too
+ * while it waits: x = x₀ + v₀·t + ½α·t². The gap between them closes at u whatever α is, so the
+ * impact still comes at (x_B0 − ℓ − x_A0)/u, but A meets B at u + α·T and B has drifted ½α·T²; the
+ * impact conserves the momentum of the pair at that instant (Newton's law of restitution about the
+ * centre of mass, the approach speed still u); afterwards the slope keeps pulling, so the total
+ * momentum at the end of the run is not the one just after the impact (an external force). A glider
+ * that would stop and roll back, or B stopping before the far end, is refused with the reason.
+ * A gate's lead (`gate1Lead`, `gate2Lead`: 1 its own socket, 0 not plugged in, −1 the other's)
+ * decides what the timer shows: `gateTimeA` is socket 1's beam, `gateTimeB` socket 2's; the gates'
+ * own blocked times are `gate1Time`, `gate2Time`. The theory stays the level, correctly wired
+ * experiment's: the mistake is in the apparatus, not in the textbook.
  *
  * Variables: `positionA`, `positionB` (m), `velocityA`, `velocityB` (m/s), `momentumA`,
  * `momentumB` and their sum `momentum` (kg·m/s), `kineticA`, `kineticB` and their sum `kinetic`
@@ -182,6 +272,8 @@ export const collisionModel: SimulationModel = {
     'gateTimeA',
     'gateTimeB',
     'collided',
+    'gate1Time',
+    'gate2Time',
   ],
   predictions: [
     'momentumBefore',
@@ -215,29 +307,40 @@ export const collisionModel: SimulationModel = {
     const l = read(inputs, 'gliderLength');
     const half = read(inputs, 'flagLength') / 2;
     const end = read(inputs, 'trackLength') - l / 2;
+    const alpha = slope(inputs); // both gliders, on a track off level
     let xA = state[POSITION_A] ?? NaN;
     let xB = state[POSITION_B] ?? NaN;
     const vA = state[VELOCITY_A] ?? NaN;
     const vB = state[VELOCITY_B] ?? NaN;
     const before = state[COLLIDED] === 0;
     if (!before && xB >= end) return 0; // B is at the far buffer: the run is over
-    // Before the impact only A moves (towards gate 1's card edges and B); after it, B's events.
+    // Before the impact only A is timed (gate 1's card edges, then B: the gap closes at vA − vB);
+    // after it, B's events.
     const gate = read(inputs, before ? 'gate1' : 'gate2');
     const x = before ? xA : xB;
     const v = before ? vA : vB;
-    const stop = nextStop(x, gate - half, gate + half, before ? xB - l : end);
-    const reached = (stop - x) / v <= dt;
-    const h = reached ? (stop - x) / v : dt;
+    const stop = nextStop(x, gate - half, gate + half, before ? Infinity : end);
+    const toStop = stop === Infinity ? Infinity : timeTo(stop - x, v, alpha);
+    const toHit = before ? (xB - l - xA) / (vA - vB) : Infinity;
+    const reached = Math.min(toStop, toHit) <= dt;
+    const h = reached ? Math.min(toStop, toHit) : dt;
     // A gate counts while the card covers its beam: steps never straddle a card edge.
-    const timer = before ? GATE_TIME_A : GATE_TIME_B;
-    if (Math.abs(x + (v * h) / 2 - gate) < half) state[timer] = (state[timer] ?? 0) + h;
-    xA += vA * h;
-    xB += vB * h;
-    if (reached && before) xA = stop;
+    const timer = before ? GATE1_TIME : GATE2_TIME;
+    if (Math.abs(x + (v * h) / 2 + (alpha * h * h) / 8 - gate) < half) {
+      state[timer] = (state[timer] ?? 0) + h;
+    }
+    xA += vA * h + 0.5 * alpha * h * h;
+    xB += vB * h + 0.5 * alpha * h * h;
+    const vAt = vA + alpha * h;
+    const vBt = vB + alpha * h;
+    const hit = reached && before && toHit <= toStop;
+    if (reached && before && !hit) xA = stop;
     if (reached && !before) xB = stop;
-    if (before && xB - l - xA <= 0) {
+    state[VELOCITY_A] = vAt;
+    state[VELOCITY_B] = vBt;
+    if (hit || (before && xB - l - xA <= 0)) {
       xA = xB - l; // A's front bumper meets B's back
-      const { vA: a, vB: b } = after(inputs);
+      const { vA: a, vB: b } = after(inputs, vAt, vBt);
       state[VELOCITY_A] = a;
       state[VELOCITY_B] = b;
       state[COLLIDED] = 1;

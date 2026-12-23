@@ -67,8 +67,13 @@ export const GameConfigSchema = z.object({
           run: KeyList.default(['ShiftLeft', 'ShiftRight']),
           jump: KeyList.default(['Space']),
           interact: KeyList.default(['KeyE']),
-          // The target's second available action (e.g. Inspect next to Grab).
-          secondary: KeyList.default(['KeyF']),
+          // Aimed at equipment with an inspect window (empty hands): opens its 3D inspect window
+          // (G, F or Esc closes). Otherwise the target's second available action (e.g. Assemble
+          // with a piece in hand, delete a phone digit, set down a held tablet).
+          secondary: KeyList.default(['KeyG']),
+          // Holding a piece (Phase N8a): its inspect window — its 3D model beside what it is, what it
+          // does, how it is used and its specifications. F, G or Esc closes it.
+          examine: KeyList.default(['KeyF']),
           // Mouse buttons are `Mouse<button>` (Mouse0 = left); read only while the mouse is captured.
           throw: KeyList.default(['Mouse0']),
           // Puts the held object away; with free hands, takes the selected hotbar item out.
@@ -111,6 +116,14 @@ export const GameConfigSchema = z.object({
     })
     .prefault({}),
 });
+
+/** How much the view bobs with the steps (a player's setting; `gameplay/player/viewBob.ts`). */
+export const VIEW_BOB_LEVELS = ['full', 'reduced', 'off'] as const;
+export type ViewBobLevel = (typeof VIEW_BOB_LEVELS)[number];
+
+/** How the player runs (a player's setting): 'auto' runs and the run key walks; 'hold' the reverse. */
+export const RUN_MODES = ['auto', 'hold'] as const;
+export type RunMode = (typeof RUN_MODES)[number];
 
 export type GameConfig = z.infer<typeof GameConfigSchema>;
 export type InputAction = keyof GameConfig['input']['bindings'];

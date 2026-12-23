@@ -33,7 +33,8 @@ import {
   localVoiceStatus,
   type LocalVoiceStatus,
 } from './localVoice';
-import { listVoices, speechSupported, toSpokenText, vietnameseVoices } from './speak';
+import { speechSupported, toSpokenText, vietnameseVoices } from './speak';
+import { useOsVoices } from './useOsVoices';
 import {
   GEMINI_TTS_MODELS,
   GEMINI_VOICES,
@@ -52,24 +53,6 @@ import '@/teacher/chat/chat.css';
 import './voice.css';
 
 const ENGINE_ICONS = { system: Monitor, gemini: Cloud, local: HardDrive } as const;
-
-function useOsVoices(): SpeechSynthesisVoice[] {
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>(() => listVoices());
-  useEffect(() => {
-    const update = () => {
-      setVoices(listVoices());
-    };
-    try {
-      speechSynthesis.addEventListener('voiceschanged', update);
-      return () => {
-        speechSynthesis.removeEventListener('voiceschanged', update);
-      };
-    } catch {
-      return;
-    }
-  }, []);
-  return voices;
-}
 
 /** Settings → "Giọng nói": the voice source, how it reads, and a preview. */
 export function VoiceSettings() {
