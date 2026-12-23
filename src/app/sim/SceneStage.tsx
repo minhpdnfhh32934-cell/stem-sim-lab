@@ -71,7 +71,8 @@ export function SceneStage({ scene }: { scene: PhysicsScene }) {
       ) : (
         <>
           <StageCanvas scene={scene} insetRight={covered.right} insetBottom={covered.bottom} />
-          <div className="stage__view-switch">
+          {/* On a phone the switch is at the bottom too: over the result, not under it. */}
+          <div className="stage__view-switch" style={{ marginBottom: covered.bottom }}>
             <Bio3DToolbar lesson={lesson} />
           </div>
         </>
