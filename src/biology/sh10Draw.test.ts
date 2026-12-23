@@ -67,4 +67,20 @@ describe('2D pictures (when the 3D view cannot be shown)', () => {
     drawPhases(f.d, names, { x: 'x', y: 'y' }, 'lag');
     expect(f.texts.sort()).toEqual([...PHASES.map((p) => `#${p}`), 'x', 'y'].sort());
   });
+
+  it('the four phases on narrower screens: names on two lines, then only the phase on screen', () => {
+    const names = { lag: 'Pha tiềm phát (pha lag)', log: 'Pha lũy thừa (pha log)' };
+    const all = { ...names, stationary: 'Pha cân bằng', death: 'Pha suy vong' };
+    const on = (width: number) => {
+      const f = fakeContext(width);
+      drawPhases(f.d, all, { x: 'x', y: 'y' }, 'lag');
+      return f.texts.filter((t) => t.length > 1);
+    };
+    expect(on(1300)).toEqual(Object.values(all));
+    expect(on(700)).toEqual([
+      ...['Pha tiềm phát', '(pha lag)', 'Pha lũy thừa', '(pha log)'],
+      ...['Pha cân bằng', 'Pha suy vong'],
+    ]);
+    expect(on(360)).toEqual(['Pha tiềm phát', '(pha lag)']);
+  });
 });
