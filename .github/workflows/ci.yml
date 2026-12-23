@@ -41,9 +41,24 @@ jobs:
       - run: npm run fetch-models
       - run: npm run build
 
-  e2e:
-    name: End-to-end (Playwright, mocked Gemini)
+  # Every browser test, on nine machines at once (#477): one after the other they took 36 minutes.
+  # Sharding a project also runs all of the projects it depends on, on every machine: hence --no-deps.
+  e2e-part:
+    name: E2E ${{ matrix.part }}
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: 2d-1, args: '--project=chromium --shard=1/2' }
+          - { part: 2d-2, args: '--project=chromium --shard=2/2' }
+          - { part: 3d-1, args: '--project=chromium-3d --no-deps --shard=1/6' }
+          - { part: 3d-2, args: '--project=chromium-3d --no-deps --shard=2/6' }
+          - { part: 3d-3, args: '--project=chromium-3d --no-deps --shard=3/6' }
+          - { part: 3d-4, args: '--project=chromium-3d --no-deps --shard=4/6' }
+          - { part: 3d-5, args: '--project=chromium-3d --no-deps --shard=5/6' }
+          - { part: 3d-6, args: '--project=chromium-3d --no-deps --shard=6/6' }
+          - { part: 3d-perf, args: '--project=chromium-3d-perf --no-deps' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -59,14 +74,28 @@ jobs:
       # The 3D specs draw WebGL in software (SwiftShader) on this CPU, so their frame times
       # depend on it: the @perf test's numbers are compared per CPU model.
       - run: grep -m1 'model name' /proc/cpuinfo; nproc
-      - run: npm run test:e2e
+      # Unquoted on purpose: ARGS is several arguments, written above.
+      - env:
+          ARGS: ${{ matrix.args }}
+        run: npm run test:e2e -- $ARGS
       # Playwright keeps a trace (trace.zip, error-context.md) of each failed test in test-results/.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: e2e-traces
+          name: e2e-traces-${{ matrix.part }}
           path: test-results/
           retention-days: 7
+
+  # The one check `main` requires: green only when every part above is.
+  e2e:
+    name: End-to-end (Playwright, mocked Gemini)
+    needs: e2e-part
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          RESULT: ${{ needs.e2e-part.result }}
+        run: test "$RESULT" = success
 
   game:
     name: SimLab 3D game (typecheck · lint · format · test)
