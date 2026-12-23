@@ -1,6 +1,7 @@
 import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { L, TITLE } from './card';
+import { inductionClock } from './clock';
 import { setInduction, useInductionStore } from './store';
 import { InductionBottom, InductionPanel, InductionStage } from './views';
 
@@ -32,4 +33,5 @@ export const induction: ModuleView = {
     ],
     setInduction,
   ),
+  clock: inductionClock,
 };

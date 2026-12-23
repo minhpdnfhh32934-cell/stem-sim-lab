@@ -20,14 +20,6 @@
 .induction-panel__facts dd {
   margin: 0;
 }
-.induction-panel__range {
-  display: grid;
-  gap: var(--space-1);
-}
-.induction-panel__range input[type='range'] {
-  width: 100%;
-  min-height: var(--target);
-}
 .induction-table {
   border-collapse: collapse;
 }

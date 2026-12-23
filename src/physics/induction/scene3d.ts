@@ -20,7 +20,7 @@ export interface InductionTexts {
   north: string;
   south: string;
   /** Normal and flux texts of the coil now and, in the flux tab, before. */
-  now: { n: string; phi: string };
+  now: (m: Induction3D) => { n: string; phi: string };
   before?: { n: string; phi: string };
 }
 
@@ -50,9 +50,15 @@ export interface InductionScene extends Bio3DScene {
 
 export function buildInductionScene(
   kit: SceneKit,
-  o: { model: Induction3D; texts: InductionTexts },
+  o: {
+    model: Induction3D;
+    /** What is drawn at another position of the lesson's clock. */
+    modelAt?: (at: number) => Induction3D;
+    texts: InductionTexts;
+  },
 ): InductionScene {
-  const { model, texts } = o;
+  let { model } = o;
+  const { modelAt, texts } = o;
   const field = kit.color('--chart-2');
   const field3d = addUniformField(kit, {
     half: HALF,
@@ -61,8 +67,7 @@ export function buildInductionScene(
     radius: 0.02,
     name: 'ind-field',
   });
-  if (model.fieldSign < 0) field3d.rotation.y = Math.PI;
-  kit.label(texts.B, [model.fieldSign * (HALF + 0.25), HALF * 0.8, HALF * 0.8], 'strong');
+  const fieldLabel = kit.label(texts.B, [0, HALF * 0.8, HALF * 0.8], 'strong');
 
   // The poles: B⃗ leaves the north pole and enters the south pole. Painted the school way (north
   // red, south blue), muted like every structure; the N and S labels stay. The same hues mean +
@@ -70,18 +75,24 @@ export function buildInductionScene(
   const tok = (n: string) => kit.color(n);
   const northPole = kit.solid(muted(tok, '--chart-4'), { roughness: 0.6 });
   const southPole = kit.solid(muted(tok, '--chart-1'), { roughness: 0.6 });
-  for (const sign of [-1, 1] as const) {
-    const isNorth = sign === -model.fieldSign;
+  const pole = (isNorth: boolean) => {
     const m = kit.mesh(kit.roundedBox(), isNorth ? northPole : southPole);
     m.name = isNorth ? 'ind-north' : 'ind-south';
     m.scale.set(0.28, HALF, HALF);
-    m.position.set(sign * (HALF + 0.35), 0, 0);
-    kit.label(
-      isNorth ? texts.north : texts.south,
-      [sign * (HALF + 0.35), HALF + 0.35, 0],
-      'strong',
-    );
-  }
+    return [
+      m,
+      kit.label(isNorth ? texts.north : texts.south, [0, HALF + 0.35, 0], 'strong'),
+    ] as const;
+  };
+  const north = pole(true);
+  const south = pole(false);
+  /** B⃗ along ±x, and the poles it goes between. */
+  const turnField = (sign: 1 | -1) => {
+    field3d.rotation.y = sign < 0 ? Math.PI : 0;
+    fieldLabel.position.x = sign * (HALF + 0.25);
+    for (const x of north) x.position.x = -sign * (HALF + 0.35);
+    for (const x of south) x.position.x = sign * (HALF + 0.35);
+  };
 
   // The axle the coil turns about.
   const axle = kit.mesh(kit.cylinder(), kit.solid(kit.color('--text-muted')));
@@ -106,22 +117,40 @@ export function buildInductionScene(
       },
       g,
     );
-    const tip: Vec3 = [coil.normal[0] * (NORMAL + 0.3), 0.15, coil.normal[2] * (NORMAL + 0.3)];
-    kit.label(t.n, tip, ghost ? 'muted' : 'strong');
+    const normal = kit.label(t.n, [0, 0.15, 0], ghost ? 'muted' : 'strong');
     // The flux at a corner of the coil: above it now, below it for the ghost (never overlapping).
-    const corner: Vec3 = [
-      -coil.normal[2] * COIL,
-      ghost ? -COIL - 0.4 : COIL + 0.35,
-      coil.normal[0] * COIL,
-    ];
-    kit.label(t.phi, corner, ghost ? 'muted' : 'plain');
+    const phi = kit.label(
+      t.phi,
+      [0, ghost ? -COIL - 0.4 : COIL + 0.35, 0],
+      ghost ? 'muted' : 'plain',
+    );
+    const turn = ({ angle, normal: [x, , z] }: Coil3D) => {
+      g.rotation.y = (angle * Math.PI) / 180;
+      normal.position.setX(x * (NORMAL + 0.3)).setZ(z * (NORMAL + 0.3));
+      phi.position.setX(-z * COIL).setZ(x * COIL);
+    };
+    turn(coil);
+    return { turn, normal, phi };
   };
   if (model.before && texts.before) drawCoil(model.before, true, texts.before);
-  drawCoil(model.now, false, texts.now);
+  const now = drawCoil(model.now, false, texts.now(model));
+  turnField(model.fieldSign);
 
   return {
     kit,
     bounds: { center: [0, 0, 0], radius: 3.5 },
+    ...(modelAt
+      ? {
+          setTime: (at: number) => {
+            model = modelAt(at);
+            turnField(model.fieldSign);
+            now.turn(model.now);
+            const t = texts.now(model);
+            if (now.normal.element.textContent !== t.n) now.normal.element.textContent = t.n;
+            if (now.phi.element.textContent !== t.phi) now.phi.element.textContent = t.phi;
+          },
+        }
+      : {}),
     state: () => {
       // The drawn normal, read back from the coil's rotation (not from the model).
       const coil = kit.scene.getObjectByName('ind-coil');

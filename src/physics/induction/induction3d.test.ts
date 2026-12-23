@@ -4,11 +4,16 @@ import { muted } from '@/biology/view3d/palette';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { averageEmf, emfAt, flux, fluxAt } from './model';
 import { buildInductionScene } from './scene3d';
-import { induction3d } from './induction3d';
+import { induction3d, type Induction3D } from './induction3d';
 import { generatorOf, useInductionStore, type InductionState } from './store';
 
 const base = (): InductionState => ({ ...useInductionStore.getState() });
-const texts = { B: 'B', north: 'N', south: 'S', now: { n: 'n', phi: 'Φ' } };
+const texts = {
+  B: 'B',
+  north: 'N',
+  south: 'S',
+  now: (m: Induction3D) => ({ n: 'n', phi: String(m.now.phi) }),
+};
 
 describe('induction 3D binding', () => {
   it('flux tab: the normals’ x share times BS is the model’s flux; the mean e.m.f. is −NΔΦ/Δt', () => {
@@ -43,6 +48,27 @@ describe('induction 3D binding', () => {
 });
 
 describe('induction 3D scene', () => {
+  it('moves with the clock without being built again: the coil, its texts and the field’s side', () => {
+    const { kit, track, start } = testKit();
+    const s = { ...base(), tab: 'flux' as const, B1: 0.2, B2: -0.2, alpha1: 0, alpha2: 90 };
+    const modelAt = (turn: number) => induction3d({ ...s, turn });
+    const scene = buildInductionScene(kit, { model: modelAt(1), modelAt, texts });
+    const coil = kit.scene.getObjectByName('ind-coil');
+    for (const turn of [0, 0.3, 0.7, 1]) {
+      scene.setTime?.(turn);
+      const B = 0.2 - 0.4 * turn;
+      const state = scene.state();
+      expect(state.now.phi).toBeCloseTo(flux(B, s.S, 90 * turn), 15);
+      expect(state.coilNormal[0]).toBeCloseTo(Math.cos((turn * Math.PI) / 2), 12);
+      expect(state.emf, 'the mean e.m.f. is the whole change’s').toBe(modelAt(1).emf);
+      expect(kit.scene.getObjectByName('ind-coil')).toBe(coil);
+      expect(Math.sign(kit.scene.getObjectByName('ind-south')?.position.x ?? 0)).toBe(
+        B < 0 ? -1 : 1,
+      );
+    }
+    expectAllFreed(kit, track, start);
+  });
+
   it('turns the drawn coil to the model’s normal and frees all', () => {
     const { kit, track, start } = testKit();
     const s = { ...base(), tab: 'generator' as const, alpha0: 0, t: 0.0025 };

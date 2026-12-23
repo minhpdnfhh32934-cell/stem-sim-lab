@@ -23,6 +23,8 @@ export interface InductionState {
   /** Time cursor (s) and whether the three-phase e.m.f.s are drawn. */
   t: number;
   threePhase: boolean;
+  /** Flux tab: how far the change has gone, 0 (before) to 1 (after). Not saved: any other change shows its end. */
+  turn: number;
 }
 
 /**
@@ -45,6 +47,7 @@ export const useInductionStore = create<InductionState>()(() => ({
   alpha0: 0,
   t: 0,
   threePhase: false,
+  turn: 1,
 }));
 
 const num = (v: unknown, lo: number, hi: number, old: number) =>
@@ -72,8 +75,15 @@ export function setInduction(patch: Partial<Record<keyof InductionState, unknown
     // The cursor stays within two periods of the current frequency.
     t: num(patch.t, 0, 2 / f, Math.min(s.t, 2 / f)),
     threePhase: typeof patch.threePhase === 'boolean' ? patch.threePhase : s.threePhase,
+    turn: num(patch.turn, 0, 1, 1),
   });
 }
+
+/** The field and the angle at `turn`, both changed evenly from before to after (an illustration). */
+export const between = (s: InductionState) => ({
+  B: s.turn === 1 ? s.B2 : s.B1 + (s.B2 - s.B1) * s.turn,
+  alpha: s.turn === 1 ? s.alpha2 : s.alpha1 + (s.alpha2 - s.alpha1) * s.turn,
+});
 
 export const generatorOf = (s: InductionState): Generator => ({
   N: s.gN,
