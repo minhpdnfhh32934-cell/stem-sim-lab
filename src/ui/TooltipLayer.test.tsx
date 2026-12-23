@@ -202,4 +202,37 @@ describe('TooltipLayer', () => {
     wait(400);
     expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent('Chọn');
   });
+
+  it('a finger: a long press shows the bubble and the next touch hides it (#402)', () => {
+    render(
+      <>
+        <TooltipLayer />
+        <button type="button" data-tip="Đặt lại (R)" aria-label="Đặt lại" />
+        <p>Chỗ khác</p>
+      </>,
+    );
+    const button = screen.getByRole('button', { name: 'Đặt lại' });
+    const tipOpen = () => screen.queryByRole('tooltip', { hidden: true });
+    fireEvent.pointerDown(button, { pointerType: 'touch' });
+    // The browser's long press: the bubble takes it (no text selection, no menu).
+    expect(fireEvent.contextMenu(button)).toBe(false);
+    expect(tipOpen()).toHaveTextContent('Đặt lại (R)');
+    fireEvent.pointerUp(button, { pointerType: 'touch' });
+    expect(tipOpen()).not.toBeNull();
+    fireEvent.pointerDown(screen.getByText('Chỗ khác'), { pointerType: 'touch' });
+    expect(tipOpen()).toBeNull();
+  });
+
+  it('a right click keeps its menu and shows no bubble', () => {
+    render(
+      <>
+        <TooltipLayer />
+        <button type="button" data-tip="Đặt lại (R)" aria-label="Đặt lại" />
+      </>,
+    );
+    const button = screen.getByRole('button', { name: 'Đặt lại' });
+    fireEvent.pointerDown(button, { pointerType: 'mouse', button: 2 });
+    expect(fireEvent.contextMenu(button)).toBe(true);
+    expect(screen.queryByRole('tooltip', { hidden: true })).toBeNull();
+  });
 });

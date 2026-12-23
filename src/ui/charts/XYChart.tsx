@@ -195,6 +195,15 @@ export function XYChart(props: XYChartProps) {
       };
       const plot = new UPlot(opts, [x, ...series.map((s) => s.y)] as uPlotType.AlignedData, host);
       plotRef.current = plot;
+      // uPlot's cursor follows a mouse only: a finger dragged on the plot reads the values too
+      // (#402; the listeners go with `plot.over` when the plot is destroyed).
+      const follow = (e: PointerEvent) => {
+        if (e.pointerType !== 'touch') return;
+        const r = plot.over.getBoundingClientRect();
+        plot.setCursor({ left: e.clientX - r.left, top: e.clientY - r.top });
+      };
+      plot.over.addEventListener('pointerdown', follow);
+      plot.over.addEventListener('pointermove', follow);
       // uPlot's height excludes the legend, so subtract it to keep the chart inside its box.
       const fit = () => {
         const legend = plot.root.querySelector<HTMLElement>('.u-legend');
