@@ -373,7 +373,7 @@ test('graphics quality: Low by default on a software renderer (Medium on a GPU),
     `${TOWER_ID} completed .* fall-time=${t} impact-velocity=${v} `,
   );
 
-  // Kept on reload, with the cap; an unknown stored value gives medium.
+  // Kept on reload, with the cap; an unknown stored value gives the default.
   await page.reload();
   await openSettings(page, 'graphics');
   await expect(
@@ -391,7 +391,7 @@ test('graphics quality: Low by default on a software renderer (Medium on a GPU),
   await page.reload();
   await openSettings(page, 'graphics');
   await expect(
-    page.getByRole('group', { name: 'Graphics quality' }).getByLabel('Medium'),
+    page.getByRole('group', { name: 'Graphics quality' }).getByLabel(soft ? 'Low' : 'Medium'),
   ).toBeChecked();
   expect(errors).toEqual([]);
 });
