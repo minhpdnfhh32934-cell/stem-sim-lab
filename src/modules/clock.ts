@@ -109,6 +109,7 @@ export function storeClock<S>(
     play(true);
   };
   const round = (t: Track, at: number) => {
+    if (at >= t.to) return t.to;
     const fine = t.fine ?? t.step / 10;
     const whole = t.from + Math.round((at - t.from) / fine) * fine;
     // 12 digits: 7.8, not 7.800000000000001, in the panel's number box and in a saved file.

@@ -43,6 +43,30 @@ describe('storeClock (#495)', () => {
     expect([x(), playing()]).toEqual([4.03, false]);
   });
 
+  it('the end of the bar is the end, also when it is no whole number of steps', () => {
+    const store = createStore(() => ({ t: 0 }));
+    const clock = storeClock(
+      store,
+      ({ t }) => ({
+        kind: 'time',
+        at: t,
+        from: 0,
+        to: 116.08,
+        step: 5,
+        seconds: 10,
+        text: L(''),
+      }),
+      (t) => {
+        store.setState({ t });
+      },
+    );
+    clock.seek(116.08);
+    expect(store.getState().t).toBe(116.08);
+    clock.seek(115);
+    clock.step();
+    expect(store.getState().t).toBe(116.08);
+  });
+
   it('an opening run cut short by another opening keeps the lesson’s own moment', () => {
     const { store, clock, run, x, playing } = lesson({}, 8);
     clock.open();
