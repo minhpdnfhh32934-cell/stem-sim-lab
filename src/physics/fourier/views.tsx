@@ -147,7 +147,10 @@ export function FourierStage() {
       </div>
       <p className="fourier__legend small muted">
         <span className="fourier__swatch fourier__swatch--sum" aria-hidden="true" />
-        {Lz(L(`Tổng S_${String(N)}`, `Sum S_${String(N)}`))}
+        <span>
+          {Lz(L('Tổng S', 'Sum S'))}
+          <sub>{N}</sub>
+        </span>
         <span className="fourier__swatch fourier__swatch--ideal" aria-hidden="true" />
         {Lz(WAVE_NAME[wave])}
       </p>
