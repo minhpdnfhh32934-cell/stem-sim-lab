@@ -115,7 +115,11 @@ export async function clearHistory(): Promise<void> {
 /** Entry of the topic currently open (its snapshot is kept up to date). */
 let currentId: number | null = null;
 let currentIdentity: unknown = null;
+/** Topics opened so far: a row that is ready late belongs to its own opening only. */
+let openings = 0;
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
+/** The save waiting for its timer, if any. */
+let pendingSave: (() => void) | null = null;
 const SAVE_DELAY_MS = 1500;
 
 function identity(): unknown {
@@ -127,29 +131,43 @@ async function onTopicChanged() {
   const who = identity();
   if (who === currentIdentity) return;
   currentIdentity = who;
+  const opening = ++openings;
   currentId = null;
-  clearTimeout(saveTimer);
+  cancelSave();
   if (!id) return;
   const snap = takeSnapshot();
   if (!snap) return;
   try {
-    currentId = await historyBackend.add({
+    const added = await historyBackend.add({
       topicId: id,
       subject: subjectOf(id) ?? 'physics',
       title: snap.physics?.problem?.text.slice(0, 120) ?? '',
       snapshot: serializeSnapshot(snap),
     });
+    if (opening === openings) currentId = added;
     await refreshHistory();
   } catch (e) {
     console.error('history', e);
   }
 }
 
+function cancelSave() {
+  clearTimeout(saveTimer);
+  pendingSave = null;
+}
+
+/** Runs the waiting save now (also when the page is being hidden). */
+function flushSave() {
+  const save = pendingSave;
+  cancelSave();
+  save?.();
+}
+
 function scheduleSave() {
   if (currentId === null) return;
   clearTimeout(saveTimer);
   const id = currentId;
-  saveTimer = setTimeout(() => {
+  pendingSave = () => {
     const snap = takeSnapshot();
     if (!snap || snap.topicId !== activeTopicId()) return;
     void historyBackend
@@ -158,7 +176,13 @@ function scheduleSave() {
       .catch((e: unknown) => {
         console.error('history', e);
       });
-  }, SAVE_DELAY_MS);
+  };
+  saveTimer = setTimeout(flushSave, SAVE_DELAY_MS);
+}
+
+/** A phone may close an app put away without warning: what waits is saved when it is hidden. */
+function onHidden() {
+  if (document.visibilityState === 'hidden') flushSave();
 }
 
 /** Starts recording. Returns a cleanup function. */
@@ -179,9 +203,13 @@ export function initHistory(): () => void {
       else if (s.params !== prev.params) scheduleSave();
     }),
   ];
+  document.addEventListener('visibilitychange', onHidden);
+  window.addEventListener('pagehide', flushSave);
   return () => {
     for (const off of offs) off();
     offBinding?.();
-    clearTimeout(saveTimer);
+    cancelSave();
+    document.removeEventListener('visibilitychange', onHidden);
+    window.removeEventListener('pagehide', flushSave);
   };
 }
