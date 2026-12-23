@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openTopic } from './nav';
+import { openTopic, openingRunOver } from './nav';
 
 test.use({ viewport: { width: 1366, height: 768 } });
 
@@ -53,6 +53,7 @@ test('radioactivity: Rn-220, the half-life of O-15, F-18 after a day, a quarter 
   await expect(page.locator('.stage__hud-title')).toHaveText('Hiện tượng phóng xạ', {
     timeout: 20_000,
   });
+  await openingRunOver(page);
   // T = 55 s, t = 110 s: a quarter left. 25 % left after 244 s: T = 122 s.
   await expect(page.locator('.nuclear-panel__left')).toHaveText('25 %');
   await expect(page.locator('.nuclear-panel__found')).toHaveText('122 s');
