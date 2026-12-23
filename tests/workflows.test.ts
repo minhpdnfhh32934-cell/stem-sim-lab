@@ -690,6 +690,8 @@ describe('browser tests in CI (#477)', () => {
   const args = [...part.matchAll(/args: '([^']+)'/g)].map((m) => m[1] ?? '');
 
   it('runs every shard of every Playwright project, and no project twice', () => {
+    // Every part is read here, however its line is written: the gate counts as many.
+    expect(part.match(/^ +- .*\bpart:/gm)).toHaveLength(args.length);
     const ran = args.map((a) => ({
       project: /--project=(\S+)/.exec(a)?.[1],
       shard: /--shard=(\S+)/.exec(a)?.[1] ?? '1/1',
