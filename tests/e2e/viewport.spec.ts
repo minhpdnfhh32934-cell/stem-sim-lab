@@ -141,6 +141,15 @@ for (const size of [
       expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
       for (const button of barEnds(page)) await expect(button).toBeInViewport({ ratio: 1 });
       await page.screenshot({ path: info.outputPath('lesson-sims.png') });
+
+      // Five seconds after the end one line gives the result, beside the 3D / 2D switch, not over it.
+      await page.locator('.timeline button').first().click();
+      const result = page.locator('.scene-explanation');
+      await expect(result).toBeVisible({ timeout: 30_000 });
+      const line = await result.boundingBox();
+      const view = await page.locator('.stage__view-switch').boundingBox();
+      expect((view?.y ?? 0) + (view?.height ?? 0)).toBeLessThanOrEqual((line?.y ?? 0) + 1);
+      await page.screenshot({ path: info.outputPath('result-line.png') });
     });
   });
 }
@@ -248,6 +257,27 @@ test.describe('the rotate notice', () => {
     await expect(notice(page)).toBeHidden();
     await android(page);
     await expect(notice(page)).toBeVisible();
+  });
+
+  test('stays above an open modal dialog (Settings) on the Android copy held upright', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openLab(page);
+    await barEnds(page)[1]?.click();
+    await expect(page.getByRole('dialog', { name: 'Cài đặt' })).toBeVisible();
+    await android(page);
+    await expect(notice(page)).toBeVisible();
+    // Visible is not enough (a dialog in the top layer would cover it), and the modal dialog makes
+    // the notice inert, so no hit test finds it: the screen must look the same without the dialog.
+    const withDialog = await page.screenshot();
+    // Nor does a tap go through it to the dialog below.
+    expect(
+      await page.evaluate(() => document.elementFromPoint(195, 420)?.closest('dialog') ?? null),
+    ).toBeNull();
+    await page.evaluate(() => document.querySelector<HTMLDialogElement>('dialog[open]')?.close());
+    await expect(page.getByRole('dialog', { name: 'Cài đặt' })).toBeHidden();
+    expect((await page.screenshot()).equals(withDialog)).toBe(true);
   });
 
   test('stays hidden on the Android copy in landscape (844×390)', async ({ page }) => {

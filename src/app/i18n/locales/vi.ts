@@ -449,6 +449,8 @@ const vi = {
     loading: 'Đang tải mô phỏng…',
     canvasLabel:
       'Khung vẽ mô phỏng. Kéo vật bằng chuột, lăn chuột để phóng to, kéo nền để di chuyển.',
+    canvasLabelTouch:
+      'Khung vẽ mô phỏng. Kéo vật bằng ngón tay, chụm hai ngón để phóng to, kéo nền để di chuyển.',
     tools: {
       select: 'Chọn (V)',
       drag: 'Kéo / ném vật (H)',
@@ -829,6 +831,7 @@ const vi = {
       'Đoạn diễn giải đã bị ẩn vì có nội dung không phù hợp. Các kết quả do chương trình tính vẫn đúng.',
     answers: 'Đáp số',
     resultTitle: 'Vì sao có kết quả này?',
+    whyButton: 'Vì sao?',
     paramsUsed: 'Thông số đã dùng',
     result: 'Kết quả',
     why: 'Vì sao',
@@ -3124,6 +3127,8 @@ const vi = {
     topicLearned: 'Đã mở',
     chapterLearned: '{done}/{total} chủ đề đã mở',
     leftPredict: 'Dự đoán trước',
+    leftSims: '{count} mô phỏng chưa mở',
+    leftPredictions: '{count} dự đoán',
     leftChallenges: '{count} thử thách',
     empty: 'Mở một chủ đề Vật lý để có câu hỏi dự đoán và thử thách.',
     none: 'Chủ đề này chưa có thử thách.',

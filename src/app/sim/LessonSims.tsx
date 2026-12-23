@@ -11,8 +11,8 @@ import { Tabs } from '@/ui/Tabs';
 import { useSimStore } from './simStore';
 
 /**
- * The simulations of the open lesson (#454), one button each, in a row over the stage. Nothing
- * for a lesson with only its own simulation.
+ * The simulations of the open lesson (#454), one button each, in a row over the stage, and the
+ * question the open one answers. Nothing for a lesson with only its own simulation.
  */
 export function LessonSims() {
   const t = useT();
@@ -37,29 +37,31 @@ export function LessonSims() {
   if (!lesson || !requested) return null;
   const sims = lessonSims(lesson).filter((s) => hasScene(s.id));
   if (sims.length < 2) return null;
+  const question = sims.find((s) => s.id === requested)?.question;
   return (
-    <Tabs
-      className="lesson-sims"
-      label={t('lessonSims.label')}
-      value={requested}
-      onChange={(id) => {
-        // Pressing the open one again must not restart its run, unless it stopped on an error.
-        const { scene, error } = useSimStore.getState();
-        if (scene?.id !== id || error !== null) void openLessonSim(lesson, id);
-      }}
-      items={sims.map(({ id, name, question }) => {
-        const done = topicStatus(id, progress).state === 'complete';
-        const descriptions = [
-          question ? localize(question) : '',
-          done ? t('lessonSims.done') : '',
-        ].filter(Boolean);
-        return {
-          id,
-          label: name ? localize(name) : t(`lessonSims.${id}` as MessageKey),
-          ...(done ? { icon: Award } : {}),
-          ...(descriptions.length ? { description: descriptions.join(' · ') } : {}),
-        };
-      })}
-    />
+    <div className="lesson-sims">
+      <Tabs
+        label={t('lessonSims.label')}
+        value={requested}
+        onChange={(id) => {
+          // Pressing the open one again must not restart its run, unless it stopped on an error.
+          const { scene, error } = useSimStore.getState();
+          if (scene?.id !== id || error !== null) void openLessonSim(lesson, id);
+        }}
+        items={sims.map(({ id, name, question }) => {
+          const done = topicStatus(id, progress).state === 'complete';
+          const descriptions = [localize(question), done ? t('lessonSims.done') : ''].filter(
+            Boolean,
+          );
+          return {
+            id,
+            label: name ? localize(name) : t(`lessonSims.${id}` as MessageKey),
+            ...(done ? { icon: Award } : {}),
+            description: descriptions.join(' · '),
+          };
+        })}
+      />
+      {question && <p className="lesson-sims__question">{localize(question)}</p>}
+    </div>
   );
 }

@@ -4,6 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { challengesFor } from '@/learn/challenges';
 import { fmtAnswer, fmtQty } from '@/physics/common/tex';
 import type { ParamDef, PhysicsScene } from '@/physics/types';
 import { Equation } from '@/science-card/Equation';
@@ -68,6 +69,8 @@ export function SceneExplanation({
     })),
   );
   const [phase, setPhase] = useState<'hidden' | 'visible'>('hidden');
+  /** One line first (it hid a quarter of the picture); the card once the learner asks why. */
+  const [open, setOpen] = useState(false);
   const [compact, setCompact] = useState(false);
   const cardRef = useRef<HTMLElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
@@ -92,12 +95,15 @@ export function SceneExplanation({
     previous.current = { sceneId: scene.id, openScene, lesson, params, sources, finished };
 
     if (changed || !finished || scrubTime !== null || scene.endless || openScene?.id !== scene.id) {
+      // R pressed in the card: the keyboard goes on at Play, as after Escape.
+      focusAfterCloseRef.current = cardRef.current?.contains(document.activeElement) ?? false;
       setPhase('hidden');
       return;
     }
     if (!before.finished) {
       setPhase('hidden');
       const timeout = window.setTimeout(() => {
+        setOpen(false);
         setPhase('visible');
       }, DELAY_MS);
       return () => {
@@ -144,7 +150,9 @@ export function SceneExplanation({
     stage.focus();
   }, [phase]);
 
-  const visible = phase === 'visible';
+  // Not in the render between a Reset and the effect that hides the card: the mark of an intervention
+  // is already gone then, and the answer would be read out.
+  const visible = phase === 'visible' && finished && scrubTime === null;
   // Solved only while shown: some scenes integrate and search in solve(), too slow for every drag.
   const solution = useMemo(() => {
     if (
@@ -199,13 +207,14 @@ export function SceneExplanation({
           : Number.isFinite(bottomStyle)
             ? bottomStyle
             : gap;
-      if (isCompact) {
-        // A phone's stage: one line (sim.css), over the caption where even that leaves no room.
-        card.toggleAttribute('data-short', stageRect.height < 420);
+      if (isCompact || !open) {
+        // At the bottom; on a phone's low stage over the caption, where nothing else leaves room.
         const under = stageRect.height < 260 ? gap : bottom;
         card.style.top = 'auto';
         card.style.bottom = `${under}px`;
-        card.style.maxHeight = `${Math.min(stageRect.height * 0.45, Math.max(0, stageRect.height - gap - under))}px`;
+        card.style.maxHeight = !open
+          ? 'none'
+          : `${Math.min(stageRect.height * 0.45, Math.max(0, stageRect.height - gap - under))}px`;
         onCover?.({ right: 0, bottom: under - gap + card.getBoundingClientRect().height });
         return;
       }
@@ -214,7 +223,6 @@ export function SceneExplanation({
       const desired = Math.min(stageRect.height * 0.8, remaining);
       const maxHeight = Math.min(remaining, Math.max(120, desired));
 
-      card.removeAttribute('data-short');
       card.style.top = `${top}px`;
       card.style.bottom = `${bottom}px`;
       card.style.maxHeight = `${maxHeight}px`;
@@ -254,7 +262,12 @@ export function SceneExplanation({
       window.removeEventListener('resize', measure);
       onCover?.({ right: 0, bottom: 0 });
     };
-  }, [intervened, onCover, openScene, phase, problem, solution]);
+  }, [intervened, onCover, open, openScene, phase, problem, solution]);
+
+  // The button that opened the card went with the line: the keyboard goes on in the card.
+  useLayoutEffect(() => {
+    if (open) closeRef.current?.focus();
+  }, [open]);
 
   const shown = phase === 'visible' && openScene?.id === scene.id && validation.length === 0;
   const showSolution = shown && Boolean(solution && !intervened && !problem);
@@ -265,43 +278,87 @@ export function SceneExplanation({
     isDefault: (sources[def.key] ?? 'default') === 'default',
   }));
   const allDefault = paramEntries.length > 0 && paramEntries.every((entry) => entry.isDefault);
-  const answers = showSolution ? (solution?.answers.slice(0, 3) ?? []) : [];
+  // The answer the lesson is about goes first: the one its challenge asks for.
+  const about = challengesFor(scene.id)[0]?.goal.answer;
+  const solved = showSolution ? (solution?.answers ?? []) : [];
+  const main = solved.find((answer) => answer.id === about) ?? solved[0];
+  const answers = main ? [main, ...solved.filter((answer) => answer !== main)].slice(0, 3) : [];
   // The reasons with their numbers: a step without a formula ("choose the origin…") says no why.
   const steps = showSolution ? (solution?.steps.filter((step) => step.tex) ?? []) : [];
+
+  const viewFull = () => {
+    const layout = useLayoutStore.getState();
+    if (layout.presentation) layout.setPresentation(false);
+    layout.setBottomTab('solution');
+  };
+  const close = (
+    <button
+      ref={closeRef}
+      type="button"
+      className="scene-explanation__close"
+      aria-label={t('solution.closeResult')}
+      onClick={() => {
+        focusAfterCloseRef.current = document.activeElement === closeRef.current;
+        setPhase('hidden');
+      }}
+    >
+      <X size={18} strokeWidth={1.75} aria-hidden="true" />
+    </button>
+  );
 
   return (
     <>
       <span className="scene-explanation__live" aria-live="polite" aria-atomic="true">
-        {shown ? t('solution.resultTitle') : ''}
+        {shown &&
+          (main ? (
+            <>
+              <Subscripted text={L(main.label)} />: {fmtAnswer(locale, main)}
+            </>
+          ) : (
+            t('solution.resultTitle')
+          ))}
       </span>
       <section
         ref={cardRef}
         className={`scene-explanation${shown && !prefersReducedMotion() ? ' scene-explanation--enter' : ''}`}
-        data-inset={shown ? (compact ? 'bottom' : 'right') : undefined}
+        data-inset={shown ? (compact || !open ? 'bottom' : 'right') : undefined}
+        data-line={open ? undefined : ''}
         hidden={!shown}
-        aria-labelledby="scene-explanation-title"
+        aria-label={t('solution.resultTitle')}
       >
-        <header className="scene-explanation__header">
-          <h2 id="scene-explanation-title">{t('solution.resultTitle')}</h2>
-          <button
-            ref={closeRef}
-            type="button"
-            className="scene-explanation__close"
-            aria-label={t('solution.closeResult')}
-            onClick={() => {
-              focusAfterCloseRef.current = document.activeElement === closeRef.current;
-              setPhase('hidden');
-            }}
-          >
-            <X size={18} strokeWidth={1.75} aria-hidden="true" />
-          </button>
-        </header>
-        {intervened && (
-          <p className="scene-explanation__intervened" role="note">
-            {t('solution.intervenedNote')}
-          </p>
+        {!open && (
+          <>
+            <p className="scene-explanation__summary">
+              {intervened && t('solution.intervenedNote')}
+              {main && (
+                <>
+                  <Subscripted text={L(main.label)} />:{' '}
+                  <span className="mono scene-explanation__value">{fmtAnswer(locale, main)}</span>
+                </>
+              )}
+            </p>
+            <button
+              type="button"
+              className="btn btn--accent"
+              onClick={() => {
+                // A phone's stage is too low for the card: straight to the solution.
+                const stage = cardRef.current?.closest<HTMLElement>('.stage');
+                if (main && !(compact && stage && stage.clientHeight < 420)) setOpen(true);
+                else viewFull();
+              }}
+            >
+              {t(main ? 'solution.whyButton' : 'solution.viewFull')}
+            </button>
+            {close}
+          </>
         )}
-        {showSolution && (
+        {open && (
+          <header className="scene-explanation__header">
+            <h2>{t('solution.resultTitle')}</h2>
+            {close}
+          </header>
+        )}
+        {open && (
           <>
             <section className="scene-explanation__section scene-explanation__results">
               <h3>{t('solution.result')}</h3>
@@ -326,58 +383,59 @@ export function SceneExplanation({
             </section>
           </>
         )}
-        <section className="scene-explanation__section scene-explanation__params">
-          <h3>{t('solution.paramsUsed')}</h3>
-          <div className="scene-explanation__params-list" role="list">
-            {paramEntries.map(({ def, value, isDefault }) => {
-              const label = L(def.label);
-              const formatted = paramText(def, value, locale, t, L);
-              const defaultText = isDefault && !allDefault ? `, ${t('params.source.default')}` : '';
-              return (
-                <span
-                  key={def.key}
-                  className="scene-explanation__param"
-                  role="listitem"
-                  aria-label={`${label}: ${formatted}${defaultText}`}
-                >
-                  <span className="scene-explanation__param-symbol">
-                    {def.symbol ? (
-                      <span role="math" aria-label={label}>
-                        <Equation tex={L(def.symbol)} display={false} />
+        {open && compact && (
+          <section className="scene-explanation__section scene-explanation__params">
+            <h3>{t('solution.paramsUsed')}</h3>
+            <div className="scene-explanation__params-list" role="list">
+              {paramEntries.map(({ def, value, isDefault }) => {
+                const label = L(def.label);
+                const formatted = paramText(def, value, locale, t, L);
+                const defaultText =
+                  isDefault && !allDefault ? `, ${t('params.source.default')}` : '';
+                return (
+                  <span
+                    key={def.key}
+                    className="scene-explanation__param"
+                    role="listitem"
+                    aria-label={`${label}: ${formatted}${defaultText}`}
+                  >
+                    <span className="scene-explanation__param-symbol">
+                      {def.symbol ? (
+                        <span role="math" aria-label={label}>
+                          <Equation tex={L(def.symbol)} display={false} />
+                        </span>
+                      ) : (
+                        <Subscripted text={label} />
+                      )}
+                    </span>
+                    <span aria-hidden="true"> = </span>
+                    <span className="scene-explanation__value" aria-hidden="true">
+                      {formatted}
+                    </span>
+                    {isDefault && !allDefault && (
+                      <span className="scene-explanation__default" aria-hidden="true">
+                        {t('params.source.default')}
                       </span>
-                    ) : (
-                      <Subscripted text={label} />
                     )}
                   </span>
-                  <span aria-hidden="true"> = </span>
-                  <span className="scene-explanation__value" aria-hidden="true">
-                    {formatted}
-                  </span>
-                  {isDefault && !allDefault && (
-                    <span className="scene-explanation__default" aria-hidden="true">
-                      {t('params.source.default')}
-                    </span>
-                  )}
-                </span>
-              );
-            })}
-          </div>
-          {allDefault && (
-            <p className="scene-explanation__defaults">{t('solution.defaultsSummary')}</p>
-          )}
-        </section>
-        <button
-          type="button"
-          className="btn btn--accent scene-explanation__full"
-          onClick={() => {
-            const layout = useLayoutStore.getState();
-            if (layout.presentation) layout.setPresentation(false);
-            layout.setBottomTab('solution');
-          }}
-        >
-          <ListOrdered size={16} strokeWidth={1.75} aria-hidden="true" />
-          {t('solution.viewFull')}
-        </button>
+                );
+              })}
+            </div>
+            {allDefault && (
+              <p className="scene-explanation__defaults">{t('solution.defaultsSummary')}</p>
+            )}
+          </section>
+        )}
+        {open && (
+          <button
+            type="button"
+            className="btn btn--accent scene-explanation__full"
+            onClick={viewFull}
+          >
+            <ListOrdered size={16} strokeWidth={1.75} aria-hidden="true" />
+            {t('solution.viewFull')}
+          </button>
+        )}
       </section>
     </>
   );

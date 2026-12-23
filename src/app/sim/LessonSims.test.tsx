@@ -9,7 +9,14 @@ import { useProfileStore } from '@/app/learner/profileStore';
 import { confirmDraft, useAnalyzeStore } from '@/app/ai/analyze';
 import { activeTopicId, takeSnapshot } from '@/app/project/snapshot';
 import { useSettingsStore } from '@/app/settings/settingsStore';
-import { goHome, openTopic, subjectOf, useActiveTopic, useOpenTopic } from '@/app/topics';
+import {
+  goHome,
+  openLessonSim,
+  openTopic,
+  subjectOf,
+  useActiveTopic,
+  useOpenTopic,
+} from '@/app/topics';
 import { challengesFor } from '@/learn/challenges';
 import { poeFor } from '@/learn/poe';
 import { useProgressStore } from '@/learn/progressStore';
@@ -284,9 +291,22 @@ describe('the row of simulations of a lesson (#454)', () => {
     });
     render(<LessonSims />);
     await act(() => openTopic('freeFall'));
-    expect(tab('Thả rơi')).toHaveAccessibleDescription('Đã làm xong dự đoán và thử thách');
+    const question = lessonSims('freeFall')[0]!.question.vi;
+    expect(tab('Thả rơi')).toHaveAccessibleDescription(
+      `${question} · Đã làm xong dự đoán và thử thách`,
+    );
     expect(tab('Thả rơi').querySelector('svg')).not.toBeNull();
     expect(tab('Không khí và chân không').querySelector('svg')).toBeNull();
+  });
+
+  it('shows the question the open simulation answers, one for every simulation (#477)', async () => {
+    render(<LessonSims />);
+    await act(() => openTopic('freeFall'));
+    const [first, second] = lessonSims('freeFall');
+    expect(screen.getByText(first!.question.vi)).toBeVisible();
+    await act(() => openLessonSim('freeFall', second!.id));
+    expect(screen.queryByText(first!.question.vi)).toBeNull();
+    expect(screen.getByText(second!.question.vi)).toBeVisible();
   });
 
   it('closing forgets the lesson; one that fails to open keeps its row', async () => {

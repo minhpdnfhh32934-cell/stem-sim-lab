@@ -4,6 +4,7 @@ import { formatNumber } from '@/app/i18n';
 import { useLayoutStore } from '@/app/layout/layoutStore';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { focusUnlessTyping } from '@/app/shortcuts/shortcuts';
+import { touchFirst } from '@/ui/pointer';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { cancelFrame, requestFrame } from '@/perf/frames';
@@ -14,11 +15,15 @@ import { drawGrid, line, polyline, text } from '@/physics/render/draw';
 import type { BodyDef, PhysicsScene, ThemeColors } from '@/physics/types';
 import { useCompareStore } from './compare';
 import { measureSegment } from './measure';
-import { pickBody } from './pick';
+import { TOUCH_SLACK, pickBody } from './pick';
+import { pinchStep, type Point } from './pinch';
 import { sim } from './runtime';
 import { useSimStore } from './simStore';
 import { readThemeColors } from './themeColors';
 import { VIRTUAL_POINTERS, type VirtualPointerState } from './virtualPointer';
+
+/** How far a finger moves before it drags, pans or measures (a tap or a pinch stays a view change). */
+const TOUCH_SLOP_PX = 8;
 
 type Measure = {
   kind: 'ruler' | 'protractor';
@@ -33,7 +38,7 @@ const LATE_MS = 300;
 
 /**
  * The 2D simulation canvas: owns the animation loop, camera, pointer interaction
- * (select, drag with spring constraint, pan, zoom) and measuring tools. It draws every frame while
+ * (select, drag with spring constraint, pan, zoom; two fingers pinch) and measuring tools. It draws every frame while
  * the run plays; paused, only when something it draws changed (#402: battery).
  */
 export function StageCanvas({
@@ -414,7 +419,7 @@ export function StageCanvas({
       let under: string | undefined;
       let lastX = 0;
       let lastY = 0;
-      // A hand takes a body from near by: the body keeps its place beside the hand.
+      // A hand or a finger takes a body from near by: the body keeps its place beside it.
       let offX = 0;
       let offY = 0;
       // The run the press started in: a reopened lesson or a Reset is a new run.
@@ -428,7 +433,13 @@ export function StageCanvas({
         // A parameter that starts the run over ends the pull in the engine too.
         (mode !== 'drag' || restart === sim.restartId);
 
-      const press = (sx: number, sy: number, button: number) => {
+      const press = (
+        sx: number,
+        sy: number,
+        button: number,
+        slack = 0,
+        hit = byHand ? reach(sx, sy) : pick(sx, sy, slack),
+      ) => {
         run = sim.runId;
         held = -1;
         under = undefined;
@@ -447,13 +458,12 @@ export function StageCanvas({
           mode = 'measure';
           return;
         }
-        const hit = byHand ? reach(sx, sy) : pick(sx, sy);
         if (hit) {
           useSimStore.setState({ selected: hit.id });
           under = hit.under;
           const body = scene.bodies[hit.index];
           const state = sim.renderState;
-          if (byHand && body && state) {
+          if ((byHand || slack > 0) && body && state) {
             const at = body.position(state, useSimStore.getState().params);
             const on = cam.toScreen(at.x, at.y);
             offX = on.sx - sx;
@@ -529,7 +539,14 @@ export function StageCanvas({
         wakeRef.current();
       };
 
-      return { press, move, up, idle: () => !busy(), held: () => (busy() ? held : -1) };
+      return {
+        press,
+        move,
+        up,
+        idle: () => !busy(),
+        held: () => (busy() ? held : -1),
+        panning: () => mode === 'pan',
+      };
     };
 
     const mouse = pointer();
@@ -558,7 +575,8 @@ export function StageCanvas({
     /** Hand `i` may start here: nothing is there, or no one else holds it or what cannot move too. */
     const isFree = (i: number, sx: number, sy: number): boolean => {
       const other = hands[i === 0 ? 1 : 0];
-      if (!mouse.idle()) return false;
+      // A finger that waits may still take a body, and a pinch must stay a pinch.
+      if (!mouse.idle() || touch === 'wait' || touch === 'pinch') return false;
       if (other.idle()) return true;
       return !measures() && (!reach(sx, sy) || canHoldToo(sx, sy, other.held()));
     };
@@ -566,19 +584,90 @@ export function StageCanvas({
     // A hand that closed just before it got there still takes the body: until then (for each hand),
     // in this run, unless the mouse takes hold first.
     const late = [-Infinity, -Infinity];
-    // The finger (or mouse) that holds: a second finger neither takes over nor lets go.
+    // The mouse or pen that holds (-1: none).
     let finger = -1;
+    // Fingers on the stage (at most two; another one is ignored): pointer id → last screen point.
+    const fingers = new Map<number, Point>();
+    // A finger acts only once it moves ('wait'): until then it may become a tap or a pinch (#402).
+    let touch: 'none' | 'wait' | 'hold' | 'pinch' = 'none';
+    let start: Point = { x: 0, y: 0 };
+    // What lay under it then (a moving body goes on), and after which restart: one made since by
+    // a parameter may have taken that body away.
+    let startHit: ReturnType<typeof pick> = null;
+    let startRestarts = 0;
+    let heldRun = sim.runId;
+    /** A Reset or a newly opened lesson lets go of everything: what is still down does nothing. */
+    const letGoOfOldRun = () => {
+      if (heldRun === sim.runId) return;
+      heldRun = sim.runId;
+      finger = -1;
+      fingers.clear();
+      touch = 'none';
+      mouse.up();
+    };
     const down = (e: PointerEvent) => {
-      if (!mouse.idle() || !hands.every((hand) => hand.idle())) return;
+      letGoOfOldRun();
+      if (!hands.every((hand) => hand.idle())) return;
       const { sx, sy } = local(e);
-      finger = e.pointerId;
+      if (e.pointerType === 'touch') {
+        if (fingers.size >= 2) return;
+        if (fingers.size === 1) {
+          // A second finger before the first moved (or while it pans) zooms the view only: no
+          // input, no intervention mark, no run started. A drag or a measure keeps its one finger.
+          const pans = touch === 'hold' && mouse.panning();
+          if (touch !== 'wait' && touch !== 'pinch' && !pans) return;
+          if (pans) mouse.up();
+          touch = 'pinch';
+        } else {
+          if (!mouse.idle()) return;
+          touch = 'wait';
+          start = { x: sx, y: sy };
+          startHit = pick(sx, sy, TOUCH_SLACK);
+          startRestarts = otherRestarts();
+        }
+        fingers.set(e.pointerId, { x: sx, y: sy });
+      } else {
+        if (!mouse.idle() || fingers.size > 0) return;
+        finger = e.pointerId;
+        mouse.press(sx, sy, e.button);
+      }
       late.fill(-Infinity);
       canvas.setPointerCapture(e.pointerId);
-      mouse.press(sx, sy, e.button);
       wakeRef.current();
     };
+    /** A finger moved: the pinch, or what a mouse does once it is past a few pixels. */
+    const drag = (e: PointerEvent, sx: number, sy: number) => {
+      if (!fingers.has(e.pointerId)) return;
+      const [a0, b0] = [...fingers.values()];
+      fingers.set(e.pointerId, { x: sx, y: sy });
+      if (touch === 'pinch') {
+        const [a1, b1] = [...fingers.values()];
+        // One finger left after a pinch does nothing until every finger is up.
+        if (!a0 || !b0 || !a1 || !b1) return;
+        const step = pinchStep(a0, b0, a1, b1);
+        cam.panPixels(step.pan.x, step.pan.y);
+        cam.zoomAt(step.at.x, step.at.y, step.factor);
+        wakeRef.current();
+        return;
+      }
+      if (touch === 'wait') {
+        if (
+          startRestarts !== otherRestarts() ||
+          Math.hypot(sx - start.x, sy - start.y) < TOUCH_SLOP_PX
+        )
+          return;
+        touch = 'hold';
+        mouse.press(start.x, start.y, 0, TOUCH_SLACK, startHit);
+      }
+      mouse.move(sx, sy);
+    };
     const hover = (e: PointerEvent) => {
+      letGoOfOldRun();
       const { sx, sy } = local(e);
+      if (e.pointerType === 'touch') {
+        drag(e, sx, sy);
+        return;
+      }
       if (mouse.idle()) {
         const hit = pick(sx, sy);
         const draggable = hit && scene.bodies[hit.index]?.draggable;
@@ -593,8 +682,24 @@ export function StageCanvas({
       if (e.pointerId === finger) mouse.move(sx, sy);
     };
     const release = (e: PointerEvent) => {
-      if (e.pointerId === finger) mouse.up();
+      letGoOfOldRun();
       if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+      if (e.pointerType !== 'touch') {
+        if (e.pointerId !== finger) return;
+        finger = -1;
+        mouse.up();
+        return;
+      }
+      if (!fingers.delete(e.pointerId)) return;
+      if (touch === 'hold') mouse.up();
+      // A tap (a finger that never moved) only selects.
+      const taps = touch === 'wait' && startRestarts === otherRestarts() && e.type === 'pointerup';
+      if (taps && !measures()) {
+        if (startHit) useSimStore.setState({ selected: startHit.under ?? startHit.id });
+        else if (toolRef.current === 'select') useSimStore.setState({ selected: null });
+        wakeRef.current();
+      }
+      if (fingers.size === 0 || touch !== 'pinch') touch = 'none';
     };
 
     // The virtual pointers (canvas fractions → pixels); a source leaving ends its drag cleanly.
@@ -671,7 +776,7 @@ export function StageCanvas({
       ref={canvasRef}
       className="stage__canvas"
       role="img"
-      aria-label={t('stage.canvasLabel')}
+      aria-label={t(touchFirst() ? 'stage.canvasLabelTouch' : 'stage.canvasLabel')}
       tabIndex={0}
     />
   );

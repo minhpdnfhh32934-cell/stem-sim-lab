@@ -445,6 +445,8 @@ const en: Messages = {
     loading: 'Loading simulation…',
     canvasLabel:
       'Simulation canvas. Drag objects with the mouse, scroll to zoom, drag the background to pan.',
+    canvasLabelTouch:
+      'Simulation canvas. Drag objects with a finger, pinch to zoom, drag the background to pan.',
     tools: {
       select: 'Select (V)',
       drag: 'Drag / throw object (H)',
@@ -825,6 +827,7 @@ const en: Messages = {
       'The explanation was hidden because it contained unsuitable content. The program’s results are still correct.',
     answers: 'Answers',
     resultTitle: 'Why did this happen?',
+    whyButton: 'Why?',
     paramsUsed: 'Parameters used',
     result: 'Result',
     why: 'Why',
@@ -3145,6 +3148,8 @@ const en: Messages = {
     topicLearned: 'Opened',
     chapterLearned: '{done}/{total} topics opened',
     leftPredict: 'Predict first',
+    leftSims: '{count} simulation(s) not opened',
+    leftPredictions: '{count} predictions',
     leftChallenges: '{count} challenge(s)',
     empty: 'Open a Physics topic for a prediction question and challenges.',
     none: 'This topic has no challenge yet.',
