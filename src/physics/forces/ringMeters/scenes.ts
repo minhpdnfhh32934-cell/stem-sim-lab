@@ -149,7 +149,7 @@ function solve(p: Params, locale: Locale): Solution {
       {
         id: 'difference',
         label: L('Hai kết quả lệch nhau', 'Difference between the two results'),
-        value: difference,
+        value: Math.abs(difference),
         unit: 'N',
       },
       {

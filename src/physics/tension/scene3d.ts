@@ -102,7 +102,10 @@ export function buildTensionScene(
   );
   bulb.position.set(0, lampY - 0.045, 0);
 
-  // Each angle is drawn at its hook, between the plumb line and the cable; its value stands above.
+  // Each angle is drawn at its hook, between the plumb line and the cable; its value on the
+  // outer side of it, where neither the forces nor the title of the stage are. With the knot close
+  // to the beam there is no room for it there: it is on the beam then.
+  const beside = depth > 0.9;
   if (h.two)
     for (const [side, x, a, symbol] of [
       [-1, left, h.a1, 'α_1'],
@@ -122,12 +125,11 @@ export function buildTensionScene(
       );
       const tag = kit.label(
         `${symbol} = ${fmtQty(locale, a, 'deg')}`,
-        [x, BEAM_HEIGHT + GANTRY.beam + 0.2, 0],
+        [x, BEAM_HEIGHT + (beside ? -0.16 : GANTRY.beam / 2), 0],
         'value',
       );
       tag.name = `tension${symbol.slice(1)}-angle`;
-      // Hooks near each other: one value to each side.
-      if (right - left < 1.6) tag.center.x = side < 0 ? 1.02 : -0.02;
+      tag.center.x = beside ? (side < 0 ? 1.1 : -0.1) : side < 0 ? -0.1 : 1.1;
     }
 
   // The forces on the knot, one scale. Two vertical cables: no tension can be named, none is drawn.
@@ -179,8 +181,7 @@ export function buildTensionScene(
   const [low, high] = [BEAM_HEIGHT - HANG.depth - HANG.drop - 0.3, BEAM_HEIGHT + GANTRY.beam];
   const points: Vec3[] = [];
   for (const x of [-half, half])
-    for (const y of [low, high])
-      for (const z of [-0.1, 0.1]) points.push([x, y, z]);
+    for (const y of [low, high]) for (const z of [-0.1, 0.1]) points.push([x, y, z]);
   const state = {
     knot,
     hooks,
@@ -193,7 +194,8 @@ export function buildTensionScene(
       center: [0, (low + high) / 2, 0],
       radius: Math.hypot(half, (high - low) / 2),
       points,
-      labelInsets: { top: 34, right: 0, bottom: 0, left: 0 },
+      // The beam with its two values stays below the title of the stage.
+      labelInsets: { top: 48, right: 0, bottom: 0, left: 0 },
       fitMargin: 1,
     },
     state: () => state,
