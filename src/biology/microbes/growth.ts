@@ -80,3 +80,22 @@ export function growthCurve(
   }
   return { t, n, log2n };
 }
+
+/** Figures the dish may hold at most: more than this and one cell cannot be told from the next. */
+const DISH_MAX = 512;
+
+/**
+ * The population as figures in a dish at `now` of a culture of t minutes. One figure is N₀ cells
+ * (so the picture doubles every generation) or, in a long culture, N₀ × 2ᵏ of them, the same all
+ * along: `most` figures at the end never pass DISH_MAX.
+ */
+export function dishAt(
+  n0: number,
+  g: number,
+  t: number,
+  now: number,
+): { drawn: number; each: number; most: number } {
+  const k = Math.max(0, Math.ceil(t / g - Math.log2(DISH_MAX)));
+  const figures = (at: number) => Math.round(2 ** (at / g - k));
+  return { drawn: figures(now), each: n0 * 2 ** k, most: Math.max(1, figures(t)) };
+}

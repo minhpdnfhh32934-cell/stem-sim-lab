@@ -10,6 +10,7 @@ import { restoreBiomolecules, useBiomolecules } from './biomolecules/store';
 import { L } from './common';
 import { ElementsPanel, ElementsStage } from './elements/ElementsViews';
 import { restoreElements, useElements } from './elements/store';
+import { growthClock } from './microbes/clock';
 import { GrowthPanel, GrowthStage } from './microbes/GrowthViews';
 import { restoreGrowth, useGrowth } from './microbes/store';
 import { VirusBottom, VirusPanel, VirusStage } from './virus/VirusViews';
@@ -33,6 +34,7 @@ export const microbeGrowth: ModuleView = {
   Stage: GrowthStage,
   Panel: GrowthPanel,
   state: bindStore(useGrowth, ['view', 'n0', 'g', 't', 'scale', 'phase'], restoreGrowth),
+  clock: growthClock,
 };
 export const virusStructure: ModuleView = {
   title: L('Khái quát về virus', 'Viruses: an overview'),

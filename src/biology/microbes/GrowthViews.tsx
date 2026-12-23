@@ -8,11 +8,13 @@ import { cx } from '@/ui/cx';
 import { L, usePublishCard } from '../common';
 import { Range, Segmented } from '../ui';
 import { GROWTH_CARD, PHASES_CARD } from './card';
+import { growthClock } from './clock';
+import { Dish } from './Dish';
 import { drawPhases } from './drawPhases';
 import { formatCells, formatGenerations } from './format';
 import { EXAMPLES, cellsAt, generations, growthCurve } from './growth';
-import { PHASES, PHASE_TEXT, type PhaseId } from './phases';
-import { LIMITS, useGrowth, type GrowthScale, type GrowthView } from './store';
+import { PHASES, PHASE_TEXT, axisAt, type PhaseId } from './phases';
+import { LIMITS, setGrowth, useGrowth, type GrowthScale, type GrowthView } from './store';
 import '../bio.css';
 import '../sh10.css';
 
@@ -29,7 +31,8 @@ function ViewSwitch() {
       value={view}
       options={VIEWS}
       onChange={(v) => {
-        useGrowth.setState({ view: v });
+        setGrowth({ view: v });
+        growthClock.open();
       }}
     />
   );
@@ -45,10 +48,11 @@ export function GrowthStage() {
 function FormulaView() {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
-  const { n0, g, t, scale } = useGrowth();
+  const { n0, g, t, scale, at } = useGrowth();
+  const now = at ?? t;
   const curve = useMemo(() => growthCurve(n0, g, Math.max(t, g)), [n0, g, t]);
-  const n = generations(t, g);
-  const nt = cellsAt(n0, t, g);
+  const n = generations(now, g);
+  const nt = cellsAt(n0, now, g);
   const log = scale === 'log2';
   return (
     <div className="bio-view">
@@ -66,7 +70,7 @@ function FormulaView() {
           }}
         />
         <span className="chem-chip" data-testid="mg-n">
-          n = t/g = {formatNumber(locale, t)}/{formatNumber(locale, g)} ={' '}
+          n = t/g = {formatNumber(locale, now)}/{formatNumber(locale, g)} ={' '}
           {formatGenerations(locale, n)}
         </span>
         <span className="chem-chip" data-testid="mg-nt">
@@ -74,7 +78,8 @@ function FormulaView() {
           {formatCells(locale, nt)} {Lz(L('tế bào', 'cells'))}
         </span>
       </div>
-      <div className="bio-stage-chart">
+      <div className="bio-stage-chart mg-growth">
+        <Dish n0={n0} g={g} t={t} now={now} />
         <XYChart
           x={curve.t}
           series={[
@@ -83,7 +88,8 @@ function FormulaView() {
               y: log ? curve.log2n : curve.n,
             },
           ]}
-          marker={t}
+          marker={now}
+          markerY={log ? Math.log2(n0) + n : nt}
           xLabel={Lz(L('Thời gian t', 'Time t'))}
           xUnit={Lz(L('phút', 'min'))}
           yLabel={log ? 'log₂N' : Lz(L('Số tế bào N', 'Number of cells N'))}
@@ -106,6 +112,7 @@ function FormulaView() {
 function PhasesView() {
   const Lz = useLocalized();
   const phase = useGrowth((s) => s.phase);
+  const course = useGrowth((s) => s.course);
   const names = useMemo(
     () =>
       Object.fromEntries(PHASES.map((p) => [p, Lz(PHASE_TEXT[p].name)])) as Record<PhaseId, string>,
@@ -120,10 +127,10 @@ function PhasesView() {
   );
   const ref = useCanvas(
     (d) => {
-      drawPhases(d, names, axes, phase);
+      drawPhases(d, names, axes, phase, course === null ? null : axisAt(course));
     },
     false,
-    [names, axes, phase],
+    [names, axes, phase, course],
   );
   const label = Lz(
     L(
@@ -147,7 +154,7 @@ function PhasesView() {
               className={cx('m3d-parts__item', p === phase && 'is-active')}
               aria-pressed={p === phase}
               onClick={() => {
-                useGrowth.setState({ phase: p });
+                setGrowth({ phase: p });
               }}
             >
               {names[p]}
@@ -181,7 +188,7 @@ export function GrowthPanel() {
         max={LIMITS.n0[1]}
         step={LIMITS.n0[2]}
         onChange={(v) => {
-          useGrowth.setState({ n0: v });
+          setGrowth({ n0: v });
         }}
       />
       <Range
@@ -192,7 +199,7 @@ export function GrowthPanel() {
         step={LIMITS.g[2]}
         unit={Lz(L('phút', 'min'))}
         onChange={(v) => {
-          useGrowth.setState({ g: v });
+          setGrowth({ g: v });
         }}
       />
       <Range
@@ -203,7 +210,7 @@ export function GrowthPanel() {
         step={LIMITS.t[2]}
         unit={Lz(L('phút', 'min'))}
         onChange={(v) => {
-          useGrowth.setState({ t: v });
+          setGrowth({ t: v });
         }}
       />
       <h4 className="m3d-parts__title">
@@ -217,7 +224,7 @@ export function GrowthPanel() {
             className={cx('m3d-parts__item', g === ex.g && 'is-active')}
             aria-pressed={g === ex.g}
             onClick={() => {
-              useGrowth.setState({ g: ex.g });
+              setGrowth({ g: ex.g });
             }}
           >
             {Lz(ex.name)}: {Lz(ex.printed)}

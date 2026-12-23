@@ -11,6 +11,8 @@ export function drawPhases(
   names: Readonly<Record<PhaseId, string>>,
   axes: { x: string; y: string },
   selected: PhaseId,
+  /** Where the culture has got to on the time axis (null: not running). */
+  at: number | null = null,
 ): void {
   const { ctx, width, height, css } = d;
   ctx.clearRect(0, 0, width, height);
@@ -63,4 +65,9 @@ export function drawPhases(
     else ctx.lineTo(x, y);
   }
   ctx.stroke();
+  if (at === null) return;
+  ctx.fillStyle = css('--stage-accent');
+  ctx.beginPath();
+  ctx.arc(X(at), Y(illustrativeLevel(at)), 8, 0, Math.PI * 2);
+  ctx.fill();
 }
