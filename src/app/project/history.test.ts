@@ -62,17 +62,23 @@ describe('history saves a waiting change when the page is hidden (#402 step 51)'
     );
     await sim.open('freeFall');
     await sim.open('horizontalProjectile');
+    await sim.open('freeFall');
     await vi.waitFor(() => {
-      expect(waiting).toHaveLength(2);
+      expect(waiting).toHaveLength(3);
     });
-    // The second topic's row is known first; the late one of the first topic must not replace it.
-    waiting[1]?.(202);
-    await Promise.resolve();
-    waiting[0]?.(101);
-    await Promise.resolve();
-    sim.setParam('v0', 7);
+    // The newest opening's row is known first; a late one must not replace it, not even one of the
+    // same topic opened before.
+    for (const [i, id] of [
+      [2, 303],
+      [1, 202],
+      [0, 101],
+    ] as const) {
+      waiting[i]?.(id);
+      await Promise.resolve();
+    }
+    sim.setParam('h0', 7);
     hide('pagehide');
-    expect(update.mock.calls.map(([id]) => id)).toEqual([202]);
+    expect(update.mock.calls.map(([id]) => id)).toEqual([303]);
   });
 
   it('a page hidden with nothing waiting saves nothing', () => {

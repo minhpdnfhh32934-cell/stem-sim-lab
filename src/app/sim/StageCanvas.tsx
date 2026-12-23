@@ -591,10 +591,22 @@ export function StageCanvas({
     // A finger acts only once it moves ('wait'): until then it may become a tap or a pinch (#402).
     let touch: 'none' | 'wait' | 'hold' | 'pinch' = 'none';
     let start: Point = { x: 0, y: 0 };
-    // What lay under it then (a moving body goes on), in which run: a Reset lets go of it.
+    // What lay under it then (a moving body goes on), and after which restart: one made since by
+    // a parameter may have taken that body away.
     let startHit: ReturnType<typeof pick> = null;
-    let startRun = 0;
+    let startRestarts = 0;
+    let heldRun = sim.runId;
+    /** A Reset or a newly opened lesson lets go of everything: what is still down does nothing. */
+    const letGoOfOldRun = () => {
+      if (heldRun === sim.runId) return;
+      heldRun = sim.runId;
+      finger = -1;
+      fingers.clear();
+      touch = 'none';
+      mouse.up();
+    };
     const down = (e: PointerEvent) => {
+      letGoOfOldRun();
       if (!hands.every((hand) => hand.idle())) return;
       const { sx, sy } = local(e);
       if (e.pointerType === 'touch') {
@@ -611,7 +623,7 @@ export function StageCanvas({
           touch = 'wait';
           start = { x: sx, y: sy };
           startHit = pick(sx, sy, TOUCH_SLACK);
-          startRun = sim.runId;
+          startRestarts = otherRestarts();
         }
         fingers.set(e.pointerId, { x: sx, y: sy });
       } else {
@@ -639,7 +651,10 @@ export function StageCanvas({
         return;
       }
       if (touch === 'wait') {
-        if (startRun !== sim.runId || Math.hypot(sx - start.x, sy - start.y) < TOUCH_SLOP_PX)
+        if (
+          startRestarts !== otherRestarts() ||
+          Math.hypot(sx - start.x, sy - start.y) < TOUCH_SLOP_PX
+        )
           return;
         touch = 'hold';
         mouse.press(start.x, start.y, 0, TOUCH_SLACK, startHit);
@@ -647,6 +662,7 @@ export function StageCanvas({
       mouse.move(sx, sy);
     };
     const hover = (e: PointerEvent) => {
+      letGoOfOldRun();
       const { sx, sy } = local(e);
       if (e.pointerType === 'touch') {
         drag(e, sx, sy);
@@ -666,6 +682,7 @@ export function StageCanvas({
       if (e.pointerId === finger) mouse.move(sx, sy);
     };
     const release = (e: PointerEvent) => {
+      letGoOfOldRun();
       if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
       if (e.pointerType !== 'touch') {
         if (e.pointerId !== finger) return;
@@ -676,7 +693,8 @@ export function StageCanvas({
       if (!fingers.delete(e.pointerId)) return;
       if (touch === 'hold') mouse.up();
       // A tap (a finger that never moved) only selects.
-      if (touch === 'wait' && startRun === sim.runId && e.type === 'pointerup' && !measures()) {
+      const taps = touch === 'wait' && startRestarts === otherRestarts() && e.type === 'pointerup';
+      if (taps && !measures()) {
         if (startHit) useSimStore.setState({ selected: startHit.under ?? startHit.id });
         else if (toolRef.current === 'select') useSimStore.setState({ selected: null });
         wakeRef.current();

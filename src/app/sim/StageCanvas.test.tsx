@@ -523,6 +523,50 @@ describe('a finger on the stage (#402 step 46: a pinch never touches the run)', 
     drawnBy(() => fireEvent.pointerUp(canvas, finger(2, at.x + 40, at.y)));
   });
 
+  it('a Reset lets go of a mouse, a pan and a pinch still down: they move nothing afterwards', () => {
+    const s = spies();
+    const b = ball();
+    const mouse = (x: number) => ({ pointerId: 9, clientX: x, clientY: b.y });
+    drawnBy(() => fireEvent.pointerDown(canvas, mouse(b.x)));
+    act(() => {
+      sim.reset();
+    });
+    const at = ball();
+    drawnBy(() => fireEvent.pointerDown(canvas, finger(1, at.x, at.y)));
+    drawnBy(() => fireEvent.pointerMove(canvas, finger(1, at.x + 30, at.y)));
+    s.input.mockClear();
+    drawnBy(() => fireEvent.pointerMove(canvas, mouse(at.x + 200)));
+    drawnBy(() => fireEvent.pointerUp(canvas, mouse(at.x + 200)));
+    expect(s.input).not.toHaveBeenCalled();
+    drawnBy(() => fireEvent.pointerUp(canvas, finger(1, at.x + 30, at.y)));
+    expect(s.input.mock.calls.map(([i]) => i.kind)).toEqual(['dragEnd']);
+
+    const c = ball();
+    drawnBy(() => fireEvent.pointerDown(canvas, finger(2, c.x + 200, c.y - 200)));
+    drawnBy(() => fireEvent.pointerDown(canvas, finger(3, c.x + 260, c.y - 200)));
+    act(() => {
+      sim.reset();
+    });
+    frames(3);
+    const scale = grid.cam?.scale;
+    fireEvent.pointerMove(canvas, finger(3, c.x + 320, c.y - 200));
+    frames(3);
+    expect(grid.cam?.scale).toBe(scale);
+  });
+
+  it('a finger that waits forgets its body once a parameter started the run over', () => {
+    const s = spies();
+    const b = ball();
+    drawnBy(() => fireEvent.pointerDown(canvas, finger(1, b.x, b.y)));
+    act(() => {
+      sim.setParam('v0', 9);
+    });
+    fireEvent.pointerMove(canvas, finger(1, b.x + 40, b.y));
+    fireEvent.pointerUp(canvas, finger(1, b.x + 40, b.y));
+    expect(s.input.mock.calls.map(([i]) => i.kind)).not.toContain('dragStart');
+    expect(useSimStore.getState().selected).toBeNull();
+  });
+
   it('a hand before the camera takes nothing while a finger waits or pinches', () => {
     const s = spies();
     const b = ball();

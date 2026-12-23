@@ -115,6 +115,8 @@ export async function clearHistory(): Promise<void> {
 /** Entry of the topic currently open (its snapshot is kept up to date). */
 let currentId: number | null = null;
 let currentIdentity: unknown = null;
+/** Topics opened so far: a row that is ready late belongs to its own opening only. */
+let openings = 0;
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 /** The save waiting for its timer, if any. */
 let pendingSave: (() => void) | null = null;
@@ -129,6 +131,7 @@ async function onTopicChanged() {
   const who = identity();
   if (who === currentIdentity) return;
   currentIdentity = who;
+  const opening = ++openings;
   currentId = null;
   cancelSave();
   if (!id) return;
@@ -141,8 +144,7 @@ async function onTopicChanged() {
       title: snap.physics?.problem?.text.slice(0, 120) ?? '',
       snapshot: serializeSnapshot(snap),
     });
-    // Another topic was opened meanwhile: this row is not its.
-    if (who === currentIdentity) currentId = added;
+    if (opening === openings) currentId = added;
     await refreshHistory();
   } catch (e) {
     console.error('history', e);
