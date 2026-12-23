@@ -10,6 +10,8 @@ import type { QualityConfig } from './quality';
  * with a faint cool tint. A starting look for the user's eyes, not a measured transmittance.
  */
 const GLASS_FILTER = '#e9f3f5';
+/** How metallic metal is where it has a room to reflect: brushed steel, some of its own tone left. */
+export const REFLECTING = 0.72;
 /** The glassware sheen's roughness (render-quality audit F4: 0.03–0.05). */
 const GLASS_SHEEN_ROUGHNESS = 0.04;
 /** Small print and sheen passes further than this (m) from the eye are not drawn (audit §5.3). */
@@ -420,7 +422,8 @@ export class Finishes {
       this.metalness.set(m, own);
     }
     this.reflect(m);
-    m.metalness = m.envMap ? 1 : own; // full metal without a reflection renders black
+    // Full metal shows its reflection only: a flat cart facing the dark floor was a black box (#481).
+    m.metalness = m.envMap ? REFLECTING : own;
   }
 
   private reflect(m: THREE.MeshStandardMaterial): void {

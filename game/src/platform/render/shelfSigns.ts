@@ -69,6 +69,14 @@ const ACCENT_BAR_Z = 0.0062;
  */
 const STANDOFF_CLEARANCE = 0.07;
 
+/**
+ * A header sign again square to its wall, over the shelf (#481): flat on the long wall it was read
+ * only from in front, never from the door. The same picture, larger, on both sides of a thin board.
+ * shortcut: the pilot room only, the others once its look is approved.
+ */
+const BLADE_ROOMS: ReadonlySet<string> = new Set(['phys-kinematics']);
+const BLADE = { scale: 1.45, up: 1.25, gap: 0.03 };
+
 /** Tier chip rounded corner radius and subtle machined bevel (m). */
 const CHIP_RADIUS = 0.007;
 const CHIP_BEVEL = 0.0005;
@@ -388,6 +396,7 @@ export class ShelfSigns {
     accentMesh.position.set(0, -h / 2 + FRAME_WIDTH + ACCENT_BAR_HEIGHT / 2, ACCENT_BAR_Z);
 
     root.add(frameMesh, backMesh, standoffsMesh, faceMesh, accentMesh);
+    if (BLADE_ROOMS.has(entity.roomId)) root.add(this.blade(geos, faceMaterial, w));
     makeStillTree(root);
 
     return {
@@ -397,6 +406,27 @@ export class ShelfSigns {
       faceMaterial,
       texture,
     };
+  }
+
+  /** The sign's second copy, standing out from the wall above it: its board, a face on each side. */
+  private blade(geos: SignGeometries, face: THREE.Material, w: number): THREE.Group {
+    const blade = new THREE.Group();
+    blade.name = 'blade';
+    for (const side of [1, -1]) {
+      const half = new THREE.Group();
+      half.rotation.y = side === 1 ? 0 : Math.PI;
+      const back = new THREE.Mesh(geos.back, this.backMaterial);
+      back.position.z = BACK_DEPTH / 2;
+      const front = new THREE.Mesh(geos.face, face);
+      front.position.z = BACK_DEPTH + 0.001;
+      half.add(back, front);
+      blade.add(half);
+    }
+    blade.add(new THREE.Mesh(geos.frame, this.frameMaterial));
+    blade.rotation.y = Math.PI / 2;
+    blade.scale.setScalar(BLADE.scale);
+    blade.position.set(0, BLADE.up, (w / 2) * BLADE.scale + BLADE.gap);
+    return blade;
   }
 
   private buildTierChip(entity: WorldEntity, locale: Language): ShelfSignEntry {

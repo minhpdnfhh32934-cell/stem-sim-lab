@@ -955,6 +955,25 @@ export class PhysicsSystem
     this.freeTurning = true;
   }
 
+  /** Whether `entityId` stands or falls by itself: its body switched on, not clamped or loaded. */
+  loose(entityId: string): boolean {
+    const entry = this.bodies.get(entityId);
+    return entry !== undefined && entry.body.isEnabled() && !this.driven.has(entry);
+  }
+
+  /** How far (m) what is straight under `entityId`'s centre lies from it; Infinity: nothing near. */
+  groundBelow(entityId: string): number {
+    const { world, rapier } = this;
+    const body = this.bodies.get(entityId)?.body;
+    if (!world || !rapier || !body) return Infinity;
+    const ray = (this.ray ??= new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 }));
+    Object.assign(ray.origin, body.translation(this.t));
+    Object.assign(ray.dir, { x: 0, y: -1, z: 0 });
+    const flags = rapier.QueryFilterFlags.EXCLUDE_SENSORS;
+    const hit = world.castRay(ray, 2, true, flags, undefined, undefined, body);
+    return hit?.timeOfImpact ?? Infinity;
+  }
+
   turnBody(entityId: string, rad: number): boolean {
     const { world, rapier } = this;
     const entry = this.bodies.get(entityId);

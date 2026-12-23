@@ -57,8 +57,16 @@ export interface QualityConfig {
    * keep `environment`. 0: none (a full metal without one renders black).
    */
   reflections: number;
-  /** A soft contact shadow under each free-standing vessel (audit F14): one instanced draw. */
-  contactShadows: boolean;
+  /**
+   * The soft shade along walls, in corners and round furniture (roomShade.ts, #481), 0–1. High has it
+   * from its ambient occlusion pass (`post`): 0 there.
+   */
+  roomShade: number;
+  /**
+   * Light thrown back by floor and ceiling onto the upper walls (roomShade.ts, #481): under the room
+   * lights they were nearly black above the lamps' cones. None at Low, whose sun lights them.
+   */
+  roomBounce: number;
   /**
    * Mirrors' reflections (Phase H-1): their render target as a share of the drawing buffer's size
    * (one more render of what the mirror sees while it is in view and near). 0: none, the glass
@@ -174,7 +182,8 @@ export const QUALITY: Record<GraphicsQuality, QualityConfig> = {
     screenPxPerM: 640, // as before F2
     sheen: false,
     reflections: 0,
-    contactShadows: false,
+    roomShade: 1,
+    roomBounce: 0,
     mirrorScale: 0,
     shadowRadius: 1,
     post: false,
@@ -205,7 +214,8 @@ export const QUALITY: Record<GraphicsQuality, QualityConfig> = {
     screenPxPerM: SCREEN_PX_PER_M,
     sheen: true,
     reflections: 1,
-    contactShadows: true,
+    roomShade: 0.7,
+    roomBounce: 0.9,
     mirrorScale: 1,
     shadowRadius: 1,
     post: false,
@@ -234,7 +244,8 @@ export const QUALITY: Record<GraphicsQuality, QualityConfig> = {
     screenPxPerM: SCREEN_PX_PER_M,
     sheen: true,
     reflections: 1,
-    contactShadows: true,
+    roomShade: 0,
+    roomBounce: 1.2,
     mirrorScale: 1,
     shadowRadius: 4,
     post: true,

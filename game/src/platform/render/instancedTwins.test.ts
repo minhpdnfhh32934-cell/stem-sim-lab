@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Assembly } from './assembly';
-import { Finishes } from './finishes';
+import { Finishes, REFLECTING } from './finishes';
 import { InstancedTwins } from './instancedTwins';
 import { GLASSWARE, LOOKS, STEAM } from './looks';
 import { nodeLookOf, setNodeLook } from './nodeLooks';
@@ -185,7 +185,7 @@ describe('finishes give instanced meshes the twins of shared materials (N11)', (
       new THREE.Group().add(new THREE.Mesh(box(), glass), new THREE.Mesh(box(), steel)),
     );
     expect(glass.color.getHex()).toBe(0x000000);
-    expect(steel.metalness).toBe(1);
+    expect(steel.metalness).toBe(REFLECTING);
     // Then the decor: twins made of the changed sources.
     const glassBatch = new THREE.InstancedMesh(box(), glass, 2);
     const steelBatch = new THREE.InstancedMesh(box(), steel, 2);

@@ -13,7 +13,7 @@ import type { WorldEntity } from '../../world/World';
 import type { BodyView } from './body/BodyView';
 import { ContactShadows } from './contactShadows';
 import type { ExperimentView } from './ExperimentView';
-import { DETAIL_DISTANCE, Finishes, glassEdge } from './finishes';
+import { DETAIL_DISTANCE, Finishes, glassEdge, REFLECTING } from './finishes';
 import { PEAK } from './lightShow';
 import {
   GLASSWARE,
@@ -109,7 +109,7 @@ const BENCH_GLASSWARE = [
 // The graphics presets' cost, without WebGL (init() is never called: its scene is assembled and
 // what it follows is followed here, through the renderer's own code, as propsWiring.test.ts): Low
 // is the cheap path an integrated GPU can run — three lights, no shadow map, no image-based light,
-// no env map, no sheen pass or contact shadow, one pixel per CSS pixel — what each preset sets on
+// no env map, no sheen pass, one pixel per CSS pixel — what each preset sets on
 // materials and textures is set and given back on a switch (render-quality audit §5.2), and no
 // preset reaches the simulation. Reads private members on purpose, as WorldRenderer.test.ts.
 
@@ -134,7 +134,7 @@ interface View {
   readonly contact: ContactShadows;
   readonly finishes: Finishes;
   deviceBox: { width: number; height: number } | null;
-  ground(view: { group: THREE.Group; entity: { id: string; item: object } }): void;
+  rest(view: object, held: boolean): void;
   observeDevicePixels(): void;
   resize(): void;
   readonly resolution: DynamicResolution;
@@ -335,8 +335,8 @@ describe('materials under every preset (render-quality audit §5, §7.7)', () =>
           if (m.name === METAL) {
             seen.metal++;
             expect(s.envMap ?? null, at).toBe(q.reflections > 0 ? room : null);
-            if (q.reflections > 0) expect(s.metalness, at).toBe(1);
-            else expect(s.metalness, at).toBeLessThan(1); // no full metal without a reflection
+            if (q.reflections > 0) expect(s.metalness, at).toBe(REFLECTING);
+            else expect(s.metalness, at).toBeLessThan(REFLECTING); // no full metal without a reflection
           }
           if (m.name === GLASSWARE) {
             seen.glassware++;
@@ -869,42 +869,133 @@ describe('contact shadows under vessels (audit F14)', () => {
     contact.dispose();
   });
 
-  it('lies under the drawn box’s lowest point, upright or on its side; none while hidden', async () => {
-    const { game, view } = await follow('medium');
+  it('takes in more than it was made for: none is left without', () => {
+    const contact = new ContactShadows(2);
+    const freed = vi.fn();
+    contact.mesh.addEventListener('dispose', freed);
+    for (let k = 0; k < 5; k++) contact.place(`t${k}`, k, 0.9, 0, 0.05);
+    expect(contact.mesh.count).toBe(5);
+    expect(freed).toHaveBeenCalledTimes(2); // the smaller buffers
+    const at = new THREE.Matrix4();
+    for (let k = 0; k < 5; k++) {
+      contact.mesh.getMatrixAt(k, at);
+      expect(at.elements[12]).toBe(k);
+    }
+    contact.dispose();
+  });
+
+  /** Something loose at (1, 1, 2) in a renderer, and the shadow it has after two frames. */
+  async function loose(size: number[], grounded: boolean, shape = 'box') {
+    const { game, view } = await follow('low');
+    const physics = { loose: true, below: size[1]! / 2 }; // on its bench
+    vi.spyOn(game.physics, 'loose').mockImplementation(() => physics.loose);
+    vi.spyOn(game.physics, 'groundBelow').mockImplementation(() => physics.below);
     const group = new THREE.Group();
     group.position.set(1, 1, 2);
-    const vessel = {
+    const mesh = new THREE.Mesh();
+    const thing = {
       group,
-      entity: { id: 'vessel', item: { visual: { size: [0.1, 0.2, 0.06] } } },
+      mesh,
+      grounded,
+      entity: { id: 'thing', item: { visual: { size, shape } } },
+      rested: {
+        at: new THREE.Vector3(Infinity),
+        turn: new THREE.Quaternion(),
+        looked: false,
+        shown: false,
+      },
+    };
+    const frame = (held = false) => {
+      view.rest(thing, held);
+      return view.contact.placed.includes('thing');
+    };
+    const settle = (held = false) => {
+      frame(held);
+      return frame(held);
     };
     const shadow = () => {
       const at = new THREE.Matrix4();
-      view.contact.mesh.getMatrixAt(view.contact.placed.indexOf('vessel'), at);
-      const p = new THREE.Vector3().setFromMatrixPosition(at);
-      return [p.y, at.elements[0]];
+      view.contact.mesh.getMatrixAt(view.contact.placed.indexOf('thing'), at);
+      return { y: at.elements[13], x: at.elements[0], z: at.elements[10] };
     };
-    view.ground(vessel);
-    expect(shadow()).toEqual([expect.closeTo(0.901, 6), expect.closeTo(0.06, 6)]);
+    return { physics, group, mesh, frame, settle, shadow };
+  }
+
+  it('lies under a vessel’s lowest point, upright or on its side; none while held or hidden', async () => {
+    const { physics, group, settle, shadow } = await loose([0.1, 0.2, 0.06], true);
+    expect(settle()).toBe(true);
+    expect(shadow().y).toBeCloseTo(0.901, 5);
+    expect(shadow().x).toBeCloseTo(0.06, 5); // round
+    expect(shadow().z).toBeCloseTo(0.06, 5);
     group.rotation.z = Math.PI / 2; // on its side: its width is its height now
-    group.updateMatrix();
-    view.ground(vessel);
-    expect(shadow()).toEqual([expect.closeTo(0.951, 6), 0]); // tipping: its foot moved
-    view.ground(vessel); // come to rest
-    expect(shadow()).toEqual([expect.closeTo(0.951, 6), expect.closeTo(0.06, 6)]);
-    vi.spyOn(game.interaction, 'heldId', 'get').mockReturnValue('vessel');
-    view.ground(vessel);
-    expect(shadow()[1]).toBe(0); // held: it would float
-    vi.restoreAllMocks();
+    physics.below = 0.05;
+    expect(settle()).toBe(true);
+    expect(shadow().y).toBeCloseTo(0.951, 5);
+    expect(settle(true)).toBe(false); // held: it would float
+    expect(settle()).toBe(true);
     group.visible = false; // taken, or worn
-    view.ground(vessel);
-    expect(shadow()[1]).toBe(0);
+    expect(settle()).toBe(false);
   });
 
-  it.each(GRAPHICS_QUALITIES)('%s: shown from Medium up only', async (quality) => {
+  it('under apparatus only where it stands: none as it moves, is held or hangs', async () => {
+    const { physics, group, frame, settle, shadow } = await loose([0.3, 0.2, 0.1], false);
+    expect(settle()).toBe(true);
+    expect(shadow().y).toBeCloseTo(0.901, 5); // at its foot
+    expect(shadow().x).toBeGreaterThan(shadow().z); // as long as it is
+    group.position.x += 0.01;
+    expect(frame()).toBe(false); // pushed along
+    expect(settle()).toBe(true);
+    group.rotation.y = Math.PI / 2;
+    expect(frame()).toBe(false); // turned where it stands: its shade turns with it
+    expect(settle()).toBe(true);
+    expect(settle(true)).toBe(false); // in the hand
+    group.position.x += 1;
+    physics.below = 0.4;
+    expect(settle()).toBe(false); // hanging: the bench is 30 cm below it
+  });
+
+  it('at the foot of a ball however it rolled, and of a cylinder standing or lying', async () => {
+    const ball = await loose([0.06, 0.06, 0.06], false, 'sphere');
+    ball.group.rotation.z = Math.PI / 18;
+    expect(ball.settle()).toBe(true);
+    expect(ball.shadow().y).toBeCloseTo(1 - 0.03 + 0.001, 6);
+    ball.group.rotation.z = Math.PI / 4;
+    expect(ball.settle()).toBe(true);
+    expect(ball.shadow().y).toBeCloseTo(1 - 0.03 + 0.001, 6);
+
+    const rod = await loose([0.04, 0.3, 0.04], false, 'cylinder');
+    expect(rod.settle()).toBe(true);
+    expect(rod.shadow().y).toBeCloseTo(1 - 0.15 + 0.001, 6);
+    rod.physics.below = 0.02;
+    rod.group.rotation.set(0, Math.PI / 4, Math.PI / 2); // lying, turned about the upright
+    expect(rod.settle()).toBe(true);
+    expect(rod.shadow().y).toBeCloseTo(1 - 0.02 + 0.001, 6);
+    rod.group.rotation.set(Math.PI / 4, 0, Math.PI / 2); // rolled about its own length
+    expect(rod.settle()).toBe(true);
+    expect(rod.shadow().y).toBeCloseTo(1 - 0.02 + 0.001, 6);
+  });
+
+  it('none while clamped, loaded or not yet simulated, or its room is not drawn; then again', async () => {
+    const { physics, mesh, frame, settle } = await loose([0.3, 0.2, 0.1], false);
+    physics.loose = false; // its scene is still coming in
+    expect(settle()).toBe(false);
+    physics.loose = true;
+    expect(settle()).toBe(true);
+    physics.loose = false; // clamped where it stands
+    expect(frame()).toBe(false);
+    physics.loose = true;
+    expect(settle()).toBe(true);
+    mesh.layers.set(5); // its room asleep, or behind a shut door
+    expect(frame()).toBe(false);
+    mesh.layers.set(0);
+    expect(settle()).toBe(true);
+  });
+
+  it.each(GRAPHICS_QUALITIES)('%s: shown', async (quality) => {
     const { game, view } = await follow(quality);
     await game.scenes.load('chemistry-lab');
     view.contact.place('vessel', 0, 0.9, 0, 0.05);
-    expect(view.contact.mesh.visible).toBe(QUALITY[quality].contactShadows);
+    expect(view.contact.mesh.visible).toBe(true);
   });
 });
 

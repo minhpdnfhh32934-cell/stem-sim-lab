@@ -191,6 +191,24 @@ chuẩn bị khi người chơi tới gần, mỗi khung một nhãn chữ và 2
 trả lại bộ nhớ (`paintedTexture.ts`): 317 → 46 MB ảnh nhãn. **Chưa đạt đích 15 s** trên CPU chậm (giả lập): phần còn lại
 là dựng đồ vật của cả mười phòng, cơ thể nhân vật và trình điều khiển đồ họa.
 
+## Đồ họa của SimLab 3D: thử ở phòng Động học (#481, 23/12/2026)
+
+- **Bóng ở góc phòng, chân tường, chân tủ** (mức Thấp và Vừa, `roomShade.ts`): tính một lần từ tường và đồ đạc thành một
+  ảnh nhỏ theo mặt bằng, mọi vật liệu đọc ảnh đó. Mức Cao đã có hậu kỳ làm việc này.
+- **Ánh sáng dội lên tường và trần** (mức Vừa và Cao): trước đó phần trên đèn chiếu gần như đen. Phòng tối (Quang học, bể
+  sóng) không có; phòng tắt đèn thì tối theo.
+- **Bóng dưới dụng cụ đứng yên** (mọi mức, một lệnh vẽ): chỉ khi có mặt bàn hoặc sàn ngay dưới; vật treo, đang cầm hay đang
+  chạy thì không.
+- **Kim loại ở mức Cao** giữ 28 % màu riêng: trước đó xe đẩy và bệ phóng chỉ phản chiếu sàn nên đen kịt.
+
+Đo trên Radeon 780M, mức Thấp, cửa sổ 2560×1600, thời gian card vẽ một khung (trung vị, hai lượt): ở cửa phòng 3,2 / 3,6 →
+3,4 / 3,2 ms; trước bàn 2,2 / 2,2 → 2,1 / 2,4 ms, chênh trong sai số (giới hạn đặt ra: thêm 1 ms). Vào game trên RTX 5060:
+6,1–6,4 → 6,2–6,8 s (ba lượt). Không tải thêm tệp nào.
+
+**Máy không có card đồ họa** (trình duyệt vẽ bằng CPU, `SOFTWARE_RENDERER`) không nạp bóng góc phòng và ánh sáng dội: ở đó
+mỗi điểm ảnh là việc của CPU, đo xen kẽ bốn lượt trước máy phóng: `main` 86 ms một khung, có bóng 104 ms, tắt bóng 89 ms. Trên 100 ms
+một khung, thời gian trong game chạy chậm lại. Rẽ nhánh trong shader không giúp: trình vẽ bằng CPU tính mọi nhánh.
+
 ## Chọn mức chất lượng tự động (Giai đoạn 1)
 
 Lần đầu mở app, app đo nhanh cấu hình máy trong khoảng 1,2 giây (`src/perf/benchmark.ts`):
