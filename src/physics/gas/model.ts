@@ -136,6 +136,29 @@ export function processPath(process: Process, s1: GasState, s2: GasState, n = 64
 }
 
 /**
+ * The state a share `u` (0…1) of the way along the drawn path: V changes evenly (p, when V is kept)
+ * and the rest follows from the law. A general change takes Hình 11.1's isotherm first, then
+ * constant p. Exactly states 1 and 2 at the two ends.
+ */
+export function stateOnPath(process: Process, s1: GasState, s2: GasState, u: number): GasState {
+  if (u <= 0) return s1;
+  if (u >= 1) return s2;
+  const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+  const at = (p: number, V: number) => ({ p, V, T: (s1.T * p * V) / (s1.p * s1.V) });
+  const onIsotherm = (V: number) => ({ p: (s1.p * s1.V) / V, V, T: s1.T });
+  if (process === 'isothermal') return onIsotherm(mix(s1.V, s2.V, u));
+  if (process === 'isobaric') return at(s1.p, mix(s1.V, s2.V, u));
+  if (process === 'isochoric') return at(mix(s1.p, s2.p, u), s1.V);
+  const mid = (s1.p * s1.V) / s2.p;
+  const same = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * b;
+  // Half of the run for each step, all of it for the only one there is.
+  const first = same(mid, s1.V) ? 0 : same(mid, s2.V) ? 1 : 0.5;
+  return u < first
+    ? onIsotherm(mix(s1.V, mid, u / first))
+    : at(s2.p, mix(mid, s2.V, (u - first) / (1 - first)));
+}
+
+/**
  * Independent check of a general change: integrate Hình 11.1's two steps as ODEs with DOPRI5 — on
  * the isotherm dp/dV = −p/V from V₁ to V₁', then at constant p dT/dV = T/V from V₁' to V₂ — and
  * return the end state, which must be the one `solveState` found.

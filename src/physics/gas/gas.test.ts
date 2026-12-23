@@ -4,6 +4,7 @@ import { gasCard } from './card';
 import {
   BOYLE_ROWS,
   CHARLES_ROWS,
+  HELD,
   K_B,
   K_PRINTED,
   N_A,
@@ -21,6 +22,7 @@ import {
   rmsSpeed,
   solveState,
   spread,
+  stateOnPath,
   withinBookRange,
 } from './model';
 import { loadExample, setGas, statesOf, useGasStore } from './store';
@@ -148,4 +150,43 @@ describe('ideal gas (VL12 Bài 8–12)', () => {
       expect.arrayContaining([8, 9, 10, 11, 12].map((n) => sgkVl12(n).id)),
     );
   });
+});
+
+describe('the way from state 1 to state 2 (#495)', () => {
+  const s1 = { p: 1e5, V: 100e-6, T: 300 };
+  const cases = [
+    ['isothermal', 'p', { p: 1, V: 20e-6, T: 1 }],
+    ['isobaric', 'V', { p: 1, V: 1, T: 450 }],
+    ['isochoric', 'p', { p: 1, V: 1, T: 200 }],
+    ['general', 'p', { p: 1, V: 20e-6, T: 312 }],
+    ['general', 'T', { p: 1e5, V: 50e-6, T: 1 }],
+    ['general', 'V', { p: 3e5, V: 1, T: 300 }],
+  ] as const;
+
+  it.each(cases)(
+    '%s (find %s): the same gas all along, the kept quantity kept, exact ends',
+    (process, unknown, given) => {
+      const s2 = solveState(process, unknown, s1, given);
+      if (!s2) throw new Error('no state 2');
+      expect(stateOnPath(process, s1, s2, 0)).toBe(s1);
+      expect(stateOnPath(process, s1, s2, 1)).toBe(s2);
+      const { mid } = processPath(process, s1, s2);
+      let last = s1;
+      for (let k = 1; k <= 200; k++) {
+        const s = stateOnPath(process, s1, s2, k / 200);
+        expect(moles(s) / moles(s1)).toBeCloseTo(1, 12);
+        const held = HELD[process];
+        if (held) expect(s[held] / s1[held]).toBeCloseTo(1, 12);
+        // Hình 11.1: at T₁ until p₂ is reached, then at p₂.
+        if (mid)
+          expect(Math.min(Math.abs(s.T / s1.T - 1), Math.abs(s.p / s2.p - 1))).toBeLessThan(1e-9);
+        // No jump: a step is a small part of the whole way.
+        for (const q of ['p', 'V', 'T'] as const) {
+          const range = Math.max(s1[q], s2[q], mid?.[q] ?? 0);
+          expect(Math.abs(s[q] - last[q]) / range).toBeLessThan(0.06);
+        }
+        last = s;
+      }
+    },
+  );
 });

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useMemo } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { formatNumber, type Locale } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import type { LocalizedText } from '@/core/data/dataset';
@@ -11,6 +12,7 @@ import { sci } from '@/ui/sciNumber';
 import { axes, dot, twoFrames } from '../common/chart2d';
 import { ActionRow, ChoiceGroup, LabeledNumber } from '@/ui/ModuleControls';
 import { L, TITLE, gasCard } from './card';
+import { gasClock } from './clock';
 import {
   BOYLE_ROWS,
   CHARLES_ROWS,
@@ -26,6 +28,7 @@ import {
   moles,
   numberDensity,
   processPath,
+  stateOnPath,
   rmsSpeed,
   spread,
   withinBookRange,
@@ -98,7 +101,8 @@ const litres = (locale: Locale, V: number) =>
   `${formatNumber(locale, Number((V * 1e3).toPrecision(4)))} L`;
 
 function useStates() {
-  const s = useGasStore();
+  // Not how far the picture has got: the diagram itself stands still.
+  const s = useGasStore(useShallow((all) => ({ ...all, along: 1 })));
   return useMemo(() => {
     const { s1, s2 } = statesOf(s);
     return { s1, s2, path: s2 ? processPath(s.process, s1, s2) : null };
@@ -110,9 +114,11 @@ function ProcessView() {
   const { locale } = useFmt();
   const process = useGasStore((s) => s.process);
   const { s1, s2, path } = useStates();
+  const along = useGasStore((s) => s.along);
   const ref = useCanvas(
     ({ ctx, width, height, css }) => {
       if (!s2 || !path) return;
+      const now = along > 0 && along < 1 ? stateOnPath(process, s1, s2, along) : null;
       const [fa, fb] = twoFrames(width, height);
       const all = [s1, s2, ...(path.mid ? [path.mid] : [])];
       const vMax = Math.max(...all.map((s) => s.V)) * 1.25;
@@ -161,6 +167,7 @@ function ProcessView() {
       dot(ctx, a.X(s1.V), a.Y(s1.p), css('--chart-1'), '1');
       if (path.mid) dot(ctx, a.X(path.mid.V), a.Y(path.mid.p), css('--text-muted'), "1'", true);
       dot(ctx, a.X(s2.V), a.Y(s2.p), css('--chart-4'), '2');
+      if (now) dot(ctx, a.X(now.V), a.Y(now.p), css('--text'));
 
       // The straight line through the origin each law gives.
       const lin: Record<
@@ -202,9 +209,10 @@ function ProcessView() {
       ctx.setLineDash([]);
       dot(ctx, b.X(g.x(s1)), b.Y(g.y(s1)), css('--chart-1'), '1');
       dot(ctx, b.X(g.x(s2)), b.Y(g.y(s2)), css('--chart-4'), '2');
+      if (now) dot(ctx, b.X(g.x(now)), b.Y(g.y(now)), css('--text'));
     },
     false,
-    [s1, s2, path, process, locale, Lz],
+    [s1, s2, path, process, along, locale, Lz],
   );
   if (!s2)
     return (
@@ -437,6 +445,20 @@ function MoleculesView() {
   );
 }
 
+/** The state the moving dot stands for. */
+function StateChip() {
+  const { locale } = useFmt();
+  const s = useGasStore();
+  const { s1, s2 } = statesOf(s);
+  if (!s2) return null;
+  const { p, V, T } = stateOnPath(s.process, s1, s2, s.along);
+  return (
+    <span className="chem-chip mono">
+      {`p = ${pa(locale, p)} · V = ${litres(locale, V)} · T = ${formatNumber(locale, T, { maximumFractionDigits: 1 })} K`}
+    </span>
+  );
+}
+
 export function GasStage() {
   const Lz = useLocalized();
   const tab = useGasStore((s) => s.tab);
@@ -468,6 +490,7 @@ export function GasStage() {
       {/* After the canvas, so the 3D / 2D switch is above it and can be clicked. */}
       <div className="chem-overlay">
         {chips}
+        {tab === 'process' && <StateChip />}
         {tab === 'process' && <Bio3DToolbar lesson="idealGas" />}
       </div>
     </div>
@@ -500,6 +523,7 @@ function ProcessPanel() {
         name={(p) => Lz(PROCESS_NAME[p])}
         onPick={(p) => {
           setGas({ process: p });
+          gasClock.open();
         }}
       />
       <ChoiceGroup
@@ -604,7 +628,10 @@ function ProcessPanel() {
         label={Lz(L('Bài tập trong sách', 'Questions in the book'))}
         items={LOADABLE}
         name={(e) => Lz(EXAMPLE_NAME[e])}
-        onPick={loadExample}
+        onPick={(e) => {
+          loadExample(e);
+          gasClock.open();
+        }}
       />
     </>
   );
@@ -731,6 +758,7 @@ export function GasPanel() {
         name={(t) => Lz(TAB_NAME[t])}
         onPick={(t) => {
           setGas({ tab: t });
+          gasClock.open();
         }}
         segmented
       />

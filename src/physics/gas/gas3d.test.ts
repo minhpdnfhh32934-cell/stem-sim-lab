@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { PARTICLES, gas3d } from './gas3d';
-import { moles } from './model';
+import { moles, processPath, stateOnPath } from './model';
 import { COLUMN, RADIUS, buildGasScene } from './scene3d';
 import { statesOf, useGasStore } from './store';
 
@@ -20,6 +20,19 @@ describe('ideal gas 3D binding', () => {
     expect(b.speed / a.speed).toBeCloseTo(Math.sqrt(s2.T / s1.T), 12);
     expect(moles(s2)).toBeCloseTo(moles(s1), 15);
     expect(gas3d(s1, null)).toHaveLength(1);
+  });
+
+  it('on the way to state 2 the scale stays put, and nothing outgrows it (Hình 11.1)', () => {
+    if (!s2) throw new Error('no state 2');
+    const { mid } = processPath('general', s1, s2);
+    for (let k = 0; k <= 40; k++) {
+      const now = stateOnPath('general', s1, s2, k / 40);
+      const [a, b] = gas3d(s1, s2, now, mid);
+      expect(a).toEqual(gas3d(s1, s2, s2, mid)[0]);
+      expect((b?.height ?? 0) / (a?.height ?? 1)).toBeCloseTo(now.V / s1.V, 12);
+      for (const share of [b?.height, b?.push, b?.speed])
+        expect(share ?? 9).toBeLessThanOrEqual(1 + 1e-12);
+    }
   });
 });
 
@@ -47,6 +60,37 @@ describe('ideal gas 3D scene', () => {
     // Speeds keep their √T ratio (bounces change directions only).
     const s = scene.state().speeds;
     expect((s[1] ?? 0) / (s[0] ?? 1)).toBeCloseTo(Math.sqrt(s2.T / s1.T), 6);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('the time bar moves the right piston in place: V, p and √T of the state, the gas inside', () => {
+    if (!s2) throw new Error('no state 2');
+    const { kit, track, start } = testKit();
+    const at = (u: number) => ({
+      cylinders: gas3d(s1, s2, stateOnPath('general', s1, s2, u)),
+      texts: [`u = ${String(u)}`],
+    });
+    const scene = buildGasScene(kit, { cylinders: gas3d(s1, s2), texts: [['1'], ['2']], at });
+    const piston = kit.scene.getObjectByName('gas-piston-2');
+    const parts = kit.scene.getObjectByName('gas-parts-2') as THREE.InstancedMesh;
+    const m = new THREE.Matrix4();
+    const p = new THREE.Vector3();
+    for (const u of [0, 0.25, 0.5, 0.8, 1, 0.1]) {
+      scene.setTime?.(u);
+      for (let i = 0; i < 30; i++) scene.tick?.(1 / 60);
+      const now = stateOnPath('general', s1, s2, u);
+      const { heights, pushes, speeds } = scene.state();
+      expect((heights[1] ?? 0) / (heights[0] ?? 1)).toBeCloseTo(now.V / s1.V, 12);
+      expect((pushes[1] ?? 0) / (pushes[0] ?? 1)).toBeCloseTo(now.p / s1.p, 12);
+      expect((speeds[1] ?? 0) / (speeds[0] ?? 1)).toBeCloseTo(Math.sqrt(now.T / s1.T), 5);
+      const h = COLUMN * (heights[1] ?? 0);
+      expect(piston?.position.y).toBeCloseTo(h + 0.06, 12);
+      for (let k = 0; k < PARTICLES; k++) {
+        parts.getMatrixAt(k, m);
+        p.setFromMatrixPosition(m);
+        expect(p.y).toBeLessThanOrEqual(h - 0.03 + 1e-6);
+      }
+    }
     expectAllFreed(kit, track, start);
   });
 });
