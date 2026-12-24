@@ -105,6 +105,28 @@ describe('theme tokens', () => {
     });
   }
 
+  // The browser would blur the moving 3D picture again behind each of up to 17 names in every frame.
+  const NAME = /^\.three-label \{([^}]*)\}/m.exec(
+    readFileSync(resolve(__dirname, '../../ui/ui.css'), 'utf8'),
+  )?.[1];
+  for (const [theme, tokens] of Object.entries(THEMES)) {
+    it(`${theme}: a name over a 3D picture is read on its own panel, without a blur behind it`, () => {
+      expect(NAME).not.toContain('backdrop-filter');
+      const share = Number(/var\(--bg-panel\) (\d+)%, transparent/.exec(NAME ?? '')?.[1]) / 100;
+      const at = (name: string, i: number) =>
+        parseInt((tokens.get(name) ?? '').slice(2 * i + 1, 2 * i + 3), 16);
+      // Whatever part is behind it, black and white included.
+      for (const behind of [0, 255]) {
+        const ground = [0, 1, 2].map((i) =>
+          Math.round(share * at('--bg-panel', i) + (1 - share) * behind)
+            .toString(16)
+            .padStart(2, '0'),
+        );
+        expect(contrast(tokens.get('--text') ?? '', `#${ground.join('')}`)).toBeGreaterThan(7);
+      }
+    });
+  }
+
   for (const [theme, tokens] of Object.entries(THEMES)) {
     it(`${theme}: each confidence badge's ink reaches 4.5 : 1 on its own tint (#195 axe)`, () => {
       const low: string[] = [];
