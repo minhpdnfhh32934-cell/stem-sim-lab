@@ -1,4 +1,5 @@
 import { Search } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { ReviewBadge } from '@/ui/Badges';
 import { L } from '../common';
@@ -32,6 +33,16 @@ export function ReactionPanel() {
         ? x.mechanism !== null
         : x.category === category,
   );
+  const listRef = useRef<HTMLUListElement>(null);
+  // The reaction on the stage is in view in its list (39 rows, 8 shown); a click never moves it.
+  useEffect(() => {
+    const box = listRef.current;
+    const row = box?.querySelector('[aria-selected="true"]')?.getBoundingClientRect();
+    if (!box || !row) return;
+    const seen = box.getBoundingClientRect();
+    if (row.top < seen.top || row.bottom > seen.bottom)
+      box.scrollTop += row.top - seen.top - (seen.height - row.height) / 2;
+  }, [id]);
   return (
     <div className="chem-form">
       <label className="pt__search">
@@ -64,7 +75,12 @@ export function ReactionPanel() {
           </option>
         ))}
       </select>
-      <ul className="rx-list" role="listbox" aria-label={Lz(L('Phản ứng', 'Reactions'))}>
+      <ul
+        ref={listRef}
+        className="rx-list"
+        role="listbox"
+        aria-label={Lz(L('Phản ứng', 'Reactions'))}
+      >
         {list.map((x) => (
           <li key={x.id}>
             <button

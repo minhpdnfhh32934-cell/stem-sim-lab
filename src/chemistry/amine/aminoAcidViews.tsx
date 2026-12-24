@@ -37,6 +37,12 @@ const MIGRATION: Record<ReturnType<typeof glycineMigration>, LocalizedText> = {
   none: L('Ion lưỡng cực, hầu như không di chuyển', 'A zwitterion, hardly moving'),
   anode: L('Dạng anion, di chuyển về cực dương (+)', 'An anion, moving to the anode (+)'),
 };
+/** The form glycine is in: a proton gained on –NH₂, lost from –COOH. */
+const FORM: Record<ReturnType<typeof glycineMigration>, string> = {
+  cathode: '⁺H₃N–CH₂–COOH',
+  none: '⁺H₃N–CH₂–COO⁻',
+  anode: 'H₂N–CH₂–COO⁻',
+};
 
 function useFmt() {
   const locale = useSettingsStore((s) => s.locale);
@@ -77,8 +83,8 @@ function AminoAcidsView() {
       ctx.arc(mid + shift, y, 14, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = css('--text');
-      ctx.font = '13px system-ui, sans-serif';
-      ctx.fillText('Gly', mid + shift, y + 40);
+      ctx.font = '600 14px system-ui, sans-serif';
+      ctx.fillText(FORM[way], mid + shift, y + 46);
     },
     false,
     [way],
@@ -90,7 +96,7 @@ function AminoAcidsView() {
         <SmilesPicture
           smiles={a.smiles}
           caption={`${a.common} (${a.id}): ${formatFormula(a.structure)}`}
-          className="amine-main__picture"
+          className="amine-main__picture amine-main__picture--small"
         />
       </div>
       <section aria-label={Lz(L('Điện di của glycine', 'Electrophoresis of glycine'))}>
@@ -107,7 +113,10 @@ function AminoAcidsView() {
           className="amine-strip"
           role="img"
           aria-label={Lz(
-            L(`pH ${n(pH, 1)}: ${MIGRATION[way].vi}`, `pH ${n(pH, 1)}: ${MIGRATION[way].en}`),
+            L(
+              `pH ${n(pH, 1)}: ${FORM[way]}. ${MIGRATION[way].vi}`,
+              `pH ${n(pH, 1)}: ${FORM[way]}. ${MIGRATION[way].en}`,
+            ),
           )}
         />
       </section>
@@ -302,8 +311,7 @@ export function AminoAcidPanel() {
 export function AminoAcidBottom() {
   const Lz = useLocalized();
   return (
-    <table className="amine-table">
-      <caption>{Lz(L('Bảng 9.1 (SGK)', 'Table 9.1 (textbook)'))}</caption>
+    <table className="amine-table" aria-label={Lz(L('Bảng 9.1', 'Table 9.1'))}>
       <thead>
         <tr>
           <th scope="col">{Lz(L('Công thức cấu tạo', 'Structure'))}</th>

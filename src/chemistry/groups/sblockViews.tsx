@@ -5,6 +5,7 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { LocalizedText } from '@/core/data/dataset';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { ChoiceGroup } from '@/ui/ModuleControls';
+import { DH } from '../DH';
 import { formatFormula } from '../formula';
 import { BarList, type Bar } from '@/ui/charts/BarList';
 import { IA_TITLE, IIA_TITLE, iaCard, iiaCard } from './card';
@@ -121,20 +122,24 @@ function TrendView({ metals, prop }: { metals: readonly SBlockMetal[]; prop: IaP
   );
 }
 
+/** Bảng 24.1–24.2, 25.1–25.2: the numbers only, so the headings stay short and the rows in view. */
 function SBlockTable({
   metals,
-  caption,
+  label,
+  captioned = false,
 }: {
   metals: readonly SBlockMetal[];
-  caption: LocalizedText;
+  label: LocalizedText;
+  /** Where the panel's own title does not name the book's tables. */
+  captioned?: boolean;
 }) {
   const Lz = useLocalized();
   const locale = useLocale();
   const n = (x: number, d = 3) => formatNumber(locale, x, { maximumFractionDigits: d });
   const hasHardness = metals.some((m) => m.hardness !== null);
   return (
-    <table className="groups-table">
-      <caption>{Lz(caption)}</caption>
+    <table className="groups-table" aria-label={Lz(label)}>
+      {captioned && <caption>{Lz(label)}</caption>}
       <thead>
         <tr>
           <th scope="col">{Lz(L('Nguyên tử', 'Atom'))}</th>
@@ -142,12 +147,10 @@ function SBlockTable({
           <th scope="col">{Lz(L('Cấu hình electron', 'Configuration'))}</th>
           <th scope="col">{Lz(L('Bán kính (pm)', 'Radius (pm)'))}</th>
           <th scope="col">E° (V)</th>
-          <th scope="col">{Lz(L('t° nóng chảy (°C)', 'm.p. (°C)'))}</th>
-          <th scope="col">{Lz(L('t° sôi (°C)', 'b.p. (°C)'))}</th>
-          <th scope="col">{Lz(L('D (g/cm³)', 'D (g/cm³)'))}</th>
+          <th scope="col">{Lz(L('Nóng chảy (°C)', 'Melts at (°C)'))}</th>
+          <th scope="col">{Lz(L('Sôi (°C)', 'Boils at (°C)'))}</th>
+          <th scope="col">D (g/cm³)</th>
           {hasHardness && <th scope="col">{Lz(L('Độ cứng', 'Hardness'))}</th>}
-          <th scope="col">{Lz(L('Với nước', 'With water'))}</th>
-          <th scope="col">{Lz(L('Màu ngọn lửa', 'Flame colour'))}</th>
         </tr>
       </thead>
       <tbody>
@@ -164,10 +167,42 @@ function SBlockTable({
             {hasHardness && (
               <td className="mono">{m.hardness === null ? '—' : n(m.hardness, 2)}</td>
             )}
-            <td>{m.water ? Lz(m.water) : '—'}</td>
-            <td>{m.flame ? Lz(m.flame) : '—'}</td>
           </tr>
         ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** Bảng 24.3 or 25.3 (the metal with water) and the flame colours, in the book's words. */
+function WaterTable({
+  metals,
+  caption,
+}: {
+  metals: readonly SBlockMetal[];
+  caption: LocalizedText;
+}) {
+  const Lz = useLocalized();
+  return (
+    <table className="groups-table">
+      <caption>{Lz(caption)}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{Lz(L('Kim loại', 'Metal'))}</th>
+          <th scope="col">{Lz(L('Với nước', 'With water'))}</th>
+          <th scope="col">{Lz(L('Màu ngọn lửa', 'Flame colour'))}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {metals
+          .filter((m) => m.water ?? m.flame)
+          .map((m) => (
+            <tr key={m.id}>
+              <th scope="row">{m.id}</th>
+              <td>{m.water ? Lz(m.water) : '—'}</td>
+              <td>{m.flame ? Lz(m.flame) : '—'}</td>
+            </tr>
+          ))}
       </tbody>
     </table>
   );
@@ -238,10 +273,16 @@ export function IaPanel() {
 
 export function IaBottom() {
   return (
-    <SBlockTable
-      metals={GROUP_IA}
-      caption={L('Bảng 24.1, 24.2, 24.3 (SGK)', 'Tables 24.1–24.3 (textbook)')}
-    />
+    <>
+      <SBlockTable metals={GROUP_IA} label={L('Bảng 24.1, 24.2', 'Tables 24.1, 24.2')} />
+      <WaterTable
+        metals={GROUP_IA}
+        caption={L(
+          'Bảng 24.3: tác dụng với nước; màu ngọn lửa (tr. 115)',
+          'Table 24.3: with water; flame colours (p. 115)',
+        )}
+      />
+    </>
   );
 }
 
@@ -367,7 +408,8 @@ function ThermalView() {
   return (
     <div className="groups-view">
       <h3 className="groups-view__head">
-        {`ΔrH°298 ${Lz(L('của phản ứng', 'of'))} ${eq}: ${Lz(trendText(trend(values), 'Mg', 'Ba'))}`}
+        <DH sub="r" />
+        {` ${Lz(L('của phản ứng', 'of'))} ${eq}: ${Lz(trendText(trend(values), 'Mg', 'Ba'))}`}
       </h3>
       <BarList bars={bars} label={Lz(SALT_NAME[salt])} />
       <p className="groups-note">
@@ -457,11 +499,54 @@ export function IiaPanel() {
   );
 }
 
-export function IiaBottom() {
+/** ΔrH°298 of both decompositions side by side (the stage draws one at a time). */
+function ThermalTable() {
+  const Lz = useLocalized();
+  const locale = useLocale();
+  const n = (x: number | undefined) =>
+    x === undefined ? '—' : formatNumber(locale, x, { maximumFractionDigits: 1 });
   return (
-    <SBlockTable
-      metals={GROUP_IIA}
-      caption={L('Bảng 25.1, 25.2, 25.3 (SGK)', 'Tables 25.1–25.3 (textbook)')}
-    />
+    <table className="groups-table">
+      <caption>
+        <DH sub="r" />
+        {Lz(L(' của phản ứng nhiệt phân (kJ)', ' of the thermal decompositions (kJ)'))}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">{Lz(L('Kim loại M', 'Metal M'))}</th>
+          <th scope="col">{`${Lz(SALT_NAME.carbonate)} ${formatFormula('MCO3')}`}</th>
+          <th scope="col">{`${Lz(SALT_NAME.nitrate)} ${formatFormula('M(NO3)2')}`}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {IIA_SALT_METALS.map((m) => (
+          <tr key={m}>
+            <th scope="row">{m}</th>
+            <td>{n(CARBONATE_DH[m])}</td>
+            <td>{n(NITRATE_DH[m])}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** The table the open tab talks about. */
+export function IiaBottom() {
+  const tab = useIiaStore((s) => s.tab);
+  if (tab === 'thermal') return <ThermalTable />;
+  // The more soluble the hydroxide, the more easily the metal reacts with water (tr. 119).
+  if (tab === 'solubility')
+    return (
+      <WaterTable
+        metals={GROUP_IIA}
+        caption={L(
+          'Bảng 25.3: tác dụng với nước; màu ngọn lửa (tr. 121)',
+          'Table 25.3: with water; flame colours (p. 121)',
+        )}
+      />
+    );
+  return (
+    <SBlockTable metals={GROUP_IIA} label={L('Bảng 25.1, 25.2', 'Tables 25.1, 25.2')} captioned />
   );
 }

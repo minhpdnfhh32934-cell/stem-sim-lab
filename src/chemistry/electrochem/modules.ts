@@ -2,7 +2,7 @@ import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { EC_TITLE, L, METAL_TITLE } from './card';
 import { setMetal, useMetalStore } from './metalStore';
-import { MetalPanel, MetalStage } from './metalViews';
+import { MetalBottom, MetalPanel, MetalStage } from './metalViews';
 import { setElectrochem, useElectrochemStore } from './store';
 import { ElectrochemBottom, ElectrochemPanel, ElectrochemStage } from './views';
 
@@ -21,7 +21,7 @@ export const metalProperties: ModuleView = {
   title: METAL_TITLE,
   Stage: MetalStage,
   Panel: MetalPanel,
-  Bottom: ElectrochemBottom,
-  bottomTitle: L('Bảng 15.1 của SGK', 'The textbook’s Table 15.1'),
+  Bottom: MetalBottom,
+  bottomTitle: L('Bảng số liệu của SGK', 'Data from the textbook'),
   state: bindStore(useMetalStore, ['tab', 'metal', 'reagent', 'salt'], setMetal),
 };

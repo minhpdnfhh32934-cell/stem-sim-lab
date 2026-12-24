@@ -1,4 +1,4 @@
-import { BookOpen, TriangleAlert } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { lessonsForTopic, openLesson } from '@/studio/lessons';
@@ -24,6 +24,10 @@ export function HydrogenHalideStage() {
   const locale = useSettingsStore((s) => s.locale);
   const z = useHalogenStore((s) => s.z);
   const lesson = lessonsForTopic('reactionLibrary', []).find((s) => s.id === CHLORIDE_LESSON);
+  // One neutral line for the salts the verified library lacks, not a warning each.
+  const missing = HALOGEN_ROWS.filter((r) => !silverHalideReaction(r.symbol))
+    .map((r) => `Na${r.symbol}`)
+    .join(', ');
   return (
     <div className="chem-view">
       <h3 className="hh10-title">
@@ -65,9 +69,9 @@ export function HydrogenHalideStage() {
         {HALOGEN_ROWS.map((r) => {
           const rx = silverHalideReaction(r.symbol);
           return (
-            <li key={r.z}>
-              <strong>{r.symbol}⁻</strong>
-              {rx ? (
+            rx && (
+              <li key={r.z}>
+                <strong>{r.symbol}⁻</strong>
                 <span>
                   <EquationText r={rx} className="rx-eq--chip" />
                   <span className="small">{Lz(rx.observation)}</span>
@@ -89,21 +93,21 @@ export function HydrogenHalideStage() {
                     </button>
                   )}
                 </span>
-              ) : (
-                <span className="chem-note chem-note--warn">
-                  <TriangleAlert size={15} strokeWidth={1.75} aria-hidden="true" />
-                  {Lz(
-                    L(
-                      `Phản ứng của AgNO₃ với Na${r.symbol} chưa có trong cơ sở dữ liệu đã kiểm chứng.`,
-                      `AgNO₃ with Na${r.symbol} is not in the verified database.`,
-                    ),
-                  )}
-                </span>
-              )}
-            </li>
+              </li>
+            )
           );
         })}
       </ul>
+      {missing && (
+        <p className="small muted">
+          {Lz(
+            L(
+              `Phản ứng của AgNO₃ với ${missing} chưa có trong cơ sở dữ liệu đã kiểm chứng.`,
+              `AgNO₃ with ${missing} is not in the verified database.`,
+            ),
+          )}
+        </p>
+      )}
     </div>
   );
 }
@@ -176,12 +180,16 @@ export function HydrogenHalideBottom() {
       <thead>
         <tr>
           <th scope="col">{Lz(L('Phân tử', 'Molecule'))}</th>
-          <th scope="col">{Lz(L('Độ dài liên kết (pm)', 'Bond length (pm)'))}</th>
-          <th scope="col">{Lz(L('Năng lượng liên kết (kJ/mol)', 'Bond energy (kJ/mol)'))}</th>
-          <th scope="col">{Lz(L('Nhiệt độ sôi (°C)', 'Boiling point (°C)'))}</th>
-          {advanced && (
-            <th scope="col">{Lz(L('Hess, NIST (đối chiếu)', 'Hess, NIST (cross-check)'))}</th>
-          )}
+          {[
+            L('Độ dài liên kết (pm)', 'Bond length (pm)'),
+            L('Năng lượng liên kết (kJ/mol)', 'Bond energy (kJ/mol)'),
+            L('Nhiệt độ sôi (°C)', 'Boiling point (°C)'),
+            ...(advanced ? [L('Hess, NIST (đối chiếu)', 'Hess, NIST (cross-check)')] : []),
+          ].map((h) => (
+            <th key={h.en} scope="col" className="num">
+              {Lz(h)}
+            </th>
+          ))}
         </tr>
       </thead>
       <tbody>

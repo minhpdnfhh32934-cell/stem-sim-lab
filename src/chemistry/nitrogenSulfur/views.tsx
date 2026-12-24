@@ -171,6 +171,7 @@ export function NsPanel() {
         <label>
           <span>{Lz(L('Đặt thêm một chất lên trục', 'Place another compound on the axis'))}</span>
           <input
+            type="text"
             className="input mono"
             value={draft}
             placeholder={element === 'N' ? 'NH4NO3, N2O5…' : 'Na2SO3, FeS…'}

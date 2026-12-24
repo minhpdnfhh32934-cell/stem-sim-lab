@@ -322,7 +322,9 @@ export function RedoxBottom() {
       <thead>
         <tr>
           <th scope="col">{Lz(L('Chất', 'Species'))}</th>
-          <th scope="col">{Lz(L('Hệ số', 'Coefficient'))}</th>
+          <th scope="col" className="num">
+            {Lz(L('Hệ số', 'Coefficient'))}
+          </th>
           <th scope="col">{Lz(L('Số oxi hóa', 'Oxidation numbers'))}</th>
           <th scope="col">{Lz(L('Ghi chú', 'Note'))}</th>
         </tr>

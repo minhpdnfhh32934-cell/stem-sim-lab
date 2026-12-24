@@ -101,9 +101,9 @@ describe('titration module', () => {
     });
   });
 
-  it('Science Card shows pKw with enough digits to tell it from the textbook 14', () => {
-    expect(titrationCard('vi').assumptions[0]?.vi).toContain('pKw = 13,9969');
-    expect(titrationCard('en').assumptions[0]?.en).toContain('pKw = 13.9969');
+  it('Science Card shows IAPWS’s pKw with enough digits to tell it from the textbook 14', () => {
+    expect(titrationCard('vi').assumptions[0]?.vi).toContain('IAPWS cho −lg là 13,9969');
+    expect(titrationCard('en').assumptions[0]?.en).toContain('IAPWS, gives 13.9969');
   });
 
   it('names the equivalence volume in the learner’s language (V_tđ / V_eq)', () => {

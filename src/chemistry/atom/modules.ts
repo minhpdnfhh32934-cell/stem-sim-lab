@@ -25,7 +25,7 @@ export const bohrModel: ModuleView = {
   Stage: BohrStage,
   Panel: BohrPanel,
   Bottom: SpectrumBottom,
-  bottomTitle: L('Phổ vạch của hydro', 'Hydrogen line spectrum'),
+  bottomTitle: L('Phổ vạch của hydrogen', 'Hydrogen line spectrum'),
   state: combineBindings({
     element: bindStore(usePeriodicStore, ['selected']),
     levels: bindStore(useBohrStore, ['nLower', 'nUpper']),
@@ -33,7 +33,7 @@ export const bohrModel: ModuleView = {
 };
 
 export const orbitals: ModuleView = {
-  title: L('Orbital nguyên tử hydro', 'Hydrogen orbitals'),
+  title: L('Orbital nguyên tử hydrogen', 'Hydrogen orbitals'),
   Stage: OrbitalStage,
   Panel: OrbitalPanel,
   Bottom: RadialBottom,

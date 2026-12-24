@@ -13,9 +13,9 @@ import { useShow3d } from '@/biology/view3d/support';
 import '../chem.css';
 
 const CARD: ScienceCardData = {
-  title: L('Orbital của nguyên tử hydro', 'Hydrogen atom orbitals'),
+  title: L('Orbital của nguyên tử hydrogen', 'Hydrogen atom orbitals'),
   model: L(
-    'Nghiệm giải tích của phương trình Schrödinger cho nguyên tử hydro: ψ = Rₙₗ(r)·Yₗₘ(θ, φ) (dạng orbital thực). Hình là lát cắt qua hạt nhân.',
+    'Nghiệm giải tích của phương trình Schrödinger cho nguyên tử hydrogen: ψ = Rₙₗ(r)·Yₗₘ(θ, φ) (dạng orbital thực). Hình là lát cắt qua hạt nhân.',
     'Analytic solution of the Schrödinger equation for hydrogen: ψ = Rₙₗ(r)·Yₗₘ(θ, φ) (real orbitals). The picture is a slice through the nucleus.',
   ),
   equations: [
@@ -28,11 +28,11 @@ const CARD: ScienceCardData = {
   ],
   assumptions: [
     L(
-      'Chỉ chính xác cho hydro (1 electron), bỏ qua hiệu chỉnh tương đối tính và khối lượng hạt nhân hữu hạn trong hình dạng.',
+      'Chỉ chính xác cho hydrogen (1 electron), bỏ qua hiệu chỉnh tương đối tính và khối lượng hạt nhân hữu hạn trong hình dạng.',
       'Exact only for hydrogen (one electron); relativistic and finite-nuclear-mass corrections are neglected in the shape.',
     ),
     L(
-      'Với nguyên tử nhiều electron, hình dạng orbital chỉ mang tính định tính (giống hydro), kích thước không đúng.',
+      'Với nguyên tử nhiều electron, hình dạng orbital chỉ mang tính định tính (giống hydrogen), kích thước không đúng.',
       'For many-electron atoms, orbital shapes are only qualitative (hydrogen-like); sizes are not correct.',
     ),
     L(

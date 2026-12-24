@@ -18,9 +18,9 @@ import {
 import '../chem.css';
 import './halogen.css';
 
-/** The book's t_nc, t_s; English readers get m.p., b.p. */
-const T_NC = L('tnc', 'm.p.');
-const T_S = L('ts', 'b.p.');
+/** In words: the book's t_nc, t_s need subscripts a chart axis cannot draw. */
+const T_NC = L('Nóng chảy', 'm.p.');
+const T_S = L('Sôi', 'b.p.');
 
 const PROPERTY: Record<
   HalogenProperty,
@@ -192,8 +192,12 @@ export function HalogenPanel() {
           <thead>
             <tr>
               <th scope="col" />
-              <th scope="col">SGK</th>
-              <th scope="col">{Lz(L('Nguồn khác', 'Other'))}</th>
+              <th scope="col" className="num">
+                SGK
+              </th>
+              <th scope="col" className="num">
+                {Lz(L('Nguồn khác', 'Other'))}
+              </th>
             </tr>
           </thead>
           <tbody>

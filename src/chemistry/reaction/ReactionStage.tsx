@@ -156,7 +156,7 @@ export function ReactionStage() {
         labels={st.labels}
         ariaLabel={`${Lz(r.name)} — ${Lz(mech.type)}`}
       />
-      <div className="chem-overlay">
+      <div className="chem-overlay" data-inset="top">
         <EquationText r={r} className="rx-eq--chip" />
         <span className="chem-chip chem-chip--qual">{Lz(mech.type)}</span>
         <IconButton
@@ -176,7 +176,7 @@ export function ReactionStage() {
           }}
         />
       </div>
-      <div className="rx-status">
+      <div className="rx-status" data-inset="top">
         {frame && (
           <span className={cx('chem-chip', frame.kind === 'ts' && 'chem-chip--approx')}>
             {atKey
@@ -202,6 +202,7 @@ export function ReactionStage() {
 
       <div
         className="rx-player"
+        data-inset="bottom"
         role="group"
         aria-label={Lz(L('Điều khiển cơ chế', 'Mechanism controls'))}
       >

@@ -49,6 +49,8 @@ const REFUSAL: Record<Exclude<FormulaResult, { ok: true }>['reason'], LocalizedT
   ),
 };
 
+const NO_BAND = L('Bảng 10.2 không ghi', 'Not in Table 10.2');
+
 /** IR wavenumbers drawn from 4000 down to 500 cm⁻¹, as spectra are printed (Hình 10.2). */
 function IrBands({ groupId }: { groupId: string }) {
   const Lz = useLocalized();
@@ -59,7 +61,7 @@ function IrBands({ groupId }: { groupId: string }) {
       const pad = { l: 40, r: 24, t: 72, b: 56 };
       const w = width - pad.l - pad.r;
       const X = (nu: number) => pad.l + ((4000 - nu) / 3500) * w;
-      const rows = GROUPS.filter((g) => g.ir.length > 0);
+      const rows = GROUPS;
       const rowH = Math.min(56, Math.max(24, (height - pad.t - pad.b) / rows.length));
       ctx.font = '12px system-ui, sans-serif';
       ctx.strokeStyle = css('--border');
@@ -83,13 +85,20 @@ function IrBands({ groupId }: { groupId: string }) {
         ctx.textAlign = 'left';
         ctx.fillStyle = on ? css('--text') : css('--text-muted');
         ctx.fillText(Lz(g.name), X(4000) + 4, y + rowH * 0.62);
-        for (const b of g.ir) {
-          ctx.fillStyle = on ? css('--chart-1') : css('--bg-sunken');
-          ctx.fillRect(X(b.high), y + 4, X(b.low) - X(b.high), rowH - 8);
-          ctx.fillStyle = on ? css('--text-on-data') : css('--text-muted');
+        if (g.ir.length === 0) {
           ctx.textAlign = 'center';
-          if (X(b.low) - X(b.high) > 34)
-            ctx.fillText(b.bond, (X(b.low) + X(b.high)) / 2, y + rowH * 0.62);
+          ctx.fillText(Lz(NO_BAND), pad.l + w / 2, y + rowH * 0.62);
+        }
+        for (const b of g.ir) {
+          ctx.globalAlpha = on ? 1 : 0.35;
+          ctx.fillStyle = on ? css('--chart-1') : css('--text-muted');
+          ctx.fillRect(X(b.high), y + 4, X(b.low) - X(b.high), rowH - 8);
+          ctx.globalAlpha = 1;
+          // In the band when it is wide enough, else beside it.
+          const inside = X(b.low) - X(b.high) > 34;
+          ctx.fillStyle = on && inside ? css('--text-on-data') : css('--text');
+          ctx.textAlign = inside ? 'center' : 'left';
+          ctx.fillText(b.bond, inside ? (X(b.low) + X(b.high)) / 2 : X(b.low) + 4, y + rowH * 0.62);
         }
       });
     },
@@ -271,7 +280,7 @@ export function OrganicPanel() {
               <dd>
                 {g.ir.length
                   ? g.ir.map((b) => `${b.bond}: ${String(b.low)}–${String(b.high)} cm⁻¹`).join('; ')
-                  : Lz(L('Bảng 10.2 không ghi', 'Not in Table 10.2'))}
+                  : Lz(NO_BAND)}
               </dd>
             </dl>
           )}
@@ -359,6 +368,46 @@ export function OrganicBottom() {
         </tbody>
       </table>
     );
+  if (tab === 'formula') {
+    const n = (v: number | null | undefined) =>
+      v == null ? Lz(L('còn lại', 'the rest')) : formatNumber(locale, v);
+    return (
+      <table className="organic-table">
+        <caption>
+          {Lz(
+            L(
+              'Đề bài: phần trăm khối lượng và phân tử khối',
+              'The problems: mass percentages and molar mass',
+            ),
+          )}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">{Lz(L('Chất', 'Compound'))}</th>
+            {ELEMENTS.map((e) => (
+              <th scope="col" key={e}>
+                %{e}
+              </th>
+            ))}
+            <th scope="col">M</th>
+            <th scope="col">{Lz(L('Trang', 'Page'))}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {PROBLEMS.map((p) => (
+            <tr key={p.id}>
+              <th scope="row">{Lz(p.name)}</th>
+              {ELEMENTS.map((e) => (
+                <td key={e}>{n(p.percent[e])}</td>
+              ))}
+              <td>{n(p.M)}</td>
+              <td>{p.book}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+  }
   return (
     <table className="organic-table">
       <caption>

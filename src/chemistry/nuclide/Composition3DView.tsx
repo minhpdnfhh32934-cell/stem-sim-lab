@@ -29,6 +29,8 @@ export function Composition3DView({ top, label }: { top: ReactNode; label: strin
         label,
       }}
       top={top}
+      // The picture stays centred: the corner is counted from the top, not from the right.
+      sideInset="top"
       caption={Lz(CAPTION)}
     />
   );

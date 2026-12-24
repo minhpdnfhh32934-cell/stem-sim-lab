@@ -10,7 +10,7 @@ export const esterLipid: ModuleView = {
   Stage: EsterStage,
   Panel: EsterPanel,
   Bottom: EsterBottom,
-  bottomTitle: L('Nhiệt độ sôi theo SGK', 'Boiling points from the textbook'),
+  bottomTitle: L('Bảng số liệu', 'Data table'),
   state: bindStore(
     useEsterStore,
     ['tab', 'acyl', 'alkyl', 'n', 'acidG', 'alcoholG', 'esterG', 'fa1', 'fa2', 'fa3', 'fatG'],

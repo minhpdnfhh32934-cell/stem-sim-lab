@@ -21,37 +21,35 @@ export interface LewisLayout {
 
 const BOND_PX = 72;
 const MARGIN = 44;
-/** Candidate directions every 15°; the four sides come first so ties fall on them. */
-const CANDIDATES = [0, 90, 180, 270, ...Array.from({ length: 24 }, (_, k) => k * 15)].map(
-  (d) => (d * Math.PI) / 180,
-);
-
-const gap = (a: number, b: number) => {
-  const d = Math.abs(a - b) % (2 * Math.PI);
-  return Math.min(d, 2 * Math.PI - d);
-};
+const TURN = 2 * Math.PI;
 
 /**
- * Places k electron groups around an atom, each as far as possible from its bonds and from the
- * groups already placed (greedy; deterministic). Illustration only.
+ * Places k electron groups around an atom: each goes into the free arc between two bonds where the
+ * groups end up farthest apart, and the groups of one arc share it evenly, so the two pairs of water
+ * stand symmetrically opposite the two O–H bonds. Deterministic; illustration only.
  */
 export function placeGroups(bondAngles: readonly number[], k: number): number[] {
-  const taken = [...bondAngles];
-  const out: number[] = [];
+  if (!bondAngles.length) return Array.from({ length: k }, (_, j) => (TURN * j) / k);
+  const bonds = bondAngles.map((a) => ((a % TURN) + TURN) % TURN).sort((a, b) => a - b);
+  const arcs = bonds.map((start, i) => ({
+    start,
+    width: (bonds[i + 1] ?? (bonds[0] ?? 0) + TURN) - start,
+    groups: 0,
+  }));
+  // Equal arcs: the one in the middle of a side (up, down, left, right) comes first.
+  const slant = (a: (typeof arcs)[number]) => Math.abs(Math.sin(2 * (a.start + a.width / 2)));
+  arcs.sort((a, b) => slant(a) - slant(b));
   for (let i = 0; i < k; i++) {
-    let best = CANDIDATES[0] ?? 0;
-    let bestGap = -1;
-    for (const c of CANDIDATES) {
-      const g = taken.length ? Math.min(...taken.map((t) => gap(c, t))) : Math.PI;
-      if (g > bestGap + 1e-9) {
-        best = c;
-        bestGap = g;
-      }
-    }
-    out.push(best);
-    taken.push(best);
+    const room = (a: (typeof arcs)[number]) => a.width / (a.groups + 2);
+    const best = arcs.reduce((a, b) => (room(b) > room(a) + 1e-6 ? b : a));
+    best.groups += 1;
   }
-  return out;
+  return arcs.flatMap((a) =>
+    Array.from(
+      { length: a.groups },
+      (_, j) => (a.start + (a.width * (j + 1)) / (a.groups + 1)) % TURN,
+    ),
+  );
 }
 
 /** Lewis-style drawing of the structure: the data's 2D depiction scaled to 72 px bonds. */

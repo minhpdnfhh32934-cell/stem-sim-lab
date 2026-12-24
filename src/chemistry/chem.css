@@ -49,14 +49,14 @@
   display: flex;
   flex-direction: column;
   overflow: auto;
-  padding: var(--space-3) var(--space-4) var(--space-4);
+  padding: var(--space-2) var(--space-4);
 }
 .pt__toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
 }
 .pt__search {
   display: inline-flex;
@@ -90,6 +90,10 @@
   grid-template-rows: auto repeat(7, minmax(2.4rem, 1fr)) 8px repeat(2, minmax(2.4rem, 1fr));
   gap: 3px;
   min-height: 0;
+}
+/* The cells as the grid's own items; the legend beside them is not part of the ARIA grid. */
+.pt__cells {
+  display: contents;
 }
 /* A phone in landscape: the 18 groups fit the stage's width (about 22 px a column) instead of
    running past its edge; the number above the symbol goes, the symbol stays. */
@@ -230,6 +234,7 @@
   color: var(--text-muted);
 }
 .pt__legend {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -245,18 +250,34 @@
   align-items: center;
   gap: 5px;
 }
+/* In the empty block above the transition metals (periods 1–3, groups 3–12): under the table it was
+   out of sight, and the colours meant nothing. */
+.shell:not([data-compact]) .pt__legend {
+  grid-row: 2 / span 3;
+  grid-column: 3 / span 10;
+  align-self: center;
+  /* Three rows of 40 px targets reach into the gaps rather than stretch every row of the table. */
+  margin: -3px var(--space-2);
+}
+.shell:not([data-compact]) ul.pt__legend {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 0 4px;
+}
 /* Each entry is a toggle (#205 B7): it outlines its cells. */
 .pt__legend-item {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   min-height: var(--target);
-  padding: 0 var(--space-2);
+  padding: 0 4px;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: transparent;
   color: inherit;
   font: inherit;
+  line-height: 1.15;
+  text-align: left;
   cursor: pointer;
 }
 .pt__legend-item:hover {
@@ -269,6 +290,7 @@
 }
 .pt-swatch {
   display: inline-block;
+  flex: none;
   width: 14px;
   height: 14px;
   border: 1px solid var(--border);
@@ -345,7 +367,6 @@
 /* ───── Electron configuration ───── */
 .econf__big {
   margin: var(--space-2) 0;
-  font-family: var(--font-mono);
   font-size: 1.15rem;
   line-height: 1.6;
   word-spacing: 0.15em;
@@ -386,7 +407,6 @@
   margin-left: 0;
 }
 .econf__sub-name {
-  font-family: var(--font-mono);
   font-size: var(--text-sm);
 }
 .econf__sub.is-exception .econf__box {
@@ -478,6 +498,15 @@
   justify-content: space-between;
   gap: var(--space-2);
 }
+/* Not for the shared rows: the number boxes of one form stand in one column under each other
+   (LabeledNumber), and a slider's number and unit stay in the slider's own grid ("300" fits). */
+.chem-form .module-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8rem;
+}
+.chem-form .param__num {
+  display: contents;
+}
 .chem-form select {
   min-width: 0;
 }
@@ -512,7 +541,7 @@
 }
 .chem-table td.num {
   text-align: right;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 .chem-table tr.is-active {
   background: var(--accent-soft);
@@ -546,7 +575,6 @@
   position: absolute;
   top: 48px;
   transform: translateX(-50%);
-  font-family: var(--font-mono);
   font-size: var(--text-xs);
   white-space: nowrap;
 }
@@ -683,7 +711,6 @@
 }
 .mol-search__formula {
   color: var(--text-muted);
-  font-family: var(--font-mono);
 }
 .mol-chips {
   display: flex;
@@ -809,6 +836,7 @@
 .rx-player input[type='range'] {
   flex: 1;
   min-width: 6rem;
+  accent-color: var(--accent);
 }
 .rx-player__kind {
   min-width: 7rem;
@@ -886,7 +914,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  font-family: var(--font-mono);
 }
 .rx-break {
   color: var(--chart-4);
@@ -917,7 +944,8 @@
 }
 .gas-bottom {
   display: grid;
-  grid-template-columns: 1fr 17rem;
+  /* The chart keeps 560 px at 1366 px: XYChart then puts its legend beside the plot. */
+  grid-template-columns: minmax(0, 1fr) 14rem;
   gap: var(--space-3);
   height: 100%;
   min-height: 12rem;
@@ -962,11 +990,17 @@
 .chem-form .slider-field label {
   justify-content: normal;
 }
+.eq-body {
+  display: grid;
+  /* The diagram's share keeps its text (10 SVG units of 320) above 12 px on a 1366 px window. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 53%);
+  gap: var(--space-4);
+  margin-bottom: var(--space-2);
+}
 .eq-bars {
   display: flex;
   align-items: flex-end;
   gap: var(--space-4);
-  margin: var(--space-2) 0 var(--space-3);
 }
 .eq-bar {
   display: flex;
@@ -977,7 +1011,7 @@
 .eq-bar__track {
   position: relative;
   width: 3rem;
-  height: 9rem;
+  height: 7rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg-sunken);
@@ -994,13 +1028,10 @@
   font-weight: 600;
 }
 .eq-qk {
-  margin-left: var(--space-3);
-  font-size: var(--text-sm);
-}
-.eq-qk p {
-  margin: 4px 0;
+  margin: var(--space-2) 0 0;
 }
 .eq-dir {
+  margin: 4px 0;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1030,8 +1061,7 @@
   gap: 4px;
 }
 .eq-energy {
-  max-width: 30rem;
-  margin: var(--space-3) 0 var(--space-2);
+  margin: 0;
 }
 .eq-energy__head {
   display: flex;
@@ -1070,17 +1100,6 @@
 }
 
 /* ───── UI audit #70 (i2), group C ───── */
-/* UI-35: formulas and atom labels ("C₂H₅OH", "C2–O3") use the UI font with tabular figures: the
-   monospace font draws subscript digits as dots and its O like a zero. */
-.chem-table td.num,
-.chem-form .mono,
-.el-card .mono,
-.mol-2d .mono,
-.mol-search__formula,
-.rx-steps__changes {
-  font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
-}
 /* UI-34: a header stands over its values; inspector values share one right edge. */
 .chem-table th.num {
   text-align: right;
@@ -1126,7 +1145,7 @@
 }
 .tit-figure {
   flex: none;
-  width: min(14rem, 40%);
+  width: min(20rem, 40%);
   height: auto;
 }
 .tit-glass {
@@ -1152,8 +1171,7 @@
 }
 .tit-label {
   fill: var(--text-muted);
-  /* SVG units (#205 A1): the picture is drawn at about 0.98 of its size at 100 %, so 13 gives
-     12.7px on screen; svg-text.spec.ts measures it. */
+  /* SVG units (#205 A1): the picture is drawn at about 1.4 times its size at 100 %. */
   font-size: 13px;
 }
 .tit-readout {

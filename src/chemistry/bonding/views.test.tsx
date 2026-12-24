@@ -164,6 +164,21 @@ describe('panels', () => {
     expect(container).toHaveTextContent('I⁻: SGK không in ion này');
   });
 
+  it('ionic: atom and ion are drawn on one scale, so Na⁺ is smaller than Na (053)', () => {
+    const { container } = render(<IonicStage />);
+    const pictures = [...container.querySelectorAll('svg.shells')];
+    expect(pictures).toHaveLength(4);
+    expect(new Set(pictures.map((p) => p.getAttribute('viewBox'))).size).toBe(1);
+    const outer = (label: string) =>
+      Math.max(
+        ...[...screen.getByRole('img', { name: label }).querySelectorAll('.shells__ring')].map(
+          (c) => Number(c.getAttribute('r')),
+        ),
+      );
+    expect(outer('Na⁺ (2, 8)')).toBeLessThan(outer('Na (2, 8, 1)'));
+    expect(outer('Cl⁻ (2, 8, 8)')).toBe(outer('Cl (2, 8, 7)'));
+  });
+
   it('covalent: σ/π totals and the HF exception in the bond table', () => {
     const { container } = render(
       <>

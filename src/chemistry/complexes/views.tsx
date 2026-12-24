@@ -166,7 +166,7 @@ export function StructurePanel() {
         label={Lz(L('Tên nguyên tử trên mô hình', 'Atom labels'))}
         items={['on', 'off'] as const}
         value={labels ? 'on' : 'off'}
-        name={(v) => Lz(v === 'on' ? L('Hiện', 'Show') : L('Ẩn', 'Hide'))}
+        name={(v) => Lz(v === 'on' ? L('Hiện tên', 'Show names') : L('Ẩn tên', 'Hide names'))}
         onPick={(v) => {
           setComplex({ labels: v === 'on' });
         }}

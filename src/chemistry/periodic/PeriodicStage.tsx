@@ -81,69 +81,74 @@ export function PeriodicStage() {
         </div>
       </div>
 
-      <div className="pt__grid" role="grid" aria-label={Lz(L('Bảng tuần hoàn', 'Periodic table'))}>
-        {ELEMENTS.map((e) => {
-          const { row, col } = gridPosition(e);
-          const v = numeric?.value(e) ?? null;
-          const ramp = rampOf(e);
-          const lit = inHighlight(e);
-          return (
-            <button
-              key={e.z}
-              type="button"
-              role="gridcell"
-              aria-selected={selected === e.z}
-              aria-label={`${e.z} ${e.symbol} ${e.name}`}
-              data-tip={`${e.name}${locale === 'vi' && e.aliases_vi[0] ? ` (${e.aliases_vi[0]})` : ''} · Z = ${e.z}${
-                numeric
-                  ? ` · ${Lz(numeric.label)}: ${v === null ? '—' : formatNumber(locale, v)}${numeric.unit && v !== null ? ` ${numeric.unit}` : ''}`
-                  : ''
-              }`}
-              className={cx(
-                'pt-cell',
-                colorBy === 'category' && `pt-cell--cat`,
-                colorBy === 'block' && `pt-cell--block`,
-                numeric && (v === null ? 'pt-cell--missing' : 'pt-cell--seq'),
-                ramp !== null && ramp > 0.62 && 'is-dark',
-                selected === e.z && 'is-selected',
-                query && matchesQuery(e, query) && 'is-match',
-                lit === true && 'is-lit',
-                lit === false && 'is-dim',
-              )}
-              data-cat={e.category}
-              data-block={e.block}
-              style={{
-                gridRow: row + 1,
-                gridColumn: col,
-                ...(ramp !== null ? { '--t': ramp.toFixed(3) } : {}),
-              }}
-              onClick={() => {
-                selectElement(e.z);
-              }}
-            >
-              <span className="pt-cell__z">{e.z}</span>
-              <span className="pt-cell__symbol">{e.symbol}</span>
-            </button>
-          );
-        })}
-        <span
-          className="pt__f-gap"
-          style={{ gridRow: 9, gridColumn: '1 / -1' }}
-          aria-hidden="true"
-        />
-        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map((g) => (
+      <div className="pt__grid">
+        <div
+          className="pt__cells"
+          role="grid"
+          aria-label={Lz(L('Bảng tuần hoàn', 'Periodic table'))}
+        >
+          {ELEMENTS.map((e) => {
+            const { row, col } = gridPosition(e);
+            const v = numeric?.value(e) ?? null;
+            const ramp = rampOf(e);
+            const lit = inHighlight(e);
+            return (
+              <button
+                key={e.z}
+                type="button"
+                role="gridcell"
+                aria-selected={selected === e.z}
+                aria-label={`${e.z} ${e.symbol} ${e.name}`}
+                data-tip={`${e.name}${locale === 'vi' && e.aliases_vi[0] ? ` (${e.aliases_vi[0]})` : ''} · Z = ${e.z}${
+                  numeric
+                    ? ` · ${Lz(numeric.label)}: ${v === null ? '—' : formatNumber(locale, v)}${numeric.unit && v !== null ? ` ${numeric.unit}` : ''}`
+                    : ''
+                }`}
+                className={cx(
+                  'pt-cell',
+                  colorBy === 'category' && `pt-cell--cat`,
+                  colorBy === 'block' && `pt-cell--block`,
+                  numeric && (v === null ? 'pt-cell--missing' : 'pt-cell--seq'),
+                  ramp !== null && ramp > 0.62 && 'is-dark',
+                  selected === e.z && 'is-selected',
+                  query && matchesQuery(e, query) && 'is-match',
+                  lit === true && 'is-lit',
+                  lit === false && 'is-dim',
+                )}
+                data-cat={e.category}
+                data-block={e.block}
+                style={{
+                  gridRow: row + 1,
+                  gridColumn: col,
+                  ...(ramp !== null ? { '--t': ramp.toFixed(3) } : {}),
+                }}
+                onClick={() => {
+                  selectElement(e.z);
+                }}
+              >
+                <span className="pt-cell__z">{e.z}</span>
+                <span className="pt-cell__symbol">{e.symbol}</span>
+              </button>
+            );
+          })}
           <span
-            key={g}
-            className="pt__group"
-            style={{ gridRow: 1, gridColumn: g }}
+            className="pt__f-gap"
+            style={{ gridRow: 9, gridColumn: '1 / -1' }}
             aria-hidden="true"
-          >
-            {g}
-          </span>
-        ))}
+          />
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map((g) => (
+            <span
+              key={g}
+              className="pt__group"
+              style={{ gridRow: 1, gridColumn: g }}
+              aria-hidden="true"
+            >
+              {g}
+            </span>
+          ))}
+        </div>
+        <Legend colorBy={colorBy} range={range} />
       </div>
-
-      <Legend colorBy={colorBy} range={range} />
     </div>
   );
 }

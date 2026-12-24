@@ -28,6 +28,8 @@ async function axisTitles(element: ReactElement): Promise<[string, string]> {
   class FakePlot {
     root = document.createElement('div');
     over = document.createElement('div');
+    cursor = { left: -10 };
+    data = [[]];
     constructor(opts: uPlotType.Options) {
       captured.push(opts);
     }

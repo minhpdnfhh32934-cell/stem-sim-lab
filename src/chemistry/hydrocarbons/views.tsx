@@ -6,6 +6,7 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { useCanvas } from '@/ui/canvas/useCanvas';
+import { SliderField } from '@/ui/SliderField';
 import { L } from '../common';
 import { formatFormula } from '../formula';
 import { hcCard, TITLE } from './card';
@@ -33,8 +34,13 @@ const side = (terms: HcReaction['reactants']) =>
 function TableChart() {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
-  const cls = useHcStore((s) => s.cls);
+  const { cls, n } = useHcStore();
   const rows = MEMBERS.filter((m) => m.class === cls);
+  // The chosen n on the curves: its straight-chain member, else the first one of the table.
+  const chosen =
+    rows.find((r) => r.carbons === n && r.straight) ?? rows.find((r) => r.carbons === n);
+  const bpText = chosen ? `${formatNumber(locale, chosen.bp_C)} °C` : '';
+  const mpText = chosen ? `${formatNumber(locale, chosen.mp_C)} °C` : '';
   const ref = useCanvas(
     ({ ctx, width, height, css }) => {
       const pad = { l: 56, r: 24, t: 72, b: 48 };
@@ -60,7 +66,7 @@ function TableChart() {
         ctx.fillText(formatNumber(locale, t), pad.l - 6, Y(t) + 4);
       }
       ctx.textAlign = 'center';
-      for (let n = Math.ceil(nLo); n <= nHi; n++) ctx.fillText(String(n), X(n), pad.t + h + 16);
+      for (let k = Math.ceil(nLo); k <= nHi; k++) ctx.fillText(String(k), X(k), pad.t + h + 16);
       ctx.fillText(Lz(L('Số nguyên tử C', 'Number of C atoms')), pad.l + w / 2, pad.t + h + 34);
       ctx.save();
       ctx.translate(14, pad.t + h / 2);
@@ -94,14 +100,38 @@ function TableChart() {
           }
         }
       }
+      if (chosen) {
+        ctx.strokeStyle = css('--text');
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(X(n), pad.t);
+        ctx.lineTo(X(n), pad.t + h);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.lineWidth = 2;
+        for (const s of series) {
+          ctx.beginPath();
+          ctx.arc(X(n), Y(chosen[s.key]), 8, 0, 2 * Math.PI);
+          ctx.stroke();
+        }
+        ctx.lineWidth = 1;
+      }
+      // The legend carries the chosen member's name and values.
       ctx.textAlign = 'left';
-      ctx.fillStyle = css('--chart-4');
-      ctx.fillText(Lz(L('— nhiệt độ sôi', '— boiling point')), pad.l + 8, pad.t - 8);
-      ctx.fillStyle = css('--chart-1');
-      ctx.fillText(Lz(L('— nhiệt độ nóng chảy', '— melting point')), pad.l + 140, pad.t - 8);
+      let lx = pad.l + 8;
+      for (const [name, colour] of [
+        [chosen?.name ?? '', css('--text')],
+        [`${Lz(L('— nhiệt độ sôi', '— boiling point'))} ${bpText}`, css('--chart-4')],
+        [`${Lz(L('— nhiệt độ nóng chảy', '— melting point'))} ${mpText}`, css('--chart-1')],
+      ] as const) {
+        if (!name) continue;
+        ctx.fillStyle = colour;
+        ctx.fillText(name, lx, pad.t - 8);
+        lx += ctx.measureText(name).width + 20;
+      }
     },
     false,
-    [cls, locale],
+    [cls, n, locale],
   );
   return (
     <canvas
@@ -110,8 +140,8 @@ function TableChart() {
       role="img"
       aria-label={Lz(
         L(
-          `Nhiệt độ sôi và nóng chảy theo số nguyên tử C: ${Lz(classOf(cls).name)}`,
-          `Boiling and melting points against the number of C atoms: ${Lz(classOf(cls).name)}`,
+          `Nhiệt độ sôi và nóng chảy theo số nguyên tử C: ${Lz(classOf(cls).name)}${chosen ? `; ${chosen.name}: sôi ${bpText}, nóng chảy ${mpText}` : ''}`,
+          `Boiling and melting points against the number of C atoms: ${Lz(classOf(cls).name)}${chosen ? `; ${chosen.name}: boils at ${bpText}, melts at ${mpText}` : ''}`,
         ),
       )}
     />
@@ -130,10 +160,13 @@ export function HcStage() {
       <span className="chem-chip">
         <strong className="stage__hud-title">{Lz(TITLE)}</strong>
       </span>
-      <span className="chem-chip mono">
-        {Lz(c.name)}: C<sub>n</sub>H
-        <sub>{`2n${c.b > 0 ? `+${String(c.b)}` : c.b < 0 ? `−${String(-c.b)}` : ''}`}</sub> (n ≥{' '}
-        {c.n_min})
+      <span className="chem-chip">
+        {/* One child: the chip is a flex row, whose gap would part the formula. */}
+        <span>
+          {Lz(c.name)}: C<sub>n</sub>H
+          <sub>{`2n${c.b > 0 ? `+${String(c.b)}` : c.b < 0 ? `−${String(-c.b)}` : ''}`}</sub> (n ≥{' '}
+          {c.n_min})
+        </span>
       </span>
       <Bio3DToolbar lesson="hydrocarbons" />
     </>
@@ -177,22 +210,16 @@ export function HcPanel() {
           </button>
         ))}
       </div>
-      <label>
-        <span>
-          {Lz(L('Số nguyên tử carbon n', 'Number of carbon atoms n'))}:{' '}
-          <strong className="mono">{n}</strong>
-        </span>
-        <input
-          type="range"
-          min={c.n_min}
-          max={N_MAX}
-          step={1}
-          value={n}
-          onChange={(e) => {
-            setHc({ n: Number(e.target.value) });
-          }}
-        />
-      </label>
+      <SliderField
+        label={Lz(L('Số nguyên tử carbon n', 'Number of carbon atoms n'))}
+        min={c.n_min}
+        max={N_MAX}
+        step={1}
+        value={n}
+        onChange={(v) => {
+          setHc({ n: v });
+        }}
+      />
       <dl className="hc-panel__facts">
         <dt>{Lz(L('Công thức phân tử', 'Molecular formula'))}</dt>
         <dd className="mono">{formatFormula(formulaOf(c, n))}</dd>
@@ -230,8 +257,8 @@ export function HcBottom() {
           <tr>
             <th scope="col">{Lz(L('Chất', 'Compound'))}</th>
             <th scope="col">{Lz(L('Công thức', 'Formula'))}</th>
-            <th scope="col">t°nc (°C)</th>
-            <th scope="col">t°s (°C)</th>
+            <th scope="col">{Lz(L('Nóng chảy (°C)', 'Melting point (°C)'))}</th>
+            <th scope="col">{Lz(L('Sôi (°C)', 'Boiling point (°C)'))}</th>
             <th scope="col">D (g/cm³)</th>
           </tr>
         </thead>

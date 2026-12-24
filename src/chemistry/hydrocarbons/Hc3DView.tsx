@@ -45,14 +45,14 @@ export function Hc3DView({ top }: { top: ReactNode }) {
           )}
         </p>
       )}
-      <div className="chem-overlay">
+      <div className="chem-overlay" data-inset="top">
         {top}
         {member && (
           <span className="chem-chip mono">{`${member.name} · ${formatFormula(member.formula)}`}</span>
         )}
       </div>
       {mol && (
-        <p className="hc-3d__caption">
+        <p className="hc-3d__caption" data-inset="bottom">
           {Lz(
             pointerHint(
               L(

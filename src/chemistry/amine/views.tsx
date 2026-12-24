@@ -42,14 +42,12 @@ function NamesView() {
   const { isomers, chosen } = useChosen();
   const formula = formatFormula(`C${n === 1 ? '' : n}H${2 * n + 3}N`);
   return (
-    <div className="amine-view">
-      <div className="amine-main">
-        <SmilesPicture
-          smiles={chosen.smiles}
-          caption={`${formatFormula(chosen.condensed)}: ${chosen.radicofunctional} · ${chosen.substitutive}`}
-          className="amine-main__picture"
-        />
-      </div>
+    <div className="amine-view isomer-view">
+      <SmilesPicture
+        smiles={chosen.smiles}
+        caption={`${formatFormula(chosen.condensed)}: ${chosen.radicofunctional} · ${chosen.substitutive}`}
+        className="isomer-view__main"
+      />
       <section aria-label={Lz(L('Các đồng phân amine', 'Amine isomers'))}>
         <h3 className="amine-view__head">
           {Lz(
@@ -59,7 +57,7 @@ function NamesView() {
             ),
           )}
         </h3>
-        <div className="amine-isomers" role="list">
+        <div className="isomer-view__list" role="list">
           {isomers.map((a) => (
             <div role="listitem" key={isomerKey(a.groups)}>
               <SmilesPicture
@@ -277,8 +275,7 @@ export function AmineBottom() {
   const Lz = useLocalized();
   const { n } = useFmt();
   return (
-    <table className="amine-table">
-      <caption>{Lz(L('Bảng 8.1 (SGK)', 'Table 8.1 (textbook)'))}</caption>
+    <table className="amine-table" aria-label={Lz(L('Bảng 8.1', 'Table 8.1'))}>
       <thead>
         <tr>
           <th scope="col">Amine</th>

@@ -12,7 +12,7 @@ export interface AtomScene extends Bio3DScene {
 }
 
 /** Drawn radius of an electron (a nucleon's is ½): an illustration. */
-const ELECTRON_R = 0.3;
+export const ELECTRON_R = 0.3;
 
 /**
  * What the camera keeps in view: the nucleus and every electron drawn (not the empty shell they

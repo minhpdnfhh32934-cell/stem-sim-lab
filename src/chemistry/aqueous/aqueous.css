@@ -2,13 +2,18 @@
    vocabulary (chem-view, chips). */
 @import '../chem.css';
 
+/* One line under the scale: a box in the corner covered the lowest pH ranges. */
 .aqueous__indicators {
   position: absolute;
   right: var(--space-3);
-  bottom: var(--space-3);
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
+  bottom: var(--space-2);
+  left: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-5);
+  width: fit-content;
+  margin-inline: auto;
+  padding: 4px var(--space-3);
   background: var(--glass-bg, var(--bg-panel));
   border: 1px solid var(--border);
   border-radius: var(--radius-md, 8px);
@@ -36,10 +41,6 @@
   display: grid;
   gap: var(--space-1);
 }
-.aqueous-panel input[type='range'] {
-  width: 100%;
-  min-height: var(--target);
-}
 .aqueous-panel .btn {
   height: auto;
   white-space: normal;
@@ -60,6 +61,7 @@
 .aqueous-tables {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: var(--space-4);
 }
 .aqueous-table {
@@ -68,7 +70,7 @@
 .aqueous-table caption {
   text-align: left;
   font-weight: 600;
-  padding-bottom: var(--space-1);
+  padding: 0 var(--space-3) var(--space-1);
 }
 .aqueous-table th,
 .aqueous-table td {

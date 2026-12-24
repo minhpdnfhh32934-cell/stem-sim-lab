@@ -27,7 +27,7 @@ describe('Nhóm halogen (HH10 Bài 21)', () => {
     const cards = container.querySelectorAll('.hal-card');
     expect(cards).toHaveLength(4);
     expect(cards[0]).toHaveTextContent('F2s² 2p⁵F₂ · Khí · Lục nhạtr72 pmχ3,98');
-    expect(cards[0]).toHaveTextContent('tnc−219,6 °Cts−188,1 °C');
+    expect(cards[0]).toHaveTextContent('Nóng chảy−219,6 °CSôi−188,1 °C');
     expect(cards[2]).toHaveTextContent('Br₂ · Lỏng · Nâu đỏ');
     // Cl: 12,9676 eV × 96,4853 kJ/mol per eV ≈ 1 251 kJ/mol (4 significant digits).
     expect(cards[1]).toHaveTextContent('I₁1.251 kJ/mol');
@@ -40,7 +40,7 @@ describe('Nhóm halogen (HH10 Bài 21)', () => {
     });
     const { container } = render(<HalogenStage />);
     expect(container.querySelector('.hal-card')).toHaveTextContent('m.p.−219.6 °Cb.p.−188.1 °C');
-    expect(container).not.toHaveTextContent('tnc');
+    expect(container).not.toHaveTextContent('Nóng chảy');
     expect(container.querySelector('button dl')).toBeNull();
     expect(
       screen.getByRole('button', { name: /^F ?2s² 2p⁵ ?F₂ · Gas · Pale green$/ }),
@@ -61,7 +61,7 @@ describe('Nhóm halogen (HH10 Bài 21)', () => {
     rerender(<HalogenPanel />);
     // Cl: book radius 100 pm vs covalent 102 pm; t_nc −101,0 vs CRC −101,5 °C.
     expect(container).toHaveTextContent('r (pm)100102');
-    expect(container).toHaveTextContent('tnc (°C)−101,0−101,5');
+    expect(container).toHaveTextContent('Nóng chảy (°C)−101,0−101,5');
     fireEvent.change(screen.getByRole('combobox', { name: 'Đồ thị' }), {
       target: { value: 'boiling' },
     });
@@ -83,12 +83,11 @@ describe('Hydrogen halide · Muối halide (HH10 Bài 22)', () => {
     expect(screen.getByText('299 kJ/mol')).toBeInTheDocument();
     expect(screen.getByText(/tính acid tăng từ hydrofluoric acid \(yếu\)/)).toBeInTheDocument();
     expect(screen.getByText('Kết tủa trắng AgCl (dùng nhận biết ion Cl⁻).')).toBeInTheDocument();
-    for (const x of ['F', 'Br', 'I'])
-      expect(
-        screen.getByText(
-          `Phản ứng của AgNO₃ với Na${x} chưa có trong cơ sở dữ liệu đã kiểm chứng.`,
-        ),
-      ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Phản ứng của AgNO₃ với NaF, NaBr, NaI chưa có trong cơ sở dữ liệu đã kiểm chứng.',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('links the Science Studio lesson on Cl⁻ instead of repeating it', () => {

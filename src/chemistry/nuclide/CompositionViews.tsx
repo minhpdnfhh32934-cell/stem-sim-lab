@@ -189,7 +189,9 @@ export function CompositionPanel() {
         </dd>
         <dt>{Lz(L('Khối lượng nằm ở hạt nhân', 'Mass in the nucleus'))}</dt>
         <dd className="mono">{pct} %</dd>
-        <dt>{Lz(L('Bán kính hạt nhân R = r₀·A^(1/3)', 'Nuclear radius R = r₀·A^(1/3)'))}</dt>
+        <dt>
+          {Lz(L('Bán kính hạt nhân', 'Nuclear radius'))} R = r₀·A<sup>1/3</sup>
+        </dt>
         <dd className="mono">≈ {fmt(c.nucleusRadiusFm, 2)} fm</dd>
         <dt>{Lz(L('Bán kính nguyên tử (cộng hóa trị)', 'Atomic radius (covalent)'))}</dt>
         <dd className="mono">{c.atomRadiusPm === null ? '—' : `${fmt(c.atomRadiusPm, 3)} pm`}</dd>
@@ -236,12 +238,26 @@ export function CompositionBottom() {
         <thead>
           <tr>
             <th scope="col">{Lz(L('Hạt', 'Particle'))}</th>
-            <th scope="col">{Lz(L('Số hạt', 'Count'))}</th>
+            <th scope="col" className="num">
+              {Lz(L('Số hạt', 'Count'))}
+            </th>
             {/* Basic mode: the totals only (the single-particle constants are on the card). */}
-            {advanced && <th scope="col">{Lz(L('1 hạt (kg)', 'One (kg)'))}</th>}
-            {advanced && <th scope="col">{Lz(L('1 hạt (u)', 'One (u)'))}</th>}
-            <th scope="col">{Lz(L('Tổng (kg)', 'Total (kg)'))}</th>
-            <th scope="col">{Lz(L('Tổng (u)', 'Total (u)'))}</th>
+            {advanced && (
+              <th scope="col" className="num">
+                {Lz(L('1 hạt (kg)', 'One (kg)'))}
+              </th>
+            )}
+            {advanced && (
+              <th scope="col" className="num">
+                {Lz(L('1 hạt (u)', 'One (u)'))}
+              </th>
+            )}
+            <th scope="col" className="num">
+              {Lz(L('Tổng (kg)', 'Total (kg)'))}
+            </th>
+            <th scope="col" className="num">
+              {Lz(L('Tổng (u)', 'Total (u)'))}
+            </th>
           </tr>
         </thead>
         <tbody>

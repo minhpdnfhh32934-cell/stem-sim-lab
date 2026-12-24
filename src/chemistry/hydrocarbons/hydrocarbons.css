@@ -5,13 +5,12 @@
   display: grid;
   gap: var(--space-3);
 }
-.hc-panel label {
-  display: grid;
-  gap: var(--space-1);
+/* The long name of the benzene series takes two lines instead of squeezing the other three. */
+.hc-panel .segmented__item {
+  min-width: max-content;
 }
-.hc-panel input[type='range'] {
-  width: 100%;
-  min-height: var(--target);
+.hc-panel .segmented__item:last-child {
+  min-width: 0;
 }
 .hc-panel__facts {
   display: grid;
@@ -36,7 +35,7 @@
 .hc-table caption {
   text-align: left;
   font-weight: 600;
-  padding-bottom: var(--space-1);
+  padding: 0 var(--space-3) var(--space-1);
 }
 .hc-table th,
 .hc-table td {

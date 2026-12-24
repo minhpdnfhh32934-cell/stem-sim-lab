@@ -27,7 +27,8 @@ function useNumbers() {
     /** Abundances and masses as the table gives them (no rounding beyond 6 decimals). */
     raw: (v: number) => formatNumber(locale, v, { maximumFractionDigits: 6 }),
     avg: (v: number) => formatNumber(locale, v, { maximumSignificantDigits: 7 }),
-    pct: (v: number) => formatNumber(locale, v, { maximumFractionDigits: 4 }),
+    /** Two decimals; four beside a trace isotope (He: 99,9999 %, not "100 %"). */
+    pct: (v: number) => formatNumber(locale, v, { maximumFractionDigits: v > 1 && v < 99 ? 2 : 4 }),
   };
 }
 
@@ -247,10 +248,16 @@ export function IsotopeBottom() {
       <thead>
         <tr>
           <th scope="col">{Lz(L('Đồng vị', 'Isotope'))}</th>
-          <th scope="col">{Lz(L('Số khối A', 'Mass number A'))}</th>
-          <th scope="col">{Lz(L('Số neutron N = A − Z', 'Neutrons N = A − Z'))}</th>
-          <th scope="col">{Lz(L('Khối lượng đồng vị (u)', 'Isotope mass (u)'))}</th>
-          <th scope="col">{Lz(L('Phần trăm số nguyên tử', 'Atom percentage'))}</th>
+          {[
+            L('Số khối A', 'Mass number A'),
+            L('Số neutron N = A − Z', 'Neutrons N = A − Z'),
+            L('Khối lượng đồng vị (u)', 'Isotope mass (u)'),
+            L('Phần trăm số nguyên tử', 'Atom percentage'),
+          ].map((h) => (
+            <th key={h.en} scope="col" className="num">
+              {Lz(h)}
+            </th>
+          ))}
         </tr>
       </thead>
       <tbody>

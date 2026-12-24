@@ -2,6 +2,24 @@ import type { LocalizedText, Source } from '@/core/data/dataset';
 
 export const L = (vi: string, en: string): LocalizedText => ({ vi, en });
 
+/** Canvas text on a halo of the stage's colour: a line behind it never crosses its letters. */
+export function haloText(
+  ctx: CanvasRenderingContext2D,
+  halo: string,
+  text: string,
+  x: number,
+  y: number,
+) {
+  ctx.save();
+  ctx.setLineDash([]);
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = halo;
+  ctx.strokeText(text, x, y);
+  ctx.restore();
+  ctx.fillText(text, x, y);
+}
+
 /**
  * Chemistry bibliography. Editions/pages are confirmed by the reviewing teacher
  * (docs/DATA_REVIEW.md); nothing here is used as a number source except where stated.

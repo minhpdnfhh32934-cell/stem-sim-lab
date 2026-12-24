@@ -1,5 +1,5 @@
 /**
- * The 3D view of "Orbital nguyên tử hydro" (three.js side, loaded when the learner picks 3D): a
+ * The 3D view of "Orbital nguyên tử hydrogen" (three.js side, loaded when the learner picks 3D): a
  * cloud of points sampled from |ψ|² of the lesson's orbital.
  */
 import { useMemo, type ReactNode } from 'react';
@@ -14,7 +14,7 @@ import { buildOrbitalScene } from './orbitalScene3d';
 import { useOrbitalStore } from './orbitalStore';
 
 const CAPTION = L(
-  'Mỗi chấm là một vị trí có thể tìm thấy electron, lấy mẫu theo mật độ xác suất |ψ|² của nghiệm chính xác cho nguyên tử hydro: chấm càng dày, xác suất càng lớn. Đây không phải quỹ đạo chuyển động của electron. Màu là dấu (pha) của ψ, không phải điện tích. Khung chứa 99 % xác suất.',
+  'Mỗi chấm là một vị trí có thể tìm thấy electron, lấy mẫu theo mật độ xác suất |ψ|² của nghiệm chính xác cho nguyên tử hydrogen: chấm càng dày, xác suất càng lớn. Đây không phải quỹ đạo chuyển động của electron. Màu là dấu (pha) của ψ, không phải điện tích. Khung chứa 99 % xác suất.',
   'Each dot is a place where the electron may be found, sampled from the probability density |ψ|² of the exact hydrogen solution: the denser the dots, the likelier. This is not a path of the electron. The colour is the sign (phase) of ψ, not charge. The box holds 99 % of the probability.',
 );
 
@@ -39,6 +39,8 @@ export function Orbital3DView({ top }: { top: ReactNode }) {
         viewDir: [0.8, 0.45, 1],
       }}
       top={top}
+      // The picture stays centred: the corner is counted from the top, not from the right.
+      sideInset="top"
       caption={Lz(CAPTION)}
     />
   );

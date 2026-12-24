@@ -5,6 +5,8 @@ import { useResolvedTheme } from '@/app/theme/useApplyTheme';
 import { useTierConfig } from '@/perf/perfStore';
 import { elementBySymbol } from '../data/elements';
 import type { Mechanism, MechanismFrame } from '../data/reactions';
+import { ballEnds, frameBetweenChips } from '../molecule/framing';
+import { arrowPaths, namedAtoms } from './arrows';
 
 interface Props {
   mechanism: Mechanism;
@@ -155,39 +157,27 @@ export function MechanismViewer({ mechanism, t, showArrows, labels, ariaLabel }:
         }
       }
     };
-    const pointOf = (f: MechanismFrame, ids: number[]) => {
-      if (ids.length === 1) return posOf(f, ids[0] ?? 0);
-      return posOf(f, ids[0] ?? 0)
-        .add(posOf(f, ids[1] ?? 0))
-        .multiplyScalar(0.5);
-    };
     const buildArrows = (f: MechanismFrame) => {
       clearArrows();
-      const center = new THREE.Vector3();
-      f.atoms.forEach((a) => center.add(new THREE.Vector3(...a.xyz)));
-      center.multiplyScalar(1 / Math.max(1, f.atoms.length));
-      for (const ar of f.arrows) {
-        const p0 = pointOf(f, ar.from);
-        const p2 = pointOf(f, ar.to);
-        // Lone pair source: start just outside the atom, bulging away from the centre.
-        const mid = p0.clone().lerp(p2, 0.5);
-        const out = mid.clone().sub(center);
-        if (out.lengthSq() < 1e-4) out.set(0, 1, 0);
-        const bulge = out.normalize().multiplyScalar(0.55 + 0.25 * p0.distanceTo(p2));
-        const p1 = mid.clone().add(bulge);
-        const curve = new THREE.QuadraticBezierCurve3(p0, p1, p2.clone().lerp(p1, 0.12));
+      const view = camera.position.clone().sub(controls.target);
+      for (const { from, bow, to } of arrowPaths(f, view, radius)) {
+        // The tip of the head is the end of the arrow; the line stops inside the head.
+        const dir = to.clone().sub(bow).normalize();
+        const curve = new THREE.QuadraticBezierCurve3(
+          from,
+          bow,
+          to.clone().addScaledVector(dir, -0.2),
+        );
         const tube = new THREE.Mesh(
           new THREE.TubeGeometry(curve, 24, 0.035, 6, false),
           new THREE.MeshBasicMaterial({ color: colors.arrow }),
         );
         arrowGroup.add(tube);
-        const end = curve.getPoint(1);
-        const dir = curve.getTangent(1).normalize();
         const head = new THREE.Mesh(
           new THREE.ConeGeometry(0.11, 0.3, 10),
           new THREE.MeshBasicMaterial({ color: colors.arrow }),
         );
-        head.position.copy(end).addScaledVector(dir, 0.1);
+        head.position.copy(to).addScaledVector(dir, -0.15);
         head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
         arrowGroup.add(head);
       }
@@ -203,16 +193,27 @@ export function MechanismViewer({ mechanism, t, showArrows, labels, ariaLabel }:
       labelEls.set(a.map, el);
     }
 
-    // Camera framing over all frames
-    const box = new THREE.Box3();
-    for (const f of frames) for (const a of f.atoms) box.expandByPoint(new THREE.Vector3(...a.xyz));
-    const sphere = box.getBoundingSphere(new THREE.Sphere());
-    const r = Math.max(2, sphere.radius + 0.6);
-    const dist = (r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.02;
-    camera.position.set(sphere.center.x, sphere.center.y + r * 0.15, sphere.center.z + dist);
+    const named = namedAtoms(mechanism);
+
+    // Camera framing over all frames, between the chips above and the player below.
+    const front = new THREE.Vector3(0, 0.05, 1).normalize();
+    const points = frames.flatMap((f) => [
+      ...f.atoms.flatMap((a) => ballEnds(new THREE.Vector3(...a.xyz), radius(a.el))),
+      ...arrowPaths(f, front, radius).map((p) => p.from.clone().lerp(p.to, 0.5).lerp(p.bow, 0.5)),
+    ]);
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.copy(sphere.center);
-    controls.update();
+    let touched = false;
+    controls.addEventListener('start', () => {
+      touched = true;
+    });
+    const fit = () => {
+      const view = touched ? camera.position.clone().sub(controls.target) : front;
+      const f = frameBetweenChips(camera, host, points, view);
+      camera.position.copy(f.position);
+      controls.target.copy(f.target);
+      controls.update();
+    };
+    fit();
 
     const up = new THREE.Vector3();
     const tmp = new THREE.Vector3();
@@ -299,8 +300,8 @@ export function MechanismViewer({ mechanism, t, showArrows, labels, ariaLabel }:
           : '';
         // Transition-state fragments are written without charges/radical dots (partial bonds).
         const dot = a.radical && near?.kind !== 'ts' ? '•' : '';
-        el.textContent = `${a.el}${near?.kind === 'ts' ? '' : charge}${dot}`;
-        el.hidden = !current.labels || (a.el === 'H' && !a.charge && !dot);
+        el.textContent = `${a.el}${map}${near?.kind === 'ts' ? '' : charge}${dot}`;
+        el.hidden = !current.labels || (a.el === 'H' && !a.charge && !dot && !named.has(map));
       }
     };
 
@@ -340,8 +341,7 @@ export function MechanismViewer({ mechanism, t, showArrows, labels, ariaLabel }:
       const h = host.clientHeight;
       if (!w || !h) return;
       renderer.setSize(w, h);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
+      fit();
       request();
     });
     ro.observe(host);

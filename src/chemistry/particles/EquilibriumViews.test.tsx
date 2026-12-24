@@ -79,11 +79,16 @@ describe('EquilibriumStage animation loop', () => {
 describe('EquilibriumPanel inputs', () => {
   it('caps the rate constants at K_MAX', () => {
     render(<EquilibriumPanel />);
-    const inputs = screen.getAllByRole('spinbutton');
-    const kf = inputs[0] as HTMLInputElement;
-    expect(kf.max).toBe(String(K_MAX));
-    fireEvent.change(kf, { target: { value: '1e12' } });
+    fireEvent.change(screen.getByLabelText('k thuận (298 K)'), { target: { value: '1e12' } });
     expect(useEqStore.getState().kinetics.kf0).toBe(K_MAX);
+  });
+
+  it('writes and reads numbers with the decimal comma', () => {
+    render(<EquilibriumPanel />);
+    const kr = screen.getByLabelText('k nghịch (298 K)');
+    expect(kr).toHaveValue('0,25');
+    fireEvent.change(kr, { target: { value: '0,5' } });
+    expect(useEqStore.getState().kinetics.kr0).toBe(0.5);
   });
 });
 

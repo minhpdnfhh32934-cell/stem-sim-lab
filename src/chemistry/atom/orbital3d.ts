@@ -1,5 +1,5 @@
 /**
- * What the 3D view of "Orbital nguyên tử hydro" draws (pure, no three.js; tested against the
+ * What the 3D view of "Orbital nguyên tử hydrogen" draws (pure, no three.js; tested against the
  * model): a cloud of points sampled from |ψ|² of the lesson's own exact hydrogen orbital
  * (`psi`), by rejection inside the cube that holds 99 % of the probability
  * (`radiusContaining`). Denser points = higher probability of finding the electron there; each

@@ -11,6 +11,7 @@ import {
   deltaEn,
   distance,
   hasSeveralCentres,
+  idealAngle,
   lonePairs,
   moleculeById,
   neighbors,
@@ -77,7 +78,7 @@ export function MoleculePanel({ topic }: { topic: MoleculeTopic }) {
               {v.geometry && (
                 <tr>
                   <th scope="row">{Lz(L('Góc lý tưởng', 'Ideal angle'))}</th>
-                  <td className="num">{GEOMETRY[v.geometry].ideal}</td>
+                  <td className="num">{idealAngle(v)}</td>
                 </tr>
               )}
               <tr>

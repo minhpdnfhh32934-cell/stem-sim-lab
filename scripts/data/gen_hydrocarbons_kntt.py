@@ -73,9 +73,11 @@ MEMBERS = [
 OUTSIDE_SERIES = {"styrene", "naphthalene"}
 
 # Shape facts as printed: (class, Vietnamese, English, page)
+# Ethylene's 121,3° is the angle H–C–C, not H–C–H: at a planar carbon HCH + 2·HCC = 360°, and the
+# double bond opens HCC, so HCH is the smaller one (117,4°). Pending the teacher's review.
 SHAPES = [
     ("alkane", "Methane: bốn liên kết C–H hướng về bốn đỉnh của một tứ diện đều, góc 109,5°.", "Methane: four C–H bonds point to the corners of a regular tetrahedron, at 109.5°.", 84),
-    ("alkene", "Ethylene: mọi nguyên tử trên một mặt phẳng; góc HCH 121,3°; C=C 133,9 pm; C–H 108,7 pm; liên kết đôi gồm một σ và một π.", "Ethylene: all atoms in one plane; HCH angle 121.3°; C=C 133.9 pm; C–H 108.7 pm; the double bond is one σ and one π.", 95),
+    ("alkene", "Ethylene: mọi nguyên tử trên một mặt phẳng; góc HCC 121,3°; C=C 133,9 pm; C–H 108,7 pm; liên kết đôi gồm một σ và một π.", "Ethylene: all atoms in one plane; HCC angle 121.3°; C=C 133.9 pm; C–H 108.7 pm; the double bond is one σ and one π.", 95),
     ("alkyne", "Acetylene: các nguyên tử trên một đường thẳng, góc 180°; C≡C 120,3 pm; C–H 106,0 pm; liên kết ba gồm một σ và hai π.", "Acetylene: the atoms on one straight line, at 180°; C≡C 120.3 pm; C–H 106.0 pm; the triple bond is one σ and two π.", 95),
     ("arene", "Benzene: sáu nguyên tử C tạo lục giác đều, mọi nguyên tử trên một mặt phẳng, góc 120°, liên kết C–C dài 139 pm.", "Benzene: six C atoms in a regular hexagon, all atoms in one plane, 120° angles, C–C bonds of 139 pm.", 103),
 ]

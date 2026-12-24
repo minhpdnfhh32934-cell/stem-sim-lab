@@ -10,18 +10,21 @@ const LINE_GAP = 6;
 /**
  * Lewis-style drawing (illustration) of a structure from data/molecules.json: bonds as 1–3 lines,
  * non-bonding electrons as dots (pairs and a lone unpaired electron), formal charges, and rings
- * around `highlight` atoms. `bondLabels` writes a short text at each bond's middle (σ/π).
+ * around `highlight` atoms. `bondLabels` writes a short text at each bond's middle (σ/π);
+ * `numbered` writes each atom's number ("C1"), as the bond table names it.
  */
 export function LewisDrawing({
   molecule,
   label,
   highlight = [],
   bondLabels,
+  numbered = false,
 }: {
   molecule: Molecule;
   label: string;
   highlight?: readonly number[];
   bondLabels?: readonly string[];
+  numbered?: boolean;
 }) {
   const layout = useMemo(() => lewisLayout(molecule), [molecule]);
   const { points, width, height, dots } = layout;
@@ -108,6 +111,11 @@ export function LewisDrawing({
               dominantBaseline="central"
             >
               {a.el}
+              {numbered && (
+                <tspan className="lewis__number" dy="0.45em">
+                  {i + 1}
+                </tspan>
+              )}
             </text>
             {a.charge !== 0 && (
               <text
