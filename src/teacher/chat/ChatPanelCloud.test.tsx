@@ -7,7 +7,7 @@ import { AiError, type ChatRequest, type ChatResponse } from '@/ai/types';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { useTeacherStore } from '@/teacher/teacherStore';
 import { ChatPanel } from './ChatPanel';
-import { useChatStore } from './chatStore';
+import { useChatStore, type ChatMessageRecord } from './chatStore';
 
 /**
  * The chat panel with an online provider (a scripted fake, no real API): failures in the
@@ -337,6 +337,58 @@ describe('AI Teacher chat panel with an online provider', () => {
     await waitFor(() => {
       expect(container.querySelector('.chat-message--streaming')).toBeNull();
     });
+  });
+
+  it('a streamed piece draws only the answer being written, not the messages above it', async () => {
+    let push: (shown: string) => void = () => undefined;
+    stream = (_req, onText) => {
+      push = onText;
+      return new Promise(() => undefined);
+    };
+    setTransportForTests(fake());
+    let drawn = 0;
+    const answer: ChatMessageRecord = { id: 'a', role: 'assistant', content: '' };
+    Object.defineProperty(answer, 'content', {
+      get: () => {
+        drawn++;
+        return 'Lực là đại lượng vectơ.';
+      },
+    });
+    useChatStore.setState({ messages: [{ id: 'q', role: 'user', content: 'Lực là gì?' }, answer] });
+    await askInPanel('Còn khối lượng?');
+    await waitFor(() => {
+      expect(calls).toHaveLength(1);
+    });
+    act(() => {
+      push('Khối lượng');
+    });
+    const node = await waitFor(() => {
+      const found = document.querySelector('.chat-message--streaming');
+      expect(found).toHaveTextContent('Khối lượng');
+      return found;
+    });
+    drawn = 0;
+    act(() => {
+      push('Khối lượng đo mức quán tính.');
+    });
+    expect(node).toHaveTextContent('Khối lượng đo mức quán tính.');
+    expect(drawn).toBe(0);
+  });
+
+  it('"Viết tiếp" on a message drawn earlier follows what the learner chose since', async () => {
+    replies = [{ content: 'Một', truncated: true }, { content: ' hai.' }];
+    setTransportForTests(fake());
+    const user = await askInPanel('Lực là gì?');
+    const more = await screen.findByRole('button', { name: 'Viết tiếp' });
+    expect(calls[0]?.system).not.toContain('TeachScript');
+    act(() => {
+      useTeacherStore.setState({ layout: 'board' });
+    });
+    await user.click(more);
+    await waitFor(() => {
+      expect(calls).toHaveLength(2);
+    });
+    expect(calls[1]?.system).toContain('TeachScript');
   });
 
   it('a streamed answer is laid out as it comes: headings, lists, closed formulas', async () => {

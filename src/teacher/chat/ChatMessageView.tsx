@@ -8,6 +8,7 @@ import {
   Settings2,
   VolumeX,
 } from 'lucide-react';
+import { memo } from 'react';
 import { useT } from '@/app/i18n';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { AiContentBar } from '@/safety/AiContentBar';
@@ -20,7 +21,7 @@ import { MessageBody } from './MessageBody';
 import { chipNumbers } from './provenance';
 
 /** One message of the conversation, with the notes the app writes under an answer. */
-export function ChatMessageView({
+export const ChatMessageView = memo(function ChatMessageView({
   message,
   index,
   messages,
@@ -196,7 +197,7 @@ export function ChatMessageView({
       </div>
     </article>
   );
-}
+});
 
 /**
  * The learner's question that the message at `index` answers (the user message before it), or

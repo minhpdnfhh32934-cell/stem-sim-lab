@@ -7,7 +7,7 @@ import {
   Settings2,
   Square,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useWorkspaceStore, type SettingsSection } from '@/app/workspaceStore';
 import { useChatStore, type ChatMessageRecord } from './chatStore';
@@ -377,6 +377,14 @@ export function ChatPanel({
     }
   };
 
+  // One function for good, so that a streamed piece does not draw every message again; it runs the
+  // latest render's `continueAnswer`.
+  const continueLatest = useRef(continueAnswer);
+  useEffect(() => {
+    continueLatest.current = continueAnswer;
+  });
+  const onContinue = useCallback((m: ChatMessageRecord) => void continueLatest.current(m), []);
+
   /**
    * "Hỏi lại" (the learner's click; never automatic): a failed question, which has no answer, is
    * taken back and asked once more, so the conversation does not show it twice; a failed
@@ -581,7 +589,7 @@ export function ChatPanel({
               unread={unread.includes(message.id)}
               busy={busy}
               engine={engine}
-              onContinue={(m) => void continueAnswer(m)}
+              onContinue={onContinue}
             />
           ))
         )}
