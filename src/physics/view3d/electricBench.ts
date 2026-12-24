@@ -122,14 +122,18 @@ export class Built {
     );
   }
 
-  /** A bent wire through `points`. */
-  wire(material: THREE.Material, r: number, points: Vec3[], perPoint = 7, sides = 8): void {
-    const curve = new THREE.CatmullRomCurve3(
-      points.map((p) => new THREE.Vector3(...p)),
-      false,
-      'centripetal',
-    );
-    this.add(material, new THREE.TubeGeometry(curve, points.length * perPoint, r, sides));
+  /** A bent wire through `points`; it rests on `floor` where the bend would go below it. */
+  wire(material: THREE.Material, r: number, points: Vec3[], floor?: number): void {
+    const through = (list: THREE.Vector3[]) =>
+      new THREE.CatmullRomCurve3(list, false, 'centripetal');
+    const steps = points.length * 7;
+    let curve = through(points.map((p) => new THREE.Vector3(...p)));
+    if (floor !== undefined) {
+      const dots = curve.getPoints(steps);
+      for (const p of dots) p.y = Math.max(p.y, floor + r);
+      curve = through(dots);
+    }
+    this.add(material, new THREE.TubeGeometry(curve, steps, r, 8));
   }
 
   /** `shadow` false: see-through things, whose shadow would be a solid one. */
@@ -185,7 +189,10 @@ export function addSocket(b: Built, m: BenchMaterials, colour: THREE.Material, a
 const PLUG = 0.026;
 export const LEAD = 0.0022;
 
-/** A flexible lead from one socket to another through `via`, a plug at each end. Parent's frame. */
+/**
+ * A flexible lead from one socket to another through `via`, a plug at each end, resting on `floor`
+ * where it touches it. Parent's frame.
+ */
 export function addLead(
   b: Built,
   colour: THREE.Material,
@@ -193,6 +200,7 @@ export function addLead(
   to: Socket,
   via: Vec3[] = [],
   r = LEAD,
+  floor?: number,
 ): void {
   b.from();
   const out = (s: Socket, d: number): Vec3 => [
@@ -201,13 +209,18 @@ export function addLead(
     s.at[2] + s.out[2] * d,
   ];
   for (const s of [from, to]) b.bar(colour, 0.0048, s.at, out(s, PLUG), 12);
-  b.wire(colour, r, [
-    out(from, PLUG - 0.002),
-    out(from, PLUG + 0.02),
-    ...via,
-    out(to, PLUG + 0.02),
-    out(to, PLUG - 0.002),
-  ]);
+  b.wire(
+    colour,
+    r,
+    [
+      out(from, PLUG - 0.002),
+      out(from, PLUG + 0.02),
+      ...via,
+      out(to, PLUG + 0.02),
+      out(to, PLUG - 0.002),
+    ],
+    floor,
+  );
 }
 
 /** The signs + and − as small bars on a front that looks along +z of the present frame. */
@@ -324,13 +337,12 @@ export function addSupply(
   return { ...display, plus, minus };
 }
 
-/** The range of a meter for readings up to `v`: 1, 2 or 5 times a power of ten. */
+/** The range of a meter that reads `v` short of its end: 1, 2 or 5 times a power of ten. */
 export function meterRange(v: number): number {
   if (!(v > 0) || !Number.isFinite(v)) return 1;
   const ten = 10 ** Math.floor(Math.log10(v) + 1e-12);
   return (
-    [1, 2, 5, 10].map((k) => Number((k * ten).toPrecision(1))).find((r) => r >= v * (1 - 1e-9)) ??
-    10 * ten
+    [1, 2, 5, 10].map((k) => Number((k * ten).toPrecision(1))).find((r) => r > v * 1.02) ?? 20 * ten
   );
 }
 
@@ -452,6 +464,135 @@ export function addMeter(
   };
   set(0);
   return { plus, minus, set, reading: () => now };
+}
+
+/** A socket on top of a post at `at` of the present frame (a plug pushed in from the front). */
+function addPost(b: Built, m: BenchMaterials, cap: THREE.Material, at: Vec3, h: number): Socket {
+  b.rod(m.brass, 0.0045, h, [at[0], at[1] + h / 2, at[2]]);
+  b.rod(cap, 0.0085, 0.01, [at[0], at[1] + h, at[2]], [0, 0, 0], 0.0075);
+  return {
+    at: b.point([at[0], at[1] + h * 0.62, at[2] + 0.004]),
+    out: b.direction([0, 0, 1]),
+  };
+}
+
+/** A holder with two dry cells in a row, + at its right end; its middle at `at`. */
+export function addBattery(b: Built, m: BenchMaterials, at: Vec3, turn = 0) {
+  b.from(at, turn);
+  b.box(m.dark, [0.17, 0.012, 0.05], [0, 0.006, 0], 0.003);
+  for (const x of [-0.081, 0.081]) b.box(m.dark, [0.008, 0.045, 0.05], [x, 0.03, 0], 0.002);
+  const lie: Vec3 = [0, 0, -Math.PI / 2];
+  for (const x of [-0.037, 0.037]) {
+    b.rod(m.red, 0.0165, 0.046, [x - 0.007, 0.031, 0], lie, 0.0165, 28);
+    b.rod(m.yellow, 0.0166, 0.014, [x + 0.0225, 0.031, 0], lie, 0.0166, 28);
+    b.rod(m.metal, 0.0155, 0.066, [x, 0.031, 0], lie, 0.0155, 24);
+    b.rod(m.metal, 0.005, 0.006, [x + 0.035, 0.031, 0], lie, 0.005, 14);
+  }
+  addSign(b, m.porcelain, true, [0.02, 0.031, 0.0168], 0.011);
+  addSign(b, m.porcelain, false, [-0.057, 0.031, 0.0168], 0.011);
+  return {
+    plus: addPost(b, m, m.red, [0.081, 0.052, 0], 0.016),
+    minus: addPost(b, m, m.dark, [-0.081, 0.052, 0], 0.016),
+  };
+}
+
+/** A knife switch, closed: a brass blade lying in both its jaws. */
+export function addSwitch(b: Built, m: BenchMaterials, at: Vec3, turn = 0) {
+  b.from(at, turn);
+  b.box(m.porcelain, [0.1, 0.012, 0.042], [0, 0.006, 0], 0.003);
+  for (const x of [-0.026, 0.026])
+    for (const z of [-0.004, 0.004]) b.box(m.brass, [0.01, 0.02, 0.002], [x, 0.021, z]);
+  b.box(m.brass, [0.066, 0.007, 0.0026], [0.003, 0.024, 0]);
+  b.rod(m.dark, 0.0045, 0.03, [0.05, 0.0245, 0], [0, 0, -Math.PI / 2], 0.0055, 14);
+  return {
+    left: addPost(b, m, m.dark, [-0.042, 0.012, 0.012], 0.016),
+    right: addPost(b, m, m.dark, [0.042, 0.012, 0.012], 0.016),
+  };
+}
+
+/** A lit lamp in its screw holder. The glow says that a current flows, not how much power. */
+export function addLamp(
+  kit: SceneKit,
+  b: Built,
+  m: BenchMaterials,
+  parent: THREE.Object3D,
+  at: Vec3,
+) {
+  b.from(at);
+  b.box(m.dark, [0.075, 0.014, 0.055], [0, 0.007, 0], 0.003);
+  b.rod(m.porcelain, 0.018, 0.016, [0, 0.022, 0], [0, 0, 0], 0.016, 24);
+  b.rod(m.brass, 0.0128, 0.02, [0, 0.038, 0], [0, 0, 0], 0.0128, 24);
+  const glow = kit.color('--place-paint-yellow');
+  const filament = kit.mesh(
+    kit.sphere(0.5),
+    kit.own(new THREE.MeshBasicMaterial({ color: glow, toneMapped: false })),
+    parent,
+  );
+  filament.scale.set(0.009, 0.006, 0.006);
+  filament.position.set(...b.point([0, 0.07, 0]));
+  filament.userData.bloom = true;
+  const bulb = kit.mesh(
+    kit.geometry(
+      new THREE.LatheGeometry(
+        [
+          [0.0118, 0],
+          [0.0125, 0.008],
+          [0.0195, 0.02],
+          [0.0235, 0.034],
+          [0.0205, 0.048],
+          [0.012, 0.056],
+          [0.0001, 0.0585],
+        ].map(([r, y]) => new THREE.Vector2(r, y)),
+        24,
+      ),
+    ),
+    kit.solid(glow, { roughness: 0.12, emissive: glow, emissiveIntensity: 0.5 }).clone(),
+    parent,
+  );
+  const glass = kit.own(bulb.material as THREE.MeshStandardMaterial);
+  glass.transparent = true;
+  glass.opacity = 0.42;
+  glass.depthWrite = false;
+  bulb.position.set(...b.point([0, 0.044, 0]));
+  return {
+    left: addPost(b, m, m.dark, [-0.028, 0.014, 0.016], 0.014),
+    right: addPost(b, m, m.dark, [0.028, 0.014, 0.016], 0.014),
+  };
+}
+
+/** Two binding posts on a base, `apart` metres from each other. */
+export function addPosts(b: Built, m: BenchMaterials, at: Vec3, apart: number) {
+  b.from(at);
+  b.box(m.wood, [apart + 0.05, 0.014, 0.05], [0, 0.007, 0], 0.003);
+  return {
+    left: addPost(b, m, m.red, [-apart / 2, 0.014, 0], 0.034),
+    right: addPost(b, m, m.dark, [apart / 2, 0.014, 0], 0.034),
+    /** Height of the clamps the wire is held in, above the base's foot. */
+    clamp: 0.014 + 0.034 * 0.8,
+  };
+}
+
+/** A small ball with a white + or − on its front, one geometry with its colours in it. */
+export function signedBall(kit: SceneKit, plus: boolean, colour: string): THREE.BufferGeometry {
+  return kit.shared(`signed-ball|${colour}|${String(plus)}`, () => {
+    const fine = kit.tier === 'high';
+    const bar = (w: number, h: number) => new THREE.BoxGeometry(w, h, 0.3).translate(0, 0, 0.86);
+    const parts = [
+      new THREE.SphereGeometry(1, fine ? 14 : 9, fine ? 9 : 6),
+      bar(1.1, 0.3),
+      ...(plus ? [bar(0.3, 1.1)] : []),
+    ];
+    parts.forEach((g, i) => {
+      const c = new THREE.Color(i === 0 ? colour : kit.color('--place-paint-white'));
+      const n = g.getAttribute('position').count;
+      const colours = new Float32Array(3 * n);
+      for (let v = 0; v < n; v++) c.toArray(colours, 3 * v);
+      g.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+    });
+    const ball = mergeGeometries(parts);
+    for (const g of parts) g.dispose();
+    return ball;
+  });
 }
 
 /** Straight thin arrows of one length and direction (a uniform field): two draw calls. */
