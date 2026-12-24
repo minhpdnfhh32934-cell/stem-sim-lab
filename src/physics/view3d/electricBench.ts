@@ -132,12 +132,13 @@ export class Built {
     this.add(material, new THREE.TubeGeometry(curve, points.length * perPoint, r, sides));
   }
 
-  done(): void {
+  /** `shadow` false: see-through things, whose shadow would be a solid one. */
+  done(shadow = true): void {
     for (const [material, list] of this.lists) {
       const geometry = mergeGeometries(list);
       for (const g of list) g.dispose();
       const m = this.kit.mesh(this.kit.geometry(geometry), material, this.parent);
-      m.castShadow = m.receiveShadow = true;
+      m.castShadow = m.receiveShadow = shadow;
     }
     this.lists.clear();
   }
@@ -333,10 +334,11 @@ export function meterRange(v: number): number {
   );
 }
 
-export const METER = { w: 0.112, h: 0.122, d: 0.05 } as const;
+/** A demonstration meter: its dial is read from the back of the class. */
+export const METER = { w: 0.156, h: 0.168, d: 0.055 } as const;
 /** The pointer's half swing (rad), its pivot below the middle of the dial and its length (m). */
 export const SWING = (52 * Math.PI) / 180;
-const DIAL = { w: 0.098, h: 0.066, y: 0.081, pivot: 0.053, needle: 0.05 } as const;
+const DIAL = { w: 0.138, h: 0.093, y: 0.112, pivot: 0.073, needle: 0.07 } as const;
 
 /** Angle of the pointer from upright (rad; + to the left) for reading v on a meter of range `full`. */
 export const pointerAngle = (v: number, full: number) =>
@@ -361,7 +363,7 @@ function dial(kit: SceneKit, unit: string, full: number, locale: Locale): THREE.
       ctx.beginPath();
       ctx.arc(cx, cy, R, -Math.PI / 2 - SWING, -Math.PI / 2 + SWING);
       ctx.stroke();
-      ctx.font = '600 44px Inter, sans-serif';
+      ctx.font = '600 52px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       for (let i = 0; i <= parts * 5; i++) {
@@ -376,8 +378,8 @@ function dial(kit: SceneKit, unit: string, full: number, locale: Locale): THREE.
         if (major)
           ctx.fillText(
             formatNumber(locale, Number(((full * i) / (parts * 5)).toPrecision(6))),
-            cx + s * (R - 32),
-            cy + c * (R - 32),
+            cx + s * (R - 40),
+            cy + c * (R - 40),
           );
       }
       ctx.font = '800 92px Inter, sans-serif';
@@ -419,9 +421,9 @@ export function addMeter(
     b.box(m.shell, [DIAL.w + 0.008, 0.004, 0.005], [0, y, front + 0.001]);
   for (const x of [-1, 1])
     b.box(m.shell, [0.004, DIAL.h, 0.005], [(x * (DIAL.w + 0.004)) / 2, DIAL.y, front + 0.001]);
-  b.rod(m.metal, 0.0045, 0.004, [0, 0.03, front + 0.001], [Math.PI / 2, 0, 0], 0.0045, 14);
-  const plus = addSocket(b, m, m.red, [-0.034, 0.022, front]);
-  const minus = addSocket(b, m, m.shell, [0.034, 0.022, front]);
+  b.rod(m.metal, 0.006, 0.004, [0, 0.046, front + 0.001], [Math.PI / 2, 0, 0], 0.006, 14);
+  const plus = addSocket(b, m, m.red, [-0.052, 0.03, front]);
+  const minus = addSocket(b, m, m.shell, [0.052, 0.03, front]);
   const face = kit.mesh(
     kit.shared('meter-dial', () => new THREE.PlaneGeometry(DIAL.w, DIAL.h)),
     dial(kit, o.unit, o.full, o.locale),
@@ -437,7 +439,7 @@ export function addMeter(
   parent.add(pointer);
   const bar = kit.mesh(
     kit.shared('meter-pointer', () =>
-      new THREE.BoxGeometry(0.0013, DIAL.needle, 0.0006).translate(0, DIAL.needle / 2, 0),
+      new THREE.BoxGeometry(0.0022, DIAL.needle, 0.0008).translate(0, DIAL.needle / 2, 0),
     ),
     kit.solid(kit.color('--place-paint'), { roughness: 0.4 }),
     pointer,
