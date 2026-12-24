@@ -151,12 +151,11 @@ fn decode_text(bytes: Vec<u8>) -> Result<String, String> {
 #[cfg(any(not(target_os = "android"), test))]
 fn replace_file(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
     use std::io::Write as _;
-    let write = |to: &std::path::Path| {
-        std::fs::File::create(to).and_then(|mut file| {
-            file.write_all(bytes)?;
-            file.sync_all()
-        })
+    let fill = |mut file: std::fs::File| {
+        file.write_all(bytes)?;
+        file.sync_all()
     };
+    let write = |to: &std::path::Path| std::fs::File::create(to).and_then(fill);
     // Nothing to protect yet, and a school's hand-in folder may let learners create files but not
     // rename or delete them.
     if matches!(path.try_exists(), Ok(false)) {
@@ -174,7 +173,16 @@ fn replace_file(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
         // file itself. The copy goes first, so that the room it took on the disk is free again.
         Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
             let _ = std::fs::remove_file(&tmp);
-            write(path)
+            let file = std::fs::OpenOptions::new().write(true).open(path)?;
+            // Cut the old text only when nothing can refuse the new one: that program may have
+            // locked a part of it. (A drive without locks answers another error: nobody holds one.)
+            // Rust 1.89, above our `rust-version`; tauri itself needs 1.90.
+            #[allow(clippy::incompatible_msrv)]
+            if let Err(held @ std::fs::TryLockError::WouldBlock) = file.try_lock() {
+                return Err(held.into());
+            }
+            file.set_len(0)?;
+            fill(file)
         }
         renamed => renamed,
     });
@@ -362,6 +370,19 @@ mod tests {
             .share_mode(1)
             .open(&path)
             .unwrap();
+        let saved = replace_file(&path, b"newer");
+        drop(held);
+        assert!(saved.is_err());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "new");
+        assert!(!dir.join("bài.csv.simlab-tmp").exists());
+
+        // Others may write it (3), but its text is locked: refused before the old text is cut.
+        let held = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(3)
+            .open(&path)
+            .unwrap();
+        held.try_lock().unwrap();
         let saved = replace_file(&path, b"newer");
         drop(held);
         assert!(saved.is_err());
