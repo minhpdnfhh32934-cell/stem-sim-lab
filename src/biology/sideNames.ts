@@ -11,6 +11,8 @@ export interface SideName {
   /** The part's point (canvas px). */
   x: number;
   y: number;
+  /** Radius of the part's disc (px): the line stops at its edge, off what is written in it. */
+  r?: number;
 }
 
 /** The canvas between its toolbar (top) and its caption (bottom). */
@@ -27,26 +29,36 @@ function font(d: DrawContext): void {
   d.ctx.font = `500 ${String(Math.round(13 * scale(d)))}px ${d.css('--font-sans') || 'sans-serif'}`;
 }
 
+/** Size of a name's box (px). */
+export function nameBox(d: DrawContext, text: string): { w: number; h: number } {
+  font(d);
+  return { w: Math.ceil(d.ctx.measureText(text).width) + 14, h: Math.round(24 * scale(d)) };
+}
+
 export function layoutSideNames(
   d: DrawContext,
   names: readonly SideName[],
   area: Rect,
   avoid: readonly Rect[],
 ): PlacedLabel[] {
-  font(d);
-  const h = Math.round(24 * scale(d));
   return layoutLabels(
     names.map((n, i) => ({
       id: String(i),
       x: n.x,
       y: n.y,
       visible: true,
-      w: Math.ceil(d.ctx.measureText(n.text).width) + 14,
-      h,
+      ...nameBox(d, n.text),
     })),
     area,
     { avoid },
   );
+}
+
+/** Where a leader starts: on the edge of its part's disc, towards the name. */
+export function leaderStart(p: PlacedLabel, r: number): [number, number] {
+  const len = Math.hypot(p.lx - p.ax, p.ly - p.ay) || 1;
+  const k = Math.min(1, r / len);
+  return [p.ax + (p.lx - p.ax) * k, p.ay + (p.ly - p.ay) * k];
 }
 
 export function drawSideNames(
@@ -55,26 +67,27 @@ export function drawSideNames(
   placed: readonly PlacedLabel[],
 ): void {
   const { ctx, css } = d;
-  const h = Math.round(24 * scale(d));
   font(d);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (const p of placed) {
-    const text = names[Number(p.id)]?.text;
-    if (!text) continue;
+    const name = names[Number(p.id)];
+    if (!name) continue;
+    const { text, r = 0 } = name;
+    const [sx, sy] = leaderStart(p, r);
     ctx.lineWidth = 1.25;
     ctx.strokeStyle = css('--text-muted');
     ctx.beginPath();
-    ctx.moveTo(p.ax, p.ay);
+    ctx.moveTo(sx, sy);
     ctx.lineTo(p.lx, p.ly);
     ctx.stroke();
     ctx.beginPath();
-    ctx.ellipse(p.ax, p.ay, 3.5, 3.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(sx, sy, 3.5, 3.5, 0, 0, Math.PI * 2);
     ctx.fillStyle = css('--text-muted');
     ctx.fill();
     ctx.strokeStyle = css('--bg-panel');
     ctx.stroke();
-    const w = Math.ceil(ctx.measureText(text).width) + 14;
+    const { w, h } = nameBox(d, text);
     ctx.beginPath();
     ctx.roundRect(p.x, p.y, w, h, 5);
     ctx.fillStyle = css('--bg-panel');

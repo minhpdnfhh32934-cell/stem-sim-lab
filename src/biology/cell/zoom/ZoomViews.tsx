@@ -38,7 +38,8 @@ function useFactValue(): (f: LevelFact) => string {
   return (f) => {
     const s = SIZES[f.key];
     if (s.unit === 'count') return fmt(s.value);
-    if (f.toKey) return `≈ ${fmt(s.value)}–${fmt(SIZES[f.toKey].value)} ${s.unit}`;
+    // One word to the browser (a line may break after "–"): joined by U+2060 and no-break spaces.
+    if (f.toKey) return `≈\u00a0${fmt(s.value)}–\u2060${fmt(SIZES[f.toKey].value)}\u00a0${s.unit}`;
     return `≈ ${len(s.unit === 'µm' ? s.value * 1000 : s.value)}`;
   };
 }

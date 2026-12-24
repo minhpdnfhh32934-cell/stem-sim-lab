@@ -156,7 +156,7 @@ function solve(p: Params, locale: Locale): Solution {
       ),
       {
         id: 'bound',
-        label: L('Độ chia cho phép lệch tới', 'Largest difference the divisions allow'),
+        label: L('Sai lệch lớn nhất do độ chia', 'Largest difference the divisions allow'),
         value: bound,
         unit: 'N',
       },

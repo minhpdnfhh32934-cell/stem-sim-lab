@@ -61,6 +61,11 @@
 .heredity-field__label {
   font-weight: 600;
 }
+/* Five kinds or more: three to a row, so that a name never breaks into four lines. */
+.heredity-field > .segmented:has(> :nth-child(5)) {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
 .heredity__rows {
   display: grid;
   grid-template-columns: auto 1fr;

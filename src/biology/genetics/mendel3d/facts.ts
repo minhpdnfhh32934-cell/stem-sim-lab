@@ -36,26 +36,26 @@ function locusWords(part: string, l: Locus): LocalizedText {
   const low = l.letter.toLowerCase();
   if (l.dominance === 'complete') {
     return part.endsWith('_')
-      ? both(`trội về gen ${gene(l)}`, `dominant for gene ${gene(l)}`)
-      : both(`lặn về gen ${gene(l)}`, `recessive for gene ${gene(l)}`);
+      ? both(`trội về gene ${gene(l)}`, `dominant for gene ${gene(l)}`)
+      : both(`lặn về gene ${gene(l)}`, `recessive for gene ${gene(l)}`);
   }
   if (part === up + up)
     return both(
-      `giống thể đồng hợp trội ${up}${up} về gen ${gene(l)}`,
+      `giống thể đồng hợp trội ${up}${up} về gene ${gene(l)}`,
       `like the homozygous dominant ${up}${up} for gene ${gene(l)}`,
     );
   if (part === low + low)
     return both(
-      `giống thể đồng hợp lặn ${low}${low} về gen ${gene(l)}`,
+      `giống thể đồng hợp lặn ${low}${low} về gene ${gene(l)}`,
       `like the homozygous recessive ${low}${low} for gene ${gene(l)}`,
     );
   return both(
-    `trung gian về gen ${gene(l)} (trội không hoàn toàn)`,
+    `trung gian về gene ${gene(l)} (trội không hoàn toàn)`,
     `intermediate for gene ${gene(l)} (incomplete dominance)`,
   );
 }
 
-/** "trội về gen A/a, lặn về gen B/b" for a phenotype key such as "A_ bb". */
+/** "trội về gene A/a, lặn về gene B/b" for a phenotype key such as "A_ bb". */
 export function phenotypeWords(key: string, loci: Locus[]): LocalizedText {
   const parts = key.split(' ');
   const words = loci.map((l, i) => locusWords(parts[i] ?? '', l));
@@ -98,11 +98,11 @@ function parentCard(model: MendelModel3D, parent: ParentId, fmt: Fmt): PartCard 
     const n = fmt.int(i + 1);
     return a === b
       ? both(
-          `Gen ${gene(l)}: cặp NST thứ ${n} trên hình mang ${a} và ${b} (đồng hợp).`,
+          `Gene ${gene(l)}: cặp NST thứ ${n} trên hình mang ${a} và ${b} (đồng hợp).`,
           `Gene ${gene(l)}: chromosome pair ${n} in the picture carries ${a} and ${b} (homozygous).`,
         )
       : both(
-          `Gen ${gene(l)}: cặp NST thứ ${n} trên hình mang ${a} và ${b} (dị hợp).`,
+          `Gene ${gene(l)}: cặp NST thứ ${n} trên hình mang ${a} và ${b} (dị hợp).`,
           `Gene ${gene(l)}: chromosome pair ${n} in the picture carries ${a} and ${b} (heterozygous).`,
         );
   });
@@ -139,7 +139,7 @@ function gameteCard(
         `Probability: ${fractionText(g.p, fmt.int)} (from ${from.en} ${p.genotype}).`,
       ),
       both(
-        `Mang một alen của mỗi gen: ${alleles}.`,
+        `Mang một allele của mỗi gene: ${alleles}.`,
         `Carries one allele of each gene: ${alleles}.`,
       ),
       both(
@@ -177,7 +177,7 @@ function cellCard(model: MendelModel3D, row: number, col: number, fmt: Fmt): Par
         `Probability of this cell: ${ft(f.p)} × ${ft(m.p)} = ${ft(pCell)}.`,
       ),
       both(
-        `Kiểu gen ${child}: ${ft(genotypeP(model, child))} số con lai (${fmt.int(same)} ô trên bảng).`,
+        `Kiểu gene ${child}: ${ft(genotypeP(model, child))} số con lai (${fmt.int(same)} ô trên bảng).`,
         `Genotype ${child}: ${ft(genotypeP(model, child))} of the offspring (${fmt.int(same)} cell(s) on the square).`,
       ),
       both(
@@ -210,7 +210,7 @@ function classCard(
       `Tỉ lệ: ${fmt.int(cls.ratio)} trong ${model.ratioText}.`,
       `Ratio: ${fmt.int(cls.ratio)} of ${model.ratioText}.`,
     ),
-    both(`Kiểu gen: ${genotypes}.`, `Genotypes: ${genotypes}.`),
+    both(`Kiểu gene: ${genotypes}.`, `Genotypes: ${genotypes}.`),
   ];
   const count = field?.counts[index];
   if (field && count !== undefined) {

@@ -248,14 +248,16 @@ export function HalogenBottom() {
   const x = useMemo(() => HALOGEN_ROWS.map((r) => r.z), []);
   const series = useMemo(() => [{ label: Lz(p.label), y: HALOGEN_ROWS.map(p.value) }], [Lz, p]);
   return (
-    <XYChart
-      x={x}
-      series={series}
-      xLabel="Z"
-      yLabel={typeof p.short === 'string' ? p.short : Lz(p.short)}
-      yUnit={p.unit}
-      marker={z}
-      csvName={property}
-    />
+    <div className="gas-bottom gas-bottom--single hal-chart">
+      <XYChart
+        x={x}
+        series={series}
+        xLabel="Z"
+        yLabel={typeof p.short === 'string' ? p.short : Lz(p.short)}
+        yUnit={p.unit}
+        marker={z}
+        csvName={property}
+      />
+    </div>
   );
 }

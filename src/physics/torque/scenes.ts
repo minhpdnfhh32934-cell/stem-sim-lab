@@ -156,8 +156,12 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       line(ctx, cam, at.x, at.y + 1.2 * block3(w.m), at.x, row, c.faint, 1, [4, 4]);
       line(ctx, cam, 0, row, at.x, row, c.muted, 1.5);
       const name = `d_${w.label}${th === 0 ? '' : ' cos θ'}`;
-      const left = w.d < 0;
-      text(ctx, cam, 0, row, name, c.muted, left ? 'right' : 'left', { x: left ? -5 : 5, y: -3 });
+      // Over the middle of its own arm; on an arm shorter than its name, outwards from the pivot.
+      const side = Math.sign(w.d);
+      if ((Math.abs(at.x) * cam.scale) / 2 > (th === 0 ? 14 : 32))
+        text(ctx, cam, at.x / 2, row, name, c.muted, 'center', { x: 0, y: -6 });
+      else
+        text(ctx, cam, 0, row, name, c.muted, side < 0 ? 'right' : 'left', { x: 5 * side, y: -6 });
     }
     // The end that rests on the ground is held up by it: without this push the moments would differ.
     if (down) {
@@ -221,13 +225,29 @@ function solve(p: Params, locale: Locale): Solution {
     },
   ];
   const answers: Answer[] = [
-    { id: 'M1', label: L('Moment của vật 1', 'Moment of weight 1'), value: M1, unit: 'N*m' },
-    { id: 'M2', label: L('Moment của vật 2', 'Moment of weight 2'), value: M2, unit: 'N*m' },
+    {
+      id: 'M1',
+      label: L(
+        'Moment của vật 1 lúc thả (thanh nằm ngang)',
+        'Moment of weight 1 at release (beam level)',
+      ),
+      value: M1,
+      unit: 'N*m',
+    },
+    {
+      id: 'M2',
+      label: L(
+        'Moment của vật 2 lúc thả (thanh nằm ngang)',
+        'Moment of weight 2 at release (beam level)',
+      ),
+      value: M2,
+      unit: 'N*m',
+    },
     {
       id: 'Mnet',
       label: L(
-        'Moment tổng hợp (dương: bên trái nặng hơn)',
-        'Net moment (positive: left side heavier)',
+        'Moment tổng hợp lúc thả (dương: bên trái nặng hơn)',
+        'Net moment at release (positive: left side heavier)',
       ),
       value: net,
       unit: 'N*m',

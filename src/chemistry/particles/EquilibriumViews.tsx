@@ -382,8 +382,8 @@ export function EquilibriumPanel() {
       <p className="small muted">
         {Lz(
           L(
-            'Đổi thông số sẽ chạy lại từ đầu. Đơn vị của k tùy bậc phản ứng (M⁻ⁿ·s⁻¹).',
-            'Changing a parameter restarts the run. Units of k depend on the order (M⁻ⁿ·s⁻¹).',
+            'Đổi thông số sẽ chạy lại từ đầu. Đơn vị của k tùy bậc phản ứng: M¹⁻ⁿ·s⁻¹, với n là bậc phản ứng.',
+            'Changing a parameter restarts the run. Units of k depend on the order: M¹⁻ⁿ·s⁻¹, where n is the reaction order.',
           ),
         )}
       </p>

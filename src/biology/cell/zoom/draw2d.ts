@@ -5,6 +5,7 @@
  * rest is illustration, as in 3D. Colours are theme tokens.
  */
 import type { DrawContext } from '@/ui/canvas/useCanvas';
+import { drawSideNames, layoutSideNames, pictureArea, type SideName } from '../../sideNames';
 import { RADIUS, RISE, TWIST } from '../../central/dogma3d/bdna';
 import { ROLES } from '../../view3d/palette';
 import {
@@ -116,7 +117,8 @@ export const helixX = (i: number): number => -HELIX_LENGTH_NM / 2 + i * RISE;
 export const ANCHOR_2D: Record<ZoomLevel, Partial<Record<ZoomPart, V>>> = {
   cell: {
     membrane: [0, DRAWN.cellNm / 2],
-    nucleus: [0, SIZE.nucleusNm / 2],
+    // Its left side: no mitochondrion between it and the names.
+    nucleus: [-SIZE.nucleusNm / 2, 0],
     mitochondrion: [MITO_2D[0]?.x ?? 0, MITO_2D[0]?.y ?? 0],
   },
   nucleus: {
@@ -352,7 +354,8 @@ export interface Drawn2D {
 
 /**
  * Draws level `index`: the picture, the next level's spot (dashed accent ring), the part names
- * (`names`, or null: none) and the scale bar with its text.
+ * (`names`, or null: none) and the scale bar with its text. The names stand beside the picture,
+ * each with a line to its part; a picture as wide as the canvas has them at the parts.
  */
 export function drawZoom(
   d: DrawContext,
@@ -379,16 +382,22 @@ export function drawZoom(
     ctx.setLineDash([]);
   }
 
+  const named = LEVEL_PARTS[info.id].flatMap((part): SideName[] => {
+    const at = ANCHOR_2D[info.id][part];
+    const text = names?.[part];
+    return at && text ? [{ text, x: p.X(at[0]), y: p.Y(at[1]) }] : [];
+  });
+  const top = p.Y(mid) - (h * s) / 2;
+  const placed = layoutSideNames(d, named, pictureArea(d, TOP - 8, BOTTOM - 8), [
+    { left: (width - w * s) / 2, right: (width + w * s) / 2, top, bottom: top + h * s },
+  ]);
+  const beside = placed.length === named.length;
+  if (beside) drawSideNames(d, named, placed);
   const k = Number(css('--font-scale')) || 1;
   ctx.font = `${String(13 * k)}px ${css('--font-sans') || 'sans-serif'}`;
   ctx.textBaseline = 'middle';
-  if (names)
-    for (const part of LEVEL_PARTS[info.id]) {
-      const at = ANCHOR_2D[info.id][part];
-      const text = names[part];
-      if (!at || !text) continue;
-      const x = p.X(at[0]);
-      const y = p.Y(at[1]);
+  if (!beside)
+    for (const { text, x, y } of named) {
       ctx.fillStyle = css('--text');
       ctx.beginPath();
       ctx.arc(x, y, 2.5, 0, 2 * Math.PI);

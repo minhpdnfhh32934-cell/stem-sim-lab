@@ -41,7 +41,8 @@ export function buildMagneticScene(
     half: HALF,
     rows: 3,
     color: kit.color('--chart-2'),
-    radius: 0.022,
+    // The heads grow with it: about 10 px wide on the stage, still thinner than the wire.
+    radius: 0.04,
     name: 'mag-field',
   });
   // At the tip of the top right field line, away from the wire and the force.

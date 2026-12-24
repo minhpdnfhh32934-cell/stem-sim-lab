@@ -79,13 +79,16 @@ function PropertiesView() {
     ({ ctx, width, height, css }) => {
       // Boiling points of Bảng 8.1 as bars, 0 °C marked.
       const left = 150;
-      const top = 20;
+      const top = 40;
       const rowH = Math.min(34, (height - top - 30) / AMINE_TABLE.length);
       const lo = -20;
       const hi = 200;
       const w = width - left - 60;
       const X = (t: number) => left + ((t - lo) / (hi - lo)) * w;
       ctx.font = '13px system-ui, sans-serif';
+      ctx.fillStyle = css('--text');
+      ctx.textAlign = 'left';
+      ctx.fillText(Lz(L('Nhiệt độ sôi (Bảng 8.1)', 'Boiling points (Table 8.1)')), left, 16);
       AMINE_TABLE.forEach((a, i) => {
         const y = top + i * rowH;
         ctx.fillStyle = css('--text');
@@ -98,7 +101,12 @@ function PropertiesView() {
         ctx.fillStyle = css('--text');
         // A value below 0 °C is written right of the zero line, clear of the name column.
         ctx.textAlign = 'left';
-        ctx.fillText(`${formatNumber(locale, a.bp_C)} °C`, Math.max(x0, x1) + 6, y + rowH / 2 + 4);
+        const kind = a.name === 'aniline' ? Lz(L(' · amine thơm', ' · aromatic amine')) : '';
+        ctx.fillText(
+          `${formatNumber(locale, a.bp_C)} °C${kind}`,
+          Math.max(x0, x1) + 6,
+          y + rowH / 2 + 4,
+        );
       });
       ctx.strokeStyle = css('--text-muted');
       ctx.beginPath();

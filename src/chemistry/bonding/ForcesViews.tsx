@@ -154,7 +154,9 @@ export function ForcesBottom() {
             <th scope="col" className="num">
               {Lz(L('Nhiệt độ sôi', 'Boiling point'))} ({unitText(unit)})
             </th>
-            <th scope="col">{Lz(L('Nguồn ghi', 'As given'))}</th>
+            <th scope="col" className="num">
+              {Lz(L('Nguồn ghi', 'As given'))}
+            </th>
             <th scope="col">{Lz(L('Nguồn', 'Source'))}</th>
           </tr>
         </thead>

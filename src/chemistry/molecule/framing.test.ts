@@ -75,3 +75,14 @@ describe('the opening view of a molecule', () => {
     expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(200);
   });
 });
+
+it('a bent three-atom molecule shows its V nearly unforeshortened (H₂O)', () => {
+  const m = mol('h2o');
+  // Lone pairs hidden, as the polarity lesson opens.
+  const view = openingView(m, false);
+  const turn = standing(m);
+  const [o, a, b] = m.atoms.map((x) => new THREE.Vector3(...x.xyz).applyQuaternion(turn));
+  const flat = (p: THREE.Vector3) => p.clone().sub(o!).projectOnPlane(view);
+  expect((flat(a!).angleTo(flat(b!)) * 180) / Math.PI).toBeGreaterThan(95);
+  expect((flat(a!).angleTo(flat(b!)) * 180) / Math.PI).toBeLessThan(115);
+});

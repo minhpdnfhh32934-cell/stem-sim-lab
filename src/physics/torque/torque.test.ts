@@ -128,6 +128,27 @@ describe('moments and the balance of a rigid body (VL10 Bài 21)', () => {
     expect(resting).toContain('1,798 N·m, nên M₁ + M');
   });
 
+  it('names each lever arm over the middle of its own arm, clear of the line', () => {
+    for (const th of [0, -THETA_MAX]) {
+      const { marks, texts, cam } = drawn(torqueBalance, base, Float64Array.from([th, 0, 0, 0]));
+      const pivot = cam.toScreen(0, 0).sx;
+      const arms = marks.filter((m) => m.op === 'stroke' && m.color === 'muted' && m.y0 === m.y1);
+      for (const [arm, side] of [
+        [arms.find((m) => m.x1 === pivot), -1],
+        [arms.find((m) => m.x0 === pivot), 1],
+      ] as const) {
+        const name = texts.filter(
+          (t) =>
+            t.color === 'muted' && t.y1 < (arm?.y0 ?? 0) + 1 && Math.sign(t.x0 - pivot) === side,
+        );
+        const over = name.filter((t) => t.y0 > (arm?.y0 ?? 0) - 30);
+        const [x0, x1] = [Math.min(...over.map((t) => t.x0)), Math.max(...over.map((t) => t.x1))];
+        expect((x0 + x1) / 2).toBeCloseTo(((arm?.x0 ?? 0) + (arm?.x1 ?? 0)) / 2, 6);
+        expect(Math.max(...over.map((t) => t.y1))).toBeLessThan((arm?.y0 ?? 0) - 1);
+      }
+    }
+  });
+
   it('a newton metre is a moment, never converted to joules', () => {
     expect(() => convert(1, 'N*m', 'J')).toThrow();
     expect(convert(2, 'N·m', 'N*m')).toBe(2);

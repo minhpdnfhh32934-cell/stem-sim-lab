@@ -184,7 +184,7 @@ test('Hardy–Weinberg 3D: the habitat follows the model through the generations
   const at = await settled(page, fp as Vec3);
   await page.mouse.click(at[0], at[1]);
   const card = view.locator('.hw3d__card');
-  await expect(card).toContainText('Cá thể kiểu gen');
+  await expect(card).toContainText('Cá thể kiểu gene');
   await expect(card).toContainText('Thế hệ 3:');
   await card.getByRole('button', { name: 'Bỏ chọn' }).click();
   await expect(card).toHaveCount(0);
@@ -206,7 +206,7 @@ test('Hardy–Weinberg 3D: the habitat follows the model through the generations
   s = await state(page);
   const pool = await settled(page, s?.poolPoint ?? [0, 0, 0]);
   await page.mouse.click(pool[0], pool[1] + 4);
-  await expect(card).toContainText('Vốn gen — thế hệ 1');
+  await expect(card).toContainText('Vốn gene — thế hệ 1');
   await expect(card).toContainText(vi(2 * sample.AA + sample.Aa));
 
   // The 3D/2D switch keeps the 2D page (chart and table).

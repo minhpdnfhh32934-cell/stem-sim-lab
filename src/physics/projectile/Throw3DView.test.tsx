@@ -744,7 +744,7 @@ describe('Throw3DView resolved reduced motion', () => {
             : `Trượt: ${expectedKind === 'short' ? 'ngắn' : 'dài'} ${formatNumber(
                 'vi',
                 Math.abs(analysis.signedMiss) * 100,
-                { maximumFractionDigits: 1 },
+                { maximumSignificantDigits: 3 },
               )} cm`;
         expect(screen.getByTestId('basket-result')).toHaveTextContent(expectedText);
         view.unmount();
@@ -784,7 +784,7 @@ describe('Throw3DView resolved reduced motion', () => {
         useSimStore.setState({ tick: 1 });
       });
       const expectedText = `Trượt: ngắn ${formatNumber('vi', Math.abs(analysis.signedMiss) * 100, {
-        maximumFractionDigits: 1,
+        maximumSignificantDigits: 3,
       })} cm`;
       expect(screen.getByTestId('basket-result')).toHaveTextContent(expectedText);
     },

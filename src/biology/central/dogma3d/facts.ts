@@ -1,5 +1,5 @@
 /**
- * Words of the 3D view of "ADN → mARN → Protein" that carry the model's values (pure): the
+ * Words of the 3D view of "DNA → mRNA → Protein" that carry the model's values (pure): the
  * caption of a moment, the chips, the picture's description and the picked part's card. Every
  * base, position, codon, anticodon and amino acid comes from the lesson's model; `fmt` writes
  * whole numbers for the learner's locale (positions are 1-based, as on the 2D page).
@@ -42,25 +42,25 @@ export function momentCaption(m: DogmaModel3D, mo: DogmaMoment, fmt: Fmt): Local
     const k = mo.made;
     if (k === 0)
       return both(
-        'ARN pôlimeraza tháo xoắn đoạn ADN đầu tiên và bắt đầu đọc mạch khuôn theo chiều 3′→5′.',
+        'RNA polymerase tháo xoắn đoạn DNA đầu tiên và bắt đầu đọc mạch khuôn theo chiều 3′→5′.',
         'RNA polymerase unwinds the first stretch of DNA and starts reading the template strand 3′→5′.',
       );
     const j = k - 1;
     const rna = m.mrna[j] ?? '';
     const tpl = m.template[j] ?? '';
     return both(
-      `mARN dài ${fmt(k)}/${fmt(n)} nuclêôtit (5′→3′). Nuclêôtit vừa lắp: ${rna}, bắt cặp với ${tpl} của mạch khuôn.`,
+      `mRNA dài ${fmt(k)}/${fmt(n)} nucleotide (5′→3′). Nucleotide vừa lắp: ${rna}, bắt cặp với ${tpl} của mạch khuôn.`,
       `mRNA ${fmt(k)}/${fmt(n)} nucleotides long (5′→3′). Last nucleotide added: ${rna}, paired with ${tpl} on the template strand.`,
     );
   }
   if (mo.phase === 'release') {
     return m.t.codons.length
       ? both(
-          `Phiên mã xong: mARN ${fmt(n)} nuclêôtit rời mạch khuôn, ADN xoắn lại.`,
+          `Phiên mã xong: mRNA ${fmt(n)} nucleotide rời mạch khuôn, DNA xoắn lại.`,
           `Transcription done: the ${fmt(n)}-nucleotide mRNA leaves the template, the DNA winds up again.`,
         )
       : both(
-          `Phiên mã xong: mARN ${fmt(n)} nuclêôtit. mARN không có bộ ba mở đầu AUG nên không dịch mã.`,
+          `Phiên mã xong: mRNA ${fmt(n)} nucleotide. mRNA không có bộ ba mở đầu AUG nên không dịch mã.`,
           `Transcription done: ${fmt(n)}-nucleotide mRNA. It has no AUG start codon, so there is no translation.`,
         );
   }
@@ -73,17 +73,17 @@ export function momentCaption(m: DogmaModel3D, mo: DogmaMoment, fmt: Fmt): Local
   );
   if (releasing(m, mo))
     return both(
-      `${at.vi}${c.codon} là bộ ba kết thúc — không có tARN nào đến, chuỗi pôlipeptit được giải phóng.`,
+      `${at.vi}${c.codon} là bộ ba kết thúc — không có tRNA nào đến, chuỗi polypeptide được giải phóng.`,
       `${at.en}${c.codon} is a stop codon — no tRNA comes, the polypeptide is released.`,
     );
   const r = codonReading(c);
   const anti = anticodonOf(c) ?? '';
   const tail =
     mo.step === steps - 1 && m.t.stopIndex < 0
-      ? both(' Hết mARN mà chưa gặp bộ ba kết thúc.', ' The mRNA ends before any stop codon.')
+      ? both(' Hết mRNA mà chưa gặp bộ ba kết thúc.', ' The mRNA ends before any stop codon.')
       : L('', '');
   return both(
-    `${at.vi}${r.vi}, tARN mang bộ ba đối mã ${anti}.${tail.vi}`,
+    `${at.vi}${r.vi}, tRNA mang bộ ba đối mã ${anti}.${tail.vi}`,
     `${at.en}${r.en}, tRNA with anticodon ${anti}.${tail.en}`,
   );
 }
@@ -92,18 +92,18 @@ export function momentCaption(m: DogmaModel3D, mo: DogmaMoment, fmt: Fmt): Local
 export function countsChip(m: DogmaModel3D, mo: DogmaMoment, fmt: Fmt): LocalizedText {
   if (mo.phase !== 'translation')
     return both(
-      `mARN: ${fmt(mo.made)}/${fmt(m.mrna.length)} nuclêôtit`,
+      `mRNA: ${fmt(mo.made)}/${fmt(m.mrna.length)} nucleotide`,
       `mRNA: ${fmt(mo.made)}/${fmt(m.mrna.length)} nucleotides`,
     );
   const k = chainAt(m, mo).length;
-  return both(`Chuỗi pôlipeptit: ${fmt(k)} axit amin`, `Polypeptide: ${fmt(k)} amino acids`);
+  return both(`Chuỗi polypeptide: ${fmt(k)} amino acid`, `Polypeptide: ${fmt(k)} amino acids`);
 }
 
 /** The picture's description for screen readers. */
 export function pictureLabel(m: DogmaModel3D, mo: DogmaMoment, fmt: Fmt): LocalizedText {
   const c = momentCaption(m, mo, fmt);
   return both(
-    `Chuỗi xoắn kép ADN ${fmt(m.coding.length)} cặp nuclêôtit. ${c.vi}`,
+    `Chuỗi xoắn kép DNA ${fmt(m.coding.length)} cặp nucleotide. ${c.vi}`,
     `DNA double helix of ${fmt(m.coding.length)} base pairs. ${c.en}`,
   );
 }
@@ -113,18 +113,18 @@ export interface PartCard {
   lines: LocalizedText[];
 }
 
-/** "Bộ ba thứ 1 trên mARN: AUG → Met (Methionine) · bộ ba đối mã của tARN: UAC." */
+/** "Bộ ba thứ 1 trên mRNA: AUG → Met (Methionine) · bộ ba đối mã của tRNA: UAC." */
 function codonLine(c: Codon, fmt: Fmt): LocalizedText {
   const r = codonReading(c);
   const anti = anticodonOf(c);
   const n = fmt(c.index + 1);
   return anti
     ? both(
-        `Bộ ba thứ ${n} trên mARN: ${r.vi} · bộ ba đối mã của tARN: ${anti}.`,
+        `Bộ ba thứ ${n} trên mRNA: ${r.vi} · bộ ba đối mã của tRNA: ${anti}.`,
         `Codon ${n} on the mRNA: ${r.en} · tRNA anticodon: ${anti}.`,
       )
     : both(
-        `Bộ ba thứ ${n} trên mARN: ${r.vi} · không có tARN nào mang bộ ba đối mã cho bộ ba này.`,
+        `Bộ ba thứ ${n} trên mRNA: ${r.vi} · không có tRNA nào mang bộ ba đối mã cho bộ ba này.`,
         `Codon ${n} on the mRNA: ${r.en} · no tRNA has an anticodon for it.`,
       );
 }
@@ -132,7 +132,7 @@ function codonLine(c: Codon, fmt: Fmt): LocalizedText {
 const outsideFrame = (m: DogmaModel3D, i: number): LocalizedText => {
   if (m.t.start < 0)
     return both(
-      'mARN không có bộ ba mở đầu AUG: không có khung đọc.',
+      'mRNA không có bộ ba mở đầu AUG: không có khung đọc.',
       'The mRNA has no AUG start codon: no reading frame.',
     );
   return i < m.t.start
@@ -166,7 +166,7 @@ export function selectionCard(m: DogmaModel3D, sel: DogmaSelection, fmt: Fmt): P
         title: both(`${name.vi} (${base})`, `${name.en} (${base})`),
         lines: [
           both(
-            `${strand.vi} · cặp nuclêôtit thứ ${fmt(i + 1)} (đếm từ đầu 5′ của mạch bổ sung).`,
+            `${strand.vi} · cặp nucleotide thứ ${fmt(i + 1)} (đếm từ đầu 5′ của mạch bổ sung).`,
             `${strand.en} · base pair ${fmt(i + 1)} (counted from the 5′ end of the coding strand).`,
           ),
           both(
@@ -174,7 +174,7 @@ export function selectionCard(m: DogmaModel3D, sel: DogmaSelection, fmt: Fmt): P
             `Pairs with ${partner} (${pname.en}) on the ${other.en.toLowerCase()}.`,
           ),
           both(
-            `Nuclêôtit tương ứng trên mARN: ${m.mrna[i] ?? ''}.`,
+            `Nucleotide tương ứng trên mRNA: ${m.mrna[i] ?? ''}.`,
             `Matching mRNA nucleotide: ${m.mrna[i] ?? ''}.`,
           ),
           c ? codonLine(c, fmt) : outsideFrame(m, i),
@@ -188,10 +188,10 @@ export function selectionCard(m: DogmaModel3D, sel: DogmaSelection, fmt: Fmt): P
       const name = baseName(b);
       const c = codonAt(m, i);
       return {
-        title: both(`${name.vi} (${b}) trên mARN`, `${name.en} (${b}) on the mRNA`),
+        title: both(`${name.vi} (${b}) trên mRNA`, `${name.en} (${b}) on the mRNA`),
         lines: [
           both(
-            `Vị trí ${fmt(i + 1)} trên mARN (5′→3′); bắt cặp với ${m.template[i] ?? ''} của mạch khuôn khi phiên mã.`,
+            `Vị trí ${fmt(i + 1)} trên mRNA (5′→3′); bắt cặp với ${m.template[i] ?? ''} của mạch khuôn khi phiên mã.`,
             `Position ${fmt(i + 1)} on the mRNA (5′→3′); paired with ${m.template[i] ?? ''} on the template strand during transcription.`,
           ),
           c ? codonLine(c, fmt) : outsideFrame(m, i),
@@ -207,18 +207,18 @@ export function selectionCard(m: DogmaModel3D, sel: DogmaSelection, fmt: Fmt): P
         title: both(`Bộ ba ${c.codon}`, `Codon ${c.codon}`),
         lines: [
           both(
-            `Bộ ba thứ ${fmt(c.index + 1)} của khung đọc, vị trí ${fmt(c.pos + 1)}–${fmt(c.pos + 3)} trên mARN.`,
+            `Bộ ba thứ ${fmt(c.index + 1)} của khung đọc, vị trí ${fmt(c.pos + 1)}–${fmt(c.pos + 3)} trên mRNA.`,
             `Codon ${fmt(c.index + 1)} of the reading frame, positions ${fmt(c.pos + 1)}–${fmt(c.pos + 3)} on the mRNA.`,
           ),
           anti
-            ? both(`Bộ ba đối mã trên tARN: ${anti}.`, `tRNA anticodon: ${anti}.`)
+            ? both(`Bộ ba đối mã trên tRNA: ${anti}.`, `tRNA anticodon: ${anti}.`)
             : both(
-                'Bộ ba kết thúc: không có tARN nào mang bộ ba đối mã tương ứng; chuỗi pôlipeptit được giải phóng.',
+                'Bộ ba kết thúc: không có tRNA nào mang bộ ba đối mã tương ứng; chuỗi polypeptide được giải phóng.',
                 'Stop codon: no tRNA has a matching anticodon; the polypeptide is released.',
               ),
           aa
-            ? both(`Axit amin: ${aa.three} (${aa.name}).`, `Amino acid: ${aa.three} (${aa.name}).`)
-            : both('Không mã hóa axit amin.', 'Codes for no amino acid.'),
+            ? both(`Amino acid: ${aa.three} (${aa.name}).`, `Amino acid: ${aa.three} (${aa.name}).`)
+            : both('Không mã hóa amino acid.', 'Codes for no amino acid.'),
         ],
       };
     }
@@ -231,7 +231,7 @@ export function selectionCard(m: DogmaModel3D, sel: DogmaSelection, fmt: Fmt): P
         title: both(`${aa.three} (${aa.name})`, `${aa.three} (${aa.name})`),
         lines: [
           both(
-            `Axit amin thứ ${fmt(k)} của chuỗi pôlipeptit.`,
+            `Amino acid thứ ${fmt(k)} của chuỗi polypeptide.`,
             `Amino acid ${fmt(k)} of the polypeptide.`,
           ),
           codonLine(c, fmt),

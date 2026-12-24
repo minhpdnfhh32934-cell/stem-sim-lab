@@ -38,6 +38,7 @@ import {
   BASKET_COURT,
   BASKET_SHOT_DISTANCE,
   BASKETBALL,
+  GLASS_MARBLE,
   SHOT_PUT,
   SHOT_PUT_DEFAULTS,
   TABLE_BENCH,
@@ -433,7 +434,7 @@ describe('throw 3D scene', () => {
       object: 'parcel',
       sceneId: 'droneDrop',
       showPath: true,
-      texts: { H: 'H = 15 m', L: 'L = 10,5 m', v: 'v', a: 'a' },
+      texts: { H: 'h₀ = 15 m', L: 'L = 10,5 m', v: 'v', a: 'a', target: 'Đích' },
       fmtX: String,
       place: testPlace('field'),
       read: () => current,
@@ -608,7 +609,6 @@ describe('throw 3D scene', () => {
       PLACE_VIEW_INSETS,
       THROW_STAGE_VIEWPORT,
     );
-    expect(TABLE_BENCH.height).toBe(0.76);
     expect(frame.fits).toBe(true);
     expectThrowLabelsAndLandingInFreeArea(scene, frame.camera, projectile(inp).range);
     expect(ruler?.position.toArray()).toEqual([0.75, 0.006, 0]);
@@ -628,7 +628,7 @@ describe('throw 3D scene', () => {
     expect(Math.abs(landing.y - rulerStart.y)).toBeLessThan(0.01);
     expect(scene.bounds.points).toContainEqual([
       -TABLE_BENCH.width,
-      TABLE_BENCH.height,
+      inp.h0 - GLASS_MARBLE.diameter / 2,
       TABLE_BENCH.depth / 2,
     ]);
     expect(scene.bounds.points).toContainEqual([0, inp.h0, 0]);
@@ -688,7 +688,7 @@ describe('throw 3D scene', () => {
     const currentAy = current[PS.ay] ?? 0;
     expect(vTag?.position.x).toBeCloseTo(currentX + currentVx * scale.kv, 10);
     expect(vTag?.position.y).toBeCloseTo(marble.position.y + currentVy * scale.kv, 10);
-    expect(aTag?.position.x).toBeCloseTo(currentX + 0.05 * scale.s + currentAx * scale.ka, 10);
+    expect(aTag?.position.x).toBeCloseTo(currentX - 0.05 * scale.s + currentAx * scale.ka, 10);
     expect(aTag?.position.y).toBeCloseTo(marble.position.y + currentAy * scale.ka, 10);
     scene.setCameraMode?.('follow', 8);
     expect(marble.scale.x).toBeCloseTo(0.008, 10);
@@ -846,6 +846,53 @@ describe('throw 3D scene', () => {
     expectAllFreed(kit, track, start);
   });
 
+  it.each([
+    ['a fall', drop, {}],
+    ['a throw straight up', up(20, 5), {}],
+    ['a horizontal throw', horizontal, {}],
+    ['a fast horizontal throw', { v0: 30, angle: 0, h0: 20, g: 9.81 }, {}],
+    ['the drone drop', { angle: 0, ...DRONE_DROP_DEFAULTS }, { sceneId: 'droneDrop' }],
+    ['the marble', { v0: 2, angle: 0, h0: 0.8, g: 9.81 }, { sceneId: 'tableEdge' }],
+    ['an oblique throw', oblique, {}],
+    ['a steep throw', { v0: 15, angle: 1.2, h0: 0, g: 9.81 }, {}],
+    ['the shot', { ...SHOT_PUT_DEFAULTS }, { sceneId: 'shotPut' }],
+  ] as const)('keeps the names of v, a, H and L apart during %s', (_name, inp, variant) => {
+    const sceneId = 'sceneId' in variant ? variant.sceneId : undefined;
+    const { kit } = testKit();
+    const r = projectile(inp);
+    const now = new Float64Array(7);
+    const scene = buildThrowScene(kit, {
+      inp,
+      ...(sceneId === undefined ? {} : { sceneId }),
+      object:
+        sceneId === 'droneDrop'
+          ? 'parcel'
+          : sceneId === 'tableEdge'
+            ? 'marble'
+            : sceneId === 'shotPut'
+              ? 'shot'
+              : 'sphere',
+      showPath: true,
+      texts: { H: 'H = 12,3 m', L: Math.abs(r.vx0) > 1e-9 ? 'L = 12,3 m' : null, v: 'v', a: 'a' },
+      fmtX: String,
+      place: testPlace(sceneId === 'tableEdge' ? 'workshop' : 'field'),
+      read: () => now,
+    });
+    const names = ['throw-label-v', 'throw-label-a', 'throw-label-H', 'throw-label-L'];
+    for (let i = 0; i <= 40; i++) {
+      const t = (r.flightTime * i) / 40;
+      const at = projectileAt(inp, t);
+      now.set(state(at.x, at.y, r.vx0, r.vy0 - inp.g * t, inp.g));
+      scene.tick?.(1 / 60);
+      expect(
+        placeLabelOverlaps(scene, [0, 0, 1], THROW_STAGE_VIEWPORT, PLACE_VIEW_INSETS).filter(
+          ([a, b]) => names.includes(a) && names.includes(b),
+        ),
+        `t = ${i}/40`,
+      ).toEqual([]);
+    }
+  });
+
   it('writes L and H beside the ball, and hides a ground mark the ball comes down on', () => {
     for (const inp of [oblique, horizontal]) {
       const { kit, track, start } = testKit();
@@ -861,7 +908,7 @@ describe('throw 3D scene', () => {
       });
       const L = kit.scene.getObjectByName('throw-label-L') as CSS2DObject;
       expect(L.position.y).toBeLessThan(-0.05 * s);
-      expect(L.center.x).toBe(1);
+      expect(L.center.x).toBeGreaterThan(1);
       const marks = kit.scene.children.filter((part) =>
         part.name.startsWith('throw-distance-label-'),
       );

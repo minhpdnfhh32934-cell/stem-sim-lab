@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useT } from '@/app/i18n';
+import { formatNumber, useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
@@ -30,10 +30,8 @@ export function PhaseChart({ graph }: { graph: GraphDef }) {
   const scrubTime = useSimStore((s) => s.scrubTime);
   const ref = useRef<HTMLCanvasElement>(null);
   const [now, setNow] = useState<[number, number][] | null>(null);
-  const nf = new Intl.NumberFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
-    maximumSignificantDigits: 4,
-  });
-  const fmt = (v: number) => nf.format(Math.abs(v) < 1e-12 ? 0 : v);
+  const fmt = (v: number) =>
+    formatNumber(locale, Math.abs(v) < 1e-12 ? 0 : v, { maximumSignificantDigits: 4 });
   const xLabel = graph.x ? L(graph.x.label) : '';
 
   const draw = () => {

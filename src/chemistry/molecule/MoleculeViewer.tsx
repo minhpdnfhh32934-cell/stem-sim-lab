@@ -394,7 +394,9 @@ export function MoleculeViewer(props: Props) {
     const points = subjectPoints(molecule, { lonePairs: showLp, dipole });
     const shown = `${showLp ? 'lp' : ''}${dipole ? 'dip' : ''}`;
     viewer.fit = (turned) => {
-      const view = turned ? camera.position.clone().sub(controls.target) : openingView(molecule);
+      const view = turned
+        ? camera.position.clone().sub(controls.target)
+        : openingView(molecule, showLp);
       const f = frameBetweenChips(camera, host, points, view);
       controls.minDistance = f.distance * 0.3;
       controls.maxDistance = f.distance * 4;

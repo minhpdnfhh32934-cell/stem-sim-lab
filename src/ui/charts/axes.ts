@@ -37,8 +37,40 @@ export function yTickSpace(plotHeight: number): number {
  */
 export const X_AXIS_SIZE = { size: 32, labelSize: 20, gap: 4 } as const;
 
-/** While no pointer is on the plot, its live legend reads the values at `x`, not a row of dashes. */
+const pointed = (u: uPlotType) => (u.cursor.left ?? -1) >= 0;
+
+/**
+ * While no pointer is on the plot, its live legend reads the values at `x`, not a row of dashes;
+ * without an `x` it reads none (never those of a moment that is no longer marked).
+ */
 export function restLegend(u: uPlotType, x: number | null | undefined): void {
-  if (x === null || x === undefined || (u.cursor.left ?? -1) >= 0) return;
-  if (u.data[0].length > 0) u.setLegend({ idx: u.valToIdx(x) }, false);
+  if (pointed(u)) return;
+  if (x === null || x === undefined) {
+    if (((u.legend as uPlotType.Legend | undefined)?.idx ?? null) !== null)
+      // uPlot takes null (it sends it itself when the pointer leaves); its types do not say so.
+      u.setLegend({ idx: null as unknown as number }, false);
+  } else if (u.data[0].length > 0) u.setLegend({ idx: u.valToIdx(x) }, false);
+}
+
+/**
+ * What the legend writes for series `i`: the sample under the pointer or, at rest, what the drawn
+ * line passes at the marked `x` (between two samples, as the stage counts it).
+ */
+export function legendValue(
+  u: uPlotType,
+  v: number | null,
+  i: number,
+  x: number | null | undefined,
+): number | null {
+  if (v === null || x === null || x === undefined || pointed(u)) return v;
+  const xs = u.data[0];
+  const at = u.valToIdx(x);
+  const near = xs[at];
+  if (near === undefined || near === x) return v;
+  const next = at + (x > near ? 1 : -1);
+  const other = xs[next];
+  if (other === undefined) return v;
+  if (i === 0) return x;
+  const w = u.data[i]?.[next];
+  return typeof w === 'number' ? v + ((w - v) * (x - near)) / (other - near) : v;
 }

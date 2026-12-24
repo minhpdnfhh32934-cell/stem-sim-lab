@@ -87,7 +87,7 @@ describe('what the stage of the force lessons names', () => {
     await draw(stringTension, { strings: 2 });
     const [weight, lower] = arrows();
     expect(weight).toMatchObject({ name: 'P', x: 0, y: -HANG.depth - HANG.drop, color: 'force' });
-    expect(lower).toMatchObject({ x: 0, y: -HANG.depth, color: 'acceleration' });
+    expect(lower).toMatchObject({ x: 0, y: -HANG.depth, color: 'force' });
     expect(lower?.dy).toBe(weight?.dy);
     // Its arrow stays on the lower string, which ends on top of the lamp.
     expect(-(lower?.dy ?? 0)).toBeLessThan(HANG.drop - HANG.lamp * 0.4);
@@ -203,6 +203,8 @@ describe('what the stage of the force lessons names', () => {
     expect(note()).toBe(0);
     await draw(newtonThirdLaw, {}, 2);
     expect(note()).toBe(1);
-    expect(arrows().find(({ name }) => name === 'F_ms')?.color).toBe('acceleration');
+    // Named below its cart, not at the arrow's tip.
+    const friction = vi.mocked(pen.text).mock.calls.filter((call) => call[4].startsWith('F_ms'));
+    expect(friction.map((call) => call[5])).toEqual(['acceleration', 'acceleration']);
   });
 });

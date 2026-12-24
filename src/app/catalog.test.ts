@@ -50,4 +50,11 @@ describe('normalizeForSearch()', () => {
     expect(normalizeForSearch('ĐỘNG HỌC')).toBe('dong hoc');
     expect(normalizeForSearch('  Rơi tự do ')).toBe('roi tu do');
   });
+
+  it('finds a lesson by the older Vietnamese names of DNA and RNA', () => {
+    const title = normalizeForSearch('DNA → mRNA → Protein');
+    for (const q of ['ADN', 'adn', 'mARN', 'ARN → Protein', 'DNA', 'ADN → mARN → Protein'])
+      expect(title, q).toContain(normalizeForSearch(q));
+    expect(normalizeForSearch('Arnold')).toBe('arnold');
+  });
 });

@@ -1,6 +1,7 @@
 import { Atom, ChevronRight } from 'lucide-react';
 import { useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
+import { useReactionStore } from '@/chemistry/reaction/store';
 import { Section } from '@/ui/Section';
 import { openLesson, useLessonsForTopic } from './lessons';
 
@@ -8,7 +9,14 @@ import { openLesson, useLessonsForTopic } from './lessons';
 export function TopicLessons({ topicId }: { topicId: string | null }) {
   const t = useT();
   const L = useLocalized();
-  const lessons = useLessonsForTopic(topicId);
+  // The reaction library holds many reactions: only the open one's lessons belong beside it.
+  const reaction = useReactionStore((s) => s.id);
+  const lessons = useLessonsForTopic(topicId).filter(
+    ({ binding }) =>
+      topicId !== 'reactionLibrary' ||
+      binding.kind !== 'chemistry' ||
+      binding.reaction === reaction,
+  );
   if (lessons.length === 0) return null;
   return (
     <Section title={t('studio.lessons.title')}>

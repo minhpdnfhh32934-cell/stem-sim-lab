@@ -86,28 +86,22 @@ function label(ctx: Ctx, value: string, x: number, y: number, withHalo = true): 
 /** Scenes write their captions in the top rows (offset y ≤ 72 px from the top edge). */
 export const CAPTION_ROWS = 80;
 
-export function drawGrid(
-  ctx: Ctx,
-  cam: Camera,
-  colors: ThemeColors,
-  locale: Locale,
-  /** The scene's vertical stretch (`PhysicsScene.yStretch`): y labels show unstretched metres. */
-  yStretch = 1,
-  /**
-   * Left edge of the y numbers in CSS px (StageCanvas: right of the tool palette, which would
-   * hide them at 4 px). Moved off the edge, they leave the top rows to scene captions.
-   */
-  labelLeft = 4,
-  /** What the numbers count; omitted: metres, written in cm or mm where a step is that small. */
-  axisUnit?: string,
-): void {
-  setLabelHalo(colors.stage);
+/** The grid's step in world units, or null so far from 0 that it is lost in rounding (NaN too). */
+function gridStep(cam: Camera): number | null {
   const v = cam.visible();
   const major = niceStep(cam.scale, 90);
-  const minor = major / 5;
-  // So far from 0 that a step is lost in rounding (a hand-edited file): the loops below would never end.
+  // A hand-edited file: the loops over the steps would never end.
   const far = Math.max(-v.xMin, v.xMax, -v.yMin, v.yMax);
-  if (!(far + minor / 2 > far)) return; // NaN too
+  return far + major / 10 > far ? major : null;
+}
+
+/** The grid's lines, under the scene. */
+export function drawGrid(ctx: Ctx, cam: Camera, colors: ThemeColors): void {
+  setLabelHalo(colors.stage);
+  const major = gridStep(cam);
+  if (major === null) return;
+  const v = cam.visible();
+  const minor = major / 5;
   ctx.save();
   ctx.lineWidth = 1;
   const lines = (step: number, color: string) => {
@@ -127,9 +121,40 @@ export function drawGrid(
   };
   if (minor * cam.scale > 12) lines(minor, colors.grid);
   lines(major, colors.gridMajor);
+  ctx.restore();
+}
 
-  // Axis labels, with their unit, along the bottom and left edges.
+/**
+ * The grid's numbers, with their unit, along the bottom and left edges: after the scene, so a
+ * picture that fills the stage (water, a table) never covers them.
+ */
+export function drawAxisNumbers(
+  ctx: Ctx,
+  cam: Camera,
+  colors: ThemeColors,
+  locale: Locale,
+  /** The scene's vertical stretch (`PhysicsScene.yStretch`): y labels show unstretched metres. */
+  yStretch = 1,
+  /**
+   * Left edge of the y numbers in CSS px (StageCanvas: right of the tool palette, which would
+   * hide them at 4 px). Moved off the edge, they leave the top rows to scene captions.
+   */
+  labelLeft = 4,
+  /** What the numbers count; omitted: metres, written in cm or mm where a step is that small. */
+  axisUnit?: string,
+): void {
+  const major = gridStep(cam);
+  if (major === null) return;
+  const v = cam.visible();
+  ctx.save();
   ctx.fillStyle = colors.faint;
+  ctx.strokeStyle = colors.stage;
+  ctx.lineWidth = 3;
+  ctx.lineJoin = 'round';
+  const number = (value: string, x: number, y: number) => {
+    ctx.strokeText(value, x, y);
+    ctx.fillText(value, x, y);
+  };
   ctx.font = `${fontPx(12)} ui-monospace, Consolas, monospace`;
   const fmtFor = (metres: number) => {
     const [per, unit] =
@@ -158,7 +183,11 @@ export function drawGrid(
   ctx.textBaseline = 'bottom';
   for (let x = Math.ceil(v.xMin / major) * major; x <= v.xMax; x += major) {
     const { sx } = cam.toScreen(x, 0);
-    ctx.fillText(fmt(x), sx, cam.height - 4);
+    const text = fmt(x);
+    // Cut by the edge or by the tool palette, "−0,5 m" would read "0,5 m".
+    const half = ctx.measureText(text).width / 2;
+    if (sx - half < Math.max(2, labelLeft - 4) || sx + half > cam.width - 2) continue;
+    number(text, sx, cam.height - 4);
   }
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
@@ -166,7 +195,7 @@ export function drawGrid(
     const { sy } = cam.toScreen(0, y);
     if (sy > cam.height - 18) continue;
     if (labelLeft > 4 && sy < CAPTION_ROWS) continue;
-    ctx.fillText(fmtY(y / yStretch), labelLeft, sy);
+    number(fmtY(y / yStretch), labelLeft, sy);
   }
   ctx.restore();
 }

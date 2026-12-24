@@ -178,16 +178,16 @@ describe('Meiosis3DView', () => {
       });
     });
     const card = screen.getByRole('complementary');
-    expect(card).toHaveTextContent('Crômatit chị em');
+    expect(card).toHaveTextContent('Chromatid chị em');
     expect(card).toHaveTextContent(
-      `Các đoạn ADN của crômatit này: bố 0–${f(x)} · mẹ ${f(x)}–1 (đã trao đổi chéo).`,
+      `Các đoạn DNA của chromatid này: bố 0–${f(x)} · mẹ ${f(x)}–1 (đã trao đổi chéo).`,
     );
     expect(card).toHaveTextContent('Nguồn: SGK Sinh học 10; Campbell Biology');
     // Before the exchange (G2) the same chromatid is all paternal.
     act(() => {
       useMeiosis3D.setState({ t: tl.keyTime('g2') });
     });
-    expect(card).toHaveTextContent('Các đoạn ADN của crômatit này: bố 0–1.');
+    expect(card).toHaveTextContent('Các đoạn DNA của chromatid này: bố 0–1.');
   });
 
   it('after the homologues separate a picked chromosome is a double chromosome, one of its pair', () => {
@@ -202,7 +202,7 @@ describe('Meiosis3DView', () => {
     const card = screen.getByRole('complementary');
     expect(card).toHaveTextContent('Nhiễm sắc thể kép');
     expect(card).toHaveTextContent(
-      'Theo mô hình: một chiếc của cặp NST số 2, nguồn gốc từ mẹ; lúc này có 2 crômatit (2 phân tử ADN).',
+      'Theo mô hình: một chiếc của cặp NST số 2, nguồn gốc từ mẹ; lúc này có 2 chromatid (2 phân tử DNA).',
     );
     expect(card).not.toHaveTextContent('Bộ phận này không thấy rõ ở kì đang xem.');
     // "NST tương đồng" from the parts list: no homologue is in a meiosis II cell.

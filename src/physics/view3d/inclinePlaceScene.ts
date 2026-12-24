@@ -20,6 +20,7 @@ import {
   bagStopTime,
   bagStopped,
 } from '../incline/bagSlide/variants';
+import { bagStopLabel } from '../incline/bagSlide/draw';
 import { accelFor } from '../incline/model';
 import { IS } from '../incline/engine';
 
@@ -716,6 +717,15 @@ function buildBag(kit: SceneKit, o: PlaceOptions): Bio3DScene {
   frictionLabel.name = 'bag-friction-label';
   const forceScale = 0.5 / (q.m * q.g);
   const y = BAG_SIZE.height / 2;
+  // In front of the court, before the mark.
+  const stopName = kit.label(
+    bagStopLabel(locale, bagStopDistance(p)),
+    [bagStopDistance(p) - 0.06, 0, 0.35],
+    'value',
+  );
+  stopName.name = 'bag-stop-distance';
+  stopName.center.set(1, 0);
+  stopName.visible = false;
 
   addTimerStand(kit, o.place, [standX, 0.15, -0.75]);
   const timer = addCourseTimer(kit, [standX, 0.3, -0.75]);
@@ -751,7 +761,7 @@ function buildBag(kit: SceneKit, o: PlaceOptions): Bio3DScene {
       frictionArrow.set(x, y, 0, frictionLength, 0, 0);
       moveLabel(velocityLabel, velocityArrow.group.visible, x, y, 0, velocityLength, 0, 0);
       moveLabel(frictionLabel, frictionArrow.group.visible, x, y, 0, frictionLength, 0, 0);
-      stopMark.visible = stopped && q.v0 > 0;
+      stopMark.visible = stopName.visible = stopped && q.v0 > 0;
       const reading = stopped ? o.formatTime(stopAt) : '';
       if (timer.text() !== reading) timer.show(reading);
     },

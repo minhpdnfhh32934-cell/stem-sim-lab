@@ -164,7 +164,12 @@ export const Stage = memo(function Stage() {
           role="toolbar"
           aria-label={t('stage.toolbarLabel')}
         >
-          {MODES.filter((m) => shown(m.basic, activeTool === m.id)).map((m) => {
+          {MODES.filter((m) =>
+            // A drawing without a scale (a circuit) has nothing to measure.
+            m.id === 'ruler' || m.id === 'protractor'
+              ? sim.scene?.axisUnit !== null && shown(m.basic, activeTool === m.id)
+              : shown(m.basic, activeTool === m.id),
+          ).map((m) => {
             const label = t(`stage.tools.${m.id}`);
             const off = disabled && m.id !== 'select';
             return (

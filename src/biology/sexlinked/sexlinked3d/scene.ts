@@ -109,7 +109,8 @@ export function buildSexLinkedScene(
 
   // The four children of the cross.
   const eye = {
-    red: kit.solid(kit.color('--chart-4'), { roughness: 0.3 }),
+    // A true red (the same in both themes), never the orange of a chromosome from the mother.
+    red: kit.solid(kit.color('--place-paint'), { roughness: 0.3 }),
     white: kit.solid(kit.color('--bg-panel'), { roughness: 0.3 }),
   };
   const all = cells(o.mother, o.father);

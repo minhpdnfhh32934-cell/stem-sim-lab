@@ -221,7 +221,9 @@ function RandomView() {
       if (now > 0) steps(0, now - 1, 1);
       const at = b.X(Math.min(t, span));
       ctx.beginPath();
-      ctx.moveTo(x(now), b.Y(left[now] ?? 0));
+      // From the step before: its drop joins the line to the dot.
+      ctx.moveTo(x(now), b.Y(left[Math.max(0, now - 1)] ?? 0));
+      ctx.lineTo(x(now), b.Y(left[now] ?? 0));
       ctx.lineTo(at, b.Y(left[now] ?? 0));
       ctx.stroke();
       dot(ctx, at, b.Y(left[now] ?? 0), css('--chart-4'), String(left[now] ?? 0));

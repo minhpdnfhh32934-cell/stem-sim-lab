@@ -9,7 +9,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 /**
  * Biology lessons whose 3D view uses this kit's 3D / 2D choice. Mitosis and meiosis keep theirs in
- * the division store (saved in .stemsim files): `view3d` and `meiosisView3d`; "ADN → mARN →
+ * the division store (saved in .stemsim files): `view3d` and `meiosisView3d`; "DNA → mRNA →
  * Protein" and "Đột biến điểm" in the dogma store (`view3d`); "Di truyền Mendel", "Động học
  * enzyme" and "Khuếch tán & thẩm thấu" in their own stores (`view3d`).
  */

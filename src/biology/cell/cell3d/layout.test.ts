@@ -12,6 +12,7 @@ import {
   depthInside,
   drawnParts,
   extent,
+  foldPath,
   grown,
   type CellLayout,
   type Item,
@@ -21,16 +22,31 @@ import {
 const piece = (l: CellLayout, part: string): Piece | undefined =>
   l.pieces.find((p) => p.part === part);
 
-/** Distance (world) from point q to the surface of a torus piece's ring item. */
-function torusDistance(p: Piece, it: Item, q: [number, number, number]): number {
-  const m = new THREE.Matrix4().compose(
-    new THREE.Vector3(...it.at),
-    new THREE.Quaternion().setFromEuler(new THREE.Euler(...it.rot)),
-    new THREE.Vector3(...it.scale),
+/** q in the item's own frame (before its scale, turn and place). */
+const inFrame = (it: Item, q: readonly [number, number, number]) =>
+  new THREE.Vector3(...q).applyMatrix4(
+    new THREE.Matrix4()
+      .compose(
+        new THREE.Vector3(...it.at),
+        new THREE.Quaternion().setFromEuler(new THREE.Euler(...it.rot)),
+        new THREE.Vector3(...it.scale),
+      )
+      .invert(),
   );
-  const local = new THREE.Vector3(...q).applyMatrix4(m.invert());
-  const d = Math.abs(Math.hypot(Math.hypot(local.x, local.y) - 1, local.z) - (p.tube ?? 0));
-  return d * it.scale[0];
+
+/** How far q is from the surface of the nearest sac of a fold, as a share of the sac (0: on it). */
+function offSac(p: Piece, it: Item, q: readonly [number, number, number]): number {
+  const f = p.fold;
+  if (!f) throw new Error('no fold');
+  const v = inFrame(it, q);
+  const a = (Math.atan2(v.y, v.x) + 2 * Math.PI) % (2 * Math.PI);
+  if (a < f.from || a > f.to) return Infinity;
+  return Math.min(
+    ...[0, 1, 2].map((k) => {
+      const out = (Math.hypot(v.x, v.y) - f.inner - f.half - k * f.pitch) / f.half;
+      return Math.abs(Math.hypot(out, v.z / f.width) - 1);
+    }),
+  );
 }
 
 describe.each(CELL_KINDS)('3D layout of the %s cell', (kind) => {
@@ -71,25 +87,73 @@ describe.each(['animal', 'plant'] as const)('the %s cell: ER and ribosomes', (ki
   const nucleus = piece(l, 'nucleus')?.items[0];
   const er = piece(l, 'er');
 
-  it('the ER touches the nuclear envelope (inner edge of every ring on it)', () => {
-    if (!nucleus || !er?.tube) throw new Error('no nucleus or ER');
-    const rn = nucleus.scale[0];
-    for (const ring of er.items) {
-      expect(ring.at).toEqual(nucleus.at);
-      // Inner edge radius = ring radius − tube radius.
-      expect(ring.scale[0] * (1 - er.tube)).toBeCloseTo(rn, 12);
-    }
+  it('the ER is one folded sheet that starts on the nuclear envelope and never enters it', () => {
+    const fold = er?.fold;
+    if (!nucleus || !fold) throw new Error('no nucleus or ER');
+    expect(er.items.map((it) => it.at)).toEqual([nucleus.at]);
+    const path = foldPath(fold, 24);
+    const out = path.map((s) => Math.hypot(...s.at) - fold.half);
+    expect(Math.min(...out)).toBeCloseTo(nucleus.scale[0], 9);
+    // One sheet: no gap along it; its sacs lie over each other without touching.
+    path.slice(1).forEach((s, i) => {
+      const o = path[i];
+      if (o) expect(Math.hypot(s.at[0] - o.at[0], s.at[1] - o.at[1])).toBeLessThan(0.3);
+    });
+    expect(fold.pitch).toBeGreaterThan(2 * fold.half);
   });
 
   it('ribosomes sit on the rough ER (and some float free in the cytoplasm)', () => {
-    if (!er) throw new Error('no ER');
+    if (!er?.fold) throw new Error('no ER');
+    const [it0] = er.items;
     const ribosomes = piece(l, 'ribosome')?.items ?? [];
-    const onEr = ribosomes.filter((r) =>
-      er.items.some((ring) => torusDistance(er, ring, r.at) < 1e-9),
-    );
+    const onEr = ribosomes.filter((r) => it0 && offSac(er, it0, r.at) < 1e-9);
     expect(onEr.length).toBeGreaterThanOrEqual(30);
     expect(ribosomes.length - onEr.length).toBeGreaterThanOrEqual(30);
   });
+
+  it('threads of the cytoskeleton run beside the organelles, never through one', () => {
+    const rods = piece(l, 'cytoskeleton')?.items ?? [];
+    expect(rods).toHaveLength(10);
+    const solid = l.pieces.filter(
+      (p) => !['cytoskeleton', 'ribosome', 'vacuole', 'golgi', 'chloroplast'].includes(p.part),
+    );
+    const organelles = solid.flatMap(balls);
+    const sacs = l.pieces.filter((p) => ['vacuole', 'golgi', 'chloroplast'].includes(p.part));
+    for (const rod of rods)
+      for (let i = 0; i <= 48; i++) {
+        const q = new THREE.Vector3(0, 2.4 * (i / 48 - 0.5), 0)
+          .applyEuler(new THREE.Euler(...rod.rot))
+          .add(new THREE.Vector3(...rod.at));
+        for (const b of organelles)
+          expect(q.distanceTo(new THREE.Vector3(...b.at))).toBeGreaterThan(b.r);
+        for (const it of sacs.flatMap((p) => p.items)) {
+          const v = inFrame(it, [q.x, q.y, q.z]);
+          expect(v.length()).toBeGreaterThan(1);
+        }
+      }
+  });
+});
+
+it('pili stand on the outer membrane', () => {
+  const l = cellLayout('bacterium');
+  const outer = grown(l.body, Math.max(...l.layers.map((x) => x.grow)));
+  for (const it of piece(l, 'pili')?.items ?? [])
+    expect(Math.abs(depthInside(outer, it.at) + it.scale[1] / 2)).toBeLessThan(0.01);
+});
+
+it('a ribosome’s line ends at the grain’s edge, not on it (the dot would hide it)', () => {
+  for (const kind of CELL_KINDS) {
+    const l = cellLayout(kind);
+    const at = nameAnchors(l).ribosome;
+    if (!at) throw new Error(kind);
+    const near = Math.min(
+      ...(piece(l, 'ribosome')?.items ?? []).map((r) =>
+        Math.hypot(r.at[0] - at[0], r.at[1] - at[1], r.at[2] - at[2]),
+      ),
+    );
+    expect(near).toBeGreaterThan(0.12);
+    expect(near).toBeLessThan(0.25);
+  }
 });
 
 describe('names beside the cell', () => {

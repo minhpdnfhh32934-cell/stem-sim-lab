@@ -20,12 +20,14 @@ export function RadialBottom() {
     };
   }, [n, l]);
   return (
-    <XYChart
-      x={x}
-      series={series}
-      xLabel={Lz(L('r (đơn vị a₀)', 'r (units of a₀)'))}
-      yLabel="P(r) (1/a₀)"
-      marker={meanRadius(n, l)}
-    />
+    <div className="gas-bottom gas-bottom--single">
+      <XYChart
+        x={x}
+        series={series}
+        xLabel={Lz(L('r (đơn vị a₀)', 'r (units of a₀)'))}
+        yLabel="P(r) (1/a₀)"
+        marker={meanRadius(n, l)}
+      />
+    </div>
   );
 }

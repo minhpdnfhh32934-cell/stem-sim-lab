@@ -3,7 +3,7 @@ import { evaluate } from '@/learn/challenges';
 import { observe } from '@/learn/poe';
 import { InclineEngine, IS } from '../engine';
 import { bagSlide } from './scenes';
-import { bagCourtLayout, bagDistanceLabels, drawBagSlide } from './draw';
+import { LINE_MARK, bagCourtLayout, bagDistanceLabels, drawBagSlide } from './draw';
 import { Camera } from '../../render/camera';
 import { BAG_SLIDE_CHALLENGE, BAG_SLIDE_POE } from './learning';
 import {
@@ -147,9 +147,9 @@ describe('bean bag slide scene', () => {
       [bagSlide.view(p).xMin, 0],
       [court.end, 0],
       [court.start, 0.01],
-      [court.start, 1.2],
+      [court.start, LINE_MARK],
       [court.target, 0.01],
-      [court.target, 1.2],
+      [court.target, LINE_MARK],
       [court.targetBox.left, court.targetBox.bottom],
       [court.targetBox.right, court.targetBox.bottom],
       [court.targetBox.right, court.targetBox.top],

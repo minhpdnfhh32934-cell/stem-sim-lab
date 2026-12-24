@@ -75,7 +75,7 @@ describe('Science Card of a division', () => {
       expect(text).not.toMatch(/kì đầu I|kì sau I|kì sau II|trao đổi chéo|tiếp hợp/);
       expect(text).not.toMatch(/prophase I|anaphase I|crossing over|synapsis/);
     }
-    expect(mitosisCard.model.vi).toContain('tách crômatit chị em ở kì sau');
+    expect(mitosisCard.model.vi).toContain('tách chromatid chị em ở kì sau');
     const meiosisCard = cardFor('meiosis');
     expect(meiosisCard.model.vi).toContain('trao đổi chéo ở kì đầu I');
     expect(meiosisCard.model.vi).toContain('kì sau II');

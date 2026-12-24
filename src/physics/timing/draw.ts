@@ -206,7 +206,7 @@ export function drawGravityTiming({ ctx, cam, state, p, opts }: DrawContext): vo
   }
 }
 
-/** A finger, the palm or the wrist: a thick round-ended line with an outline (`width` in px). */
+/** A finger: a thick round-ended line with an outline (`width` in px). */
 function limb(
   ctx: CanvasRenderingContext2D,
   cam: Camera,
@@ -247,14 +247,36 @@ export function drawReactionRuler({ ctx, cam, state, p, opts }: DrawContext): vo
 
   /** Fingers behind the ruler, thumb in front of it; `grip`: the ruler is held between them. */
   const hand = (y: number, grip: boolean, part: 'back' | 'front') => {
-    // The mark is read at the upper edge of the thumb, so the fingers lie just under `y`.
-    const at = y - X(8);
-    if (part === 'back') limb(ctx, cam, c, [X(70), at], [-X(20), at], 13 * k);
-    else {
-      limb(ctx, cam, c, [X(66), at - X(7)], [X(150), at - X(20)], 34 * k);
-      // Gripping, it covers the edge of the ruler, never the number being read.
-      limb(ctx, cam, c, [X(64), at], [grip ? X(17) : X(36), at], 14 * k);
+    if (part === 'back') {
+      // Four fingers, their tips seen past the far edge.
+      for (const [i, tip] of [17, 19, 18, 14].entries())
+        limb(ctx, cam, c, [X(62), y - X(9 + 12.5 * i)], [-X(tip), y - X(9 + 12.5 * i)], 13 * k);
+      return;
     }
+    // One outline: forearm, thumb, palm. The mark is read at the upper edge of the thumb, which
+    // covers the edge of the ruler when it grips, never the number being read.
+    const { sx, sy } = cam.toScreen(0, y);
+    const at = (x: number, down: number): [number, number] => [sx + x * k, sy + down * k];
+    const tip = grip ? 17 : 36;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(...at(150, 13));
+    ctx.lineTo(...at(106, 8));
+    ctx.quadraticCurveTo(...at(86, 5), ...at(74, 1));
+    ctx.lineTo(...at(tip, 1));
+    ctx.quadraticCurveTo(...at(tip - 9, 8), ...at(tip, 15));
+    ctx.lineTo(...at(64, 17));
+    ctx.quadraticCurveTo(...at(53, 19), ...at(53, 28));
+    ctx.lineTo(...at(53, 46));
+    ctx.quadraticCurveTo(...at(55, 58), ...at(70, 58));
+    ctx.lineTo(...at(106, 52));
+    ctx.lineTo(...at(150, 49));
+    ctx.fillStyle = c.panel;
+    ctx.fill();
+    ctx.strokeStyle = c.muted;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
   };
 
   const released = t > 0;
@@ -290,7 +312,7 @@ export function drawReactionRuler({ ctx, cam, state, p, opts }: DrawContext): vo
   });
   text(ctx, cam, X(50), 0, vi ? 'Tay người bắt' : 'Hand that catches', c.muted, 'left', {
     x: 0,
-    y: 60 * k,
+    y: 78 * k,
   });
 
   // The distance d is read on the ruler and moves with it: from its zero to the mark caught.

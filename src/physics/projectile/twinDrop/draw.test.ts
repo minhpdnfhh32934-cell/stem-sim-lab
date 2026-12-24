@@ -143,7 +143,10 @@ describe('twinDrop 2D pad layout', () => {
           call.points.length === 2 &&
           call.points[0]?.[0] === call.points[1]?.[0],
       )?.points[0]?.[0] ?? NaN;
-    const texts = calls.filter((call) => call.type === 'text');
+    const written = calls.filter((call) => call.type === 'text');
+    // Each mass goes with its shot.
+    expect(written.filter((call) => call.text.endsWith('kg'))).toHaveLength(2);
+    const texts = written.filter((call) => call.text.startsWith('h'));
     expect(texts[0]?.x).toBeLessThanOrEqual(line('body') - 8);
     expect(texts.at(-1)?.x).toBeGreaterThanOrEqual(line('bodyAlt') + 8);
   });

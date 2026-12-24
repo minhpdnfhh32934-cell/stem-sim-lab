@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type uPlotType from 'uplot';
-import { X_AXIS_SIZE, axisLabel, restLegend, yTickSpace } from './axes';
+import { X_AXIS_SIZE, axisLabel, legendValue, restLegend, yTickSpace } from './axes';
 
 describe('chart axes', () => {
   it('the legend reads the present moment until a pointer is on the plot', () => {
@@ -9,6 +9,7 @@ describe('chart axes', () => {
       ({
         cursor: { left },
         data: [xs],
+        legend: { idx: left < 0 ? 2 : null },
         valToIdx: (x: number) => xs.indexOf(x),
         setLegend,
       }) as unknown as uPlotType;
@@ -16,8 +17,30 @@ describe('chart axes', () => {
     expect(setLegend).toHaveBeenLastCalledWith({ idx: 2 }, false);
     restLegend(plot(40, [0, 1, 2]), 2);
     restLegend(plot(-10, []), 2);
-    restLegend(plot(-10, [0, 1, 2]), null);
     expect(setLegend).toHaveBeenCalledTimes(1);
+    // The moment is no longer marked: its values go too.
+    restLegend(plot(-10, [0, 1, 2]), null);
+    expect(setLegend).toHaveBeenLastCalledWith({ idx: null }, false);
+  });
+
+  it('at rest the legend reads the line at the marked moment, between two samples', () => {
+    const plot = (left: number) =>
+      ({
+        cursor: { left },
+        data: [
+          [0, 10, 20],
+          [100, 140, null],
+        ],
+        valToIdx: (x: number) => Math.round(x / 10),
+      }) as unknown as uPlotType;
+    expect(legendValue(plot(-10), 10, 0, 6)).toBe(6);
+    expect(legendValue(plot(-10), 140, 1, 6)).toBeCloseTo(124, 12);
+    expect(legendValue(plot(-10), 100, 1, 4)).toBeCloseTo(116, 12);
+    // On a sample, past the data or beside a gap: the sample itself; a pointer reads its sample.
+    expect(legendValue(plot(-10), 140, 1, 10)).toBe(140);
+    expect(legendValue(plot(-10), 100, 1, -3)).toBe(100);
+    expect(legendValue(plot(-10), 140, 1, 12)).toBe(140);
+    expect(legendValue(plot(40), 140, 1, 6)).toBe(140);
   });
 
   it('an axis title carries its unit when there is one', () => {

@@ -7,6 +7,7 @@
  */
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
+import { LAYER } from '@/ui/three/layers';
 import type { Vec3 } from '../view3d/arrow';
 import type { WorldBounds } from '../types';
 import { IF } from './engine';
@@ -82,8 +83,26 @@ export function buildInterferenceScene(
     m.position.set(s.x, 0, -s.y);
     kit.label(i === 0 ? o.texts.S1 : o.texts.S2, [s.x, 2 * H + NAME_UP * width, -s.y], 'strong');
   });
-  const mDot = o.m ? kit.mesh(kit.sphere(), kit.solid(kit.color('--chart-5'))) : null;
-  if (mDot) mDot.scale.setScalar(width * 0.015);
+  // M shows through the water: the crests in front of it would hide it half the time.
+  const mDot = o.m
+    ? kit.mesh(
+        kit.sphere(),
+        kit.own(
+          new THREE.MeshBasicMaterial({
+            color: kit.color('--chart-5'),
+            depthTest: false,
+            transparent: true,
+            toneMapped: false,
+          }),
+        ),
+      )
+    : null;
+  if (mDot) {
+    mDot.name = 'if-M';
+    mDot.renderOrder = 3;
+    mDot.userData.layer = LAYER.FX;
+    mDot.scale.setScalar(width * 0.015);
+  }
   const mLabel = o.m ? kit.label(o.texts.M, [0, 0, 0], 'strong') : null;
 
   const tmp = new THREE.Color();

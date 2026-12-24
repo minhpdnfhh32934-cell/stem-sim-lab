@@ -60,9 +60,9 @@ const STRUCTURE_NOTE: Record<Structure, LocalizedText> = {
   ),
 };
 const NUMBER_NAME: Record<NumberType, LocalizedText> = {
-  trisomy: L('Thể ba (2n + 1)', 'Trisomy (2n + 1)'),
-  monosomy: L('Thể một (2n − 1)', 'Monosomy (2n − 1)'),
-  nullisomy: L('Thể không (2n − 2)', 'Nullisomy (2n − 2)'),
+  trisomy: L('Thể ba (2n + 1)', 'Trisomy (2n + 1)'),
+  monosomy: L('Thể một (2n − 1)', 'Monosomy (2n − 1)'),
+  nullisomy: L('Thể không (2n − 2)', 'Nullisomy (2n − 2)'),
   triploid: L('Tam bội (3n)', 'Triploid (3n)'),
   tetraploid: L('Tứ bội (4n)', 'Tetraploid (4n)'),
 };

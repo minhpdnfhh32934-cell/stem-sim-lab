@@ -174,7 +174,16 @@ export function rampLayout(q: Pick<RampWinch, 'L' | 'sin' | 'cos'>) {
     x: foot + (s + half) * q.cos - half * q.sin,
     y: (s + half) * q.sin + half * q.cos,
   });
-  return { board, foot, deck, tan, crate };
+  /** The crate after `s` metres, as a closed outline from its rear lower corner. */
+  const outline = (s: number) => {
+    const corner = (along: number, up: number) => ({
+      x: foot + (s + along) * q.cos - up * q.sin,
+      y: (s + along) * q.sin + up * q.cos,
+    });
+    const c = RAMP_CRATE;
+    return [corner(0, 0), corner(c, 0), corner(c, c), corner(0, c), corner(0, 0)];
+  };
+  return { board, foot, deck, tan, crate, outline };
 }
 
 /** The drum's axis (m), placed so that the rope over its top is parallel to the ramp. */

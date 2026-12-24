@@ -5,14 +5,18 @@ import { GAS_SOURCE } from './model';
 
 export const L = (vi: string, en: string): LocalizedText => ({ vi, en });
 
+/** The mean kinetic energy of a molecule: the bar over E alone, the letter below it. */
+export const MEAN_KE = L('\\overline{E}_{\\text{đ}}', '\\overline{E}_{\\mathrm{k}}');
+const withKE = (tex: (E: string) => string) => L(tex(MEAN_KE.vi), tex(MEAN_KE.en));
+
 export const TITLE = L('Các định luật của khí lí tưởng', 'Ideal gas laws');
 
 export function gasCard(): ScienceCardData {
   return {
     title: TITLE,
     model: L(
-      'Một lượng khí xác định có ba thông số trạng thái p, V, T. Khi giữ nhiệt độ không đổi, pV không đổi (định luật Boyle); khi giữ áp suất không đổi, V/T không đổi (định luật Charles); khi cả ba thay đổi, pV/T không đổi, và với n mol khí thì pV = nRT. Theo mô hình động học phân tử, áp suất do các phân tử va chạm với thành bình: p = ⅓μm·v̄² = ⅔μĒđ, với động năng trung bình Ēđ = 3/2 kT.',
-      'A fixed amount of gas has three state variables p, V, T. At constant temperature pV is constant (Boyle’s law); at constant pressure V/T is constant (Charles’s law); when all three change pV/T is constant, and for n moles pV = nRT. In the kinetic model the pressure comes from the molecules hitting the walls: p = ⅓μm·v̄² = ⅔μĒk, with mean kinetic energy Ēk = 3/2 kT.',
+      'Một lượng khí xác định có ba thông số trạng thái p, V, T. Khi giữ nhiệt độ không đổi, pV không đổi (định luật Boyle); khi giữ áp suất không đổi, V/T không đổi (định luật Charles); khi cả ba thay đổi, pV/T không đổi, và với n mol khí thì pV = nRT. Theo mô hình động học phân tử, áp suất do các phân tử va chạm với thành bình: p bằng ⅔ tích của mật độ phân tử μ và động năng trung bình của phân tử, mà động năng trung bình bằng 3/2 kT.',
+      'A fixed amount of gas has three state variables p, V, T. At constant temperature pV is constant (Boyle’s law); at constant pressure V/T is constant (Charles’s law); when all three change pV/T is constant, and for n moles pV = nRT. In the kinetic model the pressure comes from the molecules hitting the walls: p is ⅔ of the number density μ times the mean kinetic energy of a molecule, which is 3/2 kT.',
     ),
     equations: [
       { tex: 'pV = \\text{const}', label: L('Định luật Boyle (9.1)', 'Boyle’s law (9.1)') },
@@ -26,11 +30,11 @@ export function gasCard(): ScienceCardData {
       },
       { tex: 'pV = nRT', label: L('Phương trình Clapeyron (11.2)', 'Clapeyron equation (11.2)') },
       {
-        tex: 'p = \\tfrac{1}{3}\\mu m\\overline{v^2} = \\tfrac{2}{3}\\mu\\overline{E}_{\\mathrm{d}}',
+        tex: withKE((E) => `p = \\tfrac{1}{3}\\mu m\\overline{v^2} = \\tfrac{2}{3}\\mu${E}`),
         label: L('Áp suất theo mô hình phân tử (12.1), (12.2)', 'Kinetic pressure (12.1), (12.2)'),
       },
       {
-        tex: '\\overline{E}_{\\mathrm{d}} = \\tfrac{3}{2}kT,\\quad k = \\dfrac{R}{N_A}',
+        tex: withKE((E) => `${E} = \\tfrac{3}{2}kT,\\quad k = \\dfrac{R}{N_A}`),
         label: L('Động năng và nhiệt độ (12.3)', 'Kinetic energy and temperature (12.3)'),
       },
     ],
@@ -44,8 +48,8 @@ export function gasCard(): ScienceCardData {
         'Temperatures are converted as the book does in chapter II: T = t + 273 (+ 273.15 can be chosen). Constants rounded as in the book: R = 8.31 J/(mol·K), Avogadro’s number 6.02·10²³ mol⁻¹, and k, their quotient, about 1.38·10⁻²³ J/K.',
       ),
       L(
-        'Khối lượng mol tính từ nguyên tử khối chuẩn (sách Vật lí 12 không ghi). Tốc độ hiện ra là tốc độ căn quân phương √(v̄²), không phải tốc độ trung bình.',
-        'Molar masses come from standard atomic weights (the physics book prints none). The speed shown is the root-mean-square speed √(v̄²), not the mean speed.',
+        'Khối lượng mol tính từ nguyên tử khối chuẩn (sách Vật lí 12 không ghi). Tốc độ hiện ra là tốc độ căn quân phương (căn bậc hai của trung bình v²), không phải tốc độ trung bình.',
+        'Molar masses come from standard atomic weights (the physics book prints none). The speed shown is the root-mean-square speed (the square root of the mean of v²), not the mean speed.',
       ),
       L(
         'Ở thẻ "Thí nghiệm SGK", các điểm là số đo in trong Bảng 9.1 và 10.1; app chỉ tính pV, V/T và đường theo giá trị trung bình.',

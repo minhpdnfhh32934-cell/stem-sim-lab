@@ -57,7 +57,7 @@ export const sh12b01Dna: StudioScenario = {
   ],
   limits: [
     L(
-      'Chuỗi xoắn DNA có thể xem trong chủ đề “ADN → mARN → Protein”.',
+      'Chuỗi xoắn DNA có thể xem trong chủ đề “DNA → mRNA → Protein”.',
       'The DNA helix can be seen in the topic “DNA → mRNA → protein”.',
     ),
   ],

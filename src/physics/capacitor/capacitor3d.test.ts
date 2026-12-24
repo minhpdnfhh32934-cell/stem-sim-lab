@@ -1,9 +1,10 @@
+import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { CHARGE_TIME, CapacitorEngine } from './engine';
 import { DOTS_MAX, GAP, SOURCE_GAP, capLayout, circuit3d, dotsOn } from './capacitor3d';
 import { MODE, bankInput, parts } from './model';
-import { capacitor } from './scenes';
+import { capacitor, sourceU } from './scenes';
 import { buildCapacitorScene } from './scene3d';
 
 const charged = (p: Record<string, number>) => {
@@ -77,13 +78,18 @@ describe('capacitor 3D scene', () => {
     const scene = buildCapacitorScene(kit, {
       bank: bankInput(p),
       names: ['C₁', 'C₂', 'C₃'],
-      source: 'U = 36 V',
+      source: (s) => String(sourceU(s, bankInput(p))),
       read: () => state,
     });
     expect(scene.state().dots).toEqual([0, 0, 0]);
+    // The source is named with its present voltage, as in 2D: 0 V on empty plates, then U.
+    const names = () => tags.map((t) => t.element.textContent);
+    const tags = kit.scene.children.filter((o) => o instanceof CSS2DObject);
+    expect(names()).toContain('0');
     state = charged(p);
     scene.tick?.(1 / 60);
     expect(scene.state().dots).toEqual([18, 27, 36]);
+    expect(names()).toContain(String(bankInput(p).U));
     expectAllFreed(kit, track, start);
   });
 });

@@ -13,7 +13,7 @@ import type {
   WorldBounds,
 } from '../../types';
 import { DYNAMICS_CART } from '../../view3d/dynamicsDimensions';
-import { drawCargoTow } from '../../view3d/dynamicsDrawing';
+import { COURSE_HEIGHTS, drawCargoTow } from '../../view3d/dynamicsDrawing';
 import { numericEnd } from '../scenes';
 import { IS } from '../engine';
 import {
@@ -71,7 +71,7 @@ const lengthParam = {
 
 export function cargoView(p: Params): WorldBounds {
   const length = p.length ?? CARGO_TOW_DEFAULTS.length;
-  return { xMin: -1.1, xMax: length + 1, yMin: -0.5, yMax: 1.1 };
+  return { xMin: -1.1, xMax: length + 1, ...COURSE_HEIGHTS };
 }
 
 const body: BodyDef = {

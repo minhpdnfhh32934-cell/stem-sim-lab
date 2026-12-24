@@ -240,11 +240,13 @@ function SeriesChart({
             ctx.stroke();
             // Hollow dots are compounds outside the series: name them.
             ctx.textAlign = r.carbons >= nHi - 1 ? 'right' : 'left';
-            ctx.fillText(
-              r.name,
-              X(r.carbons) + (ctx.textAlign === 'right' ? -9 : 9),
-              Y(r.bp_C) + 4,
-            );
+            const at = X(r.carbons) + (ctx.textAlign === 'right' ? -9 : 9);
+            const wide = ctx.measureText(r.name).width;
+            // A gap in the grid line behind the name.
+            ctx.fillStyle = css('--bg-stage');
+            ctx.fillRect(ctx.textAlign === 'right' ? at - wide : at, Y(r.bp_C) - 7, wide, 14);
+            ctx.fillStyle = colour;
+            ctx.fillText(r.name, at, Y(r.bp_C) + 4);
           }
         }
         ctx.globalAlpha = 1;
@@ -633,8 +635,8 @@ export function HapPanel() {
           <p className="small muted">
             {Lz(
               L(
-                'Năng lượng liên kết giảm từ C–F đến C–I: liên kết C–I dễ bị phân cắt nhất.',
-                'The bond energy falls from C–F to C–I: the C–I bond breaks most easily.',
+                'Năng lượng liên kết giảm từ C–F đến C–I: liên kết C–\u2060I dễ bị phân cắt nhất.',
+                'The bond energy falls from C–F to C–I: the C–\u2060I bond breaks most easily.',
               ),
             )}
           </p>
@@ -846,12 +848,16 @@ function CompareTable({ cmp }: { cmp: Comparison }) {
   );
 }
 
-function ReactionTable({ groups }: { groups: readonly string[] }) {
+/** `bare`: the panel title already says what it is, so no caption is shown. */
+function ReactionTable({ groups, bare = false }: { groups: readonly string[]; bare?: boolean }) {
   const Lz = useLocalized();
   const { n } = useFmt();
   return (
-    <table className="der-table">
-      <caption>{Lz(L('Phản ứng trong SGK', 'Reactions in the textbook'))}</caption>
+    <table
+      className="der-table"
+      aria-label={bare ? Lz(L('Phản ứng trong SGK', 'Reactions in the textbook')) : undefined}
+    >
+      {!bare && <caption>{Lz(L('Phản ứng trong SGK', 'Reactions in the textbook'))}</caption>}
       <tbody>
         {groups.map((g) => (
           <Fragment key={g}>
@@ -892,7 +898,10 @@ export function HapBottom() {
         />
       )}
       {tab !== 'compare' && (
-        <ReactionTable groups={tab === 'zaitsev' ? ['halide', 'alcohol'] : ['alcohol', 'phenol']} />
+        <ReactionTable
+          groups={tab === 'zaitsev' ? ['halide', 'alcohol'] : ['alcohol', 'phenol']}
+          bare={tab !== 'alcohols'}
+        />
       )}
     </div>
   );

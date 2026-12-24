@@ -3,6 +3,7 @@ import { EngineRunner } from '@/core/sim/runner';
 import { accel1D, advance1D } from '../common/coulomb1d';
 import { PU, PulleyEngine, pulleyInput, reduce, tension } from './engine';
 import { applyAutoDefaults } from '../autoDefaults';
+import { drawn } from '../field/testing';
 import type { ParamSource } from '../types';
 import { geometry, numericTravel, pulley } from './scenes';
 
@@ -147,6 +148,33 @@ describe('pulley engine and scene', () => {
     expect(e.time()).toBeCloseTo(0.4, 12);
     expect(st[PU.v]).toBeCloseTo(2, 12);
     expect(st[PU.s]).toBe(0.4);
+  });
+
+  it('ends on the last moment of the motion, says so, and T and P₂ come out of m₂', () => {
+    const e = new PulleyEngine();
+    e.reset(pulley.defaults);
+    const st = new Float64Array(e.stateSize);
+    e.readState(st);
+    const moving = [st[PU.a], st[PU.T], st[PU.friction]];
+    const drawnTexts = () => drawn(pulley, pulley.defaults, st).texts.map((t) => t.text);
+    expect(drawnTexts().join()).not.toContain('Ngay trước khi chạm');
+    for (let i = 0; i < 1000 && !e.finished(); i++) e.step();
+    e.readState(st);
+    expect(st[PU.ended]).toBe(1);
+    expect([st[PU.a], st[PU.T], st[PU.friction]]).toEqual(moving);
+    expect(drawnTexts().join()).toContain('Ngay trước khi chạm');
+
+    // Both from the middle of m₂ and out of it by more than an arrow's head; P₂ is the longer one.
+    const { marks, cam } = drawn(pulley, pulley.defaults, st);
+    const { m2 } = geometry(pulleyInput(pulley.defaults), st[PU.s] ?? 0);
+    const at = cam.toScreen(m2.x, m2.y);
+    const heads = marks.filter(
+      (m) => m.op === 'fill' && m.color === 'force' && m.x0 < at.sx && m.x1 > at.sx,
+    );
+    const up = at.sy - Math.min(...heads.map((m) => m.y0));
+    const down = Math.max(...heads.map((m) => m.y1)) - at.sy;
+    expect(up).toBeGreaterThan(0.15 * cam.scale + 12);
+    expect(down / up).toBeCloseTo(9.81 / (9.81 - (st[PU.a] ?? 0)), 6);
   });
 
   it('keeps the tension of a held sample unknown when that moment is shown again', () => {

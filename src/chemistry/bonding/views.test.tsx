@@ -200,7 +200,7 @@ describe('panels', () => {
         <ForcesBottom />
       </>,
     );
-    expect(screen.getByRole('row', { name: /^NH₃/ })).toHaveTextContent('-33,35');
+    expect(screen.getByRole('row', { name: /^NH₃/ })).toHaveTextContent('−33,35');
     expect(screen.getByRole('row', { name: /^NH₃/ })).toHaveTextContent('Merck Index');
     expect(screen.getByRole('row', { name: /^H₂Te/ })).toHaveTextContent(
       'Chưa có số liệu có nguồn',
@@ -211,7 +211,7 @@ describe('panels', () => {
     expect(h2s).toHaveTextContent('−60,75 °C');
     expect(h2s).toHaveTextContent('SGK: SGK Hóa học 10');
     expect(h2s).toHaveTextContent('Bảng 13.1, tr. 65');
-    expect(h2s).toHaveTextContent('Nguồn thứ hai: 212.87 K (-60,28 °C) — NIST WebBook');
+    expect(h2s).toHaveTextContent('Nguồn thứ hai: 212.87 K (−60,28 °C) — NIST WebBook');
     expect(screen.getByRole('row', { name: /^HF/ })).toHaveTextContent('Bảng 22.2, tr. 113');
     fireEvent.click(screen.getByRole('radio', { name: 'K' }));
     expect(screen.getByRole('row', { name: /^NH₃/ })).toHaveTextContent('239,8');
@@ -221,7 +221,7 @@ describe('panels', () => {
     expect(cell(/^SbH₃/)).toHaveTextContent(/^256$/);
     expect(cell(/^H₂O/)).toHaveTextContent(/^373$/);
     fireEvent.click(screen.getByRole('radio', { name: '°C' }));
-    expect(cell(/^CH₄/)).toHaveTextContent(/^-161,58$/);
+    expect(cell(/^CH₄/)).toHaveTextContent(/^−161,58$/);
     expect(cell(/^HF/)).toHaveTextContent(/^19,5$/);
   });
 });

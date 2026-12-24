@@ -4,7 +4,7 @@ import { fieldText, parseField } from './fieldText';
 describe('number field text (UI-17)', () => {
   it('shows a decimal comma in Vietnamese, a point in English, no grouping', () => {
     expect(fieldText('vi', 0.25)).toBe('0,25');
-    expect(fieldText('vi', -0.04)).toBe('-0,04');
+    expect(fieldText('vi', -0.04)).toBe('−0,04');
     expect(fieldText('vi', 9.81)).toBe('9,81');
     expect(fieldText('vi', 12345.6)).toBe('12345,6');
     expect(fieldText('en', 0.25)).toBe('0.25');

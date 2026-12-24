@@ -1,5 +1,5 @@
 /**
- * The 3D view of "ADN → mARN → Protein": the learner's DNA as a double helix, transcription by
+ * The 3D view of "DNA → mRNA → Protein": the learner's DNA as a double helix, transcription by
  * RNA polymerase, then translation on a ribosome — one clock, played, stepped or scrubbed. The
  * scene comes from `scene.ts`, every value shown from the lesson's model (`binding.ts`,
  * `facts.ts`). Renders on demand (a frame per change, every frame only while playing; frame
@@ -746,7 +746,7 @@ function Dogma3DScene({
                 : Lz(
                     pointerHint(
                       L(
-                        'Kéo để xoay, cuộn để phóng to (phóng gần để đọc chữ cái); bấm vào một bazơ, bộ ba, tARN hay axit amin để xem chi tiết.',
+                        'Kéo để xoay, cuộn để phóng to (phóng gần để đọc chữ cái); bấm vào một base, bộ ba, tRNA hay amino acid để xem chi tiết.',
                         'Drag to rotate, scroll to zoom (zoom in to read the letters); click a base, codon, tRNA or amino acid for details.',
                       ),
                     ),

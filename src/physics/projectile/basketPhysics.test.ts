@@ -63,19 +63,32 @@ describe('where a basketball run ends', () => {
     }
   });
 
-  it('stops a miss at the rim, the board, the pole or the ground, never beyond it', () => {
+  it('stops a miss at the rim, the net, the board, the pole or the ground, never beyond it', () => {
     const boardFace =
       BASKET_SHOT_DISTANCE +
       BASKET_COURT.backboardBehindRing -
       BASKET_COURT.backboardThickness / 2 -
       radius;
-    // Too long by a little: the rim. Longer: the front of the board. In air: under the basket.
+    // Too long by a little: the rim. Longer: the front of the board. Slower: under the basket.
     expect(basketRun({ ...defaults, v0: 7.25 }, 0).end.y).toBeLessThan(BASKET_COURT.ringHeight);
     const board = basketRun({ ...defaults, v0: 7.5 }, 0).end;
     expect(board.x).toBeCloseTo(boardFace, 6);
-    const pole = basketRun({ ...defaults, v0: 7.2 }, 1).end;
+    const pole = basketRun({ ...defaults, v0: 6.6 }, 1).end;
     expect(pole.x).toBeCloseTo(poleFace, 6);
     expect(pole.y).toBeGreaterThan(0);
+    // The lesson's own shot in air crosses ring height just clear of the rim, then falls against it.
+    const frontRim = BASKET_SHOT_DISTANCE - BASKET_COURT.ringInnerDiameter / 2;
+    const rim = basketRun({ ...defaults, v0: 7.2 }, 1);
+    expect(rim.end.y).toBeLessThan(BASKET_COURT.ringHeight);
+    expect(Math.hypot(rim.end.x - frontRim, rim.end.y - BASKET_COURT.ringHeight)).toBeCloseTo(
+      radius,
+      6,
+    );
+    // A flat throw meets the side of the net, and never gets behind its front.
+    const flat = basketRun({ ...defaults, angle: Math.PI / 6, v0: 7.8 }, 0);
+    expect(flat.end.y).toBeGreaterThan(BASKET_COURT.ringHeight - BASKET_COURT.netDrop - radius);
+    for (const run of [rim, flat])
+      for (const { x } of run.path) expect(x).toBeLessThan(BASKET_SHOT_DISTANCE);
     const short = basketRun({ ...defaults, v0: 5 }, 0).end;
     expect(short.y).toBe(0);
     expect(short.x).toBeCloseTo(basketLanding({ ...defaults, v0: 5 }, 0).x, 6);
@@ -226,6 +239,12 @@ describe('basket shot physics', () => {
     expect(miss?.label.vi).toBe('Độ hụt');
     expect(miss?.unit).toBe('cm');
     expect(miss?.value).toBe(0);
+    // The question is answered in words, with a distance that is never negative.
+    expect(byId('basket_result')?.label.vi).toContain('Bóng vào rổ');
+    const short = basketShotDrag.solve(basketShotDrag.defaults, 'vi').answers;
+    const result = short.find((answer) => answer.id === 'basket_result');
+    expect(result?.label.vi).toBe('Bóng không vào rổ, ngắn');
+    expect(result?.value).toBe(-(short.find((a) => a.id === 'basket_miss')?.value ?? NaN));
   });
 
   it('uses a signed miss on either side of the scoring interval', () => {

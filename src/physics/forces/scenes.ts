@@ -20,7 +20,7 @@ import type {
   WorldBounds,
 } from '../types';
 import { FC } from './engine';
-import { forceSet, resultant, resultantByAngles, runLength } from './model';
+import { forceSet, resultant, resultantByAngles, runLength, type ForceSet } from './model';
 
 const SUB = ['₁', '₂', '₃'];
 const ORDINAL = [L('thứ nhất', 'first'), L('thứ hai', 'second'), L('thứ ba', 'third')];
@@ -51,8 +51,34 @@ export function nameSide(a: readonly number[], i: number): 1 | -1 {
   return (i === 0 ? turn > 0 : i === 1 && turn < 0) ? -1 : 1;
 }
 
-function view(): WorldBounds {
-  return { xMin: -2.4, xMax: 2.4, yMin: -1.8, yMax: 1.8 };
+/** Metres of arrow per newton: one scale for the forces and their resultant. */
+const arrowScale = (q: ForceSet, size: number) => ARROW / Math.max(...q.F, size, 1e-9);
+
+/** The table, and the strings and the parallelogram where the ring starts and where it ends. */
+function view(p: Params): WorldBounds {
+  const q = forceSet(p);
+  const R = resultant(q);
+  const k = arrowScale(q, R.size);
+  const moved = (0.5 * runLength(q) ** 2) / q.m;
+  const at = (i: number, r: number) => ({
+    x: r * Math.cos(q.a[i] ?? 0),
+    y: r * Math.sin(q.a[i] ?? 0),
+  });
+  const [t1, t2] = [at(0, (q.F[0] ?? 0) * k), at(1, (q.F[1] ?? 0) * k)];
+  const reach = [{ x: t1.x + t2.x, y: t1.y + t2.y }];
+  q.F.forEach((F, i) => {
+    if (F > 0) reach.push(at(i, RING.string));
+  });
+  const box = { xMin: -2.4, xMax: 2.4, yMin: -1.8, yMax: 1.8 };
+  for (const end of [0, moved])
+    for (const r of reach) {
+      const [x, y] = [R.x * end + r.x, R.y * end + r.y];
+      box.xMin = Math.min(box.xMin, x);
+      box.xMax = Math.max(box.xMax, x);
+      box.yMin = Math.min(box.yMin, y);
+      box.yMax = Math.max(box.yMax, y);
+    }
+  return box;
 }
 
 const ring: BodyDef = {
@@ -84,7 +110,7 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const vis = cam.visible();
   const x = state[FC.x] ?? 0;
   const y = state[FC.y] ?? 0;
-  const k = ARROW / Math.max(...q.F, R.size, 1e-9);
+  const k = arrowScale(q, R.size);
   const tips = q.F.map((F, i) => ({
     x: F * Math.cos(q.a[i] ?? 0) * k,
     y: F * Math.sin(q.a[i] ?? 0) * k,

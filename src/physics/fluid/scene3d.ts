@@ -156,7 +156,10 @@ export function buildFluidScene(
   parts.done();
   // Clear of the ball at its start.
   const over = (F.isLiquid ? top + F.glass : top) + 0.1 * H;
-  kit.label(o.texts.fluid, [F.ball, over, 0], 'value').center.x = F.compared ? 0.75 : 0.5;
+  const fluidTag = kit.label(o.texts.fluid, [F.ball, over, 0], 'value');
+  // The name of a liquid stands over its column; "air" goes with the ball that falls through it.
+  if (F.isLiquid) fluidTag.center.x = F.compared ? 0.75 : 0.5;
+  else fluidTag.center.set(1.1, 0.5);
 
   // The colours of the two curves in the graphs.
   const sphere = (token: string) => {
@@ -207,6 +210,7 @@ export function buildFluidScene(
     const st = o.read();
     now.y = st?.[FL.y] ?? start;
     ball.position.set(F.ball, now.y + R, 0);
+    if (!F.isLiquid) fluidTag.position.set(F.ball - 1.5 * R, now.y + R, 0);
     if (other) {
       now.yVacuum = Math.max(st?.[FL.yVac] ?? H, 0);
       other.position.set(F.vacuum, now.yVacuum + R, 0);

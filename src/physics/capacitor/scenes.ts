@@ -59,8 +59,16 @@ function view(p: Params): WorldBounds {
   return { xMin: -2.2, xMax: wide ? 12.2 : 11.2, yMin: -0.6, yMax: 6.8 };
 }
 
+/** How far the charging has come (0…1). */
+export const charged = (state: ArrayLike<number> | null, b: Bank): number =>
+  Math.min(1, (state?.[CP.q] ?? 0) / Math.max(bankCharge(b), 1e-300));
+
+/** The source's voltage now: the voltages on the picture always add up (21.3). */
+export const sourceU = (state: ArrayLike<number> | null, b: Bank): number =>
+  charged(state, b) < 1 ? (state?.[CP.U] ?? 0) : b.U;
+
 /** Said over the picture while the bank charges: the source is raised, not switched on. */
-const SLOWLY: Record<Locale, (U: string) => string> = {
+export const SLOWLY: Record<Locale, (U: string) => string> = {
   vi: (U) => `Vẽ chậm để minh họa: U của nguồn tăng đều từ 0 đến ${U}`,
   en: (U) => `Drawn slowly to illustrate: the source’s U rises evenly from 0 to ${U}`,
 };
@@ -71,7 +79,7 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   if (!isValid(b)) return;
   const loc = opts.locale;
   const right = b.mode === MODE.parallel ? slot(b, b.caps.length - 1).x : 10;
-  const done = Math.min(1, (state[CP.q] ?? 0) / Math.max(bankCharge(b), 1e-300));
+  const done = charged(state, b);
   // Wires and the source (long plate +, on top).
   line(ctx, cam, 0, TOP, right, TOP, c.text, 1.5);
   line(ctx, cam, 0, BOTTOM, right, BOTTOM, c.text, 1.5);
@@ -81,9 +89,8 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   line(ctx, cam, -0.25, 2.85, 0.25, 2.85, c.text, 4);
   text(ctx, cam, 0, 3.15, '+', c.acceleration, 'left', { x: 5, y: -2 });
   text(ctx, cam, 0, 2.85, '−', c.velocity, 'left', { x: 5, y: 18 });
-  // The source as it is now: the voltages on the picture always add up (21.3).
-  const now = done < 1 ? (state[CP.U] ?? 0) : b.U;
-  text(ctx, cam, -0.5, 3, `U = ${fmtQty(loc, now, 'V', 4)}`, c.text, 'right', { x: -8, y: 6 });
+  const U = `U = ${fmtQty(loc, sourceU(state, b), 'V', 4)}`;
+  text(ctx, cam, -0.5, 3, U, c.text, 'right', { x: -8, y: 6 });
   if (b.mode !== MODE.parallel) line(ctx, cam, right, TOP, right, BOTTOM, c.text, 1.5);
 
   const ps = parts(b);
@@ -139,7 +146,7 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     cam,
     bx.xMin,
     bx.yMax,
-    `C = ${fmtQty(loc, equivalent(b), 'uF', 4)}   q = ${fmtQty(loc, state[CP.q] ?? 0, 'uC', 4)}   W = ${fmtQty(loc, state[CP.W] ?? 0, 'mJ', 4)}`,
+    `C = ${fmtQty(loc, equivalent(b), 'uF', 4)}   Q = ${fmtQty(loc, state[CP.q] ?? 0, 'uC', 4)}   W = ${fmtQty(loc, state[CP.W] ?? 0, 'mJ', 4)}`,
     c.muted,
     'left',
     { x: 60, y: 18 },

@@ -127,6 +127,14 @@ describe('fallMarker', () => {
     expect(answer('tSecond')?.check).toBe(independent.tSecond);
     expect(answer('time_gap')?.value).toBe(result.timeGap);
     expect(answer('time_gap')?.check).toBe(independent.tSecond - independent.tFirst);
+    // The row's question is answered in words: which part, and by how much.
+    expect(answer('longer_part')?.value).toBe(Math.abs(result.timeGap));
+    const words = (s: number) =>
+      fallMarker.solve({ ...params, s }, 'en').answers.find((item) => item.id === 'longer_part')
+        ?.label.en;
+    expect(words(2)).toContain('above the line');
+    expect(words(0.5)).toContain('below the line');
+    expect(words(FALL_MARKER_HEIGHT / 4)).toContain('same time');
     expect(answer('speed_at_marker')?.value).toBe(result.speedAtMarker);
     expect(answer('speed_at_marker')?.check).toBe(independent.speedAtMarker);
 

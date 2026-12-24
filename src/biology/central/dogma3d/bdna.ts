@@ -1,7 +1,7 @@
 /**
  * Proportions of the B-DNA double helix (Watson–Crick model) as Vietnamese textbooks and
  * Campbell give them: 10 base pairs per turn, 3,4 nm per turn, 2 nm across. The 3D views of
- * "ADN → mARN → Protein" and "Đột biến điểm" draw their helices from this one constant
+ * "DNA → mRNA → Protein" and "Đột biến điểm" draw their helices from this one constant
  * (DATA_REVIEW DOG3D-1); the scene unit is 1 nm along and across the helix. Everything else in the picture (polymerase, ribosome,
  * tRNA, bubble, spacing of the machinery) is illustration.
  */

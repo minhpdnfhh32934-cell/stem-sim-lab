@@ -342,7 +342,7 @@ export function DiffusionOsmosisPanel() {
           }}
         >
           <option value={1}>
-            {Lz(L('Glucozơ / saccarozơ (i = 1)', 'Glucose / sucrose (i = 1)'))}
+            {Lz(L('Glucose / sucrose (i = 1)', 'Glucose / sucrose (i = 1)'))}
           </option>
           <option value={2}>NaCl (i = 2)</option>
           <option value={3}>CaCl₂ (i = 3)</option>

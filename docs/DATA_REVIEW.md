@@ -1284,12 +1284,26 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
 - **AUD-P9 · Phóng xạ:** “Giới hạn cho công chúng (không tính phông tự nhiên và y tế)”. **TODO:** đối chiếu Thông tư
   19/2012/TT-BKHCN.
 - **AUD-P10 · Khí lí tưởng:** khối khí cạnh 11 nm và nhiều nhất 400 chấm là lựa chọn khi vẽ; mỗi mũi tên là quãng đường
-  trong 1 ps với tốc độ √(v̄²).
+  trong 1 ps với tốc độ căn quân phương.
 - **AUD-P11 · Drone thả hàng:** drone và kiện hàng vẽ to hơn thật, tấm đích 1 m × 1 m đúng tỉ lệ; có ghi trên hình.
 - **AUD-P12 · Họa âm:** nói “bậc cao nhất N” và “tổng các họa âm đến bậc N” (sóng vuông chỉ có họa âm bậc lẻ).
 - **AUD-P13 · Đèn treo và vòng lực kế khi chạy:** hai dây (hai lực kế) khép dần rồi mở ra về đúng góc người học đặt, đủ chậm để
   luôn cân bằng; đèn giữ độ cao, dây dài ngắn theo. Đây là cách khảo sát, không phải bài toán chuyển động (ghi trên Thẻ Khoa học).
 - **AUD-P14 · Sóng điện từ:** thời gian trên thanh chạy đếm bằng chu kì T của sóng (t = 0,25T); hình vẽ một chu kì trong 2 s.
+- **AUD-A1 · Ném và rơi, câu trả lời cho câu hỏi của bài** (`src/physics/projectile/`, `src/physics/fluid/scenes.ts`): thêm đáp số
+  “Tầm xa lớn nhất khi ném ở góc” tan α = v₀/√(v₀² + 2gh₀), “phải thả từ độ cao” h₀ = gD²/(2v₀²), “Cứ nhanh thêm 1 m/s thì rơi xa
+  thêm” ΔL = 1 m/s · t, “Chậm hơn khi rơi trong chân không” t − t₀; câu “đoạn trên vạch lâu hơn”, “quả tạ n chạm đất trước” (pending).
+- **AUD-A2 · Ném bóng rổ:** bóng chạm mặt trước của vành hoặc của lưới thì lượt chạy dừng ở đó (lưới coi như một đoạn thẳng nghiêng từ
+  vành xuống); câu hỏi dự đoán nay là “tốc độ ném cần để bóng vào rổ tăng, giảm hay không đổi?” (pending).
+- **AUD-A3 · Quả bóng nổi:** trọng lực quá nhỏ để vẽ thì ghi “P = … N (rất nhỏ)” cạnh thước (pending).
+- **AUD-B21 · Ròng rọc, lúc kết thúc** (`src/physics/pulley/`): hình dừng ở khoảnh khắc ngay trước khi vật chạm sàn (hoặc đi hết
+  quãng đường d); T, F_ms và a là của lúc hệ còn chuyển động, có ghi trên hình. App không tính phần sau khi chạm (dây chùng, T = 0,
+  m₁ còn trượt tiếp) (pending).
+- **AUD-B22 · Lò xo treo thẳng đứng:** đường “lò xo không biến dạng” là chỗ của tâm vật khi lò xo chưa dãn, cách VTCB đúng Δl₀ = mg/k
+  (cả hai đường cùng tính theo tâm vật); hình ghi Δl₀ ở giữa (pending).
+- **AUD-B11 · Mặt nghiêng, định luật III, va chạm: hình vẽ:** túi cát dừng thì hình ghi “dừng sau … m” (quãng đường dừng của lời
+  giải); túi cát (2D) và thùng trên dốc có thêm P và N từ tâm vật, chung một tỉ lệ với các lực khác; h của dốc đo giữa cùng một góc của
+  thùng lúc đầu và lúc cuối (nét đứt); lực ma sát của hai xe tên là F_ms1, F_ms2 (f₁, f₂). (pending)
 
 **Hóa học**
 
@@ -1298,8 +1312,14 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
   carbon phẳng cộng lại 360° nên HCH = 117,4°). **TODO:** xem lại hình SGK Hóa học 11 tr. 95.
 - **AUD-C3 · Độ tan BaSO₄** (`scripts/data/gen_metal_groups_kntt.py`): giữ nguyên 0,0028 theo ghi chép từ SGK Hóa học 12
   tr. 119, nhưng giá trị thường gặp nhỏ hơn khoảng mười lần. **TODO:** đọc lại trang sách.
+- **AUD-F1 · Chú thích ô độ tan BaSO₄** (`src/chemistry/groups/sblockViews.tsx`): dấu † và dòng “đang chờ đối chiếu lại với sách” (pending; số giữ nguyên, xem AUD-C3).
 - **AUD-C4 · AgNO₃ với halide:** một dòng nói NaF, NaBr, NaI chưa có trong cơ sở dữ liệu, thay ba cảnh báo.
 - **AUD-C5 · Hình dạng phân tử:** góc lí tưởng ghi “< 109,5°” khi có hai cặp electron riêng, “< 120°” khi có một cặp.
+- **AUD-C6 · Phản ứng hạt nhân (Vật lí 12), hình minh họa** (`src/physics/nuclear/nucleus/arrange.ts`): các hạt nhân bay lại chạm nhau, các
+  nucleon ở chung một khối trong chốc lát (khối này không ghi tên vì sách không nói), rồi các hạt sản phẩm mới tách ra; vẫn ghi “không phải quá trình thật” (pending).
+- **AUD-C7 · Khí lí tưởng:** gọi √ của trung bình v² là “tốc độ căn quân phương”; Thẻ Khoa học viết bằng lời “p bằng ⅔ tích của mật độ phân tử μ và động năng trung bình” (12.2) (pending).
+- **AUD-C8 · Mạch điện một chiều, khi chạy** (`src/physics/circuit/draw.ts`): dòng “R₁ đang được vặn như biến trở: … (giá trị của bạn: …)” trên hình (pending).
+- **AUD-C9 · Cường độ dòng điện:** câu hỏi và thử thách nói “tốc độ dịch chuyển có hướng (tốc độ trôi)” cho khớp lời giải (pending).
 
 **Sinh học**
 
@@ -1308,6 +1328,15 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
 - **AUD-B2 · Đột biến gene:** thay bằng chính nuclêôtit cũ thì ghi “Chưa có đột biến”.
 - **AUD-B3 · Khuếch tán, thẩm thấu 2D:** số hạt mỗi ngăn làm tròn từ nghiệm; hình chỉ vẽ số hạt đi qua thực; đường đi chỉ để
   minh họa.
-- **AUD-B4 · Từ ngữ:** app còn dùng hai bộ từ (ADN/DNA, crômatit/chromatid, gen/gene, alen/allele…). **TODO:** giáo viên
-  chọn một bộ rồi đổi cả ba nhóm bài.
+- **AUD-B4 · Từ ngữ:** app từng dùng hai bộ từ (ADN/DNA, crômatit/chromatid, gen/gene, alen/allele…); nay theo SGK KNTT, xem AUD-G1.
 - **AUD-B5 · Bài đọc có hướng dẫn:** lựa chọn đúng ở bước Dự đoán thường vẫn là câu dài nhất. **TODO:** viết lại cho đều.
+- **AUD-E1 · Sơ đồ ô orbital** (`ConfigStage.tsx`): các phân lớp xếp cao dần theo thứ tự mức năng lượng (quy tắc n + l), ghi “không theo tỉ lệ” (pending).
+- **AUD-G1 · Từ ngữ Sinh học theo SGK KNTT:** DNA, RNA, mRNA, tRNA, rRNA, DNA/RNA polymerase, nucleotide, polypeptide, amino acid,
+  chromatid, gene, kiểu gene, allele, enzyme ở mọi bài Sinh học (pending; ô tìm bài vẫn nhận “ADN”, “ARN”). Từ trong dữ kiện gửi cho AI Teacher chưa đổi.
+- **AUD-G2 · Đột biến gene 3D** (`central/mutation3d/layout.ts`): chuỗi kéo dài 2,5 lần cho dễ nhìn; Thẻ Khoa học ghi rõ (pending).
+- **AUD-G3 · Giới hạn sinh thái:** tên các khoảng và hai giới hạn ghi ngay trên đồ thị, trục đứng ghi “Mức quang hợp” (pending).
+- **AUD-G4 · Hardy–Weinberg:** gọi “xác suất của kiểm định P”, chỉ hiện ở Nâng cao, để không lẫn với tần số allele p (pending).
+- **AUD-G5 · Tiến hóa:** dòng “Các loài Homo khác (cổ hơn)” cho mốc 2,5–0,5 triệu năm; số liệu giữ nguyên (pending).
+- **AUD-G6 · Tế bào 3D** (`cell/cell3d/layout.ts`): lưới nội chất là một tấm màng gấp ba lớp ở một phía của nhân, bắt đầu từ màng
+  nhân, có ribosome ở mặt ngoài; số lớp và chỗ đặt là minh họa (pending).
+- **AUD-G7 · Từ tế bào đến DNA:** câu “Vòng khoanh là phần sẽ phóng to tiếp.” ở chú thích mỗi cấp (pending).

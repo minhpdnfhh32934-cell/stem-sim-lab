@@ -1,7 +1,7 @@
 import { useLocalized } from '@/app/i18n/localized';
 import { cx } from '@/ui/cx';
 import { L } from '../common';
-import { bondChanges, reactionById, sideTotals } from '../data/reactions';
+import { reactionById, sideTotals, stepChanges } from '../data/reactions';
 import { kindNote } from './labels';
 import { useReactionStore } from './store';
 
@@ -58,9 +58,9 @@ export function ReactionBottom() {
     <div className="chem-block">
       <ol className="rx-steps">
         {mech.frames.map((f, i) => {
-          const next = mech.frames[i + 1];
+          const step = stepChanges(mech.frames, i);
           const note = kindNote(f.label, f.kind);
-          const changes = next ? [...bondChanges(f, next)] : [];
+          const changes = [...(step?.changes ?? [])];
           const list = (kind: string) =>
             changes
               .filter(([, c]) => c === kind)
@@ -86,25 +86,32 @@ export function ReactionBottom() {
                 {note && <span className="muted"> ({Lz(note)})</span>}
               </button>
               <p className="small">{Lz(f.description)}</p>
-              {next && (broken || formed || changed) && (
+              {step && (broken || formed || changed) && (
                 <p className="small rx-steps__changes">
                   {broken && (
                     <span className="rx-break">
-                      {Lz(L('Đứt: ', 'Breaks: '))}
+                      {Lz(step.ongoing ? L('Đang đứt: ', 'Breaking: ') : L('Đứt: ', 'Breaks: '))}
                       {broken}
                     </span>
                   )}
                   {formed && (
                     <span className="rx-form">
-                      {Lz(L('Tạo: ', 'Forms: '))}
+                      {Lz(step.ongoing ? L('Đang tạo: ', 'Forming: ') : L('Tạo: ', 'Forms: '))}
                       {formed}
                     </span>
                   )}
                   {changed && (
                     <span>
-                      {Lz(L('Đổi bậc: ', 'Order changes: '))}
+                      {Lz(
+                        step.ongoing
+                          ? L('Đang đổi bậc: ', 'Order changing: ')
+                          : L('Đổi bậc: ', 'Order changes: '),
+                      )}
                       {changed}
                     </span>
+                  )}
+                  {step.ongoing && [broken, formed, changed].filter(Boolean).length > 1 && (
+                    <span>{Lz(L('(cùng lúc)', '(at the same time)'))}</span>
                   )}
                 </p>
               )}

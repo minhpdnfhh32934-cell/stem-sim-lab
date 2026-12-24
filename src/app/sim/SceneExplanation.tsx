@@ -35,6 +35,9 @@ function paramText(
 }
 
 /** Short, deterministic explanation shown after a finite physics run settles. */
+/** The result line rounds as the picture does; the list of answers under "Vì sao?" keeps its digits. */
+const LINE_DIGITS = 3;
+
 export function SceneExplanation({
   scene,
   onCover,
@@ -329,7 +332,7 @@ export function SceneExplanation({
         {shown &&
           (main ? (
             <>
-              <Subscripted text={L(main.label)} />: {fmtAnswer(locale, main)}
+              <Subscripted text={L(main.label)} />: {fmtAnswer(locale, main, LINE_DIGITS)}
             </>
           ) : (
             t('solution.resultTitle')
@@ -350,7 +353,9 @@ export function SceneExplanation({
               {main && (
                 <>
                   <Subscripted text={L(main.label)} />:{' '}
-                  <span className="mono scene-explanation__value">{fmtAnswer(locale, main)}</span>
+                  <span className="mono scene-explanation__value">
+                    {fmtAnswer(locale, main, LINE_DIGITS)}
+                  </span>
                 </>
               )}
             </p>

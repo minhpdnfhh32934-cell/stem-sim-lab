@@ -12,6 +12,7 @@ import { FrameMonitor } from '@/perf/frameMonitor';
 import { reportOverload, usePerfStore, useTierConfig } from '@/perf/perfStore';
 import { Camera } from '@/physics/render/camera';
 import {
+  drawAxisNumbers,
   drawGrid,
   line,
   polyline,
@@ -70,7 +71,10 @@ export function StageCanvas({
   const theme = useResolvedTheme();
   const tier = useTierConfig();
   const fitRequest = useSimStore((s) => s.fitRequest);
-  const tool = useWorkspaceStore((s) => s.activeTool);
+  const chosen = useWorkspaceStore((s) => s.activeTool);
+  // A drawing without a scale (a circuit) has nothing to measure.
+  const tool =
+    scene.axisUnit === null && (chosen === 'ruler' || chosen === 'protractor') ? 'select' : chosen;
   const toolRef = useRef(tool);
   // Asks the loop for one more picture (set by the loop's effect).
   const wakeRef = useRef(() => {});
@@ -281,18 +285,17 @@ export function StageCanvas({
       c.setTransform(ratio, 0, 0, ratio, 0, 0);
       c.clearRect(0, 0, cam.width, cam.height);
       c.imageSmoothingEnabled = tier.antialias;
+      const axisNumbers = () => {
+        if (scene.axisUnit === null) return;
+        const stretch = scene.yStretch?.(sstate.params);
+        drawAxisNumbers(c, cam, colors, locale, stretch, labelLeft, scene.axisUnit);
+      };
       if (scene.axisUnit === null) setLabelHalo(colors.stage);
-      else
-        drawGrid(
-          c,
-          cam,
-          colors,
-          locale,
-          scene.yStretch?.(useSimStore.getState().params),
-          labelLeft,
-          scene.axisUnit,
-        );
-      if (!state || sstate.validation.length > 0) return;
+      else drawGrid(c, cam, colors);
+      if (!state || sstate.validation.length > 0) {
+        axisNumbers();
+        return;
+      }
       const p = sstate.params;
       // Pinned run (before / after): a copy of its recorded trail, dashed and muted.
       const ghost = useCompareStore.getState().ghost;
@@ -332,6 +335,7 @@ export function StageCanvas({
         },
       });
       writeBlockLabels();
+      axisNumbers();
       drawMeasure(c, colors, locale);
     };
 

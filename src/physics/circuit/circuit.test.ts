@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { dopri5 } from '@/core/ode/dopri5';
 import { CHALLENGES, optimum, startParams } from '@/learn/challenges';
+import { Camera } from '../render/camera';
+import type { ThemeColors } from '../types';
+import { drawCircuit } from './draw';
 import { CE, CircuitEngine } from './engine';
 import {
   LAYOUT,
@@ -140,6 +143,45 @@ describe('DC circuit model (VL11 Bài 23–25)', () => {
 });
 
 describe('DC circuit scene', () => {
+  it('during a run the stage says that R₁ is being turned, with the learner’s own value', () => {
+    const texts = (time: number) => {
+      const out: string[] = [];
+      const ctx = new Proxy(
+        {},
+        {
+          get: (_t, k) =>
+            k === 'fillText'
+              ? (s: string) => out.push(s)
+              : k === 'font'
+                ? '12px sans-serif'
+                : k === 'measureText'
+                  ? (s: string) => ({ width: 7 * s.length })
+                  : () => undefined,
+          set: () => true,
+        },
+      ) as CanvasRenderingContext2D;
+      const e = new CircuitEngine();
+      const p = dcCircuit.defaults;
+      e.reset(p);
+      const state = new Float64Array(e.stateSize);
+      e.writeState(state, time);
+      e.readState(state);
+      const cam = new Camera();
+      cam.fit(dcCircuit.view(p));
+      const colors = new Proxy({}, { get: () => '#000' }) as ThemeColors;
+      const opts = { vectors: true, intervened: false, trail: false, selected: null };
+      drawCircuit({ ctx, cam, state, p, opts: { ...opts, locale: 'vi', colors, time } });
+      const said = out.join('');
+      return said.includes('biến trở') ? [said] : [];
+    };
+    const [said] = texts(1);
+    expect(said).toContain('giá trị của bạn: 4 Ω');
+    expect(said).not.toContain('trở: 4 Ω');
+    // Before a run and after it the picture is the learner's circuit.
+    expect(texts(0)).toEqual([]);
+    expect(texts(TURN_SECONDS)).toEqual([]);
+  });
+
   it('defaults: 12 V, r = 0, 4 Ω + 6 Ω in series → I = 1,2 A, U = 12 V; every answer is cross-checked', () => {
     const sol = dcCircuit.solve(dcCircuit.defaults, 'vi');
     const by = (id: string) => sol.answers.find((a) => a.id === id);

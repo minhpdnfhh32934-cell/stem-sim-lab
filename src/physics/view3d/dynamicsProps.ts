@@ -372,13 +372,14 @@ export const LAB_CART_WIDTH = 0.089;
 
 export function makeLabCart(
   kit: SceneKit,
-  o: { name: string; length: number; mass: number; color: DynamicsSurface },
+  /** `color`: the token of the same cart in 2D. */
+  o: { name: string; length: number; mass: number; color: string },
 ): LabCart {
   const root = new THREE.Group();
   root.name = o.name;
   kit.scene.add(root);
   const parts = new Parts(kit, root);
-  const body = surface(kit, o.color);
+  const body = kit.solid(kit.color(o.color), { roughness: 0.42, metalness: 0.25 });
   parts.box(body, [o.length, 0.035, 0.085], [0, 0.0495, 0]);
   parts.box(surface(kit, 'ink'), [o.length + 0.004, 0.004, LAB_CART_WIDTH], [0, 0.069, 0]);
   const masses = Math.min(6, Math.max(0, Math.floor((o.mass - 0.5) / 0.5)));

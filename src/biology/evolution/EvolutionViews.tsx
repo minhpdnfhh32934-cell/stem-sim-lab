@@ -136,7 +136,10 @@ function TimescaleView() {
         </li>
         {HOMININS.map((h) => (
           <li key={h.id}>
+            {/* The genus alone would read as another name of Homo sapiens. */}
+            {h.id === 'homo' && Lz(L('Các loài ', 'Other (older) '))}
             <i>{h.name}</i>
+            {h.id === 'homo' && Lz(L(' khác (cổ hơn)', ' species'))}
             {`: ${Lz(when(h.from_mya, h.to_mya, n))}`}
           </li>
         ))}

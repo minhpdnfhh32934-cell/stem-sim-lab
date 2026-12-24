@@ -32,8 +32,8 @@ export default function Potential3DView() {
   const model = useMemo(() => potential3d(params), [params]);
   const V = (v: number) => fmtQty(locale, v, 'V', 4);
   const texts = {
-    plus: `+  V = ${V(model.q.U)}`,
-    minus: '−  V = 0',
+    plus: Lz(L(`Bản (+): V = ${V(model.q.U)}`, `(+) plate: V = ${V(model.q.U)}`)),
+    minus: Lz(L('Bản (−): V = 0', '(−) plate: V = 0')),
     E: `E = ${fmtQty(locale, model.E, 'V/m', 4)}`,
     planes: {
       M: `V_M = ${V(model.planes[0]?.V ?? 0)}`,

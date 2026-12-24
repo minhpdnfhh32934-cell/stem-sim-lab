@@ -45,7 +45,10 @@ describe('linkage 3D', () => {
       const { kit, track, start } = testKit();
       const sc = buildLinkageScene(kit, { f, texts });
       expect(sc.state().crossover).toBe(f > 0);
-      expect(kit.scene.getObjectByName('linkage-crossover') !== undefined).toBe(f > 0);
+      const ring = kit.scene.getObjectByName('linkage-crossover');
+      expect(ring !== undefined).toBe(f > 0);
+      // In front of the chromatids (their radius is 0.28), so nothing hides it.
+      if (ring) expect(ring.position.z).toBeGreaterThan(0.28);
       expectAllFreed(kit, track, start);
     }
   });

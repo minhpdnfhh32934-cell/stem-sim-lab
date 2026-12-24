@@ -39,6 +39,8 @@ export function OxFormula({
       )}
       {tokens.map((m, i) => {
         const [text, el, digits] = m;
+        // An element's index is drawn inside its column, right against the symbol.
+        if (digits && tokens[i - 1]?.[1]) return null;
         if (el) {
           const v = values?.get(el);
           return (
@@ -46,7 +48,10 @@ export function OxFormula({
               <span className="ox-atom__n" aria-hidden="true">
                 {v === undefined ? '?' : signed(v)}
               </span>
-              <span aria-hidden="true">{el}</span>
+              <span aria-hidden="true">
+                {el}
+                {sub(tokens[i + 1]?.[2] ?? '')}
+              </span>
             </span>
           );
         }

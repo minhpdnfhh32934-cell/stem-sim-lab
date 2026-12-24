@@ -16,7 +16,7 @@ const en: Messages = {
       photo: 'The background is a real photo.',
       ballRise:
         'The ball, tank, water and ruler are drawn to the stated sizes; the ball path is clear. The timer reads when the ball top reaches the surface and clears when scrubbed before that event.',
-      surfaceTime: 'surface time',
+      surfaceTime: 'Time to the surface',
       kiteBalance:
         'A steady wind blows from left to right; the kite does not move. Kite 1 m long, string 3.5 m, tail 1.6 m, drawn to scale. The pointer of the spring balance shows the tension. The thin arrow R is the whole force of the wind: the lift FL and the drag FD are its two parts.',
       ringMeters:
@@ -77,7 +77,7 @@ const en: Messages = {
         deliverySet:
           'The drone and the parcel are drawn {factor}× their assumed sizes so that they are easy to see; the target mat stays true-size.',
       },
-      table: 'The 0.76 m wooden bench is an illustration.',
+      table: 'The wooden bench is an illustration; its top follows h₀, with the marble on it.',
       floorRuler: 'The floor ruler starts at the bench foot.',
       comparedTube: 'The tower, the glass tube and the pump are illustrations.',
       comparedTubes: 'The tower, the glass tubes and the pump are illustrations.',

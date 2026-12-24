@@ -109,6 +109,27 @@ describe('the hanging lamp in 3D', () => {
       }
   });
 
+  it('hangs the hooks below the title of the stage (42 px), beside or under its 3D / 2D switch', () => {
+    const viewport = { width: 808, height: 427, fov: 50 };
+    for (const right of [0, 158])
+      for (const a2 of [60, 85]) {
+        const { kit } = testKit();
+        const h = hanging({ m: 2, g: 9.81, a1: a2 === 60 ? 30 * D : 0, a2: a2 * D });
+        const scene = buildTensionScene(kit, { h, place: null, locale: 'vi', read: still });
+        const { camera } = placeFrameMetrics(
+          scene.bounds,
+          front,
+          { top: 0, right, bottom: 60, left: 0 },
+          viewport,
+        );
+        for (const [x] of scene.state().hooks) {
+          const { y } = new THREE.Vector3(x, BEAM_HEIGHT + 0.05, 0.07).project(camera);
+          expect(((1 - y) / 2) * viewport.height).toBeGreaterThan(44);
+        }
+        kit.dispose();
+      }
+  });
+
   it('hangs the lamp over the floor, and points every tension along its cable below the beam', () => {
     for (const p of SETTINGS) {
       const { kit } = testKit();

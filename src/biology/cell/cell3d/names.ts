@@ -3,9 +3,17 @@
  * names stand in columns beside the cell, each with a line to a spot where only its part is seen.
  */
 import * as THREE from 'three';
-import { clearestSpot, onScreen, type Ball } from '../../view3d/sideAnchors';
+import { SCREEN_RIGHT, clearestSpot, onScreen, type Ball } from '../../view3d/sideAnchors';
 import type { PartId } from '../parts';
-import { depthInside, drawnParts, grown, type CellLayout, type Piece, type Vec3 } from './layout';
+import {
+  depthInside,
+  drawnParts,
+  foldPath,
+  grown,
+  type CellLayout,
+  type Piece,
+  type Vec3,
+} from './layout';
 
 /** Room kept beside the cell for its names (px): the longest one and its line. */
 export function nameRoom(names: Readonly<Partial<Record<PartId, string>>>) {
@@ -19,6 +27,18 @@ export function balls(p: Piece): Ball[] {
     Array.from({ length: n }, (_, i) => [[0, half * ((2 * i) / (n - 1) - 1), 0], r]);
   const m = new THREE.Matrix4();
   return p.items.flatMap((it) => {
+    const fold = p.fold;
+    if (fold)
+      // The sheet's edge towards the view, its middle and its far edge.
+      return foldPath(fold, 10).flatMap((s) =>
+        [0.85, 0, -0.85].map((z) => ({
+          at: new THREE.Vector3(s.at[0], s.at[1], z * fold.width)
+            .applyEuler(new THREE.Euler(...it.rot))
+            .add(new THREE.Vector3(...it.at))
+            .toArray(),
+          r: 1.2 * fold.half,
+        })),
+      );
     const [sx, sy, sz] = it.scale;
     m.compose(
       new THREE.Vector3(...it.at),
@@ -48,9 +68,20 @@ export function balls(p: Piece): Ball[] {
   });
 }
 
-/** Points where a name may touch a piece: its balls' middles, and all over a large ball's face. */
+/** The dot that ends a name's line, about this wide on the opening view (diagram units). */
+const DOT_R = 0.1;
+
+/**
+ * Points where a name may touch a piece: its balls' middles, and all over a large ball's face. A
+ * grain no larger than the line's dot is touched at its outer edge, or the dot would hide it.
+ */
 function spots(p: Piece): Vec3[] {
   const own = balls(p);
+  if (p.part === 'ribosome')
+    return own.map((b) => {
+      const right = b.at.reduce((x, v, i) => x + v * (SCREEN_RIGHT[i] ?? 0), 0);
+      return onScreen(b.at, (right < 0 ? -1 : 1) * (b.r + DOT_R), 0);
+    });
   if (p.shape !== 'sphere') return own.map((b) => b.at);
   const steps = [-0.7, -0.35, 0, 0.35, 0.7];
   return own.flatMap((b, i) => {

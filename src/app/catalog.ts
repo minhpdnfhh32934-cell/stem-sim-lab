@@ -196,7 +196,10 @@ export const subSims = (topicId: string): SubSim[] =>
     .filter(({ id }) => id !== topicId && lessonOf(id) === topicId && hasScene(id))
     .map(({ id }) => ({ ...planned(id), wordsKey: `lessonSims.words.${id}` as MessageKey }));
 
-/** Vietnamese-aware normalisation for search: "Dao động" matches "dao dong". */
+/**
+ * Vietnamese-aware normalisation for search: "Dao động" matches "dao dong", and the older names
+ * "ADN", "mARN" find the lessons that write "DNA", "mRNA" as the textbook does.
+ */
 export function normalizeForSearch(text: string): string {
   return text
     .normalize('NFD')
@@ -204,5 +207,7 @@ export function normalizeForSearch(text: string): string {
     .replace(/đ/g, 'd')
     .replace(/Đ/g, 'D')
     .toLowerCase()
+    .replace(/\badn\b/g, 'dna')
+    .replace(/\b([mtr]?)arn\b/g, '$1rna')
     .trim();
 }

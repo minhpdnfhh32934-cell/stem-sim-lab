@@ -97,8 +97,9 @@ export function fmtQty(locale: Locale, valueSI: number, unit: string, sig = 4): 
 export function fmtAnswer(
   locale: Locale,
   a: { value: number; unit: string; decimals?: number },
+  sig = 4,
 ): string {
-  if (a.decimals === undefined) return fmtQty(locale, a.value, a.unit, 4);
+  if (a.decimals === undefined) return fmtQty(locale, a.value, a.unit, sig);
   const shown = { minimumFractionDigits: a.decimals, maximumFractionDigits: a.decimals };
   return `${formatNumber(locale, fromSI(a.value, a.unit), shown)} ${unitLabel(a.unit, locale)}`;
 }

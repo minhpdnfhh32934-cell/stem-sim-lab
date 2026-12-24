@@ -81,8 +81,10 @@ describe('rampWinch: the same lift on ramps of different length', () => {
   it('lifts the crate by exactly the same height, its front edge on the top edge at the end', () => {
     for (const L of [1.5, 3, 6]) {
       const q = rampInput({ L });
-      const { crate, board, deck, foot } = rampLayout(q);
+      const { crate, board, deck, foot, outline } = rampLayout(q);
       expect(crate(L).y - crate(0).y).toBeCloseTo(1, 12);
+      // h is marked between the same corner of the first and the last place of the crate.
+      expect((outline(L)[0]?.y ?? NaN) - (outline(0)[0]?.y ?? NaN)).toBeCloseTo(1, 12);
       expect(Math.hypot(foot, deck)).toBeCloseTo(board, 12);
       const front = crate(L).x + 0.2 * q.cos + 0.2 * q.sin;
       expect(front).toBeCloseTo(0, 12);

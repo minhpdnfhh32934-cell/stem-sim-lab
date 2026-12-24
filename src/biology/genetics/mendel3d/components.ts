@@ -65,11 +65,11 @@ export const STEP_NAME: Record<MendelStep, LocalizedText> = {
 /** What each step shows (the caption). */
 export const STEP_NOTE: Record<MendelStep, LocalizedText> = {
   meiosis: L(
-    'Mỗi gen nằm trên một cặp NST tương đồng; khi giảm phân, hai NST của mỗi cặp phân li về hai giao tử khác nhau, các cặp phân li độc lập.',
+    'Mỗi gene nằm trên một cặp NST tương đồng; khi giảm phân, hai NST của mỗi cặp phân li về hai giao tử khác nhau, các cặp phân li độc lập.',
     'Each gene sits on its own pair of homologous chromosomes; in meiosis the two chromosomes of a pair separate into different gametes, and the pairs assort independently.',
   ),
   gametes: L(
-    'Mỗi giao tử mang một alen của mỗi gen. Số bên cạnh là xác suất chính xác của loại giao tử đó.',
+    'Mỗi giao tử mang một allele của mỗi gene. Số bên cạnh là xác suất chính xác của loại giao tử đó.',
     'Each gamete carries one allele of each gene. The number beside it is the exact probability of that kind of gamete.',
   ),
   fertilisation: L(
@@ -104,11 +104,11 @@ export function mendelCard3d(): ScienceCardData {
       COLOUR_NOTE,
       ABSTRACT_NOTE,
       L(
-        'Bàn thí nghiệm, khay có ô lõm, bệ đỡ, ống đong và cách con lai rơi vào ô chỉ là hình minh họa để sắp xếp; trong các ống chỉ mức chất lỏng mang số liệu. Kiểu gen trong ô hiện khi phóng to hoặc khi bấm vào ô.',
+        'Bàn thí nghiệm, khay có ô lõm, bệ đỡ, ống đong và cách con lai rơi vào ô chỉ là hình minh họa để sắp xếp; trong các ống chỉ mức chất lỏng mang số liệu. Kiểu gene trong ô hiện khi phóng to hoặc khi bấm vào ô.',
         'The bench, the tray with its slots, the pedestals, the cylinders and the way the offspring drop into the cells are only an illustrative arrangement; in the cylinders only the liquid level carries a number. The genotypes in the cells show when you zoom in or click a cell.',
       ),
       L(
-        'Mỗi gen được vẽ trên một cặp NST tương đồng riêng, đúng giả thiết phân li độc lập (không liên kết) của bài. Giảm phân vẽ giản lược: chỉ các cặp NST mang gen; không vẽ sự nhân đôi NST, trao đổi chéo hay thoi phân bào.',
+        'Mỗi gene được vẽ trên một cặp NST tương đồng riêng, đúng giả thiết phân li độc lập (không liên kết) của bài. Giảm phân vẽ giản lược: chỉ các cặp NST mang gene; không vẽ sự nhân đôi NST, trao đổi chéo hay thoi phân bào.',
         'Each gene is drawn on its own pair of homologous chromosomes, matching the lesson’s independent assortment (no linkage). Meiosis is simplified: only the chromosome pairs carrying the genes; chromosome replication, crossing over and the spindle are not drawn.',
       ),
       L(
@@ -116,7 +116,7 @@ export function mendelCard3d(): ScienceCardData {
         'Incomplete dominance: the heterozygote is its own phenotype class with its own colour — not a blend of the two homozygotes.',
       ),
       L(
-        'Chính xác (lấy từ mô hình): giao tử và xác suất của chúng, các ô của bảng Punnett, kiểu gen, kiểu hình, mức chất lỏng trong ống = xác suất, tỉ lệ rút gọn, và số con lai ngẫu nhiên (cùng lần tạo như trang 2D).',
+        'Chính xác (lấy từ mô hình): giao tử và xác suất của chúng, các ô của bảng Punnett, kiểu gene, kiểu hình, mức chất lỏng trong ống = xác suất, tỉ lệ rút gọn, và số con lai ngẫu nhiên (cùng lần tạo như trang 2D).',
         'Exact (from the model): the gametes and their probabilities, the cells of the Punnett square, genotypes, phenotypes, liquid level in each cylinder = probability, the reduced ratio, and the random offspring counts (the same draw as the 2D page).',
       ),
       L(

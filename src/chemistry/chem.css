@@ -378,10 +378,11 @@
   letter-spacing: 0.04em;
 }
 .econf__boxes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px 18px;
-  margin-top: var(--space-2);
+  /* One column per subshell kind (s, p, d, f), one row per energy level. */
+  display: grid;
+  grid-template-columns: repeat(4, max-content);
+  align-items: end;
+  gap: 2px var(--space-4);
 }
 .econf__sub {
   display: flex;
@@ -395,11 +396,11 @@
 .econf__box {
   display: grid;
   place-items: center;
-  width: 1.9rem;
-  height: 2.2rem;
+  width: 2.6rem;
+  height: 2.8rem;
   border: 1.5px solid var(--text-muted);
   margin-left: -1.5px;
-  font-size: 1.05rem;
+  font-size: 1.4rem;
   line-height: 1;
   letter-spacing: -0.1em;
 }

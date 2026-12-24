@@ -70,11 +70,11 @@ const fromAngles = (az: number, el: number) =>
 const CLEAR = 1.15;
 
 /** The smallest gap (see CLEAR) between two balls or lone pairs of the centre seen from `view`. */
-export function clearance(m: Molecule, view: THREE.Vector3): number {
+export function clearance(m: Molecule, view: THREE.Vector3, lobes = true): number {
   const turn = standing(m);
   const balls = [
     ...m.atoms.map((a) => ({ p: new THREE.Vector3(...a.xyz), r: atomRadius(a.el) })),
-    ...centreLobes(m).at.map((p) => ({ p, r: LOBE_R })),
+    ...(lobes ? centreLobes(m).at : []).map((p) => ({ p, r: LOBE_R })),
   ];
   for (const b of balls) b.p.applyQuaternion(turn);
   const d = new THREE.Vector3();
@@ -90,16 +90,55 @@ export function clearance(m: Molecule, view: THREE.Vector3): number {
 }
 
 /**
+ * A bent three-atom molecule is looked at facing its plane, so its angle and bond lengths are not
+ * foreshortened; turned just far enough for the lone pairs (above and below the plane) to show.
+ */
+function bentPlaneView(m: Molecule, lobes: boolean): THREE.Vector3 | null {
+  if (m.atoms.length !== 3) return null;
+  const turn = standing(m);
+  const points = m.atoms.map((x) => new THREE.Vector3(...x.xyz).applyQuaternion(turn));
+  // b is the vertex of the V.
+  const [b] = points.splice(centralAtom(m), 1);
+  const [a, c] = points;
+  if (!a || !b || !c) return null;
+  const normal = b.clone().sub(a).cross(c.clone().sub(a));
+  if (normal.length() < 0.1) return null;
+  normal.normalize();
+  if (normal.z < 0) normal.negate();
+  // Among the sides that show every ball and lone pair, the one that bends the V the least.
+  const u = a.clone().sub(b);
+  const w = c.clone().sub(b);
+  const distortion = (view: THREE.Vector3) => {
+    const p = u.clone().projectOnPlane(view);
+    const q = w.clone().projectOnPlane(view);
+    const shortened = 2 - p.length() / u.length() - q.length() / w.length();
+    return shortened + Math.abs(p.angleTo(q) - u.angleTo(w));
+  };
+  const az = Math.atan2(normal.x, normal.z) / DEG;
+  let best: THREE.Vector3 | null = null;
+  for (let turned = -60; turned <= 60; turned += 5) {
+    for (let raised = -40; raised <= 40; raised += 5) {
+      const view = fromAngles(az + turned, raised);
+      if (clearance(m, view, lobes) >= 0.96 && (!best || distortion(view) < distortion(best)))
+        best = view;
+    }
+  }
+  return best;
+}
+
+/**
  * The side the molecule is first looked at from (unit vector to the camera, in the picture's
  * frame): the smallest turn away from the front at which no ball hides another.
  */
-export function openingView(m: Molecule): THREE.Vector3 {
+export function openingView(m: Molecule, lobes = true): THREE.Vector3 {
+  const bent = bentPlaneView(m, lobes);
+  if (bent) return bent;
   let best = new THREE.Vector3(0, 0, 1);
   let bestGap = -1;
   for (const el of uprightAxis(m) ? [15] : [0, 15, 30]) {
     for (let k = 0; k < 24; k++) {
       const view = fromAngles((k % 2 ? 1 : -1) * Math.ceil(k / 2) * 15, el);
-      const gap = Math.min(CLEAR, clearance(m, view));
+      const gap = Math.min(CLEAR, clearance(m, view, lobes));
       if (gap > bestGap + 1e-6) {
         best = view;
         bestGap = gap;

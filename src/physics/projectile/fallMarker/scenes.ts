@@ -58,6 +58,18 @@ function solve(p: Params, locale: Locale): Solution {
     unit: 's',
     check: check.tSecond - check.tFirst,
   };
+  const even = Math.abs(result.timeGap) < 1e-9;
+  const longer: Answer = {
+    id: 'longer_part',
+    label: even
+      ? L('Hai đoạn lâu bằng nhau, chênh lệch', 'Both parts take the same time; difference')
+      : result.timeGap < 0
+        ? L('Đoạn trên vạch lâu hơn', 'The part above the line takes longer by')
+        : L('Đoạn dưới vạch lâu hơn', 'The part below the line takes longer by'),
+    value: Math.abs(result.timeGap),
+    unit: 's',
+    check: Math.abs(check.tSecond - check.tFirst),
+  };
   const endpointSteps =
     result.tFirst === 0
       ? [
@@ -97,6 +109,7 @@ function solve(p: Params, locale: Locale): Solution {
         check: check.tSecond,
       },
       comparison,
+      longer,
       {
         id: 'speed_at_marker',
         label: L('Tốc độ lúc qua vạch', 'Speed at the marker'),

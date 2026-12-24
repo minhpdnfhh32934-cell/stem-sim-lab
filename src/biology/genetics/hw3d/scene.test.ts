@@ -16,7 +16,7 @@ import { buildHwHabitat, type HwScene } from './scene';
 
 const LESSON = { AA: 360, Aa: 480, aa: 160, N: 1000, seed: 1 };
 const texts = (m: HwModel3D) => ({
-  pool: 'Vốn gen',
+  pool: 'Vốn gene',
   dial: m.generations.map((g) => `p ${String(g.p)}`),
 });
 
@@ -78,7 +78,7 @@ describe('Hardy–Weinberg habitat scene', () => {
       const label = kit.scene.getObjectByName('hw-dial-label') as unknown as {
         element: HTMLElement;
       };
-      expect(label.element.querySelector('strong')?.textContent).toBe('Vốn gen');
+      expect(label.element.querySelector('strong')?.textContent).toBe('Vốn gene');
       expect(label.element.querySelector('span')?.textContent).toBe(`p ${String(gen.p)}`);
     }
     expect(scene.state().per).toBe(5);

@@ -25,11 +25,14 @@ export interface Playback {
   seek: (T: number) => void;
 }
 
+/** The view still says "Đang tải mô phỏng…": `ThreeHost` marks its element until a picture is drawn. */
+const noPictureYet = () => document.querySelector('.bio3d__gl[data-waiting]') !== null;
+
 /**
  * `duration` of model time played in `seconds` of real time. Starts at `start` (default the end:
  * the 3D view first shows the outcome, like the 2D chart) unless `autoplay`. `endless`: at the end
  * of the span the next one plays (`page` + 1) instead of stopping; a new `runKey` (another run of
- * the model) goes back to page 0.
+ * the model) goes back to page 0. The time stands still until the scene's first picture is drawn.
  */
 export function usePlayback(
   duration: number,
@@ -67,6 +70,7 @@ export function usePlayback(
   }, [span]);
 
   useFrameLoop(playing, (dt) => {
+    if (noPictureYet()) return true;
     const next = tRef.current + (dt * spanRef.current) / seconds;
     if (next >= spanRef.current && endless) {
       // The next span starts where this one ended (its first sample is this one's last).

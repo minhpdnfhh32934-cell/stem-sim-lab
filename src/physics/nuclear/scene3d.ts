@@ -13,6 +13,10 @@ import { SAMPLE, decayOrder, type Nucleus3D } from './nuclear3d';
 
 const FM = 1e-15;
 
+/** Lines of names above a subject: from one to the next in heights of a chip, and in px. */
+const LINE = 1.12;
+const LINE_PX = 27;
+
 export interface NucleusScene extends Bio3DScene {
   state(): { protons: number; neutrons: number; R: number };
 }
@@ -52,17 +56,27 @@ export function buildNucleusScene(
   );
   ref.scale.setScalar(Rref);
   ref.name = 'nuc-reference';
-  kit.label(o.reference.text, [0, -Rref - 0.8, 0], 'muted');
-  o.texts.forEach((t, k) =>
-    kit.label(t, [0, Rref + 1.6 - k * 0.9, 0], k === 0 ? 'strong' : 'plain'),
-  );
-  const top = Rref + 2.2;
+  // Seen a little from above, the ball's lower edge shows further down than its lowest point.
+  kit.label(o.reference.text, [0, -1.35 * Rref, 0], 'muted').center.set(0.5, 0);
+  // The lines stand on one another in their own heights, the last one just clear of the ball.
+  const n0 = o.texts.length;
+  o.texts.forEach((t, k) => {
+    const tag = kit.label(t, [0, 1.06 * Rref, 0], k === 0 ? 'strong' : 'plain');
+    tag.center.set(0.5, LINE * (n0 - k));
+  });
   return {
     kit,
-    bounds: { center: [0, 0.6, 0], radius: top },
+    bounds: {
+      center: [0, 0, 0],
+      radius: 1.06 * Rref,
+      labelInsets: { top: LINE_PX * n0, bottom: LINE_PX },
+    },
     state: () => ({ ...counts, R: n.R }),
   };
 }
+
+/** Where the count stands above the block, in halves of its side. */
+export const DECAY_TAG = 1.4;
 
 export interface DecayScene extends Bio3DScene {
   state(): { left: number };
@@ -101,7 +115,10 @@ export function buildDecayScene(
   const big = new THREE.Vector3().setScalar(0.32);
   const small = new THREE.Vector3().setScalar(0.16);
   const v = new THREE.Vector3();
-  const label = kit.label('', [0, ((side - 1) / 2) * gap + 1.4, 0], 'strong');
+  const half = ((side - 1) / 2) * gap + 0.5;
+  // Clear of the far upper edge, which shows highest when the block is seen from above.
+  const label = kit.label('', [0, DECAY_TAG * half, 0], 'strong');
+  label.center.set(0.5, LINE);
 
   let left = -1;
   const setTime = (t: number) => {
@@ -124,10 +141,17 @@ export function buildDecayScene(
   };
   setTime(0);
 
-  const half = ((side - 1) / 2) * gap + 0.5;
+  const corners = [-half, half].flatMap((x) =>
+    [-half, half].flatMap((y) => [-half, half].map((z): Vec3 => [x, y, z])),
+  );
   return {
     kit,
-    bounds: { center: [0, 0.5, 0], radius: Math.hypot(half, half + 1.4, half) },
+    bounds: {
+      center: [0, 0, 0],
+      radius: half * Math.sqrt(3),
+      points: [...corners, [0, DECAY_TAG * half, 0]],
+      labelInsets: { top: LINE_PX },
+    },
     setTime,
     state: () => ({ left }),
   };

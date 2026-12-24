@@ -150,14 +150,14 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     // hard. On one string the lamp's own two forces say it all.
     const k = forceScale(own, LONGEST_ARROW);
     arrow(ctx, cam, 0, -depth - DROP, 0, -P * k, c.force, plain(S.weight));
-    if (!h.two) arrow(ctx, cam, 0, lampTop, 0, T1 * k, c.acceleration, 'T');
+    if (!h.two) arrow(ctx, cam, 0, lampTop, 0, T1 * k, c.force, 'T');
     else {
       const u1 = { x: -Math.sin(h.a1), y: Math.cos(h.a1) };
       const u2 = { x: Math.sin(h.a2), y: Math.cos(h.a2) };
-      arrow(ctx, cam, O.x, O.y, 0, -P * k, c.acceleration);
-      text(ctx, cam, O.x, O.y - (P * k) / 2, 'T₃', c.acceleration, 'left', { x: 8, y: 6 });
-      arrow(ctx, cam, O.x, O.y, u1.x * T1 * k, u1.y * T1 * k, c.acceleration, 'T_1');
-      arrow(ctx, cam, O.x, O.y, u2.x * T2 * k, u2.y * T2 * k, c.acceleration, 'T_2');
+      arrow(ctx, cam, O.x, O.y, 0, -P * k, c.force);
+      text(ctx, cam, O.x, O.y - (P * k) / 2, 'T₃', c.force, 'left', { x: 8, y: 6 });
+      arrow(ctx, cam, O.x, O.y, u1.x * T1 * k, u1.y * T1 * k, c.force, 'T_1');
+      arrow(ctx, cam, O.x, O.y, u2.x * T2 * k, u2.y * T2 * k, c.force, 'T_2');
       // T₁ + T₂ (parallelogram, dashed) balances T₃.
       const t1 = { x: u1.x * T1 * k, y: u1.y * T1 * k };
       const t2 = { x: u2.x * T2 * k, y: u2.y * T2 * k };

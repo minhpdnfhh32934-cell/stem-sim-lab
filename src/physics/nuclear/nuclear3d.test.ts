@@ -1,6 +1,8 @@
 import type * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
+import { DEFAULT_VIEW } from '@/ui/three/frame';
+import { openingView, overlap } from '../gas/openingView';
 import { TABLE_21_1 } from './data';
 import { randomDecay, remaining } from './decayModel';
 import { useDecayStore } from './decay/store';
@@ -60,6 +62,58 @@ describe('decay 3D binding', () => {
       const q = remaining((k * HALF_LIVES) / STEPS, 1);
       expect(Math.abs(left - SAMPLE * q)).toBeLessThanOrEqual(2 * Math.sqrt(SAMPLE * q * (1 - q)));
     });
+  });
+});
+
+describe('names at the opening view', () => {
+  /** The highest and the lowest place on the stage where these points are drawn. */
+  const span = (view: ReturnType<typeof openingView>, points: [number, number, number][]) => {
+    const ys = points.map((p) => view.px(...p).y);
+    return { top: Math.min(...ys), bottom: Math.max(...ys) };
+  };
+  const ball = (r: number, [cx, cy, cz]: [number, number, number] = [0, 0, 0]) =>
+    Array.from({ length: 400 }, (_, i): [number, number, number] => {
+      const a = (i % 20) * (Math.PI / 10);
+      const b = (Math.floor(i / 20) / 19 - 0.5) * Math.PI;
+      const c = Math.cos(b);
+      return [cx + r * c * Math.cos(a), cy + r * Math.sin(b), cz + r * c * Math.sin(a)];
+    });
+
+  it('the nucleus: its lines above the largest ball, that ball’s name under it', () => {
+    const { kit } = testKit();
+    const R = radius(238);
+    const texts = ['Vàng (Au): A = 197 · 79 proton, 118 neutron', 'R = 6,98·10⁻¹⁵ m'];
+    const scene = buildNucleusScene(kit, {
+      nucleus: nucleus3d(79, 197),
+      reference: { R, text: 'U (A = 238)' },
+      texts,
+    });
+    const view = openingView(scene, DEFAULT_VIEW);
+    const drawn = span(view, ball(R * 1e15));
+    const names = view.names();
+    expect(names).toHaveLength(3);
+    names.forEach(([text, r], i) => {
+      if (texts.includes(text)) expect(r.bottom, text).toBeLessThan(drawn.top);
+      else expect(r.top, text).toBeGreaterThan(drawn.bottom);
+      for (const [other, q] of names.slice(i + 1)) expect(overlap(r, q), other).toBe(false);
+    });
+    expect(drawn.bottom - drawn.top).toBeGreaterThan(150);
+    kit.dispose();
+  });
+
+  it('the block of nuclei: the count above every one of them', () => {
+    const { kit } = testKit();
+    const scene = buildDecayScene(kit, { seed: 23, leftAt: () => 200, text: (n) => `Còn ${n}` });
+    const view = openingView(scene, [0.6, 0.5, 1]);
+    const at = [-2.5, 2.5];
+    const drawn = span(
+      view,
+      at.flatMap((x) => at.flatMap((y) => at.flatMap((z) => ball(0.32, [x, y, z])))),
+    );
+    const [name] = view.names();
+    expect(name?.[1].bottom).toBeLessThan(drawn.top);
+    expect(drawn.bottom - drawn.top).toBeGreaterThan(130);
+    kit.dispose();
   });
 });
 

@@ -63,10 +63,10 @@ describe('spring 3D', () => {
     const v = kit.scene.getObjectByName('spring-v');
     expect(v?.visible).toBe(true);
     expect(v?.up.clone().applyQuaternion(v.quaternion).y).toBeCloseTo(1, 9);
-    // The natural length ends mg/k above the block's top at rest.
+    // Where the middle of the block is with the spring unstretched: mg/k above the equilibrium.
     const natural = kit.scene.getObjectByName('spring-l0') as Line2;
     natural.geometry.computeBoundingBox();
-    expect(natural.geometry.boundingBox?.max.y).toBeCloseTo((0.25 * 9.8) / 100 + bs / 2, 6);
+    expect(natural.geometry.boundingBox?.max.y).toBeCloseTo((0.25 * 9.8) / 100, 6);
     expectAllFreed(kit, track, start);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * Where things go in the 3D view of "ADN → mARN → Protein" (pure maths, no three.js). The helix
+ * Where things go in the 3D view of "DNA → mRNA → Protein" (pure maths, no three.js). The helix
  * follows the B-DNA proportions of `bdna.ts`; everything else — how wide the bubble opens, where
  * the mRNA, the ribosome, the tRNAs and the chain sit, how they move — is illustration
  * (DATA_REVIEW DOG3D-6). Positions are written into `out` vectors: nothing is allocated per frame.

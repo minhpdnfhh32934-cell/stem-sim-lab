@@ -242,6 +242,7 @@ function PeptidePanel() {
   const p = peptide(sequence);
   return (
     <>
+      <h3 className="amine-view__head">{Lz(L('Thêm amino acid', 'Add an amino acid'))}</h3>
       <ActionRow
         label={Lz(L('Thêm amino acid vào cuối mạch (đầu C)', 'Add an amino acid at the C end'))}
         items={RESIDUES}
@@ -276,6 +277,7 @@ function PeptidePanel() {
         <dt>M</dt>
         <dd className="mono">{p.M === null ? '—' : `${n(p.M)} g/mol`}</dd>
       </dl>
+      <h3 className="amine-view__head">{Lz(L('Ví dụ', 'Examples'))}</h3>
       <ActionRow
         label={Lz(L('Peptide trong sách', 'Peptides in the book'))}
         items={BOOK_PEPTIDES.map((b) => b.id)}

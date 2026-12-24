@@ -294,7 +294,6 @@ export function TitrationPanel() {
 
 export function TitrationBottom() {
   const Lz = useLocalized();
-  const locale = useSettingsStore((s) => s.locale);
   const st = useTitrationStore();
   const { ca, va, cb, indicator } = st;
   const advanced = useSettingsStore((s) => s.uiMode === 'advanced');
@@ -303,8 +302,9 @@ export function TitrationBottom() {
     const ind = indicatorOf(indicator);
     const veq = equivalenceVolume(t);
     const c = curve(t, maxVolume(t));
-    const band = (v: number) => ({
-      label: `${Lz(ind.name)} ${formatNumber(locale, v, { minimumFractionDigits: 1 })}`,
+    // Each range is [start, end] of one colour change: the legend says which line is which.
+    const band = (v: number, i: number) => ({
+      label: `${Lz(ind.name)} ${Lz(i % 2 ? L('đổi màu xong', 'change complete') : L('bắt đầu đổi màu', 'starts to change'))}`,
       y: c.v.map(() => v),
       dash: true,
     });
@@ -322,7 +322,7 @@ export function TitrationBottom() {
         ...(advanced ? ind.ranges : ind.ranges.slice(0, 1)).flat().map(band),
       ],
     };
-  }, [ca, va, cb, indicator, advanced, Lz, locale]);
+  }, [ca, va, cb, indicator, advanced, Lz]);
   return (
     <div className="gas-bottom gas-bottom--single">
       <XYChart

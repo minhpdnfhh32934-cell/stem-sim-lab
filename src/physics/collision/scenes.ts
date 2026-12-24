@@ -54,6 +54,10 @@ const REST_HOLD = 0.6;
 
 const speed = (v: V2) => Math.hypot(v.x, v.y);
 
+/** A velocity arrow as fast as `arrowSpeed` is this share of the width shown. */
+const ARROW = 0.12;
+const arrowSpeed = (q: CollisionInput) => Math.max(Math.abs(q.v1), Math.abs(q.v2), 0.1);
+
 /**
  * Collision instant and run length: 1.5 s of motion after it on a smooth table; on a rough one
  * until both disks have stopped (at most MAX_SLIDE after it).
@@ -75,14 +79,15 @@ function paths(q: CollisionInput) {
   const { p1, p2 } = initialPositions(q);
   const { tc, u1, u2 } = approach(q);
   const a = slideDecel(q);
-  const c1 = slideAt(p1.x, p1.y, u1, 0, a, tc ?? 0);
-  const c2 = slideAt(p2.x, p2.y, u2, 0, a, tc ?? 0);
+  const before = (t: number) =>
+    [slideAt(p1.x, p1.y, u1, 0, a, t), slideAt(p2.x, p2.y, u2, 0, a, t)] as const;
+  const [c1, c2] = before(tc ?? 0);
   const o = outcome(q);
   const after = (t: number) => [
     slideAt(c1.x, c1.y, o.after.v1.x, o.after.v1.y, a, t),
     slideAt(c2.x, c2.y, o.after.v2.x, o.after.v2.y, a, t),
   ];
-  return { p1, p2, c1, c2, after };
+  return { c1, c2, before, after };
 }
 
 /**
@@ -107,20 +112,28 @@ export function touchesAgain(q: CollisionInput): boolean {
 function view(p: Params): WorldBounds {
   const q = collisionInput(p);
   const { tc, tEnd } = timeline(q);
-  const { p1, p2, c1, c2, after } = paths(q);
-  const ends =
-    tc === null
-      ? [c1, c2].map((c) => slideAt(c.x, c.y, c.vx, c.vy, slideDecel(q), tEnd))
-      : after(tEnd - tc);
-  const pts = [p1, p2, ...(tc === null ? [] : [c1, c2]), ...ends];
-  const xs = pts.map((b) => b.x);
-  const ys = pts.map((b) => b.y);
+  const { c1, c2, before, after } = paths(q);
+  const pts = [
+    ...before(0),
+    ...(tc === null ? before(tEnd) : [c1, c2, ...after(0), ...after(tEnd - tc)]),
+  ];
   const R = Math.max(q.r1, q.r2);
-  const xMin = Math.min(...xs) - 3 * R;
-  const xMax = Math.max(...xs) + 3 * R;
-  const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-  const h = Math.max(Math.max(...ys) - Math.min(...ys) + 6 * R, (xMax - xMin) * 0.35);
-  return { xMin, xMax, yMin: cy - h / 2, yMax: cy + h / 2 };
+  // Room for every velocity arrow too. Its length follows the width shown (draw), which follows the
+  // room: a few rounds settle both (all arrows together are shorter than the picture).
+  let box: WorldBounds = { xMin: 0, xMax: 0, yMin: 0, yMax: 0 };
+  let shown = 0;
+  for (let round = 0; round < 24; round++) {
+    const k = vectorScale(arrowSpeed(q), shown, ARROW);
+    const xs = pts.flatMap((b) => [b.x - 3 * R, b.x + 3 * R, b.x + b.vx * k]);
+    const ys = pts.flatMap((b) => [b.y - 3 * R, b.y + 3 * R, b.y + b.vy * k]);
+    const [xMin, xMax] = [Math.min(...xs), Math.max(...xs)];
+    const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const h = Math.max(Math.max(...ys) - Math.min(...ys), (xMax - xMin) * 0.35);
+    box = { xMin, xMax, yMin: cy - h / 2, yMax: cy + h / 2 };
+    // The stage around the picture at 1366×768: its margins, and what a tall picture leaves beside it.
+    shown = Math.max(1.2 * (xMax - xMin), 3.1 * h);
+  }
+  return box;
 }
 
 const ball = (k: 0 | 1): BodyDef => ({
@@ -175,8 +188,7 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const c = opts.colors;
   const q = collisionInput(p);
   const vis = cam.visible();
-  const vref = Math.max(Math.abs(q.v1), Math.abs(q.v2), 0.1);
-  const k = vectorScale(vref, vis.xMax - vis.xMin, 0.12);
+  const k = vectorScale(arrowSpeed(q), vis.xMax - vis.xMin, ARROW);
   ([0, 1] as const).forEach((i) => {
     const x = state[4 * i] ?? 0;
     const y = state[4 * i + 1] ?? 0;

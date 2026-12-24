@@ -1,11 +1,11 @@
 /**
  * Where things go in the 3D view of "Đột biến điểm" (pure maths, no three.js). Both helices
- * follow the B-DNA proportions of `bdna.ts` (one turn = 10 base pairs, 3,4 nm; 2 nm across; scene
- * unit 1 nm). Everything else — the two lanes (one per DNA, on faint plates), the bulge of an
+ * follow the B-DNA model of `bdna.ts` (one turn = 10 base pairs; 2 nm across; scene unit 1 nm),
+ * pulled out `STRETCH` times along the axis. Everything else — the two lanes (one per DNA, on faint plates), the bulge of an
  * insertion, the gap of a deletion, the brackets and the bead chains — is illustration
  * (DATA_REVIEW MUT3D-*). Positions are written into `out` vectors.
  *
- * Axes: the DNA runs along +x (slot s at x = s · 0,34 nm, coding strand 5′ → 3′ left to right), y
+ * Axes: the DNA runs along +x (slot s at x = s · SPACING, coding strand 5′ → 3′ left to right), y
  * is up. From the top: the normal mRNA (its bases facing down to its DNA) and its codon brackets,
  * the normal helix, a ruler of positions, the mutated helix, the mutated mRNA (bases facing up)
  * and its brackets, then the two protein chains side by side (normal above, mutated below).
@@ -42,8 +42,16 @@ export const LAYOUT = {
   bulgeMinHalf: 0.35,
 } as const;
 
+/**
+ * The pairs stand this many times further apart than in B-DNA (the Science Card says so): at the
+ * true 0,34 nm the five rows are far taller than wide, and on the stage two bases touch.
+ */
+export const STRETCH = 2.5;
+/** Distance between two neighbouring slots along x. */
+export const SPACING = RISE * STRETCH;
+
 /** x of a slot. */
-export const xOf = (slot: number): number => slot * RISE;
+export const xOf = (slot: number): number => slot * SPACING;
 
 /** Angle of a slot around the axis: the helix turns 36° per base pair, the site faces up. */
 export const angleAt = (slot: number, site: number): number => TWIST * (slot - site);

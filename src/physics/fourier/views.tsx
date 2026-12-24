@@ -234,7 +234,7 @@ export function FourierBottom() {
   const locale = useSettingsStore((s) => s.locale);
   const { wave, N, f1 } = useFourierStore();
   const rows = harmonics(wave, N);
-  const first = Math.abs(rows[0]?.b ?? 1);
+  const first = rows[0]?.b ?? 1;
   return (
     <table className="fourier-table">
       <caption className="sr-only">{Lz(L('Các họa âm của tổng', 'Harmonics of the sum'))}</caption>
@@ -253,7 +253,7 @@ export function FourierBottom() {
             <td className="mono">{formatNumber(locale, r.n * f1)} Hz</td>
             <td className="mono">{formatNumber(locale, r.b, { maximumSignificantDigits: 4 })}</td>
             <td className="mono">
-              {formatNumber(locale, Math.abs(r.b) / first, { maximumSignificantDigits: 3 })}
+              {formatNumber(locale, r.b / first, { maximumSignificantDigits: 3 })}
             </td>
           </tr>
         ))}

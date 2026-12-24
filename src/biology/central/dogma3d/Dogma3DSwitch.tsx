@@ -5,7 +5,7 @@ import { stepAt, syncedTime } from './binding';
 import { currentCoding, dogma3dFor, useDogma3D } from './store';
 
 /**
- * "3D / 2D" switch of "ADN → mARN → Protein" (no three.js here: the 2D page imports it).
+ * "3D / 2D" switch of "DNA → mRNA → Protein" (no three.js here: the 2D page imports it).
  * Switching keeps the codon being translated — the dogma store's `step`, which the 3D clock
  * writes while it plays; 3D opens at that step's moment unless it already shows it (a place in
  * transcription is kept).

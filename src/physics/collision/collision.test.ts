@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dopri5 } from '@/core/ode/dopri5';
+import { Camera } from '../render/camera';
+import { vectorScale } from '../render/draw';
 import { checkMisses, sliderEnds, sliderSweep } from '../testing';
 import type { Params } from '../types';
 import {
@@ -130,6 +132,43 @@ describe('the lesson as it opens: a smooth table (#81)', () => {
         for (const [i, row] of [low, high].entries())
           expect(Math.abs(row)).toBeGreaterThan((i ? q.r2 : q.r1) + 9 / scale);
       }
+  });
+});
+
+describe('the picture', () => {
+  it.each([
+    {},
+    { v1: 3, v2: -1, m1: 5, m2: 0.5 },
+    { v1: 0.2, v2: -0.2 },
+    { mode: 1, b: 0.6 },
+    { mode: 1, b: -0.9, mu: 0.1 },
+    { v1: 1, v2: 2 },
+  ])('keeps every velocity arrow and its name on the stage: %o', (change) => {
+    const p = { ...collisions.defaults, ...change };
+    const cam = new Camera();
+    cam.resize(808, 385);
+    cam.fit(collisions.view(p), 48, 0, 0, 21, 4);
+    const q = collisionInput(p);
+    const { xMin, xMax } = cam.visible();
+    const perSpeed = vectorScale(Math.max(Math.abs(q.v1), Math.abs(q.v2), 0.1), xMax - xMin, 0.12);
+    const engine = new CollisionEngine();
+    engine.reset(collisions.engineParams?.(p) ?? p);
+    const s = new Float64Array(16);
+    for (;;) {
+      engine.readState(s);
+      for (const i of [0, 4]) {
+        const [x, y, vx, vy] = [s[i], s[i + 1], s[i + 2], s[i + 3]].map((v) => v ?? 0) as [
+          number,
+          number,
+          number,
+          number,
+        ];
+        const tip = cam.toScreen(x + vx * perSpeed, y + vy * perSpeed);
+        expect(Math.min(tip.sx, 808 - tip.sx, tip.sy, 385 - tip.sy)).toBeGreaterThan(24);
+      }
+      if (engine.finished()) break;
+      engine.step();
+    }
   });
 });
 

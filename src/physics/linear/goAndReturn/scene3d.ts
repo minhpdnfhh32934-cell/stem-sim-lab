@@ -28,9 +28,10 @@ export function buildGoAndReturnScene(kit: SceneKit, options: CarrierSceneOption
 
   const tape = surface(kit, 'ruler');
   const floor = new Parts(kit, kit.scene);
-  floor.box(tape, [0.05, 0.002, 1.4], [0, 0.001, 0]);
+  const end = model.L1 - model.L2;
+  // A line across the mat at each mark joins its cone behind with its name in front.
+  for (const x of new Set([0, model.L1, end])) floor.box(tape, [0.05, 0.002, 1.4], [x, 0.001, 0]);
   floor.box(tape, [model.L1, 0.002, 0.012], [model.L1 / 2, 0.002, -0.12]);
-  floor.box(tape, [0.012, 0.002, 0.24], [model.L1, 0.002, 0]);
   if (model.L2 > 0)
     floor.box(tape, [model.L2, 0.002, 0.012], [model.L1 - model.L2 / 2, 0.002, 0.12]);
   floor.done();
@@ -47,7 +48,6 @@ export function buildGoAndReturnScene(kit: SceneKit, options: CarrierSceneOption
     cones.setMatrixAt(index, coneMatrix);
   });
   cones.instanceMatrix.needsUpdate = true;
-  const end = model.L1 - model.L2;
   // Beside another cone its name has a row of its own.
   const crowded = Math.min(Math.abs(end), model.L2) < 0.9;
   for (const [id, x] of [

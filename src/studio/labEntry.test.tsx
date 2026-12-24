@@ -5,6 +5,7 @@ import { useNavigationStore } from '@/app/navigationStore';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useSimStore } from '@/app/sim/simStore';
 import { openStudio } from '@/app/topics';
+import { selectReaction } from '@/chemistry/reaction/store';
 import { ChallengePanel } from '@/learn/ChallengePanel';
 import { useProgressStore } from '@/learn/progressStore';
 import { freeFall, horizontalProjectile } from '@/physics/projectile/scenes';
@@ -74,6 +75,17 @@ describe('Science Studio from a lab topic', () => {
     expect(useNavigationStore.getState().screen).toBe('studio');
     expect(useStudioStore.getState().tab).toBe('biology');
     expect(useStudioStore.getState().picked.biology).toBe('biology.mitosis-equator');
+  });
+
+  it('beside the reaction library stand only the lessons of the open reaction', () => {
+    selectReaction('sn2-ch3br');
+    render(<TopicLessons topicId="reactionLibrary" />);
+    const card = () => screen.queryByRole('button', { name: /^Học theo bài: Nhận biết ion Cl⁻/ });
+    expect(card()).toBeNull();
+    act(() => {
+      selectReaction('agcl');
+    });
+    expect(card()).toBeInTheDocument();
   });
 
   it('a new entry never resets the saved sessions, tab or picks', () => {

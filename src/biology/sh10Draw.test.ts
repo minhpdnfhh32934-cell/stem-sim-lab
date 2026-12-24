@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DrawContext } from '@/ui/canvas/useCanvas';
 import { boxCovers } from '@/ui/three/labels';
 import { BIOMOLECULES, PART_LABEL } from './biomolecules/data';
-import { drawMolecule, layoutMolecule } from './biomolecules/draw2d';
+import { crossesAtom, drawMolecule, layoutMolecule } from './biomolecules/draw2d';
 import { drawPhases } from './microbes/drawPhases';
 import { PHASES } from './microbes/phases';
 import { drawVirus } from './virus/draw2d';
@@ -59,6 +59,7 @@ describe('2D pictures (when the 3D view cannot be shown)', () => {
           const pic = layoutMolecule(d, m, names);
           expect(pic.placed, `${m.id} ${locale} ${String(w)}`).toHaveLength(m.parts.length);
           for (const p of pic.placed) {
+            expect(crossesAtom(p, pic.discs), `${m.id} ${p.id} line`).toBe(false);
             const box = { w: (pic.names[Number(p.id)]?.text.length ?? 0) * 7 + 14, h: 24 };
             for (const c of pic.discs) {
               const r = { left: c.x - c.r, right: c.x + c.r, top: c.y - c.r, bottom: c.y + c.r };

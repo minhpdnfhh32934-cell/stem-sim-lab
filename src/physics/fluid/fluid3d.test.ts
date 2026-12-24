@@ -80,7 +80,13 @@ describe('air and vacuum in 3D', () => {
       const name = kit.scene.children.find(
         (part) => part instanceof CSS2DObject && part.element.textContent === word,
       );
-      expect((name?.position.y ?? 0) - body.position.y - body.scale.y).toBeGreaterThan(0.09 * 8);
+      // The vacuum's name stands over its tube; the air's goes beside its ball.
+      if (word === 'vacuum')
+        expect((name?.position.y ?? 0) - body.position.y - body.scale.y).toBeGreaterThan(0.09 * 8);
+      else {
+        expect(name?.position.y).toBe(body.position.y);
+        expect(name?.position.x).toBeLessThan(body.position.x - body.scale.x);
+      }
     }
     expect(find('fluid-ball')?.castShadow).toBe(true);
     expect(find('fluid-ball')?.receiveShadow).toBe(true);
@@ -104,6 +110,10 @@ describe('air and vacuum in 3D', () => {
     scene.tick?.(1 / 60);
     const q = fallInput(pingPong);
     expect(find('fluid-ball')?.position.y).toBeCloseTo(8 - motionAt(q, now.t).s + R, 9);
+    const air = kit.scene.children.find(
+      (part) => part instanceof CSS2DObject && part.element.textContent === 'air',
+    );
+    expect(air?.position.y).toBe(find('fluid-ball')?.position.y);
     expect(find('fluid-vacuum-ball')?.position.y).toBeCloseTo(8 - vacuumAt(q, now.t).s + R, 9);
     // Without air it is lower at every moment.
     expect(scene.state().yVacuum).toBeLessThan(scene.state().y);

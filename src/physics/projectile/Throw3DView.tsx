@@ -199,7 +199,7 @@ export default function Throw3DView() {
               : 'sim3d.placeCaption.result.long',
             {
               distance: formatNumber(locale, Math.abs(basketAnalysis.signedMiss) * 100, {
-                maximumFractionDigits: 1,
+                maximumSignificantDigits: 3,
               }),
             },
           )
@@ -462,13 +462,18 @@ export default function Throw3DView() {
             ...(isBasketShot ? { path: basketRun(inp, isBasketDrag ? 1 : 0).path } : {}),
             ...(isBasketDrag ? { comparisonPath: basketRun(inp, 0).path } : {}),
             texts: {
-              H: showHeight && !isBasketShot ? `H = ${fmtQty(locale, r.maxHeight, 'm', 4)}` : null,
+              // Without a way up, the height drawn is the one it starts from.
+              H:
+                showHeight && !isBasketShot
+                  ? `${r.apexTime > 0 ? 'H' : 'h₀'} = ${fmtQty(locale, r.maxHeight, 'm', 3)}`
+                  : null,
               L:
                 !isBasketShot && Math.abs(r.vx0) > 1e-9 * Math.max(1, inp.v0)
-                  ? `L = ${fmtQty(locale, r.range, 'm', 4)}`
+                  ? `L = ${fmtQty(locale, r.range, 'm', 3)}`
                   : null,
               v: 'v',
               a: 'a',
+              target: Lz(L('Đích', 'Target')),
             },
             fmtX: (x) => fmtQty(locale, x, 'm', 3),
             read: () => sim.renderState,

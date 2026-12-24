@@ -17,7 +17,7 @@ const Mutation3DView = lazy(() =>
 );
 
 /**
- * "ADN → mARN → Protein": the 3D view (default) or the 2D page. The 2D page takes over when WebGL
+ * "DNA → mRNA → Protein": the 3D view (default) or the 2D page. The 2D page takes over when WebGL
  * is missing or lost, or on the Low quality tier, at the codon the 3D clock was on (the clock
  * writes the dogma store's `step` while it plays).
  */
@@ -47,7 +47,7 @@ export const CentralDogmaPanel = () => {
 
 /**
  * "Đột biến điểm": the 3D view (default) or the 2D page, by the dogma store's `view3d` (shared
- * with "ADN → mARN → Protein"). The 2D page takes over when WebGL is missing or lost, or on the
+ * with "DNA → mRNA → Protein"). The 2D page takes over when WebGL is missing or lost, or on the
  * Low quality tier.
  */
 export function MutationStage() {

@@ -679,6 +679,10 @@ Progress log: `docs/PROGRESS.md`.
   canvas, a change in what `render` reads (lesson stores, theme, language, text size, tier, size,
   pointer). Something new drawn while paused needs its trigger and a test in
   `StageCanvas.test.tsx`: a stale picture next to new numbers breaks the supreme rule.
+- **Axis numbers and circuits (24/12/2026):** `StageCanvas` draws the grid's lines (`drawGrid`) under the scene and
+  its numbers (`drawAxisNumbers`, with a halo) over it; a scene with `axisUnit: null` (a circuit) has no grid, no
+  numbers, no ruler and no protractor. `formatNumber` writes the true minus sign (−); a parser of shown text accepts
+  both. A chart's legend at rest reads the line at the marked moment (`legendValue`), not the nearest sample.
 - **Unit groups (0.8.0):** `UnitDef.group` `'angular'` (rad/s) / `'cycle'` (Hz, rev/s = vòng/s,
   rev/min = vòng/phút): `convert()` throws across groups, `allowedUnits()` keeps a field's own group
   (an ω field never takes Hz). New units of the same dimension that must not mix get a group.
@@ -1135,7 +1139,9 @@ Progress log: `docs/PROGRESS.md`.
     (`src/physics/view3d/place.ts`: a 360° CC0 photo, the light and the sun measured in it, a ground in
     metres painted with the photo; the camera stands at eye height, `Bio3DView` `eye` →
     `fitStanding`), builds its apparatus from `props.ts` (`Parts` batches what never moves) and
-    `tower.ts`, and works without the files (`null`: the plain stage). A place is a backdrop: no number
+    `tower.ts`, and works without the files (`null`: the plain stage). `LOOK` (`place.ts`) turns
+    a photo so that its free ground faces the camera (sky, painted ground, light and sun turn as one): never turn a
+    lesson's own group for that. A place is a backdrop: no number
     comes from it, the caption says what is drawn larger or left out, and a body whose position is read
     is never behind refracting glass. Hands are a real person's (`build_hand.py`, Rocketbox, MIT), never
     tubes (user request 17/12/2026). `public/places/` and `hand.json` / `places.json` are generated

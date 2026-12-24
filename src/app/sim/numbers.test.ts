@@ -25,7 +25,7 @@ describe('Số liệu columns (UI-18, UI-19)', () => {
   it('round-off noise and −0 print as 0, without a minus sign', () => {
     const y = [0.01, 1.4164e-17, -1.4164e-17, -0, -0.0049];
     const f = columnFormat('vi', y);
-    expect(y.map(f)).toEqual(['0,010000', '0,000000', '0,000000', '0,000000', '-0,004900']);
+    expect(y.map(f)).toEqual(['0,010000', '0,000000', '0,000000', '0,000000', '−0,004900']);
     expect(columnFormat('vi', [-0, 2.5])(-0)).toBe('0,0000');
   });
 

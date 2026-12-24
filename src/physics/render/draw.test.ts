@@ -8,7 +8,15 @@ import { kiteBalance } from '../forces/kiteBalance/scenes';
 import type { DrawOptions, PhysicsScene, ThemeColors } from '../types';
 import { Camera } from './camera';
 import { labelRuns } from '@/ui/labelRuns';
-import { arrow, block, drawGrid, forceArrow, text, writeBlockLabels } from './draw';
+import {
+  arrow,
+  block,
+  drawAxisNumbers,
+  drawGrid,
+  forceArrow,
+  text,
+  writeBlockLabels,
+} from './draw';
 
 interface Call {
   op: 'fillText' | 'strokeText' | 'fill';
@@ -73,7 +81,7 @@ function frame(scene: PhysicsScene, state = new Float64Array(16)) {
   const cam = new Camera();
   const p = scene.usesGravity ? { ...scene.defaults, g: 9.81 } : scene.defaults;
   cam.fit(scene.view(p));
-  drawGrid(r.ctx, cam, colors, 'vi');
+  drawGrid(r.ctx, cam, colors);
   scene.draw({ ctx: r.ctx, cam, state, p, opts: opts() });
   return { ...r, cam, p };
 }
@@ -93,7 +101,7 @@ describe('stage labels (UI-03)', () => {
     ]);
     const r = recorder();
     const cam = new Camera();
-    drawGrid(r.ctx, cam, colors, 'vi');
+    drawGrid(r.ctx, cam, colors);
     r.calls.length = 0;
     text(r.ctx, cam, 0, 0, 'F_ms', '#f00');
     const [F, ms] = r.fills();
@@ -107,7 +115,7 @@ describe('stage labels (UI-03)', () => {
   it('every label gets a halo of the stage colour drawn under it', () => {
     const r = recorder();
     const cam = new Camera();
-    drawGrid(r.ctx, cam, colors, 'vi');
+    drawGrid(r.ctx, cam, colors);
     r.calls.length = 0;
     text(r.ctx, cam, 0, 0, 'Fms', '#f00');
     expect(r.calls.map((c) => c.op)).toEqual(['strokeText', 'fillText']);
@@ -144,7 +152,7 @@ describe('the grid', () => {
       const r = recorder();
       const cam = new Camera();
       cam.fit({ xMin: -halfWidth, xMax: halfWidth, yMin: -halfWidth, yMax: halfWidth });
-      drawGrid(r.ctx, cam, colors, 'vi', 1, 4, unit);
+      drawAxisNumbers(r.ctx, cam, colors, 'vi', 1, 4, unit);
       return r.fills().map((f) => f.text);
     };
     for (const [halfWidth, unit, asked] of [
@@ -159,7 +167,7 @@ describe('the grid', () => {
       const others = written.filter((l) => l !== '0');
       expect(others.length, unit).toBeGreaterThan(4);
       // Numbers a learner reads at a glance: never 0,008.
-      for (const l of others) expect(l, unit).toMatch(new RegExp(`^-?\\d{1,2}(,\\d)? ${unit}$`));
+      for (const l of others) expect(l, unit).toMatch(new RegExp(`^−?\\d{1,2}(,\\d)? ${unit}$`));
     }
   });
 
@@ -167,7 +175,7 @@ describe('the grid', () => {
     const r = recorder();
     const cam = new Camera();
     cam.fit({ xMin: -2, xMax: 2, yMin: -2, yMax: 2 });
-    drawGrid(r.ctx, cam, colors, 'vi');
+    drawGrid(r.ctx, cam, colors);
     r.calls.length = 0;
     block(r.ctx, cam, 0, 0, 1, 1, 0, '#body', '#rim', 'm');
     arrow(r.ctx, cam, 0, 0, 1, 0, '#000', 'F');
@@ -180,7 +188,8 @@ describe('the grid', () => {
       const r = recorder();
       const cam = new Camera();
       cam.cx = cx;
-      drawGrid(r.ctx, cam, colors, 'vi');
+      drawGrid(r.ctx, cam, colors);
+      drawAxisNumbers(r.ctx, cam, colors, 'vi');
       return r.fills().length;
     };
     expect(lines(1e6)).toBeGreaterThan(0);

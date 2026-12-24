@@ -22,7 +22,7 @@ import {
   totals,
   type Particle,
 } from '../nucleusModel';
-import { arrange, between, sidesOf } from './arrange';
+import { between, sidesOf, wayOf } from './arrange';
 import { L, TITLE, nucleusCard } from './card';
 import { nucleusClock } from './clock';
 import { REACTIONS, TABS, setNucleus, useNucleusStore, type Tab } from './store';
@@ -180,10 +180,11 @@ function ReactionsView() {
   const reaction = useNucleusStore((s) => s.reaction);
   const step = useNucleusStore((s) => s.step);
   const lines = reactionLines(reaction);
-  const all = useMemo(() => sidesOf(reaction).map(arrange), [reaction]);
+  const ways = useMemo(() => wayOf(reaction), [reaction]);
   const ref = useCanvas(
     ({ ctx, width, height, css }) => {
       // One scale for the whole reaction: a nucleon keeps its size.
+      const all = ways.flat();
       const half = Math.max(...all.map((a) => a.half));
       const R = Math.max(...all.flatMap((a) => a.heaps.map((h) => h.R)));
       const label = 26;
@@ -193,22 +194,30 @@ function ReactionsView() {
       const colors = [css('--chart-1'), css('--chart-4')] as const;
       ctx.lineWidth = Math.max(0.5, r * 0.18);
       ctx.strokeStyle = css('--bg-stage');
-      for (const d of between(all, step)) {
+      const now = between(ways, step);
+      for (const d of now.dots) {
         ctx.fillStyle = colors[d.proton ? 1 : 0];
         ctx.beginPath();
         ctx.arc(cx + d.x * r, cy + d.y * r, r, 0, 2 * Math.PI);
         ctx.fill();
         ctx.stroke();
       }
-      const here = all[Math.round(step)];
-      if (!here || Math.abs(step - Math.round(step)) > 0.02) return;
       ctx.fillStyle = css('--text');
       ctx.font = '600 15px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      for (const h of here.names) ctx.fillText(nuclide(h.p), cx + h.x * r, cy + h.R * r + 20);
+      // On one line under the largest heap: a small nucleus's name never lies on a large one.
+      const low = cy + Math.max(0, ...now.names.map((h) => h.R)) * r + 20;
+      const row = now.names.map((h) => ({ text: nuclide(h.p), x: cx + h.x * r }));
+      // Three neutrons touching two nuclei leave no room for their name: it waits for them to part.
+      const room = row.every(({ text, x }, i) => {
+        const left = row[i - 1];
+        const need = (ctx.measureText(text).width + ctx.measureText(left?.text ?? '').width) / 2;
+        return !left || x - left.x > need + 4;
+      });
+      if (room) for (const { text, x } of row) ctx.fillText(text, x, low);
     },
     false,
-    [all, step],
+    [ways, step],
   );
   return (
     <div className="nuclear-reaction" role="img" aria-label={lines.map((l) => l.text).join('; ')}>

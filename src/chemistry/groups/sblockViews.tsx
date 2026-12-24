@@ -309,13 +309,18 @@ const ANION_TEXT: Record<string, string> = {
   OH: 'OH^-',
 };
 
+const measuredAt30 = (anion: string, metal: string) =>
+  SOLUBILITY_AT_30C.some(([a, m]) => a === anion && m === metal);
+/** BaSO₄: the value waits to be read again on the book's page (DATA_REVIEW AUD-C3). */
+const unchecked = (anion: string, metal: string) => anion === 'SO4' && metal === 'Ba';
+
 function SolubilityView() {
   const Lz = useLocalized();
   const locale = useLocale();
   const { metal, anion } = useIiaStore();
   const n = (x: number) => formatNumber(locale, x, { maximumSignificantDigits: 4 });
   const s = solubility(metal, anion);
-  const at30 = SOLUBILITY_AT_30C.some(([a, m]) => a === anion && m === metal);
+  const at30 = measuredAt30(anion, metal);
   return (
     <div className="groups-view">
       <table className="groups-grid">
@@ -356,7 +361,11 @@ function SolubilityView() {
                         setIia({ metal: m, anion: a });
                       }}
                     >
-                      <span className="mono">{n(v)}</span>
+                      <span className="mono">
+                        {n(v)}
+                        {measuredAt30(a, m) ? '*' : ''}
+                        {unchecked(a, m) ? '†' : ''}
+                      </span>
                       <span className="groups-cell__class">{c}</span>
                     </button>
                   </td>
@@ -366,6 +375,15 @@ function SolubilityView() {
           ))}
         </tbody>
       </table>
+      <p className="groups-note">
+        {Lz(L('* Đo ở 30 °C.', '* Measured at 30 °C.'))}{' '}
+        {Lz(
+          L(
+            '† Độ tan của BaSO₄ đang chờ đối chiếu lại với sách: chưa dùng số này để so sánh các muối.',
+            '† The BaSO₄ value is waiting to be checked against the book again: do not compare salts with it yet.',
+          ),
+        )}
+      </p>
       {s !== undefined && (
         <p className="groups-view__head groups-solubility__verdict">
           {Lz(

@@ -9,7 +9,7 @@ import { L, gravityParam, pairFriction } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { SYM, both, plain, sym } from '../common/symbols';
 import { texNum, texQty } from '../common/tex';
-import { arrow, block, circle, ground, line, polygon, vectorScale } from '../render/draw';
+import { arrow, block, circle, ground, line, polygon, text, vectorScale } from '../render/draw';
 import type {
   Answer,
   BodyDef,
@@ -28,13 +28,14 @@ const B = 0.3; // block size (m)
 const R = 0.15; // pulley radius (m): half a block, so the string runs along the surface under m₁
 const R_ATWOOD = 0.22; // wider than a block, so the two hanging blocks pass each other
 const BRACKET = 0.2; // from the edge of the table or slope to the axle of the pulley (m)
+const ARROW = 0.9; // arrow of the heavier block's weight (m): T and the lighter one's leave their block too
 
 /** World geometry of the configuration for a given displacement s. */
 export function geometry(q: PulleyInput, s: number) {
   const y0 = q.travel + B / 2;
   if (q.config === 0) {
-    // The rising block climbs by `travel` and stops below the pulley.
-    const top = Math.max(q.travel + 1.6, 2 * q.travel + B + R_ATWOOD + 0.1);
+    // The rising block climbs by `travel` and stops below the pulley, with room for T on its string.
+    const top = Math.max(q.travel + 1.6, 2 * q.travel + B / 2 + ARROW);
     return {
       pulley: { x: 0, y: top, r: R_ATWOOD },
       m1: { x: -R_ATWOOD, y: y0 + s, angle: 0 },
@@ -70,7 +71,14 @@ function view(p: Params): WorldBounds {
       : q.config === 1
         ? g0.m1.x - q.travel - 0.6
         : -(g0.top / Math.max(Math.tan(q.theta), 0.2)) - 0.3;
-  return { xMin: left, xMax: 1.4, yMin: -0.3, yMax: g0.top + (q.config === 0 ? 0.4 : 0.7) };
+  // Up to the tip of N above m₁, down to the name of the weight of the block that reaches the floor.
+  const low = q.config === 1 ? q.m2 / Math.max(q.m1, q.m2) : 1;
+  return {
+    xMin: left,
+    xMax: 1.4,
+    yMin: Math.min(-0.3, B / 2 - ARROW * low - 0.3),
+    yMax: g0.top + (q.config === 0 ? 0.4 : B / 2 + ARROW),
+  };
 }
 
 const props = (which: 1 | 2) => (s: Float64Array) => [
@@ -205,7 +213,7 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   if (opts.vectors) {
     // Unknown: no arrow.
     const T = tensionOf(state) || 0;
-    const k = vectorScale(Math.max(q.m1, q.m2) * q.g, 1, 0.5);
+    const k = vectorScale(Math.max(q.m1, q.m2) * q.g, ARROW, 1);
     arrow(
       ctx,
       cam,
@@ -216,7 +224,8 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       c.force,
       opts.locale === 'vi' ? 'P₂' : 'F_g2',
     );
-    arrow(ctx, cam, g.m2.x, g.m2.y, 0, T * k, c.velocity, 'T');
+    // From the middle of the block like its weight: how far each comes out of it can be compared.
+    arrow(ctx, cam, g.m2.x, g.m2.y, 0, T * k, c.force, 'T');
     arrow(
       ctx,
       cam,
@@ -227,13 +236,13 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       c.force,
       opts.locale === 'vi' ? 'P₁' : 'F_g1',
     );
-    if (q.config === 0) arrow(ctx, cam, g.m1.x, g.m1.y, 0, T * k, c.velocity, 'T');
+    if (q.config === 0) arrow(ctx, cam, g.m1.x, g.m1.y, 0, T * k, c.force, 'T');
     else {
       const ct = Math.cos(g.m1.angle);
       const st = Math.sin(g.m1.angle);
       const N = reduce(q).N * k;
       arrow(ctx, cam, g.m1.x, g.m1.y, -st * N, ct * N, c.force, 'N');
-      arrow(ctx, cam, g.m1.x, g.m1.y, ct * T * k, st * T * k, c.velocity, 'T');
+      arrow(ctx, cam, g.m1.x, g.m1.y, ct * T * k, st * T * k, c.force, 'T');
       const fr = state[PU.friction] ?? 0;
       // From the edge of the block it points away from, close to the surface it rubs on.
       const [along, up] = [(Math.sign(fr) * B) / 2, -0.35 * B];
@@ -248,6 +257,14 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
           c.acceleration,
           plain(S.friction),
         );
+    }
+    if ((state[PU.ended] ?? 0) > 0.5) {
+      const vis = cam.visible();
+      const note =
+        opts.locale === 'vi'
+          ? 'Ngay trước khi chạm: các lực vẫn là của lúc hệ đang chuyển động'
+          : 'Just before the impact: the forces are still those of the motion';
+      text(ctx, cam, vis.xMin, vis.yMax, note, c.muted, 'left', { x: 60, y: 20 });
     }
   }
 }
@@ -273,7 +290,7 @@ const graphs: GraphDef[] = [
       {
         id: 'T',
         label: L('T', 'T'),
-        color: '--chart-1',
+        color: '--chart-3',
         value: tensionOf,
       },
       {

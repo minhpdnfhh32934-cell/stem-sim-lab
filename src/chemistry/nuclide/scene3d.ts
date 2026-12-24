@@ -4,6 +4,7 @@
  * colours). Static, drawn on change; not to scale.
  */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import type { Atom3D, Vec3 } from './atom3d';
 
@@ -35,6 +36,27 @@ export function outline(atom: Atom3D): Vec3[] {
   return pts;
 }
 
+/** Six "+" signs just outside a sphere of radius 1, one on each axis. */
+function plusGeometry(): THREE.BufferGeometry {
+  const bars = [new THREE.BoxGeometry(0.9, 0.22, 0.1), new THREE.BoxGeometry(0.22, 0.9, 0.1)].map(
+    (g) => g.translate(0, 0, 1),
+  );
+  const half = Math.PI / 2;
+  const parts = [
+    [0, 0],
+    [0, half],
+    [0, 2 * half],
+    [0, -half],
+    [half, 0],
+    [-half, 0],
+  ].flatMap(([x = 0, y = 0]) => bars.map((g) => g.clone().rotateX(x).rotateY(y)));
+  const merged = mergeGeometries(parts);
+  [...bars, ...parts].forEach((g) => {
+    g.dispose();
+  });
+  return merged;
+}
+
 export function buildAtomScene(kit: SceneKit, o: { atom: Atom3D }): AtomScene {
   const { atom } = o;
   const m4 = new THREE.Matrix4();
@@ -60,6 +82,19 @@ export function buildAtomScene(kit: SceneKit, o: { atom: Atom3D }): AtomScene {
     0.5,
     'atom-protons',
   );
+  // The "+" of the 2D picture: a raised cross on six sides of each proton, seen from any angle.
+  const protons = atom.nucleons.filter((_, i) => atom.proton[i]);
+  if (protons.length) {
+    const plus = kit.instanced(
+      kit.geometry(plusGeometry()),
+      kit.solid(kit.color('--bg-stage'), { roughness: 0.6 }),
+      protons.length,
+    );
+    plus.name = 'atom-plus';
+    const s = new THREE.Vector3().setScalar(0.5);
+    protons.forEach((p, i) => plus.setMatrixAt(i, m4.compose(v.set(...p), one, s)));
+    plus.instanceMatrix.needsUpdate = true;
+  }
   counts.neutrons = place(
     atom.nucleons.filter((_, i) => !atom.proton[i]),
     '--chart-3',

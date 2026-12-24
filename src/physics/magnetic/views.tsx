@@ -125,13 +125,21 @@ function ForceView() {
       ctx.lineTo(hx - s * ux * 4 + uy * 9, hy - s * uy * 4 - ux * 9);
       ctx.closePath();
       ctx.fill();
+      // A name in a rim of the stage's colour: no field line runs through it.
+      const name = (s: string, x: number, y: number) => {
+        ctx.font = 'bold 14px system-ui, sans-serif';
+        ctx.textBaseline = 'middle';
+        ctx.strokeStyle = css('--bg-stage');
+        ctx.lineWidth = 6;
+        ctx.strokeText(s, x, y);
+        ctx.fillText(s, x, y);
+        ctx.textBaseline = 'alphabetic';
+      };
       // The names on the sides the angle α does not take.
-      ctx.font = 'bold 14px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('I', hx + uy * 18, hy - ux * 18);
-      ctx.textBaseline = 'alphabetic';
-      angleMark(ctx, css, { x: cx, y: cy, deg: alpha, name: 'α', reach: half });
+      name('I', hx + uy * 18, hy - ux * 18);
+      // α beside its arc, or left out while the angle is too narrow for it (the panel has it).
+      angleMark(ctx, css, { x: cx, y: cy, deg: alpha, name: 'α', reach: Math.min(half, 64) });
       // The force at the midpoint: ⊗ into the page, ⊙ out of it.
       if (dir !== 'none') {
         ctx.strokeStyle = css('--accent');
@@ -152,13 +160,10 @@ function ForceView() {
           ctx.arc(cx, cy, 4, 0, Math.PI * 2);
           ctx.fill();
         }
-        ctx.font = 'bold 14px system-ui, sans-serif';
         // Beside the wire, on the side away from the angle: never across either.
         const away = alpha > 90 ? -1 : 1;
         ctx.textAlign = alpha > 90 ? 'right' : 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(`F = ${sci(locale, F)} N`, cx - away * uy * 34, cy + away * ux * 34);
-        ctx.textBaseline = 'alphabetic';
+        name(`F = ${sci(locale, F)} N`, cx - away * uy * 34, cy + away * ux * 34);
       }
       // F against α (0–180°): F = BIL sinα.
       const fMax = Math.max(B * I * len, 1e-12) * 1.2;

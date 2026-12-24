@@ -1,7 +1,12 @@
 import { useCallback, useRef } from 'react';
 
-/** True while part of `el`'s content is below its visible area (2 px of slack for rounding). */
-export const moreBelow = (el: HTMLElement) => el.scrollTop + el.clientHeight < el.scrollHeight - 2;
+/**
+ * True while part of `el`'s content is below its visible area: more than its bottom margin, which
+ * holds nothing to read (2 px of slack for rounding).
+ */
+export const moreBelow = (el: HTMLElement) =>
+  el.scrollTop + el.clientHeight <
+  el.scrollHeight - Math.max(2, Number.parseFloat(getComputedStyle(el).paddingBottom) || 0);
 
 /**
  * Ref callback for a scroll container: sets `data-more-below` while content is hidden below,

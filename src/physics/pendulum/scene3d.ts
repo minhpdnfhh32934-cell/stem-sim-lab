@@ -82,7 +82,7 @@ export function buildPendulumScene(
   });
   const T = addMovingArrow(kit, {
     radius: thick,
-    color: kit.color('--chart-4'),
+    color: kit.color('--chart-3'),
     name: 'pendulum-T',
   });
   const vTag = kit.label(o.texts.v, [0, 0, 0], 'strong');

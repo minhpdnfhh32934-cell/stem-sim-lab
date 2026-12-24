@@ -218,8 +218,8 @@ export const POES: readonly Poe[] = [
     answer: 'basket_required_speed',
     compareTo: 'basket_no_drag_speed',
     question: L(
-      'Có sức cản, để bóng vào rổ cần ném nhanh hơn, chậm hơn hay như cũ?',
-      'With air drag, does the ball need to be thrown faster, slower, or at the same speed to score?',
+      'Có sức cản, tốc độ ném cần để bóng vào rổ tăng, giảm hay không đổi?',
+      'With air drag, does the speed needed to score go up, go down or stay the same?',
     ),
     choices: DIRS,
   },
@@ -465,7 +465,7 @@ export const POES: readonly Poe[] = [
     factor: 2,
     answer: 'v',
     question: L(
-      'Cùng cường độ dòng điện, nếu dùng dây cùng chất có đường kính gấp đôi thì tốc độ trôi của electron thay đổi thế nào?',
+      'Cùng cường độ dòng điện, nếu dùng dây cùng chất có đường kính gấp đôi thì tốc độ dịch chuyển có hướng (tốc độ trôi) của electron thay đổi thế nào?',
       'For the same current, with a wire of the same metal and twice the diameter, how does the electrons’ drift speed change?',
     ),
     choices: ratios(0.25, 0.5, 1),

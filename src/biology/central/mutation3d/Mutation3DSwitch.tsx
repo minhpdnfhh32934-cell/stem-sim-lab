@@ -5,7 +5,7 @@ import { useMutation3D } from './store';
 
 /**
  * "3D / 2D" switch of "Đột biến điểm" (no three.js here: the 2D page imports it). The choice is
- * the dogma store's `view3d`, shared with "ADN → mARN → Protein" and saved in files.
+ * the dogma store's `view3d`, shared with "DNA → mRNA → Protein" and saved in files.
  */
 export function Mutation3DSwitch() {
   const on = useDogmaStore((s) => s.view3d);

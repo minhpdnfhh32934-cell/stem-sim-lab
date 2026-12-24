@@ -10,7 +10,8 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
-import { addArrow, addLine, addMovingArrow, type Vec3 } from '../view3d/arrow';
+import { LAYER } from '@/ui/three/layers';
+import { addArrow, addLine, addMovingArrow, tagBeyond, type Vec3 } from '../view3d/arrow';
 import { fading, type Field3D, type Line3D } from './field3d';
 import { FE } from './probe';
 
@@ -50,7 +51,7 @@ export const FIELD_LINE_PX = 1.5;
 export const HEAD = { r: 0.02, h: 0.055 };
 
 /** How much of the background is mixed into the lines: the arrowheads stand out on them. */
-const PALE = 0.45;
+const PALE = 0.2;
 
 /** Ends of every piece and the colour there: `ink`, fading into `ground` on an open line. */
 export function segments(lines: readonly Line3D[], ink: THREE.Color, ground: THREE.Color) {
@@ -70,6 +71,16 @@ export function segments(lines: readonly Line3D[], ink: THREE.Color, ground: THR
     }
   }
   return { positions, colors };
+}
+
+/** Unit direction from the middle of the other charges to charge `i`; up for a charge alone. */
+export function away(charges: readonly { at: Vec3 }[], i: number): [number, number] {
+  const own = charges[i]?.at ?? [0, 0, 0];
+  const others = charges.filter((_, k) => k !== i);
+  const mean = (k: 0 | 1) => others.reduce((a, c) => a + c.at[k], 0) / Math.max(1, others.length);
+  const [dx, dy] = [own[0] - mean(0), own[1] - mean(1)];
+  const len = Math.hypot(dx, dy);
+  return others.length > 0 && len > 0 ? [dx / len, dy / len] : [0, 1];
 }
 
 /** Distance of the names M and E from the arrow, in shares of the picture's size (about 18 px). */
@@ -154,11 +165,10 @@ export function buildFieldScene(
       ball.position.set(...c.at);
       ball.name = `field-charge-${String(i + 1)}`;
       const sign = c.q > 0 ? '+' : c.q < 0 ? '−' : '0';
-      kit.label(
-        `${texts.charges[i] ?? ''} ${sign}`,
-        [c.at[0], c.at[1] + c.r * 2.2, c.at[2]],
-        'strong',
-      );
+      // Its name on the side away from the other charges: between them are M, E⃗ and their names.
+      const [dx, dy] = away(m.charges, i);
+      const name = kit.label(`${texts.charges[i] ?? ''} ${sign}`, [0, 0, 0], 'strong');
+      tagBeyond(name, c.at[0], c.at[1], c.at[2], dx * c.r * 1.4, dy * c.r * 1.4);
     });
 
     // Field lines: solid and dashed (cut) in one draw call each, FIELD_LINE_PX wide.
@@ -175,12 +185,16 @@ export function buildFieldScene(
         new LineMaterial({
           vertexColors: true,
           linewidth: FIELD_LINE_PX,
+          // The end of a fading line is the stage's own colour, untouched.
+          toneMapped: false,
           ...(cut ? { dashed: true, dashSize: size * 0.012, gapSize: size * 0.01 } : {}),
         }),
       );
       const seg = new LineSegments2(geo, mat);
       if (cut) seg.computeLineDistances();
       seg.name = cut ? 'field-lines-cut' : 'field-lines';
+      // Off the ambient occlusion pass: it darkened the thin lines to a third, their faded ends too.
+      seg.userData.layer = LAYER.FX;
       kit.scene.add(seg);
     }
 
@@ -234,14 +248,28 @@ export function buildFieldScene(
     kit.color('--accent'),
     'field-path',
   );
-  const probe = kit.mesh(kit.sphere(), kit.solid(kit.color('--text')));
-  probe.scale.setScalar(size * 0.007);
+  // M and E⃗ are what the lesson is about: drawn over the bundle of lines they lie in.
+  const probe = kit.mesh(
+    kit.sphere(),
+    kit.own(
+      new THREE.MeshBasicMaterial({
+        color: kit.color('--text'),
+        depthTest: false,
+        transparent: true,
+        toneMapped: false,
+      }),
+    ),
+  );
+  probe.scale.setScalar(size * 0.014);
+  probe.renderOrder = 4;
+  probe.userData.layer = LAYER.FX;
   probe.name = 'field-probe';
   const nameM = kit.label(texts.M, [0, 0, 0], 'plain');
   const arrowE = addMovingArrow(kit, {
-    radius: plates ? m.plates.d * 0.02 : size * 0.005,
+    radius: plates ? m.plates.d * 0.02 : size * 0.01,
     color: eColor,
     name: 'field-E',
+    overlay: true,
   });
   const nameE = kit.label(texts.E, [0, 0, 0], 'strong');
   // Longest where the field on the path is strongest; between the plates 0,35·d, as in 2D.

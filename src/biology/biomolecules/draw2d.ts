@@ -5,8 +5,8 @@
  * colour. The parts' names stand beside the molecule, each with a line to its part.
  */
 import type { DrawContext } from '@/ui/canvas/useCanvas';
-import type { PlacedLabel, Rect } from '@/ui/three/labels';
-import { drawSideNames, layoutSideNames, pictureArea, type SideName } from '../sideNames';
+import { boxCovers, leaderCrosses, type PlacedLabel, type Rect } from '@/ui/three/labels';
+import { drawSideNames, layoutSideNames, nameBox, pictureArea, type SideName } from '../sideNames';
 import { partOfAtom, type Biomolecule, type PartId } from './data';
 import { atomColor, atomRadius } from './look';
 import { partAtom, posed } from './pose';
@@ -20,6 +20,76 @@ export interface MoleculePicture {
   discs: { x: number; y: number; r: number }[];
   names: SideName[];
   placed: PlacedLabel[];
+}
+
+type Disc = MoleculePicture['discs'][number];
+
+const around = (c: Disc, by: number): Rect => ({
+  left: c.x - c.r - by,
+  right: c.x + c.r + by,
+  top: c.y - c.r - by,
+  bottom: c.y + c.r + by,
+});
+
+/** Whether the line from a name to its atom runs over another atom. */
+export const crossesAtom = (p: PlacedLabel, discs: readonly Disc[]): boolean =>
+  discs.some((c) => leaderCrosses(p, around(c, 2)));
+
+/**
+ * A name whose line would run over an atom (read as naming that atom) moves to the nearest place
+ * beside its own atom that is free of atoms, bonds and other names.
+ */
+function clearLeaders(
+  d: DrawContext,
+  m: Biomolecule,
+  names: readonly SideName[],
+  placed: readonly PlacedLabel[],
+  discs: readonly Disc[],
+  area: Rect,
+): PlacedLabel[] {
+  const out = [...placed];
+  const taken = discs.map((c) => around(c, 4));
+  for (const b of m.bonds) {
+    const [a, c] = [discs[b.a], discs[b.b]];
+    if (!a || !c) continue;
+    for (let k = 0; k <= 1; k += 0.05) {
+      const [x, y] = [a.x + k * (c.x - a.x), a.y + k * (c.y - a.y)];
+      taken.push({ left: x - 8, right: x + 8, top: y - 8, bottom: y + 8 });
+    }
+  }
+  out.forEach((p, i) => {
+    const name = names[Number(p.id)];
+    if (!name || !crossesAtom(p, discs)) return;
+    const box = nameBox(d, name.text);
+    const boxOf = (q: PlacedLabel): Rect => {
+      const b = nameBox(d, names[Number(q.id)]?.text ?? '');
+      return { left: q.x - 4, right: q.x + b.w + 4, top: q.y - 4, bottom: q.y + b.h + 4 };
+    };
+    const blocked = [...taken, ...out.filter((q) => q !== p).map(boxOf)];
+    let best = Infinity;
+    for (const side of ['left', 'right'] as const)
+      for (let reach = (name.r ?? 0) + 12; reach < 260; reach += 8)
+        for (let dy = -160; dy <= 160; dy += 8) {
+          const lx = p.ax + (side === 'left' ? -reach : reach);
+          const ly = p.ay + dy;
+          const at = { x: side === 'left' ? lx - box.w : lx, y: ly - box.h / 2 };
+          const next: PlacedLabel = { ...p, ...at, side, lx, ly };
+          const far = Math.hypot(reach, dy);
+          if (
+            far >= best ||
+            at.x < area.left ||
+            at.x + box.w > area.right ||
+            at.y < area.top ||
+            at.y + box.h > area.bottom ||
+            crossesAtom(next, discs) ||
+            blocked.some((r) => boxCovers(next, box, r))
+          )
+            continue;
+          best = far;
+          out[i] = next;
+        }
+  });
+  return out;
 }
 
 /** Where everything goes: as large as the canvas allows with a free place for every name. */
@@ -49,7 +119,7 @@ export function layoutMolecule(
     const list: SideName[] = m.parts.flatMap((part) => {
       const text = names?.[part.id];
       const disc = discs[partAtom(p, part.id)];
-      return text && disc ? [{ text, x: disc.x, y: disc.y }] : [];
+      return text && disc ? [{ text, ...disc }] : [];
     });
     const avoid: Rect[] = discs.map((c) => ({
       left: c.x - c.r,
@@ -57,7 +127,8 @@ export function layoutMolecule(
       top: c.y - c.r - 2,
       bottom: c.y + c.r + 2,
     }));
-    return { u, discs, names: list, placed: layoutSideNames(d, list, area, avoid) };
+    const placed = layoutSideNames(d, list, area, avoid);
+    return { u, discs, names: list, placed: clearLeaders(d, m, list, placed, discs, area) };
   };
   let pic = at(full);
   for (let k = 0; k < 10 && pic.placed.length < pic.names.length; k++) pic = at(pic.u * 0.93);

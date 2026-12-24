@@ -32,6 +32,10 @@ const TAB_NAME: Record<LinkageTab, LocalizedText> = {
   counts: L('Câu 2 tr. 59', 'Question 2, p. 59'),
 };
 
+/** The parents of the testcross (Fa is the name of their offspring). */
+const crossText = (parent: 'male' | 'female') =>
+  parent === 'male' ? '♂ F1 BV/bv × ♀ bv/bv' : '♀ F1 BV/bv × ♂ bv/bv';
+
 function TestcrossView() {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
@@ -48,9 +52,7 @@ function TestcrossView() {
   }));
   return (
     <div className="bio-scroll heredity">
-      <p className="heredity__cross">
-        {`Fa: ${parent === 'male' ? '♂' : '♀'} BV/bv × ${parent === 'male' ? '♀' : '♂'} bv/bv`}
-      </p>
+      <p className="heredity__cross">{crossText(parent)}</p>
       <BarList
         bars={bars}
         max={1}
@@ -66,8 +68,8 @@ function TestcrossView() {
             )
           : Lz(
               L(
-                `Tần số hoán vị gene f = ${pct(cells)} : 2 = ${pct(f)} (tổng hai kiểu tái tổ hợp, thanh đậm).`,
-                `Recombination frequency f = ${pct(cells)} : 2 = ${pct(f)} (the two recombinant classes, bold).`,
+                `Tần số hoán vị gene f = ${pct(cells)} : 2 = ${pct(f)} (tổng hai kiểu tái tổ hợp, thanh màu cam).`,
+                `Recombination frequency f = ${pct(cells)} : 2 = ${pct(f)} (the two recombinant classes, orange bars).`,
               ),
             )}
       </p>
@@ -150,11 +152,11 @@ export function LinkageStage() {
     return (
       <Suspense fallback={<div className="bio-view" />}>
         <Linkage3DView
-          label={`Fa: ${parent === 'male' ? '♂' : '♀'} BV/bv × ${parent === 'male' ? '♀' : '♂'} bv/bv`}
+          label={`${Lz(TAB_NAME.testcross)}: ${crossText(parent)}`}
           top={
             <>
               {chips}
-              <span className="chem-chip mono">{`Fa: ${parent === 'male' ? '♂' : '♀'} BV/bv × ${parent === 'male' ? '♀' : '♂'} bv/bv`}</span>
+              <span className="chem-chip mono">{crossText(parent)}</span>
             </>
           }
         />

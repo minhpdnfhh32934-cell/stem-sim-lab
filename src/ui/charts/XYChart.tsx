@@ -1,8 +1,8 @@
 import { Download } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { useT } from '@/app/i18n';
+import { formatNumber, useT } from '@/app/i18n';
 import { exportCsv } from '@/app/project/actions';
-import { X_AXIS_SIZE, axisLabel, restLegend, yTickSpace } from './axes';
+import { X_AXIS_SIZE, axisLabel, legendValue, restLegend, yTickSpace } from './axes';
 import { toCsv } from './csv';
 import type uPlotType from 'uplot';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -97,9 +97,9 @@ export function XYChart(props: XYChartProps) {
       const css = (v: string) => cs.getPropertyValue(v).trim();
       const axisStroke = css('--text-muted');
       const gridStroke = css('--stage-grid-major');
-      const nf = new Intl.NumberFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
-        maximumSignificantDigits: 4,
-      });
+      const nf = {
+        format: (v: number) => formatNumber(locale, v, { maximumSignificantDigits: 4 }),
+      };
       const fmt = (v: number | null | undefined, unit?: string) =>
         v === null || v === undefined ? '—' : `${nf.format(v)}${unit ? ` ${unit}` : ''}`;
       const opts: uPlotType.Options = {
@@ -153,7 +153,10 @@ export function XYChart(props: XYChartProps) {
           },
         ],
         series: [
-          { label: xLabel, value: (_u, v) => fmt(v, xUnit) },
+          {
+            label: xLabel,
+            value: (u, v: number | null) => fmt(legendValue(u, v, 0, markerRef.current), xUnit),
+          },
           ...series.map((s, i) => {
             const stroke = css(SERIES_VARS[(s.color ?? i) % SERIES_VARS.length] ?? '--chart-1');
             const bars = s.bars ? UPlot.paths.bars?.({ size: [0.9, 64] }) : undefined;
@@ -161,6 +164,8 @@ export function XYChart(props: XYChartProps) {
               label: s.label,
               stroke,
               width: s.points ? 0 : 2,
+              // Not rounded to whole pixels: a straight line stays straight.
+              pxAlign: 0,
               ...(s.dash ? { dash: [6, 4] } : {}),
               ...(s.spanGaps ? { spanGaps: true } : {}),
               ...(bars ? { fill: `${stroke}59`, paths: bars } : {}),
@@ -168,7 +173,8 @@ export function XYChart(props: XYChartProps) {
                 s.points || s.markers
                   ? { show: true, size: s.markers ? 7 : 5, fill: stroke }
                   : { show: false },
-              value: (_u: uPlotType, v: number | null) => fmt(v, yUnit),
+              value: (u: uPlotType, v: number | null) =>
+                fmt(s.points || bars ? v : legendValue(u, v, i + 1, markerRef.current), yUnit),
             };
           }),
         ],

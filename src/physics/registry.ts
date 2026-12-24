@@ -88,8 +88,8 @@ export interface LessonSim {
   name?: LocalizedText;
   /** The question it answers, shown beside the row while it is open. */
   question: LocalizedText;
-  /** Id of the answer that settles the question; omitted: the one its challenge asks for. */
-  answer?: string;
+  /** Id of the answer that settles the question; its label says it in words. */
+  answer: string;
 }
 
 const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
@@ -100,6 +100,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Hai xe chạy ngược chiều: gặp nhau lúc nào, ở đâu?',
         en: 'Two cars drive towards each other: when and where do they meet?',
       },
+      answer: 'meet_time',
     },
     {
       id: 'goAndReturn',
@@ -108,6 +109,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Robot đi, nghỉ rồi lùi lại: tốc độ trung bình của cả chuyến là bao nhiêu?',
         en: 'A robot goes out, waits, then backs up: what is its average speed for the whole trip?',
       },
+      answer: 'average_speed',
     },
   ],
   uniformAcceleration: [
@@ -117,6 +119,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Xe hãm phanh đều: sau bao lâu và bao xa thì dừng?',
         en: 'A car brakes steadily: after what time and distance does it stop?',
       },
+      answer: 'stop_distance_A',
     },
     {
       id: 'catchUp',
@@ -125,6 +128,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Robot A xuất phát sau: đuổi kịp robot B ở đâu, hay không kịp?',
         en: 'Robot A starts late: where does it catch robot B, if at all?',
       },
+      answer: 'catch_position',
     },
   ],
   forceComposition: [
@@ -134,6 +138,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Các lực kéo này cộng lại thành lực nào, và vòng có đứng yên không?',
         en: 'What single force do these pulls add up to, and does the ring stay at rest?',
       },
+      answer: 'R',
     },
     {
       id: 'ringMeters',
@@ -151,6 +156,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Lực kéo, khối lượng và ma sát quyết định gia tốc thế nào?',
         en: 'How do the pull, the mass and friction set the acceleration?',
       },
+      answer: 'acceleration',
     },
     {
       id: 'coastingCart',
@@ -196,13 +202,14 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Hai lực lò xo cùng độ lớn, ngược chiều. Khối lượng ảnh hưởng thế nào đến tốc độ mỗi xe?',
         en: 'The spring forces are equal and opposite. How does mass affect the speed of each cart?',
       },
+      answer: 'speedRatio',
     },
     {
       id: 'springLauncher',
       params: { m1: 1, m2: 2, k: 20, d: 0.1 },
       question: {
-        vi: 'Bệ nặng hơn có nhận lực lò xo nhỏ hơn không?',
-        en: 'Does the heavier launcher receive a smaller spring force?',
+        vi: 'Xe nặng hơn có nhận lực lò xo lớn hơn không?',
+        en: 'Does the heavier cart get a larger spring force?',
       },
       answer: 'F0',
     },
@@ -214,6 +221,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Ném ngang nhanh hơn thì vật có rơi lâu hơn không?',
         en: 'Does a faster horizontal throw stay in the air longer?',
       },
+      answer: 'time_of_flight',
     },
     {
       id: 'droneDrop',
@@ -221,6 +229,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Drone phải thả từ độ cao nào để kiện hàng rơi trúng tấm đích?',
         en: 'From what height must the drone let go to hit the mat?',
       },
+      answer: 'target_height',
     },
     {
       id: 'tableEdge',
@@ -228,6 +237,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Viên bi rời mép bàn nhanh hơn thì rơi cách chân bàn xa thêm bao nhiêu?',
         en: 'How much farther from the table does a faster ball land?',
       },
+      answer: 'range_gain',
     },
   ],
   obliqueProjectile: [
@@ -237,6 +247,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Góc ném nào cho tầm xa lớn nhất?',
         en: 'Which launch angle gives the longest range?',
       },
+      answer: 'best_angle',
     },
     {
       id: 'shotPut',
@@ -244,6 +255,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Ném tạ từ ngang vai: 45° có còn là góc ném xa nhất không?',
         en: 'A shot leaves the hand at shoulder height: is 45° still the best angle?',
       },
+      answer: 'best_angle',
     },
     {
       id: 'basketShot',
@@ -251,6 +263,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Ném nhanh bao nhiêu thì bóng đi xuống qua vành rổ?',
         en: 'How fast must the ball be thrown to come down through the rim?',
       },
+      answer: 'basket_required_speed',
     },
     {
       id: 'basketShotDrag',
@@ -258,6 +271,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Có sức cản không khí, bóng có vào rổ không? Nếu hụt thì hụt bao xa?',
         en: 'With air drag, does the ball go in? If not, by how much does it miss?',
       },
+      answer: 'basket_result',
     },
   ],
   freeFall: [
@@ -267,6 +281,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Rơi từ độ cao này, vật chạm đất sau bao lâu và nhanh đến đâu?',
         en: 'From this height, how long is the fall and how fast is the landing?',
       },
+      answer: 'time_of_flight',
     },
     {
       id: 'gravityTiming',
@@ -274,15 +289,18 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Đặt cổng quang ở đây thì g đo được có thể sai bao nhiêu?',
         en: 'With the light gate here, how far off can the measured g be?',
       },
+      answer: 'max_deviation',
     },
     // A table-tennis ball from 8 m: in air it lands a quarter of a second after the one in vacuum.
     {
       id: 'fluidFall',
+      name: { vi: 'Không khí và chân không', en: 'Air and vacuum' },
       params: { fluid: 0, m: 0.0027, r: 0.02, cd: 0.47, H: 8 },
       question: {
         vi: 'Không khí làm quả bóng bàn rơi chậm hơn bao nhiêu?',
         en: 'How much does the air slow a falling table-tennis ball?',
       },
+      answer: 'vacuum_delay',
     },
     {
       id: 'reactionRuler',
@@ -290,6 +308,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Bắt được thước ở vạch này thì thời gian phản xạ là bao lâu?',
         en: 'Caught at this mark, how long was the reaction time?',
       },
+      answer: 'reaction_time',
     },
     {
       id: 'fallMarker',
@@ -297,6 +316,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Đoạn rơi nào mất nhiều thời gian hơn, trên hay dưới vạch, hay bằng nhau?',
         en: 'Which part of the fall takes longer, above or below the line, or are they equal?',
       },
+      answer: 'longer_part',
     },
     {
       id: 'twinDrop',
@@ -305,6 +325,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Quả tạ nặng hơn có chạm đất trước không?',
         en: 'Does the heavier shot land first?',
       },
+      answer: 'arrival_gap',
     },
   ],
   fluidFall: [
@@ -315,6 +336,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Vì sao vật rơi trong không khí hay trong nước không nhanh mãi?',
         en: 'Why does a body falling through air or water stop speeding up?',
       },
+      answer: 'vt',
     },
     {
       id: 'ballRise',
@@ -322,6 +344,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Vì sao quả bóng nổi lên mà không nhanh mãi?',
         en: 'Why does the rising ball stop speeding up?',
       },
+      answer: 'terminal_speed',
     },
     {
       id: 'kiteBalance',
@@ -329,6 +352,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Lực nâng có bằng trọng lượng của diều không?',
         en: 'Is the lift equal to the kite’s weight?',
       },
+      answer: 'lift_weight_ratio',
     },
   ],
   workPower: [
@@ -338,6 +362,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Lực kéo sinh bao nhiêu công, và bao nhiêu phần trong đó là có ích?',
         en: 'How much work does the pull do, and how much of it is useful?',
       },
+      answer: 'H',
     },
     {
       id: 'rampWinch',

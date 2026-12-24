@@ -239,7 +239,8 @@
 /* Switches over a 3D picture sit on a glass track, so they read on both themes' stages (the
    sunken track colour vanished on the dark stage). */
 .m3d .segmented,
-.bio3d .segmented {
+.bio3d .segmented,
+.bio3d__side > .icon-btn {
   border: 1px solid var(--glass-border);
   background: var(--glass-bg);
   backdrop-filter: var(--glass-blur);
@@ -586,6 +587,21 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
+}
+/* On the 2D page the switch stands where the 3D view has it, at its size (a phone's one-line bar
+   scrolls: there it stays a chip). */
+.shell:not([data-compact]) .chem-overlay:has(.view-switch) {
+  min-height: var(--target);
+  padding-right: calc(2 * var(--target) + var(--space-5));
+}
+.shell:not([data-compact]) .chem-overlay .view-switch {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+.view-switch .segmented__item {
+  min-width: var(--target);
+  min-height: var(--target);
 }
 .bio3d .icon-btn--lg {
   width: var(--target);
@@ -1245,6 +1261,7 @@
 }
 .cell-parts .segmented {
   display: flex;
+  width: 100%;
   margin-bottom: var(--space-3);
 }
 .cell-parts .segmented__item {
@@ -1265,7 +1282,7 @@
   font-size: var(--text-content);
 }
 
-/* "Trình tự ADN" (UI-48): the panel's full width, a mono font so the bases line up, themed. */
+/* "Trình tự DNA" (UI-48): the panel's full width, a mono font so the bases line up, themed. */
 .chem-form .dogma-seq {
   align-items: stretch;
 }

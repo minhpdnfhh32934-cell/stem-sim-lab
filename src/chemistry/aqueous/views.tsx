@@ -34,6 +34,12 @@ const MEDIUM: Record<Medium, LocalizedText> = {
   neutral: L('Môi trường trung tính (pH = 7)', 'Neutral (pH = 7)'),
   base: L('Môi trường base (pH > 7)', 'Basic (pH > 7)'),
 };
+/** The same three without "Môi trường", for the row already headed so. */
+const MEDIUM_VALUE: Record<Medium, LocalizedText> = {
+  acid: L('acid (pH < 7)', 'acidic (pH < 7)'),
+  neutral: L('trung tính (pH = 7)', 'neutral (pH = 7)'),
+  base: L('base (pH > 7)', 'basic (pH > 7)'),
+};
 const LITMUS_NAME: Record<LitmusColour, LocalizedText> = {
   red: L('Quỳ đỏ', 'Litmus red'),
   violet: L('Quỳ tím', 'Litmus violet'),
@@ -101,11 +107,19 @@ export function AqueousStage() {
       // Body fluids, fish ponds, soils (Hình 2.4, tr. 22) below, in rows where no band or name
       // meets another (packed by their width on screen).
       const rowTop = barTop + barH + 46;
+      // A name the pH line would cross moves to the other side of its band.
+      const before = (it: (typeof PH_RANGES)[number]) => {
+        const w = ctx.measureText(Lz(it.name)).width;
+        const cut = X(pH) > X(it.high) - 2 && X(pH) < X(it.high) + 6 + w;
+        return cut && X(it.low) - 4 - w >= 0;
+      };
       const ends: number[] = [];
       const rows: (typeof PH_RANGES)[number][][] = [];
       for (const it of [...PH_RANGES].sort((a, b) => a.low - b.low)) {
-        const right = X(it.high) + 8 + ctx.measureText(Lz(it.name)).width;
-        const r = ends.findIndex((end) => end < X(it.low) - 4);
+        const w = ctx.measureText(Lz(it.name)).width;
+        const left = before(it) ? X(it.low) - 8 - w : X(it.low);
+        const right = before(it) ? X(it.high) : X(it.high) + 8 + w;
+        const r = ends.findIndex((end) => end < left - 4);
         const k = r < 0 ? ends.length : r;
         ends[k] = right;
         (rows[k] ??= []).push(it);
@@ -130,13 +144,25 @@ export function AqueousStage() {
       ctx.lineWidth = 1;
       ctx.fillStyle = muted;
       for (let p = 0; p <= 14; p++) label(String(p), X(p), barTop + barH + 14);
-      label('acid', X(3.5), barTop + barH + 30);
-      label(Lz(L('trung tính', 'neutral')), X(7), barTop + barH + 30);
-      label('base', X(10.5), barTop + barH + 30);
+      // The pH line passes beside these words, never through them.
+      for (const [word, at] of [
+        ['acid', 3.5],
+        [Lz(L('trung tính', 'neutral')), 7],
+        ['base', 10.5],
+      ] as const) {
+        const half = ctx.measureText(word).width / 2 + 4;
+        const x = Math.abs(xm - X(at)) < half ? xm + (xm > X(at) ? -half : half) : X(at);
+        label(word, x, barTop + barH + 30);
+      }
       ctx.fillStyle = text;
       ctx.textAlign = 'left';
       rows.forEach((row, r) => {
-        for (const it of row) label(Lz(it.name), X(it.high) + 4, rowTop + r * 26 + 13);
+        for (const it of row) {
+          const x = before(it)
+            ? X(it.low) - 4 - ctx.measureText(Lz(it.name)).width
+            : X(it.high) + 4;
+          label(Lz(it.name), x, rowTop + r * 26 + 13);
+        }
       });
       ctx.textAlign = 'center';
       ctx.fillStyle = css('--accent');
@@ -290,7 +316,7 @@ export function AqueousPanel() {
         <dt>[OH⁻]</dt>
         <dd className="mono">{sci(locale, ohOf(h))} mol/L</dd>
         <dt>{Lz(L('Môi trường', 'Medium'))}</dt>
-        <dd>{Lz(MEDIUM[mediumOf(pH)])}</dd>
+        <dd>{Lz(MEDIUM_VALUE[mediumOf(pH)])}</dd>
       </dl>
       <button
         type="button"

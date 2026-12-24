@@ -4,9 +4,9 @@
  * on one axis, written into a reused buffer (no allocation per frame).
  */
 import { vectorScale } from '../render/draw';
-import { staticExtension, type SpringInput } from './engine';
+import type { SpringInput } from './engine';
 import { omega0 } from './model';
-import { bounds } from './scenes';
+import { bounds, hangingForceScale } from './scenes';
 
 export type Vec3 = [number, number, number];
 
@@ -18,8 +18,7 @@ export function spring3d(q: SpringInput) {
   const { A, bs, len } = bounds(q);
   const kv = vectorScale(Math.max(omega0(q) * A, 1e-6), len, 0.2);
   if (q.vertical) {
-    const k = vectorScale(Math.max(q.m * q.g, q.k * (staticExtension(q) + A)), len, 0.3);
-    return { A, bs, len, ceil: len + bs / 2, kv, kf: k };
+    return { A, bs, len, ceil: len + bs / 2, kv, kf: hangingForceScale(q) };
   }
   return {
     A,

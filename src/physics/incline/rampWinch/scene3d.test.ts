@@ -63,6 +63,10 @@ describe('the ramp and its winch in 3D', () => {
         ).toEqual([]);
       }
       expect(state?.[IS.s]).toBe(q.L);
+      // The first and the last place of the crate: the same corner of both, h apart.
+      const lowest3d = (name: string) => new THREE.Box3().setFromObject(named(name)).min.y;
+      expect(lowest3d('ramp-crate-last') - lowest3d('ramp-crate-first')).toBeCloseTo(1, 1);
+      for (const name of ['ramp-weight', 'ramp-normal']) expect(named(name).visible).toBe(true);
       // Same useful work on every ramp; the part of friction stands on it, the sum is named.
       const { usefulBar, frictionBar } = scene.state?.() as Record<string, number>;
       expect(usefulBar).toBeCloseTo(WORK_BAR, 9);

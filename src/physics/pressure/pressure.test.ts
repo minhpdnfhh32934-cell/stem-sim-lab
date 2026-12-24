@@ -37,7 +37,7 @@ describe('liquid pressure (VL10 Bài 34)', () => {
     const [d0, d1, d2] = [0, 1, 2].map((d) => pressureArrow(d, 2, 2.5));
     expect(d0).toBeGreaterThan(0);
     expect((d2 ?? 0) - (d0 ?? 0)).toBeCloseTo(2 * ((d1 ?? 0) - (d0 ?? 0)), 12);
-    expect(pressureArrow(0, 0, 1)).toBeCloseTo(0.04, 12);
+    expect(pressureArrow(0, 0, 1)).toBeCloseTo(0.08, 12);
     const arrows = (d: number) => {
       const s = new Float64Array(8);
       s[PR.d] = d;
@@ -47,6 +47,10 @@ describe('liquid pressure (VL10 Bài 34)', () => {
       return shafts.map((m) => m.y1 - m.y0);
     };
     expect(arrows(0)).toHaveLength(2);
+    // Long enough from the first picture for a head that is seen (head: 0,4 of the arrow).
+    const { cam } = drawn(liquidPressure, base, new Float64Array(8));
+    const D = 1.25 * column(base).h;
+    expect(pressureArrow(0, column(base).h, D) * cam.scale).toBeGreaterThan(16);
     expect(arrows(2)[0]).toBeGreaterThan(2 * (arrows(0)[0] ?? 0));
   });
 

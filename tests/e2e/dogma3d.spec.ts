@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { openLab } from './nav';
 
 /**
- * The 3D view of "ADN → mARN → Protein". WebGL runs in software (SwiftShader) for every test of
+ * The 3D view of "DNA → mRNA → Protein". WebGL runs in software (SwiftShader) for every test of
  * this file, never on the GPU (see mitosis3d.spec.ts); the renderer is checked before the 3D
  * view starts.
  */
@@ -61,7 +61,7 @@ async function openDogma(page: Page) {
     'SwiftShader',
   );
   await page.getByRole('radio', { name: 'Sinh học' }).click();
-  await page.getByRole('button', { name: 'ADN → mARN → Protein', exact: true }).click();
+  await page.getByRole('button', { name: 'DNA → mRNA → Protein', exact: true }).click();
   await expect(page.locator('.dogma3d canvas')).toBeVisible({ timeout: 30_000 });
 }
 
@@ -75,18 +75,18 @@ test('DNA → mRNA → protein 3D: a picked base shows the model’s pair and co
     if (m.type() === 'error') errors.push(m.text());
   });
   await openDogma(page);
-  await expect(page.locator('.science-card')).toContainText('ADN → mARN → Protein 3D');
-  // UI-47: the inspector's lesson title keeps "mARN"; UI-48: the sequence box fills its panel.
-  const title = page.locator('.section__title', { hasText: 'ADN → mARN → Protein' });
+  await expect(page.locator('.science-card')).toContainText('DNA → mRNA → Protein 3D');
+  // UI-47: the inspector's lesson title keeps "mRNA"; UI-48: the sequence box fills its panel.
+  const title = page.locator('.section__title', { hasText: 'DNA → mRNA → Protein' });
   await expect(title).toHaveCSS('text-transform', 'none');
-  const seq = page.getByRole('textbox', { name: 'Trình tự ADN' });
+  const seq = page.getByRole('textbox', { name: 'Trình tự DNA' });
   const { box, panel } = await seq.evaluate((el) => ({
     box: el.getBoundingClientRect().width,
     panel: (el.closest('.chem-form') ?? el).getBoundingClientRect().width,
   }));
   expect(box).toBeGreaterThan(0.95 * panel);
   const caption = page.locator('.m3d__caption');
-  await expect(caption).toContainText('ARN pôlimeraza tháo xoắn đoạn ADN đầu tiên');
+  await expect(caption).toContainText('RNA polymerase tháo xoắn đoạn DNA đầu tiên');
 
   // Step to the finished mRNA, then to the first codon read (the default gene's AUG).
   const next = page.getByRole('button', { name: 'Bước tiếp theo' });
@@ -94,9 +94,9 @@ test('DNA → mRNA → protein 3D: a picked base shows the model’s pair and co
   await next.click();
   await expect.poll(() => hook(page, 'phase')).toBe('translation');
   await expect(caption).toContainText(
-    'Ribosome ở bộ ba thứ 1/7: AUG → Met (Methionine), tARN mang bộ ba đối mã UAC.',
+    'Ribosome ở bộ ba thứ 1/7: AUG → Met (Methionine), tRNA mang bộ ba đối mã UAC.',
   );
-  await expect(page.getByText('Chuỗi pôlipeptit: 1 axit amin')).toBeVisible();
+  await expect(page.getByText('Chuỗi polypeptide: 1 amino acid')).toBeVisible();
 
   // Pick base pair 4 of the coding strand (index 3): A, paired with T, first base of AUG — once
   // the camera has finished gliding to the ribosome.
@@ -106,11 +106,11 @@ test('DNA → mRNA → protein 3D: a picked base shows the model’s pair and co
   await page.mouse.click(at!.x, at!.y);
   const card = page.locator('.m3d__info');
   await expect(card).toBeVisible();
-  await expect(card).toContainText('Ađênin (A)');
-  await expect(card).toContainText('cặp nuclêôtit thứ 4');
-  await expect(card).toContainText('Bắt cặp với T (Timin)');
+  await expect(card).toContainText('Adenine (A)');
+  await expect(card).toContainText('cặp nucleotide thứ 4');
+  await expect(card).toContainText('Bắt cặp với T (Thymine)');
   await expect(card).toContainText('AUG → Met (Methionine)');
-  await expect(card).toContainText('bộ ba đối mã của tARN: UAC');
+  await expect(card).toContainText('bộ ba đối mã của tRNA: UAC');
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/dogma3d-base.png` });
 
   // With the card open at 1366 × 768: no two boxes over the picture overlap; targets ≥ 40 px.
@@ -154,7 +154,7 @@ test('DNA → mRNA → protein 3D: a picked base shows the model’s pair and co
   expect(bead, 'the third amino acid is in view').not.toBeNull();
   await page.mouse.click(bead!.x, bead!.y);
   await expect(card).toContainText('Phe (Phenylalanine)');
-  await expect(card).toContainText('Axit amin thứ 3 của chuỗi pôlipeptit.');
+  await expect(card).toContainText('Amino acid thứ 3 của chuỗi polypeptide.');
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/dogma3d-chain.png` });
 
   // 2D keeps the codon, and 3D comes back to it.

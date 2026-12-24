@@ -98,6 +98,8 @@ export const LINE_PX = 2;
 export function addLine(kit: SceneKit, points: Vec3[], color: string, name?: string) {
   const geo = kit.geometry(new LineGeometry().setPositions(points.flat()));
   const line = new Line2(geo, kit.own(new LineMaterial({ color, linewidth: LINE_PX })));
+  // Ambient occlusion (High) takes a thin line for a crack and darkens it to a third.
+  line.userData.layer = LAYER.FX;
   if (name) line.name = name;
   kit.scene.add(line);
   return line;
@@ -112,6 +114,7 @@ export function addDynamicLine(kit: SceneKit, points: Vec3[], color: string, nam
     new THREE.BufferGeometry().setFromPoints(points.map((p) => new THREE.Vector3(...p))),
   );
   const line = new THREE.Line(geo, kit.own(new THREE.LineBasicMaterial({ color })));
+  line.userData.layer = LAYER.FX;
   if (name) line.name = name;
   kit.scene.add(line);
   return line;

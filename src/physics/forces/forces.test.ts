@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import katex from 'katex';
 import { dopri5 } from '@/core/ode/dopri5';
 import { answerValue, challengesFor } from '@/learn/challenges';
+import { drawn } from '../field/testing';
 import { checkMisses, sliderEnds, sliderSweep } from '../testing';
 import { FC, ForcesEngine } from './engine';
 import { forceSet, resultant, resultantByAngles, runLength } from './model';
@@ -19,6 +20,29 @@ describe('adding and resolving forces (VL10 Bài 13)', () => {
         const inside = (i: 0 | 1) => Math.sign(Math.sin((a[1 - i] ?? 0) - (a[i] ?? 0)));
         expect([nameSide(a, 0), nameSide(a, 1)]).toEqual([-inside(0), -inside(1)]);
       }
+  });
+
+  it('keeps the strings and the parallelogram in the picture from the start to the end of a run', () => {
+    for (const over of [{}, { count: 2 }, { count: 2, a1: 200 * D, a2: 250 * D }, { F3: 10 }]) {
+      const p = { ...base, ...over };
+      const engine = new ForcesEngine();
+      engine.reset(p);
+      const state = new Float64Array(engine.stateSize);
+      for (const end of [false, true]) {
+        while (end && !engine.finished()) engine.step();
+        engine.readState(state);
+        const { marks, cam } = drawn(forceComposition, p, state);
+        const lines = marks.filter(
+          (m) => m.op === 'stroke' && ['muted', 'faint'].includes(m.color),
+        );
+        expect(lines.length).toBeGreaterThan(3);
+        // The title and the time bar lie over the 48 px of margin.
+        expect(Math.min(...lines.map((m) => m.y0)), JSON.stringify(over)).toBeGreaterThan(46);
+        expect(Math.max(...lines.map((m) => m.y1))).toBeLessThan(cam.height - 46);
+        expect(Math.min(...lines.map((m) => m.x0))).toBeGreaterThan(46);
+        expect(Math.max(...lines.map((m) => m.x1))).toBeLessThan(cam.width - 46);
+      }
+    }
   });
 
   it('3 N along Ox and 4 N along Oy add to 5 N at 53,13°', () => {

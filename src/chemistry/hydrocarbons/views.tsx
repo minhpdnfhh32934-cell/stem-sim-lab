@@ -35,7 +35,7 @@ function TableChart() {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const { cls, n } = useHcStore();
-  const rows = MEMBERS.filter((m) => m.class === cls);
+  const rows = MEMBERS.filter((m) => m.class === cls && m.in_series);
   // The chosen n on the curves: its straight-chain member, else the first one of the table.
   const chosen =
     rows.find((r) => r.carbons === n && r.straight) ?? rows.find((r) => r.carbons === n);
@@ -128,6 +128,11 @@ function TableChart() {
         ctx.fillStyle = colour;
         ctx.fillText(name, lx, pad.t - 8);
         lx += ctx.measureText(name).width + 20;
+      }
+      if (rows.some((r) => !r.straight)) {
+        ctx.fillStyle = css('--text-muted');
+        ctx.textAlign = 'right';
+        ctx.fillText(Lz(L('○ đồng phân khác', '○ other isomer')), pad.l + w, pad.t + h + 34);
       }
     },
     false,
@@ -235,7 +240,9 @@ export function HcPanel() {
       </dl>
       {shape && (
         <p className="small">
-          {Lz(shape.text)} <span className="muted">(tr. {shape.page})</span>
+          {/* No line break inside a bond name such as C–C. */}
+          {Lz(shape.text).replace(/C–(?=C)/g, 'C–\u2060')}{' '}
+          <span className="muted">(tr. {shape.page})</span>
         </p>
       )}
     </div>
@@ -265,7 +272,15 @@ export function HcBottom() {
         <tbody>
           {MEMBERS.filter((m) => m.class === cls).map((m) => (
             <tr key={m.name}>
-              <th scope="row">{m.name}</th>
+              <th scope="row">
+                {m.name}
+                {!m.in_series && (
+                  <span className="muted small">
+                    {' '}
+                    ({Lz(L('không thuộc dãy', 'not in the series'))})
+                  </span>
+                )}
+              </th>
               <td className="mono">{formatFormula(m.formula)}</td>
               <td className="mono">{n(m.mp_C)}</td>
               <td className="mono">{n(m.bp_C)}</td>

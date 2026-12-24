@@ -7,11 +7,12 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
 import { useShow3d } from '@/biology/view3d/support';
+import { Equation } from '@/science-card/Equation';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { sci } from '@/ui/sciNumber';
 import { axes, dot, twoFrames } from '../common/chart2d';
 import { ActionRow, ChoiceGroup, LabeledNumber } from '@/ui/ModuleControls';
-import { L, TITLE, gasCard } from './card';
+import { L, MEAN_KE, TITLE, gasCard } from './card';
 import { gasClock } from './clock';
 import { DataTable } from './DataTable';
 import {
@@ -437,16 +438,16 @@ function MoleculesView() {
         role="img"
         aria-label={Lz(
           L(
-            `${Lz(g.name)} ở ${n(T, 1)} K: √(v̄²) = ${n(v, 0)} m/s`,
-            `${Lz(g.name)} at ${n(T, 1)} K: √(v̄²) = ${n(v, 0)} m/s`,
+            `${Lz(g.name)} ở ${n(T, 1)} K: tốc độ căn quân phương ${n(v, 0)} m/s`,
+            `${Lz(g.name)} at ${n(T, 1)} K: root-mean-square speed ${n(v, 0)} m/s`,
           ),
         )}
       />
       <p className="gas-illustration small">
         {Lz(
           L(
-            `Hình minh họa: một khối khí lập phương cạnh a = ${n(BOX)} nm chứa trung bình ${N} phân tử (μ·a³)${some ? `, hình chỉ vẽ ${n(MAX_DRAWN)}` : ''}. Mỗi mũi tên là quãng đường đi trong 1 ps (10⁻¹² s) với tốc độ √(v̄²); phân tử thật có tốc độ khác nhau và còn va chạm với nhau.`,
-            `Illustration: a cube of gas of edge a = ${n(BOX)} nm holds ${N} molecules on average (μ·a³)${some ? `; only ${n(MAX_DRAWN)} are drawn` : ''}. Each arrow is the distance covered in 1 ps (10⁻¹² s) at the speed √(v̄²); real molecules have different speeds and also hit one another.`,
+            `Hình minh họa: một khối khí lập phương cạnh a = ${n(BOX)} nm chứa trung bình ${N} phân tử (μ·a³)${some ? `, hình chỉ vẽ ${n(MAX_DRAWN)}` : ''}. Mỗi mũi tên là quãng đường đi trong 1 ps (10⁻¹² s) với tốc độ căn quân phương; phân tử thật có tốc độ khác nhau và còn va chạm với nhau.`,
+            `Illustration: a cube of gas of edge a = ${n(BOX)} nm holds ${N} molecules on average (μ·a³)${some ? `; only ${n(MAX_DRAWN)} are drawn` : ''}. Each arrow is the distance covered in 1 ps (10⁻¹² s) at the root-mean-square speed; real molecules have different speeds and also hit one another.`,
           ),
         )}
       </p>
@@ -698,6 +699,14 @@ function DataPanel() {
   );
 }
 
+/** In KaTeX: plain text cannot draw the bar over the whole of v². */
+const V_RMS = '\\sqrt{\\overline{v^2}}';
+const RMS_HEAD = (
+  <>
+    <Equation tex={V_RMS} display={false} /> (m/s)
+  </>
+);
+
 function MoleculesPanel() {
   const Lz = useLocalized();
   const { locale, n } = useFmt();
@@ -736,9 +745,15 @@ function MoleculesPanel() {
         <dd className="mono">{`${n(molarMassOf(g) * 1e3, 3)} g/mol`}</dd>
         <dt>{Lz(L('Khối lượng phân tử m', 'Molecule mass m'))}</dt>
         <dd className="mono">{`${sci(locale, moleculeMass(g))} kg`}</dd>
-        <dt>{Lz(L('Động năng trung bình Ēđ', 'Mean kinetic energy Ēk'))}</dt>
+        <dt>
+          {Lz(L('Động năng trung bình', 'Mean kinetic energy'))}{' '}
+          <Equation tex={Lz(MEAN_KE)} display={false} />
+        </dt>
         <dd className="mono gas-panel__energy">{`${sci(locale, meanKineticEnergy(T))} J`}</dd>
-        <dt>√(v̄²)</dt>
+        <dt>
+          {Lz(L('Tốc độ căn quân phương', 'Root-mean-square speed'))}{' '}
+          <Equation tex={V_RMS} display={false} />
+        </dt>
         <dd className="mono gas-panel__speed">{`${n(v, 0)} m/s`}</dd>
         <dt>{Lz(L('Mật độ phân tử μ', 'Number density μ'))}</dt>
         <dd className="mono">{`${sci(locale, mu)} m⁻³`}</dd>
@@ -746,8 +761,8 @@ function MoleculesPanel() {
       <p className="small">
         {Lz(
           L(
-            'Cùng nhiệt độ thì mọi chất khí có cùng Ēđ = 3/2 kT; phân tử nhẹ hơn chuyển động nhanh hơn. Sách nói phân tử oxygen ở 273 K có tốc độ trung bình khoảng 400 m/s (tr. 35); √(v̄²) lớn hơn tốc độ trung bình một chút.',
-            'At the same temperature every gas has the same Ēk = 3/2 kT; lighter molecules move faster. The book says oxygen molecules at 273 K move at about 400 m/s on average (p. 35); √(v̄²) is a little larger than the mean speed.',
+            'Cùng nhiệt độ thì mọi chất khí có cùng động năng trung bình 3/2 kT; phân tử nhẹ hơn chuyển động nhanh hơn. Sách nói phân tử oxygen ở 273 K có tốc độ trung bình khoảng 400 m/s (tr. 35); tốc độ căn quân phương lớn hơn tốc độ trung bình một chút.',
+            'At the same temperature every gas has the same mean kinetic energy 3/2 kT; lighter molecules move faster. The book says oxygen molecules at 273 K move at about 400 m/s on average (p. 35); the root-mean-square speed is a little larger than the mean speed.',
           ),
         )}
       </p>
@@ -826,7 +841,7 @@ export function GasBottom() {
               `The gases at the same temperature, ${n(T)} K`,
             ),
           )}
-          head={[Lz(L('Chất khí', 'Gas')), 'M (g/mol)', 'm (kg)', '√(v̄²) (m/s)']}
+          head={[Lz(L('Chất khí', 'Gas')), 'M (g/mol)', 'm (kg)', RMS_HEAD]}
           rows={GASES.map((g) => [
             Lz(g.name),
             n(molarMassOf(g) * 1e3, 3),

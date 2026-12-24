@@ -111,11 +111,7 @@ export function LewisDrawing({
               dominantBaseline="central"
             >
               {a.el}
-              {numbered && (
-                <tspan className="lewis__number" dy="0.45em">
-                  {i + 1}
-                </tspan>
-              )}
+              {numbered && <tspan className="lewis__number">{i + 1}</tspan>}
             </text>
             {a.charge !== 0 && (
               <text

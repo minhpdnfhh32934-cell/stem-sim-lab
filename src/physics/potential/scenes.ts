@@ -167,11 +167,12 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       colour,
     );
     const n = 8;
-    for (let i = 0; i <= n; i++)
+    // Each sign in the middle of its share of the plate: none on an end.
+    for (let i = 0; i < n; i++)
       text(
         ctx,
         cam,
-        x0 + ((x1 - x0) * i) / n,
+        x0 + ((x1 - x0) * (i + 0.5)) / n,
         y + (sign === '+' ? t : -t) / 2,
         sign,
         c.text,

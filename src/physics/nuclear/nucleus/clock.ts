@@ -11,7 +11,7 @@ const words = (step: number, last: number) =>
       ? L('Sau phản ứng', 'After the reaction')
       : step === 1
         ? L('Hạt nhân X', 'Nucleus X')
-        : L('Các nucleon sắp xếp lại', 'The nucleons rearrange');
+        : L('Trong lúc phản ứng', 'During the reaction');
 
 /** The reactions, side after side: no time, the book gives none. The other parts stand still. */
 export const nucleusClock = storeClock(

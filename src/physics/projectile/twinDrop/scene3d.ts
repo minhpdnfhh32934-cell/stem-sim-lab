@@ -175,6 +175,15 @@ export function buildTwinDropScene(
   };
   const ball1 = makeWeight('steel-shot-1', r1);
   const ball2 = makeWeight('steel-shot-2', r2);
+  // Which one is the heavier: its mass goes with each shot, on its outer side.
+  const massTag = (mass: number, side: -1 | 1) => {
+    const tag = kit.label(fmtQty(o.locale, mass, 'kg', 3), [0, 0, 0], 'value');
+    tag.name = `twin-drop-mass-${side < 0 ? 1 : 2}`;
+    tag.center.set(side < 0 ? 1.1 : -0.1, 0.5);
+    return tag;
+  };
+  const mass1 = massTag(o.m1, -1);
+  const mass2 = massTag(o.m2, 1);
   const shadows = o.place
     ? addPlaceShadows(kit, [
         { object: ball1, groundY: 0, bottomOffset: r1, radiusX: r1, radiusZ: r1, fadeHeight: o.h1 },
@@ -220,7 +229,10 @@ export function buildTwinDropScene(
       ],
       kit.color('--place-ruler'),
     );
-    kit.label(label, [dimX + side * 0.12, height / 2, 0.06], 'value');
+    // On the outer side of its line: the line stays whole, and the shots' masses have the inner one.
+    kit
+      .label(label, [dimX + side * 0.12, height / 2, 0.06], 'value')
+      .center.set(side > 0 ? 0 : 1, 0.5);
   };
   const dimSpread = Math.max(8, Math.max(o.h1, o.h2) * 0.6);
   const dimX1 = -dimSpread;
@@ -242,6 +254,8 @@ export function buildTwinDropScene(
     const y2 = Math.max(0, state?.[2] ?? o.h2);
     ball1.position.set(x1, y1 + r1, 0);
     ball2.position.set(x2, y2 + r2, 0);
+    mass1.position.set(x1 - r1, y1 + r1, 0);
+    mass2.position.set(x2 + r2, y2 + r2, 0);
     shadows?.update();
     const released = time > 0;
     clamp1.clamp.position.x = x1 + (released ? clamp1.opening * CLAMP_TRAVEL : 0);

@@ -102,7 +102,7 @@ test('Mendel 3D: the ratio from the model, a picked cell’s card, a draw, the 2
   const card = page.locator('.m3d__info');
   await expect(card).toContainText('Ô hàng 1 · cột 2: AABb');
   await expect(card).toContainText('Xác suất ô này: 1/4 × 1/4 = 1/16.');
-  await expect(card).toContainText('Kiểu hình A_ B_ — trội về gen A/a, trội về gen B/b: 9/16.');
+  await expect(card).toContainText('Kiểu hình A_ B_ — trội về gene A/a, trội về gene B/b: 9/16.');
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/mendel3d-cell.png` });
 
   // With the card open at 1366 × 768: no two boxes over the picture overlap; targets ≥ 40 px.

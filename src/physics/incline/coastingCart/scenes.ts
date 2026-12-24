@@ -14,7 +14,7 @@ import type {
   WorldBounds,
 } from '../../types';
 import { DYNAMICS_CART } from '../../view3d/dynamicsDimensions';
-import { drawCoastingCart } from '../../view3d/dynamicsDrawing';
+import { COURSE_HEIGHTS, drawCoastingCart } from '../../view3d/dynamicsDrawing';
 import { numericEnd } from '../scenes';
 import { IS } from '../engine';
 import {
@@ -61,7 +61,7 @@ const lengthParam = {
 
 export function coastingView(p: Params): WorldBounds {
   const length = p.length ?? COASTING_CART_DEFAULTS.length;
-  return { xMin: -1.1, xMax: length + 0.5, yMin: -0.5, yMax: 1.1 };
+  return { xMin: -1.1, xMax: length + 0.5, ...COURSE_HEIGHTS };
 }
 
 const body: BodyDef = {

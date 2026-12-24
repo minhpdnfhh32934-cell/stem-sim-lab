@@ -130,31 +130,56 @@ function FormulaSteps() {
   const present = ELEMENTS.filter((e) => r.percent[e] > 0);
   const row = (f: (e: El) => string) => present.map(f).join(' : ');
   return (
-    <ol className="organic-steps" aria-live="polite">
-      <li>
-        x : y : z = {row((e) => `${n(r.percent[e])}/${e === 'C' ? '12' : e === 'H' ? '1' : '16'}`)}{' '}
-        = <span className="mono">{row((e) => n(r.moles[e]))}</span>
-      </li>
-      <li>
-        {Lz(L('Chia cho số nhỏ nhất: ', 'Divide by the smallest: '))}
-        <span className="mono">{row((e) => n(r.ratio[e], 3))}</span>
-        {r.k > 1 && (
-          <>
-            {Lz(L(`, nhân với ${String(r.k)}: `, `, times ${String(r.k)}: `))}
-            <span className="mono">{row((e) => n(r.ratio[e] * r.k, 3))}</span>
-          </>
-        )}
-      </li>
-      <li>
-        {Lz(L('Công thức đơn giản nhất: ', 'Simplest formula: '))}
-        <strong>{formatFormula(formulaText(r.simplest))}</strong> (M = {n(r.simplestMass)})
-      </li>
-      <li>
-        n = {n(M)} / {n(r.simplestMass)} = {r.n}
-        {' → '}
-        <strong className="organic-steps__answer">{formatFormula(formulaText(r.molecular))}</strong>
-      </li>
-    </ol>
+    <>
+      <ol className="organic-steps" aria-live="polite">
+        <li>
+          x : y : z ={' '}
+          {row((e) => `${n(r.percent[e])}/${e === 'C' ? '12' : e === 'H' ? '1' : '16'}`)} ={' '}
+          <span className="mono">{row((e) => n(r.moles[e]))}</span>
+        </li>
+        <li>
+          {Lz(L('Chia cho số nhỏ nhất: ', 'Divide by the smallest: '))}
+          <span className="mono">{row((e) => n(r.ratio[e], 3))}</span>
+          {r.k > 1 && (
+            <>
+              {Lz(L(`, nhân với ${String(r.k)}: `, `, times ${String(r.k)}: `))}
+              <span className="mono">{row((e) => n(r.ratio[e] * r.k, 3))}</span>
+            </>
+          )}
+        </li>
+        <li>
+          {Lz(L('Công thức đơn giản nhất: ', 'Simplest formula: '))}
+          <strong>{formatFormula(formulaText(r.simplest))}</strong> (M = {n(r.simplestMass)})
+        </li>
+        <li>
+          n = {n(M)} / {n(r.simplestMass)} = {r.n}
+          {' → '}
+          <strong className="organic-steps__answer">
+            {formatFormula(formulaText(r.molecular))}
+          </strong>
+        </li>
+      </ol>
+      <figure className="organic-mass">
+        <figcaption>{Lz(L('Phần trăm khối lượng', 'Mass percentages'))}</figcaption>
+        <div className="organic-mass__bar" aria-hidden="true">
+          {present.map((e) => (
+            <span
+              key={e}
+              className={`organic-mass__part is-${e}`}
+              style={{ flexGrow: r.percent[e] }}
+            />
+          ))}
+        </div>
+        <ul className="organic-mass__key">
+          {present.map((e) => (
+            <li key={e}>
+              <span className={`organic-mass__swatch is-${e}`} aria-hidden="true" />
+              {e}: {n(r.percent[e])} %
+            </li>
+          ))}
+        </ul>
+      </figure>
+    </>
   );
 }
 
@@ -355,14 +380,26 @@ export function OrganicBottom() {
         <caption>
           {Lz(L('Nhiệt độ sôi theo cấu tạo (tr. 75)', 'Boiling points and structure (p. 75)'))}
         </caption>
+        <thead>
+          <tr>
+            <th scope="col">{Lz(L('Chất', 'Substance'))}</th>
+            <th scope="col">{Lz(L('Nhiệt độ sôi', 'Boiling point'))}</th>
+            <th scope="col">{Lz(L('Điểm khác nhau trong cặp', 'Difference within the pair'))}</th>
+          </tr>
+        </thead>
         <tbody>
-          {BOILING.map((b) => (
+          {BOILING.map((b, i) => (
             <tr key={b.formula}>
               <th scope="row" className="mono">
                 {formatFormula(b.formula)}
               </th>
               <td className="mono">{formatNumber(locale, b.bp_C)} °C</td>
-              <td>{Lz(b.note)}</td>
+              {/* The book lists the substances in pairs: one note for both rows. */}
+              {BOILING[i - 1]?.note.vi !== b.note.vi && (
+                <td rowSpan={BOILING.filter((x) => x.note.vi === b.note.vi).length}>
+                  {Lz(b.note)}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

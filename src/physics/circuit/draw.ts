@@ -5,9 +5,10 @@
  */
 import { fmtQty } from '../common/tex';
 import { arrow, circle, line, text } from '../render/draw';
+import type { Locale } from '@/app/i18n/types';
 import type { DrawContext, Params, WorldBounds } from '../types';
 import { CE } from './engine';
-import { circuitInput, LAYOUT, solveCircuit, withR1 } from './model';
+import { circuitInput, LAYOUT, solveCircuit, TURN_SECONDS, withR1 } from './model';
 
 const TOP = 4;
 const RIGHT = 8.4;
@@ -68,6 +69,12 @@ export function circuitView(_p: Params): WorldBounds {
   return { xMin: -3.2, xMax: 10, yMin: -1.6, yMax: 6.6 };
 }
 
+/** Said over the diagram during a run: the R₁ in the picture is not the one set on the slider. */
+const TURNING: Record<Locale, (now: string, own: string) => string> = {
+  vi: (now, own) => `R₁ đang được vặn như biến trở: ${now} (giá trị của bạn: ${own})`,
+  en: (now, own) => `R₁ is being turned like a rheostat: ${now} (your value: ${own})`,
+};
+
 export function drawCircuit({ ctx, cam, state, p, opts }: DrawContext): void {
   const col = opts.colors;
   // R₁ as it is turned now; before the first frame, the learner's.
@@ -76,6 +83,11 @@ export function drawCircuit({ ctx, cam, state, p, opts }: DrawContext): void {
   const parts = solveCircuit(c).parts;
   const { at, wires } = placement(c.layout);
   const q = (v: number, u: string) => fmtQty(opts.locale, v, u);
+  if (opts.time > 0 && opts.time < TURN_SECONDS) {
+    const box = cam.visible();
+    const said = TURNING[opts.locale](q(c.R[0], 'ohm'), q(c0.R[0], 'ohm'));
+    text(ctx, cam, box.xMin, box.yMax, said, col.muted, 'left', { x: 60, y: 18 });
+  }
   // Wires: the external circuit, the right side and the bottom back to the − terminal.
   for (const [x0, y0, x1, y1] of wires) line(ctx, cam, x0, y0, x1, y1, col.text, 2);
   line(ctx, cam, RIGHT, TOP, RIGHT, 0, col.text, 2);

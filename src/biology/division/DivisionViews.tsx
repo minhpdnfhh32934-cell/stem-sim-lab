@@ -345,13 +345,13 @@ export function DivisionBottom({ kind }: { kind: Division }) {
             </th>
             <th scope="col">{Lz(L('Trạng thái', 'State'))}</th>
             <th scope="col" className="num">
-              {Lz(L('Crômatit', 'Chromatids'))}
+              {Lz(L('Chromatid', 'Chromatids'))}
             </th>
             <th scope="col" className="num">
               {Lz(L('Tâm động', 'Centromeres'))}
             </th>
             <th scope="col" className="num">
-              {Lz(L('Phân tử ADN', 'DNA molecules'))}
+              {Lz(L('Phân tử DNA', 'DNA molecules'))}
             </th>
           </tr>
         </thead>

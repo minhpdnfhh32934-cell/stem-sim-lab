@@ -86,6 +86,10 @@ export function addCartArrows(
           // Beside the arrow: below its tip stand the names of the distances.
           tag.position.y = y + 0.6 * dy;
           tag.center.set(1.3, 0.5);
+        } else if (id !== 'normal') {
+          // Over its own row: the rope goes on past the tip of the pull.
+          tag.position.set(x + 0.03, y + 0.02, z);
+          tag.center.set(0, 1);
         }
         tag.visible = arrow.group.visible;
       }

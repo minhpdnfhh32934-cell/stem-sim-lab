@@ -124,10 +124,12 @@ export class PulleyEngine implements SimulationEngine<Params> {
   }
 
   readState(out: Float64Array): void {
+    // Ended: the last moment before the impact. What follows (a slack string, m₁ sliding on) is not
+    // modelled, so v, a, T and the friction all stay those of the motion.
     out[PU.s] = this.s;
     out[PU.v] = this.v;
-    out[PU.a] = this.ended ? 0 : this.a;
-    out[PU.T] = this.tensionKnown ? tension(this.q, this.ended ? 0 : this.a) : 0;
+    out[PU.a] = this.a;
+    out[PU.T] = this.tensionKnown ? tension(this.q, this.a) : 0;
     out[PU.friction] = this.friction;
     out[PU.ended] = this.ended ? 1 : 0;
     out[PU.T_defined] = this.tensionKnown ? 1 : 0;

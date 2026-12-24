@@ -89,6 +89,23 @@ export function drawTwinDrop({ ctx, cam, state, p, opts }: DrawContext): void {
     ctx.restore();
   }
 
+  // Which shot is the heavier one: its mass goes with it, and the two texts part between them.
+  const reach = Math.min((separation / 2) * cam.scale - 4, 14);
+  for (const [x, y, radius, mass, side] of [
+    [x1, y1, r1, p.m1 ?? TWIN_DROP_DEFAULTS.m1, 1],
+    [x2, y2, r2, p.m2 ?? TWIN_DROP_DEFAULTS.m2, -1],
+  ] as const)
+    text(
+      ctx,
+      cam,
+      x,
+      y - radius,
+      fmtQty(locale, mass, 'kg', 3),
+      colors.text,
+      side > 0 ? 'right' : 'left',
+      { x: side * reach, y: 21 },
+    );
+
   line(ctx, cam, -2.2, 0, -2.2, h1, colors.body, 2);
   line(ctx, cam, 1.9, 0, 1.9, h2, colors.bodyAlt, 2);
   text(ctx, cam, -2.2, h1 / 2, `h₁ = ${fmtQty(locale, h1, 'm')}`, colors.text, 'right', {

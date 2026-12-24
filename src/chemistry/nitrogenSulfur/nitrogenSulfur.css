@@ -79,6 +79,14 @@
   display: grid;
   gap: var(--space-1);
 }
+.ns-panel__add .input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--target);
+}
+.ns-nowrap {
+  white-space: nowrap;
+}
 .ns-panel__own {
   display: flex;
   flex-wrap: wrap;

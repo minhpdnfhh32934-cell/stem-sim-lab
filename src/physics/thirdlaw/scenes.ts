@@ -205,8 +205,9 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     const name = ROUGH[opts.locale];
     roughTrack(ctx, cam, vis.xMin, left, c.muted);
     roughTrack(ctx, cam, right, vis.xMax, c.muted);
-    text(ctx, cam, left, 0, name, c.muted, 'right', { x: -4, y: 26 });
-    text(ctx, cam, right, 0, name, c.muted, 'left', { x: 4, y: 26 });
+    // Below the row of the names of the friction.
+    text(ctx, cam, left, 0, name, c.muted, 'right', { x: -4, y: 44 });
+    text(ctx, cam, right, 0, name, c.muted, 'left', { x: 4, y: 44 });
   }
   const yMid = (w: number) => wheel + (HEIGHT * w) / 2;
   // The spring is fixed to cart 1: squeezed against cart 2, then at its natural length.
@@ -242,13 +243,16 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       arrow(ctx, cam, b.x - b.w / 2, ys + 0.02 * span, b.F * kF, 0, c.force, 'F₁→₂');
     }
     // Rolling resistance on the same newton scale as the spring force, at the axles, from the
-    // cart's back: it points backwards, so the arrow and its name stay clear of the cart, and never
-    // lower than the name needs to stand above the hatching of the ground.
-    const low = Math.max(wheel, 11 / cam.scale);
+    // cart's back: it points backwards, so the arrow stays clear of the cart. Both arrows point into
+    // the gap, too narrow for two names: each stands under the ground, below its own cart.
+    const friction = plain(sym(opts.locale).friction);
     for (const k of carts)
       if (k.f !== 0) {
         const back = k.x + (Math.sign(k.f) * k.w) / 2;
-        arrow(ctx, cam, back, low, k.f * kF, 0, c.acceleration, plain(sym(opts.locale).friction));
+        const name = `${friction}${friction.includes('_') ? '' : '_'}${k.label}`;
+        const align = k.f > 0 ? 'right' : 'left';
+        arrow(ctx, cam, back, wheel, k.f * kF, 0, c.acceleration);
+        text(ctx, cam, back, 0, name, c.acceleration, align, { x: 0, y: 26 });
       }
     const { v1, v2 } = finalVelocities(q);
     const kv = vectorScale(Math.max(Math.abs(v1), Math.abs(v2)), span, 0.12);

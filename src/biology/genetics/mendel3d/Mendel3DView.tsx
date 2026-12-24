@@ -407,7 +407,7 @@ function Mendel3DScene({
     const hh = h.height();
     const safe = { left: i.left, top: i.top, right: w - i.right, bottom: hh - i.bottom };
     tags.begin(h.camera, w, hh, safe);
-    sc.tags(tags, fmtRef.current.int);
+    sc.tags(tags, fmtRef.current.int, Lz(MENDEL_PARTS.maleGametes));
     tags.end();
     layer.update(
       sc.labelAnchors().map((a) => ({ id: a.id, text: Lz(MENDEL_PARTS[a.id]), point: a.point })),
@@ -742,7 +742,7 @@ function Mendel3DScene({
               {Lz(
                 pointerHint(
                   L(
-                    'Bấm vào bố mẹ, một giao tử, một ô hay một ống để xem chi tiết; phóng to để đọc kiểu gen trong ô. Kéo để xoay, cuộn để phóng to.',
+                    'Bấm vào bố mẹ, một giao tử, một ô hay một ống để xem chi tiết; phóng to để đọc kiểu gene trong ô. Kéo để xoay, cuộn để phóng to.',
                     'Click a parent, a gamete, a cell or a cylinder for details; zoom in to read the genotypes in the cells. Drag to rotate, scroll to zoom.',
                   ),
                 ),

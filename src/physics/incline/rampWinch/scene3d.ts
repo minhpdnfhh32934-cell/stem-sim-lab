@@ -1,10 +1,10 @@
 import * as THREE from 'three';
-import type { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import type { Locale } from '@/app/i18n/types';
 import type { Bio3DScene, SceneKit, Vec3 } from '@/biology/view3d/kit';
 import { fmtQty } from '@/physics/common/tex';
 import { plain, sym } from '@/physics/common/symbols';
 import { addLine, addMovingArrow, tagBeyond } from '@/physics/view3d/arrow';
+import { addMovingLine } from '@/physics/view3d/movingLine';
 import { DRUM_RADIUS } from '@/physics/view3d/dynamicsDimensions';
 import { WINCH_AXIS_Y, plywood, surface } from '@/physics/view3d/dynamicsProps';
 import { makeCrate, makeWinch } from '@/physics/view3d/hoistProps';
@@ -27,8 +27,8 @@ import {
 const WIDTH = 0.6;
 /** The mark of the height stands this far behind the middle of the ramp. */
 const FRONT = WIDTH / 2 + 0.03;
-/** Between two names beside the column of work (m): a label's height with the longest ramp. */
-const LABEL_GAP = 0.42;
+/** Between two names beside the column of work: a label's height, as a share of the width shown. */
+const LABEL_GAP = 0.06;
 
 export interface RampWinchBuild {
   place: Place | null;
@@ -39,7 +39,7 @@ export interface RampWinchBuild {
 
 export function buildRampWinchScene(kit: SceneKit, o: RampWinchBuild): Bio3DScene {
   const q = rampInput(o.params);
-  const { foot, deck, tan, crate } = rampLayout(q);
+  const { foot, deck, tan, crate, outline } = rampLayout(q);
   const xMin = foot - LIFT_MARK - 0.45;
   // The column of work and its names.
   const xMax = WORK_COLUMN.x + 1;
@@ -125,6 +125,12 @@ export function buildRampWinchScene(kit: SceneKit, o: RampWinchBuild): Bio3DScen
     ],
     'ramp-lift-last',
   );
+  // The crate's first and last places: h is the height between the same corner of both.
+  for (const end of [0, q.L])
+    guide(
+      outline(end).map(({ x, y }): Vec3 => [x, Math.max(y, 0.005), -FRONT]),
+      end > 0 ? 'ramp-crate-last' : 'ramp-crate-first',
+    );
   const lift = kit.label(
     `h = ${fmtQty(o.locale, RAMP_LIFT, 'm', 2)}`,
     [mark - 0.04, RAMP_LIFT / 2, -FRONT],
@@ -135,16 +141,26 @@ export function buildRampWinchScene(kit: SceneKit, o: RampWinchBuild): Bio3DScen
 
   // The work done so far as one column on the floor, as in 2D; the names say how many joules.
   const joules = (value: number) => fmtQty(o.locale, value, 'J', 4);
+  const edge = WORK_COLUMN.x + WORK_COLUMN.width / 2;
   const beside = (text: string, name: string) => {
-    const label = kit.label(text, [WORK_COLUMN.x + WORK_COLUMN.width / 2 + 0.05, 0, 0], 'value');
+    const label = kit.label(text, [edge + 0.16, 0, 0], 'value');
     label.name = `ramp-work-${name}-label`;
     label.center.x = 0;
-    return label;
+    return { label, leader: addMovingLine(kit, 2, quiet, { name: `ramp-work-${name}-leader` }) };
   };
-  const write = (label: CSS2DObject, text: string, y: number) => {
+  /** Writes a name at height `y`, a thin line from it to the height `at` of its part of the column. */
+  const write = (
+    { label, leader }: ReturnType<typeof beside>,
+    text: string,
+    y: number,
+    at: number,
+  ) => {
     const run = label.element.lastElementChild;
     if (run && run.textContent !== text) run.textContent = text;
     label.position.y = y;
+    leader.set(0, edge, at, 0);
+    leader.set(1, edge + 0.15, y, 0);
+    leader.commit();
   };
   const pulled = beside(`${plain(sym(o.locale).workPull)} = `, 'pull');
   const bars = (['useful', 'friction'] as const).map((work) => {
@@ -155,7 +171,7 @@ export function buildRampWinchScene(kit: SceneKit, o: RampWinchBuild): Bio3DScen
     bar.name = `ramp-work-${work}`;
     return {
       bar,
-      label: beside(WORK_NAMES[work][o.locale], work),
+      tag: beside(WORK_NAMES[work][o.locale], work),
       name: WORK_NAMES[work][o.locale],
     };
   });
@@ -167,6 +183,14 @@ export function buildRampWinchScene(kit: SceneKit, o: RampWinchBuild): Bio3DScen
       name,
       overlay: true,
     });
+  const weight = arrow('--chart-3', 'ramp-weight');
+  const normal = arrow('--chart-3', 'ramp-normal');
+  const weightLabel = kit.label(plain(sym(o.locale).weight), [0, 0, 0], 'value');
+  weightLabel.name = 'ramp-weight-label';
+  // Beside the tip: under it, it would stand on the caption while the crate is on the floor.
+  weightLabel.center.set(-0.4, 1);
+  const normalLabel = kit.label('N', [0, 0, 0], 'value');
+  normalLabel.name = 'ramp-normal-label';
   const pullArrow = arrow('--chart-3', 'ramp-pull');
   const frictionArrow = arrow('--chart-4', 'ramp-friction');
   const pullLabel = kit.label('F', [0, 0, 0], 'value');
@@ -180,7 +204,8 @@ export function buildRampWinchScene(kit: SceneKit, o: RampWinchBuild): Bio3DScen
 
   const points: Vec3[] = [];
   for (const x of [xMin, xMax])
-    for (const y of [0, 2.1]) for (const z of [-0.5, 0.5]) points.push([x, y, z]);
+    for (const y of [crate(0).y - FORCE_ARROW, 2.1])
+      for (const z of [-0.5, 0.5]) points.push([x, y, z]);
   let shown = 0;
   const place = () => {
     const s = o.read()?.[IS.s] ?? 0;
@@ -190,21 +215,26 @@ export function buildRampWinchScene(kit: SceneKit, o: RampWinchBuild): Bio3DScen
     const hookX = at.x + (RAMP_CRATE / 2) * q.cos;
     const hookY = at.y + (RAMP_CRATE / 2) * q.sin;
     winch.set(s, hookX, hookY, drumEnd[0], drumEnd[1]);
+    const push = (o.read()?.[IS.N] ?? q.m * q.g * q.cos) * perNewton;
+    weight.set(at.x, at.y, 0, 0, -FORCE_ARROW, 0);
+    weightLabel.position.set(at.x, at.y - FORCE_ARROW, 0);
+    normal.set(at.x, at.y, 0, -push * q.sin, push * q.cos, 0);
+    tagBeyond(normalLabel, at.x, at.y, 0, -push * q.sin, push * q.cos);
     pullArrow.set(hookX, hookY, 0, pull * q.cos, pull * q.sin, 0);
     tagBeyond(pullLabel, hookX, hookY, 0, pull * q.cos, pull * q.sin);
     const rub = frictionFoot(q, at);
     frictionArrow.set(rub.x, rub.y, 0, -drag * q.cos, -drag * q.sin, 0);
     tagBeyond(frictionLabel, rub.x, rub.y, 0, -drag * q.cos, -drag * q.sin);
-    const column = workColumn(q, s, LABEL_GAP);
-    for (const [i, { bar, label, name }] of bars.entries()) {
+    const column = workColumn(q, s, LABEL_GAP * (xMax - xMin));
+    for (const [i, { bar, tag, name }] of bars.entries()) {
       const { from, to, joules: value, nameAt } = column.parts[i === 0 ? 0 : 1];
-      bar.visible = label.visible = to - from > 1e-6;
+      bar.visible = tag.label.visible = tag.leader.line.visible = to - from > 1e-6;
       bar.scale.set(WORK_COLUMN.width, Math.max(to - from, 1e-6), WORK_COLUMN.width);
       bar.position.set(WORK_COLUMN.x, (from + to) / 2, 0);
-      write(label, `${name} ${joules(value)}`, nameAt);
+      write(tag, `${name} ${joules(value)}`, nameAt, (from + to) / 2);
     }
-    pulled.visible = s > 0;
-    write(pulled, ` = ${joules(column.pull.joules)}`, column.pull.nameAt);
+    pulled.label.visible = pulled.leader.line.visible = s > 0;
+    write(pulled, ` = ${joules(column.pull.joules)}`, column.pull.nameAt, column.parts[1].to);
   };
   place();
   return {

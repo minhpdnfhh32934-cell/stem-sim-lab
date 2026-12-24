@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import { COPIES, chargeAxis, fading, field3d, turn, type Vec3 } from './field3d';
 import { MODE, fieldSetup } from './model';
 import { electricField } from './scenes';
-import { buildFieldScene, segments, tagSpots } from './scene3d';
+import { LAYER } from '@/ui/three/layers';
+import { away, buildFieldScene, segments, tagSpots } from './scene3d';
 import { FE } from './probe';
 
 const base: Params = { ...electricField.defaults };
@@ -127,7 +128,15 @@ describe('field lines never seem to end in empty space', () => {
   });
 });
 
-describe('names of M and E', () => {
+describe('names of the charges, of M and E', () => {
+  it('a charge’s name stands away from the other charges, so M and E⃗ between them are free', () => {
+    const at = (x: number, y: number) => ({ at: [x, y, 0] as Vec3 });
+    expect(away([at(0, 0), at(0.2, 0)], 0)).toEqual([-1, 0]);
+    expect(away([at(0, 0), at(0.2, 0)], 1)).toEqual([1, 0]);
+    expect(away([at(0, 0), at(0.2, 0), at(0.1, 0.1)], 2)).toEqual([0, 1]);
+    expect(away([at(0, 0)], 0)).toEqual([0, 1]);
+  });
+
   it('stand clear of the arrow’s line and of each other, however short the arrow', () => {
     for (const [ex, ey] of [
       [60, 0],
@@ -159,6 +168,8 @@ describe('electric field 3D scene', () => {
     expect(s.arrowheads).toBe(model.lines.length);
     expect(s.charges).toBe(2);
     expect(kit.scene.getObjectByName('field-E')).toBeDefined();
+    // The ambient occlusion of the High tier would darken the thin lines, their faded ends too.
+    expect(kit.scene.getObjectByName('field-lines')?.userData.layer).toBe(LAYER.FX);
     expectAllFreed(kit, track, start);
   });
 

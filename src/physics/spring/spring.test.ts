@@ -6,6 +6,8 @@ import { amplitudePhase, omega0, period, propagate, regime, type Oscillator } fr
 import { drawn } from '../field/testing';
 import { CHECK_TOL, checkMisses, sliderSweep } from '../testing';
 import {
+  bounds,
+  hangingForceScale,
   hookeSpring,
   numericPeriod,
   periodUncheckable,
@@ -166,19 +168,36 @@ describe('the picture of the spring', () => {
     return s;
   };
 
-  it('hanging still, the coil ends mg/k below the l₀ line', () => {
-    const p = hookeSpring.defaults;
-    const { marks, texts, cam } = drawn(hookeSpring, p, state({ F: 0.2 * 9.81 }));
-    // The dotted l₀ line is the one whose left end the name stands at.
-    const name = texts.find((t) => t.text === 'l₀');
-    const l0 = marks.find(
-      (m) => m.op === 'stroke' && m.y0 === m.y1 && m.x0 === (name?.x1 ?? 0) + 4,
-    );
-    const coil = marks.find((m) => m.color === 'spring');
-    expect(((coil?.y1 ?? 0) - (l0?.y0 ?? 0)) / cam.scale).toBeCloseTo(
-      staticExtension(springInput(p)),
-      9,
-    );
+  it('the line of the unstretched spring is Δl₀ = mg/k above VTCB, with its name between them', () => {
+    for (const scene of [hookeSpring, springPendulum]) {
+      const p = { ...scene.defaults, vertical: 1 };
+      const { marks, texts, cam } = drawn(scene, p, state({ F: 0.2 * 9.81 }));
+      // The dotted line is the one whose left end the name stands at.
+      const name = texts.find((t) => t.text === 'lò xo không biến dạng');
+      const line = marks.find(
+        (m) => m.op === 'stroke' && m.y0 === m.y1 && m.x0 === (name?.x1 ?? 0) + 4,
+      );
+      const rest = cam.toScreen(0, 0).sy;
+      expect((rest - (line?.y0 ?? 0)) / cam.scale).toBeCloseTo(staticExtension(springInput(p)), 9);
+      const gap = texts.find((t) => t.text === 'Δl₀');
+      expect(((gap?.y0 ?? 0) + (gap?.y1 ?? 0)) / 2).toBeCloseTo((rest + (line?.y0 ?? 0)) / 2, 6);
+    }
+  });
+
+  it('hanging, both forces leave the block beside its axis, and F_đh is named clear of the coil', () => {
+    for (const scene of [hookeSpring, springPendulum]) {
+      const p = { ...scene.defaults, vertical: 1 };
+      const q = springInput(p);
+      const { A, bs } = bounds(q);
+      const k = hangingForceScale(q);
+      expect(q.m * q.g * k).toBeGreaterThan(0.8 * bs);
+      expect(q.k * (staticExtension(q) + A) * k).toBeLessThan(0.61 * (q.l0 + staticExtension(q)));
+      const { texts, cam } = drawn(scene, p, state({ x: -A, F: q.k * (staticExtension(q) + A) }));
+      const F = texts.filter((t) => t.color === 'force' && t.x1 < cam.width / 2);
+      // The coil is 9 px wide on each side of the axis.
+      expect(F.length).toBeGreaterThan(0);
+      expect(Math.max(...F.map((t) => t.x1))).toBeLessThan(cam.toScreen(0, 0).sx - 9);
+    }
   });
 
   it('forces are green and v blue whichever way the spring lies; +A and −A are named', () => {
@@ -190,7 +209,7 @@ describe('the picture of the spring', () => {
       expect(colour('v')).toBe('velocity');
       expect(colour('+A')).toBe('muted');
       expect(colour('−A')).toBe('muted');
-      if (vertical) expect(colour('P')).toBe('acceleration');
+      if (vertical) expect(colour('P')).toBe('force');
     }
   });
 

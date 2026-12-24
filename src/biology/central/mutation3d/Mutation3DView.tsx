@@ -118,7 +118,7 @@ export function Mutation3DView({
           <p className="chem-note" role="status">
             {Lz(
               L(
-                'Chưa có đột biến để so sánh: hãy nhập nuclêôtit mới ở bảng điều khiển.',
+                'Chưa có đột biến để so sánh: hãy nhập nucleotide mới ở bảng điều khiển.',
                 'No mutation to compare yet: enter the new base(s) in the control panel.',
               ),
             )}
@@ -538,7 +538,7 @@ function Mutation3DScene({
               {Lz(
                 pointerHint(
                   L(
-                    'Bấm vào một cặp nuclêôtit của ADN bình thường để đặt vị trí đột biến; bấm bộ ba hay axit amin để so sánh. Kéo để xoay, cuộn để phóng to.',
+                    'Bấm vào một cặp nucleotide của DNA bình thường để đặt vị trí đột biến; bấm bộ ba hay amino acid để so sánh. Kéo để xoay, cuộn để phóng to.',
                     'Click a base pair of the normal DNA to put the mutation there; click a codon or an amino acid to compare. Drag to rotate, scroll to zoom.',
                   ),
                 ),

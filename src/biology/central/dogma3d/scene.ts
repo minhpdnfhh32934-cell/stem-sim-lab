@@ -1,5 +1,5 @@
 /**
- * The three.js scene of "ADN → mARN → Protein" in 3D: the learner's own DNA as a B-DNA double
+ * The three.js scene of "DNA → mRNA → Protein" in 3D: the learner's own DNA as a B-DNA double
  * helix (the helix recipe of `helix.ts`, shared with "Đột biến điểm": continuous backbone tubes,
  * base pairs as two rounded halves split at the midline, coloured and shaped by base: purines are
  * slabs, pyrimidines bars), the RNA polymerase — a see-through protein cut open towards the

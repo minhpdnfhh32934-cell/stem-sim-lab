@@ -4,7 +4,7 @@ import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { PARTICLES, gas3d } from './gas3d';
 import { moles, processPath, stateOnPath } from './model';
 import { crosses, openingView, overlap } from './openingView';
-import { COLUMN, PUSH, RADIUS, buildGasScene } from './scene3d';
+import { COLUMN, PUSH, RADIUS, RIM, buildGasScene } from './scene3d';
 import { statesOf, useGasStore } from './store';
 
 const { s1, s2 } = statesOf(useGasStore.getState());
@@ -136,6 +136,12 @@ describe('ideal gas 3D scene', () => {
             const piston = COLUMN * (heights[k] ?? 0) + 0.14;
             const [tip, tail] = [view.px(cx, piston, 0), view.px(cx, piston + (arrows[k] ?? 0), 0)];
             expect(crosses(tip, tail, r), `${where} on arrow ${String(k + 1)}`).toBe(false);
+            // The rim, drawn all round: no name lies across it.
+            for (let a = 0; a < 2 * Math.PI; a += 0.05) {
+              const q = view.px(cx + RADIUS * Math.cos(a), RIM, RADIUS * Math.sin(a));
+              const on = q.x > r.left && q.x < r.right && q.y > r.top && q.y < r.bottom;
+              expect(on, `${where} on rim ${String(k + 1)}`).toBe(false);
+            }
             if (text === 'Áp lực') continue;
             for (const x of [cx - RADIUS, cx + RADIUS])
               expect(crosses(view.px(x, 0, 0), view.px(x, COLUMN, 0), r), where).toBe(false);

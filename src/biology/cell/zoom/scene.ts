@@ -4,7 +4,7 @@
  * `levelInfo().unitNm` (the picture is about 10 units wide), from the sizes of `levels.ts`, so
  * the key size of each level and its scale bar are to scale; everything else is illustration
  * (captions in `card.ts`). Reuses the biology kit's shells, proteins, chromosome tube and the DNA
- * helix recipe of "ADN → mARN → Protein". Static: nothing moves, nothing is allocated per frame.
+ * helix recipe of "DNA → mRNA → Protein". Static: nothing moves, nothing is allocated per frame.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';

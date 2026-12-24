@@ -560,15 +560,15 @@ export const CHALLENGES: readonly Challenge[] = [
   {
     id: 'electricCurrent.v02',
     topic: 'electricCurrent',
-    title: L('Tốc độ trôi 0,2 mm/s', 'A drift speed of 0.2 mm/s'),
+    title: L('Tốc độ dịch chuyển có hướng 0,2 mm/s', 'A drift speed of 0.2 mm/s'),
     task: L(
-      'Giữ dây đồng đường kính 2 mm. Chỉnh cường độ dòng điện để các electron tự do trôi với tốc độ 0,2 mm/s.',
+      'Giữ dây đồng đường kính 2 mm. Chỉnh cường độ dòng điện để tốc độ dịch chuyển có hướng (tốc độ trôi) của các electron tự do là 0,2 mm/s.',
       'Keeping the 2 mm copper wire, set the current so that the free electrons drift at 0.2 mm/s.',
     ),
     controls: ['I'],
     goal: { answer: 'v', kind: 'target', value: 2e-4, tol: 2e-6 },
     hint: L(
-      'Từ I = Snve: tốc độ trôi tỉ lệ thuận với I. Với 5 A thì v ≈ 0,12 mm/s.',
+      'Từ I = Snve: tốc độ dịch chuyển có hướng tỉ lệ thuận với I. Với 5 A thì v ≈ 0,12 mm/s.',
       'From I = Snve the drift speed is proportional to I. At 5 A, v ≈ 0.12 mm/s.',
     ),
   },

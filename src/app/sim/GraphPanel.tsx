@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type uPlotType from 'uplot';
-import { useT } from '@/app/i18n';
+import { formatNumber, useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
@@ -141,9 +141,9 @@ function Chart({
       const css = (v: string) => cs.getPropertyValue(v).trim();
       const axisStroke = css('--text-muted');
       const gridStroke = css('--stage-grid-major');
-      const nf = new Intl.NumberFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
-        maximumSignificantDigits: 4,
-      });
+      const nf = {
+        format: (v: number) => formatNumber(locale, v, { maximumSignificantDigits: 4 }),
+      };
       const opts: uPlotType.Options = {
         width: host.clientWidth || 600,
         height: Math.max(120, host.clientHeight || 180),
@@ -190,6 +190,7 @@ function Chart({
             label: L(s.label),
             stroke: css(s.color ?? SERIES_VARS[i % SERIES_VARS.length] ?? '--chart-1'),
             width: 2,
+            pxAlign: 0,
             ...(s.dash ? { dash: s.dash } : {}),
             // shortcut: beside a pinned run this also joins over a value that is undefined for a while
             // (tension while held); uPlot tells the two apart if alignRuns writes `undefined`.
@@ -203,6 +204,7 @@ function Chart({
             auto: false,
             stroke: css('--text-muted'),
             width: 1.5,
+            pxAlign: 0,
             dash: [6, 4],
             spanGaps: true,
             points: { show: false },
@@ -218,6 +220,7 @@ function Chart({
                 s.color ?? SERIES_VARS[Math.max(0, i) % SERIES_VARS.length] ?? '--chart-1',
               ),
               width: 1.5,
+              pxAlign: 0,
               dash: s.dash ? [2, 4] : [6, 5],
               spanGaps: true,
               points: { show: false },

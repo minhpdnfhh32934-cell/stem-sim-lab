@@ -64,14 +64,14 @@ describe('NumberField (UI-17)', () => {
     expect(box).not.toHaveAttribute('aria-invalid');
   });
 
-  it('focusing a value with more digits than shown is not "wrong" (16,6667 for 60 km/h)', async () => {
+  it('focusing a value with more digits than shown is not "wrong" (16,67 for 60 km/h)', async () => {
     useSettingsStore.setState({ locale: 'vi' });
     render(
       <NumberField label="v0" value={60 / 3.6} min={0} max={100} onChange={() => undefined} />,
     );
     const box = screen.getByRole('textbox', { name: 'v0' });
     await userEvent.click(box);
-    expect(box).toHaveValue('16,6667');
+    expect(box).toHaveValue('16,67');
     expect(box).not.toHaveAttribute('aria-invalid');
   });
 });

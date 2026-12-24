@@ -223,11 +223,11 @@ export const LEVEL_FACTS: Record<ZoomLevel, readonly LevelFact[]> = {
   ],
   nucleus: [{ label: L('Đường kính nhân', 'Nucleus diameter'), key: 'nucleusUm' }],
   chromosome: [
-    { label: L('Đường kính một crômatit', 'Width of one chromatid'), key: 'chromatidNm' },
+    { label: L('Đường kính một chromatid', 'Width of one chromatid'), key: 'chromatidNm' },
   ],
   fibre: [
     { label: L('Sợi nhiễm sắc', 'Chromatin fibre'), key: 'fibreNm' },
-    { label: L('Đường kính một crômatit', 'Width of one chromatid'), key: 'chromatidNm' },
+    { label: L('Đường kính một chromatid', 'Width of one chromatid'), key: 'chromatidNm' },
   ],
   nucleosome: [
     { label: L('Chuỗi nucleosome', 'Nucleosome chain'), key: 'fibreNm' },

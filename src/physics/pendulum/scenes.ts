@@ -9,7 +9,7 @@ import { L, gravityParam, massParam } from '../common/scene-helpers';
 import { SRC, VL11_OSCILLATION, sgkVl11 } from '../common/sources';
 import { SYM, plain, sym } from '../common/symbols';
 import { fmtQty, texNum, texQty } from '../common/tex';
-import { arrow, circle, line, polyline, text, vectorScale } from '../render/draw';
+import { arrow, circle, fontPx, line, polyline, text, vectorScale } from '../render/draw';
 import type {
   Answer,
   BodyDef,
@@ -161,16 +161,20 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     1.5,
   );
   const side = alpha < 0 ? 1 : -1;
-  text(
-    ctx,
-    cam,
-    0,
-    -0.2 * q.L,
-    `α = ${fmtQty(opts.locale, th, 'deg', 3)}`,
-    c.muted,
-    side > 0 ? 'left' : 'right',
-    { x: 10 * side, y: 6 },
-  );
+  const value = `α = ${fmtQty(opts.locale, th, 'deg', 3)}`;
+  // On a plate: the string of the small-angle pendulum swings through this place.
+  const { sx, sy } = cam.toScreen(0, -0.2 * q.L);
+  const px = parseFloat(fontPx(12));
+  ctx.save();
+  ctx.font = `${fontPx(12)} system-ui, "Segoe UI", sans-serif`;
+  const width = ctx.measureText(value).width + 6;
+  ctx.fillStyle = c.stage;
+  ctx.fillRect(side > 0 ? sx + 7 : sx - 7 - width, sy + 7 - 1.4 * px, width, 1.4 * px);
+  ctx.restore();
+  text(ctx, cam, 0, -0.2 * q.L, value, c.muted, side > 0 ? 'left' : 'right', {
+    x: 10 * side,
+    y: 6,
+  });
   if (opts.vectors) {
     const om = state[PE.om] ?? 0;
     const { kv, kf } = arrowScales(q);
@@ -187,7 +191,7 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     );
     arrow(ctx, cam, b.x, b.y, 0, -q.m * q.g * kf, c.force, plain(sym(opts.locale).weight));
     const T = state[PE.T] ?? 0;
-    arrow(ctx, cam, b.x, b.y, -Math.sin(th) * T * kf, Math.cos(th) * T * kf, c.acceleration, 'T');
+    arrow(ctx, cam, b.x, b.y, -Math.sin(th) * T * kf, Math.cos(th) * T * kf, c.force, 'T');
   }
 }
 

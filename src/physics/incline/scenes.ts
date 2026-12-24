@@ -45,8 +45,9 @@ export function view(p: Params): WorldBounds {
   return {
     xMin: -0.15 * q.length,
     xMax: Lx + (ARROW + 0.03) * q.length,
-    yMin: -ARROW * q.length,
-    yMax: Ly + (0.06 + (ARROW + 0.05) * rise) * q.length,
+    // The weight's name too: the result line covers the bottom of the picture at the end of a run.
+    yMin: -(ARROW + 0.06) * q.length,
+    yMax: Ly + (0.07 + (ARROW + 0.05) * rise) * q.length,
   };
 }
 
@@ -135,16 +136,7 @@ export function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     }
     if (q.F > 0) {
       const ang = q.theta + q.beta;
-      arrow(
-        ctx,
-        cam,
-        pos.x,
-        pos.y,
-        Math.cos(ang) * q.F * k,
-        Math.sin(ang) * q.F * k,
-        c.velocity,
-        'F',
-      );
+      arrow(ctx, cam, pos.x, pos.y, Math.cos(ang) * q.F * k, Math.sin(ang) * q.F * k, c.force, 'F');
     }
   }
 }

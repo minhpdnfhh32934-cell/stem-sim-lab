@@ -31,11 +31,11 @@ export function Nucleus3DView({ top }: { top: ReactNode }) {
   if (!row || !big) return null;
   const nucleus = nucleus3d(row.Z, row.A);
   const texts = [
-    `${Lz(row.name)} (${row.symbol}): A = ${String(row.A)}`,
+    // One line, not two: the lines stand above the nucleus, whose room they take.
     Lz(
       L(
-        `${String(row.Z)} proton, ${String(row.A - row.Z)} neutron`,
-        `${String(row.Z)} protons, ${String(row.A - row.Z)} neutrons`,
+        `${row.name.vi} (${row.symbol}): A = ${String(row.A)} · ${String(row.Z)} proton, ${String(row.A - row.Z)} neutron`,
+        `${row.name.en} (${row.symbol}): A = ${String(row.A)} · ${String(row.Z)} protons, ${String(row.A - row.Z)} neutrons`,
       ),
     ),
     Lz(

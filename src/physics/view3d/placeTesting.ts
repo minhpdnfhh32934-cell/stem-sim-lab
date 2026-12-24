@@ -47,7 +47,7 @@ export const PLACE_VIEW_INSETS: Insets = placeHudInsets(THROW_STAGE_VIEWPORT, [
 ]);
 /** Insets measured for Newton's production 808×385 stage dimensions. */
 export const NEWTON_VIEW_INSETS: Insets = placeHudInsets(NEWTON_STAGE_VIEWPORT, [
-  // Dynamics3DView has no top chips or info card. Its 3D/2D switch and reset
+  // Dynamics3DView has at most one row of top chips, no info card. Its 3D/2D switch and reset
   // controls share a 40 px top row; the compact caption and toggle are 40 px tall.
   { inset: 'top', rect: testRect(16, 12, NEWTON_STAGE_VIEWPORT.width - 32, 40) },
   {

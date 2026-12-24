@@ -29,7 +29,8 @@ export default function Carrier3DView({
   const frame = useSimStore((s) => s.tick);
   const time = useWorkspaceStore((s) => s.simTime);
   const running = useWorkspaceStore((s) => s.playing);
-  const placeId = 'workshop';
+  // Ten metres of lane need the open ground; in the workshop they would run through its machines.
+  const placeId = sceneId === 'catchUp' ? 'court' : 'workshop';
   const place = usePlace(placeId);
   if (!scene) return null;
   if (place === undefined || (place !== null && place.id !== placeId)) return <StageSkeleton />;

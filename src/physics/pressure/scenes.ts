@@ -37,10 +37,10 @@ const liquidDepth = (q: Column) => Math.max(1.25 * q.h, 1);
 
 /**
  * Length (m) of the pressure arrows at depth d, for a point going down to h in a liquid drawn D
- * deep: a short fixed part for the air pressure, then growing with ρgd.
+ * deep: a fixed part for the air pressure, long enough for an arrow's head, then growing with ρgd.
  */
 export const pressureArrow = (d: number, h: number, D: number) =>
-  (0.04 + (h > 0 ? (0.12 * d) / h : 0)) * D;
+  (0.08 + (h > 0 ? (0.08 * d) / h : 0)) * D;
 
 function view(p: Params): WorldBounds {
   const D = liquidDepth(column(p));

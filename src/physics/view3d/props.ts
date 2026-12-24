@@ -194,6 +194,7 @@ export function addTimer(
     kit.own(new THREE.MeshBasicMaterial({ color: NEUTRAL, map: texture, toneMapped: false })),
     g,
   );
+  screen.name = 'timer-screen';
   screen.position.set(-0.035, 0.066, d / 2 + 0.0036);
   let shown = '';
   return {

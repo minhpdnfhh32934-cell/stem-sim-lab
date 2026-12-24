@@ -49,6 +49,14 @@ const CARD: ScienceCardData = {
   sources: [CSRC.griffiths, CSRC.atkins],
 };
 
+const CARD_3D: ScienceCardData = {
+  ...CARD,
+  model: L(
+    'Nghiệm giải tích của phương trình Schrödinger cho nguyên tử hydrogen: ψ = Rₙₗ(r)·Yₗₘ(θ, φ) (dạng orbital thực). Hình là đám mây điểm lấy mẫu theo |ψ|².',
+    'Analytic solution of the Schrödinger equation for hydrogen: ψ = Rₙₗ(r)·Yₗₘ(θ, φ) (real orbitals). The picture is a cloud of points sampled from |ψ|².',
+  ),
+};
+
 type RGB = [number, number, number];
 function parseColor(c: string): RGB {
   const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c.trim());
@@ -75,9 +83,9 @@ const Orbital3DView = lazy(() =>
 
 /** The orbital as a 3D probability cloud (on request) or the 2D slice. */
 export function OrbitalStage() {
-  usePublishCard(CARD);
   const Lz = useLocalized();
   const { show3d } = useShow3d('orbitals');
+  usePublishCard(show3d ? CARD_3D : CARD);
   const { n, orbital: orbitalId } = useOrbitalStore();
   if (!show3d) return <OrbitalSlice />;
   return (

@@ -2,7 +2,7 @@
  * The 3D scene of "Con lắc lò xo" (three.js on the biology scene kit; 1 world unit = 1 m), the
  * 2D picture's layout in space: horizontal — the wall, the spring, the block sliding on the
  * ground, the equilibrium O and ±A, v and the spring force; vertical — the ceiling, the spring,
- * the hanging block, the equilibrium (VTCB), the natural length l₀, ±A, v, the weight and the
+ * the hanging block, the equilibrium (VTCB), the unstretched spring, ±A, v, the weight and the
  * spring force. The block is where the lesson's engine puts it (`sim.renderState`); `setTime` / `tick`
  * stretch the coil and move the block without allocating.
  */
@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import { addLine, addMovingArrow, tagBeyond, type Vec3 } from '../view3d/arrow';
 import { addMovingLine } from '../view3d/movingLine';
-import { SP, type SpringInput } from './engine';
+import { SP, staticExtension, type SpringInput } from './engine';
 import { COIL_POINTS, spring3d, writeCoil } from './spring3d';
 
 export interface SpringScene extends Bio3DScene {
@@ -70,7 +70,8 @@ export function buildSpringScene(
       'spring-eq',
     );
     kit.label(o.texts.eq, [2.6 * bs, 0, 0], 'muted');
-    const natural = ceil - q.l0;
+    // As in 2D: both lines mark the middle of the block, mg/k apart.
+    const natural = staticExtension(q);
     addLine(
       kit,
       [
@@ -80,7 +81,7 @@ export function buildSpringScene(
       faint,
       'spring-l0',
     );
-    kit.label(o.texts.l0, [-2.4 * bs, natural, 0], 'muted');
+    kit.label(o.texts.l0, [-1.7 * bs, natural, 0], 'muted').center.x = 1;
     if (A > 0)
       for (const y of [A, -A]) {
         addLine(
@@ -96,7 +97,7 @@ export function buildSpringScene(
       }
     const P = addMovingArrow(kit, {
       radius: thick,
-      color: kit.color('--chart-4'),
+      color: kit.color('--chart-3'),
       name: 'spring-P',
     });
     const PTag = kit.label(o.texts.P, [0, 0, 0], 'strong');

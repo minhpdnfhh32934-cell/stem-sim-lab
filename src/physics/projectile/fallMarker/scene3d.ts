@@ -148,7 +148,8 @@ export function buildFallMarkerScene(
       );
     kit.label(label, [x + side * 0.12, (y0 + y1) / 2, 0.08], 'value');
   };
-  dimension(towerCenterX - width / 2 - 0.8, 0, H, o.distanceLabels.height, -1);
+  // Left of the timer's box: the line is seen down to the ground.
+  dimension(towerCenterX - width / 2 - 1.05, 0, H, o.distanceLabels.height, -1);
   if (o.distanceLabels.upper) dimension(2, markerY, H, o.distanceLabels.upper, 1);
   if (o.distanceLabels.lower) dimension(2.3, 0, markerY, o.distanceLabels.lower, 1);
 
@@ -213,7 +214,7 @@ export function buildFallMarkerScene(
       ])
     : null;
 
-  const timerX = towerCenterX - width / 2 - 0.7;
+  const timerX = towerCenterX - width / 2 - 0.42;
   const timerStand = new Parts(kit, kit.scene);
   timerStand.box(steel, [0.56, 0.42, 0.42], [timerX, 0.21, 0]);
   timerStand.done();

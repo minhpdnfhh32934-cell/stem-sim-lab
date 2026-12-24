@@ -104,16 +104,16 @@ export function buildTensionScene(
   const P = weight(h);
   const unknown = indeterminate(h);
   const k = forceScale(h, LONGEST_ARROW);
-  const orange = kit.color('--chart-4');
+  const green = kit.color('--chart-3');
   // On one cable the tension is drawn on the lamp, whose only other force is its weight.
   const from: Vec3 = h.two ? knot : [0, lampY + 0.12, 0];
   const style = { scale: k, radius: 0.013, overlay: place !== null };
   addForceArrows(kit, { ...style, at: [0, lampY, 0] }, [
-    { name: 'tension-weight', color: kit.color('--chart-3'), force: [0, -P] },
+    { name: 'tension-weight', color: green, force: [0, -P] },
   ]);
   if (h.two)
     addForceArrows(kit, { ...style, at: knot }, [
-      { name: 'tension-3', color: orange, force: [0, -P] },
+      { name: 'tension-3', color: green, force: [0, -P] },
     ]);
   const value = (symbol: string, F: number, at: Vec3, isLeft: boolean) => {
     const tag = kit.label(`${symbol} = ${fmtQty(locale, F, 'N', 4)}`, at, 'strong');
@@ -159,7 +159,7 @@ export function buildTensionScene(
       : {
           arrow: addMovingArrow(kit, {
             radius: style.radius,
-            color: orange,
+            color: green,
             name: side === 0 ? 'tension' : `tension-${n}`,
             overlay: style.overlay,
           }),
@@ -226,9 +226,10 @@ export function buildTensionScene(
   move();
 
   // Down to the tip of the weight of the lowest lamp: the empty floor only made the lamp small.
+  // Up to well above the beam: its hooks stay below the title of the stage.
   const [low, high] = [
     BEAM_HEIGHT - HANG.depth - HANG.drop - LONGEST_ARROW - 0.05,
-    BEAM_HEIGHT + GANTRY.beam,
+    BEAM_HEIGHT + GANTRY.beam + 0.26,
   ];
   const points: Vec3[] = [];
   for (const x of [-half, half])
@@ -239,8 +240,6 @@ export function buildTensionScene(
       center: [0, (low + high) / 2, 0],
       radius: Math.hypot(half, (high - low) / 2),
       points,
-      // The beam with its two values stays below the title of the stage.
-      labelInsets: { top: 48, right: 0, bottom: 0, left: 0 },
       fitMargin: 1,
     },
     setTime: move,

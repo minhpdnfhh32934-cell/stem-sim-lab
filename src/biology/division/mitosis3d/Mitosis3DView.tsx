@@ -283,7 +283,7 @@ function ChromosomeFacts({ tl, selected }: { tl: Timeline; selected: Selection }
     <p className="small">
       {Lz(
         L(
-          `Theo mô hình: cặp NST số ${pair ?? ''}, nguồn gốc ${from.vi}; lúc này có ${count ?? ''} crômatit (${count ?? ''} phân tử ADN).`,
+          `Theo mô hình: cặp NST số ${pair ?? ''}, nguồn gốc ${from.vi}; lúc này có ${count ?? ''} chromatid (${count ?? ''} phân tử DNA).`,
           `From the model: chromosome pair ${pair ?? ''}, from ${from.en}; it has ${count ?? ''} chromatid(s) (${count ?? ''} DNA molecule(s)) now.`,
         ),
       )}

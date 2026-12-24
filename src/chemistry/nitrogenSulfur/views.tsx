@@ -1,10 +1,11 @@
 import { X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, Fragment } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { LocalizedText } from '@/core/data/dataset';
 import { usePublishCard } from '@/modules/usePublishCard';
+import { DH } from '../DH';
 import { L } from '../common';
 import { formatFormula } from '../formula';
 import { signed } from '../redox/oxidation';
@@ -268,9 +269,12 @@ function Verdict({ r }: { r: NsReaction }) {
         {Lz(L('chất oxi hóa: ', 'oxidising agent: '))}
         {a.oxidisingAgents.map(formatFormula).join(', ')}
         {' · '}
-        {[...a.oxidised, ...a.reduced]
-          .map((c) => `${c.el} ${signed(c.from)} → ${signed(c.to)}`)
-          .join('; ')}
+        {[...a.oxidised, ...a.reduced].map((c, i) => (
+          <Fragment key={i}>
+            {i > 0 && '; '}
+            <span className="ns-nowrap">{`${c.el} ${signed(c.from)} → ${signed(c.to)}`}</span>
+          </Fragment>
+        ))}
       </>
     );
   const refused = a.kind === 'undecided' ? a.refused.map((s) => s.formula) : a.elements;
@@ -299,7 +303,9 @@ export function NsBottom() {
         <tr>
           <th scope="col">{Lz(L('Phản ứng', 'Reaction'))}</th>
           <th scope="col">{Lz(L('Điều kiện', 'Conditions'))}</th>
-          <th scope="col">ΔᵣH°</th>
+          <th scope="col">
+            <DH sub="r" />
+          </th>
           <th scope="col">{Lz(L('Số oxi hóa (SimLab tính)', 'Oxidation numbers (computed)'))}</th>
         </tr>
       </thead>
@@ -310,7 +316,7 @@ export function NsBottom() {
               <Equation r={r} /> <span className="muted small">(tr. {r.page})</span>
             </th>
             <td>{Lz(r.conditions)}</td>
-            <td className="mono">
+            <td className="mono ns-nowrap">
               {r.dH_kJ === null ? '—' : `${formatNumber(locale, r.dH_kJ)} kJ`}
             </td>
             <td>

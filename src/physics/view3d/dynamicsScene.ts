@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit, Vec3 } from '@/biology/view3d/kit';
 import { addCartArrows, CART_ARROW, CART_CENTRE_Y } from './cartArrows';
-import { addMovingArrow } from './arrow';
+import { addLine, addMovingArrow, tagBeyond } from './arrow';
 import { addPlaceShadows } from './placeShadows';
 import { addBench, addRuler, Parts } from './props';
 import { enterPlace, type Place } from './place';
@@ -21,8 +21,9 @@ import {
   towRopeEndpoints,
 } from './dynamicsProps';
 import { makeWinch } from './hoistProps';
-import { cartWidth, contactTime, stateAt, thirdLawInput } from '../thirdlaw/model';
+import { cartWidth, contactTime, finalVelocities, stateAt, thirdLawInput } from '../thirdlaw/model';
 import { TL, runLength } from '../thirdlaw/engine';
+import { launcherTexts } from '../thirdlaw/springLauncher/variants';
 import { cargoArrival } from '../incline/cargoTow/variants';
 import { coastingArrival } from '../incline/coastingCart/variants';
 import { buildInclinePlaceScene } from './inclinePlaceScene';
@@ -239,13 +240,13 @@ function buildSpringCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
     name: 'spring-launcher-platform',
     length: length1,
     mass: q.m1,
-    color: 'paint',
+    color: '--chart-2',
   });
   const toy = makeLabCart(kit, {
     name: 'spring-launcher-toy',
     length: length2,
     mass: q.m2,
-    color: 'steel',
+    color: '--chart-5',
   });
   const shadows = o.place
     ? addPlaceShadows(kit, [
@@ -270,23 +271,60 @@ function buildSpringCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
   const spring = addHelix(kit);
   const springY = trackTop + 0.0495;
   const latch = addLatch(kit, platform.group, length1, 0.0495);
-  const force1 = addMovingArrow(kit, {
-    radius: 0.006,
-    color: kit.color('--chart-3'),
-    name: 'launcher-force-platform',
-    overlay: o.place !== null,
-  });
-  const force2 = addMovingArrow(kit, {
-    radius: 0.006,
-    color: kit.color('--chart-3'),
-    name: 'launcher-force-toy',
-    overlay: o.place !== null,
-  });
-  const label1 = kit.label('F₂→₁', [0, springY + 0.04, 0], 'muted');
-  label1.name = 'launcher-force-label-1';
-  const label2 = kit.label('F₁→₂', [0, springY + 0.04, 0], 'muted');
-  label2.name = 'launcher-force-label-2';
-  const timer = addCourseTimer(kit, [middle, benchTop, -0.2]);
+  // The rows of the 2D picture: the forces over the tallest load, a thin line down to where each one
+  // acts, and the speeds over them.
+  const forceY = trackTop + 0.165;
+  const speedY = forceY + 0.085;
+  const arrow = (name: string, color: string, text: string) => {
+    const parts = addMovingArrow(kit, {
+      radius: 0.006,
+      color: kit.color(color),
+      name: `launcher-${name}`,
+      overlay: o.place !== null,
+    });
+    const tag = kit.label(text, [0, 0, 0], 'value');
+    tag.name = `launcher-${name}-label`;
+    return {
+      set(x: number, y: number, dx: number) {
+        parts.set(x, y, 0, dx, 0, 0);
+        tag.visible = parts.group.visible;
+        tagBeyond(tag, x, y, 0, dx, 0);
+      },
+      group: parts.group,
+      tag,
+    };
+  };
+  const force1 = arrow('force-platform', '--chart-3', 'F₂→₁');
+  const force2 = arrow('force-toy', '--chart-3', 'F₁→₂');
+  const speed1 = arrow('speed-platform', '--chart-1', 'v₁');
+  const speed2 = arrow('speed-toy', '--chart-1', 'v₂');
+  const dropLine = (id: string) =>
+    addLine(
+      kit,
+      [
+        [0, springY, 0],
+        [0, forceY, 0],
+      ],
+      kit.color('--place-ink'),
+      `launcher-drop-${id}`,
+    );
+  const drop1 = dropLine('platform');
+  const drop2 = dropLine('toy');
+  const { v1: end1, v2: end2 } = finalVelocities(q);
+  const perSpeed = 0.18 / Math.max(Math.abs(end1), Math.abs(end2), 1e-9);
+  // On the bench in front of the spring it times: no cart ever passes before its display. The
+  // carts' names stand on both sides of it.
+  const timerX = (start.x1 + length1 / 2 + start.x2 - length2 / 2) / 2;
+  const timer = addCourseTimer(kit, [timerX, benchTop, 0.25]);
+  const texts = launcherTexts(o.locale ?? 'vi', q, null);
+  const cartName = (id: 'platform' | 'toy', side: 0 | 1) => {
+    const tag = kit.label(texts[id], [0, benchTop, 0.13], 'value');
+    tag.name = `spring-launcher-${id}-label`;
+    tag.center.x = side;
+    return tag;
+  };
+  const name1 = cartName('platform', 1);
+  const name2 = cartName('toy', 0);
   const points = boundsPoints(frameMin, frameMax, 1.02, 0.3).map(
     ([x, y, z]) => [x, Math.max(benchTop, y), z] as Vec3,
   );
@@ -314,16 +352,15 @@ function buildSpringCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
       spring.scale.set(currentSpringLength, 1, 1);
       const forceScale = 0.22 / Math.max(q.k * q.d, 1e-9);
       currentForceLength = force * forceScale;
-      force1.set(from, springY, 0, -currentForceLength, 0, 0);
-      force2.set(from + currentSpringLength, springY, 0, currentForceLength, 0, 0);
-      label1.visible = force > 0;
-      label2.visible = force > 0;
-      label1.position.set(from - currentForceLength - 0.02, springY + 0.035, 0);
-      label2.position.set(
-        from + currentSpringLength + currentForceLength + 0.02,
-        springY + 0.035,
-        0,
-      );
+      force1.set(from, forceY, -currentForceLength);
+      force2.set(from + currentSpringLength, forceY, currentForceLength);
+      drop1.position.x = from;
+      drop2.position.x = from + currentSpringLength;
+      drop1.visible = drop2.visible = force > 0;
+      speed1.set(x1, speedY, (state?.[TL.v1] ?? 0) * perSpeed);
+      speed2.set(x2, speedY, (state?.[TL.v2] ?? 0) * perSpeed);
+      name1.position.x = x1 - length1 / 5;
+      name2.position.x = x2 + length2 / 5;
       latch.rotation.z = t > 0 ? -Math.PI / 2 : 0;
       setTimerOnce(timer, t, tSpring, o.formatTime);
     },
@@ -335,8 +372,8 @@ function buildSpringCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
       forceLength: currentForceLength,
       force1Visible: force1.group.visible,
       force2Visible: force2.group.visible,
-      label1Visible: label1.visible,
-      label2Visible: label2.visible,
+      label1Visible: force1.tag.visible,
+      label2Visible: force2.tag.visible,
       latchOpen: Math.abs(latch.rotation.z) > 0,
       wheelBottomY: trackTop,
       trackTop,

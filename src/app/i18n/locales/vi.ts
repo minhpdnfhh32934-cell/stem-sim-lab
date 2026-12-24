@@ -18,7 +18,7 @@ const vi = {
       photo: 'Nền là ảnh chụp thật.',
       ballRise:
         'Bóng, bể, nước và thước được vẽ theo kích thước ghi; không có vật cản trong đường đi của bóng. Đồng hồ chỉ thời điểm đỉnh bóng chạm mặt nước và xóa số khi quay về trước sự kiện.',
-      surfaceTime: 't mặt nước',
+      surfaceTime: 'Thời gian tới mặt nước',
       kiteBalance:
         'Gió thổi đều từ trái sang phải; diều đứng yên. Diều dài 1 m, dây 3,5 m, đuôi 1,6 m, vẽ đúng tỉ lệ. Kim của cân lò xo chỉ lực căng dây. Mũi tên mảnh R là toàn bộ lực của gió: lực nâng FL và lực cản FD là hai phần của nó.',
       ringMeters:
@@ -78,7 +78,7 @@ const vi = {
         deliverySet:
           'Drone và kiện hàng được vẽ lớn gấp {factor}× kích thước giả định để dễ thấy; tấm đích vẫn vẽ đúng tỉ lệ.',
       },
-      table: 'Bàn gỗ cao 0,76 m là hình minh họa.',
+      table: 'Bàn gỗ là hình minh họa; mặt bàn cao theo h₀, viên bi lăn trên mặt bàn.',
       floorRuler: 'Thước đặt trên sàn, vạch 0 ở hình chiếu chân bàn.',
       comparedTube: 'Tháp, ống thủy tinh và máy bơm chỉ để minh họa.',
       comparedTubes: 'Tháp, hai ống thủy tinh và máy bơm chỉ để minh họa.',
@@ -288,7 +288,7 @@ const vi = {
     carbonylAcid: 'Hợp chất carbonyl, carboxylic acid',
     mitosis: 'Nguyên phân',
     meiosis: 'Giảm phân',
-    centralDogma: 'ADN → mARN → Protein',
+    centralDogma: 'DNA → mRNA → Protein',
     pointMutation: 'Đột biến điểm',
     mendel: 'Di truyền Mendel',
     hardyWeinberg: 'Định luật Hardy–Weinberg',

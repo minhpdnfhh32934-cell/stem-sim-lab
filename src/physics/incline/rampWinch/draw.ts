@@ -1,6 +1,6 @@
 import { fmtQty } from '../../common/tex';
 import { plain, sym } from '../../common/symbols';
-import { arrow, block, circle, ground, line, polygon, text } from '../../render/draw';
+import { arrow, block, circle, ground, line, polygon, polyline, text } from '../../render/draw';
 import type { DrawContext, Params, WorldBounds } from '../../types';
 import { DRUM_RADIUS } from '../../view3d/dynamicsDimensions';
 import { IS } from '../engine';
@@ -22,14 +22,15 @@ export const HANDLE = 0.55;
 
 export function rampView(p: Params): WorldBounds {
   const { foot } = rampLayout(rampInput(p));
-  // The handle on the left; on the right the column of work with its names.
-  return { xMin: foot - HANDLE - 0.25, xMax: WORK_COLUMN.x + 0.7, yMin: -0.2, yMax: 2.1 };
+  // The handle on the left; on the right the column of work with its names; below, the weight of the
+  // crate at the foot.
+  return { xMin: foot - HANDLE - 0.25, xMax: WORK_COLUMN.x + 0.7, yMin: -0.6, yMax: 2.1 };
 }
 
 export function drawRampWinch({ ctx, cam, state, p, opts }: DrawContext): void {
   const c = opts.colors;
   const q = rampInput(p);
-  const { foot, deck, crate } = rampLayout(q);
+  const { foot, deck, crate, outline } = rampLayout(q);
   const s = state[IS.s] ?? 0;
   const at = crate(s);
   const S = sym(opts.locale);
@@ -50,8 +51,15 @@ export function drawRampWinch({ ctx, cam, state, p, opts }: DrawContext): void {
     c.wood,
   );
 
-  // The height the crate gains: its rear lower edge goes from the floor to this point of the ramp.
+  // The height the crate gains: its first and last places dashed, h between the dots on the same
+  // corner of both.
   const mark = foot - LIFT_MARK;
+  for (const end of [0, q.L]) {
+    const place = outline(end);
+    polyline(ctx, cam, place, c.muted, 1.2, [4, 3]);
+    const [corner] = place;
+    if (corner) circle(ctx, cam, corner.x, corner.y, 0, c.text, undefined, 3.5);
+  }
   line(ctx, cam, mark, 0, mark, RAMP_LIFT, c.muted, 1.5);
   line(ctx, cam, mark - 0.05, RAMP_LIFT, foot + q.L * q.cos, RAMP_LIFT, c.muted, 1, [4, 4]);
   // On its left: the crate and the name of the friction pass on the other side.
@@ -107,10 +115,16 @@ export function drawRampWinch({ ctx, cam, state, p, opts }: DrawContext): void {
   const grip = foot - HANDLE;
   for (const side of [-1, 1]) arrow(ctx, cam, grip + 9 * side * px, 0, 18 * side * px, 0, c.accent);
   circle(ctx, cam, grip, 0, 0.05, c.accent, c.text, 7);
-  const how = opts.locale === 'vi' ? 'kéo để đổi độ dài dốc' : 'drag to change the ramp length';
-  text(ctx, cam, grip, 0, how, c.muted, 'left', { x: -27, y: 30 });
+  // On short lines, which end before the crate's weight.
+  const how =
+    opts.locale === 'vi' ? ['kéo để đổi', 'độ dài dốc'] : ['drag to', 'change the', 'ramp length'];
+  for (const [i, row] of how.entries())
+    text(ctx, cam, grip, 0, row, c.muted, 'left', { x: -27, y: 30 + 14 * i });
   if (!opts.vectors) return;
   const perNewton = FORCE_ARROW / (q.m * q.g);
+  const normal = (state[IS.N] ?? 0) * perNewton;
+  arrow(ctx, cam, at.x, at.y, 0, -FORCE_ARROW, c.force, plain(S.weight));
+  arrow(ctx, cam, at.x, at.y, -normal * q.sin, normal * q.cos, c.force, 'N');
   const pull = q.F * perNewton;
   arrow(ctx, cam, hook.x, hook.y, pull * q.cos, pull * q.sin, c.force, 'F');
   const rub = frictionFoot(q, at);

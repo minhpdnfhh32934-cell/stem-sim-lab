@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { describe, expect, it, vi } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
@@ -269,7 +270,7 @@ describe('Newton apparatus in real places', () => {
       const measuredBudgets = {
         coastingCart: { calls: 27, triangles: 23_834, lines: 0 },
         cargoTow: { calls: 36, triangles: 5_698, lines: 0 },
-        springLauncher: { calls: 29, triangles: 5_912, lines: 0 },
+        springLauncher: { calls: 35, triangles: 6_052, lines: 0 },
       }[mode];
       expect(budget).toEqual(measuredBudgets);
       expect(budget.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
@@ -332,7 +333,8 @@ describe('Newton apparatus in real places', () => {
         ).toEqual([]);
         // The mark of the stop must not give the answer away before the bag has stopped.
         if (mode === 'bagSlide')
-          expect(kit.scene.getObjectByName('bag-stop-marker')?.visible).toBe(at === 60);
+          for (const name of ['bag-stop-marker', 'bag-stop-distance'])
+            expect(kit.scene.getObjectByName(name)?.visible, name).toBe(at === 60);
       }
       state = stateAtTime(mode, params, 0.5);
       scene.setTime?.(0.5);
@@ -860,6 +862,58 @@ describe('Newton apparatus in real places', () => {
     expect(Object.values(SURFACES).every(({ token }) => !token.startsWith('--chart-'))).toBe(true);
     expectAllFreed(kit, track, start);
   });
+
+  it.each([springLauncher.defaults, { ...springLauncher.defaults, m1: 0.5, m2: 12, k: 2000 }])(
+    'launcher m₁ = $m1 kg, m₂ = $m2 kg: the names and colours of 2D, the timer never behind a cart',
+    (params) => {
+      const { kit, track, start } = testKit('low');
+      let state = stateAtTime('springLauncher', params, 0);
+      const scene = buildDynamicsScene(kit, {
+        mode: 'springLauncher',
+        params,
+        place: testPlace('workshop'),
+        read: () => state,
+        locale: 'vi',
+        formatDistance: String,
+        formatTime: String,
+      });
+      const { camera } = placeFrameMetrics(scene.bounds, [0, 0, 1], NEWTON_VIEW_INSETS, VIEWPORT);
+      const named = (name: string) => kit.scene.getObjectByName(name) as THREE.Object3D;
+      const written = (id: string) =>
+        (named(`spring-launcher-${id}-label`) as CSS2DObject).element.textContent;
+      expect(written('platform')).toBe(`Bệ phóng: ${fmtQty('vi', params.m1 ?? 0, 'kg', 3)}`);
+      expect(written('toy')).toBe(`Xe đồ chơi: ${fmtQty('vi', params.m2 ?? 0, 'kg', 3)}`);
+      for (const [id, token] of [
+        ['platform', '--chart-2'],
+        ['toy', '--chart-5'],
+      ] as const) {
+        const colours: string[] = [];
+        named(`spring-launcher-${id}`).traverse((o) => {
+          const material = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+          if (material?.color) colours.push(material.color.getHexString());
+        });
+        expect(colours).toContain(new THREE.Color(kit.color(token)).getHexString());
+      }
+      const { contactTime } = scene.state?.() as { contactTime: number };
+      const screen = named('timer-screen').getWorldPosition(new THREE.Vector3());
+      for (const t of [0, 0.5 * contactTime, 0.95 * contactTime, contactTime + 0.2]) {
+        state = stateAtTime('springLauncher', params, t);
+        scene.setTime?.(t);
+        kit.scene.updateMatrixWorld(true);
+        const ray = new THREE.Raycaster(
+          camera.position,
+          screen.clone().sub(camera.position).normalize(),
+          0,
+          camera.position.distanceTo(screen) - 0.01,
+        );
+        for (const id of ['platform', 'toy'])
+          expect(ray.intersectObject(named(`spring-launcher-${id}`), true)).toEqual([]);
+        expect(placeLabelOverlaps(scene, [0, 0, 1], VIEWPORT, NEWTON_VIEW_INSETS)).toEqual([]);
+        expect(named('launcher-speed-toy').visible).toBe(t > 0);
+      }
+      expectAllFreed(kit, track, start);
+    },
+  );
 
   it('uses time rather than a stale force sample at separation and after scrubbing', () => {
     const params = springLauncher.defaults;

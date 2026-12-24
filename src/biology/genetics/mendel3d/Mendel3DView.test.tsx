@@ -161,8 +161,8 @@ describe('Mendel3DView', () => {
     expect(card).toHaveTextContent('Ô hàng 1 · cột 2: AABb');
     expect(card).toHaveTextContent('Giao tử ♀ AB × giao tử ♂ Ab.');
     expect(card).toHaveTextContent('Xác suất ô này: 1/4 × 1/4 = 1/16.');
-    expect(card).toHaveTextContent('Kiểu gen AABb: 1/8 số con lai (2 ô trên bảng).');
-    expect(card).toHaveTextContent('Kiểu hình A_ B_ — trội về gen A/a, trội về gen B/b: 9/16.');
+    expect(card).toHaveTextContent('Kiểu gene AABb: 1/8 số con lai (2 ô trên bảng).');
+    expect(card).toHaveTextContent('Kiểu hình A_ B_ — trội về gene A/a, trội về gene B/b: 9/16.');
     act(() => {
       useMendel3D.setState({ selected: { kind: 'gamete', parent: 1, index: 3 } });
     });
@@ -173,7 +173,7 @@ describe('Mendel3DView', () => {
       useMendel3D.setState({ selected: { kind: 'parent', parent: 0 } });
     });
     expect(card).toHaveTextContent('Mẹ ♀: AaBb');
-    expect(card).toHaveTextContent('Gen A/a: cặp NST thứ 1 trên hình mang A và a (dị hợp).');
+    expect(card).toHaveTextContent('Gene A/a: cặp NST thứ 1 trên hình mang A và a (dị hợp).');
     expect(card).toHaveTextContent('Cho 4 loại giao tử: AB 1/4 · Ab 1/4 · aB 1/4 · ab 1/4.');
     act(() => {
       useMendel3D.setState({ selected: { kind: 'class', index: 3 } });
@@ -194,7 +194,7 @@ describe('Mendel3DView', () => {
       useMendel3D.setState({ selected: { kind: 'class', index: 1 } });
     });
     expect(screen.getByRole('complementary')).toHaveTextContent(
-      'Trung gian về gen A/a (trội không hoàn toàn).',
+      'Trung gian về gene A/a (trội không hoàn toàn).',
     );
   });
 
@@ -239,7 +239,7 @@ describe('Mendel3DView', () => {
     const { factory, made } = fakeRenderer();
     render(<Mendel3DView createRenderer={factory} />);
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Kiểu gen không hợp lệ: "AaBb" needs 2 letters',
+      'Kiểu gene không hợp lệ: "AaBb" needs 2 letters',
     );
     expect(made).toHaveLength(0);
     expect(screen.queryByRole('img')).toBeNull();
@@ -345,6 +345,6 @@ describe('the lesson: 3D by default, 2D on request or when 3D cannot be drawn', 
   it('the 2D page shows the model’s notice for a genotype it cannot read', () => {
     useMendel.setState({ view3d: false, loci: 1, p1: 'AaBb', p2: 'Aa' });
     renderLesson();
-    expect(screen.getByRole('alert')).toHaveTextContent('Kiểu gen không hợp lệ:');
+    expect(screen.getByRole('alert')).toHaveTextContent('Kiểu gene không hợp lệ:');
   });
 });

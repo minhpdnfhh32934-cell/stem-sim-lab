@@ -32,7 +32,9 @@ export function Bio3DToolbar({ lesson }: { lesson: Bio3DLesson }) {
   const { notice } = useShow3d(lesson);
   return (
     <>
-      <Bio3DSwitch lesson={lesson} />
+      <div className="view-switch">
+        <Bio3DSwitch lesson={lesson} />
+      </div>
       {notice && <No3dNotice text={notice} />}
     </>
   );

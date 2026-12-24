@@ -110,8 +110,12 @@ export interface MendelScene {
   /** Where a picked thing is now (camera focus, tests), or null when it is not shown. */
   focusPoint(sel: MendelSelection): Vec3 | null;
   labelAnchors(): MendelLabelAnchor[];
-  /** Genotypes, gametes, probabilities, allele letters and counts for this frame. */
-  tags(layer: TagLayer, fmt: (n: number) => string): void;
+  /**
+   * Genotypes, gametes, probabilities, allele letters and counts for this frame. `males`: the name
+   * of the father's gametes, written before their row (a line from the names' column would run
+   * across the cylinders); where it has no room, `labelAnchors` keeps the line.
+   */
+  tags(layer: TagLayer, fmt: (n: number) => string, males?: string): void;
   /** Figures of the offspring field drawn now (0 when hidden). */
   fieldShown(): number;
   /** What is drawn (tests). */
@@ -779,6 +783,8 @@ export function buildMendelScene(model: MendelModel3D, o: MendelSceneOptions): M
   }
 
   // ── Names and tags ───────────────────────────────────────────────────────────────────
+  /** The last `tags` wrote the name of the father's gametes. */
+  let malesNamed = false;
   function labelAnchors(): MendelLabelAnchor[] {
     const out: MendelLabelAnchor[] = [];
     parentCenter(dims, 0, a);
@@ -801,7 +807,7 @@ export function buildMendelScene(model: MendelModel3D, o: MendelSceneOptions): M
         point: [c[0], c[1] - 0.5 * sF, c[2] + 0.85 * sF],
       });
       const sM = gameteAt(1, dims.cols - 1, c) * L.gameteR;
-      out.push({ id: 'maleGametes', point: [c[0] + sM, c[1], c[2]] });
+      if (!malesNamed) out.push({ id: 'maleGametes', point: [c[0] + sM, c[1], c[2]] });
     }
     if (field && fieldTotal > 0 && motion.rise > 0) {
       fieldSlot(dims, fieldTotal, fieldTotal - 1, a);
@@ -873,7 +879,8 @@ export function buildMendelScene(model: MendelModel3D, o: MendelSceneOptions): M
     }
   }
 
-  function tags(layer: TagLayer, fmt: (n: number) => string): void {
+  function tags(layer: TagLayer, fmt: (n: number) => string, males?: string): void {
+    malesNamed = false;
     countTags(layer, fmt);
     // Each gamete in its channel carries its gamete and exact probability, never two tags over
     // each other: the mother's as one tag left of her row (the gamete alone when the full tag has
@@ -889,6 +896,15 @@ export function buildMendelScene(model: MendelModel3D, o: MendelSceneOptions): M
           const top = b[1] + L.gameteR * s;
           if (layer.add(info.gamete, b[0], top + 0.3, b[2], 'word', info.gamete.length + 1))
             layer.add(p, b[0], top + 0.82, b[2], 'tick', p.length + 1);
+          if (g.index === 0 && males && layer.toScreen(b[0], top + 0.56, b[2], sp))
+            malesNamed = layer.addAt(
+              males,
+              (sp[0] ?? 0) - tagPx(Math.max(p.length, info.gamete.length)) / 2 - 8,
+              sp[1] ?? 0,
+              'word',
+              males.length,
+              { end: true },
+            );
           continue;
         }
         const u = pxPerUnit(layer, b);

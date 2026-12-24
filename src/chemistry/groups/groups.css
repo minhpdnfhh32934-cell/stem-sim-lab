@@ -27,6 +27,7 @@
   text-align: left;
   font-weight: 600;
   padding: 0 var(--space-3) var(--space-1);
+  white-space: nowrap;
 }
 .groups-table + .groups-table {
   margin-top: var(--space-3);

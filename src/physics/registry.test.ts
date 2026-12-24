@@ -23,6 +23,19 @@ describe('physics registry', () => {
     }
   });
 
+  it('every simulation of a row names an answer it really computes', async () => {
+    for (const lesson of sceneIds())
+      for (const sim of lessonSims(lesson)) {
+        const scene = await loadScene(sim.id);
+        const params = { ...scene.defaults, ...sim.params };
+        for (const locale of ['vi', 'en'] as const)
+          expect(
+            scene.solve(params, locale).answers.map((answer) => answer.id),
+            `${lesson} → ${sim.id}`,
+          ).toContain(sim.answer);
+      }
+  });
+
   it('every scene with a 3D view opens in 2D and remembers a switch to 3D', async () => {
     for (const id of sceneIds())
       if ((await loadScene(id)).view3d) expect(OPT_IN_3D, id).toContain(id);

@@ -87,11 +87,21 @@ describe('the picture of the pendulum', () => {
 
   it('α stands across the vertical from the bob, and nothing is named beside the bob but forces', () => {
     for (const th of [0.9, -0.9]) {
-      const { texts, cam } = drawn(simplePendulum, simplePendulum.defaults, at(th));
+      const { marks, texts, cam } = drawn(simplePendulum, simplePendulum.defaults, at(th));
       const alpha = texts.find((t) => t.text.startsWith('α = '));
       const x0 = cam.toScreen(0, 0).sx;
       if (th > 0) expect(alpha?.x1).toBeLessThan(x0);
       else expect(alpha?.x0).toBeGreaterThan(x0);
+      // On a plate drawn over the small-angle string, which swings through this place.
+      const under = marks.slice(
+        0,
+        marks.findIndex((m) => m === alpha),
+      );
+      const plate = under.findLast((m) => m.op === 'fill' && m.color === 'stage');
+      expect(plate?.x0).toBeLessThan(alpha?.x0 ?? 0);
+      expect(plate?.x1).toBeGreaterThan(alpha?.x1 ?? 0);
+      expect(plate?.y0).toBeLessThanOrEqual(alpha?.y0 ?? 0);
+      expect(under.findLast((m) => m.op === 'stroke' && m.color === 'faint')).toBeDefined();
       const ring = texts.find((t) => t.text.includes('góc nhỏ'));
       expect(ring?.y1).toBeLessThan(20);
       expect(ring?.x0).toBeCloseTo(60, 6);

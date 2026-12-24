@@ -26,8 +26,13 @@ export interface CapacitorScene extends Bio3DScene {
 
 export function buildCapacitorScene(
   kit: SceneKit,
-  /** `source`: the source's name ("U = 36 V"). */
-  o: { bank: Bank; names: string[]; source: string; read: () => Float64Array | null },
+  /** `source`: the source's name for the engine's state ("U = 18 V" half way). */
+  o: {
+    bank: Bank;
+    names: string[];
+    source: (state: Float64Array | null) => string;
+    read: () => Float64Array | null;
+  },
 ): CapacitorScene {
   const { bank } = o;
   const caps = capLayout(bank);
@@ -65,7 +70,7 @@ export function buildCapacitorScene(
   }
   kit.label('+', [sx - SOURCE_GAP / 2 - 0.2, sy + 0.22, sz], 'muted');
   kit.label('−', [sx + SOURCE_GAP / 2 + 0.2, sy + 0.22, sz], 'muted');
-  kit.label(o.source, [sx, sy - 0.55, sz], 'strong');
+  const sourceTag = kit.label(o.source(o.read()), [sx, sy - 0.55, sz], 'strong').element;
 
   // The charge: + dots on the + plates, − dots on the − plates.
   const total = DOTS_MAX * caps.length;
@@ -81,9 +86,11 @@ export function buildCapacitorScene(
   const qMax = largestCharge(bank);
   const dots = caps.map(() => 0);
   const spots = caps.map((c) => Array.from({ length: DOTS_MAX }, (_, j) => dotSpot(j, c.side)));
-  // Every frame while charging: no allocation.
+  // Every frame while charging: nothing allocated but the source's name.
   const place = () => {
     const s = o.read();
+    const source = o.source(s);
+    if (sourceTag.textContent !== source) sourceTag.textContent = source;
     let k = 0;
     caps.forEach((c, i) => {
       const n = Math.min(DOTS_MAX, dotsFor(c.C, s?.[CP.U1 + i] ?? 0, qMax));

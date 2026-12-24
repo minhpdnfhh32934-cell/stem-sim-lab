@@ -128,7 +128,7 @@ export const meiosis: ModuleView = {
   state: division,
 };
 export const centralDogma: ModuleView = {
-  title: L('ADN → mARN → Protein', 'DNA → mRNA → protein'),
+  title: L('DNA → mRNA → Protein', 'DNA → mRNA → protein'),
   Stage: CentralDogmaStage,
   Panel: CentralDogmaPanel,
   Bottom: CodeTableBottom,

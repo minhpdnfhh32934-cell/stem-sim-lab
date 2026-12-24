@@ -45,10 +45,10 @@ function geometryText(c: Complex): LocalizedText {
         : c.geometry_from === 'q3' || c.geometry_from === 'q3b'
           ? L('sách nêu trong câu hỏi', 'stated in the book’s question')
           : L(
-              'phức chất aqua [M(H₂O)₆]ⁿ⁺, hầu hết có dạng bát diện (tr. 136)',
-              'an aqua complex [M(H₂O)₆]ⁿ⁺, mostly octahedral (p. 136)',
+              'như hầu hết phức chất aqua [M(H₂O)₆]ⁿ⁺ (tr. 136)',
+              'like most aqua complexes [M(H₂O)₆]ⁿ⁺ (p. 136)',
             );
-    return L(`${name.vi} (${why.vi})`, `${name.en} (${why.en})`);
+    return L(`${name.vi}, ${why.vi}`, `${name.en}, ${why.en}`);
   }
   if (n === 6)
     return L(
@@ -120,7 +120,7 @@ export function StructureStage() {
                 ),
               )}
             />
-            <p className="cx-3d__note">
+            <p className="cx-3d__note" data-inset="bottom">
               {Lz(
                 L(
                   'Mỗi phối tử được vẽ bằng nguyên tử cho cặp electron; kéo để xoay.',
@@ -339,10 +339,12 @@ export function ReactionsPanel() {
 export function ColourBottom() {
   const Lz = useLocalized();
   return (
-    <table className="cx-table">
-      <caption>
-        {Lz(L('Màu sắc của một số phức chất (SGK)', 'Colours of some complexes (textbook)'))}
-      </caption>
+    <table
+      className="cx-table"
+      aria-label={Lz(
+        L('Màu sắc của một số phức chất (SGK)', 'Colours of some complexes (textbook)'),
+      )}
+    >
       <tbody>
         {COMPLEXES.filter((c) => c.colour).map((c) => (
           <tr key={c.id}>

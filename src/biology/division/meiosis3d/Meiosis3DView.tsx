@@ -716,7 +716,7 @@ export function Meiosis3DView({
                 : Lz(
                     pointerHint(
                       L(
-                        'Kéo để xoay, cuộn để phóng to; bấm vào một bộ phận để xem tên và chức năng (bấm lần nữa vào NST để xem từng crômatit).',
+                        'Kéo để xoay, cuộn để phóng to; bấm vào một bộ phận để xem tên và chức năng (bấm lần nữa vào NST để xem từng chromatid).',
                         'Drag to rotate, scroll to zoom; click a part to see its name and function (click a chromosome again to see one chromatid).',
                       ),
                     ),

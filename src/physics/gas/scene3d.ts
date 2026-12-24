@@ -15,6 +15,9 @@ import { PARTICLES, type Cylinder3D } from './gas3d';
 export const RADIUS = 0.6;
 export const COLUMN = 2.4;
 const GAP = 2.2;
+/** Height of the cylinders' rim, and of a name's chip on the stage (about 24 px). */
+export const RIM = COLUMN * 1.15;
+const NAME = 0.3;
 /** The arrow of the largest pressure; the others in proportion, nothing added. */
 export const PUSH = 1.2;
 /** Particle speed (units/s) at the higher temperature: illustration, slowed down. */
@@ -50,8 +53,8 @@ export function buildGasScene(
     const cx = (i - (n - 1) / 2) * GAP;
     const h = COLUMN * c.height;
     const tube = kit.mesh(kit.cylinder(kit.seg, true), glass);
-    tube.scale.set(RADIUS, COLUMN * 1.15, RADIUS);
-    tube.position.set(cx, (COLUMN * 1.15) / 2, 0);
+    tube.scale.set(RADIUS, RIM, RADIUS);
+    tube.position.set(cx, RIM / 2, 0);
     const base = kit.mesh(kit.cylinder(), pistonMat);
     base.scale.set(RADIUS * 1.08, 0.06, RADIUS * 1.08);
     base.position.set(cx, -0.03, 0);
@@ -64,7 +67,7 @@ export function buildGasScene(
       color: kit.color('--chart-4'),
       name: `gas-push-${String(i + 1)}`,
     });
-    const pushTag = kit.label(o.push ?? '', [cx, 0, 0], 'value');
+    const pushTag = kit.label(o.push ?? '', [cx, 0, 0], 'plain');
     pushTag.center.set(0.5, 1.1);
     // Beside its cylinder, on the outer side: the piston and the arrow stay in full view.
     const side = i === 0 ? -1 : 1;
@@ -99,12 +102,14 @@ export function buildGasScene(
   type Column = (typeof columns)[number];
   /** Where the arrow on a cylinder's piston begins. */
   const arrowTop = (c: Cylinder3D) => COLUMN * c.height + 0.14 + PUSH * c.push;
+  /** The arrow's name stands on its tail; where the cylinder's rim is, above the rim. */
+  const nameAt = (top: number) => (top > RIM - NAME - 0.15 ? Math.max(top, RIM + 0.15) : top);
   /** Puts the piston and its arrow where the column's state says. */
   const place = (col: Column) => {
     const push = PUSH * col.c.push;
     col.piston.position.set(col.cx, col.h + 0.06, 0);
     col.push.set(col.cx, arrowTop(col.c), 0, 0, -push, 0);
-    col.pushTag.position.y = arrowTop(col.c);
+    col.pushTag.position.y = nameAt(arrowTop(col.c));
   };
   columns.forEach(place);
 
@@ -170,7 +175,7 @@ export function buildGasScene(
   const half = ((n - 1) / 2) * GAP + RADIUS * 1.08;
   // Room for the highest arrow of the whole way.
   const way = Array.from({ length: 11 }, (_, k) => at?.(k / 10).cylinders ?? o.cylinders).flat();
-  const top = Math.max(COLUMN * 1.15, ...way.map(arrowTop));
+  const top = Math.max(RIM, ...way.map((c) => nameAt(arrowTop(c))));
   const points: Vec3[] = [];
   for (const x of [-half, half])
     for (const y of [-0.1, top]) for (const z of [-RADIUS, RADIUS]) points.push([x, y, z]);
@@ -180,7 +185,7 @@ export function buildGasScene(
       center: [0, top / 2, 0],
       radius: Math.hypot(half, top / 2),
       points,
-      labelInsets: { top: 20, left: 150, right: 150 },
+      labelInsets: { top: 26, left: 150, right: 150 },
     },
     tick: (dt) => {
       // Big gaps (a tab in the background) would let particles jump through the piston.

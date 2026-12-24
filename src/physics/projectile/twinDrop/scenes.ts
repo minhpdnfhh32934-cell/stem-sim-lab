@@ -5,7 +5,7 @@ import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
 import { L, gravityParam, massParam, relDiff } from '@/physics/common/scene-helpers';
 import { SRC, sgk10 } from '@/physics/common/sources';
-import { texNum, texQty } from '@/physics/common/tex';
+import { fmtQty, texNum, texQty } from '@/physics/common/tex';
 import { CHECK_TOL } from '@/physics/tolerance';
 import type { Answer, GraphDef, Params, PhysicsScene, Solution } from '@/physics/types';
 import { checkTwinDrop, solveTwinDrop, type TwinDropInput } from './model';
@@ -58,7 +58,18 @@ function solve(p: Params, locale: Locale): Solution {
   const q = (v: number, unit: string) => texQty(locale, v, unit);
   const gap: Answer = {
     id: 'arrival_gap',
-    label: L('Độ chênh thời điểm chạm đất', 'Difference in landing times'),
+    label:
+      result.arrivalGap < 1e-9
+        ? L('Hai quả chạm đất cùng lúc, chênh lệch', 'Both land together; difference')
+        : result.t1 < result.t2
+          ? L(
+              `Quả tạ 1 (${fmtQty('vi', values.m1, 'kg', 3)}) chạm đất trước, sớm hơn`,
+              `Shot 1 (${fmtQty('en', values.m1, 'kg', 3)}) lands first, earlier by`,
+            )
+          : L(
+              `Quả tạ 2 (${fmtQty('vi', values.m2, 'kg', 3)}) chạm đất trước, sớm hơn`,
+              `Shot 2 (${fmtQty('en', values.m2, 'kg', 3)}) lands first, earlier by`,
+            ),
     value: result.arrivalGap,
     unit: 's',
     check: Math.abs(check.t1 - check.t2),
@@ -208,6 +219,8 @@ const graphs: GraphDef[] = [
         label: L('Độ cao quả tạ 2', 'Height of shot 2'),
         value: (state) => state[2] ?? 0,
         color: '--chart-5',
+        // From the same height the curves lie on each other: both must be seen.
+        dash: [7, 5],
       },
     ],
   },
@@ -227,6 +240,7 @@ const graphs: GraphDef[] = [
         label: L('Tốc độ quả tạ 2', 'Speed of shot 2'),
         value: (state) => speed(state, 3),
         color: '--chart-5',
+        dash: [7, 5],
       },
     ],
   },

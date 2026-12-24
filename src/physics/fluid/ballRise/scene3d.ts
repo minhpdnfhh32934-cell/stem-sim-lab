@@ -9,7 +9,7 @@ import { fmtQty } from '@/physics/common/tex';
 import { plain, sym } from '@/physics/common/symbols';
 import { FL } from '@/physics/fluid/engine';
 import { travelTime, volume } from '@/physics/fluid/model';
-import { ballForceScale } from './draw';
+import { ballForceScale, smallWeightNote } from './draw';
 import { ballRiseInput } from './model';
 import { BALL_RISE_RADIUS, BALL_RISE_START_CENTRE } from './variants';
 
@@ -188,12 +188,15 @@ export function buildBallRiseScene(
       tag.visible = a.group.visible;
     };
   };
-  const weight = makeForce(
-    'ball-rise-weight',
-    plain(sym(o.locale).weight),
-    kit.color('--chart-3'),
-    -1.25,
-  );
+  const note = smallWeightNote(q, o.locale);
+  if (note) {
+    const tag = kit.label(note, [height.position.x, from, rulerZ], 'strong');
+    tag.name = 'ball-rise-weight-note';
+    tag.center.x = 0;
+  }
+  const weight = note
+    ? () => {}
+    : makeForce('ball-rise-weight', plain(sym(o.locale).weight), kit.color('--chart-3'), -1.25);
   const upthrust = makeForce('ball-rise-upthrust', 'F_A', kit.color('--chart-3'), -1.25);
   const drag = makeForce('ball-rise-drag', 'F_D', kit.color('--chart-4'), 1.25);
 

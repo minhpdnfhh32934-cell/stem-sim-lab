@@ -1,8 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Camera } from '../render/camera';
 import { lessonOf, lessonSims, loadScene } from '../registry';
-import type { DrawOptions, ThemeColors } from '../types';
-import { droneDrop, horizontalProjectile, obliqueProjectile, shotPut, tableEdge } from './scenes';
+import type { DrawOptions, Params, PhysicsScene, ThemeColors } from '../types';
+import { projectile } from './analytic';
+import {
+  droneDrop,
+  horizontalProjectile,
+  obliqueProjectile,
+  shotPut,
+  tableEdge,
+  tableTop,
+} from './scenes';
 import {
   DRONE_DROP_DEFAULTS,
   DRONE_LANDING_MAT,
@@ -164,5 +172,49 @@ describe('horizontal projectile lesson variants', () => {
       .solve(shotPut.defaults, 'vi')
       .answers.find((answer) => answer.id === 'range');
     expect(range?.value).toBeGreaterThan(0);
+  });
+});
+
+describe('the answers to the questions of the row', () => {
+  const answer = (scene: PhysicsScene, p: Params, id: string) =>
+    scene.solve({ ...scene.defaults, ...p }, 'vi').answers.find((a) => a.id === id);
+
+  it('the best launch angle is the one a scan of the ranges finds', () => {
+    for (const [scene, p] of [
+      [obliqueProjectile, { v0: 15, h0: 0 }],
+      [obliqueProjectile, { v0: 5, h0: 30 }],
+      [shotPut, {}],
+    ] as const) {
+      const at: Params = { ...scene.defaults, ...p };
+      const range = (angle: number) =>
+        projectile({ v0: at.v0 ?? 0, h0: at.h0 ?? 0, g: at.g ?? 9.81, angle }).range;
+      let best = 0;
+      for (let angle = 0; angle < Math.PI / 2; angle += 1e-4)
+        if (range(angle) > range(best)) best = angle;
+      expect(Math.abs((answer(scene, p, 'best_angle')?.value ?? NaN) - best)).toBeLessThan(2e-4);
+    }
+  });
+
+  it('the height for the mat lands the parcel in its middle, and the words say hit or miss', () => {
+    const hit = answer(droneDrop, {}, 'target_height');
+    expect(hit?.label.vi).toContain('Rơi trúng đích');
+    const miss = answer(droneDrop, { h0: 5 }, 'target_height');
+    expect(miss?.label.vi).toContain('Trượt đích');
+    expect(miss?.value).toBeCloseTo(hit?.value ?? NaN, 12);
+    const { v0 = 0, g = 9.81 } = droneDrop.defaults;
+    expect(projectile({ v0, angle: 0, h0: hit?.value ?? NaN, g }).range).toBeCloseTo(
+      DRONE_LANDING_MAT_DISTANCE,
+      9,
+    );
+    expect(answer(droneDrop, { v0: 0 }, 'target_height')).toBeUndefined();
+  });
+
+  it('1 m/s more at the edge lands the marble farther by the answer shown', () => {
+    const range = (v0: number) => answer(tableEdge, { v0 }, 'range')?.value ?? NaN;
+    expect(answer(tableEdge, { v0: 2 }, 'range_gain')?.value).toBeCloseTo(range(3) - range(2), 12);
+  });
+
+  it('the marble stands on the table whatever h₀: its centre is h₀ above the ground', () => {
+    for (const h0 of [0.4, 0.8, 1.5]) expect(tableTop(h0) + GLASS_MARBLE.diameter / 2).toBe(h0);
   });
 });

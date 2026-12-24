@@ -82,7 +82,7 @@ function Chips({ model, g, fmt }: { model: DriftModel3D; g: number; fmt: Fmt }) 
       </span>
       <span className="chem-chip chem-chip--qual drift3d__chip" data-chip="scale">
         <span>
-          {Lz(L('Bản sao gen', 'Gene copies'))}{' '}
+          {Lz(L('Bản sao gene', 'Gene copies'))}{' '}
           <i className="hw3d__bead hw3d__bead--A" aria-hidden="true" /> A{' '}
           <i className="hw3d__bead hw3d__bead--a" aria-hidden="true" /> a
         </span>

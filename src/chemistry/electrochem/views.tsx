@@ -219,7 +219,8 @@ function CellView() {
         <dd className="ec-result__eq">{reactionText(c.reaction)}</dd>
         <dt>{Lz(L('Sức điện động chuẩn', 'Standard EMF'))}</dt>
         <dd className="ec-result__emf">
-          {`E°pin = ${volts(locale, c.cathode)} − (${volts(locale, c.anode)}) = ${emfText(locale, c.emf)} V`}
+          E°<sub>{Lz(L('pin', 'cell'))}</sub>
+          {` = ${volts(locale, c.cathode)} − (${volts(locale, c.anode)}) = ${emfText(locale, c.emf)} V`}
         </dd>
       </dl>
     </div>
@@ -387,7 +388,9 @@ function CellPanel() {
           <dd className="ec-panel__anode">{c.anode.element}</dd>
           <dt>{Lz(L('Cathode (cực dương)', 'Cathode (positive)'))}</dt>
           <dd className="ec-panel__cathode">{c.cathode.element}</dd>
-          <dt>E°pin</dt>
+          <dt>
+            E°<sub>{Lz(L('pin', 'cell'))}</sub>
+          </dt>
           <dd className="mono ec-panel__emf">{`${emfText(locale, c.emf)} V`}</dd>
           <dt>{Lz(L('Electron đi qua dây dẫn', 'Electrons in the wire'))}</dt>
           <dd>
