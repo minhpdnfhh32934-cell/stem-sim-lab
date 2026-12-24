@@ -211,6 +211,59 @@ describe('useThreeHost', () => {
     expect(window.__simlab3d?.test).toBeUndefined();
   });
 
+  it('a slider that builds a new scene at every beat is drawn at every beat (#481)', async () => {
+    const { factory, made } = fakeRenderer();
+    const linked = { isReady: () => true };
+    const linking = { ready: false, isReady: () => linking.ready };
+    let brings: object[] = [linked];
+    // Like three.js: a program is made once and found again; the answer always comes a beat later.
+    const withCompilation: RendererFactory = (options) => {
+      const renderer = factory(options);
+      renderer.compileAsync = vi.fn(() => {
+        const { programs } = renderer.info;
+        for (const p of brings) if (!programs?.includes(p)) programs?.push(p);
+        return Promise.resolve();
+      });
+      return renderer;
+    };
+    const out = outBox();
+    const view = render(<Host factory={withCompilation} out={out} />);
+    const compiled = () =>
+      act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+    // The first scene brings the programs: it waits for them.
+    out.host!.setScene(new THREE.Scene());
+    flush();
+    expect(out.host!.frames).toBe(0);
+    await compiled();
+    flush();
+    expect(out.host!.frames).toBe(1);
+    for (let step = 1; step <= 20; step++) {
+      out.host!.setScene(new THREE.Scene());
+      flush();
+      expect(out.host!.frames).toBe(1 + step);
+    }
+    // Drawn on demand still: no beat is asked for once the slider stands.
+    await compiled();
+    expect(frames).toHaveLength(0);
+
+    // A new program, or one that is still linking for a scene before, is waited for as ever.
+    brings = [linked, linking];
+    for (let step = 0; step < 2; step++) {
+      out.host!.setScene(new THREE.Scene());
+      flush();
+      expect(out.host!.frames).toBe(21);
+    }
+    linking.ready = true;
+    const last = new THREE.Scene();
+    out.host!.setScene(last);
+    flush();
+    expect(made[0]?.render).toHaveBeenLastCalledWith(last, out.host!.camera);
+    view.unmount();
+  });
+
   it('awaits async program compilation before the first draw', async () => {
     const { factory, made } = fakeRenderer();
     const compilation = deferred<undefined>();

@@ -585,7 +585,11 @@ export class ThreeHost {
     this.opts().onFrame?.(this);
   };
 
-  /** Holds the first draw until the scene and, when present, its post-processing programs compile. */
+  /**
+   * Holds the first draw until the scene and, when present, its post-processing programs compile.
+   * A scene that needs no new program is drawn in this beat: a slider builds one at every step,
+   * and one that waited for the next beat was replaced before it was ever drawn.
+   */
   private preparePrograms(scene: THREE.Scene, fx: PostFx | null): boolean {
     if (this.compiled.get(scene) === fx || (!fx && !this.renderer.compileAsync)) return true;
     if (
@@ -606,6 +610,8 @@ export class ThreeHost {
       this.request();
     };
     this.compileTimer = setTimeout(finish, PROGRAM_COMPILE_TIMEOUT_MS);
+    const programs = () => (this.renderer.info.programs ?? []) as { isReady(): boolean }[];
+    const known = programs().length;
     let compilation: Promise<unknown> | undefined;
     try {
       compilation = fx ? fx.compileAsync() : this.renderer.compileAsync?.(scene, this.camera);
@@ -613,7 +619,11 @@ export class ThreeHost {
       // Compiled at the first draw instead.
     }
     void Promise.resolve(compilation).then(finish, finish);
-    return false;
+    if (fx || !known || programs().length > known || !programs().every((p) => p.isReady()))
+      return false;
+    this.cancelCompilation();
+    this.compiled.set(scene, fx);
+    return true;
   }
 
   private isCurrentCompilation(attempt: CompileAttempt): boolean {
