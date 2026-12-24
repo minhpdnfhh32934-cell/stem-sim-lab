@@ -390,3 +390,6 @@ export function addHand(
     },
   };
 }
+
+/** For apparatus with its own printed faces (a scale, a dial). */
+export { canvasOf, printed };

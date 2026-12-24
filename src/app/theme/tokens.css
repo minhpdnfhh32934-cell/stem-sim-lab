@@ -233,6 +233,7 @@
   --place-label: #f5f2e9;
   --place-water: #3d86a3;
   --place-brass: #b08a45;
+  --place-foam: #565c66;
   /* Spindle fibres (light steel) and the dark theme's rim-light tint of the 3D stage. */
   --m3d-spindle: #8d99ab;
   --m3d-rim-tint: var(--subject-biology);
