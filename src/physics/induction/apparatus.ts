@@ -351,7 +351,8 @@ export function addPanel(
         LAMP_R + 0.002,
         24,
       );
-    const bright = kit.hdr ? 1.5 : 0.95;
+    // Not so bright that a quarter of the power already looks like all of it.
+    const bright = kit.hdr ? 1.1 : 0.8;
     const bulb = kit.own(new THREE.MeshStandardMaterial({ color: NEUTRAL, roughness: 0.25 }));
     const light = kit.own(
       new THREE.MeshBasicMaterial({
@@ -368,7 +369,7 @@ export function addPanel(
     glass.name = 'ind-lamps';
     lit.name = 'ind-lamps-lit';
     const m4 = new THREE.Matrix4();
-    const off = new THREE.Color(kit.color('--place-paint-white')).multiplyScalar(0.32);
+    const off = new THREE.Color(kit.color('--place-paint-white')).multiplyScalar(0.2);
     lampAt.forEach((p, i) => {
       const at = b.point([p[0], p[1], p[2] + 0.014]);
       glass.setMatrixAt(i, m4.makeScale(LAMP_R, LAMP_R, LAMP_R).setPosition(...at));
@@ -378,10 +379,12 @@ export function addPanel(
         m4.makeScale(1.04 * LAMP_R, 1.04 * LAMP_R, 1.04 * LAMP_R).setPosition(...at),
       );
     });
+    // A filament: a dull orange when it is weak, yellow at its brightest.
+    const weak = new THREE.Color(kit.color('--chart-4'));
     const full = new THREE.Color(kit.color('--place-paint-yellow'));
     const c = new THREE.Color();
     glow = (i, share) => {
-      lit.setColorAt(i, c.copy(full).multiplyScalar(bright * share));
+      lit.setColorAt(i, c.lerpColors(weak, full, share).multiplyScalar(bright * share));
       if (lit.instanceColor) lit.instanceColor.needsUpdate = true;
     };
   }

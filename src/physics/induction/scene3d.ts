@@ -44,7 +44,8 @@ import {
 import type { Coil3D, Induction3D } from './induction3d';
 
 /** Seen from the front, a little from the right, as in "Lực từ"; the eyes over the bench (m). */
-export const INDUCTION_VIEW: Vec3 = [0.2, 0.45, 1];
+export const INDUCTION_VIEW: Vec3 = [0.2, 0.4, 1];
+const EYES = { flux: 0.37, generator: 0.27 } as const;
 /** The drawn length of n⃗ on the turntable and in the generator (m): it stays between the poles. */
 export const NORMAL = { flux: 0.094, generator: 0.0625 } as const;
 const PANEL_AT: Vec3 = [0.335, BENCH, -0.05];
@@ -189,14 +190,17 @@ function drawFlux({ kit, m, still, full, o }: Show, before: Coil3D): Drawn {
     sockets: 2,
     locale: o.locale,
   });
-  const onTable = (z: number): Vec3[] => [
-    [0.03, BENCH + 0.008, z - 0.006],
-    [0.12, BENCH + LEAD, z],
-    [0.22, BENCH + 0.006, z - 0.02],
-  ];
   const [near, far] = panel.sockets;
-  if (near) addLead(still, m.red, table.sockets[0], near, onTable(0.16));
-  if (far) addLead(still, m.dark, table.sockets[1], far, onTable(0.139));
+  if (near)
+    addLead(still, m.red, table.sockets[0], near, [
+      [0.18, BENCH + 3 * LEAD, 0.108],
+      [0.285, BENCH + 5 * LEAD, 0.082],
+    ]);
+  if (far)
+    addLead(still, m.dark, table.sockets[1], far, [
+      [0.2, BENCH + 3 * LEAD, 0.076],
+      [0.31, BENCH + 4.5 * LEAD, 0.066],
+    ]);
 
   // The magnet. One whose field changes is an electromagnet: windings behind thinner pole caps.
   let poles: Poles | null = null;
@@ -303,7 +307,7 @@ function drawFlux({ kit, m, still, full, o }: Show, before: Coil3D): Drawn {
 
   const points: Vec3[] = [
     [0, MAGNET.top + 0.072, 0],
-    [0.1, BENCH, 0.155],
+    [0, BENCH, 0.09],
     [0.45, BENCH, 0.02],
     [0.45, BENCH + 0.17, 0.02],
   ];
@@ -327,7 +331,7 @@ function drawFlux({ kit, m, still, full, o }: Show, before: Coil3D): Drawn {
       radius: 0.36,
       points,
       fitMargin: 1,
-      fitEye: BENCH + 0.45,
+      fitEye: BENCH + EYES.flux,
     },
   };
 }
@@ -362,8 +366,8 @@ function drawGenerator({ kit, m, still, full, o }: Show): Drawn {
     const z = 0.172 - 0.014 * i;
     const x = (from.at[0] + to.at[0]) / 2;
     addLead(still, i === all.length - 1 ? m.dark : m.red, from, to, [
-      [x - 0.02, BENCH + LEAD, z],
-      [x + 0.03, BENCH + LEAD, z - 0.012],
+      [x - 0.02, BENCH + 2.5 * LEAD, z],
+      [x + 0.03, BENCH + 2.5 * LEAD, z - 0.012],
     ]);
   });
   still.done();
@@ -395,7 +399,7 @@ function drawGenerator({ kit, m, still, full, o }: Show): Drawn {
         [machine.right + 0.25, BENCH + (three ? 0.25 : 0.18), 0],
       ],
       fitMargin: 1,
-      fitEye: BENCH + 0.27,
+      fitEye: BENCH + EYES.generator,
     },
   };
 }

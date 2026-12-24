@@ -6,10 +6,11 @@ import type { SceneKit } from '@/biology/view3d/kit';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
 import { overlap } from '../gas/openingView';
-import { AXIS, DIAL, GAP } from '../magnetic/apparatus';
-import { standingView } from '../magnetic/standingView';
+import { AXIS, BENCH, DIAL, GAP } from '../magnetic/apparatus';
+import { standingView, sunkInto } from '../magnetic/standingView';
 import { PLACE_BUDGET, testPlace } from '../view3d/placeTesting';
 import { G_GAP, SIDE, SWING, WIDTH } from './apparatus';
+import { inductionCaption } from './caption3d';
 import { averageEmf, emfAt, flux, fluxAt, peakEmf, threePhaseAt } from './model';
 import { INDUCTION_VIEW, NORMAL, buildInductionScene, type InductionTexts } from './scene3d';
 import { induction3d, type Induction3D } from './induction3d';
@@ -111,6 +112,28 @@ describe('induction 3D binding', () => {
   });
 });
 
+describe('what the picture says about itself', () => {
+  const says = (s: Partial<InductionState>, speed = 1) =>
+    inductionCaption({ ...base(), tab: 'generator', ...s }, speed)
+      .map((c) => c.vi)
+      .join(' ');
+
+  it('slower or faster than the real machine, by its period and the speed of the time bar', () => {
+    expect(says({ f: 50 })).toContain('chậm hơn thật');
+    // One period in 4 s at ×1: a machine of 100 s a turn is shown faster than it is.
+    expect(says({ f: 0.01 })).toContain('nhanh hơn thật');
+    expect(says({ f: 0.01 })).not.toContain('chậm');
+    expect(says({ f: 0.25 })).not.toMatch(/chậm|nhanh/);
+    expect(says({ f: 0.3 }, 2)).toContain('nhanh hơn thật');
+    expect(says({ f: 0.2 }, 0.5)).toContain('chậm hơn thật');
+  });
+
+  it('three coils of three sizes are said to have one S, and whose Φ₁ it is', () => {
+    expect(says({ threePhase: true })).toMatch(/có cùng S; n₁, Φ₁ .* khung e₁/);
+    expect(says({ threePhase: false })).not.toContain('Ba khung');
+  });
+});
+
 /** The id the next geometry gets: nothing was made between two of these but the probes. */
 const nextGeometry = () => {
   const probe = new THREE.BufferGeometry();
@@ -207,7 +230,7 @@ describe('induction 3D scene', () => {
           ...texts,
           now: () => ({ n: 'n', phi }),
           before: { n: 'n₁', phi: `Φ₁${phi.slice(1)}` },
-          e: () => 'Trong Δt: e = −1,73 V',
+          e: () => 'e trung bình trong Δt = −1,73·10⁻³ V',
         },
       });
       const view = standingView(scene, INDUCTION_VIEW);
@@ -321,7 +344,7 @@ describe('induction 3D scene', () => {
     ] as const) {
       const { kit } = testKit();
       const state = { ...base(), ...s };
-      build(kit, {
+      const scene = build(kit, {
         model: induction3d(state),
         electro: state.tab === 'flux' && state.B1 !== state.B2,
         place: testPlace('workshop'),
@@ -329,6 +352,7 @@ describe('induction 3D scene', () => {
       const cost = drawStats(kit.scene);
       expect(cost.calls, name).toBeLessThanOrEqual(PLACE_BUDGET.calls);
       expect(cost.triangles, name).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+      expect(sunkInto(scene, BENCH), name).toBeLessThan(1e-4);
       kit.dispose();
     }
   });
