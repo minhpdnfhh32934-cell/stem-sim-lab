@@ -29,7 +29,30 @@ afterEach(() => {
   sim.shutdown();
 });
 
-describe('the confirmation table keeps typed numbers inside the range of the slider', () => {
+/** Golden problem cd-01, "hai ô tô … cách nhau 120 km", read and waiting to be confirmed. */
+const openCd01 = async () => {
+  const item = golden.items.find((i) => i.id === 'cd-01' && i.topic === 'uniformMotion');
+  if (!item) throw new Error('no problem');
+  const scene = await loadScene('uniformMotion');
+  const draft = buildDraft(
+    scene,
+    {
+      quantities: item.quantities,
+      questions: [],
+      assumptions: [],
+      unsupported_parts: [],
+      clarifications: [],
+    },
+    item.text,
+    9.81,
+  );
+  render(<ProblemDialog />);
+  act(() => {
+    useAnalyzeStore.setState({ phase: 'review', mode: 'ai', draft, scene });
+  });
+};
+
+describe('the confirmation table takes every number a simulation can run with', () => {
   it.each([
     ['springPendulum', 'Độ cứng lò xo', 'k', 1],
     ['simplePendulum', 'Chiều dài dây', 'L', 0.1],
@@ -61,27 +84,39 @@ describe('the confirmation table keeps typed numbers inside the range of the sli
   });
 
   it('a number the problem gives stays, also beyond the slider (120 km apart)', async () => {
-    const item = golden.items.find((i) => i.id === 'cd-01' && i.topic === 'uniformMotion');
-    if (!item) throw new Error('no problem');
-    const scene = await loadScene('uniformMotion');
-    const draft = buildDraft(
-      scene,
-      {
-        quantities: item.quantities,
-        questions: [],
-        assumptions: [],
-        unsupported_parts: [],
-        clarifications: [],
-      },
-      item.text,
-      9.81,
-    );
-    render(<ProblemDialog />);
-    act(() => {
-      useAnalyzeStore.setState({ phase: 'review', mode: 'ai', draft, scene });
-    });
+    await openCd01();
     // Correcting another number does not touch it either.
     await type('Vận tốc của A', '10');
+    await confirm();
+    expect(useSimStore.getState().params.xB).toBeCloseTo(120_000, 6);
+    expect(useSimStore.getState().sources.xB).toBe('problem');
+  });
+
+  it.each([
+    ['uniformMotion', 'Tọa độ ban đầu của B', '120000', 'xB', 120_000],
+    ['collisions', 'Khối lượng vật 1', '0,01', 'm1', 0.01],
+  ])('%s: "%s" typed as %s, past the slider, runs as typed', async (id, name, text, key, si) => {
+    render(<ProblemDialog />);
+    await act(() => openManual(id));
+    await type(name, text);
+    expect(screen.queryByText(/Mô phỏng chạy với/)).toBeNull();
+    await confirm();
+    expect(useSimStore.getState().params[key]).toBeCloseTo(si, 9);
+    expect(useSimStore.getState().sources[key]).toBe('user');
+  });
+
+  it("the problem's own number typed again is the same number", async () => {
+    await openCd01();
+    await type('Tọa độ ban đầu của B', '120000');
+    await confirm();
+    expect(useSimStore.getState().params.xB).toBeCloseTo(120_000, 6);
+    expect(useSimStore.getState().sources.xB).toBe('user');
+  });
+
+  it("the arrow keys leave the problem's number alone", async () => {
+    await openCd01();
+    await userEvent.click(screen.getByRole('textbox', { name: 'Tọa độ ban đầu của B' }));
+    await userEvent.keyboard('{ArrowUp}{ArrowDown}');
     await confirm();
     expect(useSimStore.getState().params.xB).toBeCloseTo(120_000, 6);
     expect(useSimStore.getState().sources.xB).toBe('problem');
