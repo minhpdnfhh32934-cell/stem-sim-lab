@@ -80,6 +80,34 @@ function fakePostFx(compileAsync: () => Promise<void> = () => Promise.resolve())
   return { postfx, compile, render, degrade, dispose };
 }
 
+/** Like three.js: the one program of every scene goes with the last scene that uses it. */
+function oneProgram() {
+  const { factory } = fakeRenderer();
+  const program = { ready: false, isReady: () => program.ready };
+  const programs: object[] = [{ isReady: () => true }];
+  const users = new Set<object>();
+  let links = 0;
+  const withPrograms: RendererFactory = (options) => {
+    const renderer = factory(options);
+    renderer.info.programs = programs;
+    renderer.compileAsync = vi.fn((scene: THREE.Object3D) => {
+      if (users.size === 0) {
+        links++;
+        program.ready = false;
+        programs.push(program);
+      }
+      users.add(scene);
+      return new Promise<THREE.Object3D>(() => undefined);
+    });
+    return renderer;
+  };
+  const free = (scene: THREE.Scene) => {
+    users.delete(scene);
+    if (users.size === 0) programs.pop();
+  };
+  return { withPrograms, program, users, free, links: () => links };
+}
+
 /** Receives the host after each render. */
 interface Out {
   host: ThreeHost | null;
@@ -321,30 +349,7 @@ describe('useThreeHost', () => {
   });
 
   it('a slider step that needs a new program links it once, not again at every step (#481)', () => {
-    const { factory } = fakeRenderer();
-    // Like three.js: a program goes with the last scene that uses it.
-    const program = { ready: false, isReady: () => program.ready };
-    const programs: object[] = [{ isReady: () => true }];
-    const users = new Set<object>();
-    const free = (scene: THREE.Scene) => {
-      users.delete(scene);
-      if (users.size === 0) programs.pop();
-    };
-    let links = 0;
-    const withPrograms: RendererFactory = (options) => {
-      const renderer = factory(options);
-      renderer.info.programs = programs;
-      renderer.compileAsync = vi.fn((scene: THREE.Object3D) => {
-        if (users.size === 0) {
-          links++;
-          program.ready = false;
-          programs.push(program);
-        }
-        users.add(scene);
-        return new Promise<THREE.Object3D>(() => undefined);
-      });
-      return renderer;
-    };
+    const { withPrograms, program, users, free, links } = oneProgram();
     const out = outBox();
     const view = render(<Host factory={withPrograms} out={out} />);
     const step = () => {
@@ -358,12 +363,12 @@ describe('useThreeHost', () => {
       expect(users.size).toBe(1); // One never drawn is not kept beside its successor.
     };
     for (let k = 0; k < 5; k++) step();
-    expect(links).toBe(1);
+    expect(links()).toBe(1);
     expect(out.host!.frames).toBe(0);
     program.ready = true;
     step();
     expect(out.host!.frames).toBe(1);
-    expect(links).toBe(1);
+    expect(links()).toBe(1);
     // Taken away before it was drawn, and nothing comes after it: freed with the host.
     program.ready = false;
     out.host!.setScene(null);
@@ -376,6 +381,33 @@ describe('useThreeHost', () => {
     expect(users.has(last)).toBe(true);
     view.unmount();
     expect(users.size).toBe(0);
+  });
+
+  it('a scene that takes longer to build than the old picture stays finds its programs too (#481)', () => {
+    const { withPrograms, program, free, links } = oneProgram();
+    const out = outBox();
+    const view = render(<Host factory={withPrograms} out={out} />);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const step = () => {
+      const scene = new THREE.Scene();
+      out.host!.setScene(null);
+      out.host!.setScene(scene, () => {
+        free(scene);
+      });
+      vi.advanceTimersByTime(160); // The old picture's time is over before the next beat.
+      flush();
+    };
+    step();
+    program.ready = true;
+    step();
+    expect(out.host!.frames).toBe(1);
+    for (let k = 1; k <= 5; k++) {
+      step();
+      expect(out.host!.frames).toBe(1 + k);
+    }
+    expect(links()).toBe(1);
+    vi.useRealTimers();
+    view.unmount();
   });
 
   it('a slider whose scenes take long to build keeps the effects; slow play loses one (#481)', () => {

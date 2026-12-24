@@ -328,7 +328,11 @@ export class ThreeHost {
       assignLayers(scene);
       this.stage.apply(scene, this.renderer, this.quality.envIntensity);
       this.preparePostFx(scene);
-      this.freeNeverDrawn(scene);
+      if (this.neverDrawn) {
+        this.askForPrograms();
+        this.neverDrawn();
+        this.neverDrawn = null;
+      }
     }
     this.request();
   }
@@ -336,6 +340,8 @@ export class ThreeHost {
   /** Nothing of an earlier scene is shown any more, the names drawn over it included. */
   private readonly hide = (): void => {
     this.show(false);
+    // A scene that took longer to build than the old picture stays has not asked for any yet.
+    if (this.replaced) this.askForPrograms();
     this.freeReplaced();
   };
 
@@ -350,17 +356,13 @@ export class ThreeHost {
   }
 
   /**
-   * three.js deletes a program with the last scene that uses it: the new scene asks for its programs
-   * first, or a slider links them again at every step and never shows one (#481).
+   * Before a scene is freed: three.js deletes a program with the last scene that uses it, so the
+   * scene set last asks for its own first, or a slider links them again at every step (#481).
    */
-  private freeNeverDrawn(next: THREE.Scene): void {
-    if (!this.neverDrawn) return;
-    if (this.env && !this.contextLost) {
-      this.light(next);
-      void this.compile(next, this.postfx).catch(() => undefined);
-    }
-    this.neverDrawn();
-    this.neverDrawn = null;
+  private askForPrograms(): void {
+    if (!this.scene || !this.env || this.contextLost) return;
+    this.light(this.scene);
+    void this.compile(this.scene, this.postfx).catch(() => undefined);
   }
 
   private freeReplaced(): void {
