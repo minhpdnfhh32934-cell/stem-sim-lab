@@ -602,6 +602,21 @@ export class NpcSystem implements GameSystem {
         this.cancelCalls();
       }),
     );
+    // The menu ends the playthrough: a job begun in it (a test) is not for the next one.
+    s.add(
+      this.deps.events.subscribe('SceneLoaded', ({ kind }) => {
+        if (kind !== 'menu') return;
+        for (const person of this.people) {
+          if (person.mode !== 'errand') continue;
+          this.endOffer(person);
+          person.errand = null;
+          person.view.progress = null;
+          person.view.paper = 'none';
+          person.view.pen = 'none';
+          this.goHome(person);
+        }
+      }),
+    );
     // A call in progress is never saved (owner, N11 2026-12-14): loading puts him back on schedule.
     s.add(this.deps.events.subscribe('GameLoaded', () => this.cancelCalls()));
     s.add(
