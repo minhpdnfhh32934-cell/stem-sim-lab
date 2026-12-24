@@ -4,6 +4,7 @@
  * own U. Between them, in the lesson's own coordinates (a group scaled by `drawnPlates`): the field
  * lines from + to −, the equipotential planes through M and N, the path, and the charge where the
  * engine has it (moved by `setTime` / `tick` from `read()`, never rebuilt) with the force qE on it.
+ * With M or N outside the plates there is no such charge: the apparatus stands empty.
  */
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
@@ -59,7 +60,7 @@ export function buildPotentialScene(
   },
 ): PotentialScene {
   const { model: m, texts, place } = o;
-  const { k, gap, width, depth, ball: r } = drawnPlates(m);
+  const { k, ky, gap, width, depth, ball: r } = drawnPlates(m);
   const { d } = m.q;
   const cx = (m.x0 + m.x1) / 2;
   const half = width / 2;
@@ -140,11 +141,14 @@ export function buildPotentialScene(
   // ---- Between the plates, in the lesson's own metres: x along the plates, y from the − plate.
   const model = new THREE.Group();
   model.name = 'pot-model';
-  model.scale.setScalar(k);
+  model.scale.set(k, ky, k);
   model.position.set(-k * cx, LOW, 0);
   kit.scene.add(model);
-  /** Metres on the bench as metres of the lesson. */
+  /** Metres on the bench as metres of the lesson: along the plates, and from plate to plate. */
   const mm = (v: number) => v / k;
+  const my = (v: number) => v / ky;
+  /** A ball of radius v on the bench stays round in the group, whatever its two scales. */
+  const round = (o3: THREE.Object3D, v: number) => o3.scale.set(mm(v), my(v), mm(v));
   const [zf, zb] = [mm(back + depth), mm(back - depth)];
   // A name stands in the scene itself, not in the group: only then does it leave the page with it.
   const label = (
@@ -153,7 +157,7 @@ export function buildPotentialScene(
     variant: 'plain' | 'strong' | 'value',
     centre: [number, number],
   ) => {
-    const tag = kit.label(text, [k * (x - cx), LOW + k * y, k * z], variant);
+    const tag = kit.label(text, [k * (x - cx), LOW + ky * y, k * z], variant);
     tag.center.set(...centre);
     return tag;
   };
@@ -176,7 +180,7 @@ export function buildPotentialScene(
       from,
       dir: [0, down ? -1 : 1, 0],
       length: d,
-      radius: Math.min(mm(0.0017), 0.02 * d),
+      radius: mm(0.0017),
       // Deep enough to stand out from the photo behind.
       color: new THREE.Color(kit.color('--chart-5'))
         .lerp(new THREE.Color(kit.color('--place-ink')), 0.4)
@@ -210,19 +214,23 @@ export function buildPotentialScene(
   }
 
   // The path, then M, N (and P).
-  const ink = kit.color('--accent');
-  line(m.path, ink, 'pot-path');
-  const point = kit.solid(kit.color('--place-ink'), { roughness: 0.4 });
-  for (const pt of [m.q.M, m.q.N]) {
-    const s = kit.mesh(kit.sphere(), point, model);
-    s.scale.setScalar(r * 0.5);
-    s.position.set(pt.x, pt.y, 0);
+  if (m.ok) {
+    line(m.path, kit.color('--accent'), 'pot-path');
+    const point = kit.solid(kit.color('--place-ink'), { roughness: 0.4 });
+    for (const pt of [m.q.M, m.q.N]) {
+      const s = kit.mesh(kit.sphere(), point, model);
+      round(s, r * 0.5);
+      s.position.set(pt.x, pt.y, 0);
+    }
+    label('M', [m.q.M.x, m.q.M.y, 0], 'strong', [1.5, 0.9]);
+    label('N', [m.q.N.x, m.q.N.y, 0], 'strong', [-0.6, 1.1]);
+    if (m.path.length === 3) label('P', [m.q.P.x, m.q.P.y, 0], 'strong', [-0.5, 0.5]);
   }
 
   // Names. The planes' at the free right end of the gap; two close planes keep theirs apart.
   const [pm, pn] = m.planes;
   if (pm && pn) {
-    const close = Math.abs(pm.y - pn.y) * k < 0.035;
+    const close = Math.abs(pm.y - pn.y) * ky < 0.035;
     const mUp = pm.y >= pn.y;
     for (const [pl, up] of [
       [pm, close ? mUp : true],
@@ -230,9 +238,6 @@ export function buildPotentialScene(
     ] as const)
       label(texts.planes[pl.name], [m.x1, pl.y, zf], 'plain', [-0.06, up ? 1 : 0]);
   }
-  label('M', [m.q.M.x, m.q.M.y, 0], 'strong', [1.5, 0.9]);
-  label('N', [m.q.N.x, m.q.N.y, 0], 'strong', [-0.6, 1.1]);
-  if (m.path.length === 3) label('P', [m.q.P.x, m.q.P.y, 0], 'strong', [-0.5, 0.5]);
   const xd = m.x0 - mm(0.012);
   const tick = mm(0.006);
   const black = kit.color('--place-ink');
@@ -249,15 +254,17 @@ export function buildPotentialScene(
     'pot-gap',
   );
   // Beside a thin gap the three names need more height than the plates have.
-  const apart = gap < 0.08 ? 0.9 : 0;
-  label(texts.plus, [m.x0, d + mm(PLATE / 2), zf], 'strong', [1.12, 0.6 + apart]);
+  const apart = gap < 0.12 ? 0.9 : 0;
+  label(texts.plus, [m.x0, d + my(PLATE / 2), zf], 'strong', [1.12, 0.6 + apart]);
   label(texts.d, [xd, d / 2, zf], 'value', [1.15, 0.5]);
-  label(texts.minus, [m.x0, -mm(PLATE / 2), zf], 'strong', [1.12, 0.4 - apart]);
-  if (m.q.U !== 0) label(texts.E, [cx, d + mm(PLATE), zf], 'value', [0.5, 1.2]);
+  label(texts.minus, [m.x0, -my(PLATE / 2), zf], 'strong', [1.12, 0.4 - apart]);
+  if (m.q.U !== 0) label(texts.E, [cx, d + my(PLATE), zf], 'value', [0.5, 1.2]);
 
   // The charge and the force qE on it (moved, never rebuilt).
   const charge = new THREE.Group();
   charge.name = 'pot-charge';
+  round(charge, r);
+  charge.visible = m.ok;
   model.add(charge);
   const plus = m.q.q > 0;
   const colour =
@@ -267,41 +274,39 @@ export function buildPotentialScene(
     kit.solid(colour, { roughness: 0.22, clearcoat: 1 }),
     charge,
   );
-  ball.scale.setScalar(r);
   ball.castShadow = true;
   if (m.q.q !== 0) {
     const sign = new Built(kit, charge);
-    addSign(sign, mat.porcelain, plus, [0, 0, r * 0.93], r * 1.05);
+    addSign(sign, mat.porcelain, plus, [0, 0, 0.93], 1.05);
     sign.done();
   }
   const up = m.force?.[1] ?? 0;
   const length = F_ARROW * d;
+  // In the scene, not in the group: its head keeps its shape.
   const force = m.force
-    ? addMovingArrow(
-        kit,
-        {
-          radius: Math.min(mm(0.0034), 0.03 * d),
-          color: kit.color('--chart-3'),
-          name: 'pot-force',
-          overlay: true,
-        },
-        model,
-      )
+    ? addMovingArrow(kit, {
+        radius: Math.min(0.0034, 0.03 * gap),
+        color: kit.color('--chart-3'),
+        name: 'pot-force',
+        overlay: true,
+      })
     : null;
   const fLabel = m.force ? label(texts.F, [0, 0, 0], 'strong', [1.4, 0.5]) : null;
   // Every frame while playing: no allocation.
   const move = () => {
     const s = o.read();
     const x = s?.[PT.x] ?? m.q.M.x;
-    const at = chargePicture(d, s?.[PT.y] ?? m.q.M.y, r, up);
+    const at = chargePicture(d, s?.[PT.y] ?? m.q.M.y, my(r), up);
     charge.position.set(x, at.y, 0);
-    force?.set(x, at.from, 0, 0, up * length, 0);
-    fLabel?.position.set(k * (x - cx), LOW + k * (at.from + up * length * 0.55), 0);
+    force?.set(k * (x - cx), LOW + ky * at.from, 0, 0, ky * up * length, 0);
+    fLabel?.position.set(k * (x - cx), LOW + ky * (at.from + up * length * 0.55), 0);
   };
   move();
 
   const points: Vec3[] = [];
-  for (const y of [BENCH + 0.02, rodTop + 0.02]) points.push([-side - 0.14, y, back + depth]);
+  // The plates' names stand out to the left of the base: a share of the picture's own width.
+  const names = side + 0.035 + 0.21 * (side + supplyX + SUPPLY.w / 2);
+  for (const y of [BENCH + 0.02, rodTop + 0.02]) points.push([-names, y, back + depth]);
   for (const x of [supplyX - SUPPLY.w / 2, supplyX + SUPPLY.w / 2])
     points.push([x, BENCH, 0.08], [x, BENCH + SUPPLY.h + 0.03, back]);
   return {
@@ -310,7 +315,7 @@ export function buildPotentialScene(
       center: [(supplyX - side) / 2, (BENCH + rodTop) / 2, 0],
       radius: Math.hypot((supplyX + side) / 2 + 0.16, (rodTop - BENCH) / 2),
       points,
-      fitMargin: 1.02,
+      fitMargin: 1.04,
       fitEye: LOW + 0.6 * gap + 0.12,
     },
     setTime: move,

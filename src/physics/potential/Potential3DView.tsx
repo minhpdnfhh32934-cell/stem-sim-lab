@@ -16,9 +16,10 @@ import type { SceneKit } from '@/biology/view3d/kit';
 import { L } from '../common/scene-helpers';
 import { fmtQty } from '../common/tex';
 import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
+import { formatEnlargementFactor } from '../view3d/captionFormat';
 import { EYE, usePlace } from '../view3d/place';
 import { PT } from './engine';
-import { potential3d } from './potential3d';
+import { drawnPlates, potential3d } from './potential3d';
 import { POTENTIAL_VIEW, buildPotentialScene } from './scene3d';
 import { energyUnit } from './scenes';
 
@@ -38,6 +39,7 @@ export default function Potential3DView() {
   const playing = useWorkspaceStore((s) => s.playing);
   const place = usePlace('workshop');
   const model = useMemo(() => potential3d(params), [params]);
+  const { k, ky } = useMemo(() => drawnPlates(model), [model]);
   if (place === undefined) return <StageSkeleton />;
   const V = (v: number) => fmtQty(locale, v, 'V', 4);
   const texts = {
@@ -53,16 +55,18 @@ export default function Potential3DView() {
     F: 'F',
   };
   const label = Lz(
-    L(
-      `Hai bản phẳng, mặt đẳng thế qua M (${texts.planes.M}) và qua N (${texts.planes.N})`,
-      `Two plates, the equipotentials through M (${texts.planes.M}) and N (${texts.planes.N})`,
-    ),
+    model.ok
+      ? L(
+          `Hai bản phẳng, mặt đẳng thế qua M (${texts.planes.M}) và qua N (${texts.planes.N})`,
+          `Two plates, the equipotentials through M (${texts.planes.M}) and N (${texts.planes.N})`,
+        )
+      : L(`Hai bản phẳng: U = ${texts.U}, ${texts.d}`, `Two plates: U = ${texts.U}, ${texts.d}`),
   );
   // What the engine has computed where the charge is now (`frame` draws it again at every step).
   const state = sim.renderState;
   const energy = (k: number) => fmtQty(locale, state?.[k] ?? 0, energyUnit(model.q), 4);
   const photo = place !== null;
-  // Points outside the plates: the stage shows the scene's own message; the picture stays.
+  // Points outside the plates: the stage shows the scene's own message over the empty apparatus.
   return (
     <Bio3DView
       lesson="electricPotential"
@@ -82,12 +86,26 @@ export default function Potential3DView() {
       top={
         model.ok && (
           <>
+            <span className="chem-chip mono">{`V = ${V(state?.[PT.V] ?? 0)}`}</span>
             <span className="chem-chip mono">{`A = ${energy(PT.A)}`}</span>
             <span className="chem-chip mono">{`W = ${energy(PT.W)}`}</span>
           </>
         )
       }
-      caption={`${Lz(CAPTION)}${photo ? ` ${t('sim3d.placeCaption.photo')}` : ''}`}
+      caption={[
+        Lz(CAPTION),
+        ...(ky > k * 1.05
+          ? [
+              Lz(
+                L(
+                  `Khe này hẹp so với bề ngang nên chiều cao được phóng to gấp ${formatEnlargementFactor(locale, ky / k)} lần bề ngang.`,
+                  `This gap is thin beside its width, so heights are enlarged ${formatEnlargementFactor(locale, ky / k)} times more than widths.`,
+                ),
+              ),
+            ]
+          : []),
+        ...(photo ? [t('sim3d.placeCaption.photo')] : []),
+      ].join(' ')}
       captionSummary={<PhysicsCaptionSummary place={photo} />}
     />
   );

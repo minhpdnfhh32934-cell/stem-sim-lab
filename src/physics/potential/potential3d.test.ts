@@ -39,6 +39,21 @@ describe('electric potential 3D binding', () => {
     expect(potential3d({ ...base, path: PATH.broken }).path).toHaveLength(3);
   });
 
+  it('with a point outside the plates there is no potential, path or force to draw', () => {
+    // The default h_M = 2 cm with d = 1 cm: one slider away.
+    for (const [p, E] of [
+      [{ ...base, d: 0.01 }, 36 / 0.01],
+      [{ ...base, hN: 0.2 }, 36 / 0.04],
+    ] as const) {
+      const m = potential3d(p);
+      expect(m.ok).toBe(false);
+      expect(m.planes).toEqual([]);
+      expect(m.path).toEqual([]);
+      expect(m.force).toBeNull();
+      expect(m.E).toBe(E);
+    }
+  });
+
   it('the force qE points from + to − for a positive charge, the other way for an electron', () => {
     expect(potential3d(base).force).toEqual([0, -1, 0]);
     expect(potential3d({ ...base, kind: CHARGE.electron }).force).toEqual([0, 1, 0]);
@@ -106,6 +121,8 @@ describe('electric potential 3D scene', () => {
             [d, 0],
             [0, d],
             [d / 2, d / 2],
+            // Outside the plates: the lesson says so, the apparatus stands empty.
+            [1.5 * d, 0],
           ] as const) {
             const p: Params = { ...base, d, dx, U, q, kind, hM, hN, path: PATH.broken };
             const at = JSON.stringify(p);
@@ -113,11 +130,14 @@ describe('electric potential 3D scene', () => {
             const model = potential3d(p);
             const place = dx === 0 ? testPlace('workshop') : null;
             const scene = buildPotentialScene(kit, { model, texts, place, read: () => null });
-            const { gap, width, ball, k } = drawnPlates(model);
-            expect(gap, at).toBeCloseTo(k * d, 12);
-            expect(Math.max(gap / 0.22, width / 0.62), at).toBeCloseTo(1, 9);
-            // The drawn ball always fits between the plates with its arrow.
-            expect(ball, at).toBeLessThan(0.2 * d);
+            const { gap, width, ball, k, ky } = drawnPlates(model);
+            // One scale for widths and heights, but where the gap would be a slit.
+            expect(gap, at).toBeCloseTo(ky * d, 12);
+            expect(gap, at).toBeCloseTo(Math.max(0.09, k * d), 12);
+            expect(Math.max((k * d) / 0.22, width / 0.62), at).toBeCloseTo(1, 9);
+            // The drawn ball always fits between the plates with its arrow, and can be seen.
+            expect(ball, at).toBeLessThan(0.2 * gap);
+            expect(ball, at).toBeGreaterThan(0.006);
             kit.scene.updateMatrixWorld(true);
             kit.scene.traverse((o) => {
               expect(
@@ -142,6 +162,12 @@ describe('electric potential 3D scene', () => {
             expect(kit.scene.getObjectByName('pot-force') !== undefined, at).toBe(
               model.force !== null,
             );
+            const ok = hM <= d;
+            expect(model.ok, at).toBe(ok);
+            expect(kit.scene.getObjectByName('pot-charge')?.visible, at).toBe(ok);
+            for (const name of ['pot-path', 'pot-plane-M', 'pot-plane-N'])
+              expect(kit.scene.getObjectByName(name) !== undefined, `${name} ${at}`).toBe(ok);
+            expect(scene.state().planes, at).toBe(ok ? 2 : 0);
             expectAllFreed(kit, track, start);
           }
   });
