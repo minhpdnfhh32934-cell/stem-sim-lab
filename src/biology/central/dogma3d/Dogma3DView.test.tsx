@@ -218,7 +218,9 @@ describe('Dogma3DView', () => {
     useDogmaStore.setState({ input: 'ATGZ' });
     const { factory, made } = fakeRenderer();
     render(<Dogma3DView createRenderer={factory} />);
-    expect(screen.getByRole('alert')).toHaveTextContent('Trình tự không hợp lệ: invalid base "Z"');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Trình tự không hợp lệ: mình không đọc được chữ “Z”',
+    );
     expect(screen.queryByRole('img')).toBeNull();
     expect(made).toHaveLength(0);
     expect(screen.getByRole('radio', { name: '3D' })).toBeInTheDocument();
