@@ -1314,7 +1314,7 @@ const en: Messages = {
       title: 'Privacy & safe AI use',
       sendTitle: 'What does the app send?',
       send1:
-        'Only when you press "Analyse" or "AI explanation", or ask AI Teacher with an online AI: the problem or question and the computed results go to the selected AI provider. AI Teacher also sends the recent conversation, the summary of the older conversation and excerpts of documents you added, with their file names. No account and no whole file is sent. The "Where does your data go?" box in Settings lists it for your current settings.',
+        'Only when you press "Analyse" or "AI explanation", or ask AI Teacher with an online AI: the problem or question and the computed results go to the selected AI provider. AI Teacher also sends the recent conversation, the summary of the older conversation and excerpts of documents you added, with their file names (a short document, under about 6,000 characters, may be sent whole). No account is sent. The "Where does your data go?" box in Settings lists it for your current settings.',
       send2:
         'Update check: the app asks the project release page on GitHub whether a new version exists (no learning data is sent).',
       send3: 'No ads, no accounts, no usage statistics.',
