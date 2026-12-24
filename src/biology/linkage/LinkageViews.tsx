@@ -19,6 +19,7 @@ import {
   frequencyFromCells,
   frequencyFromCounts,
   gameteShares,
+  verdictFromCounts,
 } from './model';
 import { LINKAGE_TABS, restoreLinkage, useLinkage, type LinkageTab } from './store';
 import '../bio.css';
@@ -86,22 +87,30 @@ function TestcrossView() {
   );
 }
 
-/** What the frequency says (tr. 54–57): complete linkage, crossing over, or 1 : 1 : 1 : 1. */
-function CONCLUSION(f: number): LocalizedText {
-  if (f === 0) return L('Hai gene liên kết hoàn toàn.', 'The genes are completely linked.');
-  if (f < 0.5)
-    return L('Hai gene liên kết, có hoán vị gene.', 'The genes are linked, with crossing over.');
-  return L(
-    'Bốn kiểu hình ngang nhau, như tỉ lệ 1 : 1 : 1 : 1 của quy luật phân li độc lập.',
-    'Four equal classes, like the 1 : 1 : 1 : 1 of independent assortment.',
-  );
-}
+/** What the frequency of two linked genes says (tr. 54–57): complete linkage or crossing over. */
+const CONCLUSION = (f: number): LocalizedText =>
+  f === 0
+    ? L('Hai gene liên kết hoàn toàn.', 'The genes are completely linked.')
+    : L('Hai gene liên kết, có hoán vị gene.', 'The genes are linked, with crossing over.');
+
+/** Counts that show no two linked genes: the recombinants cannot be named, so no f is given. */
+const NOT_LINKED = {
+  independent: L(
+    'Số liệu chưa khác rõ rệt so với tỉ lệ 1 : 1 : 1 : 1 của quy luật phân li độc lập (kiểm định χ², α = 0,05): chưa có bằng chứng hai gene liên kết.',
+    'The counts do not differ significantly from the 1 : 1 : 1 : 1 of independent assortment (χ² test, α = 0.05): there is no evidence of linkage.',
+  ),
+  noFit: L(
+    'Số liệu này không khớp phép lai phân tích với hai gene liên kết: khi đó hai kiểu hình ít nhất phải khác nhau ở cả hai tính trạng. Hãy kiểm tra lại số con.',
+    'These counts do not fit a testcross with two linked genes: the two smallest classes would then differ in both traits. Please check the numbers.',
+  ),
+} as const;
 
 function CountsView() {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const counts = useLinkage((s) => s.counts);
   const f = frequencyFromCounts(counts);
+  const verdict = verdictFromCounts(counts);
   const total = counts.reduce((s, c) => s + c, 0);
   const bars: Bar[] = counts.map((c, i) => ({
     id: String(i),
@@ -121,14 +130,16 @@ function CountsView() {
       </p>
       <BarList bars={bars} label={Lz(L('Số con mỗi kiểu hình', 'Flies per class'))} />
       <p className="heredity__verdict">
-        {f === null
+        {verdict === null || f === null
           ? Lz(L('Hãy nhập số con của mỗi kiểu hình.', 'Enter the number of flies in each class.'))
-          : Lz(
-              L(
-                `Hai kiểu hình ít nhất là kiểu tái tổ hợp: f = ${formatNumber(locale, Math.round(f * total))} : ${formatNumber(locale, total)} ≈ ${formatNumber(locale, 100 * f, { maximumFractionDigits: 1 })} %. ${CONCLUSION(f).vi}`,
-                `The two smallest classes are the recombinants: f = ${formatNumber(locale, Math.round(f * total))} : ${formatNumber(locale, total)} ≈ ${formatNumber(locale, 100 * f, { maximumFractionDigits: 1 })} %. ${CONCLUSION(f).en}`,
-              ),
-            )}
+          : verdict !== 'linked'
+            ? Lz(NOT_LINKED[verdict])
+            : Lz(
+                L(
+                  `Hai kiểu hình ít nhất là kiểu tái tổ hợp: f = ${formatNumber(locale, Math.round(f * total))} : ${formatNumber(locale, total)} ≈ ${formatNumber(locale, 100 * f, { maximumFractionDigits: 1 })} %. ${CONCLUSION(f).vi}`,
+                  `The two smallest classes are the recombinants: f = ${formatNumber(locale, Math.round(f * total))} : ${formatNumber(locale, total)} ≈ ${formatNumber(locale, 100 * f, { maximumFractionDigits: 1 })} %. ${CONCLUSION(f).en}`,
+                ),
+              )}
       </p>
     </div>
   );
@@ -224,6 +235,7 @@ export function LinkagePanel() {
             key={i}
             label={Lz(COUNT_LABELS[i] ?? L('', ''))}
             value={c}
+            integer
             step={1}
             min={0}
             max={100000}
