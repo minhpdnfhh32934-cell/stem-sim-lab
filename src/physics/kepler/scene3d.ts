@@ -34,14 +34,17 @@ export interface KeplerScene extends Bio3DScene {
 const SPINS = 9;
 const TRAIL_STEPS = 360;
 
-/** The orbit as a curve whose parameter is the share of the period, not of its length. */
+/**
+ * The orbit as a curve whose parameter is the eccentric anomaly E / 2π: points in equal times would
+ * be too far apart at perihelion, where a flat orbit bends most.
+ */
 class OrbitCurve extends THREE.Curve<THREE.Vector3> {
   constructor(private readonly o: Orbit) {
     super();
   }
   override getPoint(u: number, to = new THREE.Vector3()) {
-    const s = stateAt(this.o, u * this.o.T);
-    return to.set(...toWorld(s.x, s.y));
+    const E = 2 * Math.PI * u;
+    return to.set(...toWorld(A * (Math.cos(E) - this.o.e), semiMinor(this.o) * Math.sin(E)));
   }
   override getPointAt(u: number, to?: THREE.Vector3) {
     return this.getPoint(u, to);
@@ -51,30 +54,40 @@ class OrbitCurve extends THREE.Curve<THREE.Vector3> {
   }
 }
 
-/** The orbit's thin line, bright and thicker where the planet has just been. */
+/** The orbit's thin line, bright and thicker where the planet has just been since the start. */
 function addOrbit(kit: SceneKit, o: Orbit) {
+  // Turns made so far.
   const now = { value: 0 };
+  const AGE = /* glsl */ `
+    uniform float now;
+    varying float vTurn;
+    // Turns since the planet was here; never in the first turn ahead of it.
+    float age() { return now < 1.0 && vTurn > now ? 1.0 : fract(now - vTurn); }`;
   const orbit = kit.mesh(
     kit.geometry(new THREE.TubeGeometry(new OrbitCurve(o), TRAIL_STEPS, 0.0035 * A, 6)),
     kit.own(
       new THREE.ShaderMaterial({
         name: 'simlab.kepler.orbit',
-        uniforms: { now, color: { value: new THREE.Color(kit.color('--place-paint-white')) } },
+        uniforms: {
+          now,
+          e: { value: o.e },
+          color: { value: new THREE.Color(kit.color('--place-paint-white')) },
+        },
         vertexShader: /* glsl */ `
-          uniform float now;
-          varying float vTurn;
+          uniform float e;
+          ${AGE}
           void main() {
-            vTurn = uv.x;
-            float wide = 1.0 + 2.4 * exp(-10.0 * fract(now - uv.x));
+            // Kepler's equation: the share of the period at which the planet is here.
+            vTurn = uv.x - e * sin(6.2831853 * uv.x) / 6.2831853;
+            float wide = 1.0 + 1.3 * exp(-10.0 * age());
             vec3 p = position + (wide - 1.0) * 0.0035 * normal;
             gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
           }`,
         fragmentShader: /* glsl */ `
-          uniform float now;
+          ${AGE}
           uniform vec3 color;
-          varying float vTurn;
           void main() {
-            gl_FragColor = vec4(color, 0.3 + 0.7 * exp(-7.0 * fract(now - vTurn)));
+            gl_FragColor = vec4(color, 0.3 + 0.7 * exp(-7.0 * age()));
             #include <colorspace_fragment>
           }`,
         transparent: true,
@@ -150,8 +163,8 @@ export function buildKeplerScene(
   // The Sun at the focus, the planet and the line joining them; at a large eccentricity both are
   // drawn smaller, so that they never touch at perihelion.
   const near = perihelion(orb);
-  const sunR = Math.min(0.085 * A, 0.52 * near);
-  const planetR = Math.min(0.07 * A, 0.38 * near);
+  const sunR = Math.min(0.11 * A, 0.52 * near);
+  const planetR = Math.min(0.09 * A, 0.38 * near);
   const sun = addSun(kit, sunR);
   // Below the Sun and to the left: the planet comes nearest on the right.
   kit.label(o.texts.sun, [-0.2 * sunR, 0, 1.4 * sunR]).center.set(0.95, -0.2);
@@ -166,6 +179,10 @@ export function buildKeplerScene(
     color: `#${new THREE.Color(kit.color('--chart-1')).lerp(new THREE.Color(kit.color('--place-paint-white')), 0.12).getHexString()}`,
     name: 'kepler-velocity',
     overlay: true,
+  });
+  // Over the corona, which would bleach it near perihelion.
+  velocity.group.traverse((part) => {
+    part.renderOrder = 5;
   });
   const vTag = kit.label('v', [0, 0, 0], 'strong');
   const perSpeed = velocityScale(orb);
@@ -211,8 +228,12 @@ export function buildKeplerScene(
     const vy = (s?.[KE.vy] ?? start.vy) * perSpeed;
     now.arrow[0] = vx;
     now.arrow[2] = -vy;
-    velocity.set(...now.at, ...now.arrow);
-    beside(vTag, x + vx, y + vy, vx, vy);
+    // From the planet's edge on, or its globe would hide the short arrow near aphelion.
+    const out = planetR / (Math.hypot(vx, vy) || 1);
+    const fx = x + vx * out;
+    const fy = y + vy * out;
+    velocity.set(fx, 0, -fy, ...now.arrow);
+    beside(vTag, fx + vx, fy + vy, vx, vy);
     const side = nameSide(orb, x, y, vx, vy);
     beside(planetTag, x + 1.25 * planetR * side.x, y + 1.25 * planetR * side.y, side.x, side.y);
   };

@@ -111,14 +111,20 @@ describe('Kepler 3D', () => {
       let t = 0;
       const sc = buildKeplerScene(kit, { o, texts, read: () => buffer(o, t) });
       const view = openingView(sc, [0.15, 1, 1]);
+      const arrow = kit.scene.getObjectByName('kepler-velocity')?.position ?? { x: NaN, z: NaN };
+      const planet = kit.scene.getObjectByName('kepler-planet')?.scale.x ?? NaN;
       for (t = 0; t < 12; t += 0.5) {
         sc.setTime?.(t);
         const at = `e = ${String(e)}, t = ${String(t)}`;
         const { at: p, arrow: v } = sc.state();
+        // The arrow is drawn at its length from the edge of the globe on.
+        const tail: typeof p = [arrow.x, 0, arrow.z];
+        expect(Math.hypot(tail[0] - p[0], tail[2] - p[2]), at).toBeCloseTo(planet, 9);
+        expect((tail[0] - p[0]) * v[2] - (tail[2] - p[2]) * v[0], at).toBeCloseTo(0, 9);
         const names = view.names();
         expect(names.map(([n]) => n)).toEqual(['Mặt Trời', 'Hành tinh', 'v']);
         for (const [i, [text, r]] of names.entries()) {
-          const [from, to] = [view.px(...p), view.px(p[0] + v[0], 0, p[2] + v[2])];
+          const [from, to] = [view.px(...p), view.px(tail[0] + v[0], 0, tail[2] + v[2])];
           expect(crosses(from, to, r), `${text} on the arrow, ${at}`).toBe(false);
           expect(
             r.top > 60 && r.bottom < 370 && r.left > 0 && r.right < 808,

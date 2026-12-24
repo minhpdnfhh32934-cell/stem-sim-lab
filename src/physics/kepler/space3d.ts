@@ -180,7 +180,10 @@ export function addSpace(kit: SceneKit): void {
   });
 }
 
-/** The Sun at the origin: a bright grainy disc and its corona, which always faces the viewer. */
+/**
+ * The Sun at the origin: a bright grainy disc and its corona, which always faces the viewer. Drawn
+ * in display colours on every tier (LAYER.FX): the tone mapping of High would turn it into paper.
+ */
 export function addSun(kit: SceneKit, radius: number): THREE.Mesh {
   const uniforms = {
     hot: rgb(kit, '--place-paint-yellow'),
@@ -216,15 +219,21 @@ export function addSun(kit: SceneKit, radius: number): THREE.Mesh {
         ${NOISE}
         void main() {
           float mu = max(dot(normalize(vN), normalize(vView)), 0.0);
-          float grain = 0.72 + 0.5 * fbm(7.0 * vP) + 0.2 * noise(22.0 * vP);
-          gl_FragColor = vec4(mix(edge, mix(hot, white, 0.3 * mu), smoothstep(-0.25, 0.45, mu)) * grain * (1.2 + 0.9 * mu), 1.0);
-          ${OUT}
+          // White-hot in the middle, yellow gaps between its cells, a limb that meets the corona.
+          float cells = fbm(6.0 * vP) - 0.47;
+          float patches = fbm(2.2 * vP + 7.0) - 0.47;
+          vec3 c = mix(mix(edge, hot, 0.8), white, 0.9 * smoothstep(0.1, 0.85, mu));
+          c = mix(c, hot, clamp(0.12 - 3.0 * cells - 1.5 * patches, 0.0, 0.75));
+          c = mix(c, edge, clamp(-1.2 * cells - 0.9 * patches - 0.08, 0.0, 0.3));
+          gl_FragColor = vec4(c, 1.0);
+          #include <colorspace_fragment>
         }`,
+      toneMapped: false,
     }),
   );
-  surface.userData.bloom = kit.hdr;
   const sun = kit.mesh(kit.sphere(1.5), surface);
   sun.name = 'kepler-sun';
+  sun.userData.layer = LAYER.FX;
   sun.scale.setScalar(radius);
   const corona = kit.mesh(
     kit.geometry(new THREE.PlaneGeometry(2, 2)),
@@ -250,6 +259,8 @@ export function addSun(kit: SceneKit, radius: number): THREE.Mesh {
             float r = 6.0 * length(vAt);
             float ray = fbm(vec3(3.2 * normalize(vAt + 1e-5), 0.25 * r));
             float glow = exp(-1.05 * max(r - 0.9, 0.0)) * (0.55 + 0.75 * ray) + 0.1 * exp(-0.5 * r);
+            // The brightest part right at the limb.
+            glow += 0.8 * exp(-5.0 * max(r - 1.0, 0.0));
             glow *= 1.0 - smoothstep(4.2, 6.0, r);
             gl_FragColor = vec4(mix(edge, hot, exp(-0.8 * max(r - 1.0, 0.0))) * glow, 1.0);
             #include <colorspace_fragment>
