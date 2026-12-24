@@ -41,6 +41,28 @@ describe('BalanceStage: ion charges typed the usual way', () => {
   });
 });
 
+describe('BalanceStage: ions read as meant', () => {
+  it.each([
+    ['2Al + 2OH- + 6H2O -> 2Al(OH)4- + 3H2', '2Al + 2OH⁻ + 6H₂O → 2Al(OH)₄⁻ + 3H₂'],
+    ['1Al(OH)3 + 1OH- -> 1Al(OH)4-', 'Al(OH)₃ + OH⁻ → Al(OH)₄⁻'],
+    ['Ag+ + 2NH3 -> Ag(NH3)2+', 'Ag⁺ + 2NH₃ → Ag(NH₃)₂⁺'],
+    ['1I2 + I- -> I3-', 'I₂ + I⁻ → I₃⁻'],
+    ['Cu + 2Ag+ -> Cu 2+ + 2Ag', 'Cu + 2Ag⁺ → Cu²⁺ + 2Ag'],
+    ['2Al + 3Cu 2+ -> 2Al 3+ + 3Cu', '2Al + 3Cu²⁺ → 2Al³⁺ + 3Cu'],
+    ['1Ba^2+ + SO4 2- -> BaSO4', 'Ba²⁺ + SO₄²⁻ → BaSO₄'],
+  ])('%s: no hint, and the coefficients are confirmed', (equation, shown) => {
+    const c = show(equation);
+    expect(line(c)).toBe(shown);
+    expect(screen.queryByText(/Mình đọc/)).toBeNull();
+    expect(screen.getByText('Hệ số bạn nhập đúng.')).toBeInTheDocument();
+  });
+
+  it('a charge after a space is found in the library', () => {
+    show('Zn + Cu 2+ -> Zn 2+ + Cu');
+    expect(screen.getByText(/Có trong thư viện đã kiểm chứng/)).toBeInTheDocument();
+  });
+});
+
 describe('BalanceStage: coefficients typed by the learner', () => {
   it('an omitted coefficient is 1', () => {
     show('2H2 + O2 -> 3H2O');

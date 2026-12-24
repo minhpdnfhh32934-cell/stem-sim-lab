@@ -6,9 +6,9 @@ import { elementBySymbol } from './data/elements';
  *
  * Accepts: element symbols with counts, nested (), [], hydrates "CuSO4·5H2O" (also "*" or
  * "."), structural marks (=, ≡, –) which are ignored, and charges written "Fe^3+",
- * "Fe{3+}", superscripts "Fe³⁺", RDKit style "CO3-2", or trailing signs only ("NH4+",
- * "OH-", "O--"). A digit before a plain sign is a COUNT ("NH4+" is NH₄⁺), so a charge
- * larger than 1 needs "^" or braces. The electron is "e-".
+ * "Fe{3+}", superscripts "Fe³⁺", after a space "Fe 3+", RDKit style "CO3-2", or trailing
+ * signs only ("NH4+", "OH-", "O--"). A digit right before a plain sign is a COUNT ("NH4+" is
+ * NH₄⁺), so a charge larger than 1 needs one of the other spellings. The electron is "e-".
  */
 export interface ParsedFormula {
   counts: Map<string, number>;
@@ -65,19 +65,25 @@ function splitCharge(s: string): { body: string; charge: number } {
   return { body: s, charge: 0 };
 }
 
-/** ASCII digits, no spaces, superscript charges as "^n±". */
-function preprocess(input: string): string {
+/** Unambiguous charges as "^n±": superscripts ("Fe³⁺") and a digit after a space ("SO4 2-"). */
+function markCharge(input: string): string {
   return (
     input
       .trim()
-      // Superscript charges are unambiguous: "Fe³⁺" → "Fe^3+".
       .replace(
         /([⁰¹²³⁴⁵⁶⁷⁸⁹]*[⁺⁻])$/,
         (c) => `^${c.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]/g, (x) => SUP[x] ?? x)}`,
       )
-      .replace(/[₀-₉]/g, (c) => SUB[c] ?? c)
-      .replace(/\s+/g, '')
+      // Nobody puts a space before a count. Also "SO4^ 2-", which must not get a second "^".
+      .replace(/(?:\s+\^?|\^)\s*([1-9]?)\s*([+-])$/, '^$1$2')
   );
+}
+
+/** ASCII digits, no spaces, marked charges as "^n±". */
+function preprocess(input: string): string {
+  return markCharge(input)
+    .replace(/[₀-₉]/g, (c) => SUB[c] ?? c)
+    .replace(/\s+/g, '');
 }
 
 /**
@@ -180,7 +186,7 @@ function parseGroup(s: string, original: string): Map<string, number> {
 
 /** "H2SO4" → "H₂SO₄", charges as superscripts. */
 export function formatFormula(input: string): string {
-  const { body, charge } = splitCharge(input.trim());
+  const { body, charge } = splitCharge(markCharge(input));
   const sub = body.replace(/(?<=[A-Za-z)\]])\d+/g, (d) =>
     d.replace(/\d/g, (x) => '₀₁₂₃₄₅₆₇₈₉'[Number(x)] ?? x),
   );
@@ -192,16 +198,20 @@ export function formatFormula(input: string): string {
   return `${sub}${mag}${charge > 0 ? '⁺' : '⁻'}`;
 }
 
+/** Elements whose simple ion only has a charge of 1: "I3-" is I₃⁻, there is no I³⁻. */
+const CHARGE_ONE = /^(?:H|Li|Na|K|Rb|Cs|F|Cl|Br|I)$/;
+
 /**
  * "Fe2+", "SO42-", "[Fe(CN)6]4-": a charge typed without "^", which `parseFormula` reads as a
- * count. The same species with its charge marked ("Fe^2+"), or null when nothing suggests an ion
- * of charge 2 or more ("NH4+", "NO3-").
+ * count. The same species with its charge marked ("Fe^2+"), or null when the digit is a count:
+ * "NH4+", "NO3-", after ")" ("Al(OH)4-", while "Zn(OH)42-" has both) and in "C6H12+".
  */
 export function ionSuggestion(text: string): string | null {
   if (/[\^{]/.test(text)) return null;
-  const m = /^(.*?)([1-9])([+-])$/.exec(text.trim());
+  const m = /^(.*?)([2-9])([+-])$/.exec(text.trim());
   const body = m?.[1] ?? '';
-  return /^[A-Z][a-z]?$|[\d₀-₉\])]$/.test(body) ? `${body}^${m?.[2] ?? ''}${m?.[3] ?? ''}` : null;
+  if (CHARGE_ONE.test(body) || /H\d$/.test(body)) return null;
+  return /^[A-Z][a-z]?$|[\d₀-₉\]]$/.test(body) ? `${body}^${m?.[2] ?? ''}${m?.[3] ?? ''}` : null;
 }
 
 /** How such species were read and how to write the ions; null when there is none. */

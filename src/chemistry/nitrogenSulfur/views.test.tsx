@@ -34,4 +34,14 @@ describe('nitrogen and sulfur: placing a formula', () => {
     expect(reason('SO₄₂⁻')).toHaveTextContent('Nếu là ion SO₄²⁻, hãy viết SO4^2-');
     expect(reason('NaCl')).toHaveTextContent('không có nguyên tố S trong công thức');
   });
+
+  it('Ag(NH3)2+ is refused for its two unknown elements, and "SO3 2-" is placed as the ion', () => {
+    setNs({ element: 'N', extraN: ['Ag(NH3)2+'] });
+    const { unmount } = render(<NsStage />);
+    expect(screen.getByText('Ag(NH₃)₂⁺').closest('li')).toHaveTextContent(
+      'còn hai nguyên tố chưa biết (Ag, N)',
+    );
+    unmount();
+    expect(place('S', 'SO3 2-')).toMatchObject({ ok: true, value: 4 });
+  });
 });
