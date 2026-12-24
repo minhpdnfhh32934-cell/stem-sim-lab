@@ -76,13 +76,15 @@ export function selectElement(z: number): void {
 }
 
 /** Puts saved inputs back; a hand-edited file may hold an element or a colouring that is none. */
-export function restorePeriodic(p: Partial<Pick<PeriodicState, 'selected' | 'colorBy'>>): void {
+export function restorePeriodic({
+  selected,
+  colorBy,
+}: Partial<Pick<PeriodicState, 'selected' | 'colorBy'>>): void {
   const s = usePeriodicStore.getState();
   const known =
-    p.colorBy !== undefined &&
-    (p.colorBy === 'category' || p.colorBy === 'block' || isNumeric(p.colorBy));
+    colorBy === 'category' || colorBy === 'block' || (colorBy !== undefined && isNumeric(colorBy));
   usePeriodicStore.setState({
-    selected: ELEMENTS.find((e) => e.z === p.selected)?.z ?? s.selected,
-    colorBy: known ? p.colorBy : s.colorBy,
+    selected: ELEMENTS.find((e) => e.z === selected)?.z ?? s.selected,
+    colorBy: known ? colorBy : s.colorBy,
   });
 }
