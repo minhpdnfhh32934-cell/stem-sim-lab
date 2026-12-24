@@ -53,10 +53,9 @@ describe('materials for thrown bodies in places', () => {
         object: 'marble',
         sceneId: 'tableEdge',
         placeId: 'workshop',
-        token: '--place-ball',
+        token: '--chart-2',
         roughness: 0.2,
         metalness: 0,
-        opacity: 0.35,
       },
       {
         object: 'shot',
@@ -99,10 +98,8 @@ describe('materials for thrown bodies in places', () => {
       const contactShadows = kit.scene.getObjectByName('place-contact-shadows') as
         THREE.InstancedMesh | undefined;
       expect(contactShadows?.count, item.object).toBe(1);
-      if ('opacity' in item) {
-        expect(material.transparent).toBe(true);
-        expect(material.opacity).toBe(item.opacity);
-      }
+      // A see-through marble cannot be found in the photo.
+      expect(material.transparent, item.object).toBe(false);
       if (item.object === 'basketball') {
         const seams = kit.scene.getObjectByName('basketball-ball-seams') as
           THREE.InstancedMesh | undefined;

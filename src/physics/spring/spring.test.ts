@@ -3,6 +3,7 @@ import { dopri5 } from '@/core/ode/dopri5';
 import { EngineRunner } from '@/core/sim/runner';
 import { SP, SpringEngine, springInput, staticExtension } from './engine';
 import { amplitudePhase, omega0, period, propagate, regime, type Oscillator } from './model';
+import { drawn } from '../field/testing';
 import { CHECK_TOL, checkMisses, sliderSweep } from '../testing';
 import {
   hookeSpring,
@@ -152,6 +153,54 @@ describe('spring engine and scenes', () => {
       expect(sol.answers.length).toBeGreaterThan(2);
       for (const a of sol.answers)
         if (a.check !== undefined) expect(a.check).toBeCloseTo(a.value, 8);
+    }
+  });
+});
+
+describe('the picture of the spring', () => {
+  const state = (o: { x?: number; v?: number; F?: number }) => {
+    const s = new Float64Array(8);
+    s[SP.x] = o.x ?? 0;
+    s[SP.v] = o.v ?? 0;
+    s[SP.F] = o.F ?? 0;
+    return s;
+  };
+
+  it('hanging still, the coil ends mg/k below the l₀ line', () => {
+    const p = hookeSpring.defaults;
+    const { marks, texts, cam } = drawn(hookeSpring, p, state({ F: 0.2 * 9.81 }));
+    // The dotted l₀ line is the one whose left end the name stands at.
+    const name = texts.find((t) => t.text === 'l₀');
+    const l0 = marks.find(
+      (m) => m.op === 'stroke' && m.y0 === m.y1 && m.x0 === (name?.x1 ?? 0) + 4,
+    );
+    const coil = marks.find((m) => m.color === 'spring');
+    expect(((coil?.y1 ?? 0) - (l0?.y0 ?? 0)) / cam.scale).toBeCloseTo(
+      staticExtension(springInput(p)),
+      9,
+    );
+  });
+
+  it('forces are green and v blue whichever way the spring lies; +A and −A are named', () => {
+    for (const vertical of [0, 1]) {
+      const p = { ...springPendulum.defaults, vertical };
+      const { texts } = drawn(springPendulum, p, state({ x: 0.01, v: 0.6, F: 1.5 }));
+      const colour = (name: string) => texts.find((t) => t.text === name)?.color;
+      expect(colour('F')).toBe('force');
+      expect(colour('v')).toBe('velocity');
+      expect(colour('+A')).toBe('muted');
+      expect(colour('−A')).toBe('muted');
+      if (vertical) expect(colour('P')).toBe('acceleration');
+    }
+  });
+
+  it('both lessons open slowly enough to follow the arrows', () => {
+    for (const scene of [hookeSpring, springPendulum]) {
+      const speed = scene.suggestedSpeed?.(scene.defaults) ?? 1;
+      // On screen a swing takes 1.5 s; the nearest step of the time bar is ×0,25.
+      expect(speed).toBeGreaterThan(0.16);
+      expect(speed).toBeLessThan(0.35);
+      expect(scene.suggestedSpeed?.({ ...scene.defaults, m: 5, k: 1 })).toBe(1);
     }
   });
 });

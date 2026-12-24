@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { magnetic3d } from './magnetic3d';
 import { force, forceDirection } from './model';
-import { FORCE_MIN, FORCE_SPAN, buildMagneticScene } from './scene3d';
+import { crosses, openingView, overlap } from '../gas/openingView';
+import { FORCE_SPAN, HALF, MAGNETIC_VIEW, buildMagneticScene } from './scene3d';
 
 const dot = (a: readonly number[], b: readonly number[]) =>
   (a[0] ?? 0) * (b[0] ?? 0) + (a[1] ?? 0) * (b[1] ?? 0) + (a[2] ?? 0) * (b[2] ?? 0);
@@ -53,7 +54,7 @@ describe('magnetic force 3D scene', () => {
         alpha: (a) => `α = ${String(a)}°`,
       },
     });
-    expect(scene.state().forceLength).toBeCloseTo(FORCE_MIN + FORCE_SPAN, 12);
+    expect(scene.state().forceLength).toBeCloseTo(FORCE_SPAN, 12);
     expect(scene.state().dir).toBe('outOf');
     expect(kit.scene.getObjectByName('mag-force')).toBeDefined();
     expect(kit.scene.getObjectByName('mag-field')?.children).toHaveLength(9);
@@ -72,7 +73,8 @@ describe('magnetic force 3D scene', () => {
       const m = modelAt(alpha);
       expect(scene.state().F).toBe(m.F);
       expect(push?.visible).toBe(m.force !== null);
-      if (m.force) expect(scene.state().forceLength).toBeCloseTo(FORCE_MIN + FORCE_SPAN * m.share);
+      // Twice the force, twice the arrow: nothing is added to it.
+      expect(scene.state().forceLength).toBeCloseTo(FORCE_SPAN * m.share, 12);
       const along = new THREE.Vector3(0, 1, 0).applyQuaternion(
         wire?.quaternion ?? new THREE.Quaternion(),
       );
@@ -82,5 +84,42 @@ describe('magnetic force 3D scene', () => {
       expect(kit.scene.getObjectByName('mag-wire')).toBe(wire);
     }
     expectAllFreed(kit, track, start);
+  });
+
+  it('the force runs sideways, clear of the wire, and each name stands beside its own part', () => {
+    for (const reversed of [false, true]) {
+      const { kit } = testKit();
+      const scene = buildMagneticScene(kit, {
+        alpha: 0,
+        modelAt: (alpha) => magnetic3d({ B: 5e-2, I: 3, L: 1, alpha, reversed }),
+        texts: { B: 'B', I: 'I', F: () => 'F = 0,101 N', alpha: () => 'α = 42,5°' },
+      });
+      const view = openingView(scene, MAGNETIC_VIEW);
+      const o = view.px(0, 0, 0);
+      for (const alpha of [0, 15, 45, 60, 90, 135]) {
+        scene.setTime?.(alpha);
+        const { current: c, force: f, share } = scene.state();
+        const end = (k: number) => view.px(k * c[0] * HALF * 0.95, k * c[1] * HALF * 0.95, 0);
+        const tip = view.px(0, 0, (f?.[2] ?? 0) * scene.state().forceLength);
+        const at = `α = ${String(alpha)}, reversed: ${String(reversed)}`;
+        // At least 100 px long at 90°, to the left into the page, to the right out of it.
+        expect(Math.abs(tip.x - o.x), at).toBeGreaterThanOrEqual(100 * share);
+        expect(Math.sign(tip.x - o.x), at).toBe(f ? f[2] : 0);
+        const names = view.names();
+        expect(names.map(([t]) => t)).toEqual([
+          'B',
+          'I',
+          'α = 42,5°',
+          ...(f ? ['F = 0,101 N'] : []),
+        ]);
+        for (const [i, [text, r]] of names.entries()) {
+          expect(crosses(end(-1), end(1), r), `${text} on the wire, ${at}`).toBe(false);
+          if (f) expect(crosses(o, tip, r), `${text} on the force, ${at}`).toBe(false);
+          for (const [other, q] of names.slice(i + 1))
+            expect(overlap(r, q), `${text} on ${other}, ${at}`).toBe(false);
+        }
+      }
+      kit.dispose();
+    }
   });
 });

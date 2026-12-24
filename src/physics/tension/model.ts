@@ -80,9 +80,12 @@ export function angleOfHook(h: Hanging, side: 'left' | 'right', x: number): numb
   return (Math.min(HANG.maxAngle, Math.max(other === 0 ? 1 : 0, deg)) * Math.PI) / 180;
 }
 
+/** Longest arrow (m): the lower cable, which carries the weight, stays longer than its own arrow. */
+export const LONGEST_ARROW = 0.42;
+
 /**
- * Metres of arrow per newton, one scale for the three forces on the knot: the largest is `longest`
- * long, and no tension reaches its own hook.
+ * Metres of arrow per newton, one scale for the forces on the knot and on the lamp: the largest is
+ * `longest` long, and no tension reaches its own hook.
  */
 export function forceScale(h: Hanging, longest: number): number {
   const { T1, T2 } = indeterminate(h) ? { T1: 0, T2: 0 } : tensions(h);

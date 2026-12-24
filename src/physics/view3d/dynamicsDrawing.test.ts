@@ -11,10 +11,15 @@ vi.mock('../render/draw', () => ({
   text: vi.fn(),
 }));
 
-import { arrow, forceArrow } from '../render/draw';
+import { arrow, block, forceArrow, text } from '../render/draw';
 import { plain, sym } from '../common/symbols';
 import type { DrawContext } from '../types';
-import { drawCargoTow, drawCoastingCart } from './dynamicsDrawing';
+import { exactThirdLawState } from '../thirdlaw/engine';
+import {
+  springLauncherEngineParams,
+  springLauncherInput,
+} from '../thirdlaw/springLauncher/variants';
+import { drawCargoTow, drawCoastingCart, drawSpringLauncher } from './dynamicsDrawing';
 
 const colors = {
   force: 'force',
@@ -41,6 +46,36 @@ function context(locale: 'vi' | 'en', p: Record<string, number>, state: number[]
     opts: { locale, time: 0, vectors: true, colors },
   } as DrawContext;
 }
+
+describe('2D spring launcher', () => {
+  const draw = (time: number) => {
+    vi.clearAllMocks();
+    const dc = context('vi', {}, [...exactThirdLawState(springLauncherEngineParams({}), time)]);
+    Object.assign(dc.cam, { scale: 430, visible: () => ({ xMin: -1, yMax: 1.3 }) });
+    Object.assign(dc.opts, { time });
+    drawSpringLauncher(dc, springLauncherInput({}));
+    return vi.mocked(arrow).mock.calls;
+  };
+
+  it('names both forces from the start, over the carts, and the carts themselves', () => {
+    const calls = draw(0);
+    expect(calls.map((call) => call[7])).toEqual(['F₂→₁', 'F₁→₂', 'v₁', 'v₂']);
+    const [left, right] = calls;
+    expect(left?.[4]).toBeCloseTo(-(right?.[4] ?? 0), 12);
+    expect(left?.[4]).toBeLessThan(0);
+    // Six discs reach 0.963 m.
+    for (const call of calls) expect(call[3]).toBeGreaterThan(0.97);
+    const written = vi.mocked(text).mock.calls.map((call) => call[4]);
+    expect(written).toEqual(expect.arrayContaining(['Bệ phóng: 1 kg', 'Xe đồ chơi: 2 kg']));
+    expect(written.at(-1)).toContain('p₁ + p₂ = 0 kg·m/s');
+  });
+
+  it('keeps the timer over whatever rolls past', () => {
+    draw(1);
+    const box = vi.mocked(block).mock.calls.find((call) => call[7] === colors.panel);
+    expect((box?.[3] ?? 0) - (box?.[5] ?? 0) / 2).toBeGreaterThan(0.97);
+  });
+});
 
 describe('2D cart force arrows', () => {
   it.each(['vi', 'en'] as const)(

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import type { Params } from '../types';
 import { PotentialEngine, PT } from './engine';
-import { CHARGE, PATH, potential, platesInput } from './model';
+import { CHARGE, F_ARROW, PATH, chargePicture, potential, platesInput } from './model';
 import { potential3d } from './potential3d';
 import { electricPotential } from './scenes';
 import { buildPotentialScene } from './scene3d';
@@ -12,7 +12,7 @@ const texts = {
   plus: '+',
   minus: '−',
   E: 'E',
-  planes: { M: 'Vₘ', N: 'Vₙ' },
+  planes: { M: 'V_M', N: 'V_N' },
   F: 'F',
 };
 
@@ -33,6 +33,29 @@ describe('electric potential 3D binding', () => {
     expect(potential3d(base).force).toEqual([0, -1, 0]);
     expect(potential3d({ ...base, kind: CHARGE.electron }).force).toEqual([0, 1, 0]);
     expect(potential3d({ ...base, U: 0 }).force).toBeNull();
+    expect(potential3d({ ...base, q: 0 }).force).toBeNull();
+  });
+});
+
+describe('the drawn charge and its force', () => {
+  const [d, r] = [0.04, 0.002];
+  it('rests on a plate instead of sinking into it; the arrow never crosses a plate', () => {
+    for (const up of [-1, 1])
+      for (let y = 0; y <= d + 1e-12; y += d / 40) {
+        const at = chargePicture(d, y, r, up);
+        expect(at.y).toBeGreaterThanOrEqual(r);
+        expect(at.y).toBeLessThanOrEqual(d - r);
+        if (y >= r && y <= d - r) expect(at.y).toBe(y);
+        const ends = [at.from, at.from + up * F_ARROW * d];
+        for (const e of ends) {
+          expect(e).toBeGreaterThanOrEqual(-1e-12);
+          expect(e).toBeLessThanOrEqual(d + 1e-12);
+        }
+        // One end of the arrow stands on the ball's edge.
+        expect(Math.min(...ends.map((e) => Math.abs(Math.abs(e - at.y) - r)))).toBeLessThan(1e-12);
+      }
+    // On the negative plate the force pushes the ball down from above.
+    expect(chargePicture(d, 0, r, -1).from).toBeCloseTo(r + r + F_ARROW * d, 12);
   });
 });
 

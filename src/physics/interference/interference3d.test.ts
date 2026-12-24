@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { interferenceView } from './draw';
 import { IF, InterferenceEngine, interferenceInput, sourcesOf } from './engine';
-import { MIN_PER_LAMBDA, heightAt, surfaceGrid } from './interference3d';
+import { MIN_PER_LAMBDA, RELIEF, heightAt, surfaceGrid } from './interference3d';
 import { amplitudeAt } from './model';
 import { interference } from './scenes';
-import { buildInterferenceScene } from './scene3d';
+import { NAME_UP, buildInterferenceScene } from './scene3d';
 
 const p = { ...interference.defaults };
 const q = interferenceInput(p);
@@ -67,6 +67,18 @@ describe('interference 3D scene', () => {
     if (!m) throw new Error('no M');
     expect(scene.state().t).toBe(0.0371);
     expect(scene.state().hM).toBeCloseTo(heightAt(s1, s2, m.x, m.y, 0.0371), 15);
+    // The names stand clear above what they name: M's dot, and the posts of S₁ and S₂.
+    const v = interferenceView(p);
+    const width = v.xMax - v.xMin;
+    const names: Record<string, number> = {};
+    kit.scene.traverse((o) => {
+      const name = (o as { element?: HTMLElement }).element?.textContent;
+      if (name) names[name] = o.position.y;
+    });
+    const dot = RELIEF * width * (scene.state().hM ?? NaN);
+    expect((names.M ?? NaN) - dot).toBeCloseTo(NAME_UP * width, 12);
+    for (const s of ['S₁', 'S₂'])
+      expect((names[s] ?? NaN) - 2 * RELIEF * width).toBeCloseTo(NAME_UP * width, 12);
     expectAllFreed(kit, track, start);
   });
 });

@@ -1,14 +1,57 @@
 import { Rk4 } from '@/core/ode/rk4';
 import type { EngineInput, SimulationEngine } from '@/core/sim/engine';
 import type { Params } from '../types';
-import { BASKET_COURT, BASKETBALL } from './variants';
+import {
+  BASKET_COURT,
+  BASKET_RING_SCORING_MARGIN,
+  BASKET_SHOT_DISTANCE,
+  BASKETBALL,
+} from './variants';
 import { PS } from './engine';
 
 /** Fixed runtime step; four RK4 substeps keep the quadratic-drag path stable. */
 export const BASKET_DRAG_DT = 1 / 240;
 export const BASKET_DRAG_SUBSTEPS = 4;
 
-/** Point-mass basketball under gravity and Fd = 1/2 rho Cd A |v| v. */
+type Gap = (motion: Float64Array) => number;
+
+const RADIUS = BASKETBALL.diameter / 2;
+/** Under the net, just clear of it: a ball that scored has dropped through. */
+export const BASKET_NET_END = BASKET_COURT.ringHeight - BASKET_COURT.netDrop - RADIUS;
+
+/** Free space between the ball and an upright part, seen from the side (m). */
+const uprightGap =
+  (at: number, bottom: number, top: number, reach: number): Gap =>
+  (motion) => {
+    const y = motion[1] ?? 0;
+    return Math.hypot((motion[0] ?? 0) - at, Math.max(bottom - y, 0, y - top)) - reach;
+  };
+
+const boardTop = BASKET_COURT.backboardBottom + BASKET_COURT.backboardHeight;
+const ground: Gap = (motion) => motion[1] ?? 0;
+const rim: Gap = (motion) => (motion[1] ?? 0) - BASKET_COURT.ringHeight;
+const netEnd: Gap = (motion) => (motion[1] ?? 0) - BASKET_NET_END;
+const COURT: readonly Gap[] = [
+  uprightGap(
+    BASKET_SHOT_DISTANCE + BASKET_COURT.backboardBehindRing - BASKET_COURT.backboardThickness / 2,
+    BASKET_COURT.backboardBottom,
+    boardTop,
+    RADIUS,
+  ),
+  uprightGap(
+    BASKET_SHOT_DISTANCE + BASKET_COURT.poleBehindRing,
+    0,
+    boardTop + BASKET_COURT.poleAboveBoard,
+    RADIUS + BASKET_COURT.poleRadius,
+  ),
+  ground,
+];
+
+/**
+ * Point-mass basketball under gravity and Fd = 1/2 rho Cd A |v| v. With `court: 1` the run ends
+ * where the lesson's model does: a ball that scores loses its horizontal velocity to the net and
+ * drops through it; any other ball stops where it meets the rim, the board, the pole or the ground.
+ */
 export class BasketDragEngine implements SimulationEngine<Params> {
   readonly id = 'phys.projectileDrag';
   readonly stateSize = 7;
@@ -33,6 +76,7 @@ export class BasketDragEngine implements SimulationEngine<Params> {
   private ax = 0;
   private ay = -9.81;
   private landed = false;
+  private court = false;
 
   reset(p: Params): void {
     this.g = p.g ?? 9.81;
@@ -47,6 +91,7 @@ export class BasketDragEngine implements SimulationEngine<Params> {
     this.motion[1] = p.h0 ?? 0;
     this.motion[2] = v0 * Math.cos(angle);
     this.motion[3] = v0 * Math.sin(angle);
+    this.court = (p.court ?? 0) > 0;
     this.t = 0;
     this.ax = -this.dragPerMass * Math.hypot(this.motion[2], this.motion[3]) * this.motion[2];
     this.ay =
@@ -61,29 +106,35 @@ export class BasketDragEngine implements SimulationEngine<Params> {
     }
     const stepStart = this.t;
     const h = this.dt / BASKET_DRAG_SUBSTEPS;
-    for (let i = 0; i < BASKET_DRAG_SUBSTEPS; i++) {
-      const substepStart = stepStart + i * h;
-      this.substepStart.set(this.motion);
-      this.rk4.step(substepStart, this.motion, h);
-      if (
-        (this.substepStart[1] ?? 0) > 0 &&
-        (this.motion[1] ?? 0) <= 0 &&
-        (this.motion[3] ?? 0) < 0
-      ) {
+    for (let i = 0; i < BASKET_DRAG_SUBSTEPS && !this.landed; i++) {
+      let from = stepStart + i * h;
+      let left = h;
+      // A ball that enters the net goes on falling for the rest of the substep.
+      while (left > 0) {
+        this.substepStart.set(this.motion);
+        this.rk4.step(from, this.motion, left);
+        const gap = this.reached();
+        if (!gap) break;
         let low = 0;
-        let high = h;
+        let high = left;
         while (low !== high) {
           const middle = low + (high - low) / 2;
           if (middle === low || middle === high) break;
           this.trial.set(this.substepStart);
-          this.rk4.step(substepStart, this.trial, middle);
-          if ((this.trial[1] ?? 0) > 0) low = middle;
+          this.rk4.step(from, this.trial, middle);
+          if (gap(this.trial) > 0) low = middle;
           else high = middle;
         }
         this.motion.set(this.substepStart);
-        this.rk4.step(substepStart, this.motion, high);
-        this.t = substepStart + high;
-        this.motion[1] = 0;
+        this.rk4.step(from, this.motion, high);
+        from += high;
+        left -= high;
+        if (gap === rim && Math.abs(this.offset()) <= BASKET_RING_SCORING_MARGIN) {
+          this.motion[2] = 0;
+          continue;
+        }
+        if (gap === ground) this.motion[1] = 0;
+        this.t = from;
         this.landed = true;
         break;
       }
@@ -94,6 +145,22 @@ export class BasketDragEngine implements SimulationEngine<Params> {
     const drag = this.dragPerMass * Math.hypot(vx, vy);
     this.ax = -drag * vx;
     this.ay = -this.g - drag * vy;
+  }
+
+  /** Horizontal distance of the ball from the middle of the ring (m). */
+  private offset(): number {
+    return (this.motion[0] ?? 0) - BASKET_SHOT_DISTANCE;
+  }
+
+  /** What the ball met during the last substep. */
+  private reached(): Gap | null {
+    const passed = (gap: Gap) => gap(this.substepStart) > 0 && gap(this.motion) <= 0;
+    if (!this.court) return passed(ground) ? ground : null;
+    // Only a ball in the net has no horizontal velocity (every shot is thrown forward).
+    if (this.motion[2] === 0) return passed(netEnd) ? netEnd : null;
+    if (passed(rim) && Math.abs(this.offset()) < BASKET_COURT.ringInnerDiameter / 2 + RADIUS)
+      return rim;
+    return COURT.find(passed) ?? null;
   }
 
   time(): number {

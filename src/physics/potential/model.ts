@@ -85,6 +85,25 @@ export const work = (q: Plates, from: Pt, to: Pt) =>
 /** Right end of the plates as drawn: past M, N and P by 0,35·d (2D and 3D pictures). */
 export const rightEdge = (q: Plates) => Math.max(q.M.x, q.N.x, q.P.x) + 0.35 * q.d;
 
+/** Radius of the drawn charge and length of its force arrow, in shares of d (illustration). */
+export const BALL = 0.05;
+export const F_ARROW = 0.22;
+
+/**
+ * Where both pictures draw a charge at height y, its ball of radius r, and the arrow of its force
+ * (`up`: +1 or −1): the ball rests on a plate, never sunk into it, and the arrow starts at its
+ * edge; where it would run into a plate, it pushes from behind instead, its head on the ball.
+ */
+export function chargePicture(d: number, y: number, r: number, up: number) {
+  const at = Math.min(d - r, Math.max(r, y));
+  const tip = at + up * (r + F_ARROW * d);
+  const clear = tip > 0 && tip < d;
+  return { y: at, from: clear ? at + up * r : at - up * (r + F_ARROW * d) };
+}
+
+/** Direction of F = qE along y: −1 towards the negative plate, +1 away from it, 0 without a force. */
+export const forceUp = (q: Plates) => 0 - Math.sign(q.q * q.U);
+
 /** The points the charge goes through. */
 export const pathPoints = (q: Plates): Pt[] =>
   q.path === PATH.broken ? [q.M, q.P, q.N] : [q.M, q.N];

@@ -219,7 +219,7 @@ describe('Newton apparatus in real places', () => {
       const measuredExpected = {
         coastingCart: { camera: 5.193, cart: 71.05 },
         cargoTow: { camera: 4.365, cart: 84.29 },
-        springLauncher: { camera: 1.616, cart: 64.76 },
+        springLauncher: { camera: 1.291, cart: 84.2 },
       }[mode];
       expect(measuredFrame).toEqual(measuredExpected);
       expect(frame.fits).toBe(true);

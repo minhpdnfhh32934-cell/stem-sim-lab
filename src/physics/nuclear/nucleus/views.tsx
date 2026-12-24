@@ -1,5 +1,5 @@
-import { lazy, Suspense, useMemo } from 'react';
-import { formatNumber } from '@/app/i18n';
+import { lazy, Suspense, useMemo, type ReactNode } from 'react';
+import { formatNumber, type Locale } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import type { LocalizedText } from '@/core/data/dataset';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -10,19 +10,21 @@ import { useCanvas } from '@/ui/canvas/useCanvas';
 import { sci } from '@/ui/sciNumber';
 import { axes, dot, twoFrames } from '../../common/chart2d';
 import { ChoiceGroup, LabeledNumber } from '@/ui/ModuleControls';
+import { DataTable } from '../../gas/DataTable';
 import { BOOK_MASSES, FUSION_DD_MEV, PARTICLES, TABLE_21_1 } from '../data';
 import {
   AMU_MEV,
-  BOOK_REACTIONS,
   binding,
+  bindingWithoutElectrons,
   fissionEnergy,
-  missing,
   radius,
   symbolOf,
   totals,
   type Particle,
 } from '../nucleusModel';
+import { arrange, between, sidesOf } from './arrange';
 import { L, TITLE, nucleusCard } from './card';
+import { nucleusClock } from './clock';
 import { REACTIONS, TABS, setNucleus, useNucleusStore, type Tab } from './store';
 import '../nuclear.css';
 
@@ -84,6 +86,20 @@ function useFmt() {
   };
 }
 
+/** The book's E_lk; Halliday writes E_b (as this lesson's card does). */
+const BINDING: Record<Locale, ReactNode> = {
+  vi: (
+    <>
+      E<sub>lk</sub>
+    </>
+  ),
+  en: (
+    <>
+      E<sub>b</sub>
+    </>
+  ),
+};
+
 function StructureView() {
   const Lz = useLocalized();
   const { locale, n } = useFmt();
@@ -117,13 +133,19 @@ function StructureView() {
         dot(ctx, a.X(r.A), a.Y(r.nucleus_radius), css(on ? '--chart-4' : '--chart-1'), r.symbol);
       }
       ctx.fillStyle = css('--accent');
-      ctx.font = '13px system-ui, sans-serif';
       ctx.textAlign = 'right';
-      ctx.fillText(
-        Lz(L('R = 1,2·10⁻¹⁵·A^(1/3) m', 'R = 1.2·10⁻¹⁵·A^(1/3) m')),
-        a.X(240),
-        a.Y(radius(240)) - 12,
-      );
+      // The exponent 1/3 small and raised, written from the right end.
+      let x = a.X(240);
+      const y = a.Y(radius(240)) - 12;
+      for (const [text, size, up] of [
+        [' m', 13, 0],
+        ['1/3', 10, 6],
+        [Lz(L('R = 1,2·10⁻¹⁵·A', 'R = 1.2·10⁻¹⁵·A')), 13, 0],
+      ] as const) {
+        ctx.font = `${size}px system-ui, sans-serif`;
+        ctx.fillText(text, x, y - up);
+        x -= ctx.measureText(text).width;
+      }
     },
     false,
     [symbol, locale, Lz],
@@ -146,55 +168,80 @@ function StructureView() {
 
 /** The reaction (or the question's two steps) with its sums of A and Z. */
 function reactionLines(id: string): { text: string; sums: ReturnType<typeof totals> }[] {
-  if (id === 'question') {
-    const X = missing(
-      [
-        { A: 1, Z: 0 },
-        { A: 235, Z: 92 },
-      ],
-      [],
-    );
-    const Y = missing(
-      [X],
-      [
-        { A: 99, Z: 42 },
-        { A: 1, Z: 0, count: 3 },
-      ],
-    );
-    const r1 = {
-      id: 'q1',
-      left: [
-        { A: 1, Z: 0 },
-        { A: 235, Z: 92 },
-      ],
-      right: [X],
-    };
-    const r2 = { id: 'q2', left: [X], right: [{ A: 99, Z: 42 }, { A: 1, Z: 0, count: 3 }, Y] };
-    return [r1, r2].map((r) => ({ text: `${side(r.left)} → ${side(r.right)}`, sums: totals(r) }));
-  }
-  const r = BOOK_REACTIONS.find((x) => x.id === id);
-  return r ? [{ text: `${side(r.left)} → ${side(r.right)}`, sums: totals(r) }] : [];
+  const sides = sidesOf(id);
+  return sides.slice(1).map((right, i) => {
+    const left = sides[i] ?? [];
+    return { text: `${side(left)} → ${side(right)}`, sums: totals({ id, left, right }) };
+  });
 }
 
 function ReactionsView() {
   const Lz = useLocalized();
   const reaction = useNucleusStore((s) => s.reaction);
+  const step = useNucleusStore((s) => s.step);
   const lines = reactionLines(reaction);
+  const all = useMemo(() => sidesOf(reaction).map(arrange), [reaction]);
+  const ref = useCanvas(
+    ({ ctx, width, height, css }) => {
+      // One scale for the whole reaction: a nucleon keeps its size.
+      const half = Math.max(...all.map((a) => a.half));
+      const R = Math.max(...all.flatMap((a) => a.heaps.map((h) => h.R)));
+      const label = 26;
+      const r = Math.min(12, (width / 2 - 16) / half, (height - 2 * label) / (2 * R));
+      const cx = width / 2;
+      const cy = (height - label) / 2;
+      const colors = [css('--chart-1'), css('--chart-4')] as const;
+      ctx.lineWidth = Math.max(0.5, r * 0.18);
+      ctx.strokeStyle = css('--bg-stage');
+      for (const d of between(all, step)) {
+        ctx.fillStyle = colors[d.proton ? 1 : 0];
+        ctx.beginPath();
+        ctx.arc(cx + d.x * r, cy + d.y * r, r, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.stroke();
+      }
+      const here = all[Math.round(step)];
+      if (!here || Math.abs(step - Math.round(step)) > 0.02) return;
+      ctx.fillStyle = css('--text');
+      ctx.font = '600 15px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      for (const h of here.names) ctx.fillText(nuclide(h.p), cx + h.x * r, cy + h.R * r + 20);
+    },
+    false,
+    [all, step],
+  );
   return (
     <div className="nuclear-reaction" role="img" aria-label={lines.map((l) => l.text).join('; ')}>
-      {lines.map((l) => (
-        <div key={l.text} className="nuclear-reaction__line">
-          <p className="nuclear-reaction__eq">{l.text}</p>
-          <p className="nuclear-reaction__sum">
-            {Lz(
-              L(
-                `Số khối: ${l.sums.leftA} = ${l.sums.rightA} · Điện tích: ${l.sums.leftZ} = ${l.sums.rightZ}`,
-                `Mass number: ${l.sums.leftA} = ${l.sums.rightA} · Charge: ${l.sums.leftZ} = ${l.sums.rightZ}`,
-              ),
-            )}
-          </p>
-        </div>
-      ))}
+      <div>
+        {lines.map((l) => (
+          <div key={l.text} className="nuclear-reaction__line">
+            <p className="nuclear-reaction__eq">{l.text}</p>
+            <p className="nuclear-reaction__sum">
+              {Lz(
+                L(
+                  `Số khối: ${l.sums.leftA} = ${l.sums.rightA} · Điện tích: ${l.sums.leftZ} = ${l.sums.rightZ}`,
+                  `Mass number: ${l.sums.leftA} = ${l.sums.rightA} · Charge: ${l.sums.leftZ} = ${l.sums.rightZ}`,
+                ),
+              )}
+            </p>
+          </div>
+        ))}
+      </div>
+      <canvas ref={ref} className="nuclear-reaction__nucleons" />
+      <p className="nuclear-reaction__note">
+        <span className="nuclear-reaction__key" data-kind="p" />
+        proton
+        <span className="nuclear-reaction__key" data-kind="n" />
+        neutron
+        <span>
+          {Lz(
+            L(
+              'Hình minh họa: số proton, neutron đúng theo phản ứng; đường đi và cách xếp không phải quá trình thật.',
+              'An illustration: the numbers of protons and neutrons are those of the reaction; the paths and heaps are not the real process.',
+            ),
+          )}
+        </span>
+      </p>
     </div>
   );
 }
@@ -208,14 +255,25 @@ function BindingView() {
     ({ ctx, width, height, css }) => {
       if (!m) return;
       const parts = m.Z * PARTICLES.proton_amu + (m.A - m.Z) * PARTICLES.neutron_amu;
-      const [fa] = twoFrames(width, height);
-      const f = { ...fa, w: Math.min(fa.w, 420) };
+      const [fa, fb] = twoFrames(width, height);
+      const f = { ...fa, w: Math.min(fb.x + fb.w - fa.x, 520) };
       const lo = m.amu * 0.99;
       const hi = parts * 1.003;
-      const a = axes(ctx, css, locale, f, [0, 3], [lo, hi], {
-        x: '',
-        y: Lz(L('Khối lượng (amu)', 'Mass (amu)')),
-      });
+      const a = axes(
+        ctx,
+        css,
+        locale,
+        f,
+        [0, 3],
+        [lo, hi],
+        {
+          x: Lz(L('Trục khối lượng không bắt đầu từ 0', 'The mass axis does not start at 0')),
+          y: Lz(L('Khối lượng (amu)', 'Mass (amu)')),
+        },
+        1,
+        1,
+        false,
+      );
       const bar = (x: number, v: number, token: string, label: string) => {
         ctx.fillStyle = css(token);
         ctx.fillRect(a.X(x) - 40, a.Y(v), 80, a.Y(lo) - a.Y(v));
@@ -230,12 +288,28 @@ function BindingView() {
       ctx.setLineDash([4, 3]);
       ctx.beginPath();
       ctx.moveTo(a.X(1) + 40, a.Y(parts));
-      ctx.lineTo(a.X(2) + 60, a.Y(parts));
+      ctx.lineTo(a.X(2) + 40, a.Y(parts));
       ctx.stroke();
       ctx.setLineDash([]);
+      // Δm: the gap between the dashed line and the top of the nucleus's bar.
+      const x = a.X(2);
+      const [y1, y2] = [a.Y(parts), a.Y(m.amu)];
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, y1);
+      ctx.lineTo(x, y2);
+      for (const [y, s] of [
+        [y1, 1],
+        [y2, -1],
+      ] as const) {
+        ctx.moveTo(x - 5, y + 9 * s);
+        ctx.lineTo(x, y);
+        ctx.lineTo(x + 5, y + 9 * s);
+      }
+      ctx.stroke();
       ctx.fillStyle = css('--accent');
       ctx.textAlign = 'left';
-      ctx.fillText(`Δm = ${n(parts - m.amu, 5)} amu`, a.X(2) + 48, (a.Y(parts) + a.Y(m.amu)) / 2);
+      ctx.fillText(`Δm = ${n(parts - m.amu, 5)} amu`, x + 12, (y1 + y2) / 2 + 4);
     },
     false,
     [m, locale, Lz],
@@ -294,7 +368,7 @@ export function NucleusStage() {
 
 function StructurePanel() {
   const Lz = useLocalized();
-  const { n } = useFmt();
+  const { locale, n } = useFmt();
   const symbol = useNucleusStore((s) => s.symbol);
   const row = TABLE_21_1.find((r) => r.symbol === symbol);
   if (!row) return null;
@@ -321,13 +395,16 @@ function StructurePanel() {
         <dt>{Lz(L('R theo công thức (21.1)', 'R by formula (21.1)'))}</dt>
         <dd className="mono nuclear-panel__radius">{`${n(radius(row.A) * 1e15, 2)}·10⁻¹⁵ m`}</dd>
         <dt>{Lz(L('Bán kính nguyên tử / hạt nhân', 'Atom / nucleus radius'))}</dt>
-        <dd className="mono">{n(row.atom_radius / row.nucleus_radius, 0)}</dd>
+        <dd className="mono">
+          {/* Both radii are printed with two digits. */}
+          {`${Lz(L('khoảng', 'about'))} ${formatNumber(locale, row.atom_radius / row.nucleus_radius, { maximumSignificantDigits: 2 })}`}
+        </dd>
       </dl>
       <p className="small">
         {Lz(
           L(
-            'Điểm: bán kính hạt nhân in trong Bảng 21.1. Đường: công thức gần đúng (21.1). Các số trong bảng nhỏ hơn công thức khoảng 10–30 %; đây là chỗ cần giáo viên xem (DATA_REVIEW).',
-            'Points: the nuclear radii printed in Table 21.1. Line: the approximate formula (21.1). The table’s values are about 10–30 % below the formula; this is flagged for teacher review (DATA_REVIEW).',
+            'Điểm: bán kính hạt nhân in trong Bảng 21.1. Đường: công thức (21.1). Các số trong bảng nhỏ hơn công thức khoảng 10–30 %: công thức chỉ là gần đúng, sách nói nó tốt hơn với A > 12.',
+            'Points: the nuclear radii printed in Table 21.1. Line: formula (21.1). The table’s values are about 10–30 % below the formula: it is only approximate, and the book says it works better for A > 12.',
           ),
         )}
       </p>
@@ -347,6 +424,7 @@ function ReactionsPanel() {
         name={(r) => Lz(REACTION_NAME[r] ?? L(r, r))}
         onPick={(r) => {
           setNucleus({ reaction: r });
+          nucleusClock.open();
         }}
       />
       <p className="small">
@@ -373,6 +451,7 @@ function BindingPanel() {
   const m = BOOK_MASSES.find((x) => x.symbol === massOf);
   if (!m) return null;
   const b = binding(m.Z, m.A, m.amu);
+  const bare = bindingWithoutElectrons(m.Z, m.A, m.amu);
   const fuel = fissionEnergy(fuelKg);
   return (
     <>
@@ -390,17 +469,25 @@ function BindingPanel() {
         segmented
       />
       <dl className="nuclear-panel__facts">
-        <dt>{Lz(L('Khối lượng hạt nhân (sách)', 'Nucleus mass (book)'))}</dt>
+        <dt>{Lz(L('Khối lượng sách cho', 'Mass in the book'))}</dt>
         <dd className="mono">{`${n(m.amu, 5)} amu`}</dd>
         <dt>Δm</dt>
         <dd className="mono nuclear-panel__defect">{`${n(b.dm, 5)} amu`}</dd>
         <dt>{Lz(L('1 amu·c²', '1 amu·c²'))}</dt>
         <dd className="mono">{`${n(AMU_MEV, 1)} MeV`}</dd>
-        <dt>E_lk</dt>
+        <dt>{BINDING[locale]}</dt>
         <dd className="mono nuclear-panel__binding">{`${n(b.E, 2)} MeV`}</dd>
-        <dt>E_lk/A</dt>
+        <dt>{BINDING[locale]}/A</dt>
         <dd className="mono">{`${n(b.perNucleon, 2)} MeV/nucleon`}</dd>
       </dl>
+      <p className="small nuclear-panel__electrons">
+        {Lz(
+          L(
+            `Khối lượng ${n(m.amu, 5)} amu trong sách là của nguyên tử, gồm cả ${m.Z} electron, nên năng lượng liên kết tính ra nhỏ hơn giá trị thường gặp một chút. Trừ khối lượng ${m.Z} electron thì được ${n(bare.E, 1)} MeV, tức ${n(bare.perNucleon, 2)} MeV/nucleon.`,
+            `The book’s ${n(m.amu, 5)} amu is the mass of the atom, its ${m.Z} electrons included, so the binding energy comes out a little below the usual value. Without the mass of the ${m.Z} electrons it is ${n(bare.E, 1)} MeV, or ${n(bare.perNucleon, 2)} MeV per nucleon.`,
+          ),
+        )}
+      </p>
       <h4 className="nuclear-panel__head">
         {Lz(L('Phân hạch ²³⁵U (câu hỏi tr. 101)', '²³⁵U fission (question p. 101)'))}
       </h4>
@@ -441,6 +528,7 @@ export function NucleusPanel() {
         name={(t) => Lz(TAB_NAME[t])}
         onPick={(t) => {
           setNucleus({ tab: t });
+          nucleusClock.open();
         }}
         segmented
       />
@@ -451,34 +539,91 @@ export function NucleusPanel() {
   );
 }
 
+/** The table of the open part. */
 export function NucleusBottom() {
   const Lz = useLocalized();
-  const { n } = useFmt();
+  const { locale, n } = useFmt();
+  const { tab, reaction } = useNucleusStore();
+  if (tab === 'reactions') {
+    const sides = sidesOf(reaction);
+    const when = (i: number) =>
+      i === 0
+        ? L('Trước phản ứng', 'Before')
+        : i === sides.length - 1
+          ? L('Sau phản ứng', 'After')
+          : L('Hạt nhân X', 'Nucleus X');
+    return (
+      <DataTable
+        className="nuclear-table"
+        caption={Lz(
+          L(
+            'Số khối và điện tích trước và sau phản ứng',
+            'Mass number and charge before and after',
+          ),
+        )}
+        head={[
+          Lz(L('Các hạt', 'Particles')),
+          Lz(L('Tổng số khối A', 'Total A')),
+          Lz(L('Tổng điện tích Z', 'Total Z')),
+        ]}
+        rows={sides.map((ps, i) => {
+          const t = totals({ id: reaction, left: ps, right: [] });
+          return [`${Lz(when(i))}: ${side(ps)}`, t.leftA, t.leftZ];
+        })}
+      />
+    );
+  }
+  if (tab === 'binding')
+    return (
+      <DataTable
+        className="nuclear-table"
+        caption={Lz(
+          L('Năng lượng liên kết từ khối lượng sách cho', 'Binding energy from the book’s masses'),
+        )}
+        head={[
+          Lz(L('Hạt nhân', 'Nucleus')),
+          Lz(L('Khối lượng sách cho (amu)', 'Mass in the book (amu)')),
+          'Δm (amu)',
+          <>{BINDING[locale]} (MeV)</>,
+          <>{BINDING[locale]}/A (MeV)</>,
+          <>
+            {BINDING[locale]}{' '}
+            {Lz(L('khi trừ khối lượng electron (MeV)', 'without the electrons’ mass (MeV)'))}
+          </>,
+        ]}
+        rows={BOOK_MASSES.map((m) => {
+          const b = binding(m.Z, m.A, m.amu);
+          return [
+            nuclide({ A: m.A, Z: m.Z }, m.symbol),
+            n(m.amu, 5),
+            n(b.dm, 5),
+            n(b.E, 2),
+            n(b.perNucleon, 2),
+            n(bindingWithoutElectrons(m.Z, m.A, m.amu).E, 1),
+          ];
+        })}
+      />
+    );
   return (
-    <table className="nuclear-table">
-      <caption>
-        {Lz(L('Bảng 21.1 (SGK) và công thức (21.1)', 'Table 21.1 (textbook) and formula (21.1)'))}
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">{Lz(L('Nguyên tố', 'Element'))}</th>
-          <th scope="col">A</th>
-          <th scope="col">{Lz(L('Bán kính nguyên tử (10⁻¹⁰ m)', 'Atom radius (10⁻¹⁰ m)'))}</th>
-          <th scope="col">{Lz(L('Bán kính hạt nhân (10⁻¹⁵ m)', 'Nucleus radius (10⁻¹⁵ m)'))}</th>
-          <th scope="col">{Lz(L('Công thức (10⁻¹⁵ m)', 'Formula (10⁻¹⁵ m)'))}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {TABLE_21_1.map((r) => (
-          <tr key={r.symbol}>
-            <th scope="row">{Lz(r.name)}</th>
-            <td className="mono">{r.A}</td>
-            <td className="mono">{n(r.atom_radius * 1e10, 1)}</td>
-            <td className="mono">{n(r.nucleus_radius * 1e15, 1)}</td>
-            <td className="mono">{n(radius(r.A) * 1e15, 2)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <DataTable
+      className="nuclear-table"
+      caption={Lz(
+        L('Bảng 21.1 (SGK) và công thức (21.1)', 'Table 21.1 (textbook) and formula (21.1)'),
+      )}
+      head={[
+        Lz(L('Nguyên tố', 'Element')),
+        'A',
+        Lz(L('Bán kính nguyên tử (10⁻¹⁰ m)', 'Atom radius (10⁻¹⁰ m)')),
+        Lz(L('Bán kính hạt nhân (10⁻¹⁵ m)', 'Nucleus radius (10⁻¹⁵ m)')),
+        Lz(L('Công thức (10⁻¹⁵ m)', 'Formula (10⁻¹⁵ m)')),
+      ]}
+      rows={TABLE_21_1.map((r) => [
+        Lz(r.name),
+        r.A,
+        n(r.atom_radius * 1e10, 1),
+        n(r.nucleus_radius * 1e15, 1),
+        n(radius(r.A) * 1e15, 2),
+      ])}
+    />
   );
 }

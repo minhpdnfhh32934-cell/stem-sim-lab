@@ -14,6 +14,8 @@ export const HALF = 2.2;
 /** Half the coil's side and the normal's length (world units, illustration). */
 export const COIL = 1.05;
 export const NORMAL = 1.5;
+/** The height of the poles' names (over their front corners) and of Φ between them. */
+const TAG_Y = HALF + 0.35;
 
 export interface InductionTexts {
   B: string;
@@ -67,7 +69,8 @@ export function buildInductionScene(
     radius: 0.02,
     name: 'ind-field',
   });
-  const fieldLabel = kit.label(texts.B, [0, HALF * 0.8, HALF * 0.8], 'strong');
+  // On the top front field line near a pole, whichever way B⃗ points: the normal never reaches it.
+  kit.label(texts.B, [-1.6, HALF * 0.8, HALF * 0.8], 'strong');
 
   // The poles: B⃗ leaves the north pole and enters the south pole. Painted the school way (north
   // red, south blue), muted like every structure; the N and S labels stay. The same hues mean +
@@ -81,7 +84,7 @@ export function buildInductionScene(
     m.scale.set(0.28, HALF, HALF);
     return [
       m,
-      kit.label(isNorth ? texts.north : texts.south, [0, HALF + 0.35, 0], 'strong'),
+      kit.label(isNorth ? texts.north : texts.south, [0, TAG_Y + 0.3, HALF], 'strong'),
     ] as const;
   };
   const north = pole(true);
@@ -89,7 +92,6 @@ export function buildInductionScene(
   /** B⃗ along ±x, and the poles it goes between. */
   const turnField = (sign: 1 | -1) => {
     field3d.rotation.y = sign < 0 ? Math.PI : 0;
-    fieldLabel.position.x = sign * (HALF + 0.25);
     for (const x of north) x.position.x = -sign * (HALF + 0.35);
     for (const x of south) x.position.x = sign * (HALF + 0.35);
   };
@@ -117,17 +119,14 @@ export function buildInductionScene(
       },
       g,
     );
-    const normal = kit.label(t.n, [0, 0.15, 0], ghost ? 'muted' : 'strong');
-    // The flux at a corner of the coil: above it now, below it for the ghost (never overlapping).
-    const phi = kit.label(
-      t.phi,
-      [0, ghost ? -COIL - 0.4 : COIL + 0.35, 0],
-      ghost ? 'muted' : 'plain',
-    );
+    // At the normal's tip: above it now, below it for the ghost (the two can point the same way).
+    const normal = kit.label(t.n, [0, 0, 0], ghost ? 'muted' : 'strong');
+    normal.center.set(0.5, ghost ? -0.6 : 1.2);
+    // The flux stands still, above the magnet now and under it for the ghost, clear of the coil.
+    const phi = kit.label(t.phi, [0, ghost ? -TAG_Y : TAG_Y, 0], ghost ? 'muted' : 'plain');
     const turn = ({ angle, normal: [x, , z] }: Coil3D) => {
       g.rotation.y = (angle * Math.PI) / 180;
-      normal.position.setX(x * (NORMAL + 0.3)).setZ(z * (NORMAL + 0.3));
-      phi.position.setX(-z * COIL).setZ(x * COIL);
+      normal.position.setX(x * NORMAL).setZ(z * NORMAL);
     };
     turn(coil);
     return { turn, normal, phi };
@@ -138,7 +137,19 @@ export function buildInductionScene(
 
   return {
     kit,
-    bounds: { center: [0, 0, 0], radius: 3.5 },
+    bounds: {
+      center: [0, 0, 0],
+      radius: 3.5,
+      // The poles' corners, Φ above and Φ₁ under them.
+      points: [
+        ...[-1, 1].flatMap((x) =>
+          [-1, 1].flatMap((y) => [-1, 1].map((z): Vec3 => [x * (HALF + 0.63), y * HALF, z * HALF])),
+        ),
+        [0, TAG_Y, 0],
+        [0, -TAG_Y, 0],
+      ],
+      labelInsets: { top: 12, bottom: 9 },
+    },
     ...(modelAt
       ? {
           setTime: (at: number) => {

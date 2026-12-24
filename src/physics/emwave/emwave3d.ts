@@ -22,5 +22,8 @@ export function fieldsAt(u: number, phase: number): { e: Vec3; b: Vec3 } {
   return { e: [0, v, 0], b: [0, 0, v] };
 }
 
+/** Wavelengths from the start of the drawn part to its first crest of E (and B), 0…1. */
+export const crestAt = (phase: number) => (((0.25 + phase / (2 * Math.PI)) % 1) + 1) % 1;
+
 /** The phase after t seconds of the slowed-down motion. */
 export const phaseAt = (t: number) => (2 * Math.PI * t) / SHOWN_PERIOD;

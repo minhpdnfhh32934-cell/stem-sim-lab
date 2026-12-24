@@ -97,6 +97,8 @@ export const BASKET_COURT = {
   backboardThickness: 0.03,
   backboardBehindRing: 0.25,
   poleBehindRing: 1.05,
+  poleRadius: 0.09,
+  poleAboveBoard: 0.2,
   netDrop: 0.52,
 } as const;
 

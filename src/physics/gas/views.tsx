@@ -13,6 +13,7 @@ import { axes, dot, twoFrames } from '../common/chart2d';
 import { ActionRow, ChoiceGroup, LabeledNumber } from '@/ui/ModuleControls';
 import { L, TITLE, gasCard } from './card';
 import { gasClock } from './clock';
+import { DataTable } from './DataTable';
 import {
   BOYLE_ROWS,
   CHARLES_ROWS,
@@ -36,6 +37,7 @@ import {
   type Process,
   type Quantity,
 } from './model';
+import { BOX, MAX_DRAWN, inBox, moleculeAt } from './molecules';
 import {
   DATA_SETS,
   LOADABLE,
@@ -102,12 +104,15 @@ const litres = (locale: Locale, V: number) =>
 
 function useStates() {
   // Not how far the picture has got: the diagram itself stands still.
-  const s = useGasStore(useShallow((all) => ({ ...all, along: 1 })));
+  const s = useGasStore(useShallow((all) => ({ ...all, along: 1, flight: 0 })));
   return useMemo(() => {
     const { s1, s2 } = statesOf(s);
     return { s1, s2, path: s2 ? processPath(s.process, s1, s2) : null };
   }, [s]);
 }
+
+/** What the molecules part is set to, without how long they have been flying. */
+const useMoleculeInputs = () => useGasStore(useShallow(({ gasId, T, p }) => ({ gasId, T, p })));
 
 function ProcessView() {
   const Lz = useLocalized();
@@ -119,7 +124,8 @@ function ProcessView() {
     ({ ctx, width, height, css }) => {
       if (!s2 || !path) return;
       const now = along > 0 && along < 1 ? stateOnPath(process, s1, s2, along) : null;
-      const [fa, fb] = twoFrames(width, height);
+      // Under two rows of chips: the state on its way has one of its own.
+      const [fa, fb] = twoFrames(width, height, 104);
       const all = [s1, s2, ...(path.mid ? [path.mid] : [])];
       const vMax = Math.max(...all.map((s) => s.V)) * 1.25;
       const pMax = Math.max(...all.map((s) => s.p)) * 1.25;
@@ -207,8 +213,10 @@ function ProcessView() {
       ctx.lineTo(b.X(xEnd), b.Y(slope * xEnd));
       ctx.stroke();
       ctx.setLineDash([]);
-      dot(ctx, b.X(g.x(s1)), b.Y(g.y(s1)), css('--chart-1'), '1');
-      dot(ctx, b.X(g.x(s2)), b.Y(g.y(s2)), css('--chart-4'), '2');
+      // The two can be close together: each name on its own side.
+      const inOrder = g.x(s1) <= g.x(s2);
+      dot(ctx, b.X(g.x(s1)), b.Y(g.y(s1)), css('--chart-1'), '1', inOrder);
+      dot(ctx, b.X(g.x(s2)), b.Y(g.y(s2)), css('--chart-4'), '2', !inOrder);
       if (now) dot(ctx, b.X(g.x(now)), b.Y(g.y(now)), css('--text'));
     },
     false,
@@ -252,13 +260,14 @@ function DataView() {
       const pt = css('--chart-1');
       ctx.lineWidth = 2;
       if (dataSet === 'boyle') {
+        const pMax = 2.2e5;
         const a = axes(
           ctx,
           css,
           locale,
           fa,
           [0, 3.5e-6],
-          [0, 2.2e5],
+          [0, pMax],
           { x: 'V (cm³)', y: 'p (10⁵ Pa)' },
           1e6,
           1e-5,
@@ -267,7 +276,9 @@ function DataView() {
         ctx.setLineDash([5, 4]);
         ctx.beginPath();
         for (let i = 0; i <= 80; i++) {
-          const v = 1.2e-6 + (2.3e-6 * i) / 80;
+          // From where the curve comes into the frame.
+          const v0 = boyle.mean / pMax;
+          const v = v0 + ((3.5e-6 - v0) * i) / 80;
           if (i === 0) ctx.moveTo(a.X(v), a.Y(boyle.mean / v));
           else ctx.lineTo(a.X(v), a.Y(boyle.mean / v));
         }
@@ -362,48 +373,43 @@ function DataView() {
   );
 }
 
-/** Small deterministic generator for the illustration's positions and directions. */
-function seeded(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+/** The dots' radius on screen: they stay whole inside the frame. */
+const DOT = 4;
 
 function MoleculesView() {
   const Lz = useLocalized();
   const { n } = useFmt();
-  const { gasId, T } = useGasStore();
+  const { gasId, T, p } = useMoleculeInputs();
+  const flight = useGasStore((s) => s.flight);
   const g = gas(gasId);
   const v = rmsSpeed(g, T);
+  const count = inBox(p, T);
   const ref = useCanvas(
     ({ ctx, width, height, css }) => {
-      const side = Math.min(width - 48, height - 110);
+      const y0 = 56;
+      const side = Math.min(width - 48, height - y0 - 72);
       const x0 = (width - side) / 2;
-      const y0 = 80;
       ctx.strokeStyle = css('--text-muted');
       ctx.lineWidth = 2;
       ctx.strokeRect(x0, y0, side, side);
-      const rnd = seeded(12);
-      // Every arrow has the length of √(v̄²) on one scale: 1 000 m/s = 60 px (Hình 8.3 style).
-      const len = Math.min(side / 4, (v / 1000) * 60);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x0, y0, side, side);
+      ctx.clip();
+      const nm = (side - 2 * DOT) / BOX;
       ctx.fillStyle = css('--chart-1');
       ctx.strokeStyle = css('--chart-1');
       ctx.lineWidth = 1.5;
-      for (let i = 0; i < 36; i++) {
-        // Far enough from the walls that the arrow stays inside the box.
-        const m = len + 8;
-        const x = x0 + m + rnd() * (side - 2 * m);
-        const y = y0 + m + rnd() * (side - 2 * m);
-        const a = rnd() * Math.PI * 2;
-        const ex = x + Math.cos(a) * len;
-        const ey = y + Math.sin(a) * len;
+      for (let i = 0; i < Math.min(MAX_DRAWN, Math.round(count)); i++) {
+        const m = moleculeAt(i, v, flight);
+        const x = x0 + DOT + m.x * nm;
+        const y = y0 + side - DOT - m.y * nm;
+        // The way it goes in the next picosecond (up to the wall).
+        const ex = x + m.vx * nm;
+        const ey = y - m.vy * nm;
+        const a = Math.atan2(ey - y, ex - x);
         ctx.beginPath();
-        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.arc(x, y, DOT, 0, Math.PI * 2);
         ctx.fill();
         ctx.beginPath();
         ctx.moveTo(x, y);
@@ -416,10 +422,13 @@ function MoleculesView() {
         ctx.closePath();
         ctx.fill();
       }
+      ctx.restore();
     },
     false,
-    [v],
+    [v, count, flight],
   );
+  const N = n(count, count < 10 ? 1 : 0);
+  const some = count > MAX_DRAWN;
   return (
     <>
       <canvas
@@ -436,8 +445,8 @@ function MoleculesView() {
       <p className="gas-illustration small">
         {Lz(
           L(
-            'Hình minh họa: vị trí và hướng là ngẫu nhiên; mọi mũi tên dài theo √(v̄²) (1 000 m/s = 60 px), phân tử thật có tốc độ khác nhau.',
-            'Illustration: positions and directions are random; every arrow has the length of √(v̄²) (1,000 m/s = 60 px); real molecules have different speeds.',
+            `Hình minh họa: một khối khí lập phương cạnh a = ${n(BOX)} nm chứa trung bình ${N} phân tử (μ·a³)${some ? `, hình chỉ vẽ ${n(MAX_DRAWN)}` : ''}. Mỗi mũi tên là quãng đường đi trong 1 ps (10⁻¹² s) với tốc độ √(v̄²); phân tử thật có tốc độ khác nhau và còn va chạm với nhau.`,
+            `Illustration: a cube of gas of edge a = ${n(BOX)} nm holds ${N} molecules on average (μ·a³)${some ? `; only ${n(MAX_DRAWN)} are drawn` : ''}. Each arrow is the distance covered in 1 ps (10⁻¹² s) at the speed √(v̄²); real molecules have different speeds and also hit one another.`,
           ),
         )}
       </p>
@@ -453,7 +462,7 @@ function StateChip() {
   if (!s2) return null;
   const { p, V, T } = stateOnPath(s.process, s1, s2, s.along);
   return (
-    <span className="chem-chip mono">
+    <span className="chem-chip gas-state">
       {`p = ${pa(locale, p)} · V = ${litres(locale, V)} · T = ${formatNumber(locale, T, { maximumFractionDigits: 1 })} K`}
     </span>
   );
@@ -692,7 +701,7 @@ function DataPanel() {
 function MoleculesPanel() {
   const Lz = useLocalized();
   const { locale, n } = useFmt();
-  const { gasId, T, p } = useGasStore();
+  const { gasId, T, p } = useMoleculeInputs();
   const g = gas(gasId);
   const v = rmsSpeed(g, T);
   const mu = numberDensity(p, T);
@@ -771,12 +780,15 @@ export function GasPanel() {
 
 /* ───────── Bottom ───────── */
 
+/** The table of the open part. */
 export function GasBottom() {
   const Lz = useLocalized();
-  const { n } = useFmt();
-  const offset = useGasStore((s) => s.offset);
+  const { locale, n } = useFmt();
+  const tab = useGasStore((s) => s.tab);
+  const dataSet = useGasStore((s) => s.dataSet);
+  const off = offsetOf(useGasStore((s) => s.offset));
+  const T = useGasStore((s) => s.T);
   const { s1, s2, path } = useStates();
-  const off = offsetOf(offset);
   const rows: [string, GasState][] = [
     ['1', s1],
     ...(path?.mid ? ([["1'", path.mid]] as [string, GasState][]) : []),
@@ -784,71 +796,59 @@ export function GasBottom() {
   ];
   return (
     <div className="gas-tables">
-      <table className="gas-table">
-        <caption>{Lz(L('Các trạng thái', 'The states'))}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{Lz(L('Trạng thái', 'State'))}</th>
-            <th scope="col">p (10⁵ Pa)</th>
-            <th scope="col">V (L)</th>
-            <th scope="col">T (K)</th>
-            <th scope="col">t (°C)</th>
-            <th scope="col">pV/T (J/K)</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(([name, s]) => (
-            <tr key={name}>
-              <th scope="row">{name}</th>
-              <td className="mono">{n(s.p / 1e5, 4)}</td>
-              <td className="mono">{n(s.V * 1e3, 4)}</td>
-              <td className="mono">{n(s.T, 2)}</td>
-              <td className="mono">{n(s.T - off, 2)}</td>
-              <td className="mono">{n((s.p * s.V) / s.T, 4)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <table className="gas-table">
-        <caption>{Lz(L('Bảng 9.1 (SGK) và pV', 'Table 9.1 (textbook) and pV'))}</caption>
-        <thead>
-          <tr>
-            <th scope="col">V (cm³)</th>
-            <th scope="col">p (10⁵ Pa)</th>
-            <th scope="col">pV (J)</th>
-          </tr>
-        </thead>
-        <tbody>
-          {BOYLE_ROWS.map((r) => (
-            <tr key={r.V}>
-              <td className="mono">{n(r.V * 1e6, 1)}</td>
-              <td className="mono">{n(r.p / 1e5, 2)}</td>
-              <td className="mono">{n(r.pV, 3)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <table className="gas-table">
-        <caption>{Lz(L('Bảng 10.1 (SGK) và V/T', 'Table 10.1 (textbook) and V/T'))}</caption>
-        <thead>
-          <tr>
-            <th scope="col">t (°C)</th>
-            <th scope="col">T (K)</th>
-            <th scope="col">V (mL)</th>
-            <th scope="col">V/T (mL/K)</th>
-          </tr>
-        </thead>
-        <tbody>
-          {CHARLES_ROWS.map((r) => (
-            <tr key={r.t}>
-              <td className="mono">{n(r.t, 1)}</td>
-              <td className="mono">{n(r.T, 1)}</td>
-              <td className="mono">{n(r.V * 1e6, 0)}</td>
-              <td className="mono">{n(r.VT * 1e6, 4)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {tab === 'process' ? (
+        <DataTable
+          className="gas-table"
+          caption={Lz(L('Các trạng thái', 'The states'))}
+          head={[
+            Lz(L('Trạng thái', 'State')),
+            'p (10⁵ Pa)',
+            'V (L)',
+            'T (K)',
+            't (°C)',
+            'pV/T (J/K)',
+          ]}
+          rows={rows.map(([name, s]) => [
+            name,
+            n(s.p / 1e5, 4),
+            n(s.V * 1e3, 4),
+            n(s.T, 2),
+            n(s.T - off, 2),
+            n((s.p * s.V) / s.T, 4),
+          ])}
+        />
+      ) : tab === 'molecules' ? (
+        <DataTable
+          className="gas-table"
+          caption={Lz(
+            L(
+              `Các chất khí ở cùng nhiệt độ ${n(T)} K`,
+              `The gases at the same temperature, ${n(T)} K`,
+            ),
+          )}
+          head={[Lz(L('Chất khí', 'Gas')), 'M (g/mol)', 'm (kg)', '√(v̄²) (m/s)']}
+          rows={GASES.map((g) => [
+            Lz(g.name),
+            n(molarMassOf(g) * 1e3, 3),
+            sci(locale, moleculeMass(g)),
+            n(rmsSpeed(g, T), 0),
+          ])}
+        />
+      ) : dataSet === 'boyle' ? (
+        <DataTable
+          className="gas-table"
+          caption={Lz(L('Bảng 9.1 (SGK) và pV', 'Table 9.1 (textbook) and pV'))}
+          head={['V (cm³)', 'p (10⁵ Pa)', 'pV (J)']}
+          rows={BOYLE_ROWS.map((r) => [n(r.V * 1e6, 1), n(r.p / 1e5, 2), n(r.pV, 3)])}
+        />
+      ) : (
+        <DataTable
+          className="gas-table"
+          caption={Lz(L('Bảng 10.1 (SGK) và V/T', 'Table 10.1 (textbook) and V/T'))}
+          head={['t (°C)', 'T (K)', 'V (mL)', 'V/T (mL/K)']}
+          rows={CHARLES_ROWS.map((r) => [n(r.t, 1), n(r.T, 1), n(r.V * 1e6, 0), n(r.VT * 1e6, 4)])}
+        />
+      )}
     </div>
   );
 }

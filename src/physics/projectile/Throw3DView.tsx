@@ -27,15 +27,14 @@ import { EYE, usePlace } from '../view3d/place';
 import { projectile, type ProjectileInput } from './analytic';
 import {
   setThrowFollowTarget,
-  throwLessonCameraMode,
+  throwCameraMode,
   THROW_DRONE_FOLLOW_OFFSET,
   THROW_FOLLOW_OFFSET,
   THROW_TABLE_FOLLOW_OFFSET,
-  type ThrowLessonId,
 } from './camera';
 import { PS } from './engine';
 import { buildThrowScene, OBLIQUE_PLACE_VIEW_DIR } from './scene3d';
-import { basketDopriAnalysis, basketDragPath, basketNoDragAnalysis } from './basketPhysics';
+import { basketDopriAnalysis, basketNoDragAnalysis, basketRun } from './basketPhysics';
 import {
   drawnThrowBallRadius,
   drawnThrowObjectRadius,
@@ -73,8 +72,8 @@ const CAPTION = {
     'The formula dots show positions on both the way up and the way down.',
   ),
   basketDragDots: L(
-    'Các chấm trên quỹ đạo có cản được tính bằng tích phân DOPRI5, cách nhau theo các bước thích nghi.',
-    'The drag-path dots come from DOPRI5 integration at adaptive time steps.',
+    'Các chấm trên quỹ đạo có cản lấy từ chính phép tính của lượt chạy (RK4), cách đều nhau theo thời gian.',
+    'The drag-path dots come from the calculation of the run itself (RK4), at equal times.',
   ),
   ball: L(
     'Quả bóng ở vị trí do app tính tại thời điểm t.',
@@ -132,7 +131,6 @@ export default function Throw3DView() {
   const scrub = useSimStore((s) => s.scrubTime);
   const frame = useSimStore((s) => s.tick);
   const playing = useWorkspaceStore((s) => s.playing);
-  const [overviewRequested, setOverviewRequested] = useState(false);
   const [followRequested, setFollowRequested] = useState(false);
   const [drawingState, setDrawingState] = useState<
     (ThrowDrawingState & { buildKey: string }) | null
@@ -175,18 +173,18 @@ export default function Throw3DView() {
   const isTableEdge = scene.id === 'tableEdge';
   const isShotPut = scene.id === 'shotPut';
   const hasFollowView = isFreeFall || isDroneDrop || isTableEdge;
-  const cameraMode = throwLessonCameraMode(
-    scene.id as ThrowLessonId,
-    playing,
-    renderTime,
-    reducedMotion,
-    tier === 'low',
-    overviewRequested,
-    followRequested,
-  );
-  const canToggleCamera =
-    hasFollowView && !reducedMotion && tier !== 'low' && (playing || renderTime !== 0);
   const renderState = sim.renderState;
+  const cameraFor = (requested: boolean) =>
+    throwCameraMode({
+      followRequested: hasFollowView && requested,
+      playing,
+      time: renderTime,
+      landed: (renderState?.[PS.landed] ?? 0) > 0.5,
+      reducedMotion,
+      lowTier: tier === 'low',
+    });
+  const cameraMode = cameraFor(followRequested);
+  const canToggleCamera = cameraFor(true) === 'follow';
   const basketResultText =
     !intervened &&
     basketAnalysis !== null &&
@@ -249,7 +247,7 @@ export default function Throw3DView() {
         ? actualBallRadius
         : isDroneDrop
           ? (DRONE_BOX.height * deliverySetScale) / 2
-          : drawnThrowBallRadius(T.s, cameraMode, followWindowHeight);
+          : drawnThrowBallRadius(T.s, cameraMode, followWindowHeight, T.vertical);
   const ballScale = activeDrawingState?.ballScale ?? defaultBallRadius / actualBallRadius;
   const groundMarkStep = activeDrawingState?.groundMarkStep ?? SHOT_PUT_GROUND_MARK_STEP;
   const ax = renderState?.[PS.ax] ?? 0;
@@ -461,12 +459,8 @@ export default function Throw3DView() {
             sceneId: scene.id,
             showPath: !intervened,
             pathCoverage,
-            ...(isBasketDrag
-              ? {
-                  path: basketDragPath(inp),
-                  comparisonPath: T.path.map(([x, y]) => ({ x, y })),
-                }
-              : {}),
+            ...(isBasketShot ? { path: basketRun(inp, isBasketDrag ? 1 : 0).path } : {}),
+            ...(isBasketDrag ? { comparisonPath: basketRun(inp, 0).path } : {}),
             texts: {
               H: showHeight && !isBasketShot ? `H = ${fmtQty(locale, r.maxHeight, 'm', 4)}` : null,
               L:
@@ -532,8 +526,7 @@ export default function Throw3DView() {
             active={cameraMode === 'follow'}
             disabled={!canToggleCamera}
             onClick={() => {
-              if (isFreeFall) setOverviewRequested((requested) => !requested);
-              else setFollowRequested((requested) => !requested);
+              setFollowRequested((requested) => !requested);
             }}
           />
         ) : undefined

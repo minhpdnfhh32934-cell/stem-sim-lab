@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import type { Locale } from '@/app/i18n/types';
 import type { Bio3DScene, SceneKit, Vec3 } from '@/biology/view3d/kit';
 import { fmtQty } from '@/physics/common/tex';
@@ -11,22 +12,23 @@ import { enterPlace, type Place } from '@/physics/view3d/place';
 import { Parts } from '@/physics/view3d/props';
 import type { Params } from '@/physics/types';
 import { IS } from '../engine';
-import { BAR_NAMES, DECK_END, WORK_BARS, frictionFoot } from './draw';
+import { DECK_END, LIFT_MARK, WORK_COLUMN, WORK_NAMES, frictionFoot } from './draw';
 import {
   FORCE_ARROW,
   RAMP_CRATE,
   RAMP_LIFT,
   RAMP_WINCH_X,
-  WORK_BAR,
   drumAxis,
   rampInput,
   rampLayout,
-  rampWorks,
+  workColumn,
 } from './model';
 
 const WIDTH = 0.6;
-/** Annotations hang just in front of the deck and the ramp. */
+/** The mark of the height stands this far behind the middle of the ramp. */
 const FRONT = WIDTH / 2 + 0.03;
+/** Between two names beside the column of work (m): a label's height with the longest ramp. */
+const LABEL_GAP = 0.42;
 
 export interface RampWinchBuild {
   place: Place | null;
@@ -38,8 +40,9 @@ export interface RampWinchBuild {
 export function buildRampWinchScene(kit: SceneKit, o: RampWinchBuild): Bio3DScene {
   const q = rampInput(o.params);
   const { foot, deck, tan, crate } = rampLayout(q);
-  const xMin = foot - 0.35;
-  const xMax = DECK_END + 0.15;
+  const xMin = foot - LIFT_MARK - 0.45;
+  // The column of work and its names.
+  const xMax = WORK_COLUMN.x + 1;
   const middle = (xMin + xMax) / 2;
   if (o.place)
     enterPlace(kit, o.place, {
@@ -104,55 +107,57 @@ export function buildRampWinchScene(kit: SceneKit, o: RampWinchBuild): Bio3DScen
   const under = kit.shadow(0.004, RAMP_CRATE * 0.75, RAMP_CRATE * 0.7, 0.35);
   slope.add(under);
 
-  const first = crate(0);
-  const last = crate(q.L);
-  const mark = foot - 0.12;
+  // The height the crate gains: its rear lower edge goes from the floor to this point of the ramp.
+  const mark = foot - LIFT_MARK;
   const quiet = kit.color('--place-ink');
   const guide = (points: Vec3[], name: string) => addLine(kit, points, quiet, name);
   guide(
     [
-      [mark, first.y, -FRONT],
-      [mark, last.y, -FRONT],
+      [mark, 0.005, -FRONT],
+      [mark, RAMP_LIFT, -FRONT],
     ],
     'ramp-lift',
   );
   guide(
     [
-      [mark - 0.05, first.y, -FRONT],
-      [first.x, first.y, -FRONT],
-    ],
-    'ramp-lift-first',
-  );
-  guide(
-    [
-      [mark - 0.05, last.y, -FRONT],
-      [last.x, last.y, -FRONT],
+      [mark - 0.05, RAMP_LIFT, -FRONT],
+      [foot + q.L * q.cos, RAMP_LIFT, -FRONT],
     ],
     'ramp-lift-last',
   );
-  kit.label(
-    fmtQty(o.locale, RAMP_LIFT, 'm', 2),
-    [mark, (first.y + last.y) / 2, -FRONT],
+  const lift = kit.label(
+    `h = ${fmtQty(o.locale, RAMP_LIFT, 'm', 2)}`,
+    [mark - 0.04, RAMP_LIFT / 2, -FRONT],
     'value',
-  ).name = 'ramp-lift-label';
+  );
+  lift.name = 'ramp-lift-label';
+  lift.center.x = 1;
 
-  const barTop = deck - 0.06;
-  const perJoule = WORK_BAR / (q.m * q.g * RAMP_LIFT);
-  const bars = WORK_BARS.map(({ work, x, name }) => {
-    const beside = work === 'friction';
+  // The work done so far as one column on the floor, as in 2D; the names say how many joules.
+  const joules = (value: number) => fmtQty(o.locale, value, 'J', 4);
+  const beside = (text: string, name: string) => {
+    const label = kit.label(text, [WORK_COLUMN.x + WORK_COLUMN.width / 2 + 0.05, 0, 0], 'value');
+    label.name = `ramp-work-${name}-label`;
+    label.center.x = 0;
+    return label;
+  };
+  const write = (label: CSS2DObject, text: string, y: number) => {
+    const run = label.element.lastElementChild;
+    if (run && run.textContent !== text) run.textContent = text;
+    label.position.y = y;
+  };
+  const pulled = beside(`${plain(sym(o.locale).workPull)} = `, 'pull');
+  const bars = (['useful', 'friction'] as const).map((work) => {
     const bar = kit.mesh(
       kit.shared('box', () => new THREE.BoxGeometry(1, 1, 1)),
-      kit.solid(kit.color(beside ? '--chart-4' : '--chart-1')),
+      kit.solid(kit.color(work === 'friction' ? '--chart-4' : '--chart-1')),
     );
     bar.name = `ramp-work-${work}`;
-    const label = kit.label(
-      name[o.locale],
-      [x + (beside ? 0.06 : 0.04), deck - BAR_NAMES[work], FRONT],
-      'value',
-    );
-    label.name = `ramp-work-${work}-label`;
-    label.center.set(beside ? 0 : 1, 0.5);
-    return { work, x, bar };
+    return {
+      bar,
+      label: beside(WORK_NAMES[work][o.locale], work),
+      name: WORK_NAMES[work][o.locale],
+    };
   });
 
   const arrow = (color: string, name: string) =>
@@ -190,13 +195,16 @@ export function buildRampWinchScene(kit: SceneKit, o: RampWinchBuild): Bio3DScen
     const rub = frictionFoot(q, at);
     frictionArrow.set(rub.x, rub.y, 0, -drag * q.cos, -drag * q.sin, 0);
     tagBeyond(frictionLabel, rub.x, rub.y, 0, -drag * q.cos, -drag * q.sin);
-    const done = rampWorks(q, s);
-    for (const { work, x, bar } of bars) {
-      const height = Math.abs(done[work]) * perJoule;
-      bar.visible = height > 1e-6;
-      bar.scale.set(0.08, height, 0.02);
-      bar.position.set(x, barTop - height / 2, FRONT);
+    const column = workColumn(q, s, LABEL_GAP);
+    for (const [i, { bar, label, name }] of bars.entries()) {
+      const { from, to, joules: value, nameAt } = column.parts[i === 0 ? 0 : 1];
+      bar.visible = label.visible = to - from > 1e-6;
+      bar.scale.set(WORK_COLUMN.width, Math.max(to - from, 1e-6), WORK_COLUMN.width);
+      bar.position.set(WORK_COLUMN.x, (from + to) / 2, 0);
+      write(label, `${name} ${joules(value)}`, nameAt);
     }
+    pulled.visible = s > 0;
+    write(pulled, ` = ${joules(column.pull.joules)}`, column.pull.nameAt);
   };
   place();
   return {

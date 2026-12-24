@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
-import { AMP, SPAN, WAVES, fieldsAt, phaseAt, xAt } from './emwave3d';
+import { AMP, SPAN, WAVES, crestAt, fieldsAt, phaseAt, xAt } from './emwave3d';
 import { buildEmScene } from './scene3d';
 
 const dot = (a: readonly number[], b: readonly number[]) =>
@@ -26,6 +26,32 @@ describe('electromagnetic wave 3D shape', () => {
 });
 
 describe('electromagnetic wave 3D scene', () => {
+  it('the λ bracket goes from crest to crest while the wave travels; E and B stay on theirs', () => {
+    const { kit } = testKit();
+    const scene = buildEmScene(kit, { texts: { E: 'E', B: 'B', c: 'c', lambda: 'λ' } });
+    const at = (name: string) => {
+      let x = NaN;
+      kit.scene.traverse((o) => {
+        if ((o as { element?: HTMLElement }).element?.textContent === name) x = o.position.x;
+      });
+      return x;
+    };
+    for (let i = 0; i < 130; i++) {
+      const { phase, crest } = scene.state();
+      const u = crestAt(phase);
+      expect(u).toBeGreaterThanOrEqual(0);
+      expect(u).toBeLessThan(1);
+      expect(crest).toBeCloseTo(xAt(u), 12);
+      // A crest at both ends of the bracket.
+      expect(fieldsAt(u, phase).e[1]).toBeCloseTo(AMP, 9);
+      expect(fieldsAt(u + 1, phase).e[1]).toBeCloseTo(AMP, 9);
+      expect(at('B')).toBeCloseTo(crest, 12);
+      expect(Math.abs(at('E') - crest)).toBeLessThan(0.5);
+      expect(at('λ')).toBeCloseTo(crest + SPAN / WAVES / 2, 12);
+      scene.tick?.(1 / 30);
+    }
+  });
+
   it('moves without rebuilding, labels λ and frees all', () => {
     const { kit, track, start } = testKit();
     const scene = buildEmScene(kit, { texts: { E: 'E', B: 'B', c: 'c', lambda: 'λ = 500 nm' } });

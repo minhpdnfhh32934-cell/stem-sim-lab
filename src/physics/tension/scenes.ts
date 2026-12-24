@@ -7,7 +7,7 @@ import { DASH, L, gravityParam } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { SYM, both, plain, sym } from '../common/symbols';
 import { fmtQty, texNum, texQty } from '../common/tex';
-import { arrow, block, circle, line, text } from '../render/draw';
+import { arrow, block, circle, line, polyline, text } from '../render/draw';
 import type {
   Answer,
   BodyDef,
@@ -22,6 +22,7 @@ import type {
 import { TS } from './engine';
 import {
   HANG,
+  LONGEST_ARROW,
   angleOfHook,
   forceScale,
   hanging,
@@ -42,7 +43,8 @@ function view(p: Params): WorldBounds {
   const { left, right } = hangingLayout(hanging(p));
   const xMin = Math.min(left, -0.8) - 0.4;
   const xMax = Math.max(right, 0.8) + 0.4;
-  return { xMin, xMax, yMin: -HANG.depth - DROP - 0.5, yMax: 0.3 };
+  // Down to the tip of the lamp's weight and its name.
+  return { xMin, xMax, yMin: -HANG.depth - DROP - LONGEST_ARROW - 0.15, yMax: 0.3 };
 }
 
 const lamp: BodyDef = {
@@ -106,7 +108,24 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       ['hook-right', right],
     ] as const)
       block(ctx, cam, x, 0, 0.1, 0.07, 0, opts.selected === id ? c.accent : c.metal, c.text);
-  line(ctx, cam, O.x, O.y, 0, -depth - DROP + LAMP / 2, c.text, 1.6);
+  // The angles, as in 3D: at each hook, between the plumb line and the string, the value outside.
+  if (h.two)
+    for (const [side, x, a, name] of [
+      [-1, left, h.a1, 'α₁'],
+      [1, right, h.a2, 'α₂'],
+    ] as const) {
+      const r = Math.min(0.3, 0.8 * depth);
+      line(ctx, cam, x, 0, x, -1.25 * r, c.muted, 1, DASH);
+      const arc = Array.from({ length: 25 }, (_, i) => ({
+        x: x - side * r * Math.sin((a * i) / 24),
+        y: -r * Math.cos((a * i) / 24),
+      }));
+      polyline(ctx, cam, arc, c.accent, 1.4);
+      const value = `${name} = ${fmtQty(opts.locale, a, 'deg')}`;
+      text(ctx, cam, x, 0, value, c.text, side < 0 ? 'right' : 'left', { x: 10 * side, y: 28 });
+    }
+  const lampTop = -depth - DROP + LAMP * 0.4;
+  line(ctx, cam, O.x, O.y, 0, lampTop, c.text, 1.6);
   block(
     ctx,
     cam,
@@ -123,15 +142,19 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const T1 = state[TS.T1] ?? 0;
   const T2 = state[TS.T2] ?? 0;
   if (opts.vectors && P > 0) {
-    // Forces on the knot, drawn to one scale: the largest is 0.7 m long at most.
-    const k = forceScale(h, 0.7);
-    const u1 = h.two ? { x: -Math.sin(h.a1), y: Math.cos(h.a1) } : { x: 0, y: 1 };
-    const u2 = { x: Math.sin(h.a2), y: Math.cos(h.a2) };
-    arrow(ctx, cam, O.x, O.y, 0, -P * k, c.force, plain(S.weight));
-    arrow(ctx, cam, O.x, O.y, u1.x * T1 * k, u1.y * T1 * k, c.acceleration, h.two ? 'T_1' : 'T');
-    if (h.two) {
+    // One scale. The weight acts on the lamp; the knot is pulled down by the lower string, just as
+    // hard. On one string the lamp's own two forces say it all.
+    const k = forceScale(h, LONGEST_ARROW);
+    arrow(ctx, cam, 0, -depth - DROP, 0, -P * k, c.force, plain(S.weight));
+    if (!h.two) arrow(ctx, cam, 0, lampTop, 0, T1 * k, c.acceleration, 'T');
+    else {
+      const u1 = { x: -Math.sin(h.a1), y: Math.cos(h.a1) };
+      const u2 = { x: Math.sin(h.a2), y: Math.cos(h.a2) };
+      arrow(ctx, cam, O.x, O.y, 0, -P * k, c.acceleration);
+      text(ctx, cam, O.x, O.y - (P * k) / 2, 'T₃', c.acceleration, 'left', { x: 8, y: 6 });
+      arrow(ctx, cam, O.x, O.y, u1.x * T1 * k, u1.y * T1 * k, c.acceleration, 'T_1');
       arrow(ctx, cam, O.x, O.y, u2.x * T2 * k, u2.y * T2 * k, c.acceleration, 'T_2');
-      // T₁ + T₂ (parallelogram, dashed) balances P.
+      // T₁ + T₂ (parallelogram, dashed) balances T₃.
       const t1 = { x: u1.x * T1 * k, y: u1.y * T1 * k };
       const t2 = { x: u2.x * T2 * k, y: u2.y * T2 * k };
       line(
@@ -161,7 +184,7 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const head = indeterminate(h)
     ? ''
     : h.two
-      ? `${plain(S.weight)} = ${fmtQty(opts.locale, P, 'N', 4)}   T₁ = ${fmtQty(opts.locale, T1, 'N', 4)}   T₂ = ${fmtQty(opts.locale, T2, 'N', 4)}`
+      ? `${plain(S.weight)} = ${fmtQty(opts.locale, P, 'N', 4)}   T₁ = ${fmtQty(opts.locale, T1, 'N', 4)}   T₂ = ${fmtQty(opts.locale, T2, 'N', 4)}   T₃ = ${plain(S.weight)}`
       : `${plain(S.weight)} = T = ${fmtQty(opts.locale, P, 'N', 4)}`;
   text(ctx, cam, vis.xMin, vis.yMax, head, c.muted, 'left', { x: 60, y: 20 });
 }
@@ -222,8 +245,8 @@ function solve(p: Params, locale: Locale): Solution {
   steps.push(
     {
       text: L(
-        'Nút đứng yên: tổng các lực tác dụng lên nút bằng 0. Chiếu lên phương ngang và phương thẳng đứng:',
-        'The knot is at rest: the forces on it add to 0. Along the horizontal and the vertical:',
+        'Đèn đứng yên nên dây dưới kéo nút xuống một lực T₃ = P. Nút đứng yên: tổng các lực tác dụng lên nút bằng 0. Chiếu lên phương ngang và phương thẳng đứng:',
+        'The lamp is at rest, so the lower string pulls the knot down with T₃ = F_g. The knot is at rest: the forces on it add to 0. Along the horizontal and the vertical:',
       ),
       tex: `T_1\\sin\\alpha_1 = T_2\\sin\\alpha_2,\\qquad T_1\\cos\\alpha_1 + T_2\\cos\\alpha_2 = ${S.weight}`,
     },

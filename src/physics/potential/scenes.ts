@@ -20,11 +20,15 @@ import type {
 } from '../types';
 import { PT } from './engine';
 import {
+  BALL,
   CHARGE,
+  F_ARROW,
   PATH,
   PLATE_DEFAULTS,
+  chargePicture,
   energy,
   field,
+  forceUp,
   integratedPotential,
   integratedWork,
   isValid,
@@ -42,7 +46,7 @@ const DX_MAX = 0.2;
 function view(p: Params): WorldBounds {
   const q = platesInput(p);
   const d = q.d > 0 ? q.d : 0.04;
-  return { xMin: -0.6 * d, xMax: rightEdge(q) + 0.25 * d, yMin: -0.35 * d, yMax: 1.45 * d };
+  return { xMin: -0.9 * d, xMax: rightEdge(q) + 0.55 * d, yMin: -0.35 * d, yMax: 1.45 * d };
 }
 
 /** Energies in nJ for a test charge (nC × V), in eV for an electron or a proton. */
@@ -148,7 +152,7 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const loc = opts.locale;
   // Positive plate on top (V = U), negative plate below (V = 0).
   for (const [y, sign, colour] of [
-    [d, '+', c.force],
+    [d, '+', c.acceleration],
     [0, '−', c.velocity],
   ] as const) {
     polygon(
@@ -176,8 +180,12 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
         false,
       );
   }
-  text(ctx, cam, x0, d, `V = ${fmtQty(loc, q.U, 'V', 4)}`, c.muted, 'right', { x: -6, y: 4 });
-  text(ctx, cam, x0, 0, 'V = 0', c.muted, 'right', { x: -6, y: 4 });
+  // d beside the plates, then their potentials: past the line, whatever their width.
+  const xd = x0 - 10 / cam.scale;
+  line(ctx, cam, xd, 0, xd, d, c.text, 1, DASH);
+  text(ctx, cam, xd, d / 2, 'd', c.text, 'right', { x: -4, y: 6 });
+  text(ctx, cam, xd, d, `V = ${fmtQty(loc, q.U, 'V', 4)}`, c.muted, 'right', { x: -6, y: 6 });
+  text(ctx, cam, xd, 0, 'V = 0', c.muted, 'right', { x: -6, y: 6 });
   // Field lines: E points from + to −.
   const lines = 6;
   for (let i = 0; i < lines; i++) {
@@ -185,31 +193,25 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     line(ctx, cam, x, d, x, 0, c.faint, 1);
     arrow(ctx, cam, x, 0.55 * d, 0, -0.12 * d, c.faint);
   }
-  text(ctx, cam, x1, 0.5 * d, `E = ${fmtQty(loc, field(q), 'V/m', 4)}`, c.text, 'left', {
+  text(ctx, cam, x1, d, `E = ${fmtQty(loc, field(q), 'V/m', 4)}`, c.text, 'left', {
     x: 6,
-    y: 4,
+    y: -18,
   });
-  // Equipotentials through M and N.
+  // Equipotentials through M and N, named past the plates; two close ones keep their names apart.
+  const close = Math.abs(q.M.y - q.N.y) * cam.scale < 16;
   for (const [pt, name] of [
     [q.M, 'M'],
     [q.N, 'N'],
   ] as const) {
     line(ctx, cam, x0, pt.y, x1, pt.y, c.muted, 1, [3, 4]);
-    text(
-      ctx,
-      cam,
-      x1,
-      pt.y,
-      `V${name === 'M' ? 'ₘ' : 'ₙ'} = ${fmtQty(loc, potential(q, pt.y), 'V', 4)}`,
-      c.muted,
-      'right',
-      { x: -4, y: -4 },
-    );
+    const upper = name === 'M' ? q.M.y >= q.N.y : q.N.y > q.M.y;
+    const V = `V_${name} = ${fmtQty(loc, potential(q, pt.y), 'V', 4)}`;
+    text(ctx, cam, x1, pt.y, V, c.muted, 'left', { x: 6, y: 6 + (close ? (upper ? -8 : 8) : 0) });
   }
   // The chosen path, then M, N, P.
   const pts = pathPoints(q);
   polyline(ctx, cam, pts, c.accent, 1.5, DASH);
-  const r = pick(p) / 2;
+  const r = BALL * d;
   for (const [pt, name, id] of [
     [q.M, 'M', 'pointM'],
     [q.N, 'N', 'pointN'],
@@ -218,18 +220,20 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     text(ctx, cam, pt.x, pt.y, name, c.text, 'left', { x: 8, y: -6 });
   }
   if (q.path === PATH.broken) text(ctx, cam, q.P.x, q.P.y, 'P', c.text, 'left', { x: 6, y: -6 });
-  // The charge, with its sign.
+  // Force on the charge: qE, down for a positive charge; its name beside it, clear of the plates.
   const x = state[PT.x] ?? q.M.x;
-  const y = state[PT.y] ?? q.M.y;
-  circle(ctx, cam, x, y, r, q.q >= 0 ? c.force : c.velocity, c.text, 8);
-  text(ctx, cam, x, y, q.q >= 0 ? '+' : '−', c.panel, 'center', { x: 0, y: 7 }, false);
-  // Force on the charge: qE, down for a positive charge.
-  if (opts.vectors && q.U !== 0)
-    arrow(ctx, cam, x, y, 0, (q.q >= 0 ? -1 : 1) * Math.sign(q.U) * 0.22 * d, c.force, 'F');
-  // d beside the plates.
-  const xd = x0 - 0.12 * d;
-  line(ctx, cam, xd, 0, xd, d, c.text, 1, DASH);
-  text(ctx, cam, xd, d / 2, 'd', c.text, 'right', { x: -4, y: 6 });
+  const ball = Math.max(r, 8 / cam.scale);
+  const up = forceUp(q);
+  const at = chargePicture(d, state[PT.y] ?? q.M.y, ball, up);
+  if (opts.vectors && up !== 0) {
+    arrow(ctx, cam, x, at.from, 0, up * F_ARROW * d, c.force);
+    text(ctx, cam, x, at.from + (up * F_ARROW * d) / 2, 'F', c.force, 'right', { x: -6, y: 6 });
+  }
+  // The charge, with its sign (a zero charge neutral, as in the electric field lesson).
+  const colour = q.q > 0 ? c.acceleration : q.q < 0 ? c.velocity : c.faint;
+  circle(ctx, cam, x, at.y, ball, colour, c.text);
+  const sign = q.q > 0 ? '+' : q.q < 0 ? '−' : '0';
+  text(ctx, cam, x, at.y, sign, c.panel, 'center', { x: 0, y: 7 }, false);
   const b = cam.visible();
   text(
     ctx,

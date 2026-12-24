@@ -1,5 +1,5 @@
 /**
- * The 3D scene of "Điện thế" (three.js, on the biology scene kit): the two plates (+ --chart-3,
+ * The 3D scene of "Điện thế" (three.js, on the biology scene kit): the two plates (+ --chart-4,
  * − --chart-1, as in 2D), field lines from + to −, the equipotential planes through M and N
  * (see-through, labelled with V), the path, and the charge where the engine has it (moved by
  * `setTime` / `tick` from `read()`, never rebuilt) with the force qE on it.
@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import { addArrow, addLine, type Vec3 } from '../view3d/arrow';
 import { PT } from './engine';
+import { BALL, F_ARROW, chargePicture } from './model';
 import { chargeAt, type Potential3D } from './potential3d';
 
 /** Seen almost side-on, a little from above: the planes y = const show as bands. */
@@ -35,7 +36,7 @@ export function buildPotentialScene(
   const w = m.x1 - m.x0;
   const cx = (m.x0 + m.x1) / 2;
   const box = kit.shared('box', () => new THREE.BoxGeometry(1, 1, 1));
-  const plus = kit.color('--chart-3');
+  const plus = kit.color('--chart-4');
   const minus = kit.color('--chart-1');
   const muted = kit.color('--text-muted');
 
@@ -87,16 +88,17 @@ export function buildPotentialScene(
 
   // The path, then M, N (and P).
   addLine(kit, m.path, kit.color('--accent'), 'pot-path');
-  const r = Math.max(0.004, 0.06 * d) / 2;
+  const r = BALL * d;
   const point = kit.solid(kit.color('--chart-5'));
-  for (const [pt, name] of [
-    [m.q.M, 'M'],
-    [m.q.N, 'N'],
+  // N's name to the right of its point: the path ends there, coming from the left.
+  for (const [pt, name, dx, dy] of [
+    [m.q.M, 'M', -0.06, 0.08],
+    [m.q.N, 'N', 0.17, 0],
   ] as const) {
     const s = kit.mesh(kit.sphere(), point);
     s.scale.setScalar(r * 0.6);
     s.position.set(pt.x, pt.y, 0);
-    kit.label(name, [pt.x - 0.06 * d, pt.y + 0.08 * d, 0], 'strong');
+    kit.label(name, [pt.x + dx * d, pt.y + dy * d, 0], 'strong');
   }
   if (m.path.length === 3) kit.label('P', [m.q.P.x + 0.06 * d, m.q.P.y + 0.06 * d, 0], 'strong');
 
@@ -104,29 +106,36 @@ export function buildPotentialScene(
   const charge = new THREE.Group();
   charge.name = 'pot-charge';
   kit.scene.add(charge);
-  const ball = kit.mesh(kit.sphere(), kit.solid(m.q.q >= 0 ? plus : minus), charge);
+  const colour = m.q.q > 0 ? plus : m.q.q < 0 ? minus : kit.color('--text-faint');
+  const ball = kit.mesh(kit.sphere(), kit.solid(colour), charge);
   ball.scale.setScalar(r);
-  if (m.force)
-    addArrow(
-      kit,
-      {
-        from: [0, 0, 0],
-        dir: m.force,
-        length: 0.22 * d,
-        radius: d * 0.012,
-        color: plus,
-        name: 'pot-force',
-      },
-      charge,
-    );
+  const up = m.force?.[1] ?? 0;
+  const length = F_ARROW * d;
+  const force = m.force
+    ? addArrow(
+        kit,
+        {
+          from: [0, 0, 0],
+          dir: m.force,
+          length,
+          radius: d * 0.012,
+          color: kit.color('--chart-3'),
+          name: 'pot-force',
+        },
+        charge,
+      )
+    : null;
   const fLabel = m.force ? kit.label(texts.F, [0, 0, 0], 'strong') : null;
   // Every frame while playing: no allocation.
   const place = () => {
     const s = o.read();
     const x = s?.[PT.x] ?? m.q.M.x;
-    const y = s?.[PT.y] ?? m.q.M.y;
-    charge.position.set(x, y, 0);
-    fLabel?.position.set(x + 0.06 * d, y + (m.force?.[1] ?? 0) * 0.28 * d, 0);
+    const at = chargePicture(d, s?.[PT.y] ?? m.q.M.y, r, up);
+    charge.position.set(x, at.y, 0);
+    if (force) force.position.y = at.from - at.y;
+    // Beside the arrow's free end: never on the ball, nor alone on a plate.
+    const free = at.from < at.y === up < 0 ? at.from + up * length : at.from;
+    fLabel?.position.set(x + 0.1 * d, free, 0);
   };
   place();
 

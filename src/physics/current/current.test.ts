@@ -13,6 +13,29 @@ import {
   wireInput,
 } from './model';
 import { electricCurrent } from './scenes';
+import { drawn } from '../field/testing';
+
+describe('electric current picture', () => {
+  it('writes the running charge as q = It with its own time; Δq is only the charge in Δt', () => {
+    const p = { ...electricCurrent.defaults };
+    const e = new CurrentEngine();
+    e.reset(p);
+    for (let i = 0; i < 119; i++) e.step();
+    const s = new Float64Array(e.stateSize);
+    e.readState(s);
+    const texts = drawn(electricCurrent, p, s, { time: e.time() }).texts.map((t) => t.text);
+    // 5 A · 119/60 s = 9,917 C.
+    expect(texts.some((t) => t.includes('q = It = 5 A · 1,983 s = 9,917 C'))).toBe(true);
+    expect(texts.some((t) => t.includes('Δq'))).toBe(false);
+    const names = electricCurrent.bodies.flatMap((b) =>
+      (b.properties?.(s, p) ?? []).map((x) => x.symbol),
+    );
+    expect(names).toContain('q');
+    expect(electricCurrent.solve(p, 'vi').steps.some((x) => x.tex?.includes('\\Delta q'))).toBe(
+      true,
+    );
+  });
+});
 
 describe('electric current in a metal wire (VL11 Bài 22)', () => {
   it('the exercise of tr. 93: d = 2 mm, I = 5 A, n = 8,45·10²⁸/m³ → v ≈ 1,2·10⁻⁴ m/s', () => {

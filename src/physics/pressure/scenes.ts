@@ -35,6 +35,13 @@ export function numericPressure(q: Column): number {
 /** The drawn liquid is deeper than the point, so the probe never sits on the bottom. */
 const liquidDepth = (q: Column) => Math.max(1.25 * q.h, 1);
 
+/**
+ * Length (m) of the pressure arrows at depth d, for a point going down to h in a liquid drawn D
+ * deep: a short fixed part for the air pressure, then growing with ρgd.
+ */
+export const pressureArrow = (d: number, h: number, D: number) =>
+  (0.04 + (h > 0 ? (0.12 * d) / h : 0)) * D;
+
 function view(p: Params): WorldBounds {
   const D = liquidDepth(column(p));
   return { xMin: -0.9 * D, xMax: 0.9 * D, yMin: -0.12 * D, yMax: 1.3 * D };
@@ -88,9 +95,10 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   line(ctx, cam, -w, D, w, D, c.velocity, 2);
   line(ctx, cam, -w, 0, -w, 1.12 * D, c.muted, 1.5);
   line(ctx, cam, w, 0, w, 1.12 * D, c.muted, 1.5);
-  text(ctx, cam, -w, D, `pₐ = ${fmtQty(opts.locale, q.pa, 'kPa', 4)}`, c.muted, 'left', {
-    x: 4,
-    y: -6,
+  // Beside the vessel: above the surface stand the arrows of a point that has just gone in.
+  text(ctx, cam, -w, D, `pₐ = ${fmtQty(opts.locale, q.pa, 'kPa', 4)}`, c.muted, 'right', {
+    x: -8,
+    y: 6,
   });
   const d = state[PR.d] ?? 0;
   const y = D - d;
@@ -99,13 +107,11 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const xr = w + 0.12 * D;
   line(ctx, cam, xr, D, xr, y, c.text, 1.2, DASH);
   line(ctx, cam, xr - 0.03 * D, y, xr + 0.03 * D, y, c.text, 1.2);
-  text(ctx, cam, xr, (D + y) / 2, `h = ${fmtQty(opts.locale, d, 'm', 3)}`, c.text, 'left', {
-    x: 6,
-    y: 6,
-  });
-  if (opts.vectors && d > 0) {
+  const h = `h = ${fmtQty(opts.locale, d, 'm', 3)}`;
+  text(ctx, cam, xr + 0.03 * D, (D + y) / 2, h, c.text, 'left', { x: 8, y: 6 });
+  if (opts.vectors) {
     // At a point the liquid pushes equally in every direction.
-    const k = 0.1 * D;
+    const k = pressureArrow(d, q.h, D);
     for (const [ux, uy] of [
       [1, 0],
       [-1, 0],
@@ -127,6 +133,19 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     'left',
     { x: 60, y: 20 },
   );
+  if (opts.vectors)
+    text(
+      ctx,
+      cam,
+      vis.xMin,
+      vis.yMax,
+      opts.locale === 'vi'
+        ? 'Mũi tên dài thêm theo ρgh (phần áp suất khí quyển vẽ thu ngắn)'
+        : 'The arrows grow with ρgh (the air-pressure part is drawn shortened)',
+      c.muted,
+      'left',
+      { x: 60, y: 38 },
+    );
 }
 
 const graphs: GraphDef[] = [

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { MAX_GAIN, SumPlayer } from './audio';
+import { fourierClock } from './clock';
 import { coefficient, harmonics, numericCoefficient, overshoot, partialSum } from './model';
 import { setFourier, useFourierStore } from './store';
 
@@ -23,13 +24,46 @@ describe('Fourier series of the square and sawtooth waves (#54 item 10)', () => 
     expect(few).toBeGreaterThan(0.15);
     expect(many).toBeGreaterThan(0.15);
     expect(Math.abs(many - few)).toBeLessThan(0.01);
-    expect(overshoot('sawtooth', 99)).toBeGreaterThan(0.15);
+  });
+
+  it('the overshoot is measured against the wave at the same moment: never negative', () => {
+    for (let N = 1; N <= 50; N++) {
+      // The sawtooth's top is only reached at the jump: S₅ peaks at 1,008, yet 17 % above the wave.
+      const o = overshoot('sawtooth', N);
+      expect(o).toBeGreaterThan(0.15);
+      expect(o).toBeLessThan(0.25);
+    }
+    // Both waves jump by 2, so both tend to the same Gibbs overshoot, 8,95 % of the jump.
+    expect(overshoot('sawtooth', 199)).toBeCloseTo(0.179, 2);
+    expect(overshoot('square', 199)).toBeCloseTo(0.179, 2);
+    expect(overshoot('square', 1)).toBeCloseTo(4 / Math.PI - 1, 6);
+  });
+
+  it('N is the highest order: each step of the bar adds a harmonic of the wave', () => {
+    for (const wave of ['square', 'sawtooth'] as const) {
+      setFourier({ wave, N: 1 });
+      const seen = [harmonics(wave, 1).length];
+      for (;;) {
+        const { at, to } = fourierClock.get() ?? { at: 0, to: 0 };
+        if (at >= to) break;
+        fourierClock.step();
+        seen.push(harmonics(wave, useFourierStore.getState().N).length);
+      }
+      expect(seen).toEqual(seen.map((_, i) => i + 1));
+    }
+    // An even order says nothing new of the square wave.
+    setFourier({ wave: 'sawtooth', N: 4 });
+    setFourier({ wave: 'square' });
+    expect(useFourierStore.getState().N).toBe(3);
+    expect(fourierClock.get()?.text.vi).toBe('đến bậc N = 3');
   });
 
   it('typed and saved values stay in range', () => {
     setFourier({ N: 500, f1: 5, wave: 'triangle' });
-    expect(useFourierStore.getState()).toMatchObject({ N: 50, f1: 55, wave: 'square' });
-    setFourier({ N: 3.4, wave: 'sawtooth' });
+    expect(useFourierStore.getState()).toMatchObject({ N: 49, f1: 55, wave: 'square' });
+    setFourier({ N: 500, wave: 'sawtooth' });
+    expect(useFourierStore.getState().N).toBe(50);
+    setFourier({ N: 3.4 });
     expect(useFourierStore.getState()).toMatchObject({ N: 3, wave: 'sawtooth' });
   });
 });

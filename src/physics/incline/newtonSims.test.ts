@@ -206,6 +206,25 @@ describe('Newton lesson cart scenes', () => {
     expect(result.state[IS.v]).toBeCloseTo(Math.sqrt(12), 7);
   });
 
+  it('gives the pull that brings the loaded cart to the line with the empty one', () => {
+    const p = cargoTow.defaults;
+    const pull = answer(cargoTow, p, 'pull_same_time');
+    expect(pull.value).toBeCloseTo(200, 12);
+    expect(pull.check).toBeCloseTo(200, 6);
+    expect(answer(cargoTow, { ...p, F: pull.value }, 'arrival_gap').value).toBeCloseTo(0, 12);
+  });
+
+  it('answers the question of each simulation first', () => {
+    for (const lesson of ['newtonLaws', 'newtonThirdLaw', 'collisions', 'workPower'])
+      for (const sim of lessonSims(lesson)) {
+        const scene = [coastingCart, cargoTow, springLauncher].find(({ id }) => id === sim.id);
+        if (!scene) continue;
+        const p = { ...scene.defaults, ...sim.params };
+        expect(sim.answer, sim.id).toBeDefined();
+        expect(answer(scene, p, sim.answer ?? '').value, sim.id).not.toBeNaN();
+      }
+  });
+
   it('keeps the empty reference moving when F = 0 and withholds unreachable finish quantities', () => {
     const p = { ...cargoTow.defaults, F: 0 };
     const solution = cargoTow.solve(p, 'vi');

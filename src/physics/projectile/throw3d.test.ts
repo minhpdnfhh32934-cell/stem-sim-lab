@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
@@ -29,8 +30,7 @@ import {
   OBLIQUE_PLACE_YAW,
   SHOT_PUT_DISTANCE_LABEL_LIMIT,
 } from './scene3d';
-import { basketDragPath, basketDragCenterSpeed, basketNoDragCenterSpeed } from './basketPhysics';
-import { throwLessonCameraMode } from './camera';
+import { basketRun } from './basketPhysics';
 import { throwPlaceCaptionParts } from '../view3d/placeCaptions';
 import {
   DELIVERY_DRONE_WIDTH,
@@ -275,13 +275,6 @@ describe('throw 3D (pure)', () => {
     expectAllFreed(kit, track, start);
   });
 
-  it('follows only the free-fall lesson', () => {
-    const args = [true, 1, false, false, false] as const;
-    expect(throwLessonCameraMode('freeFall', ...args)).toBe('follow');
-    expect(throwLessonCameraMode('horizontalProjectile', ...args)).toBe('overview');
-    expect(throwLessonCameraMode('obliqueProjectile', ...args)).toBe('overview');
-  });
-
   it('the dotted path is the closed form, launch to landing', () => {
     for (const inp of [oblique, horizontal, drop]) {
       const T = throw3d(inp);
@@ -333,7 +326,7 @@ describe('throw 3D (pure)', () => {
 });
 
 describe('throw 3D scene', () => {
-  it('draws the true-size scoring band so a miss beyond the tolerance falls outside it', () => {
+  it('draws the target mat at the true size that counts, with a flag to find it by', () => {
     const { kit, track, start } = testKit();
     const inp = { ...DRONE_DROP_DEFAULTS, angle: 0 };
     buildThrowScene(kit, {
@@ -346,14 +339,12 @@ describe('throw 3D scene', () => {
       place: testPlace('field'),
       read: () => state(0, inp.h0, inp.v0, 0, inp.g),
     });
-    const footprint = kit.scene.getObjectByName('drone-scoring-footprint');
-    expect(footprint).toBeDefined();
-    footprint?.updateMatrixWorld(true);
-    const footprintBounds = new THREE.Box3().setFromObject(footprint!);
+    const mat = kit.scene.getObjectByName('drone-landing-mat');
+    mat?.updateMatrixWorld(true);
+    const matBounds = new THREE.Box3().setFromObject(mat!);
     const tolerance = DRONE_LANDING_TOLERANCE;
-    expect(footprintBounds.min.x).toBeCloseTo(DRONE_LANDING_MAT_DISTANCE - tolerance, 8);
-    expect(footprintBounds.max.x).toBeCloseTo(DRONE_LANDING_MAT_DISTANCE + tolerance, 8);
-    expect(DRONE_LANDING_MAT_DISTANCE + tolerance + 0.01).toBeGreaterThan(footprintBounds.max.x);
+    expect(matBounds.min.x).toBeCloseTo(DRONE_LANDING_MAT_DISTANCE - tolerance, 8);
+    expect(matBounds.max.x).toBeCloseTo(DRONE_LANDING_MAT_DISTANCE + tolerance, 8);
     expectAllFreed(kit, track, start);
   });
 
@@ -393,7 +384,7 @@ describe('throw 3D scene', () => {
     const parcelBounds = new THREE.Box3().setFromObject(parcel!);
     expect(scene.state().y).toBe(0);
     expect(parcelBounds.min.y).toBeCloseTo(scene.state().y, 12);
-    expect(mat).toBeInstanceOf(THREE.LineSegments);
+    expect(mat).toBeInstanceOf(THREE.Mesh);
     expectAllFreed(kit, track, start);
   });
 
@@ -492,10 +483,11 @@ describe('throw 3D scene', () => {
       DRONE_BOX.height * overview.deliverySetScale,
       DRONE_BOX.depth * overview.deliverySetScale,
     ]);
+    // Only the drone and the parcel are drawn larger: the mat's width decides a hit.
     expect(mat.scale.toArray()).toEqual([
-      DRONE_LANDING_MAT.width * overview.deliverySetScale,
-      DRONE_LANDING_MAT.thickness * overview.deliverySetScale,
-      DRONE_LANDING_MAT.depth * overview.deliverySetScale,
+      DRONE_LANDING_MAT.width,
+      DRONE_LANDING_MAT.thickness,
+      DRONE_LANDING_MAT.depth,
     ]);
     expect(overview).toMatchObject({ cameraMode: 'overview' });
     expect(overview.deliverySetScale).toBeGreaterThan(1);
@@ -521,7 +513,8 @@ describe('throw 3D scene', () => {
     const matPixels = projectedPixelSize(mat, frame.camera, 808, 425);
     expect(Math.max(dronePixels.width, dronePixels.height)).toBeGreaterThanOrEqual(12);
     expect(parcelPixels.height).toBeGreaterThanOrEqual(14);
-    expect(matPixels.width).toBeGreaterThanOrEqual(12);
+    // At its true 1 m the mat is small; the flag beside it is what is found first.
+    expect(matPixels.width).toBeGreaterThanOrEqual(8);
     const cameraForward = frame.camera.getWorldDirection(new THREE.Vector3());
     expect(cameraForward.x).toBeCloseTo(0, 9);
 
@@ -553,11 +546,6 @@ describe('throw 3D scene', () => {
     ] as const)
       expect(captionParts.includes(part)).toBe(kit.scene.getObjectByName(name) !== undefined);
 
-    expect(scene.bounds.points).toContainEqual([
-      DRONE_LANDING_MAT_DISTANCE + (DRONE_LANDING_MAT.width * overview.deliverySetScale) / 2,
-      DRONE_LANDING_MAT.thickness * overview.deliverySetScale + 0.002,
-      (DRONE_LANDING_MAT.depth * overview.deliverySetScale) / 2,
-    ]);
     const landing = projectile(inp);
     current = state(landing.range, 0, inp.v0, -Math.sqrt(2 * inp.g * inp.h0), inp.g, 1);
     scene.setTime?.(landing.flightTime);
@@ -851,6 +839,64 @@ describe('throw 3D scene', () => {
     expect(arrowLength(kit.scene, 'throw-v')).toBe(overview.velocity);
     expect(arrowLength(kit.scene, 'throw-a')).toBe(overview.acceleration);
     expectAllFreed(kit, track, start);
+  });
+
+  it('keeps one arrow scale for a whole fall in the close view', () => {
+    const { kit, track, start } = testKit();
+    let renderState = state(0, 45, 0, 0, 9.8);
+    const sc = buildThrowScene(kit, {
+      inp: drop,
+      showPath: true,
+      texts,
+      fmtX: String,
+      place: testPlace('field'),
+      read: () => renderState,
+    });
+    sc.setCameraMode?.('follow', 8);
+    const at = (speed: number) => {
+      renderState = state(0, 45 - (speed * speed) / 19.6, 0, -speed, 9.8);
+      sc.tick?.(1 / 60);
+      return [arrowLength(kit.scene, 'throw-v'), arrowLength(kit.scene, 'throw-a')] as const;
+    };
+    const [slowV, slowA] = at(10);
+    const [fastV, fastA] = at(28);
+    // g is constant, and the speed's arrow grows as the speed does.
+    expect(fastA).toBeCloseTo(slowA, 9);
+    expect(fastV / slowV).toBeCloseTo(2.8, 6);
+    expect(fastV).toBeLessThanOrEqual(8 / 3);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('writes L and H beside the ball, and hides a ground mark the ball comes down on', () => {
+    for (const inp of [oblique, horizontal]) {
+      const { kit, track, start } = testKit();
+      const { r, s } = throw3d(inp);
+      let renderState = state(0, inp.h0, 5, 0, inp.g);
+      const sc = buildThrowScene(kit, {
+        inp,
+        showPath: true,
+        texts,
+        fmtX: String,
+        place: null,
+        read: () => renderState,
+      });
+      const L = kit.scene.getObjectByName('throw-label-L') as CSS2DObject;
+      expect(L.position.y).toBeLessThan(-0.05 * s);
+      expect(L.center.x).toBe(1);
+      const marks = kit.scene.children.filter((part) =>
+        part.name.startsWith('throw-distance-label-'),
+      );
+      expect(marks.length).toBeGreaterThan(0);
+      const [mark] = marks;
+      const x = mark?.position.x ?? NaN;
+      renderState = state(x, 0, 5, -5, inp.g);
+      sc.tick?.(1 / 60);
+      expect(mark?.visible).toBe(false);
+      renderState = state(x, r.maxHeight, 5, 0, inp.g);
+      sc.tick?.(1 / 60);
+      expect(mark?.visible).toBe(true);
+      expectAllFreed(kit, track, start);
+    }
   });
 
   it('reports the applied follow radius and arrow visibility for the caption', () => {
@@ -1173,30 +1219,20 @@ describe('throw 3D scene', () => {
       h0: 2.1,
       g: 9.81,
     };
-    const noDragSpeed = basketNoDragCenterSpeed(launch);
-    const dragSpeed = basketDragCenterSpeed(launch);
-    if (noDragSpeed === null)
-      throw new Error('the default no-drag shot must cross while descending');
-    if (dragSpeed === null) throw new Error('drag target speed is missing');
-    for (const [sceneId, v0, drag] of [
-      ['basketShot', noDragSpeed, false],
-      ['basketShotDrag', dragSpeed, true],
+    for (const [sceneId, drag] of [
+      ['basketShot', false],
+      ['basketShotDrag', true],
     ] as const) {
       const { kit, track, start } = testKit();
-      const inp = { ...launch, v0 };
-      const noDragPath = throw3d(inp).path.map(([x, y]) => ({ x, y }));
+      const inp = { ...launch, v0: 7.2 };
       const scene = buildThrowScene(kit, {
         inp,
         object: 'basketball',
         sceneId,
         showPath: true,
         pathCoverage: 'trajectory',
-        ...(drag
-          ? {
-              path: basketDragPath(inp),
-              comparisonPath: noDragPath,
-            }
-          : {}),
+        path: basketRun(inp, drag ? 1 : 0).path,
+        ...(drag ? { comparisonPath: basketRun(inp, 0).path } : {}),
         texts: { H: null, L: null, v: 'v', a: 'a' },
         fmtX: String,
         place: testPlace('court'),

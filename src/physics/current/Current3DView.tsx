@@ -16,8 +16,8 @@ import { driftSpeed, wireInput } from './model';
 import { buildCurrentScene } from './scene3d';
 
 const CAPTION = L(
-  'Ion dương (xanh lá) đứng yên; electron tự do (xanh dương) trôi ngược chiều dòng điện với tốc độ thật do app tính theo I = Snve, nên trông gần như đứng yên. Mỗi chấm đại diện cho rất nhiều electron; vị trí của chúng trong tiết diện chỉ để minh họa.',
-  'The positive ions (green) stay in place; the free electrons (blue) drift against the current at the real speed the app computes from I = Snve, so they look almost still. Each dot stands for very many electrons; where they sit across the section is an illustration.',
+  'Ion dương (cam) đứng yên; electron tự do (xanh dương) trôi ngược chiều dòng điện với tốc độ thật do app tính theo I = Snve, nên trông gần như đứng yên. Mỗi chấm đại diện cho rất nhiều electron; vị trí của chúng trong tiết diện chỉ để minh họa.',
+  'The positive ions (orange) stay in place; the free electrons (blue) drift against the current at the real speed the app computes from I = Snve, so they look almost still. Each dot stands for very many electrons; where they sit across the section is an illustration.',
 );
 
 export default function Current3DView() {

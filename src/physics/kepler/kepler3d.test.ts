@@ -1,15 +1,23 @@
+import type * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
+import { drawn, meet } from '../field/testing';
+import { crosses, openingView, overlap } from '../gas/openingView';
 import { KE } from './engine';
-import { slices, sliceAt, toWorld } from './kepler3d';
-import { orbit, sectorArea, stateAt } from './model';
+import { slices, sliceAt, sliceShare, toWorld, velocityScale } from './kepler3d';
+import { arc, orbit, sectorArea, stateAt } from './model';
 import { buildKeplerScene } from './scene3d';
+import { keplerOrbit } from './scenes';
+
+const texts = { sun: 'Mặt Trời', planet: 'Hành tinh' };
 
 function buffer(o: ReturnType<typeof orbit>, t: number) {
   const s = stateAt(o, t);
   const b = new Float64Array(7);
   b[KE.x] = s.x;
   b[KE.y] = s.y;
+  b[KE.vx] = s.vx;
+  b[KE.vy] = s.vy;
   return b;
 }
 
@@ -43,17 +51,99 @@ describe('Kepler 3D', () => {
     expect(sliceAt(o, 12 + 5)).toBe(2);
   });
 
-  it('the planet where the engine is; the highlight follows t; frees all', () => {
+  it('the share of the present slice swept at time t', () => {
+    const o = orbit({ e: 0.5, T: 12, N: 6 });
+    expect(sliceShare(o, 0)).toBe(0);
+    expect(sliceShare(o, 3)).toBeCloseTo(0.5, 12);
+    expect(sliceShare(o, 12 + 9.5)).toBeCloseTo(0.75, 12);
+  });
+
+  it('the planet where the engine is; the filled part ends at it; frees all', () => {
     const o = orbit({ e: 0.6, T: 10, N: 5 });
     const { kit, track, start } = testKit();
     let t = 0.5;
-    const sc = buildKeplerScene(kit, { o, texts: { sun: 'Sun' }, read: () => buffer(o, t) });
-    for (t of [0.5, 3.3, 7.9]) {
+    const sc = buildKeplerScene(kit, { o, texts, read: () => buffer(o, t) });
+    for (t of [0, 0.5, 3.3, 7.9, 9.99, 13.3]) {
       sc.setTime?.(t);
       const m = stateAt(o, t);
       expect(sc.state().at).toEqual(toWorld(m.x, m.y));
       expect(sc.state().slice).toBe(sliceAt(o, t));
+      // Swept so far: the share of the time, of one slice's area (Kepler II), nothing ahead of it.
+      const k = Math.floor((t * o.N) / o.T);
+      const area = sectorArea(o, (k * o.T) / o.N, t, 400);
+      expect(sc.state().swept, `t = ${String(t)}`).toBeCloseTo(area, 3);
+      const marked = (i: number) => {
+        const fan = kit.scene.getObjectByName(`kepler-slice-${String(i)}`) as THREE.Mesh;
+        return (fan.material as THREE.Material).opacity > 0.2;
+      };
+      for (let i = 0; i < o.N; i++) expect(marked(i)).toBe(i < k % o.N);
+      expect(sc.state().arrow).toEqual(toWorld(m.vx * velocityScale(o), m.vy * velocityScale(o)));
     }
     expectAllFreed(kit, track, start);
+  });
+
+  it('names the Sun, the planet and v⃗, clear of each other and of the arrow', () => {
+    for (const e of [0, 0.5, 0.8]) {
+      const o = orbit({ e, T: 12, N: 6 });
+      const { kit } = testKit();
+      let t = 0;
+      const sc = buildKeplerScene(kit, { o, texts, read: () => buffer(o, t) });
+      const view = openingView(sc, [0.15, 0.85, 1]);
+      for (t = 0; t < 12; t += 0.5) {
+        sc.setTime?.(t);
+        const at = `e = ${String(e)}, t = ${String(t)}`;
+        const { at: p, arrow: v } = sc.state();
+        const names = view.names();
+        expect(names.map(([n]) => n)).toEqual(['Mặt Trời', 'Hành tinh', 'v']);
+        for (const [i, [text, r]] of names.entries()) {
+          const [from, to] = [view.px(...p), view.px(p[0] + v[0], 0, p[2] + v[2])];
+          expect(crosses(from, to, r), `${text} on the arrow, ${at}`).toBe(false);
+          expect(
+            r.top > 60 && r.bottom < 370 && r.left > 0 && r.right < 808,
+            `${text}, ${at}`,
+          ).toBe(true);
+          for (const [other, q] of names.slice(i + 1))
+            expect(overlap(r, q), `${text} on ${other}, ${at}`).toBe(false);
+        }
+      }
+      kit.dispose();
+    }
+  });
+});
+
+describe('Kepler in 2D', () => {
+  const p = { e: 0.5, N: 6, T: 12 };
+  const o = orbit(p);
+
+  it('fills the present sector up to the planet only; the Sun and the planet have their names', () => {
+    for (let t = 0; t < 12; t += 0.7) {
+      const { marks, texts: written, cam } = drawn(keplerOrbit, p, buffer(o, t), { time: t });
+      const s = stateAt(o, t);
+      const planet = cam.toScreen(s.x, s.y);
+      const sun = cam.toScreen(0, 0);
+      const filled = marks.filter((m) => m.op === 'fill' && m.color === 'accent');
+      expect(filled).toHaveLength(1);
+      const swept = arc(o, Math.floor(t / 2) * 2, t, 48).map((q) => cam.toScreen(q.x, q.y));
+      const xs = [sun.sx, planet.sx, ...swept.map((q) => q.sx)];
+      expect(filled[0]?.x0, `t = ${String(t)}`).toBeCloseTo(Math.min(...xs), 6);
+      expect(filled[0]?.x1, `t = ${String(t)}`).toBeCloseTo(Math.max(...xs), 6);
+      const name = (text: string) => written.find((m) => m.text === text);
+      const [a, b] = [name('Mặt Trời'), name('Hành tinh')];
+      if (!a || !b) throw new Error('a name is missing');
+      expect(meet(a, b)).toBe(false);
+      for (const v of marks.filter((m) => m.op === 'stroke' && m.color === 'velocity'))
+        expect(meet(v, b)).toBe(false);
+    }
+    expect(keplerOrbit.axisUnit).toBe('a');
+  });
+
+  it('draws v⃗ three times as long at perihelion as at aphelion, only when it is switched on', () => {
+    const length = (t: number, vectors = true) => {
+      const { marks } = drawn(keplerOrbit, p, buffer(o, t), { time: t, vectors });
+      const v = marks.filter((m) => m.color === 'velocity' && m.op !== 'text' && m.x1 - m.x0 < 20);
+      return Math.max(0, ...v.map((m) => m.y1)) - Math.min(...v.map((m) => m.y0), Infinity);
+    };
+    expect(length(0) / length(6)).toBeCloseTo(3, 1);
+    expect(length(0, false)).toBe(-Infinity);
   });
 });

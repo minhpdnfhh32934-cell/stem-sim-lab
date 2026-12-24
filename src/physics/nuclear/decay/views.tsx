@@ -10,6 +10,7 @@ import { useCanvas } from '@/ui/canvas/useCanvas';
 import { sci } from '@/ui/sciNumber';
 import { axes, dot, twoFrames, type Css, type Frame } from '../../common/chart2d';
 import { ActionRow, ChoiceGroup, LabeledNumber } from '@/ui/ModuleControls';
+import { DataTable } from '../../gas/DataTable';
 import { COUNTS_23_1, DOSE, EXPOSURE, ISOTOPES, isotope } from '../data';
 import {
   activity,
@@ -122,6 +123,9 @@ function LawView() {
       });
       // Hình 23.5: the halvings at T, 2T, 3T.
       ctx.strokeStyle = css('--text-muted');
+      ctx.fillStyle = css('--text-muted');
+      ctx.font = '13px system-ui, sans-serif';
+      ctx.textAlign = 'right';
       ctx.setLineDash([4, 4]);
       ctx.lineWidth = 1;
       for (let k = 1; k <= 4; k++) {
@@ -131,6 +135,7 @@ function LawView() {
         ctx.lineTo(a.X(k * T), a.Y(y));
         ctx.lineTo(a.X(k * T), a.Y(0));
         ctx.stroke();
+        ctx.fillText(k === 1 ? 'T' : `${k}T`, a.X(k * T) - 4, a.Y(0) - 5);
       }
       ctx.setLineDash([]);
       ctx.strokeStyle = css('--accent');
@@ -166,7 +171,7 @@ function LawView() {
 function RandomView() {
   const Lz = useLocalized();
   const { locale } = useFmt();
-  const { T, t, seed } = useDecayStore();
+  const { T, t, unit, seed } = useDecayStore();
   const N0 = SAMPLE;
   const left = useMemo(() => randomRun(T, seed), [T, seed]);
   const now = stepAt(t, T);
@@ -184,7 +189,10 @@ function RandomView() {
       });
       // Random decay of 200 nuclei against the law.
       const span = HALF_LIVES * T;
-      const b = axes(ctx, css, locale, fa, [0, span], [0, N0 * 1.05], { x: 't', y: 'N' });
+      const b = axes(ctx, css, locale, fa, [0, span], [0, N0 * 1.05], {
+        x: `t (${Lz(UNIT_NAME[unit])})`,
+        y: 'N',
+      });
       ctx.strokeStyle = css('--accent');
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -219,7 +227,7 @@ function RandomView() {
       dot(ctx, at, b.Y(left[now] ?? 0), css('--chart-4'), String(left[now] ?? 0));
     },
     false,
-    [T, t, now, left, locale, Lz],
+    [T, t, unit, now, left, locale, Lz],
   );
   return (
     <canvas
@@ -240,10 +248,23 @@ function SafetyView() {
   const Lz = useLocalized();
   const ref = useCanvas(
     ({ ctx, width, height, css }) => {
-      // Hình 23.10 as a ring; the legend is in the panel.
+      // Hình 23.10 as a pie under its name; the legend is in the panel.
       const r = Math.min(width, height - 90) * 0.36;
       const cx = width / 2;
-      const cy = 80 + r;
+      const cy = 96 + r;
+      ctx.fillStyle = css('--text');
+      ctx.font = '600 15px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        Lz(
+          L(
+            'Các nguồn phơi nhiễm phóng xạ thụ động (Hình 23.10)',
+            'Sources of passive exposure to radiation (Figure 23.10)',
+          ),
+        ),
+        cx,
+        76,
+      );
       let start = -Math.PI / 2;
       EXPOSURE.forEach((e, k) => {
         const end = start + (e.percent / 100) * Math.PI * 2;
@@ -268,7 +289,7 @@ function SafetyView() {
       });
     },
     false,
-    [],
+    [Lz],
   );
   return (
     <canvas
@@ -423,14 +444,19 @@ function LawPanel() {
 
 function RandomPanel() {
   const Lz = useLocalized();
-  const seed = useDecayStore((s) => s.seed);
+  const { n } = useFmt();
+  const { seed, T, unit } = useDecayStore();
   return (
     <>
+      <dl className="nuclear-panel__facts">
+        <dt>{Lz(L('Chu kì bán rã T', 'Half-life T'))}</dt>
+        <dd className="mono">{`${n(T)} ${Lz(UNIT_NAME[unit])}`}</dd>
+      </dl>
       <p className="small">
         {Lz(
           L(
-            'Bên phải: số tia phóng xạ đếm được trong mỗi 5 s (Bảng 23.1) thay đổi thất thường, không đoán trước được. Bên trái: minh họa 200 hạt nhân phân rã ngẫu nhiên (đường bậc thang) so với định luật N₀·2^(−t/T) (đường trơn) của chu kì bán rã đang chọn.',
-            'Right: the counts in each 5 s (Table 23.1) jump about unpredictably. Left: an illustration of 200 nuclei decaying at random (the steps) against the law N₀·2^(−t/T) (the smooth line) for the chosen half-life.',
+            'Bên phải: số tia phóng xạ đếm được trong mỗi 5 s (Bảng 23.1) thay đổi thất thường, không đoán trước được. Bên trái: minh họa 200 hạt nhân phân rã ngẫu nhiên (đường bậc thang) so với định luật phóng xạ (đường trơn), cùng chu kì bán rã đang chọn.',
+            'Right: the counts in each 5 s (Table 23.1) jump about unpredictably. Left: an illustration of 200 nuclei decaying at random (the steps) against the decay law (the smooth line) for the chosen half-life.',
           ),
         )}
       </p>
@@ -467,7 +493,14 @@ function SafetyPanel() {
       <dl className="nuclear-panel__facts">
         <dt>{Lz(L('Liều từ nguồn thụ động', 'Dose from passive sources'))}</dt>
         <dd className="mono">{`${n(DOSE.background_mSv)} mSv/${Lz(L('năm', 'year'))}`}</dd>
-        <dt>{Lz(L('Giới hạn cho mỗi người', 'Limit for everyone'))}</dt>
+        <dt>
+          {Lz(
+            L(
+              'Giới hạn cho công chúng (không tính phông tự nhiên và y tế)',
+              'Limit for the public (natural background and medical care not counted)',
+            ),
+          )}
+        </dt>
         <dd className="mono">{`${n(DOSE.public_mSv)} mSv/${Lz(L('năm', 'year'))}`}</dd>
         <dt>{Lz(L('Học sinh 16–18 tuổi thực hành', 'Learners aged 16–18 in practice'))}</dt>
         <dd className="mono">{`${n(DOSE.learner_16_18_mSv)} mSv/${Lz(L('năm', 'year'))}`}</dd>
@@ -535,28 +568,68 @@ export function DecayPanel() {
   );
 }
 
+/** The table of the open part. */
 export function DecayBottom() {
   const Lz = useLocalized();
   const { n } = useFmt();
+  const { tab, T, unit, seed, dose1, d1 } = useDecayStore();
+  const run = useMemo(() => randomRun(T, seed), [T, seed]);
+  if (tab === 'random')
+    return (
+      <div className="nuclear-tables">
+        <DataTable
+          className="nuclear-table"
+          caption={Lz(
+            L(
+              `${SAMPLE} hạt nhân: định luật và lần thử này`,
+              `${SAMPLE} nuclei: the law and this run`,
+            ),
+          )}
+          head={[
+            `t (${Lz(UNIT_NAME[unit])})`,
+            Lz(L('Theo định luật', 'By the law')),
+            Lz(L('Lần thử này', 'This run')),
+          ]}
+          rows={Array.from({ length: HALF_LIVES + 1 }, (_, k) => [
+            `${k === 0 ? '0' : `${k === 1 ? '' : k}T = ${n(k * T)}`}`,
+            n(SAMPLE * remaining(k, 1), 1),
+            run[(k * STEPS) / HALF_LIVES],
+          ])}
+        />
+        <DataTable
+          className="nuclear-table"
+          caption={Lz(L('Bảng 23.1 (SGK): số tia đếm được', 'Table 23.1 (textbook): the counts'))}
+          head={[Lz(L('Khoảng thời gian (s)', 'Time (s)')), Lz(L('Số tia', 'Counts'))]}
+          rows={COUNTS_23_1.map((c, k) => [`${k * 5}–${k * 5 + 5}`, c])}
+        />
+      </div>
+    );
+  if (tab === 'safety')
+    return (
+      <DataTable
+        className="nuclear-table"
+        caption={Lz(
+          L(
+            'Càng xa nguồn, liều càng nhỏ (nguồn điểm)',
+            'Farther away, a smaller dose (point source)',
+          ),
+        )}
+        head={[
+          Lz(L('Khoảng cách (m)', 'Distance (m)')),
+          Lz(L('Liều (đơn vị đã nhập)', 'Dose (the unit typed in)')),
+        ]}
+        rows={[1, 2, 3, 4, 5].map((k) => [n(k * d1), n(doseAt(dose1, d1, k * d1), 4)])}
+      />
+    );
   return (
-    <table className="nuclear-table">
-      <caption>
-        {Lz(L('Bảng 23.2 (SGK): chu kì bán rã', 'Table 23.2 (textbook): half-lives'))}
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">{Lz(L('Đồng vị phóng xạ', 'Isotope'))}</th>
-          <th scope="col">T</th>
-        </tr>
-      </thead>
-      <tbody>
-        {ISOTOPES.map((i) => (
-          <tr key={i.id}>
-            <th scope="row">{`${Lz(i.name)} (${i.symbol}-${i.A})`}</th>
-            <td className="mono">{`${n(i.half_life)} ${Lz(UNIT_NAME[i.unit])}`}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <DataTable
+      className="nuclear-table"
+      caption={Lz(L('Bảng 23.2 (SGK): chu kì bán rã', 'Table 23.2 (textbook): half-lives'))}
+      head={[Lz(L('Đồng vị phóng xạ', 'Isotope')), 'T']}
+      rows={ISOTOPES.map((i) => [
+        `${Lz(i.name)} (${i.symbol}-${i.A})`,
+        `${n(i.half_life)} ${Lz(UNIT_NAME[i.unit])}`,
+      ])}
+    />
   );
 }

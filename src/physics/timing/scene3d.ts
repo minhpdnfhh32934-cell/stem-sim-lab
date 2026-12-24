@@ -39,13 +39,16 @@ function dimension(
   side: -1 | 1,
   [y0, y1]: readonly [number, number],
   text: string | null,
-) {
+): THREE.Object3D[] {
   const color = kit.color('--accent');
   const at = (dx: number, y: number): Vec3 => [x + dx, y, 0.004];
-  addLine(kit, [at(0, y0), at(0, y1)], color);
-  for (const y of [y0, y1]) addLine(kit, [at(-0.012, y), at(0.012, y)], color);
+  const lines = [
+    addLine(kit, [at(0, y0), at(0, y1)], color, 'timing-dimension'),
+    ...[y0, y1].map((y) => addLine(kit, [at(-0.012, y), at(0.012, y)], color)),
+  ];
   if (text)
     kit.label(text, at(0.018 * side, (y0 + y1) / 2), 'value').center.set(side > 0 ? 0 : 1, 0.5);
+  return lines;
 }
 
 export interface GateScene extends Bio3DScene {
@@ -125,7 +128,7 @@ export function buildGateScene(
     // The anchor is the label's left edge: the name stands beside the part, never on it.
     kit.label(text, [x, BENCH + y, 0.02], 'value').center.set(0, 0.5);
   };
-  name(o.texts.magnet, 0.035, arm);
+  name(o.texts.magnet, 0.045, arm);
   name(o.texts.gate, 0.06, yGate);
   // Under the timer: beside it a narrow picture would cut the name off, above it is the gate's.
   kit.label(o.texts.timer, [0.36, BENCH, 0.1], 'value').center.set(0.5, 0);
@@ -232,7 +235,8 @@ export function buildRulerScene(
   });
   const vTag = kit.label('v', [0, 0, 0], 'strong');
   const kv = vectorScale(Math.sqrt(2 * o.g * length), length, 0.25);
-  dimension(kit, 0.08, 1, [CATCH, CATCH + o.d], null);
+  // Read on the ruler, so it falls with it: from the zero to the mark caught.
+  const distance = dimension(kit, 0.08, 1, [CATCH, CATCH + o.d], null);
 
   const times = o.times.map(({ cm, text }) => {
     // On the ruler's numbered side: the catching hand comes from the other one.
@@ -259,6 +263,7 @@ export function buildRulerScene(
     now.fallen = st ? rulerFallen(st, o.d) : 0;
     now.caught = (st?.[PS.landed] ?? 0) > 0.5;
     ruler.position.y = CATCH + length / 2 - now.fallen;
+    for (const part of distance) part.position.y = -now.fallen;
     shadows?.update();
     for (const { at, tag, leader } of times) {
       tag.position.y = CATCH + at - now.fallen;

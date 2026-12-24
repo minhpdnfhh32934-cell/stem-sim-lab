@@ -23,6 +23,9 @@ import type {
 import { IS, inclineInput } from './engine';
 import { accelFor, forces, segments, stopsOnEdge, type InclineInput } from './model';
 
+/** Length of the largest force's arrow, as a share of the slope. */
+const ARROW = 0.25;
+
 const size = (p: InclineInput) => ({ w: 0.08 * p.length, h: 0.05 * p.length });
 
 function blockCenter(p: InclineInput, s: number) {
@@ -37,8 +40,14 @@ export function view(p: Params): WorldBounds {
   const q = inclineInput(p);
   const Lx = q.length * Math.cos(q.theta);
   const Ly = q.length * Math.sin(q.theta);
-  const pad = 0.15 * q.length;
-  return { xMin: -pad, xMax: Lx + pad, yMin: -pad * 0.8, yMax: Ly + pad * 1.6 };
+  // Room for every arrow at both ends of the slope (the longest is ARROW of its length) and its name.
+  const rise = Math.max(Math.cos(q.theta) ** 2, q.F > 0 ? Math.sin(q.theta + q.beta) : 0);
+  return {
+    xMin: -0.15 * q.length,
+    xMax: Lx + (ARROW + 0.03) * q.length,
+    yMin: -ARROW * q.length,
+    yMax: Ly + (0.06 + (ARROW + 0.05) * rise) * q.length,
+  };
 }
 
 const body: BodyDef = {
@@ -70,36 +79,25 @@ export function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const c = opts.colors;
   const S = sym(opts.locale);
   const q = inclineInput(p);
-  const Lx = q.length * Math.cos(q.theta);
-  const Ly = q.length * Math.sin(q.theta);
-  ground(ctx, cam, 0, c);
+  const { w, h } = size(q);
+  // Half a block longer than L at both ends, so that the block rests on it wherever its middle is.
+  const at = (along: number) => ({ x: along * Math.cos(q.theta), y: along * Math.sin(q.theta) });
+  const [foot, top] = [at(-w / 2), at(q.length + w / 2)];
+  ground(ctx, cam, foot.y, c);
   if (q.theta > 1e-6) {
-    polygon(
-      ctx,
-      cam,
-      [
-        { x: 0, y: 0 },
-        { x: Lx, y: 0 },
-        { x: Lx, y: Ly },
-      ],
-      c.panel,
-      c.ground,
-    );
+    polygon(ctx, cam, [foot, { x: top.x, y: foot.y }, top], c.panel, c.ground);
     const r = 0.12 * q.length;
     const arc = [];
     for (let i = 0; i <= 16; i++) {
       const th = (q.theta * i) / 16;
-      arc.push({ x: r * Math.cos(th), y: r * Math.sin(th) });
+      arc.push({ x: foot.x + r * Math.cos(th), y: foot.y + r * Math.sin(th) });
     }
     polyline(ctx, cam, arc, c.muted, 1.2);
-    text(ctx, cam, r * 1.1, 0, `θ = ${fmtQty(opts.locale, q.theta, 'deg', 3)}`, c.muted, 'left', {
-      x: 4,
-      y: -4,
-    });
+    const angle = `θ = ${fmtQty(opts.locale, q.theta, 'deg', 3)}`;
+    text(ctx, cam, foot.x + r * 1.1, foot.y, angle, c.muted, 'left', { x: 4, y: -4 });
   }
   const s = state[IS.s] ?? 0;
   const pos = blockCenter(q, s);
-  const { w, h } = size(q);
   block(
     ctx,
     cam,
@@ -115,23 +113,26 @@ export function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   if (opts.vectors) {
     const f = forces(q);
     const ref = Math.max(q.m * q.g, Math.abs(q.F), 1e-9);
-    const k = vectorScale(ref, q.length, 0.25);
+    const k = vectorScale(ref, q.length, ARROW);
     const ct = Math.cos(q.theta);
     const st = Math.sin(q.theta);
     arrow(ctx, cam, pos.x, pos.y, 0, -q.m * q.g * k, c.force, plain(S.weight));
     if (f.N > 0) arrow(ctx, cam, pos.x, pos.y, -st * f.N * k, ct * f.N * k, c.force, 'N');
     const fr = state[IS.friction] ?? 0;
-    if (Math.abs(fr) > 1e-9)
+    if (Math.abs(fr) > 1e-9) {
+      // From the edge of the block it points away from, close to the slope: never under the block.
+      const edge = at(s + (Math.sign(fr) * w) / 2);
       arrow(
         ctx,
         cam,
-        pos.x,
-        pos.y - 0.3 * h,
+        edge.x - 0.25 * h * st,
+        edge.y + 0.25 * h * ct,
         ct * fr * k,
         st * fr * k,
         c.acceleration,
         plain(S.friction),
       );
+    }
     if (q.F > 0) {
       const ang = q.theta + q.beta;
       arrow(

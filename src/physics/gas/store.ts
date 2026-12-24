@@ -11,6 +11,7 @@ import {
   type Process,
   type Quantity,
 } from './model';
+import { FLIGHT_END } from './molecules';
 
 export const TABS = ['process', 'data', 'molecules'] as const;
 export type Tab = (typeof TABS)[number];
@@ -42,6 +43,8 @@ export interface GasLessonState {
   p: number;
   /** How far the picture has got from state 1 (0) to state 2 (1); never saved. */
   along: number;
+  /** Molecules tab: how long the molecules have been flying (ps); never saved. */
+  flight: number;
 }
 
 /** Opens on the worked example of Bài 11 (tr. 45–46): 100 cm³, 27 °C, 10⁵ Pa → 20 cm³, 39 °C. */
@@ -61,6 +64,7 @@ export const useGasStore = create<GasLessonState>()(() => ({
   T: 273,
   p: 1e5,
   along: 1,
+  flight: 0,
 }));
 
 export const offsetOf = (o: Offset) => (o === 'book' ? K_OFFSET_BOOK : K_OFFSET_EXACT);
@@ -99,6 +103,7 @@ export function setGas(patch: Partial<Record<keyof GasLessonState, unknown>>): v
     p: num(patch.p, 1, 1e9, s.p),
     // New values are shown where they end.
     along: num(patch.along, 0, 1, 1),
+    flight: num(patch.flight, 0, FLIGHT_END, s.flight),
   });
 }
 

@@ -138,8 +138,18 @@ const graphs: GraphDef[] = [
     title: L('Động lượng theo thời gian', 'Momentum over time'),
     yLabel: L('p (kg·m/s)', 'p (kg·m/s)'),
     series: [
-      { id: 'p1', label: L('Xe 1', 'Glider 1'), value: (s, p) => momenta(s, p).p1 },
-      { id: 'p2', label: L('Xe 2', 'Glider 2'), value: (s, p) => momenta(s, p).p2 },
+      {
+        id: 'p1',
+        label: L('Xe 1', 'Glider 1'),
+        color: '--chart-2',
+        value: (s, p) => momenta(s, p).p1,
+      },
+      {
+        id: 'p2',
+        label: L('Xe 2', 'Glider 2'),
+        color: '--chart-5',
+        value: (s, p) => momenta(s, p).p2,
+      },
       {
         id: 'total',
         label: L('Tổng hai xe', 'Both gliders'),
@@ -160,8 +170,8 @@ const graphs: GraphDef[] = [
     title: L('Vận tốc theo thời gian', 'Velocity over time'),
     yLabel: L('v (m/s)', 'v (m/s)'),
     series: [
-      { id: 'v1', label: L('v₁', 'v₁'), value: (s) => gliders(s).v1 },
-      { id: 'v2', label: L('v₂', 'v₂'), value: (s) => gliders(s).v2 },
+      { id: 'v1', label: L('v₁', 'v₁'), color: '--chart-2', value: (s) => gliders(s).v1 },
+      { id: 'v2', label: L('v₂', 'v₂'), color: '--chart-5', value: (s) => gliders(s).v2 },
     ],
   },
 ];

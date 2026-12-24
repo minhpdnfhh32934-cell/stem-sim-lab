@@ -22,8 +22,8 @@ const CAPTION = {
     'The block slides without friction about the equilibrium O, at the displacement x the app computes at time t; the spring stretches with it. Blue arrow: the velocity v; green: the spring force (always towards O). As in the 2D picture, each arrow is scaled to its largest value.',
   ),
   vertical: L(
-    'Vật treo dao động quanh vị trí cân bằng (VTCB), ở li độ x do app tính tại thời điểm t; l₀ là chiều dài tự nhiên của lò xo. Mũi tên cam: trọng lực P; xanh lục: lực đàn hồi của lò xo. Như hình 2D, hai lực vẽ cùng tỉ lệ.',
-    'The hanging block oscillates about the equilibrium, at the displacement x the app computes at time t; l₀ is the spring’s natural length. Orange arrow: the weight; green: the spring force. As in the 2D picture, both forces share one scale.',
+    'Vật treo dao động quanh vị trí cân bằng (VTCB), ở li độ x do app tính tại thời điểm t; l₀ là chiều dài tự nhiên của lò xo. Mũi tên xanh dương: vận tốc v; cam: trọng lực P; xanh lục: lực đàn hồi của lò xo. Như hình 2D, hai lực vẽ cùng tỉ lệ.',
+    'The hanging block oscillates about the equilibrium, at the displacement x the app computes at time t; l₀ is the spring’s natural length. Blue arrow: the velocity v; orange: the weight; green: the spring force. As in the 2D picture, both forces share one scale.',
   ),
 };
 

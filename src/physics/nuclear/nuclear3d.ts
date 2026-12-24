@@ -15,7 +15,9 @@ export type Vec3 = [number, number, number];
 
 /** Share of the ball the nucleons fill (random close packing). */
 const PACKING = 0.64;
-const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+/** 1.3247…, the plastic number: steps of 1/g and 1/g² fill a square evenly (the R₂ sequence). */
+const PLASTIC = 1.324717957244746;
+const part = (x: number) => x - Math.floor(x);
 
 export interface Nucleus3D {
   /** Radius (m) of the model and of one drawn nucleon. */
@@ -31,11 +33,12 @@ export function nucleus3d(Z: number, A: number): Nucleus3D {
   const r = R * Math.cbrt(PACKING / A);
   const reach = Math.max(0, R - r);
   const at = Array.from({ length: A }, (_, i): Vec3 => {
-    // Points spread evenly through the ball: radius by volume, direction on a golden spiral.
-    const rho = A === 1 ? 0 : reach * Math.cbrt((i + 0.5) / A);
+    // Points spread evenly through the ball: height by order, distance (by volume) and turn by the
+    // R₂ sequence. The distance must not follow the height, or the ball comes out lopsided.
+    const rho = A === 1 ? 0 : reach * Math.cbrt(part(0.5 + i / PLASTIC));
     const y = 1 - (2 * (i + 0.5)) / A;
     const s = Math.sqrt(Math.max(0, 1 - y * y));
-    const phi = i * GOLDEN;
+    const phi = 2 * Math.PI * part(0.5 + i / PLASTIC ** 2);
     return [rho * s * Math.cos(phi), rho * y, rho * s * Math.sin(phi)];
   });
   // Exactly Z protons, mixed through the nucleus: a seeded shuffle (Fisher–Yates), the same

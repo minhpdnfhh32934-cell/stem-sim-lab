@@ -51,6 +51,31 @@ export function circuitInput(p: Params): Circuit {
   };
 }
 
+/** A run turns R₁ through its whole range and back in this many seconds. */
+export const TURN_SECONDS = 10;
+
+/** The range R₁ is turned through (Ω): past r, where the external power is largest (R_N = r). */
+export function turnRange(p: Params): [number, number] {
+  const c = circuitInput(p);
+  return [Math.min(0.5, c.R[0]), Math.max(2 * c.R[0], 4 * c.r)];
+}
+
+/**
+ * R₁ (Ω) at time t of a run: from the learner's value down to the least, up to the largest and
+ * back, at a constant rate, so a finished run shows the learner's circuit again.
+ */
+export function turnedR1(p: Params, t: number): number {
+  const R1 = circuitInput(p).R[0];
+  if (t <= 0 || t >= TURN_SECONDS) return R1;
+  const [lo, hi] = turnRange(p);
+  const down = R1 - (2 * (hi - lo) * t) / TURN_SECONDS;
+  const up = down < lo ? 2 * lo - down : down;
+  return up > hi ? 2 * hi - up : up;
+}
+
+/** The circuit with R₁ at another value. */
+export const withR1 = (c: Circuit, R1: number): Circuit => ({ ...c, R: [R1, c.R[1], c.R[2]] });
+
 export const resistorCount = (c: Circuit): 1 | 2 | 3 => RESISTORS[c.layout] ?? 2;
 
 export interface Part {

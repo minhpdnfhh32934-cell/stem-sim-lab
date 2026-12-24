@@ -407,8 +407,14 @@ function graphs(): GraphDef[] {
           label: L('y₂ (sóng phản xạ)', 'y₂ (reflected)'),
           value: (s) => s[SW.y2] ?? 0,
           dash: DOT,
+          color: '--chart-3',
         },
-        { id: 'y', label: L('y = y₁ + y₂', 'y = y₁ + y₂'), value: (s) => s[SW.y] ?? 0 },
+        {
+          id: 'y',
+          label: L('y = y₁ + y₂', 'y = y₁ + y₂'),
+          value: (s) => s[SW.y] ?? 0,
+          color: '--chart-5',
+        },
       ],
     },
   ];

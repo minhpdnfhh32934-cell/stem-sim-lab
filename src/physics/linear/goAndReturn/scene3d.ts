@@ -6,6 +6,8 @@ import { CARRIER_DIMENSIONS } from '@/physics/view3d/carrierDimensions';
 import {
   carrierBounds,
   carrierFloor,
+  carrierMat,
+  paintCarrier,
   type CarrierSceneOptions,
 } from '@/physics/view3d/carrierScene';
 import { Parts } from '@/physics/view3d/props';
@@ -19,9 +21,10 @@ const ARROW_Z = 0.5;
 
 export function buildGoAndReturnScene(kit: SceneKit, options: CarrierSceneOptions): Bio3DScene {
   const model = goAndReturnInput(options.params);
-  const xMin = Math.min(0, model.L1 - model.L2) - 0.8;
-  const xMax = model.L1 + 0.8;
+  const xMin = Math.min(0, model.L1 - model.L2) - 0.7;
+  const xMax = model.L1 + 0.7;
   carrierFloor(kit, options.place, xMin, xMax, 2.2);
+  carrierMat(kit, xMin, xMax, CONE_Z - 0.2, 0.95);
 
   const tape = surface(kit, 'ruler');
   const floor = new Parts(kit, kit.scene);
@@ -45,6 +48,8 @@ export function buildGoAndReturnScene(kit: SceneKit, options: CarrierSceneOption
   });
   cones.instanceMatrix.needsUpdate = true;
   const end = model.L1 - model.L2;
+  // Beside another cone its name has a row of its own.
+  const crowded = Math.min(Math.abs(end), model.L2) < 0.9;
   for (const [id, x] of [
     ['start', 0],
     ['turn', model.L1],
@@ -52,10 +57,9 @@ export function buildGoAndReturnScene(kit: SceneKit, options: CarrierSceneOption
   ] as const) {
     // Back at the start, or never backed up: the mark already has its name.
     if (id === 'end' && (Math.abs(end) < 0.05 || model.L2 < 0.05)) continue;
-    // The end cone may stand 10 cm from another: its name has a row of its own.
     const label = kit.label(
       options.formatDistance(x),
-      [x, 0.02, id === 'end' ? 1.6 : 0.78],
+      [x, 0.02, id === 'end' && crowded ? 1.2 : 0.78],
       'value',
     );
     label.name = `go-return-${id}-label`;
@@ -63,9 +67,9 @@ export function buildGoAndReturnScene(kit: SceneKit, options: CarrierSceneOption
 
   const carrier = makeCarrier(kit, {
     name: 'go-return-carrier',
-    stripe: 'accent',
     load: true,
   });
+  paintCarrier(kit, carrier, '--chart-2');
   const displacement = addMovingArrow(kit, {
     radius: 0.018,
     color: kit.color('--chart-1'),
@@ -77,7 +81,7 @@ export function buildGoAndReturnScene(kit: SceneKit, options: CarrierSceneOption
 
   return {
     kit,
-    bounds: carrierBounds(xMin, xMax, 1.65),
+    bounds: carrierBounds(xMin, xMax, 0.5),
     setTime(time) {
       const read = options.read();
       const x = read?.[0] ?? goAndReturnState(options.params, time).x;

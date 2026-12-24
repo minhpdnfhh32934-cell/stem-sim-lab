@@ -7,7 +7,7 @@ import { SRC, sgk10 } from '../common/sources';
 import { numericStop } from '../common/stop';
 import { SYM, both, plain, sym } from '../common/symbols';
 import { fmtQty, texNum, texQty } from '../common/tex';
-import { arrow, circle, ground, text, vectorScale } from '../render/draw';
+import { arrow, circle, text, vectorScale } from '../render/draw';
 import type {
   Answer,
   BodyDef,
@@ -154,11 +154,27 @@ const ball = (k: 0 | 1): BodyDef => ({
   },
 });
 
+/**
+ * How far (m) above its ball a velocity arrow starts: clear of the ball's number and never on the
+ * other ball's arrow. Below ball 1, above ball 2 (the side each is pushed to when b ≥ 0).
+ */
+export function arrowRow(q: CollisionInput, i: 0 | 1, scale: number): number {
+  const side = (i ? 1 : -1) * (q.b < 0 ? -1 : 1);
+  return side * (Math.max(i ? q.r2 : q.r1, 5 / scale) + 10 / scale);
+}
+
+/** "p = 5 kg·m/s   W_đ = 9,5 J" of the two balls; p by its components when they move in 2D. */
+function totals(locale: Locale, q: CollisionInput, v1: V2, v2: V2, pair: boolean): string {
+  const px = fmtQty(locale, q.m1 * v1.x + q.m2 * v2.x, 'kg*m/s');
+  const py = fmtQty(locale, q.m1 * v1.y + q.m2 * v2.y, 'kg*m/s', 3);
+  const K = fmtQty(locale, kinetic(q.m1, v1) + kinetic(q.m2, v2), 'J');
+  return `p = ${pair ? `(${px}; ${py})` : px}   ${plain(sym(locale).kinetic)} = ${K}`;
+}
+
 function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const c = opts.colors;
   const q = collisionInput(p);
   const vis = cam.visible();
-  ground(ctx, cam, vis.yMin + 0.04 * (vis.yMax - vis.yMin), c);
   const vref = Math.max(Math.abs(q.v1), Math.abs(q.v2), 0.1);
   const k = vectorScale(vref, vis.xMax - vis.xMin, 0.12);
   ([0, 1] as const).forEach((i) => {
@@ -173,7 +189,7 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
         ctx,
         cam,
         x,
-        y,
+        y + arrowRow(q, i, cam.scale),
         (state[4 * i + 2] ?? 0) * k,
         (state[4 * i + 3] ?? 0) * k,
         c.velocity,
@@ -181,20 +197,30 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       );
     }
   });
-  const P = q.m1 * (state[CS.vx1] ?? 0) + q.m2 * (state[CS.vx2] ?? 0);
-  const Py = q.m1 * (state[CS.vy1] ?? 0) + q.m2 * (state[CS.vy2] ?? 0);
-  const K =
-    0.5 * q.m1 * ((state[CS.vx1] ?? 0) ** 2 + (state[CS.vy1] ?? 0) ** 2) +
-    0.5 * q.m2 * ((state[CS.vx2] ?? 0) ** 2 + (state[CS.vy2] ?? 0) ** 2);
-  text(
-    ctx,
-    cam,
-    vis.xMin,
-    vis.yMax,
-    `p = (${fmtQty(opts.locale, P, 'kg*m/s', 4)}; ${fmtQty(opts.locale, Py, 'kg*m/s', 3)})   ${plain(sym(opts.locale).kinetic)} = ${fmtQty(opts.locale, K, 'J', 4)}`,
-    c.muted,
-    'left',
-    { x: 60, y: 20 },
+  const { locale, intervened } = opts;
+  const vi = locale === 'vi';
+  const total = (v1: V2, v2: V2) => totals(locale, q, v1, v2, q.twoD || intervened);
+  const rows = [
+    total(
+      { x: state[CS.vx1] ?? 0, y: state[CS.vy1] ?? 0 },
+      { x: state[CS.vx2] ?? 0, y: state[CS.vy2] ?? 0 },
+    ),
+  ];
+  // On a rough table p and the energy above fall all the time: the collision itself is told apart.
+  if (slideDecel(q) > 0) {
+    const mu = `${plain(sym(locale).muKinetic)} = ${fmtQty(locale, q.mu, '1')}`;
+    rows.push(vi ? `Có ma sát với mặt bàn: ${mu}` : `Friction with the table: ${mu}`);
+    const o = outcome(q);
+    if (o.approaching && !intervened) {
+      rows.push(`${vi ? 'Ngay trước va chạm' : 'Just before the hit'}: ${total(o.v1, o.v2)}`);
+      if ((state[CS.count] ?? 0) > 0)
+        rows.push(
+          `${vi ? 'Ngay sau va chạm' : 'Just after the hit'}: ${total(o.after.v1, o.after.v2)}`,
+        );
+    }
+  }
+  rows.forEach((row, i) =>
+    text(ctx, cam, vis.xMin, vis.yMax, row, c.muted, 'left', { x: 60, y: 20 + 18 * i }),
   );
 }
 
@@ -204,8 +230,8 @@ const graphs: GraphDef[] = [
     title: L('Vận tốc theo phương x', 'x-velocities'),
     yLabel: L('vₓ (m/s)', 'vₓ (m/s)'),
     series: [
-      { id: 'v1x', label: L('v₁ₓ', 'v₁ₓ'), value: (s) => s[CS.vx1] ?? 0 },
-      { id: 'v2x', label: L('v₂ₓ', 'v₂ₓ'), value: (s) => s[CS.vx2] ?? 0 },
+      { id: 'v1x', label: L('v₁ₓ', 'v₁ₓ'), value: (s) => s[CS.vx1] ?? 0, color: '--chart-2' },
+      { id: 'v2x', label: L('v₂ₓ', 'v₂ₓ'), value: (s) => s[CS.vx2] ?? 0, color: '--chart-5' },
     ],
   },
   {
@@ -373,6 +399,12 @@ function solve(p: Params, locale: Locale): Solution {
     },
     { id: 'ke_before', label: L('Động năng trước', 'Kinetic energy before'), value: K0, unit: 'J' },
     { id: 'ke_after', label: L('Động năng sau', 'Kinetic energy after'), value: K1, unit: 'J' },
+    {
+      id: 'ke_lost',
+      label: L('Động năng mất đi trong va chạm', 'Kinetic energy lost in the collision'),
+      value: 0 - dK,
+      unit: 'J',
+    },
   );
   const a = slideDecel(q);
   if (a > 0) {
@@ -607,12 +639,14 @@ export const collisions: PhysicsScene = {
     v2: -1,
     e: 1,
     b: 0.4,
-    mu: 0.2,
+    mu: 0,
     r1: 0.12,
     r2: 0.1,
     gap: 1.2,
   },
   engineParams: (p) => ({ ...p, tEnd: timeline(collisionInput(p)).tEnd }),
+  // The disks approach for about 1.2 s on screen: the collision, 0.3 s after the start, can be watched.
+  suggestedSpeed: (p) => Math.min(1, (timeline(collisionInput(p)).tc ?? 1.2) / 1.2),
   scienceCard: card,
   solve,
   graphs,

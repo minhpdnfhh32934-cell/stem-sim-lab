@@ -8,7 +8,8 @@ const LANE_A = 0.43;
 const LANE_B = -0.43;
 
 export function catchUpBounds(params: Params): WorldBounds {
-  return { ...catchUpSpan(catchUpInput(params)), yMin: -1.2, yMax: 1.05 };
+  // The room above keeps the name of the lane's end under the 3D / 2D switch.
+  return { ...catchUpSpan(catchUpInput(params)), yMin: -1.2, yMax: 1.6 };
 }
 
 function robot(
@@ -60,7 +61,7 @@ export function drawCatchUp(dc: DrawContext): void {
   line(ctx, cam, LANE_LENGTH, LANE_B, LANE_LENGTH, 0.9, colors.text, 1.5);
   text(ctx, cam, 0, 0.95, '0 m', colors.muted, 'center');
   text(ctx, cam, LANE_LENGTH, 0.95, `${LANE_LENGTH} m`, colors.muted, 'center');
-  robot(dc, xA, LANE_A, 'A', colors.accent);
+  robot(dc, xA, LANE_A, 'A', colors.body);
   robot(dc, xB, LANE_B, 'B', colors.bodyAlt);
   if (opts.vectors)
     for (const [front, speed, lane] of [
@@ -89,9 +90,10 @@ export function drawCatchUp(dc: DrawContext): void {
     ctx,
     cam,
     (left + right) / 2,
-    bracketY - 0.28,
+    bracketY,
     `Δx = ${fmtQty(opts.locale, right - left, 'm')}`,
     colors.accent,
     'center',
+    { x: 0, y: 24 },
   );
 }

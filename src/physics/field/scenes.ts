@@ -19,9 +19,17 @@ import type {
   Solution,
   SolutionStep,
 } from '../types';
-import { chargeRadius, drawField, fieldView, linesFor } from './draw';
-import { FE } from './engine';
-import { MODE, fieldAtPoint, fieldSetup, forceOn, plateField, potentialAt } from './model';
+import { chargeRadius, drawField, linesFor } from './draw';
+import {
+  MODE,
+  fieldAtPoint,
+  fieldSetup,
+  fieldView,
+  forceOn,
+  plateField,
+  potentialAt,
+} from './model';
+import { FE, probeNow, probePath } from './probe';
 
 const SUB = ['₁', '₂', '₃'];
 /** k = 1/(4πε₀) written as SGK does, "8,988·10⁹ N·m²/C²" (not "8.988.000.000"). */
@@ -82,7 +90,7 @@ function validate(p: Params): LocalizedText[] {
 const probe: BodyDef = {
   id: 'probe',
   label: L('Điểm M', 'Point M'),
-  position: (_s, p) => (points(p) ? fieldSetup(p).probe : { x: 0, y: 0 }),
+  position: (s, p) => probeNow(probePath(p), s),
   radius: (p) => chargeRadius(p),
   draggable: false,
   properties: (s, p) => [
@@ -106,16 +114,27 @@ const probe: BodyDef = {
 const graphs: GraphDef[] = [
   {
     id: 'field',
-    title: L(
-      'Điện trường tại M (không đổi theo thời gian: điện trường tĩnh)',
-      'Field at M (constant in time: electrostatics)',
-    ),
+    title: L('Điện trường tại M khi M di chuyển', 'Field at M while M moves'),
     yLabel: L('E (V/m)', 'E (V/m)'),
     series: [
-      { id: 'e', label: L('E', 'E'), value: (s) => s[FE.e] ?? 0 },
+      { id: 'e', label: L('E', 'E'), value: (s) => s[FE.e] ?? 0, color: '--chart-3' },
       { id: 'ex', label: L('Eₓ', 'Eₓ'), value: (s) => s[FE.ex] ?? 0, dash: DASH },
       { id: 'ey', label: L('E_y', 'E_y'), value: (s) => s[FE.ey] ?? 0 },
     ],
+  },
+  {
+    id: 'along',
+    title: L('E theo quãng M đã dời', 'E against how far M has moved'),
+    yLabel: L('E (V/m)', 'E (V/m)'),
+    series: [{ id: 'e', label: L('E', 'E'), value: (s) => s[FE.e] ?? 0, color: '--chart-3' }],
+    x: {
+      label: L('Quãng M đã dời (m)', 'Distance M has moved (m)'),
+      value: (s, p) => {
+        const { from } = probePath(p);
+        const at = probeNow(probePath(p), s);
+        return Math.hypot(at.x - from.x, at.y - from.y);
+      },
+    },
   },
 ];
 
@@ -278,10 +297,15 @@ function card(p: Params): ScienceCardData {
     title: lines
       ? L('Điện trường của điện tích điểm', 'Electric field of point charges')
       : L('Điện trường đều giữa hai bản phẳng', 'Uniform field between parallel plates'),
-    model: L(
-      'Điện tích điểm đứng yên trong chân không hoặc không khí; điện trường của nhiều điện tích là tổng vectơ (nguyên lí chồng chất). Tụ điện phẳng lí tưởng: điện trường đều giữa hai bản.',
-      'Point charges at rest in vacuum or air; the field of several charges is the vector sum (superposition). Ideal parallel-plate capacitor: a uniform field between the plates.',
-    ),
+    model: lines
+      ? L(
+          'Điện tích điểm đứng yên trong chân không hoặc không khí; điện trường của nhiều điện tích là tổng vectơ (nguyên lí chồng chất).',
+          'Point charges at rest in vacuum or air; the field of several charges is the vector sum (superposition).',
+        )
+      : L(
+          'Tụ điện phẳng lí tưởng trong chân không hoặc không khí: điện trường đều giữa hai bản, hướng từ bản dương sang bản âm.',
+          'Ideal parallel-plate capacitor in vacuum or air: a uniform field between the plates, from the positive plate to the negative one.',
+        ),
     equations: [
       {
         tex: 'F = k\\frac{|q_1 q_2|}{r^2},\\quad k = \\frac{1}{4\\pi\\varepsilon_0}',
@@ -324,6 +348,10 @@ function card(p: Params): ScienceCardData {
             'Tụ phẳng lí tưởng: E đều giữa hai bản, bằng 0 bên ngoài; bỏ qua hiệu ứng mép (độ dài bản trên hình chỉ để minh họa).',
             'Ideal capacitor: E uniform between the plates and 0 outside; edge effects are ignored (the drawn plate length is only illustrative).',
           ),
+      L(
+        'Khi chạy, điểm M đi đều theo đường nét chấm rồi trở về chỗ bạn đặt, trong 10 s; điện tích và điện trường đứng yên. M chỉ là điểm đo, không phải một điện tích bị điện trường đẩy. Lời giải dùng vị trí M bạn đặt.',
+        'During a run point M goes evenly along the dotted path and back to where you put it, in 10 s; the charges and their field stand still. M is only a point of measurement, not a charge pushed by the field. The solution uses the place you gave M.',
+      ),
       L(
         'Không kéo được gì: điện tích và điểm M chỉnh bằng thanh trượt.',
         'Nothing can be dragged: charges and point M move with their sliders.',
@@ -389,7 +417,8 @@ export const electricField: PhysicsScene = {
   id: 'electricField',
   engineId: 'phys.field',
   view3d: lazy(() => import('./Field3DView')),
-  title: L('Điện trường của điện tích điểm', 'Electric field of point charges'),
+  // Neutral: the lesson also has the parallel-plate capacitor (its card names the one chosen).
+  title: L('Điện trường', 'Electric field'),
   // `when` keeps only the ones the chosen mode and number of charges use. q₁ sits at the origin
   // and q₂ on the x-axis (any two points can be placed so). One charge: M on the x-axis (x_M only).
   // Two or three: M needs both coordinates, written as numbers in the problem; otherwise the

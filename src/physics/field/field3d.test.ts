@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import type { Params } from '../types';
 import { linesFor } from './draw';
-import { FE, FieldEngine } from './engine';
-import { COPIES, chargeAxis, field3d, turn, type Vec3 } from './field3d';
+import { FieldEngine } from './engine';
+import * as THREE from 'three';
+import { COPIES, chargeAxis, fading, field3d, turn, type Vec3 } from './field3d';
 import { MODE, fieldSetup } from './model';
 import { electricField } from './scenes';
-import { buildFieldScene } from './scene3d';
+import { buildFieldScene, segments, tagSpots } from './scene3d';
+import { FE } from './probe';
 
 const base: Params = { ...electricField.defaults };
 const texts = { charges: ['q₁', 'q₂', 'q₃'], M: 'M', E: 'E', nul: 'E = 0' };
@@ -97,11 +99,62 @@ describe('electric field 3D binding', () => {
   });
 });
 
+describe('field lines never seem to end in empty space', () => {
+  it('a line cut at the edge of the traced region fades out; one between charges does not', () => {
+    const { lines } = field3d(base);
+    const open = lines.filter((l) => l.open);
+    const closed = lines.filter((l) => !l.open);
+    expect(open.length).toBeGreaterThan(0);
+    expect(closed.length).toBeGreaterThan(0);
+    for (const l of open) {
+      const f = fading(l);
+      expect(f[0]).toBe(0);
+      expect(f.at(-1)).toBe(1);
+      f.slice(1).forEach((v, i) => {
+        expect(v).toBeGreaterThanOrEqual(f[i] ?? 0);
+      });
+    }
+    for (const l of closed) expect(fading(l).every((v) => v === 0)).toBe(true);
+    const [ink, ground] = [new THREE.Color('#5a6477'), new THREE.Color('#fbfcfe')];
+    const one = open.slice(0, 1);
+    const { positions, colors } = segments(one, ink, ground);
+    expect(colors).toHaveLength(positions.length);
+    expect(Array.from(positions.slice(-3))).toEqual(
+      (one[0]?.points.at(-1) ?? []).map((v) => Math.fround(v)),
+    );
+    expect(colors.at(-1)).toBeCloseTo(ground.b, 6);
+    expect(colors[0]).toBeCloseTo(ink.r, 6);
+  });
+});
+
+describe('names of M and E', () => {
+  it('stand clear of the arrow’s line and of each other, however short the arrow', () => {
+    for (const [ex, ey] of [
+      [60, 0],
+      [-60, 0],
+      [0, 60],
+      [0, -60],
+      [12, 0],
+      [30, 30],
+      [0, 0],
+    ] as const) {
+      const { M, E } = tagSpots([0, 0], [ex, ey], 18);
+      const len = Math.hypot(ex, ey) || 1;
+      for (const t of [M, E])
+        expect(Math.abs((t[0] * ey - t[1] * ex) / len)).toBeCloseTo(ex || ey ? 18 : 0, 9);
+      // Chips are about 28 px wide and 24 px high.
+      if (ex || ey) expect(Math.abs(M[0] - E[0]) >= 28 || Math.abs(M[1] - E[1]) >= 24).toBe(true);
+      // Below a level arrow, as the charges' names stand above.
+      if (ey === 0) expect(M[1]).toBeLessThan(0);
+    }
+  });
+});
+
 describe('electric field 3D scene', () => {
   it('one arrowhead per line, a ball per charge; frees all', () => {
     const { kit, track, start } = testKit();
     const model = field3d(base);
-    const s = buildFieldScene(kit, { model, texts }).state();
+    const s = buildFieldScene(kit, { model, texts, read: () => null }).state();
     expect(s.lines).toBe(model.lines.length);
     expect(s.arrowheads).toBe(model.lines.length);
     expect(s.charges).toBe(2);
@@ -111,7 +164,11 @@ describe('electric field 3D scene', () => {
 
   it('capacitor scene frees all', () => {
     const { kit, track, start } = testKit();
-    buildFieldScene(kit, { model: field3d({ ...base, mode: MODE.plates }), texts });
+    buildFieldScene(kit, {
+      model: field3d({ ...base, mode: MODE.plates }),
+      texts,
+      read: () => null,
+    });
     expect(kit.scene.getObjectByName('field-uniform')?.children).toHaveLength(9);
     expectAllFreed(kit, track, start);
   });

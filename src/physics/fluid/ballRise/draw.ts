@@ -1,5 +1,6 @@
 import { translate } from '@/app/i18n';
 import {
+  block,
   circle,
   forceArrow,
   ground,
@@ -81,30 +82,23 @@ export function drawBallRise({ ctx, cam, state, p, opts }: DrawContext): void {
     },
   );
 
-  // Plywood timer box beside the tank. Its readout appears only at the surface event.
-  polygon(
-    ctx,
-    cam,
-    [
-      { x: -0.79, y: 0.04 },
-      { x: -0.52, y: 0.04 },
-      { x: -0.52, y: 0.23 },
-      { x: -0.79, y: 0.23 },
-    ],
-    c.carton,
-    c.muted,
-  );
+  // The timer beside the tank, its size in px. Its readout appears only at the surface event.
+  const px = 1 / cam.scale;
   const surfaceTime = travelTime(q);
-  const timer = opts.time >= surfaceTime - 1e-9 ? fmtQty(opts.locale, surfaceTime, 's', 3) : '—';
+  const timer = opts.time >= surfaceTime - 1e-9 ? fmtQty(opts.locale, surfaceTime, 's', 3) : '–';
+  const timerX = -0.42 - 42 * px;
+  line(ctx, cam, timerX, 0, timerX, 20 * px, c.muted, 2.5);
+  block(ctx, cam, timerX, 23 * px, 84 * px, 26 * px, 0, c.panel, c.text);
+  text(ctx, cam, timerX, 23 * px, timer, c.text, 'center', { x: 0, y: 7 }, false);
   text(
     ctx,
     cam,
-    -0.36,
-    0.38,
-    `${translate(opts.locale, 'sim3d.placeCaption.surfaceTime')} = ${timer}`,
+    timerX,
+    36 * px,
+    translate(opts.locale, 'sim3d.placeCaption.surfaceTime'),
     c.text,
-    'right',
-    { x: -4, y: -4 },
+    'center',
+    { x: 0, y: -6 },
   );
 
   // Coloured plastic ball with its seam, drawn at its exact 0.05 m radius.

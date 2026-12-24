@@ -21,7 +21,8 @@ export function addBasketCourt3d(kit: SceneKit): void {
   const poleX = ringX + BASKET_COURT.poleBehindRing;
   const steel = kit.solid(kit.color('--place-steel'), { roughness: 0.35, metalness: 0.65 });
   const support = new Parts(kit, kit.scene);
-  support.rod(steel, 0.09, boardTop + 0.2, [poleX, (boardTop + 0.2) / 2, 0]);
+  const poleTop = boardTop + BASKET_COURT.poleAboveBoard;
+  support.rod(steel, BASKET_COURT.poleRadius, poleTop, [poleX, poleTop / 2, 0]);
   const braceX = poleX - boardX;
   support.rod(
     steel,

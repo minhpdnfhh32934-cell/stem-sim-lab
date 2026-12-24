@@ -8,19 +8,22 @@ import {
   FORCE_ARROW,
   RAMP_CRATE,
   RAMP_LIFT,
-  WORK_BAR,
   drumAxis,
   rampInput,
   rampLayout,
-  rampWorks,
+  workColumn,
 } from './model';
 
 /** Right edge of the deck (m). */
 export const DECK_END = 0.9;
+/** Left of the foot (m): the mark of the height gained, and the handle that moves the foot. */
+export const LIFT_MARK = 0.3;
+export const HANDLE = 0.55;
 
 export function rampView(p: Params): WorldBounds {
   const { foot } = rampLayout(rampInput(p));
-  return { xMin: foot - 0.45, xMax: DECK_END + 0.35, yMin: -0.2, yMax: 2.1 };
+  // The handle on the left; on the right the column of work with its names.
+  return { xMin: foot - HANDLE - 0.25, xMax: WORK_COLUMN.x + 0.7, yMin: -0.2, yMax: 2.1 };
 }
 
 export function drawRampWinch({ ctx, cam, state, p, opts }: DrawContext): void {
@@ -47,14 +50,13 @@ export function drawRampWinch({ ctx, cam, state, p, opts }: DrawContext): void {
     c.wood,
   );
 
-  // The height gained by the centre of the crate, from its first to its last place.
-  const first = crate(0);
-  const last = crate(q.L);
-  const mark = foot - 0.12;
-  line(ctx, cam, mark, first.y, mark, last.y, c.muted, 1.5);
-  line(ctx, cam, mark - 0.05, first.y, first.x, first.y, c.muted, 1, [4, 4]);
-  line(ctx, cam, mark - 0.05, last.y, last.x, last.y, c.muted, 1, [4, 4]);
-  text(ctx, cam, mark, (first.y + last.y) / 2, fmtQty(opts.locale, RAMP_LIFT, 'm', 2), c.text);
+  // The height the crate gains: its rear lower edge goes from the floor to this point of the ramp.
+  const mark = foot - LIFT_MARK;
+  line(ctx, cam, mark, 0, mark, RAMP_LIFT, c.muted, 1.5);
+  line(ctx, cam, mark - 0.05, RAMP_LIFT, foot + q.L * q.cos, RAMP_LIFT, c.muted, 1, [4, 4]);
+  // On its left: the crate and the name of the friction pass on the other side.
+  const lift = `h = ${fmtQty(opts.locale, RAMP_LIFT, 'm', 2)}`;
+  text(ctx, cam, mark, RAMP_LIFT / 2, lift, c.text, 'right', { x: -8, y: 5 });
 
   const axis = drumAxis(q, DRUM_RADIUS);
   line(ctx, cam, axis.x, deck, axis.x, axis.y, c.metal, 6);
@@ -72,37 +74,41 @@ export function drawRampWinch({ ctx, cam, state, p, opts }: DrawContext): void {
   );
   block(ctx, cam, at.x, at.y, RAMP_CRATE, RAMP_CRATE, q.theta, c.wood, c.text);
 
-  const done = rampWorks(q, s);
-  const perJoule = WORK_BAR / (q.m * q.g * RAMP_LIFT);
-  const top = deck - 0.06;
-  for (const bar of WORK_BARS) {
-    const height = Math.abs(done[bar.work]) * perJoule;
-    if (height > 0)
+  const px = 1 / cam.scale;
+  const J = (joules: number) => fmtQty(opts.locale, joules, 'J', 4);
+  if (s > 0) {
+    const column = workColumn(q, s, 16 * px);
+    const [left, right] = [
+      WORK_COLUMN.x - WORK_COLUMN.width / 2,
+      WORK_COLUMN.x + WORK_COLUMN.width / 2,
+    ];
+    const name = (at: number, value: string) => {
+      text(ctx, cam, right, at, value, c.text, 'left', { x: 7, y: 6 });
+    };
+    for (const { work, from, to, joules, nameAt } of column.parts) {
+      if (to <= from) continue;
       polygon(
         ctx,
         cam,
         [
-          { x: bar.x - 0.04, y: top },
-          { x: bar.x + 0.04, y: top },
-          { x: bar.x + 0.04, y: top - height },
-          { x: bar.x - 0.04, y: top - height },
+          { x: left, y: from },
+          { x: right, y: from },
+          { x: right, y: to },
+          { x: left, y: to },
         ],
-        bar.work === 'useful' ? c.velocity : c.acceleration,
+        work === 'useful' ? c.velocity : c.acceleration,
       );
-    const beside = bar.work === 'friction';
-    text(
-      ctx,
-      cam,
-      bar.x + (beside ? 0.06 : 0.04),
-      deck - BAR_NAMES[bar.work],
-      bar.name[opts.locale],
-      c.text,
-      beside ? 'left' : 'right',
-      { x: beside ? 4 : 0, y: 0 },
-    );
+      name(nameAt, `${WORK_NAMES[work][opts.locale]} ${J(joules)}`);
+    }
+    name(column.pull.nameAt, `${plain(S.workPull)} = ${J(column.pull.joules)}`);
   }
 
-  circle(ctx, cam, foot, 0, 0.05, c.accent, c.text, 7);
+  // The handle that sets the ramp's length: beside the foot, where no force is drawn.
+  const grip = foot - HANDLE;
+  for (const side of [-1, 1]) arrow(ctx, cam, grip + 9 * side * px, 0, 18 * side * px, 0, c.accent);
+  circle(ctx, cam, grip, 0, 0.05, c.accent, c.text, 7);
+  const how = opts.locale === 'vi' ? 'kéo để đổi độ dài dốc' : 'drag to change the ramp length';
+  text(ctx, cam, grip, 0, how, c.muted, 'left', { x: -27, y: 30 });
   if (!opts.vectors) return;
   const perNewton = FORCE_ARROW / (q.m * q.g);
   const pull = q.F * perNewton;
@@ -113,13 +119,12 @@ export function drawRampWinch({ ctx, cam, state, p, opts }: DrawContext): void {
     arrow(ctx, cam, rub.x, rub.y, -drag * q.cos, -drag * q.sin, c.acceleration, plain(S.friction));
 }
 
-/** Two bars hanging from the deck: the work done so far, split in two. Same places in 3D. */
-export const WORK_BARS = [
-  { work: 'useful', x: 0.14, name: { vi: 'có ích', en: 'useful' } },
-  { work: 'friction', x: 0.42, name: { vi: 'ma sát', en: 'friction' } },
-] as const;
-/** Names of the bars, below the deck's top (m): one under its bar, one beside it. */
-export const BAR_NAMES = { useful: WORK_BAR + 0.15, friction: 0.2 } as const;
+/** Where the column of work stands on the floor, right of the deck (m), and its names. Same in 3D. */
+export const WORK_COLUMN = { x: DECK_END + 0.4, width: 0.22 } as const;
+export const WORK_NAMES = {
+  useful: { vi: 'có ích', en: 'useful' },
+  friction: { vi: 'ma sát', en: 'friction' },
+} as const;
 
 /** Friction acts where the crate touches the board; drawn a little above it, to be seen. */
 export function frictionFoot(q: { sin: number; cos: number }, at: { x: number; y: number }) {

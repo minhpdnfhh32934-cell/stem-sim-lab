@@ -87,11 +87,11 @@ export function buildCircularScene(
     string.set(1, x, y, z);
     string.commit();
     vArrow.set(x, y, z, vx * kv, 0, vz * kv);
-    // Labels just beyond the arrow tips, v a little above the plane and a_ht a little below, so
-    // that neither covers the body when it is on the far side.
+    // v's name just beyond its tip, a little above the plane; a_ht's beside its tip, on the side
+    // away from v: on the radius it would cover the arrow's head.
     vTag.position.set(x + vx * kv * 1.3, 0.05 * r, z + vz * kv * 1.3);
     aArrow.set(x, y, z, ax * ka, 0, az * ka);
-    aTag.position.set(x + ax * ka * 1.2, -0.1 * r, z + az * ka * 1.2);
+    aTag.position.set(x + ax * ka - vx * kv * 0.7, 0, z + az * ka - vz * kv * 0.7);
   };
   place();
 

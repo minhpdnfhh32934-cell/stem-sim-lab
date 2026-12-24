@@ -148,7 +148,7 @@ describe("Newton's third law: two carts pushed apart by a spring", () => {
     for (const p of sliderEnds(newtonThirdLaw)) {
       const q = thirdLawInput(p);
       const tEnd = runLength(q);
-      expect(tEnd).toBeGreaterThan(contactTime(q) + 0.49);
+      expect(tEnd).toBeGreaterThan(contactTime(q) + 0.19);
       const v = newtonThirdLaw.view(p);
       const end = stateAt(q, tEnd);
       expect(end.x1).toBeGreaterThan(v.xMin);

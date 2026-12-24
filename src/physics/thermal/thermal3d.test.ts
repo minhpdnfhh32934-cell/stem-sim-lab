@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { heatingPlan, stateAt, totalTime } from './model';
-import { buildThermalScene } from './scene3d';
+import { BOX_H, BOX_W, R, buildThermalScene } from './scene3d';
 import { COUNT, phasesAt } from './thermal3d';
 
 // The book's question 2, p. 24: 2 kg of copper from 30 °C, 20 000 W, 50 %.
@@ -41,6 +41,43 @@ describe('heat and phase 3D binding', () => {
 });
 
 describe('heat and phase 3D scene', () => {
+  it('the solid visibly jiggles harder as it warms; every particle stays in the container', () => {
+    const { kit } = testKit();
+    for (const stages of [copper, ice]) {
+      const scene = buildThermalScene(kit, { stages, texts: { t: () => '' } });
+      const parts = kit.scene.getObjectByName('th-parts') as THREE.InstancedMesh;
+      parts.name = 'th-done';
+      const m = new THREE.Matrix4();
+      const at = new THREE.Vector3();
+      /** Over 2 s of jiggling at τ: how far the last particle (a solid's) swings along x. */
+      const swing = (tau: number) => {
+        scene.setTime?.(tau);
+        let [lo, hi] = [Infinity, -Infinity];
+        for (let i = 0; i < 100; i++) {
+          scene.tick?.(1 / 50);
+          for (let k = 0; k < COUNT; k++) {
+            parts.getMatrixAt(k, m);
+            at.setFromMatrixPosition(m);
+            expect(Math.max(Math.abs(at.x), Math.abs(at.z)) + R).toBeLessThan(BOX_W / 2 + 1e-6);
+            expect(at.y - R).toBeGreaterThan(-1e-6);
+            expect(at.y + R).toBeLessThan(BOX_H + 1e-6);
+          }
+          [lo, hi] = [Math.min(lo, at.x), Math.max(hi, at.x)];
+        }
+        return hi - lo;
+      };
+      const melt = stages.find((s) => s.kind === 'melt');
+      if (!melt) throw new Error('no melting');
+      const cold = swing(0);
+      const hot = swing(melt.start);
+      expect(hot).toBeGreaterThan(cold);
+      // Copper, 30 °C → 1 084 °C: over four times as far, and still less than the spacing 0,32.
+      if (stages === copper) expect(hot).toBeGreaterThan(4 * cold);
+      expect(hot).toBeLessThan(0.32);
+      swing(totalTime(stages));
+    }
+  });
+
   it('setTime recounts the states from the model; frees all', () => {
     const { kit, track, start } = testKit();
     const scene = buildThermalScene(kit, { stages: ice, texts: { t: (p) => String(p.t) } });

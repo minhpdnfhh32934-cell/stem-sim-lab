@@ -3,7 +3,7 @@ import { pickTex } from '@/core/data/dataset';
 import { createEngine, registeredEngines } from '@/core/sim/engine';
 import { CHALLENGES } from '@/learn/challenges';
 import { graphDataWithGuides } from '@/app/sim/data';
-import { basketDopriAnalysis, basketLanding } from '@/physics/projectile/basketPhysics';
+import { basketDopriAnalysis, basketRun } from '@/physics/projectile/basketPhysics';
 import { PS } from '@/physics/projectile/engine';
 import { compareCheck } from './tolerance';
 import '@/workers/engines';
@@ -107,24 +107,26 @@ describe('physics registry', () => {
         if (v0 === undefined || angle === undefined || h0 === undefined || g === undefined)
           throw new Error(`${id} is missing projectile input`);
         const shot = { v0, angle, h0, g };
-        const landing = basketLanding(shot);
-        const { crossing } = basketDopriAnalysis(shot);
+        const dragScale = id === 'basketShotDrag' ? 1 : 0;
+        const { end } = basketRun(shot, dragScale);
+        const { crossing } = basketDopriAnalysis(shot, dragScale);
         const engine = await createEngine(scene.engineId);
         engine.reset(scene.engineParams?.(params) ?? params);
-        for (let i = 0; i < Math.ceil((landing.t + engine.dt) / engine.dt); i++) {
+        for (let i = 0; i < Math.ceil((end.t + engine.dt) / engine.dt); i++) {
           if (engine.finished?.()) break;
           engine.step();
         }
-        expect(engine.finished?.() ?? false, `${id} ground event`).toBe(true);
-        expect(compareCheck(landing.t, engine.time()).agrees, `${id} ground event time`).toBe(true);
+        expect(engine.finished?.() ?? false, `${id} end of the run`).toBe(true);
+        expect(compareCheck(end.t, engine.time()).agrees, `${id} end time`).toBe(true);
         const state = new Float64Array(engine.stateSize);
         engine.readState(state);
-        expect(
-          compareCheck(landing.x, state[PS.x] ?? Number.NaN).agrees,
-          `${id} ground position`,
-        ).toBe(true);
-        expect(state[PS.y], `${id} ground position`).toBe(0);
-        expect(state[PS.landed], `${id} ground state`).toBe(1);
+        expect(compareCheck(end.x, state[PS.x] ?? Number.NaN).agrees, `${id} end position`).toBe(
+          true,
+        );
+        expect(compareCheck(end.y, state[PS.y] ?? Number.NaN).agrees, `${id} end height`).toBe(
+          true,
+        );
+        expect(state[PS.landed], `${id} end state`).toBe(1);
         const replay = await createEngine(scene.engineId);
         replay.reset(scene.engineParams?.(params) ?? params);
         replay.writeState(state, engine.time());

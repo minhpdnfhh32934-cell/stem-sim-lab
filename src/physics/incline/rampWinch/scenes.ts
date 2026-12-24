@@ -8,7 +8,7 @@ import { SYM, both, sym } from '../../common/symbols';
 import { texNum, texQty } from '../../common/tex';
 import type { BodyDef, GraphDef, ParamDef, Params, PhysicsScene, Solution } from '../../types';
 import { IS } from '../engine';
-import { drawRampWinch, rampView } from './draw';
+import { HANDLE, drawRampWinch, rampView } from './draw';
 import {
   RAMP_CRATE,
   RAMP_LIFT,
@@ -105,10 +105,10 @@ const crate: BodyDef = {
 const foot: BodyDef = {
   id: 'foot',
   label: L('Chân dốc', 'Foot of the ramp'),
-  position: (_s, p) => ({ x: rampLayout(rampInput(p)).foot, y: 0 }),
+  position: (_s, p) => ({ x: rampLayout(rampInput(p)).foot - HANDLE, y: 0 }),
   radius: () => 0.15,
   draggable: true,
-  dragTo: (x) => ({ L: rampLengthAt(x) }),
+  dragTo: (x) => ({ L: rampLengthAt(x + HANDLE) }),
   properties: (_s, p) => {
     const q = rampInput(p);
     return [
@@ -126,9 +126,24 @@ const graphs: GraphDef[] = [
     title: L('Công theo thời gian', 'Work over time'),
     yLabel: L('A (J)', 'W (J)'),
     series: [
-      { id: 'pull', label: L('Lực kéo', 'Pull'), value: (s, p) => works(s, p).pull },
-      { id: 'useful', label: L('Phần có ích', 'Useful part'), value: (s, p) => works(s, p).useful },
-      { id: 'friction', label: L('Lực ma sát', 'Friction'), value: (s, p) => works(s, p).friction },
+      {
+        id: 'pull',
+        label: L('Lực kéo', 'Pull'),
+        color: '--chart-3',
+        value: (s, p) => works(s, p).pull,
+      },
+      {
+        id: 'useful',
+        label: L('Phần có ích', 'Useful part'),
+        color: '--chart-1',
+        value: (s, p) => works(s, p).useful,
+      },
+      {
+        id: 'friction',
+        label: L('Lực ma sát', 'Friction'),
+        color: '--chart-4',
+        value: (s, p) => works(s, p).friction,
+      },
     ],
   },
   {

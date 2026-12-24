@@ -1,3 +1,4 @@
+import { formatNumber } from '@/app/i18n';
 import type { Locale } from '@/app/i18n/types';
 import { dopri5 } from '@/core/ode/dopri5';
 import { DIM } from '@/core/units';
@@ -5,7 +6,8 @@ import type { ScienceCardData } from '@/science-card/types';
 import { L } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { fmtQty, texNum, texQty } from '../common/tex';
-import { arrow, block, ground, line, text, vectorScale } from '../render/draw';
+import { niceStep } from '../render/camera';
+import { arrow, block, ground, line, polygon, text, vectorScale } from '../render/draw';
 import type {
   Answer,
   BodyDef,
@@ -46,7 +48,31 @@ function extent(p: Params, accel: boolean) {
   return { min, max, w };
 }
 
-const laneY = (k: number, w: number) => 0.012 * w + k * 0.045 * w;
+/** Height of one lane (as a share of the picture's width): the car, its v and its a have room in it. */
+const LANE = 0.07;
+/** The middle of car k; with one car it stands on the ground, y = 0. */
+const laneY = (k: number, w: number) => (0.012 + k * LANE) * w;
+/** Lower edge of lane k, seen from above. */
+const laneEdge = (k: number, w: number) => laneY(k, w) - 0.02 * w;
+
+/** Metre marks under the road: the picture has no axes, since a lane's height is no distance. */
+function metreMarks({ ctx, cam, opts }: DrawContext, y: number): void {
+  const vis = cam.visible();
+  const step = niceStep(cam.scale, 90);
+  const first = Math.ceil(vis.xMin / step);
+  const km = step > 999;
+  // A view moved very far away: a step is lost in rounding, and so are the marks.
+  const count = Math.min(60, Math.floor(vis.xMax / step) - first);
+  for (let i = 0; i <= count; i++) {
+    const x = (first + i) * step;
+    line(ctx, cam, x, y, x, y - 6 / cam.scale, opts.colors.muted, 1);
+    const value = formatNumber(opts.locale, km ? x / 1000 : x);
+    text(ctx, cam, x, y, `${value} ${km ? 'km' : 'm'}`, opts.colors.muted, 'center', {
+      x: 0,
+      y: 22,
+    });
+  }
+}
 
 function view(accel: boolean) {
   return (p: Params): WorldBounds => {
@@ -73,36 +99,44 @@ function bodies(accel: boolean): BodyDef[] {
 }
 
 function draw(accel: boolean) {
-  return ({ ctx, cam, state, p, opts }: DrawContext) => {
+  return (dc: DrawContext) => {
+    const { ctx, cam, state, p, opts } = dc;
     const c = opts.colors;
     const { w } = extent(p, accel);
     const ms = motions(p, accel);
-    ground(ctx, cam, 0, c);
     const vis = cam.visible();
-    if (ms.length > 1)
-      line(
+    // Two cars share one road, seen from above; one car stands on the ground, seen from the side.
+    const foot = ms.length > 1 ? laneEdge(0, w) : 0;
+    const head = ms.length > 1 ? laneEdge(2, w) : 0;
+    if (ms.length > 1) {
+      const middle = laneEdge(1, w);
+      polygon(
         ctx,
         cam,
-        vis.xMin,
-        laneY(1, w) - 0.022 * w,
-        vis.xMax,
-        laneY(1, w) - 0.022 * w,
-        c.faint,
-        1,
-        [8, 6],
+        [
+          { x: vis.xMin, y: foot },
+          { x: vis.xMax, y: foot },
+          { x: vis.xMax, y: head },
+          { x: vis.xMin, y: head },
+        ],
+        c.panel,
       );
+      for (const y of [foot, head]) line(ctx, cam, vis.xMin, y, vis.xMax, y, c.ground, 2);
+      line(ctx, cam, vis.xMin, middle, vis.xMax, middle, c.muted, 1.5, [12, 10]);
+    } else ground(ctx, cam, 0, c);
+    metreMarks(dc, foot);
     // Meeting point predicted by the closed form (only before any intervention).
     const [a, b] = ms;
     if (a && b && !opts.intervened) {
       const tm = meetingTime(a, b, p.tEnd ?? 10);
       if (tm !== null) {
         const xm = stateAt(a, tm).x;
-        line(ctx, cam, xm, -0.02 * w, xm, laneY(1, w) + 0.04 * w, c.accent, 1.2, [3, 4]);
+        line(ctx, cam, xm, foot, xm, head, c.accent, 1.2, [3, 4]);
         text(
           ctx,
           cam,
           xm,
-          laneY(1, w) + 0.04 * w,
+          head,
           `${opts.locale === 'vi' ? 'Gặp nhau' : 'Meet'}: x = ${fmtQty(opts.locale, xm, 'm')}`,
           c.accent,
           'center',
@@ -116,9 +150,12 @@ function draw(accel: boolean) {
       const v = state[3 * k + 1] ?? 0;
       const acc = state[3 * k + 2] ?? 0;
       const y = laneY(k, w);
-      line(ctx, cam, m.x0, -0.01 * w, m.x0, 0.01 * w, c.muted, 1.5);
-      text(ctx, cam, m.x0, -0.01 * w, `x₀${k ? 'B' : 'A'}`, c.muted, 'center', { x: 0, y: 16 });
       const name = k ? 'B' : 'A';
+      const body = k ? c.bodyAlt : c.body;
+      // The start, in the car's own colour; its name stands under the metre marks.
+      line(ctx, cam, m.x0, foot, m.x0, y, body, 2);
+      const start = ms.length > 1 ? `x_0${name}` : 'x₀';
+      text(ctx, cam, m.x0, foot, start, c.muted, 'center', { x: 0, y: 40 });
       block(
         ctx,
         cam,
@@ -127,7 +164,7 @@ function draw(accel: boolean) {
         0.04 * w,
         0.02 * w,
         0,
-        opts.selected === `car${name}` ? c.accent : k ? c.bodyAlt : c.body,
+        opts.selected === `car${name}` ? c.accent : body,
         c.text,
         name,
       );
@@ -135,10 +172,10 @@ function draw(accel: boolean) {
         // With two cars, "v_A" / "v_B" tell the arrows apart.
         const of = ms.length > 1 ? `_${name}` : '';
         const kv = vectorScale(vmax, w, 0.15);
-        arrow(ctx, cam, x, y + 0.016 * w, v * kv, 0, c.velocity, `v${of}`);
+        arrow(ctx, cam, x, y + 0.018 * w, v * kv, 0, c.velocity, `v${of}`);
         if (accel && acc !== 0) {
           const ka = vectorScale(Math.max(...ms.map((mm) => Math.abs(mm.a)), 0.1), w, 0.08);
-          arrow(ctx, cam, x, y - 0.016 * w, acc * ka, 0, c.acceleration, `a${of}`);
+          arrow(ctx, cam, x, y + 0.04 * w, acc * ka, 0, c.acceleration, `a${of}`);
         }
       }
     });
@@ -151,6 +188,7 @@ function graphs(): GraphDef[] {
       id: `${sym}${n}`,
       label: L(`${sym} (${n})`, `${sym} (${n})`),
       value: (s: Float64Array) => s[3 * k + idx] ?? 0,
+      color: k ? ('--chart-5' as const) : ('--chart-2' as const),
       ...(n === 'B' ? { when: two } : {}),
     }));
   return [
@@ -382,9 +420,12 @@ const pos = (key: string, sym: string, name: string): ParamDef => ({
   max: 500,
   step: 1,
 });
-const vel = (key: string, sym: string, name: string): ParamDef => ({
+const vel = (key: string, sym: string, name: string, accel = true): ParamDef => ({
   key,
-  label: L(`Vận tốc ban đầu của ${name}`, `Initial velocity of ${name}`),
+  // Without acceleration it never changes: it is the velocity, not only the initial one.
+  label: accel
+    ? L(`Vận tốc ban đầu của ${name}`, `Initial velocity of ${name}`)
+    : L(`Vận tốc của ${name}`, `Velocity of ${name}`),
   symbol: sym,
   kind: 'number',
   dim: DIM.velocity,
@@ -456,6 +497,7 @@ const tEnd: ParamDef = {
 const common = (accel: boolean) => ({
   engineId: 'phys.linear',
   usesGravity: false,
+  axisUnit: null,
   graphs: graphs(),
   bodies: bodies(accel),
   view: view(accel),
@@ -476,9 +518,9 @@ export const uniformMotion: PhysicsScene = {
   params: [
     twoBodies,
     pos('xA', 'x_{0A}', 'A'),
-    vel('vA', 'v_A', 'A'),
+    vel('vA', 'v_A', 'A', false),
     { ...pos('xB', 'x_{0B}', 'B'), when: two },
-    { ...vel('vB', 'v_B', 'B'), when: two },
+    { ...vel('vB', 'v_B', 'B', false), when: two },
     tEnd,
   ],
   // Classic textbook set-up: two cars 100 m apart driving toward each other.

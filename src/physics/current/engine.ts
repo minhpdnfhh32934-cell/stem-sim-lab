@@ -2,7 +2,7 @@ import type { SimulationEngine } from '@/core/sim/engine';
 import type { Params } from '../types';
 import { chargeIn, driftSpeed, electronsIn, isValid, wireInput, type Wire } from './model';
 
-/** State: [distance an electron has drifted (m), charge through the section Δq (C), electrons N]. */
+/** State: [distance an electron has drifted (m), charge through the section q (C), electrons N]. */
 export const WR = { s: 0, q: 1, N: 2 } as const;
 
 /**

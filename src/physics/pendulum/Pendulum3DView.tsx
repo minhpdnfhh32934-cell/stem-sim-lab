@@ -46,7 +46,6 @@ export default function Pendulum3DView() {
               v: 'v',
               P: plain(sym(locale).weight),
               T: 'T',
-              small: Lz(L('góc nhỏ', 'small-angle')),
             },
             read: () => sim.renderState,
           }),
@@ -61,6 +60,16 @@ export default function Pendulum3DView() {
         <>
           <span className="chem-chip chem-chip--inputs mono">{header}</span>
           <span className="chem-chip mono">α = {fmtQty(locale, th, 'deg', 3)}</span>
+          {showSmall && (
+            <span className="chem-chip">
+              {Lz(
+                L(
+                  'Quả cầu mờ: tính theo công thức góc nhỏ',
+                  'See-through ball: the small-angle formula',
+                ),
+              )}
+            </span>
+          )}
         </>
       }
       caption={Lz(CAPTION)}

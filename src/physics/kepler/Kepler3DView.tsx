@@ -17,8 +17,8 @@ import { orbit, sectorArea } from './model';
 import { buildKeplerScene } from './scene3d';
 
 const CAPTION = L(
-  'Quỹ đạo elip của hành tinh, Mặt Trời ở một tiêu điểm. Mỗi phần tô màu là diện tích mà đoạn thẳng nối Mặt Trời với hành tinh quét được trong cùng một khoảng thời gian: các phần này bằng nhau (định luật II Kepler); phần đang quét tô đậm. Vị trí hành tinh do app tính; cỡ Mặt Trời và hành tinh chỉ để minh họa.',
-  'The planet’s elliptical orbit, with the Sun at one focus. Each coloured slice is the area the line from the Sun to the planet sweeps in the same time: the slices are equal (Kepler’s second law); the one being swept is darker. The planet’s position is computed by the app; the sizes of the Sun and the planet are illustrations.',
+  'Quỹ đạo elip của hành tinh, Mặt Trời ở một tiêu điểm. Mỗi phần tô màu là diện tích mà đoạn thẳng nối Mặt Trời với hành tinh quét được trong cùng một khoảng thời gian: các phần này bằng nhau (định luật II Kepler). Phần tô đậm nhất lớn dần theo hành tinh; các phần đã quét trong vòng này vẫn giữ màu. Mũi tên v dài theo tốc độ. Vị trí và vận tốc hành tinh do app tính; cỡ Mặt Trời và hành tinh chỉ để minh họa.',
+  'The planet’s elliptical orbit, with the Sun at one focus. Each coloured slice is the area the line from the Sun to the planet sweeps in the same time: the slices are equal (Kepler’s second law). The darkest part grows with the planet; the slices already swept this turn stay coloured. The arrow v is as long as the speed is great. The planet’s position and velocity are computed by the app; the sizes of the Sun and the planet are illustrations.',
 );
 
 export default function Kepler3DView() {
@@ -41,7 +41,10 @@ export default function Kepler3DView() {
         build: (kit: SceneKit) =>
           buildKeplerScene(kit, {
             o,
-            texts: { sun: Lz(L('Mặt Trời', 'Sun')) },
+            texts: {
+              sun: Lz(L('Mặt Trời', 'Sun')),
+              planet: Lz(L('Hành tinh', 'Planet')),
+            },
             read: () => sim.renderState,
           }),
         buildKey: JSON.stringify([o, locale]),

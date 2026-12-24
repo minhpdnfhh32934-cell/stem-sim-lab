@@ -163,15 +163,17 @@ export function drawDumpBed(dc: DrawContext): void {
     arc.push({ x: hinge.x + 0.7 * Math.cos(a), y: hinge.y + 0.7 * Math.sin(a) });
   }
   polyline(ctx, cam, arc, c.muted, 1.3);
-  const angleAt = bedPoint(theta / 2, 0.75, 0);
-  text(ctx, cam, angleAt.x, angleAt.y, `θ = ${fmtQty(opts.locale, q.theta, 'deg', 3)}`, c.text);
+  // Under the frame, between the wheels: inside the angle, the bed and the ram would cross it.
+  const angle = `θ = ${fmtQty(opts.locale, q.theta, 'deg', 3)}`;
+  text(ctx, cam, 1.2, DUMP_TRUCK_LAYOUT.rails.bottom, angle, c.text, 'left', { x: 0, y: 18 });
 
   if (!opts.vectors) return;
   const forces = dumpInput(p);
   const n = forces.m * forces.g * Math.cos(theta);
   const friction = state[IS.friction] ?? 0;
   const ref = Math.max(forces.m * forces.g, 1);
-  const k = vectorScale(ref, 1.6, 0.32);
+  // The weight is 0.9 m long: three times the half of the crate that would hide a shorter one.
+  const k = vectorScale(ref, 1, 0.9);
   const symbols = sym(opts.locale);
   arrow(
     ctx,
@@ -194,12 +196,14 @@ export function drawDumpBed(dc: DrawContext): void {
       c.force,
       'N',
     );
+  // Along the bed from the crate's edge, on the floor where the crate rubs.
+  const edge = bedPoint(theta, s + 0.15 + (Math.sign(friction) * DUMP_CRATE.length) / 2, 0.05);
   if (Math.abs(friction) > 1e-9)
     arrow(
       ctx,
       cam,
-      crateCenter.x,
-      crateCenter.y,
+      edge.x,
+      edge.y,
       Math.cos(theta) * friction * k,
       Math.sin(theta) * friction * k,
       c.acceleration,

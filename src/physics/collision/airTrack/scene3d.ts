@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Locale } from '@/app/i18n/types';
 import type { Bio3DScene, SceneKit, Vec3 } from '@/biology/view3d/kit';
 import { surface } from '@/physics/view3d/dynamicsProps';
+import { addMovingArrow } from '@/physics/view3d/arrow';
 import { addLightGate } from '@/physics/view3d/lightGate';
 import { enterPlace, type Place } from '@/physics/view3d/place';
 import { Parts, addBench, addTimer } from '@/physics/view3d/props';
@@ -36,6 +37,8 @@ const BENCH = 0.75;
 const RIDGE = 0.85;
 const TOP = RIDGE + 0.012;
 const SHELF = 0.95;
+/** The velocity arrows, just over the flags and in front of the gates (m); one of 1 m/s (m). */
+const ARROW = { y: TOP + FLAG_HEIGHT + 0.02, z: 0.05, perSpeed: 0.25 } as const;
 const MIDDLE = (TRACK.start + TRACK.end) / 2;
 
 export interface AirTrackBuild {
@@ -183,6 +186,26 @@ export function buildAirTrackScene(kit: SceneKit, o: AirTrackBuild): Bio3DScene 
       BODY,
     ),
   );
+  const speedArrow = (k: 1 | 2) => {
+    const arrow = addMovingArrow(kit, {
+      radius: 0.004,
+      color: kit.color('--chart-1'),
+      name: `glider-v${String(k)}`,
+      overlay: true,
+    });
+    const name = kit.label(k === 1 ? 'v₁' : 'v₂', [0, ARROW.y, ARROW.z], 'value');
+    name.name = `glider-v${String(k)}-label`;
+    // Glider 1's name stays on the left of its arrow and glider 2's on the right: they never meet.
+    name.center.x = k === 1 ? 1 : 0;
+    return (x: number, v: number) => {
+      const along = v * ARROW.perSpeed;
+      arrow.set(x, ARROW.y, ARROW.z, along, 0, 0);
+      name.visible = v !== 0;
+      name.position.x = k === 1 ? Math.min(x, x + along) - 0.02 : Math.max(x, x + along) + 0.02;
+    };
+  };
+  const speed1 = speedArrow(1);
+  const speed2 = speedArrow(2);
   const makeGlider = (k: 1 | 2, m: number, front: 1 | -1, token: string) => {
     const glider = new THREE.Group();
     glider.name = `glider-${String(k)}`;
@@ -222,10 +245,12 @@ export function buildAirTrackScene(kit: SceneKit, o: AirTrackBuild): Bio3DScene 
   const rest = airStateAt(airEngineParams(o.params), 0);
   const place = () => {
     const s = o.read() ?? rest;
-    const { x1, x2 } = gliders(s);
+    const { x1, x2, v1, v2 } = gliders(s);
     const now = gateState(s, run);
     first.glider.position.x = first.name.position.x = x1;
     second.glider.position.x = second.name.position.x = x2;
+    speed1(x1, v1);
+    speed2(x2, v2);
     gates.forEach(({ beam, lamp }, k) => {
       lamp.visible = k === 0 ? now.cut1 : now.cut2;
       beam.visible = !lamp.visible;

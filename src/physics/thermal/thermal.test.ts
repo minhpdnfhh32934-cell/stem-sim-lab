@@ -9,6 +9,7 @@ import {
   heatingPlan,
   inclineExample,
   integratedStageEnds,
+  namedMarks,
   physical,
   presetDef,
   reach,
@@ -92,6 +93,15 @@ describe('heat and changes of state (VL12 Bài 2–6)', () => {
     for (const r of REFERENCE)
       if (r.kelvin !== null && r.celsius !== null && r.kelvin !== 0)
         expect(r.kelvin).toBe(r.celsius + 273);
+  });
+
+  it('the scale draws only marks whose names have room', () => {
+    const Y = (k: number) => 400 - 330 * (Math.log10(k + 10) / Math.log10(6510));
+    const marks = namedMarks(Y, 14);
+    for (const [i, m] of marks.entries())
+      if (i > 0) expect(m.y - (marks[i - 1]?.y ?? 0)).toBeGreaterThanOrEqual(14);
+    expect(marks.length).toBeGreaterThan(6);
+    expect(marks.length).toBeLessThan(REFERENCE.length);
   });
 
   it('first law ΔU = A + Q, and the incline question (tr. 14)', () => {

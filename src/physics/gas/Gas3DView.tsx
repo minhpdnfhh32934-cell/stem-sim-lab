@@ -18,8 +18,8 @@ import { buildGasScene } from './scene3d';
 import { statesOf, useGasStore } from './store';
 
 const CAPTION = L(
-  'Cùng một lượng khí ở trạng thái 1 (trái) và khi đi tới trạng thái 2 (phải): cột khí cao theo V, mũi tên đè lên pít-tông dài theo p, các phân tử chạy nhanh theo √T (tốc độ căn quân phương). Số hạt bằng nhau vì lượng khí không đổi; chuyển động của hạt chỉ để minh họa.',
-  'The same amount of gas in state 1 (left) and on its way to state 2 (right): the gas column is as tall as V, the arrow on the piston as long as p, the molecules move as fast as √T allows (rms speed). Both hold the same number of particles, as the amount of gas does not change; their motion is an illustration.',
+  'Cùng một lượng khí ở trạng thái 1 (trái) và khi đi tới trạng thái 2 (phải): cột khí cao theo V, mũi tên áp lực đè lên pít-tông dài theo p (hai pít-tông như nhau), các phân tử chạy nhanh theo √T (tốc độ căn quân phương). Số hạt bằng nhau vì lượng khí không đổi; chuyển động của hạt chỉ để minh họa.',
+  'The same amount of gas in state 1 (left) and on its way to state 2 (right): the gas column is as tall as V, the arrow of the force on the piston is as long as p (the pistons are alike), the molecules move as fast as √T allows (rms speed). Both hold the same number of particles, as the amount of gas does not change; their motion is an illustration.',
 );
 
 export function Gas3DView({ top }: { top: ReactNode }) {
@@ -61,7 +61,8 @@ export function Gas3DView({ top }: { top: ReactNode }) {
       lesson="idealGas"
       className="phys3d"
       scene={{
-        build: (kit: SceneKit) => buildGasScene(kit, { cylinders, texts, at }),
+        build: (kit: SceneKit) =>
+          buildGasScene(kit, { cylinders, texts, at, push: Lz(L('Áp lực', 'Force')) }),
         buildKey: JSON.stringify([s.process, s1, s2, locale]),
         label,
         time: s.along,

@@ -42,9 +42,8 @@ const dragPerMass = (mass: number, dragScale = 1) => {
 function integrateBasket(
   input: ProjectileInput,
   dragScale: number,
-  options: { stopAtRing?: boolean; collectPath?: boolean } = {},
+  options: { stopAtRing?: boolean } = {},
 ) {
-  const path: BasketTrajectoryPoint[] = [{ x: 0, y: input.h0 }];
   const k = dragPerMass(BASKETBALL.mass, dragScale);
   const derivative = (_t: number, state: Float64Array, out: Float64Array) => {
     const vx = state[2] ?? 0;
@@ -63,14 +62,6 @@ function integrateBasket(
       { id: 'apex', g: (_t, state) => state[3] ?? 0, direction: -1, terminal: true },
       { id: 'ground', g: (_t, state) => state[1] ?? 0, direction: -1, terminal: true },
     ],
-    ...(options.collectPath
-      ? {
-          onStep: (_time: number, state: Float64Array) => {
-            path.push({ x: state[0] ?? 0, y: state[1] ?? 0 });
-            return true;
-          },
-        }
-      : {}),
   });
   const apex = ascent.events.find((event) => event.id === 'apex');
   const apexHeight = apex?.y[1] ?? input.h0;
@@ -78,7 +69,6 @@ function integrateBasket(
     16 * Number.EPSILON * Math.max(Math.abs(apexHeight), BASKET_COURT.ringHeight, 1);
   const hasDownwardRingCrossing =
     apex === undefined || apexHeight - BASKET_COURT.ringHeight > tangentTolerance;
-  if (options.collectPath && apex) path.push({ x: apex.y[0] ?? 0, y: apex.y[1] ?? 0 });
   const descentStart = apex?.t ?? ascent.t;
   const descentState = apex?.y ?? ascent.y;
   const descent = dopri5(derivative, descentState, descentStart, 20, {
@@ -97,24 +87,9 @@ function integrateBasket(
         : []),
       { id: 'ground', g: (_t, state) => state[1] ?? 0, direction: -1, terminal: true },
     ],
-    ...(options.collectPath
-      ? {
-          onStep: (_time: number, state: Float64Array) => {
-            path.push({ x: state[0] ?? 0, y: state[1] ?? 0 });
-            return true;
-          },
-        }
-      : {}),
   });
   const ring = descent.events.find((event) => event.id === 'ring');
   const ground = descent.events.find((event) => event.id === 'ground');
-  if (options.collectPath) {
-    for (const event of [ring, ground])
-      if (event) path.push({ x: event.y[0] ?? 0, y: event.y[1] ?? 0 });
-    path.sort((a, b) => a.x - b.x);
-    const final = { x: descent.y[0] ?? 0, y: descent.y[1] ?? 0 };
-    if (path.at(-1)?.x !== final.x || path.at(-1)?.y !== final.y) path.push(final);
-  }
   return {
     crossing: ring
       ? {
@@ -127,7 +102,6 @@ function integrateBasket(
     maxHeight: apexHeight,
     groundTime: ground?.t ?? descent.t,
     groundX: ground?.y[0] ?? descent.y[0] ?? 0,
-    path,
   };
 }
 
@@ -216,16 +190,40 @@ export function basketDopriAnalysis(
   return classify(integrated.crossing, integrated.maxHeight, integrated.groundX);
 }
 
-/** Drag path samples for 2D and 3D, cached because the drawing is requested on every frame. */
-let cachedPathKey = '';
-let cachedPath: readonly BasketTrajectoryPoint[] = [];
-export function basketDragPath(input: ProjectileInput): readonly BasketTrajectoryPoint[] {
+export interface BasketRun {
+  /** The ball centre, equal times apart; the last point is where the run ends. */
+  path: readonly BasketTrajectoryPoint[];
+  end: { t: number; x: number; y: number; vy: number };
+}
+
+/** Kept per drag scale, because the pictures ask for both paths on every frame. */
+const runs = new Map<number, { key: string; run: BasketRun }>();
+
+/** The whole run of the lesson's engine: through the net, or up to what the ball meets. */
+export function basketRun(input: ProjectileInput, dragScale: 0 | 1): BasketRun {
   const key = `${input.v0}/${input.angle}/${input.h0}/${input.g}`;
-  if (key === cachedPathKey) return cachedPath;
-  const result = integrateBasket(input, 1, { collectPath: true });
-  cachedPathKey = key;
-  cachedPath = result.path;
-  return cachedPath;
+  const kept = runs.get(dragScale);
+  if (kept?.key === key) return kept.run;
+  const engine = new BasketDragEngine();
+  engine.reset({ ...input, m: BASKETBALL.mass, dragScale, court: 1 });
+  const state = new Float64Array(engine.stateSize);
+  const path: BasketTrajectoryPoint[] = [{ x: 0, y: input.h0 }];
+  // Every third step, 80 points a second; no shot of the sliders flies for 10 s.
+  for (let i = 1; i <= 2400 && !engine.finished(); i++) {
+    engine.step();
+    if (i % 3 !== 0 && !engine.finished()) continue;
+    engine.readState(state);
+    path.push({ x: state[PS.x] ?? 0, y: state[PS.y] ?? 0 });
+  }
+  const end = {
+    t: engine.time(),
+    x: state[PS.x] ?? 0,
+    y: state[PS.y] ?? 0,
+    vy: state[PS.vy] ?? 0,
+  };
+  const run = { path, end };
+  runs.set(dragScale, { key, run });
+  return run;
 }
 
 /** The fixed-step RK4 worker engine's downward ring crossing. */

@@ -17,6 +17,7 @@ import {
   work,
 } from './model';
 import { electricPotential } from './scenes';
+import { drawn, meet } from '../field/testing';
 
 const base = { ...PLATE_DEFAULTS };
 
@@ -100,5 +101,59 @@ describe('electric potential energy and potential (VL11 Bài 19–20)', () => {
     expect(electricPotential.validate?.(base)).toEqual([]);
     expect(electricPotential.validate?.({ ...base, hM: 0.05 })).toHaveLength(1);
     expect(electricPotential.validate?.({ ...base, d: 0 })).toHaveLength(1);
+  });
+});
+
+describe('electric potential picture (2D)', () => {
+  const at = (p: Record<string, number>, seconds: number) => {
+    const e = new PotentialEngine();
+    e.reset(p);
+    for (let i = 0; i < seconds * 60; i++) e.step();
+    const s = new Float64Array(e.stateSize);
+    e.readState(s);
+    return s;
+  };
+
+  it('the sign is written last on the ball, clear of the force arrow, from M to N', () => {
+    for (const p of [base, { ...base, kind: CHARGE.electron }, { ...base, q: -1e-9, hN: 0.04 }])
+      for (const t of [0, 2, 5]) {
+        const { marks } = drawn(electricPotential, p, at(p, t));
+        const sign = marks.at(-2);
+        const ball = marks.at(-4);
+        expect(sign?.text).toBe(p.q > 0 && p.kind !== CHARGE.electron ? '+' : '−');
+        if (!sign || !ball) throw new Error('nothing drawn');
+        const force = marks.filter((m) => m.color === 'force' && m.op === 'fill');
+        expect(force).toHaveLength(1);
+        for (const f of force) expect(meet(f, { ...sign, y0: sign.y0 + 1 })).toBe(false);
+      }
+  });
+
+  it('no text is cut by the d line, a plate or another text, whatever the values', () => {
+    for (const p of [
+      base,
+      { ...base, U: 500 },
+      { ...base, hM: 0.02, hN: 0.02 },
+      { ...base, hM: 0.04, hN: 0.04 },
+      { ...base, dx: 0.2 },
+      { ...base, d: 0.2, hM: 0.2, hN: 0.19 },
+      { ...base, d: 0.005, hM: 0.005, hN: 0, U: 500 },
+    ]) {
+      const { marks, texts } = drawn(electricPotential, p, at(p, 5));
+      const words = texts.filter((t) => /V|E =|= /.test(t.text));
+      expect(words.length).toBeGreaterThan(4);
+      const upright = marks.filter(
+        (m) => m.op === 'stroke' && m.x1 - m.x0 < 1 && m.color === 'text' && m.y1 - m.y0 > 40,
+      );
+      const plates = marks.filter(
+        (m) =>
+          m.op === 'fill' && ['acceleration', 'velocity'].includes(m.color) && m.x1 - m.x0 > 60,
+      );
+      expect(upright.length).toBeGreaterThan(0);
+      expect(plates).toHaveLength(2);
+      for (const w of words) {
+        for (const q of [...upright, ...plates]) expect(meet(w, q), w.text).toBe(false);
+        for (const o of words) if (o !== w) expect(meet(w, o), `${w.text} | ${o.text}`).toBe(false);
+      }
+    }
   });
 });

@@ -17,8 +17,8 @@ import { L } from './card';
 import { useNucleusStore } from './store';
 
 const CAPTION = L(
-  'Hạt nhân gồm A nucleon, đúng Z proton (đỏ cam) và A − Z neutron (xanh), trong quả cầu bán kính R = 1,2·10⁻¹⁵·A^(1/3) m do app tính. Các nucleon vẽ cùng cỡ nên hạt nhân lớn hơn có cùng mật độ; vị trí từng nucleon chỉ để minh họa. Quả cầu mờ là hạt nhân lớn nhất trong Bảng 21.1.',
-  'The nucleus holds A nucleons, exactly Z protons (orange) and A − Z neutrons (blue), in a ball of radius R = 1.2·10⁻¹⁵·A^(1/3) m computed by the app. All nucleons are drawn the same size, so a bigger nucleus has the same density; where each nucleon sits is an illustration. The faint ball is the largest nucleus of Table 21.1.',
+  'Hạt nhân gồm A nucleon, đúng Z proton (đỏ cam) và A − Z neutron (xanh), trong quả cầu bán kính R mà app tính theo công thức (21.1). Các nucleon vẽ cùng cỡ nên hạt nhân lớn hơn có cùng mật độ; vị trí từng nucleon chỉ để minh họa. Quả cầu mờ là hạt nhân lớn nhất trong Bảng 21.1.',
+  'The nucleus holds A nucleons, exactly Z protons (orange) and A − Z neutrons (blue), in a ball of the radius R the app computes from formula (21.1). All nucleons are drawn the same size, so a bigger nucleus has the same density; where each nucleon sits is an illustration. The faint ball is the largest nucleus of Table 21.1.',
 );
 
 export function Nucleus3DView({ top }: { top: ReactNode }) {

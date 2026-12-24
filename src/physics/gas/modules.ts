@@ -11,7 +11,7 @@ export const idealGas: ModuleView = {
   Stage: GasStage,
   Panel: GasPanel,
   Bottom: GasBottom,
-  bottomTitle: L('Các trạng thái và bảng số liệu của SGK', 'The states and the textbook’s tables'),
+  bottomTitle: L('Bảng số liệu', 'Data table'),
   clock: gasClock,
   state: bindStore(
     useGasStore,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { CHARGE_TIME, CapacitorEngine } from './engine';
-import { DOTS_MAX, capLayout, dotsOn } from './capacitor3d';
+import { DOTS_MAX, GAP, SOURCE_GAP, capLayout, circuit3d, dotsOn } from './capacitor3d';
 import { MODE, bankInput, parts } from './model';
 import { capacitor } from './scenes';
 import { buildCapacitorScene } from './scene3d';
@@ -36,6 +36,39 @@ describe('capacitor 3D binding', () => {
   });
 });
 
+describe('capacitor 3D circuit', () => {
+  it('no wire crosses a gap, every plate has one, and the source closes the circuit', () => {
+    for (const mode of [MODE.single, MODE.series, MODE.parallel])
+      for (const count of [2, 3]) {
+        const b = bankInput({ ...capacitor.defaults, mode, count });
+        const caps = capLayout(b);
+        const { wires, source } = circuit3d(b);
+        const gaps = [
+          ...caps.map((c) => ({ at: c.center, half: GAP / 2 })),
+          { at: source, half: SOURCE_GAP / 2 },
+        ];
+        const ends = wires.flat().map((v) => v.map((x) => x.toFixed(6)).join());
+        for (const { at, half } of gaps) {
+          for (const w of wires)
+            for (let i = 1; i < w.length; i++) {
+              const [a, z] = [w[i - 1] ?? at, w[i] ?? at];
+              // Sample the piece: never inside the gap, on its axis.
+              for (let f = 0; f <= 1; f += 0.01) {
+                const v = a.map((x, k) => x + f * ((z[k] ?? 0) - x));
+                const off = Math.hypot((v[1] ?? 0) - at[1], (v[2] ?? 0) - at[2]);
+                if (off < 0.3) expect(Math.abs((v[0] ?? 0) - at[0])).toBeGreaterThan(half - 1e-9);
+              }
+            }
+          // A wire ends on the outer face of both plates.
+          for (const side of [-1, 1])
+            expect(ends).toContain(
+              [at[0] + side * half, at[1], at[2]].map((x) => x.toFixed(6)).join(),
+            );
+        }
+      }
+  });
+});
+
 describe('capacitor 3D scene', () => {
   it('counts the dots from the engine’s state, frees all', () => {
     const { kit, track, start } = testKit();
@@ -44,6 +77,7 @@ describe('capacitor 3D scene', () => {
     const scene = buildCapacitorScene(kit, {
       bank: bankInput(p),
       names: ['C₁', 'C₂', 'C₃'],
+      source: 'U = 36 V',
       read: () => state,
     });
     expect(scene.state().dots).toEqual([0, 0, 0]);

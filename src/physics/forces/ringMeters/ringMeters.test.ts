@@ -3,6 +3,7 @@ import { createEngine } from '@/core/sim/engine';
 import '@/workers/engines';
 import { CHALLENGES, answerValue, evaluate, startParams } from '@/learn/challenges';
 import { POES, observe } from '@/learn/poe';
+import { fmtAnswer } from '@/physics/common/tex';
 import { compareCheck } from '@/physics/tolerance';
 import { forceSet, resultant } from '@/physics/forces/model';
 import { lessonOf, lessonSims } from '@/physics/registry';
@@ -48,6 +49,16 @@ describe('ringMeters', () => {
     expect(coarse.R).toBeCloseTo(4.01321, 5);
     const even = readings(at({ a1: rad(60), a2: rad(60) }));
     expect([even.r1, even.r2, even.r, even.difference]).toEqual([4, 4, 4, 0]);
+  });
+
+  it('writes what is built from the readings with the digits of the meter', () => {
+    const shown = (div: number) =>
+      ringMeters
+        .solve({ ...start, div }, 'vi')
+        .answers.filter(({ id }) => ['r', 'R_read', 'difference'].includes(id))
+        .map((a) => fmtAnswer('vi', a));
+    expect(shown(0.1)).toEqual(['4,0 N', '4,0 N', '0,0 N']);
+    expect(shown(0.05)[0]).toBe('4,00 N');
   });
 
   it('keeps the two results within 1.5 divisions and the meters within 10 N at every setting', () => {

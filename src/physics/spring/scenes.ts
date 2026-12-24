@@ -89,6 +89,7 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const q = springInput(p);
   const { bs, len, A } = bounds(q);
   const x = state[SP.x] ?? 0;
+  const v = (state[SP.v] ?? 0) * vectorScale(Math.max(omega0(q) * A, 1e-6), len, 0.2);
   if (q.vertical) {
     const ceil = len + bs / 2;
     line(ctx, cam, -bs * 2, ceil, bs * 2, ceil, c.ground, 3);
@@ -98,18 +99,24 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       x: 4,
       y: 6,
     });
-    const natural = ceil - q.l0 - bs / 2;
+    const natural = ceil - q.l0;
     line(ctx, cam, -bs * 1.6, natural, bs * 1.6, natural, c.faint, 1, [2, 4]);
     text(ctx, cam, -bs * 1.6, natural, `l₀`, c.muted, 'right', { x: -4, y: 6 });
     if (A > 0) {
       line(ctx, cam, bs * 1.4, A, bs * 1.8, A, c.faint, 1);
       line(ctx, cam, bs * 1.4, -A, bs * 1.8, -A, c.faint, 1);
+      // Closer to the equilibrium than a row of text, the names would lie on "VTCB".
+      if (A * cam.scale > 12) {
+        text(ctx, cam, bs * 1.8, A, '+A', c.muted, 'left', { x: 4, y: 6 });
+        text(ctx, cam, bs * 1.8, -A, '−A', c.muted, 'left', { x: 4, y: 6 });
+      }
     }
     block(ctx, cam, 0, x, bs, bs, 0, opts.selected === 'mass' ? c.accent : c.body, c.text, 'm');
     if (opts.vectors) {
       const k = vectorScale(Math.max(q.m * q.g, q.k * (staticExtension(q) + A)), len, 0.3);
-      arrow(ctx, cam, bs * 0.25, x, 0, -q.m * q.g * k, c.force, plain(S.weight));
-      arrow(ctx, cam, -bs * 0.25, x, 0, (state[SP.F] ?? 0) * k, c.velocity, plain(S.springForce));
+      arrow(ctx, cam, bs * 0.4, x, 0, -q.m * q.g * k, c.acceleration, plain(S.weight));
+      arrow(ctx, cam, -bs * 0.4, x, 0, (state[SP.F] ?? 0) * k, c.force, plain(S.springForce));
+      arrow(ctx, cam, bs, x, 0, v, c.velocity, 'v');
     }
   } else {
     const wall = -len - bs / 2;
@@ -135,11 +142,10 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       'm',
     );
     if (opts.vectors) {
-      const w = omega0(q);
-      const kv = vectorScale(Math.max(w * A, 1e-6), len, 0.2);
-      arrow(ctx, cam, x, bs * 1.15, (state[SP.v] ?? 0) * kv, 0, c.velocity, 'v');
+      arrow(ctx, cam, x, bs * 1.15, v, 0, c.velocity, 'v');
       const kf = vectorScale(Math.max(q.k * A, 1e-6), len, 0.2);
-      arrow(ctx, cam, x, bs * 0.5, (state[SP.F] ?? 0) * kf, 0, c.force, plain(S.springForce));
+      // Below the coil and the name on the block.
+      arrow(ctx, cam, x, bs * 0.2, (state[SP.F] ?? 0) * kf, 0, c.force, plain(S.springForce));
     }
   }
   text(
@@ -431,7 +437,7 @@ function solve(hooke: boolean) {
                   'Tắt dần mạnh (quá tới hạn): vật trở về VTCB từ từ, không dao động.',
                   'Overdamped: creeps back without oscillating.',
                 ),
-        tex: `\\gamma = \\frac{b}{2m} = ${Q(g, 'Hz')}${reg === 'under' && T !== null ? `,\\quad \\omega_d = \\sqrt{\\omega_0^2 - \\gamma^2} = ${Q(Math.sqrt(w * w - g * g), 'rad/s')},\\quad T_d = \\frac{2\\pi}{\\omega_d} = ${Q(T, 's')}` : ''}`,
+        tex: `\\gamma = \\frac{b}{2m} = ${n(g)}\\,\\mathrm{s^{-1}}${reg === 'under' && T !== null ? `,\\quad \\omega_d = \\sqrt{\\omega_0^2 - \\gamma^2} = ${Q(Math.sqrt(w * w - g * g), 'rad/s')},\\quad T_d = \\frac{2\\pi}{\\omega_d} = ${Q(T, 's')}` : ''}`,
       });
       answers.push({
         id: 'gamma',
@@ -607,6 +613,8 @@ const common = {
   bodies: [body],
   view,
   draw,
+  // One swing takes at least 1.5 s on screen: the arrows of a quick spring can be followed.
+  suggestedSpeed: (p: Params) => Math.min(1, (2 * Math.PI) / omega0(springInput(p)) / 1.5),
 };
 
 export const hookeSpring: PhysicsScene = {

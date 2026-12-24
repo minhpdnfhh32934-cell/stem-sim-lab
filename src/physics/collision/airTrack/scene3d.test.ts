@@ -103,6 +103,22 @@ describe('the air track in 3D', () => {
     expect(end.after).toBe(true);
   });
 
+  it('shows v₁ and v₂ as arrows of one scale, with no arrow for a glider at rest', () => {
+    const { kit, at } = build(start, null);
+    const seen = (k: number) => {
+      const arrow = kit.scene.getObjectByName(`glider-v${String(k)}`) as THREE.Object3D;
+      const box = new THREE.Box3().setFromObject(arrow);
+      return { visible: arrow.visible, length: box.max.x - box.min.x };
+    };
+    const run = airRun(airInput(start));
+    at(run.tc / 2);
+    const { length } = seen(1);
+    expect(seen(2).visible).toBe(false);
+    at(run.tc + 0.1);
+    expect(seen(1).length / length).toBeCloseTo(run.v1After / 0.45, 6);
+    expect(seen(2).length).toBeCloseTo(seen(1).length, 9);
+  });
+
   it('the beams cross the path of the flags, above the discs', () => {
     const { kit, at } = build({ ...start, m1: 0.5 }, null);
     at(0);

@@ -25,43 +25,36 @@ import type {
 import { PU, pulleyInput, reduce, tension, type PulleyInput } from './engine';
 
 const B = 0.3; // block size (m)
-const R = 0.15; // pulley radius (m)
+const R = 0.15; // pulley radius (m): half a block, so the string runs along the surface under m₁
+const R_ATWOOD = 0.22; // wider than a block, so the two hanging blocks pass each other
+const BRACKET = 0.2; // from the edge of the table or slope to the axle of the pulley (m)
 
 /** World geometry of the configuration for a given displacement s. */
 export function geometry(q: PulleyInput, s: number) {
-  const Ht = q.travel + 0.8;
-  switch (q.config) {
-    case 0: {
-      const top = q.travel + 1.6;
-      const y0 = q.travel + B / 2;
-      return {
-        pulley: { x: 0, y: top },
-        m1: { x: -R, y: y0 + s, angle: 0 },
-        m2: { x: R, y: y0 - s, angle: 0 },
-        top,
-      };
-    }
-    case 1: {
-      const x10 = -q.travel - 0.6;
-      return {
-        pulley: { x: R, y: Ht },
-        m1: { x: x10 + s, y: Ht + B / 2, angle: 0 },
-        m2: { x: 2 * R, y: q.travel + B / 2 - s, angle: 0 },
-        top: Ht,
-      };
-    }
-    case 2: {
-      const d = q.travel + 0.5 - s;
-      const c = Math.cos(q.theta);
-      const sn = Math.sin(q.theta);
-      return {
-        pulley: { x: R, y: Ht },
-        m1: { x: -c * d - sn * (B / 2), y: Ht - sn * d + c * (B / 2), angle: q.theta },
-        m2: { x: 2 * R, y: q.travel + B / 2 - s, angle: 0 },
-        top: Ht,
-      };
-    }
+  const y0 = q.travel + B / 2;
+  if (q.config === 0) {
+    // The rising block climbs by `travel` and stops below the pulley.
+    const top = Math.max(q.travel + 1.6, 2 * q.travel + B + R_ATWOOD + 0.1);
+    return {
+      pulley: { x: 0, y: top, r: R_ATWOOD },
+      m1: { x: -R_ATWOOD, y: y0 + s, angle: 0 },
+      m2: { x: R_ATWOOD, y: y0 - s, angle: 0 },
+      top,
+    };
   }
+  const angle = q.config === 2 ? q.theta : 0;
+  const [c, sn] = [Math.cos(angle), Math.sin(angle)];
+  // Where m₁ is the heavier side it slides down by `travel` and m₂ climbs: a taller slope for both.
+  const top = q.travel + (q.m1 * sn > q.m2 ? q.travel + 0.65 : 0.8);
+  // Distance of m₁ from the upper edge, along the surface it rests on.
+  const d = q.travel + (q.config === 1 ? 0.6 : 0.5) - s;
+  const pulley = { x: BRACKET * c, y: top + BRACKET * sn, r: R };
+  return {
+    pulley,
+    m1: { x: -c * d - sn * (B / 2), y: top - sn * d + c * (B / 2), angle },
+    m2: { x: pulley.x + R, y: y0 - s, angle: 0 },
+    top,
+  };
 }
 
 /** The string's tension, NaN while it is held or between such a sample and the next one. */
@@ -77,7 +70,7 @@ function view(p: Params): WorldBounds {
       : q.config === 1
         ? g0.m1.x - q.travel - 0.6
         : -(g0.top / Math.max(Math.tan(q.theta), 0.2)) - 0.3;
-  return { xMin: left, xMax: 1.4, yMin: -0.3, yMax: g0.top + 0.6 };
+  return { xMin: left, xMax: 1.4, yMin: -0.3, yMax: g0.top + (q.config === 0 ? 0.4 : 0.7) };
 }
 
 const props = (which: 1 | 2) => (s: Float64Array) => [
@@ -129,14 +122,16 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const g = geometry(q, s);
   ground(ctx, cam, 0, c);
   if (q.config === 1) {
+    // From where m₁ starts: the table stands still while the block slides.
+    const left = geometry(q, 0).m1.x - q.travel - 1;
     polygon(
       ctx,
       cam,
       [
-        { x: g.m1.x - q.travel - 1, y: 0 },
+        { x: left, y: 0 },
         { x: 0, y: 0 },
         { x: 0, y: g.top },
-        { x: g.m1.x - q.travel - 1, y: g.top },
+        { x: left, y: g.top },
       ],
       c.panel,
       c.ground,
@@ -155,16 +150,19 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       c.ground,
     );
   } else {
-    line(ctx, cam, -0.6, g.top + R + 0.05, 0.6, g.top + R + 0.05, c.ground, 3);
-    line(ctx, cam, 0, g.top, 0, g.top + R + 0.05, c.ground, 2);
+    const beam = g.top + g.pulley.r + 0.05;
+    line(ctx, cam, -0.6, beam, 0.6, beam, c.ground, 3);
+    line(ctx, cam, 0, g.top, 0, beam, c.ground, 2);
   }
-  // Pulley and string.
-  circle(ctx, cam, g.pulley.x, g.pulley.y, R, c.panel, c.text, 4);
+  // Pulley and string; its bracket goes from the edge of the table or slope to its axle.
+  const { r } = g.pulley;
+  circle(ctx, cam, g.pulley.x, g.pulley.y, r, c.panel, c.text, 4);
+  if (q.config !== 0) line(ctx, cam, 0, g.top, g.pulley.x, g.pulley.y, c.text, 4);
   circle(ctx, cam, g.pulley.x, g.pulley.y, 0.02, c.text, undefined, 2);
   const rope = c.text;
   if (q.config === 0) {
-    line(ctx, cam, -R, g.pulley.y, g.m1.x, g.m1.y + B / 2, rope, 1.5);
-    line(ctx, cam, R, g.pulley.y, g.m2.x, g.m2.y + B / 2, rope, 1.5);
+    line(ctx, cam, -r, g.pulley.y, g.m1.x, g.m1.y + B / 2, rope, 1.5);
+    line(ctx, cam, r, g.pulley.y, g.m2.x, g.m2.y + B / 2, rope, 1.5);
   } else {
     const ct = Math.cos(g.m1.angle);
     const st = Math.sin(g.m1.angle);
@@ -173,12 +171,12 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       cam,
       g.m1.x + ct * (B / 2),
       g.m1.y + st * (B / 2),
-      g.pulley.x - st * R,
-      g.pulley.y + ct * R,
+      g.pulley.x - st * r,
+      g.pulley.y + ct * r,
       rope,
       1.5,
     );
-    line(ctx, cam, 2 * R, g.pulley.y, g.m2.x, g.m2.y + B / 2, rope, 1.5);
+    line(ctx, cam, g.pulley.x + r, g.pulley.y, g.m2.x, g.m2.y + B / 2, rope, 1.5);
   }
   block(
     ctx,
@@ -219,29 +217,32 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       opts.locale === 'vi' ? 'P₂' : 'F_g2',
     );
     arrow(ctx, cam, g.m2.x, g.m2.y, 0, T * k, c.velocity, 'T');
-    if (q.config === 0) {
-      arrow(
-        ctx,
-        cam,
-        g.m1.x,
-        g.m1.y,
-        0,
-        -q.m1 * q.g * k,
-        c.force,
-        opts.locale === 'vi' ? 'P₁' : 'F_g1',
-      );
-      arrow(ctx, cam, g.m1.x, g.m1.y, 0, T * k, c.velocity, 'T');
-    } else {
+    arrow(
+      ctx,
+      cam,
+      g.m1.x,
+      g.m1.y,
+      0,
+      -q.m1 * q.g * k,
+      c.force,
+      opts.locale === 'vi' ? 'P₁' : 'F_g1',
+    );
+    if (q.config === 0) arrow(ctx, cam, g.m1.x, g.m1.y, 0, T * k, c.velocity, 'T');
+    else {
       const ct = Math.cos(g.m1.angle);
       const st = Math.sin(g.m1.angle);
+      const N = reduce(q).N * k;
+      arrow(ctx, cam, g.m1.x, g.m1.y, -st * N, ct * N, c.force, 'N');
       arrow(ctx, cam, g.m1.x, g.m1.y, ct * T * k, st * T * k, c.velocity, 'T');
       const fr = state[PU.friction] ?? 0;
+      // From the edge of the block it points away from, close to the surface it rubs on.
+      const [along, up] = [(Math.sign(fr) * B) / 2, -0.35 * B];
       if (Math.abs(fr) > 1e-9)
         arrow(
           ctx,
           cam,
-          g.m1.x,
-          g.m1.y - B / 3,
+          g.m1.x + along * ct - up * st,
+          g.m1.y + along * st + up * ct,
           ct * fr * k,
           st * fr * k,
           c.acceleration,
@@ -272,9 +273,15 @@ const graphs: GraphDef[] = [
       {
         id: 'T',
         label: L('T', 'T'),
+        color: '--chart-1',
         value: tensionOf,
       },
-      { id: 'Fms', label: L('F_ms', 'f'), value: (s) => s[PU.friction] ?? 0 },
+      {
+        id: 'Fms',
+        label: L('F_ms', 'f'),
+        color: '--chart-4',
+        value: (s) => s[PU.friction] ?? 0,
+      },
     ],
   },
 ];
@@ -582,7 +589,11 @@ export const pulley: PhysicsScene = {
     g: 9.81,
   },
   validate,
-  autoDefaults: pairFriction,
+  // On the slope 2 kg and 1 kg would balance exactly at 30°: the lesson would open on a still picture.
+  autoDefaults: (p, src) => ({
+    ...pairFriction(p, src),
+    ...(src.m2 === 'default' ? { m2: p.config === 2 ? 2 : 1 } : {}),
+  }),
   scienceCard: card,
   solve,
   graphs,

@@ -36,8 +36,8 @@ export default function Potential3DView() {
     minus: '−  V = 0',
     E: `E = ${fmtQty(locale, model.E, 'V/m', 4)}`,
     planes: {
-      M: `Vₘ = ${V(model.planes[0]?.V ?? 0)}`,
-      N: `Vₙ = ${V(model.planes[1]?.V ?? 0)}`,
+      M: `V_M = ${V(model.planes[0]?.V ?? 0)}`,
+      N: `V_N = ${V(model.planes[1]?.V ?? 0)}`,
     },
     F: 'F',
   };

@@ -21,7 +21,7 @@ import {
   type Band,
 } from './model';
 import { F_UNITS, L_UNITS, UNIT_SI, setEm, useEmStore } from './store';
-import { SHOWN_PERIOD } from './emwave3d';
+import { SHOWN_PERIOD, crestAt } from './emwave3d';
 import './emwave.css';
 
 const Em3DView = lazy(() => import('./Em3DView').then((m) => ({ default: m.Em3DView })));
@@ -164,14 +164,12 @@ function Em2D({ label }: { label: string }) {
         return [X(u) - depth.x * b, axisY + depth.y * b];
       });
       curve(eColor, (u) => [X(u), axisY - amp * field(u)]);
+      // λ between two crests of E; the names of E and B go with the first one.
+      const c1 = X(crestAt(phase));
       ctx.fillStyle = eColor;
-      ctx.fillText('E', X(0.25) + 6, axisY - amp - 6);
+      ctx.fillText('E', c1 + 6, axisY - amp - 6);
       ctx.fillStyle = bColor;
-      ctx.fillText('B', X(0.25) - depth.x * 0.8 * amp - 16, axisY + depth.y * 0.8 * amp + 14);
-      // λ between two crests of E.
-      const crest = (k: number) =>
-        X(0.25 + k + phase / (2 * Math.PI) - Math.floor(phase / (2 * Math.PI)));
-      const c1 = crest(0) > X(waves - 1) ? crest(-1) : crest(0);
+      ctx.fillText('B', c1 - depth.x * 0.8 * amp - 16, axisY + depth.y * 0.8 * amp + 14);
       const yl = axisY - amp - 22;
       ctx.strokeStyle = text;
       ctx.beginPath();
@@ -232,13 +230,15 @@ function Em2D({ label }: { label: string }) {
       ctx.fillText(Lz(L('Tần số cao', 'High frequency')), pad.l, sTop - 26);
       ctx.textAlign = 'right';
       ctx.fillText(Lz(L('Tần số thấp', 'Low frequency')), pad.l + w, sTop - 26);
-      // The wave the learner chose.
+      // The wave the learner chose, down to the last row that has it: on the first row alone, the
+      // name of the visible band under it is not crossed.
       const xm = SX(lambda);
+      const rows = 1 + Math.max(0, ...bands.map((b) => ROW[b.id]));
       ctx.strokeStyle = css('--accent');
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.moveTo(xm, sTop - 6);
-      ctx.lineTo(xm, sTop + 2 * (rowH + 4) + 4);
+      ctx.lineTo(xm, sTop + rows * (rowH + 4));
       ctx.stroke();
       ctx.lineWidth = 1;
     },
@@ -314,7 +314,7 @@ export function EmPanel() {
           ))}
         </select>
       </div>
-      <label>
+      <label className="emwave-panel__scale">
         <span>{Lz(L('Kéo dọc thang sóng', 'Slide along the spectrum'))}</span>
         <input
           type="range"

@@ -6,7 +6,7 @@ import type { ScienceCardData } from '@/science-card/types';
 import { L } from '../common/scene-helpers';
 import { SRC } from '../common/sources';
 import { fmtQty, texNum } from '../common/tex';
-import { circle, line, polygon, polyline, text } from '../render/draw';
+import { arrow, circle, line, polygon, polyline, text } from '../render/draw';
 import type {
   Answer,
   DrawContext,
@@ -19,6 +19,7 @@ import type {
 } from '../types';
 import { numericSpeedRatio } from './check';
 import { KE } from './engine';
+import { SLICE_STEPS, nameSide, sliceAt, sliceShare, velocityScale } from './kepler3d';
 import { A, aphelion, arc, orbit, perihelion, sectorArea, semiMinor, speedRatio } from './model';
 
 /** Orbital mechanics reference (DATA_REVIEW KEP-1). */
@@ -47,16 +48,24 @@ function view(p: Params): WorldBounds {
 function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const col = opts.colors;
   const o = orbit(p);
-  // Equal-time slices: every one sweeps the same area (Kepler II); the one being swept is filled.
+  const vi = opts.locale === 'vi';
+  // Equal-time slices: every one sweeps the same area (Kepler II). Those of this turn already
+  // swept stay marked; the present one fills from its start to the planet.
   const slice = o.T / o.N;
-  const t = opts.time;
-  const now = Math.floor((((t % o.T) + o.T) % o.T) / slice);
-  for (let k = 0; k < o.N; k++) {
-    const pts = [{ x: 0, y: 0 }, ...arc(o, k * slice, (k + 1) * slice, 48)];
+  const now = sliceAt(o, opts.time);
+  const fill = (pts: { x: number; y: number }[], color: string, alpha: number) => {
     ctx.save();
-    ctx.globalAlpha = k === now ? 0.35 : k % 2 === 0 ? 0.12 : 0.06;
-    polygon(ctx, cam, pts, k === now ? col.accent : col.velocity);
+    ctx.globalAlpha = alpha;
+    polygon(ctx, cam, [{ x: 0, y: 0 }, ...pts], color);
     ctx.restore();
+  };
+  for (let k = 0; k < o.N; k++) {
+    const pts = arc(o, k * slice, (k + 1) * slice, SLICE_STEPS);
+    fill(pts, col.velocity, k < now ? 0.24 : 0.07);
+    if (k === now) {
+      const end = (k + sliceShare(o, opts.time, k)) * slice;
+      fill(arc(o, k * slice, end, SLICE_STEPS), col.accent, 0.35);
+    }
     const end = pts[pts.length - 1] ?? { x: 0, y: 0 };
     line(ctx, cam, 0, 0, end.x, end.y, col.faint, 1);
   }
@@ -64,8 +73,24 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const x = state[KE.x] ?? perihelion(o);
   const y = state[KE.y] ?? 0;
   line(ctx, cam, 0, 0, x, y, col.text, 1.2);
-  circle(ctx, cam, 0, 0, 0.06, col.force, col.text, 10);
-  circle(ctx, cam, x, y, 0.035, col.body, col.text, 6);
+  // The colour of a sun for the Sun, another one for the planet.
+  circle(ctx, cam, 0, 0, 0.06, col.body, col.text, 10);
+  circle(ctx, cam, x, y, 0.035, col.force, col.text, 6);
+  const k = velocityScale(o);
+  const [vx, vy] = [(state[KE.vx] ?? 0) * k, (state[KE.vy] ?? 0) * k];
+  if (opts.vectors) arrow(ctx, cam, x, y, vx, vy, col.velocity, 'v');
+  text(ctx, cam, 0, 0, vi ? 'Mặt Trời' : 'Sun', col.text, 'right', { x: 4, y: 28 });
+  const side = nameSide(o, x, y, vx, vy);
+  text(
+    ctx,
+    cam,
+    x,
+    y,
+    vi ? 'Hành tinh' : 'Planet',
+    col.text,
+    side.x > 0.35 ? 'left' : side.x < -0.35 ? 'right' : 'center',
+    { x: 12 * side.x, y: 7 - 16 * side.y },
+  );
   const v = view(p);
   const dA = sectorArea(o, 0, slice, 400);
   text(
@@ -73,7 +98,7 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     cam,
     v.xMin,
     v.yMax,
-    `e = ${fmtQty(opts.locale, o.e, '1')}, T = ${fmtQty(opts.locale, o.T, 's')}, ${opts.locale === 'vi' ? 'mỗi phần quét' : 'each slice sweeps'} ${fmtQty(opts.locale, dA, '1')} a²`,
+    `e = ${fmtQty(opts.locale, o.e, '1')}, T = ${fmtQty(opts.locale, o.T, 's')}, ${vi ? 'mỗi phần quét' : 'each slice sweeps'} ${fmtQty(opts.locale, dA, '1')} a²`,
     col.muted,
     'left',
     { x: 60, y: 18 },
@@ -258,6 +283,7 @@ export const keplerOrbit: PhysicsScene = {
   solve,
   graphs,
   bodies: [],
+  axisUnit: 'a',
   view,
   draw,
   trail: (s) => [{ x: s[KE.x] ?? 0, y: s[KE.y] ?? 0 }],

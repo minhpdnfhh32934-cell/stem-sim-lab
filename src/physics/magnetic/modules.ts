@@ -11,7 +11,7 @@ export const magneticForce: ModuleView = {
   Stage: MagneticStage,
   Panel: MagneticPanel,
   Bottom: MagneticBottom,
-  bottomTitle: L('Bảng 15.1 của SGK', 'The textbook’s Table 15.1'),
+  bottomTitle: L('Bảng số liệu', 'Data table'),
   clock: magneticClock,
   state: bindStore(useMagneticStore, ['tab', 'B', 'I', 'L', 'alpha', 'reversed'], setMagnetic),
 };

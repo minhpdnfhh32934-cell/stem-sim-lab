@@ -81,10 +81,19 @@ export function buildTwinDropScene(
   const steel = kit.solid(kit.color('--place-steel'), { roughness: 0.3, metalness: 0.72 });
   // The release bars are painted dark: bare steel against the sky cannot be seen.
   const bar = kit.solid(kit.color('--place-ink'), { roughness: 0.55, metalness: 0.3 });
-  const paint = kit.solid(kit.color('--place-paint'), { roughness: 0.55, metalness: 0.08 });
+  // Each pad has the colour of its shot's curve in the graphs.
+  const pad = (token: string) => kit.solid(kit.color(token), { roughness: 0.55 });
   const apparatus = new Parts(kit, kit.scene);
-  apparatus.box(paint, [TWIN_DROP_3D_PAD_WIDTH, padHeight, 0.9], [x1, -padHeight / 2, 0]);
-  apparatus.box(paint, [TWIN_DROP_3D_PAD_WIDTH, padHeight, 0.9], [x2, -padHeight / 2, 0]);
+  apparatus.box(
+    pad('--chart-2'),
+    [TWIN_DROP_3D_PAD_WIDTH, padHeight, 0.9],
+    [x1, -padHeight / 2, 0],
+  );
+  apparatus.box(
+    pad('--chart-5'),
+    [TWIN_DROP_3D_PAD_WIDTH, padHeight, 0.9],
+    [x2, -padHeight / 2, 0],
+  );
   // Each bar runs behind both paths and reaches forward to its clamp, so no shot falls through it.
   const barZ = -(Math.max(r1, r2) + 0.1);
   // A cross-beam over the tower's two right legs carries it: legs stand at every height.

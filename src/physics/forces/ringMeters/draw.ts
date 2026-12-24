@@ -117,7 +117,7 @@ export function drawRingMeters({ ctx, cam, p, opts }: DrawContext): void {
   }
 
   const vis = cam.visible();
-  const R = fmtQty(opts.locale, read.R, 'N');
+  const R = fmtAnswer(opts.locale, { value: read.R, unit: 'N', decimals });
   const one = fmtAnswer(opts.locale, { value: read.r, unit: 'N', decimals });
   const head =
     opts.locale === 'vi'

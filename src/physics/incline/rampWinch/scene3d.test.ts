@@ -9,10 +9,12 @@ import {
   placeLabelOverlaps,
   testPlace,
 } from '@/physics/view3d/placeTesting';
+import type { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
+import { fmtQty } from '@/physics/common/tex';
 import { drawStats } from '@/ui/three/drawStats';
 import type { Params } from '../../types';
 import { IS } from '../engine';
-import { rampInput } from './model';
+import { WORK_BAR, rampInput } from './model';
 import { buildRampWinchScene } from './scene3d';
 import { rampWinch } from './scenes';
 
@@ -61,14 +63,19 @@ describe('the ramp and its winch in 3D', () => {
         ).toEqual([]);
       }
       expect(state?.[IS.s]).toBe(q.L);
-      // Same useful work on every ramp; the friction bar is its share, and stays above the floor.
+      // Same useful work on every ramp; the part of friction stands on it, the sum is named.
       const { usefulBar, frictionBar } = scene.state?.() as Record<string, number>;
-      expect(usefulBar).toBeCloseTo(0.25, 9);
-      expect(frictionBar).toBeCloseTo((0.25 * q.mu * q.cos) / q.sin, 9);
+      expect(usefulBar).toBeCloseTo(WORK_BAR, 9);
+      const written = (name: string) => (named(name) as CSS2DObject).element.textContent;
+      expect(written('ramp-work-useful-label')).toBe('có ích 392,4 J');
+      expect(written('ramp-work-pull-label')).toBe(`AF = ${fmtQty('vi', q.F * q.L, 'J', 4)}`);
       if (q.mu > 0) {
+        expect(frictionBar).toBeCloseTo((WORK_BAR * q.mu * q.cos) / q.sin, 9);
         const bar = new THREE.Box3().setFromObject(named('ramp-work-friction'));
-        expect(bar.min.y).toBeGreaterThan(0.05);
+        expect(bar.min.y).toBeCloseTo(WORK_BAR, 9);
+        expect(bar.max.y).toBeLessThan(2.1);
       } else {
+        expect(named('ramp-work-friction').visible).toBe(false);
         expect(named('ramp-friction').visible).toBe(false);
         expect(named('ramp-friction-label').visible).toBe(false);
       }

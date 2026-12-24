@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { drawn } from '../field/testing';
 import { checkMisses, sliderEnds, sliderSweep } from '../testing';
 import { PR, PressureEngine, runLength } from './engine';
 import { ATM, WATER_RHO, column, liquidPart, totalPressure } from './model';
-import { liquidPressure, numericPressure } from './scenes';
+import { liquidPressure, numericPressure, pressureArrow } from './scenes';
 
 const base = { ...liquidPressure.defaults, g: 9.81 };
 
@@ -30,6 +31,32 @@ describe('liquid pressure (VL10 Bài 34)', () => {
       const q = column(p);
       expect(numericPressure(q)).toBeCloseTo(totalPressure(q), 6);
     }
+  });
+
+  it('the arrows round the point exist at the surface and lengthen with ρgh', () => {
+    const [d0, d1, d2] = [0, 1, 2].map((d) => pressureArrow(d, 2, 2.5));
+    expect(d0).toBeGreaterThan(0);
+    expect((d2 ?? 0) - (d0 ?? 0)).toBeCloseTo(2 * ((d1 ?? 0) - (d0 ?? 0)), 12);
+    expect(pressureArrow(0, 0, 1)).toBeCloseTo(0.04, 12);
+    const arrows = (d: number) => {
+      const s = new Float64Array(8);
+      s[PR.d] = d;
+      const { marks } = drawn(liquidPressure, base, s);
+      // The upright ones: head and shaft in the force colour, at the middle of the vessel.
+      const shafts = marks.filter((m) => m.op === 'stroke' && m.color === 'force' && m.x0 === m.x1);
+      return shafts.map((m) => m.y1 - m.y0);
+    };
+    expect(arrows(0)).toHaveLength(2);
+    expect(arrows(2)[0]).toBeGreaterThan(2 * (arrows(0)[0] ?? 0));
+  });
+
+  it('the name of the depth stands off its tick: never "−h"', () => {
+    const { marks, texts } = drawn(liquidPressure, base, new Float64Array(8));
+    const h = texts.find((t) => t.text.startsWith('h = '));
+    const tick = marks.find(
+      (m) => m.op === 'stroke' && m.color === 'text' && m.y0 === m.y1 && m.x1 > m.x0,
+    );
+    expect((h?.x0 ?? 0) - (tick?.x1 ?? 0)).toBeCloseTo(8, 6);
   });
 
   it('the pressure grows linearly with depth: twice as deep, twice the liquid part', () => {

@@ -327,7 +327,17 @@ describe('standing wave scene: card, picture', () => {
       cam.zoomAt(cam.width / 2, cam.height / 2, zoom);
       const colors = new Proxy({}, { get: () => '#000' }) as ThemeColors;
       drawGrid(ctx, cam, colors, 'en', stretch);
-      const num = (s: string) => Number(s.replace(/,/g, ''));
+      // The numbers carry their unit, which follows the step: back to metres.
+      const units = new Map([
+        ['mm', 1e-3],
+        ['cm', 1e-2],
+        ['m', 1],
+        ['km', 1e3],
+      ]);
+      const num = (s: string) => {
+        const [n = '', unit = 'm'] = s.split(' ');
+        return Number(n.replace(/,/g, '')) * (units.get(unit) ?? NaN);
+      };
       return {
         x: out.filter((l) => l.align === 'center').map((l) => num(l.text)),
         y: out.filter((l) => l.align === 'left').map((l) => num(l.text)),

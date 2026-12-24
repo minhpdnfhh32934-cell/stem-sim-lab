@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit, Vec3 } from '@/biology/view3d/kit';
 import { addForceArrows } from '@/physics/view3d/forceArrows';
+import { addLine } from '@/physics/view3d/arrow';
 import { addForceMeter } from '@/physics/view3d/forceMeter';
 import { addMovingLine } from '@/physics/view3d/movingLine';
 import { enterPlace, type Place } from '@/physics/view3d/place';
@@ -226,18 +227,26 @@ export function buildKiteBalanceScene(
     streamer.commit();
   }
 
-  // One angle arc, centred at the stake's balance hook, with one label.
+  // One angle arc from a level line through the stake's balance hook, its value outside the arc.
+  const level: Vec3[] = [
+    [L.stake[0], L.stake[1], 0.025],
+    [L.stake[0] + 0.95, L.stake[1], 0.025],
+  ];
+  addLine(kit, level, kit.color('--place-ink'), 'kite-angle-level');
   const arc = addMovingLine(kit, 25, kit.color('--place-paint'), { name: 'kite-angle-arc' });
   for (let i = 0; i < 25; i += 1) {
     const angle = (q.theta * i) / 24;
     arc.set(i, L.stake[0] + 0.8 * Math.cos(angle), L.stake[1] + 0.8 * Math.sin(angle), 0.025);
   }
   arc.commit();
-  kit.label(
+  // Nearer to the level line than to the string, which a flat string would run through it.
+  const angleLabel = kit.label(
     `θ = ${fmtQty(o.locale, q.theta, 'deg')}`,
-    [1.02 * Math.cos(q.theta / 2), 0.75 + 1.02 * Math.sin(q.theta / 2), 0.04],
+    [L.stake[0] + 1.1 * Math.cos(q.theta / 3), L.stake[1] + 1.1 * Math.sin(q.theta / 3), 0.04],
     'value',
-  ).name = 'kite-angle-label';
+  );
+  angleLabel.name = 'kite-angle-label';
+  angleLabel.center.x = 0;
 
   const arrowScale = vectorScale(Math.max(f.weight, q.T, f.airForce), 9, 0.2);
   // F_L and R, and T and the weight, can point almost the same way: their names keep to two sides.

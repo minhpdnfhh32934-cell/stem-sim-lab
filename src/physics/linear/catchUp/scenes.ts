@@ -104,8 +104,18 @@ const graphs: GraphDef[] = [
     title: L('Vị trí đầu xe theo thời gian', 'Front position over time'),
     yLabel: L('x (m)', 'x (m)'),
     series: [
-      { id: 'xA', label: L('Robot A', 'Robot A'), value: (state) => state[0] ?? 0 },
-      { id: 'xB', label: L('Robot B', 'Robot B'), value: (state) => state[4] ?? 0 },
+      {
+        id: 'xA',
+        label: L('Robot A', 'Robot A'),
+        value: (state) => state[0] ?? 0,
+        color: '--chart-2',
+      },
+      {
+        id: 'xB',
+        label: L('Robot B', 'Robot B'),
+        value: (state) => state[4] ?? 0,
+        color: '--chart-5',
+      },
     ],
   },
   {
@@ -113,8 +123,18 @@ const graphs: GraphDef[] = [
     title: L('Vận tốc theo thời gian', 'Velocity over time'),
     yLabel: L('v (m/s)', 'v (m/s)'),
     series: [
-      { id: 'vA', label: L('Robot A', 'Robot A'), value: (state) => state[1] ?? 0 },
-      { id: 'vB', label: L('Robot B', 'Robot B'), value: (state) => state[5] ?? 0 },
+      {
+        id: 'vA',
+        label: L('Robot A', 'Robot A'),
+        value: (state) => state[1] ?? 0,
+        color: '--chart-2',
+      },
+      {
+        id: 'vB',
+        label: L('Robot B', 'Robot B'),
+        value: (state) => state[5] ?? 0,
+        color: '--chart-5',
+      },
     ],
   },
 ];

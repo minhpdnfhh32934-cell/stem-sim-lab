@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { EngineRunner } from '@/core/sim/runner';
 import { accel1D, advance1D } from '../common/coulomb1d';
 import { PU, PulleyEngine, pulleyInput, reduce, tension } from './engine';
-import { numericTravel, pulley } from './scenes';
+import { applyAutoDefaults } from '../autoDefaults';
+import type { ParamSource } from '../types';
+import { geometry, numericTravel, pulley } from './scenes';
 
 const g = 9.81;
 
@@ -61,6 +63,58 @@ describe('pulley systems', () => {
     const r = advance1D({ M: 1, D: 2, Fs: 0, Fk: 0 }, 0.99, 0.5, 0.1, -1, 1);
     expect(r.hitLimit).toBe(true);
     expect(r.s).toBeCloseTo(1, 12);
+  });
+});
+
+describe('pulley picture', () => {
+  const at = (p: Record<string, number>) => pulleyInput({ ...pulley.defaults, g, ...p });
+
+  it('keeps the two hanging blocks apart and the rising one below the pulley', () => {
+    for (const travel of [0.2, 1.2, 3]) {
+      const { pulley: wheel, m1, m2 } = geometry(at({ config: 0, travel }), travel);
+      expect(m2.x - m1.x).toBeGreaterThan(0.3 + 0.1);
+      expect(m1.y + 0.15).toBeLessThan(wheel.y - wheel.r);
+    }
+  });
+
+  it('runs the string along the slope from the middle of m₁ to the pulley', () => {
+    for (const config of [1, 2])
+      for (const deg of [5, 30, 75])
+        for (const s of [0, 1]) {
+          const {
+            pulley: wheel,
+            m1,
+            m2,
+          } = geometry(at({ config, theta: (deg * Math.PI) / 180 }), s);
+          const [c, sn] = [Math.cos(m1.angle), Math.sin(m1.angle)];
+          // The tangent point of the string on the pulley, seen from m₁: straight up the surface.
+          const [dx, dy] = [wheel.x - sn * wheel.r - m1.x, wheel.y + c * wheel.r - m1.y];
+          expect(dx * sn - dy * c).toBeCloseTo(0, 12);
+          expect(m2.x).toBeCloseTo(wheel.x + wheel.r, 12);
+        }
+  });
+
+  it('leaves room where a heavy m₁ slides down the slope and lifts m₂', () => {
+    for (const deg of [30, 75])
+      for (const travel of [0.2, 1.2, 3]) {
+        const q = at({ config: 2, m1: 10, theta: (deg * Math.PI) / 180, travel });
+        const { pulley: wheel, m1, m2 } = geometry(q, -travel);
+        expect(m2.y + 0.15).toBeLessThan(wheel.y - wheel.r);
+        // Its lower corner on the slope is not under the ground.
+        expect(m1.y - 0.15 * (Math.cos(m1.angle) + Math.sin(m1.angle))).toBeGreaterThan(-1e-9);
+      }
+  });
+
+  it('moves in every arrangement with the start values, and keeps a mass that was given', () => {
+    const sources = Object.fromEntries(
+      Object.keys(pulley.defaults).map((key) => [key, 'default' as ParamSource]),
+    );
+    const start = (config: number, over: Record<string, ParamSource> = {}) =>
+      applyAutoDefaults(pulley, { ...pulley.defaults, g, config }, { ...sources, ...over });
+    for (const config of [0, 1, 2])
+      expect(Math.abs(accel1D(reduce(pulleyInput(start(config))), 0).a)).toBeGreaterThan(1);
+    expect(start(1).m2).toBe(1);
+    expect(start(2, { m2: 'user' }).m2).toBe(1);
   });
 });
 

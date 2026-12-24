@@ -93,6 +93,14 @@ export function buildRingMetersScene(
 
   hold(0, -cord);
   parts.rod(magnet, 0.0025, cord - ring, at(0, -(cord + ring) / 2, PLANE));
+  // Its pull, which the resultant is compared with: under the names of the angles.
+  const pull = kit.label(
+    `F_c = ${fmtQty(locale, q.Fc, 'N')}`,
+    at(0.035, -cord - 0.055, PLANE),
+    'value',
+  );
+  pull.name = 'ring-cord-force';
+  pull.center.x = 0;
 
   const meters = metersOnBoard(q);
   const decimals = readingDecimals(q.div);

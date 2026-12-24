@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
+import type { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import {
   NEWTON_STAGE_VIEWPORT,
@@ -48,6 +49,17 @@ describe('ringMeters in 3D', () => {
         expect(stats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
         expectAllFreed(kit, track, start);
       }
+  });
+
+  it('writes the pull of the cord beside it, whichever way the ring is held', () => {
+    for (const pull of [1, 2]) {
+      const { kit } = testKit();
+      const q = ringInput({ pull });
+      const scene = buildRingMetersScene(kit, { q, place: null, locale: 'vi' });
+      const tag = scene.kit.scene.getObjectByName('ring-cord-force');
+      expect((tag as CSS2DObject | undefined)?.element.textContent).toBe('Fc = 4 N');
+      kit.dispose();
+    }
   });
 
   it('keeps meters and arrows on the board, and the arrows 8 cm per newton read', () => {

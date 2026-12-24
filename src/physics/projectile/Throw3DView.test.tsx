@@ -1,7 +1,8 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formatNumber } from '@/app/i18n';
+import en from '@/app/i18n/locales/en';
 import { DEFAULT_SETTINGS, useSettingsStore } from '@/app/settings/settingsStore';
 import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
@@ -38,11 +39,13 @@ vi.mock('@/biology/view3d/Bio3DView', async () => {
     Bio3DView: ({
       scene,
       top,
+      tools,
       caption,
       captionSummary,
     }: {
       scene: SceneSpec & { cameraMode?: string };
       top?: ReactNode;
+      tools?: ReactNode;
       caption?: ReactNode;
       captionSummary?: ReactNode;
     }) => {
@@ -117,6 +120,7 @@ vi.mock('@/biology/view3d/Bio3DView', async () => {
           <div data-testid="camera-mode">{scene.cameraMode ?? 'overview'}</div>
           <div data-testid="view-direction">{scene.viewDir?.join(',') ?? ''}</div>
           <div data-testid="top">{top}</div>
+          {tools}
           <div data-testid="caption">{caption}</div>
           <div data-testid="caption-summary">{captionSummary}</div>
           <div data-testid="basket-drawn-labels">
@@ -178,6 +182,9 @@ describe('Throw3DView resolved reduced motion', () => {
 
     try {
       render(<Throw3DView />);
+      // The whole fall is shown until the learner asks for the close view.
+      expect(screen.getByTestId('camera-mode')).toHaveTextContent('overview');
+      fireEvent.click(screen.getByRole('button', { name: en.sim3d.camera.follow }));
       expect(screen.getByTestId('camera-mode')).toHaveTextContent('follow');
 
       act(() => {
@@ -568,7 +575,7 @@ describe('Throw3DView resolved reduced motion', () => {
     });
     render(<Throw3DView />);
     await waitFor(() => {
-      expect(screen.getByTestId('caption').textContent).toContain('DOPRI5');
+      expect(screen.getByTestId('caption').textContent).toContain('(RK4)');
       expect(screen.getByTestId('basket-drawn-labels').textContent).not.toBe('not-built');
     });
     const dragCaption = screen.getByTestId('caption').textContent;
@@ -616,7 +623,7 @@ describe('Throw3DView resolved reduced motion', () => {
     render(<Throw3DView />);
     await waitFor(() => {
       expect(screen.getByTestId('caption').textContent).toContain(
-        'Các chấm trên quỹ đạo có cản được tính bằng tích phân DOPRI5',
+        'Các chấm trên quỹ đạo có cản lấy từ chính phép tính của lượt chạy (RK4)',
       );
     });
   });

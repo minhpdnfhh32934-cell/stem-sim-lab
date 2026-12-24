@@ -6,6 +6,8 @@ import { CARRIER_DIMENSIONS } from '@/physics/view3d/carrierDimensions';
 import {
   carrierBounds,
   carrierFloor,
+  carrierMat,
+  paintCarrier,
   type CarrierSceneOptions,
 } from '@/physics/view3d/carrierScene';
 import { surface } from '@/physics/view3d/dynamicsProps';
@@ -14,8 +16,8 @@ import { stateAt } from '@/physics/stages/model';
 import { catchUpInput, catchUpSpan, LANE_LENGTH, SPEED_ARROW } from './model';
 
 /** Lane middles: from the side at eye height the nearer robot leaves the farther one in sight. */
-const LANE_Z = { A: 0.75, B: -0.75 } as const;
-const LANE_WIDTH = 1.1;
+const LANE_Z = { A: 0.5, B: -0.5 } as const;
+const LANE_WIDTH = 0.9;
 /** B's letter and the gap stand over the robots, each in a row of its own: they pass each other. */
 const LETTER_B_Y = 0.6;
 const GAP_Y = 1.15;
@@ -24,6 +26,7 @@ export function buildCatchUpScene(kit: SceneKit, options: CarrierSceneOptions): 
   const model = catchUpInput(options.params);
   const { xMin, xMax } = catchUpSpan(model);
   carrierFloor(kit, options.place, xMin, xMax, 2.8);
+  carrierMat(kit, xMin, xMax, LANE_Z.B - 0.55, LANE_Z.A + 0.85);
 
   // Two marked lanes with their start and end lines.
   const tape = surface(kit, 'ruler');
@@ -35,7 +38,7 @@ export function buildCatchUpScene(kit: SceneKit, options: CarrierSceneOptions): 
   }
   lines.done();
   for (const x of [0, LANE_LENGTH / 2, LANE_LENGTH])
-    kit.label(options.formatDistance(x), [x, 0.02, LANE_Z.A + 0.75], 'value').name =
+    kit.label(options.formatDistance(x), [x, 0.02, LANE_Z.A + 0.65], 'value').name =
       `catch-up-mark-${String(x)}`;
 
   const speedColor = kit.color('--chart-1');
@@ -47,13 +50,14 @@ export function buildCatchUpScene(kit: SceneKit, options: CarrierSceneOptions): 
       name: `catch-up-speed-${id}`,
       overlay: options.place !== null,
     });
+    const carrier = makeCarrier(kit, {
+      name: `catch-up-carrier-${id}`,
+      letter: name,
+      ...(name === 'B' && { letterY: LETTER_B_Y }),
+    });
+    paintCarrier(kit, carrier, name === 'A' ? '--chart-2' : '--chart-5');
     return {
-      carrier: makeCarrier(kit, {
-        name: `catch-up-carrier-${id}`,
-        letter: name,
-        stripe: name === 'A' ? 'accent' : 'neutral',
-        ...(name === 'B' && { letterY: LETTER_B_Y }),
-      }),
+      carrier,
       track: name === 'A' ? model.trackA : model.trackB,
       offset: 4 * index,
       z: LANE_Z[name],
@@ -63,7 +67,7 @@ export function buildCatchUpScene(kit: SceneKit, options: CarrierSceneOptions): 
   });
 
   // The gap between the fronts, on the floor between the lanes.
-  const gapColor = kit.solid(kit.color('--chart-5'));
+  const gapColor = surface(kit, 'label');
   const box = kit.shared('catch-up-gap-box', () => new THREE.BoxGeometry(1, 1, 1));
   const gap = new THREE.Group();
   gap.name = 'catch-up-gap';
@@ -103,7 +107,7 @@ export function buildCatchUpScene(kit: SceneKit, options: CarrierSceneOptions): 
 
   return {
     kit,
-    bounds: carrierBounds(xMin, xMax, 1.5),
+    bounds: carrierBounds(xMin, xMax, LANE_Z.A + CARRIER_DIMENSIONS.width / 2),
     setTime: update,
     state: () => ({
       frontA: robots[0]?.front ?? NaN,

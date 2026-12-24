@@ -8,8 +8,9 @@ import { Bio3DToolbar } from '@/biology/view3d/switch';
 import { useShow3d } from '@/biology/view3d/support';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { sci } from '@/ui/sciNumber';
-import { axes, dot, twoFrames } from '../common/chart2d';
+import { angleMark, axes, dot, twoFrames } from '../common/chart2d';
 import { ActionRow, ChoiceGroup, LabeledNumber } from '@/ui/ModuleControls';
+import { DataTable } from '../gas/DataTable';
 import { L, TITLE, magneticCard } from './card';
 import { magneticClock } from './clock';
 import { COIL, TABLE_15_1, force, forceDirection, measure, type Out } from './model';
@@ -124,8 +125,13 @@ function ForceView() {
       ctx.lineTo(hx - s * ux * 4 + uy * 9, hy - s * uy * 4 - ux * 9);
       ctx.closePath();
       ctx.fill();
+      // The names on the sides the angle α does not take.
       ctx.font = 'bold 14px system-ui, sans-serif';
-      ctx.fillText('I', hx - uy * 18, hy + ux * 18);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('I', hx + uy * 18, hy - ux * 18);
+      ctx.textBaseline = 'alphabetic';
+      angleMark(ctx, css, { x: cx, y: cy, deg: alpha, name: 'α', reach: half });
       // The force at the midpoint: ⊗ into the page, ⊙ out of it.
       if (dir !== 'none') {
         ctx.strokeStyle = css('--accent');
@@ -147,10 +153,11 @@ function ForceView() {
           ctx.fill();
         }
         ctx.font = 'bold 14px system-ui, sans-serif';
-        ctx.textAlign = 'left';
-        // Beside the wire, on the side it turns away from: never across it.
+        // Beside the wire, on the side away from the angle: never across either.
+        const away = alpha > 90 ? -1 : 1;
+        ctx.textAlign = alpha > 90 ? 'right' : 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`F = ${sci(locale, F)} N`, cx - uy * 34, cy + ux * 34);
+        ctx.fillText(`F = ${sci(locale, F)} N`, cx - away * uy * 34, cy + away * ux * 34);
         ctx.textBaseline = 'alphabetic';
       }
       // F against α (0–180°): F = BIL sinα.
@@ -373,42 +380,50 @@ export function MagneticPanel() {
   );
 }
 
+/** The table of the open part. */
 export function MagneticBottom() {
   const Lz = useLocalized();
   const { locale, n } = useFmt();
+  const { tab, B, I, L: len } = useMagneticStore();
   const m = useMemo(() => measure(), []);
-  return (
-    <table className="magnetic-table">
-      <caption>
-        {Lz(
-          L('Bảng 15.1 (SGK) và B do app tính', 'Table 15.1 (textbook) and B computed by the app'),
+  if (tab === 'force')
+    return (
+      <DataTable
+        className="magnetic-table"
+        caption={Lz(
+          L(
+            'Lực từ theo góc α, cùng B, I và L đang chọn',
+            'The force against the angle α, for the chosen B, I and L',
+          ),
         )}
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">{Lz(L('Lần đo', 'Run'))}</th>
-          <th scope="col">I (A)</th>
-          <th scope="col">F (N)</th>
-          <th scope="col">{Lz(L('F/(IL) in trong sách (T)', 'F/(IL) printed (T)'))}</th>
-          <th scope="col">{Lz(L('F/(IL) app tính (T)', 'F/(IL) computed (T)'))}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {TABLE_15_1.map((r, i) => (
-          <tr key={r.id}>
-            <th scope="row">{i + 1}</th>
-            <td className="mono">{n(r.I, 2)}</td>
-            <td className="mono">{n(r.F, 2)}</td>
-            <td className="mono">
-              {formatNumber(locale, r.B_printed, {
-                minimumFractionDigits: 3,
-                maximumFractionDigits: 3,
-              })}
-            </td>
-            <td className="mono">{n(m.values[i] ?? NaN, 5)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+        head={['α (°)', 'sinα', 'F (N)']}
+        rows={[0, 30, 60, 90, 120, 150, 180].map((a) => [
+          a,
+          n(force(1, 1, 1, a)),
+          sci(locale, force(B, I, len, a)),
+        ])}
+      />
+    );
+  return (
+    <DataTable
+      className="magnetic-table"
+      caption={Lz(
+        L('Bảng 15.1 (SGK) và B do app tính', 'Table 15.1 (textbook) and B computed by the app'),
+      )}
+      head={[
+        Lz(L('Lần đo', 'Run')),
+        'I (A)',
+        'F (N)',
+        Lz(L('F/(IL) in trong sách (T)', 'F/(IL) printed (T)')),
+        Lz(L('F/(IL) app tính (T)', 'F/(IL) computed (T)')),
+      ]}
+      rows={TABLE_15_1.map((r, i) => [
+        i + 1,
+        n(r.I, 2),
+        n(r.F, 2),
+        formatNumber(locale, r.B_printed, { minimumFractionDigits: 3, maximumFractionDigits: 3 }),
+        n(m.values[i] ?? NaN, 5),
+      ])}
+    />
   );
 }

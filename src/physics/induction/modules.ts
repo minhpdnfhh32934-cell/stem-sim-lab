@@ -11,7 +11,7 @@ export const induction: ModuleView = {
   Stage: InductionStage,
   Panel: InductionPanel,
   Bottom: InductionBottom,
-  bottomTitle: L('Từ thông và suất điện động trong một chu kì', 'Flux and e.m.f. over one period'),
+  bottomTitle: L('Bảng số liệu', 'Data table'),
   state: bindStore(
     useInductionStore,
     [

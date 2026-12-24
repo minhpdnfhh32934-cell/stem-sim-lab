@@ -5,12 +5,22 @@ import { answerValue, challengesFor } from '@/learn/challenges';
 import { checkMisses, sliderEnds, sliderSweep } from '../testing';
 import { FC, ForcesEngine } from './engine';
 import { forceSet, resultant, resultantByAngles, runLength } from './model';
-import { forceComposition } from './scenes';
+import { forceComposition, nameSide } from './scenes';
 
 const D = Math.PI / 180;
 const base = forceComposition.defaults;
 
 describe('adding and resolving forces (VL10 Bài 13)', () => {
+  it('names F₁ and F₂ outside their parallelogram, whichever way it turns', () => {
+    for (const a1 of [0, 40, 170])
+      for (const turn of [90, 30, -30, -120]) {
+        const a = [a1 * D, (a1 + turn) * D];
+        // The side of force i on which the other one lies (1: to its left).
+        const inside = (i: 0 | 1) => Math.sign(Math.sin((a[1 - i] ?? 0) - (a[i] ?? 0)));
+        expect([nameSide(a, 0), nameSide(a, 1)]).toEqual([-inside(0), -inside(1)]);
+      }
+  });
+
   it('3 N along Ox and 4 N along Oy add to 5 N at 53,13°', () => {
     const R = resultant(forceSet({ ...base, count: 2, F1: 3, a1: 0, F2: 4, a2: 90 * D }));
     expect(R.size).toBeCloseTo(5, 12);

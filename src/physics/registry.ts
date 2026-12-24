@@ -159,6 +159,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Khi không còn lực đẩy, xe có tự dừng không?',
         en: 'When the push stops, does the cart stop by itself?',
       },
+      answer: 'speed_end',
     },
     {
       id: 'cargoTow',
@@ -167,6 +168,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Phải tăng lực kéo thế nào để xe chở hàng giữ thời gian vận chuyển?',
         en: 'How must the pull change to keep the loaded cart’s travel time?',
       },
+      answer: 'pull_same_time',
     },
     {
       id: 'dumpBed',
@@ -175,6 +177,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Nâng sàn xe tới góc nào thì thùng hàng trượt?',
         en: 'At which bed angle does the crate slide?',
       },
+      answer: 'critical_angle',
     },
     {
       id: 'bagSlide',
@@ -183,6 +186,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Phải đẩy nhanh bao nhiêu để túi dừng đúng vạch?',
         en: 'How fast must the push be for the bag to stop on the line?',
       },
+      answer: 'stop_distance',
     },
   ],
   newtonThirdLaw: [
@@ -200,6 +204,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Bệ nặng hơn có nhận lực lò xo nhỏ hơn không?',
         en: 'Does the heavier launcher receive a smaller spring force?',
       },
+      answer: 'F0',
     },
   ],
   horizontalProjectile: [
@@ -295,6 +300,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
     },
     {
       id: 'twinDrop',
+      params: { h1: 8, h2: 8, m1: 4, m2: 7 },
       question: {
         vi: 'Quả tạ nặng hơn có chạm đất trước không?',
         en: 'Does the heavier shot land first?',
@@ -350,6 +356,7 @@ const LESSON_SIMS: Record<string, readonly LessonSim[]> = {
         vi: 'Sau va chạm, mỗi vật chuyển động nhanh chậm ra sao, và động năng có mất đi không?',
         en: 'After the collision, how fast does each ball move, and is any kinetic energy lost?',
       },
+      answer: 'ke_lost',
     },
     {
       id: 'airTrack',

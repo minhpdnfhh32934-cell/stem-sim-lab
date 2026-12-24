@@ -16,8 +16,8 @@ import { useDecayStore } from './store';
 
 const CAPTION = {
   law: L(
-    'Mẫu 200 hạt nhân: số hạt nhân chưa phân rã (đỏ cam) là 200·2^(−t/T) làm tròn, tại thời điểm t đang chọn. Hạt nhân nào đã phân rã (xám) chỉ để minh họa.',
-    'A sample of 200 nuclei: the ones not yet decayed (orange) are 200·2^(−t/T), rounded, at the chosen time t. Which ones have decayed (grey) is an illustration.',
+    'Mẫu 200 hạt nhân: số hạt nhân chưa phân rã (đỏ cam) là giá trị của định luật phóng xạ tại thời điểm t đang chọn, làm tròn. Hạt nhân nào đã phân rã (xám) chỉ để minh họa.',
+    'A sample of 200 nuclei: the ones not yet decayed (orange) are the decay law’s value at the chosen time t, rounded. Which ones have decayed (grey) is an illustration.',
   ),
   random: L(
     'Cùng lần thử ngẫu nhiên với hình 2D (200 hạt nhân, 5 chu kì bán rã), tới thời điểm t đang chọn: không đoán trước được hạt nhân nào sẽ phân rã, chỉ biết trung bình cứ sau một chu kì còn khoảng một nửa.',

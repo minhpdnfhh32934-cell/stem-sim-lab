@@ -41,13 +41,14 @@ const textScale = () => parseFloat(fontPx(100)) / 100;
 
 /**
  * A vertical centimetre ruler between `edge` (where the ticks start) and `back`, its mark `cm` at
- * the height `yAt(cm)`; calls `numbered` for each mark that carries a number.
+ * the height `yAt(cm)`; calls `numbered` for each mark that carries a number. `unit` is written
+ * after the zero, where the ruler is wide enough for it.
  */
 function cmRuler(
   ctx: CanvasRenderingContext2D,
   cam: Camera,
   c: ThemeColors,
-  r: { edge: number; back: number; length: number; yAt: (cm: number) => number },
+  r: { edge: number; back: number; length: number; yAt: (cm: number) => number; unit?: string },
   numbered?: (cm: number, y: number) => void,
 ): void {
   const { edge, back, yAt } = r;
@@ -77,7 +78,8 @@ function cmRuler(
     // The end marks: their number stays inside the ruler.
     const dy = cm === 0 || cm === end ? (y > yAt(end / 2) ? 15 : -1) : 7;
     const align = dir > 0 ? 'left' : 'right';
-    text(ctx, cam, edge, y, String(cm), c.text, align, { x: dir * 12, y: dy }, false);
+    const number = cm === 0 && r.unit ? `0 ${r.unit}` : String(cm);
+    text(ctx, cam, edge, y, number, c.text, align, { x: dir * 12, y: dy }, false);
     numbered?.(cm, y);
   }
 }
@@ -111,12 +113,12 @@ export function drawGravityTiming({ ctx, cam, state, p, opts }: DrawContext): vo
 
   ground(ctx, cam, 0, c);
   // Stand: foot, post and the arm that carries the magnet.
-  block(ctx, cam, -0.2 * w, 0.55, 0.014 * w, 1.1, 0, c.panel, c.ground);
-  block(ctx, cam, -0.17 * w, 0.01, 0.2 * w, 0.02, 0, c.panel, c.ground);
-  block(ctx, cam, -0.11 * w, arm, 0.17 * w, 0.014, 0, c.panel, c.ground);
-  const scale = { edge: -0.07 * w, back: -0.185 * w, length: release };
+  block(ctx, cam, -0.265 * w, 0.55, 0.014 * w, 1.1, 0, c.panel, c.ground);
+  block(ctx, cam, -0.22 * w, 0.01, 0.22 * w, 0.02, 0, c.panel, c.ground);
+  block(ctx, cam, -0.1425 * w, arm, 0.235 * w, 0.014, 0, c.panel, c.ground);
+  // Wide enough for "100" and "0 cm" beside the ticks.
+  const scale = { edge: -0.07 * w, back: -0.25 * w, length: release, unit: 'cm' };
   cmRuler(ctx, cam, c, { ...scale, yAt: (cm) => release - cm / 100 });
-  text(ctx, cam, -0.07 * w, release, 'cm', c.muted, 'right', { x: -12, y: -3 });
 
   // Wires of the magnet and of the gate to the timer.
   const bus = 0.39 * w;
@@ -271,13 +273,14 @@ export function drawReactionRuler({ ctx, cam, state, p, opts }: DrawContext): vo
   );
   // Beside each number, the time the ruler takes to fall that far: the scale that reads a reaction time.
   for (const [y, time] of times) text(ctx, cam, -half, y, time, c.muted, 'right', { x: -5, y: 7 });
-  // The mark caught (or to be caught), and the knob that chooses it, where it hung at the release.
+  // The mark caught (or to be caught), and, until the release, the knob that chooses it.
   for (const [x0, x1] of [
     [-half, -half + X(10)],
     [half - X(8), half],
   ] as const)
     line(ctx, cam, x0, d - fallen, x1, d - fallen, c.accent, 4);
-  circle(ctx, cam, half + X(8), d, 0, c.accent, opts.selected === 'mark' ? c.text : undefined, 6);
+  if (!released)
+    circle(ctx, cam, half + X(8), d, 0, c.accent, opts.selected === 'mark' ? c.text : undefined, 6);
   hand(top, !released, 'front');
   hand(0, caught, 'front');
   const vi = locale === 'vi';
@@ -290,12 +293,12 @@ export function drawReactionRuler({ ctx, cam, state, p, opts }: DrawContext): vo
     y: 60 * k,
   });
 
-  // The distance d of the fall, from the fingers up to where the mark hung at the release.
-  const xd = -X(85);
-  line(ctx, cam, xd, 0, -half, 0, c.faint, 1, [3, 4]);
-  line(ctx, cam, xd, d, -half, d, c.faint, 1, [3, 4]);
-  dimension(ctx, cam, xd, 0, d, c.accent);
-  text(ctx, cam, xd, d / 2, `d = ${fmtQty(locale, d, 'cm', 3)}`, c.accent, 'right', {
+  // The distance d is read on the ruler and moves with it: from its zero to the mark caught.
+  const xd = -X(90);
+  for (const y of [-fallen, d - fallen])
+    line(ctx, cam, xd, y, -half - X(54), y, c.faint, 1, [3, 4]);
+  dimension(ctx, cam, xd, -fallen, d - fallen, c.accent);
+  text(ctx, cam, xd, d / 2 - fallen, `d = ${fmtQty(locale, d, 'cm', 3)}`, c.accent, 'right', {
     x: -7,
     y: 7,
   });

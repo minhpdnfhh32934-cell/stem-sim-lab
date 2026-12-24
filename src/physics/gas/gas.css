@@ -30,6 +30,10 @@
   border-left: 3px solid var(--border);
   background: var(--bg-panel-2);
 }
+/* Numbers that change while the time bar runs: even digits, raised exponents that can be read. */
+.gas-state {
+  font-variant-numeric: tabular-nums;
+}
 .gas-empty {
   position: absolute;
   inset: 90px var(--space-4) auto;

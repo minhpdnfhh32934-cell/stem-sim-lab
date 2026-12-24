@@ -73,8 +73,11 @@ export const airTrackView = (): WorldBounds => ({
 
 /** Tops of the rail (0) and of a glider in the 2D picture (m). */
 const TOP = 0.05;
-/** An arrow of 1 m/s (m). */
+/** An arrow of 1 m/s (m), and the height of the arrows: over the flags and the gates. */
 const PER_SPEED = 0.15;
+const ARROW_Y = 0.17;
+/** Top bar of a gate (m). */
+const GATE_TOP = 0.14;
 export const TIMER_X: Record<TimerId, number> = { before: -0.2, after1: 0.36, after2: 0.86 };
 
 export function drawAirTrack({ ctx, cam, state, p, opts }: DrawContext): void {
@@ -88,6 +91,9 @@ export function drawAirTrack({ ctx, cam, state, p, opts }: DrawContext): void {
   const length = TRACK.end - TRACK.start;
 
   ground(ctx, cam, -0.12, c);
+  // The posts of the gates stand on the bench behind the rail.
+  for (const gate of [TRACK.gate1, TRACK.gate2])
+    line(ctx, cam, gate, -0.12, gate, GATE_TOP, c.muted, 3);
   for (const x of [TRACK.start + 0.12, TRACK.end - 0.12])
     line(ctx, cam, x, -0.12, x, -0.04, c.ground, 5);
   block(ctx, cam, middle, -0.022, length, 0.044, 0, c.metal, c.ground);
@@ -103,10 +109,9 @@ export function drawAirTrack({ ctx, cam, state, p, opts }: DrawContext): void {
     [1, TRACK.gate1, gates.cut1],
     [2, TRACK.gate2, gates.cut2],
   ] as const) {
-    line(ctx, cam, gate, 0.2, gate, TOP + BEAM + 0.03, c.text, 3);
     for (const side of [-0.034, 0.034])
-      line(ctx, cam, gate + side, 0.14, gate + side, TOP + BEAM - 0.01, c.muted, 2);
-    line(ctx, cam, gate - 0.034, 0.14, gate + 0.034, 0.14, c.muted, 2);
+      line(ctx, cam, gate + side, GATE_TOP, gate + side, TOP + BEAM - 0.01, c.muted, 2);
+    line(ctx, cam, gate - 0.034, GATE_TOP, gate + 0.034, GATE_TOP, c.muted, 2);
     const name = `${locale === 'vi' ? 'Cổng' : 'Gate'} ${String(k)}`;
     text(ctx, cam, gate, 0.2, name, c.muted, 'center', { x: 0, y: -4 });
     // The beam points at the viewer: a dot, larger and lit while a flag cuts it.
@@ -143,7 +148,7 @@ export function drawAirTrack({ ctx, cam, state, p, opts }: DrawContext): void {
       [g.x1, g.v1, 'v₁'],
       [g.x2, g.v2, 'v₂'],
     ] as const)
-      arrow(ctx, cam, x, TOP + FLAG_HEIGHT, v * PER_SPEED, 0, c.velocity, name);
+      arrow(ctx, cam, x, ARROW_Y, v * PER_SPEED, 0, c.velocity, name);
 
   const k = parseFloat(fontPx(100)) / 100;
   for (const id of TIMERS) {

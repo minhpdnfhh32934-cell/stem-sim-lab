@@ -5,6 +5,7 @@ import type { DrawContext } from '../types';
 import {
   cartWidth,
   contactTime,
+  finalVelocities,
   stateAt,
   thirdLawInput,
   type ThirdLawInput,
@@ -12,11 +13,13 @@ import {
 import { cargoArrival } from '../incline/cargoTow/variants';
 import { coastingArrival } from '../incline/coastingCart/variants';
 import { TL, runLength } from '../thirdlaw/engine';
+import { LAUNCHER_NAMES, totalMomentum } from '../thirdlaw/springLauncher/variants';
 import { CART_VECTORS, cartLabels, cartVectors } from './cartArrows';
+import { DYNAMICS_CART } from './dynamicsDimensions';
 import { WINCH_AXIS_Y, springVisualState, timerReading, towRopeEndpoints } from './dynamicsProps';
 
-const TROLLEY_LENGTH = 0.9;
-const WHEEL_RADIUS = 0.065;
+const TROLLEY_LENGTH = DYNAMICS_CART.length;
+const WHEEL_RADIUS = DYNAMICS_CART.wheelRadius;
 
 function course(dc: DrawContext, length: number): void {
   const { ctx, cam, opts } = dc;
@@ -70,9 +73,9 @@ function trolley(
   block(ctx, cam, center, 0.1875, TROLLEY_LENGTH, 0.025, 0, c.wood, c.text);
   line(ctx, cam, backX + 0.02, 0.145, o.frontX - 0.02, 0.145, c.text, 3);
   const handleX = backX + 0.02;
-  line(ctx, cam, handleX, deckTop, handleX, 0.95, c.muted, 5);
+  line(ctx, cam, handleX, deckTop, handleX, DYNAMICS_CART.handleHeight, c.muted, 5);
   line(ctx, cam, handleX - 0.035, 0.6, handleX + 0.035, 0.6, c.muted, 4);
-  circle(ctx, cam, handleX, 0.95, 0.018, c.text, c.text, 2);
+  circle(ctx, cam, handleX, DYNAMICS_CART.handleHeight, 0.018, c.text, c.text, 2);
   for (const offset of [-0.34, 0.34])
     wheel(dc, center + offset, WHEEL_RADIUS, WHEEL_RADIUS, wheelAngle, 0.038);
 
@@ -138,20 +141,23 @@ function trolley(
   }
 }
 
-function timerStand(dc: DrawContext, x: number, arrival: number | null): void {
+/**
+ * A timer on a thin post behind the track, above whatever passes in front of it: `foot` is where the
+ * post stands (m), `y` the middle of the box (m). A dash until there is something to read.
+ */
+function timer(dc: DrawContext, x: number, foot: number, y: number, arrival: number | null): void {
   const { ctx, cam, opts } = dc;
-  block(ctx, cam, x, 0.15, 0.35, 0.3, 0, opts.colors.wood, opts.colors.text);
-  const reading = timerReading(opts.time, arrival, (value) => fmtQty(opts.locale, value, 's', 2));
-  block(ctx, cam, x, 0.36, 0.26, 0.11, 0, opts.colors.panel, opts.colors.text);
-  text(ctx, cam, x, 0.36, reading, opts.colors.text, 'center', { x: 0, y: 7 }, false);
+  const c = opts.colors;
+  // The digits of the 3D timer (Dynamics3DView).
+  const reading = timerReading(opts.time, arrival, (value) => fmtQty(opts.locale, value, 's', 3));
+  line(ctx, cam, x, foot, x, y, c.muted, 2.5);
+  block(ctx, cam, x, y, 84 / cam.scale, 26 / cam.scale, 0, c.panel, c.text);
+  text(ctx, cam, x, y, reading || '–', c.text, 'center', { x: 0, y: 7 }, false);
 }
 
-function timerOnBench(dc: DrawContext, x: number, arrival: number): void {
-  const { ctx, cam, opts } = dc;
-  const reading = timerReading(opts.time, arrival, (value) => fmtQty(opts.locale, value, 's', 2));
-  block(ctx, cam, x, 0.855, 0.26, 0.11, 0, opts.colors.metal, opts.colors.text);
-  block(ctx, cam, x, 0.855, 0.18, 0.06, 0, opts.colors.panel, opts.colors.text);
-  text(ctx, cam, x, 0.855, reading, opts.colors.text, 'center', { x: 0, y: 7 }, false);
+/** Beside the finish line, over the cart's handle, so a cart that arrives never covers it. */
+function finishTimer(dc: DrawContext, length: number, arrival: number | null): void {
+  timer(dc, length + 0.1, 0, DYNAMICS_CART.handleHeight + 22 / dc.cam.scale, arrival);
 }
 
 function winch(dc: DrawContext, length: number, frontX: number): void {
@@ -174,12 +180,12 @@ export function drawCoastingCart(dc: DrawContext): void {
   const length = dc.p.length ?? 6;
   const distance = dc.state[0] ?? 0;
   course(dc, length);
+  finishTimer(dc, length, coastingArrival(dc.p));
   trolley(dc, {
     frontX: distance,
     distance,
     load: 'basket',
   });
-  timerStand(dc, length + 0.2, coastingArrival(dc.p));
   drawCartVectors(dc, distance, false);
 }
 
@@ -187,12 +193,12 @@ export function drawCargoTow(dc: DrawContext): void {
   const length = dc.p.length ?? 4;
   const distance = dc.state[0] ?? 0;
   course(dc, length);
+  finishTimer(dc, length, cargoArrival(dc.p));
   trolley(dc, {
     frontX: distance,
     distance,
     load: 'boxes',
   });
-  timerStand(dc, length + 0.2, cargoArrival(dc.p));
   winch(dc, length, distance);
   drawCartVectors(dc, distance, true);
 }
@@ -264,6 +270,25 @@ export function drawSpringLauncher(dc: DrawContext, input: ThirdLawInput): void 
   const middle = (rawMin + rawMax) / 2;
   const left = middle - benchWidth / 2;
   const right = middle + benchWidth / 2;
+  const tc = contactTime(q);
+  // Rows over the tallest load (six discs), a fixed distance apart on screen: forces, speeds, timer.
+  const px = 1 / cam.scale;
+  const forceY = 0.965 + 14 * px;
+  const speedY = forceY + 26 * px;
+  const timerY = speedY + 36 * px;
+  // Behind the middle of the track, as in 3D: the carts pass in front of its post.
+  timer(dc, middle, 0.8, timerY, tc);
+  text(
+    ctx,
+    cam,
+    middle,
+    timerY,
+    opts.locale === 'vi' ? 'thời gian lò xo đẩy' : 'spring push time',
+    opts.colors.muted,
+    'center',
+    { x: 0, y: -17 },
+  );
+  ground(ctx, cam, 0, opts.colors);
   block(ctx, cam, middle, 0.775, benchWidth, 0.05, 0, opts.colors.wood, opts.colors.text);
   for (const legX of [left + 0.12, right - 0.12])
     block(ctx, cam, legX, 0.375, 0.07, 0.75, 0, opts.colors.text, opts.colors.text);
@@ -289,18 +314,11 @@ export function drawSpringLauncher(dc: DrawContext, input: ThirdLawInput): void 
       Math.abs((x - left) * 10 - Math.round((x - left) * 10)) < 1e-6 ? 0.014 : 0.008;
     line(ctx, cam, x, 0.8, x, 0.8 - tickHeight, opts.colors.muted, 1);
   }
-  timerOnBench(dc, left + 0.22, contactTime(q));
 
   const from = x1 + width1 / 2;
   const gapToToy = x2 - width2 / 2;
   const sampledLength = Math.min(Math.max(0, gapToToy - from), q.l0);
-  const visual = springVisualState(
-    opts.time,
-    contactTime(q),
-    q.l0,
-    sampledLength,
-    state[TL.F12] ?? 0,
-  );
+  const visual = springVisualState(opts.time, tc, q.l0, sampledLength, state[TL.F12] ?? 0);
   const force = visual.force;
   const springLength = visual.springLength;
   const springEnd = from + springLength;
@@ -310,14 +328,14 @@ export function drawSpringLauncher(dc: DrawContext, input: ThirdLawInput): void 
     center: x1,
     width: width1,
     mass: q.m1,
-    color: opts.colors.paint,
+    color: opts.colors.body,
     distance: x1 - start.x1,
   });
   springCart(dc, {
     center: x2,
     width: width2,
     mass: q.m2,
-    color: opts.colors.metal,
+    color: opts.colors.bodyAlt,
     distance: x2 - start.x2,
   });
   const latchOpen = Math.abs(state[TL.v1] ?? 0) > 1e-9 || Math.abs(state[TL.v2] ?? 0) > 1e-9;
@@ -331,19 +349,44 @@ export function drawSpringLauncher(dc: DrawContext, input: ThirdLawInput): void 
     opts.colors.muted,
     2,
   );
-  if (opts.vectors && force > 1e-9) {
-    const forceLength = force * (0.22 / Math.max(q.k * q.d, 1e-9));
-    const room = springLength >= 0.08 && forceLength >= 0.035;
-    arrow(ctx, cam, from, springY, -forceLength, 0, opts.colors.force, room ? 'F_1' : undefined);
-    arrow(
-      ctx,
-      cam,
-      springEnd,
-      springY,
-      forceLength,
-      0,
-      opts.colors.force,
-      room ? 'F_2' : undefined,
-    );
+  // Under the table top, each on its own side of the spring: the two names never meet.
+  const kg = (m: number) => fmtQty(opts.locale, m, 'kg', 3);
+  for (const [x, name, align] of [
+    [from, `${LAUNCHER_NAMES.platform[opts.locale]}: ${kg(q.m1)}`, 'right'],
+    [gapToToy, `${LAUNCHER_NAMES.toy[opts.locale]}: ${kg(q.m2)}`, 'left'],
+  ] as const)
+    text(ctx, cam, x, 0.75, name, opts.colors.text, align, { x: 0, y: 19 });
+
+  const v1 = state[TL.v1] ?? 0;
+  const v2 = state[TL.v2] ?? 0;
+  if (opts.vectors) {
+    if (force > 1e-9) {
+      // Over the carts, which would hide them; a dashed line down to where each force acts.
+      const reach = force * (0.18 / Math.max(q.k * q.d, 1e-9));
+      for (const [x, dx, name] of [
+        [from, -reach, 'F₂→₁'],
+        [springEnd, reach, 'F₁→₂'],
+      ] as const) {
+        line(ctx, cam, x, springY, x, forceY, opts.colors.faint, 1, [3, 3]);
+        arrow(ctx, cam, x, forceY, dx, 0, opts.colors.force, name);
+      }
+    }
+    const { v1: end1, v2: end2 } = finalVelocities(q);
+    const k = 0.18 / Math.max(Math.abs(end1), Math.abs(end2), 1e-9);
+    arrow(ctx, cam, x1, speedY, v1 * k, 0, opts.colors.velocity, 'v₁');
+    arrow(ctx, cam, x2, speedY, v2 * k, 0, opts.colors.velocity, 'v₂');
   }
+  const [p1, p2] = [q.m1 * v1, q.m2 * v2];
+  const P = (p: number) => fmtQty(opts.locale, p, 'kg*m/s', 3);
+  const vis = cam.visible();
+  text(
+    ctx,
+    cam,
+    vis.xMin,
+    vis.yMax,
+    `p₁ = ${P(p1)}   p₂ = ${P(p2)}   p₁ + p₂ = ${P(totalMomentum(p1, p2))}`,
+    opts.colors.muted,
+    'left',
+    { x: 60, y: 20 },
+  );
 }

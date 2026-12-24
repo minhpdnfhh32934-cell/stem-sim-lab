@@ -45,7 +45,7 @@
   position: absolute;
   inset: 72px var(--space-4) var(--space-4);
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: 1fr auto auto auto 1fr;
   align-items: center;
   gap: var(--space-4);
   font-size: var(--text-content);
@@ -76,6 +76,17 @@
 .thermal-law__arrow--out {
   border-color: var(--chart-4);
 }
+/* Between a box and the body, into it or out of it by the sign (an empty place when it is 0). */
+.thermal-law__way {
+  width: 40px;
+  height: 40px;
+}
+.thermal-law__way--in {
+  color: var(--chart-2);
+}
+.thermal-law__way--out {
+  color: var(--chart-4);
+}
 .thermal-tables {
   display: flex;
   flex-wrap: wrap;
@@ -88,7 +99,7 @@
 .thermal-table caption {
   text-align: left;
   font-weight: 600;
-  padding-bottom: var(--space-1);
+  padding: 0 var(--space-3) var(--space-1);
 }
 .thermal-table th,
 .thermal-table td {

@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { dopri5 } from '@/core/ode/dopri5';
-import { EngineRunner } from '@/core/sim/runner';
 import { CHALLENGES, optimum, startParams } from '@/learn/challenges';
 import { CE, CircuitEngine } from './engine';
 import {
   LAYOUT,
   RESISTORS,
+  TURN_SECONDS,
   circuitInput,
   netlist,
   nodalSolve,
   nodeVoltages,
   solveCircuit,
+  turnRange,
+  turnedR1,
+  withR1,
   type Circuit,
 } from './model';
 import { dcCircuit } from './scenes';
@@ -91,19 +94,48 @@ describe('DC circuit model (VL11 Bài 23–25)', () => {
     }
   });
 
-  it('the engine holds the steady state the solution reports', () => {
-    const p = { ...dcCircuit.defaults, layout: LAYOUT.seriesParallel, rInt: 1 };
-    const e = new CircuitEngine();
-    e.reset(p);
-    const run = new EngineRunner(e, 1000);
-    const st = new Float64Array(4);
-    const s = solveCircuit(circuitInput(p));
-    for (let i = 0; i < 30; i++) {
-      run.frame(1 / 60, 1);
+  it('a run turns R₁ from the learner’s value over its whole range and back, solving each circuit', () => {
+    for (const rInt of [0, 1, 6]) {
+      const p = { ...dcCircuit.defaults, layout: LAYOUT.seriesParallel, rInt };
+      const e = new CircuitEngine();
+      e.reset(p);
+      const st = new Float64Array(e.stateSize);
+      const s = solveCircuit(circuitInput(p));
       e.readState(st);
+      expect(Array.from(st)).toEqual([s.I, s.U, s.Pout, s.H, 4]);
+      const seen: number[] = [];
+      while (!e.finished()) {
+        e.step();
+        e.readState(st);
+        const R1 = st[CE.R1] ?? 0;
+        seen.push(R1);
+        // The independent method (Kirchhoff) with the R₁ of this moment.
+        const check = nodalSolve({ ...circuitInput(p), R: [R1, 6, 12] });
+        expect(st[CE.I]).toBeCloseTo(check.I, 10);
+        expect(st[CE.P]).toBeCloseTo(check.Pout, 8);
+      }
+      const [lo, hi] = turnRange(p);
+      expect(Math.min(...seen)).toBeCloseTo(lo, 1);
+      expect(Math.max(...seen)).toBeCloseTo(hi, 0);
+      expect(hi).toBeGreaterThan(rInt);
+      // No jump on the way, and the end is the learner's circuit again.
+      const step = (2 * (hi - lo) * e.dt) / TURN_SECONDS;
+      seen.slice(1).forEach((v, i) => {
+        expect(Math.abs(v - (seen[i] ?? 0))).toBeLessThanOrEqual(step * 1.001);
+      });
+      expect(seen.at(-1)).toBe(4);
       expect(st[CE.I]).toBe(s.I);
-      expect(st[CE.U]).toBe(s.U);
     }
+  });
+
+  it('turning R₁ past r shows the largest external power where R_N = r', () => {
+    const p = { ...dcCircuit.defaults, layout: LAYOUT.one, R1: 4, rInt: 3 };
+    const best = Array.from({ length: 601 }, (_, i) => turnedR1(p, i / 60)).reduce((a, b) =>
+      solveCircuit(withR1(circuitInput(p), b)).Pout > solveCircuit(withR1(circuitInput(p), a)).Pout
+        ? b
+        : a,
+    );
+    expect(best).toBeCloseTo(3, 1);
   });
 });
 

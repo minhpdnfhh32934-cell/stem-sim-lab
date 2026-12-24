@@ -40,8 +40,8 @@ export function gasCard(): ScienceCardData {
         'Ideal gas: the molecules are point particles that do not interact until they collide, and collisions are perfectly elastic (lesson 8). The amount of gas stays the same in each process.',
       ),
       L(
-        'Đổi nhiệt độ như sách trong Chương II: T = t + 273 (có thể chọn + 273,15). Hằng số làm tròn như sách: R = 8,31 J/(mol·K), N_A = 6,02·10²³ mol⁻¹, k = R/N_A ≈ 1,38·10⁻²³ J/K.',
-        'Temperatures are converted as the book does in chapter II: T = t + 273 (+ 273.15 can be chosen). Constants rounded as in the book: R = 8.31 J/(mol·K), N_A = 6.02·10²³ mol⁻¹, k = R/N_A ≈ 1.38·10⁻²³ J/K.',
+        'Đổi nhiệt độ như sách trong Chương II: T = t + 273 (có thể chọn + 273,15). Hằng số làm tròn như sách: R = 8,31 J/(mol·K), số Avogadro 6,02·10²³ mol⁻¹, k là thương của hai số đó, khoảng 1,38·10⁻²³ J/K.',
+        'Temperatures are converted as the book does in chapter II: T = t + 273 (+ 273.15 can be chosen). Constants rounded as in the book: R = 8.31 J/(mol·K), Avogadro’s number 6.02·10²³ mol⁻¹, and k, their quotient, about 1.38·10⁻²³ J/K.',
       ),
       L(
         'Khối lượng mol tính từ nguyên tử khối chuẩn (sách Vật lí 12 không ghi). Tốc độ hiện ra là tốc độ căn quân phương √(v̄²), không phải tốc độ trung bình.',

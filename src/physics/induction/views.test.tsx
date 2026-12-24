@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { inductionClock } from './clock';
 import { setInduction } from './store';
-import { InductionPanel, InductionStage } from './views';
+import { InductionBottom, InductionPanel, InductionStage } from './views';
 
 afterEach(() => {
   act(() => {
@@ -27,6 +27,18 @@ describe('what the lesson says while the coil moves (#495)', () => {
     setInduction({ alpha1: 30, alpha2: 30 });
     render(<InductionPanel />);
     expect(screen.getByText(/Từ thông không đổi/)).toBeVisible();
+  });
+
+  it('the table below belongs to the open part', () => {
+    setInduction({ tab: 'flux', B1: 0.1, B2: 0.1, alpha1: 0, alpha2: 90 });
+    const { rerender } = render(<InductionBottom />);
+    expect(screen.getByRole('caption')).toHaveTextContent('e = −NΔΦ/Δt = 2 V');
+    expect(screen.getByRole('row', { name: /^Lúc đầu/ })).toHaveTextContent('10⁻³');
+    act(() => {
+      setInduction({ tab: 'generator' });
+    });
+    rerender(<InductionBottom />);
+    expect(screen.getByRole('caption')).toHaveTextContent('Một chu kì của máy phát');
   });
 
   it('the generator says how long one period takes at the speed chosen on the time bar', () => {

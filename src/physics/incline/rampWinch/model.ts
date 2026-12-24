@@ -9,8 +9,11 @@ export const RAMP_LIFT = 1;
 export const RAMP_CRATE = 0.4;
 /** The drum's axis stands this far behind the edge of the deck (m). */
 export const RAMP_WINCH_X = 0.4;
-/** Length of the bar (m) that stands for the useful work m·g·h, in both pictures. */
-export const WORK_BAR = 0.25;
+/**
+ * Height (m) of the part of the work column that stands for the useful work m·g·h, in both pictures:
+ * with the most friction (L = 6 m, μ = 0.6) the whole column is 2 m tall.
+ */
+export const WORK_BAR = 0.44;
 /** Length of a force arrow as large as the crate's weight (m), in both pictures. */
 export const FORCE_ARROW = 0.8;
 
@@ -73,6 +76,26 @@ export function rampEngineParams(p: Params): Params {
 /** Works done on the crate after `s` metres (J); useful: the gain m·g·Δy of potential energy. */
 export function rampWorks(q: RampWinch, s: number) {
   return { pull: q.F * s, useful: q.m * q.g * q.sin * s, friction: 0 - q.friction * s };
+}
+
+/**
+ * The work of the pull so far as a column that grows from the floor, the useful part below and the
+ * part spent on friction on it (m); each name at the middle of its part, the sum at the top, and
+ * never nearer to each other than `gap`.
+ */
+export function workColumn(q: RampWinch, s: number, gap: number) {
+  const done = rampWorks(q, s);
+  const perJoule = WORK_BAR / (q.m * q.g * RAMP_LIFT);
+  const [useful, top] = [done.useful * perJoule, done.pull * perJoule];
+  const usefulAt = Math.max(useful / 2, gap / 2);
+  const frictionAt = q.friction > 0 ? Math.max((useful + top) / 2, usefulAt + gap) : usefulAt;
+  return {
+    parts: [
+      { work: 'useful', from: 0, to: useful, joules: done.useful, nameAt: usefulAt },
+      { work: 'friction', from: useful, to: top, joules: -done.friction, nameAt: frictionAt },
+    ],
+    pull: { joules: done.pull, nameAt: Math.max(top, frictionAt + gap) },
+  } as const;
 }
 
 /** The engine's state at time t: s = v·t (the forces balance, so nothing else is needed). */

@@ -3,6 +3,18 @@ import { thirdLawInput, type ThirdLawInput } from '../model';
 
 export const SPRING_LAUNCHER_DEFAULTS = { m1: 1, m2: 2, k: 20, d: 0.1, g: 9.81 } as const;
 
+/** The two bodies' names: in the Inspector and on the stage. */
+export const LAUNCHER_NAMES = {
+  platform: { vi: 'Bệ phóng', en: 'Launcher' },
+  toy: { vi: 'Xe đồ chơi', en: 'Toy cart' },
+} as const;
+
+/** Two opposite momenta cancel to rounding error (10⁻¹⁷ kg·m/s), which is shown as 0. */
+export function totalMomentum(p1: number, p2: number): number {
+  const sum = p1 + p2;
+  return Math.abs(sum) <= 1e-12 * Math.max(Math.abs(p1), Math.abs(p2)) ? 0 : sum;
+}
+
 export function springLauncherInput(p: Params): ThirdLawInput {
   return thirdLawInput({
     ...p,

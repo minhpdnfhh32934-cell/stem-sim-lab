@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { pendulumPeriodExact } from '@/core/math/special';
 import { PE, PendulumEngine, pendulumInput } from './engine';
-import { maxAngle, numericPeriodPendulum, separatrix, simplePendulum, wrapAngle } from './scenes';
+import { drawn } from '../field/testing';
+import {
+  arrowScales,
+  maxAngle,
+  numericPeriodPendulum,
+  separatrix,
+  simplePendulum,
+  wrapAngle,
+} from './scenes';
 
 describe('simple pendulum', () => {
   it('RK4 engine: period from zero crossings matches the elliptic formula', () => {
@@ -51,6 +59,43 @@ describe('simple pendulum', () => {
     expect(T.value / T0.value - 1).toBeCloseTo(0.0732, 3);
     expect(T.check).toBeCloseTo(T.value, 8);
     expect(sol.notes?.length).toBe(1);
+  });
+});
+
+describe('the picture of the pendulum', () => {
+  const at = (th: number, om = 0) => {
+    const q = pendulumInput(simplePendulum.defaults);
+    const s = new Float64Array(6);
+    s[PE.th] = s[PE.thS] = th;
+    s[PE.om] = om;
+    s[PE.T] = q.m * (q.g * Math.cos(th) + q.L * om * om);
+    return s;
+  };
+
+  it('P and T come out of the bob from the first moment, and T never passes the pivot', () => {
+    const q = pendulumInput(simplePendulum.defaults);
+    const { kf } = arrowScales(q);
+    expect(q.m * q.g * kf).toBeCloseTo(0.3 * q.L, 12);
+    // At the 60° release T = mg cos 60°.
+    expect(q.m * q.g * 0.5 * kf).toBeGreaterThan(2 * 0.06 * q.L);
+    for (const omega0 of [0, 3, 10]) {
+      const o = { ...q, omega0 };
+      const Tmax = q.m * q.g * 2 + q.m * q.L * omega0 * omega0;
+      expect(Tmax * arrowScales(o).kf).toBeLessThanOrEqual(0.9 * q.L * (1 + 1e-12));
+    }
+  });
+
+  it('α stands across the vertical from the bob, and nothing is named beside the bob but forces', () => {
+    for (const th of [0.9, -0.9]) {
+      const { texts, cam } = drawn(simplePendulum, simplePendulum.defaults, at(th));
+      const alpha = texts.find((t) => t.text.startsWith('α = '));
+      const x0 = cam.toScreen(0, 0).sx;
+      if (th > 0) expect(alpha?.x1).toBeLessThan(x0);
+      else expect(alpha?.x0).toBeGreaterThan(x0);
+      const ring = texts.find((t) => t.text.includes('góc nhỏ'));
+      expect(ring?.y1).toBeLessThan(20);
+      expect(ring?.x0).toBeCloseTo(60, 6);
+    }
   });
 });
 

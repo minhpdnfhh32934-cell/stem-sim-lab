@@ -282,9 +282,9 @@ function buildSpringCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
     name: 'launcher-force-toy',
     overlay: o.place !== null,
   });
-  const label1 = kit.label('F₁', [0, springY + 0.04, 0], 'muted');
+  const label1 = kit.label('F₂→₁', [0, springY + 0.04, 0], 'muted');
   label1.name = 'launcher-force-label-1';
-  const label2 = kit.label('F₂', [0, springY + 0.04, 0], 'muted');
+  const label2 = kit.label('F₁→₂', [0, springY + 0.04, 0], 'muted');
   label2.name = 'launcher-force-label-2';
   const timer = addCourseTimer(kit, [middle, benchTop, -0.2]);
   const points = boundsPoints(frameMin, frameMax, 1.02, 0.3).map(
@@ -316,9 +316,8 @@ function buildSpringCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
       currentForceLength = force * forceScale;
       force1.set(from, springY, 0, -currentForceLength, 0, 0);
       force2.set(from + currentSpringLength, springY, 0, currentForceLength, 0, 0);
-      const labelsFit = force > 0 && currentSpringLength >= 0.08 && currentForceLength >= 0.035;
-      label1.visible = labelsFit;
-      label2.visible = labelsFit;
+      label1.visible = force > 0;
+      label2.visible = force > 0;
       label1.position.set(from - currentForceLength - 0.02, springY + 0.035, 0);
       label2.position.set(
         from + currentSpringLength + currentForceLength + 0.02,

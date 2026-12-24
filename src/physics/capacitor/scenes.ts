@@ -40,23 +40,38 @@ const SUB = ['₁', '₂', '₃'];
 const TOP = 5;
 const BOTTOM = 1;
 
+/** Half the drawn gap and half the plates' length. */
+const GAP = 0.32;
+const HALF = 0.65;
+/** Signs on a plate of the capacitor with the largest charge. */
+const SIGNS = 6;
+
 /** Where capacitor i sits, and whether its plates stand upright (on the top wire). */
 function slot(b: Bank, i: number): { x: number; y: number; upright: boolean } {
   const n = b.caps.length;
-  if (b.mode === MODE.parallel) return { x: 3.5 + i * 2.5, y: (TOP + BOTTOM) / 2, upright: false };
+  // In parallel, each capacitor's three lines of text stand free before the next one's plates.
+  if (b.mode === MODE.parallel) return { x: 2.6 + i * 3.5, y: (TOP + BOTTOM) / 2, upright: false };
   return { x: (10 * (i + 1)) / (n + 1), y: TOP, upright: true };
 }
 
-function view(): WorldBounds {
-  return { xMin: -2.2, xMax: 11.2, yMin: -0.6, yMax: 6.8 };
+function view(p: Params): WorldBounds {
+  const wide = bankInput(p).mode === MODE.parallel;
+  return { xMin: -2.2, xMax: wide ? 12.2 : 11.2, yMin: -0.6, yMax: 6.8 };
 }
+
+/** Said over the picture while the bank charges: the source is raised, not switched on. */
+const SLOWLY: Record<Locale, (U: string) => string> = {
+  vi: (U) => `Vẽ chậm để minh họa: U của nguồn tăng đều từ 0 đến ${U}`,
+  en: (U) => `Drawn slowly to illustrate: the source’s U rises evenly from 0 to ${U}`,
+};
 
 function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const c = opts.colors;
   const b = bankInput(p);
   if (!isValid(b)) return;
   const loc = opts.locale;
-  const right = b.mode === MODE.parallel ? 3.5 + (b.caps.length - 1) * 2.5 : 10;
+  const right = b.mode === MODE.parallel ? slot(b, b.caps.length - 1).x : 10;
+  const done = Math.min(1, (state[CP.q] ?? 0) / Math.max(bankCharge(b), 1e-300));
   // Wires and the source (long plate +, on top).
   line(ctx, cam, 0, TOP, right, TOP, c.text, 1.5);
   line(ctx, cam, 0, BOTTOM, right, BOTTOM, c.text, 1.5);
@@ -64,39 +79,42 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   line(ctx, cam, 0, 2.85, 0, BOTTOM, c.text, 1.5);
   line(ctx, cam, -0.5, 3.15, 0.5, 3.15, c.text, 2.5);
   line(ctx, cam, -0.25, 2.85, 0.25, 2.85, c.text, 4);
-  text(ctx, cam, 0, 3.15, '+', c.force, 'left', { x: 26, y: -2 });
-  text(ctx, cam, 0, 3, `U = ${fmtQty(loc, b.U, 'V', 4)}`, c.text, 'right', { x: -14, y: 6 });
+  text(ctx, cam, 0, 3.15, '+', c.acceleration, 'left', { x: 5, y: -2 });
+  text(ctx, cam, 0, 2.85, '−', c.velocity, 'left', { x: 5, y: 18 });
+  // The source as it is now: the voltages on the picture always add up (21.3).
+  const now = done < 1 ? (state[CP.U] ?? 0) : b.U;
+  text(ctx, cam, -0.5, 3, `U = ${fmtQty(loc, now, 'V', 4)}`, c.text, 'right', { x: -8, y: 6 });
   if (b.mode !== MODE.parallel) line(ctx, cam, right, TOP, right, BOTTOM, c.text, 1.5);
 
-  const done = Math.min(1, (state[CP.q] ?? 0) / Math.max(bankCharge(b), 1e-300));
   const ps = parts(b);
   const qMax = Math.max(...ps.map((x) => x.Q), 1e-300);
   ps.forEach((part, i) => {
     const s = slot(b, i);
-    const gap = 0.18;
-    const half = 0.65;
+    const gap = GAP;
+    const half = HALF;
     if (b.mode === MODE.parallel) line(ctx, cam, s.x, TOP, s.x, BOTTOM, c.text, 1.5);
     // Clear the wire between the plates, then draw the plates.
     const bg = c.stage;
     if (s.upright) {
       line(ctx, cam, s.x - gap, s.y, s.x + gap, s.y, bg, 4);
-      line(ctx, cam, s.x - gap, s.y - half, s.x - gap, s.y + half, c.force, 3);
+      line(ctx, cam, s.x - gap, s.y - half, s.x - gap, s.y + half, c.acceleration, 3);
       line(ctx, cam, s.x + gap, s.y - half, s.x + gap, s.y + half, c.velocity, 3);
     } else {
       line(ctx, cam, s.x, s.y - gap, s.x, s.y + gap, bg, 4);
-      line(ctx, cam, s.x - half, s.y + gap, s.x + half, s.y + gap, c.force, 3);
+      line(ctx, cam, s.x - half, s.y + gap, s.x + half, s.y + gap, c.acceleration, 3);
       line(ctx, cam, s.x - half, s.y - gap, s.x + half, s.y - gap, c.velocity, 3);
     }
-    // Charges on the plates grow with the charge reached (+ on the side of the source's +).
-    const k = Math.round((6 * done * part.Q) / qMax);
+    // The charge grows with the charge reached and spreads evenly over the facing (inner) sides of
+    // the plates, + on the side of the source's +.
+    const k = Math.round((SIGNS * done * part.Q) / qMax);
     for (let j = 0; j < k; j++) {
-      const f = -half + ((j + 0.5) * 2 * half) / 6;
+      const f = -half + ((j + 0.5) * 2 * half) / k;
       if (s.upright) {
-        text(ctx, cam, s.x - gap, s.y + f, '+', c.force, 'right', { x: -3, y: 6 }, false);
-        text(ctx, cam, s.x + gap, s.y + f, '−', c.velocity, 'left', { x: 3, y: 6 }, false);
+        text(ctx, cam, s.x - gap, s.y + f, '+', c.acceleration, 'left', { x: 3, y: 7 }, false);
+        text(ctx, cam, s.x + gap, s.y + f, '−', c.velocity, 'right', { x: -3, y: 7 }, false);
       } else {
-        text(ctx, cam, s.x + f, s.y + gap, '+', c.force, 'center', { x: 0, y: -2 }, false);
-        text(ctx, cam, s.x + f, s.y - gap, '−', c.velocity, 'center', { x: 0, y: 16 }, false);
+        text(ctx, cam, s.x + f, s.y + gap, '+', c.acceleration, 'center', { x: 0, y: 14 }, false);
+        text(ctx, cam, s.x + f, s.y - gap, '−', c.velocity, 'center', { x: 0, y: 0 }, false);
       }
     }
     const lx = s.upright ? s.x : s.x + half;
@@ -108,7 +126,8 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       `Q${SUB[i] ?? ''} = ${fmtQty(loc, part.C * Ui, 'uC', 4)}`,
     ];
     lines.forEach((t, j) => {
-      text(ctx, cam, lx, ly, t, part.U > b.Umax ? c.force : c.text, s.upright ? 'center' : 'left', {
+      const colour = part.U > b.Umax ? c.acceleration : c.text;
+      text(ctx, cam, lx, ly, t, colour, s.upright ? 'center' : 'left', {
         x: s.upright ? 0 : 8,
         y: 16 + 16 * j - (s.upright ? 0 : 16),
       });
@@ -125,6 +144,11 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     'left',
     { x: 60, y: 18 },
   );
+  if (done < 1)
+    text(ctx, cam, bx.xMin, bx.yMax, SLOWLY[loc](fmtQty(loc, b.U, 'V', 4)), c.muted, 'left', {
+      x: 60,
+      y: 36,
+    });
 }
 
 const capBody = (i: number): BodyDef => ({
@@ -313,8 +337,8 @@ function card(): ScienceCardData {
         'Ideal capacitors: no leakage, capacitance independent of the voltage; the wires have no resistance.',
       ),
       L(
-        'Quá trình tích điện được vẽ chậm, điện tích tăng đều trong 4 s, chỉ để minh họa Hình 21.9; mạch không có điện trở nên SimLab không tính thời gian tích điện thật.',
-        'Charging is drawn slowly, the charge growing steadily over 4 s, only to illustrate Figure 21.9; with no resistor in the circuit SimLab does not compute a real charging time.',
+        'Quá trình tích điện được vẽ chậm: hiệu điện thế của nguồn, và cùng với nó điện tích, tăng đều từ 0 trong 4 s, chỉ để minh họa Hình 21.9; mạch không có điện trở nên SimLab không tính thời gian tích điện thật.',
+        'Charging is drawn slowly: the voltage of the source, and the charge with it, rises steadily from 0 over 4 s, only to illustrate Figure 21.9; with no resistor in the circuit SimLab does not compute a real charging time.',
       ),
       L(
         'Mặc định theo bài tập ví dụ tr. 86 (C₁ = 2 µF, C₂ = 3 µF, C₃ = 4 µF) và câu hỏi 1 tr. 85 (tụ 2 µF – 200 V, U = 36 V).',
@@ -418,5 +442,6 @@ export const capacitor: PhysicsScene = {
   graphs,
   bodies: [0, 1, 2].map(capBody),
   view,
+  axisUnit: null,
   draw,
 };

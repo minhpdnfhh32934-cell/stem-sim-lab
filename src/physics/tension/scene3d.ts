@@ -15,6 +15,7 @@ import { enterPlace, type Place } from '@/physics/view3d/place';
 import { Parts } from '@/physics/view3d/props';
 import {
   HANG,
+  LONGEST_ARROW,
   forceScale,
   hangingLayout,
   indeterminate,
@@ -132,11 +133,12 @@ export function buildTensionScene(
       tag.center.x = beside ? (side < 0 ? 1.1 : -0.1) : side < 0 ? -0.1 : 1.1;
     }
 
-  // The forces on the knot, one scale. Two vertical cables: no tension can be named, none is drawn.
+  // One scale. The weight acts on the lamp; the knot is pulled down by the lower cable, just as hard.
+  // Two vertical cables: neither of their tensions can be told, none is drawn.
   const P = weight(h);
   const unknown = indeterminate(h);
   const { T1, T2 } = unknown ? { T1: 0, T2: 0 } : tensions(h);
-  const k = forceScale(h, 0.5);
+  const k = forceScale(h, LONGEST_ARROW);
   const orange = kit.color('--chart-4');
   const pulls = (
     unknown
@@ -148,9 +150,16 @@ export function buildTensionScene(
           ]
         : [{ name: 'tension', symbol: 'T', T: T1, x: 0, y: 1 }]
   ).map((pull) => ({ ...pull, force: [pull.T * pull.x, pull.T * pull.y] as const }));
-  const tip = ([x, y]: readonly [number, number]): Vec3 => [knot[0] + k * x, knot[1] + k * y, 0];
-  addForceArrows(kit, { at: knot, scale: k, radius: 0.013, overlay: place !== null }, [
+  // On one cable the tension is drawn on the lamp, whose only other force is its weight.
+  const lampTop: Vec3 = [0, lampY + 0.12, 0];
+  const from = h.two ? knot : lampTop;
+  const tip = ([x, y]: readonly [number, number]): Vec3 => [from[0] + k * x, from[1] + k * y, 0];
+  const style = { scale: k, radius: 0.013, overlay: place !== null };
+  addForceArrows(kit, { ...style, at: [0, lampY, 0] }, [
     { name: 'tension-weight', color: kit.color('--chart-3'), force: [0, -P] },
+  ]);
+  addForceArrows(kit, { ...style, at: from }, [
+    ...(h.two ? [{ name: 'tension-3', color: orange, force: [0, -P] as const }] : []),
     ...pulls.map(({ name, force }) => ({ name, color: orange, force })),
   ]);
   const [first, second] = pulls;
@@ -175,10 +184,18 @@ export function buildTensionScene(
       h.two && i === 0,
       pull.T > 0 ? Math.abs(pull.x) : 0,
     );
-  value(plain(sym(locale).weight), P, [HANG.lamp / 2, lampY, 0], false);
+  // T₃ on the side of the larger tension, whose own value stands farther from the knot; P across.
+  const t3Left = T1 > T2;
+  if (h.two) value('T_3', P, [0, knot[1] - 0.45, 0], t3Left);
+  const pLeft = h.two && !t3Left;
+  const lampEdge = (pLeft ? -HANG.lamp : HANG.lamp) / 2;
+  value(plain(sym(locale).weight), P, [lampEdge, lampY - 0.05, 0], pLeft);
 
-  // Down to just below the lowest lamp: the empty floor under it only made the lamp small.
-  const [low, high] = [BEAM_HEIGHT - HANG.depth - HANG.drop - 0.3, BEAM_HEIGHT + GANTRY.beam];
+  // Down to the tip of the weight of the lowest lamp: the empty floor only made the lamp small.
+  const [low, high] = [
+    BEAM_HEIGHT - HANG.depth - HANG.drop - LONGEST_ARROW - 0.05,
+    BEAM_HEIGHT + GANTRY.beam,
+  ];
   const points: Vec3[] = [];
   for (const x of [-half, half])
     for (const y of [low, high]) for (const z of [-0.1, 0.1]) points.push([x, y, z]);

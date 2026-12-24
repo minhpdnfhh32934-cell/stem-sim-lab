@@ -1,10 +1,11 @@
 import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
-import { L as LD, TITLE as DECAY_TITLE } from './decay/card';
+import { TITLE as DECAY_TITLE } from './decay/card';
 import { decayClock } from './decay/clock';
 import { setDecay, useDecayStore } from './decay/store';
 import { DecayBottom, DecayPanel, DecayStage } from './decay/views';
 import { L, TITLE } from './nucleus/card';
+import { nucleusClock } from './nucleus/clock';
 import { setNucleus, useNucleusStore } from './nucleus/store';
 import { NucleusBottom, NucleusPanel, NucleusStage } from './nucleus/views';
 
@@ -14,8 +15,9 @@ export const nucleus: ModuleView = {
   Stage: NucleusStage,
   Panel: NucleusPanel,
   Bottom: NucleusBottom,
-  bottomTitle: L('Bảng 21.1 của SGK', 'The textbook’s Table 21.1'),
+  bottomTitle: L('Bảng số liệu', 'Data table'),
   state: bindStore(useNucleusStore, ['tab', 'symbol', 'reaction', 'massOf', 'fuelKg'], setNucleus),
+  clock: nucleusClock,
 };
 
 /** VL12 Bài 23: the decay law, activity, randomness and radiation safety. */
@@ -24,7 +26,7 @@ export const radioactivity: ModuleView = {
   Stage: DecayStage,
   Panel: DecayPanel,
   Bottom: DecayBottom,
-  bottomTitle: LD('Bảng 23.2 của SGK', 'The textbook’s Table 23.2'),
+  bottomTitle: L('Bảng số liệu', 'Data table'),
   state: bindStore(
     useDecayStore,
     ['tab', 'source', 'T', 'unit', 't', 'N0', 'leftPct', 'after', 'seed', 'dose1', 'd1', 'd2'],

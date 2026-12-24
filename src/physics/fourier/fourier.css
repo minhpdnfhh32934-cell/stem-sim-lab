@@ -24,23 +24,15 @@
   display: grid;
   gap: var(--space-3);
 }
-.fourier-panel label {
-  display: grid;
-  gap: var(--space-1);
-}
-.fourier-panel input[type='range'] {
-  width: 100%;
-  min-height: var(--target);
-}
-.fourier-panel .btn {
+.fourier-panel__link {
   height: auto;
+  min-height: var(--target);
+  padding-block: var(--space-2);
   white-space: normal;
   text-align: left;
 }
-.fourier-panel__check {
-  grid-auto-flow: column;
-  justify-content: start;
-  align-items: center;
+.fourier-panel .fourier-panel__check {
+  justify-content: flex-start;
   min-height: var(--target);
 }
 .fourier-table {

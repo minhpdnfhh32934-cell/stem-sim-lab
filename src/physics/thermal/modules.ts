@@ -11,7 +11,7 @@ export const heatAndPhase: ModuleView = {
   Stage: ThermalStage,
   Panel: ThermalPanel,
   Bottom: ThermalBottom,
-  bottomTitle: L('Các giai đoạn và bảng số liệu của SGK', 'The stages and the textbook’s tables'),
+  bottomTitle: L('Bảng số liệu', 'Data tables'),
   clock: heatClock,
   state: bindStore(
     useThermalStore,

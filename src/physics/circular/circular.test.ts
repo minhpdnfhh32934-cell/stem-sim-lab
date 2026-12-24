@@ -10,9 +10,41 @@ import { observe, poeFor } from '@/learn/poe';
 import { CHECK_TOL, checkAtol, forceLaw, forceLawStart, numericPeriod } from './check';
 import { CE, CircularEngine } from './engine';
 import { MODE, circular, stateAt } from './model';
+import { drawn } from '../field/testing';
 import { uniformCircularMotion as scene } from './scenes';
 
 const TAU = 2 * Math.PI;
+
+describe('uniform circular motion — the picture', () => {
+  it('"a_ht, F_ht" is written beside the radius, never on it, all round the circle', () => {
+    for (const dir of [1, -1]) {
+      const c = circular({ ...scene.defaults, dir });
+      for (let i = 0; i < 24; i++) {
+        const m = stateAt(c, (i * c.T) / 24);
+        const s = new Float64Array(7);
+        s[CE.x] = m.x;
+        s[CE.y] = m.y;
+        s[CE.vx] = m.vx;
+        s[CE.vy] = m.vy;
+        s[CE.ax] = m.ax;
+        s[CE.ay] = m.ay;
+        const { texts, cam } = drawn(scene, { ...scene.defaults, dir }, s);
+        const name = texts.filter((t) => t.color === 'acceleration');
+        const O = cam.toScreen(0, 0);
+        const B = cam.toScreen(m.x, m.y);
+        // Which side of the line O–body each corner of the name lies on.
+        const sides = name.flatMap((t) =>
+          [t.x0, t.x1].flatMap((x) =>
+            [t.y0, t.y1].map((y) =>
+              Math.sign((B.sx - O.sx) * (y - O.sy) - (B.sy - O.sy) * (x - O.sx)),
+            ),
+          ),
+        );
+        expect(new Set(sides).size, `dir ${String(dir)}, ${String(i)}/24`).toBe(1);
+      }
+    }
+  });
+});
 
 describe('uniform circular motion — model', () => {
   it('every way of giving the motion yields the same ω, v, T, f, a_ht, F_ht', () => {

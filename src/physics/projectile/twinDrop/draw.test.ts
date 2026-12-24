@@ -5,6 +5,7 @@ import { TWIN_DROP_2D_PAD_WIDTH, TWIN_DROP_PAD_GAP } from './variants';
 
 type DrawCall =
   | { type: 'arc'; x: number }
+  | { type: 'text'; text: string; x: number }
   | {
       type: 'stroke';
       points: [number, number][];
@@ -56,7 +57,9 @@ describe('twinDrop 2D pad layout', () => {
       measureText() {
         return { width: 8 };
       },
-      fillText() {},
+      fillText(text: string, x: number) {
+        calls.push({ type: 'text', text, x });
+      },
       strokeText() {},
       setLineDash() {},
       createRadialGradient() {
@@ -121,7 +124,7 @@ describe('twinDrop 2D pad layout', () => {
       .filter(
         ({ call }) =>
           call.type === 'stroke' &&
-          call.strokeStyle === 'paint' &&
+          (call.strokeStyle === 'body' || call.strokeStyle === 'bodyAlt') &&
           call.lineWidth === 5 &&
           call.points.length === 2 &&
           Math.abs((call.points[0]?.[1] ?? 0) + 2) < 1e-9 &&
@@ -130,5 +133,18 @@ describe('twinDrop 2D pad layout', () => {
       );
     expect(padStrokes).toHaveLength(2);
     expect(padStrokes.every(({ index }) => index < firstSphere)).toBe(true);
+
+    // Each height is written beside its line, not on it.
+    const line = (color: string) =>
+      calls.find(
+        (call): call is Extract<DrawCall, { type: 'stroke' }> =>
+          call.type === 'stroke' &&
+          call.strokeStyle === color &&
+          call.points.length === 2 &&
+          call.points[0]?.[0] === call.points[1]?.[0],
+      )?.points[0]?.[0] ?? NaN;
+    const texts = calls.filter((call) => call.type === 'text');
+    expect(texts[0]?.x).toBeLessThanOrEqual(line('body') - 8);
+    expect(texts.at(-1)?.x).toBeGreaterThanOrEqual(line('bodyAlt') + 8);
   });
 });

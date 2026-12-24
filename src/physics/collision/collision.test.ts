@@ -13,7 +13,7 @@ import {
   type CollisionInput,
 } from './engine';
 import { collide, collideCM, contactTime, kinetic } from './model';
-import { MAX_SLIDE, collisions, outcome, timeline, touchesAgain } from './scenes';
+import { MAX_SLIDE, arrowRow, collisions, outcome, timeline, touchesAgain } from './scenes';
 
 const x = (v: number) => ({ x: v, y: 0 });
 const nx = { x: 1, y: 0 };
@@ -88,6 +88,51 @@ describe('collision engine', () => {
   });
 });
 
+describe('the lesson as it opens: a smooth table (#81)', () => {
+  it('p = 5 kg·m/s and W_đ = 9,5 J stay the same from the first moment to the last', () => {
+    const p = collisions.defaults;
+    const { tEnd } = timeline(collisionInput(p));
+    const e = new CollisionEngine();
+    e.reset({ ...p, tEnd });
+    const s = new Float64Array(10);
+    const series = (id: string) =>
+      collisions.graphs.flatMap((g) => g.series).find((x) => x.id === id);
+    do {
+      e.readState(s);
+      expect(series('px')?.value(s, p)).toBeCloseTo(5, 12);
+      expect(series('K')?.value(s, p)).toBeCloseTo(9.5, 12);
+      e.step();
+    } while (!e.finished());
+    expect(s[CS.count]).toBe(1);
+  });
+
+  it('opens slowly enough to watch the hit, 0,3 s after the start', () => {
+    expect(collisions.suggestedSpeed?.(collisions.defaults)).toBeCloseTo(0.25, 12);
+    expect(collisions.suggestedSpeed?.({ ...collisions.defaults, v1: 0.2, v2: 0 })).toBe(1);
+  });
+
+  it('says how much kinetic energy the collision took', () => {
+    const lost = (e: number) =>
+      collisions.solve({ ...collisions.defaults, e }, 'vi').answers.find((a) => a.id === 'ke_lost');
+    expect(Object.is(lost(1)?.value, 0)).toBe(true);
+    // Sticking: K − (m₁ + m₂)V²/2 = 9,5 − 3·(5/3)²/2.
+    expect(lost(0)?.value).toBeCloseTo(9.5 - 25 / 6, 12);
+  });
+
+  it('the two velocity arrows never share a row, nor cross the numbers on the balls', () => {
+    for (const b of [0, 0.4, -0.4])
+      for (const scale of [20, 100, 400]) {
+        const q = collisionInput({ ...collisions.defaults, mode: 1, b });
+        const [low, high] = [arrowRow(q, 0, scale), arrowRow(q, 1, scale)];
+        expect(low * high).toBeLessThan(0);
+        // Ball 2 is pushed to the side of b: its arrow is on that side.
+        expect(Math.sign(high)).toBe(b < 0 ? -1 : 1);
+        for (const [i, row] of [low, high].entries())
+          expect(Math.abs(row)).toBeGreaterThan((i ? q.r2 : q.r1) + 9 / scale);
+      }
+  });
+});
+
 describe('the worked solution shows no rounding noise', () => {
   it('an elastic collision loses exactly 0 J, not 2,665·10⁻¹⁵ J', () => {
     const p = { ...collisions.defaults, mode: 0, m1: 2.5, v1: 2, m2: 1.6, v2: -0.6, e: 1 };
@@ -127,13 +172,14 @@ function closedForm(q: CollisionInput, t: number) {
   ];
 }
 
+const rough = { ...collisions.defaults, mu: 0.2 };
 const ROUGH: [string, Params][] = [
-  ['defaults (head-on, elastic)', { ...collisions.defaults }],
-  ['head-on, the disks stick', { ...collisions.defaults, e: 0 }],
-  ['head-on, ball 2 at rest, e 0,6', { ...collisions.defaults, v2: 0, e: 0.6, mu: 0.3 }],
-  ['head-on, ball 1 catches ball 2', { ...collisions.defaults, v1: 4, v2: 1.5, mu: 0.1 }],
-  ['oblique, e 0,8', { ...collisions.defaults, mode: 1, e: 0.8, b: -0.5 }],
-  ['oblique, equal masses', { ...collisions.defaults, mode: 1, m2: 2, v2: 0, b: 0.6 }],
+  ['head-on, elastic', rough],
+  ['head-on, the disks stick', { ...rough, e: 0 }],
+  ['head-on, ball 2 at rest, e 0,6', { ...rough, v2: 0, e: 0.6, mu: 0.3 }],
+  ['head-on, ball 1 catches ball 2', { ...rough, v1: 4, v2: 1.5, mu: 0.1 }],
+  ['oblique, e 0,8', { ...rough, mode: 1, e: 0.8, b: -0.5 }],
+  ['oblique, equal masses', { ...rough, mode: 1, m2: 2, v2: 0, b: 0.6 }],
 ];
 
 describe('collisions on a rough table: the disks slow down and stop', () => {
@@ -205,7 +251,7 @@ describe('collisions on a rough table: the disks slow down and stop', () => {
   });
 
   it('the run ends 0,6 s after the later stop, and at most MAX_SLIDE after the collision', () => {
-    const q = collisionInput(collisions.defaults);
+    const q = collisionInput(rough);
     const { tc, tEnd } = timeline(q);
     const o = outcome(q);
     const T = Math.max(
@@ -252,11 +298,11 @@ describe('collisions on a rough table: the disks slow down and stop', () => {
   });
 
   it('Science Card: the friction law and the textbook friction lesson only on a rough table', () => {
-    const rough = collisions.scienceCard(collisions.defaults);
-    expect(rough.equations).toHaveLength(4);
-    expect(rough.sources).toHaveLength(4);
-    expect(rough.confidence).toBe('exact');
-    expect(collisions.scienceCard({ ...collisions.defaults, mu: 0 }).equations).toHaveLength(2);
+    const card = collisions.scienceCard(rough);
+    expect(card.equations).toHaveLength(4);
+    expect(card.sources).toHaveLength(4);
+    expect(card.confidence).toBe('exact');
+    expect(collisions.scienceCard(collisions.defaults).equations).toHaveLength(2);
   });
 });
 
@@ -277,7 +323,7 @@ describe('two hands hold the two disks', () => {
 
   it('each disk comes to its own hand; letting one go leaves the other held', () => {
     // Friction can hold a disk a few millimetres from the hand: μg/ω².
-    const { engine, s } = run({ ...collisions.defaults, v1: 0, v2: 0 }, [-2, 2]);
+    const { engine, s } = run({ ...rough, v1: 0, v2: 0 }, [-2, 2]);
     expect(s[CS.x1]).toBeCloseTo(-2, 2);
     expect(s[CS.x2]).toBeCloseTo(2, 2);
     engine.input({ kind: 'dragEnd', body: 0 });
@@ -292,7 +338,7 @@ describe('two hands hold the two disks', () => {
   });
 
   it.each([1, 0.5, 0])('pressed together (e = %s) they stay bounded and do not overlap', (e) => {
-    const params = { ...collisions.defaults, v1: 0, v2: 0, e };
+    const params = { ...rough, v1: 0, v2: 0, e };
     const { s } = run(params, [1, -1]);
     const q = collisionInput(params);
     expect(Math.abs(s[CS.x1] ?? 0)).toBeLessThan(5);

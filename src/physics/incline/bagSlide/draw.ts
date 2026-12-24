@@ -24,7 +24,8 @@ export function bagCourtLayout(p: Params) {
     start: 0,
     target,
     stop: bagStopDistance(p),
-    targetBox: { left: target - 0.1, right: target + 0.1, bottom: 0.015, top: 0.3 },
+    // A stripe of tape on the floor, wide as the challenge allows: nothing the bag could hit.
+    targetBox: { left: target - 0.1, right: target + 0.1, bottom: 0.015, top: 0.045 },
   };
 }
 
@@ -43,12 +44,12 @@ export function drawBagSlide({ ctx, cam, state, p, opts }: DrawContext): void {
   const lineAt = court.target;
   const { xMin, xMax } = bagSlideView(p);
   ground(ctx, cam, 0, c, xMin, court.end);
-  line(ctx, cam, xMin, 0.015, court.end, 0.015, c.metal, 2);
+  line(ctx, cam, xMin, 0.015, court.end, 0.015, c.muted, 2);
 
   for (let i = 0; i <= Math.ceil(court.end * 4); i++) {
     const at = i / 4;
     const height = i % 4 === 0 ? 0.18 : 0.09;
-    line(ctx, cam, at, 0.015, at, height, c.metal, i % 4 === 0 ? 1.25 : 0.8);
+    line(ctx, cam, at, 0.015, at, height, c.muted, i % 4 === 0 ? 1.25 : 0.8);
   }
   polygon(
     ctx,
@@ -59,17 +60,18 @@ export function drawBagSlide({ ctx, cam, state, p, opts }: DrawContext): void {
       { x: court.targetBox.right, y: court.targetBox.top },
       { x: court.targetBox.left, y: court.targetBox.top },
     ],
-    c.stage,
+    c.velocity,
     c.velocity,
   );
   for (const at of [court.start, lineAt, court.end]) {
-    line(ctx, cam, at, 0.01, at, 1.2, c.metal, 2.2);
+    line(ctx, cam, at, 0.01, at, 1.2, c.muted, 2.2);
   }
   // Only once the bag has stopped: before that it would give the answer away.
   if (q.v0 > 0 && (state[IS.v] ?? 0) === 0 && x > 0)
     line(ctx, cam, court.stop, 0.015, court.stop, 0.32, c.accent, 2.2);
   const labels = bagDistanceLabels(opts.locale, lineAt);
-  text(ctx, cam, -0.42, 0.26, labels.start, c.text);
+  // Over the bag's velocity arrow.
+  text(ctx, cam, court.start, 0.26, labels.start, c.text, 'left', { x: 6, y: -6 });
   // Above the start's name where the two marks are near each other on a long court.
   const above = lineAt * cam.scale < 48 ? -20 : -6;
   text(ctx, cam, lineAt, 0.26, labels.target, c.text, 'center', { x: 0, y: above });

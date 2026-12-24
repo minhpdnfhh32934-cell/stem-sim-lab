@@ -5,6 +5,7 @@ import { CHALLENGES, evaluate, startParams } from '@/learn/challenges';
 import { usePerfStore } from '@/perf/perfStore';
 import { applyAutoDefaults } from '../autoDefaults';
 import type { ParamSource } from '../types';
+import { drawn } from '../field/testing';
 import { Camera } from '../render/camera';
 import { CELL_PX, cellSize, drawWater, fillWater } from './draw';
 import { MAX_RATIO, MODE, beatsMeasurable, interferenceInput, pointM } from './engine';
@@ -324,6 +325,23 @@ describe('interference scene: water picture', () => {
       expect(Math.abs((data[7] ?? 0) - 204 * Math.abs(u))).toBeLessThanOrEqual(0.5 + 1e-9);
       expect(data[4]).toBe(u >= 0 ? 0x00 : 0xd5);
     }
+  });
+
+  it('the caption rows stand on a plate over the stripes, clear of the tools and the title', () => {
+    for (const mode of [MODE.same, MODE.beats])
+      for (const locale of ['vi', 'en'] as const) {
+        const { marks, texts } = drawn(sc, { ...sc.defaults, mode }, new Float64Array(8), {
+          locale,
+        });
+        const plate = marks.find((m) => m.op === 'fill' && m.color === 'stage');
+        if (!plate) throw new Error('no plate');
+        expect(plate.x0).toBeGreaterThanOrEqual(54);
+        const rows = texts.filter((m) => m.y1 <= plate.y1 && m.x0 >= plate.x0);
+        expect(rows.length).toBeGreaterThanOrEqual(2);
+        for (const r of rows) expect(r.x1).toBeLessThanOrEqual(plate.x1);
+        // The plate is drawn under its rows.
+        expect(marks.indexOf(plate)).toBeLessThan(marks.indexOf(rows[0] ?? plate) + 1);
+      }
   });
 
   it('the overload ladder only coarsens the picture, never removes it', () => {

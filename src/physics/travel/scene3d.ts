@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
-import { addArrow, type Vec3 } from '../view3d/arrow';
+import { addArrow, tagBeyond, type Vec3 } from '../view3d/arrow';
 import { shiftScale, verticalScale, viewLength } from './draw';
 import { TW } from './engine';
 import { KIND, displacement, type Travel } from './model';
@@ -42,6 +42,7 @@ export function buildTravelScene(
   const pos = new THREE.Vector3();
   const size = new THREE.Vector3().setScalar(r);
   const sizeM = new THREE.Vector3().setScalar(r * 1.35);
+  const mTag = jM >= 0 ? kit.label(o.texts.M, [0, 0, 0], 'strong') : null;
   let t = 0;
   let mX = 0;
   let mY = 0;
@@ -65,6 +66,8 @@ export function buildTravelScene(
           else parts.setMatrixAt(k++, m4.compose(pos, one, size));
         }
     }
+    // M's name goes with it, just over the top part.
+    mTag?.position.set(mX, mY + (transverse ? 0.5 : 1.5) * md.half, md.half);
     parts.count = k;
     atM.count = km;
     parts.instanceMatrix.needsUpdate = true;
@@ -77,25 +80,17 @@ export function buildTravelScene(
   post.scale.set(r * 0.8, 2.6 * md.half, r * 0.8);
   post.position.set(-r * 3, 0, 0);
   kit.label(o.texts.O, [-r * 3, 1.6 * md.half, 0], 'strong');
-  if (jM >= 0)
-    kit.label(
-      o.texts.M,
-      [md.xs[jM] ?? 0, 1.7 * md.half + (transverse ? q.A * S : 0), md.half],
-      'strong',
-    );
+  const below = -1.6 * md.half - (transverse ? q.A * S : 0);
   addArrow(kit, {
-    from: [0.1 * Lv, -1.6 * md.half - (transverse ? q.A * S : 0), md.half],
+    from: [0.1 * Lv, below, md.half],
     dir: [1, 0, 0],
     length: 0.2 * Lv,
-    radius: r * 0.25,
-    color: kit.color('--accent'),
+    radius: r * 0.7,
+    color: kit.color('--chart-1'),
     name: 'tw-direction',
   });
-  kit.label(
-    o.texts.v,
-    [0.32 * Lv, -1.6 * md.half - (transverse ? q.A * S : 0) + r * 3, md.half],
-    'plain',
-  );
+  const vTag = kit.label(o.texts.v, [0, 0, 0], 'plain');
+  tagBeyond(vTag, 0.1 * Lv, below, md.half, 0.2 * Lv, 0);
 
   const hy = 1.8 * md.half + (transverse ? q.A * S : 0);
   const points: Vec3[] = [];

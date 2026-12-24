@@ -1,15 +1,24 @@
 /**
  * The 3D scene of "Tụ điện" (three.js, on the biology scene kit): the capacitors of
- * `capacitor3d` as pairs of plates (+ --chart-3, − --chart-1, as in 2D) joined by wires, and the
- * charge on them as dots (two instanced meshes: + and −), recounted from the engine's state by
+ * `capacitor3d` as pairs of plates (+ --chart-4, − --chart-1, as in 2D), the wires that join them
+ * to the source, and the charge on them as dots (two instanced meshes: + and −), recounted from the engine's state by
  * `setTime` / `tick` without allocating.
  */
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import { addLine, type Vec3 } from '../view3d/arrow';
-import { DOTS_MAX, GAP, capLayout, dotSpot, dotsFor, largestCharge } from './capacitor3d';
+import {
+  DOTS_MAX,
+  GAP,
+  SOURCE_GAP,
+  capLayout,
+  circuit3d,
+  dotSpot,
+  dotsFor,
+  largestCharge,
+} from './capacitor3d';
 import { CP } from './engine';
-import { MODE, type Bank } from './model';
+import type { Bank } from './model';
 
 export interface CapacitorScene extends Bio3DScene {
   state(): { dots: number[] };
@@ -17,11 +26,12 @@ export interface CapacitorScene extends Bio3DScene {
 
 export function buildCapacitorScene(
   kit: SceneKit,
-  o: { bank: Bank; names: string[]; read: () => Float64Array | null },
+  /** `source`: the source's name ("U = 36 V"). */
+  o: { bank: Bank; names: string[]; source: string; read: () => Float64Array | null },
 ): CapacitorScene {
   const { bank } = o;
   const caps = capLayout(bank);
-  const plus = kit.color('--chart-3');
+  const plus = kit.color('--chart-4');
   const minus = kit.color('--chart-1');
   const box = kit.shared('box', () => new THREE.BoxGeometry(1, 1, 1));
   const wire = kit.color('--text-muted');
@@ -40,43 +50,22 @@ export function buildCapacitorScene(
     kit.label(o.names[i] ?? '', [x, y + c.side / 2 + 0.3, z], 'strong');
   });
 
-  // Wires: a chain (series) or two rails (parallel); leads to the source on both ends.
-  const reach = Math.max(...caps.map((c) => c.side)) / 2 + 0.45;
-  if (bank.mode === MODE.series) {
-    const first = caps[0]?.center ?? [0, 0, 0];
-    const last = caps[caps.length - 1]?.center ?? [0, 0, 0];
-    addLine(
-      kit,
-      [
-        [first[0] - GAP / 2 - 0.6, 0, 0],
-        [last[0] + GAP / 2 + 0.6, 0, 0],
-      ],
-      wire,
-      'cap-wire',
-    );
-  } else {
-    const z0 = caps[0]?.center[2] ?? 0;
-    const z1 = caps[caps.length - 1]?.center[2] ?? 0;
-    for (const sx of [-1, 1])
-      addLine(
-        kit,
-        [
-          [sx * (GAP / 2 + 0.6), 0, z0],
-          [sx * (GAP / 2 + 0.6), 0, z1],
-        ],
-        wire,
-        'cap-rail',
-      );
-    for (const c of caps)
-      addLine(
-        kit,
-        [
-          [-(GAP / 2 + 0.6), 0, c.center[2]],
-          [GAP / 2 + 0.6, 0, c.center[2]],
-        ],
-        wire,
-      );
+  // The circuit: wires that stop at the plates, and the source (long plate +, short plate −).
+  const circuit = circuit3d(bank);
+  for (const w of circuit.wires) addLine(kit, w, wire, 'cap-wire');
+  const [sx, sy, sz] = circuit.source;
+  const metal = kit.solid(kit.color('--text'), { roughness: 0.4 });
+  for (const [side, thick, tall] of [
+    [-1, 0.05, 0.6],
+    [1, 0.1, 0.32],
+  ] as const) {
+    const plate = kit.mesh(box, metal);
+    plate.scale.set(thick, tall, tall);
+    plate.position.set(sx + (side * SOURCE_GAP) / 2, sy, sz);
   }
+  kit.label('+', [sx - SOURCE_GAP / 2 - 0.2, sy + 0.22, sz], 'muted');
+  kit.label('−', [sx + SOURCE_GAP / 2 + 0.2, sy + 0.22, sz], 'muted');
+  kit.label(o.source, [sx, sy - 0.55, sz], 'strong');
 
   // The charge: + dots on the + plates, − dots on the − plates.
   const total = DOTS_MAX * caps.length;
@@ -116,21 +105,24 @@ export function buildCapacitorScene(
   };
   place();
 
-  const xs = caps.map((c) => c.center[0]);
-  const zs = caps.map((c) => c.center[2]);
-  const points: Vec3[] = [];
-  for (const x of [Math.min(...xs) - GAP / 2 - 0.6, Math.max(...xs) + GAP / 2 + 0.6])
-    for (const y of [-reach, reach])
-      for (const z of [Math.min(...zs) - reach, Math.max(...zs) + reach]) points.push([x, y, z]);
+  // Framed by every end of the wires and every plate, the source's name included.
+  const reach = Math.max(...caps.map((c) => c.side)) / 2 + 0.45;
+  const at = [...circuit.wires.flat(), [sx, sy - 0.7, sz] as Vec3];
+  const [xs, ys, zs] = [0, 1, 2].map((k) => at.map((v) => v[k] ?? 0)) as [
+    number[],
+    number[],
+    number[],
+  ];
+  const lo: Vec3 = [Math.min(...xs), Math.min(-reach, ...ys), Math.min(...zs) - reach];
+  const hi: Vec3 = [Math.max(...xs), reach, Math.max(reach, ...zs)];
+  const points = [lo[0], hi[0]].flatMap((x) =>
+    [lo[1], hi[1]].flatMap((y) => [lo[2], hi[2]].map((z): Vec3 => [x, y, z])),
+  );
   return {
     kit,
     bounds: {
-      center: [0, 0, 0],
-      radius: Math.hypot(
-        Math.max(...xs.map(Math.abs)) + 1,
-        reach,
-        Math.max(...zs.map(Math.abs)) + reach,
-      ),
+      center: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2],
+      radius: Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2,
       points,
     },
     setTime: place,

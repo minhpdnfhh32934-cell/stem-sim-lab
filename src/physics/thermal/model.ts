@@ -45,6 +45,17 @@ export type Substance = z.infer<typeof SubstanceSchema>;
 export const SUBSTANCES: readonly Substance[] = dataset.items;
 export const REFERENCE = extra.reference;
 export const THERMOMETERS = extra.thermometers;
+/** The marks of the scale that have room for their name (gap in px): no tick stands unnamed. */
+export function namedMarks(Y: (kelvin: number) => number, gap: number) {
+  let last = -Infinity;
+  return REFERENCE.map((mark) => ({ mark, y: Y(mark.kelvin ?? (mark.celsius ?? 0) + 273) })).filter(
+    ({ y }) => {
+      if (Math.abs(y - last) < gap) return false;
+      last = y;
+      return true;
+    },
+  );
+}
 export const THERMAL_SOURCE: Source = dataset.source;
 /** T (K) = t (°C) + 273,15; the book usually rounds to + 273 (tr. 17–18). */
 export const K_OFFSET = extra.kelvin_offset;

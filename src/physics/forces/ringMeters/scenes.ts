@@ -125,6 +125,7 @@ function solve(p: Params, locale: Locale): Solution {
   const read = (v: number) => v.toFixed(decimals).replace('.', locale === 'vi' ? '{,}' : '.');
   const a2 = Q(q.a2, 'deg');
   const both = Q(q.a1 + q.a2, 'deg');
+  // A result built from readings is written with their digits: more would claim more than was read.
   const reading = (id: string, label: Answer['label'], value: number): Answer => ({
     id,
     label,
@@ -140,18 +141,18 @@ function solve(p: Params, locale: Locale): Solution {
         r,
       ),
       {
-        id: 'R_read',
-        label: L('Hợp lực dựng từ hai số chỉ', 'Resultant built from the two readings'),
-        value: R,
-        unit: 'N',
+        ...reading(
+          'R_read',
+          L('Hợp lực dựng từ hai số chỉ', 'Resultant built from the two readings'),
+          R,
+        ),
         check: Math.hypot(x, y),
       },
-      {
-        id: 'difference',
-        label: L('Hai kết quả lệch nhau', 'Difference between the two results'),
-        value: Math.abs(difference),
-        unit: 'N',
-      },
+      reading(
+        'difference',
+        L('Hai kết quả lệch nhau', 'Difference between the two results'),
+        Math.abs(difference),
+      ),
       {
         id: 'bound',
         label: L('Độ chia cho phép lệch tới', 'Largest difference the divisions allow'),
@@ -199,14 +200,14 @@ function solve(p: Params, locale: Locale): Solution {
           'Dựng hình bình hành từ hai số chỉ, đường chéo là hợp lực:',
           'Build the parallelogram from the two readings; its diagonal is the resultant:',
         ),
-        tex: `R' = \\sqrt{r_1^2 + r_2^2 + 2r_1r_2\\cos(\\alpha_1+\\alpha_2)} = \\sqrt{${read(r1)}^2 + ${read(r2)}^2 + 2\\cdot ${read(r1)}\\cdot ${read(r2)}\\cdot\\cos ${both}} = ${Q(R, 'N')}`,
+        tex: `R' = \\sqrt{r_1^2 + r_2^2 + 2r_1r_2\\cos(\\alpha_1+\\alpha_2)} = \\sqrt{${read(r1)}^2 + ${read(r2)}^2 + 2\\cdot ${read(r1)}\\cdot ${read(r2)}\\cdot\\cos ${both}} = ${read(R)}\\,\\text{N}`,
       },
       {
         text: L(
           'So với một lực kế: lệch nhau không quá phần do độ chia, nên một lực kế thay được hai lực kế.',
           'Against the single meter: the gap is within what the divisions allow, so one meter can replace the two.',
         ),
-        tex: `|R' - r| = ${Q(Math.abs(difference), 'N')} \\le 1{${locale === 'vi' ? ',' : '.'}}5\\,\\delta = ${Q(bound, 'N')}`,
+        tex: `|R' - r| = ${read(Math.abs(difference))}\\,\\text{N} \\le 1{${locale === 'vi' ? ',' : '.'}}5\\,\\delta = ${Q(bound, 'N')}`,
       },
     ],
     notes: [

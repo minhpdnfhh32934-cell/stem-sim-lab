@@ -150,11 +150,11 @@ export function buildBallRiseScene(
     );
   const height = kit.label(
     `H = ${fmtQty(o.locale, q.H, 'm')}`,
-    [rulerX + 0.06 + 0.15 * q.H, from + q.H / 2, rulerZ],
+    [rulerX + 0.06 + 0.15 * Math.max(0, q.H - 1), from + q.H / 2, rulerZ],
     'value',
   );
   height.name = 'ball-rise-height';
-  // Written outwards from the ruler, further for a tall tank (drawn smaller): clear of F_D's name.
+  // Written beside the ruler, further out for a tall tank (drawn smaller): clear of F_D's name.
   height.center.x = 0;
 
   // Plywood timer box and a digital display that records only the surface event.

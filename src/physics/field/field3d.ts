@@ -1,5 +1,5 @@
 /**
- * What the 3D view of "Điện trường của điện tích điểm" draws (pure, no three.js; tested): the
+ * What the 3D view of "Điện trường" draws (pure, no three.js; tested): the
  * charges where the lesson puts them (plane z = 0), the model's own field lines (`linesFor`, the
  * same as the 2D picture) and E at M (`fieldAtPoint` / `plateField`, what the engine computes).
  *
@@ -10,8 +10,9 @@
  */
 import type { Params, WorldBounds } from '../types';
 import { discRadii } from './fieldLines';
-import { fieldView, lineFrame, linesFor } from './draw';
-import { MODE, fieldAtPoint, fieldSetup, plateField, type Plates } from './model';
+import { lineFrame, linesFor } from './draw';
+import { MODE, fieldAtPoint, fieldSetup, fieldView, plateField, type Plates } from './model';
+import { probePath, type ProbePath } from './probe';
 
 export type Vec3 = [number, number, number];
 
@@ -24,6 +25,23 @@ export interface Line3D {
   dir: 1 | -1;
   /** Cut by the tracer's step budget (the 2D picture dashes it). */
   cut: boolean;
+  /** Runs on past the traced region: drawn fading out, since a field line never ends in space. */
+  open: boolean;
+}
+
+/** Share of an open line, at its far end, over which it fades into the background. */
+export const FADE = 0.45;
+
+/** How far each point of a line has faded: 0 where it is drawn in full, 1 at an open line's end. */
+export function fading(l: Line3D): number[] {
+  if (!l.open) return l.points.map(() => 0);
+  let s = 0;
+  const along = l.points.map((p, i) => {
+    const q = l.points[i - 1];
+    if (q) s += Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+    return s;
+  });
+  return along.map((a) => (s > 0 ? Math.max(0, 1 - (1 - a / s) / FADE) : 0));
 }
 
 export interface Field3D {
@@ -35,6 +53,8 @@ export interface Field3D {
   /** Points where a line met E = 0 (and their turned copies). */
   nulls: Vec3[];
   probe: Vec3;
+  /** The way M goes during a run, from `probe` and back. */
+  path: ProbePath;
   /** E at M (V/m): x, y components and size. */
   E: [number, number];
   e: number;
@@ -86,6 +106,7 @@ export function field3d(p: Params): Field3D {
       probe: [0, 0, 0],
       E,
       e: Math.hypot(...E),
+      path: probePath(p),
       plates: s.plates,
       view,
     };
@@ -104,7 +125,8 @@ export function field3d(p: Params): Field3D {
       const points: Vec3[] = [];
       for (let i = 0; i + 1 < l.points.length; i += 2)
         points.push(place(l.points[i] ?? 0, l.points[i + 1] ?? 0));
-      lines.push({ points, dir: l.dir, cut: l.end === 'steps' });
+      const open = l.end === 'frame' || l.end === 'long';
+      lines.push({ points, dir: l.dir, cut: l.end === 'steps', open });
     }
     // A point E = 0 on the axis stays where it is when turned: kept once.
     for (const [x, y] of traced.nullPoints) {
@@ -124,6 +146,7 @@ export function field3d(p: Params): Field3D {
     probe: [s.probe.x, s.probe.y, 0],
     E,
     e: Math.hypot(...E),
+    path: probePath(p),
     plates: s.plates,
     view,
   };

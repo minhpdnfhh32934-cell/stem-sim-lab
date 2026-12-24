@@ -89,6 +89,48 @@ describe('the warehouse robots in 3D', () => {
     },
   );
 
+  it('stands out from the photo: near, on a mat of its own, in the colour of its curve', () => {
+    const builds = [
+      ['catch-up-carrier-a', '--chart-2', catchUp, buildCatchUpScene],
+      ['catch-up-carrier-b', '--chart-5', catchUp, buildCatchUpScene],
+      ['go-return-carrier', '--chart-2', goAndReturn, buildGoAndReturnScene],
+    ] as const;
+    for (const [name, token, lesson, build] of builds) {
+      const { kit } = testKit();
+      const scene = build(kit, {
+        params: lesson.defaults,
+        place: null,
+        read: () => null,
+        formatDistance: String,
+      });
+      const cover = kit.scene.getObjectByName(`${name}-cover`) as THREE.Mesh;
+      const material = cover.material as THREE.MeshStandardMaterial;
+      expect(material.color.getHex()).toBe(new THREE.Color(kit.color(token)).getHex());
+      // The feet of the photo's saws lie 13.7° under the horizon: the mat reaches nearer.
+      const frame = placeFrameMetrics(
+        scene.bounds,
+        [0, 0, 1],
+        NEWTON_VIEW_INSETS,
+        NEWTON_STAGE_VIEWPORT,
+      );
+      const mat = kit.scene.getObjectByName('carrier-mat') as THREE.Mesh;
+      const near = mat.position.z + mat.scale.z / 2;
+      const down = (Math.atan(1.6 / (frame.cameraDistance - near)) * 180) / Math.PI;
+      expect(down).toBeGreaterThan(13.7);
+    }
+  });
+
+  it('writes the end mark beside its cone, in a second row only next to another cone', () => {
+    const rowOf = (params: Params) => {
+      const { kit } = testKit();
+      buildGoAndReturnScene(kit, { params, place: null, read: () => null, formatDistance: String });
+      return kit.scene.getObjectByName('go-return-end-label')?.position.z;
+    };
+    expect(rowOf(goAndReturn.defaults)).toBe(0.78);
+    expect(rowOf({ ...goAndReturn.defaults, L1: 6, L2: 5.8 })).toBe(1.2);
+    expect(rowOf({ ...goAndReturn.defaults, L1: 6, L2: 0.3 })).toBe(1.2);
+  });
+
   it('drives past its cones, never through them', () => {
     const { kit } = testKit();
     buildGoAndReturnScene(kit, {
