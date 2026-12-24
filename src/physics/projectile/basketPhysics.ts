@@ -208,8 +208,8 @@ export function basketRun(input: ProjectileInput, dragScale: 0 | 1): BasketRun {
   engine.reset({ ...input, m: BASKETBALL.mass, dragScale, court: 1 });
   const state = new Float64Array(engine.stateSize);
   const path: BasketTrajectoryPoint[] = [{ x: 0, y: input.h0 }];
-  // Every third step, 80 points a second; no shot of the sliders flies for 10 s.
-  for (let i = 1; i <= 2400 && !engine.finished(); i++) {
+  // Every third step, 80 points a second. The longest flight of the sliders (g = 1 m/s²) is 19 s.
+  for (let i = 1; i <= 240 * 40 && !engine.finished(); i++) {
     engine.step();
     if (i % 3 !== 0 && !engine.finished()) continue;
     engine.readState(state);
@@ -227,16 +227,18 @@ export function basketRun(input: ProjectileInput, dragScale: 0 | 1): BasketRun {
 }
 
 /**
- * The net, the board or the pole stops the ball before it comes down to rim height: where it would
- * cross, and by how much it misses, are then those of a flight without them. Such a shot is always a
- * long one. (A ball stopped on the rim itself ends within rounding of the crossing.)
+ * The net, the board or the pole stops the ball before it comes down to rim height (or, too low for
+ * that, to the ground): where it would cross, whether it scores and by how much it misses are then
+ * those of a flight without them. (A ball stopped on the rim itself ends within rounding of the
+ * crossing.)
  */
 export function basketBlocked(
   input: ProjectileInput,
   { crossing }: Pick<BasketAnalysis, 'crossing'>,
   dragScale: 0 | 1,
 ): boolean {
-  return crossing !== null && basketRun(input, dragScale).end.t < crossing.time - 1e-6;
+  const { end } = basketRun(input, dragScale);
+  return crossing ? end.t < crossing.time - 1e-6 : end.y > 0;
 }
 
 /** The fixed-step RK4 worker engine's downward ring crossing. */

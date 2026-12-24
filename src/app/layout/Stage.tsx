@@ -136,7 +136,7 @@ export const Stage = memo(function Stage() {
         className="stage stage--module"
         aria-label={t(lesson ? 'stage.lessonRegion' : 'stage.regionLabel')}
       >
-        <Boundary of={mod.requested}>{View && <View />}</Boundary>
+        <Boundary of={mod.active?.id}>{View && <View />}</Boundary>
         {mod.loading && (
           <Skeleton
             label={t(lesson ? 'stage.lessonLoading' : 'stage.loading')}

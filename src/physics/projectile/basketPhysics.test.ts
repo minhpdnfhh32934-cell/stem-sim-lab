@@ -3,6 +3,7 @@ import { CHECK_FLOOR, compareCheck } from '../tolerance';
 import { Camera } from '../render/camera';
 import type { DrawOptions, ThemeColors } from '../types';
 import {
+  basketBlocked,
   basketDopriAnalysis,
   basketDragCenterSpeed,
   basketExactEngineAnalysis,
@@ -92,6 +93,34 @@ describe('where a basketball run ends', () => {
     const short = basketRun({ ...defaults, v0: 5 }, 0).end;
     expect(short.y).toBe(0);
     expect(short.x).toBeCloseTo(basketLanding({ ...defaults, v0: 5 }, 0).x, 6);
+  });
+
+  it('knows which shots something stops, and only those', () => {
+    const blocked = (v0: number, degrees: number, h0: number, g: number) => {
+      const input = { v0, angle: (degrees * Math.PI) / 180, h0, g };
+      return basketBlocked(input, basketNoDragAnalysis(input), 0);
+    };
+    // The front of the net and the pole, by balls too low to come down through rim height.
+    expect(blocked(8, 30, 2.1, 9.81)).toBe(true);
+    expect(blocked(5.85, 35, 2.1, 9.81)).toBe(true);
+    // Still rising into the front of the net, on a path that would score without it.
+    const rising = { v0: 9.7, angle: Math.PI / 6, h0: 1.85, g: 9.8 };
+    expect(basketNoDragAnalysis(rising).scores).toBe(true);
+    expect(basketRun(rising, 0).end.vy).toBeGreaterThan(0);
+    expect(blocked(9.7, 30, 1.85, 9.8)).toBe(true);
+    // On the ground in front of the basket, or through the net: nothing stopped it.
+    expect(blocked(5, 52, 2.1, 9.81)).toBe(false);
+    expect(blocked(7.2, 52, 2.1, 9.81)).toBe(false);
+    // The Moon: over everything, and down after more than 10 s.
+    expect(blocked(10, 60, 2.1, 1.62)).toBe(false);
+  });
+
+  it('follows the longest flight of the sliders to the ground', () => {
+    for (const dragScale of [0, 1] as const) {
+      const { end } = basketRun({ v0: 10, angle: (70 * Math.PI) / 180, h0: 2.4, g: 1 }, dragScale);
+      expect(end.t).toBeGreaterThan(10);
+      expect(end.y).toBe(0);
+    }
   });
 
   it('goes on through the net after the run is sent back into it', () => {

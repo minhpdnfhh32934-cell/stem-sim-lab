@@ -2,6 +2,7 @@ import { Minimize2 } from 'lucide-react';
 import { lazy, Suspense, useEffect, type CSSProperties } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useT } from '@/app/i18n';
+import { Boundary } from '@/ui/Boundary';
 import { Skeleton } from '@/ui/Skeleton';
 import { useModuleStore } from '@/modules/moduleStore';
 import { HomeScreen } from '@/app/learner/HomeScreen';
@@ -169,24 +170,26 @@ export function AppShell() {
         )}
 
         <main className="shell__center">
-          {teacher ? (
-            <Suspense fallback={<Skeleton label={t('stage.loading')} variant="lines" />}>
-              <TeacherScreen />
-            </Suspense>
-          ) : studio ? (
-            <Suspense fallback={<Skeleton label={t('stage.loading')} variant="lines" />}>
-              <StudioScreen />
-            </Suspense>
-          ) : landing ? (
-            <LandingScreen />
-          ) : labHome ? (
-            <HomeScreen />
-          ) : (
-            <>
-              <LessonSims />
-              <Stage />
-            </>
-          )}
+          <Boundary of={teacher ? 'teacher' : studio ? 'studio' : home ? 'home' : topic}>
+            {teacher ? (
+              <Suspense fallback={<Skeleton label={t('stage.loading')} variant="lines" />}>
+                <TeacherScreen />
+              </Suspense>
+            ) : studio ? (
+              <Suspense fallback={<Skeleton label={t('stage.loading')} variant="lines" />}>
+                <StudioScreen />
+              </Suspense>
+            ) : landing ? (
+              <LandingScreen />
+            ) : labHome ? (
+              <HomeScreen />
+            ) : (
+              <>
+                <LessonSims />
+                <Stage />
+              </>
+            )}
+          </Boundary>
           {!moduleActive && !home && !fullPage && <Timeline />}
           {clock && !home && !fullPage && <ModuleTimeline key={topic} clock={clock} />}
           {showBottom && (

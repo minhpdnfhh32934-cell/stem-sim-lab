@@ -16,7 +16,7 @@ export function App() {
   const onboarded = useProfileStore((s) => s.onboarded);
   return (
     <>
-      <Boundary>
+      <Boundary whole>
         <AppShell />
       </Boundary>
       <AgeGate hold={!onboarded} />

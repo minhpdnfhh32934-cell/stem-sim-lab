@@ -23,7 +23,7 @@ import type { DiffusionFrame, DiffusionModel3D } from './transport3d/diffusion';
 import { diffusionPlan } from './transport3d/diffusionLayout';
 import { diffusionPicture, osmosisPicture, type Fmt } from './transport3d/facts';
 import type { OsmosisFrame, OsmosisModel3D } from './transport3d/osmosis';
-import { advanceTransport, shownMoment, useTransportRun } from './transport3d/run';
+import { advanceTransport, pageOf, shownMoment, useTransportRun } from './transport3d/run';
 import { useTransport3D } from './transport3d/store';
 import { Transport3DSwitch } from './transport3d/Transport3DSwitch';
 import { TransportPlayer } from './transport3d/TransportPlayer';
@@ -388,7 +388,9 @@ export function DiffusionOsmosisBottom() {
   const st = useTransport();
   const osm = useOsmosis();
   // The run on the stage: the span it is in and the moment it shows.
-  const { page, t, osmosis } = useTransport3D();
+  const run = useTransport3D();
+  const { t, osmosis } = run;
+  const page = pageOf(run, st.mode === 'diffusion' ? fickTimeEnd(st.v1, st.v2, st.pa) : osm.tEnd);
   const traj = page > 0 && osmosis ? osmosis.traj : osm.traj;
   const fick = useMemo(() => {
     const tEnd = fickTimeEnd(st.v1, st.v2, st.pa);

@@ -406,8 +406,8 @@ function FluxPanel() {
         <p className="small">
           {Lz(
             L(
-              'B < 0: vectơ B ngược chiều dương (nét đứt trong hình); góc α tính từ chiều dương đến n.',
-              'B < 0: the vector B points against the positive direction (dashed in the picture); α is counted from the positive direction to n.',
+              'B < 0: vectơ B ngược chiều dương. Chiều dương là chiều của n khi α = 0°; góc α tính từ chiều đó đến n.',
+              'B < 0: the vector B points against the positive direction, which is that of n at α = 0°; α is counted from it to n.',
             ),
           )}
         </p>

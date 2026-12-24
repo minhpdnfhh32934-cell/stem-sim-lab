@@ -196,10 +196,10 @@ export default function Throw3DView() {
     // The run may end on the board, before the ball is down at rim height.
     ((renderState?.[PS.landed] ?? 0) > 0.5 ||
       (basketAnalysis.crossing !== null && renderTime >= basketAnalysis.crossing.time))
-      ? basketAnalysis.scores
-        ? translate('sim3d.placeCaption.result.made')
-        : basketBlocked(inp, basketAnalysis, isBasketDrag ? 1 : 0)
-          ? translate('sim3d.placeCaption.result.blocked')
+      ? basketBlocked(inp, basketAnalysis, isBasketDrag ? 1 : 0)
+        ? translate('sim3d.placeCaption.result.blocked')
+        : basketAnalysis.scores
+          ? translate('sim3d.placeCaption.result.made')
           : translate(
               basketAnalysis.outcome < 0
                 ? 'sim3d.placeCaption.result.short'

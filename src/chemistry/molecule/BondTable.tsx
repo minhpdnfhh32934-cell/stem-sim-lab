@@ -18,7 +18,7 @@ export function BondTable() {
     <div className="chem-block">
       <table className="chem-table">
         {/* The search may have found nothing: this is still the molecule chosen before. */}
-        <caption className="econf__label">{Lz(m.name)}</caption>
+        <caption className="chem-table__name">{Lz(m.name)}</caption>
         <thead>
           <tr>
             <th scope="col">{Lz(L('Liên kết', 'Bond'))}</th>

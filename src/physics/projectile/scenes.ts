@@ -1165,7 +1165,7 @@ function basketSolve(p: Params, locale: Locale, withDrag: boolean): Solution {
     {
       id: 'basket_result',
       label: analysis.scores
-        ? L('Bóng vào rổ, độ hụt', 'The ball scores; miss distance')
+        ? ifFree('Bóng vào rổ, độ hụt', 'The ball scores; miss distance')
         : signedMiss < 0
           ? ifFree('Bóng không vào rổ, ngắn', 'The ball falls short by')
           : ifFree('Bóng không vào rổ, dài', 'The ball goes long by'),
@@ -1268,8 +1268,8 @@ function basketSolve(p: Params, locale: Locale, withDrag: boolean): Solution {
     steps.push({
       text: analysis.scores
         ? L(
-            'Tâm bóng nằm trong bề rộng ghi điểm của vành:',
-            'The ball centre is inside the rim’s scoring width:',
+            `Tâm bóng nằm trong bề rộng ghi điểm của vành${free.vi}:`,
+            `The ball centre is inside the rim’s scoring width${free.en}:`,
           )
         : L(
             `Bóng đi ${side.vi} so với vùng ghi điểm${free.vi}; độ hụt có dấu tính từ mép vùng hợp lệ:`,

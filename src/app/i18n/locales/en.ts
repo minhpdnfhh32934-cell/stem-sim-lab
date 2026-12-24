@@ -8,6 +8,8 @@ const en: Messages = {
     loadFailed: 'I could not open this yet. Please try again.',
     partFailed: 'I could not show this part. The rest of SimLab still works.',
     retry: 'Try again',
+    windowFailed: 'I could not show this screen. Please open SimLab again.',
+    reopen: 'Open SimLab again',
   },
   sim3d: {
     captionSummary: {
@@ -40,7 +42,7 @@ const en: Messages = {
         made: 'Made basket',
         short: 'Missed: short by {distance} cm',
         long: 'Missed: long by {distance} cm',
-        blocked: 'Missed: long, it hit the net, the board or the pole',
+        blocked: 'Missed: it hit the net, the board or the pole',
       },
       drone:
         'The drone and parcel are illustrations; the drone flies level after release and is drawn above the parcel to keep them visually separate.',

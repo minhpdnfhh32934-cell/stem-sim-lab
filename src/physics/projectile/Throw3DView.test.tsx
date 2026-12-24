@@ -768,13 +768,19 @@ describe('Throw3DView resolved reduced motion', () => {
       useSettingsStore.setState({ motion: 'reduce', locale: 'vi' });
       useWorkspaceStore.setState({ simTime: 0, playing: false });
       placeState.id = 'court';
-      for (const v0 of [8, 8.5]) {
-        const input = { v0, angle: (52 * Math.PI) / 180, h0: 2.1, g: 9.81 };
+      for (const [v0, degrees] of [
+        [8, 52],
+        [8.5, 52],
+        // Too flat to come down through rim height at all: it stops at the front of the net.
+        [8, 30],
+      ] as const) {
+        const input = { v0, angle: (degrees * Math.PI) / 180, h0: 2.1, g: 9.81 };
         const analysis = drag ? basketDopriAnalysis(input) : basketNoDragAnalysis(input);
         expect(basketBlocked(input, analysis, drag ? 1 : 0)).toBe(true);
         const { end } = basketRun(input, drag ? 1 : 0);
         // The run is over before the ball would be down at rim height.
-        expect(end.t).toBeLessThan(analysis.crossing?.time ?? 0);
+        expect(end.t).toBeLessThan(analysis.crossing?.time ?? Infinity);
+        expect(end.y).toBeGreaterThan(0);
         const renderState = new Float64Array(7);
         renderState[PS.x] = end.x;
         renderState[PS.y] = end.y;
@@ -789,11 +795,13 @@ describe('Throw3DView resolved reduced motion', () => {
         });
         const view = render(<Throw3DView />);
         expect(screen.getByTestId('basket-result')).toHaveTextContent(
-          'Trượt: dài, chạm lưới, bảng hoặc trụ',
+          'Trượt: chạm lưới, bảng hoặc trụ',
         );
         view.unmount();
         const answers = scene.solve({ ...scene.defaults, ...input }, 'vi').answers;
-        for (const id of ['basket_result', 'ring_x', 'ring_offset'])
+        for (const id of analysis.crossing
+          ? ['basket_result', 'ring_x', 'ring_offset']
+          : ['basket_result'])
           expect(answers.find((a) => a.id === id)?.label.vi).toContain(
             'nếu không có lưới, bảng và trụ',
           );

@@ -4,7 +4,7 @@ import { fickTimeEnd, osmosisTrajectory } from '../transport';
 import { diffusionFrameAt, diffusionModel3d } from './diffusion';
 import { WALK_KNOTS, knotOf } from './diffusionLayout';
 import { advanceOsmosis, osmosisFrameAt, sampleIndex } from './osmosis';
-import { shownMoment } from './run';
+import { pageOf, shownMoment } from './run';
 
 const DIFF = { particles: 160, pores: 4, c1: 10, c2: 0, v1: 1, v2: 1, pa: 0.2, run: 0 };
 /** The lesson's osmosis defaults (store.ts) and an arm that runs dry. */
@@ -41,14 +41,19 @@ describe('osmosis 3D: the endless run (#205 C5)', () => {
 });
 
 describe('diffusion 3D: the endless run (#205 C5)', () => {
-  it('an input that shortens the span: stage and chart show the end of it, not a time outside', () => {
-    // t = 6.25 min of 12.5, then P·A five times larger: the span is 2.5 min long.
-    const span = fickTimeEnd(1, 1, 1);
-    expect(span).toBeCloseTo(2.5, 9);
-    expect(shownMoment(6.25, 0, span)).toBe(span);
-    // On the second span, a longer one: its start.
-    expect(shownMoment(13, 1, 13.9)).toBe(13.9);
-    expect(shownMoment(1, 0, span)).toBe(1);
+  it('an input that changes the length of the spans keeps the moment on screen', () => {
+    const shown = (s: { t: number; page: number; span: number }, span: number) =>
+      shownMoment(s.t, pageOf(s, span), span);
+    // t = 6.25 min of 12.5, then P·A five times larger: spans of 2.5 min, and t is in the third.
+    const short = fickTimeEnd(1, 1, 1);
+    expect(short).toBeCloseTo(2.5, 9);
+    expect(pageOf({ t: 6.25, page: 0, span: 12.5 }, short)).toBe(2);
+    expect(shown({ t: 6.25, page: 0, span: 12.5 }, short)).toBe(6.25);
+    // On the second span, then longer ones: no jump to the start of a span not reached yet.
+    expect(shown({ t: 15, page: 1, span: 12.5 }, 25)).toBe(15);
+    // The slider at the end of a span stays there.
+    expect(shown({ t: 12.5, page: 0, span: 12.5 }, 12.5)).toBe(12.5);
+    expect(pageOf({ t: 12.5, page: 0, span: 12.5 }, 12.5)).toBe(0);
   });
 
   it('counts after tEnd follow the formula and settle at the equilibrium split', () => {

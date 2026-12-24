@@ -10,6 +10,8 @@ const vi = {
     loadFailed: 'Mình chưa mở được phần này. Em thử mở lại nhé.',
     partFailed: 'Mình chưa hiện được phần này. Các phần khác của SimLab vẫn dùng bình thường.',
     retry: 'Thử lại',
+    windowFailed: 'Mình chưa hiện được màn hình này. Em mở lại SimLab nhé.',
+    reopen: 'Mở lại SimLab',
   },
   sim3d: {
     captionSummary: {
@@ -41,7 +43,7 @@ const vi = {
         made: 'Vào rổ',
         short: 'Trượt: ngắn {distance} cm',
         long: 'Trượt: dài {distance} cm',
-        blocked: 'Trượt: dài, chạm lưới, bảng hoặc trụ',
+        blocked: 'Trượt: chạm lưới, bảng hoặc trụ',
       },
       drone:
         'Drone và kiện hàng là hình minh họa; drone bay ngang đều sau khi thả và được vẽ phía trên kiện hàng để hai hình không chồng lấn.',

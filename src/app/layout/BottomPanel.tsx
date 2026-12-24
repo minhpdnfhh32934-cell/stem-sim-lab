@@ -4,6 +4,7 @@ import { useT } from '@/app/i18n';
 import { DataPanel } from '@/app/sim/DataPanel';
 import { GraphPanel } from '@/app/sim/GraphPanel';
 import { RunLogPanel } from '@/app/sim/RunLogPanel';
+import { useSimStore } from '@/app/sim/simStore';
 import { SolutionPanel } from '@/app/sim/SolutionPanel';
 import { SweepPanel } from '@/app/sim/SweepPanel';
 import { useLocalized } from '@/app/i18n/localized';
@@ -25,6 +26,7 @@ export const BottomPanel = memo(function BottomPanel() {
   const tab = !advanced && (storedTab === 'data' || storedTab === 'sweep') ? 'graphs' : storedTab;
   const setTab = useLayoutStore((s) => s.setBottomTab);
   const mod = useModuleStore((s) => s.active);
+  const scene = useSimStore((s) => s.scene?.id);
   const L = useLocalized();
   const cue = useScrollCue();
 
@@ -75,12 +77,14 @@ export const BottomPanel = memo(function BottomPanel() {
         role="tabpanel"
         aria-label={t(`bottom.${tab}`)}
       >
-        {tab === 'graphs' && <GraphPanel />}
-        {tab === 'solution' && <SolutionPanel />}
-        {tab === 'challenge' && <ChallengePanel />}
-        {tab === 'log' && <RunLogPanel />}
-        {tab === 'sweep' && <SweepPanel />}
-        {tab === 'data' && <DataPanel />}
+        <Boundary of={`${scene ?? ''}/${tab}`}>
+          {tab === 'graphs' && <GraphPanel />}
+          {tab === 'solution' && <SolutionPanel />}
+          {tab === 'challenge' && <ChallengePanel />}
+          {tab === 'log' && <RunLogPanel />}
+          {tab === 'sweep' && <SweepPanel />}
+          {tab === 'data' && <DataPanel />}
+        </Boundary>
       </div>
     </section>
   );

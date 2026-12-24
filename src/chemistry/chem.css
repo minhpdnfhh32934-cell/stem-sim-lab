@@ -534,6 +534,12 @@
   border-collapse: collapse;
   font-size: var(--text-sm);
 }
+/* A substance's name is never set in capitals: β-D-glucose would read "B-D". */
+.chem-table__name {
+  padding-bottom: var(--space-1);
+  font-weight: 600;
+  text-align: left;
+}
 .chem-table th,
 .chem-table td {
   padding: 4px 8px;
@@ -665,12 +671,14 @@
   white-space: nowrap;
 }
 .mol-viewer__label sup {
+  font-size: max(12px, 0.8em);
   line-height: 0;
 }
 /* The atom's number in the text: muted, so it never reads as part of the formula or the charge. */
 .mol-viewer__number {
   margin-left: 2px;
   color: var(--text-muted);
+  font-size: max(12px, 0.8em);
   font-weight: 400;
 }
 .mol-search {

@@ -72,7 +72,9 @@ function InspectorBody() {
           {advanced && (
             <Section title={t('inspector.objectSection')}>
               {hasScene ? (
-                <ObjectPanel />
+                <Boundary of={topicId}>
+                  <ObjectPanel />
+                </Boundary>
               ) : (
                 <EmptyState icon={MousePointerClick} compact>
                   {t('inspector.noSelection')}
@@ -83,7 +85,9 @@ function InspectorBody() {
 
           <Section title={t('inspector.paramsSection')}>
             {hasScene ? (
-              <ParamsPanel />
+              <Boundary of={topicId}>
+                <ParamsPanel />
+              </Boundary>
             ) : (
               <EmptyState icon={SlidersHorizontal} compact>
                 {t('inspector.noParams')}
@@ -98,7 +102,9 @@ function InspectorBody() {
         trailing={<BadgeInfo size={15} strokeWidth={1.75} className="muted" aria-hidden="true" />}
       >
         {card ? (
-          <ScienceCard card={card} collapsible={!advanced} />
+          <Boundary of={topicId}>
+            <ScienceCard card={card} collapsible={!advanced} />
+          </Boundary>
         ) : (
           <>
             <p className="science-intro">{t('inspector.scienceCardIntro')}</p>

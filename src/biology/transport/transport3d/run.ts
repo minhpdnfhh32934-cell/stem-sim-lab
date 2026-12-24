@@ -13,7 +13,15 @@ import { diffusion3dFor, useTransport3D } from './store';
 /** Seconds a whole time range takes to play. */
 export const PLAY_SECONDS = 12;
 
-/** The moment shown: the clock's time kept inside the span `page` (an input may have shortened it). */
+/**
+ * The span the run is in: the one shown, until an input gives the spans another length; then the one
+ * that holds the clock's time, so the moment on screen stays the same.
+ */
+export function pageOf(s: { t: number; page: number; span: number }, span: number): number {
+  return s.span === span ? s.page : Math.floor(s.t / span);
+}
+
+/** The moment shown: the clock's time, kept inside the span `page`. */
 export function shownMoment(t: number, page: number, span: number): number {
   return Math.min(Math.max(page * span, t), (page + 1) * span);
 }
@@ -49,7 +57,10 @@ export function useTransportRun(): TransportRun {
   const t = useTransport3D((s) => s.t);
   // Endless (#205 C5): spans of the process's tEnd one after the other; `page` is the one shown.
   const span = mode === 'diffusion' ? diffusion.tEnd : osmosis.tEnd;
-  const page = useTransport3D((s) => s.page);
+  const page = useTransport3D((s) => pageOf(s, span));
+  useEffect(() => {
+    useTransport3D.setState((s) => ({ page: pageOf(s, span), span }));
+  }, [span]);
   const from = page * span;
   const x = shownMoment(t, page, span);
   // Osmosis: the span's samples, by DOPRI5 from the last sample of the span before.
@@ -102,6 +113,7 @@ export function useTransportRun(): TransportRun {
 export function advanceTransport(dt: number, span: number): void {
   const s = useTransport3D.getState();
   const next = s.t + (dt * span) / PLAY_SECONDS;
+  const page = pageOf(s, span);
   // Past the end of the span shown: the next one (its first sample is this one's last).
-  useTransport3D.setState({ t: next, page: next >= (s.page + 1) * span ? s.page + 1 : s.page });
+  useTransport3D.setState({ t: next, page: next >= (page + 1) * span ? page + 1 : page, span });
 }
