@@ -634,6 +634,54 @@ describe('door-gated visibility in WorldRenderer (physics-lab)', () => {
     expect(leafGroupNames).not.toContain('physics-lab/door-optics-leaf-a');
     expect(leafGroupNames).not.toContain('physics-lab/door-optics-leaf-b');
   });
+
+  it('leaves the leaves of a door between two rooms not drawn out, and brings them back with either', async () => {
+    const { game: wing } = await bootTestGame();
+    try {
+      await wing.newGame('researcher-male');
+      await wing.scenes.load('physics-lab');
+      const renderer = new WorldRenderer({} as HTMLElement, wing, {} as HTMLCanvasElement);
+      renderers.push(renderer);
+      const view = renderer as unknown as SleepView & {
+        readonly views: Map<string, { readonly mesh: THREE.Mesh; readonly group: THREE.Group }>;
+      };
+      view.setLighting('enhanced');
+      const booth = 'phys-electricity/door-booth-leaf-a'; // the field booth, off the Electricity room
+      const own = 'physics-lab/door-kinematics-leaf-a';
+      for (const id of [booth, own]) view.addEntity(wing.world.entity(id));
+      const drawn = (id: string) => {
+        const { group, mesh } = view.views.get(id)!;
+        return group.visible && mesh.visible;
+      };
+      const middle = (id: string) => {
+        const { min, max } = wing.content.rooms.get(id).bounds;
+        return [(min[0] + max[0]) / 2, (min[2] + max[2]) / 2] as const;
+      };
+      // In Kinematics, its door shut: neither the Electricity room nor its booth is drawn.
+      const from = middle('phys-kinematics');
+      view.sleep.judge(...from);
+      expect(view.sleep.isVisible('phys-electricity')).toBe(false);
+      expect(drawn(booth)).toBe(false);
+      expect(drawn(own)).toBe(true); // the shut door of the player's own room stays
+      // A leaf made anew meanwhile is left out like the one before it.
+      const again = 'phys-electricity/door-booth-leaf-b';
+      view.addEntity(wing.world.entity(again));
+      expect(drawn(again)).toBe(false);
+      // From the room on either side the door is there.
+      for (const room of ['phys-electricity', 'phys-field-booth']) {
+        view.sleep.judge(...middle(room));
+        expect(drawn(booth), room).toBe(true);
+      }
+      // Every room drawn (the setting off): every leaf is.
+      view.sleep.judge(...from);
+      expect(drawn(booth)).toBe(false);
+      wing.setRoomSleep(false);
+      view.sleep.judge(...from);
+      expect(drawn(booth)).toBe(true);
+    } finally {
+      wing.dispose();
+    }
+  });
 });
 
 // N11, 2026-12-14: Medium on integrated GPUs caps pixel ratio at 1 (as Low does), while discrete

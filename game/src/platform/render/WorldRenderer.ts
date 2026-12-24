@@ -2664,7 +2664,8 @@ export class WorldRenderer implements GameSystem {
   /**
    * Decor in the wall between two rooms (a doorway's frame) drawn while either room is (N11 Tier 2,
    * 2026-12-13: from inside Kinematics with its door shut, the doorway's inner trim had vanished
-   * with the gallery it is placed in). On a change of the rooms drawn, never per frame.
+   * with the gallery it is placed in), and so the leaves between them. On a change of the rooms
+   * drawn, never per frame.
    */
   private showWalls(): void {
     for (const sceneId of this.game.scenes.residentIds) {
@@ -2673,6 +2674,12 @@ export class WorldRenderer implements GameSystem {
         if (rooms) mesh.visible = wallShown(rooms, this.roomVisible);
       }
     }
+    for (const view of this.leafViews) this.showLeaf(view);
+  }
+
+  /** A leaf sliding in the wall between two rooms (one of a door between scenes sleeps with its room). */
+  private showLeaf({ entity, mesh }: EntityView): void {
+    if (entity.item.slider) mesh.visible = this.sleep.leafShown(entity.id);
   }
 
   private lightingOf(sceneId: string): Lighting {
@@ -4177,7 +4184,7 @@ export class WorldRenderer implements GameSystem {
     const held = this.game.interaction.heldId;
     for (const view of this.views.values()) {
       // Sliding leaves sit in the shared wall between two rooms and belong to only one placement list:
-      // keep them drawn so the shut door does not vanish when the player stands on its far side.
+      // they follow both rooms (showLeaf), so the shut door does not vanish seen from its far side.
       if (view.entity.id !== held && !view.entity.item.slider && this.roomOfView(view) === roomId) {
         out.push(view.group);
       }
@@ -4420,6 +4427,7 @@ export class WorldRenderer implements GameSystem {
     if (footprint(entity)) this.shadeSoon();
     if (entity.item.physical.body === 'dynamic') this.dynamicViews.add(view);
     if (entity.item.door || entity.item.slider) this.leafViews.add(view);
+    this.showLeaf(view);
     if (leaves.length > 0 && entity.item.hinged) this.hingedViews.add(view);
     this.turnLeaves(view);
     this.refresh(entity.id);
