@@ -27,6 +27,7 @@ import { PATH_SEGMENTS, throw3d, visibleDistanceMarks } from './projectile3d';
 import { buildThrowScene, SHOT_PUT_DISTANCE_LABEL_LIMIT } from './scene3d';
 import { basketRun } from './basketPhysics';
 import { LOOK } from '../view3d/place';
+import { towerWidth } from '../view3d/tower';
 import { throwPlaceCaptionParts } from '../view3d/placeCaptions';
 import {
   DELIVERY_DRONE_WIDTH,
@@ -891,6 +892,52 @@ describe('throw 3D scene', () => {
         `t = ${i}/40`,
       ).toEqual([]);
     }
+  });
+
+  it('writes a clear of the tower at the start of a throw, and of L where the parcel lands', () => {
+    // The real chips on the stage: 'a' about 22 px wide, 'L = 10,5 m' 68 px, both 24 px high.
+    const px = (scene: ReturnType<typeof buildThrowScene>, p: THREE.Vector3) => {
+      const { width, height } = THROW_STAGE_VIEWPORT;
+      const { camera } = placeFrameMetrics(
+        scene.bounds,
+        [0, 0, 1],
+        PLACE_VIEW_INSETS,
+        THROW_STAGE_VIEWPORT,
+      );
+      const { x, y } = p.clone().project(camera);
+      return { x: ((x + 1) / 2) * width, y: ((1 - y) / 2) * height };
+    };
+    const at = (inp: ProjectileInput, t: number, sceneId?: string) => {
+      const { kit } = testKit();
+      const { x, y } = projectileAt(inp, t);
+      const { vx0, vy0 } = projectile(inp);
+      const now = state(x, y, vx0, vy0 - inp.g * t, inp.g);
+      const scene = buildThrowScene(kit, {
+        inp,
+        ...(sceneId ? { sceneId, object: 'parcel' as const } : {}),
+        showPath: true,
+        texts,
+        fmtX: String,
+        place: testPlace('field'),
+        read: () => now,
+      });
+      const tag = (name: string) => kit.scene.getObjectByName(name) as CSS2DObject;
+      return { scene, tag, a: px(scene, tag('throw-label-a').position) };
+    };
+    for (let t = 0; t <= 1; t += 0.05) {
+      const { scene, tag, a } = at(horizontal, t);
+      const ball = scene.kit.scene.getObjectByName('throw-ball')?.scale.x ?? NaN;
+      const reach = Math.max(0.7 * towerWidth(horizontal.h0), 1.2 * ball);
+      const edge = px(scene, new THREE.Vector3(-reach, 40, 0)).x;
+      expect(a.x - 22 * tag('throw-label-a').center.x, `t = ${String(t)}`).toBeGreaterThan(
+        edge - 3,
+      );
+    }
+    const drone: ProjectileInput = { angle: 0, ...DRONE_DROP_DEFAULTS };
+    const { scene, tag, a } = at(drone, projectile(drone).flightTime, 'droneDrop');
+    const L = tag('throw-label-L');
+    const right = px(scene, L.position).x + 68 * (1 - L.center.x);
+    expect(a.x - 22 * tag('throw-label-a').center.x - right).toBeGreaterThan(4);
   });
 
   it('writes L and H beside the ball, and hides a ground mark the ball comes down on', () => {

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { wavelengthColor } from '@/chemistry/atom/spectrumColor';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
@@ -91,7 +92,7 @@ export function EmStage() {
   const label = useEmLabel();
   if (show3d)
     return (
-      <Suspense fallback={<div className="chem-view emwave" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Em3DView top={<EmChips />} label={label} />
       </Suspense>
     );

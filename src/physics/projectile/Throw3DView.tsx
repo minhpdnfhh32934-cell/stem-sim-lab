@@ -8,7 +8,7 @@ import { formatNumber, useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useResolvedMotion } from '@/app/theme/useApplyTheme';
-import { Crosshair, Focus } from 'lucide-react';
+import { Crosshair } from 'lucide-react';
 import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { StageSkeleton } from '@/app/sim/StageSkeleton';
@@ -530,7 +530,7 @@ export default function Throw3DView() {
       tools={
         hasFollowView ? (
           <IconButton
-            icon={cameraMode === 'follow' ? Crosshair : Focus}
+            icon={Crosshair}
             size="lg"
             label={translate('sim3d.camera.follow')}
             active={cameraMode === 'follow'}

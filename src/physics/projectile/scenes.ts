@@ -444,7 +444,8 @@ function draw(
         2,
       );
     if (box > 1 || drone > 1) {
-      const note = cam.toWorld(cam.width / 2, cam.height - 24);
+      // On the caption row at the top, right of the tools: the result line covers the bottom.
+      const note = cam.toWorld(0, 0);
       text(
         ctx,
         cam,
@@ -454,8 +455,8 @@ function draw(
           opts.locale
         ],
         c.muted,
-        'center',
-        { x: 0, y: 0 },
+        'left',
+        { x: 60, y: 20 },
       );
     }
   } else circle(ctx, cam, x, y, radius, fill, c.text);

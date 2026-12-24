@@ -126,6 +126,13 @@ describe('the hanging lamp in 3D', () => {
           const { y } = new THREE.Vector3(x, BEAM_HEIGHT + 0.05, 0.07).project(camera);
           expect(((1 - y) / 2) * viewport.height).toBeGreaterThan(44);
         }
+        // α₂, right of its hook, stands below the buttons at the right end (they end at 105 px).
+        if (a2 === 60) {
+          const { y } = (kit.scene.getObjectByName('tension_2-angle') as CSS2DObject).position
+            .clone()
+            .project(camera);
+          expect(((1 - y) / 2) * viewport.height - 12).toBeGreaterThan(105);
+        }
         kit.dispose();
       }
   });

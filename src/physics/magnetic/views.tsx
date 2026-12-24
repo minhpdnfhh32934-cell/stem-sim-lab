@@ -3,6 +3,7 @@ import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import type { LocalizedText } from '@/core/data/dataset';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
 import { useShow3d } from '@/biology/view3d/support';
@@ -241,7 +242,7 @@ export function MagneticStage() {
   // The force in space (3D on request); the measurement is a chart, always 2D.
   if (tab === 'force' && show3d)
     return (
-      <Suspense fallback={<div className="chem-view magnetic" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Magnetic3DView top={chips} label={label} />
       </Suspense>
     );

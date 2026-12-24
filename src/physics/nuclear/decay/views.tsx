@@ -3,6 +3,7 @@ import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import type { LocalizedText } from '@/core/data/dataset';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
 import { useShow3d } from '@/biology/view3d/support';
@@ -325,7 +326,7 @@ export function DecayStage() {
   // A sample of nuclei in space (3D on request); safety stays 2D.
   if (tab !== 'safety' && show3d)
     return (
-      <Suspense fallback={<div className="chem-view nuclear" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Decay3DView top={chips} tab={tab} />
       </Suspense>
     );

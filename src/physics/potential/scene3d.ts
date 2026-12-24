@@ -145,7 +145,8 @@ export function buildPotentialScene(
       center: [cx, d / 2, 0],
       radius: Math.hypot(w / 2, d * 0.7, m.depth),
       points: [m.x0, m.x1].flatMap((x) =>
-        [-0.1 * d, 1.1 * d].flatMap((y) => [-m.depth, m.depth].map((z): Vec3 => [x, y, z])),
+        // More above than below: the title of the stage would lie over the back corner of the plate.
+        [-0.1 * d, 1.35 * d].flatMap((y) => [-m.depth, m.depth].map((z): Vec3 => [x, y, z])),
       ),
     },
     setTime: place,

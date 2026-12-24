@@ -112,24 +112,22 @@ export function buildCapacitorScene(
   };
   place();
 
-  // Framed by every end of the wires and every plate, the source's name included.
-  const reach = Math.max(...caps.map((c) => c.side)) / 2 + 0.45;
-  const at = [...circuit.wires.flat(), [sx, sy - 0.7, sz] as Vec3];
-  const [xs, ys, zs] = [0, 1, 2].map((k) => at.map((v) => v[k] ?? 0)) as [
-    number[],
-    number[],
-    number[],
-  ];
-  const lo: Vec3 = [Math.min(...xs), Math.min(-reach, ...ys), Math.min(...zs) - reach];
-  const hi: Vec3 = [Math.max(...xs), reach, Math.max(reach, ...zs)];
-  const points = [lo[0], hi[0]].flatMap((x) =>
-    [lo[1], hi[1]].flatMap((y) => [lo[2], hi[2]].map((z): Vec3 => [x, y, z])),
-  );
+  // Framed by the corners of the plates, the ends of the wires and the points the names stand on:
+  // the corners of a box around them all left half of the stage empty.
+  const points: Vec3[] = [...circuit.wires.flat(), [sx, sy - 0.55, sz]];
+  for (const { center, side } of caps) {
+    const [x, y, z] = center;
+    points.push([x, y + side / 2 + 0.3, z]);
+    for (const dx of [-GAP / 2, GAP / 2])
+      for (const dy of [-side / 2, side / 2])
+        for (const dz of [-side / 2, side / 2]) points.push([x + dx, y + dy, z + dz]);
+  }
+  const box3 = new THREE.Box3().setFromPoints(points.map((p) => new THREE.Vector3(...p)));
   return {
     kit,
     bounds: {
-      center: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2],
-      radius: Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2,
+      center: box3.getCenter(new THREE.Vector3()).toArray(),
+      radius: box3.getSize(new THREE.Vector3()).length() / 2,
       points,
     },
     setTime: place,

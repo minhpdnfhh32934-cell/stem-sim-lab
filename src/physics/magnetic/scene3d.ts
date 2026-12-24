@@ -28,6 +28,19 @@ export interface MagneticTexts {
   alpha: (alpha: number) => string;
 }
 
+/**
+ * Where the value of α starts, in the page: beside the middle of its arc. A narrow angle has no room
+ * there: farther out between the wire and the field line through the middle, on a level line of the
+ * picture just over that line's tip; past the name of the wire when the angle is almost closed.
+ */
+function alphaSpot(alpha: number): [number, number] {
+  const a = (alpha * Math.PI) / 180;
+  if (alpha >= 60) return [1.25 * Math.cos(a / 2), 1.25 * Math.sin(a / 2)];
+  if (alpha < 24) return [3.9, 0];
+  const x = 0.9 / (Math.tan(a) + 0.26) + 0.45;
+  return [x, 0.9 - 0.26 * x];
+}
+
 export interface MagneticScene extends Bio3DScene {
   state(): { forceLength: number } & Magnetic3D;
 }
@@ -78,7 +91,7 @@ export function buildMagneticScene(
   );
   const tag = {
     I: kit.label(o.texts.I, [0, 0, 0], 'strong'),
-    alpha: kit.label('', [0, 0, 0], 'muted'),
+    alpha: kit.label('', [0, 0, 0], 'plain'),
     F: kit.label('', [0, 0, 0], 'strong'),
   };
   tag.alpha.center.set(0, 0.5);
@@ -92,10 +105,8 @@ export function buildMagneticScene(
     wire.set(-cx * HALF * 0.95, -cy * HALF * 0.95, 0, cx * rod, cy * rod, 0);
     tagBeyond(tag.I, cx * HALF * 0.95, cy * HALF * 0.95, 0, cx * 0.1, cy * 0.1);
     arc.geometry.instanceCount = Math.round((alpha * ARC) / 180);
-    // Beside the middle of the arc; a narrow angle has no room there: under it, clear of the wire.
-    const beside = alpha < 45 ? -65 : alpha / 2;
-    const at = (beside * Math.PI) / 180;
-    tag.alpha.position.set(1.25 * Math.cos(at), 1.25 * Math.sin(at), 0);
+    const [ax, ay] = alphaSpot(alpha);
+    tag.alpha.position.set(ax, ay, 0);
     tag.alpha.element.textContent = o.texts.alpha(alpha);
     const f = model.force;
     forceLength = FORCE_SPAN * model.share;

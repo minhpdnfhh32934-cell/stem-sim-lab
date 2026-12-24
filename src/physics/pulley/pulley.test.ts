@@ -3,7 +3,7 @@ import { EngineRunner } from '@/core/sim/runner';
 import { accel1D, advance1D } from '../common/coulomb1d';
 import { PU, PulleyEngine, pulleyInput, reduce, tension } from './engine';
 import { applyAutoDefaults } from '../autoDefaults';
-import { drawn } from '../field/testing';
+import { drawn, meet } from '../field/testing';
 import type { ParamSource } from '../types';
 import { geometry, numericTravel, pulley } from './scenes';
 
@@ -104,6 +104,46 @@ describe('pulley picture', () => {
         // Its lower corner on the slope is not under the ground.
         expect(m1.y - 0.15 * (Math.cos(m1.angle) + Math.sin(m1.angle))).toBeGreaterThan(-1e-9);
       }
+  });
+
+  it('ends both arrows of T and their names on the string, before the pulley', () => {
+    for (const config of [1, 2])
+      for (const deg of [15, 30, 75])
+        for (const [m1, m2] of [
+          [2, 1],
+          [2, 2],
+          [1, 10],
+          [3, 2],
+          [10, 1],
+        ] as const) {
+          const p = { ...pulley.defaults, g, config, theta: (deg * Math.PI) / 180, m1, m2 };
+          const e = new PulleyEngine();
+          e.reset(p);
+          const st = new Float64Array(e.stateSize);
+          for (let i = 0; i < 1000; i++) {
+            e.readState(st);
+            if (i > 0 && e.finished()) break;
+            if (i % 40 === 0) {
+              const { texts, marks, cam } = drawn(pulley, p, st);
+              const { pulley: wheel } = geometry(pulleyInput(p), st[PU.s] ?? 0);
+              const at = cam.toScreen(wheel.x, wheel.y);
+              const circle = marks.find(
+                (m) =>
+                  m.op === 'fill' &&
+                  m.color === 'panel' &&
+                  Math.abs(m.x0 + m.x1 - 2 * at.sx) < 1e-6,
+              );
+              expect(circle).toBeDefined();
+              const names = texts.filter((m) => m.text === 'T');
+              expect(names).toHaveLength(2);
+              for (const name of names)
+                expect(circle && meet(name, circle), `${JSON.stringify(p)} ${String(i)}`).toBe(
+                  false,
+                );
+            }
+            e.step();
+          }
+        }
   });
 
   it('moves in every arrangement with the start values, and keeps a mass that was given', () => {

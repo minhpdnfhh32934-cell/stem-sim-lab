@@ -1,5 +1,5 @@
 import { fmtQty } from '@/physics/common/tex';
-import { ground, line, text } from '@/physics/render/draw';
+import { fontPx, ground, line, text } from '@/physics/render/draw';
 import type { DrawContext } from '@/physics/types';
 import {
   TWIN_DROP_2D_PAD_WIDTH,
@@ -21,8 +21,13 @@ export function drawTwinDrop({ ctx, cam, state, p, opts }: DrawContext): void {
   const bar1 = h1 + 2 * r1 + 0.24;
   const bar2 = h2 + 2 * r2 + 0.24;
   const top = Math.max(bar1, bar2) + 0.3;
-  const towerLeft = -1.75;
-  const towerRight = -1.25;
+  // Each mass stands on the outer side of its shot (as in 3D): the tower and the lines of h₁ and h₂
+  // leave that much room whatever the scale.
+  const name = parseFloat(fontPx(56)) / cam.scale;
+  const towerRight = Math.min(-1.25, x1 - r1 - name);
+  const towerLeft = towerRight - 0.5;
+  const h1Line = towerLeft - 0.45;
+  const h2Line = Math.max(1.9, x2 + r2 + name);
   const released = opts.time > 0;
 
   ground(ctx, cam, 0, colors);
@@ -89,30 +94,23 @@ export function drawTwinDrop({ ctx, cam, state, p, opts }: DrawContext): void {
     ctx.restore();
   }
 
-  // Which shot is the heavier one: its mass goes with it, and the two texts part between them.
-  const reach = Math.min((separation / 2) * cam.scale - 4, 14);
-  for (const [x, y, radius, mass, side] of [
-    [x1, y1, r1, p.m1 ?? TWIN_DROP_DEFAULTS.m1, 1],
-    [x2, y2, r2, p.m2 ?? TWIN_DROP_DEFAULTS.m2, -1],
+  // Which shot is the heavier one: its mass goes with it, under the clamp's bar and above the ground.
+  for (const [x, y, radius, bar, mass, side] of [
+    [x1, y1, r1, bar1, p.m1 ?? TWIN_DROP_DEFAULTS.m1, -1],
+    [x2, y2, r2, bar2, p.m2 ?? TWIN_DROP_DEFAULTS.m2, 1],
   ] as const)
-    text(
-      ctx,
-      cam,
-      x,
-      y - radius,
-      fmtQty(locale, mass, 'kg', 3),
-      colors.text,
-      side > 0 ? 'right' : 'left',
-      { x: side * reach, y: 21 },
-    );
+    text(ctx, cam, x, y, fmtQty(locale, mass, 'kg', 3), colors.text, side < 0 ? 'right' : 'left', {
+      x: side * (radius * cam.scale + 5),
+      y: Math.min(Math.max(7, 18 - (bar - y) * cam.scale), y * cam.scale - 2),
+    });
 
-  line(ctx, cam, -2.2, 0, -2.2, h1, colors.body, 2);
-  line(ctx, cam, 1.9, 0, 1.9, h2, colors.bodyAlt, 2);
-  text(ctx, cam, -2.2, h1 / 2, `h₁ = ${fmtQty(locale, h1, 'm')}`, colors.text, 'right', {
+  line(ctx, cam, h1Line, 0, h1Line, h1, colors.body, 2);
+  line(ctx, cam, h2Line, 0, h2Line, h2, colors.bodyAlt, 2);
+  text(ctx, cam, h1Line, h1 / 2, `h₁ = ${fmtQty(locale, h1, 'm')}`, colors.text, 'right', {
     x: -10,
     y: 6,
   });
-  text(ctx, cam, 1.9, h2 / 2, `h₂ = ${fmtQty(locale, h2, 'm')}`, colors.text, 'left', {
+  text(ctx, cam, h2Line, h2 / 2, `h₂ = ${fmtQty(locale, h2, 'm')}`, colors.text, 'left', {
     x: 10,
     y: 6,
   });

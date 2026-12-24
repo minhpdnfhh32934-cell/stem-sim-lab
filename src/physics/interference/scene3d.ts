@@ -131,10 +131,11 @@ export function buildInterferenceScene(
   };
   place();
 
-  const points: Vec3[] = [];
+  // The water between its lowest trough and its highest crest, and the points the names stand on.
+  const points = [s1, s2].map((s): Vec3 => [s.x, 2 * H + NAME_UP * width, -s.y]);
   for (const x of [v.xMin, v.xMax])
-    for (const z of [-v.yMin, -v.yMax]) for (const y of [-H, 2 * H]) points.push([x, y, z]);
-  if (o.m) points.push([o.m.x, H + (NAME_UP + 0.05) * width, -o.m.y]);
+    for (const z of [-v.yMin, -v.yMax]) for (const y of [-H, H]) points.push([x, y, z]);
+  if (o.m) points.push([o.m.x, H + NAME_UP * width, -o.m.y]);
   return {
     kit,
     bounds: {

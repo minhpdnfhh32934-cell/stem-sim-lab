@@ -53,24 +53,34 @@ export const HEAD = { r: 0.02, h: 0.055 };
 /** How much of the background is mixed into the lines: the arrowheads stand out on them. */
 const PALE = 0.2;
 
-/** Ends of every piece and the colour there: `ink`, fading into `ground` on an open line. */
-export function segments(lines: readonly Line3D[], ink: THREE.Color, ground: THREE.Color) {
+/** Ends of every piece and how much of the line shows there (three times): 1, down to 0 on an open line. */
+export function segments(lines: readonly Line3D[]) {
   const n = lines.reduce((a, l) => a + Math.max(0, l.points.length - 1), 0);
   const positions = new Float32Array(n * 6);
-  const colors = new Float32Array(n * 6);
-  const c = new THREE.Color();
+  const shown = new Float32Array(n * 6);
   let k = 0;
   for (const l of lines) {
     const faded = fading(l);
     for (let i = 0; i + 1 < l.points.length; i++) {
       for (const j of [i, i + 1]) {
         positions.set(l.points[j] ?? [0, 0, 0], k);
-        c.lerpColors(ink, ground, faded[j] ?? 0).toArray(colors, k);
+        shown.fill(1 - (faded[j] ?? 0), k, k + 3);
         k += 3;
       }
     }
   }
-  return { positions, colors };
+  return { positions, shown };
+}
+
+/**
+ * Reads the vertex colours as opacity: a fading line lets through whatever lies behind it, the
+ * darker edge of the stage or another line. No round ends: two of them would show at every joint.
+ */
+export function fadeByVertex(shader: { fragmentShader: string }): void {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <color_fragment>',
+    'if (abs(vUv.y) > 1.0) discard;\nalpha *= vColor.r;',
+  );
 }
 
 /** Unit direction from the middle of the other charges to charge `i`; up for a charge alone. */
@@ -172,24 +182,25 @@ export function buildFieldScene(
     });
 
     // Field lines: solid and dashed (cut) in one draw call each, FIELD_LINE_PX wide.
-    const ground = new THREE.Color(kit.color('--bg-stage'));
-    const ink = new THREE.Color(muted).lerp(ground, PALE);
+    const ink = new THREE.Color(muted).lerp(new THREE.Color(kit.color('--bg-stage')), PALE);
     for (const cut of [false, true]) {
       const lines = m.lines.filter((l) => l.cut === cut);
       if (!lines.length) continue;
-      const { positions, colors } = segments(lines, ink, ground);
-      const geo = kit.geometry(
-        new LineSegmentsGeometry().setPositions(positions).setColors(colors),
-      );
+      const { positions, shown } = segments(lines);
+      const geo = kit.geometry(new LineSegmentsGeometry().setPositions(positions).setColors(shown));
       const mat = kit.own(
         new LineMaterial({
+          color: ink,
           vertexColors: true,
           linewidth: FIELD_LINE_PX,
-          // The end of a fading line is the stage's own colour, untouched.
+          transparent: true,
+          // An almost faded end in front never cuts a gap in the line behind it.
+          depthWrite: false,
           toneMapped: false,
           ...(cut ? { dashed: true, dashSize: size * 0.012, gapSize: size * 0.01 } : {}),
         }),
       );
+      mat.onBeforeCompile = fadeByVertex;
       const seg = new LineSegments2(geo, mat);
       if (cut) seg.computeLineDistances();
       seg.name = cut ? 'field-lines-cut' : 'field-lines';

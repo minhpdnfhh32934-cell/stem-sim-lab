@@ -19,6 +19,8 @@ export interface CircularScene extends Bio3DScene {
 }
 
 const SEGMENTS = 96;
+/** Radius of the disc of the turning plane, in radii of the circle: the tip of v lies on its edge. */
+const DISC = 1.15;
 
 export function buildCircularScene(
   kit: SceneKit,
@@ -32,7 +34,7 @@ export function buildCircularScene(
     kit.cylinder(48),
     kit.glass(kit.color('--text-muted'), { opacity: 0.08, side: THREE.DoubleSide }),
   );
-  disc.scale.set(1.15 * r, 0.002 * r, 1.15 * r);
+  disc.scale.set(DISC * r, 0.002 * r, DISC * r);
   disc.position.y = -0.002 * r;
   const ring: Vec3[] = [];
   for (let i = 0; i <= SEGMENTS; i++) {
@@ -95,13 +97,14 @@ export function buildCircularScene(
   };
   place();
 
-  const R = 1.2 * r;
-  const points: Vec3[] = [];
-  for (const x of [-R, R])
-    for (const y of [-0.3 * r, 0.3 * r]) for (const z of [-R, R]) points.push([x, y, z]);
+  // The edge of the disc itself: the corners of a box around it left half of the stage empty.
+  const points = Array.from({ length: 24 }, (_, i): Vec3 => {
+    const a = (2 * Math.PI * i) / 24;
+    return toWorld(DISC * r * Math.cos(a), DISC * r * Math.sin(a));
+  });
   return {
     kit,
-    bounds: { center: [0, 0, 0], radius: Math.hypot(R, 0.3 * r), points },
+    bounds: { center: [0, 0, 0], radius: DISC * r, points },
     setTime: place,
     tick: place,
     state: () => ({ at: [...now.at], v: [...now.v], a: [...now.a] }),

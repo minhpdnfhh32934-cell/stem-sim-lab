@@ -3,6 +3,7 @@ import { formatNumber, type Locale } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import type { LocalizedText } from '@/core/data/dataset';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
 import { useShow3d } from '@/biology/view3d/support';
@@ -357,7 +358,7 @@ export function NucleusStage() {
   // The nucleus in space (3D on request); the reactions and the binding energy stay 2D.
   if (tab === 'structure' && show3d)
     return (
-      <Suspense fallback={<div className="chem-view nuclear" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Nucleus3DView top={chips} />
       </Suspense>
     );

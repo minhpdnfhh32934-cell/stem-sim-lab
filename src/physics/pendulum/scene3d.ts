@@ -11,6 +11,7 @@ import { addLine, addMovingArrow, tagBeyond, type Vec3 } from '../view3d/arrow';
 import { addMovingLine } from '../view3d/movingLine';
 import { PE, type PendulumInput } from './engine';
 import { bobAt, pendulum3d } from './pendulum3d';
+import { maxAngle } from './scenes';
 
 export interface PendulumScene extends Bio3DScene {
   state(): { th: number; bob: Vec3; small: Vec3 | null };
@@ -130,13 +131,27 @@ export function buildPendulumScene(
   };
   place();
 
+  // The beam, and the bob with the tip of its weight all along the swing (the whole circle when it
+  // goes over the top); the name of P, 24 px more, stands beside the caption and not on it.
+  const tm = maxAngle(q) ?? Math.PI;
+  const [high, low] = [Math.max(0.04 * L, r - L * Math.cos(tm)), -L - q.m * q.g * kf];
   const points: Vec3[] = [];
-  for (const px of [-1.05 * L, 1.05 * L])
-    for (const py of [0.08 * L, -1.4 * L]) points.push([px, py, 0]);
-  points.push([0, 0, -0.1 * L], [0, 0, 0.1 * L]);
+  for (const px of [-1, 1]) {
+    points.push([px * (L + r), 0, 0]);
+    for (const pz of [-0.1, 0.1]) points.push([px * 0.3 * L, 0.04 * L, pz * L]);
+  }
+  for (let i = 0; i <= 24; i++) {
+    const [x, y] = bobAt(q, tm * (i / 12 - 1));
+    points.push([x, y + r, 0], [x, y - q.m * q.g * kf, 0]);
+  }
   return {
     kit,
-    bounds: { center: [0, -0.55 * L, 0], radius: 1.2 * L, points },
+    bounds: {
+      center: [0, (high + low) / 2, 0],
+      radius: Math.hypot(L + r, (high - low) / 2),
+      points,
+      fitMargin: 1,
+    },
     setTime: place,
     tick: place,
     state: () => ({ th: now.th, bob: [...now.bob], small: now.small && [...now.small] }),

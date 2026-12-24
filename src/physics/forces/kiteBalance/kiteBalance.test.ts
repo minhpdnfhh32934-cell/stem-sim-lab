@@ -157,6 +157,17 @@ describe('kiteBalance in 3D', () => {
           placeLabelOverlaps(scene, dir, NEWTON_STAGE_VIEWPORT, NEWTON_VIEW_INSETS),
           JSON.stringify(p),
         ).toEqual([]);
+        // The name of R (25 × 24 px, right of and above its tip) is clear of the title of the stage,
+        // which starts at 505 px and ends at 43 px down. Only the caption takes room on this stage.
+        const room = { top: 0, right: 0, bottom: 60, left: 0 };
+        const { camera } = placeFrameMetrics(scene.bounds, dir, room, NEWTON_STAGE_VIEWPORT);
+        const R = kit.scene.getObjectByName('kite-air-resultant-label')?.position.clone();
+        const { x = NaN, y = NaN } = R?.project(camera) ?? {};
+        const right = ((x + 1) / 2) * NEWTON_STAGE_VIEWPORT.width + 28;
+        const top = ((1 - y) / 2) * NEWTON_STAGE_VIEWPORT.height - 28;
+        expect(right < 505 || top > 43, `R at ${String([right, top])} ${JSON.stringify(p)}`).toBe(
+          true,
+        );
         const sail = kit.scene.getObjectByName('kite-diamond') as THREE.Object3D;
         kit.scene.updateMatrixWorld(true);
         const ends = [-0.5, 0.5].map((x) =>

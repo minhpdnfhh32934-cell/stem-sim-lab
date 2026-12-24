@@ -255,7 +255,8 @@ const graphs: GraphDef[] = [
   {
     id: 'workEnergy',
     title: L('Công và thế năng theo quãng đường', 'Work and potential energy along the path'),
-    yLabel: L('A, W (nJ; eV với electron, proton)', 'A, W (nJ; eV for an electron, a proton)'),
+    // Short: the title stands along a plot about 100 px tall.
+    yLabel: L('A, W (nJ; eV: e⁻, p⁺)', 'A, W (nJ; eV: e⁻, p⁺)'),
     x: { label: L('s (m)', 's (m)'), value: (s) => s[PT.s] ?? 0 },
     series: [
       {

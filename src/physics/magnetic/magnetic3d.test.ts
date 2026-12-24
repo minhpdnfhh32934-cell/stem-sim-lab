@@ -122,4 +122,39 @@ describe('magnetic force 3D scene', () => {
       kit.dispose();
     }
   });
+
+  it('a narrow angle has its value above the middle field line, on no line, arrow or name', () => {
+    for (const reversed of [false, true]) {
+      const { kit } = testKit();
+      const scene = buildMagneticScene(kit, {
+        alpha: 0,
+        modelAt: (alpha) => magnetic3d({ B: 5e-2, I: 3, L: 1, alpha, reversed }),
+        texts: { B: 'B', I: 'I', F: () => 'F = 0,101 N', alpha: () => 'α = 42,5°' },
+      });
+      const view = openingView(scene, MAGNETIC_VIEW);
+      const o = view.px(0, 0, 0);
+      for (let alpha = 0; alpha <= 60; alpha++) {
+        scene.setTime?.(alpha);
+        const { current: c, force: f, forceLength } = scene.state();
+        const names = view.names();
+        const value = names.find(([text]) => text.startsWith('α'))?.[1];
+        if (!value) throw new Error('no value of α');
+        const lines = [
+          [view.px(-c[0] * HALF, -c[1] * HALF, 0), view.px(c[0] * HALF, c[1] * HALF, 0)],
+        ];
+        lines.push([o, view.px(0, 0, (f?.[2] ?? 0) * forceLength)]);
+        for (const y of [-0.8, 0, 0.8])
+          for (const z of [-0.8, 0, 0.8])
+            lines.push([-1, 1].map((x) => view.px(x * HALF, y * HALF, z * HALF)));
+        for (const [i, [from = o, to = o]] of lines.entries())
+          expect(crosses(from, to, value), `line ${String(i)} at ${String(alpha)}°`).toBe(false);
+        for (const [text, r] of names)
+          if (r !== value && !text.startsWith('α'))
+            expect(overlap(r, value), `${text} at ${String(alpha)}°`).toBe(false);
+        // Close to the end of its arc once there is room for it.
+        if (alpha >= 24) expect(value.left - view.px(0.9, 0, 0).x).toBeLessThan(30);
+      }
+      kit.dispose();
+    }
+  });
 });

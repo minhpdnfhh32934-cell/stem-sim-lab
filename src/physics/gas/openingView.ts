@@ -14,10 +14,17 @@ type Vec3 = [number, number, number];
 
 export const STAGE = { width: 808, height: 427 };
 export const HUD = { top: 95, right: 0, bottom: 72, left: 0 };
+/** What lies over the stage: the lesson's title and time, the 3D / 2D switch, the caption. */
+export const CONTROLS: Rect[] = [
+  { left: 511, top: 13, right: 796, bottom: 43 },
+  { left: 658, top: 61, right: 792, bottom: 105 },
+  { left: 16, top: 375, right: 302, bottom: 415 },
+];
 
-export function openingView({ kit, bounds: b }: Bio3DScene, dir: Vec3) {
+/** `hud`: the room the controls take, for a lesson without the row of chips. */
+export function openingView({ kit, bounds: b }: Bio3DScene, dir: Vec3, hud = HUD) {
   const { width, height } = STAGE;
-  const room = addInsets(HUD, b.labelInsets);
+  const room = addInsets(hud, b.labelInsets);
   const fit = b.points?.length
     ? fitPoints(b.points, b.center, dir, VIEW_FOV, width, height, room, b.fitMargin)
     : { target: b.center, distance: fitSphereDistance(b.radius, VIEW_FOV, width, height, room) };

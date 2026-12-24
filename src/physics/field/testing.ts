@@ -22,6 +22,8 @@ export function drawn(
   p: Params,
   state: Float64Array,
   o: Partial<DrawOptions> = {},
+  /** The canvas, and what lies over the picture's own margin at its left and top (CSS px). */
+  stage: { width: number; height: number; left?: number; top?: number } = STAGE,
 ): { marks: Mark[]; cam: Camera; texts: Mark[] } {
   const marks: Mark[] = [];
   let pts: [number, number][] = [];
@@ -76,6 +78,7 @@ export function drawn(
       shape('fill')();
       pts = before;
     },
+    createRadialGradient: () => ({ addColorStop: () => undefined }),
     measureText: (t: string) => ({ width: width(t) }),
     fillText: (t: string, x: number, y: number) => {
       const w = width(t);
@@ -102,8 +105,8 @@ export function drawn(
     },
   }) as unknown as CanvasRenderingContext2D;
   const cam = new Camera();
-  cam.resize(STAGE.width, STAGE.height);
-  cam.fit(scene.view(p));
+  cam.resize(stage.width, stage.height);
+  cam.fit(scene.view(p), undefined, 0, 0, stage.left, stage.top);
   scene.draw({
     ctx,
     cam,

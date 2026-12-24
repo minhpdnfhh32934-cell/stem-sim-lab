@@ -190,8 +190,9 @@ export function buildTensionScene(
       cable.rotation.z = -Math.atan2(x, depth);
       if (angle) {
         // Between the plumb line and the cable; its value on the outer side of it, where neither
-        // the forces nor the title of the stage are. With the knot close to the beam there is no
-        // room for it there: it is on the beam then, inwards while the hook is far out.
+        // the forces nor the title of the stage are, and lower the farther out: below the buttons at
+        // the right end. With the knot close to the beam there is no room for it there: it is on the
+        // beam then, inwards while the hook is far out.
         angle.arc.set(0, x, BEAM_HEIGHT, 0.02);
         for (let i = 0; i <= ARC; i++) {
           const at = (a * i) / ARC;
@@ -199,6 +200,8 @@ export function buildTensionScene(
         }
         angle.arc.commit();
         angle.tag.position.x = x;
+        if (beside)
+          angle.tag.position.y = BEAM_HEIGHT - 0.16 - 0.26 * Math.min(1, Math.abs(x) / 1.2);
         const outwards = beside || Math.abs(x) < 1.5;
         angle.tag.center.x = (outwards ? side < 0 : side > 0) ? 1.1 : -0.1;
         write(angle.tag, `α_${n} = ${fmtQty(locale, a, 'deg')}`);

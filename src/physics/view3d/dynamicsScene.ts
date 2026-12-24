@@ -195,6 +195,8 @@ function buildSpringCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
   const benchMin = middle - benchWidth / 2;
   const benchMax = middle + benchWidth / 2;
   const benchTop = 0.8;
+  // Room for the timer in front of the track, with all of its foot on the bench.
+  const benchDepth = 0.76;
   const trackHeight = 0.02;
   const trackTop = benchTop + trackHeight;
   if (o.place) {
@@ -204,12 +206,12 @@ function buildSpringCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
     });
     addBench(kit, o.place.things.wood ?? null, {
       width: benchWidth,
-      depth: 0.6,
+      depth: benchDepth,
       height: benchTop,
       x: middle,
     });
   } else {
-    addBench(kit, null, { width: benchWidth, depth: 0.6, height: benchTop, x: middle });
+    addBench(kit, null, { width: benchWidth, depth: benchDepth, height: benchTop, x: middle });
   }
 
   const track = new Parts(kit, kit.scene);

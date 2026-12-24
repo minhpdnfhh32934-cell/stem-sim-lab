@@ -9,6 +9,7 @@ import {
   PLACE_VIEW_INSETS,
   PLACE_BUDGET,
   groundBelowHorizonPx,
+  insideFixedPart,
   placeFrameMetrics,
   placeLabelAreaShare,
   placeLabelOverlaps,
@@ -895,6 +896,16 @@ describe('Newton apparatus in real places', () => {
         expect(colours).toContain(new THREE.Color(kit.color(token)).getHexString());
       }
       const { contactTime } = scene.state?.() as { contactTime: number };
+      // The timer stands on the bench with all of its foot, clear of the ruler.
+      kit.scene.updateMatrixWorld(true);
+      const stand = named('timer-screen').parent as THREE.Object3D;
+      const foot = new THREE.Vector3();
+      for (const x of [-0.13, 0.13])
+        for (const z of [-0.08, 0.08]) {
+          stand.localToWorld(foot.set(x, -0.01, z));
+          expect(insideFixedPart(kit.scene, foot.x, foot.y, foot.z)).toBe(true);
+          expect(foot.z).toBeGreaterThan(0.064);
+        }
       const screen = named('timer-screen').getWorldPosition(new THREE.Vector3());
       for (const t of [0, 0.5 * contactTime, 0.95 * contactTime, contactTime + 0.2]) {
         state = stateAtTime('springLauncher', params, t);

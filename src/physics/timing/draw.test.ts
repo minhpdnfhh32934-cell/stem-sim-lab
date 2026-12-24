@@ -49,6 +49,14 @@ describe('the timing rulers in 2D', () => {
         const dashed = marks.filter((m) => m.op === 'stroke' && m.color === 'faint');
         for (const m of dashed)
           for (const word of texts) expect(meet(m, word), `${word.text} d=${d}`).toBe(false);
+        // The fingertips (lines 13 px wide with round ends) stop short of the times.
+        const fingerLines = marks.filter(
+          (m) => m.op === 'stroke' && m.color === 'muted' && m.y0 === m.y1,
+        );
+        expect(fingerLines).toHaveLength(8);
+        const tips = Math.min(...fingerLines.map((m) => m.x0)) - 6.5;
+        for (const time of texts.filter((m) => /^\d+,\d+ s$/.test(m.text)))
+          expect(time.x1, time.text).toBeLessThan(tips);
       }
   });
 });

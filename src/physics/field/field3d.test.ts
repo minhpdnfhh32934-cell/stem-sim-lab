@@ -3,12 +3,12 @@ import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import type { Params } from '../types';
 import { linesFor } from './draw';
 import { FieldEngine } from './engine';
-import * as THREE from 'three';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { COPIES, chargeAxis, fading, field3d, turn, type Vec3 } from './field3d';
 import { MODE, fieldSetup } from './model';
 import { electricField } from './scenes';
 import { LAYER } from '@/ui/three/layers';
-import { away, buildFieldScene, segments, tagSpots } from './scene3d';
+import { away, buildFieldScene, fadeByVertex, segments, tagSpots } from './scene3d';
 import { FE } from './probe';
 
 const base: Params = { ...electricField.defaults };
@@ -116,15 +116,18 @@ describe('field lines never seem to end in empty space', () => {
       });
     }
     for (const l of closed) expect(fading(l).every((v) => v === 0)).toBe(true);
-    const [ink, ground] = [new THREE.Color('#5a6477'), new THREE.Color('#fbfcfe')];
     const one = open.slice(0, 1);
-    const { positions, colors } = segments(one, ink, ground);
-    expect(colors).toHaveLength(positions.length);
+    const { positions, shown } = segments(one);
+    expect(shown).toHaveLength(positions.length);
     expect(Array.from(positions.slice(-3))).toEqual(
       (one[0]?.points.at(-1) ?? []).map((v) => Math.fround(v)),
     );
-    expect(colors.at(-1)).toBeCloseTo(ground.b, 6);
-    expect(colors[0]).toBeCloseTo(ink.r, 6);
+    expect(shown[0]).toBe(1);
+    expect(shown.at(-1)).toBe(0);
+    // The faded part is see-through, whatever lies behind it: three's own line shader is patched.
+    const shader = { fragmentShader: new LineMaterial().fragmentShader };
+    fadeByVertex(shader);
+    expect(shader.fragmentShader).toContain('alpha *= vColor.r;');
   });
 });
 

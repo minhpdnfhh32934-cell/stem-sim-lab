@@ -306,11 +306,13 @@ export function buildThrowScene(
 
   // The launch platform: a tower whose paint changes at every height mark.
   let leftEnd = minX;
+  let towerRight: number | null = null;
   if (hasThrowTower(inp.h0, o.sceneId)) {
     const w = towerWidth(inp.h0);
     // Clear of the ball, which is drawn larger for a throw that goes far or high.
     const reach = Math.max(0.7 * w, 1.2 * radius);
     const left = -reach - w;
+    towerRight = -reach;
     leftEnd = Math.min(minX, left - 0.2 * s);
     addTower(kit, inp.h0, T.heightTick, { reach, stop: radius });
     for (const y of T.heights)
@@ -419,7 +421,7 @@ export function buildThrowScene(
       mark.position.set(r.range, groundAt(r.range) + 0.001 * s, 0);
       const lTag = kit.label(o.texts.L, [rangeLabelX, rangeLabelY, rangeLabelZ], 'value', 60);
       // Left of where the name of a comes down: the labels of the ball never meet it.
-      lTag.center.set(r.range > 2 * r.maxHeight ? 2 : 1.5, 0.5);
+      lTag.center.set(r.range > 2 * r.maxHeight ? 2 : 1.75, 0.5);
       lTag.name = 'throw-label-L';
     }
   }
@@ -622,9 +624,15 @@ export function buildThrowScene(
     const side = o.place && T.vertical ? 1 : -1;
     const gx = now.x + side * (close ? 0.04 * followWindowHeight : 0.05 * s);
     a.set(gx, y, 0, ax * ka, ay * ka, 0, arrowWidthScale);
-    // At its tip on the far side from the ball: the name of v never comes there.
+    // At its tip on the far side from the ball: the name of v never comes there. The tower stands on
+    // that side of a throw that leaves it: the name (up to 0.18 s wide) slides out under the tip then,
+    // unless v_y already reaches below it.
     aTag.position.set(gx + ax * ka, y + ay * ka, 0);
-    aTag.center.set(side > 0 ? -0.6 : 1.25, 0.5);
+    const room =
+      towerRight === null || side > 0 || now.vy * kv < ay * ka
+        ? 1.25
+        : Math.min(1.25, Math.max(0.25, (gx - towerRight) / (0.18 * s)));
+    aTag.center.set(side > 0 ? -0.6 : room, room < 1 ? -0.2 : 0.5);
     aTag.visible = a.group.visible;
     drawingState.ballRadius = ballRadius;
     drawingState.ballScale =

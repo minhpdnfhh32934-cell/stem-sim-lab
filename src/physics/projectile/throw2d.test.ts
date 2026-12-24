@@ -104,7 +104,11 @@ describe('the throws in 2D', () => {
       expect((parcel?.x1 ?? 0) - (parcel?.x0 ?? 0)).toBeGreaterThan(13.9);
       expect(texts.map((m) => m.text)).toContain('Đích');
       expect(texts.some((m) => m.text.startsWith('h₀ ='))).toBe(true);
-      expect(texts.some((m) => m.text === 'Drone và kiện hàng vẽ to hơn thật')).toBe(true);
+      // Neither under the tools (left) nor under the result line (bottom right) or the title.
+      const note = texts.find((m) => m.text === 'Drone và kiện hàng vẽ to hơn thật');
+      expect(note?.x0).toBeGreaterThanOrEqual(60);
+      expect(note?.x1).toBeLessThan(STAGE.width / 2);
+      expect(note?.y1).toBeLessThan(30);
       const names = texts.filter((m) => m.color === 'text' || m.color === 'muted');
       for (const [i, one] of names.entries())
         for (const other of names.slice(i + 1))

@@ -288,7 +288,6 @@ export function buildKiteBalanceScene(
         color: kit.color('--chart-1'),
         force: [f.drag, f.lift],
         side: 'right',
-        width: 0.55,
       },
     ],
   );
@@ -297,8 +296,11 @@ export function buildKiteBalanceScene(
   if (drag) drag.center.y = 0.9;
 
   const minX = Math.min(-1.0, centre[0] - 1.55);
-  const maxX = Math.max(tailStart[0] + KITE_TAIL_LENGTH + 0.2, centre[0] + 1.3);
+  const end = Math.max(tailStart[0] + KITE_TAIL_LENGTH + 0.2, centre[0] + 1.3);
   const maxY = Math.max(2.35, centre[1] + f.lift * arrowScale + 0.25);
+  // Left of the middle, as far as the width of the stage allows without a smaller picture: on the
+  // right are the title of the stage and, in this place, a dark tree.
+  const maxX = Math.max(end, Math.min(2 * end - minX, minX + 2.5 * maxY));
   const points: Vec3[] = [];
   for (const x of [minX, maxX])
     for (const y of [0, maxY]) for (const z of [-0.8, 0.8]) points.push([x, y, z]);

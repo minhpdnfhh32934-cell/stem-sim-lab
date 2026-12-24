@@ -294,7 +294,8 @@ export function drawReactionRuler({ ctx, cam, state, p, opts }: DrawContext): vo
     },
   );
   // Beside each number, the time the ruler takes to fall that far: the scale that reads a reaction time.
-  for (const [y, time] of times) text(ctx, cam, -half, y, time, c.muted, 'right', { x: -5, y: 7 });
+  // Clear of the fingertips, which reach 25.5 px left of the middle.
+  for (const [y, time] of times) text(ctx, cam, -X(30), y, time, c.muted, 'right', { x: 0, y: 7 });
   // The mark caught (or to be caught), and, until the release, the knob that chooses it.
   for (const [x0, x1] of [
     [-half, -half + X(10)],
@@ -316,9 +317,8 @@ export function drawReactionRuler({ ctx, cam, state, p, opts }: DrawContext): vo
   });
 
   // The distance d is read on the ruler and moves with it: from its zero to the mark caught.
-  const xd = -X(90);
-  for (const y of [-fallen, d - fallen])
-    line(ctx, cam, xd, y, -half - X(54), y, c.faint, 1, [3, 4]);
+  const xd = -X(96);
+  for (const y of [-fallen, d - fallen]) line(ctx, cam, xd, y, -X(78), y, c.faint, 1, [3, 4]);
   dimension(ctx, cam, xd, -fallen, d - fallen, c.accent);
   text(ctx, cam, xd, d / 2 - fallen, `d = ${fmtQty(locale, d, 'cm', 3)}`, c.accent, 'right', {
     x: -7,

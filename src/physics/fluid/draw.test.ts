@@ -26,17 +26,25 @@ describe('bodies in a fluid, in 2D', () => {
   it('names both balls, where they are, and rests them on the ground', () => {
     for (const end of [false, true]) {
       const { state } = at(fluidFall, air, end);
-      const { texts, cam } = drawn(fluidFall, air, state);
+      const { texts, marks, cam } = drawn(fluidFall, air, state);
       for (const [word, y] of [
         ['không khí', state[FL.y] ?? NaN],
         ['chân không', Math.max(0, state[FL.yVac] ?? NaN)],
       ] as const) {
         const name = texts.find((m) => m.text === word);
-        // Drawn larger (1.2 % of the height), a ball stands that much higher.
-        const centre = cam.toScreen(0, y + 0.012 * 8 - (air.r ?? 0)).sy;
+        // Drawn larger (at least 7 px), a ball stands that much higher.
+        const drawnR = Math.max(0.012 * 8, 7 / cam.scale);
+        const centre = cam.toScreen(0, y + drawnR - (air.r ?? 0)).sy;
         expect(Math.abs((name?.y0 ?? NaN) + 7 - centre), word).toBeLessThan(6);
         // The ground line never runs through the name.
         expect(name?.y1, word).toBeLessThan(cam.toScreen(0, -(air.r ?? 0)).sy);
+      }
+      // Nor through a ball: the lowest point of the circle, as drawn, is on it at the end.
+      const line = cam.toScreen(0, -(air.r ?? 0)).sy;
+      for (const color of ['body', 'bodyAlt']) {
+        const ball = marks.find((m) => m.op === 'fill' && m.color === color);
+        expect(ball?.y1, color).toBeLessThanOrEqual(line + 1e-6);
+        if (end) expect(ball?.y1, color).toBeCloseTo(line, 6);
       }
     }
   });

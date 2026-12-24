@@ -5,6 +5,7 @@ import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import type { LocalizedText } from '@/core/data/dataset';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useClockSpeed } from '@/modules/useClockSpeed';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
@@ -392,7 +393,7 @@ export function ThermalStage() {
   // The sample's particles in space (3D on request); the scales and the first law stay 2D.
   if (tab === 'heat' && show3d)
     return (
-      <Suspense fallback={<div className="chem-view thermal" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Thermal3DView top={chips} />
       </Suspense>
     );

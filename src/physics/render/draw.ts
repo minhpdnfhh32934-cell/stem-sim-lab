@@ -89,7 +89,8 @@ export const CAPTION_ROWS = 80;
 /** The grid's step in world units, or null so far from 0 that it is lost in rounding (NaN too). */
 function gridStep(cam: Camera): number | null {
   const v = cam.visible();
-  const major = niceStep(cam.scale, 90);
+  // Larger text needs a wider step, or the numbers along the edge run together.
+  const major = niceStep(cam.scale, parseFloat(fontPx(90)));
   // A hand-edited file: the loops over the steps would never end.
   const far = Math.max(-v.xMin, v.xMax, -v.yMin, v.yMax);
   return far + major / 10 > far ? major : null;

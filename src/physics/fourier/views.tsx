@@ -85,7 +85,7 @@ export function FourierStage() {
       for (const u of [0, 0.5, 1, 1.5, 2])
         ctx.fillText(u === 0 ? '0' : `${formatNumber(locale, u)}T`, X(u), pad.t + h + 18);
       ctx.textAlign = 'right';
-      for (const y of [-1, 1]) ctx.fillText(String(y), pad.l - 6, Y(y) + 4);
+      for (const y of [-1, 1]) ctx.fillText(formatNumber(locale, y), pad.l - 6, Y(y) + 4);
       const curve = (f: (u: number) => number, colour: string, lw: number, dash: number[] = []) => {
         const n = Math.max(400, Math.round(w * 2));
         ctx.strokeStyle = colour;

@@ -187,7 +187,7 @@ function finishTimer(dc: DrawContext, length: number, arrival: number | null): v
  * Bottom and top of the picture of a cart's run (m): the timer over the finish line comes out below
  * the title and the 3D / 2D switch, whatever the length of the track.
  */
-export const COURSE_HEIGHTS = { yMin: -0.5, yMax: 1.55 } as const;
+export const COURSE_HEIGHTS = { yMin: -0.5, yMax: 1.8 } as const;
 
 function winch(dc: DrawContext, length: number, frontX: number): void {
   const { ctx, cam, opts } = dc;

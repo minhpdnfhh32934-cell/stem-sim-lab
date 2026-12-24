@@ -29,6 +29,10 @@ const R = 0.15; // pulley radius (m): half a block, so the string runs along the
 const R_ATWOOD = 0.22; // wider than a block, so the two hanging blocks pass each other
 const BRACKET = 0.2; // from the edge of the table or slope to the axle of the pulley (m)
 const ARROW = 0.9; // arrow of the heavier block's weight (m): T and the lighter one's leave their block too
+const NAME = 0.3; // room for the name of T past its tip (m)
+
+/** Metres per newton: one scale for all the arrows. */
+const arrowScale = (q: PulleyInput) => vectorScale(Math.max(q.m1, q.m2) * q.g, ARROW, 1);
 
 /** World geometry of the configuration for a given displacement s. */
 export function geometry(q: PulleyInput, s: number) {
@@ -46,9 +50,15 @@ export function geometry(q: PulleyInput, s: number) {
   const angle = q.config === 2 ? q.theta : 0;
   const [c, sn] = [Math.cos(angle), Math.sin(angle)];
   // Where m₁ is the heavier side it slides down by `travel` and m₂ climbs: a taller slope for both.
-  const top = q.travel + (q.m1 * sn > q.m2 ? q.travel + 0.65 : 0.8);
+  const slides = q.m1 * sn > q.m2;
+  // Both arrows of T end on their piece of string, with their names, before the pulley.
+  const pull = tension(q, accel1D(reduce(q), 0).a) * arrowScale(q) + NAME + R;
+  const top = Math.max(
+    q.travel + (slides ? q.travel + 0.65 : 0.8),
+    y0 + (slides ? q.travel : 0) + pull - BRACKET * sn,
+  );
   // Distance of m₁ from the upper edge, along the surface it rests on.
-  const d = q.travel + (q.config === 1 ? 0.6 : 0.5) - s;
+  const d = q.travel + Math.max(q.config === 1 ? 0.6 : 0.5, pull - BRACKET) - s;
   const pulley = { x: BRACKET * c, y: top + BRACKET * sn, r: R };
   return {
     pulley,
@@ -71,13 +81,16 @@ function view(p: Params): WorldBounds {
       : q.config === 1
         ? g0.m1.x - q.travel - 0.6
         : -(g0.top / Math.max(Math.tan(q.theta), 0.2)) - 0.3;
-  // Up to the tip of N above m₁, down to the name of the weight of the block that reaches the floor.
+  // Up to the tip of N above m₁ at the upper end, down to the name of the weight of the block that
+  // reaches the floor.
   const low = q.config === 1 ? q.m2 / Math.max(q.m1, q.m2) : 1;
+  const { m1, pulley: wheel } = geometry(q, q.travel);
+  const tipN = m1.y + reduce(q).N * arrowScale(q) * Math.cos(m1.angle);
   return {
     xMin: left,
     xMax: 1.4,
     yMin: Math.min(-0.3, B / 2 - ARROW * low - 0.3),
-    yMax: g0.top + (q.config === 0 ? 0.4 : B / 2 + ARROW),
+    yMax: q.config === 0 ? g0.top + 0.4 : Math.max(tipN, wheel.y + R),
   };
 }
 
@@ -213,7 +226,7 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   if (opts.vectors) {
     // Unknown: no arrow.
     const T = tensionOf(state) || 0;
-    const k = vectorScale(Math.max(q.m1, q.m2) * q.g, ARROW, 1);
+    const k = arrowScale(q);
     arrow(
       ctx,
       cam,

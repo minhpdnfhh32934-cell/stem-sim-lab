@@ -134,7 +134,8 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     line(ctx, cam, w, -q.r, w, q.H + 1.5 * q.r, c.muted, 1.5);
   }
   const x = X_BALL * q.H;
-  const R = Math.max(q.r, 0.012 * q.H);
+  // At least 7 px: the size it is drawn at is the size it rests with.
+  const R = Math.max(q.r, 0.012 * q.H, 7 / cam.scale);
   // Drawn larger, the balls still rest on the ground at the end.
   const lift = R - q.r;
   const y = (state[FL.y] ?? 0) + lift;

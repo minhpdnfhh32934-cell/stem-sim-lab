@@ -246,8 +246,8 @@ function solve(p: Params, locale: Locale): Solution {
     {
       id: 'Mnet',
       label: L(
-        'Moment tổng hợp lúc thả (dương: bên trái nặng hơn)',
-        'Net moment at release (positive: left side heavier)',
+        'Moment tổng hợp lúc thả (dương: đầu trái đi xuống)',
+        'Net moment at release (positive: left end goes down)',
       ),
       value: net,
       unit: 'N*m',

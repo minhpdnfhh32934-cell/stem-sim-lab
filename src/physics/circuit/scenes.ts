@@ -240,10 +240,7 @@ function card(): ScienceCardData {
         'R₁ được vặn đủ chậm để mạch luôn ở trạng thái ổn định: bỏ qua dòng điện lúc đang đổi.',
         'R₁ is turned slowly enough for the circuit to stay at steady state: the current while it settles is ignored.',
       ),
-      L(
-        'Hình vẽ là sơ đồ, không theo tỉ lệ: lưới và trục của sân khấu không có ý nghĩa ở bài này.',
-        'The picture is a diagram, not to scale: the stage grid and axes mean nothing in this topic.',
-      ),
+      L('Hình vẽ là sơ đồ, không theo tỉ lệ.', 'The picture is a diagram, not to scale.'),
     ],
     validity: L(
       'Dòng điện không đổi (mạch đã ổn định), điện trở thuần. Không áp dụng cho tụ điện, cuộn cảm, đèn có điện trở đổi theo nhiệt độ.',

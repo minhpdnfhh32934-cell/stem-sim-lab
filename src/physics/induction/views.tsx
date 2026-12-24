@@ -4,6 +4,7 @@ import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import type { LocalizedText } from '@/core/data/dataset';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useClockSpeed } from '@/modules/useClockSpeed';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
@@ -314,7 +315,7 @@ export function InductionStage() {
   );
   if (show3d)
     return (
-      <Suspense fallback={<div className="chem-view induction" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Induction3DView top={chips} />
       </Suspense>
     );
