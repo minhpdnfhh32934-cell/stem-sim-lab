@@ -115,6 +115,9 @@ describe('fallMarker place scene', () => {
     });
     const frame = placeFrameMetrics(scene.bounds, [0, 0, 1], PLACE_VIEW_INSETS, compact);
     const sphere = kit.scene.getObjectByName('fall-marker-sphere');
+    const shadows = kit.scene.getObjectByName('place-contact-shadows') as
+      THREE.InstancedMesh | undefined;
+    expect(shadows?.count).toBe(1);
     expect(frame.fits).toBe(true);
     expect(sphere).toBeDefined();
     expect(projectedHeight(sphere as THREE.Object3D, frame.camera)).toBeGreaterThanOrEqual(16);

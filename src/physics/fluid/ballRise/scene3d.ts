@@ -3,6 +3,7 @@ import { glassware, liquidSurface } from '@/biology/view3d/recipes';
 import type { Bio3DScene, SceneKit, Vec3 } from '@/biology/view3d/kit';
 import { addLine, addMovingArrow, tagBeyond } from '@/physics/view3d/arrow';
 import { enterPlace, type Place } from '@/physics/view3d/place';
+import { addPlaceShadows } from '@/physics/view3d/placeShadows';
 import { Parts, addTimer } from '@/physics/view3d/props';
 import { fmtQty } from '@/physics/common/tex';
 import { plain, sym } from '@/physics/common/symbols';
@@ -115,6 +116,18 @@ export function buildBallRiseScene(
   );
   seam.rotation.x = Math.PI / 2;
   kit.scene.add(ballGroup);
+  const shadows = o.place
+    ? addPlaceShadows(kit, [
+        {
+          object: ballGroup,
+          groundY: 0.04,
+          bottomOffset: BALL_RISE_RADIUS,
+          radiusX: BALL_RISE_RADIUS,
+          radiusZ: BALL_RISE_RADIUS,
+          fadeHeight: BALL_RISE_START_CENTRE + q.H - BALL_RISE_RADIUS - 0.04,
+        },
+      ])
+    : null;
 
   // A ruler on the front right post, and the way H from the top of the held ball to the surface.
   const ruler = kit.mesh(
@@ -196,6 +209,7 @@ export function buildBallRiseScene(
     now.released = t > 0;
     now.y = BALL_RISE_START_CENTRE + (s?.[FL.y] ?? 0);
     ballGroup.position.set(0, now.y, 0);
+    shadows?.update();
     arms.forEach((arm, i) => {
       arm.rotation.z = (now.released === (i === 0) ? 1 : -1) * (Math.PI / 4);
     });

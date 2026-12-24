@@ -261,6 +261,12 @@ describe('the falling ruler in 3D', () => {
       read: () => null,
       peopleLoader: null,
     });
+    const contactShadows = kit.scene.getObjectByName('place-contact-shadows') as
+      Three.InstancedMesh | undefined;
+    const opacity = contactShadows?.geometry.getAttribute('instanceOpacity') as
+      Three.InstancedBufferAttribute | undefined;
+    expect(contactShadows?.count).toBe(1);
+    expect(opacity?.getX(0)).toBe(0);
     const frame = placeFrameMetrics(scene.bounds, [0.2, 0, 1]);
     const labelArea = placeLabelAreaShare(scene, [0.2, 0, 1], ['d = … cm', 't = … s']);
     expect(frame.fits).toBe(true);
@@ -380,6 +386,9 @@ describe('the falling ruler in 3D', () => {
       read: () => st,
       peopleLoader: null,
     });
+    const opacity = (
+      kit.scene.getObjectByName('place-contact-shadows') as Three.InstancedMesh
+    ).geometry.getAttribute('instanceOpacity') as Three.InstancedBufferAttribute;
     const ruler = kit.scene.getObjectByName('ruler');
     const upper = kit.scene.getObjectByName('hand-left') as THREE.Mesh;
     const lower = kit.scene.getObjectByName('hand-right') as THREE.Mesh;
@@ -389,6 +398,7 @@ describe('the falling ruler in 3D', () => {
 
     st = at(d, 0.1);
     scene.tick?.(1 / 60);
+    expect(opacity.getX(0)).toBeGreaterThan(0);
     expect(scene.state()).toMatchObject({ caught: false });
     expect(scene.state().fallen).toBeCloseTo(0.5 * g * 0.1 ** 2, 6);
     expect(ruler?.position.y).toBeCloseTo(hung - scene.state().fallen, 12);
@@ -455,7 +465,7 @@ describe('the falling ruler in 3D', () => {
         -catcher.contactPoint[2],
       ]);
       const stats = drawStats(kit.scene);
-      expect(stats).toEqual({ calls: 19, triangles: 17_162, lines: 0 });
+      expect(stats).toEqual({ calls: 20, triangles: 17_164, lines: 0 });
       expect(stats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
       expect(stats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
       expectAllFreed(kit, track, start);
@@ -479,7 +489,7 @@ describe('the falling ruler in 3D', () => {
     await expect(lowScene.peopleReady).resolves.toBe(false);
     expect(lowLoads).toBe(0);
     const lowStats = drawStats(low.kit.scene);
-    expect(lowStats).toEqual({ calls: 15, triangles: 2_374, lines: 0 });
+    expect(lowStats).toEqual({ calls: 16, triangles: 2_376, lines: 0 });
     expect(lowStats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
     expect(lowStats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
     expect(low.kit.scene.getObjectByName('hand-left')?.visible).toBe(true);

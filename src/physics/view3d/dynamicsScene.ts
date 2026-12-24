@@ -1,7 +1,9 @@
 /** Shared, static-geometry Newton apparatus and allocation-free time updates. */
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit, Vec3 } from '@/biology/view3d/kit';
+import { addCartArrows, CART_ARROW, CART_CENTRE_Y } from './cartArrows';
 import { addMovingArrow } from './arrow';
+import { addPlaceShadows } from './placeShadows';
 import { addBench, addRuler, Parts } from './props';
 import { enterPlace, type Place } from './place';
 import {
@@ -10,6 +12,7 @@ import {
   addTimerStand,
   boundsPoints,
   DYNAMICS_CART,
+  LAB_CART_WIDTH,
   makeLabCart,
   makeTrolley,
   setTimerOnce,
@@ -177,10 +180,10 @@ function buildCartCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
   const length = p.length ?? (o.mode === 'cargoTow' ? 4 : 6);
   const cargo = o.mode === 'cargoTow';
   const arrival = cargo ? cargoArrival(p) : coastingArrival(p);
-  const xMin = -0.9;
+  const xMin = -DYNAMICS_CART.length;
   const timerX = length + 0.2;
   const winchX = length + 0.65;
-  const xMax = cargo ? length + 0.95 : length + 0.38;
+  const xMax = cargo ? length + 0.95 : length + CART_ARROW;
   if (o.place) {
     enterPlace(kit, o.place, {
       ground: Math.max(12, xMax - xMin + 4),
@@ -197,10 +200,28 @@ function buildCartCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
     place: o.place,
     load: cargo ? 'boxes' : 'basket',
   });
+  const contactShadows = o.place
+    ? addPlaceShadows(kit, [
+        {
+          object: trolley.group,
+          groundY: 0,
+          bottomOffset: 0,
+          radiusX: DYNAMICS_CART.length / 2,
+          radiusZ: DYNAMICS_CART.width / 2,
+          fadeHeight: 0,
+        },
+      ])
+    : null;
+  const arrows = addCartArrows(kit, {
+    place: o.place !== null,
+    cargo,
+    params: p,
+    locale: o.locale ?? 'vi',
+  });
   addTimerStand(kit, o.place, [timerX, 0.15, -0.75]);
   const timer = addCourseTimer(kit, [timerX, 0.3, -0.75]);
   const winch = cargo ? makeWinch(kit, winchX) : null;
-  const points = boundsPoints(xMin, xMax, 1.02, 1.05);
+  const points = boundsPoints(xMin, xMax, CART_CENTRE_Y + CART_ARROW + 0.15, 1.05);
   const bounds = sceneBounds(points, (xMin + xMax) / 2, 0.52, xMax - xMin);
   return {
     kit,
@@ -210,6 +231,8 @@ function buildCartCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
       const s = state?.[0] ?? 0;
       const frontX = s;
       trolley.place(frontX - DYNAMICS_CART.length / 2, 0, s);
+      contactShadows?.update();
+      arrows.update(state, frontX);
       winch?.set(s, frontX);
       setTimerOnce(timer, t, arrival, o.formatTime);
     },
@@ -336,6 +359,26 @@ function buildSpringCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
     mass: q.m2,
     color: 'steel',
   });
+  const shadows = o.place
+    ? addPlaceShadows(kit, [
+        {
+          object: platform.group,
+          groundY: trackTop,
+          bottomOffset: 0,
+          radiusX: length1 / 2,
+          radiusZ: LAB_CART_WIDTH / 2,
+          fadeHeight: 0,
+        },
+        {
+          object: toy.group,
+          groundY: trackTop,
+          bottomOffset: 0,
+          radiusX: length2 / 2,
+          radiusZ: LAB_CART_WIDTH / 2,
+          fadeHeight: 0,
+        },
+      ])
+    : null;
   const spring = addHelix(kit);
   const springY = trackTop + 0.0495;
   const latch = addLatch(kit, platform.group, length1, 0.0495);
@@ -372,6 +415,7 @@ function buildSpringCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
       const sampledForce = state?.[TL.F12] ?? (t < tSpring ? q.k * q.d : 0);
       platform.place(x1, 0, x1 - start.x1, trackTop);
       toy.place(x2, 0, x2 - start.x2, trackTop);
+      shadows?.update();
       const from = x1 + length1 / 2;
       const gapToToy = x2 - length2 / 2;
       const sampledLength = Math.min(Math.max(0, gapToToy - from), q.l0);

@@ -116,6 +116,9 @@ describe('twinDrop place scene', () => {
     const frame = placeFrameMetrics(scene.bounds, [0, 0, 1], PLACE_VIEW_INSETS, compact);
     const sphere1 = kit.scene.getObjectByName('steel-shot-1-sphere');
     const sphere2 = kit.scene.getObjectByName('steel-shot-2-sphere');
+    const shadows = kit.scene.getObjectByName('place-contact-shadows') as
+      THREE.InstancedMesh | undefined;
+    expect(shadows?.count).toBe(2);
     expect(frame.fits).toBe(true);
     expect(sphere1).toBeDefined();
     expect(sphere2).toBeDefined();

@@ -81,6 +81,13 @@ describe('air and vacuum in 3D', () => {
     const { kit, track, start, scene, find } = build(pingPong, () => st);
     const R = fluidLayout(fallInput(pingPong)).radius;
     expect(scene.state()).toEqual({ y: 8, yVacuum: 8 });
+    const shadows = kit.scene.getObjectByName('place-contact-shadows') as
+      THREE.InstancedMesh | undefined;
+    // The ball in the open air; the vacuum tube stands on a plate that hides the floor.
+    expect(shadows?.count).toBe(1);
+    const opacity = shadows?.geometry.getAttribute('instanceOpacity') as
+      THREE.InstancedBufferAttribute | undefined;
+    expect(opacity?.getX(0)).toBe(0);
     const now = at(pingPong, 1);
     st = now.out;
     scene.tick?.(1 / 60);
@@ -89,6 +96,7 @@ describe('air and vacuum in 3D', () => {
     expect(find('fluid-vacuum-ball')?.position.y).toBeCloseTo(8 - vacuumAt(q, now.t).s + R, 9);
     // Without air it is lower at every moment.
     expect(scene.state().yVacuum).toBeLessThan(scene.state().y);
+    expect(opacity?.getX(0)).toBeGreaterThan(0);
     expectAllFreed(kit, track, start);
   });
 

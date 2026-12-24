@@ -9,6 +9,7 @@ import { PS } from '../projectile/engine';
 import { vectorScale } from '../render/draw';
 import { addLine, addMovingArrow, tagBeyond } from '../view3d/arrow';
 import { enterPlace, type Place } from '../view3d/place';
+import { addPlaceShadows } from '../view3d/placeShadows';
 import { Parts, addBench, addCable, addHand, addRuler, addTimer } from '../view3d/props';
 import { disposeGroup, loadRulerPeople, placeRulerPerson, type RulerPeopleAssets } from './people';
 import { RULER, STAND, beamBroken, elapsed, gateHeight, rulerFallen } from './model';
@@ -212,6 +213,18 @@ export function buildRulerScene(
   const lower = addHand(kit, kit.scene, 1, skin);
   // The mark is read at the upper edge of the thumb.
   lower.mesh.position.y = CATCH - 0.008;
+  const shadows = o.place
+    ? addPlaceShadows(kit, [
+        {
+          object: ruler,
+          groundY: 0,
+          bottomOffset: length / 2,
+          radiusX: 0.045,
+          radiusZ: 0.045,
+          fadeHeight: CATCH,
+        },
+      ])
+    : null;
 
   const v = addMovingArrow(kit, {
     radius: 0.003,
@@ -247,6 +260,7 @@ export function buildRulerScene(
     now.fallen = st ? rulerFallen(st, o.d) : 0;
     now.caught = (st?.[PS.landed] ?? 0) > 0.5;
     ruler.position.y = CATCH + length / 2 - now.fallen;
+    shadows?.update();
     for (const { at, tag, leader } of times) {
       tag.position.y = CATCH + at - now.fallen;
       leader.position.y = tag.position.y;

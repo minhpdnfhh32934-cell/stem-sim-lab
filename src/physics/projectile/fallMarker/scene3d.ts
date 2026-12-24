@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Bio3DScene, SceneKit, Vec3 } from '@/biology/view3d/kit';
 import { addLine } from '@/physics/view3d/arrow';
 import { enterPlace, type Place } from '@/physics/view3d/place';
+import { addPlaceShadows } from '@/physics/view3d/placeShadows';
 import { addTimer, Parts } from '@/physics/view3d/props';
 import { addTower, towerWidth } from '@/physics/view3d/tower';
 import { steelSphereDiameter } from '@/physics/projectile/steelSphere';
@@ -199,6 +200,18 @@ export function buildFallMarkerScene(
   const eye = kit.mesh(kit.geometry(new THREE.TorusGeometry(0.09, 0.022, 8, 18)), metal, weight);
   eye.position.y = radius + 0.14;
   kit.scene.add(weight);
+  const shadows = o.place
+    ? addPlaceShadows(kit, [
+        {
+          object: weight,
+          groundY: 0,
+          bottomOffset: radius,
+          radiusX: radius,
+          radiusZ: radius,
+          fadeHeight: H,
+        },
+      ])
+    : null;
 
   const timerX = towerCenterX - width / 2 - 0.7;
   const timerStand = new Parts(kit, kit.scene);
@@ -219,6 +232,7 @@ export function buildFallMarkerScene(
   const place = (time: number) => {
     const state = o.read();
     weight.position.set(0, Math.max(0, state?.[PS.y] ?? H) + radius, 0);
+    shadows?.update();
     const released = time > 0;
     clamp.position.x = released ? 0.14 : 0;
     connector.visible = !released;
