@@ -4,7 +4,7 @@
  * as fine tubes in two draw calls (solid, and dashed where the tracer's step budget cut a line; a
  * line that runs on past the traced region fades out), one arrowhead per line, the points E = 0,
  * point M with E⃗, both moved by the run; or, for the capacitor, two metal plates with the uniform
- * field between them. Nothing glides along the lines: it would be taken for moving charges.
+ * field between them, its lines drawn the same way. Nothing glides along the lines: it would be taken for moving charges.
  */
 import * as THREE from 'three';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
@@ -12,10 +12,11 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import { LAYER } from '@/ui/three/layers';
-import { addArrow, addLine, addMovingArrow, tagBeyond, type Vec3 } from '../view3d/arrow';
+import { addLine, addMovingArrow, tagBeyond, type Vec3 } from '../view3d/arrow';
 import { Built, addSign, benchMaterials } from '../view3d/electricBench';
 import { canvasOf, printed } from '../view3d/props';
 import { fading, type Field3D, type Line3D } from './field3d';
+import type { Plates } from './model';
 import { FE } from './probe';
 
 export interface FieldTexts {
@@ -31,6 +32,8 @@ export interface FieldScene extends Bio3DScene {
     lines: number;
     cut: number;
     arrowheads: number;
+    /** Lines that run towards the viewer: no arrowhead on them. */
+    bare: number;
     charges: number;
     nulls: number;
     /** Where M is drawn. */
@@ -54,9 +57,6 @@ export const FIELD_LINE_PX = 2.4;
 
 /** Arrowheads (radius, length) in shares of the picture's size: about 12 px long on the stage. */
 export const HEAD = { r: 0.0135, h: 0.05 };
-
-/** How much of the background is mixed into the lines: the arrowheads stand out on them. */
-const PALE = 0;
 
 /** Depth of the drawn plates, in shares of their width: one sees between them. */
 const PLATE_DEPTH = 0.55;
@@ -117,6 +117,60 @@ vNear = clamp(1.5 * near - 0.5, 0.35, 1.0);`,
   );
 }
 
+/** Cosines of the angles to the view: a head is well seen from 40° on, a loose ball below 34°. */
+const [SEEN, BALL] = [Math.cos((40 * Math.PI) / 180), Math.cos((34 * Math.PI) / 180)];
+
+/**
+ * Where a line carries its arrowhead, seen along `view` (unit): the point nearest to its middle
+ * where it runs well across the view, else where it does so most. None on a line that runs towards
+ * the viewer all along: its head would be taken for a particle. Not near its ends, nor faded.
+ */
+export function headSpot(l: Line3D, view: THREE.Vector3): { at: Vec3; dir: THREE.Vector3 } | null {
+  const faded = fading(l);
+  const n = l.points.length;
+  let best: { at: Vec3; dir: THREE.Vector3 } | null = null;
+  let least = BALL;
+  for (let step = 0; step < n; step++) {
+    // From the middle outwards: n/2, n/2 + 1, n/2 − 1, …
+    const i = Math.floor(n / 2) + (step % 2 ? (step + 1) / 2 : -step / 2);
+    const [a, b] = [l.points[i], l.points[i + 1]];
+    if (!a || !b || i < 0.12 * n || i > 0.88 * n || (faded[i] ?? 0) > 0.35) continue;
+    const dir = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).multiplyScalar(l.dir);
+    if (dir.lengthSq() === 0) continue;
+    const along = Math.abs(dir.normalize().dot(view));
+    if (along >= least) continue;
+    least = along;
+    best = { at: a, dir };
+    if (along < SEEN) break;
+  }
+  return best;
+}
+
+/**
+ * x of the lines (shares of w) in the back, middle and front rows: so spread that, seen from
+ * `PLATES_VIEW`, all twelve stand one beside the other at about the same distance.
+ */
+const ROWS = [
+  [-0.4, -0.106, 0.158, 0.389],
+  [-0.382, -0.121, 0.113, 0.318],
+  [-0.344, -0.114, 0.091, 0.273],
+] as const;
+
+/** The uniform field between the plates: straight lines from the + plate to the − plate. */
+export function plateLines({ U, d, w }: Plates): Line3D[] {
+  if (U === 0) return [];
+  const y = (Math.sign(U) * d) / 2;
+  return ROWS.flatMap((columns, row) =>
+    columns.map((column): Line3D => {
+      const x = column * w;
+      const z = 0.34 * PLATE_DEPTH * w * (row - 1);
+      // Pieces as short as those of a traced line: the head stands on one in the middle.
+      const points = Array.from({ length: 13 }, (_, i): Vec3 => [x, y * (1 - i / 6), z]);
+      return { points, dir: 1, cut: false, open: false };
+    }),
+  );
+}
+
 /** Unit direction from the middle of the other charges to charge `i`; up for a charge alone. */
 export function away(charges: readonly { at: Vec3 }[], i: number): [number, number] {
   const own = charges[i]?.at ?? [0, 0, 0];
@@ -151,6 +205,8 @@ export function tagSpots(at: [number, number], e: [number, number], off: number)
 
 /** Distance of the camera from the picture's middle at which lines have their own width (sizes). */
 const REACH = 2.4;
+/** The same for the plates, in shares of their width: they are framed closer. */
+const PLATES_REACH = 1.7;
 
 /** A soft light round a charge, in its colour (null without a canvas): illustration. */
 function glow(kit: SceneKit, color: string): THREE.SpriteMaterial | null {
@@ -194,6 +250,60 @@ export function buildFieldScene(
   const muted = kit.color('--text-muted');
   const eColor = kit.color('--chart-3');
   let arrowheads = 0;
+  let bare = 0;
+
+  /**
+   * Field lines: solid and dashed (cut) in one draw call each, FIELD_LINE_PX wide at the distance
+   * `reach`, and an arrowhead along E on each, where it is seen from the side at the first view.
+   */
+  const drawLines = (all: readonly Line3D[], name: string, from: Vec3, reach: number) => {
+    for (const cut of [false, true]) {
+      const lines = all.filter((l) => l.cut === cut);
+      if (!lines.length) continue;
+      const { positions, shown } = segments(lines);
+      const geo = kit.geometry(new LineSegmentsGeometry().setPositions(positions).setColors(shown));
+      const mat = kit.own(
+        new LineMaterial({
+          color: muted,
+          vertexColors: true,
+          linewidth: FIELD_LINE_PX,
+          transparent: true,
+          // An almost faded end in front never cuts a gap in the line behind it.
+          depthWrite: false,
+          toneMapped: false,
+          ...(cut ? { dashed: true, dashSize: size * 0.012, gapSize: size * 0.01 } : {}),
+        }),
+      );
+      mat.uniforms.reach = { value: reach };
+      mat.onBeforeCompile = (shader) => {
+        fadeByVertex(shader);
+        widthByDepth(shader);
+      };
+      const seg = new LineSegments2(geo, mat);
+      if (cut) seg.computeLineDistances();
+      seg.name = cut ? `${name}-cut` : name;
+      // Off the ambient occlusion pass: it darkened the thin lines to a third, their faded ends too.
+      seg.userData.layer = LAYER.FX;
+      kit.scene.add(seg);
+    }
+    const view = new THREE.Vector3(...from).normalize();
+    const heads = all.flatMap((l) => headSpot(l, view) ?? []);
+    bare = all.length - heads.length;
+    if (!heads.length) return;
+    const cone = kit.shared(`cone|${String(kit.seg)}`, () => new THREE.ConeGeometry(1, 1, kit.seg));
+    const inst = kit.instanced(cone, kit.solid(muted), heads.length);
+    inst.name = 'field-arrowheads';
+    const mat4 = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    const s = new THREE.Vector3(HEAD.r, HEAD.h, HEAD.r).multiplyScalar(reach / REACH);
+    heads.forEach((h, k) => {
+      q.setFromUnitVectors(up, h.dir);
+      inst.setMatrixAt(k, mat4.compose(new THREE.Vector3(...h.at), q, s));
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    arrowheads = heads.length;
+  };
 
   if (m.mode === 'plates') {
     const { U, d, w } = m.plates;
@@ -203,7 +313,8 @@ export function buildFieldScene(
     const thick = 0.07 * d;
     const painted = (color: string) => kit.solid(color, { roughness: 0.4 });
     const plate = (side: 1 | -1) => {
-      const positive = side * U >= 0;
+      // Without a voltage neither is charged; the upper one keeps its name.
+      const positive = U === 0 ? side > 0 : side * U > 0;
       const y = side * (d / 2 + thick / 2);
       b.box(mat.metal, [w, thick, deep], [0, y, 0], 0.012 * d);
       // The charge on it, marked round its painted edge. None without a voltage.
@@ -239,29 +350,7 @@ export function buildFieldScene(
     plate(1);
     plate(-1);
     b.done();
-    if (U !== 0) {
-      // Field lines from the + plate to the − plate, a 3 × 3 grid (illustration of a uniform field).
-      const g = new THREE.Group();
-      g.name = 'field-uniform';
-      kit.scene.add(g);
-      for (let i = 0; i < 3; i++)
-        for (let j = 0; j < 3; j++) {
-          const x = (i - 1) * w * 0.3;
-          const z = (j - 1) * deep * 0.34;
-          const top = U > 0 ? d / 2 : -d / 2;
-          addArrow(
-            kit,
-            {
-              from: [x, top, z],
-              dir: [0, -Math.sign(U), 0],
-              length: d,
-              radius: d * 0.009,
-              color: muted,
-            },
-            g,
-          );
-        }
-    }
+    drawLines(plateLines(m.plates), 'field-uniform', PLATES_VIEW, PLATES_REACH * w);
   } else {
     // Charges: a sphere each, the radius of the 2D picture's disc.
     const inlay = kit.solid(kit.color('--place-paint-white'), { roughness: 0.3 });
@@ -314,75 +403,21 @@ export function buildFieldScene(
 
     marks.done();
 
-    // Field lines: solid and dashed (cut) in one draw call each, FIELD_LINE_PX wide.
-    const ink = new THREE.Color(muted).lerp(new THREE.Color(kit.color('--bg-stage')), PALE);
-    for (const cut of [false, true]) {
-      const lines = m.lines.filter((l) => l.cut === cut);
-      if (!lines.length) continue;
-      const { positions, shown } = segments(lines);
-      const geo = kit.geometry(new LineSegmentsGeometry().setPositions(positions).setColors(shown));
-      const mat = kit.own(
-        new LineMaterial({
-          color: ink,
-          vertexColors: true,
-          linewidth: FIELD_LINE_PX,
-          transparent: true,
-          // An almost faded end in front never cuts a gap in the line behind it.
-          depthWrite: false,
-          toneMapped: false,
-          ...(cut ? { dashed: true, dashSize: size * 0.012, gapSize: size * 0.01 } : {}),
-        }),
-      );
-      mat.uniforms.reach = { value: REACH * size };
-      mat.onBeforeCompile = (shader) => {
-        fadeByVertex(shader);
-        widthByDepth(shader);
-      };
-      const seg = new LineSegments2(geo, mat);
-      if (cut) seg.computeLineDistances();
-      seg.name = cut ? 'field-lines-cut' : 'field-lines';
-      // Off the ambient occlusion pass: it darkened the thin lines to a third, their faded ends too.
-      seg.userData.layer = LAYER.FX;
-      kit.scene.add(seg);
-    }
-
-    // One arrowhead in the middle of each line, pointing along E.
-    const heads = m.lines.flatMap((l) => {
-      const i = Math.floor(l.points.length / 2);
-      const a = l.points[i];
-      const b = l.points[i + 1];
-      if (!a || !b) return [];
-      const dir = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).multiplyScalar(l.dir);
-      return dir.lengthSq() > 0 ? [{ at: a, dir: dir.normalize() }] : [];
-    });
-    if (heads.length) {
-      const cone = kit.shared(
-        `cone|${String(kit.seg)}`,
-        () => new THREE.ConeGeometry(1, 1, kit.seg),
-      );
-      const inst = kit.instanced(cone, kit.solid(muted), heads.length);
-      inst.name = 'field-arrowheads';
-      const mat4 = new THREE.Matrix4();
-      const q = new THREE.Quaternion();
-      const up = new THREE.Vector3(0, 1, 0);
-      const s = new THREE.Vector3(size * HEAD.r, size * HEAD.h, size * HEAD.r);
-      heads.forEach((h, k) => {
-        q.setFromUnitVectors(up, h.dir);
-        mat4.compose(new THREE.Vector3(...h.at), q, s);
-        inst.setMatrixAt(k, mat4);
-      });
-      inst.instanceMatrix.needsUpdate = true;
-      arrowheads = heads.length;
-    }
+    drawLines(m.lines, 'field-lines', POINTS_VIEW, REACH * size);
 
     // Points E = 0.
+    const upright = Math.abs(m.path.to.y - m.path.from.y) > Math.abs(m.path.to.x - m.path.from.x);
     for (const n of m.nulls) {
       const dot = kit.mesh(kit.sphere(), kit.solid(kit.color('--text')));
       dot.scale.setScalar(size * 0.006);
       dot.position.set(...n);
       // Its turned copies have the dot only: six equal names would hide the lines.
-      if (Math.abs(n[2]) < 1e-9 * size)
-        kit.label(texts.nul, [n[0], n[1] - size * 0.03, n[2]], 'muted');
+      if (Math.abs(n[2]) < 1e-9 * size) {
+        const name = kit.label(texts.nul, n, 'muted');
+        // Beside the way M goes: the arrow E would run over it.
+        if (upright) name.center.set(-0.55, 0.5);
+        else name.center.set(0.5, -0.4);
+      }
     }
   }
 
@@ -482,6 +517,7 @@ export function buildFieldScene(
       lines: m.lines.length,
       cut: m.lines.filter((l) => l.cut).length,
       arrowheads,
+      bare,
       charges: m.charges.length,
       nulls: m.nulls.length,
       probe: [probe.position.x, probe.position.y],

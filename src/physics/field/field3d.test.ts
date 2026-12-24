@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import type { Params } from '../types';
@@ -10,7 +12,17 @@ import { electricField } from './scenes';
 import { LAYER } from '@/ui/three/layers';
 import { drawStats } from '@/ui/three/drawStats';
 import { PLACE_BUDGET } from '../view3d/placeTesting';
-import { away, buildFieldScene, fadeByVertex, segments, tagSpots, widthByDepth } from './scene3d';
+import {
+  POINTS_VIEW,
+  away,
+  buildFieldScene,
+  fadeByVertex,
+  headSpot,
+  plateLines,
+  segments,
+  tagSpots,
+  widthByDepth,
+} from './scene3d';
 import { FE } from './probe';
 
 const base: Params = { ...electricField.defaults };
@@ -179,12 +191,14 @@ describe('names of the charges, of M and E', () => {
 });
 
 describe('electric field 3D scene', () => {
-  it('one arrowhead per line, a ball per charge; frees all', () => {
+  it('one arrowhead per line seen from the side, a ball per charge; frees all', () => {
     const { kit, track, start } = testKit();
     const model = field3d(base);
     const s = buildFieldScene(kit, { model, texts, read: () => null }).state();
     expect(s.lines).toBe(model.lines.length);
-    expect(s.arrowheads).toBe(model.lines.length);
+    // Two of the 51 run towards the viewer: a head on them would look like a ball.
+    expect(s.bare).toBe(2);
+    expect(s.arrowheads).toBe(model.lines.length - 2);
     expect(s.charges).toBe(2);
     expect(kit.scene.getObjectByName('field-E')).toBeDefined();
     // The ambient occlusion of the High tier would darken the thin lines, their faded ends too.
@@ -194,13 +208,76 @@ describe('electric field 3D scene', () => {
 
   it('capacitor scene frees all', () => {
     const { kit, track, start } = testKit();
-    buildFieldScene(kit, {
+    const s = buildFieldScene(kit, {
       model: field3d({ ...base, mode: MODE.plates }),
       texts,
       read: () => null,
-    });
-    expect(kit.scene.getObjectByName('field-uniform')?.children).toHaveLength(9);
+    }).state();
+    expect(kit.scene.getObjectByName('field-uniform')).toBeDefined();
+    expect(s.arrowheads).toBe(12);
     expectAllFreed(kit, track, start);
+  });
+
+  it('the uniform field runs straight from the + plate to the − plate; no lines without U', () => {
+    const { plates } = field3d({ ...base, mode: MODE.plates, U: 100, d: 0.02 });
+    for (const U of [100, -100]) {
+      const lines = plateLines({ ...plates, U });
+      expect(lines).toHaveLength(12);
+      for (const l of lines) {
+        const [a, b] = [l.points[0], l.points.at(-1)];
+        expect(a?.[1]).toBeCloseTo((Math.sign(U) * plates.d) / 2, 15);
+        expect(b?.[1]).toBeCloseTo((-Math.sign(U) * plates.d) / 2, 15);
+        expect(l.points.every((p) => p[0] === a?.[0] && p[2] === a[2])).toBe(true);
+        // M's way (x = z = 0) stays free.
+        expect(Math.hypot(a?.[0] ?? 0, a?.[2] ?? 0)).toBeGreaterThan(0.05 * plates.w);
+      }
+    }
+    expect(plateLines({ ...plates, U: 0 })).toEqual([]);
+  });
+
+  it('one plate is named +, the other −, also without a voltage', () => {
+    for (const U of [100, 0, -100]) {
+      const { kit } = testKit();
+      const model = field3d({ ...base, mode: MODE.plates, U });
+      buildFieldScene(kit, { model, texts, read: () => null });
+      const names = kit.scene.children.flatMap((o) =>
+        o instanceof CSS2DObject && /^[+−]$/.test(o.element.textContent)
+          ? [[o.element.textContent, Math.sign(o.position.y)]]
+          : [],
+      );
+      const up = U < 0 ? -1 : 1;
+      expect(names, String(U)).toEqual([
+        [up > 0 ? '+' : '−', 1],
+        [up > 0 ? '−' : '+', -1],
+      ]);
+      kit.dispose();
+    }
+  });
+
+  it('an arrowhead stands where its line runs across the view, never pointing at the viewer', () => {
+    const view = new THREE.Vector3(...POINTS_VIEW).normalize();
+    const angle = (dir: THREE.Vector3) => (Math.acos(Math.abs(dir.dot(view))) * 180) / Math.PI;
+    for (const p of [base, { ...base, n: 1 }, { ...base, q1: -5e-6, q2: -5e-6 }]) {
+      const { lines } = field3d(p);
+      let bare = 0;
+      for (const l of lines) {
+        const head = headSpot(l, view);
+        if (head) {
+          expect(angle(head.dir)).toBeGreaterThan(34);
+          expect(l.points).toContain(head.at);
+          continue;
+        }
+        bare++;
+        // Its middle part, where the head would stand, points at the viewer.
+        const k = Math.floor(l.points.length / 2);
+        const [a, b] = [l.points[k], l.points[k + 1]];
+        if (a && b)
+          expect(
+            angle(new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize()),
+          ).toBeLessThan(34);
+      }
+      expect(bare).toBeLessThan(0.12 * lines.length);
+    }
   });
 
   it('any charges and any plates: finite, within the budget, freed', () => {
