@@ -105,6 +105,12 @@ describe('MessageBody: multiplication signs and emphasis', () => {
     '2*3*v₀ + 2*3*½',
     '2\\*cos(a) + 2*cos( b )',
     'a ** 2 + b ** 2',
+    // A superscript also opens a factor: a root, a fraction, a nuclide.
+    'R = 1,2*10⁻¹⁵*³√27',
+    'W = 100*4*¹/₂',
+    'V = 2*3*³√8',
+    'V = a*b*³√c',
+    '2*¹H + 2*¹n → ⁴He',
   ])('keeps every sign of %s', (line) => {
     render(<MessageBody content={line} />);
     expect(document.body.textContent).toBe(line);
@@ -123,10 +129,13 @@ describe('MessageBody: multiplication signs and emphasis', () => {
     ['nuôi cấy (*in vitro*).', 'in vitro', 'nuôi cấy (in vitro).'],
     ['**Nếu *không* làm**', 'không', 'Nếu không làm'],
     ['***đậm nghiêng***', 'đậm nghiêng', 'đậm nghiêng'],
-    // An index is never a factor: the stars around its symbol are emphasis.
+    // Before the index of a symbol a star is no multiplication sign.
     ['*v*₀ = 5 m/s', 'v', 'v₀ = 5 m/s'],
     ['E = ½*mv*²', 'mv', 'E = ½mv²'],
     ['*x*ᵢ và 3', 'x', 'xᵢ và 3'],
+    ['a = *v*²/r', 'v', 'a = v²/r'],
+    ['s = *gt*²/2', 'gt', 's = gt²/2'],
+    ['½*mv₁*²', 'mv₁', '½mv₁²'],
   ])('still draws the emphasis of %s', (line, em, shown) => {
     render(<MessageBody content={line} />);
     expect(document.querySelector('em')).toHaveTextContent(em);
