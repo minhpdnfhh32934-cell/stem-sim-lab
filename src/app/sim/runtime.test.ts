@@ -46,6 +46,26 @@ afterEach(() => {
   sim.shutdown();
 });
 
+describe('values no scene can take (a file, a problem)', () => {
+  it('leave the default, marked as one, instead of an engine error', async () => {
+    await sim.open('freeFall', { params: { g: 0, h0: 30 }, sources: { g: 'user', h0: 'user' } });
+    const { error, params, sources } = useSimStore.getState();
+    expect(error).toBeNull();
+    expect(params).toMatchObject({ g: useSettingsStore.getState().defaultGravity, h0: 30 });
+    expect(sources).toMatchObject({ g: 'default', h0: 'user' });
+
+    await sim.open('obliqueProjectile', { params: { h0: -1 }, sources: { h0: 'user' } });
+    expect(useSimStore.getState().error).toBeNull();
+    expect(useSimStore.getState().sources.h0).toBe('default');
+  });
+
+  it('a value past the slider, as real problems have, is kept', async () => {
+    await sim.open('uniformMotion', { params: { xB: 120e3 }, sources: { xB: 'problem' } });
+    expect(useSimStore.getState().params.xB).toBe(120e3);
+    expect(useSimStore.getState().sources.xB).toBe('problem');
+  });
+});
+
 describe('changing g during a run', () => {
   it('names the g of Settings as a default, also in a scene whose own defaults leave it out', async () => {
     await sim.open('kiteBalance');

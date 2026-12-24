@@ -304,7 +304,6 @@ export const useChatStore = create<ChatState>()(
       setSummary: (summary) => set({ summary }),
       addDocument: (document) => {
         const docs = get().documents.filter((d) => d.name !== document.name);
-        if (docs.length >= 20) docs.shift();
         set({ documents: [...docs, document] });
       },
       removeDocument: (id) => set({ documents: get().documents.filter((d) => d.id !== id) }),

@@ -12,5 +12,9 @@ export const organicBasics: ModuleView = {
   Panel: OrganicPanel,
   Bottom: OrganicBottom,
   bottomTitle: L('Bảng trong SGK', 'Tables in the textbook'),
-  state: bindStore(useOrganicStore, ['tab', 'group', 'C', 'H', 'O', 'M', 'isomerSet'], setOrganic),
+  state: {
+    ...bindStore(useOrganicStore, ['tab', 'group', 'C', 'H', 'O', 'M', 'isomerSet']),
+    // Its own check: `bindStore` would drop a saved "the rest" (null) where a number is on screen.
+    set: setOrganic,
+  },
 };

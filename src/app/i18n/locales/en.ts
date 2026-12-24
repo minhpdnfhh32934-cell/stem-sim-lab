@@ -951,6 +951,8 @@ const en: Messages = {
     unsupportedNote: 'These parts will NOT be in the simulation. The program does not guess.',
     issues: 'Warnings from the checks',
     validation: 'Parameters are not valid',
+    unusable:
+      '{name}: the simulation cannot run with this value. Check the problem and enter it again in the table.',
     model: 'AI model: {model}',
     modelFallback: 'AI model: {model} (fallback — the main provider ran out of quota)',
     hintGroq: {
@@ -2603,6 +2605,7 @@ const en: Messages = {
     fileNotText:
       'I could not read the text in this file yet. Open it, save it again as UTF-8, then add it once more.',
     libraryFull: 'The personal library reached its 1.5-million-character limit.',
+    tooManyFiles: 'The library already has 20 files. Remove one, then add this one again.',
     supportedFiles: 'Supports .txt, .md, .csv, .json',
     noDocs: 'No personal files yet. Add one to use it as a reference.',
     characters: 'characters',

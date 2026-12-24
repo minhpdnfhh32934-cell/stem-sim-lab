@@ -57,6 +57,28 @@ describe('KnowledgeSettings, native Open dialog', () => {
     expect(useChatStore.getState().documents).toEqual([]);
   });
 
+  it('refuses a 21st file and says why; a file with a name already there replaces it', async () => {
+    const documents = Array.from({ length: 20 }, (_, i) => ({
+      id: String(i),
+      name: `note-${String(i)}.txt`,
+      text: 'cũ',
+      addedAt: 0,
+    }));
+    useChatStore.setState({ documents });
+    await pick({ name: 'note-20.txt', text: 'mới' });
+    expect(await screen.findByRole('alert')).toHaveTextContent(tr('chatSettings.tooManyFiles'));
+    expect(useChatStore.getState().documents).toEqual(documents);
+
+    opened.file = { name: 'note-0.txt', text: 'mới' };
+    await userEvent.click(screen.getByRole('button', { name: tr('chatSettings.addFile') }));
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+    const docs = useChatStore.getState().documents;
+    expect(docs).toHaveLength(20);
+    expect(docs.find((d) => d.name === 'note-0.txt')?.text).toBe('mới');
+  });
+
   it('adds a file whose name Android could not tell (Rust answers with the label, #402)', async () => {
     await pick({ name: tr('chatSettings.fileFilter'), text: 'Ghi chú' });
     await waitFor(() => {

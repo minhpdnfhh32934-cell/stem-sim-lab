@@ -22,6 +22,7 @@ import { writtenSign } from '@/ai/numbers';
 import { MAX_PROBLEM_CHARS } from '@/ai/pipeline';
 import { fromSI, toSI, unitLabel } from '@/core/units';
 import { applyAutoDefaults } from '@/physics/autoDefaults';
+import { unusable } from '@/physics/common/scene-helpers';
 import { CATALOG } from '@/app/catalog';
 import { SUBJECTS } from '@/app/workspaceStore';
 import { useModuleStore, closeModule } from '@/modules/moduleStore';
@@ -215,6 +216,9 @@ function DraftReview({ draft, scene }: { draft: Draft; scene: PhysicsScene }) {
     return sources[k] === 'default' && !kept.has(k);
   });
   const validation = scene.validate?.(params) ?? [];
+  // A number of the problem that no simulation can take (g = 0): `sim.open` would put the default in
+  // its place, so the learner corrects it here first.
+  const refused = visible.filter((d) => unusable(d, params[d.key] ?? 0));
   const questionLabels = useMemo(() => {
     const answers = scene.solve(scene.defaults, 'vi').answers;
     return draft.questions
@@ -292,7 +296,9 @@ function DraftReview({ draft, scene }: { draft: Draft; scene: PhysicsScene }) {
             </blockquote>
             <PipelineStrip
               cached={cached}
-              needsFix={missing.length > 0 || signToCheck.size > 0 || validation.length > 0}
+              needsFix={
+                missing.length + refused.length + validation.length > 0 || signToCheck.size > 0
+              }
             />
           </>
         )}
@@ -371,13 +377,16 @@ function DraftReview({ draft, scene }: { draft: Draft; scene: PhysicsScene }) {
             </ul>
           </section>
         )}
-        {validation.length > 0 && (
+        {validation.length + refused.length > 0 && (
           <section className="problem-review__section problem-review__section--warn" role="alert">
             <h3>
               <TriangleAlert size={15} strokeWidth={1.75} aria-hidden="true" />
               {t('analyze.validation')}
             </h3>
             <ul>
+              {refused.map((d) => (
+                <li key={d.key}>{t('analyze.unusable', { name: L(d.label) })}</li>
+              ))}
               {validation.map((m) => (
                 <li key={m.vi}>{L(m)}</li>
               ))}
@@ -397,7 +406,7 @@ function DraftReview({ draft, scene }: { draft: Draft; scene: PhysicsScene }) {
         <button
           type="button"
           className="btn btn--accent"
-          disabled={missing.length > 0}
+          disabled={missing.length + refused.length > 0}
           onClick={() => {
             void confirmDraft(draft, params, sources);
           }}

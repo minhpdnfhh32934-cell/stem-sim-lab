@@ -86,4 +86,31 @@ describe('the confirmation table keeps typed numbers inside the range of the sli
     expect(useSimStore.getState().params.xB).toBeCloseTo(120_000, 6);
     expect(useSimStore.getState().sources.xB).toBe('problem');
   });
+
+  it('a number of the problem that no simulation can take (g = 0) is named and stops the run', async () => {
+    const scene = await loadScene('freeFall');
+    const text = 'Thả vật từ độ cao h0 = 20 m, gia tốc trọng trường g = 0 m/s².';
+    const quantities = [
+      { key: 'h0', value: 20, unit: 'm', quote: 'h0 = 20 m' },
+      { key: 'g', value: 0, unit: 'm/s^2', quote: 'g = 0 m/s²' },
+    ];
+    const read = {
+      quantities,
+      questions: [],
+      assumptions: [],
+      unsupported_parts: [],
+      clarifications: [],
+    };
+    const draft = buildDraft(scene, read, text, 9.81);
+    expect([draft.params.g, draft.sources.g]).toEqual([0, 'problem']);
+    render(<ProblemDialog />);
+    act(() => {
+      useAnalyzeStore.setState({ phase: 'review', mode: 'ai', draft, scene });
+    });
+    expect(screen.getByText(/^Gia tốc trọng trường: mô phỏng không chạy được/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mô phỏng' })).toBeDisabled();
+    await type('Gia tốc trọng trường', '9,8');
+    await confirm();
+    expect(useSimStore.getState().params.g).toBeCloseTo(9.8, 12);
+  });
 });

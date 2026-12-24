@@ -2,15 +2,27 @@ import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { L } from '../common';
 import { EquilibriumBottom, EquilibriumPanel, EquilibriumStage } from './EquilibriumViews';
-import { EA_MAX_KJ, K_MAX, resetEq, useEqStore } from './eqStore';
-import type { Kinetics } from './equilibrium';
+import { EA_MAX_KJ, K_MAX, resetEq, systemOf, T_MAX, T_MIN, useEqStore } from './eqStore';
+import { speciesOf, type Kinetics } from './equilibrium';
 import { GasBottom } from './GasBottom';
-import { resetGas, useGasStore } from './gasStore';
+import { GASES, resetGas, useGasStore } from './gasStore';
 import { GasPanel } from './GasPanel';
 import { CollisionStage, MaxwellStage } from './views';
 
+/** A number of a hand-edited file, inside the panel's range; `keep` when it is none. */
+const num = (v: unknown, keep: number, lo: number, hi: number) =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : keep;
+
 const gasState = bindStore(useGasStore, ['gas', 'T', 'n', 'start', 'eaKJ', 'reversible'], (p) => {
-  useGasStore.setState(p);
+  const cur = useGasStore.getState();
+  useGasStore.setState({
+    gas: GASES.find((g) => g === p.gas) ?? cur.gas,
+    start: p.start === 'maxwell' || p.start === 'equal' ? p.start : cur.start,
+    T: num(p.T, cur.T, 100, 1500),
+    n: Math.round(num(p.n, cur.n, 50, 800)),
+    eaKJ: num(p.eaKJ, cur.eaKJ, 0, 30),
+    reversible: p.reversible ?? cur.reversible,
+  });
   resetGas();
 });
 
@@ -39,10 +51,9 @@ export const chemicalEquilibrium: ModuleView = {
   state: bindStore(useEqStore, ['systemId', 'kinetics', 'T', 'initial'], (p) => {
     // A hand-edited file (null or partial objects) is merged onto the current values field by
     // field, inside the panel's ranges (the energy diagram needs Eₐ ≥ 0).
-    const cur = useEqStore.getState().kinetics;
+    const st = useEqStore.getState();
+    const cur = st.kinetics;
     const k: Partial<Record<keyof Kinetics, unknown>> = p.kinetics ?? {};
-    const num = (v: unknown, keep: number, lo: number, hi: number) =>
-      typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : keep;
     const kinetics: Kinetics = {
       kf0: num(k.kf0, cur.kf0, 0, K_MAX),
       kr0: num(k.kr0, cur.kr0, 1e-6, K_MAX),
@@ -51,6 +62,18 @@ export const chemicalEquilibrium: ModuleView = {
       T0: cur.T0,
     };
     const { initial, ...rest } = p;
-    resetEq({ ...rest, kinetics, ...(initial ? { initial } : {}) });
+    const species = speciesOf(systemOf(p.systemId ?? st.systemId));
+    resetEq({
+      ...rest,
+      kinetics,
+      T: num(p.T, st.T, T_MIN, T_MAX),
+      ...(initial
+        ? {
+            initial: Object.fromEntries(
+              species.map((sp) => [sp, num(initial[sp], st.initial[sp] ?? 0, 0, K_MAX)]),
+            ),
+          }
+        : {}),
+    });
   }),
 };
