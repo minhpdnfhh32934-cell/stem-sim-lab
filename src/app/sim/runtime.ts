@@ -524,8 +524,9 @@ class SimRuntime {
     // Set before the stores change: a 3D view reads it when the shown time changes.
     this.renderState = this.replayState(at) ?? this.renderState;
     this.renderTime = at;
-    useWorkspaceStore.setState({ playing: false, simTime: at });
+    // First: the stopwatch must know this is a look back, not a run that starts again.
     useSimStore.setState({ scrubTime: at });
+    useWorkspaceStore.setState({ playing: false, simTime: at });
   }
 
   /** Changes a parameter. Live-editable params apply mid-run (as an intervention). */
