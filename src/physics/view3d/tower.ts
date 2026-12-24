@@ -24,7 +24,8 @@ export function addTower(
   g.name = 'place-tower';
   kit.scene.add(g);
   const w = towerWidth(h);
-  const t = 0.06 * w;
+  // Thicker on a tall tower, or its lattice is less than a pixel wide from far enough to see it all.
+  const t = (h > 10 ? 0.12 : 0.06) * w;
   const deck = Math.min(0.05 * w, 0.1 * h);
   const tall = h - deck;
   // Whole bays to a band: the paint changes exactly at the heights that are marked.
@@ -39,7 +40,8 @@ export function addTower(
   );
   const paint = [
     new THREE.Color(kit.color('--place-paint')),
-    new THREE.Color(kit.color('--place-steel')),
+    // Dark: white paint is lost against the clouds.
+    new THREE.Color(kit.color('--place-ink')),
   ];
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();

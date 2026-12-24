@@ -28,7 +28,6 @@ import {
   shotPut,
   tableEdge,
 } from './scenes';
-import { OBLIQUE_PLACE_VIEW_DIR } from './scene3d';
 
 const placeState = vi.hoisted(() => ({ id: null as 'field' | 'workshop' | 'court' | null }));
 
@@ -467,26 +466,6 @@ describe('Throw3DView resolved reduced motion', () => {
     expect(vietnameseSummary).toBe('Hình minh họa \u00b7 Nền: ảnh chụp thật');
     expect(vietnameseCaption.match(/\btạ(?=\s|$)/gi)).toHaveLength(1);
     expect(vietnameseSummary.length).toBeLessThanOrEqual(60);
-  });
-
-  it('aims the oblique field side view at the open-grass photo sector', () => {
-    useSettingsStore.setState({ motion: 'reduce', locale: 'vi' });
-    useWorkspaceStore.setState({ simTime: 0, playing: false });
-    placeState.id = 'field';
-    useSimStore.setState({
-      scene: obliqueProjectile,
-      params: obliqueProjectile.defaults,
-      intervened: false,
-      scrubTime: null,
-      tick: 0,
-    });
-
-    render(<Throw3DView />);
-
-    expect(screen.getByTestId('camera-mode')).toHaveTextContent('overview');
-    expect(screen.getByTestId('view-direction')).toHaveTextContent(
-      OBLIQUE_PLACE_VIEW_DIR.join(','),
-    );
   });
 
   it('uses the plain direction and keeps the enlarged-ball note when the field photo is absent', () => {

@@ -19,7 +19,7 @@ import type {
   SolutionStep,
   WorldBounds,
 } from '../types';
-import { TS } from './engine';
+import { TS, hangingNow } from './engine';
 import {
   HANG,
   LONGEST_ARROW,
@@ -68,7 +68,10 @@ function hook(side: 'left' | 'right'): BodyDef {
     label: left
       ? L('Móc dây trái', 'Hook of the left string')
       : L('Móc dây phải', 'Hook of the right string'),
-    position: (_s, p) => ({ x: hangingLayout(hanging(p))[side], y: 0 }),
+    position: (s, p) => {
+      const h = hanging(p);
+      return { x: hangingLayout(h, hangingNow(s, h))[side], y: 0 };
+    },
     radius: () => 0.1,
     draggable: true,
     dragTo: (x, _y, p) => ({ [key]: angleOfHook(hanging(p), side, x) }),
@@ -77,7 +80,7 @@ function hook(side: 'left' | 'right'): BodyDef {
       {
         label: L('Góc với phương thẳng đứng', 'Angle with the vertical'),
         symbol: left ? '\\alpha_1' : '\\alpha_2',
-        value: hanging(p)[key],
+        value: hangingNow(s, hanging(p))[key],
         unit: 'deg',
       },
       {
@@ -93,9 +96,10 @@ function hook(side: 'left' | 'right'): BodyDef {
 function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const c = opts.colors;
   const S = sym(opts.locale);
-  const h = hanging(p);
+  const own = hanging(p);
+  const h = hangingNow(state, own);
   const vis = cam.visible();
-  const { depth, left, right } = hangingLayout(h);
+  const { depth, left, right } = hangingLayout(own, h);
   // The beam, with hatching above it.
   line(ctx, cam, vis.xMin, 0, vis.xMax, 0, c.ground, 2);
   for (let x = Math.ceil(vis.xMin * 5) / 5; x < vis.xMax; x += 0.2)
@@ -144,7 +148,7 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   if (opts.vectors && P > 0) {
     // One scale. The weight acts on the lamp; the knot is pulled down by the lower string, just as
     // hard. On one string the lamp's own two forces say it all.
-    const k = forceScale(h, LONGEST_ARROW);
+    const k = forceScale(own, LONGEST_ARROW);
     arrow(ctx, cam, 0, -depth - DROP, 0, -P * k, c.force, plain(S.weight));
     if (!h.two) arrow(ctx, cam, 0, lampTop, 0, T1 * k, c.acceleration, 'T');
     else {
@@ -339,6 +343,15 @@ function card(p: Params): ScienceCardData {
         'Đèn và nút đứng yên; bỏ qua lực đẩy của không khí.',
         'Lamp and knot at rest; the air’s upthrust is ignored.',
       ),
+      h.two
+        ? L(
+            'Khi chạy, hai dây khép dần lại rồi mở ra về đúng góc bạn đặt, đủ chậm để đèn luôn cân bằng; chiều dài dây được chỉnh theo để đèn giữ nguyên độ cao. Đây là cách khảo sát, không phải bài toán chuyển động.',
+            'In a run the two strings close and open again to the angles you set, slowly enough for the lamp to balance at every moment; the strings are shortened and let out so that the lamp keeps its height. This is a way to explore, not a problem about motion.',
+          )
+        : L(
+            'Một dây: khi chạy không có gì thay đổi, lực căng luôn bằng trọng lực.',
+            'One string: nothing changes in a run, the tension always equals the weight.',
+          ),
     ],
     validity: L(
       'Với hai dây: ít nhất một dây nghiêng (α₁ + α₂ > 0); hai dây cùng thẳng đứng thì cân bằng không đủ để tính lực căng mỗi dây.',
@@ -349,10 +362,12 @@ function card(p: Params): ScienceCardData {
       'Công thức đúng của bài toán cân bằng; kiểm chứng bằng cách giải trực tiếp hệ hai phương trình chiếu (quy tắc Cramer).',
       'Exact balance formulas, cross-checked by solving the two component equations directly (Cramer’s rule).',
     ),
-    method: L(
-      'Tính một lần (đứng yên, không có chuyển động).',
-      'Computed once (at rest, no motion).',
-    ),
+    method: h.two
+      ? L(
+          'Khi chạy, app tính lại điều kiện cân bằng với hai góc ở từng thời điểm. Lời giải dùng góc bạn đặt.',
+          'In a run the app solves the balance again for the two angles of every moment. The solution uses the angles you set.',
+        )
+      : L('Tính một lần từ điều kiện cân bằng.', 'Computed once from the balance.'),
     userIntervened: false,
     sources: [sgk10(17), SRC.halliday],
   };

@@ -411,7 +411,12 @@ export function makeLabCart(
   };
 }
 
-export function addCourse(kit: SceneKit, length: number, fmt: (value: number) => string): number {
+export function addCourse(
+  kit: SceneKit,
+  length: number,
+  fmt: (value: number) => string,
+  labelZ = 0.75,
+): number {
   const tape = surface(kit, 'ruler');
   const lines = new Parts(kit, kit.scene);
   lines.box(tape, [0.05, 0.002, 1.4], [0, 0.001, 0]);
@@ -435,14 +440,14 @@ export function addCourse(kit: SceneKit, length: number, fmt: (value: number) =>
         new THREE.Vector3(0.015, 0.002, 0.25),
       ),
     );
-    if (i === 2) kit.label(fmt(x), [x, 0.02, 0.75], 'muted').name = 'dynamics-distance-label';
+    if (i === 2) kit.label(fmt(x), [x, 0.02, labelZ], 'muted').name = 'dynamics-distance-label';
   }
   markMesh.instanceMatrix.needsUpdate = true;
   for (const [id, x] of [
     ['start', 0],
     ['finish', length],
   ] as const) {
-    const label = kit.label(id === 'start' ? '0 m' : fmt(length), [x, 0.02, 0.75], 'value');
+    const label = kit.label(id === 'start' ? '0 m' : fmt(length), [x, 0.02, labelZ], 'value');
     label.name = `dynamics-${id}-label`;
   }
   return 3;

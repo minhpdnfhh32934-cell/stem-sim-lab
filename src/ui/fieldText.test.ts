@@ -8,7 +8,11 @@ describe('number field text (UI-17)', () => {
     expect(fieldText('vi', 9.81)).toBe('9,81');
     expect(fieldText('vi', 12345.6)).toBe('12345,6');
     expect(fieldText('en', 0.25)).toBe('0.25');
-    expect(fieldText('vi', 1 / 3)).toBe('0,333333');
+    // Computed values are short; one that ends within 6 digits is written whole.
+    expect(fieldText('vi', 1 / 3)).toBe('0,3333');
+    expect(fieldText('vi', Math.PI)).toBe('3,142');
+    expect(fieldText('vi', 0.123456)).toBe('0,123456');
+    expect(fieldText('vi', 30 * (1 + 1e-15))).toBe('30');
   });
 
   it('one "." or "," is the decimal mark, in either language; every typed digit is kept', () => {

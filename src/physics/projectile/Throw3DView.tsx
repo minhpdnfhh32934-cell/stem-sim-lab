@@ -33,7 +33,7 @@ import {
   THROW_TABLE_FOLLOW_OFFSET,
 } from './camera';
 import { PS } from './engine';
-import { buildThrowScene, OBLIQUE_PLACE_VIEW_DIR } from './scene3d';
+import { buildThrowScene } from './scene3d';
 import { basketDopriAnalysis, basketNoDragAnalysis, basketRun } from './basketPhysics';
 import {
   drawnThrowBallRadius,
@@ -498,7 +498,7 @@ export default function Throw3DView() {
               },
             }
           : {}),
-        viewDir: place && scene.id === 'obliqueProjectile' ? OBLIQUE_PLACE_VIEW_DIR : [0, 0, 1],
+        viewDir: [0, 0, 1],
         ...(place ? { eye: EYE } : {}),
       }}
       top={
@@ -513,6 +513,11 @@ export default function Throw3DView() {
               data-testid="basket-result"
             >
               {basketResultText}
+            </span>
+          ) : basketAnalysis !== null ? (
+            // Its place is kept from the start, or the picture would shrink when the result comes.
+            <span className="chem-chip" aria-hidden="true" style={{ visibility: 'hidden' }}>
+              {translate('sim3d.placeCaption.result.made')}
             </span>
           ) : null}
         </>

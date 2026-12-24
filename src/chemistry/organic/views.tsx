@@ -370,7 +370,7 @@ export function OrganicBottom() {
     );
   if (tab === 'formula') {
     const n = (v: number | null | undefined) =>
-      v == null ? Lz(L('còn lại', 'the rest')) : formatNumber(locale, v);
+      v === null || v === undefined ? Lz(L('còn lại', 'the rest')) : formatNumber(locale, v);
     return (
       <table className="organic-table">
         <caption>

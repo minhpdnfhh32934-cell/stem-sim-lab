@@ -21,7 +21,7 @@ describe('electromagnetic wave 3D shape', () => {
         expect(Math.abs(e[1])).toBeLessThanOrEqual(AMP);
       }
     expect(xAt(1) - xAt(0)).toBeCloseTo(SPAN / WAVES, 15);
-    expect(phaseAt(2)).toBeCloseTo(2 * Math.PI, 15);
+    expect(phaseAt(1)).toBeCloseTo(2 * Math.PI, 15);
   });
 });
 
@@ -37,6 +37,7 @@ describe('electromagnetic wave 3D scene', () => {
       return x;
     };
     for (let i = 0; i < 130; i++) {
+      scene.setTime?.(i / 60);
       const { phase, crest } = scene.state();
       const u = crestAt(phase);
       expect(u).toBeGreaterThanOrEqual(0);
@@ -48,7 +49,6 @@ describe('electromagnetic wave 3D scene', () => {
       expect(at('B')).toBeCloseTo(crest, 12);
       expect(Math.abs(at('E') - crest)).toBeLessThan(0.5);
       expect(at('λ')).toBeCloseTo(crest + SPAN / WAVES / 2, 12);
-      scene.tick?.(1 / 30);
     }
   });
 
@@ -57,7 +57,7 @@ describe('electromagnetic wave 3D scene', () => {
     const scene = buildEmScene(kit, { texts: { E: 'E', B: 'B', c: 'c', lambda: 'λ = 500 nm' } });
     // Positions are stored as 32-bit floats.
     expect(scene.state().eAt0).toBeCloseTo(0, 5);
-    scene.tick?.(0.5);
+    scene.setTime?.(0.25);
     const s = scene.state();
     expect(s.phase).toBeCloseTo(Math.PI / 2, 12);
     // sin(−π/2) at the start of the drawn part, for E and B alike.

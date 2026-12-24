@@ -26,6 +26,21 @@ export function hanging(p: Params): Hanging {
 
 export const weight = (h: Hanging) => h.m * h.g;
 
+/** A run with two strings: they close and open again in this many seconds. */
+export const CLOSE_SECONDS = 10;
+
+/** 1 at the start of a run, 0 halfway, exactly 1 at its end: it ends at the learner's values. */
+export const backAndForth = (t: number) => Math.min(1, Math.abs(1 - (2 * t) / CLOSE_SECONDS));
+
+/**
+ * The lamp at time t of a run: both angles close to a quarter and open again, slowly enough for it
+ * to balance at every moment. One string has nothing to close.
+ */
+export function hangingAt(h: Hanging, t: number): Hanging {
+  const share = 0.25 + 0.75 * backAndForth(t);
+  return h.two ? { ...h, a1: h.a1 * share, a2: h.a2 * share } : h;
+}
+
 /** Two vertical strings share the load in a way statics cannot tell (it depends on stretch). */
 export const indeterminate = (h: Hanging) => h.two && h.a1 + h.a2 < 1e-9;
 
@@ -58,12 +73,17 @@ export function tensionsByComponents(h: Hanging): { T1: number; T2: number } | n
  */
 export const HANG = { depth: 1, beam: 4, drop: 0.6, lamp: 0.24, maxAngle: 85 } as const;
 
-/** Depth of the knot below the beam and where the cables are hooked, measured from above the knot. */
-export function hangingLayout(h: Hanging): { depth: number; left: number; right: number } {
+/**
+ * Depth of the knot below the beam and where the cables are hooked, measured from above the knot.
+ * `now`: the angles of a moment of the run; the knot keeps the depth of the learner's own angles.
+ */
+export function hangingLayout(
+  h: Hanging,
+  now: Hanging = h,
+): { depth: number; left: number; right: number } {
   if (!h.two) return { depth: HANG.depth, left: 0, right: 0 };
-  const [t1, t2] = [Math.tan(h.a1), Math.tan(h.a2)];
-  const depth = Math.min(HANG.depth, HANG.beam / (t1 + t2));
-  return { depth, left: -depth * t1, right: depth * t2 };
+  const depth = Math.min(HANG.depth, HANG.beam / (Math.tan(h.a1) + Math.tan(h.a2)));
+  return { depth, left: -depth * Math.tan(now.a1), right: depth * Math.tan(now.a2) };
 }
 
 /**
@@ -85,7 +105,8 @@ export const LONGEST_ARROW = 0.42;
 
 /**
  * Metres of arrow per newton, one scale for the forces on the knot and on the lamp: the largest is
- * `longest` long, and no tension reaches its own hook.
+ * `longest` long, and no tension reaches its own hook. From the learner's angles, where the
+ * tensions of a run are largest, it holds for the whole run.
  */
 export function forceScale(h: Hanging, longest: number): number {
   const { T1, T2 } = indeterminate(h) ? { T1: 0, T2: 0 } : tensions(h);

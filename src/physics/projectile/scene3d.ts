@@ -59,23 +59,6 @@ const BASKET_VIEW_MIN_X = -0.25;
 const BASKET_VIEW_MAX_X = BASKET_SHOT_DISTANCE + BASKET_COURT.poleBehindRing + 0.25;
 const BASKET_VIEW_TOP = 4.2;
 
-/**
- * Turns the field throw to the side of the photo with open grass and sky behind the whole path
- * (chosen by eye among 15 directions: elsewhere trees, buildings or café tables are behind it).
- */
-export const OBLIQUE_PLACE_YAW = (156 * Math.PI) / 180;
-export const OBLIQUE_PLACE_VIEW_DIR: Vec3 = [
-  Math.sin(OBLIQUE_PLACE_YAW),
-  0,
-  Math.cos(OBLIQUE_PLACE_YAW),
-];
-
-function rotatePlacePoint([x, y, z]: Vec3): Vec3 {
-  const sin = Math.sin(OBLIQUE_PLACE_YAW);
-  const cos = Math.cos(OBLIQUE_PLACE_YAW);
-  return [cos * x + sin * z, y, -sin * x + cos * z];
-}
-
 export function shotPutMarkStep(distance: number): number {
   // Steps longer than a quarter of the distance leave at most three marks inside it.
   const target = Math.max(
@@ -197,7 +180,6 @@ export function buildThrowScene(
     ground.scale.set(maxX - minX, 0.02 * s, 2 * zHalf);
     ground.position.set((minX + maxX) / 2, -0.01 * s, 0);
   }
-  const placeObjects = new Set(kit.scene.children);
   if (basketShot) {
     addBasketCourt3d(kit);
   }
@@ -312,7 +294,8 @@ export function buildThrowScene(
     const left = -reach - w;
     leftEnd = Math.min(minX, left - 0.2 * s);
     addTower(kit, inp.h0, T.heightTick, { reach, stop: radius });
-    for (const y of T.heights) kit.label(o.fmtX(y), [left - 0.05 * s, y, w / 2], 'scale');
+    for (const y of T.heights)
+      kit.label(o.fmtX(y), [left - 0.02 * s, y, w / 2], 'scale').center.x = 1; // Beside the tower.
   }
 
   // The predicted path, H and L.
@@ -767,23 +750,12 @@ export function buildThrowScene(
     : obliquePlace
       ? Math.hypot(r.range / 2 + radius, r.maxHeight / 2, radius)
       : Math.hypot((maxX - minX) / 2, top / 2, zHalf);
-  if (obliquePlace) {
-    const throwGroup = new THREE.Group();
-    throwGroup.name = 'oblique-field-throw';
-    for (const child of [...kit.scene.children]) {
-      if (!placeObjects.has(child)) throwGroup.add(child);
-    }
-    throwGroup.rotation.y = OBLIQUE_PLACE_YAW;
-    kit.scene.add(throwGroup);
-  }
-  const boundsCenter = obliquePlace ? rotatePlacePoint(frameCenter) : frameCenter;
-  const boundsPoints = obliquePlace ? framePoints.map(rotatePlacePoint) : framePoints;
   return {
     kit,
     bounds: {
-      center: boundsCenter,
+      center: frameCenter,
       radius: frameRadius,
-      points: boundsPoints,
+      points: framePoints,
       ...(o.place && !basketShot
         ? { labelInsets: { top: 16, right: 56, bottom: 48, left: 56 } }
         : {}),

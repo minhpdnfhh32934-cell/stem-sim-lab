@@ -33,4 +33,5 @@ export const RING_SIZE = {
   arrowPerNewton: 0.08,
 } as const;
 
-export const RING_RUN_LENGTH = 2;
+/** One meter: nothing changes in a run, so it is short (s). */
+export const RING_STILL_SECONDS = 2;

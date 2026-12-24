@@ -58,7 +58,7 @@ export const DIM = {
  * both s⁻¹ with factor 1, yet f = 2 Hz is ω = 4π rad/s. A radian has no dimension, so only
  * this label tells them apart; converting between groups throws.
  */
-export type UnitGroup = 'angular' | 'cycle' | 'torque';
+export type UnitGroup = 'angular' | 'cycle' | 'torque' | 'rate';
 
 export interface UnitDef {
   /** Canonical symbol used in data and SceneSpec. */
@@ -122,6 +122,8 @@ const UNITS: readonly UnitDef[] = [
   { symbol: 'cm/s^2', dim: DIM.acceleration, factor: 1e-2, aliases: ['cm/s²'] },
   { symbol: 'rad/s', dim: DIM.frequency, factor: 1, group: 'angular' },
   { symbol: 'Hz', dim: DIM.frequency, factor: 1, group: 'cycle' },
+  // How fast something dies away (a damping rate): neither turns nor cycles.
+  { symbol: '1/s', dim: DIM.frequency, factor: 1, group: 'rate' },
   { symbol: 'rev/s', dim: DIM.frequency, factor: 1, group: 'cycle', aliases: ['vòng/s', 'rps'] },
   {
     symbol: 'rev/min',
@@ -296,6 +298,7 @@ export function unitLabel(symbol: string, locale?: 'vi' | 'en'): string {
     ohm: 'Ω',
     kohm: 'kΩ',
     '1': '',
+    '1/s': 's⁻¹',
     'kg*m/s': 'kg·m/s',
   };
   if (symbol in special) return special[symbol] ?? symbol;

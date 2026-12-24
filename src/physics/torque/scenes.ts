@@ -177,9 +177,9 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
         : `The ground pushes the end up: M_N = ${push}, so ${sum}`,
     );
   }
-  rows.forEach((row, i) =>
-    text(ctx, cam, vis.xMin, vis.yMax, row, c.muted, 'left', { x: 60, y: 20 + 18 * i }),
-  );
+  rows.forEach((row, i) => {
+    text(ctx, cam, vis.xMin, vis.yMax, row, c.muted, 'left', { x: 60, y: 20 + 18 * i });
+  });
 }
 
 const graphs: GraphDef[] = [

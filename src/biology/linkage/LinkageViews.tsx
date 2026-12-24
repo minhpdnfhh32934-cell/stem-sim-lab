@@ -51,7 +51,11 @@ function TestcrossView() {
       <p className="heredity__cross">
         {`Fa: ${parent === 'male' ? '♂' : '♀'} BV/bv × ${parent === 'male' ? '♀' : '♂'} bv/bv`}
       </p>
-      <BarList bars={bars} label={Lz(L('Tỉ lệ kiểu hình ở Fa', 'Shares of the Fa classes'))} />
+      <BarList
+        bars={bars}
+        max={1}
+        label={Lz(L('Tỉ lệ kiểu hình ở Fa', 'Shares of the Fa classes'))}
+      />
       <p className="heredity__verdict">
         {parent === 'male'
           ? Lz(

@@ -1,6 +1,7 @@
 import { useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { StageSkeleton } from '@/app/sim/StageSkeleton';
@@ -34,7 +35,8 @@ export default function StringTension3DView() {
       lesson="stringTension"
       className={place ? 'phys3d phys3d--place' : 'phys3d'}
       scene={{
-        build: (kit: SceneKit) => buildTensionScene(kit, { h, place, locale }),
+        build: (kit: SceneKit) =>
+          buildTensionScene(kit, { h, place, locale, read: () => sim.renderState }),
         buildKey: JSON.stringify([h, locale, place !== null]),
         label: `${Lz(scene.title)} (3D): ${chips.join(', ')}`,
         time: scrub ?? simTime,

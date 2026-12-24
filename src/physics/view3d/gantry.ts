@@ -14,14 +14,11 @@ export function addGantry(
     /** Underside of the beam above the floor and clear width between the posts (m). */
     height: number;
     span: number;
-    /** Where the hooks are on the beam (x, m); each holds its cable at the underside. */
-    hooks: readonly number[];
     frame: THREE.Material;
-    steel: THREE.Material;
   },
 ): void {
   const { beam, post } = GANTRY;
-  const { height, span, frame, steel } = o;
+  const { height, span, frame } = o;
   const width = span + 2 * post;
   // An I-beam: two flanges and a web.
   for (const y of [0.01, beam - 0.01]) parts.box(frame, [width, 0.02, post], [0, height + y, 0]);
@@ -30,9 +27,14 @@ export function addGantry(
     parts.box(frame, [post, height, post], [x, height / 2, 0]);
     parts.box(frame, [post, 0.06, 1.2], [x, 0.03, 0]);
   }
-  for (const x of o.hooks) {
-    // Two cheeks hold the lower flange, a pin between them carries the cable.
-    for (const z of [-0.07, 0.07]) parts.box(steel, [0.08, 0.09, 0.012], [x, height + 0.005, z]);
-    parts.rod(steel, 0.012, 0.14, [x, height - 0.012, 0], [Math.PI / 2, 0, 0]);
-  }
+}
+
+/**
+ * A hook of the beam in the caller's own group, whose origin is on the underside of the beam: moving
+ * the group along x slides the hook. It holds its cable at that origin.
+ */
+export function addGantryHook(parts: Parts, steel: THREE.Material): void {
+  // Two cheeks hold the lower flange, a pin between them carries the cable.
+  for (const z of [-0.07, 0.07]) parts.box(steel, [0.08, 0.09, 0.012], [0, 0.005, z]);
+  parts.rod(steel, 0.012, 0.14, [0, -0.012, 0], [Math.PI / 2, 0, 0]);
 }

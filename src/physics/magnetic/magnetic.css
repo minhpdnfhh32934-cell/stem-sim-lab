@@ -23,7 +23,7 @@
 .magnetic-table caption {
   text-align: left;
   font-weight: 600;
-  padding-bottom: var(--space-1);
+  padding: var(--space-2) var(--space-3) var(--space-1);
 }
 .magnetic-table th,
 .magnetic-table td {

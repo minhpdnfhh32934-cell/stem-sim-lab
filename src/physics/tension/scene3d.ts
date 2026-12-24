@@ -1,18 +1,22 @@
 /**
  * The hanging lamp in a real workshop (#477; three.js on the 3D scene kit, 1 unit = 1 m): a lamp on
- * one or two cables under a steel beam. The knot stays at x = 0 and the hooks slide. Nothing moves in
- * a run; every change of a value builds the picture again.
+ * one or two cables under a steel beam. The knot and the lamp stay; a run slides the hooks towards
+ * each other and back (`move`, in place). Every change of a value builds the picture again.
  */
 import * as THREE from 'three';
+import type { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import type { Bio3DScene, SceneKit, Vec3 } from '@/biology/view3d/kit';
 import type { Locale } from '@/app/i18n/types';
 import { plain, sym } from '@/physics/common/symbols';
 import { fmtQty } from '@/physics/common/tex';
-import { addLine } from '@/physics/view3d/arrow';
+import { addMovingArrow } from '@/physics/view3d/arrow';
 import { addForceArrows } from '@/physics/view3d/forceArrows';
-import { GANTRY, addGantry } from '@/physics/view3d/gantry';
+import { GANTRY, addGantry, addGantryHook } from '@/physics/view3d/gantry';
+import { addMovingLine } from '@/physics/view3d/movingLine';
 import { enterPlace, type Place } from '@/physics/view3d/place';
 import { Parts } from '@/physics/view3d/props';
+import { labelRuns } from '@/ui/labelRuns';
+import { hangingNow } from './engine';
 import {
   HANG,
   LONGEST_ARROW,
@@ -27,6 +31,15 @@ import {
 /** Underside of the beam, and the clear width of the frame: 4 m of beam on each side of the knot. */
 export const BEAM_HEIGHT = 3;
 const SPAN = 2 * HANG.beam + 0.4;
+/** Pieces of the arc of an angle. */
+const ARC = 24;
+
+/** Writes a label's new text; only its last run changes, the one with the value. */
+function write(tag: CSS2DObject, text: string): void {
+  const run = tag.element.lastElementChild;
+  const last = labelRuns(text).at(-1)?.text ?? '';
+  if (run && run.textContent !== last) run.textContent = last;
+}
 
 export interface TensionScene extends Bio3DScene {
   state(): { knot: Vec3; hooks: Vec3[]; tips: Vec3[]; lampBottom: number };
@@ -34,7 +47,7 @@ export interface TensionScene extends Bio3DScene {
 
 export function buildTensionScene(
   kit: SceneKit,
-  o: { h: Hanging; place: Place | null; locale: Locale },
+  o: { h: Hanging; place: Place | null; locale: Locale; read: () => Float64Array | null },
 ): TensionScene {
   const { h, place, locale } = o;
   const { depth, left, right } = hangingLayout(h);
@@ -50,29 +63,12 @@ export function buildTensionScene(
   const frame = kit.solid(kit.color('--place-paint-yellow'), { roughness: 0.55, metalness: 0.15 });
   const ink = kit.solid(kit.color('--place-ink'), { roughness: 0.42, metalness: 0.35 });
   const knot: Vec3 = [0, BEAM_HEIGHT - depth, 0];
-  const hooks: Vec3[] = (h.two ? [left, right] : [0]).map((x) => [x, BEAM_HEIGHT, 0]);
+  const beside = depth > 0.9;
   const lampY = knot[1] - HANG.drop;
 
   const parts = new Parts(kit, kit.scene);
-  addGantry(parts, {
-    height: BEAM_HEIGHT,
-    span: SPAN,
-    hooks: hooks.map(([x]) => x),
-    frame,
-    steel,
-  });
-  const cable = (from: Vec3, to: Vec3, r: number) => {
-    const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
-    parts.rod(
-      ink,
-      r,
-      Math.hypot(dx, dy),
-      [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, 0],
-      [0, 0, Math.atan2(dy, dx) - Math.PI / 2],
-    );
-  };
-  for (const at of hooks) cable(knot, at, 0.006);
-  cable([0, lampY + 0.07, 0], knot, 0.004);
+  addGantry(parts, { height: BEAM_HEIGHT, span: SPAN, frame });
+  parts.rod(ink, 0.004, HANG.drop - 0.07, [0, (knot[1] + lampY + 0.07) / 2, 0]);
   parts.rod(ink, 0.03, 0.06, [0, lampY + 0.09, 0]);
   parts.done();
 
@@ -103,93 +99,131 @@ export function buildTensionScene(
   );
   bulb.position.set(0, lampY - 0.045, 0);
 
-  // Each angle is drawn at its hook, between the plumb line and the cable; its value on the
-  // outer side of it, where neither the forces nor the title of the stage are. With the knot close
-  // to the beam there is no room for it there: it is on the beam then.
-  const beside = depth > 0.9;
-  if (h.two)
-    for (const [side, x, a, symbol] of [
-      [-1, left, h.a1, 'α_1'],
-      [1, right, h.a2, 'α_2'],
-    ] as const) {
-      const r = Math.min(0.3, 0.8 * depth);
-      const from = (angle: number): Vec3 => [
-        x - side * r * Math.sin(angle),
-        BEAM_HEIGHT - r * Math.cos(angle),
-        0.02,
-      ];
-      addLine(
-        kit,
-        [[x, BEAM_HEIGHT, 0.02], ...Array.from({ length: 25 }, (_, i) => from((a * i) / 24))],
-        kit.color('--place-paint'),
-        `tension-angle${symbol.slice(1)}`,
-      );
-      const tag = kit.label(
-        `${symbol} = ${fmtQty(locale, a, 'deg')}`,
-        [x, BEAM_HEIGHT + (beside ? -0.16 : GANTRY.beam / 2), 0],
-        'value',
-      );
-      tag.name = `tension${symbol.slice(1)}-angle`;
-      tag.center.x = beside ? (side < 0 ? 1.1 : -0.1) : side < 0 ? -0.1 : 1.1;
-    }
-
-  // One scale. The weight acts on the lamp; the knot is pulled down by the lower cable, just as hard.
-  // Two vertical cables: neither of their tensions can be told, none is drawn.
+  // One scale for the whole run. The weight acts on the lamp; the knot is pulled down by the lower
+  // cable, just as hard. Two vertical cables: neither of their tensions can be told, none is drawn.
   const P = weight(h);
   const unknown = indeterminate(h);
-  const { T1, T2 } = unknown ? { T1: 0, T2: 0 } : tensions(h);
   const k = forceScale(h, LONGEST_ARROW);
   const orange = kit.color('--chart-4');
-  const pulls = (
-    unknown
-      ? []
-      : h.two
-        ? [
-            { name: 'tension-1', symbol: 'T_1', T: T1, x: -Math.sin(h.a1), y: Math.cos(h.a1) },
-            { name: 'tension-2', symbol: 'T_2', T: T2, x: Math.sin(h.a2), y: Math.cos(h.a2) },
-          ]
-        : [{ name: 'tension', symbol: 'T', T: T1, x: 0, y: 1 }]
-  ).map((pull) => ({ ...pull, force: [pull.T * pull.x, pull.T * pull.y] as const }));
   // On one cable the tension is drawn on the lamp, whose only other force is its weight.
-  const lampTop: Vec3 = [0, lampY + 0.12, 0];
-  const from = h.two ? knot : lampTop;
-  const tip = ([x, y]: readonly [number, number]): Vec3 => [from[0] + k * x, from[1] + k * y, 0];
+  const from: Vec3 = h.two ? knot : [0, lampY + 0.12, 0];
   const style = { scale: k, radius: 0.013, overlay: place !== null };
   addForceArrows(kit, { ...style, at: [0, lampY, 0] }, [
     { name: 'tension-weight', color: kit.color('--chart-3'), force: [0, -P] },
   ]);
-  addForceArrows(kit, { ...style, at: from }, [
-    ...(h.two ? [{ name: 'tension-3', color: orange, force: [0, -P] as const }] : []),
-    ...pulls.map(({ name, force }) => ({ name, color: orange, force })),
-  ]);
-  const [first, second] = pulls;
-  if (first && second && T1 > 0 && T2 > 0)
-    addLine(
-      kit,
-      [tip(first.force), tip([0, P]), tip(second.force)],
-      kit.color('--chart-1'),
-      'tension-parallelogram',
-    );
-  // T₁ stands to the left of its tip and T₂ to the right, below a flat cable; P beside the lamp.
-  const value = (symbol: string, F: number, at: Vec3, isLeft: boolean, flat = 0) => {
+  if (h.two)
+    addForceArrows(kit, { ...style, at: knot }, [
+      { name: 'tension-3', color: orange, force: [0, -P] },
+    ]);
+  const value = (symbol: string, F: number, at: Vec3, isLeft: boolean) => {
     const tag = kit.label(`${symbol} = ${fmtQty(locale, F, 'N', 4)}`, at, 'strong');
     tag.name = `tension-value-${symbol}`;
-    tag.center.set(isLeft ? 1.1 : -0.1, 0.5 - 0.4 * flat);
+    tag.center.x = isLeft ? 1.1 : -0.1;
+    return tag;
   };
-  for (const [i, pull] of pulls.entries())
-    value(
-      pull.symbol,
-      pull.T,
-      tip(pull.force),
-      h.two && i === 0,
-      pull.T > 0 ? Math.abs(pull.x) : 0,
-    );
   // T₃ on the side of the larger tension, whose own value stands farther from the knot; P across.
-  const t3Left = T1 > T2;
+  const t3Left = h.a2 > h.a1;
   if (h.two) value('T_3', P, [0, knot[1] - 0.45, 0], t3Left);
   const pLeft = h.two && !t3Left;
   const lampEdge = (pLeft ? -HANG.lamp : HANG.lamp) / 2;
   value(plain(sym(locale).weight), P, [lampEdge, lampY - 0.05, 0], pLeft);
+
+  // What a run moves: each cable with its hook, its angle and its pull.
+  const cables = (h.two ? ([-1, 1] as const) : ([0] as const)).map((side) => {
+    const n = side < 0 ? '1' : '2';
+    const hook = new THREE.Group();
+    hook.position.y = BEAM_HEIGHT;
+    kit.scene.add(hook);
+    const hookParts = new Parts(kit, hook);
+    addGantryHook(hookParts, steel);
+    hookParts.done();
+    const cable = kit.mesh(kit.cylinder(24), ink);
+    cable.castShadow = cable.receiveShadow = true;
+    const symbol = side === 0 ? 'T' : `T_${n}`;
+    const angle =
+      side === 0
+        ? null
+        : {
+            arc: addMovingLine(kit, ARC + 2, kit.color('--place-paint'), {
+              name: `tension-angle_${n}`,
+            }),
+            tag: kit.label(
+              `α_${n} = `,
+              [0, BEAM_HEIGHT + (beside ? -0.16 : GANTRY.beam / 2), 0],
+              'value',
+            ),
+          };
+    if (angle) angle.tag.name = `tension_${n}-angle`;
+    const pull = unknown
+      ? null
+      : {
+          arrow: addMovingArrow(kit, {
+            radius: style.radius,
+            color: orange,
+            name: side === 0 ? 'tension' : `tension-${n}`,
+            overlay: style.overlay,
+          }),
+          tag: value(symbol, 0, from, side < 0),
+        };
+    return { side, n, symbol, hook, cable, angle, pull, tip: [...from] as Vec3 };
+  });
+  const parallelogram =
+    h.two && h.a1 > 0 && h.a2 > 0
+      ? addMovingLine(kit, 3, kit.color('--chart-1'), { name: 'tension-parallelogram' })
+      : null;
+
+  const r = Math.min(0.3, 0.8 * depth);
+  let shown: Hanging | null = null;
+  const move = () => {
+    const now = hangingNow(o.read(), h);
+    if (shown && now.a1 === shown.a1 && now.a2 === shown.a2) return;
+    shown = now;
+    const { left, right } = hangingLayout(h, now);
+    const { T1, T2 } = unknown ? { T1: 0, T2: 0 } : tensions(now);
+    for (const { side, n, symbol, hook, cable, angle, pull, tip } of cables) {
+      const x = side < 0 ? left : right;
+      const a = side === 0 ? 0 : side < 0 ? now.a1 : now.a2;
+      const T = side > 0 ? T2 : T1;
+      hook.position.x = x;
+      cable.scale.set(0.006, Math.hypot(x, depth), 0.006);
+      cable.position.set(x / 2, BEAM_HEIGHT - depth / 2, 0);
+      cable.rotation.z = -Math.atan2(x, depth);
+      if (angle) {
+        // Between the plumb line and the cable; its value on the outer side of it, where neither
+        // the forces nor the title of the stage are. With the knot close to the beam there is no
+        // room for it there: it is on the beam then, inwards while the hook is far out.
+        angle.arc.set(0, x, BEAM_HEIGHT, 0.02);
+        for (let i = 0; i <= ARC; i++) {
+          const at = (a * i) / ARC;
+          angle.arc.set(i + 1, x - side * r * Math.sin(at), BEAM_HEIGHT - r * Math.cos(at), 0.02);
+        }
+        angle.arc.commit();
+        angle.tag.position.x = x;
+        const outwards = beside || Math.abs(x) < 1.5;
+        angle.tag.center.x = (outwards ? side < 0 : side > 0) ? 1.1 : -0.1;
+        write(angle.tag, `α_${n} = ${fmtQty(locale, a, 'deg')}`);
+      }
+      if (!pull) continue;
+      const [dx, dy] = [k * T * side * Math.sin(a), k * T * Math.cos(a)];
+      pull.arrow.set(from[0], from[1], 0, dx, dy, 0);
+      tip[0] = from[0] + dx;
+      tip[1] = from[1] + dy;
+      // T₁ stands to the left of its tip and T₂ to the right, below a flat cable; never on the beam,
+      // where the angles may be written (a value is about 0.33 m tall in the picture).
+      const above = 0.5 - 0.4 * (T > 0 ? Math.sin(a) : 0);
+      pull.tag.center.y = above;
+      pull.tag.position.set(tip[0], Math.min(tip[1], BEAM_HEIGHT - 0.33 * above - 0.04), 0);
+      write(pull.tag, `${symbol} = ${fmtQty(locale, T, 'N', 4)}`);
+    }
+    const [first, second] = cables;
+    if (parallelogram && first && second) {
+      parallelogram.set(0, ...first.tip);
+      parallelogram.set(1, from[0], from[1] + k * P, 0);
+      parallelogram.set(2, ...second.tip);
+      parallelogram.commit();
+    }
+  };
+  move();
 
   // Down to the tip of the weight of the lowest lamp: the empty floor only made the lamp small.
   const [low, high] = [
@@ -199,12 +233,6 @@ export function buildTensionScene(
   const points: Vec3[] = [];
   for (const x of [-half, half])
     for (const y of [low, high]) for (const z of [-0.1, 0.1]) points.push([x, y, z]);
-  const state = {
-    knot,
-    hooks,
-    tips: pulls.map(({ force }) => tip(force)),
-    lampBottom: lampY - 0.08,
-  };
   return {
     kit,
     bounds: {
@@ -215,6 +243,13 @@ export function buildTensionScene(
       labelInsets: { top: 48, right: 0, bottom: 0, left: 0 },
       fitMargin: 1,
     },
-    state: () => state,
+    setTime: move,
+    tick: move,
+    state: () => ({
+      knot,
+      hooks: cables.map(({ hook }): Vec3 => [hook.position.x, BEAM_HEIGHT, 0]),
+      tips: cables.flatMap(({ pull, tip }) => (pull ? [[...tip] as Vec3] : [])),
+      lampBottom: lampY - 0.08,
+    }),
   };
 }

@@ -59,16 +59,14 @@ export default function Timing3DView() {
     setPeople((last) => ({ buildKey, drawn, changes: last.changes + 1 }));
   };
   const rulerCaptionParts = rulerPlaceCaptionParts({ people: peopleDrawn });
+  const timed = t >= fallTime(s, g);
   const chips = gate
     ? [
         `s = ${fmtQty(locale, s, 'm', 3)}`,
         // While the body falls only the timer in the scene counts: this text is redrawn less often.
-        ...(t >= fallTime(s, g)
-          ? [
-              `t′ = ${fmtReading(locale, timerReading(t, s, g, tau), tau)}`,
-              `g′ = 2s/t′² = ${fmtQty(locale, measure(s, g, tau).gRead, 'm/s^2')}`,
-            ]
-          : []),
+        // Its place is kept from the start, or the picture would shrink when the results come.
+        `t′ = ${timed ? fmtReading(locale, timerReading(t, s, g, tau), tau) : '—'}`,
+        `g′ = 2s/t′² = ${timed ? fmtQty(locale, measure(s, g, tau).gRead, 'm/s^2') : '—'}`,
       ]
     : [`d = ${fmtQty(locale, d, 'cm', 3)}`];
   return (

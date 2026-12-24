@@ -81,7 +81,7 @@ function buildCartCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
     });
   } else fallbackGround(kit, xMin, xMax);
 
-  const distanceMarks = addCourse(kit, length, o.formatDistance);
+  const distanceMarks = addCourse(kit, length, o.formatDistance, cargo ? 0.6 : undefined);
   const trolley = makeTrolley(kit, {
     name: cargo ? 'cargo-cart' : 'coasting-cart',
     place: o.place,

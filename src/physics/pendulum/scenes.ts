@@ -490,6 +490,7 @@ export const simplePendulum: PhysicsScene = {
       kind: 'number',
       dim: DIM.frequency,
       unit: 'Hz',
+      unitText: 's⁻¹',
       min: 0,
       max: 2,
       step: 0.01,

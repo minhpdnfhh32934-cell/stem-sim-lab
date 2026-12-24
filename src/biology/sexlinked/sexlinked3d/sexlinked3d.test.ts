@@ -44,7 +44,7 @@ describe('sex-linked cross 3D', () => {
     const tags = new Map<string, { x: number; y: number }[]>();
     sc.kit.scene.traverse((o) => {
       if (!(o instanceof CSS2DObject)) return;
-      const text = o.element.textContent ?? '';
+      const text = o.element.textContent;
       tags.set(text, [...(tags.get(text) ?? []), { x: o.position.x, y: o.position.y }]);
     });
     const names = [...tags].filter(([t]) => t.includes('1/4')).flatMap(([, at]) => at);

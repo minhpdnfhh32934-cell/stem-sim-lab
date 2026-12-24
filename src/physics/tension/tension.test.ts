@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { checkMisses, sliderEnds, sliderSweep } from '../testing';
-import { TS, TensionEngine } from './engine';
+import { TensionEngine, hangingNow } from './engine';
 import {
+  CLOSE_SECONDS,
   HANG,
   angleOfHook,
   forceScale,
@@ -67,17 +68,90 @@ describe('weight and string tension (VL10 Bài 17)', () => {
     expect(s.steps.at(-1)?.text.vi).toMatch(/không cho biết mỗi dây/);
   });
 
-  it('the engine holds the tensions still (a static scene)', () => {
+  it('one string: the engine holds the tension still in a short run', () => {
+    const e = new TensionEngine();
+    const p = { ...base, strings: 1 };
+    e.reset(p);
+    const s = new Float64Array(e.stateSize);
+    e.readState(s);
+    const start = Array.from(s);
+    expect(start.slice(0, 3)).toEqual([weight(hanging(p)), 0, weight(hanging(p))]);
+    while (!e.finished()) {
+      e.step();
+      e.readState(s);
+      expect(Array.from(s)).toEqual(start);
+    }
+    expect(e.time()).toBeCloseTo(5, 9);
+  });
+
+  it('two strings: a run closes them to a quarter of their angles and back, balanced all along', () => {
+    for (const [a1, a2] of [
+      [30, 60],
+      [85, 85],
+      [0, 85],
+      [85, 10],
+    ] as const) {
+      const p = { ...base, a1: a1 * D, a2: a2 * D };
+      const e = new TensionEngine();
+      e.reset(p);
+      const s = new Float64Array(e.stateSize);
+      e.readState(s);
+      const start = Array.from(s);
+      const { T1, T2 } = tensions(hanging(p));
+      expect(start).toEqual([T1, T2, weight(hanging(p)), a1 * D, a2 * D]);
+      const P = weight(hanging(p));
+      const k = forceScale(hanging(p), 0.42);
+      // Share of the learner's angles at 0, 2.5, 5, 7.5 and 10 s.
+      const shares = new Map([
+        [0, 1],
+        [150, 0.625],
+        [300, 0.25],
+        [450, 0.625],
+        [600, 1],
+      ]);
+      for (let n = 0; n <= 600; n++) {
+        if (n > 0) e.step();
+        e.readState(s);
+        const [t1 = NaN, t2 = NaN, , b1 = NaN, b2 = NaN] = s;
+        const share = shares.get(n);
+        if (share !== undefined) {
+          expect(b1).toBeCloseTo(share * a1 * D, 12);
+          expect(b2).toBeCloseTo(share * a2 * D, 12);
+        }
+        // The two component equations at the angles of this moment.
+        expect(t2 * Math.sin(b2) - t1 * Math.sin(b1)).toBeCloseTo(0, 9);
+        expect(t1 * Math.cos(b1) + t2 * Math.cos(b2)).toBeCloseTo(P, 9);
+        // Largest at the learner's angles, so the frame and the scale of the arrows hold.
+        expect(Math.max(t1 - T1, t2 - T2)).toBeLessThan(1e-9);
+        const at = hangingLayout(hanging(p), hangingNow(s, hanging(p)));
+        const own = hangingLayout(hanging(p));
+        expect(at.depth).toBe(own.depth);
+        expect(at.left).toBeGreaterThanOrEqual(own.left);
+        expect(at.right).toBeLessThanOrEqual(own.right);
+        expect(k * t1).toBeLessThan(Math.hypot(at.depth, at.left));
+        expect(k * t2).toBeLessThan(Math.hypot(at.depth, at.right));
+        expect(e.finished()).toBe(n === 600);
+      }
+      expect(e.time()).toBe(CLOSE_SECONDS);
+      expect(Array.from(s)).toEqual(start);
+    }
+  });
+
+  it('draws and lists the hooks of the moment, and the learner’s own while there is no state', () => {
     const e = new TensionEngine();
     e.reset(base);
     const s = new Float64Array(e.stateSize);
-    const { T1, T2 } = tensions(hanging(base));
-    for (let i = 0; i < 100; i++) {
-      e.step();
-      e.readState(s);
-      expect(s[TS.T1]).toBe(T1);
-      expect(s[TS.T2]).toBe(T2);
-    }
+    e.writeState(s, CLOSE_SECONDS / 2);
+    e.readState(s);
+    const right = stringTension.bodies.find((b) => b.id === 'hook-right');
+    expect(right?.position(s, base).x).toBeCloseTo(
+      hangingLayout(hanging(base)).depth * Math.tan(15 * D),
+      12,
+    );
+    const angle = right?.properties?.(s, base).find((q) => q.symbol === '\\alpha_2');
+    expect(angle?.value).toBeCloseTo(15 * D, 12);
+    for (const none of [new Float64Array(5), new Float64Array(3), new Float64Array(0)])
+      expect(right?.position(none, base).x).toBe(hangingLayout(hanging(base)).right);
   });
 
   it('the "equal tensions" challenge: symmetric angles give a ratio of 1', () => {

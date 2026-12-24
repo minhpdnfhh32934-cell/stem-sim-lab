@@ -499,7 +499,9 @@ function addTruck(
       weightArrow.set(x, y, z, 0, down, 0);
       normalArrow.set(x, y, z, nx, ny, 0);
       frictionArrow.set(ex, ey, z, fx, fy, 0);
-      moveLabel(weightLabel, weightArrow.group.visible, x, y, z, 0, down, 0);
+      // Beside its arrow: under the tip it would leave the picture when the crate is at the tail.
+      weightLabel.visible = weightArrow.group.visible;
+      weightLabel.position.set(x + 0.2, y + 0.85 * down, z);
       moveLabel(normalLabel, normalArrow.group.visible, x, y, z, nx, ny, 0);
       // Past its arrow and above it: the arrow is short, a name at its tip would hide it.
       frictionLabel.visible = frictionArrow.group.visible;

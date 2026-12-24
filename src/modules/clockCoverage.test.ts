@@ -63,7 +63,6 @@ const WAITING = new Set<string>([
   'ionicBond',
   'covalentBond',
   'intermolecularForces',
-  'emWave',
   'esterLipid',
   'amine',
   'aminoAcidPeptide',

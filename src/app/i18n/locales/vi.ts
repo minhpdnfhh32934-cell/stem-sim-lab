@@ -22,9 +22,9 @@ const vi = {
       kiteBalance:
         'Gió thổi đều từ trái sang phải; diều đứng yên. Diều dài 1 m, dây 3,5 m, đuôi 1,6 m, vẽ đúng tỉ lệ. Kim của cân lò xo chỉ lực căng dây. Mũi tên mảnh R là toàn bộ lực của gió: lực nâng FL và lực cản FD là hai phần của nó.',
       ringMeters:
-        'Bảng thép đứng trên bàn, vòng nằm ở mốc O, dây cao su kéo xuống; mọi thứ vẽ đúng tỉ lệ. Mũi tên dài 8 cm cho mỗi niuton. r₁, r₂ và r là số chỉ của các lực kế, thang đo trên hình chỉ kẻ vạch cho từng niuton. R′ là đường chéo của hình bình hành dựng từ r₁ và r₂. Lực của dây cao su không vẽ thành mũi tên.',
+        'Bảng thép đứng trên bàn, vòng nằm ở mốc O, dây cao su kéo xuống; mọi thứ vẽ đúng tỉ lệ. Mũi tên dài 8 cm cho mỗi niuton. r₁, r₂ và r là số chỉ của các lực kế, thang đo trên hình chỉ kẻ vạch cho từng niuton. R′ là đường chéo của hình bình hành dựng từ r₁ và r₂. Lực của dây cao su không vẽ thành mũi tên. Khi chạy với hai lực kế, chúng khép dần tới 15° rồi trở về góc bạn đặt; vòng vẫn ở O.',
       stringTension:
-        'Đèn đứng yên dưới dầm thép cao 3 m; các góc vẽ đúng. Đề không cho chiều dài dây: hình tự chọn để móc luôn nằm trên dầm. Đèn vẽ cùng một cỡ với mọi khối lượng. Mũi tên P là trọng lực của đèn. Với hai dây, T₁, T₂ và T₃ là lực các dây kéo nút, T₃ của dây dưới lớn bằng P; với một dây, T là lực dây kéo đèn. Các mũi tên cùng một tỉ lệ; tỉ lệ này đổi khi đổi thông số. Dây có lực căng 0 N vẫn được vẽ thẳng.',
+        'Đèn đứng yên dưới dầm thép cao 3 m; các góc vẽ đúng. Đề không cho chiều dài dây: hình tự chọn để móc luôn nằm trên dầm. Đèn vẽ cùng một cỡ với mọi khối lượng. Mũi tên P là trọng lực của đèn. Với hai dây, T₁, T₂ và T₃ là lực các dây kéo nút, T₃ của dây dưới lớn bằng P; với một dây, T là lực dây kéo đèn. Các mũi tên cùng một tỉ lệ; tỉ lệ này đổi khi đổi thông số. Dây có lực căng 0 N vẫn được vẽ thẳng. Khi chạy với hai dây, hai móc trượt lại gần nhau rồi trở về góc bạn đặt; dây dài ngắn theo để đèn giữ nguyên độ cao.',
       shotPut: 'Minh họa: tạ, vòng ném, khu vực ném và vạch đất · Nền: ảnh chụp thật',
       bagSlide: 'Túi vải dài 0,22 m; sân và vạch được vẽ theo mét.',
       goAndReturn:

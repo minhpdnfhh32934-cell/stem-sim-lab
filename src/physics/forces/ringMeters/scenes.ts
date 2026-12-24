@@ -16,7 +16,7 @@ import type {
   PhysicsScene,
   Solution,
 } from '@/physics/types';
-import { FC } from '@/physics/forces/engine';
+import { ringNow } from './engine';
 import {
   angleOfHandle,
   meterDirection,
@@ -25,8 +25,8 @@ import {
   meterLine,
   readingDecimals,
   readings,
-  ringForceParams,
   ringInput,
+  type RingMeters,
 } from './model';
 import { drawRingMeters } from './draw';
 import { RING_ANGLE, RING_METER, RING_METERS_DEFAULTS } from './variants';
@@ -38,30 +38,31 @@ const RingMeters3DView = lazy(() => import('./View3D'));
 function handle(side: -1 | 1): BodyDef {
   const n = side < 0 ? 1 : 2;
   const key = side < 0 ? 'a1' : 'a2';
-  const force = (p: Params) => {
-    const { F1, F2 } = meterForces(ringInput(p));
+  const force = (q: RingMeters) => {
+    const { F1, F2 } = meterForces(q);
     return side < 0 ? F1 : F2;
   };
   return {
     id: `meter${String(n)}`,
     label: L(`Lực kế ${String(n)}`, `Force meter ${String(n)}`),
-    position: (_state, p) => {
-      const [x, y] = meterDirection(side, ringInput(p)[key]);
-      const { foot } = meterLine(force(p));
+    position: (state, p) => {
+      const q = ringNow(state, ringInput(p));
+      const [x, y] = meterDirection(side, q[key]);
+      const { foot } = meterLine(force(q));
       return { x: foot * x, y: foot * y };
     },
     radius: () => 0.07,
     draggable: true,
     dragTo: (x, y) => ({ [key]: angleOfHandle(side, x, y) }),
     active: (p) => ringInput(p).two,
-    properties: (_state, p) => {
-      const q = ringInput(p);
+    properties: (state, p) => {
+      const q = ringNow(state, ringInput(p));
       const read = readings(q);
       return [
         {
           label: L('Lực kéo vòng (tính)', 'Pull on the ring (worked out)'),
           symbol: `F_${String(n)}`,
-          value: force(p),
+          value: force(q),
           unit: 'N',
         },
         {
@@ -87,8 +88,8 @@ const ring: BodyDef = {
   position: () => ({ x: 0, y: 0 }),
   radius: () => 0.04,
   draggable: false,
-  properties: (_state, p) => {
-    const q = ringInput(p);
+  properties: (state, p) => {
+    const q = ringNow(state, ringInput(p));
     const { R, r } = readings(q);
     return [
       {
@@ -271,6 +272,15 @@ function card(p: Params): ScienceCardData {
         `Lực kéo của dây cao su, các góc, độ chia, giới hạn đo ${String(RING_METER.range)} N và lò xo ${String(RING_METER.stiffness)} N/m của lực kế là giá trị minh họa, đang chờ giáo viên duyệt.`,
         `The pull of the cord, the angles, the divisions, the ${String(RING_METER.range)} N range and the ${String(RING_METER.stiffness)} N/m spring of the meters are illustrative values, pending teacher review.`,
       ),
+      ringInput(p).two
+        ? L(
+            `Khi chạy, hai lực kế khép dần tới góc ${String(RING_ANGLE.min)}° rồi mở ra về đúng góc bạn đặt, đủ chậm để vòng luôn cân bằng ở O. Đây là cách khảo sát, không phải bài toán chuyển động.`,
+            `In a run the two meters swing in to ${String(RING_ANGLE.min)}° and out again to the angles you set, slowly enough for the ring to balance on O at every moment. This is a way to explore, not a problem about motion.`,
+          )
+        : L(
+            'Một lực kế: khi chạy không có gì thay đổi, vòng đứng yên ở O.',
+            'One meter: nothing changes in a run, the ring rests on O.',
+          ),
     ],
     validity: L(
       'Các dây cùng nằm trong mặt phẳng của bảng và vòng đứng yên ở O. Chỉ là phần hai lực đồng quy của bài thực hành, chưa có phần hai lực song song.',
@@ -282,8 +292,8 @@ function card(p: Params): ScienceCardData {
       `The pulls of the meters agree with solving the balance along two axes; the resultant agrees with adding components (largest deviation ${formatDeviation('en', deviation)}).`,
     ),
     method: L(
-      'Quy tắc sin trong tam giác lực, kiểm lại bằng quy tắc Cramer cho hai phương trình chiếu. Vòng đứng yên, không có chuyển động.',
-      'Sine rule in the triangle of forces, checked with Cramer’s rule on the two component equations. The ring is at rest: no motion.',
+      'Quy tắc sin trong tam giác lực, kiểm lại bằng quy tắc Cramer cho hai phương trình chiếu. Khi chạy với hai lực kế, app tính lại các lực và số chỉ theo góc của từng thời điểm; lời giải dùng góc bạn đặt.',
+      'Sine rule in the triangle of forces, checked with Cramer’s rule on the two component equations. In a run with two meters the app works out the forces and the readings again for the angles of every moment; the solution uses the angles you set.',
     ),
     sources: [PRACTICAL, sgk10(13), SRC.halliday],
     userIntervened: false,
@@ -334,7 +344,7 @@ const readingSeries = (
 ): GraphDef['series'][number] => ({
   id,
   label,
-  value: (_state, p) => readings(ringInput(p))[id],
+  value: (state, p) => readings(ringNow(state, ringInput(p)))[id],
   when: (p) => ringInput(p).two === two,
 });
 
@@ -347,18 +357,6 @@ const graphs: GraphDef[] = [
       readingSeries('r1', L('Lực kế 1', 'Meter 1'), true),
       readingSeries('r2', L('Lực kế 2', 'Meter 2'), true),
       readingSeries('r', L('Một lực kế', 'Single meter'), false),
-    ],
-  },
-  {
-    id: 'speed',
-    title: L('Tốc độ của vòng theo thời gian', 'Speed of the ring over time'),
-    yLabel: L('Tốc độ (m/s)', 'Speed (m/s)'),
-    series: [
-      {
-        id: 'v',
-        label: L('Vòng', 'Ring'),
-        value: (state) => Math.hypot(state[FC.vx] ?? 0, state[FC.vy] ?? 0),
-      },
     ],
   },
 ];
@@ -382,9 +380,7 @@ export const ringMeters: PhysicsScene = {
   id: 'ringMeters',
   title: TITLE,
   required: [],
-  engineId: 'phys.forces',
-  engineParams: (p) => ringForceParams(ringInput(p)),
-  exactState: () => new Float64Array(4),
+  engineId: 'phys.ringMeters',
   usesGravity: false,
   params: [
     {

@@ -2,7 +2,7 @@
  * The 3D scene of "Sóng điện từ" (three.js, on the biology scene kit): the direction of travel
  * along +x, E⃗ (--chart-4) in the vertical plane and B⃗ (--chart-1) in the horizontal plane as
  * curves with field sticks (`emwave3d`), and a bracket of one wavelength, crest to crest, labelled
- * with the lesson's λ. `tick` moves the wave and its labels (illustration, slowed down) without
+ * with the lesson's λ. `setTime` (in periods T) moves the wave and its labels without
  * allocating.
  */
 import * as THREE from 'three';
@@ -75,10 +75,9 @@ export function buildEmScene(kit: SceneKit, o: { texts: EmTexts }): EmScene {
   const sc = new THREE.Vector3();
   const qE = new THREE.Quaternion();
   const qB = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
-  let time = 0;
   let phase = 0;
-  const place = () => {
-    phase = phaseAt(time);
+  const place = (t: number) => {
+    phase = phaseAt(t);
     const crest = xAt(crestAt(phase));
     eName.position.x = crest - 0.45;
     bName.position.x = crest;
@@ -109,7 +108,7 @@ export function buildEmScene(kit: SceneKit, o: { texts: EmTexts }): EmScene {
       c.sticks.instanceMatrix.needsUpdate = true;
     }
   };
-  place();
+  place(0);
 
   return {
     kit,
@@ -124,10 +123,7 @@ export function buildEmScene(kit: SceneKit, o: { texts: EmTexts }): EmScene {
         ]),
       ),
     },
-    tick: (dt) => {
-      time += dt;
-      place();
-    },
+    setTime: place,
     state: () => {
       const pos = E.line.geometry.getAttribute('position') as THREE.BufferAttribute;
       const posB = B.line.geometry.getAttribute('position') as THREE.BufferAttribute;

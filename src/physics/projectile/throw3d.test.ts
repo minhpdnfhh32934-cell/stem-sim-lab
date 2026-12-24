@@ -24,13 +24,9 @@ import {
 } from './drawing';
 import { PS } from './engine';
 import { PATH_SEGMENTS, throw3d, visibleDistanceMarks } from './projectile3d';
-import {
-  buildThrowScene,
-  OBLIQUE_PLACE_VIEW_DIR,
-  OBLIQUE_PLACE_YAW,
-  SHOT_PUT_DISTANCE_LABEL_LIMIT,
-} from './scene3d';
+import { buildThrowScene, SHOT_PUT_DISTANCE_LABEL_LIMIT } from './scene3d';
 import { basketRun } from './basketPhysics';
+import { LOOK } from '../view3d/place';
 import { throwPlaceCaptionParts } from '../view3d/placeCaptions';
 import {
   DELIVERY_DRONE_WIDTH,
@@ -82,12 +78,6 @@ function projectedPixelSize(
 }
 
 type ScreenBox = { left: number; top: number; right: number; bottom: number };
-
-function obliquePlacePoint([x, y, z]: [number, number, number]): [number, number, number] {
-  const sin = Math.sin(OBLIQUE_PLACE_YAW);
-  const cos = Math.cos(OBLIQUE_PLACE_YAW);
-  return [cos * x + sin * z, y, -sin * x + cos * z];
-}
 
 function projectedScreenBox(
   object: THREE.Object3D,
@@ -182,7 +172,6 @@ function expectThrowLabelsAndLandingInFreeArea(
   scene: ReturnType<typeof buildThrowScene>,
   camera: THREE.Camera,
   range: number,
-  turned = false,
 ): void {
   for (const name of ['throw-label-L', 'throw-label-a', 'throw-label-v', 'throw-label-H']) {
     const label = scene.kit.scene.getObjectByName(name);
@@ -190,18 +179,7 @@ function expectThrowLabelsAndLandingInFreeArea(
     if (label) expectInFreeArea(projectedLabelBox(label, camera, 808, 425), name);
   }
   const landing: [number, number, number] = [range, 0, 0];
-  const obliqueGroup = scene.kit.scene.getObjectByName('oblique-field-throw');
-  expect(!!obliqueGroup).toBe(turned);
-  const actualLanding = new THREE.Vector3(...landing);
-  if (obliqueGroup) {
-    obliqueGroup.updateWorldMatrix(true, false);
-    obliqueGroup.localToWorld(actualLanding);
-  }
-  const expectedLanding = turned ? obliquePlacePoint(landing) : landing;
-  expect(expectedLanding[0]).toBeCloseTo(actualLanding.x, 9);
-  expect(expectedLanding[1]).toBeCloseTo(actualLanding.y, 9);
-  expect(expectedLanding[2]).toBeCloseTo(actualLanding.z, 9);
-  expectInFreeArea(projectedPointBox(expectedLanding, camera), 'landing point');
+  expectInFreeArea(projectedPointBox(landing, camera), 'landing point');
 }
 
 function overlaps(a: ScreenBox, b: ScreenBox): boolean {
@@ -230,29 +208,30 @@ describe('throw 3D (pure)', () => {
     });
     const frame = placeFrameMetrics(
       scene.bounds,
-      OBLIQUE_PLACE_VIEW_DIR,
+      [0, 0, 1],
       PLACE_VIEW_INSETS,
       THROW_STAGE_VIEWPORT,
     );
     const path = throw3d(inp).path.map(([x, y]) =>
-      new THREE.Vector3(...obliquePlacePoint([x, y, 0])).project(frame.camera),
+      new THREE.Vector3(x, y, 0).project(frame.camera),
     );
     const pathLeft = Math.min(...path.map((point) => point.x));
     const pathRight = Math.max(...path.map((point) => point.x));
     expect(frame.fits).toBe(true);
     expect(((pathRight - pathLeft) / 2) * THROW_STAGE_VIEWPORT.width).toBeGreaterThanOrEqual(404);
-    expectThrowLabelsAndLandingInFreeArea(scene, frame.camera, projectile(inp).range, true);
-    expect(
-      placeLabelOverlaps(scene, OBLIQUE_PLACE_VIEW_DIR, THROW_STAGE_VIEWPORT, PLACE_VIEW_INSETS),
-    ).toEqual([]);
+    expectThrowLabelsAndLandingInFreeArea(scene, frame.camera, projectile(inp).range);
+    expect(placeLabelOverlaps(scene, [0, 0, 1], THROW_STAGE_VIEWPORT, PLACE_VIEW_INSETS)).toEqual(
+      [],
+    );
     for (const point of path) {
       const x = ((point.x + 1) / 2) * THROW_STAGE_VIEWPORT.width;
       const y = ((1 - point.y) / 2) * THROW_STAGE_VIEWPORT.height;
       expectInFreeArea({ left: x - 6, right: x + 6, top: y - 6, bottom: y + 6 }, 'oblique path');
     }
     const photoU = (x: number) => {
-      const point = obliquePlacePoint([x, 0, 0]);
-      const ray = new THREE.Vector3(...point).sub(frame.camera.position);
+      const ray = new THREE.Vector3(x, 0, 0)
+        .sub(frame.camera.position)
+        .applyAxisAngle(new THREE.Vector3(0, 1, 0), LOOK.field);
       const u = Math.atan2(ray.z, ray.x) / (2 * Math.PI) + 0.5;
       return (u + 1) % 1;
     };

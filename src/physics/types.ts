@@ -26,6 +26,8 @@ export interface ParamDef {
   dim?: Dimension;
   /** Unit shown in the UI (value stored in SI). */
   unit?: string;
+  /** The unit as written beside the box, when it is not `unit`'s own name (a damping: s⁻¹, not Hz). */
+  unitText?: string;
   /** Slider range in display units. */
   min?: number;
   max?: number;

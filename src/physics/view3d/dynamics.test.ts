@@ -512,7 +512,7 @@ describe('Newton apparatus in real places', () => {
       const at = (name: string) =>
         (kit.scene.getObjectByName(name) as THREE.Object3D).getWorldPosition(new THREE.Vector3());
       const middle = crate.localToWorld(new THREE.Vector3(0, 0.3, 0));
-      expect(at('dump-weight-label').x).toBeCloseTo(middle.x, 6);
+      expect(at('dump-weight-label').x).toBeCloseTo(middle.x + 0.2, 6);
       expect(at('dump-weight-label').y).toBeLessThan(middle.y);
       expect(at('dump-normal-label').y).toBeGreaterThan(middle.y);
       expect(at('dump-protractor-label').x).toBeLessThan(DUMP_TRUCK_LAYOUT.cab.startX);

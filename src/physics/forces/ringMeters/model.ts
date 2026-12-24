@@ -4,15 +4,10 @@
  * O as origin, x to the right and y up; the cord pulls straight down.
  */
 import type { Params } from '@/physics/types';
+import { backAndForth } from '@/physics/tension/model';
 import { toDivision } from '@/physics/timing/model';
 import { forceSet, resultant, resultantByAngles } from '@/physics/forces/model';
-import {
-  RING_ANGLE,
-  RING_METER,
-  RING_METERS_DEFAULTS,
-  RING_RUN_LENGTH,
-  RING_SIZE,
-} from './variants';
+import { RING_ANGLE, RING_METER, RING_METERS_DEFAULTS, RING_SIZE } from './variants';
 
 export interface RingMeters {
   /** Both meters on the ring, or one in their place. */
@@ -35,6 +30,17 @@ export function ringInput(p: Params): RingMeters {
     Fc: p.Fc ?? d.Fc,
     div: p.div ?? d.div,
   };
+}
+
+/**
+ * The meters at time t of a run: both swing in to the smallest angle and out again, slowly enough
+ * for the ring to balance on O at every moment. One meter has nothing to swing.
+ */
+export function ringAt(q: RingMeters, t: number): RingMeters {
+  const least = (RING_ANGLE.min * Math.PI) / 180;
+  const inwards = 1 - backAndForth(t);
+  const swing = (a: number) => a - (a - least) * inwards;
+  return q.two ? { ...q, a1: swing(q.a1), a2: swing(q.a2) } : q;
 }
 
 /** Decimals a reading is written with: 0.05 N needs two. */
@@ -83,22 +89,6 @@ export function readings(q: RingMeters): RingReadings {
   // Only the round-off of readings that agree exactly.
   const difference = Math.abs(R - r) < 1e-12 ? 0 : R - r;
   return { r1, r2, r, x, y, R, difference, bound: 1.5 * q.div };
-}
-
-/** What the engine gets: the two meters and the cord, which cancel, so the ring stays on O. */
-export function ringForceParams(q: RingMeters): Params {
-  const { F1, F2 } = meterForces(q);
-  return {
-    count: 3,
-    F1,
-    F2,
-    F3: q.Fc,
-    a1: Math.PI / 2 + q.a1,
-    a2: Math.PI / 2 - q.a2,
-    a3: -Math.PI / 2,
-    m: 1,
-    tEnd: RING_RUN_LENGTH,
-  };
 }
 
 /**

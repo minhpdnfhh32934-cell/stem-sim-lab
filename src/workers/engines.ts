@@ -79,6 +79,11 @@ registerEngine('phys.forces', async () => {
   return () => new ForcesEngine();
 });
 
+registerEngine('phys.ringMeters', async () => {
+  const { RingMetersEngine } = await import('@/physics/forces/ringMeters/engine');
+  return () => new RingMetersEngine();
+});
+
 registerEngine('phys.tension', async () => {
   const { TensionEngine } = await import('@/physics/tension/engine');
   return () => new TensionEngine();

@@ -591,7 +591,7 @@ export function DecayBottom() {
             Lz(L('Lần thử này', 'This run')),
           ]}
           rows={Array.from({ length: HALF_LIVES + 1 }, (_, k) => [
-            `${k === 0 ? '0' : `${k === 1 ? '' : k}T = ${n(k * T)}`}`,
+            k === 0 ? '0' : `${k === 1 ? '' : k}T = ${n(k * T)}`,
             n(SAMPLE * remaining(k, 1), 1),
             run[(k * STEPS) / HALF_LIVES],
           ])}

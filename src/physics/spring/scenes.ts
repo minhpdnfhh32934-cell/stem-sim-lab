@@ -443,7 +443,7 @@ function solve(hooke: boolean) {
         id: 'gamma',
         label: L('Hệ số tắt dần γ', 'Damping rate γ'),
         value: g,
-        unit: 'Hz',
+        unit: '1/s',
       });
     }
     if (hooke && !q.vertical) {

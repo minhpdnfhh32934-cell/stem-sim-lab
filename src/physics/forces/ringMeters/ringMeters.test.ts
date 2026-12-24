@@ -5,9 +5,10 @@ import { CHALLENGES, answerValue, evaluate, startParams } from '@/learn/challeng
 import { POES, observe } from '@/learn/poe';
 import { fmtAnswer } from '@/physics/common/tex';
 import { compareCheck } from '@/physics/tolerance';
-import { forceSet, resultant } from '@/physics/forces/model';
 import { lessonOf, lessonSims } from '@/physics/registry';
 import type { Params } from '@/physics/types';
+import { CLOSE_SECONDS } from '@/physics/tension/model';
+import { RingMetersEngine, ringNow } from './engine';
 import { RING_METERS_CHALLENGE, RING_METERS_POE } from './learning';
 import {
   angleOfHandle,
@@ -15,11 +16,11 @@ import {
   meterForcesByComponents,
   meterLine,
   readings,
-  ringForceParams,
+  ringAt,
   ringInput,
 } from './model';
 import { ringMeters } from './scenes';
-import { RING_METER, RING_RUN_LENGTH } from './variants';
+import { RING_METER, RING_STILL_SECONDS } from './variants';
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
 const start = ringMeters.defaults;
@@ -73,8 +74,7 @@ describe('ringMeters', () => {
       if (
         !compareCheck(f.F1, check.F1).agrees ||
         !compareCheck(f.F2, check.F2).agrees ||
-        !compareCheck(r.R, Math.hypot(r.x, r.y)).agrees ||
-        !resultant(forceSet(ringForceParams(q))).balanced
+        !compareCheck(r.R, Math.hypot(r.x, r.y)).agrees
       )
         expect.fail(JSON.stringify(p));
     }
@@ -98,23 +98,90 @@ describe('ringMeters', () => {
     expect(text({ div: 0.05 })).toContain('r_1 = 2{,}95\\,\\text{N}');
   });
 
-  it('stays on O in the engine for the whole run, as the replay says', async () => {
+  it('one meter: nothing changes in its short run', async () => {
     const engine = await createEngine(ringMeters.engineId);
-    for (const p of [
-      start,
-      { ...start, a1: rad(15), a2: rad(15) },
-      { ...start, a1: rad(75), a2: rad(75), Fc: 5 },
-    ]) {
-      const run = ringMeters.engineParams?.(p) ?? p;
-      engine.reset(run);
-      const out = new Float64Array(engine.stateSize);
-      while (!(engine.finished?.() ?? false)) {
-        engine.step();
-        engine.readState(out);
-        expect([...out]).toEqual([...(ringMeters.exactState?.(run, engine.time()) ?? [])]);
-      }
-      expect(engine.time()).toBeCloseTo(RING_RUN_LENGTH, 6);
+    const p = { ...start, pull: 1 };
+    engine.reset(p);
+    const out = new Float64Array(engine.stateSize);
+    while (!(engine.finished?.() ?? false)) {
+      engine.step();
+      engine.readState(out);
+      expect(ringNow(out, ringInput(p))).toEqual(ringInput(p));
     }
+    expect(engine.time()).toBeCloseTo(RING_STILL_SECONDS, 6);
+  });
+
+  it('two meters: a run swings them in to 15° and back, the ring balanced on O all along', () => {
+    for (const [a1, a2, Fc] of [
+      [30, 45, 4],
+      [75, 75, 5],
+      [15, 75, 2],
+    ] as const) {
+      const p = { ...start, a1: rad(a1), a2: rad(a2), Fc };
+      const engine = new RingMetersEngine();
+      engine.reset(p);
+      const out = new Float64Array(engine.stateSize);
+      engine.readState(out);
+      expect(Array.from(out)).toEqual([rad(a1), rad(a2)]);
+      // Share of the way back to the learner's angles at 0, 2.5, 5, 7.5 and 10 s.
+      const shares = new Map([
+        [0, 1],
+        [150, 0.5],
+        [300, 0],
+        [450, 0.5],
+        [600, 1],
+      ]);
+      for (let n = 0; n <= 600; n++) {
+        if (n > 0) engine.step();
+        engine.readState(out);
+        const now = ringNow(out, ringInput(p));
+        const share = shares.get(n);
+        if (share !== undefined) {
+          expect(now.a1).toBeCloseTo(rad(15 + (a1 - 15) * share), 12);
+          expect(now.a2).toBeCloseTo(rad(15 + (a2 - 15) * share), 12);
+        }
+        // The balance along the two axes, at the angles of this moment.
+        const { F1, F2 } = meterForces(now);
+        expect(F2 * Math.sin(now.a2) - F1 * Math.sin(now.a1)).toBeCloseTo(0, 9);
+        expect(F1 * Math.cos(now.a1) + F2 * Math.cos(now.a2)).toBeCloseTo(Fc, 9);
+        expect(engine.finished()).toBe(n === 600);
+      }
+      expect(engine.time()).toBe(CLOSE_SECONDS);
+      expect(Array.from(out)).toEqual([rad(a1), rad(a2)]);
+    }
+  });
+
+  it('a run never needs more than the range the start was allowed with', () => {
+    for (let a1 = 15; a1 <= 75; a1 += 3)
+      for (let a2 = 15; a2 <= 75; a2 += 3) {
+        const q = at({ a1: rad(a1), a2: rad(a2), Fc: 1 });
+        const own = meterForces(q);
+        for (let t = 0; t <= 5; t += 0.25) {
+          const { F1, F2 } = meterForces(ringAt(q, t));
+          if (Math.max(F1, F2) > Math.max(own.F1, own.F2, q.Fc) + 1e-9)
+            expect.fail(`${String(a1)}° / ${String(a2)}° at ${String(t)} s`);
+        }
+      }
+  });
+
+  it('the stage, the Inspector and the graph read the angles of the moment', () => {
+    const engine = new RingMetersEngine();
+    engine.reset(start);
+    const out = new Float64Array(engine.stateSize);
+    engine.writeState(out, CLOSE_SECONDS / 2);
+    engine.readState(out);
+    const [left] = ringMeters.bodies;
+    const { x, y } = left?.position(out, start) ?? { x: 0, y: 0 };
+    expect(Math.atan2(-x, y)).toBeCloseTo(rad(15), 12);
+    // 4 N·sin 15°/sin 30° = 2.0706 N on both meters.
+    const read = left?.properties?.(out, start).map(({ value }) => value) ?? [];
+    expect(read[0]).toBeCloseTo(2.0706, 4);
+    expect(read[1]).toBe(2.1);
+    const series = ringMeters.graphs[0]?.series ?? [];
+    expect(series.slice(0, 2).map(({ value }) => value(out, start))).toEqual([2.1, 2.1]);
+    expect(series.slice(0, 2).map(({ value }) => value(new Float64Array(0), start))).toEqual([
+      2.9, 2.1,
+    ]);
   });
 
   it('is pulled round by the outer end of each meter, in whole degrees within the slider', () => {
@@ -125,10 +192,10 @@ describe('ringMeters', () => {
     ] as const)
       for (let deg = 15; deg <= 75; deg += 1) {
         const p = { ...start, [key]: rad(deg) };
-        const end = body?.position(new Float64Array(4), p) ?? { x: 0, y: 0 };
+        const end = body?.position(new Float64Array(2), p) ?? { x: 0, y: 0 };
         expect(body?.dragTo?.(end.x, end.y, p, {})).toEqual({ [key]: rad(deg) });
       }
-    expect(left?.position(new Float64Array(4), start).x).toBeLessThan(0);
+    expect(left?.position(new Float64Array(2), start).x).toBeLessThan(0);
     // Past the line of the cord, and below the board: the ends of the slider.
     expect(angleOfHandle(-1, 0.2, 0.5)).toBe(rad(15));
     expect(angleOfHandle(-1, -0.5, -0.4)).toBe(rad(75));

@@ -1,6 +1,7 @@
 import { useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { StageSkeleton } from '@/app/sim/StageSkeleton';
@@ -9,6 +10,7 @@ import type { SceneKit } from '@/biology/view3d/kit';
 import { fmtAnswer, fmtQty } from '@/physics/common/tex';
 import { EYE, usePlace } from '@/physics/view3d/place';
 import { Subscripted } from '@/ui/Subscripted';
+import { ringNow } from './engine';
 import { readingDecimals, readings, ringInput } from './model';
 import { buildRingMetersScene } from './scene3d';
 
@@ -27,7 +29,7 @@ export default function RingMeters3DView() {
   if (place === undefined) return <StageSkeleton />;
 
   const q = ringInput(params);
-  const { R, r } = readings(q);
+  const { R, r } = readings(ringNow(sim.renderState, q));
   const decimals = readingDecimals(q.div);
   // The two results the lesson compares stay in view with either setting of the board.
   const chips = [
@@ -42,7 +44,8 @@ export default function RingMeters3DView() {
       lesson="ringMeters"
       className={place ? 'phys3d phys3d--place' : 'phys3d'}
       scene={{
-        build: (kit: SceneKit) => buildRingMetersScene(kit, { q, place, locale }),
+        build: (kit: SceneKit) =>
+          buildRingMetersScene(kit, { q, place, locale, read: () => sim.renderState }),
         buildKey: JSON.stringify([q, locale, place !== null]),
         label: `${Lz(scene.title)} (3D): ${chips.join(', ')}`,
         time: scrub ?? simTime,

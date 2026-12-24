@@ -1287,6 +1287,9 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
   trong 1 ps với tốc độ √(v̄²).
 - **AUD-P11 · Drone thả hàng:** drone và kiện hàng vẽ to hơn thật, tấm đích 1 m × 1 m đúng tỉ lệ; có ghi trên hình.
 - **AUD-P12 · Họa âm:** nói “bậc cao nhất N” và “tổng các họa âm đến bậc N” (sóng vuông chỉ có họa âm bậc lẻ).
+- **AUD-P13 · Đèn treo và vòng lực kế khi chạy:** hai dây (hai lực kế) khép dần rồi mở ra về đúng góc người học đặt, đủ chậm để
+  luôn cân bằng; đèn giữ độ cao, dây dài ngắn theo. Đây là cách khảo sát, không phải bài toán chuyển động (ghi trên Thẻ Khoa học).
+- **AUD-P14 · Sóng điện từ:** thời gian trên thanh chạy đếm bằng chu kì T của sóng (t = 0,25T); hình vẽ một chu kì trong 2 s.
 
 **Hóa học**
 

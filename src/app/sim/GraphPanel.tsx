@@ -253,7 +253,7 @@ function Chart({
       const data = (pinned ? alignRuns(now, pinned.data) : now) as uPlotType.AlignedData;
       const plot = new UPlot(opts, data, host);
       plotRef.current = plot;
-      shownT.current = useSimStore.getState().scrubTime ?? now[0]?.at(-1) ?? undefined;
+      shownT.current = useSimStore.getState().scrubTime ?? now[0].at(-1) ?? undefined;
       restLegend(plot, shownT.current);
       plot.root.querySelectorAll('.u-legend .u-label').forEach(subscriptElement);
       setPlotArea(plot.over);
@@ -279,7 +279,7 @@ function Chart({
     () => {
       cursorT.current = scrubTime;
       const cur = graphDataWithGuides(graph, params);
-      shownT.current = scrubTime ?? cur[0]?.at(-1) ?? undefined;
+      shownT.current = scrubTime ?? cur[0].at(-1) ?? undefined;
       const plot = plotRef.current;
       plot?.setData(pinned ? alignRuns(cur, pinned.data) : cur);
       if (plot) restLegend(plot, shownT.current);

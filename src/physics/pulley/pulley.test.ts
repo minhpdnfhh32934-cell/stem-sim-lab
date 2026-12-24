@@ -107,7 +107,7 @@ describe('pulley picture', () => {
 
   it('moves in every arrangement with the start values, and keeps a mass that was given', () => {
     const sources = Object.fromEntries(
-      Object.keys(pulley.defaults).map((key) => [key, 'default' as ParamSource]),
+      Object.keys(pulley.defaults).map((key): [string, ParamSource] => [key, 'default']),
     );
     const start = (config: number, over: Record<string, ParamSource> = {}) =>
       applyAutoDefaults(pulley, { ...pulley.defaults, g, config }, { ...sources, ...over });

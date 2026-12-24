@@ -1,6 +1,7 @@
 import { fmtAnswer, fmtQty } from '@/physics/common/tex';
 import { arrow, block, circle, line, polygon, polyline, text } from '@/physics/render/draw';
 import type { DrawContext } from '@/physics/types';
+import { ringNow } from './engine';
 import {
   meterDirection,
   meterLine,
@@ -12,9 +13,9 @@ import {
 import { RING_SIZE } from './variants';
 
 /** The board from the front, as in 3D: O at the origin, the cord below it, the meters above. */
-export function drawRingMeters({ ctx, cam, p, opts }: DrawContext): void {
+export function drawRingMeters({ ctx, cam, state, p, opts }: DrawContext): void {
   const c = opts.colors;
-  const q = ringInput(p);
+  const q = ringNow(state, ringInput(p));
   const read = readings(q);
   const decimals = readingDecimals(q.div);
   const { ring, cord, protractor, board, arrowPerNewton: k } = RING_SIZE;

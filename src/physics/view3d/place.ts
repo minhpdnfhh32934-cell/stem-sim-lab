@@ -34,6 +34,14 @@ const GROUND: Record<PlaceId, { detail: string; tile: number; things: string[] }
   court: { detail: 'concrete', tile: 3, things: [] },
 };
 
+const DEG = Math.PI / 180;
+/**
+ * The side of each photo behind a scene seen from +z: the photo turned about the vertical (rad),
+ * chosen by eye among steps of 15°. Field: open grass and sky, no building a tall tower would seem
+ * to stand on. Workshop: free floor between the stacked chairs and the vacuum cleaner.
+ */
+export const LOOK: Record<PlaceId, number> = { field: 156 * DEG, workshop: 20 * DEG, court: 0 };
+
 export interface Place {
   id: PlaceId;
   sky: THREE.Texture;
@@ -250,6 +258,13 @@ export function usePlace(id: PlaceId): Place | null | undefined {
   return result?.request === request ? result.place : undefined;
 }
 
+/** A direction of the scene as a direction in the photo (`LOOK`; uniform `look`: cos, sin). */
+const IN_PHOTO = /* glsl */ `
+uniform vec2 look;
+vec3 inPhoto(vec3 d) {
+  return vec3(look.x * d.x + look.y * d.z, d.y, look.x * d.z - look.y * d.x);
+}`;
+
 const GROUND_VERTEX = /* glsl */ `
 varying vec3 vAt;
 void main() {
@@ -271,11 +286,12 @@ uniform float intensity;
 uniform mat4 cameraWorld;
 uniform mat4 inverseProjection;
 varying vec2 vUv;
+${IN_PHOTO}
 void main() {
   vec4 view = inverseProjection * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
   vec3 viewDirection = normalize(view.xyz / view.w);
   vec3 worldDirection = normalize((cameraWorld * vec4(viewDirection, 0.0)).xyz);
-  vec4 texColor = texture2D(sky, equirectUv(worldDirection));
+  vec4 texColor = texture2D(sky, equirectUv(inPhoto(worldDirection)));
   texColor.rgb *= intensity;
   gl_FragColor = texColor;
   #include <colorspace_fragment>
@@ -395,13 +411,14 @@ uniform float tile;
 uniform float moved;
 uniform vec2 edge;
 varying vec3 vAt;
+${IN_PHOTO}
 void main() {
   vec2 uv = vAt.xz / tile;
   vec3 mean = max(textureLod(detail, uv, 10.0).rgb, 0.01);
   vec3 grain = texture2D(detail, uv).rgb / mean;
   vec3 patches = texture2D(detail, uv * 0.037).rgb / mean;
   float far = length(vAt.xz - eye.xz);
-  vec3 photo = texture2D(sky, equirectUv(normalize(vAt - eye))).rgb;
+  vec3 photo = texture2D(sky, equirectUv(inPhoto(normalize(vAt - eye)))).rgb;
   photo *= mix(vec3(1.0), grain, 0.3 * smoothstep(1.0, 8.0, far));
   vec3 bare = plain * mix(vec3(1.0), grain, 0.8) * mix(vec3(1.0), patches, 0.5);
   gl_FragColor = vec4(mix(photo, bare, moved), 1.0 - smoothstep(edge.x, edge.y, length(vAt.xz)));
@@ -429,6 +446,10 @@ export function enterPlace(
   scene.userData.customBackdrop = true;
   // The host lights the scene with it instead of the studio (`useThreeHost`, `applyStageLook`).
   scene.userData.environment = place.light;
+  const angle = LOOK[place.id];
+  // three.js turns the light the other way round: it looks a direction up in the unturned map.
+  scene.environmentRotation.y = -angle;
+  const look = { value: new THREE.Vector2(Math.cos(angle), Math.sin(angle)) };
 
   const skyUniform: THREE.IUniform<THREE.Texture> = { value: place.sky };
   const cameraWorldUniform = { value: new THREE.Matrix4() };
@@ -439,6 +460,7 @@ export function enterPlace(
       uniforms: {
         sky: skyUniform,
         intensity: { value: 1 },
+        look,
         cameraWorld: cameraWorldUniform,
         inverseProjection: inverseProjectionUniform,
       },
@@ -476,7 +498,13 @@ export function enterPlace(
   lamp.target.position.set(...o.shadow.center);
   lamp.position
     .copy(lamp.target.position)
-    .addScaledVector(new THREE.Vector3(...(sun.direction as Vec3)), 2 * r);
+    .addScaledVector(
+      new THREE.Vector3(...(sun.direction as Vec3)).applyAxisAngle(
+        new THREE.Vector3(0, 1, 0),
+        -angle,
+      ),
+      2 * r,
+    );
   // Software WebGL pays for every texel with CPU time: no shadow map there. A photo without direct
   // sun (dawn, `shade` 1) has nothing to cast a sharp shadow.
   lamp.castShadow = kit.accents && shade < 1;
@@ -525,6 +553,7 @@ export function enterPlace(
           plain: { value: new THREE.Vector3(...(facts[place.id].ground as Vec3)) },
           tile: { value: GROUND[place.id].tile },
           moved,
+          look,
           edge: { value: new THREE.Vector2(0.6 * o.ground, o.ground) },
         },
         transparent: true,

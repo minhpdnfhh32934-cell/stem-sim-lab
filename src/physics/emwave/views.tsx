@@ -21,7 +21,7 @@ import {
   type Band,
 } from './model';
 import { F_UNITS, L_UNITS, UNIT_SI, setEm, useEmStore } from './store';
-import { SHOWN_PERIOD, crestAt } from './emwave3d';
+import { crestAt } from './emwave3d';
 import './emwave.css';
 
 const Em3DView = lazy(() => import('./Em3DView').then((m) => ({ default: m.Em3DView })));
@@ -102,11 +102,12 @@ function Em2D({ label }: { label: string }) {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const lambda = useEmStore((s) => s.lambda);
+  const t = useEmStore((s) => s.t);
   const bands = bandsOf(lambda);
   const names = useBandNames();
 
   const ref = useCanvas(
-    ({ ctx, width, height, time, css }) => {
+    ({ ctx, width, height, css }) => {
       const pad = { l: 28, r: 28 };
       const w = width - pad.l - pad.r;
       // Upper part: the wave; lower part: the scale.
@@ -114,7 +115,7 @@ function Em2D({ label }: { label: string }) {
       const waveH = Math.max(120, height * 0.52);
       const axisY = waveTop + waveH / 2;
       const amp = Math.min(waveH * 0.36, 90);
-      const phase = (2 * Math.PI * time) / SHOWN_PERIOD;
+      const phase = 2 * Math.PI * t;
       const waves = 2;
       const X = (u: number) => pad.l + 40 + (u / waves) * (w - 80);
       const eColor = css('--chart-4');
@@ -242,8 +243,8 @@ function Em2D({ label }: { label: string }) {
       ctx.stroke();
       ctx.lineWidth = 1;
     },
-    true,
-    [lambda, locale, names],
+    false,
+    [lambda, locale, names, t],
   );
 
   return (

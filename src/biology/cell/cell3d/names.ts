@@ -42,7 +42,7 @@ export function balls(p: Piece): Ball[] {
       // The middle of the second of its three turns (`helixGeometry`).
       return [{ at: [it.at[0] + sx / 2, it.at[1] - sy, it.at[2]] as Vec3, r: 0.06 }];
     return local.map(([v, r]) => ({
-      at: new THREE.Vector3(...v).applyMatrix4(m).toArray() as Vec3,
+      at: new THREE.Vector3(...v).applyMatrix4(m).toArray(),
       r,
     }));
   });
