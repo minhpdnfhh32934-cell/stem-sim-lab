@@ -259,6 +259,20 @@ describe('pulley engine and scene', () => {
     expect(e.time()).toBeCloseTo(end, 9);
   });
 
+  it('moved by hand during its rest, it does not end the moment it is let go', () => {
+    const e = new PulleyEngine();
+    e.reset({ config: 0, m1: 2, m2: 2, g });
+    for (let i = 0; i < 180; i++) e.step();
+    const rested = e.time();
+    e.input({ kind: 'dragStart', body: 1, x: 0, y: 0 });
+    e.input({ kind: 'dragMove', body: 1, x: 0, y: 0.1 });
+    for (let i = 0; i < 240; i++) e.step();
+    e.input({ kind: 'dragEnd', body: 1 });
+    e.step();
+    expect(e.time()).toBeGreaterThan(rested);
+    expect(e.finished()).toBe(false);
+  });
+
   it('marks held tension undefined in the graph and Inspector', () => {
     const engine = new PulleyEngine();
     engine.reset(pulley.defaults);

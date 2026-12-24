@@ -19,6 +19,8 @@ export interface ClockFrame {
   at: number;
   from: number;
   to: number;
+  /** The smallest distance between two positions. */
+  fine: number;
   /** The position in words: "t = 110 s", "α = 45°", "Pha cân bằng". */
   text: LocalizedText;
 }
@@ -36,6 +38,13 @@ export interface ModuleClock {
   reset(): void;
   /** The lesson (or a part of it) has just been opened: it plays once, unless motion is reduced. */
   open(): void;
+  /**
+   * The lesson's saved inputs as undo, the history and files must keep them: while an opening run
+   * plays, with the moment the run ends at in place of the passing one.
+   */
+  settled(inputs: Record<string, unknown>): Record<string, unknown>;
+  /** Ends an opening run at once, at the lesson's own moment. */
+  rest(): void;
   /** `dt` seconds of playing; false once it stopped. */
   advance(dt: number): boolean;
   speed: { get: () => number; set: (speed: number) => void };
@@ -72,38 +81,57 @@ export const clockWrites = (): boolean => writing;
 
 /**
  * The clock of a lesson whose position is a number in its store. `track` describes the part on
- * screen (null: nothing moves there); `write` is the lesson's own checked setter.
+ * screen (null: nothing moves there); `place` gives the fields that put it at a position, `write`
+ * is the lesson's own checked setter for them.
  */
-export function storeClock<S>(
+export function storeClock<S extends object>(
   store: StoreLike<S>,
   track: (s: S) => Track | null,
-  write: (at: number, s: S) => void,
+  place: (at: number, s: S) => Partial<S>,
+  write: (patch: Partial<S>) => void,
 ): ModuleClock {
   const own = createStore(() => ({ playing: false, speed: 1 }));
   /** Where it is between two written positions, and the last one written. */
   let exact = 0;
   let last = 0;
+  /** The fields it wrote last, as the store kept them. */
+  let placed: Partial<S> = {};
   /**
-   * Where the lesson stood when its opening run began: the run ends there, not at the end of the
-   * range. Kept while the run is cut short by another opening, so that moment is never lost.
+   * An opening run (null: none). It ends `until` where the lesson stood when it began (null: it
+   * stood at its start, so at the end of the range); `home` puts the lesson there.
    */
-  let until: number | null = null;
+  let opening: { until: number | null; home: Partial<S> } | null = null;
 
   const now = () => track(store.getState());
-  const put = (at: number, byLearner = false) => {
+  const set = (patch: Partial<S>, byLearner = false) => {
     writing = !byLearner;
     try {
-      write(at, store.getState());
+      write(patch);
     } finally {
       writing = false;
     }
+    const s = store.getState();
+    placed = Object.fromEntries(Object.keys(patch).map((k) => [k, s[k as keyof S]])) as Partial<S>;
+  };
+  const put = (at: number, byLearner = false) => {
+    set(place(at, store.getState()), byLearner);
     last = now()?.at ?? at;
+  };
+  const untouched = () => {
+    const s = store.getState();
+    return Object.entries(placed).every(([k, v]) => s[k as keyof S] === v);
   };
   const play = (on: boolean) => {
     if (own.getState().playing !== on) own.setState({ playing: on });
   };
-  const start = (t: Track, from: number) => {
-    if (from !== t.at) put(from);
+  /** The part it moved goes to its own moment, also when another part is on screen by now. */
+  const rest = () => {
+    play(false);
+    if (opening && untouched()) set(opening.home);
+    opening = null;
+  };
+  const start = (from: number) => {
+    put(from);
     exact = from;
     last = now()?.at ?? from;
     play(true);
@@ -117,7 +145,7 @@ export function storeClock<S>(
   };
   const seek = (at: number) => {
     play(false);
-    until = null;
+    opening = null;
     const t = now();
     if (t) put(round(t, at), true);
   };
@@ -126,8 +154,8 @@ export function storeClock<S>(
     get: () => {
       const t = now();
       if (!t) return null;
-      const { kind, at, from, to, text } = t;
-      return { kind, playing: own.getState().playing, at, from, to, text };
+      const { kind, at, from, to, fine = t.step / 10, text } = t;
+      return { kind, playing: own.getState().playing, at, from, to, fine, text };
     },
     subscribe: (listener) => {
       const offs = [store.subscribe(listener), own.subscribe(listener)];
@@ -136,9 +164,9 @@ export function storeClock<S>(
       };
     },
     play: (on) => {
-      until = null;
+      opening = null;
       const t = now();
-      if (on && t) start(t, t.at >= t.to ? t.from : t.at);
+      if (on && t) start(t.at >= t.to ? t.from : t.at);
       else play(false);
     },
     seek,
@@ -155,22 +183,28 @@ export function storeClock<S>(
     reset: () => {
       const t = now();
       play(false);
-      until = null;
+      opening = null;
       if (t) put(t.from, true);
     },
     open: () => {
+      rest();
       const t = now();
-      play(false);
-      if (!t) return;
-      const stood = until !== null && t.at === last ? until : t.at;
-      until = null;
       // Past the range (a time the learner typed): that moment stays on screen.
-      if (stood > t.to || prefersReducedMotion()) {
-        if (stood !== t.at) put(stood);
-        return;
-      }
-      if (t.kind !== 'steps' && !t.loop && stood > t.from) until = stood;
-      start(t, t.loop ? t.at : t.from);
+      if (!t || t.at > t.to || prefersReducedMotion()) return;
+      // A sweep moves a parameter: its first value, chosen by the learner, stays too.
+      if (t.kind === 'sweep' && t.at <= t.from) return;
+      start(t.loop ? t.at : t.from);
+      if (t.loop) return;
+      const until = t.at > t.from ? t.at : null;
+      opening = { until, home: place(until ?? t.to, store.getState()) };
+    },
+    rest,
+    settled: (inputs) => {
+      if (!opening || !untouched()) return inputs;
+      const home: Record<string, unknown> = { ...opening.home };
+      return Object.fromEntries(
+        Object.entries(inputs).map(([k, v]) => [k, k in home ? home[k] : v]),
+      );
     },
     advance: (dt) => {
       if (!own.getState().playing) return false;
@@ -179,7 +213,7 @@ export function storeClock<S>(
       // it is (a half-life being typed): what is on screen stays there.
       if (!t || (!t.loop && (t.at !== last || t.at > t.to))) {
         play(false);
-        until = null;
+        opening = null;
         return false;
       }
       if (t.at !== last) exact = t.at;
@@ -188,11 +222,12 @@ export function storeClock<S>(
       if (t.loop) {
         if (exact >= t.to) exact = t.from + ((exact - t.from) % span);
       } else {
-        const end = until ?? t.to;
+        const end = opening?.until ?? t.to;
+        if (opening) opening.home = place(end, store.getState());
         if (exact >= Math.min(end, t.to)) {
           put(end);
           play(false);
-          until = null;
+          opening = null;
           return false;
         }
       }

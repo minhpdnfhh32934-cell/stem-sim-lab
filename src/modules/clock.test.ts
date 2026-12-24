@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createStore } from 'zustand/vanilla';
 import { UndoHistory } from '@/app/project/undo';
 import { withReducedMotion } from '@/ui/three/testing';
-import { bindStore } from './binding';
+import { bindStore, inputsOf } from './binding';
 import { clockWrites, storeClock, type Track } from './clock';
 
 const L = (vi: string) => ({ vi, en: vi });
@@ -16,8 +16,9 @@ function lesson(o: Partial<Track> = {}, at = 4) {
       s.on
         ? { kind: 'time', at: s.x, from: 0, to: 10, step: 1, seconds: 10, text: L(''), ...o }
         : null,
-    (x) => {
-      store.setState({ x });
+    (x) => ({ x }),
+    (patch) => {
+      store.setState(patch);
     },
   );
   const run = (seconds: number) => {
@@ -56,8 +57,9 @@ describe('storeClock (#495)', () => {
         seconds: 10,
         text: L(''),
       }),
-      (t) => {
-        store.setState({ t });
+      (t) => ({ t }),
+      (patch) => {
+        store.setState(patch);
       },
     );
     clock.seek(116.08);
@@ -102,8 +104,9 @@ describe('storeClock (#495)', () => {
         seconds: 10,
         text: L(''),
       }),
-      (t) => {
-        store.setState({ t });
+      (t) => ({ t }),
+      (patch) => {
+        store.setState(patch);
       },
     );
     const run = (s: number) => {
@@ -129,15 +132,67 @@ describe('storeClock (#495)', () => {
     expect(store.getState().t, 'no step back to the end').toBe(110);
   });
 
-  it('opening: a lesson at its start, or an order of steps, plays to the end', () => {
+  it('opening: a lesson at its start plays to the end; a step or a value the learner chose stays', () => {
     const start = lesson({}, 0);
+    start.clock.open();
+    start.run(2);
+    // Cut short by another opening: it is still on its way to the end.
     start.clock.open();
     start.run(11);
     expect([start.x(), start.playing()]).toEqual([10, false]);
     const steps = lesson({ kind: 'steps' });
     steps.clock.open();
     steps.run(11);
-    expect(steps.x()).toBe(10);
+    expect(steps.x()).toBe(4);
+    const sweep = lesson({ kind: 'sweep' }, 0);
+    sweep.clock.open();
+    expect([sweep.x(), sweep.playing()]).toEqual([0, false]);
+  });
+
+  it('another part of the lesson opened during a run: the part left stands at its own moment', () => {
+    const store = createStore<{ part: 'a' | 'b'; a: number; b: number }>(() => ({
+      part: 'a',
+      a: 6,
+      b: 8,
+    }));
+    const clock = storeClock(
+      store,
+      (s) => ({ kind: 'time', at: s[s.part], from: 0, to: 10, step: 1, seconds: 10, text: L('') }),
+      (at, s) => (s.part === 'a' ? { a: at } : { b: at }),
+      (patch) => {
+        store.setState(patch);
+      },
+    );
+    clock.open();
+    for (let i = 0; i < 40; i++) clock.advance(1 / 20);
+    expect(store.getState().a).toBeCloseTo(2, 9);
+    store.setState({ part: 'b' });
+    clock.open();
+    expect(store.getState()).toEqual({ part: 'b', a: 6, b: 0 });
+    clock.rest();
+    expect([store.getState().b, clock.get()?.playing]).toEqual([8, false]);
+  });
+
+  it('what is saved during an opening run is the lesson’s own moment, never the passing one', () => {
+    const { store, clock, run, x } = lesson({}, 8);
+    const state = bindStore(store, ['x', 'other']);
+    const saved = () => inputsOf({ state, clock });
+    clock.open();
+    run(3);
+    expect(x()).toBeCloseTo(3, 9);
+    expect(saved()).toEqual({ x: 8, other: 1 });
+    // The learner's own change beside it, and the learner's own moment.
+    store.setState({ other: 2 });
+    expect(saved()).toEqual({ x: 8, other: 2 });
+    clock.play(false);
+    expect(saved().x).toBeCloseTo(3, 9);
+    // A run the learner started is where it is.
+    clock.play(true);
+    run(1);
+    expect(saved().x).toBeCloseTo(4, 9);
+    clock.open();
+    store.setState({ x: 5.5 });
+    expect(saved().x).toBe(5.5);
   });
 
   it('opening leaves alone: reduced motion, a value past the range, a part where nothing moves', () => {

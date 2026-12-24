@@ -983,7 +983,7 @@ add(
 # W_ms = -mu m g cos(theta) s; H = 1 - |W_ms| / (F s).
 add(
     "cs-01",
-    "Kéo một thùng hàng khối lượng 10 kg lên một mặt phẳng nghiêng góc 30° bằng lực 80 N song song với mặt phẳng nghiêng, kéo được quãng đường 5 m. Hệ số ma sát trượt là 0,2. Lấy g = 10 m/s². Tính công của lực kéo, công của lực ma sát và hiệu suất.",
+    "Kéo một thùng hàng khối lượng 10 kg lên một mặt phẳng nghiêng góc 30° bằng lực 80 N song song với mặt phẳng nghiêng, kéo được quãng đường 5 m. Hệ số ma sát trượt là 0,2. Lấy g = 10 m/s². Tính công của lực kéo, công của lực ma sát và hiệu suất (coi công có ích gồm cả phần làm tăng động năng của thùng).",
     "workPower",
     [
         q("m", 10, "kg", "khối lượng 10 kg"),

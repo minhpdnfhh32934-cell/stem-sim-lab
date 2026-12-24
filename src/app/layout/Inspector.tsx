@@ -51,6 +51,8 @@ function InspectorBody() {
   const ModulePanel = mod?.view.Panel;
   const advanced = useSettingsStore((s) => s.uiMode === 'advanced');
   const topicId = useActiveTopic();
+  // One lesson may hold several simulations: an error in one is not the next one's.
+  const openId = useSimStore((s) => s.scene?.id) ?? topicId;
 
   return (
     <>
@@ -72,7 +74,7 @@ function InspectorBody() {
           {advanced && (
             <Section title={t('inspector.objectSection')}>
               {hasScene ? (
-                <Boundary of={topicId}>
+                <Boundary of={openId}>
                   <ObjectPanel />
                 </Boundary>
               ) : (
@@ -85,7 +87,7 @@ function InspectorBody() {
 
           <Section title={t('inspector.paramsSection')}>
             {hasScene ? (
-              <Boundary of={topicId}>
+              <Boundary of={openId}>
                 <ParamsPanel />
               </Boundary>
             ) : (
@@ -102,7 +104,7 @@ function InspectorBody() {
         trailing={<BadgeInfo size={15} strokeWidth={1.75} className="muted" aria-hidden="true" />}
       >
         {card ? (
-          <Boundary of={topicId}>
+          <Boundary of={openId}>
             <ScienceCard card={card} collapsible={!advanced} />
           </Boundary>
         ) : (

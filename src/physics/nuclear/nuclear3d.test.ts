@@ -15,6 +15,7 @@ import {
   nucleus3d,
   randomRun,
   stepAt,
+  stepsTo,
 } from './nuclear3d';
 import { radius } from './nucleusModel';
 import { buildDecayScene, buildNucleusScene } from './scene3d';
@@ -54,6 +55,16 @@ describe('decay 3D binding', () => {
     expect(lawLeft(37, 55)).toBe(Math.round(SAMPLE * remaining(37, 55)));
     expect(randomRun(55, 23)).toEqual(randomDecay(200, 55, (5 * 55) / 50, 50, 23));
     expect(new Set(decayOrder(23)).size).toBe(SAMPLE);
+  });
+
+  it('a time past the graph’s five half-lives: the same run goes on to it', () => {
+    // The lesson's own F-18 question: a day at T = 6600 s.
+    const [t, T] = [86_400, 6600];
+    const run = randomRun(T, 6, stepsTo(t, T));
+    expect(run.slice(0, STEPS + 1)).toEqual(randomRun(T, 6));
+    expect(stepAt(t, T)).toBe(130);
+    expect(run[stepAt(t, T)]).toBeLessThan(run[STEPS] ?? 0);
+    expect(stepsTo(T, T)).toBe(STEPS);
   });
 
   it('the run the lesson opens on scatters about the law: within 2 σ at every step', () => {
@@ -132,7 +143,7 @@ describe('nuclear 3D scenes', () => {
   it('one scene goes through the lesson’s time, forwards and back, with the 2D picture’s counts; frees all', () => {
     const { kit, track, start } = testKit();
     const T = 55;
-    const run = randomRun(T, 23);
+    const run = randomRun(T, 23, stepsTo(9 * T, T));
     const scene = buildDecayScene(kit, {
       seed: 23,
       leftAt: (t) => run[stepAt(t, T)] ?? 0,
@@ -144,7 +155,7 @@ describe('nuclear 3D scenes', () => {
       [71.4, 12],
       [71.5, 13],
       [5 * T, STEPS],
-      [9 * T, STEPS],
+      [9 * T, 90],
       [0, 0],
     ] as const) {
       scene.setTime?.(t);

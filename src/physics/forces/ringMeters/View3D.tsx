@@ -34,8 +34,12 @@ export default function RingMeters3DView() {
   // The two results the lesson compares stay in view with either setting of the board.
   const chips = [
     `F_c = ${fmtQty(locale, q.Fc, 'N')}`,
-    `R′ = ${fmtAnswer(locale, { value: R, unit: 'N', decimals })}`,
-    `r = ${fmtAnswer(locale, { value: r, unit: 'N', decimals })}`,
+    ...(Number.isFinite(R)
+      ? [
+          `R′ = ${fmtAnswer(locale, { value: R, unit: 'N', decimals })}`,
+          `r = ${fmtAnswer(locale, { value: r, unit: 'N', decimals })}`,
+        ]
+      : []),
   ];
   const caption = [translate('sim3d.placeCaption.ringMeters')];
   if (place) caption.push(translate('sim3d.placeCaption.photo'));

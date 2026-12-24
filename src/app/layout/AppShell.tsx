@@ -170,7 +170,11 @@ export function AppShell() {
         )}
 
         <main className="shell__center">
-          <Boundary of={teacher ? 'teacher' : studio ? 'studio' : home ? 'home' : topic}>
+          <Boundary
+            of={
+              teacher ? 'teacher' : studio ? 'studio' : landing ? 'landing' : home ? 'home' : topic
+            }
+          >
             {teacher ? (
               <Suspense fallback={<Skeleton label={t('stage.loading')} variant="lines" />}>
                 <TeacherScreen />

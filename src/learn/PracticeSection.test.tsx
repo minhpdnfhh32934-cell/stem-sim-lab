@@ -32,8 +32,12 @@ it('Enter checks: a wrong number, then the right ones; the open simulation stays
   expect(screen.queryByRole('button', { name: 'Xem mô phỏng' })).toBeNull();
 
   await userEvent.type(await box(FALL_TIME), '5{Enter}');
-  expect(await box(FALL_TIME)).toHaveAccessibleDescription('sai số tới 1 % Chưa đúng');
-  expect(await box(IMPACT)).toHaveAccessibleDescription('sai số tới 1 % Chưa có số');
+  expect(await box(FALL_TIME)).toHaveAccessibleDescription(
+    'sai số tới 1 %, hoặc làm tròn đúng Chưa đúng',
+  );
+  expect(await box(IMPACT)).toHaveAccessibleDescription(
+    'sai số tới 1 %, hoặc làm tròn đúng Chưa có số',
+  );
   expect(screen.getByRole('button', { name: 'Xem mô phỏng' })).toBeVisible();
   expect(within(await card()).getByRole('button', { name: 'Xem gợi ý' })).toBeVisible();
   // Nothing on the card says the right number.
@@ -42,7 +46,9 @@ it('Enter checks: a wrong number, then the right ones; the open simulation stays
   await userEvent.clear(await box(FALL_TIME));
   await userEvent.type(await box(FALL_TIME), '4,0');
   // The old verdict was about the old number.
-  expect(await box(FALL_TIME)).toHaveAccessibleDescription(/^sai số tới 1 % ?$/);
+  expect(await box(FALL_TIME)).toHaveAccessibleDescription(
+    /^sai số tới 1 %, hoặc làm tròn đúng ?$/,
+  );
   await userEvent.type(await box(IMPACT), '-40{Enter}');
   expect(await box(IMPACT)).toHaveAccessibleDescription(/chỉ sai dấu/);
   expect(useProgressStore.getState().practice).toEqual({});

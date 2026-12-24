@@ -22,7 +22,7 @@ export const inductionClock = storeClock(
       // What changes: the angle, the field, or both.
       const text = (locale: Locale) =>
         [
-          ...(s.alpha1 !== s.alpha2 || s.B1 === s.B2 ? [`α = ${n(locale, alpha, 0)}°`] : []),
+          ...(s.alpha1 !== s.alpha2 || s.B1 === s.B2 ? [`α = ${n(locale, alpha, 1)}°`] : []),
           ...(s.B1 !== s.B2 ? [`B = ${q(locale, B)} T`] : []),
         ].join(', ');
       return {
@@ -49,7 +49,6 @@ export const inductionClock = storeClock(
       text: L(text('vi'), text('en')),
     };
   },
-  (at, { tab }) => {
-    setInduction(tab === 'flux' ? { turn: at } : { t: at });
-  },
+  (at, { tab }) => (tab === 'flux' ? { turn: at } : { t: at }),
+  setInduction,
 );

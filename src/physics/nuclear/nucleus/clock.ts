@@ -30,7 +30,6 @@ export const nucleusClock = storeClock(
       text: words(step, last),
     };
   },
-  (step) => {
-    setNucleus({ step });
-  },
+  (step) => ({ step }),
+  setNucleus,
 );

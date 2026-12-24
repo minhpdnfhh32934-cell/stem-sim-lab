@@ -230,7 +230,10 @@ function solution(params: Params, locale: Locale) {
   answers.push(
     {
       id: 'max_gap',
-      label: L('Khoảng cách lớn nhất giữa hai robot', 'Largest gap between the robots'),
+      // After the catch the run goes on with A ahead, and that gap may be larger.
+      label: q.catchPoint
+        ? L('Khoảng cách lớn nhất trước khi A đuổi kịp B', 'Largest gap before A catches B')
+        : L('Khoảng cách lớn nhất giữa hai robot', 'Largest gap between the robots'),
       value: q.maxGap.gap,
       unit: 'm',
       check: gapCheck,
@@ -305,10 +308,15 @@ function solution(params: Params, locale: Locale) {
           },
         ];
   steps.push({
-    text: L(
-      'Khoảng cách lớn nhất xuất hiện khi hai robot có cùng tốc độ, hoặc ở cuối làn nếu đến lúc đó A chưa đạt tốc độ của B.',
-      'The largest gap occurs when the robots have the same speed, or at the lane end if A has not reached B’s speed by then.',
-    ),
+    text: q.catchPoint
+      ? L(
+          'Trước khi A đuổi kịp B, khoảng cách lớn nhất là lúc hai robot có cùng tốc độ.',
+          'Before A catches B, the gap is largest when the robots have the same speed.',
+        )
+      : L(
+          'Khoảng cách lớn nhất xuất hiện khi hai robot có cùng tốc độ, hoặc ở cuối làn nếu đến lúc đó A chưa đạt tốc độ của B.',
+          'The largest gap occurs when the robots have the same speed, or at the lane end if A has not reached B’s speed by then.',
+        ),
     tex: `\\Delta x_{\\max}=${Q(q.maxGap.gap, 'm')},\\quad t=${Q(q.maxGap.t, 's')}`,
   });
   return { answers, steps, notes };

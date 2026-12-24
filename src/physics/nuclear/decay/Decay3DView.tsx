@@ -9,7 +9,7 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import { PhysicsCaptionSummary } from '../../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
-import { lawLeft, randomRun, stepAt } from '../nuclear3d';
+import { lawLeft, randomRun, stepAt, stepsTo } from '../nuclear3d';
 import { buildDecayScene } from '../scene3d';
 import { L, leftText } from './card';
 import { useDecayStore } from './store';
@@ -20,8 +20,8 @@ const CAPTION = {
     'A sample of 200 nuclei: the ones not yet decayed (orange) are the decay law’s value at the chosen time t, rounded. Which ones have decayed (grey) is an illustration.',
   ),
   random: L(
-    'Cùng lần thử ngẫu nhiên với hình 2D (200 hạt nhân, 5 chu kì bán rã), tới thời điểm t đang chọn: không đoán trước được hạt nhân nào sẽ phân rã, chỉ biết trung bình cứ sau một chu kì còn khoảng một nửa.',
-    'The same random run as the 2D picture (200 nuclei, 5 half-lives), up to the chosen time t: no one can tell which nucleus decays next, only that on average about half are left after each half-life.',
+    'Cùng lần thử ngẫu nhiên với hình 2D (200 hạt nhân), tới thời điểm t đang chọn: không đoán trước được hạt nhân nào sẽ phân rã, chỉ biết trung bình cứ sau một chu kì còn khoảng một nửa.',
+    'The same random run as the 2D picture (200 nuclei), up to the chosen time t: no one can tell which nucleus decays next, only that on average about half are left after each half-life.',
   ),
 };
 
@@ -29,6 +29,7 @@ export function Decay3DView({ top, tab }: { top: ReactNode; tab: 'law' | 'random
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const { T, t, seed } = useDecayStore();
+  const steps = stepsTo(t, T);
   return (
     <Bio3DView
       // Law ↔ random: a different picture, started afresh.
@@ -37,14 +38,14 @@ export function Decay3DView({ top, tab }: { top: ReactNode; tab: 'law' | 'random
       className="phys3d"
       scene={{
         build: (kit: SceneKit) => {
-          const run = randomRun(T, seed);
+          const run = randomRun(T, seed, steps);
           return buildDecayScene(kit, {
             seed,
             leftAt: (at) => (tab === 'law' ? lawLeft(at, T) : (run[stepAt(at, T)] ?? 0)),
             text: (k) => Lz(leftText(k)),
           });
         },
-        buildKey: JSON.stringify([tab, T, seed, locale]),
+        buildKey: JSON.stringify([tab, T, seed, steps, locale]),
         label: Lz(L('Mẫu 200 hạt nhân phóng xạ', 'A sample of 200 radioactive nuclei')),
         time: t,
         viewDir: [0.6, 0.5, 1],

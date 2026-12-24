@@ -143,6 +143,8 @@ describe('the picture', () => {
     { mode: 1, b: 0.6 },
     { mode: 1, b: -0.9, mu: 0.1 },
     { v1: 1, v2: 2 },
+    { mu: 0.2, v1: 1, v2: 0.8 },
+    { mu: 0.1, v1: 0.5, v2: 0.2 },
   ])('keeps every velocity arrow and its name on the stage: %o', (change) => {
     const p = { ...collisions.defaults, ...change };
     const cam = new Camera();
@@ -150,7 +152,9 @@ describe('the picture', () => {
     cam.fit(collisions.view(p), 48, 0, 0, 21, 4);
     const q = collisionInput(p);
     const { xMin, xMax } = cam.visible();
-    const perSpeed = vectorScale(Math.max(Math.abs(q.v1), Math.abs(q.v2), 0.1), xMax - xMin, 0.12);
+    const { u1, u2 } = approach(q);
+    const fastest = Math.max(...[q.v1, q.v2, u1, u2].map(Math.abs), 0.1);
+    const perSpeed = vectorScale(fastest, xMax - xMin, 0.12);
     const engine = new CollisionEngine();
     engine.reset(collisions.engineParams?.(p) ?? p);
     const s = new Float64Array(16);
@@ -170,6 +174,19 @@ describe('the picture', () => {
       engine.step();
     }
   });
+});
+
+it('the view stays a picture of a few metres at every speed and friction', () => {
+  for (const mode of [0, 1])
+    for (const mu of [0, 0.01, 0.1, 0.2, 0.5])
+      for (let v1 = -5; v1 <= 5; v1 += 0.5)
+        for (let v2 = -5; v2 <= 5; v2 += 0.5) {
+          const p = { ...collisions.defaults, mode, b: mode * 0.4, mu, v1, v2 };
+          const { xMin, xMax, yMin, yMax } = collisions.view(p);
+          const size = Math.max(xMax - xMin, yMax - yMin);
+          expect(size, JSON.stringify({ mode, mu, v1, v2 })).toBeLessThan(400);
+          expect(size).toBeGreaterThan(0);
+        }
 });
 
 describe('the worked solution shows no rounding noise', () => {

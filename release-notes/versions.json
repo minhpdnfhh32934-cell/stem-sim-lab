@@ -215,8 +215,8 @@
       },
       "publicNotes": {
         "summary": {
-          "vi": "Bản 0.13.0 cho máy tính: 21 mô phỏng Vật lí mới lấy từ đời thật, thêm các bài tự chuyển động trên thanh thời gian, điều khiển bằng tay trước camera, SimLab 3D tập trung vào phòng Vật lí với hình ảnh mới, ứng dụng nhẹ hơn, và hàng trăm chỗ sai hoặc khó đọc trong các bài đã được sửa.",
-          "en": "Version 0.13.0 for computers: 21 new Physics simulations taken from real life, more lessons that move along the time bar, control by hand in front of the camera, SimLab 3D focused on its Physics room with a new look, a lighter app, and hundreds of wrong or hard-to-read places in the lessons fixed."
+          "vi": "Bản 0.13.0 cho máy tính: 21 mô phỏng Vật lí mới lấy từ đời thật, thêm các bài tự chuyển động trên thanh thời gian, điều khiển bằng tay trước camera, SimLab 3D tập trung vào khu Vật lí làm lại, ứng dụng nhẹ hơn, và hàng trăm chỗ sai hoặc khó đọc trong các bài đã được sửa.",
+          "en": "Version 0.13.0 for computers: 21 new Physics simulations taken from real life, more lessons that move along the time bar, control by hand in front of the camera, SimLab 3D focused on its rebuilt Physics area, a lighter app, and hundreds of wrong or hard-to-read places in the lessons fixed."
         },
         "added": [
           {
@@ -225,8 +225,8 @@
             "area": "ui"
           },
           {
-            "vi": "Nhiều bài tự chuyển động trên cùng một thanh thời gian có nút chạy, dừng, tua và chọn tốc độ: phóng xạ, phản ứng hạt nhân, cảm ứng điện từ, lực từ, sóng điện từ, chuỗi Fourier, khí lí tưởng, nhiệt và sự chuyển thể, vi sinh vật. Bài mở ra thì chạy một lần; nếu bạn chọn giảm chuyển động thì bài mở ra đứng yên.",
-            "en": "More lessons move by themselves on one shared time bar with play, pause, scrubbing and speed: radioactivity, nuclear reactions, electromagnetic induction, magnetic force, electromagnetic waves, Fourier series, the ideal gas, heat and changes of state, microbes. A lesson plays once when it opens; if you chose reduced motion, it opens at rest.",
+            "vi": "Nhiều bài tự chuyển động trên cùng một thanh thời gian có nút chạy, dừng, tua và chọn tốc độ: phóng xạ, phản ứng hạt nhân, cảm ứng điện từ, lực từ, sóng điện từ, chuỗi Fourier, khí lí tưởng, nhiệt và sự chuyển thể, vi sinh vật. Phần lớn các bài này tự chạy khi mở ra; nếu bạn chọn giảm chuyển động thì bài mở ra đứng yên.",
+            "en": "More lessons move by themselves on one shared time bar with play, pause, scrubbing and speed: radioactivity, nuclear reactions, electromagnetic induction, magnetic force, electromagnetic waves, Fourier series, the ideal gas, heat and changes of state, microbes. Most of them play by themselves when they open; if you chose reduced motion, they open at rest.",
             "area": "ui"
           },
           {
@@ -240,8 +240,8 @@
             "area": "ui"
           },
           {
-            "vi": "Bài tập tự làm trong phần Thử thách của bài Vật lí: gõ đáp số, SimLab tự chấm bằng chính phép tính của bài, không cần AI.",
-            "en": "Practice problems in the Challenges part of Physics lessons: type your answer and SimLab checks it with the lesson's own calculation, no AI needed.",
+            "vi": "Bài tập tự làm trong phần Thử thách của 29 bài Vật lí: gõ đáp số, SimLab tự chấm bằng chính phép tính của bài, không cần AI.",
+            "en": "Practice problems in the Challenges part of 29 Physics lessons: type your answer and SimLab checks it with the lesson's own calculation, no AI needed.",
             "area": "ui"
           }
         ],
@@ -252,8 +252,8 @@
             "area": "ui"
           },
           {
-            "vi": "SimLab 3D: phòng Vật lí có thí nghiệm mới, phòng mẫu Động học có hình ảnh mới và biển tên kệ đọc được từ cửa.",
-            "en": "SimLab 3D: the Physics room has new experiments, the Kinematics pilot room has a new look, and shelf signs can be read from the door.",
+            "vi": "SimLab 3D: khu Vật lí chia thành mười phòng theo mảng kiến thức, mỗi thí nghiệm một bàn để bạn tự lắp dụng cụ; phòng Động học có hình ảnh mới và biển tên kệ đọc được từ cửa.",
+            "en": "SimLab 3D: the Physics area is now ten rooms by topic, with a table for each experiment where you put the apparatus together yourself; the Kinematics room has a new look, and shelf signs can be read from the door.",
             "area": "ui"
           },
           {
@@ -276,15 +276,15 @@
         ],
         "security": [
           {
-            "vi": "Tăng cường quyền riêng tư: giọng đọc \"Tự động\" ưu tiên giọng đọc ngay trên máy; camera chụp đề tự tắt khi cửa sổ bị ẩn hoặc thu nhỏ; câu hỏi không được trả lời thì không gửi đi tra cứu. Cập nhật một thư viện có cảnh báo bảo mật.",
-            "en": "Better privacy: the \"Automatic\" voice prefers a voice on your computer; the camera for photographing problems turns off when the window is hidden or minimised; a question that gets no answer is not sent for a lookup. One library with a security notice was updated.",
+            "vi": "Tăng cường quyền riêng tư: giọng đọc \"Tự động\" ưu tiên giọng đọc ngay trên máy; camera chụp đề tự tắt khi cửa sổ bị ẩn hoặc thu nhỏ; khi chưa có AI nào sẵn sàng trả lời thì câu hỏi không được gửi đi tra cứu. Cập nhật một thư viện có cảnh báo bảo mật.",
+            "en": "Better privacy: the \"Automatic\" voice prefers a voice on your computer; the camera for photographing problems turns off when the window is hidden or minimised; while no AI is ready to answer, the question is not sent for a lookup. One library with a security notice was updated.",
             "area": "security"
           }
         ],
         "performance": [
           {
-            "vi": "Nhẹ hơn: bài 3D đầu tiên mở ra không còn đứng hình, SimLab ngừng vẽ khi cửa sổ thu nhỏ, Cài đặt và khung trò chuyện chỉ tải khi bạn mở, hình vẽ không quá 60 khung mỗi giây.",
-            "en": "Lighter: the first 3D lesson opens without a freeze, SimLab stops drawing while its window is minimised, Settings and the chat load only when you open them, and pictures are drawn at most 60 times a second.",
+            "vi": "Nhẹ hơn: phần lớn bài 3D mở ra đứng hình ngắn hơn nhiều, SimLab ngừng vẽ khi cửa sổ thu nhỏ, Cài đặt và khung trò chuyện chỉ tải khi bạn mở, hình vẽ không quá 60 khung mỗi giây.",
+            "en": "Lighter: most 3D lessons open with a much shorter freeze, SimLab stops drawing while its window is minimised, Settings and the chat load only when you open them, and pictures are drawn at most 60 times a second.",
             "area": "performance"
           },
           {
@@ -295,8 +295,8 @@
         ],
         "changed": [
           {
-            "vi": "SimLab 3D hiện chỉ mở phòng Vật lí. Phòng Hóa học và Sinh học tạm đóng; những gì bạn đã làm ở đó vẫn được giữ trong tệp lưu.",
-            "en": "SimLab 3D now opens only its Physics room. The Chemistry and Biology rooms are closed for now; what you did there is kept in your saved game.",
+            "vi": "SimLab 3D hiện chỉ mở khu Vật lí. Phòng Hóa học và Sinh học tạm đóng; những gì bạn đã làm ở đó vẫn được giữ trong tệp lưu.",
+            "en": "SimLab 3D now opens only its Physics area. The Chemistry and Biology rooms are closed for now; what you did there is kept in your saved game.",
             "area": "ui"
           }
         ],
@@ -337,8 +337,8 @@
           "area": "ui"
         },
         {
-          "vi": "Nhẹ hơn: mở bài 3D không đứng hình, thu nhỏ cửa sổ thì ngừng vẽ.",
-          "en": "Lighter: 3D lessons open without a freeze, and nothing is drawn while the window is minimised.",
+          "vi": "Nhẹ hơn: phần lớn bài 3D mở nhanh và mượt hơn, thu nhỏ cửa sổ thì ngừng vẽ.",
+          "en": "Lighter: most 3D lessons open faster and more smoothly, and nothing is drawn while the window is minimised.",
           "area": "performance"
         }
       ]

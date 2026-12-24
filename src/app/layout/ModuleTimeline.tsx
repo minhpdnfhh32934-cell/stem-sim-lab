@@ -30,6 +30,7 @@ export function ModuleTimeline({ clock }: { clock: ModuleClock }) {
       from={frame?.from ?? 0}
       to={frame?.to ?? 1}
       at={frame?.at ?? 0}
+      {...(frame && frame.fine * 100 > frame.to - frame.from ? { scrubStep: frame.fine } : {})}
       onToggle={() => {
         clock.play(!frame?.playing);
       }}

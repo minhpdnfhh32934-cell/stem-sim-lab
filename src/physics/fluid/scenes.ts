@@ -379,7 +379,8 @@ function solve(p: Params, locale: Locale): Solution {
         label: L('Chậm hơn khi rơi trong chân không', 'Slower than in a vacuum by'),
         value: tEnd - t0,
         unit: 's',
-        ...(chk ? { check: chk.t - t0 } : {}),
+        // No check of its own: the fall time has one, and a small difference of two times (a tiny,
+        // very heavy ball) is all solver error.
       },
     );
   }

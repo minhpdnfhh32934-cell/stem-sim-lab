@@ -93,7 +93,7 @@ Cũ nhất ở trên. Cột "Ngày phát hành" chỉ ghi ngày khi có GitHub R
 
 ### 0.13.0 (Đang xét duyệt)
 
-Bản 0.13.0 cho máy tính: 21 mô phỏng Vật lí mới lấy từ đời thật, thêm các bài tự chuyển động trên thanh thời gian, điều khiển bằng tay trước camera, SimLab 3D tập trung vào phòng Vật lí với hình ảnh mới, ứng dụng nhẹ hơn, và hàng trăm chỗ sai hoặc khó đọc trong các bài đã được sửa.
+Bản 0.13.0 cho máy tính: 21 mô phỏng Vật lí mới lấy từ đời thật, thêm các bài tự chuyển động trên thanh thời gian, điều khiển bằng tay trước camera, SimLab 3D tập trung vào khu Vật lí làm lại, ứng dụng nhẹ hơn, và hàng trăm chỗ sai hoặc khó đọc trong các bài đã được sửa.
 
 - Trạng thái: Đang xét duyệt.
 - Kênh phân phối: Không phân phối.
@@ -113,15 +113,15 @@ Bản 0.13.0 cho máy tính: 21 mô phỏng Vật lí mới lấy từ đời th
 **Tính năng mới**
 
 - Vật lí 10 có thêm 21 mô phỏng, xếp thành hàng ngay trên hình của bài: robot đi rồi quay lại, robot xuất phát sau, hai lực kế, xe đẩy sau khi buông tay, tời kéo xe chở hàng, thùng hàng trên xe ben, đẩy túi đậu vào vạch, bệ phóng xe đồ chơi, đo g bằng cổng quang, thước rơi đo phản xạ, vật rơi qua vạch, hai vật rơi, drone thả hàng, bi lăn khỏi mép bàn, ném tạ, ném bóng rổ có và không có sức cản, bóng nổi lên trong nước, diều, kéo hàng lên dốc bằng tời và hai xe trên đệm khí.
-- Nhiều bài tự chuyển động trên cùng một thanh thời gian có nút chạy, dừng, tua và chọn tốc độ: phóng xạ, phản ứng hạt nhân, cảm ứng điện từ, lực từ, sóng điện từ, chuỗi Fourier, khí lí tưởng, nhiệt và sự chuyển thể, vi sinh vật. Bài mở ra thì chạy một lần; nếu bạn chọn giảm chuyển động thì bài mở ra đứng yên.
+- Nhiều bài tự chuyển động trên cùng một thanh thời gian có nút chạy, dừng, tua và chọn tốc độ: phóng xạ, phản ứng hạt nhân, cảm ứng điện từ, lực từ, sóng điện từ, chuỗi Fourier, khí lí tưởng, nhiệt và sự chuyển thể, vi sinh vật. Phần lớn các bài này tự chạy khi mở ra; nếu bạn chọn giảm chuyển động thì bài mở ra đứng yên.
 - Điều khiển bằng tay trước camera (Windows): nắm tay lại để cầm và kéo vật trong các bài Vật lí có vật kéo được, dùng được cả hai tay; SimLab 3D cũng đi lại được bằng cử chỉ. Camera chỉ bật khi bạn bấm nút; hình ảnh được đọc ngay trên máy, không gửi đi và không lưu lại.
 - Khi mô phỏng chạy xong, SimLab hiện kết quả trong một dòng, kèm nút "Vì sao?" để xem lời giải thích.
-- Bài tập tự làm trong phần Thử thách của bài Vật lí: gõ đáp số, SimLab tự chấm bằng chính phép tính của bài, không cần AI.
+- Bài tập tự làm trong phần Thử thách của 29 bài Vật lí: gõ đáp số, SimLab tự chấm bằng chính phép tính của bài, không cần AI.
 
 **Cải tiến**
 
 - Hình 3D của các bài chuyển động đặt trong nơi chốn thật (sân cỏ, sân bóng rổ, xưởng) bằng ảnh chụp 360°, với vật dụng giống thật và bóng đổ mềm.
-- SimLab 3D: phòng Vật lí có thí nghiệm mới, phòng mẫu Động học có hình ảnh mới và biển tên kệ đọc được từ cửa.
+- SimLab 3D: khu Vật lí chia thành mười phòng theo mảng kiến thức, mỗi thí nghiệm một bàn để bạn tự lắp dụng cụ; phòng Động học có hình ảnh mới và biển tên kệ đọc được từ cửa.
 - Khi một phần của bài gặp lỗi, chỉ phần đó báo lỗi và có nút "Thử lại"; phần còn lại của SimLab vẫn dùng bình thường.
 
 **Sửa lỗi**
@@ -131,16 +131,16 @@ Bản 0.13.0 cho máy tính: 21 mô phỏng Vật lí mới lấy từ đời th
 
 **Bảo mật**
 
-- Tăng cường quyền riêng tư: giọng đọc "Tự động" ưu tiên giọng đọc ngay trên máy; camera chụp đề tự tắt khi cửa sổ bị ẩn hoặc thu nhỏ; câu hỏi không được trả lời thì không gửi đi tra cứu. Cập nhật một thư viện có cảnh báo bảo mật.
+- Tăng cường quyền riêng tư: giọng đọc "Tự động" ưu tiên giọng đọc ngay trên máy; camera chụp đề tự tắt khi cửa sổ bị ẩn hoặc thu nhỏ; khi chưa có AI nào sẵn sàng trả lời thì câu hỏi không được gửi đi tra cứu. Cập nhật một thư viện có cảnh báo bảo mật.
 
 **Hiệu năng**
 
-- Nhẹ hơn: bài 3D đầu tiên mở ra không còn đứng hình, SimLab ngừng vẽ khi cửa sổ thu nhỏ, Cài đặt và khung trò chuyện chỉ tải khi bạn mở, hình vẽ không quá 60 khung mỗi giây.
+- Nhẹ hơn: phần lớn bài 3D mở ra đứng hình ngắn hơn nhiều, SimLab ngừng vẽ khi cửa sổ thu nhỏ, Cài đặt và khung trò chuyện chỉ tải khi bạn mở, hình vẽ không quá 60 khung mỗi giây.
 - Gemma tự rời bộ nhớ card đồ họa sau 5 phút không dùng (đổi được trong Cài đặt).
 
 **Thay đổi**
 
-- SimLab 3D hiện chỉ mở phòng Vật lí. Phòng Hóa học và Sinh học tạm đóng; những gì bạn đã làm ở đó vẫn được giữ trong tệp lưu.
+- SimLab 3D hiện chỉ mở khu Vật lí. Phòng Hóa học và Sinh học tạm đóng; những gì bạn đã làm ở đó vẫn được giữ trong tệp lưu.
 
 **Vấn đề đã biết**
 
@@ -153,7 +153,7 @@ Bản 0.13.0 cho máy tính: 21 mô phỏng Vật lí mới lấy từ đời th
 - Thêm nhiều bài tự chuyển động, với thanh thời gian để chạy, dừng và tua.
 - Dùng bàn tay trước camera để cầm vật trong bài Vật lí và đi lại trong SimLab 3D.
 - Đã kiểm lại cả 163 chủ đề và sửa hàng trăm chỗ sai hoặc khó đọc.
-- Nhẹ hơn: mở bài 3D không đứng hình, thu nhỏ cửa sổ thì ngừng vẽ.
+- Nhẹ hơn: phần lớn bài 3D mở nhanh và mượt hơn, thu nhỏ cửa sổ thì ngừng vẽ.
 
 **Bằng chứng**
 
@@ -2145,7 +2145,7 @@ Mô phỏng 3D Sinh học xuất hiện lần đầu ở phiên bản 0.6.0 (Đ�
 - **0.12.0** (Đã phát hành): Phòng chơi chung chỉ mở trong mạng nội bộ khi em tạo phòng, chỉ nhận kết nối từ SimLab và giới hạn số kết nối.
 - **0.12.2** (Đã phát hành): Cập nhật ba thư viện của phần lõi để vá các lỗi bảo mật mới được công bố.
 - **0.12.4** (Đã phát hành): Cập nhật một thư viện của phần lõi để vá hai lỗi bảo mật mới được công bố.
-- **0.13.0** (Đang xét duyệt): Tăng cường quyền riêng tư: giọng đọc "Tự động" ưu tiên giọng đọc ngay trên máy; camera chụp đề tự tắt khi cửa sổ bị ẩn hoặc thu nhỏ; câu hỏi không được trả lời thì không gửi đi tra cứu. Cập nhật một thư viện có cảnh báo bảo mật.
+- **0.13.0** (Đang xét duyệt): Tăng cường quyền riêng tư: giọng đọc "Tự động" ưu tiên giọng đọc ngay trên máy; camera chụp đề tự tắt khi cửa sổ bị ẩn hoặc thu nhỏ; khi chưa có AI nào sẵn sàng trả lời thì câu hỏi không được gửi đi tra cứu. Cập nhật một thư viện có cảnh báo bảo mật.
 
 ### Hiệu năng
 
@@ -2156,7 +2156,7 @@ Mô phỏng 3D Sinh học xuất hiện lần đầu ở phiên bản 0.6.0 (Đ�
 - **0.7.1** (Đã phát hành): Các hiệu ứng ánh sáng nặng chỉ bật ở chất lượng Cao trên máy có card đồ họa rời; máy dùng đồ họa tích hợp không bị nâng mức và không có các hiệu ứng này, mức Thấp vẫn dùng hình 2D.
 - **0.12.5** (Đang xét duyệt): Bài học đang dừng không vẽ lại liên tục nữa: hình chỉ vẽ lại khi có gì thay đổi (đổi thông số, bấm Bước, đổi giao diện…), nên máy đỡ tốn pin. Mở SimLab 3D thì bài đang chạy tự dừng.
 - **0.12.5** (Đang xét duyệt): APK cho điện thoại nhẹ hơn: không còn video giới thiệu SimLab 3D (nút xem video ẩn trên điện thoại) và không còn phần chạy AI trên máy. Bộ cài máy tính bỏ một tệp trùng.
-- **0.13.0** (Đang xét duyệt): Nhẹ hơn: bài 3D đầu tiên mở ra không còn đứng hình, SimLab ngừng vẽ khi cửa sổ thu nhỏ, Cài đặt và khung trò chuyện chỉ tải khi bạn mở, hình vẽ không quá 60 khung mỗi giây.
+- **0.13.0** (Đang xét duyệt): Nhẹ hơn: phần lớn bài 3D mở ra đứng hình ngắn hơn nhiều, SimLab ngừng vẽ khi cửa sổ thu nhỏ, Cài đặt và khung trò chuyện chỉ tải khi bạn mở, hình vẽ không quá 60 khung mỗi giây.
 - **0.13.0** (Đang xét duyệt): Gemma tự rời bộ nhớ card đồ họa sau 5 phút không dùng (đổi được trong Cài đặt).
 
 ### Kết quả kiểm thử

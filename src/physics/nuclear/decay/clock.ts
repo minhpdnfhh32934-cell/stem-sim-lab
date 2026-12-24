@@ -25,7 +25,6 @@ export const decayClock = storeClock(
             `t = ${n('en', t)} ${UNIT_NAME[unit].en}`,
           ),
         },
-  (t) => {
-    setDecay({ t });
-  },
+  (t) => ({ t }),
+  setDecay,
 );

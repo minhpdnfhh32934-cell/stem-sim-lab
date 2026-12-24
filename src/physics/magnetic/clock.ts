@@ -22,7 +22,6 @@ export const magneticClock = storeClock(
           text: L(at('vi', alpha), at('en', alpha)),
         }
       : null,
-  (alpha) => {
-    setMagnetic({ alpha });
-  },
+  (alpha) => ({ alpha }),
+  setMagnetic,
 );

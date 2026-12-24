@@ -22,7 +22,16 @@ import {
   toCurie,
   toSeconds,
 } from '../decayModel';
-import { HALF_LIVES, SAMPLE, STEPS, decayOrder, lawLeft, randomRun, stepAt } from '../nuclear3d';
+import {
+  HALF_LIVES,
+  SAMPLE,
+  STEPS,
+  decayOrder,
+  lawLeft,
+  randomRun,
+  stepAt,
+  stepsTo,
+} from '../nuclear3d';
 import { L, TITLE, UNIT_NAME, decayCard, leftText } from './card';
 import { decayClock } from './clock';
 import { SOURCES, TABS, UNITS, setDecay, useDecayStore, type Tab } from './store';
@@ -148,8 +157,8 @@ function LawView() {
         else ctx.lineTo(a.X(x), a.Y(remaining(x, T)));
       }
       ctx.stroke();
-      const tc = Math.min(t, span);
-      dot(ctx, a.X(tc), a.Y(remaining(tc, T)), css('--chart-4'));
+      // A time typed past the graph has no point on it.
+      if (t <= span) dot(ctx, a.X(t), a.Y(remaining(t, T)), css('--chart-4'));
     },
     false,
     [T, t, unit, left, order, locale, Lz],
@@ -174,7 +183,8 @@ function RandomView() {
   const { locale } = useFmt();
   const { T, t, unit, seed } = useDecayStore();
   const N0 = SAMPLE;
-  const left = useMemo(() => randomRun(T, seed), [T, seed]);
+  const count = stepsTo(t, T);
+  const left = useMemo(() => randomRun(T, seed, count), [T, seed, count]);
   const now = stepAt(t, T);
   const ref = useCanvas(
     ({ ctx, width, height, css }) => {
@@ -219,8 +229,16 @@ function RandomView() {
       ctx.strokeStyle = css('--chart-4');
       ctx.lineWidth = 2;
       steps(now, STEPS, 0.3);
-      if (now > 0) steps(0, now - 1, 1);
-      const at = b.X(Math.min(t, span));
+      if (now > 0) steps(0, Math.min(now, STEPS) - 1, 1);
+      if (t > span) {
+        // A time typed past the graph: the run went on to it, its count is written instead.
+        ctx.fillStyle = css('--text');
+        ctx.font = 'bold 14px system-ui, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(Lz(leftText(left[now] ?? 0)), b.X(span) - 8, b.Y(N0) + 16);
+        return;
+      }
+      const at = b.X(t);
       ctx.beginPath();
       // From the step before: its drop joins the line to the dot.
       ctx.moveTo(x(now), b.Y(left[Math.max(0, now - 1)] ?? 0));

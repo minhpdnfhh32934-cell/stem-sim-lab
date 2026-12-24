@@ -117,17 +117,20 @@ export function phaseData(
 
 /**
  * One uPlot table for two runs that kept their own times (the current run `a` and the pinned run
- * `b`): x is the union of both, sorted; each run's series are null at the other run's times, so
- * nothing is interpolated (the chart joins a run's own points with `spanGaps`).
+ * `b`): x is the union of both, sorted; each run's series are `undefined` at the other run's times.
+ * uPlot joins a line over `undefined` and breaks it at `null` (a value the run itself does not have).
  */
-export function alignRuns(a: GraphData, b: GraphData): GraphData {
+export function alignRuns(
+  a: GraphData,
+  b: GraphData,
+): [number[], ...(number | null | undefined)[][]] {
   const ax = a[0];
   const bx = b[0];
   const as = a.slice(1);
   const bs = b.slice(1);
   const x: number[] = [];
-  const outA: (number | null)[][] = as.map(() => []);
-  const outB: (number | null)[][] = bs.map(() => []);
+  const outA: (number | null | undefined)[][] = as.map(() => []);
+  const outB: (number | null | undefined)[][] = bs.map(() => []);
   let i = 0;
   let j = 0;
   while (i < ax.length || j < bx.length) {
@@ -136,8 +139,8 @@ export function alignRuns(a: GraphData, b: GraphData): GraphData {
     const takeA = ta !== undefined && (tb === undefined || ta <= tb);
     const takeB = tb !== undefined && (ta === undefined || tb <= ta);
     x.push((takeA ? ta : tb) ?? 0);
-    as.forEach((col, k) => outA[k]?.push(takeA ? (col[i] ?? null) : null));
-    bs.forEach((col, k) => outB[k]?.push(takeB ? (col[j] ?? null) : null));
+    as.forEach((col, k) => outA[k]?.push(takeA ? (col[i] ?? null) : undefined));
+    bs.forEach((col, k) => outB[k]?.push(takeB ? (col[j] ?? null) : undefined));
     if (takeA) i++;
     if (takeB) j++;
   }

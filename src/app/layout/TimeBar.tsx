@@ -15,6 +15,8 @@ export interface TimeBarProps {
   from: number;
   to: number;
   at: number;
+  /** The bar's own step where its positions are far apart (whole orders): the arrow keys use it. */
+  scrubStep?: number;
   onToggle: () => void;
   onStep: () => void;
   onReset: () => void;
@@ -71,7 +73,7 @@ export function TimeBar(p: TimeBarProps) {
         aria-valuetext={p.valueText}
         min={p.from}
         max={max}
-        step="any"
+        step={p.scrubStep ?? 'any'}
         value={Math.min(Math.max(p.at, p.from), max)}
         disabled={!p.canScrub}
         onChange={(e) => {

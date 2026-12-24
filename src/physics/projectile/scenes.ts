@@ -334,6 +334,8 @@ function draw(
       { x: -22, y: 6 },
     );
   }
+  // cos 90° leaves about 10⁻¹⁶ of the speed.
+  const vertical = Math.abs(r.vx0) <= 1e-9 * Math.max(1, inp.v0);
   // Predicted analytic trajectory (only meaningful while nobody intervened).
   if (!opts.intervened) {
     const pts = basket
@@ -362,7 +364,7 @@ function draw(
     }
     // Free fall and vertical throws have no range: an unexplained "L = 0 m" only confuses. A
     // ball at the basket does not get there.
-    if (r.vx0 !== 0 && !basket) {
+    if (!vertical && !basket) {
       // A dimension line under the ground, clear of the ball and its arrows at the landing point.
       const px = 1 / cam.scale;
       line(ctx, cam, 0, -14 * px, r.range, -14 * px, c.muted, 1.2);
@@ -405,7 +407,6 @@ function draw(
     // the right of a vertical fall; a throw has v there, so a stands on the left, off the tower's
     // wall and the table's leg.
     const wall = illustration === 'marble' ? 0.08 : illustration === 'sphere' ? tower : 0;
-    const vertical = Math.abs(r.vx0) <= 1e-9 * Math.max(1, inp.v0);
     const ax = vertical ? x + 22 / cam.scale : x - Math.max(22, wall * cam.scale + 12) / cam.scale;
     arrow(ctx, cam, ax, y, (state[PS.ax] ?? 0) * ka, (state[PS.ay] ?? 0) * ka, c.acceleration, 'a');
   }

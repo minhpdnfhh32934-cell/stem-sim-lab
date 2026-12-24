@@ -35,12 +35,11 @@ export const growthClock = storeClock(
       text: L(`t = ${formatNumber('vi', now)} phút`, `t = ${formatNumber('en', now)} min`),
     };
   },
-  (at, { view, t }) => {
-    if (view === 'formula') useGrowth.setState({ at: at === t ? null : at });
-    else
-      useGrowth.setState({
-        course: at,
-        phase: PHASES[Math.min(PHASES.length - 1, Math.floor(at))] ?? 'lag',
-      });
+  (at, { view, t }) =>
+    view === 'formula'
+      ? { at: at === t ? null : at }
+      : { course: at, phase: PHASES[Math.min(PHASES.length - 1, Math.floor(at))] ?? 'lag' },
+  (patch) => {
+    useGrowth.setState(patch);
   },
 );

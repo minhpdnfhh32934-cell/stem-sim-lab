@@ -8,6 +8,7 @@ import { numericStop } from '../common/stop';
 import { SYM, both, plain, sym } from '../common/symbols';
 import { fmtQty, texNum, texQty } from '../common/tex';
 import { arrow, circle, text, vectorScale } from '../render/draw';
+import { totalMomentum } from '../thirdlaw/springLauncher/variants';
 import type {
   Answer,
   BodyDef,
@@ -56,7 +57,11 @@ const speed = (v: V2) => Math.hypot(v.x, v.y);
 
 /** A velocity arrow as fast as `arrowSpeed` is this share of the width shown. */
 const ARROW = 0.12;
-const arrowSpeed = (q: CollisionInput) => Math.max(Math.abs(q.v1), Math.abs(q.v2), 0.1);
+/** The fastest of the given speeds and, on a rough table, of the larger ones the disks start with. */
+const arrowSpeed = (q: CollisionInput) => {
+  const { u1, u2 } = approach(q);
+  return Math.max(...[q.v1, q.v2, u1, u2].map(Math.abs), 0.1);
+};
 
 /**
  * Collision instant and run length: 1.5 s of motion after it on a smooth table; on a rough one
@@ -178,8 +183,8 @@ export function arrowRow(q: CollisionInput, i: 0 | 1, scale: number): number {
 
 /** "p = 5 kg·m/s   W_đ = 9,5 J" of the two balls; p by its components when they move in 2D. */
 function totals(locale: Locale, q: CollisionInput, v1: V2, v2: V2, pair: boolean): string {
-  const px = fmtQty(locale, q.m1 * v1.x + q.m2 * v2.x, 'kg*m/s');
-  const py = fmtQty(locale, q.m1 * v1.y + q.m2 * v2.y, 'kg*m/s', 3);
+  const px = fmtQty(locale, totalMomentum(q.m1 * v1.x, q.m2 * v2.x), 'kg*m/s');
+  const py = fmtQty(locale, totalMomentum(q.m1 * v1.y, q.m2 * v2.y), 'kg*m/s', 3);
   const K = fmtQty(locale, kinetic(q.m1, v1) + kinetic(q.m2, v2), 'J');
   return `p = ${pair ? `(${px}; ${py})` : px}   ${plain(sym(locale).kinetic)} = ${K}`;
 }

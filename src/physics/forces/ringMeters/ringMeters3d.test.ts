@@ -169,7 +169,12 @@ describe('ringMeters in 3D', () => {
     const near = build({ a1: rad(15), a2: rad(15), Fc: 2 });
     expect(wide.bounds).toEqual(near.bounds);
     // A file with angles that cannot be solved: the stage says why, the picture must not fail.
-    expect(build({ a1: 0, a2: 0 }).bounds).toEqual(near.bounds);
+    const broken = build({ a1: 0, a2: 0 });
+    expect(broken.bounds).toEqual(near.bounds);
+    kit.scene.traverse((o) => {
+      const placed = [...o.position.toArray(), ...o.quaternion.toArray(), ...o.scale.toArray()];
+      expect(placed.every(Number.isFinite), o.name).toBe(true);
+    });
     const { F1 } = meterForces(ringInput({ a1: rad(15), a2: rad(15), Fc: 2 }));
     // Half the gap between the tubes at their inner ends, against the radius of a tube.
     const inner = RING_SIZE.ring + RING_SIZE.string + 2 * RING_SIZE.hook + RING_SIZE.neck + F1 / 50;

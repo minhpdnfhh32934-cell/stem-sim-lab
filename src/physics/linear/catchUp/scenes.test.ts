@@ -26,6 +26,22 @@ describe('catchUp scene', () => {
     }
   });
 
+  it('names the largest gap as the one before the catch: afterwards A may be farther ahead', () => {
+    const p = { ...catchUp.defaults, vB: 0.8, t0: 0, a: 0.5, vmax: 2 };
+    const run = catchUp.engineParams?.(p) ?? p;
+    const gap = (t: number) => {
+      const s = catchUp.exactState?.(run, t) ?? [];
+      return Math.abs((s[0] ?? 0) - (s[4] ?? 0));
+    };
+    const { max_gap, catch_time } = answers(p);
+    const until = catch_time?.value ?? NaN;
+    for (let i = 0; i <= 200; i++)
+      expect(gap((until * i) / 200)).toBeLessThanOrEqual((max_gap?.value ?? NaN) + 1e-9);
+    expect(gap(until + 1)).toBeGreaterThan(max_gap?.value ?? NaN);
+    expect(max_gap?.label.en).toContain('before A catches B');
+    expect(answers({ ...p, vmax: 0.8 }).max_gap?.label.en).toBe('Largest gap between the robots');
+  });
+
   it('omits catch time and position when the robots do not meet in the lane', () => {
     const never = answers({ ...catchUp.defaults, vmax: 1 });
     expect(never.catch_time).toBeUndefined();

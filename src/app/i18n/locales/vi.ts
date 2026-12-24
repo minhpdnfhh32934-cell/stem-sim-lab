@@ -3219,7 +3219,7 @@ const vi = {
       next: 'Bài sau',
       solved: 'Đã làm đúng',
       inVietnamese: 'bằng tiếng Việt',
-      tolerance: 'sai số tới 1 %',
+      tolerance: 'sai số tới 1 %, hoặc làm tròn đúng',
       check: 'Kiểm tra',
       allRight: 'Đúng rồi',
       right: 'Đúng',

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { openTopic } from '@/app/topics';
 import { useSimStore } from '@/app/sim/simStore';
+import { inputsOf } from '@/modules/binding';
 import { useModuleStore } from '@/modules/moduleStore';
 import { hasModule } from '@/modules/registry';
 import { hasScene, lessonOf, lessonSims } from '@/physics/registry';
@@ -49,7 +50,7 @@ export function takeSnapshot(): Snapshot | null {
   } as const;
   const mod = useModuleStore.getState().active;
   if (mod) {
-    return { ...base, topicId: mod.id, module: { state: mod.view.state?.get() ?? {} } };
+    return { ...base, topicId: mod.id, module: { state: inputsOf(mod.view) } };
   }
   const s = useSimStore.getState();
   if (!s.scene) return null;
@@ -97,8 +98,8 @@ export async function restoreSnapshot(s: Snapshot): Promise<void> {
     await openTopic(s.topicId);
     await nextRender();
     const view = useModuleStore.getState().active?.view;
-    // The saved moment, not the lesson's opening run.
-    view?.clock?.play(false);
+    // The saved moment (or, from a file without one, the lesson's own), not the opening run.
+    view?.clock?.rest();
     if (s.module && view?.state) view.state.set(s.module.state);
     return;
   }

@@ -151,6 +151,7 @@ export class PulleyEngine implements SimulationEngine<Params> {
     switch (msg.kind) {
       case 'dragStart':
         this.ended = false;
+        this.restSince = null;
         this.drag = this.s;
         this.tensionKnown = false;
         this.dragOrigin = { body: msg.body, x: msg.x, y: msg.y, s: this.s };

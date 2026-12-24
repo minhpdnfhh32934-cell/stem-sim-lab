@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
+import { inputsOf } from '@/modules/binding';
 import { clockWrites } from '@/modules/clock';
 import { useModuleStore } from '@/modules/moduleStore';
-import type { ModuleStateBinding } from '@/modules/types';
+import type { ModuleStateBinding, ModuleView } from '@/modules/types';
 import type { ParamSource, Params } from '@/physics/types';
 
 /**
@@ -121,9 +122,9 @@ export class UndoHistory {
   }
 }
 
-function moduleTarget(binding: ModuleStateBinding): UndoTarget {
+function moduleTarget(view: ModuleView, binding: ModuleStateBinding): UndoTarget {
   return {
-    read: () => ({ kind: 'module', state: binding.get() }),
+    read: () => ({ kind: 'module', state: inputsOf(view) }),
     write: (e) => {
       if (e.kind === 'module') binding.set(e.state);
     },
@@ -165,7 +166,7 @@ function attach() {
   history = null;
   key = nextKey;
   attachedTo = identity;
-  if (mod?.view.state) history = new UndoHistory(moduleTarget(mod.view.state));
+  if (mod?.view.state) history = new UndoHistory(moduleTarget(mod.view, mod.view.state));
   else if (scene) history = new UndoHistory(physicsTarget);
   else useUndoStore.setState({ canUndo: false, canRedo: false });
 }

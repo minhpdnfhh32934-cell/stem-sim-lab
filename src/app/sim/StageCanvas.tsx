@@ -354,7 +354,7 @@ export function StageCanvas({
           cam,
           (a.x + b.x) / 2,
           (a.y + b.y) / 2,
-          `${formatNumber(locale, d, { maximumSignificantDigits: 4 })} m`,
+          `${formatNumber(locale, d, { maximumSignificantDigits: 4 })} ${scene.axisUnit ?? 'm'}`,
           colors.accent,
           'center',
           { x: 0, y: -8 },

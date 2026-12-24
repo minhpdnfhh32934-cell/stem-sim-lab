@@ -3239,7 +3239,7 @@ const en: Messages = {
       next: 'Next problem',
       solved: 'Solved',
       inVietnamese: 'in Vietnamese',
-      tolerance: 'within 1 %',
+      tolerance: 'within 1 %, or rightly rounded',
       check: 'Check',
       allRight: 'That is right',
       right: 'Right',

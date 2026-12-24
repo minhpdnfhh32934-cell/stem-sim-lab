@@ -278,8 +278,8 @@ export function IaBottom() {
       <WaterTable
         metals={GROUP_IA}
         caption={L(
-          'Bảng 24.3: tác dụng với nước; màu ngọn lửa (tr. 115)',
-          'Table 24.3: with water; flame colours (p. 115)',
+          'Bảng 24.3 (tr. 111): tác dụng với nước; màu ngọn lửa (tr. 115)',
+          'Table 24.3 (p. 111): with water; flame colours (p. 115)',
         )}
       />
     </>
@@ -559,8 +559,8 @@ export function IiaBottom() {
       <WaterTable
         metals={GROUP_IIA}
         caption={L(
-          'Bảng 25.3: tác dụng với nước; màu ngọn lửa (tr. 121)',
-          'Table 25.3: with water; flame colours (p. 121)',
+          'Bảng 25.3 (tr. 119): tác dụng với nước; màu ngọn lửa (tr. 121)',
+          'Table 25.3 (p. 119): with water; flame colours (p. 121)',
         )}
       />
     );

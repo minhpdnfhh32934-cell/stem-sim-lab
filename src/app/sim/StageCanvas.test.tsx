@@ -17,7 +17,7 @@ import { clearVirtualPointers, VIRTUAL_POINTERS } from './virtualPointer';
 
 // Every picture starts with the grid: counting it counts the pictures drawn (jsdom draws nothing).
 // It also hands over the camera, to find a body on screen and read the zoom.
-const grid = vi.hoisted(() => ({ drawn: 0, cam: null as Camera | null }));
+const grid = vi.hoisted(() => ({ drawn: 0, cam: null as Camera | null, texts: [] as string[] }));
 vi.mock('@/physics/render/draw', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/physics/render/draw')>()),
   drawGrid: (_c: unknown, cam: Camera) => {
@@ -26,7 +26,9 @@ vi.mock('@/physics/render/draw', async (importOriginal) => ({
   },
   line: () => {},
   polyline: () => {},
-  text: () => {},
+  text: (_c: unknown, _cam: Camera, _x: number, _y: number, said: string) => {
+    grid.texts.push(said);
+  },
 }));
 
 /** jsdom has no ResizeObserver: this one lets the test resize the canvas. */
@@ -314,6 +316,22 @@ describe('StageCanvas while the run is paused (#402)', () => {
       });
       frames(3);
       expect([tool, ...dragDrawn()]).toEqual([tool, 1, 1, 1, 1]);
+    }
+  });
+
+  it('the ruler counts in the unit of the lesson’s axes', () => {
+    act(() => {
+      useWorkspaceStore.setState({ activeTool: 'ruler' });
+    });
+    for (const [axisUnit, unit] of [
+      [undefined, 'm'],
+      ['a', 'a'],
+    ] as const) {
+      unmount();
+      mount(undefined, axisUnit ? { axisUnit } : {});
+      grid.texts = [];
+      dragDrawn();
+      expect(grid.texts.at(-1)).toMatch(new RegExp(` ${unit}$`));
     }
   });
 

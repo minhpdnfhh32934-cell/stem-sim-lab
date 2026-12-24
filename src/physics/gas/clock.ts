@@ -41,7 +41,6 @@ export const gasClock = storeClock(
             : L(`Từ 1 sang 2: ${share} %`, `From 1 to 2: ${share} %`),
     };
   },
-  (at, { tab }) => {
-    setGas(tab === 'molecules' ? { flight: at } : { along: at });
-  },
+  (at, { tab }) => (tab === 'molecules' ? { flight: at } : { along: at }),
+  setGas,
 );

@@ -30,7 +30,7 @@ export const useGrowth = create<GrowthState>()(() => ({
   g: 20,
   t: 180,
   scale: 'linear',
-  phase: 'log',
+  phase: 'lag',
   at: null,
   course: null,
 }));

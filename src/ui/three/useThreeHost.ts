@@ -156,7 +156,7 @@ export class ThreeHost {
   constructor(
     el: HTMLElement,
     opts: () => ThreeHostOptions,
-    private readonly waiting = '',
+    private readonly waiting = () => '',
   ) {
     const o = opts();
     this.el = el;
@@ -339,7 +339,7 @@ export class ThreeHost {
     }
     // The empty stage says that a picture is coming (ui.css).
     if (on) delete this.el.dataset.waiting;
-    else this.el.dataset.waiting = this.waiting;
+    else this.el.dataset.waiting = this.waiting();
   }
 
   private freeReplaced(): void {
@@ -753,6 +753,7 @@ export function useThreeHost(
   const waitingRef = useRef(waiting);
   useLayoutEffect(() => {
     opts.current = options;
+    waitingRef.current = waiting;
   });
   const { createRenderer } = options;
   const tier = options.quality.tier;
@@ -761,7 +762,11 @@ export function useThreeHost(
     if (!el) return;
     let host: ThreeHost;
     try {
-      host = new ThreeHost(el, () => opts.current, waitingRef.current);
+      host = new ThreeHost(
+        el,
+        () => opts.current,
+        () => waitingRef.current,
+      );
     } catch {
       opts.current.onFail();
       return;

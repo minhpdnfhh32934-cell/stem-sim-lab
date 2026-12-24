@@ -21,7 +21,6 @@ export const emClock = storeClock(
     loop: true,
     text: L(text('vi', t), text('en', t)),
   }),
-  (t) => {
-    setEm({ t });
-  },
+  (t) => ({ t }),
+  setEm,
 );

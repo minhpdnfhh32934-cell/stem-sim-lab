@@ -202,6 +202,8 @@ export function buildRingMetersScene(
   const move = () => {
     const now = ringNow(o.read(), q);
     if (shown && now.a1 === shown.a1 && now.a2 === shown.a2) return;
+    // Angles that no pull can hold (from a file): the stage says why, nothing is placed at NaN.
+    if (!metersOnBoard(now).every((meter) => Number.isFinite(meter.F))) return;
     shown = now;
     for (const [i, meter] of metersOnBoard(now).entries()) {
       const drawn = meters[i];

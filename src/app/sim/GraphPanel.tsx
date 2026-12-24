@@ -146,6 +146,9 @@ function Chart({
         format: (v: number) =>
           formatNumber(locale, Math.abs(v) < 1e-12 ? 0 : v, { maximumSignificantDigits: 4 }),
       };
+      // null: the run has no value there; undefined: that time belongs to the other run.
+      const legendValue = (_u: uPlotType, v: number | null | undefined) =>
+        typeof v === 'number' ? nf.format(v) : '—';
       const opts: uPlotType.Options = {
         width: host.clientWidth || 600,
         height: Math.max(120, host.clientHeight || 180),
@@ -186,7 +189,8 @@ function Chart({
           // No cursor: a dash, not "0 s" (Intl formats null as 0).
           {
             label: 't',
-            value: (_u: uPlotType, v: number | null) => (v === null ? '—' : `${nf.format(v)} s`),
+            value: (_u: uPlotType, v: number | null | undefined) =>
+              typeof v === 'number' ? `${nf.format(v)} s` : '—',
           },
           ...graph.series.map((s, i) => ({
             label: L(s.label),
@@ -194,11 +198,8 @@ function Chart({
             width: 2,
             pxAlign: 0,
             ...(s.dash ? { dash: s.dash } : {}),
-            // shortcut: beside a pinned run this also joins over a value that is undefined for a while
-            // (tension while held); uPlot tells the two apart if alignRuns writes `undefined`.
-            ...(pinned ? { spanGaps: true } : {}),
             points: { show: false },
-            value: (_u: uPlotType, v: number | null) => (v === null ? '—' : nf.format(v)),
+            value: legendValue,
           })),
           ...guideLabels.map((label) => ({
             label,
@@ -210,7 +211,7 @@ function Chart({
             dash: [6, 4],
             spanGaps: true,
             points: { show: false },
-            value: (_u: uPlotType, v: number | null) => (v === null ? '—' : nf.format(v)),
+            value: legendValue,
           })),
           // Same hue as its current curve, dashed (dotted under a curve that is dashed already).
           ...(pinned?.graph.series.map((s) => {
@@ -224,9 +225,8 @@ function Chart({
               width: 1.5,
               pxAlign: 0,
               dash: s.dash ? [2, 4] : [6, 5],
-              spanGaps: true,
               points: { show: false },
-              value: (_u: uPlotType, v: number | null) => (v === null ? '—' : nf.format(v)),
+              value: legendValue,
             };
           }) ?? []),
         ],

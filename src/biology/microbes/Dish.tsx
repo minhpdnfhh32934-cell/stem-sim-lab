@@ -60,8 +60,8 @@ export function Dish({ n0, g, t, now }: { n0: number; g: number; t: number; now:
       <figcaption>
         {Lz(
           L(
-            `1 hình = ${formatCells(locale, each)} tế bào (vị trí minh họa)`,
-            `1 figure = ${formatCells(locale, each)} cells (places are an illustration)`,
+            `1 hình = ${formatCells(locale, each)} tế bào (vị trí minh họa)${drawn ? '' : '. Lúc này quần thể chưa đủ 1 hình.'}`,
+            `1 figure = ${formatCells(locale, each)} cells (places are an illustration)${drawn ? '' : '. The population is still smaller than 1 figure.'}`,
           ),
         )}
       </figcaption>

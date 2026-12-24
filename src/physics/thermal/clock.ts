@@ -27,7 +27,6 @@ export const heatClock = storeClock(
       text: L(at('vi', tau), at('en', tau)),
     };
   },
-  (tau) => {
-    setThermal({ tau });
-  },
+  (tau) => ({ tau }),
+  setThermal,
 );

@@ -69,10 +69,10 @@ describe('Số liệu headers (UI-21)', () => {
 });
 
 describe('a pinned run beside the current one (dashed, own times)', () => {
-  it('joins both runs on the union of their times, null where a run has no sample', () => {
+  it('joins both runs on the union of their times, undefined where a run has no sample', () => {
     const a: GraphData = [
       [0, 1, 2],
-      [10, 11, 12],
+      [10, null, 12],
     ];
     const b: GraphData = [
       [0, 0.5, 2, 3],
@@ -80,8 +80,9 @@ describe('a pinned run beside the current one (dashed, own times)', () => {
     ];
     expect(alignRuns(a, b)).toEqual([
       [0, 0.5, 1, 2, 3],
-      [10, null, 11, 12, null],
-      [20, 21, null, 22, 23],
+      // uPlot joins the line over `undefined`; the run's own gap stays a gap.
+      [10, undefined, null, 12, undefined],
+      [20, 21, undefined, 22, 23],
     ]);
   });
 

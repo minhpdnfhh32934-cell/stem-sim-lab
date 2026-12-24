@@ -83,6 +83,14 @@ describe('the throws in 2D', () => {
       }
   });
 
+  it('gives a vertical throw no range: cos 90° is not quite 0', () => {
+    for (const v0 of [5, -5, 20]) {
+      const p = { ...freeFall.defaults, v0 };
+      const { texts } = drawn(freeFall, p, at(freeFall, p, false));
+      expect(texts.filter((m) => m.text.startsWith('L ='))).toEqual([]);
+    }
+  });
+
   it('rests the ball on the ground', () => {
     for (const scene of [freeFall, horizontalProjectile, obliqueProjectile, shotPut]) {
       const p = scene.defaults;

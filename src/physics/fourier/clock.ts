@@ -15,7 +15,6 @@ export const fourierClock = storeClock(
     seconds: (topOrder(wave) - 1) / orderStep(wave) / 2,
     text: L(`đến bậc N = ${String(N)}`, `up to order N = ${String(N)}`),
   }),
-  (N) => {
-    setFourier({ N });
-  },
+  (N) => ({ N }),
+  setFourier,
 );
