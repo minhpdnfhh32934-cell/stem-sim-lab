@@ -1,23 +1,85 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { muted } from '@/biology/view3d/palette';
+import type { SceneKit } from '@/biology/view3d/kit';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
-import { DEFAULT_VIEW } from '@/ui/three/frame';
-import { openingView, overlap } from '../gas/openingView';
-import { averageEmf, emfAt, flux, fluxAt } from './model';
-import { COIL, NORMAL, buildInductionScene } from './scene3d';
+import { drawStats } from '@/ui/three/drawStats';
+import { overlap } from '../gas/openingView';
+import { AXIS, DIAL, GAP } from '../magnetic/apparatus';
+import { standingView } from '../magnetic/standingView';
+import { PLACE_BUDGET, testPlace } from '../view3d/placeTesting';
+import { G_GAP, SIDE, SWING, WIDTH } from './apparatus';
+import { averageEmf, emfAt, flux, fluxAt, peakEmf, threePhaseAt } from './model';
+import { INDUCTION_VIEW, NORMAL, buildInductionScene, type InductionTexts } from './scene3d';
 import { induction3d, type Induction3D } from './induction3d';
 import { generatorOf, useInductionStore, type InductionState } from './store';
 
 const base = (): InductionState => ({ ...useInductionStore.getState() });
 const texts = {
   B: 'B',
-  north: 'N',
-  south: 'S',
   now: (m: Induction3D) => ({ n: 'n', phi: String(m.now.phi) }),
+  e: (m: Induction3D) => `e = ${m.emf.toPrecision(3)} V`,
+  phases: ['e₁', 'e₂', 'e₃'],
 };
+const build = (
+  kit: SceneKit,
+  o: Omit<Parameters<typeof buildInductionScene>[1], 'texts' | 'locale'> & {
+    texts?: InductionTexts;
+  },
+) => buildInductionScene(kit, { texts, locale: 'vi', ...o });
+
+/** The theme's own colours, for the tests that look at paint. */
+const CSS = readFileSync(resolve(__dirname, '../../app/theme/tokens.css'), 'utf8');
+const themeToken = (name: string) =>
+  new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`).exec(CSS)?.[1] ?? '#808080';
 
 describe('induction 3D binding', () => {
+  it('the voltmeter shows the mean e.m.f. only while the flux is changing', () => {
+    const s = { ...base(), tab: 'flux' as const };
+    const e = averageEmf(s.N, flux(s.B1, s.S, s.alpha1), flux(s.B2, s.S, s.alpha2), s.dt);
+    for (const [turn, shown] of [
+      [0, 0],
+      [0.01, e],
+      [0.5, e],
+      [0.99, e],
+      [1, 0],
+    ] as const) {
+      const m = induction3d({ ...s, turn });
+      expect(m.readings).toEqual([shown]);
+      expect(m.emf).toBe(e);
+      expect(m.peak).toBe(Math.abs(e));
+    }
+  });
+
+  it('three phases: each coil’s own angle gives the model’s e₁, e₂, e₃', () => {
+    const s = { ...base(), tab: 'generator' as const, threePhase: true, alpha0: 20, t: 0.0037 };
+    const m = induction3d(s);
+    const g = generatorOf(s);
+    expect(m.coils).toHaveLength(3);
+    expect(m.readings).toEqual(threePhaseAt(g, s.t));
+    m.coils.forEach((turn, i) => {
+      const e = peakEmf(g) * Math.sin(((m.now.angle + turn) * Math.PI) / 180);
+      expect(e / peakEmf(g)).toBeCloseTo((m.readings[i] ?? NaN) / peakEmf(g), 12);
+    });
+    expect(induction3d({ ...s, threePhase: false }).readings).toEqual([emfAt(g, s.t)]);
+  });
+
+  it('shares stay between −1 and 1, and no field gives none', () => {
+    for (const [B1, B2] of [
+      [0, 0],
+      [100, -100],
+      [-100, 0],
+    ] as const)
+      for (const turn of [0, 0.25, 0.5, 1]) {
+        const m = induction3d({ ...base(), tab: 'flux', B1, B2, turn });
+        for (const v of [m.fieldShare, m.fluxShare]) expect(Math.abs(v)).toBeLessThanOrEqual(1);
+        if (B1 === B2) expect([m.fieldShare, m.fluxShare]).toEqual([0, 0]);
+      }
+    const none = induction3d({ ...base(), tab: 'generator', gB: 0 });
+    expect([none.fieldShare, none.fluxShare, none.peak]).toEqual([0, 0, 0]);
+  });
+
   it('flux tab: the normals’ x share times BS is the model’s flux; the mean e.m.f. is −NΔΦ/Δt', () => {
     for (const [a1, a2] of [
       [0, 90],
@@ -49,13 +111,21 @@ describe('induction 3D binding', () => {
   });
 });
 
+/** The id the next geometry gets: nothing was made between two of these but the probes. */
+const nextGeometry = () => {
+  const probe = new THREE.BufferGeometry();
+  probe.dispose();
+  return probe.id;
+};
+
 describe('induction 3D scene', () => {
   it('moves with the clock without being built again: the coil, its texts and the field’s side', () => {
     const { kit, track, start } = testKit();
     const s = { ...base(), tab: 'flux' as const, B1: 0.2, B2: -0.2, alpha1: 0, alpha2: 90 };
     const modelAt = (turn: number) => induction3d({ ...s, turn });
-    const scene = buildInductionScene(kit, { model: modelAt(1), modelAt, texts });
+    const scene = build(kit, { model: modelAt(1), modelAt, electro: true });
     const coil = kit.scene.getObjectByName('ind-coil');
+    const before = nextGeometry();
     for (const turn of [0, 0.3, 0.7, 1]) {
       scene.setTime?.(turn);
       const B = 0.2 - 0.4 * turn;
@@ -67,21 +137,61 @@ describe('induction 3D scene', () => {
       expect(Math.sign(kit.scene.getObjectByName('ind-south')?.position.x ?? 0)).toBe(
         B < 0 ? -1 : 1,
       );
+      // The pointer stands at the reading: the mean e.m.f. on the way, zero at both ends.
+      const shown = turn > 0 && turn < 1 ? state.emf : 0;
+      expect(state.needles[0]).toBeCloseTo((SWING * shown) / state.full, 12);
     }
+    expect(nextGeometry()).toBe(before + 1);
     expectAllFreed(kit, track, start);
   });
 
   it('turns the drawn coil to the model’s normal and frees all', () => {
-    const { kit, track, start } = testKit();
-    const s = { ...base(), tab: 'generator' as const, alpha0: 0, t: 0.0025 };
-    const model = induction3d(s);
-    const scene = buildInductionScene(kit, { model, texts });
-    const drawn = scene.state().coilNormal;
-    model.now.normal.forEach((v, i) => {
-      expect(drawn[i]).toBeCloseTo(v, 12);
-    });
-    expect(kit.scene.getObjectByName('ind-coil-before')).toBeUndefined();
-    expectAllFreed(kit, track, start);
+    for (const threePhase of [false, true]) {
+      const { kit, track, start } = testKit();
+      const s = { ...base(), tab: 'generator' as const, alpha0: 0, t: 0.0025, threePhase };
+      const modelAt = (t: number) => induction3d({ ...s, t });
+      const scene = build(kit, { model: modelAt(s.t), modelAt });
+      const before = nextGeometry();
+      for (const t of [0.0025, 0.0071, 0.02, 0.04]) {
+        scene.setTime?.(t);
+        const { coilNormal, now, needles, readings, full } = scene.state();
+        now.normal.forEach((v, i) => {
+          expect(coilNormal[i]).toBeCloseTo(v, 12);
+        });
+        expect(needles).toHaveLength(threePhase ? 3 : 1);
+        readings.forEach((e, i) => {
+          expect(needles[i]).toBeCloseTo((SWING * e) / full, 12);
+        });
+      }
+      expect(nextGeometry()).toBe(before + 1);
+      expect(kit.scene.getObjectByName('ind-coil-before')).toBeUndefined();
+      expectAllFreed(kit, track, start);
+    }
+  });
+
+  it('the generator lies on its side: B⃗ points down, from the north pole on top to the south', () => {
+    const { kit } = testKit();
+    build(kit, { model: induction3d({ ...base(), tab: 'generator' }) });
+    kit.scene.updateMatrixWorld();
+    const at = (name: string) =>
+      kit.scene.getObjectByName(name)?.getWorldPosition(new THREE.Vector3()) ?? new THREE.Vector3();
+    expect(at('ind-north').y).toBeGreaterThan(at('ind-south').y + 2 * G_GAP);
+    const lines = kit.scene.getObjectByName('ind-field') as THREE.InstancedMesh;
+    const m = new THREE.Matrix4();
+    lines.getMatrixAt(0, m);
+    const down = new THREE.Vector3(0, 1, 0).transformDirection(m.premultiply(lines.matrixWorld));
+    expect(down.y).toBeCloseTo(-1, 9);
+    kit.dispose();
+  });
+
+  it('nothing turns through a pole or the plate, over the whole circle', () => {
+    // The farthest point of the winding from the axle, and the normal's tip.
+    const reach = Math.hypot(SIDE + 0.006, WIDTH + 0.002);
+    expect(reach).toBeLessThan(GAP);
+    expect(reach).toBeLessThan(G_GAP);
+    expect(NORMAL.flux).toBeLessThan(GAP);
+    expect(NORMAL.generator).toBeLessThan(G_GAP);
+    expect(AXIS - SIDE - 0.006).toBeGreaterThan(DIAL.top + 0.02);
   });
 
   it('each name keeps to its own part all the way round, and Φ stands still off the coil', () => {
@@ -90,23 +200,27 @@ describe('induction 3D scene', () => {
       const { kit } = testKit();
       const s = { ...base(), tab: 'flux' as const, B1: B, B2: B, alpha1: 0, alpha2: 360 };
       const modelAt = (turn: number) => induction3d({ ...s, turn });
-      const scene = buildInductionScene(kit, {
+      const scene = build(kit, {
         model: modelAt(0),
         modelAt,
         texts: {
           ...texts,
           now: () => ({ n: 'n', phi }),
           before: { n: 'n₁', phi: `Φ₁${phi.slice(1)}` },
+          e: () => 'Trong Δt: e = −1,73 V',
         },
       });
-      const view = openingView(scene, DEFAULT_VIEW);
+      const view = standingView(scene, INDUCTION_VIEW);
+      expect(view.fits).toBe(true);
+      expect(view.subjectHeightShare).toBeGreaterThan(0.5);
       const named = (text: string) => view.names().find(([t]) => t === text)?.[1];
       const still = named(phi);
       for (let turn = 0; turn <= 1; turn += 1 / 24) {
         scene.setTime?.(turn);
         const at = `B = ${String(B)}, turn ${turn.toFixed(2)}`;
         const names = view.names();
-        expect(names, at).toHaveLength(7);
+        // The poles' names are painted on them: B, n, n₁, Φ, Φ₁ and e are left.
+        expect(names, at).toHaveLength(6);
         for (const [i, [text, r]] of names.entries())
           for (const [other, q] of names.slice(i + 1))
             expect(overlap(r, q), `${text} on ${other}, ${at}`).toBe(false);
@@ -114,9 +228,11 @@ describe('induction 3D scene', () => {
         expect(box, at).toEqual(still);
         const [nx, , nz] = scene.state().coilNormal;
         // The coil's corners stay under Φ; the tip of n⃗ is right under its own name.
-        for (const side of [COIL, -COIL])
-          expect(view.px(-nz * side, COIL, nx * side).y, at).toBeGreaterThan(box?.bottom ?? NaN);
-        const tip = view.px(nx * NORMAL, 0, nz * NORMAL);
+        for (const side of [SIDE, -SIDE])
+          expect(view.px(-nz * side, AXIS + SIDE, nx * side).y, at).toBeGreaterThan(
+            box?.bottom ?? NaN,
+          );
+        const tip = view.px(nx * NORMAL.flux, AXIS, nz * NORMAL.flux);
         const n = named('n');
         expect(tip.y - (n?.bottom ?? NaN), at).toBeCloseTo(4.8, 6);
         expect(((n?.left ?? NaN) + (n?.right ?? NaN)) / 2, at).toBeCloseTo(tip.x, 6);
@@ -125,33 +241,95 @@ describe('induction 3D scene', () => {
     }
   });
 
+  it('the generator’s names keep apart all the way round and stand on the stage', () => {
+    for (const threePhase of [false, true]) {
+      const { kit } = testKit();
+      const s = { ...base(), tab: 'generator' as const, threePhase };
+      const modelAt = (t: number) => induction3d({ ...s, t });
+      const scene = build(kit, {
+        model: modelAt(0),
+        modelAt,
+        texts: {
+          ...texts,
+          now: () => ({ n: 'n', phi: 'Φ = −8,66·10⁻⁴ Wb' }),
+          e: () => 'e = −62,8 V',
+        },
+      });
+      const view = standingView(scene, INDUCTION_VIEW);
+      expect(view.fits).toBe(true);
+      expect(view.subjectHeightShare).toBeGreaterThan(0.5);
+      for (let i = 0; i <= 24; i++) {
+        scene.setTime?.((i / 24) * 0.02);
+        const names = view.names();
+        expect(names).toHaveLength(threePhase ? 3 : 4);
+        for (const [k, [text, r]] of names.entries()) {
+          expect(r.top, text).toBeGreaterThan(0);
+          for (const [other, q] of names.slice(k + 1))
+            expect(overlap(r, q), `${text} on ${other}, step ${String(i)}`).toBe(false);
+        }
+      }
+      kit.dispose();
+    }
+  });
+
   it('B leaves the north pole (red) and enters the south pole (blue)', () => {
     for (const B2 of [0.2, -0.2]) {
-      const { kit, track, start } = testKit();
+      const { kit, track, start } = testKit('medium', undefined, themeToken);
       const model = induction3d({ ...base(), tab: 'flux', B2 });
-      buildInductionScene(kit, { model, texts });
-      const north = kit.scene.getObjectByName('ind-north') as THREE.Mesh;
-      const south = kit.scene.getObjectByName('ind-south') as THREE.Mesh;
+      build(kit, { model, electro: true });
+      const north = kit.scene.getObjectByName('ind-north');
+      const south = kit.scene.getObjectByName('ind-south');
       // The field points along +x when fieldSign is 1: it leaves the pole on the −x side.
-      expect(Math.sign(north.position.x)).toBe(-model.fieldSign);
-      expect(Math.sign(south.position.x)).toBe(model.fieldSign);
-      const tok = (n: string) => kit.color(n);
-      const colorOf = (m: THREE.Mesh) =>
-        `#${(m.material as THREE.MeshStandardMaterial).color.getHexString()}`;
-      expect(colorOf(north)).toBe(`#${new THREE.Color(muted(tok, '--chart-4')).getHexString()}`);
-      expect(colorOf(south)).toBe(`#${new THREE.Color(muted(tok, '--chart-1')).getHexString()}`);
+      expect(Math.sign(north?.position.x ?? 0)).toBe(-model.fieldSign);
+      expect(Math.sign(south?.position.x ?? 0)).toBe(model.fieldSign);
+      const colorOf = (o: THREE.Object3D | undefined) =>
+        `#${((o?.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial).color.getHexString()}`;
+      expect(colorOf(north)).toBe(themeToken('--place-paint'));
+      expect(colorOf(south)).toBe(themeToken('--place-paint-blue'));
       expectAllFreed(kit, track, start);
+    }
+  });
+
+  it('no field at all: no magnet, no field lines, the pointer at zero', () => {
+    for (const s of [
+      { tab: 'flux' as const, B1: 0, B2: 0, turn: 0.5 },
+      { tab: 'generator' as const, gB: 0, t: 0.004 },
+    ]) {
+      const { kit } = testKit();
+      const scene = build(kit, { model: induction3d({ ...base(), ...s }) });
+      for (const name of ['ind-north', 'ind-south', 'ind-field'])
+        expect(kit.scene.getObjectByName(name), name).toBeUndefined();
+      expect(scene.state().needles[0]).toBeCloseTo(0, 12);
+      kit.dispose();
     }
   });
 
   it('flux tab: a ghost coil before the change', () => {
     const { kit, track, start } = testKit();
     const model = induction3d({ ...base(), tab: 'flux' });
-    buildInductionScene(kit, {
-      model,
-      texts: { ...texts, before: { n: 'n₁', phi: 'Φ₁' } },
-    });
+    build(kit, { model, texts: { ...texts, before: { n: 'n₁', phi: 'Φ₁' } } });
     expect(kit.scene.getObjectByName('ind-coil-before')).toBeDefined();
     expectAllFreed(kit, track, start);
+  });
+
+  it('every form keeps to the budget of a place', () => {
+    for (const [name, s] of [
+      ['flux', { tab: 'flux' as const, turn: 0.5 }],
+      ['electromagnet', { tab: 'flux' as const, B2: -0.05, turn: 0.2 }],
+      ['generator', { tab: 'generator' as const }],
+      ['three phases', { tab: 'generator' as const, threePhase: true }],
+    ] as const) {
+      const { kit } = testKit();
+      const state = { ...base(), ...s };
+      build(kit, {
+        model: induction3d(state),
+        electro: state.tab === 'flux' && state.B1 !== state.B2,
+        place: testPlace('workshop'),
+      });
+      const cost = drawStats(kit.scene);
+      expect(cost.calls, name).toBeLessThanOrEqual(PLACE_BUDGET.calls);
+      expect(cost.triangles, name).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+      kit.dispose();
+    }
   });
 });

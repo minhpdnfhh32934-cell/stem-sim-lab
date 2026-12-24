@@ -15,7 +15,7 @@ import {
   DIAL,
   GAP,
   MAGNET,
-  addBlocks,
+  addPoles,
   addFieldArrows,
   addTurntable,
   addYoke,
@@ -89,7 +89,7 @@ export function buildMagneticScene(
   still.done();
 
   if (o.on.field) {
-    addBlocks(kit, kit.scene, 'mag').set(1);
+    addPoles(kit, kit.scene, 'mag').set(1);
     addFieldArrows(kit, kit.scene, {
       at: rows(3, 0.055),
       length: 2 * GAP - 0.02,

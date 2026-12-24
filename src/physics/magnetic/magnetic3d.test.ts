@@ -2,22 +2,16 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import * as THREE from 'three';
 import type { Line2 } from 'three/examples/jsm/lines/Line2.js';
-import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { describe, expect, it } from 'vitest';
+import type { Bio3DScene } from '@/biology/view3d/kit';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
-import type { Rect } from '@/ui/three/labels';
 import { AXIS, DIAL, GAP } from './apparatus';
 import { magnetic3d, onBench } from './magnetic3d';
 import { force, forceDirection } from './model';
 import { crosses, overlap } from '../gas/openingView';
-import {
-  NEWTON_STAGE_VIEWPORT,
-  NEWTON_VIEW_INSETS,
-  PLACE_BUDGET,
-  placeFrameMetrics,
-  testPlace,
-} from '../view3d/placeTesting';
+import { PLACE_BUDGET, testPlace } from '../view3d/placeTesting';
+import { standingView } from './standingView';
 import { FORCE_SPAN, HALF, MAGNETIC_VIEW, buildMagneticScene } from './scene3d';
 
 const dot = (a: readonly number[], b: readonly number[]) =>
@@ -89,33 +83,7 @@ function rig(
   return { ...made, scene, modelAt };
 }
 
-/** Where the points and the names of a scene fall on the stage of a 1366 × 768 window (px). */
-function onStage(scene: ReturnType<typeof rig>['scene']) {
-  const { width, height } = NEWTON_STAGE_VIEWPORT;
-  const { camera, fits, subjectHeightShare } = placeFrameMetrics(
-    scene.bounds,
-    MAGNETIC_VIEW,
-    NEWTON_VIEW_INSETS,
-    NEWTON_STAGE_VIEWPORT,
-  );
-  const px = (...p: [number, number, number]) => {
-    const q = new THREE.Vector3(...p).project(camera);
-    return { x: ((q.x + 1) / 2) * width, y: ((1 - q.y) / 2) * height };
-  };
-  const names = () => {
-    const out: [string, Rect][] = [];
-    scene.kit.scene.traverseVisible((o) => {
-      if (!(o instanceof CSS2DObject) || !o.element.textContent) return;
-      const text = o.element.textContent;
-      const at = px(...o.position.toArray());
-      const [w, h] = [text.length * 7.3 + 18, 24];
-      const [left, top] = [at.x - o.center.x * w, at.y - o.center.y * h];
-      out.push([text, { left, top, right: left + w, bottom: top + h }]);
-    });
-    return out;
-  };
-  return { px, names, fits, subjectHeightShare };
-}
+const onStage = (scene: Bio3DScene) => standingView(scene, MAGNETIC_VIEW);
 
 describe('magnetic force 3D scene', () => {
   it('sizes the force arrow by sinα, labels it with the model’s value and frees all', () => {

@@ -108,19 +108,29 @@ export interface Poles {
   set: (sign: 1 | -1) => void;
 }
 
-/** The two blocks on the inner sides of the yoke, their pole faces to each other. */
-export function addBlocks(kit: SceneKit, parent: THREE.Object3D, name: string): Poles {
-  const north = addPole(kit, parent, true, BLOCK);
-  const south = addPole(kit, parent, false, BLOCK);
+/**
+ * Two pole pieces with their faces to each other, `gap` from the middle, their centres `y` up the
+ * parent's frame.
+ */
+export function addPoles(
+  kit: SceneKit,
+  parent: THREE.Object3D,
+  name: string,
+  shape: PoleShape = BLOCK,
+  gap: number = GAP,
+  y: number = AXIS,
+): Poles {
+  const north = addPole(kit, parent, true, shape);
+  const south = addPole(kit, parent, false, shape);
   north.name = `${name}-north`;
   south.name = `${name}-south`;
-  const x = GAP + POLE.t / 2;
+  const x = gap + shape.size[0] / 2;
   return {
     north,
     south,
     set(sign) {
-      north.position.set(-sign * x, AXIS, 0);
-      south.position.set(sign * x, AXIS, 0);
+      north.position.set(-sign * x, y, 0);
+      south.position.set(sign * x, y, 0);
       north.rotation.y = sign > 0 ? 0 : Math.PI;
       south.rotation.y = sign > 0 ? Math.PI : 0;
     },
