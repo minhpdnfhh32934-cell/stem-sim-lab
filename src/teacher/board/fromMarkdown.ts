@@ -16,7 +16,7 @@
 import en from '@/app/i18n/locales/en';
 import vi from '@/app/i18n/locales/vi';
 import type { Locale } from '@/app/i18n/types';
-import { parseMessage } from '@/teacher/chat/messageParse';
+import { displayDelimiters, inlineDelimiters, parseMessage } from '@/teacher/chat/messageParse';
 import {
   asksLearner,
   extractEquations,
@@ -83,24 +83,6 @@ function stripMd(s: string): string {
 
 function boldWords(s: string): string[] {
   return [...s.matchAll(/\*\*([^*]{2,40})\*\*/g)].map((m) => (m[1] ?? '').trim()).filter(Boolean);
-}
-
-/** `\(…\)` written as `$…$` (the board and the voice read formulas between `$`). */
-function inlineDelimiters(s: string): string {
-  return s.replace(/\\\(([\s\S]+?)\\\)/g, (_m, tex: string) => `$${tex}$`);
-}
-
-/**
- * `\[…\]` written as `$$…$$` outside code fences: the same length, so offsets in the answer stay
- * where they were.
- */
-function displayDelimiters(md: string): string {
-  return md
-    .split(/(```[\s\S]*?```)/g)
-    .map((part, i) =>
-      i % 2 === 1 ? part : part.replace(/\\\[([\s\S]+?)\\\]/g, (_m, tex: string) => `$$${tex}$$`),
-    )
-    .join('');
 }
 
 interface Range {
