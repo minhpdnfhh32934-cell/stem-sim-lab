@@ -7,7 +7,8 @@ use windows::core::{w, PCWSTR};
 use windows::Win32::Foundation::{HANDLE, WAIT_ABANDONED, WAIT_OBJECT_0};
 use windows::Win32::System::Threading::{CreateMutexW, WaitForSingleObject};
 use windows::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, IsIconic, IsWindowVisible, SetForegroundWindow, ShowWindow, SW_RESTORE,
+    FindWindowW, IsHungAppWindow, IsIconic, IsWindowVisible, SetForegroundWindow, ShowWindowAsync,
+    SW_RESTORE,
 };
 
 /// Held by the running copy until its process ends. "Local": one per Windows session.
@@ -36,7 +37,7 @@ pub fn claim() {
         if take(mutex, LOOK_MS) {
             return;
         }
-        if show_open_window() {
+        if show_open_window(WINDOW_CLASS, WINDOW_TITLE) {
             std::process::exit(0);
         }
     }
@@ -54,18 +55,21 @@ fn take(mutex: HANDLE, wait_ms: u32) -> bool {
     answer == WAIT_OBJECT_0 || answer == WAIT_ABANDONED
 }
 
-/// Brings the window of the running copy forward; `false` when it shows none (starting, closing).
-fn show_open_window() -> bool {
-    // SAFETY: plain calls on a window handle; Windows checks it again in each of them.
+/// Brings the window of the running copy forward; `false` when it shows none (starting, closing)
+/// or is frozen: then [`claim`] goes on as soon as that copy is ended, or without it.
+fn show_open_window(class: PCWSTR, title: PCWSTR) -> bool {
+    // SAFETY: both are null-terminated wide strings that outlive the call; Windows checks the
+    // window handle again in each of the others.
     unsafe {
-        let Ok(window) = FindWindowW(WINDOW_CLASS, WINDOW_TITLE) else {
+        let Ok(window) = FindWindowW(class, title) else {
             return false;
         };
-        if !IsWindowVisible(window).as_bool() {
+        if !IsWindowVisible(window).as_bool() || IsHungAppWindow(window).as_bool() {
             return false;
         }
         if IsIconic(window).as_bool() {
-            let _ = ShowWindow(window, SW_RESTORE);
+            // `ShowWindow` would wait for the other process, for ever if it freezes just now.
+            let _ = ShowWindowAsync(window, SW_RESTORE);
         }
         let _ = SetForegroundWindow(window);
         true
@@ -76,7 +80,12 @@ fn show_open_window() -> bool {
 mod tests {
     use super::*;
     use std::sync::mpsc;
+    use std::time::{Duration, Instant};
     use windows::core::HSTRING;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        CreateWindowExW, DispatchMessageW, PeekMessageW, MSG, PM_REMOVE, WS_CAPTION,
+        WS_EX_TOOLWINDOW, WS_MINIMIZE, WS_VISIBLE,
+    };
 
     #[test]
     fn a_second_copy_waits_until_the_first_is_gone() {
@@ -96,6 +105,81 @@ mod tests {
         end.send(()).unwrap();
         first.join().unwrap();
         assert!(take(mutex, 5_000), "the first copy is gone");
+    }
+
+    fn wait_until(what: &str, done: impl Fn() -> bool) {
+        let start = Instant::now();
+        while !done() {
+            assert!(start.elapsed() < Duration::from_secs(30), "never: {what}");
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    }
+
+    #[test]
+    fn a_frozen_window_is_neither_waited_for_nor_counted_as_shown() {
+        const CLASS: PCWSTR = w!("Static");
+        let title = HSTRING::from(format!("simlab-test-{}", std::process::id()));
+        let own_title = title.clone();
+        let (made, is_made) = mpsc::channel();
+        let (thaw, thaws) = mpsc::channel::<()>();
+        let (end, ends) = mpsc::channel::<()>();
+        let owner = std::thread::spawn(move || {
+            // SAFETY: a plain window of a class of Windows, used and freed by this thread only.
+            // Far off the screen, so that restoring it shows nothing.
+            unsafe {
+                CreateWindowExW(
+                    WS_EX_TOOLWINDOW,
+                    CLASS,
+                    &own_title,
+                    WS_CAPTION | WS_VISIBLE | WS_MINIMIZE,
+                    -30_000,
+                    -30_000,
+                    100,
+                    100,
+                    None,
+                    None,
+                    None,
+                    None,
+                )
+                .unwrap();
+            }
+            made.send(()).unwrap();
+            // Frozen: reads no message. The limit ends a call that waits for this thread.
+            let _ = thaws.recv_timeout(Duration::from_secs(20));
+            while ends.try_recv() == Err(mpsc::TryRecvError::Empty) {
+                let mut message = MSG::default();
+                // SAFETY: `message` outlives both calls.
+                unsafe {
+                    while PeekMessageW(&mut message, None, 0, 0, PM_REMOVE).as_bool() {
+                        DispatchMessageW(&message);
+                    }
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        });
+        is_made.recv().unwrap();
+        let title = PCWSTR(title.as_ptr());
+        // SAFETY: null-terminated wide strings; the owner keeps its window until `end`.
+        let window = unsafe { FindWindowW(CLASS, title) }.unwrap();
+        // SAFETY: plain questions about a window handle.
+        let hung = || unsafe { IsHungAppWindow(window) }.as_bool();
+        // SAFETY: as above.
+        let iconic = || unsafe { IsIconic(window) }.as_bool();
+        wait_until("Windows calls the window frozen", hung);
+        assert!(iconic());
+        let start = Instant::now();
+        let shown = show_open_window(CLASS, title);
+        let took = start.elapsed();
+        assert!(took < Duration::from_secs(1), "waited {took:?}");
+        assert!(!shown, "a frozen window is no open SimLab");
+
+        // It answers again: a second start brings it forward as usual.
+        thaw.send(()).unwrap();
+        wait_until("Windows sees it answer", || !hung());
+        assert!(show_open_window(CLASS, title));
+        wait_until("the window is no longer minimised", || !iconic());
+        end.send(()).unwrap();
+        owner.join().unwrap();
     }
 
     #[test]
