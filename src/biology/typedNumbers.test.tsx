@@ -47,11 +47,31 @@ describe('numbers typed into the biology panels', () => {
 
   it('Hardy–Weinberg: a held key stops at the largest count', async () => {
     render(<HardyWeinbergPanel />);
-    const box = screen.getByRole('spinbutton', { name: 'Số cá thể AA' });
-    await userEvent.clear(box);
-    await userEvent.type(box, '9'.repeat(25));
+    await type('Số cá thể AA', '9'.repeat(25));
     expect(useHw.getState().AA).toBe(HW_COUNT_MAX);
   });
+
+  it.each([
+    ['vi', 'Số cá thể', '1.200'],
+    ['en', 'Individuals', '1,200'],
+  ] as const)(
+    'Hardy–Weinberg (%s): each genotype box reads thousands',
+    async (locale, name, text) => {
+      useSettingsStore.setState({ locale });
+      const sample = { AA: 1, Aa: 2, aa: 1 };
+      render(<HardyWeinbergPanel />);
+      for (const k of ['AA', 'Aa', 'aa'] as const) {
+        useHw.setState({ sample });
+        await type(`${name} ${k}`, text);
+        // A generation drawn from other counts no longer belongs to these.
+        expect(useHw.getState()).toMatchObject({ [k]: 1200, sample: null });
+        await type(`${name} ${k}`, '0');
+        expect(useHw.getState()[k]).toBe(0);
+      }
+      await type(`${name} aa`, '-3');
+      expect(useHw.getState().aa).toBe(0);
+    },
+  );
 
   it('genetic drift: 7,2 individuals run as 7, and p never leaves 0–1', async () => {
     useDrift.setState({ p0: 0.7 });

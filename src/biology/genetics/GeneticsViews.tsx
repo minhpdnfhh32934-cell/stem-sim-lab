@@ -515,23 +515,17 @@ export function HardyWeinbergPanel() {
   const Lz = useLocalized();
   const st = useHw();
   const field = (k: 'AA' | 'Aa' | 'aa') => (
-    <label key={k}>
-      <span>
-        {Lz(L('Số cá thể', 'Individuals'))} {k}
-      </span>
-      <input
-        type="number"
-        min={0}
-        max={HW_COUNT_MAX}
-        value={st[k]}
-        onChange={(e) => {
-          useHw.setState({
-            [k]: Math.min(HW_COUNT_MAX, Math.max(0, Math.round(Number(e.target.value) || 0))),
-            sample: null,
-          });
-        }}
-      />
-    </label>
+    <LabeledNumber
+      label={`${Lz(L('Số cá thể', 'Individuals'))} ${k}`}
+      value={st[k]}
+      integer
+      step={1}
+      min={0}
+      max={HW_COUNT_MAX}
+      onChange={(v) => {
+        useHw.setState({ [k]: Math.max(0, Math.min(HW_COUNT_MAX, v)), sample: null });
+      }}
+    />
   );
   return (
     <div className="chem-form">
