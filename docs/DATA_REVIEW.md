@@ -1362,9 +1362,10 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
 - **AUD2-B2 · Đột biến gene, thêm hoặc mất trọn bộ ba** (`central/mutation3d/facts.ts`): thêm một câu khi có hệ quả với bộ ba kết thúc:
   “Đột biến này còn tạo ra bộ ba kết thúc sớm: chuỗi polypeptide bị ngắn lại.” hoặc “Đột biến này còn làm mất bộ ba kết thúc ban đầu:
   dịch mã không còn dừng ở chỗ cũ.” (pending).
-- **AUD2-B3 · Liên kết gene, câu 2 tr. 59 với số con tự nhập** (`linkage/model.ts`, `LinkageViews.tsx`): app kiểm định χ² so với
-  1 : 1 : 1 : 1 (α = 0,05) trước khi kết luận. Chưa khác rõ rệt thì ghi “chưa có bằng chứng hai gene liên kết”; hai kiểu hình ít nhất không
-  phải một cặp khác nhau ở cả hai tính trạng thì ghi “không khớp phép lai phân tích với hai gene liên kết”; còn lại mới tính f. Số liệu của
-  sách vẫn cho f = 94 : 1 566 (pending).
+- **AUD2-B3 · Liên kết gene, câu 2 tr. 59 với số con tự nhập** (`linkage/model.ts`, `LinkageViews.tsx`), xét theo thứ tự: dưới 10 con
+  thì ghi “chưa đủ để kết luận”; hai kiểu hình khác nhau ở cả hai tính trạng (1 với 2, 3 với 4) có số con lệch quá mức ngẫu nhiên (χ²,
+  α = 0,01) thì ghi “không khớp phép lai phân tích”; tổng của hai cặp khác nhau rõ rệt (χ² một bậc tự do, α = 0,05) thì cặp ít hơn là
+  kiểu tái tổ hợp và app tính f; còn lại ghi “chưa có bằng chứng hai gene liên kết”. f = 0 ghi “Không thấy con tái tổ hợp nào: phù hợp
+  với liên kết hoàn toàn”. Số liệu của sách vẫn cho f = 94 : 1 566 (pending).
 - **AUD2-GAME-1 · Chat phòng LAN của SimLab 3D** (`game/src/platform/ui/ChatView.ts`): câu trả lời khi tin có dấu hiệu khủng hoảng
   (`chat.crisis`: 111, Ngày Mai 096 306 1414, 115, theo `docs/LEGAL_COMPLIANCE.md` §4) và câu từ chối tên (`room.nameBlocked`) (pending).

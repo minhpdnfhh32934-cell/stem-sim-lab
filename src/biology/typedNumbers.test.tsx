@@ -8,6 +8,7 @@ import { LogisticPanel } from './ecology/EcologyViews';
 import { useLogistic } from './ecology/store';
 import { DriftPanel, HardyWeinbergPanel } from './genetics/GeneticsViews';
 import { driftRuns } from './genetics/population';
+import { binomial, rng } from './genetics/stats';
 import { HW_COUNT_MAX, useDrift, useHw } from './genetics/store';
 import { LinkagePanel, LinkageStage } from './linkage/LinkageViews';
 import { useLinkage } from './linkage/store';
@@ -135,23 +136,70 @@ describe('what the lessons say', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('mình không đọc được chữ “N”');
   });
 
-  it('linkage: ordinary counts are not called linked, a wrong pair is not a recombinant', () => {
+  /** The sentence of the counts tab for these numbers of flies. */
+  const says = (counts: number[]) => {
+    act(() => {
+      useLinkage.setState({ counts });
+    });
+    return document.querySelector('.heredity__verdict')?.textContent ?? '';
+  };
+
+  it('linkage: ordinary counts are not called linked, unequal pairs are not a testcross', () => {
     useLinkage.setState({ tab: 'counts' });
     render(<LinkageStage />);
-    const says = (counts: number[]) => {
-      act(() => {
-        useLinkage.setState({ counts });
-      });
-      return document.querySelector('.heredity__verdict')?.textContent ?? '';
-    };
     expect(says([721, 751, 49, 45])).toMatch(/f = 94 : 1\.566 ≈ 6 %\. .*có hoán vị gene\.$/);
-    expect(says([300, 300, 0, 0])).toMatch(/f = 0 : 600 .*liên kết hoàn toàn\.$/);
-    for (const counts of [
-      [248, 252, 255, 245],
-      [1, 0, 0, 0],
-    ])
-      expect(says(counts)).toMatch(/^Số liệu chưa khác rõ rệt .*chưa có bằng chứng/);
+    expect(says([300, 300, 0, 0])).toMatch(
+      /f = 0 : 600 .*Không thấy con tái tổ hợp nào: phù hợp với liên kết hoàn toàn\.$/,
+    );
+    expect(says([59, 59, 41, 41])).toMatch(/f = 82 : 200 ≈ 41 %\./);
+    expect(says([248, 252, 255, 245])).toMatch(/chưa khác nhau rõ rệt .*chưa có bằng chứng/);
+    expect(says([1, 0, 0, 0])).toBe('Mới có 1 con, chưa đủ để kết luận.');
     expect(says([10, 100, 12, 100])).toMatch(/^Số liệu này không khớp phép lai phân tích/);
     expect(says([0, 0, 0, 0])).toBe('Hãy nhập số con của mỗi kiểu hình.');
+    // The smallest classes are the second and the last, but the recombinants are the last two.
+    expect(says([66, 50, 52, 30])).toMatch(/^Hai kiểu hình sau .*f = 82 : 198 /);
+    expect(says([52, 30, 66, 50])).toMatch(/^Hai kiểu hình đầu .*f = 82 : 198 /);
+  });
+
+  it('linkage: every sentence is true for the counts beside it', () => {
+    useSettingsStore.setState({ locale: 'en' });
+    useLinkage.setState({ tab: 'counts' });
+    render(<LinkageStage />);
+    const rand = rng(5);
+    const seen = new Set<string>();
+    for (let k = 0; k < 400; k++) {
+      const n = 1 + Math.floor(rand() * (k % 4 === 0 ? 20 : 600));
+      const first = binomial(n, rand(), rand);
+      // Two samples in three come from a real testcross (equal reciprocal classes).
+      const split = k % 3 === 0 ? rand() : 0.5;
+      const a = binomial(first, split, rand);
+      const c = binomial(n - first, split, rand);
+      const [b, d] = [first - a, n - first - c];
+      const text = says([a, b, c, d]);
+      const tag = `${[a, b, c, d].join()}: ${text}`;
+      // Critical values of χ² at 0,05 and 0,01, not the lesson's own p-values.
+      const pairs = (a + b - c - d) ** 2 / n;
+      const within = (x: number, y: number) => (x + y > 0 ? (x - y) ** 2 / (x + y) : 0);
+      const unequal = within(a, b) + within(c, d) > (first > 0 && first < n ? 9.21 : 6.635);
+      if (n < 10) {
+        seen.add('few');
+        expect(text, tag).toBe(`Flies counted: ${String(n)}. Too few to conclude.`);
+      } else if (unequal) {
+        seen.add('noFit');
+        expect(text, tag).toMatch(/^These counts do not fit a testcross/);
+      } else if (pairs < 3.841) {
+        seen.add('independent');
+        expect(text, tag).toMatch(/there is no evidence of linkage\.$/);
+      } else {
+        const few = Math.min(first, n - first);
+        seen.add(few === 0 ? 'complete' : 'crossing over');
+        expect(text, tag).toContain(`The ${first < n - first ? 'first' : 'last'} two classes`);
+        expect(text, tag).toContain(`f = ${String(few)} : ${String(n)} ≈ `);
+        expect(text, tag).toMatch(
+          few === 0 ? /consistent with complete linkage\.$/ : /with crossing over\.$/,
+        );
+      }
+    }
+    expect([...seen].sort()).toEqual(['complete', 'crossing over', 'few', 'independent', 'noFit']);
   });
 });
