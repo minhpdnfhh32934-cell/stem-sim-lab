@@ -75,6 +75,58 @@ describe('organic chemistry basics (HH11 Bài 10, 12, 13)', () => {
     expect(massPercent(ethanol).C).toBeCloseTo(52.17, 2);
   });
 
+  it.each([
+    ['propane', pct(81.7, 18.3, 0), 44, 'C3H8'],
+    ['propanol', pct(60, 13.4, null), 60, 'C3H8O'],
+    ['vanillin', pct(63.2, 5.3, null), 152, 'C8H8O3'],
+    ['nonane (the ratio needs k = 9)', pct(84.38, 15.62, 0), 128, 'C9H20'],
+    ['toluene (a wrong k fits the rough ratio)', pct(91.2, 8.8, 0), 92, 'C7H8'],
+    ['glycerol, real atomic masses', pct(39.13, 8.76, null), 92, 'C3H8O3'],
+    ['camphor to one decimal', pct(78.9, 10.5, null), 152, 'C10H16O'],
+  ])('%s: rounded percentages are settled with M', (_, percent, M, formula) => {
+    const r = molecularFormula({ percent, M });
+    if (!r.ok) throw new Error(r.reason);
+    expect(formulaText(r.molecular)).toBe(formula);
+    expect(r.simplestMass * r.n).toBe(M);
+    for (const e of ['C', 'H', 'O'] as const) {
+      expect(r.simplest[e] * r.n).toBe(r.molecular[e]);
+      // The steps shown: the ratio times k is near the whole numbers taken.
+      expect(Math.abs(r.ratio[e] * r.k - r.simplest[e])).toBeLessThan(0.5);
+    }
+  });
+
+  it('says when M was needed, and not for the book’s problem', () => {
+    const viaM = (percent: ReturnType<typeof pct>, M: number) => {
+      const r = molecularFormula({ percent, M });
+      return r.ok && r.viaM;
+    };
+    expect(viaM(pct(81.7, 18.3, 0), 44)).toBe(true);
+    expect(viaM(pct(78.94, 10.53, 10.53), 152)).toBe(false);
+  });
+
+  it('every CxHyOz up to C20 is found from percentages of one or two decimals, none wrong', () => {
+    const wrong: string[] = [];
+    for (let C = 1; C <= 20; C++)
+      for (let O = 0; O <= 4; O++)
+        for (let H = 2; H <= 2 * C + 2; H += 2) {
+          const f = { C, H, O };
+          const p = massPercent(f);
+          for (const d of [1, 2]) {
+            const r = molecularFormula({
+              percent: pct(Number(p.C.toFixed(d)), Number(p.H.toFixed(d)), O === 0 ? 0 : null),
+              M: 12 * C + H + 16 * O,
+            });
+            // Without O the two rounded values may miss 100 % by more than the sum rule allows.
+            if (!r.ok && r.reason === 'sum') continue;
+            if (!r.ok || formulaText(r.molecular) !== formulaText(f))
+              wrong.push(
+                `${formulaText(f)} (${String(d)}): ${r.ok ? formulaText(r.molecular) : r.reason}`,
+              );
+          }
+        }
+    expect(wrong).toEqual([]);
+  });
+
   it('refuses instead of guessing: percentages over 100, no whole ratio, M not a multiple', () => {
     expect(molecularFormula({ percent: pct(80, 30, null), M: 100 })).toEqual({
       ok: false,

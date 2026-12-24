@@ -109,6 +109,12 @@ const DIRECTION: Record<'forward' | 'backward' | 'none', LocalizedText> = {
   none: L('Q = K → hệ đang cân bằng', 'Q = K → the system is at equilibrium'),
 };
 
+/** Q is 0/0: a reactant and a product are both missing. */
+const UNDEFINED_Q = L(
+  'Chưa đủ chất để phản ứng theo chiều nào, nên Q chưa xác định.',
+  'Not enough substances to react either way, so Q is undefined.',
+);
+
 /** A true minus sign ("−20", not "-20"), as in the rest of the line. */
 const minus = (s: string) => s.replace(/^-/, '−');
 
@@ -226,11 +232,17 @@ export function EquilibriumStage() {
             ))}
           </div>
           <p className="eq-qk">
-            Q = <strong className="mono">{f(Q, 4)}</strong> · K ={' '}
+            Q = <strong className="mono">{Number.isNaN(Q) ? '—' : f(Q, 4)}</strong> · K ={' '}
             <strong className="mono">{f(K, 4)}</strong>
           </p>
           <p className={`eq-dir eq-dir--${dir}`}>
-            <DirIcon size={16} strokeWidth={2} aria-hidden="true" /> {Lz(DIRECTION[dir])}
+            {Number.isNaN(Q) ? (
+              Lz(UNDEFINED_Q)
+            ) : (
+              <>
+                <DirIcon size={16} strokeWidth={2} aria-hidden="true" /> {Lz(DIRECTION[dir])}
+              </>
+            )}
           </p>
           <p className="small muted">
             {Lz(

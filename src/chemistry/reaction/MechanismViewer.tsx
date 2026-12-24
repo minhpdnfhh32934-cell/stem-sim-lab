@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
@@ -7,6 +7,7 @@ import { writeAtomLabel } from '../atomLabel';
 import { elementBySymbol } from '../data/elements';
 import type { Mechanism, MechanismFrame } from '../data/reactions';
 import { ballEnds, frameBetweenChips } from '../molecule/framing';
+import { NoWebgl } from '../molecule/NoWebgl';
 import { arrowPaths, namedAtoms } from './arrows';
 
 interface Props {
@@ -45,6 +46,10 @@ export function MechanismViewer({ mechanism, t, showArrows, labels, ariaLabel }:
   const apiRef = useRef<{ update: (t: number, arrows: boolean, labels: boolean) => void } | null>(
     null,
   );
+  const [failed, setFailed] = useState(false);
+  const failRef = useRef(() => {
+    setFailed(true);
+  });
 
   useEffect(() => {
     const host = hostRef.current;
@@ -54,12 +59,18 @@ export function MechanismViewer({ mechanism, t, showArrows, labels, ariaLabel }:
     const token = (n: string, f: string) => css.getPropertyValue(n).trim() || f;
     const frames = mechanism.frames;
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: tier.antialias,
-      alpha: true,
-      // Keeps the last frame readable for "Xuất ảnh PNG" (views render on demand only).
-      preserveDrawingBuffer: true,
-    });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: tier.antialias,
+        alpha: true,
+        // Keeps the last frame readable for "Xuất ảnh PNG" (views render on demand only).
+        preserveDrawingBuffer: true,
+      });
+    } catch {
+      failRef.current();
+      return;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, tier.pixelRatioCap));
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.domElement.className = 'mol-viewer__canvas';
@@ -372,6 +383,7 @@ export function MechanismViewer({ mechanism, t, showArrows, labels, ariaLabel }:
     apiRef.current?.update(t, showArrows, labels);
   }, [t, showArrows, labels, mechanism, tier, theme]);
 
+  if (failed) return <NoWebgl />;
   return (
     <div className="mol-viewer" role="img" aria-label={ariaLabel}>
       <div ref={hostRef} className="mol-viewer__gl" />
