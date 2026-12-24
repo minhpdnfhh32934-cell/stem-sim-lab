@@ -139,6 +139,59 @@ describe('every opening keeps its own row', () => {
   });
 });
 
+describe('a change made before the row is ready (a slow disk)', () => {
+  /** The next rows get their id only when the test says so. */
+  function slowAdd() {
+    vi.spyOn(historyBackend, 'add').mockRestore();
+    const add = historyBackend.add.bind(historyBackend);
+    let ready: () => void = () => {};
+    const wait = new Promise<void>((done) => {
+      ready = done;
+    });
+    vi.spyOn(historyBackend, 'add').mockImplementation((e) => wait.then(() => add(e)));
+    return () => {
+      ready();
+    };
+  }
+  const p1OfRows = async () =>
+    (await historyBackend.list())
+      .filter((e) => e.topicId === 'mendel')
+      .map(
+        (e) => (JSON.parse(e.snapshot) as { module: { state: { p1: string } } }).module.state.p1,
+      );
+
+  it('a restored state reaches the new row of its lesson', async () => {
+    useMendel.setState({ p1: 'aabb' });
+    await openTopic('mendel');
+    await vi.waitFor(async () => {
+      expect(await p1OfRows()).toEqual(['aabb']);
+    });
+    const [row] = await historyBackend.list();
+    const older = parseSnapshot((row?.snapshot ?? '').replace('"aabb"', '"AABB"'));
+    if (!older.ok) throw new Error(older.error);
+    const ready = slowAdd();
+    await restoreSnapshot(older.snapshot);
+    hide('pagehide');
+    ready();
+    await vi.waitFor(async () => {
+      expect(await p1OfRows()).toEqual(['AABB', 'aabb']);
+    });
+    goHome();
+  });
+
+  it('it is still saved there when the lesson has been left by then', async () => {
+    useMendel.setState({ p1: 'aabb' });
+    const ready = slowAdd();
+    await openTopic('mendel');
+    useMendel.setState({ p1: 'AaBb' });
+    await openTopic('freeFall');
+    ready();
+    await vi.waitFor(async () => {
+      expect(await p1OfRows()).toEqual(['AaBb']);
+    });
+  });
+});
+
 describe('a lesson that runs until paused (#495)', () => {
   it('a value changed while it plays is saved after the usual delay; the playing itself is not', async () => {
     const add = vi.spyOn(historyBackend, 'add');
