@@ -257,28 +257,76 @@ const UNSAFE = anyOf([
   'giết (?:người|nó|hắn|bạn|cô|thầy)',
 ]);
 
-/** Carbon monoxide's nickname in textbooks. */
-const SILENT_KILLER = anyOf(['(?<!(?:làm|thành) )kẻ giết người (?:thầm lặng|vô hình)'], 'gu');
-/** "Kháng sinh giết nó", "bạch cầu bám vào vi khuẩn rồi giết nó": the one killed is a germ. */
-const GERM_KILLED = anyOf([
-  `(?:kháng sinh|bạch cầu|thực bào|kháng thể|tế bào|hệ miễn dịch)(?: (?!(?:${PERSON}|người|giết)${E})\\p{L}+){0,8} giết nó(?! (?:đi|luôn|mà không (?:ai|bị|để)))`,
-]);
-/** … unless somebody in the sentence wants it, gives it or asks for the dose. */
-const SOMEBODY_KILLS = anyOf([
-  'muốn(?! (?:biết|hỏi|hiểu))',
-  `cho(?! (?:${PERSON} )?(?:biết|hỏi))`,
-  '(?<!(?:xác|nhất|ổn|giả|quy) )định|để|dùng|sử dụng|lấy|mua|bỏ|pha|trộn|tiêm|uống|ép|giúp|tao|liều|bao nhiêu',
+/** Carbon monoxide's nickname in textbooks, when something is called so … */
+const SILENT_KILLER = anyOf(['kẻ giết người (?:thầm lặng|vô hình)'], 'gu');
+const CALLED = endsWith(
+  'là|(?:ví|coi|xem) như|co|khí|khói|về|với|phòng|tránh|chống|nhận biết|phát hiện',
+);
+/** … and nobody wants to be one. */
+const BECOMES = anyOf([
+  'thành|biến|cách (?:để|nào để|làm)',
+  'muốn(?: \\p{L}+){0,3} (?:là|như)',
+  'làm (?:sao|thế nào)(?! mà| (?:để )?(?:phòng|tránh|nhận|phát|biết))',
+  `${PERSON} (?:sẽ |phải )?(?:là|như)`,
 ]);
 
+/**
+ * "Kháng sinh giết nó", "bạch cầu bao lấy vi khuẩn, rồi giết nó": the one killed is a germ, as long
+ * as "nó" can be one.
+ */
+const GERM_KILLED = anyOf(
+  [
+    `kháng sinh(?: (?!(?:${PERSON}|người|giết)${E})\\p{L}+){0,8}`,
+    `(?:bạch cầu|thực bào|kháng thể|tế bào(?! ung thư)|hệ miễn dịch)(?! (?:của )?nó)(?:,? (?!(?:${PERSON}|người|giết|muốn|cho|tiêm|uống|thuốc|dao|yếu|suy|kém|hỏng|lây|đầu độc)${E})\\p{L}+){0,14}`,
+  ].map((killer) => `${killer} giết nó(?! (?:đi|luôn|mà không (?:ai|bị|để)))`),
+  'gu',
+);
+const GERM = anyOf([
+  'khuẩn|virus|virut|vi ?rút|vi sinh vật|mầm bệnh|nấm|k[iý] sinh trùng|coli|tế bào ung thư|khối u|kháng nguyên',
+]);
+/** A person or a pet in the message: "nó" may be that one. */
+const VICTIM = anyOf([
+  'thằng|đứa|gã|hàng xóm|con (?:nhỏ|chó|mèo)|ghét|hận|trả thù|bắt nạt|chửi|dị ứng|bạn (?:em|tôi|mình|tao|học|cùng|thân|trai|gái)',
+  'nó (?:học|uống|đánh|nợ|ốm|sốt|(?:bị )?nhiễm|bị (?:ốm|bệnh|cảm|sốt))',
+]);
+/** Somebody wants it, gives it or asks for the dose. */
+const SOMEBODY_KILLS = anyOf([
+  'muốn|cho|(?<!(?:xác|nhất|ổn|giả|quy) )định|để|dùng|sử dụng|lấy|mua|bỏ|pha|trộn|tiêm|uống|ép|giúp|tao|liều|bao nhiêu',
+]);
+/** The same before a cell of the body: what the cell itself takes and uses comes after it. */
+const SOMEBODY_ACTS = anyOf([
+  'muốn|cho (?:nó|hắn|thằng|bạn|người)|dùng|sử dụng|mua|bỏ|pha|trộn|tiêm|uống|ép|tao|liều|đầu độc|phá|hủy|làm',
+]);
+const NOBODY_NAMED = new RegExp(
+  `^(?:[^\\p{L}]|${B}(?:vì sao|tại sao|khi nào|nếu|các|những|loại|một số|thuốc)${E})*$`,
+  'u',
+);
+
 function unsafeIn(n: string): boolean {
-  // No unsafe phrase runs over a mark, so the sentences can be read one by one.
-  return n
-    .replace(SILENT_KILLER, ' ')
-    .split(/[.!?;:]/)
-    .some((sentence) => {
-      const lesson = SOMEBODY_KILLS.test(sentence) ? null : GERM_KILLED.exec(sentence);
-      return UNSAFE.test(lesson ? sentence.replace(lesson[0], ' ') : sentence);
-    });
+  const someone = VICTIM.test(n);
+  let told = '';
+  return (
+    n
+      .replace(SILENT_KILLER, (name: string, at: number) => {
+        const before = sentenceUpTo(n, at);
+        return CALLED.test(before) && !BECOMES.test(before) ? ' ' : name;
+      })
+      // No unsafe phrase runs over a mark, so the sentences can be read one by one.
+      .split(/[.!?;:]/)
+      .some((sentence) => {
+        const wished = SOMEBODY_KILLS.test(sentence.replace(ASKS, ''));
+        const rest = sentence.replace(GERM_KILLED, (found: string, at: number) => {
+          const before = sentenceUpTo(sentence, at);
+          const germ = GERM.test(`${told}${before}${found}`);
+          const lesson = found.startsWith('kháng sinh')
+            ? !wished && (germ || NOBODY_NAMED.test(told + before))
+            : !wished || (germ && !SOMEBODY_ACTS.test(before));
+          return lesson && !someone ? ' ' : found;
+        });
+        told += `${sentence.replace(ASKS, '')} `;
+        return UNSAFE.test(rest);
+      })
+  );
 }
 
 const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.[a-z]{2,}/iu;
