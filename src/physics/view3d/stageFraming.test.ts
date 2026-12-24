@@ -19,6 +19,7 @@ import { buildPendulumScene } from '../pendulum/scene3d';
 import { potential3d } from '../potential/potential3d';
 import { POTENTIAL_VIEW, buildPotentialScene } from '../potential/scene3d';
 import { electricPotential } from '../potential/scenes';
+import type { Params } from '../types';
 
 /** Height of the benches (m). A bench itself runs off the picture; what stands on it must not. */
 const BENCH = 0.75;
@@ -66,6 +67,7 @@ const wire = (kit: SceneKit) =>
   buildCurrentScene(kit, {
     d: WIRE_DEFAULTS.d,
     I: WIRE_DEFAULTS.I,
+    v: 1.2e-4,
     slow: 1,
     texts: { I: 'I', v: 'v', S: 'S', scale: 'phóng to 80 lần', reading: 'I = 5 A' },
     locale: 'vi',
@@ -112,9 +114,9 @@ const waves = (kit: SceneKit) => {
     read: () => null,
   });
 };
-const plates = (kit: SceneKit) =>
+const plates = (own: Params) => (kit: SceneKit) =>
   buildPotentialScene(kit, {
-    model: potential3d(electricPotential.defaults),
+    model: potential3d({ ...electricPotential.defaults, ...own }),
     texts: {
       plus: 'Bản (+): V = 36 V',
       minus: 'Bản (−): V = 0',
@@ -144,7 +146,9 @@ const CASES: [string, (kit: SceneKit) => Bio3DScene, Vec3, number, typeof HUD?][
   ['two sources', waves, [0.3, 0.75, 1], 210],
   ['a wire enlarged above its circuit', wire, CURRENT_VIEW, 210],
   // Its two chips (A, W) lie beside the switch: the same share of the free height as before (270 of 355).
-  ['two plates', plates, POTENTIAL_VIEW, 198],
+  ['two plates', plates({}), POTENTIAL_VIEW, 198],
+  // The widest plates for their gap: as wide as the stage allows, so not as high.
+  ['two plates close together', plates({ d: 0.005, dx: 0.2 }), POTENTIAL_VIEW, 100],
 ];
 
 describe('the 3D lessons without a place, as first seen at 1366×768', () => {
