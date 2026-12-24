@@ -1,4 +1,4 @@
-import { binomial, chiSquare, rng, type ChiSquare } from './stats';
+import { chiSquare, rng, type ChiSquare, type Rng } from './stats';
 
 /** Hardy–Weinberg genotype frequencies from the allele frequency p (q = 1 − p). */
 export function hardyWeinberg(p: number): { AA: number; Aa: number; aa: number } {
@@ -82,16 +82,11 @@ export function matingRun(
  * Wright–Fisher genetic drift: each generation draws 2N gene copies binomially from the
  * current allele frequency. Returns the frequency trajectory (length generations + 1).
  */
-export function wrightFisher(
-  N: number,
-  p0: number,
-  generations: number,
-  rand: () => number,
-): number[] {
+export function wrightFisher(N: number, p0: number, generations: number, rand: Rng): number[] {
   const traj = [p0];
   let p = p0;
   for (let t = 0; t < generations; t++) {
-    if (p > 0 && p < 1) p = binomial(2 * N, p, rand) / (2 * N);
+    if (p > 0 && p < 1) p = rand.binomial(2 * N, p) / (2 * N);
     traj.push(p);
   }
   return traj;
