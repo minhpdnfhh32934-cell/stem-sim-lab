@@ -3,7 +3,8 @@
  * model): its real length when that fits the bench, else a drawn length with a rule that reads the
  * true one; the height enlarged (or shrunk) by a round factor; the weights that make the tension.
  */
-import type { StandingInput } from './engine';
+import { MAX_LOOPS, waveOf, type StandingInput } from './engine';
+import type { Wave } from './model';
 import { roundFactor } from './waveScale';
 
 /** The shortest and the longest string on the bench (m of the picture). */
@@ -12,8 +13,15 @@ export const LONGEST = 2;
 
 export const drawnLength = (q: StandingInput) => Math.min(LONGEST, Math.max(SHORTEST, q.L));
 
-/** Metres of the picture for one metre of the lesson: 1 when the string fits the bench. */
-export const sceneScale = (q: StandingInput) => drawnLength(q) / q.L;
+/**
+ * Metres of the picture for one metre of the lesson: 1 when the string fits the bench, and for a
+ * length that is none (0 or negative, from a typed problem or a file).
+ */
+export const sceneScale = (q: StandingInput) => (q.L > 0 ? drawnLength(q) / q.L : 1);
+
+/** The wave the bench shows; null (a string at rest) without one, or past the loops SimLab draws. */
+export const drawnWave = (q: StandingInput): Wave | null =>
+  (q.n ?? 0) <= MAX_LOOPS ? waveOf(q) : null;
 
 /**
  * How many times taller the swing is drawn: antinodes up to 12 % of the string (as in 2D) and up to
@@ -25,8 +33,10 @@ export const riseScale = (q: StandingInput) =>
 /**
  * The slotted weights whose sum is the tension F (N), the heaviest first: a 2 · 1 · 5 set as in a
  * school's box, at most `MOST` of them; the last one takes what is left, so that they always add up.
+ * Never under four: the heaviest is halved until there are, so that they look like a stack.
  */
 const MOST = 5;
+const FEWEST = 4;
 export function weightsOf(F: number): number[] {
   const out: number[] = [];
   let left = F;
@@ -39,15 +49,24 @@ export function weightsOf(F: number): number[] {
     left -= next;
   }
   if (left > 1e-6 * F) out.push(left);
-  return out.sort((a, b) => b - a);
+  out.sort((a, b) => b - a);
+  while (out.length > 0 && out.length < FEWEST) {
+    const half = (out.shift() ?? 0) / 2;
+    out.push(half, half);
+    out.sort((a, b) => b - a);
+  }
+  return out;
 }
+
+/** The weights of a small tension are drawn this many times larger than iron ones would be. */
+export const weightScale = (F: number) => (F <= 10 ? 2 : 1);
 
 /**
  * Size of a weight of `N` newtons (m), about that of an iron one (ρg ≈ 77 kN/m³; for the drawing
- * only): a flat disc, growing taller once it is as wide as the hanger allows.
+ * only) enlarged `scale` times: a flat disc, growing taller once it is as wide as the hanger allows.
  */
-export function weightSize(N: number): { radius: number; height: number } {
-  const volume = N / 77e3;
+export function weightSize(N: number, scale = 1): { radius: number; height: number } {
+  const volume = (N / 77e3) * scale ** 3;
   const radius = Math.min(0.07, Math.cbrt(volume / (0.35 * Math.PI)));
   return { radius, height: volume / (Math.PI * radius ** 2) };
 }

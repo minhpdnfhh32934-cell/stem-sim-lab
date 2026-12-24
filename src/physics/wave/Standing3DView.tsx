@@ -18,12 +18,18 @@ import { fmtRatio } from './draw';
 import { standingInput, waveOf } from './engine';
 import { harmonicRatio } from './model';
 import { buildStandingScene } from './scene3d';
-import { riseScale, sceneScale } from './standing3d';
+import { drawnWave, riseScale, sceneScale, weightScale } from './standing3d';
 import { stretchText } from './waveScale';
 
 const CAPTION = L(
   'Dây do máy rung làm dao động, vắt qua ròng rọc và được các quả nặng kéo căng; nút N đứng yên, bụng dao động mạnh nhất.',
   'The vibration generator shakes the string, which runs over a pulley and is pulled tight by weights; the nodes N stay still, the antinodes swing most.',
+);
+
+/** The scene draws no motion: no whole number of loops, or more of them than SimLab draws. */
+const AT_REST = L(
+  'Máy rung, dây vắt qua ròng rọc và các quả nặng kéo căng dây. Số liệu này không cho sóng dừng mà SimLab vẽ được, nên dây được vẽ đứng yên.',
+  'A vibration generator, a string over a pulley and weights that pull it tight. These values give no standing wave that SimLab can draw, so the string is drawn at rest.',
 );
 
 /** What of the bench is illustration. */
@@ -34,6 +40,10 @@ const DRAWN = L(
 const FREE_WEIGHTS = L(
   'Đề không cho lực căng nên các quả nặng chỉ là hình minh họa.',
   'The problem gives no tension, so the weights are only an illustration.',
+);
+const LARGER = L(
+  'Các quả nặng ứng với lực căng F, được vẽ to hơn thật.',
+  'The weights stand for the tension F and are drawn larger than real ones.',
 );
 const SCALED = L(
   'Chiều dài dây vẽ theo tỉ lệ cho vừa bàn, số trên thước là khoảng cách thật.',
@@ -56,11 +66,11 @@ export default function Standing3DView() {
   const n = q.n ?? 0;
   const m = harmonicRatio(q.L, q.f, q.v);
   const ms = Number.isFinite(m) ? fmtRatio(locale, m) : '—';
-  const none = Lz(L(`Không có sóng dừng (2Lf/v = ${ms})`, `No standing wave (2Lf/v = ${ms})`));
   const header = w
     ? `f = ${fmtQty(locale, q.f, 'Hz')}, v = ${fmtQty(locale, q.v, 'm/s')}, λ = ${fmtQty(locale, (2 * q.L) / n, 'm')}, n = ${String(n)}`
-    : none;
-  const stretch = w ? stretchText(locale, riseScale(q), L('Độ cao', 'Height')) : null;
+    : Lz(L(`Không có sóng dừng (2Lf/v = ${ms})`, `No standing wave (2Lf/v = ${ms})`));
+  const drawn = drawnWave(q);
+  const stretch = drawn ? stretchText(locale, riseScale(q), L('Độ cao', 'Height')) : null;
   return (
     <Bio3DView
       lesson="standingWave"
@@ -74,8 +84,7 @@ export default function Standing3DView() {
               N: 'N',
               B: locale === 'vi' ? 'B' : 'AN',
               P: 'P',
-              none,
-              f: Number.isFinite(q.f) ? fmtQty(locale, q.f, 'Hz') : '—',
+              f: q.f > 0 && Number.isFinite(q.f) ? fmtQty(locale, q.f, 'Hz') : '—',
               F: q.fromTension ? `F = ${fmtQty(locale, q.tension, 'N')}` : null,
             },
             place,
@@ -97,9 +106,8 @@ export default function Standing3DView() {
         </>
       }
       caption={[
-        CAPTION,
-        DRAWN,
-        ...(q.fromTension ? [] : [FREE_WEIGHTS]),
+        ...(drawn ? [CAPTION, DRAWN] : [AT_REST]),
+        ...(q.fromTension ? (weightScale(q.tension) > 1 ? [LARGER] : []) : [FREE_WEIGHTS]),
         ...(sceneScale(q) === 1 ? [] : [SCALED]),
         ...(place ? [PHOTO] : []),
       ]

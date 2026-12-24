@@ -14,9 +14,16 @@ import { verticalScale } from './draw';
 import { MODE, SW, StandingWaveEngine, standingInput, waveOf } from './engine';
 import { nodes, standing } from './model';
 import { buildStandingScene } from './scene3d';
-import { drawnLength, riseScale, sceneScale, weightSize, weightsOf } from './standing3d';
+import {
+  drawnLength,
+  riseScale,
+  sceneScale,
+  weightScale,
+  weightSize,
+  weightsOf,
+} from './standing3d';
 
-const texts = { N: 'N', B: 'B', P: 'P', none: 'none', f: '25 Hz', F: 'F = 2 N' };
+const texts = { N: 'N', B: 'B', P: 'P', f: '25 Hz', F: 'F = 2 N' };
 const front: [number, number, number] = [0.12, 0, 1];
 
 /** The middle of ring `i` of the string (its seam vertex is there twice). */
@@ -44,18 +51,20 @@ describe('standing wave on the bench: the binding', () => {
   it('the weights add up to the tension, whatever it is', () => {
     for (const F of [0.1, 0.35, 1, 2, 3.7, 5, 12.34, 99, 123.4, 500]) {
       const weights = weightsOf(F);
-      expect(weights.length).toBeGreaterThan(0);
+      expect(weights.length).toBeGreaterThanOrEqual(4);
       expect(weights.length).toBeLessThanOrEqual(5);
       expect(weights.every((w) => w > 0)).toBe(true);
       expect(weights.reduce((a, b) => a + b, 0)).toBeCloseTo(F, 5);
       // Their iron is in proportion to their weight.
-      for (const w of weights) {
-        const { radius, height } = weightSize(w);
-        expect((Math.PI * radius ** 2 * height) / w).toBeCloseTo(1 / 77e3, 12);
-        expect(radius).toBeLessThanOrEqual(0.07);
-      }
+      for (const w of weights)
+        for (const scale of [1, weightScale(F)]) {
+          const { radius, height } = weightSize(w, scale);
+          expect((Math.PI * radius ** 2 * height) / w).toBeCloseTo(scale ** 3 / 77e3, 12);
+          expect(radius).toBeLessThanOrEqual(0.07);
+        }
     }
-    expect(weightsOf(5)).toEqual([2, 2, 1]);
+    expect(weightsOf(5)).toEqual([2, 1, 1, 1]);
+    expect(weightsOf(2)).toEqual([0.5, 0.5, 0.5, 0.5]);
   });
 });
 
@@ -109,7 +118,7 @@ describe('standing wave on the bench: the scene', () => {
     expectAllFreed(kit, track, start);
   });
 
-  it('no whole number of half wavelengths: a still string and the notice; frees all', () => {
+  it('no whole number of half wavelengths: a still string (the page says why); frees all', () => {
     const { kit, track, start } = testKit();
     const q = standingInput({ mode: MODE.harmonic, f: 26.3 });
     expect(waveOf(q)).toBeNull();
@@ -117,6 +126,34 @@ describe('standing wave on the bench: the scene', () => {
     expect(kit.scene.getObjectByName('sw-loops')).toBeUndefined();
     expect(ring(kit.scene, 100)[1]).toBeCloseTo(ring(kit.scene, 0)[1], 9);
     expectAllFreed(kit, track, start);
+  });
+
+  it('a typed problem or a file may hold any number: a string at rest, never a frozen page', () => {
+    for (const params of [
+      { L: 0 },
+      { L: -1 },
+      { n: 1e6 },
+      { vFrom: 1, tension: 0 },
+      { vFrom: 1, tension: -2 },
+      { f: 0, mode: MODE.harmonic },
+    ]) {
+      const at = JSON.stringify(params);
+      const { kit, track, start } = testKit();
+      const q = standingInput(params);
+      const scene = buildStandingScene(kit, { q, texts, read: () => null });
+      expect(kit.scene.getObjectByName('sw-loops'), at).toBeUndefined();
+      const { rings } = scene.state();
+      expect(rings, at).toBeLessThan(400);
+      const [first, last] = [ring(kit.scene, 0), ring(kit.scene, rings - 1)];
+      expect(last[0] - first[0], at).toBeCloseTo(drawnLength(q), 6);
+      expect(last[1], at).toBeCloseTo(first[1], 9);
+      kit.scene.traverse((o) => {
+        o.updateMatrix();
+        expect(o.matrix.elements.every(Number.isFinite), at).toBe(true);
+      });
+      expect(Number.isFinite(scene.bounds.radius), at).toBe(true);
+      expectAllFreed(kit, track, start);
+    }
   });
 
   it('draws the whole range of values in view, off the bench and the floor, within the budget', () => {

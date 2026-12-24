@@ -14,9 +14,17 @@ import { surface } from '../view3d/dynamicsProps';
 import { enterPlace, type Place } from '../view3d/place';
 import { Parts, addCable, addTimer } from '../view3d/props';
 import { STRING_POINTS } from './draw';
-import { SW, waveOf, type StandingInput } from './engine';
+import { SW, type StandingInput } from './engine';
 import { antinodes, nodes, standing } from './model';
-import { drawnLength, riseScale, sceneScale, weightSize, weightsOf } from './standing3d';
+import {
+  drawnLength,
+  drawnWave,
+  riseScale,
+  sceneScale,
+  weightScale,
+  weightSize,
+  weightsOf,
+} from './standing3d';
 import { addBenchBehind, addRule, addTube } from './waveProps';
 
 const BENCH = 0.9;
@@ -36,7 +44,6 @@ export interface StandingTexts {
   N: string;
   B: string;
   P: string;
-  none: string;
   /** What the generator's display reads (Hz). */
   f?: string;
   /** The tension the lesson gives; without it the weights are there, unnamed. */
@@ -54,7 +61,8 @@ export function buildStandingScene(
   },
 ): StandingScene {
   const { q, place = null, locale = 'vi', texts } = o;
-  const w = waveOf(q);
+  const w = drawnWave(q);
+  const n = w ? (q.n ?? 0) : 0;
   const W = drawnLength(q);
   const k = sceneScale(q);
   const S = riseScale(q);
@@ -149,17 +157,32 @@ export function buildStandingScene(
   hanging.name = 'sw-hanging';
   hanging.castShadow = true;
   // Without a tension of its own the lesson shows a few weights, unnamed.
-  const sizes = weightsOf(q.fromTension ? q.tension : 5).map(weightSize);
+  const F = q.fromTension ? q.tension : 5;
+  const sizes = weightsOf(F).map((N) => weightSize(N, weightScale(F)));
   const stack = sizes.reduce((sum, s) => sum + s.height, 0);
-  const pan = hook - 0.05 - stack;
-  still.rod(brass, 0.0032, hook + 0.008 - pan, [downX, (hook + 0.008 + pan) / 2, 0]);
-  still.rod(brass, Math.max(0.012, 0.8 * (sizes[0]?.radius ?? 0)), 0.004, [downX, pan - 0.002, 0]);
+  const pan = hook - 0.06 - stack;
+  // The hanger: a hook, a stem, a plate that carries the slotted weights.
+  const eye = kit.mesh(
+    kit.geometry(new THREE.TorusGeometry(0.009, 0.0024, 8, 20, 1.6 * Math.PI)),
+    steel,
+  );
+  eye.position.set(downX, hook - 0.007, 0);
+  eye.rotation.z = -0.5 * Math.PI;
+  eye.castShadow = true;
+  still.rod(steel, 0.0032, hook - 0.014 - pan, [downX, (hook - 0.014 + pan) / 2, 0]);
+  still.rod(steel, Math.max(0.012, 0.8 * (sizes[0]?.radius ?? 0)), 0.004, [downX, pan - 0.002, 0]);
+  const weights = kit.instanced(slottedWeight(kit), brass, sizes.length);
+  weights.name = 'sw-weights';
+  weights.castShadow = weights.receiveShadow = true;
+  const put = new THREE.Matrix4();
   let y = pan;
-  for (const s of sizes) {
-    // A hair of light between two weights.
-    still.rod(steel, s.radius, 0.94 * s.height, [downX, y + s.height / 2, 0]);
+  sizes.forEach((s, i) => {
+    // Slots turned away from each other, as they are stacked; a hair of light between two weights.
+    put.makeRotationY((i % 2 ? 0.75 : -0.35) * Math.PI);
+    put.scale(new THREE.Vector3(s.radius, 0.94 * s.height, s.radius));
+    weights.setMatrixAt(i, put.setPosition(downX, y, 0));
     y += s.height;
-  }
+  });
   still.done();
   const bottom = pan - 0.004;
   if (q.fromTension && texts.F) kit.label(texts.F, [downX, bottom - 0.06, 0], 'value');
@@ -175,7 +198,7 @@ export function buildStandingScene(
   });
 
   // The string itself.
-  const rings = Math.max(STRING_POINTS, 16 * (q.n ?? 0) + 1);
+  const rings = Math.max(STRING_POINTS, 16 * n + 1);
   const string = addTube(kit, kit.scene, {
     rings,
     radius: STRING,
@@ -195,7 +218,6 @@ export function buildStandingScene(
   const pTag = seen ? kit.label(texts.P, [xP, axis, 0], 'strong') : null;
 
   if (w) {
-    const n = q.n ?? 0;
     addBand(kit, { n, W, H, axis, waveNumber: w.k / k });
     // Past a dozen loops only every other name, or they would run into each other.
     const every = n > 12 ? 2 : 1;
@@ -224,7 +246,7 @@ export function buildStandingScene(
         'sw-range',
       );
     }
-  } else kit.label(texts.none, [0, axis + 0.09, 0], 'strong');
+  }
 
   let t = 0;
   let yP = 0;
@@ -236,7 +258,7 @@ export function buildStandingScene(
       const x = (i * q.L) / (rings - 1);
       string.set(
         i,
-        x0 + x * k,
+        x0 + (i * W) / (rings - 1),
         axis + (w ? S * k * standing(w, x, t) : 0),
         w ? S * now * Math.cos(w.k * x) : 0,
       );
@@ -266,6 +288,22 @@ export function buildStandingScene(
     tick: move,
     state: () => ({ t, yP, rings }),
   };
+}
+
+/** A slotted weight of a school's box: radius 1, from y = 0 to 1, its slot towards +x. */
+function slottedWeight(kit: SceneKit): THREE.BufferGeometry {
+  const slot = 0.16;
+  const shape = new THREE.Shape();
+  shape.absarc(0, 0, 1, slot, 2 * Math.PI - slot);
+  shape.lineTo(0, -Math.sin(slot));
+  shape.lineTo(0, Math.sin(slot));
+  shape.closePath();
+  const disc = new THREE.ExtrudeGeometry(shape, {
+    depth: 1,
+    bevelEnabled: false,
+    curveSegments: 18,
+  });
+  return kit.geometry(disc.rotateX(-Math.PI / 2));
 }
 
 /**
