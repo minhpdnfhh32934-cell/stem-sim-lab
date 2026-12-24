@@ -16,19 +16,22 @@ const DIFFICULTIES = ['intro', 'core', 'stretch'] as const;
 const LISTS: readonly ListField[] = ['objectives', 'questions', 'hints', 'assumptions', 'limits'];
 
 interface Props {
+  /** The draft as it was opened. */
   initial: AuthorDraft;
+  draft: AuthorDraft;
+  onChange: (draft: AuthorDraft) => void;
   /** Called with the saved scenario, or null when the teacher cancelled. */
   onDone: (saved: StudioScenario | null) => void;
 }
 
 /** Create/edit form: engine choices first, then the teacher's own text. */
-export function ScenarioEditor({ initial, onDone }: Props) {
+export function ScenarioEditor({ initial, draft, onChange: setDraft, onDone }: Props) {
   const t = useT();
   const L = useLocalized();
   const ids = useId();
-  const [draft, setDraft] = useState(initial);
   const [issues, setIssues] = useState<AuthorIssue[]>([]);
   const [saving, setSaving] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const subject = t(`studio.tabs.${draft.base.subject}`);
   const props = { draft, onChange: setDraft };
 
@@ -171,11 +174,24 @@ export function ScenarioEditor({ initial, onDone }: Props) {
           type="button"
           className="btn btn--ghost"
           onClick={() => {
-            onDone(null);
+            // Nothing written yet: leave at once. Else ask, on a second button beside this one.
+            if (!confirming && JSON.stringify(draft) === JSON.stringify(initial)) onDone(null);
+            else setConfirming(!confirming);
           }}
         >
-          {t('studio.authoring.editor.cancel')}
+          {t(`studio.authoring.editor.${confirming ? 'keepWriting' : 'cancel'}`)}
         </button>
+        {confirming && (
+          <button
+            type="button"
+            className="btn btn--danger"
+            onClick={() => {
+              onDone(null);
+            }}
+          >
+            {t('studio.authoring.editor.confirmDiscard')}
+          </button>
+        )}
       </div>
     </form>
   );

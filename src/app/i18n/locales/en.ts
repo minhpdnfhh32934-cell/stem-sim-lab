@@ -1701,6 +1701,8 @@ const en: Messages = {
       preview: 'Report preview',
       save: 'Save report (.md)',
       restart: 'Start over',
+      restarted: 'The lesson starts over.',
+      undoRestart: 'Undo',
       copy: 'Copy report',
       copied: 'Report copied.',
       copyFailed: 'Could not copy. Select the text in the preview and press Ctrl+C.',
@@ -2130,6 +2132,8 @@ const en: Messages = {
         save: 'Save scenario',
         saving: 'Checking…',
         cancel: 'Cancel',
+        keepWriting: 'Keep writing',
+        confirmDiscard: 'Discard my changes',
         issues: 'Fix these before saving:',
         fields: {
           title: 'Title',

@@ -128,7 +128,7 @@ test('point mutation 3D: the effect from the model, a picked bead, a picked pair
   const pair = (await hook(page, 'pair', 15)) as { x: number; y: number } | null;
   expect(pair, 'base pair 16 is in view').not.toBeNull();
   await page.mouse.click(pair!.x, pair!.y);
-  await expect(page.getByRole('spinbutton', { name: /Vị trí/ })).toHaveValue('16');
+  await expect(page.getByRole('textbox', { name: /Vị trí/ })).toHaveValue('16');
   await expect(card).toContainText('Đã đặt vị trí đột biến ở đây (vị trí 16).');
   await expect(page.getByText('Đột biến sai nghĩa')).toBeVisible();
   await expect.poll(() => hook(page, 'effect')).toBe('missense');

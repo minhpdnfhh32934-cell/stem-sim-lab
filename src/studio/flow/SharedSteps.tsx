@@ -13,7 +13,7 @@ import { useLocalized } from '@/app/i18n/localized';
 import { saveFile, slugify } from '@/app/project/fileio';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { Source } from '@/core/data/dataset';
-import { toast } from '@/ui/toast';
+import { dismissToast, toast } from '@/ui/toast';
 import { buildReport } from '../report';
 import { ReviewNote } from '../ReviewNote';
 import { computedLabel, learnerText, MAX_NOTE, predictionLabel, withLearnerText } from '../session';
@@ -209,6 +209,32 @@ export function ReportStep({ plugin, ...props }: WithPlugin) {
     }
   };
 
+  // One click must not lose the learner's own words: "Hoàn tác" brings the finished lesson back
+  // until the new one is begun (as clearing a chat does).
+  const onRestart = () => {
+    restart(scenario);
+    if (session.evidence.length === 0) return;
+    const fresh = useStudioStore.getState().sessions[scenario.id];
+    const UNDO_MS = 8000;
+    const id = toast(t('studio.report.restarted'), 'info', UNDO_MS, {
+      label: t('studio.report.undoRestart'),
+      run: () => {
+        useStudioStore.setState((s) =>
+          s.sessions[scenario.id] === fresh
+            ? { sessions: { ...s.sessions, [scenario.id]: session } }
+            : s,
+        );
+      },
+    });
+    const stop = useStudioStore.subscribe((s) => {
+      if (s.sessions[scenario.id] !== fresh) {
+        dismissToast(id);
+        stop();
+      }
+    });
+    window.setTimeout(stop, UNDO_MS);
+  };
+
   const onCopy = async () => {
     const ok = await copyText(report);
     toast(t(ok ? 'studio.report.copied' : 'studio.report.copyFailed'), ok ? 'success' : 'error');
@@ -247,13 +273,7 @@ export function ReportStep({ plugin, ...props }: WithPlugin) {
           <Copy size={16} aria-hidden="true" />
           {t('studio.report.copy')}
         </button>
-        <button
-          type="button"
-          className="btn btn--ghost"
-          onClick={() => {
-            restart(scenario);
-          }}
-        >
+        <button type="button" className="btn btn--ghost" onClick={onRestart}>
           <RotateCcw size={16} aria-hidden="true" />
           {t('studio.report.restart')}
         </button>

@@ -28,6 +28,59 @@ describe('NumberField (UI-17)', () => {
     expect(screen.getByRole('textbox', { name: 'Mass' })).toHaveValue('9.81');
   });
 
+  it('a count of whole things: "1.200" is 1200, a decimal is rounded and said', async () => {
+    useSettingsStore.setState({ locale: 'vi' });
+    const seen: number[] = [];
+    function Count() {
+      const [v, setV] = useState(10);
+      return (
+        <NumberField
+          label="N"
+          value={v}
+          min={1}
+          max={1500}
+          integer
+          onChange={(x) => {
+            seen.push(x);
+            setV(x);
+          }}
+        />
+      );
+    }
+    render(<Count />);
+    const box = screen.getByRole('textbox', { name: 'N' });
+    await userEvent.clear(box);
+    await userEvent.type(box, '1.200');
+    expect(seen.at(-1)).toBe(1200);
+    expect(seen.every(Number.isInteger)).toBe(true);
+    expect(box).not.toHaveAttribute('aria-invalid');
+    await userEvent.clear(box);
+    await userEvent.type(box, '7,2');
+    expect(seen.at(-1)).toBe(7);
+    expect(screen.getByText('Mô phỏng chạy với 7 (giới hạn 1–1500)')).toBeInTheDocument();
+    await userEvent.tab();
+    expect(box).toHaveValue('7');
+  });
+
+  it('without that option "1.200" stays 1,2 in both languages', async () => {
+    for (const locale of ['vi', 'en'] as const) {
+      useSettingsStore.setState({ locale });
+      const onChange = vi.fn();
+      const { unmount } = render(<NumberField label="m" value={3} onChange={onChange} />);
+      const box = screen.getByRole('textbox', { name: 'm' });
+      for (const [text, v] of [
+        ['1.200', 1.2],
+        ['0.125', 0.125],
+        ['9.81', 9.81],
+      ] as const) {
+        await userEvent.clear(box);
+        await userEvent.type(box, text);
+        expect(onChange, `${locale} ${text}`).toHaveBeenLastCalledWith(v);
+      }
+      unmount();
+    }
+  });
+
   it('arrows stay in the range; a typed value the parent clamps is marked until the box is left', async () => {
     useSettingsStore.setState({ locale: 'vi' });
     // Like ParamsPanel: the parent clamps to [0,01; 20] and passes the value that runs.

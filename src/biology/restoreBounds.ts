@@ -1,5 +1,6 @@
 import { useDogmaStore, type DogmaState } from './central/state';
 import {
+  HW_COUNT_MAX,
   LETTERS,
   useDrift,
   useHw,
@@ -32,12 +33,9 @@ function inRange(min: number, max: number): (value: unknown) => boolean {
     typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
 }
 
-function atLeast(min: number, integer: boolean): (value: unknown) => boolean {
-  return (value) =>
-    typeof value === 'number' &&
-    Number.isFinite(value) &&
-    value >= min &&
-    (!integer || Number.isInteger(value));
+/** Whole numbers only (counts of individuals, bases, generations…). */
+function wholeInRange(min: number, max: number): (value: unknown) => boolean {
+  return (value) => inRange(min, max)(value) && Number.isInteger(value);
 }
 
 function oneOf(value: unknown, choices: readonly (string | number)[]): boolean {
@@ -86,25 +84,27 @@ export function restoreMendel(patch: Partial<MendelState>): void {
 
 export function restoreHardyWeinberg(patch: Partial<HwState>): void {
   const clean = { ...patch };
-  // GeneticsViews.tsx: AA, Aa and aa inputs use min={0}; their onChange rounds to an integer.
-  for (const key of ['AA', 'Aa', 'aa'] as const) dropUnless(clean, key, atLeast(0, true));
-  // GeneticsViews.tsx: N input uses min={10}, max={100000}, and its onChange rounds to an integer.
-  dropUnless(clean, 'N', (value) => inRange(10, 100000)(value) && Number.isInteger(value));
+  // GeneticsViews.tsx: AA, Aa and aa inputs use min={0} and max={HW_COUNT_MAX}; their onChange
+  // rounds to an integer.
+  for (const key of ['AA', 'Aa', 'aa'] as const)
+    dropUnless(clean, key, wholeInRange(0, HW_COUNT_MAX));
+  // GeneticsViews.tsx: N input uses min={10}, max={100000}, and is a whole number.
+  dropUnless(clean, 'N', wholeInRange(10, 100000));
   useHw.setState(clean);
 }
 
 export function restoreDrift(patch: Partial<DriftState>): void {
   const clean = { ...patch };
-  // GeneticsViews.tsx: N slider has min={5} and max={500}.
-  dropUnless(clean, 'N', inRange(5, 500));
+  // GeneticsViews.tsx: N slider has min={5} and max={500}, and is a whole number.
+  dropUnless(clean, 'N', wholeInRange(5, 500));
   // GeneticsViews.tsx: p0 slider has min={0.05} and max={0.95}.
   dropUnless(clean, 'p0', inRange(0.05, 0.95));
-  // GeneticsViews.tsx: generations slider has min={20} and max={500}.
-  dropUnless(clean, 'generations', inRange(20, 500));
-  // GeneticsViews.tsx: runs slider has min={1} and max={30}.
-  dropUnless(clean, 'runs', inRange(1, 30));
+  // GeneticsViews.tsx: generations slider has min={20} and max={500}, whole numbers.
+  dropUnless(clean, 'generations', wholeInRange(20, 500));
+  // GeneticsViews.tsx: runs slider has min={1} and max={30}, whole numbers.
+  dropUnless(clean, 'runs', wholeInRange(1, 30));
   // genetics/store.ts starts at 1; driftChips.ts increments the seed by 1.
-  dropUnless(clean, 'seed', atLeast(1, true));
+  dropUnless(clean, 'seed', wholeInRange(1, Infinity));
   useDrift.setState(clean);
 }
 
@@ -199,12 +199,12 @@ export function restoreDogma(patch: Partial<DogmaState>): void {
   // DogmaViews.tsx: the sequence textarea has no maxLength, so input remains type-only.
   // DogmaViews.tsx: pos is clamped to the sequence when typed, but a sequence shortened later
   // keeps it (pos 13 with "ATG" is a saved project of the app itself): mutationOf clamps it.
-  dropUnless(clean, 'pos', inRange(1, Number.MAX_SAFE_INTEGER));
+  dropUnless(clean, 'pos', wholeInRange(1, Number.MAX_SAFE_INTEGER));
   // DogmaViews.tsx: bases has maxLength 6 for an insertion, and stays when the kind is switched
   // to substitution afterwards (mutationOf then gives no mutation).
   dropUnless(clean, 'bases', (value) => typeof value === 'string' && value.length <= 6);
-  // DogmaViews.tsx: deletion count uses min={1}, max={6}, and clamps in onChange.
-  dropUnless(clean, 'count', inRange(1, 6));
+  // DogmaViews.tsx: deletion count uses min={1}, max={6}, and is a whole number.
+  dropUnless(clean, 'count', wholeInRange(1, 6));
   dropUnless(clean, 'view3d', isBoolean);
   useDogmaStore.setState(clean);
 }

@@ -3,6 +3,7 @@
  * part, the camera mode and the name labels. Saved inputs (the DNA, the mutation, 3D on/off) live
  * in the dogma store, shared with "DNA → mRNA → Protein".
  */
+import type { LocalizedText } from '@/core/data/dataset';
 import type { Mutation } from '../dogma';
 import { createLesson3DStore } from '../../view3d/lessonStore';
 import { mutationOf, parseInput, useDogmaStore, type DogmaState } from '../state';
@@ -27,7 +28,7 @@ export function mutation3dFor(coding: string, m: Mutation): MutationModel3D {
 /** The lesson's coding strand and mutation now (null when either cannot be read). */
 export function currentMutation(
   st: Pick<DogmaState, 'input' | 'strand' | 'kind' | 'pos' | 'bases' | 'count'>,
-): { ok: true; coding: string; m: Mutation | null } | { ok: false; error: string } {
+): { ok: true; coding: string; m: Mutation | null } | { ok: false; error: LocalizedText } {
   const p = parseInput(st.input, st.strand);
   if (!p.ok) return p;
   return { ok: true, coding: p.coding, m: mutationOf(st, p.coding.length) };
