@@ -7,6 +7,7 @@
 import type { Params } from '../types';
 import { PT } from './engine';
 import {
+  BALL,
   field,
   forceUp,
   isValid,
@@ -57,4 +58,34 @@ export function potential3d(p: Params): Potential3D {
 /** Where the engine has the charge now (M before it starts). */
 export function chargeAt(state: Float64Array | null, m: Potential3D): Vec3 {
   return [state?.[PT.x] ?? m.q.M.x, state?.[PT.y] ?? m.q.M.y, 0];
+}
+
+/** The gap as it stands on the bench: at most this high and this wide (m). */
+const GAP_MAX = 0.22;
+const WIDTH_MAX = 0.62;
+
+export interface DrawnPlates {
+  /** Metres on the bench for each metre of the lesson: the picture is an enlargement. */
+  k: number;
+  gap: number;
+  width: number;
+  /** Half of the plates' depth: small beside the gap, so that one looks into it from the front. */
+  depth: number;
+  /** Radius of the drawn charge (m of the lesson, like everything between the plates). */
+  ball: number;
+}
+
+/** The size the plates are drawn at: any gap from 0,5 cm to 20 cm, any offset, on one bench. */
+export function drawnPlates(m: Potential3D): DrawnPlates {
+  const d = m.q.d > 0 ? m.q.d : 0.04;
+  const w = m.x1 - m.x0;
+  const k = Math.min(GAP_MAX / d, WIDTH_MAX / w);
+  const gap = k * d;
+  return {
+    k,
+    gap,
+    width: k * w,
+    depth: Math.min(0.3 * k * w, 0.45 * gap + 0.03),
+    ball: Math.min(0.16 * d, Math.max(BALL * d, 0.005 / k)),
+  };
 }

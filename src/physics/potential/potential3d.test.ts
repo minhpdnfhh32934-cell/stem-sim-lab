@@ -1,17 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
+import { drawStats } from '@/ui/three/drawStats';
 import type { Params } from '../types';
+import {
+  NEWTON_STAGE_VIEWPORT,
+  NEWTON_VIEW_INSETS,
+  PLACE_BUDGET,
+  placeFrameMetrics,
+  testPlace,
+} from '../view3d/placeTesting';
 import { PotentialEngine, PT } from './engine';
 import { CHARGE, F_ARROW, PATH, chargePicture, potential, platesInput } from './model';
-import { potential3d } from './potential3d';
+import { drawnPlates, potential3d } from './potential3d';
 import { electricPotential } from './scenes';
-import { buildPotentialScene } from './scene3d';
+import { POTENTIAL_VIEW, buildPotentialScene } from './scene3d';
 
 const base: Params = { ...electricPotential.defaults };
 const texts = {
   plus: '+',
   minus: '−',
   E: 'E',
+  d: 'd',
+  U: '36 V',
   planes: { M: 'V_M', N: 'V_N' },
   F: 'F',
 };
@@ -69,6 +79,7 @@ describe('electric potential 3D scene', () => {
     const scene = buildPotentialScene(kit, {
       model: potential3d(base),
       texts,
+      place: testPlace('workshop'),
       read: () => state,
     });
     expect(scene.state().charge).toEqual([state[PT.x], state[PT.y], 0]);
@@ -79,6 +90,59 @@ describe('electric potential 3D scene', () => {
     expect(ball?.position.x).toBeCloseTo(state[PT.x] ?? NaN, 12);
     expect(ball?.position.y).toBeCloseTo(state[PT.y] ?? NaN, 12);
     expect(scene.state().planes).toBe(2);
+    expect(scene.state().display).toBe('36 V');
     expectAllFreed(kit, track, start);
+  });
+
+  it('any gap and offset stands on the bench, in view, within the budget', () => {
+    for (const d of [0.005, 0.04, 0.2])
+      for (const dx of [0, 0.2])
+        for (const [U, q, kind] of [
+          [500, 1e-8, CHARGE.test],
+          [0, 0, CHARGE.test],
+          [1, 0, CHARGE.electron],
+        ] as const)
+          for (const [hM, hN] of [
+            [d, 0],
+            [0, d],
+            [d / 2, d / 2],
+          ] as const) {
+            const p: Params = { ...base, d, dx, U, q, kind, hM, hN, path: PATH.broken };
+            const at = JSON.stringify(p);
+            const { kit, track, start } = testKit();
+            const model = potential3d(p);
+            const place = dx === 0 ? testPlace('workshop') : null;
+            const scene = buildPotentialScene(kit, { model, texts, place, read: () => null });
+            const { gap, width, ball, k } = drawnPlates(model);
+            expect(gap, at).toBeCloseTo(k * d, 12);
+            expect(Math.max(gap / 0.22, width / 0.62), at).toBeCloseTo(1, 9);
+            // The drawn ball always fits between the plates with its arrow.
+            expect(ball, at).toBeLessThan(0.2 * d);
+            kit.scene.updateMatrixWorld(true);
+            kit.scene.traverse((o) => {
+              expect(
+                o.matrixWorld.elements.every((v) => Number.isFinite(v)),
+                at,
+              ).toBe(true);
+            });
+            expect(
+              placeFrameMetrics(
+                scene.bounds,
+                POTENTIAL_VIEW,
+                NEWTON_VIEW_INSETS,
+                NEWTON_STAGE_VIEWPORT,
+              ).fits,
+              at,
+            ).toBe(true);
+            const stats = drawStats(kit.scene);
+            expect(stats.calls, at).toBeLessThanOrEqual(PLACE_BUDGET.calls);
+            expect(stats.triangles, at).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+            // No voltage: neither field lines nor a force.
+            expect(kit.scene.getObjectByName('pot-field') !== undefined, at).toBe(U !== 0);
+            expect(kit.scene.getObjectByName('pot-force') !== undefined, at).toBe(
+              model.force !== null,
+            );
+            expectAllFreed(kit, track, start);
+          }
   });
 });

@@ -1,156 +1,324 @@
 /**
- * The 3D scene of "Điện thế" (three.js, on the biology scene kit): the two plates (+ --chart-4,
- * − --chart-1, as in 2D), field lines from + to −, the equipotential planes through M and N
- * (see-through, labelled with V), the path, and the charge where the engine has it (moved by
- * `setTime` / `tick` from `read()`, never rebuilt) with the force qE on it.
+ * The 3D scene of "Điện thế" (three.js, on the 3D scene kit; the bench in metres): two metal plates
+ * held level by insulating rods, wired to a high-voltage supply whose display shows the lesson's
+ * own U. Between them, in the lesson's own coordinates (a group scaled by `drawnPlates`): the field
+ * lines from + to −, the equipotential planes through M and N, the path, and the charge where the
+ * engine has it (moved by `setTime` / `tick` from `read()`, never rebuilt) with the force qE on it.
  */
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
-import { addArrow, addLine, type Vec3 } from '../view3d/arrow';
+import { addLine, addMovingArrow, type Vec3 } from '../view3d/arrow';
+import {
+  Built,
+  SUPPLY,
+  addFieldArrows,
+  addLead,
+  addSign,
+  addSupply,
+  benchMaterials,
+} from '../view3d/electricBench';
+import { enterPlace, type Place } from '../view3d/place';
+import { addBench } from '../view3d/props';
 import { PT } from './engine';
-import { BALL, F_ARROW, chargePicture } from './model';
-import { chargeAt, type Potential3D } from './potential3d';
+import { F_ARROW, chargePicture } from './model';
+import { chargeAt, drawnPlates, type Potential3D } from './potential3d';
 
-/** Seen almost side-on, a little from above: the planes y = const show as bands. */
-export const POTENTIAL_VIEW: Vec3 = [0.35, 0.35, 1];
+/** From the front, a step to the right: the planes y = const show as bands. */
+export const POTENTIAL_VIEW: Vec3 = [0.2, 0, 1];
+
+/** Heights (m): the bench, the inner face of the lower plate; thickness of the plates. */
+const BENCH = 0.75;
+const LOW = BENCH + 0.1;
+const PLATE = 0.014;
+/** Signs along the edge of a plate. */
+const SIGNS = 9;
 
 export interface PotentialTexts {
   plus: string;
   minus: string;
   E: string;
+  d: string;
+  /** What the supply's display reads. */
+  U: string;
   /** "V_M = …", "V_N = …". */
   planes: Record<'M' | 'N', string>;
   F: string;
 }
 
 export interface PotentialScene extends Bio3DScene {
-  state(): { charge: Vec3; planes: number };
+  state(): { charge: Vec3; planes: number; display: string };
 }
 
 export function buildPotentialScene(
   kit: SceneKit,
-  o: { model: Potential3D; texts: PotentialTexts; read: () => Float64Array | null },
+  o: {
+    model: Potential3D;
+    texts: PotentialTexts;
+    place: Place | null;
+    read: () => Float64Array | null;
+  },
 ): PotentialScene {
-  const { model: m, texts } = o;
+  const { model: m, texts, place } = o;
+  const { k, gap, width, depth, ball: r } = drawnPlates(m);
   const { d } = m.q;
-  const w = m.x1 - m.x0;
   const cx = (m.x0 + m.x1) / 2;
-  const box = kit.shared('box', () => new THREE.BoxGeometry(1, 1, 1));
-  const plus = kit.color('--chart-4');
-  const minus = kit.color('--chart-1');
-  const muted = kit.color('--text-muted');
-
-  // The plates: + on top (V = U), − below (V = 0).
-  for (const [y, color, text] of [
-    [d, plus, texts.plus],
-    [0, minus, texts.minus],
-  ] as const) {
-    const p = kit.mesh(box, kit.solid(color, { roughness: 0.4 }));
-    p.scale.set(w, d * 0.06, 2 * m.depth);
-    p.position.set(cx, y + (y > 0 ? 0.03 : -0.03) * d, 0);
-    kit.label(text, [m.x0 - 0.05 * d, y, m.depth], 'strong');
-  }
-
-  // Field lines from + to − (illustration of a uniform field).
-  if (m.q.U !== 0) {
-    const g = new THREE.Group();
-    g.name = 'pot-field';
-    kit.scene.add(g);
-    for (const fx of [0.2, 0.5, 0.8])
-      for (const fz of [-0.6, 0.6]) {
-        const top = m.q.U > 0 ? d : 0;
-        addArrow(
-          kit,
-          {
-            from: [m.x0 + fx * w, top, fz * m.depth],
-            dir: [0, m.q.U > 0 ? -1 : 1, 0],
-            length: d,
-            radius: d * 0.008,
-            color: muted,
-          },
-          g,
-        );
-      }
-    kit.label(texts.E, [m.x0 - 0.05 * d, 0.5 * d, m.depth], 'plain');
-  }
-
-  // Equipotential planes through M and N.
-  const sheet = kit.glass(kit.color('--chart-2'), { opacity: 0.18, side: THREE.DoubleSide });
-  const plane = kit.shared('plane', () => new THREE.PlaneGeometry(1, 1));
-  m.planes.forEach((pl) => {
-    const mesh = kit.mesh(plane, sheet);
-    mesh.rotation.x = -Math.PI / 2;
-    mesh.scale.set(w, 2 * m.depth, 1);
-    mesh.position.set(cx, pl.y, 0);
-    mesh.name = `pot-plane-${pl.name}`;
-    kit.label(texts.planes[pl.name], [m.x1 - 0.05 * d, pl.y + 0.06 * d, -m.depth], 'plain');
+  const half = width / 2;
+  const side = half + 0.032;
+  // The path runs a little behind the front edge: the plates reach farther back than forward.
+  const back = -0.55 * depth;
+  // Room for the names of the planes between the plates and the display.
+  const supplyX = side + 0.115 + SUPPLY.w / 2;
+  if (place)
+    enterPlace(kit, place, { ground: 12, shadow: { center: [0, BENCH + 0.15, 0], radius: 1.1 } });
+  addBench(kit, place?.things.wood ?? null, {
+    width: Math.max(1.5, 2 * (supplyX + 0.3)),
+    depth: 0.7,
+    height: BENCH,
   });
 
-  // The path, then M, N (and P).
-  addLine(kit, m.path, kit.color('--accent'), 'pot-path');
-  const r = BALL * d;
-  const point = kit.solid(kit.color('--chart-5'));
-  // N's name to the right of its point: the path ends there, coming from the left.
-  for (const [pt, name, dx, dy] of [
-    [m.q.M, 'M', -0.06, 0.08],
-    [m.q.N, 'N', 0.17, 0],
-  ] as const) {
-    const s = kit.mesh(kit.sphere(), point);
-    s.scale.setScalar(r * 0.6);
-    s.position.set(pt.x, pt.y, 0);
-    kit.label(name, [pt.x + dx * d, pt.y + dy * d, 0], 'strong');
+  // ---- The apparatus: base, insulating rods, plates, supply and leads.
+  const mat = benchMaterials(kit);
+  const b = new Built(kit, kit.scene);
+  const red = kit.solid(kit.color('--chart-4'), { roughness: 0.4 });
+  const blue = kit.solid(kit.color('--chart-1'), { roughness: 0.4 });
+  const high = LOW + gap;
+  const rodTop = high + PLATE + 0.045;
+  b.box(mat.dark, [2 * side + 0.07, 0.018, 0.13], [0, BENCH + 0.009, back], 0.005);
+  for (const s of [-1, 1]) {
+    b.rod(mat.porcelain, 0.0085, rodTop - BENCH, [s * side, (rodTop + BENCH) / 2, back]);
+    b.rod(mat.brass, 0.014, 0.014, [s * side, BENCH + 0.025, back]);
+    b.rod(mat.dark, 0.011, 0.01, [s * side, rodTop + 0.004, back]);
+    // The clamp of each plate on the rod: a collar, a tongue to the plate, a thumb screw outside.
+    for (const y of [LOW - PLATE / 2, high + PLATE / 2]) {
+      b.rod(mat.dark, 0.0135, 0.022, [s * side, y, back]);
+      b.box(mat.metal, [0.03, 0.006, 0.024], [s * (half + 0.012), y, back]);
+      b.rod(mat.brass, 0.0055, 0.014, [s * (side + 0.02), y, back], [0, 0, Math.PI / 2]);
+    }
   }
-  if (m.path.length === 3) kit.label('P', [m.q.P.x + 0.06 * d, m.q.P.y + 0.06 * d, 0], 'strong');
+  for (const [y, plus] of [
+    [high + PLATE / 2, true],
+    [LOW - PLATE / 2, false],
+  ] as const) {
+    b.box(mat.metal, [width, PLATE, 2 * depth], [0, y, back], 0.002);
+    // The charge on a plate, marked along its painted front edge. None without a voltage.
+    const edge = back + depth;
+    b.box(plus ? red : blue, [width - 0.004, PLATE - 0.003, 0.0015], [0, y, edge + 0.0004]);
+    if (m.q.U !== 0) {
+      const n = Math.max(SIGNS, Math.round(width / 0.045));
+      for (let i = 0; i < n; i++)
+        addSign(
+          b,
+          mat.porcelain,
+          plus,
+          [-half + (width * (i + 0.5)) / n, y, edge + 0.0012],
+          PLATE * 0.68,
+        );
+    }
+  }
+  const supply = addSupply(kit, b, mat, kit.scene, [supplyX, BENCH, back - 0.03], -0.32);
+  supply.show(texts.U);
+  b.from();
+  const post = (y: number) => {
+    const at: Vec3 = [side, y, back + 0.013];
+    b.rod(mat.brass, 0.0042, 0.012, at, [Math.PI / 2, 0, 0], 0.0042, 12);
+    return { at: [at[0], at[1], at[2] + 0.004] as Vec3, out: [0.35, 0, 0.94] as Vec3 };
+  };
+  const [upper, lower] = [post(high + PLATE / 2), post(LOW - PLATE / 2)];
+  const bench = BENCH + 0.004;
+  addLead(b, mat.red, supply.plus, upper, [
+    [supply.plus.at[0] - 0.02, bench + 0.02, supply.plus.at[2] + 0.075],
+    [side + 0.075, bench + 0.06, back + 0.1],
+    [side + 0.045, (high + BENCH) / 2, back + 0.085],
+  ]);
+  addLead(b, mat.dark, supply.minus, lower, [
+    [supply.minus.at[0] - 0.01, bench, supply.minus.at[2] + 0.09],
+    [side + 0.06, bench, back + 0.13],
+    [side + 0.03, bench + 0.02, back + 0.09],
+  ]);
+  b.done();
+
+  // ---- Between the plates, in the lesson's own metres: x along the plates, y from the − plate.
+  const model = new THREE.Group();
+  model.name = 'pot-model';
+  model.scale.setScalar(k);
+  model.position.set(-k * cx, LOW, 0);
+  kit.scene.add(model);
+  /** Metres on the bench as metres of the lesson. */
+  const mm = (v: number) => v / k;
+  const [zf, zb] = [mm(back + depth), mm(back - depth)];
+  // A name stands in the scene itself, not in the group: only then does it leave the page with it.
+  const label = (
+    text: string,
+    [x, y, z]: Vec3,
+    variant: 'plain' | 'strong' | 'value',
+    centre: [number, number],
+  ) => {
+    const tag = kit.label(text, [k * (x - cx), LOW + k * y, k * z], variant);
+    tag.center.set(...centre);
+    return tag;
+  };
+  const line = (points: Vec3[], color: string, name: string) => {
+    const l = addLine(kit, points, color, name);
+    model.add(l);
+    return l;
+  };
+
+  // Field lines from + to − (illustration of a uniform field), about one gap apart.
+  if (m.q.U !== 0) {
+    const down = m.q.U > 0;
+    const w = m.x1 - m.x0;
+    const columns = Math.min(9, Math.max(4, Math.round((1.6 * w) / d)));
+    const from: Vec3[] = [];
+    for (let i = 0; i < columns; i++)
+      for (const z of [0.72 * zb, 0.18 * zb])
+        from.push([m.x0 + (w * (i + 0.5)) / columns, down ? d : 0, z]);
+    addFieldArrows(kit, model, {
+      from,
+      dir: [0, down ? -1 : 1, 0],
+      length: d,
+      radius: Math.min(mm(0.0017), 0.02 * d),
+      // Deep enough to stand out from the photo behind.
+      color: new THREE.Color(kit.color('--chart-5'))
+        .lerp(new THREE.Color(kit.color('--place-ink')), 0.4)
+        .getStyle(),
+      name: 'pot-field',
+    });
+  }
+
+  // Equipotential planes through M and N: a see-through sheet with its outline.
+  const amber = kit.color('--chart-2');
+  const sheet = kit.glass(amber, { opacity: 0.42, side: THREE.DoubleSide });
+  const plane = kit.shared('plane', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
+  for (const pl of m.planes) {
+    // On a plate itself the sheet lies just off the metal.
+    const y = Math.min(d - 0.006 * d, Math.max(0.006 * d, pl.y));
+    const mesh = kit.mesh(plane, sheet, model);
+    mesh.name = `pot-plane-${pl.name}`;
+    mesh.scale.set(m.x1 - m.x0, 1, zf - zb);
+    mesh.position.set(cx, y, (zf + zb) / 2);
+    line(
+      [
+        [m.x0, y, zf],
+        [m.x1, y, zf],
+        [m.x1, y, zb],
+        [m.x0, y, zb],
+        [m.x0, y, zf],
+      ],
+      amber,
+      `pot-edge-${pl.name}`,
+    );
+  }
+
+  // The path, then M, N (and P).
+  const ink = kit.color('--accent');
+  line(m.path, ink, 'pot-path');
+  const point = kit.solid(kit.color('--place-ink'), { roughness: 0.4 });
+  for (const pt of [m.q.M, m.q.N]) {
+    const s = kit.mesh(kit.sphere(), point, model);
+    s.scale.setScalar(r * 0.5);
+    s.position.set(pt.x, pt.y, 0);
+  }
+
+  // Names. The planes' at the free right end of the gap; two close planes keep theirs apart.
+  const [pm, pn] = m.planes;
+  if (pm && pn) {
+    const close = Math.abs(pm.y - pn.y) * k < 0.035;
+    const mUp = pm.y >= pn.y;
+    for (const [pl, up] of [
+      [pm, close ? mUp : true],
+      [pn, close ? !mUp : true],
+    ] as const)
+      label(texts.planes[pl.name], [m.x1, pl.y, zf], 'plain', [-0.06, up ? 1 : 0]);
+  }
+  label('M', [m.q.M.x, m.q.M.y, 0], 'strong', [1.5, 0.9]);
+  label('N', [m.q.N.x, m.q.N.y, 0], 'strong', [-0.6, 1.1]);
+  if (m.path.length === 3) label('P', [m.q.P.x, m.q.P.y, 0], 'strong', [-0.5, 0.5]);
+  const xd = m.x0 - mm(0.012);
+  const tick = mm(0.006);
+  const black = kit.color('--place-ink');
+  line(
+    [
+      [xd - tick, 0, zf],
+      [xd + tick, 0, zf],
+      [xd, 0, zf],
+      [xd, d, zf],
+      [xd - tick, d, zf],
+      [xd + tick, d, zf],
+    ],
+    black,
+    'pot-gap',
+  );
+  // Beside a thin gap the three names need more height than the plates have.
+  const apart = gap < 0.08 ? 0.9 : 0;
+  label(texts.plus, [m.x0, d + mm(PLATE / 2), zf], 'strong', [1.12, 0.6 + apart]);
+  label(texts.d, [xd, d / 2, zf], 'value', [1.15, 0.5]);
+  label(texts.minus, [m.x0, -mm(PLATE / 2), zf], 'strong', [1.12, 0.4 - apart]);
+  if (m.q.U !== 0) label(texts.E, [cx, d + mm(PLATE), zf], 'value', [0.5, 1.2]);
 
   // The charge and the force qE on it (moved, never rebuilt).
   const charge = new THREE.Group();
   charge.name = 'pot-charge';
-  kit.scene.add(charge);
-  const colour = m.q.q > 0 ? plus : m.q.q < 0 ? minus : kit.color('--text-faint');
-  const ball = kit.mesh(kit.sphere(), kit.solid(colour), charge);
+  model.add(charge);
+  const plus = m.q.q > 0;
+  const colour =
+    m.q.q === 0 ? kit.color('--text-faint') : kit.color(plus ? '--chart-4' : '--chart-1');
+  const ball = kit.mesh(
+    kit.sphere(1.5),
+    kit.solid(colour, { roughness: 0.22, clearcoat: 1 }),
+    charge,
+  );
   ball.scale.setScalar(r);
+  ball.castShadow = true;
+  if (m.q.q !== 0) {
+    const sign = new Built(kit, charge);
+    addSign(sign, mat.porcelain, plus, [0, 0, r * 0.93], r * 1.05);
+    sign.done();
+  }
   const up = m.force?.[1] ?? 0;
   const length = F_ARROW * d;
   const force = m.force
-    ? addArrow(
+    ? addMovingArrow(
         kit,
         {
-          from: [0, 0, 0],
-          dir: m.force,
-          length,
-          radius: d * 0.012,
+          radius: Math.min(mm(0.0034), 0.03 * d),
           color: kit.color('--chart-3'),
           name: 'pot-force',
+          overlay: true,
         },
-        charge,
+        model,
       )
     : null;
-  const fLabel = m.force ? kit.label(texts.F, [0, 0, 0], 'strong') : null;
+  const fLabel = m.force ? label(texts.F, [0, 0, 0], 'strong', [1.4, 0.5]) : null;
   // Every frame while playing: no allocation.
-  const place = () => {
+  const move = () => {
     const s = o.read();
     const x = s?.[PT.x] ?? m.q.M.x;
     const at = chargePicture(d, s?.[PT.y] ?? m.q.M.y, r, up);
     charge.position.set(x, at.y, 0);
-    if (force) force.position.y = at.from - at.y;
-    // Beside the arrow's free end: never on the ball, nor alone on a plate.
-    const free = at.from < at.y === up < 0 ? at.from + up * length : at.from;
-    fLabel?.position.set(x + 0.1 * d, free, 0);
+    force?.set(x, at.from, 0, 0, up * length, 0);
+    fLabel?.position.set(k * (x - cx), LOW + k * (at.from + up * length * 0.55), 0);
   };
-  place();
+  move();
 
+  const points: Vec3[] = [];
+  for (const y of [BENCH + 0.02, rodTop + 0.02]) points.push([-side - 0.14, y, back + depth]);
+  for (const x of [supplyX - SUPPLY.w / 2, supplyX + SUPPLY.w / 2])
+    points.push([x, BENCH, 0.08], [x, BENCH + SUPPLY.h + 0.03, back]);
   return {
     kit,
     bounds: {
-      center: [cx, d / 2, 0],
-      radius: Math.hypot(w / 2, d * 0.7, m.depth),
-      points: [m.x0, m.x1].flatMap((x) =>
-        // More above than below: the title of the stage would lie over the back corner of the plate.
-        [-0.1 * d, 1.35 * d].flatMap((y) => [-m.depth, m.depth].map((z): Vec3 => [x, y, z])),
-      ),
+      center: [(supplyX - side) / 2, (BENCH + rodTop) / 2, 0],
+      radius: Math.hypot((supplyX + side) / 2 + 0.16, (rodTop - BENCH) / 2),
+      points,
+      fitMargin: 1.02,
+      fitEye: LOW + 0.6 * gap + 0.12,
     },
-    setTime: place,
-    tick: place,
-    state: () => ({ charge: chargeAt(o.read(), m), planes: m.planes.length }),
+    setTime: move,
+    tick: move,
+    state: () => ({
+      charge: chargeAt(o.read(), m),
+      planes: m.planes.length,
+      display: supply.text(),
+    }),
   };
 }

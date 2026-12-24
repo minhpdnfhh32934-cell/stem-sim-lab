@@ -1,27 +1,34 @@
 /**
  * The 3D view of "Thế năng điện. Điện thế" (three.js side, loaded when the learner picks 3D): the
- * same parameters as the canvas, the charge where the engine has it (`sim.renderState`).
+ * same parameters as the canvas, the charge where the engine has it (`sim.renderState`), on a
+ * laboratory bench.
  */
 import { useMemo } from 'react';
+import { useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
-import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { L } from '../common/scene-helpers';
 import { fmtQty } from '../common/tex';
+import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
+import { EYE, usePlace } from '../view3d/place';
+import { PT } from './engine';
 import { potential3d } from './potential3d';
 import { POTENTIAL_VIEW, buildPotentialScene } from './scene3d';
+import { energyUnit } from './scenes';
 
 const CAPTION = L(
-  'Mặt phẳng mờ qua M và qua N là mặt đẳng thế: mọi điểm trên đó có cùng điện thế V = E·y. Điện tích đi từ M đến N theo đường đã chọn; công của lực điện chỉ phụ thuộc điện thế hai đầu, không phụ thuộc đường đi. Độ rộng bản, độ dài mũi tên chỉ để minh họa.',
-  'The see-through planes through M and through N are equipotentials: every point on one has the same potential V = E·y. The charge goes from M to N along the chosen path; the work of the electric force depends only on the potentials at the ends, not on the path. The plate width and arrow lengths are illustrations.',
+  'Mỗi tấm mờ màu vàng là một mặt đẳng thế: mọi điểm trên đó có cùng điện thế V = E·y. Công A của lực điện chỉ phụ thuộc điện thế ở M và N, không phụ thuộc đường đi. Minh họa: khe giữa hai bản được phóng to, bề rộng bản, số đường sức, số dấu + và −, cỡ điện tích và độ dài mũi tên F.',
+  'Each see-through amber sheet is an equipotential: every point on it has the same potential V = E·y. The work A of the electric force depends only on the potentials at M and N, not on the path. Illustration: the gap is drawn enlarged; so are the plate width, the number of field lines and of + and − signs, the size of the charge and the length of F.',
 );
 
 export default function Potential3DView() {
+  const t = useT();
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const params = useSimStore((s) => s.params);
@@ -29,12 +36,16 @@ export default function Potential3DView() {
   const frame = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
+  const place = usePlace('workshop');
   const model = useMemo(() => potential3d(params), [params]);
+  if (place === undefined) return <StageSkeleton />;
   const V = (v: number) => fmtQty(locale, v, 'V', 4);
   const texts = {
     plus: Lz(L(`Bản (+): V = ${V(model.q.U)}`, `(+) plate: V = ${V(model.q.U)}`)),
     minus: Lz(L('Bản (−): V = 0', '(−) plate: V = 0')),
     E: `E = ${fmtQty(locale, model.E, 'V/m', 4)}`,
+    d: `d = ${fmtQty(locale, model.q.d, 'cm', 4)}`,
+    U: V(model.q.U),
     planes: {
       M: `V_M = ${V(model.planes[0]?.V ?? 0)}`,
       N: `V_N = ${V(model.planes[1]?.V ?? 0)}`,
@@ -47,23 +58,37 @@ export default function Potential3DView() {
       `Two plates, the equipotentials through M (${texts.planes.M}) and N (${texts.planes.N})`,
     ),
   );
+  // What the engine has computed where the charge is now (`frame` draws it again at every step).
+  const state = sim.renderState;
+  const energy = (k: number) => fmtQty(locale, state?.[k] ?? 0, energyUnit(model.q), 4);
+  const photo = place !== null;
   // Points outside the plates: the stage shows the scene's own message; the picture stays.
   return (
     <Bio3DView
       lesson="electricPotential"
-      className="phys3d"
+      className={photo ? 'phys3d phys3d--place' : 'phys3d'}
+      sideInset="top"
       scene={{
         build: (kit: SceneKit) =>
-          buildPotentialScene(kit, { model, texts, read: () => sim.renderState }),
-        buildKey: JSON.stringify([params, locale]),
+          buildPotentialScene(kit, { model, texts, place, read: () => sim.renderState }),
+        buildKey: JSON.stringify([params, locale, photo]),
         label,
         time: scrub ?? simTime,
         frame,
         running: playing,
         viewDir: POTENTIAL_VIEW,
+        ...(photo ? { eye: EYE } : {}),
       }}
-      caption={Lz(CAPTION)}
-      captionSummary={<PhysicsCaptionSummary />}
+      top={
+        model.ok && (
+          <>
+            <span className="chem-chip mono">{`A = ${energy(PT.A)}`}</span>
+            <span className="chem-chip mono">{`W = ${energy(PT.W)}`}</span>
+          </>
+        )
+      }
+      caption={`${Lz(CAPTION)}${photo ? ` ${t('sim3d.placeCaption.photo')}` : ''}`}
+      captionSummary={<PhysicsCaptionSummary place={photo} />}
     />
   );
 }
