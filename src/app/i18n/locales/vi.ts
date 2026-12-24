@@ -1822,6 +1822,8 @@ const vi = {
       predictLabel: 'Dự đoán của em',
       locked:
         'Dự đoán đã được ghi lại khi em bắt đầu làm hoạt động. Muốn đoán lại, hãy chọn "Học lại từ đầu" ở bước Báo cáo.',
+      finishedKept:
+        'Em đã hoàn thành bài này nên bài làm được giữ nguyên. Muốn làm lại, hãy chọn "Học lại từ đầu" ở bước Báo cáo.',
       binding: 'Bài học này chưa đọc được. Nhờ giáo viên kiểm tra nội dung bài.',
       steps: {
         interact: 'Hoạt động',

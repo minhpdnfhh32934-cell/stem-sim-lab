@@ -1834,6 +1834,8 @@ const en: Messages = {
       predictLabel: 'Your prediction',
       locked:
         'Your prediction was saved when you started the activities. To predict again, choose "Start over" in the Report step.',
+      finishedKept:
+        'You have finished this lesson, so your answers were kept as they are. To do it again, choose "Start over" in the Report step.',
       binding: 'This lesson could not be read. Ask your teacher to check its content.',
       steps: {
         interact: 'Activities',
