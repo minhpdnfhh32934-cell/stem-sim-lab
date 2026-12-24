@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildDraft } from '@/ai/draft';
@@ -9,6 +9,8 @@ import { loadScene } from '@/physics/registry';
 import golden from '../../../tests/golden/physics.json';
 import { closeAnalyze, openManual, useAnalyzeStore } from './analyze';
 import { ProblemDialog } from './ProblemDialog';
+
+const LEFT_ANGLE = 'Góc giữa dây trái và phương thẳng đứng';
 
 const confirm = async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Mô phỏng' }));
@@ -95,6 +97,7 @@ describe('the confirmation table takes every number a simulation can run with', 
   it.each([
     ['uniformMotion', 'Tọa độ ban đầu của B', '120000', 'xB', 120_000],
     ['collisions', 'Khối lượng vật 1', '0,01', 'm1', 0.01],
+    ['stringTension', LEFT_ANGLE, '88', 'a1', (88 * Math.PI) / 180],
   ])('%s: "%s" typed as %s, past the slider, runs as typed', async (id, name, text, key, si) => {
     render(<ProblemDialog />);
     await act(() => openManual(id));
@@ -103,6 +106,28 @@ describe('the confirmation table takes every number a simulation can run with', 
     await confirm();
     expect(useSimStore.getState().params[key]).toBeCloseTo(si, 9);
     expect(useSimStore.getState().sources[key]).toBe('user');
+    expect(useSimStore.getState().validation).toEqual([]);
+  });
+
+  it.each([
+    // The angle many problems give is the one between the strings: 130° here gave T₁ = −97,75 N.
+    ['stringTension', null, LEFT_ANGLE, '130', '0° – 89,9°'],
+    ['pulley', 'm₁ trên dốc', 'Góc nghiêng', '120', '0° – 89,9°'],
+    ['inclinedPlane', null, 'Góc nghiêng', '95', '0° – 89,9°'],
+    ['workPower', null, 'Góc nghiêng của mặt phẳng', '300', '0° – 89,9°'],
+  ])('%s, %s: "%s" typed as %s is refused, by its name', async (id, choice, name, text, range) => {
+    render(<ProblemDialog />);
+    await act(() => openManual(id));
+    if (choice) await userEvent.click(screen.getByRole('radio', { name: choice }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    await type(name, text);
+    const message = `${name} phải nằm trong khoảng ${range}.`;
+    const said = within(screen.getByRole('alert')).getAllByRole('listitem');
+    expect(said.map((li) => li.textContent)).toEqual([message]);
+    // Run all the same: the stage says so too, and no answer is worked out.
+    await confirm();
+    expect(useSimStore.getState().validation.map((m) => m.vi)).toEqual([message]);
+    expect(sim.currentCard()).toBeNull();
   });
 
   it("the problem's own number typed again is the same number", async () => {

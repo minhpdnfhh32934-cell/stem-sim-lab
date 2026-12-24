@@ -74,6 +74,16 @@ export function rangeErrors(defs: readonly ParamDef[], p: Params): LocalizedText
 }
 
 /**
+ * `rangeErrors` for slopes and for strings at an angle to the vertical. A problem may pass the
+ * slider; from 90° on it is no slope, and the formulas still give a number there (a tension < 0).
+ */
+export const slantErrors = (defs: readonly ParamDef[], p: Params, ...keys: string[]) =>
+  rangeErrors(
+    defs.filter((d) => keys.includes(d.key)).map((d) => ({ ...d, min: 0, max: 89.9 })),
+    p,
+  );
+
+/**
  * A value (SI) no scene can take: a quantity whose slider starts above 0 must be positive, one whose
  * slider starts at 0 must not be negative. Past the slider's other limits a value stays usable, as
  * real problems have them (120 km between two cars).

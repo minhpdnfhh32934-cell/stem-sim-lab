@@ -3,7 +3,7 @@ import { dopri5 } from '@/core/ode/dopri5';
 import { DIM } from '@/core/units';
 import type { LocalizedTex, LocalizedText } from '@/core/data/dataset';
 import type { ScienceCardData } from '@/science-card/types';
-import { L, gravityParam, massParam, pairFriction } from '../common/scene-helpers';
+import { L, gravityParam, massParam, pairFriction, slantErrors } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { SYM, both, plain, sym } from '../common/symbols';
 import { fmtQty, texNum, texQty } from '../common/tex';
@@ -595,6 +595,8 @@ export const inclinedPlane: PhysicsScene = {
   }),
   engineParams: (p) => ({ ...p, tEnd: 60 }),
   validate: (p) => {
+    const slope = slantErrors(inclinedPlane.params, p, 'theta');
+    if (slope.length > 0) return slope;
     const e = validate(p);
     if ((p.s0 ?? 0) > (p.length ?? 0))
       e.push(

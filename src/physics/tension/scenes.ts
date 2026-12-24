@@ -3,7 +3,7 @@ import type { Locale } from '@/app/i18n/types';
 import type { LocalizedText } from '@/core/data/dataset';
 import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
-import { DASH, L, gravityParam } from '../common/scene-helpers';
+import { DASH, L, gravityParam, slantErrors } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { SYM, both, plain, sym } from '../common/symbols';
 import { fmtQty, texNum, texQty } from '../common/tex';
@@ -426,7 +426,9 @@ export const stringTension: PhysicsScene = {
             'Both strings vertical: each tension cannot be found. Slant at least one string.',
           ),
         ]
-      : [],
+      : hanging(p).two
+        ? slantErrors(stringTension.params, p, 'a1', 'a2')
+        : [],
   scienceCard: card,
   solve,
   graphs,
