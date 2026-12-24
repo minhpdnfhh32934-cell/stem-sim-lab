@@ -1,10 +1,23 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import * as THREE from 'three';
 import type { Line2 } from 'three/examples/jsm/lines/Line2.js';
+import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
-import { magnetic3d } from './magnetic3d';
+import { drawStats } from '@/ui/three/drawStats';
+import type { Rect } from '@/ui/three/labels';
+import { AXIS, DIAL, GAP } from './apparatus';
+import { magnetic3d, onBench } from './magnetic3d';
 import { force, forceDirection } from './model';
-import { crosses, openingView, overlap } from '../gas/openingView';
+import { crosses, overlap } from '../gas/openingView';
+import {
+  NEWTON_STAGE_VIEWPORT,
+  NEWTON_VIEW_INSETS,
+  PLACE_BUDGET,
+  placeFrameMetrics,
+  testPlace,
+} from '../view3d/placeTesting';
 import { FORCE_SPAN, HALF, MAGNETIC_VIEW, buildMagneticScene } from './scene3d';
 
 const dot = (a: readonly number[], b: readonly number[]) =>
@@ -40,34 +53,95 @@ describe('magnetic force 3D binding', () => {
   });
 });
 
+const CSS = readFileSync(resolve(__dirname, '../../app/theme/tokens.css'), 'utf8');
+const themeToken = (name: string) =>
+  new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`).exec(CSS)?.[1] ?? '#808080';
+
+const TEXTS = {
+  B: 'B',
+  I: 'I',
+  current: '3 A',
+  F: (m: { F: number }) => `F = ${m.F.toFixed(3)} N`,
+  alpha: (a: number) => `α = ${String(a)}°`,
+};
+
+/** The lesson's scene on the plain stage or in the workshop. */
+function rig(
+  o: {
+    reversed?: boolean;
+    B?: number;
+    I?: number;
+    place?: boolean;
+    token?: (n: string) => string;
+  } = {},
+) {
+  const { reversed = false, B = 5e-2, I = 3 } = o;
+  const made = testKit('medium', undefined, o.token);
+  const modelAt = (alpha: number) => magnetic3d({ B, I, L: 1, alpha, reversed });
+  const scene = buildMagneticScene(made.kit, {
+    alpha: 0,
+    on: { field: B > 0, current: I > 0 },
+    reversed,
+    place: o.place ? testPlace('workshop') : null,
+    modelAt,
+    texts: TEXTS,
+  });
+  return { ...made, scene, modelAt };
+}
+
+/** Where the points and the names of a scene fall on the stage of a 1366 × 768 window (px). */
+function onStage(scene: ReturnType<typeof rig>['scene']) {
+  const { width, height } = NEWTON_STAGE_VIEWPORT;
+  const { camera, fits, subjectHeightShare } = placeFrameMetrics(
+    scene.bounds,
+    MAGNETIC_VIEW,
+    NEWTON_VIEW_INSETS,
+    NEWTON_STAGE_VIEWPORT,
+  );
+  const px = (...p: [number, number, number]) => {
+    const q = new THREE.Vector3(...p).project(camera);
+    return { x: ((q.x + 1) / 2) * width, y: ((1 - q.y) / 2) * height };
+  };
+  const names = () => {
+    const out: [string, Rect][] = [];
+    scene.kit.scene.traverseVisible((o) => {
+      if (!(o instanceof CSS2DObject) || !o.element.textContent) return;
+      const text = o.element.textContent;
+      const at = px(...o.position.toArray());
+      const [w, h] = [text.length * 7.3 + 18, 24];
+      const [left, top] = [at.x - o.center.x * w, at.y - o.center.y * h];
+      out.push([text, { left, top, right: left + w, bottom: top + h }]);
+    });
+    return out;
+  };
+  return { px, names, fits, subjectHeightShare };
+}
+
 describe('magnetic force 3D scene', () => {
   it('sizes the force arrow by sinα, labels it with the model’s value and frees all', () => {
-    const { kit, track, start } = testKit();
-    const modelAt = (alpha: number) => magnetic3d({ B: 5e-2, I: 3, L: 1, alpha, reversed: true });
-    const scene = buildMagneticScene(kit, {
-      alpha: 90,
-      modelAt,
-      texts: {
-        B: 'B',
-        I: 'I',
-        F: (m) => `F = ${m.F.toFixed(2)} N`,
-        alpha: (a) => `α = ${String(a)}°`,
-      },
-    });
+    const { kit, track, start, scene, modelAt } = rig({ reversed: true });
+    scene.setTime?.(90);
     expect(scene.state().forceLength).toBeCloseTo(FORCE_SPAN, 12);
     expect(scene.state().dir).toBe('outOf');
-    expect(kit.scene.getObjectByName('mag-force')).toBeDefined();
-    expect(kit.scene.getObjectByName('mag-field')?.children).toHaveLength(9);
+    // The supply reads the lesson's own current.
+    expect(scene.state().display).toBe('3 A');
+    expect((kit.scene.getObjectByName('mag-field') as THREE.InstancedMesh).count).toBe(9);
     const texts: string[] = [];
     kit.scene.traverse((o) => {
       const el = (o as { element?: HTMLElement }).element;
       if (el?.textContent) texts.push(el.textContent);
     });
-    expect(texts).toEqual(expect.arrayContaining(['B', 'I', 'F = 0.15 N', 'α = 90°']));
+    expect(texts).toEqual(expect.arrayContaining(['B', 'I', 'F = 0.150 N', 'α = 90°']));
     // Turned by the time bar: the same arrows, the model's force at each angle, none along B⃗.
     const wire = kit.scene.getObjectByName('mag-wire');
     const push = kit.scene.getObjectByName('mag-force');
     const arc = kit.scene.getObjectByName('mag-angle') as Line2;
+    const next = () => {
+      const probe = new THREE.BufferGeometry();
+      probe.dispose();
+      return probe.id;
+    };
+    const before = next();
     for (const alpha of [0, 30, 137.5, 180]) {
       scene.setTime?.(alpha);
       const m = modelAt(alpha);
@@ -75,84 +149,105 @@ describe('magnetic force 3D scene', () => {
       expect(push?.visible).toBe(m.force !== null);
       // Twice the force, twice the arrow: nothing is added to it.
       expect(scene.state().forceLength).toBeCloseTo(FORCE_SPAN * m.share, 12);
-      const along = new THREE.Vector3(0, 1, 0).applyQuaternion(
-        wire?.quaternion ?? new THREE.Quaternion(),
-      );
-      expect(along.x).toBeCloseTo(m.current[0], 12);
-      expect(along.y).toBeCloseTo(m.current[1], 12);
+      kit.scene.updateMatrixWorld();
+      const turned = (o: THREE.Object3D | undefined) =>
+        new THREE.Vector3(0, 1, 0).applyQuaternion(
+          o?.getWorldQuaternion(new THREE.Quaternion()) ?? new THREE.Quaternion(),
+        );
+      // The page lies on the bench: the current runs in its plane, the force stands on it.
+      onBench(m.current).forEach((v, i) => {
+        expect(turned(wire).getComponent(i)).toBeCloseTo(v, 12);
+      });
+      if (m.force)
+        onBench(m.force).forEach((v, i) => {
+          expect(turned(push).getComponent(i)).toBeCloseTo(v, 12);
+        });
       expect(arc.geometry.instanceCount).toBe(2 * alpha);
       expect(kit.scene.getObjectByName('mag-wire')).toBe(wire);
     }
+    expect(next()).toBe(before + 1);
     expectAllFreed(kit, track, start);
   });
 
-  it('the force runs sideways, clear of the wire, and each name stands beside its own part', () => {
+  it('F⃗ = I·L⃗ × B⃗ on the bench as on the page: a turned picture, never a mirrored one', () => {
+    for (const reversed of [false, true])
+      for (const alpha of [15, 60, 90, 170]) {
+        const m = magnetic3d({ B: 5e-2, I: 3, L: 1, alpha, reversed });
+        const v = (p: readonly [number, number, number]) => new THREE.Vector3(...onBench([...p]));
+        const push = v(m.current).cross(v(m.field)).normalize();
+        expect(push.distanceTo(v(m.force ?? [0, 0, 0]))).toBeCloseTo(0, 12);
+      }
+  });
+
+  it('no field, no magnets; no current, no arrow on the rod; neither pushes', () => {
+    const noField = rig({ B: 0 });
+    noField.scene.setTime?.(90);
+    for (const name of ['mag-north', 'mag-south', 'mag-field'])
+      expect(noField.kit.scene.getObjectByName(name)).toBeUndefined();
+    expect(noField.kit.scene.getObjectByName('mag-force')?.visible).toBe(false);
+    const noCurrent = rig({ I: 0 });
+    noCurrent.scene.setTime?.(90);
+    expect(noCurrent.kit.scene.getObjectByName('mag-wire')).toBeUndefined();
+    expect(noCurrent.kit.scene.getObjectByName('mag-north')).toBeDefined();
+    expect(noCurrent.kit.scene.getObjectByName('mag-force')?.visible).toBe(false);
+    noField.kit.dispose();
+    noCurrent.kit.dispose();
+  });
+
+  it('the north pole is red and stands where the field comes from', () => {
+    const { kit } = rig({ token: themeToken });
+    const north = kit.scene.getObjectByName('mag-north');
+    const south = kit.scene.getObjectByName('mag-south');
+    expect(north?.position.x).toBeLessThan(0);
+    expect(south?.position.x).toBeGreaterThan(0);
+    const paint = (o: THREE.Object3D | undefined) =>
+      ((o?.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial).color;
+    expect(paint(north).r).toBeGreaterThan(paint(north).b);
+    expect(paint(south).b).toBeGreaterThan(paint(south).r);
+    kit.dispose();
+  });
+
+  it('fills the stage, keeps to the budget of a place, and the force stays over the plate', () => {
+    const { kit, scene } = rig({ place: true });
+    const { fits, subjectHeightShare } = onStage(scene);
+    expect(fits).toBe(true);
+    expect(subjectHeightShare).toBeGreaterThan(0.5);
+    const cost = drawStats(kit.scene);
+    expect(cost.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
+    expect(cost.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+    // The longest arrow down ends above the plate, the longest up inside the frame.
+    expect(AXIS - FORCE_SPAN).toBeGreaterThan(DIAL.top + 0.01);
+    // The turning rod clears both poles.
+    expect(HALF).toBeLessThan(GAP - 0.02);
+    kit.dispose();
+  });
+
+  it('each name stands beside its own part: on no arrow, not on the rod, on no other name', () => {
     for (const reversed of [false, true]) {
-      const { kit } = testKit();
-      const scene = buildMagneticScene(kit, {
-        alpha: 0,
-        modelAt: (alpha) => magnetic3d({ B: 5e-2, I: 3, L: 1, alpha, reversed }),
-        texts: { B: 'B', I: 'I', F: () => 'F = 0,101 N', alpha: () => 'α = 42,5°' },
-      });
-      const view = openingView(scene, MAGNETIC_VIEW);
-      const o = view.px(0, 0, 0);
-      for (const alpha of [0, 15, 45, 60, 90, 135]) {
+      const { kit, scene } = rig({ reversed });
+      const view = onStage(scene);
+      const o = view.px(0, AXIS, 0);
+      for (let alpha = 0; alpha <= 180; alpha += 5) {
         scene.setTime?.(alpha);
-        const { current: c, force: f, share } = scene.state();
-        const end = (k: number) => view.px(k * c[0] * HALF * 0.95, k * c[1] * HALF * 0.95, 0);
-        const tip = view.px(0, 0, (f?.[2] ?? 0) * scene.state().forceLength);
+        const { current, force: f, forceLength, share } = scene.state();
+        const [cx, , cz] = onBench(current);
+        const end = (k: number) => view.px(k * cx * HALF, AXIS, k * cz * HALF);
+        const up = f?.[2] ?? 0;
+        const tip = view.px(0, AXIS + up * forceLength, 0);
         const at = `α = ${String(alpha)}, reversed: ${String(reversed)}`;
-        // At least 100 px long at 90°, to the left into the page, to the right out of it.
-        expect(Math.abs(tip.x - o.x), at).toBeGreaterThanOrEqual(100 * share);
-        expect(Math.sign(tip.x - o.x), at).toBe(f ? f[2] : 0);
+        // Into the page is down, out of it is up; at least 60 px long at 90°.
+        expect(Math.abs(tip.y - o.y), at).toBeGreaterThanOrEqual(60 * share);
+        expect(Math.sign(o.y - tip.y), at).toBe(up);
         const names = view.names();
-        expect(names.map(([t]) => t)).toEqual([
-          'B',
-          'I',
-          'α = 42,5°',
-          ...(f ? ['F = 0,101 N'] : []),
-        ]);
+        expect(names.map(([t]) => t[0]).sort()).toEqual(
+          [...(f ? ['F'] : []), 'B', 'I', 'α'].sort(),
+        );
         for (const [i, [text, r]] of names.entries()) {
-          expect(crosses(end(-1), end(1), r), `${text} on the wire, ${at}`).toBe(false);
+          expect(crosses(end(-1), end(1), r), `${text} on the rod, ${at}`).toBe(false);
           if (f) expect(crosses(o, tip, r), `${text} on the force, ${at}`).toBe(false);
           for (const [other, q] of names.slice(i + 1))
             expect(overlap(r, q), `${text} on ${other}, ${at}`).toBe(false);
         }
-      }
-      kit.dispose();
-    }
-  });
-
-  it('a narrow angle has its value above the middle field line, on no line, arrow or name', () => {
-    for (const reversed of [false, true]) {
-      const { kit } = testKit();
-      const scene = buildMagneticScene(kit, {
-        alpha: 0,
-        modelAt: (alpha) => magnetic3d({ B: 5e-2, I: 3, L: 1, alpha, reversed }),
-        texts: { B: 'B', I: 'I', F: () => 'F = 0,101 N', alpha: () => 'α = 42,5°' },
-      });
-      const view = openingView(scene, MAGNETIC_VIEW);
-      const o = view.px(0, 0, 0);
-      for (let alpha = 0; alpha <= 60; alpha++) {
-        scene.setTime?.(alpha);
-        const { current: c, force: f, forceLength } = scene.state();
-        const names = view.names();
-        const value = names.find(([text]) => text.startsWith('α'))?.[1];
-        if (!value) throw new Error('no value of α');
-        const lines = [
-          [view.px(-c[0] * HALF, -c[1] * HALF, 0), view.px(c[0] * HALF, c[1] * HALF, 0)],
-        ];
-        lines.push([o, view.px(0, 0, (f?.[2] ?? 0) * forceLength)]);
-        for (const y of [-0.8, 0, 0.8])
-          for (const z of [-0.8, 0, 0.8])
-            lines.push([-1, 1].map((x) => view.px(x * HALF, y * HALF, z * HALF)));
-        for (const [i, [from = o, to = o]] of lines.entries())
-          expect(crosses(from, to, value), `line ${String(i)} at ${String(alpha)}°`).toBe(false);
-        for (const [text, r] of names)
-          if (r !== value && !text.startsWith('α'))
-            expect(overlap(r, value), `${text} at ${String(alpha)}°`).toBe(false);
-        // Close to the end of its arc once there is room for it.
-        if (alpha >= 24) expect(value.left - view.px(0.9, 0, 0).x).toBeLessThan(30);
       }
       kit.dispose();
     }
