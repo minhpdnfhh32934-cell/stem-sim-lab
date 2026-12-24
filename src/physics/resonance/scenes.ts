@@ -194,7 +194,7 @@ function solve(p: Params, locale: Locale): Solution {
           ),
         },
   ];
-  let chk: number | null = null;
+  let chk: number | null | undefined;
   const answers: Answer[] = [
     {
       id: 'A',
@@ -203,7 +203,15 @@ function solve(p: Params, locale: Locale): Solution {
       unit: 'm',
       // Integrated when first read: a challenge's search solves 804 times and reads none of them.
       get check() {
-        return (chk ??= numericAmplitude(o)) ?? undefined;
+        if (chk === undefined) {
+          try {
+            chk = numericAmplitude(o);
+          } catch {
+            // Too many steps (a stiff spring typed in, weak damping): no check, the answer stands.
+            chk = null;
+          }
+        }
+        return chk ?? undefined;
       },
     },
     { id: 'phi', label: L('Độ lệch pha φ', 'Phase lag φ'), value: phi, unit: 'rad' },

@@ -56,6 +56,17 @@ describe('forced damped oscillator (#54 item 9)', () => {
     expect(integrate).toHaveBeenCalledTimes(1 + 2);
   });
 
+  it('a typed problem too long to integrate has no check, and the closed form all the same', () => {
+    const integrate = vi.mocked(numericAmplitude);
+    integrate.mockClear();
+    const typed = { m: 1, k: 1000, b: 0.04, Omega: 30 };
+    expect(forcedOscillation.validate?.(typed)).toEqual([]);
+    const A = forcedOscillation.solve(typed, 'vi').answers.find((a) => a.id === 'A');
+    expect(A?.value).toBe(steady(forced(typed)).A);
+    expect([A?.check, A?.check]).toEqual([undefined, undefined]);
+    expect(integrate).toHaveBeenCalledTimes(1);
+  });
+
   it('the check waits for an overdamped slow mode and for a large free part (#119)', () => {
     for (const o of [
       // γ ≈ 30 > ω₀ ≈ 9,9: the free part decays at ≈ 1,6 1/s, not at γ.
