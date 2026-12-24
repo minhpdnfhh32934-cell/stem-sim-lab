@@ -28,6 +28,8 @@ export const POSE_HZ = 15;
 /** Messages a browser may send per second; past it, the rest of that second's are dropped. Poses
  * (15) and a teacher driven (8) leave room for bursts of shared states (Phase F-3). */
 export const MESSAGES_PER_S = 80;
+/** Stations and people one player may hold at a time: more than the game has of both together. */
+export const MAX_LOCKS_PER_MEMBER = 128;
 /** A room ID: 6 letters and digits, none that read alike (no I, O, 0, 1). */
 export const ROOM_ID = /^[A-HJ-NP-Z2-9]{6}$/;
 export const ROOM_ID_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
