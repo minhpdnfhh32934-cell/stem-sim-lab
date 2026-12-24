@@ -13,6 +13,7 @@ import {
   isActivationTarget,
   isEditableTarget,
   matchShortcut,
+  stopReload,
   type ShortcutAction,
 } from './shortcuts';
 
@@ -41,6 +42,13 @@ const LAB_ONLY: ReadonlySet<ShortcutAction> = new Set<ShortcutAction>([
   'toolProtractor',
   'toolStopwatch',
   'toolFitView',
+]);
+
+/** Actions a held key must not flip back and forth at the keyboard's repeat rate. */
+const TOGGLES: ReadonlySet<ShortcutAction> = new Set<ShortcutAction>([
+  'playPause',
+  'presentation',
+  'toolStopwatch',
 ]);
 
 /**
@@ -130,8 +138,11 @@ function runAction(action: ShortcutAction): boolean {
 /** Installs the app-wide keyboard shortcuts on `window`. Mount once, in the app shell. */
 export function useGlobalShortcuts(): void {
   useEffect(() => {
+    /** Did the last action do something? A held key keeps that answer. */
+    let acted = false;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing) return; // respect IME (Vietnamese Telex/VNI)
+      stopReload(e);
       // Space/Enter on a focused button, tab or radio must press that control.
       if ((e.key === ' ' || e.key === 'Enter') && isActivationTarget(e.target)) return;
       // A modal dialog (Settings) owns the keyboard, except for its own Esc handling.
@@ -143,7 +154,9 @@ export function useGlobalShortcuts(): void {
         return;
       }
       const action = matchShortcut(e, isEditableTarget(e.target));
-      if (action && runAction(action)) e.preventDefault();
+      if (!action) return;
+      if (!e.repeat || !TOGGLES.has(action)) acted = runAction(action);
+      if (acted) e.preventDefault();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {

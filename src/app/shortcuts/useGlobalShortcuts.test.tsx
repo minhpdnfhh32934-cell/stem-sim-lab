@@ -9,8 +9,14 @@ import { useGlobalShortcuts } from './useGlobalShortcuts';
 const undo = vi.hoisted(() => ({ undo: vi.fn(() => true), redo: vi.fn(() => true) }));
 vi.mock('@/app/project/undo', () => undo);
 
-function press(key: string, ctrlKey = false): KeyboardEvent {
-  const e = new KeyboardEvent('keydown', { key, ctrlKey, bubbles: true, cancelable: true });
+function press(key: string, ctrlKey = false, repeat = false): KeyboardEvent {
+  const e = new KeyboardEvent('keydown', {
+    key,
+    ctrlKey,
+    repeat,
+    bubbles: true,
+    cancelable: true,
+  });
   window.dispatchEvent(e);
   return e;
 }
@@ -83,4 +89,41 @@ describe('global shortcuts', () => {
       expect(useWorkspaceStore.getState().settingsSection).toBe('shortcuts');
     },
   );
+
+  it('F5 and Ctrl+R never reload the app, also behind an open dialog', () => {
+    renderHook(() => {
+      useGlobalShortcuts();
+    });
+    const dialog = document.createElement('dialog');
+    dialog.setAttribute('open', '');
+    document.body.append(dialog);
+    try {
+      expect(press('F5').defaultPrevented).toBe(true);
+      expect(press('r', true).defaultPrevented).toBe(true);
+      expect(useLayoutStore.getState().presentation).toBe(false);
+    } finally {
+      dialog.remove();
+    }
+    expect(press('r', true).defaultPrevented).toBe(true);
+  });
+
+  it('a held Space plays or pauses once, and a held Ctrl+Z still repeats', () => {
+    const play = vi.spyOn(sim, 'togglePlay').mockImplementation(() => undefined);
+    useWorkspaceStore.setState({ hasSimulation: true, settingsOpen: false });
+    useNavigationStore.getState().setScreen('lab');
+    renderHook(() => {
+      useGlobalShortcuts();
+    });
+    press(' ');
+    // The page must not scroll under a key that was used.
+    for (let i = 0; i < 10; i++) expect(press(' ', false, true).defaultPrevented).toBe(true);
+    expect(play).toHaveBeenCalledTimes(1);
+    press('z', true);
+    press('z', true, true);
+    expect(undo.undo).toHaveBeenCalledTimes(2);
+    // Nothing to play: a held Space scrolls the page as usual.
+    useNavigationStore.getState().setScreen('home');
+    press(' ');
+    expect(press(' ', false, true).defaultPrevented).toBe(false);
+  });
 });
