@@ -30,9 +30,9 @@ const CAPTION = {
     'The hanging weight oscillates about the equilibrium; the red needle shows the displacement x the app computes. Blue arrow: the velocity v; green: the weight and the spring force, on one scale. The size of the weight, the number of coils and the arrow lengths are illustrations.',
   ),
   drag: L('Lực cản −bv có trong phép tính nhưng không vẽ.', 'The drag −bv is computed, not drawn.'),
-  through: L(
-    'Biên độ lớn hơn chiều dài lò xo: lò xo thật không nén được như vậy, mô hình chỉ theo định luật Hooke.',
-    'The amplitude is larger than the length of the spring: no real spring can be squeezed that far, the model only follows Hooke’s law.',
+  tight: L(
+    'Nén hết biên độ A thì các vòng lò xo trong hình chạm nhau: lò xo thật không nén được như vậy, mô hình chỉ theo định luật Hooke.',
+    'Squeezed by the whole amplitude A, the drawn coils would touch: no real spring goes that far, the model only follows Hooke’s law.',
   ),
 };
 /** A picture drawn smaller than life says so; the printed scale keeps the real lengths. */
@@ -55,7 +55,7 @@ export default function Spring3DView() {
   if (place === undefined) return <StageSkeleton />;
   const q = springInput(params);
   const photo = place !== null;
-  const { ratio, through } = spring3d(q);
+  const { ratio, tight } = spring3d(q);
   const S = sym(locale);
   const header = `k = ${fmtQty(locale, q.k, 'N/m')}, m = ${fmtQty(locale, q.m, 'kg')}`;
   const x = sim.renderState?.[SP.x] ?? q.x0;
@@ -87,7 +87,7 @@ export default function Spring3DView() {
         time: scrub ?? simTime,
         frame,
         running: playing,
-        viewDir: q.vertical ? [0.12, 0, 1] : [0.1, 0, 1],
+        viewDir: q.vertical ? [0.2, 0, 1] : [0.1, 0, 1],
         ...(photo ? { eye: EYE } : {}),
       }}
       top={
@@ -99,7 +99,7 @@ export default function Spring3DView() {
       caption={[
         Lz(q.vertical ? CAPTION.vertical : CAPTION.horizontal),
         ...(ratio > 1 ? [Lz(drawnSmaller(ratio))] : []),
-        ...(through ? [Lz(CAPTION.through)] : []),
+        ...(tight ? [Lz(CAPTION.tight)] : []),
         ...(q.b > 0 ? [Lz(CAPTION.drag)] : []),
         ...(photo ? [t('sim3d.placeCaption.photo')] : []),
       ].join(' ')}

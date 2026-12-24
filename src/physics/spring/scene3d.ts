@@ -42,6 +42,15 @@ export interface SpringBuild {
 /** Height of the bench top (m). */
 const BENCH = 0.75;
 
+/** Bare steel, darker than the polished parts: it has to stand out from a bright room. */
+function darkSteel(kit: SceneKit) {
+  const grey = new THREE.Color(kit.color('--place-steel')).lerp(
+    new THREE.Color(kit.color('--place-ink')),
+    0.55,
+  );
+  return kit.solid(`#${grey.getHexString()}`, { roughness: 0.3, metalness: 0.75 });
+}
+
 /** The steel wire of the spring, its fixed end at the group's origin, stretching along +x. */
 function addWire(kit: SceneKit, parent: THREE.Object3D, L: SpringLayout) {
   const count = wireRings(L.coil) * WIRE_SIDES * 3;
@@ -51,16 +60,7 @@ function addWire(kit: SceneKit, parent: THREE.Object3D, L: SpringLayout) {
   g.setAttribute('position', position.setUsage(THREE.DynamicDrawUsage));
   g.setAttribute('normal', normal.setUsage(THREE.DynamicDrawUsage));
   g.setIndex(springIndex(L.coil));
-  // Spring steel, darker than the polished parts: it has to stand out from a bright room.
-  const grey = new THREE.Color(kit.color('--place-steel')).lerp(
-    new THREE.Color(kit.color('--place-ink')),
-    0.55,
-  );
-  const mesh = kit.mesh(
-    g,
-    kit.solid(`#${grey.getHexString()}`, { roughness: 0.3, metalness: 0.75 }),
-    parent,
-  );
+  const mesh = kit.mesh(g, darkSteel(kit), parent);
   mesh.name = 'spring-coil';
   mesh.frustumCulled = false;
   mesh.castShadow = mesh.receiveShadow = true;
@@ -244,16 +244,24 @@ function onTrack(kit: SceneKit, o: SpringBuild, L: SpringLayout): SpringScene {
     still.rod(steel, 0.004 * g, 0.12 * g, [wall, axis + 0.05 * g, 0], [Math.PI / 2, 0, 0]);
     still.rod(steel, 0.0015 * g, 0.05 * g, [wall, axis + 0.025 * g, 0]);
   } else {
-    const thick = 0.007 * g;
-    const high = axis + 2.2 * coil.r - (ridge - 0.05 * g);
-    still.box(steel, [thick, high, 0.06 * g], [wall - thick / 2, ridge - 0.05 * g + high / 2, 0]);
-    still.rod(
-      surface(kit, 'brass'),
-      0.5 * coil.r,
-      0.006 * g,
-      [wall - thick - 0.003 * g, axis, 0],
-      [0, 0, Math.PI / 2],
+    // A cast plate on its foot, clamped to the rail by two screws.
+    const thick = 0.01 * g;
+    const base = ridge - 0.052 * g;
+    const high = axis + 2.2 * coil.r - base;
+    const plate = kit.mesh(
+      kit.roundedBox(16),
+      kit.solid(kit.color('--place-ink'), { roughness: 0.42, metalness: 0.35 }),
     );
+    plate.name = 'end-bracket';
+    plate.scale.set(thick / 2, high / 2, 0.032 * g);
+    plate.position.set(wall - thick / 2, base + high / 2, 0);
+    plate.castShadow = plate.receiveShadow = true;
+    const across: Vec3 = [0, 0, Math.PI / 2];
+    const brass = surface(kit, 'brass');
+    still.rod(brass, 0.5 * coil.r, 0.006 * g, [wall - thick - 0.003 * g, axis, 0], across);
+    still.box(ink, [0.03 * g, 0.012 * g, 0.088 * g], [wall - 0.012 * g, base, 0]);
+    for (const z of [-0.036 * g, 0.036 * g])
+      still.rod(brass, 0.0045 * g, 0.006 * g, [wall - 0.006 * g, base + 0.008 * g, z]);
   }
   still.done();
   addEye(kit, rig, L, [wall + 0.25 * coil.r, size / 2, 0]);
@@ -274,12 +282,13 @@ function onTrack(kit: SceneKit, o: SpringBuild, L: SpringLayout): SpringScene {
     upright: false,
     locale: o.locale,
   });
+  // Over the marks of the scale only: its numbers stay readable.
   const mark = (x: number, token: string) =>
-    rider(kit, scale, [0.0022 * g, face * 1.25, 0.007], [x, 0, 0], token);
+    rider(kit, scale, [0.0022 * g, 0.6 * face, 0.007], [x, 0.28 * face, 0], token);
   mark(0, '--place-paint').name = 'mark-O';
   const under: Vec3 = [0, ridge - 0.105 * g, 0.085 * g];
   const name = (text: string, x: number) => {
-    const tag = kit.label(text, [x, under[1], under[2]], 'value');
+    const tag = kit.label(text, [x, under[1], under[2]]);
     tag.center.y = 0;
     return tag;
   };
@@ -400,9 +409,10 @@ function hanging(kit: SceneKit, o: SpringBuild, L: SpringLayout): SpringScene {
   const hook = O + L.anchor;
   const highest = Math.max(hook, O + A * s + size / 2);
   const side = Math.max(0.09, 1.05 * size);
-  // A small stand for a small spring; its rod leaves room for the name of the unstretched spring.
+  // A small stand for a small spring. Its rod is behind the scale: the left side is for the names.
   const k = Math.min(1, Math.max(0.55, (highest - BENCH) / 0.42));
-  const rod = side + 0.13 * k;
+  const wide = Math.max(0.026, 0.07 * (highest - BENCH));
+  const rod = side + wide / 2;
   if (o.place)
     enterPlace(kit, o.place, {
       ground: 12,
@@ -418,7 +428,7 @@ function hanging(kit: SceneKit, o: SpringBuild, L: SpringLayout): SpringScene {
   const steel = surface(kit, 'steel');
   const arm = hook + 0.016 * k;
   addStand(kit, still, {
-    foot: [-rod, BENCH, -0.06 * k],
+    foot: [rod, BENCH, -0.06 * k],
     top: Math.max(highest, arm) + 0.05 * k,
     arm,
     to: [0, 0],
@@ -426,31 +436,28 @@ function hanging(kit: SceneKit, o: SpringBuild, L: SpringLayout): SpringScene {
   });
   still.rod(steel, 0.0022 * k, 0.016 * k, [0, hook + 0.009 * k, 0]);
 
-  // The printed scale stands in its foot on the bench, its zero at the equilibrium.
-  const wide = Math.max(0.026, 0.07 * (highest - BENCH));
+  // The printed scale stands on the base in front of the rod, its zero at the equilibrium.
   const scale = new THREE.Group();
-  scale.position.set(side + wide / 2, O, -0.012);
+  scale.position.set(rod, O, -0.012);
   kit.scene.add(scale);
-  const from = BENCH + 0.012 * k - O;
   addScale(kit, scale, {
-    from,
-    to: highest - O + 0.03,
+    from: BENCH + 0.022 * k - O,
+    // It ends below the boss head, unless the weight goes higher.
+    to: L.through ? highest - O + 0.03 : arm - 0.026 * k - O,
     width: wide,
     ratio,
     upright: true,
     locale: o.locale,
   });
-  still.box(
-    surface(kit, 'ink'),
-    [2.6 * wide, 0.024 * k, 0.07 * k],
-    [side + wide / 2, BENCH + 0.012 * k, -0.012],
-  );
+  // Two clips hold it to the rod.
+  for (const y of [BENCH + 0.06 * k, arm - 0.05 * k])
+    still.box(surface(kit, 'ink'), [0.8 * wide, 0.012 * k, 0.05 * k], [rod, y, -0.04 * k]);
   still.done();
   const mark = (y: number, token: string) =>
-    rider(kit, scale, [wide * 1.3, 0.0022, 0.009], [0, y, 0], token);
+    rider(kit, scale, [0.62 * wide, 0.0026, 0.009], [-0.34 * wide, y, 0], token);
   const aside = side + wide + 0.012;
   const name = (text: string, y: number) => {
-    kit.label(text, [aside, O + y, 0], 'value').center.x = 0;
+    kit.label(text, [aside, O + y, 0]).center.x = 0;
   };
   mark(0, '--place-paint').name = 'mark-O';
   name(o.texts.eq, 0);
@@ -468,9 +475,9 @@ function hanging(kit: SceneKit, o: SpringBuild, L: SpringLayout): SpringScene {
     );
     rig.add(l);
   };
-  line(0, -0.8 * size, 'spring-eq');
-  line(natural, -0.8 * size, 'spring-l0');
-  kit.label(o.texts.l0, [-0.85 * size, O + natural, 0], 'value').center.x = 1;
+  line(0, -1.15 * size, 'spring-eq');
+  line(natural, -1.15 * size, 'spring-l0');
+  kit.label(o.texts.l0, [-1.2 * size, O + natural, 0]).center.x = 1;
   if (A > 0)
     for (const y of [A * s, -A * s]) {
       mark(y, '--place-paint-yellow').name = y > 0 ? 'mark-A' : 'mark-minus-A';
@@ -488,7 +495,7 @@ function hanging(kit: SceneKit, o: SpringBuild, L: SpringLayout): SpringScene {
   body.name = 'spring-block';
   rig.add(body);
   const brass = surface(kit, 'brass');
-  const r = 0.36 * size;
+  const r = 0.4 * size;
   const top = 0.34 * size;
   const turned = kit.mesh(
     kit.geometry(
@@ -523,10 +530,10 @@ function hanging(kit: SceneKit, o: SpringBuild, L: SpringLayout): SpringScene {
   const red = kit.solid(kit.color('--place-paint'), { roughness: 0.5 });
   stem.box(red, [side - 0.7 * r, 0.0018, 0.0018], [(side + 0.7 * r) / 2, 0, 0.002]);
   stem.done();
-  const plate = addPlate(kit, body, o.texts.m, 1.25 * r, 0.42 * r);
+  const plate = addPlate(kit, body, o.texts.m, 1.5 * r, 0.5 * r);
   plate.position.set(0, (top - 0.02 * size) / 2, r * 1.01);
 
-  const thick = Math.min(0.0045, 0.05 * size);
+  const thick = Math.min(0.006, 0.05 * size);
   const front = r + 0.004;
   const force = (id: string) =>
     addMovingArrow(
@@ -544,6 +551,9 @@ function hanging(kit: SceneKit, o: SpringBuild, L: SpringLayout): SpringScene {
   const FTag = kit.label(o.texts.F, [0, 0, 0], 'strong');
   const PTag = kit.label(o.texts.P, [0, 0, 0], 'strong');
   const vTag = kit.label(o.texts.v, [0, 0, 0], 'strong');
+  PTag.center.x = 0;
+  // The two forces pull at the two sides of the weight, so that neither hides the other.
+  const apart = 0.72 * r;
   const now = { x: 0 };
   const w = q.m * q.g * L.kf;
   const place = () => {
@@ -553,21 +563,22 @@ function hanging(kit: SceneKit, o: SpringBuild, L: SpringLayout): SpringScene {
     const at = x * s;
     body.position.set(0, at, 0);
     wire.stretch(L.anchor - (at + size / 2));
-    P.set(0.25 * r, at, front, 0, -w, 0);
-    tagBeyond(PTag, 0.25 * r, O + at, front, 0, -w);
+    P.set(apart, at, front, 0, -w, 0);
+    // Beside the tip: below it, the name would lie on F's where the spring pushes down too.
+    PTag.position.set(apart + 3 * thick, O + at - w, front);
     const f = (state?.[SP.F] ?? 0) * L.kf;
-    F.set(-0.25 * r, at, front, 0, f, 0);
-    tagBeyond(FTag, -0.25 * r, O + at, front, 0, f);
+    F.set(-apart, at, front, 0, f, 0);
+    tagBeyond(FTag, -apart, O + at, front, 0, f);
     FTag.visible = F.group.visible;
     const vv = (state?.[SP.v] ?? 0) * L.kv;
-    v.set(-1.5 * r, at, 0, 0, vv, 0);
-    tagBeyond(vTag, -1.5 * r, O + at, 0, 0, vv);
+    v.set(-2.4 * r, at, 0, 0, vv, 0);
+    tagBeyond(vTag, -2.4 * r, O + at, 0, 0, vv);
     vTag.visible = v.group.visible;
   };
   place();
 
   const points: Vec3[] = [];
-  for (const x of [-rod - 0.06 * k, aside + 0.05])
+  for (const x of [-1.2 * size - 0.12, aside + 0.05])
     for (const y of [BENCH - 0.01, highest + 0.05 * k]) points.push([x, y, 0]);
   points.push([0, BENCH, 0.1]);
   return {

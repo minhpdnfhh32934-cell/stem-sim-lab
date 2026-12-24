@@ -11,13 +11,24 @@ import {
   placeFrameMetrics,
   testPlace,
 } from '../view3d/placeTesting';
+import { crosses } from '../gas/openingView';
 import { SP, springInput } from './engine';
 import { buildSpringScene } from './scene3d';
 import { blockSize } from './scenes';
-import { LONGEST, WIRE_SIDES, spring3d, wireRings, writeSpring, type Coil } from './spring3d';
+import {
+  LONGEST,
+  WIRE_SIDES,
+  closedLength,
+  spring3d,
+  wireRings,
+  writeSpring,
+  type Coil,
+} from './spring3d';
 
 const texts = { v: 'v', F: 'F', P: 'P', O: 'O', eq: 'eq', l0: 'l0', m: '0,25 kg' };
 const BENCH = 0.75;
+/** As the view opens (`Spring3DView`). */
+const VERTICAL_VIEW: [number, number, number] = [0.2, 0, 1];
 
 function buffer(x: number, v: number, F: number) {
   const b = new Float64Array(5);
@@ -133,6 +144,71 @@ describe('spring 3D', () => {
     expectAllFreed(kit, track, start);
   });
 
+  it('says so when the drawn coils touch: from there on no real spring follows the model', () => {
+    const at = (x0: number, l0 = 0.3, vertical = 0) =>
+      spring3d(springInput({ m: 0.25, k: 100, x0, l0, vertical }));
+    expect(at(0.05).tight).toBe(false);
+    expect(at(0.05, 0.3, 1).tight).toBe(false);
+    // The end of the slider at the default length: the glider touches the bracket.
+    expect(at(-0.3).tight).toBe(true);
+    expect(at(-0.3).through).toBe(false);
+    expect(at(-0.31, 0.3).through).toBe(true);
+    for (const x0 of [0.1, 0.15, 0.2, 0.25]) {
+      const L = at(-x0);
+      expect(L.tight).toBe((L.len - L.A) / L.ratio < closedLength(L.coil));
+    }
+    // A short spring is not closed already at its own length.
+    expect(at(0.005, 0.05).tight).toBe(false);
+    expect(at(0.005, 0.05, 1).tight).toBe(false);
+  });
+
+  it('vertical: P and F stay apart and their names clear of both arrows, also when F pushes', () => {
+    for (const x of [0.05, 0.03, 0, -0.05]) {
+      const F = -100 * x + 0.25 * 9.8;
+      const { sc, kit, track, start } = open(
+        { m: 0.25, k: 100, x0: 0.05, l0: 0.3, vertical: 1, g: 9.8 },
+        () => buffer(x, -0.6, F),
+        true,
+      );
+      const { camera } = placeFrameMetrics(
+        sc.bounds,
+        VERTICAL_VIEW,
+        NEWTON_VIEW_INSETS,
+        NEWTON_STAGE_VIEWPORT,
+      );
+      const px = (v: THREE.Vector3) => {
+        v.project(camera);
+        return {
+          x: ((v.x + 1) / 2) * NEWTON_STAGE_VIEWPORT.width,
+          y: ((1 - v.y) / 2) * NEWTON_STAGE_VIEWPORT.height,
+        };
+      };
+      for (const id of ['spring-F', 'spring-P']) {
+        const arrow = kit.scene.getObjectByName(id);
+        const cone = arrow?.children[1];
+        if (!arrow || !cone) throw new Error('no arrow');
+        const tail = px(arrow.getWorldPosition(new THREE.Vector3()));
+        const tip = px(arrow.localToWorld(new THREE.Vector3(0, cone.position.y, 0)));
+        for (const tag of kit.scene.children) {
+          if (!('element' in tag) || !tag.visible) continue;
+          const { element, center } = tag as unknown as {
+            element: HTMLElement;
+            center: THREE.Vector2;
+          };
+          const at = px(tag.getWorldPosition(new THREE.Vector3()));
+          const w = element.textContent.length * 8 + 14;
+          const left = at.x - center.x * w;
+          const top = at.y - center.y * 24;
+          const box = { left, top, right: left + w, bottom: top + 24 };
+          expect(crosses(tail, tip, box), `${element.textContent} on ${id}, x = ${String(x)}`).toBe(
+            false,
+          );
+        }
+      }
+      expectAllFreed(kit, track, start);
+    }
+  });
+
   it('every size fits on the bench, in view and in budget, drawn smaller where it must be', () => {
     const cases: Params[] = [
       { m: 0.25, k: 100, x0: 0.05, l0: 0.3 },
@@ -166,7 +242,7 @@ describe('spring 3D', () => {
         }
         const seen = placeFrameMetrics(
           sc.bounds,
-          [0.1, 0, 1],
+          vertical ? VERTICAL_VIEW : [0.1, 0, 1],
           NEWTON_VIEW_INSETS,
           NEWTON_STAGE_VIEWPORT,
         );

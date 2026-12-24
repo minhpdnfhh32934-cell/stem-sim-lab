@@ -33,8 +33,10 @@ export interface SpringLayout {
   size: number;
   /** Fixed end of the spring from O, along the motion (drawn m, positive). */
   anchor: number;
-  /** The body would run past the fixed end: no real spring can be squeezed that far. */
+  /** The body would run past the fixed end. */
   through: boolean;
+  /** Squeezed by the whole of A, the drawn coils touch each other. */
+  tight: boolean;
   coil: Coil;
   /** Drawn metres per m/s and per newton. */
   kv: number;
@@ -46,13 +48,23 @@ export function spring3d(q: SpringInput): SpringLayout {
   const longest = q.vertical ? LONGEST.stand : LONGEST.track;
   const span = Math.max(len, A) + A;
   // Never lost in a large picture: the size of the body is an illustration.
-  const drawnSize = (n: number) => Math.max(0.04, bs / n, ((q.vertical ? 0.075 : 0.05) * span) / n);
+  const drawnSize = (n: number) => Math.max(0.04, bs / n, ((q.vertical ? 0.28 : 0.05) * span) / n);
   const ratio =
     DENOMINATORS.find((n) => span / n + 1.5 * drawnSize(n) <= longest) ??
     Math.ceil(span / (longest - 0.06));
   const size = drawnSize(ratio);
-  const r = Math.min(0.16 * size, 0.018);
-  const kv = vectorScale(Math.max(omega0(q) * A, 1e-6), len / ratio, 0.2);
+  const r = Math.min(
+    (0.12 * len) / ratio,
+    q.vertical ? Math.min(0.19 * size, 0.024) : Math.min(0.16 * size, 0.018),
+  );
+  const coil: Coil = {
+    turns: Math.min(60, Math.max(12, Math.round(q.l0 / ratio / (0.75 * r)))),
+    r,
+    wire: 0.13 * r,
+  };
+  // The longer of the two, or the arrows of a swing much larger than the spring would vanish.
+  const reach = Math.max(len, A) / ratio;
+  const kv = vectorScale(Math.max(omega0(q) * A, 1e-6), reach, 0.2);
   return {
     A,
     blockModel: bs,
@@ -61,17 +73,14 @@ export function spring3d(q: SpringInput): SpringLayout {
     size,
     anchor: len / ratio + size / 2,
     through: A > len,
-    coil: {
-      turns: Math.min(60, Math.max(8, Math.round(q.l0 / ratio / (0.75 * r)))),
-      r,
-      wire: 0.13 * r,
-    },
+    tight: (len - A) / ratio < closedLength(coil),
+    coil,
     kv,
     // Hanging: one scale for both forces, the weight as long as the block unless the largest pull
     // of the spring would then leave the picture (the 2D rule, `hangingForceScale`).
     kf: q.vertical
-      ? Math.min(size / (q.m * q.g), vectorScale(q.k * (staticExtension(q) + A), len / ratio, 0.6))
-      : vectorScale(Math.max(q.k * A, 1e-6), len / ratio, 0.2),
+      ? Math.min(size / (q.m * q.g), vectorScale(q.k * (staticExtension(q) + A), reach, 0.6))
+      : vectorScale(Math.max(q.k * A, 1e-6), reach, 0.2),
   };
 }
 
@@ -83,6 +92,9 @@ export const WIRE_SIDES = 6;
 const LOOP = 0.6;
 
 export const wireRings = (c: Coil) => 2 * HOOK + c.turns * PER_TURN - 1;
+
+/** Length of the drawn spring with every turn touching the next, hooks included. */
+export const closedLength = (c: Coil) => 4 * LOOP * c.r + 2 * c.wire * c.turns;
 
 /** Point `i` of the middle line of a wire whose hooks touch 0 and `length` on the x axis. */
 function wireAt(c: Coil, length: number, i: number, out: Vec3): void {
