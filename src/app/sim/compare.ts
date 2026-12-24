@@ -24,15 +24,16 @@ export interface Ghost {
 
 /**
  * The samples a trail joins (first index and step, up to index `end`) in a lesson without an end:
- * its latest 60 s of simulated time, in which the slowest orbit goes round once, with points at most
- * 1/20 s apart at ×1. Spread over the whole run, the points move apart and the lines between them
- * leave the path (31 px at the pendulum after 199 s).
+ * its latest 60 s of simulated time (points at most 1/20 s apart at ×1), or its latest lap when that
+ * takes longer (a clock's hands). Spread over the whole run, the points move apart and the lines
+ * between them leave the path (31 px at the pendulum after 199 s).
  */
-export function latestMinute(
+export function latestLap(
   history: Pick<History, 'times' | 'indexAt'>,
   end: number,
+  lap = 0,
 ): { from: number; stride: number } {
-  const from = Math.max(0, history.indexAt((history.times[end - 1] ?? 0) - 60));
+  const from = Math.max(0, history.indexAt((history.times[end - 1] ?? 0) - Math.max(60, lap)));
   const stride = Math.max(1, Math.floor((end - from) / 1100));
   // On a multiple of the step: the same samples from one frame to the next, so nothing shimmers.
   return { from: from - (from % stride), stride };
@@ -40,18 +41,18 @@ export function latestMinute(
 
 /**
  * Trail points of a recorded run, one track per body (at most 601 points each, or the
- * `latestMinute` of a run without an end).
+ * `latestLap` of a run without an end).
  */
 export function recordedTracks(
   history: Pick<History, 'times' | 'states' | 'length' | 'indexAt'>,
-  scene: Pick<PhysicsScene, 'trail' | 'endless'>,
+  scene: Pick<PhysicsScene, 'trail' | 'endless' | 'period'>,
   params: Params,
 ): Pt[][] {
   const tracks: Pt[][] = [];
   if (!scene.trail) return tracks;
   const end = history.length;
   const { from, stride } = scene.endless
-    ? latestMinute(history, end)
+    ? latestLap(history, end, scene.period?.(params))
     : { from: 0, stride: Math.max(1, Math.ceil(end / 600)) };
   for (let i = from; i < end; i += stride) {
     const s = history.states[i];

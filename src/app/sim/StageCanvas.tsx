@@ -21,7 +21,7 @@ import {
   writeBlockLabels,
 } from '@/physics/render/draw';
 import type { BodyDef, PhysicsScene, ThemeColors } from '@/physics/types';
-import { latestMinute, useCompareStore } from './compare';
+import { latestLap, useCompareStore } from './compare';
 import { measureSegment } from './measure';
 import { TOUCH_SLACK, pickBody } from './pick';
 import { pinchStep, type Point } from './pinch';
@@ -317,7 +317,7 @@ export function StageCanvas({
         const h = sim.history;
         const end = sstate.scrubTime !== null ? h.indexAt(sstate.scrubTime) + 1 : h.length;
         const { from, stride } = scene.endless
-          ? latestMinute(h, end)
+          ? latestLap(h, end, scene.period?.(p))
           : { from: 0, stride: Math.max(1, Math.floor(end / 600)) };
         const tracks: { x: number; y: number }[][] = [];
         for (let i = from; i < end; i += stride) {

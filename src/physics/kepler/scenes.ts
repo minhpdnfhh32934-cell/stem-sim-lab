@@ -244,6 +244,7 @@ export const keplerOrbit: PhysicsScene = {
   id: 'keplerOrbit',
   engineId: 'phys.kepler',
   endless: true,
+  period: (p) => orbit(p).T,
   title: L('Định luật II Kepler', 'Kepler’s second law'),
   required: ['e'],
   usesGravity: false,

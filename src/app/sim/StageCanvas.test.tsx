@@ -316,6 +316,19 @@ describe('StageCanvas while the run is paused (#402)', () => {
     expect(Math.max(...xs.slice(1).map((x, k) => x - (xs[k] ?? 0)))).toBeLessThan(0.051);
   });
 
+  it('the trail of a lap longer than a minute: the whole latest lap', async () => {
+    await act(async () => {
+      await sim.open('uniformCircularMotion', { params: { r: 10, v: 0.1 } });
+    });
+    sim.history.clear();
+    for (let i = 0; i <= 1000; i++) sim.history.push(i * 2, Float64Array.of(i * 2));
+    grid.lines = [];
+    unmount();
+    mount([], { trail: (s) => [{ x: s[0] ?? 0, y: 0 }] });
+    // T = 2πr/v = 628,3 s.
+    expect(grid.lines.at(-1)?.[0]?.x).toBe(1370);
+  });
+
   it('zooming with the wheel', () => {
     expect(drawnBy(() => fireEvent.wheel(canvas, { deltaY: 120 }))).toBe(1);
   });

@@ -45,21 +45,28 @@ describe('before / after compare', () => {
 
   // Farthest a recorded sample lies from the line drawn, on a 900 × 560 stage. Spread over the
   // whole run, the pendulum's lines were 31 px off its arc after 199 s.
+  const usual = [0.5, 1, 2, 10];
   it.each([
-    [simplePendulum, new PendulumEngine(), {}],
-    [uniformCircularMotion, new CircularEngine(), {}],
-    [energyConservation, new TrackEngine(), {}],
-    [keplerOrbit, new KeplerEngine(), {}],
+    [simplePendulum, new PendulumEngine(), {}, usual, 0],
+    [uniformCircularMotion, new CircularEngine(), {}, usual, Math.PI],
+    [energyConservation, new TrackEngine(), {}, usual, 0],
+    [keplerOrbit, new KeplerEngine(), {}, usual, 12],
     // The slowest orbit on the slider: one whole lap must still show.
-    [keplerOrbit, new KeplerEngine(), { T: 60, e: 0.9 }],
-  ])('a run without end keeps its latest minute on its path: $id %#', (scene, engine, extra) => {
+    [keplerOrbit, new KeplerEngine(), { T: 60, e: 0.9 }, usual, 60],
+    // Laps longer than a minute: both sliders at their slow end, a clock's minute and hour hands,
+    // a satellite's 90 minutes.
+    [uniformCircularMotion, new CircularEngine(), { r: 10, v: 0.1 }, [10, 100], 200 * Math.PI],
+    [uniformCircularMotion, new CircularEngine(), { mode: 2, T: 3600 }, [100, 1000], 3600],
+    [uniformCircularMotion, new CircularEngine(), { mode: 2, T: 43200 }, [1000], 43200],
+    [keplerOrbit, new KeplerEngine(), { T: 5400 }, [1000], 5400],
+  ])('endless: the latest lap stays on its path: $id %#', (scene, engine, extra, speeds, lap) => {
     const p = { ...scene.defaults, ...extra };
     const cam = new Camera();
     cam.resize(900, 560);
     cam.fit(scene.view(p));
     const { trail } = scene;
     if (!trail) throw new Error('no trail');
-    for (const speed of [0.5, 1, 2, 10]) {
+    for (const speed of speeds) {
       const history = new History();
       history.setWindowed(true);
       history.setTimeScale(speed);
@@ -91,7 +98,8 @@ describe('before / after compare', () => {
       });
       expect(off, `×${String(speed)}`).toBeLessThan(1);
       expect(kept.at(-1)).toBe(history.length - 1);
-      expect(history.duration - (history.times[kept[0] ?? 0] ?? 0)).toBeGreaterThan(59.9);
+      const shown = history.duration - (history.times[kept[0] ?? 0] ?? 0);
+      expect(shown, `×${String(speed)}`).toBeGreaterThan(Math.max(59.9, lap - 1e-6));
       expect(kept.length).toBeLessThan(2300);
     }
   });
