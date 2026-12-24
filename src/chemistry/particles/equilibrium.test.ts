@@ -25,6 +25,14 @@ describe('chemical equilibrium (mass-action ODE)', () => {
     });
   });
 
+  it('Q is undefined when both sides are 0, infinite when only the reactants are', () => {
+    const s = sys('a+b-c');
+    expect(quotient(s, { A: 0, B: 1, C: 0 })).toBeNaN();
+    expect(shiftDirection(NaN, 4)).toBe('none');
+    expect(quotient(s, { A: 0, B: 1, C: 1 })).toBe(Infinity);
+    expect(shiftDirection(Infinity, 4)).toBe('backward');
+  });
+
   it('A + B ⇌ C reaches Q = K and matches the quadratic solution', () => {
     const K = equilibriumConstant(kin, 298.15); // 4
     const r = integrate(sys('a+b-c'), kin, 298.15, { A: 1, B: 0.5, C: 0 }, 0, 60, 60);

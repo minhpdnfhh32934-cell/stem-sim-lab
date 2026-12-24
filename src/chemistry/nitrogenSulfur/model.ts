@@ -69,7 +69,13 @@ export type Role = 'reducing' | 'oxidising' | 'both';
 
 export type Placement =
   | { ok: true; formula: string; value: number; role: Role }
-  | { ok: false; formula: string; reason: OxRefusal | 'absent' | 'unreadable' };
+  | {
+      ok: false;
+      formula: string;
+      reason: OxRefusal | 'absent' | 'unreadable';
+      /** The elements the reason is about. */
+      elements: string[];
+    };
 
 /**
  * Where a formula goes on the element's axis: its oxidation number by the textbook's rules. At the
@@ -81,11 +87,11 @@ export function place(el: Element, formula: string): Placement {
   try {
     r = oxidationNumbers(formula);
   } catch {
-    return { ok: false, formula, reason: 'unreadable' };
+    return { ok: false, formula, reason: 'unreadable', elements: [el] };
   }
-  if (!r.ok) return { ok: false, formula, reason: r.reason };
+  if (!r.ok) return { ok: false, formula, reason: r.reason, elements: r.elements };
   const value = r.values.get(el);
-  if (value === undefined) return { ok: false, formula, reason: 'absent' };
+  if (value === undefined) return { ok: false, formula, reason: 'absent', elements: [el] };
   const axis = AXES[el];
   const role: Role = value <= axis.min ? 'reducing' : value >= axis.max ? 'oxidising' : 'both';
   return { ok: true, formula, value, role };

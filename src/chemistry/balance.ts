@@ -161,7 +161,7 @@ export function parseEquation(input: string): ParsedEquation {
       });
   const reactants = side(parts[0] ?? '');
   const products = side(parts[1] ?? '');
-  if (!reactants.length || !products.length) 
+  if (!reactants.length || !products.length)
     throw new EquationError({
       vi: 'mỗi vế cần có ít nhất một chất',
       en: 'both sides need species',

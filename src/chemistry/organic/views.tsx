@@ -150,6 +150,16 @@ function FormulaSteps() {
             </>
           )}
         </li>
+        {r.viaM && (
+          <li>
+            {Lz(
+              L(
+                `Phần trăm trong đề đã làm tròn, nên mình chọn các số nguyên khớp với M = ${n(M)}.`,
+                `The percentages are rounded, so the whole numbers are the ones that fit M = ${n(M)}.`,
+              ),
+            )}
+          </li>
+        )}
         <li>
           {Lz(L('Công thức đơn giản nhất: ', 'Simplest formula: '))}
           <strong>{formatFormula(formulaText(r.simplest))}</strong> (M = {n(r.simplestMass)})

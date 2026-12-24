@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
@@ -26,6 +26,7 @@ import {
   subjectPoints,
 } from './framing';
 import { visibleLabels } from './labelOverlap';
+import { NoWebgl } from './NoWebgl';
 
 export interface ViewerOptions {
   lonePairs: boolean;
@@ -104,17 +105,27 @@ export function MoleculeViewer(props: Props) {
   });
 
   const viewerRef = useRef<Viewer | null>(null);
+  const [failed, setFailed] = useState(false);
+  const failRef = useRef(() => {
+    setFailed(true);
+  });
 
   // The renderer, camera and controls: made once, whatever is picked or shown afterwards.
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-    const renderer = new THREE.WebGLRenderer({
-      antialias: tier.antialias,
-      alpha: true,
-      // Keeps the last frame readable for "Xuất ảnh PNG" (views render on demand only).
-      preserveDrawingBuffer: true,
-    });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: tier.antialias,
+        alpha: true,
+        // Keeps the last frame readable for "Xuất ảnh PNG" (views render on demand only).
+        preserveDrawingBuffer: true,
+      });
+    } catch {
+      failRef.current();
+      return;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, tier.pixelRatioCap));
     renderer.setSize(host.clientWidth, host.clientHeight);
     renderer.domElement.className = 'mol-viewer__canvas';
@@ -495,6 +506,7 @@ export function MoleculeViewer(props: Props) {
     theme,
   ]);
 
+  if (failed) return <NoWebgl />;
   return (
     <div className="mol-viewer" role="img" aria-label={props.ariaLabel}>
       <div ref={hostRef} className="mol-viewer__gl" />

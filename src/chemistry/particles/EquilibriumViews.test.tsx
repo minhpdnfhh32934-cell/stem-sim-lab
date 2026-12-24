@@ -92,6 +92,18 @@ describe('EquilibriumPanel inputs', () => {
   });
 });
 
+describe('nothing can react', () => {
+  it('Q is undefined, not ∞, and no direction is claimed', () => {
+    resetEq({ systemId: 'a+b-c', initial: { A: 0, B: 1, C: 0 } });
+    useEqStore.setState({ running: false });
+    const { container } = render(<EquilibriumStage />);
+    expect(container.querySelector('.eq-dir')).toHaveTextContent('Q chưa xác định');
+    expect(container.querySelector('.eq-dir')?.textContent).not.toMatch(/NGHỊCH|THUẬN|Q = K/);
+    expect(container.querySelector('.eq-qk')).toHaveTextContent('Q = —');
+    expect(container.querySelector('.eq-qk')?.textContent).not.toContain('∞');
+  });
+});
+
 describe('reduced motion (#205 C3)', () => {
   it('opens paused, a restart keeps it paused, and only "Chạy" runs it', () => {
     const restore = withReducedMotion();
