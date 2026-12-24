@@ -2595,6 +2595,7 @@ const en: Messages = {
     fileFilter: 'Text and data files',
     fileTooLarge: 'Each file is limited to 120,000 characters.',
     libraryFull: 'The personal library reached its 1.5-million-character limit.',
+    tooManyFiles: 'The library already has 20 files. Remove one, then add this one again.',
     supportedFiles: 'Supports .txt, .md, .csv, .json',
     noDocs: 'No personal files yet. Add one to use it as a reference.',
     characters: 'characters',

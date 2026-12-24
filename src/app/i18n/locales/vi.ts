@@ -2576,6 +2576,7 @@ const vi = {
     fileFilter: 'Tệp văn bản và dữ liệu',
     fileTooLarge: 'Mỗi tệp tối đa 120.000 ký tự.',
     libraryFull: 'Thư viện cá nhân đã đạt giới hạn 1,5 triệu ký tự.',
+    tooManyFiles: 'Thư viện đã có 20 tệp. Em xóa bớt một tệp rồi thêm lại nhé.',
     supportedFiles: 'Hỗ trợ .txt, .md, .csv, .json',
     noDocs: 'Chưa có tài liệu cá nhân. Thêm tệp để dùng làm nguồn tham khảo.',
     characters: 'ký tự',
