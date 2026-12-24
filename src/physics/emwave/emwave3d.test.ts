@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
+import { drawStats } from '@/ui/three/drawStats';
+import { HUD, STAGE, openingView, overlap } from '../gas/openingView';
+import { PLACE_BUDGET } from '../view3d/placeTesting';
 import { AMP, SPAN, WAVES, crestAt, fieldsAt, phaseAt, xAt } from './emwave3d';
-import { buildEmScene } from './scene3d';
+import { EM_BANDS, bandsOf } from './model';
+import { EM_VIEW, buildEmScene } from './scene3d';
+import { SOURCE_NAMES, sourceBand } from './sources';
 
 const dot = (a: readonly number[], b: readonly number[]) =>
   a.reduce((s, v, i) => s + v * (b[i] ?? 0), 0);
@@ -71,5 +77,99 @@ describe('electromagnetic wave 3D scene', () => {
     });
     expect(texts).toEqual(expect.arrayContaining(['E', 'B', 'c', 'λ = 500 nm']));
     expectAllFreed(kit, track, start);
+  });
+
+  it('E⃗, B⃗ and the direction of travel are right-handed, and every arrow ends on its curve', () => {
+    const { kit } = testKit();
+    const scene = buildEmScene(kit, { texts: { E: 'E', B: 'B', c: 'c', lambda: 'λ' } });
+    const m = new THREE.Matrix4();
+    /** The tips of the heads (their local origin) and where the curve is there. */
+    const tips = (name: string) => {
+      const heads = kit.scene.getObjectByName(name) as THREE.InstancedMesh;
+      heads.updateWorldMatrix(true, false);
+      return Array.from({ length: heads.count }, (_, k) => {
+        heads.getMatrixAt(k, m);
+        return new THREE.Vector3().setFromMatrixPosition(m).applyMatrix4(heads.matrixWorld);
+      });
+    };
+    for (const t of [0, 0.13, 0.5, 0.81]) {
+      scene.setTime?.(t);
+      const e = tips('em-e-heads');
+      const b = tips('em-b-heads');
+      e.forEach((p, k) => {
+        const q = b[k] ?? new THREE.Vector3();
+        const u = ((p.x + SPAN / 2) / SPAN) * WAVES;
+        const drawn = fieldsAt(u, scene.state().phase);
+        expect(p.y).toBeCloseTo(drawn.e[1], 3);
+        expect(p.z).toBeCloseTo(0, 9);
+        expect(q.x).toBeCloseTo(p.x, 6);
+        expect(q.z).toBeCloseTo(drawn.b[2], 3);
+        expect(q.y).toBeCloseTo(0, 6);
+        // E⃗ × B⃗ points along the travel wherever the fields are not zero.
+        if (Math.abs(p.y) > 0.01) expect(p.y * q.z).toBeGreaterThan(0);
+      });
+    }
+    kit.dispose();
+  });
+
+  it('moving makes nothing: the same geometries from start to end', () => {
+    const { kit } = testKit();
+    const scene = buildEmScene(kit, { texts: { E: 'E', B: 'B', c: 'c', lambda: 'λ' } });
+    const next = () => {
+      const probe = new THREE.BufferGeometry();
+      probe.dispose();
+      return probe.id;
+    };
+    const before = next();
+    for (let t = 0; t < 2; t += 0.1) scene.setTime?.(t);
+    expect(next()).toBe(before + 1);
+    kit.dispose();
+  });
+
+  it('every wavelength of the scale has an example of a source from one of its own bands', () => {
+    for (let e = -14; e <= 5; e += 0.05) {
+      const lambda = 10 ** e;
+      const id = sourceBand(lambda);
+      expect(id, String(lambda)).not.toBeNull();
+      expect(bandsOf(lambda).map((b) => b.id)).toContain(id);
+    }
+    expect(sourceBand(0.03)).toBe('microwave');
+    expect(sourceBand(100)).toBe('radio');
+    expect(sourceBand(5e-7)).toBe('visible');
+    // Ultraviolet and X-rays overlap from 1 to 3 nm: no mercury lamp sends that.
+    expect(sourceBand(2e-9)).toBe('xray');
+    expect(sourceBand(2.5e-7)).toBe('uv');
+  });
+
+  it('each source is freed, keeps to the budget and stands behind the wave, off its names', () => {
+    for (const { id } of EM_BANDS) {
+      const { kit, track, start } = testKit();
+      const source = SOURCE_NAMES[id].vi;
+      const scene = buildEmScene(kit, {
+        texts: { E: 'E', B: 'B', c: 'c', lambda: 'λ = 500 nm', source },
+        source: id,
+      });
+      const cost = drawStats(kit.scene);
+      expect(cost.calls, id).toBeLessThanOrEqual(PLACE_BUDGET.calls);
+      expect(cost.triangles, id).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+      const box = new THREE.Box3().setFromObject(
+        kit.scene.getObjectByName('em-source') ?? new THREE.Object3D(),
+      );
+      expect(box.max.x, id).toBeLessThan(-SPAN / 2 - 0.35);
+      const view = openingView(scene, EM_VIEW, HUD);
+      for (let i = 0; i <= 20; i++) {
+        scene.setTime?.(i / 20);
+        const names = view.names();
+        expect(names).toHaveLength(5);
+        for (const [k, [text, r]] of names.entries()) {
+          const at = `${text}, ${id}, step ${String(i)}`;
+          expect(r.left, at).toBeGreaterThanOrEqual(0);
+          expect(r.right, at).toBeLessThanOrEqual(STAGE.width);
+          for (const [other, q] of names.slice(k + 1))
+            expect(overlap(r, q), `${other} on ${at}`).toBe(false);
+        }
+      }
+      expectAllFreed(kit, track, start);
+    }
   });
 });

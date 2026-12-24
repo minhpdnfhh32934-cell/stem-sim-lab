@@ -237,6 +237,8 @@
   --place-space: #04060d;
   --place-space-haze: #2b3a6b;
   --place-foam: #565c66;
+  /* A lab magnet's south pole (its north pole is --place-paint). */
+  --place-paint-blue: #1d5fa6;
   /* Spindle fibres (light steel) and the dark theme's rim-light tint of the 3D stage. */
   --m3d-spindle: #8d99ab;
   --m3d-rim-tint: var(--subject-biology);
