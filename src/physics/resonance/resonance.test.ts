@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dopri5 } from '@/core/ode/dopri5';
+import { drawn } from '../field/testing';
 import { compareCheck } from '../tolerance';
 import { numericAmplitude, forcedLaw } from './check';
 import { ResonanceEngine, RE } from './engine';
@@ -87,6 +88,37 @@ describe('forced damped oscillator (#54 item 9)', () => {
     expect(out[RE.x]).toBe(s.x);
     expect(out[RE.Fd]).toBe(s.Fd);
     expect(out[RE.F]).toBeCloseTo(-50 * s.x, 12);
+  });
+
+  it('at resonance the block keeps clear of its wall and stays in the picture', () => {
+    const { defaults, view } = forcedOscillation;
+    // Small swings keep the usual picture: a 30 cm spring.
+    expect(view(defaults).xMin).toBeCloseTo(-0.405, 12);
+    expect(view(defaults).yMax).toBeCloseTo(0.22, 12);
+    for (const o of [{ b: 0.3 }, { b: 0.1 }, { b: 0.1, F0: 10 }]) {
+      const p = { ...defaults, Omega: 10, ...o };
+      const e = new ResonanceEngine();
+      e.reset(p);
+      const s = new Float64Array(e.stateSize);
+      const nearest = new Float64Array(e.stateSize);
+      let far = -Infinity;
+      for (let i = 0; i < 60 * 240; i++) {
+        e.step();
+        e.readState(s);
+        if ((s[RE.x] ?? 0) < (nearest[RE.x] ?? 0)) nearest.set(s);
+        far = Math.max(far, s[RE.x] ?? 0);
+      }
+      const box = view(p);
+      expect(nearest[RE.x], JSON.stringify(o)).toBeGreaterThan(box.xMin);
+      expect(far, JSON.stringify(o)).toBeLessThan(box.xMax);
+      const { marks, cam } = drawn(forcedOscillation, p, nearest, { vectors: false });
+      const wall = marks.find((m) => m.op === 'stroke' && m.color === 'ground' && m.x0 === m.x1);
+      // The block is drawn about its own middle, which stands at x.
+      const body = marks.find((m) => m.op === 'fill' && m.color === 'body');
+      expect(body?.x0, JSON.stringify(o)).toBeLessThan(0);
+      const edge = cam.toScreen(nearest[RE.x] ?? 0, 0).sx + (body?.x0 ?? 0);
+      expect(edge, JSON.stringify(o)).toBeGreaterThanOrEqual(wall?.x0 ?? Infinity);
+    }
   });
 
   it('the scene: needs damping; the solution carries the DOPRI5 check of A', () => {

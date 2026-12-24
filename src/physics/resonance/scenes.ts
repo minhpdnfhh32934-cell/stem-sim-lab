@@ -30,9 +30,6 @@ import { numericAmplitude } from './check';
 import { RE } from './engine';
 import { amplitudeAt, forced, resonance, steady, type Forced } from './model';
 
-const LEN = 0.3;
-const BLOCK = 0.05;
-
 /** Largest |x| the motion can reach: the steady amplitude plus a bound on the free part. */
 function reach(o: Forced): number {
   const { A, phi } = steady(o);
@@ -41,14 +38,25 @@ function reach(o: Forced): number {
   return A + Math.abs(xh0) + Math.abs(vh0) / omega0(o);
 }
 
+/**
+ * Rest length and block (m) of the drawn spring: the lesson has no such parameter. At resonance the
+ * spring is drawn longer, with the rest of the picture in proportion, or the block would swing
+ * through its wall.
+ */
+function sizes(o: Forced): { len: number; bs: number } {
+  const len = Math.max(0.3, 1.1 * reach(o));
+  return { len, bs: len / 6 };
+}
+
 function view(p: Params): WorldBounds {
-  const r = Math.max(reach(forced(p)), 0.02);
-  const wall = -LEN - BLOCK / 2;
+  const o = forced(p);
+  const { len, bs } = sizes(o);
+  const s = len / 0.3;
   return {
-    xMin: wall - 0.08,
-    xMax: Math.max(r, LEN * 0.5) + BLOCK + 0.08,
-    yMin: -0.12,
-    yMax: 0.22,
+    xMin: -len - bs / 2 - 0.08 * s,
+    xMax: Math.max(reach(o), len * 0.5) + bs + 0.08 * s,
+    yMin: -0.12 * s,
+    yMax: 0.22 * s,
   };
 }
 
@@ -83,17 +91,18 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const c = opts.colors;
   const o = forced(p);
   const x = state[RE.x] ?? 0;
-  const wall = -LEN - BLOCK / 2;
+  const { len, bs } = sizes(o);
+  const wall = -len - bs / 2;
   ground(ctx, cam, 0, c);
-  line(ctx, cam, wall, 0, wall, BLOCK * 2, c.ground, 3);
-  drawSpring(ctx, cam, wall, BLOCK / 2, x - BLOCK / 2, BLOCK / 2, c.spring, 14);
-  line(ctx, cam, 0, -BLOCK * 0.4, 0, BLOCK * 1.8, c.faint, 1, [5, 5]);
-  text(ctx, cam, 0, BLOCK * 1.8, 'O', c.muted, 'center', { x: 0, y: -2 });
-  block(ctx, cam, x, BLOCK / 2, BLOCK, BLOCK, 0, c.body, c.text, 'm');
+  line(ctx, cam, wall, 0, wall, bs * 2, c.ground, 3);
+  drawSpring(ctx, cam, wall, bs / 2, x - bs / 2, bs / 2, c.spring, 14);
+  line(ctx, cam, 0, -bs * 0.4, 0, bs * 1.8, c.faint, 1, [5, 5]);
+  text(ctx, cam, 0, bs * 1.8, 'O', c.muted, 'center', { x: 0, y: -2 });
+  block(ctx, cam, x, bs / 2, bs, bs, 0, c.body, c.text, 'm');
   if (opts.vectors) {
     // The driving force F = F₀ cos Ωt pushes on the block (length shows the direction only).
-    const kf = vectorScale(o.F0, LEN, 0.25);
-    arrow(ctx, cam, x, BLOCK * 1.25, (state[RE.Fd] ?? 0) * kf, 0, c.force, 'F');
+    const kf = vectorScale(o.F0, len, 0.25);
+    arrow(ctx, cam, x, bs * 1.25, (state[RE.Fd] ?? 0) * kf, 0, c.force, 'F');
   }
   const v = view(p);
   text(
