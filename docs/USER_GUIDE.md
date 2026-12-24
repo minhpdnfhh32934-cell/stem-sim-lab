@@ -878,7 +878,7 @@ Giới hạn hiện tại:
   …"** (cả khi bản mới cần bộ cài mới), bấm vào đó là mở lại hộp thoại; lần mở app sau sẽ hỏi lại. Muốn kiểm tra lúc khác thì vào menu ☰ → **Kiểm tra cập nhật**.
 - Một số bản là **bắt buộc** (ví dụ sửa lỗi quan trọng): hộp thoại không có nút "Để sau", cần cập
   nhật mới dùng tiếp. Không có mạng thì app vẫn dùng bình thường.
-- Bấm **Cập nhật ngay** → app tải gói cập nhật (vài MB), kiểm tra chữ ký số và mã SHA-256, rồi
+- Bấm **Cập nhật ngay** → app tải gói cập nhật (khoảng 100 MB), kiểm tra chữ ký số và mã SHA-256, rồi
   **Khởi động lại**. Lịch sử, tệp .stemsim và cài đặt của bạn giữ nguyên.
 - Nếu bản mới thay đổi phần lõi của app, hộp thoại báo cần tải bộ cài mới và có nút mở trang tải.
 - Bản cập nhật có lỗi? Nút **Quay về bản gốc** trả app về bản đã cài từ bộ cài.

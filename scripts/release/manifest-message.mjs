@@ -23,3 +23,18 @@ export function signedMessageV2(m) {
     `required:${m.minRequired ?? ''}`,
   ].join('\n');
 }
+
+/**
+ * Size limits compiled into the app (`MAX_ZIP_BYTES`, `MAX_UNPACKED_BYTES` in webupdate.rs), in
+ * bytes: an installed app refuses a larger web update, whatever its signature says.
+ */
+export function bundleLimits(rustSource) {
+  const read = (name) => {
+    const product = new RegExp(`const ${name}: u64 = ([\\d_]+(?: \\* [\\d_]+)*);`).exec(
+      rustSource,
+    )?.[1];
+    if (!product) throw new Error(`${name} not found in src-tauri/src/webupdate.rs`);
+    return product.split(' * ').reduce((n, factor) => n * Number(factor.replaceAll('_', '')), 1);
+  };
+  return { zip: read('MAX_ZIP_BYTES'), unpacked: read('MAX_UNPACKED_BYTES') };
+}
