@@ -331,7 +331,7 @@ export function buildTravelScene(
     ? addMovingLine(kit, 6, kit.color('--place-ink'), { name: 'tw-lambda' })
     : null;
   const tags = (transverse ? [texts.lambda] : [texts.press, texts.thin]).map((text) =>
-    kit.label(text, [0, 0, 0], transverse ? 'plain' : 'value'),
+    kit.label(text, [0, 0, 0], 'plain'),
   );
   const moveMarks = () => {
     const front = q.v * t;
