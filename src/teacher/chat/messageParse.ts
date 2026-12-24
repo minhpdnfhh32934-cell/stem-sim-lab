@@ -94,8 +94,11 @@ function matchFence(
   return codes[index] ?? null;
 }
 
-/** Splits a message into code frames, display-math blocks and markdown runs. */
-export function parseMessage(content: string): MessageBlock[] {
+/**
+ * Splits a message into code frames, display-math blocks and markdown runs. `wholeRows`: a display
+ * formula in a table row stays in its cell (the chat; a cell of the board draws no formula).
+ */
+export function parseMessage(content: string, wholeRows = false): MessageBlock[] {
   const { text, codes } = extractFences(content);
   const blocks: MessageBlock[] = [];
   const flushMd = (lines: string[]) => {
@@ -106,7 +109,9 @@ export function parseMessage(content: string): MessageBlock[] {
   let md: string[] = [];
   // Display math $$...$$ may span lines: scan the whole text, not line by line. Written as code
   // ("`$$ x $$`") it is none.
-  const parts = text.split(/(?<!`)(\$\$(?!`)[\s\S]*?\$\$)/g);
+  const parts = text.split(
+    wholeRows ? /(?<!`|^[ \t]*\|.*)(\$\$(?!`)[\s\S]*?\$\$)/gm : /(?<!`)(\$\$(?!`)[\s\S]*?\$\$)/g,
+  );
   for (const part of parts) {
     if (part.startsWith('$$') && part.endsWith('$$') && part.length >= 5) {
       flushMd(md);

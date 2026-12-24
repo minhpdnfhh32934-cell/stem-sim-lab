@@ -312,6 +312,21 @@ describe('MessageBody: bold, formulas and code on one line', () => {
     expect(container.querySelector('.msg-code__lang')).toBeNull();
   });
 
+  it('a list of display formulas leaves no lone "-" above each', () => {
+    const shown = drawn('Hai lực:\n- \\[F = ma\\]\n- \\[P = mg\\]');
+    expect(shown.text).toBe('Hai lực:F = maP = mg');
+    expect(shown.display).toBe(2);
+  });
+
+  it('a display formula in a table cell stays in the cell', () => {
+    const shown = drawn(
+      '| Đại lượng | Công thức |\n|---|---|\n| Lực | \\[F = ma\\] |\n| Công | $$A = |F|s$$ |\n\n$$P = mg$$',
+    );
+    expect(shown.cells).toEqual(['Lực', 'F = ma', 'Công', 'A = |F|s']);
+    expect(shown.formulas).toEqual(['F = ma', 'A = |F|s', 'P = mg']);
+    expect(shown.display).toBe(1);
+  });
+
   it('marks still open (an answer coming in) and long lines without spaces are drawn at once', () => {
     // With two ways to read a formula inside bold, 22 of them after an open ** took 36 s.
     const open = `**Ta có ${'$a$, '.repeat(22)}`;

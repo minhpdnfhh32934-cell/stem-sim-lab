@@ -168,7 +168,8 @@ function renderMdLines(lines: string[], keyPrefix: string): ReactNode[] {
       );
       return;
     }
-    if (trimmed === '') {
+    // A lone "-": the item's display formula is a block of its own below.
+    if (/^[-*]?$/.test(trimmed)) {
       flushList();
       return;
     }
@@ -190,7 +191,7 @@ function renderMdLines(lines: string[], keyPrefix: string): ReactNode[] {
  * formula itself), so a hostile answer cannot inject markup.
  */
 export function MessageBody({ content }: { content: string }) {
-  const blocks = parseMessage(displayDelimiters(content));
+  const blocks = parseMessage(displayDelimiters(content), true);
   return (
     <>
       {blocks.map((block, i) => {
