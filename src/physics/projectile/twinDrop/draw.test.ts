@@ -92,6 +92,7 @@ describe('twinDrop 2D pad layout', () => {
       acceleration: 'acceleration',
       force: 'force',
       spring: 'spring',
+      warning: 'warning',
       panel: 'panel',
       stage: 'stage',
     };
