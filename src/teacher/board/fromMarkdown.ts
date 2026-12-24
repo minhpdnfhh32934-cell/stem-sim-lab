@@ -16,7 +16,12 @@
 import en from '@/app/i18n/locales/en';
 import vi from '@/app/i18n/locales/vi';
 import type { Locale } from '@/app/i18n/types';
-import { displayDelimiters, inlineDelimiters, parseMessage } from '@/teacher/chat/messageParse';
+import {
+  displayDelimiters,
+  inlineDelimiters,
+  parseMessage,
+  tableCells,
+} from '@/teacher/chat/messageParse';
 import {
   asksLearner,
   extractEquations,
@@ -400,13 +405,7 @@ class Builder {
 function tableRows(lines: string[]): string[][] {
   return lines
     .filter((l) => !/^\s*\|[\s:|-]+\|\s*$/.test(l))
-    .map((l) =>
-      l
-        .trim()
-        .replace(/^\||\|$/g, '')
-        .split('|')
-        .map((c) => stripMd(markupToText(c.trim()))),
-    );
+    .map((l) => tableCells(l).map((c) => stripMd(markupToText(inlineDelimiters(c)))));
 }
 
 /**

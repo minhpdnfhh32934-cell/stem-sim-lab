@@ -101,6 +101,16 @@ describe('MessageBody: multiplication signs and emphasis', () => {
     'Q = I*I*R*t',
     'P = (2+3)*4*(5) W',
     'F = 2 * 3 * 4 N',
+    'W = F *s*cos(α) = 5 *2*3',
+    '2*3*v₀ + 2*3*½',
+    '2\\*cos(a) + 2*cos( b )',
+    'a ** 2 + b ** 2',
+    // A superscript also opens a factor: a root, a fraction, a nuclide.
+    'R = 1,2*10⁻¹⁵*³√27',
+    'W = 100*4*¹/₂',
+    'V = 2*3*³√8',
+    'V = a*b*³√c',
+    '2*¹H + 2*¹n → ⁴He',
   ])('keeps every sign of %s', (line) => {
     render(<MessageBody content={line} />);
     expect(document.body.textContent).toBe(line);
@@ -119,6 +129,13 @@ describe('MessageBody: multiplication signs and emphasis', () => {
     ['nuôi cấy (*in vitro*).', 'in vitro', 'nuôi cấy (in vitro).'],
     ['**Nếu *không* làm**', 'không', 'Nếu không làm'],
     ['***đậm nghiêng***', 'đậm nghiêng', 'đậm nghiêng'],
+    // Before the index of a symbol a star is no multiplication sign.
+    ['*v*₀ = 5 m/s', 'v', 'v₀ = 5 m/s'],
+    ['E = ½*mv*²', 'mv', 'E = ½mv²'],
+    ['*x*ᵢ và 3', 'x', 'xᵢ và 3'],
+    ['a = *v*²/r', 'v', 'a = v²/r'],
+    ['s = *gt*²/2', 'gt', 's = gt²/2'],
+    ['½*mv₁*²', 'mv₁', '½mv₁²'],
   ])('still draws the emphasis of %s', (line, em, shown) => {
     render(<MessageBody content={line} />);
     expect(document.querySelector('em')).toHaveTextContent(em);
@@ -193,5 +210,167 @@ describe('MessageBody: what online models write (delimiters, tables, small headi
   it('##### is a heading too', () => {
     render(<MessageBody content="##### Bước 1" />);
     expect(screen.getByRole('heading', { level: 4 })).toHaveTextContent(/^Bước 1$/);
+  });
+});
+
+/** What was drawn, read before KaTeX loads: a formula still shows its TeX. */
+function drawn(content: string) {
+  const { container } = render(<MessageBody content={content} />);
+  const texts = (selector: string) =>
+    [...container.querySelectorAll(selector)].map((e) => e.textContent);
+  return {
+    text: container.textContent,
+    strong: texts('strong'),
+    em: texts('em'),
+    formulas: texts('.equation'),
+    code: texts('code:not(.equation)'),
+    display: container.querySelectorAll('.msg-math').length,
+    paragraphs: container.querySelectorAll('p').length,
+    cells: texts('td'),
+  };
+}
+
+describe('MessageBody: bold, formulas and code on one line', () => {
+  it.each([
+    ['- **Lực** (\\(F\\)): đơn vị **N**', ['Lực', 'N'], ['F']],
+    ['**Lực** $F$ và **khối lượng** $m$', ['Lực', 'khối lượng'], ['F', 'm']],
+    ['**Lực** \\(F\\) và **khối lượng** \\(m\\)', ['Lực', 'khối lượng'], ['F', 'm']],
+    ['**Có $O_2$:** tức là **2** nguyên tử', ['Có O_2:', '2'], ['O_2']],
+    ['**Gọi `v_0` và \\(a\\)** nhé', ['Gọi v_0 và a'], ['a']],
+  ])('%s: only the words between their own marks are bold', (line, strong, formulas) => {
+    const shown = drawn(line);
+    expect(shown.strong).toEqual(strong);
+    expect(shown.formulas).toEqual(formulas);
+    expect(shown.text).not.toContain('**');
+  });
+
+  it.each([
+    ['**Bước 1: **Đổi đơn vị.', ['Bước 1: '], []],
+    ['**Bước 2: **Thay số: **F = 10 N**.', ['Bước 2: ', 'F = 10 N'], []],
+    ['** Đề bài ** cho m = 2 kg', [' Đề bài '], []],
+    ['**a** và ***b*** và **c *d***', ['a', 'b', 'c d'], ['b', 'd']],
+  ])('%s: a space inside the marks, or italics, keep them', (line, strong, em) => {
+    const shown = drawn(line);
+    expect(shown.strong).toEqual(strong);
+    expect(shown.em).toEqual(em);
+    expect(shown.text).not.toContain('*');
+  });
+
+  it.each([
+    [
+      'It costs $5. With \\(P\\) it is \\(E = Pt\\).',
+      'It costs $5. With P it is E = Pt.',
+      ['P', 'E = Pt'],
+    ],
+    [
+      'At $0.12 per kWh, \\(E = 6\\) costs $0.72.',
+      'At $0.12 per kWh, E = 6 costs $0.72.',
+      ['E = 6'],
+    ],
+    ['\\(a\\)\\(b\\) và \\(c\\)\\(d\\)', 'ab và cd', ['a', 'b', 'c', 'd']],
+    ['\\(\\$5\\) mỗi kWh, \\(E\\)', '\\$5 mỗi kWh, E', ['\\$5', 'E']],
+  ])('%s: a dollar sign or the next formula takes no words', (line, text, formulas) => {
+    const shown = drawn(line);
+    expect(shown.text).toBe(text);
+    expect(shown.formulas).toEqual(formulas);
+    expect(shown.display).toBe(0);
+  });
+
+  it('a bar inside \\( \\) stays in its table cell', () => {
+    const shown = drawn('| Đại lượng | CT |\n|---|---|\n| Lực | \\(|F| = ma\\) |');
+    expect(shown.cells).toEqual(['Lực', '|F| = ma']);
+    expect(shown.formulas).toEqual(['|F| = ma']);
+  });
+
+  it('an answer that shows how to type a formula keeps its delimiters', () => {
+    const line =
+      'Viết `\\( F = ma \\)`, `\\[ F = ma \\]`, `$F = ma$` hoặc `$$F = ma$$` trong LaTeX: $a$.';
+    const shown = drawn(line);
+    expect(shown.code).toEqual(['\\( F = ma \\)', '\\[ F = ma \\]', '$F = ma$', '$$F = ma$$']);
+    expect(shown.formulas).toEqual(['a']);
+    expect(shown.paragraphs).toBe(1);
+    expect(shown.display).toBe(0);
+    expect(shown.text).not.toContain('`');
+  });
+
+  it('code between ``` on one line is inline code, and opens no block', () => {
+    const { container } = render(
+      <MessageBody
+        content={
+          'Công thức ```F = ma``` là định luật II Newton, rất quan trọng.\nVí dụ:\n```python\nF = 10\n```\nHết'
+        }
+      />,
+    );
+    const words = [...container.querySelectorAll('p')].map((p) => p.textContent);
+    expect(words).toEqual([
+      'Công thức F = ma là định luật II Newton, rất quan trọng.',
+      'Ví dụ:',
+      'Hết',
+    ]);
+    expect(container.querySelector('p code')?.textContent).toBe('F = ma');
+    expect(container.querySelector('.msg-code__lang')?.textContent).toBe('python');
+    expect(container.querySelector('pre')?.textContent).toBe('F = 10');
+  });
+
+  it('words right after ``` are code: none is cut off as the name of a language', () => {
+    // A saved answer of Gemma 3 1B: "* 74,5 g/mole" was shown nowhere.
+    const { container } = render(
+      <MessageBody content={'Là:\n\n```text{ZnCl2} ≈ 0,86 * 74,5 g/mole\n```\nDo đó'} />,
+    );
+    expect(container.querySelector('pre')?.textContent).toBe('text{ZnCl2} ≈ 0,86 * 74,5 g/mole');
+    expect(container.querySelector('.msg-code__lang')).toBeNull();
+  });
+
+  it('a list of display formulas leaves no lone "-" above each', () => {
+    const shown = drawn('Hai lực:\n- \\[F = ma\\]\n- \\[P = mg\\]');
+    expect(shown.text).toBe('Hai lực:F = maP = mg');
+    expect(shown.display).toBe(2);
+  });
+
+  it('a display formula in a table cell stays in the cell', () => {
+    const shown = drawn(
+      '| Đại lượng | Công thức |\n|---|---|\n| Lực | \\[F = ma\\] |\n| Công | $$A = |F|s$$ |\n\n$$P = mg$$',
+    );
+    expect(shown.cells).toEqual(['Lực', 'F = ma', 'Công', 'A = |F|s']);
+    expect(shown.formulas).toEqual(['F = ma', 'A = |F|s', 'P = mg']);
+    expect(shown.display).toBe(1);
+  });
+
+  it('a display formula that a line starting with "|" opens and a later one closes is a block', () => {
+    const shown = drawn(
+      '|F| tính bởi \\[\nF = ma\n\\]\nVới **m = 2 kg** và a = 3 m/s² thì\n\\[\nF = 6\n\\]\nĐáp số: 6 N.',
+    );
+    expect(shown.formulas).toEqual(['F = ma', 'F = 6']);
+    expect(shown.display).toBe(2);
+    expect(shown.strong).toEqual(['m = 2 kg']);
+    expect(shown.text).not.toContain('$$');
+  });
+
+  it('a table keeps the dollar signs of prices apart and those typed as code', () => {
+    const shown = drawn(
+      '| Giá A ($) | Giá B ($) | Mã |\n|---|---|---|\n| $0.10 | $0.12 | `$$x$$` |\n| 5$ | 6 $ | $|x|$ |\n| $5 | $P$ | $P(A | B)$ |',
+    );
+    expect(shown.cells).toEqual([
+      '$0.10',
+      '$0.12',
+      '$$x$$',
+      '5$',
+      '6 $',
+      '|x|',
+      '$5',
+      'P',
+      'P(A | B)',
+    ]);
+    expect(shown.code).toEqual(['$$x$$']);
+    expect(shown.text).toContain('Giá A ($)Giá B ($)Mã');
+  });
+
+  it('marks still open (an answer coming in) and long lines without spaces are drawn at once', () => {
+    // With two ways to read a formula inside bold, 22 of them after an open ** took 36 s.
+    const open = `**Ta có ${'$a$, '.repeat(22)}`;
+    const start = performance.now();
+    for (const line of [open, '**a'.repeat(6000), '\\('.repeat(9000), '$'.repeat(18000)])
+      drawn(line);
+    expect(performance.now() - start).toBeLessThan(10000);
   });
 });

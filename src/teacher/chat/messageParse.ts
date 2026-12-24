@@ -9,50 +9,78 @@ export type MessageBlock =
 
 const FENCE = '```';
 const TOKEN = '\uE000';
+const BAR = '\uE001';
 
-/** Changes a message everywhere but in its code fences. */
-export function outsideFences(md: string, change: (part: string) => string): string {
-  return md
-    .split(/(```[\s\S]*?```)/g)
-    .map((part, i) => (i % 2 === 1 ? part : change(part)))
-    .join('');
-}
+const PAREN = String.raw`(?<!\\)\\\((?:(?!\\\()[^\n])+?\\\)`;
+/**
+ * A formula inside a line, as a pattern: `$…$` or `\(…\)`. None runs over a `\(`:
+ * "$0.12 per kWh, \(E\) costs $0.72" holds one formula.
+ */
+export const FORMULA = String.raw`\$(?:(?!\\\()[^$\n])+\$|${PAREN}`;
+/**
+ * The same in a table row, where the `$` of two cells are no pair: "5 $ | 6 $", "$5 | $P$",
+ * "$0.10 | US$0.12", "Giá ($) | Tiền ($/kWh)", "$5 | `$x$`".
+ */
+const CELL_FORMULA = new RegExp(
+  String.raw`\$(?!\s+\|\s|[)/])(?:(?!\\\()[^$\x60\n])+\$(?<!\s\|\s+\$)(?!\d)|${PAREN}`,
+  'g',
+);
 
-/** `\(…\)` written as `$…$` (the chat, the board and the voice read formulas between `$`). */
+/** `\(…\)` written as `$…$`, the way the board writes formulas. */
 export function inlineDelimiters(s: string): string {
   return s.replace(/(?<!\\)\\\(([\s\S]+?)\\\)/g, (_m, tex: string) => `$${tex}$`);
 }
 
 /**
- * `\[…\]` written as `$$…$$` outside code fences: the same length, so offsets in the answer stay
- * where they were. The row break of a formula ("\\[4pt]") is not a delimiter.
+ * `\[…\]` written as `$$…$$` outside code: the same length, so offsets in the answer stay where
+ * they were. The row break of a formula ("\\[4pt]") is not a delimiter.
  */
 export function displayDelimiters(md: string): string {
-  return outsideFences(md, (part) =>
-    part.replace(/(?<!\\)\\\[([\s\S]+?)\\\]/g, (_m, tex: string) => `$$${tex}$$`),
-  );
+  return md
+    .split(/(```[\s\S]*?```|`[^`\n]+`)/g)
+    .map((part, i) =>
+      i % 2 === 1
+        ? part
+        : part.replace(/(?<!\\)\\\[([\s\S]+?)\\\]/g, (_m, tex: string) => `$$${tex}$$`),
+    )
+    .join('');
+}
+
+/** The cells of "| a | b |"; a bar inside a formula ("$|x|$") or written "\|" is text. */
+export function tableCells(row: string): string[] {
+  return row
+    .trim()
+    .replace(CELL_FORMULA, (tex) => tex.replaceAll('|', BAR))
+    .replaceAll('\\|', BAR)
+    .replace(/^\||\|$/g, '')
+    .split('|')
+    .map((cell) => cell.replaceAll(BAR, '|').trim());
 }
 
 function extractFences(input: string): { text: string; codes: { lang: string; code: string }[] } {
   const codes: { lang: string; code: string }[] = [];
   let text = input;
+  let from = 0;
   for (;;) {
-    const start = text.indexOf(FENCE);
+    const start = text.indexOf(FENCE, from);
     if (start < 0) break;
-    const langEnd = text.indexOf('\n', start + FENCE.length);
-    if (langEnd < 0) break;
-    const end = text.indexOf(FENCE, langEnd + 1);
+    const end = text.indexOf(FENCE, start + FENCE.length);
     if (end < 0) break;
+    const langEnd = text.indexOf('\n', start + FENCE.length);
+    // "```F = ma```" on one line is code among the words, not a block in the language "F = ma…".
+    if (langEnd < 0 || langEnd > end) {
+      from = end + FENCE.length;
+      continue;
+    }
     const before = text.slice(0, start);
     // A block under a list item is indented with it: that indentation is not part of the code.
     const indent = /(?:^|\n)([ \t]*)$/.exec(before)?.[1]?.length ?? 0;
+    const info = text.slice(start + FENCE.length, langEnd).trim();
+    // One short word is the language; anything longer is the first line of the code.
+    const named = /^\S{0,20}$/.test(info);
     codes.push({
-      lang: text
-        .slice(start + FENCE.length, langEnd)
-        .trim()
-        .slice(0, 20),
-      code: text
-        .slice(langEnd + 1, end)
+      lang: named ? info : '',
+      code: `${named ? '' : `${info}\n`}${text.slice(langEnd + 1, end)}`
         .replace(new RegExp(`^[ \\t]{0,${indent}}`, 'gm'), '')
         .replace(/\n$/, ''),
     });
@@ -74,9 +102,18 @@ function matchFence(
   return codes[index] ?? null;
 }
 
-/** Splits a message into code frames, display-math blocks and markdown runs. */
-export function parseMessage(content: string): MessageBlock[] {
-  const { text, codes } = extractFences(content);
+/**
+ * Splits a message into code frames, display-math blocks and markdown runs. `wholeRows`: a display
+ * formula in a table row stays in its cell (the chat; a cell of the board draws no formula).
+ */
+export function parseMessage(content: string, wholeRows = false): MessageBlock[] {
+  const { text: unfenced, codes } = extractFences(content);
+  // Only one that closes on the row: the `$$` a line "|F| = …" leaves open is a block's.
+  const text = wholeRows
+    ? unfenced.replace(/^[ \t]*\|.*$/gm, (row) =>
+        row.replace(/(?<!`)\$\$(?!`)([^$\n]+)\$\$/g, '\\($1\\)'),
+      )
+    : unfenced;
   const blocks: MessageBlock[] = [];
   const flushMd = (lines: string[]) => {
     while (lines.length > 0 && lines[0]?.trim() === '') lines.shift();
@@ -84,8 +121,9 @@ export function parseMessage(content: string): MessageBlock[] {
     if (lines.length > 0) blocks.push({ kind: 'md', lines });
   };
   let md: string[] = [];
-  // Display math $$...$$ may span lines: scan the whole text, not line by line.
-  const parts = text.split(/(\$\$[\s\S]*?\$\$)/g);
+  // Display math $$...$$ may span lines: scan the whole text, not line by line. Written as code
+  // ("`$$ x $$`") it is none.
+  const parts = text.split(/(?<!`)(\$\$(?!`)[\s\S]*?\$\$)/g);
   for (const part of parts) {
     if (part.startsWith('$$') && part.endsWith('$$') && part.length >= 5) {
       flushMd(md);

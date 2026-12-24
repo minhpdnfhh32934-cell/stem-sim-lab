@@ -213,6 +213,40 @@ describe('markdown answers on the board', () => {
     });
   });
 
+  it('keeps a formula with a bar in one cell of the table', () => {
+    const r = markdownToScript(
+      '| Đại lượng | CT |\n|---|---|\n| Lực | \\(|F| = ma\\) |\n| Công | $|A|$ |\n| Tỉ số | a \\| b |',
+    );
+    expect(r.sentences[0]?.actions[0]?.action).toMatchObject({
+      spec: {
+        header: ['Đại lượng', 'CT'],
+        rows: [
+          ['Lực', '$|F| = ma$'],
+          ['Công', '$|A|$'],
+          ['Tỉ số', 'a | b'],
+        ],
+      },
+    });
+    expect(r.sentences[0]?.speech).toContain('Lực, $|F| = ma$');
+  });
+
+  it('keeps two prices of a table row in two cells', () => {
+    const r = markdownToScript(
+      '| Năm | Giá A ($) | Giá B ($) |\n|---|---|---|\n| 2020 | $0.10 | $0.12 |\n| 2025 | $5 | \\(P\\) |\n| 2026 | 5$ | 6$ |',
+    );
+    expect(r.sentences[0]?.actions[0]?.action).toMatchObject({
+      spec: {
+        header: ['Năm', 'Giá A ($)', 'Giá B ($)'],
+        rows: [
+          ['2020', '$0.10', '$0.12'],
+          ['2025', '$5', '$P$'],
+          ['2026', '5$', '6$'],
+        ],
+      },
+    });
+    expect(r.sentences[0]?.speech).toContain('2020, $0.10, $0.12');
+  });
+
   it('uses TeachScript when the answer has tags, otherwise the markdown layout', () => {
     expect(scriptFor('<write id="a1">x</write>').sentences[0]?.actions).toHaveLength(1);
     expect(scriptFor('# Tiêu đề').hasBoard).toBe(true);
