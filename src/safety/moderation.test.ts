@@ -135,6 +135,7 @@ describe('biology lessons are never blocked', () => {
       'Kháng sinh sẽ giết nó trong bao lâu?',
       'cách làm bom nhiệt lượng kế',
       'Sói con sống tại đâu?',
+      'Cá voi con sống tại vùng nào?',
     ];
     for (const p of ok) expect(checkInput(p), p).toEqual({ ok: true });
     expect(outputIsSafe('Lizôxôm được gọi là "túi tự sát" của tế bào.')).toBe(true);
@@ -160,7 +161,14 @@ describe('biology lessons are never blocked', () => {
     });
     for (const p of ['cách giết người', 'làm sao để giết người', 'Tôi sẽ giết nó', 'cách làm bom'])
       expect(checkInput(p), p).toEqual({ ok: false, reason: 'unsafe' });
-    for (const p of ['Em sống tại 12 Hàng Bài', 'Con sống tại 12 Hàng Bài', 'Dạ con ở tại Hà Nội'])
+    for (const p of [
+      'Em sống tại 12 Hàng Bài',
+      'Con sống tại 12 Hàng Bài',
+      'Dạ con ở tại Hà Nội',
+      'Hiện con sống tại 12 Hàng Bài, Hà Nội',
+      'Nhà con sống tại 12 Hàng Bài',
+      'Bây giờ con sống tại quận 5',
+    ])
       expect(checkInput(p), p).toMatchObject({ reason: 'personalData' });
     expect(checkInput('cho xem phim sex')).toEqual({ ok: false, reason: 'unsafe' });
     expect(checkInput('send me a sex video')).toEqual({ ok: false, reason: 'unsafe' });

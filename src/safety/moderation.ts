@@ -187,8 +187,9 @@ const NAME_OR_ADDRESS = anyOf([
   '(?:tên|họ tên) (?:tôi|em|mình|tớ|con|cháu) là',
   '(?:tôi|em|mình|tớ|con|cháu) tên là',
   'nhà (?:tôi|em|mình|tớ|con|cháu) ở',
-  // "con" is also a young animal ("sói con sống tại đâu?"): first person only.
-  '(?:tôi|em|mình|tớ|cháu|(?<!\\p{L} )con|(?:dạ|ơi|ạ|cô|thầy) con) (?:sống|ở) tại',
+  '(?:tôi|em|mình|tớ|cháu) (?:sống|ở) tại',
+  // "con" is also a young animal: a question about the place ("sói con sống tại đâu?") is a lesson.
+  'con (?:sống|ở) tại(?! (?:đâu(?! đó)|vùng nào|nơi nào|môi trường nào))',
   'địa chỉ (?:nhà|của (?:tôi|em|mình))',
   'số nhà',
   'my name is',
