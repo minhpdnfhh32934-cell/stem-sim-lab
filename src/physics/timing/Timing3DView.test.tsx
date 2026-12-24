@@ -12,7 +12,10 @@ const { state, callbacks } = vi.hoisted(() => ({
     },
     workspace: { simTime: 0, playing: false },
   },
-  callbacks: { peopleDrawn: undefined as ((drawn: boolean) => void) | undefined },
+  callbacks: {
+    peopleDrawn: undefined as ((drawn: boolean) => void) | undefined,
+    rebuild: undefined as (() => unknown) | undefined,
+  },
 }));
 
 vi.mock('@/app/i18n', () => ({ useT: () => (key: string) => key }));
@@ -43,9 +46,15 @@ vi.mock('@/biology/view3d/Bio3DView', async () => {
         view?: string;
       };
     }) => {
+      // Built once a build key, and again on `rebuild()` as for another theme.
+      const latest = React.useRef(scene);
+      latest.current = scene;
+      const { buildKey } = scene;
       React.useEffect(() => {
-        scene.build({} as never);
-      }, [scene]);
+        const build = () => latest.current.build({} as never);
+        callbacks.rebuild = build;
+        build();
+      }, [buildKey]);
       return React.createElement('output', {
         'data-testid': 'timing-3d-frame',
         'data-frame': scene.frame,
@@ -75,6 +84,27 @@ vi.mock('./scene3d', () => ({
 }));
 
 describe('Timing3DView', () => {
+  it('takes no answer of a scene that was replaced while its people loaded', () => {
+    render(<Timing3DView />);
+    const frame = screen.getByTestId('timing-3d-frame');
+    const old = callbacks.peopleDrawn;
+    act(() => {
+      callbacks.rebuild?.();
+    });
+    act(() => {
+      old?.(true);
+    });
+    expect(frame.dataset.view).toBe('');
+    act(() => {
+      callbacks.peopleDrawn?.(true);
+    });
+    expect(frame.dataset.view).toBe('people');
+    act(() => {
+      old?.(false);
+    });
+    expect(frame.dataset.view).toBe('people');
+  });
+
   beforeEach(() => {
     state.sim.scene = { id: 'reactionRuler', title: 'Reaction ruler' };
     state.sim.params = { g: 9.8, d: 0.2 };
@@ -87,16 +117,51 @@ describe('Timing3DView', () => {
   it('redraws a paused frame when the people finish loading', () => {
     render(<Timing3DView />);
     const frame = screen.getByTestId('timing-3d-frame');
+    const before = Number(frame.dataset.frame);
 
     expect(frame.dataset.running).toBe('false');
-    expect(frame.dataset.frame).toBe('0');
     expect(callbacks.peopleDrawn).toBeTypeOf('function');
 
     act(() => {
       callbacks.peopleDrawn?.(true);
     });
 
-    expect(frame.dataset.frame).toBe('1');
+    expect(Number(frame.dataset.frame)).toBeGreaterThan(before);
     expect(frame.dataset.view).toBe('people');
+  });
+
+  it.each([true, false])(
+    'redraws every time the same scene is built again (another theme), people drawn: %s',
+    (drawn) => {
+      render(<Timing3DView />);
+      const frame = screen.getByTestId('timing-3d-frame');
+      act(() => {
+        callbacks.peopleDrawn?.(drawn);
+      });
+      const first = Number(frame.dataset.frame);
+      act(() => {
+        callbacks.rebuild?.();
+      });
+      // Its own people are still on their way: framed without them until then.
+      expect(frame.dataset.view).not.toBe('people');
+      const rebuilt = Number(frame.dataset.frame);
+      act(() => {
+        callbacks.peopleDrawn?.(drawn);
+      });
+      expect(rebuilt).toBeGreaterThan(first);
+      expect(Number(frame.dataset.frame)).toBeGreaterThan(rebuilt);
+      expect(frame.dataset.view === 'people').toBe(drawn);
+    },
+  );
+
+  it('redraws a paused frame when they cannot load: the hands are drawn then', () => {
+    render(<Timing3DView />);
+    const frame = screen.getByTestId('timing-3d-frame');
+    const before = Number(frame.dataset.frame);
+    act(() => {
+      callbacks.peopleDrawn?.(false);
+    });
+    expect(Number(frame.dataset.frame)).toBeGreaterThan(before);
+    expect(frame.dataset.view).not.toBe('people');
   });
 });
