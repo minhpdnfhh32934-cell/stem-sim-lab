@@ -22,6 +22,7 @@ import {
   drawPlate,
   rows,
   type FieldArrows,
+  type PoleShape,
   type Poles,
 } from '../magnetic/apparatus';
 import { Built, LEAD, addLead, benchMaterials, meterRange } from '../magnetic/bench';
@@ -224,15 +225,17 @@ function drawFlux({ kit, m, still, full, o }: Show, before: Coil3D): Drawn {
           );
       }
     }
+    const end = POLE.d / 2 + 0.0006;
+    const ends: PoleShape['letters'] = o.electro
+      ? []
+      : [
+          { at: [0, 0, end], turn: [0, 0, 0], size: 0.042 },
+          { at: [0, 0, -end], turn: [0, Math.PI, 0], size: 0.042 },
+        ];
     poles = addPoles(kit, kit.scene, 'ind', {
       size: [cap, POLE.h, POLE.d],
       letters: [
-        ...(o.electro
-          ? []
-          : ([
-              { at: [0, 0, POLE.d / 2 + 0.0006], turn: [0, 0, 0], size: 0.042 },
-              { at: [0, 0, -POLE.d / 2 - 0.0006], turn: [0, Math.PI, 0], size: 0.042 },
-            ] as const)),
+        ...ends,
         { at: [cap / 2 + 0.0006, 0.03, 0], turn: [0, Math.PI / 2, 0], size: 0.075 },
         // Seen from behind the pole, over its winding.
         { at: [-cap / 2 - 0.0006, 0.03, 0], turn: [0, -Math.PI / 2, 0], size: 0.05 },
