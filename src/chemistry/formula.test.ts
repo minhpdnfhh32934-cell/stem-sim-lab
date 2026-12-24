@@ -53,6 +53,7 @@ describe('formula parser', () => {
     expect(formatFormula('SO4^2-')).toBe('SO₄²⁻');
     expect(formatFormula('Fe^3+')).toBe('Fe³⁺');
     expect(formatFormula('NH4+')).toBe('NH₄⁺');
+    expect(formatFormula('FeCl3 + 3CH3NH2 + 3H2O')).toBe('FeCl₃ + 3CH₃NH₂ + 3H₂O');
     expect(molarMass('H2O')).toBeCloseTo(18.015, 3);
     expect(molarMass('NaCl')).toBeCloseTo(58.44, 2);
   });
@@ -101,6 +102,9 @@ describe('ionSuggestion: a charge typed without "^"', () => {
     ['[Cu(NH3)4]2+', '[Cu(NH3)4]^2+'],
     ['Zn(OH)42-', 'Zn(OH)4^2-'],
     ['Cu(NH3)42+', 'Cu(NH3)4^2+'],
+    // Fe(OH)²⁺ (hydrolysis of Fe³⁺) as well as Fe(OH)₂⁺: the learner decides.
+    ['Fe(OH)2+', 'Fe(OH)^2+'],
+    ['Al(OH)2+', 'Al(OH)^2+'],
   ])('%s → %s', (typed, ion) => {
     expect(ionSuggestion(typed)).toBe(ion);
   });
@@ -110,7 +114,7 @@ describe('ionSuggestion: a charge typed without "^"', () => {
     expect(ionSuggestion(typed)).toBeNull();
   });
   it.each(
-    'Al(OH)4- Ag(NH3)2+ B(OH)4- Ag(CN)2- Fe(OH)2+ I3- Cl2+ H2+ Na2+ C6H12+ C5H11+ C12H22O11+'.split(
+    'Al(OH)4- Ag(NH3)2+ B(OH)4- Ag(CN)2- Zn(OH)3- I3- Cl2+ H2+ Na2+ C6H12+ C5H11+ C12H22O11+'.split(
       ' ',
     ),
   )('%s is read as meant: the digit is a count, no such ion of that charge', (typed) => {
@@ -159,6 +163,24 @@ describe('ions as learners of grades 10 to 12 type them', () => {
     ['[Fe(CN)6] 4-', 'Fe1 C6 N6 | -4', '[Fe(CN)₆]⁴⁻'],
     ['[Cu(NH3)4]^2+', 'Cu1 N4 H12 | 2', '[Cu(NH₃)₄]²⁺'],
     ['Zn(OH)4 2-', 'Zn1 O4 H4 | -2', 'Zn(OH)₄²⁻'],
+    ['Fe(OH) 2+', 'Fe1 O1 H1 | 2', 'Fe(OH)²⁺'],
+    ['Fe(OH)^2+', 'Fe1 O1 H1 | 2', 'Fe(OH)²⁺'],
+    ['S 2-', 'S1 | -2', 'S²⁻'],
+    // Copied from a PDF: a space before the index too.
+    ['SO 4 2-', 'S1 O4 | -2', 'SO₄²⁻'],
+    ['SO 4^2-', 'S1 O4 | -2', 'SO₄²⁻'],
+    ['Cr 2 O 7 2 -', 'Cr2 O7 | -2', 'Cr₂O₇²⁻'],
+    ['NO 3-', 'N1 O3 | -1', 'NO₃⁻'],
+    ['NO 3 -', 'N1 O3 | -1', 'NO₃⁻'],
+    ['NH 4+', 'N1 H4 | 1', 'NH₄⁺'],
+    ['NH 4 +', 'N1 H4 | 1', 'NH₄⁺'],
+    ['MnO 4-', 'Mn1 O4 | -1', 'MnO₄⁻'],
+    ['HCO 3-', 'H1 C1 O3 | -1', 'HCO₃⁻'],
+    ['HSO 4-', 'H1 S1 O4 | -1', 'HSO₄⁻'],
+    ['H 2 PO 4 -', 'H2 P1 O4 | -1', 'H₂PO₄⁻'],
+    ['I 3-', 'I3 | -1', 'I₃⁻'],
+    ['Al(OH) 4-', 'Al1 O4 H4 | -1', 'Al(OH)₄⁻'],
+    ['Ag(NH 3 ) 2 +', 'Ag1 N2 H6 | 1', 'Ag(NH₃)₂⁺'],
     // Charge of 1: the digit is a count.
     ['NH4+', 'N1 H4 | 1', 'NH₄⁺'],
     ['NH4 +', 'N1 H4 | 1', 'NH₄⁺'],
@@ -205,6 +227,8 @@ describe('ions as learners of grades 10 to 12 type them', () => {
     ['[Cu(NH3)4]2+', '[Cu(NH₃)₄]₂⁺', '[Cu(NH₃)₄]²⁺'],
     ['[Fe(CN)6]3-', '[Fe(CN)₆]₃⁻', '[Fe(CN)₆]³⁻'],
     ['Cu(NH3)42+', 'Cu(NH₃)₄₂⁺', 'Cu(NH₃)₄²⁺'],
+    ['Fe(OH)2+', 'Fe(OH)₂⁺', 'Fe(OH)²⁺'],
+    ['Al(OH)2+', 'Al(OH)₂⁺', 'Al(OH)²⁺'],
   ])('%s is read as %s, with a hint for %s', (typed, shown, ion) => {
     expect(formatFormula(typed)).toBe(shown);
     expect(ionHint([typed])?.vi).toContain(`là ${shown}. Nếu là ion ${ion},`);

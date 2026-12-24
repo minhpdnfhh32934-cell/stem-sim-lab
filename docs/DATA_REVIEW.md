@@ -1355,7 +1355,9 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
   theo chiều nào, nên Q chưa xác định.” (pending).
 - **AUD2-CHEM-2 · Ion gõ thiếu dấu ^** (`src/chemistry/formula.ts`): “Fe2+”, “SO42-” vẫn đọc là Fe₂⁺, SO₄₂⁻, nhưng app nói rõ đã đọc
   thế nào và cách viết ion (Fe^2+, SO4^2-); chưa kết luận hệ số đúng hay sai khi còn chỗ này. Không nhắc khi chữ số là số nguyên tử hay
-  số nhóm: Al(OH)4-, Ag(NH3)2+, I3-, C6H12+. Chữ số viết sau dấu cách là điện tích: “Cu 2+” đọc là Cu²⁺ (pending).
+  số nhóm: Al(OH)4-, Ag(NH3)2+, I3-, C6H12+. Fe(OH)2+, Al(OH)2+ (thủy phân Fe³⁺, Al³⁺) có nhắc, vì có cả ion Fe(OH)²⁺ lẫn Fe(OH)₂⁺.
+  Chữ số viết sau dấu cách là điện tích khi đứng sau một nguyên tố, một chỉ số, dấu “]” hoặc trong Fe(OH) 2+ (“Cu 2+” là Cu²⁺,
+  “SO4 2-” là SO₄²⁻); ở chỗ khác là chỉ số (“NO 3-” là NO₃⁻, “NH 4+” là NH₄⁺, “I 3-” là I₃⁻) (pending).
 - **AUD2-CHEM-3 · Ester:** hiệu suất trên 100,5 % có lời nhắc “khối lượng ester thu được không thể vượt khối lượng lí thuyết” (pending).
 - **AUD2-B1 · Đột biến gene, bộ ba được tô nổi** (`central/mutation3d/binding.ts`, 2D và 3D): chỉ tô bộ ba của mRNA đột biến khác với
   mRNA bình thường ở cùng chỗ. Thay một nucleotide hoặc thêm, mất trọn bộ ba: các bộ ba phía sau không tô; dịch khung: tô mọi bộ ba từ chỗ

@@ -44,4 +44,13 @@ describe('nitrogen and sulfur: placing a formula', () => {
     unmount();
     expect(place('S', 'SO3 2-')).toMatchObject({ ok: true, value: 4 });
   });
+
+  it.each([
+    ['N', 'NO 3-', 5],
+    ['N', 'NH 4+', -3],
+    ['S', 'HSO 4-', 6],
+    ['S', 'HSO 3-', 4],
+  ] as const)('%s in "%s" (a space before the index) is %i', (el, typed, value) => {
+    expect(place(el, typed)).toMatchObject({ ok: true, value });
+  });
 });

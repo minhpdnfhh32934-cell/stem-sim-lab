@@ -39,6 +39,18 @@ describe('BalanceStage: ion charges typed the usual way', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sửa thành ion' }));
     expect(screen.getByText('Hệ số bạn nhập đúng.')).toBeInTheDocument();
   });
+
+  it.each([
+    ['Fe3+ + H2O <=> Fe(OH)2+ + H+', 'Fe³⁺ + H₂O ⇌ Fe(OH)²⁺ + H⁺'],
+    ['1Al^3+ + H2O <=> Al(OH)2+ + H+', 'Al³⁺ + H₂O ⇌ Al(OH)²⁺ + H⁺'],
+  ])('hydrolysis %s: the hydroxo ion is asked about too', (typed, meant) => {
+    const c = show(typed);
+    expect(screen.getByText(/Mình đọc .*\(OH\)₂⁺/)).toHaveTextContent('(OH)^2+');
+    expect(screen.queryByText(/Hệ số bạn nhập/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa thành ion' }));
+    expect(line(c)).toBe(meant);
+    expect(screen.queryByText(/chưa đúng/)).toBeNull();
+  });
 });
 
 describe('BalanceStage: ions read as meant', () => {
@@ -50,6 +62,8 @@ describe('BalanceStage: ions read as meant', () => {
     ['Cu + 2Ag+ -> Cu 2+ + 2Ag', 'Cu + 2Ag⁺ → Cu²⁺ + 2Ag'],
     ['2Al + 3Cu 2+ -> 2Al 3+ + 3Cu', '2Al + 3Cu²⁺ → 2Al³⁺ + 3Cu'],
     ['1Ba^2+ + SO4 2- -> BaSO4', 'Ba²⁺ + SO₄²⁻ → BaSO₄'],
+    ['1NH 4+ + 1OH- -> 1NH3 + 1H2O', 'NH₄⁺ + OH⁻ → NH₃ + H₂O'],
+    ['3Cu + 8H+ + 2NO 3 - -> 3Cu^2+ + 2NO + 4H2O', '3Cu + 8H⁺ + 2NO₃⁻ → 3Cu²⁺ + 2NO + 4H₂O'],
   ])('%s: no hint, and the coefficients are confirmed', (equation, shown) => {
     const c = show(equation);
     expect(line(c)).toBe(shown);
