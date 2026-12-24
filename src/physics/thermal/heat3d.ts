@@ -137,7 +137,3 @@ export function benchAt(stages: readonly Stage[], tau: number) {
     boiling: kind === 'boil' && now.done > 0 && now.done < 1,
   };
 }
-
-/** Height on a scale of length `length` whose ends read `lo` and `hi` (clamped to it). */
-export const onScale = (t: number, lo: number, hi: number, length: number) =>
-  (length * (Math.min(hi, Math.max(lo, t)) - lo)) / (hi - lo);

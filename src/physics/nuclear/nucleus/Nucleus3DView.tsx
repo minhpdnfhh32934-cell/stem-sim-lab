@@ -8,6 +8,7 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import { PhysicsCaptionSummary } from '../../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
+import { prefersReducedMotion } from '@/ui/three/availability';
 import { sci } from '@/ui/sciNumber';
 import { TABLE_21_1 } from '../data';
 import { nucleus3d } from '../nuclear3d';
@@ -17,8 +18,8 @@ import { L } from './card';
 import { useNucleusStore } from './store';
 
 const CAPTION = L(
-  'Hạt nhân gồm A nucleon, đúng Z proton (đỏ cam) và A − Z neutron (xanh), trong quả cầu bán kính R mà app tính theo công thức (21.1). Các nucleon vẽ cùng cỡ nên hạt nhân lớn hơn có cùng mật độ; vị trí từng nucleon chỉ để minh họa. Quả cầu mờ là hạt nhân lớn nhất trong Bảng 21.1.',
-  'The nucleus holds A nucleons, exactly Z protons (orange) and A − Z neutrons (blue), in a ball of the radius R the app computes from formula (21.1). All nucleons are drawn the same size, so a bigger nucleus has the same density; where each nucleon sits is an illustration. The faint ball is the largest nucleus of Table 21.1.',
+  'Hạt nhân gồm A nucleon, đúng Z proton (đỏ cam) và A − Z neutron (xanh), trong quả cầu bán kính R mà app tính theo công thức (21.1). Các nucleon vẽ cùng cỡ nên hạt nhân lớn hơn có cùng mật độ; chỗ nằm, sự rung nhẹ và dấu + in trên proton chỉ để minh họa. Quả cầu mờ là hạt nhân lớn nhất trong Bảng 21.1.',
+  'The nucleus holds A nucleons, exactly Z protons (orange) and A − Z neutrons (blue), in a ball of the radius R the app computes from formula (21.1). All nucleons are drawn the same size, so a bigger nucleus has the same density; where each nucleon sits, its slight trembling and the + printed on the protons are illustrations. The faint ball is the largest nucleus of Table 21.1.',
 );
 
 export function Nucleus3DView({ top }: { top: ReactNode }) {
@@ -58,6 +59,8 @@ export function Nucleus3DView({ top }: { top: ReactNode }) {
           }),
         buildKey: `${symbol}|${locale}`,
         label: texts.join(', '),
+        // This part of the lesson has no time bar: they tremble while it is shown.
+        running: !prefersReducedMotion(),
       }}
       top={top}
       caption={Lz(CAPTION)}
