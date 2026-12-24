@@ -194,14 +194,17 @@ function solve(p: Params, locale: Locale): Solution {
           ),
         },
   ];
-  const chk = numericAmplitude(o);
+  let chk: number | null = null;
   const answers: Answer[] = [
     {
       id: 'A',
       label: L('Biên độ dao động ổn định', 'Steady amplitude'),
       value: A,
       unit: 'm',
-      ...(chk === null ? {} : { check: chk }),
+      // Integrated when first read: a challenge's search solves 804 times and reads none of them.
+      get check() {
+        return (chk ??= numericAmplitude(o)) ?? undefined;
+      },
     },
     { id: 'phi', label: L('Độ lệch pha φ', 'Phase lag φ'), value: phi, unit: 'rad' },
     {
