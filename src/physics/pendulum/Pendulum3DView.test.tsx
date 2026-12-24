@@ -16,6 +16,12 @@ vi.mock('@/ui/three/renderer', async (importOriginal) => {
   };
 });
 
+// Nor can it decode the photo of the workshop: the plain stage.
+vi.mock('../view3d/place', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../view3d/place')>()),
+  usePlace: () => null,
+}));
+
 /** The angle the 3D scene draws the bob at now (its own `state()`, read through the debug hook). */
 function drawnAngle(): number | undefined {
   return (window.__simlabBio3d?.state() as { th: number } | null)?.th;
