@@ -2,6 +2,7 @@ import { steelSphereDiameter } from '@/physics/projectile/steelSphere';
 
 /** Starting values for the Bài 10 marker lesson; dimensions and the illustration are reviewed separately. */
 export const FALL_MARKER_HEIGHT = 5;
+export const FALL_MARKER_BAND_WIDTH = 0.12;
 
 export const FALL_MARKER_DEFAULTS = {
   s: 2,

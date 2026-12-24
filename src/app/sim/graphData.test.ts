@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { GraphDef } from '@/physics/types';
-import { graphData, phaseData } from './data';
+import { graphData, phaseData, sampled } from './data';
 import { sim } from './runtime';
 
 const graph: GraphDef = {
@@ -22,12 +22,29 @@ describe('graph points (UI-22)', () => {
       const t = i / 120;
       sim.history.push(t, Float64Array.of(0.05 * Math.cos(20 * t)));
     }
-    const [t = [], x = []] = graphData(graph, {});
+    const [t, x = []] = graphData(graph, {});
     expect(t.length / (60 / T)).toBeGreaterThanOrEqual(15);
     // Every point is a recorded engine state, not an interpolation.
     t.forEach((tt, i) => {
-      expect(x[i]).toBe(0.05 * Math.cos(20 * tt));
+      const xx = x[i];
+      if (xx === null || xx === undefined) throw new Error('expected a finite graph value');
+      expect(xx).toBe(0.05 * Math.cos(20 * tt));
     });
+  });
+});
+
+describe('thinned samples', () => {
+  afterEach(() => {
+    sim.history.clear();
+  });
+  it('always keep the last one, where the run ended', () => {
+    for (let i = 0; i <= 8108; i++) sim.history.push(i / 60, Float64Array.of(i));
+    const [t, x = []] = graphData(graph, {});
+    expect(t.length).toBeLessThanOrEqual(4001);
+    expect([t.at(-1), x.at(-1)]).toEqual([8108 / 60, 8108]);
+    expect([...sampled(7, 3)]).toEqual([0, 3, 6]);
+    expect([...sampled(8, 3)]).toEqual([0, 3, 6, 7]);
+    expect([...sampled(0, 3)]).toEqual([]);
   });
 });
 

@@ -125,6 +125,7 @@ function integrateBasket(
         }
       : null,
     maxHeight: apexHeight,
+    groundTime: ground?.t ?? descent.t,
     groundX: ground?.y[0] ?? descent.y[0] ?? 0,
     path,
   };
@@ -197,6 +198,12 @@ export function basketNoDragAnalysis(input: ProjectileInput): BasketAnalysis {
   if (!(time > 0)) return classify(null, maxHeight, 0);
   const groundTime = (vy + Math.sqrt(vy * vy + 2 * input.g * input.h0)) / input.g;
   return classify({ time, x: vx * time, vx, vy: vy - input.g * time }, maxHeight, vx * groundTime);
+}
+
+/** When and where the shot reaches the ground, by the adaptive solver (checks the engine's landing). */
+export function basketLanding(input: ProjectileInput, dragScale = 1): { t: number; x: number } {
+  const { groundTime, groundX } = integrateBasket(input, dragScale);
+  return { t: groundTime, x: groundX };
 }
 
 /** Adaptive event solution used for the Science Card's independent check and the drag variant. */

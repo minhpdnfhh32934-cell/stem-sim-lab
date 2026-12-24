@@ -64,7 +64,8 @@ export class FluidFallEngine implements SimulationEngine<Params> {
   }
 
   writeState(_s: Float64Array, t: number): void {
-    this.steps = Math.round(t / this.dt);
+    // The end lies between two steps: rounded down, a finished run came back unfinished.
+    this.steps = t >= this.tEnd ? Math.ceil(this.tEnd / this.dt) : Math.round(t / this.dt);
   }
 
   finished(): boolean {

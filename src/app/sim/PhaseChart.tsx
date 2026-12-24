@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -11,6 +11,7 @@ import { phaseData } from './data';
 import { equalScales, niceTicks, phaseBounds, splitAtWraps } from './phasePlot';
 import { sim } from './runtime';
 import { useSimStore } from './simStore';
+import { useTrailingRedraw } from './useTrailingRedraw';
 
 const PAD = { left: 58, right: 12, top: 10, bottom: 36 };
 
@@ -28,7 +29,6 @@ export function PhaseChart({ graph }: { graph: GraphDef }) {
   const dataVersion = useSimStore((s) => s.dataVersion);
   const scrubTime = useSimStore((s) => s.scrubTime);
   const ref = useRef<HTMLCanvasElement>(null);
-  const lastDraw = useRef(0);
   const [now, setNow] = useState<[number, number][] | null>(null);
   const nf = new Intl.NumberFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
     maximumSignificantDigits: 4,
@@ -181,13 +181,19 @@ export function PhaseChart({ graph }: { graph: GraphDef }) {
     };
   }, [graph, theme, locale, tier.pixelRatioCap]);
 
-  // New data at the tier's graph rate, like the time graphs.
-  useEffect(() => {
-    const t0 = performance.now();
-    if (t0 - lastDraw.current < 1000 / tier.graphHz && scrubTime === null) return;
-    lastDraw.current = t0;
-    drawRef.current();
-  }, [dataVersion, scrubTime, params, tier.graphHz]);
+  const revision = useMemo(
+    () => [dataVersion, scrubTime, params, graph],
+    [dataVersion, scrubTime, params, graph],
+  );
+  useTrailingRedraw(
+    () => {
+      drawRef.current();
+    },
+    revision,
+    tier.graphHz,
+    graph,
+    scrubTime !== null,
+  );
 
   const guides = graph.guides?.(params) ?? [];
   const guideLabels = [...new Set(guides.map((g) => L(g.label)))];

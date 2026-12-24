@@ -278,6 +278,27 @@ describe('incline engine', () => {
   });
 });
 
+describe('a pull that balances the block but for rounding', () => {
+  it.each([
+    // sin 30° · 1 kg · 10 m/s² against 5 N: exactly balanced.
+    ['the slope', { m: 1, theta: deg(30), F: 5, muS: 0, muK: 0 }, true],
+    // Kinetic friction 0,29 · 10 kg · 10 m/s² against 29 N: a is 10⁻¹⁶ or so, not 0.
+    ['friction', { m: 10, theta: 0, F: 29, muS: 0.29, muK: 0.29 }, false],
+  ])('%s: formula, engine and cross-check end at the same instant', (_name, forces, exact) => {
+    // 5 m at 7 m/s take 5/7 s.
+    const p = { ...inclinedPlane.defaults, ...forces, beta: 0 };
+    const run = { ...p, g: 10, s0: 0, v0: 7, length: 5 };
+    const q = inclineInput(run);
+    expect(accelFor(q, 7).a === 0).toBe(exact);
+    expect(segments(q)[0]?.t1).toBeCloseTo(5 / 7, 12);
+    expect(numericEnd(q)?.t).toBeCloseTo(5 / 7, 9);
+    const e = new InclineEngine();
+    e.reset(run);
+    for (let i = 0; i < 1000 && !e.finished(); i++) e.step();
+    expect(e.time()).toBeCloseTo(5 / 7, 12);
+  });
+});
+
 describe('incline cross-checks (#112)', () => {
   // Inputs where the DOPRI5 check missed the end of the track (the body passes it, then would
   // stop): it reported the stop (1,644 s; 0,136 s) instead of the end (1,158 s; 0,0777 s).
@@ -436,6 +457,32 @@ describe('incline cross-checks (#112)', () => {
 });
 
 describe('incline scenes', () => {
+  it.each([
+    // F = m g sin 30° without friction: the sum is 8.9e-16 N, not 0.
+    ['slope', inclinedPlane, { m: 1, g: 10, theta: deg(30), F: 5, muS: 0, muK: 0, s0: 2 }],
+    // F = μ m g on a level road.
+    ['road', newtonLaws, { m: 10, g: 10, F: 29, mu: 0.29 }],
+  ])('%s: a block at rest in balance stays, whatever the rounding (#477)', (_name, scene, p) => {
+    const params = { ...scene.defaults, ...p, beta: 0, v0: 0 };
+    expect(checkMisses(scene, params)).toEqual([]);
+    expect(scene.solve(params, 'vi').answers.find((a) => a.id === 'acceleration')?.value).toBe(0);
+    const engine = new InclineEngine();
+    engine.reset(scene.engineParams?.(params) ?? params);
+    for (let i = 0; i < 500; i++) engine.step();
+    const out = new Float64Array(engine.stateSize);
+    engine.readState(out);
+    expect([out[IS.v], out[IS.a]]).toEqual([0, 0]);
+  });
+
+  it('a fast block that ends within rounding of a step ends there (#477)', () => {
+    const p = { m: 0.5, g: 9.8, F: 1.469999999853, beta: 0, mu: 0.3, v0: 20, length: 5 };
+    const engine = new InclineEngine();
+    const params = { ...newtonLaws.defaults, ...p };
+    engine.reset(newtonLaws.engineParams?.(params) ?? params);
+    while (!engine.finished() && engine.time() < 1) engine.step();
+    expect(engine.time()).toBeCloseTo(0.25, 9);
+  });
+
   it('default scenes solve and their checks agree', () => {
     for (const sc of [newtonLaws, inclinedPlane]) {
       const sol = sc.solve(sc.defaults, 'vi');

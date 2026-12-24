@@ -7,7 +7,7 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import { EmptyState } from '@/ui/EmptyState';
 import { Subscripted } from '@/ui/Subscripted';
 import { exportCsv } from '@/app/project/actions';
-import { columnsFor, toCsv } from './data';
+import { columnsFor, sampled, toCsv } from './data';
 import { columnFormat } from './numbers';
 import { sim } from './runtime';
 import { useSimStore } from './simStore';
@@ -26,7 +26,7 @@ export function DataPanel() {
     const total = h.length;
     const stride = Math.max(1, Math.ceil(total / 200));
     const rows: number[][] = [];
-    for (let i = 0; i < total; i += stride) {
+    for (const i of sampled(total, stride)) {
       const s = h.states[i];
       const tt = h.times[i];
       if (!s || tt === undefined) continue;

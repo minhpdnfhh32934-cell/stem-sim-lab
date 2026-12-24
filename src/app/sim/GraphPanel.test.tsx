@@ -2,17 +2,20 @@ import { render, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { electricField } from '@/physics/field/scenes';
+import { fluidFall } from '@/physics/fluid/scenes';
 import { freeFall } from '@/physics/projectile/scenes';
 import { uniformMotion } from '@/physics/linear/scenes';
 import { hookeSpring, springPendulum } from '@/physics/spring/scenes';
 import type { Params, PhysicsScene } from '@/physics/types';
 import { useCompareStore } from './compare';
 import { GraphPanel } from './GraphPanel';
+import { sim } from './runtime';
 import { useSimStore } from './simStore';
 
 // A uPlot that records the series each chart is created with (jsdom has no ResizeObserver).
 const created: string[][] = [];
 const dashes: (number[] | null)[][] = [];
+const datasets: unknown[][][] = [];
 vi.stubGlobal(
   'ResizeObserver',
   class {
@@ -27,11 +30,14 @@ vi.mock('@/ui/charts/uplot', () => ({
       class {
         over = document.createElement('div');
         root = document.createElement('div');
-        constructor(opts: { series: { label?: string; dash?: number[] }[] }) {
+        constructor(opts: { series: { label?: string; dash?: number[] }[] }, data: unknown[][]) {
           created.push(opts.series.map((s) => s.label ?? ''));
           dashes.push(opts.series.map((s) => s.dash ?? null));
+          datasets.push(data);
         }
-        setData() {}
+        setData(data: unknown[][]) {
+          datasets.push(data);
+        }
         setSize() {}
         destroy() {}
       },
@@ -40,6 +46,7 @@ vi.mock('@/ui/charts/uplot', () => ({
 
 async function chartFor(scene: PhysicsScene, params: Params) {
   created.length = 0;
+  datasets.length = 0;
   useSimStore.setState({ scene, params });
   const view = render(<GraphPanel />);
   await waitFor(() => {
@@ -80,6 +87,26 @@ describe('GraphPanel: a curve that can lie on another is dashed (UI-23)', () => 
   });
 });
 
+describe('GraphPanel: time-chart guides', () => {
+  it('shows a guide as a dashed, labelled series with its reference values', async () => {
+    const graph = fluidFall.graphs.find((item) => item.guides);
+    if (!graph?.guides) throw new Error('fluidFall speed graph has no terminal-speed guide');
+    const guide = graph.guides(fluidFall.defaults)[0];
+    if (!guide) throw new Error('fluidFall terminal-speed guide is missing at defaults');
+    sim.history.clear();
+    guide.points.forEach(([time]) => {
+      sim.history.push(time, new Float64Array(64), true);
+    });
+
+    const labels = await chartFor(fluidFall, fluidFall.defaults);
+    const index = labels.indexOf(guide.label.vi);
+    expect(index).toBeGreaterThan(0);
+    expect(dashes.at(-1)?.[index]).toEqual([6, 4]);
+    expect(datasets.at(-1)?.[index]).toEqual(guide.points.map((point) => point[1]));
+    sim.history.clear();
+  });
+});
+
 describe('GraphPanel: phase portraits (#54 item 3)', () => {
   it('offers the phase graphs; the phase circle only without damping; drawn on a canvas', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
@@ -110,6 +137,29 @@ describe('GraphPanel: a pinned run is drawn dashed beside the current one', () =
       run: { times: [0, 0.1], states: [Float64Array.of(0, 0, 0, 0), Float64Array.of(0, 0, 0, 0)] },
     });
   };
+  it('keeps a curve of the pinned run that the current one hides', async () => {
+    const p = { ...fluidFall.defaults, g: 9.81 };
+    const graph = fluidFall.graphs.find((g) => g.series.some((s) => s.when));
+    const optional = graph?.series.find((s) => s.when);
+    const choice = fluidFall.params.find((d) => d.kind === 'choice');
+    if (!graph || !optional?.when || !choice) throw new Error('fluidFall has no optional curve');
+    const values = (choice.choices ?? []).map((c) => ({ ...p, [choice.key]: c.value }));
+    const shows = values.find((v) => optional.when?.(v));
+    const hides = values.find((v) => !optional.when?.(v));
+    if (!shows || !hides) throw new Error('no choice changes the curve');
+    useSimStore.setState({ scene: fluidFall, params: shows });
+    useCompareStore.getState().pin({
+      sceneId: fluidFall.id,
+      tracks: [],
+      params: shows,
+      run: { times: [0, 0.1], states: [new Float64Array(64), new Float64Array(64)] },
+    });
+    const labels = await chartFor(fluidFall, hides);
+    expect(labels).not.toContain(optional.label.vi);
+    expect(labels).toContain(`${optional.label.vi} · đã ghim`);
+    useCompareStore.getState().clear();
+  });
+
   it('adds each shown curve again, dashed, named "đã ghim", in either shell', async () => {
     pin();
     const first = freeFall.graphs[0]?.series ?? [];

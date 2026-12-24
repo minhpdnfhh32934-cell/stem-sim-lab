@@ -93,6 +93,12 @@ describe('falling and rising through a fluid (VL10 Bài 19)', () => {
     }
     expect(e.time()).toBeCloseTo(runLength(q), 12);
     expect(s[FL.y]).toBeCloseTo(direction(q) > 0 ? 0 : q.H, 9);
+    // Going back to the end (after a scrub, or a file opened again) is the end, not a step before it.
+    const back = new FluidFallEngine();
+    back.reset(p);
+    back.writeState(s, e.time());
+    expect(back.finished()).toBe(true);
+    expect(back.time()).toBe(e.time());
   });
 
   it('the added mass (half the displaced fluid) matters in water, hardly in air', () => {

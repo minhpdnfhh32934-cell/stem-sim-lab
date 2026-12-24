@@ -1,4 +1,4 @@
-import { quadRoots } from '../linear/analytic';
+import { quadRoots } from '@/core/math/quadratic';
 
 export interface Stage {
   /** Finite duration in seconds; omitted only for the last, unbounded stage. */

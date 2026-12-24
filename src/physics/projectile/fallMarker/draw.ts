@@ -2,7 +2,12 @@ import { fmtQty } from '@/physics/common/tex';
 import { ground, line, text } from '@/physics/render/draw';
 import type { DrawContext } from '@/physics/types';
 import { PS } from '@/physics/projectile/engine';
-import { FALL_MARKER_DEFAULTS, FALL_MARKER_HEIGHT, fallMarkerDrawRadius } from './variants';
+import {
+  FALL_MARKER_BAND_WIDTH,
+  FALL_MARKER_DEFAULTS,
+  FALL_MARKER_HEIGHT,
+  fallMarkerDrawRadius,
+} from './variants';
 
 /** Draws a wood tower, a painted band and flag, and the moving steel shot. */
 export function drawFallMarker({ ctx, cam, state, p, opts }: DrawContext): void {
@@ -23,7 +28,7 @@ export function drawFallMarker({ ctx, cam, state, p, opts }: DrawContext): void 
     line(ctx, cam, towerX - towerHalfWidth, y, towerX + towerHalfWidth, y, colors.wood, 2);
 
   // A painted 0.12 m band wraps the tower at the measured height.
-  const bandWidth = Math.max(6, 0.12 * cam.scale);
+  const bandWidth = Math.max(6, FALL_MARKER_BAND_WIDTH * cam.scale);
   line(ctx, cam, towerX - 0.18, markerY, towerX + 0.18, markerY, colors.paint, bandWidth);
   line(
     ctx,

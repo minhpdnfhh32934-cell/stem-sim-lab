@@ -35,4 +35,8 @@ describe('Số liệu columns (UI-18, UI-19)', () => {
     expect(q(1e-40)).toBe('0');
     expect(columnFormat('vi', [7.19e10])(7.19e10)).toBe('71.900.000.000');
   });
+
+  it('prints an undefined value as a dash instead of zero', () => {
+    expect(columnFormat('en', [0, Number.NaN])(Number.NaN)).toBe('—');
+  });
 });

@@ -23,7 +23,23 @@ describe('StageAnnouncer', () => {
   afterEach(() => {
     vi.useRealTimers();
     useWorkspaceStore.setState({ playing: false, simTime: 0 });
-    useSimStore.setState({ finished: false, scrubTime: null, intervened: false });
+    useSimStore.setState({ finished: false, scrubTime: null, intervened: false, duration: 0 });
+  });
+
+  it('an earlier moment looked at after the end is a replay, not the end', () => {
+    set(false, 2.165);
+    useSimStore.setState({ finished: true, duration: 2.165 });
+    render(<StageAnnouncer title="Ném xiên" />);
+    const live = screen.getByText((_, el) => el?.getAttribute('aria-live') === 'polite');
+    expect(live).toHaveTextContent('đã chạy xong, t = 2,165 s.');
+    act(() => {
+      useSimStore.setState({ scrubTime: 0.5 });
+    });
+    expect(live).toHaveTextContent('đang xem lại ở t = 0,500 s.');
+    act(() => {
+      useSimStore.setState({ scrubTime: 2.165 });
+    });
+    expect(live).toHaveTextContent('đã chạy xong');
   });
 
   it('speaks a state change once, never the running clock; a pause and each step are spoken', () => {

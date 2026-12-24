@@ -15,6 +15,8 @@ export class BasketDragEngine implements SimulationEngine<Params> {
   dt = BASKET_DRAG_DT;
 
   private readonly motion = new Float64Array(4);
+  private readonly substepStart = new Float64Array(4);
+  private readonly trial = new Float64Array(4);
   private readonly derivative = (_t: number, state: Float64Array, out: Float64Array): void => {
     const vx = state[2] ?? 0;
     const vy = state[3] ?? 0;
@@ -57,22 +59,36 @@ export class BasketDragEngine implements SimulationEngine<Params> {
       this.t += this.dt;
       return;
     }
-    const oldX = this.motion[0] ?? 0;
-    const oldY = this.motion[1] ?? 0;
-    const oldVx = this.motion[2] ?? 0;
-    const oldVy = this.motion[3] ?? 0;
+    const stepStart = this.t;
     const h = this.dt / BASKET_DRAG_SUBSTEPS;
-    for (let i = 0; i < BASKET_DRAG_SUBSTEPS; i++) this.rk4.step(this.t + i * h, this.motion, h);
-    this.t += this.dt;
-    const y = this.motion[1] ?? 0;
-    if (oldY > 0 && y <= 0 && (this.motion[3] ?? 0) < 0) {
-      const f = oldY / (oldY - y);
-      this.motion[0] = oldX + ((this.motion[0] ?? oldX) - oldX) * f;
-      this.motion[1] = 0;
-      this.motion[2] = oldVx + ((this.motion[2] ?? oldVx) - oldVx) * f;
-      this.motion[3] = oldVy + ((this.motion[3] ?? oldVy) - oldVy) * f;
-      this.landed = true;
+    for (let i = 0; i < BASKET_DRAG_SUBSTEPS; i++) {
+      const substepStart = stepStart + i * h;
+      this.substepStart.set(this.motion);
+      this.rk4.step(substepStart, this.motion, h);
+      if (
+        (this.substepStart[1] ?? 0) > 0 &&
+        (this.motion[1] ?? 0) <= 0 &&
+        (this.motion[3] ?? 0) < 0
+      ) {
+        let low = 0;
+        let high = h;
+        while (low !== high) {
+          const middle = low + (high - low) / 2;
+          if (middle === low || middle === high) break;
+          this.trial.set(this.substepStart);
+          this.rk4.step(substepStart, this.trial, middle);
+          if ((this.trial[1] ?? 0) > 0) low = middle;
+          else high = middle;
+        }
+        this.motion.set(this.substepStart);
+        this.rk4.step(substepStart, this.motion, high);
+        this.t = substepStart + high;
+        this.motion[1] = 0;
+        this.landed = true;
+        break;
+      }
     }
+    if (!this.landed) this.t = stepStart + this.dt;
     const vx = this.motion[2] ?? 0;
     const vy = this.motion[3] ?? 0;
     const drag = this.dragPerMass * Math.hypot(vx, vy);
