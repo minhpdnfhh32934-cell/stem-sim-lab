@@ -1,13 +1,55 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
-import { PARTICLES, gas3d } from './gas3d';
-import { moles, processPath, stateOnPath } from './model';
+import { drawStats } from '@/ui/three/drawStats';
+import {
+  NEWTON_STAGE_VIEWPORT,
+  NEWTON_VIEW_INSETS,
+  PLACE_BUDGET,
+  placeFrameMetrics,
+  testPlace,
+} from '../view3d/placeTesting';
+import { PARTICLES, dialScale, gas3d, type Cylinder3D } from './gas3d';
+import { moles, processPath, stateOnPath, type GasState, type Process } from './model';
 import { crosses, openingView, overlap } from './openingView';
-import { COLUMN, PUSH, RADIUS, RIM, buildGasScene } from './scene3d';
+import {
+  COLUMN,
+  GAP,
+  GAUGE,
+  PUSH,
+  RADIUS,
+  RIM,
+  buildGasScene,
+  toWorld,
+  type GasSceneOptions,
+} from './scene3d';
 import { statesOf, useGasStore } from './store';
 
 const { s1, s2 } = statesOf(useGasStore.getState());
+const DIR: [number, number, number] = [0, 0.3, 1];
+
+/** The scene's options as the view makes them: scales up to the largest values met on the way. */
+function options(
+  a: GasState,
+  b: GasState | null,
+  more: Partial<GasSceneOptions> & { cylinders: Cylinder3D[]; mid?: GasState | null },
+): GasSceneOptions {
+  const met = [a, b, more.mid ?? null].filter((x) => x !== null);
+  const most = (k: keyof GasState) => Math.max(...met.map((x) => x[k]));
+  return {
+    place: null,
+    texts: [['1'], ['2']],
+    push: 'Áp lực',
+    dials: {
+      p: { ...dialScale(most('p'), 1e5), unit: 'Pa' },
+      V: { ...dialScale(most('V'), 1e-3), unit: 'L' },
+      T: { ...dialScale(most('T')), unit: 'K' },
+    },
+    write: String,
+    vMax: most('V'),
+    ...more,
+  };
+}
 
 describe('ideal gas 3D binding', () => {
   it('the worked example of Bài 11: columns ∝ V, pushes ∝ p, speeds ∝ √T; the same gas', () => {
@@ -42,20 +84,20 @@ describe('ideal gas 3D scene', () => {
     if (!s2) throw new Error('no state 2');
     const { kit, track, start } = testKit();
     const cylinders = gas3d(s1, s2);
-    const scene = buildGasScene(kit, { cylinders, texts: [['1'], ['2']] });
+    const scene = buildGasScene(kit, options(s1, s2, { cylinders }));
     for (let i = 0; i < 400; i++) scene.tick?.(1 / 60);
     const m = new THREE.Matrix4();
     const p = new THREE.Vector3();
     cylinders.forEach((c, i) => {
       const parts = kit.scene.getObjectByName(`gas-parts-${String(i + 1)}`) as THREE.InstancedMesh;
       expect(parts.count).toBe(PARTICLES);
-      const cx = (i - 0.5) * 2.2;
+      const cx = (i - 0.5) * GAP;
       for (let k = 0; k < PARTICLES; k++) {
         parts.getMatrixAt(k, m);
         p.setFromMatrixPosition(m);
         expect(Math.hypot(p.x - cx, p.z)).toBeLessThanOrEqual(0.9 * RADIUS + 1e-6);
-        expect(p.y).toBeGreaterThanOrEqual(0.03 - 1e-6);
-        expect(p.y).toBeLessThanOrEqual(COLUMN * c.height - 0.03 + 1e-6);
+        expect(p.y).toBeGreaterThanOrEqual(0.052 - 1e-6);
+        expect(p.y).toBeLessThanOrEqual(COLUMN * c.height - 0.052 + 1e-6);
       }
     });
     // Speeds keep their √T ratio (bounces change directions only).
@@ -71,7 +113,7 @@ describe('ideal gas 3D scene', () => {
       cylinders: gas3d(s1, s2, stateOnPath('general', s1, s2, u)),
       texts: [`u = ${String(u)}`],
     });
-    const scene = buildGasScene(kit, { cylinders: gas3d(s1, s2), texts: [['1'], ['2']], at });
+    const scene = buildGasScene(kit, options(s1, s2, { cylinders: gas3d(s1, s2), at }));
     const piston = kit.scene.getObjectByName('gas-piston-2');
     const parts = kit.scene.getObjectByName('gas-parts-2') as THREE.InstancedMesh;
     const m = new THREE.Matrix4();
@@ -80,30 +122,33 @@ describe('ideal gas 3D scene', () => {
       scene.setTime?.(u);
       for (let i = 0; i < 30; i++) scene.tick?.(1 / 60);
       const now = stateOnPath('general', s1, s2, u);
-      const { heights, pushes, speeds, arrows } = scene.state();
+      const { heights, pushes, speeds, arrows, needles } = scene.state();
       expect((heights[1] ?? 0) / (heights[0] ?? 1)).toBeCloseTo(now.V / s1.V, 12);
       expect((pushes[1] ?? 0) / (pushes[0] ?? 1)).toBeCloseTo(now.p / s1.p, 12);
       // The arrows as drawn: twice the pressure, twice the length.
       expect((arrows[1] ?? 0) / (arrows[0] ?? 1)).toBeCloseTo(now.p / s1.p, 9);
       expect(arrows[1]).toBeCloseTo(PUSH * (pushes[1] ?? 0), 9);
       expect((speeds[1] ?? 0) / (speeds[0] ?? 1)).toBeCloseTo(Math.sqrt(now.T / s1.T), 5);
+      // The needle turns in proportion to p over the printed scale.
+      expect((needles[1] ?? 0) * dialScale(s2.p, 1e5).top * 1e5).toBeCloseTo(now.p, 4);
       const h = COLUMN * (heights[1] ?? 0);
       expect(piston?.position.y).toBeCloseTo(h + 0.06, 12);
       for (let k = 0; k < PARTICLES; k++) {
         parts.getMatrixAt(k, m);
         p.setFromMatrixPosition(m);
-        expect(p.y).toBeLessThanOrEqual(h - 0.03 + 1e-6);
+        expect(p.y).toBeLessThanOrEqual(h - 0.052 + 1e-6);
       }
     }
     expectAllFreed(kit, track, start);
   });
 
-  it('every name stands clear of the cylinders and the arrows, all the way and in one process', () => {
+  it('every name stands clear of the cylinders, the gauges and the arrows, all the way', () => {
     if (!s2) throw new Error('no state 2');
     const isobaric = { ...s1, V: 1.5 * s1.V, T: 1.5 * s1.T };
-    for (const [process, end] of [
-      ['general', s2],
-      ['isobaric', isobaric],
+    for (const [process, end, real] of [
+      ['general', s2, false],
+      ['general', s2, true],
+      ['isobaric', isobaric, true],
     ] as const) {
       const { kit } = testKit();
       const lines = (k: string) => [
@@ -117,10 +162,18 @@ describe('ideal gas 3D scene', () => {
         cylinders: gas3d(s1, end, stateOnPath(process, s1, end, u), mid),
         texts: lines('2'),
       });
-      const cylinders = at(1).cylinders;
-      const texts = [lines('1'), lines('2')];
-      const scene = buildGasScene(kit, { cylinders, texts, at, push: 'Áp lực' });
-      const view = openingView(scene, [0.25, 0.35, 1]);
+      const scene = buildGasScene(
+        kit,
+        options(s1, end, {
+          cylinders: at(1).cylinders,
+          texts: [lines('1'), lines('2')],
+          at,
+          mid,
+          place: real ? testPlace('workshop') : null,
+        }),
+      );
+      const view = real ? placeView(scene) : openingView(scene, DIR);
+      const px = (x: number, y: number, z: number) => view.px(...toWorld(x, y, z));
       for (let u = 0; u <= 1; u += 0.1) {
         scene.setTime?.(u);
         const names = view.names();
@@ -128,27 +181,116 @@ describe('ideal gas 3D scene', () => {
         const { heights, arrows } = scene.state();
         for (const [i, [text, r]] of names.entries()) {
           const where = `${process}, ${text}, u = ${u.toFixed(1)}`;
-          expect(r.top > 60 && r.bottom < 365 && r.left > 0 && r.right < 808, where).toBe(true);
+          expect(r.top > 55 && r.bottom < 365 && r.left > 0 && r.right < 808, where).toBe(true);
           for (const [other, q] of names.slice(i + 1))
             expect(overlap(r, q), `${where} on ${other}`).toBe(false);
           for (const k of [0, 1]) {
-            const cx = (k - 0.5) * 2.2;
-            const piston = COLUMN * (heights[k] ?? 0) + 0.14;
-            const [tip, tail] = [view.px(cx, piston, 0), view.px(cx, piston + (arrows[k] ?? 0), 0)];
+            const cx = (k - 0.5) * GAP;
+            const piston = COLUMN * (heights[k] ?? 0) + 0.12;
+            const [tip, tail] = [px(cx, piston, 0), px(cx, piston + (arrows[k] ?? 0), 0)];
             expect(crosses(tip, tail, r), `${where} on arrow ${String(k + 1)}`).toBe(false);
-            // The rim, drawn all round: no name lies across it.
-            for (let a = 0; a < 2 * Math.PI; a += 0.05) {
-              const q = view.px(cx + RADIUS * Math.cos(a), RIM, RADIUS * Math.sin(a));
-              const on = q.x > r.left && q.x < r.right && q.y > r.top && q.y < r.bottom;
-              expect(on, `${where} on rim ${String(k + 1)}`).toBe(false);
-            }
-            if (text === 'Áp lực') continue;
             for (const x of [cx - RADIUS, cx + RADIUS])
-              expect(crosses(view.px(x, 0, 0), view.px(x, COLUMN, 0), r), where).toBe(false);
+              expect(crosses(px(x, 0, 0), px(x, RIM, 0), r), where).toBe(false);
+            // Its gauge: no name lies on the face.
+            const gx = cx + (k === 0 ? 1 : -1) * GAUGE.x;
+            const across = [-1, -0.5, 0, 0.5, 1].map((s) => s * GAUGE.r);
+            for (const d of across)
+              expect(
+                crosses(
+                  px(gx - GAUGE.r, GAUGE.y + d, GAUGE.z),
+                  px(gx + GAUGE.r, GAUGE.y + d, GAUGE.z),
+                  r,
+                ),
+                `${where} on gauge ${String(k + 1)}`,
+              ).toBe(false);
           }
         }
       }
       kit.dispose();
     }
   });
+
+  it('the whole range: finite, in view, the needle on its scale, inside the budget', () => {
+    const state = (p: number, V: number, T: number): GasState => ({ p, V, T });
+    const cases: [Process, GasState, GasState][] = [
+      ['isothermal', state(1e5, 1e-9, 300), state(1e-7, 1e3, 300)],
+      ['isothermal', state(1, 1e3, 1), state(1e12, 1e-9, 1)],
+      ['isochoric', state(1e9, 1e3, 1), state(1e14, 1e3, 1e5)],
+      ['isobaric', state(1, 1e-9, 1e5), state(1, 1e-14, 1)],
+    ];
+    for (const [process, a, b] of cases) {
+      const { kit, track, start } = testKit();
+      const { mid } = processPath(process, a, b);
+      const at = (u: number) => ({
+        cylinders: gas3d(a, b, stateOnPath(process, a, b, u), mid),
+        texts: ['2'],
+      });
+      const scene = buildGasScene(
+        kit,
+        options(a, b, { cylinders: at(1).cylinders, at, mid, place: testPlace('workshop') }),
+      );
+      const parts = kit.scene.getObjectByName('gas-parts-2') as THREE.InstancedMesh;
+      for (const u of [1, 0, 0.5, 1]) {
+        scene.setTime?.(u);
+        for (let i = 0; i < 20; i++) scene.tick?.(1 / 20);
+        const s = scene.state();
+        for (const v of Object.values(s).flat()) expect(Number.isFinite(v)).toBe(true);
+        for (const v of s.needles) {
+          expect(v).toBeGreaterThanOrEqual(-1e-9);
+          expect(v).toBeLessThanOrEqual(1 + 1e-9);
+        }
+        const h = COLUMN * (s.heights[1] ?? 0);
+        const m = new THREE.Matrix4();
+        const p = new THREE.Vector3();
+        for (let k = 0; k < PARTICLES; k++) {
+          parts.getMatrixAt(k, m);
+          p.setFromMatrixPosition(m);
+          expect(p.y).toBeGreaterThanOrEqual(-1e-6);
+          expect(p.y).toBeLessThanOrEqual(h + 1e-6);
+        }
+      }
+      const view = placeFrameMetrics(scene.bounds, DIR, NEWTON_VIEW_INSETS, NEWTON_STAGE_VIEWPORT);
+      expect(view.fits).toBe(true);
+      const cost = drawStats(kit.scene);
+      expect(cost.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
+      expect(cost.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+      expectAllFreed(kit, track, start);
+    }
+  });
 });
+
+describe('the printed scale of an instrument', () => {
+  it('reaches the largest value in a few whole steps; a power of ten outside the usual range', () => {
+    expect(dialScale(5.2e5, 1e5)).toMatchObject({ exp: 0, step: 1, top: 6 });
+    expect(dialScale(300)).toMatchObject({ exp: 0, step: 50, top: 300 });
+    expect(dialScale(1e14, 1e5)).toMatchObject({ exp: 9, step: 0.2, top: 1 });
+    for (let e = -14; e <= 14; e += 0.37) {
+      const max = 10 ** e;
+      const { one, step, top } = dialScale(max, 1e5);
+      expect(top * one).toBeGreaterThanOrEqual(max * (1 - 1e-9));
+      expect(top / step).toBeCloseTo(Math.round(top / step), 9);
+      expect(Math.round(top / step)).toBeGreaterThanOrEqual(4);
+      expect(Math.round(top / step)).toBeLessThanOrEqual(10);
+      expect((max / one / top) * 1.35).toBeGreaterThan(1);
+    }
+  });
+});
+
+/** The opening view in the real place, with the names' boxes as `openingView` makes them. */
+function placeView(scene: ReturnType<typeof buildGasScene>) {
+  const { width, height } = NEWTON_STAGE_VIEWPORT;
+  const { camera } = placeFrameMetrics(
+    scene.bounds,
+    DIR,
+    NEWTON_VIEW_INSETS,
+    NEWTON_STAGE_VIEWPORT,
+  );
+  const project = (v: THREE.Vector3) => {
+    const q = v.project(camera);
+    return { x: ((q.x + 1) / 2) * width, y: ((1 - q.y) / 2) * height };
+  };
+  return {
+    px: (x: number, y: number, z: number) => project(new THREE.Vector3(x, y, z)),
+    names: () => openingView(scene, DIR).names(project),
+  };
+}

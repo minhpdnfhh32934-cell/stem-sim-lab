@@ -130,6 +130,8 @@ export function addStand(
 export function addThermometer(
   kit: SceneKit,
   parent: THREE.Object3D,
+  /** Where its still pieces go: a list drawn into the same parent. */
+  parts: Parts,
   o: {
     at: Vec3;
     stem: number;
@@ -165,23 +167,21 @@ export function addThermometer(
       ctx.fillRect(0.5 * w + 0.07 * w, at - thick / 2, long, thick);
       if (main) {
         ctx.textAlign = 'right';
-        ctx.fillText(o.write(Math.round(t)), 0.42 * w, at);
+        ctx.fillText(o.write(Number(t.toPrecision(6))), 0.42 * w, at);
       }
     }
-    ctx.textAlign = 'left';
-    ctx.fillText(o.unit, 0.62 * w, 0.03 * h);
+    ctx.textAlign = 'right';
+    ctx.fillText(o.unit, 0.94 * w, 0.036 * h, 0.88 * w);
   });
-  const back = surface(kit, 'label');
-  const box = kit.shared('box', () => new THREE.BoxGeometry(1, 1, 1));
-  const plate = new THREE.Mesh(box, [back, back, back, back, face, back]);
-  plate.name = 'thermometer-scale';
-  plate.scale.set(plateW, plateH, 0.004);
-  plate.position.set(0, o.stem - pad + plateH / 2, -0.004);
-  plate.castShadow = plate.receiveShadow = true;
-  g.add(plate);
+  const [x0, y0, z0] = o.at;
+  const middle = o.stem - pad + plateH / 2;
+  parts.box(surface(kit, 'label'), [plateW, plateH, 0.004], [x0, y0 + middle, z0 - 0.004]);
+  const scale = kit.mesh(kit.geometry(new THREE.PlaneGeometry(plateW, plateH)), face, g);
+  scale.name = 'thermometer-scale';
+  scale.position.set(0, middle, -0.0019);
+  scale.receiveShadow = true;
   const red = kit.solid(kit.color('--place-paint'), { roughness: 0.3 });
-  const bulb = kit.mesh(kit.sphere(0.75), red, g);
-  bulb.scale.set(0.0052, 0.0075, 0.0052);
+  parts.rod(red, 0.005, 0.014, [x0, y0, z0]);
   const column = kit.mesh(kit.cylinder(12), red, g);
   column.name = 'thermometer-column';
   const glass = kit.glass(kit.color('--place-paint-white'), { opacity: 0.35, roughness: 0.08 });

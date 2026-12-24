@@ -223,7 +223,7 @@ export function buildThermalScene(kit: SceneKit, o: ThermalSceneOptions): Therma
   const stand: Vec3 = [-0.245, 0, -0.085];
   let show: (t: number, text: string) => void;
   if (water) {
-    const thermometer = addThermometer(kit, bench, {
+    const thermometer = addThermometer(kit, bench, parts, {
       at: [probeX, floor + 0.014, 0.012],
       stem: height + 0.009,
       length: 0.135,
