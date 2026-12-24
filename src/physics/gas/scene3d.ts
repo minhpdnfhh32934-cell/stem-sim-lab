@@ -4,7 +4,8 @@
  * and a printed volume scale. The gas column is as tall as V, the needle stands at p, the column of
  * the thermometer at T, and the force arrow on the piston is as long as p (the pistons are alike).
  * Both hold the same number of particles, bouncing at a speed ∝ √T (illustrative motion; `tick`
- * moves them in place, no allocation). `setTime` takes the last cylinder from state 1 to state 2.
+ * moves them in place, no allocation). `setTime` takes the last cylinder from state 1 to state 2;
+ * the coil around its foot glows while T rises and is blue while T falls (illustration).
  *
  * Lengths are in the apparatus's own units, `UNIT` metres each: the cylinders are drawn to one
  * scale of volume, whatever their real size.
@@ -13,7 +14,14 @@ import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import { mixLinear } from '@/ui/three/color';
 import { jitter } from '../common/jitter';
-import { addThermometer, addVessel, printedFace } from '../thermal/labware';
+import {
+  addThermometer,
+  addVessel,
+  gaugeFace,
+  glowing,
+  printedFace,
+  SWEEP,
+} from '../thermal/labware';
 import { addMovingArrow, type Vec3 } from '../view3d/arrow';
 import { surface } from '../view3d/dynamicsProps';
 import { enterPlace, type Place } from '../view3d/place';
@@ -31,15 +39,14 @@ export const RIM = 2.62;
 /** Height of the base block the gas column stands on, and from the piston up to its hand wheel. */
 const BASE = 0.3;
 const PISTON = 0.12;
-const SPINDLE = RIM + 0.3;
+export const SPINDLE = RIM + 0.3;
 /** How far the wheel climbs in one turn. */
 const PITCH = 0.16;
-const WHEEL = 0.4;
+export const WHEEL = 0.4;
 /** The arrow of the largest pressure; the others in proportion, nothing added. */
 export const PUSH = 1.2;
 /** The gauge's face: centre beside the cylinder, radius; its needle turns 270° over the scale. */
 export const GAUGE = { x: 1.34, y: 1.75, z: 0.3, r: 0.52 };
-const SWEEP = 1.5 * Math.PI;
 /** Particle speed (units/s) at the higher temperature: illustration, slowed down. */
 const SPEED = 1.1;
 
@@ -61,6 +68,8 @@ export interface GasScene extends Bio3DScene {
     speeds: number[];
     arrows: number[];
     needles: number[];
+    /** The coil of the last cylinder: 1 warms the gas, −1 cools it, 0 is off. */
+    coil: number;
   };
 }
 
@@ -114,7 +123,16 @@ export function buildGasScene(kit: SceneKit, o: GasSceneOptions): GasScene {
   const ring = kit.geometry(new THREE.TorusGeometry(1, 0.1, 10, 40));
 
   const faces = kit.instanced(disc, dialFace, n, rig);
-  const bezels = kit.instanced(ring, steel, n, rig);
+  /** The gauges' rims, and the coil around the foot of the cylinder that stays as it is. */
+  const bezels = kit.instanced(ring, steel, 2 * n - 1, rig);
+  const lying = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
+  const hoopSize = new THREE.Vector3(0.72, 0.72, 0.42);
+  // The last one's coil glows while its gas warms or cools.
+  const coil = glowing(kit, kit.color('--place-steel'), {
+    kelvin: 1550,
+    roughness: 0.42,
+    metalness: 0.4,
+  });
 
   const m4 = new THREE.Matrix4();
   const one = new THREE.Quaternion();
@@ -140,7 +158,7 @@ export function buildGasScene(kit: SceneKit, o: GasSceneOptions): GasScene {
     still.rod(brass, 0.17, 0.12, [cx, RIM + 0.14, 0]);
     for (const x of [-0.72, 0.72]) {
       still.rod(steel, 0.045, RIM + 0.1, [cx + x, RIM / 2, 0]);
-      still.box(steel, [0.18, 0.12, 0.2], [cx + x, RIM + 0.03, 0]);
+      still.rod(steel, 0.1, 0.12, [cx + x, RIM + 0.03, 0]);
       still.rod(dark, 0.08, 0.08, [cx + x, RIM + 0.13, 0]);
     }
 
@@ -168,8 +186,17 @@ export function buildGasScene(kit: SceneKit, o: GasSceneOptions): GasScene {
     spokes.rod(paint, 0.045, 0.26, [WHEEL, 0.16, 0]);
     spokes.done();
 
-    // The pressure gauge on its pipe from the gas space.
+    // The pressure gauge on its pipe from the gas space, and the pocket with the thermometer.
     const gx = cx - side * GAUGE.x;
+    const pipe = (to: number, y: number, z: number) => {
+      const from = cx + Math.sign(to - cx) * RADIUS;
+      still.rod(brass, 0.045, Math.abs(to - from), [(from + to) / 2, y, z], [0, 0, Math.PI / 2]);
+      still.rod(brass, 0.085, 0.09, [from + Math.sign(to - cx) * 0.1, y, z], [0, 0, Math.PI / 2]);
+    };
+    pipe(gx, 0.22, GAUGE.z - 0.1);
+    pipe(cx + side * 1.5, 0.2, -0.15);
+    still.rod(brass, 0.045, 0.25, [cx + side * 1.5, 0.2, -0.03], [Math.PI / 2, 0, 0]);
+    still.rod(brass, 0.12, 0.26, [cx + side * 1.5, 0.12, 0.1]);
     still.rod(brass, 0.055, GAUGE.y - GAUGE.r + 0.1, [gx, (GAUGE.y - GAUGE.r) / 2, GAUGE.z - 0.1]);
     still.rod(brass, 0.11, 0.12, [gx, 0.06, GAUGE.z - 0.1]);
     still.rod(dark, GAUGE.r, 0.2, [gx, GAUGE.y, GAUGE.z - 0.1], [Math.PI / 2, 0, 0]);
@@ -201,8 +228,8 @@ export function buildGasScene(kit: SceneKit, o: GasSceneOptions): GasScene {
     marks.position.set(sx, STRIP.y, 0.122);
     const { T } = o.dials;
     const thermometer = addThermometer(kit, kit.scene, upright, {
-      at: toWorld(cx + side * 1.5, 0.06, 0.1),
-      stem: 0.3 * UNIT,
+      at: toWorld(cx + side * 1.5, 0.24, 0.1),
+      stem: 0.12 * UNIT,
       length: 0.128,
       lo: 0,
       hi: T.top,
@@ -210,6 +237,15 @@ export function buildGasScene(kit: SceneKit, o: GasSceneOptions): GasScene {
       unit: T.unit,
       write: o.write,
     });
+
+    v3.set(cx, 0.06, 0);
+    if (i < n - 1) bezels.setMatrixAt(n + i, m4.compose(v3, lying, hoopSize));
+    else {
+      const hoop = kit.mesh(ring, coil.material, rig);
+      hoop.position.copy(v3);
+      hoop.quaternion.copy(lying);
+      hoop.scale.copy(hoopSize);
+    }
 
     // The force that holds the piston against the gas, as long as p, around the spindle.
     const push = addMovingArrow(
@@ -224,7 +260,7 @@ export function buildGasScene(kit: SceneKit, o: GasSceneOptions): GasScene {
       rig,
     );
     const pushTag = kit.label(o.push, toWorld(cx, 0, 0), 'plain');
-    pushTag.center.set(side < 0 ? 0 : 1, 0.5);
+    pushTag.center.set(side < 0 ? 1 : 0, 0.5);
     // Beside its apparatus, on the outer side: everything read stays in full view.
     const labels = (o.texts[i] ?? []).map((t, k) => {
       const tag = kit.label(
@@ -256,7 +292,22 @@ export function buildGasScene(kit: SceneKit, o: GasSceneOptions): GasScene {
       vel[3 * k + 1] = sp * z;
       vel[3 * k + 2] = sp * s * Math.sin(a);
     }
-    return { cx, h, c, piston, wheel, needle, thermometer, push, pushTag, labels, parts, pos, vel };
+    return {
+      cx,
+      side,
+      h,
+      c,
+      piston,
+      wheel,
+      needle,
+      thermometer,
+      push,
+      pushTag,
+      labels,
+      parts,
+      pos,
+      vel,
+    };
   });
   still.done();
   upright.done();
@@ -274,9 +325,11 @@ export function buildGasScene(kit: SceneKit, o: GasSceneOptions): GasScene {
     col.push.set(col.cx, arrowTop(col.c), 0, 0, -push, 0);
     // The arrow's name stands beside its tail, above the cap and clear of the wheel.
     const wheel = col.h + PISTON + SPINDLE;
-    const y = Math.max(RIM + 0.45, Math.min(arrowTop(col.c), wheel - 0.45));
+    const y = Math.max(RIM + 0.55, Math.min(arrowTop(col.c), wheel - 0.45));
     const [, up] = toWorld(0, y, 0);
-    col.pushTag.position.set((col.cx + (col.cx < 0 ? 0.18 : -0.18)) * UNIT, up, 0);
+    // On the outer side, and it gives way to a wheel that comes down to it.
+    const beside = Math.min(0.55, Math.max(0.18, 0.18 + 4 * (3.62 - wheel)));
+    col.pushTag.position.set((col.cx + col.side * beside) * UNIT, up, 0);
     col.needle.rotation.z = SWEEP / 2 - SWEEP * onDial(col.c);
     col.thermometer.show(col.c.state.T / o.dials.T.one);
   };
@@ -321,6 +374,22 @@ export function buildGasScene(kit: SceneKit, o: GasSceneOptions): GasScene {
 
   const last = columns.at(-1);
   const { at } = o;
+  const way = Array.from({ length: STEPS + 1 }, (_, k) => at?.(k / STEPS).cylinders ?? o.cylinders);
+  /** Whether T rises (1), falls (−1) or stays on each part of the way. */
+  const trend = way.slice(1).map((c, k) => {
+    const [from, to] = [way[k]?.at(-1)?.state.T ?? 1, c.at(-1)?.state.T ?? 1];
+    return Math.abs(to / from - 1) < 1e-9 ? 0 : Math.sign(to - from);
+  });
+  let coilNow = 0;
+  const runCoil = (now: number) => {
+    if (now === coilNow) return;
+    coilNow = now;
+    if (now < 0) coil.material.emissive.set(kit.color('--chart-1'));
+    else coil.heat(1550);
+    // A bright steel body would bleach the glow.
+    coil.material.color.set(kit.color(now === 0 ? '--place-steel' : '--place-ink'));
+    coil.glow(Math.abs(now));
+  };
   const setTime =
     at &&
     last &&
@@ -336,6 +405,7 @@ export function buildGasScene(kit: SceneKit, o: GasSceneOptions): GasScene {
       last.h = h;
       last.c = cylinder;
       place(last);
+      runCoil(along > 0 && along < 1 ? (trend[Math.floor(along * STEPS)] ?? 0) : 0);
       last.labels.forEach((l, k) => {
         const text = texts[k] ?? '';
         if (l.element.textContent !== text) l.element.textContent = text;
@@ -345,8 +415,7 @@ export function buildGasScene(kit: SceneKit, o: GasSceneOptions): GasScene {
 
   const half = ((n - 1) / 2) * GAP + TEXT_X - 0.05;
   // Room for the highest wheel of the whole way.
-  const way = Array.from({ length: 11 }, (_, k) => at?.(k / 10).cylinders ?? o.cylinders).flat();
-  const top = Math.max(...way.map((c) => COLUMN * c.height)) + PISTON + SPINDLE + 0.3;
+  const top = Math.max(...way.flat().map((c) => COLUMN * c.height)) + PISTON + SPINDLE + 0.3;
   const points: Vec3[] = [];
   for (const x of [-half, half])
     for (const y of [-BASE, top]) for (const z of [-0.85, 0.85]) points.push(toWorld(x, y, z));
@@ -373,44 +442,17 @@ export function buildGasScene(kit: SceneKit, o: GasSceneOptions): GasScene {
       speeds: columns.map(
         (col) => Math.hypot(col.vel[0] ?? 0, col.vel[1] ?? 0, col.vel[2] ?? 0) / SPEED,
       ),
+      coil: coilNow,
     }),
   };
 }
 
+/** Parts of the way from state 1 to 2 looked at before it is shown (a general change turns at ½). */
+const STEPS = 20;
 /** Where a cylinder's texts begin, on its outer side. */
 const TEXT_X = 1.92;
 /** The volume scale: its middle beside the glass, its size. */
 const STRIP = { x: 0.99, w: 0.34, h: COLUMN + 0.2, y: COLUMN / 2 + 0.05 };
-
-/** The gauge's printed face: numbers every step, five small marks between them, the unit. */
-function gaugeFace(kit: SceneKit, dial: Dial, write: (v: number) => string) {
-  const px = 512;
-  return printedFace(kit, [px, px], '--place-label', (ctx) => {
-    const ink = kit.color('--place-ink');
-    ctx.fillStyle = ink;
-    ctx.strokeStyle = ink;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const c = px / 2;
-    const angle = (v: number) => -Math.PI / 2 - SWEEP / 2 + (SWEEP * v) / dial.top;
-    const steps = Math.round(dial.top / dial.step);
-    ctx.font = `700 ${String(steps > 7 ? 46 : 54)}px Inter, sans-serif`;
-    for (let k = 0; k <= 5 * steps; k++) {
-      const v = (k * dial.step) / 5;
-      const a = angle(v);
-      const main = k % 5 === 0;
-      const from = main ? 0.8 : 0.87;
-      ctx.lineWidth = main ? 9 : 4;
-      ctx.beginPath();
-      ctx.moveTo(c + from * c * Math.cos(a), c + from * c * Math.sin(a));
-      ctx.lineTo(c + 0.95 * c * Math.cos(a), c + 0.95 * c * Math.sin(a));
-      ctx.stroke();
-      if (main) ctx.fillText(write(v), c + 0.62 * c * Math.cos(a), c + 0.62 * c * Math.sin(a));
-    }
-    ctx.font = '600 44px Inter, sans-serif';
-    ctx.fillText(dial.unit, c, 1.72 * c);
-  });
-}
 
 /** The printed volume scale for the cylinder on the left and the one on the right. */
 function volumeStrip(kit: SceneKit, dial: Dial, vMax: number, write: (v: number) => string) {

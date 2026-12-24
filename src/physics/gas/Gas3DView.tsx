@@ -22,8 +22,8 @@ import { buildGasScene, type Dial } from './scene3d';
 import { statesOf, useGasStore } from './store';
 
 const CAPTION = L(
-  'Cùng một lượng khí ở trạng thái 1 (trái) và khi đi tới trạng thái 2 (phải): cột khí cao theo V, kim áp kế và mũi tên áp lực theo p, nhiệt kế theo T. Hai xi lanh vẽ cùng một tỉ lệ thể tích, không theo cỡ thật; số hạt bằng nhau và chạy nhanh theo √T, còn đường bay của hạt và số vòng quay của tay vặn chỉ để minh họa.',
-  'The same amount of gas in state 1 (left) and on its way to state 2 (right): the gas column is as tall as V, the gauge and the force arrow show p, the thermometer T. Both cylinders are drawn to one scale of volume, not at their real size; they hold the same number of particles, as fast as √T allows, while the particles’ paths and the turns of the wheel are illustrations.',
+  'Cùng một lượng khí ở trạng thái 1 (trái) và khi đi tới trạng thái 2 (phải): cột khí cao theo V, kim áp kế và mũi tên áp lực theo p, nhiệt kế theo T. Hai xi lanh vẽ cùng một tỉ lệ thể tích, không theo cỡ thật; số hạt bằng nhau và chạy nhanh theo √T, còn đường bay của hạt, số vòng quay của tay vặn và vòng ở đáy sáng đỏ khi khí nóng lên, sáng xanh khi khí nguội đi chỉ để minh họa.',
+  'The same amount of gas in state 1 (left) and on its way to state 2 (right): the gas column is as tall as V, the gauge and the force arrow show p, the thermometer T. Both cylinders are drawn to one scale of volume, not at their real size; they hold the same number of particles, as fast as √T allows, while the particles’ paths, the turns of the wheel and the coil at the foot, red while the gas warms and blue while it cools, are illustrations.',
 );
 const PA = 1e5;
 /** 10 to a whole power as it is printed on an instrument. */

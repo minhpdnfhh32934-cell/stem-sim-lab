@@ -19,6 +19,8 @@ import {
   PUSH,
   RADIUS,
   RIM,
+  SPINDLE,
+  WHEEL,
   buildGasScene,
   toWorld,
   type GasSceneOptions,
@@ -149,6 +151,8 @@ describe('ideal gas 3D scene', () => {
       ['general', s2, false],
       ['general', s2, true],
       ['isobaric', isobaric, true],
+      ['isothermal', { ...s1, V: 1e-3 * s1.V, p: 1e3 * s1.p }, false],
+      ['isothermal', { ...s1, V: 1e-3 * s1.V, p: 1e3 * s1.p }, true],
     ] as const) {
       const { kit } = testKit();
       const lines = (k: string) => [
@@ -181,7 +185,7 @@ describe('ideal gas 3D scene', () => {
         const { heights, arrows } = scene.state();
         for (const [i, [text, r]] of names.entries()) {
           const where = `${process}, ${text}, u = ${u.toFixed(1)}`;
-          expect(r.top > 55 && r.bottom < 365 && r.left > 0 && r.right < 808, where).toBe(true);
+          expect(r.top > 60 && r.bottom < 365 && r.left > 0 && r.right < 808, where).toBe(true);
           for (const [other, q] of names.slice(i + 1))
             expect(overlap(r, q), `${where} on ${other}`).toBe(false);
           for (const k of [0, 1]) {
@@ -191,6 +195,19 @@ describe('ideal gas 3D scene', () => {
             expect(crosses(tip, tail, r), `${where} on arrow ${String(k + 1)}`).toBe(false);
             for (const x of [cx - RADIUS, cx + RADIUS])
               expect(crosses(px(x, 0, 0), px(x, RIM, 0), r), where).toBe(false);
+            // The rim, drawn all round: no name lies across it.
+            for (let a = 0; a < 2 * Math.PI; a += 0.05) {
+              const q = px(cx + RADIUS * Math.cos(a), RIM, RADIUS * Math.sin(a));
+              const on = q.x > r.left && q.x < r.right && q.y > r.top && q.y < r.bottom;
+              expect(on, `${where} on rim ${String(k + 1)}`).toBe(false);
+              const w = px(
+                cx + WHEEL * Math.cos(a),
+                COLUMN * (heights[k] ?? 0) + 0.12 + SPINDLE,
+                WHEEL * Math.sin(a),
+              );
+              const under = w.x > r.left && w.x < r.right && w.y > r.top && w.y < r.bottom;
+              expect(under, `${where} on wheel ${String(k + 1)}`).toBe(false);
+            }
             // Its gauge: no name lies on the face.
             const gx = cx + (k === 0 ? 1 : -1) * GAUGE.x;
             const across = [-1, -0.5, 0, 0.5, 1].map((s) => s * GAUGE.r);
@@ -206,6 +223,32 @@ describe('ideal gas 3D scene', () => {
           }
         }
       }
+      kit.dispose();
+    }
+  });
+
+  it('the coil at the foot is on only while T changes: red up, blue down, off at both ends', () => {
+    const state = (p: number, V: number, T: number): GasState => ({ p, V, T });
+    const cases: [Process, GasState, GasState, number[]][] = [
+      ['isothermal', state(1e5, 1e-4, 300), state(2e5, 5e-5, 300), [0, 0, 0, 0, 0]],
+      ['isochoric', state(1e5, 1e-4, 300), state(2e5, 1e-4, 600), [0, 1, 1, 1, 0]],
+      ['isobaric', state(1e5, 1e-4, 300), state(1e5, 5e-5, 150), [0, -1, -1, -1, 0]],
+      // Isothermal first, then warmed at constant pressure.
+      ['general', state(1e5, 1e-4, 300), state(4e5, 5e-5, 600), [0, 0, 1, 1, 0]],
+    ];
+    for (const [process, a, b, coil] of cases) {
+      const { kit } = testKit();
+      const { mid } = processPath(process, a, b);
+      const at = (u: number) => ({
+        cylinders: gas3d(a, b, stateOnPath(process, a, b, u), mid),
+        texts: ['2'],
+      });
+      const scene = buildGasScene(kit, options(a, b, { cylinders: at(1).cylinders, at, mid }));
+      const shown = [0, 0.2, 0.55, 0.9, 1].map((u) => {
+        scene.setTime?.(u);
+        return scene.state().coil;
+      });
+      expect(shown, process).toEqual(coil);
       kit.dispose();
     }
   });
