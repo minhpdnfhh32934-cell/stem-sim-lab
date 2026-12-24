@@ -2,7 +2,7 @@ import type { Locale } from '@/app/i18n/types';
 import type { LocalizedText } from '@/core/data/dataset';
 import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
-import { L } from '../common/scene-helpers';
+import { L, rangeErrors, signErrors } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { numericStop } from '../common/stop';
 import { SYM, both, plain, sym } from '../common/symbols';
@@ -662,6 +662,13 @@ export const collisions: PhysicsScene = {
     gap: 1.2,
   },
   engineParams: (p) => ({ ...p, tEnd: timeline(collisionInput(p)).tEnd }),
+  validate: (p) => [
+    ...signErrors(collisions.params, p, ['m1', 'm2'], ['mu']),
+    ...rangeErrors(
+      collisions.params.filter((d) => d.key === 'e'),
+      p,
+    ),
+  ],
   // The disks approach for about 1.2 s on screen: the collision, 0.3 s after the start, can be watched.
   suggestedSpeed: (p) => Math.min(1, (timeline(collisionInput(p)).tc ?? 1.2) / 1.2),
   scienceCard: card,

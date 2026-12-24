@@ -74,14 +74,26 @@ export function rangeErrors(defs: readonly ParamDef[], p: Params): LocalizedText
 }
 
 /**
- * A value (SI) no scene can take: a quantity whose slider starts above 0 must be positive, one whose
- * slider starts at 0 must not be negative. Past the slider's other limits a value stays usable, as
- * real problems have them (120 km between two cars).
+ * The first shown quantity with a sign the scene cannot take: `positive` ones must be above 0,
+ * `notNegative` ones not below it. Only the scene knows which: a slider that starts at 0 may still
+ * leave room for a negative value (a push downwards), and values past a slider's end stay usable,
+ * as real problems have them (120 km between two cars).
  */
-export function unusable({ kind, min, unit = '1' }: ParamDef, si: number): boolean {
-  if (kind !== 'number' || min === undefined) return false;
-  const lo = toSI(min, unit);
-  return lo > 0 ? si <= 0 : lo === 0 && si < 0;
+export function signErrors(
+  defs: readonly ParamDef[],
+  p: Params,
+  positive: readonly string[],
+  notNegative: readonly string[] = [],
+): LocalizedText[] {
+  for (const { key, label, when } of defs) {
+    const value = p[key];
+    if (value === undefined || when?.(p) === false) continue;
+    if (positive.includes(key) && !(value > 0))
+      return [L(`${label.vi} phải lớn hơn 0.`, `${label.en} must be greater than 0.`)];
+    if (notNegative.includes(key) && !(value >= 0))
+      return [L(`${label.vi} không được âm.`, `${label.en} must not be negative.`)];
+  }
+  return [];
 }
 
 /** Standard kinematics graphs for a point mass with x, y, vx, vy, ax, ay in the state. */

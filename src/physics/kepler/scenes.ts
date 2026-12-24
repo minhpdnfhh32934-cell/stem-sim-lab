@@ -3,7 +3,7 @@ import type { Locale } from '@/app/i18n/types';
 import type { Source } from '@/core/data/dataset';
 import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
-import { L, rangeErrors } from '../common/scene-helpers';
+import { L, rangeErrors, signErrors } from '../common/scene-helpers';
 import { SRC } from '../common/sources';
 import { fmtQty, texNum } from '../common/tex';
 import { arrow, circle, line, polygon, polyline, text } from '../render/draw';
@@ -279,12 +279,14 @@ export const keplerOrbit: PhysicsScene = {
     },
   ],
   defaults: { e: 0.5, N: 6, T: 12 },
-  // The period may be any: it only sets how fast the picture runs.
-  validate: (p) =>
-    rangeErrors(
+  // The period may be any above 0: it only sets how fast the picture runs.
+  validate: (p) => [
+    ...rangeErrors(
       keplerOrbit.params.filter((d) => d.key !== 'T'),
       p,
     ),
+    ...signErrors(keplerOrbit.params, p, ['T']),
+  ],
   scienceCard: card,
   solve,
   graphs,

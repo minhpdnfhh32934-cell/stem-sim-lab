@@ -1311,6 +1311,12 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
 - **AUD2-PHY-3 · Lò xo bị nén quá đầu cố định** (`src/physics/spring/scenes.ts`): chiều dài ngắn nhất ≤ 0 thì Thẻ Khoa học là “gần đúng”
   và cả thẻ lẫn lời giải ghi “lò xo thật đã bị nén sát vòng… Kết quả chỉ đúng với lò xo lý tưởng” (pending).
 - **AUD2-PHY-4 · Điện thế, khi q = 0:** ghi “không có lực điện tác dụng lên vật nên A = 0”, không còn nói M và N cùng điện thế (pending).
+- **REV2-PHY-1 · Số nằm ngoài giới hạn của mô phỏng** (đề bài, tệp, số tự nhập; `validate` của từng bài, câu chung ở `signErrors`
+  trong `src/physics/common/scene-helpers.ts`): app giữ đúng số đã nhập, không thay bằng số mặc định; nếu mô hình không nhận thì ghi
+  “<tên đại lượng> phải lớn hơn 0.” hoặc “<tên đại lượng> không được âm.” (khối lượng, độ cứng, g của các bài rơi, ném, con lắc đơn,
+  độ cao ban đầu, hệ số ma sát, hiệu điện thế nạp tụ, hiệu điện thế giới hạn của tụ, chu kì của quỹ đạo…). Thêm ba câu riêng: quả bóng
+  “không nhẹ hơn phần nước mà nó chiếm chỗ nên không nổi lên”, “Góc nghiêng phải nhỏ hơn 90°.” (công và công suất), bóng rổ “bay lâu hơn
+  20 s, quá thời gian mà bài này tính được”; hệ số hồi phục phải trong khoảng 0 – 1 (pending).
 
 **Hóa học**
 

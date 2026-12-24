@@ -1,7 +1,7 @@
 import type { Locale } from '@/app/i18n/types';
 import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
-import { L, gravityParam } from '../common/scene-helpers';
+import { L, gravityParam, signErrors } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { SYM, both, plain, sym } from '../common/symbols';
 import { fmtQty, texNum, texQty } from '../common/tex';
@@ -362,6 +362,10 @@ export const workPower: PhysicsScene = {
     return { ...p, muS: q.muS, muK: q.muK, s0: 0, v0: 0, tEnd: climbs(q) ? climb(q).t : 2 };
   },
   validate: (p) => {
+    const wrong = signErrors(workPower.params, p, ['m', 'length'], ['theta', 'mu', 'g']);
+    if (wrong.length > 0) return wrong;
+    if ((p.theta ?? 0) >= Math.PI / 2)
+      return [L('Góc nghiêng phải nhỏ hơn 90°.', 'The slope must be less than 90°.')];
     const q = pullInput(p);
     if (forces(q).N <= 0)
       return [

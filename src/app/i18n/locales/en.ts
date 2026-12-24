@@ -951,8 +951,6 @@ const en: Messages = {
     unsupportedNote: 'These parts will NOT be in the simulation. The program does not guess.',
     issues: 'Warnings from the checks',
     validation: 'Parameters are not valid',
-    unusable:
-      '{name}: the simulation cannot run with this value. Check the problem and enter it again in the table.',
     model: 'AI model: {model}',
     modelFallback: 'AI model: {model} (fallback — the main provider ran out of quota)',
     hintGroq: {

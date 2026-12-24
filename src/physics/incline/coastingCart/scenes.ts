@@ -1,7 +1,7 @@
 import { lazy } from 'react';
 import type { LocalizedText } from '@/core/data/dataset';
 import { DIM } from '@/core/units';
-import { L, gravityParam } from '../../common/scene-helpers';
+import { L, gravityParam, signErrors } from '../../common/scene-helpers';
 import { SRC, sgk10 } from '../../common/sources';
 import { texQty } from '../../common/tex';
 import type {
@@ -179,15 +179,7 @@ export const coastingCart: PhysicsScene = {
   params: [massParam, v0Param, lengthParam, gravityParam],
   defaults: COASTING_CART_DEFAULTS,
   engineParams: coastingEngineParams,
-  validate: (p) =>
-    (p.v0 ?? 0) >= 0 && (p.length ?? COASTING_CART_DEFAULTS.length) > 0
-      ? []
-      : [
-          L(
-            'Tốc độ không âm và quãng đường phải dương.',
-            'Speed must be non-negative and distance must be positive.',
-          ),
-        ],
+  validate: (p) => signErrors(coastingCart.params, p, ['m', 'length'], ['v0', 'g']),
   scienceCard: (p) => ({
     title: L('Định luật I Newton', "Newton's first law"),
     model: L(

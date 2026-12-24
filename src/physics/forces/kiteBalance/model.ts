@@ -138,13 +138,13 @@ export function solveKiteBalance(q: KiteBalanceInput): KiteBalanceResult {
 
 /**
  * Independent route: along the string D·cosθ + (L − P)·sinθ = T, across it (L − P)·cosθ = D·sinθ.
- * Eliminating D gives L − P; the whole air force comes from the triangle it closes with P and T.
+ * Eliminating L − P gives D; the whole air force comes from the triangle it closes with P and T.
  */
 export function checkKiteBalance(q: KiteBalanceInput): KiteBalanceCheck {
   const { weight } = kiteForces(q);
   const slope = Math.tan(q.theta);
-  const liftExcess = q.T / (Math.cos(q.theta) / slope + Math.sin(q.theta));
-  const drag = liftExcess / slope;
+  const drag = q.T / (Math.cos(q.theta) + slope * Math.sin(q.theta));
+  const liftExcess = drag * slope;
   const lift = weight + liftExcess;
   const airForce = Math.sqrt(
     weight ** 2 + q.T ** 2 - 2 * weight * q.T * Math.cos(Math.PI / 2 + q.theta),

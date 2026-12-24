@@ -33,6 +33,9 @@ export interface BasketTrajectoryPoint {
   y: number;
 }
 
+/** The solver looks this far (s): the longest flight of the sliders (g = 1 m/s²) takes 19 s. */
+export const BASKET_FLIGHT_MAX = 20;
+
 const dragPerMass = (mass: number, dragScale = 1) => {
   const radius = BASKETBALL.diameter / 2;
   const area = Math.PI * radius * radius;
@@ -55,7 +58,7 @@ function integrateBasket(
     out[3] = -input.g - drag * vy;
   };
   const launch = [0, input.h0, input.v0 * Math.cos(input.angle), input.v0 * Math.sin(input.angle)];
-  const ascent = dopri5(derivative, launch, 0, 20, {
+  const ascent = dopri5(derivative, launch, 0, BASKET_FLIGHT_MAX, {
     rtol: 1e-11,
     atol: 1e-12,
     events: [
@@ -71,7 +74,7 @@ function integrateBasket(
     apex === undefined || apexHeight - BASKET_COURT.ringHeight > tangentTolerance;
   const descentStart = apex?.t ?? ascent.t;
   const descentState = apex?.y ?? ascent.y;
-  const descent = dopri5(derivative, descentState, descentStart, 20, {
+  const descent = dopri5(derivative, descentState, descentStart, BASKET_FLIGHT_MAX, {
     rtol: 1e-11,
     atol: 1e-12,
     events: [

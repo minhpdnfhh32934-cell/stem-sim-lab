@@ -87,7 +87,7 @@ describe('the confirmation table keeps typed numbers inside the range of the sli
     expect(useSimStore.getState().sources.xB).toBe('problem');
   });
 
-  it('a number of the problem that no simulation can take (g = 0) is named and stops the run', async () => {
+  it('a number the scene refuses (g = 0) is said in the scene’s own words', async () => {
     const scene = await loadScene('freeFall');
     const text = 'Thả vật từ độ cao h0 = 20 m, gia tốc trọng trường g = 0 m/s².';
     const quantities = [
@@ -107,9 +107,10 @@ describe('the confirmation table keeps typed numbers inside the range of the sli
     act(() => {
       useAnalyzeStore.setState({ phase: 'review', mode: 'ai', draft, scene });
     });
-    expect(screen.getByText(/^Gia tốc trọng trường: mô phỏng không chạy được/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Mô phỏng' })).toBeDisabled();
+    const said = 'Gia tốc trọng trường phải lớn hơn 0.';
+    expect(screen.getByRole('alert')).toHaveTextContent(said);
     await type('Gia tốc trọng trường', '9,8');
+    expect(screen.queryByText(said)).not.toBeInTheDocument();
     await confirm();
     expect(useSimStore.getState().params.g).toBeCloseTo(9.8, 12);
   });

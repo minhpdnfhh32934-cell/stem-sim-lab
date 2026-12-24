@@ -3,7 +3,7 @@ import type { Locale } from '@/app/i18n/types';
 import { dopri5 } from '@/core/ode/dopri5';
 import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
-import { L, gravityParam, massParam } from '../common/scene-helpers';
+import { L, gravityParam, massParam, signErrors } from '../common/scene-helpers';
 import { SRC, VL11_OSCILLATION, sgk10, sgkVl11 } from '../common/sources';
 import { SYM, both, plain, sym } from '../common/symbols';
 import { fmtQty, texNum, texQty } from '../common/tex';
@@ -676,6 +676,7 @@ const common = {
   draw,
   // One swing takes at least 1.5 s on screen: the arrows of a quick spring can be followed.
   suggestedSpeed: (p: Params) => Math.min(1, (2 * Math.PI) / omega0(springInput(p)) / 1.5),
+  validate: (p: Params) => signErrors(hookeSpring.params, p, ['m', 'k'], ['l0', 'b', 'g']),
 };
 
 export const hookeSpring: PhysicsScene = {

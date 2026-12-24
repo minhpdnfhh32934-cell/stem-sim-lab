@@ -5,7 +5,7 @@ import { dopri5 } from '@/core/ode/dopri5';
 import { DIM } from '@/core/units';
 import type { LocalizedText } from '@/core/data/dataset';
 import type { ScienceCardData } from '@/science-card/types';
-import { L, gravityParam, massParam } from '../common/scene-helpers';
+import { L, gravityParam, massParam, signErrors } from '../common/scene-helpers';
 import { SRC, VL11_OSCILLATION, sgkVl11 } from '../common/sources';
 import { SYM, plain, sym } from '../common/symbols';
 import { fmtQty, texNum, texQty } from '../common/tex';
@@ -52,8 +52,9 @@ export function stringStaysTaut(q: PendulumInput, eps = 1e-12): boolean {
 const SHOWN_EPS = 5e-3;
 
 function validate(p: Params): LocalizedText[] {
+  const wrong = signErrors(simplePendulum.params, p, ['L', 'm', 'g'], ['c']);
   const q = pendulumInput(p);
-  if (stringStaysTaut(q)) return [];
+  if (wrong.length > 0 || stringStaysTaut(q)) return wrong;
   return [
     q.c > 0
       ? L(
