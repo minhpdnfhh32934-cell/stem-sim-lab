@@ -13,7 +13,11 @@ import { CHARGE_TIME, CP, CapacitorEngine } from './engine';
 import {
   BOARD,
   DOTS_MAX,
+  GAP,
+  RING,
+  SIDE,
   TERMINAL,
+  TURN,
   capLayout,
   circuit3d,
   dotsOn,
@@ -53,6 +57,20 @@ describe('capacitor 3D binding', () => {
     const caps = capLayout(b);
     expect(caps.map((c) => c.x)).toEqual([...caps.map((c) => c.x)].sort((x, y) => x - y));
     expect(caps.map((c) => c.side)).toEqual([...caps.map((c) => c.side)].sort((x, y) => x - y));
+  });
+});
+
+describe('the enlarged plates', () => {
+  it('always show an open gap between them, inside their ring', () => {
+    const turn = Math.abs(TURN);
+    // Seen from the front: how wide the larger plate looks, and how far apart the two stand.
+    const [wide, apart] = [SIDE * Math.sin(turn), GAP * Math.cos(turn)];
+    expect(apart - wide).toBeGreaterThan(0.2 * apart);
+    expect(Math.hypot((apart + wide) / 2, SIDE / 2)).toBeLessThan(0.85 * RING);
+    const sides = [MODE.single, MODE.parallel].flatMap((mode) =>
+      capLayout(bankInput({ ...capacitor.defaults, mode })).map((c) => c.side),
+    );
+    expect(Math.max(...sides)).toBeCloseTo(SIDE, 12);
   });
 });
 
@@ -127,6 +145,7 @@ describe('capacitor 3D scene', () => {
       read: () => state,
     });
     expect(scene.state().dots).toEqual([0, 0, 0]);
+    expect(scene.state().lines).toBe(0);
     // The supply's display has the present voltage, as in 2D: 0 V on empty plates, then U; every
     // voltmeter shows its own capacitor's.
     const names = () => tags.map((t) => t.element.textContent);
@@ -136,6 +155,8 @@ describe('capacitor 3D scene', () => {
     state = charged(p);
     scene.tick?.(1 / 60);
     expect(scene.state().dots).toEqual([18, 27, 36]);
+    // One field line for 9 signs: 2, 3 and 4 of them, as the charges.
+    expect(scene.state().lines).toBe(2 + 3 + 4);
     expect(scene.state().source).toBe(String(bank.U));
     expect(scene.state().meters).toEqual([bank.U, bank.U, bank.U]);
     expect(names()).toContain(`U2 = ${String(bank.U)}`);

@@ -30,9 +30,15 @@ export const TERMINAL = 0.1;
 /** From a right terminal to the wire that goes down past the meter, and from C₁ to the input (m). */
 const DROP = 0.02;
 const INPUT = 0.055;
-/** Side of the largest enlarged plate and the gap between two plates (m, illustration). */
-const SIDE = 0.15;
-export const GAP = 0.1;
+/**
+ * Side of the largest enlarged plate, the gap between two plates (m, illustration) and how far they
+ * are turned (rad), so that one sees both, side by side: the gap always stays open to the eye.
+ */
+export const SIDE = 0.108;
+export const GAP = 0.112;
+export const TURN = -0.62;
+/** Radius of the ring round the enlarged plates (m). */
+export const RING = 0.112;
 
 export interface Cap3D {
   C: number;
@@ -122,6 +128,14 @@ export function dotsOn(b: Bank, state: Float64Array | null): number[] {
   const qMax = largestCharge(b);
   return b.caps.map((C, i) => dotsFor(C, state?.[CP.U1 + i] ?? 0, qMax));
 }
+
+/** Signs that one drawn field line stands for: lines grow with the charge like the signs. */
+export const DOTS_PER_LINE = 9;
+export const LINES_MAX = DOTS_MAX / DOTS_PER_LINE;
+
+/** Height of field line j above the middle of plates of side `side`: the first ones in the middle. */
+export const lineHeight = (j: number, side: number) =>
+  (j % 2 ? -1 : 1) * (j < 2 ? 0.13 : 0.39) * side;
 
 /** Side of one cell of the 6 × 6 grid the signs of a plate stand on. */
 export const cell = (side: number) => (side * 0.88) / 6;

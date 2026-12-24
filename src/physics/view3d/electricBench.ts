@@ -356,7 +356,19 @@ const DIAL = { w: 0.138, h: 0.093, y: 0.112, pivot: 0.073, needle: 0.07 } as con
 export const pointerAngle = (v: number, full: number) =>
   SWING * (1 - 2 * Math.min(1.04, Math.max(-0.04, v / full)));
 
-/** The printed dial: a mark for every tenth of a division, numbers on the divisions, the unit. */
+/**
+ * How a dial of range `full` is divided: long marks, short ones between two of them, and every
+ * how many long marks a number stands. Numbers of three digits and more need the room of three.
+ */
+export function dialMarks(full: number, text: (v: number) => string) {
+  const two = full.toExponential().startsWith('2');
+  const parts = two ? 4 : 5;
+  const wide = text((full * (parts - 1)) / parts).replace(/\D/g, '').length > 2;
+  if (!wide) return { parts, small: 5, every: 1 };
+  return two ? { parts, small: 5, every: 2 } : { parts: 10, small: 2, every: 5 };
+}
+
+/** The printed dial: marks, numbers and, clear of the pointer's way, the unit. */
 function dial(kit: SceneKit, unit: string, full: number, locale: Locale): THREE.Material {
   return kit.shared(`dial|${unit}|${String(full)}`, () => {
     const [W, H] = [686, 462];
@@ -369,8 +381,9 @@ function dial(kit: SceneKit, unit: string, full: number, locale: Locale): THREE.
       const cx = W / 2;
       const cy = H / 2 + (DIAL.y - DIAL.pivot) * px;
       const R = DIAL.needle * px * 0.94;
-      const first = Number(full.toExponential()[0]);
-      const parts = first === 2 ? 4 : 5;
+      const number = (v: number) => formatNumber(locale, Number(v.toPrecision(6)));
+      const { parts, small, every } = dialMarks(full, number);
+      const marks = parts * small;
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.arc(cx, cy, R, -Math.PI / 2 - SWING, -Math.PI / 2 + SWING);
@@ -378,24 +391,20 @@ function dial(kit: SceneKit, unit: string, full: number, locale: Locale): THREE.
       ctx.font = '600 52px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      for (let i = 0; i <= parts * 5; i++) {
-        const a = SWING * (1 - (2 * i) / (parts * 5));
+      for (let i = 0; i <= marks; i++) {
+        const a = SWING * (1 - (2 * i) / marks);
         const [s, c] = [-Math.sin(a), -Math.cos(a)];
-        const major = i % 5 === 0;
+        const major = i % small === 0;
         ctx.lineWidth = major ? 7 : 3;
         ctx.beginPath();
         ctx.moveTo(cx + s * R, cy + c * R);
         ctx.lineTo(cx + s * (R + (major ? 26 : 15)), cy + c * (R + (major ? 26 : 15)));
         ctx.stroke();
-        if (major)
-          ctx.fillText(
-            formatNumber(locale, Number(((full * i) / (parts * 5)).toPrecision(6))),
-            cx + s * (R - 40),
-            cy + c * (R - 40),
-          );
+        if (i % (small * every) === 0)
+          ctx.fillText(number((full * i) / marks), cx + s * (R - 40), cy + c * (R - 40));
       }
       ctx.font = '800 92px Inter, sans-serif';
-      ctx.fillText(unit, cx, cy - R * 0.42);
+      ctx.fillText(unit, W * 0.15, H * 0.83);
     }
     const map = printed(kit, ctx);
     return new THREE.MeshStandardMaterial({

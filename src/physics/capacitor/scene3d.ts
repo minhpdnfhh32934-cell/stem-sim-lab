@@ -2,8 +2,8 @@
  * The 3D scene of "Tụ điện" (three.js, on the 3D scene kit; metres): a circuit board standing on
  * the bench, wired as `circuit3d` says to a supply whose display reads the source's present
  * voltage. Each column has the real component, its voltmeter (the pointer at the engine's Uᵢ) and,
- * enlarged above, its two plates with the charge on them as + and − signs (two instanced meshes),
- * recounted by `setTime` / `tick` without building anything.
+ * enlarged above, its two plates with the charge on them as + and − signs and the field lines
+ * between them (three instanced meshes), recounted by `setTime` / `tick` without building anything.
  */
 import * as THREE from 'three';
 import type { Locale } from '@/app/i18n/types';
@@ -26,14 +26,19 @@ import { addBench, canvasOf, printed } from '../view3d/props';
 import {
   BOARD,
   DOTS_MAX,
+  DOTS_PER_LINE,
   GAP,
+  LINES_MAX,
+  RING,
   TERMINAL,
+  TURN,
   capLayout,
   cell,
   circuit3d,
   dotSpot,
   dotsFor,
   largestCharge,
+  lineHeight,
   terminals,
   type P2,
 } from './capacitor3d';
@@ -44,11 +49,8 @@ import { parts, type Bank } from './model';
 export const CAPACITOR_VIEW: Vec3 = [-0.1, 0, 1];
 
 const BENCH = 0.75;
-/** The enlarged plates are turned so that one sees both, side by side and not edge on (rad). */
-const TURN = -0.7;
-/** Middle of the enlarged plates before the board, and radius of the ring round them (m). */
+/** Middle of the enlarged plates before the board (m). */
 const ZOOM_Z = 0.105;
-const RING = 0.108;
 
 export interface CapacitorTexts {
   /** "C₁ = 2 µF" */
@@ -62,7 +64,7 @@ export interface CapacitorTexts {
 }
 
 export interface CapacitorScene extends Bio3DScene {
-  state(): { dots: number[]; source: string; meters: number[] };
+  state(): { dots: number[]; lines: number; source: string; meters: number[] };
 }
 
 /** The sleeve of a capacitor with its print facing the viewer (the axis lies along x). */
@@ -291,11 +293,14 @@ export function buildCapacitorScene(
     kit
       .label(texts.names[i] ?? '', [x, BENCH + BOARD.zoom + RING + 0.004, 0.02], 'strong')
       .center.set(0.5, 0.75);
+    // Under its meter. Three of them side by side are wider than their meters on a small stage: the
+    // middle one stands a line lower, always, so that no name has to jump out of another's way.
     const reading = kit.label(
       texts.meter(i, 0),
-      [x, BENCH + BOARD.meter + 0.03, METER.d + 0.02],
+      [x, BENCH + BOARD.meter + 0.012, METER.d + 0.02],
       'plain',
     );
+    reading.center.set(0.5, caps.length === 3 && i === 1 ? -0.6 : 0.5);
     return { ...meter, tag: reading.element };
   });
   clear.done(false);
@@ -348,6 +353,31 @@ export function buildCapacitorScene(
       });
     });
   });
+  // Field lines from the + plate to the − plate, their heads in the open gap.
+  const arrow = () => {
+    const [r, long] = [0.0013, GAP - 0.006];
+    const parts = [
+      new THREE.CylinderGeometry(r, r, long, 8),
+      new THREE.ConeGeometry(0.0046, 0.014, 12).translate(0, 0.007, 0),
+    ];
+    const g = mergeGeometries(parts).rotateZ(-Math.PI / 2);
+    for (const p of parts) p.dispose();
+    return g;
+  };
+  const field = kit.instanced(
+    kit.shared('cap-arrow', arrow),
+    kit.solid(kit.color('--chart-5'), { roughness: 0.4 }),
+    LINES_MAX * caps.length,
+    top,
+  );
+  field.name = 'cap-field';
+  const lineSpots = caps.map(({ x, side }) =>
+    Array.from({ length: LINES_MAX }, (_, j) =>
+      new THREE.Matrix4()
+        .makeRotationY(turnAt(x))
+        .setPosition(zoomX(x), BOARD.zoom + lineHeight(j, side), ZOOM_Z),
+    ),
+  );
   const qMax = largestCharge(bank);
   const dots = caps.map(() => 0);
   // Every frame while charging: nothing allocated but the readings.
@@ -355,6 +385,7 @@ export function buildCapacitorScene(
     const s = o.read();
     supply.show(texts.source(s));
     let k = 0;
+    let lines = 0;
     caps.forEach((c, i) => {
       const U = s?.[CP.U1 + i] ?? 0;
       const meter = meters[i];
@@ -374,7 +405,13 @@ export function buildCapacitorScene(
         });
         k++;
       }
+      for (let j = 0; j < Math.floor(n / DOTS_PER_LINE); j++) {
+        const spot = lineSpots[i]?.[j];
+        if (spot) field.setMatrixAt(lines++, spot);
+      }
     });
+    field.count = lines;
+    field.instanceMatrix.needsUpdate = true;
     for (const mesh of signs) {
       mesh.count = k;
       mesh.instanceMatrix.needsUpdate = true;
@@ -400,6 +437,7 @@ export function buildCapacitorScene(
     tick: update,
     state: () => ({
       dots: [...dots],
+      lines: field.count,
       source: supply.text(),
       meters: meters.map((m) => m.reading()),
     }),
