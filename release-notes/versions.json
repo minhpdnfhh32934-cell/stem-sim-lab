@@ -181,6 +181,169 @@
   ],
   "versions": [
     {
+      "version": "0.13.0",
+      "status": "in-review",
+      "statusNote": "Bản máy tính, chuẩn bị theo yêu cầu của người dùng ngày 24/12/2026 (\"Hoàn thiện toàn bộ và đóng góp bản chính thức\"). Chưa gộp vào main và chưa có GitHub Release khi viết dòng này. Phần lõi đổi (src-tauri/src: cửa sổ thu nhỏ thì ngủ, dừng Qwen khi mở SimLab 3D, máy chủ phòng của SimLab 3D; tao 0.37.2), nên phần web và phần lõi cùng lên 0.13.0. Bản Android không thuộc bản này (người dùng 24/12/2026: hoàn thiện bản máy tính trước). Các bài Hóa học và Sinh học tự chuyển động (chặng 4–6 của #495) và phần còn lại của #477 chưa có trong bản này.",
+      "channel": "none",
+      "dates": {
+        "devStart": null,
+        "firstCommit": "2026-12-10T19:40:29+07:00",
+        "lastCommit": "2026-12-24T16:40:48+07:00",
+        "merged": null,
+        "built": null,
+        "released": null,
+        "tagged": null
+      },
+      "evidence": [
+        "Bản trước: tag v0.12.5 → f97e5f14 (git ls-remote); devStart để trống vì vài nhánh của bản này có commit sớm hơn bản phát hành đó",
+        "firstCommit: 2f0c32f0 2026-12-10T19:40:29+07:00, lastCommit: 5c4cbf32 2026-12-24T16:40:48+07:00 (git log --no-merges v0.12.5..HEAD, trước commit nâng số)",
+        "Thay đổi phần lõi: git diff --stat v0.12.5 HEAD -- src-tauri: src/ai/builtin/mod.rs, src/lib.rs, src/rooms/hub.rs, src/rooms/protocol.rs, Cargo.lock (tao 0.37.1 → 0.37.2, RUSTSEC-2026-0717)",
+        "Mô phỏng mới: 21 mục của SUB_SIMS trong src/physics/registry.ts; thanh thời gian chung: các tệp clock.ts dùng storeClock",
+        "Kiểm lại toàn bộ: 163 chủ đề, #495 và docs/DATA_REVIEW.md mục AUD-*"
+      ],
+      "tests": [
+        "Nhánh gộp, máy A 24/12/2026: Vitest 8266 đạt, 1 lỗi do thư mục thử mượn chung gói cài đặt (tests/gestures/devServer.test.ts); E2E Playwright thường 417 đạt và 4 bài hỏng khi máy ngủ giữa lượt, chạy lại 3 lần đều đạt; 3D: 28 đạt và 1 bài hỏng cùng lý do, chạy lại 3 lần đều đạt",
+        "Thử phá 163 chủ đề qua ba lượt cửa sổ (thường, nhỏ, nhỏ với 3D): 9928 thao tác, không chủ đề nào hỏng"
+      ],
+      "refs": {
+        "tag": null,
+        "tagSha": null,
+        "releaseUrl": null,
+        "prs": [474, 478, 480, 482, 483, 484, 485, 486, 489, 490, 491, 493, 494, 496, 497],
+        "commits": ["2f0c32f0", "5c4cbf32"],
+        "branches": ["release/0.13.0"]
+      },
+      "publicNotes": {
+        "summary": {
+          "vi": "Bản 0.13.0 cho máy tính: 21 mô phỏng Vật lí mới lấy từ đời thật, thêm các bài tự chuyển động trên thanh thời gian, điều khiển bằng tay trước camera, SimLab 3D tập trung vào phòng Vật lí với hình ảnh mới, ứng dụng nhẹ hơn, và hàng trăm chỗ sai hoặc khó đọc trong các bài đã được sửa.",
+          "en": "Version 0.13.0 for computers: 21 new Physics simulations taken from real life, more lessons that move along the time bar, control by hand in front of the camera, SimLab 3D focused on its Physics room with a new look, a lighter app, and hundreds of wrong or hard-to-read places in the lessons fixed."
+        },
+        "added": [
+          {
+            "vi": "Vật lí 10 có thêm 21 mô phỏng, xếp thành hàng ngay trên hình của bài: robot đi rồi quay lại, robot xuất phát sau, hai lực kế, xe đẩy sau khi buông tay, tời kéo xe chở hàng, thùng hàng trên xe ben, đẩy túi đậu vào vạch, bệ phóng xe đồ chơi, đo g bằng cổng quang, thước rơi đo phản xạ, vật rơi qua vạch, hai vật rơi, drone thả hàng, bi lăn khỏi mép bàn, ném tạ, ném bóng rổ có và không có sức cản, bóng nổi lên trong nước, diều, kéo hàng lên dốc bằng tời và hai xe trên đệm khí.",
+            "en": "Grade 10 Physics has 21 more simulations, in a row right above the lesson's picture: a robot that goes and comes back, a robot that starts late, two force meters, a cart coasting after the push, a winch pulling a loaded cart, a crate on a tipper bed, a bean bag slid to a line, a toy launcher, measuring g with light gates, the falling ruler that measures reaction time, a body falling past a marker, two falling bodies, a drone dropping a parcel, a marble rolling off a table, shot put, a basketball shot with and without air drag, a ball rising in water, a kite, hauling a crate up a ramp and two gliders on an air track.",
+            "area": "ui"
+          },
+          {
+            "vi": "Nhiều bài tự chuyển động trên cùng một thanh thời gian có nút chạy, dừng, tua và chọn tốc độ: phóng xạ, phản ứng hạt nhân, cảm ứng điện từ, lực từ, sóng điện từ, chuỗi Fourier, khí lí tưởng, nhiệt và sự chuyển thể, vi sinh vật. Bài mở ra thì chạy một lần; nếu bạn chọn giảm chuyển động thì bài mở ra đứng yên.",
+            "en": "More lessons move by themselves on one shared time bar with play, pause, scrubbing and speed: radioactivity, nuclear reactions, electromagnetic induction, magnetic force, electromagnetic waves, Fourier series, the ideal gas, heat and changes of state, microbes. A lesson plays once when it opens; if you chose reduced motion, it opens at rest.",
+            "area": "ui"
+          },
+          {
+            "vi": "Điều khiển bằng tay trước camera (Windows): nắm tay lại để cầm và kéo vật trong các bài Vật lí có vật kéo được, dùng được cả hai tay; SimLab 3D cũng đi lại được bằng cử chỉ. Camera chỉ bật khi bạn bấm nút; hình ảnh được đọc ngay trên máy, không gửi đi và không lưu lại.",
+            "en": "Control by hand in front of the camera (Windows): close your fist to hold and drag things in the Physics lessons that have something to drag, with both hands if you like; SimLab 3D can be walked through with hand signs too. The camera turns on only when you press the button; pictures are read on your computer, never sent and never stored.",
+            "area": "ui"
+          },
+          {
+            "vi": "Khi mô phỏng chạy xong, SimLab hiện kết quả trong một dòng, kèm nút \"Vì sao?\" để xem lời giải thích.",
+            "en": "When a simulation ends, SimLab shows its result in one line, with a \"Why?\" button for the explanation.",
+            "area": "ui"
+          },
+          {
+            "vi": "Bài tập tự làm trong phần Thử thách của bài Vật lí: gõ đáp số, SimLab tự chấm bằng chính phép tính của bài, không cần AI.",
+            "en": "Practice problems in the Challenges part of Physics lessons: type your answer and SimLab checks it with the lesson's own calculation, no AI needed.",
+            "area": "ui"
+          }
+        ],
+        "improved": [
+          {
+            "vi": "Hình 3D của các bài chuyển động đặt trong nơi chốn thật (sân cỏ, sân bóng rổ, xưởng) bằng ảnh chụp 360°, với vật dụng giống thật và bóng đổ mềm.",
+            "en": "The 3D pictures of the motion lessons stand in real places (a field, a basketball court, a workshop) made from 360° photos, with realistic objects and soft shadows.",
+            "area": "ui"
+          },
+          {
+            "vi": "SimLab 3D: phòng Vật lí có thí nghiệm mới, phòng mẫu Động học có hình ảnh mới và biển tên kệ đọc được từ cửa.",
+            "en": "SimLab 3D: the Physics room has new experiments, the Kinematics pilot room has a new look, and shelf signs can be read from the door.",
+            "area": "ui"
+          },
+          {
+            "vi": "Khi một phần của bài gặp lỗi, chỉ phần đó báo lỗi và có nút \"Thử lại\"; phần còn lại của SimLab vẫn dùng bình thường.",
+            "en": "When one part of a lesson fails, only that part says so, with a \"Try again\" button; the rest of SimLab keeps working.",
+            "area": "ui"
+          }
+        ],
+        "fixed": [
+          {
+            "vi": "Đã kiểm lại cả 163 chủ đề của ba môn và sửa hàng trăm chỗ: nhãn đè nhau hoặc bị cắt, hình tràn khung, đồ thị thiếu đơn vị, câu chữ và số liệu hiển thị chưa đúng, nút bấm không phản hồi.",
+            "en": "All 163 topics of the three subjects were checked again and hundreds of places fixed: labels over each other or cut off, pictures out of their frame, graphs without units, wrong wording and displayed values, buttons that did not respond.",
+            "area": "ui"
+          },
+          {
+            "vi": "Dừng, tua lại rồi chạy tiếp một bài Vật lí không còn làm hình và số lệch nhau.",
+            "en": "Pausing, scrubbing back and playing a Physics lesson again no longer lets the picture and the numbers drift apart.",
+            "area": "ui"
+          }
+        ],
+        "security": [
+          {
+            "vi": "Tăng cường quyền riêng tư: giọng đọc \"Tự động\" ưu tiên giọng đọc ngay trên máy; camera chụp đề tự tắt khi cửa sổ bị ẩn hoặc thu nhỏ; câu hỏi không được trả lời thì không gửi đi tra cứu. Cập nhật một thư viện có cảnh báo bảo mật.",
+            "en": "Better privacy: the \"Automatic\" voice prefers a voice on your computer; the camera for photographing problems turns off when the window is hidden or minimised; a question that gets no answer is not sent for a lookup. One library with a security notice was updated.",
+            "area": "security"
+          }
+        ],
+        "performance": [
+          {
+            "vi": "Nhẹ hơn: bài 3D đầu tiên mở ra không còn đứng hình, SimLab ngừng vẽ khi cửa sổ thu nhỏ, Cài đặt và khung trò chuyện chỉ tải khi bạn mở, hình vẽ không quá 60 khung mỗi giây.",
+            "en": "Lighter: the first 3D lesson opens without a freeze, SimLab stops drawing while its window is minimised, Settings and the chat load only when you open them, and pictures are drawn at most 60 times a second.",
+            "area": "performance"
+          },
+          {
+            "vi": "Gemma tự rời bộ nhớ card đồ họa sau 5 phút không dùng (đổi được trong Cài đặt).",
+            "en": "Gemma leaves the graphics card's memory after 5 minutes without use (you can change this in Settings).",
+            "area": "gemma"
+          }
+        ],
+        "changed": [
+          {
+            "vi": "SimLab 3D hiện chỉ mở phòng Vật lí. Phòng Hóa học và Sinh học tạm đóng; những gì bạn đã làm ở đó vẫn được giữ trong tệp lưu.",
+            "en": "SimLab 3D now opens only its Physics room. The Chemistry and Biology rooms are closed for now; what you did there is kept in your saved game.",
+            "area": "ui"
+          }
+        ],
+        "deprecated": [],
+        "knownIssues": [
+          {
+            "vi": "Phần lớn bài Hóa học và Sinh học chưa chuyển sang thanh thời gian chung; các bài đó vẫn chạy như trước.",
+            "en": "Most Chemistry and Biology lessons are not on the shared time bar yet; they work as before.",
+            "area": "ui"
+          },
+          {
+            "vi": "Nội dung khoa học ghi \"Đang chờ giáo viên duyệt\" vẫn đang chờ giáo viên xem lại.",
+            "en": "Science content marked \"Awaiting teacher review\" is still waiting for a teacher to read it.",
+            "area": "ui"
+          }
+        ]
+      },
+      "notesReady": false,
+      "learnerHighlights": [
+        {
+          "vi": "21 mô phỏng Vật lí 10 mới từ đời thật: ném bóng rổ, ném tạ, drone thả hàng, thước rơi, diều…",
+          "en": "21 new grade 10 Physics simulations from real life: basketball, shot put, a drone drop, the falling ruler, a kite…",
+          "area": "ui"
+        },
+        {
+          "vi": "Thêm nhiều bài tự chuyển động, với thanh thời gian để chạy, dừng và tua.",
+          "en": "More lessons move by themselves, with a time bar to play, pause and scrub.",
+          "area": "ui"
+        },
+        {
+          "vi": "Dùng bàn tay trước camera để cầm vật trong bài Vật lí và đi lại trong SimLab 3D.",
+          "en": "Use your hand in front of the camera to hold things in Physics lessons and walk in SimLab 3D.",
+          "area": "ui"
+        },
+        {
+          "vi": "Đã kiểm lại cả 163 chủ đề và sửa hàng trăm chỗ sai hoặc khó đọc.",
+          "en": "All 163 topics checked again, with hundreds of wrong or hard-to-read places fixed.",
+          "area": "ui"
+        },
+        {
+          "vi": "Nhẹ hơn: mở bài 3D không đứng hình, thu nhỏ cửa sổ thì ngừng vẽ.",
+          "en": "Lighter: 3D lessons open without a freeze, and nothing is drawn while the window is minimised.",
+          "area": "performance"
+        }
+      ]
+    },
+    {
       "version": "0.12.5",
       "status": "in-review",
       "statusNote": "Bản Android: APK arm64 0.12.5 (versionCode 12005) dựng từ nhánh release/0.12.5, ký bằng khóa của người dùng, để tải lên APKPure theo yêu cầu của người dùng ngày 10/12/2026 (\"cố gắng đóng gói nhanh nhất có thể rồi up lên apkpure\"); sau khi tải lên, APKPure duyệt bằng tay. Chưa có GitHub Release hay bản Microsoft Store cho 0.12.5 khi viết dòng này. Phần lõi đổi (tauri-plugin-fs chỉ cho Android, serde 1.0.230), nên phần web và phần lõi cùng lên 0.12.5. Đợt 2 của #402 (SimLab 3D trên điện thoại, thao tác chạm) không có trong bản này.",

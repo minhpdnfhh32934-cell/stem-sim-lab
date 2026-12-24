@@ -1,7 +1,7 @@
 {
   "name": "stem-sim-lab",
   "private": true,
-  "version": "0.12.5",
+  "version": "0.13.0",
   "description": "SimLab — offline desktop simulator for Physics, Chemistry and Biology (Tauri + React)",
   "type": "module",
   "engines": {
