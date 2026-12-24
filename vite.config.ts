@@ -11,6 +11,10 @@ const isDebugBuild = Boolean(process.env.TAURI_ENV_DEBUG);
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
   version: string;
 };
+/** Oldest desktop part this web part runs on: what web-bundle.mjs signs as `minNative`. */
+const { version: minNative } = JSON.parse(
+  readFileSync(new URL('./src-tauri/tauri.conf.json', import.meta.url), 'utf8'),
+) as { version: string };
 
 export default defineConfig({
   plugins: [
@@ -42,7 +46,10 @@ export default defineConfig({
       },
     },
   ],
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __MIN_NATIVE__: JSON.stringify(minNative),
+  },
   resolve: {
     // ONNX Runtime's own switch: the build without its loader inlined. The app always points
     // ONNX Runtime at public/ort/ (ortPaths()), so the inlined loader was never used, and it made
