@@ -2,6 +2,7 @@
 import { useMemo } from 'react';
 import { L } from '../common';
 import {
+  apparent,
   rate,
   substrateAt,
   substrateNumeric,
@@ -29,8 +30,9 @@ export const paramsOf = (
 });
 export const noInhibitor = (st: EnzymeState) => ({ ...paramsOf(st), kind: 'none' as const });
 
-/** Highest [S] of the rate plot (and of the 3D view's [S] slider). */
-export const sTopOf = (st: Pick<EnzymeState, 'km'>) => Math.max(10 * st.km, 20);
+/** Highest [S] of the rate plot (and of the 3D view's [S] slider): the apparent Km is inside it. */
+export const sTopOf = (st: Parameters<typeof paramsOf>[0]) =>
+  Math.max(10 * st.km, 20, 2.5 * apparent(paramsOf(st)).km);
 
 export function useEnzymeData() {
   const st = useEnzyme();

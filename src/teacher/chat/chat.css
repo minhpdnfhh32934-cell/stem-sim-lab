@@ -255,6 +255,23 @@
   background: none;
   white-space: pre;
 }
+.msg-table {
+  overflow-x: auto;
+  margin: 0 0 8px;
+}
+.msg-table table {
+  border-collapse: collapse;
+}
+.msg-table th,
+.msg-table td {
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.msg-table th {
+  background: var(--bg-sunken);
+}
 .msg-math {
   overflow-x: auto;
   overflow-wrap: normal;

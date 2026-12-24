@@ -3,10 +3,15 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The desktop backend's `open_text_file` (src-tauri/src/files.rs) is replaced by a fake.
-const opened = vi.hoisted(() => ({ file: null as { name: string; text: string } | null }));
+const opened = vi.hoisted(() => ({
+  file: null as { name: string; text: string } | null,
+  error: null as string | null,
+}));
 vi.mock('@tauri-apps/api/core', () => ({
   isTauri: () => true,
-  invoke: vi.fn(() => Promise.resolve(opened.file)),
+  // Rust answers an error as a plain string.
+  // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+  invoke: vi.fn(() => (opened.error ? Promise.reject(opened.error) : Promise.resolve(opened.file))),
 }));
 
 const { KnowledgeSettings } = await import('./KnowledgeSettings');
@@ -18,7 +23,10 @@ const tr = (key: Parameters<typeof translate>[1]) =>
   translate(useSettingsStore.getState().locale, key);
 
 describe('KnowledgeSettings, native Open dialog', () => {
-  beforeEach(() => useChatStore.setState({ documents: [] }));
+  beforeEach(() => {
+    opened.error = null;
+    useChatStore.setState({ documents: [] });
+  });
 
   async function pick(file: { name: string; text: string }) {
     opened.file = file;
@@ -38,6 +46,37 @@ describe('KnowledgeSettings, native Open dialog', () => {
     await pick({ name: 'bai.pdf', text: 'x' });
     expect(await screen.findByRole('alert')).toHaveTextContent(tr('chatSettings.supportedFiles'));
     expect(useChatStore.getState().documents).toEqual([]);
+  });
+
+  it('says how to save a file it cannot read as text, not the raw error', async () => {
+    opened.error = 'not utf-8';
+    await pick({ name: 'notes.txt', text: '' });
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Bạn mở tệp, lưu lại với mã UTF-8 rồi thêm lần nữa nhé.');
+    expect(alert).not.toHaveTextContent('not utf-8');
+    expect(useChatStore.getState().documents).toEqual([]);
+  });
+
+  it('refuses a 21st file and says why; a file with a name already there replaces it', async () => {
+    const documents = Array.from({ length: 20 }, (_, i) => ({
+      id: String(i),
+      name: `note-${String(i)}.txt`,
+      text: 'cũ',
+      addedAt: 0,
+    }));
+    useChatStore.setState({ documents });
+    await pick({ name: 'note-20.txt', text: 'mới' });
+    expect(await screen.findByRole('alert')).toHaveTextContent(tr('chatSettings.tooManyFiles'));
+    expect(useChatStore.getState().documents).toEqual(documents);
+
+    opened.file = { name: 'note-0.txt', text: 'mới' };
+    await userEvent.click(screen.getByRole('button', { name: tr('chatSettings.addFile') }));
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+    const docs = useChatStore.getState().documents;
+    expect(docs).toHaveLength(20);
+    expect(docs.find((d) => d.name === 'note-0.txt')?.text).toBe('mới');
   });
 
   it('adds a file whose name Android could not tell (Rust answers with the label, #402)', async () => {

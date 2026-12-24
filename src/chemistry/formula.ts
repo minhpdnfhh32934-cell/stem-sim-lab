@@ -1,3 +1,4 @@
+import type { LocalizedText } from '@/core/data/dataset';
 import { elementBySymbol } from './data/elements';
 
 /**
@@ -14,8 +15,14 @@ export interface ParsedFormula {
   charge: number;
 }
 
+/** Why a formula could not be read; `text` is what the learner sees. */
 export class FormulaError extends Error {
   override name = 'FormulaError';
+  readonly text: LocalizedText;
+  constructor(text: LocalizedText) {
+    super(text.en);
+    this.text = text;
+  }
 }
 
 const SUP: Record<string, string> = {
@@ -85,14 +92,17 @@ export function canonicalFormulaText(input: string): string {
 
 export function parseFormula(input: string): ParsedFormula {
   const raw = preprocess(input);
-  if (!raw) throw new FormulaError('empty formula');
+  if (!raw) throw new FormulaError({ vi: 'chưa có công thức', en: 'empty formula' });
   if (/^e-?$/.test(raw) || raw === 'e^-') return { counts: new Map(), charge: -1 };
   const { body, charge } = splitCharge(raw);
   const clean = body.replace(/[=≡–—#]/g, '');
   const parts = clean.split(/[·*.•]/);
   // A hydrate separator needs a formula on both sides: ".5O2" is a typo or a decimal number.
   if (parts.length > 1 && parts.some((part) => !/[A-Za-z]/.test(part)))
-    throw new FormulaError(`misplaced "·" or "." in "${input}"`);
+    throw new FormulaError({
+      vi: `dấu “·” hoặc “.” đặt sai chỗ trong “${input}”`,
+      en: `misplaced "·" or "." in "${input}"`,
+    });
   const total = new Map<string, number>();
   for (const part of parts) {
     const pm = /^(\d*)(.*)$/.exec(part);
@@ -100,12 +110,21 @@ export function parseFormula(input: string): ParsedFormula {
     const counts = parseGroup(pm?.[2] ?? '', input);
     for (const [el, n] of counts) total.set(el, (total.get(el) ?? 0) + n * mult);
   }
-  if (total.size === 0) throw new FormulaError(`no elements in "${input}"`);
+  if (total.size === 0)
+    throw new FormulaError({
+      vi: `không thấy nguyên tố nào trong “${input}”`,
+      en: `no elements in "${input}"`,
+    });
   return { counts: total, charge };
 }
 
 function parseGroup(s: string, original: string): Map<string, number> {
   let i = 0;
+  const unbalanced = () =>
+    new FormulaError({
+      vi: `ngoặc chưa khớp trong “${original}”`,
+      en: `unbalanced brackets in "${original}"`,
+    });
   const readCount = () => {
     const m = /^\d+/.exec(s.slice(i));
     if (!m) return 1;
@@ -124,22 +143,36 @@ function parseGroup(s: string, original: string): Map<string, number> {
         continue;
       }
       if (ch === ')' || ch === ']') {
-        if (ch !== close) throw new FormulaError(`unbalanced brackets in "${original}"`);
+        if (ch !== close) throw unbalanced();
         i++;
         return counts;
       }
       const m = /^[A-Z][a-z]?/.exec(s.slice(i));
-      if (!m) throw new FormulaError(`unexpected "${ch}" in "${original}"`);
+      if (!m)
+        throw new FormulaError(
+          ch === '+'
+            ? {
+                vi: `hãy đặt dấu cách hai bên dấu “+” giữa các chất (“${original}”)`,
+                en: `put a space on both sides of "+" between species ("${original}")`,
+              }
+            : {
+                vi: `mình không hiểu “${ch}” trong “${original}”`,
+                en: `unexpected "${ch}" in "${original}"`,
+              },
+        );
       let sym = m[0];
       // Prefer a valid two-letter symbol, else fall back to one letter ("Co" vs "CO").
       if (sym.length === 2 && !elementBySymbol(sym)) sym = sym.slice(0, 1);
       if (!elementBySymbol(sym))
-        throw new FormulaError(`unknown element "${sym}" in "${original}"`);
+        throw new FormulaError({
+          vi: `không có nguyên tố “${sym}” (trong “${original}”)`,
+          en: `unknown element "${sym}" in "${original}"`,
+        });
       i += sym.length;
       const k = readCount();
       counts.set(sym, (counts.get(sym) ?? 0) + k);
     }
-    if (close) throw new FormulaError(`unbalanced brackets in "${original}"`);
+    if (close) throw unbalanced();
     return counts;
   };
   return parse(null);
@@ -157,6 +190,31 @@ export function formatFormula(input: string): string {
       ? ''
       : String(Math.abs(charge)).replace(/\d/g, (x) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(x)] ?? x);
   return `${sub}${mag}${charge > 0 ? '⁺' : '⁻'}`;
+}
+
+/**
+ * "Fe2+", "SO42-", "[Fe(CN)6]4-": a charge typed without "^", which `parseFormula` reads as a
+ * count. The same species with its charge marked ("Fe^2+"), or null when nothing suggests an ion
+ * of charge 2 or more ("NH4+", "NO3-").
+ */
+export function ionSuggestion(text: string): string | null {
+  if (/[\^{]/.test(text)) return null;
+  const m = /^(.*?)([1-9])([+-])$/.exec(text.trim());
+  const body = m?.[1] ?? '';
+  return /^[A-Z][a-z]?$|[\d₀-₉\])]$/.test(body) ? `${body}^${m?.[2] ?? ''}${m?.[3] ?? ''}` : null;
+}
+
+/** How such species were read and how to write the ions; null when there is none. */
+export function ionHint(texts: string[]): LocalizedText | null {
+  const typed = [...new Set(texts)].filter((s) => ionSuggestion(s) !== null);
+  if (typed.length === 0) return null;
+  const ions = typed.map((s) => ionSuggestion(s) ?? s);
+  const read = typed.map(formatFormula).join(', ');
+  const meant = ions.map(formatFormula).join(', ');
+  return {
+    vi: `Mình đọc ${typed.join(', ')} là ${read}. Nếu là ion ${meant}, hãy viết ${ions.join(', ')}.`,
+    en: `I read ${typed.join(', ')} as ${read}. If you mean ${meant}, write ${ions.join(', ')}.`,
+  };
 }
 
 /**

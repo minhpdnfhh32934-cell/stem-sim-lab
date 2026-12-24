@@ -18,6 +18,7 @@ export function SliderField({
   max,
   step,
   unit,
+  integer,
   onChange,
 }: {
   label: string;
@@ -27,6 +28,8 @@ export function SliderField({
   step: number;
   /** Shown after the number box and read with it. */
   unit?: string | undefined;
+  /** A count of whole things (see `NumberField`). */
+  integer?: boolean | undefined;
   onChange: (v: number) => void;
 }) {
   const t = useT();
@@ -77,6 +80,7 @@ export function SliderField({
             step={step}
             min={min}
             max={max}
+            integer={integer}
             onChange={set}
           />
           {unit && (

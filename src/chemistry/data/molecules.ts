@@ -8,6 +8,7 @@ import {
   type Source,
 } from '@/core/data/dataset';
 import { normalizeForSearch } from '@/app/catalog';
+import { canonicalFormulaText } from '../formula';
 import { GROUPS } from '../molecule/groups';
 import { elementBySymbol } from './elements';
 
@@ -412,16 +413,25 @@ function toSup(s: string): string {
     .join('');
 }
 
+/** A formula as text without bond marks or spaces: "CH2=CH–CH3" and "CH2=CHCH3" are the same. */
+const formulaKey = (s: string) =>
+  canonicalFormulaText(s)
+    .replace(/[\s=≡–-]/g, '')
+    .toLowerCase();
+
 /** Search by Vietnamese/English name, alias, formula (with or without subscripts) or SMILES. */
 export function findMolecules(query: string): Molecule[] {
   const q = normalizeForSearch(query.replace(/[₀-₉]/g, (c) => String('₀₁₂₃₄₅₆₇₈₉'.indexOf(c))));
   if (!q) return [...MOLECULES];
+  const key = formulaKey(query);
   return MOLECULES.filter(
     (m) =>
       normalizeForSearch(m.name.vi).includes(q) ||
       normalizeForSearch(m.name.en).includes(q) ||
       m.aliases.some((a) => normalizeForSearch(a).includes(q)) ||
       m.formula.toLowerCase() === q.replace(/\s/g, '') ||
+      // As the app writes it: `formula` is RDKit's Hill order (H3N), `display_formula` is NH3.
+      formulaKey(m.display_formula) === key ||
       m.smiles === query.trim(),
   );
 }

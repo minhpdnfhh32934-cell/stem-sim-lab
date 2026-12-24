@@ -650,6 +650,7 @@ export class Game {
         }
         return true;
       },
+      elsewhere: (entityId) => this.inventory.holds(entityId) || this.circuits.holds(entityId),
       doors: this.hinges,
       reach: config.player.reach,
       // Phase N7: an apparatus goes back into its store with nothing fitted on it.

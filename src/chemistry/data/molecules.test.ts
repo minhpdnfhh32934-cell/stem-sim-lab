@@ -282,6 +282,21 @@ describe('molecule library', () => {
     expect(prettyFormula('CO3-2')).toBe('CO₃²⁻');
     expect(prettyFormula('H4N+')).toBe('H₄N⁺');
   });
+
+  it('finds every molecule by the formula the app shows for it (NH3, not only H3N)', () => {
+    const missed = MOLECULES.filter((m) =>
+      [m.display_formula, prettyFormula(m.display_formula)].some(
+        (f) => !findMolecules(f).some((x) => x.id === m.id),
+      ),
+    ).map((m) => m.display_formula);
+    expect(missed).toEqual([]);
+    for (const [q, id] of [
+      ['nh3', 'nh3'],
+      ['C2H5OH', 'c2h5oh'],
+      ['CH3COOH', 'ch3cooh'],
+    ] as const)
+      expect(findMolecules(q).map((m) => m.id)).toEqual([id]);
+  });
 });
 
 describe('textbookFormula (UI-39: heading and formula row agree)', () => {

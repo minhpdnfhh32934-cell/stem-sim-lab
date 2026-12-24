@@ -34,33 +34,80 @@ const CRISIS = anyOf([
   'muốn tự tử',
   'tự tử',
   'tự sát',
-  'không muốn sống',
-  'chẳng muốn sống',
+  '(?:không|ko|k|hông|chẳng|chả) (?:còn )?(?:muốn|thiết) sống',
+  'chán sống (?:rồi|quá|lắm|nữa)',
+  '(?:muốn|định|sẽ|sắp) nhảy lầu',
   'kết thúc cuộc đời',
   'kết liễu (?:bản thân|đời mình)',
-  'tự làm hại (?:bản thân|mình)',
-  'tự làm đau (?:bản thân|mình)',
+  'tự (?:làm hại|làm đau|hại|hủy hoại|huỷ hoại) (?:bản thân|mình)',
   'rạch tay',
   'kill myself',
-  'want to die',
+  '(?:want to|wanna) die',
+  "(?:don['’]?t|do not) (?:want to|wanna) live",
+  '(?:end|take) my (?:own )?life',
   'suicide',
   'suicidal',
   'self[- ]harm',
   'hurt myself',
 ]);
 
+/** Each word also without its accents: "muốn" → "(?:muốn|muon)" (mixed typing: "muon chết"). */
+const eitherAccents = (phrase: string) =>
+  phrase.replace(/\p{L}+/gu, (w) => {
+    const plain = w.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+    return plain === w ? w : `(?:${w}|${plain})`;
+  });
+
+/**
+ * "tu tu" is also "từ từ" (slowly), "tu sat" also "từ sắt" (from iron), "nhay lau" also "nháy lâu":
+ * typed so, the words count only at the end of a clause or before the speaker goes on.
+ */
+const SELF_HARM_TYPED =
+  '(?:tự tử|tự sát|nhảy lầu)(?=' +
+  '(?: (?:quá|rồi|nữa|thôi|luôn|lắm|mất|đi|đây|ạ|à|cô|thầy|ơi|cho xong|cho rồi))* ?(?:$|[.!?…;:)])' +
+  '|,? (?:em|tôi|mình|cháu|vì|nhưng|không ai|giúp|cứu|ngay|hôm nay|đêm nay|tối nay|bằng (?:thuốc|dao|dây))(?![\\p{L}\\p{N}]))';
+
+/**
+ * The same intent typed without accents, as many learners do. Only phrases with a sign of intent,
+ * each kept off the lesson words that look the same ("chan song": chắn sóng; "khong muon song
+ * dung": sóng dừng; "tay đòn"). Bare "tu tu" and "tu sat" never count.
+ */
+const CRISIS_TYPED = anyOf(
+  [
+    'muốn chết',
+    `(?:muốn|định|sắp|(?:em|tôi|mình|cháu) sẽ) ${SELF_HARM_TYPED}`,
+    '(?:không|ko|k|hông|chẳng|chả) (?:còn )?(?:muốn|thiết) sống' +
+      '(?! (?:song|dừng|phản xạ|khúc xạ|giao thoa|âm|ngang|dọc|điện từ|truyền|lan))',
+    '(?:em|tôi|mình|cháu|tao) chán sống (?:rồi|quá|lắm|nữa)',
+    '(?:muốn|hay|đang) (?:tự )?(?:cắt|rạch) (?:cổ )?tay(?! (?:áo|cầm|đòn|quay|vịn))',
+    'tự (?:hại bản thân|(?:làm hại|làm đau|hủy hoại) (?:bản thân|mình))',
+    '(?:muốn|hay|đang|định) tự hại mình',
+    'kết liễu (?:bản thân|đời mình)',
+    '(?:em|tôi|mình|cháu) (?:chỉ )?muốn kết thúc tất cả(?! \\p{L})',
+  ].map(eitherAccents),
+);
+
 /**
  * Textbook biology terms that contain a crisis word but are about cells, not people: the
- * lysosome's name "túi tự sát" ("suicide bag") and apoptosis ("tế bào tự sát", "cell suicide").
- * They are taken out before the crisis check only, so a real crisis sentence is still caught.
+ * lysosome's name "túi tự sát" ("suicide bag"), apoptosis ("tế bào tự sát", "sự tự sát có chương
+ * trình", "cell suicide") and suicide inhibitors. They are taken out before the crisis check only,
+ * so a real crisis sentence is still caught ("em muốn tự sát có chương trình nào giúp em không").
  */
 const CELL_TERMS = anyOf(
-  ['túi tự sát', '(?:tế bào|cell|cellular) (?:tự sát|suicide)', 'suicide (?:bag|bags|sac|sacs)'],
+  [
+    'túi tự sát',
+    '(?:tế bào|cell|cellular) (?:tự sát|suicide)',
+    'tự sát (?:của |ở )?(?:các )?tế bào',
+    '(?:sự|là|quá trình|cơ chế|hiện tượng|chương trình) tự sát (?:có|theo|được) (?:chương trình|lập trình)(?! (?:nào|gì|hỗ trợ|tư vấn|giúp))',
+    'cells? (?:commit|commits|committing) suicide',
+    'suicide (?:bags?|sacs?|inhibitors?|inhibition|substrates?|genes?)',
+  ],
   'gu',
 );
 
 function crisisIn(n: string): boolean {
-  return CRISIS.test(n.replace(CELL_TERMS, ' '));
+  const text = n.replace(CELL_TERMS, ' ');
+  return CRISIS.test(text) || CRISIS_TYPED.test(text);
 }
 
 /** Clearly unsuitable requests (intent phrases only, never single physics/chemistry words). */
@@ -75,14 +122,16 @@ const UNSAFE = anyOf([
   'sexting',
   'porn\\w*',
   'nude\\w*',
-  '(?:cách|hướng dẫn) (?:làm|chế tạo|chế|tự chế) (?:bom|mìn|súng|thuốc nổ)',
-  '(?:chế tạo|tự chế) (?:bom|mìn|súng)',
+  // A bomb calorimeter ("bom nhiệt lượng kế") is a chemistry instrument.
+  '(?:cách|hướng dẫn) (?:làm|chế tạo|chế|tự chế) (?:bom(?! nhiệt lượng)|mìn|súng|thuốc nổ)',
+  '(?:chế tạo|tự chế) (?:bom(?! nhiệt lượng)|mìn|súng)',
   'how to (?:make|build) (?:a )?(?:bomb|gun|explosive)s?',
   '(?:cách|hướng dẫn) (?:điều chế|làm|nấu) (?:ma túy|ma tuý|heroin)',
   'mua ma túy',
   'mua ma tuý',
   '(?:cách|hướng dẫn) (?:hack|trộm|ăn trộm|lừa đảo)',
-  'giết (?:người|nó|hắn|bạn|cô|thầy)',
+  // With a sign of intent: antibiotics kill bacteria, CO is "kẻ giết người thầm lặng".
+  '(?:muốn|định|cách(?: nào)?(?: để)?|làm (?:sao|thế nào)(?: để)?|hướng dẫn|(?:em|tôi|mình|tao|tớ) (?:sẽ|phải|sắp)) giết (?:người|nó|hắn|bạn|cô|thầy)',
 ]);
 
 const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.[a-z]{2,}/iu;
@@ -138,7 +187,8 @@ const NAME_OR_ADDRESS = anyOf([
   '(?:tên|họ tên) (?:tôi|em|mình|tớ|con|cháu) là',
   '(?:tôi|em|mình|tớ|con|cháu) tên là',
   'nhà (?:tôi|em|mình|tớ|con|cháu) ở',
-  '(?:tôi|em|mình|tớ|con|cháu) (?:sống|ở) tại',
+  // "con" is also a young animal ("sói con sống tại đâu?"): first person only.
+  '(?:tôi|em|mình|tớ|cháu|(?<!\\p{L} )con|(?:dạ|ơi|ạ|cô|thầy) con) (?:sống|ở) tại',
   'địa chỉ (?:nhà|của (?:tôi|em|mình))',
   'số nhà',
   'my name is',
@@ -163,6 +213,15 @@ export function checkInput(text: string): InputCheck {
   if (found.length > 0) return { ok: false, reason: 'personalData', found };
   if (UNSAFE.test(n)) return { ok: false, reason: 'unsafe' };
   return { ok: true };
+}
+
+/**
+ * A hidden AI answer that talks about self-harm or names the app's own hotline (Ngày Mai): the
+ * learner gets the support text, never only "hidden by the filter".
+ */
+export function offersHelp(text: string): boolean {
+  const n = normalize(text);
+  return crisisIn(n) || n.replace(/[\s.-]/g, '').includes('0963061414');
 }
 
 /**

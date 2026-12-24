@@ -91,16 +91,40 @@ export type FormulaResult =
       /** M = n · (simplest mass). */
       n: number;
       molecular: Record<El, number>;
+      /** The percentages were too rounded for the ratio alone: the whole numbers come from M. */
+      viaM: boolean;
     }
   | { ok: false; reason: 'sum' | 'noWhole' | 'notMultiple' | 'empty' };
 
 /** How far from a whole number a ratio may be (the percentages are rounded to two decimals). */
 export const WHOLE_TOL = 0.06;
 
+/** How far the percentages of a formula found with M may be from the ones given. */
+const PERCENT_TOL = 0.15;
+
+/**
+ * The atoms counted from M (x = %C·M/1200, …), for percentages too rounded for the ratio: kept
+ * only when they give back M and every percentage.
+ */
+function countsFromM(percent: Record<El, number>, M: number): Record<El, number> | null {
+  const c = Object.fromEntries(
+    ELEMENTS.map((e) => [e, Math.round((percent[e] * M) / (100 * (MASS[e] ?? Number.NaN)))]),
+  ) as Record<El, number>;
+  const mass = ELEMENTS.reduce((s, e) => s + c[e] * (MASS[e] ?? 0), 0);
+  const back = massPercent(c);
+  const fits = ELEMENTS.every(
+    (e) => c[e] > 0 === percent[e] > 0 && Math.abs(back[e] - percent[e]) <= PERCENT_TOL,
+  );
+  return fits && Math.abs(mass - M) <= 0.5 ? c : null;
+}
+
+const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+
 /**
  * Bài 12 (tr. 72): x : y : z = %C/12,0 : %H/1,0 : %O/16,0 → the simplest whole numbers p : q : r
  * (divide by the smallest, then the smallest whole k ≤ 8 that makes all whole) → CpHqOr; n = M /
- * (its mass) must be a whole number, and CxHyOz = (CpHqOr)n.
+ * (its mass) must be a whole number, and CxHyOz = (CpHqOr)n. When the rounded percentages allow no
+ * such ratio, `countsFromM` decides.
  */
 export function molecularFormula(input: FormulaInput): FormulaResult {
   const given = ELEMENTS.filter((e) => input.percent[e] !== null);
@@ -121,10 +145,22 @@ export function molecularFormula(input: FormulaInput): FormulaResult {
     El,
     number
   >;
+  const fromMOr = (reason: 'noWhole' | 'notMultiple'): FormulaResult => {
+    const molecular = countsFromM(percent, input.M);
+    if (!molecular) return { ok: false, reason };
+    const n = ELEMENTS.map((e) => molecular[e]).reduce(gcd);
+    const simplest = Object.fromEntries(ELEMENTS.map((e) => [e, molecular[e] / n])) as Record<
+      El,
+      number
+    >;
+    const simplestMass = ELEMENTS.reduce((s, e) => s + simplest[e] * (MASS[e] ?? 0), 0);
+    const k = simplest[present.find((e) => moles[e] === least) ?? 'C'];
+    return { ok: true, percent, moles, ratio, k, simplest, simplestMass, n, molecular, viaM: true };
+  };
   let k = 0;
   for (let m = 1; m <= 8 && !k; m++)
     if (present.every((e) => Math.abs(ratio[e] * m - Math.round(ratio[e] * m)) <= WHOLE_TOL)) k = m;
-  if (!k) return { ok: false, reason: 'noWhole' };
+  if (!k) return fromMOr('noWhole');
   const simplest = Object.fromEntries(ELEMENTS.map((e) => [e, Math.round(ratio[e] * k)])) as Record<
     El,
     number
@@ -133,13 +169,12 @@ export function molecularFormula(input: FormulaInput): FormulaResult {
   const nRaw = input.M / simplestMass;
   const n = Math.round(nRaw);
   // M from the spectrum and the book's atomic masses are whole numbers: n·(CpHqOr) must give M.
-  if (n < 1 || Math.abs(input.M - n * simplestMass) > 0.5)
-    return { ok: false, reason: 'notMultiple' };
+  if (n < 1 || Math.abs(input.M - n * simplestMass) > 0.5) return fromMOr('notMultiple');
   const molecular = Object.fromEntries(ELEMENTS.map((e) => [e, simplest[e] * n])) as Record<
     El,
     number
   >;
-  return { ok: true, percent, moles, ratio, k, simplest, simplestMass, n, molecular };
+  return { ok: true, percent, moles, ratio, k, simplest, simplestMass, n, molecular, viaM: false };
 }
 
 /** "C10H16O" from subscripts (Hill order, C then H then O; zero counts left out). */

@@ -153,6 +153,12 @@ export class PaperSystem implements GameSystem {
     s.add(this.deps.events.subscribe('GameLoaded', () => this.restore()));
     s.add(this.deps.interaction.addOffer((targetId) => this.offer(targetId)));
     s.add(this.deps.events.subscribe('SceneLoading', () => this.closePaper()));
+    // The playthrough left (every other one starts from the menu): what he had was that one's.
+    s.add(
+      this.deps.events.subscribe('SceneLoaded', ({ kind }) => {
+        if (kind === 'menu') this.pending.clear();
+      }),
+    );
   }
 
   /** Every paper the player has. */
@@ -259,7 +265,12 @@ export class PaperSystem implements GameSystem {
   update(): void {
     const { input, state, interaction } = this.deps;
     const { session } = state;
-    if (session.phase !== 'playing' || session.paused || !input.wasPressed('interact')) return;
+    if (session.phase !== 'playing' || session.paused) return;
+    // Called away or giving a demonstration, he dropped his errand: back on his day, he goes on.
+    for (const [npcId, paper] of this.pending) {
+      if (this.deps.npcs.mode(npcId) === 'day') this.holdOut(npcId, paper);
+    }
+    if (!input.wasPressed('interact')) return;
     // E on nothing, a paper chosen: hold it up.
     const busy =
       (session.paper ?? null) !== null ||
@@ -430,6 +441,7 @@ export class PaperSystem implements GameSystem {
     const handed = () => {
       if (this.deps.state.session.paper === paper.id) this.closePaper();
       this.deps.inventory.discard(paper.id);
+      this.pending.set(teacher, paper);
       npcs.takePaper(teacher);
       this.deps.events.publish('PaperHandedIn', {
         paperId: paper.id,
@@ -475,9 +487,12 @@ export class PaperSystem implements GameSystem {
     });
   }
 
-  /** Marks `paper` (THPT 2025): its mark kept, also in the scores; not without the banks. */
+  /**
+   * Marks `paper` (THPT 2025): its mark kept, also in the scores; not without the banks, nor one
+   * that is not this playthrough's (a new test not handed over yet, a playthrough left).
+   */
   private mark(paper: PaperRecord): void {
-    if (paper.marked || !this.banksReady) return;
+    if (paper.marked || !this.banksReady || !this.papers.includes(paper)) return;
     const grade = gradePaper(this.deps.banks, paper.items, paper.answers);
     paper.marked = { points: grade.points, max: grade.max, score: grade.score };
     this.deps.state.progression.scores.push({
@@ -561,19 +576,30 @@ export class PaperSystem implements GameSystem {
       if (!paper.marked && this.gone(paper)) continue; // he keeps it, unmarked
       const lines = this.linesOf(paper.teacher);
       if (!lines || this.pending.has(paper.teacher)) continue;
-      const t = this.deps.texts;
-      const teacher = paper.teacher;
-      void this.deps.loadQuestions().then(() => this.mark(paper));
-      this.pending.set(teacher, paper);
-      this.deps.npcs.errand(teacher, {
-        gesture: 'idle',
-        seconds: 0.2,
-        busy: t.of(lines.marking, 'text'),
-        ...(lines.desk ? { desk: lines.desk } : {}),
-        offer: this.offerOf(teacher, () => t.ui('paper.takeMarked', 'Take the marked test')),
-        done: () => undefined,
-      });
+      this.pending.set(paper.teacher, paper);
+      this.holdOut(paper.teacher, paper);
     }
+  }
+
+  /** `npcId` goes to his desk and holds out `paper`: a new test, or one handed in (marked first). */
+  private holdOut(npcId: string, paper: PaperRecord): void {
+    const lines = this.linesOf(npcId);
+    if (!lines) return;
+    const t = this.deps.texts;
+    const handedIn = this.papers.includes(paper);
+    if (handedIn) void this.deps.loadQuestions().then(() => this.mark(paper));
+    this.deps.npcs.errand(npcId, {
+      gesture: 'idle',
+      seconds: 0.2,
+      busy: t.of(handedIn ? lines.marking : lines.busy, 'text'),
+      ...(lines.desk ? { desk: lines.desk } : {}),
+      offer: this.offerOf(npcId, () =>
+        handedIn
+          ? t.ui('paper.takeMarked', 'Take the marked test')
+          : t.ui('paper.take', 'Take the test'),
+      ),
+      done: () => undefined,
+    });
   }
 
   /** E on a teacher or a bin while a paper is chosen: hand it in, or throw it away. */

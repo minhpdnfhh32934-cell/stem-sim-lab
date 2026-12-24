@@ -301,7 +301,7 @@ function solve(p: Params, locale: Locale): Solution {
     });
     return { answers: [], steps };
   }
-  const P = q.m1 * q.v1 + q.m2 * q.v2;
+  const P = totalMomentum(q.m1 * q.v1, q.m2 * q.v2);
   const K0 = kinetic(q.m1, o.v1) + kinetic(q.m2, o.v2);
   const K1 = kinetic(q.m1, o.after.v1) + kinetic(q.m2, o.after.v2);
   // An elastic collision loses nothing: its ~1e-15 J is rounding, which a learner must not read.
@@ -412,7 +412,7 @@ function solve(p: Params, locale: Locale): Solution {
       label: L('Động lượng của hệ', 'Total momentum'),
       value: P,
       unit: 'kg*m/s',
-      check: q.m1 * o.after.v1.x + q.m2 * o.after.v2.x,
+      check: totalMomentum(q.m1 * o.after.v1.x, q.m2 * o.after.v2.x),
     },
     { id: 'ke_before', label: L('Động năng trước', 'Kinetic energy before'), value: K0, unit: 'J' },
     { id: 'ke_after', label: L('Động năng sau', 'Kinetic energy after'), value: K1, unit: 'J' },

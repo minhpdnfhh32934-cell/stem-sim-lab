@@ -23,10 +23,10 @@ export function KnowledgeSettings() {
 
   const addDocument = (name: string, text: string) => {
     if (text.length > 120_000) throw new Error(t('chatSettings.fileTooLarge'));
-    const total = chat.documents
-      .filter((d) => d.name !== name)
-      .reduce((n, d) => n + d.text.length, 0);
+    const others = chat.documents.filter((d) => d.name !== name);
+    const total = others.reduce((n, d) => n + d.text.length, 0);
     if (total + text.length > 1_500_000) throw new Error(t('chatSettings.libraryFull'));
+    if (others.length >= 20) throw new Error(t('chatSettings.tooManyFiles'));
     chat.addDocument({ id: crypto.randomUUID(), name, text, addedAt: Date.now() });
   };
 
@@ -64,9 +64,15 @@ export function KnowledgeSettings() {
       addDocument(name, opened.text);
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
-      // The native dialog filter is advisory: it still reports very large or binary files.
+      // The native dialog filter is advisory: it still reports very large or binary files
+      // (files.rs `open_text_file`).
+      const code = message.toLowerCase();
       setDocError(
-        message.toLowerCase().includes('file too large') ? t('chatSettings.fileTooLarge') : message,
+        code.includes('file too large')
+          ? t('chatSettings.fileTooLarge')
+          : code.includes('not utf-8')
+            ? t('chatSettings.fileNotText')
+            : message,
       );
     }
   };

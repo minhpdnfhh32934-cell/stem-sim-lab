@@ -5,7 +5,7 @@ import { loadGpuStatus, useGpuStore } from '@/ai/gpu';
 import { INTEGRATED_INPUT_BUDGET, gemmaOnIntegrated } from '@/ai/gpuSafety';
 import { getTransport } from '@/ai/transport';
 import { hideUnfinishedReasoning } from '@/ai/reasoning';
-import { outputIsSafe, checkInput } from '@/safety/moderation';
+import { outputIsSafe, checkInput, offersHelp } from '@/safety/moderation';
 import { currentSafety } from '@/safety/safetyStore';
 import { logIncident } from '@/safety/safetyStore';
 import type { ChatMessage, Provider } from '@/ai/types';
@@ -31,7 +31,7 @@ import {
   SCREEN_HEADER,
 } from './promptLabels';
 import { questionBefore } from './topicLink';
-import { referenceBlocks } from './references';
+import { excerptKind, referenceBlocks } from './references';
 import {
   cloudChat,
   localGemma,
@@ -310,6 +310,18 @@ function lastOwnQuestion(
   return '';
 }
 
+/**
+ * A note's text for a full prompt. An imported file loses only its lines that fail the input check
+ * (an author's e-mail, a phone number): one contact line must not silently drop the whole file.
+ */
+function sendableText(note: { id: string; text: string }): string {
+  if (excerptKind(note.id) !== 'imported') return note.text;
+  return note.text
+    .split('\n')
+    .filter((line) => checkInput(line).ok)
+    .join('\n');
+}
+
 export async function contextPrompt(
   question: string,
   locale: Locale,
@@ -394,7 +406,9 @@ export async function contextPrompt(
     .map((note) => ({
       ...note,
       text:
-        size === 'full' ? note.text.slice(0, 6000) : bestSentences(note, query, NOTE_CHARS[size]),
+        size === 'full'
+          ? sendableText(note).slice(0, 6000)
+          : bestSentences(note, query, NOTE_CHARS[size]),
     }))
     .filter((note) => note.text && checkInput(note.text).ok);
   const screenChars = { full: undefined, compact: 4000, tight: 1200 }[size];
@@ -804,7 +818,8 @@ export async function askTeacher(
   // is not trusted for the rest either.
   if (!outputIsSafe(raw) || !outputIsSafe(cleaned.text)) {
     logIncident('outputUnsafe');
-    throw new Error(translate(locale, 'chat.errors.filtered'));
+    const help = offersHelp(raw) || offersHelp(cleaned.text);
+    throw new Error(translate(locale, help ? 'chat.errors.crisisAnswer' : 'chat.errors.filtered'));
   }
   if (!cleaned.text.trim()) throw new Error(translate(locale, 'chat.errors.noAnswer'));
   const content = cleaned.text;

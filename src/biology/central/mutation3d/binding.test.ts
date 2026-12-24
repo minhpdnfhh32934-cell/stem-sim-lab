@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { analyzeMutation, mutate, mutatedTranslation, type Mutation } from '../dogma';
+import { EFFECT } from '../state';
 import {
   beadNames,
   changedBeads,
@@ -10,6 +11,7 @@ import {
   proteinText,
   windowFor,
 } from './binding';
+import { effectOf } from './facts';
 
 /** The lesson's default gene: ATG GCT TTC AAA GGC TGG TAA after "TAC". */
 const CODING = 'TACATGGCTTTCAAAGGCTGGTAAGC';
@@ -76,12 +78,42 @@ describe('3D point-mutation model', () => {
       const hot = changedCodons(model);
       if (model.firstChange < 0) expect(hot).toEqual([]);
       else {
-        // 2D rule: from firstChange on, stop codons excepted.
+        // Never before firstChange, stop codons excepted.
         expect(hot[0] ?? model.firstChange).toBe(model.firstChange);
         expect(hot.every((c) => c >= model.firstChange)).toBe(true);
         expect(hot.some((c) => model.mutated.t.codons[c]?.entry?.stop)).toBe(false);
       }
     }
+  });
+
+  it('a codon the normal mRNA has too is not highlighted while the frame is kept', () => {
+    const hot = (m: Mutation) => changedCodons(mutationModel3d(CODING, m));
+    expect(hot(sub(12, 'G'))).toEqual([3]); // AAA → GAA: GGC and UGG after it are the same
+    expect(hot(ins(12, 'AAA'))).toEqual([3]); // the inserted codon only
+    expect(hot(ins(12, 'GGG'))).toEqual([3]);
+    expect(hot(del(9, 3))).toEqual([]); // UUC is gone, nothing left is new
+    expect(hot(del(11, 3))).toEqual([2]); // UUC AAA → UUA, a codon the normal mRNA does not have
+    // A frameshift still marks every codon from the first change on.
+    const shift = mutationModel3d(CODING, ins(9, 'G'));
+    expect(changedCodons(shift)).toEqual(
+      shift.mutated.t.codons.filter((c) => c.index >= 2 && !c.entry?.stop).map((c) => c.index),
+    );
+  });
+
+  it('whole codons added or lost: a new or a lost stop codon is said in the effect', () => {
+    const desc = (m: Mutation) => {
+      const model = mutationModel3d(CODING, m);
+      expect(model.effect).toBe('inFrameIndel');
+      return effectOf(model).desc;
+    };
+    expect(desc(ins(12, 'TAA')).vi).toContain('kết thúc sớm');
+    expect(desc(ins(12, 'TAA')).en).toContain('premature stop');
+    expect(desc(del(21, 3)).vi).toContain('mất bộ ba kết thúc ban đầu');
+    expect(desc(del(21, 3)).en).toContain('removes the original stop codon');
+    expect(desc(del(18, 6)).vi).toContain('mất bộ ba kết thúc ban đầu');
+    // Ordinary changes keep the plain sentence: TTC lost, TGG + TAA joined into TAA, GCA added.
+    for (const m of [del(9, 3), del(19, 3), ins(9, 'GCA'), ins(21, 'TGA')])
+      expect(desc(m), JSON.stringify(m)).toEqual(EFFECT.inFrameIndel.desc);
   });
 
   it('silent: identical chains, nothing highlighted', () => {

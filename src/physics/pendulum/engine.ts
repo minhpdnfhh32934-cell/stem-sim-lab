@@ -133,7 +133,11 @@ export class PendulumEngine implements SimulationEngine<Params> {
   }
 
   input(msg: EngineInput): boolean {
-    const angle = (x: number, y: number) => Math.atan2(x, -y);
+    // On the turn the bob is on: θ counts turns, the pointer's angle alone lies in (−π, π].
+    const angle = (x: number, y: number) => {
+      const a = Math.atan2(x, -y);
+      return a + 2 * Math.PI * Math.round(((this.y[0] ?? 0) - a) / (2 * Math.PI));
+    };
     switch (msg.kind) {
       case 'dragStart':
         this.drag = angle(msg.x, msg.y);

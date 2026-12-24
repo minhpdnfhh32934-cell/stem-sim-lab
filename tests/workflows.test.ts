@@ -349,6 +349,15 @@ describe('GitHub workflows', () => {
     expect(block).not.toMatch(/cancel-in-progress:\s*true/);
   });
 
+  it('never let the update signing key be committed (docs/RELEASE.md makes one)', () => {
+    const ignored = spawnSync('git', ['check-ignore', '-q', 'web-update-signing-key.pem'], {
+      cwd: root,
+    });
+    expect(ignored.status).toBe(0);
+    const guide = readFileSync(resolve(root, 'docs/RELEASE.md'), 'utf8');
+    expect(guide).not.toContain("writeFileSync('web-update-signing-key.pem'");
+  });
+
   it('publish SHA-256 checksums of the installers with the release', () => {
     const publish = job(read('release.yml'), 'publish');
     const sums = step(publish, 'Installer checksums');
@@ -431,6 +440,58 @@ describe('release.yml: mandatory-update floor', () => {
     expect(run).toMatch(/v=\$\(LATEST_MANIFEST="\$latest" node --input-type=module - <<'JS'/);
     // The unchecked read of the old step is gone.
     expect(floorStep).not.toContain('JSON.parse(s).minRequired');
+  });
+
+  // Git Bash alone can take 10 s to start on a busy Windows laptop (measured 24/12/2026).
+  describe('the whole step', { timeout: 120_000 }, () => {
+    // Not WSL's bash.exe, which Windows may find first.
+    const git = spawnSync('git', ['--exec-path'], { encoding: 'utf8' }).stdout.trim();
+    const bash = process.platform === 'win32' ? resolve(git, '../../../bin/bash.exe') : 'bash';
+
+    /** Runs it in `repo`; `curl` saves `body`, prints the HTTP `code` and ends with `exit`. */
+    function floorOf(code: string, exit: number, body: object | string) {
+      const temp = mkdtempSync(resolve(work, 'step-'));
+      const saved = resolve(temp, 'latest-web-update.json');
+      writeFileSync(saved, typeof body === 'string' ? body : JSON.stringify(body));
+      const file = resolve(temp, 'step.sh');
+      const stub = `curl() { printf '%s' '${code}'; return ${exit}; }\n`;
+      writeFileSync(file, stub + run);
+      // As GitHub runs `shell: bash`.
+      const r = spawnSync(bash, ['--noprofile', '--norc', '-eo', 'pipefail', file], {
+        cwd: repo,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          REQUIRED: 'false',
+          VERSION: '0.7.0',
+          RUNNER_TEMP: temp.replaceAll('\\', '/'),
+          GITHUB_REPOSITORY: 'owner/repo',
+          GITHUB_OUTPUT: resolve(temp, 'output').replaceAll('\\', '/'),
+        },
+      });
+      return { status: r.status, out: r.stdout + r.stderr };
+    }
+
+    it('carries the floor forward, and has none before the first release (404)', () => {
+      const kept = floorOf('200', 0, signed({ ...base, minRequired: '0.6.0' }));
+      expect(kept).toMatchObject({ status: 0 });
+      expect(kept.out).toContain('main floor: 0.6.0');
+      const first = floorOf('404', 0, 'Not Found');
+      expect(first).toMatchObject({ status: 0 });
+      expect(first.out).toContain('main floor: none');
+    });
+
+    it('stops when the latest manifest could not be read: the floor would be lost for good', () => {
+      // A timeout (curl prints 000 and ends with 28), then a file cut off half-way.
+      for (const [code, exit] of [
+        ['000', 28],
+        ['200', 18],
+      ] as const) {
+        const r = floorOf(code, exit, '{"webVersion"');
+        expect(r.status, code).not.toBe(0);
+        expect(r.out).toContain('::error::');
+      }
+    });
   });
 
   it('carries forward a floor signed with the release key', () => {

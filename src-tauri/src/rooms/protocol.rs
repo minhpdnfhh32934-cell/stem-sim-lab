@@ -25,6 +25,8 @@ pub const BATCH_MAX: usize = 64;
 pub const MESSAGE_MAX_CHARS: usize = 16_000;
 /// Messages a connection may send per second; past it, the rest of that second's are dropped.
 pub const MESSAGES_PER_S: u32 = 80;
+/// Stations and people one player may hold at a time: more than the game has of both together.
+pub const MAX_LOCKS_PER_MEMBER: usize = 128;
 /// A room ID: 6 letters and digits, none that read alike (no I, O, 0, 1).
 pub const ROOM_ID_CHARS: &[u8; 32] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 pub const ROOM_ID_LEN: usize = 6;

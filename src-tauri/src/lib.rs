@@ -13,6 +13,7 @@
 //! - `save_file` / `open_text_file`: native Save/Open dialogs (`.stemsim`, PNG, CSV)
 //! - `open_known_page`: opens a fixed list of external pages (Gemma terms, model pages)
 //! - `navigation`: the window never navigates away from the app (audit SEC-03)
+//! - `single`: one copy at a time; a second start brings the open window forward (Windows)
 //! - `gpu_*`: graphics card for the in-app AI (WebView2 adapter, applied at start-up)
 //! - `history_*`: simulation history in SQLite (app data folder)
 //! - `web_update_*`: signed in-app updates of the web part (no new executable)
@@ -29,6 +30,8 @@ mod links;
 mod navigation;
 mod rooms;
 mod safety;
+#[cfg(windows)]
+mod single;
 mod webupdate;
 
 pub use app_info::AppInfo;
@@ -67,6 +70,9 @@ fn sleep_while_minimised(window: &tauri::Window, event: &tauri::WindowEvent) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Before anything the open copy shares: its web files, its WebView2 data.
+    #[cfg(windows)]
+    single::claim();
     let mut context = tauri::generate_context!();
     let web = webupdate::install(&mut context);
     // Before any window exists: WebView2 reads its GPU switch only when it starts.
@@ -153,4 +159,22 @@ pub fn run() {
                 app.state::<rooms::RoomsState>().stop_now();
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn one_copy_is_claimed_before_anything_shared_is_touched() {
+        let code = include_str!("lib.rs").split("#[cfg(test)]").next().unwrap();
+        let run = &code[code.find("pub fn run()").unwrap()..];
+        let at = |call: &str| {
+            run.find(call)
+                .unwrap_or_else(|| panic!("run() has no {call}"))
+        };
+        let claim = at("single::claim(");
+        // A second copy would delete the web part the first one serves, and could not open its
+        // window with another graphics card.
+        assert!(claim < at("webupdate::install("));
+        assert!(claim < at("gpu::prepare("));
+    }
 }

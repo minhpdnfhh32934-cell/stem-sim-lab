@@ -1,4 +1,5 @@
 import { HEREDITY, HEREDITY_ITEMS } from '../heredityData';
+import { chiSquare } from '../genetics/stats';
 
 /**
  * Sinh học 12 KNTT Bài 11 "Liên kết gene và hoán vị gene" (tr. 54–59): Morgan's testcrosses of
@@ -34,13 +35,33 @@ export const PHENOTYPE: Record<Gamete, { vi: string; en: string }> = {
 
 /**
  * Question 2 (tr. 59): the recombination frequency from the counts of a testcross, recombinants
- * being the two smaller classes. Null when nothing was counted.
+ * being the smaller of the two reciprocal pairs (classes 0 + 1 and 2 + 3, in the order of
+ * `COUNT_LABELS`). Null when nothing was counted.
  */
 export function frequencyFromCounts(counts: readonly number[]): number | null {
   const total = counts.reduce((s, c) => s + c, 0);
   if (total <= 0 || counts.length !== 4) return null;
-  const sorted = [...counts].sort((a, b) => a - b);
-  return ((sorted[0] ?? 0) + (sorted[1] ?? 0)) / total;
+  const [a = 0, b = 0, c = 0, d = 0] = counts;
+  return Math.min(a + b, c + d) / total;
+}
+
+export type CountsVerdict = 'independent' | 'noFit' | 'linked';
+
+/**
+ * What the counts allow to say, null when nothing was counted:
+ * - `independent`: no significant difference from 1 : 1 : 1 : 1 (χ², α = 0,05; also too few flies);
+ * - `noFit`: the two smallest classes are not a reciprocal pair, so they cannot be the recombinants
+ *   of two linked genes;
+ * - `linked`: otherwise, with the frequency of `frequencyFromCounts`.
+ */
+export function verdictFromCounts(counts: readonly number[]): CountsVerdict | null {
+  const total = counts.reduce((s, c) => s + c, 0);
+  if (total <= 0 || counts.length !== 4) return null;
+  const expected = counts.map(() => total / 4);
+  if (chiSquare([...counts], expected).p >= 0.05) return 'independent';
+  const [a = 0, b = 0, c = 0, d = 0] = counts;
+  const pairIsSmallest = Math.max(a, b) < Math.min(c, d) || Math.max(c, d) < Math.min(a, b);
+  return pairIsSmallest ? 'linked' : 'noFit';
 }
 
 /** The book's numbers: 34 % of cells (Hình 11.3) and the counts of question 2 (tr. 59). */

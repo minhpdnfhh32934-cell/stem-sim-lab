@@ -67,7 +67,7 @@ fn percent_decode(s: &str) -> String {
 /// Android (#402): reads and writes the picked `content://` file through the fs plugin.
 #[cfg(target_os = "android")]
 mod android {
-    use super::{display_name, FilePath, OpenedFile, MAX_OPEN_BYTES};
+    use super::{decode_text, display_name, FilePath, OpenedFile, MAX_OPEN_BYTES};
     use std::io::{Read, Write};
     use tauri::AppHandle;
     use tauri_plugin_fs::{FsExt, OpenOptions};
@@ -110,7 +110,7 @@ mod android {
         if bytes.len() as u64 > MAX_OPEN_BYTES {
             return Err("file too large".into());
         }
-        let text = String::from_utf8(bytes).map_err(|e| e.to_string())?;
+        let text = decode_text(bytes)?;
         Ok(OpenedFile { name, text })
     }
 }
@@ -124,6 +124,46 @@ pub fn decode_contents(contents: &str, base64: bool) -> Result<Vec<u8>, String> 
     } else {
         Ok(contents.as_bytes().to_vec())
     }
+}
+
+/// Text of a picked file: UTF-8, or UTF-16 when it starts with that mark (Notepad's "UTF-16",
+/// Excel's "Unicode Text"). The mark is not part of the text: JSON refuses it. Any other code
+/// page is refused, never guessed; the page explains `not utf-8`.
+fn decode_text(bytes: Vec<u8>) -> Result<String, String> {
+    let utf16 = |rest: &[u8], unit: fn([u8; 2]) -> u16| {
+        let units: Vec<u16> = rest.chunks_exact(2).map(|b| unit([b[0], b[1]])).collect();
+        String::from_utf16(&units)
+            .ok()
+            .filter(|_| rest.len() % 2 == 0)
+    };
+    let text = match bytes.as_slice() {
+        [0xFF, 0xFE, rest @ ..] => utf16(rest, u16::from_le_bytes),
+        [0xFE, 0xFF, rest @ ..] => utf16(rest, u16::from_be_bytes),
+        [0xEF, 0xBB, 0xBF, rest @ ..] => String::from_utf8(rest.to_vec()).ok(),
+        _ => String::from_utf8(bytes).ok(),
+    };
+    text.ok_or_else(|| "not utf-8".into())
+}
+
+/// Writes a whole new file next to `path`, then puts it in its place: a full disk or a stick
+/// pulled out half-way leaves the old file as it was. (Android writes to a `content://` URI,
+/// which cannot be renamed.)
+#[cfg(any(not(target_os = "android"), test))]
+fn replace_file(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
+    use std::io::Write as _;
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(".simlab-tmp");
+    let tmp = path.with_file_name(name);
+    let written = std::fs::File::create(&tmp)
+        .and_then(|mut file| {
+            file.write_all(bytes)?;
+            file.sync_all()
+        })
+        .and_then(|()| std::fs::rename(&tmp, path));
+    if written.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    written.map_err(|e| e.to_string())
 }
 
 /// Shows a "Save as" dialog and writes the file. Returns the chosen path (on Android only a
@@ -155,10 +195,11 @@ pub async fn save_file(
     #[cfg(not(target_os = "android"))]
     {
         let path = to_path(picked)?;
-        tokio::fs::write(&path, bytes)
+        let shown = path.to_string_lossy().into_owned();
+        tauri::async_runtime::spawn_blocking(move || replace_file(&path, &bytes))
             .await
-            .map_err(|e| e.to_string())?;
-        Ok(Some(path.to_string_lossy().into_owned()))
+            .map_err(|e| e.to_string())??;
+        Ok(Some(shown))
     }
 }
 
@@ -195,9 +236,7 @@ pub async fn open_text_file(
         if meta.len() > MAX_OPEN_BYTES {
             return Err("file too large".into());
         }
-        let text = tokio::fs::read_to_string(&path)
-            .await
-            .map_err(|e| e.to_string())?;
+        let text = decode_text(tokio::fs::read(&path).await.map_err(|e| e.to_string())?)?;
         let name = path
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
@@ -215,6 +254,55 @@ mod tests {
         assert_eq!(decode_contents("héllo", false).unwrap(), "héllo".as_bytes());
         assert_eq!(decode_contents("aGk=", true).unwrap(), b"hi");
         assert!(decode_contents("***", true).is_err());
+    }
+
+    #[test]
+    fn reads_the_text_formats_windows_programs_save() {
+        let text = "Định luật";
+        let marked = |mark: &[u8], bytes: Vec<u8>| [mark.to_vec(), bytes].concat();
+        let units = |to: fn(u16) -> [u8; 2]| text.encode_utf16().flat_map(to).collect::<Vec<u8>>();
+        for bytes in [
+            text.as_bytes().to_vec(),
+            marked(&[0xEF, 0xBB, 0xBF], text.as_bytes().to_vec()),
+            marked(&[0xFF, 0xFE], units(u16::to_le_bytes)),
+            marked(&[0xFE, 0xFF], units(u16::to_be_bytes)),
+        ] {
+            assert_eq!(
+                decode_text(bytes.clone()).as_deref(),
+                Ok(text),
+                "{bytes:x?}"
+            );
+        }
+        // Another code page ("é" of Windows-1252), half a UTF-16 letter: never guessed.
+        for broken in [
+            vec![0xE9],
+            vec![0xFF, 0xFE, 0x41],
+            vec![0xFF, 0xFE, 0x00, 0xD8],
+        ] {
+            assert_eq!(decode_text(broken), Err("not utf-8".into()));
+        }
+    }
+
+    #[test]
+    fn a_failed_save_keeps_the_old_file() {
+        let dir = std::env::temp_dir().join(format!("simlab-save-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (path, tmp) = (dir.join("bài.json"), dir.join("bài.json.simlab-tmp"));
+        // A folder in the way of the temporary file: the write fails.
+        std::fs::create_dir_all(&tmp).unwrap();
+        std::fs::write(&path, "old").unwrap();
+        assert!(replace_file(&path, b"new").is_err());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "old");
+
+        std::fs::remove_dir(&tmp).unwrap();
+        replace_file(&path, b"new").unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "new");
+        assert!(!tmp.exists());
+        // A file that was not there yet.
+        let first = dir.join("mới.json");
+        replace_file(&first, b"new").unwrap();
+        assert_eq!(std::fs::read_to_string(&first).unwrap(), "new");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

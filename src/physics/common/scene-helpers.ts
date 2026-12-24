@@ -73,6 +73,17 @@ export function rangeErrors(defs: readonly ParamDef[], p: Params): LocalizedText
   return [];
 }
 
+/**
+ * A value (SI) no scene can take: a quantity whose slider starts above 0 must be positive, one whose
+ * slider starts at 0 must not be negative. Past the slider's other limits a value stays usable, as
+ * real problems have them (120 km between two cars).
+ */
+export function unusable({ kind, min, unit = '1' }: ParamDef, si: number): boolean {
+  if (kind !== 'number' || min === undefined) return false;
+  const lo = toSI(min, unit);
+  return lo > 0 ? si <= 0 : lo === 0 && si < 0;
+}
+
 /** Standard kinematics graphs for a point mass with x, y, vx, vy, ax, ay in the state. */
 export function pointMassGraphs(
   idx: { x: number; y: number; vx: number; vy: number; ax: number; ay: number },

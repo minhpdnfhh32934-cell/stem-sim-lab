@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { MOLECULES } from './data/molecules';
-import { formatEquationText, formatFormula, molarMass, parseFormula } from './formula';
+import {
+  formatEquationText,
+  formatFormula,
+  ionHint,
+  ionSuggestion,
+  molarMass,
+  parseFormula,
+} from './formula';
 
 const counts = (f: string) => Object.fromEntries(parseFormula(f).counts);
 
@@ -79,6 +86,32 @@ describe('hydrate separator', () => {
     expect(() => parseFormula('.5O2')).toThrow();
     expect(() => parseFormula('CuSO4.')).toThrow();
     expect(parseFormula('CuSO4·5H2O').counts.get('H')).toBe(10);
+  });
+});
+
+describe('ionSuggestion: a charge typed without "^"', () => {
+  it.each([
+    ['Fe2+', 'Fe^2+'],
+    ['SO42-', 'SO4^2-'],
+    ['SO₄2-', 'SO₄^2-'],
+    ['CO32-', 'CO3^2-'],
+    ['Cr2O72-', 'Cr2O7^2-'],
+    ['Hg22+', 'Hg2^2+'],
+    ['[Fe(CN)6]4-', '[Fe(CN)6]^4-'],
+    ['[Cu(NH3)4]2+', '[Cu(NH3)4]^2+'],
+  ])('%s → %s', (typed, ion) => {
+    expect(ionSuggestion(typed)).toBe(ion);
+  });
+  it.each(
+    'NH4+ H3O+ NO3- HSO4- AlO2- CH3COO- CO3-2 Fe^3+ Fe{3+} Fe³⁺ Cu₂⁺ Ag+ Cl- e- H2O'.split(' '),
+  )('%s is left alone', (typed) => {
+    expect(ionSuggestion(typed)).toBeNull();
+  });
+  it('names each species once, and says nothing when there is none', () => {
+    expect(ionHint(['Fe2+', 'H2', 'Fe2+'])?.vi).toBe(
+      'Mình đọc Fe2+ là Fe₂⁺. Nếu là ion Fe²⁺, hãy viết Fe^2+.',
+    );
+    expect(ionHint(['NH4+', 'H2O'])).toBeNull();
   });
 });
 

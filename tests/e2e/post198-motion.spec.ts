@@ -82,7 +82,7 @@ test.describe('reduced motion', () => {
 
 for (const [subject, topic, end] of [
   ['Vật lý', 'Hiện tượng phóng xạ', 't = 110 giây'],
-  ['Vật lý', 'Cảm ứng điện từ và máy phát điện xoay chiều', 'α = 90°'],
+  ['Vật lý', 'Cảm ứng điện từ và máy phát điện xoay chiều', 'α = 90,0°'],
   ['Sinh học', 'Sinh trưởng của quần thể vi khuẩn', 't = 180 phút'],
   ['Vật lý', 'Nội năng, nhiệt độ và nhiệt lượng', 'τ = 116,1 s'],
   ['Vật lý', 'Các định luật của khí lí tưởng', 'Trạng thái 2'],

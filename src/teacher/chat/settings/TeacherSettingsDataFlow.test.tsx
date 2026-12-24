@@ -78,7 +78,7 @@ describe('"Dữ liệu của em đi đâu?" with the AI on this computer', () =>
     const { sent } = flow();
     expect(sent).toHaveLength(2);
     expect(sent[0]).toMatch(
-      /^Deepthink đang bật: câu hỏi, bản nháp của AI trên máy, trích đoạn tài liệu liên quan, tóm tắt phần trò chuyện cũ \(nếu có\) và ngữ cảnh màn hình \(nếu em bật\) → Claude để rà soát\. Không gửi tới nhà cung cấp dự phòng\.$/,
+      /^Deepthink đang bật: câu hỏi, bản nháp của AI trên máy, trích đoạn tài liệu liên quan \(kèm tên tệp\), tóm tắt phần trò chuyện cũ \(nếu có\) và ngữ cảnh màn hình \(nếu em bật\) → Claude để rà soát\. Không gửi tới nhà cung cấp dự phòng\.$/,
     );
     expect(sent[1]).toBe('Tra Wikipedia đang bật: câu hỏi → Wikipedia.');
   });
@@ -215,7 +215,7 @@ describe('"Dữ liệu của em đi đâu?" with an online provider', () => {
     render(<TeacherSettings />);
     const { sent } = flow();
     expect(sent[0]).toBe(
-      'Khi chọn “AI trực tuyến”: câu hỏi, các lượt trò chuyện gần đây, tóm tắt phần trò chuyện cũ (nếu có) và trích đoạn tài liệu liên quan → Gemini (khuyên dùng).',
+      'Khi chọn “AI trực tuyến”: câu hỏi, các lượt trò chuyện gần đây, tóm tắt phần trò chuyện cũ (nếu có) và trích đoạn tài liệu liên quan (kèm tên tệp) → Gemini (khuyên dùng).',
     );
     expect(sent[1]).toBe(
       'Khi Gemini (khuyên dùng) hết lượt và Deepthink đang tắt: những gì gửi cho Gemini (khuyên dùng) → Groq (miễn phí) (dự phòng, chỉ khi đã có khóa).',
@@ -236,7 +236,7 @@ describe('"Dữ liệu của em đi đâu?" with an online provider', () => {
     render(<TeacherSettings />);
     const think = flow().sent.find((s) => s.startsWith('Khi bật Deepthink'));
     expect(think).toBe(
-      'Khi bật Deepthink: câu hỏi, bản nháp, trích đoạn tài liệu liên quan, tóm tắt phần trò chuyện cũ (nếu có) và ngữ cảnh màn hình (nếu em bật) → Claude để rà soát. Không gửi tới nhà cung cấp dự phòng.',
+      'Khi bật Deepthink: câu hỏi, bản nháp, trích đoạn tài liệu liên quan (kèm tên tệp), tóm tắt phần trò chuyện cũ (nếu có) và ngữ cảnh màn hình (nếu em bật) → Claude để rà soát. Không gửi tới nhà cung cấp dự phòng.',
     );
     // The summary of older turns is said to travel to the reviewer too.
     expect(flow().kept).toContain(
@@ -250,7 +250,7 @@ describe('"Dữ liệu của em đi đâu?" with an online provider', () => {
     const { sent } = flow();
     expect(sent.join(' ')).not.toMatch(/hết lượt/);
     expect(sent[0]).toMatch(
-      /^Khi dùng Gemma: chỉ khi bật Deepthink thì câu hỏi, bản nháp của Gemma, trích đoạn tài liệu liên quan, tóm tắt phần trò chuyện cũ \(nếu có\) và ngữ cảnh màn hình \(nếu em bật\) mới được gửi → Claude để rà soát\. Không gửi tới nhà cung cấp dự phòng\.$/,
+      /^Khi dùng Gemma: chỉ khi bật Deepthink thì câu hỏi, bản nháp của Gemma, trích đoạn tài liệu liên quan \(kèm tên tệp\), tóm tắt phần trò chuyện cũ \(nếu có\) và ngữ cảnh màn hình \(nếu em bật\) mới được gửi → Claude để rà soát\. Không gửi tới nhà cung cấp dự phòng\.$/,
     );
   });
 });

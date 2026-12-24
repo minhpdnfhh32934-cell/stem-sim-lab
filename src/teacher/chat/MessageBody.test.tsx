@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { MessageBody } from './MessageBody';
-import { parseMessage } from './messageParse';
+import { displayDelimiters, parseMessage } from './messageParse';
 
 describe('parseMessage', () => {
   it('splits fences, display math and markdown', () => {
@@ -91,5 +91,107 @@ describe('MessageBody: a heading written with its mark twice (E2B, #342)', () =>
       /^Rơi Tự Do: chuyển động theo trọng lực$/,
     );
     expect(document.body.textContent).not.toContain('#');
+  });
+});
+
+describe('MessageBody: multiplication signs and emphasis', () => {
+  it.each([
+    'W = 2*3*4 = 24 J',
+    's = 1/2 * 9.8 * 2^2 = 19.6 m',
+    'Q = I*I*R*t',
+    'P = (2+3)*4*(5) W',
+    'F = 2 * 3 * 4 N',
+  ])('keeps every sign of %s', (line) => {
+    render(<MessageBody content={line} />);
+    expect(document.body.textContent).toBe(line);
+    expect(document.querySelector('em')).toBeNull();
+  });
+
+  it('keeps them inside a bold result', () => {
+    render(<MessageBody content="**W = 2*3*4 = 24 J**" />);
+    expect(document.body.textContent).toBe('W = 2*3*4 = 24 J');
+    expect(document.querySelectorAll('strong')).toHaveLength(1);
+    expect(document.querySelector('em')).toBeNull();
+  });
+
+  it.each([
+    ['từ *nghiêng* này', 'nghiêng', 'từ nghiêng này'],
+    ['nuôi cấy (*in vitro*).', 'in vitro', 'nuôi cấy (in vitro).'],
+    ['**Nếu *không* làm**', 'không', 'Nếu không làm'],
+    ['***đậm nghiêng***', 'đậm nghiêng', 'đậm nghiêng'],
+  ])('still draws the emphasis of %s', (line, em, shown) => {
+    render(<MessageBody content={line} />);
+    expect(document.querySelector('em')).toHaveTextContent(em);
+    expect(document.body.textContent).toBe(shown);
+  });
+});
+
+describe('MessageBody: code inside a list or after words', () => {
+  it('a block indented under a numbered item keeps its code, without the list indentation', () => {
+    render(
+      <MessageBody
+        content={'1. Bước\n   ```python\n   s = 5\n   if s:\n     t = 1\n   ```\n2. Xong'}
+      />,
+    );
+    const pre = document.querySelectorAll('pre');
+    expect(pre).toHaveLength(1);
+    expect(pre[0]?.textContent).toBe('s = 5\nif s:\n  t = 1');
+    expect(document.querySelector('p')).toBeNull();
+    expect(document.querySelectorAll('ol')[1]?.getAttribute('start')).toBe('2');
+  });
+
+  it('a block that starts after words on the same line is shown', () => {
+    render(<MessageBody content={'Ví dụ: ```\n s = 5\n``` nhé'} />);
+    expect(document.querySelector('pre')?.textContent).toBe(' s = 5');
+    const words = [...document.querySelectorAll('p')].map((p) => p.textContent);
+    expect(words).toEqual(['Ví dụ:', 'nhé']);
+  });
+});
+
+describe('MessageBody: what online models write (delimiters, tables, small headings)', () => {
+  it('draws formulas between \\( \\) and \\[ \\]', async () => {
+    render(<MessageBody content={'Ta có \\(F = ma\\)\n\\[ s = \\tfrac12 a t^2 \\]'} />);
+    await waitFor(
+      () => {
+        expect(document.querySelector('.msg-paragraph .katex')).not.toBeNull();
+        expect(document.querySelector('.msg-math .katex')).not.toBeNull();
+      },
+      { timeout: 5000 },
+    );
+    expect(document.body.textContent).not.toMatch(/\\[()[\]]/);
+  });
+
+  it('leaves code and the row breaks of a formula as typed', () => {
+    render(<MessageBody content={'```tex\n\\(F = ma\\) \\[ x \\]\n```'} />);
+    expect(document.querySelector('pre')?.textContent).toBe('\\(F = ma\\) \\[ x \\]');
+    const aligned = '$$\\begin{aligned} a \\\\[4pt] b \\end{aligned}$$';
+    expect(displayDelimiters(`${aligned} và \\[ x \\]`)).toBe(`${aligned} và $$ x $$`);
+  });
+
+  it('draws a table, also with a formula that holds a bar', async () => {
+    render(<MessageBody content={'So sánh:\n| a | b |\n|---|:--:|\n| 1 | $|x|$ |\nXong'} />);
+    const rows = document.querySelectorAll('table tr');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.querySelectorAll('th')).toHaveLength(2);
+    expect(rows[1]?.querySelectorAll('td')).toHaveLength(2);
+    await waitFor(
+      () => {
+        expect(rows[1]?.querySelector('.katex')).not.toBeNull();
+      },
+      { timeout: 5000 },
+    );
+    const words = [...document.querySelectorAll('p')].map((p) => p.textContent);
+    expect(words).toEqual(['So sánh:', 'Xong']);
+  });
+
+  it('lines with bars but no separator row stay text', () => {
+    render(<MessageBody content={'| a | b |\n| 1 | 2 |'} />);
+    expect(document.querySelector('table')).toBeNull();
+    expect(document.body.textContent).toContain('| a | b |');
+  });
+
+  it('##### is a heading too', () => {
+    render(<MessageBody content="##### Bước 1" />);
+    expect(screen.getByRole('heading', { level: 4 })).toHaveTextContent(/^Bước 1$/);
   });
 });

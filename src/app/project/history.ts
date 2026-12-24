@@ -133,8 +133,8 @@ async function onTopicChanged() {
   if (who === currentIdentity) return;
   currentIdentity = who;
   const opening = ++openings;
+  flushSave(); // the last change made in the topic being left
   currentId = null;
-  cancelSave();
   if (!id) return;
   const snap = takeSnapshot();
   if (!snap) return;
@@ -157,7 +157,7 @@ function cancelSave() {
   pendingSave = null;
 }
 
-/** Runs the waiting save now (also when the page is being hidden). */
+/** Runs the waiting save now (the topic is being left, or the page hidden). */
 function flushSave() {
   const save = pendingSave;
   cancelSave();
@@ -167,11 +167,12 @@ function flushSave() {
 function scheduleSave() {
   // A lesson that plays is no change of the learner's: it would keep pushing the save back.
   if (currentId === null || clockWrites()) return;
+  // Taken now: the save may run once another topic is open.
+  const snap = takeSnapshot();
+  if (!snap) return;
   clearTimeout(saveTimer);
   const id = currentId;
   pendingSave = () => {
-    const snap = takeSnapshot();
-    if (!snap || snap.topicId !== activeTopicId()) return;
     void historyBackend
       .update(id, serializeSnapshot(snap))
       .then(refreshHistory)

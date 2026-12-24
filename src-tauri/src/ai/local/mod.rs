@@ -932,14 +932,25 @@ pub(crate) async fn chat_cancellable(
     emit: &mut (dyn FnMut(LocalEvent) + Send),
 ) -> Result<LocalChatResponse, AiError> {
     let (_inflight, mut stop) = InflightGuard::register(state, &req.request_id)?;
+    chat_until(&mut stop, http, req, limits, emit).await
+}
+
+/// [`run_chat`] until `stop`, for a caller that registered the request itself.
+pub(crate) async fn chat_until(
+    stop: &mut tokio::sync::oneshot::Receiver<()>,
+    http: &reqwest::Client,
+    req: &LocalChatRequest,
+    limits: Limits,
+    emit: &mut (dyn FnMut(LocalEvent) + Send),
+) -> Result<LocalChatResponse, AiError> {
     let base = parse_loopback(&req.base_url)?;
-    if stop_requested(&mut stop) {
+    if stop_requested(stop) {
         return Err(AiError::Cancelled(req.request_id.clone()));
     }
     // A stop drops `run_chat`, and with it the HTTP response: the connection closes.
     tokio::select! {
         r = run_chat(http, runtime(req.kind), &base, req, limits, emit) => r,
-        _ = &mut stop => Err(AiError::Cancelled(req.request_id.clone())),
+        _ = stop => Err(AiError::Cancelled(req.request_id.clone())),
     }
 }
 

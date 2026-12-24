@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 import { Equation } from '@/science-card/Equation';
-import { parseMessage } from './messageParse';
+import { displayDelimiters, inlineDelimiters, outsideFences, parseMessage } from './messageParse';
 
 /** Bold around a formula ("**$\Sigma F$ (Tổng hợp lực):**"), formulas included whole. */
 const BOLD_WITH_MATH = /(\*\*[^*\n]*\$[^$\n]+?\$[^*\n]*\*\*)/g;
@@ -55,7 +55,8 @@ function renderSpans(text: string, keyPrefix: string): ReactNode[] {
       out.push(<code key={`${keyPrefix}-c${i}`}>{chunk.slice(1, -1)}</code>);
       return;
     }
-    const boldSplit = chunk.split(/(\*\*[^*]+?\*\*)/g);
+    // A single star may stand inside: "**W = 2*3 = 6 J**", "**Nếu *không* làm**".
+    const boldSplit = chunk.split(/(\*\*(?=\S)[^\n]*?\S\*\*(?!\*))/g);
     boldSplit.forEach((part, j) => {
       if (part.startsWith('**') && part.endsWith('**') && part.length >= 5) {
         out.push(
@@ -92,15 +93,54 @@ function renderSpans(text: string, keyPrefix: string): ReactNode[] {
   return out;
 }
 
+/**
+ * *italic*, never a multiplication: the opening star may not follow a letter, a digit or a closing
+ * bracket nor stand before a space; the closing one may not stand before a letter, a digit or "(".
+ */
+const ITALIC = /(?<![\p{L}\p{N})\]*])(\*(?=[^\s*])[^*\n]*?(?<=[^\s*])\*)(?![\p{L}\p{N}(*])/gu;
+
 function renderEmphasis(text: string, keyPrefix: string): ReactNode {
-  const split = text.split(/(\*[^*\n]+?\*)/g);
+  const split = text.split(ITALIC);
   if (split.length === 1) return text;
   return split.map((part, i) =>
-    part.startsWith('*') && part.endsWith('*') && part.length >= 3 ? (
+    i % 2 === 1 ? (
       <em key={`${keyPrefix}-e${i}`}>{part.slice(1, -1)}</em>
     ) : (
       <Fragment key={`${keyPrefix}-e${i}`}>{part}</Fragment>
     ),
+  );
+}
+
+/** Under a table's first row: "|---|:--:|". */
+const TABLE_RULE = /^\|[\s:|-]*-[\s:|-]*$/;
+const BAR = '\uE001';
+
+/** The cells of "| a | b |"; a bar inside a formula ("$|x|$") or written "\|" is text. */
+function tableCells(row: string): string[] {
+  return row
+    .trim()
+    .replace(/\$[^$\n]+\$/g, (tex) => tex.replaceAll('|', BAR))
+    .replaceAll('\\|', BAR)
+    .replace(/^\||\|$/g, '')
+    .split('|')
+    .map((cell) => cell.replaceAll(BAR, '|').trim());
+}
+
+function renderTable(rows: string[], key: string): ReactNode {
+  const row = (line: string, r: number, Cell: 'th' | 'td') => (
+    <tr key={r}>
+      {tableCells(line).map((cell, c) => (
+        <Cell key={c}>{renderInline(cell, `${key}-${r}-${c}`)}</Cell>
+      ))}
+    </tr>
+  );
+  return (
+    <div key={key} className="msg-table">
+      <table>
+        <thead>{row(rows[0] ?? '', 0, 'th')}</thead>
+        <tbody>{rows.slice(2).map((line, r) => row(line, r + 1, 'td'))}</tbody>
+      </table>
+    </div>
   );
 }
 
@@ -126,9 +166,19 @@ function renderMdLines(lines: string[], keyPrefix: string): ReactNode[] {
       );
     }
   };
+  /** The line after the last table drawn. */
+  let tableEnd = 0;
   lines.forEach((line, i) => {
+    if (i < tableEnd) return;
     const trimmed = line.trim();
-    const heading = /^(#{1,4})\s+(.*)$/.exec(trimmed);
+    if (trimmed.startsWith('|') && TABLE_RULE.test(lines[i + 1]?.trim() ?? '')) {
+      flushList();
+      tableEnd = i + 2;
+      while (lines[tableEnd]?.trim().startsWith('|')) tableEnd++;
+      out.push(renderTable(lines.slice(i, tableEnd), `${keyPrefix}-tb${i}`));
+      return;
+    }
+    const heading = /^(#{1,6})\s+(.*)$/.exec(trimmed);
     if (heading) {
       flushList();
       const level = heading[1]?.length ?? 3;
@@ -187,7 +237,8 @@ function renderMdLines(lines: string[], keyPrefix: string): ReactNode[] {
  * formula itself), so a hostile answer cannot inject markup.
  */
 export function MessageBody({ content }: { content: string }) {
-  const blocks = parseMessage(content);
+  // Here, not in parseMessage: the board looks its lines up in the answer as it was written.
+  const blocks = parseMessage(outsideFences(displayDelimiters(content), inlineDelimiters));
   return (
     <>
       {blocks.map((block, i) => {

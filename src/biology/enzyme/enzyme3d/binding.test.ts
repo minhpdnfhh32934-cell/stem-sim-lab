@@ -105,7 +105,7 @@ describe('particles at a stated scale', () => {
 
   it('rate view: the [S] cursor opens at the apparent Km; particles = round([S]/scale)', () => {
     const m = enzymeModel3d(inputs());
-    expect(m.sTop).toBe(sTopOf({ km: 2 }));
+    expect(m.sTop).toBe(sTopOf(inputs()));
     expect(defaultCursor(m)).toBeCloseTo(6, 12);
     expect(m.scale).toBe(0.2);
     const f = frameAt(m, defaultCursor(m));
@@ -117,6 +117,13 @@ describe('particles at a stated scale', () => {
     expect(frameAt(m, -3).S).toBe(0);
     // No inhibitor: no inhibitor particles.
     expect(enzymeModel3d(inputs({ kind: 'none' })).inhibitorParticles).toBe(0);
+  });
+
+  it('keeps a strongly competitive apparent Km inside the rate view', () => {
+    const st = inputs({ kind: 'competitive', inhibitor: 12, ki: 1 });
+    const model = enzymeModel3d(st);
+    expect(sTopOf(st)).toBeGreaterThan(apparent(st).km);
+    expect(defaultCursor(model)).toBe(26);
   });
 
   it('time view: tEnd as the 2D plot; S(t) exact; drawn S + P = drawn [S]₀ at every moment', () => {

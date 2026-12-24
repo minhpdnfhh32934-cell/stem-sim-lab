@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { openTopic } from '@/app/topics';
 import { useSimStore } from '@/app/sim/simStore';
 import { inputsOf } from '@/modules/binding';
-import { useModuleStore } from '@/modules/moduleStore';
+import { closeModule, useModuleStore } from '@/modules/moduleStore';
 import { hasModule } from '@/modules/registry';
 import { hasScene, lessonOf, lessonSims } from '@/physics/registry';
 
@@ -95,6 +95,8 @@ const nextRender = () =>
  */
 export async function restoreSnapshot(s: Snapshot): Promise<void> {
   if (hasModule(s.topicId)) {
+    // Also over the same lesson this is a new opening: its own history row, its own undo steps.
+    closeModule();
     await openTopic(s.topicId);
     await nextRender();
     const view = useModuleStore.getState().active?.view;

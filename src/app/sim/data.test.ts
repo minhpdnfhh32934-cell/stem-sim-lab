@@ -80,10 +80,26 @@ describe('a pinned run beside the current one (dashed, own times)', () => {
     ];
     expect(alignRuns(a, b)).toEqual([
       [0, 0.5, 1, 2, 3],
-      // uPlot joins the line over `undefined`; the run's own gap stays a gap.
-      [10, undefined, null, 12, undefined],
+      // uPlot joins the line over `undefined`; the run's own gap (from 0 to 2) stays a gap.
+      [10, null, null, 12, undefined],
       [20, 21, undefined, 22, 23],
     ]);
+  });
+
+  it('a gap of the run stays one gap beside a run with more samples', () => {
+    const own: GraphData = [
+      [0, 1, 2, 3],
+      [10, null, null, 13],
+    ];
+    const dense: GraphData = [
+      [0.2, 0.4, 0.6, 1.2, 1.4, 1.6, 2.2, 2.4, 2.6, 3.2],
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    ];
+    // uPlot clears a `null` only up to its neighbours: an `undefined` between would show its line.
+    const [x, y] = alignRuns(own, dense);
+    const inside = x.flatMap((t, i) => (t > 0 && t < 3 ? [y?.[i]] : []));
+    expect(inside).toEqual(inside.map(() => null));
+    expect([y?.[0], y?.[x.indexOf(3)], y?.at(-1)]).toEqual([10, 13, undefined]);
   });
 
   it('reads the pinned run from its own samples and its own parameters', () => {

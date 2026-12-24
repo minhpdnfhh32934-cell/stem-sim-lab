@@ -355,6 +355,17 @@ function ReactionsPanel() {
         <dt>{Lz(L('Hiệu suất H', 'Yield H'))}</dt>
         <dd className="mono ester-panel__yield">{`${n(y.yield * 100, 2)} %`}</dd>
       </dl>
+      {/* 0,5 % of room: the theoretical mass as shown, rounded, typed back is no mistake. */}
+      {y.yield > 1.005 && (
+        <p className="chem-note chem-note--warn" role="note">
+          {Lz(
+            L(
+              'Lớn hơn 100 %: khối lượng ester thu được không thể vượt khối lượng lí thuyết. Hãy kiểm tra lại số liệu.',
+              'More than 100 %: the ester obtained cannot weigh more than the theoretical mass. Check the numbers.',
+            ),
+          )}
+        </p>
+      )}
       <ActionRow
         label={Lz(L('Bài tập trong sách', 'Questions in the book'))}
         items={['q7'] as const}

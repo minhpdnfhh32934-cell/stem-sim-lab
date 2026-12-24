@@ -29,7 +29,15 @@ import type {
   WorldBounds,
 } from '../types';
 import { SP, springInput, staticExtension, type SpringInput } from './engine';
-import { amplitudePhase, gammaOf, omega0, oscillationPeriod, regime } from './model';
+import {
+  amplitudePhase,
+  gammaOf,
+  omega0,
+  oscillationPeriod,
+  period,
+  propagate,
+  regime,
+} from './model';
 
 export const blockSize = (q: SpringInput) => Math.max(0.04, 0.25 * q.l0);
 
@@ -49,6 +57,28 @@ export function hangingForceScale(q: SpringInput): number {
   const { A, bs, len } = bounds(q);
   return Math.min(bs / (q.m * q.g), vectorScale(q.k * (staticExtension(q) + A), len, 0.6));
 }
+
+/**
+ * Shortest length of the spring during the motion, sampled over the first period (at least 200
+ * samples a natural period: the extreme is off by ~10⁻⁴ of the amplitude). When strong damping
+ * makes that period long or endless, two natural periods are enough: what still swings back after
+ * them is ~10⁻⁵ of the start. Every motion passes or ends at the equilibrium, x = 0.
+ */
+export function shortestLength(q: SpringInput): number {
+  const end = Math.min(oscillationPeriod(q) ?? Infinity, 2 * period(q));
+  let least = 0;
+  for (let i = 0; i <= 400; i++) {
+    const [x] = propagate(q, q.x0, q.v0, (end * i) / 400);
+    least = Math.min(least, q.vertical ? -x : x);
+  }
+  return q.l0 + staticExtension(q) + least;
+}
+
+/** The ideal spring is pressed through its own fixed end: said on the card and in the solution. */
+const PRESSED = L(
+  'Với các giá trị này lò xo thật đã bị nén sát vòng: vật không thể đi qua đầu cố định của lò xo. Kết quả chỉ đúng với lò xo lý tưởng.',
+  'With these values a real spring would already be pressed until its coils touch: the mass cannot pass through the fixed end. The results hold only for the ideal spring.',
+);
 
 function view(p: Params): WorldBounds {
   const q = springInput(p);
@@ -476,13 +506,23 @@ function solve(hooke: boolean) {
     if (hooke && !q.vertical) {
       steps.unshift({ text: L('Định luật Hooke: F = −k·x.', "Hooke's law: F = −k·x.") });
     }
-    return { answers, steps };
+    return { answers, steps, ...(shortestLength(q) <= 0 ? { notes: [PRESSED] } : {}) };
   };
 }
 
 function card(hooke: boolean) {
   return (p: Params): ScienceCardData => {
     const q = springInput(p);
+    const pressed = shortestLength(q) <= 0;
+    const stepping = periodUncheckable(q)
+      ? L(
+          'Engine dùng nghiệm giải tích chính xác của phương trình dao động để cập nhật từng bước (không có sai số cắt cụt). Lực cản cách mức tắt dần tới hạn chưa tới một phần mười triệu (1 − γ/ω₀ < 10⁻⁷): chu kì nhạy tới mức số thực của máy tính không đủ chữ số để kiểm chứng độc lập, nên chu kì không kiểm chứng bằng Dormand–Prince.',
+          'The engine steps with the exact analytic solution (no truncation error). The damping is within one part in ten million of critical (1 − γ/ω₀ < 10⁻⁷): the period is so sensitive that the computer’s numbers keep too few digits for an independent check, so the period is not cross-checked with Dormand–Prince.',
+        )
+      : L(
+          'Engine dùng nghiệm giải tích chính xác của phương trình dao động để cập nhật từng bước (không có sai số cắt cụt); chu kì kiểm chứng bằng Dormand–Prince.',
+          'The engine steps with the exact analytic solution (no truncation error); the period is cross-checked with Dormand–Prince.',
+        );
     return {
       title: hooke
         ? L('Lò xo – định luật Hooke', "Springs – Hooke's law")
@@ -545,16 +585,10 @@ function card(hooke: boolean) {
         'Biến dạng nhỏ so với chiều dài lò xo; lò xo không bị nén sát vòng.',
         'Small deformations; the spring is never fully compressed.',
       ),
-      confidence: 'exact',
-      confidenceNote: periodUncheckable(q)
-        ? L(
-            'Engine dùng nghiệm giải tích chính xác của phương trình dao động để cập nhật từng bước (không có sai số cắt cụt). Lực cản cách mức tắt dần tới hạn chưa tới một phần mười triệu (1 − γ/ω₀ < 10⁻⁷): chu kì nhạy tới mức số thực của máy tính không đủ chữ số để kiểm chứng độc lập, nên chu kì không kiểm chứng bằng Dormand–Prince.',
-            'The engine steps with the exact analytic solution (no truncation error). The damping is within one part in ten million of critical (1 − γ/ω₀ < 10⁻⁷): the period is so sensitive that the computer’s numbers keep too few digits for an independent check, so the period is not cross-checked with Dormand–Prince.',
-          )
-        : L(
-            'Engine dùng nghiệm giải tích chính xác của phương trình dao động để cập nhật từng bước (không có sai số cắt cụt); chu kì kiểm chứng bằng Dormand–Prince.',
-            'The engine steps with the exact analytic solution (no truncation error); the period is cross-checked with Dormand–Prince.',
-          ),
+      confidence: pressed ? 'approx' : 'exact',
+      confidenceNote: pressed
+        ? L(`${PRESSED.vi} ${stepping.vi}`, `${PRESSED.en} ${stepping.en}`)
+        : stepping,
       method: L(
         'Ánh xạ chuyển trạng thái chính xác, Δt = 1/240 s.',
         'Exact state-transition map, Δt = 1/240 s.',

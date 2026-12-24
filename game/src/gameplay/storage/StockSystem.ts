@@ -9,6 +9,7 @@ import type { RoomDefinition } from '../../world/definitions';
 import type { EntityStates } from '../../world/EntityStates';
 import type { World, WorldEntity } from '../../world/World';
 import type { HingeState } from '../door/HingeSystem';
+import { BURNING_KEY } from '../fire/FireSystem';
 import type { Interactable, InteractionAction } from '../interaction/InteractionSystem';
 import type { ItemDefinition } from '../item';
 import {
@@ -42,6 +43,11 @@ export interface StockSystemDeps {
    * on): it spawns when its scene loads, and the station puts it back there. Absent: nothing does.
    */
   placed?: (entityId: string) => boolean;
+  /**
+   * Whether a piece out of the world is somewhere else than on its shelf (in the bag, plugged into
+   * a board): `restore` leaves it there. Absent: nowhere.
+   */
+  elsewhere?: (entityId: string) => boolean;
   /**
    * How far a cabinet's doors have swung open (the hinge system): a piece is handed out only once
    * they are all the way open (`take`). Absent: the `open` state alone.
@@ -210,7 +216,7 @@ export class StockSystem implements GameSystem {
     if (!this.isOut(entityId)) return true;
     if (this.deps.world.entity(entityId) || this.deps.state.world.objects[entityId]) return false;
     if (this.deps.placed?.(entityId)) return false;
-    this.deps.entityStates.set(entityId, OUT_KEY, false);
+    this.shelve(entityId);
     return true;
   }
 
@@ -236,17 +242,27 @@ export class StockSystem implements GameSystem {
     return entity;
   }
 
-  /** A piece taken by `release` goes back into its stock, wherever it is now; false if it is not out. */
+  /**
+   * A piece goes back into its stock, wherever it is in the world now; false if it is no piece of a
+   * stock, or is `elsewhere` (never in two places at once).
+   */
   restore(entityId: string): boolean {
-    const { world, entityStates, events, state } = this.deps;
+    const { world, events, state } = this.deps;
     const slot = this.slotOf(entityId);
-    if (!slot) return false;
+    if (!slot || this.deps.elsewhere?.(entityId)) return false;
     // A scene unloaded meanwhile took the entity with it: the piece is back in its stock all the same.
     if (world.entity(entityId)) world.despawn(entityId);
-    entityStates.set(entityId, OUT_KEY, false);
+    this.shelve(entityId);
     Reflect.deleteProperty(state.world.objects, entityId);
     events.publish('StockChanged', { slot: slot.key, pieceId: entityId, stored: true });
     return true;
+  }
+
+  /** Marks a piece as on its shelf; a fire on it is out, or it would burn again when next taken. */
+  private shelve(entityId: string): void {
+    const { entityStates } = this.deps;
+    entityStates.set(entityId, OUT_KEY, false);
+    if (entityStates.get(entityId, BURNING_KEY)) entityStates.set(entityId, BURNING_KEY, 0);
   }
 
   private spawnOut(slot: StockSlot, piece: StockPiece, at: Readonly<Vec3>): WorldEntity {
@@ -291,13 +307,13 @@ export class StockSystem implements GameSystem {
 
   /** Puts the held piece back into its shelf's stock; false if it is not one of that shelf's. */
   putBack(shelfId: string): boolean {
-    const { world, hands, entityStates, events, state } = this.deps;
+    const { world, hands, events, state } = this.deps;
     const held = hands.heldEntity;
     const slot = held ? this.slotOf(held.id) : undefined;
     if (!held || slot?.shelf.id !== shelfId) return false;
     hands.place();
     world.despawn(held.id);
-    entityStates.set(held.id, OUT_KEY, false);
+    this.shelve(held.id);
     // In stock it stands nowhere: no saved place to come back to.
     Reflect.deleteProperty(state.world.objects, held.id);
     events.publish('StockChanged', { slot: slot.key, pieceId: held.id, stored: true });

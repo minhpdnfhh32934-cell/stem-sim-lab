@@ -104,6 +104,11 @@ export function matchShortcut(e: KeyEventLike, inEditableField: boolean): Shortc
   return null;
 }
 
+/** Keeps the browser's own F5 and Ctrl+R away: WebView2 would reload the app and lose the lesson. */
+export function stopReload(e: KeyboardEvent): void {
+  if (e.key === 'F5' || (e.ctrlKey && e.key.toLowerCase() === 'r')) e.preventDefault();
+}
+
 /** True when keystrokes should go to a text field rather than to app shortcuts. */
 export function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;

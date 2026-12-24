@@ -119,6 +119,11 @@ function ReactionsView() {
       </div>
     );
   }
+  // E° < the limit, but the metal is hardly seen to react: the book's rule alone decides here.
+  const onlyMayReact =
+    test.reacts &&
+    ((reagent === 'water' && water === undefined && m.id !== 'Mg') ||
+      (reagent === 'acid' && m.id === 'Pb'));
   const against = test.against;
   const compare = `E°(${coupleLabel(m)}) = ${volts(locale, m)} V ${test.reacts ? '<' : '>'} E°(${coupleLabel(against)}) = ${volts(locale, against)} V`;
   const what =
@@ -137,7 +142,13 @@ function ReactionsView() {
       <dl className="ec-result">
         <dt>{Lz(L('Kết luận', 'Verdict'))}</dt>
         <dd className="metal-verdict">
-          {Lz(test.reacts ? L('Có phản ứng', 'Reacts') : L('Không phản ứng', 'No reaction'))}
+          {Lz(
+            onlyMayReact
+              ? L('Có thể phản ứng (xét theo E°)', 'May react (judging by E°)')
+              : test.reacts
+                ? L('Có phản ứng', 'Reacts')
+                : L('Không phản ứng', 'No reaction'),
+          )}
         </dd>
         <dt>{Lz(L('Vì', 'Because'))}</dt>
         <dd>{compare}</dd>
@@ -148,6 +159,16 @@ function ReactionsView() {
           </>
         )}
       </dl>
+      {onlyMayReact && (
+        <p className="ec-note">
+          {Lz(
+            L(
+              'Quy tắc này không cho biết phản ứng nhanh hay chậm. Lớp oxide bền (Al, Zn), phản ứng quá chậm (Fe) hoặc muối ít tan bám trên bề mặt (Pb) có thể làm phản ứng gần như không xảy ra ở nhiệt độ thường.',
+              'This rule does not say how fast the reaction is. A stable oxide film (Al, Zn), a very slow reaction (Fe) or a barely soluble salt on the surface (Pb) can mean that almost nothing happens at room temperature.',
+            ),
+          )}
+        </p>
+      )}
       {reagent === 'water' && water !== undefined && (
         <p className="ec-note">
           {Lz(

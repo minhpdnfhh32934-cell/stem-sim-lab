@@ -15,8 +15,8 @@ use std::sync::Arc;
 use serde_json::{json, Value};
 
 use super::protocol::{
-    js_len, parse_client, peer, summary, ClientMessage, MAX_PLAYERS, MAX_ROOMS, MESSAGES_PER_S,
-    MESSAGE_MAX_CHARS, ROOM_ID_CHARS, ROOM_ID_LEN,
+    js_len, parse_client, peer, summary, ClientMessage, MAX_LOCKS_PER_MEMBER, MAX_PLAYERS,
+    MAX_ROOMS, MESSAGES_PER_S, MESSAGE_MAX_CHARS, ROOM_ID_CHARS, ROOM_ID_LEN,
 };
 
 /// A connection, as the HTTP layer numbers them.
@@ -313,6 +313,14 @@ impl RoomHub {
                 false
             }
             None => {
+                // No honest player holds so many: made-up ids would grow the table every player is sent.
+                let held = room.locks.values().filter(|id| **id == member.id).count();
+                if held >= MAX_LOCKS_PER_MEMBER {
+                    let refused =
+                        json!({ "t": "refused", "reason": "taken", "stationId": station });
+                    push(out, member.client, &refused);
+                    return false;
+                }
                 room.locks.insert(station.to_string(), member.id.clone());
                 self.locks(r, out);
                 true
@@ -633,6 +641,43 @@ mod tests {
         assert_eq!(h.last(b, "locks").expect("locks")["locks"], json!({}));
         // Whoever is left hosts it.
         assert_eq!(h.last(b, "rooms").expect("rooms")["rooms"][0]["host"], "B");
+    }
+
+    #[test]
+    fn refuses_a_player_more_stations_than_the_game_has_and_tells_the_others_nothing() {
+        let mut h = Harness::new();
+        let (a, b) = (h.connect(), h.connect());
+        h.receive(a, create("R", "A"));
+        let id = h.room_id(a);
+        h.receive(b, join(&id, "B"));
+        for i in 0..MAX_LOCKS_PER_MEMBER {
+            if i % 50 == 0 {
+                h.tick(); // under the rate limit
+            }
+            h.receive(
+                b,
+                json!({ "t": "claim", "stationId": format!("lab/made-up-{i}") }),
+            );
+        }
+        let locks = h.last(a, "locks").expect("locks");
+        assert_eq!(
+            locks["locks"].as_object().expect("a table").len(),
+            MAX_LOCKS_PER_MEMBER
+        );
+        h.tick();
+        h.clear(a);
+        h.receive(b, json!({ "t": "claim", "stationId": "lab/one-more" }));
+        let command = json!({ "stationId": "lab/one-more", "command": "run" });
+        h.receive(b, json!({ "t": "command", "command": command }));
+        assert!(h.got[&a].is_empty());
+        assert_eq!(
+            h.last(b, "refused"),
+            Some(json!({ "t": "refused", "reason": "taken", "stationId": "lab/one-more" }))
+        );
+        // What they hold stays theirs, and one let go makes room for another.
+        h.receive(b, json!({ "t": "release", "stationId": "lab/made-up-0" }));
+        h.receive(b, json!({ "t": "command", "command": command }));
+        assert_eq!(h.last(a, "command").expect("command")["command"], command);
     }
 
     #[test]

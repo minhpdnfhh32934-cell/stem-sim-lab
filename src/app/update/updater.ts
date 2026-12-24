@@ -1,5 +1,6 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { create } from 'zustand';
+import { compareVersions, isVersion } from '@/app/whatsnew/version';
 
 /**
  * In-app updates (src-tauri/src/webupdate.rs). The web part (interface, simulations, data)
@@ -170,10 +171,23 @@ export async function openStoreUpdates(): Promise<void> {
   await invoke('open_known_page', { id: 'store-updates' });
 }
 
+/**
+ * An older installer was run over a newer downloaded web part: the desktop part would lack
+ * commands this page calls, and the update check says nothing (the page is already the newest).
+ */
+const madeForNewerApp = (status: UpdateStatus | null) =>
+  Boolean(status?.downloaded) &&
+  isVersion(status?.native) &&
+  compareVersions(status.native, __MIN_NATIVE__) < 0;
+
 /** Checks once, a little after start-up, without disturbing the user when offline. */
 export function scheduleAutoCheck(delayMs = 8000): () => void {
   if (!updatesSupported()) return () => undefined;
   const status = refreshStatus();
+  void status.then((s) => {
+    // Works offline too. It cannot loop: the built-in web part starts without a download.
+    if (madeForNewerApp(s)) void resetToBuiltIn();
+  });
   const id = setTimeout(() => {
     void status.then((s) => {
       if (navigator.onLine && !fromStore(s)) void checkForUpdate(true);

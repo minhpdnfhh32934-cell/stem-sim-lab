@@ -43,7 +43,12 @@ export function guidedState(scenario: StudioScenario): ModuleStateBinding {
     setState: (patch: Partial<{ answers: Sheet }>) => {
       if (!patch.answers) return;
       const sheet = sheetFrom(scenario, patch.answers);
-      useStudioStore.getState().update(scenario, (s) => withSheet(scenario, s, sheet, Date.now()));
+      // A finished lesson stays as it is: only "Học lại từ đầu" (`restart`) begins it again.
+      useStudioStore
+        .getState()
+        .update(scenario, (s) =>
+          s.completedAt === null ? withSheet(scenario, s, sheet, Date.now()) : s,
+        );
     },
     subscribe: (listener: (state: { answers: Sheet }) => void) =>
       useStudioStore.subscribe(() => {

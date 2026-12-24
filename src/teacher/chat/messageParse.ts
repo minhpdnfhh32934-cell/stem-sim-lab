@@ -10,6 +10,29 @@ export type MessageBlock =
 const FENCE = '```';
 const TOKEN = '\uE000';
 
+/** Changes a message everywhere but in its code fences. */
+export function outsideFences(md: string, change: (part: string) => string): string {
+  return md
+    .split(/(```[\s\S]*?```)/g)
+    .map((part, i) => (i % 2 === 1 ? part : change(part)))
+    .join('');
+}
+
+/** `\(…\)` written as `$…$` (the chat, the board and the voice read formulas between `$`). */
+export function inlineDelimiters(s: string): string {
+  return s.replace(/(?<!\\)\\\(([\s\S]+?)\\\)/g, (_m, tex: string) => `$${tex}$`);
+}
+
+/**
+ * `\[…\]` written as `$$…$$` outside code fences: the same length, so offsets in the answer stay
+ * where they were. The row break of a formula ("\\[4pt]") is not a delimiter.
+ */
+export function displayDelimiters(md: string): string {
+  return outsideFences(md, (part) =>
+    part.replace(/(?<!\\)\\\[([\s\S]+?)\\\]/g, (_m, tex: string) => `$$${tex}$$`),
+  );
+}
+
 function extractFences(input: string): { text: string; codes: { lang: string; code: string }[] } {
   const codes: { lang: string; code: string }[] = [];
   let text = input;
@@ -20,14 +43,21 @@ function extractFences(input: string): { text: string; codes: { lang: string; co
     if (langEnd < 0) break;
     const end = text.indexOf(FENCE, langEnd + 1);
     if (end < 0) break;
+    const before = text.slice(0, start);
+    // A block under a list item is indented with it: that indentation is not part of the code.
+    const indent = /(?:^|\n)([ \t]*)$/.exec(before)?.[1]?.length ?? 0;
     codes.push({
       lang: text
         .slice(start + FENCE.length, langEnd)
         .trim()
         .slice(0, 20),
-      code: text.slice(langEnd + 1, end).replace(/\n$/, ''),
+      code: text
+        .slice(langEnd + 1, end)
+        .replace(new RegExp(`^[ \\t]{0,${indent}}`, 'gm'), '')
+        .replace(/\n$/, ''),
     });
-    text = `${text.slice(0, start)}${TOKEN}${codes.length - 1}${TOKEN}${text.slice(end + FENCE.length)}`;
+    // On a line of its own: matchFence reads whole lines.
+    text = `${before}\n${TOKEN}${codes.length - 1}${TOKEN}\n${text.slice(end + FENCE.length)}`;
   }
   return { text, codes };
 }

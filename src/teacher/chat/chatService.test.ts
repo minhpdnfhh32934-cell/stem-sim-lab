@@ -328,6 +328,84 @@ describe('AI Teacher chat service', () => {
     ).rejects.toThrow(/bộ lọc an toàn/);
   });
 
+  it('a hidden answer that offered help shows the support lines, not only "hidden"', async () => {
+    const ask = () =>
+      askTeacher('hôm nay em mệt lắm', 'vi', [], { includeScreen: false, think: false });
+    for (const gemini of [
+      'Mình rất lo cho em. Hãy gọi Ngày Mai 096 306 1414 ngay nhé.',
+      'Nếu em nghĩ đến việc tự tử, hãy nói ngay với bố mẹ.',
+    ]) {
+      setTransportForTests(answering({ gemini }));
+      await expect(ask()).rejects.toThrow(/111.*115.*096 306 1414/);
+      // The question itself was sent: the text must not claim otherwise.
+      await expect(ask()).rejects.not.toThrow(/không được gửi/);
+    }
+  });
+
+  it('a crisis typed without accents never reaches a provider', async () => {
+    setTransportForTests(transport(['gemini', 'groq'], calls));
+    await expect(
+      askTeacher('em muon chet, em khong muon song nua', 'vi', [], {
+        includeScreen: false,
+        think: false,
+      }),
+    ).rejects.toThrow(/111 hoặc 115/);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('a long imported file: the passage that answers is sent, contact lines are not', async () => {
+    const filler = Array.from(
+      { length: 180 },
+      (_, i) => `Chương ${i}: phần mở đầu nói về lịch sử nhà trường, mục lục và lời cảm ơn.`,
+    ).join('\n');
+    const text = `tacgia@nxb.vn\n${filler}\nHiệu ứng Magnus: vật quay trong dòng khí chịu một lực vuông góc với vận tốc. MARKER_MAGNUS`;
+    expect(text.length).toBeGreaterThan(12_000);
+    const ask = async () => {
+      const prompt = await contextPrompt('Hiệu ứng Magnus là gì?', 'vi', false);
+      return {
+        ...prompt,
+        block: prompt.system.slice(prompt.system.indexOf('<reference kind="im')),
+      };
+    };
+    useChatStore.setState({
+      documents: [{ id: 'doc-1', name: 'giao-trinh.txt', text, addedAt: 1 }],
+    });
+    const long = await ask();
+    expect(long.references).toContain('giao-trinh.txt');
+    expect(long.block).toContain('MARKER_MAGNUS');
+    expect(long.system).not.toContain('tacgia@nxb.vn');
+    expect(long.block.length).toBeLessThan(6200);
+    // A short file whose first line is a contact address keeps its other lines.
+    const short = 'Liên hệ: tacgia@nxb.vn\nHiệu ứng Magnus: lực trên vật quay. MARKER_SHORT';
+    useChatStore.setState({
+      documents: [{ id: 'doc-2', name: 'ngan.txt', text: short, addedAt: 2 }],
+    });
+    const kept = await ask();
+    expect(kept.block).toContain('MARKER_SHORT');
+    expect(kept.system).not.toContain('tacgia@nxb.vn');
+    useChatStore.setState({ documents: [] });
+  });
+
+  it('a file name with a phone number is not sent; the chip keeps the real name', async () => {
+    const name = 'Bai tap - 0912345678.txt';
+    useChatStore.setState({
+      documents: [{ id: 'doc-1', name, text: 'Hiệu ứng Magnus: lực trên vật quay.', addedAt: 1 }],
+    });
+    for (const compact of [false, true]) {
+      const { system, references } = await contextPrompt(
+        'Hiệu ứng Magnus là gì?',
+        'vi',
+        false,
+        false,
+        compact,
+      );
+      expect(system).toContain('<reference kind="imported" name="Tài liệu của em">');
+      expect(system).not.toContain('0912345678');
+      expect(references).toEqual([name]);
+    }
+    useChatStore.setState({ documents: [] });
+  });
+
   it('without Think the normal quota fallback stays available', async () => {
     setTransportForTests(transport(['gemini', 'groq'], calls));
     await askTeacher('lực là gì', 'vi', [], { includeScreen: false, think: false });

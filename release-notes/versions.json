@@ -272,12 +272,37 @@
             "vi": "Dừng, tua lại rồi chạy tiếp một bài Vật lí không còn làm hình và số lệch nhau.",
             "en": "Pausing, scrubbing back and playing a Physics lesson again no longer lets the picture and the numbers drift apart.",
             "area": "ui"
+          },
+          {
+            "vi": "Các bản 0.12 không tự cài được bản web mới vì gói cập nhật lớn hơn giới hạn của ứng dụng. Từ bản này, cập nhật trong ứng dụng dùng lại được; riêng lần này bạn cần tải bộ cài mới.",
+            "en": "The 0.12 versions could not install a new web part by themselves, because the update was larger than the app allowed. From this version on updating inside the app works again; this once you need the new installer.",
+            "area": "ui"
+          },
+          {
+            "vi": "Mở SimLab lần thứ hai giờ đưa cửa sổ đang mở lên trước, thay vì mở thêm một bản rồi hai bản ghi đè tiến độ học của nhau.",
+            "en": "Starting SimLab a second time now brings the open window forward instead of starting another copy, whose saved progress overwrote the first one’s.",
+            "area": "ui"
+          },
+          {
+            "vi": "Đáp số và lời giải đúng hơn: con lắc có lực cản không còn hiện chu kì và tốc độ cực đại của con lắc không có lực cản, bài liên kết gene kiểm định số liệu trước khi kết luận, đột biến gene chỉ tô những bộ ba thật sự đổi, công thức phân tử tính được từ phần trăm đã làm tròn.",
+            "en": "Better answers: a damped pendulum no longer shows the period and top speed of an undamped one, gene linkage tests the counts before it concludes, a point mutation marks only the codons that really changed, and a molecular formula is found from rounded percentages.",
+            "area": "ui"
+          },
+          {
+            "vi": "Trong ô nhập số đếm, 1.200 được hiểu là một nghìn hai trăm; lưu tệp không còn làm hỏng tệp cũ khi đĩa đầy hoặc mất quyền ghi.",
+            "en": "In boxes for counts, 1,200 is read as one thousand two hundred; saving a file no longer damages the old one when the disk is full or writing is refused.",
+            "area": "ui"
           }
         ],
         "security": [
           {
             "vi": "Tăng cường quyền riêng tư: giọng đọc \"Tự động\" ưu tiên giọng đọc ngay trên máy; camera chụp đề tự tắt khi cửa sổ bị ẩn hoặc thu nhỏ; khi chưa có AI nào sẵn sàng trả lời thì câu hỏi không được gửi đi tra cứu. Cập nhật một thư viện có cảnh báo bảo mật.",
             "en": "Better privacy: the \"Automatic\" voice prefers a voice on your computer; the camera for photographing problems turns off when the window is hidden or minimised; while no AI is ready to answer, the question is not sent for a lookup. One library with a security notice was updated.",
+            "area": "security"
+          },
+          {
+            "vi": "Nhận ra nhiều cách nói hơn khi bạn gặp khủng hoảng, cả khi gõ không dấu, và hiện ngay số điện thoại hỗ trợ; lời nhắn đó không gửi tới AI. Phần nói về dữ liệu gửi đi trong Cài đặt đã viết lại cho đúng với những gì ứng dụng thật sự gửi.",
+            "en": "Recognises more ways of saying that you are in a crisis, also typed without accents, and shows the helplines at once; such a message is not sent to an AI. The part of Settings about what is sent was rewritten to match what the app really sends.",
             "area": "security"
           }
         ],

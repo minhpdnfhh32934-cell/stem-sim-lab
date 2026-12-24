@@ -130,6 +130,22 @@ describe('storeClock (#495)', () => {
     expect(store.getState().t).toBe(110);
     clock.step();
     expect(store.getState().t, 'no step back to the end').toBe(110);
+    // Shorter than where the run is by now: still the moment it stood at.
+    store.setState({ t: 110, T: 55 });
+    clock.open();
+    run(3);
+    expect(store.getState().t).toBeGreaterThan(50);
+    store.setState({ T: 10 });
+    run(1);
+    expect(store.getState().t).toBe(110);
+    // On its way from the start to an end that is gone: it stays where it is.
+    store.setState({ t: 0, T: 55 });
+    clock.open();
+    run(3);
+    const passing = store.getState().t;
+    store.setState({ T: 5 });
+    run(1);
+    expect(store.getState().t).toBe(passing);
   });
 
   it('opening: a lesson at its start plays to the end; a step or a value the learner chose stays', () => {
@@ -290,6 +306,30 @@ describe('storeClock (#495)', () => {
     clock.seek(2);
     expect(undo.undo()).toBe(true);
     expect(x()).toBeCloseTo(7, 9);
+    undo.dispose();
+  });
+
+  it('undo during an opening run goes back to the lesson’s own moment, never to a passing one', () => {
+    const { store, clock, run, x } = lesson({}, 8);
+    const state = bindStore(store, ['x', 'other']);
+    const undo = new UndoHistory(
+      {
+        read: () => ({ kind: 'module', state: inputsOf({ state, clock }) }),
+        write: (e) => {
+          if (e.kind === 'module') state.set(e.state);
+        },
+        subscribe: (cb) => state.subscribe(cb),
+      },
+      () => undefined,
+    );
+    for (const seconds of [0, 2]) {
+      clock.open();
+      run(seconds);
+      store.setState({ other: 5 });
+      expect(undo.undo()).toBe(true);
+      expect(store.getState(), `${String(seconds)} s in`).toMatchObject({ x: 8, other: 1 });
+    }
+    expect(x()).toBe(8);
     undo.dispose();
   });
 });

@@ -1,10 +1,11 @@
 import { Flag, Pause, Play, RotateCcw } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { formatNumber, useT } from '@/app/i18n';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { IconButton } from '@/ui/IconButton';
 import { sim } from './runtime';
+import { useSimStore } from './simStore';
 
 /**
  * Stopwatch measuring *simulated* time (so it stays correct in slow motion).
@@ -18,8 +19,19 @@ export function Stopwatch() {
   const [accum, setAccum] = useState(0);
   const [laps, setLaps] = useState<number[]>([]);
   const running = start !== null;
-  /** Exact simulated time of the latest frame (the store value is throttled). */
-  const nowT = () => sim.latest?.t ?? simTime;
+  /** Exact time on screen: the replayed moment, else the latest frame (the store is throttled). */
+  const nowT = () => useSimStore.getState().scrubTime ?? sim.latest?.t ?? simTime;
+  // A new run or a replay takes the time back: it goes on counting from there. Only a step back
+  // counts: the throttled time lies just below the exact start right after a start in mid-run.
+  useEffect(
+    () =>
+      useWorkspaceStore.subscribe((s, prev) => {
+        if (s.simTime < prev.simTime) {
+          setStart((v) => (v !== null && s.simTime < v ? s.simTime : v));
+        }
+      }),
+    [],
+  );
   const elapsed = accum + (running ? Math.max(0, simTime - start) : 0);
   const fmt = (v: number) =>
     `${formatNumber(locale, v, { minimumFractionDigits: 3, maximumFractionDigits: 3 })} s`;

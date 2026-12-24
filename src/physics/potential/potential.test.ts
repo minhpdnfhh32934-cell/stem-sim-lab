@@ -97,6 +97,15 @@ describe('electric potential energy and potential (VL11 Bài 19–20)', () => {
     expect(e.finished()).toBe(true);
   });
 
+  it('A = 0 because q = 0 is not "the same potential"', () => {
+    const note = (p: Record<string, number>, locale: 'vi' | 'en' = 'vi') =>
+      electricPotential.solve({ ...base, ...p }, locale).notes?.[0];
+    expect(note({ q: 0 })?.vi).not.toContain('cùng điện thế');
+    expect(note({ q: 0 })?.vi).toContain('q = 0');
+    expect(note({ q: 0 })?.en).toContain('q = 0');
+    expect(note({ q: 1e-9, hN: base.hM })?.vi).toContain('cùng điện thế');
+  });
+
   it('validate: points between the plates', () => {
     expect(electricPotential.validate?.(base)).toEqual([]);
     expect(electricPotential.validate?.({ ...base, hM: 0.05 })).toHaveLength(1);

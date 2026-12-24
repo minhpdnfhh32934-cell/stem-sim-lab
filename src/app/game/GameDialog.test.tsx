@@ -69,6 +69,23 @@ describe('SimLab 3D window (docs/GAME.md)', () => {
     expect(document.activeElement).toBe(frame);
   });
 
+  it('F5 in the game does not reload the app', () => {
+    render(<GameDialog />);
+    act(() => {
+      openGame('vi');
+    });
+    const frame = screen.getByTitle<HTMLIFrameElement>('Trò chơi SimLab 3D');
+    fireEvent.load(frame);
+    const key = (init: KeyboardEventInit) => {
+      const e = new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true });
+      frame.contentDocument?.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(key({ key: 'F5' })).toBe(true);
+    expect(key({ key: 'r', ctrlKey: true })).toBe(true);
+    expect(key({ key: 'r' })).toBe(false);
+  });
+
   it('a camera left on ends when the game opens and when it closes; on, it shows over the game', () => {
     render(<GameDialog />);
     useHandStore.setState({ status: 'on' });

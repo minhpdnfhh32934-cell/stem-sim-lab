@@ -7,7 +7,7 @@ import type { LocalizedText } from '@/core/data/dataset';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { DH } from '../DH';
 import { L } from '../common';
-import { formatFormula } from '../formula';
+import { formatFormula, ionHint } from '../formula';
 import { signed } from '../redox/oxidation';
 import { refusalText } from '../redox/refusal';
 import { nsCard, TITLE } from './card';
@@ -37,11 +37,14 @@ const ROLE: Record<Role, LocalizedText> = {
 
 function whyNot(p: Placement, el: Element): LocalizedText {
   if (p.ok) return L('', '');
+  // "SO42-": the reason below would be about SO₄₂⁻.
+  const ion = ionHint([p.formula]);
+  if (ion) return ion;
   if (p.reason === 'absent')
     return L(`không có nguyên tố ${el} trong công thức`, `no ${el} in the formula`);
   if (p.reason === 'unreadable')
     return L('SimLab không đọc được công thức này', 'SimLab cannot read this formula');
-  return refusalText({ ok: false, reason: p.reason, elements: [el] }) ?? L('', '');
+  return refusalText({ ok: false, reason: p.reason, elements: p.elements }) ?? L('', '');
 }
 
 /** The species of the element's axis: the book's, then the learner's. */
@@ -175,7 +178,7 @@ export function NsPanel() {
             type="text"
             className="input mono"
             value={draft}
-            placeholder={element === 'N' ? 'NH4NO3, N2O5…' : 'Na2SO3, FeS…'}
+            placeholder={element === 'N' ? 'NaNO2, N2O5…' : 'Na2SO3, Na2S…'}
             onChange={(e) => {
               setDraft(e.target.value);
             }}
