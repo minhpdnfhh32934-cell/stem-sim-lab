@@ -107,8 +107,10 @@ export function StageCanvas({
     const box = canvasRef.current?.getBoundingClientRect();
     const tools = stage?.querySelector('.stage__toolbar')?.getBoundingClientRect();
     const title = stage?.querySelector('.stage__hud')?.getBoundingClientRect();
+    const { params, validation } = useSimStore.getState();
     cam.fit(
-      scene.view(useSimStore.getState().params),
+      // Refused values (h₀ < 0 in a file) may leave no view at all.
+      scene.view(validation.length > 0 ? scene.defaults : params),
       undefined,
       insetRef.current.right,
       insetRef.current.bottom,
