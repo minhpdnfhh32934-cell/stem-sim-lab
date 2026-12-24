@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { useDogmaStore } from './central/state';
 import { LV_START_MAX, phaseClickStart, useLogistic, useLv } from './ecology/store';
 import { useEnzyme } from './enzyme/store';
+import { hwModel3d, LEGIBLE_BEADS, LEGIBLE_FIGURES } from './genetics/hw3d/binding';
 import { useDrift, useHw, useMendel } from './genetics/store';
 import type { ModuleView } from '@/modules/types';
 import {
@@ -69,6 +70,22 @@ describe('biology project restore bounds', () => {
     restore(hardyWeinberg, { AA: 400, N: 20000 });
     expect(useHw.getState().AA).toBe(400);
     expect(useHw.getState().N).toBe(20000);
+  });
+
+  it('reopens a population larger than the boxes now take, and it can be drawn', () => {
+    // An older version had no largest count: all three come back, or the population is another one.
+    useHw.setState({ AA: 5 });
+    const saved = { AA: 2_000_000, Aa: 900_000, aa: 100_000 };
+    restore(hardyWeinberg, saved);
+    expect(useHw.getState()).toMatchObject(saved);
+    const most = Number.MAX_SAFE_INTEGER;
+    for (const counts of [saved, { AA: most, Aa: most, aa: most }]) {
+      restore(hardyWeinberg, counts);
+      const model = hwModel3d(useHw.getState(), LEGIBLE_FIGURES, LEGIBLE_BEADS);
+      expect(model.slots).toBeLessThanOrEqual(LEGIBLE_FIGURES);
+      expect(model.beadSlots).toBeLessThanOrEqual(LEGIBLE_BEADS);
+      expect(model.generations[0]?.pValue).toBeGreaterThanOrEqual(0);
+    }
   });
 
   it('drops Hardy–Weinberg counts above the 3D display limit', () => {

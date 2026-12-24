@@ -34,7 +34,7 @@ export function lociOf(st: Pick<MendelState, 'loci' | 'dominance'>): Locus[] {
   }));
 }
 
-/** Largest count of one genotype: far beyond any class, and the 3D figure stays drawable. */
+/** Largest count of one genotype the boxes take: far beyond any class. */
 export const HW_COUNT_MAX = 1_000_000;
 
 export interface HwState {
