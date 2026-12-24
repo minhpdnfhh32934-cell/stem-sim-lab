@@ -23,7 +23,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
     if (part.startsWith('**'))
       return [<strong key={key}>{renderInline(part.slice(2, -2), key)}</strong>];
     if (part.startsWith('`')) return [<code key={key}>{part.replace(/^`+|`+$/g, '')}</code>];
-    const mark = /^\$(?!\$)/.test(part) ? 1 : 2;
+    const mark = part.startsWith('$') ? 1 : 2;
     return [<Equation key={key} tex={part.slice(mark, -mark)} display={false} />];
   });
 }

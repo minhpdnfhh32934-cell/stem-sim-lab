@@ -11,11 +11,12 @@ const FENCE = '```';
 const TOKEN = '\uE000';
 const BAR = '\uE001';
 
+const PAREN = String.raw`(?<!\\)\\\((?:(?!\\\()[^\n])+?\\\)`;
 /**
- * A formula inside a line, as a pattern: `$…$`, `\(…\)`, or `$$…$$` where it cannot be a block (a
- * table cell). None runs over a `\(`: "$0.12 per kWh, \(E\) costs $0.72" holds one formula.
+ * A formula inside a line, as a pattern: `$…$` or `\(…\)`. None runs over a `\(`:
+ * "$0.12 per kWh, \(E\) costs $0.72" holds one formula.
  */
-export const FORMULA = String.raw`\$\$[^$\n]+\$\$|\$(?:(?!\\\()[^$\n])+\$|(?<!\\)\\\((?:(?!\\\()[^\n])+?\\\)`;
+export const FORMULA = String.raw`\$(?:(?!\\\()[^$\n])+\$|${PAREN}`;
 const FORMULAS = new RegExp(FORMULA, 'g');
 
 /** `\(…\)` written as `$…$`, the way the board writes formulas. */
@@ -99,7 +100,13 @@ function matchFence(
  * formula in a table row stays in its cell (the chat; a cell of the board draws no formula).
  */
 export function parseMessage(content: string, wholeRows = false): MessageBlock[] {
-  const { text, codes } = extractFences(content);
+  const { text: unfenced, codes } = extractFences(content);
+  // Only one that closes on the row: the `$$` a line "|F| = …" leaves open is a block's.
+  const text = wholeRows
+    ? unfenced.replace(/^[ \t]*\|.*$/gm, (row) =>
+        row.replace(/(?<!`)\$\$(?!`)([^$\n]+)\$\$/g, '\\($1\\)'),
+      )
+    : unfenced;
   const blocks: MessageBlock[] = [];
   const flushMd = (lines: string[]) => {
     while (lines.length > 0 && lines[0]?.trim() === '') lines.shift();
@@ -109,9 +116,7 @@ export function parseMessage(content: string, wholeRows = false): MessageBlock[]
   let md: string[] = [];
   // Display math $$...$$ may span lines: scan the whole text, not line by line. Written as code
   // ("`$$ x $$`") it is none.
-  const parts = text.split(
-    wholeRows ? /(?<!`|^[ \t]*\|.*)(\$\$(?!`)[\s\S]*?\$\$)/gm : /(?<!`)(\$\$(?!`)[\s\S]*?\$\$)/g,
-  );
+  const parts = text.split(/(?<!`)(\$\$(?!`)[\s\S]*?\$\$)/g);
   for (const part of parts) {
     if (part.startsWith('$$') && part.endsWith('$$') && part.length >= 5) {
       flushMd(md);

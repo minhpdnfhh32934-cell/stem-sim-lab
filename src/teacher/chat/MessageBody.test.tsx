@@ -336,6 +336,16 @@ describe('MessageBody: bold, formulas and code on one line', () => {
     expect(shown.display).toBe(1);
   });
 
+  it('a display formula that a line starting with "|" opens and a later one closes is a block', () => {
+    const shown = drawn(
+      '|F| tính bởi \\[\nF = ma\n\\]\nVới **m = 2 kg** và a = 3 m/s² thì\n\\[\nF = 6\n\\]\nĐáp số: 6 N.',
+    );
+    expect(shown.formulas).toEqual(['F = ma', 'F = 6']);
+    expect(shown.display).toBe(2);
+    expect(shown.strong).toEqual(['m = 2 kg']);
+    expect(shown.text).not.toContain('$$');
+  });
+
   it('marks still open (an answer coming in) and long lines without spaces are drawn at once', () => {
     // With two ways to read a formula inside bold, 22 of them after an open ** took 36 s.
     const open = `**Ta có ${'$a$, '.repeat(22)}`;
