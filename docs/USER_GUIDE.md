@@ -832,7 +832,9 @@ cần Internet hay tài khoản.
 
 - Em thấy nhân vật và tên của bạn cùng phòng. Bấm **Enter** để nhắn một dòng cho cả phòng.
 - Tin có số điện thoại, địa chỉ, số giấy tờ hay lời không phù hợp sẽ không được gửi; tin như vậy của
-  người khác sẽ bị ẩn. Thấy tin không ổn thì mở khung chat (Enter) và bấm **Báo cáo** cạnh tin đó.
+  người khác sẽ bị ẩn. Tên người chơi và tên phòng cũng qua bộ lọc này. Tin có dấu hiệu em đang gặp khủng
+  hoảng không được gửi; em sẽ thấy số điện thoại hỗ trợ. Thấy tin không ổn thì mở khung chat (Enter) và bấm
+  **Báo cáo** cạnh tin đó.
   SimLab không lưu tin nhắn; nhật ký an toàn chỉ ghi loại sự việc và thời gian.
 - Nên đặt tên người chơi là biệt danh, không cần tên thật.
 - Lần đầu tạo phòng, Windows có thể hỏi có cho SimLab dùng mạng không: chọn **mạng riêng tư** (Private)

@@ -1366,3 +1366,5 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
   1 : 1 : 1 : 1 (α = 0,05) trước khi kết luận. Chưa khác rõ rệt thì ghi “chưa có bằng chứng hai gene liên kết”; hai kiểu hình ít nhất không
   phải một cặp khác nhau ở cả hai tính trạng thì ghi “không khớp phép lai phân tích với hai gene liên kết”; còn lại mới tính f. Số liệu của
   sách vẫn cho f = 94 : 1 566 (pending).
+- **AUD2-GAME-1 · Chat phòng LAN của SimLab 3D** (`game/src/platform/ui/ChatView.ts`): câu trả lời khi tin có dấu hiệu khủng hoảng
+  (`chat.crisis`: 111, Ngày Mai 096 306 1414, 115, theo `docs/LEGAL_COMPLIANCE.md` §4) và câu từ chối tên (`room.nameBlocked`) (pending).
