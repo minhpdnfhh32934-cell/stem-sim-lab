@@ -200,6 +200,14 @@ describe('the worked solution shows no rounding noise', () => {
     expect(tex).not.toMatch(/10\^\{-1\d\}/);
   });
 
+  it('two opposite momenta add up to exactly 0, as on the stage', () => {
+    const p = { ...collisions.defaults, mode: 0, m1: 0.3, v1: 1, m2: 0.1, v2: -3 };
+    const { steps, answers } = collisions.solve(p, 'vi');
+    expect(steps.map((s) => s.tex).join(' ')).not.toMatch(/10\^\{-1\d\}/);
+    const total = answers.find((a) => a.id === 'momentum');
+    expect([total?.value, total?.check]).toEqual([0, 0]);
+  });
+
   it('a real energy loss is still shown', () => {
     const p = { ...collisions.defaults, mode: 0, m1: 2.5, v1: 2, m2: 1.6, v2: -0.6, e: 0.5 };
     const tex = collisions

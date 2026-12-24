@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GROUP_MS, UndoHistory, type UndoTarget } from './undo';
+import { useModuleStore } from '@/modules/moduleStore';
+import { magneticClock } from '@/physics/magnetic/clock';
+import { magneticForce } from '@/physics/magnetic/modules';
+import { setMagnetic, useMagneticStore } from '@/physics/magnetic/store';
+import { GROUP_MS, UndoHistory, initUndo, undo, type UndoTarget } from './undo';
 
 function counter() {
   let value = 0;
@@ -74,5 +78,44 @@ describe('UndoHistory', () => {
     h.undo();
     expect(c.get()).toBe(0);
     h.dispose();
+  });
+});
+
+describe('undo around the opening run of a lesson', () => {
+  const run = (seconds: number) => {
+    for (let i = 0; i < Math.round(seconds * 60); i++) magneticClock.advance(1 / 60);
+  };
+  const alpha = () => useMagneticStore.getState().alpha;
+
+  it.each([
+    ['the run goes on', () => undefined, 60],
+    [
+      'the learner pauses it',
+      () => {
+        magneticClock.play(false);
+      },
+      30,
+    ],
+    [
+      'the learner drags the time bar',
+      () => {
+        magneticClock.seek(150);
+      },
+      60,
+    ],
+  ])('%s: undo goes back to a moment the lesson stood at', (_, act, back) => {
+    setMagnetic({ tab: 'force', alpha: 60, B: 0.05 });
+    useModuleStore.setState({ active: { id: 'magneticForce', view: magneticForce } });
+    const off = initUndo();
+    magneticClock.open();
+    for (let i = 0; i < 600 && alpha() < 30; i++) run(1 / 60);
+    expect(alpha()).toBe(30);
+    act();
+    setMagnetic({ B: 0.1 });
+    run(30);
+    expect(undo()).toBe(true);
+    expect([useMagneticStore.getState().B, alpha()]).toEqual([0.05, back]);
+    off();
+    useModuleStore.setState({ active: null });
   });
 });

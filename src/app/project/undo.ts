@@ -26,7 +26,11 @@ type Entry =
 export interface UndoTarget {
   read(): Entry;
   write(e: Entry): void;
-  subscribe(onChange: () => void): () => void;
+  /**
+   * `onStop`: a lesson that was playing has stopped. That is no step, but paused halfway through an
+   * opening run it now stands at the passing moment, which undo must go back to.
+   */
+  subscribe(onChange: () => void, onStop: () => void): () => void;
 }
 
 export interface UndoState {
@@ -56,9 +60,14 @@ export class UndoHistory {
     },
   ) {
     this.current = target.read();
-    this.off = target.subscribe(() => {
-      this.changed();
-    });
+    this.off = target.subscribe(
+      () => {
+        this.changed();
+      },
+      () => {
+        this.current = this.target.read();
+      },
+    );
     this.publish();
   }
 
@@ -128,7 +137,20 @@ function moduleTarget(view: ModuleView, binding: ModuleStateBinding): UndoTarget
     write: (e) => {
       if (e.kind === 'module') binding.set(e.state);
     },
-    subscribe: (cb) => binding.subscribe(cb),
+    subscribe: (cb, onStop) => {
+      const off = binding.subscribe(cb);
+      const playing = () => view.clock?.get()?.playing ?? false;
+      let was = playing();
+      const offClock = view.clock?.subscribe(() => {
+        const is = playing();
+        if (was && !is) onStop();
+        was = is;
+      });
+      return () => {
+        off();
+        offClock?.();
+      };
+    },
   };
 }
 
