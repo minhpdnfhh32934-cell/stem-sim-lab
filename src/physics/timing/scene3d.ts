@@ -360,11 +360,11 @@ export function buildRulerScene(
       o.onPeopleDrawn?.(true);
       return true;
     };
-    const people3d = loadPeople();
-    // Loaded for the slider's last step: they are in the first picture of this one.
-    peopleReady = (
-      people3d instanceof Promise ? people3d.then(show) : Promise.resolve(show(people3d))
-    ).catch(() => {
+    peopleReady = new Promise<boolean>((done) => {
+      const people3d = loadPeople();
+      // Loaded for the slider's last step: they are in the first picture of this one.
+      done(people3d instanceof Promise ? people3d.then(show) : show(people3d));
+    }).catch(() => {
       people = null;
       release();
       if (alive) {
