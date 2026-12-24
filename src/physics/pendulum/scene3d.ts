@@ -21,6 +21,7 @@ import { Parts, addBench } from '../view3d/props';
 import { addTower, towerWidth } from '../view3d/tower';
 import { PE, type PendulumInput } from './engine';
 import { BENCH, bobAt, pendulum3d } from './pendulum3d';
+import { stringStaysTaut } from './scenes';
 
 export interface PendulumScene extends Bio3DScene {
   state(): { th: number; bob: Vec3; small: Vec3 | null };
@@ -46,13 +47,14 @@ function addProtractor(kit: SceneKit, parent: THREE.Object3D, R: number, full: b
       ctx.moveTo(c + 0.49 * px * Math.sin(a), c + 0.49 * px * Math.cos(a));
       ctx.lineTo(c + (0.49 - long) * px * Math.sin(a), c + (0.49 - long) * px * Math.cos(a));
       ctx.stroke();
-      // Clear of the straight edge of a half protractor.
-      if (deg % 30 === 0 && (full || Math.abs(deg) < 90))
-        ctx.fillText(
-          `${String(Math.abs(deg))}°`,
-          c + 0.335 * px * Math.sin(a),
-          c + 0.335 * px * Math.cos(a),
-        );
+      if (deg % 30) continue;
+      // The 90° of a half protractor stand just under its straight edge.
+      const at = !full && Math.abs(deg) === 90 ? a * 0.92 : a;
+      ctx.fillText(
+        `${String(Math.abs(deg))}°`,
+        c + 0.345 * px * Math.sin(at),
+        c + 0.345 * px * Math.cos(at),
+      );
     }
   });
   const plate = kit.mesh(
@@ -79,7 +81,7 @@ export function buildPendulumScene(
 ): PendulumScene {
   const { q } = o;
   const L = q.L;
-  const { arc, kv, kf, support, r, rod, pivot, reach, over } = pendulum3d(q);
+  const { arc, kv, kf, support, r, full, pivot, reach, over } = pendulum3d(q);
   const top = pivot + over + r;
   const steel = surface(kit, 'steel');
   const brass = surface(kit, 'brass');
@@ -133,8 +135,10 @@ export function buildPendulumScene(
     // A lattice jib from a tower at the side, held by its tie rods.
     const side = reach + r + 0.7;
     const w = towerWidth(pivot);
-    const z = back - 0.22;
-    const deck = pivot + 0.3;
+    // Its bars grow with the length: from where a long pendulum fits, thin ones break into dots.
+    const u = Math.max(1, 0.22 * L);
+    const z = back - 0.09 - 0.13 * u;
+    const deck = pivot + 0.3 * u;
     addTower(kit, deck, deck / Math.max(3, Math.round(deck / 1.5)), {
       reach: side,
       stop: side - 0.2,
@@ -142,39 +146,42 @@ export function buildPendulumScene(
     const paint = surface(kit, 'paint');
     const jib = side + 0.35;
     const mid = jib / 2 - side;
-    for (const dz of [-0.13, 0.13]) still.box(paint, [jib, 0.05, 0.05], [mid, pivot, z + dz]);
-    still.box(paint, [jib, 0.05, 0.05], [mid, pivot + 0.24, z]);
-    const bays = Math.ceil(jib / 0.45);
+    const bar = 0.05 * u;
+    const deep = 0.24 * u;
+    for (const dz of [-0.13 * u, 0.13 * u]) still.box(paint, [jib, bar, bar], [mid, pivot, z + dz]);
+    still.box(paint, [jib, bar, bar], [mid, pivot + deep, z]);
+    const bays = Math.ceil(jib / (0.45 * u));
     const step = jib / bays;
-    const lean = Math.atan2(step / 2, 0.24);
+    const lean = Math.atan2(step / 2, deep);
     for (let i = 0; i < 2 * bays; i++)
       still.rod(
         paint,
-        0.012,
-        Math.hypot(step / 2, 0.24),
-        [-side + (i + 0.5) * (step / 2), pivot + 0.12, z],
+        0.3 * bar,
+        Math.hypot(step / 2, deep),
+        [-side + (i + 0.5) * (step / 2), pivot + deep / 2, z],
         [0, 0, i % 2 ? lean : -lean],
       );
     // The mast over the deck and the two ties to the jib.
     const mast = 0.14 * pivot;
-    still.box(paint, [0.09, mast, 0.09], [-side - w / 2, deck + mast / 2, z]);
+    still.box(paint, [1.8 * bar, mast, 1.8 * bar], [-side - w / 2, deck + mast / 2, z]);
+    const ink = surface(kit, 'ink');
     for (const end of [-0.25 * side, 0.25]) {
       const dx = end + side + w / 2;
-      const dy = deck + mast - pivot - 0.26;
+      const dy = deck + mast - pivot - deep;
       still.rod(
-        steel,
-        0.022,
+        ink,
+        0.45 * bar,
         Math.hypot(dx, dy),
-        [(end - side - w / 2) / 2, pivot + 0.26 + dy / 2, z],
+        [(end - side - w / 2) / 2, pivot + deep + dy / 2, z],
         [0, 0, Math.atan2(dx, dy)],
       );
     }
-    still.box(steel, [0.18, 0.16, 0.02], [0, pivot, z + 0.16]);
-    still.rod(steel, 0.022, -z, [0, pivot, z / 2], [Math.PI / 2, 0, 0]);
+    still.box(steel, [0.18 * u, 0.16 * u, 0.02], [0, pivot, z + 0.13 * u + 0.5 * bar]);
+    still.rod(steel, 0.45 * bar, -z, [0, pivot, z / 2], [Math.PI / 2, 0, 0]);
     points.push([-side - w, 0, z], [-side - w / 2, deck + mast, z], [reach + r, 0, 0]);
   }
   still.done();
-  addProtractor(kit, rig, face, rod).position.z = back + 0.006 * Math.min(1, L) + 0.002;
+  addProtractor(kit, rig, face, full).position.z = back + 0.006 * Math.min(1, L) + 0.002;
   const cap = kit.mesh(kit.cylinder(), brass, rig);
   cap.scale.set(0.022 * L ** 0.7, 0.012 * L ** 0.7, 0.022 * L ** 0.7);
   cap.rotation.x = Math.PI / 2;
@@ -188,16 +195,17 @@ export function buildPendulumScene(
     l.computeLineDistances();
     rig.add(l);
   };
+  // From the edge of the protractor on: its 0° stays readable.
   dashed(
     [
-      [0, 0, 0],
+      [0, -1.03 * face, 0],
       [0, -1.08 * L, 0],
     ],
     'pendulum-vertical',
   );
   if (arc.length) dashed(arc, 'pendulum-arc');
 
-  // The small-angle model's bob (when shown), the thread or the rod, and the bob with its hook.
+  // The small-angle model's bob (when shown), the thread, and the bob with its hook.
   const smallLine = o.showSmall
     ? addMovingLine(kit, 2, kit.color('--chart-1'), { opacity: 0.6 })
     : null;
@@ -212,30 +220,17 @@ export function buildPendulumScene(
   const swing = new THREE.Group();
   swing.name = 'pendulum-swing';
   rig.add(swing);
-  const hang = L - 1.42 * r;
-  if (rod) {
-    const bar = kit.mesh(
-      kit.cylinder(),
-      kit.solid(kit.color('--place-ink'), { roughness: 0.35, metalness: 0.6 }),
-      swing,
-    );
-    bar.name = 'pendulum-rod';
-    const thick = Math.max(0.0016, 0.0045 * L);
-    bar.scale.set(thick, hang, thick);
-    bar.position.y = -hang / 2;
-    bar.castShadow = true;
-  } else {
-    const thread = addLine(
-      kit,
-      [
-        [0, 0, 0],
-        [0, -hang, 0],
-      ],
-      guide,
-      'pendulum-thread',
-    );
-    swing.add(thread);
-  }
+  // The model's light string, taut in every run it accepts, also over the top.
+  const thread = addLine(
+    kit,
+    [
+      [0, 0, 0],
+      [0, 1.42 * r - L, 0],
+    ],
+    guide,
+    'pendulum-thread',
+  );
+  swing.add(thread);
   const bob = new THREE.Group();
   bob.name = 'pendulum-bob';
   rig.add(bob);
@@ -298,6 +293,8 @@ export function buildPendulumScene(
     const w = q.m * q.g * kf;
     P.set(x, y, 0, 0, -w, 0);
     name(PTag, x, y, 0, -w);
+    // Drawn aside from the thread, which is under a bob that is over the pivot.
+    PTag.center.x = 0.5 - (0.85 * x) / L;
     const tx = -Math.sin(th) * tension * kf;
     const ty = Math.cos(th) * tension * kf;
     T.set(x, y, 0, tx, ty, 0);
@@ -315,7 +312,7 @@ export function buildPendulumScene(
   points.push(
     [0, over ? top + 0.03 * L : pivot, 0],
     [0, low, 0],
-    [0, pivot + face * (rod ? 1 : 0.12), 0],
+    [0, pivot + face * (full ? 1 : 0.12), 0],
   );
   const ys = points.map((p) => p[1]);
   const xs = points.map((p) => p[0]);
@@ -331,6 +328,8 @@ export function buildPendulumScene(
       radius: Math.max(...points.map((p) => Math.hypot(p[0] - middle[0], p[1] - middle[1]))),
       points,
       fitMargin: 1.01,
+      // A start the model refuses: room for the notice that says so, which is over the picture.
+      ...(stringStaysTaut(q) ? {} : { labelInsets: { top: 104 } }),
       // Someone bends down to a short pendulum on the bench.
       ...(support === 'bench' ? { fitEye: Math.min(1.6, pivot - 0.45 * L + 0.12) } : {}),
     },

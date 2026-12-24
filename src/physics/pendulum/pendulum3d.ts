@@ -34,7 +34,9 @@ export function pendulum3d(q: PendulumInput) {
   // the bench or the ground.
   const forces = 0.6 * kf;
   const support = supportFor(q.L);
-  const r = Math.min(0.42, Math.max(0.009, 0.052 * q.L));
+  const full = tm === null || tm > Math.PI / 2 + 1e-9;
+  // Larger where the picture has to show the whole circle.
+  const r = Math.min(0.42, Math.max(0.009, (full ? 0.068 : 0.052) * q.L));
   const weight = q.m * q.g * forces;
   const clear = { bench: 0.03, gantry: 0.3, tower: 0.7 }[support];
   return {
@@ -44,8 +46,8 @@ export function pendulum3d(q: PendulumInput) {
     support,
     /** Radius of the drawn bob (m): an illustration. */
     r,
-    /** Past the level of the pivot a real thread would go slack: a light rigid rod is drawn. */
-    rod: tm === null || tm > Math.PI / 2 + 1e-9,
+    /** It goes higher than the pivot: the protractor is a whole circle. */
+    full,
     /** Height of the pivot above the floor (m). */
     pivot: (support === 'bench' ? BENCH : 0) + q.L + Math.max(1.4 * r, weight) + clear,
     /** Widest reach of the bob's centre to a side (m). */

@@ -18,7 +18,7 @@ import { plain, sym } from '../common/symbols';
 import { fmtQty } from '../common/tex';
 import { EYE, usePlace } from '../view3d/place';
 import { PE, pendulumInput } from './engine';
-import { pendulum3d, supportFor } from './pendulum3d';
+import { supportFor } from './pendulum3d';
 import { buildPendulumScene } from './scene3d';
 
 const CAPTION = {
@@ -29,10 +29,6 @@ const CAPTION = {
   small: L(
     'Quả cầu mờ là lời giải gần đúng góc nhỏ để so sánh.',
     'The see-through ball is the small-angle solution, for comparison.',
-  ),
-  rod: L(
-    'Góc lệch vượt quá 90°: dây thật có thể chùng, nên hình vẽ một thanh cứng rất nhẹ thay cho dây.',
-    'The angle passes 90°: a real thread could go slack, so a very light rigid rod is drawn instead.',
   ),
   drawn: L(
     'Cỡ quả nặng, giá treo, thước đo góc và độ dài mũi tên là minh họa.',
@@ -100,7 +96,6 @@ export default function Pendulum3DView() {
       caption={[
         Lz(CAPTION.main),
         ...(showSmall ? [Lz(CAPTION.small)] : []),
-        ...(pendulum3d(q).rod ? [Lz(CAPTION.rod)] : []),
         Lz(CAPTION.drawn),
         ...(photo ? [t('sim3d.placeCaption.photo')] : []),
       ].join(' ')}

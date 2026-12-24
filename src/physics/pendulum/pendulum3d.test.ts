@@ -14,7 +14,7 @@ import {
 import { PE, pendulumInput } from './engine';
 import { BENCH, bobAt, pendulum3d } from './pendulum3d';
 import { buildPendulumScene } from './scene3d';
-import { maxAngle } from './scenes';
+import { maxAngle, stringStaysTaut } from './scenes';
 
 const texts = { v: 'v', P: 'P', T: 'T' };
 const q = pendulumInput({ L: 1.5, theta0: Math.PI / 3, m: 0.5, g: 9.8 });
@@ -89,7 +89,7 @@ describe('pendulum 3D', () => {
     expectAllFreed(kit, track, start);
   });
 
-  it('hangs from what its length needs; past 90° a rigid rod is drawn, not a thread', () => {
+  it('hangs from what its length needs, always by the thread of the model', () => {
     const at = (p: Params) => pendulum3d(pendulumInput({ m: 0.5, g: 9.8, ...p }));
     expect([0.1, 1, 1.5, 2.5, 3, 10].map((L) => at({ L, theta0: 1 }).support)).toEqual([
       'bench',
@@ -99,15 +99,30 @@ describe('pendulum 3D', () => {
       'tower',
       'tower',
     ]);
-    expect(at({ L: 1, theta0: Math.PI / 2 }).rod).toBe(false);
-    expect(at({ L: 1, theta0: 2 }).rod).toBe(true);
-    expect(at({ L: 1, theta0: 0, omega0: 10 }).rod).toBe(true);
-    const { kit, track, start } = testKit();
-    const long = pendulumInput({ L: 1, theta0: 3, m: 0.5, g: 9.8 });
-    buildPendulumScene(kit, { q: long, place: null, showSmall: false, texts, read: () => null });
-    expect(kit.scene.getObjectByName('pendulum-rod')).toBeDefined();
-    expect(kit.scene.getObjectByName('pendulum-thread')).toBeUndefined();
-    expectAllFreed(kit, track, start);
+    // The protractor is a whole circle once the bob goes higher than the pivot.
+    expect(at({ L: 1, theta0: Math.PI / 2 }).full).toBe(false);
+    expect(at({ L: 1, theta0: 2 }).full).toBe(true);
+    expect(at({ L: 1, theta0: 0, omega0: 10 }).full).toBe(true);
+    // Round and round, and a start the model refuses (it goes slack): a string, never a rod that
+    // could push. The refused one leaves room at the top for the notice.
+    for (const [p, refused] of [
+      [{ L: 1, theta0: 0, omega0: 10 }, false],
+      [{ L: 1, theta0: 2.5 }, true],
+    ] as const) {
+      const { kit, track, start } = testKit();
+      const input = pendulumInput({ m: 0.5, g: 9.8, ...p });
+      expect(stringStaysTaut(input)).toBe(!refused);
+      const sc = buildPendulumScene(kit, {
+        q: input,
+        place: null,
+        showSmall: false,
+        texts,
+        read: () => null,
+      });
+      expect(kit.scene.getObjectByName('pendulum-thread')).toBeDefined();
+      expect(sc.bounds.labelInsets?.top ?? 0).toBe(refused ? 104 : 0);
+      expectAllFreed(kit, track, start);
+    }
   });
 
   it('every length and angle: clear of the bench, the floor and the support, in view, in budget', () => {
