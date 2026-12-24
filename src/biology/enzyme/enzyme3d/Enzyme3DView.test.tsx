@@ -184,6 +184,27 @@ describe('Enzyme3DView', () => {
     expect(useEnzyme3D.getState().selected).toBeNull();
   });
 
+  it('an inhibitor under half a particle is drawn as one, and the view says so', () => {
+    useEnzyme.setState({ km: 20, inhibitor: 20, ki: 0.1 });
+    const { factory } = fakeRenderer();
+    render(<Enzyme3DView createRenderer={factory} />);
+    expect(screen.getByText('1 hạt = 100 mM · I: vẽ ít nhất 1 hạt')).toBeInTheDocument();
+    act(() => {
+      useEnzyme3D.setState({ selected: { kind: 'particle', pool: 'i', index: 0 } });
+    });
+    const card = screen.getByRole('complementary');
+    expect(card).toHaveTextContent(
+      '[I] = 20 mM, Kᵢ = 0,1 mM → chưa tới nửa hạt, vẫn vẽ 1 hạt (1 hạt = 100 mM).',
+    );
+    act(() => {
+      useSettingsStore.setState({ locale: 'en' });
+    });
+    expect(
+      screen.getByText('1 particle = 100 mM · I: at least 1 particle drawn'),
+    ).toBeInTheDocument();
+    expect(card).toHaveTextContent('→ under half a particle, 1 is drawn (1 particle = 100 mM).');
+  });
+
   it('time view: the time slider; S + P particles stay [S]₀’s; a product particle’s card', () => {
     useEnzyme.setState({ view: 'time' });
     const { factory } = fakeRenderer();

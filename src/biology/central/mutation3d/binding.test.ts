@@ -112,8 +112,47 @@ describe('3D point-mutation model', () => {
     expect(desc(del(21, 3)).en).toContain('removes the original stop codon');
     expect(desc(del(18, 6)).vi).toContain('mất bộ ba kết thúc ban đầu');
     // Ordinary changes keep the plain sentence: TTC lost, TGG + TAA joined into TAA, GCA added.
-    for (const m of [del(9, 3), del(19, 3), ins(9, 'GCA'), ins(21, 'TGA')])
+    for (const m of [del(9, 3), del(19, 3), ins(9, 'GCA')])
       expect(desc(m), JSON.stringify(m)).toEqual(EFFECT.inFrameIndel.desc);
+    // The same six amino acids: none is added or lost, whether a stop codon is left or not.
+    for (const m of [ins(21, 'TGA'), ins(18, 'TGGTAA')]) {
+      expect(desc(m).vi, JSON.stringify(m)).toMatch(/Protein không đổi\.$/);
+      expect(desc(m).en, JSON.stringify(m)).toMatch(/The protein is unchanged\.$/);
+    }
+    expect(desc(del(21, 3)).vi).not.toContain('thêm/mất amino acid');
+  });
+
+  it('whole codons added or lost: “cut short” and “unchanged” only when the chain is so', () => {
+    const bases = ['A', 'C', 'G', 'T'];
+    const codons = bases.flatMap((a) => bases.flatMap((b) => bases.map((c) => a + b + c)));
+    // The default gene, and one whose stop codon is followed by another one.
+    for (const coding of [CODING, 'TACATGGCTTTCAAAGGCTGGTAATAGC']) {
+      const at = Array.from({ length: coding.length }, (_, i) => i);
+      const changes = [
+        ...at.flatMap((pos) => codons.map((c) => ins(pos, c))),
+        ...['GGGTAA', 'TGGTAA', 'CTATAG'].map((b) => ins(18, b)),
+        ...at.flatMap((pos) =>
+          [3, 6].flatMap((n) => (pos + n <= coding.length ? del(pos, n) : [])),
+        ),
+      ];
+      let seen = 0;
+      for (const m of changes) {
+        const model = mutationModel3d(coding, m);
+        if (model.effect !== 'inFrameIndel') continue;
+        seen++;
+        const { vi } = effectOf(model).desc;
+        const tag = `${JSON.stringify(m)}: ${vi}`;
+        const [a, b] = [model.normal.t.protein, model.mutated.t.protein];
+        // A deletion can also shorten the chain without a new stop codon.
+        if (m.kind === 'insertion') expect(vi.includes('ngắn lại'), tag).toBe(b.length < a.length);
+        else if (vi.includes('ngắn lại')) expect(b.length, tag).toBeLessThan(a.length);
+        expect(vi.includes('Protein không đổi'), tag).toBe(
+          a === b && model.mutated.t.stopIndex >= 0,
+        );
+        expect(vi.includes('thêm/mất amino acid'), tag).toBe(a !== b);
+      }
+      expect(seen).toBeGreaterThan(1000);
+    }
   });
 
   it('silent: identical chains, nothing highlighted', () => {

@@ -126,6 +126,24 @@ describe('particles at a stated scale', () => {
     expect(defaultCursor(model)).toBe(26);
   });
 
+  it('an inhibitor that is there is always drawn: round([I]/scale), at least one', () => {
+    for (const view of ['rate', 'time'] as const)
+      for (const kind of KINDS)
+        for (const km of [0.1, 2, 20])
+          for (const ki of [0.1, 1, 20])
+            for (const inhibitor of [0, 0.1, 5, 20]) {
+              const m = enzymeModel3d(inputs({ view, kind, km, ki, inhibitor }));
+              const round = Math.round(inhibitor / m.scale);
+              const there = kind !== 'none' && inhibitor > 0;
+              const tag = `${view} ${kind} Km ${String(km)} Ki ${String(ki)} I ${String(inhibitor)}`;
+              expect(m.inhibitorParticles, tag).toBe(there ? Math.max(1, round) : 0);
+              expect(m.inhibitorRaised, tag).toBe(there && round === 0);
+            }
+    // [I] at its largest, Kᵢ at its smallest: the scale follows the apparent Km (4 020 mM).
+    const strong = enzymeModel3d(inputs({ km: 20, inhibitor: 20, ki: 0.1 }));
+    expect(strong).toMatchObject({ scale: 100, inhibitorParticles: 1, inhibitorRaised: true });
+  });
+
   it('time view: tEnd as the 2D plot; S(t) exact; drawn S + P = drawn [S]₀ at every moment', () => {
     for (const kind of KINDS)
       for (const s0 of [0.5, 3, 10, 37.5, 100]) {

@@ -30,7 +30,7 @@ export function NumberField({
   /** Range the arrows stay in (the parent clamps typed values itself). */
   min?: number | undefined;
   max?: number | undefined;
-  /** A count of whole things: thousands may be grouped ("1.200") and `onChange` gets it rounded. */
+  /** A count of whole things: thousands may be grouped ("1.200", "1 200"); `onChange` gets it rounded. */
   integer?: boolean | undefined;
   className?: string;
 }) {
