@@ -21,9 +21,15 @@ import { WR } from './engine';
 import { driftSpeed, wireInput } from './model';
 import { CURRENT_VIEW, THINNEST, buildCurrentScene } from './scene3d';
 
-const CAPTION = L(
-  'Phía trên là một đoạn của dây đồng đang mắc trong mạch, phóng to và cắt mở: ion dương (cam) ở nguyên chỗ, electron tự do (xanh dương) trôi ngược chiều dòng điện đúng bằng tốc độ v = I/(Snve) đã phóng to cùng dây. Minh họa: mỗi chấm thay cho rất nhiều electron, chỗ của chúng trong tiết diện, sự rung của các hạt, cỡ các hạt và độ sáng của đèn.',
-  'Above is a piece of the copper wire in the circuit, enlarged and cut open: the positive ions (orange) stay in place, the free electrons (blue) drift against the current exactly at v = I/(Snve), enlarged like the wire. Illustration: each dot stands for very many electrons; so are their places in the section, the trembling and the size of the particles, and how bright the lamp is.',
+/** `slower`: how many times slower than real the drift is drawn, as said; empty at the real speed. */
+const what = (slower: string) =>
+  L(
+    `Phía trên là một đoạn của dây đồng trong mạch, phóng to và cắt mở: ion dương (cam) ở nguyên chỗ, electron tự do (xanh dương) trôi ngược chiều dòng điện ${slower ? `theo v = I/(Snve) nhưng được vẽ chậm hơn thật ${slower} lần` : 'đúng bằng tốc độ v = I/(Snve) đã phóng to cùng dây'}.`,
+    `Above is a piece of the copper wire in the circuit, enlarged and cut open: the positive ions (orange) stay in place, the free electrons (blue) drift against the current ${slower ? `by v = I/(Snve), but drawn ${slower} times slower than real` : 'exactly at v = I/(Snve), enlarged like the wire'}.`,
+  );
+const ILLUSTRATION = L(
+  'Vệt sau vài electron là đường chúng vừa trôi qua. Minh họa: mỗi quả cầu thay cho rất nhiều ion hoặc electron (không phải một nguyên tử nhìn ở độ phóng to này); số lượng, cách xếp, cỡ và sự rung của chúng; độ dài mũi tên I và v; độ sáng của đèn.',
+  'The line behind some electrons is the way they have just come. Illustration: each ball stands for very many ions or electrons (it is not one atom seen at this enlargement); so are their number, places, size and trembling, the lengths of the arrows I and v, and how bright the lamp is.',
 );
 const THIN = L(
   'Dây trong mạch quá mảnh nên được vẽ dày hơn thật.',
@@ -69,13 +75,14 @@ export default function Current3DView() {
           buildCurrentScene(kit, {
             d: w.d,
             I: w.I,
+            v: speed,
             slow,
             texts,
             locale,
             place,
             read: () => sim.renderState,
           }),
-        buildKey: JSON.stringify([w.d, w.I, slow, locale, photo]),
+        buildKey: JSON.stringify([w.d, w.I, speed, slow, locale, photo]),
         label: Lz(
           L(
             `Đoạn dây dẫn: electron tự do trôi với tốc độ v = ${v}`,
@@ -105,7 +112,8 @@ export default function Current3DView() {
         </>
       }
       caption={[
-        Lz(CAPTION),
+        Lz(what(slow > 1 ? times(slow, 1) : '')),
+        Lz(ILLUSTRATION),
         ...(w.d < THINNEST ? [Lz(THIN)] : []),
         ...(photo ? [t('sim3d.placeCaption.photo')] : []),
       ].join(' ')}

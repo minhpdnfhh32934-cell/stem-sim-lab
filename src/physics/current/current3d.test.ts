@@ -18,6 +18,8 @@ import {
   enlargement,
   ionSpots,
   slowdown,
+  trailLength,
+  trailed,
   wireLength,
 } from './current3d';
 import { WIRE_DEFAULTS, driftSpeed, wireInput } from './model';
@@ -71,6 +73,21 @@ describe('the enlarged piece', () => {
   });
 });
 
+describe('the trails', () => {
+  it('lie on the way the electron came, inside the piece, none before it has moved', () => {
+    for (const j of trailed(d / 2))
+      for (const s of [0, 1e-5, 1e-3, 7.9 * d]) {
+        const x = electronX(j, s, Lw);
+        const long = trailLength(x, s, 1e-3, Lw);
+        expect(long).toBeGreaterThanOrEqual(0);
+        expect(long).toBeLessThanOrEqual(Math.min(s, 5e-3));
+        expect(x + long).toBeLessThanOrEqual(Lw);
+        // Its far end is where the electron was: the same rule, that much earlier.
+        if (long > 0 && x + long < Lw) expect(electronX(j, s - long, Lw)).toBeCloseTo(x + long, 12);
+      }
+  });
+});
+
 describe('electric current 3D scene', () => {
   it('reads the engine’s s (v·t), moves without rebuilding, frees all', () => {
     const { kit, track, start } = testKit();
@@ -81,6 +98,7 @@ describe('electric current 3D scene', () => {
     const scene = buildCurrentScene(kit, {
       d,
       I: WIRE_DEFAULTS.I,
+      v: driftSpeed(wireInput(p)),
       slow: 1,
       texts,
       locale: 'vi',
@@ -95,6 +113,8 @@ describe('electric current 3D scene', () => {
     expect(s.s).toBeCloseTo(driftSpeed(wireInput(p)) * engine.time(), 15);
     expect(s.firstX).toBe(electronX(0, s.s, Lw));
     expect(s.electrons).toBe(ELECTRONS);
+    // The trails: the way of the last 5 s, no longer.
+    expect(s.trail).toBeCloseTo(5 * driftSpeed(wireInput(p)), 12);
     // The pointer of the ammeter stands at the current of the lesson.
     expect(s.ammeter).toBe(WIRE_DEFAULTS.I);
     expectAllFreed(kit, track, start);
@@ -108,6 +128,7 @@ describe('electric current 3D scene', () => {
         const scene = buildCurrentScene(kit, {
           d: dia,
           I,
+          v: 0.02,
           slow: 1000,
           texts,
           locale: 'en',

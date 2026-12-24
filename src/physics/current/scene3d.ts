@@ -3,7 +3,8 @@
  * small closed circuit: cells, switch, the copper wire between two posts, an ammeter whose pointer
  * stands at the lesson's I, a lamp. Above it a piece of that wire four diameters long, enlarged and
  * cut open: ions in place (instanced), free electrons (instanced) placed by `current3d` from the
- * engine's drift distance (moved by `setTime` / `tick`, never rebuilt), the cross-section S, and
+ * engine's drift distance (moved by `setTime` / `tick`, never rebuilt), a few of them with the way
+ * they have just come as a trail, the cross-section S, and
  * the arrows of the current I and of the drift v. The trembling of ions and electrons about these
  * places is illustration: it averages to nothing and stops with the lesson.
  */
@@ -37,6 +38,8 @@ import {
   electronYZ,
   enlargement,
   ionSpots,
+  trailLength,
+  trailed,
   wireLength,
 } from './current3d';
 import { WR } from './engine';
@@ -70,7 +73,15 @@ export interface CurrentTexts {
 
 export interface CurrentScene extends Bio3DScene {
   /** firstX: where electron 0 is drawn along the piece (m of the real wire), without trembling. */
-  state(): { s: number; firstX: number; electrons: number; ions: number; ammeter: number };
+  state(): {
+    s: number;
+    firstX: number;
+    /** Longest trail drawn (m of the real wire). */
+    trail: number;
+    electrons: number;
+    ions: number;
+    ammeter: number;
+  };
 }
 
 export function buildCurrentScene(
@@ -78,6 +89,8 @@ export function buildCurrentScene(
   o: {
     d: number;
     I: number;
+    /** The model's drift speed (m/s). */
+    v: number;
     /** The drift is drawn this many times slower than real (`slowdown`). */
     slow: number;
     texts: CurrentTexts;
@@ -220,6 +233,27 @@ export function buildCurrentScene(
   const phases = (count: number, salt: number) =>
     Array.from({ length: count * 3 }, (_, i) => 2 * Math.PI * jitter(i, salt));
   const [ionPhase, ePhase] = [phases(spots.length, 5), phases(ELECTRONS, 6)];
+  // The way six of them have just come: a thin even line (a pointed one would be an arrow).
+  const marked = trailed(R - WALL);
+  const trails = kit.instanced(
+    kit.shared('trail', () =>
+      new THREE.CylinderGeometry(1, 1, 1, 8, 1, true).rotateZ(Math.PI / 2).translate(0.5, 0, 0),
+    ),
+    kit.own(
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(kit.color('--chart-1')).lerp(
+          new THREE.Color(kit.color('--place-label')),
+          0.45,
+        ),
+        toneMapped: false,
+      }),
+    ),
+    marked.length,
+    top,
+  );
+  trails.name = 'cur-trails';
+  const tail = new THREE.Vector3();
+  let longest = 0;
   const still = prefersReducedMotion();
   let beat = 0;
   const tremble = (all: number[], i: number, size: number, pace: number) => {
@@ -232,10 +266,23 @@ export function buildCurrentScene(
   // Every frame while playing: no allocation.
   const place3 = () => {
     s = o.read()?.[WR.s] ?? 0;
+    longest = 0;
+    for (let i = 0; i < marked.length; i++) {
+      const j = marked[i] ?? 0;
+      const yz = across[j];
+      const x = electronX(j, s / slow, Lw);
+      const long = trailLength(x, s / slow, o.v / slow, Lw);
+      longest = Math.max(longest, long);
+      pos.set(k * x - L / 2, HIGH + (yz?.[0] ?? 0), BACK + (yz?.[1] ?? 0));
+      const thick = long > 0 ? 0.002 : 0;
+      trails.setMatrixAt(i, m4.compose(pos, one, tail.set(k * long, thick, thick)));
+    }
+    trails.instanceMatrix.needsUpdate = true;
     for (let j = 0; j < ELECTRONS; j++) {
       const yz = across[j];
       pos.set(k * electronX(j, s / slow, Lw) - L / 2, HIGH + (yz?.[0] ?? 0), BACK + (yz?.[1] ?? 0));
-      tremble(ePhase, j, 0.0032, 7);
+      // Smaller and slower than the drift of an ordinary wire: the common motion must win.
+      tremble(ePhase, j, 0.0012, 4);
       electrons.setMatrixAt(j, m4.compose(pos, one, eSize));
     }
     electrons.instanceMatrix.needsUpdate = true;
@@ -290,7 +337,8 @@ export function buildCurrentScene(
   });
   kit.label(texts.v, at(-0.195, under, BACK + 0.06), 'strong').center.set(1.15, 0.5);
   kit.label(texts.scale, at(0, 0.125, 0.02), 'value');
-  kit.label(texts.reading, at(0.28, 0.03, 0.06 + METER.d + 0.02), 'plain');
+  // On the bench before the meter: both its sockets stay in sight.
+  kit.label(texts.reading, at(0.3, 0, 0.06 + METER.d + 0.03), 'plain').center.set(0.5, 0);
 
   const points: Vec3[] = [
     at(-0.54, 0, 0.12),
@@ -317,6 +365,7 @@ export function buildCurrentScene(
     state: () => ({
       s,
       firstX: electronX(0, s / slow, Lw),
+      trail: longest,
       electrons: ELECTRONS,
       ions: spots.length,
       ammeter: ammeter.reading(),

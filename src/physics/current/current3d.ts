@@ -40,6 +40,25 @@ export function ionSpots(Lw: number, r: number): [number, number, number][] {
   }).flat();
 }
 
+/** Electrons that leave a trail: the crowd's slow common drift is followed on them. */
+export const TRAILS = 6;
+/** A trail is the way the electron has come in this time (s of the lesson), at most this share of the piece. */
+const TRAIL_TIME = 5;
+const TRAIL_MAX = 0.12;
+
+/** The electrons nearest to the front of the opened wire, where nothing hides them. */
+export const trailed = (r: number): number[] =>
+  Array.from({ length: ELECTRONS }, (_, k) => k)
+    .sort((a, b) => electronYZ(b, r)[1] - electronYZ(a, r)[1])
+    .slice(0, TRAILS);
+
+/**
+ * Length of the trail of an electron at x (m of the real wire) that has drifted s at speed v, as
+ * drawn: it lies on the side the electron came from and ends at the piece's end or at the start.
+ */
+export const trailLength = (x: number, s: number, v: number, Lw: number): number =>
+  Math.max(0, Math.min(s, v * TRAIL_TIME, TRAIL_MAX * Lw, Lw - x));
+
 /** Diameter of the model on the bench (m): the real wire is a few millimetres thick at most. */
 export const MODEL_D = 0.16;
 /** How many times the real wire is enlarged. */
