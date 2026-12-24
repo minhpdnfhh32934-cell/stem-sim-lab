@@ -1,9 +1,10 @@
 /**
- * The 3D scene of "Điện trường" (three.js, on the biology scene kit): the charges as spheres
- * (+ --chart-4, − --chart-1, as in 2D), the field lines of `field3d` in two draw calls (solid, and
- * dashed where the tracer's step budget cut a line; a line that runs on past the traced region
- * fades out), one arrowhead per line, darker than the lines, the points E = 0, point M with E⃗,
- * both moved by the run; or, for the capacitor, the two plates with the uniform field between them.
+ * The 3D scene of "Điện trường" (three.js, on the biology scene kit): the charges as polished
+ * spheres with their sign inlaid (+ --chart-4, − --chart-1, as in 2D), the field lines of `field3d`
+ * as fine tubes in two draw calls (solid, and dashed where the tracer's step budget cut a line; a
+ * line that runs on past the traced region fades out), one arrowhead per line, the points E = 0,
+ * point M with E⃗, both moved by the run; or, for the capacitor, two metal plates with the uniform
+ * field between them. Nothing glides along the lines: it would be taken for moving charges.
  */
 import * as THREE from 'three';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
@@ -12,6 +13,8 @@ import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeome
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import { LAYER } from '@/ui/three/layers';
 import { addArrow, addLine, addMovingArrow, tagBeyond, type Vec3 } from '../view3d/arrow';
+import { Built, addSign, benchMaterials } from '../view3d/electricBench';
+import { canvasOf, printed } from '../view3d/props';
 import { fading, type Field3D, type Line3D } from './field3d';
 import { FE } from './probe';
 
@@ -39,19 +42,24 @@ export interface FieldScene extends Bio3DScene {
  * Seen almost side-on, a little from above: the gap between the plates and the field across it
  * show (seen from above, the plates would hide it).
  */
-export const PLATES_VIEW: Vec3 = [0.35, 0.3, 1];
+export const PLATES_VIEW: Vec3 = [0.32, 0.2, 1];
+/** Point charges: near the 2D picture, turned enough for the lines to stand out in space. */
+export const POINTS_VIEW: Vec3 = [0.42, 0.34, 1];
 
 /** Length of E⃗ at M: a quarter of the view's height (the 2D picture's `vectorScale(…, 0.25)`). */
 export const E_SHARE = 0.25;
 
-/** Width of the field lines (CSS px): visible, yet light enough for a dense picture. */
-export const FIELD_LINE_PX = 1.5;
+/** Width of the field lines (CSS px) at the picture's middle: wider in front, finer behind. */
+export const FIELD_LINE_PX = 2.4;
 
-/** Arrowheads (radius, length) in shares of the picture's size: about 11 px long on the stage. */
-export const HEAD = { r: 0.02, h: 0.055 };
+/** Arrowheads (radius, length) in shares of the picture's size: about 12 px long on the stage. */
+export const HEAD = { r: 0.0135, h: 0.05 };
 
 /** How much of the background is mixed into the lines: the arrowheads stand out on them. */
-const PALE = 0.2;
+const PALE = 0;
+
+/** Depth of the drawn plates, in shares of their width: one sees between them. */
+const PLATE_DEPTH = 0.55;
 
 /** Ends of every piece and how much of the line shows there (three times): 1, down to 0 on an open line. */
 export function segments(lines: readonly Line3D[]) {
@@ -75,11 +83,37 @@ export function segments(lines: readonly Line3D[]) {
 /**
  * Reads the vertex colours as opacity: a fading line lets through whatever lies behind it, the
  * darker edge of the stage or another line. No round ends: two of them would show at every joint.
+ * Across its width a line is shaded like a thin tube, lighter along its middle.
  */
 export function fadeByVertex(shader: { fragmentShader: string }): void {
   shader.fragmentShader = shader.fragmentShader.replace(
     '#include <color_fragment>',
-    'if (abs(vUv.y) > 1.0) discard;\nalpha *= vColor.r;',
+    `if (abs(vUv.y) > 1.0) discard;
+float bulge = sqrt(max(0.0, 1.0 - vUv.x * vUv.x));
+diffuseColor.rgb *= 0.55 + 0.5 * bulge;
+diffuseColor.rgb += 0.16 * pow(bulge, 8.0);
+alpha *= smoothstep(0.0, 0.55, bulge);
+alpha *= vNear;
+alpha *= vColor.r;`,
+  );
+}
+
+/**
+ * Lines with depth: at the distance `reach` (world units) a line has its own width; nearer it is
+ * wider, farther finer and paler, as a tube in space would be.
+ */
+export function widthByDepth(shader: { vertexShader: string; fragmentShader: string }): void {
+  shader.vertexShader = shader.vertexShader
+    .replace('void main() {', 'uniform float reach;\nvarying float vNear;\nvoid main() {')
+    .replace(
+      'offset *= linewidth;',
+      `float near = reach / max(1e-6, position.y < 0.5 ? clipStart.w : clipEnd.w);
+offset *= linewidth * clamp(near, 0.5, 3.0);
+vNear = clamp(1.5 * near - 0.5, 0.35, 1.0);`,
+    );
+  shader.fragmentShader = shader.fragmentShader.replace(
+    'void main() {',
+    'varying float vNear;\nvoid main() {',
   );
 }
 
@@ -115,6 +149,38 @@ export function tagSpots(at: [number, number], e: [number, number], off: number)
   };
 }
 
+/** Distance of the camera from the picture's middle at which lines have their own width (sizes). */
+const REACH = 2.4;
+
+/** A soft light round a charge, in its colour (null without a canvas): illustration. */
+function glow(kit: SceneKit, color: string): THREE.SpriteMaterial | null {
+  const ctx = canvasOf(128, 128);
+  if (!ctx) return null;
+  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (const [at, a] of [
+    [0, 0.6],
+    [0.25, 0.42],
+    [0.55, 0.13],
+    [1, 0],
+  ] as const) {
+    ctx.globalAlpha = 1;
+    const c = new THREE.Color(color);
+    const [r, green, b] = c.toArray().map((v) => Math.round(255 * Math.min(1, v ** (1 / 2.2))));
+    g.addColorStop(at, `rgba(${String(r)}, ${String(green)}, ${String(b)}, ${String(a)})`);
+  }
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  return kit.own(
+    new THREE.SpriteMaterial({
+      map: printed(kit, ctx),
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+      opacity: 0.55,
+    }),
+  );
+}
+
 export function buildFieldScene(
   kit: SceneKit,
   /** `read` gives the engine's state (null before the first frame). */
@@ -131,18 +197,48 @@ export function buildFieldScene(
 
   if (m.mode === 'plates') {
     const { U, d, w } = m.plates;
-    const plate = (y: number, positive: boolean) => {
-      // A thin flat plate (the 2D picture's line seen in space).
-      const p = kit.mesh(
-        kit.shared('box', () => new THREE.BoxGeometry(1, 1, 1)),
-        kit.solid(positive ? plus : minus, { roughness: 0.4 }),
-      );
-      p.scale.set(w, d * 0.05, w);
-      p.position.set(0, y, 0);
+    const deep = PLATE_DEPTH * w;
+    const mat = benchMaterials(kit);
+    const b = new Built(kit, kit.scene);
+    const thick = 0.07 * d;
+    const painted = (color: string) => kit.solid(color, { roughness: 0.4 });
+    const plate = (side: 1 | -1) => {
+      const positive = side * U >= 0;
+      const y = side * (d / 2 + thick / 2);
+      b.box(mat.metal, [w, thick, deep], [0, y, 0], 0.012 * d);
+      // The charge on it, marked round its painted edge. None without a voltage.
+      const colour = painted(positive ? plus : minus);
+      const band = 0.82 * thick;
+      b.box(colour, [w - 0.03 * d, band, 0.004 * d], [0, y, deep / 2]);
+      b.box(colour, [0.004 * d, band, deep - 0.03 * d], [w / 2, y, 0]);
+      if (U !== 0) {
+        const signs = (length: number) => Math.max(3, Math.round(length / (0.28 * d)));
+        const along = signs(w);
+        for (let i = 0; i < along; i++)
+          addSign(
+            b,
+            mat.porcelain,
+            positive,
+            [((i + 0.5) / along - 0.5) * w, y, deep / 2 + 0.002 * d],
+            0.62 * thick,
+          );
+        const across = signs(deep);
+        b.from([w / 2 + 0.002 * d, y, 0], Math.PI / 2);
+        for (let i = 0; i < across; i++)
+          addSign(
+            b,
+            mat.porcelain,
+            positive,
+            [((i + 0.5) / across - 0.5) * deep, 0, 0],
+            0.62 * thick,
+          );
+        b.from();
+      }
       kit.label(positive ? '+' : '−', [w / 2 + d * 0.3, y, 0], 'strong');
     };
-    plate(d / 2, U >= 0);
-    plate(-d / 2, U < 0);
+    plate(1);
+    plate(-1);
+    b.done();
     if (U !== 0) {
       // Field lines from the + plate to the − plate, a 3 × 3 grid (illustration of a uniform field).
       const g = new THREE.Group();
@@ -151,7 +247,7 @@ export function buildFieldScene(
       for (let i = 0; i < 3; i++)
         for (let j = 0; j < 3; j++) {
           const x = (i - 1) * w * 0.3;
-          const z = (j - 1) * w * 0.3;
+          const z = (j - 1) * deep * 0.34;
           const top = U > 0 ? d / 2 : -d / 2;
           addArrow(
             kit,
@@ -159,7 +255,7 @@ export function buildFieldScene(
               from: [x, top, z],
               dir: [0, -Math.sign(U), 0],
               length: d,
-              radius: d * 0.012,
+              radius: d * 0.009,
               color: muted,
             },
             g,
@@ -168,10 +264,45 @@ export function buildFieldScene(
     }
   } else {
     // Charges: a sphere each, the radius of the 2D picture's disc.
+    const inlay = kit.solid(kit.color('--place-paint-white'), { roughness: 0.3 });
+    const marks = new Built(kit, kit.scene);
     m.charges.forEach((c, i) => {
       const color = c.q > 0 ? plus : c.q < 0 ? minus : kit.color('--text-faint');
-      const ball = kit.mesh(kit.sphere(), kit.solid(color, { roughness: 0.35 }));
+      const ball = kit.mesh(
+        kit.sphere(1.5),
+        kit.solid(color, { roughness: 0.16, metalness: 0.12, clearcoat: 1 }),
+      );
       ball.scale.setScalar(c.r);
+      // Its sign, let into the ball on all six sides: read from wherever one looks.
+      if (c.q !== 0) {
+        // A bar that follows the ball: an arc round its middle, seen on the side of +z.
+        const bar = (upright: boolean) => {
+          const long = 0.95;
+          const arc = new THREE.TorusGeometry(0.965 * c.r, 0.1 * c.r, 6, 8, long);
+          arc.rotateZ((Math.PI - long) / 2).rotateX(Math.PI / 2);
+          return upright ? arc.rotateZ(Math.PI / 2) : arc;
+        };
+        for (const side of [
+          [0, 0, 0],
+          [0, Math.PI / 2, 0],
+          [0, Math.PI, 0],
+          [0, -Math.PI / 2, 0],
+          [Math.PI / 2, 0, 0],
+          [-Math.PI / 2, 0, 0],
+        ] as Vec3[]) {
+          marks.add(inlay, bar(false), c.at, side);
+          if (c.q > 0) marks.add(inlay, bar(true), c.at, side);
+        }
+        const halo = glow(kit, color);
+        if (halo) {
+          const s = new THREE.Sprite(halo);
+          s.scale.setScalar(7 * c.r);
+          s.position.set(...c.at);
+          s.renderOrder = -1;
+          s.userData.layer = LAYER.FX;
+          kit.scene.add(s);
+        }
+      }
       ball.position.set(...c.at);
       ball.name = `field-charge-${String(i + 1)}`;
       const sign = c.q > 0 ? '+' : c.q < 0 ? '−' : '0';
@@ -180,6 +311,8 @@ export function buildFieldScene(
       const name = kit.label(`${texts.charges[i] ?? ''} ${sign}`, [0, 0, 0], 'strong');
       tagBeyond(name, c.at[0], c.at[1], c.at[2], dx * c.r * 1.4, dy * c.r * 1.4);
     });
+
+    marks.done();
 
     // Field lines: solid and dashed (cut) in one draw call each, FIELD_LINE_PX wide.
     const ink = new THREE.Color(muted).lerp(new THREE.Color(kit.color('--bg-stage')), PALE);
@@ -200,7 +333,11 @@ export function buildFieldScene(
           ...(cut ? { dashed: true, dashSize: size * 0.012, gapSize: size * 0.01 } : {}),
         }),
       );
-      mat.onBeforeCompile = fadeByVertex;
+      mat.uniforms.reach = { value: REACH * size };
+      mat.onBeforeCompile = (shader) => {
+        fadeByVertex(shader);
+        widthByDepth(shader);
+      };
       const seg = new LineSegments2(geo, mat);
       if (cut) seg.computeLineDistances();
       seg.name = cut ? 'field-lines-cut' : 'field-lines';
@@ -243,7 +380,9 @@ export function buildFieldScene(
       const dot = kit.mesh(kit.sphere(), kit.solid(kit.color('--text')));
       dot.scale.setScalar(size * 0.006);
       dot.position.set(...n);
-      kit.label(texts.nul, [n[0], n[1] - size * 0.03, n[2]], 'muted');
+      // Its turned copies have the dot only: six equal names would hide the lines.
+      if (Math.abs(n[2]) < 1e-9 * size)
+        kit.label(texts.nul, [n[0], n[1] - size * 0.03, n[2]], 'muted');
     }
   }
 
@@ -271,13 +410,14 @@ export function buildFieldScene(
       }),
     ),
   );
-  probe.scale.setScalar(size * 0.014);
+  probe.scale.setScalar(plates ? m.plates.d * 0.04 : size * 0.014);
   probe.renderOrder = 4;
   probe.userData.layer = LAYER.FX;
   probe.name = 'field-probe';
   const nameM = kit.label(texts.M, [0, 0, 0], 'plain');
+  const thick = plates ? m.plates.d * 0.022 : size * 0.0115;
   const arrowE = addMovingArrow(kit, {
-    radius: plates ? m.plates.d * 0.02 : size * 0.01,
+    radius: thick,
     color: eColor,
     name: 'field-E',
     overlay: true,
@@ -296,7 +436,8 @@ export function buildFieldScene(
     const [dx, dy] = [ex * k, ey * k];
     const len = Math.hypot(dx, dy);
     probe.position.set(x, y, 0);
-    arrowE.set(x, y, 0, dx, dy, 0);
+    // A short arrow is a small one, not a flat cone.
+    arrowE.set(x, y, 0, dx, dy, 0, Math.min(1, len / (9 * thick)));
     nameE.visible = len > 1e-9;
     if (plates) {
       nameM.position.set(x - m.plates.d * 0.4, y, 0);
@@ -313,7 +454,11 @@ export function buildFieldScene(
   // 2D view's region; turned lines fill a cylinder about the axis, as deep as the view is high.
   const box =
     m.mode === 'plates'
-      ? { x: [-m.plates.w / 2, m.plates.w / 2], y: [-m.plates.d, m.plates.d], hz: m.plates.w / 2 }
+      ? {
+          x: [-m.plates.w / 2, m.plates.w / 2],
+          y: [-0.75 * m.plates.d, 0.75 * m.plates.d],
+          hz: (PLATE_DEPTH * m.plates.w) / 2,
+        }
       : {
           x: [v.xMin, v.xMax],
           y: [v.yMin, v.yMax],

@@ -8,7 +8,9 @@ import { COPIES, chargeAxis, fading, field3d, turn, type Vec3 } from './field3d'
 import { MODE, fieldSetup } from './model';
 import { electricField } from './scenes';
 import { LAYER } from '@/ui/three/layers';
-import { away, buildFieldScene, fadeByVertex, segments, tagSpots } from './scene3d';
+import { drawStats } from '@/ui/three/drawStats';
+import { PLACE_BUDGET } from '../view3d/placeTesting';
+import { away, buildFieldScene, fadeByVertex, segments, tagSpots, widthByDepth } from './scene3d';
 import { FE } from './probe';
 
 const base: Params = { ...electricField.defaults };
@@ -131,6 +133,20 @@ describe('field lines never seem to end in empty space', () => {
   });
 });
 
+describe('field lines have depth', () => {
+  it('the patch finds its places in three’s own line shader', () => {
+    const { vertexShader, fragmentShader } = new LineMaterial();
+    const shader = { vertexShader, fragmentShader };
+    fadeByVertex(shader);
+    widthByDepth(shader);
+    expect(shader.vertexShader).toContain('uniform float reach;');
+    expect(shader.vertexShader).toContain('offset *= linewidth * clamp(near');
+    expect(shader.vertexShader).toContain('vNear = ');
+    expect(shader.fragmentShader).toContain('varying float vNear;');
+    expect(shader.fragmentShader).toContain('alpha *= vNear;');
+  });
+});
+
 describe('names of the charges, of M and E', () => {
   it('a charge’s name stands away from the other charges, so M and E⃗ between them are free', () => {
     const at = (x: number, y: number) => ({ at: [x, y, 0] as Vec3 });
@@ -185,5 +201,34 @@ describe('electric field 3D scene', () => {
     });
     expect(kit.scene.getObjectByName('field-uniform')?.children).toHaveLength(9);
     expectAllFreed(kit, track, start);
+  });
+
+  it('any charges and any plates: finite, within the budget, freed', () => {
+    const cases: Params[] = [
+      { ...base, n: 1 },
+      { ...base, n: 3, x3: 0.4, y3: 0 },
+      { ...base, n: 3, x3: 0.1, y3: 0.1 },
+      { ...base, n: 3, q1: 1e-5, q2: -1e-7, q3: 1e-5, x2: 0.5, y2: -0.5, x3: -0.5, y3: 0.5 },
+      { ...base, q1: 0, q2: 0 },
+      { ...base, mode: MODE.plates, U: 1000, d: 0.005 },
+      { ...base, mode: MODE.plates, U: 1, d: 0.1 },
+      { ...base, mode: MODE.plates, U: 0, d: 0.1 },
+    ];
+    for (const p of cases) {
+      const at = JSON.stringify(p);
+      const { kit, track, start } = testKit();
+      buildFieldScene(kit, { model: field3d(p), texts, read: () => null });
+      kit.scene.updateMatrixWorld(true);
+      kit.scene.traverse((o) => {
+        expect(
+          o.matrixWorld.elements.every((v) => Number.isFinite(v)),
+          at,
+        ).toBe(true);
+      });
+      const stats = drawStats(kit.scene);
+      expect(stats.calls, at).toBeLessThanOrEqual(PLACE_BUDGET.calls);
+      expect(stats.triangles, at).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+      expectAllFreed(kit, track, start);
+    }
   });
 });
