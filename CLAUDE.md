@@ -1298,7 +1298,8 @@ Progress log: `docs/PROGRESS.md`.
 - Smart App Control blocks unsigned installers; in-app web updates avoid new executables.
 - **One SimLab at a time (Windows, `src-tauri/src/single.rs`):** a named mutex taken as the first step of
   `run()`; a second start brings the open window forward and exits (two copies overwrote each other's saved
-  progress). Debug builds skip it. `app_restart` relies on the window being hidden before the new process checks.
+  progress). A frozen window does not count as open: the new start takes over when that copy ends, or opens
+  after about 10 s. Debug builds skip it. `app_restart` relies on the window being hidden before the new process checks.
 - **Size of a web update:** `MAX_ZIP_BYTES` / `MAX_UNPACKED_BYTES` in `webupdate.rs` are compiled in;
   `web-bundle.mjs` fails a release that is larger. From 0.12.0 to 0.12.5 the bundle was over the old 64 MiB.
 - WebView2: `downloadBootstrapper` (small installer). Offline machines without WebView2 need the

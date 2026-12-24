@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 import { Equation } from '@/science-card/Equation';
-import { displayDelimiters, FORMULA, parseMessage, tableCells } from './messageParse';
+import { ITALIC, displayDelimiters, FORMULA, parseMessage, tableCells } from './messageParse';
 
 /** Code or a formula: its stars and dollar signs mark nothing else. */
 const PIECE = '```[^`\\n]+```|`[^`\\n]+`|' + FORMULA;
@@ -55,15 +55,6 @@ function renderSpans(text: string, keyPrefix: string): ReactNode[] {
     );
   });
 }
-
-/**
- * *italic*, never a multiplication: the opening star may not follow a letter, a digit or a closing
- * bracket nor stand before a space; the closing one may not stand before a letter, a digit or "(".
- * Before an index it closes also after an operand ("½*mv*²"), but not when a number stands between
- * the stars ("2*¹H + 2*¹n") or the superscript opens a root or a fraction ("a*b*³√c", "k*T*¹/₂").
- */
-const ITALIC =
-  /((?<![\p{L}\p{N})\]*])\*(?=[^\s*])[^*\n]*?(?<=[^\s*])\*(?![\p{L}\p{N}(*])|\*(?=[^\s*])[^*\n\d⁰¹²³⁴-⁹]*?(?<=[^\s*])\*(?=[⁰¹²³⁴-⁹ⁱⁿ₀-₉ₐ-ₜᵢ-ᵪⱼ])(?!¹[/⁄]|[⁰¹²³⁴-⁹ⁿ]+(?:\s*[√∛∜]|[/⁄][₀-ₜ])))/gu;
 
 function renderEmphasis(text: string, keyPrefix: string): ReactNode {
   const split = text.split(ITALIC);

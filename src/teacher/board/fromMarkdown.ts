@@ -17,6 +17,7 @@ import en from '@/app/i18n/locales/en';
 import vi from '@/app/i18n/locales/vi';
 import type { Locale } from '@/app/i18n/types';
 import {
+  ITALIC,
   displayDelimiters,
   inlineDelimiters,
   parseMessage,
@@ -74,13 +75,13 @@ const RULE = /^[\s\-–—*_=~#>|`.·•:]*$/u;
 const LIST_ITEM = /^\s*(?:[-*+•]\s+|\d{1,2}[.)]\s)/u;
 
 /**
- * A line without markdown emphasis, code marks and links. A "*" with a space after it is a
- * multiplication ("6,47 * 10 / 65 * 66"), never emphasis: no operator is ever removed.
+ * A line without markdown emphasis, code marks and links. Italics by the chat's rule: a
+ * multiplication ("6,47 * 10 / 65 * 66", "10⁻¹⁵*3*³√27") never loses its operator.
  */
 function stripMd(s: string): string {
   return s
     .replace(/\*\*(?=\S)([^\n]*?\S)\*\*/g, '$1')
-    .replace(/(?<![\w*])\*(?=\S)([^*\n]*?\S)\*(?![\w*])/g, '$1')
+    .replace(ITALIC, (m) => m.slice(1, -1))
     .replace(/`([^`]+)`/g, '$1')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .trim();

@@ -23,6 +23,7 @@
  * Nothing here changes, rounds or invents a number (property test in lessonCheck.test.ts). Pure:
  * no store imports, so the parsers and the tests use it directly.
  */
+import { ITALIC } from '@/teacher/chat/messageParse';
 import {
   EXCERPT_HEADER,
   EXCERPT_HEADER_COMPACT,
@@ -328,8 +329,8 @@ export function sanitizeBoardText(text: string, math = false): string {
     // Bold marks; a blank to fill in ("F = ____ N") keeps its underscores.
     .replace(/\*\*|~~/g, '')
     .replace(/(?<!_)__(?!_)/g, '')
-    // *emphasis* (never "2 * 3 * 4": a space after the opening star is multiplication).
-    .replace(/(?<![\w*])\*(?=\S)([^*\n]*?\S)\*(?![\w*])/g, '$1')
+    // *emphasis*, never a multiplication ("2 * 3 * 4", "π*5*³√8").
+    .replace(ITALIC, (m) => m.slice(1, -1))
     .replace(/`([^`\n]*)`/g, '$1')
     .replace(/\\([*_#>~`[\]])/g, '$1')
     .replace(/^\s*(?:>\s*)+/, '')

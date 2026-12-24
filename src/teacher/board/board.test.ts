@@ -155,6 +155,15 @@ describe('TeachScript reader', () => {
 });
 
 describe('markdown answers on the board', () => {
+  it.each([
+    ['R = 1,2*10⁻¹⁵*3*³√27 m', 'R = 1,2*10⁻¹⁵*3*³√27 m'],
+    ['S = π*5*³√8 m²', 'S = π*5*³√8 m²'],
+    ['Vật *đứng yên* trên bàn', 'Vật đứng yên trên bàn'],
+  ])('keeps every multiplication sign of a line: %s', (line, written) => {
+    const actions = markdownToScript(line).sentences.flatMap((x) => x.actions.map((y) => y.action));
+    expect(actions.flatMap((x) => (x.kind === 'write' ? [x.text] : []))).toEqual([written]);
+  });
+
   it('lays out heading, given data, steps, formulas, keywords and a boxed result', () => {
     const md = [
       '## Định luật II Newton',
