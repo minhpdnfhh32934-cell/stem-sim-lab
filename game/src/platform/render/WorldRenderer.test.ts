@@ -799,3 +799,61 @@ describe('a room waking that is no longer wanted (#481)', () => {
     expect(plain.layers.mask).toBe(1);
   });
 });
+
+// The laptop's, the lab tablet's and the wall screen's panels over the world (#481).
+describe('the world behind a panel that covers it', () => {
+  it('is drawn 20 times a second, no time of its motion lost, and nothing is measured from it', async () => {
+    const { game: played } = await bootTestGame();
+    let now = 1000;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    try {
+      await played.newGame('researcher-male');
+      let covered = false;
+      const renderer = new WorldRenderer(
+        {} as HTMLElement,
+        played,
+        {} as HTMLCanvasElement,
+        () => covered,
+      );
+      renderers.push(renderer);
+      const view = renderer as unknown as {
+        update(dt: number): void;
+        followShow(dt: number): void;
+        resolutionOn: boolean;
+        readonly qualityWatch: { frame(dt: number): boolean };
+      };
+      const drawn: number[] = [];
+      view.followShow = (dt) => void drawn.push(dt); // the first step of a frame that is drawn
+      const watched = vi.spyOn(view.qualityWatch, 'frame');
+      const second = () => {
+        drawn.length = 0;
+        watched.mockClear();
+        for (let i = 0; i < 100; i++) {
+          now += 10;
+          view.update(0.01);
+        }
+      };
+      const shown = () => drawn.reduce((sum, dt) => sum + dt, 0);
+
+      second();
+      expect(drawn).toHaveLength(100);
+      expect(watched).toHaveBeenCalledTimes(100);
+      expect(view.resolutionOn).toBe(true);
+
+      covered = true;
+      second();
+      expect(drawn).toHaveLength(20);
+      expect(watched).not.toHaveBeenCalled();
+      expect(view.resolutionOn).toBe(false);
+      const before = shown();
+
+      covered = false;
+      second(); // from its first frame, with the time the frames left out had
+      expect(drawn).toHaveLength(100);
+      expect(before + shown()).toBeCloseTo(2, 6);
+    } finally {
+      clock.mockRestore();
+      played.dispose();
+    }
+  });
+});

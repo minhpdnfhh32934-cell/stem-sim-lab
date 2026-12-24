@@ -382,8 +382,9 @@ const CITY_RETRY_S = 5;
 /** How long the city stays loaded after the player leaves its room (s): a doorway's step back. */
 const CITY_LINGER = 2;
 /**
- * Paused or in the main menu nothing moves (systems run with dt 0): the picture is drawn this many
- * times a second, not at the display's rate — a settings change still shows within 50 ms.
+ * Paused or in the main menu nothing moves (systems run with dt 0), and behind the laptop, the lab
+ * tablet or the wall screen it is hardly seen: the picture is drawn this many times a second, not at
+ * the display's rate — a settings change still shows within 50 ms.
  */
 const IDLE_HZ = 20;
 /** High: rooms this near (m) the player have their reflections captured ahead of a visit. */
@@ -518,8 +519,10 @@ export class WorldRenderer implements GameSystem {
   private explainFramed: string | null = null;
   private readonly explainTurn = new THREE.Euler();
   private readonly explainQuat = new THREE.Quaternion();
-  /** When the last frame was drawn while idle (paused, the main menu): performance.now(), ms. */
+  /** When the last frame was drawn while idle (paused, the main menu, covered): performance.now(), ms. */
   private idleDrawnAt = -Infinity;
+  /** The time (s) of the frames left out since: the next one drawn moves on by it too. */
+  private idleDt = 0;
   /** Set just before the frame's own draw: the scene's first draw then checks the casters. */
   private shadowArmed = false;
   /** Label planes, one per item and language, shared by every view of the item. */
@@ -858,6 +861,8 @@ export class WorldRenderer implements GameSystem {
     private readonly game: Game,
     /** The page's canvas, in `host` (main.ts makes it). */
     private readonly canvas: HTMLCanvasElement,
+    /** Whether a panel lies over the whole view (RendererHost). */
+    private readonly coversWorld: () => boolean = () => false,
   ) {
     this.camera = new THREE.PerspectiveCamera(game.config.graphics.fov, 1, 0.05, 200);
     this.camera.rotation.order = 'YXZ';
@@ -1079,7 +1084,8 @@ export class WorldRenderer implements GameSystem {
 
   update(dt: number): void {
     const { session } = this.game.state;
-    if (session.paused || session.phase !== 'playing' || this.warming || this.building) {
+    const covered = this.coversWorld();
+    if (session.paused || session.phase !== 'playing' || this.warming || this.building || covered) {
       this.qualityWatch.reset();
     } else if (this.qualityWatch.frame(dt)) this.tooSlow();
     this.followResolution();
@@ -1088,11 +1094,16 @@ export class WorldRenderer implements GameSystem {
     // drawn half-built, each frame would compile its new programs itself (2026-12-13, N11 loading).
     if (session.phase === 'loading' || this.building) return;
     // (Not while warming: a world being prepared draws its warm-up batches every frame.)
-    if ((session.paused || session.phase === 'menu') && !this.warming) {
+    if ((session.paused || session.phase === 'menu' || covered) && !this.warming) {
       const now = performance.now();
-      if (now - this.idleDrawnAt < 1000 / IDLE_HZ) return;
+      if (now - this.idleDrawnAt < 1000 / IDLE_HZ) {
+        this.idleDt += dt;
+        return;
+      }
       this.idleDrawnAt = now;
     } else this.idleDrawnAt = -Infinity; // the first idle frame is drawn
+    dt += this.idleDt;
+    this.idleDt = 0;
     this.followShow(dt);
     if (this.darknessDirty) this.applyDarkness(); // what is drawn, not how: before WebGL too
     if (performance.now() >= this.shadeAt) this.shadeRooms();
@@ -1291,7 +1302,7 @@ export class WorldRenderer implements GameSystem {
     }
     this.finishes.update(dt, this.camera.position);
     // The usual frame interval, learnt while nothing is being warmed (the warm-up's yardstick).
-    if (!this.warming && dt > 0) this.frameDt += (dt - this.frameDt) * 0.05;
+    if (!this.warming && !covered && dt > 0) this.frameDt += (dt - this.frameDt) * 0.05;
     // The rooms not drawn (asleep, or awake behind a shut door: roomSleep.ts) left out of three's
     // walk while the frame draws: their matrices, render lists and shadow passes (outOfWalk.ts,
     // N11 round 4, 2026-12-14). Not while a warm-up is under way: it draws what it warms wherever
@@ -4485,9 +4496,15 @@ export class WorldRenderer implements GameSystem {
       !this.game.softwareRenderer &&
       QUALITY[this.game.graphicsQuality].roomLights &&
       this.resolutionAllowed;
-    // Fed while playing (a pause, a warm-up keep the step it has); none where not eligible.
+    // Fed while playing (a pause, a panel over it, a warm-up keep the step it has); none where not
+    // eligible.
     this.resolutionOn =
-      eligible && !session.paused && session.phase === 'playing' && !this.warming && !this.building;
+      eligible &&
+      !session.paused &&
+      session.phase === 'playing' &&
+      !this.warming &&
+      !this.building &&
+      !this.coversWorld();
     if (!eligible && this.resolution.scale !== 1) {
       this.resolution.reset();
       this.resolutionChanged = true;
