@@ -31,13 +31,14 @@ import '../../bio.css';
 
 const Zoom3DView = lazy(() => import('./Zoom3DView').then((m) => ({ default: m.Zoom3DView })));
 
-/** A printed size: "≈ 700 nm" / "8" (counts). */
+/** A printed size: "≈ 700 nm", "≈ 10–100 µm" (a range) or "8" (counts). */
 function useFactValue(): (f: LevelFact) => string {
   const fmt = useFmt();
   const len = useLength();
   return (f) => {
     const s = SIZES[f.key];
     if (s.unit === 'count') return fmt(s.value);
+    if (f.toKey) return `≈ ${fmt(s.value)}–${fmt(SIZES[f.toKey].value)} ${s.unit}`;
     return `≈ ${len(s.unit === 'µm' ? s.value * 1000 : s.value)}`;
   };
 }

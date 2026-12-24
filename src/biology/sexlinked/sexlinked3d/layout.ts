@@ -29,11 +29,15 @@ export interface Cell {
 }
 
 /** Column x of each sperm, row y of each egg (the grid of the 2D picture's table). */
-export const COLS = [0, 3.4] as const;
-export const ROWS = [1.6, -1.8] as const;
+export const COLS = [0, 4.4] as const;
+export const ROWS = [1.6, -2.3] as const;
 export const EGG_X = -3.4;
-export const SPERM_Y = 4.6;
-export const PARENT_Y = 8;
+export const SPERM_Y = 4.8;
+export const PARENT_Y = 7.4;
+/** From a pair's middle: its name below (the chromosomes end at −0.99), the eye beside it (the
+ *  allele's letter stands at 0.95). */
+export const NAME_DY = -1.6;
+export const EYE_DX = 1.5;
 
 export function cells(mother: Mother, father: Father): Cell[] {
   const eggs = motherGametes(mother);

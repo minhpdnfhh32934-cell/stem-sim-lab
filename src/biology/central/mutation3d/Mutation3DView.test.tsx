@@ -114,7 +114,7 @@ describe('Mutation3DView', () => {
     expect(useMutation3D.getState().active).toBe(true);
   });
 
-  it('Basic mode: names and letters on, no colour legend', () => {
+  it('Basic mode: names and letters on, with the colour legend of the bases', () => {
     useSettingsStore.setState({ uiMode: 'basic' });
     const { factory } = fakeRenderer();
     const { container } = render(<Mutation3DView createRenderer={factory} />);
@@ -122,7 +122,18 @@ describe('Mutation3DView', () => {
       'aria-pressed',
       'true',
     );
-    expect(container.querySelector('.dogma3d__legend')).toBeNull();
+    expect(container.querySelector('.dogma3d__legend')).toHaveTextContent('ATUGC');
+  });
+
+  it('the same base again reads as no mutation: nothing outlined, no "thay T bằng T"', () => {
+    useDogmaStore.setState({ bases: 'A' });
+    const { factory } = fakeRenderer();
+    render(<Mutation3DView createRenderer={factory} />);
+    expect(screen.getByText(EFFECT.unchanged.name.vi)).toBeInTheDocument();
+    expect(
+      screen.getByText('Nuclêôtit mới trùng nuclêôtit cũ (A) ở vị trí 13'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(EFFECT.silent.name.vi)).toBeNull();
   });
 
   it('a picked bead compares the normal and the mutated amino acid', () => {

@@ -7,7 +7,7 @@ import { L, usePublishCard } from '../common';
 import { rng } from '../genetics/stats';
 import {
   PAIR_CHOICES,
-  STAGE_NAME,
+  STAGE_NAME_2D,
   STAGE_NOTE,
   cardFor,
   useDivisionStore,
@@ -24,7 +24,7 @@ import {
   type Division,
   type StageState,
 } from './division';
-import { scatterLayout } from './layout2d';
+import { looseThreads, scatterLayout } from './layout2d';
 import '../bio.css';
 import { No3dNotice } from '../view3d/No3dNotice';
 
@@ -109,27 +109,51 @@ function drawStage(d: DrawContext, s: StageState) {
       }
     }
     if (!condensed) {
-      // Decondensed chromatin: thin wavy threads (illustrative).
-      const rand = rng(7 + k);
-      ctx.lineWidth = 1.6;
-      for (const c of cell.chromosomes) {
-        for (let t = 0; t < c.chromatids.length; t++) {
+      // Interphase: the nucleus with its envelope, the chromosomes loose in it (illustrative).
+      const nx = rx * 0.66;
+      const ny = ry * 0.72;
+      ctx.fillStyle = css('--bg-panel');
+      ctx.strokeStyle = css('--text-muted');
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, nx, ny, 0, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.stroke();
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      const longest = CHROMO_LEN[0] ?? 1;
+      const threads = looseThreads(
+        cell.chromosomes.map((c) => (CHROMO_LEN[c.pair % CHROMO_LEN.length] ?? 0.2) / longest),
+        rng(7 + k),
+      );
+      threads.forEach((points, i) => {
+        const c = cell.chromosomes[i];
+        if (!c) return;
+        // After S phase: two sister threads side by side, held at the centromere.
+        c.chromatids.forEach((_, t) => {
+          const at = points.map((p, j) => {
+            const apart =
+              c.chromatids.length === 2 ? (t - 0.5) * Math.min(7, 3 * Math.abs(j - 6)) : 0;
+            return { x: cx + p.x * nx + apart, y: cy + p.y * ny + apart };
+          });
           ctx.strokeStyle = colors[c.origin];
           ctx.beginPath();
-          let x = cx + (rand() - 0.5) * rx * 1.1;
-          let y = cy + (rand() - 0.5) * ry * 1.1;
-          ctx.moveTo(x, y);
-          for (let j = 0; j < 7; j++) {
-            x += (rand() - 0.5) * rx * 0.25;
-            y += (rand() - 0.5) * ry * 0.25;
-            ctx.lineTo(
-              Math.max(cx - rx * 0.75, Math.min(cx + rx * 0.75, x)),
-              Math.max(cy - ry * 0.75, Math.min(cy + ry * 0.75, y)),
-            );
-          }
+          at.forEach((p, j) => {
+            const next = at[j + 1];
+            if (j === 0) ctx.moveTo(p.x, p.y);
+            else if (next) ctx.quadraticCurveTo(p.x, p.y, (p.x + next.x) / 2, (p.y + next.y) / 2);
+            else ctx.lineTo(p.x, p.y);
+          });
           ctx.stroke();
+        });
+        const middle = points[6];
+        if (c.chromatids.length === 2 && middle) {
+          ctx.fillStyle = colors.centromere;
+          ctx.beginPath();
+          ctx.arc(cx + middle.x * nx, cy + middle.y * ny, 3.5, 0, 2 * Math.PI);
+          ctx.fill();
         }
-      }
+      });
+      ctx.lineCap = 'butt';
       return;
     }
     if (poles) {
@@ -227,7 +251,7 @@ export function DivisionStage({
   if (!s) return null;
   return (
     <div className="bio-view">
-      <canvas ref={canvasRef} className="chem-canvas" aria-label={Lz(STAGE_NAME[s.stage])} />
+      <canvas ref={canvasRef} className="chem-canvas" aria-label={Lz(STAGE_NAME_2D[s.stage])} />
       <div className="chem-overlay">
         <DivisionControls kind={kind} stages={stages} index={i} />
         {toolbar}
@@ -349,7 +373,7 @@ export function DivisionBottom({ kind }: { kind: Division }) {
                     className="bio-row-btn"
                     aria-current={k === index ? 'step' : undefined}
                   >
-                    {Lz(STAGE_NAME[s.stage])}
+                    {Lz(STAGE_NAME_2D[s.stage])}
                   </button>
                 </th>
                 <td className="num">{c.cells}</td>

@@ -30,6 +30,11 @@ export function changeChip(model: MutationModel3D, fmt: Fmt): LocalizedText {
   const p = fmt(m.pos + 1);
   if (m.kind === 'substitution') {
     const was = model.normal.coding[m.pos] ?? '';
+    if (model.effect === 'unchanged')
+      return both(
+        `Nuclêôtit mới trùng nuclêôtit cũ (${was}) ở vị trí ${p}`,
+        `The new base is the old one (${was}) at position ${p}`,
+      );
     return both(`Thay ${was} bằng ${m.base} ở vị trí ${p}`, `${was} → ${m.base} at position ${p}`);
   }
   if (m.kind === 'insertion')
@@ -150,7 +155,7 @@ export function selectionCard(
           ),
         );
         const m = model.m;
-        if (m.kind === 'substitution' && sel.index === m.pos) {
+        if (m.kind === 'substitution' && sel.index === m.pos && model.effect !== 'unchanged') {
           const was = model.normal.coding[m.pos] ?? '';
           lines.push(
             both(

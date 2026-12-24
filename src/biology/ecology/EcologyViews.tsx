@@ -169,7 +169,8 @@ export function LogisticBottom() {
 
 /* ───────────────────────────── Lotka–Volterra ───────────────────────────── */
 
-const PAD = { l: 60, r: 20, t: 64, b: 48 };
+/** The top keeps two rows of chips clear of the plot and of its first number. */
+const PAD = { l: 60, r: 20, t: 96, b: 48 };
 
 export function LotkaVolterraStage() {
   const { show3d } = useShow3d('lotkaVolterra');
@@ -273,10 +274,18 @@ function LotkaVolterra2D() {
       ctx.arc(X(traj.x[0] ?? 0), Y(traj.y[0] ?? 0), 5, 0, 2 * Math.PI);
       ctx.fill();
       ctx.fillStyle = css('--text');
-      ctx.fillText(labels.start, X(traj.x[0] ?? 0) + 8, Y(traj.y[0] ?? 0) + 16);
+      // Away from the equilibrium the loop turns around: the word stays outside the curve.
+      const outside = (traj.x[0] ?? 0) < eq.x ? 'right' : 'left';
+      ctx.textAlign = outside;
+      ctx.fillText(
+        labels.start,
+        Math.max(PAD.l + 52, X(traj.x[0] ?? 0) + (outside === 'right' ? -10 : 10)),
+        Y(traj.y[0] ?? 0) + ((traj.y[0] ?? 0) < eq.y ? 16 : -8),
+      );
+      ctx.textAlign = 'start';
     },
     false,
-    [traj, xMax, yMax, eq, labels.x, labels.y, labels.eq, fmt],
+    [traj, xMax, yMax, eq, labels.x, labels.y, labels.eq, labels.start, fmt],
   );
   return (
     <div className="bio-view">

@@ -347,6 +347,22 @@ describe('the lesson: 3D by default, 2D on request or when 3D cannot be drawn', 
     expect(container.querySelector('.tr3d')).toBeNull();
   });
 
+  it('the 2D picture shows the 3D view’s moment and has its time bar', () => {
+    useTransport.setState({ view3d: false });
+    useTransport3D.setState({ t: 1 });
+    const { container } = renderLesson();
+    const f = diffusionFrameAt(diffusionModel3d(DIFF), 1);
+    expect(readout()).toContain('t = 1 phút');
+    expect(container.querySelector('canvas.chem-canvas')?.getAttribute('aria-label')).toContain(
+      `ngăn 1 có ${String(f.n1)} hạt`,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Phát' }));
+    expect(useTransport3D.getState().playing).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Tạm dừng' }));
+    fireEvent.change(screen.getByRole('slider', { name: 'Thời gian' }), { target: { value: '2' } });
+    expect(useTransport3D.getState()).toMatchObject({ t: 2, playing: false });
+  });
+
   it('display quality Low: the 2D pictures with the notice; the 3D view never starts', () => {
     usePerfStore.setState({ preference: 'low' });
     const { container } = renderLesson();

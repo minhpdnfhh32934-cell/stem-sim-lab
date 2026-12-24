@@ -10,12 +10,20 @@ import { BSRC, L } from '../../common';
 import { dogmaCard } from '../state';
 
 export type DogmaPart =
-  'coding' | 'template' | 'polymerase' | 'mrna' | 'ribosome' | 'trna' | 'polypeptide';
+  | 'coding'
+  | 'template'
+  | 'polymerase'
+  | 'nucleotide'
+  | 'mrna'
+  | 'ribosome'
+  | 'trna'
+  | 'polypeptide';
 
 export const DOGMA_PART_ORDER: readonly DogmaPart[] = [
   'coding',
   'template',
   'polymerase',
+  'nucleotide',
   'mrna',
   'ribosome',
   'trna',
@@ -56,6 +64,13 @@ export const DOGMA_PARTS: Record<DogmaPart, { name: LocalizedText; role: Localiz
     role: L(
       'Enzim tháo xoắn một đoạn ADN, đọc mạch khuôn theo chiều 3′→5′ và nối các nuclêôtit tự do thành mARN theo chiều 5′→3′.',
       'The enzyme that unwinds a stretch of DNA, reads the template strand 3′→5′ and joins free nucleotides into mRNA 5′→3′.',
+    ),
+  },
+  nucleotide: {
+    name: L('Nuclêôtit tự do', 'Free nucleotides'),
+    role: L(
+      'Các nuclêôtit A, U, G, C có sẵn trong tế bào, đi vào ghép bổ sung với mạch khuôn rồi được ARN pôlimeraza nối vào mARN.',
+      'The A, U, G and C nucleotides of the cell. They come in, pair with the template strand and are joined into the mRNA by RNA polymerase.',
     ),
   },
   mrna: {

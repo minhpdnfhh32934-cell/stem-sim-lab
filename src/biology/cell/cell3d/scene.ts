@@ -11,6 +11,7 @@ import type { Bio3DScene, SceneKit } from '../../view3d/kit';
 import { muted, structureColor } from '../../view3d/palette';
 import { highlight, membrane, shell } from '../../view3d/recipes';
 import type { CellKind, PartId } from '../parts';
+import { nameAnchors, nameOrder, nameRoom, outlines } from './names';
 import { cellLayout, drawnParts, grown, type Body, type Piece } from './layout';
 
 export interface CellSceneOptions {
@@ -130,19 +131,20 @@ export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
   };
   const radius = Math.max(...l.body.half);
 
-  // Walls and membranes (outermost first), then the cytoplasm as a faint inner volume.
-  l.layers.forEach((layer, i) => {
+  // Walls and membranes (outermost first), then the cytoplasm as a faint inner volume. Plain
+  // see-through shells on every tier: refracting glass would blur the organelles, the lesson.
+  for (const layer of l.layers) {
     const { geo, rotZ } = outline(kit, l.body, layer.grow);
     const g =
       layer.part === 'membrane'
-        ? membrane(kit, geo, { radius, outermost: i === 0 })
-        : shell(kit, geo, colorOf(kit, layer.part), { radius, outermost: i === 0 });
+        ? membrane(kit, geo, { radius })
+        : shell(kit, geo, colorOf(kit, layer.part), { radius });
     g.rotation.z = rotZ;
     g.children.forEach((m) => {
       if (m instanceof THREE.Mesh && m.material instanceof THREE.MeshStandardMaterial)
         own(layer.part, m, [m.material]);
     });
-  });
+  }
   {
     const { geo, rotZ } = outline(kit, l.body, -0.06);
     const g = shell(kit, geo, colorOf(kit, l.fill), { radius, opacity: 0.08, rim: 0 });
@@ -182,17 +184,14 @@ export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
     own(piece.part, mesh, [mat]);
   }
 
-  // Names ("Hiện tên"): only parts this cell really has.
-  const named: PartId[] = [];
-  if (o.names)
-    for (const part of drawnParts(l)) {
-      const at = l.anchors[part];
-      const text = o.names[part];
-      if (at && text) {
-        kit.label(text, at);
-        named.push(part);
-      }
-    }
+  // Names ("Hiện tên"), only of parts this cell really has: beside the cell, each with a line to
+  // its part (drawn by the page, `callouts`).
+  const at = o.names ? nameAnchors(l) : {};
+  const callouts = nameOrder(l).flatMap((part) => {
+    const point = at[part];
+    return point && o.names?.[part] ? [{ id: part, point }] : [];
+  });
+  const around = outlines(l);
 
   let selected: PartId | null = null;
   const select = (id: string | null) => {
@@ -216,7 +215,18 @@ export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
       : { center: [0, 0, 0] as [number, number, number], radius: radius * 1.12 };
   return {
     kit,
-    bounds: ext,
+    bounds: {
+      ...ext,
+      points: around.flat(),
+      ...(o.names ? { labelInsets: nameRoom(o.names) } : {}),
+    },
+    ...(o.names
+      ? {
+          callouts: () => callouts,
+          calloutObstacles: () => ({ avoid: around }),
+          calloutCap: callouts.length,
+        }
+      : {}),
     pick: (ray) => {
       const hit = pickFirst(ray, pickables, {
         isContainer: (obj) => CONTAINERS.has(partOf.get(obj) ?? 'membrane'),
@@ -224,6 +234,11 @@ export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
       return hit ? (partOf.get(hit.object) ?? null) : null;
     },
     select,
-    state: () => ({ kind: o.kind, parts: drawnParts(l), named, selected }),
+    state: () => ({
+      kind: o.kind,
+      parts: drawnParts(l),
+      named: callouts.map((c) => c.id),
+      selected,
+    }),
   };
 }

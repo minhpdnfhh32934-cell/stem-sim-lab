@@ -9,7 +9,15 @@ import { pickFirst } from '@/ui/three/pick';
 import { NEUTRAL, type Bio3DScene, type SceneKit } from '../view3d/kit';
 import { muted, structureColor } from '../view3d/palette';
 import { highlight, membrane } from '../view3d/recipes';
-import { VIRUS_SIZE, anchors, capsomereCentres, coreCoil, sphereDirections } from './geometry';
+import { clearestSpot, SCREEN_RIGHT, SCREEN_UP } from '../view3d/sideAnchors';
+import {
+  VIRUS_SIZE,
+  anchors,
+  capsomereCentres,
+  coreCoil,
+  icosahedronVertices,
+  sphereDirections,
+} from './geometry';
 import { partsShown, type VirusPart } from './parts';
 
 export interface VirusSceneOptions {
@@ -17,6 +25,9 @@ export interface VirusSceneOptions {
   /** Part names to write ("Hiện tên"), or null: none. */
   names: Readonly<Partial<Record<VirusPart, string>>> | null;
 }
+
+/** Room kept beside the virus for its names (px). */
+export const NAME_ROOM = { left: 140, right: 140 };
 
 export function buildVirusScene(kit: SceneKit, o: VirusSceneOptions): Bio3DScene {
   const S = VIRUS_SIZE;
@@ -53,13 +64,14 @@ export function buildVirusScene(kit: SceneKit, o: VirusSceneOptions): Bio3DScene
   caps.instanceMatrix.needsUpdate = true;
   own('capsid', caps, [capMat]);
 
-  // Envelope and spikes.
+  // Envelope and spikes. A plain see-through membrane on every tier: refracting glass would blur
+  // the capsid and the core inside.
   let spikeCount = 0;
   if (o.enveloped) {
     const env = membrane(
       kit,
       kit.geometry(new THREE.SphereGeometry(S.envelope, kit.seg * 2, kit.seg * 1.5)),
-      { radius: S.envelope, outermost: true },
+      { radius: S.envelope },
     );
     env.children.forEach((m) => {
       if (m instanceof THREE.Mesh && m.material instanceof THREE.MeshStandardMaterial)
@@ -84,15 +96,18 @@ export function buildVirusScene(kit: SceneKit, o: VirusSceneOptions): Bio3DScene
     own('spikes', heads, []);
   }
 
-  const at = anchors(o.enveloped);
-  const named: VirusPart[] = [];
-  if (o.names)
-    for (const part of partsShown(o.enveloped)) {
-      const text = o.names[part];
-      if (!text) continue;
-      kit.label(text, at[part]);
-      named.push(part);
-    }
+  // Names ("Hiện tên"): beside the virus, each with a line to its part (the page draws them).
+  const size = o.enveloped ? S.envelope + S.spikeLength + 0.1 : S.capsid + S.capsomere;
+  const at = anchors(SCREEN_RIGHT, SCREEN_UP);
+  // The core is seen between the capsomeres: its line ends in the widest gap.
+  const inFront = centres.map((c) => ({ at: c, r: S.capsomere }));
+  at.core = clearestSpot(coreCoil(S.core), inFront) ?? at.core;
+  const callouts = o.names
+    ? partsShown(o.enveloped).flatMap((part) =>
+        o.names?.[part] ? [{ id: part, point: at[part] }] : [],
+      )
+    : [];
+  const outline = icosahedronVertices(size);
 
   let selected: VirusPart | null = null;
   const select = (id: string | null) => {
@@ -111,8 +126,12 @@ export function buildVirusScene(kit: SceneKit, o: VirusSceneOptions): Bio3DScene
     kit,
     bounds: {
       center: [0, 0, 0],
-      radius: (o.enveloped ? S.envelope + S.spikeLength : S.capsid + S.capsomere) * 1.15,
+      radius: size * 1.12,
+      ...(o.names ? { labelInsets: NAME_ROOM } : {}),
     },
+    ...(o.names
+      ? { callouts: () => callouts, calloutObstacles: () => ({ avoid: [outline] }) }
+      : {}),
     pick: (ray) => {
       const hit = pickFirst(ray, pickables, {
         isContainer: (obj) => partOf.get(obj) === 'envelope',
@@ -125,7 +144,7 @@ export function buildVirusScene(kit: SceneKit, o: VirusSceneOptions): Bio3DScene
       capsomeres: centres.length,
       spikes: spikeCount,
       parts: partsShown(o.enveloped),
-      named,
+      named: callouts.map((c) => c.id),
       selected,
     }),
   };

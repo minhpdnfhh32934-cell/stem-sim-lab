@@ -14,7 +14,14 @@ H 5.1, tr. 29), palmitic acid (the C16 saturated fatty acid drawn in H 5.4a, tr.
 (H 5.10b, tr. 37; dAMP: phosphate, deoxyribose and adenine). review_status "pending"
 (docs/DATA_REVIEW.md, SH10-BIOMOL-*).
 
+A saturated fatty acid is drawn stretched out (SGK H 5.4a: the straight zigzag; a bend stands for a
+double bond), but the embedding gives any gauche conformer. `straighten` therefore turns the C–C
+bonds of palmitic acid's chain until every C–C–C–C torsion is 180° (anti); bond lengths and
+angles stay MMFF94's.
+
     python scripts/data/gen_biomolecules.py [--check]   (needs rdkit, numpy, mendeleev)
+    python scripts/data/gen_biomolecules.py --repose    (numpy only: redoes the steps after RDKit,
+                                                         `straighten` and the axes, on the file)
 """
 import json
 import pathlib
@@ -22,11 +29,16 @@ import sys
 import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from gen_molecules import build  # noqa: E402  (the chemistry library's RDKit pipeline)
 
 import numpy as np  # noqa: E402
-import rdkit  # noqa: E402
-from rdkit import Chem  # noqa: E402
+
+try:
+    import rdkit  # noqa: E402
+    from gen_molecules import build  # noqa: E402  (the chemistry library's RDKit pipeline)
+    from rdkit import Chem  # noqa: E402
+except ModuleNotFoundError:
+    if "--repose" not in sys.argv:
+        raise
 
 OUT = pathlib.Path(__file__).resolve().parents[2] / "data" / "biomolecules.json"
 PUG = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/{}/property/Title,IsomericSMILES,MolecularFormula/JSON"
@@ -56,6 +68,10 @@ PARTS = {
     "palmitic": [("carboxyl", "[CX3](=O)[OX2H1]"), ("chain", None)],
     "glycerol": [("hydroxyl", "[OX2H1]"), ("backbone", None)],
 }
+
+# Carbon chains drawn fully stretched (atom indices along the chain, SMILES order).
+STRAIGHT = {"palmitic": list(range(16))}
+STRAIGHT_NOTE = "; mạch carbon của acid palmitic được duỗi thẳng (mọi góc xoắn C–C–C–C = 180°)"
 
 # Formulas as the textbook writes them (same atoms as the Hill formula; a test checks it).
 DISPLAY_FORMULA = {"glucose": "C6H12O6", "palmitic": "C15H31COOH", "glycerol": "C3H5(OH)3",
@@ -91,6 +107,38 @@ def parts_of(mid: str, smiles: str) -> list:
     return out
 
 
+def torsion(a, b, c, d) -> float:
+    """Signed dihedral angle a–b–c–d (rad)."""
+    u, v, w = b - a, c - b, d - c
+    n1, n2 = np.cross(u, v), np.cross(v, w)
+    return float(np.arctan2(np.dot(np.cross(n1, n2), v / np.linalg.norm(v)), np.dot(n1, n2)))
+
+
+def straighten(atoms: list, bonds: list, chain: list) -> None:
+    """Turns the chain's C–C bonds until every C–C–C–C torsion is 180° (rigid halves: bond
+    lengths and angles unchanged)."""
+    xyz = np.array([a["xyz"] for a in atoms])
+    near: dict = {}
+    for b in bonds:
+        near.setdefault(b["a"], set()).add(b["b"])
+        near.setdefault(b["b"], set()).add(b["a"])
+    for i, j, k, m in zip(chain, chain[1:], chain[2:], chain[3:]):
+        side, todo = {k}, [k]  # everything beyond the bond j–k
+        while todo:
+            for n in near[todo.pop()] - side - {j}:
+                side.add(n)
+                todo.append(n)
+        turn = np.pi - torsion(xyz[i], xyz[j], xyz[k], xyz[m])
+        ax = (xyz[k] - xyz[j]) / np.linalg.norm(xyz[k] - xyz[j])
+        idx = sorted(side)
+        v = xyz[idx] - xyz[k]
+        xyz[idx] = xyz[k] + (v * np.cos(turn) + np.cross(ax, v) * np.sin(turn)
+                             + np.outer(v @ ax, ax) * (1 - np.cos(turn)))
+        assert abs(abs(torsion(xyz[i], xyz[j], xyz[k], xyz[m])) - np.pi) < 1e-6
+    for a, p in zip(atoms, xyz):
+        a["xyz"] = [float(v) for v in p]
+
+
 def principal_axes(atoms: list) -> None:
     """Rotates the (centred) conformer so its longest axis lies along x and its thinnest along z:
     a proper rotation (determinant +1, so no mirror image: chirality is kept), bonds unchanged."""
@@ -102,7 +150,32 @@ def principal_axes(atoms: list) -> None:
         a["xyz"] = [round(float(v), 4) for v in p]
 
 
+def pose(mid: str, data: dict) -> None:
+    if mid in STRAIGHT:
+        straighten(data["atoms"], data["bonds"], STRAIGHT[mid])
+    principal_axes(data["atoms"])
+
+
+def repose() -> None:
+    """The steps after RDKit, on the file it wrote (no RDKit needed)."""
+    out = json.loads(OUT.read_text(encoding="utf-8"))
+    for it in out["items"]:
+        if it["id"] in STRAIGHT:
+            pose(it["id"], it)
+    if STRAIGHT_NOTE not in out["source"]["citation"]:
+        out["source"]["citation"] += STRAIGHT_NOTE
+    write(out)
+
+
+def write(out: dict) -> None:
+    OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+    print(f"wrote {len(out['items'])} molecules")
+
+
 def main() -> None:
+    if "--repose" in sys.argv:
+        repose()
+        return
     if "--check" in sys.argv:
         check_pubchem()
     items = []
@@ -110,7 +183,7 @@ def main() -> None:
         data = build(mid, smiles)
         assert data["formula"] == formula, f"{mid}: RDKit {data['formula']} != PubChem {formula}"
         data["display_formula"] = DISPLAY_FORMULA[mid]
-        principal_axes(data["atoms"])
+        pose(mid, data)
         items.append({
             "id": mid,
             "group": group,
@@ -129,14 +202,14 @@ def main() -> None:
             "citation": (
                 "Cấu trúc hóa học: PubChem (NCBI), mỗi phân tử ghi số CID, SMILES lấy ngày 15/11/2026; "
                 f"cấu trúc 3D sinh bằng RDKit {rdkit.__version__} (ETKDG v3 + MMFF94), một cấu dạng ở pha khí"
+                + STRAIGHT_NOTE
             ),
             "url": "https://pubchem.ncbi.nlm.nih.gov",
         },
         "generated_by": "scripts/data/gen_biomolecules.py",
         "items": items,
     }
-    OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"wrote {len(items)} molecules")
+    write(out)
 
 
 if __name__ == "__main__":

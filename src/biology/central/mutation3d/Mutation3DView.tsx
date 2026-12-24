@@ -482,16 +482,14 @@ function Mutation3DScene({
             <strong>{Lz(effect.name)}</strong>
           </span>
           <span className="chem-chip">{Lz(changeChip(model, fmt))}</span>
-          {!basic && (
-            <span className="chem-chip bio-legend dogma3d__legend">
-              {(['A', 'T', 'U', 'G', 'C'] as const).map((b) => (
-                <span key={b} className="dogma3d__key">
-                  <span className={`rx-swatch dogma3d__swatch--${b}`} aria-hidden="true" />
-                  {b}
-                </span>
-              ))}
-            </span>
-          )}
+          <span className="chem-chip bio-legend dogma3d__legend">
+            {(['A', 'T', 'U', 'G', 'C'] as const).map((b) => (
+              <span key={b} className="dogma3d__key">
+                <span className={`rx-swatch dogma3d__swatch--${b}`} aria-hidden="true" />
+                {b}
+              </span>
+            ))}
+          </span>
         </div>
         <div className="m3d__side" data-inset="corner">
           <div className="m3d__side-row">

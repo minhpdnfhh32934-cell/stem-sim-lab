@@ -6,6 +6,7 @@
  * the endoplasmic reticulum touches the nuclear envelope; ribosomes sit on the rough ER (and
  * free in the cytoplasm).
  */
+import { clearestSpot } from '../../view3d/sideAnchors';
 import { partsFor, type CellKind, type PartId } from '../parts';
 
 export type Vec3 = [number, number, number];
@@ -45,8 +46,6 @@ export interface CellLayout {
   /** The cytoplasm (or prokaryotic cytoplasm): the body's inside. */
   fill: PartId;
   pieces: Piece[];
-  /** Where each part's name points. */
-  anchors: Partial<Record<PartId, Vec3>>;
 }
 
 /** A small seeded generator (positions never change between builds). */
@@ -179,17 +178,6 @@ function bacterium(): CellLayout {
       { part: 'flagellum', shape: 'helix', items: [item([4.45, 0, 0], [5, 0.35, 0.35])] },
       { part: 'pili', shape: 'rod', items: pili },
     ],
-    anchors: {
-      flagellum: [7.5, 0.4, 0],
-      pili: [-0.8, 2.9, 0],
-      outerMembrane: [0.8, 2.05, 0],
-      bacterialWall: [1.6, 1.82, 0],
-      membrane: [2.4, 1.6, 0],
-      prokCytoplasm: [1.2, -0.9, 0.6],
-      nucleoid: [0, 0.6, 0],
-      plasmid: [2.3, 0.9, 0.3],
-      ribosome: ribosomes[0]?.at ?? [0, 0, 0],
-    },
   };
 }
 
@@ -202,16 +190,19 @@ function eukaryote(
   extra: Piece[],
   avoid: { at: Vec3; r: number }[],
   seed: number,
-): Omit<CellLayout, 'layers' | 'anchors'> & { anchors: Partial<Record<PartId, Vec3>> } {
+): Omit<CellLayout, 'layers'> {
   const rand = seeded(seed);
   const tube = 0.22;
   const er = erAround(nucleus, rn, tube, [0, 0.7, -0.7]);
   const keepOut = [{ at: nucleus, r: rn + 1.1 }, ...avoid];
   const free = scatter(body, 40, 0.4, rand, keepOut).map((p) => item(p, 0.09));
   const ribosomes = [...onEr(er, tube, 36, rand), ...free];
-  const golgiAt = scatter(body, 1, 1.6, rand, [...keepOut, { at: nucleus, r: rn + 2 }])[0] ?? [
-    0, 0, 0,
-  ];
+  // Of a few places, the one the nucleus and the large organelles hide least as the view opens.
+  // (Its discs reach 1.1 from the middle: clear of the envelope's ER and of the membrane.)
+  const golgiAt = clearestSpot(
+    scatter(body, 12, 1.15, rand, [...keepOut, { at: nucleus, r: rn + 1.6 }]),
+    [{ at: nucleus, r: rn + 2 * tube }, ...avoid],
+  ) ?? [0, 0, 0];
   const golgi = [0, 1, 2, 3].map((i) =>
     item(
       [golgiAt[0], golgiAt[1] + (i - 1.5) * 0.24, golgiAt[2]],
@@ -240,15 +231,6 @@ function eukaryote(
       { part: 'cytoskeleton', shape: 'rod', items: skeleton },
       ...extra,
     ],
-    anchors: {
-      nucleus: [nucleus[0], nucleus[1] + rn, nucleus[2]],
-      er: [nucleus[0] + rn + tube, nucleus[1], nucleus[2]],
-      ribosome: ribosomes[0]?.at ?? nucleus,
-      golgi: [golgiAt[0], golgiAt[1] + 0.5, golgiAt[2]],
-      mitochondrion: mitoAt[0] ?? nucleus,
-      peroxysome: peroxAt[0] ?? nucleus,
-      cytoskeleton: [0, -body.half[1] * 0.6, 0],
-    },
   };
 }
 
@@ -280,13 +262,6 @@ function animal(): CellLayout {
   return {
     ...e,
     layers: [{ part: 'membrane', grow: 0 }],
-    anchors: {
-      ...e.anchors,
-      membrane: [0, 5, 0],
-      cytoplasm: [-3, -2.5, 1.5],
-      lysosome: lysoAt[0] ?? [0, 0, 0],
-      centrosome: centro,
-    },
   };
 }
 
@@ -322,14 +297,6 @@ function plant(): CellLayout {
       { part: 'plantWall', grow: 0.35 },
       { part: 'membrane', grow: 0 },
     ],
-    anchors: {
-      ...e.anchors,
-      plantWall: [3, 4.6, 0],
-      membrane: [-1, 4.2, 2],
-      cytoplasm: [-4.6, -3, 2],
-      vacuole: [1.2, 2.7, 0],
-      chloroplast: chloroAt[0] ?? [0, 0, 0],
-    },
   };
 }
 

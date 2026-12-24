@@ -1,5 +1,6 @@
 /** Chips with the ecology lessons' key numbers, shared by the 2D and 3D views (same text). */
 import { useLocalized } from '@/app/i18n/localized';
+import { useSettingsStore } from '@/app/settings/settingsStore';
 import { L } from '../common';
 import { useFmt } from '../fmt';
 import { useLogisticData, useLvData } from './data';
@@ -43,6 +44,8 @@ export function LvChips() {
   const { eq } = data;
   // The 3D habitat's endless run: V's drift since t = 0 over every span played (#205 C5).
   const drift = useLv3D((s) => (s.active ? s.run?.drift : undefined)) ?? data.drift;
+  // The accuracy check is for Advanced; Basic sees it when the result is no longer reliable.
+  const advanced = useSettingsStore((s) => s.uiMode === 'advanced');
   return (
     <>
       <span className="chem-chip">
@@ -51,21 +54,23 @@ export function LvChips() {
       <span className="chem-chip">
         {Lz(L('Chu kì dao động nhỏ', 'Small-oscillation period'))} ≈ {fmt(eq.period)}
       </span>
-      <span
-        className={drift > LV_DRIFT_WARN ? 'chem-chip chem-chip--approx' : 'chem-chip'}
-        title={Lz(L('Kiểm tra độ chính xác', 'Accuracy check'))}
-        role={drift > LV_DRIFT_WARN ? 'status' : undefined}
-      >
-        {Lz(L('Sai lệch của đại lượng bảo toàn V', 'Drift of the conserved quantity V'))}:{' '}
-        {fmt(drift, 2)}
-        {drift > LV_DRIFT_WARN &&
-          Lz(
-            L(
-              ' — sai số tích lũy lớn, đường đi kém tin cậy',
-              ' — large accumulated error, the trajectory is less reliable',
-            ),
-          )}
-      </span>
+      {(advanced || drift > LV_DRIFT_WARN) && (
+        <span
+          className={drift > LV_DRIFT_WARN ? 'chem-chip chem-chip--approx' : 'chem-chip'}
+          title={Lz(L('Kiểm tra độ chính xác', 'Accuracy check'))}
+          role={drift > LV_DRIFT_WARN ? 'status' : undefined}
+        >
+          {Lz(L('Sai lệch của đại lượng bảo toàn V', 'Drift of the conserved quantity V'))}:{' '}
+          {fmt(drift, 2)}
+          {drift > LV_DRIFT_WARN &&
+            Lz(
+              L(
+                ' — sai số tích lũy lớn, đường đi kém tin cậy',
+                ' — large accumulated error, the trajectory is less reliable',
+              ),
+            )}
+        </span>
+      )}
     </>
   );
 }

@@ -139,7 +139,7 @@
 }
 
 /* Bài 5: the four groups as a 2 × 2 choice (long names never squeeze). */
-.bm-panel > .segmented {
+.cell-parts.bm-panel > .segmented {
   display: grid;
   grid-template-columns: 1fr 1fr;
 }

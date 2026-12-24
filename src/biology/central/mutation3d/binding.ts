@@ -97,7 +97,7 @@ export function mutationModel3d(coding: string, m: Mutation): MutationModel3D {
   let gap: MutationModel3D['gap'] = null;
   let site: number;
   if (m.kind === 'substitution') {
-    marks = [{ helix: 'mutated', index: m.pos }];
+    marks = a.effect === 'unchanged' ? [] : [{ helix: 'mutated', index: m.pos }];
     site = m.pos;
   } else if (m.kind === 'insertion') {
     const L = m.bases.length;

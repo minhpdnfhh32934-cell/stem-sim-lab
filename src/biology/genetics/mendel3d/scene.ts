@@ -286,13 +286,17 @@ export function buildMendelScene(model: MendelModel3D, o: MendelSceneOptions): M
   const sides = kit.seg * 2;
 
   // ── Bench: one broad slab under everything (its top is y = 0) ─────────────────────────
+
   const benchX0 = Math.min(-h.x - L.motherGap - L.parentR, tray.x0) - 1.1;
   const benchX1 = pedestalX(dims, Math.max(0, nClasses - 1)) + L.tubeOut + 1.3;
   const benchZ0 = -h.z - L.parentGap - L.parentR - 1.0;
   const benchZ1 = h.z + L.fieldGap + fieldRows(fieldCap) * L.fieldStep + 1.0;
-  const bench = kit.mesh(kit.roundedBox(10), benchMat);
-  bench.scale.set((benchX1 - benchX0) / 2, 0.14, (benchZ1 - benchZ0) / 2);
-  bench.position.set((benchX0 + benchX1) / 2, -0.14, (benchZ0 + benchZ1) / 2);
+  // The slab goes on to the sides and the front, past the opening view of a wide stage too: only
+  // its straight back edge shows.
+  const room = 30;
+  const bench = kit.mesh(kit.geometry(new THREE.BoxGeometry(1, 0.28, 1)), benchMat);
+  bench.scale.set(benchX1 - benchX0 + 2 * room, 1, benchZ1 - benchZ0 + room);
+  bench.position.set((benchX0 + benchX1) / 2, -0.14, (benchZ0 + benchZ1 + room) / 2);
 
   // ── The Punnett tray: floor, walls with one slot per cell, two header channels ──────────
   const trayFloor = kit.mesh(kit.roundedBox(10), trayMat);
@@ -789,15 +793,15 @@ export function buildMendelScene(model: MendelModel3D, o: MendelSceneOptions): M
       point: [pedestalX(dims, nClasses - 1) + L.tubeOut, L.plinthH + L.barH * 0.8, 0],
     });
     if (motion.emerge > 0) {
-      gameteSlot(dims, 0, dims.rows - 1, a);
-      out.push({ id: 'femaleGametes', point: [a[0], a[1] - L.gameteR * 0.6, a[2] + L.gameteR] });
-      // Over the father's gamete tags: at the rings' height its leader ran across the cylinders'
-      // mouths, where it read as a graduation line (UI-49).
-      gameteSlot(dims, 1, dims.cols - 1, a);
+      // On the gametes themselves, wherever they are on their way: the first one's front, and the
+      // side of the last one that faces the names' column.
+      const sF = gameteAt(0, dims.rows - 1, c) * L.gameteR;
       out.push({
-        id: 'maleGametes',
-        point: [a[0] + L.gameteR, L.gameteY + L.gameteR + 0.95, a[2]],
+        id: 'femaleGametes',
+        point: [c[0], c[1] - 0.5 * sF, c[2] + 0.85 * sF],
       });
+      const sM = gameteAt(1, dims.cols - 1, c) * L.gameteR;
+      out.push({ id: 'maleGametes', point: [c[0] + sM, c[1], c[2]] });
     }
     if (field && fieldTotal > 0 && motion.rise > 0) {
       fieldSlot(dims, fieldTotal, fieldTotal - 1, a);

@@ -143,6 +143,13 @@ export const EFFECT: Record<MutationEffect, { name: LocalizedText; desc: Localiz
       'The mutation lies outside AUG…stop: the protein sequence is unchanged.',
     ),
   },
+  unchanged: {
+    name: L('Chưa có đột biến', 'No mutation yet'),
+    desc: L(
+      'Trình tự sau khi thay đổi giống hệt trình tự ban đầu: chưa có đột biến. Hãy chọn nuclêôtit hoặc vị trí khác.',
+      'The sequence after the change is the same as the original one: there is no mutation yet. Choose another base or position.',
+    ),
+  },
   none: {
     name: L('Không có gen mã hóa', 'No coding sequence'),
     desc: L('Trình tự không có bộ ba mở đầu AUG.', 'The sequence has no AUG start codon.'),

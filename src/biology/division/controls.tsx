@@ -9,7 +9,7 @@ import { IconButton } from '@/ui/IconButton';
 import { L } from '../common';
 import { countsOf, type Division, type StageState } from './division';
 import { setDivisionState } from './stageIndex';
-import { STAGE_NAME, useDivisionStore } from './state';
+import { STAGE_NAME_2D, useDivisionStore } from './state';
 
 export function DivisionControls({
   kind,
@@ -62,7 +62,7 @@ export function DivisionControls({
       </>
 
       <span className="chem-chip">
-        <strong>{Lz(STAGE_NAME[s.stage])}</strong>
+        <strong>{Lz(STAGE_NAME_2D[s.stage])}</strong>
       </span>
       <span className="chem-chip">
         {c.cells} {Lz(L('tế bào', c.cells > 1 ? 'cells' : 'cell'))} · {c.chromosomes}{' '}

@@ -7,6 +7,7 @@ import {
   duration,
   geoName,
   periodAt,
+  when,
 } from './model';
 
 describe('evidence and macroevolution (SH12 Bài 19, 22)', () => {
@@ -21,6 +22,13 @@ describe('evidence and macroevolution (SH12 Bài 19, 22)', () => {
     expect(GEOLOGIC[0]?.id).toBe('quaternary');
     expect(GEOLOGIC.at(-1)?.from_mya).toBe(3800);
     expect(EARTH_FORMED_MYA).toBe(4600);
+  });
+
+  it('says a span that reaches today as "từ … đến nay"', () => {
+    const n = (x: number) => String(x).replace('.', ',');
+    expect(when(0.3, null, n).vi).toBe('từ 0,3 triệu năm trước đến nay');
+    expect(when(2.6, 1.4, n).vi).toBe('2,6 – 1,4 triệu năm trước');
+    expect(when(7, 7, n).vi).toBe('7 triệu năm trước');
   });
 
   it('finds the period of a time: the dinosaurs’ end, the Cambrian explosion', () => {

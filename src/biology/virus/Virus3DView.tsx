@@ -38,6 +38,10 @@ export function Virus3DView({
           });
         },
         selected,
+        callouts: names,
+        // With its names the picture is wide: the tools' row costs height, never a side (which
+        // pushed the virus to the left).
+        aspect: 2.2,
       }}
       tools={tools}
       caption={Lz(VIRUS_ILLUSTRATION)}

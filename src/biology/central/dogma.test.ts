@@ -57,6 +57,12 @@ describe('transcription and translation', () => {
 });
 
 describe('point mutations', () => {
+  it('the same base again is no mutation, never a silent one', () => {
+    const a = analyzeMutation(CODING, { kind: 'substitution', pos: 8, base: 'C' });
+    expect(a.effect).toBe('unchanged');
+    expect(a.after.protein).toBe(a.before.protein);
+  });
+
   it('silent: GGC → GGA (Gly → Gly)', () => {
     expect(analyzeMutation(CODING, { kind: 'substitution', pos: 8, base: 'A' }).effect).toBe(
       'silent',

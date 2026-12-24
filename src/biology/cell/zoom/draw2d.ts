@@ -193,7 +193,7 @@ function cell(p: Pen, css: Css) {
   ctx.strokeStyle = css('--subject-biology');
   ctx.lineWidth = 2;
   ctx.stroke();
-  ctx.fillStyle = css('--chart-3');
+  ctx.fillStyle = css('--chart-4');
   for (const m of MITO_2D) {
     ctx.beginPath();
     ctx.ellipse(p.X(m.x), p.Y(m.y), MITO_AXES[0] * p.s, MITO_AXES[1] * p.s, -m.a, 0, 2 * Math.PI);

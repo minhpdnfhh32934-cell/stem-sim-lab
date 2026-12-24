@@ -661,6 +661,8 @@
   backdrop-filter: var(--glass-blur);
 }
 .dogma3d__timeline .m3d__stages {
+  /* Not a size container here (its width would count as 0): the slider starts after its buttons. */
+  container-type: normal;
   flex: none;
   flex-wrap: nowrap;
 }
@@ -1219,6 +1221,21 @@
 }
 .tr3d__row > * {
   pointer-events: auto;
+}
+/* The 2D pictures: controls, picture and time bar one under the other, none over another. */
+.tr2d {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-3) var(--space-4);
+}
+.tr2d > .chem-overlay {
+  position: static;
+}
+.tr2d__pic {
+  position: relative;
+  flex: 1;
+  min-height: 0;
 }
 
 /* Cell structure 2D (src/biology/cell): "Hiện tên" and the cell switch are full targets; the part card. */

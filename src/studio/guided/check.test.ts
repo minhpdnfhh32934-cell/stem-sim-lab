@@ -13,6 +13,7 @@ import {
 import {
   ANSWER_OP,
   checkRecord,
+  choiceOrder,
   guidedOf,
   orderAnswers,
   orderOf,
@@ -72,6 +73,24 @@ describe('fixed shuffles', () => {
       }
     }
     expect(shuffled(['only'], 'x')).toEqual(['only']);
+  });
+
+  it('give the prediction’s right choice no usual place: fixed per lesson, spread over all', () => {
+    const places = [0, 0, 0, 0];
+    const total = guidedScenarios().length;
+    for (const s of guidedScenarios()) {
+      const b = guidedOf(s);
+      if (!b) throw new Error(s.id);
+      const shown = choiceOrder(s.id, b);
+      expect(choiceOrder(s.id, b)).toEqual(shown);
+      expect(new Set(shown)).toEqual(new Set(b.choices));
+      const at = shown.findIndex((c) => c.id === b.answer);
+      places[at] = (places[at] ?? 0) + 1;
+    }
+    for (const n of places.slice(0, 3)) {
+      expect(n).toBeGreaterThan(total * 0.15);
+      expect(n).toBeLessThan(total * 0.5);
+    }
   });
 });
 

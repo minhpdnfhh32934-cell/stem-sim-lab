@@ -81,6 +81,9 @@ interface Built {
   anchors: Partial<Record<ZoomPart, Vec3>>;
 }
 
+/** How far under the ruler its text stands (scene units). */
+const BAR_LABEL = 0.9;
+
 /** A ruler exactly `barNm` long (to scale), with end ticks; its text is a page label. */
 function scaleBar(kit: SceneKit, info: LevelInfo, y: number, text: string): number {
   const len = info.barNm / info.unitNm;
@@ -97,7 +100,8 @@ function scaleBar(kit: SceneKit, info: LevelInfo, y: number, text: string): numb
     tick.scale.set(r, 0.3, r);
     tick.position.set(x, y, 0);
   }
-  kit.label(text, [0, y - 0.35, 0], 'strong');
+  // Its page label is about 0.7 units high and centred on its point: clear of the bar.
+  kit.label(text, [0, y - BAR_LABEL, 0], 'strong');
   return len;
 }
 
@@ -143,7 +147,9 @@ function buildCell(kit: SceneKit, u: number): Built {
   const tok = token(kit);
   const R = DRAWN.cellNm / 2 / u;
   const rn = SIZE.nucleusNm / 2 / u;
-  const cell = membrane(kit, kit.sphere(2), { radius: R, outermost: true });
+  // No refracting glass here or on the nuclear envelope: it blurs and enlarges what is inside,
+  // which is drawn to scale.
+  const cell = membrane(kit, kit.sphere(2), { radius: R });
   cell.scale.setScalar(R);
   const nucleus = kit.mesh(
     kit.sphere(2),
@@ -153,7 +159,7 @@ function buildCell(kit: SceneKit, u: number): Built {
   // Mitochondria: a few capsules around the nucleus (illustration: number, size, place).
   const rand = seeded(7);
   const n = 9;
-  const mito = kit.instanced(kit.capsule(0.22, 0.9), kit.solid(muted(tok, '--chart-3')), n);
+  const mito = kit.instanced(kit.capsule(0.22, 0.9), kit.solid(muted(tok, '--chart-4')), n);
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
@@ -184,7 +190,6 @@ function buildNucleus(kit: SceneKit, u: number): Built {
   const R = SIZE.nucleusNm / 2 / u;
   const env = membrane(kit, kit.sphere(2), {
     radius: R,
-    outermost: true,
     color: structureColor(tok, 'nucleus'),
   });
   env.scale.setScalar(R);
@@ -506,7 +511,7 @@ export function buildZoomScene(kit: SceneKit, o: ZoomSceneOptions): Bio3DScene {
       }
     }
   // The scale bar and its label belong to the framed subject.
-  const bottom = barY - 0.6;
+  const bottom = barY - BAR_LABEL - 0.35;
   const top = b.center[1] + b.radius;
   const cy = (top + bottom) / 2;
   return {

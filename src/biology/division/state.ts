@@ -24,6 +24,18 @@ export const STAGE_NAME: Record<StageId, LocalizedText> = {
   telophase2: L('Kì cuối II', 'Telophase II'),
 };
 
+/**
+ * The 2D lesson has no step of its own for the cytoplasm: the model lists telophase as the
+ * daughter cells it ends in, so its picture and counts are those after the cell has divided (the
+ * 3D views show both steps, with one cell of two nuclei in telophase). The name says so.
+ */
+export const STAGE_NAME_2D: Record<StageId, LocalizedText> = {
+  ...STAGE_NAME,
+  telophase: L('Kì cuối và phân chia tế bào chất', 'Telophase and cytokinesis'),
+  telophase1: L('Kì cuối I và phân chia tế bào chất', 'Telophase I and cytokinesis'),
+  telophase2: L('Kì cuối II và phân chia tế bào chất', 'Telophase II and cytokinesis'),
+};
+
 export const STAGE_NOTE: Record<StageId, LocalizedText> = {
   g1: L(
     'NST ở dạng sợi mảnh (dãn xoắn), mỗi NST là một phân tử ADN.',

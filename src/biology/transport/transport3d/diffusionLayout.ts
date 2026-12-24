@@ -174,9 +174,13 @@ export function waterSplit(lay: DiffusionLayout, count: number): number {
   return Math.round((count * lay.w1) / (lay.w1 + lay.w2));
 }
 
-/** The plan of a model: layout, walks and the pore each crossing uses (nearest at its time). */
-export function diffusionPlan(m: DiffusionModel3D): DiffusionPlan {
+/**
+ * The plan of a model: layout, walks and the pore each crossing uses (nearest at its time).
+ * `pores`: where the picture draws them (the 2D one: slots down the membrane, `pores.ts`).
+ */
+export function diffusionPlan(m: DiffusionModel3D, pores?: PorePlace[]): DiffusionPlan {
   const layout = diffusionLayout(m.inputs.v1, m.inputs.v2, m.inputs.pores);
+  if (pores) layout.pores = pores;
   const walks = brownianWalks(m.total, m.inputs.run);
   const poreOf = new Int16Array(m.total).fill(-1);
   const at: Vec3 = [0, 0, 0];

@@ -3,6 +3,7 @@ import { lazy, Suspense, useMemo } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { formatFormula } from '@/chemistry/formula';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { cx } from '@/ui/cx';
 import { IconButton } from '@/ui/IconButton';
@@ -15,6 +16,7 @@ import {
   BIOMOLECULES,
   GROUPS,
   GROUP_INFO,
+  PART_LABEL,
   PART_NAME,
   biomolecule,
   moleculesOf,
@@ -92,7 +94,7 @@ function Molecule2D({ molecule: m, showNames }: { molecule: Biomolecule; showNam
   const Lz = useLocalized();
   const part = useBiomolecules((s) => s.part);
   const names = useMemo(
-    () => (showNames ? Object.fromEntries(m.parts.map((p) => [p.id, Lz(PART_NAME[p.id])])) : null),
+    () => (showNames ? Object.fromEntries(m.parts.map((p) => [p.id, Lz(PART_LABEL[p.id])])) : null),
     [m, showNames, Lz],
   );
   const ref = useCanvas(
@@ -148,7 +150,7 @@ export function BiomoleculePanel() {
         />
       )}
       <p data-testid="biomol-formula">
-        <strong>{Lz(m.name)}</strong>: {m.display_formula} · M ={' '}
+        <strong>{Lz(m.name)}</strong>: {formatFormula(m.display_formula)} · M ={' '}
         {formatNumber(locale, m.molar_mass, { maximumFractionDigits: 2 })} g/mol · PubChem CID{' '}
         {m.cid}
       </p>

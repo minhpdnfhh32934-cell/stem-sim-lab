@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { DrawContext } from '@/ui/canvas/useCanvas';
-import { BIOMOLECULES } from './biomolecules/data';
-import { drawMolecule } from './biomolecules/draw2d';
+import { boxCovers } from '@/ui/three/labels';
+import { BIOMOLECULES, PART_LABEL } from './biomolecules/data';
+import { drawMolecule, layoutMolecule } from './biomolecules/draw2d';
 import { drawPhases } from './microbes/drawPhases';
 import { PHASES } from './microbes/phases';
 import { drawVirus } from './virus/draw2d';
@@ -39,9 +40,32 @@ describe('2D pictures (when the 3D view cannot be shown)', () => {
       expect(f.arcs, m.id).toHaveLength(m.atoms.length);
       expect(inside(f.arcs, f.width, f.height), m.id).toBe(true);
       expect(f.texts).toEqual(expect.arrayContaining(m.parts.map((p) => `#${p.id}`)));
-      expect(f.texts).toContain('C');
-      expect(f.texts).not.toContain('H');
+      // Every atom carries its letter, hydrogens too: counted, they give the formula.
+      const letters = (el: string) => f.texts.filter((t) => t === el).length;
+      for (const el of new Set(m.atoms.map((a) => a.el)))
+        expect(letters(el), `${m.id} ${el}`).toBe(m.atoms.filter((a) => a.el === el).length);
     }
+  });
+
+  it('a molecule’s names stand beside it with a line, on no atom, on the smallest stage too', () => {
+    for (const m of BIOMOLECULES)
+      for (const locale of ['vi', 'en'] as const)
+        for (const [w, h] of [
+          [808, 692],
+          [660, 460],
+        ] as const) {
+          const names = Object.fromEntries(m.parts.map((p) => [p.id, PART_LABEL[p.id][locale]]));
+          const { d } = fakeContext(w, h);
+          const pic = layoutMolecule(d, m, names);
+          expect(pic.placed, `${m.id} ${locale} ${String(w)}`).toHaveLength(m.parts.length);
+          for (const p of pic.placed) {
+            const box = { w: (pic.names[Number(p.id)]?.text.length ?? 0) * 7 + 14, h: 24 };
+            for (const c of pic.discs) {
+              const r = { left: c.x - c.r, right: c.x + c.r, top: c.y - c.r, bottom: c.y + c.r };
+              expect(boxCovers(p, box, r), `${m.id} ${p.id}`).toBe(false);
+            }
+          }
+        }
   });
 
   it('the virus: names only of the parts it has, inside the canvas', () => {

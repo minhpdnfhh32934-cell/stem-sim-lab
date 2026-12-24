@@ -1,3 +1,4 @@
+import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { FATHERS, MOTHERS, cross } from '../model';
@@ -35,6 +36,31 @@ describe('sex-linked cross 3D', () => {
             expect(c.chroms[1]).toEqual({ kind: 'Y', allele: null, from: 'paternal' });
           else expect(c.chroms[1]).toEqual({ kind: 'X', allele: f, from: 'paternal' });
         }
+  });
+
+  it('a child’s name stands under its chromosomes and its eye beside the allele’s letter', () => {
+    const { kit } = testKit();
+    const sc = buildSexLinkedScene(kit, { mother: 'Aa', father: 'a', texts });
+    const tags = new Map<string, { x: number; y: number }[]>();
+    sc.kit.scene.traverse((o) => {
+      if (!(o instanceof CSS2DObject)) return;
+      const text = o.element.textContent ?? '';
+      tags.set(text, [...(tags.get(text) ?? []), { x: o.position.x, y: o.position.y }]);
+    });
+    const names = [...tags].filter(([t]) => t.includes('1/4')).flatMap(([, at]) => at);
+    expect(names).toHaveLength(4);
+    // About 34 px per unit on the 1366 × 768 stage; a tag is 22 px high, a letter 10 px wide.
+    for (const c of cells('Aa', 'a')) {
+      const name = names.find((n) => n.x === c.at[0] && Math.abs(n.y - c.at[1]) < 2);
+      expect(name && c.at[1] - 0.99 - (name.y + 11 / 34)).toBeGreaterThan(0.1);
+    }
+    sc.kit.scene.traverse((o) => {
+      if (!o.name.startsWith('sexlinked-eye')) return;
+      const letters = [...(tags.get('a') ?? []), ...(tags.get('A') ?? [])];
+      for (const l of letters)
+        if (Math.abs(l.y - o.position.y) < 0.5)
+          expect(Math.abs(l.x - o.position.x)).toBeGreaterThan(0.3 + 5 / 34);
+    });
   });
 
   it('builds every cross and frees everything', () => {

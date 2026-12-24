@@ -325,7 +325,7 @@ function MutatedStrand({
     return (
       <>
         {coding.slice(0, m.pos)}
-        <span className="seq-base--mut">{m.base}</span>
+        <span className={cx(m.base !== coding[m.pos] && 'seq-base--mut')}>{m.base}</span>
         {coding.slice(m.pos + 1)}
       </>
     );
@@ -444,7 +444,10 @@ export function DogmaPanel({ mode }: { mode: 'dogma' | 'mutation' }) {
           </label>
           <label>
             <span>
-              {Lz(L('Vị trí (tính từ 1)', 'Position (from 1)'))} / {len}
+              {Lz(
+                L('Vị trí trên mạch bổ sung (tính từ 1)', 'Position on the coding strand (from 1)'),
+              )}{' '}
+              / {len}
             </span>
             <input
               type="number"

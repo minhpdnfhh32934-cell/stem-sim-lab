@@ -1,5 +1,6 @@
 /* SH12 heredity modules (Bài 10–12, #255 round 5b). */
-.heredity {
+/* `.bio-scroll` too: bio.css may load after this file and would take the room for the chips back. */
+.bio-scroll.heredity {
   padding-top: 72px;
   display: grid;
   align-content: start;

@@ -10,7 +10,7 @@ import { effectiveTier, usePerfStore } from '@/perf/perfStore';
 import { DivisionStage } from '../DivisionViews';
 import { STAGES } from '../division';
 import { setDivisionState } from '../stageIndex';
-import { STAGE_NAME, useDivisionStore } from '../state';
+import { STAGE_NAME_2D, useDivisionStore } from '../state';
 import { MitosisBottom, MitosisPanel, MitosisStage } from '../views';
 import { STAGE3D_NAME, stageNote } from './components';
 import { Mitosis3DSwitch } from './Mitosis3DSwitch';
@@ -642,7 +642,7 @@ describe('the module shows the 2D picture when 3D cannot be drawn', () => {
       within(table)
         .getAllByRole('rowheader')
         .map((th) => th.textContent),
-    ).toEqual(STAGES.mitosis.map((s) => STAGE_NAME[s].vi));
+    ).toEqual(STAGES.mitosis.map((s) => STAGE_NAME_2D[s].vi));
     expect(screen.getByText(`${String(STAGES.mitosis.length)} giai đoạn`)).toBeInTheDocument();
   }
 
@@ -738,7 +738,9 @@ describe('the module shows the 2D picture when 3D cannot be drawn', () => {
     const stage = tl.stageAt(useMitosis3D.getState().t).stage;
     expect(stage).toBe('telophase');
     expect(useDivisionStore.getState().index).toBe(index2dOf(stage));
-    expect(screen.getByText('Kì cuối', { selector: 'strong' })).toBeInTheDocument();
+    expect(
+      screen.getByText('Kì cuối và phân chia tế bào chất', { selector: 'strong' }),
+    ).toBeInTheDocument();
   });
 
   it('display quality Low: the 2D picture with its notice; the 3D view never starts', () => {

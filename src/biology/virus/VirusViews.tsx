@@ -221,8 +221,8 @@ export function VirusBottom() {
       <p className="small muted">
         {Lz(
           L(
-            'Virus nhân lên trong tế bào chủ qua năm giai đoạn; mỗi loại virus có cơ chế riêng. Nguồn: SGK Sinh học 10 KNTT, tr. 143–144 · chờ giáo viên duyệt.',
-            'A virus multiplies inside its host cell in five stages; each kind of virus has its own way. Source: SGK Sinh học 10 KNTT, pp. 143–144 · awaiting teacher review.',
+            'Hình bên trên là cấu tạo của virus, không đổi theo giai đoạn. Virus nhân lên trong tế bào chủ qua năm giai đoạn; mỗi loại virus có cơ chế riêng. Nguồn: SGK Sinh học 10 KNTT, tr. 143–144 · chờ giáo viên duyệt.',
+            'The picture above shows the parts of a virus and does not change with the stage. A virus multiplies inside its host cell in five stages; each kind of virus has its own way. Source: SGK Sinh học 10 KNTT, pp. 143–144 · awaiting teacher review.',
           ),
         )}
       </p>

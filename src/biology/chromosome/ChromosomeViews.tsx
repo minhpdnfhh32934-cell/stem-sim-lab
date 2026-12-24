@@ -147,7 +147,9 @@ function NumberView() {
         {Lz(L('Lai xa kèm đa bội hóa (Hình 12.3c)', 'Wide cross with doubling (Figure 12.3c)'))}
       </p>
       <p className="heredity__verdict">
-        {`2nA = ${n(aTwoN)}, 2nB = ${n(bTwoN)} → ${Lz(L('hợp tử', 'hybrid'))} nA + nB = ${n(allo.hybrid)} → ${Lz(L('đa bội hóa', 'doubled'))} 2nA + 2nB = ${n(allo.doubled)}`}
+        2n<sub>A</sub> = {n(aTwoN)}, 2n<sub>B</sub> = {n(bTwoN)} → {Lz(L('hợp tử', 'hybrid'))} n
+        <sub>A</sub> + n<sub>B</sub> = {n(allo.hybrid)} → {Lz(L('đa bội hóa', 'doubled'))} 2n
+        <sub>A</sub> + 2n<sub>B</sub> = {n(allo.doubled)}
       </p>
     </div>
   );
@@ -282,7 +284,7 @@ export function ChromosomePanel() {
             />
           </div>
           <LabeledNumber
-            label={Lz(L('Loài A: 2nA', 'Species A: 2nA'))}
+            label={Lz(L('Bộ NST 2n của loài A', '2n of species A'))}
             value={aTwoN}
             step={2}
             min={2}
@@ -292,7 +294,7 @@ export function ChromosomePanel() {
             }}
           />
           <LabeledNumber
-            label={Lz(L('Loài B: 2nB', 'Species B: 2nB'))}
+            label={Lz(L('Bộ NST 2n của loài B', '2n of species B'))}
             value={bTwoN}
             step={2}
             min={2}

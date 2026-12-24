@@ -9,6 +9,7 @@ import type { StepProps } from '../flow/types';
 import { ACTIVITY_KEY, engineEvidence, predictionLabel, withPrediction } from '../session';
 import { guidedCard } from './card';
 import {
+  choiceOrder,
   guidedOf,
   readSheet,
   rowLabel,
@@ -44,7 +45,7 @@ export function Predict({ scenario, session, update }: StepProps) {
         role="radiogroup"
         aria-label={t('studio.guided.predictLabel')}
       >
-        {b.choices.map((c) => {
+        {choiceOrder(scenario.id, b).map((c) => {
           const label = L(c.text);
           const checked = session.prediction?.choice === c.id;
           return (

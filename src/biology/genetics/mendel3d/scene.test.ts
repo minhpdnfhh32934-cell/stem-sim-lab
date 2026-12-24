@@ -227,6 +227,28 @@ describe('3D Mendel scene', () => {
     sc.dispose();
   });
 
+  it('a gamete name’s line ends on a gamete, also while the gametes travel', () => {
+    const sc = build(dihybrid());
+    for (const t of [0.3 * stepEnd(0), stepEnd(1), MENDEL_TOTAL]) {
+      sc.setTime(t);
+      const at = new Map(sc.labelAnchors().map((a) => [a.id, a.point]));
+      for (const [id, parent] of [
+        ['femaleGametes', 0],
+        ['maleGametes', 1],
+      ] as const) {
+        const p = at.get(id);
+        if (!p) continue;
+        const hit = [0, 1, 2, 3].some((index) => {
+          const o = sc.focusPoint({ kind: 'gamete', parent, index });
+          return !!o && Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]) <= LAYOUT.gameteR + 1e-6;
+        });
+        expect(hit, `${id} at ${String(t)}`).toBe(true);
+      }
+    }
+    expect(sc.labelAnchors().map((a) => a.id)).toContain('maleGametes');
+    sc.dispose();
+  });
+
   it('genotypes show in the slots only at close zoom or on the picked cell; no tag overlaps', () => {
     const m = dihybrid();
     const sc = build(m);

@@ -8,8 +8,8 @@ import { BSRC, L } from '../common';
 export const DIFFUSION_CARD: ScienceCardData = {
   title: L('Khuếch tán qua màng', 'Diffusion across a membrane'),
   model: L(
-    'Hai ngăn ngăn cách bởi màng có lỗ. Đồ thị dùng định luật Fick cho hai ngăn (nghiệm chính xác): hiệu nồng độ giảm theo hàm mũ tới khi hai bên bằng nhau. Các hạt chuyển động Brown trên hình chỉ minh họa cơ chế ngẫu nhiên.',
-    "Two compartments separated by a porous membrane. The chart uses Fick's law for two compartments (exact solution): the concentration difference decays exponentially until both sides are equal. The Brownian particles only illustrate the random mechanism.",
+    'Hai ngăn ngăn cách bởi màng có lỗ. Đồ thị dùng định luật Fick cho hai ngăn (nghiệm chính xác): hiệu nồng độ giảm theo hàm mũ tới khi hai bên bằng nhau. Số hạt mỗi ngăn trên hình theo đúng nghiệm này; đường đi của từng hạt chỉ minh họa chuyển động Brown.',
+    "Two compartments separated by a porous membrane. The chart uses Fick's law for two compartments (exact solution): the concentration difference decays exponentially until both sides are equal. The particles on each side of the picture follow this solution; each particle's path only illustrates Brownian motion.",
   ),
   equations: [
     {
@@ -29,8 +29,8 @@ export const DIFFUSION_CARD: ScienceCardData = {
       'Each compartment is well mixed; solute crosses only through the pores.',
     ),
     L(
-      'Hình các hạt là minh họa định tính: số hạt không được dùng để đọc kết quả.',
-      'The particle picture is qualitative: do not read results from particle counts.',
+      'Số hạt mỗi ngăn được làm tròn tới số nguyên; hình chỉ vẽ số hạt đi qua thực (chiều nhiều trừ chiều ít). Bề rộng hai ngăn theo tỉ lệ V₁ : V₂; kích thước hạt và lỗ là minh họa.',
+      'The particles on each side are rounded to whole numbers; only the net crossings are drawn (one way minus the other). The two sides’ widths are in the ratio V₁ : V₂; particle and pore sizes are illustration.',
     ),
   ],
   confidence: 'exact',

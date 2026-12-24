@@ -207,6 +207,8 @@ export function lengthParts(nm: number): { value: number; unit: 'nm' | 'µm' } {
 export interface LevelFact {
   label: LocalizedText;
   key: SizeKey;
+  /** The other end when the book prints a range (same unit, same source). */
+  toKey?: SizeKey;
 }
 
 /** The sizes each level shows (the inspector); the first is drawn to scale (the stage's chip). */
@@ -214,12 +216,9 @@ export const LEVEL_FACTS: Record<ZoomLevel, readonly LevelFact[]> = {
   cell: [
     { label: L('Đường kính nhân', 'Nucleus diameter'), key: 'nucleusUm' },
     {
-      label: L('Tế bào động vật, thực vật: từ', 'Animal and plant cells: from'),
+      label: L('Tế bào động vật, thực vật', 'Animal and plant cells'),
       key: 'eukCellMinUm',
-    },
-    {
-      label: L('Tế bào động vật, thực vật: đến', 'Animal and plant cells: to'),
-      key: 'eukCellMaxUm',
+      toKey: 'eukCellMaxUm',
     },
   ],
   nucleus: [{ label: L('Đường kính nhân', 'Nucleus diameter'), key: 'nucleusUm' }],

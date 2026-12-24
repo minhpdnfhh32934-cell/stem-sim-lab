@@ -73,8 +73,8 @@ export const LINKAGE_CARD: ScienceCardData = {
 export const CHROMOSOME_CARD: ScienceCardData = {
   title: CHROMOSOME_TITLE,
   model: L(
-    'Đột biến NST là những biến đổi về cấu trúc hoặc số lượng NST. Đột biến cấu trúc (mất đoạn, lặp đoạn, đảo đoạn, chuyển đoạn) do tác nhân đột biến làm đứt gãy NST rồi các đoạn được nối lại bất thường. Đột biến lệch bội thay đổi số lượng ở một hoặc một vài cặp NST (thể ba 2n + 1, thể một 2n − 1, thể không 2n − 2), do sự rối loạn phân li trong giảm phân. Đột biến đa bội làm số bộ NST đơn bội tăng lên nhiều lần (3n, 4n); lai xa kèm đa bội hóa tạo thể song lưỡng bội 2nA + 2nB.',
-    'Chromosome mutations change the structure or number of chromosomes. Structural ones (deletion, duplication, inversion, translocation) come from breaks rejoined wrongly. Aneuploidy changes one or a few pairs (trisomy 2n + 1, monosomy 2n − 1, nullisomy 2n − 2), from non-disjunction in meiosis. Polyploidy multiplies the haploid set (3n, 4n); a wide cross with doubling gives the allopolyploid 2nA + 2nB.',
+    'Đột biến NST là những biến đổi về cấu trúc hoặc số lượng NST. Đột biến cấu trúc (mất đoạn, lặp đoạn, đảo đoạn, chuyển đoạn) do tác nhân đột biến làm đứt gãy NST rồi các đoạn được nối lại bất thường. Đột biến lệch bội thay đổi số lượng ở một hoặc một vài cặp NST (thể ba 2n + 1, thể một 2n − 1, thể không 2n − 2), do sự rối loạn phân li trong giảm phân. Đột biến đa bội làm số bộ NST đơn bội tăng lên nhiều lần (3n, 4n); lai xa kèm đa bội hóa tạo thể song lưỡng bội, mang đủ bộ 2n của cả hai loài.',
+    'Chromosome mutations change the structure or number of chromosomes. Structural ones (deletion, duplication, inversion, translocation) come from breaks rejoined wrongly. Aneuploidy changes one or a few pairs (trisomy 2n + 1, monosomy 2n − 1, nullisomy 2n − 2), from non-disjunction in meiosis. Polyploidy multiplies the haploid set (3n, 4n); a wide cross with doubling gives an allopolyploid with the full 2n of both species.',
   ),
   equations: [],
   assumptions: [

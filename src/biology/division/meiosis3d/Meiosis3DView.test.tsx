@@ -14,7 +14,7 @@ import { meiosis } from '../../modules';
 import { DivisionPanel, DivisionStage } from '../DivisionViews';
 import { STAGES } from '../division';
 import { setDivisionState } from '../stageIndex';
-import { STAGE_NAME, useDivisionStore } from '../state';
+import { STAGE_NAME_2D, useDivisionStore } from '../state';
 import { MeiosisBottom, MeiosisPanel, MeiosisStage } from '../views';
 import { MEIOSIS_STAGE_NAME, drillSelection, meiosisCard3d } from './components';
 import { Meiosis3DSwitch } from './Meiosis3DSwitch';
@@ -401,7 +401,7 @@ describe('the module shows the 2D picture when 3D cannot be drawn', () => {
       within(screen.getByRole('table'))
         .getAllByRole('rowheader')
         .map((th) => th.textContent),
-    ).toEqual(STAGES.meiosis.map((s) => STAGE_NAME[s].vi));
+    ).toEqual(STAGES.meiosis.map((s) => STAGE_NAME_2D[s].vi));
   }
 
   it('display quality Low: the 2D picture with its notice; the 3D view never starts', () => {

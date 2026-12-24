@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { CELL_KINDS, partsFor } from '../parts';
+import { boxCovers } from '@/ui/three/labels';
+import { screenGap } from '../../view3d/sideAnchors';
+import { placeCallouts, testKit } from '../../view3d/testing';
+import { CELL_KINDS, PARTS, partsFor } from '../parts';
+import { balls, nameAnchors } from './names';
+import { buildCellScene } from './scene';
 import {
   OUTSIDE,
   cellLayout,
@@ -84,6 +89,46 @@ describe.each(['animal', 'plant'] as const)('the %s cell: ER and ribosomes', (ki
     );
     expect(onEr.length).toBeGreaterThanOrEqual(30);
     expect(ribosomes.length - onEr.length).toBeGreaterThanOrEqual(30);
+  });
+});
+
+describe('names beside the cell', () => {
+  it.each(CELL_KINDS.flatMap((k) => (['vi', 'en'] as const).map((l) => [k, l] as const)))(
+    '%s (%s): every name in view beside the cell, on no name and no part of it',
+    (kind, locale) => {
+      const { kit } = testKit('medium');
+      const names = Object.fromEntries(partsFor(kind).map((p) => [p, PARTS[p].name[locale]]));
+      const sc = buildCellScene(kit, { kind, names });
+      const { placed, avoid, width } = placeCallouts(sc, names, { cap: sc.calloutCap ?? 0 });
+      expect(placed.map((p) => p.id).sort()).toEqual([...partsFor(kind)].sort());
+      placed.forEach((p, i) => {
+        expect(p.x).toBeGreaterThanOrEqual(0);
+        expect(p.x + p.w).toBeLessThanOrEqual(width);
+        const box = (q: typeof p) => ({
+          left: q.x,
+          top: q.y,
+          right: q.x + q.w,
+          bottom: q.y + q.h,
+        });
+        for (const r of [...avoid, ...placed.slice(0, i).map(box)])
+          expect(boxCovers(p, p, r), p.id).toBe(false);
+      });
+      kit.dispose();
+    },
+  );
+
+  it.each(CELL_KINDS)('%s: a line ends on its own part, covered by no other', (kind) => {
+    const l = cellLayout(kind);
+    const at = nameAnchors(l);
+    for (const p of l.pieces) {
+      const point = at[p.part];
+      if (!point) throw new Error(p.part);
+      const others = l.pieces.filter((o) => o !== p).flatMap(balls);
+      expect(screenGap(point, others, true), p.part).toBeGreaterThan(0);
+    }
+    const inside = at[l.fill];
+    if (!inside) throw new Error('fill');
+    expect(screenGap(inside, l.pieces.flatMap(balls))).toBeGreaterThan(0.15);
   });
 });
 

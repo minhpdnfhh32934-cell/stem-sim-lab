@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { rng } from '../genetics/stats';
-import { scatterLayout } from './layout2d';
+import { looseThreads, scatterLayout } from './layout2d';
 
 interface Box {
   x0: number;
@@ -54,5 +54,22 @@ describe('2D chromosome slots (prophase, telophase)', () => {
     const a = scatterLayout(6, 0, 0, 100, 60, 20, 50, rng(4));
     const b = scatterLayout(6, 0, 0, 100, 60, 20, 50, rng(4));
     expect(a).toEqual(b);
+  });
+});
+
+describe('loose chromosomes of interphase', () => {
+  it.each([2, 4, 6, 8])('%i threads, whole inside the nucleus and without sharp folds', (n) => {
+    const lengths = Array.from({ length: n }, (_, i) => 1 - 0.15 * Math.floor(i / 2));
+    const threads = looseThreads(lengths, rng(7));
+    expect(threads).toHaveLength(n);
+    expect(looseThreads(lengths, rng(7))).toEqual(threads);
+    for (const t of threads)
+      t.forEach((p, j) => {
+        expect(Math.hypot(p.x, p.y)).toBeLessThan(0.95);
+        const [a, b] = [t[j - 1], t[j + 1]];
+        if (!a || !b) return;
+        const turn = Math.atan2(b.y - p.y, b.x - p.x) - Math.atan2(p.y - a.y, p.x - a.x);
+        expect(Math.cos(turn)).toBeGreaterThan(0);
+      });
   });
 });

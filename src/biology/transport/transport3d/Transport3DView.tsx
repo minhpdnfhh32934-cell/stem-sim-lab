@@ -9,7 +9,7 @@
  * overload ladder), one renderer per quality tier, the 2D pictures when WebGL is missing or
  * lost; everything is freed on unmount.
  */
-import { Focus, Pause, Play, Tags, X } from 'lucide-react';
+import { Focus, Tags, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
 import * as THREE from 'three';
 import { formatNumber } from '@/app/i18n';
@@ -32,8 +32,6 @@ import { L, usePublishCard } from '../../common';
 import { useCardHeadFit } from '../../division/mitosis3d/partCardHead';
 import { ROLES, type BioRole } from '../../view3d/palette';
 import { TransportChips } from '../chips';
-import { useOsmosis } from '../osmosisData';
-import { useTransport } from '../store';
 import {
   FOV,
   VIEW_DIR,
@@ -55,37 +53,26 @@ import {
   osmosisCard3d,
   type TransportSelection,
 } from './components';
-import { diffusionFrameAt, type DiffusionModel3D } from './diffusion';
 import { buildDiffusionScene, type DiffusionScene, type TagText } from './diffusionScene';
 import {
   diffusionCounts,
   diffusionPicture,
-  diffusionReadout,
   osmosisPicture,
-  osmosisReadout,
   particleScale,
   selectionCard,
   selectionValid,
   type Fmt,
   type TransportView3D,
 } from './facts';
-import {
-  SOLUTE_DRAWN,
-  advanceOsmosis,
-  osmosisFrameAt,
-  osmosisModel3d,
-  type OsmosisModel3D,
-  type Vec3,
-} from './osmosis';
+import { SOLUTE_DRAWN, type Vec3 } from './osmosis';
 import { buildOsmosisScene, type OsmosisScene } from './osmosisScene';
-import { diffusion3dFor, useTransport3D } from './store';
+import { advanceTransport, useTransportRun, type TransportRun } from './run';
+import { useTransport3D } from './store';
 import { Transport3DSwitch } from './Transport3DSwitch';
+import { TransportPlayer } from './TransportPlayer';
 import '../../bio.css';
 
 export type { RendererFactory };
-
-/** Seconds a whole time range takes to play. */
-export const PLAY_SECONDS = 12;
 
 type TransportScene = DiffusionScene | OsmosisScene;
 
@@ -125,31 +112,11 @@ export function Transport3DView({
 }: {
   createRenderer?: RendererFactory;
 }) {
-  const mode = useTransport((s) => s.mode);
-  const particles = useTransport((s) => s.particles);
-  const pores = useTransport((s) => s.pores);
-  const c1 = useTransport((s) => s.c1);
-  const c2 = useTransport((s) => s.c2);
-  const v1 = useTransport((s) => s.v1);
-  const v2 = useTransport((s) => s.v2);
-  const pa = useTransport((s) => s.pa);
-  const run = useTransport((s) => s.run);
-  const osm = useOsmosis();
-  const diffusion = useMemo(
-    () => diffusion3dFor({ particles, pores, c1, c2, v1, v2, pa, run }),
-    [particles, pores, c1, c2, v1, v2, pa, run],
-  );
-  const osmosis = useMemo(() => osmosisModel3d(osm), [osm]);
+  const run = useTransportRun();
+  const { mode } = run;
   const card = useMemo(() => (mode === 'diffusion' ? diffusionCard3d() : osmosisCard3d()), [mode]);
   usePublishCard(card);
-  return (
-    <Transport3DScene
-      mode={mode}
-      diffusion={diffusion}
-      osmosis={osmosis}
-      createRenderer={createRenderer}
-    />
-  );
+  return <Transport3DScene run={run} createRenderer={createRenderer} />;
 }
 
 /** The picked part's card, from the model. */
@@ -225,16 +192,13 @@ function Legend({ roles }: { roles: { role: BioRole; name: LocalizedText }[] }) 
 }
 
 function Transport3DScene({
-  mode,
-  diffusion,
-  osmosis,
+  run,
   createRenderer,
 }: {
-  mode: 'diffusion' | 'osmosis';
-  diffusion: DiffusionModel3D;
-  osmosis: OsmosisModel3D;
+  run: TransportRun;
   createRenderer: RendererFactory;
 }) {
+  const { mode, diffusion, osmosis, view, span } = run;
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const uiMode = useSettingsStore((s) => s.uiMode);
@@ -249,39 +213,8 @@ function Transport3DScene({
   const selected = useTransport3D((s) => s.selected);
   const labelsChoice = useTransport3D((s) => s.labels);
   const playing = useTransport3D((s) => s.playing);
-  const t = useTransport3D((s) => s.t);
   // "Hiện tên": on by default (the names and counts on the picture are the model's).
   const labelsOn = labelsChoice ?? true;
-  // Endless (#205 C5): spans of the process's tEnd one after the other; `page` is the one shown.
-  const span = mode === 'diffusion' ? diffusion.tEnd : osmosis.tEnd;
-  const page = useTransport3D((s) => s.page);
-  const from = page * span;
-  const x = Math.min(Math.max(from, t), from + span);
-  // Osmosis: the span's samples, by DOPRI5 from the last sample of the span before.
-  const osmosisKey = JSON.stringify([osmosis.p, osmosis.tEnd]);
-  const osmosisRun = useMemo(
-    () =>
-      advanceOsmosis(useTransport3D.getState().osmosis, {
-        key: osmosisKey,
-        page: mode === 'osmosis' ? page : 0,
-        d: osmosis,
-      }),
-    [osmosisKey, mode, page, osmosis],
-  );
-  useEffect(() => {
-    useTransport3D.setState({ osmosis: osmosisRun });
-  }, [osmosisRun]);
-  const view: TransportView3D = useMemo(
-    () =>
-      mode === 'diffusion'
-        ? { mode, model: diffusion, frame: diffusionFrameAt(diffusion, x) }
-        : {
-            mode,
-            model: { ...osmosis, traj: osmosisRun.traj },
-            frame: osmosisFrameAt({ ...osmosis, traj: osmosisRun.traj }, x),
-          },
-    [mode, diffusion, osmosis, osmosisRun, x],
-  );
   const quality = quality3d(tierName, tier);
   const hostRef = useRef<HTMLDivElement>(null);
   const hudRef = useRef<HTMLDivElement>(null);
@@ -297,20 +230,9 @@ function Transport3DScene({
   useEffect(() => {
     useTransport3D.setState({ active: true });
     return () => {
-      useTransport3D.setState({ active: false, playing: false });
+      useTransport3D.setState({ active: false });
     };
   }, []);
-
-  // Another process starts from t = 0; "Chạy lại" plays from t = 0 again.
-  useEffect(
-    () =>
-      useTransport.subscribe((s, prev) => {
-        if (s.mode !== prev.mode)
-          useTransport3D.setState({ t: 0, page: 0, playing: false, selected: null });
-        else if (s.run !== prev.run) useTransport3D.setState({ t: 0, page: 0, playing: true });
-      }),
-    [],
-  );
 
   // A pick that no longer names something drawn (new inputs, the other process) is dropped.
   useEffect(() => {
@@ -523,20 +445,14 @@ function Transport3DScene({
     hostRt.current?.request();
   }, [view, hostRt]);
 
-  // Play: t runs on, span after span (#205 C5); molecules wobble (illustration, never with
-  // reduced motion). Frames only while playing.
+  // Play: molecules wobble (illustration, never with reduced motion). Frames only while playing.
   useFrameLoop(playing, (dt) => {
-    const v = viewRef.current;
-    const len = v.model.tEnd;
     if (!prefersReducedMotion()) {
       phaseRef.current += dt;
       const sc = sceneRef.current;
       if (sc?.mode === 'osmosis') sc.setPhase(phaseRef.current);
     }
-    const s = useTransport3D.getState();
-    const next = s.t + (dt * len) / PLAY_SECONDS;
-    // Past the end of the span shown: the next one (its first sample is this one's last).
-    useTransport3D.setState({ t: next, page: next >= (s.page + 1) * len ? s.page + 1 : s.page });
+    advanceTransport(dt, span);
     hostRt.current?.request();
     return true;
   });
@@ -566,18 +482,10 @@ function Transport3DScene({
     hostRt.current?.request();
   }, [labelsOn, Lz, locale, hostRt]);
 
-  // Endless: "Chạy" goes on from where the run is (at a span's end, into the next one).
-  const play = () => {
-    useTransport3D.setState((s) => ({ playing: !s.playing }));
-  };
-
   const isDiffusion = view.mode === 'diffusion';
-  const readout = isDiffusion ? diffusionReadout(view.frame, fmt) : osmosisReadout(view.frame, fmt);
   const picture = isDiffusion
     ? diffusionPicture(view.model, view.frame, fmt)
     : osmosisPicture(view.frame, fmt);
-  // Osmosis samples the trajectory: the slider steps from one sample to the next.
-  const step = isDiffusion ? span / 400 : span / Math.max(1, view.model.traj.t.length - 1);
 
   return (
     <div className="bio-view m3d tr3d" data-lesson="transport" data-mode={mode}>
@@ -612,30 +520,7 @@ function Transport3DScene({
         </div>
         {selected && <PartInfo view={view} selected={selected} fmt={fmt} />}
         <div className="m3d__bottom" data-inset="bottom">
-          <div className="bio3d__player">
-            <IconButton
-              icon={Play}
-              altIcon={Pause}
-              showAlt={playing}
-              size="lg"
-              variant="solid"
-              label={playing ? Lz(L('Tạm dừng', 'Pause')) : Lz(L('Phát', 'Play'))}
-              onClick={play}
-            />
-            <input
-              type="range"
-              aria-label={Lz(L('Thời gian', 'Time'))}
-              min={from}
-              max={from + span}
-              step={step}
-              value={view.frame.t}
-              onChange={(e) => {
-                useTransport3D.setState({ t: Number(e.target.value), playing: false });
-              }}
-            />
-            <output>{Lz(readout)}</output>
-          </div>
-
+          <TransportPlayer run={run} fmt={fmt} />
           <div className="tr3d__row">
             {isDiffusion ? (
               <>

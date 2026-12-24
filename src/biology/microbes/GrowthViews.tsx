@@ -74,8 +74,11 @@ function FormulaView() {
           {formatGenerations(locale, n)}
         </span>
         <span className="chem-chip" data-testid="mg-nt">
-          Nₜ = {formatNumber(locale, n0)} × 2<sup>{formatGenerations(locale, n)}</sup> ={' '}
-          {formatCells(locale, nt)} {Lz(L('tế bào', 'cells'))}
+          {/* One item: the chip is a flex row, its gap would part the exponent from the 2. */}
+          <span>
+            Nₜ = {formatNumber(locale, n0)} × 2<sup>{formatGenerations(locale, n)}</sup> ={' '}
+            {formatCells(locale, nt)} {Lz(L('tế bào', 'cells'))}
+          </span>
         </span>
       </div>
       <div className="bio-stage-chart mg-growth">
