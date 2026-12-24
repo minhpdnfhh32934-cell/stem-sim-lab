@@ -211,7 +211,7 @@ function addWheels(
   return { groups, set };
 }
 
-function plywood(kit: SceneKit, place: Place | null): THREE.MeshStandardMaterial {
+export function plywood(kit: SceneKit, place: Place | null): THREE.MeshStandardMaterial {
   const texture = place?.things.wood ?? null;
   return kit.own(
     new THREE.MeshStandardMaterial({

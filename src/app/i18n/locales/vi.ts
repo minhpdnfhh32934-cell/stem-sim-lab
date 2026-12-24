@@ -21,12 +21,20 @@ const vi = {
       surfaceTime: 't mặt nước',
       kiteBalance:
         'Gió thổi đều từ trái sang phải; diều đứng yên. Diều dài 1 m, dây 3,5 m, đuôi 1,6 m, vẽ đúng tỉ lệ. Kim của cân lò xo chỉ lực căng dây. Mũi tên mảnh R là toàn bộ lực của gió: lực nâng FL và lực cản FD là hai phần của nó.',
+      ringMeters:
+        'Bảng thép đứng trên bàn, vòng nằm ở mốc O, dây cao su kéo xuống; mọi thứ vẽ đúng tỉ lệ. Mũi tên dài 8 cm cho mỗi niuton. r₁, r₂ và r là số chỉ của các lực kế, thang đo trên hình chỉ kẻ vạch cho từng niuton. R′ là đường chéo của hình bình hành dựng từ r₁ và r₂. Lực của dây cao su không vẽ thành mũi tên.',
+      stringTension:
+        'Đèn đứng yên dưới dầm thép cao 3 m; các góc vẽ đúng. Đề không cho chiều dài dây: hình tự chọn để móc luôn nằm trên dầm. Đèn vẽ cùng một cỡ với mọi khối lượng. Các mũi tên là các lực tác dụng lên nút, cùng một tỉ lệ; tỉ lệ này đổi khi đổi thông số. Dây có lực căng 0 N vẫn được vẽ thẳng.',
       shotPut: 'Minh họa: tạ, vòng ném, khu vực ném và vạch đất · Nền: ảnh chụp thật',
       bagSlide: 'Túi vải dài 0,22 m; sân và vạch được vẽ theo mét.',
       goAndReturn:
         'Robot dài 0,95 m, vẽ đúng tỉ lệ; vị trí đo ở giữa thân. Robot không quay thân, chỉ lùi lại. Mũi tên trên sàn là độ dịch chuyển d.',
       catchUp:
         'Hai robot dài 0,95 m, vẽ đúng tỉ lệ, chạy trên hai làn song song. Vị trí đo ở đầu xe; Δx là khoảng cách giữa hai đầu xe. Mũi tên trước mỗi xe là vận tốc.',
+      rampWinch:
+        'Thùng cao 0,4 m, dốc, sàn và tời được vẽ đúng tỉ lệ. Hai mũi tên lực vẽ cùng một tỉ lệ, so với trọng lượng của thùng. Hai thanh treo dưới sàn là công đã làm đến lúc này: phần có ích và phần thắng ma sát.',
+      airTrack:
+        'Mọi thứ được vẽ đúng tỉ lệ: đường đệm khí dài 1,65 m, mỗi xe dài 13 cm, tấm chắn rộng 5 cm. Đèn trên cổng sáng khi tấm chắn che tia sáng. Núm phóng ở đầu đường chỉ đặt tốc độ cho xe 1. Chốt ở cuối đường giữ xe 2 lại.',
       result: {
         made: 'Vào rổ',
         short: 'Trượt: ngắn {distance} cm',
@@ -227,6 +235,8 @@ const vi = {
     cargoTow: 'Tời kéo xe chở hàng',
     dumpBed: 'Thùng hàng trên xe ben',
     bagSlide: 'Đẩy túi đậu vào vạch',
+    rampWinch: 'Kéo hàng lên dốc bằng tời',
+    airTrack: 'Hai xe trên đệm khí',
     springLauncher: 'Bệ phóng xe đồ chơi',
     obliqueProjectile: 'Ném xiên',
     forceComposition: 'Tổng hợp và phân tích lực',
@@ -236,6 +246,7 @@ const vi = {
     fluidFall: 'Lực cản của chất lưu',
     ballRise: 'Quả bóng nổi trong bể nước',
     kiteBalance: 'Diều đứng yên trong gió',
+    ringMeters: 'Hai lực kế kéo vòng dây',
     torqueBalance: 'Moment lực và cân bằng vật rắn',
     workPower: 'Công, công suất và hiệu suất',
     liquidPressure: 'Áp suất chất lỏng',
@@ -414,11 +425,17 @@ const vi = {
     fluidFall: 'Không khí và chân không',
     ballRise: 'Quả bóng nổi',
     kiteBalance: 'Diều trong gió',
+    forceComposition: 'Lực trên mặt bàn',
+    ringMeters: 'Hai lực kế',
     reactionRuler: 'Thước rơi',
     coastingCart: 'Xe đẩy sau khi buông tay',
     cargoTow: 'Tời kéo xe chở hàng',
     dumpBed: 'Thùng hàng trên xe ben',
     bagSlide: 'Đẩy túi đậu vào vạch',
+    workPower: 'Kéo thùng bằng lực tự chọn',
+    rampWinch: 'Kéo hàng lên dốc bằng tời',
+    collisions: 'Hai vật va chạm',
+    airTrack: 'Hai xe trên đệm khí',
     springLauncher: 'Bệ phóng xe đồ chơi',
     fallMarker: 'Quả tạ qua vạch màu',
     twinDrop: 'Hai quả tạ rơi',
@@ -437,11 +454,14 @@ const vi = {
       cargoTow: 'tời, kéo xe hàng, định luật II Newton, lực kéo',
       dumpBed: 'xe tải ben, trượt trên xe ben, lực ma sát nghỉ trên xe ben',
       bagSlide: 'đẩy túi đậu, trượt túi, lực ma sát trượt của túi đậu',
+      rampWinch: 'tời kéo lên dốc, kéo hàng lên dốc, hiệu suất của dốc',
+      airTrack: 'đường đệm khí, xe trên đệm khí, đo động lượng bằng cổng quang',
       springLauncher: 'bệ phóng, xe đồ chơi, lò xo, giật lùi, định luật III Newton',
       fallMarker: 'quả tạ thép, vạch sơn, hai quãng đường rơi, thời gian qua vạch',
       twinDrop: 'hai quả tạ thép, độ cao thả, khối lượng, thời gian chạm đất',
       ballRise: 'quả bóng nổi',
       kiteBalance: 'thả diều, sợi dây diều, con diều trong gió',
+      ringMeters: 'hai lực kế, thực hành tổng hợp lực, vòng dây và dây cao su',
     },
   },
   stage: {

@@ -9,3 +9,6 @@ export const DYNAMICS_CART = {
   wheelBase: 0.68,
   handleHeight: 0.95,
 } as const;
+
+/** Radius of the winch's drum (m): the rope leaves it this far from its axis. */
+export const DRUM_RADIUS = 0.06;

@@ -203,6 +203,19 @@ describe('physics registry', () => {
     }
   });
 
+  it('a simulation that names the answer to its question really has that answer', async () => {
+    const named = sceneIds().flatMap((lesson) => lessonSims(lesson).filter((sim) => sim.answer));
+    expect(named.length).toBeGreaterThan(0);
+    for (const { id, answer, params } of named) {
+      const scene = await loadScene(id);
+      const { answers } = scene.solve({ ...scene.defaults, ...params }, 'vi');
+      expect(
+        answers.map((a) => a.id),
+        id,
+      ).toContain(answer);
+    }
+  });
+
   it('keeps both basketball variants in the oblique lesson row in the requested order', () => {
     expect(lessonSims('obliqueProjectile').map((scene) => scene.id)).toEqual([
       'obliqueProjectile',

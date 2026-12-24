@@ -6,6 +6,7 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { challengesFor } from '@/learn/challenges';
 import { fmtAnswer, fmtQty } from '@/physics/common/tex';
+import { lessonSims } from '@/physics/registry';
 import type { ParamDef, PhysicsScene } from '@/physics/types';
 import { Equation } from '@/science-card/Equation';
 import { Subscripted } from '@/ui/Subscripted';
@@ -278,8 +279,10 @@ export function SceneExplanation({
     isDefault: (sources[def.key] ?? 'default') === 'default',
   }));
   const allDefault = paramEntries.length > 0 && paramEntries.every((entry) => entry.isDefault);
-  // The answer the lesson is about goes first: the one its challenge asks for.
-  const about = challengesFor(scene.id)[0]?.goal.answer;
+  // The answer to the simulation's question goes first, else the one its challenge asks for.
+  const about =
+    (lesson ? lessonSims(lesson).find((sim) => sim.id === scene.id)?.answer : undefined) ??
+    challengesFor(scene.id)[0]?.goal.answer;
   const solved = showSolution ? (solution?.answers ?? []) : [];
   const main = solved.find((answer) => answer.id === about) ?? solved[0];
   const answers = main ? [main, ...solved.filter((answer) => answer !== main)].slice(0, 3) : [];

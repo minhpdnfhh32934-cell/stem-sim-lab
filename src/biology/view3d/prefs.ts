@@ -46,6 +46,8 @@ export type Bio3DLesson =
   | 'fluidFall'
   | 'ballRise'
   | 'kiteBalance'
+  | 'ringMeters'
+  | 'stringTension'
   | 'horizontalProjectile'
   | 'goAndReturn'
   | 'catchUp'
@@ -59,6 +61,8 @@ export type Bio3DLesson =
   | 'cargoTow'
   | 'dumpBed'
   | 'bagSlide'
+  | 'rampWinch'
+  | 'airTrack'
   | 'springLauncher'
   | 'uniformCircularMotion'
   | 'keplerOrbit'
@@ -96,6 +100,8 @@ export const OPT_IN_3D: readonly Bio3DLesson[] = [
   'fluidFall',
   'ballRise',
   'kiteBalance',
+  'ringMeters',
+  'stringTension',
   'horizontalProjectile',
   'droneDrop',
   'tableEdge',
@@ -109,6 +115,8 @@ export const OPT_IN_3D: readonly Bio3DLesson[] = [
   'cargoTow',
   'dumpBed',
   'bagSlide',
+  'rampWinch',
+  'airTrack',
   'springLauncher',
   'uniformCircularMotion',
   'keplerOrbit',

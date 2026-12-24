@@ -7,11 +7,14 @@ import { DUMP_BED_POE } from '@/physics/incline/dumpBed/learning';
 import { CATCH_UP_POE } from '@/physics/linear/catchUp/learning';
 import { GO_AND_RETURN_POE } from '@/physics/linear/goAndReturn/learning';
 import { BAG_SLIDE_POE } from '@/physics/incline/bagSlide/learning';
+import { RAMP_WINCH_POE } from '@/physics/incline/rampWinch/learning';
+import { AIR_TRACK_POE } from '@/physics/collision/airTrack/learning';
 import { SPRING_LAUNCHER_POE } from '@/physics/thirdlaw/springLauncher/learning';
 import { FALL_MARKER_POE } from '@/physics/projectile/fallMarker/learning';
 import { TWIN_DROP_POE } from '@/physics/projectile/twinDrop/learning';
 import { BALL_RISE_POE } from '@/physics/fluid/ballRise/learning';
 import { KITE_BALANCE_POE } from '@/physics/forces/kiteBalance/learning';
+import { RING_METERS_POE } from '@/physics/forces/ringMeters/learning';
 
 /**
  * "Dự đoán trước" — Predict, Observe, Explain (PROMPT_PHAN_2 A4.1). One question per topic:
@@ -116,6 +119,7 @@ export const POES: readonly Poe[] = [
   TWIN_DROP_POE,
   BALL_RISE_POE,
   KITE_BALANCE_POE,
+  RING_METERS_POE,
   {
     id: 'reactionRuler.d',
     topic: 'reactionRuler',
@@ -303,6 +307,7 @@ export const POES: readonly Poe[] = [
     ),
     choices: ratios(0.5, 1, 2),
   },
+  AIR_TRACK_POE,
   {
     id: 'collisions.m2',
     topic: 'collisions',
@@ -378,6 +383,7 @@ export const POES: readonly Poe[] = [
     ),
     choices: ratios(0.5, 1, 2),
   },
+  RAMP_WINCH_POE,
   {
     id: 'workPower.F',
     topic: 'workPower',

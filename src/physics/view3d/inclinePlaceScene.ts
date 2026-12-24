@@ -7,6 +7,7 @@ import { addMovingArrow } from './arrow';
 import { addPlaceShadows } from './placeShadows';
 import { Parts } from './props';
 import { addCourseTimer, addTimerStand, surface } from './dynamicsProps';
+import { makeCrate } from './hoistProps';
 import { enterPlace } from './place';
 import type { DynamicsBuildOptions, DynamicsMode } from './dynamicsScene';
 import { DUMP_BED_LENGTH, DUMP_TRUCK_LAYOUT, dumpInput } from '../incline/dumpBed/variants';
@@ -374,19 +375,8 @@ function addTruck(
   for (const z of [-0.62, 0.62]) bedParts.box(steel, [0.035, 0.06, 0.035], [0.15, -0.03, z]);
   bedParts.done();
 
-  const crate = new THREE.Group();
-  crate.name = 'dump-crate';
-  bed.add(crate);
+  const crate = makeCrate(kit, bed, 'dump-crate', 0.6);
   crate.position.y = 0.04;
-  const wood = surface(kit, 'deck');
-  const crateParts = new Parts(kit, crate);
-  for (let i = 0; i < 4; i++)
-    crateParts.box(wood, [0.15, 0.04, 0.48], [-0.225 + i * 0.15, 0.02, 0]);
-  for (const z of [-0.23, 0.23]) crateParts.box(wood, [0.56, 0.56, 0.04], [0, 0.32, z]);
-  for (const x of [-0.28, 0.28]) crateParts.box(wood, [0.04, 0.56, 0.46], [x, 0.32, 0]);
-  for (const x of [-0.28, 0.28])
-    for (const z of [-0.23, 0.23]) crateParts.box(wood, [0.04, 0.6, 0.04], [x, 0.3, z]);
-  crateParts.done();
 
   // The coloured line is the initial slide path, outside the crate's footprint.
   const pathGeo = kit.geometry(

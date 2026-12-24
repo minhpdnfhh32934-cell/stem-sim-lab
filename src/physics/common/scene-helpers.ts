@@ -1,6 +1,8 @@
-import { DIM } from '@/core/units';
+import { DIM, toSI } from '@/core/units';
 import type { LocalizedText } from '@/core/data/dataset';
-import type { GraphDef, ParamDef } from '../types';
+import type { Locale } from '@/app/i18n/types';
+import type { GraphDef, ParamDef, Params } from '../types';
+import { fmtQty } from './tex';
 
 export const L = (vi: string, en: string): LocalizedText => ({ vi, en });
 
@@ -42,6 +44,34 @@ export const massParam = (key = 'm', max = 20, symbol = 'm'): ParamDef => ({
   max,
   step: 0.01,
 });
+
+/**
+ * The first parameter outside its slider or its choices, as an error message: the controls keep to
+ * them, a hand-edited project file may not.
+ */
+export function rangeErrors(defs: readonly ParamDef[], p: Params): LocalizedText[] {
+  for (const { key, label, unit = '1', min = -Infinity, max = Infinity, choices } of defs) {
+    const value = p[key] ?? NaN;
+    const [lo, hi] = [toSI(min, unit), toSI(max, unit)];
+    if (choices ? choices.some((c) => c.value === value) : value >= lo && value <= hi) continue;
+    const allowed = (l: Locale) =>
+      choices
+        ? choices.map((c) => c.label[l]).join(' · ')
+        : `${fmtQty(l, lo, unit)} – ${fmtQty(l, hi, unit)}`;
+    return [
+      choices
+        ? L(
+            `${label.vi} phải là một trong các giá trị: ${allowed('vi')}.`,
+            `${label.en} must be one of: ${allowed('en')}.`,
+          )
+        : L(
+            `${label.vi} phải nằm trong khoảng ${allowed('vi')}.`,
+            `${label.en} must be within ${allowed('en')}.`,
+          ),
+    ];
+  }
+  return [];
+}
 
 /** Standard kinematics graphs for a point mass with x, y, vx, vy, ax, ay in the state. */
 export function pointMassGraphs(

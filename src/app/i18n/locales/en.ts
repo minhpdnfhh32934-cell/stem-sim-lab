@@ -19,6 +19,10 @@ const en: Messages = {
       surfaceTime: 'surface time',
       kiteBalance:
         'A steady wind blows from left to right; the kite does not move. Kite 1 m long, string 3.5 m, tail 1.6 m, drawn to scale. The pointer of the spring balance shows the tension. The thin arrow R is the whole force of the wind: the lift FL and the drag FD are its two parts.',
+      ringMeters:
+        'A steel board stands on the bench, the ring lies on the mark O and a rubber cord pulls it down; everything is drawn to scale. Arrows are 8 cm long per newton. r₁, r₂ and r are the readings of the meters; the scale in the picture has one mark per newton. R′ is the diagonal of the parallelogram built from r₁ and r₂. The pull of the cord has no arrow.',
+      stringTension:
+        'The lamp rests below a steel beam 3 m up; the angles are drawn true. The problem gives no cable lengths: the picture chooses them so that every hook stays on the beam. The lamp has one size for every mass. The arrows are the forces on the knot, on one scale; the scale changes with the settings. A cable with 0 N of tension is still drawn straight.',
       shotPut:
         'Illustration: shot, throwing circle, sector and ground marks · Background: real photo',
       bagSlide: 'The cloth bag is 0.22 m long; the court and line are drawn in metres.',
@@ -26,6 +30,10 @@ const en: Messages = {
         'The robot is 0.95 m long, drawn to scale; its position is read at the middle. It does not turn round, it only backs up. The arrow on the floor is the displacement d.',
       catchUp:
         'The two robots are 0.95 m long, drawn to scale, in parallel lanes. Positions are read at their fronts; Δx is the distance between the fronts. The arrow before each robot is its velocity.',
+      rampWinch:
+        'The 0.4 m crate, the ramp, the deck and the winch are drawn to scale. Both force arrows share one scale, set by the weight of the crate. The two bars under the deck are the work done so far: the useful part and the part spent on friction.',
+      airTrack:
+        'Everything is drawn to scale: the air track is 1.65 m long, each glider 13 cm, its flag 5 cm wide. The lamp on a gate is lit while a flag cuts the beam. The launcher knob at the start only sets the speed of glider 1. The stop at the end holds glider 2.',
       result: {
         made: 'Made basket',
         short: 'Missed: short by {distance} cm',
@@ -225,6 +233,8 @@ const en: Messages = {
     cargoTow: 'Winch and loaded cart',
     dumpBed: 'A crate on a tipper bed',
     bagSlide: 'Slide a bean bag to the line',
+    rampWinch: 'Hauling a crate up a ramp',
+    airTrack: 'Two gliders on an air track',
     springLauncher: 'Toy launcher',
     obliqueProjectile: 'Oblique projectile',
     forceComposition: 'Adding and resolving forces',
@@ -234,6 +244,7 @@ const en: Messages = {
     fluidFall: 'Drag in a fluid',
     ballRise: 'A ball rising in a tank',
     kiteBalance: 'A kite held still by the wind',
+    ringMeters: 'Two force meters on a ring',
     torqueBalance: 'Moments and rigid-body balance',
     workPower: 'Work, power and efficiency',
     liquidPressure: 'Liquid pressure',
@@ -411,11 +422,17 @@ const en: Messages = {
     fluidFall: 'Air and vacuum',
     ballRise: 'Rising ball',
     kiteBalance: 'Kite in wind',
+    forceComposition: 'Forces on a table',
+    ringMeters: 'Two force meters',
     reactionRuler: 'Falling ruler',
     coastingCart: 'Cart after release',
     cargoTow: 'Winch and loaded cart',
     dumpBed: 'A crate on a tipper bed',
     bagSlide: 'Slide a bean bag to the line',
+    workPower: 'Pull a crate with a chosen force',
+    rampWinch: 'Hauling a crate up a ramp',
+    collisions: 'Two balls collide',
+    airTrack: 'Two gliders on an air track',
     springLauncher: 'Toy launcher',
     fallMarker: 'A shot past a marker',
     twinDrop: 'Two shots dropped',
@@ -433,11 +450,14 @@ const en: Messages = {
       cargoTow: 'winch, loaded cart, Newton second law, pulling force',
       dumpBed: 'tipper truck, tipper bed, static friction on a tipper bed',
       bagSlide: 'sliding bean bag, sliding beanbag, sliding bag, kinetic friction of a bean bag',
+      rampWinch: 'winch and ramp, hauling up a ramp, efficiency of a ramp',
+      airTrack: 'air track, gliders on an air track, momentum measured with light gates',
       springLauncher: 'launcher, toy cart, spring, recoil, Newton third law',
       fallMarker: 'steel shot, painted marker, fall intervals, marker time',
       twinDrop: 'two steel shots, release heights, mass, landing time',
       ballRise: 'floating ball, rising ball',
       kiteBalance: 'flying a kite, kite string',
+      ringMeters: 'two force meters, two spring balances, adding forces practical',
     },
   },
   stage: {
