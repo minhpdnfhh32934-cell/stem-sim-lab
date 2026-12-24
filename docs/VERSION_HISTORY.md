@@ -128,10 +128,15 @@ Bản 0.13.0 cho máy tính: 21 mô phỏng Vật lí mới lấy từ đời th
 
 - Đã kiểm lại cả 163 chủ đề của ba môn và sửa hàng trăm chỗ: nhãn đè nhau hoặc bị cắt, hình tràn khung, đồ thị thiếu đơn vị, câu chữ và số liệu hiển thị chưa đúng, nút bấm không phản hồi.
 - Dừng, tua lại rồi chạy tiếp một bài Vật lí không còn làm hình và số lệch nhau.
+- Các bản 0.12 không tự cài được bản web mới vì gói cập nhật lớn hơn giới hạn của ứng dụng. Từ bản này, cập nhật trong ứng dụng dùng lại được; riêng lần này bạn cần tải bộ cài mới.
+- Mở SimLab lần thứ hai giờ đưa cửa sổ đang mở lên trước, thay vì mở thêm một bản rồi hai bản ghi đè tiến độ học của nhau.
+- Đáp số và lời giải đúng hơn: con lắc có lực cản không còn hiện chu kì và tốc độ cực đại của con lắc không có lực cản, bài liên kết gene kiểm định số liệu trước khi kết luận, đột biến gene chỉ tô những bộ ba thật sự đổi, công thức phân tử tính được từ phần trăm đã làm tròn.
+- Trong ô nhập số đếm, 1.200 được hiểu là một nghìn hai trăm; lưu tệp không còn làm hỏng tệp cũ khi đĩa đầy hoặc mất quyền ghi.
 
 **Bảo mật**
 
 - Tăng cường quyền riêng tư: giọng đọc "Tự động" ưu tiên giọng đọc ngay trên máy; camera chụp đề tự tắt khi cửa sổ bị ẩn hoặc thu nhỏ; khi chưa có AI nào sẵn sàng trả lời thì câu hỏi không được gửi đi tra cứu. Cập nhật một thư viện có cảnh báo bảo mật.
+- Nhận ra nhiều cách nói hơn khi bạn gặp khủng hoảng, cả khi gõ không dấu, và hiện ngay số điện thoại hỗ trợ; lời nhắn đó không gửi tới AI. Phần nói về dữ liệu gửi đi trong Cài đặt đã viết lại cho đúng với những gì ứng dụng thật sự gửi.
 
 **Hiệu năng**
 
@@ -2146,6 +2151,7 @@ Mô phỏng 3D Sinh học xuất hiện lần đầu ở phiên bản 0.6.0 (Đ�
 - **0.12.2** (Đã phát hành): Cập nhật ba thư viện của phần lõi để vá các lỗi bảo mật mới được công bố.
 - **0.12.4** (Đã phát hành): Cập nhật một thư viện của phần lõi để vá hai lỗi bảo mật mới được công bố.
 - **0.13.0** (Đang xét duyệt): Tăng cường quyền riêng tư: giọng đọc "Tự động" ưu tiên giọng đọc ngay trên máy; camera chụp đề tự tắt khi cửa sổ bị ẩn hoặc thu nhỏ; khi chưa có AI nào sẵn sàng trả lời thì câu hỏi không được gửi đi tra cứu. Cập nhật một thư viện có cảnh báo bảo mật.
+- **0.13.0** (Đang xét duyệt): Nhận ra nhiều cách nói hơn khi bạn gặp khủng hoảng, cả khi gõ không dấu, và hiện ngay số điện thoại hỗ trợ; lời nhắn đó không gửi tới AI. Phần nói về dữ liệu gửi đi trong Cài đặt đã viết lại cho đúng với những gì ứng dụng thật sự gửi.
 
 ### Hiệu năng
 

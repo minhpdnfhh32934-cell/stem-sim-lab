@@ -79,7 +79,7 @@ release history and old work-logs keep the old name). The user accepted:
   (CSP unchanged). The server is loopback with a key only Rust knows (port and key never reach the
   page), one at a time, stopped on exit or after 10 minutes idle, never together with Gemma; a card
   fault turns it off until "Bật lại". Questions go through the local route (`builtin_ai_chat` →
-  `local::chat_cancellable`): `BUILTIN_SELECTION` (`src/ai/builtin/types.ts`) is a local choice,
+  `local::chat_until`): `BUILTIN_SELECTION` (`src/ai/builtin/types.ts`) is a local choice,
   never counted, never online. Every `builtin_ai_*` command needs the 18+ gate. Settings card:
   `QwenSettings.tsx` on "Gemma cục bộ". `scripts/llama/fetch-llama-server.mjs` fetches the runtime
   (`release.yml`, `ci.yml`, `make-msix.mjs`; the folder is git-ignored except its licence).
@@ -1296,5 +1296,10 @@ Progress log: `docs/PROGRESS.md`.
   floor forward. Keep the v1 `signature` for pre-0.3.0 apps.
 - User testing protocol and results: `docs/USER_TESTING.md` — record real observations only.
 - Smart App Control blocks unsigned installers; in-app web updates avoid new executables.
+- **One SimLab at a time (Windows, `src-tauri/src/single.rs`):** a named mutex taken as the first step of
+  `run()`; a second start brings the open window forward and exits (two copies overwrote each other's saved
+  progress). Debug builds skip it. `app_restart` relies on the window being hidden before the new process checks.
+- **Size of a web update:** `MAX_ZIP_BYTES` / `MAX_UNPACKED_BYTES` in `webupdate.rs` are compiled in;
+  `web-bundle.mjs` fails a release that is larger. From 0.12.0 to 0.12.5 the bundle was over the old 64 MiB.
 - WebView2: `downloadBootstrapper` (small installer). Offline machines without WebView2 need the
   Evergreen Standalone Installer first (documented in USER_GUIDE). Installers are not code-signed.
