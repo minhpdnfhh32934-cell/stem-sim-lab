@@ -10,6 +10,7 @@ import { lightRig } from './lighting';
 import { quality3d, type Quality3D } from './quality3d';
 import type { RendererFactory, RendererLike } from './renderer';
 import type { PostFx } from './postfx';
+import { SLOW_FRAMES } from './postfxSupport';
 import { fakeRenderer, withReducedMotion } from './testing';
 import { CAMERA_MOVE_MS, COARSE_PIXELS, useThreeHost, type ThreeHost } from './useThreeHost';
 import { applyHostViewportProjection } from './viewport';
@@ -62,6 +63,7 @@ function fakePostFx(compileAsync: () => Promise<void> = () => Promise.resolve())
   const compile = vi.fn(compileAsync);
   const render = vi.fn();
   const dispose = vi.fn();
+  const degrade = vi.fn(() => null);
   const postfx = {
     state: { ao: false, bloom: false, transmission: false },
     highlight: false,
@@ -72,10 +74,10 @@ function fakePostFx(compileAsync: () => Promise<void> = () => Promise.resolve())
     setSize: vi.fn(),
     compileAsync: compile,
     render,
-    degrade: vi.fn(() => null),
+    degrade,
     dispose,
   } as unknown as PostFx;
-  return { postfx, compile, render, dispose };
+  return { postfx, compile, render, degrade, dispose };
 }
 
 /** Receives the host after each render. */
@@ -374,6 +376,38 @@ describe('useThreeHost', () => {
     expect(users.has(last)).toBe(true);
     view.unmount();
     expect(users.size).toBe(0);
+  });
+
+  it('a slider whose scenes take long to build keeps the effects; slow play loses one (#481)', () => {
+    const { factory } = fakeRenderer();
+    const withPrograms: RendererFactory = (options) => {
+      const renderer = factory(options);
+      renderer.info.programs = [{ isReady: () => true }];
+      return renderer;
+    };
+    const out = outBox();
+    const view = render(<Host factory={withPrograms} out={out} />);
+    const { postfx: fx, render: renderFx, degrade } = fakePostFx();
+    (out.host as unknown as { postfx: PostFx | null }).postfx = fx;
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    for (let k = 1; k <= 100; k++) {
+      now += 40;
+      out.host!.setScene(null);
+      out.host!.setScene(new THREE.Scene());
+      flush();
+      expect(renderFx).toHaveBeenCalledTimes(k);
+    }
+    expect(degrade).not.toHaveBeenCalled();
+    // The same scene, animated just as slowly: the card is too slow for all of them.
+    for (let k = 0; k < SLOW_FRAMES; k++) {
+      now += 40;
+      out.host!.request();
+      flush();
+    }
+    expect(degrade).toHaveBeenCalledTimes(1);
+    clock.mockRestore();
+    view.unmount();
   });
 
   it('awaits async program compilation before the first draw', async () => {

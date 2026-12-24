@@ -125,7 +125,7 @@ export class ThreeHost {
   private compiling: CompileAttempt | null = null;
   private compileTimer: ReturnType<typeof setTimeout> | null = null;
   private sceneVersion = 0;
-  private readonly guard = new PostFxGuard();
+  private guard = new PostFxGuard();
   private readonly fov: number;
   private insets: Insets = NO_INSETS;
   private raf = 0;
@@ -257,6 +257,9 @@ export class ThreeHost {
   private preparePostFx(scene: THREE.Scene): void {
     const fx = this.postfx;
     if (!fx) return;
+    // The time between the pictures of two scenes is mostly the building of the second, not the
+    // card's: a slider would turn the effects off for good.
+    this.guard = new PostFxGuard();
     fx.setScene(scene);
     fx.setTheme(currentTheme());
     const box = new THREE.Box3();
