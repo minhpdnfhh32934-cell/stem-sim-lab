@@ -12,6 +12,7 @@ import {
   smilesFormula,
   type El,
 } from './model';
+import { organicBasics } from './modules';
 import { setOrganic, useOrganicStore } from './store';
 
 const pct = (c: number | null, h: number | null, o: number | null) =>
@@ -120,5 +121,17 @@ describe('organic chemistry basics (HH11 Bài 10, 12, 13)', () => {
     expect(useOrganicStore.getState().tab).toBe('formula');
     setOrganic({ tab: 'groups' });
     expect(organicCard().sources[0]?.citation).toContain('Bảng 10.1');
+  });
+
+  it('files and undo bring every worked example back, "the rest" (null) included', () => {
+    const camphor = PROBLEMS[0]?.id ?? '';
+    for (const { id } of PROBLEMS) {
+      setOrganic({ tab: 'formula', problem: id });
+      const { C, H, O, M } = useOrganicStore.getState();
+      const saved = organicBasics.state?.get() ?? {};
+      setOrganic({ problem: camphor });
+      organicBasics.state?.set(saved);
+      expect(useOrganicStore.getState(), id).toMatchObject({ C, H, O, M });
+    }
   });
 });

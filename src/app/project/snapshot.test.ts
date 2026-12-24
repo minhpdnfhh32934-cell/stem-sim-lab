@@ -19,7 +19,13 @@ describe('.stemsim snapshots', () => {
       savedAt: 'now',
       topicId: 'warpDrive',
     };
-    expect(parseSnapshot(JSON.stringify(unknown))).toEqual({ ok: false, error: 'topic' });
+    // Names every object inherits are no topics either.
+    for (const topicId of ['warpDrive', 'constructor', 'toString', '__proto__']) {
+      expect(parseSnapshot(JSON.stringify({ ...unknown, topicId })), topicId).toEqual({
+        ok: false,
+        error: 'topic',
+      });
+    }
   });
 
   it('round-trips a module topic: save, change, restore', async () => {

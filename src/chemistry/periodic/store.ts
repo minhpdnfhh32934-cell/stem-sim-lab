@@ -43,7 +43,7 @@ export const PROPERTIES: Record<
 };
 
 export function isNumeric(c: ColorBy): c is NumericProperty {
-  return c in PROPERTIES;
+  return Object.hasOwn(PROPERTIES, c);
 }
 
 /** Range of a property over all elements that have it. */
@@ -73,4 +73,16 @@ export const usePeriodicStore = create<PeriodicState>()(() => ({
 
 export function selectElement(z: number): void {
   usePeriodicStore.setState({ selected: z });
+}
+
+/** Puts saved inputs back; a hand-edited file may hold an element or a colouring that is none. */
+export function restorePeriodic(p: Partial<Pick<PeriodicState, 'selected' | 'colorBy'>>): void {
+  const s = usePeriodicStore.getState();
+  const known =
+    p.colorBy !== undefined &&
+    (p.colorBy === 'category' || p.colorBy === 'block' || isNumeric(p.colorBy));
+  usePeriodicStore.setState({
+    selected: ELEMENTS.find((e) => e.z === p.selected)?.z ?? s.selected,
+    colorBy: known ? p.colorBy : s.colorBy,
+  });
 }

@@ -4,6 +4,28 @@ import { withReducedMotion } from '@/ui/three/testing';
 import { GasStage } from './GasStage';
 import { Gas2D } from './gas';
 import { gasRuntime, resetGas, useGasStore } from './gasStore';
+import { maxwellBoltzmann } from './modules';
+
+describe('a hand-edited file', () => {
+  it('cannot leave the gas lessons a gas they cannot show', () => {
+    const before = useGasStore.getState();
+    try {
+      maxwellBoltzmann.state?.set({ n: -5, T: -1, gas: 'Xx', start: 'x', eaKJ: 1e9 });
+      expect(useGasStore.getState()).toMatchObject({
+        n: 50,
+        T: 100,
+        gas: before.gas,
+        start: before.start,
+        eaKJ: 30,
+      });
+      maxwellBoltzmann.state?.set({ n: 320.4, T: 450, gas: 'He' });
+      expect(useGasStore.getState()).toMatchObject({ n: 320, T: 450, gas: 'He' });
+    } finally {
+      useGasStore.setState(before);
+      resetGas();
+    }
+  });
+});
 
 describe('GasStage on open (#205 C3)', () => {
   it('runs, as before', () => {
