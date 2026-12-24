@@ -305,6 +305,7 @@ const forceP = (i: 0 | 1 | 2): ParamDef[] => {
 
 export const forceComposition: PhysicsScene = {
   id: 'forceComposition',
+  suggestedSpeed: () => 0.5,
   // F₁ along Ox is a convention (default), not a number of the problem: only the angle between counts.
   required: ['F1', 'F2', 'a2', 'F3', 'a3'],
   engineId: 'phys.forces',

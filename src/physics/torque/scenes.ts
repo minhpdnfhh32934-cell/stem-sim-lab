@@ -381,6 +381,7 @@ const weightP = (i: 1 | 2): ParamDef[] => [
 
 export const torqueBalance: PhysicsScene = {
   id: 'torqueBalance',
+  suggestedSpeed: () => 0.5,
   required: ['m1', 'd1', 'm2', 'd2'],
   engineId: 'phys.torque',
   title: L('Moment lực và cân bằng vật rắn', 'Moments and rigid-body balance'),

@@ -77,7 +77,14 @@ describe('POE flow with the physics slice', () => {
     const sqrt2 = await screen.findByRole('radio', { name: /√2/ });
     await user.click(sqrt2);
     expect(sqrt2).toHaveAttribute('aria-checked', 'true');
+    // A new step is read from its beginning, not from where "Tiếp" stood.
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
     await user.click(next());
+    expect(scrolled.mock.contexts).toEqual([
+      screen.getByRole('list', { name: 'Các bước của bài học' }),
+    ]);
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
 
     // Interact: run the engine for A and B.
     expect(screen.getByRole('heading', { name: 'Làm thí nghiệm' })).toBeVisible();

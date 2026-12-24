@@ -78,6 +78,8 @@ const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
  * like `texNum` ("8,01·10⁻¹⁶ N"), never as a run of zeros.
  */
 export function fmtQty(locale: Locale, valueSI: number, unit: string, sig = 4): string {
+  // No value there (the field on a charge itself): a dash, never "NaN".
+  if (Number.isNaN(valueSI)) return '—';
   const v = Number(fromSI(valueSI, unit).toPrecision(sig));
   const num = (x: number) =>
     formatNumber(locale, Number(x.toPrecision(sig)), { maximumSignificantDigits: sig });

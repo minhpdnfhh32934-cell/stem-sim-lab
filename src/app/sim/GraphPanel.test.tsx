@@ -30,6 +30,9 @@ vi.mock('@/ui/charts/uplot', () => ({
       class {
         over = document.createElement('div');
         root = document.createElement('div');
+        cursor = {};
+        data: unknown[][] = [[]];
+        setLegend() {}
         constructor(opts: { series: { label?: string; dash?: number[] }[] }, data: unknown[][]) {
           created.push(opts.series.map((s) => s.label ?? ''));
           dashes.push(opts.series.map((s) => s.dash ?? null));

@@ -507,6 +507,8 @@ function validate(p: Params): LocalizedText[] {
 
 export const pulley: PhysicsScene = {
   id: 'pulley',
+  // Over in about a second: too quick to follow at its real speed.
+  suggestedSpeed: () => 0.25,
   required: ['m1', 'm2'],
   engineId: 'phys.pulley',
   title: L('Ròng rọc – dây nối', 'Pulleys and strings'),

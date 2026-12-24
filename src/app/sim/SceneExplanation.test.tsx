@@ -98,7 +98,8 @@ describe('SceneExplanation', () => {
     await advance(1);
 
     expect(card).not.toHaveAttribute('hidden');
-    expect(card).toHaveAttribute('data-inset', 'bottom');
+    // It covers no part of the picture, so neither the 2D nor the 3D view is framed again.
+    expect(card).not.toHaveAttribute('data-inset');
     const main = freeFall.solve(params, 'vi').answers[0]!;
     expect(card?.querySelector('.scene-explanation__value')?.textContent).toBe(
       fmtAnswer('vi', main),

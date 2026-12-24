@@ -549,6 +549,7 @@ export const newtonLaws: PhysicsScene = {
 
 export const inclinedPlane: PhysicsScene = {
   id: 'inclinedPlane',
+  suggestedSpeed: () => 0.5,
   required: ['theta'],
   engineId: 'phys.incline',
   title: L('Mặt phẳng nghiêng', 'Inclined plane'),

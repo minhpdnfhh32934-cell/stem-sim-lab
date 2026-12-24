@@ -799,6 +799,7 @@ export const obliqueProjectile: PhysicsScene = {
 export const shotPut: PhysicsScene = {
   ...common,
   id: 'shotPut',
+  suggestedSpeed: () => 0.5,
   required: ['v0', 'angle'],
   title: L('Ném tạ', 'Shot put'),
   params: [
@@ -1221,6 +1222,7 @@ function basketScene(id: 'basketShot' | 'basketShotDrag'): PhysicsScene {
   return {
     ...common,
     id,
+    suggestedSpeed: () => 0.5,
     engineId: withDrag ? 'phys.projectileDrag' : 'phys.projectile',
     title,
     required: ['v0', 'angle'],
@@ -1309,7 +1311,7 @@ function horizontalVariant(
       : {
           v0: 2,
           h0: 0.8,
-          m: GLASS_MARBLE.mass,
+          m: Number(GLASS_MARBLE.mass.toPrecision(3)),
           g: 9.81,
         };
   const object: BodyDef = {
@@ -1324,11 +1326,16 @@ function horizontalVariant(
     ...common,
     id,
     title,
+    // The marble is down after 0,4 s, the parcel after 1,8 s.
+    suggestedSpeed: () => (id === 'tableEdge' ? 0.1 : 0.5),
     required: ['v0', 'h0'],
     params: [
       v0Param(id === 'tableEdge' ? 20 : 60),
       h0Param(id === 'tableEdge' ? 3 : 100),
-      { ...massParam(), ...(id === 'tableEdge' ? { min: 0.001, step: 0.001 } : {}) },
+      {
+        ...massParam(),
+        ...(id === 'tableEdge' ? { unit: 'g', min: 1, max: 1000, step: 0.1 } : {}),
+      },
       liveGravityParam,
     ],
     defaults,

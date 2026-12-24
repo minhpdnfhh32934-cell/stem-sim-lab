@@ -208,7 +208,21 @@ export function SceneExplanation({
           : Number.isFinite(bottomStyle)
             ? bottomStyle
             : gap;
-      if (isCompact || !open) {
+      if (!isCompact && !open) {
+        // In the free margin under the picture, beside a 3D view's caption: the picture must not
+        // change size because a result came.
+        const beside = stage.querySelector('.bio3d__caption')?.getBoundingClientRect();
+        const room = beside?.width ? stageRect.right - beside.right - 2 * gap : stageRect.width;
+        card.style.top = 'auto';
+        // An opened caption leaves no room beside it: over it, then.
+        card.style.bottom = `${room < 300 ? bottom : beside?.width ? gap : gap / 2}px`;
+        card.style.maxHeight = 'none';
+        card.style.maxWidth = room < 300 ? '' : `${room}px`;
+        onCover?.({ right: 0, bottom: 0 });
+        return;
+      }
+      card.style.removeProperty('max-width');
+      if (isCompact) {
         // At the bottom; on a phone's low stage over the caption, where nothing else leaves room.
         const under = stageRect.height < 260 ? gap : bottom;
         card.style.top = 'auto';
@@ -324,7 +338,7 @@ export function SceneExplanation({
       <section
         ref={cardRef}
         className={`scene-explanation${shown && !prefersReducedMotion() ? ' scene-explanation--enter' : ''}`}
-        data-inset={shown ? (compact || !open ? 'bottom' : 'right') : undefined}
+        data-inset={!shown ? undefined : compact ? 'bottom' : open ? 'right' : undefined}
         data-line={open ? undefined : ''}
         hidden={!shown}
         aria-label={t('solution.resultTitle')}

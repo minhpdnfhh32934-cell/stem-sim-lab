@@ -251,6 +251,8 @@ const view3d = lazy(() => import('./View3D'));
 
 export const bagSlide: PhysicsScene = {
   id: 'bagSlide',
+  // Over in about a second: too quick to follow at its real speed.
+  suggestedSpeed: () => 0.25,
   title: L('Đẩy túi đậu vào vạch', 'Slide a bean bag to the line'),
   engineId: 'phys.incline',
   required: ['v0', 'mu', 'm', 'L'],

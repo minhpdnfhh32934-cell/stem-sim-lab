@@ -2,7 +2,7 @@ import { Download } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useT } from '@/app/i18n';
 import { exportCsv } from '@/app/project/actions';
-import { X_AXIS_SIZE, axisLabel, yTickSpace } from './axes';
+import { X_AXIS_SIZE, axisLabel, restLegend, yTickSpace } from './axes';
 import { toCsv } from './csv';
 import type uPlotType from 'uplot';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -173,6 +173,11 @@ export function XYChart(props: XYChartProps) {
           }),
         ],
         hooks: {
+          setLegend: [
+            (u) => {
+              restLegend(u, markerRef.current);
+            },
+          ],
           draw: [
             (u) => {
               // How many values the y axis shows (read by tests; uPlot draws them on canvas).
@@ -211,6 +216,7 @@ export function XYChart(props: XYChartProps) {
       };
       const plot = new UPlot(opts, [x, ...series.map((s) => s.y)] as uPlotType.AlignedData, host);
       plotRef.current = plot;
+      restLegend(plot, markerRef.current);
       // uPlot's cursor follows a mouse only: a finger dragged on the plot reads the values too
       // (#402; the listeners go with `plot.over` when the plot is destroyed).
       const follow = (e: PointerEvent) => {
@@ -243,7 +249,9 @@ export function XYChart(props: XYChartProps) {
   useEffect(() => {
     markerRef.current = marker;
     markerYRef.current = markerY;
-    plotRef.current?.setData([x, ...series.map((s) => s.y)] as uPlotType.AlignedData);
+    const plot = plotRef.current;
+    plot?.setData([x, ...series.map((s) => s.y)] as uPlotType.AlignedData);
+    if (plot) restLegend(plot, marker);
   }, [x, series, marker, markerY, version]);
 
   return (

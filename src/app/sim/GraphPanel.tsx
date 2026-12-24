@@ -9,7 +9,7 @@ import { useTierConfig } from '@/perf/perfStore';
 import type { GraphDef } from '@/physics/types';
 import { EmptyState } from '@/ui/EmptyState';
 import { ChartSpline } from 'lucide-react';
-import { X_AXIS_SIZE, yTickSpace } from '@/ui/charts/axes';
+import { X_AXIS_SIZE, restLegend, yTickSpace } from '@/ui/charts/axes';
 import { SERIES_VARS, loadUPlot } from '@/ui/charts/uplot';
 import { PhaseChart } from './PhaseChart';
 import { type Ghost, useCompareStore } from './compare';
@@ -113,6 +113,8 @@ function Chart({
   // uPlot's plot area: the "no data" note goes there, never over the axes.
   const [plotArea, setPlotArea] = useState<HTMLElement | null>(null);
   const cursorT = useRef<number | null>(null);
+  /** The moment on the stage: what the legend reads while no pointer is on the graph. */
+  const shownT = useRef<number | undefined>(undefined);
   const dataVersion = useSimStore((s) => s.dataVersion);
   const scrubTime = useSimStore((s) => s.scrubTime);
   const params = useSimStore((s) => s.params);
@@ -222,6 +224,11 @@ function Chart({
           }) ?? []),
         ],
         hooks: {
+          setLegend: [
+            (u) => {
+              restLegend(u, shownT.current);
+            },
+          ],
           draw: [
             (u) => {
               const tt = cursorT.current;
@@ -244,6 +251,8 @@ function Chart({
       const data = (pinned ? alignRuns(now, pinned.data) : now) as uPlotType.AlignedData;
       const plot = new UPlot(opts, data, host);
       plotRef.current = plot;
+      shownT.current = useSimStore.getState().scrubTime ?? now[0]?.at(-1) ?? undefined;
+      restLegend(plot, shownT.current);
       plot.root.querySelectorAll('.u-legend .u-label').forEach(subscriptElement);
       setPlotArea(plot.over);
       ro = new ResizeObserver(() => {
@@ -268,7 +277,10 @@ function Chart({
     () => {
       cursorT.current = scrubTime;
       const cur = graphDataWithGuides(graph, params);
-      plotRef.current?.setData(pinned ? alignRuns(cur, pinned.data) : cur);
+      shownT.current = scrubTime ?? cur[0]?.at(-1) ?? undefined;
+      const plot = plotRef.current;
+      plot?.setData(pinned ? alignRuns(cur, pinned.data) : cur);
+      if (plot) restLegend(plot, shownT.current);
     },
     revision,
     tier.graphHz,

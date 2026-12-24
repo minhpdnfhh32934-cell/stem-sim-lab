@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
-import { useCallback, useId, useMemo } from 'react';
+import { useCallback, useId, useLayoutEffect, useMemo, useRef } from 'react';
 import { useT } from '@/app/i18n';
 import { cx } from '@/ui/cx';
 import { scenarioSteps, type FlowStep, type StudioScenario } from '../scenario';
@@ -48,6 +48,17 @@ export function PoeFlow({ scenario, plugin }: { scenario: StudioScenario; plugin
     });
   };
 
+  // "Tiếp" stands at the end of a long step: the next one is read from its beginning.
+  const stepsRef = useRef<HTMLOListElement>(null);
+  const shownStep = useRef(step);
+  useLayoutEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    const row = stepsRef.current;
+    // jsdom has no scrollIntoView.
+    if (row && 'scrollIntoView' in row) row.scrollIntoView({ block: 'nearest' });
+  }, [step]);
+
   const props: StepProps = { scenario, session, update };
   const body =
     step === 'predict' ? (
@@ -66,7 +77,7 @@ export function PoeFlow({ scenario, plugin }: { scenario: StudioScenario; plugin
 
   return (
     <div className="studio-flow" data-step={step}>
-      <ol className="studio-steps" aria-label={t('studio.flow.label')}>
+      <ol ref={stepsRef} className="studio-steps" aria-label={t('studio.flow.label')}>
         {steps.map((s, i) => {
           const current = s === step;
           const done = steps.indexOf(s) < steps.indexOf(step);

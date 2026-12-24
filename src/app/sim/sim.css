@@ -127,7 +127,8 @@
 .stage__message {
   position: absolute;
   left: 50%;
-  top: var(--space-5);
+  /* Under the title and the time. */
+  top: calc(var(--space-3) + 3.25rem);
   z-index: 3;
   transform: translateX(-50%);
   display: flex;

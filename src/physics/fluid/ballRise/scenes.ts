@@ -300,6 +300,8 @@ const graphs: GraphDef[] = [
 
 export const ballRise: PhysicsScene = {
   id: 'ballRise',
+  // Over in about a second: too quick to follow at its real speed.
+  suggestedSpeed: () => 0.25,
   title: TITLE,
   required: [],
   engineId: 'phys.fluidFall',

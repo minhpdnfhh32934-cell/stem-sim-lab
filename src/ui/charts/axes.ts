@@ -1,3 +1,5 @@
+import type uPlotType from 'uplot';
+
 /**
  * Axis helpers for the small uPlot charts (pure, tested without a canvas).
  */
@@ -34,3 +36,9 @@ export function yTickSpace(plotHeight: number): number {
  * defaults (50 + 30) took more than half of a chart in the bottom panel.
  */
 export const X_AXIS_SIZE = { size: 32, labelSize: 20, gap: 4 } as const;
+
+/** While no pointer is on the plot, its live legend reads the values at `x`, not a row of dashes. */
+export function restLegend(u: uPlotType, x: number | null | undefined): void {
+  if (x === null || x === undefined || (u.cursor.left ?? -1) >= 0) return;
+  if (u.data[0].length > 0) u.setLegend({ idx: u.valToIdx(x) }, false);
+}

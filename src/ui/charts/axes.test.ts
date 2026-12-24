@@ -1,7 +1,25 @@
-import { describe, expect, it } from 'vitest';
-import { X_AXIS_SIZE, axisLabel, yTickSpace } from './axes';
+import { describe, expect, it, vi } from 'vitest';
+import type uPlotType from 'uplot';
+import { X_AXIS_SIZE, axisLabel, restLegend, yTickSpace } from './axes';
 
 describe('chart axes', () => {
+  it('the legend reads the present moment until a pointer is on the plot', () => {
+    const setLegend = vi.fn();
+    const plot = (left: number, xs: number[]) =>
+      ({
+        cursor: { left },
+        data: [xs],
+        valToIdx: (x: number) => xs.indexOf(x),
+        setLegend,
+      }) as unknown as uPlotType;
+    restLegend(plot(-10, [0, 1, 2]), 2);
+    expect(setLegend).toHaveBeenLastCalledWith({ idx: 2 }, false);
+    restLegend(plot(40, [0, 1, 2]), 2);
+    restLegend(plot(-10, []), 2);
+    restLegend(plot(-10, [0, 1, 2]), null);
+    expect(setLegend).toHaveBeenCalledTimes(1);
+  });
+
   it('an axis title carries its unit when there is one', () => {
     expect(axisLabel('[S]', 'mM')).toBe('[S] (mM)');
     expect(axisLabel('Tốc độ v', 'mM/phút')).toBe('Tốc độ v (mM/phút)');
