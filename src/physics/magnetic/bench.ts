@@ -331,5 +331,3 @@ export function meterRange(v: number): number {
     10 * ten
   );
 }
-
-/** A demonstration meter: its dial is read from the back of the class. */

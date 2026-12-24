@@ -19,8 +19,8 @@ import { MAGNETIC_VIEW, buildMagneticScene } from './scene3d';
 import { useMagneticStore } from './store';
 
 const CAPTION = L(
-  'Mặt phẳng hình 2D nay là mặt bàn nhìn từ trên: F hướng vào trong (⊗) là hướng xuống, hướng ra ngoài (⊙) là hướng lên. F dài theo F/(BIL) = sinα; app tính F = BIL sinα. Nam châm, đoạn dây và các mũi tên B vẽ cùng một cỡ với mọi B, I, L.',
-  'The page of the 2D picture is now the bench seen from above: a force into the page (⊗) points down, out of it (⊙) points up. The F arrow grows with F/(BIL) = sinα; the app computes F = BIL sinα. The magnet, the wire and the B arrows are drawn the same size for every B, I and L.',
+  'Mặt phẳng hình 2D nay là mặt bàn nhìn từ trên: F hướng vào trong (⊗) là hướng xuống, hướng ra ngoài (⊙) là hướng lên. F dài theo F/(BIL) = sinα; app tính F = BIL sinα. Nam châm, đoạn dây, mũi tên I và các mũi tên B vẽ cùng một cỡ với mọi B, I, L.',
+  'The page of the 2D picture is now the bench seen from above: a force into the page (⊗) points down, out of it (⊙) points up. The F arrow grows with F/(BIL) = sinα; the app computes F = BIL sinα. The magnet, the wire, the I arrow and the B arrows are drawn the same size for every B, I and L.',
 );
 
 export function Magnetic3DView({ top, label }: { top: ReactNode; label: string }) {

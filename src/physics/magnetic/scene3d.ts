@@ -5,6 +5,7 @@
  * α from B⃗ and F⃗ = I·L⃗ × B⃗ (`magnetic3d`) stands upright. Reversing the current swaps the two plugs
  * at the supply. Without a field there are no magnets, without a current no arrow on the rod.
  */
+import * as THREE from 'three';
 import type { Bio3DScene, SceneKit, Vec3 } from '@/biology/view3d/kit';
 import { addArrow, addLine, addMovingArrow } from '../view3d/arrow';
 import { enterPlace, type Place } from '../view3d/place';
@@ -22,23 +23,30 @@ import {
   drawPlate,
   rows,
 } from './apparatus';
-import { Built, LEAD, addLead, addSupply, benchMaterials } from './bench';
+import { Built, LEAD, addLead, addSupply, benchMaterials, type Socket } from './bench';
 import { onBench, type Magnetic3D } from './magnetic3d';
 
 /** Half the rod, and the posts that hold it (m). */
-export const HALF = 0.076;
+export const HALF = 0.088;
 const POST = 0.06;
 const ROD = 0.0042;
-/** Seen from the front, a little from the right; the eyes 0.45 m above the bench. */
-export const MAGNETIC_VIEW: Vec3 = [0.2, 0.45, 1];
+/** Seen from the front, a little from the right; the eyes' height over the bench (m). */
+export const MAGNETIC_VIEW: Vec3 = [0.2, 0.4, 1];
+const EYES = 0.39;
 /** The force arrow's length: FORCE_SPAN · F/(BIL), nothing added, so it compares by eye (m). */
-export const FORCE_SPAN = 0.105;
+export const FORCE_SPAN = 0.137;
 /** Pieces of the angle's half circle: half a degree each; its radius (m). */
 const ARC = 360;
 const ARC_R = 0.044;
-/** Height of the current's arrow over the rod (m): it runs along the copper, not inside it. */
-const OVER = 0.014;
-const SUPPLY_AT: Vec3 = [0.345, BENCH, -0.05];
+/**
+ * The current's arrow: its height over the rod, clear of the posts, where it starts and ends along
+ * the rod (m). It lies flat (thickness and width in shares of a round arrow's): seen from behind, a
+ * cone hides its own tip, a flat head still points.
+ */
+export const CURRENT = { over: 0.021, tail: 0.066, tip: 0.099, flat: [0.28, 0.8] } as const;
+/** A small supply, a little back: the wire is the subject. */
+const SUPPLY_AT: Vec3 = [0.325, BENCH, -0.13];
+const SUPPLY_SCALE = 0.75;
 
 export interface MagneticTexts {
   B: string;
@@ -75,17 +83,31 @@ export function buildMagneticScene(
   const still = new Built(kit, kit.scene);
   addYoke(kit, still);
   const table = addTurntable(kit, still, m, 180);
-  const supply = addSupply(kit, still, m, kit.scene, SUPPLY_AT, -0.15);
+  const stand = new THREE.Group();
+  stand.position.set(...SUPPLY_AT);
+  stand.rotation.y = -0.15;
+  stand.scale.setScalar(SUPPLY_SCALE);
+  kit.scene.add(stand);
+  stand.updateMatrixWorld();
+  const housing = new Built(kit, stand);
+  const supply = addSupply(kit, housing, m, stand, [0, 0, 0]);
+  housing.done();
   supply.show(texts.current);
+  const onBenchTop = ({ at, out }: Socket): Socket => ({
+    at: stand.localToWorld(new THREE.Vector3(...at)).toArray(),
+    out: new THREE.Vector3(...out).transformDirection(stand.matrixWorld).toArray(),
+  });
   // Plus goes to the rod's near end; the learner reverses the current by swapping the plugs.
-  const onTable = (z: number): Vec3[] => [
-    [0.03, BENCH + 0.008, z - 0.006],
-    [0.12, BENCH + LEAD, z],
-    [0.22, BENCH + 0.006, z - 0.02],
-  ];
-  const [near, far] = o.reversed ? [supply.minus, supply.plus] : [supply.plus, supply.minus];
-  addLead(still, m.red, table.sockets[0], near, onTable(0.175));
-  addLead(still, m.dark, table.sockets[1], far, onTable(0.153));
+  const ends = [onBenchTop(supply.plus), onBenchTop(supply.minus)] as const;
+  const [near, far] = o.reversed ? [ends[1], ends[0]] : ends;
+  addLead(still, m.red, table.sockets[0], near, [
+    [0.165, BENCH + 3 * LEAD, 0.096],
+    [0.235, BENCH + 5 * LEAD, 0.065],
+  ]);
+  addLead(still, m.dark, table.sockets[1], far, [
+    [0.19, BENCH + 3 * LEAD, 0.072],
+    [0.25, BENCH + 3 * LEAD, 0.04],
+  ]);
   still.done();
 
   if (o.on.field) {
@@ -100,7 +122,7 @@ export function buildMagneticScene(
     kit.label(texts.B, [-0.065, AXIS + 0.06, -0.055], 'strong').center.set(0.5, 1.1);
   }
 
-  // The rod on its posts, turning with the plate; the current's arrow on its forward half.
+  // The rod on its posts, turning with the plate; the current's arrow over it, along all of it.
   const y = AXIS - DIAL.top;
   const turning = new Built(kit, table.group);
   drawPlate(turning, m);
@@ -109,7 +131,7 @@ export function buildMagneticScene(
     turning.rod(m.brass, 0.008, 0.007, [x, 0.0035, 0]);
     turning.rod(m.brass, 0.0038, y, [x, y / 2, 0], [0, 0, 0], 0.0038, 14);
     turning.rod(m.brass, 0.0072, 0.014, [x, y, 0], [0, 0, 0], 0.0072, 16);
-    turning.rod(m.dark, 0.0062, 0.009, [x, y + 0.0115, 0], [0, 0, 0], 0.0052, 16);
+    turning.rod(m.dark, 0.0062, 0.003, [x, y + 0.0085, 0], [0, 0, 0], 0.0052, 16);
   }
   // The line on the plate under the rod: it runs from the middle to the pointer.
   turning.box(m.porcelain, [DIAL.plate - 0.002, 0.0006, 0.0014], [DIAL.plate / 2, 0.0003, 0]);
@@ -119,15 +141,16 @@ export function buildMagneticScene(
     addArrow(
       kit,
       {
-        from: [way * 0.011, y + OVER, 0],
+        from: [-way * CURRENT.tail, y + CURRENT.over, 0],
         dir: [way, 0, 0],
-        length: 0.041,
-        radius: 0.0036,
-        color: kit.color('--chart-4'),
+        length: CURRENT.tail + CURRENT.tip,
+        radius: 0.0095,
+        // Neither copper, nor the field's yellow, nor the force's blue.
+        color: kit.color('--chart-3'),
         name: 'mag-wire',
       },
       table.group,
-    );
+    ).scale.set(CURRENT.flat[0], 1, CURRENT.flat[1]);
 
   const push = addMovingArrow(kit, {
     radius: 0.0046,
@@ -160,12 +183,15 @@ export function buildMagneticScene(
     model = o.modelAt(alpha);
     table.group.rotation.y = (alpha * Math.PI) / 180;
     arc.geometry.instanceCount = Math.round((alpha * ARC) / 180);
-    // The current's name stands beyond the rod's end the current runs to, as seen on the screen.
+    // The current's name stands beyond the tip of its arrow, as seen on the screen.
     const [cx, , cz] = onBench(model.current);
-    tag.I?.position.set(cx * (HALF + 0.006), AXIS, cz * (HALF + 0.006));
-    const [sx, sy] = [cx - 0.2 * cz, -0.45 * cz];
+    const beyond = CURRENT.tip + 0.006;
+    tag.I?.position.set(cx * beyond, AXIS + CURRENT.over, cz * beyond);
+    const [sx, sy] = [cx - MAGNETIC_VIEW[0] * cz, -MAGNETIC_VIEW[1] * cz];
     const far = 2 * Math.max(Math.abs(sx), Math.abs(sy));
-    tag.I?.center.set(0.5 - sx / far, 0.5 + sy / far);
+    // Towards the eyes the rod's end lies right under the tip: the name stands beside it.
+    if (cz > 0) tag.I?.center.set(0.5 - (sx < 0 ? -1 : 1) * (0.5 + 0.6 * cz), 0.5);
+    else tag.I?.center.set(0.5 - sx / far, 0.5 + sy / far);
     tag.alpha.element.textContent = texts.alpha(alpha);
     const f = model.force;
     forceLength = FORCE_SPAN * model.share;
@@ -173,19 +199,21 @@ export function buildMagneticScene(
     push.set(0, AXIS, 0, 0, up * forceLength, 0);
     tag.F.visible = f !== null;
     tag.F.position.y = AXIS + up * forceLength;
-    // To the right of the tip; clear of the rod and of the current's name when the arrow is short.
+    // Beside the tip, clear of the rod and of the current's name when the arrow is short: down, on
+    // the left, off the angle's arc and the numbers of the scale; up, on the right.
     const beside = 1.5 * model.share - 0.6;
-    tag.F.center.set(-0.12, up < 0 ? beside : 1 - beside);
+    tag.F.center.set(up < 0 ? 1.12 : -0.12, up < 0 ? beside : 1 - beside);
     tag.F.element.textContent = f ? texts.F(model) : '';
   };
   setTime(o.alpha);
 
-  // The magnet, the longest arrow up, the sockets in front and the supply; the leads lie lower.
+  // The magnet, the longest arrow up, the front of the turntable and the supply; the plugs and the
+  // leads lie a little lower, beside the caption.
   const points: Vec3[] = [
     [0, AXIS + FORCE_SPAN, 0],
-    [0, BENCH, DIAL.r + 0.03],
-    [0.47, BENCH, 0.02],
-    [0.47, BENCH + 0.16, 0.02],
+    [0, BENCH, 0.07],
+    [0.4, BENCH, -0.05],
+    [0.4, BENCH + 0.12, -0.05],
   ];
   for (const z of [-0.075, 0.075])
     points.push([-MAGNET.half, BENCH, z], [-MAGNET.half, MAGNET.top, z]);
@@ -196,7 +224,7 @@ export function buildMagneticScene(
       radius: 0.36,
       points,
       fitMargin: 1,
-      fitEye: BENCH + 0.45,
+      fitEye: BENCH + EYES,
     },
     setTime,
     state: () => ({ ...model, forceLength, display: supply.text() }),

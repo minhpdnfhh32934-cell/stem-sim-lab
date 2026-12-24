@@ -6,13 +6,13 @@ import { describe, expect, it } from 'vitest';
 import type { Bio3DScene } from '@/biology/view3d/kit';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
-import { AXIS, DIAL, GAP } from './apparatus';
+import { AXIS, BENCH, DIAL, GAP } from './apparatus';
 import { magnetic3d, onBench } from './magnetic3d';
 import { force, forceDirection } from './model';
 import { crosses, overlap } from '../gas/openingView';
 import { PLACE_BUDGET, testPlace } from '../view3d/placeTesting';
-import { standingView } from './standingView';
-import { FORCE_SPAN, HALF, MAGNETIC_VIEW, buildMagneticScene } from './scene3d';
+import { standingView, sunkInto } from './standingView';
+import { CURRENT, FORCE_SPAN, HALF, MAGNETIC_VIEW, buildMagneticScene } from './scene3d';
 
 const dot = (a: readonly number[], b: readonly number[]) =>
   (a[0] ?? 0) * (b[0] ?? 0) + (a[1] ?? 0) * (b[1] ?? 0) + (a[2] ?? 0) * (b[2] ?? 0);
@@ -183,10 +183,12 @@ describe('magnetic force 3D scene', () => {
     const cost = drawStats(kit.scene);
     expect(cost.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
     expect(cost.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+    expect(sunkInto(scene, BENCH)).toBeLessThan(1e-4);
     // The longest arrow down ends above the plate, the longest up inside the frame.
     expect(AXIS - FORCE_SPAN).toBeGreaterThan(DIAL.top + 0.01);
-    // The turning rod clears both poles.
+    // The turning rod and the current's arrow over it clear both poles.
     expect(HALF).toBeLessThan(GAP - 0.02);
+    expect(CURRENT.tip).toBeLessThan(GAP - 0.01);
     kit.dispose();
   });
 
@@ -203,19 +205,63 @@ describe('magnetic force 3D scene', () => {
         const up = f?.[2] ?? 0;
         const tip = view.px(0, AXIS + up * forceLength, 0);
         const at = `α = ${String(alpha)}, reversed: ${String(reversed)}`;
-        // Into the page is down, out of it is up; at least 60 px long at 90°.
-        expect(Math.abs(tip.y - o.y), at).toBeGreaterThanOrEqual(60 * share);
+        // Into the page is down, out of it is up; at least 100 px long at 90°.
+        expect(Math.abs(tip.y - o.y), at).toBeGreaterThanOrEqual(100 * share);
         expect(Math.sign(o.y - tip.y), at).toBe(up);
+        // The current's arrow is never seen end-on, also when the rod points away from the eyes.
+        const over = AXIS + CURRENT.over;
+        const head = view.px(CURRENT.tip * cx, over, CURRENT.tip * cz);
+        const tail = view.px(-CURRENT.tail * cx, over, -CURRENT.tail * cz);
+        expect(Math.hypot(head.x - tail.x, head.y - tail.y), at).toBeGreaterThan(45);
         const names = view.names();
         expect(names.map(([t]) => t[0]).sort()).toEqual(
           [...(f ? ['F'] : []), 'B', 'I', 'α'].sort(),
         );
         for (const [i, [text, r]] of names.entries()) {
           expect(crosses(end(-1), end(1), r), `${text} on the rod, ${at}`).toBe(false);
+          expect(crosses(tail, head, r), `${text} on the current, ${at}`).toBe(false);
           if (f) expect(crosses(o, tip, r), `${text} on the force, ${at}`).toBe(false);
           for (const [other, q] of names.slice(i + 1))
             expect(overlap(r, q), `${text} on ${other}, ${at}`).toBe(false);
         }
+      }
+      kit.dispose();
+    }
+  });
+
+  it('the value of α stands on no field line, rod, arrow or name, whatever the angle', () => {
+    for (const reversed of [false, true]) {
+      const { kit, scene } = rig({ reversed });
+      const view = onStage(scene);
+      const o = view.px(0, AXIS, 0);
+      const field = kit.scene.getObjectByName('mag-field') as THREE.InstancedMesh;
+      const at = new THREE.Matrix4();
+      const lines = Array.from({ length: field.count }, (_, i) => {
+        field.getMatrixAt(i, at);
+        const { y, z } = new THREE.Vector3().setFromMatrixPosition(at);
+        return [view.px(-GAP, y, z), view.px(GAP, y, z)] as const;
+      });
+      expect(lines).toHaveLength(9);
+      for (let alpha = 0; alpha <= 180; alpha++) {
+        scene.setTime?.(alpha);
+        const { current, force: f, forceLength } = scene.state();
+        const [cx, , cz] = onBench(current);
+        const names = view.names();
+        const value = names.find(([text]) => text.startsWith('α'))?.[1];
+        if (!value) throw new Error('no value of α');
+        const drawn = [
+          ...lines,
+          [view.px(-HALF * cx, AXIS, -HALF * cz), view.px(HALF * cx, AXIS, HALF * cz)] as const,
+          [o, view.px(0, AXIS + (f?.[2] ?? 0) * forceLength, 0)] as const,
+        ];
+        for (const [i, [from, to]] of drawn.entries())
+          expect(crosses(from, to, value), `line ${String(i)} at ${String(alpha)}°`).toBe(false);
+        for (const [text, r] of names)
+          if (r !== value) expect(overlap(r, value), `${text} at ${String(alpha)}°`).toBe(false);
+        // On the front of the degree scale it belongs to.
+        const front = view.px(0, DIAL.y, DIAL.r);
+        expect(Math.abs((value.left + value.right) / 2 - front.x)).toBeLessThan(30);
+        expect(Math.abs((value.top + value.bottom) / 2 - front.y)).toBeLessThan(30);
       }
       kit.dispose();
     }

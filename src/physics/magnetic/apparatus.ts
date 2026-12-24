@@ -12,7 +12,7 @@ import { addSocket, bevelledBox, type BenchMaterials, type Built, type Socket } 
 
 /** Top of the bench, and the height of the middle of the gap: the wire, the middle of the coil (m). */
 export const BENCH = 0.76;
-export const AXIS = BENCH + 0.168;
+export const AXIS = BENCH + 0.2;
 /** Half the gap between the poles; a pole's thickness, height and depth (m). */
 export const GAP = 0.112;
 export const POLE = { t: 0.044, h: 0.165, d: 0.15 } as const;
@@ -212,13 +212,17 @@ function scaleFace(kit: SceneKit, to: number): THREE.Material {
 export interface Turntable {
   /** Turns with the plate; its origin is the middle of the plate's top, its +x the pointer. */
   group: THREE.Group;
-  /** The two sockets at the front of the base, wired inside to the two posts on the plate. */
+  /** The two sockets on the base's front right, wired inside to the two posts on the plate. */
   sockets: [Socket, Socket];
 }
+
+/** The sockets look this far to the right of the front (rad): their leads stay on the bench. */
+const SOCKETS_TURN = 1;
 
 export function addTurntable(kit: SceneKit, b: Built, m: BenchMaterials, to: number): Turntable {
   b.from([0, BENCH, 0]);
   b.rod(m.dark, DIAL.r + 0.004, 0.018, [0, 0.031, 0], [0, 0, 0], DIAL.r + 0.002, 48);
+  b.from([0, BENCH, 0], SOCKETS_TURN);
   b.box(m.dark, [0.09, 0.018, 0.03], [0, 0.031, DIAL.r - 0.004], 0.003);
   const front = DIAL.r + 0.011;
   const sockets: [Socket, Socket] = [
