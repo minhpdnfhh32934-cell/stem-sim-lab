@@ -24,8 +24,21 @@ import { riseScale, surfaceGrid } from './interference3d';
 import { MAX_CELLS, buildInterferenceScene } from './scene3d';
 
 const CAPTION = L(
-  'Khay sóng nước: hai viên bi chạm nước dao động lên xuống, sóng của chúng gặp nhau và giao thoa. Vân cực đại là nơi mặt nước dao động mạnh nhất, vân cực tiểu là nơi gần như đứng yên.',
-  'A ripple tank: two balls dip in the water and move up and down, and their waves meet and interfere. Maxima are where the water moves most, minima where it is almost still.',
+  'Khay sóng nước: hai viên bi dao động lên xuống, sóng của chúng gặp nhau; chỗ nước sáng đang nhô lên, chỗ sẫm đang lõm xuống.',
+  'A ripple tank: two balls move up and down and their waves meet; light water is raised, dark water is lowered.',
+);
+/** One frequency: the pattern stands still, and lines mark it. */
+const FRINGES = L(
+  'Nét liền đỏ là vân cực đại (nước dao động mạnh nhất), nét đứt là vân cực tiểu (nước gần như đứng yên).',
+  'The full red lines are the maxima (the water moves most), the dashed ones the minima (it is almost still).',
+);
+const CROWDED = L(
+  'Vân quá sít: phóng to hình để thấy các nét.',
+  'The lines lie too close together here: zoom in to see them.',
+);
+const BEATS = L(
+  'Hai nguồn khác tần số nên không có vân đứng yên: tại mỗi điểm, biên độ lúc lớn lúc nhỏ (phách).',
+  'The two frequencies differ, so no line stands still: at each point the amplitude rises and falls (beats).',
 );
 
 /** What of the tank is illustration. */
@@ -57,6 +70,10 @@ export default function Interference3DView() {
   const S = riseScale(view, lambdaMin, q.a);
   // The scene's own rule, for the tier the 3D view draws with.
   const tooFine = surfaceGrid(view, lambdaMin, MAX_CELLS[tier]) === null;
+  // As the water decides (water.ts): one frequency, a pattern that stands still.
+  const steady = q.f1 === q.f2;
+  // It leaves out lines that would run into each other.
+  const crowded = !tooFine && steady && q.lambda1 < 0.06 * (view.xMax - view.xMin);
   const Q = (v: number, u: string) => fmtQty(locale, v, u);
   const header =
     q.mode === MODE.beats
@@ -110,7 +127,14 @@ export default function Interference3DView() {
           )}
         </>
       }
-      caption={[CAPTION, DRAWN, ...(place ? [PHOTO] : [])].map(Lz).join(' ')}
+      caption={[
+        ...(tooFine ? [] : [CAPTION, steady ? FRINGES : BEATS]),
+        ...(crowded ? [CROWDED] : []),
+        DRAWN,
+        ...(place ? [PHOTO] : []),
+      ]
+        .map(Lz)
+        .join(' ')}
       captionSummary={<PhysicsCaptionSummary place={place !== null} />}
       bottom={
         tooFine && (

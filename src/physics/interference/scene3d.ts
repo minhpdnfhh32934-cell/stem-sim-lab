@@ -37,7 +37,8 @@ export const WATER = 1.12;
 const BEAM = WATER + 0.17;
 /** The dipper bar runs low, or it would hide the water behind it. */
 const BAR = 0.03;
-const LAMP = WATER + 0.5;
+/** A small lamp on a thin arm: seen from above it must not cover the water. */
+const LAMP = WATER + 0.34;
 const FOAM = 0.034;
 /** S₁ and S₂ stand this far beside their balls, outside the bar: clear of them and of each other. */
 export const NAME_SIDE = 0.05;
@@ -121,20 +122,22 @@ export function buildInterferenceScene(
   // The lamp over the middle of the water, on a stand behind the bench's back edge.
   const back = -inZ - 0.09;
   still.box(ink, [0.2, 0.016, 0.13], [0.3, BENCH + 0.008, back]);
-  still.rod(steel, 0.0075, LAMP + 0.1 - BENCH, [0.3, (LAMP + 0.1 + BENCH) / 2, back]);
-  still.box(steel, [0.31, 0.012, 0.012], [0.15, LAMP + 0.08, back]);
-  still.box(steel, [0.012, 0.012, -back], [0, LAMP + 0.08, back / 2]);
-  still.rod(ink, 0.05, 0.09, [0, LAMP + 0.045, 0]);
+  still.rod(steel, 0.0075, LAMP + 0.07 - BENCH, [0.3, (LAMP + 0.07 + BENCH) / 2, back]);
+  still.box(steel, [0.306, 0.007, 0.007], [0.15, LAMP + 0.05, back]);
+  still.box(steel, [0.007, 0.007, -back], [0, LAMP + 0.05, back / 2]);
+  still.rod(ink, 0.02, 0.05, [0, LAMP + 0.029, 0]);
   const bulb = kit.mesh(
     kit.sphere(),
     kit.own(new THREE.MeshBasicMaterial({ color: kit.color('--place-paint-white') })),
   );
   bulb.name = 'if-lamp';
-  bulb.scale.setScalar(0.032);
+  bulb.scale.setScalar(0.014);
   bulb.position.set(0, LAMP, 0);
 
   // The water, and what the lamp throws on the white screen through it.
   const uniforms = waveUniforms(sources, (s) => [X(s.x), Z(s.y)], k, H);
+  uniforms.uBand.value.set(kit.color('--place-paint'));
+  uniforms.uStill.value.set(kit.color('--place-ink'));
   const cells = grid ? meshCells(v, o.lambdaMin, MESH_CELLS[kit.tier]) : null;
   const geometry = kit.geometry(new THREE.PlaneGeometry(W, D, cells?.nx ?? 1, cells?.ny ?? 1));
   geometry.rotateX(-Math.PI / 2);
@@ -174,7 +177,9 @@ export function buildInterferenceScene(
   // The dippers: with one frequency a bar carries both balls; with two, each has its own motor.
   const paint = surface(kit, 'paint');
   const xs = [X(s1.x), X(s2.x)] as const;
-  const apart = xs[1] - xs[0];
+  // A negative distance (a typed problem, a file) only swaps the two sources.
+  const side = xs[1] < xs[0] ? -1 : 1;
+  const apart = Math.abs(xs[1] - xs[0]);
   const small = Math.min(1, apart / 0.09);
   const ball = 0.0115 * Math.min(1, apart / 0.04);
   const swing = H / 2;
@@ -227,8 +232,8 @@ export function buildInterferenceScene(
   });
   still.done();
 
-  kit.label(o.texts.S1, [xs[0] - NAME_SIDE, WATER + BAR, z0], 'strong');
-  kit.label(o.texts.S2, [xs[1] + NAME_SIDE, WATER + BAR, z0], 'strong');
+  kit.label(o.texts.S1, [xs[0] - side * NAME_SIDE, WATER + BAR, z0], 'strong');
+  kit.label(o.texts.S2, [xs[1] + side * NAME_SIDE, WATER + BAR, z0], 'strong');
   // M: a float with a thin mast, seen over the crests before it.
   const float = o.m ? new THREE.Group() : null;
   if (float) {
@@ -273,10 +278,11 @@ export function buildInterferenceScene(
   for (const x of [-inX - 0.03, inX + 0.03])
     for (const z of [-inZ - 0.02, inZ + 0.03])
       points.push([x, WATER - 0.04, z], [x, WATER + 0.03, z]);
-  // The lamp hangs over a learner's eyes in the workshop; on the plain stage it is in the picture.
-  if (!place) points.push([-0.05, LAMP + 0.1, 0], [0.05, LAMP + 0.1, 0]);
-  // The front of the screen under the tray.
-  for (const x of [-0.5 * W, 0.5 * W]) points.push([x, BENCH + 0.004, 0.45 * D]);
+  // The lamp too on the plain stage; in the workshop it would leave the water too little room.
+  if (!place) points.push([-0.03, LAMP + 0.05, 0], [0.03, LAMP + 0.05, 0]);
+  // The front of the screen under the tray: most of it, on the plain stage up to its edge.
+  const near = place ? 0.45 : 0.62;
+  for (const x of [-0.5 * W, 0.5 * W]) points.push([x, BENCH + 0.004, near * D]);
   return {
     kit,
     bounds: {

@@ -190,6 +190,25 @@ describe('the ripple tank: the scene', () => {
     kit.dispose();
   });
 
+  it('the lines on the water are the model’s maxima and minima; none with two frequencies', () => {
+    const { sources, k, kit } = tank(p, null);
+    const at = (s: { x: number; y: number }): [number, number] => [s.x * k, s.y * k];
+    const u = waveUniforms(sources, at, k, 1);
+    expect(u.uLines.value).toBe(1);
+    // The shader's order (r₂ − r₁)/λ, written out: whole on a maximum, a half more on a minimum.
+    for (const x of [-0.045, -0.0075, 0, 0.0075, 0.015, 0.03]) {
+      const r1 = Math.hypot(x * k - u.uS1.value.x);
+      const r2 = Math.hypot(x * k - u.uS2.value.x);
+      const order = (u.uQ.value.x / 6.283185307) * (r2 - r1);
+      const amp = amplitudeAt(q.a, (r2 - r1) / k, q.lambda1);
+      expect(amp).toBeCloseTo(2 * q.a * Math.abs(Math.cos(Math.PI * order)), 9);
+    }
+    kit.dispose();
+    const two = tank({ ...p, mode: 1, f2: 12 }, null);
+    expect(waveUniforms(two.sources, at, k, 1).uLines.value).toBe(0);
+    two.kit.dispose();
+  });
+
   it('draws the whole range of values in view, within the budget; too fine a wave: still water', () => {
     const cases = [
       p,
@@ -199,6 +218,9 @@ describe('the ripple tank: the scene', () => {
       { ...p, d: 0.01, d1: 0.01, d2: 0.01, a: 0.02 },
       { ...p, v: 5, f: 1, a: 0.02 },
       { ...p, v: 0.01, f: 100 },
+      // A typed problem or a file: the sources the other way round, or in one place.
+      { ...p, d: -0.1 },
+      { ...p, d: 0 },
       // No point is that far from both: no M.
       { ...p, d1: 0.01, d2: 0.02 },
     ];
@@ -217,6 +239,13 @@ describe('the ripple tank: the scene', () => {
       expect(water.max.y - WATER, at).toBeLessThan(0.02);
       if (!scene.state().grid) expect(water.max.y - water.min.y, at).toBe(0);
       expect(kit.scene.getObjectByName('if-M') !== undefined, at).toBe(input.m !== null);
+      const balls = kit.scene.getObjectByName('if-balls') as THREE.InstancedMesh;
+      balls.computeBoundingSphere();
+      expect(balls.boundingSphere?.radius ?? NaN, at).toBeLessThan(0.4);
+      const m4 = new THREE.Matrix4();
+      balls.getMatrixAt(0, m4);
+      expect(m4.elements[0], at).toBeGreaterThanOrEqual(0);
+      expect(m4.elements[0], at).toBeLessThan(0.012);
       const view = placeFrameMetrics(
         scene.bounds,
         front,
