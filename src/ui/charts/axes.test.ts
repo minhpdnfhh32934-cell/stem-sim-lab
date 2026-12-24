@@ -23,24 +23,14 @@ describe('chart axes', () => {
     expect(setLegend).toHaveBeenLastCalledWith({ idx: null }, false);
   });
 
-  it('at rest the legend reads the line at the marked moment, between two samples', () => {
-    const plot = (left: number) =>
-      ({
-        cursor: { left },
-        data: [
-          [0, 10, 20],
-          [100, 140, null],
-        ],
-        valToIdx: (x: number) => Math.round(x / 10),
-      }) as unknown as uPlotType;
-    expect(legendValue(plot(-10), 10, 0, 6)).toBe(6);
-    expect(legendValue(plot(-10), 140, 1, 6)).toBeCloseTo(124, 12);
-    expect(legendValue(plot(-10), 100, 1, 4)).toBeCloseTo(116, 12);
-    // On a sample, past the data or beside a gap: the sample itself; a pointer reads its sample.
-    expect(legendValue(plot(-10), 140, 1, 10)).toBe(140);
-    expect(legendValue(plot(-10), 100, 1, -3)).toBe(100);
-    expect(legendValue(plot(-10), 140, 1, 12)).toBe(140);
-    expect(legendValue(plot(40), 140, 1, 6)).toBe(140);
+  it('at rest the legend reads the formula at the marked moment, never between two samples', () => {
+    const plot = (left: number) => ({ cursor: { left } }) as unknown as uPlotType;
+    const square = (x: number) => x * x;
+    expect(legendValue(plot(-10), 9, 3.5, square)).toBe(12.25);
+    // No formula, or no marked moment: the sample; a pointer reads its own sample.
+    expect(legendValue(plot(-10), 9, 3.5, undefined)).toBe(9);
+    expect(legendValue(plot(-10), null, null, square)).toBeNull();
+    expect(legendValue(plot(40), 9, 3.5, square)).toBe(9);
   });
 
   it('an axis title carries its unit when there is one', () => {

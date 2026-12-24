@@ -53,24 +53,15 @@ export function restLegend(u: uPlotType, x: number | null | undefined): void {
 }
 
 /**
- * What the legend writes for series `i`: the sample under the pointer or, at rest, what the drawn
- * line passes at the marked `x` (between two samples, as the stage counts it).
+ * What the legend writes: the sample under the pointer; at rest, the value the series' own formula
+ * (`at`) gives at the marked `x`. Without a formula it is the nearest sample: a number between two
+ * samples would be nobody's result.
  */
 export function legendValue(
   u: uPlotType,
   v: number | null,
-  i: number,
   x: number | null | undefined,
+  at: ((x: number) => number) | undefined,
 ): number | null {
-  if (v === null || x === null || x === undefined || pointed(u)) return v;
-  const xs = u.data[0];
-  const at = u.valToIdx(x);
-  const near = xs[at];
-  if (near === undefined || near === x) return v;
-  const next = at + (x > near ? 1 : -1);
-  const other = xs[next];
-  if (other === undefined) return v;
-  if (i === 0) return x;
-  const w = u.data[i]?.[next];
-  return typeof w === 'number' ? v + ((w - v) * (x - near)) / (other - near) : v;
+  return at && x !== null && x !== undefined && !pointed(u) ? at(x) : v;
 }

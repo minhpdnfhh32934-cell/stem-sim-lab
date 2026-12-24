@@ -6,7 +6,7 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import { focusUnlessTyping } from '@/app/shortcuts/shortcuts';
 import { touchFirst } from '@/ui/pointer';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
-import { useWorkspaceStore } from '@/app/workspaceStore';
+import { toolInEffect, useWorkspaceStore } from '@/app/workspaceStore';
 import { cancelFrame, requestFrame } from '@/perf/frames';
 import { FrameMonitor } from '@/perf/frameMonitor';
 import { reportOverload, usePerfStore, useTierConfig } from '@/perf/perfStore';
@@ -71,10 +71,7 @@ export function StageCanvas({
   const theme = useResolvedTheme();
   const tier = useTierConfig();
   const fitRequest = useSimStore((s) => s.fitRequest);
-  const chosen = useWorkspaceStore((s) => s.activeTool);
-  // A drawing without a scale (a circuit) has nothing to measure.
-  const tool =
-    scene.axisUnit === null && (chosen === 'ruler' || chosen === 'protractor') ? 'select' : chosen;
+  const tool = useWorkspaceStore((s) => toolInEffect(s.activeTool, scene.axisUnit));
   const toolRef = useRef(tool);
   // Asks the loop for one more picture (set by the loop's effect).
   const wakeRef = useRef(() => {});
@@ -120,17 +117,21 @@ export function StageCanvas({
     );
     fittedRef.current = { scale: cam.scale, cx: cam.cx, cy: cam.cy };
   }, [scene]);
+  /** The view is still the one last fitted, not one the learner moved or zoomed. */
+  const isFitted = useCallback(() => {
+    const cam = camRef.current;
+    const fitted = fittedRef.current;
+    return cam.scale === fitted.scale && cam.cx === fitted.cx && cam.cy === fitted.cy;
+  }, []);
 
   // A panel came or went over the right edge: fit again, unless the learner moved the view.
   useEffect(() => {
     if (insetRef.current.right === insetRight && insetRef.current.bottom === insetBottom) return;
     insetRef.current = { right: insetRight, bottom: insetBottom };
-    const cam = camRef.current;
-    const fitted = fittedRef.current;
-    if (cam.scale !== fitted.scale || cam.cx !== fitted.cx || cam.cy !== fitted.cy) return;
+    if (!isFitted()) return;
     fit();
     wakeRef.current();
-  }, [insetBottom, insetRight, fit]);
+  }, [insetBottom, insetRight, fit, isFitted]);
 
   // Frame the scene on open / parameter change / "fit view".
   useEffect(() => {
@@ -162,7 +163,8 @@ export function StageCanvas({
       canvas.height = Math.max(1, Math.round(r.height * dpr));
       const first = cam.width === 800 && cam.height === 600;
       cam.resize(r.width, r.height);
-      if (first) fit();
+      // A larger stage (window, panel) gets a larger picture, unless the learner moved the view.
+      if (first || isFitted()) fit();
     };
     resize();
 
@@ -397,7 +399,7 @@ export function StageCanvas({
       wakeRef.current = () => {};
       usePerfStore.getState().setFps(null);
     };
-  }, [fit, scene, tier]);
+  }, [fit, isFitted, scene, tier]);
 
   // Pointer interaction: the mouse (or touch) and each virtual pointer keep their own drag. A press
   // is ignored while another pointer is busy, except that two hands may hold two bodies

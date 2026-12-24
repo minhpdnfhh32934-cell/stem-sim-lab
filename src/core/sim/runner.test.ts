@@ -35,6 +35,28 @@ describe('EngineRunner', () => {
     expect(frame.stats.intervened).toBe(false);
   });
 
+  it('a late frame hands over the states it passed, as frequent as at 60 Hz', () => {
+    for (const speed of [0.25, 1, 4]) {
+      const engine = new OscillatorEngine(params);
+      const runner = new EngineRunner(engine, 1000);
+      const smooth = runner.frame(1 / 60, speed);
+      if (isRunnerError(smooth)) throw new Error('unexpected');
+      expect(smooth.between).toBeUndefined();
+      const late = runner.frame(0.2, speed);
+      if (isRunnerError(late)) throw new Error('unexpected');
+      const times = [smooth.t, ...(late.between ?? []).map((s) => s.t), late.t];
+      for (let i = 1; i < times.length; i++) {
+        const gap = (times[i] ?? 0) - (times[i - 1] ?? 0);
+        expect(gap).toBeGreaterThanOrEqual(speed / 60 - 1e-9);
+        expect(gap).toBeLessThan((2 * speed) / 60 + engine.dt);
+      }
+      // Each one is the engine's own state, not a point on a straight line.
+      const omega = Math.sqrt(params.k / params.mass);
+      for (const s of late.between ?? [])
+        expect(s.state[0]).toBeCloseTo(0.1 * Math.cos(omega * s.t), 5);
+    }
+  });
+
   it('reports the time represented by its interpolated state', () => {
     const engine = new OscillatorEngine(params);
     const runner = new EngineRunner(engine, 1000);

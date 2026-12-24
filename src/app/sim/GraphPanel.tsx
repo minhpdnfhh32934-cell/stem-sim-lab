@@ -142,7 +142,9 @@ function Chart({
       const axisStroke = css('--text-muted');
       const gridStroke = css('--stage-grid-major');
       const nf = {
-        format: (v: number) => formatNumber(locale, v, { maximumSignificantDigits: 4 }),
+        // Rounding noise of the engine is a zero, as in the phase charts.
+        format: (v: number) =>
+          formatNumber(locale, Math.abs(v) < 1e-12 ? 0 : v, { maximumSignificantDigits: 4 }),
       };
       const opts: uPlotType.Options = {
         width: host.clientWidth || 600,

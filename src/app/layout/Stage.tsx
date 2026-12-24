@@ -29,7 +29,7 @@ import { Stopwatch } from '@/app/sim/Stopwatch';
 import { ValidationFixes } from '@/app/sim/ValidationFixes';
 import { useSimStore } from '@/app/sim/simStore';
 import { SUBJECT_ICON } from '@/app/subjectIcons';
-import { useWorkspaceStore, type StageTool } from '@/app/workspaceStore';
+import { toolInEffect, useWorkspaceStore, type StageTool } from '@/app/workspaceStore';
 import { useModuleStore } from '@/modules/moduleStore';
 import { GUIDED_TOPICS } from '@/studio/guided/topics';
 import { fmtQty } from '@/physics/common/tex';
@@ -74,10 +74,10 @@ export const Stage = memo(function Stage() {
   const advanced = useSettingsStore((s) => s.uiMode === 'advanced');
   // A tool switched on in Advanced stays visible, so it can be switched off again.
   const shown = (basic: boolean, on: boolean) => advanced || basic || on;
-  const { subject, activeTool, setActiveTool, hasSimulation, simTime } = useWorkspaceStore(
+  const { subject, chosenTool, setActiveTool, hasSimulation, simTime } = useWorkspaceStore(
     useShallow((s) => ({
       subject: s.subject,
-      activeTool: s.activeTool,
+      chosenTool: s.activeTool,
       setActiveTool: s.setActiveTool,
       hasSimulation: s.hasSimulation,
       simTime: s.simTime,
@@ -100,6 +100,7 @@ export const Stage = memo(function Stage() {
       params: s.params,
     })),
   );
+  const activeTool = toolInEffect(chosenTool, sim.scene?.axisUnit);
   const mod = useModuleStore(
     useShallow((s) => ({
       active: s.active,
@@ -164,11 +165,10 @@ export const Stage = memo(function Stage() {
           role="toolbar"
           aria-label={t('stage.toolbarLabel')}
         >
-          {MODES.filter((m) =>
-            // A drawing without a scale (a circuit) has nothing to measure.
-            m.id === 'ruler' || m.id === 'protractor'
-              ? sim.scene?.axisUnit !== null && shown(m.basic, activeTool === m.id)
-              : shown(m.basic, activeTool === m.id),
+          {MODES.filter(
+            (m) =>
+              toolInEffect(m.id, sim.scene?.axisUnit) === m.id &&
+              shown(m.basic, activeTool === m.id),
           ).map((m) => {
             const label = t(`stage.tools.${m.id}`);
             const off = disabled && m.id !== 'select';

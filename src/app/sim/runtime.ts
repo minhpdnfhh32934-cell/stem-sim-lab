@@ -320,6 +320,7 @@ class SimRuntime {
     // The speed this frame really ran at: 1 for a Step, the reached speed when throttled, 0 paused
     // (ignored), never the speed chosen in the toolbar.
     this.history.setTimeScale(f.stats.effectiveSpeed);
+    for (const s of f.between ?? []) this.history.push(s.t, s.state);
     this.history.push(f.t, f.curr, f.stats.finished);
 
     const store = useSimStore.getState();

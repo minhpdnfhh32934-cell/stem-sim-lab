@@ -364,6 +364,37 @@ describe('StageCanvas while the run is paused (#402)', () => {
     expect(seen).toEqual(own);
   });
 
+  it('a stage of another size: the picture is fitted to it, never over a view the learner chose', () => {
+    const size = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');
+    const resizeTo = (width: number, height: number) => {
+      size.mockReturnValue(new DOMRect(0, 0, width, height));
+      act(() => {
+        for (const cb of resized) cb();
+      });
+      frames(5);
+      return { ...seen };
+    };
+    let seen = { scale: 0, cx: 0, cy: 0 };
+    const scene: PhysicsScene = {
+      ...(useSimStore.getState().scene as PhysicsScene),
+      draw: ({ cam }) => {
+        seen = { scale: cam.scale, cx: cam.cx, cy: cam.cy };
+      },
+    };
+    size.mockReturnValue(new DOMRect(0, 0, 600, 300));
+    rerender(<StageCanvas scene={scene} />);
+    const small = resizeTo(600, 300);
+    const large = resizeTo(1200, 700);
+    expect(large.scale).toBeGreaterThan(small.scale * 1.5);
+    expect(resizeTo(600, 300)).toEqual(small);
+    act(() => {
+      fireEvent.wheel(canvas, { deltaY: -120, clientX: 200, clientY: 100 });
+    });
+    frames(5);
+    const own = { ...seen };
+    expect(resizeTo(1200, 700)).toEqual(own);
+  });
+
   it('leaving a measuring tool (its line goes)', () => {
     act(() => {
       useWorkspaceStore.setState({ activeTool: 'ruler' });

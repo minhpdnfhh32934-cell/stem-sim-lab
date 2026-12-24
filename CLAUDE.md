@@ -919,7 +919,11 @@ Progress log: `docs/PROGRESS.md`.
   cited; the screen colour is a CSS named colour chosen by name, an illustration), `store.ts` (`setTitration` validates;
   V_b is clamped to 2·V_eq only when set, views read `addedVolume`), `card.ts`, `TitrationViews.tsx` (Basic: concentrations and volumes
   only). Weak acids/buffers: not yet. Unplaced in the KNTT bar (DATA_REVIEW TIT-5).
-- Shared UI: `src/ui/charts/XYChart.tsx` (uPlot), `src/ui/canvas/useCanvas.ts`.
+- Shared UI: `src/ui/charts/XYChart.tsx` (uPlot), `src/ui/canvas/useCanvas.ts`. At rest a chart's
+  legend writes the series' own formula (`XYSeries.at`) at the marked x, else the nearest sample;
+  never a value interpolated between two samples (it was up to 5.6 % off). A late frame hands over the
+  states it passed (`Frame.between`), so a graph never cuts straight across them. The 3D / 2D switch
+  (`.view-switch`) is styled in `sim.css`: `bio.css` is there only after a 3D view has loaded.
 - Biology: `src/biology/{division,central,genetics,ecology,enzyme,transport,cell}` — pure model
   files (`*.ts`, tested) + `*Views.tsx`; `modules.ts` lists the 12 ModuleViews. Small shared controls in
   `src/biology/ui.tsx` (`Range`, `Segmented`) and `fmt.ts` (`useFmt`, `niceStep`). `Range` renders the

@@ -1,7 +1,10 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { useSimStore } from '@/app/sim/simStore';
+import { useWorkspaceStore } from '@/app/workspaceStore';
 import { closeModule, openModule, useModuleStore } from '@/modules/moduleStore';
+import { dcCircuit } from '@/physics/circuit/scenes';
 import { Stage } from './Stage';
 
 beforeEach(() => {
@@ -56,5 +59,19 @@ describe('the stage frame of a module', () => {
       closeModule();
     });
     expect(useModuleStore.getState().requested).toBeNull();
+  });
+});
+
+it('a circuit has no ruler: with the ruler chosen before, the stage says it selects', () => {
+  act(() => {
+    useWorkspaceStore.setState({ activeTool: 'ruler' });
+    useSimStore.setState({ scene: dcCircuit, params: dcCircuit.defaults });
+  });
+  render(<Stage />);
+  expect(screen.queryByRole('button', { name: /^Thước/ })).toBeNull();
+  expect(screen.getByRole('button', { name: /^Chọn/ })).toHaveAttribute('aria-pressed', 'true');
+  act(() => {
+    useWorkspaceStore.setState({ activeTool: 'select' });
+    useSimStore.setState({ scene: null });
   });
 });

@@ -24,10 +24,15 @@ export interface Frame {
   alpha: number;
   prev: Float64Array;
   curr: Float64Array;
+  /** After a late frame: states passed on the way to `curr`, so a graph never cuts across them. */
+  between?: { t: number; state: Float64Array }[];
   stats: FrameStats;
 }
 
 export type RunnerError = { code: 'nonFinite'; t: number } | { code: 'engine'; message: string };
+
+/** Screen time between two states of `between`: what a frame at 60 Hz would have shown. */
+const FRAME_SPACING = 1 / 60;
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
@@ -107,15 +112,22 @@ export class EngineRunner {
     let throttled = false;
     let simulated = 0;
     let alpha = 1;
+    const between: { t: number; state: Float64Array }[] = [];
     const finishedBefore = this.engine.finished?.() ?? false;
 
     if (!paused && !finishedBefore) {
       const adv = this.clock.advance(frameSeconds, speed);
       const wanted = adv.steps + extraSteps;
       alpha = adv.alpha;
+      const spacing = FRAME_SPACING * speed - 1e-12;
+      let kept = this.engine.time();
       for (let i = 0; i < wanted; i++) {
         this.prev.set(this.curr);
         this.prevT = this.engine.time();
+        if (this.prevT - kept >= spacing) {
+          kept = this.prevT;
+          between.push({ t: kept, state: Float64Array.from(this.prev) });
+        }
         try {
           this.engine.step();
         } catch (e) {
@@ -140,6 +152,8 @@ export class EngineRunner {
           break;
         }
       }
+      // The state shown is the next sample: it needs its room too.
+      if (this.engine.time() - kept < spacing) between.pop();
       if (steps > 0) {
         this.lastGood.set(this.curr);
         this.lastGoodT = this.engine.time();
@@ -161,6 +175,7 @@ export class EngineRunner {
       renderTime: this.prevT + renderAlpha * (t - this.prevT),
       prev: Float64Array.from(this.prev),
       curr: Float64Array.from(this.curr),
+      ...(between.length > 0 ? { between } : {}),
       stats: {
         steps,
         // Without throttling no simulated time is lost: the accumulator carries the remainder

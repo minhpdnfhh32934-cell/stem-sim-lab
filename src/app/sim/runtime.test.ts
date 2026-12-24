@@ -180,6 +180,17 @@ describe('pausing', () => {
     expect(next).toBeLessThanOrEqual(t + 1 / 60 + 1e-9);
   });
 
+  it('a late frame leaves no hole in the recorded run (a graph drew a straight line across it)', async () => {
+    await sim.open('interference');
+    play(0.1);
+    sim.tick(0.2);
+    sim.tick(1 / 60);
+    const { times } = sim.history;
+    const gaps = times.slice(1).map((t, i) => t - (times[i] ?? 0));
+    expect(sim.latest?.t).toBeGreaterThan(0.3);
+    expect(Math.max(...gaps)).toBeLessThan(2 / 60 + 1 / 240);
+  });
+
   it('a Step after a pause still advances (it is not taken for a late frame)', async () => {
     await sim.open('interference');
     play(0.2);

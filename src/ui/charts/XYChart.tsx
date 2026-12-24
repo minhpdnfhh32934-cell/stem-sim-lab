@@ -13,6 +13,8 @@ export interface XYSeries {
   label: string;
   /** y values aligned with `x`; null = gap. */
   y: (number | null)[];
+  /** The formula behind `y`: the legend writes its value at the marked x, not the nearest sample. */
+  at?: (x: number) => number;
   /** Draw as points only (e.g. Monte Carlo samples) instead of a line. */
   points?: boolean;
   /** A line with a marker on every value (a few measured values joined, e.g. one per period). */
@@ -78,6 +80,7 @@ export function XYChart(props: XYChartProps) {
   const plotRef = useRef<uPlotType | null>(null);
   const markerRef = useRef<number | null | undefined>(marker);
   const markerYRef = useRef(markerY);
+  const formulas = useRef(series.map((s) => s.at));
 
   const shape = series
     .map(
@@ -98,7 +101,15 @@ export function XYChart(props: XYChartProps) {
       const axisStroke = css('--text-muted');
       const gridStroke = css('--stage-grid-major');
       const nf = {
-        format: (v: number) => formatNumber(locale, v, { maximumSignificantDigits: 4 }),
+        // Four digits, but never a whole number cut short (12 345 cells).
+        format: (v: number) =>
+          formatNumber(
+            locale,
+            v,
+            Math.abs(v) >= 1e4 && Math.abs(v) < 1e6
+              ? { maximumFractionDigits: 0 }
+              : { maximumSignificantDigits: 4 },
+          ),
       };
       const fmt = (v: number | null | undefined, unit?: string) =>
         v === null || v === undefined ? '—' : `${nf.format(v)}${unit ? ` ${unit}` : ''}`;
@@ -155,7 +166,10 @@ export function XYChart(props: XYChartProps) {
         series: [
           {
             label: xLabel,
-            value: (u, v: number | null) => fmt(legendValue(u, v, 0, markerRef.current), xUnit),
+            value: (u, v: number | null) => {
+              const exact = formulas.current.some(Boolean) ? (m: number) => m : undefined;
+              return fmt(legendValue(u, v, markerRef.current, exact), xUnit);
+            },
           },
           ...series.map((s, i) => {
             const stroke = css(SERIES_VARS[(s.color ?? i) % SERIES_VARS.length] ?? '--chart-1');
@@ -174,7 +188,7 @@ export function XYChart(props: XYChartProps) {
                   ? { show: true, size: s.markers ? 7 : 5, fill: stroke }
                   : { show: false },
               value: (u: uPlotType, v: number | null) =>
-                fmt(s.points || bars ? v : legendValue(u, v, i + 1, markerRef.current), yUnit),
+                fmt(legendValue(u, v, markerRef.current, formulas.current[i]), yUnit),
             };
           }),
         ],
@@ -262,6 +276,7 @@ export function XYChart(props: XYChartProps) {
   useEffect(() => {
     markerRef.current = marker;
     markerYRef.current = markerY;
+    formulas.current = series.map((s) => s.at);
     const plot = plotRef.current;
     plot?.setData([x, ...series.map((s) => s.y)] as uPlotType.AlignedData);
     if (plot) restLegend(plot, marker);
