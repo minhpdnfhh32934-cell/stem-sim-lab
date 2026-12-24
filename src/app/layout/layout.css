@@ -572,6 +572,14 @@ body[data-resizing] .splitter {
   background: var(--bg-stage);
   pointer-events: none;
 }
+/* A part that broke (`Boundary`): the message takes its place. */
+.part-failed {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: var(--space-4);
+  text-align: center;
+}
 .stage__empty {
   position: absolute;
   inset: 0;

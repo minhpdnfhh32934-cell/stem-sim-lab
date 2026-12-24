@@ -6,6 +6,8 @@ const en: Messages = {
     tagline: 'Physics · Chemistry · Biology simulations',
     name: 'SimLab',
     loadFailed: 'I could not open this yet. Please try again.',
+    partFailed: 'I could not show this part. The rest of SimLab still works.',
+    retry: 'Try again',
   },
   sim3d: {
     captionSummary: {
@@ -31,13 +33,14 @@ const en: Messages = {
       catchUp:
         'The two robots are 0.95 m long, drawn to scale, in parallel lanes. Positions are read at their fronts; Δx is the distance between the fronts. The arrow before each robot is its velocity.',
       rampWinch:
-        'The 0.4 m crate, the ramp, the deck and the winch are drawn to scale. Both force arrows share one scale, set by the weight of the crate. The column on the right is the work of the pull so far: the lower part is the useful work that lifts the crate, the upper part is spent on friction.',
+        'The 0.4 m crate, the ramp, the deck and the winch are drawn to scale. The force arrows share one scale, set by the weight of the crate. The column on the right is the work of the pull so far: the lower part is the useful work that lifts the crate, the upper part is spent on friction.',
       airTrack:
         'Everything is drawn to scale: the air track is 1.65 m long, each glider 13 cm, its flag 5 cm wide. The lamp on a gate is lit while a flag cuts the beam. The launcher knob at the start only sets the speed of glider 1. The stop at the end holds glider 2. The arrows v₁ and v₂ are the velocities of the gliders, on one scale.',
       result: {
         made: 'Made basket',
         short: 'Missed: short by {distance} cm',
         long: 'Missed: long by {distance} cm',
+        blocked: 'Missed: long, it hit the net, the board or the pole',
       },
       drone:
         'The drone and parcel are illustrations; the drone flies level after release and is drawn above the parcel to keep them visually separate.',

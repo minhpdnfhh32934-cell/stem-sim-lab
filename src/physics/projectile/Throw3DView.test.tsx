@@ -10,10 +10,12 @@ import { useWorkspaceStore } from '@/app/workspaceStore';
 import { usePerfStore } from '@/perf/perfStore';
 import * as projectile3d from './projectile3d';
 import {
+  basketBlocked,
   basketDopriAnalysis,
   basketDragCenterSpeed,
   basketNoDragAnalysis,
   basketNoDragCenterSpeed,
+  basketRun,
 } from './basketPhysics';
 import type { SceneSpec } from '@/biology/view3d/Bio3DView';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
@@ -710,11 +712,16 @@ describe('Throw3DView resolved reduced motion', () => {
       for (const [offset, expectedKind] of [
         [-0.8, 'short'],
         [0, 'made'],
-        [0.8, 'long'],
+        // Over the board and down behind it: the one long shot nothing stops.
+        [null, 'long'],
       ] as const) {
-        const input = { ...launch, v0: centerSpeed + offset };
+        const input =
+          offset === null
+            ? { ...launch, angle: ((drag ? 46 : 44) * Math.PI) / 180, v0: drag ? 10 : 9.8 }
+            : { ...launch, v0: centerSpeed + offset };
         const analysis = drag ? basketDopriAnalysis(input) : basketNoDragAnalysis(input);
         if (!analysis.crossing) throw new Error('expected a downward ring crossing');
+        expect(basketBlocked(input, analysis, drag ? 1 : 0)).toBe(false);
         const crossingTime = analysis.crossing.time;
         expect(analysis.outcome).toBe(
           expectedKind === 'short' ? -1 : expectedKind === 'long' ? 1 : 0,
@@ -748,6 +755,48 @@ describe('Throw3DView resolved reduced motion', () => {
               )} cm`;
         expect(screen.getByTestId('basket-result')).toHaveTextContent(expectedText);
         view.unmount();
+      }
+    },
+  );
+
+  it.each([
+    ['no drag', basketShot, false],
+    ['drag', basketShotDrag, true],
+  ] as const)(
+    'a ball stopped by the board says so when the run ends (%s)',
+    (_label, scene, drag) => {
+      useSettingsStore.setState({ motion: 'reduce', locale: 'vi' });
+      useWorkspaceStore.setState({ simTime: 0, playing: false });
+      placeState.id = 'court';
+      for (const v0 of [8, 8.5]) {
+        const input = { v0, angle: (52 * Math.PI) / 180, h0: 2.1, g: 9.81 };
+        const analysis = drag ? basketDopriAnalysis(input) : basketNoDragAnalysis(input);
+        expect(basketBlocked(input, analysis, drag ? 1 : 0)).toBe(true);
+        const { end } = basketRun(input, drag ? 1 : 0);
+        // The run is over before the ball would be down at rim height.
+        expect(end.t).toBeLessThan(analysis.crossing?.time ?? 0);
+        const renderState = new Float64Array(7);
+        renderState[PS.x] = end.x;
+        renderState[PS.y] = end.y;
+        renderState[PS.landed] = 1;
+        sim.renderState = renderState;
+        useSimStore.setState({
+          scene,
+          params: { ...scene.defaults, ...input },
+          intervened: false,
+          scrubTime: end.t,
+          tick: 0,
+        });
+        const view = render(<Throw3DView />);
+        expect(screen.getByTestId('basket-result')).toHaveTextContent(
+          'Trượt: dài, chạm lưới, bảng hoặc trụ',
+        );
+        view.unmount();
+        const answers = scene.solve({ ...scene.defaults, ...input }, 'vi').answers;
+        for (const id of ['basket_result', 'ring_x', 'ring_offset'])
+          expect(answers.find((a) => a.id === id)?.label.vi).toContain(
+            'nếu không có lưới, bảng và trụ',
+          );
       }
     },
   );

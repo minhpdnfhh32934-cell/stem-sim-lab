@@ -252,11 +252,8 @@ export function buildDogmaScene(m: DogmaModel3D, o: DogmaSceneOptions): DogmaSce
   const SHELL_OPACITY = 0.55;
 
   // ── Free nucleotides coming in (bases from the sequence; the path is illustration) ─────
-  const incoming = kit.instanced(
-    halfGeo,
-    solidOwn(NEUTRAL, { roughness: 0.4, clearcoat: 0.3 }),
-    INCOMING,
-  );
+  const incomingMat = solidOwn(NEUTRAL, { roughness: 0.4, clearcoat: 0.3 });
+  const incoming = kit.instanced(halfGeo, incomingMat, INCOMING);
   incoming.visible = false;
 
   // ── The codon being read: a thin glowing frame (HDR, blooming on High) ──────────────────
@@ -665,6 +662,7 @@ export function buildDogmaScene(m: DogmaModel3D, o: DogmaSceneOptions): DogmaSce
     glow(template.rest.mat, part === 'template');
     glow(mrna.mat, part === 'mrna');
     glow(polyMat, part === 'polymerase');
+    glow(incomingMat, part === 'nucleotide');
     glow(smallMat, part === 'ribosome');
     glow(largeMat, part === 'ribosome');
     for (const s of slots) glow(s.body, part === 'trna');

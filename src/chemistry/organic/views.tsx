@@ -51,6 +51,9 @@ const REFUSAL: Record<Exclude<FormulaResult, { ok: true }>['reason'], LocalizedT
 
 const NO_BAND = L('Bảng 10.2 không ghi', 'Not in Table 10.2');
 
+/** The page in the book of "tr. 73, câu hỏi 3" (its Vietnamese words are for the Vietnamese page). */
+const pageOf = (book: string) => /tr\. (\d+)/.exec(book)?.[1] ?? book;
+
 /** IR wavenumbers drawn from 4000 down to 500 cm⁻¹, as spectra are printed (Hình 10.2). */
 function IrBands({ groupId }: { groupId: string }) {
   const Lz = useLocalized();
@@ -209,7 +212,7 @@ export function OrganicStage() {
             {Lz(
               L(
                 `Các đồng phân có cùng công thức phân tử ${formatFormula(set.formula)} (${set.book}):`,
-                `Isomers sharing the molecular formula ${formatFormula(set.formula)} (${set.book}):`,
+                `Isomers sharing the molecular formula ${formatFormula(set.formula)} (p. ${pageOf(set.book)}):`,
               ),
             )}
           </p>
@@ -323,7 +326,7 @@ export function OrganicPanel() {
                   setOrganic({ problem: p.id });
                 }}
               >
-                {Lz(p.name)} ({p.book})
+                {Lz(p.name)} ({Lz(L(p.book, `p. ${pageOf(p.book)}`))})
               </button>
             ))}
           </div>
@@ -438,7 +441,7 @@ export function OrganicBottom() {
                 <td key={e}>{n(p.percent[e])}</td>
               ))}
               <td>{n(p.M)}</td>
-              <td>{p.book}</td>
+              <td>{pageOf(p.book)}</td>
             </tr>
           ))}
         </tbody>

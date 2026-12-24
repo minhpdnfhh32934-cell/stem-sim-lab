@@ -402,6 +402,16 @@ function FluxPanel() {
         <dt>{Lz(L('Suất điện động cảm ứng e', 'Induced e.m.f. e'))}</dt>
         <dd className="mono induction-panel__emf">{`${sci(locale, e)} V`}</dd>
       </dl>
+      {(B1 < 0 || B2 < 0) && (
+        <p className="small">
+          {Lz(
+            L(
+              'B < 0: vectơ B ngược chiều dương (nét đứt trong hình); góc α tính từ chiều dương đến n.',
+              'B < 0: the vector B points against the positive direction (dashed in the picture); α is counted from the positive direction to n.',
+            ),
+          )}
+        </p>
+      )}
       <p className="small">
         {Lz(
           // Equal up to the rounding of the cosines (α = 60° and 300°).

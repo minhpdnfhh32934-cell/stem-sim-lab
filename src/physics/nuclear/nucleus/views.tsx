@@ -23,7 +23,7 @@ import {
   totals,
   type Particle,
 } from '../nucleusModel';
-import { between, sidesOf, wayOf } from './arrange';
+import { between, dotRadius, sidesOf, wayOf } from './arrange';
 import { L, TITLE, nucleusCard } from './card';
 import { nucleusClock } from './clock';
 import { REACTIONS, TABS, setNucleus, useNucleusStore, type Tab } from './store';
@@ -185,11 +185,9 @@ function ReactionsView() {
   const ref = useCanvas(
     ({ ctx, width, height, css }) => {
       // One scale for the whole reaction: a nucleon keeps its size.
-      const all = ways.flat();
-      const half = Math.max(...all.map((a) => a.half));
-      const R = Math.max(...all.flatMap((a) => a.heaps.map((h) => h.R)));
       const label = 26;
-      const r = Math.min(12, (width / 2 - 16) / half, (height - 2 * label) / (2 * R));
+      const r = dotRadius(ways, width, height, label);
+      if (r === 0) return;
       const cx = width / 2;
       const cy = (height - label) / 2;
       const colors = [css('--chart-1'), css('--chart-4')] as const;

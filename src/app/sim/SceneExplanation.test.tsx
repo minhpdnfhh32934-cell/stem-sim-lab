@@ -109,6 +109,18 @@ describe('SceneExplanation', () => {
     expect(card?.querySelectorAll('.scene-explanation__section')).toHaveLength(0);
   });
 
+  it('a result of a thousand or more keeps its whole number (1304 J, never 1300 J)', async () => {
+    const solve = vi.spyOn(freeFall, 'solve').mockReturnValue({
+      answers: [{ id: 'A', label: { vi: 'Công', en: 'Work' }, value: 1304.26, unit: 'J' }],
+      steps: [],
+    });
+    mount();
+    await finish();
+    await advance(5000);
+    expect(document.querySelector('.scene-explanation__value')?.textContent).toBe('1.304 J');
+    solve.mockRestore();
+  });
+
   it('opens the card with the answers and the reasons, and takes the keyboard along', async () => {
     mount();
     await finish();

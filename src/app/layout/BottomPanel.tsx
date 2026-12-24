@@ -10,6 +10,7 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useModuleStore } from '@/modules/moduleStore';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { ChallengePanel } from '@/learn/ChallengePanel';
+import { Boundary } from '@/ui/Boundary';
 import { EmptyState } from '@/ui/EmptyState';
 import { Tabs } from '@/ui/Tabs';
 import { useScrollCue } from '@/ui/useScrollCue';
@@ -36,7 +37,9 @@ export const BottomPanel = memo(function BottomPanel() {
         </header>
         <div ref={cue} className="panel__scroll scroll-cue">
           {Bottom ? (
-            <Bottom />
+            <Boundary of={mod.id}>
+              <Bottom />
+            </Boundary>
           ) : (
             <EmptyState icon={ChartSpline} compact>
               {t('bottom.moduleEmpty')}

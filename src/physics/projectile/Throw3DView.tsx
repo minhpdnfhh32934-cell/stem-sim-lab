@@ -34,7 +34,12 @@ import {
 } from './camera';
 import { PS } from './engine';
 import { buildThrowScene } from './scene3d';
-import { basketDopriAnalysis, basketNoDragAnalysis, basketRun } from './basketPhysics';
+import {
+  basketBlocked,
+  basketDopriAnalysis,
+  basketNoDragAnalysis,
+  basketRun,
+} from './basketPhysics';
 import {
   drawnThrowBallRadius,
   drawnThrowObjectRadius,
@@ -188,21 +193,23 @@ export default function Throw3DView() {
   const basketResultText =
     !intervened &&
     basketAnalysis !== null &&
-    (basketAnalysis.crossing
-      ? renderTime >= basketAnalysis.crossing.time
-      : (renderState?.[PS.landed] ?? 0) > 0.5)
+    // The run may end on the board, before the ball is down at rim height.
+    ((renderState?.[PS.landed] ?? 0) > 0.5 ||
+      (basketAnalysis.crossing !== null && renderTime >= basketAnalysis.crossing.time))
       ? basketAnalysis.scores
         ? translate('sim3d.placeCaption.result.made')
-        : translate(
-            basketAnalysis.outcome < 0
-              ? 'sim3d.placeCaption.result.short'
-              : 'sim3d.placeCaption.result.long',
-            {
-              distance: formatNumber(locale, Math.abs(basketAnalysis.signedMiss) * 100, {
-                maximumSignificantDigits: 3,
-              }),
-            },
-          )
+        : basketBlocked(inp, basketAnalysis, isBasketDrag ? 1 : 0)
+          ? translate('sim3d.placeCaption.result.blocked')
+          : translate(
+              basketAnalysis.outcome < 0
+                ? 'sim3d.placeCaption.result.short'
+                : 'sim3d.placeCaption.result.long',
+              {
+                distance: formatNumber(locale, Math.abs(basketAnalysis.signedMiss) * 100, {
+                  maximumSignificantDigits: 3,
+                }),
+              },
+            )
       : null;
   const velocityArrow = renderState
     ? Math.hypot(renderState[PS.vx] ?? 0, renderState[PS.vy] ?? 0) > 1e-9

@@ -226,6 +226,19 @@ export function basketRun(input: ProjectileInput, dragScale: 0 | 1): BasketRun {
   return run;
 }
 
+/**
+ * The net, the board or the pole stops the ball before it comes down to rim height: where it would
+ * cross, and by how much it misses, are then those of a flight without them. Such a shot is always a
+ * long one. (A ball stopped on the rim itself ends within rounding of the crossing.)
+ */
+export function basketBlocked(
+  input: ProjectileInput,
+  { crossing }: Pick<BasketAnalysis, 'crossing'>,
+  dragScale: 0 | 1,
+): boolean {
+  return crossing !== null && basketRun(input, dragScale).end.t < crossing.time - 1e-6;
+}
+
 /** The fixed-step RK4 worker engine's downward ring crossing. */
 export function basketRk4Analysis(input: ProjectileInput, dragScale = 1): BasketAnalysis {
   const engine = new BasketDragEngine();

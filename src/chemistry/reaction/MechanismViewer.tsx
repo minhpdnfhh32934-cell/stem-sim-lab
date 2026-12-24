@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
 import { useTierConfig } from '@/perf/perfStore';
+import { writeAtomLabel } from '../atomLabel';
 import { elementBySymbol } from '../data/elements';
 import type { Mechanism, MechanismFrame } from '../data/reactions';
 import { ballEnds, frameBetweenChips } from '../molecule/framing';
@@ -300,7 +301,11 @@ export function MechanismViewer({ mechanism, t, showArrows, labels, ariaLabel }:
           : '';
         // Transition-state fragments are written without charges/radical dots (partial bonds).
         const dot = a.radical && near?.kind !== 'ts' ? '•' : '';
-        el.textContent = `${a.el}${map}${near?.kind === 'ts' ? '' : charge}${dot}`;
+        writeAtomLabel(el, {
+          el: a.el,
+          charge: `${near?.kind === 'ts' ? '' : charge}${dot}`,
+          number: map,
+        });
         el.hidden = !current.labels || (a.el === 'H' && !a.charge && !dot && !named.has(map));
       }
     };

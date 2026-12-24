@@ -77,7 +77,7 @@ function ParamRow({
   const unit = def.unit ?? '1';
   const shown = def.kind === 'number' ? fromSI(valueSI, unit) : valueSI;
   const id = `param-${def.key}`;
-  const unitText = def.unitText ?? unitLabel(unit, locale);
+  const unitText = unitLabel(unit, locale);
   const set = (displayValue: number) => {
     if (!Number.isFinite(displayValue)) return;
     const clamped = Math.min(def.max ?? Infinity, Math.max(def.min ?? -Infinity, displayValue));

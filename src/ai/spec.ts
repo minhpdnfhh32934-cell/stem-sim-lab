@@ -67,7 +67,9 @@ export function allowedUnits(scene: PhysicsScene, key: string): string[] {
   if (def.kind !== 'number') return ['1'];
   if (def.unit === 'deg') return ['deg', 'rad'];
   if (!def.dim) return ['1'];
-  return unitsFor(def.dim, def.unit ? getUnit(def.unit).group : undefined);
+  const units = unitsFor(def.dim, def.unit ? getUnit(def.unit).group : undefined);
+  // A damping is s⁻¹ here; a problem may still write it in Hz, the same number.
+  return def.unit === '1/s' ? [...units, 'Hz'] : units;
 }
 
 export function extractionJsonSchema(scene: PhysicsScene, questionIds: string[]) {

@@ -4,6 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { fromSI } from '@/core/units';
 import { challengesFor } from '@/learn/challenges';
 import { fmtAnswer, fmtQty } from '@/physics/common/tex';
 import { lessonSims } from '@/physics/registry';
@@ -34,10 +35,14 @@ function paramText(
   return fmtQty(locale, value, def.unit ?? '1');
 }
 
-/** Short, deterministic explanation shown after a finite physics run settles. */
-/** The result line rounds as the picture does; the list of answers under "Vì sao?" keeps its digits. */
-const LINE_DIGITS = 3;
+/**
+ * The result line rounds as the picture does; the list of answers under "Vì sao?" keeps its digits.
+ * From 1000 on, three digits would change the number itself (1304 J read 1300 J).
+ */
+const lineDigits = (a: { value: number; unit: string }) =>
+  Math.abs(fromSI(a.value, a.unit)) >= 1000 ? 4 : 3;
 
+/** Short, deterministic explanation shown after a finite physics run settles. */
 export function SceneExplanation({
   scene,
   onCover,
@@ -332,7 +337,7 @@ export function SceneExplanation({
         {shown &&
           (main ? (
             <>
-              <Subscripted text={L(main.label)} />: {fmtAnswer(locale, main, LINE_DIGITS)}
+              <Subscripted text={L(main.label)} />: {fmtAnswer(locale, main, lineDigits(main))}
             </>
           ) : (
             t('solution.resultTitle')
@@ -354,7 +359,7 @@ export function SceneExplanation({
                 <>
                   <Subscripted text={L(main.label)} />:{' '}
                   <span className="mono scene-explanation__value">
-                    {fmtAnswer(locale, main, LINE_DIGITS)}
+                    {fmtAnswer(locale, main, lineDigits(main))}
                   </span>
                 </>
               )}

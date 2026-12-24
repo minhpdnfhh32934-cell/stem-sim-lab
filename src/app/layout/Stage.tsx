@@ -34,6 +34,7 @@ import { useModuleStore } from '@/modules/moduleStore';
 import { GUIDED_TOPICS } from '@/studio/guided/topics';
 import { fmtQty } from '@/physics/common/tex';
 import { lessonSims } from '@/physics/registry';
+import { Boundary } from '@/ui/Boundary';
 import { EmptyState } from '@/ui/EmptyState';
 import { Skeleton } from '@/ui/Skeleton';
 import { IconButton } from '@/ui/IconButton';
@@ -59,7 +60,7 @@ const TOGGLES: { id: Toggle; icon: LucideIcon; basic: boolean }[] = [
 
 /** The scroll areas that fill a module's stage: a fade says when a lesson goes on below. */
 const MODULE_BODIES =
-  '.bio-scroll, .chem-view, .guided-stage, .amine-view, .cx-view, .der-stage__body, .ec-view, .ester-view, .groups-view, .organic-stage__body';
+  '.bio-scroll, .chem-view, .guided-stage, .amine-view, .cx-view, .der-stage__body, .ec-view, .ester-view, .groups-view, .nuclear-reaction, .organic-stage__body';
 
 /**
  * Central simulation area: the canvas of the open scene, the floating tool bar and
@@ -135,7 +136,7 @@ export const Stage = memo(function Stage() {
         className="stage stage--module"
         aria-label={t(lesson ? 'stage.lessonRegion' : 'stage.regionLabel')}
       >
-        {View && <View />}
+        <Boundary of={mod.requested}>{View && <View />}</Boundary>
         {mod.loading && (
           <Skeleton
             label={t(lesson ? 'stage.lessonLoading' : 'stage.loading')}
@@ -155,7 +156,7 @@ export const Stage = memo(function Stage() {
   return (
     <section className="stage" aria-label={t('stage.regionLabel')}>
       {!sim.scene && <div className="stage__grid" aria-hidden="true" />}
-      {sim.scene && <SceneStage scene={sim.scene} />}
+      <Boundary of={sim.scene?.id}>{sim.scene && <SceneStage scene={sim.scene} />}</Boundary>
 
       {/* The canvas tools; a scene shown in 3D has its own controls (#302). */}
       {!in3d && (

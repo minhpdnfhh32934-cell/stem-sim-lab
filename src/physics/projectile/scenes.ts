@@ -24,6 +24,7 @@ import { formatNumber } from '@/app/i18n';
 import { CHECK_FLOOR, compareCheck } from '../tolerance';
 import { PS } from './engine';
 import {
+  basketBlocked,
   basketDopriAnalysis,
   basketDragCenterSpeed,
   basketNoDragCenterSpeedCandidate,
@@ -1081,8 +1082,8 @@ function basketAnalysisCard(p: Params, withDrag: boolean): ScienceCardData {
         `Per FIBA rules, text not checked: rim height ${basketLength('en', BASKET_COURT.ringHeight)} m and inner diameter ${basketLength('en', BASKET_COURT.ringInnerDiameter)} m; the basket centre is ${basketLength('en', BASKET_COURT.basketFromEndLine)} m from the end line and the free-throw line is ${basketLength('en', BASKET_COURT.freeThrowFromEndLine)} m away, so the horizontal distance is ${basketLength('en', BASKET_SHOT_DISTANCE)} m. The release point is directly above the free-throw line.`,
       ),
       L(
-        `Bóng cỡ 7 được giả định có khối lượng ${fmtQty('vi', BASKETBALL.mass, 'kg', 2)} và chu vi ${fmtQty('vi', BASKETBALL.circumference, 'm', 3)}; đường kính được tính bằng chu vi chia π. Tâm bóng phải đi xuống qua cao độ vành trong phạm vi ±(${fmtQty('vi', BASKET_COURT.ringInnerDiameter / 2, 'm', 3)} − bán kính bóng). Độ hụt âm là ngắn, dương là dài và bằng 0 khi ghi điểm. Nếu không có lần cắt xuống, độ hụt là khoảng cách từ điểm rơi (tính như khi không có bảng và trụ) đến tâm vành trừ biên ghi điểm.`,
-        `A size 7 ball is assumed to have mass ${fmtQty('en', BASKETBALL.mass, 'kg', 2)} and circumference ${fmtQty('en', BASKETBALL.circumference, 'm', 3)}; diameter is computed as circumference divided by π. Its centre must cross the rim height downward within ±(${fmtQty('en', BASKET_COURT.ringInnerDiameter / 2, 'm', 3)} − ball radius). Signed miss is negative when short, positive when long, and zero on a score. Without a downward crossing, it is the distance of the landing point (computed as if there were no board or pole) to the rim centre minus the scoring margin.`,
+        `Bóng cỡ 7 được giả định có khối lượng ${fmtQty('vi', BASKETBALL.mass, 'kg', 2)} và chu vi ${fmtQty('vi', BASKETBALL.circumference, 'm', 3)}; đường kính được tính bằng chu vi chia π. Tâm bóng phải đi xuống qua cao độ vành trong phạm vi ±(${fmtQty('vi', BASKET_COURT.ringInnerDiameter / 2, 'm', 3)} − bán kính bóng). Độ hụt âm là ngắn, dương là dài và bằng 0 khi ghi điểm. Nếu không có lần cắt xuống, độ hụt là khoảng cách từ điểm rơi đến tâm vành trừ biên ghi điểm. Lần cắt xuống và điểm rơi được tính như khi không có lưới, bảng và trụ.`,
+        `A size 7 ball is assumed to have mass ${fmtQty('en', BASKETBALL.mass, 'kg', 2)} and circumference ${fmtQty('en', BASKETBALL.circumference, 'm', 3)}; diameter is computed as circumference divided by π. Its centre must cross the rim height downward within ±(${fmtQty('en', BASKET_COURT.ringInnerDiameter / 2, 'm', 3)} − ball radius). Signed miss is negative when short, positive when long, and zero on a score. Without a downward crossing, it is the distance of the landing point to the rim centre minus the scoring margin. The crossing and the landing point are computed as if there were no net, board or pole.`,
       ),
       ...(withDrag
         ? [
@@ -1155,20 +1156,25 @@ function basketSolve(p: Params, locale: Locale, withDrag: boolean): Solution {
   const cleanBasketDistance = (value: number) => (Math.abs(value) < CHECK_FLOOR ? 0 : value);
   const basketRingOffset = (x: number) => cleanBasketDistance(x - BASKET_SHOT_DISTANCE);
   const signedMiss = cleanBasketDistance(analysis.signedMiss);
+  // The picture stops at the board: these numbers are then those of a flight without it.
+  const free = basketBlocked(input, analysis, withDrag ? 1 : 0)
+    ? L(' (nếu không có lưới, bảng và trụ)', ' (without the net, the board and the pole)')
+    : L('', '');
+  const ifFree = (vi: string, en: string) => L(vi + free.vi, en + free.en);
   const answers: Answer[] = [
     {
       id: 'basket_result',
       label: analysis.scores
         ? L('Bóng vào rổ, độ hụt', 'The ball scores; miss distance')
         : signedMiss < 0
-          ? L('Bóng không vào rổ, ngắn', 'The ball falls short by')
-          : L('Bóng không vào rổ, dài', 'The ball goes long by'),
+          ? ifFree('Bóng không vào rổ, ngắn', 'The ball falls short by')
+          : ifFree('Bóng không vào rổ, dài', 'The ball goes long by'),
       value: Math.abs(signedMiss),
       unit: 'cm',
     },
     {
       id: 'basket_miss',
-      label: L('Độ hụt', 'Signed miss'),
+      label: ifFree('Độ hụt', 'Signed miss'),
       value: signedMiss,
       unit: 'cm',
     },
@@ -1192,7 +1198,7 @@ function basketSolve(p: Params, locale: Locale, withDrag: boolean): Solution {
   if (analysis.crossing) {
     answers.push({
       id: 'ring_x',
-      label: L('Hoành độ tâm bóng khi qua cao độ vành', 'Ball-centre x at rim height'),
+      label: ifFree('Hoành độ tâm bóng khi qua cao độ vành', 'Ball-centre x at rim height'),
       value: analysis.crossing.x,
       unit: 'm',
       ...(check.crossing
@@ -1204,7 +1210,7 @@ function basketSolve(p: Params, locale: Locale, withDrag: boolean): Solution {
     });
     answers.push({
       id: 'ring_offset',
-      label: L('Độ lệch ngang so với tâm rổ', 'Horizontal offset from basket centre'),
+      label: ifFree('Độ lệch ngang so với tâm rổ', 'Horizontal offset from basket centre'),
       value: basketRingOffset(analysis.crossing.x),
       unit: 'cm',
     });
@@ -1266,8 +1272,8 @@ function basketSolve(p: Params, locale: Locale, withDrag: boolean): Solution {
             'The ball centre is inside the rim’s scoring width:',
           )
         : L(
-            `Bóng đi ${side.vi} so với vùng ghi điểm; độ hụt có dấu tính từ mép vùng hợp lệ:`,
-            `The ball goes ${side.en} of the scoring window; signed miss is measured from its nearest valid edge:`,
+            `Bóng đi ${side.vi} so với vùng ghi điểm${free.vi}; độ hụt có dấu tính từ mép vùng hợp lệ:`,
+            `The ball goes ${side.en} of the scoring window${free.en}; signed miss is measured from its nearest valid edge:`,
           ),
       tex: analysis.scores
         ? String.raw`|x_{\rm cross} - x_b| = ${q(Math.abs(offset), 'm')} \le ${q(BASKET_RING_SCORING_MARGIN, 'm')}`

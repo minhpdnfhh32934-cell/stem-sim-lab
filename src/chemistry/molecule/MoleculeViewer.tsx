@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
 import { useTierConfig } from '@/perf/perfStore';
+import { writeAtomLabel } from '../atomLabel';
 import { elementBySymbol } from '../data/elements';
 import {
   bondPolarity,
@@ -428,7 +429,12 @@ export function MoleculeViewer(props: Props) {
       el.className = 'mol-viewer__label';
       const delta = signs[i] ? ` δ${signs[i]}` : '';
       const charge = a.charge ? (a.charge > 0 ? '+' : '−') : '';
-      el.textContent = `${a.el}${numbered ? String(i + 1) : ''}${charge}${delta}`;
+      writeAtomLabel(el, {
+        el: a.el,
+        charge,
+        ...(numbered ? { number: i + 1 } : {}),
+        after: delta,
+      });
       el.hidden = !labels || (a.el === 'H' && molecule.atoms.length > 12 && !picked.includes(i));
       labelHost.appendChild(el);
       return el;

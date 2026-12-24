@@ -664,6 +664,15 @@
   font-weight: 600;
   white-space: nowrap;
 }
+.mol-viewer__label sup {
+  line-height: 0;
+}
+/* The atom's number in the text: muted, so it never reads as part of the formula or the charge. */
+.mol-viewer__number {
+  margin-left: 2px;
+  color: var(--text-muted);
+  font-weight: 400;
+}
 .mol-search {
   position: relative;
 }

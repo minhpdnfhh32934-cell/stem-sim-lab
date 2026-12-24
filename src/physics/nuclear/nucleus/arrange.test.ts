@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { totals } from '../nucleusModel';
-import { arrange, between, sidesOf, wayOf, type Dot } from './arrange';
+import { arrange, between, dotRadius, sidesOf, wayOf, type Dot } from './arrange';
 import { nucleusClock } from './clock';
 import { REACTIONS, setNucleus, useNucleusStore } from './store';
 
@@ -18,6 +18,16 @@ describe('the nucleons of a reaction (#495)', () => {
         );
         expect(near, id).toBe(false);
       }
+  });
+
+  it('a stage with no height left gives no radius, never a negative one (it threw in ctx.arc)', () => {
+    for (const id of REACTIONS)
+      for (const height of [0, 30, 52, 53, 100, 400])
+        for (const width of [0, 32, 300, 1200]) {
+          const r = dotRadius(wayOf(id), width, height, 26);
+          expect(r).toBeGreaterThanOrEqual(0);
+          if (height >= 100 && width >= 300) expect(r, id).toBeGreaterThan(0.5);
+        }
   });
 
   it('the same nucleons are there all the way: none appears, disappears or changes kind', () => {

@@ -52,6 +52,23 @@ const heapRadius = (A: number) => (A === 1 ? 1 : 1.15 * Math.sqrt(A) + 0.4);
 /** Between two heaps, in dot radii. */
 const GAP = 5;
 
+/**
+ * A nucleon's radius in pixels: one for the whole way, so that every row of heaps fits the width
+ * and the largest heap stands above a line of names (`label` px, as much again at the top). 0: no
+ * room at all.
+ */
+export function dotRadius(
+  ways: readonly (readonly Arrangement[])[],
+  width: number,
+  height: number,
+  label: number,
+): number {
+  const all = ways.flat();
+  const half = Math.max(...all.map((a) => a.half));
+  const R = Math.max(...all.flatMap((a) => a.heaps.map((h) => h.R)));
+  return Math.max(0, Math.min(12, (width / 2 - 16) / half, (height - 2 * label) / (2 * R)));
+}
+
 /** One side of a reaction as heaps in a row about (0, 0); the unit is a nucleon's radius. */
 export function arrange(side: readonly Particle[], gap = GAP): Arrangement {
   const each = side.flatMap((p) => Array.from({ length: p.count ?? 1 }, () => p));

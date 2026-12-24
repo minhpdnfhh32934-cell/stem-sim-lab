@@ -425,6 +425,10 @@ panels: a module's `Stage` / `Panel` / `Bottom`, the Inspector, the bottom panel
   bench's saved fields (`trayFolded`, `trayWidth`, `notebookWidth`, `notebookTabBySubject`,
   `challengeSeen`) are ignored on load and dropped at the next save; never bump the version (an
   older copy of the app would drop every saved size).
+- **A part that breaks (24/12/2026):** each lesson part (stage, panel, bottom) and the whole shell sit in
+  `src/ui/Boundary.tsx`: an error shows "Mình chưa hiện được phần này…" with "Thử lại" in that part only
+  (before, one drawing error left the window blank) and is still reported, so E2E fails on it. A canvas
+  can be a few pixels high (small window, tall bottom panel, 140 % text): never give `arc` a negative radius.
 - **Overload notices:** slow motion and lower quality show in the `StatusBar`; in presentation mode,
   where the status bar is hidden, `PerfNotes` says them over the stage. Never let the overload
   ladder act silently.

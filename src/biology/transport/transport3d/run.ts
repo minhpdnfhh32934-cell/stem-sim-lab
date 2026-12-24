@@ -13,6 +13,11 @@ import { diffusion3dFor, useTransport3D } from './store';
 /** Seconds a whole time range takes to play. */
 export const PLAY_SECONDS = 12;
 
+/** The moment shown: the clock's time kept inside the span `page` (an input may have shortened it). */
+export function shownMoment(t: number, page: number, span: number): number {
+  return Math.min(Math.max(page * span, t), (page + 1) * span);
+}
+
 export interface TransportRun {
   mode: 'diffusion' | 'osmosis';
   /** The two models of the lesson's inputs (the same objects until an input changes). */
@@ -46,7 +51,7 @@ export function useTransportRun(): TransportRun {
   const span = mode === 'diffusion' ? diffusion.tEnd : osmosis.tEnd;
   const page = useTransport3D((s) => s.page);
   const from = page * span;
-  const x = Math.min(Math.max(from, t), from + span);
+  const x = shownMoment(t, page, span);
   // Osmosis: the span's samples, by DOPRI5 from the last sample of the span before.
   const osmosisKey = JSON.stringify([osmosis.p, osmosis.tEnd]);
   const osmosisRun = useMemo(

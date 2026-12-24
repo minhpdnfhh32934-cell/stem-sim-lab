@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { osmosisData } from '../osmosisData';
-import { osmosisTrajectory } from '../transport';
+import { fickTimeEnd, osmosisTrajectory } from '../transport';
 import { diffusionFrameAt, diffusionModel3d } from './diffusion';
 import { WALK_KNOTS, knotOf } from './diffusionLayout';
 import { advanceOsmosis, osmosisFrameAt, sampleIndex } from './osmosis';
+import { shownMoment } from './run';
 
 const DIFF = { particles: 160, pores: 4, c1: 10, c2: 0, v1: 1, v2: 1, pa: 0.2, run: 0 };
 /** The lesson's osmosis defaults (store.ts) and an arm that runs dry. */
@@ -40,6 +41,16 @@ describe('osmosis 3D: the endless run (#205 C5)', () => {
 });
 
 describe('diffusion 3D: the endless run (#205 C5)', () => {
+  it('an input that shortens the span: stage and chart show the end of it, not a time outside', () => {
+    // t = 6.25 min of 12.5, then P·A five times larger: the span is 2.5 min long.
+    const span = fickTimeEnd(1, 1, 1);
+    expect(span).toBeCloseTo(2.5, 9);
+    expect(shownMoment(6.25, 0, span)).toBe(span);
+    // On the second span, a longer one: its start.
+    expect(shownMoment(13, 1, 13.9)).toBe(13.9);
+    expect(shownMoment(1, 0, span)).toBe(1);
+  });
+
   it('counts after tEnd follow the formula and settle at the equilibrium split', () => {
     const m = diffusionModel3d(DIFF);
     for (const k of [1, 2, 5, 20]) {

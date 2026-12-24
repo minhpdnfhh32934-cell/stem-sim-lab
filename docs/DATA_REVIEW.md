@@ -1017,11 +1017,10 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
   được bằng chiều. App gắn nhãn nhóm cho từng đơn vị (“góc”: rad/s; “chu kì”: Hz, vòng/s, vòng/phút)
   và từ chối mọi phép đổi giữa hai nhóm, nên “2 Hz” ghi vào ô ω bị báo lỗi thay vì thành 2 rad/s
   (đúng ra là 4π rad/s). Ô hệ số cản `c` của con lắc đơn và đáp án γ = b/(2m) của con lắc lò xo là
-  **tốc độ tắt dần** (đơn vị s⁻¹), không phải tần số tuần hoàn, nhưng app ghi “Hz” từ các bản trước;
-  0.8.0 giữ nguyên để không đổi kết quả cũ (chúng nay thuộc nhóm “chu kì”, nên ô `c` về lí thuyết
-  nhận cả vòng/phút). Nguồn của quy ước: BIPM, SI Brochure 9th ed. (2019) — hertz chỉ dùng cho hiện
-  tượng tuần hoàn, tốc độ góc ghi bằng rad/s (giáo viên kiểm số mục). Nhờ giáo viên xem có nên đổi
-  nhãn hai mục này thành “s⁻¹” không. `review_status: "pending"`.
+  **tốc độ tắt dần** (đơn vị s⁻¹), không phải tần số tuần hoàn, nên từ đợt rà soát 24/12/2026 app
+  ghi “s⁻¹” ở mọi nơi (nhóm đơn vị riêng; đề ghi hệ số cản bằng Hz vẫn đọc được, vòng/phút thì không). Nguồn của quy ước: BIPM, SI Brochure 9th ed. (2019) — hertz chỉ dùng cho hiện
+  tượng tuần hoàn, tốc độ góc ghi bằng rad/s (giáo viên kiểm số mục). Nhờ giáo viên xác nhận
+  nhãn “s⁻¹” của hai mục này. `review_status: "pending"`.
 - **SWV-1** Kí hiệu theo app: chiều dài dây L, số bó sóng n, k = 2π/λ là số sóng. SGK có thể viết
   ℓ = kλ/2 (k là số bó); giáo viên xác nhận cách viết của SGK Vật lí 11 bộ Kết nối tri thức Bài 13.
   Công thức v = √(F/μ) (F: lực căng, μ: mật độ dài) lấy từ Halliday ch. 16; giáo viên xác nhận SGK có

@@ -23,7 +23,7 @@ import type { DiffusionFrame, DiffusionModel3D } from './transport3d/diffusion';
 import { diffusionPlan } from './transport3d/diffusionLayout';
 import { diffusionPicture, osmosisPicture, type Fmt } from './transport3d/facts';
 import type { OsmosisFrame, OsmosisModel3D } from './transport3d/osmosis';
-import { advanceTransport, useTransportRun } from './transport3d/run';
+import { advanceTransport, shownMoment, useTransportRun } from './transport3d/run';
 import { useTransport3D } from './transport3d/store';
 import { Transport3DSwitch } from './transport3d/Transport3DSwitch';
 import { TransportPlayer } from './transport3d/TransportPlayer';
@@ -396,14 +396,14 @@ export function DiffusionOsmosisBottom() {
     const at = (t: number) => twoCompartment(st.c1, st.c2, st.v1, st.v2, st.pa, t);
     const c = x.map(at);
     const ceq = (st.c1 * st.v1 + st.c2 * st.v2) / (st.v1 + st.v2);
-    return { x, c1: c.map((v) => v.c1), c2: c.map((v) => v.c2), eq: x.map(() => ceq), at };
+    return { tEnd, x, c1: c.map((v) => v.c1), c2: c.map((v) => v.c2), eq: x.map(() => ceq), at };
   }, [st.c1, st.c2, st.v1, st.v2, st.pa, page]);
   if (st.mode === 'diffusion')
     return (
       <div className="gas-bottom gas-bottom--single">
         <XYChart
           x={fick.x}
-          marker={t}
+          marker={shownMoment(t, page, fick.tEnd)}
           series={[
             { label: 'C₁', y: fick.c1, at: (m) => fick.at(m).c1 },
             { label: 'C₂', y: fick.c2, at: (m) => fick.at(m).c2, color: 3 },
@@ -425,7 +425,7 @@ export function DiffusionOsmosisBottom() {
     <div className="gas-bottom gas-bottom--single">
       <XYChart
         x={traj.t}
-        marker={t}
+        marker={shownMoment(t, page, osm.tEnd)}
         series={[
           { label: 'Δh(t)', y: dh },
           {

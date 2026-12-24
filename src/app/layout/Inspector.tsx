@@ -3,6 +3,7 @@ import { BadgeInfo, MousePointerClick, SlidersHorizontal } from 'lucide-react';
 import { useT } from '@/app/i18n';
 import { CONFIDENCE_LEVELS } from '@/science-card/types';
 import { ConfidenceBadge, ReviewBadge } from '@/ui/Badges';
+import { Boundary } from '@/ui/Boundary';
 import { EmptyState } from '@/ui/EmptyState';
 import { Section } from '@/ui/Section';
 import { useScrollCue } from '@/ui/useScrollCue';
@@ -57,7 +58,9 @@ function InspectorBody() {
       {mod ? (
         <Section title={L(mod.view.title)} keepCase>
           {ModulePanel ? (
-            <ModulePanel />
+            <Boundary of={mod.id}>
+              <ModulePanel />
+            </Boundary>
           ) : (
             <EmptyState icon={SlidersHorizontal} compact>
               {t('inspector.noParams')}

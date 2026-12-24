@@ -8,6 +8,8 @@ const vi = {
     tagline: 'Mô phỏng Vật lý · Hóa học · Sinh học',
     name: 'SimLab',
     loadFailed: 'Mình chưa mở được phần này. Em thử mở lại nhé.',
+    partFailed: 'Mình chưa hiện được phần này. Các phần khác của SimLab vẫn dùng bình thường.',
+    retry: 'Thử lại',
   },
   sim3d: {
     captionSummary: {
@@ -32,13 +34,14 @@ const vi = {
       catchUp:
         'Hai robot dài 0,95 m, vẽ đúng tỉ lệ, chạy trên hai làn song song. Vị trí đo ở đầu xe; Δx là khoảng cách giữa hai đầu xe. Mũi tên trước mỗi xe là vận tốc.',
       rampWinch:
-        'Thùng cao 0,4 m, dốc, sàn và tời được vẽ đúng tỉ lệ. Hai mũi tên lực vẽ cùng một tỉ lệ, so với trọng lượng của thùng. Cột bên phải là công lực kéo đã làm đến lúc này: phần dưới là công có ích để nâng thùng, phần trên là công thắng ma sát.',
+        'Thùng cao 0,4 m, dốc, sàn và tời được vẽ đúng tỉ lệ. Các mũi tên lực vẽ cùng một tỉ lệ, so với trọng lượng của thùng. Cột bên phải là công lực kéo đã làm đến lúc này: phần dưới là công có ích để nâng thùng, phần trên là công thắng ma sát.',
       airTrack:
         'Mọi thứ được vẽ đúng tỉ lệ: đường đệm khí dài 1,65 m, mỗi xe dài 13 cm, tấm chắn rộng 5 cm. Đèn trên cổng sáng khi tấm chắn che tia sáng. Núm phóng ở đầu đường chỉ đặt tốc độ cho xe 1. Chốt ở cuối đường giữ xe 2 lại. Mũi tên v₁, v₂ là vận tốc hai xe, vẽ cùng một tỉ lệ.',
       result: {
         made: 'Vào rổ',
         short: 'Trượt: ngắn {distance} cm',
         long: 'Trượt: dài {distance} cm',
+        blocked: 'Trượt: dài, chạm lưới, bảng hoặc trụ',
       },
       drone:
         'Drone và kiện hàng là hình minh họa; drone bay ngang đều sau khi thả và được vẽ phía trên kiện hàng để hai hình không chồng lấn.',
