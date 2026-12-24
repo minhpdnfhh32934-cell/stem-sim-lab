@@ -1,13 +1,90 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
-import { heatingPlan, stateAt, totalTime } from './model';
-import { BOX_H, BOX_W, R, buildThermalScene } from './scene3d';
+import { drawStats } from '@/ui/three/drawStats';
+import {
+  NEWTON_STAGE_VIEWPORT,
+  NEWTON_VIEW_INSETS,
+  PLACE_BUDGET,
+  placeFrameMetrics,
+  placeLabelOverlaps,
+  testPlace,
+} from '../view3d/placeTesting';
+import { benchAt, emptyContents, fillVessel, ICE, PIECES, solidVolume, submerged } from './heat3d';
+import {
+  heatingPlan,
+  PRESETS,
+  presetDef,
+  stateAt,
+  totalTime,
+  type Preset,
+  type Stage,
+} from './model';
+import { BOX_H, BOX_W, R, buildThermalScene, vesselOf } from './scene3d';
 import { COUNT, phasesAt } from './thermal3d';
 
 // The book's question 2, p. 24: 2 kg of copper from 30 °C, 20 000 W, 50 %.
 const copper = heatingPlan({ preset: 'copper', m: 2, t0: 30, P: 20000, eff: 0.5 });
 const ice = heatingPlan({ preset: 'ice', m: 1, t0: -10, P: 2000, eff: 1 });
+
+const DIR: [number, number, number] = [0.08, 0.3, 1];
+const options = (stages: Stage[], preset: Preset, place = false) => ({
+  stages,
+  preset,
+  place: place ? testPlace('workshop') : null,
+  texts: {
+    t: (p: { t: number }) => `t = ${p.t.toFixed(1)} °C · thể rắn đang nóng lên`,
+    reading: (t: number) => `${t.toFixed(0)} °C`,
+    model: 'Particle picture (enlarged)',
+  },
+});
+
+describe('what stands in the vessel', () => {
+  it('the volumes drawn are the model’s shares; ice floats, a metal lies on the floor', () => {
+    for (const floats of [true, false]) {
+      const r = floats ? 0.0495 : 0.036;
+      const c = emptyContents(r);
+      const whole = solidVolume(r);
+      for (const melted of [0, 1e-6, 0.05, 0.2, 0.4, 0.6, 0.8, 0.95, 0.999, 1]) {
+        fillVessel(c, r, floats, melted, 0);
+        let left = 0;
+        for (const e of c.edges) left += e ** 3;
+        expect(left / whole).toBeCloseTo(1 - melted, 5);
+        const liquid = Math.PI * r * r * c.level - submerged(c, c.level);
+        expect(liquid / whole).toBeCloseTo((floats ? ICE : 1) * melted, 5);
+        for (let i = 0; i < PIECES; i++) {
+          const e = c.edges[i] ?? 0;
+          expect((c.ys[i] ?? 0) - e / 2).toBeGreaterThan(-1e-6);
+          expect(Math.hypot(c.xs[i] ?? 0, c.zs[i] ?? 0) + e / 2).toBeLessThan(r);
+          // Pieces of one layer stay clear of the layer above.
+          const above = c.ys[i + 7];
+          if (above !== undefined && (c.edges[i + 7] ?? 0) > 0)
+            expect(above - (c.ys[i] ?? 0)).toBeGreaterThanOrEqual((e + (c.edges[i + 7] ?? 0)) / 2);
+        }
+      }
+      const full = c.level;
+      fillVessel(c, r, floats, 1, 0.25);
+      expect(c.level).toBeCloseTo(0.75 * full, 9);
+      fillVessel(c, r, floats, 1, 1);
+      expect(c.level).toBe(0);
+    }
+  });
+
+  it('the heater is on from the start to the end; it boils only while the model boils', () => {
+    expect(benchAt(ice, 0)).toMatchObject({ melted: 0, boiled: 0, heating: false });
+    const boil = ice.find((s) => s.kind === 'boil');
+    if (!boil) throw new Error('no boiling');
+    expect(benchAt(ice, boil.start - 1)).toMatchObject({ melted: 1, boiling: false });
+    const mid = benchAt(ice, boil.start + 0.3 * boil.dt);
+    expect(mid).toMatchObject({ melted: 1, boiling: true, heating: true });
+    expect(mid.boiled).toBeCloseTo(0.3, 9);
+    expect(benchAt(ice, totalTime(ice))).toMatchObject({
+      boiled: 1,
+      boiling: false,
+      heating: false,
+    });
+  });
+});
 
 describe('heat and phase 3D binding', () => {
   it('solid while heating, the model’s share melted while melting', () => {
@@ -44,7 +121,7 @@ describe('heat and phase 3D scene', () => {
   it('the solid visibly jiggles harder as it warms; every particle stays in the container', () => {
     const { kit } = testKit();
     for (const stages of [copper, ice]) {
-      const scene = buildThermalScene(kit, { stages, texts: { t: () => '' } });
+      const scene = buildThermalScene(kit, options(stages, stages === ice ? 'ice' : 'copper'));
       const parts = kit.scene.getObjectByName('th-parts') as THREE.InstancedMesh;
       parts.name = 'th-done';
       const m = new THREE.Matrix4();
@@ -80,7 +157,7 @@ describe('heat and phase 3D scene', () => {
 
   it('setTime recounts the states from the model; frees all', () => {
     const { kit, track, start } = testKit();
-    const scene = buildThermalScene(kit, { stages: ice, texts: { t: (p) => String(p.t) } });
+    const scene = buildThermalScene(kit, options(ice, 'ice'));
     const boil = ice.find((s) => s.kind === 'boil');
     if (!boil) throw new Error('no boiling');
     scene.setTime?.(boil.start + 0.5 * boil.dt);
@@ -89,5 +166,77 @@ describe('heat and phase 3D scene', () => {
     const parts = kit.scene.getObjectByName('th-parts') as THREE.InstancedMesh;
     expect(parts.count).toBe(COUNT);
     expectAllFreed(kit, track, start);
+  });
+
+  it('every substance, coldest and hottest start: in view, names apart, inside the budget', () => {
+    for (const preset of PRESETS)
+      for (const t0 of presetDef(preset).t0)
+        for (const [m, P, eff] of [
+          [0.001, 1e6, 1],
+          [100, 1, 0.01],
+        ] as const) {
+          const { kit, track, start } = testKit();
+          const stages = heatingPlan({ preset, m, t0, P, eff });
+          const scene = buildThermalScene(kit, options(stages, preset, true));
+          const end = totalTime(stages);
+          const { height, r } = vesselOf(preset);
+          for (const share of [0, 0.02, 0.35, 0.7, 0.98, 1]) {
+            scene.setTime?.(share * end);
+            scene.tick?.(1 / 60);
+            const now = stateAt(stages, share * end);
+            const s = scene.state();
+            expect(s.reading).toBe(`${now.t.toFixed(0)} °C`);
+            expect(s.level).toBeLessThan(0.75 * height);
+            expect(s.level).toBeGreaterThanOrEqual(0);
+            const column = kit.scene.getObjectByName('thermometer-column');
+            expect(column !== undefined).toBe(preset === 'ice' || preset === 'water');
+            kit.scene.traverse((o) => {
+              expect(o.matrixWorld.elements.every(Number.isFinite)).toBe(true);
+            });
+            // Bubbles stay in the liquid, inside the vessel.
+            const bubbles = kit.scene.getObjectByName('bubbles') as THREE.InstancedMesh;
+            expect(bubbles.visible).toBe(s.boiling && s.level > 0.002);
+            if (bubbles.visible) {
+              const m4 = new THREE.Matrix4();
+              const at = new THREE.Vector3();
+              for (let i = 0; i < bubbles.count; i++) {
+                bubbles.getMatrixAt(i, m4);
+                at.setFromMatrixPosition(m4);
+                expect(at.y).toBeLessThanOrEqual(Math.max(0.0075, s.level) + 1e-6);
+                expect(Math.hypot(at.x, at.z)).toBeLessThan(r);
+              }
+            }
+            expect(
+              placeLabelOverlaps(scene, DIR, NEWTON_STAGE_VIEWPORT, NEWTON_VIEW_INSETS),
+            ).toEqual([]);
+          }
+          const view = placeFrameMetrics(
+            scene.bounds,
+            DIR,
+            NEWTON_VIEW_INSETS,
+            NEWTON_STAGE_VIEWPORT,
+          );
+          expect(view.fits).toBe(true);
+          expect(view.subjectHeightShare).toBeGreaterThan(0.5);
+          const cost = drawStats(kit.scene);
+          expect(cost.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
+          expect(cost.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+          expectAllFreed(kit, track, start);
+        }
+  });
+
+  it('the thermometer’s column ends at the temperature the model gives', () => {
+    const { kit } = testKit();
+    const scene = buildThermalScene(kit, options(ice, 'ice'));
+    const column = kit.scene.getObjectByName('thermometer-column') as THREE.Mesh;
+    const heights: [number, number][] = [];
+    for (const share of [0, 0.3, 0.42, 1]) {
+      const tau = share * totalTime(ice);
+      scene.setTime?.(tau);
+      heights.push([stateAt(ice, tau).t, column.scale.y]);
+    }
+    const [[t0, h0] = [0, 0], ...rest] = heights;
+    const [t1, h1] = rest[rest.length - 1] ?? [1, 1];
+    for (const [t, h] of rest) expect((h - h0) / (h1 - h0)).toBeCloseTo((t - t0) / (t1 - t0), 9);
   });
 });
