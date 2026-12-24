@@ -208,6 +208,32 @@ describe('the worked solution shows no rounding noise', () => {
     expect([total?.value, total?.check]).toEqual([0, 0]);
   });
 
+  it.each([
+    ['they stop dead', { e: 0, m1: 0.3, v1: 1, m2: 0.1, v2: -3 }],
+    ['equal masses, the target at rest', { e: 1, m1: 0.1, v1: 0.2, m2: 0.1, v2: 0 }],
+  ])('a body left at rest has exactly v = 0, on a smooth and a rough table: %s', (_n, change) => {
+    for (const mu of [0, 0.1]) {
+      const p = { ...collisions.defaults, mode: 0, mu, ...change };
+      const { steps, answers } = collisions.solve(p, 'vi');
+      expect(steps.map((s) => s.tex).join(' ')).not.toMatch(/10\^\{-[1-9]\d\}/);
+      const at0 = ['v1x_after', ...(mu > 0 ? ['s1_stop', 't1_stop'] : [])];
+      if (change.e === 0)
+        at0.push('v2x_after', 'ke_after', ...(mu > 0 ? ['s2_stop', 't2_stop'] : []));
+      for (const id of at0) {
+        const a = answers.find((x) => x.id === id);
+        expect([id, a?.value, a?.check ?? 0]).toEqual([id, 0, 0]);
+      }
+      // The stage reads the engine's velocities.
+      const e = new CollisionEngine();
+      e.reset({ ...p, tEnd: timeline(collisionInput(p)).tEnd });
+      while (!e.finished()) e.step();
+      const s = new Float64Array(e.stateSize);
+      e.readState(s);
+      expect(s[CS.count]).toBe(1);
+      expect(s[CS.vx1]).toBe(0);
+    }
+  });
+
   it('a real energy loss is still shown', () => {
     const p = { ...collisions.defaults, mode: 0, m1: 2.5, v1: 2, m2: 1.6, v2: -0.6, e: 0.5 };
     const tex = collisions
