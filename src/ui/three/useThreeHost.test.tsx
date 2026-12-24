@@ -264,6 +264,118 @@ describe('useThreeHost', () => {
     view.unmount();
   });
 
+  it('with the chain too, a slider that builds a new scene at every beat is drawn (#481)', async () => {
+    const { factory } = fakeRenderer();
+    const linked = { isReady: () => true };
+    const linking = { ready: false, isReady: () => linking.ready };
+    const programs: object[] = [];
+    let brings: object[] = [linked];
+    const withPrograms: RendererFactory = (options) => {
+      const renderer = factory(options);
+      renderer.info.programs = programs;
+      return renderer;
+    };
+    // The chain asks for all its programs before it answers, a beat later.
+    const { postfx: fx, render: renderFx } = fakePostFx(() => {
+      for (const p of brings) if (!programs.includes(p)) programs.push(p);
+      return Promise.resolve();
+    });
+    const out = outBox();
+    const view = render(<Host factory={withPrograms} out={out} />);
+    const compiled = () =>
+      act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+    const step = () => {
+      out.host!.setScene(new THREE.Scene());
+      flush();
+    };
+    programs.push({ isReady: () => true }); // The direct path's: the chain is loaded after it.
+    (out.host as unknown as { postfx: PostFx | null }).postfx = fx;
+    // The first scene of a fresh chain brings the chain's own programs: it waits for them.
+    step();
+    expect(renderFx).not.toHaveBeenCalled();
+    await compiled();
+    flush();
+    expect(renderFx).toHaveBeenCalledTimes(1);
+    for (let k = 1; k <= 20; k++) {
+      step();
+      expect(renderFx).toHaveBeenCalledTimes(1 + k);
+    }
+    // Drawn on demand still: no beat is asked for once the slider stands.
+    await compiled();
+    expect(frames).toHaveLength(0);
+
+    // A new program, or one that is still linking for a scene before, is waited for as ever.
+    brings = [linked, linking];
+    step();
+    step();
+    expect(renderFx).toHaveBeenCalledTimes(21);
+    linking.ready = true;
+    step();
+    expect(renderFx).toHaveBeenCalledTimes(22);
+    view.unmount();
+  });
+
+  it('a slider step that needs a new program links it once, not again at every step (#481)', () => {
+    const { factory } = fakeRenderer();
+    // Like three.js: a program goes with the last scene that uses it.
+    const program = { ready: false, isReady: () => program.ready };
+    const programs: object[] = [{ isReady: () => true }];
+    const users = new Set<object>();
+    const free = (scene: THREE.Scene) => {
+      users.delete(scene);
+      if (users.size === 0) programs.pop();
+    };
+    let links = 0;
+    const withPrograms: RendererFactory = (options) => {
+      const renderer = factory(options);
+      renderer.info.programs = programs;
+      renderer.compileAsync = vi.fn((scene: THREE.Object3D) => {
+        if (users.size === 0) {
+          links++;
+          program.ready = false;
+          programs.push(program);
+        }
+        users.add(scene);
+        return new Promise<THREE.Object3D>(() => undefined);
+      });
+      return renderer;
+    };
+    const out = outBox();
+    const view = render(<Host factory={withPrograms} out={out} />);
+    const step = () => {
+      const scene = new THREE.Scene();
+      // As every 3D view does: the old scene is taken away first, then the new one is set.
+      out.host!.setScene(null);
+      out.host!.setScene(scene, () => {
+        free(scene);
+      });
+      flush();
+      expect(users.size).toBe(1); // One never drawn is not kept beside its successor.
+    };
+    for (let k = 0; k < 5; k++) step();
+    expect(links).toBe(1);
+    expect(out.host!.frames).toBe(0);
+    program.ready = true;
+    step();
+    expect(out.host!.frames).toBe(1);
+    expect(links).toBe(1);
+    // Taken away before it was drawn, and nothing comes after it: freed with the host.
+    program.ready = false;
+    out.host!.setScene(null);
+    const last = new THREE.Scene();
+    out.host!.setScene(last, () => {
+      free(last);
+    });
+    flush();
+    out.host!.setScene(null);
+    expect(users.has(last)).toBe(true);
+    view.unmount();
+    expect(users.size).toBe(0);
+  });
+
   it('awaits async program compilation before the first draw', async () => {
     const { factory, made } = fakeRenderer();
     const compilation = deferred<undefined>();
