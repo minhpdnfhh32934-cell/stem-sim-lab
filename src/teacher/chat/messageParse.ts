@@ -9,28 +9,44 @@ export type MessageBlock =
 
 const FENCE = '```';
 const TOKEN = '\uE000';
+const BAR = '\uE001';
 
-/** Changes a message everywhere but in its code fences. */
-export function outsideFences(md: string, change: (part: string) => string): string {
-  return md
-    .split(/(```[\s\S]*?```)/g)
-    .map((part, i) => (i % 2 === 1 ? part : change(part)))
-    .join('');
-}
+/**
+ * A formula inside a line, as a pattern: `$…$`, `\(…\)`, or `$$…$$` where it cannot be a block (a
+ * table cell). None runs over a `\(`: "$0.12 per kWh, \(E\) costs $0.72" holds one formula.
+ */
+export const FORMULA = String.raw`\$\$[^$\n]+\$\$|\$(?:(?!\\\()[^$\n])+\$|(?<!\\)\\\((?:(?!\\\()[^\n])+?\\\)`;
+const FORMULAS = new RegExp(FORMULA, 'g');
 
-/** `\(…\)` written as `$…$` (the chat, the board and the voice read formulas between `$`). */
+/** `\(…\)` written as `$…$`, the way the board writes formulas. */
 export function inlineDelimiters(s: string): string {
   return s.replace(/(?<!\\)\\\(([\s\S]+?)\\\)/g, (_m, tex: string) => `$${tex}$`);
 }
 
 /**
- * `\[…\]` written as `$$…$$` outside code fences: the same length, so offsets in the answer stay
- * where they were. The row break of a formula ("\\[4pt]") is not a delimiter.
+ * `\[…\]` written as `$$…$$` outside code: the same length, so offsets in the answer stay where
+ * they were. The row break of a formula ("\\[4pt]") is not a delimiter.
  */
 export function displayDelimiters(md: string): string {
-  return outsideFences(md, (part) =>
-    part.replace(/(?<!\\)\\\[([\s\S]+?)\\\]/g, (_m, tex: string) => `$$${tex}$$`),
-  );
+  return md
+    .split(/(```[\s\S]*?```|`[^`\n]+`)/g)
+    .map((part, i) =>
+      i % 2 === 1
+        ? part
+        : part.replace(/(?<!\\)\\\[([\s\S]+?)\\\]/g, (_m, tex: string) => `$$${tex}$$`),
+    )
+    .join('');
+}
+
+/** The cells of "| a | b |"; a bar inside a formula ("$|x|$") or written "\|" is text. */
+export function tableCells(row: string): string[] {
+  return row
+    .trim()
+    .replace(FORMULAS, (tex) => tex.replaceAll('|', BAR))
+    .replaceAll('\\|', BAR)
+    .replace(/^\||\|$/g, '')
+    .split('|')
+    .map((cell) => cell.replaceAll(BAR, '|').trim());
 }
 
 function extractFences(input: string): { text: string; codes: { lang: string; code: string }[] } {
@@ -84,8 +100,9 @@ export function parseMessage(content: string): MessageBlock[] {
     if (lines.length > 0) blocks.push({ kind: 'md', lines });
   };
   let md: string[] = [];
-  // Display math $$...$$ may span lines: scan the whole text, not line by line.
-  const parts = text.split(/(\$\$[\s\S]*?\$\$)/g);
+  // Display math $$...$$ may span lines: scan the whole text, not line by line. Written as code
+  // ("`$$ x $$`") it is none.
+  const parts = text.split(/(?<!`)(\$\$(?!`)[\s\S]*?\$\$)/g);
   for (const part of parts) {
     if (part.startsWith('$$') && part.endsWith('$$') && part.length >= 5) {
       flushMd(md);

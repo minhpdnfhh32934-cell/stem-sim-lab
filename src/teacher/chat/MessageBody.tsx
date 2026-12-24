@@ -1,40 +1,31 @@
 import { Fragment, type ReactNode } from 'react';
 import { Equation } from '@/science-card/Equation';
-import { displayDelimiters, inlineDelimiters, outsideFences, parseMessage } from './messageParse';
+import { displayDelimiters, FORMULA, parseMessage, tableCells } from './messageParse';
 
-/** Bold around a formula ("**$\Sigma F$ (Tổng hợp lực):**"), formulas included whole. */
-const BOLD_WITH_MATH = /(\*\*[^*\n]*\$[^$\n]+?\$[^*\n]*\*\*)/g;
+/** Code or a formula: its stars and dollar signs mark nothing else. */
+const PIECE = '```[^`\\n]+```|`[^`\\n]+`|' + FORMULA;
+/**
+ * Bold: pieces, italics and spaces at its edges may stand inside, never another `**`. Before a
+ * space the opening mark must start the text: "a ** 2 + b ** 2" is a power. The `(?!…)` leaves one
+ * way to read a piece: with two, each formula after a `**` not closed yet (an answer coming in)
+ * doubles the time.
+ */
+const BOLD =
+  String.raw`(?:\*\*(?=\S)|(?<=^\s*)\*\*)(?=[^*\n]|\*[^*])` +
+  String.raw`(?:${PIECE}|(?!${PIECE}|\*\*)[^\n]|\*(?=\*\*(?!\*)))+?\*\*(?!\*)`;
+const INLINE = new RegExp(`(${PIECE}|${BOLD})`, 'g');
 
 function renderInline(text: string, keyPrefix: string): ReactNode[] {
-  // Bold around a formula first: split by the math below, its ** pair would fall in two pieces
-  // and show as typed (machine B's sweep 19/11/2026, V2).
-  const bold = text.split(BOLD_WITH_MATH);
-  if (bold.length > 1) {
-    return bold.flatMap((part, i): ReactNode[] =>
-      i % 2 === 1
-        ? [
-            <strong key={`${keyPrefix}-bm${i}`}>
-              {renderInline(part.slice(2, -2), `${keyPrefix}-bm${i}`)}
-            </strong>,
-          ]
-        : renderInline(part, `${keyPrefix}-bm${i}`),
-    );
-  }
-  // Inline math first so its $ and * never become emphasis.
-  const out: ReactNode[] = [];
-  const mathSplit = text.split(/(\$[^$\n]+?\$)/g);
-  let mathIndex = 0;
-  for (const chunk of mathSplit) {
-    if (chunk.startsWith('$') && chunk.endsWith('$') && chunk.length >= 3) {
-      out.push(
-        <Equation key={`${keyPrefix}-m${mathIndex++}`} tex={chunk.slice(1, -1)} display={false} />,
-      );
-      continue;
-    }
-    out.push(...renderSpans(chunk, `${keyPrefix}-t${mathIndex}`));
-    mathIndex++;
-  }
-  return out;
+  // One split, left to right: split kind by kind, the marks of one paired across another's.
+  return text.split(INLINE).flatMap((part, i): ReactNode[] => {
+    const key = `${keyPrefix}-${i}`;
+    if (i % 2 === 0) return renderSpans(part, key);
+    if (part.startsWith('**'))
+      return [<strong key={key}>{renderInline(part.slice(2, -2), key)}</strong>];
+    if (part.startsWith('`')) return [<code key={key}>{part.replace(/^`+|`+$/g, '')}</code>];
+    const mark = /^\$(?!\$)/.test(part) ? 1 : 2;
+    return [<Equation key={key} tex={part.slice(mark, -mark)} display={false} />];
+  });
 }
 
 /** "vi.wikipedia.org" for a link, so the learner sees where it would lead. */
@@ -47,57 +38,31 @@ function linkHost(url: string): string {
 }
 
 function renderSpans(text: string, keyPrefix: string): ReactNode[] {
-  // `code` → **bold** → *italic* → [links](http…). React escapes the text itself.
-  const out: ReactNode[] = [];
-  const codeSplit = text.split(/(`[^`]+?`)/g);
-  codeSplit.forEach((chunk, i) => {
-    if (chunk.startsWith('`') && chunk.endsWith('`') && chunk.length >= 3) {
-      out.push(<code key={`${keyPrefix}-c${i}`}>{chunk.slice(1, -1)}</code>);
-      return;
-    }
-    // A single star may stand inside: "**W = 2*3 = 6 J**", "**Nếu *không* làm**".
-    const boldSplit = chunk.split(/(\*\*(?=\S)[^\n]*?\S\*\*(?!\*))/g);
-    boldSplit.forEach((part, j) => {
-      if (part.startsWith('**') && part.endsWith('**') && part.length >= 5) {
-        out.push(
-          <strong key={`${keyPrefix}-b${i}-${j}`}>
-            {renderEmphasis(part.slice(2, -2), `${keyPrefix}-b${i}-${j}`)}
-          </strong>,
-        );
-        return;
-      }
-      const linkSplit = part.split(/(\[[^\]]*?\]\(https?:\/\/[^)\s]+?\))/g);
-      linkSplit.forEach((piece, k) => {
-        const link = /^\[([^\]]*?)\]\((https?:\/\/[^)\s]+?)\)$/.exec(piece);
-        if (link) {
-          // An AI-written link is never clickable (audit SEC-03): text from Wikipedia or an
-          // imported file could make the AI point anywhere. The learner sees where it leads and
-          // can copy it; pages outside the app open only through KnownPageLink's fixed list.
-          const url = link[2] ?? '';
-          out.push(
-            <span key={`${keyPrefix}-l${i}-${j}-${k}`} className="chat-message__link" title={url}>
-              {renderEmphasis(link[1] ?? '', `${keyPrefix}-l${i}-${j}-${k}`)}{' '}
-              <span className="chat-message__url">({linkHost(url)})</span>
-            </span>,
-          );
-        } else {
-          out.push(
-            <Fragment key={`${keyPrefix}-x${i}-${j}-${k}`}>
-              {renderEmphasis(piece, `${keyPrefix}-x${i}-${j}-${k}`)}
-            </Fragment>,
-          );
-        }
-      });
-    });
+  // [links](http…) → *italic*. React escapes the text itself.
+  return text.split(/(\[[^\]]*?\]\(https?:\/\/[^)\s]+?\))/g).map((piece, i) => {
+    const key = `${keyPrefix}-${i}`;
+    const link = /^\[([^\]]*?)\]\((https?:\/\/[^)\s]+?)\)$/.exec(piece);
+    if (!link) return <Fragment key={key}>{renderEmphasis(piece, key)}</Fragment>;
+    // An AI-written link is never clickable (audit SEC-03): text from Wikipedia or an
+    // imported file could make the AI point anywhere. The learner sees where it leads and
+    // can copy it; pages outside the app open only through KnownPageLink's fixed list.
+    const url = link[2] ?? '';
+    return (
+      <span key={key} className="chat-message__link" title={url}>
+        {renderEmphasis(link[1] ?? '', key)}{' '}
+        <span className="chat-message__url">({linkHost(url)})</span>
+      </span>
+    );
   });
-  return out;
 }
 
 /**
  * *italic*, never a multiplication: the opening star may not follow a letter, a digit or a closing
  * bracket nor stand before a space; the closing one may not stand before a letter, a digit or "(".
+ * Before an index ("*v*₀", "½*mv*²") a star is no multiplication sign: there it always closes.
  */
-const ITALIC = /(?<![\p{L}\p{N})\]*])(\*(?=[^\s*])[^*\n]*?(?<=[^\s*])\*)(?![\p{L}\p{N}(*])/gu;
+const ITALIC =
+  /((?<![\p{L}\p{N})\]*])\*(?=[^\s*])[^*\n]*?(?<=[^\s*])\*(?![\p{L}\p{N}(*])|\*(?=[^\s*])[^*\n]*?(?<=[^\s*])\*(?=[⁰¹²³⁴-⁹ⁱⁿ₀-₉ₐ-ₜᵢ-ᵪⱼ]))/gu;
 
 function renderEmphasis(text: string, keyPrefix: string): ReactNode {
   const split = text.split(ITALIC);
@@ -113,18 +78,6 @@ function renderEmphasis(text: string, keyPrefix: string): ReactNode {
 
 /** Under a table's first row: "|---|:--:|". */
 const TABLE_RULE = /^\|[\s:|-]*-[\s:|-]*$/;
-const BAR = '\uE001';
-
-/** The cells of "| a | b |"; a bar inside a formula ("$|x|$") or written "\|" is text. */
-function tableCells(row: string): string[] {
-  return row
-    .trim()
-    .replace(/\$[^$\n]+\$/g, (tex) => tex.replaceAll('|', BAR))
-    .replaceAll('\\|', BAR)
-    .replace(/^\||\|$/g, '')
-    .split('|')
-    .map((cell) => cell.replaceAll(BAR, '|').trim());
-}
 
 function renderTable(rows: string[], key: string): ReactNode {
   const row = (line: string, r: number, Cell: 'th' | 'td') => (
@@ -237,8 +190,7 @@ function renderMdLines(lines: string[], keyPrefix: string): ReactNode[] {
  * formula itself), so a hostile answer cannot inject markup.
  */
 export function MessageBody({ content }: { content: string }) {
-  // Here, not in parseMessage: the board looks its lines up in the answer as it was written.
-  const blocks = parseMessage(outsideFences(displayDelimiters(content), inlineDelimiters));
+  const blocks = parseMessage(displayDelimiters(content));
   return (
     <>
       {blocks.map((block, i) => {
