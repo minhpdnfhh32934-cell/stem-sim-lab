@@ -1692,6 +1692,8 @@ const vi = {
       preview: 'Bản xem trước báo cáo',
       save: 'Lưu báo cáo (.md)',
       restart: 'Học lại từ đầu',
+      restarted: 'Đã bắt đầu lại bài học.',
+      undoRestart: 'Hoàn tác',
       copy: 'Sao chép báo cáo',
       copied: 'Đã sao chép báo cáo.',
       copyFailed: 'Chưa sao chép được. Em chọn chữ trong bản xem trước rồi bấm Ctrl+C nhé.',
@@ -2111,6 +2113,8 @@ const vi = {
         save: 'Lưu bài',
         saving: 'Đang kiểm tra…',
         cancel: 'Hủy',
+        keepWriting: 'Soạn tiếp',
+        confirmDiscard: 'Bỏ phần đang soạn',
         issues: 'Cần sửa trước khi lưu:',
         fields: {
           title: 'Tên bài',

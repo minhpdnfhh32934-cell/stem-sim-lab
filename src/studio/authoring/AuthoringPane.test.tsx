@@ -5,7 +5,7 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import { physicsFreeFall } from '../scenarios/physicsFreeFall';
 import StudioScreen from '../StudioScreen';
 import { useStudioStore } from '../studioStore';
-import { useAuthoringStore } from './authoringStore';
+import { useAuthoringStore, useOpenDraft } from './authoringStore';
 import { asTeacherContent } from './fileFormat';
 
 // jsdom has no WebGL or canvas: the 3D model and uPlot are stubbed as in the studio flow tests.
@@ -18,6 +18,7 @@ beforeEach(() => {
   useSettingsStore.setState({ locale: 'vi', uiMode: 'basic' });
   useStudioStore.setState({ tab: 'authoring', sessions: {}, picked: {} });
   useAuthoringStore.setState({ scenarios: [] });
+  useOpenDraft.setState({ open: null });
 });
 
 function typeIn(group: string, text: string) {
@@ -69,6 +70,41 @@ describe('Soạn bài', () => {
     expect(
       within(picker).getByRole('button', { name: 'Kì giữa ở tế bào thực vật' }),
     ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('a lesson being written is still there after another tab; Hủy asks before losing it', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<StudioScreen />);
+    const start = async () => {
+      await user.click(screen.getByRole('button', { name: 'Tạo bài mới' }));
+      const pick = screen.getByRole('group', { name: 'Chọn môn cho bài mới' });
+      await user.click(within(pick).getByRole('button', { name: 'Sinh học' }));
+    };
+    const title = () =>
+      within(screen.getByRole('group', { name: 'Tên bài' })).getByLabelText('Tiếng Việt');
+    const cancel = () => user.click(screen.getByRole('button', { name: 'Hủy' }));
+
+    // Nothing written: Hủy leaves at once.
+    await start();
+    await cancel();
+    expect(screen.getByText(/Chưa có bài nào/)).toBeVisible();
+
+    await start();
+    typeIn('Tên bài', 'Bài soạn của cô');
+    await user.click(screen.getByRole('tab', { name: 'Vật lý' }));
+    await user.click(screen.getByRole('tab', { name: 'Soạn bài' }));
+    expect(title()).toHaveValue('Bài soạn của cô');
+    // "Về Virtual Lab" closes the whole studio.
+    unmount();
+    render(<StudioScreen />);
+    expect(title()).toHaveValue('Bài soạn của cô');
+
+    await cancel();
+    await user.click(screen.getByRole('button', { name: 'Soạn tiếp' }));
+    expect(title()).toHaveValue('Bài soạn của cô');
+    await cancel();
+    await user.click(screen.getByRole('button', { name: 'Bỏ phần đang soạn' }));
+    expect(screen.getByText(/Chưa có bài nào/)).toBeVisible();
   });
 
   it('previews a physics scenario in the Physics studio; duplicate and delete', async () => {
