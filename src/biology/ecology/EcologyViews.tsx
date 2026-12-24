@@ -1,5 +1,6 @@
 import { Suspense, lazy, useMemo } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { XYChart } from '@/ui/charts/XYChart';
 import { L, usePublishCard } from '../common';
@@ -9,7 +10,7 @@ import { useShow3d } from '../view3d/support';
 import { Bio3DToolbar } from '../view3d/switch';
 import { LogisticChips, LvChips } from './chips';
 import { useLogisticData, useLvData } from './data';
-import { logistic } from './ecology';
+import { exponential, logistic } from './ecology';
 import { useLogistic3D } from './logistic3d/store';
 import { LOGISTIC_CARD, LOGISTIC_CARD_3D } from './logisticCard';
 import { useLv3D } from './lv3d/store';
@@ -31,7 +32,7 @@ export function LogisticStage() {
   usePublishCard(show3d ? LOGISTIC_CARD_3D : LOGISTIC_CARD);
   if (show3d)
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Logistic3DView />
       </Suspense>
     );
@@ -52,10 +53,15 @@ function Logistic2D() {
         <XYChart
           x={d.t}
           series={[
-            { label: Lz(L('Logistic N(t)', 'Logistic N(t)')), y: d.logi },
+            {
+              label: Lz(L('Logistic N(t)', 'Logistic N(t)')),
+              y: d.logi,
+              at: (t) => logistic(st.N0, st.r, st.K, t),
+            },
             {
               label: Lz(L('Hàm mũ N₀eʳᵗ (không giới hạn)', 'Exponential N₀eʳᵗ (unlimited)')),
               y: d.expo,
+              at: (t) => exponential(st.N0, st.r, t),
               dash: true,
               color: 1,
             },
@@ -147,10 +153,11 @@ export function LogisticBottom() {
     const n = 200;
     const top = Math.max(st.K, st.N0) * 1.1;
     const x = Array.from({ length: n + 1 }, (_, i) => (i * top) / n);
-    return { x, y: x.map((N) => st.r * N * (1 - N / st.K)) };
+    const at = (N: number) => st.r * N * (1 - N / st.K);
+    return { x, y: x.map(at), at };
   }, [st.K, st.N0, st.r]);
   const label = Lz(L('dN/dt = rN(1 − N/K)', 'dN/dt = rN(1 − N/K)'));
-  const series = useMemo(() => [{ label, y: data.y }], [label, data.y]);
+  const series = useMemo(() => [{ label, y: data.y, at: data.at }], [label, data]);
   const marker =
     // The 3D habitat's time: an endless run goes on past tEnd (#205 C5).
     shown === null ? st.K / 2 : logistic(st.N0, st.r, st.K, Math.max(0, shown));
@@ -178,7 +185,7 @@ export function LotkaVolterraStage() {
   usePublishCard(show3d ? LV_CARD_3D : LV_CARD);
   if (show3d)
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Lv3DView />
       </Suspense>
     );

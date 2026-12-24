@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import type { LocalizedText } from '@/core/data/dataset';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
 import { useShow3d } from '@/biology/view3d/support';
@@ -211,7 +212,7 @@ export function ChromosomeStage() {
   // Only the structural mutations have a 3D picture; the counts and Down tabs stay 2D.
   if (show3d && tab === 'structure')
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Chromosome3DView
           label={Lz(STRUCTURE_NAME[structure])}
           top={

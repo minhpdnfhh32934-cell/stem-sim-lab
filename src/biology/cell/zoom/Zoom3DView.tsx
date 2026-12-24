@@ -32,6 +32,7 @@ export function Zoom3DView({ tools }: { tools?: ReactNode }) {
         build: (kit: SceneKit) => buildZoomScene(kit, { level, barText: bar, names }),
         buildKey: `${String(level)}|${bar}|${nameKey}`,
         label: Lz(LEVEL_NAME[id]),
+        callouts: names,
         ...(moving ? { view: zoomFrame(level) } : {}),
       }}
       top={<ZoomChips />}

@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { drawStats } from '@/ui/three/drawStats';
-import { expectAllFreed, testKit } from '../../view3d/testing';
+import { boxCovers } from '@/ui/three/labels';
+import { SCREEN_RIGHT } from '../../view3d/sideAnchors';
+import { expectAllFreed, placeCallouts, testKit } from '../../view3d/testing';
 import { RADIUS, RISE, TWIST } from '../../central/dogma3d/bdna';
+import { PART_NAME } from './card';
 import { HELIX_LENGTH_NM, LEVELS, LEVEL_PARTS, levelInfo } from './levels';
 import { buildZoomScene, zoomFrame } from './scene';
 
@@ -16,11 +19,13 @@ const NAMES = Object.fromEntries(
     .map((p) => [p, p]),
 );
 
-/** Length (scene units) of the longest mesh drawn along x: the scale bar (rotated cylinder). */
+/** Length (scene units) of the scale bar: the rod that lies level on the opening screen. */
 function barLength(scene: THREE.Scene): number {
+  const right = new THREE.Vector3(...SCREEN_RIGHT);
   let best = 0;
   scene.traverse((o) => {
-    if (o instanceof THREE.Mesh && Math.abs(o.rotation.z - Math.PI / 2) < 1e-9)
+    if (!(o instanceof THREE.Mesh)) return;
+    if (new THREE.Vector3(0, 1, 0).applyQuaternion(o.quaternion).distanceTo(right) < 1e-9)
       best = Math.max(best, o.scale.y);
   });
   return best;
@@ -40,6 +45,24 @@ describe('cell → DNA zoom scenes', () => {
       expect(Object.keys(sc.frames ?? {})).toEqual(id === 'dna' ? [] : [zoomFrame(i)]);
       expect(sc.bounds.radius).toBeGreaterThan(3);
       expectAllFreed(kit, track, start);
+    },
+  );
+
+  it.each(LEVELS.flatMap((id, i) => (['vi', 'en'] as const).map((l) => [id, l, i] as const)))(
+    '%s (%s): the ruler lies under the picture, the names beside it (findings 544, 545)',
+    (id, locale, i) => {
+      const { kit } = testKit('medium');
+      const names = Object.fromEntries(LEVEL_PARTS[id].map((p) => [p, PART_NAME[p][locale]]));
+      const sc = buildZoomScene(kit, { level: i, barText: 'bar', names });
+      const { placed, avoid } = placeCallouts(sc, names, {
+        insets: { top: 60, right: 0, bottom: 112, left: 0 },
+      });
+      const [picture, bar] = avoid;
+      if (!picture || !bar) throw new Error('nothing to keep clear of');
+      expect(bar.top).toBeGreaterThan(picture.bottom);
+      expect(placed.map((p) => p.id).sort()).toEqual([...LEVEL_PARTS[id]].sort());
+      for (const p of placed) for (const r of avoid) expect(boxCovers(p, p, r), p.id).toBe(false);
+      kit.dispose();
     },
   );
 
@@ -64,9 +87,9 @@ describe('cell → DNA zoom scenes', () => {
     expectAllFreed(kit, track, start);
   });
 
-  it('no names: no labels but the scale bar’s', () => {
+  it('no names: none beside the picture; the scale bar keeps its own', () => {
     const { kit, track, start } = testKit('medium');
-    buildZoomScene(kit, { level: 0, barText: 'bar', names: null });
+    expect(buildZoomScene(kit, { level: 0, barText: 'bar', names: null }).callouts).toBeUndefined();
     // CSS2D labels carry their page element.
     expect(kit.scene.children.filter((o) => 'element' in o)).toHaveLength(1);
     expectAllFreed(kit, track, start);

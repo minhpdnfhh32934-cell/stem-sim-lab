@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, Tags } from 'lucide-react';
 import { lazy, Suspense, useMemo } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { cx } from '@/ui/cx';
 import { IconButton } from '@/ui/IconButton';
@@ -76,7 +77,7 @@ export function VirusStage() {
   usePublishCard(VIRUS_CARD);
   if (show3d)
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Virus3DView tools={<NamesButton />} names={names} label={label} />
       </Suspense>
     );

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
@@ -61,6 +63,25 @@ describe('sex-linked cross 3D', () => {
         if (Math.abs(l.y - o.position.y) < 0.5)
           expect(Math.abs(l.x - o.position.x)).toBeGreaterThan(0.3 + 5 / 34);
     });
+  });
+
+  it('white eyes and allele bands keep their colours in the dark theme (finding 536)', () => {
+    // Names of tokens instead of colours: which ones the scene reads.
+    const css = readFileSync(resolve(__dirname, '../../../app/theme/tokens.css'), 'utf8');
+    const { kit } = testKit();
+    const read: string[] = [];
+    const color = kit.color.bind(kit);
+    kit.color = (name) => {
+      read.push(name);
+      return color(name);
+    };
+    buildSexLinkedScene(kit, { mother: 'Aa', father: 'a', texts });
+    const themed = (name: string) => css.split(`  ${name}:`).length - 1 > 1;
+    expect(themed('--bg-panel')).toBe(true);
+    // Only the chromosomes (their hue stays) and the faint grid follow the theme.
+    expect(new Set(read.filter(themed))).toEqual(
+      new Set(['--chart-4', '--chart-1', '--text-faint'].filter(themed)),
+    );
   });
 
   it('builds every cross and frees everything', () => {

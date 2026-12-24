@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { viewBasis } from '@/ui/three/camera';
 import { mixLinear } from '@/ui/three/color';
 import { TagLayer } from '@/ui/three/tagLayer';
 import { expectDisposes } from '@/ui/three/testing';
 import { muted } from '../../view3d/palette';
 import { VISIBLE_LIQUID_ALPHA, waterLineColor } from '../../view3d/recipes';
 import { osmosisData } from '../osmosisData';
+import { VIEW_DIR } from './camera';
 import { diffusionFrameAt, diffusionModel3d, type DiffusionInputs } from './diffusion';
 import { BOX, waterSplit } from './diffusionLayout';
 import { TANK, WATER_DOTS, WATER_LINE_R, buildDiffusionScene } from './diffusionScene';
@@ -149,6 +151,27 @@ describe('3D diffusion scene', () => {
       if (p) expect(Math.abs(p[0] - xm)).toBeGreaterThan(BOX.mh);
     }
     sc.dispose();
+  });
+
+  it('"Hạt chất tan" ends beside a particle that stands by itself (finding 546)', () => {
+    const { right, up } = viewBasis(VIEW_DIR.diffusion);
+    for (const run of [0, 1, 2]) {
+      const m = diffusionModel3d(inputs({ run }));
+      const sc = buildDiffusionScene(m, opts());
+      sc.setFrame(diffusionFrameAt(m, 0), true);
+      const dot = sc.labelAnchors().find((a) => a.id === 'particle')?.point;
+      if (!dot) throw new Error('no name');
+      const away = Array.from({ length: m.total }, (_, index) => {
+        const p = sc.focusPoint({ kind: 'particle', index }) ?? [0, 0, 0];
+        const d = new THREE.Vector3(...p).sub(new THREE.Vector3(...dot));
+        return Math.hypot(d.dot(new THREE.Vector3(...right)), d.dot(new THREE.Vector3(...up)));
+      }).sort((a, b) => a - b);
+      // Clear of its own particle and of every other one.
+      expect(away[0]).toBeGreaterThan(2 * BOX.r);
+      expect(away[0]).toBeLessThan(4 * BOX.r);
+      expect(away[1]).toBeGreaterThan((away[0] ?? 0) + BOX.r);
+      sc.dispose();
+    }
   });
 
   it('names its parts and puts each side’s count over it', () => {

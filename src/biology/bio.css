@@ -12,6 +12,18 @@
   overflow: auto;
   padding: var(--space-3) var(--space-4) var(--space-4);
 }
+/* The 3D / 2D switch of a page of text and tables: at the right top corner, where the 3D view has
+   it (sim.css does this for the bar over a picture). */
+.shell:not([data-compact]) .bio-scroll > .chem-toolbar:has(> .view-switch) {
+  position: relative;
+  min-height: var(--target);
+  padding-right: calc(2 * var(--target) + var(--space-5));
+}
+.shell:not([data-compact]) .bio-scroll > .chem-toolbar > .view-switch {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
 .bio-caption {
   position: absolute;
   right: var(--space-4);
@@ -587,21 +599,6 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
-}
-/* On the 2D page the switch stands where the 3D view has it, at its size (a phone's one-line bar
-   scrolls: there it stays a chip). */
-.shell:not([data-compact]) .chem-overlay:has(.view-switch) {
-  min-height: var(--target);
-  padding-right: calc(2 * var(--target) + var(--space-5));
-}
-.shell:not([data-compact]) .chem-overlay .view-switch {
-  position: absolute;
-  top: 0;
-  right: 0;
-}
-.view-switch .segmented__item {
-  min-width: var(--target);
-  min-height: var(--target);
 }
 .bio3d .icon-btn--lg {
   width: var(--target);
@@ -1246,7 +1243,9 @@
   padding: var(--space-3) var(--space-4);
 }
 .tr2d > .chem-overlay {
-  position: static;
+  /* In the column's flow, yet the box its 3D / 2D switch is placed in. */
+  position: relative;
+  inset: auto;
 }
 .tr2d__pic {
   position: relative;
@@ -1258,6 +1257,11 @@
 .cell2d .icon-btn--lg {
   width: var(--target);
   height: var(--target);
+}
+/* A name's line ends in an open ring here: a filled dot looks like one more ribosome. */
+.cell3d .three-label__dot {
+  fill: var(--bg-panel);
+  stroke: var(--text-muted);
 }
 .cell-parts .segmented {
   display: flex;

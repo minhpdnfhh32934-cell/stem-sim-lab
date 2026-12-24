@@ -691,7 +691,6 @@ function Mendel3DScene({
         </div>
         <div className="m3d__side" data-inset="corner">
           <div className="m3d__side-row">
-            <Mendel3DSwitch />
             <IconButton
               icon={Tags}
               size="lg"
@@ -711,6 +710,7 @@ function Mendel3DScene({
                 useMendel3D.setState((s) => ({ viewNonce: s.viewNonce + 1 }));
               }}
             />
+            <Mendel3DSwitch />
           </div>
           {!basic && (
             <div className="m3d__side-row">

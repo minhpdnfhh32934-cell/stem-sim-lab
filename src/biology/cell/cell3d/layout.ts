@@ -6,7 +6,7 @@
  * the endoplasmic reticulum touches the nuclear envelope; ribosomes sit on the rough ER (and
  * free in the cytoplasm); no thread of the cytoskeleton runs through another organelle.
  */
-import { clearestSpot } from '../../view3d/sideAnchors';
+import { clearestSpot, screenGap } from '../../view3d/sideAnchors';
 import { partsFor, type CellKind, type PartId } from '../parts';
 
 export type Vec3 = [number, number, number];
@@ -211,13 +211,17 @@ function foldBalls(f: Fold, it: Item, q: number): { at: Vec3; r: number }[] {
   }));
 }
 
-/** n seeded points inside the body, at least `margin` from its outline and away from `avoid`. */
+/**
+ * n seeded points inside the body, at least `margin` from its outline and away from `avoid`, that
+ * `ok` accepts next to the ones already taken.
+ */
 function scatter(
   body: Body,
   n: number,
   margin: number,
   rand: () => number,
   avoid: { at: Vec3; r: number }[] = [],
+  ok: (p: Vec3, taken: readonly Vec3[]) => boolean = () => true,
 ): Vec3[] {
   const out: Vec3[] = [];
   const [hx, hy, hz] = body.half;
@@ -226,6 +230,7 @@ function scatter(
     if (depthInside(body, p) < margin) continue;
     if (avoid.some((a) => Math.hypot(p[0] - a.at[0], p[1] - a.at[1], p[2] - a.at[2]) < a.r))
       continue;
+    if (!ok(p, out)) continue;
     out.push(p);
   }
   return out;
@@ -325,9 +330,29 @@ function eukaryote(
     ),
   );
   const taken = [...keepOut(1.1, 0.7), { at: golgiAt, r: 1.7 }];
-  const mitoAt = scatter(body, 6, 0.9, rand, taken);
+  /** A ball of this size there does not hide the nucleus as the view opens. */
+  const beside = (p: Vec3, size: number) =>
+    screenGap(nucleus, [{ at: p, r: rn + size }], true) >= 0;
+  // A mitochondrion reaches 0.7 from its middle: none runs through another.
+  const mitoAt = scatter(
+    body,
+    6,
+    0.9,
+    rand,
+    taken,
+    (p, others) =>
+      beside(p, 0.7) &&
+      others.every((o) => Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]) >= 1.4),
+  );
   const mito = mitoAt.map((p, i) => item(p, [0.32, 0.32, 0.32], [i, i * 1.7, 0]));
-  const peroxAt = scatter(body, 3, 0.6, rand, [...taken, ...mitoAt.map((at) => ({ at, r: 1 }))]);
+  const peroxAt = scatter(
+    body,
+    3,
+    0.6,
+    rand,
+    [...taken, ...mitoAt.map((at) => ({ at, r: 1 }))],
+    (p) => beside(p, 0.28),
+  );
   // Cytoskeleton: thin rods 2.4 long in the cytoplasm, beside every organelle (illustration).
   const inTheWay = [
     ...keepOut(0.1, 0.1),

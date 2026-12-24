@@ -16,7 +16,7 @@ import {
 } from './layout';
 
 /** Room kept beside the cell for its names (px): the longest one and its line. */
-export function nameRoom(names: Readonly<Partial<Record<PartId, string>>>) {
+export function nameRoom(names: Readonly<Record<string, string>>) {
   const px = 50 + 7.3 * Math.max(...Object.values(names).map((n) => n.length));
   return { left: px, right: px };
 }

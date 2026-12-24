@@ -1,4 +1,5 @@
 import { Suspense, lazy } from 'react';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useNo3dNotice, useNo3dReason } from '../view3d/support';
 import { DogmaPanel, DogmaStage } from './DogmaViews';
 import { Dogma3DSwitch } from './dogma3d/Dogma3DSwitch';
@@ -27,7 +28,7 @@ export function CentralDogmaStage() {
   const notice = useNo3dNotice(view3d, reason);
   if (view3d && !reason) {
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Dogma3DView />
       </Suspense>
     );
@@ -56,7 +57,7 @@ export function MutationStage() {
   const notice = useNo3dNotice(view3d, reason);
   if (view3d && !reason) {
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Mutation3DView />
       </Suspense>
     );

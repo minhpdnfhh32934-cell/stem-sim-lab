@@ -3,6 +3,7 @@ import { lazy, Suspense, useMemo } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { formatFormula } from '@/chemistry/formula';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { cx } from '@/ui/cx';
@@ -79,7 +80,7 @@ export function BiomoleculeStage() {
   usePublishCard(card);
   if (show3d)
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Molecule3DView
           molecule={m}
           tools={m.parts.length > 0 ? <NamesButton on={showNames} /> : undefined}

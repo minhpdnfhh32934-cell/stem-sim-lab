@@ -49,9 +49,10 @@ export function buildSexLinkedScene(
     () => new THREE.CylinderGeometry(R * 1.12, R * 1.12, 0.22, 24),
   );
   const origin = { maternal: kit.color('--chart-4'), paternal: kit.color('--chart-1') };
+  // The caption says "A dark, a light" and the eyes are red or white: the same in both themes.
   const alleleMat = {
-    A: kit.solid(kit.color('--text'), { roughness: 0.5 }),
-    a: kit.solid(kit.color('--bg-panel'), { roughness: 0.5 }),
+    A: kit.solid(kit.color('--place-ink'), { roughness: 0.5 }),
+    a: kit.solid(kit.color('--place-paint-white'), { roughness: 0.5 }),
   };
   // `side`: where the allele's letter goes (outside a pair, never on the other chromosome).
   const draw = (c: Chrom, at: Vec3, side: 1 | -1 = 1) => {
@@ -109,9 +110,9 @@ export function buildSexLinkedScene(
 
   // The four children of the cross.
   const eye = {
-    // A true red (the same in both themes), never the orange of a chromosome from the mother.
+    // A true red, never the orange of a chromosome from the mother.
     red: kit.solid(kit.color('--place-paint'), { roughness: 0.3 }),
-    white: kit.solid(kit.color('--bg-panel'), { roughness: 0.3 }),
+    white: kit.solid(kit.color('--place-paint-white'), { roughness: 0.3 }),
   };
   const all = cells(o.mother, o.father);
   for (const c of all) {

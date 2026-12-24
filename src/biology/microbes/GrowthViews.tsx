@@ -89,6 +89,8 @@ function FormulaView() {
             {
               label: log ? 'log₂N' : Lz(L('Số tế bào N', 'Number of cells N')),
               y: log ? curve.log2n : curve.n,
+              // Whole cells, as the chip over the chart counts them.
+              at: () => (log ? Math.log2(n0) + n : Math.round(nt)),
             },
           ]}
           marker={now}

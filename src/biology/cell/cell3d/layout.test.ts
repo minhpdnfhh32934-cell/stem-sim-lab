@@ -111,6 +111,31 @@ describe.each(['animal', 'plant'] as const)('the %s cell: ER and ribosomes', (ki
     expect(ribosomes.length - onEr.length).toBeGreaterThanOrEqual(30);
   });
 
+  it('no organelle hides the nucleus as the view opens, no mitochondrion runs through another', () => {
+    if (!nucleus) throw new Error('no nucleus');
+    const rn = nucleus.scale[0];
+    for (const p of l.pieces) {
+      // The ER lies on the nucleus; ribosomes and threads are too thin to hide it.
+      if (['nucleus', 'er', 'ribosome', 'cytoskeleton'].includes(p.part)) continue;
+      for (const b of balls(p))
+        expect(
+          screenGap(nucleus.at, [{ at: b.at, r: rn + b.r }], true),
+          `${p.part} at ${String(b.at)}`,
+          // (An edge may touch the rim: the centrosome's does, a little.)
+        ).toBeGreaterThan(-0.1);
+    }
+    const mito = piece(l, 'mitochondrion');
+    if (!mito) throw new Error('no mitochondria');
+    expect(mito.items).toHaveLength(6);
+    const each = mito.items.map((it) => ({ at: it.at, r: extent(mito, it) }));
+    each.forEach((a, i) => {
+      for (const b of each.slice(0, i))
+        expect(Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1], a.at[2] - b.at[2])).toBeGreaterThan(
+          a.r + b.r,
+        );
+    });
+  });
+
   it('threads of the cytoskeleton run beside the organelles, never through one', () => {
     const rods = piece(l, 'cytoskeleton')?.items ?? [];
     expect(rods).toHaveLength(10);

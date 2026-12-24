@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import type { LocalizedText } from '@/core/data/dataset';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
 import { useShow3d } from '@/biology/view3d/support';
@@ -57,7 +58,7 @@ export function SexLinkedStage() {
   );
   if (show3d)
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <SexLinked3DView
           label={`♀ ${genotype(mother, false)} × ♂ ${genotype(father, true)}`}
           top={

@@ -496,7 +496,6 @@ function Transport3DScene({
         </div>
         <div className="m3d__side" data-inset="corner">
           <div className="m3d__side-row">
-            <Transport3DSwitch />
             <IconButton
               icon={Tags}
               size="lg"
@@ -516,6 +515,7 @@ function Transport3DScene({
                 useTransport3D.setState((s) => ({ viewNonce: s.viewNonce + 1 }));
               }}
             />
+            <Transport3DSwitch />
           </div>
         </div>
         {selected && <PartInfo view={view} selected={selected} fmt={fmt} />}

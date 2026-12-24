@@ -667,7 +667,6 @@ export function Meiosis3DView({
         </div>
         <div className="m3d__side" data-inset="corner">
           <div className="m3d__side-row">
-            <Meiosis3DSwitch />
             <IconButton
               icon={Tags}
               size="lg"
@@ -687,6 +686,7 @@ export function Meiosis3DView({
                 useMeiosis3D.setState((s) => ({ viewNonce: s.viewNonce + 1 }));
               }}
             />
+            <Meiosis3DSwitch />
           </div>
           {!basic && (
             <div className="m3d__side-row">

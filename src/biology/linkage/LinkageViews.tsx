@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import type { LocalizedText } from '@/core/data/dataset';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
 import { useShow3d } from '@/biology/view3d/support';
@@ -150,7 +151,7 @@ export function LinkageStage() {
   // Only the testcross has a 3D picture; the counts tab is a table of numbers (stays 2D).
   if (show3d && tab === 'testcross')
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Linkage3DView
           label={`${Lz(TAB_NAME.testcross)}: ${crossText(parent)}`}
           top={

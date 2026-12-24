@@ -3,6 +3,7 @@ import { Suspense, lazy, useMemo } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { XYChart } from '@/ui/charts/XYChart';
 import { cx } from '@/ui/cx';
@@ -66,7 +67,7 @@ export function MendelStage() {
   const notice = useNo3dNotice(view3d, reason);
   if (view3d && !reason) {
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Mendel3DView />
       </Suspense>
     );
@@ -555,7 +556,7 @@ export function DriftStage() {
   usePublishCard(show3d ? DRIFT_CARD_3D : DRIFT_CARD);
   if (show3d)
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Drift3DView />
       </Suspense>
     );

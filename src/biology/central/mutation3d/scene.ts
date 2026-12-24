@@ -135,6 +135,8 @@ export interface MutationScene {
 
 /** Period of one pulse (s). */
 export const PULSE_PERIOD = 1.2;
+/** From this many px between two pairs on, both letters of nearly every pair have room. */
+const BOTH_LETTERS_PX = 28;
 /** How far a plate reaches past the first and last slots drawn. */
 const LANE_EDGE = 1.25;
 /** Thickness of a base along the helix: pulled out with it. */
@@ -629,7 +631,9 @@ export function buildMutationScene(model: MutationModel3D, o: MutationSceneOptio
 
   /**
    * Name anchors at the ends of the parts, so that the labels stand beside the picture: the
-   * normal parts at the left end, the mutated parts at the right end.
+   * normal parts at the left end, the mutated parts at the right end. The chains the other way
+   * round: both start at the same place, and the mutated one may stop far short of the normal
+   * one, whose end its leader then ran into on the way right.
    */
   function labelAnchors(): MutationLabelAnchor[] {
     const out: MutationLabelAnchor[] = [];
@@ -650,7 +654,7 @@ export function buildMutationScene(model: MutationModel3D, o: MutationSceneOptio
           point: [back[0], back[1], back[2]],
         });
       }
-      const k = helix === 'normal' ? p.beadIds[0] : p.beadIds.at(-1);
+      const k = helix === 'normal' ? p.beadIds.at(-1) : p.beadIds[0];
       if (k !== undefined)
         out.push({
           id: helix === 'normal' ? 'normalProtein' : 'mutatedProtein',
@@ -741,7 +745,8 @@ export function buildMutationScene(model: MutationModel3D, o: MutationSceneOptio
           beadPoint(model, helix, k, back);
           // Normal names above their chain, mutated names below theirs: never between the two.
           const dy = helix === 'normal' ? BEAD_R + 0.28 : -BEAD_R - 0.28;
-          layer.add(names[k] ?? '', back[0], back[1] + dy, back[2], 'word', 4);
+          // Three letters take three cells: beads are three pairs (≥ 30 px here) apart.
+          layer.add(names[k] ?? '', back[0], back[1] + dy, back[2], 'word', 3);
         }
       }
       for (const helix of HELICES) {
@@ -758,21 +763,30 @@ export function buildMutationScene(model: MutationModel3D, o: MutationSceneOptio
           );
         }
       }
+      // Close up both letters of a pair, the front one first (the other where it has room). From
+      // further away the coding strand alone, every base: a letter per pair from whichever strand
+      // is in front spells neither strand.
       for (const helix of HELICES) {
         const s = strandOf(model, helix);
         const y0 = LAYOUT.helixY[helix];
-        for (const strand of ['coding', 'template'] as const) {
-          const seq = strand === 'coding' ? s.coding : s.template;
-          for (const i of parts[helix].pairs) {
-            if (!inView(s.slot[i] ?? 0)) continue;
-            pairPose(model, helix, i, strand, back, tip);
-            const mx = (back[0] + tip[0]) / 2;
-            const my = (back[1] + tip[1]) / 2;
-            const mz = (back[2] + tip[2]) / 2;
-            // Only the bases on the camera's side of the helix (the far ones are behind it).
-            if ((my - y0) * (eye.y - my) + mz * (eye.z - mz) < 0) continue;
-            layer.add(seq[i] ?? '', mx, my, mz, 'letter');
+        for (const i of parts[helix].pairs) {
+          if (!inView(s.slot[i] ?? 0)) continue;
+          pairPose(model, helix, i, 'coding', back, tip);
+          pairPose(model, helix, i, 'template', back2, tip2);
+          const x = (back[0] + tip[0]) / 2;
+          const y = (back[1] + tip[1]) / 2;
+          const z = (back[2] + tip[2]) / 2;
+          if (px < BOTH_LETTERS_PX) {
+            layer.add(s.coding[i] ?? '', x, y, z, 'letter');
+            continue;
           }
+          const x2 = (back2[0] + tip2[0]) / 2;
+          const y2 = (back2[1] + tip2[1]) / 2;
+          const z2 = (back2[2] + tip2[2]) / 2;
+          const front = (y - y0) * (eye.y - y) + z * (eye.z - z) >= 0;
+          if (front) layer.add(s.coding[i] ?? '', x, y, z, 'letter');
+          layer.add(s.template[i] ?? '', x2, y2, z2, 'letter');
+          if (!front) layer.add(s.coding[i] ?? '', x, y, z, 'letter');
         }
       }
     }

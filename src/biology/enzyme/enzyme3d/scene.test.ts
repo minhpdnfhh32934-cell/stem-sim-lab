@@ -206,6 +206,25 @@ describe('3D enzyme scene', () => {
     sc.dispose();
   });
 
+  it('"Thể tích phản ứng" points at the drawn glass, not beside its rounded edge (finding 546)', () => {
+    const sc = build(enzymeModel3d(inputs()));
+    const p = sc.labelAnchors().find((a) => a.id === 'volume')?.point;
+    if (!p) throw new Error('no name');
+    sc.scene.updateMatrixWorld();
+    const out = new THREE.Vector3(-1, 0, 1).normalize();
+    const from = new THREE.Vector3(...p).addScaledVector(out, 40);
+    const ray = new THREE.Raycaster(from, out.negate());
+    // (Picking goes through the glass: its own `raycast` is off.)
+    const hits: THREE.Intersection[] = [];
+    sc.scene.traverse((o) => {
+      if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh))
+        THREE.Mesh.prototype.raycast.call(o, ray, hits);
+    });
+    const nearest = Math.min(...hits.map((h) => h.distance));
+    expect(Math.abs(nearest - 40)).toBeLessThan(0.1);
+    sc.dispose();
+  });
+
   it('the quality tier changes only how things are drawn, never a count', () => {
     for (const kind of KINDS) {
       const m = enzymeModel3d(inputs({ kind }));

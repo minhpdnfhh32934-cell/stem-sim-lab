@@ -2,6 +2,7 @@ import { Suspense, lazy, useMemo } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { XYChart } from '@/ui/charts/XYChart';
 import { prefersReducedMotion } from '@/ui/three/availability';
@@ -172,7 +173,7 @@ export function DiffusionOsmosisStage() {
   const notice = useNo3dNotice(view3d, reason);
   if (view3d && !reason)
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Transport3DView />
       </Suspense>
     );
@@ -205,8 +206,8 @@ function DiffusionOsmosis2D({ notice }: { notice: string | undefined }) {
     <div className="bio-view tr2d">
       <div className="chem-overlay">
         <TransportChips />
-        <Transport3DSwitch />
         {notice && <No3dNotice text={notice} />}
+        <Transport3DSwitch />
       </div>
       <div className="tr2d__pic">
         {view.mode === 'diffusion' ? (
@@ -392,9 +393,10 @@ export function DiffusionOsmosisBottom() {
   const fick = useMemo(() => {
     const tEnd = fickTimeEnd(st.v1, st.v2, st.pa);
     const x = Array.from({ length: 201 }, (_, i) => (page + i / 200) * tEnd);
-    const c = x.map((t) => twoCompartment(st.c1, st.c2, st.v1, st.v2, st.pa, t));
+    const at = (t: number) => twoCompartment(st.c1, st.c2, st.v1, st.v2, st.pa, t);
+    const c = x.map(at);
     const ceq = (st.c1 * st.v1 + st.c2 * st.v2) / (st.v1 + st.v2);
-    return { x, c1: c.map((v) => v.c1), c2: c.map((v) => v.c2), eq: x.map(() => ceq) };
+    return { x, c1: c.map((v) => v.c1), c2: c.map((v) => v.c2), eq: x.map(() => ceq), at };
   }, [st.c1, st.c2, st.v1, st.v2, st.pa, page]);
   if (st.mode === 'diffusion')
     return (
@@ -403,8 +405,8 @@ export function DiffusionOsmosisBottom() {
           x={fick.x}
           marker={t}
           series={[
-            { label: 'C₁', y: fick.c1 },
-            { label: 'C₂', y: fick.c2, color: 3 },
+            { label: 'C₁', y: fick.c1, at: (m) => fick.at(m).c1 },
+            { label: 'C₂', y: fick.c2, at: (m) => fick.at(m).c2, color: 3 },
             { label: Lz(L('Cân bằng', 'Equilibrium')), y: fick.eq, dash: true, color: 2 },
           ]}
           xLabel={Lz(L('Thời gian', 'Time'))}

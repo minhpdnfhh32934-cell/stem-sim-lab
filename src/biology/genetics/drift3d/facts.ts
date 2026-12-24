@@ -39,7 +39,7 @@ function genesCallout(model: DriftModel3D, fmt: Fmt): LocalizedText {
 /** The callouts' names; the beads' one follows the drawing scale (`scaleText`). */
 export function calloutTexts(model: DriftModel3D, fmt: Fmt): Record<DriftCallout, LocalizedText> {
   return {
-    island: L('Đảo = 1 quần thể (1 lần chạy)', 'Island = 1 population (1 run)'),
+    island: L('Đảo = 1 quần thể', 'Island = 1 population'),
     band: L('Dải p : q', 'p : q band'),
     genes: genesCallout(model, fmt),
     figure: L('Cá thể', 'Individual'),

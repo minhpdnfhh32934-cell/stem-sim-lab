@@ -7,6 +7,7 @@ import { Tags, ZoomIn, ZoomOut } from 'lucide-react';
 import { Suspense, lazy, useEffect, useMemo, type ReactNode } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { cx } from '@/ui/cx';
 import { IconButton } from '@/ui/IconButton';
@@ -171,7 +172,7 @@ export function CellZoomStage() {
   );
   if (show3d)
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Zoom3DView tools={<NamesButton />} />
       </Suspense>
     );

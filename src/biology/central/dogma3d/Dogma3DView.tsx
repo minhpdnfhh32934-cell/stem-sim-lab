@@ -696,7 +696,6 @@ function Dogma3DScene({
         </div>
         <div className="m3d__side" data-inset="corner">
           <div className="m3d__side-row">
-            <Dogma3DSwitch />
             <IconButton
               icon={Tags}
               size="lg"
@@ -716,6 +715,7 @@ function Dogma3DScene({
                 useDogma3D.setState((s) => ({ viewNonce: s.viewNonce + 1 }));
               }}
             />
+            <Dogma3DSwitch />
           </div>
           <div className="m3d__side-row">
             <Segmented<DogmaCameraMode>
