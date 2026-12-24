@@ -102,6 +102,12 @@ describe('Soạn bài', () => {
     await cancel();
     await user.click(screen.getByRole('button', { name: 'Soạn tiếp' }));
     expect(title()).toHaveValue('Bài soạn của cô');
+    // "Soạn tiếp" stays, also once the text is as it was at the start.
+    await cancel();
+    typeIn('Tên bài', '');
+    await user.click(screen.getByRole('button', { name: 'Soạn tiếp' }));
+    expect(title()).toHaveValue('');
+    typeIn('Tên bài', 'Bài soạn của cô');
     await cancel();
     await user.click(screen.getByRole('button', { name: 'Bỏ phần đang soạn' }));
     expect(screen.getByText(/Chưa có bài nào/)).toBeVisible();

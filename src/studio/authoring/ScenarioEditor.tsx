@@ -175,7 +175,7 @@ export function ScenarioEditor({ initial, draft, onChange: setDraft, onDone }: P
           className="btn btn--ghost"
           onClick={() => {
             // Nothing written yet: leave at once. Else ask, on a second button beside this one.
-            if (JSON.stringify(draft) === JSON.stringify(initial)) onDone(null);
+            if (!confirming && JSON.stringify(draft) === JSON.stringify(initial)) onDone(null);
             else setConfirming(!confirming);
           }}
         >
