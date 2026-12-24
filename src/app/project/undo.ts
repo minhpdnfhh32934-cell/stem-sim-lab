@@ -78,7 +78,8 @@ export class UndoHistory {
   private changed() {
     const now = this.target.read();
     // A lesson that plays moves its own time: only the learner's changes are steps.
-    if (this.applying || clockWrites()) {
+    // Nor is one that lands where undo would go back to: an opening run stopped at its own moment.
+    if (this.applying || clockWrites() || JSON.stringify(now) === JSON.stringify(this.current)) {
       this.current = now;
       return;
     }

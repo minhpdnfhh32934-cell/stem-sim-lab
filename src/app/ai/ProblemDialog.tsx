@@ -478,15 +478,14 @@ function ReviewRow({
             <NumberField
               label={L(def.label)}
               value={fromSI(valueSI, unit)}
-              step={def.step}
+              // No `step`: the arrow keys would pull a number past the slider back into its range.
               min={def.min}
               max={def.max}
               onChange={(v) => {
-                // Only what is typed here, as in the Inspector: a number the problem gives may lie
-                // outside the slider ("cách nhau 120 km") and stays as it is.
-                onChange(
-                  toSI(Math.min(def.max ?? Infinity, Math.max(def.min ?? -Infinity, v)), unit),
-                );
+                // Real problems go past the sliders ("cách nhau 120 km", a 10 g bullet): only a
+                // number no simulation can take (the 0 on the way to "0,5") becomes the smallest.
+                const si = toSI(v, unit);
+                onChange(unusable(def, si) ? toSI(def.min ?? v, unit) : si);
               }}
             />
             <span className="param__unit">{unit === '1' ? '' : unitLabel(unit, locale)}</span>

@@ -1,7 +1,7 @@
 import type { Locale } from '@/app/i18n/types';
 import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
-import { L, gravityParam } from '../common/scene-helpers';
+import { L, gravityParam, slantErrors } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { SYM, both, plain, sym } from '../common/symbols';
 import { fmtQty, texNum, texQty } from '../common/tex';
@@ -362,6 +362,8 @@ export const workPower: PhysicsScene = {
     return { ...p, muS: q.muS, muK: q.muK, s0: 0, v0: 0, tEnd: climbs(q) ? climb(q).t : 2 };
   },
   validate: (p) => {
+    const slope = slantErrors(workPower.params, p, 'theta');
+    if (slope.length > 0) return slope;
     const q = pullInput(p);
     if (forces(q).N <= 0)
       return [
