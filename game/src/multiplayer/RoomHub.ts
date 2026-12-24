@@ -1,5 +1,6 @@
 import {
   ClientMessageSchema,
+  MAX_LOCKS_PER_MEMBER,
   MAX_PLAYERS,
   MAX_ROOMS,
   MESSAGE_MAX_CHARS,
@@ -217,6 +218,13 @@ export class RoomHub {
     if (holder !== undefined) {
       member.client.send({ t: 'refused', reason: 'taken', stationId });
       member.client.send({ t: 'locks', locks: Object.fromEntries(room.locks) });
+      return false;
+    }
+    // No honest player holds so many: made-up ids would grow the table every player is sent.
+    let held = 0;
+    for (const owner of room.locks.values()) if (owner === member.id) held++;
+    if (held >= MAX_LOCKS_PER_MEMBER) {
+      member.client.send({ t: 'refused', reason: 'taken', stationId });
       return false;
     }
     room.locks.set(stationId, member.id);

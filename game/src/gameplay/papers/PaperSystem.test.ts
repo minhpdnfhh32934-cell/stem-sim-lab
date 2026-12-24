@@ -36,6 +36,39 @@ function takeIt(game: Game) {
   for (let i = 0; i < 60 * 4 && !game.npcs.say; i++) game.update(1 / 60);
 }
 
+/** A test of three questions asked for and taken, its first question answered, handed in. */
+async function handedIn(game: Game) {
+  talkTo(game);
+  game.npcs.advance();
+  game.npcs.pick('give-test');
+  await game.loadQuestions();
+  game.papers.request('teacher', {
+    experiments: ['pendulum'],
+    count: 3,
+    types: ['choice'],
+    levels: [...ALL_LEVELS],
+  });
+  game.npcs.advance();
+  frames(game, WRITE_S + 8);
+  takeIt(game);
+  game.npcs.advance();
+  game.papers.answer('paper-1', 0, 0);
+  game.interaction.perform(game.npcs.targetOf('teacher')!, 'hand-in');
+  frames(game, 2); // in his hand, on his way to mark it
+  expect(game.inventory.holds('paper-1')).toBe(false);
+}
+
+/** Back in the hub from a lab, played until he holds a paper out (at most 90 s). */
+async function backToHim(game: Game) {
+  game.npcs.close();
+  await game.scenes.load('simlab-hub');
+  const view = game.npcs.view('teacher')!;
+  for (let i = 0; i < 60 * 90 && view.paper !== 'hand'; i++) game.update(1 / 60);
+  await game.loadQuestions();
+  expect(view.paper).toBe('hand');
+  expect(game.interaction.primaryAction(heldOut(game))?.id).toBe('take-paper');
+}
+
 describe('the hub teacher’s tests (PaperSystem, Phase Y-5)', () => {
   it('writes one on a paper at his desk, holds it out, marks it in red, gives it back', async () => {
     const { game, logs } = await inHub();
@@ -244,5 +277,89 @@ describe('the hub teacher’s tests (PaperSystem, Phase Y-5)', () => {
     expect(view.paper).toBe('hand');
     expect(again.state.progression.papers[0]?.marked).not.toBeNull();
     expect(again.interaction.primaryAction(heldOut(again))?.id).toBe('take-paper');
+  }, 60_000);
+
+  it('called to a lab while he marks, or while he holds it out: he holds it out again after', async () => {
+    const { game } = await inHub();
+    await handedIn(game);
+    for (const stage of ['marking', 'held out']) {
+      if (stage === 'held out') frames(game, 2);
+      await game.scenes.load('physics-lab');
+      placePlayer(game, [-2, 0, -3.5], Math.PI, 0);
+      expect(game.interaction.perform('phys-kinematics/call-teacher', 'call-teacher')).toBe(true);
+      frames(game, 40);
+      await backToHim(game);
+      expect(game.state.progression.papers[0]?.marked, stage).not.toBeNull();
+    }
+    takeIt(game);
+    expect(game.inventory.holds('paper-1')).toBe(true);
+    expect(game.state.progression.scores).toHaveLength(1);
+  }, 120_000);
+
+  it('a demonstration asked for while he marks, or while he writes, does not lose the test', async () => {
+    const { game } = await inHub();
+    await handedIn(game);
+    await game.scenes.load('physics-lab');
+    expect(game.demo.start('free-fall')).toBeNull();
+    frames(game, 2);
+    game.demo.cancel();
+    await backToHim(game);
+    expect(game.state.progression.papers[0]?.marked).not.toBeNull();
+    takeIt(game);
+    game.npcs.advance();
+
+    // A new one, dropped while he writes it: held out as a new test, not a marked one.
+    talkTo(game);
+    game.npcs.advance();
+    game.npcs.pick('give-test');
+    game.papers.request('teacher', {
+      experiments: ['pendulum'],
+      count: 3,
+      types: ['choice'],
+      levels: [...ALL_LEVELS],
+    });
+    game.npcs.advance();
+    frames(game, 2);
+    await game.scenes.load('physics-lab');
+    expect(game.demo.start('free-fall')).toBeNull();
+    frames(game, 2);
+    game.demo.cancel();
+    await backToHim(game);
+    expect(game.interaction.primaryAction(heldOut(game))?.label).toBe('Take the test');
+    takeIt(game);
+    expect(game.state.progression.papers.map((p) => [p.id, p.marked === null])).toEqual([
+      ['paper-1', false],
+      ['paper-2', true],
+    ]);
+  }, 120_000);
+
+  it('another playthrough never gets the paper he held for the last one', async () => {
+    const { game } = await inHub();
+    await handedIn(game);
+    frames(game, MARK_S + 10);
+    expect(game.npcs.view('teacher')!.paper).toBe('hand');
+    expect((await game.backToMenu()).ok).toBe(true);
+    game.useSlot('solo-2');
+    await game.newGame('researcher-male');
+    await game.scenes.load('simlab-hub');
+    frames(game, 5);
+    expect(game.npcs.mode('teacher')).toBe('day');
+    expect(game.npcs.view('teacher')!.paper).toBe('none');
+    expect(game.interaction.primaryAction(heldOut(game))).toBeNull();
+    expect(game.state.progression.papers).toEqual([]);
+    expect(game.state.progression.scores).toEqual([]);
+  }, 60_000);
+
+  it('Continue from the menu gives the same paper back once, marked once', async () => {
+    const { game } = await inHub();
+    await handedIn(game);
+    expect((await game.backToMenu()).ok).toBe(true);
+    expect((await game.continueGame()).ok).toBe(true);
+    await game.loadQuestions();
+    frames(game, 10);
+    takeIt(game);
+    expect(game.inventory.holds('paper-1')).toBe(true);
+    expect(game.state.progression.papers).toHaveLength(1);
+    expect(game.state.progression.scores).toHaveLength(1);
   }, 60_000);
 });

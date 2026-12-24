@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import characters from '../content/characters.json';
 import { CharacterDefinitionSchema } from '../gameplay/character';
-import { MAX_PLAYERS, MESSAGE_MAX_CHARS, MESSAGES_PER_S, type ServerMessage } from './protocol';
+import {
+  MAX_LOCKS_PER_MEMBER,
+  MAX_PLAYERS,
+  MESSAGE_MAX_CHARS,
+  MESSAGES_PER_S,
+  type ServerMessage,
+} from './protocol';
 import { SAVE_VERSION } from '../persistence/saveData';
 import { RoomHub, type RoomClient } from './RoomHub';
 
@@ -112,6 +118,30 @@ describe('RoomHub (LAN rooms, Phase M)', () => {
     expect(b.last('gone')?.id).toBe(aId);
     expect(b.last('locks')?.locks).toEqual({});
     expect(b.last('rooms')?.rooms[0]?.host).toBe('B'); // whoever is left hosts it
+  });
+
+  it('refuses a player more stations than the game has, and tells the others nothing', () => {
+    const { hub, connect, tick } = setup();
+    const [a, b] = [connect(), connect()];
+    hub.receive(a, { t: 'create', room: 'R', player: 'A', character });
+    const id = a.last('joined')!.room.id;
+    hub.receive(b, { t: 'join', roomId: id, player: 'B', character });
+    for (let i = 0; i < MAX_LOCKS_PER_MEMBER; i++) {
+      if (i % 50 === 0) tick(); // under the rate limit
+      hub.receive(b, { t: 'claim', stationId: `lab/made-up-${i}` });
+    }
+    expect(Object.keys(a.last('locks')!.locks)).toHaveLength(MAX_LOCKS_PER_MEMBER);
+    tick();
+    a.got.length = 0;
+    hub.receive(b, { t: 'claim', stationId: 'lab/one-more' });
+    const command = { stationId: 'lab/one-more', command: 'run' as const };
+    hub.receive(b, { t: 'command', command });
+    expect(a.got).toEqual([]);
+    expect(b.last('refused')).toEqual({ t: 'refused', reason: 'taken', stationId: 'lab/one-more' });
+    // What they hold stays theirs, and one let go makes room for another.
+    hub.receive(b, { t: 'release', stationId: 'lab/made-up-0' });
+    hub.receive(b, { t: 'command', command });
+    expect(a.last('command')?.command).toEqual(command);
   });
 
   it('drops what a closed connection sent: no ghost in the list or in a room', () => {
