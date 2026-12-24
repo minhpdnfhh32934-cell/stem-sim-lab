@@ -1360,8 +1360,9 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
   mRNA bình thường ở cùng chỗ. Thay một nucleotide hoặc thêm, mất trọn bộ ba: các bộ ba phía sau không tô; dịch khung: tô mọi bộ ba từ chỗ
   đổi trở đi (pending).
 - **AUD2-B2 · Đột biến gene, thêm hoặc mất trọn bộ ba** (`central/mutation3d/facts.ts`): thêm một câu khi có hệ quả với bộ ba kết thúc:
-  “Đột biến này còn tạo ra bộ ba kết thúc sớm: chuỗi polypeptide bị ngắn lại.” hoặc “Đột biến này còn làm mất bộ ba kết thúc ban đầu:
-  dịch mã không còn dừng ở chỗ cũ.” (pending).
+  “Đột biến này còn tạo ra bộ ba kết thúc sớm: chuỗi polypeptide bị ngắn lại.” (chỉ khi chuỗi thật sự ngắn hơn) hoặc “Đột biến này còn
+  làm mất bộ ba kết thúc ban đầu: dịch mã không còn dừng ở chỗ cũ.”. Khi các amino acid vẫn như cũ thì ghi “Thêm hoặc mất trọn bộ ba,
+  khung đọc giữ nguyên. Protein không đổi.”; câu cuối bỏ đi khi mRNA không còn bộ ba kết thúc (pending).
 - **AUD2-B3 · Liên kết gene, câu 2 tr. 59 với số con tự nhập** (`linkage/model.ts`, `LinkageViews.tsx`), xét theo thứ tự: dưới 10 con
   thì ghi “chưa đủ để kết luận”; hai kiểu hình khác nhau ở cả hai tính trạng (1 với 2, 3 với 4) có số con lệch quá mức ngẫu nhiên (χ²,
   α = 0,01) thì ghi “không khớp phép lai phân tích”; tổng của hai cặp khác nhau rõ rệt (χ² một bậc tự do, α = 0,05) thì cặp ít hơn là
