@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { LocalizedText } from '@/core/data/dataset';
 import { NEUTRAL, type SceneKit, type Vec3 } from '@/biology/view3d/kit';
 import { Built, bevelledBox } from '../magnetic/bench';
+import { withRim } from '@/ui/three/materials';
 import { canvasOf, printed } from '../view3d/props';
 import { bandsOf, type BandId } from './model';
 
@@ -23,9 +24,12 @@ export const SOURCE_NAMES: Record<BandId, LocalizedText> = {
   gamma: L('Ví dụ nguồn phát: chất phóng xạ', 'Example source: a radioactive material'),
 };
 
-const FIRST: readonly BandId[] = ['microwave', 'radio', 'ir', 'visible', 'uv', 'xray', 'gamma'];
+const FIRST: readonly BandId[] = ['microwave', 'radio', 'ir', 'visible', 'xray', 'uv', 'gamma'];
 
-/** The band whose source stands beside the wave: microwaves before radio, X-rays before gamma. */
+/**
+ * The band whose source stands beside the wave. Where bands overlap: microwaves before radio, X-rays
+ * before gamma and before ultraviolet (no mercury lamp sends 1–3 nm).
+ */
 export function sourceBand(lambda: number): BandId | null {
   const on = bandsOf(lambda).map((b) => b.id);
   return FIRST.find((id) => on.includes(id)) ?? null;
@@ -54,8 +58,7 @@ function materials(kit: SceneKit) {
 }
 
 /** A part that shines by itself. Without a halo: bloom would wash out the light stage around it. */
-function shining(kit: SceneKit, token: string, strength = 1): THREE.MeshStandardMaterial {
-  const color = kit.color(token);
+function shining(kit: SceneKit, color: string, strength = 1): THREE.MeshStandardMaterial {
   return kit.own(
     new THREE.MeshStandardMaterial({
       color,
@@ -156,7 +159,45 @@ function lamp(k: Kind, token: string, strength: number): void {
   shade.castShadow = true;
   b.rod(mat.dark, 0.13, 0.32, [-0.4, 0, 0], [0, 0, Math.PI / 2], 0.13, 28);
   b.rod(mat.brass, 0.095, 0.12, [-0.2, 0, 0], [0, 0, Math.PI / 2], 0.095, 24);
-  const bulb = kit.mesh(kit.sphere(), shining(kit, token, strength), group);
+  // Its light on the inside of the reflector, fading towards the rim.
+  const lit = new THREE.LatheGeometry(profile, 44);
+  const at = lit.getAttribute('position');
+  const tint = new Float32Array(at.count * 4).fill(1);
+  for (let i = 0; i < at.count; i++) {
+    const out = (Math.hypot(at.getX(i), at.getZ(i)) - 0.1) / 0.52;
+    tint[4 * i + 3] = 0.9 * (1 - out) ** 1.4;
+  }
+  lit.setAttribute('color', new THREE.BufferAttribute(tint, 4));
+  const color = kit.color(token);
+  const glow = kit.mesh(
+    kit.geometry(lit),
+    kit.own(
+      new THREE.MeshBasicMaterial({
+        color,
+        vertexColors: true,
+        transparent: true,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        forceSinglePass: true,
+      }),
+    ),
+    group,
+  );
+  glow.name = 'em-glow';
+  glow.rotation.z = -Math.PI / 2;
+  glow.position.x = -0.24;
+  // White-hot in the middle, the lamp's own colour towards its edge.
+  const hot = new THREE.Color(color).lerp(new THREE.Color(kit.color('--place-paint-white')), 0.6);
+  const bulb = kit.mesh(
+    kit.sphere(),
+    withRim(shining(kit, `#${hot.getHexString()}`, strength), {
+      color,
+      strength: 0,
+      alpha: 0,
+      ink: { color, amount: 1, power: 0.9 },
+    }),
+    group,
+  );
   bulb.position.x = 0.02;
   bulb.scale.setScalar(0.17);
 }
@@ -170,7 +211,7 @@ function tube(k: Kind): void {
     b.box(mat.dark, [0.34, 0.14, 0.3], [-0.08, y, 0], 0.02);
     b.rod(mat.brass, 0.1, 0.09, [0, y - Math.sign(y) * 0.1, 0], [0, 0, 0], 0.1, 24);
   }
-  const lit = kit.mesh(kit.cylinder(24), shining(kit, '--m3d-nucleolus', 1), group);
+  const lit = kit.mesh(kit.cylinder(24), shining(kit, kit.color('--m3d-nucleolus')), group);
   lit.scale.set(0.075, 1.28, 0.075);
 }
 
@@ -196,7 +237,11 @@ function xrayTube(k: Kind): void {
     [-0.5, floor + 0.7, 0.05],
     [-0.42, floor + 0.05, 0.05],
   ]);
-  const filament = kit.mesh(kit.cylinder(10), shining(kit, '--place-paint-yellow', 1.2), group);
+  const filament = kit.mesh(
+    kit.cylinder(10),
+    shining(kit, kit.color('--place-paint-yellow'), 1.2),
+    group,
+  );
   filament.scale.set(0.018, 0.17, 0.018);
   filament.rotation.x = Math.PI / 2;
   filament.position.y = 0.5;

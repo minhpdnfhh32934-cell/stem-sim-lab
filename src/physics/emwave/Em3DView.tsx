@@ -16,8 +16,8 @@ import { SOURCE_NAMES, sourceBand } from './sources';
 import { useEmStore } from './store';
 
 const CAPTION = L(
-  'E và B dao động cùng pha, vuông góc với nhau và với phương truyền sóng. Hình chiếu rất chậm: một dao động khoảng 2 s; mặt màu và biên độ chỉ để dễ nhìn, độ lớn của E và B không vẽ theo cùng tỉ lệ. Nguồn phát chỉ là ví dụ cho dải sóng này, không theo tỉ lệ với λ; hình chỉ vẽ một sóng phẳng ở xa nguồn, trong chân không.',
-  'E and B oscillate in phase, perpendicular to each other and to the direction of travel. The picture is very slow: about 2 s for one oscillation; the coloured surfaces and the amplitude are only there to be seen, and E and B are not drawn to the same scale. The source is only an example for this band, not to the scale of λ; the picture shows a single plane wave, far from the source, in vacuum.',
+  'Hình chiếu rất chậm: ở tốc độ ×1, một dao động mất khoảng 2 s. Mặt màu, biên độ và nguồn phát chỉ để minh họa, không theo tỉ lệ với λ hay với nhau; hình vẽ một sóng phẳng ở xa nguồn, trong chân không.',
+  'The picture is very slow: at speed ×1 one oscillation takes about 2 s. The coloured surfaces, the amplitudes and the source are only illustrations, not to the scale of λ or of each other; the picture shows a plane wave far from the source, in vacuum.',
 );
 
 /** Lamps of rays no eye sees: their glow is not the wave of the lesson. */

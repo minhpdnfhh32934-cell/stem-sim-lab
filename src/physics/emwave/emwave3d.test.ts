@@ -136,6 +136,9 @@ describe('electromagnetic wave 3D scene', () => {
     expect(sourceBand(0.03)).toBe('microwave');
     expect(sourceBand(100)).toBe('radio');
     expect(sourceBand(5e-7)).toBe('visible');
+    // Ultraviolet and X-rays overlap from 1 to 3 nm: no mercury lamp sends that.
+    expect(sourceBand(2e-9)).toBe('xray');
+    expect(sourceBand(2.5e-7)).toBe('uv');
   });
 
   it('each source is freed, keeps to the budget and stands behind the wave, off its names', () => {
