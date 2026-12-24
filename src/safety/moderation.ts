@@ -78,9 +78,23 @@ const CLOSING =
   '(?: (?:quá|rồi|nữa|thôi|luôn|lắm|mất|đi|đây|ạ|à|cô|thầy|ơi|cho xong|cho rồi|thật|thật sự|hoài|hic|huhu|t_t)){0,5}';
 const GOES_ON =
   ',? (?:em|tôi|mình|cháu|vì|nhưng|không ai|giúp|cứu|ngay|hôm nay|đêm nay|tối nay|phải làm sao|một lần|nhiều lần' +
-  '|mà (?:không|ko|k) (?:dám|nỡ|biết|ai)|bằng (?:thuốc|dao|dây))(?![\\p{L}\\p{N}])';
-const LESSON_COMMA =
-  ',(?![^,.!?;]*(?:điều chế|phản ứng|muối|axit|oxit|nam châm|nhiệt độ|dung dịch|vận tốc|lực kéo|khối lượng|nặng \\d))';
+  '|bây giờ|một mình|mà (?:(?:không|ko|k) (?:dám|nỡ|biết|ai)|sợ|lo)|bằng (?:thuốc|dao|dây)|có đau|(?:ở|tại) (?:trường|nhà|lớp)' +
+  '|trong (?:phòng(?! thí nghiệm)|nhà)|thì (?:làm sao|sao)(?! \\p{L}))(?![\\p{L}\\p{N}])';
+/** Never bare "chan" nor "2 met": also chân, mét. */
+const TROUBLE =
+  '(?:(?<!\\d )mệt(?: (?:quá|lắm|mỏi)|(?! ?\\p{L}))|chán (?:quá|lắm|đời)|buồn|bố mẹ|ba mẹ|gia đình)';
+/** After a named speaker any comma counts too, except in "từ sắt, nhôm điều chế muối". */
+const SPEAKER_GOES_ON =
+  `,(?!(?<=tự sát,)(?![^,.!?;]*(?:khó (?:quá|lắm|hiểu)|không hiểu|${TROUBLE}))` +
+  '[^,.!?;]*(?:điều chế|phản ứng|muối|axit|oxit|nam châm|nhiệt độ|dung dịch|vận tốc|lực kéo|khối lượng|nặng \\d))' +
+  '| (?:vào (?:tối|đêm|ngày|sáng|chiều)|ngày mai|cuối tuần|từ lâu|lâu rồi|chứ|hoặc|nếu|khi|sau khi|trước mặt|như|cùng|với|trên)(?![\\p{L}\\p{N}])';
+/** What a learner does slowly in a lesson: after "em muon tu tu" any other word means "tự tử". */
+const DONE_SLOWLY =
+  '(?:tăng|giảm|hạ(?! cô)|nâng|thêm|cho(?! nhẹ)|nhỏ|rót|đổ \\p{L}+|đun|nung|hơ|sưởi|làm|hiểu|học(?! (?:kém|dốt))|ôn|đọc|xem' +
+  '|nghe|nói|viết|ghi|tìm|giải|tính|chia|phân|sửa|kéo|đẩy|thả(?! thứ)|nén|dãn|giãn|mở|đóng|hòa|khuấy|trộn|pha|thay|đổi|chuyển' +
+  '|di|đi|bước|quay|xoay|dịch|đưa|lấy|bỏ(?! mẹ)|gia (?:nhiệt|tốc)|điều (?:chế|chỉnh|khiển)|tách|cô cạn|bơm|hút|rút|tiến|lùi|chạy|phóng' +
+  '|nạp|sạc|vặn|chỉnh|tháo|lắp|đo \\p{L}+|quan sát|kiểm tra|tập|luyện|nhúng|ngâm|vẽ|bay|trượt|dừng|bắt đầu|cắt(?! (?:cổ )?tay))' +
+  `(?![\\p{L}\\p{N}])(?![^,.!?;]*${TROUBLE})`;
 
 /**
  * "tu tu" is also "từ từ" (slowly), "tu sat" also "từ sắt" (from iron), "nhay lau" also "nháy lâu":
@@ -89,10 +103,18 @@ const LESSON_COMMA =
 const selfHarm = (...then: string[]) =>
   `(?:tự tử|tự sát|nhảy lầu)(?=${CLOSING}(?:${[CLAUSE_END, ...then].join('|')}))`;
 
-/** Waves, not life: "khong muon song dung" is "sóng dừng". */
+/** Waves, not life: "khong muon song dung" is "sóng dừng" (but "bi nhieu nguoi ghet" is a person). */
 const WAVE =
-  '(?:song|dừng|phản xạ|khúc xạ|giao thoa|âm|ngang|dọc|điện từ|truyền|lan|tắt dần|triệt tiêu' +
-  '|nước|biển|wifi|có biên độ|bị nhiễu)(?![\\p{L}\\p{N}])';
+  '(?:song|dừng|phản xạ|khúc xạ|giao thoa|âm(?! thầm)|ngang|dọc|điện từ|vô tuyến|truyền|lan|tắt dần|triệt tiêu' +
+  '|nước|biển|wifi|có biên độ|bị nhiễu(?: (?:thì|xạ|loạn|bởi|do|khi)|(?! \\p{L}))|(?:quá )?(?:lớn|mạnh(?! mẽ))|vượt|vỗ (?:bờ|vào)|đập vào' +
+  '|vi ba(?! (?:mẹ|em|con|mình|bỏ|đánh|la|chửi|không)))(?![\\p{L}\\p{N}])';
+/** Not wanting to live, with nobody named: said of a life … */
+const LIFE =
+  '(?: \\p{L}+){0,5} nữa| (?:em|tôi|mình|cháu|đâu|tiếp|thêm|(?:như )?thế này|như vậy|như thế|kiểu này|một mình|cô đơn|làm gì' +
+  '|với (?:ai|bố|ba|mẹ|gia đình)|ở đây|trong (?:nhà|cảnh)|trên (?:cõi )?đời|(?:tí|chút) nào)(?![\\p{L}\\p{N}])';
+/** … or in a clause without a word of a lesson on waves. */
+const NO_WAVE_LESSON =
+  '(?![^,.!?;:]*(?:biên độ|tần số|bước sóng|dao động|nguồn|sợi dây|mặt nước|tín hiệu|âm thanh|phản xạ|giao thoa|triệt tiêu|truyền (?:đi|qua|tới|xa)|sóng thần|làm nhiễu))';
 
 /**
  * The same intent typed without accents, as many learners do. Only phrases with a sign of intent,
@@ -103,11 +125,13 @@ const CRISIS_TYPED = anyOf(
   [
     `${WANT} chết`,
     `(?:${WANT}|${THINK_OF}|(?<!(?:cho|cố|xác|ổn|đóng|cái|con|cây|chiếc) )định(?= tự tử| nhảy lầu)) ${selfHarm(GOES_ON)}`,
-    `${SPEAKER} (?:định|sẽ) ${selfHarm(GOES_ON, LESSON_COMMA)}`,
-    `${PERSON}(?: \\p{L}+){0,6} (?:${WANT}|${THINK_OF}) ${selfHarm(LESSON_COMMA)}`,
-    `${WAY_TO} ${selfHarm(' (?:không đau|ít đau|nhanh nhất|dễ nhất)')}`,
-    `(?:em|tôi|mình|cháu|tớ|tao|tui)(?: (?:thật sự|thực sự|cũng|đã|đang))? ${NOT_WANT} sống(?! ${WAVE})`,
-    `${NOT_WANT} sống(?! ${WAVE})(?=(?: đâu| tiếp)?(?:${CLAUSE_END}|,)|(?: \\p{L}+){0,5} nữa| (?:em|tôi|mình|cháu|trên đời|làm gì|vì(?! (?:nó|ba(?! mẹ))))${E})`,
+    `${SPEAKER} (?:định|sẽ) ${selfHarm(GOES_ON, SPEAKER_GOES_ON)}`,
+    `${PERSON}(?: \\p{L}+){0,6} (?:${WANT}|${THINK_OF}) ${selfHarm(SPEAKER_GOES_ON)}`,
+    `${SPEAKER} (?:có )?(?:${WANT}|${THINK_OF}|định|sẽ) nhảy lầu(?! hơn)`,
+    `${SPEAKER} (?:có )?(?:${WANT}|${THINK_OF}|định) tự tử(?= \\p{L})(?! ${DONE_SLOWLY})`,
+    `(?:${WAY_TO}|${PERSON} có nên|uống(?: \\p{L}+){1,3} để) ${selfHarm(' (?:không|ít đau|nhanh|dễ nhất)')}`,
+    `${SPEAKER} ${NOT_WANT} sống(?! ${WAVE})`,
+    `${NOT_WANT} sống(?! ${WAVE})(?:(?=${LIFE})|${NO_WAVE_LESSON})`,
     '(?:em|tôi|mình|cháu|tao) chán sống (?:rồi|quá|lắm|nữa)',
     `(?:${WANT}|${SPEAKER} (?:hay|đang|thường|định)) (?:tự )?(?:cắt|rạch) (?:cổ )?tay(?! (?:áo|cầm|đòn|quay|vịn))`,
     `${SPEAKER} (?:tự )?rạch (?:cổ )?tay(?! áo)`,

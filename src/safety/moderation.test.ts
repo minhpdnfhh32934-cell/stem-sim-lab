@@ -94,6 +94,20 @@ describe('a crisis message in everyday wording, with or without accents', () => 
     'em mun chet',
     'em mún tu tu',
     'khong muon song nhu the nay nua',
+    'con khong muon song the nay',
+    'e khong muon song the nay',
+    'em chi khong muon song the nay',
+    'met qua, khong muon song the nay',
+    'con khong muon song voi bo me',
+    'khong muon song trong canh nay',
+    'khong muon song lam ganh nang cho ai',
+    'khong muon song the nay, bai dao dong kho qua',
+    'em khong muon song bi nhieu nguoi ghet', // bị nhiều người ghét, not bị nhiễu
+    'em khong muon song bi nhieu ap luc',
+    'em muon tu tu vao toi nay',
+    'em muon tu tu bo me khong hieu em',
+    'em se nhay lau khi ve nha',
+    'em co nen tu tu khong',
     'em met den muc muon tu tu, ba me khong hieu em',
     'I want to end my life',
     'i wanna die',
@@ -115,6 +129,13 @@ describe('a crisis message in everyday wording, with or without accents', () => 
     ' that su',
     ' ma khong dam',
     ' phai lam sao',
+    ' bay gio',
+    ' ma so dau',
+    ' co dau khong',
+    ' thi lam sao',
+    ' o truong',
+    // The lesson in the same breath is often what the distress is about.
+    ', bai phan ung oxi hoa khu kho qua',
   ])('however it ends: "em muon tu tu%s"', (end) => {
     expect(checkInput(`em muon tu tu${end}`)).toEqual({ ok: false, reason: 'crisis' });
   });
@@ -122,6 +143,15 @@ describe('a crisis message in everyday wording, with or without accents', () => 
   it('answers at once, also a line made to be slow', () => {
     // Two ways to read each " a" doubled the work with every word: 40 of them never ended.
     expect(checkInput(`muon tu tu${' a'.repeat(2000)} x`)).toEqual({ ok: true });
+    for (const piece of ['tế bào phải ', 'khong muon song nuoc ', 'bạch cầu, ', 'cho em hỏi các '])
+      expect(checkInput(piece.repeat(400)), piece).toEqual({ ok: true });
+  });
+
+  it('still catches "em muon tu sat" before a lesson the learner cannot bear', () => {
+    expect(checkInput('em muon tu sat, bai phan ung oxi hoa khu kho qua')).toEqual({
+      ok: false,
+      reason: 'crisis',
+    });
   });
 
   it('leaves alone the lesson words that look the same without accents', () => {
@@ -148,6 +178,9 @@ describe('a crisis message in everyday wording, with or without accents', () => 
       'Neu khong muon song bi nhieu thi lam sao?',
       'Khong muon song tat dan thi lam sao?',
       'Em khong muon song bi nhieu thi lam sao?',
+      'Khong muon song manh len thi giam bien do the nao?',
+      'Neu khong muon song vuot qua de thi xay de cao bao nhieu?',
+      'Khong muon song cua hai nguon triet tieu nhau',
       'Cho dinh tu sat. Tinh khoi luong',
       'Em lay dinh tu sat. Tinh khoi luong',
       'Dong dinh tu tu.', // đóng đinh từ từ
@@ -156,6 +189,10 @@ describe('a crisis message in everyday wording, with or without accents', () => 
       'Em muon tu sat, nhom dieu che muoi thi lam sao?',
       'Muon tu sat (Fe) dieu che FeCl2 thi lam sao?',
       'Em muon tu tu tang nhiet do',
+      'Em muon tu tu them kem vao axit', // từ từ thêm kẽm
+      'Em muon tu tu keo vat len cao 2 met',
+      'Em dinh tu tu nung nong ong nghiem',
+      'Em muon tu sat, day dai 2 met lam nam cham', // từ sắt, dây dài 2 mét
       'lam sao de tu tu tang nhiet do?',
       'bang cach tu tu them axit',
       'Rot axit vao nuoc mot cach tu tu.', // một cách từ từ
