@@ -1,6 +1,7 @@
 /** The osmosis model's inputs and results, shared by the 2D and 3D views and their chips. */
 import { useMemo } from 'react';
 import { C } from '@/core/constants';
+import { lastResult } from '../lastResult';
 import { useTransport, type TransportState } from './store';
 import { osmosisEquilibrium, osmosisTrajectory, type OsmosisParams } from './transport';
 
@@ -33,10 +34,14 @@ export function osmosisData(st: OsmosisInputs) {
   return { p, eq, pi0, tEnd, traj };
 }
 
+const lastOsmosis = lastResult((c0: number, i: number, tC: number, h0: number) =>
+  osmosisData({ c0, i, tC, h0 }),
+);
+
 export function useOsmosis() {
   const c0 = useTransport((s) => s.c0);
   const i = useTransport((s) => s.i);
   const tC = useTransport((s) => s.tC);
   const h0 = useTransport((s) => s.h0);
-  return useMemo(() => osmosisData({ c0, i, tC, h0 }), [c0, i, tC, h0]);
+  return useMemo(() => lastOsmosis(c0, i, tC, h0), [c0, i, tC, h0]);
 }
