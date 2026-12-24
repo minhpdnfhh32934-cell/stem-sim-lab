@@ -2,8 +2,10 @@
  * The 3D view of "Giao thoa sóng hai nguồn" (three.js side, loaded when the learner picks 3D): the
  * water surface at the engine's time (`sim.renderState`), the same parameters as the canvas.
  */
+import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
@@ -11,22 +13,31 @@ import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { effectiveTier, usePerfStore } from '@/perf/perfStore';
+import { EYE, usePlace } from '../view3d/place';
+import { stretchText } from '../wave/waveScale';
 import { L } from '../common/scene-helpers';
 import { fmtQty } from '../common/tex';
 import { interferenceView } from './draw';
 import { MODE, interferenceInput, sourcesOf } from './engine';
 import { beatFrequency } from './model';
-import { surfaceGrid } from './interference3d';
+import { riseScale, surfaceGrid } from './interference3d';
 import { MAX_CELLS, buildInterferenceScene } from './scene3d';
 
 const CAPTION = L(
-  'Độ cao mặt nước là li độ u do app tính tại từng điểm (xanh: nhô lên, cam: lõm xuống), đã phóng đại rất nhiều để nhìn thấy. Vân cực đại là nơi mặt nước dao động mạnh nhất, vân cực tiểu là nơi gần như đứng yên.',
-  'The height of the water is the displacement u the app computes at each point (blue: raised, orange: lowered), greatly exaggerated so it can be seen. Maxima are where the water moves most, minima where it is almost still.',
+  'Khay sóng nước: hai viên bi chạm nước dao động lên xuống, sóng của chúng gặp nhau và giao thoa. Vân cực đại là nơi mặt nước dao động mạnh nhất, vân cực tiểu là nơi gần như đứng yên.',
+  'A ripple tank: two balls dip in the water and move up and down, and their waves meet and interfere. Maxima are where the water moves most, minima where it is almost still.',
 );
 
+/** What of the tank is illustration. */
+const DRAWN = L(
+  'Vẽ minh họa: vùng nước được thu hoặc phóng cho vừa khay, số trên thước là khoảng cách thật; mút ở mép hút sóng nên không có sóng phản xạ; độ đậm của vân sáng tối trên màn bên dưới chỉ là minh họa.',
+  'Illustration: the water is shrunk or enlarged to fit the tray, and the rule reads the true distances; the foam at the edges swallows the waves, so none comes back; how strong the bright and dark bands on the screen below look is only an illustration.',
+);
+const PHOTO = L('Nền là ảnh chụp thật.', 'The background is a real photo.');
+
 const TOO_FINE = L(
-  'Bước sóng quá nhỏ so với khung nhìn: mặt nước 3D cần ít nhất 4 điểm trên mỗi bước sóng. Các số không đổi; hãy xem hình 2D.',
-  'The wavelength is too small for the view: the 3D water needs at least 4 points per wavelength. The numbers do not change; see the 2D picture.',
+  'Bước sóng quá nhỏ so với khung nhìn: cần ít nhất 4 điểm trên mỗi bước sóng, nên mặt nước 3D để phẳng, không vẽ sóng. Các số không đổi; hãy xem hình 2D.',
+  'The wavelength is too small for the view: it needs at least 4 points per wavelength, so the 3D water is left flat, without waves. The numbers do not change; see the 2D picture.',
 );
 
 export default function Interference3DView() {
@@ -37,7 +48,15 @@ export default function Interference3DView() {
   const frame = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
+  const tier = usePerfStore(effectiveTier);
+  const place = usePlace('workshop');
+  if (place === undefined) return <StageSkeleton />;
   const q = interferenceInput(params);
+  const view = interferenceView(params);
+  const lambdaMin = Math.min(q.lambda1, q.lambda2);
+  const S = riseScale(view, lambdaMin, q.a);
+  // The scene's own rule, for the tier the 3D view draws with.
+  const tooFine = surfaceGrid(view, lambdaMin, MAX_CELLS[tier]) === null;
   const Q = (v: number, u: string) => fmtQty(locale, v, u);
   const header =
     q.mode === MODE.beats
@@ -46,60 +65,60 @@ export default function Interference3DView() {
   return (
     <Bio3DView
       lesson="interference"
-      className="phys3d"
+      className={place ? 'phys3d phys3d--place' : 'phys3d'}
       scene={{
         build: (kit: SceneKit) =>
           buildInterferenceScene(kit, {
             sources: sourcesOf(q),
-            view: interferenceView(params),
-            lambdaMin: Math.min(q.lambda1, q.lambda2),
+            view,
+            lambdaMin,
             m: q.m,
+            crest: 2 * q.a * S,
+            place,
+            locale,
             texts: { S1: 'S₁', S2: 'S₂', M: 'M' },
             read: () => sim.renderState,
           }),
-        buildKey: JSON.stringify([q, locale]),
-        label: Lz(L(`Mặt nước giao thoa: ${header}`, `Interfering water surface: ${header}`)),
+        buildKey: JSON.stringify([q, locale, place !== null]),
+        label: Lz(
+          L(
+            `Khay sóng nước, hai nguồn giao thoa: ${header}`,
+            `Ripple tank, two interfering sources: ${header}`,
+          ),
+        ),
         time: scrub ?? simTime,
         frame,
         running: playing,
-        viewDir: [0.3, 0.75, 1],
+        viewDir: place ? [0.12, 0, 1] : [0.3, 0.75, 1],
+        ...(place ? { eye: EYE } : {}),
       }}
       top={
         <>
           <span className="chem-chip mono">{header}</span>
-          <span className="chem-chip chem-chip--approx">
-            {Lz(
-              L(
-                'Độ cao phóng đại: xanh nhô lên, cam lõm xuống',
-                'Height exaggerated: blue is raised, orange lowered',
-              ),
-            )}
-          </span>
+          {!tooFine && (
+            <span className="chem-chip chem-chip--approx">
+              {S > 1
+                ? Lz(
+                    L(
+                      `Độ cao phóng đại ×${formatNumber(locale, S)}`,
+                      `Height exaggerated ×${formatNumber(locale, S)}`,
+                    ),
+                  )
+                : (stretchText(locale, S, L('Độ cao', 'Height')) ??
+                  Lz(L('Độ cao đúng tỉ lệ', 'Height drawn to scale')))}
+            </span>
+          )}
         </>
       }
-      caption={Lz(CAPTION)}
-      captionSummary={<PhysicsCaptionSummary />}
-      bottom={<Notice q={q} params={params} />}
+      caption={[CAPTION, DRAWN, ...(place ? [PHOTO] : [])].map(Lz).join(' ')}
+      captionSummary={<PhysicsCaptionSummary place={place !== null} />}
+      bottom={
+        tooFine && (
+          <p className="chem-note" role="status">
+            {Lz(TOO_FINE)}
+          </p>
+        )
+      }
     />
   );
-}
-
-/** Shown when the grid would need under 4 points per wavelength (no surface is drawn). */
-function Notice({
-  q,
-  params,
-}: {
-  q: ReturnType<typeof interferenceInput>;
-  params: Record<string, number>;
-}) {
-  const Lz = useLocalized();
-  const tier = usePerfStore(effectiveTier);
-  // The scene's own rule (`surfaceGrid`), for the tier the 3D view draws with.
-  const lambda = Math.min(q.lambda1, q.lambda2);
-  const tooFine = surfaceGrid(interferenceView(params), lambda, MAX_CELLS[tier]) === null;
-  return tooFine ? (
-    <p className="chem-note" role="status">
-      {Lz(TOO_FINE)}
-    </p>
-  ) : null;
 }
