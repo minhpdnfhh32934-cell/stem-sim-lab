@@ -1253,3 +1253,58 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
 - **Lực từ:** dây được giữ và quay từ 0° tới 180°; không vẽ dây bay đi vì bài không cho khối lượng.
 - **Họa âm:** số họa âm N tăng dần, mỗi giây hai họa âm; đây là thứ tự cộng, không phải thời gian của sóng.
 - **TODO:** Nhờ giáo viên xem các chữ “Đang đổi”, “Từ 1 sang 2: … %” và “Cả quá trình chiếu trong … s”.
+
+### AUD — đợt kiểm lại toàn bộ bản máy tính (24/12/2026)
+
+- **review_status:** "pending"
+- **Cách làm:** mở cả 163 bài ở 1366×768, xem hình và mã, sửa 233 chỗ. Danh sách dưới đây chỉ gồm chữ, số mở đầu và
+  cách vẽ mới mà học sinh sẽ thấy. Số liệu khoa học không đổi, trừ AUD-C2 và AUD-B1.
+
+**Vật lí**
+
+- **AUD-P1 · Ném bóng rổ** (`src/physics/projectile/basketPhysics.ts`): cả hai mô phỏng mở ở v₀ = 7,2 m/s: không sức cản
+  thì vào rổ, có sức cản thì hụt khoảng 27 cm. Bóng vào rổ rơi thẳng xuống qua lưới (lưới giữ hết vận tốc ngang) và lượt
+  chạy dừng dưới lưới; bóng trượt thì dừng ở vành, bảng, trụ hoặc mặt đất. Lực của lưới và cú nảy không được tính, có ghi
+  trong Thẻ Khoa học.
+- **AUD-P2 · Va chạm:** mở với μ = 0; khi μ > 0, hình ghi “Có ma sát với mặt bàn” và động lượng ngay trước, ngay sau va
+  chạm. Đáp số mới “Động năng mất đi trong va chạm”.
+- **AUD-P3 · Mạch điện một chiều, Điện trường:** khi chạy, R₁ được vặn như một biến trở (mạch luôn ổn định); điểm đo M đi
+  theo đường nét chấm rồi về chỗ đã đặt, trong 10 s. Cả hai là cách khảo sát, không phải diễn biến theo thời gian của mạch
+  hay của điện trường.
+- **AUD-P4 · Tụ điện:** quá trình tích điện vẽ chậm trong 4 s (U tăng đều từ 0) để minh họa; dây dừng ở mỗi bản.
+- **AUD-P5 · Moment lực:** đầu thanh chạm đất thì dừng (không nảy); mặt đất đẩy lên theo phương thẳng đứng nên các moment
+  cân bằng lại. Dòng chữ ghi M_N.
+- **AUD-P6 · Công, công suất:** “Hiệu suất (tính cả động năng)” ở phần thứ nhất, còn phần tời kéo dùng mgh/(F·L).
+  **TODO:** giáo viên chọn một định nghĩa cho cả bài; nếu đổi, thử thách 80 % phải chỉnh lại.
+- **AUD-P7 · Tời kéo xe chở hàng:** đáp số “Lực kéo để đến vạch cùng lúc với xe rỗng”, F′ = m·F₀/m₀; xe rỗng 12 kg vẫn là
+  số minh họa.
+- **AUD-P8 · Hạt nhân:** khối lượng sách cho là của nguyên tử, gồm cả electron, nên năng lượng liên kết tính ra nhỏ hơn giá
+  trị thường gặp một chút; bài nói rõ và cho cả giá trị khi trừ khối lượng electron. Phản ứng hạt nhân diễn ra từng bước để
+  minh họa.
+- **AUD-P9 · Phóng xạ:** “Giới hạn cho công chúng (không tính phông tự nhiên và y tế)”. **TODO:** đối chiếu Thông tư
+  19/2012/TT-BKHCN.
+- **AUD-P10 · Khí lí tưởng:** khối khí cạnh 11 nm và nhiều nhất 400 chấm là lựa chọn khi vẽ; mỗi mũi tên là quãng đường
+  trong 1 ps với tốc độ √(v̄²).
+- **AUD-P11 · Drone thả hàng:** drone và kiện hàng vẽ to hơn thật, tấm đích 1 m × 1 m đúng tỉ lệ; có ghi trên hình.
+- **AUD-P12 · Họa âm:** nói “bậc cao nhất N” và “tổng các họa âm đến bậc N” (sóng vuông chỉ có họa âm bậc lẻ).
+
+**Hóa học**
+
+- **AUD-C1 · pH, chuẩn độ:** “tích số ion [H⁺]·[OH⁻]” thay cho Kw; ghi thêm mốc pH 8 mà SGK Hóa học 11 (Bảng 2.1) làm tròn.
+- **AUD-C2 · Ethylene** (`data/hydrocarbons_kntt.json`): góc 121,3° nay ghi là góc HCC (trước ghi HCH; ba góc quanh một
+  carbon phẳng cộng lại 360° nên HCH = 117,4°). **TODO:** xem lại hình SGK Hóa học 11 tr. 95.
+- **AUD-C3 · Độ tan BaSO₄** (`scripts/data/gen_metal_groups_kntt.py`): giữ nguyên 0,0028 theo ghi chép từ SGK Hóa học 12
+  tr. 119, nhưng giá trị thường gặp nhỏ hơn khoảng mười lần. **TODO:** đọc lại trang sách.
+- **AUD-C4 · AgNO₃ với halide:** một dòng nói NaF, NaBr, NaI chưa có trong cơ sở dữ liệu, thay ba cảnh báo.
+- **AUD-C5 · Hình dạng phân tử:** góc lí tưởng ghi “< 109,5°” khi có hai cặp electron riêng, “< 120°” khi có một cặp.
+
+**Sinh học**
+
+- **AUD-B1 · Acid béo** (`data/biomolecules.json`, `gen_biomolecules.py --repose`): mạch carbon được duỗi thẳng như hình
+  trong sách; độ dài và góc liên kết giữ nguyên; thẻ ghi rõ phân tử thật luôn uốn khúc.
+- **AUD-B2 · Đột biến gene:** thay bằng chính nuclêôtit cũ thì ghi “Chưa có đột biến”.
+- **AUD-B3 · Khuếch tán, thẩm thấu 2D:** số hạt mỗi ngăn làm tròn từ nghiệm; hình chỉ vẽ số hạt đi qua thực; đường đi chỉ để
+  minh họa.
+- **AUD-B4 · Từ ngữ:** app còn dùng hai bộ từ (ADN/DNA, crômatit/chromatid, gen/gene, alen/allele…). **TODO:** giáo viên
+  chọn một bộ rồi đổi cả ba nhóm bài.
+- **AUD-B5 · Bài đọc có hướng dẫn:** lựa chọn đúng ở bước Dự đoán thường vẫn là câu dài nhất. **TODO:** viết lại cho đều.

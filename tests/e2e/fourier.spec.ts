@@ -32,23 +32,27 @@ test('Fourier: the sum follows N, the harmonics table, "Nghe" starts and stops o
   await openLab(page);
   await page.getByRole('radio', { name: 'Vật lý' }).click();
   await page.getByRole('button', { name: 'Họa âm và chuỗi Fourier', exact: true }).click();
-  await expect(page.getByRole('img', { name: 'Sóng vuông: tổng 5 họa âm' })).toBeVisible({
+  await expect(
+    page.getByRole('img', { name: 'Sóng vuông: tổng các họa âm đến bậc 5' }),
+  ).toBeVisible({
     timeout: 20_000,
   });
   // The harmonics came in one after another, up to the lesson's five; the chip stands still.
   await openingRunOver(page);
-  await expect(page.locator('.timeline output')).toHaveText('N = 5 họa âm');
+  await expect(page.locator('.timeline output')).toHaveText('đến bậc N = 5');
   // Nothing sounds before the learner asks.
   const listen = page.getByRole('button', { name: 'Nghe', exact: true });
   await expect(listen).toHaveAttribute('aria-pressed', 'false');
   // Square wave: odd harmonics only, 1, 3, 5 for N = 5 (the bottom panel's table).
   const rows = page.locator('.fourier-table tbody tr');
   await expect(rows).toHaveCount(3);
-  await readableAt1366(page, 'Sóng vuông: tổng 5 họa âm');
+  await readableAt1366(page, 'Sóng vuông: tổng các họa âm đến bậc 5');
   await page.getByRole('radio', { name: 'Sóng răng cưa' }).click();
   await expect(rows).toHaveCount(5);
-  await expect(page.getByRole('img', { name: 'Sóng răng cưa: tổng 5 họa âm' })).toBeVisible();
-  await readableAt1366(page, 'Sóng răng cưa: tổng 5 họa âm');
+  await expect(
+    page.getByRole('img', { name: 'Sóng răng cưa: tổng các họa âm đến bậc 5' }),
+  ).toBeVisible();
+  await readableAt1366(page, 'Sóng răng cưa: tổng các họa âm đến bậc 5');
   await listen.click();
   await expect(page.getByRole('button', { name: 'Dừng nghe' })).toHaveAttribute(
     'aria-pressed',

@@ -34,7 +34,7 @@ const TOPICS: readonly (readonly [string, string])[] = [
   ['Giao thoa sóng hai nguồn', 'Giao thoa sóng hai nguồn'],
   ['Sóng dừng trên dây', 'Sóng dừng trên dây'],
   ['Họa âm và chuỗi Fourier', 'Họa âm và chuỗi Fourier'],
-  ['Điện trường của điện tích điểm', 'Điện trường của điện tích điểm'],
+  ['Điện trường của điện tích điểm', 'Điện trường'],
   ['Thế năng điện. Điện thế', 'Thế năng điện. Điện thế'],
   ['Tụ điện', 'Tụ điện'],
   ['Cường độ dòng điện', 'Cường độ dòng điện'],

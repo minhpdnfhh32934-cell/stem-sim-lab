@@ -27,6 +27,7 @@ test('halogen derivatives, alcohols, phenol: ethanol 78,3 °C (tr. 122); pentan-
   await expect(
     page.getByText('Ví dụ của sách (tr. 124): sản phẩm chính là pent-2-ene.'),
   ).toBeVisible();
+  await page.getByRole('radio', { name: 'Dãy alcohol' }).click();
   await expect(page.getByRole('cell', { name: '117,7' })).toBeVisible();
   await noOverflow(page);
   expect(errors).toEqual([]);

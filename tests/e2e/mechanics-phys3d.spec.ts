@@ -203,11 +203,10 @@ test('both basketball shots open on the court in the oblique-throw row with comp
   test.setTimeout(180_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(String(error)));
-  // Defaults at θ = 52°, h₀ = 2.1 m, g = 9.81 m/s²: no drag 7.1985698096 m/s,
-  // quadratic drag 7.4902160664 m/s (DOPRI5 bisection; scene modules are not imported here).
+  // Both open at 7.2 m/s: it scores without air, and falls short with it.
   const targets = [
-    ['Ném bóng rổ', 'basketShot', '7,199'],
-    ['Ném bóng rổ có sức cản', 'basketShotDrag', '7,49'],
+    ['Ném bóng rổ', 'basketShot', '7,2'],
+    ['Ném bóng rổ có sức cản', 'basketShotDrag', '7,2'],
   ] as const;
   await openTopic(page, 'Vật lý', 'Ném xiên');
   const row = page.getByRole('tablist', { name: 'Các mô phỏng của bài' });

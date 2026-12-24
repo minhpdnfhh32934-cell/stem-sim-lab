@@ -87,7 +87,7 @@ for (const [subject, topic, end] of [
   ['Vật lý', 'Nội năng, nhiệt độ và nhiệt lượng', 'τ = 116,1 s'],
   ['Vật lý', 'Các định luật của khí lí tưởng', 'Trạng thái 2'],
   ['Vật lý', 'Lực từ và cảm ứng từ', 'α = 60°'],
-  ['Vật lý', 'Họa âm và chuỗi Fourier', 'N = 5 họa âm'],
+  ['Vật lý', 'Họa âm và chuỗi Fourier', 'đến bậc N = 5'],
 ] as const) {
   test(`${topic} plays once on opening and ends where it stood (#495)`, async ({ page }) => {
     await openTopic(page, subject, topic);
