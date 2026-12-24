@@ -130,6 +130,30 @@ describe('note retrieval', () => {
     expect(searchKnowledge('quang phổ vạch', 'vi')[0]?.id).toBe('doc-1');
     useChatStore.setState({ documents: [] });
   });
+
+  it('a long file gives the passages that match, in their order, or else its beginning', () => {
+    const line = (i: number) => `Trang ${i}: lời tựa, mục lục và danh sách tác giả của giáo trình.`;
+    const filler = (from: number) =>
+      Array.from({ length: 60 }, (_, i) => line(from + i)).join('\n');
+    const text = [
+      filler(0),
+      'Quang phổ vạch phát xạ gồm các vạch màu riêng lẻ. DOAN_1',
+      filler(60),
+      // One line longer than a passage (a PDF without line ends).
+      `${filler(120).replaceAll('\n', ' ')} Quang phổ vạch hấp thụ có các vạch tối. DOAN_2`,
+    ].join('\n');
+    const excerpt = (name: string, question: string) => {
+      useChatStore.setState({ documents: [{ id: name, name, text, addedAt: 1 }] });
+      return searchKnowledge(question, 'vi').find((d) => d.id === name)?.text ?? '';
+    };
+    const found = excerpt('giao-trinh.txt', 'Quang phổ vạch là gì?');
+    expect(found.length).toBeLessThanOrEqual(6000);
+    expect(found.indexOf('DOAN_1')).toBeGreaterThan(-1);
+    expect(found.indexOf('DOAN_2')).toBeGreaterThan(found.indexOf('DOAN_1'));
+    // Only the file's name matches the question.
+    expect(excerpt('Động cơ Stirling.txt', 'Động cơ Stirling là gì?')).toBe(text.slice(0, 6000));
+    useChatStore.setState({ documents: [] });
+  });
 });
 
 describe('excerpt for the small on-device prompt', () => {

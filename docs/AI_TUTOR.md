@@ -560,6 +560,11 @@ model to be tested; no model was run to make them.
   ran on its first 6000 characters before), and no note at all when no sentence shares a word with
   the question. A short reply ("Ở kì giữa ạ.", ≤ 4 words, `topicLink.questionBefore`) is looked up
   together with the question it continues. Term caches are kept per language.
+- **The full (online) prompt** gets whole notes. From an imported file longer than 6000 characters
+  it gets the passages (about 1500 characters each, at most four, in their order) that match the
+  question best, or its beginning when none does (`excerptFor`). Lines of an imported file that fail
+  the input check (an e-mail address, a phone number) are left out, and a file name that fails it is
+  sent as "Tài liệu của em"; the chip on screen keeps the real name.
 
 **On-device prompt** (`LOCAL_SYSTEM`, `contextPrompt`). Short role; "Câu đầu: trả lời thẳng câu
 hỏi bằng đúng ý trong GHI CHÚ nếu GHI CHÚ đúng chủ đề câu hỏi; GHI CHÚ lạc đề thì bỏ qua", then at
