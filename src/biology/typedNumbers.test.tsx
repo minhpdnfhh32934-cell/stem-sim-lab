@@ -54,8 +54,11 @@ describe('numbers typed into the biology panels', () => {
   it.each([
     ['vi', 'Số cá thể', '1.200'],
     ['en', 'Individuals', '1,200'],
+    // As the lesson's sources write a count ("1 566").
+    ['vi', 'Số cá thể', '1 200'],
+    ['en', 'Individuals', '1 200'],
   ] as const)(
-    'Hardy–Weinberg (%s): each genotype box reads thousands',
+    'Hardy–Weinberg (%s): each genotype box reads thousands (%s %s)',
     async (locale, name, text) => {
       useSettingsStore.setState({ locale });
       const sample = { AA: 1, Aa: 2, aa: 1 };
@@ -72,6 +75,16 @@ describe('numbers typed into the biology panels', () => {
       expect(useHw.getState().aa).toBe(0);
     },
   );
+
+  it('Hardy–Weinberg: a pasted "1 200" replaces the count that was there', async () => {
+    render(<HardyWeinbergPanel />);
+    for (const k of ['AA', 'Aa', 'aa'] as const) {
+      const box = screen.getByRole('textbox', { name: `Số cá thể ${k}` });
+      await userEvent.tripleClick(box);
+      await userEvent.paste('1\u00a0200');
+      expect(useHw.getState()[k]).toBe(1200);
+    }
+  });
 
   it('genetic drift: 7,2 individuals run as 7, and p never leaves 0–1', async () => {
     useDrift.setState({ p0: 0.7 });
