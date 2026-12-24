@@ -29,16 +29,16 @@ const STAGE_NAME: Record<StageKind, ReturnType<typeof L>> = {
 /** What is drawn, by the vessel the substance is heated in. */
 const CAPTION = {
   water: L(
-    'Lượng đá, nước, phần đã hóa hơi và cột nhiệt kế theo đúng kết quả app tính; mọi khối lượng đều vẽ cùng một cỡ cốc. Đá lần lượt tan, bọt, làn sương, độ sáng của bếp và chuyển động của hạt chỉ để minh họa.',
-    'The ice, the water, the share boiled away and the thermometer’s column follow what the app computes; every mass is drawn in the same beaker. The order the ice melts in, the bubbles, the mist, the glow of the plate and the particles’ motion are illustrations.',
+    'Lượng đá, nước, cột nhiệt kế và số hạt ở mỗi thể theo đúng kết quả app tính; càng nóng, hạt rung càng mạnh. Mọi khối lượng đều vẽ cùng một cỡ cốc; thứ tự đá tan, bọt, làn sương, độ sáng của bếp và đường đi của hạt chỉ để minh họa.',
+    'The ice, the water, the thermometer’s column and the number of particles in each state follow what the app computes; the hotter, the harder the particles jiggle. Every mass is drawn in the same beaker; the order the ice melts in, the bubbles, the mist, the glow of the plate and the particles’ paths are illustrations.',
   ),
   metal: L(
-    'Phần kim loại đã nóng chảy và số chỉ nhiệt độ theo đúng kết quả app tính; mọi khối lượng đều vẽ cùng một cỡ chén nung. Lò vẽ cắt mở; màu nóng sáng, thứ tự các viên tan và chuyển động của hạt chỉ để minh họa.',
-    'The share of metal melted and the temperature shown follow what the app computes; every mass is drawn in the same crucible. The furnace is drawn cut open; the glow, the order the pieces melt in and the particles’ motion are illustrations.',
+    'Phần kim loại đã nóng chảy, số chỉ nhiệt độ và số hạt ở mỗi thể theo đúng kết quả app tính; càng nóng, hạt rung càng mạnh. Mọi khối lượng đều vẽ cùng một cỡ chén nung, lò vẽ cắt mở; màu nóng sáng, thứ tự các viên tan và đường đi của hạt chỉ để minh họa.',
+    'The share of metal melted, the temperature shown and the number of particles in each state follow what the app computes; the hotter, the harder the particles jiggle. Every mass is drawn in the same crucible, the furnace cut open; the glow, the order the pieces melt in and the particles’ paths are illustrations.',
   ),
   mercury: L(
-    'Lượng thủy ngân còn lại và số chỉ nhiệt độ theo đúng kết quả app tính. Hơi thủy ngân rất độc nên bình phải kín; bọt, độ sáng của bếp và chuyển động của hạt chỉ để minh họa.',
-    'The mercury left and the temperature shown follow what the app computes. Mercury vapour is very toxic, so the vessel must be closed; the bubbles, the glow of the plate and the particles’ motion are illustrations.',
+    'Lượng thủy ngân còn lại, nhiệt độ và số hạt ở mỗi thể theo đúng kết quả app tính. Hơi thủy ngân rất độc nên bình phải kín: phần đã hóa hơi ngưng tụ lại trong lọ bên cạnh. Mọi khối lượng đều vẽ cùng một cỡ bình; bọt, giọt, độ sáng của bếp và đường đi của hạt chỉ để minh họa.',
+    'The mercury left, the temperature and the number of particles in each state follow what the app computes. Mercury vapour is very toxic, so the vessel must be closed: what has boiled away condenses in the bottle beside it. Every mass is drawn in the same vessel; the bubbles, the drops, the glow of the plate and the particles’ paths are illustrations.',
   ),
 };
 const MODEL = L('Mô hình hạt (phóng đại)', 'Particle picture (enlarged)');

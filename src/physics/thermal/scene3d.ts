@@ -2,10 +2,11 @@
  * The 3D scene of "Nhiệt lượng" (three.js, on the 3D scene kit; 1 unit = 1 m): the sample on a
  * laboratory bench. Ice and water stand in a glass beaker on a hot plate with a thermometer in
  * them; a metal melts in a quartz crucible inside a crucible furnace drawn cut open, and mercury
- * boils in a covered beaker, both read by a thermocouple. How much is solid, liquid or gone comes
- * from the model (`heat3d`). Beside it stands the particle picture of `thermal3d`: on a lattice
- * (solid), packed loosely at the bottom (liquid) or flying above (gas). `setTime(τ)` asks the
- * model; `tick` only jiggles particles, bubbles and mist (illustration, no allocation).
+ * boils in a closed vessel and condenses in the bottle beside it, both read by a thermocouple. How
+ * much is solid, liquid or gone comes from the model (`heat3d`). Beside it stands the particle
+ * picture of `thermal3d`: on a lattice (solid), packed loosely at the bottom (liquid) or flying
+ * above (gas). `setTime(τ)` asks the model; `tick` only jiggles particles, bubbles and mist
+ * (illustration, no allocation).
  */
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit, Vec3 } from '@/biology/view3d/kit';
@@ -15,7 +16,7 @@ import { addLine } from '../view3d/arrow';
 import { surface } from '../view3d/dynamicsProps';
 import { enterPlace, type Place } from '../view3d/place';
 import { addBench, addCable, addTimer, Parts } from '../view3d/props';
-import { benchAt, emptyContents, fillVessel, PIECES } from './heat3d';
+import { benchAt, emptyContents, fillVessel, fullLevel, PIECES } from './heat3d';
 import { addMist, addStand, addThermometer, addVessel, glowing } from './labware';
 import { K_OFFSET, type Preset, type Stage } from './model';
 import { COUNT, GRID, phasesAt, type Phases } from './thermal3d';
@@ -53,13 +54,18 @@ const BUBBLES = 22;
 /** The vessel each substance is heated in: inner radius and height (m). */
 export const vesselOf = (preset: Preset) => {
   const metal = preset === 'iron' || preset === 'copper' || preset === 'lead';
-  return { metal, r: metal ? 0.036 : 0.0495, height: metal ? 0.105 : 0.142 };
+  const small = metal || preset === 'mercury';
+  return { metal, r: small ? 0.036 : 0.0495, height: small ? 0.105 : 0.142 };
 };
+/** The bottle that takes the mercury boiled away: inner radius, height, middle of its floor (m). */
+const BOTTLE = { r: 0.029, height: 0.1, at: [0.0345, 0.004, -0.004] as Vec3 };
 
 export interface ThermalScene extends Bio3DScene {
   state(): Phases & {
     heating: boolean;
     boiling: boolean;
+    /** Volume of liquid in the bottle beside the vessel (mercury only, m³). */
+    collected: number;
     /** Height of the liquid in the vessel (m) and what the instrument shows. */
     level: number;
     reading: string;
@@ -182,11 +188,13 @@ export function buildThermalScene(kit: SceneKit, o: ThermalSceneOptions): Therma
   if (surfaceDisc) surfaceDisc.renderOrder = 4;
 
   const white = kit.color('--place-paint-white');
+  // On the plain stage, nearly white itself, the ice needs its blue to be seen.
+  const blue = (share: number) => mixLinear(white, kit.color('--place-water'), share);
   const pieceMat = water
-    ? kit.glass(mixLinear(white, kit.color('--place-water'), 0.1), {
+    ? kit.glass(blue(o.place ? 0.1 : 0.45), {
         opacity: 0.42,
         roughness: 0.06,
-        rim: { color: white, power: 1.3, strength: 0.4, alpha: 0.55 },
+        rim: { color: o.place ? white : blue(0.8), power: 1.3, strength: 0.4, alpha: 0.55 },
       })
     : melt.solid.material;
   const pieces = kit.instanced(
@@ -219,9 +227,10 @@ export function buildThermalScene(kit: SceneKit, o: ThermalSceneOptions): Therma
     : null;
 
   // The stand and what reads the temperature.
-  const probeX = HEATER_X + (metal ? 0.012 : 0.02);
+  const probeX = HEATER_X + (water ? 0.02 : metal ? 0.012 : -0.004);
   const stand: Vec3 = [-0.245, 0, -0.085];
   let show: (t: number, text: string) => void;
+  let trap: Trap | null = null;
   if (water) {
     const thermometer = addThermometer(kit, bench, parts, {
       at: [probeX, floor + 0.014, 0.012],
@@ -266,7 +275,7 @@ export function buildThermalScene(kit: SceneKit, o: ThermalSceneOptions): Therma
     show = (_t, text) => {
       meter.show(text);
     };
-    if (!metal) addTrap(kit, bench, parts, floor + height, r);
+    if (!metal) trap = addTrap(kit, bench, parts, floor + height, r, melt.liquid.material);
   }
 
   // The particle picture, in an acrylic case on its own foot.
@@ -355,8 +364,10 @@ export function buildThermalScene(kit: SceneKit, o: ThermalSceneOptions): Therma
   const size = new THREE.Vector3();
   const v = new THREE.Vector3();
   const label = kit.label('', [MODEL_X, BENCH + 0.034 + tall + 0.05, 0], 'strong');
-  kit.label(o.texts.model, [MODEL_X, BENCH + 0.017, half + 0.016], 'value');
-  // Two dashed lines: the picture shows a tiny part of what stands in the vessel.
+  kit.label(o.texts.model, [MODEL_X, BENCH + 0.017, half + 0.016], 'plain');
+  // Two dashed lines: the picture shows a tiny part of what stands in the vessel. White on the
+  // photo; the plain stage is nearly white itself.
+  const zoom = o.place ? white : kit.color('--text-muted');
   for (const y of [0, 1]) {
     const line = addLine(
       kit,
@@ -364,7 +375,7 @@ export function buildThermalScene(kit: SceneKit, o: ThermalSceneOptions): Therma
         [HEATER_X + r, BENCH + floor + 0.024 + 0.006 * y, 0.4 * r],
         [MODEL_X - half, BENCH + 0.034 + tall * y, half],
       ],
-      white,
+      zoom,
       'zoom-line',
     );
     line.computeLineDistances();
@@ -399,6 +410,7 @@ export function buildThermalScene(kit: SceneKit, o: ThermalSceneOptions): Therma
   const drawBoiling = () => {
     bubbles.visible = now.boiling && contents.level > 0.002;
     mist?.(clock, now.boiling);
+    trap?.drip(clock, now.boiling);
     if (!bubbles.visible) return;
     turn.identity();
     for (let i = 0; i < BUBBLES; i++) {
@@ -421,6 +433,7 @@ export function buildThermalScene(kit: SceneKit, o: ThermalSceneOptions): Therma
     pool.visible = h > 1e-5;
     pool.scale.set(r * 0.995, Math.max(1e-5, h), r * 0.995);
     pool.position.y = h / 2;
+    trap?.fill(now.boiled * Math.PI * r * r * fullLevel(r, false));
     if (surfaceDisc) {
       surfaceDisc.visible = pool.visible;
       surfaceDisc.scale.setScalar(r * 0.995);
@@ -442,7 +455,8 @@ export function buildThermalScene(kit: SceneKit, o: ThermalSceneOptions): Therma
   const setTime = (tau: number) => {
     phases = phasesAt(o.stages, tau);
     now = benchAt(o.stages, tau);
-    label.element.textContent = o.texts.t(phases);
+    const text = o.texts.t(phases);
+    if (label.element.textContent !== text) label.element.textContent = text;
     reading = o.texts.reading(now.t);
     show(now.t, reading);
     drawVessel();
@@ -473,6 +487,7 @@ export function buildThermalScene(kit: SceneKit, o: ThermalSceneOptions): Therma
       ...phases,
       heating: now.heating,
       boiling: now.boiling,
+      collected: trap?.volume() ?? 0,
       level: contents.level,
       reading,
     }),
@@ -609,30 +624,45 @@ function addFurnace(
     coils.setMatrixAt(i, new THREE.Matrix4().makeTranslation(HEATER_X, y0 + 0.036 + 0.019 * i, 0));
 }
 
-/** What covers boiling mercury: a stopper, a tube and a closed bottle that keep its vapour in. */
+interface Trap {
+  /** Fills the bottle with this much liquid (m³). */
+  fill: (volume: number) => void;
+  volume: () => number;
+  /** Drops from the tube while it boils (illustration). */
+  drip: (clock: number, on: boolean) => void;
+}
+
+/**
+ * What covers boiling mercury: a stopper, a tube that leads the vapour away and the closed bottle
+ * where it is liquid again, exactly as much as has left the vessel.
+ */
 function addTrap(
   kit: SceneKit,
   parent: THREE.Object3D,
   parts: Parts,
   mouth: number,
   r: number,
-): void {
+  liquid: THREE.Material,
+): Trap {
   const cork = kit.solid(kit.color('--place-tape'), { roughness: 0.9 });
   parts.rod(cork, r + 0.001, 0.014, [HEATER_X, mouth + 0.002, 0]);
-  const bottle: Vec3 = [0.033, 0.003, 0.055];
-  parts.rod(cork, 0.013, 0.014, [bottle[0], 0.077, bottle[2]]);
-  addVessel(kit, parent, { r: 0.02, height: 0.07, wall: 0.0018, at: bottle });
-  const [x0, x1, z1] = [HEATER_X + 0.036, bottle[0], bottle[2]];
+  const [x1, y1, z1] = BOTTLE.at;
+  const rim = y1 + BOTTLE.height;
+  parts.rod(cork, BOTTLE.r + 0.001, 0.014, [x1, rim + 0.002, z1]);
+  addVessel(kit, parent, { r: BOTTLE.r, height: BOTTLE.height, wall: 0.0018, at: BOTTLE.at });
+  const x0 = HEATER_X + 0.024;
   const top = mouth + 0.035;
+  /** Where the tube ends: above the bottle's highest level. */
+  const end = rim - 0.014;
   const path = new THREE.CatmullRomCurve3(
     (
       [
         [x0, mouth - 0.012, 0.008],
         [x0, mouth + 0.018, 0.008],
         [x0 + 0.012, top, 0.012],
-        [x1 - 0.014, top, z1 - 0.012],
+        [x1 - 0.014, top, z1 + 0.004],
         [x1, top - 0.02, z1],
-        [x1, 0.05, z1],
+        [x1, end, z1],
       ] as Vec3[]
     ).map((p) => new THREE.Vector3(...p)),
     false,
@@ -645,6 +675,25 @@ function addTrap(
     parent,
   );
   tube.renderOrder = 9;
+  const pool = kit.mesh(kit.cylinder(kit.tier === 'high' ? 48 : 28), liquid, parent);
+  pool.name = 'collected';
+  const drop = kit.mesh(kit.sphere(0.4), liquid, parent);
+  let height = 0;
+  return {
+    fill: (volume) => {
+      height = volume / (Math.PI * BOTTLE.r ** 2);
+      pool.visible = height > 1e-5;
+      pool.scale.set(BOTTLE.r * 0.995, Math.max(1e-5, height), BOTTLE.r * 0.995);
+      pool.position.set(x1, y1 + height / 2, z1);
+    },
+    volume: () => height * Math.PI * BOTTLE.r ** 2,
+    drip: (clock, on) => {
+      drop.visible = on;
+      const p = (1.6 * clock) % 1;
+      drop.scale.setScalar(0.0032 * Math.min(1, 4 * p));
+      drop.position.set(x1, end - (end - y1 - height) * p * p, z1);
+    },
+  };
 }
 
 /** The metal of a preset, solid and molten: it glows as a hot body does (illustration). */

@@ -49,6 +49,43 @@ export function printedFace(
   );
 }
 
+/** How far a gauge's needle turns over its whole scale. */
+export const SWEEP = 1.5 * Math.PI;
+
+/** A gauge's printed face: numbers every step, five small marks between them, the unit. */
+export function gaugeFace(
+  kit: SceneKit,
+  dial: { top: number; step: number; unit: string },
+  write: (v: number) => string,
+) {
+  const px = 512;
+  return printedFace(kit, [px, px], '--place-label', (ctx) => {
+    const ink = kit.color('--place-ink');
+    ctx.fillStyle = ink;
+    ctx.strokeStyle = ink;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const c = px / 2;
+    const angle = (v: number) => -Math.PI / 2 - SWEEP / 2 + (SWEEP * v) / dial.top;
+    const steps = Math.round(dial.top / dial.step);
+    ctx.font = `700 ${String(steps > 7 ? 46 : 54)}px Inter, sans-serif`;
+    for (let k = 0; k <= 5 * steps; k++) {
+      const v = (k * dial.step) / 5;
+      const a = angle(v);
+      const main = k % 5 === 0;
+      const from = main ? 0.8 : 0.87;
+      ctx.lineWidth = main ? 9 : 4;
+      ctx.beginPath();
+      ctx.moveTo(c + from * c * Math.cos(a), c + from * c * Math.sin(a));
+      ctx.lineTo(c + 0.95 * c * Math.cos(a), c + 0.95 * c * Math.sin(a));
+      ctx.stroke();
+      if (main) ctx.fillText(write(v), c + 0.62 * c * Math.cos(a), c + 0.62 * c * Math.sin(a));
+    }
+    ctx.font = '600 44px Inter, sans-serif';
+    ctx.fillText(dial.unit, c, 1.72 * c);
+  });
+}
+
 /** A round vessel open at the top: its floor at y = 0 inside, `r` inside, walls `wall` thick. */
 export function addVessel(
   kit: SceneKit,
@@ -204,7 +241,11 @@ export function addThermometer(
   };
 }
 
-/** A material that glows like a hot body: `glow` 0 (cold) … 1; an illustration of heat. */
+/**
+ * A material that glows like a hot body: `glow` 0 (cold) … 1; an illustration of heat. It blooms
+ * only while it glows, and only in a real place: the plain stage's studio light is as bright as
+ * the glow, and bloom there bleached every white body and the thermometer's numbers.
+ */
 export function glowing(
   kit: SceneKit,
   color: string,
@@ -223,7 +264,7 @@ export function glowing(
       emissiveIntensity: 0,
     }),
   );
-  material.userData.bloom = kit.hdr;
+  const blooms = kit.hdr && kit.scene.userData.environment !== undefined;
   const heat = (k: number) => {
     const [r, g, b] = kelvinLinear(Math.max(1000, k));
     material.emissive.setRGB(r, g, b);
@@ -234,6 +275,7 @@ export function glowing(
     heat,
     glow: (share) => {
       material.emissiveIntensity = share;
+      material.userData.bloom = blooms && share > 0;
     },
   };
 }

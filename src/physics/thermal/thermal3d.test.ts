@@ -225,6 +225,28 @@ describe('heat and phase 3D scene', () => {
         }
   });
 
+  it('mercury boiled away is all in the bottle beside the vessel, and fits in it', () => {
+    const { kit } = testKit();
+    const mercury = heatingPlan({ preset: 'mercury', m: 1, t0: 20, P: 1000, eff: 1 });
+    const boil = mercury.find((s) => s.kind === 'boil');
+    if (!boil) throw new Error('no boiling');
+    const scene = buildThermalScene(kit, options(mercury, 'mercury'));
+    const { r } = vesselOf('mercury');
+    const full = solidVolume(r);
+    const pool = kit.scene.getObjectByName('collected') as THREE.Mesh;
+    for (const done of [0, 0.01, 0.4, 0.99, 1]) {
+      scene.setTime?.(boil.start + done * boil.dt);
+      scene.tick?.(1 / 60);
+      const { level, collected } = scene.state();
+      expect(collected / full).toBeCloseTo(done, 6);
+      expect((collected + Math.PI * r * r * level) / full).toBeCloseTo(1, 6);
+      expect(pool.visible).toBe(done > 0);
+      // The tube ends 0,086 m above the bottle's floor.
+      expect(pool.scale.y).toBeLessThan(0.083);
+    }
+    kit.dispose();
+  });
+
   it('the thermometer’s column ends at the temperature the model gives', () => {
     const { kit } = testKit();
     const scene = buildThermalScene(kit, options(ice, 'ice'));
