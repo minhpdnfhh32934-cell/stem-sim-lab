@@ -22,17 +22,38 @@ export interface Ghost {
   run: { times: number[]; states: Float64Array[] };
 }
 
-/** Trail points of a recorded run, one track per body (at most 601 points each). */
+/**
+ * The samples a trail joins (first index and step, up to index `end`) in a lesson without an end:
+ * its latest 60 s of simulated time, in which the slowest orbit goes round once, with points at most
+ * 1/20 s apart at ×1. Spread over the whole run, the points move apart and the lines between them
+ * leave the path (31 px at the pendulum after 199 s).
+ */
+export function latestMinute(
+  history: Pick<History, 'times' | 'indexAt'>,
+  end: number,
+): { from: number; stride: number } {
+  const from = Math.max(0, history.indexAt((history.times[end - 1] ?? 0) - 60));
+  const stride = Math.max(1, Math.floor((end - from) / 1100));
+  // On a multiple of the step: the same samples from one frame to the next, so nothing shimmers.
+  return { from: from - (from % stride), stride };
+}
+
+/**
+ * Trail points of a recorded run, one track per body (at most 601 points each, or the
+ * `latestMinute` of a run without an end).
+ */
 export function recordedTracks(
-  history: Pick<History, 'states' | 'length'>,
-  scene: Pick<PhysicsScene, 'trail'>,
+  history: Pick<History, 'times' | 'states' | 'length' | 'indexAt'>,
+  scene: Pick<PhysicsScene, 'trail' | 'endless'>,
   params: Params,
 ): Pt[][] {
   const tracks: Pt[][] = [];
   if (!scene.trail) return tracks;
   const end = history.length;
-  const stride = Math.max(1, Math.ceil(end / 600));
-  for (let i = 0; i < end; i += stride) {
+  const { from, stride } = scene.endless
+    ? latestMinute(history, end)
+    : { from: 0, stride: Math.max(1, Math.ceil(end / 600)) };
+  for (let i = from; i < end; i += stride) {
     const s = history.states[i];
     if (!s) continue;
     scene.trail(s, params).forEach((pt, k) => {
@@ -41,7 +62,7 @@ export function recordedTracks(
   }
   // Always end on the last recorded state (the landing point matters for a comparison).
   const last = history.states[end - 1];
-  if (last && (end - 1) % stride !== 0) {
+  if (last && (end - 1 - from) % stride !== 0) {
     scene.trail(last, params).forEach((pt, k) => {
       (tracks[k] ??= []).push(pt);
     });
@@ -86,7 +107,7 @@ useSimStore.subscribe((s, prev) => {
  * Pins the run just recorded for comparison (its trail as dashed ghosts), or clears the pinned
  * one (the stage tool bar). Nothing is pinned without a trail.
  */
-export function togglePin(history: Pick<History, 'times' | 'states' | 'length'>): void {
+export function togglePin(history: Pick<History, 'times' | 'states' | 'length' | 'indexAt'>): void {
   const { scene, params } = useSimStore.getState();
   if (useCompareStore.getState().ghost || !scene) {
     useCompareStore.getState().clear();
