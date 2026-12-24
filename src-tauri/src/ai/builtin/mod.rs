@@ -7,7 +7,7 @@
 //! - One server, on 127.0.0.1 with a key that never leaves Rust ([`server`]); the page knows
 //!   neither the port nor the key. It stops when the app closes, after [`server::IDLE_STOP`]
 //!   unused, or on request.
-//! - Questions go through the local route ([`super::local::chat_cancellable`]): never counted,
+//! - Questions go through the local route ([`super::local::chat_until`]): never counted,
 //!   never retried, never sent to the cloud.
 //! - A lost card (in the log, or a server that died while answering) turns Qwen off until the
 //!   learner turns it back on ([`builtin_ai_enable`]), like `gpuSafety.ts` does for Gemma.
@@ -29,8 +29,8 @@ use tauri::Manager;
 
 use super::local::endpoint::{loopback_client, loopback_client_with_bearer};
 use super::local::runtime::RuntimeKind;
-use super::local::{chat_cancellable, Limits, LocalChatRequest, LocalChatResponse, LocalEvent};
-use super::{require_ai_allowed, AiError, AiState};
+use super::local::{chat_until, Limits, LocalChatRequest, LocalChatResponse, LocalEvent};
+use super::{require_ai_allowed, stop_requested, AiError, AiState, InflightGuard};
 use device::{Device, Ineligible};
 use model::{FileState, MODEL};
 use server::{Server, StartError};
@@ -523,7 +523,13 @@ pub async fn builtin_ai_chat(
     on_event: tauri::ipc::Channel<LocalEvent>,
 ) -> Result<LocalChatResponse, AiError> {
     require_ai_allowed(&app)?;
+    // Before the model loads (up to minutes): a stop during the load must find the question.
+    let (_inflight, mut stop) = InflightGuard::register(ai.inner(), &request.request_id)?;
     let (base_url, key) = ensure_started(&app, &state).await?;
+    // The load is never cut short: the next question needs it. Only this one is not sent.
+    if stop_requested(&mut stop) {
+        return Err(AiError::Cancelled(request.request_id));
+    }
     let req = LocalChatRequest {
         kind: RuntimeKind::LlamaCpp,
         base_url,
@@ -538,7 +544,7 @@ pub async fn builtin_ai_chat(
     let answer = {
         let _busy = Busy::new(&state);
         let limits = Limits::chat(req.timeout_secs);
-        chat_cancellable(ai.inner(), &http, &req, limits, &mut emit).await
+        chat_until(&mut stop, &http, &req, limits, &mut emit).await
     };
     if answer.is_err() {
         // A server that died while answering, or whose log reported a lost card: a card fault.
@@ -594,6 +600,18 @@ mod tests {
                 .unwrap_or_default();
             assert_eq!(first, "require_ai_allowed(&app)?;", "{name}");
         }
+    }
+
+    #[test]
+    fn a_question_can_be_stopped_while_the_model_loads() {
+        // The command needs a running app, so check its order in the source.
+        let code = sources()[0].1;
+        let body = code.split("pub async fn builtin_ai_chat(").nth(1).unwrap();
+        let at = |s: &str| body.find(s).unwrap_or_else(|| panic!("no {s}"));
+        let loading = at("ensure_started(");
+        assert!(at("InflightGuard::register(") < loading);
+        assert!(loading < at("stop_requested("));
+        assert!(at("stop_requested(") < at("chat_until("));
     }
 
     #[test]

@@ -1157,8 +1157,9 @@ ships only the licence (the Qwen card then says the runtime is missing).
 - `mod.rs`: `builtin_ai_status`, `_download` (bytes through a channel), `_cancel`, `_delete`,
   `_start`, `_stop`, `_enable`, `_chat`. `_chat` takes the local route's `LocalChatRequest` but
   fills in its own server's address, the alias and a loopback client that sends the key
-  (`endpoint::loopback_client_with_bearer`), then runs `local::chat_cancellable`: never counted,
-  retried or sent to the cloud. A server that dies while answering, or logged a lost card, sets
+  (`endpoint::loopback_client_with_bearer`), then runs `local::chat_until`: never counted,
+  retried or sent to the cloud. The request is registered before the model loads, so a stop during
+  the load drops the question (the load itself goes on, for the next one). A server that dies while answering, or logged a lost card, sets
   `gpuFault` in `builtin-ai.json` until "Bật lại". A watcher stops a server idle for 10 minutes;
   the app's exit stops it. One server at a time.
 

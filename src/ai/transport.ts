@@ -81,17 +81,18 @@ export interface TtsAudio {
 /**
  * Asks Rust to cancel `requestId` ("Dừng"), for cloud calls and local runtimes alike. Rust
  * registers a call before any check (src-tauri/src/ai/mod.rs `InflightGuard`), but the stop can
- * still reach Rust before the call itself does (`ai_cancel` → false): it is sent again every 50 ms
- * while the call still runs, for up to 2 s.
+ * still reach Rust before the call itself does (`ai_cancel` → false), and an older desktop app
+ * registers a question to Qwen only once the model has loaded. So it is sent again while the
+ * call still runs: every 50 ms for the first 2 s, then every 250 ms.
  */
 export async function cancelInRust(requestId: string, running: () => boolean): Promise<void> {
-  for (let attempt = 0; attempt < 40 && running(); attempt++) {
+  for (let attempt = 0; running(); attempt++) {
     try {
       if (await invoke<boolean>('ai_cancel', { requestId })) return;
     } catch {
       return;
     }
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await new Promise((resolve) => setTimeout(resolve, attempt < 40 ? 50 : 250));
   }
 }
 
