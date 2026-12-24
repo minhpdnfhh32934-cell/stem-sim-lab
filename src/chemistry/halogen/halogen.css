@@ -61,10 +61,10 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-/* Room for "Bán kính nguyên tử: 100 pm" on one line beside the plot. */
+/* Room for "Năng lượng ion hóa thứ nhất: 1.251 kJ/mol" on one line beside the plot. */
 .hal-chart .chart__uplot--side > .u-legend {
-  flex-basis: 17rem;
-  width: 17rem;
+  flex-basis: 20rem;
+  width: 20rem;
 }
 .hal-trends {
   margin: 0;

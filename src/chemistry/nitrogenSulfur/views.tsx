@@ -268,7 +268,7 @@ function Verdict({ r }: { r: NsReaction }) {
         {' · '}
         {Lz(L('chất oxi hóa: ', 'oxidising agent: '))}
         {a.oxidisingAgents.map(formatFormula).join(', ')}
-        {' · '}
+        <br />
         {[...a.oxidised, ...a.reduced].map((c, i) => (
           <Fragment key={i}>
             {i > 0 && '; '}

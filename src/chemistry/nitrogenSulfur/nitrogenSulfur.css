@@ -75,8 +75,10 @@
   display: grid;
   gap: var(--space-2);
 }
-.ns-panel__add label {
+/* Over .chem-form label, whichever stylesheet loads last: the field as wide as the button. */
+.chem-form .ns-panel__add label {
   display: grid;
+  justify-content: stretch;
   gap: var(--space-1);
 }
 .ns-panel__add .input {

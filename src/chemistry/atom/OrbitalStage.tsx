@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useTierConfig } from '@/perf/perfStore';
 import type { ScienceCardData } from '@/science-card/types';
 import { useCanvas } from '@/ui/canvas/useCanvas';
@@ -89,7 +90,7 @@ export function OrbitalStage() {
   const { n, orbital: orbitalId } = useOrbitalStore();
   if (!show3d) return <OrbitalSlice />;
   return (
-    <Suspense fallback={<div className="chem-view chem-view--flush" />}>
+    <Suspense fallback={<StageSkeleton />}>
       <Orbital3DView
         top={
           <span className="chem-chip">

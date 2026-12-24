@@ -1210,6 +1210,11 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+/* Room for "Bắt đầu đổi sang không màu: 12" on one line beside the plot. */
+.tit-chart .chart__uplot--side > .u-legend {
+  flex-basis: 16rem;
+  width: 16rem;
+}
 .tit-form .number-field {
   flex: none;
   width: 6.5rem;

@@ -3,8 +3,10 @@ import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatNumber } from '@/app/i18n';
 import { useSettingsStore } from '@/app/settings/settingsStore';
-import { setAminoAcid } from './amine/store';
+import { setAmine, setAminoAcid } from './amine/store';
 import { AminoAcidStage } from './amine/aminoAcidViews';
+import { AmineStage } from './amine/views';
+import { PH_RANGES } from './aqueous/model';
 import { setAqueous } from './aqueous/store';
 import { AqueousStage } from './aqueous/views';
 import { setCa, setHap } from './derivatives/store';
@@ -93,6 +95,42 @@ describe('what the canvases write', () => {
     const before = calls.slice(0, marker).filter((c) => c.op === 'fillText');
     for (const c of before) expect(Number(c.args[2]), String(c.args[0])).toBeLessThan(markerTop);
     expect(texts().length).toBeGreaterThan(before.length);
+  });
+
+  it('pH scale: a band keeps its row at every pH, and no name meets another band or name', () => {
+    const rows = [1, 3.4, 5, 7, 7.4, 9, 12].map((pH) => {
+      setAqueous({ given: 'pH', pH });
+      const { unmount } = draw(<AqueousStage />);
+      const at = PH_RANGES.map(({ name, low, high }) => {
+        const c = texts().find((x) => x.args[0] === name.vi);
+        const X = (p: number) => 52 + (p / 14) * (WIDTH - 104);
+        const x = Number(c?.args[1]);
+        return {
+          y: Number(c?.args[2]),
+          from: Math.min(x, X(low)),
+          to: Math.max(x + name.vi.length * 6, X(high)),
+        };
+      });
+      at.forEach((a, i) => {
+        for (const b of at.slice(0, i))
+          expect(a.y !== b.y || a.to < b.from || b.to < a.from).toBe(true);
+      });
+      unmount();
+      return at.map((a) => a.y);
+    });
+    for (const r of rows) expect(r).toEqual(rows[0]);
+  });
+
+  it('boiling points of amines: the longest value ends inside the picture', () => {
+    for (const locale of ['vi', 'en'] as const) {
+      useSettingsStore.setState({ locale });
+      setAmine({ tab: 'properties' });
+      const { unmount } = draw(<AmineStage />);
+      const note = texts().find((c) => / (thơm|aromatic amine)$/.test(String(c.args[0])));
+      const end = Number(note?.args[1]) + String(note?.args[0]).length * 6;
+      expect(end).toBeLessThanOrEqual(WIDTH);
+      unmount();
+    }
   });
 
   it('IR bands: every band has its bond, a group without data says so', () => {

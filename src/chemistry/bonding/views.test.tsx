@@ -5,11 +5,12 @@ import { CONFIDENCE_LEVELS } from '@/science-card/types';
 import { elementBySymbol } from '../data/elements';
 import { HYDRIDES } from '../data/hydrides';
 import { IONS } from '../data/ions';
-import { paulingDelta, prettyFormula } from '../data/molecules';
+import { MOLECULES, paulingDelta, prettyFormula } from '../data/molecules';
 import { COVALENT_CARD, FORCES_CARD, IONIC_CARD, OCTET_CARD } from './cards';
 import { CovalentBottom, CovalentPanel } from './CovalentViews';
 import { ForcesBottom, ForcesPanel } from './ForcesViews';
 import { IonicPanel, IonicStage } from './IonicViews';
+import { LewisDrawing } from './LewisDrawing';
 import { covalentBond, intermolecularForces, ionicBond, octetRule } from './modules';
 import { OctetPanel, OctetStage } from './OctetViews';
 import { applyBonding, useBondingStore } from './store';
@@ -128,6 +129,32 @@ describe('hand-typed facts on the cards are tied to the data (#255 review)', () 
   });
 });
 
+describe('LewisDrawing', () => {
+  it('numbered atoms: every bond ends clear of the letters and digits', () => {
+    // Half of "H6" in 22 px type: 14.3 wide (Segoe UI Semibold), 7.7 high.
+    const [W, H] = [14.3, 7.7];
+    for (const molecule of MOLECULES) {
+      const { container, unmount } = render(<LewisDrawing molecule={molecule} label="" numbered />);
+      const n = (e: Element, a: string) => Number(e.getAttribute(a));
+      const atoms = [...container.querySelectorAll('.lewis__atom')].map((e) => [
+        n(e, 'x'),
+        n(e, 'y'),
+      ]);
+      for (const line of container.querySelectorAll('.lewis__bond'))
+        for (const [x, y] of [
+          [n(line, 'x1'), n(line, 'y1')],
+          [n(line, 'x2'), n(line, 'y2')],
+        ] as const)
+          for (const [ax = 0, ay = 0] of atoms)
+            expect(
+              Math.abs(x - ax) > W + 2 || Math.abs(y - ay) > H + 2,
+              `${molecule.id}: ${String(x)}, ${String(y)}`,
+            ).toBe(true);
+      unmount();
+    }
+  });
+});
+
 describe('panels', () => {
   it('octet: counts per atom and the exception found for BF₃', () => {
     const { container } = render(
@@ -206,6 +233,8 @@ describe('panels', () => {
       'Chưa có số liệu có nguồn',
     );
     expect(container).toHaveTextContent('Average of 13 values');
+    // The source types a hyphen ("-112 °C"); the table writes a minus sign.
+    expect(screen.getByRole('row', { name: /^SiH₄/ })).toHaveTextContent('−112 °C');
     // The textbook's value is shown; NIST's is named as the second source.
     const h2s = screen.getByRole('row', { name: /^H₂S\s/ });
     expect(h2s).toHaveTextContent('−60,75 °C');

@@ -105,27 +105,28 @@ export function AqueousStage() {
         label(Lz(e.name), Math.min(width - half, Math.max(half, X(e.pH))), nameY(i));
       });
       // Body fluids, fish ponds, soils (Hình 2.4, tr. 22) below, in rows where no band or name
-      // meets another (packed by their width on screen).
+      // meets another (packed by their width on screen, with room for the name on both sides:
+      // a band keeps its row at every pH).
       const rowTop = barTop + barH + 46;
+      const rowH = 23;
+      const nameW = (it: (typeof PH_RANGES)[number]) => ctx.measureText(Lz(it.name)).width;
       // A name the pH line would cross moves to the other side of its band.
       const before = (it: (typeof PH_RANGES)[number]) => {
-        const w = ctx.measureText(Lz(it.name)).width;
+        const w = nameW(it);
         const cut = X(pH) > X(it.high) - 2 && X(pH) < X(it.high) + 6 + w;
         return cut && X(it.low) - 4 - w >= 0;
       };
       const ends: number[] = [];
       const rows: (typeof PH_RANGES)[number][][] = [];
-      for (const it of [...PH_RANGES].sort((a, b) => a.low - b.low)) {
-        const w = ctx.measureText(Lz(it.name)).width;
-        const left = before(it) ? X(it.low) - 8 - w : X(it.low);
-        const right = before(it) ? X(it.high) : X(it.high) + 8 + w;
-        const r = ends.findIndex((end) => end < left - 4);
+      const left = (it: (typeof PH_RANGES)[number]) => X(it.low) - 8 - nameW(it);
+      for (const it of [...PH_RANGES].sort((a, b) => left(a) - left(b))) {
+        const r = ends.findIndex((end) => end < left(it) - 4);
         const k = r < 0 ? ends.length : r;
-        ends[k] = right;
+        ends[k] = X(it.high) + 8 + nameW(it);
         (rows[k] ??= []).push(it);
       }
       rows.forEach((row, r) => {
-        const y = rowTop + r * 26;
+        const y = rowTop + r * rowH;
         for (const it of row) {
           ctx.fillStyle = css('--bg-sunken');
           ctx.fillRect(X(it.low), y, X(it.high) - X(it.low), 18);
@@ -139,7 +140,7 @@ export function AqueousStage() {
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(xm, barTop - 4);
-      ctx.lineTo(xm, rowTop + rows.length * 26);
+      ctx.lineTo(xm, rowTop + rows.length * rowH);
       ctx.stroke();
       ctx.lineWidth = 1;
       ctx.fillStyle = muted;
@@ -158,10 +159,8 @@ export function AqueousStage() {
       ctx.textAlign = 'left';
       rows.forEach((row, r) => {
         for (const it of row) {
-          const x = before(it)
-            ? X(it.low) - 4 - ctx.measureText(Lz(it.name)).width
-            : X(it.high) + 4;
-          label(Lz(it.name), x, rowTop + r * 26 + 13);
+          const x = before(it) ? X(it.low) - 4 - nameW(it) : X(it.high) + 4;
+          label(Lz(it.name), x, rowTop + r * rowH + 13);
         }
       });
       ctx.textAlign = 'center';
@@ -170,7 +169,7 @@ export function AqueousStage() {
       ctx.fillText(
         `pH = ${formatNumber(locale, Number(pH.toFixed(2)))}`,
         xm,
-        rowTop + rows.length * 26 + 16,
+        rowTop + rows.length * rowH + 16,
       );
     },
     false,

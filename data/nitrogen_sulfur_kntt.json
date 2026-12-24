@@ -414,7 +414,7 @@
       ],
       "reversible": true,
       "conditions": {
-        "vi": "trên 3 000 °C hoặc tia lửa điện",
+        "vi": "trên 3.000 °C hoặc tia lửa điện",
         "en": "above 3000 °C or an electric spark"
       },
       "dH_kJ": 180.6,

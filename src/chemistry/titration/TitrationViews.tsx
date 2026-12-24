@@ -302,16 +302,24 @@ export function TitrationBottom() {
     const ind = indicatorOf(indicator);
     const veq = equivalenceVolume(t);
     const c = curve(t, maxVolume(t));
-    // Each range is [start, end] of one colour change: the legend says which line is which.
-    const band = (v: number, i: number) => ({
-      label: `${Lz(ind.name)} ${Lz(i % 2 ? L('đổi màu xong', 'change complete') : L('bắt đầu đổi màu', 'starts to change'))}`,
-      y: c.v.map(() => v),
-      dash: true,
-    });
+    // Each range is [start, end] of one colour change: its two lines name the colour it leads to
+    // (phenolphthalein has two changes); the indicator itself is named on the stage.
+    const bands = (range: readonly number[], k: number) => {
+      const to = Lz(ind.colours[k + 1]?.name ?? L('', ''));
+      return range.map((v, end) => ({
+        label: Lz(
+          end
+            ? L(`Đổi hẳn sang ${to}`, `Fully ${to}`)
+            : L(`Bắt đầu đổi sang ${to}`, `Starts turning ${to}`),
+        ),
+        y: c.v.map(() => v),
+        dash: true,
+      }));
+    };
     return {
       x: c.v,
       series: [
-        { label: 'pH', y: c.pH },
+        { label: 'pH', y: c.pH, at: (v: number) => pH(t, v) },
         {
           label: Lz(L('Điểm tương đương', 'Equivalence point')),
           y: c.v.map((v, i) => (v === veq ? (c.pH[i] ?? null) : null)),
@@ -319,12 +327,12 @@ export function TitrationBottom() {
         },
         // Basic: the first colour change only (phenolphthalein 8,3–10); its second one, in strong
         // base, lies on the curve's upper plateau.
-        ...(advanced ? ind.ranges : ind.ranges.slice(0, 1)).flat().map(band),
+        ...(advanced ? ind.ranges : ind.ranges.slice(0, 1)).flatMap(bands),
       ],
     };
   }, [ca, va, cb, indicator, advanced, Lz]);
   return (
-    <div className="gas-bottom gas-bottom--single">
+    <div className="gas-bottom gas-bottom--single tit-chart">
       <XYChart
         x={data.x}
         series={data.series}

@@ -2,6 +2,7 @@ import { lazy, Suspense, useMemo, type ReactNode } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useFmt } from '@/biology/fmt';
 import type { LocalizedText } from '@/core/data/dataset';
 import { SliderField } from '@/ui/SliderField';
@@ -89,7 +90,7 @@ export function CompositionStage() {
   );
   if (show3d)
     return (
-      <Suspense fallback={<div className="chem-view chem-view--flush" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Composition3DView top={chips} label={label} />
       </Suspense>
     );

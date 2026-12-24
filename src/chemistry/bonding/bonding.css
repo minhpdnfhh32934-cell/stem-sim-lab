@@ -27,7 +27,7 @@
   font-size: var(--text-heading);
   font-weight: 600;
 }
-/* The atom's number in the bond table: small, so it does not read as part of the formula. */
+/* The atom's number in the bond table: muted, so it does not read as part of the formula. */
 .lewis__number {
   fill: var(--text-muted);
   font-weight: 500;

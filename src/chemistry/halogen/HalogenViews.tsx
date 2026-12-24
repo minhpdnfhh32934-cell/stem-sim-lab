@@ -246,7 +246,11 @@ export function HalogenBottom() {
   const property = useHalogenStore((s) => s.property);
   const p = PROPERTY[property];
   const x = useMemo(() => HALOGEN_ROWS.map((r) => r.z), []);
-  const series = useMemo(() => [{ label: Lz(p.label), y: HALOGEN_ROWS.map(p.value) }], [Lz, p]);
+  // The legend names the quantity only; its source stands in the "Đồ thị" list and on the card.
+  const series = useMemo(
+    () => [{ label: Lz(p.label).replace(/ \(.*\)$/, ''), y: HALOGEN_ROWS.map(p.value) }],
+    [Lz, p],
+  );
   return (
     <div className="gas-bottom gas-bottom--single hal-chart">
       <XYChart

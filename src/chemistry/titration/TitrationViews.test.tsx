@@ -1,11 +1,19 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { pickTex } from '@/core/data/dataset';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { acidBaseTitration } from './modules';
 import { addedVolume, setTitration, useTitrationStore } from './store';
 import { titrationCard } from './card';
-import { TitrationPanel, TitrationStage } from './TitrationViews';
+import { TitrationBottom, TitrationPanel, TitrationStage } from './TitrationViews';
+
+const chart = vi.hoisted(() => ({ labels: [] as string[] }));
+vi.mock('@/ui/charts/XYChart', () => ({
+  XYChart: ({ series }: { series: { label: string }[] }) => {
+    chart.labels = series.map((s) => s.label);
+    return null;
+  },
+}));
 
 beforeEach(() => {
   useSettingsStore.setState({ locale: 'vi', uiMode: 'advanced' });
@@ -66,6 +74,23 @@ describe('TitrationStage', () => {
     expect(useTitrationStore.getState().vb).toBeCloseTo(0.1, 12);
     fireEvent.click(screen.getByRole('button', { name: 'Bớt 0,1 mL NaOH' }));
     expect(useTitrationStore.getState().vb).toBeCloseTo(0, 12);
+  });
+});
+
+describe('TitrationBottom', () => {
+  it('names the start and the end of every colour change apart', () => {
+    const { unmount } = render(<TitrationBottom />);
+    expect(chart.labels.slice(2)).toEqual([
+      'Bắt đầu đổi sang hồng tím',
+      'Đổi hẳn sang hồng tím',
+      'Bắt đầu đổi sang không màu',
+      'Đổi hẳn sang không màu',
+    ]);
+    unmount();
+    // Basic: the first change only.
+    useSettingsStore.setState({ uiMode: 'basic' });
+    render(<TitrationBottom />);
+    expect(chart.labels).toHaveLength(4);
   });
 });
 

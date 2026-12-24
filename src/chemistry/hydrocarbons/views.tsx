@@ -4,6 +4,7 @@ import { useShow3d } from '@/biology/view3d/support';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { SliderField } from '@/ui/SliderField';
@@ -178,7 +179,7 @@ export function HcStage() {
   );
   if (show3d)
     return (
-      <Suspense fallback={<div className="chem-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Hc3DView top={chips} />
       </Suspense>
     );

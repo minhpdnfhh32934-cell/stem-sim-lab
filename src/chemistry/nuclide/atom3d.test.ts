@@ -1,6 +1,7 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
-import { atom3d } from './atom3d';
+import { atom3d, type Vec3 } from './atom3d';
 import { DEFAULT_VIEW } from '@/ui/three/frame';
 import { buildAtomScene, ELECTRON_R, outline } from './scene3d';
 import { N_MAX, Z_MAX } from './composition';
@@ -71,6 +72,41 @@ describe('atom composition 3D', () => {
     expect(count('atom-protons')).toBe(11);
     expect(count('atom-neutrons')).toBe(12);
     expect(count('atom-electrons')).toBe(10);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('each proton shows one "+" on the side turned to the camera, wherever that is', () => {
+    const { kit, track, start } = testKit();
+    const atom = atom3d(6, 6, 6);
+    buildAtomScene(kit, { atom });
+    const plus = kit.scene.getObjectByName('atom-plus') as THREE.InstancedMesh;
+    const protons = atom.nucleons.filter((_, i) => atom.proton[i]);
+    expect(plus.count).toBe(protons.length);
+    const camera = new THREE.PerspectiveCamera();
+    const eyes: Vec3[] = [
+      [0, 0, 12],
+      [-9, 5, -3],
+    ];
+    for (const eye of eyes) {
+      camera.position.set(...eye);
+      camera.lookAt(0, 0, 0);
+      camera.updateMatrixWorld();
+      const none = null as never;
+      kit.scene.onBeforeRender(none, kit.scene, camera, none, none, none);
+      const m = new THREE.Matrix4();
+      const facing = camera.getWorldDirection(new THREE.Vector3()).negate();
+      protons.forEach((p, i) => {
+        plus.getMatrixAt(i, m);
+        const sign = new THREE.Vector3().setFromMatrixPosition(m);
+        const ball = new THREE.Vector3(...p);
+        // Just off the ball (radius ½), on the straight line to the eye, its face to the camera.
+        expect(sign.distanceTo(ball)).toBeCloseTo(0.51);
+        expect(ball.distanceTo(camera.position) - sign.distanceTo(camera.position)).toBeCloseTo(
+          0.51,
+        );
+        expect(new THREE.Vector3().setFromMatrixColumn(m, 2).dot(facing)).toBeCloseTo(1);
+      });
+    }
     expectAllFreed(kit, track, start);
   });
 

@@ -40,8 +40,8 @@ export const ENTHALPY_CARD: ScienceCardData = {
       'The result is given to the decimals of the least precise value used.',
     ),
     L(
-      'Sơ đồ năng lượng chỉ minh họa chiều của ΔrH, không theo tỉ lệ.',
-      'The energy diagram only shows the direction of ΔrH; it is not to scale.',
+      'Sơ đồ năng lượng chỉ minh họa chiều của biến thiên enthalpy, không theo tỉ lệ.',
+      'The energy diagram only shows the direction of the enthalpy change; it is not to scale.',
     ),
   ],
   validity: L(

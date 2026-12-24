@@ -90,7 +90,7 @@ AXES = {
 # (id, element, reactants [(coef, formula)], products, reversible, conditions vi/en, ΔrH° kJ or None, page)
 REACTIONS = [
     ("haber", "N", [(1, "N2"), (3, "H2")], [(2, "NH3")], True, ("400 °C – 450 °C, 150 – 200 bar, xúc tác Fe", "400–450 °C, 150–200 bar, iron catalyst"), -91.8, 35),
-    ("n2-o2", "N", [(1, "N2"), (1, "O2")], [(2, "NO")], True, ("trên 3 000 °C hoặc tia lửa điện", "above 3000 °C or an electric spark"), 180.6, 31),
+    ("n2-o2", "N", [(1, "N2"), (1, "O2")], [(2, "NO")], True, ("trên 3.000 °C hoặc tia lửa điện", "above 3000 °C or an electric spark"), 180.6, 31),
     ("nh3-burn", "N", [(4, "NH3"), (3, "O2")], [(2, "N2"), (6, "H2O")], False, ("đốt trong oxygen", "burnt in oxygen"), None, 35),
     ("ostwald", "N", [(4, "NH3"), (5, "O2")], [(4, "NO"), (6, "H2O")], False, ("800 °C – 900 °C, xúc tác Pt", "800–900 °C, platinum catalyst"), None, 35),
     ("nh3-hcl", "N", [(1, "NH3"), (1, "HCl")], [(1, "NH4Cl")], False, ("nhiệt độ thường", "room temperature"), None, 34),

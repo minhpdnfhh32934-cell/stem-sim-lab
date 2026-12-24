@@ -83,9 +83,13 @@ function PropertiesView() {
       const rowH = Math.min(34, (height - top - 30) / AMINE_TABLE.length);
       const lo = -20;
       const hi = 200;
-      const w = width - left - 60;
-      const X = (t: number) => left + ((t - lo) / (hi - lo)) * w;
       ctx.font = '13px system-ui, sans-serif';
+      const value = (a: (typeof AMINE_TABLE)[number]) =>
+        `${formatNumber(locale, a.bp_C)} °C${a.name === 'aniline' ? Lz(L(' · amine thơm', ' · aromatic amine')) : ''}`;
+      // Room for the longest value beside the longest bar.
+      const room = Math.max(...AMINE_TABLE.map((a) => ctx.measureText(value(a)).width));
+      const w = width - left - room - 10;
+      const X = (t: number) => left + ((t - lo) / (hi - lo)) * w;
       ctx.fillStyle = css('--text');
       ctx.textAlign = 'left';
       ctx.fillText(Lz(L('Nhiệt độ sôi (Bảng 8.1)', 'Boiling points (Table 8.1)')), left, 16);
@@ -101,12 +105,7 @@ function PropertiesView() {
         ctx.fillStyle = css('--text');
         // A value below 0 °C is written right of the zero line, clear of the name column.
         ctx.textAlign = 'left';
-        const kind = a.name === 'aniline' ? Lz(L(' · amine thơm', ' · aromatic amine')) : '';
-        ctx.fillText(
-          `${formatNumber(locale, a.bp_C)} °C${kind}`,
-          Math.max(x0, x1) + 6,
-          y + rowH / 2 + 4,
-        );
+        ctx.fillText(value(a), Math.max(x0, x1) + 6, y + rowH / 2 + 4);
       });
       ctx.strokeStyle = css('--text-muted');
       ctx.beginPath();
