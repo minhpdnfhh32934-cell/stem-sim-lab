@@ -255,7 +255,7 @@ test('practice problem: a typed answer is checked without AI, then its simulatio
   await expect(practice).toContainText('ném theo phương ngang từ độ cao 45 m');
   await expectNoHorizontalScroll(page);
 
-  const time = practice.getByRole('textbox', { name: 'Thời gian chuyển động (s)' });
+  const time = practice.getByRole('textbox', { name: /^Thời gian rơi .*\(s\)$/ });
   const range = practice.getByRole('textbox', { name: 'Tầm xa (m)' });
   for (const target of [
     time,

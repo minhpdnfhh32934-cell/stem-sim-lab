@@ -19,7 +19,7 @@ const TOPICS: readonly (readonly [string, string])[] = [
   ['Mặt phẳng nghiêng', 'Mặt phẳng nghiêng'],
   ['Ròng rọc – dây nối', 'Ròng rọc – dây nối'],
   ['Lò xo (định luật Hooke)', 'Lò xo – định luật Hooke'],
-  ['Lực cản của chất lưu', 'Lực cản của chất lưu'],
+  ['Lực cản của chất lưu', 'Rơi trong chất lưu'],
   ['Moment lực và cân bằng vật rắn', 'Moment lực và cân bằng vật rắn'],
   ['Áp suất chất lỏng', 'Áp suất chất lỏng'],
   ['Công, công suất và hiệu suất', 'Công, công suất và hiệu suất'],
@@ -145,7 +145,7 @@ test('a lesson with several simulations: each one opens from the row over the st
 
   // fluidFall from the library uses its own row; both new scenes open there.
   await library.getByRole('button', { name: 'Lực cản của chất lưu', exact: true }).click();
-  await expect(title).toHaveText('Lực cản của chất lưu', { timeout: 20_000 });
+  await expect(title).toHaveText('Rơi trong chất lưu', { timeout: 20_000 });
   const fluidNames = ['Rơi trong chất lưu', 'Quả bóng nổi', 'Diều trong gió'];
   await expect(row.getByRole('tab')).toHaveText(fluidNames);
   await row.getByRole('tab', { name: 'Quả bóng nổi', exact: true }).click();
@@ -157,7 +157,7 @@ test('a lesson with several simulations: each one opens from the row over the st
   await library.getByRole('button', { name: 'Rơi tự do', exact: true }).click();
   await expect(row.getByRole('tab')).toHaveText(names);
   await row.getByRole('tab', { name: 'Không khí và chân không', exact: true }).click();
-  await expect(title).toHaveText('Lực cản của chất lưu', { timeout: 20_000 });
+  await expect(title).toHaveText('Không khí và chân không', { timeout: 20_000 });
   await expect(row.getByRole('tab')).toHaveText(names);
 
   // A search finds a simulation that is no library topic, and opens it in its lesson's row.

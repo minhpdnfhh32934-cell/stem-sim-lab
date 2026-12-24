@@ -1,5 +1,11 @@
 declare const process: { env: Record<string, string | undefined> };
 import { expect, test, type Page } from '@playwright/test';
+import { BASKET_NET_END } from '../../src/physics/projectile/basketDragEngine';
+import {
+  BASKET_COURT,
+  BASKET_RING_SCORING_MARGIN,
+  BASKET_SHOT_DISTANCE,
+} from '../../src/physics/projectile/variants';
 import { openTopic } from './nav';
 
 /**
@@ -231,9 +237,17 @@ test('both basketball shots open on the court in the oblique-throw row with comp
     await expect
       .poll(async () => (await throwState(page, lesson))?.landed, { timeout: 60_000 })
       .toBe(true);
+    // The run ends where the ball meets the basket: under the net for the shot that scores, at
+    // the front of the net, short of the ring's middle, for the one the air slows down.
     const state = await throwState(page, lesson);
-    expect(state?.y ?? NaN).toBeCloseTo(0, 6);
-    expect(state?.x ?? NaN).toBeGreaterThan(0);
+    const short = BASKET_SHOT_DISTANCE - (state?.x ?? NaN);
+    if (lesson === 'basketShot') {
+      expect(state?.y ?? NaN).toBeCloseTo(BASKET_NET_END, 6);
+      expect(Math.abs(short)).toBeLessThan(BASKET_COURT.ringInnerDiameter / 2);
+    } else {
+      expect(state?.y ?? NaN).toBeLessThan(BASKET_COURT.ringHeight);
+      expect(short).toBeGreaterThan(BASKET_RING_SCORING_MARGIN);
+    }
     if (lesson === 'basketShotDrag') await expect(caption).toContainText('không cản');
     await page.screenshot({ path: testInfo.outputPath(`${lesson}-court-3d.png`) });
   }
