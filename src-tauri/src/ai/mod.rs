@@ -227,6 +227,13 @@ impl AiState {
             m.insert(p, Instant::now() + EXHAUSTED_FOR);
         }
     }
+
+    /// The provider's key changed: what the old one ran out of says nothing about the new one.
+    fn forget_exhausted(&self, p: Provider) {
+        if let Ok(mut m) = self.exhausted.lock() {
+            m.remove(&p);
+        }
+    }
 }
 
 /// A call's entry in `AiState.inflight` (what `ai_cancel` looks up). Registered as the very
@@ -709,7 +716,12 @@ pub fn open_groq_key_page(app: tauri::AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn ai_set_key(app: tauri::AppHandle, provider: Provider, key: String) -> Result<(), AiError> {
+pub fn ai_set_key(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, AiState>,
+    provider: Provider,
+    key: String,
+) -> Result<(), AiError> {
     require_key_permission(&app)?;
     let key = key.trim();
     if key.is_empty() {
@@ -717,7 +729,9 @@ pub fn ai_set_key(app: tauri::AppHandle, provider: Provider, key: String) -> Res
     }
     keyring_entry(provider)?
         .set_password(key)
-        .map_err(|e| AiError::Keychain(e.to_string()))
+        .map_err(|e| AiError::Keychain(e.to_string()))?;
+    state.forget_exhausted(provider);
+    Ok(())
 }
 
 #[tauri::command]
@@ -846,9 +860,12 @@ pub async fn ai_test_key(app: tauri::AppHandle, provider: Provider, model: Strin
 
 /// Deleting a key is always allowed (also after "I am under 18").
 #[tauri::command]
-pub fn ai_delete_key(provider: Provider) -> Result<(), AiError> {
+pub fn ai_delete_key(state: tauri::State<'_, AiState>, provider: Provider) -> Result<(), AiError> {
     match keyring_entry(provider)?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Ok(()) | Err(keyring::Error::NoEntry) => {
+            state.forget_exhausted(provider);
+            Ok(())
+        }
         Err(e) => Err(AiError::Keychain(e.to_string())),
     }
 }
@@ -924,6 +941,26 @@ pub(crate) mod tests {
         st.mark_exhausted(Provider::Claude);
         assert!(st.is_exhausted(Provider::Claude));
         assert!(!st.is_exhausted(Provider::Groq));
+    }
+
+    #[test]
+    fn a_new_key_is_tried_at_once() {
+        let st = AiState::default();
+        st.mark_exhausted(Provider::Claude);
+        st.mark_exhausted(Provider::Groq);
+        st.forget_exhausted(Provider::Claude);
+        assert!(!st.is_exhausted(Provider::Claude));
+        assert!(st.is_exhausted(Provider::Groq));
+        // The commands need a running app and its keychain, so check them in the source.
+        let code = include_str!("mod.rs")
+            .split("#[cfg(test)]")
+            .next()
+            .unwrap_or_default();
+        for command in ["pub fn ai_set_key(", "pub fn ai_delete_key("] {
+            let body = code.split(command).nth(1).expect(command);
+            let body = body.split("\n}").next().unwrap_or_default();
+            assert!(body.contains("forget_exhausted(provider)"), "{command}");
+        }
     }
 
     #[test]

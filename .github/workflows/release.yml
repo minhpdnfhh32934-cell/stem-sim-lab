@@ -165,8 +165,20 @@ jobs:
             v="$VERSION"
           else
             latest="${RUNNER_TEMP}/latest-web-update.json"
-            curl -fsSL "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/web-update.json" \
-              -o "$latest" || rm -f "$latest"
+            # Only a 404 (no release yet) means "no floor": after any other failure the new
+            # manifest would drop the floor, and no later release could carry it on. No -f, which
+            # would make curl retry a 404 too.
+            code=$(curl -sSL --retry 5 --retry-all-errors -o "$latest" -w '%{http_code}' \
+              "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/web-update.json") \
+              || code="no complete answer"
+            case "$code" in
+              200) ;;
+              404) rm -f "$latest" ;;
+              *)
+                echo "::error::Could not read the latest web-update.json ($code): run the release again."
+                exit 1
+                ;;
+            esac
             v=$(LATEST_MANIFEST="$latest" node --input-type=module - <<'JS'
           import { createPublicKey, verify } from 'node:crypto';
           import { readFileSync } from 'node:fs';
