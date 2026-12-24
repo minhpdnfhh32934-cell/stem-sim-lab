@@ -60,10 +60,48 @@ describe('quality tiers', () => {
     usePerfStore.setState({ preference: 'auto', degraded: false, coarse: false });
   });
 
-  it('cpu probe returns a positive score within its budget', () => {
+  it('cpu probe returns a positive score within its budget', async () => {
     const t0 = performance.now();
-    expect(cpuProbe(30)).toBeGreaterThan(0);
+    expect(await cpuProbe(30)).toBeGreaterThan(0);
     expect(performance.now() - t0).toBeLessThan(500);
+  });
+
+  it('the hardware test gives the page a turn every 50 ms', async () => {
+    let turns = 0;
+    const page = setInterval(() => turns++, 1);
+    await cpuProbe(300);
+    clearInterval(page);
+    expect(turns).toBeGreaterThanOrEqual(4);
+  });
+
+  it('what the page does in its turns does not change the score', async () => {
+    const score = async (away: number) => {
+      // Every reading of the clock is 10 ms later; the page keeps each turn for `away` ms.
+      let t = 0;
+      vi.spyOn(performance, 'now').mockImplementation(() => (t += 10));
+      vi.stubGlobal('setTimeout', (then: () => void) => {
+        t += away;
+        then();
+      });
+      try {
+        return await cpuProbe(300);
+      } finally {
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+      }
+    };
+    expect(await score(1000)).toBe(await score(0));
+  });
+
+  it('a time scale that did not change is not saved again (10 readings a second)', () => {
+    const { setTimeScale } = usePerfStore.getState();
+    setTimeScale(0.5);
+    const saves = vi.spyOn(Storage.prototype, 'setItem');
+    setTimeScale(0.5);
+    expect(saves).not.toHaveBeenCalled();
+    setTimeScale(1);
+    expect(usePerfStore.getState().timeScale).toBe(1);
+    saves.mockRestore();
   });
 });
 
