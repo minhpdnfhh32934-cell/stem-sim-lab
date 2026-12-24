@@ -1,4 +1,7 @@
 /** Round scales of the wave benches (pure): the factor of an enlargement, the marks of a rule. */
+import { formatNumber } from '@/app/i18n';
+import type { Locale } from '@/app/i18n/types';
+import type { LocalizedText } from '@/core/data/dataset';
 
 /** The largest 1, 2, 5 × 10ⁿ not above `raw`, below 1 too: a round factor to enlarge or shrink by. */
 export function roundFactor(raw: number): number {
@@ -33,4 +36,13 @@ export function ruleMarks(metres: number): RuleMarks {
     Number(((i * step) / per).toPrecision(6)),
   );
   return { unit, step, per, values };
+}
+
+/** "Độ dời phóng to ×5", "… thu nhỏ còn 1/2" for a round factor; null when nothing is changed. */
+export function stretchText(locale: Locale, S: number, what: LocalizedText): string | null {
+  if (S === 1) return null;
+  const vi = locale === 'vi';
+  return S > 1
+    ? `${what[locale]} ${vi ? 'phóng to' : 'enlarged'} ×${formatNumber(locale, S)}`
+    : `${what[locale]} ${vi ? 'thu nhỏ còn' : 'shrunk to'} 1/${formatNumber(locale, Math.round(1 / S))}`;
 }

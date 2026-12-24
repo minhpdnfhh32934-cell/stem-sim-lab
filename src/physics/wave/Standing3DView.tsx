@@ -2,26 +2,44 @@
  * The 3D view of "Sóng dừng trên dây" (three.js side, loaded when the learner picks 3D): the
  * string at the engine's instant (`sim.renderState`), the same parameters as the canvas.
  */
-import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
+import { EYE, usePlace } from '../view3d/place';
 import { L } from '../common/scene-helpers';
 import { fmtQty } from '../common/tex';
-import { fmtRatio, verticalScale } from './draw';
+import { fmtRatio } from './draw';
 import { standingInput, waveOf } from './engine';
 import { harmonicRatio } from './model';
 import { buildStandingScene } from './scene3d';
+import { riseScale, sceneScale } from './standing3d';
+import { stretchText } from './waveScale';
 
 const CAPTION = L(
-  'Mỗi hạt là một điểm của dây ở vị trí y = 2A·sin(kx)·sin(ωt) do app tính. Vùng mờ là phần không gian dây quét qua khi dao động (bó sóng); nút N đứng yên, bụng dao động mạnh nhất. Độ cao đã phóng to như hình 2D.',
-  'Each bead is a point of the string at y = 2A·sin(kx)·sin(ωt), computed by the app. The faint shape is the space the string sweeps (the loops); the nodes N stay still, the antinodes swing most. The height is enlarged as in the 2D picture.',
+  'Dây do máy rung làm dao động, vắt qua ròng rọc và được các quả nặng kéo căng; nút N đứng yên, bụng dao động mạnh nhất.',
+  'The vibration generator shakes the string, which runs over a pulley and is pulled tight by weights; the nodes N stay still, the antinodes swing most.',
 );
+
+/** What of the bench is illustration. */
+const DRAWN = L(
+  'Vẽ minh họa: dải mờ là hình mắt thấy khi dây rung nhanh; đầu gắn với máy rung thật ra rung rất nhẹ, mô hình coi là nút.',
+  'Illustration: the faint band is what the eye sees of a fast string; the end on the generator really moves a very little, and the model takes it as a node.',
+);
+const FREE_WEIGHTS = L(
+  'Đề không cho lực căng nên các quả nặng chỉ là hình minh họa.',
+  'The problem gives no tension, so the weights are only an illustration.',
+);
+const SCALED = L(
+  'Chiều dài dây vẽ theo tỉ lệ cho vừa bàn, số trên thước là khoảng cách thật.',
+  'The string is drawn to a scale that fits the bench; the rule reads the true distances.',
+);
+const PHOTO = L('Nền là ảnh chụp thật.', 'The background is a real photo.');
 
 export default function Standing3DView() {
   const Lz = useLocalized();
@@ -31,7 +49,9 @@ export default function Standing3DView() {
   const frame = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
+  const place = usePlace('workshop');
   const q = standingInput(params);
+  if (place === undefined) return <StageSkeleton />;
   const w = waveOf(q);
   const n = q.n ?? 0;
   const m = harmonicRatio(q.L, q.f, q.v);
@@ -40,43 +60,52 @@ export default function Standing3DView() {
   const header = w
     ? `f = ${fmtQty(locale, q.f, 'Hz')}, v = ${fmtQty(locale, q.v, 'm/s')}, λ = ${fmtQty(locale, (2 * q.L) / n, 'm')}, n = ${String(n)}`
     : none;
-  const S = verticalScale(q);
+  const stretch = w ? stretchText(locale, riseScale(q), L('Độ cao', 'Height')) : null;
   return (
     <Bio3DView
       lesson="standingWave"
-      className="phys3d"
+      className={place ? 'phys3d phys3d--place' : 'phys3d'}
       scene={{
         build: (kit: SceneKit) =>
           buildStandingScene(kit, {
             q,
             // English "A" would read as the amplitude A (as in 2D).
-            texts: { N: 'N', B: locale === 'vi' ? 'B' : 'AN', P: 'P', none },
+            texts: {
+              N: 'N',
+              B: locale === 'vi' ? 'B' : 'AN',
+              P: 'P',
+              none,
+              f: Number.isFinite(q.f) ? fmtQty(locale, q.f, 'Hz') : '—',
+              F: q.fromTension ? `F = ${fmtQty(locale, q.tension, 'N')}` : null,
+            },
+            place,
+            locale,
             read: () => sim.renderState,
           }),
-        buildKey: JSON.stringify([q, locale]),
+        buildKey: JSON.stringify([q, locale, place !== null]),
         label: Lz(L(`Sóng dừng trên dây: ${header}`, `Standing wave on a string: ${header}`)),
         time: scrub ?? simTime,
         frame,
         running: playing,
-        viewDir: [0.3, 0.45, 1],
+        viewDir: place ? [0.12, 0, 1] : [0.12, 0.3, 1],
+        ...(place ? { eye: EYE } : {}),
       }}
       top={
         <>
           <span className="chem-chip mono">{header}</span>
-          {S > 1 && (
-            <span className="chem-chip chem-chip--approx">
-              {Lz(
-                L(
-                  `Độ cao phóng to ×${formatNumber(locale, S)}`,
-                  `Height enlarged ×${formatNumber(locale, S)}`,
-                ),
-              )}
-            </span>
-          )}
+          {stretch && <span className="chem-chip chem-chip--approx">{stretch}</span>}
         </>
       }
-      caption={Lz(CAPTION)}
-      captionSummary={<PhysicsCaptionSummary />}
+      caption={[
+        CAPTION,
+        DRAWN,
+        ...(q.fromTension ? [] : [FREE_WEIGHTS]),
+        ...(sceneScale(q) === 1 ? [] : [SCALED]),
+        ...(place ? [PHOTO] : []),
+      ]
+        .map(Lz)
+        .join(' ')}
+      captionSummary={<PhysicsCaptionSummary place={place !== null} />}
     />
   );
 }

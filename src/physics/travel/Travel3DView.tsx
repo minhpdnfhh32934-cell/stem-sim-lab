@@ -11,14 +11,13 @@ import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { Bio3DSwitch } from '@/biology/view3d/switch';
-import { formatNumber } from '@/app/i18n';
-import type { Locale } from '@/app/i18n/types';
 import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { EYE, usePlace } from '../view3d/place';
 import { L } from '../common/scene-helpers';
 import { fmtQty } from '../common/tex';
 import { KIND, isValid, period, travelInput, wavelength } from './model';
 import { buildTravelScene } from './scene3d';
+import { stretchText } from '../wave/waveScale';
 import { riseScale } from './travel3d';
 
 const CAPTION = {
@@ -39,15 +38,6 @@ const DRAWN = L(
 );
 const PHOTO = L('Nền là ảnh chụp thật.', 'The background is a real photo.');
 
-/** The enlargement of the displacements, in words; none when they are drawn to scale. */
-function stretchText(locale: Locale, S: number): string | null {
-  if (S === 1) return null;
-  const vi = locale === 'vi';
-  if (S > 1)
-    return `${vi ? 'Độ dời phóng to ×' : 'Displacement enlarged ×'}${formatNumber(locale, S)}`;
-  return `${vi ? 'Độ dời thu nhỏ còn 1/' : 'Displacement shrunk to 1/'}${formatNumber(locale, Math.round(1 / S))}`;
-}
-
 export default function Travel3DView() {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
@@ -67,7 +57,7 @@ export default function Travel3DView() {
     );
   if (place === undefined) return <StageSkeleton />;
   const transverse = q.kind === KIND.transverse;
-  const stretch = stretchText(locale, riseScale(q));
+  const stretch = stretchText(locale, riseScale(q), L('Độ dời', 'Displacement'));
   const header = `λ = ${fmtQty(locale, wavelength(q), 'm')}, T = ${fmtQty(locale, period(q), 's')}, v = ${fmtQty(locale, q.v, 'm/s')}`;
   return (
     <Bio3DView

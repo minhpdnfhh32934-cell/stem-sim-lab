@@ -1,15 +1,66 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
-import { STRING_POINTS, verticalScale } from './draw';
+import { drawStats } from '@/ui/three/drawStats';
+import {
+  NEWTON_STAGE_VIEWPORT,
+  NEWTON_VIEW_INSETS,
+  PLACE_BUDGET,
+  placeFrameMetrics,
+  placeLabelOverlaps,
+  testPlace,
+} from '../view3d/placeTesting';
+import { verticalScale } from './draw';
 import { MODE, SW, StandingWaveEngine, standingInput, waveOf } from './engine';
-import { standing } from './model';
+import { nodes, standing } from './model';
 import { buildStandingScene } from './scene3d';
+import { drawnLength, riseScale, sceneScale, weightSize, weightsOf } from './standing3d';
 
-const texts = { N: 'N', B: 'B', P: 'P', none: 'none' };
+const texts = { N: 'N', B: 'B', P: 'P', none: 'none', f: '25 Hz', F: 'F = 2 N' };
+const front: [number, number, number] = [0.12, 0, 1];
 
-describe('standing wave 3D scene', () => {
-  it('beads at the model’s y = 2A sin kx sin ωt (×S) at the engine’s instant; P is the engine’s y', () => {
+/** The middle of ring `i` of the string (its seam vertex is there twice). */
+function ring(scene: THREE.Scene, i: number): [number, number] {
+  const at = (scene.getObjectByName('sw-string') as THREE.Mesh).geometry.getAttribute('position');
+  let [x, y] = [0, 0];
+  for (let j = 0; j < 8; j++) {
+    x += at.getX(9 * i + j) / 8;
+    y += at.getY(9 * i + j) / 8;
+  }
+  return [x, y];
+}
+
+describe('standing wave on the bench: the binding', () => {
+  it('a string that fits the bench has its real length, the height of the 2D picture', () => {
+    const q = standingInput({});
+    expect(sceneScale(q)).toBe(1);
+    expect(riseScale(q)).toBe(verticalScale(q));
+    for (const L of [0.1, 0.6, 1.2, 2, 5]) {
+      const long = standingInput({ L });
+      expect(sceneScale(long) * L).toBeCloseTo(drawnLength(long), 12);
+    }
+  });
+
+  it('the weights add up to the tension, whatever it is', () => {
+    for (const F of [0.1, 0.35, 1, 2, 3.7, 5, 12.34, 99, 123.4, 500]) {
+      const weights = weightsOf(F);
+      expect(weights.length).toBeGreaterThan(0);
+      expect(weights.length).toBeLessThanOrEqual(5);
+      expect(weights.every((w) => w > 0)).toBe(true);
+      expect(weights.reduce((a, b) => a + b, 0)).toBeCloseTo(F, 5);
+      // Their iron is in proportion to their weight.
+      for (const w of weights) {
+        const { radius, height } = weightSize(w);
+        expect((Math.PI * radius ** 2 * height) / w).toBeCloseTo(1 / 77e3, 12);
+        expect(radius).toBeLessThanOrEqual(0.07);
+      }
+    }
+    expect(weightsOf(5)).toEqual([2, 2, 1]);
+  });
+});
+
+describe('standing wave on the bench: the scene', () => {
+  it('string at the model’s y = 2A sin kx sin ωt (×S) at the engine’s instant; P is the engine’s y', () => {
     const { kit, track, start } = testKit();
     const q = standingInput({});
     const w = waveOf(q);
@@ -23,20 +74,38 @@ describe('standing wave 3D scene', () => {
     scene.tick?.(1 / 60);
     const t = (state[SW.phi] ?? 0) / w.omega;
     expect(scene.state().t).toBeCloseTo(t, 15);
-    const beads = kit.scene.getObjectByName('sw-string') as THREE.InstancedMesh;
-    const m = new THREE.Matrix4();
-    const p = new THREE.Vector3();
-    const S = verticalScale(q);
-    for (const i of [0, 40, 81, 120, 200, STRING_POINTS - 1]) {
-      beads.getMatrixAt(i, m);
-      p.setFromMatrixPosition(m);
-      const x = (i * q.L) / (STRING_POINTS - 1);
-      // Instance matrices are 32-bit floats.
-      expect(p.x).toBeCloseTo(x, 6);
-      expect(p.y).toBeCloseTo(S * standing(w, x, t), 6);
+    const S = riseScale(q);
+    const { rings } = scene.state();
+    const [, axis] = ring(kit.scene, 0);
+    for (const i of [0, 40, 81, 120, 200, rings - 1]) {
+      const [x, y] = ring(kit.scene, i);
+      const at = (i * q.L) / (rings - 1);
+      // The buffers are 32-bit floats.
+      expect(x + q.L / 2).toBeCloseTo(at, 6);
+      expect(y - axis).toBeCloseTo(S * standing(w, at, t), 6);
     }
     expect(scene.state().yP).toBeCloseTo((state[SW.y] ?? 0) * S, 15);
-    expect(kit.scene.getObjectByName('sw-loops')).toBeDefined();
+    expect(Math.abs(scene.state().yP)).toBeGreaterThan(0);
+    expect((kit.scene.getObjectByName('sw-p') as THREE.Mesh).position.y - axis).toBeCloseTo(
+      scene.state().yP,
+      6,
+    );
+    // The band of the fast string: as high as the antinodes, nothing at the nodes.
+    const band = (kit.scene.getObjectByName('sw-loops') as THREE.Mesh).geometry;
+    const at = band.getAttribute('position');
+    let top = 0;
+    for (let i = 0; i < at.count; i++) {
+      const high = Math.abs(at.getY(i) - axis);
+      top = Math.max(top, high);
+      const x = at.getX(i) + q.L / 2;
+      expect(high).toBeLessThanOrEqual(2 * q.A * S * Math.abs(Math.sin(w.k * x)) + 1e-6);
+    }
+    expect(top).toBeCloseTo(2 * q.A * S, 6);
+    // Both ends of the string are nodes: one at the generator, one on the pulley.
+    const marks = kit.scene.getObjectByName('sw-nodes') as THREE.InstancedMesh;
+    expect(marks.count).toBe(nodes(q.L, 3).length);
+    const pulley = kit.scene.getObjectByName('sw-pulley') as THREE.Mesh;
+    expect(pulley.position.x).toBeCloseTo(q.L / 2, 12);
     expectAllFreed(kit, track, start);
   });
 
@@ -46,6 +115,55 @@ describe('standing wave 3D scene', () => {
     expect(waveOf(q)).toBeNull();
     buildStandingScene(kit, { q, texts, read: () => null });
     expect(kit.scene.getObjectByName('sw-loops')).toBeUndefined();
+    expect(ring(kit.scene, 100)[1]).toBeCloseTo(ring(kit.scene, 0)[1], 9);
     expectAllFreed(kit, track, start);
+  });
+
+  it('draws the whole range of values in view, off the bench and the floor, within the budget', () => {
+    for (const L of [0.1, 1.2, 5])
+      for (const n of [1, 3, 20])
+        for (const A of [0.001, 0.005, 0.1])
+          for (const tension of [0.1, 2, 500]) {
+            const q = standingInput({ L, n, A, vFrom: 1, tension, xP: L / 3 });
+            const at = JSON.stringify({ L, n, A, tension });
+            const { kit, track, start } = testKit();
+            const state = new Float64Array(4);
+            state[SW.phi] = Math.PI / 2;
+            const scene = buildStandingScene(kit, {
+              q,
+              place: testPlace('workshop'),
+              texts,
+              read: () => state,
+            });
+            for (const name of ['sw-string', 'sw-loops']) {
+              const box = new THREE.Box3().setFromObject(
+                kit.scene.getObjectByName(name) as THREE.Mesh,
+              );
+              expect([...box.min.toArray(), ...box.max.toArray()].every(Number.isFinite), at).toBe(
+                true,
+              );
+              expect(box.min.y, at).toBeGreaterThan(0.95);
+            }
+            const ys = scene.bounds.points?.map((p) => p[1]) ?? [];
+            expect(Math.min(...ys), at).toBeGreaterThan(0.1);
+            const view = placeFrameMetrics(
+              scene.bounds,
+              front,
+              NEWTON_VIEW_INSETS,
+              NEWTON_STAGE_VIEWPORT,
+            );
+            expect(view.fits, at).toBe(true);
+            const stats = drawStats(kit.scene);
+            expect(stats.calls, at).toBeLessThanOrEqual(PLACE_BUDGET.calls);
+            expect(stats.triangles, at).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+            expectAllFreed(kit, track, start);
+          }
+  });
+
+  it('opens with its names apart', () => {
+    const { kit } = testKit();
+    const scene = buildStandingScene(kit, { q: standingInput({}), texts, read: () => null });
+    expect(placeLabelOverlaps(scene, front, NEWTON_STAGE_VIEWPORT, NEWTON_VIEW_INSETS)).toEqual([]);
+    kit.dispose();
   });
 });

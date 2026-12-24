@@ -1,115 +1,324 @@
 /**
- * The 3D scene of "Sóng dừng trên dây" (three.js, on the biology scene kit): the string between
- * two clamps as beads at y = S·standing(w, x, t) (the model's own y = 2A sin kx sin ωt, drawn S
- * times taller as in 2D) at the engine's instant t = φ/ω, the envelope ±2A|sin kx| turned about
- * the string into see-through "loops" (the path the string sweeps through), the nodes N and the
- * antinodes, and point P where the engine reads y. `setTime` / `tick` move the beads without
- * allocating.
+ * The 3D scene of "Sóng dừng trên dây" on the school apparatus (three.js, on the 3D scene kit, metres
+ * of the picture): a vibration generator holds the string at x = 0, a pulley at the bench's edge at
+ * x = L, weights hanging from it pull the string tight. Every ring of the string stands at the model's
+ * own y = 2A sin kx sin ωt, drawn S times taller, at the engine's instant t = φ/ω; both ends are nodes
+ * and stay still. The see-through band is what the eye sees of a fast string: ±2A|sin kx|, brightest
+ * where the string turns back. `setTime` / `tick` rewrite the same buffers.
  */
 import * as THREE from 'three';
+import type { Locale } from '@/app/i18n/types';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
-import type { Vec3 } from '../view3d/arrow';
-import { STRING_POINTS, verticalScale } from './draw';
+import { addLine, type Vec3 } from '../view3d/arrow';
+import { surface } from '../view3d/dynamicsProps';
+import { enterPlace, type Place } from '../view3d/place';
+import { Parts, addCable, addTimer } from '../view3d/props';
+import { STRING_POINTS } from './draw';
 import { SW, waveOf, type StandingInput } from './engine';
 import { antinodes, nodes, standing } from './model';
+import { drawnLength, riseScale, sceneScale, weightSize, weightsOf } from './standing3d';
+import { addBenchBehind, addRule, addTube } from './waveProps';
+
+const BENCH = 0.9;
+const RULE = 0.045;
+const STRING = 0.0036;
+/** The pulley: the string's radius round it; the bench ends this far before it. */
+const PULLEY = { r: 0.03, edge: 0.06 } as const;
+/** The weights' hook hangs under the bench top, clear of the rule. */
+const HOOK = BENCH - 0.09;
 
 export interface StandingScene extends Bio3DScene {
-  state(): { t: number; yP: number; beads: number };
+  /** t (s); P's height over the string at rest, in the picture (m); rings of the string. */
+  state(): { t: number; yP: number; rings: number };
+}
+
+export interface StandingTexts {
+  N: string;
+  B: string;
+  P: string;
+  none: string;
+  /** What the generator's display reads (Hz). */
+  f?: string;
+  /** The tension the lesson gives; without it the weights are there, unnamed. */
+  F?: string | null;
 }
 
 export function buildStandingScene(
   kit: SceneKit,
   o: {
     q: StandingInput;
-    texts: { N: string; B: string; P: string; none: string };
+    place?: Place | null;
+    locale?: Locale;
+    texts: StandingTexts;
     read: () => Float64Array | null;
   },
 ): StandingScene {
-  const { q } = o;
+  const { q, place = null, locale = 'vi', texts } = o;
   const w = waveOf(q);
-  const S = verticalScale(q);
-  const H = 2 * q.A * S;
-  const L = q.L;
-  const r = L / 220;
-  const clampH = Math.max(1.6 * H, 0.08 * L);
+  const W = drawnLength(q);
+  const k = sceneScale(q);
+  const S = riseScale(q);
+  /** The antinodes' height in the picture. */
+  const H = w ? 2 * q.A * S * k : 0;
+  const axis = BENCH + Math.max(0.19, H + 0.1);
+  const x0 = -W / 2;
+  const x1 = W / 2;
+  if (place) enterPlace(kit, place, { ground: 12, shadow: { center: [0, 0.95, 0], radius: 1.6 } });
+  const left = x0 - 0.5;
+  const right = x1 - PULLEY.edge;
+  addBenchBehind(kit, place?.things.wood ?? null, {
+    width: right - left,
+    depth: 0.46,
+    front: 0.12,
+    height: BENCH,
+    x: (left + right) / 2,
+  });
+  const steel = surface(kit, 'steel');
+  const ink = surface(kit, 'ink');
+  const brass = surface(kit, 'brass');
+  const still = new Parts(kit, kit.scene);
+  const facing: Vec3 = [Math.PI / 2, 0, 0];
 
-  // The clamps at both ends.
-  const block = kit.solid(kit.color('--text-muted'), { roughness: 0.7 });
-  for (const x of [0, L]) {
-    const b = kit.mesh(
-      kit.shared('box', () => new THREE.BoxGeometry(1, 1, 1)),
-      block,
+  // The vibration generator: its spindle holds the string's end, which the model keeps still.
+  const body = Math.min(0.12, axis - BENCH - 0.06);
+  still.rod(ink, 0.05, body, [x0, BENCH + body / 2, 0]);
+  still.rod(steel, 0.053, 0.008, [x0, BENCH + 0.004, 0]);
+  still.rod(steel, 0.044, 0.006, [x0, BENCH + body + 0.003, 0]);
+  still.rod(ink, 0.017, 0.016, [x0, BENCH + body + 0.012, 0]);
+  still.rod(steel, 0.0045, axis - BENCH - body, [x0, (axis + BENCH + body) / 2, 0]);
+  still.rod(brass, 0.0085, 0.02, [x0, axis, 0]);
+  const socket = BENCH + 0.045;
+  still.rod(surface(kit, 'paint'), 0.006, 0.014, [x0 - 0.017, socket, 0.05], facing);
+  still.rod(steel, 0.006, 0.014, [x0 + 0.017, socket, 0.05], facing);
+  const timer = addTimer(kit, kit.scene, [x0 - 0.25, BENCH, -0.05]);
+  timer.show(texts.f ?? '');
+  addCable(kit, kit.scene, [x0 - 0.13, BENCH + 0.03, 0.02], [x0 - 0.017, socket, 0.055], 0.02);
+
+  // The pulley on its fork, clamped to the edge of the bench: the string leaves it at x = L.
+  const hub: Vec3 = [x1, axis - PULLEY.r, 0];
+  const groove = PULLEY.r - STRING;
+  const wheel = kit.mesh(
+    kit.geometry(
+      new THREE.LatheGeometry(
+        [
+          [0.006, -0.008],
+          [PULLEY.r + 0.005, -0.008],
+          [PULLEY.r + 0.005, -0.006],
+          [groove, -0.0015],
+          [groove, 0.0015],
+          [PULLEY.r + 0.005, 0.006],
+          [PULLEY.r + 0.005, 0.008],
+          [0.006, 0.008],
+        ].map(([r = 0, z = 0]) => new THREE.Vector2(r, z)),
+        32,
+      ),
+    ),
+    ink,
+  );
+  wheel.name = 'sw-pulley';
+  wheel.rotation.x = Math.PI / 2;
+  wheel.position.set(...hub);
+  wheel.castShadow = true;
+  still.rod(brass, 0.006, 0.05, [hub[0], hub[1], -0.012], facing);
+  const postX = right - 0.03;
+  const arm = x1 - postX + 0.012;
+  still.box(steel, [arm, 0.018, 0.006], [postX + arm / 2 - 0.006, hub[1], -0.03]);
+  still.rod(steel, 0.006, hub[1] + 0.02 - BENCH, [postX, (hub[1] + 0.02 + BENCH) / 2, -0.03]);
+  // The G-clamp round the bench top.
+  still.box(ink, [0.045, 0.012, 0.04], [postX, BENCH + 0.006, -0.03]);
+  still.box(ink, [0.012, 0.12, 0.04], [right + 0.007, BENCH - 0.045, -0.03]);
+  still.box(ink, [0.06, 0.012, 0.04], [right - 0.02, BENCH - 0.1, -0.03]);
+  still.rod(steel, 0.006, 0.06, [postX, BENCH - 0.09, -0.03]);
+
+  // The string over the pulley and down to the hanger with its weights.
+  const colour = kit.solid(kit.color('--chart-2'), { roughness: 0.4 });
+  const downX = x1 + PULLEY.r;
+  const hook = HOOK;
+  const path: THREE.Vector3[] = [];
+  for (let i = 0; i <= 8; i++) {
+    const a = ((8 - i) * Math.PI) / 16;
+    path.push(
+      new THREE.Vector3(hub[0] + PULLEY.r * Math.cos(a), hub[1] + PULLEY.r * Math.sin(a), 0),
     );
-    b.scale.set(0.03 * L, 2 * clampH, 0.12 * L);
-    b.position.set(x + (x === 0 ? -1 : 1) * 0.015 * L, 0, 0);
   }
+  path.push(new THREE.Vector3(downX, (hub[1] + hook) / 2, 0), new THREE.Vector3(downX, hook, 0));
+  const hanging = kit.mesh(
+    kit.geometry(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path), 40, STRING, 8)),
+    colour,
+  );
+  hanging.name = 'sw-hanging';
+  hanging.castShadow = true;
+  // Without a tension of its own the lesson shows a few weights, unnamed.
+  const sizes = weightsOf(q.fromTension ? q.tension : 5).map(weightSize);
+  const stack = sizes.reduce((sum, s) => sum + s.height, 0);
+  const pan = hook - 0.05 - stack;
+  still.rod(brass, 0.0032, hook + 0.008 - pan, [downX, (hook + 0.008 + pan) / 2, 0]);
+  still.rod(brass, Math.max(0.012, 0.8 * (sizes[0]?.radius ?? 0)), 0.004, [downX, pan - 0.002, 0]);
+  let y = pan;
+  for (const s of sizes) {
+    // A hair of light between two weights.
+    still.rod(steel, s.radius, 0.94 * s.height, [downX, y + s.height / 2, 0]);
+    y += s.height;
+  }
+  still.done();
+  const bottom = pan - 0.004;
+  if (q.fromTension && texts.F) kit.label(texts.F, [downX, bottom - 0.06, 0], 'value');
 
-  // The string as beads.
-  const beads = kit.instanced(kit.sphere(0.5), kit.solid(kit.color('--chart-2')), STRING_POINTS);
-  beads.name = 'sw-string';
-  const m4 = new THREE.Matrix4();
-  const one = new THREE.Quaternion();
-  const pos = new THREE.Vector3();
-  const size = new THREE.Vector3().setScalar(r);
-  const xs = Array.from({ length: STRING_POINTS }, (_, i) => (i * L) / (STRING_POINTS - 1));
-  const pDot = kit.mesh(kit.sphere(), kit.solid(kit.color('--chart-5')));
-  pDot.scale.setScalar(L / 90);
-  const pLabel = kit.label(o.texts.P, [q.xP, H, 0], 'strong');
+  // The rule: the string's own length, whatever the scale of the picture.
+  addRule(kit, kit.scene, {
+    at: [0, BENCH + RULE / 2, 0.07],
+    length: W,
+    height: RULE,
+    metres: q.L,
+    locale,
+    name: 'sw-rule',
+  });
+
+  // The string itself.
+  const rings = Math.max(STRING_POINTS, 16 * (q.n ?? 0) + 1);
+  const string = addTube(kit, kit.scene, {
+    rings,
+    radius: STRING,
+    material: colour,
+    sides: 8,
+    name: 'sw-string',
+  });
+
+  const seen = q.xP >= 0 && q.xP <= q.L;
+  const xP = x0 + q.xP * k;
+  const dot = seen ? kit.mesh(kit.sphere(), kit.solid(kit.color('--chart-5'))) : null;
+  if (dot) {
+    dot.name = 'sw-p';
+    dot.scale.setScalar(0.011);
+    dot.castShadow = true;
+  }
+  const pTag = seen ? kit.label(texts.P, [xP, axis, 0], 'strong') : null;
 
   if (w) {
-    // The loops: the envelope turned about the string (a lathe about y, laid along x).
     const n = q.n ?? 0;
-    // 24 profile points per loop (smooth at any n), 12 around: a light see-through shape.
-    const steps = Math.max(48, 24 * n);
-    const profile: THREE.Vector2[] = [];
-    for (let i = 0; i <= steps; i++) {
-      const x = (i * L) / steps;
-      profile.push(new THREE.Vector2(H * Math.abs(Math.sin(w.k * x)) + 1e-6 * L, x));
+    addBand(kit, { n, W, H, axis, waveNumber: w.k / k });
+    // Past a dozen loops only every other name, or they would run into each other.
+    const every = n > 12 ? 2 : 1;
+    const knots = nodes(q.L, n);
+    const marks = kit.instanced(kit.sphere(), ink, knots.length);
+    marks.name = 'sw-nodes';
+    const m4 = new THREE.Matrix4().makeScale(0.0075, 0.0075, 0.0075);
+    knots.forEach((x, i) => {
+      marks.setMatrixAt(i, m4.setPosition(x0 + x * k, axis, 0));
+      // At its two ends the string is held: the name stands clear of what holds it.
+      const up = i === 0 || i === n ? 0.05 : -0.045;
+      if (i % every === 0 || i === n) kit.label(texts.N, [x0 + x * k, axis + up, 0], 'strong');
+    });
+    antinodes(q.L, n).forEach((x, i) => {
+      if (i % every === 0) kit.label(texts.B, [x0 + x * k, axis + H + 0.035, 0], 'muted');
+    });
+    if (seen) {
+      const reach = H * Math.abs(Math.sin(w.k * q.xP));
+      addLine(
+        kit,
+        [
+          [xP, axis - reach, 0.004],
+          [xP, axis + reach, 0.004],
+        ],
+        kit.color('--chart-5'),
+        'sw-range',
+      );
     }
-    const lathe = kit.geometry(new THREE.LatheGeometry(profile, 12));
-    lathe.rotateZ(-Math.PI / 2);
-    const loops = kit.mesh(
-      lathe,
-      kit.glass(kit.color('--chart-2'), { opacity: 0.12, side: THREE.DoubleSide }),
-    );
-    loops.name = 'sw-loops';
-    const dot = kit.solid(kit.color('--text'));
-    for (const x of nodes(L, n)) {
-      const d = kit.mesh(kit.sphere(), dot);
-      d.scale.setScalar(r * 1.8);
-      d.position.set(x, 0, 0);
-      kit.label(o.texts.N, [x, -0.45 * clampH, 0], 'strong');
-    }
-    for (const x of antinodes(L, n)) kit.label(o.texts.B, [x, H + 0.15 * clampH, 0], 'muted');
-  } else kit.label(o.texts.none, [L / 2, clampH, 0], 'strong');
+  } else kit.label(texts.none, [0, axis + 0.09, 0], 'strong');
 
   let t = 0;
   let yP = 0;
-  const place = () => {
+  const move = () => {
     const s = o.read();
     t = w ? (s?.[SW.phi] ?? 0) / w.omega : 0;
-    for (let i = 0; i < STRING_POINTS; i++) {
-      const x = xs[i] ?? 0;
-      pos.set(x, w ? S * standing(w, x, t) : 0, 0);
-      beads.setMatrixAt(i, m4.compose(pos, one, size));
+    const now = w ? 2 * w.A * w.k * Math.sin(w.omega * t) : 0;
+    for (let i = 0; i < rings; i++) {
+      const x = (i * q.L) / (rings - 1);
+      string.set(
+        i,
+        x0 + x * k,
+        axis + (w ? S * k * standing(w, x, t) : 0),
+        w ? S * now * Math.cos(w.k * x) : 0,
+      );
     }
-    beads.instanceMatrix.needsUpdate = true;
+    string.commit();
     // P: the engine's own y at x_P (as the 2D picture).
-    yP = (s?.[SW.y] ?? 0) * S;
-    pDot.position.set(q.xP, yP, 0);
-    // A little to the right: an antinode's name may sit right above P.
-    pLabel.position.set(q.xP + 0.035 * L, Math.max(H, yP) + 0.12 * clampH, 0);
+    yP = (s?.[SW.y] ?? 0) * S * k;
+    dot?.position.set(xP, axis + yP, 0);
+    pTag?.position.set(xP + 0.04, axis + yP + 0.022, 0);
   };
-  place();
+  move();
 
   const points: Vec3[] = [];
-  for (const x of [-0.05 * L, 1.05 * L])
-    for (const y of [-clampH, clampH]) for (const z of [-H, H]) points.push([x, y, z]);
+  for (const y of [bottom - 0.08, axis + Math.max(H, 0.06) + 0.05])
+    for (const z of [-0.06, 0.08])
+      for (const x of [x0 - 0.38, downX + 0.075]) points.push([x, y, z]);
+  const mid = (x0 - 0.38 + downX + 0.075) / 2;
   return {
     kit,
-    bounds: { center: [L / 2, 0, 0], radius: Math.hypot(0.55 * L, clampH), points },
-    setTime: place,
-    tick: place,
-    state: () => ({ t, yP, beads: STRING_POINTS }),
+    bounds: {
+      center: [mid, axis - 0.05, 0],
+      radius: Math.hypot(downX + 0.075 - mid, 0.3),
+      points,
+      fitMargin: 1.02,
+    },
+    setTime: move,
+    tick: move,
+    state: () => ({ t, yP, rings }),
   };
+}
+
+/**
+ * A fast string as the eye sees it: the band between +2A|sin kx| and −2A|sin kx| in the plane the
+ * string swings in, the brighter the longer the string stays at that height (a sine lingers at its
+ * two ends).
+ */
+function addBand(
+  kit: SceneKit,
+  o: { n: number; W: number; H: number; axis: number; waveNumber: number },
+): void {
+  const levels = [0, 0.5, 0.8, 0.93, 1];
+  const rows = [
+    ...levels
+      .slice(1)
+      .map((s) => -s)
+      .reverse(),
+    ...levels,
+  ];
+  // Even in every loop, so that the antinode itself is a column.
+  const columns = Math.max(48, (o.n > 10 ? 12 : 24) * o.n);
+  const position: number[] = [];
+  const color: number[] = [];
+  const index: number[] = [];
+  const c = new THREE.Color(kit.color('--chart-2'));
+  for (let i = 0; i <= columns; i++) {
+    const x = (i * o.W) / columns;
+    const half = o.H * Math.abs(Math.sin(o.waveNumber * x));
+    rows.forEach((s, j) => {
+      position.push(x - o.W / 2, o.axis + s * half, -0.005);
+      // 1/√(1 − s²), the share of time spent near s, capped at the turning points.
+      color.push(c.r, c.g, c.b, Math.min(0.62, 0.16 / Math.sqrt(1.0001 - s * s)));
+      if (i < columns && j + 1 < rows.length) {
+        const a = i * rows.length + j;
+        const b = a + rows.length;
+        index.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    });
+  }
+  const geometry = kit.geometry(new THREE.BufferGeometry());
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(color, 4));
+  geometry.setIndex(index);
+  const mesh = kit.mesh(
+    geometry,
+    kit.own(
+      new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    ),
+  );
+  mesh.name = 'sw-loops';
 }

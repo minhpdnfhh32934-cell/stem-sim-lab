@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { formatNumber } from '@/app/i18n';
 import type { Locale } from '@/app/i18n/types';
 import { NEUTRAL, type SceneKit, type Vec3 } from '@/biology/view3d/kit';
-import { canvasOf, printed } from '@/physics/view3d/props';
+import { addBench, canvasOf, printed } from '@/physics/view3d/props';
 import { withRelief } from '@/ui/three/relief';
 import { ruleMarks } from './waveScale';
 
@@ -153,6 +153,20 @@ export function addRounded(
   mesh.position.set(...at);
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
+}
+
+/**
+ * A bench whose front edge lies only `front` before the apparatus (z = 0), so that what hangs beside
+ * it is seen past its corner.
+ */
+export function addBenchBehind(
+  kit: SceneKit,
+  wood: THREE.Texture | null,
+  o: { width: number; depth: number; height: number; x: number; front: number },
+): void {
+  const had = kit.scene.children.length;
+  addBench(kit, wood, o);
+  for (const part of kit.scene.children.slice(had)) part.position.z += o.front - o.depth / 2;
 }
 
 /** Foam rubber: it swallows a wave, so that nothing comes back. */
