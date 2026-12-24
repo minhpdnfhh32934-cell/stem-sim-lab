@@ -1315,6 +1315,9 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
   và cả thẻ lẫn lời giải ghi “Với chiều dài tự nhiên l₀ = … và các giá trị này, lò xo thật đã bị nén sát vòng… Kết quả chỉ đúng với lò xo
   lý tưởng” (nêu l₀ vì đề thường không cho, khi đó là giá trị mặc định của SimLab) (pending).
 - **AUD2-PHY-4 · Điện thế, khi q = 0:** ghi “không có lực điện tác dụng lên vật nên A = 0”, không còn nói M và N cùng điện thế (pending).
+- **AUD2-PHY-5 · Số liệu ngoài mô hình** (`stringTension`, `pulley`, `inclinedPlane`, `workPower`, `collisions`): góc của dây treo với phương
+  thẳng đứng và góc nghiêng của dốc phải trong khoảng 0° – 89,9°, hệ số phục hồi 0 – 1, độ lệch tâm −0,99 – 0,99 (lệch từ 1 trở lên thì hai vật
+  không chạm nhau). Ngoài khoảng đó bài không tính mà ghi “… phải nằm trong khoảng …”; dây treo nằm ngang (90°) cũng chưa mô phỏng được (pending).
 
 **Hóa học**
 

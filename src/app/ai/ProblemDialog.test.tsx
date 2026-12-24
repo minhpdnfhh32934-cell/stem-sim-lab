@@ -115,6 +115,9 @@ describe('the confirmation table takes every number a simulation can run with', 
     ['pulley', 'm₁ trên dốc', 'Góc nghiêng', '120', '0° – 89,9°'],
     ['inclinedPlane', null, 'Góc nghiêng', '95', '0° – 89,9°'],
     ['workPower', null, 'Góc nghiêng của mặt phẳng', '300', '0° – 89,9°'],
+    // The collision itself ran with 1 and 0,99.
+    ['collisions', null, 'Hệ số phục hồi (1: đàn hồi, 0: mềm)', '1,5', '0 – 1'],
+    ['collisions', 'Xiên (2D)', 'Độ lệch tâm (phần của r₁ + r₂)', '1,2', '−0,99 – 0,99'],
   ])('%s, %s: "%s" typed as %s is refused, by its name', async (id, choice, name, text, range) => {
     render(<ProblemDialog />);
     await act(() => openManual(id));

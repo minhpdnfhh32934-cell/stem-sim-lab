@@ -396,6 +396,24 @@ describe('collisions on a rough table: the disks slow down and stop', () => {
   });
 });
 
+describe('values past the sliders', () => {
+  const refused = (p: Params) => collisions.validate?.({ ...collisions.defaults, ...p }) ?? [];
+
+  it('a restitution above 1 or disks that pass each other are refused, never cut silently', () => {
+    for (const p of [{ e: 1.5 }, { e: 80 }, { mode: 1, b: 1 }, { mode: 1, b: -1.2 }])
+      expect(refused(p), JSON.stringify(p)).toHaveLength(1);
+  });
+
+  it('what is accepted runs as it is', () => {
+    for (const b of [-0.99, 0.97, 0.99]) {
+      expect(refused({ mode: 1, b })).toEqual([]);
+      expect(collisionInput({ ...collisions.defaults, mode: 1, b }).b).toBe(b);
+    }
+    // Head-on, the offset is not used.
+    expect(refused({ mode: 0, b: 1.2 })).toEqual([]);
+  });
+});
+
 describe('two hands hold the two disks', () => {
   const run = (params: Params, to: [number, number]) => {
     const engine = new CollisionEngine();
