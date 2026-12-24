@@ -117,7 +117,7 @@ export const equationErrorText = (e: unknown): LocalizedText =>
     : { vi: 'hãy kiểm tra lại công thức các chất', en: 'check the formulas' };
 
 /** A long arrow ("-->", "==>") only after a space: in "Cl-->AgCl" the first "-" is the ion's. */
-const ARROW = /\s+[-–—=]{2,}>\s*|\s*(?:<=>|⇌|⇄|<->|->|–>|—>|→|⟶|=>)\s*/;
+const ARROW = /\s+[-–—=]{2,}>\s*|\s*(?:<[-–—=]+>|⇌|⇄|->|–>|—>|→|⟶|=>)\s*/;
 
 /**
  * "Fe + O2 -> Fe2O3" (also "→", "⇌", or "=" when no other arrow is used, since "=" may
@@ -130,7 +130,7 @@ export function parseEquation(input: string): ParsedEquation {
       vi: 'cần đúng một mũi tên (->, →, = hoặc ⇌) giữa hai vế',
       en: 'need exactly one arrow (->, →, = or ⇌)',
     });
-  const reversible = /<=>|⇌|⇄|<->/.test(input);
+  const reversible = /<[-–—=]+>|⇌|⇄/.test(input);
   const side = (s: string): Species[] =>
     s
       .split(/\s\+\s|^\+\s|\s\+$/)

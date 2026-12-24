@@ -6,9 +6,9 @@ import { elementBySymbol } from './data/elements';
  *
  * Accepts: element symbols with counts, nested (), [], hydrates "CuSO4·5H2O" (also "*" or
  * "."), structural marks (=, ≡, –) which are ignored, and charges written "Fe^3+",
- * "Fe{3+}", superscripts "Fe³⁺", RDKit style "CO3-2", or trailing signs only ("NH4+",
- * "OH-", "O--"). A digit before a plain sign is a COUNT ("NH4+" is NH₄⁺), so a charge
- * larger than 1 needs "^" or braces. The electron is "e-".
+ * "Fe{3+}", superscripts "Fe³⁺", after a space "Fe 3+", RDKit style "CO3-2", or trailing
+ * signs only ("NH4+", "OH-", "O--"). A digit right before a plain sign is a COUNT ("NH4+" is
+ * NH₄⁺), so a charge larger than 1 needs one of the other spellings. The electron is "e-".
  */
 export interface ParsedFormula {
   counts: Map<string, number>;
@@ -65,19 +65,41 @@ function splitCharge(s: string): { body: string; charge: number } {
   return { body: s, charge: 0 };
 }
 
-/** ASCII digits, no spaces, superscript charges as "^n±". */
-function preprocess(input: string): string {
+/** Elements whose simple ion only has a charge of 1: "I3-" is I₃⁻, there is no I³⁻. */
+const CHARGE_ONE = /^(?:H|Li|Na|K|Rb|Cs|F|Cl|Br|I)$/;
+
+/**
+ * Whether a digit from 2 up between `body` and the sign can be the charge: after a lone element
+ * ("Fe", "3+"), an index or "]" ("SO4", "2-"), and in Fe(OH)²⁺ (hydrolysis of Fe³⁺). Anywhere
+ * else it is an index: "NO3-", "Al(OH)4-", "Ag(NH3)2+".
+ */
+const canBeCharge = (body: string, digit: string, sign: string): boolean =>
+  (/^[A-Z][a-z]?$/.test(body) && !CHARGE_ONE.test(body)) ||
+  /[\d₀-₉\]]$/.test(body) ||
+  (body.endsWith('(OH)') && digit + sign === '2+');
+
+/** Unambiguous charges as "^n±": superscripts ("Fe³⁺") and a digit after a space ("SO4 2-"). */
+function markCharge(input: string): string {
   return (
     input
       .trim()
-      // Superscript charges are unambiguous: "Fe³⁺" → "Fe^3+".
       .replace(
         /([⁰¹²³⁴⁵⁶⁷⁸⁹]*[⁺⁻])$/,
         (c) => `^${c.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]/g, (x) => SUP[x] ?? x)}`,
       )
-      .replace(/[₀-₉]/g, (c) => SUB[c] ?? c)
-      .replace(/\s+/g, '')
+      .replace(/\s*\^\s*([1-9]?)\s*([+-])$/, '^$1$2')
+      // Text copied from a PDF has a space before an index too: "NO 3 -".
+      .replace(/^(.*?)\s+([1-9]?)\s*([+-])$/, (typed, body: string, n: string, sign: string) =>
+        n > '1' && !canBeCharge(body, n, sign) ? typed : `${body}^${n}${sign}`,
+      )
   );
+}
+
+/** ASCII digits, no spaces, marked charges as "^n±". */
+function preprocess(input: string): string {
+  return markCharge(input)
+    .replace(/[₀-₉]/g, (c) => SUB[c] ?? c)
+    .replace(/\s+/g, '');
 }
 
 /**
@@ -180,10 +202,10 @@ function parseGroup(s: string, original: string): Map<string, number> {
 
 /** "H2SO4" → "H₂SO₄", charges as superscripts. */
 export function formatFormula(input: string): string {
-  const { body, charge } = splitCharge(input.trim());
-  const sub = body.replace(/(?<=[A-Za-z)\]])\d+/g, (d) =>
-    d.replace(/\d/g, (x) => '₀₁₂₃₄₅₆₇₈₉'[Number(x)] ?? x),
-  );
+  const { body, charge } = splitCharge(markCharge(input));
+  const sub = body
+    .replace(/(?<!\+)\s+(?!\+)/g, '') // as read: "NO 3" is NO₃; " + " between species stays
+    .replace(/(?<=[A-Za-z)\]])\d+/g, (d) => d.replace(/\d/g, (x) => '₀₁₂₃₄₅₆₇₈₉'[Number(x)] ?? x));
   if (!charge) return sub;
   const mag =
     Math.abs(charge) === 1
@@ -194,14 +216,13 @@ export function formatFormula(input: string): string {
 
 /**
  * "Fe2+", "SO42-", "[Fe(CN)6]4-": a charge typed without "^", which `parseFormula` reads as a
- * count. The same species with its charge marked ("Fe^2+"), or null when nothing suggests an ion
- * of charge 2 or more ("NH4+", "NO3-").
+ * count. The same species with its charge marked ("Fe^2+"), or null when the digit is a count:
+ * "NH4+", "NO3-", "Al(OH)4-" (while "Zn(OH)42-" has both) and "C6H12+".
  */
 export function ionSuggestion(text: string): string | null {
   if (/[\^{]/.test(text)) return null;
-  const m = /^(.*?)([1-9])([+-])$/.exec(text.trim());
-  const body = m?.[1] ?? '';
-  return /^[A-Z][a-z]?$|[\d₀-₉\])]$/.test(body) ? `${body}^${m?.[2] ?? ''}${m?.[3] ?? ''}` : null;
+  const [, body = '', digit = '', sign = ''] = /^(.*?)([2-9])([+-])$/.exec(text.trim()) ?? [];
+  return canBeCharge(body, digit, sign) && !/H\d$/.test(body) ? `${body}^${digit}${sign}` : null;
 }
 
 /** How such species were read and how to write the ions; null when there is none. */
