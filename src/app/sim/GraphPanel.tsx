@@ -188,7 +188,7 @@ function Chart({
           },
           ...graph.series.map((s, i) => ({
             label: L(s.label),
-            stroke: css(SERIES_VARS[i % SERIES_VARS.length] ?? '--chart-1'),
+            stroke: css(s.color ?? SERIES_VARS[i % SERIES_VARS.length] ?? '--chart-1'),
             width: 2,
             ...(s.dash ? { dash: s.dash } : {}),
             // shortcut: beside a pinned run this also joins over a value that is undefined for a while
@@ -214,7 +214,9 @@ function Chart({
             const i = shown < 0 ? full.series.findIndex((c) => c.id === s.id) : shown;
             return {
               label: `${L(s.label)} · ${t('stage.pinnedRun')}`,
-              stroke: css(SERIES_VARS[Math.max(0, i) % SERIES_VARS.length] ?? '--chart-1'),
+              stroke: css(
+                s.color ?? SERIES_VARS[Math.max(0, i) % SERIES_VARS.length] ?? '--chart-1',
+              ),
               width: 1.5,
               dash: s.dash ? [2, 4] : [6, 5],
               spanGaps: true,

@@ -395,7 +395,7 @@
 .chart .u-legend .u-value {
   color: var(--text);
   font-weight: 600;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 /* Physics graphs: the live legend is a column on the right, one series per line. */
 .chart--legend-side {
@@ -427,6 +427,27 @@
 .chart__legend .u-legend .u-value {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+/* The same column for a module's chart in a low box (XYChart). */
+.chart__uplot--side {
+  display: flex;
+  align-items: center;
+}
+.chart__uplot--side > .u-legend {
+  flex: 0 0 13rem;
+  width: 13rem;
+  max-height: 100%;
+  margin: 0;
+  padding-left: var(--space-2);
+  overflow-y: auto;
+  text-align: left;
+}
+.chart__uplot--side > .u-legend.u-inline tr {
+  display: block;
+  margin: 0;
+}
+.chart__uplot--side > .u-legend .u-series > * {
+  padding-block: 1px;
 }
 /* uPlot pads each row by 4 px: with the 12 px floor a graph of five series (Công của các lực)
    ran past the bottom panel at 1366 × 768. */
@@ -709,9 +730,12 @@
   color: var(--text);
   text-shadow: none;
 }
+/* Under the title and the time; the canvas tools are hidden in 3D, a module's stage has no title. */
 .stage .phys3d .bio3d__hud {
   top: calc(var(--space-3) + 48px);
-  left: calc(var(--space-4) + 56px);
+}
+.stage--module .phys3d .bio3d__hud {
+  top: var(--space-3);
 }
 
 /* "Sổ ghi" (#195 step 4): the runs of the open physics lesson; spaced like `.solution`. */

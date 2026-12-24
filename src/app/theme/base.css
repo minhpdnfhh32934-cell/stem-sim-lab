@@ -88,7 +88,7 @@ button:disabled {
   border: 0;
 }
 
+/* Figures of one width in the UI font: the monospace font draws "₂", "²" and "¹⁴" as specks. */
 .mono {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }

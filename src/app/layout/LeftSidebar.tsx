@@ -264,6 +264,12 @@ function statusText(s: TopicStatus, t: TFunction): string {
  * "1/3" (over every simulation of the lesson's row); every step done → a different "Hoàn thành"
  * mark. The mark is the button's description, so the button keeps the topic's name.
  */
+const VIEW_MARKS = {
+  '2d': { badge: 'sidebar.badge2d', said: 'sidebar.view2d' },
+  '3d': { badge: 'sidebar.badge3d', said: 'sidebar.view3d' },
+  guided: { badge: 'sidebar.badgeGuided', said: 'sidebar.viewGuided' },
+} as const;
+
 function TopicButton({
   id,
   title,
@@ -305,10 +311,10 @@ function TopicButton({
         </>
       )}
       <span className="tree__view" data-view={view} aria-hidden="true">
-        {t(view === '3d' ? 'sidebar.badge3d' : 'sidebar.badge2d')}
+        {t(VIEW_MARKS[view].badge)}
       </span>
       <span id={viewId} hidden>
-        {t(view === '3d' ? 'sidebar.view3d' : 'sidebar.view2d')}
+        {t(VIEW_MARKS[view].said)}
       </span>
       {text && (
         <>

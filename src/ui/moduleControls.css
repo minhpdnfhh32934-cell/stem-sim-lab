@@ -3,7 +3,7 @@
   display: grid;
   gap: var(--space-1);
 }
-.module-field > span {
+.module-field > span:first-child {
   color: var(--text-muted);
 }
 .module-choices {

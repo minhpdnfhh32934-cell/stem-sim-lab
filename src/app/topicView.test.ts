@@ -36,9 +36,12 @@ describe('library 2D / 3D marks', () => {
     expect(missing).toEqual([]);
   });
 
-  it('every other topic is 2D', () => {
+  it('a guided lesson is marked as one, every other topic is 2D', () => {
     expect(topicView('mitosis')).toBe('3d');
-    expect(topicView('newtonThirdLaw')).toBe('2d');
+    // Its own picture is 2D, a simulation of its row has a 3D view.
+    expect(topicView('newtonThirdLaw')).toBe('3d');
+    expect(topicView('inclinedPlane')).toBe('2d');
+    expect(topicView('matterStructure')).toBe('guided');
     expect(topicView('periodicTable')).toBe('2d');
   });
 });

@@ -343,8 +343,17 @@ describe('places', () => {
     };
     expect(moved(100)).toBe(0);
     expect(moved(60)).toBe(1);
-    (kit.scene.userData.stand as () => void)();
+    const stand = kit.scene.userData.stand as (moving?: () => boolean) => void;
+    stand();
     expect(moved(60)).toBe(0);
+    // The app's own glide keeps the photo on the ground; where it ends is the new place to stand.
+    let gliding = true;
+    stand(() => gliding);
+    expect(moved(80)).toBe(0);
+    expect(moved(100)).toBe(0);
+    gliding = false;
+    expect(moved(120)).toBe(0);
+    expect(moved(60)).toBe(1);
     expectAllFreed(kit, track, start);
   });
 

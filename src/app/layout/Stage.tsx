@@ -33,6 +33,7 @@ import { useWorkspaceStore, type StageTool } from '@/app/workspaceStore';
 import { useModuleStore } from '@/modules/moduleStore';
 import { GUIDED_TOPICS } from '@/studio/guided/topics';
 import { fmtQty } from '@/physics/common/tex';
+import { lessonSims } from '@/physics/registry';
 import { EmptyState } from '@/ui/EmptyState';
 import { Skeleton } from '@/ui/Skeleton';
 import { IconButton } from '@/ui/IconButton';
@@ -55,6 +56,10 @@ const TOGGLES: { id: Toggle; icon: LucideIcon; basic: boolean }[] = [
   { id: 'vectors', icon: MoveUpRight, basic: true },
   { id: 'trail', icon: Spline, basic: false },
 ];
+
+/** The scroll areas that fill a module's stage: a fade says when a lesson goes on below. */
+const MODULE_BODIES =
+  '.bio-scroll, .chem-view, .guided-stage, .amine-view, .cx-view, .der-stage__body, .ec-view, .ester-view, .groups-view, .organic-stage__body';
 
 /**
  * Central simulation area: the canvas of the open scene, the floating tool bar and
@@ -81,6 +86,7 @@ export const Stage = memo(function Stage() {
   const sim = useSimStore(
     useShallow((s) => ({
       scene: s.scene,
+      lesson: s.lesson,
       loading: s.loading,
       error: s.error,
       validation: s.validation,
@@ -112,6 +118,11 @@ export const Stage = memo(function Stage() {
   const disabled = !hasSimulation;
   // On a short stage the tool column scrolls: a fade says more tools are below.
   const cue = useScrollCue();
+  const bodyCue = useScrollCue(MODULE_BODIES);
+
+  // A scene borrowed from another lesson carries the name of its tab ("Không khí và chân không").
+  const borrowed = lessonSims(sim.lesson ?? '').find((s) => s.id === sim.scene?.id)?.name;
+  const sceneTitle = sim.scene ? Lz(borrowed ?? sim.scene.title) : '';
 
   if (mod.active || mod.loading || mod.error) {
     const View = mod.active?.view.Stage;
@@ -119,6 +130,7 @@ export const Stage = memo(function Stage() {
     const lesson = (GUIDED_TOPICS as readonly (string | null)[]).includes(mod.requested);
     return (
       <section
+        ref={bodyCue}
         className="stage stage--module"
         aria-label={t(lesson ? 'stage.lessonRegion' : 'stage.regionLabel')}
       >
@@ -222,11 +234,11 @@ export const Stage = memo(function Stage() {
       )}
       {handOffered && !gameOpen && sim.scene && <HandPanel key={sim.scene.id} />}
 
-      {sim.scene && <StageAnnouncer title={Lz(sim.scene.title)} />}
+      {sim.scene && <StageAnnouncer title={sceneTitle} />}
       {/* No aria-live here: the time changes every frame (StageAnnouncer speaks state changes). */}
       {sim.scene && (
         <div className="stage__hud">
-          <span className="stage__hud-title">{Lz(sim.scene.title)}</span>
+          <span className="stage__hud-title">{sceneTitle}</span>
           <span className="mono">
             t ={' '}
             {formatNumber(locale, sim.scrubTime ?? simTime, {

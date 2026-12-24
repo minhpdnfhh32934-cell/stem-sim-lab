@@ -87,7 +87,8 @@ export function fmtQty(locale: Locale, valueSI: number, unit: string, sig = 4): 
   const pow = String(exp)
     .replace('-', '⁻')
     .replace(/\d/g, (d) => SUP.charAt(Number(d)));
-  const s = exp <= -4 ? `${num(v / 10 ** exp)}·10${pow}` : num(v);
+  // A count of electrons is 3,121·10¹⁹, not twenty digits.
+  const s = exp <= -4 || exp >= 9 ? `${num(v / 10 ** exp)}·10${pow}` : num(v);
   const u = unitLabel(unit, locale);
   return u ? (unit === 'deg' ? `${s}°` : `${s} ${u}`) : s;
 }

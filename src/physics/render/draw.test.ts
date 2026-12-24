@@ -8,7 +8,7 @@ import { kiteBalance } from '../forces/kiteBalance/scenes';
 import type { DrawOptions, PhysicsScene, ThemeColors } from '../types';
 import { Camera } from './camera';
 import { labelRuns } from '@/ui/labelRuns';
-import { arrow, drawGrid, forceArrow, text } from './draw';
+import { arrow, block, drawGrid, forceArrow, text, writeBlockLabels } from './draw';
 
 interface Call {
   op: 'fillText' | 'strokeText' | 'fill';
@@ -139,6 +139,42 @@ describe('stage labels (UI-03)', () => {
 });
 
 describe('the grid', () => {
+  it('writes its numbers with their unit: mm, cm, m or km, or what the scene counts in', () => {
+    const labels = (halfWidth: number, unit?: string) => {
+      const r = recorder();
+      const cam = new Camera();
+      cam.fit({ xMin: -halfWidth, xMax: halfWidth, yMin: -halfWidth, yMax: halfWidth });
+      drawGrid(r.ctx, cam, colors, 'vi', 1, 4, unit);
+      return r.fills().map((f) => f.text);
+    };
+    for (const [halfWidth, unit, asked] of [
+      [0.008, 'mm'],
+      [0.1, 'cm'],
+      [8, 'm'],
+      [8e3, 'km'],
+      [2, 'a', 'a'],
+    ] as const) {
+      const written = labels(halfWidth, asked);
+      expect(written).toContain('0');
+      const others = written.filter((l) => l !== '0');
+      expect(others.length, unit).toBeGreaterThan(4);
+      // Numbers a learner reads at a glance: never 0,008.
+      for (const l of others) expect(l, unit).toMatch(new RegExp(`^-?\\d{1,2}(,\\d)? ${unit}$`));
+    }
+  });
+
+  it("a block's name is written again over the arrows that start in it", () => {
+    const r = recorder();
+    const cam = new Camera();
+    cam.fit({ xMin: -2, xMax: 2, yMin: -2, yMax: 2 });
+    drawGrid(r.ctx, cam, colors, 'vi');
+    r.calls.length = 0;
+    block(r.ctx, cam, 0, 0, 1, 1, 0, '#body', '#rim', 'm');
+    arrow(r.ctx, cam, 0, 0, 1, 0, '#000', 'F');
+    writeBlockLabels();
+    expect(r.fills().map((f) => f.text)).toEqual(['m', 'F', 'm']);
+  });
+
   it('is left out where its step is lost in rounding (it would never end)', () => {
     const lines = (cx: number) => {
       const r = recorder();

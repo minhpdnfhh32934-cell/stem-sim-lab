@@ -18,6 +18,7 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { useT } from '@/app/i18n';
 import { cancelFrame, requestFrame } from '@/perf/frames';
 import { effectiveTier, loweredByApp, usePerfStore } from '@/perf/perfStore';
 import type { QualityTier } from '@/perf/tiers';
@@ -152,7 +153,11 @@ export class ThreeHost {
   private readonly opts: () => ThreeHostOptions;
 
   /** Throws when the renderer cannot start (no WebGL). */
-  constructor(el: HTMLElement, opts: () => ThreeHostOptions) {
+  constructor(
+    el: HTMLElement,
+    opts: () => ThreeHostOptions,
+    private readonly waiting = '',
+  ) {
     const o = opts();
     this.el = el;
     this.opts = opts;
@@ -332,6 +337,9 @@ export class ThreeHost {
     for (const layer of this.el.children) {
       (layer as HTMLElement).style.visibility = on ? '' : 'hidden';
     }
+    // The empty stage says that a picture is coming (ui.css).
+    if (on) delete this.el.dataset.waiting;
+    else this.el.dataset.waiting = this.waiting;
   }
 
   private freeReplaced(): void {
@@ -511,6 +519,7 @@ export class ThreeHost {
     this.renderer.dispose();
     this.renderer.forceContextLoss?.();
     this.canvas.remove();
+    delete this.el.dataset.waiting;
     this.scene = null;
   }
 
@@ -740,6 +749,8 @@ export function useThreeHost(
 ): RefObject<ThreeHost | null> {
   const ref = useRef<ThreeHost | null>(null);
   const opts = useRef(options);
+  const waiting = useT()('stage.loading');
+  const waitingRef = useRef(waiting);
   useLayoutEffect(() => {
     opts.current = options;
   });
@@ -750,7 +761,7 @@ export function useThreeHost(
     if (!el) return;
     let host: ThreeHost;
     try {
-      host = new ThreeHost(el, () => opts.current);
+      host = new ThreeHost(el, () => opts.current, waitingRef.current);
     } catch {
       opts.current.onFail();
       return;

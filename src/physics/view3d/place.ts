@@ -505,9 +505,12 @@ export function enterPlace(
   const eye = new THREE.Vector3();
   const moved = { value: 0 };
   let placed = false;
-  // The app moved the camera to another place to stand (a resize, the reset button).
-  scene.userData.stand = () => {
+  let gliding: (() => boolean) | undefined;
+  // The app moved the camera to another place to stand (a resize, the reset button): the photo
+  // is seen from the camera until it has arrived there.
+  scene.userData.stand = (moving?: () => boolean) => {
     placed = false;
+    gliding = moving;
   };
   const photo = kit.mesh(
     disc,
@@ -532,7 +535,7 @@ export function enterPlace(
   photo.onBeforeRender = (_renderer, _scene, camera) => {
     const at = camera.position;
     if (!placed) {
-      placed = true;
+      placed = !gliding?.();
       eye.set(at.x, EYE, at.z);
     }
     const off = at.distanceTo(eye) / Math.hypot(eye.x, eye.z);

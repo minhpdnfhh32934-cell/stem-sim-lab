@@ -1168,6 +1168,17 @@ body[data-resizing] .splitter {
   pointer-events: none;
   background: linear-gradient(to bottom, transparent, var(--bg-panel));
 }
+.stage--module[data-more-below]::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  height: 2.5rem;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--bg-stage));
+}
 /* The stage's tool column is a centred flex column: the fade keeps its width and height. Only on
    a compact window, where the column scrolls on every lesson; wide windows stay as they were. */
 .stage__toolbar.scroll-cue[data-more-below]::after {

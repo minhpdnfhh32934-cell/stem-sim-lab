@@ -30,6 +30,15 @@ let halo = '';
  */
 export function setLabelHalo(colour: string): void {
   halo = colour;
+  blockLabels = [];
+}
+
+/** The names of this frame's blocks, written once more over the arrows that start in them. */
+let blockLabels: (() => void)[] = [];
+
+export function writeBlockLabels(): void {
+  for (const write of blockLabels) write();
+  blockLabels = [];
 }
 
 /**
@@ -89,6 +98,8 @@ export function drawGrid(
    * hide them at 4 px). Moved off the edge, they leave the top rows to scene captions.
    */
   labelLeft = 4,
+  /** What the numbers count; omitted: metres, written in cm or mm where a step is that small. */
+  axisUnit?: string,
 ): void {
   setLabelHalo(colors.stage);
   const v = cam.visible();
@@ -117,16 +128,29 @@ export function drawGrid(
   if (minor * cam.scale > 12) lines(minor, colors.grid);
   lines(major, colors.gridMajor);
 
-  // Axis labels (metres) along the bottom and left edges.
+  // Axis labels, with their unit, along the bottom and left edges.
   ctx.fillStyle = colors.faint;
   ctx.font = `${fontPx(12)} ui-monospace, Consolas, monospace`;
-  const fmtFor = (step: number) => {
+  const fmtFor = (metres: number) => {
+    const [per, unit] =
+      axisUnit !== undefined
+        ? [1, axisUnit]
+        : metres < 0.0099
+          ? [1000, 'mm']
+          : metres < 0.099
+            ? [100, 'cm']
+            : metres < 999
+              ? [1, 'm']
+              : [1e-3, 'km'];
+    const step = metres * per;
     // Enough decimals to write every multiple of `step` (a step of 2.5·10ⁿ needs one more).
     let digits = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
     const scaled = () => step * 10 ** digits;
     while (digits < 12 && Math.abs(scaled() - Math.round(scaled())) > 1e-6 * scaled()) digits++;
     return (n: number) =>
-      formatNumber(locale, Math.abs(n) < step / 1e6 ? 0 : n, { maximumFractionDigits: digits });
+      Math.abs(n) < metres / 1e6
+        ? '0'
+        : `${formatNumber(locale, n * per, { maximumFractionDigits: digits })} ${unit}`;
   };
   const fmt = fmtFor(major);
   const fmtY = fmtFor(major / yStretch);
@@ -358,14 +382,26 @@ export function block(
   ctx.roundRect(-pw / 2, -ph / 2, pw, ph, Math.min(4, pw / 6));
   ctx.fill();
   ctx.stroke();
-  if (text) {
-    ctx.fillStyle = '#fff';
+  ctx.restore();
+  if (!text) return;
+  const write = () => {
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(-angle);
     ctx.font = `600 ${fontPx(12)} system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    // An arrow under the name must not cut it.
+    ctx.strokeStyle = fill;
+    ctx.lineWidth = 4;
+    ctx.lineJoin = 'round';
+    ctx.strokeText(text, 0, 0);
+    ctx.fillStyle = '#fff';
     ctx.fillText(text, 0, 0);
-  }
-  ctx.restore();
+    ctx.restore();
+  };
+  write();
+  blockLabels.push(write);
 }
 
 export function text(

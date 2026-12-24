@@ -36,6 +36,8 @@ export function axes(
   labels: { x: string; y: string },
   xs = 1,
   ys = 1,
+  /** False for a chart whose x axis has names, not numbers (bars). */
+  xTicks = true,
 ) {
   const X = (v: number) => f.x + ((v - xr[0]) / (xr[1] - xr[0])) * f.w;
   const Y = (v: number) => f.y + f.h - ((v - yr[0]) / (yr[1] - yr[0])) * f.h;
@@ -56,8 +58,9 @@ export function axes(
   }
   const xStep = niceStep(((xr[1] - xr[0]) * xs) / 5);
   ctx.textAlign = 'center';
-  for (let v = Math.ceil((xr[0] * xs) / xStep) * xStep; v <= xr[1] * xs + 1e-9; v += xStep)
-    ctx.fillText(formatNumber(locale, Number(v.toPrecision(6))), X(v / xs), f.y + f.h + 16);
+  if (xTicks)
+    for (let v = Math.ceil((xr[0] * xs) / xStep) * xStep; v <= xr[1] * xs + 1e-9; v += xStep)
+      ctx.fillText(formatNumber(locale, Number(v.toPrecision(6))), X(v / xs), f.y + f.h + 16);
   ctx.fillText(labels.x, f.x + f.w / 2, f.y + f.h + 34);
   ctx.save();
   ctx.translate(f.x - 46, f.y + f.h / 2);
@@ -92,9 +95,54 @@ export function dot(
   }
 }
 
-/** Two charts side by side under the overlay chips. */
-export function twoFrames(width: number, height: number): [Frame, Frame] {
-  const top = 70;
+/**
+ * How far from the corner an angle's name stands, `nameAt` degrees round: past the arc, and where
+ * the angle is wide enough for a letter; null when that is beyond `reach`.
+ */
+export function angleNameAt(deg: number, nameAt: number, r: number, reach: number): number | null {
+  const gap = Math.min(90, nameAt, deg - nameAt);
+  const at = Math.max(r + 14, 12 / Math.sin((gap * Math.PI) / 180));
+  return gap > 0 && at <= reach ? at : null;
+}
+
+/** An angle counted from the x axis (degrees, anticlockwise): its arc and its name beside it. */
+export function angleMark(
+  ctx: CanvasRenderingContext2D,
+  css: Css,
+  o: {
+    x: number;
+    y: number;
+    deg: number;
+    name: string;
+    r?: number;
+    nameAt?: number;
+    reach: number;
+  },
+) {
+  const { x, y, deg, r = 28, nameAt = deg / 2 } = o;
+  if (deg < 1) return;
+  ctx.strokeStyle = css('--text-muted');
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, (-deg * Math.PI) / 180, true);
+  ctx.stroke();
+  const far = angleNameAt(deg, nameAt, r, o.reach);
+  if (far === null) return;
+  const a = (nameAt * Math.PI) / 180;
+  ctx.font = 'bold 14px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  // A rim of the stage's colour: the name can stand on a field line.
+  ctx.strokeStyle = css('--bg-stage');
+  ctx.lineWidth = 4;
+  ctx.strokeText(o.name, x + far * Math.cos(a), y - far * Math.sin(a));
+  ctx.fillStyle = css('--text');
+  ctx.fillText(o.name, x + far * Math.cos(a), y - far * Math.sin(a));
+  ctx.textBaseline = 'alphabetic';
+}
+
+/** Two charts side by side under the overlay chips (`top` for more than one row of them). */
+export function twoFrames(width: number, height: number, top = 70): [Frame, Frame] {
   const bottom = 48;
   const gap = 84;
   const left = 64;

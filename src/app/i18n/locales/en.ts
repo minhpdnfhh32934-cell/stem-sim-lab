@@ -22,7 +22,7 @@ const en: Messages = {
       ringMeters:
         'A steel board stands on the bench, the ring lies on the mark O and a rubber cord pulls it down; everything is drawn to scale. Arrows are 8 cm long per newton. r₁, r₂ and r are the readings of the meters; the scale in the picture has one mark per newton. R′ is the diagonal of the parallelogram built from r₁ and r₂. The pull of the cord has no arrow.',
       stringTension:
-        'The lamp rests below a steel beam 3 m up; the angles are drawn true. The problem gives no cable lengths: the picture chooses them so that every hook stays on the beam. The lamp has one size for every mass. The arrows are the forces on the knot, on one scale; the scale changes with the settings. A cable with 0 N of tension is still drawn straight.',
+        'The lamp rests below a steel beam 3 m up; the angles are drawn true. The problem gives no cable lengths: the picture chooses them so that every hook stays on the beam. The lamp has one size for every mass. The arrow F_g is the weight of the lamp. With two cables, T₁, T₂ and T₃ are the pulls of the cables on the knot, and T₃ of the lower cable is as large as F_g; with one cable, T is its pull on the lamp. The arrows share one scale, which changes with the settings. A cable with 0 N of tension is still drawn straight.',
       shotPut:
         'Illustration: shot, throwing circle, sector and ground marks · Background: real photo',
       bagSlide: 'The cloth bag is 0.22 m long; the court and line are drawn in metres.',
@@ -31,9 +31,9 @@ const en: Messages = {
       catchUp:
         'The two robots are 0.95 m long, drawn to scale, in parallel lanes. Positions are read at their fronts; Δx is the distance between the fronts. The arrow before each robot is its velocity.',
       rampWinch:
-        'The 0.4 m crate, the ramp, the deck and the winch are drawn to scale. Both force arrows share one scale, set by the weight of the crate. The two bars under the deck are the work done so far: the useful part and the part spent on friction.',
+        'The 0.4 m crate, the ramp, the deck and the winch are drawn to scale. Both force arrows share one scale, set by the weight of the crate. The column on the right is the work of the pull so far: the lower part is the useful work that lifts the crate, the upper part is spent on friction.',
       airTrack:
-        'Everything is drawn to scale: the air track is 1.65 m long, each glider 13 cm, its flag 5 cm wide. The lamp on a gate is lit while a flag cuts the beam. The launcher knob at the start only sets the speed of glider 1. The stop at the end holds glider 2.',
+        'Everything is drawn to scale: the air track is 1.65 m long, each glider 13 cm, its flag 5 cm wide. The lamp on a gate is lit while a flag cuts the beam. The launcher knob at the start only sets the speed of glider 1. The stop at the end holds glider 2. The arrows v₁ and v₂ are the velocities of the gliders, on one scale.',
       result: {
         made: 'Made basket',
         short: 'Missed: short by {distance} cm',
@@ -44,7 +44,7 @@ const en: Messages = {
       parcel:
         'The parcel follows the point-mass solution; its box dimensions are assumptions. Its y coordinate is the box’s bottom-centre.',
       landingMat:
-        'The 1 m × 1 m target mat is an illustration at the default solved range; the ground outline is the true-size 1 m scoring band (±0.5 m).',
+        'The 1 m × 1 m target mat is drawn to scale at the default solved range; landing on it (±0.5 m) is a hit. The flag only helps to find it.',
       parcelMotion:
         'The parcel’s bottom-centre follows the simulation at time t; y = 0 means the box bottom touches the ground.',
       marbleMotion: 'The simulation computes the marble position at time t.',
@@ -55,8 +55,8 @@ const en: Messages = {
       backboard:
         'Illustrated backboard: {width} m × {height} m, lower edge {bottom} m high (assumed per FIBA rules; text not checked).',
       hoop: 'Illustrated rim: {diameter} m inner diameter, {height} m high (assumed per FIBA rules; text not checked).',
-      pole: 'The pole and board support are illustrations; they do not affect the motion calculation.',
-      net: 'The net is an illustration; ball collisions with it are not simulated.',
+      pole: 'The pole and board support are illustrations; the run ends where the ball meets the board or the pole.',
+      net: 'The net is an illustration: a ball that scores drops straight through it, and the force of the net is not computed.',
       freeThrowLine:
         'The free-throw line is drawn at the release point; lines in the background photo are not basketball court markings.',
       distanceMarks:
@@ -75,7 +75,7 @@ const en: Messages = {
         marble: 'The marble is drawn {factor}× its assumed size so that you can see it.',
         shot: 'The shot is drawn {factor}× its assumed diameter so that you can see it.',
         deliverySet:
-          'The drone, parcel and illustrative mat are drawn {factor}× their assumed sizes; the scoring band stays true-size.',
+          'The drone and the parcel are drawn {factor}× their assumed sizes so that they are easy to see; the target mat stays true-size.',
       },
       table: 'The 0.76 m wooden bench is an illustration.',
       floorRuler: 'The floor ruler starts at the bench foot.',
@@ -159,8 +159,10 @@ const en: Messages = {
     comingSoon: 'Coming soon',
     badge3d: '3D',
     badge2d: '2D',
+    badgeGuided: 'Read',
     view3d: 'Has a 3D view.',
     view2d: '2D view.',
+    viewGuided: 'Guided lesson, no simulation.',
     historyEmpty: 'No simulations yet. Simulations you run will appear here.',
   },
   chapters: {
@@ -3207,6 +3209,7 @@ const en: Messages = {
       half: 'Halves',
       sqrt2: 'Grows √2 ≈ 1.41 times',
       times: 'Grows {n} times',
+      divided: 'Falls to 1/{n}',
     },
     challenge: 'Challenge',
     completed: 'Completed',

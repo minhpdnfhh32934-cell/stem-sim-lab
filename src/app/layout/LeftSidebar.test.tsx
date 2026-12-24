@@ -126,8 +126,8 @@ describe('2D / 3D marks (user request 01/12/2026)', () => {
     const freeFall = screen.getByRole('button', { name: 'Rơi tự do' });
     expect(freeFall.querySelector('.tree__view')).toHaveTextContent('3D');
     expect(freeFall.querySelector('.tree__view')).toHaveAttribute('data-view', '3d');
-    const third = screen.getByRole('button', { name: 'Định luật III Newton' });
-    expect(third.querySelector('.tree__view')).toHaveTextContent('2D');
+    const incline = screen.getByRole('button', { name: 'Mặt phẳng nghiêng' });
+    expect(incline.querySelector('.tree__view')).toHaveTextContent('2D');
     // The visible mark is not part of the name: tests and screen readers find "Rơi tự do".
     expect(freeFall.querySelector('.tree__view')).toHaveAttribute('aria-hidden', 'true');
     const rows = document.querySelectorAll('.tree__topic--button');

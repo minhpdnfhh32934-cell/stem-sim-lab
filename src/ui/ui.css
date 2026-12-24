@@ -259,6 +259,10 @@ input[type='search'],
 input[type='range'] {
   min-height: var(--target);
 }
+/* Not the browser's own blue. */
+input[type='range'] {
+  accent-color: var(--accent);
+}
 /* Touch screens and pens: form fields are full-size targets (>= 40px) wherever they are. */
 @media (any-pointer: coarse) {
   select,
@@ -506,6 +510,7 @@ input[type='range'] {
   text-align: left;
 }
 .section__chevron {
+  flex: none;
   color: var(--text-faint);
   transition: transform var(--dur-med) var(--ease-out);
 }
@@ -526,6 +531,23 @@ input[type='range'] {
 }
 .section__body {
   padding: 0 var(--space-3) var(--space-3);
+}
+
+/* A 3D view before its first picture (useThreeHost): said after a moment, never as a flash. */
+[data-waiting]::after {
+  content: attr(data-waiting);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  font-size: var(--text-content);
+  animation: waiting-in var(--dur-med) 250ms backwards;
+}
+@keyframes waiting-in {
+  from {
+    opacity: 0;
+  }
 }
 
 /* Global tooltip (see TooltipLayer.tsx) */
@@ -657,6 +679,9 @@ input[type='range'] {
 
 .segmented {
   display: inline-flex;
+  /* A form would stretch it: two short choices in a long grey bar. */
+  width: fit-content;
+  max-width: 100%;
   padding: 2px;
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
@@ -675,7 +700,7 @@ input[type='range'] {
 }
 .segmented__item[aria-checked='true'] {
   background: var(--bg-panel);
-  color: var(--text);
+  color: var(--accent);
   box-shadow: var(--shadow-sm);
 }
 /* Held by a lesson: the chosen value stays readable, the others look unavailable. */

@@ -302,8 +302,8 @@ export const POES: readonly Poe[] = [
     factor: 2,
     answer: 'v_low',
     question: L(
-      'Không ma sát: nếu xe nặng gấp đôi thì tốc độ ở điểm thấp nhất thay đổi thế nào?',
-      'Without friction: if the cart is twice as heavy, how does the speed at the lowest point change?',
+      'Không ma sát: nếu vật nặng gấp đôi thì tốc độ ở điểm thấp nhất thay đổi thế nào?',
+      'Without friction: if the body is twice as heavy, how does the speed at the lowest point change?',
     ),
     choices: ratios(0.5, 1, 2),
   },
@@ -378,7 +378,7 @@ export const POES: readonly Poe[] = [
     factor: 2,
     answer: 'd2star',
     question: L(
-      'Nếu vật bên phải nặng gấp đôi, nó phải đặt cách trục bao xa (so với trước) để thanh vẫn cân bằng?',
+      'Nếu vật bên phải nặng gấp đôi, nó phải đặt cách trục bao xa (so với trước) để thanh cân bằng?',
       'If the right weight is twice as heavy, how far from the axle (compared with before) must it sit for the beam to balance?',
     ),
     choices: ratios(0.5, 1, 2),

@@ -5,6 +5,7 @@ import { CONFIDENCE_LEVELS } from '@/science-card/types';
 import { ConfidenceBadge, ReviewBadge } from '@/ui/Badges';
 import { EmptyState } from '@/ui/EmptyState';
 import { Section } from '@/ui/Section';
+import { useScrollCue } from '@/ui/useScrollCue';
 import { ObjectPanel } from '@/app/sim/ObjectPanel';
 import { ParamsPanel } from '@/app/sim/ParamsPanel';
 import { useSimStore } from '@/app/sim/simStore';
@@ -20,6 +21,7 @@ import { TopicLessons } from '@/studio/TopicLessons';
 /** Right-hand panel: selected object, parameters, and the Science Card. */
 export const Inspector = memo(function Inspector() {
   const t = useT();
+  const cue = useScrollCue();
   return (
     <aside
       className="panel inspector"
@@ -31,7 +33,7 @@ export const Inspector = memo(function Inspector() {
         <ModeSwitch compact />
       </header>
 
-      <div className="panel__scroll">
+      <div ref={cue} className="panel__scroll scroll-cue">
         <InspectorBody />
       </div>
     </aside>

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { texNum, texNumbers } from './tex';
+import { fmtQty, texNum, texNumbers } from './tex';
+
+describe('fmtQty', () => {
+  it('writes counts of particles as powers of ten and a missing value as a dash', () => {
+    expect(fmtQty('vi', 3.121e19, '1')).toBe('3,121·10¹⁹');
+    expect(fmtQty('vi', 2.5e6, 'Pa')).toBe('2.500.000 Pa');
+    expect(fmtQty('vi', NaN, 'V/m')).toBe('—');
+  });
+});
 
 describe('texNum', () => {
   it('groups thousands in Vietnamese like formatNumber; English stays ungrouped', () => {

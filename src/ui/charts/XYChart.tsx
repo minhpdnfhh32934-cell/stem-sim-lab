@@ -229,8 +229,15 @@ export function XYChart(props: XYChartProps) {
       // uPlot's height excludes the legend, so subtract it to keep the chart inside its box.
       const fit = () => {
         const legend = plot.root.querySelector<HTMLElement>('.u-legend');
-        const avail = host.clientHeight - (legend?.offsetHeight ?? 0);
-        plot.setSize({ width: host.clientWidth, height: height ?? Math.max(120, avail) });
+        // In a low, wide box (the bottom panel) the legend stands beside the plot, which keeps
+        // the whole height.
+        const side = height === undefined && host.clientWidth >= 560 && host.clientHeight < 260;
+        plot.root.classList.toggle('chart__uplot--side', side);
+        const avail = host.clientHeight - (side ? 0 : (legend?.offsetHeight ?? 0));
+        plot.setSize({
+          width: host.clientWidth - (side ? (legend?.offsetWidth ?? 0) : 0),
+          height: height ?? Math.max(120, avail),
+        });
       };
       fit();
       ro = new ResizeObserver(fit);

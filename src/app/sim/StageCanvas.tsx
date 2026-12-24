@@ -11,7 +11,14 @@ import { cancelFrame, requestFrame } from '@/perf/frames';
 import { FrameMonitor } from '@/perf/frameMonitor';
 import { reportOverload, usePerfStore, useTierConfig } from '@/perf/perfStore';
 import { Camera } from '@/physics/render/camera';
-import { drawGrid, line, polyline, text } from '@/physics/render/draw';
+import {
+  drawGrid,
+  line,
+  polyline,
+  setLabelHalo,
+  text,
+  writeBlockLabels,
+} from '@/physics/render/draw';
 import type { BodyDef, PhysicsScene, ThemeColors } from '@/physics/types';
 import { useCompareStore } from './compare';
 import { measureSegment } from './measure';
@@ -94,11 +101,18 @@ export function StageCanvas({
 
   const fit = useCallback(() => {
     const cam = camRef.current;
+    // The tool column and the title lie over the picture's own margin (48 px) and a little more.
+    const stage = canvasRef.current?.closest('.stage');
+    const box = canvasRef.current?.getBoundingClientRect();
+    const tools = stage?.querySelector('.stage__toolbar')?.getBoundingClientRect();
+    const title = stage?.querySelector('.stage__hud')?.getBoundingClientRect();
     cam.fit(
       scene.view(useSimStore.getState().params),
       undefined,
       insetRef.current.right,
       insetRef.current.bottom,
+      box && tools?.width ? tools.right - box.left + 12 - 48 : 0,
+      box && title?.height ? title.bottom - box.top + 8 - 48 : 0,
     );
     fittedRef.current = { scale: cam.scale, cx: cam.cx, cy: cam.cy };
   }, [scene]);
@@ -267,7 +281,17 @@ export function StageCanvas({
       c.setTransform(ratio, 0, 0, ratio, 0, 0);
       c.clearRect(0, 0, cam.width, cam.height);
       c.imageSmoothingEnabled = tier.antialias;
-      drawGrid(c, cam, colors, locale, scene.yStretch?.(useSimStore.getState().params), labelLeft);
+      if (scene.axisUnit === null) setLabelHalo(colors.stage);
+      else
+        drawGrid(
+          c,
+          cam,
+          colors,
+          locale,
+          scene.yStretch?.(useSimStore.getState().params),
+          labelLeft,
+          scene.axisUnit,
+        );
       if (!state || sstate.validation.length > 0) return;
       const p = sstate.params;
       // Pinned run (before / after): a copy of its recorded trail, dashed and muted.
@@ -307,6 +331,7 @@ export function StageCanvas({
           time: sim.renderTime,
         },
       });
+      writeBlockLabels();
       drawMeasure(c, colors, locale);
     };
 

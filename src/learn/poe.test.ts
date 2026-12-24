@@ -7,6 +7,12 @@ import { choiceLabel } from './poeLabels';
 import { changedValue, observe, POES, poeFor } from './poe';
 import { answerValue, CHALLENGES, optimum, startParams } from './challenges';
 
+it('a ratio below one is said as a fall, never "Tăng 0,25 lần"', () => {
+  const quarter = { kind: 'ratio', ratio: 0.25 } as const;
+  expect(choiceLabel(tFor('vi'), 'vi', quarter)).toBe('Giảm 4 lần');
+  expect(choiceLabel(tFor('en'), 'en', quarter)).toBe('Falls to 1/4');
+});
+
 describe('predict – observe – explain', () => {
   it('every physics topic has a prediction question', () => {
     for (const id of sceneIds()) expect(poeFor(id), id).toBeDefined();
