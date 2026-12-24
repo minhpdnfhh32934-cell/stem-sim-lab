@@ -294,7 +294,7 @@ export function buildCapacitorScene(
     const reading = kit.label(
       texts.meter(i, 0),
       [x, BENCH + BOARD.meter + 0.03, METER.d + 0.02],
-      'value',
+      'plain',
     );
     return { ...meter, tag: reading.element };
   });

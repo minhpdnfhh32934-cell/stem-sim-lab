@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest';
 import type { Bio3DScene, SceneKit, Vec3 } from '@/biology/view3d/kit';
 import { testKit } from '@/biology/view3d/testing';
 import { MODE, bankInput } from '../capacitor/model';
-import { buildCapacitorScene } from '../capacitor/scene3d';
+import { CAPACITOR_VIEW, buildCapacitorScene } from '../capacitor/scene3d';
 import { capacitor } from '../capacitor/scenes';
 import { circular } from '../circular/model';
 import { buildCircularScene } from '../circular/scene3d';
 import { CONTROLS, HUD, STAGE, openingView, overlap } from '../gas/openingView';
+import { WIRE_DEFAULTS } from '../current/model';
+import { CURRENT_VIEW, buildCurrentScene } from '../current/scene3d';
 import { interferenceView } from '../interference/draw';
 import { interferenceInput, sourcesOf } from '../interference/engine';
 import { buildInterferenceScene } from '../interference/scene3d';
@@ -18,15 +20,20 @@ import { potential3d } from '../potential/potential3d';
 import { POTENTIAL_VIEW, buildPotentialScene } from '../potential/scene3d';
 import { electricPotential } from '../potential/scenes';
 
+/** Height of the benches (m). A bench itself runs off the picture; what stands on it must not. */
+const BENCH = 0.75;
+
 /** The box on the stage (px) of every solid the scene draws; dots and lines (instances) left out. */
 function drawnBox(scene: Bio3DScene, px: ReturnType<typeof openingView>['px']) {
   const box = new THREE.Box2();
+  const floor = scene.bounds.fitEye === undefined ? -Infinity : BENCH + 1e-6;
   const p = new THREE.Vector3();
   scene.kit.scene.updateMatrixWorld(true);
   scene.kit.scene.traverseVisible((o) => {
     if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh) return;
     const geometry = o.geometry as THREE.BufferGeometry;
     if (geometry instanceof THREE.InstancedBufferGeometry) return;
+    if (new THREE.Box3().setFromObject(o).max.y <= floor) return;
     const { position } = geometry.attributes;
     for (let i = 0; position && i < position.count; i++) {
       p.fromBufferAttribute(position, i).applyMatrix4(o.matrixWorld);
@@ -41,8 +48,28 @@ const bank = (mode: number) => bankInput({ ...capacitor.defaults, mode });
 const bankScene = (mode: number) => (kit: SceneKit) =>
   buildCapacitorScene(kit, {
     bank: bank(mode),
-    names: ['C₁ = 2 µF', 'C₂ = 3 µF', 'C₃ = 4 µF'],
-    source: () => 'U = 36 V',
+    texts: {
+      names: ['C₁ = 2 µF', 'C₂ = 3 µF', 'C₃ = 4 µF'],
+      printed: [
+        ['2 µF', '200 V'],
+        ['3 µF', '200 V'],
+        ['4 µF', '200 V'],
+      ],
+      source: () => '36 V',
+      meter: (i) => `U${'₁₂₃'[i] ?? ''} = 16,62 V`,
+    },
+    locale: 'vi',
+    place: null,
+    read: () => null,
+  });
+const wire = (kit: SceneKit) =>
+  buildCurrentScene(kit, {
+    d: WIRE_DEFAULTS.d,
+    I: WIRE_DEFAULTS.I,
+    slow: 1,
+    texts: { I: 'I', v: 'v', S: 'S', scale: 'phóng to 80 lần', reading: 'I = 5 A' },
+    locale: 'vi',
+    place: null,
     read: () => null,
   });
 const swing =
@@ -92,9 +119,12 @@ const plates = (kit: SceneKit) =>
       plus: 'Bản (+): V = 36 V',
       minus: 'Bản (−): V = 0',
       E: 'E = 900 V/m',
+      d: 'd = 4 cm',
+      U: '36 V',
       planes: { M: 'V_M = 18 V', N: 'V_N = 0 V' },
       F: 'F',
     },
+    place: null,
     read: () => null,
   });
 
@@ -106,14 +136,15 @@ const CASES: [string, (kit: SceneKit) => Bio3DScene, Vec3, number, typeof HUD?][
     [0.2, 0.9, 1],
     230,
   ]),
-  ['one capacitor', bankScene(MODE.single), [0.9, 0.7, 1], 210],
-  ['capacitors in series', bankScene(MODE.series), [0.6, 0.55, 1], 190],
-  ['capacitors side by side', bankScene(MODE.parallel), [0.9, 0.7, 1], 220],
+  ['one capacitor', bankScene(MODE.single), CAPACITOR_VIEW, 210],
+  ['capacitors in series', bankScene(MODE.series), CAPACITOR_VIEW, 190],
+  ['capacitors side by side', bankScene(MODE.parallel), CAPACITOR_VIEW, 220],
   ['pendulum at its lowest point', swing(Math.PI / 3, 0), [0.35, 0.15, 1], 250],
   ['pendulum over the top', swing(0, Math.PI, 9), [0.35, 0.15, 1], 100],
   ['two sources', waves, [0.3, 0.75, 1], 210],
-  // No row of chips: the upper plate stays below the title.
-  ['two plates', plates, POTENTIAL_VIEW, 270, { ...HUD, top: 0 }],
+  ['a wire enlarged above its circuit', wire, CURRENT_VIEW, 210],
+  // Its two chips (A, W) lie beside the switch: the same share of the free height as before (270 of 355).
+  ['two plates', plates, POTENTIAL_VIEW, 198],
 ];
 
 describe('the 3D lessons without a place, as first seen at 1366×768', () => {

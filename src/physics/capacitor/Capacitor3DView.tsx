@@ -50,7 +50,8 @@ export default function Capacitor3DView() {
   const texts: CapacitorTexts = {
     names: bank.caps.map((C, i) => `C${index(i)} = ${farad(C)}`),
     printed: bank.caps.map((C) => [farad(C), U(bank.Umax)]),
-    source: (s) => fmtQty(locale, sourceU(s, bank), 'V', 3),
+    // Three digits while it rises, then U as the learner set it.
+    source: (s) => fmtQty(locale, sourceU(s, bank), 'V', charged(s, bank) < 1 ? 3 : 4),
     // Every voltage as the engine has it; at the end, the same digits as the solution.
     meter: (i, v) => `U${index(i)} = ${U(v)}`,
   };

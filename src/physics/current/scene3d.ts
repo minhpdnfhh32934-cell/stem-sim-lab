@@ -269,7 +269,7 @@ export function buildCurrentScene(
   rim.position.copy(disc.position);
   const at = (x: number, y: number, z = 0): Vec3 => [x, BENCH + y, z];
   kit.label(texts.S, at(0, HIGH + R + 0.006, BACK), 'strong').center.set(0.5, 1);
-  const over = HIGH + R + 0.03;
+  const over = HIGH + R + 0.026;
   const under = HIGH - R - 0.022;
   addArrow(kit, {
     from: at(0.06, over, BACK),
@@ -290,13 +290,13 @@ export function buildCurrentScene(
   });
   kit.label(texts.v, at(-0.195, under, BACK + 0.06), 'strong').center.set(1.15, 0.5);
   kit.label(texts.scale, at(0, 0.125, 0.02), 'value');
-  kit.label(texts.reading, at(0.29, 0.03, 0.06 + METER.d + 0.02), 'value');
+  kit.label(texts.reading, at(0.28, 0.03, 0.06 + METER.d + 0.02), 'plain');
 
   const points: Vec3[] = [
     at(-0.54, 0, 0.12),
     at(0.52, 0, 0.12),
-    at(-0.4, over + 0.02, BACK),
-    at(0.4, over + 0.02, BACK),
+    at(-0.4, over + 0.03, BACK),
+    at(0.4, over + 0.03, BACK),
     at(0, 0, 0.3),
   ];
   return {
