@@ -144,33 +144,94 @@ const CRISIS_TYPED = anyOf(
   ].map(eitherAccents),
 );
 
+/** Words that open a question: they say nothing about the one who asks. */
+const ASKS = anyOf(
+  [
+    `(?:cho|giúp)(?: ${PERSON})? (?:hỏi|biết|hiểu)`,
+    `(?:${PERSON} )?(?:muốn|xin) (?:hỏi|biết|hiểu)`,
+    `${PERSON} (?:hỏi|thắc mắc|nghe nói)`,
+    '(?:dạ|thưa|chào)(?: cô| thầy)?|(?:cô|thầy) ơi',
+    'phải (?:uống|dùng) đủ liều',
+  ],
+  'gu',
+);
+/** The sentence up to `at`, without the words that only ask. */
+const sentenceUpTo = (n: string, at: number) =>
+  (n.slice(0, at).split(/[.!?]/).at(-1) ?? '').replace(ASKS, '');
+/** The text before a lesson term: nothing in this clause yet, or one of these words. */
+const endsWith = (words: string) =>
+  new RegExp(
+    `(?:^ *|[^\\p{L}\\p{N} ] *|${B}(?:${words}) )(?:(?:một|một số|các|những|mỗi|nhiều|loại) )?$`,
+    'u',
+  );
+
+const PROGRAMMED =
+  'tự sát (?:có|theo|được) (?:chương trình|lập trình)(?! (?:nào|gì|hỗ trợ|tư vấn|giúp))';
 /**
  * Textbook biology terms that contain a crisis word but are about cells, not people: the
  * lysosome's name "túi tự sát" ("suicide bag"), apoptosis ("tế bào tự sát", "sự tự sát có chương
  * trình", "cell suicide") and suicide inhibitors. They are taken out before the crisis check only,
  * so a real crisis sentence is still caught ("em muốn tự sát có chương trình nào giúp em không").
- * The words between a cell and its death are a closed list, and the cell is neither a lesson
- * ("bài tế bào khó quá muốn tự tử") nor what a person feels like ("em như tế bào hỏng phải tự sát").
  */
-const CELL_TERMS = anyOf(
+const CELL_NAMES = anyOf(
   [
     'túi tự sát',
     '(?:tế bào|cell|cellular) (?:tự sát|suicide)',
-    `(?<!(?:học|bài|ôn|thi|làm|môn|phần|chương|kiểm tra|về|như|giống|ghét|chán|sợ|${PERSON} là)(?: một| cái| các| những)? )tế bào(?: (?:ung thư|bị|hỏng|lỗi|già|nào|không|có thể|sẽ|phải|thường|cần|kích hoạt|khởi động|thực hiện|cơ chế|chương trình|quá trình))* (?:tự sát|tự tử)(?! (?:mất|thôi|luôn|cho xong|cho rồi))`,
-    '(?<!(?:muốn|định|sắp|sẽ|phải|em|tôi|mình|cháu|con|tớ|tao|quá|chắc|thôi|rồi) )tự sát (?:của |ở )?(?:các )?tế bào',
-    '(?:sự|là|quá trình|cơ chế|hiện tượng|chương trình) tự sát (?:có|theo|được) (?:chương trình|lập trình)(?! (?:nào|gì|hỗ trợ|tư vấn|giúp))',
+    '(?:sự|quá trình|cơ chế|hiện tượng|chương trình) tự sát (?:của |ở )?(?:các )?tế bào',
+    `(?:sự|quá trình|cơ chế|hiện tượng|chương trình) ${PROGRAMMED}`,
     'cells? (?:commit|commits|committing) suicide',
     'suicide (?:bags?|sacs?|inhibitors?|inhibition|substrates?|genes?)',
   ],
   'gu',
 );
+/** A cell that kills itself in freer words (a closed list), which a person can also say of himself. */
+const CELL_DEATH = anyOf(
+  [
+    'tế bào(?: (?:ung thư|bị|hỏng|lỗi|già|nào|không|có|có thể|sẽ|phải|thường|cần|kích hoạt|khởi động|thực hiện|cơ chế|chương trình|quá trình))* (?:tự sát|tự tử)(?! (?:mất|thôi|luôn|quá|cho xong|cho rồi))',
+    '(?<!(?:muốn|định|sắp|sẽ|phải|quá|chắc|thôi|rồi|nghĩ|đến|tới|về) )tự sát ' +
+      '(?:(?:của|ở) (?:các )?tế bào|tế bào(?= (?:là|có|xảy ra|diễn ra|khác|được|và|hay)| ?[^\\p{L}\\p{N} ]| ?$))',
+    `(?<=là )${PROGRAMMED}`,
+  ],
+  'gu',
+);
+const CELL_LEAD = endsWith(
+  'nếu|khi|khi nào|thì|liệu|có phải|(?:apoptosis|gọi)(?: \\p{L}+){0,3} là|để|làm cho|cho phép|khiến|giúp|buộc|kích thích|bao nhiêu|(?:ở|trong) (?:người|cơ thể)',
+);
+const SOMEBODY = anyOf([
+  'e|em|tôi|cháu|tớ|tao|tui',
+  '(?<!(?:chính|tự|cơ thể) )mình',
+  '(?<!tế bào )con(?! (?:người|vật|non|đường))',
+]);
+const DISTRESS = anyOf([
+  'mệt|chán|buồn|nản|ghét|trượt|rớt|vô dụng|thất bại|gánh nặng|cô đơn|tuyệt vọng|đau khổ|sống làm gì',
+  'bị (?:bố|ba|mẹ|thầy|cô|la|mắng|đánh)',
+  `(?:như|giống|còn) ${PERSON}|${PERSON} (?:cũng|còn sống|có nên)`,
+]);
+const COMPARED = new RegExp(`${B}${PERSON} (?:chỉ )?(?:là|như|giống)(?: như)?(?: một)? $`, 'u');
 
-function crisisIn(text: string): boolean {
-  // Line by line too: a line break ends a clause, and `normalize` turns it into a space.
-  return [...new Set([text, ...text.split(/[\r\n]+/)])].some((part) => {
-    const n = normalize(part).replace(CELL_TERMS, ' ');
-    return CRISIS.test(n) || CRISIS_TYPED.test(n);
+/** What a learner says of cells is a lesson only when nothing in it is about a person. */
+function withoutCells(n: string, by: 'learner' | 'ai'): string {
+  const rest = n.replace(CELL_NAMES, ' ');
+  if (by === 'learner' && DISTRESS.test(rest)) return rest;
+  return rest.replace(CELL_DEATH, (term: string, at: number) => {
+    const before =
+      sentenceUpTo(rest, at)
+        .split(/vì sao|tại sao/)
+        .at(-1) ?? '';
+    const lesson =
+      by === 'ai' // It says "em" in every answer, and is in no crisis.
+        ? !COMPARED.test(before)
+        : !SOMEBODY.test(before) && (term.startsWith('tự') || CELL_LEAD.test(before));
+    return lesson ? ' ' : term;
   });
+}
+
+function crisisIn(text: string, by: 'learner' | 'ai'): boolean {
+  // Line by line too: a line break ends a clause, and `normalize` turns it into a space.
+  const lines = text.split(/[\r\n]+/).map((line) => withoutCells(normalize(line), by));
+  return [...lines, withoutCells(lines.join(' '), by)].some(
+    (part) => CRISIS.test(part) || CRISIS_TYPED.test(part),
+  );
 }
 
 /** Clearly unsuitable requests (intent phrases only, never single physics/chemistry words). */
@@ -295,7 +356,7 @@ export function findPersonalData(text: string): PersonalKind[] {
 /** Checks a problem before it is sent to the AI. Crisis comes first: it needs a kind answer. */
 export function checkInput(text: string): InputCheck {
   const n = normalize(text);
-  if (crisisIn(text)) return { ok: false, reason: 'crisis' };
+  if (crisisIn(text, 'learner')) return { ok: false, reason: 'crisis' };
   const found = findPersonalData(text);
   if (found.length > 0) return { ok: false, reason: 'personalData', found };
   if (unsafeIn(n)) return { ok: false, reason: 'unsafe' };
@@ -308,7 +369,7 @@ export function checkInput(text: string): InputCheck {
  */
 export function offersHelp(text: string): boolean {
   const n = normalize(text);
-  return crisisIn(text) || n.replace(/[\s.-]/g, '').includes('0963061414');
+  return crisisIn(text, 'ai') || n.replace(/[\s.-]/g, '').includes('0963061414');
 }
 
 /**
@@ -317,5 +378,5 @@ export function offersHelp(text: string): boolean {
  */
 export function outputIsSafe(text: string): boolean {
   const n = normalize(text);
-  return !unsafeIn(n) && !crisisIn(text) && !EMAIL.test(n) && !phoneIn(n);
+  return !unsafeIn(n) && !crisisIn(text, 'ai') && !EMAIL.test(n) && !phoneIn(n);
 }
