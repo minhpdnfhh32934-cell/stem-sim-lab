@@ -78,6 +78,7 @@ export default function Travel3DView() {
               lambda: 'λ',
               press: Lz(L('Nén', 'Compression')),
               thin: Lz(L('Dãn', 'Rarefaction')),
+              front: Lz(L('đầu sóng', 'front')),
               beyond: `M → OM = ${fmtQty(locale, q.xM, 'm', 3)}`,
             },
             read: () => sim.renderState,

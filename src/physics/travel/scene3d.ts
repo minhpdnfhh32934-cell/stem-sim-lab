@@ -46,6 +46,8 @@ export interface TravelTexts {
   lambda: string;
   press: string;
   thin: string;
+  /** How far the wave has gone. */
+  front: string;
   /** M stands past the drawn length. */
   beyond: string;
 }
@@ -61,6 +63,8 @@ function addCrank(
 ) {
   const { x, y, r, upright } = o;
   const steel = surface(kit, 'steel');
+  // Brass where it slides: polished steel all over is lost in a bright room.
+  const brass = surface(kit, 'brass');
   const ink = surface(kit, 'ink');
   const wheelR = r + 0.02;
   const facing: Vec3 = [Math.PI / 2, 0, 0];
@@ -68,7 +72,7 @@ function addCrank(
   // The motor behind the wheel, on its column.
   still.rod(ink, 0.034, 0.09, [x, y, -0.118], facing);
   still.rod(steel, 0.006, 0.03, [x, y, -0.062], facing);
-  still.box(steel, [0.05, y - BENCH, 0.03], [x, (y + BENCH) / 2, -0.125]);
+  still.box(ink, [0.05, y - BENCH, 0.03], [x, (y + BENCH) / 2, -0.125]);
   still.box(ink, [0.14, 0.014, 0.17], [x, BENCH + 0.007, -0.08]);
 
   const wheel = new THREE.Group();
@@ -103,8 +107,8 @@ function addCrank(
     upright ? [across, s, z] : [s, across, z];
   const half = r + 0.022;
   for (const s of [-0.0095, 0.0095])
-    moving.box(steel, size(0.007, 2 * half, 0.01), along(s, 0, -0.018));
-  for (const c of [-half, half]) moving.box(steel, size(0.03, 0.014, 0.014), along(0, c, -0.018));
+    moving.box(brass, size(0.007, 2 * half, 0.01), along(s, 0, -0.018));
+  for (const c of [-half, half]) moving.box(brass, size(0.03, 0.014, 0.014), along(0, c, -0.018));
 
   if (upright) {
     // Two posts guide the slider; a bar joins them on top.
@@ -160,7 +164,7 @@ export function buildTravelScene(
   const crank = addCrank(kit, still, { x: crankX, y: axis, r: A, upright: transverse });
   const reach = X0 - crankX;
   crank.moving.box(
-    steel,
+    surface(kit, 'brass'),
     transverse ? [reach - 0.004, 0.012, 0.01] : [reach - 0.004, 0.009, 0.009],
     [reach / 2, 0, -0.012],
   );
@@ -328,13 +332,32 @@ export function buildTravelScene(
 
   // λ between the two last crests (transverse), or the last compression and rarefaction.
   const bracket = transverse
-    ? addMovingLine(kit, 6, kit.color('--place-ink'), { name: 'tw-lambda' })
+    ? addMovingLine(kit, 6, kit.color(place ? '--place-ink' : '--text'), { name: 'tw-lambda' })
     : null;
   const tags = (transverse ? [texts.lambda] : [texts.press, texts.thin]).map((text) =>
     kit.label(text, [0, 0, 0], 'plain'),
   );
+  // The front, as in the 2D picture: nothing past it moves yet. Its name stands on that still side.
+  const low = BENCH + RULE + 0.012;
+  const frontLine = addLine(
+    kit,
+    [
+      [0, low, 0.02],
+      [0, axis + (transverse ? A : COIL.radius) + 0.02, 0.02],
+    ],
+    kit.color(place ? '--place-ink' : '--text'),
+    'tw-front',
+  );
+  frontLine.material.dashed = true;
+  frontLine.material.dashSize = frontLine.material.gapSize = 0.012;
+  frontLine.computeLineDistances();
+  const frontTag = kit.label(texts.front, [0, 0, 0], 'plain');
+  frontTag.center.set(-0.12, 0.5);
   const moveMarks = () => {
     const front = q.v * t;
+    frontLine.visible = frontTag.visible = front > 0 && front < Lv;
+    frontLine.position.x = X0 + front * k;
+    frontTag.position.set(frontLine.position.x, low + 0.04, 0.02);
     if (bracket) {
       const last = lastBehind(front, lam, lam / 4, Lv);
       const shown = last - lam >= 0;

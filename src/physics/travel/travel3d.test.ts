@@ -17,10 +17,19 @@ import { buildTravelScene } from './scene3d';
 import { LENGTH, drawnShift, riseScale, sceneScale } from './travel3d';
 
 const base = travelInput({});
-const texts = { O: 'O', M: 'M', v: 'v', lambda: 'λ', press: 'Nén', thin: 'Dãn', beyond: 'M →' };
+const texts = {
+  O: 'O',
+  M: 'M',
+  v: 'v',
+  lambda: 'λ',
+  press: 'Nén',
+  thin: 'Dãn',
+  front: 'đầu sóng',
+  beyond: 'M →',
+};
 const front: [number, number, number] = [0.12, 0, 1];
 
-/** Both kinds over the whole range of the sliders, without the values the lesson refuses. */
+/** Both kinds over the whole range of the sliders, with the amplitudes the lesson refuses. */
 const RANGE: Travel[] = [KIND.transverse, KIND.longitudinal]
   .flatMap((kind) =>
     [0.001, 0.12, 0.5].flatMap((A) =>
@@ -29,7 +38,7 @@ const RANGE: Travel[] = [KIND.transverse, KIND.longitudinal]
       ),
     ),
   )
-  .filter((q) => isValid(q) && (q.kind === KIND.transverse || 2 * Math.PI * q.A < wavelength(q)));
+  .filter(isValid);
 
 function build(q: Travel, state: Float64Array | null, o: { place?: boolean } = {}) {
   const made = testKit();
@@ -92,6 +101,11 @@ describe('travelling wave on the bench: the scene', () => {
       expect(s.mY).toBeCloseTo((state[TW.uM] ?? 0) * scale, 12);
       expect(Math.abs(s.mY)).toBeGreaterThan(0);
       expect(s.mX).toBeCloseTo(-LENGTH / 2 + q.xM * sceneScale(q), 12);
+      // The front, the end of what moves: gone once the wave has filled the drawn length.
+      const line = mesh(kit.scene, 'tw-front');
+      const gone = state[TW.front] ?? 0;
+      expect(line.visible).toBe(gone > 0 && gone < viewLength(q));
+      expect(line.position.x).toBeCloseTo(-LENGTH / 2 + gone * sceneScale(q), 12);
       const bead = mesh(kit.scene, 'tw-m').position;
       if (kind === KIND.transverse) expect(bead.x).toBe(s.mX);
       else expect(bead.x).toBeCloseTo(s.mX + s.mY, 12);
@@ -144,6 +158,13 @@ describe('travelling wave on the bench: the scene', () => {
         );
         expect([...box.min.toArray(), ...box.max.toArray()].every(Number.isFinite), at).toBe(true);
         if (q.kind === KIND.transverse) expect(box.min.y, at).toBeGreaterThan(0.96);
+        // The crank turns over the bench and beside it, however large the amplitude.
+        const wheel = kit.scene.getObjectByName('tw-wheel') as THREE.Group;
+        kit.scene.updateMatrixWorld(true);
+        const rim = wheel.children[0] as THREE.Mesh;
+        const round = new THREE.Box3().setFromObject(rim, true);
+        expect(round.min.y, at).toBeGreaterThan(0.91);
+        expect(round.min.x, at).toBeGreaterThan(-1.45);
         kit.scene.traverse((o) => {
           expect(
             o.matrix.compose(o.position, o.quaternion, o.scale).elements.every(Number.isFinite),
