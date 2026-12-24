@@ -469,8 +469,15 @@ function ReviewRow({
             <NumberField
               label={L(def.label)}
               value={fromSI(valueSI, unit)}
+              step={def.step}
+              min={def.min}
+              max={def.max}
               onChange={(v) => {
-                onChange(toSI(v, unit));
+                // Only what is typed here, as in the Inspector: a number the problem gives may lie
+                // outside the slider ("cách nhau 120 km") and stays as it is.
+                onChange(
+                  toSI(Math.min(def.max ?? Infinity, Math.max(def.min ?? -Infinity, v)), unit),
+                );
               }}
             />
             <span className="param__unit">{unit === '1' ? '' : unitLabel(unit, locale)}</span>
