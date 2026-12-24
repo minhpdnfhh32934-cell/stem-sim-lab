@@ -47,6 +47,8 @@ export type Bio3DLesson =
   | 'ballRise'
   | 'kiteBalance'
   | 'horizontalProjectile'
+  | 'goAndReturn'
+  | 'catchUp'
   | 'droneDrop'
   | 'tableEdge'
   | 'obliqueProjectile'
@@ -101,6 +103,8 @@ export const OPT_IN_3D: readonly Bio3DLesson[] = [
   'shotPut',
   'basketShot',
   'basketShotDrag',
+  'goAndReturn',
+  'catchUp',
   'coastingCart',
   'cargoTow',
   'dumpBed',

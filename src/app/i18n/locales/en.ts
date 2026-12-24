@@ -22,6 +22,10 @@ const en: Messages = {
       shotPut:
         'Illustration: shot, throwing circle, sector and ground marks · Background: real photo',
       bagSlide: 'The cloth bag is 0.22 m long; the court and line are drawn in metres.',
+      goAndReturn:
+        'The robot is 0.95 m long, drawn to scale; its position is read at the middle. It does not turn round, it only backs up. The arrow on the floor is the displacement d.',
+      catchUp:
+        'The two robots are 0.95 m long, drawn to scale, in parallel lanes. Positions are read at their fronts; Δx is the distance between the fronts. The arrow before each robot is its velocity.',
       result: {
         made: 'Made basket',
         short: 'Missed: short by {distance} cm',
@@ -206,6 +210,8 @@ const en: Messages = {
   topics: {
     uniformMotion: 'Uniform linear motion',
     uniformAcceleration: 'Uniformly accelerated motion',
+    goAndReturn: 'Go and come back',
+    catchUp: 'Can the late starter catch up?',
     freeFall: 'Free fall',
     fallMarker: 'A shot past a marker',
     twinDrop: 'Two shots dropped',
@@ -387,6 +393,10 @@ const en: Messages = {
   lessonSims: {
     label: 'Simulations of this lesson',
     done: 'Prediction and challenges done',
+    uniformMotion: 'Two cars meet',
+    goAndReturn: 'Go and come back',
+    uniformAcceleration: 'A car brakes',
+    catchUp: 'A late start',
     newtonLaws: "Newton's laws",
     newtonThirdLaw: "Newton's third law",
     freeFall: 'Drop',
@@ -410,6 +420,8 @@ const en: Messages = {
     fallMarker: 'A shot past a marker',
     twinDrop: 'Two shots dropped',
     words: {
+      goAndReturn: 'distance and displacement, warehouse robot, back up',
+      catchUp: 'catch up, late start, robot chase',
       droneDrop: 'drone, delivery, parcel, package drop',
       tableEdge: 'marble, table edge, workbench, horizontal launch',
       shotPut: 'shot put, athletics, release angle, throwing circle',

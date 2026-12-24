@@ -50,7 +50,7 @@ function pieceOf(m: Motion1D, before: boolean): Poly {
 }
 
 /** Real roots of c0 + c1 t + c2 t² (numerically stable form). */
-function quadRoots(c0: number, c1: number, c2: number): number[] {
+export function quadRoots(c0: number, c1: number, c2: number): number[] {
   if (c2 === 0) return c1 === 0 ? [] : [-c0 / c1];
   let disc = c1 * c1 - 4 * c2 * c0;
   if (disc < 0) {

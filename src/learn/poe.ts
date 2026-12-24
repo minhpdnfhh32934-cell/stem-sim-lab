@@ -4,6 +4,8 @@ import { answerValue, optimum, type Challenge } from './challenges';
 import { COASTING_CART_POE } from '@/physics/incline/coastingCart/learning';
 import { CARGO_TOW_POE } from '@/physics/incline/cargoTow/learning';
 import { DUMP_BED_POE } from '@/physics/incline/dumpBed/learning';
+import { CATCH_UP_POE } from '@/physics/linear/catchUp/learning';
+import { GO_AND_RETURN_POE } from '@/physics/linear/goAndReturn/learning';
 import { BAG_SLIDE_POE } from '@/physics/incline/bagSlide/learning';
 import { SPRING_LAUNCHER_POE } from '@/physics/thirdlaw/springLauncher/learning';
 import { FALL_MARKER_POE } from '@/physics/projectile/fallMarker/learning';
@@ -55,6 +57,8 @@ const ratios = (...r: number[]): PoeChoice[] => r.map((ratio) => ({ kind: 'ratio
 
 export const POES: readonly Poe[] = [
   DUMP_BED_POE,
+  GO_AND_RETURN_POE,
+  CATCH_UP_POE,
   BAG_SLIDE_POE,
   COASTING_CART_POE,
   CARGO_TOW_POE,

@@ -23,6 +23,10 @@ const vi = {
         'Gió thổi đều từ trái sang phải; diều đứng yên. Diều dài 1 m, dây 3,5 m, đuôi 1,6 m, vẽ đúng tỉ lệ. Kim của cân lò xo chỉ lực căng dây. Mũi tên mảnh R là toàn bộ lực của gió: lực nâng FL và lực cản FD là hai phần của nó.',
       shotPut: 'Minh họa: tạ, vòng ném, khu vực ném và vạch đất · Nền: ảnh chụp thật',
       bagSlide: 'Túi vải dài 0,22 m; sân và vạch được vẽ theo mét.',
+      goAndReturn:
+        'Robot dài 0,95 m, vẽ đúng tỉ lệ; vị trí đo ở giữa thân. Robot không quay thân, chỉ lùi lại. Mũi tên trên sàn là độ dịch chuyển d.',
+      catchUp:
+        'Hai robot dài 0,95 m, vẽ đúng tỉ lệ, chạy trên hai làn song song. Vị trí đo ở đầu xe; Δx là khoảng cách giữa hai đầu xe. Mũi tên trước mỗi xe là vận tốc.',
       result: {
         made: 'Vào rổ',
         short: 'Trượt: ngắn {distance} cm',
@@ -208,6 +212,8 @@ const vi = {
   topics: {
     uniformMotion: 'Chuyển động thẳng đều',
     uniformAcceleration: 'Chuyển động thẳng biến đổi đều',
+    goAndReturn: 'Đi rồi quay lại',
+    catchUp: 'Xuất phát sau, có đuổi kịp không?',
     freeFall: 'Rơi tự do',
     fallMarker: 'Quả tạ qua vạch màu',
     twinDrop: 'Hai quả tạ rơi',
@@ -390,6 +396,10 @@ const vi = {
   lessonSims: {
     label: 'Các mô phỏng của bài',
     done: 'Đã làm xong dự đoán và thử thách',
+    uniformMotion: 'Hai xe gặp nhau',
+    goAndReturn: 'Đi rồi quay lại',
+    uniformAcceleration: 'Xe hãm phanh',
+    catchUp: 'Xuất phát sau',
     newtonLaws: 'Các định luật Newton',
     newtonThirdLaw: 'Định luật III Newton',
     freeFall: 'Thả rơi',
@@ -414,6 +424,8 @@ const vi = {
     twinDrop: 'Hai quả tạ rơi',
     // Other names a search knows them by, separated by ", ".
     words: {
+      goAndReturn: 'quãng đường và độ dịch chuyển, robot kho, đi rồi lùi',
+      catchUp: 'đuổi kịp, xuất phát sau, robot đuổi nhau',
       droneDrop: 'drone, máy bay không người lái, thả hàng, giao hàng, kiện hàng',
       tableEdge: 'viên bi, bi lăn, mép bàn, bàn thí nghiệm, ném ngang từ bàn',
       shotPut: 'ném tạ, tạ ném, ném xiên, góc ném, điền kinh',
