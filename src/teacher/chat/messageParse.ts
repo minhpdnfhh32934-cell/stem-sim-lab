@@ -17,7 +17,14 @@ const PAREN = String.raw`(?<!\\)\\\((?:(?!\\\()[^\n])+?\\\)`;
  * "$0.12 per kWh, \(E\) costs $0.72" holds one formula.
  */
 export const FORMULA = String.raw`\$(?:(?!\\\()[^$\n])+\$|${PAREN}`;
-const FORMULAS = new RegExp(FORMULA, 'g');
+/**
+ * The same in a table row, where the `$` of two cells are no pair: "5 $ | 6 $", "$5 | $P$",
+ * "$0.10 | US$0.12", "Giá ($) | Tiền ($/kWh)", "$5 | `$x$`".
+ */
+const CELL_FORMULA = new RegExp(
+  String.raw`\$(?!\s+\|\s|[)/])(?:(?!\\\()[^$\x60\n])+\$(?<!\s\|\s+\$)(?!\d)|${PAREN}`,
+  'g',
+);
 
 /** `\(…\)` written as `$…$`, the way the board writes formulas. */
 export function inlineDelimiters(s: string): string {
@@ -43,7 +50,7 @@ export function displayDelimiters(md: string): string {
 export function tableCells(row: string): string[] {
   return row
     .trim()
-    .replace(FORMULAS, (tex) => tex.replaceAll('|', BAR))
+    .replace(CELL_FORMULA, (tex) => tex.replaceAll('|', BAR))
     .replaceAll('\\|', BAR)
     .replace(/^\||\|$/g, '')
     .split('|')

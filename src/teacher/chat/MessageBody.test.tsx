@@ -346,6 +346,25 @@ describe('MessageBody: bold, formulas and code on one line', () => {
     expect(shown.text).not.toContain('$$');
   });
 
+  it('a table keeps the dollar signs of prices apart and those typed as code', () => {
+    const shown = drawn(
+      '| Giá A ($) | Giá B ($) | Mã |\n|---|---|---|\n| $0.10 | $0.12 | `$$x$$` |\n| 5$ | 6 $ | $|x|$ |\n| $5 | $P$ | $P(A | B)$ |',
+    );
+    expect(shown.cells).toEqual([
+      '$0.10',
+      '$0.12',
+      '$$x$$',
+      '5$',
+      '6 $',
+      '|x|',
+      '$5',
+      'P',
+      'P(A | B)',
+    ]);
+    expect(shown.code).toEqual(['$$x$$']);
+    expect(shown.text).toContain('Giá A ($)Giá B ($)Mã');
+  });
+
   it('marks still open (an answer coming in) and long lines without spaces are drawn at once', () => {
     // With two ways to read a formula inside bold, 22 of them after an open ** took 36 s.
     const open = `**Ta có ${'$a$, '.repeat(22)}`;

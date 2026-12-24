@@ -405,7 +405,7 @@ class Builder {
 function tableRows(lines: string[]): string[][] {
   return lines
     .filter((l) => !/^\s*\|[\s:|-]+\|\s*$/.test(l))
-    .map((l) => tableCells(inlineDelimiters(l)).map((c) => stripMd(markupToText(c))));
+    .map((l) => tableCells(l).map((c) => stripMd(markupToText(inlineDelimiters(c)))));
 }
 
 /**
