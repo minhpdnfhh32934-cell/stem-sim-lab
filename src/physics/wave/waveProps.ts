@@ -14,6 +14,7 @@ import { ruleMarks } from './waveScale';
 /**
  * A white rule standing on its edge, `length` long in the picture, its face towards the viewer:
  * its zero at the left end, its numbers the lesson's own distances (`metres` over the whole length).
+ * Only its front is printed: on its back the same picture would count from the wrong end.
  */
 export function addRule(
   kit: SceneKit,
@@ -32,6 +33,8 @@ export function addRule(
     ctx.fillStyle = kit.color('--place-ruler');
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = kit.color('--place-ink');
+  }
+  if (ctx && marks.values.length > 0) {
     for (let i = 0; i * marks.step <= 10 * o.metres * (1 + 1e-9); i++) {
       const long = i % 10 === 0 ? 0.4 : i % 5 === 0 ? 0.3 : 0.18;
       const line = i % 10 === 0 ? 5 : 3;
@@ -50,7 +53,7 @@ export function addRule(
   }
   const face = printed(kit, ctx);
   const mesh = kit.mesh(
-    kit.shared('rule', () => new THREE.BoxGeometry(1, 1, 1)),
+    kit.shared('rule', ruleBox),
     kit.own(
       new THREE.MeshStandardMaterial({
         color: face ? NEUTRAL : kit.color('--place-ruler'),
@@ -65,6 +68,15 @@ export function addRule(
   mesh.position.set(...o.at);
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
+}
+
+/** A unit box whose picture is on its front (+z) alone: the other faces take its blank corner. */
+function ruleBox(): THREE.BufferGeometry {
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  const normal = box.getAttribute('normal');
+  const uv = box.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) if (normal.getZ(i) < 0.5) uv.setXY(i, 0, 0);
+  return box;
 }
 
 export interface Tube {

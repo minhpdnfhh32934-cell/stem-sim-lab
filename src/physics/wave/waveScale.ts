@@ -23,8 +23,12 @@ export interface RuleMarks {
   values: number[];
 }
 
-/** What a rule of `metres` prints: 5 to 12 round numbers, in the unit that keeps them short. */
+/**
+ * What a rule of `metres` prints: 5 to 12 round numbers, in the unit that keeps them short; nothing
+ * for a length that is none (0 or negative, from a typed problem or a file).
+ */
 export function ruleMarks(metres: number): RuleMarks {
+  if (!(metres > 0) || !Number.isFinite(metres)) return { unit: 'm', step: 0, per: 1, values: [] };
   const raw = metres / 12;
   const p = 10 ** Math.floor(Math.log10(raw));
   const lead = [1, 2, 5, 10].find((k) => k * p >= raw * (1 - 1e-9)) ?? 10;

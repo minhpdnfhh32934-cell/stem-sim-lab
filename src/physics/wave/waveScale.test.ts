@@ -31,5 +31,6 @@ describe('round scales of the wave benches', () => {
     }
     expect(ruleMarks(1.2)).toMatchObject({ unit: 'm', step: 0.1 });
     expect(ruleMarks(0.015).unit).toBe('cm');
+    for (const none of [0, -1, NaN, Infinity]) expect(ruleMarks(none).values).toEqual([]);
   });
 });
