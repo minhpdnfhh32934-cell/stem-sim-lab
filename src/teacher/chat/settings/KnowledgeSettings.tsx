@@ -64,9 +64,15 @@ export function KnowledgeSettings() {
       addDocument(name, opened.text);
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
-      // The native dialog filter is advisory: it still reports very large or binary files.
+      // The native dialog filter is advisory: it still reports very large or binary files
+      // (files.rs `open_text_file`).
+      const code = message.toLowerCase();
       setDocError(
-        message.toLowerCase().includes('file too large') ? t('chatSettings.fileTooLarge') : message,
+        code.includes('file too large')
+          ? t('chatSettings.fileTooLarge')
+          : code.includes('not utf-8')
+            ? t('chatSettings.fileNotText')
+            : message,
       );
     }
   };

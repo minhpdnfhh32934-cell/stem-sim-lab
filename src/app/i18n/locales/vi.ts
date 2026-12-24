@@ -2575,6 +2575,8 @@ const vi = {
     addFile: 'Thêm tệp kiến thức',
     fileFilter: 'Tệp văn bản và dữ liệu',
     fileTooLarge: 'Mỗi tệp tối đa 120.000 ký tự.',
+    fileNotText:
+      'Mình chưa đọc được chữ trong tệp này. Bạn mở tệp, lưu lại với mã UTF-8 rồi thêm lần nữa nhé.',
     libraryFull: 'Thư viện cá nhân đã đạt giới hạn 1,5 triệu ký tự.',
     supportedFiles: 'Hỗ trợ .txt, .md, .csv, .json',
     noDocs: 'Chưa có tài liệu cá nhân. Thêm tệp để dùng làm nguồn tham khảo.',

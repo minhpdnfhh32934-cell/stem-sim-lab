@@ -2594,6 +2594,8 @@ const en: Messages = {
     addFile: 'Add knowledge file',
     fileFilter: 'Text and data files',
     fileTooLarge: 'Each file is limited to 120,000 characters.',
+    fileNotText:
+      'I could not read the text in this file yet. Open it, save it again as UTF-8, then add it once more.',
     libraryFull: 'The personal library reached its 1.5-million-character limit.',
     supportedFiles: 'Supports .txt, .md, .csv, .json',
     noDocs: 'No personal files yet. Add one to use it as a reference.',
