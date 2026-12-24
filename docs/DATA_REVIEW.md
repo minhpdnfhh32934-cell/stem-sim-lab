@@ -719,7 +719,8 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
     - Con lắc đơn (`src/physics/pendulum/scenes.ts`, `stringStaysTaut`): bị từ chối khi dây sẽ chùng.
       Lực căng T(α) = m g (3 cos α − 2c), với c = cos α_bđ − l ω_bđ²/(2g); dao động giữ dây căng khi
       biên độ ≤ 90° (c ≥ 0), quay vòng giữ dây căng khi v² > g·l ở điểm cao nhất (c < −1,5). Có lực
-      cản thì mọi trạng thái đầu trên mức 90° bị từ chối (con lắc chậm dần nên đi qua vùng dây chùng).
+      cản thì trạng thái đầu trên mức 90° chỉ bị từ chối khi tính theo chuyển động thấy có lúc lực căng
+      âm; lực cản đủ lớn có thể giữ con lắc không lên tới vùng dây chùng (sửa 25/12/2026).
     - Lò xo có lực cản (`src/physics/spring/scenes.ts`): tắt dần nhẹ → "Chu kì dao động tắt dần
       T_d = 2π/ω_d" và "Tần số dao động tắt dần f_d"; tới hạn và quá tới hạn không còn chu kì, tần
       số; ω₀ ghi là "Tần số góc riêng". SGK THPT không định nghĩa T_d (giả chu kì) — xin xác nhận
@@ -1306,8 +1307,10 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
 - **AUD2-PHY-1 · Con lắc đơn có lực cản** (`src/physics/pendulum/scenes.ts`): lời giải chỉ còn “Chu kì góc nhỏ khi không có lực cản T₀”
   và ghi chú “biên độ giảm dần nên không có một biên độ, chu kì hay tốc độ cực đại cố định”; khi c ≥ 2√(g/l) thêm “ở góc nhỏ, con lắc
   trở về vị trí cân bằng mà không dao động” (pending).
-- **AUD2-PHY-2 · Con lắc đơn bị kéo hay ném quá mức 90°:** dòng trên hình “Dây thật sẽ bị chùng (có lúc lực căng tính ra âm): hình không
-  còn đúng”, theo cùng quy tắc mà thanh trượt dùng để từ chối góc ban đầu (pending).
+- **AUD2-PHY-2 · Con lắc đơn bị kéo hay ném quá mức 90°:** dòng trên hình “Lúc này lực căng tính ra âm: dây thật sẽ bị chùng, hình không
+  còn đúng”, chỉ hiện khi lực căng của chính hình đang vẽ (cos α + lω²/g) nhỏ hơn 0. Lời từ chối góc ban đầu khi có lực cản nay viết
+  “trong khi lực cản làm nó chậm dần, có lúc lực căng dây tính ra âm” (trước là “chắc chắn đi qua”), và lời giải khi có lực cản không
+  còn câu “đủ lớn để con lắc quay tròn qua điểm cao nhất” (pending).
 - **AUD2-PHY-3 · Lò xo bị nén quá đầu cố định** (`src/physics/spring/scenes.ts`): chiều dài ngắn nhất ≤ 0 thì Thẻ Khoa học là “gần đúng”
   và cả thẻ lẫn lời giải ghi “lò xo thật đã bị nén sát vòng… Kết quả chỉ đúng với lò xo lý tưởng” (pending).
 - **AUD2-PHY-4 · Điện thế, khi q = 0:** ghi “không có lực điện tác dụng lên vật nên A = 0”, không còn nói M và N cùng điện thế (pending).
