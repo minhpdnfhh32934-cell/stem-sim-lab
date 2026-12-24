@@ -284,6 +284,34 @@ describe('MessageBody: bold, formulas and code on one line', () => {
     expect(shown.text).not.toContain('`');
   });
 
+  it('code between ``` on one line is inline code, and opens no block', () => {
+    const { container } = render(
+      <MessageBody
+        content={
+          'Công thức ```F = ma``` là định luật II Newton, rất quan trọng.\nVí dụ:\n```python\nF = 10\n```\nHết'
+        }
+      />,
+    );
+    const words = [...container.querySelectorAll('p')].map((p) => p.textContent);
+    expect(words).toEqual([
+      'Công thức F = ma là định luật II Newton, rất quan trọng.',
+      'Ví dụ:',
+      'Hết',
+    ]);
+    expect(container.querySelector('p code')?.textContent).toBe('F = ma');
+    expect(container.querySelector('.msg-code__lang')?.textContent).toBe('python');
+    expect(container.querySelector('pre')?.textContent).toBe('F = 10');
+  });
+
+  it('words right after ``` are code: none is cut off as the name of a language', () => {
+    // A saved answer of Gemma 3 1B: "* 74,5 g/mole" was shown nowhere.
+    const { container } = render(
+      <MessageBody content={'Là:\n\n```text{ZnCl2} ≈ 0,86 * 74,5 g/mole\n```\nDo đó'} />,
+    );
+    expect(container.querySelector('pre')?.textContent).toBe('text{ZnCl2} ≈ 0,86 * 74,5 g/mole');
+    expect(container.querySelector('.msg-code__lang')).toBeNull();
+  });
+
   it('marks still open (an answer coming in) and long lines without spaces are drawn at once', () => {
     // With two ways to read a formula inside bold, 22 of them after an open ** took 36 s.
     const open = `**Ta có ${'$a$, '.repeat(22)}`;

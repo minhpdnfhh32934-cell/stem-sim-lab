@@ -52,23 +52,27 @@ export function tableCells(row: string): string[] {
 function extractFences(input: string): { text: string; codes: { lang: string; code: string }[] } {
   const codes: { lang: string; code: string }[] = [];
   let text = input;
+  let from = 0;
   for (;;) {
-    const start = text.indexOf(FENCE);
+    const start = text.indexOf(FENCE, from);
     if (start < 0) break;
-    const langEnd = text.indexOf('\n', start + FENCE.length);
-    if (langEnd < 0) break;
-    const end = text.indexOf(FENCE, langEnd + 1);
+    const end = text.indexOf(FENCE, start + FENCE.length);
     if (end < 0) break;
+    const langEnd = text.indexOf('\n', start + FENCE.length);
+    // "```F = ma```" on one line is code among the words, not a block in the language "F = ma…".
+    if (langEnd < 0 || langEnd > end) {
+      from = end + FENCE.length;
+      continue;
+    }
     const before = text.slice(0, start);
     // A block under a list item is indented with it: that indentation is not part of the code.
     const indent = /(?:^|\n)([ \t]*)$/.exec(before)?.[1]?.length ?? 0;
+    const info = text.slice(start + FENCE.length, langEnd).trim();
+    // One short word is the language; anything longer is the first line of the code.
+    const named = /^\S{0,20}$/.test(info);
     codes.push({
-      lang: text
-        .slice(start + FENCE.length, langEnd)
-        .trim()
-        .slice(0, 20),
-      code: text
-        .slice(langEnd + 1, end)
+      lang: named ? info : '',
+      code: `${named ? '' : `${info}\n`}${text.slice(langEnd + 1, end)}`
         .replace(new RegExp(`^[ \\t]{0,${indent}}`, 'gm'), '')
         .replace(/\n$/, ''),
     });
