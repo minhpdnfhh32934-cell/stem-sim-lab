@@ -193,14 +193,17 @@ export function storeClock<S extends object>(
       if (!t || t.at > t.to || prefersReducedMotion()) return;
       // A sweep moves a parameter: its first value, chosen by the learner, stays too.
       if (t.kind === 'sweep' && t.at <= t.from) return;
+      // Known before the first move: undo reads the inputs while the store tells of it.
+      if (!t.loop) {
+        const until = t.at > t.from ? t.at : null;
+        opening = { until, home: place(until ?? t.to, store.getState()) };
+      }
       start(t.loop ? t.at : t.from);
-      if (t.loop) return;
-      const until = t.at > t.from ? t.at : null;
-      opening = { until, home: place(until ?? t.to, store.getState()) };
     },
     rest,
     settled: (inputs) => {
-      if (!opening || !untouched()) return inputs;
+      // During its own write `placed` is still the moment before: that is no change of the learner's.
+      if (!opening || !(writing || untouched())) return inputs;
       const home: Record<string, unknown> = { ...opening.home };
       return Object.fromEntries(
         Object.entries(inputs).map(([k, v]) => [k, k in home ? home[k] : v]),
@@ -209,11 +212,12 @@ export function storeClock<S extends object>(
     advance: (dt) => {
       if (!own.getState().playing) return false;
       const t = now();
-      // Moved by somebody else (a typed value, undo), or its range has just become shorter than where
-      // it is (a half-life being typed): what is on screen stays there.
+      // Moved by somebody else (a typed value, undo): that stays. Its range has just become shorter
+      // than where it is (a half-life being typed): an opening run ends at the lesson's own moment.
       if (!t || (!t.loop && (t.at !== last || t.at > t.to))) {
-        play(false);
-        opening = null;
+        // On its way to an end that is gone: it stays where it is.
+        if (t && opening?.until === null) opening = null;
+        rest();
         return false;
       }
       if (t.at !== last) exact = t.at;
