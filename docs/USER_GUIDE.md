@@ -305,6 +305,11 @@ Với mỗi chủ đề Vật lý, mở thẻ **Thử thách** ở bảng dướ
   không gửi đi). Đáp án đúng do chương trình tính, không ai viết sẵn.
 - **Thử thách nhỏ**: ví dụ "chỉnh góc ném để vật bay xa nhất". Bấm **Bắt đầu thử thách**, chỉ chỉnh
   thông số được nêu; ô "Hiện tại / Mục tiêu" cập nhật ngay, có nút **Xem gợi ý**.
+- **Bài tập** (dưới các thử thách, ở bài có đề): đọc đề, gõ đáp số vào từng ô theo đơn vị ghi bên
+  cạnh (dấu phẩy hay dấu chấm đều được), bấm **Kiểm tra** hoặc phím Enter. Chương trình tự tính để
+  chấm, không dùng AI, sai số tới 1 %; nếu số đúng nhưng ở đơn vị khác hoặc chỉ sai dấu thì có lời
+  nhắc. Sau khi thử, **Xem mô phỏng** mở đúng bài đó, **Xem gợi ý** mở thẻ **Lời giải** với từng gợi
+  ý, đáp số vẫn ẩn. Bài làm đúng được đánh dấu trên máy này; không có điểm hay huy hiệu.
 - Đúng dự đoán hoặc đạt thử thách thì dấu ✓ bật lên với một chùm chấm nhỏ (dưới 1 giây; tắt khi
   máy đặt "giảm chuyển động").
 - **Gợi ý từng bước**: khi bạn nhập đề bài, thẻ **Lời giải** ẩn đáp số để bạn tự giải trước: bấm

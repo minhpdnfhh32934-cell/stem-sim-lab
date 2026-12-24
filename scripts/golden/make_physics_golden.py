@@ -8,6 +8,9 @@ Each item has:
   - answers: expected results in SI, computed HERE with independent textbook formulas
     (not with the app's TypeScript code), so the test is a genuine cross-check.
 
+Also writes data/practice_physics.json, the problems a learner answers in the "Thử thách" tab
+(#477): those of the same list that the app supports in full, without their results.
+
 Run:  python scripts/golden/make_physics_golden.py
 """
 import json
@@ -17,7 +20,9 @@ import pathlib
 from scipy.constants import elementary_charge, epsilon_0
 from scipy.special import ellipk
 
-OUT = pathlib.Path(__file__).resolve().parents[2] / "tests" / "golden" / "physics.json"
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+OUT = ROOT / "tests" / "golden" / "physics.json"
+PRACTICE_OUT = ROOT / "data" / "practice_physics.json"
 KMH = 1000 / 3600
 D = math.pi / 180
 
@@ -1015,5 +1020,90 @@ add(
 )
 
 assert len(items) >= 30, len(items)
-OUT.write_text(json.dumps({"version": 1, "items": items}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def write_json(path, data):
+    text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
+write_json(OUT, {"version": 1, "items": items})
 print(f"wrote {len(items)} golden problems to {OUT}")
+
+# --- Bài tập tự làm (#477) ---------------------------------------------------------------------
+# Results above that check the engine but that the problem's text does not ask for: no box for them.
+NOT_ASKED = {
+    "uniformAcceleration.bd-02": ["x_end_A"],
+    "freeFall.rt-02": ["impact_speed"],
+    "horizontalProjectile.nn-01": ["impact_speed"],
+    "horizontalProjectile.nn-02": ["time_of_flight"],
+    "obliqueProjectile.nx-01": ["time_of_flight"],
+    "newtonLaws.nt-01": ["normal_force", "friction"],
+    "newtonLaws.nt-02": ["normal_force"],
+    "inclinedPlane.mpn-02": ["time_end"],
+    "hookeSpring.lx-01": ["spring_force"],
+    "springPendulum.lx-03": ["omega"],
+    "collisions.vc-01": ["momentum"],
+    "collisions.vc-03": ["momentum"],
+    "collisions.vc-04": ["ke_before"],
+    "travellingWave.sg-01": ["T"],
+    "standingWave.swv-01": ["nodes"],
+    "standingWave.swv-03": ["wavelength"],
+    "interference.int-03": ["path_difference", "order"],
+}
+# Problems a learner cannot solve or run in full here, and why.
+NOT_PRACTICE = {
+    "electricCurrent.cd-01": "its text does not give the free-electron density of copper",
+    "fluidFall.lc-01": "asks for the fall time too, which has no independent result above",
+    "travellingWave.sg-02": "the scene refuses its default amplitude for so short a wavelength",
+}
+
+# What the text says and the engine test above does not need, but the simulation it opens does.
+ALSO_GIVEN = {
+    "collisions.vc-04": [{"key": "mu", "value": 0, "unit": "1", "quote": "Bỏ qua ma sát"}],
+    "newtonThirdLaw.n3-01": [{"key": "mu", "value": 0, "unit": "1", "quote": "nhẵn"}],
+}
+# The simulation's positive direction, where an answer's sign depends on it.
+DIRECTION = {
+    "pulley.rr-01": "Chọn chiều dương là chiều vật 2 kg đi xuống.",
+    "inclinedPlane.mpn-01": "Chọn chiều dương dọc theo mặt phẳng nghiêng, hướng lên.",
+    "newtonThirdLaw.n3-01": "Chọn chiều dương từ xe 1 kg sang xe 2 kg.",
+}
+
+practice = []
+for item in items:
+    # The ids above repeat ("cd-01" twice); with the topic they do not.
+    key = f"{item['topic']}.{item['id']}"
+    hidden = NOT_ASKED.pop(key, [])
+    assert set(hidden) < set(item["answers"]) or not hidden, key
+    if item["topic"] == "unsupported" or item["expectUnsupportedParts"] or item["missing"] or not item["answers"]:
+        continue
+    if NOT_PRACTICE.pop(key, None):
+        continue
+    practice.append(
+        {
+            "id": key,
+            "topic": item["topic"],
+            "text": " ".join(filter(None, [item["text"], DIRECTION.pop(key, None)])),
+            "quantities": item["quantities"] + ALSO_GIVEN.pop(key, []),
+            "asks": [a for a in item["answers"] if a not in hidden],
+            "review_status": "pending",
+        }
+    )
+unused = (NOT_ASKED, NOT_PRACTICE, ALSO_GIVEN, DIRECTION)
+assert not any(unused), unused
+assert len({p["id"] for p in practice}) == len(practice)
+write_json(
+    PRACTICE_OUT,
+    {
+        "dataset": "practice_physics",
+        "version": 1,
+        "source": {
+            "id": "simlab-golden-physics",
+            "citation": "SimLab: đề tự viết theo dạng bài sách giáo khoa Vật lí 10–12, không chép từ sách; kết quả đối chiếu bằng công thức độc lập trong scripts/golden/make_physics_golden.py",
+        },
+        "generated_by": "scripts/golden/make_physics_golden.py",
+        "items": practice,
+    },
+)
+print(f"wrote {len(practice)} practice problems to {PRACTICE_OUT}")
