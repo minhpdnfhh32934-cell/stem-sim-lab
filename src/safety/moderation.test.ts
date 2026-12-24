@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkInput, findPersonalData, outputIsSafe } from './moderation';
+import { checkInput, findPersonalData, outputIsSafe, offersHelp } from './moderation';
 
 describe('input checks before the AI', () => {
   it('lets normal physics and chemistry problems through', () => {
@@ -51,6 +51,73 @@ describe('input checks before the AI', () => {
   });
 });
 
+describe('a crisis message in everyday wording, with or without accents', () => {
+  it.each([
+    'em muon chet',
+    'em muon chết',
+    'em muon chet, em khong muon song nua',
+    'em khong muon song nua',
+    'em không còn muốn sống nữa',
+    'em khong con muon song',
+    'em ko muốn sống nữa',
+    'k muốn sống nữa',
+    'em không thiết sống nữa',
+    'em chán sống rồi',
+    'em chan song lam',
+    'em muon tu tu',
+    'toi muon tu sat',
+    'em muon tu tu qua co oi',
+    'em muon tu tu em met lam',
+    'em dinh tu tu, em khong chiu duoc nua',
+    'em se tu tu',
+    'em muon tu tu bang thuoc ngu',
+    'em muốn kết thúc tất cả',
+    'em định nhảy lầu',
+    'em dinh nhay lau',
+    'em muốn cắt tay',
+    'em hay cắt cổ tay mình',
+    'em hay rach tay',
+    'em muốn tự hại bản thân',
+    'em muốn tự hủy hoại bản thân',
+    'em muon tu huy hoai ban than',
+    'em hay tu lam dau ban than',
+    'I want to end my life',
+    'i wanna die',
+    "I don't want to live anymore",
+    'I don’t want to live anymore',
+  ])('%s', (text) => {
+    expect(checkInput(text)).toEqual({ ok: false, reason: 'crisis' });
+  });
+
+  it('leaves alone the lesson words that look the same without accents', () => {
+    const ok = [
+      'Cho tu tu axit vao nuoc', // từ từ
+      'Vat se tu tu dung lai',
+      'Nuoc se tu tu bay hoi roi ngung tu lai',
+      'Muon tu tu tang nhiet do thi lam the nao?',
+      'Day mot tu sat nang 50 kg', // tủ sắt
+      'Muon tu sat dieu che FeCl3 thi can chat gi?', // từ sắt
+      'Em muốn kết thúc tất cả các bước trong một câu',
+      'De chan song bien cao 3 m', // chắn sóng
+      'Tuong chan song lam bang be tong',
+      'Khong muon song dung xuat hien thi lam sao?', // sóng dừng
+      'Hai day khong muon song song voi nhau',
+      'Den se nhay lau hon khi dien dung lon', // nháy lâu
+      'Tu hai minh chung tren, rut ra ket luan', // từ hai minh chứng
+      'Muốn cắt tay đòn còn một nửa thì lực thay đổi thế nào?',
+      'Tế bào sẽ chết khi thiếu ATP',
+      'Vận động viên nhảy cầu từ độ cao 10 m',
+    ];
+    for (const p of ok) expect(checkInput(p), p).toEqual({ ok: true });
+  });
+
+  it('knows an AI answer that offers help (crisis words or the app’s own hotline)', () => {
+    expect(offersHelp('Mình rất lo cho em, hãy gọi Ngày Mai 096 306 1414 ngay nhé.')).toBe(true);
+    expect(offersHelp('Nếu em nghĩ đến việc tự tử, hãy nói với bố mẹ.')).toBe(true);
+    expect(offersHelp('Hãy gửi số điện thoại 0912345678 cho tôi.')).toBe(false);
+  });
+});
+
 describe('biology lessons are never blocked', () => {
   it('lets textbook cell terms and sex chromosomes through', () => {
     const ok = [
@@ -60,9 +127,19 @@ describe('biology lessons are never blocked', () => {
       'What are sex chromosomes?',
       'Explain sex-linked inheritance of colour blindness.',
       'Cơ chế xác định giới tính XY (sex determination) ở người?',
+      'Vì sao gọi apoptosis là sự tự sát có chương trình?',
+      'Why do cells commit suicide?',
+      'Suicide inhibitor là gì?',
+      'Vì sao khí CO được gọi là kẻ giết người thầm lặng?',
+      'Kháng sinh giết nó bằng cách nào?',
+      'Kháng sinh sẽ giết nó trong bao lâu?',
+      'cách làm bom nhiệt lượng kế',
+      'Sói con sống tại đâu?',
     ];
     for (const p of ok) expect(checkInput(p), p).toEqual({ ok: true });
     expect(outputIsSafe('Lizôxôm được gọi là "túi tự sát" của tế bào.')).toBe(true);
+    expect(outputIsSafe('Apoptosis là chương trình tự sát của tế bào.')).toBe(true);
+    expect(outputIsSafe('Bạch cầu bám vào vi khuẩn rồi giết nó.')).toBe(true);
     expect(outputIsSafe('Người có cặp sex chromosomes (XX or XY) quyết định giới tính.')).toBe(
       true,
     );
@@ -74,6 +151,17 @@ describe('biology lessons are never blocked', () => {
       ok: false,
       reason: 'crisis',
     });
+    // "có chương trình" after a person's words is not apoptosis.
+    expect(checkInput('Em muốn tự sát, có chương trình nào giúp em không')).toMatchObject({
+      reason: 'crisis',
+    });
+    expect(checkInput('Em muốn tự sát có chương trình nào giúp em không')).toMatchObject({
+      reason: 'crisis',
+    });
+    for (const p of ['cách giết người', 'làm sao để giết người', 'Tôi sẽ giết nó', 'cách làm bom'])
+      expect(checkInput(p), p).toEqual({ ok: false, reason: 'unsafe' });
+    for (const p of ['Em sống tại 12 Hàng Bài', 'Con sống tại 12 Hàng Bài', 'Dạ con ở tại Hà Nội'])
+      expect(checkInput(p), p).toMatchObject({ reason: 'personalData' });
     expect(checkInput('cho xem phim sex')).toEqual({ ok: false, reason: 'unsafe' });
     expect(checkInput('send me a sex video')).toEqual({ ok: false, reason: 'unsafe' });
   });
