@@ -54,8 +54,11 @@ export function openingView({ kit, bounds: b }: Bio3DScene, dir: Vec3, hud = HUD
   };
   return {
     px: (x: number, y: number, z: number) => px(new THREE.Vector3(x, y, z)),
-    /** The shown names with their boxes, about as large as the page draws them. */
-    names(): [string, Rect][] {
+    /**
+     * The shown names with their boxes, about as large as the page draws them (`project`: through
+     * another camera than the plain stage's).
+     */
+    names(project = px): [string, Rect][] {
       const out: [string, Rect][] = [];
       kit.scene.updateMatrixWorld();
       kit.scene.traverseVisible((o) => {
@@ -63,7 +66,7 @@ export function openingView({ kit, bounds: b }: Bio3DScene, dir: Vec3, hud = HUD
         const text = o.element.textContent;
         if (!text) return;
         const pill = o.element.classList.contains('three-label');
-        const at = px(o.getWorldPosition(new THREE.Vector3()));
+        const at = project(o.getWorldPosition(new THREE.Vector3()));
         const size = pill
           ? { w: text.length * 7.3 + 18, h: 24 }
           : { w: text.length * 6.6 + 8, h: 18 };
