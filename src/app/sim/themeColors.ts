@@ -23,6 +23,7 @@ export function readThemeColors(el: Element = document.documentElement): ThemeCo
     acceleration: v('--chart-4', '#d55e00'),
     force: v('--chart-3', '#009e73'),
     spring: v('--text-muted', '#5a6477'),
+    warning: v('--warning', '#946200'),
     panel: v('--bg-panel-2', '#f6f8fb'),
     stage: v('--bg-stage', '#fbfcfe'),
   };

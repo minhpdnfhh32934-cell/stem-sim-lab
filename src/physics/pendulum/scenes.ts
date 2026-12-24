@@ -37,12 +37,19 @@ export function maxAngle(q: PendulumInput): number | null {
  * a loop iff T at the top, m g (−3 − 2c), is positive: c < −1.5, i.e. v_top² > g l.
  * Damping lowers the energy through every level, so a damped start above the 90° level
  * must pass through the slack zone. Source: Halliday–Resnick–Walker ch. 6 (circular motion).
+ * `eps`: how far past a limit c still counts as on it.
  */
-export function stringStaysTaut(q: PendulumInput): boolean {
+export function stringStaysTaut(q: PendulumInput, eps = 1e-12): boolean {
   const c = Math.cos(q.theta0) - (q.L * q.omega0 * q.omega0) / (2 * q.g);
-  if (c >= -1e-12) return true;
-  return q.c === 0 && c < -1.5;
+  if (c >= -eps) return true;
+  return q.c === 0 && c < -1.5 + eps;
 }
+
+/**
+ * The same rule for a state on the screen, which lies between two engine steps: that moves c by up
+ * to 0.003 (ℓ = 0.1 m, g = 25 m/s²), so a start at exactly 90° must not flicker.
+ */
+const SHOWN_EPS = 5e-3;
 
 function validate(p: Params): LocalizedText[] {
   const q = pendulumInput(p);
@@ -64,7 +71,9 @@ const bob = (q: PendulumInput, th: number) => ({ x: q.L * Math.sin(th), y: -q.L 
 
 function view(p: Params): WorldBounds {
   const q = pendulumInput(p);
-  return { xMin: -1.25 * q.L, xMax: 1.25 * q.L, yMin: -1.3 * q.L, yMax: 0.35 * q.L };
+  // A pendulum that loops needs room for the whole circle.
+  const top = maxAngle(q) === null ? 1.3 : 0.35;
+  return { xMin: -1.25 * q.L, xMax: 1.25 * q.L, yMin: -1.3 * q.L, yMax: top * q.L };
 }
 
 /**
@@ -145,6 +154,23 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       c.velocity,
       'left',
       { x: 60, y: 18 },
+    );
+  }
+  // The slider refuses such a start; a drag or a throw still gets there.
+  if (!stringStaysTaut({ ...q, theta0: th, omega0: state[PE.om] ?? 0 }, SHOWN_EPS)) {
+    const vis = cam.visible();
+    text(
+      ctx,
+      cam,
+      vis.xMin,
+      vis.yMax,
+      opts.locale === 'vi'
+        ? 'Dây thật sẽ bị chùng (có lúc lực căng tính ra âm): hình không còn đúng'
+        : 'A real string would go slack (computed tension below 0): this picture no longer holds',
+      c.warning,
+      'left',
+      // Under the status box at the top right.
+      { x: 60, y: 60 },
     );
   }
   const b = bob(q, th);
@@ -312,16 +338,24 @@ function solve(p: Params, locale: Locale): Solution {
   const S = sym(locale);
   const T0 = pendulumPeriodSmallAngle(q.L, q.g);
   const tm = maxAngle(q);
+  const damped = q.c > 0;
   const steps: SolutionStep[] = [
     {
-      text: L('Chu kì theo gần đúng góc nhỏ (sin α ≈ α):', 'Small-angle period (sin α ≈ α):'),
+      text: damped
+        ? L(
+            'Chu kì theo gần đúng góc nhỏ (sin α ≈ α), nếu không có lực cản:',
+            'Small-angle period (sin α ≈ α), if there were no damping:',
+          )
+        : L('Chu kì theo gần đúng góc nhỏ (sin α ≈ α):', 'Small-angle period (sin α ≈ α):'),
       tex: `T_0 = 2\\pi\\sqrt{\\frac{l}{g}} = 2\\pi\\sqrt{\\frac{${n(q.L)}}{${n(q.g)}}} = ${Q(T0, 's')}`,
     },
   ];
   const answers: Answer[] = [
     {
       id: 'period_small',
-      label: L('Chu kì gần đúng góc nhỏ T₀', 'Small-angle period T₀'),
+      label: damped
+        ? L('Chu kì góc nhỏ khi không có lực cản T₀', 'Small-angle period without damping T₀')
+        : L('Chu kì gần đúng góc nhỏ T₀', 'Small-angle period T₀'),
       value: T0,
       unit: 's',
     },
@@ -334,6 +368,24 @@ function solve(p: Params, locale: Locale): Solution {
       ),
     });
     return { answers, steps };
+  }
+  if (damped) {
+    // Amplitude, exact period, v_max and T_max all come from a conserved energy.
+    const notes = [
+      L(
+        'Có lực cản: biên độ giảm dần nên không có một biên độ, chu kì hay tốc độ cực đại cố định; hãy đọc trên đồ thị.',
+        'With damping the amplitude keeps shrinking, so there is no fixed amplitude, period or maximum speed; read them on the graphs.',
+      ),
+    ];
+    if (q.c >= 2 * Math.sqrt(q.g / q.L)) {
+      notes.push(
+        L(
+          'Lực cản lớn, c ≥ 2√(g/l): ở góc nhỏ, con lắc trở về vị trí cân bằng mà không dao động.',
+          'Strong damping, c ≥ 2√(g/l): at small angles the pendulum returns to equilibrium without oscillating.',
+        ),
+      );
+    }
+    return { answers, steps, notes };
   }
   const T = pendulumPeriodExact(q.L, q.g, tm);
   const chk = numericPeriodPendulum(q);
@@ -357,7 +409,8 @@ function solve(p: Params, locale: Locale): Solution {
     tex: `v_{max} = \\sqrt{2gl(1-\\cos\\alpha_0)} = ${Q(vmax, 'm/s')},\\quad T_{max} = mg(3 - 2\\cos\\alpha_0) = ${Q(q.m * q.g * (3 - 2 * Math.cos(tm)), 'N')}`,
   });
   const notes: LocalizedText[] = [];
-  if (tm > (10 * Math.PI) / 180) {
+  // An amplitude of 10° comes back from the acos a rounding error above it.
+  if (tm > (10 * Math.PI) / 180 + 1e-9) {
     notes.push(
       L(
         `Biên độ ${fmtQty('vi', tm, 'deg', 3)} lớn hơn 10°: công thức góc nhỏ sai lệch ${((T / T0 - 1) * 100).toFixed(2).replace('.', ',')} % — xem hai con lắc lệch pha dần trên khung mô phỏng.`,
@@ -404,7 +457,7 @@ function card(p: Params): ScienceCardData {
         tex: '\\ddot{\\alpha} \\approx -\\frac{g}{l}\\alpha,\\quad T_0 = 2\\pi\\sqrt{l/g}',
         label: L('Gần đúng góc nhỏ', 'Small-angle approximation'),
       },
-      { tex: 'T = 4\\sqrt{l/g}\\,K(\\sin(\\alpha_0/2))' },
+      ...(damped ? [] : [{ tex: 'T = 4\\sqrt{l/g}\\,K(\\sin(\\alpha_0/2))' }]),
     ],
     assumptions: [
       L(

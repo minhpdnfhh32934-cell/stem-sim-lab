@@ -1303,6 +1303,14 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
 - **AUD-B11 · Mặt nghiêng, định luật III, va chạm: hình vẽ:** túi cát dừng thì hình ghi “dừng sau … m” (quãng đường dừng của lời
   giải); túi cát (2D) và thùng trên dốc có thêm P và N từ tâm vật, chung một tỉ lệ với các lực khác; h của dốc đo giữa cùng một góc của
   thùng lúc đầu và lúc cuối (nét đứt); lực ma sát của hai xe tên là F_ms1, F_ms2 (f₁, f₂). (pending)
+- **AUD2-PHY-1 · Con lắc đơn có lực cản** (`src/physics/pendulum/scenes.ts`): lời giải chỉ còn “Chu kì góc nhỏ khi không có lực cản T₀”
+  và ghi chú “biên độ giảm dần nên không có một biên độ, chu kì hay tốc độ cực đại cố định”; khi c ≥ 2√(g/l) thêm “ở góc nhỏ, con lắc
+  trở về vị trí cân bằng mà không dao động” (pending).
+- **AUD2-PHY-2 · Con lắc đơn bị kéo hay ném quá mức 90°:** dòng trên hình “Dây thật sẽ bị chùng (có lúc lực căng tính ra âm): hình không
+  còn đúng”, theo cùng quy tắc mà thanh trượt dùng để từ chối góc ban đầu (pending).
+- **AUD2-PHY-3 · Lò xo bị nén quá đầu cố định** (`src/physics/spring/scenes.ts`): chiều dài ngắn nhất ≤ 0 thì Thẻ Khoa học là “gần đúng”
+  và cả thẻ lẫn lời giải ghi “lò xo thật đã bị nén sát vòng… Kết quả chỉ đúng với lò xo lý tưởng” (pending).
+- **AUD2-PHY-4 · Điện thế, khi q = 0:** ghi “không có lực điện tác dụng lên vật nên A = 0”, không còn nói M và N cùng điện thế (pending).
 
 **Hóa học**
 
