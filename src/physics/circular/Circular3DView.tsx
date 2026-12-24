@@ -15,7 +15,7 @@ import type { SceneKit } from '@/biology/view3d/kit';
 import { L } from '../common/scene-helpers';
 import { fmtQty } from '../common/tex';
 import { EYE, usePlace } from '../view3d/place';
-import { machineFor } from './circular3d';
+import { SIDE, machineFor } from './circular3d';
 import { circular } from './model';
 import { buildCircularScene } from './scene3d';
 
@@ -72,7 +72,7 @@ export default function Circular3DView() {
         time: scrub ?? simTime,
         frame,
         running: playing,
-        viewDir: photo ? [0.12, 0, 1] : [0.12, 0.6, 1],
+        viewDir: [SIDE[0], photo ? 0 : 0.6, SIDE[1]],
         ...(photo ? { eye: EYE } : {}),
       }}
       top={<span className="chem-chip mono">{header}</span>}

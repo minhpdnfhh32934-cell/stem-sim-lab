@@ -17,7 +17,7 @@ import { surface } from '../view3d/dynamicsProps';
 import { addPlate, printedMaterial, printedTexture } from '../view3d/labParts';
 import { enterPlace, type Place } from '../view3d/place';
 import { Parts, addBench } from '../view3d/props';
-import { BENCH, circle3d, machine3d, toWorld } from './circular3d';
+import { BENCH, YAW, circle3d, digitsFor, machine3d, toWorld } from './circular3d';
 import { CE } from './engine';
 import type { Circular } from './model';
 
@@ -49,20 +49,25 @@ function addDial(
     ctx.fillStyle = kit.color(o.paper);
     ctx.fillRect(0, 0, px, px);
     ctx.strokeStyle = ctx.fillStyle = kit.color(o.ink);
-    // The numbers have the outer part of a track, the middle of a narrow dial.
-    const wide = o.lane === undefined ? o.outer - o.inner : 0.42;
-    const middle = o.lane === undefined ? (o.inner + o.outer) / 2 : o.outer - 0.3;
-    const digits = Math.max(0.028 * px, at(0.5 * wide));
-    ctx.font = `700 ${String(Math.round(digits))}px Inter, sans-serif`;
+    // The numbers have the strip outside a track's lane, the middle of a narrow dial.
+    const from = o.lane ?? o.inner;
+    const wide = o.outer - from;
+    const middle = (from + o.outer) / 2;
+    ctx.font = `700 ${String(Math.round(at(digitsFor(wide))))}px Inter, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (let deg = 0; deg < 360; deg += 10) {
       const a = (deg * Math.PI) / 180;
       const cos = Math.cos(a);
       const sin = -Math.sin(a);
-      if (deg % 30 === 0)
-        ctx.fillText(`${String(deg)}°`, c + at(middle) * cos, c + at(middle) * sin);
-      const long = (deg % 30 === 0 ? 0.2 : 0.12) * wide;
+      if (deg % 30 === 0) {
+        ctx.save();
+        ctx.translate(c + at(middle) * cos, c + at(middle) * sin);
+        ctx.rotate(-YAW);
+        ctx.fillText(`${String(deg)}°`, 0, 0, at(0.94 * wide));
+        ctx.restore();
+      }
+      const long = (deg % 30 === 0 ? 0.16 : 0.1) * wide;
       ctx.lineWidth = deg % 30 === 0 ? 7 : 4;
       ctx.beginPath();
       ctx.moveTo(c + at(o.inner) * cos, c + at(o.inner) * sin);
@@ -78,12 +83,10 @@ function addDial(
       ctx.stroke();
     }
   });
-  const dial = flat(
-    kit,
-    kit.scene,
-    new THREE.RingGeometry(o.inner, o.outer, SEGMENTS),
-    printedMaterial(kit, map, o.paper),
-  );
+  const face = printedMaterial(kit, map, o.paper);
+  // Dull as asphalt: a glare of the sun would wash the angles out.
+  face.roughness = 1;
+  const dial = flat(kit, kit.scene, new THREE.RingGeometry(o.inner, o.outer, SEGMENTS), face);
   dial.name = 'circle-dial';
   dial.position.y = o.y;
   return dial;
@@ -93,7 +96,7 @@ function addDial(
 function addDisc(
   kit: SceneKit,
   parent: THREE.Object3D,
-  o: { edge: number; thick: number; side: THREE.Material },
+  o: { edge: number; thick: number; side: THREE.Material; shade: number },
 ) {
   const px = 1024;
   const map = printedTexture(kit, px, px, (ctx) => {
@@ -101,7 +104,7 @@ function addDisc(
     ctx.fillStyle = kit.color('--place-ruler');
     ctx.fillRect(0, 0, px, px);
     ctx.fillStyle = kit.color('--place-ink');
-    ctx.globalAlpha = 0.24;
+    ctx.globalAlpha = o.shade;
     for (let i = 0; i < 8; i++) {
       ctx.beginPath();
       ctx.moveTo(c, c);
@@ -130,26 +133,20 @@ function addDisc(
   face.name = 'circle-disc';
 }
 
-/** Four hoops to hold on to, between the centre and the rim, away from the cord. */
-function addHoops(kit: SceneKit, parent: THREE.Object3D, edge: number) {
-  const g = kit.geometry(new THREE.TorusGeometry(1, 0.075, 8, 20, Math.PI));
-  const hoops = kit.instanced(
-    g,
-    kit.solid(kit.color('--place-paint-yellow'), { roughness: 0.4 }),
-    4,
+/** The hand wheel on the middle post: low and near the centre, never in front of the ball. */
+function addWheel(kit: SceneKit, parent: THREE.Object3D, spun: Parts, r: number, y: number) {
+  const yellow = kit.solid(kit.color('--place-paint-yellow'), { roughness: 0.4 });
+  const wheel = kit.mesh(
+    kit.geometry(new THREE.TorusGeometry(0.17 * r, 0.014 * r, 10, 48)),
+    yellow,
     parent,
   );
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const up = new THREE.Vector3(0, 1, 0);
-  const size = new THREE.Vector3(0.21 * edge, Math.min(0.75, 0.32 * edge), 0.12 * edge);
-  for (let i = 0; i < 4; i++) {
-    const a = ((i + 0.5) * Math.PI) / 2;
-    q.setFromAxisAngle(up, a);
-    const at = new THREE.Vector3(0.64 * edge * Math.cos(a), 0, -0.64 * edge * Math.sin(a));
-    hoops.setMatrixAt(i, m.compose(at, q, size));
-  }
-  hoops.castShadow = hoops.receiveShadow = true;
+  wheel.name = 'circle-wheel';
+  wheel.rotation.x = Math.PI / 2;
+  wheel.position.y = y;
+  wheel.castShadow = wheel.receiveShadow = true;
+  for (const turn of [0, Math.PI / 2])
+    spun.rod(yellow, 0.01 * r, 0.34 * r, [0, y, 0], [Math.PI / 2, 0, turn]);
 }
 
 /** A small kart, its nose along +x, its middle at the group's origin; `roll` turns its wheels. */
@@ -235,9 +232,9 @@ export function buildCircularScene(
 
   if (machine === 'ride') {
     addDial(kit, {
-      inner: r - 0.1 * r - 0.3,
+      inner: 0.9 * r - 0.3,
       outer: dial,
-      lane: r + 0.05 * r + 0.25,
+      lane: M.lane,
       y: deck,
       paper: '--place-ink',
       ink: '--place-paint-white',
@@ -246,7 +243,8 @@ export function buildCircularScene(
     // The pylon with its motor, the arm that holds the kart, its tie and the counterweight.
     still.rod(ink, 0.75 * k, 0.16 * k, [0, 0.08 * k, 0]);
     still.rod(paint, 0.42 * k, 1.1 * k, [0, 0.7 * k, 0]);
-    const beam = 0.055 * k;
+    // Not thinner than the eye can follow from where the whole track fits.
+    const beam = Math.max(0.055 * k, 0.009 * r);
     const inner = r - 0.26 * M.kart;
     for (const z of [-0.14 * k, 0.14 * k]) {
       spun.box(steel, [inner + 0.3 * r, beam, beam], [(inner - 0.3 * r) / 2, size, z]);
@@ -256,12 +254,13 @@ export function buildCircularScene(
     for (let i = 0; i < bays; i++)
       spun.rod(
         steel,
-        0.4 * beam,
+        0.36 * beam,
         Math.hypot(step, 0.28 * k),
         [0.3 * k + (i + 0.5) * step, size, 0],
         [Math.PI / 2, 0, (i % 2 ? 1 : -1) * Math.atan2(step, 0.28 * k)],
       );
-    const top = 2.4 * k;
+    // Low enough on a small track to look over it at the kart on the far side.
+    const top = Math.min(2.4 * k, size + 0.17 * r);
     spun.rod(paint, 0.13 * k, top - size, [0, (top + size) / 2, 0]);
     spun.rod(brass, 0.2 * k, 0.12 * k, [0, top, 0]);
     for (const [x, y0] of [
@@ -270,7 +269,7 @@ export function buildCircularScene(
     ] as const)
       spun.rod(
         steel,
-        0.022 * k,
+        0.4 * beam,
         Math.hypot(x, top - y0),
         [x / 2, (top + y0) / 2, 0],
         [0, 0, Math.atan2(x, top - y0)],
@@ -282,7 +281,7 @@ export function buildCircularScene(
     addDial(kit, {
       inner: disc + 0.012 * r,
       outer: dial,
-      y: bench ? deck - 0.03 * r : 0.02,
+      y: deck - 0.012 * r,
       paper: bench ? '--place-label' : '--place-ink',
       ink: bench ? '--place-ink' : '--place-paint-white',
     });
@@ -290,9 +289,11 @@ export function buildCircularScene(
       edge: disc,
       thick: bench ? 0.045 * r : 0.05 * r,
       side: bench ? steel : paint,
+      // Pale sectors are lost in the sunlight.
+      shade: bench ? 0.24 : 0.45,
     });
     // The post at the centre, its bearing and the ring the cord is tied to.
-    const post = bench ? 3.2 * size : 0.3 * r;
+    const post = bench ? 3.2 * size : 0.26 * r;
     spun.rod(bench ? steel : paint, 0.05 * r, post, [0, post / 2, 0]);
     spun.rod(brass, 0.072 * r, 0.03 * r, [0, post, 0]);
     spun.rod(brass, 0.062 * r, 0.5 * size, [0, size, 0]);
@@ -326,7 +327,7 @@ export function buildCircularScene(
       still.rod(ink, 0.5 * r, under - BENCH - 0.008, [0, (under + BENCH + 0.008) / 2, 0]);
       for (let i = 0; i < 8; i++) {
         const a = ((i + 0.5) * Math.PI) / 4;
-        const y = deck - 0.034 * r;
+        const y = deck - 0.015 * r;
         still.rod(steel, 0.02 * r, y - BENCH, [
           1.27 * r * Math.cos(a),
           (y + BENCH) / 2,
@@ -334,29 +335,36 @@ export function buildCircularScene(
         ]);
       }
     } else {
-      addHoops(kit, turning, disc);
-      still.rod(ink, 0.35 * r, deck - 0.05 * r, [0, (deck - 0.05 * r) / 2, 0]);
-      // The slab it stands on.
-      const slab = kit.mesh(kit.cylinder(64), ink);
-      slab.scale.set(dial, 0.018, dial);
-      slab.position.y = 0.009;
-      slab.receiveShadow = true;
+      addWheel(kit, turning, spun, r, post);
+      // The low round platform it is let into: its rim, with the angles, is level with the disc.
+      const high = deck - 0.014 * r;
+      const slab = kit.mesh(kit.cylinder(64), steel);
+      slab.name = 'circle-platform';
+      slab.scale.set(dial, high, dial);
+      slab.position.y = high / 2;
+      slab.castShadow = slab.receiveShadow = true;
     }
   }
-  still.done();
-  spun.done();
-  // The speed it is set to, on a plate in front.
-  const plate = addPlate(
-    kit,
-    kit.scene,
-    o.texts.omega,
-    (machine === 'ride' ? 0.32 : 0.5) * r,
-    (machine === 'ride' ? 0.052 : 0.08) * r,
-  );
-  plate.rotation.x = -0.6;
-  const front = dial + 0.1 * r;
+  // The speed it is set to, on a little board on two legs in front.
+  const wide = (machine === 'ride' ? 0.32 : 0.5) * r;
+  const tall = (machine === 'ride' ? 0.052 : 0.08) * r;
   const foot = machine === 'turntable' ? BENCH : 0;
-  plate.position.set(0, foot + 0.04 * r, front);
+  const front = dial + 0.13 * r;
+  const lean = 0.6;
+  const board = 0.012 * r;
+  const y = foot + 0.75 * tall;
+  const sign = new THREE.Group();
+  sign.rotation.y = YAW;
+  kit.scene.add(sign);
+  const stand = new Parts(kit, sign);
+  stand.box(ink, [1.06 * wide, 1.2 * tall, board], [0, y, front], [-lean, 0, 0]);
+  for (const x of [-0.4 * wide, 0.4 * wide])
+    stand.rod(steel, 0.09 * tall, y - foot, [x, (y + foot) / 2, front - 0.6 * board]);
+  for (const parts of [still, spun, stand]) parts.done();
+  const plate = addPlate(kit, sign, o.texts.omega, wide, tall);
+  plate.rotation.x = -lean;
+  const off = 0.55 * board;
+  plate.position.set(0, y + off * Math.sin(lean), front + off * Math.cos(lean));
 
   const ring: Vec3[] = [];
   for (let i = 0; i <= SEGMENTS; i++) {
@@ -378,9 +386,13 @@ export function buildCircularScene(
   const place = () => {
     const s = o.read();
     const phi = s?.[CE.phi] ?? c.phi0;
-    const [x, , z] = toWorld(s?.[CE.x] ?? r * Math.cos(phi), s?.[CE.y] ?? r * Math.sin(phi));
-    const [vx, , vz] = toWorld(s?.[CE.vx] ?? 0, s?.[CE.vy] ?? 0);
-    const [ax, , az] = toWorld(s?.[CE.ax] ?? 0, s?.[CE.ay] ?? 0);
+    // `toWorld`, without its arrays: this runs every frame.
+    const x = s?.[CE.x] ?? r * Math.cos(phi);
+    const z = -(s?.[CE.y] ?? r * Math.sin(phi));
+    const vx = s?.[CE.vx] ?? 0;
+    const vz = -(s?.[CE.vy] ?? 0);
+    const ax = s?.[CE.ax] ?? 0;
+    const az = -(s?.[CE.ay] ?? 0);
     now.at[0] = x;
     now.at[2] = z;
     now.v[0] = vx;
@@ -407,7 +419,8 @@ export function buildCircularScene(
     return [x, foot, z];
   });
   const height = machine === 'ride' ? 1.25 * M.kart : 0.36 * r + deck - foot;
-  points.push([0, foot + height, 0], [0, foot, front]);
+  const edge = front + 0.5 * tall;
+  points.push([0, foot + height, 0], [edge * Math.sin(YAW), foot, edge * Math.cos(YAW)]);
   return {
     kit,
     bounds: {

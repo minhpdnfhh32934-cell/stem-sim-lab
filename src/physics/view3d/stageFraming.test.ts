@@ -5,6 +5,7 @@ import { testKit } from '@/biology/view3d/testing';
 import { MODE, bankInput } from '../capacitor/model';
 import { buildCapacitorScene } from '../capacitor/scene3d';
 import { capacitor } from '../capacitor/scenes';
+import { SIDE } from '../circular/circular3d';
 import { circular } from '../circular/model';
 import { buildCircularScene } from '../circular/scene3d';
 import { CONTROLS, HUD, STAGE, openingView, overlap } from '../gas/openingView';
@@ -105,7 +106,7 @@ const CASES: [string, (kit: SceneKit) => Bio3DScene, Vec3, number, typeof HUD?][
   ...[0, 1, 2, 3, 4, 5].map((k): (typeof CASES)[number] => [
     `orbit at ${String(k)} rad`,
     orbit(k),
-    [0.12, 0.6, 1],
+    [SIDE[0], 0.6, SIDE[1]],
     230,
   ]),
   ['one capacitor', bankScene(MODE.single), [0.9, 0.7, 1], 210],

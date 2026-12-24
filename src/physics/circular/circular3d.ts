@@ -18,6 +18,13 @@ export function circle3d(c: Circular) {
   return { r, kv: vectorScale(c.v, r, 0.45), ka: vectorScale(c.aC, r, 0.4) };
 }
 
+/**
+ * The side it is seen from (world x, z), a little from the left: from the front, v points almost
+ * straight away at the start. The digits of the dial and the plate of ω face it.
+ */
+export const SIDE = [-0.5, 1] as const;
+export const YAW = Math.atan2(SIDE[0], SIDE[1]);
+
 /** Height of the bench top (m). */
 export const BENCH = 0.75;
 
@@ -29,6 +36,9 @@ export type Machine = 'turntable' | 'roundabout' | 'ride';
 export const LARGEST = { turntable: 0.5, roundabout: 2.5 } as const;
 export const machineFor = (r: number): Machine =>
   r <= LARGEST.turntable ? 'turntable' : r <= LARGEST.roundabout ? 'roundabout' : 'ride';
+
+/** Height of the dial's digits for the width of the ring they stand in: "330°" is 2.4 of them. */
+export const digitsFor = (ring: number) => ring / 2.7;
 
 const between = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 
@@ -45,15 +55,18 @@ export function machine3d(r: number) {
       : machine === 'roundabout'
         ? between(0.16 * r, 0.14, 0.26)
         : 0.03;
+  // Outside of the ride's lane: the strip with the angles, wide enough for its digits.
+  const lane = 1.05 * r + 0.25;
   return {
     machine,
     body,
     deck,
+    lane,
     /** Height of the turning plane: the centre of the body. */
     plane: deck + body,
     /** Edge of the turning disc and of the fixed dial around it (or of the track). */
     disc: 1.17 * r,
-    dial: machine === 'ride' ? r + 0.11 * r + 0.5 : 1.36 * r,
+    dial: machine === 'ride' ? lane + 0.16 * r + 0.15 : 1.42 * r,
     /** Length of the kart. */
     kart: between(0.2 * r, 0.9, 2),
   };
