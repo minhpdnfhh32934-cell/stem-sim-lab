@@ -213,6 +213,23 @@ describe('markdown answers on the board', () => {
     });
   });
 
+  it('keeps a formula with a bar in one cell of the table', () => {
+    const r = markdownToScript(
+      '| Đại lượng | CT |\n|---|---|\n| Lực | \\(|F| = ma\\) |\n| Công | $|A|$ |\n| Tỉ số | a \\| b |',
+    );
+    expect(r.sentences[0]?.actions[0]?.action).toMatchObject({
+      spec: {
+        header: ['Đại lượng', 'CT'],
+        rows: [
+          ['Lực', '$|F| = ma$'],
+          ['Công', '$|A|$'],
+          ['Tỉ số', 'a | b'],
+        ],
+      },
+    });
+    expect(r.sentences[0]?.speech).toContain('Lực, $|F| = ma$');
+  });
+
   it('uses TeachScript when the answer has tags, otherwise the markdown layout', () => {
     expect(scriptFor('<write id="a1">x</write>').sentences[0]?.actions).toHaveLength(1);
     expect(scriptFor('# Tiêu đề').hasBoard).toBe(true);
