@@ -109,13 +109,13 @@ export function buildPendulumScene(
     const x = -Math.max(0.1 * k, 0.24 * L);
     addStand(kit, still, {
       foot: [x, BENCH, back - 0.05 * k],
-      top: pivot + 0.07 * k,
+      top: pivot + 0.035 * k,
       arm: pivot,
       to: [0, back],
       size: k,
     });
     still.rod(brass, 0.004 * k, -back + 0.006, [0, pivot, back / 2], [Math.PI / 2, 0, 0]);
-    points.push([x - 0.06 * k, BENCH, 0.05 * k], [-x, BENCH, 0.05 * k], [x, pivot + 0.09 * k, 0]);
+    points.push([x - 0.06 * k, BENCH, 0], [-x, BENCH, 0], [x, pivot + 0.035 * k, 0]);
   } else if (support === 'gantry') {
     const frame = kit.solid(kit.color('--place-paint-yellow'), { roughness: 0.55 });
     const behind = new THREE.Group();
@@ -312,7 +312,11 @@ export function buildPendulumScene(
     points.push([x * (reach + r), pivot, 0]);
     points.push([x * (reach + r), Math.min(pivot, pivot + over - L * 0.2), 0]);
   }
-  points.push([0, top + 0.03 * L, 0], [0, low, 0], [0, pivot + face * (rod ? 1 : 0.3), 0]);
+  points.push(
+    [0, over ? top + 0.03 * L : pivot, 0],
+    [0, low, 0],
+    [0, pivot + face * (rod ? 1 : 0.12), 0],
+  );
   const ys = points.map((p) => p[1]);
   const xs = points.map((p) => p[0]);
   const middle: Vec3 = [
@@ -326,6 +330,7 @@ export function buildPendulumScene(
       center: middle,
       radius: Math.max(...points.map((p) => Math.hypot(p[0] - middle[0], p[1] - middle[1]))),
       points,
+      fitMargin: 1.01,
       // Someone bends down to a short pendulum on the bench.
       ...(support === 'bench' ? { fitEye: Math.min(1.6, pivot - 0.45 * L + 0.12) } : {}),
     },

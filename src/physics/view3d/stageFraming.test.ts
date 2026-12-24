@@ -54,6 +54,7 @@ const swing =
     s[PE.T] = q.m * q.g * Math.cos(th);
     return buildPendulumScene(kit, {
       q,
+      place: null,
       showSmall: true,
       texts: { v: 'v', P: 'P', T: 'T' },
       read: () => s,
@@ -62,7 +63,8 @@ const swing =
 const orbit = (phi: number) => (kit: SceneKit) =>
   buildCircularScene(kit, {
     c: circular({ r: 1, v: 2 }),
-    texts: { v: 'v', a: 'a_ht, F_ht' },
+    place: null,
+    texts: { v: 'v', a: 'a_ht, F_ht', omega: 'ω = 2 rad/s' },
     read: () =>
       Float64Array.of(
         phi,
@@ -103,14 +105,14 @@ const CASES: [string, (kit: SceneKit) => Bio3DScene, Vec3, number, typeof HUD?][
   ...[0, 1, 2, 3, 4, 5].map((k): (typeof CASES)[number] => [
     `orbit at ${String(k)} rad`,
     orbit(k),
-    [0.2, 0.9, 1],
+    [0.12, 0.6, 1],
     230,
   ]),
   ['one capacitor', bankScene(MODE.single), [0.9, 0.7, 1], 210],
   ['capacitors in series', bankScene(MODE.series), [0.6, 0.55, 1], 190],
   ['capacitors side by side', bankScene(MODE.parallel), [0.9, 0.7, 1], 220],
-  ['pendulum at its lowest point', swing(Math.PI / 3, 0), [0.35, 0.15, 1], 250],
-  ['pendulum over the top', swing(0, Math.PI, 9), [0.35, 0.15, 1], 100],
+  ['pendulum at its lowest point', swing(Math.PI / 3, 0), [0.18, 0, 1], 250],
+  ['pendulum over the top', swing(0, Math.PI, 9), [0.18, 0, 1], 100],
   ['two sources', waves, [0.3, 0.75, 1], 210],
   // No row of chips: the upper plate stays below the title.
   ['two plates', plates, POTENTIAL_VIEW, 270, { ...HUD, top: 0 }],
