@@ -1312,7 +1312,8 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
   “trong khi lực cản làm nó chậm dần, có lúc lực căng dây tính ra âm” (trước là “chắc chắn đi qua”), và lời giải khi có lực cản không
   còn câu “đủ lớn để con lắc quay tròn qua điểm cao nhất” (pending).
 - **AUD2-PHY-3 · Lò xo bị nén quá đầu cố định** (`src/physics/spring/scenes.ts`): chiều dài ngắn nhất ≤ 0 thì Thẻ Khoa học là “gần đúng”
-  và cả thẻ lẫn lời giải ghi “lò xo thật đã bị nén sát vòng… Kết quả chỉ đúng với lò xo lý tưởng” (pending).
+  và cả thẻ lẫn lời giải ghi “Với chiều dài tự nhiên l₀ = … và các giá trị này, lò xo thật đã bị nén sát vòng… Kết quả chỉ đúng với lò xo
+  lý tưởng” (nêu l₀ vì đề thường không cho, khi đó là giá trị mặc định của SimLab) (pending).
 - **AUD2-PHY-4 · Điện thế, khi q = 0:** ghi “không có lực điện tác dụng lên vật nên A = 0”, không còn nói M và N cùng điện thế (pending).
 
 **Hóa học**

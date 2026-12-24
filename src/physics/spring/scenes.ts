@@ -74,11 +74,15 @@ export function shortestLength(q: SpringInput): number {
   return q.l0 + staticExtension(q) + least;
 }
 
-/** The ideal spring is pressed through its own fixed end: said on the card and in the solution. */
-const PRESSED = L(
-  'Với các giá trị này lò xo thật đã bị nén sát vòng: vật không thể đi qua đầu cố định của lò xo. Kết quả chỉ đúng với lò xo lý tưởng.',
-  'With these values a real spring would already be pressed until its coils touch: the mass cannot pass through the fixed end. The results hold only for the ideal spring.',
-);
+/**
+ * The ideal spring is pressed through its own fixed end: said on the card and in the solution, with
+ * the length it rests on, which a problem often leaves out (then it is the default).
+ */
+const pressedNote = (q: SpringInput) =>
+  L(
+    `Với chiều dài tự nhiên l₀ = ${fmtQty('vi', q.l0, 'cm')} và các giá trị này, lò xo thật đã bị nén sát vòng: vật không thể đi qua đầu cố định của lò xo. Kết quả chỉ đúng với lò xo lý tưởng.`,
+    `With a natural length l₀ = ${fmtQty('en', q.l0, 'cm')} and these values, a real spring would already be pressed until its coils touch: the mass cannot pass through the fixed end. The results hold only for the ideal spring.`,
+  );
 
 function view(p: Params): WorldBounds {
   const q = springInput(p);
@@ -506,7 +510,7 @@ function solve(hooke: boolean) {
     if (hooke && !q.vertical) {
       steps.unshift({ text: L('Định luật Hooke: F = −k·x.', "Hooke's law: F = −k·x.") });
     }
-    return { answers, steps, ...(shortestLength(q) <= 0 ? { notes: [PRESSED] } : {}) };
+    return { answers, steps, ...(shortestLength(q) <= 0 ? { notes: [pressedNote(q)] } : {}) };
   };
 }
 
@@ -587,7 +591,7 @@ function card(hooke: boolean) {
       ),
       confidence: pressed ? 'approx' : 'exact',
       confidenceNote: pressed
-        ? L(`${PRESSED.vi} ${stepping.vi}`, `${PRESSED.en} ${stepping.en}`)
+        ? L(`${pressedNote(q).vi} ${stepping.vi}`, `${pressedNote(q).en} ${stepping.en}`)
         : stepping,
       method: L(
         'Ánh xạ chuyển trạng thái chính xác, Δt = 1/240 s.',
