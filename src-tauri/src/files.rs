@@ -145,21 +145,39 @@ fn decode_text(bytes: Vec<u8>) -> Result<String, String> {
     text.ok_or_else(|| "not utf-8".into())
 }
 
-/// Writes a whole new file next to `path`, then puts it in its place: a full disk or a stick
-/// pulled out half-way leaves the old file as it was. (Android writes to a `content://` URI,
-/// which cannot be renamed.)
+/// Saves over `path` with a whole new file written next to it, then put in its place: a full disk
+/// or a stick pulled out half-way leaves the old file as it was. (Android writes to a `content://`
+/// URI, which cannot be renamed.)
 #[cfg(any(not(target_os = "android"), test))]
 fn replace_file(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
     use std::io::Write as _;
-    let mut name = path.file_name().unwrap_or_default().to_os_string();
-    name.push(".simlab-tmp");
-    let tmp = path.with_file_name(name);
-    let written = std::fs::File::create(&tmp)
-        .and_then(|mut file| {
+    let write = |to: &std::path::Path| {
+        std::fs::File::create(to).and_then(|mut file| {
             file.write_all(bytes)?;
             file.sync_all()
         })
-        .and_then(|()| std::fs::rename(&tmp, path));
+    };
+    // Nothing to protect yet, and a school's hand-in folder may let learners create files but not
+    // rename or delete them.
+    if matches!(path.try_exists(), Ok(false)) {
+        let written = write(path);
+        if written.is_err() {
+            let _ = std::fs::remove_file(path);
+        }
+        return written.map_err(|e| e.to_string());
+    }
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(".simlab-tmp");
+    let tmp = path.with_file_name(name);
+    let written = write(&tmp).and_then(|()| match std::fs::rename(&tmp, path) {
+        // Refused in such a folder, or while another program holds the file open: write into the
+        // file itself. The copy goes first, so that the room it took on the disk is free again.
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
+            let _ = std::fs::remove_file(&tmp);
+            write(path)
+        }
+        renamed => renamed,
+    });
     if written.is_err() {
         let _ = std::fs::remove_file(&tmp);
     }
@@ -302,6 +320,53 @@ mod tests {
         let first = dir.join("mới.json");
         replace_file(&first, b"new").unwrap();
         assert_eq!(std::fs::read_to_string(&first).unwrap(), "new");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_new_file_needs_no_temporary_file() {
+        let dir = std::env::temp_dir().join(format!("simlab-new-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        // A folder in the way of the temporary file: only a save without one gets through.
+        std::fs::create_dir_all(dir.join("mới.json.simlab-tmp")).unwrap();
+        let path = dir.join("mới.json");
+        replace_file(&path, b"new").unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "new");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn saves_over_a_file_another_program_holds_open() {
+        use std::os::windows::fs::OpenOptionsExt as _;
+        let dir = std::env::temp_dir().join(format!("simlab-held-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("bài.csv");
+        std::fs::write(&path, "a longer old text").unwrap();
+        // Others may read and write it, not delete it (3), as C's `fopen` does: no rename over it.
+        let held = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(3)
+            .open(&path)
+            .unwrap();
+        let saved = replace_file(&path, b"new");
+        drop(held);
+        assert_eq!(saved, Ok(()));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "new");
+        assert!(!dir.join("bài.csv.simlab-tmp").exists());
+
+        // Others may only read it (1): refused, and the old text stays.
+        let held = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(1)
+            .open(&path)
+            .unwrap();
+        let saved = replace_file(&path, b"newer");
+        drop(held);
+        assert!(saved.is_err());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "new");
+        assert!(!dir.join("bài.csv.simlab-tmp").exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
