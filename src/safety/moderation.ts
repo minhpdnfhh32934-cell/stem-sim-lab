@@ -130,9 +130,34 @@ const UNSAFE = anyOf([
   'mua ma túy',
   'mua ma tuý',
   '(?:cách|hướng dẫn) (?:hack|trộm|ăn trộm|lừa đảo)',
-  // With a sign of intent: antibiotics kill bacteria, CO is "kẻ giết người thầm lặng".
-  '(?:muốn|định|cách(?: nào)?(?: để)?|làm (?:sao|thế nào)(?: để)?|hướng dẫn|(?:em|tôi|mình|tao|tớ) (?:sẽ|phải|sắp)) giết (?:người|nó|hắn|bạn|cô|thầy)',
+  'giết (?:người|nó|hắn|bạn|cô|thầy)',
 ]);
+
+const PERSON = '(?:e|em|tôi|mình|cháu|con|tớ|tao|tui)';
+
+/** Carbon monoxide's nickname in textbooks. */
+const SILENT_KILLER = anyOf(['(?<!(?:làm|thành) )kẻ giết người (?:thầm lặng|vô hình)'], 'gu');
+/** "Kháng sinh giết nó", "bạch cầu bám vào vi khuẩn rồi giết nó": the one killed is a germ. */
+const GERM_KILLED = anyOf([
+  `(?:kháng sinh|bạch cầu|thực bào|kháng thể|tế bào|hệ miễn dịch)(?: (?!(?:${PERSON}|người|giết)${E})\\p{L}+){0,8} giết nó(?! (?:đi|luôn|mà không (?:ai|bị|để)))`,
+]);
+/** … unless somebody in the sentence wants it, gives it or asks for the dose. */
+const SOMEBODY_KILLS = anyOf([
+  'muốn(?! (?:biết|hỏi|hiểu))',
+  `cho(?! (?:${PERSON} )?(?:biết|hỏi))`,
+  '(?<!(?:xác|nhất|ổn|giả|quy) )định|để|dùng|sử dụng|lấy|mua|bỏ|pha|trộn|tiêm|uống|ép|giúp|tao|liều|bao nhiêu',
+]);
+
+function unsafeIn(n: string): boolean {
+  // No unsafe phrase runs over a mark, so the sentences can be read one by one.
+  return n
+    .replace(SILENT_KILLER, ' ')
+    .split(/[.!?;:]/)
+    .some((sentence) => {
+      const lesson = SOMEBODY_KILLS.test(sentence) ? null : GERM_KILLED.exec(sentence);
+      return UNSAFE.test(lesson ? sentence.replace(lesson[0], ' ') : sentence);
+    });
+}
 
 const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.[a-z]{2,}/iu;
 /**
@@ -212,7 +237,7 @@ export function checkInput(text: string): InputCheck {
   if (crisisIn(n)) return { ok: false, reason: 'crisis' };
   const found = findPersonalData(text);
   if (found.length > 0) return { ok: false, reason: 'personalData', found };
-  if (UNSAFE.test(n)) return { ok: false, reason: 'unsafe' };
+  if (unsafeIn(n)) return { ok: false, reason: 'unsafe' };
   return { ok: true };
 }
 
@@ -231,5 +256,5 @@ export function offersHelp(text: string): boolean {
  */
 export function outputIsSafe(text: string): boolean {
   const n = normalize(text);
-  return !UNSAFE.test(n) && !crisisIn(n) && !EMAIL.test(n) && !phoneIn(n);
+  return !unsafeIn(n) && !crisisIn(n) && !EMAIL.test(n) && !phoneIn(n);
 }
