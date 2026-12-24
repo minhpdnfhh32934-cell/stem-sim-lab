@@ -327,7 +327,7 @@ export function buildPendulumScene(
       center: middle,
       radius: Math.max(...points.map((p) => Math.hypot(p[0] - middle[0], p[1] - middle[1]))),
       points,
-      fitMargin: 1.01,
+      fitMargin: 1.005,
       // A start the model refuses: room for the notice that says so, which is over the picture.
       ...(stringStaysTaut(q) ? {} : { labelInsets: { top: 104 } }),
       // Someone bends down to a short pendulum on the bench.

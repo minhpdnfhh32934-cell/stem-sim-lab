@@ -427,6 +427,7 @@ export function buildCircularScene(
       center: [0, plane, 0],
       radius: dial,
       points,
+      fitMargin: 1.01,
       // Seen from above enough to read the circle, higher over a larger one.
       fitEye: foot + 0.1 + { turntable: 1.3, roundabout: 1.15, ride: 0.72 }[machine] * r,
     },

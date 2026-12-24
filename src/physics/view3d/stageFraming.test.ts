@@ -25,10 +25,15 @@ import type { Params } from '../types';
 /** Height of the benches (m). A bench itself runs off the picture; what stands on it must not. */
 const BENCH = 0.75;
 
-/** The box on the stage (px) of every solid the scene draws; dots and lines (instances) left out. */
-function drawnBox(scene: Bio3DScene, px: ReturnType<typeof openingView>['px']) {
-  const box = new THREE.Box2();
-  const floor = scene.bounds.fitEye === undefined ? -Infinity : BENCH + 1e-6;
+/**
+ * The boxes on the stage (px) of the solids the scene draws, one each: the corner of a box around
+ * them all may hold nothing. Dots and lines (instances) left out.
+ */
+function drawnBoxes(scene: Bio3DScene, px: ReturnType<typeof openingView>['px']) {
+  const boxes: THREE.Box2[] = [];
+  // A scene seen standing is on a bench only when its middle is above one: the turntable is not.
+  const { fitEye, center } = scene.bounds;
+  const floor = fitEye !== undefined && center[1] > BENCH ? BENCH + 1e-6 : -Infinity;
   const p = new THREE.Vector3();
   scene.kit.scene.updateMatrixWorld(true);
   scene.kit.scene.traverseVisible((o) => {
@@ -36,14 +41,16 @@ function drawnBox(scene: Bio3DScene, px: ReturnType<typeof openingView>['px']) {
     const geometry = o.geometry as THREE.BufferGeometry;
     if (geometry instanceof THREE.InstancedBufferGeometry) return;
     if (new THREE.Box3().setFromObject(o).max.y <= floor) return;
+    const box = new THREE.Box2();
     const { position } = geometry.attributes;
     for (let i = 0; position && i < position.count; i++) {
       p.fromBufferAttribute(position, i).applyMatrix4(o.matrixWorld);
       const { x, y } = px(p.x, p.y, p.z);
       box.expandByPoint(new THREE.Vector2(x, y));
     }
+    if (!box.isEmpty()) boxes.push(box);
   });
-  return box;
+  return boxes;
 }
 
 const bank = (mode: number) => bankInput({ ...capacitor.defaults, mode });
@@ -159,10 +166,13 @@ describe('the 3D lessons without a place, as first seen at 1366×768', () => {
     const { kit } = testKit('low');
     const scene = build(kit);
     const view = openingView(scene, dir, hud);
-    const { min, max } = drawnBox(scene, view.px);
-    const solid = { left: min.x, top: min.y, right: max.x, bottom: max.y };
-    expect(solid.bottom - solid.top).toBeGreaterThan(least);
-    for (const [name, box] of [['solids', solid] as const, ...view.names()]) {
+    const solids = drawnBoxes(scene, view.px);
+    const { min, max } = solids.reduce((all, b) => all.union(b), new THREE.Box2());
+    expect(max.y - min.y).toBeGreaterThan(least);
+    const boxes = solids.map(
+      ({ min: a, max: b }) => ['solid', { left: a.x, top: a.y, right: b.x, bottom: b.y }] as const,
+    );
+    for (const [name, box] of [...boxes, ...view.names()]) {
       const seen = `${name} ${JSON.stringify(box)}`;
       expect(Math.min(box.left, box.top), seen).toBeGreaterThan(0);
       expect(box.right, seen).toBeLessThan(STAGE.width);
