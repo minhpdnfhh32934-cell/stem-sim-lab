@@ -16,9 +16,15 @@ afterEach(() => {
 
 describe("the game's LAN chat goes through SimLab's checks (#339)", () => {
   it('a line with personal details is not sent; the log keeps its kind only', () => {
-    expect(simlabRooms.check('Mình làm thí nghiệm rơi tự do nhé')).toBe(true);
-    expect(simlabRooms.check('Số điện thoại của mình là 0912345678')).toBe(false);
+    expect(simlabRooms.check('Mình làm thí nghiệm rơi tự do nhé')).toBe('ok');
+    expect(simlabRooms.check('Số điện thoại của mình là 0912345678')).toBe('personalData');
     expect(logged).toEqual(['inputPersonalData']);
+  });
+
+  it('a crisis line says so: the game answers it with the hotlines', () => {
+    expect(simlabRooms.check('em muốn chết')).toBe('crisis');
+    expect(simlabRooms.check('gửi mình phim sex')).toBe('unsafe');
+    expect(logged).toEqual(['inputCrisis', 'inputUnsafe']);
   });
 
   it("another player's line with contact details is hidden", () => {

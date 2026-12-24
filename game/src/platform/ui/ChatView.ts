@@ -1,17 +1,30 @@
 import './chat.css';
 import { Disposables } from '../../core/EventBus';
+import type { Texts } from '../../core/i18n';
 import type { GameSystem } from '../../core/SystemRunner';
 import type { Game } from '../../game/Game';
 import { CHAT_MAX } from '../../multiplayer/protocol';
 import type { LanRooms } from '../net/LanRooms';
 import { listen } from '../BrowserInput';
-import { EMBEDDED, chatAllowed, chatShown, reportChat } from '../net/simlabHost';
+import { EMBEDDED, chatShown, checkLine, reportChat } from '../net/simlabHost';
 import { el, keyLabel } from './dom';
 
 /** A line stays on screen this long (s) after it came, then fades (all show while typing). */
 const SHOW_S = 10;
+/** The hotlines stay this long (s): time to read them and to write a number down. */
+const CRISIS_S = 120;
 /** Lines kept (older ones are dropped). */
 const KEEP = 50;
+
+/**
+ * What a learner who writes of a crisis reads instead (PROMPT_PHAN_2 B1.4), nothing sent: the same
+ * numbers as SimLab's own support card (docs/LEGAL_COMPLIANCE.md §4).
+ */
+export const crisisText = (t: Texts) =>
+  t.ui(
+    'chat.crisis',
+    'Not sent to the room. It sounds like you are going through something very hard, and you are not alone. Please talk to an adult you trust now, or call 111 (child protection, free, 24/7) or Ngày Mai 096 306 1414 (13:00–20:30, Wednesday to Sunday). In danger right now: call 115.',
+  );
 
 interface Line {
   readonly root: HTMLElement;
@@ -92,7 +105,10 @@ export class ChatView implements GameSystem {
         event.preventDefault();
         const text = this.entry.value.trim();
         // Inside SimLab every line goes through its safety checks first (simlabHost.ts).
-        if (text && !chatAllowed(text)) {
+        const checked = text ? checkLine(text) : 'ok';
+        if (checked === 'crisis') {
+          this.line('chat-line system', crisisText(this.game.texts), CRISIS_S);
+        } else if (checked !== 'ok') {
           this.line(
             'chat-line system',
             this.game.texts.ui(
@@ -177,10 +193,10 @@ export class ChatView implements GameSystem {
     );
   }
 
-  private line(cls: string, text: string): void {
+  private line(cls: string, text: string, left = SHOW_S * 1.5): void {
     const root = el('li', cls, text);
     this.list.append(root);
-    this.lines.push({ root, left: SHOW_S * 1.5 });
+    this.lines.push({ root, left });
     while (this.lines.length > KEEP) this.lines.shift()?.root.remove();
     this.list.scrollTop = this.list.scrollHeight;
   }

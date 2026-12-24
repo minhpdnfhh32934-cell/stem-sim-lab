@@ -10,7 +10,8 @@ import {
 } from '../../multiplayer/protocol';
 import type { SaveSlot } from '../../persistence/saveSlots';
 import type { LanRoom, LanRooms } from '../net/LanRooms';
-import { EMBEDDED } from '../net/simlabHost';
+import { EMBEDDED, checkLine } from '../net/simlabHost';
+import { crisisText } from './ChatView';
 import { el } from './dom';
 import { radarArt } from './playArt';
 import { playedAgo, playedWhen, stageHead } from './PlayPages';
@@ -515,7 +516,27 @@ export class MultiplayerPage {
       this.say(this.game.texts.ui('room.needRoomName', 'Give the room a name.'));
       return;
     }
+    if (!this.nameAllowed(room.data)) return;
     this.play({ kind: 'create', name: room.data });
+  }
+
+  /**
+   * Whether the others may see a name the learner typed (the same check as a chat line: names go
+   * to the whole network); else the page says why not.
+   */
+  private nameAllowed(name: string): boolean {
+    const checked = checkLine(name);
+    if (checked === 'ok') return true;
+    const t = this.game.texts;
+    this.say(
+      checked === 'crisis'
+        ? crisisText(t)
+        : t.ui(
+            'room.nameBlocked',
+            'Choose another name: no personal details (phone, address…) or unsuitable words, everyone on the network sees it.',
+          ),
+    );
+    return false;
   }
 
   private onJoinId(): void {
@@ -537,6 +558,7 @@ export class MultiplayerPage {
       this.say(this.game.texts.ui('room.needName', 'Type your name (up to 20 letters).'));
       return null;
     }
+    if (!this.nameAllowed(name.data)) return null;
     keepName(this.name.value);
     return { name: name.data, character };
   }
