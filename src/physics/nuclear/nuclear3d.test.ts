@@ -29,7 +29,7 @@ import {
   testPlace,
 } from '../view3d/placeTesting';
 import { GAP, NUCLEUS, SIDE, buildDecayScene, siteOf } from './decay/scene3d';
-import { buildNucleusScene } from './scene3d';
+import { TREMBLE_FOR, buildNucleusScene } from './scene3d';
 
 describe('nucleus 3D binding', () => {
   it('every nucleus of Bảng 21.1: A nucleons, exactly Z protons, the model’s radius', () => {
@@ -181,6 +181,8 @@ describe('nuclear 3D scenes', () => {
     ] as const) {
       scene.setTime?.(t);
       expect(scene.state(), String(t)).toMatchObject({ left: run[k] });
+      // The counter's needle stands at H/H₀ = N/N₀.
+      expect(scene.state().needle, String(t)).toBeCloseTo((run[k] ?? NaN) / SAMPLE, 12);
       const live = kit.scene.getObjectByName('decay-left') as THREE.InstancedMesh;
       const gone = kit.scene.getObjectByName('decay-gone') as THREE.InstancedMesh;
       expect([live.count, gone.count]).toEqual([run[k], SAMPLE - (run[k] ?? 0)]);
@@ -276,15 +278,26 @@ describe('nuclear 3D scenes', () => {
       expect(near.reduce((x, y) => x + y, 0) / row.A / (2 * n.r), row.symbol).toBeGreaterThan(0.8);
     }
     const { kit, track, start } = testKit();
+    let rests = 0;
     const scene = buildNucleusScene(kit, {
       nucleus: nucleus3d(92, 238),
       reference: { R: radius(238), text: 'U' },
       texts: ['U'],
+      onRest: () => rests++,
     });
+    const mesh = kit.scene.getObjectByName('nuc-protons') as THREE.InstancedMesh;
+    const still = Array.from(mesh.instanceMatrix.array);
     for (let i = 0; i < 30; i++) scene.tick?.(1 / 30);
     expect(scene.state()).toMatchObject({ protons: 92, neutrons: 146 });
-    const mesh = kit.scene.getObjectByName('nuc-protons') as THREE.InstancedMesh;
     expect(Array.from(mesh.instanceMatrix.array).every(Number.isFinite)).toBe(true);
+    expect(Array.from(mesh.instanceMatrix.array)).not.toEqual(still);
+    expect(rests).toBe(0);
+    // It ends where it began, once: the view then asks for no more frames.
+    for (let i = 0; i < 60 * TREMBLE_FOR; i++) scene.tick?.(1 / 30);
+    expect(rests).toBe(1);
+    Array.from(mesh.instanceMatrix.array).forEach((x, k) => {
+      expect(x).toBeCloseTo(still[k] ?? NaN, 5);
+    });
     const cost = drawStats(kit.scene);
     expect(cost.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
     expect(cost.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);

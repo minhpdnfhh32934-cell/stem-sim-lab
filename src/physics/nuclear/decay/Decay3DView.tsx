@@ -4,7 +4,7 @@
  * the 2D picture's random run (same seed).
  */
 import type { ReactNode } from 'react';
-import { useT } from '@/app/i18n';
+import { formatNumber, useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { StageSkeleton } from '@/app/sim/StageSkeleton';
@@ -18,8 +18,8 @@ import { buildDecayScene } from './scene3d';
 import { useDecayStore } from './store';
 
 const ILLUSTRATION = L(
-  'Mẫu vẽ phóng to; hạt nhân nào phân rã, tia sáng nó phóng ra, cỡ hạt nhân con (xám), hộp chì và máy đếm chỉ để minh họa.',
-  'The sample is drawn enlarged; which nucleus decays, the streak it sends out, the size of the daughter (grey), the lead container and the counter are illustrations.',
+  'Kim máy đếm chỉ độ phóng xạ H/H₀, bằng phần hạt nhân còn lại. Mẫu vẽ phóng to; hạt nhân nào phân rã, tia sáng nó phóng ra, cỡ hạt nhân con (xám), hộp chì và máy đếm chỉ để minh họa.',
+  'The counter’s needle shows the activity H/H₀, equal to the share of nuclei left. The sample is drawn enlarged; which nucleus decays, the streak it sends out, the size of the daughter (grey), the lead container and the counter are illustrations.',
 );
 const CAPTION = {
   law: L(
@@ -59,6 +59,7 @@ export function Decay3DView({ top, tab }: { top: ReactNode; tab: 'law' | 'random
             flash: FLASH * T,
             leftAt: (at) => (tab === 'law' ? lawLeft(at, T) : (run[stepAt(at, T)] ?? 0)),
             text: (k) => Lz(leftText(k)),
+            write: (v) => formatNumber(locale, v, { maximumFractionDigits: 1 }),
           });
         },
         buildKey: JSON.stringify([tab, T, seed, steps, locale, place !== null]),

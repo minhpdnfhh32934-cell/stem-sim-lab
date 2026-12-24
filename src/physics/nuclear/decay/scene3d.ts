@@ -1,17 +1,18 @@
 /**
  * The 3D scene of "Định luật" and "Ngẫu nhiên" (three.js, on the 3D scene kit; metres): the SAMPLE
  * nuclei, drawn hugely enlarged on a lattice in an open lead container on a laboratory bench, with
- * a counter tube beside it. How many are left at t is the lesson's; the ones left are --chart-4,
- * the daughters smaller and grey. For a short while after its own moment a nucleus flashes and
- * sends something away. Everything is a function of t, so the time bar runs it forwards and
- * backwards and a paused picture stands still. No allocation after the build.
+ * a counter tube beside it whose needle stands at H/H₀ = N/N₀ (23.2). How many are left at t is the
+ * lesson's; the ones left are --chart-4, the daughters smaller and grey. For a short while after
+ * its own moment a nucleus flashes and sends something away. Everything is a function of t, so the
+ * time bar runs it forwards and backwards and a paused picture stands still. No allocation after
+ * the build.
  */
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit, Vec3 } from '@/biology/view3d/kit';
 import { mixLinear } from '@/ui/three/color';
 import { withEdgeShade } from '@/ui/three/relief';
 import { jitter } from '../../common/jitter';
-import { addStand, glowing, printedFace } from '../../thermal/labware';
+import { addStand, gaugeFace, glowing, printedFace, SWEEP } from '../../thermal/labware';
 import { surface } from '../../view3d/dynamicsProps';
 import { enterPlace, type Place } from '../../view3d/place';
 import { addBench, addCable, Parts } from '../../view3d/props';
@@ -43,8 +44,8 @@ export const siteOf = (i: number): Vec3 => [
 ];
 
 export interface DecayScene extends Bio3DScene {
-  /** `flying`: nuclei that have just decayed, drawn with their flash. */
-  state(): { left: number; flying: number };
+  /** `flying`: nuclei that have just decayed, drawn with their flash; `needle`: H/H₀ as shown. */
+  state(): { left: number; flying: number; needle: number };
 }
 
 export function buildDecayScene(
@@ -58,6 +59,8 @@ export function buildDecayScene(
     times: readonly number[];
     flash: number;
     text: (left: number) => string;
+    /** How a number is printed on the counter's dial. */
+    write?: (v: number) => string;
   },
 ): DecayScene {
   if (o.place)
@@ -66,7 +69,7 @@ export function buildDecayScene(
       shadow: { center: [0, BENCH + 0.12, 0], radius: 0.5, reach: 5 },
     });
   addBench(kit, o.place?.things.wood ?? null, { width: 1.5, depth: 0.62, height: BENCH });
-  const lamp = addCounter(kit);
+  const counter = addCounter(kit, o.write ?? String);
 
   const order = decayOrder(o.seed);
   const sites = new Float32Array(3 * SAMPLE);
@@ -98,7 +101,10 @@ export function buildDecayScene(
     new THREE.MeshStandardMaterial({ color: kit.color('--chart-4'), roughness: 0.38 }),
   );
   const goneMat = kit.own(
-    new THREE.MeshStandardMaterial({ color: kit.color('--text-faint'), roughness: 0.6 }),
+    new THREE.MeshStandardMaterial({
+      color: mixLinear(kit.color('--place-steel'), kit.color('--place-ink'), 0.25),
+      roughness: 0.6,
+    }),
   );
   for (const m of [liveMat, goneMat]) withEdgeShade(m, { strength: 0.45, power: 2.2 });
   const live = kit.instanced(ball, liveMat, SAMPLE);
@@ -155,6 +161,7 @@ export function buildDecayScene(
     let a = 0;
     let b = 0;
     let f = 0;
+    let click = false;
     for (let rank = 0; rank < SAMPLE; rank++) {
       const k = 3 * rank;
       v.set(sites[k] ?? 0, sites[k + 1] ?? 0, sites[k + 2] ?? 0);
@@ -165,6 +172,7 @@ export function buildDecayScene(
       }
       const age = Math.max(0, t - (o.times[rank] ?? 0)) / o.flash;
       const fresh = age < 1;
+      if (age < 0.15) click = true;
       // It shrinks to its daughter while it flashes.
       const r = fresh ? DAUGHTER + (NUCLEUS - DAUGHTER) * (1 - age) ** 3 : DAUGHTER;
       gone.setMatrixAt(b++, m4.compose(v, turns[rank] ?? one, size.setScalar(r)));
@@ -186,20 +194,20 @@ export function buildDecayScene(
     gone.count = b;
     halo.count = sent.count = trail.count = flying = f;
     for (const m of [live, gone, halo, sent, trail]) m.instanceMatrix.needsUpdate = true;
-    lamp(f > 0);
+    counter.show(n / SAMPLE, click);
     if (n !== left) label.element.textContent = o.text(n);
     left = n;
   };
   setTime(0);
 
   const points: Vec3[] = [];
-  for (const x of [-wall - LEAD, COUNTER.x + 0.075])
+  for (const x of [-wall - LEAD, COUNTER.x + 0.08])
     for (const y of [BENCH, DECAY_TAG])
-      for (const z of [-wall - LEAD, wall]) points.push([x, y, z]);
+      for (const z of [-wall - LEAD, COUNTER.z + 0.05]) points.push([x, y, z]);
   return {
     kit,
     bounds: {
-      center: [0.06, MIDDLE, 0],
+      center: [0.08, MIDDLE, 0],
       radius: 0.3,
       points,
       labelInsets: { top: 27 },
@@ -207,19 +215,24 @@ export function buildDecayScene(
       fitMargin: 1.03,
     },
     setTime,
-    state: () => ({ left, flying }),
+    state: () => ({ left, flying, needle: counter.needle() }),
   };
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
-/** The counter's box, right of the container. */
-const COUNTER = { x: 0.32, z: -0.02 };
+/** The counter's box, right of the container under its tube, turned a little to the view. */
+const COUNTER = { x: 0.205, z: 0.105, turn: 0.24, w: 0.15, h: 0.1, d: 0.066 };
+/** Its dial: middle on the front of the box, radius (m). */
+const DIAL = { x: -0.026, y: 0.052, r: 0.038 };
 
 /**
- * The lead container (floor, back and left wall of bricks, open towards the view), the sign, the
- * counter tube on its stand and its box; returns the box's lamp switch.
+ * The lead container (floor, back and left wall of bricks, open towards the view) with the warning
+ * sign before it, the counter tube on its stand and its box with dial and lamp.
  */
-function addCounter(kit: SceneKit): (on: boolean) => void {
+function addCounter(
+  kit: SceneKit,
+  write: (v: number) => string,
+): { show: (share: number, click: boolean) => void; needle: () => number } {
   const parts = new Parts(kit, kit.scene);
   const steel = surface(kit, 'steel');
   const ink = kit.solid(kit.color('--place-ink'), { roughness: 0.5, metalness: 0.25 });
@@ -265,51 +278,79 @@ function addCounter(kit: SceneKit): (on: boolean) => void {
     grip: 0.0135,
   });
   const yellow = kit.solid(kit.color('--place-paint-yellow'), { roughness: 0.45, clearcoat: 0.4 });
-  const [w, h, d] = [0.13, 0.085, 0.08];
-  parts.box(yellow, [w, h, d], [COUNTER.x, BENCH + 0.006 + h / 2, COUNTER.z]);
-  for (const x of [-0.05, 0.05])
-    parts.rod(ink, 0.008, 0.008, [COUNTER.x + x, BENCH + 0.004, COUNTER.z + 0.028]);
-  // A carrying handle over the box.
-  for (const x of [-0.045, 0.045])
-    parts.rod(ink, 0.0035, 0.022, [COUNTER.x + x, BENCH + h + 0.016, COUNTER.z]);
-  parts.rod(ink, 0.0045, 0.098, [COUNTER.x, BENCH + h + 0.028, COUNTER.z], lying);
-  const front = COUNTER.z + d / 2;
-  parts.rod(
-    steel,
-    0.009,
-    0.008,
-    [COUNTER.x + 0.042, BENCH + 0.03, front + 0.003],
-    [Math.PI / 2, 0, 0],
-  );
+  // The warning sign for ionising radiation, on a card that leans back before the container.
+  const card = new THREE.Vector3(-0.075, BENCH + 0.029, inner + 0.036);
+  const lean = -0.3;
+  parts.box(yellow, [0.056, 0.056, 0.002], [card.x, card.y, card.z], [lean, 0, 0]);
+  parts.box(ink, [0.05, 0.004, 0.034], [card.x, BENCH + 0.002, card.z - 0.008]);
   parts.done();
+  const sign = kit.mesh(
+    kit.geometry(new THREE.PlaneGeometry(0.052, 0.052)),
+    printedFace(kit, [256, 256], '--place-paint-yellow', trefoil(kit)),
+  );
+  sign.rotation.x = lean;
+  sign.position.copy(card).add(new THREE.Vector3(0, 0, 0.0013).applyEuler(sign.rotation));
+
+  const { w, h, d } = COUNTER;
+  const box = new THREE.Group();
+  box.position.set(COUNTER.x, BENCH + 0.006, COUNTER.z);
+  box.rotation.y = COUNTER.turn;
+  kit.scene.add(box);
+  const own = new Parts(kit, box);
+  own.box(yellow, [w, h, d], [0, h / 2, 0]);
+  for (const x of [-0.06, 0.06]) {
+    own.rod(ink, 0.008, 0.008, [x, -0.002, 0.024]);
+    // A carrying handle over the box.
+    own.rod(ink, 0.0035, 0.018, [0.8 * x, h + 0.009, 0]);
+  }
+  own.rod(ink, 0.0045, 0.104, [0, h + 0.019, 0], lying);
+  const front = d / 2;
+  const facing: Vec3 = [Math.PI / 2, 0, 0];
+  own.rod(ink, 0.011, 0.01, [0.05, 0.03, front + 0.004], facing);
+  own.rod(ink, DIAL.r + 0.003, 0.004, [DIAL.x, DIAL.y, front], facing);
+  own.done();
+  const face = kit.mesh(
+    kit.geometry(new THREE.CircleGeometry(DIAL.r, 40)),
+    gaugeFace(kit, { top: 1, step: 0.2, unit: 'H/H₀' }, write),
+    box,
+  );
+  face.position.set(DIAL.x, DIAL.y, front + 0.0024);
+  const paint = kit.solid(kit.color('--place-paint'), { roughness: 0.4, clearcoat: 0.5 });
+  const needle = new THREE.Group();
+  needle.position.set(DIAL.x, DIAL.y, front + 0.004);
+  box.add(needle);
+  const hand = new Parts(kit, needle);
+  hand.box(paint, [0.0019, DIAL.r * 0.86, 0.001], [0, DIAL.r * 0.27, 0]);
+  hand.done();
   addCable(
     kit,
     kit.scene,
     [tubeX + 0.07, MIDDLE, 0],
-    [COUNTER.x - 0.02, BENCH + h + 0.004, COUNTER.z - 0.02],
-    -0.05,
+    [COUNTER.x + 0.035, BENCH + h + 0.006, COUNTER.z - 0.02],
+    -0.04,
   );
-  // The warning sign for ionising radiation, on the box.
-  const sign = kit.mesh(
-    kit.geometry(new THREE.PlaneGeometry(0.062, 0.062)),
-    printedFace(kit, [256, 256], '--place-paint-yellow', trefoil(kit)),
-  );
-  sign.position.set(COUNTER.x - 0.024, BENCH + 0.006 + h / 2, front + 0.0006);
 
   const lamp = glowing(kit, kit.color('--place-paint'), {
     kelvin: 1400,
     roughness: 0.3,
     metalness: 0,
   });
-  const bead = kit.mesh(kit.sphere(0.5), lamp.material);
-  bead.scale.setScalar(0.0055);
-  bead.position.set(COUNTER.x + 0.042, BENCH + 0.064, front + 0.002);
-  return (on) => {
-    lamp.glow(on ? 1 : 0);
+  const bead = kit.mesh(kit.sphere(0.5), lamp.material, box);
+  bead.scale.setScalar(0.0065);
+  bead.position.set(0.05, 0.072, front + 0.002);
+  return {
+    show: (share, click) => {
+      needle.rotation.z = SWEEP * (0.5 - share);
+      lamp.glow(click ? 1 : 0);
+    },
+    needle: () => 0.5 - needle.rotation.z / SWEEP,
   };
 }
 
-/** The trefoil: a disc and three blades of 60°, in the sign's standard proportions 1 : 1,5 : 5. */
+/**
+ * The trefoil: a disc and three blades of 60°, one of them pointing down, in the sign's standard
+ * proportions 1 : 1,5 : 5.
+ */
 const trefoil = (kit: SceneKit) => (ctx: CanvasRenderingContext2D) => {
   const [c, r] = [128, 22];
   ctx.fillStyle = kit.color('--place-ink');
@@ -317,7 +358,7 @@ const trefoil = (kit: SceneKit) => (ctx: CanvasRenderingContext2D) => {
   ctx.arc(c, c, r, 0, 2 * Math.PI);
   ctx.fill();
   for (let k = 0; k < 3; k++) {
-    const from = Math.PI / 2 - Math.PI / 6 + (2 * Math.PI * k) / 3 + Math.PI;
+    const from = Math.PI / 2 - Math.PI / 6 + (2 * Math.PI * k) / 3;
     ctx.beginPath();
     ctx.arc(c, c, 5 * r, from, from + Math.PI / 3);
     ctx.arc(c, c, 1.5 * r, from + Math.PI / 3, from, true);

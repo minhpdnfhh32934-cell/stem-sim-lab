@@ -2,7 +2,7 @@
  * The nuclear 3D scene of "Cấu trúc" (three.js, on the 3D scene kit; 1 world unit = 1 fm): the
  * nucleons of `nucleus3d` lying against one another (protons --chart-4 with a printed +, neutrons
  * --chart-1), darker the deeper they lie, and, for scale, the see-through ball of the largest
- * nucleus of Bảng 21.1. `tick` lets them tremble a little (illustration, no allocation).
+ * nucleus of Bảng 21.1. `tick` lets them tremble a little at first (illustration, no allocation).
  */
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
@@ -16,8 +16,12 @@ const FM = 1e-15;
 /** Lines of names above a subject: from one to the next in heights of a chip, and in px. */
 const LINE = 1.12;
 const LINE_PX = 27;
-/** How far a nucleon trembles about its place, as a share of its radius (illustration). */
+/**
+ * How far a nucleon trembles about its place, as a share of its radius, and for how long (s) after
+ * the nucleus is shown (illustration): then the picture rests, as this part has no time bar.
+ */
 const TREMBLE = 0.07;
+export const TREMBLE_FOR = 4;
 
 export interface NucleusScene extends Bio3DScene {
   state(): { protons: number; neutrons: number; R: number };
@@ -25,7 +29,13 @@ export interface NucleusScene extends Bio3DScene {
 
 export function buildNucleusScene(
   kit: SceneKit,
-  o: { nucleus: Nucleus3D; reference: { R: number; text: string }; texts: string[] },
+  o: {
+    nucleus: Nucleus3D;
+    reference: { R: number; text: string };
+    texts: string[];
+    /** The trembling is over: no more frames are needed. */
+    onRest?: () => void;
+  },
 ): NucleusScene {
   const { nucleus: n } = o;
   const counts = { protons: 0, neutrons: 0 };
@@ -80,7 +90,8 @@ export function buildNucleusScene(
   });
   let clock = 0;
   const draw = () => {
-    const far = (TREMBLE * n.r) / FM;
+    // It swells and fades: at rest before and after.
+    const far = ((TREMBLE * n.r) / FM) * Math.sin((Math.PI * clock) / TREMBLE_FOR);
     for (const g of groups) {
       if (!g) continue;
       for (let k = 0; k < g.own.length; k++) {
@@ -102,7 +113,8 @@ export function buildNucleusScene(
   // The largest nucleus of the table, for scale.
   const Rref = o.reference.R / FM;
   const ref = kit.mesh(
-    kit.sphere(1.5),
+    // One ball the learner zooms into: round also from near.
+    kit.sphere(kit.tier === 'high' ? 4 : 1.5),
     kit.glass(kit.color('--text-muted'), {
       opacity: 0.05,
       rim: { color: kit.color('--text-muted'), power: 3, strength: 0.1, alpha: 0.5 },
@@ -126,8 +138,10 @@ export function buildNucleusScene(
       labelInsets: { top: LINE_PX * n0, bottom: LINE_PX },
     },
     tick: (dt) => {
-      clock += Math.min(dt, 0.05);
+      if (clock >= TREMBLE_FOR) return;
+      clock = Math.min(TREMBLE_FOR, clock + Math.min(dt, 0.05));
       draw();
+      if (clock === TREMBLE_FOR) o.onRest?.();
     },
     state: () => ({ ...counts, R: n.R }),
   };
