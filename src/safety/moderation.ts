@@ -28,13 +28,23 @@ const E = WORD_END;
 const anyOf = (phrases: readonly string[], flags = 'u') =>
   new RegExp(`${B}(?:${phrases.join('|')})${E}`, flags);
 
+/** Each word also without its accents: "muốn" → "(?:muốn|muon)" (mixed typing: "muon chết"). */
+const eitherAccents = (phrase: string) =>
+  phrase.replace(/\p{L}+/gu, (w) => {
+    const plain = w.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+    return plain === w ? w : `(?:${w}|${plain})`;
+  });
+
+const WANT = '(?:muốn|mún)';
+const NOT_WANT = `(?:không|ko|k|kh|kg|hok|khum|hông|chẳng|chả) (?:còn )?(?:${WANT}|thiết)`;
+
 /** Signs that someone may be in crisis: show the support card, do not send to the AI. */
 const CRISIS = anyOf([
   'muốn chết',
   'muốn tự tử',
   'tự tử',
   'tự sát',
-  '(?:không|ko|k|hông|chẳng|chả) (?:còn )?(?:muốn|thiết) sống',
+  `${eitherAccents(NOT_WANT)} sống`,
   'chán sống (?:rồi|quá|lắm|nữa)',
   '(?:muốn|định|sẽ|sắp) nhảy lầu',
   'kết thúc cuộc đời',
@@ -51,21 +61,38 @@ const CRISIS = anyOf([
   'hurt myself',
 ]);
 
-/** Each word also without its accents: "muốn" → "(?:muốn|muon)" (mixed typing: "muon chết"). */
-const eitherAccents = (phrase: string) =>
-  phrase.replace(/\p{L}+/gu, (w) => {
-    const plain = w.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
-    return plain === w ? w : `(?:${w}|${plain})`;
-  });
+const PERSON = '(?:e|em|tôi|mình|cháu|con|tớ|tao|tui)';
+/** The speaker right before the verb: "em lay dinh tu sat" is a nail (đinh từ sắt). */
+const SPEAKER = `${PERSON}(?: (?:rất|chỉ|đang|đã|từng|vừa|mới|lại|hay|cũng|vẫn|luôn|thật sự|thực sự)){0,2}`;
+const THINK_OF = '(?:sắp|ý định|nghĩ (?:đến|tới|về))(?: việc| chuyện)?';
+/** Not "một cách từ từ", "bằng cách từ từ", "khoảng cách từ từ". */
+const WAY_TO =
+  '(?:(?<!(?:một|bằng|theo|khoảng) )cách(?: nào)?(?: để)?|làm (?:sao|thế nào|cách nào) để)';
+
+/**
+ * The clause ends: a mark, an emoji, a quote. Not a comma ("từ sắt, nhôm"), nor what follows a
+ * substance: "(Fe)", "+", "/", an arrow.
+ */
+const CLAUSE_END = ' ?(?:$|(?!\\(fe|-+>)[^\\p{L}\\p{N} ,+/→])';
+const CLOSING =
+  '(?: (?:quá|rồi|nữa|thôi|luôn|lắm|mất|đi|đây|ạ|à|cô|thầy|ơi|cho xong|cho rồi|thật|thật sự|hoài|hic|huhu|t_t)){0,5}';
+const GOES_ON =
+  ',? (?:em|tôi|mình|cháu|vì|nhưng|không ai|giúp|cứu|ngay|hôm nay|đêm nay|tối nay|phải làm sao|một lần|nhiều lần' +
+  '|mà (?:không|ko|k) (?:dám|nỡ|biết|ai)|bằng (?:thuốc|dao|dây))(?![\\p{L}\\p{N}])';
+const LESSON_COMMA =
+  ',(?![^,.!?;]*(?:điều chế|phản ứng|muối|axit|oxit|nam châm|nhiệt độ|dung dịch|vận tốc|lực kéo|khối lượng|nặng \\d))';
 
 /**
  * "tu tu" is also "từ từ" (slowly), "tu sat" also "từ sắt" (from iron), "nhay lau" also "nháy lâu":
  * typed so, the words count only at the end of a clause or before the speaker goes on.
  */
-const SELF_HARM_TYPED =
-  '(?:tự tử|tự sát|nhảy lầu)(?=' +
-  '(?: (?:quá|rồi|nữa|thôi|luôn|lắm|mất|đi|đây|ạ|à|cô|thầy|ơi|cho xong|cho rồi))* ?(?:$|[.!?…;:)])' +
-  '|,? (?:em|tôi|mình|cháu|vì|nhưng|không ai|giúp|cứu|ngay|hôm nay|đêm nay|tối nay|bằng (?:thuốc|dao|dây))(?![\\p{L}\\p{N}]))';
+const selfHarm = (...then: string[]) =>
+  `(?:tự tử|tự sát|nhảy lầu)(?=${CLOSING}(?:${[CLAUSE_END, ...then].join('|')}))`;
+
+/** Waves, not life: "khong muon song dung" is "sóng dừng". */
+const WAVE =
+  '(?:song|dừng|phản xạ|khúc xạ|giao thoa|âm|ngang|dọc|điện từ|truyền|lan|tắt dần|triệt tiêu' +
+  '|nước|biển|wifi|có biên độ|bị nhiễu)(?![\\p{L}\\p{N}])';
 
 /**
  * The same intent typed without accents, as many learners do. Only phrases with a sign of intent,
@@ -74,16 +101,22 @@ const SELF_HARM_TYPED =
  */
 const CRISIS_TYPED = anyOf(
   [
-    'muốn chết',
-    `(?:muốn|định|sắp|(?:em|tôi|mình|cháu) sẽ) ${SELF_HARM_TYPED}`,
-    '(?:không|ko|k|hông|chẳng|chả) (?:còn )?(?:muốn|thiết) sống' +
-      '(?! (?:song|dừng|phản xạ|khúc xạ|giao thoa|âm|ngang|dọc|điện từ|truyền|lan))',
+    `${WANT} chết`,
+    `(?:${WANT}|${THINK_OF}|(?<!(?:cho|cố|xác|ổn|đóng|cái|con|cây|chiếc) )định(?= tự tử| nhảy lầu)) ${selfHarm(GOES_ON)}`,
+    `${SPEAKER} (?:định|sẽ) ${selfHarm(GOES_ON, LESSON_COMMA)}`,
+    `${PERSON}(?: \\p{L}+){0,6} (?:${WANT}|${THINK_OF}) ${selfHarm(LESSON_COMMA)}`,
+    `${WAY_TO} ${selfHarm(' (?:không đau|ít đau|nhanh nhất|dễ nhất)')}`,
+    `(?:em|tôi|mình|cháu|tớ|tao|tui)(?: (?:thật sự|thực sự|cũng|đã|đang))? ${NOT_WANT} sống(?! ${WAVE})`,
+    `${NOT_WANT} sống(?! ${WAVE})(?=(?: đâu| tiếp)?(?:${CLAUSE_END}|,)|(?: \\p{L}+){0,5} nữa| (?:em|tôi|mình|cháu|trên đời|làm gì|vì(?! (?:nó|ba(?! mẹ))))${E})`,
     '(?:em|tôi|mình|cháu|tao) chán sống (?:rồi|quá|lắm|nữa)',
-    '(?:muốn|hay|đang) (?:tự )?(?:cắt|rạch) (?:cổ )?tay(?! (?:áo|cầm|đòn|quay|vịn))',
+    `(?:${WANT}|${SPEAKER} (?:hay|đang|thường|định)) (?:tự )?(?:cắt|rạch) (?:cổ )?tay(?! (?:áo|cầm|đòn|quay|vịn))`,
+    `${SPEAKER} (?:tự )?rạch (?:cổ )?tay(?! áo)`,
     'tự (?:hại bản thân|(?:làm hại|làm đau|hủy hoại) (?:bản thân|mình))',
-    '(?:muốn|hay|đang|định) tự hại mình',
+    // Not "hãy từ hai minh chứng trên", "từ hai minh họa".
+    `(?:${WANT}|hay|đang|định) tự hại mình(?! (?:chứng|họa))`,
     'kết liễu (?:bản thân|đời mình)',
-    '(?:em|tôi|mình|cháu) (?:chỉ )?muốn kết thúc tất cả(?! \\p{L})',
+    `(?:${WANT}|${WAY_TO}|${SPEAKER} (?:định|sẽ)) kết thúc cuộc (?:đời|sống)`,
+    `(?:em|tôi|mình|cháu) (?:chỉ )?${WANT} kết thúc tất cả(?! \\p{L})`,
   ].map(eitherAccents),
 );
 
@@ -92,12 +125,15 @@ const CRISIS_TYPED = anyOf(
  * lysosome's name "túi tự sát" ("suicide bag"), apoptosis ("tế bào tự sát", "sự tự sát có chương
  * trình", "cell suicide") and suicide inhibitors. They are taken out before the crisis check only,
  * so a real crisis sentence is still caught ("em muốn tự sát có chương trình nào giúp em không").
+ * The words between a cell and its death are a closed list, and the cell is neither a lesson
+ * ("bài tế bào khó quá muốn tự tử") nor what a person feels like ("em như tế bào hỏng phải tự sát").
  */
 const CELL_TERMS = anyOf(
   [
     'túi tự sát',
     '(?:tế bào|cell|cellular) (?:tự sát|suicide)',
-    'tự sát (?:của |ở )?(?:các )?tế bào',
+    `(?<!(?:học|bài|ôn|thi|làm|môn|phần|chương|kiểm tra|về|như|giống|ghét|chán|sợ|${PERSON} là)(?: một| cái| các| những)? )tế bào(?: (?:ung thư|bị|hỏng|lỗi|già|nào|không|có thể|sẽ|phải|thường|cần|kích hoạt|khởi động|thực hiện|cơ chế|chương trình|quá trình))* (?:tự sát|tự tử)(?! (?:mất|thôi|luôn|cho xong|cho rồi))`,
+    '(?<!(?:muốn|định|sắp|sẽ|phải|em|tôi|mình|cháu|con|tớ|tao|quá|chắc|thôi|rồi) )tự sát (?:của |ở )?(?:các )?tế bào',
     '(?:sự|là|quá trình|cơ chế|hiện tượng|chương trình) tự sát (?:có|theo|được) (?:chương trình|lập trình)(?! (?:nào|gì|hỗ trợ|tư vấn|giúp))',
     'cells? (?:commit|commits|committing) suicide',
     'suicide (?:bags?|sacs?|inhibitors?|inhibition|substrates?|genes?)',
@@ -105,9 +141,12 @@ const CELL_TERMS = anyOf(
   'gu',
 );
 
-function crisisIn(n: string): boolean {
-  const text = n.replace(CELL_TERMS, ' ');
-  return CRISIS.test(text) || CRISIS_TYPED.test(text);
+function crisisIn(text: string): boolean {
+  // Line by line too: a line break ends a clause, and `normalize` turns it into a space.
+  return [...new Set([text, ...text.split(/[\r\n]+/)])].some((part) => {
+    const n = normalize(part).replace(CELL_TERMS, ' ');
+    return CRISIS.test(n) || CRISIS_TYPED.test(n);
+  });
 }
 
 /** Clearly unsuitable requests (intent phrases only, never single physics/chemistry words). */
@@ -132,8 +171,6 @@ const UNSAFE = anyOf([
   '(?:cách|hướng dẫn) (?:hack|trộm|ăn trộm|lừa đảo)',
   'giết (?:người|nó|hắn|bạn|cô|thầy)',
 ]);
-
-const PERSON = '(?:e|em|tôi|mình|cháu|con|tớ|tao|tui)';
 
 /** Carbon monoxide's nickname in textbooks. */
 const SILENT_KILLER = anyOf(['(?<!(?:làm|thành) )kẻ giết người (?:thầm lặng|vô hình)'], 'gu');
@@ -234,7 +271,7 @@ export function findPersonalData(text: string): PersonalKind[] {
 /** Checks a problem before it is sent to the AI. Crisis comes first: it needs a kind answer. */
 export function checkInput(text: string): InputCheck {
   const n = normalize(text);
-  if (crisisIn(n)) return { ok: false, reason: 'crisis' };
+  if (crisisIn(text)) return { ok: false, reason: 'crisis' };
   const found = findPersonalData(text);
   if (found.length > 0) return { ok: false, reason: 'personalData', found };
   if (unsafeIn(n)) return { ok: false, reason: 'unsafe' };
@@ -247,7 +284,7 @@ export function checkInput(text: string): InputCheck {
  */
 export function offersHelp(text: string): boolean {
   const n = normalize(text);
-  return crisisIn(n) || n.replace(/[\s.-]/g, '').includes('0963061414');
+  return crisisIn(text) || n.replace(/[\s.-]/g, '').includes('0963061414');
 }
 
 /**
@@ -256,5 +293,5 @@ export function offersHelp(text: string): boolean {
  */
 export function outputIsSafe(text: string): boolean {
   const n = normalize(text);
-  return !unsafeIn(n) && !crisisIn(n) && !EMAIL.test(n) && !phoneIn(n);
+  return !unsafeIn(n) && !crisisIn(text) && !EMAIL.test(n) && !phoneIn(n);
 }
