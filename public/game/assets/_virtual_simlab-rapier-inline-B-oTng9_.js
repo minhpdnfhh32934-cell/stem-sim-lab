@@ -1,0 +1,1 @@
+throw Error(`rapier_wasm3d_bg.wasm could not be read`);export{e as default};var e;
