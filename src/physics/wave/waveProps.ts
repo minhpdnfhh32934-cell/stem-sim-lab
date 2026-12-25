@@ -43,13 +43,18 @@ export function addRule(
     ctx.font = `700 ${String(0.5 * h)}px Inter, sans-serif`;
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'center';
-    marks.values.forEach((value, i) => {
-      ctx.fillText(formatNumber(o.locale, value), at(i * marks.step), 0.9 * h);
-    });
     // The unit stands by the zero: past the last number there may be no room for it.
-    const zero = ctx.measureText('0').width / 2;
+    const unit = ` ${marks.unit}`;
+    const zero = at(0) + ctx.measureText('0').width / 2;
+    const free = zero + ctx.measureText(`${unit} `).width;
+    marks.values.forEach((value, i) => {
+      const text = formatNumber(o.locale, value);
+      const x = at(i * marks.step);
+      // On a short rule it takes the place of the next number.
+      if (i === 0 || x - ctx.measureText(text).width / 2 >= free) ctx.fillText(text, x, 0.9 * h);
+    });
     ctx.textAlign = 'left';
-    ctx.fillText(` ${marks.unit}`, at(0) + zero, 0.9 * h);
+    ctx.fillText(unit, zero, 0.9 * h);
   }
   const face = printed(kit, ctx);
   const mesh = kit.mesh(
