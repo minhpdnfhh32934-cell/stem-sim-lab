@@ -57,7 +57,11 @@ export function PeriodicStage() {
             onChange={(e) => {
               const q = e.target.value;
               usePeriodicStore.setState({ query: q });
-              const hit = ELEMENTS.find((el) => matchesQuery(el, q));
+              // An exact symbol or number first: "Ca" is calcium, not the start of "Carbon".
+              const s = q.trim().toLowerCase();
+              const hit =
+                ELEMENTS.find((el) => el.symbol.toLowerCase() === s || String(el.z) === s) ??
+                ELEMENTS.find((el) => matchesQuery(el, q));
               if (hit) selectElement(hit.z);
             }}
           />

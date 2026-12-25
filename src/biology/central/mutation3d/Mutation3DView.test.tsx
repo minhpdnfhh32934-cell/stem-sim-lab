@@ -210,7 +210,9 @@ describe('Mutation3DView', () => {
     useDogmaStore.setState({ input: 'ATGZ' });
     const { factory, made } = fakeRenderer();
     const { unmount } = render(<Mutation3DView createRenderer={factory} />);
-    expect(screen.getByRole('alert')).toHaveTextContent('Trình tự không hợp lệ: invalid base "Z"');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Trình tự không hợp lệ: mình không đọc được chữ “Z”',
+    );
     expect(made).toHaveLength(0);
     unmount();
     useDogmaStore.setState({ input: INPUT, bases: '' });

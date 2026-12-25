@@ -1312,7 +1312,7 @@ const en: Messages = {
       title: 'Privacy & safe AI use',
       sendTitle: 'What does the app send?',
       send1:
-        'Only when you press "Analyse" or "AI explanation", or ask AI Teacher with an online AI: the problem or question and the computed results go to the selected AI provider. No name, account or files are sent. The "Where does your data go?" box in Settings lists it for your current settings.',
+        'Only when you press "Analyse" or "AI explanation", or ask AI Teacher with an online AI: the problem or question and the computed results go to the selected AI provider. AI Teacher also sends the recent conversation, the summary of the older conversation and excerpts of documents you added, with their file names (a short document, under about 6,000 characters, may be sent whole). No account is sent. The "Where does your data go?" box in Settings lists it for your current settings.',
       send2:
         'Update check: the app asks the project release page on GitHub whether a new version exists (no learning data is sent).',
       send3: 'No ads, no accounts, no usage statistics.',
@@ -1323,7 +1323,7 @@ const en: Messages = {
       storeTitle: 'What is stored on this computer?',
       store1: 'API key: in the operating system keychain; only the last 4 characters are shown.',
       store2:
-        'Confirmed problems, simulation history and settings: in the app data folder; can be cleared in Settings.',
+        'Confirmed problems, simulation history, AI Teacher chats (when history is kept), documents you added and settings: in the app data folder; can be cleared in the app.',
       store3: 'Incident log: only the kind and the time, never the content.',
       providerTitle: 'What does the AI provider do with the problem?',
       providerGemini:
@@ -1701,6 +1701,8 @@ const en: Messages = {
       preview: 'Report preview',
       save: 'Save report (.md)',
       restart: 'Start over',
+      restarted: 'The lesson starts over.',
+      undoRestart: 'Undo',
       copy: 'Copy report',
       copied: 'Report copied.',
       copyFailed: 'Could not copy. Select the text in the preview and press Ctrl+C.',
@@ -1830,6 +1832,8 @@ const en: Messages = {
       predictLabel: 'Your prediction',
       locked:
         'Your prediction was saved when you started the activities. To predict again, choose "Start over" in the Report step.',
+      finishedKept:
+        'You have finished this lesson, so your answers were kept as they are. To do it again, choose "Start over" in the Report step.',
       binding: 'This lesson could not be read. Ask your teacher to check its content.',
       steps: {
         interact: 'Activities',
@@ -2130,6 +2134,8 @@ const en: Messages = {
         save: 'Save scenario',
         saving: 'Checking…',
         cancel: 'Cancel',
+        keepWriting: 'Keep writing',
+        confirmDiscard: 'Discard my changes',
         issues: 'Fix these before saving:',
         fields: {
           title: 'Title',
@@ -2371,6 +2377,8 @@ const en: Messages = {
         'Gemma hit an error while answering. Please ask again; if it repeats, open Settings → AI in SimLab.',
       crisis:
         'I’m sorry you are having a hard time. Please tell a trusted adult now. If you are in immediate danger in Vietnam, call 111 or 115. This message was not sent to AI.',
+      crisisAnswer:
+        'If you are having a hard time, please tell a trusted adult now. If you are in immediate danger in Vietnam, call 111 or 115. You can also call the Ngày Mai support line: 096 306 1414 (13:00–20:30, Wednesday to Sunday). The AI’s answer was hidden.',
       personal:
         'This message may contain personal information. Remove names, addresses, email or phone numbers and try again.',
       unsafe: 'I can only help with appropriate learning content.',
@@ -2521,13 +2529,13 @@ const en: Messages = {
     flowLocalKeyBrowser: 'API keys: only in this browser session, gone on reload.',
     flowSentTitle: 'May be sent online (with the current settings)',
     flowAnswer:
-      'With “Online AI”: question, the recent conversation, the summary of the older conversation (if any) and related library excerpts → {name}.',
+      'With “Online AI”: question, the recent conversation, the summary of the older conversation (if any) and related library excerpts (with their file names) → {name}.',
     flowFallback:
       'When {name} is out of quota and Deepthink is off: what was sent to {name} → {fallback} (the fallback, only if its key is saved).',
     flowThink:
-      'With Deepthink on: question, draft, related library excerpts, the summary of the older conversation (if any) and the screen context (if you turned it on) → {name} for review. Nothing goes to the fallback provider.',
+      'With Deepthink on: question, draft, related library excerpts (with their file names), the summary of the older conversation (if any) and the screen context (if you turned it on) → {name} for review. Nothing goes to the fallback provider.',
     flowThinkOnly:
-      'With Gemma: only when Deepthink is on, the question, Gemma’s draft, related library excerpts, the summary of the older conversation (if any) and the screen context (if you turned it on) go → {name} for review. Nothing goes to the fallback provider.',
+      'With Gemma: only when Deepthink is on, the question, Gemma’s draft, related library excerpts (with their file names), the summary of the older conversation (if any) and the screen context (if you turned it on) go → {name} for review. Nothing goes to the fallback provider.',
     flowWiki: 'Wikipedia lookup is on: question → Wikipedia.',
     flowVoice: 'Reading aloud with the Gemini voice is on: answer text → Google.',
     flowVoiceWindows:
@@ -2545,7 +2553,7 @@ const en: Messages = {
     flowNothingOnline:
       'Nothing is sent online when you ask the AI Teacher (Deepthink and the Wikipedia lookup are off).',
     flowThinkLocal:
-      'Deepthink is on: the question, the draft of the AI on this computer, related library excerpts, the summary of older turns (if any) and the screen context (if you turned it on) → {name} for review. Nothing goes to a fallback provider.',
+      'Deepthink is on: the question, the draft of the AI on this computer, related library excerpts (with their file names), the summary of older turns (if any) and the screen context (if you turned it on) → {name} for review. Nothing goes to a fallback provider.',
     flowScreen:
       'Screen context is sent only when you turn on “Use current screen information” in the chat bubble; it is SimLab data, not a screenshot.',
     download: 'Download model',
@@ -2594,7 +2602,10 @@ const en: Messages = {
     addFile: 'Add knowledge file',
     fileFilter: 'Text and data files',
     fileTooLarge: 'Each file is limited to 120,000 characters.',
+    fileNotText:
+      'I could not read the text in this file yet. Open it, save it again as UTF-8, then add it once more.',
     libraryFull: 'The personal library reached its 1.5-million-character limit.',
+    tooManyFiles: 'The library already has 20 files. Remove one, then add this one again.',
     supportedFiles: 'Supports .txt, .md, .csv, .json',
     noDocs: 'No personal files yet. Add one to use it as a reference.',
     characters: 'characters',
@@ -2706,6 +2717,9 @@ const en: Messages = {
     unselect: 'Unselect',
     stop: 'Free the card memory',
     remove: 'Delete Qwen',
+    removed: 'There is no Qwen model on this computer any more.',
+    locked:
+      'Confirm that you are 18 or older before you use Qwen. If Qwen was downloaded to this computer, you can still delete it to free the space.',
     terms:
       'Qwen 3.5 9B uses the Apache-2.0 licence; the llama.cpp runtime that comes with SimLab uses the MIT licence. The model is downloaded from HuggingFace.',
     openModel: 'Qwen model page',

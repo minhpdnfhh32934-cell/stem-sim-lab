@@ -69,6 +69,33 @@ describe('SimLab 3D window (docs/GAME.md)', () => {
     expect(document.activeElement).toBe(frame);
   });
 
+  it('F5 in the game does not reload the app', () => {
+    render(<GameDialog />);
+    act(() => {
+      openGame('vi');
+    });
+    const frame = screen.getByTitle<HTMLIFrameElement>('Trò chơi SimLab 3D');
+    fireEvent.load(frame);
+    const doc = frame.contentDocument as Document;
+    // The game's text boxes (a room's chat line) keep their keys to themselves. (jsdom loads no page:
+    // its frame has no body yet.)
+    doc.replaceChildren(doc.createElement('html'));
+    const box = doc.documentElement.appendChild(doc.createElement('input'));
+    box.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+    });
+    for (const target of [doc, box]) {
+      const key = (init: KeyboardEventInit) => {
+        const e = new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true });
+        target.dispatchEvent(e);
+        return e.defaultPrevented;
+      };
+      expect(key({ key: 'F5' })).toBe(true);
+      expect(key({ key: 'r', ctrlKey: true })).toBe(true);
+      expect(key({ key: 'r' })).toBe(false);
+    }
+  });
+
   it('a camera left on ends when the game opens and when it closes; on, it shows over the game', () => {
     render(<GameDialog />);
     useHandStore.setState({ status: 'on' });

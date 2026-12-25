@@ -1311,7 +1311,7 @@ const vi = {
       title: 'Quyền riêng tư & dùng AI an toàn',
       sendTitle: 'Ứng dụng gửi gì ra ngoài?',
       send1:
-        'Chỉ khi bạn bấm "Phân tích đề", "AI diễn giải" hoặc hỏi AI Teacher bằng AI trực tuyến: đề bài hoặc câu hỏi và các kết quả đã tính được gửi đến nhà cung cấp AI đang chọn. Không gửi tên, tài khoản hay tệp của bạn. Ô "Dữ liệu của em đi đâu?" trong Cài đặt liệt kê theo cài đặt hiện tại.',
+        'Chỉ khi bạn bấm "Phân tích đề", "AI diễn giải" hoặc hỏi AI Teacher bằng AI trực tuyến: đề bài hoặc câu hỏi và các kết quả đã tính được gửi đến nhà cung cấp AI đang chọn. AI Teacher còn gửi các lượt trò chuyện gần đây, tóm tắt phần trò chuyện cũ và trích đoạn tài liệu bạn đã thêm, kèm tên tệp (tài liệu ngắn, dưới khoảng 6.000 ký tự, có thể được gửi trọn vẹn). Không gửi tài khoản của bạn. Ô "Dữ liệu của em đi đâu?" trong Cài đặt liệt kê theo cài đặt hiện tại.',
       send2:
         'Kiểm tra cập nhật: ứng dụng hỏi trang phát hành của dự án trên GitHub xem có bản mới không (không gửi dữ liệu học tập).',
       send3: 'Ứng dụng không có quảng cáo, không có tài khoản, không gửi thống kê sử dụng.',
@@ -1322,7 +1322,7 @@ const vi = {
       storeTitle: 'Lưu gì trên máy này?',
       store1: 'Khóa API: trong kho khóa của hệ điều hành; màn hình chỉ hiện 4 ký tự cuối.',
       store2:
-        'Đề đã xác nhận, lịch sử mô phỏng và cài đặt: trong thư mục dữ liệu của ứng dụng; xóa được trong Cài đặt.',
+        'Đề đã xác nhận, lịch sử mô phỏng, trò chuyện với AI Teacher (khi bật lưu lịch sử), tài liệu bạn đã thêm và cài đặt: trong thư mục dữ liệu của ứng dụng; xóa được trong ứng dụng.',
       store3: 'Nhật ký sự cố: chỉ loại sự cố và thời gian, không lưu nội dung.',
       providerTitle: 'Nhà cung cấp AI làm gì với đề bài?',
       providerGemini:
@@ -1692,6 +1692,8 @@ const vi = {
       preview: 'Bản xem trước báo cáo',
       save: 'Lưu báo cáo (.md)',
       restart: 'Học lại từ đầu',
+      restarted: 'Đã bắt đầu lại bài học.',
+      undoRestart: 'Hoàn tác',
       copy: 'Sao chép báo cáo',
       copied: 'Đã sao chép báo cáo.',
       copyFailed: 'Chưa sao chép được. Em chọn chữ trong bản xem trước rồi bấm Ctrl+C nhé.',
@@ -1818,6 +1820,8 @@ const vi = {
       predictLabel: 'Dự đoán của em',
       locked:
         'Dự đoán đã được ghi lại khi em bắt đầu làm hoạt động. Muốn đoán lại, hãy chọn "Học lại từ đầu" ở bước Báo cáo.',
+      finishedKept:
+        'Em đã hoàn thành bài này nên bài làm được giữ nguyên. Muốn làm lại, hãy chọn "Học lại từ đầu" ở bước Báo cáo.',
       binding: 'Bài học này chưa đọc được. Nhờ giáo viên kiểm tra nội dung bài.',
       steps: {
         interact: 'Hoạt động',
@@ -2111,6 +2115,8 @@ const vi = {
         save: 'Lưu bài',
         saving: 'Đang kiểm tra…',
         cancel: 'Hủy',
+        keepWriting: 'Soạn tiếp',
+        confirmDiscard: 'Bỏ phần đang soạn',
         issues: 'Cần sửa trước khi lưu:',
         fields: {
           title: 'Tên bài',
@@ -2351,6 +2357,8 @@ const vi = {
         'Gemma gặp lỗi khi trả lời. Em hỏi lại nhé; nếu lặp lại, mở Cài đặt → AI trong SimLab.',
       crisis:
         'Mình rất tiếc em đang gặp khó khăn. Hãy nói ngay với người lớn em tin tưởng. Nếu em đang nguy hiểm, gọi 111 hoặc 115. Tin nhắn này không được gửi tới AI.',
+      crisisAnswer:
+        'Nếu em đang gặp chuyện khó khăn, hãy nói ngay với người lớn em tin tưởng. Nếu em đang nguy hiểm, gọi 111 hoặc 115. Em cũng có thể gọi đường dây Ngày Mai: 096 306 1414 (13:00–20:30, thứ Tư đến Chủ nhật). Mình đã ẩn câu trả lời của AI.',
       personal:
         'Tin nhắn có vẻ chứa thông tin cá nhân. Hãy xóa tên, địa chỉ, email hoặc số điện thoại rồi thử lại.',
       unsafe: 'Mình chỉ có thể hỗ trợ nội dung học tập phù hợp.',
@@ -2504,13 +2512,13 @@ const vi = {
     flowLocalKeyBrowser: 'Khóa API: chỉ trong phiên trình duyệt này, tải lại trang là mất.',
     flowSentTitle: 'Có thể gửi đi (theo cài đặt hiện tại)',
     flowAnswer:
-      'Khi chọn “AI trực tuyến”: câu hỏi, các lượt trò chuyện gần đây, tóm tắt phần trò chuyện cũ (nếu có) và trích đoạn tài liệu liên quan → {name}.',
+      'Khi chọn “AI trực tuyến”: câu hỏi, các lượt trò chuyện gần đây, tóm tắt phần trò chuyện cũ (nếu có) và trích đoạn tài liệu liên quan (kèm tên tệp) → {name}.',
     flowFallback:
       'Khi {name} hết lượt và Deepthink đang tắt: những gì gửi cho {name} → {fallback} (dự phòng, chỉ khi đã có khóa).',
     flowThink:
-      'Khi bật Deepthink: câu hỏi, bản nháp, trích đoạn tài liệu liên quan, tóm tắt phần trò chuyện cũ (nếu có) và ngữ cảnh màn hình (nếu em bật) → {name} để rà soát. Không gửi tới nhà cung cấp dự phòng.',
+      'Khi bật Deepthink: câu hỏi, bản nháp, trích đoạn tài liệu liên quan (kèm tên tệp), tóm tắt phần trò chuyện cũ (nếu có) và ngữ cảnh màn hình (nếu em bật) → {name} để rà soát. Không gửi tới nhà cung cấp dự phòng.',
     flowThinkOnly:
-      'Khi dùng Gemma: chỉ khi bật Deepthink thì câu hỏi, bản nháp của Gemma, trích đoạn tài liệu liên quan, tóm tắt phần trò chuyện cũ (nếu có) và ngữ cảnh màn hình (nếu em bật) mới được gửi → {name} để rà soát. Không gửi tới nhà cung cấp dự phòng.',
+      'Khi dùng Gemma: chỉ khi bật Deepthink thì câu hỏi, bản nháp của Gemma, trích đoạn tài liệu liên quan (kèm tên tệp), tóm tắt phần trò chuyện cũ (nếu có) và ngữ cảnh màn hình (nếu em bật) mới được gửi → {name} để rà soát. Không gửi tới nhà cung cấp dự phòng.',
     flowWiki: 'Tra Wikipedia đang bật: câu hỏi → Wikipedia.',
     flowVoice: 'Đọc to bằng giọng Gemini đang bật: chữ của câu trả lời → Google.',
     flowVoiceWindows:
@@ -2526,7 +2534,7 @@ const vi = {
     flowNothingOnline:
       'Không có gì được gửi lên mạng khi em hỏi AI Teacher (Deepthink và tra Wikipedia đang tắt).',
     flowThinkLocal:
-      'Deepthink đang bật: câu hỏi, bản nháp của AI trên máy, trích đoạn tài liệu liên quan, tóm tắt phần trò chuyện cũ (nếu có) và ngữ cảnh màn hình (nếu em bật) → {name} để rà soát. Không gửi tới nhà cung cấp dự phòng.',
+      'Deepthink đang bật: câu hỏi, bản nháp của AI trên máy, trích đoạn tài liệu liên quan (kèm tên tệp), tóm tắt phần trò chuyện cũ (nếu có) và ngữ cảnh màn hình (nếu em bật) → {name} để rà soát. Không gửi tới nhà cung cấp dự phòng.',
     flowScreen:
       'Ngữ cảnh màn hình chỉ được gửi khi em bật “Lấy thông tin từ màn hình” trong bong bóng chat; đó là dữ liệu của SimLab, không phải ảnh chụp màn hình.',
     download: 'Tải mô hình',
@@ -2575,7 +2583,10 @@ const vi = {
     addFile: 'Thêm tệp kiến thức',
     fileFilter: 'Tệp văn bản và dữ liệu',
     fileTooLarge: 'Mỗi tệp tối đa 120.000 ký tự.',
+    fileNotText:
+      'Mình chưa đọc được chữ trong tệp này. Bạn mở tệp, lưu lại với mã UTF-8 rồi thêm lần nữa nhé.',
     libraryFull: 'Thư viện cá nhân đã đạt giới hạn 1,5 triệu ký tự.',
+    tooManyFiles: 'Thư viện đã có 20 tệp. Em xóa bớt một tệp rồi thêm lại nhé.',
     supportedFiles: 'Hỗ trợ .txt, .md, .csv, .json',
     noDocs: 'Chưa có tài liệu cá nhân. Thêm tệp để dùng làm nguồn tham khảo.',
     characters: 'ký tự',
@@ -2686,6 +2697,9 @@ const vi = {
     unselect: 'Bỏ chọn',
     stop: 'Giải phóng bộ nhớ card',
     remove: 'Xóa Qwen',
+    removed: 'Máy này không còn mô hình Qwen.',
+    locked:
+      'Cần xác nhận đủ 18 tuổi trước khi dùng Qwen. Nếu máy này đã tải Qwen, em vẫn xóa được để lấy lại chỗ trống.',
     terms:
       'Qwen 3.5 9B dùng giấy phép Apache-2.0; bộ chạy llama.cpp đi kèm SimLab dùng giấy phép MIT. Mô hình tải từ HuggingFace.',
     openModel: 'Trang mô hình Qwen',

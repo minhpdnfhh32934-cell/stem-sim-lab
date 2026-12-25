@@ -1,13 +1,14 @@
 //! Qwen 3.5 9B inside the app (#190, user decisions 10–11/11/2026): a bundled `llama-server`
 //! (llama.cpp, Vulkan) that Rust starts itself. Rules, enforced here:
-//! - Every command needs the safety gate open (18+), like every other AI command.
+//! - Every command needs the safety gate open (18+), except stop, cancel and delete, which only
+//!   free the card or the disk (user decision 25/12/2026).
 //! - Only a card [`device::choose`] accepts (discrete, 8 GB or more); never an integrated one.
 //! - The model comes only from the pinned HuggingFace address ([`model`]); the page never
 //!   downloads it, so the CSP is unchanged.
 //! - One server, on 127.0.0.1 with a key that never leaves Rust ([`server`]); the page knows
 //!   neither the port nor the key. It stops when the app closes, after [`server::IDLE_STOP`]
 //!   unused, or on request.
-//! - Questions go through the local route ([`super::local::chat_cancellable`]): never counted,
+//! - Questions go through the local route ([`super::local::chat_until`]): never counted,
 //!   never retried, never sent to the cloud.
 //! - A lost card (in the log, or a server that died while answering) turns Qwen off until the
 //!   learner turns it back on ([`builtin_ai_enable`]), like `gpuSafety.ts` does for Gemma.
@@ -29,8 +30,8 @@ use tauri::Manager;
 
 use super::local::endpoint::{loopback_client, loopback_client_with_bearer};
 use super::local::runtime::RuntimeKind;
-use super::local::{chat_cancellable, Limits, LocalChatRequest, LocalChatResponse, LocalEvent};
-use super::{require_ai_allowed, AiError, AiState};
+use super::local::{chat_until, Limits, LocalChatRequest, LocalChatResponse, LocalEvent};
+use super::{require_ai_allowed, stop_requested, AiError, AiState, InflightGuard};
 use device::{Device, Ineligible};
 use model::{FileState, MODEL};
 use server::{Server, StartError};
@@ -102,6 +103,12 @@ impl BuiltinState {
         self.stops.fetch_add(1, Ordering::SeqCst);
         let server = self.lock().server.take();
         drop(server);
+    }
+
+    /// The learner answered "under 18": no server and no download goes on.
+    pub fn shut_down(&self) {
+        self.cancel.store(true, Ordering::SeqCst);
+        self.stop_now();
     }
 
     /// Refuses a start asked for when `stops` was the count, if a stop came since.
@@ -404,6 +411,8 @@ pub async fn builtin_ai_download(
     card(&state, &p.exe)
         .await
         .map_err(|why| with_detail(NO_CARD, &why))?;
+    // Finding the card takes seconds: "under 18" may have been answered meanwhile.
+    require_ai_allowed(&app)?;
     if state.downloading.swap(true, Ordering::SeqCst) {
         return Err(unavailable(BUSY));
     }
@@ -436,11 +445,7 @@ pub async fn builtin_ai_download(
 
 /// Stops a download; its partial file stays for "Tải tiếp".
 #[tauri::command]
-pub fn builtin_ai_cancel(
-    app: tauri::AppHandle,
-    state: tauri::State<'_, BuiltinState>,
-) -> Result<(), AiError> {
-    require_ai_allowed(&app)?;
+pub fn builtin_ai_cancel(state: tauri::State<'_, BuiltinState>) -> Result<(), AiError> {
     state.cancel.store(true, Ordering::SeqCst);
     Ok(())
 }
@@ -451,7 +456,6 @@ pub fn builtin_ai_delete(
     app: tauri::AppHandle,
     state: tauri::State<'_, BuiltinState>,
 ) -> Result<(), AiError> {
-    require_ai_allowed(&app)?;
     if state.downloading.load(Ordering::SeqCst) || state.lock().busy > 0 {
         return Err(unavailable(BUSY));
     }
@@ -472,11 +476,7 @@ pub async fn builtin_ai_start(
 
 /// Stops the server (gives the card's memory back, e.g. before Gemma loads).
 #[tauri::command]
-pub fn builtin_ai_stop(
-    app: tauri::AppHandle,
-    state: tauri::State<'_, BuiltinState>,
-) -> Result<(), AiError> {
-    require_ai_allowed(&app)?;
+pub fn builtin_ai_stop(state: tauri::State<'_, BuiltinState>) -> Result<(), AiError> {
     state.stop_now();
     Ok(())
 }
@@ -523,7 +523,13 @@ pub async fn builtin_ai_chat(
     on_event: tauri::ipc::Channel<LocalEvent>,
 ) -> Result<LocalChatResponse, AiError> {
     require_ai_allowed(&app)?;
+    // Before the model loads (up to minutes): a stop during the load must find the question.
+    let (_inflight, mut stop) = InflightGuard::register(ai.inner(), &request.request_id)?;
     let (base_url, key) = ensure_started(&app, &state).await?;
+    // The load is never cut short: the next question needs it. Only this one is not sent.
+    if stop_requested(&mut stop) {
+        return Err(AiError::Cancelled(request.request_id));
+    }
     let req = LocalChatRequest {
         kind: RuntimeKind::LlamaCpp,
         base_url,
@@ -538,7 +544,7 @@ pub async fn builtin_ai_chat(
     let answer = {
         let _busy = Busy::new(&state);
         let limits = Limits::chat(req.timeout_secs);
-        chat_cancellable(ai.inner(), &http, &req, limits, &mut emit).await
+        chat_until(&mut stop, &http, &req, limits, &mut emit).await
     };
     if answer.is_err() {
         // A server that died while answering, or whose log reported a lost card: a card fault.
@@ -575,7 +581,9 @@ mod tests {
     }
 
     #[test]
-    fn every_command_needs_the_safety_gate_first() {
+    fn every_command_that_runs_the_model_needs_the_safety_gate_first() {
+        // User decision 25/12/2026: these three only free the disk or the card, and start no AI.
+        const FREE: [&str; 3] = ["builtin_ai_cancel", "builtin_ai_delete", "builtin_ai_stop"];
         let code = sources()[0].1;
         let commands: Vec<&str> = code.split("#[tauri::command]").skip(1).collect();
         assert_eq!(commands.len(), 8);
@@ -592,8 +600,21 @@ mod tests {
                 .map(str::trim)
                 .find(|l| !l.is_empty())
                 .unwrap_or_default();
-            assert_eq!(first, "require_ai_allowed(&app)?;", "{name}");
+            let gated = first == "require_ai_allowed(&app)?;";
+            assert_eq!(gated, !FREE.contains(&name), "{name}");
         }
+    }
+
+    #[test]
+    fn a_question_can_be_stopped_while_the_model_loads() {
+        // The command needs a running app, so check its order in the source.
+        let code = sources()[0].1;
+        let body = code.split("pub async fn builtin_ai_chat(").nth(1).unwrap();
+        let at = |s: &str| body.find(s).unwrap_or_else(|| panic!("no {s}"));
+        let loading = at("ensure_started(");
+        assert!(at("InflightGuard::register(") < loading);
+        assert!(loading < at("stop_requested("));
+        assert!(at("stop_requested(") < at("chat_until("));
     }
 
     #[test]

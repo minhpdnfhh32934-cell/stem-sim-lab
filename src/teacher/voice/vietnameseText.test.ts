@@ -78,6 +78,52 @@ describe('units', () => {
 });
 
 describe('toSpeech', () => {
+  it.each([
+    // Stars between operands are multiplication signs, as on the board; marks around words are not.
+    ['W = 10*5*0,5 = 25 J', 'W = 10 · 5 · 0,5 = 25 J'],
+    ['W = 10 * 5 * 0,5 = 25 J', 'W = 10 · 5 · 0,5 = 25 J'],
+    ['v = a * t = 2 * 5 = 10 m/s', 'v = a · t = 2 · 5 = 10 m/s'],
+    ['S = π*5*³√8 m²', 'S = π · 5 · ³√8 m²'],
+    ['A = 100*cos60°*5 J', 'A = 100 · cos60° · 5 J'],
+    ['R = 1,2*10⁻¹⁵ m', 'R = 1,2 · 10⁻¹⁵ m'],
+    ['P = 0,5 kg * 9,8 m/s² = 4,9 N', 'P = 0,5 kg · 9,8 m/s² = 4,9 N'],
+    ['F = 2 kg*5 m/s²', 'F = 2 kg · 5 m/s²'],
+    ['n = 2 M * 0.05 L', 'n = 2 M · 0.05 L'],
+    ['M = 5 N*m', 'M = 5 N·m'],
+    ['F = 2 kg*a, P = 60 kg*g', 'F = 2 kg · a, P = 60 kg · g'],
+    ['A = 5 N*cm, 2 kW*h, 2 kg*h', 'A = 5 N·cm, 2 kW·h, 2 kg · h'],
+    ['P: AaBb * AaBb', 'P: AaBb · AaBb'],
+    ['* Khối lượng 2 kg * Gia tốc 3 m/s²', 'Khối lượng 2 kg Gia tốc 3 m/s²'],
+    ['**20**-25 °C (**≈ 293** K)', '20-25 °C (≈ 293 K)'],
+    ['Đại lượng *vận tốc*(m/s)', 'Đại lượng vận tốc(m/s)'],
+    ['Vật *đứng yên* trên bàn', 'Vật đứng yên trên bàn'],
+    ['Lực **F** và *v*(t)', 'Lực F và v(t)'],
+    ['2**3 = 8', '2^3 = 8'],
+    ['E = m*c**2', 'E = m·c^2'],
+    ['Khoảng **5**-10 m', 'Khoảng 5-10 m'],
+    ['**Đáp án: 10**3 m**', 'Đáp án: 10^3 m'],
+    ['Ba bước: * Tính gia tốc * Tính lực', 'Ba bước: Tính gia tốc Tính lực'],
+  ])('reads %s like %s', (stars, plain) => {
+    expect(toSpeech(stars)).toBe(toSpeech(plain));
+  });
+
+  it('keeps the unit and the whole number on both sides of a star', () => {
+    expect(toSpeech('A = 10 N * 0,5 m')).toBe('a bằng mười niu-tơn nhân không phẩy năm mét');
+    expect(toSpeech('2**0.5')).toBe('hai mũ không phẩy năm');
+    expect(toSpeech('10^-4,7')).toBe('mười mũ trừ bốn phẩy bảy');
+    expect(toSpeech('$10^{-4{,}7}$')).toBe('mười mũ trừ bốn phẩy bảy');
+    expect(toSpeech('$e^{-1.5t}$')).toContain('mũ trừ một phẩy năm tê');
+  });
+
+  it('never takes the next factor or power into an exponent', () => {
+    expect(toSpeech('2^2.10.60')).not.toContain('phẩy');
+    expect(toSpeech('9.10^9.2.10^-6')).not.toContain('phẩy');
+    expect(toSpeech('các số 10^2,10^3,10^4')).not.toContain('phẩy');
+    expect(toSpeech('2.10^5,3.10^6')).not.toContain('phẩy');
+    expect(toSpeech('x^2,2.y^2 và 10^0.3.10^2')).not.toContain('phẩy');
+    expect(toSpeech('10^-4,7. Vậy')).toContain('phẩy bảy');
+  });
+
   it('reads a physics sentence with numbers, units and a symbol', () => {
     expect(toSpeech('Gia tốc rơi tự do g = 9,81 m/s².')).toBe(
       'Gia tốc rơi tự do gờ bằng chín phẩy tám mốt mét trên giây bình phương.',

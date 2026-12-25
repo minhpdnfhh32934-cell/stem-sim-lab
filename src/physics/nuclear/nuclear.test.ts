@@ -11,6 +11,8 @@ import {
   timeToLeft,
   toCurie,
 } from './decayModel';
+import { decayClock } from './decay/clock';
+import { setDecay, useDecayStore } from './decay/store';
 import {
   AMU_MEV,
   BOOK_REACTIONS,
@@ -128,5 +130,30 @@ describe('radioactivity (VL12 Bài 23)', () => {
 
   it('safety (tr. 112): twice as far from a point source, a quarter of the dose', () => {
     expect(doseAt(1, 1, 2)).toBe(0.25);
+  });
+});
+
+describe('a half-life below 1 typed key by key', () => {
+  const run = (seconds: number) => {
+    for (let i = 0; i < seconds * 60; i++) decayClock.advance(1 / 60);
+  };
+
+  it.each([
+    ['at rest', () => undefined],
+    [
+      'during the opening run',
+      () => {
+        decayClock.open();
+        run(2);
+        expect(useDecayStore.getState().t).toBeLessThan(110);
+      },
+    ],
+  ])('%s: "0", "0,", "0,5" leaves the time t the learner chose', (_, before) => {
+    setDecay({ tab: 'law', source: 'custom', unit: 'second', T: 55, t: 110 });
+    before();
+    for (const T of [0, 0, 0.5]) setDecay({ T });
+    run(12);
+    const { T, t } = useDecayStore.getState();
+    expect([T, t]).toEqual([0.5, 110]);
   });
 });

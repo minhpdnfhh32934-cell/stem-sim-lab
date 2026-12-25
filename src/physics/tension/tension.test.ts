@@ -60,6 +60,26 @@ describe('weight and string tension (VL10 Bài 17)', () => {
     }
   });
 
+  it('an angle that would make a string push, or leave the beam, is refused with its own reason', () => {
+    const said = (a1: number, a2: number, strings = 2) =>
+      stringTension.validate?.({ ...base, strings, a1: a1 * D, a2: a2 * D }).map((e) => e.vi);
+    expect(said(-30, 45)).toEqual(['Góc giữa dây trái và phương thẳng đứng không được âm.']);
+    // Not "both strings vertical", although the angles add up to 0.
+    expect(said(-30, 30)).toEqual(['Góc giữa dây trái và phương thẳng đứng không được âm.']);
+    expect(said(30, (-0.5 * 180) / Math.PI)).toEqual([
+      'Góc giữa dây phải và phương thẳng đứng không được âm.',
+    ]);
+    for (const [a1, a2] of [
+      [90, 45],
+      [30, 2 / D],
+      [4.45 / D, 45],
+    ] as const)
+      expect(said(a1, a2), `${a1}, ${a2}`).toEqual([expect.stringContaining('nhỏ hơn 90°')]);
+    // Past the slider and still a lamp on two strings; and one string has no angle to refuse.
+    expect(said(88, 0)).toEqual([]);
+    expect(said(-30, 100, 1)).toEqual([]);
+  });
+
   it('two vertical strings: refused, and the solution explains why', () => {
     const p = { ...base, a1: 0, a2: 0 };
     expect(stringTension.validate?.(p)).toHaveLength(1);

@@ -9,6 +9,7 @@ import { usePublishCard } from '@/modules/usePublishCard';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { SumPlayer } from './audio';
 import { fourierCard, L, TITLE } from './card';
+import { fourierClock } from './clock';
 import { coefficient, harmonics, ideal, overshoot, partialSum, WAVES, type Wave } from './model';
 import { F1_RANGE, orderStep, setFourier, topOrder, useFourierStore } from './store';
 import './fourier.css';
@@ -173,6 +174,9 @@ export function FourierPanel() {
             aria-checked={wave === w}
             className="segmented__item"
             onClick={() => {
+              // An opening run ends at the learner's N first: the square wave turns an even passing
+              // order into an odd one, which the clock would take for a value typed by the learner.
+              fourierClock.rest();
               setFourier({ wave: w });
             }}
           >

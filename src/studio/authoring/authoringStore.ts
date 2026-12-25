@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { StudioScenario, StudioSubject } from '../scenario';
 import { AUTHORED_STORE_VERSION, migrateAuthored, upsert } from './collection';
+import type { AuthorDraft } from './draft';
 
 export interface AuthoringState {
   /** Teacher-authored scenarios (local only; no accounts, classes or sync). */
@@ -34,6 +35,18 @@ export const useAuthoringStore = create<AuthoringState>()(
     },
   ),
 );
+
+/**
+ * The lesson open in the editor, so leaving "Soạn bài" does not lose it. In memory only, and apart
+ * from the saved lessons: `persist` would write all of them to storage again at every key.
+ */
+export const useOpenDraft = create<{
+  open: {
+    /** As it was opened, to know whether anything would be lost. */
+    initial: AuthorDraft;
+    draft: AuthorDraft;
+  } | null;
+}>()(() => ({ open: null }));
 
 export function useAuthoredFor(subject: StudioSubject): StudioScenario[] {
   const all = useAuthoringStore((s) => s.scenarios);

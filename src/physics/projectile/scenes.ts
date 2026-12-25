@@ -5,13 +5,20 @@ import { DIM } from '@/core/units';
 import type { LocalizedText } from '@/core/data/dataset';
 import type { ScienceCardData } from '@/science-card/types';
 import { arrow, circle, ground, line, polygon, polyline, text, vectorScale } from '../render/draw';
-import { L, liveGravityParam, massParam, pointMassGraphs } from '../common/scene-helpers';
+import {
+  L,
+  liveGravityParam,
+  massParam,
+  pointMassGraphs,
+  signErrors,
+} from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { fmtQty, texNum, texQty } from '../common/tex';
 import type {
   Answer,
   BodyDef,
   DrawContext,
+  ParamDef,
   Params,
   PhysicsScene,
   Solution,
@@ -24,6 +31,7 @@ import { formatNumber } from '@/app/i18n';
 import { CHECK_FLOOR, compareCheck } from '../tolerance';
 import { PS } from './engine';
 import {
+  BASKET_FLIGHT_MAX,
   basketBlocked,
   basketDopriAnalysis,
   basketDragCenterSpeed,
@@ -63,9 +71,10 @@ function launch(p: Params): ProjectileInput {
  * A body launched from the ground (h0 = 0) without an upward velocity component lands at
  * once: there is no flight to simulate.
  */
-function groundStart(inp: ProjectileInput): LocalizedText[] {
-  return inp.h0 > 0 || inp.v0 * Math.sin(inp.angle) > 0
-    ? []
+function groundStart(defs: readonly ParamDef[], p: Params, inp = launch(p)): LocalizedText[] {
+  const wrong = signErrors(defs, p, ['m', 'g'], ['h0']);
+  return wrong.length > 0 || inp.h0 > 0 || inp.v0 * Math.sin(inp.angle) > 0
+    ? wrong
     : [
         L(
           'Vật xuất phát từ mặt đất (h₀ = 0) mà không có vận tốc hướng lên nên chạm đất ngay — hãy cho h₀ > 0 hoặc ném chếch lên.',
@@ -73,6 +82,13 @@ function groundStart(inp: ProjectileInput): LocalizedText[] {
         ),
       ];
 }
+
+const thrownFlat = (defs: readonly ParamDef[], p: Params): LocalizedText[] => [
+  ...signErrors(defs, p, ['m', 'g']),
+  ...((p.h0 ?? 0) > 0
+    ? []
+    : [L('Ném ngang cần độ cao ban đầu h₀ > 0.', 'A horizontal throw needs h₀ > 0.')]),
+];
 
 /**
  * Independent numerical cross-check of the closed-form answers: integrate
@@ -879,7 +895,7 @@ export const obliqueProjectile: PhysicsScene = {
     liveGravityParam,
   ],
   defaults: { v0: 15, angle: Math.PI / 4, h0: 0, m: 0.5, g: 9.81 },
-  validate: (p) => groundStart(launch(p)),
+  validate: (p) => groundStart(obliqueProjectile.params, p),
   scienceCard: (p) => card(p, L('Ném xiên', 'Oblique projectile'), 'oblique'),
   solve: (p, locale) => solveGeneral(p, locale, 'oblique'),
 };
@@ -906,7 +922,7 @@ export const shotPut: PhysicsScene = {
     liveGravityParam,
   ],
   defaults: SHOT_PUT_DEFAULTS,
-  validate: (p) => groundStart(launch(p)),
+  validate: (p) => groundStart(shotPut.params, p),
   draw: (context) => {
     draw(context, 'shotPut');
   },
@@ -1342,7 +1358,17 @@ function basketScene(id: 'basketShot' | 'basketShotDrag'): PhysicsScene {
     ],
     defaults: { ...BASKET_DEFAULTS },
     engineParams: (p) => ({ ...p, court: 1, dragScale: withDrag ? 1 : 0 }),
-    validate: (p) => groundStart(launch(p)),
+    validate: (p) => {
+      const wrong = groundStart((withDrag ? basketShotDrag : basketShot).params, p);
+      return wrong.length > 0 || projectile(launch(p)).flightTime <= BASKET_FLIGHT_MAX
+        ? wrong
+        : [
+            L(
+              `Bóng bay lâu hơn ${BASKET_FLIGHT_MAX} s, quá thời gian mà bài này tính được: hãy giảm tốc độ ném hoặc tăng g.`,
+              `The ball flies for more than ${BASKET_FLIGHT_MAX} s, longer than this lesson computes: throw it more slowly or raise g.`,
+            ),
+          ];
+    },
     bodies: [
       {
         ...ball,
@@ -1372,10 +1398,7 @@ export const horizontalProjectile: PhysicsScene = {
   params: [v0Param(), h0Param(), massParam(), liveGravityParam],
   defaults: { v0: 10, h0: 45, m: 0.5, g: 9.81 },
   engineParams: (p) => ({ ...p, angle: 0 }),
-  validate: (p) =>
-    (p.h0 ?? 0) > 0
-      ? []
-      : [L('Ném ngang cần độ cao ban đầu h₀ > 0.', 'A horizontal throw needs h₀ > 0.')],
+  validate: (p) => thrownFlat(horizontalProjectile.params, p),
   scienceCard: (p) =>
     card({ ...p, angle: 0 }, L('Ném ngang', 'Horizontal projectile'), 'horizontal'),
   solve: (p, locale) => solveGeneral({ ...p, angle: 0 }, locale, 'horizontal'),
@@ -1484,10 +1507,7 @@ function horizontalVariant(
     ],
     defaults,
     engineParams: (p) => ({ ...p, angle: 0 }),
-    validate: (p) =>
-      (p.h0 ?? 0) > 0
-        ? []
-        : [L('Ném ngang cần độ cao ban đầu h₀ > 0.', 'A horizontal throw needs h₀ > 0.')],
+    validate: (p) => thrownFlat((id === 'droneDrop' ? droneDrop : tableEdge).params, p),
     scienceCard: (p) => variantCard(p, title, id),
     solve: (p, locale) => solveVariant({ ...p, angle: 0 }, locale, id),
     bodies: [object],
@@ -1536,7 +1556,7 @@ export const freeFall: PhysicsScene = {
   ],
   defaults: { h0: 45, v0: 0, m: 1, g: 9.81 },
   engineParams: freeFallLaunch,
-  validate: (p) => groundStart(launch(freeFallLaunch(p))),
+  validate: (p) => groundStart(freeFall.params, p, launch(freeFallLaunch(p))),
   view: (p) => {
     const b = view(freeFallLaunch(p));
     const s = size(freeFallLaunch(p));

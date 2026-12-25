@@ -30,6 +30,8 @@ Thumbs.db
 *.p12
 *.jks
 *.keystore
+# The web-update signing key, made in the home folder (docs/RELEASE.md)
+*.pem
 /release/
 
 # onnxruntime binaries copied by scripts/copy-ort-wasm.mjs (postinstall)

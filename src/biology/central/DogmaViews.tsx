@@ -8,36 +8,37 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
+import type { LocalizedText } from '@/core/data/dataset';
 import { pageCovered } from '@/perf/frames';
 import { cx } from '@/ui/cx';
 import { IconButton } from '@/ui/IconButton';
+import { LabeledNumber } from '@/ui/ModuleControls';
 import { L, usePublishCard } from '../common';
 import {
   GENETIC_CODE,
-  analyzeMutation,
   anticodon,
   codingToMrna,
   codonEntry,
   complement,
-  mutatedTranslation,
   translate,
-  type MutationEffect,
   type Translation,
 } from './dogma';
-import { EFFECT, dogmaCard, mutationOf, parseInput, useDogmaStore } from './state';
+import { dogmaCard, mutationOf, parseInput, useDogmaStore } from './state';
 import '../bio.css';
 import { No3dNotice } from '../view3d/No3dNotice';
+import { changedCodons, mutationModel3d, type MutationModel3D } from './mutation3d/binding';
+import { effectOf } from './mutation3d/facts';
 
 function CodonTrack({
   mrna,
   t,
   active,
-  changedFrom,
+  changed,
 }: {
   mrna: string;
   t: Translation;
   active?: number | undefined;
-  changedFrom?: number | undefined;
+  changed?: ReadonlySet<number>;
 }) {
   const Lz = useLocalized();
   if (t.start < 0) {
@@ -57,11 +58,7 @@ function CodonTrack({
             c.entry?.start && c.index === 0 && 'seq-codon--start',
             c.entry?.stop && 'seq-codon--stop',
             active === c.index && 'seq-codon--active',
-            changedFrom !== undefined &&
-              changedFrom >= 0 &&
-              c.index >= changedFrom &&
-              !c.entry?.stop &&
-              'seq-codon--changed',
+            changed?.has(c.index) && 'seq-codon--changed',
           )}
         >
           <span>{c.codon}</span>
@@ -96,14 +93,14 @@ function ProteinChain({ t, upTo }: { t: Translation; upTo?: number | undefined }
 }
 
 /** The notice of a sequence the model cannot read (2D and 3D views show the same one). */
-export function InvalidSequence({ error }: { error: string }) {
+export function InvalidSequence({ error }: { error: LocalizedText }) {
   const Lz = useLocalized();
   return (
     <p className="chem-note chem-note--warn" role="alert">
       <TriangleAlert size={15} aria-hidden="true" />
       <span>
         {Lz(L('Trình tự không hợp lệ: ', 'Invalid sequence: '))}
-        {error}
+        {Lz(error)}
       </span>
     </p>
   );
@@ -155,9 +152,8 @@ export function DogmaStage({
 
   if (mode === 'mutation') {
     const m = mutationOf(st, coding.length);
-    const a = m ? analyzeMutation(coding, m) : null;
-    const mt = m ? mutatedTranslation(coding, m) : null;
-    const mutated = mt ? mt.t : null;
+    // The 3D view's model: both views read the same mutation, codons and effect from it.
+    const model = m ? mutationModel3d(coding, m) : null;
     return (
       <div className="bio-scroll">
         {(toolbar ?? notice) && (
@@ -186,23 +182,27 @@ export function DogmaStage({
           <span className="seq-row__label">{Lz(L('mRNA bình thường', 'Normal mRNA'))}</span>
           <CodonTrack mrna={mrna} t={t} />
         </div>
-        {mt && a && (
+        {model && (
           <div className="seq-row">
             <span className="seq-row__label">{Lz(L('mRNA đột biến', 'Mutated mRNA'))}</span>
-            <CodonTrack mrna={mt.mrna} t={mt.t} changedFrom={a.firstChange} />
+            <CodonTrack
+              mrna={model.mutated.mrna}
+              t={model.mutated.t}
+              changed={new Set(changedCodons(model))}
+            />
           </div>
         )}
         <div className="seq-row">
           <span className="seq-row__label">{Lz(L('Protein bình thường', 'Normal protein'))}</span>
           <ProteinChain t={t} />
         </div>
-        {mutated && (
+        {model && (
           <div className="seq-row">
             <span className="seq-row__label">{Lz(L('Protein đột biến', 'Mutated protein'))}</span>
-            <ProteinChain t={mutated} />
+            <ProteinChain t={model.mutated.t} />
           </div>
         )}
-        {a && <EffectNote effect={a.effect} />}
+        {model && <EffectNote model={model} />}
       </div>
     );
   }
@@ -348,9 +348,10 @@ function MutatedStrand({
   );
 }
 
-function EffectNote({ effect }: { effect: MutationEffect }) {
+function EffectNote({ model }: { model: MutationModel3D }) {
   const Lz = useLocalized();
-  const e = EFFECT[effect];
+  const { effect } = model;
+  const e = effectOf(model);
   return (
     <p
       className={cx(
@@ -442,27 +443,22 @@ export function DogmaPanel({ mode }: { mode: 'dogma' | 'mutation' }) {
               <option value="deletion">{Lz(L('Mất nucleotide', 'Deletion'))}</option>
             </select>
           </label>
-          <label>
-            <span>
-              {Lz(
-                L(
-                  `Vị trí trên mạch bổ sung (1–${String(Math.max(1, len))})`,
-                  `Position on the coding strand (1–${String(Math.max(1, len))})`,
-                ),
-              )}
-            </span>
-            <input
-              type="number"
-              min={1}
-              max={Math.max(1, len)}
-              value={st.pos}
-              onChange={(e) => {
-                useDogmaStore.setState({
-                  pos: Math.max(1, Math.min(len, Number(e.target.value) || 1)),
-                });
-              }}
-            />
-          </label>
+          <LabeledNumber
+            label={Lz(
+              L(
+                `Vị trí trên mạch bổ sung (1–${String(Math.max(1, len))})`,
+                `Position on the coding strand (1–${String(Math.max(1, len))})`,
+              ),
+            )}
+            value={st.pos}
+            integer
+            step={1}
+            min={1}
+            max={Math.max(1, len)}
+            onChange={(v) => {
+              useDogmaStore.setState({ pos: Math.max(1, Math.min(len, v)) });
+            }}
+          />
           {st.kind !== 'deletion' ? (
             <label>
               <span>
@@ -482,20 +478,17 @@ export function DogmaPanel({ mode }: { mode: 'dogma' | 'mutation' }) {
               />
             </label>
           ) : (
-            <label>
-              <span>{Lz(L('Số nucleotide mất', 'Bases deleted'))}</span>
-              <input
-                type="number"
-                min={1}
-                max={6}
-                value={st.count}
-                onChange={(e) => {
-                  useDogmaStore.setState({
-                    count: Math.max(1, Math.min(6, Number(e.target.value) || 1)),
-                  });
-                }}
-              />
-            </label>
+            <LabeledNumber
+              label={Lz(L('Số nucleotide mất', 'Bases deleted'))}
+              value={st.count}
+              integer
+              step={1}
+              min={1}
+              max={6}
+              onChange={(v) => {
+                useDogmaStore.setState({ count: Math.max(1, Math.min(6, v)) });
+              }}
+            />
           )}
         </>
       )}

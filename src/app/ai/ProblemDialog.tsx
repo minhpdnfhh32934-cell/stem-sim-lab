@@ -242,12 +242,19 @@ function DraftReview({ draft, scene }: { draft: Draft; scene: PhysicsScene }) {
       })
       .map((i) => i.key),
   );
-  // "Not used" follows the current choices ("Biết tần số f" hides T), not the frozen draft.
+  // "Not used" follows the current choices ("Biết tần số f" hides T), not the frozen draft; so does
+  // what the scene refuses (`validation`). "Past the slider" is said of the problem's value, while
+  // the scene takes it and the chosen setup uses it.
   const warnings = [
     ...draft.issues.filter(
       (i) =>
         !i.blocking &&
         i.kind !== 'notUsed' &&
+        i.kind !== 'invalidScene' &&
+        (i.kind !== 'outOfRange' ||
+          (validation.length === 0 &&
+            sources[i.key ?? ''] === 'problem' &&
+            visible.some((d) => d.key === i.key))) &&
         (i.kind !== 'signMismatch' || signToCheck.has(i.key)),
     ),
     ...notUsedIssues(scene, params, sources, draft.fromWords),
@@ -292,7 +299,7 @@ function DraftReview({ draft, scene }: { draft: Draft; scene: PhysicsScene }) {
             </blockquote>
             <PipelineStrip
               cached={cached}
-              needsFix={missing.length > 0 || signToCheck.size > 0 || validation.length > 0}
+              needsFix={missing.length + validation.length > 0 || signToCheck.size > 0}
             />
           </>
         )}
@@ -469,8 +476,14 @@ function ReviewRow({
             <NumberField
               label={L(def.label)}
               value={fromSI(valueSI, unit)}
+              // No `step`: the arrow keys would pull a number past the slider back into its range.
+              min={def.min}
+              max={def.max}
               onChange={(v) => {
-                onChange(toSI(v, unit));
+                // Real problems go past the sliders ("cách nhau 120 km", a 10 g bullet): only the 0
+                // on the way to "0,5", where the slider starts above it, becomes the smallest.
+                const { min = 0 } = def;
+                onChange(toSI(min > 0 && v <= 0 ? min : v, unit));
               }}
             />
             <span className="param__unit">{unit === '1' ? '' : unitLabel(unit, locale)}</span>

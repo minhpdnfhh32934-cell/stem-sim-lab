@@ -155,6 +155,26 @@ describe('TeachScript reader', () => {
 });
 
 describe('markdown answers on the board', () => {
+  it.each([
+    ['R = 1,2*10⁻¹⁵*3*³√27 m', 'R = 1,2*10⁻¹⁵*3*³√27 m'],
+    ['S = π*5*³√8 m²', 'S = π*5*³√8 m²'],
+    ['Vật *đứng yên* trên bàn', 'Vật đứng yên trên bàn'],
+    ['A = 100*cos60°*5*√3 J', 'A = 100*cos60°*5*√3 J'],
+    ['Hàm *v*(t) = 5t', 'Hàm v(t) = 5t'],
+    ['x ** 2 + y ** 2 = 25', 'x^2 + y^2 = 25'],
+    ['2**3 = 8', '2^3 = 8'],
+    ['**Bước** 2 và **3** vật', 'Bước 2 và 3 vật'],
+    ['Khoảng **5**-10 m', 'Khoảng 5-10 m'],
+    ['**Đáp án: 10**3 m**', 'Đáp án: 10^3 m'],
+    ['Độ pH **6**-8 (**≈ trung tính**)', 'Độ pH 6-8 (≈ trung tính)'],
+    ['Đại lượng *vận tốc*(m/s)', 'Đại lượng vận tốc(m/s)'],
+    ['Wđ = 0,5*m*v**2', 'Wđ = 0,5*m*v^2'],
+    ['F = 9*10⁹*|q₁|*|q₂|*(1/r²)', 'F = 9*10⁹*|q₁|*|q₂|*(1/r²)'],
+  ])('keeps every multiplication sign of a line: %s', (line, written) => {
+    const actions = markdownToScript(line).sentences.flatMap((x) => x.actions.map((y) => y.action));
+    expect(actions.flatMap((x) => (x.kind === 'write' ? [x.text] : []))).toEqual([written]);
+  });
+
   it('lays out heading, given data, steps, formulas, keywords and a boxed result', () => {
     const md = [
       '## Định luật II Newton',
@@ -211,6 +231,40 @@ describe('markdown answers on the board', () => {
       type: 'table',
       spec: { header: ['Đại lượng', 'Đơn vị'], rows: [['Lực', 'N']] },
     });
+  });
+
+  it('keeps a formula with a bar in one cell of the table', () => {
+    const r = markdownToScript(
+      '| Đại lượng | CT |\n|---|---|\n| Lực | \\(|F| = ma\\) |\n| Công | $|A|$ |\n| Tỉ số | a \\| b |',
+    );
+    expect(r.sentences[0]?.actions[0]?.action).toMatchObject({
+      spec: {
+        header: ['Đại lượng', 'CT'],
+        rows: [
+          ['Lực', '$|F| = ma$'],
+          ['Công', '$|A|$'],
+          ['Tỉ số', 'a | b'],
+        ],
+      },
+    });
+    expect(r.sentences[0]?.speech).toContain('Lực, $|F| = ma$');
+  });
+
+  it('keeps two prices of a table row in two cells', () => {
+    const r = markdownToScript(
+      '| Năm | Giá A ($) | Giá B ($) |\n|---|---|---|\n| 2020 | $0.10 | $0.12 |\n| 2025 | $5 | \\(P\\) |\n| 2026 | 5$ | 6$ |',
+    );
+    expect(r.sentences[0]?.actions[0]?.action).toMatchObject({
+      spec: {
+        header: ['Năm', 'Giá A ($)', 'Giá B ($)'],
+        rows: [
+          ['2020', '$0.10', '$0.12'],
+          ['2025', '$5', '$P$'],
+          ['2026', '5$', '6$'],
+        ],
+      },
+    });
+    expect(r.sentences[0]?.speech).toContain('2020, $0.10, $0.12');
   });
 
   it('uses TeachScript when the answer has tags, otherwise the markdown layout', () => {

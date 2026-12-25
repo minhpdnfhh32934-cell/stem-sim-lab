@@ -54,6 +54,33 @@ describe('equation balancer (null space, exact arithmetic)', () => {
   });
 });
 
+describe('long and typographic arrows', () => {
+  it.each(['-->', '--->', '==>', '–>', '—>', '->', '=>'])('Fe + O2 %s Fe2O3', (arrow) => {
+    const eq = parseEquation(`Fe + O2 ${arrow} Fe2O3`);
+    expect(eq.reactants.map((s) => s.text)).toEqual(['Fe', 'O2']);
+    expect(eq.reversible).toBe(false);
+    expect(coeffs(`Fe + O2 ${arrow} Fe2O3`)).toEqual([4, 3, 2]);
+  });
+  it.each(['⇄', '<=>', '<->', '<-->', '<==>', '<--->', '<–>'])(
+    'N2 + H2 %s NH3 is reversible',
+    (arrow) => {
+      for (const text of [`N2 + H2 ${arrow} NH3`, `N2 + H2${arrow}NH3`]) {
+        const eq = parseEquation(text);
+        expect(eq.reactants.map((s) => s.text)).toEqual(['N2', 'H2']);
+        expect(eq.reversible).toBe(true);
+        expect(coeffs(text)).toEqual([1, 3, 2]);
+      }
+    },
+  );
+  it('keeps the minus sign of an ion before an arrow without spaces', () => {
+    for (const text of ['Ag+ + Cl-->AgCl', 'Ag+ + Cl- --> AgCl', 'Ag+ + Cl- -> AgCl'])
+      expect(parseEquation(text).reactants[1], text).toMatchObject({
+        text: 'Cl-',
+        formula: { charge: -1 },
+      });
+  });
+});
+
 describe('decimal or zero coefficients are rejected, never misread', () => {
   it.each(['H2 + 0.5O2 -> H2O', 'H2 + 0,5O2 -> H2O', 'H2 + 1.5 O2 -> H2O'])('%s', (text) => {
     expect(() => parseEquation(text)).toThrow(/whole numbers/);

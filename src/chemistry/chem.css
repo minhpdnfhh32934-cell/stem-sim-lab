@@ -639,6 +639,11 @@
   inset: 0;
   overflow: hidden;
 }
+.mol-viewer--none {
+  display: grid;
+  place-content: center;
+  padding: var(--space-4);
+}
 .mol-viewer__gl {
   position: absolute;
   inset: 0;

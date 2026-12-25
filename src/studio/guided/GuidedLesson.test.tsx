@@ -5,6 +5,7 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { loadModule } from '@/modules/registry';
 import { ScienceCard } from '@/science-card/ScienceCard';
+import { useToastStore } from '@/ui/toast';
 import type { StudioScenario } from '../scenario';
 import StudioScreen from '../StudioScreen';
 import { useStudioStore } from '../studioStore';
@@ -290,6 +291,31 @@ describe('guided textbook lessons in the lab library', () => {
     });
     expect(state.get()).toEqual({ answers: readSheet(s.id, b, []) });
     off();
+  });
+
+  it('a finished lesson is not replaced by an older sheet (a history row, a file, undo)', async () => {
+    const s = lesson('levelsOfLife');
+    const b = guidedOf(s);
+    if (!b) throw new Error('guided');
+    const state = (await loadModule('levelsOfLife')).state;
+    const order = b.activities[0];
+    if (!state || order?.kind !== 'order') throw new Error('order first');
+    const answers: Sheet = { [order.id]: orderAnswers(order.items.map((i) => i.id)) };
+    useStudioStore.getState().update(s, (x) => ({
+      ...withSheet(s, x, answers, 1),
+      step: 'report',
+      verdict: { correct: b.answer, match: true },
+      completedAt: 6,
+    }));
+    const finished = useStudioStore.getState().sessions[s.id];
+    const said = () => useToastStore.getState().toasts.map((x) => x.text);
+    // The same answers: nothing is kept back, so nothing is said.
+    state.set({ answers });
+    expect(said()).toEqual([]);
+    state.set({ answers: {} });
+    expect(useStudioStore.getState().sessions[s.id]).toEqual(finished);
+    expect(said()).toEqual([expect.stringContaining('"Học lại từ đầu"')]);
+    useToastStore.setState({ toasts: [] });
   });
 });
 

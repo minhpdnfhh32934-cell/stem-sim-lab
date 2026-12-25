@@ -10,3 +10,6 @@ export interface SignedFields {
 }
 export function signedMessage(m: SignedFields): string;
 export function signedMessageV2(m: SignedFields): string;
+
+/** `MAX_ZIP_BYTES` and `MAX_UNPACKED_BYTES` of webupdate.rs, in bytes. */
+export function bundleLimits(rustSource: string): { zip: number; unpacked: number };

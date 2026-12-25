@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
+import { goHome, openTopic } from '@/app/topics';
+import { useMendel } from '@/biology/genetics/store';
 import { closeModule, openModule } from '@/modules/moduleStore';
 import { inductionClock } from '@/physics/induction/clock';
 import { setInduction } from '@/physics/induction/store';
 import { historyBackend, initHistory } from './history';
+import { parseSnapshot, restoreSnapshot } from './snapshot';
 
 let stop: () => void = () => {};
 let update: MockInstance<typeof historyBackend.update>;
@@ -87,6 +90,105 @@ describe('history saves a waiting change when the page is hidden (#402 step 51)'
   it('a page hidden with nothing waiting saves nothing', () => {
     hide('visibilitychange');
     expect(update).not.toHaveBeenCalled();
+  });
+});
+
+describe('every opening keeps its own row', () => {
+  it('a change made just before leaving a topic is saved in its row', async () => {
+    const [row] = await historyBackend.list();
+    sim.setParam('v0', 12);
+    await sim.open('freeFall');
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update.mock.calls[0]?.[0]).toBe(row?.id);
+    const saved = parseSnapshot(update.mock.calls[0]?.[1] ?? '');
+    expect(saved).toMatchObject({
+      snapshot: { topicId: 'obliqueProjectile', physics: { params: { v0: 12 } } },
+    });
+  });
+
+  it('an older row reopened over the same lesson leaves the newer row alone', async () => {
+    const p1 = async () =>
+      (await historyBackend.list())
+        .filter((e) => e.topicId === 'mendel')
+        .map(
+          (e) => (JSON.parse(e.snapshot) as { module: { state: { p1: string } } }).module.state.p1,
+        );
+    const rows = async (n: number) => {
+      await vi.waitFor(async () => {
+        expect(await p1()).toHaveLength(n);
+      });
+    };
+    await openTopic('mendel');
+    await rows(1);
+    useMendel.setState({ p1: 'AABB' });
+    goHome();
+    await openTopic('mendel');
+    await rows(2);
+    useMendel.setState({ p1: 'aabb' });
+    hide('pagehide');
+    expect(await p1()).toEqual(['aabb', 'AABB']);
+
+    const older = (await historyBackend.list()).filter((e) => e.topicId === 'mendel')[1];
+    const parsed = parseSnapshot(older?.snapshot ?? '');
+    if (!parsed.ok) throw new Error(parsed.error);
+    await restoreSnapshot(parsed.snapshot);
+    hide('pagehide');
+    expect(useMendel.getState().p1).toBe('AABB');
+    expect(await p1()).toEqual(['AABB', 'aabb', 'AABB']);
+    goHome();
+  });
+});
+
+describe('a change made before the row is ready (a slow disk)', () => {
+  /** The next rows get their id only when the test says so. */
+  function slowAdd() {
+    vi.spyOn(historyBackend, 'add').mockRestore();
+    const add = historyBackend.add.bind(historyBackend);
+    let ready: () => void = () => {};
+    const wait = new Promise<void>((done) => {
+      ready = done;
+    });
+    vi.spyOn(historyBackend, 'add').mockImplementation((e) => wait.then(() => add(e)));
+    return () => {
+      ready();
+    };
+  }
+  const p1OfRows = async () =>
+    (await historyBackend.list())
+      .filter((e) => e.topicId === 'mendel')
+      .map(
+        (e) => (JSON.parse(e.snapshot) as { module: { state: { p1: string } } }).module.state.p1,
+      );
+
+  it('a restored state reaches the new row of its lesson', async () => {
+    useMendel.setState({ p1: 'aabb' });
+    await openTopic('mendel');
+    await vi.waitFor(async () => {
+      expect(await p1OfRows()).toEqual(['aabb']);
+    });
+    const [row] = await historyBackend.list();
+    const older = parseSnapshot((row?.snapshot ?? '').replace('"aabb"', '"AABB"'));
+    if (!older.ok) throw new Error(older.error);
+    const ready = slowAdd();
+    await restoreSnapshot(older.snapshot);
+    hide('pagehide');
+    ready();
+    await vi.waitFor(async () => {
+      expect(await p1OfRows()).toEqual(['AABB', 'aabb']);
+    });
+    goHome();
+  });
+
+  it('it is still saved there when the lesson has been left by then', async () => {
+    useMendel.setState({ p1: 'aabb' });
+    const ready = slowAdd();
+    await openTopic('mendel');
+    useMendel.setState({ p1: 'AaBb' });
+    await openTopic('freeFall');
+    ready();
+    await vi.waitFor(async () => {
+      expect(await p1OfRows()).toEqual(['AaBb']);
+    });
   });
 });
 

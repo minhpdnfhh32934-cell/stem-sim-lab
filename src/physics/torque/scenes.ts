@@ -3,7 +3,7 @@ import type { LocalizedText } from '@/core/data/dataset';
 import { dopri5 } from '@/core/ode/dopri5';
 import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
-import { L, gravityParam } from '../common/scene-helpers';
+import { L, gravityParam, signErrors } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { fmtQty, texNum, texQty } from '../common/tex';
 import { arrow, block, forceArrow, ground, line, polygon, text } from '../render/draw';
@@ -443,6 +443,7 @@ export const torqueBalance: PhysicsScene = {
   ],
   defaults: { m1: 1.5, d1: 0.4, m2: 1, d2: 0.8, M: 1 },
   engineParams: (p) => ({ ...p, tEnd: runLength(lever(p)) }),
+  validate: (p) => signErrors(torqueBalance.params, p, ['m1', 'm2'], ['d1', 'd2', 'M', 'g']),
   scienceCard: card,
   solve,
   graphs,

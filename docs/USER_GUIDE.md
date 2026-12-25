@@ -832,7 +832,9 @@ cần Internet hay tài khoản.
 
 - Em thấy nhân vật và tên của bạn cùng phòng. Bấm **Enter** để nhắn một dòng cho cả phòng.
 - Tin có số điện thoại, địa chỉ, số giấy tờ hay lời không phù hợp sẽ không được gửi; tin như vậy của
-  người khác sẽ bị ẩn. Thấy tin không ổn thì mở khung chat (Enter) và bấm **Báo cáo** cạnh tin đó.
+  người khác sẽ bị ẩn. Tên người chơi và tên phòng cũng qua bộ lọc này. Tin có dấu hiệu em đang gặp khủng
+  hoảng không được gửi; em sẽ thấy số điện thoại hỗ trợ. Thấy tin không ổn thì mở khung chat (Enter) và bấm
+  **Báo cáo** cạnh tin đó.
   SimLab không lưu tin nhắn; nhật ký an toàn chỉ ghi loại sự việc và thời gian.
 - Nên đặt tên người chơi là biệt danh, không cần tên thật.
 - Lần đầu tạo phòng, Windows có thể hỏi có cho SimLab dùng mạng không: chọn **mạng riêng tư** (Private)
@@ -878,7 +880,7 @@ Giới hạn hiện tại:
   …"** (cả khi bản mới cần bộ cài mới), bấm vào đó là mở lại hộp thoại; lần mở app sau sẽ hỏi lại. Muốn kiểm tra lúc khác thì vào menu ☰ → **Kiểm tra cập nhật**.
 - Một số bản là **bắt buộc** (ví dụ sửa lỗi quan trọng): hộp thoại không có nút "Để sau", cần cập
   nhật mới dùng tiếp. Không có mạng thì app vẫn dùng bình thường.
-- Bấm **Cập nhật ngay** → app tải gói cập nhật (vài MB), kiểm tra chữ ký số và mã SHA-256, rồi
+- Bấm **Cập nhật ngay** → app tải gói cập nhật (khoảng 100 MB), kiểm tra chữ ký số và mã SHA-256, rồi
   **Khởi động lại**. Lịch sử, tệp .stemsim và cài đặt của bạn giữ nguyên.
 - Nếu bản mới thay đổi phần lõi của app, hộp thoại báo cần tải bộ cài mới và có nút mở trang tải.
 - Bản cập nhật có lỗi? Nút **Quay về bản gốc** trả app về bản đã cài từ bộ cài.

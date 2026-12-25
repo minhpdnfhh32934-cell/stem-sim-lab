@@ -127,7 +127,8 @@ menu ☰), trang Cài đặt → "Lịch sử phiên bản", `docs/VERSION_HISTO
   Bản tải xong chỉ được dùng **sau khi khởi động lại**: trang đang mở vẫn lấy tệp của bản cũ, và
   thư mục bản cũ chỉ bị xóa ở lần khởi động sau ("Khôi phục bản gốc" cũng vậy).
 - Các bản sau **không tích** vẫn **giữ** mức bắt buộc cũ (workflow đọc `minRequired` của bản phát
-  hành mới nhất), nên không ai "nhảy qua" được một bản bắt buộc. Mức cũ chỉ được mang sang khi
+  hành mới nhất), nên không ai "nhảy qua" được một bản bắt buộc. Không đọc được tệp đó (mạng lỗi) thì
+  lượt chạy dừng với báo lỗi: hãy chạy lại. Mức cũ chỉ được mang sang khi
   `web-update.json` của bản đó **đúng chữ ký** (kiểm tra bằng khóa công khai trong `webupdate.rs`,
   cùng cách app kiểm tra). Nếu ai đó sửa tay tệp đó, mức bắt buộc bị bỏ qua và lượt chạy hiện
   **cảnh báo vàng**: hãy mở bản phát hành đó trên GitHub xem ai đã sửa gì.
@@ -145,7 +146,9 @@ menu ☰), trang Cài đặt → "Lịch sử phiên bản", `docs/VERSION_HISTO
   (`scripts/release/web-bundle.mjs`). Khóa công khai nằm trong `src-tauri/src/webupdate.rs`.
 - Chữ ký bao gồm phiên bản, `minNative`, SHA-256 và kích thước của `web-bundle.zip`, và địa chỉ
   tải (phải thuộc Releases của dự án). App kiểm tra chữ ký, SHA-256, kích thước, đường dẫn trong
-  zip (không có `..`), và giới hạn dung lượng trước khi dùng.
+  zip (không có `..`), và giới hạn dung lượng trước khi dùng (256 MiB nén, 512 MiB khi giải nén:
+  hằng số trong `webupdate.rs`, đổi thì phải ra bộ cài mới). `web-bundle.mjs` dừng lượt phát hành nếu
+  gói vượt mức đó.
 - Phần web tải về nằm ở `%APPDATA%\vn.stemsimlab.desktop\web\<phiên bản>\`. Nút **Quay về bản gốc** xóa nó. Cài bộ cài mới hơn thì phần tải về cũ tự
   bị bỏ.
 - **Đổi khóa làm mọi app đã cài bị "bỏ lại":** app chỉ tin khóa công khai đã dựng sẵn trong nó,
@@ -164,9 +167,13 @@ Tạo cặp khóa mới:
 
 ```bash
 node -e "const c=require('crypto');const k=c.generateKeyPairSync('ed25519');
-require('fs').writeFileSync('web-update-signing-key.pem',k.privateKey.export({type:'pkcs8',format:'pem'}));
+require('fs').writeFileSync(require('path').join(require('os').homedir(),'web-update-signing-key.pem'),k.privateKey.export({type:'pkcs8',format:'pem'}));
 console.log(k.publicKey.export({type:'spki',format:'der'}).subarray(-32).toString('base64'))"
 ```
+
+Khóa bí mật nằm ở `web-update-signing-key.pem` trong thư mục người dùng (ngoài repo; `.gitignore` cũng
+chặn `*.pem`), khóa công khai hiện ra màn hình. Dán nội dung tệp vào secret của environment `release`,
+giữ một bản ngoại tuyến (ví dụ USB cất riêng), rồi xóa tệp.
 
 ## An toàn khi phát hành (cài đặt của chủ repo)
 

@@ -4,7 +4,7 @@ import { formatDeviation } from '@/app/sim/numbers';
 import type { LocalizedText } from '@/core/data/dataset';
 import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
-import { DASH, L, gravityParam, relDiff } from '../common/scene-helpers';
+import { DASH, L, gravityParam, relDiff, signErrors } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { texNum, texQty } from '../common/tex';
 import { PS } from '../projectile/engine';
@@ -333,6 +333,7 @@ export const gravityTiming: PhysicsScene = {
   view3d: Timing3DView,
   engineParams: (p) => ({ v0: 0, angle: 0, h0: STAND.release, g: gOf(p) }),
   validate: (p) => [
+    ...signErrors(gravityTiming.params, p, ['g']),
     ...(sOf(p) >= STAND.sMin && sOf(p) <= STAND.sMax
       ? []
       : [
@@ -578,15 +579,17 @@ export const reactionRuler: PhysicsScene = {
   view3d: Timing3DView,
   // The engine's height is that of the mark d above the fingers: the run ends as it gets there.
   engineParams: (p) => ({ v0: 0, angle: 0, h0: dOf(p), g: gOf(p) }),
-  validate: (p) =>
-    dOf(p) >= RULER.dMin && dOf(p) <= RULER.dMax
+  validate: (p) => [
+    ...signErrors(reactionRuler.params, p, ['g']),
+    ...(dOf(p) >= RULER.dMin && dOf(p) <= RULER.dMax
       ? []
       : [
           L(
             'Thước dài 50 cm: hãy chọn vạch từ 1 cm tới 50 cm.',
             'The ruler is 50 cm long: choose a mark from 1 cm to 50 cm.',
           ),
-        ],
+        ]),
+  ],
   scienceCard: rulerCard,
   solve: rulerSolve,
   graphs: [

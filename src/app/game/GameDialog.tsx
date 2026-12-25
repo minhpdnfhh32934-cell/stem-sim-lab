@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useT } from '@/app/i18n';
+import { stopReload } from '@/app/shortcuts/shortcuts';
 import { forwardFrameActivity } from '@/learn/useBreakReminder';
 import { Toaster } from '@/ui/Toaster';
 import { installGameBridge, startRooms, stopRooms } from './gameBridge';
@@ -76,6 +77,8 @@ export function GameDialog() {
           onLoad={(e) => {
             const frame = e.currentTarget.contentWindow;
             if (frame) forwardFrameActivity(frame);
+            // Its keys never reach SimLab's own shortcuts; captured, since its chat line stops them.
+            frame?.addEventListener('keydown', stopReload, true);
           }}
         />
       )}

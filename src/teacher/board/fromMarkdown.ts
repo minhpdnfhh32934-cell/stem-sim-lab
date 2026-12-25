@@ -16,7 +16,14 @@
 import en from '@/app/i18n/locales/en';
 import vi from '@/app/i18n/locales/vi';
 import type { Locale } from '@/app/i18n/types';
-import { parseMessage } from '@/teacher/chat/messageParse';
+import {
+  ITALIC,
+  STAR_POWER,
+  displayDelimiters,
+  inlineDelimiters,
+  parseMessage,
+  tableCells,
+} from '@/teacher/chat/messageParse';
 import {
   asksLearner,
   extractEquations,
@@ -69,13 +76,14 @@ const RULE = /^[\s\-–—*_=~#>|`.·•:]*$/u;
 const LIST_ITEM = /^\s*(?:[-*+•]\s+|\d{1,2}[.)]\s)/u;
 
 /**
- * A line without markdown emphasis, code marks and links. A "*" with a space after it is a
- * multiplication ("6,47 * 10 / 65 * 66"), never emphasis: no operator is ever removed.
+ * A line without markdown emphasis, code marks and links. Italics by the chat's rule: a
+ * multiplication ("6,47 * 10 / 65 * 66", "10⁻¹⁵*3*³√27") never loses its operator.
  */
 function stripMd(s: string): string {
   return s
+    .replace(STAR_POWER, '^')
     .replace(/\*\*(?=\S)([^\n]*?\S)\*\*/g, '$1')
-    .replace(/(?<![\w*])\*(?=\S)([^*\n]*?\S)\*(?![\w*])/g, '$1')
+    .replace(ITALIC, (m) => m.slice(1, -1))
     .replace(/`([^`]+)`/g, '$1')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .trim();
@@ -83,24 +91,6 @@ function stripMd(s: string): string {
 
 function boldWords(s: string): string[] {
   return [...s.matchAll(/\*\*([^*]{2,40})\*\*/g)].map((m) => (m[1] ?? '').trim()).filter(Boolean);
-}
-
-/** `\(…\)` written as `$…$` (the board and the voice read formulas between `$`). */
-function inlineDelimiters(s: string): string {
-  return s.replace(/\\\(([\s\S]+?)\\\)/g, (_m, tex: string) => `$${tex}$`);
-}
-
-/**
- * `\[…\]` written as `$$…$$` outside code fences: the same length, so offsets in the answer stay
- * where they were.
- */
-function displayDelimiters(md: string): string {
-  return md
-    .split(/(```[\s\S]*?```)/g)
-    .map((part, i) =>
-      i % 2 === 1 ? part : part.replace(/\\\[([\s\S]+?)\\\]/g, (_m, tex: string) => `$$${tex}$$`),
-    )
-    .join('');
 }
 
 interface Range {
@@ -418,13 +408,7 @@ class Builder {
 function tableRows(lines: string[]): string[][] {
   return lines
     .filter((l) => !/^\s*\|[\s:|-]+\|\s*$/.test(l))
-    .map((l) =>
-      l
-        .trim()
-        .replace(/^\||\|$/g, '')
-        .split('|')
-        .map((c) => stripMd(markupToText(c.trim()))),
-    );
+    .map((l) => tableCells(l).map((c) => stripMd(markupToText(inlineDelimiters(c)))));
 }
 
 /**

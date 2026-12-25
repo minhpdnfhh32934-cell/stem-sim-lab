@@ -79,8 +79,10 @@ release history and old work-logs keep the old name). The user accepted:
   (CSP unchanged). The server is loopback with a key only Rust knows (port and key never reach the
   page), one at a time, stopped on exit or after 10 minutes idle, never together with Gemma; a card
   fault turns it off until "Bật lại". Questions go through the local route (`builtin_ai_chat` →
-  `local::chat_cancellable`): `BUILTIN_SELECTION` (`src/ai/builtin/types.ts`) is a local choice,
-  never counted, never online. Every `builtin_ai_*` command needs the 18+ gate. Settings card:
+  `local::chat_until`): `BUILTIN_SELECTION` (`src/ai/builtin/types.ts`) is a local choice,
+  never counted, never online. Every `builtin_ai_*` command needs the 18+ gate,
+  except `_stop`, `_cancel` and `_delete` (user decision 25/12/2026: they only free the card or the disk); answering
+  "under 18" stops the server and the download. Settings card:
   `QwenSettings.tsx` on "Gemma cục bộ". `scripts/llama/fetch-llama-server.mjs` fetches the runtime
   (`release.yml`, `ci.yml`, `make-msix.mjs`; the folder is git-ignored except its licence).
   Legal list: `docs/LEGAL_COMPLIANCE.md` §2i.
@@ -624,7 +626,8 @@ Progress log: `docs/PROGRESS.md`.
   the PR's current head; (2) a reviewer of another model family than the author (`AGENTS.md`
   "Roles") reviewed that same head (a commit added after the review gets its own cross review,
   a short one on that commit is enough); Claude's own `/sl-review` never counts as the cross
-  review of a PR Claude wrote; (3) every must-fix point is fixed and re-checked by Claude; (4) no
+  review of a PR Claude wrote (exception, user decision 25/12/2026, Codex being out until 16/01/2027: for 0.13.0 and
+  the repairs before the hand-in of 30/12/2026, a separate Claude session that did not write the code counts); (3) every must-fix point is fixed and re-checked by Claude; (4) no
   merge order is left unmet, whether it is written in the PR, its linked issue or by the user
   ("Gộp sau #423"); (5) the PR does not touch `site/**` (merging it publishes the Pages site:
   the user approves that merge first). Never `--admin` or a bypass of branch protection, never past
@@ -1296,5 +1299,11 @@ Progress log: `docs/PROGRESS.md`.
   floor forward. Keep the v1 `signature` for pre-0.3.0 apps.
 - User testing protocol and results: `docs/USER_TESTING.md` — record real observations only.
 - Smart App Control blocks unsigned installers; in-app web updates avoid new executables.
+- **One SimLab at a time (Windows, `src-tauri/src/single.rs`):** a named mutex taken as the first step of
+  `run()`; a second start brings the open window forward and exits (two copies overwrote each other's saved
+  progress). A frozen window does not count as open: the new start takes over when that copy ends, or opens
+  after about 10 s. Debug builds skip it. `app_restart` relies on the window being hidden before the new process checks.
+- **Size of a web update:** `MAX_ZIP_BYTES` / `MAX_UNPACKED_BYTES` in `webupdate.rs` are compiled in;
+  `web-bundle.mjs` fails a release that is larger. From 0.12.0 to 0.12.5 the bundle was over the old 64 MiB.
 - WebView2: `downloadBootstrapper` (small installer). Offline machines without WebView2 need the
   Evergreen Standalone Installer first (documented in USER_GUIDE). Installers are not code-signed.

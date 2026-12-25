@@ -12,10 +12,13 @@ export const EMBEDDED = import.meta.env.VITE_SIMLAB_EMBED === '1';
 /** SimLab's room server: loopback only, the one address its CSP lets the page reach. */
 export const SIMLAB_ROOMS_ORIGIN = 'http://127.0.0.1:5189';
 
+/** Whether what the learner wrote may be sent, or why not. */
+export type LineCheck = 'ok' | 'personalData' | 'unsafe' | 'crisis';
+
 /** What SimLab puts on its window for the game (`window.simlabRooms`). */
 export interface SimlabRooms {
-  /** A line the learner wrote may be sent (no personal data, crisis or unsuitable words). */
-  check(text: string): boolean;
+  /** A line the learner wrote: may it be sent? */
+  check(text: string): LineCheck;
   /** A line another player wrote may be shown. */
   safe(text: string): boolean;
   /** The learner reports a line (the incident log keeps the kind and the time, no content). */
@@ -105,9 +108,9 @@ export function onSimlabAndroid(): boolean {
 }
 
 /** Inside SimLab without its checks, nothing is sent or shown (closed, never open). */
-export function chatAllowed(text: string): boolean {
-  if (!EMBEDDED) return true;
-  return host()?.check(text) ?? false;
+export function checkLine(text: string): LineCheck {
+  if (!EMBEDDED) return 'ok';
+  return host()?.check(text) ?? 'unsafe';
 }
 
 export function chatShown(text: string): boolean {

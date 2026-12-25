@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 import { DIM } from '@/core/units';
-import { L, gravityParam } from '../../common/scene-helpers';
+import { L, gravityParam, signErrors } from '../../common/scene-helpers';
 import { SRC, sgk10 } from '../../common/sources';
 import { SYM, both, sym } from '../../common/symbols';
 import { texQty } from '../../common/tex';
@@ -319,15 +319,17 @@ export const dumpBed: PhysicsScene = {
     out[IS.off] = off ? 1 : 0;
     return out;
   },
-  validate: (p) =>
-    (p.muK ?? 0.3) <= (p.muS ?? 0.4)
+  validate: (p) => [
+    ...signErrors(dumpBed.params, p, ['m'], ['d', 'muS', 'muK', 'g']),
+    ...((p.muK ?? 0.3) <= (p.muS ?? 0.4)
       ? []
       : [
           L(
             'Hệ số ma sát trượt không được lớn hơn hệ số ma sát nghỉ.',
             'The kinetic friction coefficient cannot exceed the static one.',
           ),
-        ],
+        ]),
+  ],
   scienceCard: () => ({
     title: L('Lực ma sát', 'Friction'),
     model: L(

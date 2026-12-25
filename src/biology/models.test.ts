@@ -10,6 +10,7 @@ import {
   lvInvariant,
   lvSegment,
 } from './ecology/ecology';
+import { logisticTop } from './ecology/data';
 import {
   apparent,
   lambertW,
@@ -30,6 +31,11 @@ import {
 } from './transport/transport';
 
 describe('ecology', () => {
+  it('keeps the logistic chart above a starting population above K', () => {
+    expect(logisticTop(1500, 1000)).toBeGreaterThanOrEqual(1500);
+    expect(logisticTop(10, 1000)).toBe(1300);
+  });
+
   it('logistic: exact solution matches the ODE, approaches K, inflection at K/2', () => {
     const r = 0.8;
     const K = 1000;

@@ -1,9 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { sim } from '@/app/sim/runtime';
+import { useSimStore } from '@/app/sim/simStore';
+import { goHome } from '@/app/topics';
+import { useLogistic } from '@/biology/ecology/store';
 import { useModuleStore } from '@/modules/moduleStore';
 import { magneticClock } from '@/physics/magnetic/clock';
 import { magneticForce } from '@/physics/magnetic/modules';
 import { setMagnetic, useMagneticStore } from '@/physics/magnetic/store';
-import { GROUP_MS, UndoHistory, initUndo, undo, type UndoTarget } from './undo';
+import { restoreSnapshot, type Snapshot } from './snapshot';
+import { GROUP_MS, UndoHistory, initUndo, undo, useUndoStore, type UndoTarget } from './undo';
 
 function counter() {
   let value = 0;
@@ -79,6 +84,61 @@ describe('UndoHistory', () => {
     expect(c.get()).toBe(0);
     h.dispose();
   });
+
+  it('a write that changes nothing is no step, and keeps the redo stack', () => {
+    const c = counter();
+    const h = new UndoHistory(c.target, () => undefined);
+    c.set(1);
+    vi.advanceTimersByTime(GROUP_MS + 1);
+    h.undo();
+    c.set(0);
+    expect(h.undo()).toBe(false);
+    expect(h.redo()).toBe(true);
+    expect(c.get()).toBe(1);
+    h.dispose();
+  });
+});
+
+describe('a file or a history row opened', () => {
+  const file = (topicId: string, inputs: Partial<Snapshot>): Snapshot => ({
+    format: 'stemsim',
+    version: 1,
+    app: 'x',
+    savedAt: 'now',
+    topicId,
+    ...inputs,
+  });
+
+  it.each([
+    [
+      'a module',
+      file('logisticGrowth', { module: { state: { N0: 42 } } }),
+      () => useLogistic.getState().N0,
+      () => {
+        useLogistic.setState({ N0: 7 });
+      },
+    ],
+    [
+      'a physics scene',
+      file('freeFall', { physics: { params: { h0: 42 }, sources: { h0: 'user' }, problem: null } }),
+      () => useSimStore.getState().params.h0,
+      () => {
+        sim.setParam('h0', 7);
+      },
+    ],
+  ])('%s: its state is where undo starts', async (_, snapshot, value, change) => {
+    const off = initUndo();
+    await restoreSnapshot(snapshot);
+    expect(value()).toBe(42);
+    expect(useUndoStore.getState()).toEqual({ canUndo: false, canRedo: false });
+    change();
+    expect(value()).toBe(7);
+    expect(undo()).toBe(true);
+    expect(value()).toBe(42);
+    expect(undo()).toBe(false);
+    off();
+    goHome();
+  });
 });
 
 describe('undo around the opening run of a lesson', () => {
@@ -115,6 +175,25 @@ describe('undo around the opening run of a lesson', () => {
     run(30);
     expect(undo()).toBe(true);
     expect([useMagneticStore.getState().B, alpha()]).toEqual([0.05, back]);
+    off();
+    useModuleStore.setState({ active: null });
+  });
+
+  it('a step that lands on the moment the run ends at is no change to undo', () => {
+    setMagnetic({ tab: 'force', alpha: 60, B: 0.05 });
+    useModuleStore.setState({ active: { id: 'magneticForce', view: magneticForce } });
+    const off = initUndo();
+    magneticClock.open();
+    for (let i = 0; i < 600 && alpha() < 50; i++) run(1 / 60);
+    expect(alpha()).toBe(50);
+    magneticClock.step();
+    expect(alpha()).toBe(60);
+    expect(useUndoStore.getState()).toEqual({ canUndo: false, canRedo: false });
+    // The next change is one step of its own, back to 60°.
+    magneticClock.step();
+    expect(alpha()).toBeGreaterThan(60);
+    expect(undo()).toBe(true);
+    expect(alpha()).toBe(60);
     off();
     useModuleStore.setState({ active: null });
   });

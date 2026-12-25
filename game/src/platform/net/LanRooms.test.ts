@@ -3,6 +3,7 @@ import type { Game } from '../../game/Game';
 import { bootTestGame, placePlayer } from '../../game/testing';
 import type { CharacterDefinition } from '../../gameplay/character';
 import { ROOM_PATH, type RoomEvent } from '../../multiplayer/protocol';
+import { CIRCUIT_KEY } from '../../gameplay/circuit/CircuitSystem';
 import { SAVE_VERSION } from '../../persistence/saveData';
 import { LanRooms } from './LanRooms';
 
@@ -237,5 +238,43 @@ describe('teacher lines in a LAN room (LanRooms)', () => {
     game.npcs.speak('teacher', { text: 'Thank you! Let me mark it…' });
     rooms.update(1);
     expect(heard.at(-1)).toBe('Thank you! Let me mark it…');
+  });
+});
+
+describe('the shelves in a LAN room (LanRooms)', () => {
+  it("another player's circuit takes and gives back a resistor: the shelf's views are told", async () => {
+    const { game } = await bootTestGame();
+    await game.newGame('researcher-male');
+    await game.scenes.load('physics-lab');
+    const rooms = new LanRooms(game);
+    const resistor = 'phys-electricity/ohm-resistor-100-1';
+    const slot = game.stock.slotOf(resistor)!;
+    const all = game.stock.stored(slot);
+    // What the drawn copies and the wall screen show: counted again at each `StockChanged` only.
+    let shown = all;
+    game.events.subscribe('StockChanged', (e) => {
+      if (e.slot === slot.key) shown = game.stock.stored(slot);
+    });
+    const remote = (entityId: string, parts: unknown[]) =>
+      (rooms as unknown as { apply(from: string, event: RoomEvent): void }).apply('peer', {
+        k: 'state',
+        entityId,
+        key: CIRCUIT_KEY,
+        value: JSON.stringify({ parts, wires: [], volts: 0 }),
+      });
+    const plugged = [{ id: resistor, item: slot.item.id, edge: 0, flip: false, setting: 0 }];
+
+    // The Ohm's-law board is still on this player's own shelf: no entity here.
+    const board = 'phys-electricity/ohm-baseboard';
+    expect(game.world.entity(board)).toBeUndefined();
+    remote(board, plugged);
+    expect(game.stock.stored(slot)).toBe(all - 1);
+    expect(shown).toBe(all - 1);
+    remote(board, []);
+    expect(shown).toBe(game.stock.stored(slot));
+
+    remote('phys-electricity/circuit-trainer', plugged);
+    expect(game.stock.stored(slot)).toBe(all - 1);
+    expect(shown).toBe(all - 1);
   });
 });

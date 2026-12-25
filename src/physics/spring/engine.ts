@@ -1,5 +1,5 @@
 import type { EngineInput, SimulationEngine } from '@/core/sim/engine';
-import { dragAccel } from '../common/drag';
+import { DRAG_OMEGA } from '../common/drag';
 import type { Params } from '../types';
 import { propagate, type Oscillator } from './model';
 
@@ -33,7 +33,7 @@ export const staticExtension = (q: SpringInput) => (q.vertical ? (q.m * q.g) / q
 /**
  * Spring–mass oscillator stepped with the exact transition map (no truncation error).
  * For a vertical spring x is measured upward from equilibrium; the extension is
- * Δl = m g / k − x. While the user drags the mass a damped spring constraint applies.
+ * Δl = m g / k − x. While the user drags the mass a damped spring constraint (`dragAccel`) applies.
  */
 export class SpringEngine implements SimulationEngine<Params> {
   readonly id = 'phys.spring';
@@ -68,10 +68,15 @@ export class SpringEngine implements SimulationEngine<Params> {
   step(): void {
     const h = this.dt;
     if (this.drag !== null) {
-      // Hand + spring: semi-implicit Euler (numerical while held).
-      const a = this.accel(this.x, this.v) + dragAccel(this.drag, this.x, this.v);
-      this.v += a * h;
-      this.x += this.v * h;
+      // Hand + spring is one damped oscillator about their balance: exact too, so a light, strongly
+      // damped mass stays stable.
+      const { m, k, b } = this.q;
+      const hand = DRAG_OMEGA * DRAG_OMEGA * m;
+      const held = { m, k: k + hand, b: b + 2 * DRAG_OMEGA * m };
+      const eq = (hand * this.drag) / held.k;
+      const [dx, v] = propagate(held, this.x - eq, this.v, h);
+      this.x = eq + dx;
+      this.v = v;
       // The hand moved the mass: the free motion starts again from here.
       this.t0 = this.time() + h;
       this.steps = 0;

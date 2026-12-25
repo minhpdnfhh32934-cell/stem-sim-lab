@@ -10,13 +10,12 @@ import {
   Sun,
   Undo2,
 } from 'lucide-react';
-import { memo, type ComponentProps } from 'react';
+import { memo } from 'react';
 import { AiStatusPill } from '@/app/ai/AiStatusPill';
 import { useT } from '@/app/i18n';
 import { goHome, useIsHome, useIsLanding, useIsStudio, useIsTeacher } from '@/app/topics';
 import { FileMenu } from '@/app/project/FileMenu';
 import { redo, undo, useUndoStore } from '@/app/project/undo';
-import type { SettingsDialog } from '@/app/settings/SettingsDialog';
 // Its classes are used outside the dialog too (the Basic / Advanced switch, the first run).
 import '@/app/settings/settings.css';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -28,13 +27,6 @@ import { useCommandPalette } from '@/app/command/commands';
 import { useLayoutStore } from './layoutStore';
 import { ProblemInput } from './ProblemInput';
 import { SubjectSwitch } from './SubjectSwitch';
-import { useLoaded, type Loaded } from './useLoaded';
-
-const settings: Loaded<ComponentProps<typeof SettingsDialog>> = { Component: null };
-const loadSettings = () => import('@/app/settings/SettingsDialog').then((m) => m.SettingsDialog);
-const closeSettings = () => {
-  useWorkspaceStore.getState().setSettingsOpen(false);
-};
 
 export const TopBar = memo(function TopBar() {
   const t = useT();
@@ -46,17 +38,8 @@ export const TopBar = memo(function TopBar() {
   const toggle = (panel: 'library' | 'inspector') => {
     setCompactPanel(compactPanel === panel ? null : panel);
   };
-  const settingsOpen = useWorkspaceStore((s) => s.settingsOpen);
   const setSettingsOpen = useWorkspaceStore((s) => s.setSettingsOpen);
   const openSettingsAt = useWorkspaceStore((s) => s.openSettingsAt);
-  // Its code (every settings page) loads the first time it is opened.
-  const settingsLoaded = useLoaded(
-    settings,
-    settingsOpen,
-    loadSettings,
-    t('app.loadFailed'),
-    closeSettings,
-  );
   const canUndo = useUndoStore((s) => s.canUndo);
   const canRedo = useUndoStore((s) => s.canRedo);
 
@@ -187,10 +170,6 @@ export const TopBar = memo(function TopBar() {
           }}
         />
       </div>
-
-      {settingsLoaded && settings.Component && (
-        <settings.Component open={settingsOpen} onClose={closeSettings} />
-      )}
     </header>
   );
 });

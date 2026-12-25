@@ -78,7 +78,8 @@ export class UndoHistory {
   private changed() {
     const now = this.target.read();
     // A lesson that plays moves its own time: only the learner's changes are steps.
-    if (this.applying || clockWrites()) {
+    // Nor is one that lands where undo would go back to: an opening run stopped at its own moment.
+    if (this.applying || clockWrites() || JSON.stringify(now) === JSON.stringify(this.current)) {
       this.current = now;
       return;
     }
@@ -192,6 +193,14 @@ function attach() {
   else if (scene) history = new UndoHistory(physicsTarget);
   else useUndoStore.setState({ canUndo: false, canRedo: false });
 }
+
+/** What is open now is the start: undo must not go back to the lesson before a file was put in it. */
+export function restartUndo(): void {
+  if (!history) return;
+  attachedTo = null;
+  attach();
+}
+
 /** Starts following the open topic. Call once at startup; returns a cleanup function. */
 export function initUndo(): () => void {
   attach();

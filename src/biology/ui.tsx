@@ -14,6 +14,8 @@ export function Range(props: {
   max: number;
   step: number;
   unit?: string;
+  /** A count of whole things (see `NumberField`). */
+  integer?: boolean;
   onChange: (v: number) => void;
 }) {
   const Lz = useLocalized();
@@ -25,6 +27,7 @@ export function Range(props: {
       max={props.max}
       step={props.step}
       unit={props.unit}
+      integer={props.integer}
       onChange={props.onChange}
     />
   );

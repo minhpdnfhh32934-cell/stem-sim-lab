@@ -26,3 +26,18 @@ export function parseField(text: string): number {
   const v = Number(n);
   return Number.isFinite(v) ? v : Number.NaN;
 }
+
+/**
+ * A typed count of whole things (individuals, bases, generations): "1.200" in Vietnamese and
+ * "1,200" in English are 1200, as the app itself writes them, and so is "1 200" in both, as books
+ * write it (any space character: copied text often holds a no-break or narrow one). Anything else is
+ * read as `parseField` reads it, so "7,2" is still 7.2 (the field then rounds it) and "0.125" is
+ * never 125.
+ */
+export function parseCount(locale: 'vi' | 'en', text: string): number {
+  const grouped = locale === 'vi' ? /^[1-9]\d{0,2}(\.\d{3})+$/ : /^[1-9]\d{0,2}(,\d{3})+$/;
+  const t = text.trim();
+  return grouped.test(t) || /^[1-9]\d{0,2}(\p{Zs}\d{3})+$/u.test(t)
+    ? Number(t.replace(/\D/g, ''))
+    : parseField(t);
+}

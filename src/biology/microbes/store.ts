@@ -35,9 +35,13 @@ export const useGrowth = create<GrowthState>()(() => ({
   course: null,
 }));
 
-/** The learner's own change: the picture shows the end of the culture (and the start of the phase). */
+/**
+ * The learner's own change: the picture shows the end of the culture, and the start of a phase just
+ * picked. Any other change leaves the course alone: the clock then still knows the passing phase of
+ * an opening run for its own, and brings back the learner's.
+ */
 export const setGrowth = (patch: Partial<Omit<GrowthState, 'at' | 'course'>>): void => {
-  useGrowth.setState({ ...patch, at: null, course: null });
+  useGrowth.setState({ ...patch, at: null, ...(patch.phase !== undefined && { course: null }) });
 };
 
 const inRange = (v: unknown, [lo, hi]: readonly [number, number, number]) =>

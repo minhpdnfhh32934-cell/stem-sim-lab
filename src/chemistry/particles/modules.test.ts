@@ -30,4 +30,11 @@ describe('chemical equilibrium module state', () => {
     restore({ kinetics: { eaf: 80e3, kf0: 'fast', ear: Number.NaN } });
     expect(useEqStore.getState().kinetics).toEqual({ ...DEFAULT, eaf: 80e3 });
   });
+
+  it('a hand-edited temperature or concentration stays one the lesson can show', () => {
+    restore({ T: 0, initial: { A: -1, B: 'x', C: 2, Z: 5 } });
+    expect(useEqStore.getState().T).toBe(200);
+    expect(useEqStore.getState().initial).toEqual({ A: 0, B: 1, C: 2 });
+    resetEq({ T: 298.15 });
+  });
 });

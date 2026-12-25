@@ -10,17 +10,21 @@ import {
 } from '../../multiplayer/protocol';
 import type { SaveSlot } from '../../persistence/saveSlots';
 import type { LanRoom, LanRooms } from '../net/LanRooms';
-import { EMBEDDED } from '../net/simlabHost';
+import { EMBEDDED, checkLine } from '../net/simlabHost';
+import { crisisText } from './ChatView';
 import { el } from './dom';
 import { radarArt } from './playArt';
 import { playedAgo, playedWhen, stageHead } from './PlayPages';
 
 const NAME_KEY = 'simlab.multiplayer.name';
 
-/** Where Play goes: a room open now (by ID), a room played before, a new room, or an ID typed. */
+/**
+ * Where Play goes: a room open now (by ID), a room played before (under a new `name`, if it needs
+ * one to open again), a new room, or an ID typed.
+ */
 export type RoomTarget =
   | { readonly kind: 'open'; readonly id: string; readonly name: string }
-  | { readonly kind: 'saved'; readonly slot: SaveSlot }
+  | { readonly kind: 'saved'; readonly slot: SaveSlot; readonly name?: string }
   | { readonly kind: 'create'; readonly name: string }
   | { readonly kind: 'id'; readonly id: string };
 
@@ -56,6 +60,9 @@ export class MultiplayerPage {
   private readonly list = el('ul', 'multiplayer-list mp-rooms');
   private readonly saved = el('ul', 'multiplayer-list mp-saved');
   private readonly selected = el('div', 'multiplayer-selected');
+  /** The new name of a played room whose own the others may not see (kept through redraws). */
+  private readonly rename = el('input', 'multiplayer-input');
+  private readonly renameField: HTMLElement;
   private readonly stopListening: () => void;
   /** The room chosen in a list (shown with Play). */
   private choice: RoomTarget | null = null;
@@ -95,7 +102,9 @@ export class MultiplayerPage {
       return h;
     };
     this.name.value = storedName() ?? '';
-    this.name.addEventListener('change', () => keepName(this.name.value));
+    this.name.addEventListener('change', () => {
+      if (checkLine(this.name.value) === 'ok') keepName(this.name.value);
+    });
     this.name.addEventListener('input', () => this.paintAvatar());
     this.roomId.placeholder = 'ABC234';
     show(this.create, () => t.ui('room.create', 'Create room'));
@@ -107,11 +116,14 @@ export class MultiplayerPage {
     for (const [input, go] of [
       [this.roomName, () => this.onCreate()],
       [this.roomId, () => this.onJoinId()],
+      [this.rename, () => this.choice && this.play(this.choice)],
     ] as const) {
       input.addEventListener('keydown', (event) => {
         if (event.key === 'Enter') go();
       });
     }
+
+    this.renameField = field(this.rename, () => t.ui('room.roomName', 'Room name'), ROOM_NAME_MAX);
 
     // Who the others will see.
     const identity = el('div', 'mp-identity');
@@ -212,7 +224,14 @@ export class MultiplayerPage {
     const t = this.game.texts;
     const { peers } = this.game;
     const usable = this.rooms.available && !this.rooms.lost && !this.busy;
-    for (const control of [this.name, this.roomName, this.roomId, this.create, this.joinById]) {
+    for (const control of [
+      this.name,
+      this.roomName,
+      this.roomId,
+      this.rename,
+      this.create,
+      this.joinById,
+    ]) {
       control.disabled = !usable;
     }
     this.refresh.disabled = !usable;
@@ -425,13 +444,17 @@ export class MultiplayerPage {
   /** The chosen room, large, with Play. */
   private renderChoice(usable: boolean): void {
     const t = this.game.texts;
+    const typing = document.activeElement === this.rename; // redrawn as the network is heard
     this.selected.replaceChildren();
     const choice = this.choice;
     // A room no longer open is no longer chosen.
     if (choice?.kind === 'open' && !this.rooms.rooms.some((r) => r.id === choice.id)) {
       this.choice = null;
     }
-    if (choice?.kind === 'saved' && !this.game.slots.get(choice.slot.id)) this.choice = null;
+    if (choice?.kind === 'saved') {
+      const slot = this.game.slots.get(choice.slot.id); // its name and ID as they are now
+      this.choice = slot ? { kind: 'saved', slot } : null;
+    }
     this.selected.classList.toggle('empty', !this.choice);
     if (!this.choice) {
       const art = el('div', 'multiplayer-selected-art');
@@ -450,9 +473,15 @@ export class MultiplayerPage {
           ? this.openFor(target.slot)
           : undefined;
     const name = target.kind === 'saved' ? (target.slot.room?.name ?? '') : (open?.name ?? '');
+    const unfit = target.kind === 'saved' && !open && checkLine(name) !== 'ok';
     const info = open
       ? this.rowInfo(open)
-      : t.ui('room.notOpen', 'Not open now: Play opens it again under this name.');
+      : unfit
+        ? t.ui(
+            'room.renameHint',
+            'Give this room a new name and it opens again. What you did in it is kept.',
+          )
+        : t.ui('room.notOpen', 'Not open now: Play opens it again under this name.');
     const play = el('button', 'menu-button primary multiplayer-play', t.ui('room.play', 'Play'));
     play.disabled = !usable || (open !== undefined && open.players >= open.max);
     play.addEventListener('click', () => this.play(target));
@@ -484,8 +513,10 @@ export class MultiplayerPage {
             ),
           ]
         : []),
+      ...(unfit ? [this.renameField] : []),
       play,
     );
+    if (unfit && typing) this.rename.focus();
   }
 
   /** A played room's open room now: by its last ID, else by its name. */
@@ -499,14 +530,29 @@ export class MultiplayerPage {
 
   private choose(target: RoomTarget): void {
     this.choice = target;
+    this.rename.value = '';
     this.confirming = null;
     this.render();
     this.selected.querySelector<HTMLButtonElement>('.multiplayer-play')?.focus();
   }
 
   private play(target: RoomTarget): void {
-    const player = this.player();
-    if (player) this.onPlay(target, player);
+    const room = this.named(target);
+    const player = room && this.player();
+    if (player) this.onPlay(room, player);
+  }
+
+  /**
+   * A played room opened again goes out under its name: one the others may not see (kept from
+   * before names were checked) is replaced by the one typed, or null with the reason.
+   */
+  private named(target: RoomTarget): RoomTarget | null {
+    if (target.kind !== 'saved' || this.openFor(target.slot)) return target;
+    const own = target.slot.room?.name ?? '';
+    if (checkLine(own) === 'ok') return target;
+    const typed = RoomNameSchema.safeParse(this.rename.value);
+    if (!this.nameAllowed(typed.success ? typed.data : own) || !typed.success) return null;
+    return { ...target, name: typed.data };
   }
 
   private onCreate(): void {
@@ -515,7 +561,27 @@ export class MultiplayerPage {
       this.say(this.game.texts.ui('room.needRoomName', 'Give the room a name.'));
       return;
     }
+    if (!this.nameAllowed(room.data)) return;
     this.play({ kind: 'create', name: room.data });
+  }
+
+  /**
+   * Whether the others may see a name the learner typed (the same check as a chat line: names go
+   * to the whole network); else the page says why not.
+   */
+  private nameAllowed(name: string): boolean {
+    const checked = checkLine(name);
+    if (checked === 'ok') return true;
+    const t = this.game.texts;
+    this.say(
+      checked === 'crisis'
+        ? crisisText(t)
+        : t.ui(
+            'room.nameBlocked',
+            'Choose another name: no personal details (phone, address…) or unsuitable words, everyone on the network sees it.',
+          ),
+    );
+    return false;
   }
 
   private onJoinId(): void {
@@ -537,6 +603,7 @@ export class MultiplayerPage {
       this.say(this.game.texts.ui('room.needName', 'Type your name (up to 20 letters).'));
       return null;
     }
+    if (!this.nameAllowed(name.data)) return null;
     keepName(this.name.value);
     return { name: name.data, character };
   }

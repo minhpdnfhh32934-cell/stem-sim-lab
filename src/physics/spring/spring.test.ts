@@ -3,6 +3,7 @@ import { dopri5 } from '@/core/ode/dopri5';
 import { EngineRunner } from '@/core/sim/runner';
 import { SP, SpringEngine, springInput, staticExtension } from './engine';
 import { amplitudePhase, omega0, period, propagate, regime, type Oscillator } from './model';
+import { DRAG_OMEGA } from '../common/drag';
 import { drawn } from '../field/testing';
 import { CHECK_TOL, checkMisses, sliderSweep } from '../testing';
 import {
@@ -12,6 +13,7 @@ import {
   numericPeriod,
   periodUncheckable,
   phaseCircle,
+  shortestLength,
   springPendulum,
 } from './scenes';
 
@@ -155,6 +157,104 @@ describe('spring engine and scenes', () => {
       expect(sol.answers.length).toBeGreaterThan(2);
       for (const a of sol.answers)
         if (a.check !== undefined) expect(a.check).toBeCloseTo(a.value, 8);
+    }
+  });
+});
+
+describe('holding the mass', () => {
+  const held = (p: Record<string, number>, x: number, seconds: number) => {
+    const e = new SpringEngine();
+    e.reset({ ...springPendulum.defaults, ...p });
+    e.input({ kind: 'dragStart', body: 0, x: 0.05, y: 0 });
+    e.input({ kind: 'dragMove', body: 0, x, y: 0 });
+    for (let i = 0; i < seconds * 240; i++) e.step();
+    const s = new Float64Array(5);
+    e.readState(s);
+    return s;
+  };
+
+  it('a light, strongly damped mass rests where hand and spring balance, never blows up', () => {
+    const W2 = DRAG_OMEGA * DRAG_OMEGA;
+    for (const p of [
+      { m: 0.01, k: 100, b: 20 },
+      { m: 0.01, k: 100, b: 10 },
+      { m: 0.01, k: 1000, b: 3 },
+      { m: 0.02, k: 100, b: 20 },
+      { m: 0.25, k: 100, b: 0 },
+    ]) {
+      const s = held(p, 0.1, 20);
+      expect(s[SP.x], JSON.stringify(p)).toBeCloseTo((W2 * p.m * 0.1) / (p.k + W2 * p.m), 6);
+      expect(s[SP.v], JSON.stringify(p)).toBeCloseTo(0, 6);
+    }
+  });
+});
+
+describe('a spring pressed past its coils', () => {
+  it('the card is approximate and the solution says so; the defaults stay exact', () => {
+    for (const [scene, p] of [
+      [springPendulum, { m: 1, k: 100, v0: 5 }],
+      [hookeSpring, { x0: -0.3 }],
+      // Strong damping, still past the wall on the first swing.
+      [springPendulum, { m: 5, k: 10, v0: -5, b: 5 }],
+    ] as const) {
+      const params = { ...scene.defaults, ...p };
+      const card = scene.scienceCard(params);
+      expect(card.confidence).toBe('approx');
+      expect(card.confidenceNote?.vi).toContain('nén sát vòng');
+      expect(card.confidenceNote?.en).toContain('coils');
+      expect(
+        scene
+          .solve(params, 'vi')
+          .notes?.map((n) => n.vi)
+          .join(),
+      ).toContain('nén sát vòng');
+    }
+    for (const scene of [springPendulum, hookeSpring]) {
+      expect(scene.scienceCard(scene.defaults).confidence).toBe('exact');
+      expect(scene.scienceCard(scene.defaults).confidenceNote?.vi).not.toContain('nén sát vòng');
+      expect(scene.solve(scene.defaults, 'vi').notes ?? []).toEqual([]);
+    }
+  });
+
+  it('the note names the natural length it rests on: a problem may not give it', () => {
+    for (const [scene, p, cm] of [
+      // "vật nặng 1 kg, lò xo 100 N/m, truyền vận tốc 4 m/s": l₀ is SimLab's own 30 cm.
+      [springPendulum, { m: 1, k: 100, x0: 0, v0: 4 }, 30],
+      [hookeSpring, { x0: -0.3 }, 20],
+    ] as const) {
+      const params = { ...scene.defaults, ...p };
+      const said = [
+        scene.scienceCard(params).confidenceNote,
+        ...(scene.solve(params, 'vi').notes ?? []),
+      ];
+      expect(said).toHaveLength(2);
+      for (const n of said) {
+        expect(n?.vi).toContain(`chiều dài tự nhiên l₀ = ${String(cm)} cm`);
+        expect(n?.en).toContain(`natural length l₀ = ${String(cm)} cm`);
+      }
+    }
+  });
+
+  it('the shortest length is that of the engine', () => {
+    for (const p of [
+      { vertical: 0, m: 1, k: 100, v0: 5, b: 0 },
+      { vertical: 1, m: 1, k: 100, v0: 5, b: 0 },
+      { vertical: 1, m: 0.5, k: 60, x0: -0.2, b: 1 },
+      { vertical: 0, m: 5, k: 1, x0: 0.3, v0: 5, b: 4 },
+      { vertical: 0, m: 0.25, k: 100, x0: 0.1, v0: 0, b: 20 },
+    ]) {
+      const params = { ...springPendulum.defaults, ...p };
+      const q = springInput(params);
+      const e = new SpringEngine();
+      e.reset(params);
+      const s = new Float64Array(5);
+      let least = Infinity;
+      for (let i = 0; i < 240 * 40; i++) {
+        e.readState(s);
+        least = Math.min(least, q.l0 + (s[SP.ext] ?? 0));
+        e.step();
+      }
+      expect(Math.abs(shortestLength(q) - least), JSON.stringify(p)).toBeLessThan(1e-3);
     }
   });
 });
