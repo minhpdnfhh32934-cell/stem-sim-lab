@@ -148,7 +148,7 @@ import {
   shadeRoomsOf,
   withoutRoomShade,
 } from './roomShade';
-import { StationLight } from './roomMood';
+import { Eyes, StationLight } from './roomMood';
 import { baseboards, tileImage, tiles } from './roomShell';
 import { WaterStreams } from './water';
 
@@ -543,7 +543,8 @@ export class WorldRenderer implements GameSystem {
   private readonly ambients = AMBIENTS.map((make) => make());
   /** What is seen through the rooms' windows (their dressing's `outside-sky`). */
   private readonly skyGlass = new SkyGlass(prefersReducedMotion());
-  /** The light over the station in use. */
+  /** The exposure where the player stands, and the light over the station in use. */
+  private readonly eyes = new Eyes(prefersReducedMotion());
   private readonly stationLight = new StationLight(prefersReducedMotion());
   private readonly ambientTools: AmbientTools = {
     palette: this.palette,
@@ -1225,6 +1226,10 @@ export class WorldRenderer implements GameSystem {
     this.darkroomGlow.update(dt, this.roomVisible);
     this.life.update(dt);
     this.stationLight.update(dt, this.life);
+    device.toneMappingExposure = this.eyes.update(
+      dt,
+      this.game.world.roomAt(feet[0], feet[2])?.dark === true,
+    );
     for (const ambient of this.ambients) ambient.update(dt, this.life, this.roomVisible);
     const carry = p.carry;
     for (const view of this.dynamicViews) {
@@ -1311,6 +1316,7 @@ export class WorldRenderer implements GameSystem {
     // Phase N8a: the inspect window's piece or the completed model, in its rectangle, over it all.
     if (this.studio.active) {
       withoutRoomShade(() => {
+        device.toneMappingExposure = EXPOSURE; // it stands in no room, dark or lit
         this.studio.render(device, this.host.clientWidth, this.host.clientHeight);
       });
     }
