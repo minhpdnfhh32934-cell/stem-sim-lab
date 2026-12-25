@@ -125,7 +125,7 @@ export class ThreeHost {
   private compiling: CompileAttempt | null = null;
   private compileTimer: ReturnType<typeof setTimeout> | null = null;
   private sceneVersion = 0;
-  private readonly guard = new PostFxGuard();
+  private guard = new PostFxGuard();
   private readonly fov: number;
   private insets: Insets = NO_INSETS;
   private raf = 0;
@@ -146,6 +146,8 @@ export class ThreeHost {
   private disposeScene: (() => void) | null = null;
   /** The scene set last has been drawn. */
   private drawn = false;
+  /** Frees a scene that was never drawn, once the scene after it holds the programs they share. */
+  private neverDrawn: (() => void) | null = null;
   /** Frees the scene before it, whose picture is still shown. */
   private replaced: (() => void) | null = null;
   private hideTimer: ReturnType<typeof setTimeout> | undefined;
@@ -255,6 +257,9 @@ export class ThreeHost {
   private preparePostFx(scene: THREE.Scene): void {
     const fx = this.postfx;
     if (!fx) return;
+    // The time between the pictures of two scenes is mostly the building of the second, not the
+    // card's: a slider would turn the effects off for good.
+    this.guard = new PostFxGuard();
     fx.setScene(scene);
     fx.setTheme(currentTheme());
     const box = new THREE.Box3();
@@ -301,7 +306,8 @@ export class ThreeHost {
    * then the last picture, its labels and its compiled programs stay, so a slider that builds the
    * lesson's scene anew at every step does not blank the view (#481) — for `OLD_PICTURE_MS` at most:
    * an old picture must not stand next to new numbers while programs compile or a place loads.
-   * `null`: the next scene is on its way, or there is none.
+   * `null`: the next scene is on its way, or there is none. A scene never drawn is freed as soon as
+   * the next one is set.
    */
   setScene(scene: THREE.Scene | null, dispose?: () => void): void {
     if (this.disposed) {
@@ -312,7 +318,7 @@ export class ThreeHost {
     if (this.drawn) {
       this.replaced = this.disposeScene;
       this.hideTimer = setTimeout(this.hide, OLD_PICTURE_MS);
-    } else this.disposeScene?.();
+    } else if (this.disposeScene) this.neverDrawn = this.disposeScene;
     this.disposeScene = dispose ?? null;
     this.drawn = false;
     if (this.frames === 0) this.hide();
@@ -322,6 +328,11 @@ export class ThreeHost {
       assignLayers(scene);
       this.stage.apply(scene, this.renderer, this.quality.envIntensity);
       this.preparePostFx(scene);
+      if (this.neverDrawn) {
+        this.askForPrograms();
+        this.neverDrawn();
+        this.neverDrawn = null;
+      }
     }
     this.request();
   }
@@ -329,6 +340,8 @@ export class ThreeHost {
   /** Nothing of an earlier scene is shown any more, the names drawn over it included. */
   private readonly hide = (): void => {
     this.show(false);
+    // A scene that took longer to build than the old picture stays has not asked for any yet.
+    if (this.replaced) this.askForPrograms();
     this.freeReplaced();
   };
 
@@ -340,6 +353,16 @@ export class ThreeHost {
     // The empty stage says that a picture is coming (ui.css).
     if (on) delete this.el.dataset.waiting;
     else this.el.dataset.waiting = this.waiting();
+  }
+
+  /**
+   * Before a scene is freed: three.js deletes a program with the last scene that uses it, so the
+   * scene set last asks for its own first, or a slider links them again at every step (#481).
+   */
+  private askForPrograms(): void {
+    if (!this.scene || !this.env || this.contextLost) return;
+    this.light(this.scene);
+    void this.compile(this.scene, this.postfx).catch(() => undefined);
   }
 
   private freeReplaced(): void {
@@ -509,6 +532,8 @@ export class ThreeHost {
     this.raf = 0;
     for (const c of this.cleanups.splice(0)) c();
     this.freeReplaced();
+    this.neverDrawn?.();
+    this.neverDrawn = null;
     this.disposeScene?.();
     this.disposeScene = null;
     this.controls.dispose();
@@ -539,9 +564,7 @@ export class ThreeHost {
     const scene = this.scene;
     let fx = this.postfx;
     if (scene) {
-      // A place lights its scene with its own photo's light (`enterPlace`), else the studio.
-      scene.environment =
-        (scene.userData.environment as THREE.Texture | undefined) ?? this.env.texture;
+      this.light(scene);
       if (!this.preparePrograms(scene, fx)) {
         // The chain came after this scene's first picture: drawn without it until it can be used.
         if (!this.drawn) return;
@@ -585,7 +608,11 @@ export class ThreeHost {
     this.opts().onFrame?.(this);
   };
 
-  /** Holds the first draw until the scene and, when present, its post-processing programs compile. */
+  /**
+   * Holds the first draw until the scene and, when present, its post-processing programs compile.
+   * A scene that needs no new program is drawn in this beat: a slider builds one at every step,
+   * and one that waited for the next beat was replaced before it was ever drawn.
+   */
   private preparePrograms(scene: THREE.Scene, fx: PostFx | null): boolean {
     if (this.compiled.get(scene) === fx || (!fx && !this.renderer.compileAsync)) return true;
     if (
@@ -606,14 +633,31 @@ export class ThreeHost {
       this.request();
     };
     this.compileTimer = setTimeout(finish, PROGRAM_COMPILE_TIMEOUT_MS);
-    let compilation: Promise<unknown> | undefined;
+    const programs = () => (this.renderer.info.programs ?? []) as { isReady(): boolean }[];
+    const known = programs().length;
+    void this.compile(scene, fx).then(finish, finish);
+    // The chain asks for all of its programs at once too (`PostFx.compileAsync`).
+    if (!known || programs().length > known || !programs().every((p) => p.isReady())) return false;
+    this.cancelCompilation();
+    this.compiled.set(scene, fx);
+    return true;
+  }
+
+  /** Asks for every program of the scene before it returns; they are linked when it resolves. */
+  private compile(scene: THREE.Scene, fx: PostFx | null): Promise<unknown> {
     try {
-      compilation = fx ? fx.compileAsync() : this.renderer.compileAsync?.(scene, this.camera);
+      const asked = fx ? fx.compileAsync() : this.renderer.compileAsync?.(scene, this.camera);
+      return Promise.resolve(asked);
     } catch {
       // Compiled at the first draw instead.
+      return Promise.resolve();
     }
-    void Promise.resolve(compilation).then(finish, finish);
-    return false;
+  }
+
+  /** A place lights its scene with its own photo's light (`enterPlace`), else the studio. */
+  private light(scene: THREE.Scene): void {
+    scene.environment =
+      (scene.userData.environment as THREE.Texture | undefined) ?? this.env?.texture ?? null;
   }
 
   private isCurrentCompilation(attempt: CompileAttempt): boolean {

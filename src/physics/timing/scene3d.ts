@@ -190,7 +190,7 @@ export function buildRulerScene(
     /** The time the ruler takes to fall to a mark, beside that mark. */
     times: { cm: number; text: string }[];
     /** Optional injection for tests; `null` deliberately keeps the existing hands. */
-    peopleLoader?: (() => Promise<RulerPeopleAssets>) | null;
+    peopleLoader?: (() => RulerPeopleAssets | Promise<RulerPeopleAssets>) | null;
     /** The load is over: the people are drawn, or (false) the hands are. */
     onPeopleDrawn?: (drawn: boolean) => void;
   },
@@ -307,8 +307,11 @@ export function buildRulerScene(
     lower.mesh.visible = false;
     let alive = true;
     let attached: THREE.Group[] = [];
+    let giveBack: (() => void) | undefined;
     const release = () => {
-      for (const person of attached) disposeGroup(person);
+      if (giveBack) giveBack();
+      else for (const person of attached) disposeGroup(person);
+      giveBack = undefined;
       attached = [];
     };
     kit.keep({
@@ -317,56 +320,60 @@ export function buildRulerScene(
         release();
       },
     });
-    peopleReady = loadPeople()
-      .then((assets) => {
-        attached = [assets.dropper.model, assets.catcher.model];
-        if (!alive) {
-          release();
-          return false;
-        }
-        people = {
-          dropper: placeRulerPerson(assets.dropper, 'dropper', [0, CATCH + length, 0], kit.scene),
-          catcher: placeRulerPerson(assets.catcher, 'catcher', [0, CATCH, 0], kit.scene),
-        };
-        // They may arrive while the ruler falls, or after it was caught.
-        grips = -1;
-        place();
-        const upperBodies: Vec3[] = [];
-        for (const person of attached) {
-          const body = new THREE.Box3().setFromObject(person);
-          const hipY = body.min.y + body.getSize(new THREE.Vector3()).y / 2;
-          for (const x of [body.min.x, body.max.x])
-            for (const y of [hipY, body.max.y])
-              for (const z of [body.min.z, body.max.z]) upperBodies.push([x, y, z]);
-        }
-        // Keep the hand fallback's bounds unchanged; the close people frame uses a waist-up
-        // outline plus the complete ruler travel and its two fixed hand-contact points.
-        const contacts: Vec3[] = [
-          [0, CATCH, 0],
-          [0, CATCH + length, 0],
-        ];
-        const fullOutline = [...points, ...upperBodies, ...contacts];
-        const framing = new THREE.Box3().setFromPoints(
-          fullOutline.map((point) => new THREE.Vector3(...point)),
-        );
-        const center = framing.getCenter(new THREE.Vector3());
-        peopleBounds.center = center.toArray();
-        peopleBounds.radius = framing.getSize(new THREE.Vector3()).length() / 2;
-        peopleBounds.points = fullOutline;
-        now.people = true;
-        o.onPeopleDrawn?.(true);
-        return true;
-      })
-      .catch(() => {
-        people = null;
+    const show = (assets: RulerPeopleAssets): boolean => {
+      attached = [assets.dropper.model, assets.catcher.model];
+      giveBack = assets.giveBack;
+      if (!alive) {
         release();
-        if (alive) {
-          upper.mesh.visible = true;
-          lower.mesh.visible = true;
-          o.onPeopleDrawn?.(false);
-        }
         return false;
-      });
+      }
+      people = {
+        dropper: placeRulerPerson(assets.dropper, 'dropper', [0, CATCH + length, 0], kit.scene),
+        catcher: placeRulerPerson(assets.catcher, 'catcher', [0, CATCH, 0], kit.scene),
+      };
+      // They may arrive while the ruler falls, or after it was caught.
+      grips = -1;
+      place();
+      const upperBodies: Vec3[] = [];
+      for (const person of attached) {
+        const body = new THREE.Box3().setFromObject(person);
+        const hipY = body.min.y + body.getSize(new THREE.Vector3()).y / 2;
+        for (const x of [body.min.x, body.max.x])
+          for (const y of [hipY, body.max.y])
+            for (const z of [body.min.z, body.max.z]) upperBodies.push([x, y, z]);
+      }
+      // Keep the hand fallback's bounds unchanged; the close people frame uses a waist-up
+      // outline plus the complete ruler travel and its two fixed hand-contact points.
+      const contacts: Vec3[] = [
+        [0, CATCH, 0],
+        [0, CATCH + length, 0],
+      ];
+      const fullOutline = [...points, ...upperBodies, ...contacts];
+      const framing = new THREE.Box3().setFromPoints(
+        fullOutline.map((point) => new THREE.Vector3(...point)),
+      );
+      const center = framing.getCenter(new THREE.Vector3());
+      peopleBounds.center = center.toArray();
+      peopleBounds.radius = framing.getSize(new THREE.Vector3()).length() / 2;
+      peopleBounds.points = fullOutline;
+      now.people = true;
+      o.onPeopleDrawn?.(true);
+      return true;
+    };
+    peopleReady = new Promise<boolean>((done) => {
+      const people3d = loadPeople();
+      // Loaded for the slider's last step: they are in the first picture of this one.
+      done(people3d instanceof Promise ? people3d.then(show) : show(people3d));
+    }).catch(() => {
+      people = null;
+      release();
+      if (alive) {
+        upper.mesh.visible = true;
+        lower.mesh.visible = true;
+        o.onPeopleDrawn?.(false);
+      }
+      return false;
+    });
   }
 
   return {

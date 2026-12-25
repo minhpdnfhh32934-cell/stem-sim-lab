@@ -10,6 +10,8 @@ export interface RulerPersonAsset {
 export interface RulerPeopleAssets {
   dropper: RulerPersonAsset;
   catcher: RulerPersonAsset;
+  /** Gives back people shared with other scenes; without it they are the scene's to free. */
+  giveBack?: () => void;
 }
 
 interface PersonMetadata {
@@ -231,8 +233,57 @@ export function changeGrip(person: THREE.Object3D, changed: boolean): void {
   });
 }
 
-export async function loadRulerPeople(): Promise<RulerPeopleAssets> {
-  return loadRulerPeopleAssets();
+/** The pair every scene copies: a slider builds the lesson's scene anew at each step. */
+interface SharedPair {
+  loading: Promise<RulerPeopleAssets>;
+  loaded: RulerPeopleAssets | null;
+  users: number;
+}
+let shared: SharedPair | null = null;
+
+/** The two people are here: a scene built now has them from its first picture. */
+export function rulerPeopleLoaded(): boolean {
+  return Boolean(shared?.loaded);
 }
 
-/** Registers successful asynchronous loads with the scene kit, including late results after teardown. */
+function share(pair: SharedPair, { dropper, catcher }: RulerPeopleAssets): RulerPeopleAssets {
+  // The copies have geometry, materials and pictures in common, and a grip of their own.
+  const copy = (person: RulerPersonAsset) => ({ ...person, model: person.model.clone() });
+  return {
+    dropper: copy(dropper),
+    catcher: copy(catcher),
+    giveBack: () => {
+      pair.users--;
+      // A moment later: a scene that was never drawn is freed right before the next one is built.
+      queueMicrotask(() => {
+        if (pair.users > 0 || shared !== pair) return;
+        shared = null;
+        disposeGroup(dropper.model);
+        disposeGroup(catcher.model);
+      });
+    },
+  };
+}
+
+function startLoading(): SharedPair {
+  const pair: SharedPair = { loading: loadRulerPeopleAssets(), loaded: null, users: 0 };
+  pair.loading.then(
+    (assets) => {
+      pair.loaded = assets;
+    },
+    () => {
+      // The next scene tries again.
+      if (shared === pair) shared = null;
+    },
+  );
+  return pair;
+}
+
+/** The people for one scene, at once when they are loaded. The last scene to give them back frees them. */
+export function loadRulerPeople(): RulerPeopleAssets | Promise<RulerPeopleAssets> {
+  const pair = (shared ??= startLoading());
+  pair.users++;
+  return pair.loaded
+    ? share(pair, pair.loaded)
+    : pair.loading.then((assets) => share(pair, assets));
+}

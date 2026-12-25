@@ -1138,7 +1138,7 @@ kbd {
   width: 100%;
   height: 100%;
 }
-/* One tag look for every 3D view (0.7.1 style guide §5): a glass pill, readable text (never
+/* One tag look for every 3D view (0.7.1 style guide §5): a pill, readable text (never
    below 12 px), tabular numbers; the anchor is a small ring in the part's role colour (no black
    dots), the leader a thin muted line. Biology kit labels (src/biology/view3d/kit.ts) use the
    same classes. */
@@ -1149,7 +1149,8 @@ kbd {
   padding: 2px 8px;
   border: 1px solid var(--glass-border);
   border-radius: 6px;
-  background: var(--glass-bg);
+  /* Nearly solid instead of blurred: a scene has up to 17 of them over a moving picture. */
+  background: color-mix(in srgb, var(--bg-panel) 90%, transparent);
   color: var(--text);
   font-size: max(12px, var(--text-sm));
   font-weight: 500;
@@ -1157,7 +1158,6 @@ kbd {
   line-height: 1.35;
   white-space: nowrap;
   box-shadow: var(--shadow-sm);
-  backdrop-filter: var(--glass-blur);
   will-change: transform;
 }
 /* A heading over a group of parts (e.g. the gene pool's jar). */

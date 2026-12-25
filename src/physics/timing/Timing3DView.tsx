@@ -19,6 +19,7 @@ import { EYE, usePlace } from '../view3d/place';
 import { rulerPlaceCaptionParts } from '../view3d/placeCaptions';
 import { fmtReading } from './draw';
 import { fallTime, measure, timerReading } from './model';
+import { rulerPeopleLoaded } from './people';
 import { buildGateScene, buildRulerScene } from './scene3d';
 
 const GATE_CAPTION = L(
@@ -42,7 +43,7 @@ export default function Timing3DView() {
   const tick = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
-  // Each build of the scene loads its people again, also one of the same lesson (another theme).
+  // Each build of the scene has people of its own, also one of the same lesson (another theme).
   const [people, setPeople] = useState({ buildKey: '', drawn: false, changes: 0 });
   const builds = useRef(0);
   const place = usePlace('workshop');
@@ -53,7 +54,9 @@ export default function Timing3DView() {
   const read = () => sim.renderState;
   const gate = scene.id === 'gravityTiming';
   const buildKey = JSON.stringify([scene.id, g, s, d, tau, locale, place !== null]);
-  const peopleDrawn = people.buildKey === buildKey && people.drawn;
+  // A scene about to be built (a slider moves) has them at once when they are loaded: the camera
+  // stays on them.
+  const peopleDrawn = people.buildKey === buildKey ? people.drawn : rulerPeopleLoaded();
   const frame = tick + people.changes;
   const onPeople = (drawn: boolean) => {
     setPeople((last) => ({ buildKey, drawn, changes: last.changes + 1 }));

@@ -1,11 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { dopri5 } from '@/core/ode/dopri5';
+import { challengesFor, optimum } from '@/learn/challenges';
 import { drawn } from '../field/testing';
 import { compareCheck } from '../tolerance';
 import { numericAmplitude, forcedLaw } from './check';
 import { ResonanceEngine, RE } from './engine';
 import { amplitudeAt, forced, resonance, stateAt, steady } from './model';
 import { amplitudeCurve, forcedOscillation } from './scenes';
+
+vi.mock('./check', { spy: true });
 
 const base = forced({}); // m 0.5 kg, k 50 N/m (ω₀ = 10 rad/s), b 0.5 kg/s (γ = 0.5 1/s), F₀ 1 N, Ω 8
 
@@ -38,6 +41,30 @@ describe('forced damped oscillator (#54 item 9)', () => {
     const chk = numericAmplitude({ ...base, x0: 0.05 });
     expect(chk).not.toBeNull();
     expect(Math.abs((chk ?? 0) / steady(base).A - 1)).toBeLessThan(1e-6);
+  });
+
+  it('the check is integrated when it is read, never by the search of the challenge', () => {
+    const integrate = vi.mocked(numericAmplitude);
+    integrate.mockClear();
+    const [challenge] = challengesFor('forcedOscillation');
+    if (!challenge) throw new Error('the resonance challenge is gone');
+    // 804 solutions, of which it reads the closed form only: 7 s of a frozen app before.
+    expect(optimum(forcedOscillation, challenge).value).toBeCloseTo(0.2, 2);
+    expect(integrate).not.toHaveBeenCalled();
+    const A = forcedOscillation.solve({}, 'vi').answers.find((a) => a.id === 'A');
+    expect([A?.check, A?.check]).toEqual([numericAmplitude(base), numericAmplitude(base)]);
+    expect(integrate).toHaveBeenCalledTimes(1 + 2);
+  });
+
+  it('a typed problem too long to integrate has no check, and the closed form all the same', () => {
+    const integrate = vi.mocked(numericAmplitude);
+    integrate.mockClear();
+    const typed = { m: 1, k: 1000, b: 0.04, Omega: 30 };
+    expect(forcedOscillation.validate?.(typed)).toEqual([]);
+    const A = forcedOscillation.solve(typed, 'vi').answers.find((a) => a.id === 'A');
+    expect(A?.value).toBe(steady(forced(typed)).A);
+    expect([A?.check, A?.check]).toEqual([undefined, undefined]);
+    expect(integrate).toHaveBeenCalledTimes(1);
   });
 
   it('the check waits for an overdamped slow mode and for a large free part (#119)', () => {
