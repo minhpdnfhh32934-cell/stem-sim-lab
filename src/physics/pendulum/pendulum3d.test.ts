@@ -172,7 +172,8 @@ describe('pendulum 3D', () => {
   });
 
   it('every length and angle: clear of the bench, the floor and the support, in view, in budget', () => {
-    for (const L of [0.1, 1, 1.01, 2.5, 2.6, 10])
+    // 4 km: from a typed problem, far past the slider.
+    for (const L of [0.1, 1, 1.01, 2.5, 2.6, 10, 4e3])
       for (const [theta0, omega0, g] of [
         [Math.PI / 3, 0, 9.8],
         [Math.PI / 2, 0, 25],

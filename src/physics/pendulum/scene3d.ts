@@ -137,7 +137,8 @@ export function buildPendulumScene(
     const w = towerWidth(pivot);
     // Its bars grow with the length: from where a long pendulum fits, thin ones break into dots.
     const u = Math.max(1, 0.22 * L);
-    const z = back - 0.09 - 0.13 * u;
+    // The front of its nearer bars (0.13 u before the middle, 0.05 u thick) stays behind the bob.
+    const z = back - 0.035 - 0.155 * u;
     const deck = pivot + 0.3 * u;
     addTower(kit, deck, deck / Math.max(3, Math.round(deck / 1.5)), {
       reach: side,
