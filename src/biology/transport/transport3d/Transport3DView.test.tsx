@@ -24,6 +24,7 @@ import {
   WATER_NOTE,
   diffusionCard3d,
   osmosisCard3d,
+  TINT_NOTE,
 } from './components';
 import { diffusionFrameAt, diffusionModel3d } from './diffusion';
 import { osmosisFrameAt, osmosisModel3d } from './osmosis';
@@ -207,6 +208,8 @@ describe('Transport3DView — diffusion', () => {
     });
     expect(counts()).toBe('Ngăn 1: 160 hạt · Ngăn 2: 0 hạt');
     expect(screen.getByText(BLOCKED_NOTE.vi)).toHaveAttribute('role', 'status');
+    // The water's tint stays with the counts, so nothing says it follows C.
+    expect(document.querySelector('.m3d__caption')).not.toHaveTextContent(TINT_NOTE.vi);
   });
 
   it('play from the end goes on (#205 C5); "Chạy lại" plays from t = 0; Basic hides the scale', () => {

@@ -260,7 +260,7 @@ function Transport3DScene({
   const tagText: TagText = {
     count: (n) => Lz(L(`${fmt.int(n)} hạt`, `${fmt.int(n)} particles`)),
     dh: (v) => `Δh = ${fmt.sig(v, 3)} cm`,
-    tick: (v) => `${fmt.sig(v, 4)} cm`,
+    tick: (v) => fmt.sig(v, 4),
   };
   const tagTextRef = useRef(tagText);
   useLayoutEffect(() => {
@@ -565,7 +565,9 @@ function Transport3DScene({
               <>
                 <strong>{Lz(L('Khuếch tán.', 'Diffusion.'))}</strong> {Lz(DIFFUSION_ILLUSTRATION)}{' '}
                 <span className="muted">
-                  {Lz(TINT_NOTE)} {tierName === 'high' && <>{Lz(WATER_DOTS_NOTE)} </>}
+                  {/* Without a pore the tint is the start's, as the notice above says. */}
+                  {!view.model.blocked && <>{Lz(TINT_NOTE)} </>}
+                  {tierName === 'high' && <>{Lz(WATER_DOTS_NOTE)} </>}
                   {Lz(VOLUME_NOTE)} {Lz(SCALE_NOTE)}{' '}
                   {Lz(
                     L(

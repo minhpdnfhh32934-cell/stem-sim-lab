@@ -19,7 +19,12 @@ import { visibleHits } from '@/ui/three/pick';
 import type { TagLayer } from '@/ui/three/tagLayer';
 import { NEUTRAL, SceneKit } from '../../view3d/kit';
 import { ROLES, structureColor } from '../../view3d/palette';
-import { addGlassTank, prismGeometry } from '../../view3d/primitives/glassTank';
+import {
+  addGlassTank,
+  addStandShadow,
+  castMetal,
+  prismGeometry,
+} from '../../view3d/primitives/glassTank';
 import {
   fibrousMembrane,
   liquidSurface,
@@ -67,7 +72,7 @@ export interface TagText {
   count: (n: number) => string;
   /** "Δh = 2,6 cm". */
   dh: (cm: number) => string;
-  /** A ruler tick, "10 cm". */
+  /** A ruler tick, "10" (the ruler's name says cm). */
   tick: (cm: number) => string;
 }
 
@@ -200,14 +205,14 @@ export function buildDiffusionScene(m: DiffusionModel3D, o: SceneOptions): Diffu
   const ink = tok('--text');
   const membraneColor = structureColor(tok, 'membrane');
   const membraneMat = fibrousMembrane(kit, { opacity: 0.66, repeat: [1.6, 0.22] });
-  // Pore rims and linings: the membrane's colour drawn towards the text colour (contrast on both
-  // themes), so each hole reads as a hole.
-  const rimMat = kit.solid(mixLinear(membraneColor, ink, 0.5), { roughness: 0.45 });
-  const liningMat = kit.solid(mixLinear(membraneColor, ink, 0.3), {
+  // Pore rims: the membrane's colour drawn towards the text colour (contrast on both themes); the
+  // linings are dark on both, so each hole reads as a channel through the sheet.
+  const rimMat = kit.solid(mixLinear(membraneColor, ink, 0.6), { roughness: 0.45 });
+  const liningMat = kit.solid(mixLinear(membraneColor, tok('--place-ink'), 0.75), {
     roughness: 0.6,
     side: THREE.DoubleSide,
   });
-  const cast = kit.solid(tok('--place-ink'), { roughness: 0.5, metalness: 0.3 });
+  const cast = castMetal(kit);
   const steel = kit.solid(tok('--place-steel'), { roughness: 0.32, metalness: 0.7 });
   // The frame a shade darker than the tray, to stand out on the pale stage.
   const frameMat = kit.solid(mixLinear(tok('--place-steel'), tok('--place-ink'), 0.4), {
@@ -373,7 +378,12 @@ export function buildDiffusionScene(m: DiffusionModel3D, o: SceneOptions): Diffu
     cast,
   );
   for (const mesh of [tray, holder]) mesh.raycast = () => undefined;
-  kit.shadow(footY - 0.11, glassHx + 2.2, glassHz + 2.2, 0.34).position.x = cx;
+  addStandShadow(
+    kit,
+    { hx: glassHx + TANK.margin, hz: glassHz + TANK.margin, r: TANK.corner + TANK.margin },
+    footY - 0.11,
+    2.4,
+  ).position.x = cx;
 
   // ── Membrane sheet with round channels (pores: holes with rims and a lining) ────────
   const membrane = kit.mesh(kit.geometry(membraneGeometry(plan, kit.seg)), membraneMat);
@@ -541,6 +551,13 @@ export function buildDiffusionScene(m: DiffusionModel3D, o: SceneOptions): Diffu
 
   // ── Picking: particles and pores first, then the membrane, then a compartment ───────
   const pickables: THREE.Object3D[] = [particles, linings, rims, membrane, comp1, comp2];
+  /** The pore whose open middle the ray goes through (it hits nothing there), or −1. */
+  function openPore(ray: THREE.Ray): number {
+    const far = (lay.xm - ray.origin.x) / ray.direction.x;
+    if (!(far > 0)) return -1;
+    ray.at(far, pos);
+    return lay.pores.findIndex((p) => Math.hypot(pos.y - p.y, pos.z - p.z) < BOX.poreR);
+  }
   function pick(ray: THREE.Raycaster): TransportSelection | null {
     // Parts placed since the last frame are where they are now.
     scene.updateMatrixWorld();
@@ -555,6 +572,8 @@ export function buildDiffusionScene(m: DiffusionModel3D, o: SceneOptions): Diffu
       const k = inner.object === rims ? Math.floor(id / 2) : id;
       return k < nPores ? { kind: 'pore', index: k } : null;
     }
+    const open = openPore(ray.ray);
+    if (open >= 0) return { kind: 'pore', index: open };
     if (hits.some((h) => h.object === membrane)) return { kind: 'membrane' };
     const box = hits.find((h) => h.object === comp1 || h.object === comp2);
     if (box) return { kind: 'compartment', side: box.object === comp1 ? 1 : 2 };
@@ -599,9 +618,13 @@ export function buildDiffusionScene(m: DiffusionModel3D, o: SceneOptions): Diffu
   function labelAnchors(): LabelAnchor[] {
     const out: LabelAnchor[] = [
       { id: 'compartment1', point: [lay.x0 + lay.w1 * 0.25, BOX.hy, BOX.hz] },
-      // Half-way down its front: the top edge sat on the pore's leader (UI-49).
-      { id: 'compartment2', point: [lay.x1 - lay.w2 * 0.25, 0, BOX.hz] },
-      { id: 'membrane', point: [lay.xm, -BOX.hy * 0.8, BOX.hz] },
+      // Half-way down its front: the top edge sat on the pore's leader (UI-49). In front of a
+      // narrow side stands the membrane, seen from the right: then on its outer wall.
+      {
+        id: 'compartment2',
+        point: lay.w2 < 4 ? [lay.x1, -BOX.hy * 0.5, 0] : [lay.x1 - lay.w2 * 0.25, 0, BOX.hz],
+      },
+      { id: nPores > 0 ? 'membrane' : 'sealed', point: [lay.xm, -BOX.hy * 0.8, BOX.hz] },
     ];
     const p = lay.pores[0];
     if (p) out.push({ id: 'pore', point: [lay.xm + BOX.mh, p.y - BOX.poreR, p.z] });

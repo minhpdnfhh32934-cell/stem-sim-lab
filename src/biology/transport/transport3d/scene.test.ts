@@ -149,6 +149,13 @@ describe('3D diffusion scene', () => {
       index: 1,
     });
     expect(sc.pick(frontRay(lay.xm, 0))).toEqual({ kind: 'membrane' });
+    // Through a pore's open middle, where the ray meets nothing of it.
+    const open = lay.pores[0];
+    const from = new THREE.Vector3(lay.xm + 9, (open?.y ?? 0) + 0.05, open?.z ?? 0);
+    expect(sc.pick(new THREE.Raycaster(from, new THREE.Vector3(-1, 0, 0), 0, 9 + BOX.mh))).toEqual({
+      kind: 'pore',
+      index: 0,
+    });
     sc.dispose();
     // Without solute the compartments are clear to pick.
     const empty = diffusionModel3d(inputs({ c1: 0, c2: 0, v1: 1, v2: 3 }));

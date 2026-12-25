@@ -7,7 +7,7 @@
  * illustration), clipped where that rim meets the wall — on one vertical scale with a cm ruler (a
  * plate with engraved marks, in the plane of the tube's axis; numbers drawn by the page), the Δh
  * bracket, the starting level, the solute sample (the particle recipe's cube) spread over the
- * solution column and illustrative water molecules crossing the membrane (`osmosis.ts`).
+ * solution, up to the membrane, and illustrative water molecules crossing the membrane (`osmosis.ts`).
  * `setFrame`/`setPhase` allocate nothing; one SceneKit owns every geometry and material.
  */
 import * as THREE from 'three';
@@ -19,7 +19,7 @@ import { visibleHits } from '@/ui/three/pick';
 import type { TagLayer } from '@/ui/three/tagLayer';
 import { NEUTRAL, SceneKit } from '../../view3d/kit';
 import { ROLES, structureColor } from '../../view3d/palette';
-import { prismGeometry } from '../../view3d/primitives/glassTank';
+import { addStandShadow, castMetal, prismGeometry } from '../../view3d/primitives/glassTank';
 import {
   fibrousMembrane,
   glassMeshes,
@@ -81,7 +81,7 @@ export const MENISCUS = 0.07;
 /** The stand: the tube's clearance over the tray, the tray, the base block, room around. */
 export const STAND = { saddle: 0.32, tray: 0.14, block: 0.4, margin: 0.55 } as const;
 /** The ruler plate: half width and depth, room above its top mark, mark lengths. */
-export const PLATE = { hw: 0.72, hd: 0.07, above: 0.4, major: 0.3, minor: 0.16 } as const;
+export const PLATE = { hw: 0.85, hd: 0.07, above: 0.4, major: 0.3, minor: 0.16 } as const;
 /** How much of the solute's colour the solution takes at its starting concentration. */
 const TINT = 0.9;
 
@@ -140,8 +140,9 @@ export function buildOsmosisScene(m: OsmosisModel3D, o: SceneOptions): OsmosisSc
   const waterMat = kit.solid(tok(ROLES.water.token), { roughness: 0.25, clearcoat: 0.6 });
   const inkMat = kit.solid(tok('--text'), { roughness: 0.5 });
   const faintMat = kit.solid(muted, { roughness: 0.5 });
-  const plateMat = kit.solid(tok('--bg-panel'), { roughness: 0.5 });
-  const cast = kit.solid(tok('--place-ink'), { roughness: 0.5, metalness: 0.3 });
+  // White on the light stage; on the dark one light enough to stand out from it.
+  const plateMat = kit.solid(mixLinear(tok('--bg-panel'), muted, 0.12), { roughness: 0.5 });
+  const cast = castMetal(kit);
   const steel = kit.solid(tok('--place-steel'), { roughness: 0.32, metalness: 0.7 });
   // Rods and flanges a shade darker than the tray, to stand out on the pale stage.
   const rodMat = kit.solid(mixLinear(tok('--place-steel'), tok('--place-ink'), 0.5), {
@@ -323,7 +324,8 @@ export function buildOsmosisScene(m: OsmosisModel3D, o: SceneOptions): OsmosisSc
   ];
   const fittings = merged(castParts, cast);
   for (const mesh of [tray, block]) mesh.raycast = () => undefined;
-  kit.shadow(baseBottom - 0.02, baseHx + 1.2, baseHz + 1.2, 0.34).position.x = baseCx;
+  addStandShadow(kit, { hx: baseHx, hz: baseHz, r: 0.35 }, baseBottom - 0.02, 1.6).position.x =
+    baseCx;
 
   // ── Ruler: a plate standing on the base, marks engraved at the model's scale ─────────
   const ticks = rulerTicks(m);
@@ -515,11 +517,10 @@ export function buildOsmosisScene(m: OsmosisModel3D, o: SceneOptions): OsmosisSc
     box(ink, 1, bx, yl, 0.3 * k, 0.035 * k);
     box(ink, 2, bx, yr, 0.3 * k, 0.035 * k);
     ink.instanceMatrix.needsUpdate = true;
-    // Faint guides: from each surface across to the bracket.
+    // Faint guides in the plane of the tube: each surface is read off the ruler's marks.
     const fromL = -A + R;
-    const fromR = A - R;
-    box(guides, 0, (bx + fromL) / 2, yl, (bx - fromL) * k, 0.015 * k);
-    box(guides, 1, (bx + fromR) / 2, yr, (fromR - bx) * k, 0.015 * k);
+    box(guides, 0, (left + fromL) / 2, yl, left - fromL, 0.03);
+    box(guides, 1, (left + bx) / 2, yr, left - bx, 0.03);
     guides.instanceMatrix.needsUpdate = true;
     placeMolecules();
     placeSelection();
@@ -558,14 +559,16 @@ export function buildOsmosisScene(m: OsmosisModel3D, o: SceneOptions): OsmosisSc
     const yl = levelY(m, f.hL);
     const yr = levelY(m, f.hR);
     const out: LabelAnchor[] = [
-      { id: 'solution', point: [-A - 0.6 * R, Math.max(yl * 0.75, 0), 0.8 * R] },
+      // Low on the column (h₀ ≤ h_L ≤ 2h₀): never on the h₀ mark.
+      { id: 'solution', point: [-A - 0.6 * R, yl * 0.15, 0.8 * R] },
       { id: 'water', point: [A + 0.6 * R, Math.max(yr * 0.6, 0), 0.8 * R] },
       // On the disc's upper front (not its lowest point, which sits over the stand).
       { id: 'semipermeable', point: [0, -R + 0.45 * MEMBRANE_R, 0.75 * MEMBRANE_R] },
       { id: 'ruler', point: [TUBE.rulerX, plateTop, PLATE.hd] },
-      { id: 'startLevel', point: [-A + R, startY, R] },
+      // On the arm's outer side: the Δh tag is between the arms.
+      { id: 'startLevel', point: [-A - R, startY, 0] },
     ];
-    read(soluteAtNow, 0, haloAt);
+    read(soluteAtNow, Math.round(0.55 * SOLUTE_DRAWN), haloAt);
     out.push({ id: 'solute', point: [haloAt.x, haloAt.y - TUBE.soluteR, haloAt.z] });
     read(waterAtNow, Math.floor(WATER_DRAWN / 3), haloAt);
     out.push({ id: 'waterMolecule', point: [haloAt.x, haloAt.y - TUBE.waterR, haloAt.z] });
@@ -579,10 +582,12 @@ export function buildOsmosisScene(m: OsmosisModel3D, o: SceneOptions): OsmosisSc
     const yr = levelY(m, f.hR);
     if (Math.abs(yl - yr) > 0.02) {
       const words = text.dh(f.dh * 100);
-      layer.add(words, TUBE.bracketX + 0.2, (yl + yr) / 2, 0, 'word', words.length);
+      // Cells of 10 px for letters of about 7: as wide as the tag, or it takes a ruler number's place.
+      const cells = Math.ceil(words.length * 0.75);
+      layer.add(words, TUBE.bracketX, (yl + yr) / 2, 0, 'word', cells);
     }
     // On the plate, right of the marks.
-    const numbersX = TUBE.rulerX + 0.2;
+    const numbersX = TUBE.rulerX + PLATE.major / 2;
     for (const cm of ticks) {
       const words = text.tick(cm);
       layer.add(words, numbersX, levelY(m, cm / 100), PLATE.hd, 'tick', words.length);

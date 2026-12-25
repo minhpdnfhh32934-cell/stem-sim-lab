@@ -15,6 +15,7 @@ export type TransportPart =
   | 'compartment1'
   | 'compartment2'
   | 'membrane'
+  | 'sealed'
   | 'pore'
   | 'particle'
   | 'solution'
@@ -77,8 +78,8 @@ export const WATER_DOTS_NOTE = L(
 
 /** A membrane without pores. */
 export const BLOCKED_NOTE = L(
-  'Màng không có lỗ: trên hình không hạt nào qua được, số hạt giữ như lúc đầu. Đồ thị vẫn theo định luật Fick với PA đã chọn.',
-  'A membrane without pores: no particle can cross on the picture, the counts stay as they started. The chart still follows Fick’s law with the PA chosen.',
+  'Màng không có lỗ: trên hình không hạt nào qua được, số hạt và màu nước giữ như lúc đầu. Đồ thị vẫn theo định luật Fick với PA đã chọn.',
+  'A membrane without pores: no particle can cross on the picture, the counts and the water’s tint stay as they started. The chart still follows Fick’s law with the PA chosen.',
 );
 
 /** The required illustration labels of the osmosis view. */
@@ -108,6 +109,7 @@ export const PART_NAMES: Record<TransportPart, LocalizedText> = {
   compartment1: L('Ngăn 1', 'Side 1'),
   compartment2: L('Ngăn 2', 'Side 2'),
   membrane: L('Màng có lỗ', 'Porous membrane'),
+  sealed: L('Màng không có lỗ', 'Membrane without pores'),
   pore: L('Lỗ màng', 'Pore'),
   particle: L('Hạt chất tan', 'Solute particle'),
   solution: L('Dung dịch', 'Solution'),

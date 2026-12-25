@@ -24,7 +24,7 @@ const unit = (v: Vec3): Vec3 => {
 /** Viewing direction of each process (from the target towards the camera). */
 export const VIEW_DIR = {
   diffusion: unit([0.6, 0.33, 1]),
-  osmosis: unit([0.22, 0.2, 1]),
+  osmosis: unit([0.13, 0.17, 1]),
 } as const;
 
 const MIN_DISTANCE = 1.5;
