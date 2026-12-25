@@ -87,6 +87,11 @@ export interface Bio3DCanvasProps {
   /** The lesson's time (s): the scene is moved there, not rebuilt. */
   time?: number;
   /**
+   * The exact time while the lesson plays, read every frame, so the page need not render for each
+   * one; undefined when it stands (`time` is exact then).
+   */
+  clock?: (() => number) | undefined;
+  /**
    * Changes with every new frame of the lesson's engine: the scene is moved again even at the same
    * time (a paused run whose parameter changed, #402).
    */
@@ -145,6 +150,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     buildKey,
     label,
     time,
+    clock,
     frame: engineFrame,
     running = false,
     cameraMode,
@@ -170,6 +176,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
   const labelsRef = useRef<CSS2DRenderer | null>(null);
   const buildRef = useRef(props.build);
   const timeRef = useRef(time);
+  const clockRef = useRef(clock);
   const viewRef = useRef(viewDir);
   const pickRef = useRef(props.onPick);
   const selectedRef = useRef(selected);
@@ -197,6 +204,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
   useLayoutEffect(() => {
     buildRef.current = props.build;
     timeRef.current = time;
+    clockRef.current = clock;
     viewRef.current = viewDir;
     pickRef.current = props.onPick;
     selectedRef.current = selected;
@@ -204,6 +212,9 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     cameraModeRef.current = cameraMode;
     followCameraRef.current = followCamera;
   });
+
+  /** The moment the scene has to show now. */
+  const timeNow = () => clockRef.current?.() ?? timeRef.current;
 
   /** The framing in effect: the scene's named `view`, or the whole subject. */
   const frameOf = (s: Bio3DScene): SceneFrame =>
@@ -573,7 +584,8 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     let active = true;
     const mount = () => {
       if (!active || kit.isDisposed) return;
-      if (timeRef.current !== undefined) built.setTime?.(timeRef.current);
+      const t = timeNow();
+      if (t !== undefined) built.setTime?.(t);
       built.select?.(selectedRef.current);
       sceneRef.current = built;
       h.setScene(built.kit.scene, () => {
@@ -625,7 +637,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
         h.setScene(null);
       } else kit.dispose();
     };
-    // `frame` and `frameOf` only read refs and the scene.
+    // `frame`, `frameOf` and `timeNow` only read refs and the scene.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     buildKey,
@@ -642,15 +654,18 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     look,
   ]);
 
-  // A new moment of the lesson: the scene moves, nothing is rebuilt.
+  // A new moment of the lesson: the scene moves, nothing is rebuilt. Also when the clock stops: the
+  // time shown last may be the one it stands at, and the scene has moved on since.
+  const live = clock !== undefined;
   useEffect(() => {
     const s = sceneRef.current;
-    if (!s || time === undefined) return;
-    s.setTime?.(time);
+    const t = timeNow();
+    if (!s || t === undefined) return;
+    s.setTime?.(t);
     const h = hostRt.current;
     if (cameraModeRef.current === 'follow' && h) syncFollow(h);
     h?.request();
-  }, [time, engineFrame, hostRt]);
+  }, [time, live, engineFrame, hostRt]);
 
   // Changes of camera choice go through the same measured overview frame or follow placement.
   useEffect(() => {
@@ -708,15 +723,17 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     hostRt.current?.request();
   }, [running, hostRt]);
 
-  // Illustrative motion: every frame while running (frame times feed the overload ladder).
-  useFrameLoop(running, (dt) => {
+  // Illustrative motion and the lesson's clock: every frame while either runs (frame times feed the
+  // overload ladder).
+  useFrameLoop(running || live, (dt) => {
     const s = sceneRef.current;
-    if (s?.tick) {
-      s.tick(dt);
-      const h = hostRt.current;
-      if (cameraModeRef.current === 'follow' && h) syncFollow(h);
-      h?.request();
-    }
+    const ticks = running && s?.tick !== undefined;
+    if (!s || !(clock || ticks)) return;
+    if (clock) s.setTime?.(clock());
+    if (ticks) s.tick?.(dt);
+    const h = hostRt.current;
+    if (cameraModeRef.current === 'follow' && h) syncFollow(h);
+    h?.request();
   });
 
   return <div ref={hostRef} className="bio3d__gl" role="img" aria-label={label} />;

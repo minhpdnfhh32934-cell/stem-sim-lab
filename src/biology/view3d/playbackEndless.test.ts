@@ -2,13 +2,13 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePlayback } from './playback';
 
-/** Manual requestAnimationFrame queue: each `frames(n)` advances n frames of 50 ms. */
+/** Manual requestAnimationFrame queue: each `frames(n)` advances n frames (of 50 ms). */
 let queue = new Map<number, FrameRequestCallback>();
 let id = 0;
 let now = 0;
-function frames(n: number) {
+function frames(n: number, ms = 50) {
   for (let i = 0; i < n; i++) {
-    now += 50;
+    now += ms;
     const due = [...queue.values()];
     queue = new Map();
     act(() => {
@@ -51,6 +51,63 @@ describe('usePlayback before the first picture', () => {
     frames(4);
     expect(result.current.t).toBeCloseTo(2, 6);
     view.remove();
+  });
+});
+
+describe('usePlayback for the picture and for React (#481)', () => {
+  it('has the exact time every frame, and gives it to React ten times a second', () => {
+    let renders = 0;
+    const { result } = renderHook(() => {
+      renders++;
+      return usePlayback(8, { start: 0, autoplay: true });
+    });
+    renders = 0;
+    for (let i = 1; i <= 60; i++) {
+      frames(1, 1000 / 60);
+      expect(result.current.now()).toBeCloseTo(i / 60, 9);
+      expect(result.current.now() - result.current.t).toBeLessThan(0.1 + 1e-6);
+    }
+    expect(renders).toBeGreaterThan(8);
+    expect(renders).toBeLessThanOrEqual(10);
+  });
+
+  it('is exact for both as soon as it is paused, scrubbed or put back', () => {
+    const { result } = renderHook(() => usePlayback(8, { start: 0, autoplay: true }));
+    const both = () => [result.current.t, result.current.now()];
+    frames(8, 1000 / 60);
+    const paused = result.current.now();
+    expect(result.current.t).toBeLessThan(paused);
+    act(() => {
+      result.current.toggle();
+    });
+    expect(both()).toEqual([paused, paused]);
+    act(() => {
+      result.current.toggle();
+    });
+    frames(8, 1000 / 60);
+    act(() => {
+      result.current.setT(paused);
+    });
+    expect(both()).toEqual([paused, paused]);
+    act(() => {
+      result.current.reset();
+    });
+    expect(both()).toEqual([0, 0]);
+  });
+
+  it('a picture whose next span React has not shown yet stays at the end of its own', () => {
+    const { result } = renderHook(() =>
+      usePlayback(10, { start: 9.8, autoplay: true, seconds: 10, endless: true }),
+    );
+    const { now: old } = result.current;
+    frames(5);
+    expect(result.current.page).toBe(1);
+    expect(old()).toBe(10);
+    expect(result.current.now()).toBeCloseTo(0.05, 6);
+    act(() => {
+      result.current.replay();
+    });
+    expect([result.current.page, result.current.now()]).toEqual([0, 0]);
   });
 });
 

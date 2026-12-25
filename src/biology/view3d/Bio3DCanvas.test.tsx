@@ -215,6 +215,39 @@ describe('biology 3D canvas', () => {
     expect(renderer.domElement.isConnected).toBe(false);
   });
 
+  it('reads the clock of a playing lesson by itself, and takes the page’s time when it stops (#481)', async () => {
+    const r = fakeRenderer();
+    const probe = probeScene();
+    let exact = 1;
+    const canvas = (clock?: () => number) => (
+      <Bio3DCanvas
+        lesson="logistic"
+        build={probe.build}
+        buildKey="a"
+        label="x"
+        time={1}
+        clock={clock}
+        createRenderer={r.factory}
+      />
+    );
+    const view = render(canvas(() => exact));
+    const settle = () => act(() => new Promise((res) => setTimeout(res, 60)));
+    await settle();
+    for (exact of [1.25, 1.5]) {
+      await settle();
+      expect(probe.calls.times.at(-1)).toBe(exact);
+    }
+    expect(probe.calls.builds).toBe(1);
+    // Scrubbed back to the very time the page showed last: the picture goes back too, then rests.
+    view.rerender(canvas());
+    expect(probe.calls.times.at(-1)).toBe(1);
+    await settle();
+    const { length } = probe.calls.times;
+    await settle();
+    expect(probe.calls.times).toHaveLength(length);
+    view.unmount();
+  });
+
   it('resizes the follow drawing on paused camera changes without waking the scene', async () => {
     const r = fakeRenderer();
     const probe = probeScene();
