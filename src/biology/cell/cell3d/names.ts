@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { SCREEN_RIGHT, clearestSpot, onScreen, type Ball } from '../../view3d/sideAnchors';
 import type { PartId } from '../parts';
-import { dishAt } from '../../view3d/primitives/cutaway';
+import { dishAt, type Body } from '../../view3d/primitives/cutaway';
 import {
   depthInside,
   drawnParts,
@@ -118,17 +118,23 @@ function rim(l: CellLayout, layer: Layer, i: number): Vec3 {
   return world([x, l.body.shape === 'box' ? r : Math.sqrt(r * r - layer.cut ** 2), layer.cut]);
 }
 
-export function nameAnchors(l: CellLayout): Partial<Record<PartId, Vec3>> {
+/** Where each part's name points (`only`: just these parts). */
+export function nameAnchors(
+  l: CellLayout,
+  only?: readonly PartId[],
+): Partial<Record<PartId, Vec3>> {
   const out: Partial<Record<PartId, Vec3>> = {};
   l.layers.forEach((layer, i) => {
     out[layer.part] = rim(l, layer, i);
   });
   const drawn = l.pieces.map((p) => ({ p, balls: balls(p) }));
   for (const { p } of drawn) {
+    if (only && !only.includes(p.part)) continue;
     const others = drawn.flatMap((d) => (d.p === p ? [] : d.balls));
     const at = clearestSpot(spots(p), others);
     if (at) out[p.part] = at;
   }
+  if (only && !only.includes(l.fill)) return out;
   // The cytoplasm: a spot of its surface where no organelle is seen, clear of the wall too.
   const [hx, hy] = l.body.half;
   const open: Vec3[] = [];
@@ -151,16 +157,11 @@ export function nameOrder(l: CellLayout): PartId[] {
   return [...all.filter((p) => !minor.includes(p)), ...all.filter((p) => minor.includes(p))];
 }
 
-/** Outlines the names never cover: the cell, and what sticks out of it, each by itself. */
-export function outlines(l: CellLayout): Vec3[][] {
-  const { shape, half } = grown(
-    l.body,
-    l.pieces.some((p) => p.part === 'pili') ? 1.1 : Math.max(...l.layers.map((x) => x.grow)),
-  );
+/** Points around an open body: its cut edge, half way down and near the bottom of its half. */
+export function bowlOutline({ shape, half }: Body): Vec3[] {
   const [hx, hy, hz] = half;
   const steps = 16;
-  // The cut edge, half way down and near the bottom of the half that is drawn.
-  const body = [0, 0.5, 0.85].flatMap((down) =>
+  return [0, 0.5, 0.85].flatMap((down) =>
     Array.from({ length: steps }, (_, i): Vec3 => {
       const a = (i / steps) * Math.PI * 2;
       const [c, s] = [Math.cos(a), Math.sin(a)];
@@ -171,6 +172,12 @@ export function outlines(l: CellLayout): Vec3[][] {
       return world([hx * c * k * out, hy * s * k * out, -hz * down]);
     }),
   );
+}
+
+/** Outlines the names never cover: the cell, and what sticks out of it, each by itself. */
+export function outlines(l: CellLayout): Vec3[][] {
+  const pili = l.pieces.some((p) => p.part === 'pili');
+  const body = bowlOutline(grown(l.body, pili ? 1.1 : Math.max(...l.layers.map((x) => x.grow))));
   const tail = l.pieces.find((p) => p.shape === 'helix')?.items[0];
   if (!tail) return [body];
   const [len, r] = tail.scale;

@@ -4,11 +4,12 @@
  * `levelInfo().unitNm` (the picture is about 10 units wide), from the sizes of `levels.ts`, so
  * the key size of each level and its scale bar are to scale; everything else is illustration
  * (captions in `card.ts`). Reuses the biology kit's shells, proteins, chromosome tube and the DNA
- * helix recipe of "DNA → mRNA → Protein". Static: nothing moves, nothing is allocated per frame.
+ * helix recipe of "DNA → mRNA → Protein"; the cell is the cut-open one of "Tế bào nhân sơ và nhân
+ * thực". Static: nothing moves, nothing is allocated per frame.
  */
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { DEFAULT_VIEW } from '@/ui/three/frame';
+import { withEdgeShade, withRelief, withVertexShade } from '@/ui/three/relief';
 import { RADIUS, RISE, TWIST } from '../../central/dogma3d/bdna';
 import {
   Writer,
@@ -19,18 +20,28 @@ import {
   strandMesh,
 } from '../../central/dogma3d/helix';
 import type { Bio3DScene, Callout, SceneFrame, SceneKit, Vec3 } from '../../view3d/kit';
-import { muted, structureColor } from '../../view3d/palette';
-import { ChromosomeTube, rodRadius } from '../../view3d/primitives/chromosomeTube';
+import { structureColor } from '../../view3d/palette';
 import {
-  annotation,
-  chromosome,
-  highlight,
-  membrane,
-  proteinGeometry,
-  proteinMaterial,
-} from '../../view3d/recipes';
+  ChromosomeTube,
+  TUBE_SHADE_ATTRIBUTE,
+  TUBE_SURFACE_ATTRIBUTE,
+  rodRadius,
+} from '../../view3d/primitives/chromosomeTube';
+import { coat, tint } from '../../view3d/primitives/coat';
+import {
+  Patches,
+  cutShell,
+  dishAt,
+  dishSurface,
+  type Body,
+  type Dish,
+} from '../../view3d/primitives/cutaway';
+import { tubeSet } from '../../view3d/primitives/organelles';
+import { annotation, membrane, proteinGeometry } from '../../view3d/recipes';
 import { SCREEN_RIGHT, SCREEN_UP, clearestSpot, onScreen } from '../../view3d/sideAnchors';
-import { nameRoom } from '../cell3d/names';
+import { world, zoomCell } from '../cell3d/layout';
+import { bowlOutline, nameAnchors, nameRoom } from '../cell3d/names';
+import { cutFrame, drawCellModel } from '../cell3d/scene';
 import {
   COMPLEMENT,
   CORE_RADIUS_NM,
@@ -71,6 +82,9 @@ function seeded(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/** The colour role of proteins that hold DNA (scaffold, histones). */
+const PROTEIN = '--chart-5';
 
 const token = (kit: SceneKit) => (name: string) => kit.color(name);
 
@@ -130,8 +144,10 @@ function scaleBar(kit: SceneKit, info: LevelInfo, at: Vec3, text: string): Vec3[
 /** The ring around the spot the next level enlarges (the one highlight of the picture). */
 function spotRing(kit: SceneKit, center: Vec3, radius: number): void {
   const geo = kit.geometry(new THREE.TorusGeometry(1, 0.035, 8, 64));
-  const mat = highlight(kit, kit.own(new THREE.MeshStandardMaterial({ roughness: 0.5 })));
-  mat.color.set(kit.color('--m3d-highlight'));
+  // A plain line, not the kit's glow: its bloom would lift the whole light picture into a haze.
+  const mat = kit.own(
+    new THREE.MeshBasicMaterial({ color: kit.color('--m3d-highlight'), toneMapped: false }),
+  );
   const ring = kit.mesh(geo, mat);
   ring.position.set(...center);
   ring.scale.setScalar(radius);
@@ -142,162 +158,254 @@ function spotRing(kit: SceneKit, center: Vec3, radius: number): void {
   );
 }
 
-/** One merged tube geometry through several smooth paths (one draw call). */
-function tubes(
-  kit: SceneKit,
-  paths: readonly (readonly Vec3[])[],
-  radius: number,
-  closed = false,
-): THREE.BufferGeometry {
-  const radial = kit.tier === 'high' ? 10 : kit.tier === 'medium' ? 8 : 6;
-  const parts = paths.map((pts) => {
-    const curve = new THREE.CatmullRomCurve3(
-      pts.map((p) => new THREE.Vector3(...p)),
-      closed,
-      'centripetal',
-    );
-    return new THREE.TubeGeometry(curve, Math.max(8, pts.length * 4), radius, radial, closed);
-  });
-  const merged = mergeGeometries(parts);
-  for (const g of parts) g.dispose();
-  return kit.geometry(merged);
-}
-
 // ── Level 1: the cell ─────────────────────────────────────────────────────────────────────────
 
+/** The anchors that exist, under their names on this level. */
+const known = (o: Partial<Record<ZoomPart, Vec3 | undefined>>): Built['anchors'] =>
+  Object.fromEntries(Object.entries(o).filter(([, at]) => at));
+
+/**
+ * The cut-open animal cell of "Tế bào nhân sơ và nhân thực" with its nucleus in the middle, cell
+ * and nucleus to scale (the other organelles are illustration).
+ */
 function buildCell(kit: SceneKit, u: number): Built {
-  const tok = token(kit);
-  const R = DRAWN.cellNm / 2 / u;
-  const rn = SIZE.nucleusNm / 2 / u;
-  // No refracting glass here or on the nuclear envelope: it blurs and enlarges what is inside,
-  // which is drawn to scale.
-  const cell = membrane(kit, kit.sphere(2), { radius: R });
-  cell.scale.setScalar(R);
-  const nucleus = kit.mesh(
-    kit.sphere(2),
-    kit.solid(structureColor(tok, 'nucleus'), { sheen: 0.4 }),
-  );
-  nucleus.scale.setScalar(rn);
-  // Mitochondria: a few capsules around the nucleus (illustration: number, size, place).
-  const rand = seeded(7);
-  const n = 9;
-  const mito = kit.instanced(kit.capsule(0.22, 0.9), kit.solid(muted(tok, '--chart-4')), n);
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const e = new THREE.Euler();
-  const p = new THREE.Vector3();
-  const one = new THREE.Vector3(1, 1, 1);
-  const mitoAt: Vec3[] = [];
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + rand() * 0.4;
-    const dist = rn + 1.1 + rand() * (R - rn - 2.2);
-    p.set(Math.cos(a) * dist, (rand() - 0.5) * 3, Math.sin(a) * dist);
-    mitoAt.push([p.x, p.y, p.z]);
-    q.setFromEuler(e.set(rand() * 3, rand() * 3, rand() * 3));
-    mito.setMatrixAt(i, m.compose(p, q, one));
-  }
-  mito.instanceMatrix.needsUpdate = true;
-  // The nucleus where no mitochondrion hides it, and the mitochondrion farthest from it.
-  const face = [-0.5, 0, 0.5].flatMap((x) =>
-    [-0.5, 0, 0.5].map((up) => onScreen([0, 0, 0], x * rn, up * rn)),
-  );
-  const nucleusAt = clearestSpot(
-    face,
-    mitoAt.map((at) => ({ at, r: 0.67 })),
-  );
-  const mitochondrionAt = clearestSpot(mitoAt, [{ at: [0, 0, 0], r: rn }]);
+  const l = zoomCell(SIZE.nucleusNm / DRAWN.cellNm);
+  // The layout's cell is as wide as the level's field (10 units; test).
+  if (Math.abs(DRAWN.cellNm / 2 / u - l.body.half[0]) > 1e-9) throw new Error('cell size');
+  drawCellModel(kit, l);
+  const at = nameAnchors(l, ['nucleus', 'mitochondrion']);
   return {
-    outline: aroundBall(R),
-    anchors: {
-      membrane: onScreen([0, 0, 0], -0.64 * R, 0.77 * R),
-      ...(nucleusAt ? { nucleus: nucleusAt } : {}),
-      ...(mitochondrionAt ? { mitochondrion: mitochondrionAt } : {}),
-    },
+    outline: bowlOutline(l.body),
+    anchors: known({ membrane: at.membrane, nucleus: at.nucleus, mitochondrion: at.mitochondrion }),
   };
 }
 
 // ── Level 2: the nucleus ──────────────────────────────────────────────────────────────────────
 
+/** A pore through the double envelope: a ring on each side and a dark way between (along z). */
+function poreThrough(sides: number, half: number): THREE.BufferGeometry {
+  const p = new Patches().add(
+    new THREE.CylinderGeometry(0.68, 0.68, 2 * half, sides).rotateX(Math.PI / 2),
+    0.3,
+  );
+  for (const z of [-half, half])
+    p.add(new THREE.TorusGeometry(0.8, 0.28, 6, sides).translate(0, 0, z));
+  return p.build();
+}
+
 function buildNucleus(kit: SceneKit, u: number): Built {
-  const tok = token(kit);
   const R = SIZE.nucleusNm / 2 / u;
-  const env = membrane(kit, kit.sphere(2), {
-    radius: R,
-    color: structureColor(tok, 'nucleus'),
+  const body: Body = { shape: 'sphere', half: [R, R, R] };
+  const wall = 0.3;
+  const dish: Dish = { lip: 1.3, depth: 1.3 };
+  const cols = kit.tier === 'high' ? 128 : 88;
+  // Everything here is laid out in the open nucleus's own axes: x right, y up, z out of the cut.
+  const g = cutFrame(kit);
+  const skin = coat(kit, tint(kit, '--chart-1', 0.3, 0.75), {
+    shaded: true,
+    relief: { frequency: 2.2, height: 0.03 },
   });
-  env.scale.setScalar(R);
-  // Pores: rings on the envelope (illustration: number and size).
-  const pores = 36;
-  const ring = kit.geometry(new THREE.TorusGeometry(0.22, 0.06, 6, 16));
-  const poreMesh = kit.instanced(
-    ring,
-    kit.solid(muted(tok, '--chart-6'), { roughness: 0.6 }),
-    pores,
+  const envelope = cutShell(body, {
+    outer: 0,
+    inner: -wall,
+    cut: 0,
+    lip: dish.lip + 0.3,
+    cols,
+    rows: Math.round(cols / 8),
+    bilayer: true,
+  });
+  kit.mesh(kit.geometry(envelope), skin, g);
+
+  // Chromatin: long threads winding through the whole nucleus (illustration: number, path,
+  // thickness); the first two pass the spot that the next level enlarges.
+  const rand = seeded(11);
+  const paths: Vec3[][] = [
+    [
+      [-1.6, -2.6, -1.9],
+      [-0.7, -2.1, -1.2],
+      [0.1, -1.6, -0.75],
+      [0.75, -1.05, -0.5],
+      [1.15, -0.75, -0.45],
+      [1.6, -0.4, -0.55],
+      [2.2, 0.2, -0.9],
+      [2.4, 1.0, -1.2],
+      [1.9, 1.7, -1.4],
+      [1.1, 2.0, -1.1],
+      [0.3, 1.8, -1.0],
+    ],
+    [
+      [2.7, -2.3, -1.6],
+      [2.1, -1.9, -1.0],
+      [1.6, -1.3, -0.7],
+      [1.2, -0.95, -0.75],
+      [0.95, -0.35, -0.7],
+      [1.15, 0.35, -0.95],
+      [0.7, 1.0, -1.3],
+      [-0.1, 0.9, -1.5],
+      [-0.4, 0.1, -1.3],
+      [-1.1, -0.4, -1.0],
+      [-1.9, -0.5, -1.2],
+    ],
+  ];
+  const nucleolusAt: Vec3 = [-1.75, 1.35, -1.15];
+  const rNucleolus = 1.15;
+  const c = new THREE.Vector3();
+  const way = new THREE.Vector3();
+  const turn = new THREE.Vector3();
+  const more = 11;
+  for (let k = 0; k < more; k++) {
+    const a = ((k + 0.4) / more) * Math.PI * 2;
+    const far = 1.6 + 1.5 * ((k * 0.618) % 1);
+    c.set(far * Math.cos(a), far * Math.sin(a), -1.1);
+    way.set(-Math.sin(a), Math.cos(a), 0.3);
+    const path: Vec3[] = [];
+    for (let i = 0; i < 18; i++) {
+      path.push([c.x, c.y, c.z]);
+      // Winding on with a slowly turning direction, back to the middle at the wall.
+      way.add(turn.set(rand() - 0.5, rand() - 0.5, rand() - 0.5).multiplyScalar(1.25));
+      way.addScaledVector(c, c.x * c.x + c.y * c.y > 9 ? -0.35 : -0.02);
+      // Around the nucleolus, not through it.
+      turn.set(c.x - nucleolusAt[0], c.y - nucleolusAt[1], c.z - nucleolusAt[2]);
+      if (turn.length() < rNucleolus + 0.7) way.add(turn.setLength(1.2));
+      c.addScaledVector(way.normalize(), 0.55);
+      // Lifted off the floor, and never over the cut.
+      const floor = dishAt(body, dish, c.x, c.y) + 0.45;
+      if (c.z < floor) way.z = Math.abs(way.z);
+      c.z = Math.min(-0.35, Math.max(floor, c.z));
+      const wide = Math.hypot(c.x, c.y);
+      if (wide > R - 1.15) c.multiplyScalar((R - 1.15) / wide);
+    }
+    paths.push(path);
+  }
+  const thick = 0.095;
+  const threads = tubeSet(paths, thick, {
+    radial: kit.tier === 'high' ? 9 : 6,
+    perPoint: 4,
+    // Deeper threads lie in the shade; neighbours differ a little.
+    shade: (_x, _y, z, k) => (0.62 + 0.38 * smooth((z + 2.3) / 1.7)) * (k % 3 === 1 ? 0.86 : 1),
+  });
+  const chromatin = coat(kit, tint(kit, '--chart-1', 0.05, 0.9), { shaded: true });
+  kit.mesh(kit.geometry(threads), chromatin, g);
+
+  const nucleolus = kit.mesh(
+    kit.sphere(2),
+    coat(kit, tint(kit, '--m3d-nucleolus', 0.08, 0.95), { relief: { frequency: 5, height: 0.05 } }),
+    g,
+  );
+  nucleolus.scale.setScalar(rNucleolus);
+  nucleolus.position.set(...nucleolusAt);
+
+  // The nucleoplasm, with soft shadows under the nucleolus and the threads.
+  const feet = [
+    { at: nucleolusAt, r: rNucleolus },
+    ...paths.flat().map((at) => ({ at, r: thick })),
+  ];
+  const floor = dishSurface(body, dish, {
+    rows: Math.round(cols / 3),
+    cols,
+    rim: -wall / 2,
+    shade: ([x, y, z]) => {
+      let light = 1;
+      for (const { at, r } of feet) {
+        const d = Math.hypot(x - at[0] + 0.25 * r, y - at[1] + 0.3 * r) - 0.9 * r;
+        const reach = 0.3 + 0.5 * r;
+        if (d >= reach) continue;
+        light *= 1 - (0.3 * Math.min(1, 1 - d / reach) ** 2) / (1 + 2 * Math.max(0, at[2] - r - z));
+      }
+      return Math.max(0.55, light);
+    },
+  });
+  const plasm = coat(kit, tint(kit, '--chart-1', 0.7, 0.95), {
+    shaded: true,
+    roughness: 0.75,
+    relief: { frequency: 2.4, height: 0.04 },
+  });
+  kit.mesh(kit.geometry(floor), plasm, g);
+
+  // Pores: a ring of them seen from inside, over the nucleoplasm, and the rest outside
+  // (illustration: number and size).
+  const ring = 18;
+  const pores = Array.from({ length: ring }, (_, i) => {
+    const a = ((i + 0.5) / ring) * Math.PI * 2;
+    return polarAt(a, -0.13 + 0.035 * Math.sin(i * 2.4));
+  });
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < 38; i++) pores.push(polarAt(golden * i, -0.35 - (0.63 * (i + 0.5)) / 38));
+  const mesh = kit.instanced(
+    kit.geometry(poreThrough(kit.tier === 'high' ? 18 : 11, (wall / 2 + 0.03) / 0.25)),
+    coat(kit, tint(kit, '--chart-1', 0.12, 0.8), { shaded: true }),
+    pores.length,
+    g,
   );
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const z = new THREE.Vector3(0, 0, 1);
   const p = new THREE.Vector3();
-  const one = new THREE.Vector3(1, 1, 1);
-  const golden = Math.PI * (3 - Math.sqrt(5));
-  const toView = new THREE.Vector3(...DEFAULT_VIEW).normalize();
-  /** The pores on the side that faces the view as it opens. */
-  const facing: Vec3[] = [];
-  for (let i = 0; i < pores; i++) {
-    const y = 1 - (2 * (i + 0.5)) / pores;
-    const r = Math.sqrt(1 - y * y);
-    p.set(Math.cos(golden * i) * r, y, Math.sin(golden * i) * r);
-    q.setFromUnitVectors(z, p);
-    p.multiplyScalar(R);
-    if (p.dot(toView) > R / 2) facing.push([p.x, p.y, p.z]);
-    poreMesh.setMatrixAt(i, m.compose(p, q, one));
-  }
-  poreMesh.instanceMatrix.needsUpdate = true;
-  // Nucleolus and chromatin threads (illustration: size, path, thickness).
-  const nucleolusAt: Vec3 = [-1.6, 1.1, -0.6];
-  const nucleolus = kit.mesh(kit.sphere(2), kit.solid(muted(tok, '--chart-4'), { sheen: 0.5 }));
-  nucleolus.scale.setScalar(1.15);
-  nucleolus.position.set(...nucleolusAt);
-  const rand = seeded(11);
-  const paths: Vec3[][] = [];
-  for (let k = 0; k < 7; k++) {
-    const path: Vec3[] = [];
-    const c = new THREE.Vector3((rand() - 0.5) * 4, (rand() - 0.5) * 4, (rand() - 0.5) * 4);
-    for (let i = 0; i < 14; i++) {
-      c.add(new THREE.Vector3(rand() - 0.5, rand() - 0.5, rand() - 0.5).multiplyScalar(1.6));
-      if (c.length() > R * 0.82) c.multiplyScalar((R * 0.78) / c.length());
-      path.push([c.x, c.y, c.z]);
-    }
-    paths.push(path);
-  }
-  kit.mesh(tubes(kit, paths, 0.07), chromosome(kit, structureColor(tok, 'nucleus')));
-  const nucleolusBall = { at: nucleolusAt, r: 1.15 };
-  const poreAt = clearestSpot(facing, [nucleolusBall]);
-  const chromatinAt = clearestSpot(paths.flat(), [
-    nucleolusBall,
-    ...facing.map((at) => ({ at, r: 0.28 })),
+  const size = new THREE.Vector3().setScalar(0.25);
+  pores.forEach((d, i) => {
+    q.setFromUnitVectors(z, p.set(...d));
+    mesh.setMatrixAt(i, m.compose(p.multiplyScalar(R - wall / 2), q, size));
+  });
+  mesh.instanceMatrix.needsUpdate = true;
+
+  // Names: a pore on the far wall, seen from inside; a thread that nothing covers.
+  const inside = pores
+    .slice(0, ring)
+    .filter((d) => d[1] > 0.3)
+    .map((d) => world([d[0] * (R - wall), d[1] * (R - wall), d[2] * (R - wall)]));
+  const ball = { at: world(nucleolusAt), r: rNucleolus };
+  const poreAt = clearestSpot(inside, [ball]);
+  const chromatinAt = clearestSpot(paths.flat().map(world), [
+    ball,
+    ...inside.map((at) => ({ at, r: 0.3 })),
   ]);
   return {
-    outline: aroundBall(R),
-    anchors: {
-      envelope: onScreen([0, 0, 0], 0.64 * R, 0.77 * R),
-      nucleolus: nucleolusAt,
-      ...(poreAt ? { pore: poreAt } : {}),
-      ...(chromatinAt ? { chromatin: chromatinAt } : {}),
-    },
+    outline: bowlOutline(body),
+    anchors: known({
+      envelope: world([0.72 * (R - wall / 2), 0.694 * (R - wall / 2), 0]),
+      nucleolus: ball.at,
+      pore: poreAt ?? undefined,
+      chromatin: chromatinAt ?? undefined,
+    }),
   };
 }
+
+/** 0 … 1 with soft ends. */
+function smooth(t: number): number {
+  const k = Math.min(1, Math.max(0, t));
+  return k * k * (3 - 2 * k);
+}
+
+/** The unit direction at `a` around z and height z. */
+const polarAt = (a: number, z: number): Vec3 => {
+  const r = Math.sqrt(1 - z * z);
+  return [r * Math.cos(a), r * Math.sin(a), z];
+};
 
 // ── Level 3: the metaphase chromosome ─────────────────────────────────────────────────────────
 
 const SPLAY = DRAWN.splay;
 
 function buildChromosome(kit: SceneKit, u: number): Built {
-  const tok = token(kit);
   const armA = DRAWN.armNm[0] / u;
   const armB = DRAWN.armNm[1] / u;
   const radius = SIZE.chromatidNm / 2 / u;
-  const mat = chromosome(kit, structureColor(tok, 'nucleus'));
+  // Fine grain that stays on the arms, a darker outline, and shade where the sisters touch.
+  const mat = kit.own(
+    withEdgeShade(
+      withVertexShade(
+        withRelief(
+          new THREE.MeshStandardMaterial({
+            color: tint(kit, '--chart-1', 0.12, 0.85),
+            roughness: 0.55,
+          }),
+          { frequency: 7, height: 0.05, attribute: TUBE_SURFACE_ATTRIBUTE },
+        ),
+        TUBE_SHADE_ATTRIBUTE,
+      ),
+      { strength: 0.45, power: 2 },
+    ),
+  );
   for (const side of [-1, 1]) {
     const tube = kit.keep(
       new ChromosomeTube({ armA, armB, radius, sides: Math.max(12, kit.seg), ringsPerUnit: 4 }),
@@ -313,7 +421,7 @@ function buildChromosome(kit: SceneKit, u: number): Built {
       centre[i * 3 + 2] = 0;
       radii[i] = rodRadius(s, armA, armB, radius);
     }
-    tube.write(centre, radii);
+    tube.write(centre, radii, { towards: [-side, 0, 0], strength: 0.4, reach: 1.1 });
     kit.mesh(tube.geometry, mat).frustumCulled = false;
   }
   const ends = [-armA, armB].flatMap((y) => {
@@ -330,7 +438,6 @@ function buildChromosome(kit: SceneKit, u: number): Built {
 // ── Level 4: loops of the 10 nm fibre on the scaffold ─────────────────────────────────────────
 
 function buildFibre(kit: SceneKit, u: number): Built {
-  const tok = token(kit);
   const R = SIZE.chromatidNm / 2 / u;
   const r = SIZE.fibreNm / 2 / u;
   const core = 0.3;
@@ -357,17 +464,28 @@ function buildFibre(kit: SceneKit, u: number): Built {
       paths.push(path);
     }
   }
-  kit.mesh(tubes(kit, paths, r), chromosome(kit, structureColor(tok, 'nucleus')));
+  // Darker towards the scaffold and on the far side: the depth of the brush reads.
+  const loops = tubeSet(paths, r, {
+    radial: kit.tier === 'high' ? 8 : 6,
+    perPoint: 4,
+    shade: (x, _y, z) =>
+      0.5 + 0.5 * smooth(Math.hypot(x, z) / (0.75 * R)) * (0.8 + 0.2 * smooth((z / R + 1) / 1.4)),
+  });
+  kit.mesh(
+    kit.geometry(loops),
+    coat(kit, tint(kit, '--chart-1', 0.08, 0.9), { shaded: true, roughness: 0.45 }),
+  );
   const height = (DRAWN.loopRings - 1) * ringGap + 1.6;
   const scaffold = kit.mesh(
     kit.cylinder(),
-    kit.solid(structureColor(tok, 'protein'), { roughness: 0.6 }),
+    coat(kit, tint(kit, PROTEIN, 0.18, 0.75), { relief: { frequency: 6, height: 0.05 } }),
   );
   scaffold.scale.set(core, height, core);
   // The chromatid's width (700 nm): a faint see-through cylinder around the loops.
   const outline = membrane(kit, kit.cylinder(Math.max(16, kit.seg), true), {
     radius: R,
     opacity: 0.12,
+    color: structureColor(token(kit), 'nucleus'),
   });
   outline.scale.set(R, height, R);
   const axis = Array.from({ length: 9 }, (_, i): Vec3 => [0, (i / 8 - 0.5) * height, 0]);
@@ -386,8 +504,72 @@ function buildFibre(kit: SceneKit, u: number): Built {
 
 // ── Level 5: nucleosomes ──────────────────────────────────────────────────────────────────────
 
+/**
+ * One strand of the double helix wound around `path` (scene units): half the DNA's width in all
+ * from the axis, one turn per pitch, starting at `phase`. The groove side is darker.
+ */
+function strandAlong(
+  path: readonly Vec3[],
+  phase: number,
+  u: number,
+  sides: number,
+): THREE.BufferGeometry {
+  const curve = new THREE.CatmullRomCurve3(
+    path.map((q) => new THREE.Vector3(...q)),
+    false,
+    'centripetal',
+  );
+  curve.arcLengthDivisions = 1200;
+  const thick = (SIZE.dnaNm / 2 / u) * 0.46;
+  const off = SIZE.dnaNm / 2 / u - thick;
+  const turns = (curve.getLength() * u) / SIZE.pitchNm;
+  const steps = Math.round(turns * 11);
+  const { tangents, normals, binormals } = curve.computeFrenetFrames(steps);
+  const axis = new THREE.Vector3();
+  const middle = (i: number, out: THREE.Vector3) => {
+    const [t, n, b] = [tangents[i], normals[i], binormals[i]];
+    curve.getPointAt(Math.min(1, Math.max(0, i / steps)), axis);
+    // Right-handed around the way it runs, like B-DNA.
+    const a = phase + (i / steps) * turns * 2 * Math.PI;
+    return t && n && b
+      ? out
+          .copy(axis)
+          .addScaledVector(n, off * Math.cos(a))
+          .addScaledVector(b, off * Math.sin(a))
+      : out.copy(axis);
+  };
+  const c = new THREE.Vector3();
+  const ahead = new THREE.Vector3();
+  const outward = new THREE.Vector3();
+  const side = new THREE.Vector3();
+  return new Patches()
+    .grid(
+      steps,
+      sides,
+      (i, j) => {
+        middle(i, c);
+        outward.copy(c).sub(axis).normalize();
+        if (i < steps) middle(i + 1, ahead).sub(c);
+        else
+          middle(i - 1, ahead)
+            .sub(c)
+            .negate();
+        side.crossVectors(ahead.normalize(), outward).normalize();
+        const a = (j / sides) * 2 * Math.PI;
+        const [up, across] = [thick * Math.cos(a), thick * Math.sin(a)];
+        return [
+          c.x + up * outward.x + across * side.x,
+          c.y + up * outward.y + across * side.y,
+          c.z + up * outward.z + across * side.z,
+          0.8 + 0.2 * Math.cos(a),
+        ];
+      },
+      { wrap: true, flip: true },
+    )
+    .build();
+}
+
 function buildNucleosomes(kit: SceneKit, u: number): Built {
-  const tok = token(kit);
   const step = SIZE.fibreNm + DRAWN.linkerNm;
   const nn = DRAWN.nucleosomes;
   const turns = DRAWN.wrapTurns;
@@ -395,7 +577,15 @@ function buildNucleosomes(kit: SceneKit, u: number): Built {
   const centres = Array.from({ length: nn }, (_, k) => (k - (nn - 1) / 2) * step);
   // Histone core: eight lumps in two layers (illustration: where each sits).
   const blob = proteinGeometry(kit, 5);
-  const hist = kit.instanced(blob, proteinMaterial(kit), nn * SIZE.histones);
+  const hist = kit.instanced(
+    blob,
+    coat(kit, '#ffffff', { relief: { frequency: 5, height: 0.05 } }),
+    nn * SIZE.histones,
+  );
+  // Two tones by turns, so the lumps read apart (illustration: not which histone is which).
+  const tones = [tint(kit, PROTEIN, 0.12, 0.8), tint(kit, PROTEIN, 0.4, 0.8)].map(
+    (c) => new THREE.Color(c),
+  );
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
@@ -415,6 +605,8 @@ function buildNucleosomes(kit: SceneKit, u: number): Built {
       );
       q.setFromEuler(e.set(h, 2 * h, 0));
       s.setScalar(lump);
+      const tone = tones[(h + (layer > 0 ? 1 : 0)) % 2];
+      if (tone) hist.setColorAt(id, tone);
       hist.setMatrixAt(id++, m.compose(p, q, s));
     }
   hist.instanceMatrix.needsUpdate = true;
@@ -438,7 +630,12 @@ function buildNucleosomes(kit: SceneKit, u: number): Built {
     }
   }
   path.push([half / u, 0, height / 2 / u]);
-  kit.mesh(tubes(kit, [path], SIZE.dnaNm / 2 / u), chromosome(kit, structureColor(tok, 'nucleus')));
+  // The double helix along that way: two strands, together as wide as DNA, with its own pitch.
+  for (const [k, name] of ['--dna3d-coding', '--dna3d-template'].entries())
+    kit.mesh(
+      kit.geometry(strandAlong(path, k * Math.PI, u, kit.tier === 'high' ? 8 : 6)),
+      coat(kit, kit.color(name), { shaded: true, roughness: 0.42 }),
+    );
   const c1 = centres[1] ?? 0;
   // On the DNA itself: the top of the turn nearest the view, and half way along the linker.
   const front = height / 2 - (Math.PI / 2 / sweep) * height;

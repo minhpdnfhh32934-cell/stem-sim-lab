@@ -43,3 +43,13 @@ export function coat(
  */
 export const tint = (kit: SceneKit, token: string, amount: number, chroma: number): string =>
   muted(kit.color(token), kit.color('--bg-stage'), amount, chroma);
+
+/**
+ * Marks a coated part as picked, or not (`strength` 0). Without the kit's bloom (`highlight`): these
+ * pictures are light and full, and a bloom would lift every bright surface with it into a haze.
+ */
+export function mark(kit: SceneKit, m: THREE.MeshStandardMaterial, strength: number): void {
+  if (strength > 0) m.emissive.set(kit.color('--m3d-highlight'));
+  else m.emissive.set(0x000000);
+  m.emissiveIntensity = strength;
+}

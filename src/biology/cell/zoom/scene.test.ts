@@ -97,26 +97,26 @@ describe('cell → DNA zoom scenes', () => {
 });
 
 /**
- * Draw calls and triangles of each level, measured on the CPU with `drawStats` (2026-11-02,
- * first version; no name labels — they are page elements, not draws): only the level on screen
+ * Draw calls and triangles of each level, measured on the CPU with `drawStats` (2026-12-25, the
+ * cut-open cell and nucleus; no name labels — they are page elements, not draws): only the level on screen
  * exists. High draws rounder tubes and the histones' detailed blobs. The budget allows 5 %; a
  * bigger change must update this table on purpose.
  */
 const BUDGET = {
   medium: {
-    cell: { calls: 8, triangles: 6544 },
-    nucleus: { calls: 9, triangles: 18720 },
+    cell: { calls: 28, triangles: 60362 },
+    nucleus: { calls: 9, triangles: 38320 },
     chromosome: { calls: 6, triangles: 4320 },
-    fibre: { calls: 8, triangles: 30016 },
-    nucleosome: { calls: 6, triangles: 37344 },
+    fibre: { calls: 8, triangles: 22816 },
+    nucleosome: { calls: 7, triangles: 43840 },
     dna: { calls: 6, triangles: 5728 },
   },
   high: {
-    cell: { calls: 8, triangles: 12712 },
-    nucleus: { calls: 9, triangles: 25952 },
+    cell: { calls: 28, triangles: 119350 },
+    nucleus: { calls: 9, triangles: 64928 },
     chromosome: { calls: 6, triangles: 5920 },
-    fibre: { calls: 8, triangles: 37264 },
-    nucleosome: { calls: 6, triangles: 130880 },
+    fibre: { calls: 8, triangles: 30064 },
+    nucleosome: { calls: 7, triangles: 140000 },
     dna: { calls: 6, triangles: 13248 },
   },
 } as const;

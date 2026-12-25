@@ -92,13 +92,18 @@ export class Patches {
     return this;
   }
 
-  /** Another geometry (indexed or not) in one shade; the caller's copy is freed. */
-  add(g: THREE.BufferGeometry, shade = 1): this {
+  /** Another geometry (indexed or not) in one shade or one by place; the caller's copy is freed. */
+  add(
+    g: THREE.BufferGeometry,
+    shade: number | ((x: number, y: number, z: number) => number) = 1,
+  ): this {
     const base = this.pos.length / 3;
     const p = g.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) {
-      this.pos.push(p.getX(i), p.getY(i), p.getZ(i));
-      this.shade.push(shade, shade, shade);
+      const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+      const s = typeof shade === 'number' ? shade : shade(x, y, z);
+      this.pos.push(x, y, z);
+      this.shade.push(s, s, s);
     }
     const n = g.index ? g.index.count : p.count;
     for (let i = 0; i < n; i++) this.index.push(base + (g.index ? g.index.getX(i) : i));

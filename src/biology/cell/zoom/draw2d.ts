@@ -224,7 +224,7 @@ function nucleus(p: Pen, css: Css) {
     ctx.fill();
   }
   p.circle(NUCLEOLUS_2D.x, NUCLEOLUS_2D.y, NUCLEOLUS_2D.r);
-  ctx.fillStyle = css('--chart-4');
+  ctx.fillStyle = css('--m3d-nucleolus');
   ctx.fill();
   ctx.strokeStyle = css('--chart-6');
   ctx.lineWidth = 1.5;

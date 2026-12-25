@@ -443,9 +443,27 @@ function eukaryote(p: Plan): Omit<CellLayout, 'layers'> {
   };
 }
 
-function animal(): CellLayout {
-  const body: Body = { shape: 'sphere', half: [5, 5, 5] };
-  const dish: Dish = { lip: 0.34, depth: 0.95 };
+const ANIMAL_RADIUS = 5;
+
+/**
+ * The animal cell of "Từ tế bào đến DNA": the lesson's own, with the nucleus in the middle at the
+ * share of the cell's width that the zoom's sizes give (both to scale there).
+ */
+export const zoomCell = (nucleusShare: number): CellLayout =>
+  animal({ at: [0, 0, 0], r: ANIMAL_RADIUS * nucleusShare, turn: -28 }, 0.4);
+
+function animal(
+  nucleus: Plan['nucleus'] = { at: [0.2, 0.55, -0.6], r: 1.6, turn: -28 },
+  depth = 0.95,
+): CellLayout {
+  const body: Body = { shape: 'sphere', half: [ANIMAL_RADIUS, ANIMAL_RADIUS, ANIMAL_RADIUS] };
+  const dish: Dish = { lip: 0.34, depth };
+  // The smooth ER hangs on the end of the folded sheet, which lies around the nucleus.
+  const end = 1.47 * nucleus.r;
+  const [ex, ey] = [
+    nucleus.at[0] + end * Math.cos(240 * DEG),
+    nucleus.at[1] + end * Math.sin(240 * DEG),
+  ];
   const g = ground(body, dish);
   const lyso: [number, number][] = [
     [2.35, 3.6],
@@ -459,20 +477,22 @@ function animal(): CellLayout {
       kind: 'animal',
       body,
       dish,
-      nucleus: { at: [0.2, 0.55, -0.6], r: 1.6, turn: -28 },
+      nucleus,
       er: { middle: 180, spread: 60 },
       smooth: {
-        knots: [
-          [-0.95, -1.5],
-          [-1.6, -1.95],
-          [-0.75, -2.15],
-          [-2.2, -2.35],
-          [-1.35, -2.7],
-          [-0.55, -2.9],
-          [-2.05, -3.15],
-          [-1.25, -3.5],
-          [-0.05, -2.3],
-        ],
+        knots: (
+          [
+            [0.0, 0.0],
+            [-0.62, -0.46],
+            [0.23, -0.66],
+            [-1.22, -0.86],
+            [-0.37, -1.21],
+            [0.43, -1.41],
+            [-1.07, -1.66],
+            [-0.27, -2.01],
+            [0.93, -0.81],
+          ] as [number, number][]
+        ).map(([x, y]) => [ex + x, ey + y]),
         joins: [
           [0, 1],
           [0, 2],

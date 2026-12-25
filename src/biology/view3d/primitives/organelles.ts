@@ -96,24 +96,30 @@ export function poreGeometry(tier: 'low' | 'medium' | 'high'): THREE.BufferGeome
 export function tubeSet(
   paths: readonly (readonly Vec3[])[],
   radius: number,
-  o: { radial?: number; perPoint?: number; closed?: boolean } = {},
+  o: {
+    radial?: number;
+    perPoint?: number;
+    closed?: boolean;
+    /** Light or dark of each point of the surface (path k). */
+    shade?: (x: number, y: number, z: number, k: number) => number;
+  } = {},
 ): THREE.BufferGeometry {
   const p = new Patches();
-  for (const path of paths) {
+  for (const [k, path] of paths.entries()) {
     const curve = new THREE.CatmullRomCurve3(
       path.map((v) => new THREE.Vector3(...v)),
       o.closed ?? false,
       'centripetal',
     );
-    p.add(
-      new THREE.TubeGeometry(
-        curve,
-        Math.max(2, Math.round(path.length * (o.perPoint ?? 3))),
-        radius,
-        o.radial ?? 7,
-        o.closed ?? false,
-      ),
+    const tube = new THREE.TubeGeometry(
+      curve,
+      Math.max(2, Math.round(path.length * (o.perPoint ?? 3))),
+      radius,
+      o.radial ?? 7,
+      o.closed ?? false,
     );
+    const { shade } = o;
+    p.add(tube, shade ? (x, y, z) => shade(x, y, z, k) : 1);
   }
   return p.build();
 }

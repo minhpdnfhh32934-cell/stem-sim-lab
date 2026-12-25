@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { deepen, mixLinear } from '@/ui/three/color';
 import { visibleHits } from '@/ui/three/pick';
 import type { Bio3DScene, SceneKit } from '../../view3d/kit';
-import { coat, tint, type CoatOptions } from '../../view3d/primitives/coat';
+import { coat, mark, tint, type CoatOptions } from '../../view3d/primitives/coat';
 import { Patches, cutShell, dishAt, dishSurface } from '../../view3d/primitives/cutaway';
 import {
   centrioleGeometry,
@@ -29,7 +29,7 @@ import {
   wedgeFaces,
   wedgeSkin,
 } from '../../view3d/primitives/organelles';
-import { highlight, shell } from '../../view3d/recipes';
+import { shell } from '../../view3d/recipes';
 import type { CellKind, PartId } from '../parts';
 import { balls, nameAnchors, nameOrder, nameRoom, outlines } from './names';
 import {
@@ -123,7 +123,8 @@ const detail = (kit: SceneKit) =>
  */
 function contactShade(l: CellLayout): (p: Vec3) => number {
   const feet = l.pieces.flatMap((p) =>
-    p.part === 'flagellum' || p.part === 'pili' || p.part === 'cytoskeleton'
+    // Threads and grains are too thin to throw a shadow worth its time.
+    ['flagellum', 'pili', 'cytoskeleton', 'ribosome'].includes(p.part)
       ? []
       : balls(p).map((b) => {
           const [x, y, z] = local(b.at);
@@ -138,8 +139,10 @@ function contactShade(l: CellLayout): (p: Vec3) => number {
     let light = 1;
     for (const f of feet) {
       const reach = 0.16 + 0.55 * f.r;
-      const d = Math.hypot(x - f.x, y - f.y) - 0.92 * f.r;
-      if (d >= reach) continue;
+      const [dx, dy, far] = [x - f.x, y - f.y, reach + 0.92 * f.r];
+      const dd = dx * dx + dy * dy;
+      if (dd >= far * far) continue;
+      const d = Math.sqrt(dd) - 0.92 * f.r;
       const lift = Math.max(0, f.z - f.r - z);
       const k = Math.min(1, 1 - d / reach) / (1 + 5 * lift);
       light *= 1 - 0.42 * k * k * Math.min(1, 0.35 + 1.4 * f.r);
@@ -232,8 +235,30 @@ function chromatinPaths(): Vec3[][] {
   return out;
 }
 
-export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
-  const l = cellLayout(o.kind);
+/** A group whose x, y, z are the open cell's right, up and out of the cut. */
+export function cutFrame(kit: SceneKit): THREE.Group {
+  const g = new THREE.Group();
+  g.quaternion.setFromRotationMatrix(
+    new THREE.Matrix4().makeBasis(
+      new THREE.Vector3(...RIGHT),
+      new THREE.Vector3(...UP),
+      new THREE.Vector3(...OUT),
+    ),
+  );
+  kit.scene.add(g);
+  return g;
+}
+
+/** The drawn cell: what belongs to which part, and its slow motion. */
+export interface CellModel {
+  partOf: Map<THREE.Object3D, PartId>;
+  materials: Map<PartId, THREE.MeshStandardMaterial[]>;
+  pickables: THREE.Object3D[];
+  tick(dt: number): void;
+}
+
+/** Draws a layout (also the first level of "Từ tế bào đến DNA"). */
+export function drawCellModel(kit: SceneKit, l: CellLayout): CellModel {
   const n = detail(kit);
   const partOf = new Map<THREE.Object3D, PartId>();
   const materials = new Map<PartId, THREE.MeshStandardMaterial[]>();
@@ -249,15 +274,7 @@ export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
   const deep = (color: string, by: number) => deepen(color, by, 1, 1);
 
   // The open cell in its own axes: walls and membranes (outermost first), then the cytoplasm.
-  const cell = new THREE.Group();
-  cell.quaternion.setFromRotationMatrix(
-    new THREE.Matrix4().makeBasis(
-      new THREE.Vector3(...RIGHT),
-      new THREE.Vector3(...UP),
-      new THREE.Vector3(...OUT),
-    ),
-  );
-  kit.scene.add(cell);
+  const cell = cutFrame(kit);
   for (const layer of l.layers) {
     const bilayer = layer.part === 'membrane' || layer.part === 'outerMembrane';
     const geo = cutShell(l.body, {
@@ -528,7 +545,7 @@ export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
   l.pieces.forEach(draw);
 
   // Proteins of the cell membrane: lumps through it, on its outer side and at the cut.
-  if (o.kind === 'animal') {
+  if (l.kind === 'animal') {
     const golden = Math.PI * (3 - Math.sqrt(5));
     const lumps: Item[] = [];
     for (let i = 0; i < 60; i++) {
@@ -611,6 +628,15 @@ export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
         .multiply(q.setFromAxisAngle(p.set(1, 0, 0), 2.2 * clock));
   };
 
+  return { partOf, materials, pickables, tick };
+}
+
+export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
+  const l = cellLayout(o.kind);
+  const { partOf, materials, pickables, tick } = drawCellModel(kit, l);
+  const radius = Math.max(...l.body.half);
+  const out = new THREE.Vector3(...OUT);
+
   // Names ("Hiện tên"), only of parts this cell really has: beside the cell, each with a line to
   // its part (drawn by the page, `callouts`).
   const at = o.names ? nameAnchors(l) : {};
@@ -629,13 +655,9 @@ export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
     for (const [part, mats] of materials) {
       const on = part === id;
       if (on) selected = part;
-      for (const mat of mats) {
-        if (on) highlight(kit, mat, part === 'nucleus' || CONTAINERS.has(part) ? 0.28 : 0.6);
-        else {
-          mat.emissive.set(0x000000);
-          mat.emissiveIntensity = 0;
-        }
-      }
+      // A large part glows less: it would drown what lies on it.
+      const large = part === 'nucleus' || part === 'vacuole' || CONTAINERS.has(part);
+      for (const mat of mats) mark(kit, mat, on ? (large ? 0.35 : 0.5) : 0);
     }
   };
 
