@@ -1,6 +1,17 @@
+import * as THREE from 'three';
+import { Line2 } from 'three/examples/jsm/lines/Line2.js';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
-import { circle3d, toWorld } from './circular3d';
+import { drawStats } from '@/ui/three/drawStats';
+import {
+  NEWTON_STAGE_VIEWPORT,
+  NEWTON_VIEW_INSETS,
+  PLACE_BUDGET,
+  insideFixedPart,
+  placeFrameMetrics,
+  testPlace,
+} from '../view3d/placeTesting';
+import { LARGEST, SIDE, circle3d, digitsFor, machine3d, machineFor, toWorld } from './circular3d';
 import { CE } from './engine';
 import { circular, stateAt } from './model';
 import { buildCircularScene } from './scene3d';
@@ -38,7 +49,8 @@ describe('circular 3D', () => {
       let t = 0.37;
       const sc = buildCircularScene(kit, {
         c,
-        texts: { v: 'v', a: 'a' },
+        place: null,
+        texts: { v: 'v', a: 'a', omega: 'ω' },
         read: () => buffer(c, t),
       });
       for (t of [0.37, 1.1, 2.9]) {
@@ -55,11 +67,140 @@ describe('circular 3D', () => {
         // The name of a_ht stands beside the tip of its arrow, away from v, not on the radius.
         const tag = kit.scene.children.filter((o) => 'element' in o)[1]?.position;
         const off = [0, 1, 2].map(
-          (i) => (tag?.toArray()[i] ?? 0) - ((at[i] ?? 0) + (a[i] ?? 0) * ka),
+          (i) =>
+            (tag?.toArray()[i] ?? 0) -
+            ((at[i] ?? 0) + (i === 1 ? machine3d(c.r).plane : 0) + (a[i] ?? 0) * ka),
         );
         expect(dot(off, a)).toBeCloseTo(0, 9);
         expect(dot(off, v) / len(v)).toBeCloseTo(-0.315 * c.r, 9);
       }
+      expectAllFreed(kit, track, start);
+    }
+  });
+
+  it('the machine turns with the engine’s angle and holds the body on the circle', () => {
+    for (const p of [
+      { r: 0.3, v: 1, phi0: 0.7 },
+      { r: 1, v: 2 },
+      { r: 6, v: 3, dir: -1 },
+    ]) {
+      const c = circular(p);
+      const { kit, track, start } = testKit();
+      let t = 0;
+      const sc = buildCircularScene(kit, {
+        c,
+        place: null,
+        texts: { v: 'v', a: 'a', omega: 'ω' },
+        read: () => buffer(c, t),
+      });
+      const machine = kit.scene.getObjectByName('circle-machine');
+      const body = kit.scene.getObjectByName('circle-body');
+      for (t of [0, 0.4, 5]) {
+        sc.tick?.(1 / 60);
+        const m = stateAt(c, t);
+        expect(machine?.rotation.y).toBeCloseTo(m.phi, 12);
+        expect(body?.position.toArray()).toEqual(sc.state().at);
+        if (machineFor(c.r) !== 'ride') continue;
+        // The kart's nose points along its velocity.
+        const nose = body
+          ?.localToWorld(body.position.clone().set(1, 0, 0))
+          .sub(body.getWorldPosition(body.position.clone()));
+        const { v } = sc.state();
+        expect(dot(nose?.toArray() ?? [], v) / len(v)).toBeCloseTo(1, 9);
+      }
+      expectAllFreed(kit, track, start);
+    }
+  });
+
+  it('nothing comes between the reader and the body in a whole turn', () => {
+    for (const r of [0.1, 0.3, LARGEST.turntable, 0.51, 1, LARGEST.roundabout, 2.6, 6, 10])
+      for (const photo of [true, false]) {
+        const c = circular({ r, v: 2 });
+        const m = machine3d(r);
+        const { kit, track, start } = testKit();
+        let t = 0;
+        const sc = buildCircularScene(kit, {
+          c,
+          place: photo ? testPlace(m.machine === 'turntable' ? 'workshop' : 'field') : null,
+          texts: { v: 'v', a: 'a', omega: 'ω' },
+          read: () => buffer(c, t),
+        });
+        const eye = placeFrameMetrics(
+          sc.bounds,
+          [SIDE[0], 0, SIDE[1]],
+          NEWTON_VIEW_INSETS,
+          NEWTON_STAGE_VIEWPORT,
+        ).camera.position;
+        // Every solid but the body itself; the arrows are drawn over the picture.
+        const solids: THREE.Object3D[] = [];
+        kit.scene.traverse((o) => {
+          if (!(o instanceof THREE.Mesh) || o instanceof Line2) return;
+          for (let p: THREE.Object3D | null = o; p; p = p.parent)
+            if (['circle-body', 'circle-v', 'circle-a'].includes(p.name)) return;
+          solids.push(o);
+        });
+        expect(solids.length).toBeGreaterThan(4);
+        const ray = new THREE.Raycaster();
+        for (let i = 0; i < 72; i++) {
+          t = (c.T * i) / 72;
+          sc.tick?.(1 / 60);
+          kit.scene.updateMatrixWorld(true);
+          const [x, , z] = sc.state().at;
+          // The middle of the body and its upper half; the arm goes into the kart from the side.
+          for (const up of [0, 0.7]) {
+            const to = new THREE.Vector3(x, m.plane + up * m.body, z).sub(eye);
+            const far = to.length() - (m.machine === 'ride' ? 0.6 * m.kart : 1.05 * m.body);
+            ray.set(eye, to.normalize());
+            ray.far = far;
+            const hit = ray.intersectObjects(solids, false);
+            expect(hit.length, `r = ${String(r)}, ${String(5 * i)}°`).toBe(0);
+          }
+        }
+        expectAllFreed(kit, track, start);
+      }
+  });
+
+  it('the angles have room in their ring at every radius', () => {
+    for (const r of [0.1, 0.5, 1, 2.5, 2.6, 6, 10]) {
+      const { machine, disc, dial, lane } = machine3d(r);
+      const ring = dial - (machine === 'ride' ? lane : disc);
+      // "330°": three digits and the sign, 2,4 heights of the letters.
+      expect(2.4 * digitsFor(ring)).toBeLessThan(0.94 * ring);
+      // And they are not smaller than 2 % of the picture.
+      expect(digitsFor(ring) / dial).toBeGreaterThan(0.04);
+    }
+  });
+
+  it('every radius: above the bench or the ground, in view, in budget', () => {
+    for (const r of [0.1, LARGEST.turntable, 0.51, LARGEST.roundabout, 2.6, 10]) {
+      const id = `r = ${String(r)}`;
+      const c = circular({ r, v: 2 });
+      const m = machine3d(r);
+      const { kit, track, start } = testKit();
+      let t = 0;
+      const sc = buildCircularScene(kit, {
+        c,
+        place: testPlace(m.machine === 'turntable' ? 'workshop' : 'field'),
+        texts: { v: 'v', a: 'a', omega: 'ω' },
+        read: () => buffer(c, t),
+      });
+      expect(m.plane - m.body, id).toBeGreaterThanOrEqual(m.deck - 1e-12);
+      for (let i = 0; i < 12; i++) {
+        t = (c.T * i) / 12;
+        sc.tick?.(1 / 60);
+        const [x, , z] = sc.state().at;
+        expect(insideFixedPart(kit.scene, x, m.plane, z), id).toBe(false);
+      }
+      const seen = placeFrameMetrics(
+        sc.bounds,
+        [SIDE[0], 0, SIDE[1]],
+        NEWTON_VIEW_INSETS,
+        NEWTON_STAGE_VIEWPORT,
+      );
+      expect(seen.fits, id).toBe(true);
+      const drawn = drawStats(kit.scene);
+      expect(drawn.calls, id).toBeLessThanOrEqual(PLACE_BUDGET.calls);
+      expect(drawn.triangles, id).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
       expectAllFreed(kit, track, start);
     }
   });

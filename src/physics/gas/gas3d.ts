@@ -41,3 +41,26 @@ export function gas3d(
       speed: Math.sqrt(state.T / tMax),
     }));
 }
+
+export interface DialScale {
+  /** What a printed 1 stands for: `unit` × 10^`exp`, in the quantity's own unit. */
+  one: number;
+  exp: number;
+  /** The last printed number and the distance of two numbers. */
+  top: number;
+  step: number;
+}
+
+/**
+ * The scale of an instrument that has to read up to `max` (> 0): a whole step of 1, 2 or 5 and four
+ * to ten of them; very small and very large quantities are printed with a power of ten.
+ */
+export function dialScale(max: number, unit = 1): DialScale {
+  const x = max / unit;
+  const exp = x >= 0.01 && x < 1e4 ? 0 : Math.floor(Math.log10(x));
+  const m = x / 10 ** exp;
+  const size = 10 ** Math.floor(Math.log10(m));
+  const lead = m / size;
+  const step = size * (lead > 5 ? 1 : lead > 2 ? 0.5 : 0.2);
+  return { one: unit * 10 ** exp, exp, step, top: step * Math.ceil(m / step - 1e-9) };
+}

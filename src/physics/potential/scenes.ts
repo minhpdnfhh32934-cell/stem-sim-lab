@@ -50,7 +50,7 @@ function view(p: Params): WorldBounds {
 }
 
 /** Energies in nJ for a test charge (nC × V), in eV for an electron or a proton. */
-const energyUnit = (q: Plates) => (q.kind === CHARGE.test ? 'nJ' : 'eV');
+export const energyUnit = (q: Plates) => (q.kind === CHARGE.test ? 'nJ' : 'eV');
 
 const pick = (p: Params) => Math.max(0.004, 0.06 * platesInput(p).d);
 

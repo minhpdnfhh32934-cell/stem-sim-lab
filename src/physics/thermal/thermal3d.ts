@@ -23,7 +23,7 @@ export interface Phases {
 export function phasesAt(stages: readonly Stage[], tau: number): Phases {
   const now = stateAt(stages, tau);
   const n = (share: number) => Math.round(COUNT * share);
-  const tMax = Math.max(...stages.flatMap((s) => [s.from, s.to])) + K_OFFSET;
+  const tMax = stages.reduce((most, s) => Math.max(most, s.from, s.to), -K_OFFSET) + K_OFFSET;
   const jiggle = (now.t + K_OFFSET) / tMax;
   switch (now.stage.kind) {
     case 'heatSolid':

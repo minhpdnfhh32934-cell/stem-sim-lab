@@ -1,10 +1,20 @@
 import type { Line2 } from 'three/examples/jsm/lines/Line2.js';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
+import { drawStats } from '@/ui/three/drawStats';
+import type { Params } from '../types';
+import {
+  NEWTON_STAGE_VIEWPORT,
+  NEWTON_VIEW_INSETS,
+  PLACE_BUDGET,
+  insideFixedPart,
+  placeFrameMetrics,
+  testPlace,
+} from '../view3d/placeTesting';
 import { PE, pendulumInput } from './engine';
-import { bobAt, pendulum3d } from './pendulum3d';
+import { BENCH, bobAt, pendulum3d } from './pendulum3d';
 import { buildPendulumScene } from './scene3d';
-import { maxAngle } from './scenes';
+import { maxAngle, stringStaysTaut } from './scenes';
 
 const texts = { v: 'v', P: 'P', T: 'T' };
 const q = pendulumInput({ L: 1.5, theta0: Math.PI / 3, m: 0.5, g: 9.8 });
@@ -30,7 +40,7 @@ describe('pendulum 3D', () => {
   it('the bob at the engine’s angle, the small-angle ghost, and the frees', () => {
     const { kit, track, start } = testKit();
     let s = buffer(0.5, -1.2, 0.45);
-    const sc = buildPendulumScene(kit, { q, showSmall: true, texts, read: () => s });
+    const sc = buildPendulumScene(kit, { q, place: null, showSmall: true, texts, read: () => s });
     expect(sc.state().bob).toEqual(bobAt(q, 0.5));
     expect(sc.state().small).toEqual(bobAt(q, 0.45));
     s = buffer(-0.3, 2, -0.2);
@@ -51,12 +61,15 @@ describe('pendulum 3D', () => {
     const { kit, track, start } = testKit();
     // Almost at the turning point: v is shorter than the bob's radius.
     const s = buffer(Math.PI / 3, 0.01, Math.PI / 3);
-    buildPendulumScene(kit, { q, showSmall: true, texts, read: () => s });
+    buildPendulumScene(kit, { q, place: null, showSmall: true, texts, read: () => s });
+    const pivot = kit.scene.getObjectByName('pendulum-rig')?.position.y ?? NaN;
     const [bx, by] = bobAt(q, Math.PI / 3);
     const tags = kit.scene.children.filter((o) => 'element' in o);
     expect(tags).toHaveLength(3);
     for (const tag of tags)
-      expect(Math.hypot(tag.position.x - bx, tag.position.y - by)).toBeGreaterThan(0.06 * q.L);
+      expect(Math.hypot(tag.position.x - bx, tag.position.y - pivot - by)).toBeGreaterThan(
+        1.2 * pendulum3d(q).r,
+      );
     for (const name of ['pendulum-vertical', 'pendulum-arc'])
       expect((kit.scene.getObjectByName(name) as Line2).material.dashed).toBe(true);
     expectAllFreed(kit, track, start);
@@ -66,6 +79,7 @@ describe('pendulum 3D', () => {
     const { kit, track, start } = testKit();
     const sc = buildPendulumScene(kit, {
       q,
+      place: null,
       showSmall: false,
       texts,
       read: () => buffer(0.2, 0, 0.2),
@@ -73,5 +87,90 @@ describe('pendulum 3D', () => {
     expect(sc.state().small).toBeNull();
     expect(kit.scene.getObjectByName('pendulum-small')).toBeUndefined();
     expectAllFreed(kit, track, start);
+  });
+
+  it('hangs from what its length needs, always by the thread of the model', () => {
+    const at = (p: Params) => pendulum3d(pendulumInput({ m: 0.5, g: 9.8, ...p }));
+    expect([0.1, 1, 1.5, 2.5, 3, 10].map((L) => at({ L, theta0: 1 }).support)).toEqual([
+      'bench',
+      'bench',
+      'gantry',
+      'gantry',
+      'tower',
+      'tower',
+    ]);
+    // The protractor is a whole circle once the bob goes higher than the pivot.
+    expect(at({ L: 1, theta0: Math.PI / 2 }).full).toBe(false);
+    expect(at({ L: 1, theta0: 2 }).full).toBe(true);
+    expect(at({ L: 1, theta0: 0, omega0: 10 }).full).toBe(true);
+    // Round and round, and a start the model refuses (it goes slack): a string, never a rod that
+    // could push. The refused one leaves room at the top for the notice.
+    for (const [p, refused] of [
+      [{ L: 1, theta0: 0, omega0: 10 }, false],
+      [{ L: 1, theta0: 2.5 }, true],
+    ] as const) {
+      const { kit, track, start } = testKit();
+      const input = pendulumInput({ m: 0.5, g: 9.8, ...p });
+      expect(stringStaysTaut(input)).toBe(!refused);
+      const sc = buildPendulumScene(kit, {
+        q: input,
+        place: null,
+        showSmall: false,
+        texts,
+        read: () => null,
+      });
+      expect(kit.scene.getObjectByName('pendulum-thread')).toBeDefined();
+      expect(sc.bounds.labelInsets?.top ?? 0).toBe(refused ? 104 : 0);
+      expectAllFreed(kit, track, start);
+    }
+  });
+
+  it('every length and angle: clear of the bench, the floor and the support, in view, in budget', () => {
+    for (const L of [0.1, 1, 1.01, 2.5, 2.6, 10])
+      for (const [theta0, omega0, g] of [
+        [Math.PI / 3, 0, 9.8],
+        [Math.PI / 2, 0, 25],
+        [(179 * Math.PI) / 180, 0, 9.8],
+        [0, 10, 1],
+        [-0.02, 0, 1],
+      ] as const) {
+        const id = JSON.stringify({ L, theta0, omega0, g });
+        const p = pendulumInput({ L, theta0, omega0, m: 10, g });
+        const { kit, track, start } = testKit();
+        let th = 0;
+        const sc = buildPendulumScene(kit, {
+          q: p,
+          place: testPlace(L > 2.5 ? 'field' : 'workshop'),
+          showSmall: true,
+          texts,
+          read: () => buffer(th, 1, th),
+        });
+        const { r, pivot, support } = pendulum3d(p);
+        const floor = support === 'bench' ? BENCH : 0;
+        const tm = maxAngle(p) ?? Math.PI;
+        for (let i = -12; i <= 12; i++) {
+          th = (tm * i) / 12;
+          sc.tick?.(1 / 60);
+          const [x, y] = bobAt(p, th);
+          expect(pivot + y - r, id).toBeGreaterThan(floor);
+          for (const z of [-r, 0, r])
+            expect(insideFixedPart(kit.scene, x, pivot + y, z), `${id} ${String(th)}`).toBe(false);
+        }
+        // The arrow of the weight ends over the bench or the ground, too.
+        const P = kit.scene.getObjectByName('pendulum-P');
+        const cone = P?.children[1];
+        expect(cone?.position.y, id).toBeLessThan(pivot - L - floor);
+        const seen = placeFrameMetrics(
+          sc.bounds,
+          [0.18, 0, 1],
+          NEWTON_VIEW_INSETS,
+          NEWTON_STAGE_VIEWPORT,
+        );
+        expect(seen.fits, id).toBe(true);
+        const drawn = drawStats(kit.scene);
+        expect(drawn.calls, id).toBeLessThanOrEqual(PLACE_BUDGET.calls);
+        expect(drawn.triangles, id).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+        expectAllFreed(kit, track, start);
+      }
   });
 });

@@ -70,11 +70,15 @@ export function OperonStage() {
               </span>
               <span className={cx('chem-chip', !r.transcribed && 'chem-chip--approx')}>
                 {Lz(
+                  // The outcome: the 3D view may still be telling how it comes about.
                   r.transcribed
-                    ? L('Các gene cấu trúc được phiên mã', 'The structural genes are transcribed')
+                    ? L(
+                        'Kết quả: các gene cấu trúc được phiên mã',
+                        'Outcome: the structural genes are transcribed',
+                      )
                     : L(
-                        'Các gene cấu trúc không được phiên mã',
-                        'The structural genes are not transcribed',
+                        'Kết quả: các gene cấu trúc không được phiên mã',
+                        'Outcome: the structural genes are not transcribed',
                       ),
                 )}
               </span>

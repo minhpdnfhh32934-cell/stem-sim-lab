@@ -390,3 +390,6 @@ export function addHand(
     },
   };
 }
+
+/** For apparatus drawn elsewhere (dials, displays, printed labels): a picture drawn by code. */
+export { canvasOf, printed };

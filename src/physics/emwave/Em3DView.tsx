@@ -1,7 +1,7 @@
 /**
  * The 3D view of "Sóng điện từ" (three.js side, loaded when shown): E⃗ ⊥ B⃗ ⊥ the direction of
- * travel on the biology kit's stage; λ is the lesson's, the time is the lesson's
- * own (`clock.ts`).
+ * travel over a slab, beside an example of a source of the lesson's band; λ is the lesson's, the
+ * time is the lesson's own (`clock.ts`).
  */
 import type { ReactNode } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
@@ -11,12 +11,19 @@ import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { L } from './card';
 import { lengthText } from './model';
-import { buildEmScene } from './scene3d';
+import { EM_VIEW, buildEmScene } from './scene3d';
+import { SOURCE_NAMES, sourceBand } from './sources';
 import { useEmStore } from './store';
 
-const EM_3D_CAPTION = L(
-  'Biên độ và chuyển động (đã làm chậm) chỉ để minh họa. E và B dao động cùng pha, vuông góc với nhau và với phương truyền sóng.',
-  'The amplitude and the (slowed-down) motion are illustrations. E and B oscillate in phase, perpendicular to each other and to the direction of travel.',
+const CAPTION = L(
+  'Hình chiếu rất chậm: ở tốc độ ×1, một dao động mất khoảng 2 s. Mặt màu, biên độ và nguồn phát chỉ để minh họa, không theo tỉ lệ với λ hay với nhau; hình vẽ một sóng phẳng ở xa nguồn, trong chân không.',
+  'The picture is very slow: at speed ×1 one oscillation takes about 2 s. The coloured surfaces, the amplitudes and the source are only illustrations, not to the scale of λ or of each other; the picture shows a plane wave far from the source, in vacuum.',
+);
+
+/** Lamps of rays no eye sees: their glow is not the wave of the lesson. */
+const UNSEEN = L(
+  'Màu của đèn chỉ để nhận ra đèn: tia hồng ngoại và tia tử ngoại không nhìn thấy được.',
+  'The colour of the lamp is only there to recognise it: infrared and ultraviolet rays cannot be seen.',
 );
 
 export function Em3DView({ top, label }: { top: ReactNode; label: string }) {
@@ -24,19 +31,29 @@ export function Em3DView({ top, label }: { top: ReactNode; label: string }) {
   const locale = useSettingsStore((s) => s.locale);
   const lambda = useEmStore((s) => s.lambda);
   const t = useEmStore((s) => s.t);
-  const texts = { E: 'E', B: 'B', c: 'c', lambda: `λ = ${lengthText(locale, lambda)}` };
+  const source = sourceBand(lambda);
+  const texts = {
+    E: 'E',
+    B: 'B',
+    c: 'c',
+    lambda: `λ = ${lengthText(locale, lambda)}`,
+    ...(source ? { source: Lz(SOURCE_NAMES[source]) } : {}),
+  };
   return (
     <Bio3DView
       lesson="emWave"
       className="phys3d"
       scene={{
-        build: (kit: SceneKit) => buildEmScene(kit, { texts }),
+        build: (kit: SceneKit) => buildEmScene(kit, { texts, source }),
         buildKey: `${String(lambda)}|${locale}`,
         label,
         time: t,
+        viewDir: EM_VIEW,
       }}
       top={top}
-      caption={Lz(EM_3D_CAPTION)}
+      caption={[CAPTION, ...(source === 'ir' || source === 'uv' ? [UNSEEN] : [])]
+        .map((c) => Lz(c))
+        .join(' ')}
       captionSummary={<PhysicsCaptionSummary />}
     />
   );

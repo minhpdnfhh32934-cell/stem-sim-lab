@@ -1371,6 +1371,32 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
 - **AUD-H2 · Mạch điện một chiều:** giả thiết trên thẻ còn “Hình vẽ là sơ đồ, không theo tỉ lệ.” (pending).
 - **AUD-H3 · Chuẩn độ:** chú giải đồ thị “Bắt đầu đổi sang <màu>” / “Đổi hẳn sang <màu>”, tên màu và khoảng pH theo TIT-2 (pending).
 - **AUD-H4 · Biến thiên enthalpy:** giả thiết trên thẻ “Sơ đồ năng lượng chỉ minh họa chiều của biến thiên enthalpy, không theo tỉ lệ.” (pending).
+
+### R3D — 18 bài Vật lí với hình 3D dựng lại (25/12/2026)
+
+Mọi mục đều `pending`. Số, vị trí, góc và hướng trong hình lấy từ mô hình của bài; dụng cụ là minh
+họa. Các mục này thay phần mô tả hình của PHY3D-1…PHY3D-19 và PHY3D-24…PHY3D-29 (hình cũ). Nguyên văn
+hai thứ tiếng nằm trong `scene3d.ts` / `Xxx3DView.tsx` của mỗi bài.
+
+- **R3D-spring-1…5 · Con lắc lò xo:** đệm khí và quả nặng treo; kim đỏ chỉ li độ x; v xanh dương, lực xanh lục; “Hình vẽ thu nhỏ 1 : n; số trên thước là độ dài thật.”; “Lực cản −bv có trong phép tính nhưng không vẽ.”; “Nén hết biên độ A thì các vòng lò xo trong hình chạm nhau: lò xo thật không nén được như vậy, mô hình chỉ theo định luật Hooke.”
+- **R3D-pendulum-1, 2, 4 · Con lắc đơn:** quả nặng ở góc α của mô hình chính xác, dây luôn căng; quả cầu mờ là lời giải góc nhỏ; cỡ quả nặng, giá treo, thước đo góc, độ dài mũi tên là minh họa.
+- **R3D-circular-1…3 · Chuyển động tròn đều:** vật (hay xe) do sợi dây (hay tay đòn thép) kéo về tâm. Thẻ khoa học không nêu lực nào đóng vai trò lực hướng tâm nên dây và tay đòn chỉ là minh họa; mũi tên chỉ cho biết hướng.
+- **R3D-kepler-1 · Định luật II Kepler:** cỡ, bề mặt và sự tự quay của Mặt Trời và hành tinh, nền sao: minh họa, không theo tỉ lệ.
+- **R3D-travellingWave-1…4 · Sóng cơ:** vòng băng trắng chỉ dao động tại chỗ, sóng chạy dọc dây; khối mút cuối dây hút hết sóng nên không có phản xạ (mô hình không có phản xạ); nhãn “đầu sóng” ở x = v·t.
+- **R3D-standingWave-1…4 · Sóng dừng:** “Đầu gắn với máy rung thật ra rung rất nhẹ, mô hình coi là nút.” (cách coi gần đúng quen dùng ở trường: giáo viên xác nhận); quả nặng ứng với lực căng F nhưng vẽ to hơn thật; dây vẽ đứng yên khi số liệu không cho sóng dừng.
+- **R3D-interference-1…5 · Giao thoa:** nước sáng là nhô lên, sẫm là lõm xuống; nét liền đỏ là cực đại r₂ − r₁ = kλ, nét đứt là cực tiểu (k + ½)λ; hai tần số khác nhau thì có phách, không có vân đứng yên. TODO nguồn: vân sáng tối trên màn theo −∇²u (gần đúng sóng thấp).
+- **R3D-electricPotential-1, 2 · Điện thế:** mỗi tấm vàng mờ là một mặt đẳng thế V = E·y; công A chỉ phụ thuộc điện thế ở M và N; khe giữa hai bản được phóng to.
+- **R3D-capacitor-1…3 · Tụ điện:** số dấu + và − tỉ lệ với Q = CU (làm tròn); vôn kế xem như lí tưởng; “C₁ vượt giới hạn … V: có nguy cơ bị đánh thủng”.
+- **R3D-electricCurrent-1, 2 · Dòng điện:** ion dương ở nguyên chỗ, electron trôi ngược chiều dòng điện với v = I/(Snve) (công thức 22.3); mỗi quả cầu thay cho rất nhiều hạt.
+- **R3D-electricField-1 · Điện trường:** cỡ quả cầu, quầng sáng, độ dài mũi tên E, số dấu và số đường sức là minh họa.
+- **R3D-magneticForce-1 · Lực từ (SGK VL12 Bài 15):** mặt bàn nhìn từ trên là mặt phẳng của hình 2D: ⊗ hướng xuống, ⊙ hướng lên; F dài theo sin α.
+- **R3D-induction-1…4 · Cảm ứng điện từ (SGK VL12 Bài 16–17):** màng vàng đậm theo |Φ|; đèn sáng theo e²; hình quay chậm hoặc nhanh hơn thật (nói rõ). Giáo viên xác nhận dụng cụ ba pha (ba khung quay, bốn vành, dây về chung) với hình SGK trang 77, và câu “Ở tần số này máy thật do động cơ hay tuabin kéo” (mốc 5 Hz do app chọn).
+- **R3D-emWave-1…3 · Sóng điện từ (SGK VL11 Bài 11):** nguồn phát ví dụ cho từng miền (ăng-ten, loa sừng vi sóng, đèn hồng ngoại, bóng đèn, đèn thủy ngân, ống tia X, chất phóng xạ) là hiểu biết chung, TODO nguồn; từ 1 đến 3 nm vẽ ống tia X; màu đèn hồng ngoại và tử ngoại chỉ để nhận ra đèn.
+- **R3D-heat-1…4 · Nhiệt và chuyển thể:** đá nổi với 0,917 thể tích chìm (TODO nguồn cho tỉ số khối lượng riêng); chén thạch anh trong lò cắt mở; “Hơi thủy ngân rất độc nên bình phải kín.” (TODO nguồn an toàn); thủy ngân ngưng tụ trong lọ kín bằng đúng phần đã hóa hơi của mô hình.
+- **R3D-gas-1, 2 · Khí lí tưởng:** hai xi lanh cùng tỉ lệ thể tích; vòng ở đáy sáng đỏ khi T tăng, xanh khi T giảm: theo chiều đổi của T, không theo nhiệt lượng Q (nén đẳng nhiệt vòng vẫn tắt dù khí tỏa nhiệt). Giáo viên xem có gây hiểu nhầm không.
+- **R3D-nucleus-1 · Hạt nhân:** nucleon xếp sát trong quả cầu bán kính R (21.1); chỗ nằm, sự rung nhẹ 4 giây đầu và dấu + là minh họa.
+- **R3D-decay-1…3 · Phóng xạ:** không nêu loại tia; kim máy đếm chỉ H/H₀ = N/N₀, còn máy đếm thật đếm xung ngẫu nhiên; biển cảnh báo vẽ theo tỉ lệ 1 : 1,5 : 5 (TODO: đối chiếu ISO 361).
+
 - **AUD2-CHEM-1 · Cân bằng hóa học:** khi thiếu cả chất đầu lẫn sản phẩm (Q = 0/0), bài ghi “Q = —” và “Chưa đủ chất để phản ứng
   theo chiều nào, nên Q chưa xác định.” (pending).
 - **AUD2-CHEM-2 · Ion gõ thiếu dấu ^** (`src/chemistry/formula.ts`): “Fe2+”, “SO42-” vẫn đọc là Fe₂⁺, SO₄₂⁻, nhưng app nói rõ đã đọc

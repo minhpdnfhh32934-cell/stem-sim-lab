@@ -1,9 +1,11 @@
 /**
- * The 3D view of "Con lắc lò xo" (three.js side, loaded when the learner picks 3D): the lesson's
- * own parameters and orientation (`useSimStore`), the block where the engine is.
+ * The 3D view of "Con lắc lò xo" (three.js side, loaded when the learner picks 3D), in the
+ * workshop: the lesson's own parameters and orientation (`useSimStore`), the body where the engine is.
  */
+import { useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
@@ -13,21 +15,35 @@ import type { SceneKit } from '@/biology/view3d/kit';
 import { L } from '../common/scene-helpers';
 import { plain, sym } from '../common/symbols';
 import { fmtQty } from '../common/tex';
+import { EYE, usePlace } from '../view3d/place';
 import { SP, springInput } from './engine';
 import { buildSpringScene } from './scene3d';
+import { spring3d } from './spring3d';
 
 const CAPTION = {
   horizontal: L(
-    'Vật nặng trượt không ma sát quanh vị trí cân bằng O, ở li độ x do app tính tại thời điểm t; lò xo co giãn theo vật. Mũi tên xanh dương: vận tốc v; xanh lục: lực đàn hồi của lò xo (luôn hướng về O). Như hình 2D, độ dài mũi tên so với giá trị lớn nhất của nó.',
-    'The block slides without friction about the equilibrium O, at the displacement x the app computes at time t; the spring stretches with it. Blue arrow: the velocity v; green: the spring force (always towards O). As in the 2D picture, each arrow is scaled to its largest value.',
+    'Vật trượt trên đệm khí quanh vị trí cân bằng O; kim đỏ chỉ li độ x do app tính. Mũi tên xanh dương: vận tốc v; xanh lục: lực đàn hồi, luôn hướng về O. Cỡ vật, số vòng lò xo và độ dài mũi tên là minh họa.',
+    'The glider moves on an air track about the equilibrium O; the red needle shows the displacement x the app computes. Blue arrow: the velocity v; green: the spring force, always towards O. The size of the glider, the number of coils and the arrow lengths are illustrations.',
   ),
   vertical: L(
-    'Vật treo dao động quanh vị trí cân bằng (VTCB), ở li độ x do app tính tại thời điểm t; đường chấm phía trên là chỗ của vật khi lò xo không biến dạng. Mũi tên xanh dương: vận tốc v; xanh lục: trọng lực P và lực đàn hồi của lò xo. Như hình 2D, hai lực vẽ cùng tỉ lệ.',
-    'The hanging block oscillates about the equilibrium, at the displacement x the app computes at time t; the dotted line above it is where the block is while the spring is unstretched. Blue arrow: the velocity v; green: the weight and the spring force. As in the 2D picture, both forces share one scale.',
+    'Vật treo dao động quanh vị trí cân bằng (VTCB); kim đỏ chỉ li độ x do app tính. Mũi tên xanh dương: vận tốc v; xanh lục: trọng lực P và lực đàn hồi, vẽ cùng tỉ lệ. Cỡ vật, số vòng lò xo và độ dài mũi tên là minh họa.',
+    'The hanging weight oscillates about the equilibrium; the red needle shows the displacement x the app computes. Blue arrow: the velocity v; green: the weight and the spring force, on one scale. The size of the weight, the number of coils and the arrow lengths are illustrations.',
+  ),
+  drag: L('Lực cản −bv có trong phép tính nhưng không vẽ.', 'The drag −bv is computed, not drawn.'),
+  tight: L(
+    'Nén hết biên độ A thì các vòng lò xo trong hình chạm nhau: lò xo thật không nén được như vậy, mô hình chỉ theo định luật Hooke.',
+    'Squeezed by the whole amplitude A, the drawn coils would touch: no real spring goes that far, the model only follows Hooke’s law.',
   ),
 };
+/** A picture drawn smaller than life says so; the printed scale keeps the real lengths. */
+const drawnSmaller = (ratio: number) =>
+  L(
+    `Hình vẽ thu nhỏ 1 : ${String(ratio)}; số trên thước là độ dài thật.`,
+    `The picture is drawn 1 : ${String(ratio)}; the numbers on the scale are the real lengths.`,
+  );
 
 export default function Spring3DView() {
+  const t = useT();
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const params = useSimStore((s) => s.params);
@@ -35,19 +51,26 @@ export default function Spring3DView() {
   const frame = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
+  const place = usePlace('workshop');
+  if (place === undefined) return <StageSkeleton />;
   const q = springInput(params);
+  const photo = place !== null;
+  const { ratio, tight } = spring3d(q);
   const S = sym(locale);
   const header = `k = ${fmtQty(locale, q.k, 'N/m')}, m = ${fmtQty(locale, q.m, 'kg')}`;
   const x = sim.renderState?.[SP.x] ?? q.x0;
   return (
     <Bio3DView
       lesson="springPendulum"
-      className="phys3d"
+      className={photo ? 'phys3d phys3d--place' : 'phys3d'}
       scene={{
         build: (kit: SceneKit) =>
           buildSpringScene(kit, {
             q,
+            place,
+            locale,
             texts: {
+              m: fmtQty(locale, q.m, 'kg'),
               v: 'v',
               F: plain(S.springForce),
               P: plain(S.weight),
@@ -57,14 +80,15 @@ export default function Spring3DView() {
             },
             read: () => sim.renderState,
           }),
-        buildKey: JSON.stringify([q, locale]),
+        buildKey: JSON.stringify([q, locale, photo]),
         label: Lz(
           L(`Con lắc lò xo trong 3D: ${header}`, `Spring–mass oscillator in 3D: ${header}`),
         ),
         time: scrub ?? simTime,
         frame,
         running: playing,
-        viewDir: q.vertical ? [0.45, 0.15, 1] : [0.3, 0.35, 1],
+        viewDir: q.vertical ? [0.2, 0, 1] : [0.1, 0, 1],
+        ...(photo ? { eye: EYE } : {}),
       }}
       top={
         <>
@@ -72,8 +96,14 @@ export default function Spring3DView() {
           <span className="chem-chip mono">x = {fmtQty(locale, x, 'cm', 3)}</span>
         </>
       }
-      caption={Lz(q.vertical ? CAPTION.vertical : CAPTION.horizontal)}
-      captionSummary={<PhysicsCaptionSummary />}
+      caption={[
+        Lz(q.vertical ? CAPTION.vertical : CAPTION.horizontal),
+        ...(ratio > 1 ? [Lz(drawnSmaller(ratio))] : []),
+        ...(tight ? [Lz(CAPTION.tight)] : []),
+        ...(q.b > 0 ? [Lz(CAPTION.drag)] : []),
+        ...(photo ? [t('sim3d.placeCaption.photo')] : []),
+      ].join(' ')}
+      captionSummary={<PhysicsCaptionSummary place={photo} />}
     />
   );
 }

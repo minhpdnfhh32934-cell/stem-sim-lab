@@ -15,17 +15,17 @@ import type { SceneKit } from '@/biology/view3d/kit';
 import { L } from '../common/scene-helpers';
 import { fmtQty } from '../common/tex';
 import { field3d } from './field3d';
-import { PLATES_VIEW, buildFieldScene } from './scene3d';
+import { PLATES_VIEW, POINTS_VIEW, buildFieldScene } from './scene3d';
 import { FE } from './probe';
 
 const CAPTION = {
   points: L(
-    'Đường sức do app vạch theo điện trường của các điện tích, giống hình 2D. Với một, hai điện tích hoặc ba điện tích thẳng hàng, điện trường đối xứng quanh đường thẳng nối chúng nên đường sức được vẽ thêm khi quay quanh đường đó. Cỡ quả cầu và độ dài mũi tên E chỉ để minh họa; giá trị E do app tính.',
-    'The app traces the field lines from the charges’ field, as in the 2D picture. With one or two charges, or three on one line, the field is symmetric about that line, so the lines are also drawn turned about it. The ball sizes and the length of the E arrow are illustrations; the value of E is computed by the app.',
+    'Đường sức do app vạch theo điện trường của các điện tích, giống hình 2D. Với một, hai điện tích hoặc ba điện tích thẳng hàng, điện trường đối xứng quanh đường thẳng nối chúng nên đường sức được vẽ thêm khi quay quanh đường đó. Cỡ quả cầu, quầng sáng quanh nó và độ dài mũi tên E chỉ để minh họa; giá trị E do app tính.',
+    'The app traces the field lines from the charges’ field, as in the 2D picture. With one or two charges, or three on one line, the field is symmetric about that line, so the lines are also drawn turned about it. The ball sizes, the glow round them and the length of the E arrow are illustrations; the value of E is computed by the app.',
   ),
   plates: L(
-    'Tụ điện phẳng lí tưởng: điện trường đều giữa hai bản, E = U/d, hướng từ bản dương sang bản âm. Độ dài bản và các đường sức chỉ để minh họa.',
-    'Ideal parallel-plate capacitor: a uniform field between the plates, E = U/d, from the + plate to the − plate. The plate length and the field lines are illustrations.',
+    'Tụ điện phẳng lí tưởng: điện trường đều giữa hai bản, E = U/d, hướng từ bản dương sang bản âm. Cỡ hai bản, số dấu + và − trên mép bản và số đường sức chỉ để minh họa.',
+    'Ideal parallel-plate capacitor: a uniform field between the plates, E = U/d, from the + plate to the − plate. The size of the plates, the number of + and − signs on their edges and of field lines are illustrations.',
   ),
 };
 
@@ -70,7 +70,7 @@ export default function Field3DView() {
         time: scrub ?? simTime,
         frame,
         running: playing,
-        ...(model.mode === 'plates' ? { viewDir: PLATES_VIEW } : {}),
+        viewDir: model.mode === 'plates' ? PLATES_VIEW : POINTS_VIEW,
       }}
       top={
         <span className="chem-chip mono">

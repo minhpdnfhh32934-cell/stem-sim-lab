@@ -12,13 +12,24 @@ import {
   STEPS,
   decayOrder,
   lawLeft,
+  lawTimes,
   nucleus3d,
   randomRun,
+  runTimes,
   stepAt,
   stepsTo,
 } from './nuclear3d';
 import { radius } from './nucleusModel';
-import { buildDecayScene, buildNucleusScene } from './scene3d';
+import { drawStats } from '@/ui/three/drawStats';
+import {
+  NEWTON_STAGE_VIEWPORT,
+  NEWTON_VIEW_INSETS,
+  PLACE_BUDGET,
+  placeFrameMetrics,
+  testPlace,
+} from '../view3d/placeTesting';
+import { GAP, NUCLEUS, SIDE, buildDecayScene, siteOf } from './decay/scene3d';
+import { TREMBLE_FOR, buildNucleusScene } from './scene3d';
 
 describe('nucleus 3D binding', () => {
   it('every nucleus of Bảng 21.1: A nucleons, exactly Z protons, the model’s radius', () => {
@@ -114,12 +125,19 @@ describe('names at the opening view', () => {
 
   it('the block of nuclei: the count above every one of them', () => {
     const { kit } = testKit();
-    const scene = buildDecayScene(kit, { seed: 23, leftAt: () => 200, text: (n) => `Còn ${n}` });
-    const view = openingView(scene, [0.6, 0.5, 1]);
-    const at = [-2.5, 2.5];
+    const scene = buildDecayScene(kit, {
+      seed: 23,
+      place: null,
+      leftAt: () => 200,
+      times: lawTimes(55),
+      flash: 10,
+      text: (n) => `Còn ${String(n)}`,
+    });
+    const view = openingView(scene, [0.36, 0.3, 1]);
+    const at = Array.from({ length: SAMPLE }, (_, i) => siteOf(i));
     const drawn = span(
       view,
-      at.flatMap((x) => at.flatMap((y) => at.flatMap((z) => ball(0.32, [x, y, z])))),
+      at.flatMap((p) => ball(NUCLEUS, p)),
     );
     const [name] = view.names();
     expect(name?.[1].bottom).toBeLessThan(drawn.top);
@@ -146,10 +164,13 @@ describe('nuclear 3D scenes', () => {
     const run = randomRun(T, 23, stepsTo(9 * T, T));
     const scene = buildDecayScene(kit, {
       seed: 23,
+      place: null,
+      times: runTimes(run, T),
+      flash: 0.25 * T,
       leftAt: (t) => run[stepAt(t, T)] ?? 0,
       text: (n) => String(n),
     });
-    expect(scene.state()).toEqual({ left: SAMPLE });
+    expect(scene.state()).toMatchObject({ left: SAMPLE, flying: 0 });
     // A step of the run is a tenth of a half-life.
     for (const [t, k] of [
       [71.4, 12],
@@ -159,11 +180,127 @@ describe('nuclear 3D scenes', () => {
       [0, 0],
     ] as const) {
       scene.setTime?.(t);
-      expect(scene.state(), String(t)).toEqual({ left: run[k] });
+      expect(scene.state(), String(t)).toMatchObject({ left: run[k] });
+      // The counter's needle stands at H/H₀ = N/N₀.
+      expect(scene.state().needle, String(t)).toBeCloseTo((run[k] ?? NaN) / SAMPLE, 12);
       const live = kit.scene.getObjectByName('decay-left') as THREE.InstancedMesh;
       const gone = kit.scene.getObjectByName('decay-gone') as THREE.InstancedMesh;
       expect([live.count, gone.count]).toEqual([run[k], SAMPLE - (run[k] ?? 0)]);
     }
+    expectAllFreed(kit, track, start);
+  });
+
+  it('each nucleus has its own moment: as many have passed theirs as the count says', () => {
+    for (const T of [1e-9, 55, 1e15]) {
+      const law = lawTimes(T);
+      const run = randomRun(T, 6, stepsTo(20 * T, T));
+      const random = runTimes(run, T);
+      for (const list of [law, random])
+        list.slice(1).forEach((t, k) => {
+          expect(t).toBeGreaterThanOrEqual(list[k] ?? NaN);
+        });
+      // Between two steps of the run, so that no rounding of t decides.
+      for (let k = 0; k < 200; k++) {
+        const t = ((k + 0.5) * T) / 10;
+        const passed = (list: number[]) => list.filter((x) => x <= t).length;
+        expect(passed(law)).toBe(SAMPLE - lawLeft(t, T));
+        expect(passed(random)).toBe(SAMPLE - (run[stepAt(t, T)] ?? 0));
+      }
+    }
+  });
+
+  it('the flash belongs to the nuclei that have just decayed, and stays inside the lead', () => {
+    const { kit } = testKit();
+    const T = 55;
+    const times = lawTimes(T);
+    const flash = 0.25 * T;
+    const scene = buildDecayScene(kit, {
+      seed: 6,
+      place: null,
+      leftAt: (t) => lawLeft(t, T),
+      times,
+      flash,
+      text: String,
+    });
+    const sent = kit.scene.getObjectByName('decay-sent') as THREE.InstancedMesh;
+    const wall = ((SIDE - 1) / 2) * GAP + NUCLEUS + 0.014;
+    for (const t of [0, 3, 40, 110, 275, 900, 40]) {
+      scene.setTime?.(t);
+      const just = times.filter((x) => x <= t && t - x < flash).length;
+      expect(scene.state().flying, String(t)).toBe(just);
+      expect(sent.count).toBe(just);
+      for (let k = 0; k < just; k++) {
+        const e = Array.from(sent.instanceMatrix.array.slice(16 * k, 16 * k + 16));
+        expect(e.every(Number.isFinite)).toBe(true);
+        expect(e[12] ?? NaN).toBeGreaterThan(-wall - 1e-6);
+        expect(e[14] ?? NaN).toBeGreaterThan(-wall - 1e-6);
+      }
+    }
+    kit.dispose();
+  });
+
+  it('on the bench: in view, inside the budget, for the shortest and the longest half-life', () => {
+    for (const T of [1e-9, 1e15]) {
+      const { kit, track, start } = testKit();
+      const scene = buildDecayScene(kit, {
+        seed: 6,
+        place: testPlace('workshop'),
+        leftAt: (t) => lawLeft(t, T),
+        times: lawTimes(T),
+        flash: 0.25 * T,
+        text: String,
+      });
+      scene.setTime?.(0.8 * T);
+      expect(scene.state().flying).toBeGreaterThan(0);
+      expect(
+        placeFrameMetrics(scene.bounds, [0.36, 0.3, 1], NEWTON_VIEW_INSETS, NEWTON_STAGE_VIEWPORT)
+          .fits,
+      ).toBe(true);
+      const cost = drawStats(kit.scene);
+      expect(cost.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
+      expect(cost.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+      scene.setTime?.(1000 * T);
+      expect(scene.state()).toMatchObject({ left: 0, flying: 0 });
+      expectAllFreed(kit, track, start);
+    }
+  });
+
+  it('the nucleons lie side by side: hardly any runs into another; trembling keeps them whole', () => {
+    for (const row of TABLE_21_1.filter((r) => r.A > 4)) {
+      const n = nucleus3d(row.Z, row.A);
+      const near = n.at.map((a, i) =>
+        Math.min(
+          ...n.at.map((b, j) =>
+            i === j ? Infinity : Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]),
+          ),
+        ),
+      );
+      expect(near.reduce((x, y) => x + y, 0) / row.A / (2 * n.r), row.symbol).toBeGreaterThan(0.8);
+    }
+    const { kit, track, start } = testKit();
+    let rests = 0;
+    const scene = buildNucleusScene(kit, {
+      nucleus: nucleus3d(92, 238),
+      reference: { R: radius(238), text: 'U' },
+      texts: ['U'],
+      onRest: () => rests++,
+    });
+    const mesh = kit.scene.getObjectByName('nuc-protons') as THREE.InstancedMesh;
+    const still = Array.from(mesh.instanceMatrix.array);
+    for (let i = 0; i < 30; i++) scene.tick?.(1 / 30);
+    expect(scene.state()).toMatchObject({ protons: 92, neutrons: 146 });
+    expect(Array.from(mesh.instanceMatrix.array).every(Number.isFinite)).toBe(true);
+    expect(Array.from(mesh.instanceMatrix.array)).not.toEqual(still);
+    expect(rests).toBe(0);
+    // It ends where it began, once: the view then asks for no more frames.
+    for (let i = 0; i < 60 * TREMBLE_FOR; i++) scene.tick?.(1 / 30);
+    expect(rests).toBe(1);
+    Array.from(mesh.instanceMatrix.array).forEach((x, k) => {
+      expect(x).toBeCloseTo(still[k] ?? NaN, 5);
+    });
+    const cost = drawStats(kit.scene);
+    expect(cost.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
+    expect(cost.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
     expectAllFreed(kit, track, start);
   });
 });

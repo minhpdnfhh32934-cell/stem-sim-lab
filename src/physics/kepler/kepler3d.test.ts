@@ -1,11 +1,13 @@
 import type * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
+import { drawStats } from '@/ui/three/drawStats';
+import { PLACE_BUDGET } from '../view3d/placeTesting';
 import { drawn, meet } from '../field/testing';
 import { crosses, openingView, overlap } from '../gas/openingView';
 import { KE } from './engine';
 import { slices, sliceAt, sliceShare, toWorld, velocityScale } from './kepler3d';
-import { arc, orbit, sectorArea, stateAt } from './model';
+import { arc, orbit, perihelion, sectorArea, stateAt } from './model';
 import { buildKeplerScene } from './scene3d';
 import { keplerOrbit } from './scenes';
 
@@ -82,21 +84,47 @@ describe('Kepler 3D', () => {
     expectAllFreed(kit, track, start);
   });
 
+  it('hangs in its own dark space; the Sun and the planet never touch; in budget', () => {
+    for (const p of [
+      { e: 0, T: 4, N: 2 },
+      { e: 0.5, T: 12, N: 6 },
+      { e: 0.9, T: 60, N: 12 },
+    ]) {
+      const o = orbit(p);
+      const { kit, track, start } = testKit();
+      const sc = buildKeplerScene(kit, { o, texts, read: () => buffer(o, 0) });
+      expect(kit.scene.userData.customBackdrop).toBe(true);
+      sc.setTime?.(0);
+      const radius = (name: string) => kit.scene.getObjectByName(name)?.scale.x ?? NaN;
+      expect(radius('kepler-sun') + radius('kepler-planet')).toBeLessThan(perihelion(o));
+      const stats = drawStats(kit.scene);
+      expect(stats.calls).toBeLessThanOrEqual(PLACE_BUDGET.calls);
+      expect(stats.triangles).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+      expectAllFreed(kit, track, start);
+    }
+  });
+
   it('names the Sun, the planet and v⃗, clear of each other and of the arrow', () => {
     for (const e of [0, 0.5, 0.8]) {
       const o = orbit({ e, T: 12, N: 6 });
       const { kit } = testKit();
       let t = 0;
       const sc = buildKeplerScene(kit, { o, texts, read: () => buffer(o, t) });
-      const view = openingView(sc, [0.15, 0.85, 1]);
+      const view = openingView(sc, [0.15, 1, 1]);
+      const arrow = kit.scene.getObjectByName('kepler-velocity')?.position ?? { x: NaN, z: NaN };
+      const planet = kit.scene.getObjectByName('kepler-planet')?.scale.x ?? NaN;
       for (t = 0; t < 12; t += 0.5) {
         sc.setTime?.(t);
         const at = `e = ${String(e)}, t = ${String(t)}`;
         const { at: p, arrow: v } = sc.state();
+        // The arrow is drawn at its length from the edge of the globe on.
+        const tail: typeof p = [arrow.x, 0, arrow.z];
+        expect(Math.hypot(tail[0] - p[0], tail[2] - p[2]), at).toBeCloseTo(planet, 9);
+        expect((tail[0] - p[0]) * v[2] - (tail[2] - p[2]) * v[0], at).toBeCloseTo(0, 9);
         const names = view.names();
         expect(names.map(([n]) => n)).toEqual(['Mặt Trời', 'Hành tinh', 'v']);
         for (const [i, [text, r]] of names.entries()) {
-          const [from, to] = [view.px(...p), view.px(p[0] + v[0], 0, p[2] + v[2])];
+          const [from, to] = [view.px(...p), view.px(tail[0] + v[0], 0, tail[2] + v[2])];
           expect(crosses(from, to, r), `${text} on the arrow, ${at}`).toBe(false);
           expect(
             r.top > 60 && r.bottom < 370 && r.left > 0 && r.right < 808,
