@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, useSettingsStore } from '@/app/settings/settingsStore';
+import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import type { Params } from '../types';
 import { springPendulum } from './scenes';
@@ -18,6 +19,7 @@ afterEach(() => {
   cleanup();
   useSettingsStore.setState({ ...DEFAULT_SETTINGS });
   useSimStore.setState({ params: {} });
+  sim.renderState = null;
 });
 
 function caption(p: Params, locale: 'vi' | 'en') {
@@ -54,4 +56,18 @@ describe('the caption of the spring in 3D', () => {
       expect(pressed).not.toContain(DRAWN[locale]);
     },
   );
+
+  it('a weight that sinks back without swinging does not “oscillate”', () => {
+    // ω₀ = 20 rad/s, γ = 40 s⁻¹: overdamped.
+    const slow = { k: 100, m: 0.25, vertical: 1, b: 20 };
+    expect(caption(slow, 'vi')).not.toContain('dao động');
+    expect(caption(slow, 'en')).not.toContain('oscillat');
+  });
+
+  it('is drawn small enough for a swing a drag has made larger than the starting one', () => {
+    const p = { k: 20, m: 5, l0: 0.3, x0: 0.05 };
+    expect(caption(p, 'en')).not.toContain('drawn 1 :');
+    sim.renderState = new Float64Array([1, 0, 0, 0, 0]);
+    expect(caption(p, 'en')).toContain('drawn 1 : 2;');
+  });
 });

@@ -20,6 +20,7 @@ import {
   WIRE_SIDES,
   closedLength,
   spring3d,
+  swingOf,
   wireRings,
   writeSpring,
   type Coil,
@@ -121,6 +122,48 @@ describe('spring 3D', () => {
     expect(Math.abs(reach() - (-0.02 - bs / 2))).toBeLessThan(1.1 * L.coil.wire);
     expect(F?.up.clone().applyQuaternion(F.quaternion).x).toBeCloseTo(1, 9);
     expectAllFreed(kit, track, start);
+  });
+
+  it('a swing a drag has made larger still ends on the track and on its scale', () => {
+    // Held at 24.9 cm and let go: ω₀ = 2 rad/s, A = 5 cm at the start.
+    const p = { m: 5, k: 20, x0: 0.05, l0: 0.3 };
+    const q = springInput({ ...p, vertical: 0 });
+    const turning = buffer(0.249, 0, 0);
+    // Passing the equilibrium on that swing, it goes as far.
+    expect(swingOf(q, [buffer(0, 0.498, 0)])).toBeCloseTo(0.249, 12);
+    expect(swingOf(q, [turning, buffer(0.05, 0, 0)])).toBeCloseTo(0.249, 12);
+    for (const vertical of [0, 1]) {
+      const q = springInput({ ...p, vertical });
+      const swing = swingOf(q, [turning]);
+      const { kit, track, start } = testKit();
+      const sc = buildSpringScene(kit, {
+        q,
+        swing,
+        place: null,
+        locale: 'vi',
+        texts,
+        read: () => turning,
+      });
+      kit.scene.updateMatrixWorld(true);
+      const block = new THREE.Box3().setFromObject(
+        kit.scene.getObjectByName('spring-block') ?? kit.scene,
+      );
+      const axis = vertical ? 'y' : 'x';
+      const ends = (sc.bounds.points ?? []).map((at) => at[vertical]);
+      expect(block.max[axis]).toBeLessThan(Math.max(...ends.map((e) => e ?? NaN)));
+      if (!vertical) {
+        const rail = new THREE.Box3().setFromObject(
+          kit.scene.getObjectByName('air-rail') ?? kit.scene,
+        );
+        expect(block.max.x).toBeLessThan(rail.max.x);
+      }
+      // The marks ±A stay those of the start, the amplitude of the solution.
+      const mark = kit.scene.getObjectByName('mark-A');
+      expect(mark?.position[axis]).toBeCloseTo(0.05 / spring3d(q, swing).ratio, 9);
+      expectAllFreed(kit, track, start);
+    }
+    // No drag: the picture of the starting amplitude, to the last digit.
+    expect(spring3d(q, swingOf(q, [buffer(0.05, 0, 0)]))).toEqual(spring3d(q));
   });
 
   it('vertical: the weight hangs at the engine’s x, the spring from the stand to its hook', () => {

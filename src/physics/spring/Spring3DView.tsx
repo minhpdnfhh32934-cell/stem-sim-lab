@@ -2,6 +2,7 @@
  * The 3D view of "Con lắc lò xo" (three.js side, loaded when the learner picks 3D), in the
  * workshop: the lesson's own parameters and orientation (`useSimStore`), the body where the engine is.
  */
+import { useMemo } from 'react';
 import { useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -18,7 +19,7 @@ import { fmtQty } from '../common/tex';
 import { EYE, usePlace } from '../view3d/place';
 import { SP, springInput } from './engine';
 import { buildSpringScene } from './scene3d';
-import { spring3d } from './spring3d';
+import { spring3d, swingOf } from './spring3d';
 
 const CAPTION = {
   horizontal: L(
@@ -26,8 +27,8 @@ const CAPTION = {
     'The glider moves on an air track about the equilibrium O; the red needle shows the displacement x the app computes. Blue arrow: the velocity v; green: the spring force, always towards O. The size of the glider, the number of coils and the arrow lengths are illustrations.',
   ),
   vertical: L(
-    'Vật treo dao động quanh vị trí cân bằng (VTCB); kim đỏ chỉ li độ x do app tính. Mũi tên xanh dương: vận tốc v; xanh lục: trọng lực P và lực đàn hồi, vẽ cùng tỉ lệ. Cỡ vật, số vòng lò xo và độ dài mũi tên là minh họa.',
-    'The hanging weight oscillates about the equilibrium; the red needle shows the displacement x the app computes. Blue arrow: the velocity v; green: the weight and the spring force, on one scale. The size of the weight, the number of coils and the arrow lengths are illustrations.',
+    'Vật treo chuyển động quanh vị trí cân bằng (VTCB); kim đỏ chỉ li độ x do app tính. Mũi tên xanh dương: vận tốc v; xanh lục: trọng lực P và lực đàn hồi, vẽ cùng tỉ lệ. Cỡ vật, số vòng lò xo và độ dài mũi tên là minh họa.',
+    'The hanging weight moves about the equilibrium; the red needle shows the displacement x the app computes. Blue arrow: the velocity v; green: the weight and the spring force, on one scale. The size of the weight, the number of coils and the arrow lengths are illustrations.',
   ),
   drag: L('Lực cản −bv có trong phép tính nhưng không vẽ.', 'The drag −bv is computed, not drawn.'),
   tight: L(
@@ -56,10 +57,19 @@ export default function Spring3DView() {
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   const place = usePlace('workshop');
+  // Read once a run: only the 2D picture can drag the body, and this view is then opened anew.
+  const swing = useMemo(
+    () =>
+      swingOf(springInput(params), [
+        ...sim.history.states,
+        ...(sim.renderState ? [sim.renderState] : []),
+      ]),
+    [params],
+  );
   if (place === undefined) return <StageSkeleton />;
   const q = springInput(params);
   const photo = place !== null;
-  const { ratio, tight, pressed } = spring3d(q);
+  const { ratio, tight, pressed } = spring3d(q, swing);
   const S = sym(locale);
   const header = `k = ${fmtQty(locale, q.k, 'N/m')}, m = ${fmtQty(locale, q.m, 'kg')}`;
   const x = sim.renderState?.[SP.x] ?? q.x0;
@@ -71,6 +81,7 @@ export default function Spring3DView() {
         build: (kit: SceneKit) =>
           buildSpringScene(kit, {
             q,
+            swing,
             place,
             locale,
             texts: {
