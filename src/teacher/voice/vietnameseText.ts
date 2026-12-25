@@ -9,6 +9,7 @@
  * Pure functions, no I/O. Readings follow common Northern classroom usage
  * ("linh", "nghìn", "mốt", "tư", "lăm").
  */
+import { ITALIC, STAR_POWER } from '../chat/messageParse';
 import { stripTags } from './markup';
 
 const DIGITS = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'];
@@ -882,8 +883,13 @@ function stripMarkdown(content: string): string {
       // A step number after a colon or a sentence end: "Có hai bước: 1. Tính a. 2. Tính F."
       .replace(/([:.!?])([ \t]+)(\d{1,2})\.[ \t]+(?=\p{L})/gu, '$1$2$3, ')
       .replace(/^\s*>\s?/gm, '')
+      .replace(STAR_POWER, '^')
       .replace(/\*\*([^*]+)\*\*/g, '$1')
-      .replace(/(?<![\w*])\*([^*\n]+)\*(?!\w)/g, '$1')
+      .replace(ITALIC, (m) => m.slice(1, -1))
+      // "³√8" is one sign, unless its 3 is the power of what stands before it ("2³√8").
+      .replace(/(?<![\p{L}\p{N})])³√/gu, '∛')
+      // A star left between two operands, spaced alike on both sides, multiplies them.
+      .replace(/(?<=[\p{L}\p{N})°%′])(?:\*|[ \t]+\*[ \t]+)(?=[\p{L}\p{N}(√∛])/gu, '·')
       .replace(/`([^`]+)`/g, '$1')
       .replace(/(?:^[ \t]*\|.*\|[ \t]*(?:\n|$))+/gm, readTable)
   );

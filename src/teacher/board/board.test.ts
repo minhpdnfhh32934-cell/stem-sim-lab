@@ -159,6 +159,11 @@ describe('markdown answers on the board', () => {
     ['R = 1,2*10⁻¹⁵*3*³√27 m', 'R = 1,2*10⁻¹⁵*3*³√27 m'],
     ['S = π*5*³√8 m²', 'S = π*5*³√8 m²'],
     ['Vật *đứng yên* trên bàn', 'Vật đứng yên trên bàn'],
+    ['A = 100*cos60°*5*√3 J', 'A = 100*cos60°*5*√3 J'],
+    ['Hàm *v*(t) = 5t', 'Hàm v(t) = 5t'],
+    ['x ** 2 + y ** 2 = 25', 'x^2 + y^2 = 25'],
+    ['2**3 = 8', '2^3 = 8'],
+    ['**Bước** 2 và **3** vật', 'Bước 2 và 3 vật'],
   ])('keeps every multiplication sign of a line: %s', (line, written) => {
     const actions = markdownToScript(line).sentences.flatMap((x) => x.actions.map((y) => y.action));
     expect(actions.flatMap((x) => (x.kind === 'write' ? [x.text] : []))).toEqual([written]);

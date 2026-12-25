@@ -147,10 +147,18 @@ export function parseMessage(content: string, wholeRows = false): MessageBlock[]
 }
 
 /**
- * *italic*, never a multiplication: the opening star may not follow a letter, a digit or a closing
- * bracket nor stand before a space; the closing one may not stand before a letter, a digit or "(".
+ * *italic*, never a multiplication: the opening star may not follow a letter, a digit, a closing
+ * bracket, a degree or a percentage nor stand before a space; the closing one may not stand before a
+ * letter or a digit ("*v*(t)" is an italic symbol).
  * Before an index it closes also after an operand ("½*mv*²"), but not when a number stands between
  * the stars ("2*¹H + 2*¹n") or the superscript opens a root or a fraction ("a*b*³√c", "k*T*¹/₂").
  */
 export const ITALIC =
-  /((?<![\p{L}\p{N})\]*])\*(?=[^\s*])[^*\n]*?(?<=[^\s*])\*(?![\p{L}\p{N}(*])|\*(?=[^\s*])[^*\n\d⁰¹²³⁴-⁹]*?(?<=[^\s*])\*(?=[⁰¹²³⁴-⁹ⁱⁿ₀-₉ₐ-ₜᵢ-ᵪⱼ])(?!¹[/⁄]|[⁰¹²³⁴-⁹ⁿ]+(?:\s*[√∛∜]|[/⁄][₀-ₜ])))/gu;
+  /((?<![\p{L}\p{N})\]*°%′])\*(?=[^\s*])[^*\n]*?(?<=[^\s*])\*(?![\p{L}\p{N}*])|\*(?=[^\s*])[^*\n\d⁰¹²³⁴-⁹]*?(?<=[^\s*])\*(?=[⁰¹²³⁴-⁹ⁱⁿ₀-₉ₐ-ₜᵢ-ᵪⱼ])(?!¹[/⁄]|[⁰¹²³⁴-⁹ⁿ]+(?:\s*[√∛∜]|[/⁄][₀-ₜ])))/gu;
+
+/**
+ * "2**3", "x ** 2": a power written the programmers' way ("^" on the board and in the voice), never a
+ * bold mark ("**Bước** 2", "là**5**"). Read before the bold marks are taken out.
+ */
+export const STAR_POWER =
+  /(?<=[\p{N})]|(?<![\p{L}\p{N}*])\p{L})(?:\*\*|[ \t]+\*\*[ \t]+)(?=[-−]?\d)(?![-−]?[\d.,]+\*\*)/gu;

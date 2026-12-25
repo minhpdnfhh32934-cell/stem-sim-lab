@@ -243,13 +243,16 @@ function DraftReview({ draft, scene }: { draft: Draft; scene: PhysicsScene }) {
       .map((i) => i.key),
   );
   // "Not used" follows the current choices ("Biết tần số f" hides T), not the frozen draft; so does
-  // what the scene refuses (`validation`).
+  // what the scene refuses (`validation`). "Past the slider" is said of the problem's value, while
+  // the scene takes it.
   const warnings = [
     ...draft.issues.filter(
       (i) =>
         !i.blocking &&
         i.kind !== 'notUsed' &&
         i.kind !== 'invalidScene' &&
+        (i.kind !== 'outOfRange' ||
+          (validation.length === 0 && sources[i.key ?? ''] === 'problem')) &&
         (i.kind !== 'signMismatch' || signToCheck.has(i.key)),
     ),
     ...notUsedIssues(scene, params, sources, draft.fromWords),
