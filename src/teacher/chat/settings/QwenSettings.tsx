@@ -11,7 +11,7 @@ import {
   Unplug,
   X,
 } from 'lucide-react';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, type ReactNode, useState } from 'react';
 import { useBuiltinStore } from '@/ai/builtin/builtinStore';
 import type { BuiltinStatus, DownloadFailure, Ineligible } from '@/ai/builtin/types';
 import { useLocalAiStore } from '@/ai/local/localAiStore';
@@ -136,7 +136,8 @@ function blockedText(t: T, s: BuiltinStatus): string | null {
 export function QwenSettings() {
   const t = useT();
   const locale = useSettingsStore((s) => s.locale);
-  const { status, statusError, progress, busy, error } = useBuiltinStore();
+  const { status, statusError, locked, progress, busy, error } = useBuiltinStore();
+  const [removed, setRemoved] = useState(false);
   const store = useBuiltinStore.getState();
   const chosen = useLocalAiStore((s) => s.selected?.builtin === true);
   const engine = useChatStore((s) => s.engine);
@@ -154,8 +155,40 @@ export function QwenSettings() {
   // (only a new installer brings it).
   if (statusError === NEEDS_APP_UPDATE) return null;
 
+  const removeButton = (
+    <button
+      type="button"
+      className="btn"
+      disabled={busy !== null}
+      onClick={() => {
+        void store.remove().then(() => {
+          setRemoved(useBuiltinStore.getState().error === null);
+        });
+      }}
+    >
+      <Trash2 size={14} aria-hidden="true" />
+      {t('builtinAi.remove')}
+    </button>
+  );
+  const failed = error && (
+    <p className="chat-settings__error" role="alert">
+      <CircleAlert size={15} aria-hidden="true" />
+      {errorText(t, error, locale)}
+    </p>
+  );
+
   let body: ReactNode;
-  if (!status) {
+  if (locked) {
+    body = (
+      <>
+        <p className="muted small" role="status">
+          {t(removed ? 'builtinAi.removed' : 'builtinAi.locked')}
+        </p>
+        {failed}
+        {!removed && <div className="settings-actions">{removeButton}</div>}
+      </>
+    );
+  } else if (!status) {
     body = (
       <p className="muted small" role="status">
         {statusError ? errorText(t, statusError, locale) : t('builtinAi.checking')}
@@ -231,12 +264,7 @@ export function QwenSettings() {
               : t('builtinAi.ready')}
           </p>
         )}
-        {error && (
-          <p className="chat-settings__error" role="alert">
-            <CircleAlert size={15} aria-hidden="true" />
-            {errorText(t, error, locale)}
-          </p>
-        )}
+        {failed}
         <div className="settings-actions">
           {status.gpuFault && (
             <button
@@ -299,17 +327,7 @@ export function QwenSettings() {
               {t('builtinAi.stop')}
             </button>
           )}
-          {(ready || partial !== null) && !downloading && (
-            <button
-              type="button"
-              className="btn"
-              disabled={busy !== null}
-              onClick={() => void store.remove()}
-            >
-              <Trash2 size={14} aria-hidden="true" />
-              {t('builtinAi.remove')}
-            </button>
-          )}
+          {(ready || partial !== null) && !downloading && removeButton}
         </div>
         <Terms t={t} />
       </>

@@ -2717,6 +2717,9 @@ const en: Messages = {
     unselect: 'Unselect',
     stop: 'Free the card memory',
     remove: 'Delete Qwen',
+    removed: 'There is no Qwen model on this computer any more.',
+    locked:
+      'Confirm that you are 18 or older before you use Qwen. If Qwen was downloaded to this computer, you can still delete it to free the space.',
     terms:
       'Qwen 3.5 9B uses the Apache-2.0 licence; the llama.cpp runtime that comes with SimLab uses the MIT licence. The model is downloaded from HuggingFace.',
     openModel: 'Qwen model page',
