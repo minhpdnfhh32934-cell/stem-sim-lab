@@ -460,8 +460,8 @@ function card(p: Params): ScienceCardData {
         'Beats: the amplitude at each point rises and falls at |f₁ − f₂|, easy to see when |f₁ − f₂| is much smaller than f₁, f₂. Sources of different frequencies are not coherent, so there is no steady fringe pattern.',
       ),
       L(
-        'Hình mặt nước: màu theo li độ tại tâm mỗi ô ảnh; khoảng cách trên hình theo tỉ lệ thật, độ cao của sóng chỉ thể hiện bằng màu. Máy chậm thì ô ảnh to hơn (hình thô hơn), các số không đổi.',
-        'Water picture: colour from the displacement at the centre of each picture cell; distances are to scale, the wave height is shown by colour only. On a slow computer the cells get larger (a coarser picture); the numbers do not change.',
+        'Hình 2D: màu theo li độ tại tâm mỗi ô ảnh, độ cao của sóng chỉ thể hiện bằng màu; máy chậm thì ô ảnh to hơn (hình thô hơn). Ở hình 3D, mặt nước nhô lên, lõm xuống theo li độ, độ cao vẽ theo hệ số ghi trên hình; chỗ sóng quá sít so với điểm ảnh thì mặt nước để phẳng. Cả hai hình giữ đúng tỉ lệ các khoảng cách trên mặt nước; các số không đổi.',
+        '2D picture: colour from the displacement at the centre of each picture cell, the wave height is shown by colour only; on a slow computer the cells get larger (a coarser picture). In the 3D picture the water rises and falls with the displacement, its height drawn with the factor written on the picture; where the waves are too close together for the pixels, the water is left flat. Both pictures keep the distances on the water to scale; the numbers do not change.',
       ),
       L(
         'Kéo một nguồn thì hai nguồn dời đối xứng quanh trung điểm (đổi S₁S₂); kéo M thì đổi d₁, d₂. Mỗi lần kéo là một lần chạy mới từ t = 0, không phải can thiệp giữa chừng.',
