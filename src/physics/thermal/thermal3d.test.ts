@@ -84,6 +84,28 @@ describe('what stands in the vessel', () => {
       heating: false,
     });
   });
+
+  it('at the end of every plan the change of state is over, also where its share rounds below 1', () => {
+    const wrong: string[] = [];
+    for (const preset of PRESETS)
+      for (let i = 0; i <= 20; i++)
+        for (const m of [0.3, 1, 1.7])
+          for (const P of [700, 2000])
+            for (const eff of [0.5, 0.83]) {
+              const [lo, hi] = presetDef(preset).t0;
+              const plan = { preset, m, t0: lo + (i / 20) * (hi - lo), P, eff };
+              const stages = heatingPlan(plan);
+              const end = totalTime(stages);
+              const boils = stages[stages.length - 1]?.kind === 'boil';
+              const { melted, boiled, boiling, heating } = benchAt(stages, end);
+              const { doing } = phasesAt(stages, end);
+              if (melted !== 1 || boiled !== (boils ? 1 : 0) || boiling || heating)
+                wrong.push(`bench ${JSON.stringify(plan)}`);
+              if (doing !== (boils ? 'boiled' : 'melted'))
+                wrong.push(`${doing} ${JSON.stringify(plan)}`);
+            }
+    expect(wrong).toEqual([]);
+  });
 });
 
 describe('heat and phase 3D binding', () => {

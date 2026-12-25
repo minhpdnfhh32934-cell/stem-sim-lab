@@ -86,7 +86,7 @@ test('Nhiệt lượng in 3D: the share melted follows the cursor on the curve',
   await page.getByRole('slider', { name: 'Tua mô phỏng' }).focus();
   await page.keyboard.press('End');
   await expect.poll(async () => (await state<S>(page, 'heatAndPhase'))?.liquid).toBe(216);
-  await expect(view.locator('.three-label', { hasText: /đang nóng chảy/ })).toBeVisible();
+  await expect(view.locator('.three-label', { hasText: /đã nóng chảy hết/ })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('heat-3d.png') });
   expect(errors).toEqual([]);
 });

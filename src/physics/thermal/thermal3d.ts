@@ -10,43 +10,57 @@ import { K_OFFSET, stateAt, type Stage, type StageKind } from './model';
 export const GRID = 6;
 export const COUNT = GRID * GRID * GRID;
 
+/**
+ * What the sample is doing, for its label: a stage of the model while the heater is on, the state
+ * it stands in before that (τ = 0), or a change of state that is over.
+ */
+export type Doing = StageKind | 'solid' | 'liquid' | 'melted' | 'boiled';
+
 export interface Phases {
   solid: number;
   liquid: number;
   gas: number;
   /** The model's stage at τ, °C at τ and the jiggle share T/T_max (kelvin). */
   kind: StageKind;
+  doing: Doing;
   t: number;
   jiggle: number;
 }
+
+/**
+ * The share `done` of the model, exactly 1 once the change of state is over: at the end of a stage
+ * the model's division leaves some plans at 1 − 10⁻¹⁶, and nothing melts or boils there any more.
+ */
+export const shareDone = (done: number) => (done > 1 - 1e-12 ? 1 : done);
 
 export function phasesAt(stages: readonly Stage[], tau: number): Phases {
   const now = stateAt(stages, tau);
   const n = (share: number) => Math.round(COUNT * share);
   const tMax = stages.reduce((most, s) => Math.max(most, s.from, s.to), -K_OFFSET) + K_OFFSET;
   const jiggle = (now.t + K_OFFSET) / tMax;
-  switch (now.stage.kind) {
+  const { kind } = now.stage;
+  const over = shareDone(now.done) === 1;
+  const at = { kind, t: now.t, jiggle };
+  switch (kind) {
     case 'heatSolid':
-      return { solid: COUNT, liquid: 0, gas: 0, kind: now.stage.kind, t: now.t, jiggle };
+      return { solid: COUNT, liquid: 0, gas: 0, doing: tau > 0 ? kind : 'solid', ...at };
     case 'melt':
       return {
         solid: COUNT - n(now.done),
         liquid: n(now.done),
         gas: 0,
-        kind: now.stage.kind,
-        t: now.t,
-        jiggle,
+        doing: over ? 'melted' : kind,
+        ...at,
       };
     case 'heatLiquid':
-      return { solid: 0, liquid: COUNT, gas: 0, kind: now.stage.kind, t: now.t, jiggle };
+      return { solid: 0, liquid: COUNT, gas: 0, doing: tau > 0 ? kind : 'liquid', ...at };
     case 'boil':
       return {
         solid: 0,
         liquid: COUNT - n(now.done),
         gas: n(now.done),
-        kind: now.stage.kind,
-        t: now.t,
-        jiggle,
+        doing: over ? 'boiled' : kind,
+        ...at,
       };
   }
 }

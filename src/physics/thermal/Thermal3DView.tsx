@@ -15,15 +15,20 @@ import { prefersReducedMotion } from '@/ui/three/availability';
 import { EYE, usePlace } from '../view3d/place';
 import { L } from './card';
 import { heatClock } from './clock';
-import { heatingPlan, type StageKind } from './model';
+import { heatingPlan } from './model';
 import { buildThermalScene, vesselOf } from './scene3d';
 import { useThermalStore } from './store';
+import type { Doing } from './thermal3d';
 
-const STAGE_NAME: Record<StageKind, ReturnType<typeof L>> = {
+const DOING: Record<Doing, ReturnType<typeof L>> = {
+  solid: L('thể rắn', 'a solid'),
   heatSolid: L('thể rắn đang nóng lên', 'a solid warming up'),
   melt: L('đang nóng chảy', 'melting'),
+  melted: L('đã nóng chảy hết', 'fully melted'),
+  liquid: L('thể lỏng', 'a liquid'),
   heatLiquid: L('thể lỏng đang nóng lên', 'a liquid warming up'),
   boil: L('đang sôi', 'boiling'),
+  boiled: L('đã hóa hơi hết', 'fully boiled away'),
 };
 
 /** What is drawn, by the vessel the substance is heated in. */
@@ -70,7 +75,7 @@ export function Thermal3DView({ top }: { top: ReactNode }) {
             preset,
             place,
             texts: {
-              t: (p) => `t = ${n(p.t)} °C · ${Lz(STAGE_NAME[p.kind])}`,
+              t: (p) => `t = ${n(p.t)} °C · ${Lz(DOING[p.doing])}`,
               reading: (v) => `${formatNumber(locale, v, { maximumFractionDigits: 0 })} °C`,
               model: Lz(MODEL),
             },

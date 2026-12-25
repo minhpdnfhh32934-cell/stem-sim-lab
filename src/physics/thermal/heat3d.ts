@@ -4,6 +4,7 @@
  * exactly. Lengths in metres. Where a piece lies and which one melts first are illustrations.
  */
 import { stateAt, type Stage } from './model';
+import { shareDone } from './thermal3d';
 
 /** Layers of pieces and pieces in each (one in the middle, six around it). */
 const LAYERS = 4;
@@ -128,12 +129,13 @@ export function benchAt(stages: readonly Stage[], tau: number) {
   const last = stages[stages.length - 1];
   const end = last ? last.start + last.dt : 0;
   const { kind } = now.stage;
+  const done = shareDone(now.done);
   return {
     t: now.t,
-    melted: kind === 'heatSolid' ? 0 : kind === 'melt' ? now.done : 1,
-    boiled: kind === 'boil' ? now.done : 0,
+    melted: kind === 'heatSolid' ? 0 : kind === 'melt' ? done : 1,
+    boiled: kind === 'boil' ? done : 0,
     /** The heater is on from the start to the end of the plan. */
     heating: tau > 0 && tau < end,
-    boiling: kind === 'boil' && now.done > 0 && now.done < 1,
+    boiling: kind === 'boil' && done > 0 && done < 1,
   };
 }
