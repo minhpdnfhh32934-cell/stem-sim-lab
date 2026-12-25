@@ -182,14 +182,14 @@
   "versions": [
     {
       "version": "0.13.0",
-      "status": "in-review",
-      "statusNote": "Bản máy tính, chuẩn bị theo yêu cầu của người dùng ngày 24/12/2026 (\"Hoàn thiện toàn bộ và đóng góp bản chính thức\"). Chưa gộp vào main và chưa có GitHub Release khi viết dòng này. Phần lõi đổi (src-tauri/src: cửa sổ thu nhỏ thì ngủ, dừng Qwen khi mở SimLab 3D, máy chủ phòng của SimLab 3D; tao 0.37.2), nên phần web và phần lõi cùng lên 0.13.0. Bản Android không thuộc bản này (người dùng 24/12/2026: hoàn thiện bản máy tính trước). Các bài Hóa học và Sinh học tự chuyển động (chặng 4–6 của #495) và phần còn lại của #477 chưa có trong bản này.",
+      "status": "merged-not-released",
+      "statusNote": "Bản máy tính, chuẩn bị theo yêu cầu của người dùng ngày 24/12/2026 (\"Hoàn thiện toàn bộ và đóng góp bản chính thức\"). Đã gộp vào main ngày 25/12/2026 (PR #498), kèm đợt sửa lỗi trước ngày nộp (PR #499). Chưa có GitHub Release khi viết dòng này. Phần lõi đổi (src-tauri/src), nên phần web và phần lõi cùng lên 0.13.0 và người dùng cần tải bộ cài mới. Bản Android không thuộc bản này (người dùng 24/12/2026: hoàn thiện bản máy tính trước). Các bài Hóa học và Sinh học tự chuyển động (chặng 4–6 của #495) và phần còn lại của #477 chưa có trong bản này.",
       "channel": "none",
       "dates": {
         "devStart": null,
         "firstCommit": "2026-12-10T19:40:29+07:00",
         "lastCommit": "2026-12-24T16:40:48+07:00",
-        "merged": null,
+        "merged": "2026-12-25T01:40:24Z",
         "built": null,
         "released": null,
         "tagged": null
@@ -199,19 +199,23 @@
         "firstCommit: 2f0c32f0 2026-12-10T19:40:29+07:00, lastCommit: 5c4cbf32 2026-12-24T16:40:48+07:00 (git log --no-merges v0.12.5..HEAD, trước commit nâng số)",
         "Thay đổi phần lõi: git diff --stat v0.12.5 HEAD -- src-tauri: src/ai/builtin/mod.rs, src/lib.rs, src/rooms/hub.rs, src/rooms/protocol.rs, Cargo.lock (tao 0.37.1 → 0.37.2, RUSTSEC-2026-0717)",
         "Mô phỏng mới: 21 mục của SUB_SIMS trong src/physics/registry.ts; thanh thời gian chung: các tệp clock.ts dùng storeClock",
-        "Kiểm lại toàn bộ: 163 chủ đề, #495 và docs/DATA_REVIEW.md mục AUD-*"
+        "Kiểm lại toàn bộ: 163 chủ đề, #495 và docs/DATA_REVIEW.md mục AUD-*",
+        "merged: PR #498 mergedAt 2026-12-25T01:40:24Z, commit 1a15c35b (gh pr view 498)"
       ],
       "tests": [
         "Nhánh gộp, máy A 24/12/2026: Vitest 8266 đạt, 1 lỗi do thư mục thử mượn chung gói cài đặt (tests/gestures/devServer.test.ts); E2E Playwright thường 417 đạt và 4 bài hỏng khi máy ngủ giữa lượt, chạy lại 3 lần đều đạt; 3D: 28 đạt và 1 bài hỏng cùng lý do, chạy lại 3 lần đều đạt",
-        "Thử phá 163 chủ đề qua ba lượt cửa sổ (thường, nhỏ, nhỏ với 3D): 9928 thao tác, không chủ đề nào hỏng"
+        "Thử phá 163 chủ đề qua ba lượt cửa sổ (thường, nhỏ, nhỏ với 3D): 9928 thao tác, không chủ đề nào hỏng",
+        "Đợt sửa lỗi (PR #499), máy A 25/12/2026: Vitest 8841 đạt, 3 bỏ qua như trước; CI của PR: Rust Windows và Ubuntu, giao diện, game, test trình duyệt 2D và 3D"
       ],
       "refs": {
         "tag": null,
         "tagSha": null,
         "releaseUrl": null,
-        "prs": [474, 478, 480, 482, 483, 484, 485, 486, 489, 490, 491, 493, 494, 496, 497],
+        "prs": [
+          474, 478, 480, 482, 483, 484, 485, 486, 489, 490, 491, 493, 494, 496, 497, 498, 499
+        ],
         "commits": ["2f0c32f0", "5c4cbf32"],
-        "branches": ["release/0.13.0"]
+        "branches": ["release/0.13.0", "fix/audit-1225"]
       },
       "publicNotes": {
         "summary": {
@@ -292,6 +296,16 @@
             "vi": "Trong ô nhập số đếm, 1.200 được hiểu là một nghìn hai trăm; lưu tệp không còn làm hỏng tệp cũ khi đĩa đầy hoặc mất quyền ghi.",
             "en": "In boxes for counts, 1,200 is read as one thousand two hundred; saving a file no longer damages the old one when the disk is full or writing is refused.",
             "area": "ui"
+          },
+          {
+            "vi": "SimLab 3D: phòng chơi chung hiện đúng số dụng cụ còn trên kệ khi bạn khác lấy đi; đặt lại một bàn thí nghiệm không còn làm một dụng cụ nằm ở hai chỗ.",
+            "en": "SimLab 3D: a shared room shows the right number of pieces left on a shelf when another player takes one; resetting a station no longer puts one piece in two places.",
+            "area": "ui"
+          },
+          {
+            "vi": "Bảng và khung trò chuyện của AI Teacher giữ đủ dấu nhân, vẽ đúng công thức, bảng và đoạn mã.",
+            "en": "AI Teacher’s board and chat keep every multiplication sign and draw formulas, tables and code correctly.",
+            "area": "teacher"
           }
         ],
         "security": [
@@ -323,6 +337,11 @@
             "vi": "SimLab 3D hiện chỉ mở khu Vật lí. Phòng Hóa học và Sinh học tạm đóng; những gì bạn đã làm ở đó vẫn được giữ trong tệp lưu.",
             "en": "SimLab 3D now opens only its Physics area. The Chemistry and Biology rooms are closed for now; what you did there is kept in your saved game.",
             "area": "ui"
+          },
+          {
+            "vi": "Dừng hoặc xóa Qwen không còn cần bước xác nhận 18 tuổi; trả lời \"chưa đủ 18\" thì Qwen tự dừng.",
+            "en": "Stopping or deleting Qwen no longer needs the 18+ step; answering \"under 18\" stops Qwen.",
+            "area": "gemma"
           }
         ],
         "deprecated": [],
@@ -339,7 +358,7 @@
           }
         ]
       },
-      "notesReady": false,
+      "notesReady": true,
       "learnerHighlights": [
         {
           "vi": "21 mô phỏng Vật lí 10 mới từ đời thật: ném bóng rổ, ném tạ, drone thả hàng, thước rơi, diều…",
