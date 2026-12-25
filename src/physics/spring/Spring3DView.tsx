@@ -31,8 +31,12 @@ const CAPTION = {
   ),
   drag: L('Lực cản −bv có trong phép tính nhưng không vẽ.', 'The drag −bv is computed, not drawn.'),
   tight: L(
-    'Nén hết biên độ A thì các vòng lò xo trong hình chạm nhau: lò xo thật không nén được như vậy, mô hình chỉ theo định luật Hooke.',
-    'Squeezed by the whole amplitude A, the drawn coils would touch: no real spring goes that far, the model only follows Hooke’s law.',
+    'Nén hết biên độ A thì các vòng lò xo trong hình chạm nhau; lò xo thật có nén được tới đó hay không còn tùy cỡ dây và số vòng của nó.',
+    'Squeezed by the whole amplitude A, the coils as drawn would touch; whether a real spring goes that far depends on its wire and its number of turns.',
+  ),
+  pressed: L(
+    'Có lúc lò xo bị nén hết cả chiều dài: lò xo thật không nén được như vậy, mô hình chỉ theo định luật Hooke.',
+    'At times the spring is squeezed to no length at all: no real spring goes that far, the model only follows Hooke’s law.',
   ),
 };
 /** A picture drawn smaller than life says so; the printed scale keeps the real lengths. */
@@ -55,7 +59,7 @@ export default function Spring3DView() {
   if (place === undefined) return <StageSkeleton />;
   const q = springInput(params);
   const photo = place !== null;
-  const { ratio, tight } = spring3d(q);
+  const { ratio, tight, pressed } = spring3d(q);
   const S = sym(locale);
   const header = `k = ${fmtQty(locale, q.k, 'N/m')}, m = ${fmtQty(locale, q.m, 'kg')}`;
   const x = sim.renderState?.[SP.x] ?? q.x0;
@@ -99,7 +103,7 @@ export default function Spring3DView() {
       caption={[
         Lz(q.vertical ? CAPTION.vertical : CAPTION.horizontal),
         ...(ratio > 1 ? [Lz(drawnSmaller(ratio))] : []),
-        ...(tight ? [Lz(CAPTION.tight)] : []),
+        ...(pressed ? [Lz(CAPTION.pressed)] : tight ? [Lz(CAPTION.tight)] : []),
         ...(q.b > 0 ? [Lz(CAPTION.drag)] : []),
         ...(photo ? [t('sim3d.placeCaption.photo')] : []),
       ].join(' ')}

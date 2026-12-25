@@ -144,13 +144,19 @@ describe('spring 3D', () => {
     expectAllFreed(kit, track, start);
   });
 
-  it('says so when the drawn coils touch: from there on no real spring follows the model', () => {
+  it('tells drawn coils that touch from a spring pressed to nothing, which no real one can be', () => {
     const at = (x0: number, l0 = 0.3, vertical = 0) =>
       spring3d(springInput({ m: 0.25, k: 100, x0, l0, vertical }));
     expect(at(0.05).tight).toBe(false);
     expect(at(0.05, 0.3, 1).tight).toBe(false);
     // The end of the slider at the default length: the glider touches the bracket.
     expect(at(-0.3).tight).toBe(true);
+    expect(at(-0.3).pressed).toBe(true);
+    // Squeezed to 13 of its 30 cm, or to 3 of 5: only the coils as drawn touch.
+    for (const L of [at(-0.17), at(-0.02, 0.05)]) {
+      expect(L.tight).toBe(true);
+      expect(L.pressed).toBe(false);
+    }
     expect(at(-0.3).through).toBe(false);
     expect(at(-0.31, 0.3).through).toBe(true);
     for (const x0 of [0.1, 0.15, 0.2, 0.25]) {

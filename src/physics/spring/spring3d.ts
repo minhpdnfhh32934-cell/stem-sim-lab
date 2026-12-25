@@ -6,7 +6,7 @@
 import { vectorScale } from '../render/draw';
 import { staticExtension, type SpringInput } from './engine';
 import { omega0 } from './model';
-import { bounds } from './scenes';
+import { bounds, shortestLength } from './scenes';
 
 export type Vec3 = [number, number, number];
 
@@ -35,8 +35,10 @@ export interface SpringLayout {
   anchor: number;
   /** The body would run past the fixed end. */
   through: boolean;
-  /** Squeezed by the whole of A, the drawn coils touch each other. */
+  /** Squeezed by the whole of A, the drawn coils touch each other: it says nothing of a real wire. */
   tight: boolean;
+  /** Squeezed to no length at all, as no real spring can be (the rule of the Science Card). */
+  pressed: boolean;
   coil: Coil;
   /** Drawn metres per m/s and per newton. */
   kv: number;
@@ -74,6 +76,7 @@ export function spring3d(q: SpringInput): SpringLayout {
     anchor: len / ratio + size / 2,
     through: A > len,
     tight: (len - A) / ratio < closedLength(coil),
+    pressed: shortestLength(q) <= 0,
     coil,
     kv,
     // Hanging: one scale for both forces, the weight as long as the block unless the largest pull

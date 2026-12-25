@@ -1358,7 +1358,7 @@ Mọi mục đều `pending`. Số, vị trí, góc và hướng trong hình l�
 họa. Các mục này thay phần mô tả hình của PHY3D-1…PHY3D-19 và PHY3D-24…PHY3D-29 (hình cũ). Nguyên văn
 hai thứ tiếng nằm trong `scene3d.ts` / `Xxx3DView.tsx` của mỗi bài.
 
-- **R3D-spring-1…5 · Con lắc lò xo:** đệm khí và quả nặng treo; kim đỏ chỉ li độ x; v xanh dương, lực xanh lục; “Hình vẽ thu nhỏ 1 : n; số trên thước là độ dài thật.”; “Lực cản −bv có trong phép tính nhưng không vẽ.”; “Nén hết biên độ A thì các vòng lò xo trong hình chạm nhau: lò xo thật không nén được như vậy, mô hình chỉ theo định luật Hooke.”
+- **R3D-spring-1…5 · Con lắc lò xo:** đệm khí và quả nặng treo; kim đỏ chỉ li độ x; v xanh dương, lực xanh lục; “Hình vẽ thu nhỏ 1 : n; số trên thước là độ dài thật.”; “Lực cản −bv có trong phép tính nhưng không vẽ.”; “Nén hết biên độ A thì các vòng lò xo trong hình chạm nhau; lò xo thật có nén được tới đó hay không còn tùy cỡ dây và số vòng của nó.”; chỉ khi chiều dài ngắn nhất ≤ 0 (cùng quy tắc với thẻ khoa học) mới ghi “Có lúc lò xo bị nén hết cả chiều dài: lò xo thật không nén được như vậy, mô hình chỉ theo định luật Hooke.”
 - **R3D-pendulum-1, 2, 4 · Con lắc đơn:** quả nặng ở góc α của mô hình chính xác, dây luôn căng; quả cầu mờ là lời giải góc nhỏ; cỡ quả nặng, giá treo, thước đo góc, độ dài mũi tên là minh họa.
 - **R3D-circular-1…3 · Chuyển động tròn đều:** vật (hay xe) do sợi dây (hay tay đòn thép) kéo về tâm. Thẻ khoa học không nêu lực nào đóng vai trò lực hướng tâm nên dây và tay đòn chỉ là minh họa; mũi tên chỉ cho biết hướng.
 - **R3D-kepler-1 · Định luật II Kepler:** cỡ, bề mặt và sự tự quay của Mặt Trời và hành tinh, nền sao: minh họa, không theo tỉ lệ.
