@@ -257,7 +257,7 @@ export function subtitleText(speech: string): string {
 
 /** A script `subtitleText` keeps as text after a letter, digit or bracket: "v_y", "V_max", "x_(2n)", "e^(-kt)". */
 const SCRIPT =
-  /(?<=[\p{L}\p{N})])([_^])(?:\(([^()]{1,24})\)|((?<=\^)(?:0[.,]\d+|\d+,\d+)(?![\d^])|[\p{L}\p{N}]+))/gu;
+  /(?<=[\p{L}\p{N})])([_^])(?:\(([^()]{1,24})\)|((?<=\^)(?:0\.\d+|\d+,\d+)(?![\d^\p{L}]|[.,][\d\p{L}(]|[ \t]*[·⋅×*][ \t]*[\d\p{L}(])|[\p{L}\p{N}]+))/gu;
 
 /** A subtitle in pieces, its `_`/`^` scripts apart, so the board shows them lowered or raised. */
 export function subtitlePieces(text: string): { text: string; script: 'sub' | 'sup' | null }[] {
