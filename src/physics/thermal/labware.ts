@@ -49,6 +49,23 @@ export function printedFace(
   );
 }
 
+/**
+ * Prints the numbers of a scale in bold `size` (px), all of them smaller when the widest would take
+ * more than `room`: a number cut at the plate's edge reads as another one (.200 for 1.200).
+ */
+export function printNumbers(
+  ctx: CanvasRenderingContext2D,
+  size: number,
+  room: number,
+  numbers: readonly { text: string; x: number; y: number }[],
+): void {
+  const font = (px: number) => `700 ${String(px)}px Inter, sans-serif`;
+  ctx.font = font(size);
+  const widest = Math.max(...numbers.map(({ text }) => ctx.measureText(text).width));
+  if (widest > room) ctx.font = font(Math.floor((size * room) / widest));
+  for (const { text, x, y } of numbers) ctx.fillText(text, x, y);
+}
+
 /** How far a gauge's needle turns over its whole scale. */
 export const SWEEP = 1.5 * Math.PI;
 
@@ -192,7 +209,11 @@ export function addThermometer(
   const face = printedFace(kit, [w, h], '--place-label', (ctx) => {
     ctx.fillStyle = kit.color('--place-ink');
     ctx.textBaseline = 'middle';
-    ctx.font = `700 ${String(Math.round(0.0084 * 1000 * px))}px Inter, sans-serif`;
+    ctx.textAlign = 'right';
+    const size = Math.round(0.0084 * 1000 * px);
+    ctx.font = `700 ${String(size)}px Inter, sans-serif`;
+    ctx.fillText(o.unit, 0.94 * w, 0.036 * h, 0.88 * w);
+    const numbers = [];
     const minor = o.every / 10;
     for (let k = 0; k * minor <= o.hi - o.lo + 1e-9; k++) {
       const t = o.lo + k * minor;
@@ -202,13 +223,9 @@ export function addThermometer(
       const long = (main ? 0.3 : half ? 0.22 : 0.14) * w;
       const thick = main ? 9 : 5;
       ctx.fillRect(0.5 * w + 0.07 * w, at - thick / 2, long, thick);
-      if (main) {
-        ctx.textAlign = 'right';
-        ctx.fillText(o.write(Number(t.toPrecision(6))), 0.42 * w, at);
-      }
+      if (main) numbers.push({ text: o.write(Number(t.toPrecision(6))), x: 0.42 * w, y: at });
     }
-    ctx.textAlign = 'right';
-    ctx.fillText(o.unit, 0.94 * w, 0.036 * h, 0.88 * w);
+    printNumbers(ctx, size, 0.4 * w, numbers);
   });
   const [x0, y0, z0] = o.at;
   const middle = o.stem - pad + plateH / 2;

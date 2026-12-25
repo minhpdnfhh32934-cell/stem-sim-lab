@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { formatNumber } from '@/app/i18n';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
 import {
@@ -317,7 +318,89 @@ describe('the printed scale of an instrument', () => {
       expect((max / one / top) * 1.35).toBeGreaterThan(1);
     }
   });
+
+  it('every number is printed whole on its plate and clear of its mark, also from 1000 up', () => {
+    // 27 °C at 10⁵ Pa → 5·10⁵ Pa at constant volume: 1500 K, on a scale 0, 200 … 1600.
+    const states: GasState[] = [{ p: 5e5, V: 1e-4, T: 1500 }];
+    for (const T of [1, 39, 300, 999, 1200, 9999, 1e5]) states.push({ p: 1e5, V: 1e-4, T });
+    for (const V of [1.2e-5, 2e-5, 1e-3, 0.15, 1.2, 9.9, 1e3]) states.push({ p: 1e5, V, T: 300 });
+    for (const p of [1, 1200, 1e7, 1.6e8, 9.9e8]) states.push({ p, V: 1e-4, T: 300 });
+    for (const locale of ['vi', 'en'] as const) {
+      const write = (v: number) => formatNumber(locale, v, { maximumSignificantDigits: 4 });
+      const seen = new Set<string>();
+      for (const s of states) {
+        const { kit } = testKit();
+        const plates = printing(() => {
+          buildGasScene(kit, options(s, null, { cylinders: gas3d(s, null), write }));
+        });
+        kit.dispose();
+        // The gauge, the volume scale of either side and the thermometer.
+        expect(plates.filter((p) => p.texts.length > 0)).toHaveLength(4);
+        for (const { width, marks, texts } of plates)
+          for (const { text, left, right, y } of texts) {
+            const where = `${text} of ${JSON.stringify(s)}`;
+            seen.add(text);
+            expect(left, `${where}: cut on the left`).toBeGreaterThanOrEqual(0);
+            expect(right, `${where}: cut on the right`).toBeLessThanOrEqual(width);
+            for (const m of marks)
+              if (y >= m.y && y <= m.y + m.h)
+                expect(right <= m.left || left >= m.right, `${where}: on its mark`).toBe(true);
+          }
+      }
+      for (const v of [800, 1600]) expect(seen).toContain(write(v));
+    }
+  });
 });
+
+interface Span {
+  left: number;
+  right: number;
+  y: number;
+}
+interface Plate {
+  width: number;
+  marks: (Span & { h: number })[];
+  texts: (Span & { text: string })[];
+}
+
+/** jsdom has no 2D canvas: a stand-in that notes the marks and texts printed on each plate (px). */
+function printing(build: () => void): Plate[] {
+  const plates: Plate[] = [];
+  // Arial Bold, which Windows takes for Inter: the widths of its signs (em).
+  const em = (c: string) => (/[.,]/.test(c) ? 0.278 : /\d/.test(c) ? 0.556 : 0.7);
+  const spy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+    this: HTMLCanvasElement,
+  ) {
+    const plate: Plate = { width: this.width, marks: [], texts: [] };
+    plates.push(plate);
+    const nothing = () => undefined;
+    const ctx = {
+      canvas: this,
+      font: '',
+      textAlign: 'left',
+      beginPath: nothing,
+      moveTo: nothing,
+      lineTo: nothing,
+      stroke: nothing,
+      measureText: (text: string) => ({
+        width:
+          Number(/(\d+)px/.exec(ctx.font)?.[1]) * Array.from(text, em).reduce((a, b) => a + b, 0),
+      }),
+      fillRect: (x: number, y: number, w: number, h: number) => {
+        if (w < plate.width) plate.marks.push({ left: x, right: x + w, y, h });
+      },
+      fillText: (text: string, x: number, y: number, most = Infinity) => {
+        const w = Math.min(most, ctx.measureText(text).width);
+        const left = x - (ctx.textAlign === 'right' ? w : ctx.textAlign === 'center' ? w / 2 : 0);
+        plate.texts.push({ text, y, left, right: left + w });
+      },
+    };
+    return ctx as unknown as CanvasRenderingContext2D;
+  });
+  build();
+  spy.mockRestore();
+  return plates;
+}
 
 /** The opening view in the real place, with the names' boxes as `openingView` makes them. */
 function placeView(scene: ReturnType<typeof buildGasScene>) {

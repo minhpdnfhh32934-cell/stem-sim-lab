@@ -20,6 +20,7 @@ import {
   gaugeFace,
   glowing,
   printedFace,
+  printNumbers,
   SWEEP,
 } from '../thermal/labware';
 import { addMovingArrow, type Vec3 } from '../view3d/arrow';
@@ -464,17 +465,22 @@ function volumeStrip(kit: SceneKit, dial: Dial, vMax: number, write: (v: number)
       ctx.fillStyle = kit.color('--place-ink');
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'center';
-      ctx.font = `700 ${String(0.12 * k)}px Inter, sans-serif`;
+      const size = 0.12 * k;
+      ctx.font = `700 ${String(size)}px Inter, sans-serif`;
       const y = (v: number) => h - ((COLUMN * v * dial.one) / vMax - bottom) * k;
+      ctx.fillText(dial.unit, 0.5 * w, y(0) - 0.05 * k, 0.6 * w);
+      const numbers = [];
       for (let j = 0; ; j++) {
         const v = (j * dial.step) / 5;
         if (v * dial.one > vMax * 1.0001) break;
         const main = j % 5 === 0;
         const long = main ? 0.26 * w : 0.14 * w;
         ctx.fillRect(marksRight ? w - long : 0, y(v) - (main ? 2 : 1), long, main ? 4 : 2);
-        if (main && j > 0) ctx.fillText(write(v), marksRight ? 0.38 * w : 0.62 * w, y(v) + 1);
+        if (main && j > 0)
+          numbers.push({ text: write(v), x: marksRight ? 0.38 * w : 0.62 * w, y: y(v) + 1 });
       }
-      ctx.fillText(dial.unit, 0.5 * w, y(0) - 0.05 * k, 0.6 * w);
+      // Clear of the marks beside them.
+      printNumbers(ctx, size, 0.7 * w, numbers);
     });
   return { left: make(true), right: make(false) };
 }
