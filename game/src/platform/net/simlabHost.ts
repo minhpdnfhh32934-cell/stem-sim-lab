@@ -90,6 +90,8 @@ export interface SimlabGame {
   readonly android?: boolean;
   /** Hand control by camera, where SimLab offers it (not on Android). */
   readonly hand?: SimlabHand | null;
+  /** SimLab's own motion setting (Settings → Giao diện → Chuyển động): less motion asked for. */
+  stillMotion?(): boolean;
 }
 
 /** SimLab's way back, or null outside SimLab (or when SimLab did not give one). */
@@ -105,6 +107,15 @@ export function simlabGame(): SimlabGame | null {
 /** In SimLab's Android copy (user decision 09/12/2026); the game on its own never is. */
 export function onSimlabAndroid(): boolean {
   return simlabGame()?.android === true;
+}
+
+/** Whether SimLab asks for less motion; null: nobody to ask, or no answer (the system's setting holds). */
+export function simlabStillMotion(): boolean | null {
+  try {
+    return simlabGame()?.stillMotion?.() ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /** Inside SimLab without its checks, nothing is sent or shown (closed, never open). */

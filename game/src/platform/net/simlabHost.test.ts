@@ -61,6 +61,25 @@ describe('the game inside SimLab: room server and chat checks (#339)', () => {
     expect((await load(false)).onSimlabAndroid()).toBe(false);
   });
 
+  it("motion follows SimLab's setting; without an answer, the system's", async () => {
+    const asked = async (stillMotion?: () => boolean) => {
+      vi.resetModules();
+      vi.stubEnv('VITE_SIMLAB_EMBED', '1');
+      vi.stubGlobal('window', { parent: { simlabGame: { back: vi.fn(), stillMotion } } });
+      return (await import('../render/assemblyHandTimeline')).prefersReducedMotion();
+    };
+    const broken = () => {
+      throw new Error('gone');
+    };
+    for (const system of [false, true]) {
+      vi.stubGlobal('matchMedia', () => ({ matches: system }));
+      expect(await asked(() => true)).toBe(true);
+      expect(await asked(() => false)).toBe(false);
+      expect(await asked()).toBe(system);
+      expect(await asked(broken)).toBe(system);
+    }
+  });
+
   it('the game on its own is unchanged', async () => {
     const host = await load(false);
     expect(host.EMBEDDED).toBe(false);
