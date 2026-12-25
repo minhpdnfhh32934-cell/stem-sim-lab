@@ -54,6 +54,7 @@ import {
 } from './camera';
 import {
   CAMERA_NAME,
+  CYCLE_NOTE,
   ENZYME_ILLUSTRATION,
   ENZYME_PARTS,
   ENZYME_SCALE_NOTE,
@@ -321,7 +322,9 @@ function Enzyme3DScene({
     sc.tags(tags, (f) => Lz(FORM_SHORT[f]));
     tags.end();
     layer.update(
-      sc.labelAnchors().map((a) => ({ id: a.id, text: Lz(ENZYME_PARTS[a.id]), point: a.point })),
+      sc
+        .labelAnchors(useEnzyme3D.getState().camera === 'close' ? closeEnzyme() : undefined)
+        .map((a) => ({ id: a.id, text: Lz(ENZYME_PARTS[a.id]), point: a.point })),
       h.camera,
       w,
       hh,
@@ -447,7 +450,10 @@ function Enzyme3DScene({
       if (s.camera !== prev.camera || s.viewNonce !== prev.viewNonce)
         frameCamera(h, s.camera, true);
       // Play stopped: a product still on its way out of a pocket takes its place.
-      if (prev.playing && !s.playing) sc.setFrame(frameRef.current);
+      if (prev.playing && !s.playing) {
+        sc.setCycle(null);
+        sc.setFrame(frameRef.current);
+      }
       h.request();
     });
     return () => {
@@ -478,6 +484,7 @@ function Enzyme3DScene({
     const ui = useEnzyme3D.getState();
     if (!prefersReducedMotion()) {
       phaseRef.current += dt;
+      sceneRef.current?.setCycle(ui.camera === 'close' ? closeEnzyme() : null);
       sceneRef.current?.setPhase(phaseRef.current);
     }
     const top = m.view === 'time' ? m.tEnd : m.sTop;
@@ -625,10 +632,12 @@ function Enzyme3DScene({
             <Legend model={model} fmt={fmt} />
           </div>
           <p className="m3d__caption">
-            <strong>{Lz(VIEW_NAME[model.view])}.</strong> {Lz(VIEW_NOTE[model.view])}{' '}
+            <strong>{Lz(VIEW_NAME[model.view])}.</strong>{' '}
+            {Lz(camera === 'close' ? CYCLE_NOTE : VIEW_NOTE[model.view])}{' '}
             <span className="muted">
               {Lz(ENZYME_SCALE_NOTE)} {Lz(ENZYME_ILLUSTRATION)} {Lz(LOCK_KEY_SHORT)}{' '}
-              {Lz(L('Bấm vào enzyme hay hạt để xem chi tiết.', 'Click an enzyme or a particle.'))}
+              {camera === 'overview' &&
+                Lz(L('Bấm vào enzyme hay hạt để xem chi tiết.', 'Click an enzyme or a particle.'))}
             </span>
           </p>
         </div>

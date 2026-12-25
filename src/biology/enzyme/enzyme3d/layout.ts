@@ -18,12 +18,16 @@ export const LAYOUT = {
   hy: 4.2,
   hz: 4.2,
   /** Enzyme radius (the blob's size before its squash and lumps, which add up to 20 %). */
-  enzymeR: 0.8,
+  enzymeR: 0.95,
   /** Radius of a substrate, product or inhibitor particle. */
-  particleR: 0.27,
-  /** Active-site pocket: half-angle (rad) and depth (fraction of the radius). */
-  notchHalf: 0.46,
-  notchDepth: 0.36,
+  particleR: 0.32,
+  /**
+   * Active-site pocket: a socket cut for one substrate (radius and centre as fractions of the
+   * enzyme's radius), and the half-angle (rad) where its steep wall reaches the surface.
+   */
+  socketR: 0.37,
+  socketAt: 0.8,
+  notchHalf: 0.55,
   /** Illustrative drift of a free particle around its place (scene units). */
   drift: 0.15,
 } as const;
@@ -130,10 +134,10 @@ export function particleAt(which: 'sp' | 'i', k: number, phase: number, out: Vec
   return out;
 }
 
-/** Corners of the reaction volume (camera framing). */
+/** Corners of the reaction volume with the holder under it (camera framing). */
 export function boxCorners(): Vec3[] {
   const out: Vec3[] = [];
   for (const x of [-L.hx, L.hx])
-    for (const y of [-L.hy, L.hy]) for (const z of [-L.hz, L.hz]) out.push([x, y, z]);
+    for (const y of [-L.hy - 1.1, L.hy + 0.4]) for (const z of [-L.hz, L.hz]) out.push([x, y, z]);
   return out;
 }
