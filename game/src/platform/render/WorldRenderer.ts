@@ -52,6 +52,21 @@ import { translateRoom } from '../../world/campus';
 import { ATTACH_SHARE, ATTACH_SLICE_MAX_MS, ATTACH_SLICE_MS } from '../../world/SceneManager';
 import { sliceAfter, Slicer } from '../../core/slicer';
 import { FLOOR_SURFACES, SHELL_SURFACES, Surfaces } from './surfaces';
+import {
+  CEILING,
+  CEILING_GLOW,
+  DARK_CEILING,
+  DARK_ROOM_AMBIENT,
+  EXPOSURE,
+  FLOOR_ROUGHNESS,
+  HEMISPHERE_GIVES_WAY,
+  INDOOR_AMBIENT,
+  SKIRTING,
+  SKIRTING_ROUGHNESS,
+  SWITCHED_OFF_AMBIENT,
+  UNLIT_AMBIENT,
+  WALL_ROUGHNESS,
+} from './shellLook';
 import { ModelDetail } from './detail';
 import type * as PostModule from './post';
 import type { Post, PostOptions } from './post';
@@ -227,13 +242,8 @@ const JOINED_PROUD = 0.006;
 /** Framed in the assembly view, views farther than this × the apparatus's radius are hidden (N8c). */
 const ISOLATE_MARGIN = 1.1;
 const DEG = Math.PI / 180;
-const CEILING = '#f7f8fa';
-/** A darkened room's ceiling (rooms.json `dark`): matte black, as a darkroom's. */
-const DARK_CEILING = '#121519';
 /** A lit sign's glow (its label's `lit`). */
 const LIT_SIGN = 0.85;
-/** Enhanced rooms' skirting: one dark painted trim for every room. */
-const SKIRTING = '#3d434a';
 /** A layer no camera or light renders: objects wait in it while their shaders compile. */
 /** The longest a world load waits for High's chunk and surfaces (highReady). */
 const HIGH_WAIT_MS = 20_000;
@@ -290,13 +300,6 @@ const WAKE_BYTES = 2e6;
 const ENTRY_WARM_MS = 40;
 const ENTRY_WARM_PACE = 8;
 /**
- * Enhanced scenes: the ceiling's own soft glow (emissive, its colour × this). No light here reaches
- * a downward face but the hemisphere's ground, so the whitest paint rendered darker than the walls
- * (113 against 167–179 of 255); 0.2 brings it level with them and below the lamps at every graphics
- * quality (measured, P3.11), standing in for the lamps' light and the bounce off the walls.
- */
-const CEILING_GLOW = 0.2;
-/**
  * High: the generated room light (RoomEnvironment) turned about x. Its brightest panel lies 31°
  * above the horizon towards +z, so unturned it lit every surface facing +z from the front: the
  * pendulum bay's back wall and sign were 24 % brighter than under Medium, a veil. Turned 40°, the
@@ -304,36 +307,6 @@ const CEILING_GLOW = 0.2;
  * (measured, docs/phase-high-clarity-report.md).
  */
 const ROOM_LIGHT_TILT = -40 * DEG;
-/**
- * The hemisphere light dims by this much per unit of room light, so the room is not lit twice:
- * High keeps Medium's brightness. Measured: the factor that brings matte walls to Medium's
- * brightness (median of 10 wall patches in four views, 3.8–5.1; ceilings need less, floors more).
- * 3, set by eye (P3.5), left every surface brighter.
- */
-const HEMISPHERE_GIVES_WAY = 4.9;
-/**
- * Enhanced scenes: the hemisphere's share, the soft light the rooms' own lights bounce about; the
- * room lights (world/lighting.ts) are the key. Below it shadowed sides went black. 0.55 in phase
- * UX2 (set on the RTX 5070 Laptop stills); 0.8 since Phase T-1a (Phú, 2026-11-05: every lab
- * clearly lit, no dim corners): walls far from a key — the 18 m Physics Lab's west end, its
- * whiteboard — were dark grey. Flatter shading, traded for seeing everything.
- */
-const INDOOR_AMBIENT = 0.8;
-/**
- * The hemisphere's share while the player stands in a dark room (rooms.json `dark`: the optics
- * darkroom), whatever the preset's room light. Its walls are navy and charcoal, its ceiling black,
- * and its one fill keeps inside them; under High its own captured light (the reflections)
- * is near black too, so the 0.41 left after giving way to it lit almost nothing (2026-12-12: the
- * booth read as black walls at High). Its glow (spectrum, laser, signs) is emissive and still
- * stands out. A look value, set on the RTX 5070 Laptop stills.
- */
-const DARK_ROOM_AMBIENT = 1.6;
-/**
- * The share of the indirect light (ambient, environment, reflections) a room keeps with its lights
- * switched off, and of Low's sun and fill where the player stands in one: daylight through the door
- * and the corridor. A look value.
- */
-const SWITCHED_OFF_AMBIENT = 0.12;
 const BLACK = new THREE.Color(0x000000);
 /** A set-down's see-through copy: pale and unlit, so it reads as "here", not as an object. */
 const GHOST = new THREE.MeshBasicMaterial({
@@ -2942,7 +2915,7 @@ export class WorldRenderer implements GameSystem {
     if (device) {
       // Filmic tone mapping keeps lit walls from clipping to white (enhanced scenes only).
       device.toneMapping = this.enhanced ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
-      device.toneMappingExposure = 1.05;
+      device.toneMappingExposure = EXPOSURE;
     }
     for (const { group } of this.sceneRooms.values()) this.shadeShells(group);
     this.placeLights();
@@ -3120,7 +3093,7 @@ export class WorldRenderer implements GameSystem {
     this.hemisphere.intensity =
       this.roomLit && here?.dark === true
         ? DARK_ROOM_AMBIENT
-        : (this.roomLit ? INDOOR_AMBIENT : this.enhanced ? 1.25 : 1.6) -
+        : (this.roomLit ? INDOOR_AMBIENT : UNLIT_AMBIENT[this.enhanced ? 'enhanced' : 'basic']) -
           HEMISPHERE_GIVES_WAY * environment;
     this.scene.environmentIntensity = environment;
   }
@@ -3803,11 +3776,11 @@ export class WorldRenderer implements GameSystem {
       const materials = {
         wall: new THREE.MeshStandardMaterial({
           color: room.wallColor,
-          roughness: enhanced ? 0.92 : 1,
+          roughness: enhanced ? WALL_ROUGHNESS : 1,
         }),
         floor: new THREE.MeshStandardMaterial({
           color: room.floorColor,
-          roughness: enhanced ? 0.62 : 1,
+          roughness: enhanced ? FLOOR_ROUGHNESS : 1,
         }),
         // A darkened room's ceiling is matte black and never glows (Phú 2026-12-11: the optics
         // darkroom); its emissive stays black, so relight's intensity changes nothing there.
@@ -3860,10 +3833,10 @@ export class WorldRenderer implements GameSystem {
         mesh.userData.roomId = room.id; // its light goes with the room's (applyDarkness)
         group.add(mesh);
       }
-      // Enhanced: a dark skirting where the walls meet the floor (a room's one more draw).
+      // Enhanced: a skirting where the walls meet the floor (a room's one more draw).
       const skirting = enhanced ? baseboards(room, slabs) : null;
       if (skirting) {
-        const trim = new THREE.MeshStandardMaterial({ color: SKIRTING, roughness: 0.55 });
+        const trim = new THREE.MeshStandardMaterial({ color: SKIRTING, roughness: SKIRTING_ROUGHNESS });
         trim.userData.surface = SHELL_SURFACES.skirting;
         all.push(trim);
         const mesh = new THREE.Mesh(skirting, trim);

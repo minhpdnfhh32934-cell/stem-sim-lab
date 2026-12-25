@@ -115,7 +115,7 @@ export const RoomDefinitionSchema = z.object({
    * dark): lit by a dim fill only, no key light and so no shadows of its own (Phú 2026-12-11: in
    * the optics room over its benches' middle, was over its front row, so their fronts read; 6 lux
    * since 2026-12-12, was 3.4), and, while the player stands in it, the renderer's dark-room
-   * ambient (WorldRenderer DARK_ROOM_AMBIENT). Its ceiling is matte black, unlit (a real
+   * ambient (shellLook DARK_ROOM_AMBIENT). Its ceiling is matte black, unlit (a real
    * darkroom's, which reflects no stray light).
    */
   dark: z.boolean().default(false),
