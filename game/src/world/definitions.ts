@@ -49,6 +49,7 @@ export type Floor = (typeof FLOORS)[number];
  * How a room is dressed (Phase U): its walls' modelled cladding and decoration, drawn by the
  * renderer's style of that name (`platform/render/dress`). `plain`: the painted shell only.
  * `optics-darkroom` (Phú 2026-12-11): the dark booth's matte blackout finish and its optics displays.
+ * `hall`, `home`, `clean`: the hub, the lived-in rooms before it, the cleanroom corridor.
  */
 export const ROOM_STYLES = [
   'plain',
@@ -57,6 +58,9 @@ export const ROOM_STYLES = [
   'orbital-module',
   'greenhouse',
   'optics-darkroom',
+  'hall',
+  'home',
+  'clean',
 ] as const;
 export type RoomStyle = (typeof ROOM_STYLES)[number];
 

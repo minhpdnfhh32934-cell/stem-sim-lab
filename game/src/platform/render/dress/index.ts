@@ -1,8 +1,11 @@
 import type { RoomDefinition, RoomStyle } from '../../../world/definitions';
+import { clean } from './clean';
 import { opticsDarkroom } from './darkroom';
 import type { DressPart, SizeOf } from './frame';
 import { greenhouse } from './greenhouse';
 import { futureGallery } from './futureGallery';
+import { hall } from './hall';
+import { home } from './home';
 import { orbitalModule } from './orbital';
 import { starshipDeck } from './starship';
 
@@ -15,6 +18,9 @@ const STYLES: Partial<Record<RoomStyle, (room: RoomDefinition, sizeOf: SizeOf) =
   'orbital-module': orbitalModule,
   greenhouse,
   'optics-darkroom': opticsDarkroom,
+  hall,
+  home,
+  clean,
 };
 
 /**
