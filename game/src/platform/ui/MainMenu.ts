@@ -465,7 +465,8 @@ export class MainMenu implements GameSystem {
     else if (target.kind === 'create') make = target.name;
     else {
       const name = target.slot.room?.name ?? '';
-      const lower = name.trim().toLowerCase();
+      // A new name typed for it: the room may be open under that one already (its host's).
+      const lower = (target.name ?? name).trim().toLowerCase();
       const found =
         open(target.slot.room?.id ?? '') ??
         rooms.rooms.find((r) => r.name.trim().toLowerCase() === lower);
