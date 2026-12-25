@@ -626,7 +626,8 @@ Progress log: `docs/PROGRESS.md`.
   the PR's current head; (2) a reviewer of another model family than the author (`AGENTS.md`
   "Roles") reviewed that same head (a commit added after the review gets its own cross review,
   a short one on that commit is enough); Claude's own `/sl-review` never counts as the cross
-  review of a PR Claude wrote; (3) every must-fix point is fixed and re-checked by Claude; (4) no
+  review of a PR Claude wrote (exception, user decision 25/12/2026, Codex being out until 16/01/2027: for 0.13.0 and
+  the repairs before the hand-in of 30/12/2026, a separate Claude session that did not write the code counts); (3) every must-fix point is fixed and re-checked by Claude; (4) no
   merge order is left unmet, whether it is written in the PR, its linked issue or by the user
   ("Gộp sau #423"); (5) the PR does not touch `site/**` (merging it publishes the Pages site:
   the user approves that merge first). Never `--admin` or a bypass of branch protection, never past
