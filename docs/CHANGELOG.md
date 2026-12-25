@@ -2,11 +2,9 @@
 
 Mọi thay đổi đáng chú ý của SimLab (tên cũ: STEM Sim Lab), bản mới nhất ở trên. Định dạng theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), số phiên bản dạng `x.y.z`. Tệp này được tạo từ `release-notes/versions.json` bằng `npm run release-notes`. Đừng sửa tay. Lịch sử đầy đủ kèm bằng chứng: [VERSION\_HISTORY.md](VERSION_HISTORY.md).
 
-## [Unreleased] - 0.13.0 (Đang xét duyệt)
+## 0.13.0 - Đã gộp, chưa phát hành
 
-_Bản máy tính, chuẩn bị theo yêu cầu của người dùng ngày 24/12/2026 ("Hoàn thiện toàn bộ và đóng góp bản chính thức"). Chưa gộp vào main và chưa có GitHub Release khi viết dòng này. Phần lõi đổi (src-tauri/src: cửa sổ thu nhỏ thì ngủ, dừng Qwen khi mở SimLab 3D, máy chủ phòng của SimLab 3D; tao 0.37.2), nên phần web và phần lõi cùng lên 0.13.0. Bản Android không thuộc bản này (người dùng 24/12/2026: hoàn thiện bản máy tính trước). Các bài Hóa học và Sinh học tự chuyển động (chặng 4–6 của #495) và phần còn lại của #477 chưa có trong bản này._
-
-_Ghi chú này là bản nháp, chưa được duyệt để công bố._
+_Bản máy tính, chuẩn bị theo yêu cầu của người dùng ngày 24/12/2026 ("Hoàn thiện toàn bộ và đóng góp bản chính thức"). Đã gộp vào main ngày 25/12/2026 (PR #498), kèm đợt sửa lỗi trước ngày nộp (PR #499). Chưa có GitHub Release khi viết dòng này. Phần lõi đổi (src-tauri/src), nên phần web và phần lõi cùng lên 0.13.0 và người dùng cần tải bộ cài mới. Bản Android không thuộc bản này (người dùng 24/12/2026: hoàn thiện bản máy tính trước). Các bài Hóa học và Sinh học tự chuyển động (chặng 4–6 của #495) và phần còn lại của #477 chưa có trong bản này._
 
 Bản 0.13.0 cho máy tính: 21 mô phỏng Vật lí mới lấy từ đời thật, thêm các bài tự chuyển động trên thanh thời gian, điều khiển bằng tay trước camera, SimLab 3D tập trung vào khu Vật lí làm lại, ứng dụng nhẹ hơn, và hàng trăm chỗ sai hoặc khó đọc trong các bài đã được sửa.
 
@@ -32,6 +30,8 @@ Bản 0.13.0 cho máy tính: 21 mô phỏng Vật lí mới lấy từ đời th
 - Mở SimLab lần thứ hai giờ đưa cửa sổ đang mở lên trước, thay vì mở thêm một bản rồi hai bản ghi đè tiến độ học của nhau.
 - Đáp số và lời giải đúng hơn: con lắc có lực cản không còn hiện chu kì và tốc độ cực đại của con lắc không có lực cản, bài liên kết gene kiểm định số liệu trước khi kết luận, đột biến gene chỉ tô những bộ ba thật sự đổi, công thức phân tử tính được từ phần trăm đã làm tròn.
 - Trong ô nhập số đếm, 1.200 được hiểu là một nghìn hai trăm; lưu tệp không còn làm hỏng tệp cũ khi đĩa đầy hoặc mất quyền ghi.
+- SimLab 3D: phòng chơi chung hiện đúng số dụng cụ còn trên kệ khi bạn khác lấy đi; đặt lại một bàn thí nghiệm không còn làm một dụng cụ nằm ở hai chỗ.
+- Bảng và khung trò chuyện của AI Teacher giữ đủ dấu nhân, vẽ đúng công thức, bảng và đoạn mã.
 
 ### Security
 
@@ -46,6 +46,7 @@ Bản 0.13.0 cho máy tính: 21 mô phỏng Vật lí mới lấy từ đời th
 ### Changed
 
 - SimLab 3D hiện chỉ mở khu Vật lí. Phòng Hóa học và Sinh học tạm đóng; những gì bạn đã làm ở đó vẫn được giữ trong tệp lưu.
+- Dừng hoặc xóa Qwen không còn cần bước xác nhận 18 tuổi; trả lời "chưa đủ 18" thì Qwen tự dừng.
 
 ### Known Issues
 
@@ -976,7 +977,6 @@ Bản đầu tiên của STEM Sim Lab (tên cũ của SimLab): mô phỏng Vật
 
 - Bản này không có bộ cài phát hành công khai; chỉ có bản dựng thử trên GitHub Actions.
 
-[Unreleased]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/474
 [Unreleased]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/401
 [0.12.4]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.4
 [0.12.3]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.3
