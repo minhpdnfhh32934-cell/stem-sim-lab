@@ -2793,7 +2793,11 @@ export class StationSystem implements GameSystem, LiquidRules {
     const circuitSpec = station.session.definition.workspace?.circuit;
     let boardId: string | null = this.wired.get(station.id)?.board ?? null;
     if (boardId === null && circuitSpec) {
-      boardId = this.entityOfPiece(station, circuitSpec.board)?.id ?? null;
+      // Fitted, or lifted off by hand with its parts still plugged in.
+      const board = circuitSpec.board;
+      boardId =
+        (this.entityOfPiece(station, board) ?? this.stationPiece(station, board)?.entity)?.id ??
+        null;
     }
     if (boardId === null && circuits?.board(station.id)) boardId = station.id;
     if (boardId && circuits?.clearBoard) {

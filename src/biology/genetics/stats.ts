@@ -70,21 +70,41 @@ export function chiSquare(observed: number[], expected: number[], estimated = 0)
   return { chi2, df, p: chiSquarePValue(chi2, df) };
 }
 
-/** Deterministic PRNG (mulberry32). */
-export function rng(seed: number): () => number {
+/** A seeded stream of random numbers in [0, 1). */
+export interface Rng {
+  (): number;
+  /**
+   * Exact binomial draw: how many of the stream's next `n` numbers are below `p` (one Bernoulli
+   * trial each; fine for n ≤ a few thousand).
+   */
+  binomial(n: number, p: number): number;
+}
+
+/** Deterministic PRNG (mulberry32): each number is a 32-bit integer over 2³². */
+export function rng(seed: number): Rng {
   let a = seed >>> 0;
-  return () => {
+  const next = () => {
     a = (a + 0x6d2b79f5) >>> 0;
     let t = a;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-}
-
-/** Exact binomial draw by summing Bernoulli trials (fine for n ≤ a few thousand). */
-export function binomial(n: number, p: number, rand: () => number): number {
-  let k = 0;
-  for (let i = 0; i < n; i++) if (rand() < p) k++;
-  return k;
+  // The same steps as `next`, written out (drift draws millions per slider step). They compare the
+  // integer u itself: u / 2³² < p exactly when u < ⌈p·2³²⌉ (times 2³² is exact in floating point).
+  const binomial = (n: number, p: number) => {
+    const limit = Math.ceil(p * 4294967296);
+    let s = a;
+    let k = 0;
+    for (let i = 0; i < n; i++) {
+      s = (s + 0x6d2b79f5) | 0;
+      let t = Math.imul(s ^ (s >>> 15), s | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      // No branch: which way it goes is a coin toss, which processors guess badly.
+      k += Number((t ^ (t >>> 14)) >>> 0 < limit);
+    }
+    a = s >>> 0;
+    return k;
+  };
+  return Object.assign(next, { binomial });
 }

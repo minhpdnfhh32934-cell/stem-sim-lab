@@ -99,7 +99,10 @@ export type FormulaResult =
 /** How far from a whole number a ratio may be (the percentages are rounded to two decimals). */
 export const WHOLE_TOL = 0.06;
 
-/** How far the percentages of a formula found with M may be from the ones given. */
+/**
+ * How far the percentages of a formula found with M may be from the ones given, and their sum
+ * from 100: three values rounded to one decimal miss it by up to 0.15.
+ */
 const PERCENT_TOL = 0.15;
 
 /**
@@ -131,7 +134,7 @@ export function molecularFormula(input: FormulaInput): FormulaResult {
   const sum = given.reduce((s, e) => s + (input.percent[e] ?? 0), 0);
   const rest = ELEMENTS.filter((e) => input.percent[e] === null);
   if (rest.length > 1) return { ok: false, reason: 'empty' };
-  if (sum > 100 + 0.05 || (rest.length === 0 && Math.abs(sum - 100) > 0.05))
+  if (sum > 100 + PERCENT_TOL || (rest.length === 0 && Math.abs(sum - 100) > PERCENT_TOL))
     return { ok: false, reason: 'sum' };
   const percent = Object.fromEntries(
     ELEMENTS.map((e) => [e, input.percent[e] ?? Math.max(0, 100 - sum)]),

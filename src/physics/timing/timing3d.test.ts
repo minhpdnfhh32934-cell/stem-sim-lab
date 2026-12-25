@@ -584,4 +584,28 @@ describe('the falling ruler in 3D', () => {
     expect(failed.state().people).toBe(false);
     expectAllFreed(medium.kit, medium.track, medium.start);
   });
+
+  it('keeps the hand fallback when people loaded before cannot be shown', async () => {
+    const { kit, track, start } = testKit('medium');
+    const giveBack = vi.fn();
+    const onPeopleDrawn = vi.fn();
+    const broken = { model: new Three.Group() } as unknown as RulerPersonAsset;
+    const scene = buildRulerScene(kit, {
+      place: null,
+      g,
+      d: 0.2,
+      times: [],
+      read: () => null,
+      // Not a promise: the pair is there already (a slider's next step).
+      peopleLoader: () => ({ dropper: broken, catcher: broken, giveBack }),
+      onPeopleDrawn,
+    });
+    await expect(scene.peopleReady).resolves.toBe(false);
+    expect(kit.scene.getObjectByName('hand-left')?.visible).toBe(true);
+    expect(kit.scene.getObjectByName('hand-right')?.visible).toBe(true);
+    expect(scene.state().people).toBe(false);
+    expect(onPeopleDrawn.mock.calls).toEqual([[false]]);
+    expect(giveBack).toHaveBeenCalledTimes(1);
+    expectAllFreed(kit, track, start);
+  });
 });

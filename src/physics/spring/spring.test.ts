@@ -216,6 +216,25 @@ describe('a spring pressed past its coils', () => {
     }
   });
 
+  it('the note names the natural length it rests on: a problem may not give it', () => {
+    for (const [scene, p, cm] of [
+      // "vật nặng 1 kg, lò xo 100 N/m, truyền vận tốc 4 m/s": l₀ is SimLab's own 30 cm.
+      [springPendulum, { m: 1, k: 100, x0: 0, v0: 4 }, 30],
+      [hookeSpring, { x0: -0.3 }, 20],
+    ] as const) {
+      const params = { ...scene.defaults, ...p };
+      const said = [
+        scene.scienceCard(params).confidenceNote,
+        ...(scene.solve(params, 'vi').notes ?? []),
+      ];
+      expect(said).toHaveLength(2);
+      for (const n of said) {
+        expect(n?.vi).toContain(`chiều dài tự nhiên l₀ = ${String(cm)} cm`);
+        expect(n?.en).toContain(`natural length l₀ = ${String(cm)} cm`);
+      }
+    }
+  });
+
   it('the shortest length is that of the engine', () => {
     for (const p of [
       { vertical: 0, m: 1, k: 100, v0: 5, b: 0 },

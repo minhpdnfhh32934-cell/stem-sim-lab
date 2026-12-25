@@ -60,6 +60,7 @@ beforeEach(() => {
   useBuiltinStore.setState({
     status: null,
     statusError: null,
+    locked: false,
     progress: null,
     busy: null,
     error: null,
@@ -72,6 +73,18 @@ afterEach(() => {
 });
 
 describe('the Qwen card (Settings → AI trong SimLab, #190)', () => {
+  it('"under 18" answered after the download: only deleting it is left, and it works', async () => {
+    client.status.mockRejectedValue(new AiError('notAllowed', 'ageGate'));
+    useBuiltinStore.setState({ status: { ...base, model: { state: 'ready' } } });
+    render(<QwenSettings />);
+    expect(await screen.findByText(tv('builtinAi.locked'))).toBeInTheDocument();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: tv('builtinAi.remove') }));
+    expect(client.remove).toHaveBeenCalledOnce();
+    expect(await screen.findByText(tv('builtinAi.removed'))).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
   it('names the size, what the computer needs and the terms before the download', async () => {
     show(base);
     expect(

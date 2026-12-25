@@ -42,10 +42,15 @@ export function readout(frame: EnzymeFrame, fmt: Fmt): LocalizedText {
   );
 }
 
-/** "1 hạt = 0,2 mM". */
+/** "1 hạt = 0,2 mM", and that an inhibitor too dilute for this scale is still drawn. */
 export function scaleText(m: EnzymeModel3D, fmt: Fmt): LocalizedText {
   const x = fmt.sig(m.scale, 3);
-  return L(`1 hạt = ${x} mM`, `1 particle = ${x} mM`);
+  return m.inhibitorRaised
+    ? L(
+        `1 hạt = ${x} mM · I: vẽ ít nhất 1 hạt`,
+        `1 particle = ${x} mM · I: at least 1 particle drawn`,
+      )
+    : L(`1 hạt = ${x} mM`, `1 particle = ${x} mM`);
 }
 
 /** "ES 11 · EI 5 · ESI 0 · tự do 8" (only the forms of this inhibition type). */
@@ -155,14 +160,16 @@ export function selectionCard(
     const kind = m.p.kind === 'none' ? 'competitive' : m.p.kind;
     const I = fmt.sig(m.p.inhibitor, 3);
     const ki = fmt.sig(m.p.ki, 3);
-    const count = fmt.int(frame.particles.I);
+    const count = m.inhibitorRaised
+      ? L('chưa tới nửa hạt, vẫn vẽ 1 hạt', 'under half a particle, 1 is drawn')
+      : L(`${fmt.int(frame.particles.I)} hạt`, `${fmt.int(frame.particles.I)} particles`);
     return {
       title: L('Hạt chất ức chế (I)', 'Inhibitor particle (I)'),
       lines: [
         INHIBITOR_NOTE[kind],
         L(
-          `[I] = ${I} mM, Kᵢ = ${ki} mM → ${count} hạt (1 hạt = ${scale} mM). Mô hình coi [I] tự do bằng [I] đã chọn.`,
-          `[I] = ${I} mM, Kᵢ = ${ki} mM → ${count} particles (1 particle = ${scale} mM). The model takes free [I] as the [I] chosen.`,
+          `[I] = ${I} mM, Kᵢ = ${ki} mM → ${count.vi} (1 hạt = ${scale} mM). Mô hình coi [I] tự do bằng [I] đã chọn.`,
+          `[I] = ${I} mM, Kᵢ = ${ki} mM → ${count.en} (1 particle = ${scale} mM). The model takes free [I] as the [I] chosen.`,
         ),
       ],
     };

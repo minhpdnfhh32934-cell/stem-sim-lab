@@ -951,8 +951,6 @@ const en: Messages = {
     unsupportedNote: 'These parts will NOT be in the simulation. The program does not guess.',
     issues: 'Warnings from the checks',
     validation: 'Parameters are not valid',
-    unusable:
-      '{name}: the simulation cannot run with this value. Check the problem and enter it again in the table.',
     model: 'AI model: {model}',
     modelFallback: 'AI model: {model} (fallback — the main provider ran out of quota)',
     hintGroq: {
@@ -1314,7 +1312,7 @@ const en: Messages = {
       title: 'Privacy & safe AI use',
       sendTitle: 'What does the app send?',
       send1:
-        'Only when you press "Analyse" or "AI explanation", or ask AI Teacher with an online AI: the problem or question and the computed results go to the selected AI provider. AI Teacher also sends the recent conversation, the summary of the older conversation and excerpts of documents you added, with their file names. No account and no whole file is sent. The "Where does your data go?" box in Settings lists it for your current settings.',
+        'Only when you press "Analyse" or "AI explanation", or ask AI Teacher with an online AI: the problem or question and the computed results go to the selected AI provider. AI Teacher also sends the recent conversation, the summary of the older conversation and excerpts of documents you added, with their file names (a short document, under about 6,000 characters, may be sent whole). No account is sent. The "Where does your data go?" box in Settings lists it for your current settings.',
       send2:
         'Update check: the app asks the project release page on GitHub whether a new version exists (no learning data is sent).',
       send3: 'No ads, no accounts, no usage statistics.',
@@ -1834,6 +1832,8 @@ const en: Messages = {
       predictLabel: 'Your prediction',
       locked:
         'Your prediction was saved when you started the activities. To predict again, choose "Start over" in the Report step.',
+      finishedKept:
+        'You have finished this lesson, so your answers were kept as they are. To do it again, choose "Start over" in the Report step.',
       binding: 'This lesson could not be read. Ask your teacher to check its content.',
       steps: {
         interact: 'Activities',
@@ -2717,6 +2717,9 @@ const en: Messages = {
     unselect: 'Unselect',
     stop: 'Free the card memory',
     remove: 'Delete Qwen',
+    removed: 'There is no Qwen model on this computer any more.',
+    locked:
+      'Confirm that you are 18 or older before you use Qwen. If Qwen was downloaded to this computer, you can still delete it to free the space.',
     terms:
       'Qwen 3.5 9B uses the Apache-2.0 licence; the llama.cpp runtime that comes with SimLab uses the MIT licence. The model is downloaded from HuggingFace.',
     openModel: 'Qwen model page',

@@ -38,7 +38,7 @@ export interface PerfState {
 
 export const usePerfStore = create<PerfState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       preference: 'auto',
       benchmark: null,
       benchmarking: false,
@@ -60,7 +60,8 @@ export const usePerfStore = create<PerfState>()(
         set({ fps });
       },
       setTimeScale: (timeScale) => {
-        set({ timeScale });
+        // Every `set` writes to localStorage, and a running lesson reports this 10 times a second.
+        if (timeScale !== get().timeScale) set({ timeScale });
       },
     }),
     {

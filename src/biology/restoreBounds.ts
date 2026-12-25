@@ -1,6 +1,5 @@
 import { useDogmaStore, type DogmaState } from './central/state';
 import {
-  HW_COUNT_MAX,
   LETTERS,
   useDrift,
   useHw,
@@ -84,10 +83,10 @@ export function restoreMendel(patch: Partial<MendelState>): void {
 
 export function restoreHardyWeinberg(patch: Partial<HwState>): void {
   const clean = { ...patch };
-  // GeneticsViews.tsx: AA, Aa and aa inputs use min={0} and max={HW_COUNT_MAX}; their onChange
-  // rounds to an integer.
+  // GeneticsViews.tsx: AA, Aa and aa boxes stop at HW_COUNT_MAX, but older versions had no largest
+  // count: one count dropped would leave another population. The 3D figure draws any safe integer.
   for (const key of ['AA', 'Aa', 'aa'] as const)
-    dropUnless(clean, key, wholeInRange(0, HW_COUNT_MAX));
+    dropUnless(clean, key, wholeInRange(0, Number.MAX_SAFE_INTEGER));
   // GeneticsViews.tsx: N input uses min={10}, max={100000}, and is a whole number.
   dropUnless(clean, 'N', wholeInRange(10, 100000));
   useHw.setState(clean);

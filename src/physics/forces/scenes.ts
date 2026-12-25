@@ -2,7 +2,7 @@ import type { Locale } from '@/app/i18n/types';
 import type { LocalizedText } from '@/core/data/dataset';
 import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
-import { DASH, L } from '../common/scene-helpers';
+import { DASH, L, signErrors } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { SYM, both, plain, sym } from '../common/symbols';
 import { fmtQty, texNum, texQty } from '../common/tex';
@@ -446,6 +446,7 @@ export const forceComposition: PhysicsScene = {
     m: 1,
   },
   engineParams: (p) => ({ ...p, tEnd: runLength(forceSet(p)) }),
+  validate: (p) => signErrors(forceComposition.params, p, ['m']),
   scienceCard: card,
   solve,
   graphs,

@@ -53,7 +53,8 @@ export function setDecay(patch: Partial<Record<keyof DecayState, unknown>>): voi
     ? (patch.source as string)
     : s.source;
   let unit = UNITS.includes(patch.unit as TimeUnit) ? (patch.unit as TimeUnit) : s.unit;
-  let T = num(patch.T, 1e-9, 1e15, s.T);
+  // The "0" on the way to "0,5" is no half-life yet: kept as 10⁻⁹ it would pull t down with it.
+  let T = typeof patch.T === 'number' && patch.T > 0 ? num(patch.T, 1e-9, 1e15, s.T) : s.T;
   if (source !== 'custom') {
     // A Bảng 23.2 isotope brings its own half-life and unit.
     const iso = isotope(source);

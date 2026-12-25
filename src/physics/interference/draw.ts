@@ -1,3 +1,4 @@
+import { registerCacheRelease } from '@/perf/memory';
 import { effectiveTier, usePerfStore } from '@/perf/perfStore';
 import type { QualityTier } from '@/perf/tiers';
 import { parseHex, type Rgb } from '@/ui/three/color';
@@ -47,7 +48,19 @@ export const pickRadius = (p: Params) => {
 
 const GREY: Rgb = [0.5, 0.5, 0.5];
 
-let cache: { key: string; canvas: HTMLCanvasElement; img: ImageData } | undefined;
+let cache:
+  | {
+      key: string;
+      /** Everything but the time and the colours; `waves` belong to it. */
+      place: string;
+      waves: WaterWaves | undefined;
+      canvas: HTMLCanvasElement;
+      img: ImageData;
+    }
+  | undefined;
+registerCacheRelease(() => {
+  cache = undefined;
+});
 
 /**
  * Water surface as an image: each cell is coloured by u/(2a) at its centre, crest colour above
@@ -69,7 +82,8 @@ export function drawWater(
   const nx = Math.ceil(cam.width / cell);
   const ny = Math.ceil(cam.height / cell);
   const o = cam.toWorld(0, 0);
-  const key = [nx, ny, cell, cam.scale, o.x, o.y, t, q.d, q.f1, q.f2, q.v, crest, trough].join();
+  const place = [nx, ny, cell, cam.scale, o.x, o.y, q.d, q.f1, q.f2, q.v].join();
+  const key = [place, t, crest, trough].join();
   if (cache?.key !== key) {
     const canvas = cache?.canvas ?? document.createElement('canvas');
     if (canvas.width !== nx || canvas.height !== ny) {
@@ -82,13 +96,21 @@ export function drawWater(
       cache && cache.img.width === nx && cache.img.height === ny
         ? cache.img
         : octx.createImageData(nx, ny);
-    fillWater(img.data, nx, ny, o.x, o.y, cell / cam.scale, q, t, crest, trough);
+    const step = cell / cam.scale;
+    // From the second picture of the same place on: while a source or the view is dragged, every
+    // picture is a new place and the waves would be worked out for nothing.
+    const waves =
+      cache?.place === place ? (cache.waves ?? waterWaves(nx, ny, o.x, o.y, step, q)) : undefined;
+    if (waves) paintWater(img.data, waves, q, t, crest, trough);
+    else fillWater(img.data, nx, ny, o.x, o.y, step, q, t, crest, trough);
     octx.putImageData(img, 0, 0);
-    cache = { key, canvas, img };
+    cache = { key, place, waves, canvas, img };
   }
   ctx.drawImage(cache.canvas, 0, 0, nx * cell, ny * cell);
   return true;
 }
+
+const bytesOf = (hex: string) => (parseHex(hex) ?? GREY).map((c) => Math.round(c * 255));
 
 /** RGBA of u/(2a) = ½[cos(ω₁t − k₁r₁) + cos(ω₂t − k₂r₂)] at the centre of every cell. */
 export function fillWater(
@@ -104,8 +126,8 @@ export function fillWater(
   trough: string,
 ): void {
   const [s1, s2] = sourcesOf(q);
-  const up = (parseHex(crest) ?? GREY).map((c) => Math.round(c * 255));
-  const down = (parseHex(trough) ?? GREY).map((c) => Math.round(c * 255));
+  const up = bytesOf(crest);
+  const down = bytesOf(trough);
   const p1 = s1.omega * t;
   const p2 = s2.omega * t;
   for (let j = 0; j < ny; j++) {
@@ -122,6 +144,68 @@ export function fillWater(
       data[at + 2] = c[2] ?? 128;
       data[at + 3] = Math.round(204 * Math.abs(u));
     }
+  }
+}
+
+/** ½cos(k₁r₁), ½sin(k₁r₁), ½cos(k₂r₂), ½sin(k₂r₂) at the centre of every cell. */
+type WaterWaves = readonly [Float32Array, Float32Array, Float32Array, Float32Array];
+
+export function waterWaves(
+  nx: number,
+  ny: number,
+  x0: number,
+  y0: number,
+  step: number,
+  q: InterferenceInput,
+): WaterWaves {
+  const [s1, s2] = sourcesOf(q);
+  const n = nx * ny;
+  const c1 = new Float32Array(n);
+  const d1 = new Float32Array(n);
+  const c2 = new Float32Array(n);
+  const d2 = new Float32Array(n);
+  for (let j = 0; j < ny; j++) {
+    const y = y0 - (j + 0.5) * step;
+    for (let i = 0; i < nx; i++) {
+      const x = x0 + (i + 0.5) * step;
+      const a = s1.k * Math.sqrt((x - s1.x) ** 2 + y * y);
+      const b = s2.k * Math.sqrt((x - s2.x) ** 2 + y * y);
+      const at = j * nx + i;
+      c1[at] = 0.5 * Math.cos(a);
+      d1[at] = 0.5 * Math.sin(a);
+      c2[at] = 0.5 * Math.cos(b);
+      d2[at] = 0.5 * Math.sin(b);
+    }
+  }
+  return [c1, d1, c2, d2];
+}
+
+/**
+ * The picture of `fillWater` from the waves kept: cos(ωt − kr) = cos ωt · cos kr + sin ωt · sin kr,
+ * so a frame has no root and no cosine per cell.
+ */
+export function paintWater(
+  data: Uint8ClampedArray,
+  [c1, d1, c2, d2]: WaterWaves,
+  q: InterferenceInput,
+  t: number,
+  crest: string,
+  trough: string,
+): void {
+  const [s1, s2] = sourcesOf(q);
+  const cos1 = Math.cos(s1.omega * t);
+  const sin1 = Math.sin(s1.omega * t);
+  const cos2 = Math.cos(s2.omega * t);
+  const sin2 = Math.sin(s2.omega * t);
+  // One 32-bit write per cell: bytes R, G, B, A from the lowest (little-endian, every machine we run on).
+  const rgb = ([r = 128, g = 128, b = 128]: number[]) => r | (g << 8) | (b << 16);
+  const up = rgb(bytesOf(crest));
+  const down = rgb(bytesOf(trough));
+  const cells = new Uint32Array(data.buffer, data.byteOffset, c1.length);
+  for (let i = 0; i < cells.length; i++) {
+    const u = cos1 * (c1[i] ?? 0) + sin1 * (d1[i] ?? 0) + cos2 * (c2[i] ?? 0) + sin2 * (d2[i] ?? 0);
+    // Rounded: the shift drops the fraction (half the time of Math.round here).
+    cells[i] = (u >= 0 ? up : down) | ((204 * Math.abs(u) + 0.5) << 24);
   }
 }
 

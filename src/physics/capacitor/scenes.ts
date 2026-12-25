@@ -3,7 +3,7 @@ import type { Locale } from '@/app/i18n/types';
 import type { LocalizedText } from '@/core/data/dataset';
 import { DIM, fromSI } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
-import { L } from '../common/scene-helpers';
+import { L, signErrors } from '../common/scene-helpers';
 import { SRC, sgkVl11 } from '../common/sources';
 import { fmtQty, texNum, texQty } from '../common/tex';
 import { line, text } from '../render/draw';
@@ -310,11 +310,9 @@ function solve(p: Params, locale: Locale): Solution {
   return { answers, steps, notes };
 }
 
-function validate(p: Params): LocalizedText[] {
-  return isValid(bankInput(p))
-    ? []
-    : [L('Điện dung các tụ phải lớn hơn 0.', 'Every capacitance must be greater than 0.')];
-}
+// Uncharged at U = 0, a bank has no Q/U to read its capacitance from.
+const validate = (p: Params): LocalizedText[] =>
+  signErrors(capacitor.params, p, ['C1', 'C2', 'C3', 'U', 'Umax']);
 
 function card(): ScienceCardData {
   return {

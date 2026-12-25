@@ -113,11 +113,14 @@ export async function clearHistory(): Promise<void> {
   await refreshHistory();
 }
 
-/** Entry of the topic currently open (its snapshot is kept up to date). */
-let currentId: number | null = null;
+/** The row of one opening: a change may come before the database has given its id. */
+interface Row {
+  id: number | null;
+  added: Promise<number>;
+}
+/** Row of the topic currently open (its snapshot is kept up to date). */
+let current: Row | null = null;
 let currentIdentity: unknown = null;
-/** Topics opened so far: a row that is ready late belongs to its own opening only. */
-let openings = 0;
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 /** The save waiting for its timer, if any. */
 let pendingSave: (() => void) | null = null;
@@ -132,20 +135,21 @@ async function onTopicChanged() {
   const who = identity();
   if (who === currentIdentity) return;
   currentIdentity = who;
-  const opening = ++openings;
   flushSave(); // the last change made in the topic being left
-  currentId = null;
+  current = null;
   if (!id) return;
   const snap = takeSnapshot();
   if (!snap) return;
   try {
-    const added = await historyBackend.add({
+    const added = historyBackend.add({
       topicId: id,
       subject: subjectOf(id) ?? 'physics',
       title: snap.physics?.problem?.text.slice(0, 120) ?? '',
       snapshot: serializeSnapshot(snap),
     });
-    if (opening === openings) currentId = added;
+    const row: Row = { id: null, added };
+    current = row;
+    row.id = await added;
     await refreshHistory();
   } catch (e) {
     console.error('history', e);
@@ -166,15 +170,16 @@ function flushSave() {
 
 function scheduleSave() {
   // A lesson that plays is no change of the learner's: it would keep pushing the save back.
-  if (currentId === null || clockWrites()) return;
+  if (!current || clockWrites()) return;
   // Taken now: the save may run once another topic is open.
   const snap = takeSnapshot();
   if (!snap) return;
   clearTimeout(saveTimer);
-  const id = currentId;
+  const row = current;
+  const save = (id: number) => historyBackend.update(id, serializeSnapshot(snap));
   pendingSave = () => {
-    void historyBackend
-      .update(id, serializeSnapshot(snap))
+    // At once when it can be: the page may be closing.
+    void (row.id === null ? row.added.then(save) : save(row.id))
       .then(refreshHistory)
       .catch((e: unknown) => {
         console.error('history', e);

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { pendulumPeriodExact } from '@/core/math/special';
 import { PE, PendulumEngine, pendulumInput } from './engine';
 import { drawn } from '../field/testing';
+import type { Params } from '../types';
 import {
   arrowScales,
   maxAngle,
@@ -205,22 +206,63 @@ describe('the picture of a loop and of a slack string', () => {
     expect(simplePendulum.view(simplePendulum.defaults).yMax).toBeCloseTo(0.35, 12);
   });
 
+  const deg = Math.PI / 180;
+  const slack = (p: Params, th: number, om = 0, locale: 'vi' | 'en' = 'vi') => {
+    const s = new Float64Array(6);
+    s[PE.th] = th;
+    s[PE.om] = om;
+    return drawn(simplePendulum, p, s, { locale }).texts.filter((t) =>
+      /bị chùng|go slack/.test(t.text),
+    );
+  };
+
   it('dragged above 90°, the picture says that a real string would go slack', () => {
-    const slack = (th: number, om = 0, locale: 'vi' | 'en' = 'vi') => {
-      const s = new Float64Array(6);
-      s[PE.th] = th;
-      s[PE.om] = om;
-      return drawn(simplePendulum, simplePendulum.defaults, s, { locale }).texts.filter((t) =>
-        /bị chùng|go slack/.test(t.text),
-      );
-    };
-    const deg = Math.PI / 180;
-    expect(slack(150 * deg).map((t) => t.color)).toEqual(['warning']);
-    expect(slack(150 * deg, 0, 'en')).toHaveLength(1);
-    // A throw from below 90° that carries it past the 90° level.
-    expect(slack(60 * deg, 4)).toHaveLength(1);
-    expect(slack(60 * deg)).toEqual([]);
+    const p = simplePendulum.defaults;
+    expect(slack(p, 150 * deg).map((t) => t.color)).toEqual(['warning']);
+    expect(slack(p, 150 * deg, 0, 'en')).toHaveLength(1);
+    expect(slack(p, 60 * deg)).toEqual([]);
+    // A throw that carries it past the 90° level: said there, not while the string is still taut.
+    expect(slack(p, 60 * deg, 4)).toEqual([]);
+    expect(slack(p, 100 * deg, 1)).toHaveLength(1);
   });
+
+  it.each([
+    ['damped, thrown through the bottom', { c: 0.5, theta0: 0, omega0: 4.5 }, null, false],
+    ['a long string, strongly damped', { L: 10, c: 2, theta0: 0, omega0: 3 }, null, false],
+    ['held and moved quickly from 60° to −60°', {}, [60, -60, 0.4], false],
+    ['released at 120°', { theta0: 120 * deg }, null, true],
+  ] as const)(
+    'the line stands only on states whose computed tension is below 0: %s',
+    (_n, change, hand, ever) => {
+      const p: Params = { ...simplePendulum.defaults, ...change };
+      const { L, g } = pendulumInput(p);
+      const e = new PendulumEngine();
+      e.reset(p);
+      const at = (d: number) => ({ x: Math.sin(d * deg), y: -Math.cos(d * deg) });
+      if (hand) e.input({ kind: 'dragStart', body: 0, ...at(hand[0]) });
+      const a = new Float64Array(6);
+      const b = new Float64Array(6);
+      e.readState(a);
+      let shown = 0;
+      for (let i = 1; i <= 360; i++) {
+        if (hand) {
+          const f = Math.min(1, (i * e.dt) / hand[2]);
+          e.input({ kind: 'dragMove', body: 0, ...at(hand[0] + f * (hand[1] - hand[0])) });
+        }
+        e.step();
+        e.readState(b);
+        for (const s of [a.map((v, k) => (v + (b[k] ?? 0)) / 2), b]) {
+          const th = s[PE.th] ?? 0;
+          const om = s[PE.om] ?? 0;
+          const line = slack(p, th, om).length;
+          shown += line;
+          if (line > 0) expect(Math.cos(th) + (L * om * om) / g).toBeLessThan(0);
+        }
+        a.set(b);
+      }
+      expect(shown > 0).toBe(ever);
+    },
+  );
 
   it('a start at exactly 90°, or just fast enough to loop, never shows that line', () => {
     for (const o of [
@@ -284,9 +326,43 @@ describe('simple pendulum — the string must stay taut', () => {
     expect(errs(simplePendulum.defaults)).toEqual([]);
   });
 
-  it('with damping, any start above the 90° level is rejected (it slows through the slack zone)', () => {
+  it('with damping, a start above the 90° level that slows through the slack zone is rejected', () => {
     expect(errs({ ...base, c: 0.1, theta0: 0, omega0: 8 }).length).toBeGreaterThan(0);
     expect(errs({ ...base, c: 0.1, theta0: deg(80) })).toEqual([]);
+  });
+
+  it('with damping, rejected exactly when the engine reaches a tension below 0', () => {
+    const seen = new Set<boolean>();
+    for (const L of [0.5, 2, 10])
+      for (const c of [0.2, 0.5, 2])
+        for (const omega0 of [3, 6, 10]) {
+          const p = { ...base, L, c, theta0: 0, omega0 };
+          const e = new PendulumEngine();
+          e.reset(p);
+          const s = new Float64Array(6);
+          let least = Infinity;
+          for (let i = 0; i < 240 * 30; i++) {
+            e.step();
+            e.readState(s);
+            least = Math.min(least, s[PE.T] ?? 0);
+          }
+          expect(errs(p).length > 0, JSON.stringify({ L, c, omega0, least })).toBe(least < 0);
+          if (maxAngle(pendulumInput(p)) === null) seen.add(least < 0);
+        }
+    // Both kinds among those with the energy to go over the top without damping.
+    expect(seen.size).toBe(2);
+    // Hardly damped: it takes minutes to sink, and still answers at once.
+    expect(errs({ ...base, L: 10, c: 0.01, theta0: 0, omega0: 10, g: 1 })).toHaveLength(1);
+    expect(errs({ ...base, c: 1e-9, theta0: 0, omega0: 10 })).toHaveLength(1);
+  });
+
+  it('a damped start with the energy to go over the top: the solution does not say that it does', () => {
+    // 3 rad/s on a 10 m string: without damping it would loop, with c = 2 1/s it turns below 90°.
+    const p = { ...base, L: 10, c: 2, theta0: 0, omega0: 3 };
+    expect(maxAngle(pendulumInput(p))).toBeNull();
+    const { steps, notes } = simplePendulum.solve(p, 'vi');
+    expect(steps.map((s) => s.text.vi).join()).not.toContain('quay tròn');
+    expect(notes?.map((n) => n.vi).join()).toContain('Có lực cản');
   });
 });
 

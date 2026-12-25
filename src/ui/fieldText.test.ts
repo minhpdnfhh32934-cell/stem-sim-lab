@@ -46,6 +46,31 @@ describe('number field text (UI-17)', () => {
     expect(parseCount('en', '100,000')).toBe(100_000);
   });
 
+  it('a count: a space of any kind between whole groups of three is a thousands mark too', () => {
+    for (const locale of ['vi', 'en'] as const) {
+      for (const [text, v] of [
+        ['1 200', 1200],
+        ['1\u00a0200', 1200],
+        ['1\u202f200', 1200],
+        [' 12 000 ', 12_000],
+        ['1 000 000', 1_000_000],
+      ] as const)
+        expect(parseCount(locale, text), `${locale} ${text}`).toBe(v);
+      // Half-typed groups, two marks at once, and two spreadsheet cells are not one number.
+      for (const text of [
+        '1 2',
+        '1 20',
+        '1 2000',
+        '0 125',
+        '1  200',
+        '1 200,5',
+        '1 200.000',
+        '120\t200',
+      ])
+        expect(parseCount(locale, text), `${locale} ${text}`).toBeNaN();
+    }
+  });
+
   it('a count: every other text is read as in the other fields, in both languages', () => {
     for (const locale of ['vi', 'en'] as const)
       for (const [text, v] of [

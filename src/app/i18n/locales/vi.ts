@@ -955,8 +955,6 @@ const vi = {
     unsupportedNote: 'Những phần này sẽ KHÔNG có trong mô phỏng. Chương trình không tự đoán.',
     issues: 'Cảnh báo khi kiểm tra',
     validation: 'Thông số chưa hợp lệ',
-    unusable:
-      '{name}: mô phỏng không chạy được với giá trị này. Bạn xem lại đề rồi nhập lại trong bảng nhé.',
     model: 'Mô hình AI: {model}',
     modelFallback: 'Mô hình AI: {model} (dự phòng — nhà cung cấp chính đã hết lượt)',
     hintGroq: {
@@ -1313,7 +1311,7 @@ const vi = {
       title: 'Quyền riêng tư & dùng AI an toàn',
       sendTitle: 'Ứng dụng gửi gì ra ngoài?',
       send1:
-        'Chỉ khi bạn bấm "Phân tích đề", "AI diễn giải" hoặc hỏi AI Teacher bằng AI trực tuyến: đề bài hoặc câu hỏi và các kết quả đã tính được gửi đến nhà cung cấp AI đang chọn. AI Teacher còn gửi các lượt trò chuyện gần đây, tóm tắt phần trò chuyện cũ và trích đoạn tài liệu bạn đã thêm, kèm tên tệp. Không gửi tài khoản hay cả tệp của bạn. Ô "Dữ liệu của em đi đâu?" trong Cài đặt liệt kê theo cài đặt hiện tại.',
+        'Chỉ khi bạn bấm "Phân tích đề", "AI diễn giải" hoặc hỏi AI Teacher bằng AI trực tuyến: đề bài hoặc câu hỏi và các kết quả đã tính được gửi đến nhà cung cấp AI đang chọn. AI Teacher còn gửi các lượt trò chuyện gần đây, tóm tắt phần trò chuyện cũ và trích đoạn tài liệu bạn đã thêm, kèm tên tệp (tài liệu ngắn, dưới khoảng 6.000 ký tự, có thể được gửi trọn vẹn). Không gửi tài khoản của bạn. Ô "Dữ liệu của em đi đâu?" trong Cài đặt liệt kê theo cài đặt hiện tại.',
       send2:
         'Kiểm tra cập nhật: ứng dụng hỏi trang phát hành của dự án trên GitHub xem có bản mới không (không gửi dữ liệu học tập).',
       send3: 'Ứng dụng không có quảng cáo, không có tài khoản, không gửi thống kê sử dụng.',
@@ -1822,6 +1820,8 @@ const vi = {
       predictLabel: 'Dự đoán của em',
       locked:
         'Dự đoán đã được ghi lại khi em bắt đầu làm hoạt động. Muốn đoán lại, hãy chọn "Học lại từ đầu" ở bước Báo cáo.',
+      finishedKept:
+        'Em đã hoàn thành bài này nên bài làm được giữ nguyên. Muốn làm lại, hãy chọn "Học lại từ đầu" ở bước Báo cáo.',
       binding: 'Bài học này chưa đọc được. Nhờ giáo viên kiểm tra nội dung bài.',
       steps: {
         interact: 'Hoạt động',
@@ -2697,6 +2697,9 @@ const vi = {
     unselect: 'Bỏ chọn',
     stop: 'Giải phóng bộ nhớ card',
     remove: 'Xóa Qwen',
+    removed: 'Máy này không còn mô hình Qwen.',
+    locked:
+      'Cần xác nhận đủ 18 tuổi trước khi dùng Qwen. Nếu máy này đã tải Qwen, em vẫn xóa được để lấy lại chỗ trống.',
     terms:
       'Qwen 3.5 9B dùng giấy phép Apache-2.0; bộ chạy llama.cpp đi kèm SimLab dùng giấy phép MIT. Mô hình tải từ HuggingFace.',
     openModel: 'Trang mô hình Qwen',

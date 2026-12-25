@@ -4,7 +4,9 @@ import { BEFORE_STATION_SHELF, takeFromShelf } from '../../game/stockTesting';
 import { bootTestGame, untilIdle } from '../../game/testing';
 import { CommandSchema } from '../../multiplayer/protocol';
 import { slotTarget } from '../storage/StockSystem';
+import { CIRCUIT_KEY } from '../circuit/CircuitSystem';
 import { BURNING_KEY } from '../fire/FireSystem';
+import { OUT_KEY } from '../storage/stock';
 import { STAGED_KEY } from './stationLayout';
 import { AT_WORK_KEY } from './workPositions';
 
@@ -217,6 +219,7 @@ describe('resetStation (Phase N11)', () => {
     game.interaction.drop();
     game.input.press('stow');
     game.update(H);
+    game.input.release('stow');
     untilIdle(game);
     expect(game.interaction.heldId).toBe(ball);
     expect(game.systems.statuses().find((s) => s.id === 'inventory')?.status).toBe('active');
@@ -261,5 +264,81 @@ describe('resetStation (Phase N11)', () => {
     expect(game.interaction.heldId).toBe(board);
     expect(game.stock.putBack(game.stock.slotOf(board)!.shelf.id)).toBe(true);
     expect(game.entityStates.get(board, BURNING_KEY)).toBe(0);
+  });
+
+  it('puts a board lifted off with its resistor plugged in, and the resistor, back on their shelves', () => {
+    const board = 'phys-electricity/ohm-baseboard';
+    const resistor = 'phys-electricity/ohm-resistor-100-1';
+    takeFromShelf(game, board, BEFORE_STATION_SHELF);
+    game.interaction.drop();
+    const socket = game.stations.dropSockets(OHM).find((s) => s.piece === 'board')!;
+    expect(game.stations.fitDemo(board, socket.holder.id, socket.mount.id)).toBeNull();
+    takeFromShelf(game, resistor, BEFORE_STATION_SHELF);
+    game.interaction.drop();
+    expect(game.circuits.plugDemo(board, game.world.entity(resistor)!, 0, false)).toBe(true);
+    // Lifted off by hand and put down: fitted nowhere, the resistor still on it.
+    expect(game.interaction.perform(board, 'detach')).toBe(true);
+    untilIdle(game);
+    game.interaction.drop();
+    for (let i = 0; i < 10; i++) game.update(H);
+    expect(game.entityStates.get(board, 'mount') || null).toBeNull();
+    expect(game.circuits.holds(resistor)).toBe(true);
+
+    expect(game.stations.resetStation(OHM)).toBe(true);
+    for (const id of [board, resistor]) {
+      expect(game.stock.isStored(id), id).toBe(true);
+      expect(game.world.entity(id), id).toBeUndefined();
+    }
+    expect(game.circuits.holds(resistor)).toBe(false);
+  });
+
+  it('LAN: a resistor another player took off a board is not on this shelf; it hands out the next', () => {
+    const trainer = 'phys-electricity/circuit-trainer';
+    const resistor = 'phys-electricity/ohm-resistor-100-1';
+    const slot = game.stock.slotOf(resistor)!;
+    expect(game.stock.stored(slot)).toBe(2);
+    const circuit = {
+      parts: [{ id: resistor, item: slot.item.id, edge: 0, flip: false, setting: 0 }],
+    };
+    const adopt = (parts: unknown[]) => {
+      game.entityStates.set(trainer, CIRCUIT_KEY, JSON.stringify({ parts, wires: [], volts: 0 }));
+      game.circuits.adopt(trainer);
+    };
+    adopt(circuit.parts);
+    expect(game.stock.stored(slot)).toBe(1); // on the trainer
+    adopt([]);
+    expect(game.world.entity(resistor)).toBeDefined(); // theirs now, about in the room
+    expect(game.stock.stored(slot)).toBe(1);
+    expect(game.stock.take(slot)).toBe(true);
+    expect(game.interaction.heldId).not.toBeNull();
+    expect(game.interaction.heldId).not.toBe(resistor);
+    game.interaction.drop();
+    expect(game.stations.resetStation(OHM)).toBe(true);
+    expect(game.stock.stored(slot)).toBe(2);
+  });
+
+  it('plays on a save where a ball in the bag was counted on its shelf too (the old reset)', async () => {
+    const ball = 'phys-kinematics/stock-c4-projectile-ball-1';
+    takeFromShelf(game, ball, BEFORE_STATION_SHELF);
+    expect(game.inventory.stow()).toBe(true);
+    game.entityStates.set(ball, OUT_KEY, false);
+    expect((await game.backToMenu()).ok).toBe(true);
+    expect((await game.continueGame()).ok).toBe(true);
+    for (let i = 0; i < 60; i++) game.update(H);
+    expect(game.inventory.holds(ball)).toBe(true);
+    const slot = game.stock.slotOf(ball)!;
+    expect(game.stock.stored(slot)).toBe(slot.pieces.length - 1);
+    // The shelf hands out another; put down, and Q takes the first out of the bag.
+    expect(game.stock.take(slot)).toBe(true);
+    expect(game.interaction.heldId).not.toBe(ball);
+    game.interaction.drop();
+    game.input.press('stow');
+    game.update(H);
+    game.input.release('stow');
+    untilIdle(game);
+    expect(game.interaction.heldId).toBe(ball);
+    expect(game.inventory.stow()).toBe(true);
+    expect(game.systems.statuses().find((s) => s.id === 'inventory')?.status).toBe('active');
+    expect(game.stock.stored(slot)).toBe(slot.pieces.length - 2);
   });
 });

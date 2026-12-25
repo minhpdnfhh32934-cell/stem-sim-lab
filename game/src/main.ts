@@ -100,7 +100,14 @@ async function start(app: HTMLElement, opening: IntroPhases, gpu: string | null)
       // One settings element, shown by the main menu and by the pause menu.
       const settings = new SettingsPanel(g);
       // The world, drawn by a chunk loaded with the first world scene (RendererHost).
-      const renderer = new RendererHost(viewport, g, canvas, undefined, gpu);
+      const renderer = new RendererHost(
+        viewport,
+        g,
+        canvas,
+        undefined,
+        gpu,
+        () => laptop.shown || tablet.shown || wallScreen.shown,
+      );
       // What the first world entry waits for, made ahead from the menu once the player uses it
       // (2026-12-13, N11 loading): the renderer's chunk, the physics engine, the lab pack.
       const ahead = new WorldAhead({

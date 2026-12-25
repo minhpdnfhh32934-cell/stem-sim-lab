@@ -68,49 +68,55 @@ export function islandGround(kit: SceneKit, L: DriftLayout): IslandGround {
   const base = new Float32Array(n * 3);
   const tmp = new THREE.Color();
 
-  const point = (is: IslandPlace, ring: number, side: number): [number, number, number] => {
-    if (ring < 0) return [is.x, islandHeight(is, is.x, is.z), is.z];
-    const a = (side / sides) * Math.PI * 2;
-    const r = (rings[ring] ?? 1) * coastAt(is, a);
-    const x = is.x + Math.cos(a) * r;
-    const z = is.z + Math.sin(a) * r;
-    return [x, islandHeight(is, x, z), z];
-  };
-
-  let v = 0;
-  const put = (is: IslandPlace, p: [number, number, number]) => {
-    pos[v * 3] = p[0];
-    pos[v * 3 + 1] = p[1];
-    pos[v * 3 + 2] = p[2];
-    const h = p[1];
-    const mix = 0.5 + 0.5 * fbm3(p[0] * 0.45, 3, p[2] * 0.45, is.seed + 2, 2);
+  // One island's points, each computed once (the noise is the slow part): the centre, then the
+  // rings side by side. The triangles copy them.
+  const points = 1 + rings.length * sides;
+  const at = new Float32Array(points * 3);
+  const tint = new Float32Array(points * 3);
+  const compute = (is: IslandPlace, p: number, x: number, z: number) => {
+    const h = islandHeight(is, x, z);
+    const mix = 0.5 + 0.5 * fbm3(x * 0.45, 3, z * 0.45, is.seed + 2, 2);
     tmp.copy(grass).lerp(grass2, Math.min(1, Math.max(0, mix)));
     const beach = 1 - smooth(0.07, 0.2, h);
     tmp.lerp(sand, beach);
     tmp.lerp(wet, smooth(-0.02, -0.25, h));
-    base[v * 3] = tmp.r;
-    base[v * 3 + 1] = tmp.g;
-    base[v * 3 + 2] = tmp.b;
+    at.set([x, h, z], p * 3);
+    tint.set([tmp.r, tmp.g, tmp.b], p * 3);
+  };
+
+  let v = 0;
+  const put = (p: number) => {
+    for (let c = 0; c < 3; c++) {
+      pos[v * 3 + c] = at[p * 3 + c] ?? 0;
+      base[v * 3 + c] = tint[p * 3 + c] ?? 0;
+    }
     v++;
   };
   for (const is of L.islands) {
+    compute(is, 0, is.x, is.z);
+    for (let s = 0; s < sides; s++) {
+      const a = (s / sides) * Math.PI * 2;
+      const coast = coastAt(is, a);
+      rings.forEach((u, k) => {
+        const r = u * coast;
+        compute(is, 1 + k * sides + s, is.x + Math.cos(a) * r, is.z + Math.sin(a) * r);
+      });
+    }
     for (let s = 0; s < sides; s++) {
       const s1 = (s + 1) % sides;
       // Counter-clockwise seen from above (+y): the faces look up.
-      put(is, point(is, -1, 0));
-      put(is, point(is, 0, s1));
-      put(is, point(is, 0, s));
+      put(0);
+      put(1 + s1);
+      put(1 + s);
       for (let k = 1; k < rings.length; k++) {
-        const a = point(is, k - 1, s);
-        const b = point(is, k - 1, s1);
-        const c = point(is, k, s);
-        const d = point(is, k, s1);
-        put(is, a);
-        put(is, b);
-        put(is, c);
-        put(is, b);
-        put(is, d);
-        put(is, c);
+        const inner = 1 + (k - 1) * sides;
+        const outer = inner + sides;
+        put(inner + s);
+        put(inner + s1);
+        put(outer + s);
+        put(inner + s1);
+        put(outer + s1);
+        put(outer + s);
       }
     }
   }

@@ -2,7 +2,10 @@ import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Timing3DView from './Timing3DView';
 
-const { state, callbacks } = vi.hoisted(() => ({
+const { state, callbacks, pair, views } = vi.hoisted(() => ({
+  /** Whether the two people are loaded, and every framing the view asked for. */
+  pair: { loaded: false },
+  views: [] as string[],
   state: {
     sim: {
       scene: { id: 'reactionRuler', title: 'Reaction ruler' },
@@ -49,6 +52,7 @@ vi.mock('@/biology/view3d/Bio3DView', async () => {
       // Built once a build key, and again on `rebuild()` as for another theme.
       const latest = React.useRef(scene);
       latest.current = scene;
+      views.push(scene.view ?? '');
       const { buildKey } = scene;
       React.useEffect(() => {
         const build = () => latest.current.build({} as never);
@@ -75,10 +79,12 @@ vi.mock('./model', () => ({
   timerReading: () => 0,
 }));
 vi.mock('../view3d/place', () => ({ EYE: [0, 1.6, 0], usePlace: () => null }));
+vi.mock('./people', () => ({ rulerPeopleLoaded: () => pair.loaded }));
 vi.mock('./scene3d', () => ({
   buildGateScene: () => ({}),
   buildRulerScene: (_kit: unknown, options: { onPeopleDrawn?: (drawn: boolean) => void }) => {
     callbacks.peopleDrawn = options.onPeopleDrawn;
+    if (pair.loaded) options.onPeopleDrawn?.(true);
     return {};
   },
 }));
@@ -112,6 +118,22 @@ describe('Timing3DView', () => {
     state.sim.tick = 0;
     state.workspace = { simTime: 0, playing: false };
     callbacks.peopleDrawn = undefined;
+    pair.loaded = false;
+  });
+
+  it('keeps the camera on the people while a slider moves: they are loaded already', () => {
+    const { rerender } = render(<Timing3DView />);
+    act(() => {
+      callbacks.peopleDrawn?.(true);
+    });
+    pair.loaded = true;
+    views.length = 0;
+    for (let step = 1; step <= 5; step++) {
+      state.sim.params = { g: 9.8, d: 0.2 + step / 100 };
+      rerender(<Timing3DView />);
+    }
+    expect(views.length).toBeGreaterThanOrEqual(5);
+    expect(new Set(views)).toEqual(new Set(['people']));
   });
 
   it('redraws a paused frame when the people finish loading', () => {

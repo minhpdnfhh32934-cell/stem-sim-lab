@@ -77,8 +77,8 @@ export function GameDialog() {
           onLoad={(e) => {
             const frame = e.currentTarget.contentWindow;
             if (frame) forwardFrameActivity(frame);
-            // Its keys never reach SimLab's own shortcuts.
-            e.currentTarget.contentDocument?.addEventListener('keydown', stopReload);
+            // Its keys never reach SimLab's own shortcuts; captured, since its chat line stops them.
+            frame?.addEventListener('keydown', stopReload, true);
           }}
         />
       )}

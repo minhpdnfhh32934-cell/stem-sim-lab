@@ -421,7 +421,7 @@ export class MainMenu implements GameSystem {
     const page = this.multiplayer;
     const name =
       target.kind === 'saved'
-        ? (target.slot.room?.name ?? '')
+        ? (target.name ?? target.slot.room?.name ?? '')
         : target.kind === 'id'
           ? target.id
           : target.name;
@@ -438,9 +438,12 @@ export class MainMenu implements GameSystem {
       async (shown) => {
         const room = await this.joinRoom(target, player);
         shown.status(t.ui('enter.loading', 'Loading the lab…'));
+        // A played room chosen: its own game, also when it opened under a new name.
         const slot =
-          this.game.slots.forRoom(room.id, room.name) ??
-          this.game.slots.create('room', { name: room.name, id: room.id });
+          target.kind === 'saved'
+            ? target.slot
+            : (this.game.slots.forRoom(room.id, room.name) ??
+              this.game.slots.create('room', { name: room.name, id: room.id }));
         this.game.slots.touch(slot.id, { name: room.name, id: room.id });
         this.game.useSlot(slot.id);
         if (this.game.hasSavedGame()) await this.continueSaved();
@@ -462,12 +465,13 @@ export class MainMenu implements GameSystem {
     else if (target.kind === 'create') make = target.name;
     else {
       const name = target.slot.room?.name ?? '';
-      const lower = name.trim().toLowerCase();
+      // A new name typed for it: the room may be open under that one already (its host's).
+      const lower = (target.name ?? name).trim().toLowerCase();
       const found =
         open(target.slot.room?.id ?? '') ??
         rooms.rooms.find((r) => r.name.trim().toLowerCase() === lower);
       if (found) id = found.id;
-      else make = name;
+      else make = target.name ?? name;
     }
     if (id !== null && peers.room?.id === id) return Promise.resolve(peers.room);
     return new Promise((resolve, reject) => {

@@ -1,12 +1,14 @@
 import { Download } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { formatNumber, useT } from '@/app/i18n';
 import { exportCsv } from '@/app/project/actions';
 import { X_AXIS_SIZE, axisLabel, legendValue, restLegend, yTickSpace } from './axes';
 import { toCsv } from './csv';
 import type uPlotType from 'uplot';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { useTrailingRedraw } from '@/app/sim/useTrailingRedraw';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
+import { useTierConfig } from '@/perf/perfStore';
 import { SERIES_VARS, loadUPlot } from './uplot';
 
 export interface XYSeries {
@@ -51,6 +53,22 @@ export interface XYChartProps {
   csvName?: string;
 }
 
+interface Curves extends Pick<XYChartProps, 'x' | 'series'> {
+  version: number | undefined;
+}
+
+const dataOf = ({ x, series }: Curves) => [x, ...series.map((s) => s.y)] as uPlotType.AlignedData;
+
+const sameValues = (a: XYSeries['y'], b: XYSeries['y']) =>
+  a === b || (a.length === b.length && a.every((v, i) => v === b[i]));
+
+/** The same values, also in new arrays: a lesson may build them again on every render. */
+const sameCurves = (a: Curves, b: Curves): boolean =>
+  a.version === b.version &&
+  a.series.length === b.series.length &&
+  sameValues(a.x, b.x) &&
+  a.series.every((s, i) => sameValues(s.y, b.series[i]?.y ?? []));
+
 /**
  * Small uPlot line chart used by the chemistry and biology modules: one y scale (never a
  * dual axis), fixed-order palette, crosshair with a live legend.
@@ -78,9 +96,14 @@ export function XYChart(props: XYChartProps) {
   const theme = useResolvedTheme();
   const hostRef = useRef<HTMLDivElement>(null);
   const plotRef = useRef<uPlotType | null>(null);
-  const markerRef = useRef<number | null | undefined>(marker);
-  const markerYRef = useRef(markerY);
-  const formulas = useRef(series.map((s) => s.at));
+  const graphHz = useTierConfig().graphHz;
+  const shown = useMemo(
+    () => ({ x, series, marker, markerY, version }),
+    [x, series, marker, markerY, version],
+  );
+  /** What the chart must show, and what it was last drawn with. */
+  const latest = useRef(shown);
+  const drawn = useRef(shown);
 
   const shape = series
     .map(
@@ -88,6 +111,10 @@ export function XYChart(props: XYChartProps) {
         `${s.label}|${s.points ? 1 : 0}|${s.markers ? 1 : 0}|${s.dash ? 1 : 0}|${s.bars ? 1 : 0}`,
     )
     .join(';');
+
+  useEffect(() => {
+    latest.current = shown;
+  }, [shown]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -167,8 +194,9 @@ export function XYChart(props: XYChartProps) {
           {
             label: xLabel,
             value: (u, v: number | null) => {
-              const exact = formulas.current.some(Boolean) ? (m: number) => m : undefined;
-              return fmt(legendValue(u, v, markerRef.current, exact), xUnit);
+              const now = latest.current;
+              const exact = now.series.some((s) => s.at) ? (m: number) => m : undefined;
+              return fmt(legendValue(u, v, now.marker, exact), xUnit);
             },
           },
           ...series.map((s, i) => {
@@ -188,14 +216,14 @@ export function XYChart(props: XYChartProps) {
                   ? { show: true, size: s.markers ? 7 : 5, fill: stroke }
                   : { show: false },
               value: (u: uPlotType, v: number | null) =>
-                fmt(legendValue(u, v, markerRef.current, formulas.current[i]), yUnit),
+                fmt(legendValue(u, v, latest.current.marker, latest.current.series[i]?.at), yUnit),
             };
           }),
         ],
         hooks: {
           setLegend: [
             (u) => {
-              restLegend(u, markerRef.current);
+              restLegend(u, latest.current.marker);
             },
           ],
           draw: [
@@ -205,7 +233,7 @@ export function XYChart(props: XYChartProps) {
               host.dataset.yTicks = String(splits?.length ?? 0);
             },
             (u) => {
-              const m = markerRef.current;
+              const { marker: m, markerY: my } = latest.current;
               if (m === null || m === undefined) return;
               const px = u.valToPos(m, 'x', true);
               const ctx = u.ctx;
@@ -217,16 +245,10 @@ export function XYChart(props: XYChartProps) {
               ctx.moveTo(px, u.bbox.top);
               ctx.lineTo(px, u.bbox.top + u.bbox.height);
               ctx.stroke();
-              if (markerYRef.current !== undefined) {
+              if (my !== undefined) {
                 ctx.fillStyle = css('--stage-accent');
                 ctx.beginPath();
-                ctx.arc(
-                  px,
-                  u.valToPos(markerYRef.current, 'y', true),
-                  5 * devicePixelRatio,
-                  0,
-                  Math.PI * 2,
-                );
+                ctx.arc(px, u.valToPos(my, 'y', true), 5 * devicePixelRatio, 0, Math.PI * 2);
                 ctx.fill();
               }
               ctx.restore();
@@ -234,9 +256,10 @@ export function XYChart(props: XYChartProps) {
           ],
         },
       };
-      const plot = new UPlot(opts, [x, ...series.map((s) => s.y)] as uPlotType.AlignedData, host);
+      drawn.current = latest.current;
+      const plot = new UPlot(opts, dataOf(drawn.current), host);
       plotRef.current = plot;
-      restLegend(plot, markerRef.current);
+      restLegend(plot, drawn.current.marker);
       // uPlot's cursor follows a mouse only: a finger dragged on the plot reads the values too
       // (#402; the listeners go with `plot.over` when the plot is destroyed).
       const follow = (e: PointerEvent) => {
@@ -273,14 +296,21 @@ export function XYChart(props: XYChartProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shape, xLabel, yLabel, xUnit, yUnit, yMin, yMax, height, theme, locale, xIntegers]);
 
-  useEffect(() => {
-    markerRef.current = marker;
-    markerYRef.current = markerY;
-    formulas.current = series.map((s) => s.at);
-    const plot = plotRef.current;
-    plot?.setData([x, ...series.map((s) => s.y)] as uPlotType.AlignedData);
-    if (plot) restLegend(plot, marker);
-  }, [x, series, marker, markerY, version]);
+  useTrailingRedraw(
+    () => {
+      const plot = plotRef.current;
+      if (!plot) return;
+      const before = drawn.current;
+      drawn.current = shown;
+      if (!sameCurves(before, shown)) plot.setData(dataOf(shown));
+      // Only the marker moved: the curves, scales and axes stay as they were worked out.
+      else if (before.marker !== marker || before.markerY !== markerY) plot.redraw(false);
+      restLegend(plot, marker);
+    },
+    shown,
+    graphHz,
+    shape,
+  );
 
   return (
     <div className="chart">

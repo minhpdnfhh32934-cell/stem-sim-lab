@@ -45,23 +45,30 @@ export function frequencyFromCounts(counts: readonly number[]): number | null {
   return Math.min(a + b, c + d) / total;
 }
 
-export type CountsVerdict = 'independent' | 'noFit' | 'linked';
+export type CountsVerdict = 'tooFew' | 'noFit' | 'linked' | 'independent';
+
+/** Fewest flies a verdict is given for: the χ² test of two pairs needs 5 expected in each. */
+const MIN_FLIES = 10;
 
 /**
- * What the counts allow to say, null when nothing was counted:
- * - `independent`: no significant difference from 1 : 1 : 1 : 1 (χ², α = 0,05; also too few flies);
- * - `noFit`: the two smallest classes are not a reciprocal pair, so they cannot be the recombinants
- *   of two linked genes;
- * - `linked`: otherwise, with the frequency of `frequencyFromCounts`.
+ * What the counts allow to say, null when nothing was counted (χ² tests, in this order):
+ * - `tooFew`: under `MIN_FLIES`;
+ * - `noFit`: the two classes of a reciprocal pair differ (α = 0,01, so that sound data are seldom
+ *   doubted); every testcross, linked or not, makes them equal: (1 − f)/2, (1 − f)/2, f/2, f/2;
+ * - `linked`: the totals of the two pairs differ (α = 0,05): f of `frequencyFromCounts` is below 50 %;
+ * - `independent`: they do not.
  */
 export function verdictFromCounts(counts: readonly number[]): CountsVerdict | null {
   const total = counts.reduce((s, c) => s + c, 0);
   if (total <= 0 || counts.length !== 4) return null;
-  const expected = counts.map(() => total / 4);
-  if (chiSquare([...counts], expected).p >= 0.05) return 'independent';
+  if (total < MIN_FLIES) return 'tooFew';
   const [a = 0, b = 0, c = 0, d = 0] = counts;
-  const pairIsSmallest = Math.max(a, b) < Math.min(c, d) || Math.max(c, d) < Math.min(a, b);
-  return pairIsSmallest ? 'linked' : 'noFit';
+  const first = a + b;
+  const last = c + d;
+  const expected = [first / 2, first / 2, last / 2, last / 2];
+  // An empty pair has nothing to compare: one degree of freedom less.
+  if (chiSquare([a, b, c, d], expected, first && last ? 1 : 2).p < 0.01) return 'noFit';
+  return chiSquare([first, last], [total / 2, total / 2]).p < 0.05 ? 'linked' : 'independent';
 }
 
 /** The book's numbers: 34 % of cells (Hình 11.3) and the counts of question 2 (tr. 59). */

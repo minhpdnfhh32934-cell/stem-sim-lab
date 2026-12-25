@@ -1137,7 +1137,9 @@ ships only the licence (the Qwen card then says the runtime is missing).
 ### How it works (steps 2–8)
 
 **Rust (`src-tauri/src/ai/builtin/`).** Every `builtin_ai_*` command checks the 18+ gate first
-(a test reads the source).
+(a test reads the source), except `_stop`, `_cancel` and `_delete`: they only free the card or the disk (user
+decision 25/12/2026). Answering "under 18" stops the server and the download (`BuiltinState::shut_down`); the Qwen
+card then offers the deletion only.
 
 - `device.rs`: the card. A `gpu.rs` adapter that is `Discrete` with `dedicated_mb` ≥ 8192,
   matched by name to a Vulkan device of `llama-server --list-devices`. Refused: integrated, under

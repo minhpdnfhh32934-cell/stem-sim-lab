@@ -184,6 +184,21 @@ export class StockSystem implements GameSystem {
   }
 
   /**
+   * Another player's circuit took pieces or gave them back, with no take here: what shows these
+   * shelves (drawn copies, wall screen, task guide) counts them again.
+   */
+  recount(): void {
+    for (const { index } of this.built.values()) {
+      for (const slot of index.slots) {
+        const pieceId = slot.pieces[0]?.entityId;
+        if (!slot.item.circuit || pieceId === undefined) continue;
+        const stored = this.isStored(pieceId);
+        this.deps.events.publish('StockChanged', { slot: slot.key, pieceId, stored });
+      }
+    }
+  }
+
+  /**
    * The stock slot behind a `stock:<key>` interactable target while it has a piece in stock and is
    * reachable (open shelf, or its cabinet is open), or undefined.
    */
@@ -333,8 +348,18 @@ export class StockSystem implements GameSystem {
       : false;
   }
 
+  /**
+   * Out of its stock: marked so, or seen somewhere else all the same (in the room after another
+   * player took it off a board; in the bag of a save an old station reset had counted wrong). A
+   * piece handed out twice would be in two places.
+   */
   private isOut(entityId: string): boolean {
-    return this.deps.entityStates.get(entityId, OUT_KEY) === true;
+    const { entityStates, world, elsewhere } = this.deps;
+    return (
+      entityStates.get(entityId, OUT_KEY) === true ||
+      world.entity(entityId) !== undefined ||
+      elsewhere?.(entityId) === true
+    );
   }
 
   private sceneOfEntity(entityId: string): string | undefined {

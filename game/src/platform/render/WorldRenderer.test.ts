@@ -634,6 +634,54 @@ describe('door-gated visibility in WorldRenderer (physics-lab)', () => {
     expect(leafGroupNames).not.toContain('physics-lab/door-optics-leaf-a');
     expect(leafGroupNames).not.toContain('physics-lab/door-optics-leaf-b');
   });
+
+  it('leaves the leaves of a door between two rooms not drawn out, and brings them back with either', async () => {
+    const { game: wing } = await bootTestGame();
+    try {
+      await wing.newGame('researcher-male');
+      await wing.scenes.load('physics-lab');
+      const renderer = new WorldRenderer({} as HTMLElement, wing, {} as HTMLCanvasElement);
+      renderers.push(renderer);
+      const view = renderer as unknown as SleepView & {
+        readonly views: Map<string, { readonly mesh: THREE.Mesh; readonly group: THREE.Group }>;
+      };
+      view.setLighting('enhanced');
+      const booth = 'phys-electricity/door-booth-leaf-a'; // the field booth, off the Electricity room
+      const own = 'physics-lab/door-kinematics-leaf-a';
+      for (const id of [booth, own]) view.addEntity(wing.world.entity(id));
+      const drawn = (id: string) => {
+        const { group, mesh } = view.views.get(id)!;
+        return group.visible && mesh.visible;
+      };
+      const middle = (id: string) => {
+        const { min, max } = wing.content.rooms.get(id).bounds;
+        return [(min[0] + max[0]) / 2, (min[2] + max[2]) / 2] as const;
+      };
+      // In Kinematics, its door shut: neither the Electricity room nor its booth is drawn.
+      const from = middle('phys-kinematics');
+      view.sleep.judge(...from);
+      expect(view.sleep.isVisible('phys-electricity')).toBe(false);
+      expect(drawn(booth)).toBe(false);
+      expect(drawn(own)).toBe(true); // the shut door of the player's own room stays
+      // A leaf made anew meanwhile is left out like the one before it.
+      const again = 'phys-electricity/door-booth-leaf-b';
+      view.addEntity(wing.world.entity(again));
+      expect(drawn(again)).toBe(false);
+      // From the room on either side the door is there.
+      for (const room of ['phys-electricity', 'phys-field-booth']) {
+        view.sleep.judge(...middle(room));
+        expect(drawn(booth), room).toBe(true);
+      }
+      // Every room drawn (the setting off): every leaf is.
+      view.sleep.judge(...from);
+      expect(drawn(booth)).toBe(false);
+      wing.setRoomSleep(false);
+      view.sleep.judge(...from);
+      expect(drawn(booth)).toBe(true);
+    } finally {
+      wing.dispose();
+    }
+  });
 });
 
 // N11, 2026-12-14: Medium on integrated GPUs caps pixel ratio at 1 (as Low does), while discrete
@@ -749,5 +797,63 @@ describe('a room waking that is no longer wanted (#481)', () => {
     await second;
     expect(r.warming).toBeNull();
     expect(plain.layers.mask).toBe(1);
+  });
+});
+
+// The laptop's, the lab tablet's and the wall screen's panels over the world (#481).
+describe('the world behind a panel that covers it', () => {
+  it('is drawn 20 times a second, no time of its motion lost, and nothing is measured from it', async () => {
+    const { game: played } = await bootTestGame();
+    let now = 1000;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    try {
+      await played.newGame('researcher-male');
+      let covered = false;
+      const renderer = new WorldRenderer(
+        {} as HTMLElement,
+        played,
+        {} as HTMLCanvasElement,
+        () => covered,
+      );
+      renderers.push(renderer);
+      const view = renderer as unknown as {
+        update(dt: number): void;
+        followShow(dt: number): void;
+        resolutionOn: boolean;
+        readonly qualityWatch: { frame(dt: number): boolean };
+      };
+      const drawn: number[] = [];
+      view.followShow = (dt) => void drawn.push(dt); // the first step of a frame that is drawn
+      const watched = vi.spyOn(view.qualityWatch, 'frame');
+      const second = () => {
+        drawn.length = 0;
+        watched.mockClear();
+        for (let i = 0; i < 100; i++) {
+          now += 10;
+          view.update(0.01);
+        }
+      };
+      const shown = () => drawn.reduce((sum, dt) => sum + dt, 0);
+
+      second();
+      expect(drawn).toHaveLength(100);
+      expect(watched).toHaveBeenCalledTimes(100);
+      expect(view.resolutionOn).toBe(true);
+
+      covered = true;
+      second();
+      expect(drawn).toHaveLength(20);
+      expect(watched).not.toHaveBeenCalled();
+      expect(view.resolutionOn).toBe(false);
+      const before = shown();
+
+      covered = false;
+      second(); // from its first frame, with the time the frames left out had
+      expect(drawn).toHaveLength(100);
+      expect(before + shown()).toBeCloseTo(2, 6);
+    } finally {
+      clock.mockRestore();
+      played.dispose();
+    }
   });
 });

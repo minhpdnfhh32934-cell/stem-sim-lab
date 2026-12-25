@@ -80,6 +80,7 @@ describe('organic chemistry basics (HH11 Bài 10, 12, 13)', () => {
     ['propane', pct(81.7, 18.3, 0), 44, 'C3H8'],
     ['propanol', pct(60, 13.4, null), 60, 'C3H8O'],
     ['vanillin', pct(63.2, 5.3, null), 152, 'C8H8O3'],
+    ['vanillin, all three typed (100.1 %)', pct(63.2, 5.3, 31.6), 152, 'C8H8O3'],
     ['nonane (the ratio needs k = 9)', pct(84.38, 15.62, 0), 128, 'C9H20'],
     ['toluene (a wrong k fits the rough ratio)', pct(91.2, 8.8, 0), 92, 'C7H8'],
     ['glycerol, real atomic masses', pct(39.13, 8.76, null), 92, 'C3H8O3'],
@@ -113,16 +114,17 @@ describe('organic chemistry basics (HH11 Bài 10, 12, 13)', () => {
           const f = { C, H, O };
           const p = massPercent(f);
           for (const d of [1, 2]) {
-            const r = molecularFormula({
-              percent: pct(Number(p.C.toFixed(d)), Number(p.H.toFixed(d)), O === 0 ? 0 : null),
-              M: 12 * C + H + 16 * O,
-            });
-            // Without O the two rounded values may miss 100 % by more than the sum rule allows.
-            if (!r.ok && r.reason === 'sum') continue;
-            if (!r.ok || formulaText(r.molecular) !== formulaText(f))
-              wrong.push(
-                `${formulaText(f)} (${String(d)}): ${r.ok ? formulaText(r.molecular) : r.reason}`,
-              );
+            // All three typed, then oxygen left as the rest.
+            for (const o of O === 0 ? [0] : [Number(p.O.toFixed(d)), null]) {
+              const r = molecularFormula({
+                percent: pct(Number(p.C.toFixed(d)), Number(p.H.toFixed(d)), o),
+                M: 12 * C + H + 16 * O,
+              });
+              if (!r.ok || formulaText(r.molecular) !== formulaText(f))
+                wrong.push(
+                  `${formulaText(f)} (${String(d)}, O ${String(o)}): ${r.ok ? formulaText(r.molecular) : r.reason}`,
+                );
+            }
           }
         }
     expect(wrong).toEqual([]);
@@ -133,6 +135,12 @@ describe('organic chemistry basics (HH11 Bài 10, 12, 13)', () => {
       ok: false,
       reason: 'sum',
     });
+    // Further from 100 % than rounding to one decimal can take three values.
+    for (const o of [31.3, 31.7])
+      expect(molecularFormula({ percent: pct(63.2, 5.3, o), M: 152 })).toEqual({
+        ok: false,
+        reason: 'sum',
+      });
     expect(molecularFormula({ percent: pct(78.94, 10.53, 10.53), M: 150 })).toEqual({
       ok: false,
       reason: 'notMultiple',

@@ -61,9 +61,17 @@ describe('long and typographic arrows', () => {
     expect(eq.reversible).toBe(false);
     expect(coeffs(`Fe + O2 ${arrow} Fe2O3`)).toEqual([4, 3, 2]);
   });
-  it('⇄ is reversible', () => {
-    expect(parseEquation('N2 + H2 ⇄ NH3').reversible).toBe(true);
-  });
+  it.each(['⇄', '<=>', '<->', '<-->', '<==>', '<--->', '<–>'])(
+    'N2 + H2 %s NH3 is reversible',
+    (arrow) => {
+      for (const text of [`N2 + H2 ${arrow} NH3`, `N2 + H2${arrow}NH3`]) {
+        const eq = parseEquation(text);
+        expect(eq.reactants.map((s) => s.text)).toEqual(['N2', 'H2']);
+        expect(eq.reversible).toBe(true);
+        expect(coeffs(text)).toEqual([1, 3, 2]);
+      }
+    },
+  );
   it('keeps the minus sign of an ion before an arrow without spaces', () => {
     for (const text of ['Ag+ + Cl-->AgCl', 'Ag+ + Cl- --> AgCl', 'Ag+ + Cl- -> AgCl'])
       expect(parseEquation(text).reactants[1], text).toMatchObject({

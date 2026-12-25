@@ -306,6 +306,7 @@
     "room.play": "Chơi",
     "room.pick": "Chọn một phòng để xem ở đây.",
     "room.notOpen": "Hiện không mở: bấm Chơi để mở lại phòng với tên này.",
+    "room.renameHint": "Đặt tên mới cho phòng này là mở lại được. Những gì bạn đã làm trong phòng vẫn còn.",
     "menu.catalog": "Danh mục thí nghiệm",
     "pause.title": "Tạm dừng",
     "pause.note": "Đã tạm dừng: mô phỏng và mọi thí nghiệm đứng yên. Nhấp vào cảnh để tiếp tục.",

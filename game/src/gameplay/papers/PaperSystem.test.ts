@@ -36,19 +36,26 @@ function takeIt(game: Game) {
   for (let i = 0; i < 60 * 4 && !game.npcs.say; i++) game.update(1 / 60);
 }
 
-/** A test of three questions asked for and taken, its first question answered, handed in. */
-async function handedIn(game: Game) {
+const THREE = {
+  experiments: ['pendulum'],
+  count: 3,
+  types: ['choice'],
+  levels: ALL_LEVELS,
+} as const;
+
+/** A test of three questions asked for: he is on his way to write it. */
+async function askedFor(game: Game) {
   talkTo(game);
   game.npcs.advance();
   game.npcs.pick('give-test');
   await game.loadQuestions();
-  game.papers.request('teacher', {
-    experiments: ['pendulum'],
-    count: 3,
-    types: ['choice'],
-    levels: [...ALL_LEVELS],
-  });
+  expect(game.papers.request('teacher', THREE)).toBeNull();
   game.npcs.advance();
+}
+
+/** A test of three questions asked for and taken, its first question answered, handed in. */
+async function handedIn(game: Game) {
+  await askedFor(game);
   frames(game, WRITE_S + 8);
   takeIt(game);
   game.npcs.advance();
@@ -282,7 +289,9 @@ describe('the hub teacher’s tests (PaperSystem, Phase Y-5)', () => {
   it('called to a lab while he marks, or while he holds it out: he holds it out again after', async () => {
     const { game } = await inHub();
     await handedIn(game);
-    for (const stage of ['marking', 'held out']) {
+    const ready: string[] = [];
+    game.events.subscribe('PaperReady', ({ text }) => ready.push(text));
+    for (const [i, stage] of ['marking', 'held out'].entries()) {
       if (stage === 'held out') frames(game, 2);
       await game.scenes.load('physics-lab');
       placePlayer(game, [-2, 0, -3.5], Math.PI, 0);
@@ -290,6 +299,10 @@ describe('the hub teacher’s tests (PaperSystem, Phase Y-5)', () => {
       frames(game, 40);
       await backToHim(game);
       expect(game.state.progression.papers[0]?.marked, stage).not.toBeNull();
+      // Dropped when he was called away, his word that it is ready comes once he holds it out.
+      expect(ready, stage).toEqual(
+        Array.from({ length: i + 1 }, () => "I've marked your test — come and get it!"),
+      );
     }
     takeIt(game);
     expect(game.inventory.holds('paper-1')).toBe(true);
@@ -309,16 +322,7 @@ describe('the hub teacher’s tests (PaperSystem, Phase Y-5)', () => {
     game.npcs.advance();
 
     // A new one, dropped while he writes it: held out as a new test, not a marked one.
-    talkTo(game);
-    game.npcs.advance();
-    game.npcs.pick('give-test');
-    game.papers.request('teacher', {
-      experiments: ['pendulum'],
-      count: 3,
-      types: ['choice'],
-      levels: [...ALL_LEVELS],
-    });
-    game.npcs.advance();
+    await askedFor(game);
     frames(game, 2);
     await game.scenes.load('physics-lab');
     expect(game.demo.start('free-fall')).toBeNull();
@@ -331,6 +335,71 @@ describe('the hub teacher’s tests (PaperSystem, Phase Y-5)', () => {
       ['paper-1', false],
       ['paper-2', true],
     ]);
+  }, 120_000);
+
+  it('while a test asked for waits with him, at a lab he writes and marks no other', async () => {
+    const { game } = await inHub();
+    await askedFor(game);
+    frames(game, WRITE_S + 8);
+    takeIt(game);
+    game.npcs.advance();
+    game.papers.answer('paper-1', 0, 0);
+    await askedFor(game);
+    frames(game, 2); // writing paper-2, and called away
+    await game.scenes.load('physics-lab');
+    placePlayer(game, [-2, 0, -3.5], Math.PI, 0);
+    expect(game.interaction.perform('phys-kinematics/call-teacher', 'call-teacher')).toBe(true);
+    frames(game, 40);
+    game.npcs.close();
+    expect(game.npcs.mode('teacher')).not.toBe('errand');
+    // His form is not even shown; a form answered all the same is refused too.
+    expect(game.npcs.open('teacher')).toBe(true);
+    game.npcs.advance();
+    game.npcs.pick('give-test');
+    expect(game.npcs.script?.form).toBeUndefined();
+    expect(game.npcs.say?.text).toMatch(/Still writing/);
+    expect(game.papers.request('teacher', THREE)).not.toBeNull();
+    expect(game.npcs.say?.text).toMatch(/Still writing/);
+    game.npcs.close();
+    expect(game.papers.handIn('paper-1')).toBe(true);
+    expect(game.npcs.say?.text).toMatch(/Still writing/);
+    expect(game.inventory.holds('paper-1')).toBe(true);
+    await backToHim(game);
+    takeIt(game);
+    expect(game.state.progression.papers.map((p) => p.id)).toEqual(['paper-1', 'paper-2']);
+  }, 120_000);
+
+  it('a test asked for is still his to give after the menu, in its own playthrough only', async () => {
+    const { game } = await inHub();
+    const first = game.currentSlot;
+    const ready: string[] = [];
+    game.events.subscribe('PaperReady', ({ text }) => ready.push(text));
+    await askedFor(game);
+    frames(game, 2); // he still writes it
+    expect((await game.backToMenu()).ok).toBe(true);
+    expect((await game.continueGame()).ok).toBe(true);
+    frames(game, 10);
+    expect(game.npcs.view('teacher')!.paper).toBe('hand');
+    expect(game.interaction.primaryAction(heldOut(game))?.label).toBe('Take the test');
+    expect(ready).toEqual(['Your test is ready — come and get it!']);
+
+    // Another playthrough, new or played on, has none of it.
+    const none = () => {
+      frames(game, 5);
+      expect(game.npcs.mode('teacher')).toBe('day');
+      expect(game.npcs.view('teacher')!.paper).toBe('none');
+    };
+    expect((await game.backToMenu()).ok).toBe(true);
+    game.useSlot('solo-2');
+    await game.newGame('researcher-male');
+    await game.scenes.load('simlab-hub');
+    none();
+    await askedFor(game);
+    expect((await game.backToMenu()).ok).toBe(true);
+    game.useSlot(first);
+    expect((await game.continueGame()).ok).toBe(true);
+    none();
+    expect(ready).toHaveLength(1);
   }, 120_000);
 
   it('another playthrough never gets the paper he held for the last one', async () => {

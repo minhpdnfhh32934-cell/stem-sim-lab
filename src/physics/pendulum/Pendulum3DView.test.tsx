@@ -90,13 +90,15 @@ describe('the simple pendulum in 3D (#402)', () => {
       });
     };
     render(<Pendulum3DView />);
-    const slack = () => screen.queryByText(/Dây thật sẽ bị chùng/);
+    const slack = () => screen.queryByText(/dây thật sẽ bị chùng/);
     frame(Math.PI / 3, 0);
     expect(slack()).toBeNull();
     frame((150 * Math.PI) / 180, 0);
     expect(slack()).not.toBeNull();
-    // Below the pivot too, when it is fast enough to swing above 90°.
+    // A throw that carries it above 90°: said there, not while the string is still taut.
     frame(Math.PI / 3, 4);
+    expect(slack()).toBeNull();
+    frame((100 * Math.PI) / 180, 1);
     expect(slack()).not.toBeNull();
     frame(0, 1);
     expect(slack()).toBeNull();

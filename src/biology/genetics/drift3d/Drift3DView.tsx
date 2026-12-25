@@ -304,6 +304,7 @@ export function Drift3DView() {
       ),
     ),
     time: playback.t,
+    clock: playback.playing ? playback.now : undefined,
     running: (playback.playing && !prefersReducedMotion()) || lively,
     viewDir: DRIFT_VIEW,
     aspect: 1.7,

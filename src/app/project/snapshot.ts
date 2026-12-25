@@ -5,6 +5,7 @@ import { inputsOf } from '@/modules/binding';
 import { closeModule, useModuleStore } from '@/modules/moduleStore';
 import { hasModule } from '@/modules/registry';
 import { hasScene, lessonOf, lessonSims } from '@/physics/registry';
+import { restartUndo } from './undo';
 
 /**
  * `.stemsim` project file: which topic is open and the user's inputs (physics parameters
@@ -99,10 +100,14 @@ export async function restoreSnapshot(s: Snapshot): Promise<void> {
     closeModule();
     await openTopic(s.topicId);
     await nextRender();
-    const view = useModuleStore.getState().active?.view;
+    const active = useModuleStore.getState().active;
+    // Another lesson was opened meanwhile: these inputs are not its own.
+    if (active?.id !== s.topicId) return;
+    const { view } = active;
     // The saved moment (or, from a file without one, the lesson's own), not the opening run.
-    view?.clock?.rest();
-    if (s.module && view?.state) view.state.set(s.module.state);
+    view.clock?.rest();
+    if (s.module && view.state) view.state.set(s.module.state);
+    restartUndo();
     return;
   }
   const { lesson } = s;

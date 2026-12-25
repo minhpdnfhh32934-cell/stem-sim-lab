@@ -62,6 +62,30 @@ describe('stopwatch', () => {
     expect(reading()).toBe('2,000 s');
   });
 
+  it('looking back does not lose the time measured; only going on from there does', async () => {
+    await sim.open('simplePendulum');
+    render(<Stopwatch />);
+    const lookAt = (t: number) => {
+      act(() => {
+        sim.scrub(t);
+      });
+    };
+    play(2);
+    press('Bắt đầu bấm giờ');
+    play(3);
+    lookAt(0.5);
+    expect(reading()).toBe('0,000 s');
+    lookAt(3);
+    expect(reading()).toBe('1,000 s');
+    lookAt(5);
+    expect(reading()).toBe('3,000 s');
+    lookAt(0.5);
+    play(1);
+    expect(reading()).toBe('1,000 s');
+    press('Dừng bấm giờ');
+    expect(reading()).toBe('1,000 s');
+  });
+
   it('an ordinary run, and a start while it plays', async () => {
     await sim.open('simplePendulum');
     render(<Stopwatch />);

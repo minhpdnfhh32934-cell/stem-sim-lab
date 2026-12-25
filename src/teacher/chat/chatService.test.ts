@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAiStore } from '@/ai/aiStore';
 import { setTransportForTests, type LlmTransport } from '@/ai/transport';
 import type { ChatRequest, ChatResponse, Provider } from '@/ai/types';
+import { translate } from '@/app/i18n';
 import { askTeacher, contextPrompt, referenceBlocks } from './chatService';
 import { useChatStore, type ChatMessageRecord } from './chatStore';
 import { downloadErrorKey } from './downloadErrors';
@@ -384,6 +385,26 @@ describe('AI Teacher chat service', () => {
     expect(kept.block).toContain('MARKER_SHORT');
     expect(kept.system).not.toContain('tacgia@nxb.vn');
     useChatStore.setState({ documents: [] });
+  });
+
+  it('a short document is sent whole, a long one is not, and the privacy page says so', async () => {
+    const note = (length: number) =>
+      `ĐẦU TỆP. ${'Hiệu ứng Magnus: lực trên vật quay. '.repeat(400).slice(0, length - 20)} CUỐI TỆP.`;
+    const sentWhole = async (text: string) => {
+      useChatStore.setState({
+        documents: [{ id: 'doc-1', name: 'ghi-chu.txt', text, addedAt: 1 }],
+      });
+      return (await contextPrompt('Hiệu ứng Magnus là gì?', 'vi', false)).system.includes(text);
+    };
+    expect(await sentWhole(note(3500))).toBe(true);
+    expect(await sentWhole(note(5950))).toBe(true);
+    expect(await sentWhole(note(6500))).toBe(false);
+    useChatStore.setState({ documents: [] });
+    const textVi = translate('vi', 'safety.privacy.send1');
+    const textEn = translate('en', 'safety.privacy.send1');
+    expect(textVi).toMatch(/tài liệu ngắn, dưới khoảng 6\.000 ký tự, có thể được gửi trọn vẹn/);
+    expect(textEn).toMatch(/short document, under about 6,000 characters, may be sent whole/);
+    expect(`${textVi} ${textEn}`).not.toMatch(/cả tệp|no whole file/i);
   });
 
   it('a file name with a phone number is not sent; the chip keeps the real name', async () => {

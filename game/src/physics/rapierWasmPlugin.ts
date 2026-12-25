@@ -41,14 +41,22 @@ export function splitRapier(
  * Production builds only (N11, 2026-12-13): Rapier's WebAssembly as a file of its own beside the
  * scripts (`assets/rapier_wasm3d_bg-<hash>.wasm`), not 4.1 MB of base64 in its chunk (rapierWasmSource.ts).
  * The dev server and the unit tests keep the package as it is.
+ * `embedded`: the copy inside SimLab, always served its files by the app (no page opened from disk),
+ * leaves out the base64, 4.1 MB nothing there could fetch when the file cannot be (#481): an error
+ * instead, and the next world entry tries the file again.
  */
-export function rapierWasmFile(): Plugin {
+export function rapierWasmFile(embedded = false): Plugin {
   let base64 = '';
   return {
     name: 'simlab:rapier-wasm-file',
     apply: 'build',
     resolveId: (id) => (id === INLINE_ID ? `\0${INLINE_ID}` : null),
-    load: (id) => (id === `\0${INLINE_ID}` ? `export default ${JSON.stringify(base64)};` : null),
+    load: (id) => {
+      if (id !== `\0${INLINE_ID}`) return null;
+      return embedded
+        ? `throw new Error("rapier_wasm3d_bg.wasm could not be read");\nexport default '';`
+        : `export default ${JSON.stringify(base64)};`;
+    },
     transform(code, id) {
       if (!RAPIER.test(id.split('?')[0] ?? '')) return null;
       const probe = INLINED.exec(code);

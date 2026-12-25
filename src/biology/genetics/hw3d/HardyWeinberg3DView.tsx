@@ -305,6 +305,7 @@ export function HardyWeinberg3DView() {
       ),
     ),
     time: playback.t,
+    clock: playback.playing ? playback.now : undefined,
     running: (playback.playing && !prefersReducedMotion()) || lively,
     viewDir: HW_VIEW,
     aspect: 2.4,

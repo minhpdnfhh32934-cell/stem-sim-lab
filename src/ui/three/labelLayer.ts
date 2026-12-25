@@ -210,6 +210,8 @@ export class LabelLayer {
   }
 
   clear(): void {
+    // Asked at every frame by a scene without names.
+    if (!this.nodes.size) return;
     this.update(
       [],
       new THREE.PerspectiveCamera(),

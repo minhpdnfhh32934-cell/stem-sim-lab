@@ -2,7 +2,7 @@ import type { Locale } from '@/app/i18n/types';
 import { dopri5 } from '@/core/ode/dopri5';
 import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
-import { L, gravityParam, massParam } from '../common/scene-helpers';
+import { L, gravityParam, massParam, signErrors } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { SYM, both, plain, sym } from '../common/symbols';
 import { fmtQty, texNum, texQty } from '../common/tex';
@@ -511,6 +511,8 @@ export const energyConservation: PhysicsScene = {
   ],
   defaults: { shape: 1, H: 3, H2: 2, a: 4, w: 1.5, x0: -4, v0: 0.5, m: 1, g: 9.81 },
   validate: (p) => {
+    const wrong = signErrors(energyConservation.params, p, ['H', 'H2', 'a', 'w', 'm', 'g']);
+    if (wrong.length > 0) return wrong;
     const tr = trackFor(p);
     const x0 = startX(p);
     return x0 < tr.xMin || x0 > tr.xMax

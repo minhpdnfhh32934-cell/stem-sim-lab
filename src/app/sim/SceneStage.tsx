@@ -14,6 +14,7 @@ import type { PhysicsScene } from '@/physics/types';
 import { SceneExplanation } from './SceneExplanation';
 import { frameMeter } from '@/ui/three/loop';
 import { sim } from './runtime';
+import { useSimStore } from './simStore';
 import { StageCanvas } from './StageCanvas';
 import { StageSkeleton } from './StageSkeleton';
 
@@ -57,7 +58,12 @@ export function SceneStage({ scene }: { scene: PhysicsScene }) {
   const lesson = scene.id as Bio3DLesson;
   const { show3d } = useShow3d(lesson);
   const View3D = scene.view3d;
-  const on = View3D !== undefined && show3d;
+  // A file or a problem may open with values the scene refuses: no 3D view is built from those. One
+  // that stands stays while a slider passes them, so its camera and pictures are not lost.
+  const valid = useSimStore((s) => s.validation.length === 0);
+  const [built, setBuilt] = useState(valid);
+  if (valid && !built) setBuilt(true);
+  const on = View3D !== undefined && show3d && built;
   useEngineClock(on);
   const [covered, setCovered] = useState({ right: 0, bottom: 0 });
   return (

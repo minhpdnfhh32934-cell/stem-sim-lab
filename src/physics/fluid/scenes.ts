@@ -4,7 +4,7 @@ import type { LocalizedText } from '@/core/data/dataset';
 import { dopri5 } from '@/core/ode/dopri5';
 import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
-import { L, gravityParam } from '../common/scene-helpers';
+import { L, gravityParam, signErrors } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { SYM, both, plain, sym } from '../common/symbols';
 import { fmtQty, texNum, texQty } from '../common/tex';
@@ -577,6 +577,7 @@ export const fluidFall: PhysicsScene = {
     gravityParam,
   ],
   defaults: { fluid: 0, rhoF: 1.29, m: 0.0027, r: 0.02, cd: 0.47, H: 20 },
+  validate: (p) => signErrors(fluidFall.params, p, ['rhoF', 'm', 'r', 'cd', 'H'], ['g']),
   view3d: lazy(() => import('./FluidFall3DView')),
   scienceCard: card,
   solve,
