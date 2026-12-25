@@ -114,6 +114,8 @@ import { type ExplainAnchor, ExplainFraming } from './explainFraming';
 import { AssemblyStage } from './assemblyStage';
 import { type StudioRect, StudioView } from './studioView';
 import { prefersReducedMotion } from './assemblyHandTimeline';
+import { AMBIENTS, type AmbientTools } from './ambient';
+import { LifeWatch } from './ambient/life';
 import { DarkroomGlow } from './darkroomGlow';
 import { type DressPart, dressRoom } from './dress';
 import { laserPath } from './dress/darkroom';
@@ -561,6 +563,14 @@ export class WorldRenderer implements GameSystem {
   private readonly palette = new Palette();
   /** The optics darkroom's slow light: its spectrum's flow, the laser's shimmer and spark. */
   private readonly darkroomGlow = new DarkroomGlow(this.palette, prefersReducedMotion());
+  /** The decorations that move by themselves, and what they know of the play. */
+  private readonly ambients = AMBIENTS.map((make) => make());
+  private readonly ambientTools: AmbientTools = {
+    palette: this.palette,
+    still: prefersReducedMotion(),
+    sizeOf: (id) => this.game.content.items.tryGet(id)?.visual.size,
+  };
+  private readonly life: LifeWatch;
   /** Whether a room is drawn now (visible, not asleep or hidden behind a shut door): made once, read every frame. */
   private readonly roomVisible = (roomId: string) => this.sleep.isVisible(roomId);
   /** Whether the room at a spot is drawn now (outside every room: drawn), made once. */
@@ -864,6 +874,7 @@ export class WorldRenderer implements GameSystem {
     /** Whether a panel lies over the whole view (RendererHost). */
     private readonly coversWorld: () => boolean = () => false,
   ) {
+    this.life = new LifeWatch(game, coversWorld);
     this.camera = new THREE.PerspectiveCamera(game.config.graphics.fov, 1, 0.05, 200);
     this.camera.rotation.order = 'YXZ';
     this.hands = new HandsView(game);
@@ -1231,6 +1242,8 @@ export class WorldRenderer implements GameSystem {
     for (const view of this.hingedViews) this.turnLeaves(view);
     this.water.update(dt);
     this.darkroomGlow.update(dt, this.roomVisible);
+    this.life.update(dt);
+    for (const ambient of this.ambients) ambient.update(dt, this.life, this.roomVisible);
     const carry = p.carry;
     for (const view of this.dynamicViews) {
       const { group, entity } = view;
@@ -2360,6 +2373,7 @@ export class WorldRenderer implements GameSystem {
     this.dropCity();
     this.dropRoomReflections(false);
     for (const id of [...this.views.keys()]) this.removeEntity(id);
+    for (const ambient of this.ambients) ambient.dispose();
     this.reveals.dispose();
     this.water.dispose();
     // The batches, then what they and the views shared: prop parts, then their materials.
@@ -2443,6 +2457,7 @@ export class WorldRenderer implements GameSystem {
    */
   private followScenes(s: Disposables): void {
     const { events, world } = this.game;
+    this.life.follow(s);
     s.add(
       events.subscribe('SceneLoaded', ({ sceneId }) => {
         this.bob.reset(); // nothing walked into the new scene
@@ -3865,6 +3880,7 @@ export class WorldRenderer implements GameSystem {
       }
       if (room.style === 'optics-darkroom')
         this.darkroomGlow.add(room.id, group, laserPath(room), all);
+      for (const ambient of this.ambients) ambient.add(room, group, all, this.ambientTools);
       if (enhanced && QUALITY[this.game.graphicsQuality].modelDetail)
         this.addFittings(group, room, rooms);
     }
@@ -4066,6 +4082,7 @@ export class WorldRenderer implements GameSystem {
         if (child instanceof THREE.Mesh) (child.geometry as THREE.BufferGeometry).dispose();
       }
       this.darkroomGlow.drop(group);
+      for (const ambient of this.ambients) ambient.drop(group);
       group.removeFromParent();
       for (const material of materials) material.dispose();
       for (const texture of textures) texture.dispose();
