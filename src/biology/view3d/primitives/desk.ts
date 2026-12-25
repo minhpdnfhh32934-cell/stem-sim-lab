@@ -27,7 +27,7 @@ function plankGrain(): Uint8Array<ArrayBuffer> {
       const g =
         joint *
         shade *
-        (0.84 + 0.07 * Math.sin(34 * (0.7 * rings + across)) + 0.22 * (fibre - 0.5));
+        (0.84 + 0.035 * Math.sin(34 * (0.7 * rings + across)) + 0.11 * (fibre - 0.5));
       const k = 4 * (y * GRAIN + x);
       data.fill(Math.round(255 * Math.min(1, Math.max(0, g))), k, k + 3);
       data[k + 3] = 255;

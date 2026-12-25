@@ -2,9 +2,9 @@
  * The 3D scene of the linkage testcross (three.js on the biology scene kit): on a desk, a cell of
  * the BV/bv parent in prophase I — four chromatids, BV parts in the maternal colour (--chart-4) and
  * bv parts in the paternal one (--chart-1) as in the division lessons — whose inner non-sister
- * chromatids cross over when f > 0; the four gametes it gives, each joined by the tester's bv
- * gamete; and four columns as tall as the model's shares, coloured by where B/b and V/v come from,
- * with the fly of that class on top. `setTime` runs the four steps, allocating nothing (the two
+ * chromatids cross over when f > 0; the four gametes it gives and four columns as tall as the
+ * model's shares, coloured by where B/b and V/v come from; then the tester's bv gamete joins each
+ * and the fly of that class stands on its column. `setTime` runs the four steps, allocating nothing (the two
  * recombinant chromatids are painted anew once, at the crossover).
  */
 import * as THREE from 'three';
@@ -30,6 +30,7 @@ import {
   COLUMN_X,
   CROSS_Y,
   F1_AT,
+  FLY_SIZE,
   GAMETE_R,
   GAMETE_Z,
   LOCUS_B,
@@ -47,9 +48,11 @@ import {
   gameteOrigin,
   gametePlaces,
   hasCrossed,
+  hatching,
   leaving,
   meeting,
   rising,
+  rodBend,
   under,
   type Origin,
   type Vec3,
@@ -141,7 +144,7 @@ export function buildLinkageScene(
   const chromatin = kit.own(
     withEdgeShade(
       withVertexShade(
-        withRelief(solid(NEUTRAL, kit.tier, { roughness: 0.5, sheen: 0.5 }), {
+        withRelief(solid(NEUTRAL, kit.tier, { roughness: 0.5, sheen: 0.1 }), {
           frequency: 9,
           height: 0.014,
           attribute: TUBE_SURFACE_ATTRIBUTE,
@@ -203,7 +206,7 @@ export function buildLinkageScene(
       const radii = new Float32Array(tube.rings);
       const half = (ROD.armB - ROD.armA) / 2;
       tube.stations.forEach((s, r) => {
-        centre[3 * r] = 0.05 * Math.sin(3.4 * (s - half));
+        centre[3 * r] = rodBend(half - s);
         centre[3 * r + 1] = half - s;
         radii[r] = rodRadius(s, ROD.armA, ROD.armB, ROD.r);
       });
@@ -314,7 +317,10 @@ export function buildLinkageScene(
   ] as const)
     kit.label(text, [cx + x, cy + y, cz], 'plain');
   const colNames = cols.map((c) => {
-    const name = kit.label(c.gamete, [under(c.x, GAMETE_Z + 1.3), 0, GAMETE_Z + 1.3], 'strong');
+    // The gamete's name, then the offspring's once the tester's bv has joined it.
+    const at: Vec3 = [under(c.x, GAMETE_Z + 1.3), 0, GAMETE_Z + 1.3];
+    const name = kit.label(c.gamete, at, 'strong');
+    const pair = kit.label(`${c.gamete}/bv`, at, 'strong');
     // "thân xám, cánh dài" on two lines ("vestigial wings" is broken too): never wider than the
     // space between two columns. The chip hangs from its upper edge, below the gamete's name.
     const lines = texts
@@ -330,7 +336,7 @@ export function buildLinkageScene(
     kind.element.style.whiteSpace = 'pre';
     kind.element.style.textAlign = 'center';
     const share = kit.label(texts.percent(c.share), [c.x, 0, 0], 'strong');
-    return { name, kind, share };
+    return { name, pair, kind, share };
   });
 
   // ── The four steps ────────────────────────────────────────────────────────────────────────
@@ -369,10 +375,12 @@ export function buildLinkageScene(
     p[1] = y;
     p[2] = z;
     put(r.mesh, r.i, p, size);
-    p[1] = y + onRod(LOCUS_B) * size;
-    put(bands, 8 + 2 * i, p, 0.162 * size, 0.13 * size);
-    p[1] = y + onRod(LOCUS_V) * size;
-    put(bands, 9 + 2 * i, p, 0.162 * size, 0.13 * size);
+    for (let j = 0; j < 2; j++) {
+      const locus = onRod(j === 0 ? LOCUS_B : LOCUS_V);
+      p[0] = x + rodBend(locus) * size;
+      p[1] = y + locus * size;
+      put(bands, 8 + 2 * i + j, p, 0.166 * size, 0.13 * size);
+    }
   };
   const setTime = (t: number) => {
     now = Math.min(TOTAL, Math.max(0, t));
@@ -401,7 +409,9 @@ export function buildLinkageScene(
       ring.visible = b > 0.5;
       const d = (now - SWITCH) / 0.3;
       ring.scale.setScalar(1 + 0.45 * Math.exp(-d * d));
-      if (ringName) ringName.visible = ring.visible;
+      // The gametes pass where its name stands.
+      const passing = leaving(now, 0) > 0 && leaving(now, places.length - 1) < 1;
+      if (ringName) ringName.visible = ring.visible && !passing;
     }
 
     for (let k = 0; k < places.length; k++) {
@@ -418,8 +428,8 @@ export function buildLinkageScene(
       const z = cz + (gz - cz) * u + 0.5 * lift;
       const size = u > 0 ? 1.7 - 0.7 * u : NONE;
       rod(k, x, y, z, size);
-      const skin = Math.max(NONE, Math.min(1, 3 * u - 1.4));
-      small.put(k, x + 0.23 * v, y, z, GAMETE_R * skin);
+      // Its cell closes around it while it is still in the big one.
+      small.put(k, x + 0.23 * v, y, z, u > 0 ? GAMETE_R * size * Math.min(1, 8 * u) : NONE);
       const tx = TESTER_AT[0] + (gx + 0.23 - TESTER_AT[0]) * v;
       const ty = 0.7 + (gy - 0.7) * v + 5 * v * (1 - v);
       const tz = TESTER_AT[2] + (gz - TESTER_AT[2]) * v;
@@ -445,11 +455,14 @@ export function buildLinkageScene(
       put(halves, 2 * i, p, wide, half);
       p[1] = PLINTH + half;
       put(halves, 2 * i + 1, p, wide, half);
-      // No fly for a class that never appears.
-      standing(2 + i, c.x, PLINTH + h, 0, -0.55, c.share > 0 ? 0.95 * up : 0);
-      names.share.position.y = PLINTH + h + (c.share > 0 ? 1.65 : 0.45);
-      names.share.visible = names.kind.visible = up > 0.5;
-      names.name.visible = now > 5.6;
+      // No fly for a class that never appears, and no name before its 0 % is shown.
+      const fly = c.share > 0 ? hatching(now, i) : 0;
+      standing(2 + i, c.x, PLINTH + h, 0, -0.55, FLY_SIZE * fly);
+      names.share.position.y = PLINTH + h + 0.7 + 0.8 * fly;
+      names.share.visible = up > 0.5;
+      names.kind.visible = hatching(now, i) > 0.5;
+      names.pair.visible = meeting(now, i) > 0.5;
+      names.name.visible = !names.pair.visible && (c.share > 0 || up > 0.5);
     }
     halves.instanceMatrix.needsUpdate = true;
     standing(0, F1_AT[0], 0, F1_AT[2], -0.45, 1.25);

@@ -133,7 +133,7 @@ export function bodies(mother: Mother, father: Father): Body[] {
 export const STEPS = [
   { id: 'parents', end: 1.4 },
   { id: 'gametes', end: 3.8 },
-  { id: 'fertilisation', end: 7.2 },
+  { id: 'fertilisation', end: 7.4 },
   { id: 'children', end: 10 },
 ] as const;
 export const TOTAL = 10;
@@ -145,7 +145,18 @@ const smooth = (x: number) => {
 
 /** How far the chromosomes are on their way into the gametes (0…1). */
 export const intoGametes = (t: number): number => smooth((t - 1.4) / 2.2);
+/**
+ * Where a gamete is on its way (into `out`): out of the parent's cell towards the viewer first,
+ * then aside, so it never passes across the parent's fly.
+ */
+export function gameteAt(b: Body, u: number, out: Vec3): Vec3 {
+  const ahead = u * (2 - u);
+  out[0] = b.start[0] + (b.end[0] - b.start[0]) * u * u;
+  out[1] = b.start[1] + (b.end[1] - b.start[1]) * ahead + 1.2 * u * (1 - u);
+  out[2] = b.start[2] + (b.end[2] - b.start[2]) * ahead;
+  return out;
+}
 /** How far egg and sperm are on their way to child `k`'s square (0…1), one pair after another. */
-export const intoChild = (t: number, k: number): number => smooth((t - 3.9 - 0.45 * k) / 1.8);
+export const intoChild = (t: number, k: number): number => smooth((t - 3.9 - 0.75 * k) / 1.1);
 /** How grown child `k`'s fly is (0…1). */
-export const grown = (t: number, k: number): number => smooth((t - 7.3 - 0.35 * k) / 1.2);
+export const grown = (t: number, k: number): number => smooth((t - 7.5 - 0.35 * k) / 1.2);

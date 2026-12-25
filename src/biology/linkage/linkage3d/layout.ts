@@ -26,7 +26,9 @@ export const VIEW_DIR: Vec3 = [0.02, 0.4, 1];
 /** Heights: a column of share 1 would be COLUMN_MAX tall. */
 export const COLUMN_MAX = 10;
 export const COLUMN_X: Record<Gamete, number> = { BV: 0.4, bv: 3.1, Bv: 5.8, bV: 8.5 };
-export const COLUMN_W = 1.7;
+export const COLUMN_W = 2.1;
+/** Size of the flies on the columns: all six feet stand on the column's flat top. */
+export const FLY_SIZE = 0.8;
 /** The dark foot every column stands on. */
 export const PLINTH = 0.14;
 
@@ -49,6 +51,9 @@ export const F1_AT: Vec3 = [-7.5, 0, 3.9];
 export const TESTER_AT: Vec3 = [-3.3, 0, 3.9];
 export const GAMETE_Z = 4;
 export const GAMETE_R = 0.7;
+
+/** How far a gamete's rod is bent aside at height y (from its middle): its gene bands sit there. */
+export const rodBend = (y: number): number => -0.05 * Math.sin(3.4 * y);
 
 export function chromatids(f: number): Chromatid[] {
   const cross = f > 0;
@@ -99,7 +104,7 @@ export function gametePlaces(f: number): { gamete: Gamete; at: Vec3 }[] {
     const side = same < 2 ? 0 : kinds.indexOf(gamete) === k ? -1 : 1;
     return {
       gamete,
-      at: [under(COLUMN_X[gamete], GAMETE_Z) + 0.56 * side, GAMETE_R, GAMETE_Z + 0.42 * side],
+      at: [under(COLUMN_X[gamete], GAMETE_Z) + 0.42 * side, GAMETE_R, GAMETE_Z + 0.45 * side],
     };
   });
 }
@@ -108,10 +113,10 @@ export function gametePlaces(f: number): { gamete: Gamete; at: Vec3 }[] {
 export const STEPS = [
   { id: 'prophase', end: 1.6 },
   { id: 'crossing', end: 4.2 },
-  { id: 'gametes', end: 6.6 },
-  { id: 'offspring', end: 9.6 },
+  { id: 'gametes', end: 7.4 },
+  { id: 'offspring', end: 10 },
 ] as const;
-export const TOTAL = 9.6;
+export const TOTAL = 10;
 /** The instant the two chromatids are joined the other way round. */
 export const SWITCH = 3;
 
@@ -125,11 +130,13 @@ export const pairing = (t: number): number => smooth(t / 1.5);
 export const bending = (t: number, f: number): number => (f > 0 ? smooth((t - 1.6) / 1.2) : 0);
 export const hasCrossed = (t: number, f: number): boolean => f > 0 && t >= SWITCH;
 /** How far gamete k is on its way to its place (0…1). */
-export const leaving = (t: number, k: number): number => smooth((t - 4.2 - 0.12 * k) / 2);
+export const leaving = (t: number, k: number): number => smooth((t - 4.2 - 0.12 * k) / 1.8);
 /** How far the tester's gamete is on its way to gamete k (0…1). */
-export const meeting = (t: number, k: number): number => smooth((t - 6.6 - 0.1 * k) / 1.2);
-/** How far column i has risen, its fly on top (0…1). */
-export const rising = (t: number, i: number): number => smooth((t - 7.7 - 0.18 * i) / 1.3);
+export const meeting = (t: number, k: number): number => smooth((t - 7.4 - 0.1 * k) / 1.2);
+/** How far column i, the share of its gamete, has risen (0…1). */
+export const rising = (t: number, i: number): number => smooth((t - 5.9 - 0.12 * i) / 1.1);
+/** How grown the Fa fly on column i is (0…1). */
+export const hatching = (t: number, i: number): number => smooth((t - 8.4 - 0.15 * i) / 1.1);
 
 const bump = (d: number, width: number) => Math.exp(-(d * d) / (width * width));
 

@@ -22,6 +22,7 @@ import {
   bodies,
   cells,
   eggPlace,
+  gameteAt,
   grown,
   intoChild,
   intoGametes,
@@ -112,6 +113,34 @@ describe('sex-linked cross 3D', () => {
     expect(sc.state().grown).toBe(0);
     sc.setTime(TOTAL);
     expect(sc.state().grown).toBe(4);
+  });
+
+  it('a gamete stays in its own cell on the way and clear of the parent’s fly', () => {
+    for (const b of bodies('Aa', 'a').filter((x) => x.move === 'gamete')) {
+      expect(gameteAt(b, 0, [0, 0, 0])).toEqual(b.start);
+      gameteAt(b, 1, [0, 0, 0]).forEach((v, i) => {
+        expect(v).toBeCloseTo(b.end[i] ?? 0, 12);
+      });
+      const { fly } = PARENTS[b.from === 'maternal' ? 'mother' : 'father'];
+      for (let u = 0; u <= 1; u += 0.05) {
+        const [x, , z] = gameteAt(b, u, [0, 0, 0]);
+        // As far as the fly's feet and half a gamete reach.
+        expect(Math.hypot(x - fly[0], z - fly[2])).toBeGreaterThan(1.9);
+      }
+    }
+    const { kit } = testKit();
+    const sc = buildSexLinkedScene(kit, { mother: 'Aa', father: 'a', texts });
+    const at = (name: string, i: number) => {
+      const m = new THREE.Matrix4();
+      (kit.scene.getObjectByName(name) as THREE.InstancedMesh).getMatrixAt(i, m);
+      return new THREE.Vector3().setFromMatrixPosition(m);
+    };
+    // X bodies 1 and 3 are the mother's gametes, shells 2 and 3 their cells.
+    for (const t of [1.8, 2.5, 3.2, TOTAL]) {
+      sc.setTime(t);
+      expect(at('sexlinked-X', 1).distanceTo(at('cell-shells', 2))).toBeCloseTo(0, 5);
+      expect(at('sexlinked-X', 3).distanceTo(at('cell-shells', 3))).toBeCloseTo(0, 5);
+    }
   });
 
   it('names lie clear of the cells, of each other and inside the picture', () => {

@@ -333,6 +333,7 @@ export function flies(kit: SceneKit, looks: readonly FlyLook[]): Flies {
           mine.length,
         )
       : null;
+    if (bodies[sex]) bodies[sex].name = 'fly-body';
     mine.forEach((i, k) => {
       slot[i] = k;
       bodies[sex]?.setColorAt(k, color.set(looks[i]?.body ?? NEUTRAL));

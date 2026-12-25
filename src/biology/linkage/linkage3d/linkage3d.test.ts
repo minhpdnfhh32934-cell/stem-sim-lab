@@ -18,6 +18,8 @@ import {
   CELL,
   CHROMATID_R,
   COLUMN_MAX,
+  COLUMN_W,
+  COLUMN_X,
   CROSS_Y,
   LOCUS_B,
   LOCUS_V,
@@ -38,7 +40,7 @@ import {
 import { buildLinkageScene } from './scene';
 
 const texts = {
-  percent: (x: number) => `${String(Math.round(x * 1000) / 10)} %`,
+  percent: (x: number) => `${String(Math.round(x * 10000) / 100)} %`,
   crossover: 'trao đổi chéo',
   phenotype: (g: Gamete) => PHENOTYPE[g].vi,
 };
@@ -118,7 +120,7 @@ describe('linkage 3D', () => {
       }
   });
 
-  it('the columns rise to the shares in the last step, whatever the share', () => {
+  it('the columns rise to the shares with the gametes, before Fa, whatever the share', () => {
     expect(STEPS.at(-1)?.end).toBe(TOTAL);
     for (const f of [0, 0.005, BOOK_F, 0.5]) {
       const { kit } = testKit();
@@ -132,8 +134,10 @@ describe('linkage 3D', () => {
           expect(h).toBeLessThanOrEqual((heights[i] ?? 0) + 1e-12);
         });
       }
-      sc.setTime(STEPS[2].end);
+      sc.setTime(STEPS[1].end);
       expect(sc.state().shown).toEqual([0, 0, 0, 0]);
+      sc.setTime(STEPS[2].end);
+      expect(sc.state().shown).toEqual(heights);
       sc.setTime(TOTAL);
       expect(sc.state().shown).toEqual(heights);
       expect(sc.state().heights).toEqual(heights);
@@ -193,6 +197,78 @@ describe('linkage 3D', () => {
         expect(n.left > 0 && n.right < width && n.top > 0 && n.bottom < height, n.text).toBe(true);
       });
     }
+  });
+
+  it('every small cell is named after what it holds: the gamete, then the offspring', () => {
+    const { kit } = testKit();
+    const texted = (f: number, t: number) => {
+      const sc = buildLinkageScene(kit, { f, parent: 'female', texts });
+      sc.setTime(t);
+      return openingStage(sc, VIEW_DIR)
+        .names()
+        .map((n) => n.text);
+    };
+    const gametes = ['BV', 'bv', 'Bv', 'bV'];
+    const offspring = gametes.map((g) => `${g}/bv`);
+    expect(texted(BOOK_F, STEPS[2].end)).toEqual(expect.arrayContaining(gametes));
+    expect(texted(BOOK_F, STEPS[2].end)).not.toContain('Bv/bv');
+    kit.scene.clear();
+    const end = texted(BOOK_F, TOTAL);
+    expect(end).toEqual(expect.arrayContaining(offspring));
+    expect(end.filter((n) => gametes.includes(n))).toEqual([]);
+    // Complete linkage: a class that never forms has no name until its 0 % is shown.
+    kit.scene.clear();
+    expect(texted(0, STEPS[1].end)).toContain('BV');
+    kit.scene.clear();
+    expect(texted(0, STEPS[1].end)).not.toContain('Bv');
+  });
+
+  it('the bands of a small chromosome sit round its rod', () => {
+    const { kit } = testKit();
+    buildLinkageScene(kit, { f: BOOK_F, parent: 'female', texts });
+    const matrix = new THREE.Matrix4();
+    const at = (name: string, i: number) => {
+      (kit.scene.getObjectByName(name) as THREE.InstancedMesh).getMatrixAt(i, matrix);
+      return new THREE.Vector3().setFromMatrixPosition(matrix);
+    };
+    const rod = kit.scene.getObjectByName('linkage-rod-BV') as THREE.InstancedMesh;
+    const p = rod.geometry.getAttribute('position');
+    // Rod 0 is the BV gamete; its bands are 8 and 9.
+    for (const band of [8, 9]) {
+      const d = at('linkage-band', band).sub(at(rod.name, 0));
+      const near = Array.from({ length: p.count }, (_, i) => i).filter(
+        (i) => Math.abs(p.getY(i) - d.y) < 0.04,
+      );
+      const xs = near.map((i) => p.getX(i));
+      expect(near.length).toBeGreaterThan(0);
+      expect(d.x).toBeCloseTo((Math.min(...xs) + Math.max(...xs)) / 2, 2);
+    }
+  });
+
+  it('the Fa flies stand on their columns with all six feet', () => {
+    const { kit } = testKit();
+    buildLinkageScene(kit, { f: 0.5, parent: 'female', texts });
+    const matrix = new THREE.Matrix4();
+    const v = new THREE.Vector3();
+    let standing = 0;
+    kit.scene.traverse((o) => {
+      if (!(o instanceof THREE.InstancedMesh) || o.name !== 'fly-body') return;
+      const p = (o.geometry as THREE.BufferGeometry).getAttribute('position');
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, matrix);
+        const [x, , z] = v.setFromMatrixPosition(matrix).toArray();
+        if (z !== 0) continue; // a parent, on the desk
+        standing++;
+        expect(Object.values(COLUMN_X)).toContain(Math.round(x * 100) / 100);
+        for (let k = 0; k < p.count; k++) {
+          if (p.getY(k) > 0.06) continue;
+          v.fromBufferAttribute(p, k).applyMatrix4(matrix);
+          expect(Math.abs(v.x - x)).toBeLessThan(COLUMN_W / 2 - 0.04);
+          expect(Math.abs(v.z)).toBeLessThan(COLUMN_W / 2 - 0.04);
+        }
+      }
+    });
+    expect(standing).toBe(4);
   });
 
   it('stays light at Medium', () => {

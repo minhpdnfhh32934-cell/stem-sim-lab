@@ -18,24 +18,24 @@ import { STEPS, TOTAL, VIEW_DIR } from './layout';
 import { buildLinkageScene } from './scene';
 
 const COLOURS = L(
-  'Màu cam: phần NST mang B, V; màu xanh: phần mang b, v (dải đậm là allele trội, dải sáng là allele lặn).',
+  'Màu cam: phần NST mang B, V; màu xanh: phần mang b, v (dải đậm: allele trội, dải sáng: allele lặn).',
   'Orange: the parts of the chromosomes carrying B, V; blue: those carrying b, v (dark band: dominant allele, light band: recessive).',
 );
 const COLUMNS = L(
-  'Độ cao cột là tỉ lệ mỗi loại giao tử do app tính, cũng là tỉ lệ kiểu hình ở Fa;',
-  'A column is as tall as the share of its gamete, computed by the app, which is also the share of that class in Fa;',
+  'Độ cao cột là tỉ lệ giao tử do app tính, cũng là tỉ lệ kiểu hình ở Fa.',
+  'Column height: the share of that gamete, computed by the app, also the share of its class in Fa.',
 );
 const DRAWN = L(
-  'một tế bào có trao đổi chéo, hình dạng, kích thước và chuyển động chỉ để minh họa.',
-  'the one cell with a crossover, the shapes, sizes and motion are illustrations.',
+  'Minh họa: một tế bào có trao đổi chéo (tế bào không trao đổi chéo chỉ cho BV và bv), ruồi Fa đều vẽ con cái, hình dạng, kích thước, chuyển động.',
+  'Illustration: one cell with a crossover (a cell without one gives only BV and bv), Fa flies all drawn as females, shapes, sizes and motion.',
 );
 const DRAWN_NONE = L(
-  'tế bào, hình dạng, kích thước và chuyển động chỉ để minh họa.',
-  'the cell, the shapes, sizes and motion are illustrations.',
+  'Minh họa: tế bào, ruồi Fa đều vẽ con cái, hình dạng, kích thước, chuyển động.',
+  'Illustration: the cell, Fa flies all drawn as females, shapes, sizes and motion.',
 );
 
 const STEP_NAME = {
-  prophase: L('Kì đầu I', 'Prophase I'),
+  prophase: L('Kì đầu I: bắt đôi', 'Prophase I: pairing'),
   crossing: L('Trao đổi chéo', 'Crossing over'),
   gametes: L('Bốn giao tử', 'Four gametes'),
   offspring: L('Đời con Fa', 'Offspring Fa'),
@@ -53,7 +53,14 @@ export function Linkage3DView({ top, label }: { top: ReactNode; label: string })
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const { parent, cells } = useLinkage();
-  const f = parent === 'male' ? 0 : frequencyFromCells(cells);
+  const crossing = parent === 'male' ? 0 : cells;
+  const f = frequencyFromCells(crossing);
+  // Two decimals, as in the 2D view: the shares shown add up to 100 %.
+  const percent = (x: number) => `${formatNumber(locale, 100 * x, { maximumFractionDigits: 2 })} %`;
+  const frequency = L(
+    `${percent(crossing)} tế bào có trao đổi chéo → f = ${percent(f)}`,
+    `cells with a crossover: ${percent(crossing)} → f = ${percent(f)}`,
+  );
   // Another parent, or crossing over at all, is another story; another share only moves the columns.
   const playback = useStepPlayback(TOTAL, `${parent}|${String(f > 0)}`, f);
   return (
@@ -65,7 +72,7 @@ export function Linkage3DView({ top, label }: { top: ReactNode; label: string })
             f,
             parent,
             texts: {
-              percent: (x) => `${formatNumber(locale, 100 * x, { maximumFractionDigits: 1 })} %`,
+              percent,
               crossover: Lz(L('trao đổi chéo', 'crossing over')),
               phenotype: (g) => Lz(PHENOTYPE[g]),
             },
@@ -76,7 +83,12 @@ export function Linkage3DView({ top, label }: { top: ReactNode; label: string })
         viewDir: VIEW_DIR,
         aspect: 1.7,
       }}
-      top={top}
+      top={
+        <>
+          {top}
+          <span className="chem-chip">{Lz(frequency)}</span>
+        </>
+      }
       bottom={
         <StepPlayer
           playback={playback}

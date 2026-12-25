@@ -40,6 +40,7 @@ import {
   bodies,
   cells,
   eggPlace,
+  gameteAt,
   grown,
   intoChild,
   intoGametes,
@@ -185,7 +186,7 @@ export function buildSexLinkedScene(
   const list = bodies(o.mother, o.father);
   const chromatin = kit.own(
     withEdgeShade(
-      withRelief(solid(NEUTRAL, kit.tier, { roughness: 0.5, sheen: 0.5 }), {
+      withRelief(solid(NEUTRAL, kit.tier, { roughness: 0.5, sheen: 0.1 }), {
         frequency: 13,
         height: 0.012,
         attribute: TUBE_SURFACE_ATTRIBUTE,
@@ -264,12 +265,12 @@ export function buildSexLinkedScene(
       kit.label(gameteText(g), [(COLS[j] ?? 0) + 0.95, BOARD_TOP, SPERM_Z + 0.35], 'plain'),
     ),
   ];
-  kit.label(o.texts.eggs, [EGG_X, BOARD_TOP, SPERM_Z], 'value');
-  kit.label(o.texts.sperm, [COLS[0] + 2.5, BOARD_TOP, SPERM_Z + 0.35], 'value');
+  kit.label(o.texts.eggs, [EGG_X, BOARD_TOP, SPERM_Z], 'plain');
+  kit.label(o.texts.sperm, [(COLS[0] + COLS[1]) / 2, BOARD_TOP, SPERM_Z - 0.25], 'plain');
   const childLabels = all.map((c) =>
     kit.label(
       `${c.sex === 'male' ? o.texts.father : o.texts.mother} ${genotype(c.alleles, c.sex === 'male')} · ${c.dominant ? o.texts.red : o.texts.white} · ${o.texts.quarter}`,
-      [c.at[0] + CHILD_CELL[0] + 0.1, c.at[1], c.at[2] + 1.05],
+      [c.at[0] + CHILD_CELL[0] + 0.45, c.at[1], c.at[2] + 0.85],
       'plain',
     ),
   );
@@ -277,6 +278,9 @@ export function buildSexLinkedScene(
   // ── The four steps ────────────────────────────────────────────────────────────────────────
   const eggs = [eggPlace(0), eggPlace(1)];
   const sperms = [spermPlace(0), spermPlace(1)];
+  /** The four gametes' chromosomes: the mother's two, then the father's. */
+  const leaving = list.filter((b) => b.move === 'gamete');
+  const p: Vec3 = [0, 0, 0];
   let now = TOTAL;
   let standing = 0;
   const pose = { at: [0, 0, 0] as Vec3, yaw: 0, scale: 1, open: 0, beat: 0 };
@@ -292,7 +296,7 @@ export function buildSexLinkedScene(
     pose.beat = 0.35 * w * Math.sin(now * 60 + i);
     swarm.pose(i, pose);
   };
-  /** Height of the arc a gamete or a chromosome takes over the board. */
+  /** Height of the arc a gamete takes over the board to its square. */
   const lift = (u: number) => 3.6 * u * (1 - u);
   const setTime = (t: number) => {
     now = Math.min(TOTAL, Math.max(0, t));
@@ -304,9 +308,13 @@ export function buildSexLinkedScene(
         const u = b.move === 'none' ? 0 : b.move === 'gamete' ? g : intoChild(now, b.move.child);
         // Only a chromosome that has set out is drawn on its way.
         const size = u > 0 || b.move === 'none' ? 1 : NONE;
-        const x = b.start[0] + (b.end[0] - b.start[0]) * u;
-        const y = b.start[1] + (b.end[1] - b.start[1]) * u + lift(u);
-        const z = b.start[2] + (b.end[2] - b.start[2]) * u;
+        if (b.move === 'gamete') gameteAt(b, u, p);
+        else
+          for (let j = 0; j < 3; j++) {
+            const from = b.start[j] ?? 0;
+            p[j] = from + ((b.end[j] ?? 0) - from) * u + (j === 1 ? lift(u) : 0);
+          }
+        const [x, y, z] = p;
         m4.compose(pos.set(x, y, z), lean, scl.setScalar(size));
         mesh.setMatrixAt(i, m4);
         if (kind === 'X') {
@@ -321,13 +329,14 @@ export function buildSexLinkedScene(
 
     shells.put(0, mum.cell[0], mum.cell[1], mum.cell[2], CELL_R);
     shells.put(1, dad.cell[0], dad.cell[1], dad.cell[2], CELL_R);
-    const made = Math.max(NONE, Math.min(1, 2 * g - 0.8));
-    for (let k = 0; k < 2; k++) {
-      const e = eggs[k];
-      const s = sperms[k];
-      if (!e || !s) continue;
-      shells.put(2 + k, e[0], e[1], e[2], EGG_R * made);
-      sperm(4 + k, k, s[0], s[1], s[2], made);
+    // A gamete closes around its chromosome inside the parent's cell, then carries it to the board.
+    const made = Math.max(NONE, Math.min(1, 6 * g));
+    for (let k = 0; k < leaving.length; k++) {
+      const b = leaving[k];
+      if (!b) continue;
+      gameteAt(b, g, p);
+      if (k < 2) shells.put(2 + k, p[0], p[1], p[2], EGG_R * made);
+      else sperm(2 + k, k - 2, p[0], p[1], p[2], made);
     }
     standing = 0;
     for (let k = 0; k < all.length; k++) {
@@ -337,7 +346,7 @@ export function buildSexLinkedScene(
       if (!c || !e || !s) continue;
       const u = intoChild(now, k);
       // The two gametes travel whole and become one cell where they meet.
-      const met = Math.max(NONE, Math.min(1, 4 * u - 3));
+      const met = Math.max(NONE, Math.min(1, 10 * u - 9));
       const alone = u > 0 && met < 0.5 ? 1 : NONE;
       const x = c.at[0] + CHILD_CELL[0];
       const y = c.at[1] + CHILD_CELL[1];
@@ -377,7 +386,7 @@ export function buildSexLinkedScene(
     stand(0, mum.fly[0], mum.fly[1], mum.fly[2], -0.45, 1.3);
     stand(1, dad.fly[0], dad.fly[1], dad.fly[2], Math.PI + 0.45, 1.3);
     swarm.done();
-    for (const l of gameteLabels) l.visible = made > 0.5;
+    for (const l of gameteLabels) l.visible = g > 0.95;
   };
   setTime(TOTAL);
 
