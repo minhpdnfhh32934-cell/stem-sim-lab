@@ -47,11 +47,14 @@ export interface SpringLayout {
   kf: number;
 }
 
-/** The widest swing the states of a run show (m): a drag in 2D may have made it wider than A. */
-export function swingOf(q: SpringInput, states: Iterable<Float64Array>): number {
-  let widest = 0;
-  for (const s of states)
-    widest = Math.max(widest, Math.hypot(s[SP.x] ?? 0, (s[SP.v] ?? 0) / omega0(q)));
+/**
+ * How far a run has gone or will go from O (m), from its states, the newest last: a drag in 2D may
+ * have made it more than A. Only the newest one's speed counts: before, it may have been the hand's.
+ */
+export function swingOf(q: SpringInput, states: readonly Float64Array[]): number {
+  const now = states.at(-1);
+  let widest = Math.hypot(now?.[SP.x] ?? 0, (now?.[SP.v] ?? 0) / omega0(q));
+  for (const s of states) widest = Math.max(widest, Math.abs(s[SP.x] ?? 0));
   return widest;
 }
 

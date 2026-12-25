@@ -132,6 +132,8 @@ describe('spring 3D', () => {
     // Passing the equilibrium on that swing, it goes as far.
     expect(swingOf(q, [buffer(0, 0.498, 0)])).toBeCloseTo(0.249, 12);
     expect(swingOf(q, [turning, buffer(0.05, 0, 0)])).toBeCloseTo(0.249, 12);
+    // On its way there the hand moved it at 2 m/s: no swing of its own.
+    expect(swingOf(q, [buffer(0.1, 2, 0), turning])).toBeCloseTo(0.249, 12);
     for (const vertical of [0, 1]) {
       const q = springInput({ ...p, vertical });
       const swing = swingOf(q, [turning]);

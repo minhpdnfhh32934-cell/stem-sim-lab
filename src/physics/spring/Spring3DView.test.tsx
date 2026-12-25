@@ -20,6 +20,7 @@ afterEach(() => {
   useSettingsStore.setState({ ...DEFAULT_SETTINGS });
   useSimStore.setState({ params: {} });
   sim.renderState = null;
+  sim.history.clear();
 });
 
 function caption(p: Params, locale: 'vi' | 'en') {
@@ -67,7 +68,12 @@ describe('the caption of the spring in 3D', () => {
   it('is drawn small enough for a swing a drag has made larger than the starting one', () => {
     const p = { k: 20, m: 5, l0: 0.3, x0: 0.05 };
     expect(caption(p, 'en')).not.toContain('drawn 1 :');
-    sim.renderState = new Float64Array([1, 0, 0, 0, 0]);
+    const dragged = new Float64Array([1, 0, 0, 0, 0]);
+    sim.history.push(1, dragged);
     expect(caption(p, 'en')).toContain('drawn 1 : 2;');
+    // A run started over: until its first frame `renderState` still holds the old run's last state.
+    sim.history.clear();
+    sim.renderState = dragged;
+    expect(caption(p, 'en')).not.toContain('drawn 1 :');
   });
 });

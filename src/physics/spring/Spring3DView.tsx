@@ -62,7 +62,8 @@ export default function Spring3DView() {
     () =>
       swingOf(springInput(params), [
         ...sim.history.states,
-        ...(sim.renderState ? [sim.renderState] : []),
+        // Not `renderState`: after a restart it is still the old run's until the first frame.
+        ...(sim.latest ? [sim.latest.curr] : []),
       ]),
     [params],
   );
