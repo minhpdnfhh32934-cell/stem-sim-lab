@@ -1,0 +1,62 @@
+import type { ReactNode } from 'react';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_SETTINGS, useSettingsStore } from '@/app/settings/settingsStore';
+import { useSimStore } from '@/app/sim/simStore';
+import { usePerfStore } from '@/perf/perfStore';
+
+vi.mock('@/biology/view3d/Bio3DView', () => ({
+  Bio3DView: ({ caption, bottom }: { caption?: string; bottom?: ReactNode }) => (
+    <>
+      <div data-testid="caption">{caption}</div>
+      {bottom}
+    </>
+  ),
+}));
+vi.mock('../view3d/place', () => ({ EYE: 1.6, usePlace: () => null }));
+
+import Interference3DView from './Interference3DView';
+import { interference } from './scenes';
+
+function texts(locale: 'vi' | 'en', params: Record<string, number>, coarse = false) {
+  useSettingsStore.setState({ locale });
+  usePerfStore.setState({ preference: 'high', benchmark: null, degraded: false, coarse });
+  useSimStore.setState({ params: { ...interference.defaults, ...params }, scrubTime: null });
+  render(<Interference3DView />);
+  const said = {
+    caption: screen.getByTestId('caption').textContent,
+    note: screen.queryByRole('status')?.textContent ?? null,
+  };
+  cleanup();
+  return said;
+}
+
+describe('the ripple tank says what its picture leaves out', () => {
+  afterEach(() => {
+    cleanup();
+    useSettingsStore.setState({ ...DEFAULT_SETTINGS });
+    usePerfStore.setState({ preference: 'auto', benchmark: null, degraded: false, coarse: false });
+    useSimStore.setState({ params: {}, scrubTime: null });
+  });
+
+  it.each([
+    ['vi', 'Vân quá sít', 'chỗ đó mặt nước để phẳng', 'mặt nước 3D để phẳng'],
+    ['en', 'too close together', 'the water is left flat.', 'the 3D water is left flat'],
+  ] as const)('in %s', (locale, crowded, faint, flat) => {
+    // Everything can be seen.
+    for (const f of [10, 15]) {
+      expect(texts(locale, { f }).caption).not.toContain(crowded);
+      expect(texts(locale, { f }).note).toBeNull();
+    }
+    // The lines, then the waves too are finer than the pixels of a laptop's stage.
+    expect(texts(locale, { f: 18 }).caption).toContain(crowded);
+    expect(texts(locale, { f: 18 }).note).toBeNull();
+    for (const f of [30, 85]) expect(texts(locale, { f }).note).toContain(faint);
+    expect(texts(locale, { mode: 1, f2: 85 }).note).toContain(faint);
+    expect(texts(locale, { f: 100 }).note).toContain(flat);
+    // Sooner on a computer that draws fewer pixels.
+    expect(texts(locale, { f: 15 }, true).caption).toContain(crowded);
+    expect(texts(locale, { f: 22 }).note).toBeNull();
+    expect(texts(locale, { f: 22 }, true).note).toContain(faint);
+  });
+});

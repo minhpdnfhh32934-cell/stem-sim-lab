@@ -13,6 +13,7 @@ import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { effectiveTier, usePerfStore } from '@/perf/perfStore';
+import { COARSE_PIXELS } from '@/ui/three/useThreeHost';
 import { EYE, usePlace } from '../view3d/place';
 import { stretchText } from '../wave/waveScale';
 import { L } from '../common/scene-helpers';
@@ -20,7 +21,7 @@ import { fmtQty } from '../common/tex';
 import { interferenceView } from './draw';
 import { MODE, interferenceInput, sourcesOf } from './engine';
 import { beatFrequency } from './model';
-import { riseScale, surfaceGrid } from './interference3d';
+import { CROWDED_SIZE, FAINT_SIZE, riseScale, surfaceGrid } from './interference3d';
 import { MAX_CELLS, buildInterferenceScene } from './scene3d';
 
 const CAPTION = L(
@@ -53,6 +54,12 @@ const TOO_FINE = L(
   'The wavelength is too small for the view: it needs at least 4 points per wavelength, so the 3D water is left flat, without waves. The numbers do not change; see the 2D picture.',
 );
 
+/** Not all of the water is flat: what the pixels can show is drawn (water.ts). */
+const FAINT_WAVES = L(
+  'Chỗ nào sóng quá sít so với điểm ảnh của màn hình thì chỗ đó mặt nước để phẳng. Phóng to hình để thấy thêm sóng; các số không đổi.',
+  'Where the waves lie too close together for the pixels of the screen, the water is left flat. Zoom in to see more of them; the numbers do not change.',
+);
+
 export default function Interference3DView() {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
@@ -62,6 +69,7 @@ export default function Interference3DView() {
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   const tier = usePerfStore(effectiveTier);
+  const coarse = usePerfStore((s) => s.coarse);
   const place = usePlace('workshop');
   if (place === undefined) return <StageSkeleton />;
   const q = interferenceInput(params);
@@ -72,8 +80,10 @@ export default function Interference3DView() {
   const tooFine = surfaceGrid(view, lambdaMin, MAX_CELLS[tier]) === null;
   // As the water decides (water.ts): one frequency, a pattern that stands still.
   const steady = q.f1 === q.f2;
-  // It leaves out lines that would run into each other.
-  const crowded = !tooFine && steady && q.lambda1 < 0.06 * (view.xMax - view.xMin);
+  // It leaves out lines that would run into each other, and waves finer than the pixels.
+  const size = ((coarse ? COARSE_PIXELS : 1) * lambdaMin) / (view.xMax - view.xMin);
+  const crowded = !tooFine && steady && size < CROWDED_SIZE;
+  const faint = !tooFine && size < FAINT_SIZE;
   const Q = (v: number, u: string) => fmtQty(locale, v, u);
   const header =
     q.mode === MODE.beats
@@ -137,9 +147,9 @@ export default function Interference3DView() {
         .join(' ')}
       captionSummary={<PhysicsCaptionSummary place={place !== null} />}
       bottom={
-        tooFine && (
+        (tooFine || faint) && (
           <p className="chem-note" role="status">
-            {Lz(TOO_FINE)}
+            {Lz(tooFine ? TOO_FINE : FAINT_WAVES)}
           </p>
         )
       }

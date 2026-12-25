@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
+import { COARSE_PIXELS } from '@/ui/three/useThreeHost';
 import {
   NEWTON_STAGE_VIEWPORT,
   NEWTON_VIEW_INSETS,
@@ -13,7 +14,10 @@ import {
 import { interferenceView } from './draw';
 import { IF, InterferenceEngine, interferenceInput, sourcesOf } from './engine';
 import {
+  CROWDED_SIZE,
+  FAINT_SIZE,
   MIN_PER_LAMBDA,
+  TANK,
   crestRoom,
   heightAt,
   meshCells,
@@ -24,7 +28,7 @@ import {
 import { amplitudeAt, waveAt } from './model';
 import { interference } from './scenes';
 import { NAME_SIDE, WATER, buildInterferenceScene } from './scene3d';
-import { setPhase, waveUniforms } from './water';
+import { FADE, screenMaterial, setPhase, waterMaterial, waveUniforms } from './water';
 
 const p = { ...interference.defaults };
 const q = interferenceInput(p);
@@ -274,6 +278,170 @@ describe('the ripple tank: the scene', () => {
     const [x1, x2] = sources.map((s) => (s.x - cx) * k);
     expect((x1 ?? NaN) - (names['S₁']?.x ?? NaN)).toBeCloseTo(NAME_SIDE, 12);
     expect((names['S₂']?.x ?? NaN) - (x2 ?? NaN)).toBeCloseTo(NAME_SIDE, 12);
+    kit.dispose();
+  });
+});
+
+/** The water on a laptop's stage as its shader sees it: every pixel, `sharp` of them per CSS pixel. */
+function waterPixels(params: Record<string, number>, sharp: number) {
+  const { kit, scene, input, view, sources, k } = tank(params, null, true);
+  const { camera } = placeFrameMetrics(
+    scene.bounds,
+    front,
+    NEWTON_VIEW_INSETS,
+    NEWTON_STAGE_VIEWPORT,
+  );
+  kit.dispose();
+  const w = Math.round(NEWTON_STAGE_VIEWPORT.width * sharp);
+  const h = Math.round(NEWTON_STAGE_VIEWPORT.height * sharp);
+  const cx = (view.xMin + view.xMax) / 2;
+  const level = new THREE.Plane(new THREE.Vector3(0, 1, 0), -WATER);
+  const ray = new THREE.Raycaster();
+  const hit = new THREE.Vector3();
+  // Both waves' turns r/λ and the order of the lines at the middle of every pixel.
+  const turns: ({ r: [number, number]; order: number; x: number; y: number } | null)[] = [];
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      ray.setFromCamera(new THREE.Vector2((2 * i + 1) / w - 1, 1 - (2 * j + 1) / h), camera);
+      const on = ray.ray.intersectPlane(level, hit);
+      const [x, y] = [cx + hit.x / k, -hit.z / k];
+      if (!on || Math.abs(hit.x) > TANK / 2 || y < view.yMin || y > view.yMax) turns.push(null);
+      else {
+        const r = sources.map((s) => (Math.hypot(x - s.x, y - s.y) * s.k) / (2 * Math.PI));
+        const [r1 = 0, r2 = 0] = r;
+        turns.push({ r: [r1, r2], order: r2 - r1, x, y });
+      }
+    }
+  type Pixel = NonNullable<(typeof turns)[number]>;
+  const at = (i: number, j: number) => turns[j * w + i] ?? null;
+  /** The shader's fwidth: how far `of` moves on from this pixel to the next two. */
+  const fwidth = (i: number, j: number, of: (p: Pixel) => number) => {
+    const [p, right, down] = [at(i, j), at(i + 1, j), at(i, j + 1)];
+    if (!p || !right || !down) return null;
+    return Math.abs(of(right) - of(p)) + Math.abs(of(down) - of(p));
+  };
+  const fade = (wide: number | null, [from, to]: readonly [number, number]) =>
+    wide === null ? null : 1 - THREE.MathUtils.smoothstep(wide, from, to);
+  return {
+    w,
+    h,
+    at,
+    /** λ as a share of the view, fewer pixels counted: what the page goes by. */
+    size: (sharp * Math.min(input.lambda1, input.lambda2)) / (view.xMax - view.xMin),
+    waveShare: (i: number, j: number, s: 0 | 1) =>
+      fade(
+        fwidth(i, j, (p) => 2 * Math.PI * p.r[s]),
+        FADE.wave,
+      ),
+    lineShare: (i: number, j: number) =>
+      fade(
+        fwidth(i, j, (p) => p.order),
+        FADE.line,
+      ),
+  };
+}
+
+const SHARP = [1, COARSE_PIXELS];
+
+describe('the ripple tank: no more than its pixels can show', () => {
+  it('draws no false rings: between two crests in a row of pixels the model has no other', () => {
+    for (const params of [
+      { ...p, f: 50 },
+      { ...p, f: 60 },
+      { ...p, f: 85 },
+      { ...p, d: 0.5, d1: 0.45, d2: 0.6, f: 14 },
+      { ...p, mode: 1, f2: 85 },
+    ])
+      for (const sharp of SHARP) {
+        const water = waterPixels(params, sharp);
+        let [crests, skipped] = [0, 0];
+        for (const s of [0, 1] as const)
+          for (let i = 0; i < water.w; i += 5) {
+            let [before, last, rising] = [0, null as number | null, false];
+            for (let j = 0; j < water.h; j++) {
+              const share = water.waveShare(i, j, s);
+              const turn = water.at(i, j)?.r[s] ?? 0;
+              if (share === null || share < 0.1) {
+                [before, last, rising] = [0, null, false];
+                continue;
+              }
+              const u = share * Math.cos(2 * Math.PI * turn);
+              // The pixel before was a crest.
+              if (rising && u < before) {
+                const top = water.at(i, j - 1)?.r[s] ?? 0;
+                if (last !== null && Math.abs(top - last) > 1.5) skipped++;
+                last = top;
+                crests++;
+              }
+              rising = u > before;
+              before = u;
+            }
+          }
+        expect(crests, JSON.stringify([params, sharp])).toBeGreaterThan(0);
+        expect(skipped, JSON.stringify([params, sharp])).toBe(0);
+      }
+  });
+
+  it('leaves the waves out only where it must, and the page says so', () => {
+    for (const sharp of SHARP)
+      for (const f of [10, 15, 20, 24, 27, 30, 40, 60]) {
+        const water = waterPixels({ ...p, f }, sharp);
+        let [sum, count] = [0, 0];
+        for (let j = 0; j < water.h; j++)
+          for (let i = 0; i < water.w; i++) {
+            const share = water.waveShare(i, j, 0);
+            if (share === null) continue;
+            sum += share;
+            count++;
+          }
+        const drawn = sum / count;
+        const at = JSON.stringify([f, sharp, water.size]);
+        if (f === 10) expect(drawn, at).toBeGreaterThan(0.999);
+        if (water.size >= FAINT_SIZE) expect(drawn, at).toBeGreaterThan(0.9);
+      }
+  });
+
+  it('shows the lines between the sources, or the page says that they are too close', () => {
+    for (const sharp of SHARP)
+      for (const f of [10, 13, 15, 16.7, 18, 20, 30]) {
+        const water = waterPixels({ ...p, f }, sharp);
+        if (water.size < CROWDED_SIZE) continue;
+        let seen = 0;
+        for (let j = 0; j < water.h; j++)
+          for (let i = 0; i < water.w; i++) {
+            const here = water.at(i, j);
+            const below = water.at(i, j + 1);
+            if (!here || !below || here.y < 0 || below.y >= 0 || Math.abs(here.x) > 0.04) continue;
+            seen++;
+            expect(water.lineShare(i, j), JSON.stringify([f, sharp, here.x])).toBeGreaterThan(0.5);
+          }
+        expect(seen).toBeGreaterThan(20);
+      }
+  });
+
+  it('the shaders of the water and of the screen both leave out what these limits say', () => {
+    const { sources, k, kit } = tank(p, null);
+    const u = waveUniforms(sources, (s) => [s.x * k, s.y * k], k, 1);
+    for (const material of [waterMaterial('#123456', u), screenMaterial('#ffffff', u, 1.9)]) {
+      const shader = {
+        uniforms: {},
+        vertexShader: 'void main() {\n#include <begin_vertex>\n}',
+        fragmentShader:
+          'void main() {\n#include <color_fragment>\n#include <normal_fragment_maps>\n}',
+      };
+      material.onBeforeCompile(shader as never, null as never);
+      const glsl = shader.fragmentShader;
+      const limits = FADE.wave.map((v) => `vec2(${v.toFixed(3)})`).join(', ');
+      expect(glsl).toContain(`1.0 - smoothstep(${limits}, fwidth(uQ * vec2(r1, r2)))`);
+      expect(glsl).toContain(`smoothstep(${FADE.line.map((v) => v.toFixed(3)).join(', ')}, wide)`);
+      // Every wave that is drawn carries its share.
+      const waves = glsl.match(/(?:cos|sin)\(/g);
+      expect(waves).toHaveLength(material.roughness < 0.5 ? 4 : 6);
+      expect(glsl.match(/share\.[xy] \*(?: uQ\.[xy] \*)? (?:cos|sin)\(/g)).toHaveLength(
+        waves?.length ?? NaN,
+      );
+      material.dispose();
+    }
     kit.dispose();
   });
 });
