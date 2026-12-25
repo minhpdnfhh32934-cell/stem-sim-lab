@@ -214,7 +214,7 @@ export function numericEnd(q: InclineInput): { t: number; v: number } | null {
 }
 
 function validate(defs: readonly ParamDef[], p: Params): LocalizedText[] {
-  const errs = signErrors(defs, p, ['m', 'length'], ['mu', 'muS', 'muK', 'g']);
+  const errs = signErrors(defs, p, ['m', 'length'], ['s0', 'mu', 'muS', 'muK', 'g']);
   if (errs.length > 0) return errs;
   const q = inclineInput(p);
   if (forces(q).N < 0) {

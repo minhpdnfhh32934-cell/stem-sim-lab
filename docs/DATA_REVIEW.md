@@ -1318,10 +1318,13 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
 - **AUD2-PHY-5 · Số liệu ngoài mô hình** (`pulley`, `inclinedPlane`, `workPower`, `collisions`): góc nghiêng của dốc phải trong khoảng
   0° – 89,9°, hệ số phục hồi 0 – 1, độ lệch tâm −0,99 – 0,99 (lệch từ 1 trở lên thì hai vật không chạm nhau). Ngoài khoảng đó bài không
   tính mà ghi “… phải nằm trong khoảng …” (pending).
-- **REV2-PHY-1 · Số nằm ngoài giới hạn của mô phỏng** (đề bài, tệp, số tự nhập; `validate` của từng bài, câu chung ở `signErrors`
-  trong `src/physics/common/scene-helpers.ts`): app giữ đúng số đã nhập, không thay bằng số mặc định; nếu mô hình không nhận thì ghi
+- **REV2-PHY-1 · Số nằm ngoài giới hạn của mô phỏng** (đề bài, tệp; `validate` của từng bài, câu chung ở `signErrors`
+  trong `src/physics/common/scene-helpers.ts`): app giữ đúng số của đề hoặc của tệp, không thay bằng số mặc định. Với số của đề, bảng
+  xác nhận ghi “giá trị vượt giới hạn thanh trượt; mô phỏng vẫn dùng đúng số này.” Số tự nhập ở bảng xác nhận cũng được giữ nguyên,
+  trừ số 0 hoặc số âm ở đại lượng có thanh trượt bắt đầu trên 0: app dùng giá trị nhỏ nhất và ghi rõ. Ở khung Thuộc tính, số nhập
+  được đưa về trong giới hạn thanh trượt. Nếu mô hình không nhận thì ghi
   “<tên đại lượng> phải lớn hơn 0.” hoặc “<tên đại lượng> không được âm.” (khối lượng, độ cứng, g của các bài rơi, ném, con lắc đơn,
-  độ cao ban đầu, hệ số ma sát, hiệu điện thế nạp tụ, hiệu điện thế giới hạn của tụ, chu kì của quỹ đạo…). Thêm hai câu riêng: quả bóng
+  độ cao ban đầu, vị trí ban đầu trên dốc, cánh tay đòn, hệ số ma sát, hiệu điện thế nạp tụ, hiệu điện thế giới hạn của tụ, chu kì của quỹ đạo…). Thêm hai câu riêng: quả bóng
   “không nhẹ hơn phần nước mà nó chiếm chỗ nên không nổi lên”, bóng rổ “bay lâu hơn
   20 s, quá thời gian mà bài này tính được”; hệ số hồi phục phải trong khoảng 0 – 1 (pending).
 - **REV2-PHY-2 · Đèn treo bằng hai dây, góc âm hoặc từ 90° trở lên** (`src/physics/tension/scenes.ts`): không còn cho lực căng âm; góc âm
