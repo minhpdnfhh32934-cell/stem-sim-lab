@@ -151,11 +151,11 @@
    "source": "game/src/content/rooms.json · lab-placements.json · scenes.json",
    "vi": {
     "title": "Phòng chuẩn bị",
-    "text": "Phòng chuẩn bị. Cùng khu với: Hành lang phòng sạch. Phong cách: home. Đồ đạc và thiết bị trong phòng: Giường, Bàn, Đèn bàn, Tủ đồ, Áo blouse, Kính bảo hộ, Tấm chắn mặt, Quy định vào phòng sạch, Cửa, Ghế, Gương soi toàn thân, Đèn trần, Khung viền cửa, Biển, Biển, Viền đèn trần, Miệng gió cấp, Miệng gió hồi, Nắp thăm trần. Ở đây làm quy trình \"Vào phòng sạch\" (15 bước)."
+    "text": "Phòng chuẩn bị. Cùng khu với: Hành lang phòng sạch. Đồ đạc và thiết bị trong phòng: Giường, Bàn, Đèn bàn, Tủ đồ, Áo blouse, Kính bảo hộ, Tấm chắn mặt, Quy định vào phòng sạch, Cửa, Ghế, Gương soi toàn thân, Đèn trần, Khung viền cửa, Biển, Biển, Viền đèn trần, Miệng gió cấp, Miệng gió hồi, Nắp thăm trần. Ở đây làm quy trình \"Vào phòng sạch\" (15 bước)."
    },
    "en": {
     "title": "Preparation Room",
-    "text": "Preparation Room. In the same area as: Cleanroom corridor. Style: home. Furniture and equipment here: Bed, Desk, Desk lamp, Wardrobe, Lab coat, Safety goggles, Face shield, Cleanroom entry rules, Door, Chair, Full-length mirror, Ceiling light, Door casing, Sign, Sign, Light trim, Air diffuser, Return grille, Access panel. Here you follow \"Cleanroom entry\" (15 steps)."
+    "text": "Preparation Room. In the same area as: Cleanroom corridor. Furniture and equipment here: Bed, Desk, Desk lamp, Wardrobe, Lab coat, Safety goggles, Face shield, Cleanroom entry rules, Door, Chair, Full-length mirror, Ceiling light, Door casing, Sign, Sign, Light trim, Air diffuser, Return grille, Access panel. Here you follow \"Cleanroom entry\" (15 steps)."
    }
   },
   {
@@ -163,11 +163,11 @@
    "source": "game/src/content/rooms.json · lab-placements.json · scenes.json",
    "vi": {
     "title": "Hành lang phòng sạch",
-    "text": "Hành lang phòng sạch. Cùng khu với: Phòng chuẩn bị. Phong cách: clean. Đồ đạc và thiết bị trong phòng: Tủ cá nhân, Ghế thay đồ, Bồn rửa tay, Vòi nước, Bình xà phòng, Khăn giấy, Dung dịch sát khuẩn tay, Găng tay nitrile, Kệ đồ bảo hộ, Cửa, Đèn trần, Sàn khu sạch, Vạch ranh giới, Biển, Tấm ốp chống bắn nước, Biển, Thùng rác đạp chân, Biển, Biển, Thanh bảo vệ tường, Viền đèn trần, Miệng gió cấp, Miệng gió hồi, Nắp thăm trần."
+    "text": "Hành lang phòng sạch. Cùng khu với: Phòng chuẩn bị. Đồ đạc và thiết bị trong phòng: Tủ cá nhân, Ghế thay đồ, Bồn rửa tay, Vòi nước, Bình xà phòng, Khăn giấy, Dung dịch sát khuẩn tay, Găng tay nitrile, Kệ đồ bảo hộ, Cửa, Đèn trần, Sàn khu sạch, Vạch ranh giới, Biển, Tấm ốp chống bắn nước, Biển, Thùng rác đạp chân, Biển, Biển, Thanh bảo vệ tường, Viền đèn trần, Miệng gió cấp, Miệng gió hồi, Nắp thăm trần."
    },
    "en": {
     "title": "Cleanroom corridor",
-    "text": "Cleanroom corridor. In the same area as: Preparation Room. Style: clean. Furniture and equipment here: Lockers, Gowning bench, Hand-wash basin, Faucet, Soap dispenser, Paper towels, Hand sanitizer, Nitrile gloves, PPE shelf, Door, Ceiling light, Clean-area floor, Boundary line, Sign, Splashback, Sign, Pedal bin, Sign, Sign, Wall protection rail, Light trim, Air diffuser, Return grille, Access panel."
+    "text": "Cleanroom corridor. In the same area as: Preparation Room. Furniture and equipment here: Lockers, Gowning bench, Hand-wash basin, Faucet, Soap dispenser, Paper towels, Hand sanitizer, Nitrile gloves, PPE shelf, Door, Ceiling light, Clean-area floor, Boundary line, Sign, Splashback, Sign, Pedal bin, Sign, Sign, Wall protection rail, Light trim, Air diffuser, Return grille, Access panel."
    }
   },
   {
@@ -175,11 +175,11 @@
    "source": "game/src/content/rooms.json · lab-placements.json · scenes.json",
    "vi": {
     "title": "Phòng giáo viên",
-    "text": "Phòng giáo viên. Cùng khu với: Nhà vệ sinh phòng giáo viên. Phong cách: home. Đồ đạc và thiết bị trong phòng: Bàn, Máy tính để bàn, Tủ hồ sơ, Giường, Cửa, Giá sách, Ghế, Bảng trắng, Đèn rọi bảng, Đèn trần, Viền đèn trần, Miệng gió cấp, Miệng gió hồi, Cửa nhà vệ sinh, Biển."
+    "text": "Phòng giáo viên. Cùng khu với: Nhà vệ sinh phòng giáo viên. Đồ đạc và thiết bị trong phòng: Bàn, Máy tính để bàn, Tủ hồ sơ, Giường, Cửa, Giá sách, Ghế, Bảng trắng, Đèn rọi bảng, Đèn trần, Viền đèn trần, Miệng gió cấp, Miệng gió hồi, Cửa nhà vệ sinh, Biển."
    },
    "en": {
     "title": "Teacher Room",
-    "text": "Teacher Room. In the same area as: Teacher's bathroom. Style: home. Furniture and equipment here: Desk, Desktop computer, Cabinet, Bed, Door, Bookshelf, Chair, Whiteboard, Board light, Ceiling light, Light trim, Air diffuser, Return grille, Washroom door, Sign."
+    "text": "Teacher Room. In the same area as: Teacher's bathroom. Furniture and equipment here: Desk, Desktop computer, Cabinet, Bed, Door, Bookshelf, Chair, Whiteboard, Board light, Ceiling light, Light trim, Air diffuser, Return grille, Washroom door, Sign."
    }
   },
   {
@@ -199,11 +199,11 @@
    "source": "game/src/content/rooms.json · lab-placements.json · scenes.json",
    "vi": {
     "title": "Sảnh SIMLAB",
-    "text": "Sảnh SIMLAB. Phong cách: hall. Đồ đạc và thiết bị trong phòng: Cửa, Cột, Dầm, Dầm, Trụ áp tường, Dải sáng cửa sổ cao, Dải sáng cửa sổ cao, Giếng trời, Đèn trần, Biểu tượng SIMLAB trên sàn, Biểu tượng SIMLAB, Biển, Biển, Biển, Quầy lễ tân, Đèn thả, Ghế băng, Chậu cây, Đèn sàn, Ô lát sàn, Ốp chân tường, Ốp chân tường, Giá biển, Giá biển. Ở đây có Thầy Quang (Giáo viên)."
+    "text": "Sảnh SIMLAB. Đồ đạc và thiết bị trong phòng: Cửa, Cột, Dầm, Dầm, Trụ áp tường, Dải sáng cửa sổ cao, Dải sáng cửa sổ cao, Giếng trời, Đèn trần, Biểu tượng SIMLAB trên sàn, Biểu tượng SIMLAB, Biển, Biển, Biển, Quầy lễ tân, Đèn thả, Ghế băng, Chậu cây, Đèn sàn, Ô lát sàn, Ốp chân tường, Ốp chân tường, Giá biển, Giá biển. Ở đây có Thầy Quang (Giáo viên)."
    },
    "en": {
     "title": "SIMLAB Hub",
-    "text": "SIMLAB Hub. Style: hall. Furniture and equipment here: Door, Column, Beam, Beam, Pilaster, Clerestory light band, Clerestory light band, Oculus, Ceiling light, SIMLAB floor emblem, SIMLAB emblem, Sign, Sign, Sign, Reception desk, Pendant light, Bench, Planter, Floor light, Floor field, Wainscot, Wainscot, Sign mounting, Sign mounting. Here: Mr. Quang (Teacher)."
+    "text": "SIMLAB Hub. Furniture and equipment here: Door, Column, Beam, Beam, Pilaster, Clerestory light band, Clerestory light band, Oculus, Ceiling light, SIMLAB floor emblem, SIMLAB emblem, Sign, Sign, Sign, Reception desk, Pendant light, Bench, Planter, Floor light, Floor field, Wainscot, Wainscot, Sign mounting, Sign mounting. Here: Mr. Quang (Teacher)."
    }
   },
   {
@@ -211,11 +211,11 @@
    "source": "game/src/content/rooms.json · lab-placements.json · scenes.json",
    "vi": {
     "title": "Hành lang Vật lý",
-    "text": "Hành lang Vật lý (Phòng thí nghiệm Vật lý). Cùng khu với: Động học, Điện học, Buồng tối điện trường, Động lực học, Năng lượng & Động lượng, Quang học, Chất lưu, Nhiệt & Chất khí, Dao động & Sóng, Buồng tối chậu sóng, Từ trường và Vật lí hạt nhân. Phong cách: future-gallery. Đồ đạc và thiết bị trong phòng: Cửa, Đèn trần, Miệng gió cấp."
+    "text": "Hành lang Vật lý (Phòng thí nghiệm Vật lý). Cùng khu với: Động học, Điện học, Buồng tối điện trường, Động lực học, Năng lượng & Động lượng, Quang học, Chất lưu, Nhiệt & Chất khí, Dao động & Sóng, Buồng tối chậu sóng, Từ trường và Vật lí hạt nhân. Đồ đạc và thiết bị trong phòng: Cửa, Đèn trần, Miệng gió cấp."
    },
    "en": {
     "title": "Physics Gallery",
-    "text": "Physics Gallery (Physics Laboratory). In the same area as: Kinematics, Electricity, Field darkroom, Dynamics, Energy & Momentum, Optics, Fluids, Heat & Gases, Oscillations & Waves, Ripple darkroom, Magnetism & Nuclear Physics. Style: future-gallery. Furniture and equipment here: Door, Ceiling light, Air diffuser."
+    "text": "Physics Gallery (Physics Laboratory). In the same area as: Kinematics, Electricity, Field darkroom, Dynamics, Energy & Momentum, Optics, Fluids, Heat & Gases, Oscillations & Waves, Ripple darkroom, Magnetism & Nuclear Physics. Furniture and equipment here: Door, Ceiling light, Air diffuser."
    }
   },
   {
@@ -223,11 +223,11 @@
    "source": "game/src/content/rooms.json · lab-placements.json · scenes.json",
    "vi": {
     "title": "Động học",
-    "text": "Động học (Phòng thí nghiệm Vật lý). Cùng khu với: Hành lang Vật lý, Điện học, Buồng tối điện trường, Động lực học, Năng lượng & Động lượng, Quang học, Chất lưu, Nhiệt & Chất khí, Dao động & Sóng, Buồng tối chậu sóng, Từ trường và Vật lí hạt nhân. Phong cách: starship-deck. Đồ đạc và thiết bị trong phòng: Đèn bàn, Đèn trần, Miệng gió cấp, Miệng gió hồi. Thí nghiệm ở đây: Chuyển động ném xiên, Đo tốc độ bằng cổng quang điện, Rơi tự do, Đệm khí: chuyển động thẳng đều và định luật II Newton."
+    "text": "Động học (Phòng thí nghiệm Vật lý). Cùng khu với: Hành lang Vật lý, Điện học, Buồng tối điện trường, Động lực học, Năng lượng & Động lượng, Quang học, Chất lưu, Nhiệt & Chất khí, Dao động & Sóng, Buồng tối chậu sóng, Từ trường và Vật lí hạt nhân. Đồ đạc và thiết bị trong phòng: Đèn bàn, Đèn trần, Miệng gió cấp, Miệng gió hồi. Thí nghiệm ở đây: Chuyển động ném xiên, Đo tốc độ bằng cổng quang điện, Rơi tự do, Đệm khí: chuyển động thẳng đều và định luật II Newton."
    },
    "en": {
     "title": "Kinematics",
-    "text": "Kinematics (Physics Laboratory). In the same area as: Physics Gallery, Electricity, Field darkroom, Dynamics, Energy & Momentum, Optics, Fluids, Heat & Gases, Oscillations & Waves, Ripple darkroom, Magnetism & Nuclear Physics. Style: starship-deck. Furniture and equipment here: Desk lamp, Ceiling light, Air diffuser, Return grille. Experiments here: Projectile motion, Measuring speed with photogates, Free fall, Air track: uniform motion and Newton's second law."
+    "text": "Kinematics (Physics Laboratory). In the same area as: Physics Gallery, Electricity, Field darkroom, Dynamics, Energy & Momentum, Optics, Fluids, Heat & Gases, Oscillations & Waves, Ripple darkroom, Magnetism & Nuclear Physics. Furniture and equipment here: Desk lamp, Ceiling light, Air diffuser, Return grille. Experiments here: Projectile motion, Measuring speed with photogates, Free fall, Air track: uniform motion and Newton's second law."
    }
   },
   {
@@ -235,11 +235,11 @@
    "source": "game/src/content/rooms.json · lab-placements.json · scenes.json",
    "vi": {
     "title": "Điện học",
-    "text": "Điện học (Phòng thí nghiệm Vật lý). Cùng khu với: Hành lang Vật lý, Động học, Buồng tối điện trường, Động lực học, Năng lượng & Động lượng, Quang học, Chất lưu, Nhiệt & Chất khí, Dao động & Sóng, Buồng tối chậu sóng, Từ trường và Vật lí hạt nhân. Phong cách: starship-deck. Đồ đạc và thiết bị trong phòng: Đèn trần, Miệng gió cấp. Thí nghiệm ở đây: Định luật Ôm: đoạn mạch nối tiếp và song song, Đo suất điện động và điện trở trong của pin, Công suất điện: P = U·I, Nạp và phóng điện cho tụ điện."
+    "text": "Điện học (Phòng thí nghiệm Vật lý). Cùng khu với: Hành lang Vật lý, Động học, Buồng tối điện trường, Động lực học, Năng lượng & Động lượng, Quang học, Chất lưu, Nhiệt & Chất khí, Dao động & Sóng, Buồng tối chậu sóng, Từ trường và Vật lí hạt nhân. Đồ đạc và thiết bị trong phòng: Đèn trần, Miệng gió cấp. Thí nghiệm ở đây: Định luật Ôm: đoạn mạch nối tiếp và song song, Đo suất điện động và điện trở trong của pin, Công suất điện: P = U·I, Nạp và phóng điện cho tụ điện."
    },
    "en": {
     "title": "Electricity",
-    "text": "Electricity (Physics Laboratory). In the same area as: Physics Gallery, Kinematics, Field darkroom, Dynamics, Energy & Momentum, Optics, Fluids, Heat & Gases, Oscillations & Waves, Ripple darkroom, Magnetism & Nuclear Physics. Style: starship-deck. Furniture and equipment here: Ceiling light, Air diffuser. Experiments here: Ohm's law: series and parallel resistors, EMF and internal resistance of a cell, Electrical power: P = U·I, Charging and discharging a capacitor."
+    "text": "Electricity (Physics Laboratory). In the same area as: Physics Gallery, Kinematics, Field darkroom, Dynamics, Energy & Momentum, Optics, Fluids, Heat & Gases, Oscillations & Waves, Ripple darkroom, Magnetism & Nuclear Physics. Furniture and equipment here: Ceiling light, Air diffuser. Experiments here: Ohm's law: series and parallel resistors, EMF and internal resistance of a cell, Electrical power: P = U·I, Charging and discharging a capacitor."
    }
   },
   {
@@ -247,11 +247,11 @@
    "source": "game/src/content/rooms.json · lab-placements.json · scenes.json",
    "vi": {
     "title": "Buồng tối điện trường",
-    "text": "Buồng tối điện trường (Phòng thí nghiệm Vật lý). Cùng khu với: Hành lang Vật lý, Động học, Điện học, Động lực học, Năng lượng & Động lượng, Quang học, Chất lưu, Nhiệt & Chất khí, Dao động & Sóng, Buồng tối chậu sóng, Từ trường và Vật lí hạt nhân. Phong cách: optics-darkroom. Đồ đạc và thiết bị trong phòng: Đèn trần. Thí nghiệm ở đây: Điện trường của điện tích điểm (mô phỏng)."
+    "text": "Buồng tối điện trường (Phòng thí nghiệm Vật lý). Cùng khu với: Hành lang Vật lý, Động học, Điện học, Động lực học, Năng lượng & Động lượng, Quang học, Chất lưu, Nhiệt & Chất khí, Dao động & Sóng, Buồng tối chậu sóng, Từ trường và Vật lí hạt nhân. Đồ đạc và thiết bị trong phòng: Đèn trần. Thí nghiệm ở đây: Điện trường của điện tích điểm (mô phỏng)."
    },
    "en": {
     "title": "Field darkroom",
-    "text": "Field darkroom (Physics Laboratory). In the same area as: Physics Gallery, Kinematics, Electricity, Dynamics, Energy & Momentum, Optics, Fluids, Heat & Gases, Oscillations & Waves, Ripple darkroom, Magnetism & Nuclear Physics. Style: optics-darkroom. Furniture and equipment here: Ceiling light. Experiments here: The electric field of point charges (simulation)."
+    "text": "Field darkroom (Physics Laboratory). In the same area as: Physics Gallery, Kinematics, Electricity, Dynamics, Energy & Momentum, Optics, Fluids, Heat & Gases, Oscillations & Waves, Ripple darkroom, Magnetism & Nuclear Physics. Furniture and equipment here: Ceiling light. Experiments here: The electric field of point charges (simulation)."
    }
   },
   {
@@ -259,11 +259,11 @@
    "source": "game/src/content/rooms.json · lab-placements.json · scenes.json",
    "vi": {
     "title": "Động lực học",
-    "text": "Động lực học (Phòng thí nghiệm Vật lý). Cùng khu với: Hành lang Vật lý, Động học, Điện học, Buồng tối điện trường, Năng lượng & Động lượng, Quang học, Chất lưu, Nhiệt & Chất khí, Dao động & Sóng, Buồng tối chậu sóng, Từ trường và Vật lí hạt nhân. Phong cách: starship-deck. Đồ đạc và thiết bị trong phòng: Đèn trần, Miệng gió cấp, Miệng gió hồi. Thí nghiệm ở đây: Ma sát trên mặt phẳng nghiêng, Máy Atwood: hai vật nối với nhau qua ròng rọc, Chuyển động tròn đều, Tổng hợp hai lực đồng quy, Momen lực: đòn bẩy cân bằng, Định luật Húc."
+    "text": "Động lực học (Phòng thí nghiệm Vật lý). Cùng khu với: Hành lang Vật lý, Động học, Điện học, Buồng tối điện trường, Năng lượng & Động lượng, Quang học, Chất lưu, Nhiệt & Chất khí, Dao động & Sóng, Buồng tối chậu sóng, Từ trường và Vật lí hạt nhân. Đồ đạc và thiết bị trong phòng: Đèn trần, Miệng gió cấp, Miệng gió hồi. Thí nghiệm ở đây: Ma sát trên mặt phẳng nghiêng, Máy Atwood: hai vật nối với nhau qua ròng rọc, Chuyển động tròn đều, Tổng hợp hai lực đồng quy, Momen lực: đòn bẩy cân bằng, Định luật Húc."
    },
    "en": {
     "title": "Dynamics",
-    "text": "Dynamics (Physics Laboratory). In the same area as: Physics Gallery, Kinematics, Electricity, Field darkroom, Energy & Momentum, Optics, Fluids, Heat & Gases, Oscillations & Waves, Ripple darkroom, Magnetism & Nuclear Physics. Style: starship-deck. Furniture and equipment here: Ceiling light, Air diffuser, Return grille. Experiments here: Friction on an inclined plane, Atwood machine: bodies joined over a pulley, Uniform circular motion, Composition of concurrent forces, Moment of a force: the lever balance, Hooke's law."
+    "text": "Dynamics (Physics Laboratory). In the same area as: Physics Gallery, Kinematics, Electricity, Field darkroom, Energy & Momentum, Optics, Fluids, Heat & Gases, Oscillations & Waves, Ripple darkroom, Magnetism & Nuclear Physics. Furniture and equipment here: Ceiling light, Air diffuser, Return grille. Experiments here: Friction on an inclined plane, Atwood machine: bodies joined over a pulley, Uniform circular motion, Composition of concurrent forces, Moment of a force: the lever balance, Hooke's law."
    }
   },
   {
@@ -271,11 +271,11 @@
    "source": "game/src/content/rooms.json · lab-placements.json · scenes.json",
    "vi": {
     "title": "Năng lượng & Động lượng",
-    "text": "Năng lượng & Động lượng (Phòng thí nghiệm Vật lý). Cùng khu với: Hành lang Vật lý, Động học, Điện học, Buồng tối điện trường, Động lực học, Quang học, Chất lưu, Nhiệt & Chất khí, Dao động & Sóng, Buồng tối chậu sóng, Từ trường và Vật lí hạt nhân. Phong cách: starship-deck. Đồ đạc và thiết bị trong phòng: Đèn trần, Miệng gió cấp, Miệng gió hồi. Thí nghiệm ở đây: Bảo toàn cơ năng, Va chạm và động lượng trên đệm khí."
+    "text": "Năng lượng & Động lượng (Phòng thí nghiệm Vật lý). Cùng khu với: Hành lang Vật lý, Động học, Điện học, Buồng tối điện trường, Động lực học, Quang học, Chất lưu, Nhiệt & Chất khí, Dao động & Sóng, Buồng tối chậu sóng, Từ trường và Vật lí hạt nhân. Đồ đạc và thiết bị trong phòng: Đèn trần, Miệng gió cấp, Miệng gió hồi. Thí nghiệm ở đây: Bảo toàn cơ năng, Va chạm và động lượng trên đệm khí."
    },
    "en": {
     "title": "Energy & Momentum",
-    "text": "Energy & Momentum (Physics Laboratory). In the same area as: Physics Gallery, Kinematics, Electricity, Field darkroom, Dynamics, Optics, Fluids, Heat & Gases, Oscillations & Waves, Ripple darkroom, Magnetism & Nuclear Physics. Style: starship-deck. Furniture and equipment here: Ceiling light, Air diffuser, Return grille. Experiments here: Conservation of mechanical energy, Collisions and momentum on an air track."
+    "text": "Energy & Momentum (Physics Laboratory). In the same area as: Physics Gallery, Kinematics, Electricity, Field darkroom, Dynamics, Optics, Fluids, Heat & Gases, Oscillations & Waves, Ripple darkroom, Magnetism & Nuclear Physics. Furniture and equipment here: Ceiling light, Air diffuser, Return grille. Experiments here: Conservation of mechanical energy, Collisions and momentum on an air track."
    }
   },
   {
@@ -283,11 +283,11 @@
    "source": "game/src/content/rooms.json · lab-placements.json · scenes.json",
    "vi": {
     "title": "Quang học",
-    "text": "Quang học (Phòng thí nghiệm Vật lý). Cùng khu với: Hành lang Vật lý, Động học, Điện học, Buồng tối điện trường, Động lực học, Năng lượng & Động lượng, Chất lưu, Nhiệt & Chất khí, Dao động & Sóng, Buồng tối chậu sóng, Từ trường và Vật lí hạt nhân. Phong cách: optics-darkroom. Đồ đạc và thiết bị trong phòng: Đèn trần, Miệng gió cấp, Miệng gió hồi. Thí nghiệm ở đây: Khúc xạ ánh sáng và phản xạ toàn phần, Phản xạ ánh sáng trên gương phẳng, Thấu kính hội tụ, Thí nghiệm Y-âng: đo bước sóng ánh sáng laser."
+    "text": "Quang học (Phòng thí nghiệm Vật lý). Cùng khu với: Hành lang Vật lý, Động học, Điện học, Buồng tối điện trường, Động lực học, Năng lượng & Động lượng, Chất lưu, Nhiệt & Chất khí, Dao động & Sóng, Buồng tối chậu sóng, Từ trường và Vật lí hạt nhân. Đồ đạc và thiết bị trong phòng: Đèn trần, Miệng gió cấp, Miệng gió hồi. Thí nghiệm ở đây: Khúc xạ ánh sáng và phản xạ toàn phần, Phản xạ ánh sáng trên gương phẳng, Thấu kính hội tụ, Thí nghiệm Y-âng: đo bước sóng ánh sáng laser."
    },
    "en": {
     "title": "Optics",
-    "text": "Optics (Physics Laboratory). In the same area as: Physics Gallery, Kinematics, Electricity, Field darkroom, Dynamics, Energy & Momentum, Fluids, Heat & Gases, Oscillations & Waves, Ripple darkroom, Magnetism & Nuclear Physics. Style: optics-darkroom. Furniture and equipment here: Ceiling light, Air diffuser, Return grille. Experiments here: Refraction and total internal reflection, Reflection from a plane mirror, Converging lens, Young's double slit: the wavelength of laser light."
+    "text": "Optics (Physics Laboratory). In the same area as: Physics Gallery, Kinematics, Electricity, Field darkroom, Dynamics, Energy & Momentum, Fluids, Heat & Gases, Oscillations & Waves, Ripple darkroom, Magnetism & Nuclear Physics. Furniture and equipment here: Ceiling light, Air diffuser, Return grille. Experiments here: Refraction and total internal reflection, Reflection from a plane mirror, Converging lens, Young's double slit: the wavelength of laser light."
    }
   },
   {
@@ -295,11 +295,11 @@
    "source": "game/src/content/rooms.json · lab-placements.json · scenes.json",
    "vi": {
     "title": "Chất lưu, Nhiệt & Chất khí",
-    "text": "Chất lưu, Nhiệt & Chất khí (Phòng thí nghiệm Vật lý). Cùng khu với: Hành lang Vật lý, Động học, Điện học, Buồng tối điện trường, Động lực học, Năng lượng & Động lượng, Quang học, Dao động & Sóng, Buồng tối chậu sóng, Từ trường và Vật lí hạt nhân. Phong cách: starship-deck. Đồ đạc và thiết bị trong phòng: Đèn trần, Miệng gió cấp, Miệng gió hồi. Thí nghiệm ở đây: Khối lượng riêng và lực đẩy Ác-si-mét, Áp suất chất lỏng theo độ sâu, Đo nhiệt dung riêng của nước, Đo nhiệt nóng chảy riêng của nước đá, Định luật Boyle: áp suất và thể tích của chất khí, Định luật Charles: thể tích và nhiệt độ của chất khí."
+    "text": "Chất lưu, Nhiệt & Chất khí (Phòng thí nghiệm Vật lý). Cùng khu với: Hành lang Vật lý, Động học, Điện học, Buồng tối điện trường, Động lực học, Năng lượng & Động lượng, Quang học, Dao động & Sóng, Buồng tối chậu sóng, Từ trường và Vật lí hạt nhân. Đồ đạc và thiết bị trong phòng: Đèn trần, Miệng gió cấp, Miệng gió hồi. Thí nghiệm ở đây: Khối lượng riêng và lực đẩy Ác-si-mét, Áp suất chất lỏng theo độ sâu, Đo nhiệt dung riêng của nước, Đo nhiệt nóng chảy riêng của nước đá, Định luật Boyle: áp suất và thể tích của chất khí, Định luật Charles: thể tích và nhiệt độ của chất khí."
    },
    "en": {
     "title": "Fluids, Heat & Gases",
-    "text": "Fluids, Heat & Gases (Physics Laboratory). In the same area as: Physics Gallery, Kinematics, Electricity, Field darkroom, Dynamics, Energy & Momentum, Optics, Oscillations & Waves, Ripple darkroom, Magnetism & Nuclear Physics. Style: starship-deck. Furniture and equipment here: Ceiling light, Air diffuser, Return grille. Experiments here: Density and buoyancy, Pressure in a liquid against depth, The specific heat capacity of water, The specific latent heat of fusion of ice, Boyle's law: pressure and volume of a gas, Charles's law: volume and temperature of a gas."
+    "text": "Fluids, Heat & Gases (Physics Laboratory). In the same area as: Physics Gallery, Kinematics, Electricity, Field darkroom, Dynamics, Energy & Momentum, Optics, Oscillations & Waves, Ripple darkroom, Magnetism & Nuclear Physics. Furniture and equipment here: Ceiling light, Air diffuser, Return grille. Experiments here: Density and buoyancy, Pressure in a liquid against depth, The specific heat capacity of water, The specific latent heat of fusion of ice, Boyle's law: pressure and volume of a gas, Charles's law: volume and temperature of a gas."
    }
   },
   {
@@ -307,11 +307,11 @@
    "source": "game/src/content/rooms.json · lab-placements.json · scenes.json",
    "vi": {
     "title": "Dao động & Sóng",
-    "text": "Dao động & Sóng (Phòng thí nghiệm Vật lý). Cùng khu với: Hành lang Vật lý, Động học, Điện học, Buồng tối điện trường, Động lực học, Năng lượng & Động lượng, Quang học, Chất lưu, Nhiệt & Chất khí, Buồng tối chậu sóng, Từ trường và Vật lí hạt nhân. Phong cách: starship-deck. Đồ đạc và thiết bị trong phòng: Đèn trần, Miệng gió cấp, Miệng gió hồi. Thí nghiệm ở đây: Dao động cưỡng bức và hiện tượng cộng hưởng, Sóng dừng trên sợi dây, Đo tần số của sóng âm bằng dao động kí, Đo tốc độ truyền âm bằng ống cộng hưởng, Con lắc đơn."
+    "text": "Dao động & Sóng (Phòng thí nghiệm Vật lý). Cùng khu với: Hành lang Vật lý, Động học, Điện học, Buồng tối điện trường, Động lực học, Năng lượng & Động lượng, Quang học, Chất lưu, Nhiệt & Chất khí, Buồng tối chậu sóng, Từ trường và Vật lí hạt nhân. Đồ đạc và thiết bị trong phòng: Đèn trần, Miệng gió cấp, Miệng gió hồi. Thí nghiệm ở đây: Dao động cưỡng bức và hiện tượng cộng hưởng, Sóng dừng trên sợi dây, Đo tần số của sóng âm bằng dao động kí, Đo tốc độ truyền âm bằng ống cộng hưởng, Con lắc đơn."
    },
    "en": {
     "title": "Oscillations & Waves",
-    "text": "Oscillations & Waves (Physics Laboratory). In the same area as: Physics Gallery, Kinematics, Electricity, Field darkroom, Dynamics, Energy & Momentum, Optics, Fluids, Heat & Gases, Ripple darkroom, Magnetism & Nuclear Physics. Style: starship-deck. Furniture and equipment here: Ceiling light, Air diffuser, Return grille. Experiments here: Forced oscillation and resonance, Standing waves on a string, Measuring the frequency of a sound with an oscilloscope, The speed of sound with a resonance tube, Simple pendulum."
+    "text": "Oscillations & Waves (Physics Laboratory). In the same area as: Physics Gallery, Kinematics, Electricity, Field darkroom, Dynamics, Energy & Momentum, Optics, Fluids, Heat & Gases, Ripple darkroom, Magnetism & Nuclear Physics. Furniture and equipment here: Ceiling light, Air diffuser, Return grille. Experiments here: Forced oscillation and resonance, Standing waves on a string, Measuring the frequency of a sound with an oscilloscope, The speed of sound with a resonance tube, Simple pendulum."
    }
   },
   {
@@ -319,11 +319,11 @@
    "source": "game/src/content/rooms.json · lab-placements.json · scenes.json",
    "vi": {
     "title": "Buồng tối chậu sóng",
-    "text": "Buồng tối chậu sóng (Phòng thí nghiệm Vật lý). Cùng khu với: Hành lang Vật lý, Động học, Điện học, Buồng tối điện trường, Động lực học, Năng lượng & Động lượng, Quang học, Chất lưu, Nhiệt & Chất khí, Dao động & Sóng, Từ trường và Vật lí hạt nhân. Phong cách: optics-darkroom. Đồ đạc và thiết bị trong phòng: Đèn trần. Thí nghiệm ở đây: Giao thoa sóng nước trong chậu sóng."
+    "text": "Buồng tối chậu sóng (Phòng thí nghiệm Vật lý). Cùng khu với: Hành lang Vật lý, Động học, Điện học, Buồng tối điện trường, Động lực học, Năng lượng & Động lượng, Quang học, Chất lưu, Nhiệt & Chất khí, Dao động & Sóng, Từ trường và Vật lí hạt nhân. Đồ đạc và thiết bị trong phòng: Đèn trần. Thí nghiệm ở đây: Giao thoa sóng nước trong chậu sóng."
    },
    "en": {
     "title": "Ripple darkroom",
-    "text": "Ripple darkroom (Physics Laboratory). In the same area as: Physics Gallery, Kinematics, Electricity, Field darkroom, Dynamics, Energy & Momentum, Optics, Fluids, Heat & Gases, Oscillations & Waves, Magnetism & Nuclear Physics. Style: optics-darkroom. Furniture and equipment here: Ceiling light. Experiments here: Interference of water waves in a ripple tank."
+    "text": "Ripple darkroom (Physics Laboratory). In the same area as: Physics Gallery, Kinematics, Electricity, Field darkroom, Dynamics, Energy & Momentum, Optics, Fluids, Heat & Gases, Oscillations & Waves, Magnetism & Nuclear Physics. Furniture and equipment here: Ceiling light. Experiments here: Interference of water waves in a ripple tank."
    }
   },
   {
@@ -331,11 +331,11 @@
    "source": "game/src/content/rooms.json · lab-placements.json · scenes.json",
    "vi": {
     "title": "Từ trường và Vật lí hạt nhân",
-    "text": "Từ trường và Vật lí hạt nhân (Phòng thí nghiệm Vật lý). Cùng khu với: Hành lang Vật lý, Động học, Điện học, Buồng tối điện trường, Động lực học, Năng lượng & Động lượng, Quang học, Chất lưu, Nhiệt & Chất khí, Dao động & Sóng, Buồng tối chậu sóng. Phong cách: starship-deck. Đồ đạc và thiết bị trong phòng: Đèn trần, Miệng gió cấp, Miệng gió hồi. Thí nghiệm ở đây: Lực từ tác dụng lên dòng điện, Cảm ứng điện từ: nam châm đi qua cuộn dây, Máy phát điện xoay chiều, Sự phóng xạ và chu kì bán rã (mô phỏng)."
+    "text": "Từ trường và Vật lí hạt nhân (Phòng thí nghiệm Vật lý). Cùng khu với: Hành lang Vật lý, Động học, Điện học, Buồng tối điện trường, Động lực học, Năng lượng & Động lượng, Quang học, Chất lưu, Nhiệt & Chất khí, Dao động & Sóng, Buồng tối chậu sóng. Đồ đạc và thiết bị trong phòng: Đèn trần, Miệng gió cấp, Miệng gió hồi. Thí nghiệm ở đây: Lực từ tác dụng lên dòng điện, Cảm ứng điện từ: nam châm đi qua cuộn dây, Máy phát điện xoay chiều, Sự phóng xạ và chu kì bán rã (mô phỏng)."
    },
    "en": {
     "title": "Magnetism & Nuclear Physics",
-    "text": "Magnetism & Nuclear Physics (Physics Laboratory). In the same area as: Physics Gallery, Kinematics, Electricity, Field darkroom, Dynamics, Energy & Momentum, Optics, Fluids, Heat & Gases, Oscillations & Waves, Ripple darkroom. Style: starship-deck. Furniture and equipment here: Ceiling light, Air diffuser, Return grille. Experiments here: The force on a current in a magnetic field, Electromagnetic induction: a magnet through a coil, The AC generator, Radioactive decay and half-life (simulation)."
+    "text": "Magnetism & Nuclear Physics (Physics Laboratory). In the same area as: Physics Gallery, Kinematics, Electricity, Field darkroom, Dynamics, Energy & Momentum, Optics, Fluids, Heat & Gases, Oscillations & Waves, Ripple darkroom. Furniture and equipment here: Ceiling light, Air diffuser, Return grille. Experiments here: The force on a current in a magnetic field, Electromagnetic induction: a magnet through a coil, The AC generator, Radioactive decay and half-life (simulation)."
    }
   },
   {

@@ -492,7 +492,6 @@ export function buildGameGuide() {
         scene && scene.rooms.length > 1
           ? `${l === 'vi' ? 'Cùng khu với' : 'In the same area as'}: ${list(scene.rooms.filter((r) => r !== room.id).map((r) => roomName(r, l)))}.`
           : '',
-        room.style ? `${l === 'vi' ? 'Phong cách' : 'Style'}: ${room.style}.` : '',
         furniture.length
           ? `${l === 'vi' ? 'Đồ đạc và thiết bị trong phòng' : 'Furniture and equipment here'}: ${list(furniture.slice(0, 24).map((id) => itemLabel(id, l)))}.`
           : '',
