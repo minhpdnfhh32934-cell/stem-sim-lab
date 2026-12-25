@@ -39,6 +39,7 @@ import {
   dotsFor,
   largestCharge,
   lineHeight,
+  sizeShare,
   terminals,
   type P2,
 } from './capacitor3d';
@@ -221,7 +222,7 @@ export function buildCapacitorScene(
       socket([x + TERMINAL, BOARD.part], mat.shell),
     ] as const;
     // The component: a cylinder on its two leads, larger for a larger capacitance.
-    const r = 0.016 + 0.007 * Math.sqrt(C / Math.max(...bank.caps));
+    const r = 0.016 + 0.007 * sizeShare(bank, C);
     const long = 0.092;
     const front = r + 0.004;
     const body = kit.mesh(

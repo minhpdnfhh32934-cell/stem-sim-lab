@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
@@ -161,6 +162,33 @@ describe('capacitor 3D scene', () => {
     expect(scene.state().meters).toEqual([bank.U, bank.U, bank.U]);
     expect(names()).toContain(`U2 = ${String(bank.U)}`);
     expectAllFreed(kit, track, start);
+  });
+
+  it('a capacitance the lesson refuses (C ≤ 0) builds too, with nothing charged', () => {
+    for (const mode of [MODE.single, MODE.series, MODE.parallel])
+      for (const C1 of [-1e-6, 0]) {
+        const p = { ...capacitor.defaults, mode, C1 };
+        const at = JSON.stringify(p);
+        const bank = bankInput(p);
+        for (const { side } of capLayout(bank)) expect(side, at).toBeGreaterThan(0);
+        const { kit, track, start } = testKit();
+        const scene = buildCapacitorScene(kit, {
+          bank,
+          texts: textsOf(bank),
+          locale: 'vi',
+          place: null,
+          read: () => charged(p),
+        });
+        kit.scene.traverse((o) => {
+          if (!(o instanceof THREE.Mesh)) return;
+          const at3 = (o.geometry as THREE.BufferGeometry).getAttribute('position').array;
+          expect(at3.every(Number.isFinite), at).toBe(true);
+        });
+        expect(scene.state().dots.every((n) => n === 0) && scene.state().lines === 0, at).toBe(
+          true,
+        );
+        expectAllFreed(kit, track, start);
+      }
   });
 
   it('every bank stands on the bench, in view, within the budget', () => {

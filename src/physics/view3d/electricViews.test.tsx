@@ -6,6 +6,9 @@ import { DEFAULT_SETTINGS, useSettingsStore } from '@/app/settings/settingsStore
 import { useSimStore } from '@/app/sim/simStore';
 import type { Bio3DView } from '@/biology/view3d/Bio3DView';
 import { testKit } from '@/biology/view3d/testing';
+import Capacitor3DView from '../capacitor/Capacitor3DView';
+import { MODE } from '../capacitor/model';
+import { capacitor } from '../capacitor/scenes';
 import Current3DView from '../current/Current3DView';
 import { electricCurrent } from '../current/scenes';
 import Potential3DView from '../potential/Potential3DView';
@@ -93,5 +96,17 @@ describe('the electric potential in 3D', () => {
     expect(plates(36)).toEqual(['Bản (+): V = 36 V', 'Bản (−): V = 0']);
     expect(plates(0)).toEqual(['Bản (+): V = 0 V', 'Bản (−): V = 0']);
     expect(plates(-36)).toEqual(['Bản (−): V = −36 V', 'Bản (+): V = 0']);
+  });
+});
+
+describe('the capacitors in 3D', () => {
+  it('a bank the lesson refuses stands there without a result, never a crash', () => {
+    expect(shown(Capacitor3DView, capacitor, {}).top).toContain('C = 0,9231 µF');
+    for (const mode of [MODE.single, MODE.series, MODE.parallel])
+      for (const C1 of [-1e-6, 0]) {
+        const own = { mode, C1 };
+        expect(capacitor.validate?.({ ...capacitor.defaults, ...own })).toHaveLength(1);
+        expect(shown(Capacitor3DView, capacitor, own).top, JSON.stringify(own)).toBe('');
+      }
   });
 });

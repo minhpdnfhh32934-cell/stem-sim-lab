@@ -18,7 +18,7 @@ import { fmtQty } from '../common/tex';
 import { EYE, usePlace } from '../view3d/place';
 import { dotsFor, largestCharge } from './capacitor3d';
 import { CP } from './engine';
-import { MODE, bankInput, equivalent, parts, type Part } from './model';
+import { MODE, bankInput, equivalent, isValid, parts, type Part } from './model';
 import { CAPACITOR_VIEW, buildCapacitorScene, type CapacitorTexts } from './scene3d';
 import { SLOWLY, charged, sourceU } from './scenes';
 
@@ -66,6 +66,8 @@ export default function Capacitor3DView() {
   const bare = which((p) => p.Q > 0 && dotsFor(p.C, p.U, largestCharge(bank)) === 0);
   const mode = Lz(MODE_NAME[bank.mode as keyof typeof MODE_NAME]);
   const C = fmtQty(locale, equivalent(bank), 'uF', 4);
+  // Refused: the stage shows the lesson's own message over the bench; no result to write.
+  const ok = isValid(bank);
   return (
     <Bio3DView
       lesson="capacitor"
@@ -75,7 +77,9 @@ export default function Capacitor3DView() {
         build: (kit: SceneKit) =>
           buildCapacitorScene(kit, { bank, texts, locale, place, read: () => sim.renderState }),
         buildKey: JSON.stringify([bank, locale, photo]),
-        label: Lz(L(`${mode}: điện dung của bộ tụ ${C}`, `${mode}: the bank's capacitance ${C}`)),
+        label: ok
+          ? Lz(L(`${mode}: điện dung của bộ tụ ${C}`, `${mode}: the bank's capacitance ${C}`))
+          : mode,
         time: scrub ?? simTime,
         frame,
         running: playing,
@@ -83,32 +87,34 @@ export default function Capacitor3DView() {
         ...(photo ? { eye: EYE } : {}),
       }}
       top={
-        <>
-          <span className="chem-chip mono">{`${mode}, C = ${C}`}</span>
-          {over && (
-            <span className="chem-chip chem-chip--approx">
-              {Lz(
-                L(
-                  `${over} vượt giới hạn ${U(bank.Umax)}: có nguy cơ bị đánh thủng`,
-                  `${over}: above the ${U(bank.Umax)} rating, may break down`,
-                ),
-              )}
-            </span>
-          )}
-          {bare && (
-            <span className="chem-chip">
-              {Lz(
-                L(
-                  `${bare} có điện tích quá nhỏ để vẽ được một dấu`,
-                  `${bare}: charge too small to show one sign`,
-                ),
-              )}
-            </span>
-          )}
-          {charged(sim.renderState, bank) < 1 && (
-            <span className="chem-chip">{SLOWLY[locale](U(bank.U))}</span>
-          )}
-        </>
+        ok && (
+          <>
+            <span className="chem-chip mono">{`${mode}, C = ${C}`}</span>
+            {over && (
+              <span className="chem-chip chem-chip--approx">
+                {Lz(
+                  L(
+                    `${over} vượt giới hạn ${U(bank.Umax)}: có nguy cơ bị đánh thủng`,
+                    `${over}: above the ${U(bank.Umax)} rating, may break down`,
+                  ),
+                )}
+              </span>
+            )}
+            {bare && (
+              <span className="chem-chip">
+                {Lz(
+                  L(
+                    `${bare} có điện tích quá nhỏ để vẽ được một dấu`,
+                    `${bare}: charge too small to show one sign`,
+                  ),
+                )}
+              </span>
+            )}
+            {charged(sim.renderState, bank) < 1 && (
+              <span className="chem-chip">{SLOWLY[locale](U(bank.U))}</span>
+            )}
+          </>
+        )
       }
       caption={`${Lz(CAPTION)}${photo ? ` ${t('sim3d.placeCaption.photo')}` : ''}`}
       captionSummary={<PhysicsCaptionSummary place={photo} />}
