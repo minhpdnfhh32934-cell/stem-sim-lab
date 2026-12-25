@@ -58,8 +58,11 @@ export function weightsOf(F: number): number[] {
   return out;
 }
 
-/** The weights of a small tension are drawn this many times larger than iron ones would be. */
-export const weightScale = (F: number) => (F <= 10 ? 2 : 1);
+/**
+ * How many times larger than iron the weights are drawn: twice for a small tension, and past 500 N
+ * (the slider's end) only as much iron as 500 N, or they would hang through the floor.
+ */
+export const weightScale = (F: number) => (F <= 10 ? 2 : Math.min(1, Math.cbrt(500 / F)));
 
 /**
  * Size of a weight of `N` newtons (m), about that of an iron one (ρg ≈ 77 kN/m³; for the drawing
