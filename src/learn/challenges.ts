@@ -531,8 +531,8 @@ export const CHALLENGES: readonly Challenge[] = [
     topic: 'electricPotential',
     title: L('Điện thế 9 V', 'A potential of 9 V'),
     task: L(
-      'Giữ hai bản cách nhau 4 cm, hiệu điện thế 36 V. Đặt điểm M (chỉnh khoảng cách tới bản âm hoặc kéo M trên hình) sao cho điện thế tại M đúng 9 V.',
-      'Keeping the plates 4 cm apart at 36 V, place point M (set its distance to the negative plate or drag it on the picture) so that the potential at M is exactly 9 V.',
+      'Giữ hai bản cách nhau 4 cm, hiệu điện thế 36 V. Đặt điểm M (chỉnh khoảng cách tới bản dưới hoặc kéo M trên hình) sao cho điện thế tại M đúng 9 V.',
+      'Keeping the plates 4 cm apart at 36 V, place point M (set its distance to the lower plate or drag it on the picture) so that the potential at M is exactly 9 V.',
     ),
     controls: ['hM'],
     goal: { answer: 'VM', kind: 'target', value: 9, tol: 0.05 },
