@@ -26,6 +26,11 @@ const UNSEEN = L(
   'The colour of the lamp is only there to recognise it: infrared and ultraviolet rays cannot be seen.',
 );
 
+const NO_SOURCE = L(
+  'Chưa có nguồn phát ví dụ hợp với λ này nên không vẽ nguồn.',
+  'There is no example source that fits this λ yet, so none is drawn.',
+);
+
 export function Em3DView({ top, label }: { top: ReactNode; label: string }) {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
@@ -51,7 +56,10 @@ export function Em3DView({ top, label }: { top: ReactNode; label: string }) {
         viewDir: EM_VIEW,
       }}
       top={top}
-      caption={[CAPTION, ...(source === 'ir' || source === 'uv' ? [UNSEEN] : [])]
+      caption={[
+        CAPTION,
+        ...(source === 'ir' || source === 'uv' ? [UNSEEN] : source ? [] : [NO_SOURCE]),
+      ]
         .map((c) => Lz(c))
         .join(' ')}
       captionSummary={<PhysicsCaptionSummary />}

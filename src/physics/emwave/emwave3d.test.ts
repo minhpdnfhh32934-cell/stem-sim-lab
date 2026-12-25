@@ -126,12 +126,14 @@ describe('electromagnetic wave 3D scene', () => {
     kit.dispose();
   });
 
-  it('every wavelength of the scale has an example of a source from one of its own bands', () => {
+  it('a wavelength has an example from one of its own bands, or none where the example sends none', () => {
     for (let e = -14; e <= 5; e += 0.05) {
       const lambda = 10 ** e;
       const id = sourceBand(lambda);
-      expect(id, String(lambda)).not.toBeNull();
-      expect(bandsOf(lambda).map((b) => b.id)).toContain(id);
+      // Gamma rays of radioactive nuclei start at about 0.1 pm, the light of a mercury lamp at 185 nm.
+      const none = lambda < 0.999e-13 || (lambda > 3e-9 && lambda < 1.85e-7);
+      expect(id === null, String(lambda)).toBe(none);
+      if (id) expect(bandsOf(lambda).map((b) => b.id)).toContain(id);
     }
     expect(sourceBand(0.03)).toBe('microwave');
     expect(sourceBand(100)).toBe('radio');
@@ -139,6 +141,10 @@ describe('electromagnetic wave 3D scene', () => {
     // Ultraviolet and X-rays overlap from 1 to 3 nm: no mercury lamp sends that.
     expect(sourceBand(2e-9)).toBe('xray');
     expect(sourceBand(2.5e-7)).toBe('uv');
+    expect(sourceBand(1.85e-7)).toBe('uv');
+    expect(sourceBand(1e-12)).toBe('gamma');
+    for (const lambda of [3.1e-9, 1e-8, 5e-8, 1e-7, 1e-14, 5e-14])
+      expect(sourceBand(lambda), String(lambda)).toBeNull();
   });
 
   it('each source is freed, keeps to the budget and stands behind the wave, off its names', () => {

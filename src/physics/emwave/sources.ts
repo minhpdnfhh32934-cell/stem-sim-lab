@@ -27,12 +27,20 @@ export const SOURCE_NAMES: Record<BandId, LocalizedText> = {
 const FIRST: readonly BandId[] = ['microwave', 'radio', 'ir', 'visible', 'xray', 'uv', 'gamma'];
 
 /**
- * The band whose source stands beside the wave. Where bands overlap: microwaves before radio, X-rays
- * before gamma and before ultraviolet (no mercury lamp sends 1–3 nm).
+ * The shortest wavelength (m) an example sends, where its band goes on below it: the 185 nm line of
+ * mercury, and gamma rays of about 12 MeV (a radioactive nucleus sends a few MeV at most).
+ * TODO source, docs/DATA_REVIEW.md R3D-emWave.
+ */
+const SHORTEST: Partial<Record<BandId, number>> = { uv: 1.85e-7, gamma: 1e-13 };
+
+/**
+ * The band whose source stands beside the wave, null where the example sends no such wave. Where
+ * bands overlap: microwaves before radio, X-rays before gamma and before ultraviolet.
  */
 export function sourceBand(lambda: number): BandId | null {
   const on = bandsOf(lambda).map((b) => b.id);
-  return FIRST.find((id) => on.includes(id)) ?? null;
+  const id = FIRST.find((b) => on.includes(b));
+  return id && lambda >= (SHORTEST[id] ?? 0) * (1 - 1e-12) ? id : null;
 }
 
 interface Kind {
