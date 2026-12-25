@@ -9,6 +9,8 @@ export const CEILING = '#f7f8fa';
 export const DARK_CEILING = '#121519';
 /** Enhanced rooms' skirting: one painted trim for every room, lighter than its floor's shadow. */
 export const SKIRTING = '#8C98A4';
+/** A darkened room's: the light one ran round its walls as a bright band. */
+export const DARK_SKIRTING = '#3d434a';
 export const SKIRTING_ROUGHNESS = 0.55;
 /** Enhanced: matte paint on the walls, a sealed floor with a little sheen under the sun. */
 export const WALL_ROUGHNESS = 0.92;
