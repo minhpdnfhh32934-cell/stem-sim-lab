@@ -8,7 +8,7 @@ import { LogisticPanel } from './ecology/EcologyViews';
 import { useLogistic } from './ecology/store';
 import { DriftPanel, HardyWeinbergPanel } from './genetics/GeneticsViews';
 import { driftRuns } from './genetics/population';
-import { binomial, rng } from './genetics/stats';
+import { rng } from './genetics/stats';
 import { HW_COUNT_MAX, useDrift, useHw } from './genetics/store';
 import { LinkagePanel, LinkageStage } from './linkage/LinkageViews';
 import { useLinkage } from './linkage/store';
@@ -202,11 +202,11 @@ describe('what the lessons say', () => {
     const seen = new Set<string>();
     for (let k = 0; k < 400; k++) {
       const n = 1 + Math.floor(rand() * (k % 4 === 0 ? 20 : 600));
-      const first = binomial(n, rand(), rand);
+      const first = rand.binomial(n, rand());
       // Two samples in three come from a real testcross (equal reciprocal classes).
       const split = k % 3 === 0 ? rand() : 0.5;
-      const a = binomial(first, split, rand);
-      const c = binomial(n - first, split, rand);
+      const a = rand.binomial(first, split);
+      const c = rand.binomial(n - first, split);
       const [b, d] = [first - a, n - first - c];
       const text = says([a, b, c, d]);
       const tag = `${[a, b, c, d].join()}: ${text}`;

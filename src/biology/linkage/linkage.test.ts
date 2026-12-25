@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { binomial, rng } from '../genetics/stats';
+import { rng } from '../genetics/stats';
 import {
   BOOK_CELLS_WITH_CROSSOVER,
   BOOK_COUNTS,
@@ -81,9 +81,9 @@ describe('linkage and crossing over (SH12 Bài 11)', () => {
     const verdicts = (n: number, f: number, split = 0.5) => {
       const share = { independent: 0, noFit: 0, linked: 0, tooFew: 0 };
       for (let k = 0; k < 1000; k++) {
-        const parental = binomial(n, 1 - f, rand);
-        const a = binomial(parental, split, rand);
-        const c = binomial(n - parental, split, rand);
+        const parental = rand.binomial(n, 1 - f);
+        const a = rand.binomial(parental, split);
+        const c = rand.binomial(n - parental, split);
         const v = verdictFromCounts([a, parental - a, c, n - parental - c]);
         if (v) share[v] += 1 / 1000;
       }

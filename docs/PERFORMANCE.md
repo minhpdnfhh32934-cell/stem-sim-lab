@@ -209,6 +209,42 @@ là dựng đồ vật của cả mười phòng, cơ thể nhân vật và trì
 mỗi điểm ảnh là việc của CPU, đo xen kẽ bốn lượt trước máy phóng: `main` 86 ms một khung, có bóng 104 ms, tắt bóng 89 ms. Trên 100 ms
 một khung, thời gian trong game chạy chậm lại. Rẽ nhánh trong shader không giúp: trình vẽ bằng CPU tính mọi nhánh.
 
+## Lượt tối ưu trước ngày nộp (#481, 25/12/2026)
+
+**Hình 3D**
+
+- **Kéo thanh trượt không còn trống hình.** Mỗi nấc trượt dựng cảnh mới; trước đó cảnh nào cũng chờ một nhịp để biên dịch
+  nên bị nấc sau thay mất. Kéo bán kính chuyển động tròn trong 2 giây: 0 hình, trống 1,8 giây; nay khoảng 50 hình, trống 0 giây.
+  Cảnh cần chương trình mới vẫn chờ như cũ.
+- **Mức Cao không tự tắt hậu kỳ khi kéo.** Thời gian dựng cảnh từng bị tính là card chậm; nay mỗi cảnh chỉ bị xét bằng khung
+  của chính nó.
+- **Tên trên hình** đứng trên nền đặc 90 %, không làm mờ hình đang chạy phía sau nữa. Độ tương phản chữ vẫn trên 7 : 1.
+- **Thước rơi** nạp hai người một lần: trước đó mỗi nấc trượt nạp lại (252 yêu cầu, 10 ảnh mỗi nấc trong lần đo).
+
+**Bài học và khung trò chuyện**
+
+- **Cộng hưởng:** bấm "Bắt đầu" ở thử thách từng làm app đứng 5,4 giây (Node); nay 12 ms. Phép kiểm chéo chỉ tích phân khi
+  có người đọc nó, giá trị và sai số cho phép giữ nguyên.
+- **Đồ thị:** dấu mốc di chuyển không vẽ lại các đường cong. **Giao thoa:** mặt nước giữ ảnh sóng khi hình không đổi chỗ.
+- **Trò chuyện:** mỗi đoạn chữ mới chỉ vẽ lại câu đang viết. **Đo phần cứng lúc mở app** chia thành lát 50 ms.
+
+**Sinh học**
+
+- Một nấc trượt chạy mô hình **một lần** thay vì ba (hình, nhãn và đồ thị dùng chung kết quả, `src/biology/lastResult.ts`; không nơi
+  nào được sửa kết quả chung).
+- **Trôi dạt di truyền** rút số nhị thức nhanh hơn, cùng hạt giống cho cùng kết quả. Trung vị trong Node: 2,2 → 0,8 ms,
+  43 → 10 ms, 200 → 48 ms. Mặt đảo ở mức Vừa: 6 228 → 1 119 lần tính nhiễu mỗi đảo.
+- Bốn bài quần thể cập nhật chữ và đồ thị 10 lần mỗi giây thay vì 60; hình vẫn vẽ mỗi nhịp theo thời gian đúng.
+
+**SimLab 3D**
+
+- **Cánh cửa giữa hai phòng không vẽ thì không vẽ:** 146 → 76 lệnh vẽ ở một góc nhìn trong phòng Động học, mức Thấp.
+- **Thế giới sau laptop, máy tính bảng, màn hình tường** vẽ 20 lần mỗi giây. Lần đo: thế giới 27 → khoảng 16,5 khung/giây, trang đang đọc
+  27 → 60.
+- **Bộ tính vật lí** đi kèm là tệp `.wasm`, không còn thêm bản chữ 4,1 MB: thư mục game 88,1 → 84,0 MB.
+
+Chưa đo trên cửa sổ đã cài và trên laptop chỉ có card tích hợp.
+
 ## Chọn mức chất lượng tự động (Giai đoạn 1)
 
 Lần đầu mở app, app đo nhanh cấu hình máy trong khoảng 1,2 giây (`src/perf/benchmark.ts`):
