@@ -43,8 +43,18 @@ export const DIFFUSION_ILLUSTRATION = L(
 
 /** The only spatial scale of the diffusion picture. */
 export const VOLUME_NOTE = L(
-  'Bề rộng hai ngăn theo tỉ lệ V₁ : V₂ (tỉ lệ không gian duy nhất trên hình); kích thước hạt và lỗ là minh họa.',
-  'The two sides’ widths are in the ratio V₁ : V₂ (the picture’s only spatial scale); particle and pore sizes are illustration.',
+  'Bề rộng hai ngăn theo tỉ lệ V₁ : V₂; kích thước hạt và lỗ là minh họa.',
+  'The two sides’ widths are in the ratio V₁ : V₂; particle and pore sizes are illustration.',
+);
+
+/** The water's tint is data too (each side's concentration). */
+export const TINT_NOTE = L(
+  'Màu nước mỗi ngăn đậm nhạt theo nồng độ của ngăn đó.',
+  'Each side’s water is tinted by its concentration.',
+);
+export const SOLUTION_TINT_NOTE = L(
+  'Màu dung dịch nhạt dần khi nồng độ giảm.',
+  'The solution pales as its concentration falls.',
 );
 
 /** The pores are the picture's, not the model's. */
@@ -61,8 +71,8 @@ export const NET_NOTE = L(
 
 /** The faint water dots of the High tier. */
 export const WATER_DOTS_NOTE = L(
-  'Ở chất lượng hiển thị Cao, các chấm nhỏ mờ là phân tử nước — chỉ là minh họa: không đếm, không theo số lượng thật.',
-  'On High display quality the small faint dots are water molecules — illustration only: not counted, not their real number.',
+  'Chấm nhỏ mờ (chất lượng Cao) là phân tử nước: minh họa, không đếm.',
+  'The small faint dots (High quality) are water molecules: illustration, not counted.',
 );
 
 /** A membrane without pores. */
@@ -131,6 +141,7 @@ export function diffusionCard3d(): ScienceCardData {
       DIFFUSION_ILLUSTRATION,
       SCALE_NOTE,
       VOLUME_NOTE,
+      TINT_NOTE,
       PORES_NOTE,
       NET_NOTE,
       WATER_DOTS_NOTE,
@@ -162,6 +173,7 @@ export function osmosisCard3d(): ScienceCardData {
     assumptions: [
       ...base.assumptions,
       OSMOSIS_SCALE_NOTE,
+      SOLUTION_TINT_NOTE,
       WATER_NOTE,
       SOLUTE_NOTE,
       MOTION,

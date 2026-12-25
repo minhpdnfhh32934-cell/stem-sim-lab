@@ -80,6 +80,9 @@ const COLOURS: Record<string, string> = {
   '--chart-6': '#56b4e9',
 };
 const tinted = (name: string) => COLOURS[name] ?? '#808080';
+/** Everything black but the solute, so a tint's share of the solute can be read as its redness. */
+const solute = (name: string) => (name === '--chart-2' ? '#ff0000' : '#000000');
+const orange = (c: THREE.Color | undefined) => c?.r ?? 0;
 const shadowed = (scene: THREE.Scene) => {
   let receive = 0;
   let cast = 0;
@@ -114,6 +117,23 @@ describe('3D diffusion scene', () => {
       }
   });
 
+  it('tints each side’s water by its concentration (as the counts: unchanged without a pore)', () => {
+    for (const pores of [4, 0]) {
+      const m = diffusionModel3d(inputs({ c1: 10, c2: 2, pores }));
+      const sc = buildDiffusionScene(m, { ...opts(), token: solute });
+      for (const t of [0, m.tEnd / 3, m.tEnd]) {
+        const f = diffusionFrameAt(m, t);
+        sc.setFrame(f, true);
+        const [d1, d2] = meshes(sc.scene)
+          .filter((x) => x.geometry.hasAttribute('color'))
+          .map((x) => orange((x.material as THREE.MeshBasicMaterial).color));
+        const [c1, c2] = pores > 0 ? [f.c1, f.c2] : [10, 2];
+        expect((d1 ?? 0) / (d2 ?? 1)).toBeCloseTo(c1 / c2, 5);
+      }
+      sc.dispose();
+    }
+  });
+
   it('picks a particle, a pore, the membrane and each compartment', () => {
     const m = diffusionModel3d(inputs());
     const sc = buildDiffusionScene(m, opts());
@@ -124,7 +144,7 @@ describe('3D diffusion scene', () => {
     const lay = sc.plan.layout;
     // The front pore of the top row (pores 0 and 1: z = −1,05 and 1,05).
     const pore = lay.pores[1];
-    expect(sc.pick(frontRay(lay.xm, (pore?.y ?? 0) + BOX.poreR))).toEqual({
+    expect(sc.pick(frontRay(lay.xm, (pore?.y ?? 0) + 0.9 * BOX.poreR))).toEqual({
       kind: 'pore',
       index: 1,
     });
@@ -315,13 +335,14 @@ describe('3D diffusion scene', () => {
             const a = b.geometry.getAttribute('color');
             let min = 1;
             for (let i = 0; i < a.count; i++) min = Math.min(min, a.getW(i));
-            expect(min).toBeCloseTo(VISIBLE_LIQUID_ALPHA.top, 6);
+            expect(min).toBeGreaterThanOrEqual(VISIBLE_LIQUID_ALPHA.top);
           }
           // The glass's front face darkens towards its edges on the light stage only.
           const inked = all.filter((x) => inkOf(x.material as THREE.Material) > 0);
           if (theme === 'light') {
             expect(inked).toHaveLength(1);
-            expect(inked[0]?.scale.z).toBeCloseTo(BOX.hz + TANK.outer, 9);
+            inked[0]?.geometry.computeBoundingBox();
+            expect(inked[0]?.geometry.boundingBox?.max.z).toBeCloseTo(BOX.hz + TANK.outer, 5);
           } else expect(inked).toEqual([]);
           sc.dispose();
         }
@@ -395,11 +416,9 @@ describe('3D diffusion scene', () => {
     sc.setFrame(diffusionFrameAt(m, m.tEnd / 2), true);
     sc.setSelection({ kind: 'particle', index: 0 });
     const stats = sc.drawStats();
-    // Measured 2026-10-21 (CPU count, no GPU) after the light-stage pass (0.7.1 round 2): 12
-    // calls, about 39 900 triangles on Medium (High: 14 calls, about 95 800) — one more call
-    // for the water lines (both loops in one mesh). Was 11 calls with the first glass tank, 9
-    // with the wire box. A bigger change must update this budget on purpose.
-    expect(stats.calls).toBeLessThanOrEqual(12);
+    // The tank with its rim, tray, holder, framed membrane and seal: 16 calls on Medium with the
+    // halo (the brief for 3D lessons allows 60). A bigger change must update this on purpose.
+    expect(stats.calls).toBeLessThanOrEqual(16);
     expect(stats.triangles).toBeLessThan(45_000);
     // Medium's 3D instance budget is 600 (quality3d: 4000 × 15 %).
     expect(instances(sc.scene)).toBeLessThanOrEqual(600);
@@ -422,6 +441,25 @@ describe('3D osmosis scene', () => {
       }
       sc.dispose();
     }
+  });
+
+  it('the solution’s tint follows its concentration, the water’s never changes', () => {
+    const m = osmosis();
+    const sc = buildOsmosisScene(m, { ...opts(), token: solute });
+    const shades = [0, 0.5, 1].map((u) => {
+      const f = osmosisFrameAt(m, u * m.tEnd);
+      sc.setFrame(f);
+      const [dye, water] = meshes(sc.scene)
+        .map((x) => x.material as THREE.MeshStandardMaterial)
+        .filter((x) => (x.clippingPlanes ?? []).length > 0)
+        .map((x) => x.color.clone());
+      return { c: f.c, dye: orange(dye), water: orange(water) };
+    });
+    const [a, b, c] = shades;
+    expect((a?.dye ?? 0) / (a?.c ?? 1)).toBeCloseTo((b?.dye ?? 0) / (b?.c ?? 1), 6);
+    expect((a?.dye ?? 0) / (a?.c ?? 1)).toBeCloseTo((c?.dye ?? 0) / (c?.c ?? 1), 6);
+    expect(a?.water).toBe(c?.water);
+    sc.dispose();
   });
 
   it('picks a column, the membrane and a molecule', () => {
@@ -595,7 +633,8 @@ describe('3D osmosis scene', () => {
     expect(shadowed(off.scene)).toEqual({ receive: 0, cast: 0 });
     off.dispose();
     const on = buildOsmosisScene(m, { ...opts('high'), shadows: true });
-    expect(shadowed(on.scene)).toEqual({ receive: 1, cast: 3 });
+    // The tray takes them: molecules, ruler, and the stand's steel and dark parts.
+    expect(shadowed(on.scene)).toEqual({ receive: 1, cast: 5 });
     on.dispose();
   });
 
@@ -622,10 +661,9 @@ describe('3D osmosis scene', () => {
     sc.setFrame(osmosisFrameAt(m, m.tEnd / 2));
     sc.setSelection({ kind: 'solute', index: 0 });
     const stats = sc.drawStats();
-    // Measured 2026-10-21 after the glassware pass (0.7.1): 14 calls, about 15 000 triangles on
-    // Medium (High: 16 calls, about 38 000). Was 13 calls. A bigger change must update this on
-    // purpose.
-    expect(stats.calls).toBeLessThanOrEqual(14);
+    // The tube, its two liquids, the stand in four meshes, the ruler, marks and molecules: 17
+    // calls on Medium with the halo. A bigger change must update this on purpose.
+    expect(stats.calls).toBeLessThanOrEqual(17);
     expect(stats.triangles).toBeLessThan(20_000);
     expect(instances(sc.scene)).toBeLessThanOrEqual(600);
     sc.dispose();

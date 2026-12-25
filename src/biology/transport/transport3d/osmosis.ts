@@ -56,11 +56,11 @@ export const TUBE = {
   /** Glass above the tallest liquid. */
   headroom: 0.9,
   /** Ruler (x, right of the water arm) and the Δh bracket (x, between the arms). */
-  rulerX: 4.1,
+  rulerX: 4.5,
   bracketX: 0,
   /** Solute and water particle radii (illustration). */
-  soluteR: 0.1,
-  waterR: 0.11,
+  soluteR: 0.13,
+  waterR: 0.13,
 } as const;
 
 /** Solute particles drawn: a fixed sample (the solute never crosses, so it never changes). */

@@ -23,7 +23,7 @@ const unit = (v: Vec3): Vec3 => {
 
 /** Viewing direction of each process (from the target towards the camera). */
 export const VIEW_DIR = {
-  diffusion: unit([0.62, 0.4, 1]),
+  diffusion: unit([0.6, 0.33, 1]),
   osmosis: unit([0.22, 0.2, 1]),
 } as const;
 

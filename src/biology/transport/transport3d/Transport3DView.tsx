@@ -46,6 +46,8 @@ import {
   OSMOSIS_SCALE_NOTE,
   PART_NAMES,
   SCALE_NOTE,
+  SOLUTION_TINT_NOTE,
+  TINT_NOTE,
   VOLUME_NOTE,
   WATER_DOTS_NOTE,
   WATER_NOTE,
@@ -563,7 +565,7 @@ function Transport3DScene({
               <>
                 <strong>{Lz(L('Khuếch tán.', 'Diffusion.'))}</strong> {Lz(DIFFUSION_ILLUSTRATION)}{' '}
                 <span className="muted">
-                  {tierName === 'high' && <>{Lz(WATER_DOTS_NOTE)} </>}
+                  {Lz(TINT_NOTE)} {tierName === 'high' && <>{Lz(WATER_DOTS_NOTE)} </>}
                   {Lz(VOLUME_NOTE)} {Lz(SCALE_NOTE)}{' '}
                   {Lz(
                     L(
@@ -577,7 +579,7 @@ function Transport3DScene({
               <>
                 <strong>{Lz(L('Thẩm thấu.', 'Osmosis.'))}</strong> {Lz(OSMOSIS_SCALE_NOTE)}{' '}
                 <span className="muted">
-                  {Lz(WATER_NOTE)}{' '}
+                  {Lz(SOLUTION_TINT_NOTE)} {Lz(WATER_NOTE)}{' '}
                   {Lz(
                     L(
                       'Bấm vào một cột, màng hay một hạt để xem chi tiết.',
