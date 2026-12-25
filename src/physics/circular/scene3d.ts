@@ -249,7 +249,8 @@ export function buildCircularScene(
     for (const z of [-0.14 * k, 0.14 * k]) {
       spun.box(steel, [inner + 0.3 * r, beam, beam], [(inner - 0.3 * r) / 2, size, z]);
     }
-    const bays = Math.max(6, Math.round(inner / 0.5));
+    // Past the slider's 10 m the bays grow instead: a satellite's circle would need millions.
+    const bays = Math.min(20, Math.max(6, Math.round(inner / 0.5)));
     const step = (inner - 0.3 * k) / bays;
     for (let i = 0; i < bays; i++)
       spun.rod(

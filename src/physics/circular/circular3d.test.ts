@@ -172,7 +172,8 @@ describe('circular 3D', () => {
   });
 
   it('every radius: above the bench or the ground, in view, in budget', () => {
-    for (const r of [0.1, LARGEST.turntable, 0.51, LARGEST.roundabout, 2.6, 10]) {
+    // The last one is a satellite's: a value from a problem is not held to the slider's 10 m.
+    for (const r of [0.1, LARGEST.turntable, 0.51, LARGEST.roundabout, 2.6, 10, 4.2e7]) {
       const id = `r = ${String(r)}`;
       const c = circular({ r, v: 2 });
       const m = machine3d(r);
@@ -184,7 +185,11 @@ describe('circular 3D', () => {
         texts: { v: 'v', a: 'a', omega: 'ω' },
         read: () => buffer(c, t),
       });
-      expect(m.plane - m.body, id).toBeGreaterThanOrEqual(m.deck - 1e-12);
+      expect(m.plane - m.body, id).toBeGreaterThanOrEqual(m.deck - 1e-12 * Math.max(1, r));
+      // The body is never lost in the picture.
+      expect(m.body / m.dial, id).toBeGreaterThan(0.03);
+      // The kart's wheels keep off the strip with the angles.
+      if (m.machine === 'ride') expect(m.lane, id).toBeGreaterThan(r + 0.32 * m.kart);
       for (let i = 0; i < 12; i++) {
         t = (c.T * i) / 12;
         sc.tick?.(1 / 60);
@@ -201,6 +206,11 @@ describe('circular 3D', () => {
       const drawn = drawStats(kit.scene);
       expect(drawn.calls, id).toBeLessThanOrEqual(PLACE_BUDGET.calls);
       expect(drawn.triangles, id).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
+      let copies = 0;
+      kit.scene.traverse((o) => {
+        if (o instanceof THREE.InstancedMesh) copies += o.count;
+      });
+      expect(copies, id).toBeLessThan(100);
       expectAllFreed(kit, track, start);
     }
   });
