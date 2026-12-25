@@ -106,7 +106,13 @@ function addOrbit(kit: SceneKit, o: Orbit) {
 
 export function buildKeplerScene(
   kit: SceneKit,
-  o: { o: Orbit; texts: { sun: string; planet: string }; read: () => Float64Array | null },
+  o: {
+    o: Orbit;
+    texts: { sun: string; planet: string };
+    read: () => Float64Array | null;
+    /** The time of the state `read` gives; the page's own clock is up to 0.1 s behind it. */
+    readTime?: () => number;
+  },
 ): KeplerScene {
   const orb = o.o;
   addSpace(kit);
@@ -237,7 +243,7 @@ export function buildKeplerScene(
     const side = nameSide(orb, x, y, vx, vy);
     beside(planetTag, x + 1.25 * planetR * side.x, y + 1.25 * planetR * side.y, side.x, side.y);
   };
-  place(0);
+  place(o.readTime?.() ?? 0);
 
   // The ellipse spans x ∈ [−a(1+e), a(1−e)] (the Sun at the origin) and z ∈ [−b, b].
   const b = semiMinor(orb);
@@ -255,9 +261,11 @@ export function buildKeplerScene(
       points,
       labelInsets: { top: 16, right: 74, bottom: 26, left: 60 },
     },
-    setTime: place,
+    setTime: (time) => {
+      place(o.readTime?.() ?? time);
+    },
     tick: () => {
-      place(lastT);
+      place(o.readTime?.() ?? lastT);
     },
     state: () => {
       // Twice the area of each drawn triangle Sun – point – point, read back from the picture.
