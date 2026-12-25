@@ -78,8 +78,8 @@ export const WATER_DOTS_NOTE = L(
 
 /** A membrane without pores. */
 export const BLOCKED_NOTE = L(
-  'Màng không có lỗ: trên hình không hạt nào qua được, số hạt và màu nước giữ như lúc đầu. Đồ thị vẫn theo định luật Fick với PA đã chọn.',
-  'A membrane without pores: no particle can cross on the picture, the counts and the water’s tint stay as they started. The chart still follows Fick’s law with the PA chosen.',
+  'Màng không có lỗ: trên hình không hạt nào qua được, hai ngăn giữ như lúc đầu. Đồ thị vẫn theo định luật Fick với PA đã chọn.',
+  'A membrane without pores: no particle can cross on the picture, the two sides stay as they started. The chart still follows Fick’s law with the PA chosen.',
 );
 
 /** The required illustration labels of the osmosis view. */
