@@ -146,7 +146,7 @@ export const INHIBITOR_NOTE: Record<Exclude<Inhibition, 'none'>, LocalizedText> 
   ),
 };
 
-/** What the close-up shows while the lesson plays. */
+/** What the close-up shows while the lesson plays (an ES enzyme; never with reduced motion). */
 export const CYCLE_NOTE = L(
   'Khi phát, enzyme này lần lượt gắn cơ chất, biến đổi nó rồi thả sản phẩm: minh họa, nhịp không theo kcat.',
   'While playing, this enzyme binds a substrate, changes it and lets the product go, in turn: illustration, not at the pace of kcat.',

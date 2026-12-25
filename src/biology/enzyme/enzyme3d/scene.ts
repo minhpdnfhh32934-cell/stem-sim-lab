@@ -8,8 +8,8 @@
  * role's colour around each occupied site, and the free substrate, product and inhibitor particles.
  *
  * Which enzyme is in which form and how many particles show come from the model (`binding.ts`,
- * `setFrame`); shapes, places, the liquid, the particles' drift, a new product's way out of a
- * pocket and the close-up's turn "bind, change, release" (`setCycle`) are illustration
+ * `setFrame`); shapes, places, the liquid, the enzymes' sway, the particles' drift, a new product's
+ * way out of a pocket and the close-up's turn "bind, change, release" (`setCycle`) are illustration
  * (`layout.ts`). Roles keep the palette's colour and shape cue (substrate sphere, product diamond,
  * inhibitor cube). `setFrame` and `setPhase` allocate nothing; one SceneKit owns every geometry and
  * material.
@@ -25,7 +25,13 @@ import { NEUTRAL, SceneKit } from '../../view3d/kit';
 import { rng } from '../../genetics/stats';
 import { ROLES } from '../../view3d/palette';
 import { shapeGeometry } from '../../view3d/primitives/classShape';
-import { addGlassTank, liquidBackGeometry, prismGeometry } from '../../view3d/primitives/glassTank';
+import {
+  addGlassTank,
+  addStandShadow,
+  castMetal,
+  liquidBackGeometry,
+  prismGeometry,
+} from '../../view3d/primitives/glassTank';
 import {
   highlightIntensity,
   liquidBody,
@@ -45,6 +51,7 @@ import {
   type EnzymeForm,
   type EnzymeFrame,
 } from './binding';
+import { VIEW_DIR } from './camera';
 import type { EnzymePart, EnzymeSelection } from './components';
 import {
   ALLO_DIR,
@@ -99,12 +106,16 @@ export interface EnzymeScene {
    * moments of `setPhase` (illustration, only while the lesson plays).
    */
   setFrame(frame: EnzymeFrame, ease?: boolean): void;
-  /** Illustrative drift of the free particles (phase in seconds of animation); no allocation. */
+  /**
+   * Illustrative drift of the free particles and slow sway of the enzymes with what they hold (phase
+   * in seconds of animation); no allocation.
+   */
   setPhase(phase: number): void;
   /**
    * The close-up's enzyme shows its work in a loop while the phase runs: a substrate comes into the
-   * pocket, changes, the product leaves (illustration; only an ES enzyme, no count changes). `null`
-   * ends it: every bound particle is back in its seat.
+   * pocket, changes, the product leaves (illustration; only an ES enzyme, no count changes). Its
+   * ring and its "ES" names show only while its pocket is taken. `null` ends it: every bound
+   * particle is back in its seat.
    */
   setCycle(enzyme: number | null): void;
   setSelection(sel: EnzymeSelection | null): void;
@@ -306,10 +317,10 @@ const CORNER_IN = TANK.corner * (1 - Math.SQRT1_2);
  * The close-up's turn (illustration): how long it takes (s of animation), and the shares of it at
  * which the substrate is seated, starts to change, is a product, and the product is gone.
  */
-export const CYCLE = { seconds: 4.5, seated: 0.3, change: 0.42, product: 0.6, gone: 0.95 } as const;
+export const CYCLE = { seconds: 6, seated: 0.25, change: 0.52, product: 0.66, gone: 0.95 } as const;
 /** Where the substrate comes from and the product goes, in the enzyme's own frame (relative). */
 const CYCLE_FROM: Vec3 = [1.5, 2.7, 0.5];
-const CYCLE_TO: Vec3 = [-1.6, 2.7, 0.3];
+const CYCLE_TO: Vec3 = [-0.6, 2.9, 0.2];
 
 /** Indices of places from one side of the cuvette to the other (what a name points at). */
 const fromSide = (places: readonly (readonly number[])[], side: 1 | -1): number[] =>
@@ -448,7 +459,7 @@ export function buildEnzymeScene(o: EnzymeSceneOptions): EnzymeScene {
   line.position.y = liquidTop;
   line.raycast = () => undefined;
   // The holder: a dark cast block with a steel tray, on four feet.
-  const cast = kit.solid(tok('--place-ink'), { roughness: 0.5, metalness: 0.3 });
+  const cast = castMetal(kit);
   const steel = kit.solid(tok('--place-steel'), { roughness: 0.32, metalness: 0.7 });
   const slab = (out: number, y0: number, y1: number) =>
     prismGeometry(
@@ -465,7 +476,7 @@ export function buildEnzymeScene(o: EnzymeSceneOptions): EnzymeScene {
     pos.set((k % 2 ? 1 : -1) * (glassHx - 0.4), footY, (k < 2 ? 1 : -1) * (glassHz - 0.4));
     feet.setMatrixAt(k, m4.compose(pos, rot.identity(), scl.set(0.5, 0.24, 0.5)));
   }
-  kit.shadow(footY - 0.13, glassHx + 2.2, glassHz + 2.2, 0.34);
+  addStandShadow(kit, { hx: glassHx + 0.5, hz: glassHz + 0.5, r: TANK.corner + 0.5 }, footY - 0.13);
 
   // ── Enzymes: three seeded shapes, one instanced set each ──────────────────────────────
   const enzymeGeos = ENZYME_SEEDS.map((seed) =>
@@ -479,31 +490,53 @@ export function buildEnzymeScene(o: EnzymeSceneOptions): EnzymeScene {
     for (let k = 0; k < ENZYMES_DRAWN; k++) if (variantOf(k) === v) n++;
     return kit.instanced(g, enzymeMat, n);
   });
-  const quats = ENZYME_PLACES.map((p) => {
+  /** Each enzyme's own turn: active site up and towards the viewer, second site to the front. */
+  const turns = ENZYME_PLACES.map((p) => {
     const q = new THREE.Quaternion().setFromUnitVectors(Y, dirV.set(...p.site).normalize());
-    return q.multiply(tmpQ.setFromAxisAngle(Y, p.spin));
+    dirV.set(...VIEW_DIR).applyQuaternion(tmpQ.copy(q).invert());
+    const front = Math.atan2(dirV.x, dirV.z) - Math.atan2(ALLO_DIR[0], ALLO_DIR[2]);
+    return q.multiply(tmpQ.setFromAxisAngle(Y, front + p.spin));
   });
+  /** Where the enzymes are and how they are turned now (they sway a little while it plays). */
+  const quats = turns.map((q) => q.clone());
+  const centres = ENZYME_PLACES.map((p) => new THREE.Vector3(...p.center));
+  const middle = (k: number) => centres[k] ?? centre.set(0, 0, 0);
   /** Ellipsoid squash of the blob (illustration). */
   const squash = new THREE.Vector3(1.08, 1, 0.94).multiplyScalar(L.enzymeR);
-  ENZYME_PLACES.forEach((p, k) => {
-    pos.set(...p.center);
-    m4.compose(pos, quats[k] ?? rot, squash);
-    enzymes[variantOf(k)]?.setMatrixAt(slotOf(k), m4);
-  });
-  for (const m of enzymes) done(m);
+  /** −1…1, 0 at t = 0. */
+  const wave = (t: number, rate: number, from: number) =>
+    (Math.sin(rate * t + from) - Math.sin(from)) / 2;
+  /** The enzymes at drift phase t: at their own places at t = 0. */
+  function placeEnzymes(t: number): void {
+    for (let k = 0; k < ENZYMES_DRAWN; k++) {
+      const p = ENZYME_PLACES[k];
+      const q = quats[k];
+      const own = turns[k];
+      if (!p || !q || !own) continue;
+      const s = t * (0.55 + 0.03 * (k % 7));
+      const at = middle(k).set(p.center[0], p.center[1], p.center[2]);
+      at.x += L.sway * wave(s, 1, k);
+      at.y += L.sway * wave(s, 1.27, 2 * k);
+      at.z += L.sway * wave(s, 0.83, 3 * k);
+      euler.set(L.rock * wave(s, 1.13, 5 * k), 0, L.rock * wave(s, 0.91, 7 * k));
+      q.setFromEuler(euler).multiply(own);
+      enzymes[variantOf(k)]?.setMatrixAt(slotOf(k), m4.compose(at, q, squash));
+    }
+    for (const m of enzymes) done(m);
+  }
+  placeEnzymes(0);
 
   /** A point of enzyme k at `along` (relative) in its own direction d (scene units). */
   const onEnzyme = (k: number, d: readonly number[], along: number, out: THREE.Vector3) => {
-    const p = ENZYME_PLACES[k];
     out
       .set(d[0] ?? 0, d[1] ?? 0, d[2] ?? 0)
       .multiply(squash)
       .multiplyScalar(along);
-    out.applyQuaternion(quats[k] ?? rot);
-    if (p) out.add(centre.set(...p.center));
-    return out;
+    return out.applyQuaternion(quats[k] ?? rot).add(middle(k));
   };
-  const pocketPoint = (k: number, out: THREE.Vector3) => onEnzyme(k, [0, 1, 0], POCKET_AT, out);
+  /** The active site's direction in the enzyme's own frame. */
+  const SITE: Vec3 = [0, 1, 0];
+  const pocketPoint = (k: number, out: THREE.Vector3) => onEnzyme(k, SITE, POCKET_AT, out);
   const otherPoint = (k: number, along: number, out: THREE.Vector3) =>
     onEnzyme(k, ALLO_DIR, along, out);
 
@@ -579,6 +612,15 @@ export function buildEnzymeScene(o: EnzymeSceneOptions): EnzymeScene {
   /** The close-up's enzyme and the phase its turn started at. */
   let cycle = -1;
   let cycleFrom = 0;
+  /** That enzyme's pocket is taken now (always, outside a turn). */
+  let seated = true;
+
+  /** The ring around enzyme k's active site, in the given slot (`size` 0…1: hidden or whole). */
+  function placeLip(slot: number, k: number, size: number): void {
+    onEnzyme(k, SITE, lipAt, pos);
+    tmpQ.copy(quats[k] ?? rot).multiply(lipTurn);
+    lips.setMatrixAt(slot, m4.compose(pos, tmpQ, scl.setScalar(Math.max(1e-4, lipR * size))));
+  }
 
   function placeBound(): void {
     const sS = L.particleR;
@@ -606,11 +648,7 @@ export function buildEnzymeScene(o: EnzymeSceneOptions): EnzymeScene {
         inSiteOwner[nIn++] = k;
       }
       if (holdsSubstrate(f) || competitiveI) {
-        onEnzyme(k, [0, 1, 0], lipAt, pos);
-        tmpQ.copy(q).multiply(lipTurn);
-        scl.setScalar(lipR);
-        m4.compose(pos, tmpQ, scl);
-        lips.setMatrixAt(nLip, m4);
+        placeLip(nLip, k, 1);
         lips.setColorAt(nLip, competitiveI ? inhibitorRing : substrateRing);
         lipOwner[nLip++] = k;
       }
@@ -619,7 +657,7 @@ export function buildEnzymeScene(o: EnzymeSceneOptions): EnzymeScene {
         otherPoint(k, OTHER_AT, pos);
         // The ring faces out along the site's direction.
         dirV
-          .set(...ALLO_DIR)
+          .set(ALLO_DIR[0], ALLO_DIR[1], ALLO_DIR[2])
           .multiply(squash)
           .applyQuaternion(q)
           .normalize();
@@ -694,6 +732,7 @@ export function buildEnzymeScene(o: EnzymeSceneOptions): EnzymeScene {
   /** The close-up's enzyme at work: moves the substrate it holds and shows the product leaving. */
   function placeCycle(): void {
     turnP.visible = false;
+    seated = true;
     if (cycle < 0 || forms[cycle] !== 'ES') return;
     let slot = -1;
     for (let i = 0; i < boundS.count; i++) if (boundSOwner[i] === cycle) slot = i;
@@ -707,6 +746,10 @@ export function buildEnzymeScene(o: EnzymeSceneOptions): EnzymeScene {
     scl.setScalar(Math.max(1e-4, L.particleR * left));
     boundS.setMatrixAt(slot, m4.compose(pos, q, scl));
     boundS.instanceMatrix.needsUpdate = true;
+    seated = u >= CYCLE.seated && u <= CYCLE.product;
+    for (let i = 0; i < lips.count; i++)
+      if (lipOwner[i] === cycle) placeLip(i, cycle, seated ? 1 : 0);
+    lips.instanceMatrix.needsUpdate = true;
     if (u <= CYCLE.change || u >= CYCLE.gone) return;
     pocketPoint(cycle, pos);
     pos.lerp(onEnzyme(cycle, CYCLE_TO, 1, from), smooth(CYCLE.product, CYCLE.gone, u));
@@ -720,9 +763,9 @@ export function buildEnzymeScene(o: EnzymeSceneOptions): EnzymeScene {
 
   function pointOf(sel: EnzymeSelection, out: THREE.Vector3): number | null {
     if (sel.kind === 'enzyme') {
-      const p = ENZYME_PLACES[sel.index];
-      if (!p) return null;
-      out.set(...p.center);
+      const at = centres[sel.index];
+      if (!at) return null;
+      out.copy(at);
       return L.enzymeR * 1.45;
     }
     if (sel.pool === 'sp') {
@@ -739,13 +782,12 @@ export function buildEnzymeScene(o: EnzymeSceneOptions): EnzymeScene {
   const haloAt = new THREE.Vector3();
   function placeSelection(): void {
     const enzyme = selected?.kind === 'enzyme' ? selected.index : -1;
-    const place = ENZYME_PLACES[enzyme];
+    const place = centres[enzyme];
     hull.visible = !!place;
     if (place) {
       hull.geometry = enzymeGeos[variantOf(enzyme)] ?? hull.geometry;
-      pos.set(...place.center);
       scl.copy(squash).multiplyScalar(1.12);
-      hull.matrix.compose(pos, quats[enzyme] ?? rot, scl);
+      hull.matrix.compose(place, quats[enzyme] ?? rot, scl);
       hull.matrixWorldNeedsUpdate = true;
     }
     const r = selected && !place ? pointOf(selected, haloAt) : null;
@@ -832,12 +874,13 @@ export function buildEnzymeScene(o: EnzymeSceneOptions): EnzymeScene {
     const out: EnzymeLabelAnchor[] = [];
     if (close !== undefined) {
       const form = forms[close];
-      const [x, y, z] = ENZYME_PLACES[close]?.center ?? [0, 0, 0];
+      const { x, y, z } = middle(close);
       pocketPoint(close, v3);
       out.push({ id: 'activeSite', point: [v3.x - lipR * 0.8, v3.y, v3.z] });
+      // During the turn it is a free enzyme again while its pocket is empty.
       if (form === 'E' || form === 'ES')
         out.push({
-          id: form === 'E' ? 'enzyme' : 'complex',
+          id: form === 'E' || (cycle === close && !seated) ? 'enzyme' : 'complex',
           point: [x + 0.62 * L.enzymeR, y - 0.55 * L.enzymeR, z + 0.4 * L.enzymeR],
         });
       if (siteOnAll || (siteWithS && holdsSubstrate(form ?? 'E')))
@@ -885,10 +928,11 @@ export function buildEnzymeScene(o: EnzymeSceneOptions): EnzymeScene {
     // Only the picked enzyme says its form: the counts chip and the legend give the rest.
     if (selected?.kind !== 'enzyme') return;
     const k = selected.index;
-    const p = ENZYME_PLACES[k];
-    if (!p) return;
+    const p = centres[k];
+    // Nor over an enzyme whose substrate is on its way in, or already a product on its way out.
+    if (!p || (k === cycle && !seated)) return;
     const text = name(forms[k] ?? 'E');
-    layer.add(text, p.center[0], p.center[1] + L.enzymeR * 1.35, p.center[2], 'word', text.length);
+    layer.add(text, p.x, p.y + L.enzymeR * 1.35, p.z, 'word', text.length);
   }
 
   setFrame({
@@ -909,6 +953,8 @@ export function buildEnzymeScene(o: EnzymeSceneOptions): EnzymeScene {
     setPhase(next) {
       if (next === phase) return;
       phase = next;
+      placeEnzymes(phase);
+      placeBound();
       placeCycle();
       placeParticles();
       placeSelection();

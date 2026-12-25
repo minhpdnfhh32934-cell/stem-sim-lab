@@ -13,6 +13,7 @@ import { MichaelisMentenPanel, MichaelisMentenStage } from '../EnzymeViews';
 import { useEnzyme } from '../store';
 import { enzymeModel3d, formsOf, frameAt } from './binding';
 import {
+  CYCLE_NOTE,
   ENZYME_ILLUSTRATION,
   ENZYME_SCALE_NOTE,
   LOCK_KEY_NOTE,
@@ -223,6 +224,41 @@ describe('Enzyme3DView', () => {
       'aria-pressed',
       'true',
     );
+  });
+
+  it('Basic mode: "Đặt lại góc nhìn" is the way back from a close-up (opened by a double click)', () => {
+    useSettingsStore.setState({ uiMode: 'basic' });
+    const { factory } = fakeRenderer();
+    render(<Enzyme3DView createRenderer={factory} />);
+    expect(caption()).toContain('bấm đúp một enzyme');
+    act(() => {
+      useEnzyme3D.setState({ camera: 'close' });
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Đặt lại góc nhìn' }));
+    expect(useEnzyme3D.getState().camera).toBe('overview');
+  });
+
+  it('the close-up says "binds, changes, releases" (and names the product) only of an ES enzyme that moves', () => {
+    const { factory } = fakeRenderer();
+    render(<Enzyme3DView createRenderer={factory} />);
+    const forms = formsOf(defaultFrame().counts);
+    const look = (form: string) => {
+      act(() => {
+        useEnzyme3D.setState({
+          camera: 'close',
+          selected: { kind: 'enzyme', index: forms.findIndex((f) => f === form) },
+        });
+      });
+      const product = document.querySelector('.enz3d__legend')?.textContent.includes('Sản phẩm');
+      expect(caption().includes(CYCLE_NOTE.vi), form).toBe(product);
+      return product;
+    };
+    expect(look('ES')).toBe(true);
+    expect(look('EI')).toBe(false);
+    expect(look('E')).toBe(false);
+    document.documentElement.dataset.motion = 'reduce';
+    expect(look('ES')).toBe(false);
+    delete document.documentElement.dataset.motion;
   });
 
   it('frees its renderer on unmount', () => {

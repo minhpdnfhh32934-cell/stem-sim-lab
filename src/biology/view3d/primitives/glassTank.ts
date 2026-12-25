@@ -5,6 +5,7 @@
  * far sides and floor, behind what it holds, so data colours stay as they are.
  */
 import * as THREE from 'three';
+import { mixLinear } from '@/ui/three/color';
 import type { SceneKit } from '../kit';
 import { structureColor } from '../palette';
 import { shellInkColor, shellLook } from '../recipes';
@@ -182,6 +183,48 @@ export function prismGeometry(
   s.wall(rim, y0, y1);
   s.floor(rim, y1, true);
   return kit.geometry(s.geometry(false));
+}
+
+/**
+ * The painted cast metal of a holder: dark, but grey enough to be seen on the dark stage and to meet
+ * the pale one without a hard black edge.
+ */
+export const castMetal = (kit: SceneKit): THREE.Material =>
+  kit.solid(mixLinear(kit.color('--place-ink'), kit.color('--place-steel'), 0.09), {
+    roughness: 0.5,
+    metalness: 0.3,
+  });
+
+/**
+ * The soft shadow of a holder on the table under it (height y): as dark as it gets below the holder
+ * and along its outline, gone `reach` further out. The kit's round spot, laid along the outline.
+ */
+export function addStandShadow(kit: SceneKit, size: PrismSize, y: number, reach = 3): THREE.Mesh {
+  const n = cornerSteps(kit);
+  const far = { hx: size.hx + reach, hz: size.hz + reach, r: size.r + reach };
+  const pos = [0, 0, 0];
+  const uv = [0.5, 0.5];
+  const index: number[] = [];
+  const edge = outline(size, n);
+  for (const [x, z] of edge) pos.push(x, 0, z);
+  for (const [x, z] of outline(far, n)) pos.push(x, 0, z);
+  // Along the spot's radius: its middle under the holder, its faded edge at the far outline.
+  edge.forEach(() => uv.push(0.62, 0.5));
+  edge.forEach(() => uv.push(1, 0.5));
+  const m = edge.length;
+  for (let k = 0; k < m; k++) {
+    const next = (k + 1) % m;
+    index.push(0, 1 + next, 1 + k);
+    index.push(1 + k, 1 + next, 1 + m + k, 1 + m + k, 1 + next, 1 + m + next);
+  }
+  const g = kit.geometry(new THREE.BufferGeometry());
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(index);
+  const mesh = kit.shadow(y, 1, 1, 0.62);
+  mesh.geometry = g;
+  mesh.rotation.x = 0;
+  return mesh;
 }
 
 /** How dense a body of liquid looks on its far sides, at the bottom and at the top. */

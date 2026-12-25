@@ -30,6 +30,9 @@ export const LAYOUT = {
   notchHalf: 0.55,
   /** Illustrative drift of a free particle around its place (scene units). */
   drift: 0.15,
+  /** Illustrative sway of an enzyme about its place (scene units) and its rocking (rad). */
+  sway: 0.1,
+  rock: 0.11,
 } as const;
 
 const L = LAYOUT;
@@ -41,15 +44,18 @@ const unit = (v: Vec3): Vec3 => {
 
 /**
  * Direction of the second binding site ("vị trí khác"), in the enzyme's own frame where the
- * active site points along +y: on the side, away from the active site.
+ * active site points along +y: on its side, clear of the active site, yet seen together with it.
  */
-export const ALLO_DIR: Vec3 = unit([-0.95, -0.2, 0.25]);
+export const ALLO_DIR: Vec3 = unit([-0.93, 0.25, 0.25]);
 
 export interface EnzymePlace {
   center: Vec3;
   /** Unit direction of the active site in the scene. */
   site: Vec3;
-  /** Turn about the active site's axis (rad): the lumps differ from enzyme to enzyme. */
+  /**
+   * Turn about the active site's axis (rad), from the turn that brings the second site closest to
+   * the viewer: a little, so no two enzymes look alike.
+   */
   spin: number;
 }
 
@@ -70,13 +76,13 @@ export const ENZYME_PLACES: readonly EnzymePlace[] = (() => {
     // Up and towards the viewer, tilted at random: the camera (front, above) looks into the
     // pocket at an angle, so its rim and hollow show.
     const site = unit([0.8 * jit(), 1 + 0.4 * jit(), 0.9]);
-    out.push({ center, site, spin: rand() * Math.PI * 2 });
+    out.push({ center, site, spin: 0.45 * jit() });
   }
   return out;
 })();
 
 /** Closest a particle's place comes to an enzyme's centre. */
-const CLEAR = L.enzymeR * 1.2 + L.particleR + L.drift * Math.sqrt(3) + 0.03;
+const CLEAR = L.enzymeR * 1.2 + L.particleR + L.drift * Math.sqrt(3) + L.sway + 0.03;
 
 function pool(seed: number): Vec3[] {
   const rand = rng(seed);

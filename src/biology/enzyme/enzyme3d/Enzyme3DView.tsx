@@ -202,10 +202,10 @@ function PartInfo({
 }
 
 /** Colour and shape cue of each role on the picture, and the particle scale. */
-function Legend({ model, fmt }: { model: EnzymeModel3D; fmt: Fmt }) {
+function Legend({ model, turning, fmt }: { model: EnzymeModel3D; turning: boolean; fmt: Fmt }) {
   const Lz = useLocalized();
   const roles: (BioRole & EnzymePart)[] = ['substrate'];
-  if (model.view === 'time') roles.push('product');
+  if (model.view === 'time' || turning) roles.push('product');
   if (model.p.kind !== 'none') roles.push('inhibitor');
   return (
     <span className="chem-chip bio-legend enz3d__legend">
@@ -363,7 +363,16 @@ function Enzyme3DScene({
       if (!sc || !h) return;
       const hit = sc.pick(ray);
       const at = hit ? sc.focusPoint(hit) : null;
-      if (!at) return;
+      if (!hit || !at) return;
+      // An enzyme's close-up, in Basic too (which has no camera choice).
+      if (hit.kind === 'enzyme') {
+        useEnzyme3D.setState((s) => ({
+          selected: hit,
+          camera: 'close',
+          viewNonce: s.viewNonce + 1,
+        }));
+        return;
+      }
       const p = placeEnzymeCamera(
         aroundFrame(at, 1.8),
         h.width(),
@@ -522,6 +531,8 @@ function Enzyme3DScene({
     hostRt.current?.request();
   }, [labelsOn, Lz, locale, hostRt]);
 
+  /** The close-up's enzyme shows its turn while the lesson plays: only one that holds substrate. */
+  const turning = camera === 'close' && forms[closeEnzyme()] === 'ES' && !prefersReducedMotion();
   const time = model.view === 'time';
   const top = time ? model.tEnd : model.sTop;
   const play = () => {
@@ -565,7 +576,11 @@ function Enzyme3DScene({
               label={Lz(L('Đặt lại góc nhìn', 'Reset view'))}
               tooltipSide="left"
               onClick={() => {
-                useEnzyme3D.setState((s) => ({ viewNonce: s.viewNonce + 1 }));
+                // Basic has no camera choice: the way back from a close-up is here.
+                useEnzyme3D.setState((s) => ({
+                  viewNonce: s.viewNonce + 1,
+                  ...(basic ? { camera: 'overview' } : {}),
+                }));
               }}
             />
             <Enzyme3DSwitch />
@@ -629,15 +644,20 @@ function Enzyme3DScene({
               )}{' '}
               <strong className="mono enz3d__counts">{Lz(countsText(model, frame, fmt))}</strong>
             </span>
-            <Legend model={model} fmt={fmt} />
+            <Legend model={model} turning={turning} fmt={fmt} />
           </div>
           <p className="m3d__caption">
             <strong>{Lz(VIEW_NAME[model.view])}.</strong>{' '}
-            {Lz(camera === 'close' ? CYCLE_NOTE : VIEW_NOTE[model.view])}{' '}
+            {Lz(turning ? CYCLE_NOTE : VIEW_NOTE[model.view])}{' '}
             <span className="muted">
               {Lz(ENZYME_SCALE_NOTE)} {Lz(ENZYME_ILLUSTRATION)} {Lz(LOCK_KEY_SHORT)}{' '}
               {camera === 'overview' &&
-                Lz(L('Bấm vào enzyme hay hạt để xem chi tiết.', 'Click an enzyme or a particle.'))}
+                Lz(
+                  L(
+                    'Bấm vào enzyme hay hạt để xem chi tiết; bấm đúp một enzyme để xem cận cảnh.',
+                    'Click an enzyme or a particle; double-click an enzyme for its close-up.',
+                  ),
+                )}
             </span>
           </p>
         </div>
