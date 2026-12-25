@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { INLINE_ID, splitRapier } from './rapierWasmPlugin';
+import { INLINE_ID, rapierWasmFile, splitRapier } from './rapierWasmPlugin';
 
 // 2026-12-13 (N11 weak-machine study): the build takes Rapier's WebAssembly out of the compat
 // package's script (4.1 MB of base64) into a file of its own (rapierWasmPlugin.ts).
@@ -33,6 +33,23 @@ describe('Rapier’s WebAssembly as a file (rapierWasmPlugin.ts)', () => {
       `module_or_path:__simlabWasmSource(URL, () => import("${INLINE_ID}"))})}`,
     );
     expect(split?.base64).toHaveLength(120_000);
+  });
+
+  // #481: inside SimLab the game's files always come from the app beside it, never from a page on disk.
+  it('leaves the base64 out of the copy inside SimLab: a clear error in its place', () => {
+    const code = `d.toByteArray("${base64(120_000)}")`;
+    const inlineChunk = (embedded: boolean): string => {
+      const plugin = rapierWasmFile(embedded) as unknown as {
+        transform(code: string, id: string): unknown;
+        load(id: string): string;
+        emitFile(): string;
+      };
+      plugin.emitFile = () => 'ref'; // Rollup's, on the same `this`
+      plugin.transform(code, '/node_modules/@dimforge/rapier3d-compat/dist/rapier.mjs');
+      return plugin.load(`\0${INLINE_ID}`);
+    };
+    expect(inlineChunk(false)).toBe(`export default "${base64(120_000)}";`);
+    expect(inlineChunk(true)).toMatch(/^throw new Error\("[^"]+"\);\nexport default '';$/);
   });
 
   it('leaves a script it does not recognise as it is (none, or more than one such string)', () => {
