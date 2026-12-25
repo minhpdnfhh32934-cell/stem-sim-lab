@@ -785,24 +785,28 @@ const SYMBOLS: [RegExp, string][] = [
 // A dot group starts with 1-9: "0.125" is a decimal, never 125.
 const NUMBER = String.raw`\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)(?:,\d+)?|[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?|\d{1,3}(?:,\d{3}){2,}(?:\.\d+)?|\d+[.,]\d+|\d+`;
 const UNIT_CANDIDATE = String.raw`(?:°[CF]?|%|[A-Za-zµμΩ][A-Za-zµμΩ²³⁻¹·⋅./()^{}\d−-]*)`;
+// A decimal exponent: any in braces; bare only "0.5" or "4,7", never the next factor or power
+// ("2^2.10.60", "10^1,10^2").
+const DECIMAL_EXP = String.raw`(?<=\{[+\-−]?)\d+[.,]\d+(?=\})|(?:0[.,]\d+|\d+,\d+)(?![\d^])`;
 // Never inside an exponent: in "2^{-3}" the "3" is left to POWER ("mũ trừ ba"), not read alone.
 // A bare power of ten ("10^{-3} m", "10^-7") is a quantity of its own, so its unit is read.
 const QUANTITY = new RegExp(
   String.raw`(?<![\p{L}\d.,^{])(?<!\^\{?[+\-−])([-−](?=\d))?(${NUMBER})` +
-    String.raw`(?:\s*[×x·*]\s*10(?:\^\{?([+\-−]?\d+)\}?|([⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))|[eE]([+-]?\d+)|(?<=(?<![\d.,])10)\^\{?([+\-−]?\d+)\}?)?` +
+    String.raw`(?:\s*[×x·*]\s*10(?:\^\{?([+\-−]?(?:${DECIMAL_EXP}|\d+))\}?|([⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))|[eE]([+-]?\d+)|(?<=(?<![\d.,])10)\^\{?([+\-−]?(?:${DECIMAL_EXP}|\d+))\}?)?` +
     String.raw`(?:(\s{0,2})(${UNIT_CANDIDATE})(?!\p{L}))?`,
   'gu',
 );
 
 const POWER = new RegExp(
-  String.raw`\^\{?([+\-−]?[\p{L}\d]+)\}?|([⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)` +
+  String.raw`\^\{?([+\-−]?(?:${DECIMAL_EXP}|[\p{L}\d]+))\}?|([⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)` +
     String.raw`(?:(\s{0,2})(${UNIT_CANDIDATE})(?!\p{L}))?`,
   'gu',
 );
 
 function exponentWords(raw: string): string {
   const n = fromScript(raw).replace('−', '-').replace('+', '');
-  return n.startsWith('-') ? `trừ ${readInteger(n.slice(1))}` : readInteger(n);
+  const read = /[.,]/.test(n) ? readNumber : readInteger;
+  return n.startsWith('-') ? `trừ ${read(n.slice(1))}` : read(n);
 }
 
 /** The unit's words and what follows it; null when the letters are not a unit. */
@@ -888,8 +892,19 @@ function stripMarkdown(content: string): string {
       .replace(ITALIC, (m) => m.slice(1, -1))
       // "³√8" is one sign, unless its 3 is the power of what stands before it ("2³√8").
       .replace(/(?<![\p{L}\p{N})])³√/gu, '∛')
-      // A star left between two operands, spaced alike on both sides, multiplies them.
-      .replace(/(?<=[\p{L}\p{N})°%′])(?:\*|[ \t]+\*[ \t]+)(?=[\p{L}\p{N}(√∛])/gu, '·')
+      // A star left between two operands, spaced alike on both sides, multiplies them: glued only
+      // inside a unit ("N*m"), else the unit before it takes what follows ("5 kg·9,8", "2 kg·a").
+      // One before a capitalised word, after a first bullet, is a bullet of a list put on one line.
+      .replace(
+        /(?<=[\p{L}\p{N})°%′])(?:\*|[ \t]+\*[ \t]+)(?=[\p{L}\p{N}(√∛])/gu,
+        (star, at: number, all: string) => {
+          const next = all.slice(at + star.length, at + star.length + 5);
+          if (star === '*') return /^(?:m|s|K|kg|mol|h|A)(?!\p{L})/u.test(next) ? '·' : ' · ';
+          const line = all.slice(all.lastIndexOf('\n', at) + 1, at);
+          const bullet = /^\p{Lu}\p{Ll}{2}/u.test(next) && /(?:^|[:.;!?])[ \t]*\*[ \t]/.test(line);
+          return bullet ? star : ' · ';
+        },
+      )
       .replace(/`([^`]+)`/g, '$1')
       .replace(/(?:^[ \t]*\|.*\|[ \t]*(?:\n|$))+/gm, readTable)
   );
@@ -1451,7 +1466,7 @@ export function toSpeech(content: string, context: SpeechContext = {}): string {
             ? 'bình phương'
             : e === '3'
               ? 'lập phương'
-              : /^-?\d+$/.test(e)
+              : /^-?\d+(?:[.,]\d+)?$/.test(e)
                 ? `mũ ${exponentWords(e)}`
                 : `mũ ${e}`;
         const after = unitAfter(unit);

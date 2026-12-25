@@ -164,6 +164,11 @@ describe('markdown answers on the board', () => {
     ['x ** 2 + y ** 2 = 25', 'x^2 + y^2 = 25'],
     ['2**3 = 8', '2^3 = 8'],
     ['**Bước** 2 và **3** vật', 'Bước 2 và 3 vật'],
+    ['Khoảng **5**-10 m', 'Khoảng 5-10 m'],
+    ['**Đáp án: 10**3 m**', 'Đáp án: 10^3 m'],
+    ['Đại lượng *vận tốc*(m/s)', 'Đại lượng vận tốc(m/s)'],
+    ['Wđ = 0,5*m*v**2', 'Wđ = 0,5*m*v^2'],
+    ['F = 9*10⁹*|q₁|*|q₂|*(1/r²)', 'F = 9*10⁹*|q₁|*|q₂|*(1/r²)'],
   ])('keeps every multiplication sign of a line: %s', (line, written) => {
     const actions = markdownToScript(line).sentences.flatMap((x) => x.actions.map((y) => y.action));
     expect(actions.flatMap((x) => (x.kind === 'write' ? [x.text] : []))).toEqual([written]);
