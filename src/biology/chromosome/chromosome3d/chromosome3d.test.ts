@@ -1,10 +1,13 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { fitPoints, NO_INSETS } from '@/biology/view3d/frame';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { storySeconds } from '@/biology/view3d/primitives/story';
+import { VIEW_FOV } from '@/ui/three/camera';
 import { drawStats } from '@/ui/three/drawStats';
 import { STRUCTURES, structureChange } from '../model';
 import { newPose, orderNow, placePiece, planOf, rest, stepsAt, storyOf } from './change';
-import { ROW_AFTER, structure3d } from './layout';
+import { ROW_AFTER, VIEW_DIR, structure3d } from './layout';
 import { buildChromosomeScene } from './scene';
 
 const texts = {
@@ -122,6 +125,57 @@ describe('chromosome mutations 3D', () => {
         });
       }
     }
+  });
+
+  it('no letter ever lies on another gene, seen from the lesson’s camera', () => {
+    const wrong: string[] = [];
+    for (const s of STRUCTURES) {
+      const { kit } = testKit();
+      const sc = buildChromosomeScene(kit, { structure: s, texts });
+      const { points = [], center } = sc.bounds;
+      const fit = fitPoints(points, center, VIEW_DIR, VIEW_FOV, 1000, 640, NO_INSETS);
+      const camera = new THREE.PerspectiveCamera(VIEW_FOV, 1000 / 640);
+      const target = new THREE.Vector3(...fit.target);
+      camera.position
+        .copy(target)
+        .addScaledVector(new THREE.Vector3(...VIEW_DIR).normalize(), fit.distance);
+      camera.lookAt(target);
+      camera.updateMatrixWorld();
+      const seen = (v: THREE.Vector3) => {
+        const p = v.project(camera);
+        return new THREE.Vector2(p.x * 500, p.y * 320);
+      };
+      const body = kit.scene.getObjectByName('chromo-genes') as THREE.InstancedMesh;
+      const names = [
+        ...Array.from(structure3d(s).before.join('')),
+        ...sc.lettersBelow.map((l) => l.gene),
+      ];
+      const m = new THREE.Matrix4();
+      const end = storySeconds(storyOf(planOf(s)));
+      for (let k = 0; k <= 220; k++) {
+        sc.setTime?.((end * k) / 220);
+        for (const letter of sc.lettersBelow) {
+          if (!letter.label.visible) continue;
+          const at = seen(letter.label.position.clone());
+          names.forEach((gene, i) => {
+            if (gene === letter.gene) return;
+            body.getMatrixAt(i, m);
+            const a = seen(new THREE.Vector3(-0.5, 0, 0).applyMatrix4(m));
+            const b = seen(new THREE.Vector3(0.5, 0, 0).applyMatrix4(m));
+            const mid = seen(new THREE.Vector3().applyMatrix4(m));
+            const r = seen(new THREE.Vector3(0, 0.5, 0).applyMatrix4(m)).distanceTo(mid);
+            const along = b.clone().sub(a);
+            const d = at.clone().sub(mid);
+            const far = Math.abs(d.dot(along)) / along.lengthSq();
+            const aside = Math.abs(d.cross(along)) / along.length();
+            if (far <= 0.5 && aside <= r)
+              wrong.push(`${s} ${String(k)}: ${letter.gene} on ${gene}`);
+          });
+        }
+      }
+      kit.dispose();
+    }
+    expect(wrong).toEqual([]);
   });
 
   it('stays within the budget of an integrated card at Medium', () => {

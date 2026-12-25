@@ -11,9 +11,11 @@ import { structureChange, type Structure } from '../model';
 export type Vec3 = [number, number, number];
 
 export const GENE_W = 1;
-export const CHROM_GAP = 1.1;
+export const CHROM_GAP = 0.85;
 export const ROW_BEFORE = 1.95;
 export const ROW_AFTER = -1.95;
+/** Where the lesson's camera looks from; a piece that leaves its row comes straight towards it. */
+export const VIEW_DIR: Vec3 = [-0.28, 0.24, 1];
 /** Length of the centromere's waist. */
 export const WAIST = 0.55;
 /** The centromere is drawn between these neighbours (illustration: Hình 12.1 has none). */

@@ -7,7 +7,7 @@
 import { L } from '../../common';
 import type { StoryStep } from '../../view3d/primitives/story';
 import type { Structure } from '../model';
-import { GENE_W, ROW_AFTER, structure3d, type Vec3 } from './layout';
+import { GENE_W, ROW_AFTER, VIEW_DIR, structure3d, type Vec3 } from './layout';
 
 /** What happens to a gene: it stays, is lost, is an added copy, turns round, changes chromosome. */
 export type Role = 'still' | 'lost' | 'copy' | 'turned' | 'moved';
@@ -206,6 +206,13 @@ export function rest(x: number, rowY: number, out: Pose): void {
   out.fade = 0;
 }
 
+/** Out of the row without a shift on screen: the pieces beside it stay where they are seen. */
+function towardsViewer(h: number, out: Pose): void {
+  out.x += VIEW_DIR[0] * h;
+  out.y += VIEW_DIR[1] * h;
+  out.z += VIEW_DIR[2] * h;
+}
+
 /** Piece `p` of the lower row when the steps have gone `u` = [break, move, join, compare]. */
 export function placePiece(p: Piece, s: Structure, u: readonly number[], out: Pose): void {
   const cut = smooth(u[0] ?? 0);
@@ -243,8 +250,8 @@ export function placePiece(p: Piece, s: Structure, u: readonly number[], out: Po
       const go = smooth((move - 0.25) / 0.75);
       rest(lerp(p.c0, p.c1, go) + d, ROW_AFTER, out);
       const off = cut * (1 - join);
-      out.y += 0.95 * off;
-      out.z += 1.35 * off;
+      out.y += 0.85 * off;
+      towardsViewer(1.2 * off, out);
       return;
     }
     case 'turned': {
@@ -253,7 +260,7 @@ export function placePiece(p: Piece, s: Structure, u: readonly number[], out: Po
       // While it is out of the row it is one stiff piece.
       const flat = Math.sin(turn);
       out.y = lerp(out.y, ROW_AFTER + bendY(p.c0), flat) + d * flat;
-      out.z += 1.6 * cut * (1 - join);
+      towardsViewer(1.1 * cut * (1 - join), out);
       out.turn = out.turn * (1 - flat) + turn;
       out.yaw *= 1 - flat;
       return;
@@ -263,13 +270,20 @@ export function placePiece(p: Piece, s: Structure, u: readonly number[], out: Po
       rest(lerp(p.x0, p.x1, go), ROW_AFTER, out);
       // The two pieces pass each other, one in front, one behind.
       const side = (p.chrom === 0 ? 1 : -1) * cut * (1 - join);
-      const arc = Math.sin(Math.PI * go);
-      out.y += side * (0.35 + (p.chrom === 0 ? 1.15 : 1.6) * arc);
-      out.z += side * (0.5 + 1.1 * arc);
+      const arc = 1 - (1 - Math.sin(Math.PI * go)) ** 2;
+      out.y += side * (0.6 + (p.chrom === 0 ? 0.7 : 1) * arc);
+      towardsViewer(side * (0.5 + 1.1 * arc), out);
       return;
     }
   }
 }
+
+/**
+ * How far the lower row's letters stand off their segments: beside them at rest (1), on them while
+ * pieces are loose (0), so that no letter ever lies on another gene that passes by.
+ */
+export const letterOut = (u: readonly number[]): number =>
+  1 - smooth((u[0] ?? 0) / 0.8) * (1 - smooth(((u[2] ?? 0) - 0.6) / 0.4));
 
 /** The letters of the lower row as they stand now, left to right (a lost gene has left it). */
 export function orderNow(plan: Plan, u: readonly number[]): string {

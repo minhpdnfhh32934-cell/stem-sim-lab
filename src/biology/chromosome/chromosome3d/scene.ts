@@ -17,6 +17,7 @@ import type { Structure } from '../model';
 import {
   bendY,
   bendZ,
+  letterOut,
   newPose,
   orderNow,
   placePiece,
@@ -39,6 +40,8 @@ export interface ChromosomeTexts {
 }
 
 export interface ChromosomeScene extends Bio3DScene {
+  /** The lower row's letters, in the order of its instances. */
+  lettersBelow: { gene: string; label: THREE.Object3D }[];
   /** The model's change as the scene shows it, and what is on screen now. */
   state(): {
     before: string[];
@@ -93,7 +96,7 @@ class Coil extends THREE.Curve<THREE.Vector3> {
  */
 function segment(kit: SceneKit, o: { long: number; r: number; end: number; turns: number }) {
   return kit.shared(`chromo-segment|${kit.tier}|${String(o.long)}`, () => {
-    const per = kit.tier === 'high' ? 24 : 18;
+    const per = 24;
     const sides = kit.tier === 'high' ? 10 : 7;
     const wire = (o.long / o.turns) * 0.62;
     const radius = (u: number) =>
@@ -121,6 +124,15 @@ function segment(kit: SceneKit, o: { long: number; r: number; end: number; turns
   });
 }
 
+/** Radius of a segment where it meets the next one, and of a chromosome's rounded end. */
+const CAP_R = 0.42;
+const capShape = (kit: SceneKit) =>
+  kit.shared('chromo-cap', () => {
+    const g = new THREE.SphereGeometry(CAP_R, 16, 10).scale(0.55, 1, 1);
+    const n = g.getAttribute('position').count * 3;
+    return g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n).fill(1), 3));
+  });
+
 /** Distance of a letter from the axis of its segment. */
 const LETTER = 0.86;
 
@@ -145,7 +157,7 @@ export function buildChromosomeScene(
     new THREE.MeshStandardMaterial({ color: NEUTRAL, roughness: 0.5, vertexColors: true }),
   );
   const body = kit.instanced(
-    segment(kit, { long: GENE_W, r: 0.5, end: 0.3, turns: 4 }),
+    segment(kit, { long: GENE_W, r: 0.5, end: CAP_R, turns: 4 }),
     mat,
     d.top.length + genes.length,
   );
@@ -157,8 +169,15 @@ export function buildChromosomeScene(
   );
   waist.name = 'chromo-centromeres';
 
+  // The rounded ends of each chromosome (telomeres) go with its first and its last gene.
+  const sideOf = (g: string | null) =>
+    d.before.some((c) => c[0] === g) ? -1 : d.before.some((c) => c.at(-1) === g) ? 1 : 0;
+  const caps = kit.instanced(capShape(kit), mat, 4 * d.before.length);
+  caps.name = 'chromo-ends';
+
   const m4 = new THREE.Matrix4();
   const at = new THREE.Vector3();
+  const offset = new THREE.Vector3();
   const q = new THREE.Quaternion();
   const euler = new THREE.Euler(0, 0, 0, 'ZYX');
   const size = new THREE.Vector3();
@@ -168,16 +187,34 @@ export function buildChromosomeScene(
     m4.compose(at.set(pose.x, pose.y, pose.z), q, size.setScalar(pose.scale));
     mesh.setMatrixAt(i, m4);
   };
+  /** The rounded end of the gene just put, if it has one; returns the next free cap. */
+  const putCap = (gene: string | null, i: number) => {
+    const side = sideOf(gene);
+    if (side === 0) return i;
+    at.add(offset.set((side * GENE_W * pose.scale) / 2, 0, 0).applyQuaternion(q));
+    caps.setMatrixAt(i, m4.compose(at, q, size));
+    return i + 1;
+  };
+  let cap = 0;
   d.top.forEach((b, i) => {
     rest(b.at[0], ROW_BEFORE, pose);
     put(body, i);
+    const next = putCap(b.gene, cap);
+    if (next > cap) caps.setColorAt(cap, tint.get(b.gene) ?? grey);
+    cap = next;
     body.setColorAt(i, tint.get(b.gene) ?? grey);
     kit.label(b.gene, [pose.x, pose.y + LETTER, pose.z], 'strong');
   });
+  const topCaps = cap;
+  genes
+    .filter((p) => sideOf(p.gene) !== 0)
+    .forEach((p, i) => {
+      caps.setColorAt(topCaps + i, tint.get(p.gene ?? '') ?? grey);
+    });
   d.topWaists.forEach((w, i) => {
     rest(w.x, ROW_BEFORE, pose);
     put(waist, i);
-    if (i === 0) kit.label(o.texts.centromere, [pose.x, pose.y + LETTER, pose.z], 'muted');
+    if (i === 0) kit.label(o.texts.centromere, [pose.x, pose.y + LETTER + 0.35, pose.z], 'muted');
   });
   for (let i = 0; i < waist.count; i++) waist.setColorAt(i, grey);
   const letters = genes.map((p) => kit.label(p.gene ?? '', [0, 0, 0], 'strong'));
@@ -200,7 +237,7 @@ export function buildChromosomeScene(
     links.setColorAt(i, tint.get(l.gene) ?? grey);
   });
   const marks = plan.marks.map((k) => {
-    const y = ROW_AFTER - 1.4;
+    const y = ROW_AFTER - 1.75;
     const bar = (x: number, dy: number, sx: number, sy: number) =>
       new THREE.BoxGeometry(sx, sy, 0.04).translate(x, y + dy, 0);
     const parts = [
@@ -211,15 +248,15 @@ export function buildChromosomeScene(
     const mesh = kit.mesh(kit.geometry(mergeGeometries(parts)), ink);
     for (const g of parts) g.dispose();
     mesh.name = `chromo-mark-${k.role}`;
-    return { mesh, label: kit.label(o.texts[k.role], [(k.from + k.to) / 2, y - 0.36, 0], 'plain') };
+    return { mesh, label: kit.label(o.texts[k.role], [(k.from + k.to) / 2, y - 0.46, 0], 'plain') };
   });
   const lostLabel = lost.length > 0 ? kit.label(o.texts.lost, [0, 0, 0], 'plain') : null;
 
   const width = Math.max(...[...d.top, ...d.bottom].map((g) => Math.abs(g.at[0]))) + GENE_W / 2;
-  kit.label(o.texts.before, [-width - 0.9, ROW_BEFORE + bendY(-width), bendZ(-width)], 'plain');
+  kit.label(o.texts.before, [-width - 0.8, ROW_BEFORE + bendY(-width), bendZ(-width)], 'plain');
   const afterLabel = kit.label(
     o.texts.after,
-    [-width - 0.9, ROW_AFTER + bendY(-width), bendZ(-width)],
+    [-width - 0.8, ROW_AFTER + bendY(-width), bendZ(-width)],
     'plain',
   );
 
@@ -233,21 +270,17 @@ export function buildChromosomeScene(
     const [cut = 0, move = 0, join = 0, compare = 0] = u;
     let lostX = 0;
     let lostY = 0;
+    let nextCap = topCaps;
+    const out = LETTER * letterOut(u);
     genes.forEach((p, i) => {
       placePiece(p, o.structure, u, pose);
       put(body, d.top.length + i);
+      nextCap = putCap(p.gene, nextCap);
       colour.copy(tint.get(p.gene ?? '') ?? grey).lerp(faded, pose.fade);
       body.setColorAt(d.top.length + i, colour);
       const label = letters[i];
       if (label) {
-        // Below its segment; a turning one takes its letter round with it, a copy and the piece
-        // that passes in front carry theirs on top until they have joined.
-        const onTop = p.role === 'copy' || (p.role === 'moved' && p.chrom === 0);
-        const loose = join < 0.5;
-        const angle =
-          p.role === 'turned' && loose ? Math.PI * smooth(move) : onTop && loose ? Math.PI : 0;
-        const far = LETTER * pose.scale;
-        label.position.set(pose.x + far * Math.sin(angle), pose.y - far * Math.cos(angle), pose.z);
+        label.position.set(pose.x, pose.y - out * pose.scale, pose.z);
         label.visible = p.role !== 'copy' || cut > 0.4;
       }
       if (p.role === 'lost') {
@@ -256,6 +289,7 @@ export function buildChromosomeScene(
       }
     });
     body.instanceMatrix.needsUpdate = true;
+    caps.instanceMatrix.needsUpdate = true;
     if (body.instanceColor) body.instanceColor.needsUpdate = true;
     waists.forEach((p, i) => {
       placePiece(p, o.structure, u, pose);
@@ -297,13 +331,14 @@ export function buildChromosomeScene(
 
   const right = lost.length > 0 ? Math.max(width, 6) : width;
   const points: Vec3[] = [];
-  for (const x of [-width - 1.4, right + 0.3])
-    for (const y of [ROW_AFTER - 2.05, ROW_BEFORE + 1.25]) points.push([x, y, 0]);
+  for (const x of [-width - 1.25, right + 0.3])
+    for (const y of [ROW_AFTER - 2.45, ROW_BEFORE + 1.25]) points.push([x, y, 0]);
   points.push([0, 0, -1], [0, 0, 1]);
   return {
     kit,
     bounds: { center: [(right - width - 1.1) / 2, -0.2, 0], radius: width + 1.5, points },
     setTime,
+    lettersBelow: letters.map((label, i) => ({ gene: genes[i]?.gene ?? '', label })),
     state: () => ({
       before: [...d.before],
       after: [...d.after],

@@ -21,11 +21,13 @@ import {
   LACTOSE_SHOWN,
   MRNA_BASES,
   MRNA_FIRST,
+  POL_AWAY,
   REGIONS,
   axisY,
   axisZ,
   enzymeAt,
   lactoseAt,
+  middle,
   momentAt,
   mrnaLength,
   mrnaPoint,
@@ -116,7 +118,14 @@ export function buildOperonScene(
   /** Damaged pairs stand askew: a changed sequence, not a cut strand (illustration). */
   const askew = (i: number) =>
     pl.broken.includes(regionOfPair(i)) ? (i % 2 === 0 ? 0.55 : -0.35) : 0;
+  let drawnX = NaN;
+  let drawnBubble = NaN;
   const drawDna = () => {
+    // The DNA changes only where the polymerase opens it.
+    const { x, bubble } = mo.pol;
+    if (bubble === drawnBubble && (bubble === 0 || x === drawnX)) return;
+    drawnX = x;
+    drawnBubble = bubble;
     for (let i = 0; i < BASE_PAIRS; i++) {
       const open = opening(i, mo.pol.x, mo.pol.bubble);
       strandPoint(i, 0, open, p);
@@ -282,24 +291,25 @@ export function buildOperonScene(
   const euler = new THREE.Euler();
   const one = new THREE.Vector3(1, 1, 1);
   const end = storySeconds(steps);
+  const onP = middle('P');
 
   const setTime = (time: number) => {
     const t = Math.min(end, Math.max(0, time));
     momentAt(steps, o.result, t, mo);
     drawDna();
     if (rep) {
-      const { x, y, z, open } = mo.rep;
+      const { x, y, z, open, openLeft } = mo.rep;
       rep.position.set(x, y, z);
       halves[0]?.rotation.set(0, 0, 0.42 * open);
-      halves[1]?.rotation.set(0, 0, -0.42 * open);
+      halves[1]?.rotation.set(0, 0, -0.42 * openLeft);
       repLabel?.position.set(x, y + 3.95, z);
       if (allo) {
         lactoseAt(LACTOSE_SHOWN - 1, t, p);
         const u = mo.docked;
         allo.position.set(
           p[0] + (x + POCKET[0] - p[0]) * u,
-          p[1] + (y + POCKET[1] - p[1]) * u + 1.2 * Math.sin(Math.PI * u),
-          p[2] + (z + POCKET[2] - p[2]) * u + 0.6 * Math.sin(Math.PI * u),
+          p[1] + (y + POCKET[1] - p[1]) * u + 0.5 * Math.sin(Math.PI * u),
+          p[2] + (z + POCKET[2] - p[2]) * u + 1.5 * Math.sin(Math.PI * u),
         );
         allo.rotation.set(0.3 * (1 - u), 2.4 * (1 - u), 0.2);
         alloLabel?.position.set(allo.position.x + 1.5, allo.position.y + 0.15, allo.position.z);
@@ -315,8 +325,14 @@ export function buildOperonScene(
       free.instanceMatrix.needsUpdate = true;
     }
     pol.position.set(mo.pol.x, mo.pol.y, mo.pol.z);
-    const right = mo.transcribedTo !== null ? 1.5 : -0.9;
-    polLabel.position.set(mo.pol.x + right, mo.pol.y + 2.15, mo.pol.z);
+    // Its name: above it while it floats, on the side away from O on P, above it along the genes.
+    const onto = Math.min(1, (mo.pol.x - POL_AWAY[0]) / (onP - POL_AWAY[0]));
+    const gone = Math.min(1, Math.max(0, (mo.pol.x - onP) / 3));
+    polLabel.position.set(
+      mo.pol.x - 2.6 * onto + 3.1 * gone,
+      mo.pol.y + 2.1 - 0.55 * onto + 0.6 * gone,
+      mo.pol.z,
+    );
     drawMrna();
     for (const [id, mat] of sleeves) {
       // A gene's sleeve lights up as far as it has been transcribed.

@@ -16,8 +16,8 @@ import { storyOf } from './layout';
 import { buildOperonScene, type OperonTexts } from './scene';
 
 const CAPTION = L(
-  'Màu của cặp base chỉ vùng gene, không phải loại base. Minh họa, không theo tỉ lệ: hình dạng, đường đi của phân tử và độ dài các vùng; bước dịch mã không vẽ.',
-  'The colour of a base pair shows its region, not the kind of base. Illustration, not to scale: the molecules’ shapes and paths and the regions’ lengths; translation is not drawn.',
+  'Màu của cặp base chỉ vùng gene, không phải loại base. Minh họa, không theo tỉ lệ: hình dạng, số lượng, đường đi của phân tử và độ dài các vùng; bước dịch mã không vẽ.',
+  'The colour of a base pair shows its region, not the kind of base. Illustration, not to scale: the molecules’ shapes, numbers and paths and the regions’ lengths; translation is not drawn.',
 );
 
 export function Operon3DView({ top, label }: { top: ReactNode; label: string }) {

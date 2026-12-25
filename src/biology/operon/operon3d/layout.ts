@@ -108,8 +108,8 @@ export const LACTOSE_SHOWN = 6;
 
 /** Where a free repressor floats, above the regulator gene and the promoter. */
 const FREE: Vec3 = [middle('P') - 0.6, 2.75, 0.4];
-/** Where the polymerase ends its run: the end of lacA, the mRNA's 3′ end still in it. */
-const RUN_END = region('lacA').to - 1.1;
+/** Where the polymerase ends its run: the end of lacA. */
+const RUN_END = region('lacA').to;
 
 export function placement(input: OperonInput, r: OperonResult): OperonPlacement {
   const o = middle('O');
@@ -165,7 +165,7 @@ const STEP: Record<StepId, StoryStep> = {
     ),
   },
   release: {
-    seconds: 3,
+    seconds: 3.8,
     text: L(
       'Protein ức chế thay đổi hình dạng, không bám được vào vùng O nữa và rời ra.',
       'The repressor changes shape, can no longer hold O and comes off.',
@@ -201,20 +201,28 @@ const STEP: Record<StepId, StoryStep> = {
   },
 };
 
-const ORDER: Record<OperonResult['reason'], readonly StepId[]> = {
-  repressed: ['bind', 'blocked'],
-  lactose: ['induce', 'release', 'run', 'enzymes'],
-  lacIBroken: ['empty', 'run', 'enzymes'],
-  operatorBroken: ['slip', 'run', 'enzymes'],
+const steps = (...ids: StepId[]): OperonStep[] => ids.map((id) => ({ id, ...STEP[id] }));
+const STORIES: Record<OperonResult['reason'], readonly OperonStep[]> = {
+  repressed: steps('bind', 'blocked'),
+  lactose: steps('induce', 'release', 'run', 'enzymes'),
+  lacIBroken: steps('empty', 'run', 'enzymes'),
+  operatorBroken: steps('slip', 'run', 'enzymes'),
 };
 
 /** The steps that lead to the model's result, in order. */
-export const storyOf = (r: OperonResult): OperonStep[] =>
-  ORDER[r.reason].map((id) => ({ id, ...STEP[id] }));
+export const storyOf = (r: OperonResult): readonly OperonStep[] => STORIES[r.reason];
 
 /** What stands where at one moment of the story (written in place, nothing allocated). */
 export interface OperonMoment {
-  rep: { x: number; y: number; z: number; /** 0 closed on the DNA … 1 spread. */ open: number };
+  rep: {
+    x: number;
+    y: number;
+    z: number;
+    /** 0 closed on the DNA … 1 spread. */
+    open: number;
+    /** The same for the arm next to P: it spreads only above the polymerase, never through it. */
+    openLeft: number;
+  };
   /** Allolactose: 0 still free … 1 in the repressor's pocket. */
   docked: number;
   /** Allolactose is on the repressor, or on its way to it. */
@@ -227,7 +235,7 @@ export interface OperonMoment {
 }
 
 export const newMoment = (): OperonMoment => ({
-  rep: { x: 0, y: 0, z: 0, open: 0 },
+  rep: { x: 0, y: 0, z: 0, open: 0, openLeft: 0 },
   docked: 0,
   allolactose: false,
   pol: { x: 0, y: 0, z: 0, bubble: 0 },
@@ -237,7 +245,7 @@ export const newMoment = (): OperonMoment => ({
 
 /** A free repressor's arms rest half open; allolactose spreads them. */
 const RELAXED = 0.35;
-const POL_AWAY: Vec3 = [1.4, 4.1, 0];
+export const POL_AWAY: Vec3 = [1.4, 4.1, 0];
 
 /** Share of the way through step `id` at time t (0 before it, 1 after it or when it never comes). */
 function through(steps: readonly OperonStep[], id: StepId, t: number): number {
@@ -272,12 +280,16 @@ export function momentAt(
   } else {
     const u = through(steps, 'slip', t);
     on =
-      (r.allolactoseOnRepressor ? 0.45 : 0.86) * smooth(u / 0.42) * (1 - smooth((u - 0.58) / 0.42));
+      (r.allolactoseOnRepressor ? 0.68 : 0.86) * smooth(u / 0.42) * (1 - smooth((u - 0.58) / 0.42));
     rep.open = r.allolactoseOnRepressor ? 1 : RELAXED * (1 + 0.5 * Math.sin(u * Math.PI));
   }
-  rep.x = lerp(FREE[0], o, smooth(on * 1.15));
-  rep.y = lerp(FREE[1], axisY(o), on);
-  rep.z = lerp(FREE[2], axisZ(o), on);
+  // Over O at the free height first, then straight down on it (and back the same way).
+  const side = smooth(on / 0.45);
+  const down = smooth((on - 0.4) / 0.6);
+  rep.x = lerp(FREE[0], o, side);
+  rep.y = lerp(FREE[1], axisY(o), down);
+  rep.z = lerp(FREE[2], axisZ(o), down);
+  rep.openLeft = rep.open * (1 - smooth(down / 0.45));
   out.allolactose = r.allolactoseOnRepressor;
   out.docked = r.allolactoseOnRepressor ? smooth(through(steps, 'induce', t) / 0.8) : 0;
 
@@ -348,6 +360,7 @@ const SPOTS: readonly [Vec3, ...Vec3[]] = [
   [1.9, 3.9, -0.6],
   [2.5, 5.7, 0.2],
   [0.1, 5.1, 0.4],
-  [9.2, 5.6, -0.2],
-  [8.4, 3.6, 0.9],
+  // Behind the repressor's way up from O.
+  [10.9, 4.8, -2.8],
+  [11.6, 3.3, 0.9],
 ];

@@ -12,11 +12,12 @@ import { useStory } from '@/biology/view3d/primitives/story';
 import { L } from '../../common';
 import { useChromosome } from '../store';
 import { planOf, storyOf } from './change';
+import { VIEW_DIR } from './layout';
 import { buildChromosomeScene, type ChromosomeTexts } from './scene';
 
 const CAPTION = L(
-  'Chữ cái và thứ tự gene như Hình 12.1; đường mảnh nối mỗi gene với vị trí của nó sau đột biến. Minh họa: hình dạng NST, chỗ thắt (tâm động) và cách các đoạn di chuyển.',
-  'Letters and gene order as in Figure 12.1; a thin line joins each gene to its place after the mutation. Illustration: the chromosomes’ shape, the waist (centromere) and how the pieces move.',
+  'Chữ cái và thứ tự gene như Hình 12.1; đường mảnh nối mỗi gene với vị trí của nó sau đột biến. Minh họa: hình dạng NST (chỉ vẽ một chromatid), chỗ thắt (tâm động) và cách các đoạn di chuyển.',
+  'Letters and gene order as in Figure 12.1; a thin line joins each gene to its place after the mutation. Illustration: the chromosomes’ shape (one chromatid drawn), the waist (centromere) and how the pieces move.',
 );
 
 export function Chromosome3DView({ top, label }: { top: ReactNode; label: string }) {
@@ -31,7 +32,7 @@ export function Chromosome3DView({ top, label }: { top: ReactNode; label: string
     lost: Lz(L('đoạn bị mất', 'lost piece')),
     copy: Lz(L('đoạn lặp thêm', 'repeated piece')),
     turned: Lz(L('đoạn bị đảo', 'inverted piece')),
-    moved: Lz(L('đoạn từ NST kia', 'piece of the other chromosome')),
+    moved: Lz(L('đoạn từ NST kia', 'from the other one')),
   };
   return (
     <Bio3DView
@@ -41,7 +42,7 @@ export function Chromosome3DView({ top, label }: { top: ReactNode; label: string
         buildKey: JSON.stringify([structure, texts]),
         label,
         time: story.t,
-        viewDir: [-0.28, 0.24, 1],
+        viewDir: VIEW_DIR,
       }}
       top={top}
       bottom={<StoryPlayer story={story} steps={steps} />}

@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { storySeconds } from '@/biology/view3d/primitives/story';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
@@ -121,6 +122,32 @@ describe('lac operon 3D', () => {
     for (let t = 0; t <= storySeconds(steps); t += 0.05) {
       momentAt(steps, r, t, m);
       if (m.rep.x < middle('O') - 1e-6) expect(m.docked).toBe(1);
+    }
+  });
+
+  it('the repressor’s arms never pass through the polymerase', () => {
+    const v = new THREE.Vector3();
+    for (const input of ALL.filter((i) => i.lacI === 'normal')) {
+      const { kit } = testKit();
+      const sc = buildOperonScene(kit, { input, result: operon(input), texts });
+      const rep = kit.scene.getObjectByName('operon-repressor');
+      const pol = kit.scene.getObjectByName('operon-polymerase');
+      const end = storySeconds(storyOf(operon(input)));
+      let deepest = Infinity;
+      for (let t = 0; t <= end; t += 0.1) {
+        sc.setTime?.(t);
+        kit.scene.updateMatrixWorld();
+        for (const half of rep?.children ?? []) {
+          const at = (half as THREE.Mesh).geometry.getAttribute('position');
+          for (let i = 0; i < at.count; i += 3) {
+            v.fromBufferAttribute(at, i).applyMatrix4(half.matrixWorld);
+            // In the polymerase's own frame it is a ball of radius 1 (± 12 % of lumps).
+            if (pol) deepest = Math.min(deepest, pol.worldToLocal(v).length());
+          }
+        }
+      }
+      expect(deepest, JSON.stringify(input)).toBeGreaterThan(0.95);
+      kit.dispose();
     }
   });
 
