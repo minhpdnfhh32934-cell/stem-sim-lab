@@ -54,9 +54,11 @@ export function Gas3DView({ top }: { top: ReactNode }) {
       return {
         cylinders: gas3d(s1, s2, now, mid),
         texts:
-          along < 1
-            ? lines(L('Đang đổi', 'Changing'), '', now)
-            : lines(L('Trạng thái 2', 'State 2'), '₂', now),
+          along <= 0
+            ? lines(L('Trạng thái 1', 'State 1'), '₁', now)
+            : along < 1
+              ? lines(L('Đang đổi', 'Changing'), '', now)
+              : lines(L('Trạng thái 2', 'State 2'), '₂', now),
       };
     });
   // The instruments read up to the largest values met on the way.

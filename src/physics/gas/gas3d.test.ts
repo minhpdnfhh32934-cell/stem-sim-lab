@@ -352,6 +352,32 @@ describe('the printed scale of an instrument', () => {
   });
 });
 
+it('the pipes of the gauge and of the thermometer reach the gas under any piston', () => {
+  const { kit } = testKit();
+  const small: GasState = { p: 2e6, V: 5e-6, T: 300 };
+  const large: GasState = { p: 1e5, V: 1e-4, T: 300 };
+  buildGasScene(kit, options(large, small, { cylinders: gas3d(large, small) }));
+  const rig = kit.scene.getObjectByName('gas-piston-1')?.parent;
+  const m = new THREE.Matrix4();
+  const [at, turn, size] = [new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3()];
+  let pipes = 0;
+  for (const mesh of rig?.children ?? []) {
+    if (!(mesh instanceof THREE.InstancedMesh)) continue;
+    if (!(mesh.geometry instanceof THREE.CylinderGeometry)) continue;
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, m);
+      m.decompose(at, turn, size);
+      // The bars lying across the bench.
+      if (Math.abs(new THREE.Vector3(0, 1, 0).applyQuaternion(turn).x) < 0.99) continue;
+      pipes += 1;
+      expect(at.y, 'in the floor the gas stands on').toBeLessThan(0.02);
+    }
+  }
+  // A pipe and its union, to the gauge and to the thermometer of each cylinder.
+  expect(pipes).toBe(8);
+  kit.dispose();
+});
+
 interface Span {
   left: number;
   right: number;

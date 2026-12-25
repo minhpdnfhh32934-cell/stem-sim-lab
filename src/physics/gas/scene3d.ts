@@ -187,16 +187,18 @@ export function buildGasScene(kit: SceneKit, o: GasSceneOptions): GasScene {
     spokes.rod(paint, 0.045, 0.26, [WHEEL, 0.16, 0]);
     spokes.done();
 
-    // The pressure gauge on its pipe from the gas space, and the pocket with the thermometer.
+    // The pressure gauge and the pocket with the thermometer, on pipes from the floor the gas
+    // stands on: they reach it however low the piston is.
     const gx = cx - side * GAUGE.x;
-    const pipe = (to: number, y: number, z: number) => {
-      const from = cx + Math.sign(to - cx) * RADIUS;
+    const y = -0.02;
+    const pipe = (to: number, z: number) => {
+      const from = cx + Math.sign(to - cx) * RADIUS * 1.2;
       still.rod(brass, 0.045, Math.abs(to - from), [(from + to) / 2, y, z], [0, 0, Math.PI / 2]);
       still.rod(brass, 0.085, 0.09, [from + Math.sign(to - cx) * 0.1, y, z], [0, 0, Math.PI / 2]);
     };
-    pipe(gx, 0.22, GAUGE.z - 0.1);
-    pipe(cx + side * 1.5, 0.2, -0.15);
-    still.rod(brass, 0.045, 0.25, [cx + side * 1.5, 0.2, -0.03], [Math.PI / 2, 0, 0]);
+    pipe(gx, GAUGE.z - 0.1);
+    pipe(cx + side * 1.5, -0.15);
+    still.rod(brass, 0.045, 0.25, [cx + side * 1.5, y, -0.03], [Math.PI / 2, 0, 0]);
     still.rod(brass, 0.12, 0.26, [cx + side * 1.5, 0.12, 0.1]);
     still.rod(brass, 0.055, GAUGE.y - GAUGE.r + 0.1, [gx, (GAUGE.y - GAUGE.r) / 2, GAUGE.z - 0.1]);
     still.rod(brass, 0.11, 0.12, [gx, 0.06, GAUGE.z - 0.1]);
