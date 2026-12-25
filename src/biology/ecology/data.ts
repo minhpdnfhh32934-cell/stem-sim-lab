@@ -1,5 +1,6 @@
 /** The ecology lessons' model data, shared by the 2D and 3D views and their chips. */
 import { useMemo } from 'react';
+import { lastResult } from '../lastResult';
 import {
   exponential,
   logistic,
@@ -30,11 +31,26 @@ export function useLogisticData() {
   }, [st.N0, st.r, st.K, st.tEnd]);
 }
 
+const lastLv = lastResult(
+  (
+    alpha: number,
+    beta: number,
+    delta: number,
+    gamma: number,
+    x0: number,
+    y0: number,
+    tEnd: number,
+  ) => {
+    const p = { alpha, beta, delta, gamma };
+    const traj = lotkaVolterra(p, x0, y0, tEnd, 800);
+    return { p, traj, drift: lvDrift(p, traj), eq: lvEquilibrium(p) };
+  },
+);
+
 export function useLvData() {
   const st = useLv();
-  return useMemo(() => {
-    const p = { alpha: st.alpha, beta: st.beta, delta: st.delta, gamma: st.gamma };
-    const traj = lotkaVolterra(p, st.x0, st.y0, st.tEnd, 800);
-    return { p, traj, drift: lvDrift(p, traj), eq: lvEquilibrium(p) };
-  }, [st.alpha, st.beta, st.delta, st.gamma, st.x0, st.y0, st.tEnd]);
+  return useMemo(
+    () => lastLv(st.alpha, st.beta, st.delta, st.gamma, st.x0, st.y0, st.tEnd),
+    [st.alpha, st.beta, st.delta, st.gamma, st.x0, st.y0, st.tEnd],
+  );
 }

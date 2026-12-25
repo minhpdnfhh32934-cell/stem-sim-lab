@@ -1,0 +1,244 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { Profiler, type ComponentType } from 'react';
+import type * as THREE from 'three';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useSettingsStore } from '@/app/settings/settingsStore';
+import type { BenchmarkResult } from '@/perf/benchmark';
+import { usePerfStore } from '@/perf/perfStore';
+import { withReducedMotion } from '@/ui/three/testing';
+import { Logistic3DView } from '../ecology/logistic3d/Logistic3DView';
+import { useLogistic3D } from '../ecology/logistic3d/store';
+import { Lv3DView } from '../ecology/lv3d/Lv3DView';
+import { useLv3D } from '../ecology/lv3d/store';
+import { Drift3DView } from '../genetics/drift3d/Drift3DView';
+import { HardyWeinberg3DView } from '../genetics/hw3d/HardyWeinberg3DView';
+import { useBio3DHealth } from './prefs';
+import { resetWebgl2Cache } from './support';
+
+vi.mock('@/ui/charts/uplot', () => ({
+  SERIES_VARS: ['--chart-1', '--chart-2', '--chart-3', '--chart-4'],
+  loadUPlot: () => new Promise(() => undefined),
+}));
+// jsdom has no WebGL.
+vi.mock('three', async (importOriginal) => {
+  const three = await importOriginal<typeof THREE>();
+  function WebGLRenderer() {
+    return {
+      domElement: document.createElement('canvas'),
+      localClippingEnabled: false,
+      setPixelRatio: () => undefined,
+      setSize: () => undefined,
+      render: () => undefined,
+      dispose: () => undefined,
+      info: {
+        memory: { geometries: 0, textures: 0 },
+        programs: [],
+        render: { calls: 0, triangles: 0 },
+      },
+    };
+  }
+  return { ...three, WebGLRenderer };
+});
+
+/** The page's frames, by hand. Beats of one `act` run before React can show anything (a slow page). */
+let queue = new Map<number, FrameRequestCallback>();
+let id = 0;
+let now = 0;
+function beat(ms = 1000 / 60) {
+  now += ms;
+  const due = [...queue.values()];
+  queue = new Map();
+  for (const cb of due) cb(now);
+}
+const beats = (n: number, ms?: number) => {
+  for (let i = 0; i < n; i++)
+    act(() => {
+      beat(ms);
+    });
+};
+
+const benchmark: BenchmarkResult = {
+  cpuScore: 1,
+  drawScore: 1,
+  webgl2: true,
+  cores: 4,
+  tier: 'medium',
+  measuredAt: '2026-12-25T00:00:00.000Z',
+  durationMs: 1,
+};
+
+beforeEach(() => {
+  queue = new Map();
+  now = performance.now();
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+    queue.set(++id, cb);
+    return id;
+  });
+  vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((k) => {
+    queue.delete(k);
+  });
+  useSettingsStore.setState({ uiMode: 'advanced', locale: 'vi' });
+  usePerfStore.setState({ preference: 'medium', benchmark, degraded: false, coarse: false });
+  useBio3DHealth.setState({ failed: false });
+  resetWebgl2Cache();
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+/** What the picture shows now (the scene itself). */
+const drawn = (key: 't' | 'generation'): number => {
+  const s = window.__simlabBio3d?.state() as Record<typeof key, number> | null | undefined;
+  if (!s) throw new Error('no scene');
+  return s[key];
+};
+/** The generation written beside the slider. */
+const written = () =>
+  Number(
+    /Thế hệ (\d+)\//.exec(document.querySelector('.bio3d__player output')?.textContent ?? '')?.[1],
+  );
+
+interface Lesson {
+  name: string;
+  View: ComponentType;
+  /** The picture's moment, and the one the texts and the chart under it show. */
+  picture: () => number;
+  page: () => number;
+}
+const LESSONS: Lesson[] = [
+  {
+    name: 'Hardy–Weinberg',
+    View: HardyWeinberg3DView,
+    picture: () => drawn('generation'),
+    page: written,
+  },
+  { name: 'genetic drift', View: Drift3DView, picture: () => drawn('generation'), page: written },
+  {
+    name: 'logistic growth',
+    View: Logistic3DView,
+    picture: () => drawn('t'),
+    page: () => useLogistic3D.getState().t,
+  },
+  {
+    name: 'predator and prey',
+    View: Lv3DView,
+    picture: () => drawn('t'),
+    page: () => useLv3D.getState().t,
+  },
+];
+
+const playButton = () => screen.queryByRole('button', { name: /^Phát( các thế hệ)?$/ });
+const press = (name: string | RegExp) => {
+  fireEvent.click(screen.getByRole('button', { name }));
+};
+/** Shows the lesson and lets it play (some open playing). */
+function open(View: ComponentType, onRender: () => void = () => undefined) {
+  render(
+    <Profiler id="lesson" onRender={onRender}>
+      <View />
+    </Profiler>,
+  );
+  beats(3);
+  const play = playButton();
+  if (play) fireEvent.click(play);
+}
+
+describe.each(LESSONS)('$name while it plays (#481)', ({ View, picture, page }) => {
+  it('moves the picture every beat and the page at most ten times a second', () => {
+    let commits = 0;
+    open(View, () => {
+      commits++;
+    });
+    beats(6);
+    commits = 0;
+    const start = now;
+    beats(60);
+    expect(now - start).toBeCloseTo(1000, 6);
+    expect(commits).toBeGreaterThan(0);
+    expect(commits).toBeLessThanOrEqual(10);
+  });
+
+  it('the picture and the page show the same moment as soon as it is paused', () => {
+    open(View);
+    for (let round = 0; round < 4; round++) {
+      // Paused on the very beat the picture moved on.
+      const before = picture();
+      for (let i = 0; i < 200 && picture() === before; i++) beats(1);
+      expect(picture()).toBeGreaterThan(before);
+      press('Tạm dừng');
+      const shown = page();
+      expect(shown).toBe(picture());
+      beats(3);
+      expect([page(), picture()]).toEqual([shown, shown]);
+      press(/^Phát( các thế hệ)?$/);
+    }
+  });
+
+  it('a scrub while it plays, and the start again, show exactly that moment', () => {
+    open(View);
+    beats(100);
+    const slider = screen.getByRole<HTMLInputElement>('slider');
+    fireEvent.change(slider, { target: { value: slider.min } });
+    beats(3);
+    expect(playButton()).not.toBeNull();
+    expect([page(), picture()]).toEqual([Number(slider.min), Number(slider.min)]);
+    press(/^Phát( các thế hệ)?$/);
+    beats(100);
+    expect(picture()).toBeGreaterThan(0);
+    press(/^Phát lại/);
+    beats(1);
+    press('Tạm dừng');
+    expect(page()).toBe(picture());
+    expect(picture()).toBeLessThan(1);
+  });
+
+  it('with reduced motion the picture still follows the time, and stands exact', () => {
+    const restore = withReducedMotion();
+    try {
+      open(View);
+      const before = picture();
+      beats(100);
+      expect(picture()).toBeGreaterThan(before);
+      press('Tạm dừng');
+      expect(page()).toBe(picture());
+    } finally {
+      restore();
+    }
+  });
+});
+
+it('genetic drift stops at its last generation, in the picture and on the page', () => {
+  open(Drift3DView);
+  beats(140, 100);
+  expect(playButton()).not.toBeNull();
+  expect([written(), drawn('generation')]).toEqual([150, 150]);
+});
+
+describe.each([
+  { name: 'logistic growth', View: Logistic3DView, store: useLogistic3D, seconds: 10 },
+  { name: 'predator and prey', View: Lv3DView, store: useLv3D, seconds: 45 },
+])('$name past the end of a span (#205 C5)', ({ View, store, seconds }) => {
+  it('goes on into the next one, never back, even when React answers late', () => {
+    open(View);
+    const slider = () => screen.getByRole<HTMLInputElement>('slider');
+    const end = Number(slider().max);
+    // Beats of 100 ms, three before each answer of React.
+    let last = 0;
+    for (let i = 0; i < (seconds * 10) / 3 + 12 && Number(slider().min) === 0; i++)
+      act(() => {
+        for (let k = 0; k < 3; k++) {
+          beat(100);
+          const t = drawn('t');
+          expect(t).toBeGreaterThanOrEqual(last);
+          last = t;
+        }
+      });
+    expect(Number(slider().min)).toBeCloseTo(end, 6);
+    beats(5, 100);
+    press('Tạm dừng');
+    expect(store.getState().t).toBe(drawn('t'));
+    expect(drawn('t')).toBeGreaterThan(end);
+  });
+});

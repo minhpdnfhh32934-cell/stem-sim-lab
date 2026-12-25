@@ -327,6 +327,7 @@ export function Logistic3DView() {
       ),
     ),
     time: moment.t,
+    clock: playback.playing ? () => t0 + playback.now() : undefined,
     running: (playback.playing && !prefersReducedMotion()) || lively,
     viewDir: LOGI_VIEW,
     aspect: 2.2,

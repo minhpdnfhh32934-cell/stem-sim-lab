@@ -1,15 +1,24 @@
 /**
  * Playback of a lesson's time in its 3D view: the model's whole time span plays in a few
  * seconds (the times shown are the model's own), can be paused and scrubbed. While it plays,
- * frame times feed the overload ladder.
+ * frame times feed the overload ladder. The picture reads the time every frame (`now`); React gets
+ * it ten times a second, and at once whenever it stands or a new span begins (#481).
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { prefersReducedMotion } from '@/ui/three/availability';
 import { useFrameLoop } from '@/ui/three/loop';
 
 export interface Playback {
-  /** Model time (same unit as the lesson), within the current span. */
+  /**
+   * Model time (same unit as the lesson), within the current span: exact when it stands, at most
+   * `SHOW_EVERY` old while it plays.
+   */
   t: number;
+  /**
+   * The exact time in this span, for a frame loop. Once the next span has begun and React has not
+   * shown it yet: this one's end.
+   */
+  now: () => number;
   /**
    * Endless playback (#205 C5): how many whole spans have played before the current one (always 0
    * otherwise). The lesson computes span `page` from the end of the one before.
@@ -24,6 +33,9 @@ export interface Playback {
   /** Shows the run's time T, paused: endless, in its span ⌊T / span⌋ (#205 C5). */
   seek: (T: number) => void;
 }
+
+/** Real seconds between the times React shows while the lesson plays. */
+const SHOW_EVERY = 0.1;
 
 /** The view still says "Đang tải mô phỏng…": `ThreeHost` marks its element until a picture is drawn. */
 const noPictureYet = () => document.querySelector('.bio3d__gl[data-waiting]') !== null;
@@ -58,6 +70,13 @@ export function usePlayback(
     setPage(0);
   }
   const tRef = useRef(t);
+  // The span `tRef` lies in: `page` as soon as React has shown it.
+  const pageRef = useRef(page);
+  useLayoutEffect(() => {
+    pageRef.current = page;
+  }, [page, runKey]);
+  /** Real time played since `t` was last due. */
+  const unshown = useRef(0);
   // A new time span (another model) keeps the moment's share of it.
   const spanRef = useRef(span);
   useEffect(() => {
@@ -72,9 +91,14 @@ export function usePlayback(
   useFrameLoop(playing, (dt) => {
     if (noPictureYet()) return true;
     const next = tRef.current + (dt * spanRef.current) / seconds;
+    unshown.current += dt;
+    // (A frame a hair early is on time.)
+    const due = unshown.current > SHOW_EVERY - 1e-6;
+    if (due) unshown.current -= SHOW_EVERY;
     if (next >= spanRef.current && endless) {
       // The next span starts where this one ended (its first sample is this one's last).
       tRef.current = Math.min(spanRef.current, next - spanRef.current);
+      pageRef.current += 1;
       setTState(tRef.current);
       setPage((k) => k + 1);
       return true;
@@ -86,12 +110,13 @@ export function usePlayback(
       return false;
     }
     tRef.current = next;
-    setTState(next);
+    if (due) setTState(next);
     return true;
   });
 
   return {
     t,
+    now: () => (pageRef.current === page ? tRef.current : spanRef.current),
     page,
     playing,
     setT: (v) => {
@@ -102,20 +127,26 @@ export function usePlayback(
     toggle: () => {
       if (!playing && tRef.current >= spanRef.current) {
         // At the end: endless goes on to the next span, otherwise the span plays again.
-        if (endless) setPage((k) => k + 1);
+        if (endless) {
+          pageRef.current += 1;
+          setPage((k) => k + 1);
+        }
         tRef.current = 0;
-        setTState(0);
       }
+      // Paused: the page shows the very moment the picture stands at.
+      setTState(tRef.current);
       setPlaying(!playing);
     },
     replay: () => {
       tRef.current = 0;
+      pageRef.current = 0;
       setTState(0);
       setPage(0);
       setPlaying(!prefersReducedMotion());
     },
     reset: () => {
       tRef.current = 0;
+      pageRef.current = 0;
       setTState(0);
       setPage(0);
       setPlaying(false);
@@ -124,6 +155,7 @@ export function usePlayback(
       const span = spanRef.current;
       const k = endless && Number.isFinite(T) ? Math.max(0, Math.floor(T / span)) : 0;
       tRef.current = Math.min(span, Math.max(0, T - k * span));
+      pageRef.current = k;
       setTState(tRef.current);
       setPage(k);
       setPlaying(false);

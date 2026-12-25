@@ -271,7 +271,8 @@ export function Lv3DView() {
     () => lvModel3d({ p, traj: run.traj, tEnd: st.tEnd, drift: run.drift, seen: run.seen }, cap),
     [p, run, st.tEnd, cap],
   );
-  const moment = momentAt(model, (run.traj.t[0] ?? 0) + playback.t);
+  const t0 = run.traj.t[0] ?? 0;
+  const moment = momentAt(model, t0 + playback.t);
   const selected = useLv3D((s) => s.selected);
   const camera = useLv3D((s) => s.camera);
   // "Hiện tên": on unless the learner turned it off.
@@ -329,7 +330,8 @@ export function Lv3DView() {
         `Prey and predators: ${readout(moment, fmt)}; ${String(moment.shown.prey)} prey figures, ${String(moment.shown.predators)} predator figures (${scale}); equilibrium (x*, y*) = (${fmt(model.eq.x, 4)}; ${fmt(model.eq.y, 4)}).`,
       ),
     ),
-    time: (run.traj.t[0] ?? 0) + playback.t,
+    time: t0 + playback.t,
+    clock: playback.playing ? () => t0 + playback.now() : undefined,
     running: (playback.playing && !prefersReducedMotion()) || lively,
     viewDir: LV_VIEW,
     aspect: 2.2,
