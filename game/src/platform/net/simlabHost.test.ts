@@ -62,11 +62,20 @@ describe('the game inside SimLab: room server and chat checks (#339)', () => {
   });
 
   it("motion follows SimLab's setting; without an answer, the system's", async () => {
-    const asked = async (stillMotion?: () => boolean) => {
+    const inside = async (window: object, embedded = true) => {
       vi.resetModules();
-      vi.stubEnv('VITE_SIMLAB_EMBED', '1');
-      vi.stubGlobal('window', { parent: { simlabGame: { back: vi.fn(), stillMotion } } });
+      vi.stubEnv('VITE_SIMLAB_EMBED', embedded ? '1' : '');
+      vi.stubGlobal('window', window);
       return (await import('../render/assemblyHandTimeline')).prefersReducedMotion();
+    };
+    const parentOf = (stillMotion?: () => boolean) => ({
+      parent: { simlabGame: { back: vi.fn(), stillMotion } },
+    });
+    const asked = (stillMotion?: () => boolean) => inside(parentOf(stillMotion));
+    const foreign = {
+      get parent(): never {
+        throw new Error('another origin');
+      },
     };
     const broken = () => {
       throw new Error('gone');
@@ -77,6 +86,10 @@ describe('the game inside SimLab: room server and chat checks (#339)', () => {
       expect(await asked(() => false)).toBe(false);
       expect(await asked()).toBe(system);
       expect(await asked(broken)).toBe(system);
+      for (const alone of [{}, { parent: null }, { parent: {} }, foreign]) {
+        expect(await inside(alone)).toBe(system);
+      }
+      expect(await inside(parentOf(() => !system), false)).toBe(system); // the game on its own
     }
   });
 
