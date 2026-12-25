@@ -4377,7 +4377,7 @@ export class WorldRenderer implements GameSystem {
       this.experiment.addRig(entity, group);
     }
     this.containers.mount(entity, group, mesh); // after the rig: a bench readout is found by name
-    this.reveals.add(entity, group, material, this.residentRoom(entity.roomId)?.dark === true);
+    this.reveals.add(entity, group, material);
     this.finishes.adopt(group);
     this.adoptHigh(group);
     // What never moves keeps its matrices until something changes them (stillMatrices.ts: a move

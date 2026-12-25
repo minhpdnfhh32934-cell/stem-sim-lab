@@ -9,17 +9,16 @@ const HYSTERESIS_M = 0.4;
 const TILT = (25 * Math.PI) / 180;
 /** How far (m) an overhead panel slides down as it fades in. */
 const SLIDE_M = 0.12;
-/** The glass of a panel's body and a screen's: their opacity when shown. */
-const PANEL_GLASS = 0.08;
+/** A panel's body (so dark that no wall seam runs through its text) and a screen's glass: their opacity when shown. */
+const PANEL_GLASS = 0.82;
 const SCREEN_GLASS = 0.12;
 const SCREEN_OPACITY = 0.88;
 const HOUSING = '#1c232b';
-/** The glass of a panel's body: pale blue, or in a dark room smoked as a screen's. */
-const PANEL_TINT = '#8fd3ff';
+/** An overhead panel's body: navy, matte (a glossy one's glint of the lamp bloomed in the darkroom). */
+const PANEL_TINT = '#14202c';
+const PANEL_ROUGHNESS = 1;
 const SCREEN_TINT = '#0b1a26';
-/** Its roughness: glossy, or in a dark room matte (its glint of the lamp bloomed there). */
-const PANEL_GLOSS = 0.08;
-const SMOKED_GLOSS = 1;
+const SCREEN_ROUGHNESS = 0.08;
 
 /** Whether a display wants to be shown at `distance`: in, out, or as it was in between. */
 export function revealWanted(distance: number, radius: number, shown: boolean): boolean {
@@ -74,17 +73,9 @@ export class Reveals {
   /**
    * Makes `group` (an entity's view, fully built: body, label, screen) a reveal: its parts on a
    * lift (scaled up from its bottom edge, or tilted and faded), their materials see-through.
-   * `body` is the entity's own material; a label's is shared, so it is cloned here. In a `dark`
-   * room (rooms.json `dark`) an overhead panel's glass is smoked and matte: its pale blue, lit by
-   * the lamp above it, glowed against the black ceiling as a hazy cone, and its glossy face caught
-   * the lamp as a bloomed hot spot (the optics darkroom, 2026-12-12).
+   * `body` is the entity's own material; a label's is shared, so it is cloned here.
    */
-  add(
-    entity: WorldEntity,
-    group: THREE.Group,
-    body: THREE.MeshStandardMaterial,
-    dark = false,
-  ): void {
+  add(entity: WorldEntity, group: THREE.Group, body: THREE.MeshStandardMaterial): void {
     const reveal = entity.item.visual.reveal;
     if (!reveal || this.entries.has(entity.id)) return;
     const [w, h, d] = entity.item.visual.size;
@@ -100,8 +91,8 @@ export class Reveals {
       if (material === body) {
         body.transparent = true;
         body.depthWrite = false;
-        body.color.set(reveal.kind === 'rise' || dark ? SCREEN_TINT : PANEL_TINT);
-        body.roughness = dark && reveal.kind === 'overhead' ? SMOKED_GLOSS : PANEL_GLOSS;
+        body.color.set(reveal.kind === 'rise' ? SCREEN_TINT : PANEL_TINT);
+        body.roughness = reveal.kind === 'rise' ? SCREEN_ROUGHNESS : PANEL_ROUGHNESS;
         body.metalness = 0;
         fades.push({
           material: body,
@@ -131,6 +122,9 @@ export class Reveals {
       group.add(housing);
     } else {
       lift.rotation.x = TILT;
+      // Turned about its middle, its lower half went into the wall behind it (the last steps
+      // unread): brought forward so its bottom edge stays where the upright panel's was.
+      lift.position.z = (Math.sin(TILT) * h) / 2;
     }
     const [x, , z] = entity.pose.position;
     const entry: Reveal = {
