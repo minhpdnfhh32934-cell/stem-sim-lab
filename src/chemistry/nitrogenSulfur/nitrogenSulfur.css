@@ -20,7 +20,6 @@
   position: absolute;
   top: 8px;
   transform: translateX(-50%);
-  font-family: var(--font-mono, ui-monospace, monospace);
   color: var(--text-muted);
 }
 .ns-axis__tick::before {
@@ -49,7 +48,6 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md, 8px);
   background: var(--bg-panel);
-  font-family: var(--font-mono, ui-monospace, monospace);
   white-space: nowrap;
 }
 .ns-chip--reducing {
@@ -77,9 +75,19 @@
   display: grid;
   gap: var(--space-2);
 }
-.ns-panel__add label {
+/* Over .chem-form label, whichever stylesheet loads last: the field as wide as the button. */
+.chem-form .ns-panel__add label {
   display: grid;
+  justify-content: stretch;
   gap: var(--space-1);
+}
+.ns-panel__add .input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--target);
+}
+.ns-nowrap {
+  white-space: nowrap;
 }
 .ns-panel__own {
   display: flex;

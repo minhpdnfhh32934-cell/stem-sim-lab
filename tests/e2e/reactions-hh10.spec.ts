@@ -81,7 +81,9 @@ test('Bài 21–22: halogen trends, H–X bond energies and the AgCl test', asyn
   await expect(page.getByText('569 kJ/mol')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText('Kết tủa trắng AgCl (dùng nhận biết ion Cl⁻).')).toBeVisible();
   await expect(
-    page.getByText('Phản ứng của AgNO₃ với NaBr chưa có trong cơ sở dữ liệu đã kiểm chứng.'),
+    page.getByText(
+      'Phản ứng của AgNO₃ với NaF, NaBr, NaI chưa có trong cơ sở dữ liệu đã kiểm chứng.',
+    ),
   ).toBeVisible();
   await noOverflow(page);
   expect(errors).toEqual([]);

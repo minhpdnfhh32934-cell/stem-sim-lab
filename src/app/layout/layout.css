@@ -324,6 +324,7 @@ body[data-resizing] .splitter {
   justify-content: flex-start;
   height: auto;
   min-height: var(--target);
+  padding-block: var(--space-2);
   text-align: left;
   white-space: normal;
 }
@@ -571,6 +572,14 @@ body[data-resizing] .splitter {
   background: var(--bg-stage);
   pointer-events: none;
 }
+/* A part that broke (`Boundary`): the message takes its place. */
+.part-failed {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: var(--space-4);
+  text-align: center;
+}
 .stage__empty {
   position: absolute;
   inset: 0;
@@ -630,6 +639,14 @@ body[data-resizing] .splitter {
   margin: 0 var(--space-2);
   font-size: var(--text-sm);
   color: var(--text-muted);
+}
+/* A module says where it is in its own words: one width for all of them, so the scrubber stands still. */
+.stage--module ~ .timeline .timeline__time {
+  flex: 0 1 13rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .timeline__scrubber {
   flex: 1;
@@ -881,8 +898,13 @@ body[data-resizing] .splitter {
     overflow-x: auto;
     scrollbar-width: none;
   }
-  /* The time readout repeats the stage HUD's: it goes from sight (screen readers keep it). */
-  .shell[data-compact] .timeline__time {
+  /* The time readout repeats the stage HUD's: it goes from sight (screen readers keep it). A module
+     has no such HUD and keeps it. */
+  .shell[data-compact] .stage--module ~ .timeline .timeline__time {
+    flex-basis: 9rem;
+    font-size: var(--text-xs);
+  }
+  .shell[data-compact] .stage:not(.stage--module) ~ .timeline .timeline__time {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1154,6 +1176,17 @@ body[data-resizing] .splitter {
   margin-top: -2rem;
   pointer-events: none;
   background: linear-gradient(to bottom, transparent, var(--bg-panel));
+}
+.stage--module[data-more-below]::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  height: 2.5rem;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--bg-stage));
 }
 /* The stage's tool column is a centred flex column: the fade keeps its width and height. Only on
    a compact window, where the column scrolls on every lesson; wide windows stay as they were. */

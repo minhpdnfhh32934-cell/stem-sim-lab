@@ -78,6 +78,8 @@ const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
  * like `texNum` ("8,01·10⁻¹⁶ N"), never as a run of zeros.
  */
 export function fmtQty(locale: Locale, valueSI: number, unit: string, sig = 4): string {
+  // No value there (the field on a charge itself): a dash, never "NaN".
+  if (Number.isNaN(valueSI)) return '—';
   const v = Number(fromSI(valueSI, unit).toPrecision(sig));
   const num = (x: number) =>
     formatNumber(locale, Number(x.toPrecision(sig)), { maximumSignificantDigits: sig });
@@ -85,7 +87,8 @@ export function fmtQty(locale: Locale, valueSI: number, unit: string, sig = 4): 
   const pow = String(exp)
     .replace('-', '⁻')
     .replace(/\d/g, (d) => SUP.charAt(Number(d)));
-  const s = exp <= -4 ? `${num(v / 10 ** exp)}·10${pow}` : num(v);
+  // A count of electrons is 3,121·10¹⁹, not twenty digits.
+  const s = exp <= -4 || exp >= 9 ? `${num(v / 10 ** exp)}·10${pow}` : num(v);
   const u = unitLabel(unit, locale);
   return u ? (unit === 'deg' ? `${s}°` : `${s} ${u}`) : s;
 }
@@ -94,8 +97,9 @@ export function fmtQty(locale: Locale, valueSI: number, unit: string, sig = 4): 
 export function fmtAnswer(
   locale: Locale,
   a: { value: number; unit: string; decimals?: number },
+  sig = 4,
 ): string {
-  if (a.decimals === undefined) return fmtQty(locale, a.value, a.unit, 4);
+  if (a.decimals === undefined) return fmtQty(locale, a.value, a.unit, sig);
   const shown = { minimumFractionDigits: a.decimals, maximumFractionDigits: a.decimals };
   return `${formatNumber(locale, fromSI(a.value, a.unit), shown)} ${unitLabel(a.unit, locale)}`;
 }

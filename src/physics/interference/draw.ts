@@ -3,7 +3,7 @@ import type { QualityTier } from '@/perf/tiers';
 import { parseHex, type Rgb } from '@/ui/three/color';
 import { fmtQty } from '../common/tex';
 import type { Camera } from '../render/camera';
-import { circle, line, text } from '../render/draw';
+import { circle, fontPx, line, text } from '../render/draw';
 import type { DrawContext, Params, WorldBounds } from '../types';
 import { IF, MODE, interferenceInput, sourcesOf, type InterferenceInput } from './engine';
 import { beatFrequency } from './model';
@@ -174,7 +174,16 @@ export function draw({ ctx, cam, state, p, opts }: DrawContext): void {
         ? 'Bước sóng dưới 4 điểm ảnh trên màn hình: phóng to khung nhìn để thấy mặt nước (các số không đổi)'
         : 'The wavelength is under 4 pixels on screen: zoom the view in to see the water (the numbers do not change)',
     );
+  // On a plate: the stripes run under the whole stage, so bare text cannot be read.
+  const rowH = 18;
+  ctx.save();
+  ctx.font = `${fontPx(12)} system-ui, "Segoe UI", sans-serif`;
+  const wide = Math.max(...rows.map((r) => ctx.measureText(r).width));
+  ctx.globalAlpha = 0.88;
+  ctx.fillStyle = c.stage;
+  ctx.fillRect(54, 0, wide + 12, rowH * rows.length + 5);
+  ctx.restore();
   rows.forEach((r, i) => {
-    text(ctx, cam, b.xMin, b.yMax, r, c.muted, 'left', { x: 60, y: 18 * (i + 1) });
+    text(ctx, cam, b.xMin, b.yMax, r, c.text, 'left', { x: 60, y: rowH * (i + 1) });
   });
 }

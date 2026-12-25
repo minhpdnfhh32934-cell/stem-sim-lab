@@ -10,6 +10,11 @@ export function choiceLabel(t: TFunction, locale: Locale, c: PoeChoice): string 
   if (Math.abs(c.ratio - 1) < 1e-9) return t('learn.ratio.same');
   if (Math.abs(c.ratio - 0.5) < 1e-9) return t('learn.ratio.half');
   if (Math.abs(c.ratio - Math.SQRT2) < 1e-9) return t('learn.ratio.sqrt2');
+  // "Tăng 0,25 lần" would say the opposite.
+  if (c.ratio < 1)
+    return t('learn.ratio.divided', {
+      n: formatNumber(locale, 1 / c.ratio, { maximumFractionDigits: 2 }),
+    });
   return t('learn.ratio.times', { n: formatNumber(locale, c.ratio, { maximumFractionDigits: 2 }) });
 }
 

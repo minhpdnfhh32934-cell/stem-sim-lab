@@ -14,18 +14,18 @@ export function RadialBottom() {
     const rMax = radiusContaining(n, l, 0.999);
     const N = 400;
     const xs = Array.from({ length: N + 1 }, (_, i) => (i * rMax) / N);
-    return {
-      x: xs,
-      series: [{ label: `P(r), n = ${n}, l = ${l}`, y: xs.map((r) => radialProbability(n, l, r)) }],
-    };
+    const at = (r: number) => radialProbability(n, l, r);
+    return { x: xs, series: [{ label: `P(r), n = ${n}, l = ${l}`, y: xs.map(at), at }] };
   }, [n, l]);
   return (
-    <XYChart
-      x={x}
-      series={series}
-      xLabel={Lz(L('r (đơn vị a₀)', 'r (units of a₀)'))}
-      yLabel="P(r) (1/a₀)"
-      marker={meanRadius(n, l)}
-    />
+    <div className="gas-bottom gas-bottom--single">
+      <XYChart
+        x={x}
+        series={series}
+        xLabel={Lz(L('r (đơn vị a₀)', 'r (units of a₀)'))}
+        yLabel="P(r) (1/a₀)"
+        marker={meanRadius(n, l)}
+      />
+    </div>
   );
 }

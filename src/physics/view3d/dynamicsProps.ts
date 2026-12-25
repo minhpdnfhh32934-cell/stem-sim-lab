@@ -32,6 +32,50 @@ export function surface(kit: SceneKit, name: DynamicsSurface): THREE.MeshStandar
   });
 }
 
+export function addBasketballSeams(
+  kit: SceneKit,
+  parent: THREE.Object3D,
+  positions: readonly (readonly [number, number, number])[],
+  radius: number,
+  name: string,
+  rotations?: readonly THREE.Quaternion[],
+): THREE.InstancedMesh {
+  const ringRadius = 0.12;
+  const turns = [
+    new THREE.Quaternion(),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0)),
+  ];
+  const seams = kit.instanced(
+    kit.geometry(new THREE.TorusGeometry(ringRadius, 0.0025, 6, 32)),
+    surface(kit, 'ink'),
+    positions.length * turns.length,
+    parent,
+  );
+  seams.name = name;
+  seams.castShadow = seams.receiveShadow = true;
+  const position = new THREE.Vector3();
+  const scale = new THREE.Vector3(radius / ringRadius, radius / ringRadius, radius / ringRadius);
+  const rotation = new THREE.Quaternion();
+  const matrix = new THREE.Matrix4();
+  for (let i = 0; i < positions.length; i++) {
+    const center = positions[i];
+    if (!center) continue;
+    position.set(...center);
+    const ballRotation = rotations?.[i];
+    for (let j = 0; j < turns.length; j++) {
+      const turn = turns[j];
+      if (!turn) continue;
+      if (ballRotation) rotation.multiplyQuaternions(ballRotation, turn);
+      else rotation.copy(turn);
+      matrix.compose(position, rotation, scale);
+      seams.setMatrixAt(i * turns.length + j, matrix);
+    }
+  }
+  seams.instanceMatrix.needsUpdate = true;
+  return seams;
+}
+
 export const CARTON_LAYOUT = [
   { id: 'base-a', length: 0.42, width: 0.3, height: 0.4, x: -0.22, y: 0.2, z: 0, angle: 0.04 },
   { id: 'base-b', length: 0.36, width: 0.26, height: 0.4, x: 0.19, y: 0.2, z: 0, angle: -0.05 },
@@ -167,7 +211,7 @@ function addWheels(
   return { groups, set };
 }
 
-function plywood(kit: SceneKit, place: Place | null): THREE.MeshStandardMaterial {
+export function plywood(kit: SceneKit, place: Place | null): THREE.MeshStandardMaterial {
   const texture = place?.things.wood ?? null;
   return kit.own(
     new THREE.MeshStandardMaterial({
@@ -203,44 +247,25 @@ function ballBasket(kit: SceneKit, parts: Parts, cart: THREE.Object3D): void {
   }
 
   const ball = surface(kit, 'ball');
-  const seam = surface(kit, 'ink');
   const positions = BASKET_BALL_CENTERS;
   const spheres = kit.instanced(kit.sphere(1.5), ball, positions.length, cart);
   spheres.name = 'trolley-balls';
   spheres.castShadow = spheres.receiveShadow = true;
-  const ringGeometry = kit.geometry(new THREE.TorusGeometry(0.12, 0.0025, 6, 32));
-  const seams = kit.instanced(ringGeometry, seam, positions.length * 3, cart);
-  seams.name = 'trolley-ball-seams';
-  seams.castShadow = seams.receiveShadow = true;
   const scales = new THREE.Vector3(0.12, 0.12, 0.12);
   const sphereMatrix = new THREE.Matrix4();
-  const seamMatrix = new THREE.Matrix4();
+  const rotations: THREE.Quaternion[] = [];
   for (let i = 0; i < positions.length; i++) {
     const position = positions[i];
     if (!position) continue;
     const ballRotation = new THREE.Quaternion().setFromEuler(
       new THREE.Euler(i * 0.47, i * 0.73, i * 0.31),
     );
+    rotations[i] = ballRotation;
     sphereMatrix.compose(new THREE.Vector3(...position), ballRotation, scales);
     spheres.setMatrixAt(i, sphereMatrix);
-    const seamTurns = [
-      new THREE.Quaternion(),
-      new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)),
-      new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0)),
-    ];
-    for (let j = 0; j < seamTurns.length; j++) {
-      const turn = seamTurns[j];
-      if (!turn) continue;
-      seamMatrix.compose(
-        new THREE.Vector3(...position),
-        ballRotation.clone().multiply(turn),
-        new THREE.Vector3(1, 1, 1),
-      );
-      seams.setMatrixAt(i * 3 + j, seamMatrix);
-    }
   }
   spheres.instanceMatrix.needsUpdate = true;
-  seams.instanceMatrix.needsUpdate = true;
+  addBasketballSeams(kit, cart, positions, 0.12, 'trolley-ball-seams', rotations);
 }
 
 function rotateOffset(x: number, z: number, dx: number, dz: number, angle: number): Vec3 {
@@ -342,17 +367,21 @@ export interface LabCart extends DynamicsCart {
   wheels: THREE.Group[];
 }
 
+/** Depth of the lab cart's top (m). */
+export const LAB_CART_WIDTH = 0.089;
+
 export function makeLabCart(
   kit: SceneKit,
-  o: { name: string; length: number; mass: number; color: DynamicsSurface },
+  /** `color`: the token of the same cart in 2D. */
+  o: { name: string; length: number; mass: number; color: string },
 ): LabCart {
   const root = new THREE.Group();
   root.name = o.name;
   kit.scene.add(root);
   const parts = new Parts(kit, root);
-  const body = surface(kit, o.color);
+  const body = kit.solid(kit.color(o.color), { roughness: 0.42, metalness: 0.25 });
   parts.box(body, [o.length, 0.035, 0.085], [0, 0.0495, 0]);
-  parts.box(surface(kit, 'ink'), [o.length + 0.004, 0.004, 0.089], [0, 0.069, 0]);
+  parts.box(surface(kit, 'ink'), [o.length + 0.004, 0.004, LAB_CART_WIDTH], [0, 0.069, 0]);
   const masses = Math.min(6, Math.max(0, Math.floor((o.mass - 0.5) / 0.5)));
   const brass = surface(kit, 'brass');
   const ink = surface(kit, 'ink');
@@ -383,7 +412,12 @@ export function makeLabCart(
   };
 }
 
-export function addCourse(kit: SceneKit, length: number, fmt: (value: number) => string): number {
+export function addCourse(
+  kit: SceneKit,
+  length: number,
+  fmt: (value: number) => string,
+  labelZ = 0.75,
+): number {
   const tape = surface(kit, 'ruler');
   const lines = new Parts(kit, kit.scene);
   lines.box(tape, [0.05, 0.002, 1.4], [0, 0.001, 0]);
@@ -407,14 +441,14 @@ export function addCourse(kit: SceneKit, length: number, fmt: (value: number) =>
         new THREE.Vector3(0.015, 0.002, 0.25),
       ),
     );
-    if (i === 2) kit.label(fmt(x), [x, 0.02, 0.75], 'muted').name = 'dynamics-distance-label';
+    if (i === 2) kit.label(fmt(x), [x, 0.02, labelZ], 'muted').name = 'dynamics-distance-label';
   }
   markMesh.instanceMatrix.needsUpdate = true;
   for (const [id, x] of [
     ['start', 0],
     ['finish', length],
   ] as const) {
-    const label = kit.label(id === 'start' ? '0 m' : fmt(length), [x, 0.02, 0.75], 'value');
+    const label = kit.label(id === 'start' ? '0 m' : fmt(length), [x, 0.02, labelZ], 'value');
     label.name = `dynamics-${id}-label`;
   }
   return 3;

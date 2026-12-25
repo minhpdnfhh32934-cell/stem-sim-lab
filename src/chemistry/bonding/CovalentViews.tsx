@@ -54,6 +54,7 @@ export function CovalentStage() {
         <LewisDrawing
           molecule={m}
           bondLabels={rows.map(sigmaPiText)}
+          numbered
           label={`${Lz(L('Công thức Lewis', 'Lewis structure'))} ${formula}: σ ${String(t.sigma)}, π ${String(t.pi)}`}
         />
       </div>

@@ -56,3 +56,12 @@ export async function openTopic(
     .getByRole('button', { name: topic, exact: typeof topic === 'string' })
     .click();
 }
+
+/** A lesson on the shared time bar plays once when it opens (#495): waits until it stands still. */
+export async function openingRunOver(page: Page): Promise<void> {
+  await expect(page.locator('.timeline').getByRole('button', { name: 'Chạy (Space)' })).toBeEnabled(
+    {
+      timeout: 40_000,
+    },
+  );
+}

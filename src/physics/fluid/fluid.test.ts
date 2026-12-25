@@ -93,6 +93,12 @@ describe('falling and rising through a fluid (VL10 Bài 19)', () => {
     }
     expect(e.time()).toBeCloseTo(runLength(q), 12);
     expect(s[FL.y]).toBeCloseTo(direction(q) > 0 ? 0 : q.H, 9);
+    // Going back to the end (after a scrub, or a file opened again) is the end, not a step before it.
+    const back = new FluidFallEngine();
+    back.reset(p);
+    back.writeState(s, e.time());
+    expect(back.finished()).toBe(true);
+    expect(back.time()).toBe(e.time());
   });
 
   it('the added mass (half the displaced fluid) matters in water, hardly in air', () => {
@@ -114,7 +120,9 @@ describe('falling and rising through a fluid (VL10 Bài 19)', () => {
     const t = p.find((a) => a.id === 'tVac')?.value ?? 0;
     expect(t).toBeCloseTo(Math.sqrt((2 * 20) / 9.81), 12);
     // With drag the same height takes longer.
-    expect(p.find((a) => a.id === 'tEnd')?.value ?? 0).toBeGreaterThan(t);
+    const end = p.find((a) => a.id === 'tEnd')?.value ?? 0;
+    expect(end).toBeGreaterThan(t);
+    expect(p.find((a) => a.id === 'vacuum_delay')?.value).toBe(end - t);
   });
 
   it('every cross-check agrees, at the slider ends and over a sweep (each fluid)', () => {

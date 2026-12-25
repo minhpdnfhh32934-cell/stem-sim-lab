@@ -8,6 +8,7 @@ import type { Params } from '../types';
 import { PT } from './engine';
 import {
   field,
+  forceUp,
   isValid,
   pathPoints,
   platesInput,
@@ -28,7 +29,7 @@ export interface Potential3D {
   E: number;
   planes: { name: 'M' | 'N'; y: number; V: number }[];
   path: Vec3[];
-  /** Unit direction of F = qE (null when U = 0). */
+  /** Unit direction of F = qE (null when there is no force). */
   force: Vec3 | null;
 }
 
@@ -36,7 +37,7 @@ export function potential3d(p: Params): Potential3D {
   const q = platesInput(p);
   const x0 = -0.45 * q.d;
   const x1 = rightEdge(q);
-  const s = q.q >= 0 ? -1 : 1;
+  const up = forceUp(q);
   return {
     q,
     ok: isValid(q),
@@ -49,7 +50,7 @@ export function potential3d(p: Params): Potential3D {
       { name: 'N', y: q.N.y, V: potential(q, q.N.y) },
     ],
     path: pathPoints(q).map((pt) => [pt.x, pt.y, 0]),
-    force: q.U === 0 ? null : [0, s * Math.sign(q.U), 0],
+    force: up === 0 ? null : [0, up, 0],
   };
 }
 

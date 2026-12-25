@@ -6,12 +6,20 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import { focusUnlessTyping } from '@/app/shortcuts/shortcuts';
 import { touchFirst } from '@/ui/pointer';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
-import { useWorkspaceStore } from '@/app/workspaceStore';
+import { toolInEffect, useWorkspaceStore } from '@/app/workspaceStore';
 import { cancelFrame, requestFrame } from '@/perf/frames';
 import { FrameMonitor } from '@/perf/frameMonitor';
 import { reportOverload, usePerfStore, useTierConfig } from '@/perf/perfStore';
 import { Camera } from '@/physics/render/camera';
-import { drawGrid, line, polyline, text } from '@/physics/render/draw';
+import {
+  drawAxisNumbers,
+  drawGrid,
+  line,
+  polyline,
+  setLabelHalo,
+  text,
+  writeBlockLabels,
+} from '@/physics/render/draw';
 import type { BodyDef, PhysicsScene, ThemeColors } from '@/physics/types';
 import { useCompareStore } from './compare';
 import { measureSegment } from './measure';
@@ -63,7 +71,7 @@ export function StageCanvas({
   const theme = useResolvedTheme();
   const tier = useTierConfig();
   const fitRequest = useSimStore((s) => s.fitRequest);
-  const tool = useWorkspaceStore((s) => s.activeTool);
+  const tool = useWorkspaceStore((s) => toolInEffect(s.activeTool, scene.axisUnit));
   const toolRef = useRef(tool);
   // Asks the loop for one more picture (set by the loop's effect).
   const wakeRef = useRef(() => {});
@@ -94,25 +102,36 @@ export function StageCanvas({
 
   const fit = useCallback(() => {
     const cam = camRef.current;
+    // The tool column and the title lie over the picture's own margin (48 px) and a little more.
+    const stage = canvasRef.current?.closest('.stage');
+    const box = canvasRef.current?.getBoundingClientRect();
+    const tools = stage?.querySelector('.stage__toolbar')?.getBoundingClientRect();
+    const title = stage?.querySelector('.stage__hud')?.getBoundingClientRect();
     cam.fit(
       scene.view(useSimStore.getState().params),
       undefined,
       insetRef.current.right,
       insetRef.current.bottom,
+      box && tools?.width ? tools.right - box.left + 12 - 48 : 0,
+      box && title?.height ? title.bottom - box.top + 8 - 48 : 0,
     );
     fittedRef.current = { scale: cam.scale, cx: cam.cx, cy: cam.cy };
   }, [scene]);
+  /** The view is still the one last fitted, not one the learner moved or zoomed. */
+  const isFitted = useCallback(() => {
+    const cam = camRef.current;
+    const fitted = fittedRef.current;
+    return cam.scale === fitted.scale && cam.cx === fitted.cx && cam.cy === fitted.cy;
+  }, []);
 
   // A panel came or went over the right edge: fit again, unless the learner moved the view.
   useEffect(() => {
     if (insetRef.current.right === insetRight && insetRef.current.bottom === insetBottom) return;
     insetRef.current = { right: insetRight, bottom: insetBottom };
-    const cam = camRef.current;
-    const fitted = fittedRef.current;
-    if (cam.scale !== fitted.scale || cam.cx !== fitted.cx || cam.cy !== fitted.cy) return;
+    if (!isFitted()) return;
     fit();
     wakeRef.current();
-  }, [insetBottom, insetRight, fit]);
+  }, [insetBottom, insetRight, fit, isFitted]);
 
   // Frame the scene on open / parameter change / "fit view".
   useEffect(() => {
@@ -144,7 +163,8 @@ export function StageCanvas({
       canvas.height = Math.max(1, Math.round(r.height * dpr));
       const first = cam.width === 800 && cam.height === 600;
       cam.resize(r.width, r.height);
-      if (first) fit();
+      // A larger stage (window, panel) gets a larger picture, unless the learner moved the view.
+      if (first || isFitted()) fit();
     };
     resize();
 
@@ -267,8 +287,17 @@ export function StageCanvas({
       c.setTransform(ratio, 0, 0, ratio, 0, 0);
       c.clearRect(0, 0, cam.width, cam.height);
       c.imageSmoothingEnabled = tier.antialias;
-      drawGrid(c, cam, colors, locale, scene.yStretch?.(useSimStore.getState().params), labelLeft);
-      if (!state || sstate.validation.length > 0) return;
+      const axisNumbers = () => {
+        if (scene.axisUnit === null) return;
+        const stretch = scene.yStretch?.(sstate.params);
+        drawAxisNumbers(c, cam, colors, locale, stretch, labelLeft, scene.axisUnit);
+      };
+      if (scene.axisUnit === null) setLabelHalo(colors.stage);
+      else drawGrid(c, cam, colors);
+      if (!state || sstate.validation.length > 0) {
+        axisNumbers();
+        return;
+      }
       const p = sstate.params;
       // Pinned run (before / after): a copy of its recorded trail, dashed and muted.
       const ghost = useCompareStore.getState().ghost;
@@ -307,6 +336,8 @@ export function StageCanvas({
           time: sim.renderTime,
         },
       });
+      writeBlockLabels();
+      axisNumbers();
       drawMeasure(c, colors, locale);
     };
 
@@ -323,7 +354,7 @@ export function StageCanvas({
           cam,
           (a.x + b.x) / 2,
           (a.y + b.y) / 2,
-          `${formatNumber(locale, d, { maximumSignificantDigits: 4 })} m`,
+          `${formatNumber(locale, d, { maximumSignificantDigits: 4 })} ${scene.axisUnit ?? 'm'}`,
           colors.accent,
           'center',
           { x: 0, y: -8 },
@@ -368,7 +399,7 @@ export function StageCanvas({
       wakeRef.current = () => {};
       usePerfStore.getState().setFps(null);
     };
-  }, [fit, scene, tier]);
+  }, [fit, isFitted, scene, tier]);
 
   // Pointer interaction: the mouse (or touch) and each virtual pointer keep their own drag. A press
   // is ignored while another pointer is busy, except that two hands may hold two bodies

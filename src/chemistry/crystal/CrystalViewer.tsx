@@ -7,7 +7,6 @@ import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeome
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
 import { useTierConfig } from '@/perf/perfStore';
 import { fitSphereDistance, viewWindow, type Insets } from '@/ui/three/frame';
-import { disposeLightRig, lightRig } from '@/ui/three/lighting';
 import type { SiteKind, UnitCell, Vec3 } from './lattice';
 import { siteColor } from './look';
 
@@ -57,7 +56,7 @@ export function CrystalViewer({
       failRef.current();
       return;
     }
-    // The 3D kit's colour pipeline and studio lights, as in every other 3D view.
+    // The 3D kit's colour pipeline, as in every other 3D view.
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, tier.pixelRatioCap));
@@ -66,8 +65,13 @@ export function CrystalViewer({
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 100);
-    const rig = lightRig({ preset: 'studio', size: 4 });
-    scene.add(rig);
+    // The molecule viewer's lights: the 3D kit's rig counts on an environment map, and without one
+    // the undersides of the atoms were black.
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.6));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+    sun.position.set(4, 6, 8);
+    camera.add(sun);
+    scene.add(camera);
 
     // The c axis of the hexagonal prism (z) is drawn upwards (three.js y).
     const v = (p: Vec3) => new THREE.Vector3(p[0], p[2], p[1]);
@@ -159,7 +163,6 @@ export function CrystalViewer({
       edgeGeo.dispose();
       edgeMat.dispose();
       for (const m of materials.values()) m.dispose();
-      disposeLightRig(rig);
       renderer.dispose();
       // Hand the WebGL context back now (browsers cap live contexts; a phone has few to spare).
       renderer.forceContextLoss();

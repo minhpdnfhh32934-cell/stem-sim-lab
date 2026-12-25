@@ -18,13 +18,17 @@ export interface Bar {
 export function BarList({
   bars,
   mark,
+  max: full,
   label,
 }: {
   bars: readonly Bar[];
   mark?: { value: number; text: string };
+  /** The value of a full bar (100 for shares of a whole); omitted: the largest one. */
+  max?: number;
   label: string;
 }) {
-  const max = Math.max(...bars.map((b) => Math.abs(b.value)), mark ? Math.abs(mark.value) : 0);
+  const max =
+    full ?? Math.max(...bars.map((b) => Math.abs(b.value)), mark ? Math.abs(mark.value) : 0);
   const pct = (v: number) => (max > 0 ? (Math.abs(v) / max) * 100 : 0);
   return (
     <figure className="bar-list" aria-label={label}>

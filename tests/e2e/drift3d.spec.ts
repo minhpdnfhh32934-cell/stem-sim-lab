@@ -132,7 +132,7 @@ test('genetic drift 3D: the archipelago follows the model’s runs through the g
 
   // One island per run, 10 figures of 5 individuals each (N = 50), the scale on its chip.
   await expect(view.locator('[data-chip="scale"]')).toContainText(
-    '1 hình = 5 cá thể · 1 hạt = 5 bản sao gen (làm tròn)',
+    '1 hình = 5 cá thể · 1 hạt = 5 bản sao gene (làm tròn)',
   );
   await expect(view.locator('[data-chip="theory"]')).toContainText('p₀ = 0,5');
 
@@ -182,8 +182,8 @@ test('genetic drift 3D: the archipelago follows the model’s runs through the g
   await page.mouse.click(at[0], at[1]);
   const card = view.locator('.drift3d__card');
   await expect(card).toContainText('Cá thể trên đảo 1');
-  await expect(card).toContainText('Hai hạt trên râu (mỗi hạt = 5 bản sao gen)');
-  await expect(card).not.toContainText('là hai bản sao gen');
+  await expect(card).toContainText('Hai hạt trên râu (mỗi hạt = 5 bản sao gene)');
+  await expect(card).not.toContainText('là hai bản sao gene');
   const A1 = Math.round((runs[0]?.[150] ?? 0) * 2 * LESSON.N);
   await expect(card).toContainText(
     `A có ${vi(A1)}, a có ${vi(2 * LESSON.N - A1)} trong 100 bản sao`,

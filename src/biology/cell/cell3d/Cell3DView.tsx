@@ -34,6 +34,7 @@ export function Cell3DView({ tools, showNames }: { tools?: ReactNode; showNames:
           useCell.setState({ selected: isPart(id) && partsFor(kind).includes(id) ? id : null });
         },
         selected,
+        callouts: names,
       }}
       tools={tools}
       caption={Lz(CELL_ILLUSTRATION)}

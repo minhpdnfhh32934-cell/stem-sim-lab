@@ -224,6 +224,9 @@ const OTHER_INHIBITOR_AT = 1.2;
 export const PRODUCT_EASE_S = 0.8;
 /** The tank: glass outside / inside the liquid, liquid level above the volume (scene units). */
 const TANK = { outer: 0.44, inner: 0.32, liquid: 0.28, headroom: 0.16 } as const;
+/** How square the tank's edges are (`roundedBox`), and how far out an upright edge then reaches. */
+const WALL_POWER = 14;
+const WALL_EDGE = 2 ** (-1 / WALL_POWER);
 
 /** Ease-out (cubic) on 0 … 1. */
 const easeOut = (u: number) => {
@@ -318,7 +321,7 @@ export function buildEnzymeScene(o: EnzymeSceneOptions): EnzymeScene {
 
   // ── The tank: muted base, glass walls with a thickness, the liquid and its surface ─────
   const tankSegments = Math.round(kit.seg * 1.5);
-  const wall = kit.shared('enzyme-tank-wall', () => roundedBox(tankSegments, 14));
+  const wall = kit.shared('enzyme-tank-wall', () => roundedBox(tankSegments, WALL_POWER));
   // The far walls' faint back faces (one more see-through layer over the whole tank) on High
   // only; the liquid and the near walls' rim still show the box.
   const outer = glassMeshes(kit, glassware(kit), wall, 4, kit.tier === 'high');
@@ -706,7 +709,11 @@ export function buildEnzymeScene(o: EnzymeSceneOptions): EnzymeScene {
       if (withSite >= 0)
         out.push({ id: 'otherSite', point: vec(otherPoint(withSite, OTHER_AT, v3)) });
     }
-    out.push({ id: 'volume', point: [-L.hx - TANK.outer, L.hy, L.hz + TANK.outer] });
+    // On the rounded upright edge at the left, below the rounded corner.
+    out.push({
+      id: 'volume',
+      point: [-WALL_EDGE * (L.hx + TANK.outer), L.hy * 0.6, WALL_EDGE * (L.hz + TANK.outer)],
+    });
     return out;
   }
 

@@ -1,7 +1,7 @@
 /**
  * What the 3D view of "Tụ điện" draws (pure, no three.js; tested against the model): each
- * capacitor as two plates, in a chain (series) or side by side (parallel, single), and the charge
- * on its plates as dots. Capacitor i holds qᵢ = Cᵢ·Uᵢ(t) with Uᵢ from the engine (`CP.U1…`); its
+ * capacitor as two plates, in a chain (series) or side by side (parallel, single), the wires that
+ * close the circuit through the source, and the charge on the plates as dots. Capacitor i holds qᵢ = Cᵢ·Uᵢ(t) with Uᵢ from the engine (`CP.U1…`); its
  * plates carry round(DOTS_MAX · qᵢ / Q_max) dots each, Q_max being the largest final charge
  * (`parts`), so the dots compare the charges. Plate sizes and spacing are illustration.
  */
@@ -35,6 +35,66 @@ export function capLayout(b: Bank): Cap3D[] {
       side: 0.7 + 0.6 * Math.sqrt(C / cMax),
     };
   });
+}
+
+/** Wire from a plate to the corner of the circuit. */
+const LEAD = 0.6;
+/** Gap between the two plates of the source's symbol. */
+export const SOURCE_GAP = 0.24;
+
+export interface Circuit3D {
+  /** Wires as polylines: they stop at the plates, none crosses a gap. */
+  wires: Vec3[][];
+  /** Middle of the source; its + plate faces −x, like the + plates of the capacitors. */
+  source: Vec3;
+}
+
+/** A closed circuit as in 2D: the source below the chain (series), or in front of the row. */
+export function circuit3d(b: Bank): Circuit3D {
+  const caps = capLayout(b);
+  const half = GAP / 2;
+  const away = Math.max(...caps.map((c) => c.side)) / 2 + 0.7;
+  const first = caps[0]?.center ?? [0, 0, 0];
+  const last = caps[caps.length - 1]?.center ?? [0, 0, 0];
+  if (b.mode === MODE.series) {
+    const [xL, xR] = [first[0] - half - LEAD, last[0] + half + LEAD];
+    return {
+      source: [0, -away, 0],
+      wires: [
+        [
+          [first[0] - half, 0, 0],
+          [xL, 0, 0],
+          [xL, -away, 0],
+          [-SOURCE_GAP / 2, -away, 0],
+        ],
+        ...caps.slice(1).map((c, i): Vec3[] => [
+          [(caps[i]?.center[0] ?? 0) + half, 0, 0],
+          [c.center[0] - half, 0, 0],
+        ]),
+        [
+          [last[0] + half, 0, 0],
+          [xR, 0, 0],
+          [xR, -away, 0],
+          [SOURCE_GAP / 2, -away, 0],
+        ],
+      ],
+    };
+  }
+  const z = last[2] + away;
+  return {
+    source: [0, 0, z],
+    wires: [-1, 1].flatMap((side): Vec3[][] => [
+      [
+        [side * (half + LEAD), 0, first[2]],
+        [side * (half + LEAD), 0, z],
+        [(side * SOURCE_GAP) / 2, 0, z],
+      ],
+      ...caps.map((c): Vec3[] => [
+        [side * (half + LEAD), 0, c.center[2]],
+        [side * half, 0, c.center[2]],
+      ]),
+    ]),
+  };
 }
 
 /** The largest final charge of one capacitor (C): DOTS_MAX dots stand for it. */

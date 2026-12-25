@@ -478,8 +478,8 @@
     {
       "class": "alkene",
       "text": {
-        "vi": "Ethylene: mọi nguyên tử trên một mặt phẳng; góc HCH 121,3°; C=C 133,9 pm; C–H 108,7 pm; liên kết đôi gồm một σ và một π.",
-        "en": "Ethylene: all atoms in one plane; HCH angle 121.3°; C=C 133.9 pm; C–H 108.7 pm; the double bond is one σ and one π."
+        "vi": "Ethylene: mọi nguyên tử trên một mặt phẳng; góc HCC 121,3°; C=C 133,9 pm; C–H 108,7 pm; liên kết đôi gồm một σ và một π.",
+        "en": "Ethylene: all atoms in one plane; HCC angle 121.3°; C=C 133.9 pm; C–H 108.7 pm; the double bond is one σ and one π."
       },
       "page": 95
     },

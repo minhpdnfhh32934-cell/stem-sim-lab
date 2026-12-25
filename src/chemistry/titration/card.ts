@@ -15,8 +15,8 @@ export function titrationCard(locale: 'vi' | 'en'): ScienceCardData {
   return {
     title: L('Chuẩn độ acid mạnh bằng base mạnh', 'Strong acid – strong base titration'),
     model: L(
-      'Dung dịch HCl trong cốc được chuẩn độ bằng dung dịch NaOH từ buret. Acid và base phân li hoàn toàn; [H⁺] là nghiệm dương của phương trình cân bằng điện tích kết hợp với tích số ion của nước Kw.',
-      'HCl solution in the beaker is titrated with NaOH solution from the burette. Acid and base dissociate completely; [H⁺] is the positive root of the charge balance combined with the ion product of water Kw.',
+      'Dung dịch HCl trong cốc được chuẩn độ bằng dung dịch NaOH từ buret. Acid và base phân li hoàn toàn; [H⁺] là nghiệm dương của phương trình cân bằng điện tích kết hợp với tích số ion của nước.',
+      'HCl solution in the beaker is titrated with NaOH solution from the burette. Acid and base dissociate completely; [H⁺] is the positive root of the charge balance combined with the ion product of water.',
     ),
     equations: [
       {
@@ -38,8 +38,8 @@ export function titrationCard(locale: 'vi' | 'en'): ScienceCardData {
     ],
     assumptions: [
       L(
-        `25 °C: Kw = 10⁻¹⁴ (pKw = 14) theo SGK Hóa học 11, Bài 2 tr. 20. Nguồn thứ hai IAPWS cho pKw = ${iapws} (sai số ±${err}, đã đổi từ mol/kg sang mol/L), chênh SGK khoảng ${gap} đơn vị pH.`,
-        `25 °C: Kw = 10⁻¹⁴ (pKw = 14) as the textbook gives it (Hóa học 11, lesson 2, p. 20). The second source, IAPWS, gives pKw = ${iapws} (uncertainty ±${err}, converted from mol/kg to mol/L), about ${gap} pH units from the textbook.`,
+        `25 °C: tích số ion của nước là 10⁻¹⁴ theo SGK Hóa học 11, Bài 2 tr. 20 (−lg của nó là 14). Nguồn thứ hai IAPWS cho −lg là ${iapws} (sai số ±${err}, đã đổi từ mol/kg sang mol/L), chênh SGK khoảng ${gap} đơn vị pH.`,
+        `25 °C: the ion product of water is 10⁻¹⁴ as the textbook gives it (Hóa học 11, lesson 2, p. 20), so −lg of it is 14. The second source, IAPWS, gives ${iapws} (uncertainty ±${err}, converted from mol/kg to mol/L), about ${gap} pH units from the textbook.`,
       ),
       L(
         'Nhiệt độ giữ ở 25 °C: bỏ qua nhiệt tỏa ra khi trung hòa. Bỏ qua tính acid – base của chính chất chỉ thị.',

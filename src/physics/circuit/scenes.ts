@@ -24,6 +24,7 @@ import {
   nodalSolve,
   resistorCount,
   solveCircuit,
+  withR1,
   type Circuit,
 } from './model';
 
@@ -236,9 +237,10 @@ function card(): ScienceCardData {
         'E and r stay constant. A problem that gives no r uses r = 0 (an ideal source): then U = E.',
       ),
       L(
-        'Hình vẽ là sơ đồ, không theo tỉ lệ: lưới và trục của sân khấu không có ý nghĩa ở bài này.',
-        'The picture is a diagram, not to scale: the stage grid and axes mean nothing in this topic.',
+        'R₁ được vặn đủ chậm để mạch luôn ở trạng thái ổn định: bỏ qua dòng điện lúc đang đổi.',
+        'R₁ is turned slowly enough for the circuit to stay at steady state: the current while it settles is ignored.',
       ),
+      L('Hình vẽ là sơ đồ, không theo tỉ lệ.', 'The picture is a diagram, not to scale.'),
     ],
     validity: L(
       'Dòng điện không đổi (mạch đã ổn định), điện trở thuần. Không áp dụng cho tụ điện, cuộn cảm, đèn có điện trở đổi theo nhiệt độ.',
@@ -250,8 +252,8 @@ function card(): ScienceCardData {
       "The numbers come from exact formulas and are cross-checked with nodal analysis (Kirchhoff's current law at every node, a linear system), which never uses the series/parallel formulas.",
     ),
     method: L(
-      'Mạch tĩnh: tính một lần mỗi khi thông số đổi; đồng hồ chạy để đồ thị hiện các giá trị không đổi.',
-      'A static circuit: computed once per parameter change; the clock runs so the graphs show the constant values.',
+      'Khi chạy, R₁ được vặn đều như một biến trở: từ giá trị của bạn xuống nhỏ nhất, lên lớn nhất rồi trở về, trong 10 s. Ở mỗi thời điểm app tính lại cả mạch với R₁ lúc đó. Lời giải dùng giá trị R₁ bạn đặt.',
+      'A run turns R₁ evenly like a rheostat: from your value down to the least, up to the largest and back, in 10 s. At every moment the app solves the whole circuit again for that R₁. The solution uses the R₁ you set.',
     ),
     userIntervened: false,
     sources: [sgkVl11(23), sgkVl11(24), sgkVl11(25), SRC.hallidayCircuits],
@@ -278,8 +280,9 @@ const body = (i: 1 | 2 | 3): BodyDef => ({
   radius: () => 0.7,
   draggable: false,
   active: (p) => used(p) >= i,
-  properties: (_s, p) => {
-    const part = solveCircuit(circuitInput(p)).parts[i - 1];
+  properties: (s, p) => {
+    const c = circuitInput(p);
+    const part = solveCircuit(withR1(c, s[CE.R1] || c.R[0])).parts[i - 1];
     if (!part) return [];
     return [
       { label: L('Điện trở', 'Resistance'), symbol: 'R', value: part.R, unit: 'ohm' },
@@ -290,24 +293,35 @@ const body = (i: 1 | 2 | 3): BodyDef => ({
   },
 });
 
+/** The run turns R₁, so R₁ is the horizontal axis. */
+const alongR1: GraphDef['x'] = {
+  label: L('R₁ (Ω)', 'R₁ (Ω)'),
+  value: (s) => s[CE.R1] ?? 0,
+};
+
 const graphs: GraphDef[] = [
   {
+    id: 'power',
+    title: L('Công suất mạch ngoài theo R₁', 'Power of the external circuit against R₁'),
+    yLabel: L('P (W)', 'P (W)'),
+    series: [{ id: 'P', label: L('P', 'P'), value: (s) => s[CE.P] ?? 0 }],
+    x: alongR1,
+  },
+  {
+    id: 'current',
+    title: L('Cường độ dòng điện theo R₁', 'Current against R₁'),
+    yLabel: L('I (A)', 'I (A)'),
+    series: [{ id: 'I', label: L('I', 'I'), value: (s) => s[CE.I] ?? 0 }],
+    x: alongR1,
+  },
+  {
     id: 'steady',
-    title: L(
-      'I và U (mạch ở trạng thái ổn định: không đổi theo thời gian)',
-      'I and U (steady state: constant in time)',
-    ),
+    title: L('I và U khi R₁ được vặn', 'I and U while R₁ is turned'),
     yLabel: L('Giá trị (A; V)', 'Value (A; V)'),
     series: [
       { id: 'I', label: L('I (A)', 'I (A)'), value: (s) => s[CE.I] ?? 0 },
       { id: 'U', label: L('U (V)', 'U (V)'), value: (s) => s[CE.U] ?? 0 },
     ],
-  },
-  {
-    id: 'power',
-    title: L('Công suất mạch ngoài (không đổi)', 'Power of the external circuit (constant)'),
-    yLabel: L('P (W)', 'P (W)'),
-    series: [{ id: 'P', label: L('P', 'P'), value: (s) => s[CE.P] ?? 0 }],
   },
 ];
 
@@ -368,5 +382,6 @@ export const dcCircuit: PhysicsScene = {
   graphs,
   bodies: [body(1), body(2), body(3)],
   view: circuitView,
+  axisUnit: null,
   draw: drawCircuit,
 };

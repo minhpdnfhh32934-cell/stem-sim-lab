@@ -11,7 +11,12 @@ import type { Answer, GraphDef, Params, PhysicsScene, Solution } from '@/physics
 import { PS } from '@/physics/projectile/engine';
 import { checkFallMarker, fallMarkerInput, solveFallMarker } from './model';
 import { drawFallMarker } from './draw';
-import { FALL_MARKER_DEFAULTS, FALL_MARKER_HEIGHT, fallMarkerDrawRadius } from './variants';
+import {
+  FALL_MARKER_BAND_WIDTH,
+  FALL_MARKER_DEFAULTS,
+  FALL_MARKER_HEIGHT,
+  fallMarkerDrawRadius,
+} from './variants';
 
 const TITLE = L('Quả tạ qua vạch màu', 'A shot past a marker');
 const FallMarker3DView = lazy(() => import('./View3D'));
@@ -53,6 +58,18 @@ function solve(p: Params, locale: Locale): Solution {
     unit: 's',
     check: check.tSecond - check.tFirst,
   };
+  const even = Math.abs(result.timeGap) < 1e-9;
+  const longer: Answer = {
+    id: 'longer_part',
+    label: even
+      ? L('Hai đoạn lâu bằng nhau, chênh lệch', 'Both parts take the same time; difference')
+      : result.timeGap < 0
+        ? L('Đoạn trên vạch lâu hơn', 'The part above the line takes longer by')
+        : L('Đoạn dưới vạch lâu hơn', 'The part below the line takes longer by'),
+    value: Math.abs(result.timeGap),
+    unit: 's',
+    check: Math.abs(check.tSecond - check.tFirst),
+  };
   const endpointSteps =
     result.tFirst === 0
       ? [
@@ -92,6 +109,7 @@ function solve(p: Params, locale: Locale): Solution {
         check: check.tSecond,
       },
       comparison,
+      longer,
       {
         id: 'speed_at_marker',
         label: L('Tốc độ lúc qua vạch', 'Speed at the marker'),
@@ -312,6 +330,26 @@ export const fallMarker: PhysicsScene = {
           symbol: 'm',
           value: p.m ?? FALL_MARKER_DEFAULTS.m,
           unit: 'kg',
+        },
+      ],
+    },
+    {
+      id: 'marker',
+      label: L('Vạch sơn', 'Painted marker'),
+      position: (_state, p) => ({ x: -0.65, y: FALL_MARKER_HEIGHT - sOf(p) }),
+      radius: () => FALL_MARKER_BAND_WIDTH,
+      draggable: true,
+      // To the slider's own steps of 5 cm.
+      dragTo: (_x, y) => {
+        const s = Math.round((FALL_MARKER_HEIGHT - y) * 20) / 20;
+        return { s: Math.max(0, Math.min(FALL_MARKER_HEIGHT, s)) };
+      },
+      properties: (_state, p) => [
+        {
+          label: L('Quãng đường rơi đến vạch', 'Distance fallen to the marker'),
+          symbol: 's',
+          value: sOf(p),
+          unit: 'm',
         },
       ],
     },

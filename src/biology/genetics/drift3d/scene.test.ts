@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { SceneKit } from '../../view3d/kit';
-import { expectAllFreed, testKit } from '../../view3d/testing';
+import { boxCovers, leaderCrosses } from '@/ui/three/labels';
+import { SceneKit, type Bio3DScene, type Vec3 } from '../../view3d/kit';
+import { expectAllFreed, placeCallouts, testKit } from '../../view3d/testing';
 import { driftRuns } from '../population';
 import {
   driftModel3d,
@@ -11,7 +12,8 @@ import {
   summaryAt,
   type DriftModel3D,
 } from './binding';
-import { driftLayout } from './layout';
+import { calloutTexts } from './facts';
+import { DRIFT_CLOSE_VIEW, DRIFT_VIEW, driftLayout } from './layout';
 import { FATE_GLYPH, buildDriftArchipelago, islandFrame } from './scene';
 
 const LESSON = { N: 50, p0: 0.5, generations: 150, runs: 20, seed: 1 };
@@ -38,6 +40,13 @@ function kitWithTokens(): SceneKit {
     look: 'outdoor',
   });
 }
+
+/** The stage of a 1366 × 768 window with its chips and player, looking as the lesson opens. */
+const STAGE = {
+  dir: DRIFT_VIEW,
+  height: 471,
+  insets: { top: 91, right: 0, bottom: 121, left: 0 },
+};
 
 describe('genetic drift archipelago scene', () => {
   it('draws every island’s beads, band, fate and tag from the model, and frees everything', () => {
@@ -205,15 +214,45 @@ describe('genetic drift archipelago scene', () => {
     const body = kit.scene.getObjectByName('drift-figures') as THREE.InstancedMesh;
     expect(body.count).toBe(30 * m.figures);
     expect(body.count).toBeLessThanOrEqual(300);
-    const camera = new THREE.PerspectiveCamera(30, 1.7, 0.1, 1000);
-    const b = scene.bounds;
-    camera.position.set(b.center[0], b.center[1] + b.radius * 1.6, b.center[2] + b.radius * 2.4);
-    camera.lookAt(...b.center);
-    camera.updateMatrixWorld();
-    const ids = (scene.callouts?.(camera) ?? []).map((c) => c.id);
-    expect(ids).toEqual(expect.arrayContaining(['island', 'band', 'genes', 'figure']));
-    for (const id of ids)
-      expect(['island', 'band', 'genes', 'figure', 'fixed', 'lost']).toContain(id);
+    const names = { island: 'i', band: 'b', genes: 'g', figure: 'f', fixed: 'F', lost: 'L' };
+    const ids = (sc: Bio3DScene, dir: Vec3) =>
+      placeCallouts(sc, names, { ...STAGE, dir }).placed.map((p) => p.id);
+    const near = scene.frames?.[islandFrame(27)];
+    if (!near) throw new Error('no close-up');
+    expect(ids({ ...scene, bounds: near.bounds }, DRIFT_CLOSE_VIEW)).toEqual(
+      expect.arrayContaining(['island', 'band', 'genes', 'figure']),
+    );
+    // Over the whole archipelago an animal is a few pixels: only an island is named.
+    expect(ids(scene, DRIFT_VIEW).sort()).toEqual(['band', 'island']);
     expectAllFreed(kit, track, start);
+  });
+
+  it('the names over the whole archipelago cover and cross no other island (finding 542)', () => {
+    for (const locale of ['vi', 'en'] as const)
+      for (const runs of [3, 5, 6, 8, 12, 15, 20, 30]) {
+        const { kit } = testKit();
+        const m = model({ ...LESSON, runs });
+        const scene = buildDriftArchipelago(kit, { model: m });
+        const texts = Object.fromEntries(
+          Object.entries(calloutTexts(m, String)).map(([id, text]) => [id, text[locale]]),
+        );
+        for (const g of [0, 150]) {
+          scene.setTime?.(g);
+          // Every island is something a name keeps clear of.
+          const { placed, avoid } = placeCallouts(scene, texts, STAGE);
+          expect(avoid).toHaveLength(runs);
+          const where = `${locale}, ${String(runs)} runs, generation ${String(g)}`;
+          // Thirty islands leave no water beside the front row for the band's name.
+          expect(placed.map((p) => p.id).sort(), where).toEqual(
+            runs < 30 ? ['band', 'island'] : ['island'],
+          );
+          for (const p of placed)
+            for (const r of avoid) {
+              expect(boxCovers(p, p, r), where).toBe(false);
+              expect(leaderCrosses(p, r), where).toBe(false);
+            }
+        }
+        kit.dispose();
+      }
   });
 });

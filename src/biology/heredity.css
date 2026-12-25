@@ -1,5 +1,6 @@
 /* SH12 heredity modules (Bài 10–12, #255 round 5b). */
-.heredity {
+/* `.bio-scroll` too: bio.css may load after this file and would take the room for the chips back. */
+.bio-scroll.heredity {
   padding-top: 72px;
   display: grid;
   align-content: start;
@@ -59,6 +60,11 @@
 }
 .heredity-field__label {
   font-weight: 600;
+}
+/* Five kinds or more: three to a row, so that a name never breaks into four lines. */
+.heredity-field > .segmented:has(> :nth-child(5)) {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
 }
 .heredity__rows {
   display: grid;

@@ -11,7 +11,7 @@ import { useSexLinked } from '../store';
 import { buildSexLinkedScene } from './scene';
 
 const CAPTION = L(
-  'Mỗi ô là một tổ hợp giao tử (1/4). NST màu cam nhận từ mẹ, màu xanh nhận từ bố: con trai luôn nhận X từ mẹ. Dải trên X đánh dấu alen (A đậm, a sáng); Y không mang alen của gene này. Quả cầu nhỏ: màu mắt. Hình dạng, kích thước NST chỉ để minh họa.',
+  'Mỗi ô là một tổ hợp giao tử (1/4). NST màu cam nhận từ mẹ, màu xanh nhận từ bố: con đực luôn nhận X từ mẹ. Dải trên X đánh dấu allele (A đậm, a sáng); Y không mang allele của gene này. Quả cầu nhỏ: màu mắt. Hình dạng, kích thước NST chỉ để minh họa.',
   'Each cell is one pair of gametes (1/4). Orange chromosomes come from the mother, blue ones from the father: a son always gets his X from his mother. The band on X marks the allele (A dark, a light); Y carries no allele of this gene. The small sphere: the eye colour. The chromosomes’ shapes and sizes are illustrations.',
 );
 

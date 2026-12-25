@@ -2,6 +2,7 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import { PLAYBACK_SPEEDS, useWorkspaceStore, type PlaybackSpeed } from '@/app/workspaceStore';
 import type { EngineInput } from '@/core/sim/engine';
 import type { Frame } from '@/core/sim/runner';
+import { forgetPractice } from '@/learn/practiceStore';
 import { registerCacheRelease } from '@/perf/memory';
 import { usePerfStore } from '@/perf/perfStore';
 import { closeModule } from '@/modules/moduleStore';
@@ -56,6 +57,7 @@ class SimRuntime {
   private openSeq = 0;
   private runSeq = 0;
   private restarts = 0;
+  private runTouched = false;
   readonly history = new History();
   latest: Frame | null = null;
   renderState: Float64Array | null = null;
@@ -101,6 +103,10 @@ class SimRuntime {
     return this.restarts;
   }
 
+  get wasTouched(): boolean {
+    return this.runTouched;
+  }
+
   /** Opens a topic with its defaults (optionally overridden by a problem / the user). */
   async open(topicId: string, opts: OpenOptions = {}): Promise<void> {
     const seq = ++this.openSeq;
@@ -110,6 +116,7 @@ class SimRuntime {
     const was = useSimStore.getState();
     // Closing leaves no lesson, so what was left before it is forgotten here too; so it is when a
     // file, a problem or the library opens a simulation of the same lesson.
+    if (was.lesson !== lesson) forgetPractice();
     if (was.lesson !== lesson || !opts.resume) this.left.clear();
     else if (was.scene) {
       // A problem stays as it was confirmed. Without one, what nobody set takes its default again
@@ -131,6 +138,7 @@ class SimRuntime {
       sources: { ...opts.sources, ...kept?.sources },
     };
     this.close();
+    this.runTouched = false; // after the run log has read it
     useSimStore.setState({ loading: true, error: null, requested: topicId, lesson });
     usePerfStore.setState({ degraded: false, coarse: false });
     try {
@@ -262,6 +270,7 @@ class SimRuntime {
     this.openSeq++;
     useSimStore.setState({ loading: false, error: null });
     this.close();
+    this.runTouched = false;
     // The lesson's own speed leaves with it (library, a module, Studio); a speed the learner
     // chose stays. Not in close(): open() calls it before comparing with the old lesson's speed.
     const ws = useWorkspaceStore.getState();
@@ -311,6 +320,7 @@ class SimRuntime {
     // The speed this frame really ran at: 1 for a Step, the reached speed when throttled, 0 paused
     // (ignored), never the speed chosen in the toolbar.
     this.history.setTimeScale(f.stats.effectiveSpeed);
+    for (const s of f.between ?? []) this.history.push(s.t, s.state);
     this.history.push(f.t, f.curr, f.stats.finished);
 
     const store = useSimStore.getState();
@@ -466,7 +476,10 @@ class SimRuntime {
   private restart(): void {
     this.restarts++;
     this.stepping = 0;
-    if (!this.host) return;
+    if (!this.host) {
+      this.runTouched = false;
+      return;
+    }
     this.pausedAt = null;
     this.host.reset(this.engineParams());
     this.history.clear();
@@ -481,6 +494,9 @@ class SimRuntime {
     });
     usePerfStore.getState().setTimeScale(1);
     useWorkspaceStore.setState({ playing: false, simTime: 0 });
+    // After the run log has read them: the last frame of the old run says nothing about the new one.
+    this.runTouched = false;
+    this.latest = null;
     this.wake();
     this.ask(this.host, 0, 1, true);
     this.updateCard();
@@ -544,6 +560,7 @@ class SimRuntime {
       lastChangeOrigin: origin,
     });
     if (running && live && (scene.validate?.(params) ?? []).length === 0) {
+      if (origin === 'learner') this.runTouched = true;
       const ep = scene.engineParams?.(params) ?? params;
       for (const k of keys)
         this.host?.input({ kind: 'setParam', name: k, value: ep[k] ?? values[k] ?? 0 });
@@ -575,6 +592,7 @@ class SimRuntime {
 
   input(msg: EngineInput): void {
     if (useSimStore.getState().scrubTime !== null) this.resumeFromScrub();
+    if (msg.kind === 'dragStart') this.runTouched = true;
     this.host?.input(msg);
     this.wake();
     if (msg.kind === 'dragStart') useSimStore.setState({ finished: false });
@@ -617,7 +635,7 @@ useWorkspaceStore.subscribe((s, prev) => {
   if (!prev.playing || s.playing) return;
   const { scene, params, sources, intervened } = useSimStore.getState();
   if (!scene) return;
-  const touched = intervened || (sim.latest?.stats.intervened ?? false);
+  const touched = intervened || sim.wasTouched || (sim.latest?.stats.intervened ?? false);
   const { locale } = useSettingsStore.getState();
   useRunLog.getState().add(scene.id, runEntry(scene, params, sources, touched, locale, Date.now()));
 });

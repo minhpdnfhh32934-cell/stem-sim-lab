@@ -6,7 +6,7 @@ import type { ScienceCardData } from '@/science-card/types';
 import { L, gravityParam } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { fmtQty, texNum, texQty } from '../common/tex';
-import { arrow, block, ground, line, polygon, text } from '../render/draw';
+import { arrow, block, forceArrow, ground, line, polygon, text } from '../render/draw';
 import type {
   Answer,
   BodyDef,
@@ -26,6 +26,7 @@ import {
   THETA_MAX,
   balanceDistance,
   balanced,
+  groundPush,
   inertia,
   lever,
   moments,
@@ -86,7 +87,7 @@ const beam: BodyDef = {
   draggable: false,
   properties: (s, p) => {
     const q = lever(p);
-    const { M1, M2 } = moments(q);
+    const { M1, M2 } = moments(q, s[TQ.theta] ?? 0);
     return [
       { label: L('Moment của vật 1', 'Moment of weight 1'), symbol: 'M_1', value: M1, unit: 'N*m' },
       { label: L('Moment của vật 2', 'Moment of weight 2'), symbol: 'M_2', value: M2, unit: 'N*m' },
@@ -98,6 +99,7 @@ const beam: BodyDef = {
 function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const c = opts.colors;
   const q = lever(p);
+  const vi = opts.locale === 'vi';
   const vis = cam.visible();
   ground(ctx, cam, 0, c);
   // The support: a triangle from the ground to the pivot.
@@ -125,42 +127,63 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     { d: -q.d1, m: q.m1, label: '1', fill: c.body },
     { d: q.d2, m: q.m2, label: '2', fill: c.bodyAlt },
   ];
+  const k = 0.36 / (Math.max(q.m1, q.m2) * q.g);
   for (const w of pieces) {
     const s = block3(w.m);
     const at = along(w.d);
     block(ctx, cam, at.x + (nx * s) / 2, at.y + (ny * s) / 2, s, s, th, w.fill, c.text, w.label);
-    if (opts.vectors) {
-      const k = 0.45 / (Math.max(q.m1, q.m2) * q.g);
+    // From the point on the beam: that is where the model puts the weight, and the number stays clear.
+    if (opts.vectors)
       arrow(
         ctx,
         cam,
-        at.x + (nx * s) / 2,
-        at.y + (ny * s) / 2,
+        at.x,
+        at.y,
         0,
         -w.m * q.g * k,
         c.force,
-        opts.locale === 'vi' ? `P_${w.label}` : `F_g${w.label}`,
+        vi ? `P_${w.label}` : `F_g${w.label}`,
       );
+  }
+  const down = (state[TQ.down] ?? 0) > 0.5;
+  if (opts.vectors) {
+    // Lever arms: horizontal distances from the pivot to each weight's line of action (dashed).
+    const row = Math.max(...pieces.map((w) => along(w.d).y + 1.2 * block3(w.m))) + 14 / cam.scale;
+    line(ctx, cam, 0, PIVOT_H, 0, row, c.faint, 1, [4, 4]);
+    for (const w of pieces) {
+      if (w.d === 0) continue;
+      const at = along(w.d);
+      line(ctx, cam, at.x, at.y + 1.2 * block3(w.m), at.x, row, c.faint, 1, [4, 4]);
+      line(ctx, cam, 0, row, at.x, row, c.muted, 1.5);
+      const name = `d_${w.label}${th === 0 ? '' : ' cos θ'}`;
+      // Over the middle of its own arm; on an arm shorter than its name, outwards from the pivot.
+      const side = Math.sign(w.d);
+      if ((Math.abs(at.x) * cam.scale) / 2 > (th === 0 ? 14 : 32))
+        text(ctx, cam, at.x / 2, row, name, c.muted, 'center', { x: 0, y: -6 });
+      else
+        text(ctx, cam, 0, row, name, c.muted, side < 0 ? 'right' : 'left', { x: 5 * side, y: -6 });
+    }
+    // The end that rests on the ground is held up by it: without this push the moments would differ.
+    if (down) {
+      const end = th > 0 ? a : b;
+      forceArrow(ctx, cam, end.x, 0, 0, groundPush(q) * k, c.force, 'N', { x: -4, y: -8 });
     }
   }
-  if (Math.abs(th) < 1e-9 && opts.vectors) {
-    // Lever arms: horizontal distances from the pivot to each weight's line of action.
-    line(ctx, cam, -q.d1, PIVOT_H - 0.06, 0, PIVOT_H - 0.06, c.faint, 1);
-    line(ctx, cam, 0, PIVOT_H - 0.06, q.d2, PIVOT_H - 0.06, c.faint, 1);
-    text(ctx, cam, -q.d1 / 2, PIVOT_H - 0.06, 'd_1', c.muted, 'center', { x: 0, y: 16 });
-    text(ctx, cam, q.d2 / 2, PIVOT_H - 0.06, 'd_2', c.muted, 'center', { x: 0, y: 16 });
+  const { M1, M2 } = moments(q, th);
+  const M = (v: number) => fmtQty(opts.locale, v, 'N*m', 4);
+  const rows = [`M₁ = ${M(M1)}   M₂ = ${M(M2)}`];
+  if (down) {
+    const sum = th > 0 ? 'M₂ + M_N = M₁' : 'M₁ + M_N = M₂';
+    const push = M(Math.abs(M1 - M2));
+    rows.push(
+      vi
+        ? `Mặt đất đẩy đầu thanh lên: M_N = ${push}, nên ${sum}`
+        : `The ground pushes the end up: M_N = ${push}, so ${sum}`,
+    );
   }
-  const { M1, M2 } = moments(q);
-  text(
-    ctx,
-    cam,
-    vis.xMin,
-    vis.yMax,
-    `M₁ = ${fmtQty(opts.locale, M1, 'N*m', 4)}   M₂ = ${fmtQty(opts.locale, M2, 'N*m', 4)}`,
-    c.muted,
-    'left',
-    { x: 60, y: 20 },
-  );
+  rows.forEach((row, i) => {
+    text(ctx, cam, vis.xMin, vis.yMax, row, c.muted, 'left', { x: 60, y: 20 + 18 * i });
+  });
 }
 
 const graphs: GraphDef[] = [
@@ -202,13 +225,29 @@ function solve(p: Params, locale: Locale): Solution {
     },
   ];
   const answers: Answer[] = [
-    { id: 'M1', label: L('Moment của vật 1', 'Moment of weight 1'), value: M1, unit: 'N*m' },
-    { id: 'M2', label: L('Moment của vật 2', 'Moment of weight 2'), value: M2, unit: 'N*m' },
+    {
+      id: 'M1',
+      label: L(
+        'Moment của vật 1 lúc thả (thanh nằm ngang)',
+        'Moment of weight 1 at release (beam level)',
+      ),
+      value: M1,
+      unit: 'N*m',
+    },
+    {
+      id: 'M2',
+      label: L(
+        'Moment của vật 2 lúc thả (thanh nằm ngang)',
+        'Moment of weight 2 at release (beam level)',
+      ),
+      value: M2,
+      unit: 'N*m',
+    },
     {
       id: 'Mnet',
       label: L(
-        'Moment tổng hợp (dương: bên trái nặng hơn)',
-        'Net moment (positive: left side heavier)',
+        'Moment tổng hợp lúc thả (dương: đầu trái đi xuống)',
+        'Net moment at release (positive: left end goes down)',
       ),
       value: net,
       unit: 'N*m',
@@ -326,8 +365,8 @@ function card(): ScienceCardData {
         'Frictionless axle. The weights are points on the beam’s axis, fixed to it (they do not slide as it turns).',
       ),
       L(
-        'Đầu thanh chạm đất thì dừng lại (không nảy).',
-        'The end that reaches the ground stays there (no bounce).',
+        'Đầu thanh chạm đất thì dừng lại (không nảy); mặt đất đẩy đầu thanh lên theo phương thẳng đứng nên các moment lại cân bằng.',
+        'The end that reaches the ground stays there (no bounce); the ground pushes it straight up, so the moments balance again.',
       ),
     ],
     validity: L(
@@ -381,6 +420,7 @@ const weightP = (i: 1 | 2): ParamDef[] => [
 
 export const torqueBalance: PhysicsScene = {
   id: 'torqueBalance',
+  suggestedSpeed: () => 0.5,
   required: ['m1', 'd1', 'm2', 'd2'],
   engineId: 'phys.torque',
   title: L('Moment lực và cân bằng vật rắn', 'Moments and rigid-body balance'),

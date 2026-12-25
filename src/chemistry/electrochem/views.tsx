@@ -99,9 +99,9 @@ function CellView() {
       const xl = width * 0.28;
       const xr = width * 0.72;
       const bw = 150;
-      const top = 170;
-      const bottom = 320;
-      const liquid = 205;
+      const top = 152;
+      const bottom = 270;
+      const liquid = 178;
       ctx.lineWidth = 2;
       for (const [xc, side] of [
         [xl, c.anode],
@@ -120,11 +120,12 @@ function CellView() {
         ctx.lineTo(xc + bw / 2, top);
         ctx.stroke();
         ctx.fillStyle = css('--text-muted');
-        ctx.fillRect(xc - 11, 130, 22, 160);
+        ctx.fillRect(xc - 11, 110, 22, 126);
         ctx.fillStyle = css('--text');
         ctx.font = '16px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(side.element, xc - 30, 150);
+        // Outside: the salt bridge passes on the inner side of each electrode.
+        ctx.fillText(side.element, xc + (xc === xl ? -30 : 30), 130);
         ctx.font = '13px system-ui, sans-serif';
         ctx.fillText(`${termText(side.ox[0]?.[1] ?? '')} 1 M`, xc, bottom - 14);
       }
@@ -133,31 +134,31 @@ function CellView() {
       ctx.globalAlpha = 0.5;
       ctx.lineWidth = 12;
       ctx.beginPath();
-      ctx.moveTo(xl + 45, 250);
-      ctx.lineTo(xl + 45, 150);
-      ctx.lineTo(xr - 45, 150);
-      ctx.lineTo(xr - 45, 250);
+      ctx.moveTo(xl + 45, 215);
+      ctx.lineTo(xl + 45, 134);
+      ctx.lineTo(xr - 45, 134);
+      ctx.lineTo(xr - 45, 215);
       ctx.stroke();
       ctx.globalAlpha = 1;
       ctx.fillStyle = css('--text-muted');
       ctx.font = '12px system-ui, sans-serif';
-      ctx.fillText(Lz(L('Cầu muối', 'Salt bridge')), width / 2, 140);
+      ctx.fillText(Lz(L('Cầu muối', 'Salt bridge')), width / 2, 122);
       // Wire and voltmeter.
       const cx = width / 2;
       ctx.strokeStyle = css('--text');
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(xl, 130);
-      ctx.lineTo(xl, 60);
-      ctx.lineTo(cx - 60, 60);
-      ctx.moveTo(cx + 60, 60);
-      ctx.lineTo(xr, 60);
-      ctx.lineTo(xr, 130);
+      ctx.moveTo(xl, 110);
+      ctx.lineTo(xl, 44);
+      ctx.lineTo(cx - 60, 44);
+      ctx.moveTo(cx + 60, 44);
+      ctx.lineTo(xr, 44);
+      ctx.lineTo(xr, 110);
       ctx.stroke();
-      ctx.strokeRect(cx - 60, 38, 120, 44);
+      ctx.strokeRect(cx - 60, 22, 120, 44);
       ctx.fillStyle = css('--text');
       ctx.font = 'bold 18px system-ui, sans-serif';
-      ctx.fillText(`${emfText(locale, c.emf)} V`, cx, 66);
+      ctx.fillText(`${emfText(locale, c.emf)} V`, cx, 50);
       // Electrons leave the anode through the wire.
       ctx.strokeStyle = css('--accent');
       ctx.fillStyle = css('--accent');
@@ -167,19 +168,19 @@ function CellView() {
         [cx + 74, xr - 14],
       ] as const) {
         ctx.beginPath();
-        ctx.moveTo(from, 46);
-        ctx.lineTo(to, 46);
+        ctx.moveTo(from, 30);
+        ctx.lineTo(to, 30);
         ctx.stroke();
         ctx.beginPath();
-        ctx.moveTo(to, 46);
-        ctx.lineTo(to - 9, 41);
-        ctx.lineTo(to - 9, 51);
+        ctx.moveTo(to, 30);
+        ctx.lineTo(to - 9, 25);
+        ctx.lineTo(to - 9, 35);
         ctx.closePath();
         ctx.fill();
       }
       ctx.font = '14px system-ui, sans-serif';
-      ctx.fillText('e', (xl + cx) / 2, 36);
-      ctx.fillText('e', (xr + cx) / 2, 36);
+      ctx.fillText('e', (xl + cx) / 2, 20);
+      ctx.fillText('e', (xr + cx) / 2, 20);
       ctx.fillStyle = css('--text');
       ctx.font = '15px system-ui, sans-serif';
       ctx.fillText(Lz(L('Anode (−)', 'Anode (−)')), xl, bottom + 26);
@@ -218,7 +219,8 @@ function CellView() {
         <dd className="ec-result__eq">{reactionText(c.reaction)}</dd>
         <dt>{Lz(L('Sức điện động chuẩn', 'Standard EMF'))}</dt>
         <dd className="ec-result__emf">
-          {`E°pin = ${volts(locale, c.cathode)} − (${volts(locale, c.anode)}) = ${emfText(locale, c.emf)} V`}
+          E°<sub>{Lz(L('pin', 'cell'))}</sub>
+          {` = ${volts(locale, c.cathode)} − (${volts(locale, c.anode)}) = ${emfText(locale, c.emf)} V`}
         </dd>
       </dl>
     </div>
@@ -386,7 +388,9 @@ function CellPanel() {
           <dd className="ec-panel__anode">{c.anode.element}</dd>
           <dt>{Lz(L('Cathode (cực dương)', 'Cathode (positive)'))}</dt>
           <dd className="ec-panel__cathode">{c.cathode.element}</dd>
-          <dt>E°pin</dt>
+          <dt>
+            E°<sub>{Lz(L('pin', 'cell'))}</sub>
+          </dt>
           <dd className="mono ec-panel__emf">{`${emfText(locale, c.emf)} V`}</dd>
           <dt>{Lz(L('Electron đi qua dây dẫn', 'Electrons in the wire'))}</dt>
           <dd>
@@ -433,12 +437,13 @@ export function ElectrochemPanel() {
 
 /* ───────── Bottom: Bảng 15.1 ───────── */
 
-export function ElectrochemBottom() {
+/** `captioned` where the panel's own title does not name the table. */
+export function ElectrochemBottom({ captioned = false }: { captioned?: boolean }) {
   const Lz = useLocalized();
   const locale = useLocale();
   return (
-    <table className="ec-table">
-      <caption>{Lz(L('Bảng 15.1 (SGK)', 'Table 15.1 (textbook)'))}</caption>
+    <table className="ec-table" aria-label={Lz(L('Bảng 15.1', 'Table 15.1'))}>
+      {captioned && <caption>{Lz(L('Bảng 15.1', 'Table 15.1'))}</caption>}
       <thead>
         <tr>
           <th scope="col">{Lz(L('Nguyên tố', 'Element'))}</th>

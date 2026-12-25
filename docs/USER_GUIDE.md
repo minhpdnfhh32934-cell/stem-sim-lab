@@ -305,6 +305,11 @@ Với mỗi chủ đề Vật lý, mở thẻ **Thử thách** ở bảng dướ
   không gửi đi). Đáp án đúng do chương trình tính, không ai viết sẵn.
 - **Thử thách nhỏ**: ví dụ "chỉnh góc ném để vật bay xa nhất". Bấm **Bắt đầu thử thách**, chỉ chỉnh
   thông số được nêu; ô "Hiện tại / Mục tiêu" cập nhật ngay, có nút **Xem gợi ý**.
+- **Bài tập** (dưới các thử thách, ở bài có đề): đọc đề, gõ đáp số vào từng ô theo đơn vị ghi bên
+  cạnh (dấu phẩy hay dấu chấm đều được), bấm **Kiểm tra** hoặc phím Enter. Chương trình tự tính để
+  chấm, không dùng AI, sai số tới 1 %; nếu số đúng nhưng ở đơn vị khác hoặc chỉ sai dấu thì có lời
+  nhắc. Sau khi thử, **Xem mô phỏng** mở đúng bài đó, **Xem gợi ý** mở thẻ **Lời giải** với từng gợi
+  ý, đáp số vẫn ẩn. Bài làm đúng được đánh dấu trên máy này; không có điểm hay huy hiệu.
 - Đúng dự đoán hoặc đạt thử thách thì dấu ✓ bật lên với một chùm chấm nhỏ (dưới 1 giây; tắt khi
   máy đặt "giảm chuyển động").
 - **Gợi ý từng bước**: khi bạn nhập đề bài, thẻ **Lời giải** ẩn đáp số để bạn tự giải trước: bấm
@@ -388,8 +393,11 @@ hiện. Cài đặt, tiến độ và lựa chọn 3D/2D đã lưu vẫn đượ
   thanh chọn lớp, ô tìm chủ đề và danh sách chủ đề theo chương. Tìm không thấy thì app gợi ý môn
   khác có chủ đề đó, hoặc **Xem tất cả** các lớp.
 - **Giữa:** khi chưa mở chủ đề là trang "Hôm nay học gì?". Khi mở một chủ đề là khung mô phỏng và
-  thanh công cụ nổi; bên dưới là thanh thời gian (chạy, dừng, từng bước, đặt lại, tua, tốc độ). Chủ
-  đề Hóa học, Sinh học (và bài Hoạ âm của Vật lý) có nút điều khiển riêng ngay trên khung mô phỏng.
+  thanh công cụ nổi; bên dưới là thanh thời gian (chạy, dừng, từng bước, đặt lại, tua, tốc độ).
+  Các bài Hiện tượng phóng xạ, Cảm ứng điện từ, Nội năng và nhiệt lượng, Khí lí tưởng, Lực từ, Họa âm và Sinh
+  trưởng của quần thể vi khuẩn cũng dùng thanh này: mở bài là hình tự chạy một lần rồi dừng (trừ khi bạn chọn
+  giảm chuyển động). Phần nào không có gì chuyển động thì thanh ghi “Phần này đứng yên”. Các chủ đề Hóa học, Sinh
+  học còn lại có nút điều khiển riêng ngay trên khung mô phỏng.
   Bài có nhiều mô phỏng (ví dụ Rơi tự do) có thêm **một hàng nút phía trên khung mô phỏng**: mỗi nút
   mở một mô phỏng của bài, nút có huy hiệu là mô phỏng đã làm xong dự đoán và thử thách; bên cạnh là
   câu hỏi mà mô phỏng đang mở trả lời. Khoảng 5 giây sau khi mô phỏng chạy xong, một dòng nhỏ cho biết

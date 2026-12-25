@@ -43,7 +43,6 @@ export const DELIVERY_DRONE_WIDTH = 0.6;
 export const TABLE_BENCH = {
   width: 1.5,
   depth: 0.65,
-  height: 0.76,
 } as const;
 
 export const GLASS_MARBLE = {
@@ -97,7 +96,11 @@ export const BASKET_COURT = {
   backboardThickness: 0.03,
   backboardBehindRing: 0.25,
   poleBehindRing: 1.05,
+  poleRadius: 0.09,
+  poleAboveBoard: 0.2,
   netDrop: 0.52,
+  /** Radius of the net's lower end, as a share of the ring's. */
+  netNarrowing: 0.36,
 } as const;
 
 /** Computed from the two court distances; release is directly above the free-throw line. */

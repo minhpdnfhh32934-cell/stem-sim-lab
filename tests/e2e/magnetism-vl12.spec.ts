@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openTopic } from './nav';
+import { openTopic, openingRunOver } from './nav';
 
 test.use({ viewport: { width: 1366, height: 768 } });
 
@@ -21,6 +21,7 @@ test('magnetic force: question 1 and 2 of tr. 63, the left-hand rule, Bảng 15.
   await expect(page.locator('.stage__hud-title')).toHaveText('Lực từ và cảm ứng từ', {
     timeout: 20_000,
   });
+  await openingRunOver(page);
   // F = 5·10⁻² · 3 · 1 · sin 60° ≈ 0,13 N, into the page for B⃗ to the right.
   await expect(page.locator('.magnetic-panel__force')).toHaveText('0,13 N');
   await expect(page.getByRole('img', { name: /F = 0,13 N, .*hướng vào trong/ })).toBeVisible();

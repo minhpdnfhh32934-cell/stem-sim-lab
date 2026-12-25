@@ -139,7 +139,7 @@
 }
 
 /* Bài 5: the four groups as a 2 × 2 choice (long names never squeeze). */
-.bm-panel > .segmented {
+.cell-parts.bm-panel > .segmented {
   display: grid;
   grid-template-columns: 1fr 1fr;
 }
@@ -160,4 +160,43 @@
 }
 .virus-steps p {
   margin: 0;
+}
+
+/* Bài 21: the culture as figures in a dish, beside its curve. */
+.mg-growth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(8rem, 32%, 17rem);
+  gap: var(--space-4);
+}
+.mg-dish {
+  display: flex;
+  grid-column: 2;
+  grid-row: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  margin: 0;
+}
+.mg-dish canvas {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+.mg-dish figcaption {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+/* A phone on its side: the phases' text beside their curve, not over it. */
+@media (max-height: 520px) {
+  .bio-view > .mg-phases__canvas {
+    right: 46%;
+    bottom: var(--space-3);
+    width: 54%;
+  }
+  .mg-phases {
+    top: 3.6rem;
+    left: 55%;
+    overflow: auto;
+  }
 }

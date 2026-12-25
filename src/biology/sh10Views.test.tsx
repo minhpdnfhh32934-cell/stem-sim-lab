@@ -110,7 +110,7 @@ describe('Các phân tử sinh học (SH10 Bài 5)', () => {
     );
     expect(screen.getByRole('img', { name: 'Alanine (L-alanine)' })).toBeInTheDocument();
     expect(screen.getByTestId('biomol-formula')).toHaveTextContent(
-      'CH3CH(NH2)COOH · M = 89,09 g/mol · PubChem CID 5950',
+      'CH₃CH(NH₂)COOH · M = 89,09 g/mol · PubChem CID 5950',
     );
     expect(container).toHaveTextContent('Đơn phân: Amino acid');
     fireEvent.click(screen.getByRole('button', { name: 'Nhóm amino (–NH₂)' }));

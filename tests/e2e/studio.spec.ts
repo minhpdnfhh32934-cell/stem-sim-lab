@@ -175,7 +175,12 @@ test('the launch page has two entries; a lab topic opens its lesson; the session
   const openChem = inspector.getByRole('button', {
     name: /^Học theo bài: Nhận biết ion Cl⁻ bằng dung dịch AgNO₃/,
   });
-  await expect(openChem).toBeVisible({ timeout: 20_000 });
+  // The lesson stands beside its own reaction, not beside the one the library opens with.
+  const reaction = inspector.getByRole('option', { name: /^Tạo kết tủa AgCl/ });
+  await expect(reaction).toBeVisible({ timeout: 20_000 });
+  await expect(openChem).toHaveCount(0);
+  await reaction.click();
+  await expect(openChem).toBeVisible();
   expect((await openChem.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(40);
   await openChem.click();
   await expectStudioShown(page);

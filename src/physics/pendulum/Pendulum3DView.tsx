@@ -17,8 +17,8 @@ import { PE, pendulumInput } from './engine';
 import { buildPendulumScene } from './scene3d';
 
 const CAPTION = L(
-  'Quả nặng ở góc lệch α do app tính (mô hình chính xác, không dùng gần đúng góc nhỏ); quả cầu mờ là lời giải gần đúng góc nhỏ để so sánh, như hình 2D. Mũi tên xanh dương: vận tốc v; xanh lục: trọng lực P; cam: lực căng dây T. Đường chấm là cung dao động giữa hai biên.',
-  'The bob is at the angle α the app computes (the exact model, no small-angle approximation); the see-through ball is the small-angle solution for comparison, as in the 2D picture. Blue arrow: the velocity v; green: the weight; orange: the tension T. The dotted line is the swing between the turning points.',
+  'Quả nặng ở góc lệch α do app tính (mô hình chính xác, không dùng gần đúng góc nhỏ); quả cầu mờ là lời giải gần đúng góc nhỏ để so sánh, như hình 2D. Mũi tên xanh dương: vận tốc v; xanh lục: trọng lực P và lực căng dây T. Đường chấm là cung dao động giữa hai biên.',
+  'The bob is at the angle α the app computes (the exact model, no small-angle approximation); the see-through ball is the small-angle solution for comparison, as in the 2D picture. Blue arrow: the velocity v; green: the weight and the tension T. The dotted line is the swing between the turning points.',
 );
 
 export default function Pendulum3DView() {
@@ -46,7 +46,6 @@ export default function Pendulum3DView() {
               v: 'v',
               P: plain(sym(locale).weight),
               T: 'T',
-              small: Lz(L('góc nhỏ', 'small-angle')),
             },
             read: () => sim.renderState,
           }),
@@ -61,6 +60,16 @@ export default function Pendulum3DView() {
         <>
           <span className="chem-chip chem-chip--inputs mono">{header}</span>
           <span className="chem-chip mono">α = {fmtQty(locale, th, 'deg', 3)}</span>
+          {showSmall && (
+            <span className="chem-chip">
+              {Lz(
+                L(
+                  'Quả cầu mờ: tính theo công thức góc nhỏ',
+                  'See-through ball: the small-angle formula',
+                ),
+              )}
+            </span>
+          )}
         </>
       }
       caption={Lz(CAPTION)}

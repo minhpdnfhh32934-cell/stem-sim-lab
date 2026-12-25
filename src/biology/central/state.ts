@@ -22,7 +22,7 @@ export interface DogmaState {
   pos: number;
   bases: string;
   count: number;
-  /** "ADN → mARN → Protein" shows its 3D view (saved in .stemsim files, like mitosis). */
+  /** "DNA → mRNA → Protein" shows its 3D view (saved in .stemsim files, like mitosis). */
   view3d: boolean;
 }
 
@@ -83,28 +83,28 @@ export const EFFECT: Record<MutationEffect, { name: LocalizedText; desc: Localiz
   silent: {
     name: L('Đột biến im lặng (đồng nghĩa)', 'Silent (synonymous) mutation'),
     desc: L(
-      'Bộ ba mới mã hóa cùng axit amin (do tính thoái hóa của mã di truyền): protein không đổi.',
+      'Bộ ba mới mã hóa cùng amino acid (do tính thoái hóa của mã di truyền): protein không đổi.',
       'The new codon codes for the same amino acid (degenerate code): the protein is unchanged.',
     ),
   },
   missense: {
     name: L('Đột biến sai nghĩa', 'Missense mutation'),
     desc: L(
-      'Một axit amin bị thay bằng axit amin khác; protein có thể thay đổi chức năng.',
+      'Một amino acid bị thay bằng amino acid khác; protein có thể thay đổi chức năng.',
       'One amino acid is replaced by another; the protein may change function.',
     ),
   },
   nonsense: {
     name: L('Đột biến vô nghĩa', 'Nonsense mutation'),
     desc: L(
-      'Xuất hiện bộ ba kết thúc sớm: chuỗi pôlipeptit bị ngắn lại.',
+      'Xuất hiện bộ ba kết thúc sớm: chuỗi polypeptide bị ngắn lại.',
       'A premature stop codon appears: the polypeptide is shortened.',
     ),
   },
   stopLoss: {
     name: L('Mất bộ ba kết thúc', 'Stop-loss mutation'),
     desc: L(
-      'Bộ ba kết thúc bị thay đổi: chuỗi pôlipeptit kéo dài thêm.',
+      'Bộ ba kết thúc bị thay đổi: chuỗi polypeptide kéo dài thêm.',
       'The stop codon is lost: the polypeptide is extended.',
     ),
   },
@@ -125,14 +125,14 @@ export const EFFECT: Record<MutationEffect, { name: LocalizedText; desc: Localiz
   frameshift: {
     name: L('Đột biến dịch khung', 'Frameshift mutation'),
     desc: L(
-      'Thêm/mất số nuclêôtit không phải bội số của 3: mọi bộ ba từ vị trí đột biến trở đi bị đọc sai.',
+      'Thêm/mất số nucleotide không phải bội số của 3: mọi bộ ba từ vị trí đột biến trở đi bị đọc sai.',
       'Insertion/deletion not a multiple of 3: every codon after the mutation is read differently.',
     ),
   },
   inFrameIndel: {
     name: L('Thêm/mất bộ ba (không dịch khung)', 'In-frame insertion/deletion'),
     desc: L(
-      'Thêm hoặc mất trọn bộ ba: protein thêm/mất axit amin, phần còn lại giữ nguyên khung đọc.',
+      'Thêm hoặc mất trọn bộ ba: protein thêm/mất amino acid, phần còn lại giữ nguyên khung đọc.',
       'Whole codons inserted or deleted: amino acids are added/lost, the frame is kept.',
     ),
   },
@@ -143,8 +143,15 @@ export const EFFECT: Record<MutationEffect, { name: LocalizedText; desc: Localiz
       'The mutation lies outside AUG…stop: the protein sequence is unchanged.',
     ),
   },
+  unchanged: {
+    name: L('Chưa có đột biến', 'No mutation yet'),
+    desc: L(
+      'Trình tự sau khi thay đổi giống hệt trình tự ban đầu: chưa có đột biến. Hãy chọn nucleotide hoặc vị trí khác.',
+      'The sequence after the change is the same as the original one: there is no mutation yet. Choose another base or position.',
+    ),
+  },
   none: {
-    name: L('Không có gen mã hóa', 'No coding sequence'),
+    name: L('Không có gene mã hóa', 'No coding sequence'),
     desc: L('Trình tự không có bộ ba mở đầu AUG.', 'The sequence has no AUG start codon.'),
   },
 };
@@ -153,7 +160,7 @@ export function dogmaCard(mode: 'dogma' | 'mutation'): ScienceCardData {
   return {
     title:
       mode === 'dogma'
-        ? L('ADN → mARN → Protein', 'DNA → mRNA → protein')
+        ? L('DNA → mRNA → Protein', 'DNA → mRNA → protein')
         : L('Đột biến điểm', 'Point mutations'),
     model: L(
       'Phiên mã và dịch mã theo nguyên tắc bổ sung và bảng mã di truyền chuẩn; kết quả là quy tắc chính xác, không phải mô phỏng số.',
@@ -162,7 +169,7 @@ export function dogmaCard(mode: 'dogma' | 'mutation'): ScienceCardData {
     equations: [],
     assumptions: [
       L(
-        'Gen của sinh vật nhân sơ (không có intron); dịch mã từ AUG đầu tiên.',
+        'Gene của sinh vật nhân sơ (không có intron); dịch mã từ AUG đầu tiên.',
         'Prokaryote-like gene (no introns); translation from the first AUG.',
       ),
       L(
@@ -170,7 +177,7 @@ export function dogmaCard(mode: 'dogma' | 'mutation'): ScienceCardData {
         'NCBI standard table 1 (mitochondrial codes not considered).',
       ),
       L(
-        'Hình ribosome/ARN pôlimeraza chỉ minh họa thứ tự các bước.',
+        'Hình ribosome/RNA polymerase chỉ minh họa thứ tự các bước.',
         'The ribosome/RNA polymerase animation only shows the order of steps.',
       ),
     ],

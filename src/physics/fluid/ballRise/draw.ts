@@ -1,5 +1,7 @@
 import { translate } from '@/app/i18n';
+import type { Locale } from '@/app/i18n/types';
 import {
+  block,
   circle,
   forceArrow,
   ground,
@@ -24,6 +26,13 @@ const START_CENTRE = 0.1;
 /** Metres of arrow per newton, one scale for the three forces (2D, its view, and 3D). */
 export function ballForceScale(q: FallInput): number {
   return vectorScale(Math.max(q.m, q.fluid.rho * volume(q)) * q.g, q.H + 0.3, 0.24);
+}
+
+/** What is written in place of the weight's arrow when that is too short to see beside the ball. */
+export function smallWeightNote(q: FallInput, locale: Locale): string | null {
+  const weight = q.m * q.g;
+  if (weight * ballForceScale(q) >= BALL_RISE_RADIUS) return null;
+  return `${plain(sym(locale).weight)} = ${fmtQty(locale, weight, 'N', 3)} ${locale === 'vi' ? '(rất nhỏ)' : '(very small)'}`;
 }
 
 export function drawBallRise({ ctx, cam, state, p, opts }: DrawContext): void {
@@ -81,30 +90,24 @@ export function drawBallRise({ ctx, cam, state, p, opts }: DrawContext): void {
     },
   );
 
-  // Plywood timer box beside the tank. Its readout appears only at the surface event.
-  polygon(
-    ctx,
-    cam,
-    [
-      { x: -0.79, y: 0.04 },
-      { x: -0.52, y: 0.04 },
-      { x: -0.52, y: 0.23 },
-      { x: -0.79, y: 0.23 },
-    ],
-    c.carton,
-    c.muted,
-  );
+  // The timer beside the tank, its size in px. Its readout appears only at the surface event.
+  const px = 1 / cam.scale;
   const surfaceTime = travelTime(q);
-  const timer = opts.time >= surfaceTime - 1e-9 ? fmtQty(opts.locale, surfaceTime, 's', 3) : '—';
+  const timer = opts.time >= surfaceTime - 1e-9 ? fmtQty(opts.locale, surfaceTime, 's', 3) : '–';
+  const timerX = -0.42 - 42 * px;
+  line(ctx, cam, timerX, 0, timerX, 20 * px, c.muted, 2.5);
+  block(ctx, cam, timerX, 23 * px, 84 * px, 26 * px, 0, c.panel, c.text);
+  text(ctx, cam, timerX, 23 * px, timer, c.text, 'center', { x: 0, y: 7 }, false);
   text(
     ctx,
     cam,
-    -0.36,
-    0.38,
-    `${translate(opts.locale, 'sim3d.placeCaption.surfaceTime')} = ${timer}`,
+    timerX,
+    36 * px,
+    translate(opts.locale, 'sim3d.placeCaption.surfaceTime'),
     c.text,
+    // Ends with its box: centred, the caption would run into the tank.
     'right',
-    { x: -4, y: -4 },
+    { x: 42, y: -6 },
   );
 
   // Coloured plastic ball with its seam, drawn at its exact 0.05 m radius.
@@ -119,7 +122,9 @@ export function drawBallRise({ ctx, cam, state, p, opts }: DrawContext): void {
     const aside = 0.055 * Math.max(1, q.H);
     const weightName = plain(sym(opts.locale).weight);
     forceArrow(ctx, cam, cx - aside, cy, 0, upthrust * scale, c.force, 'F_A');
-    forceArrow(ctx, cam, cx - aside, cy, 0, -weight * scale, c.force, weightName);
+    const note = smallWeightNote(q, opts.locale);
+    if (note) text(ctx, cam, rulerX + 0.06, surface - q.H, note, c.force, 'left', { x: 5, y: 0 });
+    else forceArrow(ctx, cam, cx - aside, cy, 0, -weight * scale, c.force, weightName);
     forceArrow(ctx, cam, cx + aside, cy, 0, -drag * scale, c.acceleration, 'F_D', { x: 4, y: 6 });
   }
 }

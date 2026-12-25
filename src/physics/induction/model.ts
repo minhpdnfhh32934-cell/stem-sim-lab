@@ -54,6 +54,18 @@ export function phase0(g: Generator) {
   return p;
 }
 
+/** An angle in radians as a simple share of π ("−π/2", "2π/3"), as the book writes it, else null. */
+export function piFraction(x: number): string | null {
+  for (const d of [1, 2, 3, 4, 6, 12]) {
+    const k = Math.round((x * d) / Math.PI);
+    if (Math.abs((x * d) / Math.PI - k) > 1e-9) continue;
+    if (k === 0) return '0';
+    const size = `${Math.abs(k) === 1 ? '' : String(Math.abs(k))}π`;
+    return `${k < 0 ? '−' : ''}${size}${d === 1 ? '' : `/${String(d)}`}`;
+  }
+  return null;
+}
+
 /** The three coils of a three-phase generator: e₁, e₂ = …(+2π/3), e₃ = …(−2π/3) as on tr. 77. */
 export function threePhaseAt(g: Generator, t: number): [number, number, number] {
   const x = omega(g) * t + phase0(g);

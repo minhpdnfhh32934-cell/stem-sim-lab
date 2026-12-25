@@ -4,6 +4,7 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { LocalizedText } from '@/core/data/dataset';
 import { L, usePublishCard } from '../common';
+import { DH } from '../DH';
 import { reactionById } from '../data/reactions';
 import type { EnthalpyReference, Phase } from '../data/enthalpy';
 import { formatFormula } from '../formula';
@@ -26,15 +27,6 @@ const SOURCE: Record<EnthalpyReference, LocalizedText> = {
   janaf: L('NIST (JANAF)', 'NIST (JANAF)'),
   definition: L('đơn chất bền: 0', 'stable element: 0'),
 };
-
-/** Δ_rH°_298 or Δ_fH°_298 with the book's subscripts (text content stays "ΔrH°298"). */
-function DH({ sub }: { sub: 'r' | 'f' }) {
-  return (
-    <>
-      Δ<sub>{sub}</sub>H°<sub>298</sub>
-    </>
-  );
-}
 
 const species = (t: EnthalpyTerm) =>
   `${t.coef > 1 ? String(t.coef) : ''}${formatFormula(t.formula)}(${t.phase})`;
@@ -86,7 +78,11 @@ function LevelDiagram({ exo, label }: { exo: boolean; label: string }) {
           }
         />
         <text className="dh-text" x="152" y={(yr + yp) / 2 + 4} textAnchor="end">
-          Δ<tspan baselineShift="sub">r</tspan>H {exo ? '< 0' : '> 0'}
+          Δ
+          <tspan className="dh-sub" dy="4">
+            r
+          </tspan>
+          <tspan dy="-4">H {exo ? '< 0' : '> 0'}</tspan>
         </text>
       </svg>
     </figure>
@@ -141,23 +137,37 @@ export function EnthalpyStage() {
           <DH sub="r" /> = {dH}
         </span>
       </p>
-      <dl className="dh-sum">
-        <dt>{Lz(L('Tổng nhiệt tạo thành các chất sản phẩm', 'Total for the products'))}</dt>
-        <dd className="mono">
-          Σ<DH sub="f" />({Lz(L('sp', 'products'))}) = {terms(products)} = {products_} kJ
-        </dd>
-        <dt>{Lz(L('Tổng nhiệt tạo thành các chất đầu', 'Total for the reactants'))}</dt>
-        <dd className="mono">
-          Σ<DH sub="f" />({Lz(L('cđ', 'reactants'))}) = {terms(reactants)} = {reactants_} kJ
-        </dd>
-        <dt>{Lz(L('Biến thiên enthalpy của phản ứng', 'Enthalpy change of the reaction'))}</dt>
-        <dd className="mono">
-          <DH sub="r" /> = {products_} − ({reactants_}) ={' '}
-          {rounded &&
-            `${kj(locale, res.dHExact, Math.max(res.productsDecimals, res.reactantsDecimals))} ≈ `}
-          <strong>{dH}</strong>
-        </dd>
-      </dl>
+      {/* The diagram stands beside the sums: under them it was cut by the bottom panel (062). */}
+      <div className="dh-body">
+        <dl className="dh-sum">
+          <dt>{Lz(L('Tổng nhiệt tạo thành các chất sản phẩm', 'Total for the products'))}</dt>
+          <dd className="mono">
+            Σ<DH sub="f" />({Lz(L('sp', 'products'))}) = {terms(products)} = {products_} kJ
+          </dd>
+          <dt>{Lz(L('Tổng nhiệt tạo thành các chất đầu', 'Total for the reactants'))}</dt>
+          <dd className="mono">
+            Σ<DH sub="f" />({Lz(L('cđ', 'reactants'))}) = {terms(reactants)} = {reactants_} kJ
+          </dd>
+          <dt>{Lz(L('Biến thiên enthalpy của phản ứng', 'Enthalpy change of the reaction'))}</dt>
+          <dd className="mono">
+            <DH sub="r" /> = {products_} − ({reactants_}) ={' '}
+            {rounded &&
+              `${kj(locale, res.dHExact, Math.max(res.productsDecimals, res.reactantsDecimals))} ≈ `}
+            <strong>{dH}</strong>
+          </dd>
+        </dl>
+        {kind !== 'none' && (
+          <LevelDiagram
+            exo={kind === 'exothermic'}
+            label={Lz(
+              L(
+                `Sơ đồ: sản phẩm ${kind === 'exothermic' ? 'thấp' : 'cao'} hơn chất đầu, ΔrH°298 = ${dH}`,
+                `Diagram: products ${kind === 'exothermic' ? 'below' : 'above'} the reactants, ΔrH°298 = ${dH}`,
+              ),
+            )}
+          />
+        )}
+      </div>
       {rounded && (
         <p className="small muted">
           {Lz(
@@ -169,31 +179,20 @@ export function EnthalpyStage() {
         </p>
       )}
       <p className="chem-note" role="note">
-        {Lz(
-          kind === 'exothermic'
-            ? L('ΔrH < 0: phản ứng tỏa nhiệt.', 'ΔrH < 0: the reaction releases heat (exothermic).')
-            : kind === 'endothermic'
-              ? L(
-                  'ΔrH > 0: phản ứng thu nhiệt.',
-                  'ΔrH > 0: the reaction absorbs heat (endothermic).',
-                )
-              : L(
-                  'ΔrH = 0: phản ứng không tỏa nhiệt, không thu nhiệt.',
-                  'ΔrH = 0: the reaction neither releases nor absorbs heat.',
-                ),
-        )}
-      </p>
-      {kind !== 'none' && (
-        <LevelDiagram
-          exo={kind === 'exothermic'}
-          label={Lz(
-            L(
-              `Sơ đồ: sản phẩm ${kind === 'exothermic' ? 'thấp' : 'cao'} hơn chất đầu, ΔrH°298 = ${dH}`,
-              `Diagram: products ${kind === 'exothermic' ? 'below' : 'above'} the reactants, ΔrH°298 = ${dH}`,
-            ),
+        <span>
+          Δ<sub>r</sub>H{' '}
+          {Lz(
+            kind === 'exothermic'
+              ? L('< 0: phản ứng tỏa nhiệt.', '< 0: the reaction releases heat (exothermic).')
+              : kind === 'endothermic'
+                ? L('> 0: phản ứng thu nhiệt.', '> 0: the reaction absorbs heat (endothermic).')
+                : L(
+                    '= 0: phản ứng không tỏa nhiệt, không thu nhiệt.',
+                    '= 0: the reaction neither releases nor absorbs heat.',
+                  ),
           )}
-        />
-      )}
+        </span>
+      </p>
     </div>
   );
 }
@@ -254,15 +253,21 @@ export function EnthalpyBottom() {
         <tr>
           <th scope="col">{Lz(L('Chất', 'Species'))}</th>
           <th scope="col">{Lz(L('Trạng thái', 'State'))}</th>
-          <th scope="col">{Lz(L('Hệ số ν', 'Coefficient ν'))}</th>
-          <th scope="col">
+          <th scope="col" className="num">
+            {Lz(L('Hệ số ν', 'Coefficient ν'))}
+          </th>
+          <th scope="col" className="num">
             <DH sub="f" /> (kJ/mol)
           </th>
-          <th scope="col">
+          <th scope="col" className="num">
             ν · <DH sub="f" /> (kJ)
           </th>
           <th scope="col">{Lz(L('Nguồn', 'Source'))}</th>
-          {advanced && <th scope="col">{Lz(L('NIST (đối chiếu)', 'NIST (cross-check)'))}</th>}
+          {advanced && (
+            <th scope="col" className="num">
+              {Lz(L('NIST (đối chiếu)', 'NIST (cross-check)'))}
+            </th>
+          )}
         </tr>
       </thead>
       <tbody>

@@ -68,7 +68,12 @@ export class History {
     if (last !== undefined) {
       if (t < last - 1e-12) this.truncateAfter(t);
       else if (!force && t - last < this.spacing - 1e-12) return;
-      else if (t === last) return;
+      else if (t === last) {
+        // The run ended at the instant of the last sample (a block let go at its stop): the end is
+        // the state kept. A new array: a pinned run shares the old one.
+        this.states[this.states.length - 1] = Float64Array.from(state);
+        return;
+      }
     }
     this.times.push(t);
     this.states.push(Float64Array.from(state));
@@ -84,11 +89,12 @@ export class History {
     this.dropped = true;
   }
 
-  /** Keeps every other sample (also used by the memory watchdog to free memory). */
+  /** Keeps every other sample and the last (also used by the memory watchdog to free memory). */
   decimate(): void {
     const keepT: number[] = [];
     const keepS: Float64Array[] = [];
-    for (let i = 0; i < this.times.length; i += 2) {
+    const n = this.times.length;
+    for (let i = 0; i < n; i = i + 2 === n ? n - 1 : i + 2) {
       const t = this.times[i];
       const s = this.states[i];
       if (t === undefined || !s) continue;

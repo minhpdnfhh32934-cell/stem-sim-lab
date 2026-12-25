@@ -17,6 +17,8 @@ export function BondTable() {
   return (
     <div className="chem-block">
       <table className="chem-table">
+        {/* The search may have found nothing: this is still the molecule chosen before. */}
+        <caption className="chem-table__name">{Lz(m.name)}</caption>
         <thead>
           <tr>
             <th scope="col">{Lz(L('Liên kết', 'Bond'))}</th>
@@ -46,7 +48,7 @@ export function BondTable() {
                   {b.a + 1}–{m.atoms[b.b]?.el}
                   {b.b + 1}
                 </td>
-                <td>{b.aromatic ? '1,5' : b.order}</td>
+                <td>{b.aromatic ? f(1.5) : b.order}</td>
                 <td className="num">{f(distance(m, b.a, b.b))}</td>
                 <td className="num">{d === null ? '—' : f(d, 3)}</td>
                 <td>{d === null ? '—' : Lz(BOND_TYPE[bondPolarity(d)])}</td>

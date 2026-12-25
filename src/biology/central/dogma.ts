@@ -184,6 +184,8 @@ export type MutationEffect =
   | 'frameshift'
   | 'inFrameIndel'
   | 'outsideCds'
+  /** The new base is the old one: nothing is mutated. */
+  | 'unchanged'
   | 'none';
 
 export interface MutationAnalysis {
@@ -208,6 +210,7 @@ export function analyzeMutation(coding: string, m: Mutation): MutationAnalysis {
     for (let i = 0; i < Math.max(a.length, b.length); i++) if (a[i] !== b[i]) return i;
     return -1;
   })();
+  if (mutated === coding) return { effect: 'unchanged', before, after: afterFull, firstChange };
   const S = before.start;
   if (S < 0) return { effect: 'none', before, after: afterFull, firstChange };
   const cdsEnd = before.stopIndex >= 0 ? S + 3 * (before.stopIndex + 1) : coding.length;

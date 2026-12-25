@@ -65,11 +65,52 @@
 .organic-table caption {
   text-align: left;
   font-weight: 600;
-  padding-bottom: var(--space-1);
+  padding: 0 var(--space-3) var(--space-1);
 }
 .organic-table th,
 .organic-table td {
   padding: 4px var(--space-3);
   text-align: left;
   border-bottom: 1px solid var(--border);
+}
+/* The mass percentages as one bar (colour repeated in the key, with the symbol). */
+.organic-mass {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 34rem;
+  margin: var(--space-4) 0 0;
+}
+.organic-mass__bar {
+  display: flex;
+  gap: 2px;
+  height: 3rem;
+}
+.organic-mass__part {
+  flex-basis: 0;
+}
+.organic-mass__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.organic-mass__key li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.organic-mass__swatch {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+.organic-mass .is-C {
+  background: var(--chart-1);
+}
+.organic-mass .is-H {
+  background: var(--chart-3);
+}
+.organic-mass .is-O {
+  background: var(--chart-4);
 }

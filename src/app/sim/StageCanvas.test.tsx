@@ -17,7 +17,7 @@ import { clearVirtualPointers, VIRTUAL_POINTERS } from './virtualPointer';
 
 // Every picture starts with the grid: counting it counts the pictures drawn (jsdom draws nothing).
 // It also hands over the camera, to find a body on screen and read the zoom.
-const grid = vi.hoisted(() => ({ drawn: 0, cam: null as Camera | null }));
+const grid = vi.hoisted(() => ({ drawn: 0, cam: null as Camera | null, texts: [] as string[] }));
 vi.mock('@/physics/render/draw', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/physics/render/draw')>()),
   drawGrid: (_c: unknown, cam: Camera) => {
@@ -26,7 +26,9 @@ vi.mock('@/physics/render/draw', async (importOriginal) => ({
   },
   line: () => {},
   polyline: () => {},
-  text: () => {},
+  text: (_c: unknown, _cam: Camera, _x: number, _y: number, said: string) => {
+    grid.texts.push(said);
+  },
 }));
 
 /** jsdom has no ResizeObserver: this one lets the test resize the canvas. */
@@ -317,6 +319,22 @@ describe('StageCanvas while the run is paused (#402)', () => {
     }
   });
 
+  it('the ruler counts in the unit of the lesson’s axes', () => {
+    act(() => {
+      useWorkspaceStore.setState({ activeTool: 'ruler' });
+    });
+    for (const [axisUnit, unit] of [
+      [undefined, 'm'],
+      ['a', 'a'],
+    ] as const) {
+      unmount();
+      mount(undefined, axisUnit ? { axisUnit } : {});
+      grid.texts = [];
+      dragDrawn();
+      expect(grid.texts.at(-1)).toMatch(new RegExp(` ${unit}$`));
+    }
+  });
+
   it('"fit view"', () => {
     const fit = useSimStore.getState().fitRequest;
     expect(
@@ -362,6 +380,37 @@ describe('StageCanvas while the run is paused (#402)', () => {
     expect(own).not.toEqual(open);
     cover(300, 160);
     expect(seen).toEqual(own);
+  });
+
+  it('a stage of another size: the picture is fitted to it, never over a view the learner chose', () => {
+    const size = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');
+    const resizeTo = (width: number, height: number) => {
+      size.mockReturnValue(new DOMRect(0, 0, width, height));
+      act(() => {
+        for (const cb of resized) cb();
+      });
+      frames(5);
+      return { ...seen };
+    };
+    let seen = { scale: 0, cx: 0, cy: 0 };
+    const scene: PhysicsScene = {
+      ...(useSimStore.getState().scene as PhysicsScene),
+      draw: ({ cam }) => {
+        seen = { scale: cam.scale, cx: cam.cx, cy: cam.cy };
+      },
+    };
+    size.mockReturnValue(new DOMRect(0, 0, 600, 300));
+    rerender(<StageCanvas scene={scene} />);
+    const small = resizeTo(600, 300);
+    const large = resizeTo(1200, 700);
+    expect(large.scale).toBeGreaterThan(small.scale * 1.5);
+    expect(resizeTo(600, 300)).toEqual(small);
+    act(() => {
+      fireEvent.wheel(canvas, { deltaY: -120, clientX: 200, clientY: 100 });
+    });
+    frames(5);
+    const own = { ...seen };
+    expect(resizeTo(1200, 700)).toEqual(own);
   });
 
   it('leaving a measuring tool (its line goes)', () => {

@@ -1,4 +1,5 @@
 import { C } from '@/core/constants';
+import type { Params, WorldBounds } from '../types';
 
 /**
  * Electrostatics in vacuum or air (ε = 1), SI units, drawn in the plane z = 0 of the 3D field:
@@ -120,4 +121,20 @@ export function fieldSetup(p: Record<string, number | undefined>): FieldSetup {
     // The plates are drawn 5·d long; an ideal capacitor has no edges, so the length is only a picture.
     plates: { U: p.U ?? 0, d, w: 5 * d },
   };
+}
+
+/** Region shown for these parameters: every charge and point M, or the capacitor. */
+export function fieldView(p: Params): WorldBounds {
+  const s = fieldSetup(p);
+  if (s.mode === MODE.plates) {
+    const { d, w } = s.plates;
+    return { xMin: -0.6 * w, xMax: 0.6 * w, yMin: -1.5 * d, yMax: 1.5 * d };
+  }
+  const xs = [...s.charges.map((c) => c.x), s.probe.x];
+  const ys = [...s.charges.map((c) => c.y), s.probe.y];
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const half = Math.max(0.1, 0.65 * Math.max(x1 - x0, y1 - y0));
+  const cx = (x0 + x1) / 2;
+  const cy = (y0 + y1) / 2;
+  return { xMin: cx - 1.3 * half, xMax: cx + 1.3 * half, yMin: cy - half, yMax: cy + half };
 }

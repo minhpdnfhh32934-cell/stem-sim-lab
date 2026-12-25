@@ -1,7 +1,9 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
-import { atom3d } from './atom3d';
-import { buildAtomScene, outline } from './scene3d';
+import { atom3d, type Vec3 } from './atom3d';
+import { DEFAULT_VIEW } from '@/ui/three/frame';
+import { buildAtomScene, ELECTRON_R, outline } from './scene3d';
 import { N_MAX, Z_MAX } from './composition';
 
 const len = (p: readonly number[]) => Math.hypot(...p);
@@ -41,8 +43,24 @@ describe('atom composition 3D', () => {
     expect(Math.max(...outline(atom3d(1, 0, 0)).map(len))).toBeCloseTo(atom3d(1, 0, 0).R + 0.5);
   });
 
-  it('is seeded: the same atom gives the same picture', () => {
-    expect(atom3d(8, 8, 8)).toEqual(atom3d(8, 8, 8));
+  it('spreads the electrons: none touches another, none covers another in the opening view', () => {
+    const l = len(DEFAULT_VIEW);
+    const flat = (p: readonly number[]) => {
+      const d = DEFAULT_VIEW.reduce((s, v, k) => s + (v / l) * (p[k] ?? 0), 0);
+      return p.map((v, k) => v - (d * (DEFAULT_VIEW[k] ?? 0)) / l);
+    };
+    const gap = (a: readonly number[], b: readonly number[]) =>
+      len(a.map((v, k) => v - (b[k] ?? 0)));
+    for (let e = 2; e <= Z_MAX + 3; e++) {
+      const { electrons } = atom3d(Math.min(e, Z_MAX), Math.min(e, N_MAX), e);
+      electrons.forEach((a, i) => {
+        for (const b of electrons.slice(0, i)) {
+          expect(gap(a, b)).toBeGreaterThan(6 * ELECTRON_R);
+          if (e <= 12)
+            expect(gap(flat(a), flat(b)), `${String(e)} electrons`).toBeGreaterThan(2 * ELECTRON_R);
+        }
+      });
+    }
   });
 
   it('scene counts match the model and everything is freed', () => {
@@ -54,6 +72,41 @@ describe('atom composition 3D', () => {
     expect(count('atom-protons')).toBe(11);
     expect(count('atom-neutrons')).toBe(12);
     expect(count('atom-electrons')).toBe(10);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('each proton shows one "+" on the side turned to the camera, wherever that is', () => {
+    const { kit, track, start } = testKit();
+    const atom = atom3d(6, 6, 6);
+    buildAtomScene(kit, { atom });
+    const plus = kit.scene.getObjectByName('atom-plus') as THREE.InstancedMesh;
+    const protons = atom.nucleons.filter((_, i) => atom.proton[i]);
+    expect(plus.count).toBe(protons.length);
+    const camera = new THREE.PerspectiveCamera();
+    const eyes: Vec3[] = [
+      [0, 0, 12],
+      [-9, 5, -3],
+    ];
+    for (const eye of eyes) {
+      camera.position.set(...eye);
+      camera.lookAt(0, 0, 0);
+      camera.updateMatrixWorld();
+      const none = null as never;
+      kit.scene.onBeforeRender(none, kit.scene, camera, none, none, none);
+      const m = new THREE.Matrix4();
+      const facing = camera.getWorldDirection(new THREE.Vector3()).negate();
+      protons.forEach((p, i) => {
+        plus.getMatrixAt(i, m);
+        const sign = new THREE.Vector3().setFromMatrixPosition(m);
+        const ball = new THREE.Vector3(...p);
+        // Just off the ball (radius ½), on the straight line to the eye, its face to the camera.
+        expect(sign.distanceTo(ball)).toBeCloseTo(0.51);
+        expect(ball.distanceTo(camera.position) - sign.distanceTo(camera.position)).toBeCloseTo(
+          0.51,
+        );
+        expect(new THREE.Vector3().setFromMatrixColumn(m, 2).dot(facing)).toBeCloseTo(1);
+      });
+    }
     expectAllFreed(kit, track, start);
   });
 

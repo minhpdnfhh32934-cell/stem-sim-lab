@@ -30,13 +30,18 @@ export function changeChip(model: MutationModel3D, fmt: Fmt): LocalizedText {
   const p = fmt(m.pos + 1);
   if (m.kind === 'substitution') {
     const was = model.normal.coding[m.pos] ?? '';
+    if (model.effect === 'unchanged')
+      return both(
+        `Nucleotide mới trùng nucleotide cũ (${was}) ở vị trí ${p}`,
+        `The new base is the old one (${was}) at position ${p}`,
+      );
     return both(`Thay ${was} bằng ${m.base} ở vị trí ${p}`, `${was} → ${m.base} at position ${p}`);
   }
   if (m.kind === 'insertion')
     return both(`Thêm ${m.bases} trước vị trí ${p}`, `${m.bases} inserted before position ${p}`);
   const lost = model.normal.coding.slice(m.pos, m.pos + m.count);
   return both(
-    `Mất ${fmt(m.count)} nuclêôtit (${lost}) từ vị trí ${p}`,
+    `Mất ${fmt(m.count)} nucleotide (${lost}) từ vị trí ${p}`,
     `${fmt(m.count)} base(s) (${lost}) deleted from position ${p}`,
   );
 }
@@ -47,7 +52,7 @@ export function pictureLabel(model: MutationModel3D, fmt: Fmt): LocalizedText {
   const a = fmt(beadNames(model.normal.t).length);
   const b = fmt(beadNames(model.mutated.t).length);
   return both(
-    `ADN bình thường (${fmt(model.normal.coding.length)} cặp nuclêôtit) và ADN đột biến (${fmt(model.mutated.coding.length)} cặp): ${c.vi}. Protein bình thường ${a} axit amin, protein đột biến ${b} axit amin.`,
+    `DNA bình thường (${fmt(model.normal.coding.length)} cặp nucleotide) và DNA đột biến (${fmt(model.mutated.coding.length)} cặp): ${c.vi}. Protein bình thường ${a} amino acid, protein đột biến ${b} amino acid.`,
     `Normal DNA (${fmt(model.normal.coding.length)} base pairs) and mutated DNA (${fmt(model.mutated.coding.length)}): ${c.en}. Normal protein ${a} amino acids, mutated protein ${b}.`,
   );
 }
@@ -71,12 +76,12 @@ function codonLine(model: MutationModel3D, helix: HelixId, i: number, fmt: Fmt):
   if (c) {
     const r = codonReading(c);
     return both(
-      `Thuộc bộ ba thứ ${fmt(c.index + 1)} của mARN ${h.vi}: ${r.vi}.`,
+      `Thuộc bộ ba thứ ${fmt(c.index + 1)} của mRNA ${h.vi}: ${r.vi}.`,
       `In codon ${fmt(c.index + 1)} of the ${h.en} mRNA: ${r.en}.`,
     );
   }
   return strandOf(model, helix).t.start < 0
-    ? both('mARN này không có bộ ba mở đầu AUG.', 'This mRNA has no AUG start codon.')
+    ? both('mRNA này không có bộ ba mở đầu AUG.', 'This mRNA has no AUG start codon.')
     : both(
         'Nằm ngoài khung đọc: không được dịch mã.',
         'Outside the reading frame: not translated.',
@@ -102,11 +107,11 @@ function residueLine(model: MutationModel3D, helix: HelixId, k: number, fmt: Fmt
   }
   return t.start < 0
     ? both(
-        `${head.vi}: không có — mARN ${h.vi} không có bộ ba mở đầu AUG.`,
+        `${head.vi}: không có — mRNA ${h.vi} không có bộ ba mở đầu AUG.`,
         `${head.en}: none — the ${h.en} mRNA has no AUG start codon.`,
       )
     : both(
-        `${head.vi}: không có — chuỗi chỉ có ${fmt(list.length)} axit amin.`,
+        `${head.vi}: không có — chuỗi chỉ có ${fmt(list.length)} amino acid.`,
         `${head.en}: none — the chain has only ${fmt(list.length)} amino acids.`,
       );
 }
@@ -133,35 +138,35 @@ export function selectionCard(
       if (sel.helix === 'normal') {
         lines.unshift(
           both(
-            `ADN bình thường · cặp nuclêôtit thứ ${n}. Đã đặt vị trí đột biến ở đây (vị trí ${n}).`,
+            `DNA bình thường · cặp nucleotide thứ ${n}. Đã đặt vị trí đột biến ở đây (vị trí ${n}).`,
             `Normal DNA · base pair ${n}. The mutation site is now here (position ${n}).`,
           ),
         );
         const m = model.m;
         if (m.kind === 'deletion' && sel.index >= m.pos && sel.index < m.pos + m.count)
           lines.push(
-            both('Cặp này bị mất ở ADN đột biến.', 'This pair is lost in the mutated DNA.'),
+            both('Cặp này bị mất ở DNA đột biến.', 'This pair is lost in the mutated DNA.'),
           );
       } else {
         lines.unshift(
           both(
-            `ADN đột biến · cặp nuclêôtit thứ ${n} (đếm trên ADN đột biến).`,
+            `DNA đột biến · cặp nucleotide thứ ${n} (đếm trên DNA đột biến).`,
             `Mutated DNA · base pair ${n} (counted on the mutated DNA).`,
           ),
         );
         const m = model.m;
-        if (m.kind === 'substitution' && sel.index === m.pos) {
+        if (m.kind === 'substitution' && sel.index === m.pos && model.effect !== 'unchanged') {
           const was = model.normal.coding[m.pos] ?? '';
           lines.push(
             both(
-              `Cặp bị thay: ADN bình thường có ${was} ở vị trí này.`,
+              `Cặp bị thay: DNA bình thường có ${was} ở vị trí này.`,
               `The substituted pair: the normal DNA has ${was} here.`,
             ),
           );
         } else if (inBulge(model, sel.index))
           lines.push(
             both(
-              'Cặp được thêm vào: ADN bình thường không có cặp này.',
+              'Cặp được thêm vào: DNA bình thường không có cặp này.',
               'An inserted pair: the normal DNA does not have it.',
             ),
           );
@@ -179,7 +184,7 @@ export function selectionCard(
       const h = HELIX_NAME[sel.helix];
       const lines: LocalizedText[] = [
         both(
-          `Bộ ba thứ ${fmt(c.index + 1)} của mARN ${h.vi}, vị trí ${fmt(c.pos + 1)}–${fmt(c.pos + 3)}.`,
+          `Bộ ba thứ ${fmt(c.index + 1)} của mRNA ${h.vi}, vị trí ${fmt(c.pos + 1)}–${fmt(c.pos + 3)}.`,
           `Codon ${fmt(c.index + 1)} of the ${h.en} mRNA, positions ${fmt(c.pos + 1)}–${fmt(c.pos + 3)}.`,
         ),
         codonReading(c),
@@ -192,14 +197,14 @@ export function selectionCard(
         const r = codonReading(other);
         lines.push(
           both(
-            `Bộ ba cùng thứ tự trên mARN ${oh.vi}: ${r.vi}.`,
+            `Bộ ba cùng thứ tự trên mRNA ${oh.vi}: ${r.vi}.`,
             `The codon with the same number on the ${oh.en} mRNA: ${r.en}.`,
           ),
         );
       } else
         lines.push(
           both(
-            `mARN ${oh.vi} không có bộ ba thứ ${fmt(c.index + 1)} trong khung đọc.`,
+            `mRNA ${oh.vi} không có bộ ba thứ ${fmt(c.index + 1)} trong khung đọc.`,
             `The ${oh.en} mRNA has no codon ${fmt(c.index + 1)} in its reading frame.`,
           ),
         );
@@ -212,7 +217,7 @@ export function selectionCard(
       if (a === undefined && b === undefined) return null;
       const same = a !== undefined && a === b;
       return {
-        title: both(`Axit amin thứ ${fmt(k + 1)}`, `Amino acid ${fmt(k + 1)}`),
+        title: both(`Amino acid thứ ${fmt(k + 1)}`, `Amino acid ${fmt(k + 1)}`),
         lines: [
           residueLine(model, 'normal', k, fmt),
           residueLine(model, 'mutated', k, fmt),

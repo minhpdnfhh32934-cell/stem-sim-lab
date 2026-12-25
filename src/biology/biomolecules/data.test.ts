@@ -1,18 +1,21 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { drawStats } from '@/ui/three/drawStats';
-import { expectAllFreed, testKit } from '../view3d/testing';
+import { boxCovers } from '@/ui/three/labels';
+import { expectAllFreed, placeCallouts, testKit } from '../view3d/testing';
 import { biomoleculeCard } from './card';
 import {
   BIOMOLECULES,
   GROUPS,
   GROUP_INFO,
+  PART_LABEL,
   PART_NAME,
   biomolecule,
   moleculesOf,
   partOfAtom,
   type Biomolecule,
 } from './data';
+import { frontGap, partAtom, posed } from './pose';
 import { buildMoleculeScene, moleculeOutline, sticks } from './scene';
 import { restoreBiomolecules, setGroup, setMolecule, useBiomolecules } from './store';
 
@@ -109,12 +112,79 @@ describe('data/biomolecules.json (PubChem + RDKit)', () => {
     expect(v).toBeGreaterThan(0);
   });
 
+  it('palmitic acid is stretched out: every C–C–C–C torsion of its chain is 180°', () => {
+    const m = mol('palmitic');
+    for (let i = 0; i + 3 < 16; i++) {
+      const [a, b, c, d] = [0, 1, 2, 3].map((k) => at(m, i + k)) as [
+        THREE.Vector3,
+        THREE.Vector3,
+        THREE.Vector3,
+        THREE.Vector3,
+      ];
+      const axis = c.clone().sub(b).normalize();
+      const flat = (v: THREE.Vector3) => v.addScaledVector(axis, -v.dot(axis));
+      const angle = flat(a.clone().sub(b)).angleTo(flat(d.clone().sub(c)));
+      expect((angle * 180) / Math.PI, `C${String(i)}`).toBeCloseTo(180, 0);
+    }
+  });
+
   it('the conformer lies on its principal axes: widest along x, thinnest along z', () => {
     for (const m of BIOMOLECULES) {
       const spread = [0, 1, 2].map((k) => m.atoms.reduce((s, a) => s + (a.xyz[k] ?? 0) ** 2, 0));
       expect(spread[0]).toBeGreaterThanOrEqual(spread[1] ?? 0);
       expect(spread[1]).toBeGreaterThanOrEqual(spread[2] ?? 0);
     }
+  });
+});
+
+describe('the pose of the pictures', () => {
+  it.each(BIOMOLECULES.map((m) => m.id))('%s: no atom covers another, shape unchanged', (id) => {
+    const m = mol(id);
+    const p = posed(m);
+    // Seen along the data's own axes some atoms hide others (the reason for the pose).
+    expect(frontGap(m)).toBeLessThan(0);
+    expect(frontGap(p)).toBeGreaterThan(0);
+    // Same distances and the same mirror image (a rotation).
+    const [a, b, c, d] = [0, 1, 2, m.atoms.length - 1];
+    for (const j of [b, c, d])
+      expect(at(p, a).distanceTo(at(p, j))).toBeCloseTo(at(m, a).distanceTo(at(m, j)), 9);
+    const hand = (x: Biomolecule) =>
+      at(x, b)
+        .sub(at(x, a))
+        .cross(at(x, c).sub(at(x, a)))
+        .dot(at(x, d).sub(at(x, a)));
+    expect(hand(p)).toBeCloseTo(hand(m), 6);
+    expect(posed(m)).toBe(p);
+  });
+
+  it('a part is named at one of its own heavy atoms', () => {
+    for (const m of BIOMOLECULES)
+      for (const part of m.parts) {
+        const i = partAtom(posed(m), part.id);
+        expect(part.atoms).toContain(i);
+        expect(m.atoms[i]?.el).not.toBe('H');
+      }
+  });
+
+  it.each(
+    BIOMOLECULES.filter((m) => m.parts.length > 0).flatMap((m) =>
+      (['vi', 'en'] as const).flatMap((l) =>
+        ([808, 660] as const).map((w) => [m.id, l, w] as const),
+      ),
+    ),
+  )('%s (%s, stage %i px wide): every name in view, on no atom', (id, locale, width) => {
+    const m = mol(id);
+    const { kit } = testKit('medium');
+    const names = Object.fromEntries(m.parts.map((p) => [p.id, PART_LABEL[p.id][locale]]));
+    const sc = buildMoleculeScene(kit, { molecule: m, names });
+    const { placed, avoid } = placeCallouts(sc, names, { dir: [0, 0, 1], width });
+    expect(placed.map((p) => p.id).sort()).toEqual(m.parts.map((p) => p.id).sort());
+    for (const p of placed) {
+      expect(p.x).toBeGreaterThanOrEqual(0);
+      expect(p.x + p.w).toBeLessThanOrEqual(width);
+      for (const r of avoid) expect(boxCovers(p, p, r)).toBe(false);
+    }
+    kit.dispose();
   });
 });
 
@@ -196,12 +266,9 @@ describe('3D ball-and-stick', () => {
     const sc = buildMoleculeScene(kit, { molecule: m, names: null });
     kit.scene.updateMatrixWorld(true);
     const n = m.atoms.findIndex((a) => a.el === 'N');
-    const p = at(m, n);
+    const p = at(posed(m), n);
     const ray = new THREE.Raycaster(new THREE.Vector3(p.x, p.y, 40), new THREE.Vector3(0, 0, -1));
-    // Seen from +z the N may sit behind another atom; aim from whichever side reaches it first.
-    const picked = sc.pick?.(ray);
-    const back = new THREE.Raycaster(new THREE.Vector3(p.x, p.y, -40), new THREE.Vector3(0, 0, 1));
-    expect([picked, sc.pick?.(back)]).toContain('amino');
+    expect(sc.pick?.(ray)).toBe('amino');
     expect(
       sc.pick?.(new THREE.Raycaster(new THREE.Vector3(50, 50, 40), new THREE.Vector3(0, 0, -1))),
     ).toBeNull();

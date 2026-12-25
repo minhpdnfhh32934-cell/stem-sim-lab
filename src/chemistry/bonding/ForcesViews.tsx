@@ -130,6 +130,9 @@ export function ForcesPanel() {
   );
 }
 
+/** The source's own text; its typed hyphen is written as the minus sign it stands for. */
+const asGiven = (bp: BoilingPoint) => bp.as_given.replace(/^-/, '−');
+
 /** Every value as its source gives it, converted for the chart, with the reference. */
 export function ForcesBottom() {
   const Lz = useLocalized();
@@ -154,7 +157,9 @@ export function ForcesBottom() {
             <th scope="col" className="num">
               {Lz(L('Nhiệt độ sôi', 'Boiling point'))} ({unitText(unit)})
             </th>
-            <th scope="col">{Lz(L('Nguồn ghi', 'As given'))}</th>
+            <th scope="col" className="num">
+              {Lz(L('Nguồn ghi', 'As given'))}
+            </th>
             <th scope="col">{Lz(L('Nguồn', 'Source'))}</th>
           </tr>
         </thead>
@@ -169,7 +174,7 @@ export function ForcesBottom() {
                 <td>{GROUP_NAME[g]}</td>
                 <td className="num">{p.period}</td>
                 <td className="num">{v === null || !bp ? '—' : shown(v, bp)}</td>
-                <td className="num">{bp ? bp.as_given : '—'}</td>
+                <td className="num">{bp ? asGiven(bp) : '—'}</td>
                 <td className="small">
                   {bp
                     ? sourceText(bp)
@@ -183,7 +188,7 @@ export function ForcesBottom() {
                     <>
                       <br />
                       {Lz(L('Nguồn thứ hai: ', 'Second source: '))}
-                      {second.as_given} ({shown(valueIn(second, unit), second)} {unitText(unit)}) —{' '}
+                      {asGiven(second)} ({shown(valueIn(second, unit), second)} {unitText(unit)}) —{' '}
                       {sourceText(second)}
                     </>
                   )}

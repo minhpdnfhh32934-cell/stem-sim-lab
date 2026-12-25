@@ -12,10 +12,13 @@ import * as THREE from 'three';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
+import type { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import type { Bio3DCameraMode, Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import { addLine, addMovingArrow, LINE_PX, tagBeyond, type Vec3 } from '../view3d/arrow';
 import { enterPlace, type Place } from '../view3d/place';
-import { addBench, addRuler } from '../view3d/props';
+import { addPlaceShadows } from '../view3d/placeShadows';
+import { addBench, addRuler, Parts } from '../view3d/props';
+import { addBasketballSeams, surface } from '../view3d/dynamicsProps';
 import { addTower, towerWidth } from '../view3d/tower';
 import type { ProjectileInput } from './analytic';
 import { addBasketCourt3d } from './basketCourt3d';
@@ -40,13 +43,14 @@ import {
   DRONE_BOX,
   DRONE_LANDING_MAT,
   DRONE_LANDING_MAT_DISTANCE,
-  DRONE_LANDING_TOLERANCE,
   GLASS_MARBLE,
   SHOT_PUT,
   SHOT_PUT_GROUND_MARK_STEP,
   TABLE_BENCH,
 } from './variants';
 
+/** The ruler on the floor from the foot of the table (m): its middle and its printed face. */
+const FLOOR_RULER = { length: 1.5, y: 0.006, top: 0.0075 };
 const DRONE_BODY_HALF_HEIGHT = 0.035;
 const DELIVERY_DRONE_GAP = 0.02;
 const DRONE_TOP_HEIGHT = 0.053;
@@ -54,23 +58,6 @@ export const SHOT_PUT_DISTANCE_LABEL_LIMIT = 3;
 const BASKET_VIEW_MIN_X = -0.25;
 const BASKET_VIEW_MAX_X = BASKET_SHOT_DISTANCE + BASKET_COURT.poleBehindRing + 0.25;
 const BASKET_VIEW_TOP = 4.2;
-
-/**
- * Turns the field throw to the side of the photo with open grass and sky behind the whole path
- * (chosen by eye among 15 directions: elsewhere trees, buildings or café tables are behind it).
- */
-export const OBLIQUE_PLACE_YAW = (156 * Math.PI) / 180;
-export const OBLIQUE_PLACE_VIEW_DIR: Vec3 = [
-  Math.sin(OBLIQUE_PLACE_YAW),
-  0,
-  Math.cos(OBLIQUE_PLACE_YAW),
-];
-
-function rotatePlacePoint([x, y, z]: Vec3): Vec3 {
-  const sin = Math.sin(OBLIQUE_PLACE_YAW);
-  const cos = Math.cos(OBLIQUE_PLACE_YAW);
-  return [cos * x + sin * z, y, -sin * x + cos * z];
-}
 
 export function shotPutMarkStep(distance: number): number {
   // Steps longer than a quarter of the distance leave at most three marks inside it.
@@ -101,7 +88,7 @@ export function buildThrowScene(
     showPath: boolean;
     /** Shared with the caption so its wording describes the samples actually drawn. */
     pathCoverage?: ThrowDotCoverage;
-    texts: { H: string | null; L: string | null; v: string; a: string };
+    texts: { H: string | null; L: string | null; v: string; a: string; target?: string };
     fmtX: (x: number) => string;
     /** The real place around the throw; null: the plain stage. */
     place: Place | null;
@@ -116,6 +103,9 @@ export function buildThrowScene(
   const { inp } = o;
   const object = o.object ?? 'sphere';
   const tableEdge = o.sceneId === 'tableEdge';
+  // Beside the table the marble lands on the ruler where that lies, not on the floor below it.
+  const groundAt = (x: number) =>
+    tableEdge && x >= 0 && x <= FLOOR_RULER.length ? FLOOR_RULER.top : 0;
   const droneDrop = o.sceneId === 'droneDrop';
   const shotPut = o.sceneId === 'shotPut';
   const basketShot = o.sceneId === 'basketShot' || o.sceneId === 'basketShotDrag';
@@ -150,10 +140,19 @@ export function buildThrowScene(
     basketShot ? BASKET_COURT.backboardBottom + BASKET_COURT.backboardHeight + 0.4 : 0,
   );
   const hasRangeLabel = Math.abs(r.vx0) > 1e-9 * Math.max(1, inp.v0) && Boolean(o.texts.L);
-  const rangeLabelX = tableEdge ? r.range - 0.1 * s : r.range;
-  const rangeLabelY = droneDrop || tableEdge || shotPut ? -0.1 * s : 0.05 * s;
+  // Under the ground and left of the landing point: the ball and its arrows need the rest.
+  const rangeLabelX = r.range - 0.05 * s;
+  const rangeLabelY = -0.1 * s;
+  // H stands above the highest point the tip of v reaches: its name passes below.
+  const heightLabelY =
+    r.apexTime <= 0
+      ? r.maxHeight + 0.16 * s
+      : (r.vy0 > inp.g * T.kv ? r.maxHeight + (inp.g * T.kv * T.kv) / 2 : inp.h0 + r.vy0 * T.kv) +
+        0.02 * s;
   const rangeLabelZ = tableEdge ? 0.06 : droneDrop ? zHalf + 0.08 * s : 0.08 * s;
   const marbleRadius = GLASS_MARBLE.diameter / 2;
+  // The marble rests on the table when it leaves: h₀ is the height of its centre.
+  const benchTop = Math.max(inp.h0 - marbleRadius, 0);
   const shotRadius = SHOT_PUT.diameter / 2;
   // Scene scale sets overview illustration sizes; close views restore every assumed dimension.
   const radius =
@@ -163,11 +162,14 @@ export function buildThrowScene(
         ? drawnThrowObjectRadius(shotRadius, s, 'overview', 0, THROW_MARBLE_RADIUS_SHARE)
         : object === 'basketball'
           ? BASKETBALL.diameter / 2
-          : drawnThrowBallRadius(s, 'overview', 0);
+          : drawnThrowBallRadius(s, 'overview', 0, T.vertical);
   let deliverySetScale = droneDrop
     ? throwDeliveryIllustrationScale(DRONE_BOX.height, s, 'overview', 0)
     : 1;
   let ballRadius = object === 'parcel' ? (DRONE_BOX.height * deliverySetScale) / 2 : radius;
+  // The height of the start is written left of the drone, or of the marble.
+  const besideStart =
+    -(droneDrop ? (DELIVERY_DRONE_WIDTH / 2) * deliverySetScale : ballRadius) - 0.03 * s;
 
   const box = kit.shared('box', () => new THREE.BoxGeometry(1, 1, 1));
   const markColor = kit.color('--text-faint');
@@ -186,7 +188,6 @@ export function buildThrowScene(
     ground.scale.set(maxX - minX, 0.02 * s, 2 * zHalf);
     ground.position.set((minX + maxX) / 2, -0.01 * s, 0);
   }
-  const placeObjects = new Set(kit.scene.children);
   if (basketShot) {
     addBasketCourt3d(kit);
   }
@@ -233,10 +234,14 @@ export function buildThrowScene(
   if (tableEdge) {
     addBench(kit, o.place?.things.wood ?? null, {
       ...TABLE_BENCH,
+      height: benchTop,
       x: -TABLE_BENCH.width / 2,
     });
-    const rulerLength = 1.5;
-    const ruler = addRuler(kit, kit.scene, { cm: rulerLength * 100, width: 0.12, zeroAtTop: true });
+    const ruler = addRuler(kit, kit.scene, {
+      cm: FLOOR_RULER.length * 100,
+      width: 0.12,
+      zeroAtTop: true,
+    });
     // Its zero is at the table foot (x = 0); the printed face points up and the scale runs +x.
     ruler.quaternion.setFromRotationMatrix(
       new THREE.Matrix4().makeBasis(
@@ -245,46 +250,40 @@ export function buildThrowScene(
         new THREE.Vector3(0, 1, 0),
       ),
     );
-    ruler.position.set(rulerLength / 2, 0.006, 0);
+    ruler.position.set(FLOOR_RULER.length / 2, FLOOR_RULER.y, 0);
   }
-  let landingMat: THREE.LineSegments | null = null;
   if (droneDrop) {
-    landingMat = new THREE.LineSegments(
-      kit.geometry(new THREE.EdgesGeometry(box)),
-      kit.own(new THREE.LineBasicMaterial({ color: kit.color('--place-ruler') })),
+    // The target that counts, at its true size, with a flag behind it to find it by: yellow, since
+    // the hangar behind it is red.
+    const target = kit.solid(kit.color('--place-paint-yellow'), { roughness: 0.6 });
+    const mat = kit.mesh(box, target);
+    mat.name = 'drone-landing-mat';
+    mat.scale.set(DRONE_LANDING_MAT.width, DRONE_LANDING_MAT.thickness, DRONE_LANDING_MAT.depth);
+    mat.position.set(DRONE_LANDING_MAT_DISTANCE, DRONE_LANDING_MAT.thickness / 2 + 0.002, 0);
+    mat.receiveShadow = true;
+    const flag = new Parts(kit, kit.scene);
+    const height = 0.16 * s;
+    const z = -DRONE_LANDING_MAT.depth / 2;
+    flag.rod(target, 0.003 * s, height, [DRONE_LANDING_MAT_DISTANCE, height / 2, z]);
+    flag.box(
+      target,
+      [0.07 * s, 0.045 * s, 0.002 * s],
+      [DRONE_LANDING_MAT_DISTANCE + 0.035 * s, height - 0.0225 * s, z],
     );
-    landingMat.name = 'drone-landing-mat';
-    kit.scene.add(landingMat);
-    landingMat.scale.set(
-      DRONE_LANDING_MAT.width * deliverySetScale,
-      DRONE_LANDING_MAT.thickness * deliverySetScale,
-      DRONE_LANDING_MAT.depth * deliverySetScale,
-    );
-    landingMat.position.set(
-      DRONE_LANDING_MAT_DISTANCE,
-      (DRONE_LANDING_MAT.thickness * deliverySetScale) / 2 + 0.002,
-      0,
-    );
-    landingMat.receiveShadow = true;
-
-    const scoringFootprint = new THREE.LineSegments(
-      kit.geometry(new THREE.EdgesGeometry(box)),
-      kit.own(
-        new THREE.LineDashedMaterial({
-          color: kit.color('--chart-4'),
-          dashSize: 0.08,
-          gapSize: 0.04,
-        }),
-      ),
-    );
-    scoringFootprint.name = 'drone-scoring-footprint';
-    scoringFootprint.scale.set(2 * DRONE_LANDING_TOLERANCE, 0.002, DRONE_LANDING_MAT.depth);
-    scoringFootprint.position.set(DRONE_LANDING_MAT_DISTANCE, 0.004, 0);
-    scoringFootprint.computeLineDistances();
-    kit.scene.add(scoringFootprint);
+    flag.done();
+    if (o.texts.target) {
+      const at: Vec3 = [DRONE_LANDING_MAT_DISTANCE + 0.07 * s, height - 0.0225 * s, z];
+      const tag = kit.label(o.texts.target, at, 'value', 40);
+      tag.center.set(-0.2, 0.5);
+      tag.name = 'drone-target-label';
+    }
   }
   // Metre marks along its front edge (a vertical fall has its marks on the tower).
-  const distanceMarks = visibleDistanceMarks(T.ticks, r.range, 3, obliquePlace);
+  const distanceMarks = visibleDistanceMarks(T.ticks, r.range, 3, obliquePlace).filter(
+    // The target has its own name.
+    (x) => !droneDrop || Math.abs(x - DRONE_LANDING_MAT_DISTANCE) > 0.1 * s,
+  );
+  const groundMarks: { x: number; label: CSS2DObject }[] = [];
   for (const x of T.vertical || tableEdge || shotPut ? [] : distanceMarks) {
     addLine(
       kit,
@@ -302,18 +301,22 @@ export function buildThrowScene(
       launchMark ? 70 : 10,
     );
     label.name = `throw-distance-label-${x}`;
+    groundMarks.push({ x, label });
   }
 
   // The launch platform: a tower whose paint changes at every height mark.
   let leftEnd = minX;
+  let towerRight: number | null = null;
   if (hasThrowTower(inp.h0, o.sceneId)) {
     const w = towerWidth(inp.h0);
     // Clear of the ball, which is drawn larger for a throw that goes far or high.
     const reach = Math.max(0.7 * w, 1.2 * radius);
     const left = -reach - w;
+    towerRight = -reach;
     leftEnd = Math.min(minX, left - 0.2 * s);
     addTower(kit, inp.h0, T.heightTick, { reach, stop: radius });
-    for (const y of T.heights) kit.label(o.fmtX(y), [left - 0.05 * s, y, w / 2], 'scale');
+    for (const y of T.heights)
+      kit.label(o.fmtX(y), [left - 0.02 * s, y, w / 2], 'scale').center.x = 1; // Beside the tower.
   }
 
   // The predicted path, H and L.
@@ -335,7 +338,7 @@ export function buildThrowScene(
   const one = new THREE.Quaternion();
   const dotPosition = new THREE.Vector3();
   const dotScale = new THREE.Vector3();
-  const overviewDotSize = (tableEdge ? 0.035 : o.place ? 0.008 : 0.005) * s;
+  const overviewDotSize = (tableEdge ? 0.01 : o.place ? 0.008 : 0.005) * s;
   const drawDots = () => {
     if (!dots) return;
     const size =
@@ -385,7 +388,7 @@ export function buildThrowScene(
     }
     const hasHeightMark = r.apexTime > 0 || droneDrop || tableEdge;
     if (hasHeightMark && o.texts.H) {
-      const ax = r.apexTime > 0 ? r.vx0 * r.apexTime : -0.15 * s;
+      const ax = r.apexTime > 0 ? r.vx0 * r.apexTime : besideStart;
       // On a vertical path in a place the tower has the heights, and the line would join the dots.
       const beside = o.place !== null && T.vertical;
       if (!beside)
@@ -401,20 +404,24 @@ export function buildThrowScene(
       // On the right: h₀ has the left.
       const hTag = beside
         ? kit.label(o.texts.H, [1.5 * radius, r.maxHeight, 0], 'value', 50)
-        : kit.label(o.texts.H, [ax, r.maxHeight + 0.06 * s, 0], 'value', 50);
-      if (beside) hTag.center.set(0, 0.5);
+        : r.apexTime > 0
+          ? kit.label(o.texts.H, [ax, heightLabelY, 0], 'value', 50)
+          : kit.label(o.texts.H, [ax - 0.01 * s, heightLabelY, 0], 'value', 50);
+      // Clear of the names of v and a, which pass below it.
+      if (beside) hTag.center.set(-0.25, 1.4);
+      else if (r.apexTime <= 0) hTag.center.set(1, 0.5);
+      else hTag.center.set(0.5, 2.4);
       hTag.name = 'throw-label-H';
     }
     // A vertical throw has no range (cos 90° is not exactly 0 in floating point).
     if (hasRangeLabel && o.texts.L) {
       const mark = kit.mesh(kit.cylinder(), kit.solid(markColor));
+      mark.name = 'throw-landing-mark';
       mark.scale.set(0.03 * s, 0.002 * s, 0.03 * s);
-      mark.position.set(r.range, 0.001 * s, 0);
+      mark.position.set(r.range, groundAt(r.range) + 0.001 * s, 0);
       const lTag = kit.label(o.texts.L, [rangeLabelX, rangeLabelY, rangeLabelZ], 'value', 60);
-      if (droneDrop || tableEdge) {
-        // Right-align the range under the landing mark, clear of the landing object's label space.
-        lTag.center.set(1, 0.5);
-      }
+      // Left of where the name of a comes down: the labels of the ball never meet it.
+      lTag.center.set(r.range > 2 * r.maxHeight ? 2 : 1.75, 0.5);
       lTag.name = 'throw-label-L';
     }
   }
@@ -422,9 +429,13 @@ export function buildThrowScene(
   // The ball, its shadow and its vectors.
   const ballMaterial =
     object === 'parcel'
-      ? kit.solid(kit.color('--place-ruler'), { roughness: 0.72 })
+      ? surface(kit, 'carton')
       : o.place
-        ? kit.solid(kit.color('--place-steel'), { roughness: 0.22, metalness: 0.88 })
+        ? object === 'shot'
+          ? kit.solid(kit.color('--place-steel'), { roughness: 0.22, metalness: 0.88 })
+          : object === 'marble'
+            ? kit.solid(kit.color('--chart-2'), { roughness: 0.2 })
+            : surface(kit, 'ball')
         : kit.solid(kit.color('--chart-2'), { roughness: 0.4 });
   const ball = kit.mesh(object === 'parcel' ? box : kit.sphere(), ballMaterial);
   ball.name =
@@ -442,13 +453,22 @@ export function buildThrowScene(
       DRONE_BOX.depth * deliverySetScale,
     );
   else ball.scale.setScalar(radius);
+  if (object === 'basketball')
+    addBasketballSeams(kit, ball, [[0, 0, 0]], 1, 'basketball-ball-seams');
   ball.castShadow = ball.receiveShadow = true;
-  const shadow = kit.mesh(kit.cylinder(), kit.glass(kit.color('--text'), { opacity: 0.22 }));
   let shadowRadius =
     object === 'parcel'
       ? (Math.max(DRONE_BOX.width, DRONE_BOX.depth) * deliverySetScale) / 2
       : radius;
-  shadow.scale.set(shadowRadius, 0.001 * s, shadowRadius);
+  const shadowTarget = {
+    object: ball,
+    groundY: 0,
+    bottomOffset: ballRadius,
+    radiusX: shadowRadius,
+    radiusZ: shadowRadius,
+    fadeHeight: object === 'parcel' ? r.maxHeight : Math.max(0, r.maxHeight - ballRadius),
+  };
+  const shadows = addPlaceShadows(kit, [shadowTarget]);
   let drone: THREE.Group | null = null;
   if (droneDrop) {
     drone = new THREE.Group();
@@ -537,6 +557,8 @@ export function buildThrowScene(
     reportedAccelerationArrow = drawingState.accelerationArrow;
     o.onDrawingState?.(drawingState);
   };
+  // One scale for the whole run: a constant acceleration keeps its length, a speed grows in step.
+  const longestArrow = Math.max(r.impactSpeed * T.kv, inp.g * T.ka, 1e-12);
   let currentTime = 0;
   const place = (time = currentTime, reportInitialState = false) => {
     currentTime = time;
@@ -554,7 +576,10 @@ export function buildThrowScene(
     const restRadius = object === 'parcel' ? 0 : ballRadius;
     const rest =
       o.place && object !== 'parcel' ? Math.min(restRadius, 0.3 * r.maxHeight) : -Infinity;
-    const y = Math.max(now.y, rest);
+    const ground = groundAt(now.x);
+    // Drawn larger, the marble still stands on the table, as in 2D.
+    const lift = object === 'marble' ? ballRadius - marbleRadius : 0;
+    const y = Math.max(now.y + lift, rest + ground);
     drawingState.groundOffset = (shotPut || basketShot) && now.y < rest;
     if (object === 'parcel')
       ball.scale.set(
@@ -563,12 +588,16 @@ export function buildThrowScene(
         DRONE_BOX.depth * deliverySetScale,
       );
     else ball.scale.setScalar(ballRadius);
-    shadow.scale.set(shadowRadius, 0.001 * s, shadowRadius);
     // Projectile y is the parcel's bottom-centre; only the drawn box centre is half its height above.
     const bodyY = object === 'parcel' ? now.y + (DRONE_BOX.height * deliverySetScale) / 2 : y;
     ball.position.set(now.x, bodyY, 0);
-    shadow.position.set(now.x, 0.001 * s, 0);
-    shadow.visible = now.y > (object === 'parcel' ? 0 : ballRadius);
+    shadowTarget.groundY = ground;
+    shadowTarget.bottomOffset = ballRadius;
+    shadowTarget.radiusX = shadowRadius;
+    shadowTarget.radiusZ = shadowRadius;
+    shadowTarget.fadeHeight =
+      object === 'parcel' ? r.maxHeight : Math.max(0, r.maxHeight - ballRadius - ground);
+    shadows.update();
     if (drone)
       drone.position.set(
         inp.v0 * currentTime,
@@ -576,10 +605,7 @@ export function buildThrowScene(
           (DRONE_BOX.height + DRONE_BODY_HALF_HEIGHT + DELIVERY_DRONE_GAP) * deliverySetScale,
         0,
       );
-    const maxArrowLength = Math.max(Math.hypot(now.vx, now.vy) * T.kv, Math.hypot(ax, ay) * T.ka);
-    const arrowScale = close
-      ? Math.min(1, followWindowHeight / 3 / Math.max(maxArrowLength, 1e-12))
-      : 1;
+    const arrowScale = close ? Math.min(1, followWindowHeight / 3 / longestArrow) : 1;
     const arrowWidthScale = close ? Math.min(1, (followWindowHeight * 0.0025) / thick) : 1;
     const kv = T.kv * arrowScale;
     const ka = T.ka * arrowScale;
@@ -587,22 +613,26 @@ export function buildThrowScene(
     vx.set(now.x, y, 0, now.vx * kv, 0, 0, arrowWidthScale);
     vy.set(now.x, y, 0, 0, now.vy * kv, 0, arrowWidthScale);
     tagBeyond(vTag, now.x, y, 0, now.vx * kv, now.vy * kv);
-    if (tableEdge) {
-      // Keep labels anchored at their arrow tips, on different sides of the near-ground arrows.
-      vTag.center.set(0, 0);
-    } else if (basketShot) {
-      // The launch velocity follows the path, so keep its tip-anchored label above and left of it.
-      vTag.center.set(1, 1);
-    }
+    // The launch velocity follows the path, so keep its tip-anchored label above and left of it.
+    if (basketShot && now.vy > 0) vTag.center.set(1, 1);
     vTag.visible = v.group.visible;
-    // Beside the ball, as in 2D: g points down like v_y, and on it the two would merge (in a place
-    // the tower stands on the left).
-    const gx =
-      now.x +
-      (close ? (o.place ? 0.04 : -0.04) * followWindowHeight : (o.place ? 0.05 : -0.05) * s);
+    // A mark on the ground gives way to a ball that comes down on it.
+    for (const mark of groundMarks)
+      mark.label.visible = now.y > 0.15 * s || Math.abs(now.x - mark.x) > 0.07 * s;
+    // Beside the ball, as in 2D: g points down like v_y, and on it the two would merge. A throw has v
+    // on the right; along a vertical fall in a place the tower stands on the left.
+    const side = o.place && T.vertical ? 1 : -1;
+    const gx = now.x + side * (close ? 0.04 * followWindowHeight : 0.05 * s);
     a.set(gx, y, 0, ax * ka, ay * ka, 0, arrowWidthScale);
-    tagBeyond(aTag, gx, y, 0, ax * ka, ay * ka);
-    if (tableEdge) aTag.center.set(-0.5, 1);
+    // At its tip on the far side from the ball: the name of v never comes there. The tower stands on
+    // that side of a throw that leaves it: the name (up to 0.18 s wide) slides out under the tip then,
+    // unless v_y already reaches below it.
+    aTag.position.set(gx + ax * ka, y + ay * ka, 0);
+    const room =
+      towerRight === null || side > 0 || now.vy * kv < ay * ka
+        ? 1.25
+        : Math.min(1.25, Math.max(0.25, (gx - towerRight) / (0.18 * s)));
+    aTag.center.set(side > 0 ? -0.6 : room, room < 1 ? -0.2 : 0.5);
     aTag.visible = a.group.visible;
     drawingState.ballRadius = ballRadius;
     drawingState.ballScale =
@@ -647,8 +677,8 @@ export function buildThrowScene(
       [r.range - 0.32 * s, 0.18 * s, 0],
       [r.range + 0.32 * s, 0.18 * s, 0],
     );
-    points.push([-TABLE_BENCH.width, TABLE_BENCH.height, TABLE_BENCH.depth / 2]);
-    points.push([0, TABLE_BENCH.height, -TABLE_BENCH.depth / 2]);
+    points.push([-TABLE_BENCH.width, benchTop, TABLE_BENCH.depth / 2]);
+    points.push([0, benchTop, -TABLE_BENCH.depth / 2]);
     points.push([0, 0.006, 0], [1.5, 0.006, 0]);
   }
   if (shotPut) points.push([0, inp.h0, 0], [r.range, 0, 0]);
@@ -674,16 +704,7 @@ export function buildThrowScene(
     points.push(
       [0, inp.h0, 0],
       [r.range, 0, 0],
-      [
-        DRONE_LANDING_MAT_DISTANCE - (DRONE_LANDING_MAT.width * deliverySetScale) / 2,
-        0,
-        -(DRONE_LANDING_MAT.depth * deliverySetScale) / 2,
-      ],
-      [
-        DRONE_LANDING_MAT_DISTANCE + (DRONE_LANDING_MAT.width * deliverySetScale) / 2,
-        DRONE_LANDING_MAT.thickness * deliverySetScale + 0.002,
-        (DRONE_LANDING_MAT.depth * deliverySetScale) / 2,
-      ],
+      [DRONE_LANDING_MAT_DISTANCE + 0.07 * s, 0.16 * s, 0],
       [
         0,
         inp.h0 +
@@ -696,9 +717,8 @@ export function buildThrowScene(
   }
   points.push([r.vx0 * T.kv, inp.h0 + r.vy0 * T.kv, 0]);
   if ((r.apexTime > 0 || droneDrop || tableEdge) && o.texts.H) {
-    const hX = r.apexTime > 0 ? r.vx0 * r.apexTime : -0.15 * s;
-    const hTagY = r.maxHeight + 0.06 * s;
-    points.push([hX, hTagY, 0]);
+    const hX = r.apexTime > 0 ? r.vx0 * r.apexTime : besideStart;
+    points.push([hX, heightLabelY, 0]);
   }
   if (o.place) {
     const floorHeight = object === 'parcel' ? 0 : Math.min(ballRadius, 0.3 * r.maxHeight);
@@ -741,7 +761,7 @@ export function buildThrowScene(
       ? [
           [-radius, 0, 0],
           [r.range + radius, 0, 0],
-          [r.vx0 * r.apexTime, r.maxHeight + 0.06 * s, 0],
+          [r.vx0 * r.apexTime, heightLabelY, 0],
           [rangeLabelX, rangeLabelY, rangeLabelZ],
           [r.vx0 * T.kv, inp.h0 + r.vy0 * T.kv, 0],
         ]
@@ -756,23 +776,12 @@ export function buildThrowScene(
     : obliquePlace
       ? Math.hypot(r.range / 2 + radius, r.maxHeight / 2, radius)
       : Math.hypot((maxX - minX) / 2, top / 2, zHalf);
-  if (obliquePlace) {
-    const throwGroup = new THREE.Group();
-    throwGroup.name = 'oblique-field-throw';
-    for (const child of [...kit.scene.children]) {
-      if (!placeObjects.has(child)) throwGroup.add(child);
-    }
-    throwGroup.rotation.y = OBLIQUE_PLACE_YAW;
-    kit.scene.add(throwGroup);
-  }
-  const boundsCenter = obliquePlace ? rotatePlacePoint(frameCenter) : frameCenter;
-  const boundsPoints = obliquePlace ? framePoints.map(rotatePlacePoint) : framePoints;
   return {
     kit,
     bounds: {
-      center: boundsCenter,
+      center: frameCenter,
       radius: frameRadius,
-      points: boundsPoints,
+      points: framePoints,
       ...(o.place && !basketShot
         ? { labelInsets: { top: 16, right: 56, bottom: 48, left: 56 } }
         : {}),
@@ -816,21 +825,12 @@ export function buildThrowScene(
               ? BASKETBALL.diameter / 2
               : object === 'parcel'
                 ? (DRONE_BOX.height * deliverySetScale) / 2
-                : drawnThrowBallRadius(s, mode, followWindowHeight);
+                : drawnThrowBallRadius(s, mode, followWindowHeight, T.vertical);
       if (drone) drone.scale.setScalar(deliverySetScale);
-      if (landingMat) {
-        landingMat.scale.set(
-          DRONE_LANDING_MAT.width * deliverySetScale,
-          DRONE_LANDING_MAT.thickness * deliverySetScale,
-          DRONE_LANDING_MAT.depth * deliverySetScale,
-        );
-        landingMat.position.y = (DRONE_LANDING_MAT.thickness * deliverySetScale) / 2 + 0.002;
-      }
       shadowRadius =
         object === 'parcel'
           ? (Math.max(DRONE_BOX.width, DRONE_BOX.depth) * deliverySetScale) / 2
           : ballRadius;
-      shadow.scale.set(shadowRadius, 0.001 * s, shadowRadius);
       drawDots();
       place();
     },

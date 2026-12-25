@@ -1,8 +1,8 @@
 import { Download } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { useT } from '@/app/i18n';
+import { formatNumber, useT } from '@/app/i18n';
 import { exportCsv } from '@/app/project/actions';
-import { X_AXIS_SIZE, axisLabel, yTickSpace } from './axes';
+import { X_AXIS_SIZE, axisLabel, legendValue, restLegend, yTickSpace } from './axes';
 import { toCsv } from './csv';
 import type uPlotType from 'uplot';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -13,6 +13,8 @@ export interface XYSeries {
   label: string;
   /** y values aligned with `x`; null = gap. */
   y: (number | null)[];
+  /** The formula behind `y`: the legend writes its value at the marked x, not the nearest sample. */
+  at?: (x: number) => number;
   /** Draw as points only (e.g. Monte Carlo samples) instead of a line. */
   points?: boolean;
   /** A line with a marker on every value (a few measured values joined, e.g. one per period). */
@@ -34,6 +36,8 @@ export interface XYChartProps {
   yLabel: string;
   /** Vertical marker at this x (e.g. the selected element). */
   marker?: number | null;
+  /** A dot on the marker at this y (the point of a curve a running lesson has reached). */
+  markerY?: number;
   xUnit?: string;
   yUnit?: string;
   yMin?: number;
@@ -58,6 +62,7 @@ export function XYChart(props: XYChartProps) {
     xLabel,
     yLabel,
     marker,
+    markerY,
     xUnit,
     yUnit,
     yMin,
@@ -74,6 +79,8 @@ export function XYChart(props: XYChartProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const plotRef = useRef<uPlotType | null>(null);
   const markerRef = useRef<number | null | undefined>(marker);
+  const markerYRef = useRef(markerY);
+  const formulas = useRef(series.map((s) => s.at));
 
   const shape = series
     .map(
@@ -93,9 +100,17 @@ export function XYChart(props: XYChartProps) {
       const css = (v: string) => cs.getPropertyValue(v).trim();
       const axisStroke = css('--text-muted');
       const gridStroke = css('--stage-grid-major');
-      const nf = new Intl.NumberFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
-        maximumSignificantDigits: 4,
-      });
+      const nf = {
+        // Four digits, but never a whole number cut short (12 345 cells).
+        format: (v: number) =>
+          formatNumber(
+            locale,
+            v,
+            Math.abs(v) >= 1e4 && Math.abs(v) < 1e6
+              ? { maximumFractionDigits: 0 }
+              : { maximumSignificantDigits: 4 },
+          ),
+      };
       const fmt = (v: number | null | undefined, unit?: string) =>
         v === null || v === undefined ? '—' : `${nf.format(v)}${unit ? ` ${unit}` : ''}`;
       const opts: uPlotType.Options = {
@@ -149,7 +164,13 @@ export function XYChart(props: XYChartProps) {
           },
         ],
         series: [
-          { label: xLabel, value: (_u, v) => fmt(v, xUnit) },
+          {
+            label: xLabel,
+            value: (u, v: number | null) => {
+              const exact = formulas.current.some(Boolean) ? (m: number) => m : undefined;
+              return fmt(legendValue(u, v, markerRef.current, exact), xUnit);
+            },
+          },
           ...series.map((s, i) => {
             const stroke = css(SERIES_VARS[(s.color ?? i) % SERIES_VARS.length] ?? '--chart-1');
             const bars = s.bars ? UPlot.paths.bars?.({ size: [0.9, 64] }) : undefined;
@@ -157,6 +178,8 @@ export function XYChart(props: XYChartProps) {
               label: s.label,
               stroke,
               width: s.points ? 0 : 2,
+              // Not rounded to whole pixels: a straight line stays straight.
+              pxAlign: 0,
               ...(s.dash ? { dash: [6, 4] } : {}),
               ...(s.spanGaps ? { spanGaps: true } : {}),
               ...(bars ? { fill: `${stroke}59`, paths: bars } : {}),
@@ -164,11 +187,17 @@ export function XYChart(props: XYChartProps) {
                 s.points || s.markers
                   ? { show: true, size: s.markers ? 7 : 5, fill: stroke }
                   : { show: false },
-              value: (_u: uPlotType, v: number | null) => fmt(v, yUnit),
+              value: (u: uPlotType, v: number | null) =>
+                fmt(legendValue(u, v, markerRef.current, formulas.current[i]), yUnit),
             };
           }),
         ],
         hooks: {
+          setLegend: [
+            (u) => {
+              restLegend(u, markerRef.current);
+            },
+          ],
           draw: [
             (u) => {
               // How many values the y axis shows (read by tests; uPlot draws them on canvas).
@@ -188,6 +217,18 @@ export function XYChart(props: XYChartProps) {
               ctx.moveTo(px, u.bbox.top);
               ctx.lineTo(px, u.bbox.top + u.bbox.height);
               ctx.stroke();
+              if (markerYRef.current !== undefined) {
+                ctx.fillStyle = css('--stage-accent');
+                ctx.beginPath();
+                ctx.arc(
+                  px,
+                  u.valToPos(markerYRef.current, 'y', true),
+                  5 * devicePixelRatio,
+                  0,
+                  Math.PI * 2,
+                );
+                ctx.fill();
+              }
               ctx.restore();
             },
           ],
@@ -195,6 +236,7 @@ export function XYChart(props: XYChartProps) {
       };
       const plot = new UPlot(opts, [x, ...series.map((s) => s.y)] as uPlotType.AlignedData, host);
       plotRef.current = plot;
+      restLegend(plot, markerRef.current);
       // uPlot's cursor follows a mouse only: a finger dragged on the plot reads the values too
       // (#402; the listeners go with `plot.over` when the plot is destroyed).
       const follow = (e: PointerEvent) => {
@@ -207,8 +249,15 @@ export function XYChart(props: XYChartProps) {
       // uPlot's height excludes the legend, so subtract it to keep the chart inside its box.
       const fit = () => {
         const legend = plot.root.querySelector<HTMLElement>('.u-legend');
-        const avail = host.clientHeight - (legend?.offsetHeight ?? 0);
-        plot.setSize({ width: host.clientWidth, height: height ?? Math.max(120, avail) });
+        // In a low, wide box (the bottom panel) the legend stands beside the plot, which keeps
+        // the whole height.
+        const side = height === undefined && host.clientWidth >= 560 && host.clientHeight < 260;
+        plot.root.classList.toggle('chart__uplot--side', side);
+        const avail = host.clientHeight - (side ? 0 : (legend?.offsetHeight ?? 0));
+        plot.setSize({
+          width: host.clientWidth - (side ? (legend?.offsetWidth ?? 0) : 0),
+          height: height ?? Math.max(120, avail),
+        });
       };
       fit();
       ro = new ResizeObserver(fit);
@@ -226,8 +275,12 @@ export function XYChart(props: XYChartProps) {
 
   useEffect(() => {
     markerRef.current = marker;
-    plotRef.current?.setData([x, ...series.map((s) => s.y)] as uPlotType.AlignedData);
-  }, [x, series, marker, version]);
+    markerYRef.current = markerY;
+    formulas.current = series.map((s) => s.at);
+    const plot = plotRef.current;
+    plot?.setData([x, ...series.map((s) => s.y)] as uPlotType.AlignedData);
+    if (plot) restLegend(plot, marker);
+  }, [x, series, marker, markerY, version]);
 
   return (
     <div className="chart">

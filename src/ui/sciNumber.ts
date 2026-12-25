@@ -23,7 +23,9 @@ export function sci(locale: Locale, v: number, sig = 3): string {
   if (!Number.isFinite(v)) return '—';
   if (v === 0) return '0';
   const exp = Math.floor(Math.log10(Math.abs(v)) + 1e-12);
-  if (exp >= -2 && exp <= 4) return formatNumber(locale, Number(v.toPrecision(sig)));
+  // Said to `formatNumber` as well: its own three decimals would cut 0,0126 to 0,013.
+  const digits = { maximumSignificantDigits: sig };
+  if (exp >= -2 && exp <= 4) return formatNumber(locale, Number(v.toPrecision(sig)), digits);
   let mant = Number((v / 10 ** exp).toPrecision(sig));
   let e = exp;
   if (Math.abs(mant) >= 10) {
@@ -31,5 +33,6 @@ export function sci(locale: Locale, v: number, sig = 3): string {
     e += 1;
   }
   const power = `10${String(e).replace(/[-\d]/g, (c) => SUP[c] ?? c)}`;
-  return mant === 1 ? power : `${formatNumber(locale, mant)}·${power}`;
+  const m = formatNumber(locale, mant, digits);
+  return Math.abs(mant) === 1 ? m.replace('1', power) : `${m}·${power}`;
 }

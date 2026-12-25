@@ -3,6 +3,7 @@ import { Suspense, lazy, useMemo } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { XYChart } from '@/ui/charts/XYChart';
 import { cx } from '@/ui/cx';
@@ -66,7 +67,7 @@ export function MendelStage() {
   const notice = useNo3dNotice(view3d, reason);
   if (view3d && !reason) {
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Mendel3DView />
       </Suspense>
     );
@@ -149,7 +150,7 @@ function MendelPage({ notice }: { notice: string | undefined }) {
           </table>
         </div>
         <div>
-          <p className="econf__label">{Lz(L('Tỉ lệ kiểu gen', 'Genotype ratio'))}</p>
+          <p className="econf__label">{Lz(L('Tỉ lệ kiểu gene', 'Genotype ratio'))}</p>
           <p className="mono">{genKeys.map((k, i) => `${genRatio[i] ?? 0} ${k}`).join(' : ')}</p>
           <p className="econf__label">{Lz(L('Tỉ lệ kiểu hình', 'Phenotype ratio'))}</p>
           <ul className="mendel-list">
@@ -305,7 +306,7 @@ export function MendelPanel() {
         {LETTERS.slice(0, st.loci).map((letter, i) => (
           <label key={letter}>
             <span>
-              {Lz(L('Gen', 'Gene'))} {letter}/{letter.toLowerCase()}
+              {Lz(L('Gene', 'Gene'))} {letter}/{letter.toLowerCase()}
             </span>
             <select
               value={st.dominance[i]}
@@ -357,7 +358,7 @@ export function MendelPanel() {
  * p = 0 is a guard against 0 / 0), no verdict and no mating.
  */
 const HW_EMPTY = L(
-  'Chưa có cá thể nào: nhập số cá thể AA, Aa, aa để có vốn gen rồi mới tính p, q và ngẫu phối được.',
+  'Chưa có cá thể nào: nhập số cá thể AA, Aa, aa để có vốn gene rồi mới tính p, q và ngẫu phối được.',
   'No individuals yet: enter the numbers of AA, Aa and aa to have a gene pool before p, q and random mating.',
 );
 
@@ -367,6 +368,8 @@ export function HardyWeinbergStage() {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const st = useHw();
+  // Basic keeps the verdict; the test's numbers are Advanced.
+  const advanced = useSettingsStore((s) => s.uiMode === 'advanced');
   const t = testHardyWeinberg(st.AA, st.Aa, st.aa);
   // |v| < 1e-12 is floating-point noise (e.g. χ² of a perfect fit), shown as 0.
   const f = (v: number, d = 4) =>
@@ -390,8 +393,8 @@ export function HardyWeinbergStage() {
           <XYChart
             x={curve.x}
             series={curve.series}
-            xLabel={Lz(L('Tần số alen A (p)', 'Allele frequency p'))}
-            yLabel={Lz(L('Tần số kiểu gen', 'Genotype frequency'))}
+            xLabel={Lz(L('Tần số allele A (p)', 'Allele frequency p'))}
+            yLabel={Lz(L('Tần số kiểu gene', 'Genotype frequency'))}
             {...(t.n > 0 ? { marker: t.p } : {})}
             yMin={0}
             yMax={1}
@@ -434,11 +437,18 @@ export function HardyWeinbergStage() {
             p = <strong className="mono">{t.n > 0 ? f(t.p) : '—'}</strong> · q ={' '}
             <strong className="mono">{t.n > 0 ? f(t.q) : '—'}</strong>
           </p>
-          <p>
-            χ² = <span className="mono">{t.n > 0 ? f(t.test.chi2) : '—'}</span>{' '}
-            {Lz(L('(bậc tự do = 1) · giá trị p =', '(df = 1) · p-value ='))}{' '}
-            <span className="mono">{t.n > 0 ? f(t.test.p, 3) : '—'}</span>
-          </p>
+          {advanced && (
+            <p>
+              χ² = <span className="mono">{t.n > 0 ? f(t.test.chi2) : '—'}</span>{' '}
+              {Lz(
+                L(
+                  '(bậc tự do = 1) · xác suất của kiểm định P =',
+                  '(df = 1) · probability of the test P =',
+                ),
+              )}{' '}
+              <span className="mono">{t.n > 0 ? f(t.test.p, 3) : '—'}</span>
+            </p>
+          )}
           {t.n === 0 ? (
             <p className="bio-verdict">{Lz(HW_EMPTY)}</p>
           ) : (
@@ -546,7 +556,7 @@ export function DriftStage() {
   usePublishCard(show3d ? DRIFT_CARD_3D : DRIFT_CARD);
   if (show3d)
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Drift3DView />
       </Suspense>
     );
@@ -583,7 +593,7 @@ function Drift2D() {
       ctx.save();
       ctx.translate(16, y0 + h / 2);
       ctx.rotate(-Math.PI / 2);
-      ctx.fillText(Lz(L('tần số alen A', 'frequency of A')), -40, 0);
+      ctx.fillText(Lz(L('tần số allele A', 'frequency of A')), -40, 0);
       ctx.restore();
       ctx.lineWidth = 1.5;
       const colors = ['--chart-1', '--chart-2', '--chart-3', '--chart-4', '--chart-5'].map(css);
@@ -647,7 +657,7 @@ export function DriftPanel() {
       <p className="small muted">
         {Lz(
           L(
-            'Quần thể càng nhỏ, phiêu bạt càng mạnh: alen bị cố định hoặc mất nhanh hơn.',
+            'Quần thể càng nhỏ, phiêu bạt càng mạnh: allele bị cố định hoặc mất nhanh hơn.',
             'The smaller the population, the stronger the drift: alleles fix or disappear faster.',
           ),
         )}

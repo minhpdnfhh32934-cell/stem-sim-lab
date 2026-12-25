@@ -3,6 +3,15 @@ import type { GraphDef, Params, PhysicsScene } from '@/physics/types';
 import type { History } from './history';
 import { sim } from './runtime';
 
+/** Times, then one column per curve (null: no value then). */
+export type GraphData = [number[], ...(number | null)[][]];
+
+/** Every k-th of n samples and always the last one: it is where the run ended. */
+export function* sampled(n: number, stride: number): Generator<number> {
+  for (let i = 0; i < n; i += stride) yield i;
+  if (n > 0 && (n - 1) % stride !== 0) yield n - 1;
+}
+
 /**
  * Builds uPlot data arrays [t, s1, s2, …] from the recorded history: recorded states only, at
  * most `maxPoints` of them (every k-th). 4000 keeps ≥ 15 points per period of a 0,3 s
@@ -13,18 +22,50 @@ export function graphData(
   p: Params,
   maxPoints = 4000,
   h: Pick<History, 'times' | 'states' | 'length'> = sim.history,
-): number[][] {
+): GraphData {
   const n = h.length;
   const stride = Math.max(1, Math.ceil(n / maxPoints));
-  const cols: number[][] = [[], ...graph.series.map(() => [])];
-  for (let i = 0; i < n; i += stride) {
+  const seriesCols: (number | null)[][] = graph.series.map(() => []);
+  const cols: GraphData = [[], ...seriesCols];
+  for (const i of sampled(n, stride)) {
     const s = h.states[i];
     const t = h.times[i];
     if (!s || t === undefined) continue;
-    cols[0]?.push(t);
-    graph.series.forEach((ser, k) => cols[k + 1]?.push(ser.value(s, p)));
+    cols[0].push(t);
+    graph.series.forEach((ser, k) => {
+      const value = ser.value(s, p);
+      seriesCols[k]?.push(Number.isFinite(value) ? value : null);
+    });
   }
   return cols;
+}
+
+/** Adds fixed reference curves to a time chart without interpolating recorded states. */
+export function graphDataWithGuides(
+  graph: GraphDef,
+  p: Params,
+  maxPoints = 4000,
+  h: Pick<History, 'times' | 'states' | 'length'> = sim.history,
+): GraphData {
+  const data: GraphData = graphData(graph, p, maxPoints, h);
+  if (graph.x) return data;
+  for (const guide of graph.guides?.(p) ?? []) {
+    const values = data[0];
+    data.push(
+      values.map((x) => {
+        for (let i = 1; i < guide.points.length; i++) {
+          const a = guide.points[i - 1];
+          const b = guide.points[i];
+          if (!a || !b || x < Math.min(a[0], b[0]) || x > Math.max(a[0], b[0])) continue;
+          if (a[0] === b[0]) return a[1];
+          const f = (x - a[0]) / (b[0] - a[0]);
+          return a[1] + f * (b[1] - a[1]);
+        }
+        return null;
+      }),
+    );
+  }
+  return data;
 }
 
 /** A phase portrait: per series the recorded (x, y) points, and the point now. */
@@ -54,8 +95,7 @@ export function phaseData(
     const s = h.states[i];
     if (s) graph.series.forEach((ser, k) => series[k]?.push([axis.value(s, p), ser.value(s, p)]));
   };
-  for (let i = 0; i < n; i += stride) add(i);
-  if ((n - 1) % stride !== 0) add(n - 1);
+  for (const i of sampled(n, stride)) add(i);
   // The last recorded state at or before the scrubbed time (times only grow).
   let i = n - 1;
   if (at !== null) {
@@ -77,17 +117,23 @@ export function phaseData(
 
 /**
  * One uPlot table for two runs that kept their own times (the current run `a` and the pinned run
- * `b`): x is the union of both, sorted; each run's series are null at the other run's times, so
- * nothing is interpolated (the chart joins a run's own points with `spanGaps`).
+ * `b`): x is the union of both, sorted; each run's series are `undefined` at the other run's times.
+ * uPlot joins a line over `undefined` and breaks it at `null` (a value the run itself does not have),
+ * but only up to the points beside that `null`: between a gap and its neighbours it is `null` too.
  */
-export function alignRuns(a: number[][], b: number[][]): (number | null)[][] {
-  const ax = a[0] ?? [];
-  const bx = b[0] ?? [];
+export function alignRuns(
+  a: GraphData,
+  b: GraphData,
+): [number[], ...(number | null | undefined)[][]] {
+  const ax = a[0];
+  const bx = b[0];
   const as = a.slice(1);
   const bs = b.slice(1);
   const x: number[] = [];
-  const outA: (number | null)[][] = as.map(() => []);
-  const outB: (number | null)[][] = bs.map(() => []);
+  const outA: (number | null | undefined)[][] = as.map(() => []);
+  const outB: (number | null | undefined)[][] = bs.map(() => []);
+  const between = (col: (number | null)[], next: number) =>
+    col[next - 1] === null || col[next] === null ? null : undefined;
   let i = 0;
   let j = 0;
   while (i < ax.length || j < bx.length) {
@@ -96,8 +142,8 @@ export function alignRuns(a: number[][], b: number[][]): (number | null)[][] {
     const takeA = ta !== undefined && (tb === undefined || ta <= tb);
     const takeB = tb !== undefined && (ta === undefined || tb <= ta);
     x.push((takeA ? ta : tb) ?? 0);
-    as.forEach((col, k) => outA[k]?.push(takeA ? (col[i] ?? null) : null));
-    bs.forEach((col, k) => outB[k]?.push(takeB ? (col[j] ?? null) : null));
+    as.forEach((col, k) => outA[k]?.push(takeA ? (col[i] ?? null) : between(col, i)));
+    bs.forEach((col, k) => outB[k]?.push(takeB ? (col[j] ?? null) : between(col, j)));
     if (takeA) i++;
     if (takeB) j++;
   }

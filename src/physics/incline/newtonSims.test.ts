@@ -22,6 +22,7 @@ import { coastingCart } from './coastingCart/scenes';
 import { cargoArrival, cargoEngineParams } from './cargoTow/variants';
 import { coastingArrival, coastingEngineParams } from './coastingCart/variants';
 import { springLauncher } from '../thirdlaw/springLauncher/scenes';
+import { drawn } from '../field/testing';
 
 function answer(scene: PhysicsScene, params: Record<string, number>, id: string) {
   const result = scene.solve(params, 'vi').answers.find((item) => item.id === id);
@@ -204,6 +205,39 @@ describe('Newton lesson cart scenes', () => {
     expect(result.engine.finished()).toBe(true);
     expect(result.state[IS.s]).toBeCloseTo(p.length ?? 20, 8);
     expect(result.state[IS.v]).toBeCloseTo(Math.sqrt(12), 7);
+  });
+
+  it('gives the pull that brings the loaded cart to the line with the empty one', () => {
+    const p = cargoTow.defaults;
+    const pull = answer(cargoTow, p, 'pull_same_time');
+    expect(pull.value).toBeCloseTo(200, 12);
+    expect(pull.check).toBeCloseTo(200, 6);
+    expect(answer(cargoTow, { ...p, F: pull.value }, 'arrival_gap').value).toBeCloseTo(0, 12);
+  });
+
+  it('keeps the finish timer below the 3D / 2D switch, whatever the length of the track', () => {
+    // The stage of a 1366 × 768 window under a row of simulations with its question, the tools on
+    // the left and the title above; the switch ends 103 px below the top.
+    const stage = { width: 808, height: 361, left: 21, top: 3 };
+    for (const scene of [coastingCart, cargoTow])
+      for (let length = 2; length <= 8; length += 0.5) {
+        const p = { ...scene.defaults, length };
+        const { texts } = drawn(scene, p, new Float64Array(8), {}, stage);
+        const reading = texts.find((m) => m.text === '–');
+        // The box is 26 px high, its reading written 7 px below its middle.
+        expect((reading?.y1 ?? 0) - 20, `${scene.id} ${String(length)} m`).toBeGreaterThan(106);
+      }
+  });
+
+  it('answers the question of each simulation first', () => {
+    for (const lesson of ['newtonLaws', 'newtonThirdLaw', 'collisions', 'workPower'])
+      for (const sim of lessonSims(lesson)) {
+        const scene = [coastingCart, cargoTow, springLauncher].find(({ id }) => id === sim.id);
+        if (!scene) continue;
+        const p = { ...scene.defaults, ...sim.params };
+        expect(sim.answer, sim.id).toBeDefined();
+        expect(answer(scene, p, sim.answer).value, sim.id).not.toBeNaN();
+      }
   });
 
   it('keeps the empty reference moving when F = 0 and withholds unreachable finish quantities', () => {

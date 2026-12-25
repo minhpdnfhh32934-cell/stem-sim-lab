@@ -1,5 +1,5 @@
 import { Crosshair, Pause, Play, RotateCcw } from 'lucide-react';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
@@ -172,13 +172,16 @@ export function GasStage({ mode }: { mode: GasMode }) {
     };
   }, [st.running]);
 
+  const overlayRef = useRef<HTMLDivElement>(null);
   const canvasRef = useCanvas(
     ({ ctx, width, height, css }) => {
       const g = gasRuntime.gas;
       if (!g) return;
-      const size = Math.min(width - 32, height - 90);
+      // Below the controls and chips, however many rows they take (12 px offset + 8 px gap).
+      const top = Math.max(73, (overlayRef.current?.offsetHeight ?? 0) + 20);
+      const size = Math.min(width - 32, height - top - 17);
       const x0 = (width - size) / 2;
-      const y0 = (height - size) / 2 + 28;
+      const y0 = Math.max(top, (height - size) / 2 + 28);
       const k = size / g.box;
       ctx.strokeStyle = css('--border-strong');
       ctx.lineWidth = 2;
@@ -244,7 +247,7 @@ export function GasStage({ mode }: { mode: GasMode }) {
   return (
     <div className="chem-view chem-view--flush">
       <canvas ref={canvasRef} className="chem-canvas" aria-label={Lz(card.title)} />
-      <div className="chem-overlay">
+      <div className="chem-overlay" ref={overlayRef}>
         <>
           <IconButton
             icon={st.running ? Pause : Play}

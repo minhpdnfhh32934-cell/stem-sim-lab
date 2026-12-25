@@ -28,7 +28,8 @@ export function knttLesson(
   if (!lesson) return null;
   const next = lessons.filter((l) => l.page > lesson.page).sort((a, b) => a.page - b.page)[0];
   return {
-    bookTitle: book.title,
+    // Written as the rest of the app writes it (CLAUDE.md "Spelling").
+    bookTitle: book.title.replace('Ho\u00e1', 'Hóa'),
     url: book.url,
     number: kntt.lesson,
     title: lesson.title,

@@ -31,15 +31,15 @@ export type DriftCallout = 'island' | 'band' | 'genes' | 'figure' | 'fixed' | 'l
 
 /** The beads' callout: with figures of k individuals, each bead is k gene copies (as the chip). */
 function genesCallout(model: DriftModel3D, fmt: Fmt): LocalizedText {
-  if (model.per <= 1) return L('Hai hạt = hai bản sao gen', 'Two beads = two gene copies');
+  if (model.per <= 1) return L('Hai hạt = hai bản sao gene', 'Two beads = two gene copies');
   const k = fmt(model.per, 6);
-  return L(`Mỗi hạt = ${k} bản sao gen`, `Each bead = ${k} gene copies`);
+  return L(`Mỗi hạt = ${k} bản sao gene`, `Each bead = ${k} gene copies`);
 }
 
 /** The callouts' names; the beads' one follows the drawing scale (`scaleText`). */
 export function calloutTexts(model: DriftModel3D, fmt: Fmt): Record<DriftCallout, LocalizedText> {
   return {
-    island: L('Đảo = 1 quần thể (1 lần chạy)', 'Island = 1 population (1 run)'),
+    island: L('Đảo = 1 quần thể', 'Island = 1 population'),
     band: L('Dải p : q', 'p : q band'),
     genes: genesCallout(model, fmt),
     figure: L('Cá thể', 'Individual'),
@@ -50,7 +50,7 @@ export function calloutTexts(model: DriftModel3D, fmt: Fmt): Record<DriftCallout
 
 /** Short honest caption (the Science Card has the full note). */
 export const CAPTION = L(
-  'Minh họa: đảo, con vật, chỗ đứng, cây cỏ, lá cờ, cử động và cách ghép hai bản sao gen vào một con vật; số bản sao A, a, p và số đảo cố định hay mất A theo mô hình.',
+  'Minh họa: đảo, con vật, chỗ đứng, cây cỏ, lá cờ, cử động và cách ghép hai bản sao gene vào một con vật; số bản sao A, a, p và số đảo cố định hay mất A theo mô hình.',
   'Illustration: islands, animals, places, plants, flags, motion and which two gene copies an animal carries; copies of A and a, p and how many islands fixed or lost A follow the model.',
 );
 
@@ -63,12 +63,12 @@ export const SOURCES = L(
 export function scaleText(model: DriftModel3D, fmt: Fmt): LocalizedText {
   if (model.per <= 1)
     return L(
-      '1 hình = 1 cá thể · 1 hạt = 1 bản sao gen',
+      '1 hình = 1 cá thể · 1 hạt = 1 bản sao gene',
       '1 figure = 1 individual · 1 bead = 1 gene copy',
     );
   const k = fmt(model.per, 6);
   return L(
-    `1 hình = ${k} cá thể · 1 hạt = ${k} bản sao gen (làm tròn)`,
+    `1 hình = ${k} cá thể · 1 hạt = ${k} bản sao gene (làm tròn)`,
     `1 figure = ${k} individuals · 1 bead = ${k} gene copies (rounded)`,
   );
 }
@@ -157,7 +157,7 @@ export function selectionCard(
       title: L(`Đảo ${n} — thế hệ ${String(x.g)}`, `Island ${n} — generation ${String(x.g)}`),
       lines: [
         L(
-          `Một lần chạy Wright–Fisher của bài: N = ${fmt(model.N, 6)} cá thể, 2N = ${twoN} bản sao gen. Các đảo độc lập, không có di nhập gen giữa chúng.`,
+          `Một lần chạy Wright–Fisher của bài: N = ${fmt(model.N, 6)} cá thể, 2N = ${twoN} bản sao gene. Các đảo độc lập, không có di nhập gene giữa chúng.`,
           `One Wright–Fisher run of the lesson: N = ${fmt(model.N, 6)} individuals, 2N = ${twoN} gene copies. The islands are independent, with no migration between them.`,
         ),
         copiesLine(model, x, fmt),
@@ -186,16 +186,16 @@ export function selectionCard(
     lines: [
       model.per <= 1
         ? L(
-            `Hai hạt trên râu là hai bản sao gen: ${beads?.vi ?? ''}. Hình này là 1 cá thể.`,
+            `Hai hạt trên râu là hai bản sao gene: ${beads?.vi ?? ''}. Hình này là 1 cá thể.`,
             `The two beads on its antennae are two gene copies: ${beads?.en ?? ''}. This figure is 1 individual.`,
           )
         : L(
-            `Hai hạt trên râu (mỗi hạt = ${k} bản sao gen): ${beads?.vi ?? ''}. Hình này đại diện cho ${k} cá thể; số hạt được làm tròn.`,
+            `Hai hạt trên râu (mỗi hạt = ${k} bản sao gene): ${beads?.vi ?? ''}. Hình này đại diện cho ${k} cá thể; số hạt được làm tròn.`,
             `The two beads on its antennae (each bead = ${k} gene copies): ${beads?.en ?? ''}. This figure stands for ${k} individuals; bead counts are rounded.`,
           ),
       copiesLine(model, x, fmt),
       L(
-        'Mô hình chỉ đếm bản sao gen của cả quần thể: con vật nào mang bản sao nào là minh họa, chỗ đứng giữ nguyên qua các thế hệ để dễ so sánh.',
+        'Mô hình chỉ đếm bản sao gene của cả quần thể: con vật nào mang bản sao nào là minh họa, chỗ đứng giữ nguyên qua các thế hệ để dễ so sánh.',
         'The model only counts the gene copies of the whole population: which animal carries which copies is illustration, and places stay the same across generations to compare.',
       ),
     ],

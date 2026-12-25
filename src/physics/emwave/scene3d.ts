@@ -1,13 +1,14 @@
 /**
  * The 3D scene of "Sóng điện từ" (three.js, on the biology scene kit): the direction of travel
  * along +x, E⃗ (--chart-4) in the vertical plane and B⃗ (--chart-1) in the horizontal plane as
- * curves with field sticks (`emwave3d`), and a bracket of one wavelength labelled with the
- * lesson's λ. `tick` moves the wave (illustration, slowed down) without allocating.
+ * curves with field sticks (`emwave3d`), and a bracket of one wavelength, crest to crest, labelled
+ * with the lesson's λ. `setTime` (in periods T) moves the wave and its labels without
+ * allocating.
  */
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import { addArrow, addDynamicLine, addLine, type Vec3 } from '../view3d/arrow';
-import { AMP, SPAN, WAVES, fieldsAt, phaseAt, xAt } from './emwave3d';
+import { AMP, SPAN, WAVES, crestAt, fieldsAt, phaseAt, xAt } from './emwave3d';
 
 const POINTS = 241;
 const STICKS = 32;
@@ -20,7 +21,8 @@ export interface EmTexts {
 }
 
 export interface EmScene extends Bio3DScene {
-  state(): { phase: number; crestGap: number; eAt0: number; bAt0: number };
+  /** `crest`: x of the first crest, where the λ bracket begins. */
+  state(): { phase: number; crest: number; crestGap: number; eAt0: number; bAt0: number };
 }
 
 export function buildEmScene(kit: SceneKit, o: { texts: EmTexts }): EmScene {
@@ -48,33 +50,39 @@ export function buildEmScene(kit: SceneKit, o: { texts: EmTexts }): EmScene {
   };
   const E = curve(kit.color('--chart-4'), 'em-e');
   const B = curve(kit.color('--chart-1'), 'em-b');
-  kit.label(o.texts.E, [xAt(0.25), AMP + 0.3, 0], 'strong');
-  kit.label(o.texts.B, [xAt(0.25), 0, AMP + 0.35], 'strong');
+  // At the first crest, E beside it so that the λ bracket's end stays free (`place` moves them).
+  const eName = kit.label(o.texts.E, [0, AMP + 0.2, 0], 'strong');
+  const bName = kit.label(o.texts.B, [0, 0, AMP + 0.35], 'strong');
 
-  // One wavelength between two crests of E (at phase 0), above the wave.
+  // One wavelength between two crests of E, above the wave; drawn from x = 0 and moved with them.
   const y = AMP + 0.6;
-  addLine(
+  const wavelength = xAt(1) - xAt(0);
+  const bracket = addLine(
     kit,
     [
-      [xAt(0.25), y - 0.15, 0],
-      [xAt(0.25), y, 0],
-      [xAt(1.25), y, 0],
-      [xAt(1.25), y - 0.15, 0],
+      [0, y - 0.15, 0],
+      [0, y, 0],
+      [wavelength, y, 0],
+      [wavelength, y - 0.15, 0],
     ],
     muted,
     'em-lambda',
   );
-  kit.label(o.texts.lambda, [xAt(0.75), y + 0.3, 0], 'plain');
+  const lambdaName = kit.label(o.texts.lambda, [0, y + 0.3, 0], 'plain');
 
   const m = new THREE.Matrix4();
   const p = new THREE.Vector3();
   const sc = new THREE.Vector3();
   const qE = new THREE.Quaternion();
   const qB = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
-  let time = 0;
   let phase = 0;
-  const place = () => {
-    phase = phaseAt(time);
+  const place = (t: number) => {
+    phase = phaseAt(t);
+    const crest = xAt(crestAt(phase));
+    eName.position.x = crest - 0.45;
+    bName.position.x = crest;
+    bracket.position.x = crest;
+    lambdaName.position.x = crest + wavelength / 2;
     for (const [c, axis] of [
       [E, 1],
       [B, 2],
@@ -100,7 +108,7 @@ export function buildEmScene(kit: SceneKit, o: { texts: EmTexts }): EmScene {
       c.sticks.instanceMatrix.needsUpdate = true;
     }
   };
-  place();
+  place(0);
 
   return {
     kit,
@@ -115,14 +123,17 @@ export function buildEmScene(kit: SceneKit, o: { texts: EmTexts }): EmScene {
         ]),
       ),
     },
-    tick: (dt) => {
-      time += dt;
-      place();
-    },
+    setTime: place,
     state: () => {
       const pos = E.line.geometry.getAttribute('position') as THREE.BufferAttribute;
       const posB = B.line.geometry.getAttribute('position') as THREE.BufferAttribute;
-      return { phase, crestGap: xAt(1) - xAt(0), eAt0: pos.getY(0), bAt0: posB.getZ(0) };
+      return {
+        phase,
+        crest: bracket.position.x,
+        crestGap: wavelength,
+        eAt0: pos.getY(0),
+        bAt0: posB.getZ(0),
+      };
     },
   };
 }

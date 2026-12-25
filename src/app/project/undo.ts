@@ -1,8 +1,10 @@
 import { create } from 'zustand';
 import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
+import { inputsOf } from '@/modules/binding';
+import { clockWrites } from '@/modules/clock';
 import { useModuleStore } from '@/modules/moduleStore';
-import type { ModuleStateBinding } from '@/modules/types';
+import type { ModuleStateBinding, ModuleView } from '@/modules/types';
 import type { ParamSource, Params } from '@/physics/types';
 
 /**
@@ -24,7 +26,11 @@ type Entry =
 export interface UndoTarget {
   read(): Entry;
   write(e: Entry): void;
-  subscribe(onChange: () => void): () => void;
+  /**
+   * `onStop`: a lesson that was playing has stopped. That is no step, but paused halfway through an
+   * opening run it now stands at the passing moment, which undo must go back to.
+   */
+  subscribe(onChange: () => void, onStop: () => void): () => void;
 }
 
 export interface UndoState {
@@ -54,9 +60,14 @@ export class UndoHistory {
     },
   ) {
     this.current = target.read();
-    this.off = target.subscribe(() => {
-      this.changed();
-    });
+    this.off = target.subscribe(
+      () => {
+        this.changed();
+      },
+      () => {
+        this.current = this.target.read();
+      },
+    );
     this.publish();
   }
 
@@ -66,7 +77,8 @@ export class UndoHistory {
 
   private changed() {
     const now = this.target.read();
-    if (this.applying) {
+    // A lesson that plays moves its own time: only the learner's changes are steps.
+    if (this.applying || clockWrites()) {
       this.current = now;
       return;
     }
@@ -119,13 +131,26 @@ export class UndoHistory {
   }
 }
 
-function moduleTarget(binding: ModuleStateBinding): UndoTarget {
+function moduleTarget(view: ModuleView, binding: ModuleStateBinding): UndoTarget {
   return {
-    read: () => ({ kind: 'module', state: binding.get() }),
+    read: () => ({ kind: 'module', state: inputsOf(view) }),
     write: (e) => {
       if (e.kind === 'module') binding.set(e.state);
     },
-    subscribe: (cb) => binding.subscribe(cb),
+    subscribe: (cb, onStop) => {
+      const off = binding.subscribe(cb);
+      const playing = () => view.clock?.get()?.playing ?? false;
+      let was = playing();
+      const offClock = view.clock?.subscribe(() => {
+        const is = playing();
+        if (was && !is) onStop();
+        was = is;
+      });
+      return () => {
+        off();
+        offClock?.();
+      };
+    },
   };
 }
 
@@ -163,7 +188,7 @@ function attach() {
   history = null;
   key = nextKey;
   attachedTo = identity;
-  if (mod?.view.state) history = new UndoHistory(moduleTarget(mod.view.state));
+  if (mod?.view.state) history = new UndoHistory(moduleTarget(mod.view, mod.view.state));
   else if (scene) history = new UndoHistory(physicsTarget);
   else useUndoStore.setState({ canUndo: false, canRedo: false });
 }

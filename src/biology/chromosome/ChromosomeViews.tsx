@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import type { LocalizedText } from '@/core/data/dataset';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
 import { useShow3d } from '@/biology/view3d/support';
@@ -60,9 +61,9 @@ const STRUCTURE_NOTE: Record<Structure, LocalizedText> = {
   ),
 };
 const NUMBER_NAME: Record<NumberType, LocalizedText> = {
-  trisomy: L('Thể ba (2n + 1)', 'Trisomy (2n + 1)'),
-  monosomy: L('Thể một (2n − 1)', 'Monosomy (2n − 1)'),
-  nullisomy: L('Thể không (2n − 2)', 'Nullisomy (2n − 2)'),
+  trisomy: L('Thể ba (2n + 1)', 'Trisomy (2n + 1)'),
+  monosomy: L('Thể một (2n − 1)', 'Monosomy (2n − 1)'),
+  nullisomy: L('Thể không (2n − 2)', 'Nullisomy (2n − 2)'),
   triploid: L('Tam bội (3n)', 'Triploid (3n)'),
   tetraploid: L('Tứ bội (4n)', 'Tetraploid (4n)'),
 };
@@ -147,7 +148,9 @@ function NumberView() {
         {Lz(L('Lai xa kèm đa bội hóa (Hình 12.3c)', 'Wide cross with doubling (Figure 12.3c)'))}
       </p>
       <p className="heredity__verdict">
-        {`2nA = ${n(aTwoN)}, 2nB = ${n(bTwoN)} → ${Lz(L('hợp tử', 'hybrid'))} nA + nB = ${n(allo.hybrid)} → ${Lz(L('đa bội hóa', 'doubled'))} 2nA + 2nB = ${n(allo.doubled)}`}
+        2n<sub>A</sub> = {n(aTwoN)}, 2n<sub>B</sub> = {n(bTwoN)} → {Lz(L('hợp tử', 'hybrid'))} n
+        <sub>A</sub> + n<sub>B</sub> = {n(allo.hybrid)} → {Lz(L('đa bội hóa', 'doubled'))} 2n
+        <sub>A</sub> + 2n<sub>B</sub> = {n(allo.doubled)}
       </p>
     </div>
   );
@@ -209,7 +212,7 @@ export function ChromosomeStage() {
   // Only the structural mutations have a 3D picture; the counts and Down tabs stay 2D.
   if (show3d && tab === 'structure')
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Chromosome3DView
           label={Lz(STRUCTURE_NAME[structure])}
           top={
@@ -282,7 +285,7 @@ export function ChromosomePanel() {
             />
           </div>
           <LabeledNumber
-            label={Lz(L('Loài A: 2nA', 'Species A: 2nA'))}
+            label={Lz(L('Bộ NST 2n của loài A', '2n of species A'))}
             value={aTwoN}
             step={2}
             min={2}
@@ -292,7 +295,7 @@ export function ChromosomePanel() {
             }}
           />
           <LabeledNumber
-            label={Lz(L('Loài B: 2nB', 'Species B: 2nB'))}
+            label={Lz(L('Bộ NST 2n của loài B', '2n of species B'))}
             value={bTwoN}
             step={2}
             min={2}

@@ -243,6 +243,55 @@ test('learn by exploring: predict → observe, a challenge solved, progress and 
   await expect(page.getByText('Bước đầu tiên')).toHaveCount(0);
 });
 
+test('practice problem: a typed answer is checked without AI, then its simulation and hints open', async ({
+  page,
+}) => {
+  await openLab(page);
+  const library = page.getByRole('complementary', { name: 'Thư viện chủ đề' });
+  await library.getByRole('button', { name: 'Ném ngang', exact: true }).click();
+  await page.getByRole('tab', { name: 'Thử thách' }).click();
+  const practice = page.getByRole('region', { name: 'Bài tập' });
+  await expect(practice).toContainText('Bài 1/2');
+  await expect(practice).toContainText('ném theo phương ngang từ độ cao 45 m');
+  await expectNoHorizontalScroll(page);
+
+  const time = practice.getByRole('textbox', { name: /^Thời gian rơi .*\(s\)$/ });
+  const range = practice.getByRole('textbox', { name: 'Tầm xa (m)' });
+  for (const target of [
+    time,
+    practice.getByRole('button', { name: 'Kiểm tra' }),
+    practice.getByRole('button', { name: 'Bài sau' }),
+  ]) {
+    const box = await target.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(40);
+  }
+
+  // h₀ = 45 m, v₀ = 15 m/s, g = 10 m/s² → 3 s and 45 m.
+  await time.fill('3,0');
+  await range.fill('54');
+  await range.press('Enter');
+  await expect(time).toHaveAccessibleDescription(/Đúng$/);
+  await expect(range).toHaveAccessibleDescription(/Chưa đúng$/);
+
+  // The problem opens with its own numbers; the solution tab starts with hints, answers hidden.
+  await practice.getByRole('button', { name: 'Xem gợi ý' }).click();
+  await expect(page.getByRole('tab', { name: 'Lời giải' })).toBeFocused();
+  await expect(page.getByRole('button', { name: /Gợi ý 1/ })).toBeVisible();
+  await expect(page.locator('.solution__answers')).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: /Vận tốc ban đầu/ })).toHaveValue('15');
+
+  // Back in the tab the card and the numbers are still there.
+  await page.getByRole('tab', { name: 'Thử thách' }).click();
+  await expect(time).toHaveValue('3,0');
+  await range.fill('45');
+  await range.press('Enter');
+  await expect(practice).toContainText('Đúng rồi');
+  await expect(practice).toContainText('Đã làm đúng');
+  await practice.getByRole('button', { name: 'Xem mô phỏng' }).click();
+  await expect(page.getByRole('button', { name: 'Chạy (Space)' })).toBeFocused();
+  await expectNoHorizontalScroll(page);
+});
+
 test('a reminder to rest the eyes after ~45 minutes of continuous use', async ({ page }) => {
   await page.clock.install();
   await openLab(page);

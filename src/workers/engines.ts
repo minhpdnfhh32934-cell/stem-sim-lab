@@ -29,6 +29,11 @@ registerEngine('phys.linear', async () => {
   return () => new LinearEngine();
 });
 
+registerEngine('phys.stages', async () => {
+  const { StagesEngine } = await import('@/physics/stages/engine');
+  return () => new StagesEngine();
+});
+
 registerEngine('phys.incline', async () => {
   const { InclineEngine } = await import('@/physics/incline/engine');
   return () => new InclineEngine();
@@ -72,6 +77,11 @@ registerEngine('phys.liquidPressure', async () => {
 registerEngine('phys.forces', async () => {
   const { ForcesEngine } = await import('@/physics/forces/engine');
   return () => new ForcesEngine();
+});
+
+registerEngine('phys.ringMeters', async () => {
+  const { RingMetersEngine } = await import('@/physics/forces/ringMeters/engine');
+  return () => new RingMetersEngine();
 });
 
 registerEngine('phys.tension', async () => {

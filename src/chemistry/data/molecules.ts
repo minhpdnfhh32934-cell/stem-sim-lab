@@ -145,7 +145,7 @@ export type GeometryId =
 export const GEOMETRY: Record<GeometryId, { name: LocalizedText; ideal: string }> = {
   linear: { name: { vi: 'Đường thẳng', en: 'Linear' }, ideal: '180°' },
   trigonalPlanar: { name: { vi: 'Tam giác phẳng', en: 'Trigonal planar' }, ideal: '120°' },
-  bent: { name: { vi: 'Gấp khúc (chữ V)', en: 'Bent (V-shaped)' }, ideal: '< 120° / < 109,5°' },
+  bent: { name: { vi: 'Gấp khúc (chữ V)', en: 'Bent (V-shaped)' }, ideal: '< 109,5°' },
   tetrahedral: { name: { vi: 'Tứ diện', en: 'Tetrahedral' }, ideal: '109,5°' },
   trigonalPyramidal: {
     name: { vi: 'Chóp tam giác', en: 'Trigonal pyramidal' },
@@ -193,6 +193,11 @@ export function vsepr(m: Molecule, i: number): Vsepr {
   const e = lonePairs(m, i);
   const label = `AX${n > 1 ? sub2(n) : n === 1 ? '' : '₀'}${e ? `E${e > 1 ? sub2(e) : ''}` : ''}`;
   return { atom: i, n, e, label, geometry: SHAPES[`${n},${e}`] ?? null };
+}
+/** The shape's ideal angle(s); a bent AX₂E centre comes from the triangle, AX₂E₂ from the tetrahedron. */
+export function idealAngle({ geometry, e }: Pick<Vsepr, 'geometry' | 'e'>): string {
+  if (!geometry) return '—';
+  return geometry === 'bent' && e === 1 ? '< 120°' : GEOMETRY[geometry].ideal;
 }
 const SUBS = '₀₁₂₃₄₅₆₇₈₉';
 function sub2(n: number): string {

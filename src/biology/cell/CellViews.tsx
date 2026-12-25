@@ -2,6 +2,7 @@ import { Tags } from 'lucide-react';
 import { lazy, Suspense, useMemo } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { cx } from '@/ui/cx';
 import { IconButton } from '@/ui/IconButton';
@@ -59,7 +60,7 @@ export function CellStage() {
   usePublishCard(card);
   if (show3d)
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Cell3DView tools={<NamesButton on={showNames} />} showNames={showNames} />
       </Suspense>
     );

@@ -1,3 +1,5 @@
+import { quadRoots } from '@/core/math/quadratic';
+
 /**
  * One-degree-of-freedom motion under a constant driving force D and Coulomb friction
  * (static limit Fs, kinetic Fk), total inertia M:
@@ -10,6 +12,17 @@ export interface Coulomb1D {
   D: number;
   Fs: number;
   Fk: number;
+}
+
+/**
+ * The driving force and the static limit, equal to 0 or to each other when only rounding parts
+ * them: a balanced body stays at rest instead of creeping off for years. `scale` is the size (N) of
+ * the terms that were summed.
+ */
+export function balanced(D: number, Fs: number, scale: number): { D: number; Fs: number } {
+  const tie = 1e-12 * scale;
+  if (Math.abs(D) <= tie) return { D: 0, Fs };
+  return { D, Fs: Math.abs(Math.abs(D) - Fs) <= tie ? Math.abs(D) : Fs };
 }
 
 export type Regime1D = 'static' | 'pos' | 'neg';
@@ -29,15 +42,9 @@ export function accel1D(
 export function firstHit(s: number, v: number, a: number, target: number, max = Infinity): number {
   const A = 0.5 * a;
   const C = s - target;
-  let roots: number[];
-  if (Math.abs(A) < 1e-300) roots = v !== 0 ? [-C / v] : [];
-  else {
-    const disc = v * v - 4 * A * C;
-    if (disc < 0) return Infinity;
-    const r = Math.sqrt(disc);
-    roots = [(-v - r) / (2 * A), (-v + r) / (2 * A)];
-  }
-  const ok = roots.filter((t) => t > 1e-12 && t <= max);
+  // It turns back before the target, by however little.
+  if (v * v - 4 * A * C < 0) return Infinity;
+  const ok = quadRoots(C, v, A).filter((t) => t > 1e-12 && t <= max);
   return ok.length ? Math.min(...ok) : Infinity;
 }
 
@@ -74,6 +81,8 @@ export interface Step1D {
   friction: number;
   /** Hit sMin or sMax during the step. */
   hitLimit: boolean;
+  /** Time inside the step when a limit was hit. */
+  hitTime?: number;
   /** Seconds the body spent at rest during the step. */
   rest: number;
 }
@@ -93,6 +102,7 @@ export function advance1D(
   let a = 0;
   let friction = 0;
   let rest = 0;
+  let elapsed = 0;
   for (let k = 0; k < 4 && h > 0; k++) {
     const r = accel1D(c, v);
     a = r.a;
@@ -106,11 +116,25 @@ export function advance1D(
     const tb = limitHit(s, v, r.a, sMin, sMax, tau);
     if (tb <= tau) {
       const ns = Math.min(sMax, Math.max(sMin, s + v * tb + 0.5 * r.a * tb * tb));
-      return { s: ns, v: v + r.a * tb, a, friction, hitLimit: true, rest };
+      return { s: ns, v: v + r.a * tb, a, friction, hitLimit: true, hitTime: elapsed + tb, rest };
     }
     s += v * tau + 0.5 * r.a * tau * tau;
     v = tau < h ? 0 : v + r.a * tau;
+    // A limit reached exactly at the end of the sub-interval, but for rounding: firstHit drops a
+    // root this close to the next start, so it would go on a whole step further.
+    const near = 1e-12 * (sMax - sMin + 1 + Math.abs(v));
+    if ((v < 0 && s <= sMin + near) || (v > 0 && s >= sMax - near))
+      return {
+        s: v < 0 ? sMin : sMax,
+        v,
+        a,
+        friction,
+        hitLimit: true,
+        hitTime: elapsed + tau,
+        rest,
+      };
     h -= tau;
+    elapsed += tau;
   }
   return { s, v, a, friction, hitLimit: false, rest };
 }

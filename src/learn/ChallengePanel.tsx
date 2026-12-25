@@ -25,6 +25,7 @@ import { cx } from '@/ui/cx';
 import { challengesFor, evaluate, optimum, startParams, type Challenge } from './challenges';
 import { changedValue, observe, poeFor, type Poe } from './poe';
 import { choiceLabel } from './poeLabels';
+import { PracticeSection } from './PracticeSection';
 import { useProgressStore } from './progressStore';
 import './learn.css';
 
@@ -41,10 +42,11 @@ function answerMeta(scene: PhysicsScene, params: Params, id: string) {
   }
 }
 
-/** "Thử thách" tab: "Dự đoán trước" + "Thử thách nhỏ" for the open physics topic. */
+/** "Thử thách" tab: "Dự đoán trước" + "Thử thách nhỏ" + "Bài tập" for the open physics topic. */
 export function ChallengePanel() {
   const t = useT();
   const scene = useSimStore((s) => s.scene);
+  const practiceOf = useSimStore((s) => s.lesson);
   const lessons = useLessonsForTopic(scene?.id ?? null);
   if (!scene) return <p className="learn__empty muted">{t('learn.empty')}</p>;
   const poe = poeFor(scene.id);
@@ -60,6 +62,7 @@ export function ChallengePanel() {
       {challenges.map((c) => (
         <ChallengeCard key={c.id} scene={scene} challenge={c} />
       ))}
+      {practiceOf && <PracticeSection key={practiceOf} lesson={practiceOf} />}
     </div>
   );
 }
@@ -150,36 +153,36 @@ function PredictCard({ scene, poe }: { scene: PhysicsScene; poe: Poe }) {
 
   const right = observed !== null && choice === observed.correct;
   return (
-    <section className="learn-card" aria-labelledby={`${groupId}-title`}>
+    <section className="learn-card learn-card--predict" aria-labelledby={`${groupId}-title`}>
       <header className="learn-card__head">
         <Lightbulb size={16} strokeWidth={1.75} aria-hidden="true" />
         <h3 id={`${groupId}-title`}>{t('learn.predictTitle')}</h3>
         <span className="learn-card__steps">{t('learn.poeSteps')}</span>
       </header>
       <p className="learn-card__task">{L(poe.question)}</p>
-      <div className="learn-choices" role="radiogroup" aria-labelledby={`${groupId}-title`}>
-        {poe.choices.map((c, i) => (
-          <button
-            key={i}
-            type="button"
-            role="radio"
-            aria-checked={choice === i}
-            disabled={observed !== null}
-            className={cx(
-              'learn-choice',
-              observed !== null && i === observed.correct && 'is-correct',
-              observed !== null && i === choice && i !== observed.correct && 'is-wrong',
-            )}
-            onClick={() => {
-              setChoice(i);
-            }}
-          >
-            {choiceLabel(t, locale, c)}
-          </button>
-        ))}
-      </div>
-      {observed === null ? (
-        <>
+      <div className="learn-answer">
+        <div className="learn-choices" role="radiogroup" aria-labelledby={`${groupId}-title`}>
+          {poe.choices.map((c, i) => (
+            <button
+              key={i}
+              type="button"
+              role="radio"
+              aria-checked={choice === i}
+              disabled={observed !== null}
+              className={cx(
+                'learn-choice',
+                observed !== null && i === observed.correct && 'is-correct',
+                observed !== null && i === choice && i !== observed.correct && 'is-wrong',
+              )}
+              onClick={() => {
+                setChoice(i);
+              }}
+            >
+              {choiceLabel(t, locale, c)}
+            </button>
+          ))}
+        </div>
+        {observed === null && (
           <button
             type="button"
             className="btn btn--accent"
@@ -189,12 +192,14 @@ function PredictCard({ scene, poe }: { scene: PhysicsScene; poe: Poe }) {
             <Play size={15} strokeWidth={1.75} aria-hidden="true" />
             {t('learn.observe')}
           </button>
-          {observeError && (
-            <p className="learn-result__verdict" role="alert">
-              {t('learn.observeFailed')}
-            </p>
-          )}
-        </>
+        )}
+      </div>
+      {observed === null ? (
+        observeError && (
+          <p className="learn-result__verdict" role="alert">
+            {t('learn.observeFailed')}
+          </p>
+        )
       ) : (
         <div className="learn-result" role="status">
           <p className={cx('learn-result__verdict', right ? 'is-right' : 'is-other')}>

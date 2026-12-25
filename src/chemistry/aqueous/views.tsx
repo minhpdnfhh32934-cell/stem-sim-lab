@@ -7,8 +7,9 @@ import type { LocalizedText } from '@/core/data/dataset';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { NumberField } from '@/ui/NumberField';
+import { SliderField } from '@/ui/SliderField';
 import { sci } from '@/ui/sciNumber';
-import { L } from '../common';
+import { haloText, L } from '../common';
 import { aqueousCard, TITLE } from './card';
 import {
   EVERYDAY,
@@ -32,6 +33,12 @@ const MEDIUM: Record<Medium, LocalizedText> = {
   acid: L('Môi trường acid (pH < 7)', 'Acidic (pH < 7)'),
   neutral: L('Môi trường trung tính (pH = 7)', 'Neutral (pH = 7)'),
   base: L('Môi trường base (pH > 7)', 'Basic (pH > 7)'),
+};
+/** The same three without "Môi trường", for the row already headed so. */
+const MEDIUM_VALUE: Record<Medium, LocalizedText> = {
+  acid: L('acid (pH < 7)', 'acidic (pH < 7)'),
+  neutral: L('trung tính (pH = 7)', 'neutral (pH = 7)'),
+  base: L('base (pH > 7)', 'basic (pH > 7)'),
 };
 const LITMUS_NAME: Record<LitmusColour, LocalizedText> = {
   red: L('Quỳ đỏ', 'Litmus red'),
@@ -62,15 +69,19 @@ export function AqueousStage() {
 
   const ref = useCanvas(
     ({ ctx, width, height, css }) => {
-      const pad = { l: 36, r: 36 };
+      // Wide enough for half of "Chất thông cống", centred on its mark at pH 14.
+      const pad = { l: 52, r: 52 };
       const w = width - pad.l - pad.r;
       const X = (p: number) => pad.l + (p / 14) * w;
       const text = css('--text');
       const muted = css('--text-muted');
-      const barTop = Math.max(140, height * 0.36);
+      const barTop = Math.max(132, height * 0.3);
       const barH = 30;
       ctx.font = '12px system-ui, sans-serif';
       ctx.textAlign = 'center';
+      const label = (s: string, x: number, y: number) => {
+        haloText(ctx, css('--bg-stage'), s, x, y);
+      };
       // The pH paper scale (Bảng 2.1), one colour per whole pH.
       for (let p = 0; p < 14; p++) {
         ctx.fillStyle = paperColourOf(p + 0.5);
@@ -78,64 +89,87 @@ export function AqueousStage() {
       }
       ctx.strokeStyle = css('--border');
       ctx.strokeRect(X(0) + 0.5, barTop + 0.5, w - 1, barH - 1);
-      ctx.fillStyle = muted;
-      for (let p = 0; p <= 14; p++) ctx.fillText(String(p), X(p), barTop + barH + 14);
-      ctx.fillText('acid', X(3.5), barTop + barH + 30);
-      ctx.fillText(Lz(L('trung tính', 'neutral')), X(7), barTop + barH + 30);
-      ctx.fillText('base', X(10.5), barTop + barH + 30);
       // Everyday solutions above the bar (Hình 2.1), on three alternating rows.
+      const nameY = (i: number) => barTop - 12 - (i % 3) * 30;
+      ctx.strokeStyle = muted;
       EVERYDAY.forEach((e, i) => {
-        const y = barTop - 12 - (i % 3) * 30;
-        ctx.strokeStyle = muted;
         ctx.beginPath();
         ctx.moveTo(X(e.pH), barTop);
-        ctx.lineTo(X(e.pH), y + 4);
+        ctx.lineTo(X(e.pH), nameY(i) + 4);
         ctx.stroke();
-        ctx.fillStyle = text;
+      });
+      ctx.fillStyle = text;
+      EVERYDAY.forEach((e, i) => {
         // Names near the ends stay inside the canvas.
         const half = ctx.measureText(Lz(e.name)).width / 2 + 2;
-        ctx.fillText(Lz(e.name), Math.min(width - half, Math.max(half, X(e.pH))), y);
+        label(Lz(e.name), Math.min(width - half, Math.max(half, X(e.pH))), nameY(i));
       });
       // Body fluids, fish ponds, soils (Hình 2.4, tr. 22) below, in rows where no band or name
-      // meets another (packed by their width on screen).
+      // meets another (packed by their width on screen, with room for the name on both sides:
+      // a band keeps its row at every pH).
       const rowTop = barTop + barH + 46;
+      const rowH = 23;
+      const nameW = (it: (typeof PH_RANGES)[number]) => ctx.measureText(Lz(it.name)).width;
+      // A name the pH line would cross moves to the other side of its band.
+      const before = (it: (typeof PH_RANGES)[number]) => {
+        const w = nameW(it);
+        const cut = X(pH) > X(it.high) - 2 && X(pH) < X(it.high) + 6 + w;
+        return cut && X(it.low) - 4 - w >= 0;
+      };
       const ends: number[] = [];
       const rows: (typeof PH_RANGES)[number][][] = [];
-      for (const it of [...PH_RANGES].sort((a, b) => a.low - b.low)) {
-        const right = X(it.high) + 8 + ctx.measureText(Lz(it.name)).width;
-        const r = ends.findIndex((end) => end < X(it.low) - 4);
+      const left = (it: (typeof PH_RANGES)[number]) => X(it.low) - 8 - nameW(it);
+      for (const it of [...PH_RANGES].sort((a, b) => left(a) - left(b))) {
+        const r = ends.findIndex((end) => end < left(it) - 4);
         const k = r < 0 ? ends.length : r;
-        ends[k] = right;
+        ends[k] = X(it.high) + 8 + nameW(it);
         (rows[k] ??= []).push(it);
       }
       rows.forEach((row, r) => {
-        const y = rowTop + r * 26;
+        const y = rowTop + r * rowH;
         for (const it of row) {
           ctx.fillStyle = css('--bg-sunken');
           ctx.fillRect(X(it.low), y, X(it.high) - X(it.low), 18);
           ctx.strokeStyle = css('--border');
           ctx.strokeRect(X(it.low) + 0.5, y + 0.5, X(it.high) - X(it.low) - 1, 17);
-          ctx.fillStyle = text;
-          ctx.textAlign = 'left';
-          ctx.fillText(Lz(it.name), X(it.high) + 4, y + 13);
-          ctx.textAlign = 'center';
         }
       });
-      // The solution's pH.
+      // The solution's pH: over the bands, under every text.
       const xm = X(pH);
       ctx.strokeStyle = css('--accent');
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(xm, barTop - 4);
-      ctx.lineTo(xm, rowTop + rows.length * 26);
+      ctx.lineTo(xm, rowTop + rows.length * rowH);
       ctx.stroke();
       ctx.lineWidth = 1;
+      ctx.fillStyle = muted;
+      for (let p = 0; p <= 14; p++) label(String(p), X(p), barTop + barH + 14);
+      // The pH line passes beside these words, never through them.
+      for (const [word, at] of [
+        ['acid', 3.5],
+        [Lz(L('trung tính', 'neutral')), 7],
+        ['base', 10.5],
+      ] as const) {
+        const half = ctx.measureText(word).width / 2 + 4;
+        const x = Math.abs(xm - X(at)) < half ? xm + (xm > X(at) ? -half : half) : X(at);
+        label(word, x, barTop + barH + 30);
+      }
+      ctx.fillStyle = text;
+      ctx.textAlign = 'left';
+      rows.forEach((row, r) => {
+        for (const it of row) {
+          const x = before(it) ? X(it.low) - 4 - nameW(it) : X(it.high) + 4;
+          label(Lz(it.name), x, rowTop + r * rowH + 13);
+        }
+      });
+      ctx.textAlign = 'center';
       ctx.fillStyle = css('--accent');
       ctx.font = '600 13px system-ui, sans-serif';
       ctx.fillText(
         `pH = ${formatNumber(locale, Number(pH.toFixed(2)))}`,
         xm,
-        rowTop + rows.length * 26 + 16,
+        rowTop + rows.length * rowH + 16,
       );
     },
     false,
@@ -218,29 +252,16 @@ export function AqueousPanel() {
         ))}
       </div>
       {given === 'pH' && (
-        <label>
-          <span>pH</span>
-          <input
-            type="range"
-            min={0}
-            max={14}
-            step={0.01}
-            value={pH}
-            onChange={(e) => {
-              setAqueous({ pH: Number(e.target.value) });
-            }}
-          />
-          <NumberField
-            label="pH"
-            value={Number(pH.toFixed(4))}
-            step={0.01}
-            min={0}
-            max={14}
-            onChange={(v) => {
-              setAqueous({ pH: v });
-            }}
-          />
-        </label>
+        <SliderField
+          label="pH"
+          value={Number(pH.toFixed(4))}
+          step={0.01}
+          min={0}
+          max={14}
+          onChange={(v) => {
+            setAqueous({ pH: v });
+          }}
+        />
       )}
       {given === 'H' && (
         <label>
@@ -294,7 +315,7 @@ export function AqueousPanel() {
         <dt>[OH⁻]</dt>
         <dd className="mono">{sci(locale, ohOf(h))} mol/L</dd>
         <dt>{Lz(L('Môi trường', 'Medium'))}</dt>
-        <dd>{Lz(MEDIUM[mediumOf(pH)])}</dd>
+        <dd>{Lz(MEDIUM_VALUE[mediumOf(pH)])}</dd>
       </dl>
       <button
         type="button"

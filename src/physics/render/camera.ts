@@ -34,20 +34,24 @@ export class Camera {
   /**
    * Frames `b` with `padding` CSS pixels of margin, clear of a right-side or bottom sheet inset.
    */
-  fit(b: WorldBounds, padding = 48, right = 0, bottom = 0): void {
+  fit(b: WorldBounds, padding = 48, right = 0, bottom = 0, left = 0, top = 0): void {
     const w = Math.max(b.xMax - b.xMin, 1e-6);
     const h = Math.max(b.yMax - b.yMin, 1e-6);
     const minFreeWidth = Math.max(this.width / 2, 2 * padding + 96);
     const minFreeHeight = Math.max(this.height / 2, 2 * padding + 96);
     const insetRight = Math.max(0, right);
     const insetBottom = Math.max(0, bottom);
-    const safeRight = this.width - insetRight < minFreeWidth ? 0 : insetRight;
-    const safeBottom = this.height - insetBottom < minFreeHeight ? 0 : insetBottom;
-    const sx = (this.width - safeRight - 2 * padding) / w;
-    const sy = (this.height - safeBottom - 2 * padding) / h;
+    const insetLeft = Math.max(0, left);
+    const insetTop = Math.max(0, top);
+    const safeRight = this.width - insetLeft - insetRight < minFreeWidth ? 0 : insetRight;
+    const safeBottom = this.height - insetTop - insetBottom < minFreeHeight ? 0 : insetBottom;
+    const safeLeft = this.width - insetLeft - safeRight < minFreeWidth ? 0 : insetLeft;
+    const safeTop = this.height - insetTop - safeBottom < minFreeHeight ? 0 : insetTop;
+    const sx = (this.width - safeLeft - safeRight - 2 * padding) / w;
+    const sy = (this.height - safeTop - safeBottom - 2 * padding) / h;
     this.scale = Math.max(1e-4, Math.min(sx, sy));
-    this.cx = (b.xMin + b.xMax) / 2 + safeRight / 2 / this.scale;
-    this.cy = (b.yMin + b.yMax) / 2 - safeBottom / 2 / this.scale;
+    this.cx = (b.xMin + b.xMax) / 2 + (safeRight - safeLeft) / 2 / this.scale;
+    this.cy = (b.yMin + b.yMax) / 2 + (safeTop - safeBottom) / 2 / this.scale;
   }
 
   /** Zooms by `factor` keeping the world point under (sx, sy) fixed. */

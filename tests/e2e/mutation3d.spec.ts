@@ -87,7 +87,7 @@ test('point mutation 3D: the effect from the model, a picked bead, a picked pair
   expect(bead, 'the third amino acid is in view').not.toBeNull();
   await page.mouse.click(bead!.x, bead!.y);
   const card = page.locator('.m3d__info');
-  await expect(card).toContainText('Axit amin thứ 3');
+  await expect(card).toContainText('Amino acid thứ 3');
   await expect(card).toContainText('Bình thường: Phe (Phenylalanine), từ bộ ba UUC.');
   await expect(card).toContainText('Đột biến: Phe (Phenylalanine), từ bộ ba UUC.');
   if (process.env.SHOTS)

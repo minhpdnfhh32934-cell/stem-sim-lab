@@ -1,9 +1,11 @@
 /**
  * The 2D virus picture (canvas) for a device without the 3D view: the same illustrative shapes
- * (geometry.ts) seen from the front, with the right half of the front capsomeres left out (a cut,
- * like the textbook's H 24.1b) so the core shows. The picked part is drawn in the accent colour.
+ * (geometry.ts) seen from the front, with the capsomeres in front of the core left out (a cut,
+ * like the textbook's H 24.1b) so the core shows. The picked part is drawn in the accent colour;
+ * the names stand beside the virus, each with a line to its part.
  */
 import type { DrawContext } from '@/ui/canvas/useCanvas';
+import { drawSideNames, layoutSideNames, pictureArea, type SideName } from '../sideNames';
 import { VIRUS_SIZE, anchors, capsomereCentres, coreCoil, sphereDirections } from './geometry';
 import type { VirusPart } from './parts';
 
@@ -61,18 +63,16 @@ export function drawVirus(
   }
 
   const centres = capsomereCentres(S.capsid, S.facets).sort((a, b) => a[2] - b[2]);
-  const capsomere = (x: number, y: number, part: VirusPart, alpha: number) => {
+  const capsomere = (x: number, y: number) => {
     ctx.beginPath();
     ctx.arc(X(x), Y(y), S.capsomere * u, 0, Math.PI * 2);
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = pen(part, '--bio3d-protein');
+    ctx.fillStyle = pen('capsid', '--bio3d-protein');
     ctx.fill();
-    ctx.globalAlpha = 1;
     ctx.lineWidth = 1;
-    ctx.strokeStyle = css('--border');
+    ctx.strokeStyle = css('--text-muted');
     ctx.stroke();
   };
-  for (const [x, y, z] of centres) if (z < 0) capsomere(x, y, 'capsid', 0.45);
+  for (const [x, y, z] of centres) if (z < 0) capsomere(x, y);
 
   ctx.beginPath();
   coreCoil(S.core).forEach(([x, y], i) => {
@@ -83,23 +83,17 @@ export function drawVirus(
   ctx.strokeStyle = pen('core', '--chart-5');
   ctx.stroke();
 
-  for (const [x, y, z] of centres) if (z >= 0 && x < 0) capsomere(x, y, 'capsid', 1);
+  // In front, only the ring around the core: the cut.
+  for (const [x, y, z] of centres)
+    if (z >= 0 && Math.hypot(x, y) > S.core + S.capsomere) capsomere(x, y);
 
   if (names) {
-    const k = Number(css('--font-scale')) || 1;
-    ctx.font = `${String(Math.round(13 * k))}px ${css('--font-sans') || 'sans-serif'}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const at = anchors(enveloped);
-    for (const [part, text] of Object.entries(names) as [VirusPart, string][]) {
-      const [x, y] = at[part];
-      const w = ctx.measureText(text).width + 12;
-      ctx.globalAlpha = 0.9;
-      ctx.fillStyle = css('--bg-panel');
-      ctx.fillRect(X(x) - w / 2, Y(y) - 12, w, 24);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = css('--text');
-      ctx.fillText(text, X(x), Y(y));
-    }
+    const at = anchors();
+    const list: SideName[] = (Object.entries(names) as [VirusPart, string][]).map(
+      ([part, text]) => ({ text, x: X(at[part][0]), y: Y(at[part][1]) }),
+    );
+    const r = (extent / 1.25) * u;
+    const around = { left: cx - r, right: cx + r, top: cy - r, bottom: cy + r };
+    drawSideNames(d, list, layoutSideNames(d, list, pictureArea(d, top, bottom), [around]));
   }
 }

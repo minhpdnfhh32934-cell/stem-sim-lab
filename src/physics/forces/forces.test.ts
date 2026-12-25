@@ -1,15 +1,50 @@
 import { describe, expect, it } from 'vitest';
 import katex from 'katex';
 import { dopri5 } from '@/core/ode/dopri5';
+import { answerValue, challengesFor } from '@/learn/challenges';
+import { drawn } from '../field/testing';
 import { checkMisses, sliderEnds, sliderSweep } from '../testing';
 import { FC, ForcesEngine } from './engine';
 import { forceSet, resultant, resultantByAngles, runLength } from './model';
-import { forceComposition } from './scenes';
+import { forceComposition, nameSide } from './scenes';
 
 const D = Math.PI / 180;
 const base = forceComposition.defaults;
 
 describe('adding and resolving forces (VL10 Bài 13)', () => {
+  it('names F₁ and F₂ outside their parallelogram, whichever way it turns', () => {
+    for (const a1 of [0, 40, 170])
+      for (const turn of [90, 30, -30, -120]) {
+        const a = [a1 * D, (a1 + turn) * D];
+        // The side of force i on which the other one lies (1: to its left).
+        const inside = (i: 0 | 1) => Math.sign(Math.sin((a[1 - i] ?? 0) - (a[i] ?? 0)));
+        expect([nameSide(a, 0), nameSide(a, 1)]).toEqual([-inside(0), -inside(1)]);
+      }
+  });
+
+  it('keeps the strings and the parallelogram in the picture from the start to the end of a run', () => {
+    for (const over of [{}, { count: 2 }, { count: 2, a1: 200 * D, a2: 250 * D }, { F3: 10 }]) {
+      const p = { ...base, ...over };
+      const engine = new ForcesEngine();
+      engine.reset(p);
+      const state = new Float64Array(engine.stateSize);
+      for (const end of [false, true]) {
+        while (end && !engine.finished()) engine.step();
+        engine.readState(state);
+        const { marks, cam } = drawn(forceComposition, p, state);
+        const lines = marks.filter(
+          (m) => m.op === 'stroke' && ['muted', 'faint'].includes(m.color),
+        );
+        expect(lines.length).toBeGreaterThan(3);
+        // The title and the time bar lie over the 48 px of margin.
+        expect(Math.min(...lines.map((m) => m.y0)), JSON.stringify(over)).toBeGreaterThan(46);
+        expect(Math.max(...lines.map((m) => m.y1))).toBeLessThan(cam.height - 46);
+        expect(Math.min(...lines.map((m) => m.x0))).toBeGreaterThan(46);
+        expect(Math.max(...lines.map((m) => m.x1))).toBeLessThan(cam.width - 46);
+      }
+    }
+  });
+
   it('3 N along Ox and 4 N along Oy add to 5 N at 53,13°', () => {
     const R = resultant(forceSet({ ...base, count: 2, F1: 3, a1: 0, F2: 4, a2: 90 * D }));
     expect(R.size).toBeCloseTo(5, 12);
@@ -34,6 +69,30 @@ describe('adding and resolving forces (VL10 Bài 13)', () => {
     expect(sets.map((p) => checkMisses(forceComposition, p)).filter((m) => m.length > 0)).toEqual(
       [],
     );
+  });
+
+  it('the second route is another calculation, not the same sum again', () => {
+    const q = forceSet(base);
+    expect(resultantByAngles(q)).not.toBe(resultant(q).size);
+    expect(resultantByAngles(q)).toBeCloseTo(resultant(q).size, 12);
+  });
+
+  it('the second route keeps its digits near balance', () => {
+    // 3, 4 and 5 N, the third a hair off: R is 5δ, far below the forces.
+    for (const off of [1e-3, 1e-5, 1e-7]) {
+      const p = { ...base, count: 3, F1: 3, a1: 0, F2: 4, a2: 90 * D, F3: 5 };
+      expect(checkMisses(forceComposition, { ...p, a3: Math.atan2(-4, -3) + off })).toEqual([]);
+    }
+  });
+
+  it('the balance challenge is won only by forces that really balance', () => {
+    const c = challengesFor('forceComposition').find((x) => x.id === 'forceComposition.balance');
+    const { tol } = c?.goal as { tol: number };
+    const with3 = (F3: number) => ({ ...base, ...c?.start, F3 });
+    const R = (F3: number) => answerValue(forceComposition, with3(F3), 'R');
+    expect(R(5)).toBeLessThan(tol);
+    expect(resultant(forceSet(with3(5))).balanced).toBe(true);
+    expect(R(4.99)).toBeGreaterThan(tol);
   });
 
   it('balanced forces: the ring never moves, and the solution says so', () => {

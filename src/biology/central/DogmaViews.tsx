@@ -168,13 +168,13 @@ export function DogmaStage({
         )}
         <div className="seq-row">
           <span className="seq-row__label">
-            {Lz(L('ADN bình thường (mạch bổ sung)', 'Normal DNA (coding strand)'))}
+            {Lz(L('DNA bình thường (mạch bổ sung)', 'Normal DNA (coding strand)'))}
           </span>
           <span className="seq">5′-{coding}-3′</span>
         </div>
         {m && (
           <div className="seq-row">
-            <span className="seq-row__label">{Lz(L('ADN đột biến', 'Mutated DNA'))}</span>
+            <span className="seq-row__label">{Lz(L('DNA đột biến', 'Mutated DNA'))}</span>
             <span className="seq">
               5′-
               <MutatedStrand coding={coding} m={m} />
@@ -183,12 +183,12 @@ export function DogmaStage({
           </div>
         )}
         <div className="seq-row">
-          <span className="seq-row__label">{Lz(L('mARN bình thường', 'Normal mRNA'))}</span>
+          <span className="seq-row__label">{Lz(L('mRNA bình thường', 'Normal mRNA'))}</span>
           <CodonTrack mrna={mrna} t={t} />
         </div>
         {mt && a && (
           <div className="seq-row">
-            <span className="seq-row__label">{Lz(L('mARN đột biến', 'Mutated mRNA'))}</span>
+            <span className="seq-row__label">{Lz(L('mRNA đột biến', 'Mutated mRNA'))}</span>
             <CodonTrack mrna={mt.mrna} t={mt.t} changedFrom={a.firstChange} />
           </div>
         )}
@@ -274,17 +274,17 @@ export function DogmaStage({
       <p className="small muted">
         {Lz(
           L(
-            'Phiên mã: ARN pôlimeraza đọc mạch mã gốc theo chiều 3′→5′, tổng hợp mARN 5′→3′ theo nguyên tắc bổ sung (A–U, T–A, G–C, C–G; C còn được viết là X).',
+            'Phiên mã: RNA polymerase đọc mạch mã gốc theo chiều 3′→5′, tổng hợp mRNA 5′→3′ theo nguyên tắc bổ sung (A–U, T–A, G–C, C–G; C còn được viết là X).',
             'Transcription: RNA polymerase reads the template 3′→5′ and builds mRNA 5′→3′ by base pairing (A–U, T–A, G–C, C–G).',
           ),
         )}
       </p>
       <div className="seq-row">
-        <span className="seq-row__label">{Lz(L('mARN (5′→3′)', 'mRNA (5′→3′)'))}</span>
+        <span className="seq-row__label">{Lz(L('mRNA (5′→3′)', 'mRNA (5′→3′)'))}</span>
         <CodonTrack mrna={mrna} t={t} active={steps ? active : undefined} />
       </div>
       <div className="seq-row">
-        <span className="seq-row__label">{Lz(L('Chuỗi pôlipeptit', 'Polypeptide'))}</span>
+        <span className="seq-row__label">{Lz(L('Chuỗi polypeptide', 'Polypeptide'))}</span>
         <ProteinChain t={t} upTo={steps ? active : undefined} />
       </div>
       {t.codons[active] && (
@@ -295,7 +295,7 @@ export function DogmaStage({
           {t.codons[active].entry?.stop
             ? Lz(
                 L(
-                  'bộ ba kết thúc: không có axit amin, chuỗi được giải phóng.',
+                  'bộ ba kết thúc: không có amino acid, chuỗi được giải phóng.',
                   'stop codon: no amino acid, the chain is released.',
                 ),
               )
@@ -304,7 +304,7 @@ export function DogmaStage({
           {!t.codons[active].entry?.stop && (
             <>
               {'. '}
-              {Lz(L('Anticodon của tARN: ', 'tRNA anticodon: '))}
+              {Lz(L('Anticodon của tRNA: ', 'tRNA anticodon: '))}
               <span className="mono">{anticodon(t.codons[active].codon)}</span>
             </>
           )}
@@ -325,7 +325,7 @@ function MutatedStrand({
     return (
       <>
         {coding.slice(0, m.pos)}
-        <span className="seq-base--mut">{m.base}</span>
+        <span className={cx(m.base !== coding[m.pos] && 'seq-base--mut')}>{m.base}</span>
         {coding.slice(m.pos + 1)}
       </>
     );
@@ -375,7 +375,7 @@ export function DogmaPanel({ mode }: { mode: 'dogma' | 'mutation' }) {
   return (
     <div className="chem-form">
       <label className="rx-input dogma-seq">
-        <span className="econf__label">{Lz(L('Trình tự ADN', 'DNA sequence'))}</span>
+        <span className="econf__label">{Lz(L('Trình tự DNA', 'DNA sequence'))}</span>
         <textarea
           rows={3}
           spellCheck={false}
@@ -436,15 +436,20 @@ export function DogmaPanel({ mode }: { mode: 'dogma' | 'mutation' }) {
               }}
             >
               <option value="substitution">
-                {Lz(L('Thay thế 1 cặp nuclêôtit', 'Substitution'))}
+                {Lz(L('Thay thế 1 cặp nucleotide', 'Substitution'))}
               </option>
-              <option value="insertion">{Lz(L('Thêm nuclêôtit', 'Insertion'))}</option>
-              <option value="deletion">{Lz(L('Mất nuclêôtit', 'Deletion'))}</option>
+              <option value="insertion">{Lz(L('Thêm nucleotide', 'Insertion'))}</option>
+              <option value="deletion">{Lz(L('Mất nucleotide', 'Deletion'))}</option>
             </select>
           </label>
           <label>
             <span>
-              {Lz(L('Vị trí (tính từ 1)', 'Position (from 1)'))} / {len}
+              {Lz(
+                L(
+                  `Vị trí trên mạch bổ sung (1–${String(Math.max(1, len))})`,
+                  `Position on the coding strand (1–${String(Math.max(1, len))})`,
+                ),
+              )}
             </span>
             <input
               type="number"
@@ -462,8 +467,8 @@ export function DogmaPanel({ mode }: { mode: 'dogma' | 'mutation' }) {
             <label>
               <span>
                 {st.kind === 'substitution'
-                  ? Lz(L('Nuclêôtit mới', 'New base'))
-                  : Lz(L('Nuclêôtit thêm vào', 'Inserted bases'))}
+                  ? Lz(L('Nucleotide mới', 'New base'))
+                  : Lz(L('Nucleotide thêm vào', 'Inserted bases'))}
               </span>
               <input
                 type="text"
@@ -478,7 +483,7 @@ export function DogmaPanel({ mode }: { mode: 'dogma' | 'mutation' }) {
             </label>
           ) : (
             <label>
-              <span>{Lz(L('Số nuclêôtit mất', 'Bases deleted'))}</span>
+              <span>{Lz(L('Số nucleotide mất', 'Bases deleted'))}</span>
               <input
                 type="number"
                 min={1}

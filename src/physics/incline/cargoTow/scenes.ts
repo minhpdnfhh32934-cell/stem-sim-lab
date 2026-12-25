@@ -13,7 +13,7 @@ import type {
   WorldBounds,
 } from '../../types';
 import { DYNAMICS_CART } from '../../view3d/dynamicsDimensions';
-import { drawCargoTow } from '../../view3d/dynamicsDrawing';
+import { COURSE_HEIGHTS, drawCargoTow } from '../../view3d/dynamicsDrawing';
 import { numericEnd } from '../scenes';
 import { IS } from '../engine';
 import {
@@ -71,7 +71,7 @@ const lengthParam = {
 
 export function cargoView(p: Params): WorldBounds {
   const length = p.length ?? CARGO_TOW_DEFAULTS.length;
-  return { xMin: -1.1, xMax: length + 1, yMin: -0.5, yMax: 1.1 };
+  return { xMin: -1.1, xMax: length + 1, ...COURSE_HEIGHTS };
 }
 
 const body: BodyDef = {
@@ -167,6 +167,20 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
       unit: 's',
       ...(gapCheck !== null ? { check: gapCheck } : {}),
     });
+  // F = m·a with the acceleration of the empty cart; checked with its time of arrival by DOPRI5.
+  const samePull = (q.m * EMPTY_CART_REFERENCE_FORCE) / EMPTY_CART_MASS;
+  if (loadedTime !== null) {
+    const empty = numericEnd(
+      cargoInput({ ...p, m: EMPTY_CART_MASS, F: EMPTY_CART_REFERENCE_FORCE }),
+    );
+    answers.push({
+      id: 'pull_same_time',
+      label: L('Lực kéo để đến vạch cùng lúc với xe rỗng', 'Pull that arrives with the empty cart'),
+      value: samePull,
+      unit: 'N',
+      ...(empty ? { check: (2 * q.length * q.m) / empty.t ** 2 } : {}),
+    });
+  }
   const N = (value: number, unit: string) => texQty(locale, value, unit);
   return {
     answers,
@@ -218,6 +232,13 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
                   },
                 ]
               : []),
+            {
+              text: L(
+                'Muốn đến vạch cùng lúc, hai xe phải có cùng gia tốc: lực kéo tăng bao nhiêu lần thì vừa đúng bấy nhiêu lần khối lượng.',
+                'To arrive together, both carts need the same acceleration: the pull must grow as many times as the mass.',
+              ),
+              tex: `F'=m\\,\\frac{F_{0}}{m_{0}}=${N(q.m, 'kg')}\\cdot\\frac{${N(EMPTY_CART_REFERENCE_FORCE, 'N')}}{${N(EMPTY_CART_MASS, 'kg')}}=${N(samePull, 'N')}`,
+            },
             {
               text: L(
                 'Công của lực kéo bằng độ tăng động năng trong mô hình không ma sát.',

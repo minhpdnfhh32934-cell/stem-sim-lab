@@ -71,7 +71,7 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     for (let j = 0; j < rows; j++) {
       const x = ((i + 0.5) * Lw) / cols;
       const y = -r + ((j + 0.5) * 2 * r) / rows;
-      circle(ctx, cam, x, y, d / 22, c.force, undefined, 5);
+      circle(ctx, cam, x, y, d / 22, c.acceleration, undefined, 5);
       text(ctx, cam, x, y, '+', c.panel, 'center', { x: 0, y: 6 }, false);
     }
   // Free electrons drift against the current, at their real speed (wrapping round the piece).
@@ -95,7 +95,8 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     cam,
     b.xMin,
     b.yMax,
-    `v = ${fmtQty(loc, driftSpeed(w), 'mm/s', 3)}   Δq = ${fmtQty(loc, state[WR.q] ?? 0, 'C', 4)}`,
+    // Since the start: q, with the time of this very frame. Δq is the charge in the panel's Δt.
+    `v = ${fmtQty(loc, driftSpeed(w), 'mm/s', 3)}   q = It = ${fmtQty(loc, w.I, 'A', 4)} · ${fmtQty(loc, opts.time, 's', 4)} = ${fmtQty(loc, state[WR.q] ?? 0, 'C', 4)}`,
     c.muted,
     'left',
     { x: 60, y: 18 },
@@ -131,8 +132,8 @@ const wire: BodyDef = {
         unit: 'mm/s',
       },
       {
-        label: L('Điện lượng đã qua tiết diện', 'Charge through the section'),
-        symbol: '\\Delta q',
+        label: L('Điện lượng đã qua tiết diện từ lúc chạy', 'Charge through the section so far'),
+        symbol: 'q',
         value: s[WR.q] ?? 0,
         unit: 'C',
       },
@@ -143,9 +144,9 @@ const wire: BodyDef = {
 const graphs: GraphDef[] = [
   {
     id: 'charge',
-    title: L('Điện lượng theo thời gian', 'Charge vs time'),
-    yLabel: L('Δq (C)', 'Δq (C)'),
-    series: [{ id: 'q', label: L('Δq = IΔt', 'Δq = IΔt'), value: (s) => s[WR.q] ?? 0 }],
+    title: L('Điện lượng đã qua tiết diện theo thời gian', 'Charge through the section vs time'),
+    yLabel: L('q (C)', 'q (C)'),
+    series: [{ id: 'q', label: L('q = It', 'q = It'), value: (s) => s[WR.q] ?? 0 }],
   },
 ];
 

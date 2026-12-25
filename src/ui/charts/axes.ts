@@ -1,3 +1,5 @@
+import type uPlotType from 'uplot';
+
 /**
  * Axis helpers for the small uPlot charts (pure, tested without a canvas).
  */
@@ -34,3 +36,32 @@ export function yTickSpace(plotHeight: number): number {
  * defaults (50 + 30) took more than half of a chart in the bottom panel.
  */
 export const X_AXIS_SIZE = { size: 32, labelSize: 20, gap: 4 } as const;
+
+const pointed = (u: uPlotType) => (u.cursor.left ?? -1) >= 0;
+
+/**
+ * While no pointer is on the plot, its live legend reads the values at `x`, not a row of dashes;
+ * without an `x` it reads none (never those of a moment that is no longer marked).
+ */
+export function restLegend(u: uPlotType, x: number | null | undefined): void {
+  if (pointed(u)) return;
+  if (x === null || x === undefined) {
+    if (((u.legend as uPlotType.Legend | undefined)?.idx ?? null) !== null)
+      // uPlot takes null (it sends it itself when the pointer leaves); its types do not say so.
+      u.setLegend({ idx: null as unknown as number }, false);
+  } else if (u.data[0].length > 0) u.setLegend({ idx: u.valToIdx(x) }, false);
+}
+
+/**
+ * What the legend writes: the sample under the pointer; at rest, the value the series' own formula
+ * (`at`) gives at the marked `x`. Without a formula it is the nearest sample: a number between two
+ * samples would be nobody's result.
+ */
+export function legendValue(
+  u: uPlotType,
+  v: number | null,
+  x: number | null | undefined,
+  at: ((x: number) => number) | undefined,
+): number | null {
+  return at && x !== null && x !== undefined && !pointed(u) ? at(x) : v;
+}

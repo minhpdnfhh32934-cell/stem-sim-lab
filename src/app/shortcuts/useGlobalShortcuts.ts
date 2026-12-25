@@ -7,6 +7,7 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { useWorkspaceStore, type StageTool } from '@/app/workspaceStore';
+import { useModuleStore } from '@/modules/moduleStore';
 import { useCommandPalette } from '@/app/command/commands';
 import {
   isActivationTarget,
@@ -51,17 +52,31 @@ function runAction(action: ShortcutAction): boolean {
   const layout = useLayoutStore.getState();
   const workspace = useWorkspaceStore.getState();
   const settings = useSettingsStore.getState();
+  const clock = useModuleStore.getState().active?.view.clock;
+  const frame = clock?.get();
 
   switch (action) {
     case 'playPause':
+      if (clock && frame) {
+        clock.play(!frame.playing);
+        return true;
+      }
       if (!workspace.hasSimulation) return false;
       sim.togglePlay();
       return true;
     case 'reset':
+      if (clock && frame) {
+        clock.reset();
+        return true;
+      }
       if (!workspace.hasSimulation) return false;
       sim.reset();
       return true;
     case 'step':
+      if (clock && frame) {
+        clock.step();
+        return true;
+      }
       if (!workspace.hasSimulation) return false;
       sim.step();
       return true;

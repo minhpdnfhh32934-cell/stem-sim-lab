@@ -89,6 +89,18 @@ export function optionOrder(scenarioId: string, a: Extract<GuidedActivity, { kin
   );
 }
 
+/**
+ * The order the prediction's choices are shown in: fixed for a lesson. The lesson files write the
+ * right one first, which told the answer before the learner thought about it.
+ */
+export function choiceOrder(scenarioId: string, b: Pick<GuidedBinding, 'choices'>) {
+  const order = shuffled(
+    b.choices.map((c) => c.id),
+    `${scenarioId}:choices`,
+  );
+  return [...b.choices].sort((x, y) => order.indexOf(x.id) - order.indexOf(y.id));
+}
+
 /** An order activity's answers from its item order (item id → position). */
 export function orderAnswers(order: readonly string[]): Answers {
   return Object.fromEntries(order.map((id, i) => [id, String(i)]));

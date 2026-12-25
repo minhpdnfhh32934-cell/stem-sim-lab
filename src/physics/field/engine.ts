@@ -1,28 +1,24 @@
 import type { SimulationEngine } from '@/core/sim/engine';
 import type { Params } from '../types';
-import { MODE, fieldAtPoint, fieldSetup, plateField } from './model';
-
-/** State: field at point M (or between the plates) [Eₓ, E_y, |E|]. */
-export const FE = { ex: 0, ey: 1, e: 2 } as const;
+import { MODE, fieldAtPoint, fieldSetup, plateField, type FieldSetup } from './model';
+import { FE, TRIP_SECONDS, probeAt, probePath, type ProbePath } from './probe';
 
 /**
- * Electrostatics is static: the field is computed once per reset and only the clock advances, so
- * the graphs and the run controls work like every other scene. Nothing can be dragged (charges
- * and point M move only with their sliders, which the solution, POE and challenges read).
+ * Electrostatics: the charges and their field stand still. A run carries point M along a straight
+ * path and back (`probePath`) and gives E where it is; it ends where the learner put M, the point
+ * the solution, POE and challenges read. Nothing can be dragged.
  */
 export class FieldEngine implements SimulationEngine<Params> {
   readonly id = 'phys.field';
-  readonly stateSize = 3;
+  readonly stateSize = 5;
   dt = 1 / 60;
   private n = 0;
-  private e: [number, number] = [0, 0];
+  private s: FieldSetup = fieldSetup({});
+  private path: ProbePath = probePath({});
 
   reset(p: Params): void {
-    const s = fieldSetup(p);
-    this.e =
-      s.mode === MODE.plates
-        ? plateField(s.plates, 0, 0)
-        : fieldAtPoint(s.charges, s.k, s.probe.x, s.probe.y);
+    this.s = fieldSetup(p);
+    this.path = probePath(p);
     this.n = 0;
   }
 
@@ -35,9 +31,15 @@ export class FieldEngine implements SimulationEngine<Params> {
   }
 
   readState(out: Float64Array): void {
-    out[FE.ex] = this.e[0];
-    out[FE.ey] = this.e[1];
-    out[FE.e] = Math.hypot(this.e[0], this.e[1]);
+    const { s } = this;
+    const { x, y } = probeAt(this.path, this.time());
+    const [ex, ey] =
+      s.mode === MODE.plates ? plateField(s.plates, x, y) : fieldAtPoint(s.charges, s.k, x, y);
+    out[FE.ex] = ex;
+    out[FE.ey] = ey;
+    out[FE.e] = Math.hypot(ex, ey);
+    out[FE.x] = x;
+    out[FE.y] = y;
   }
 
   writeState(_s: Float64Array, t: number): void {
@@ -49,6 +51,6 @@ export class FieldEngine implements SimulationEngine<Params> {
   }
 
   finished(): boolean {
-    return this.time() >= 10;
+    return this.time() >= TRIP_SECONDS;
   }
 }

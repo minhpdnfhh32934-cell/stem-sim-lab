@@ -127,14 +127,27 @@ export const VIRUS_SIZE = {
   spikeLength: 0.55,
 } as const;
 
-/** Where each part's name points (scene units). */
-export function anchors(enveloped: boolean): Record<VirusPart, V3> {
+/**
+ * Where each part's name points (scene units), for a picture whose screen axes are `right` and
+ * `up`: a capsomere and a spike on the outline, a side of the core, the envelope's own line.
+ */
+export function anchors(right: V3 = [1, 0, 0], up: V3 = [0, 1, 0]): Record<VirusPart, V3> {
   const S = VIRUS_SIZE;
-  const tip = S.envelope + S.spikeLength;
+  const along = (x: number, y: number): V3 => [
+    x * right[0] + y * up[0],
+    x * right[1] + y * up[1],
+    x * right[2] + y * up[2],
+  ];
+  /** The point lying furthest towards (x, y) on the screen. */
+  const furthest = (points: readonly V3[], x: number, y: number): V3 => {
+    const d = along(x, y);
+    const far = (p: V3) => p[0] * d[0] + p[1] * d[1] + p[2] * d[2];
+    return points.reduce((a, b) => (far(b) > far(a) ? b : a));
+  };
   return {
-    core: [0, 0, 0],
-    capsid: [S.capsid + S.capsomere, 0, 0],
-    envelope: [-S.envelope * 0.71, S.envelope * 0.71, 0],
-    spikes: enveloped ? [tip * 0.62, tip * 0.62, tip * 0.47] : [0, 0, 0],
+    core: furthest(coreCoil(S.core), -1, -0.2),
+    capsid: furthest(capsomereCentres(S.capsid, S.facets), 0.9, -0.4),
+    envelope: scale(along(-0.8, 0.6), S.envelope),
+    spikes: scale(furthest(sphereDirections(S.spikes), 0.8, 0.6), S.envelope + S.spikeLength),
   };
 }

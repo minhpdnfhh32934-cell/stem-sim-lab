@@ -4,8 +4,10 @@ import type { Bio3DScene, Bounds, SceneKit, Vec3 } from '@/biology/view3d/kit';
 import type { Locale } from '@/app/i18n/types';
 import { plain, sym } from '../common/symbols';
 import { addMovingArrow } from './arrow';
+import { addPlaceShadows } from './placeShadows';
 import { Parts } from './props';
 import { addCourseTimer, addTimerStand, surface } from './dynamicsProps';
+import { makeCrate } from './hoistProps';
 import { enterPlace } from './place';
 import type { DynamicsBuildOptions, DynamicsMode } from './dynamicsScene';
 import { DUMP_BED_LENGTH, DUMP_TRUCK_LAYOUT, dumpInput } from '../incline/dumpBed/variants';
@@ -18,6 +20,7 @@ import {
   bagStopTime,
   bagStopped,
 } from '../incline/bagSlide/variants';
+import { bagStopLabel } from '../incline/bagSlide/draw';
 import { accelFor } from '../incline/model';
 import { IS } from '../incline/engine';
 
@@ -373,19 +376,8 @@ function addTruck(
   for (const z of [-0.62, 0.62]) bedParts.box(steel, [0.035, 0.06, 0.035], [0.15, -0.03, z]);
   bedParts.done();
 
-  const crate = new THREE.Group();
-  crate.name = 'dump-crate';
-  bed.add(crate);
+  const crate = makeCrate(kit, bed, 'dump-crate', 0.6);
   crate.position.y = 0.04;
-  const wood = surface(kit, 'deck');
-  const crateParts = new Parts(kit, crate);
-  for (let i = 0; i < 4; i++)
-    crateParts.box(wood, [0.15, 0.04, 0.48], [-0.225 + i * 0.15, 0.02, 0]);
-  for (const z of [-0.23, 0.23]) crateParts.box(wood, [0.56, 0.56, 0.04], [0, 0.32, z]);
-  for (const x of [-0.28, 0.28]) crateParts.box(wood, [0.04, 0.56, 0.46], [x, 0.32, 0]);
-  for (const x of [-0.28, 0.28])
-    for (const z of [-0.23, 0.23]) crateParts.box(wood, [0.04, 0.6, 0.04], [x, 0.3, z]);
-  crateParts.done();
 
   // The coloured line is the initial slide path, outside the crate's footprint.
   const pathGeo = kit.geometry(
@@ -508,7 +500,9 @@ function addTruck(
       weightArrow.set(x, y, z, 0, down, 0);
       normalArrow.set(x, y, z, nx, ny, 0);
       frictionArrow.set(ex, ey, z, fx, fy, 0);
-      moveLabel(weightLabel, weightArrow.group.visible, x, y, z, 0, down, 0);
+      // Beside its arrow: under the tip it would leave the picture when the crate is at the tail.
+      weightLabel.visible = weightArrow.group.visible;
+      weightLabel.position.set(x + 0.2, y + 0.85 * down, z);
       moveLabel(normalLabel, normalArrow.group.visible, x, y, z, nx, ny, 0);
       // Past its arrow and above it: the arrow is short, a name at its tip would hide it.
       frictionLabel.visible = frictionArrow.group.visible;
@@ -559,9 +553,8 @@ function buildDump(kit: SceneKit, o: PlaceOptions): Bio3DScene {
       shadow: { center: [2.4, 0.5, 0], radius: 3.2 },
     });
   else floorFallback(kit, 13);
-  kit.shadow(0.015, 2.6, 1.2, 0.18).position.x = 2.75; // under the truck, from its tail on
-
   const truck = addTruck(kit, o.params.d ?? 2.4, q, o.locale ?? 'vi');
+  kit.shadow(0.015, 2.6, 1.2, 0.18).position.x = 2.75; // under the truck, from its tail on
   truck.update(o.params.d ?? 2.4, o.read());
   const label = kit.scene.getObjectByName('dump-protractor-label') as THREE.Object3D & {
     element?: HTMLElement;
@@ -644,6 +637,18 @@ function buildBag(kit: SceneKit, o: PlaceOptions): Bio3DScene {
   const bag = new THREE.Group();
   bag.name = 'bag-slide-bag';
   kit.scene.add(bag);
+  const shadows = o.place
+    ? addPlaceShadows(kit, [
+        {
+          object: bag,
+          groundY: 0,
+          bottomOffset: 0,
+          radiusX: BAG_SIZE.length / 2,
+          radiusZ: BAG_SIZE.width / 2,
+          fadeHeight: 0,
+        },
+      ])
+    : null;
   const cloth = kit.solid(kit.color('--place-ball'), { roughness: 0.95, metalness: 0 });
   const pillow = kit.geometry(kit.roundedBox(4).clone());
   const pos = pillow.getAttribute('position');
@@ -712,6 +717,15 @@ function buildBag(kit: SceneKit, o: PlaceOptions): Bio3DScene {
   frictionLabel.name = 'bag-friction-label';
   const forceScale = 0.5 / (q.m * q.g);
   const y = BAG_SIZE.height / 2;
+  // In front of the court, before the mark.
+  const stopName = kit.label(
+    bagStopLabel(locale, bagStopDistance(p)),
+    [bagStopDistance(p) - 0.06, 0, 0.35],
+    'value',
+  );
+  stopName.name = 'bag-stop-distance';
+  stopName.center.set(1, 0);
+  stopName.visible = false;
 
   addTimerStand(kit, o.place, [standX, 0.15, -0.75]);
   const timer = addCourseTimer(kit, [standX, 0.3, -0.75]);
@@ -740,13 +754,14 @@ function buildBag(kit: SceneKit, o: PlaceOptions): Bio3DScene {
       const speed = stopped ? 0 : (state?.[IS.v] ?? q.v0);
       const friction = stopped ? 0 : (state?.[IS.friction] ?? accelFor(q, q.v0).friction);
       bag.position.set(x, 0, 0);
+      shadows?.update();
       const velocityLength = Math.max(0, speed * 0.18);
       const frictionLength = friction * forceScale;
       velocityArrow.set(x, y, 0, velocityLength, 0, 0);
       frictionArrow.set(x, y, 0, frictionLength, 0, 0);
       moveLabel(velocityLabel, velocityArrow.group.visible, x, y, 0, velocityLength, 0, 0);
       moveLabel(frictionLabel, frictionArrow.group.visible, x, y, 0, frictionLength, 0, 0);
-      stopMark.visible = stopped && q.v0 > 0;
+      stopMark.visible = stopName.visible = stopped && q.v0 > 0;
       const reading = stopped ? o.formatTime(stopAt) : '';
       if (timer.text() !== reading) timer.show(reading);
     },

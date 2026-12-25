@@ -4,12 +4,17 @@ import { answerValue, optimum, type Challenge } from './challenges';
 import { COASTING_CART_POE } from '@/physics/incline/coastingCart/learning';
 import { CARGO_TOW_POE } from '@/physics/incline/cargoTow/learning';
 import { DUMP_BED_POE } from '@/physics/incline/dumpBed/learning';
+import { CATCH_UP_POE } from '@/physics/linear/catchUp/learning';
+import { GO_AND_RETURN_POE } from '@/physics/linear/goAndReturn/learning';
 import { BAG_SLIDE_POE } from '@/physics/incline/bagSlide/learning';
+import { RAMP_WINCH_POE } from '@/physics/incline/rampWinch/learning';
+import { AIR_TRACK_POE } from '@/physics/collision/airTrack/learning';
 import { SPRING_LAUNCHER_POE } from '@/physics/thirdlaw/springLauncher/learning';
 import { FALL_MARKER_POE } from '@/physics/projectile/fallMarker/learning';
 import { TWIN_DROP_POE } from '@/physics/projectile/twinDrop/learning';
 import { BALL_RISE_POE } from '@/physics/fluid/ballRise/learning';
 import { KITE_BALANCE_POE } from '@/physics/forces/kiteBalance/learning';
+import { RING_METERS_POE } from '@/physics/forces/ringMeters/learning';
 
 /**
  * "Dự đoán trước" — Predict, Observe, Explain (PROMPT_PHAN_2 A4.1). One question per topic:
@@ -55,6 +60,8 @@ const ratios = (...r: number[]): PoeChoice[] => r.map((ratio) => ({ kind: 'ratio
 
 export const POES: readonly Poe[] = [
   DUMP_BED_POE,
+  GO_AND_RETURN_POE,
+  CATCH_UP_POE,
   BAG_SLIDE_POE,
   COASTING_CART_POE,
   CARGO_TOW_POE,
@@ -112,6 +119,7 @@ export const POES: readonly Poe[] = [
   TWIN_DROP_POE,
   BALL_RISE_POE,
   KITE_BALANCE_POE,
+  RING_METERS_POE,
   {
     id: 'reactionRuler.d',
     topic: 'reactionRuler',
@@ -210,8 +218,8 @@ export const POES: readonly Poe[] = [
     answer: 'basket_required_speed',
     compareTo: 'basket_no_drag_speed',
     question: L(
-      'Có sức cản, để bóng vào rổ cần ném nhanh hơn, chậm hơn hay như cũ?',
-      'With air drag, does the ball need to be thrown faster, slower, or at the same speed to score?',
+      'Có sức cản, tốc độ ném cần để bóng vào rổ tăng, giảm hay không đổi?',
+      'With air drag, does the speed needed to score go up, go down or stay the same?',
     ),
     choices: DIRS,
   },
@@ -294,11 +302,12 @@ export const POES: readonly Poe[] = [
     factor: 2,
     answer: 'v_low',
     question: L(
-      'Không ma sát: nếu xe nặng gấp đôi thì tốc độ ở điểm thấp nhất thay đổi thế nào?',
-      'Without friction: if the cart is twice as heavy, how does the speed at the lowest point change?',
+      'Không ma sát: nếu vật nặng gấp đôi thì tốc độ ở điểm thấp nhất thay đổi thế nào?',
+      'Without friction: if the body is twice as heavy, how does the speed at the lowest point change?',
     ),
     choices: ratios(0.5, 1, 2),
   },
+  AIR_TRACK_POE,
   {
     id: 'collisions.m2',
     topic: 'collisions',
@@ -369,11 +378,12 @@ export const POES: readonly Poe[] = [
     factor: 2,
     answer: 'd2star',
     question: L(
-      'Nếu vật bên phải nặng gấp đôi, nó phải đặt cách trục bao xa (so với trước) để thanh vẫn cân bằng?',
+      'Nếu vật bên phải nặng gấp đôi, nó phải đặt cách trục bao xa (so với trước) để thanh cân bằng?',
       'If the right weight is twice as heavy, how far from the axle (compared with before) must it sit for the beam to balance?',
     ),
     choices: ratios(0.5, 1, 2),
   },
+  RAMP_WINCH_POE,
   {
     id: 'workPower.F',
     topic: 'workPower',
@@ -455,7 +465,7 @@ export const POES: readonly Poe[] = [
     factor: 2,
     answer: 'v',
     question: L(
-      'Cùng cường độ dòng điện, nếu dùng dây cùng chất có đường kính gấp đôi thì tốc độ trôi của electron thay đổi thế nào?',
+      'Cùng cường độ dòng điện, nếu dùng dây cùng chất có đường kính gấp đôi thì tốc độ dịch chuyển có hướng (tốc độ trôi) của electron thay đổi thế nào?',
       'For the same current, with a wire of the same metal and twice the diameter, how does the electrons’ drift speed change?',
     ),
     choices: ratios(0.25, 0.5, 1),

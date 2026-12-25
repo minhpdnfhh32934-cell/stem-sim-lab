@@ -542,7 +542,6 @@ function Enzyme3DScene({
         </div>
         <div className="m3d__side" data-inset="corner">
           <div className="m3d__side-row">
-            <Enzyme3DSwitch />
             <IconButton
               icon={Tags}
               size="lg"
@@ -562,6 +561,7 @@ function Enzyme3DScene({
                 useEnzyme3D.setState((s) => ({ viewNonce: s.viewNonce + 1 }));
               }}
             />
+            <Enzyme3DSwitch />
           </div>
           {!basic && (
             <div className="m3d__side-row">

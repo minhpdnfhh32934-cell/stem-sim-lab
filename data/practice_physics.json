@@ -1,0 +1,2076 @@
+{
+  "dataset": "practice_physics",
+  "version": 1,
+  "source": {
+    "id": "simlab-golden-physics",
+    "citation": "SimLab: đề tự viết theo dạng bài sách giáo khoa Vật lí 10–12, không chép từ sách; kết quả đối chiếu bằng công thức độc lập trong scripts/golden/make_physics_golden.py"
+  },
+  "generated_by": "scripts/golden/make_physics_golden.py",
+  "items": [
+    {
+      "id": "uniformMotion.cd-01",
+      "topic": "uniformMotion",
+      "text": "Hai ô tô xuất phát cùng lúc từ hai điểm A và B cách nhau 120 km, chuyển động thẳng đều ngược chiều nhau. Xe đi từ A có vận tốc 50 km/h, xe đi từ B có vận tốc 70 km/h. Hỏi sau bao lâu hai xe gặp nhau và chỗ gặp cách A bao xa?",
+      "quantities": [
+        {
+          "key": "twoBodies",
+          "value": 1,
+          "unit": "1",
+          "quote": "Hai ô tô"
+        },
+        {
+          "key": "xB",
+          "value": 120,
+          "unit": "km",
+          "quote": "cách nhau 120 km"
+        },
+        {
+          "key": "vA",
+          "value": 50,
+          "unit": "km/h",
+          "quote": "vận tốc 50 km/h"
+        },
+        {
+          "key": "vB",
+          "value": -70,
+          "unit": "km/h",
+          "quote": "vận tốc 70 km/h"
+        }
+      ],
+      "asks": [
+        "meet_time",
+        "meet_position"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "uniformMotion.cd-02",
+      "topic": "uniformMotion",
+      "text": "Lúc 7 giờ, một xe máy đi từ A với vận tốc 36 km/h. Cùng lúc đó một ô tô xuất phát từ B cách A 18 km, đi cùng chiều với xe máy với vận tốc 18 km/h. Hỏi sau bao lâu xe máy đuổi kịp ô tô và chỗ gặp cách A bao xa?",
+      "quantities": [
+        {
+          "key": "twoBodies",
+          "value": 1,
+          "unit": "1",
+          "quote": "một ô tô"
+        },
+        {
+          "key": "vA",
+          "value": 36,
+          "unit": "km/h",
+          "quote": "vận tốc 36 km/h"
+        },
+        {
+          "key": "xB",
+          "value": 18,
+          "unit": "km",
+          "quote": "cách A 18 km"
+        },
+        {
+          "key": "vB",
+          "value": 18,
+          "unit": "km/h",
+          "quote": "vận tốc 18 km/h"
+        }
+      ],
+      "asks": [
+        "meet_time",
+        "meet_position"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "uniformAcceleration.bd-01",
+      "topic": "uniformAcceleration",
+      "text": "Một ô tô đang chạy với vận tốc 72 km/h thì hãm phanh, chuyển động chậm dần đều với gia tốc có độ lớn 2 m/s². Tính thời gian từ lúc hãm phanh đến khi xe dừng hẳn và quãng đường xe đi được trong thời gian đó.",
+      "quantities": [
+        {
+          "key": "vA",
+          "value": 72,
+          "unit": "km/h",
+          "quote": "vận tốc 72 km/h"
+        },
+        {
+          "key": "aA",
+          "value": -2,
+          "unit": "m/s^2",
+          "quote": "gia tốc có độ lớn 2 m/s²"
+        }
+      ],
+      "asks": [
+        "stop_time_A",
+        "stop_distance_A"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "uniformAcceleration.bd-02",
+      "topic": "uniformAcceleration",
+      "text": "Một vật bắt đầu chuyển động nhanh dần đều từ trạng thái nghỉ với gia tốc 0,5 m/s². Tính vận tốc và quãng đường vật đi được sau 10 s.",
+      "quantities": [
+        {
+          "key": "vA",
+          "value": 0,
+          "unit": "m/s",
+          "quote": "từ trạng thái nghỉ"
+        },
+        {
+          "key": "aA",
+          "value": 0.5,
+          "unit": "m/s^2",
+          "quote": "gia tốc 0,5 m/s²"
+        },
+        {
+          "key": "tEnd",
+          "value": 10,
+          "unit": "s",
+          "quote": "sau 10 s"
+        }
+      ],
+      "asks": [
+        "v_end_A",
+        "distance_A"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "uniformAcceleration.bd-03",
+      "topic": "uniformAcceleration",
+      "text": "Một đoàn tàu đang chuyển động với vận tốc 36 km/h thì tăng tốc, chuyển động nhanh dần đều với gia tốc 0,1 m/s². Tính vận tốc của tàu và quãng đường tàu đi được sau 1 phút.",
+      "quantities": [
+        {
+          "key": "vA",
+          "value": 36,
+          "unit": "km/h",
+          "quote": "vận tốc 36 km/h"
+        },
+        {
+          "key": "aA",
+          "value": 0.1,
+          "unit": "m/s^2",
+          "quote": "gia tốc 0,1 m/s²"
+        },
+        {
+          "key": "tEnd",
+          "value": 1,
+          "unit": "min",
+          "quote": "sau 1 phút"
+        }
+      ],
+      "asks": [
+        "v_end_A",
+        "x_end_A"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "freeFall.rt-01",
+      "topic": "freeFall",
+      "text": "Thả rơi tự do một vật từ độ cao 80 m so với mặt đất. Lấy g = 10 m/s². Tính thời gian rơi và vận tốc của vật khi chạm đất.",
+      "quantities": [
+        {
+          "key": "h0",
+          "value": 80,
+          "unit": "m",
+          "quote": "độ cao 80 m"
+        },
+        {
+          "key": "g",
+          "value": 10,
+          "unit": "m/s^2",
+          "quote": "g = 10 m/s²"
+        },
+        {
+          "key": "v0",
+          "value": 0,
+          "unit": "m/s",
+          "quote": "Thả rơi tự do"
+        }
+      ],
+      "asks": [
+        "time_of_flight",
+        "impact_speed"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "freeFall.rt-02",
+      "topic": "freeFall",
+      "text": "Từ độ cao 25 m, một vật được ném thẳng đứng lên trên với vận tốc 20 m/s. Bỏ qua sức cản không khí, lấy g = 10 m/s². Tính độ cao cực đại vật đạt được và thời gian từ lúc ném đến khi vật chạm đất.",
+      "quantities": [
+        {
+          "key": "h0",
+          "value": 25,
+          "unit": "m",
+          "quote": "độ cao 25 m"
+        },
+        {
+          "key": "v0",
+          "value": 20,
+          "unit": "m/s",
+          "quote": "vận tốc 20 m/s"
+        },
+        {
+          "key": "g",
+          "value": 10,
+          "unit": "m/s^2",
+          "quote": "g = 10 m/s²"
+        }
+      ],
+      "asks": [
+        "max_height",
+        "time_of_flight"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "horizontalProjectile.nn-01",
+      "topic": "horizontalProjectile",
+      "text": "Một vật được ném theo phương ngang từ độ cao 45 m với vận tốc ban đầu 15 m/s. Lấy g = 10 m/s². Tính thời gian chuyển động và tầm xa của vật.",
+      "quantities": [
+        {
+          "key": "h0",
+          "value": 45,
+          "unit": "m",
+          "quote": "độ cao 45 m"
+        },
+        {
+          "key": "v0",
+          "value": 15,
+          "unit": "m/s",
+          "quote": "vận tốc ban đầu 15 m/s"
+        },
+        {
+          "key": "g",
+          "value": 10,
+          "unit": "m/s^2",
+          "quote": "g = 10 m/s²"
+        }
+      ],
+      "asks": [
+        "time_of_flight",
+        "range"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "horizontalProjectile.nn-02",
+      "topic": "horizontalProjectile",
+      "text": "Từ đỉnh một tháp cao 20 m, người ta ném ngang một hòn đá với vận tốc 10 m/s. Lấy g = 9,8 m/s². Hỏi hòn đá chạm đất cách chân tháp bao xa?",
+      "quantities": [
+        {
+          "key": "h0",
+          "value": 20,
+          "unit": "m",
+          "quote": "tháp cao 20 m"
+        },
+        {
+          "key": "v0",
+          "value": 10,
+          "unit": "m/s",
+          "quote": "vận tốc 10 m/s"
+        },
+        {
+          "key": "g",
+          "value": 9.8,
+          "unit": "m/s^2",
+          "quote": "g = 9,8 m/s²"
+        }
+      ],
+      "asks": [
+        "range"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "obliqueProjectile.nx-01",
+      "topic": "obliqueProjectile",
+      "text": "Một quả bóng được đá từ mặt đất với vận tốc 20 m/s theo hướng hợp với phương ngang góc 30°. Lấy g = 10 m/s². Tính tầm xa và độ cao cực đại của quả bóng.",
+      "quantities": [
+        {
+          "key": "v0",
+          "value": 20,
+          "unit": "m/s",
+          "quote": "vận tốc 20 m/s"
+        },
+        {
+          "key": "angle",
+          "value": 30,
+          "unit": "deg",
+          "quote": "góc 30°"
+        },
+        {
+          "key": "g",
+          "value": 10,
+          "unit": "m/s^2",
+          "quote": "g = 10 m/s²"
+        }
+      ],
+      "asks": [
+        "range",
+        "max_height"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "obliqueProjectile.nx-02",
+      "topic": "obliqueProjectile",
+      "text": "Từ độ cao 10 m, một vật được ném xiên lên với vận tốc 10 m/s, góc ném 45° so với phương ngang. Lấy g = 9,8 m/s². Tính thời gian bay và tầm xa của vật.",
+      "quantities": [
+        {
+          "key": "h0",
+          "value": 10,
+          "unit": "m",
+          "quote": "độ cao 10 m"
+        },
+        {
+          "key": "v0",
+          "value": 10,
+          "unit": "m/s",
+          "quote": "vận tốc 10 m/s"
+        },
+        {
+          "key": "angle",
+          "value": 45,
+          "unit": "deg",
+          "quote": "góc ném 45°"
+        },
+        {
+          "key": "g",
+          "value": 9.8,
+          "unit": "m/s^2",
+          "quote": "g = 9,8 m/s²"
+        }
+      ],
+      "asks": [
+        "time_of_flight",
+        "range"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "newtonLaws.nt-01",
+      "topic": "newtonLaws",
+      "text": "Một vật khối lượng 4 kg đặt trên mặt sàn nằm ngang được kéo bằng lực 20 N theo phương ngang. Hệ số ma sát trượt giữa vật và sàn là 0,25. Lấy g = 10 m/s². Tính gia tốc của vật.",
+      "quantities": [
+        {
+          "key": "m",
+          "value": 4,
+          "unit": "kg",
+          "quote": "khối lượng 4 kg"
+        },
+        {
+          "key": "F",
+          "value": 20,
+          "unit": "N",
+          "quote": "lực 20 N"
+        },
+        {
+          "key": "mu",
+          "value": 0.25,
+          "unit": "1",
+          "quote": "0,25"
+        },
+        {
+          "key": "g",
+          "value": 10,
+          "unit": "m/s^2",
+          "quote": "g = 10 m/s²"
+        }
+      ],
+      "asks": [
+        "acceleration"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "newtonLaws.nt-02",
+      "topic": "newtonLaws",
+      "text": "Kéo một thùng hàng 10 kg trượt trên sàn ngang bằng lực 50 N hợp với phương ngang góc 30°. Hệ số ma sát trượt là 0,2. Lấy g = 10 m/s². Tính gia tốc của thùng hàng.",
+      "quantities": [
+        {
+          "key": "m",
+          "value": 10,
+          "unit": "kg",
+          "quote": "thùng hàng 10 kg"
+        },
+        {
+          "key": "F",
+          "value": 50,
+          "unit": "N",
+          "quote": "lực 50 N"
+        },
+        {
+          "key": "beta",
+          "value": 30,
+          "unit": "deg",
+          "quote": "góc 30°"
+        },
+        {
+          "key": "mu",
+          "value": 0.2,
+          "unit": "1",
+          "quote": "0,2"
+        },
+        {
+          "key": "g",
+          "value": 10,
+          "unit": "m/s^2",
+          "quote": "g = 10 m/s²"
+        }
+      ],
+      "asks": [
+        "acceleration"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "inclinedPlane.mpn-01",
+      "topic": "inclinedPlane",
+      "text": "Một vật trượt không vận tốc đầu từ đỉnh một mặt phẳng nghiêng dài 10 m, nghiêng góc 30° so với phương ngang. Hệ số ma sát trượt là 0,1. Lấy g = 10 m/s². Tính gia tốc của vật, thời gian trượt hết dốc và vận tốc của vật ở chân mặt phẳng nghiêng. Chọn chiều dương dọc theo mặt phẳng nghiêng, hướng lên.",
+      "quantities": [
+        {
+          "key": "length",
+          "value": 10,
+          "unit": "m",
+          "quote": "dài 10 m"
+        },
+        {
+          "key": "theta",
+          "value": 30,
+          "unit": "deg",
+          "quote": "góc 30°"
+        },
+        {
+          "key": "muK",
+          "value": 0.1,
+          "unit": "1",
+          "quote": "0,1"
+        },
+        {
+          "key": "g",
+          "value": 10,
+          "unit": "m/s^2",
+          "quote": "g = 10 m/s²"
+        },
+        {
+          "key": "v0",
+          "value": 0,
+          "unit": "m/s",
+          "quote": "không vận tốc đầu"
+        }
+      ],
+      "asks": [
+        "acceleration",
+        "time_end",
+        "speed_end"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "inclinedPlane.mpn-02",
+      "topic": "inclinedPlane",
+      "text": "Một vật nhỏ trượt không ma sát, không vận tốc đầu từ đỉnh một dốc nghiêng 60° dài 2 m. Lấy g = 9,8 m/s². Tính vận tốc của vật ở chân dốc.",
+      "quantities": [
+        {
+          "key": "theta",
+          "value": 60,
+          "unit": "deg",
+          "quote": "nghiêng 60°"
+        },
+        {
+          "key": "length",
+          "value": 2,
+          "unit": "m",
+          "quote": "dài 2 m"
+        },
+        {
+          "key": "g",
+          "value": 9.8,
+          "unit": "m/s^2",
+          "quote": "g = 9,8 m/s²"
+        },
+        {
+          "key": "muK",
+          "value": 0,
+          "unit": "1",
+          "quote": "không ma sát"
+        },
+        {
+          "key": "muS",
+          "value": 0,
+          "unit": "1",
+          "quote": "không ma sát"
+        },
+        {
+          "key": "v0",
+          "value": 0,
+          "unit": "m/s",
+          "quote": "không vận tốc đầu"
+        }
+      ],
+      "asks": [
+        "speed_end"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "pulley.rr-01",
+      "topic": "pulley",
+      "text": "Máy Atwood gồm hai vật khối lượng 3 kg và 2 kg treo ở hai đầu một sợi dây vắt qua ròng rọc cố định. Bỏ qua khối lượng của dây, ròng rọc và mọi ma sát. Lấy g = 10 m/s². Tính gia tốc của hệ và lực căng dây. Chọn chiều dương là chiều vật 2 kg đi xuống.",
+      "quantities": [
+        {
+          "key": "config",
+          "value": 0,
+          "unit": "1",
+          "quote": "Máy Atwood"
+        },
+        {
+          "key": "m1",
+          "value": 3,
+          "unit": "kg",
+          "quote": "3 kg"
+        },
+        {
+          "key": "m2",
+          "value": 2,
+          "unit": "kg",
+          "quote": "2 kg"
+        },
+        {
+          "key": "g",
+          "value": 10,
+          "unit": "m/s^2",
+          "quote": "g = 10 m/s²"
+        }
+      ],
+      "asks": [
+        "acceleration",
+        "tension"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "pulley.rr-02",
+      "topic": "pulley",
+      "text": "Vật m1 = 2 kg đặt trên mặt bàn nằm ngang, được nối với vật m2 = 0,5 kg bằng sợi dây nhẹ vắt qua ròng rọc ở mép bàn; vật m2 treo thẳng đứng. Hệ số ma sát giữa m1 và mặt bàn là 0,1. Lấy g = 10 m/s². Tính gia tốc của hệ và lực căng dây.",
+      "quantities": [
+        {
+          "key": "config",
+          "value": 1,
+          "unit": "1",
+          "quote": "đặt trên mặt bàn nằm ngang"
+        },
+        {
+          "key": "m1",
+          "value": 2,
+          "unit": "kg",
+          "quote": "m1 = 2 kg"
+        },
+        {
+          "key": "m2",
+          "value": 0.5,
+          "unit": "kg",
+          "quote": "m2 = 0,5 kg"
+        },
+        {
+          "key": "muK",
+          "value": 0.1,
+          "unit": "1",
+          "quote": "0,1"
+        },
+        {
+          "key": "g",
+          "value": 10,
+          "unit": "m/s^2",
+          "quote": "g = 10 m/s²"
+        }
+      ],
+      "asks": [
+        "acceleration",
+        "tension"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "pulley.rr-03",
+      "topic": "pulley",
+      "text": "Vật m1 = 1 kg nằm trên mặt phẳng nghiêng góc 30°, được nối qua ròng rọc ở đỉnh dốc với vật m2 = 1 kg treo thẳng đứng. Bỏ qua ma sát. Lấy g = 10 m/s². Tính gia tốc của hệ và lực căng dây.",
+      "quantities": [
+        {
+          "key": "config",
+          "value": 2,
+          "unit": "1",
+          "quote": "nằm trên mặt phẳng nghiêng"
+        },
+        {
+          "key": "m1",
+          "value": 1,
+          "unit": "kg",
+          "quote": "m1 = 1 kg"
+        },
+        {
+          "key": "m2",
+          "value": 1,
+          "unit": "kg",
+          "quote": "m2 = 1 kg"
+        },
+        {
+          "key": "theta",
+          "value": 30,
+          "unit": "deg",
+          "quote": "góc 30°"
+        },
+        {
+          "key": "muS",
+          "value": 0,
+          "unit": "1",
+          "quote": "Bỏ qua ma sát"
+        },
+        {
+          "key": "muK",
+          "value": 0,
+          "unit": "1",
+          "quote": "Bỏ qua ma sát"
+        },
+        {
+          "key": "g",
+          "value": 10,
+          "unit": "m/s^2",
+          "quote": "g = 10 m/s²"
+        }
+      ],
+      "asks": [
+        "acceleration",
+        "tension"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "hookeSpring.lx-01",
+      "topic": "hookeSpring",
+      "text": "Một lò xo có độ cứng 100 N/m, chiều dài tự nhiên 30 cm, được treo thẳng đứng. Treo vào đầu dưới của lò xo một vật khối lượng 200 g. Lấy g = 10 m/s². Tính độ dãn của lò xo và chiều dài của lò xo khi vật cân bằng.",
+      "quantities": [
+        {
+          "key": "vertical",
+          "value": 1,
+          "unit": "1",
+          "quote": "treo thẳng đứng"
+        },
+        {
+          "key": "k",
+          "value": 100,
+          "unit": "N/m",
+          "quote": "độ cứng 100 N/m"
+        },
+        {
+          "key": "l0",
+          "value": 30,
+          "unit": "cm",
+          "quote": "chiều dài tự nhiên 30 cm"
+        },
+        {
+          "key": "m",
+          "value": 200,
+          "unit": "g",
+          "quote": "khối lượng 200 g"
+        },
+        {
+          "key": "g",
+          "value": 10,
+          "unit": "m/s^2",
+          "quote": "g = 10 m/s²"
+        }
+      ],
+      "asks": [
+        "static_extension",
+        "length_eq"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "springPendulum.lx-03",
+      "topic": "springPendulum",
+      "text": "Con lắc lò xo nằm ngang gồm vật nặng 100 g và lò xo có độ cứng 40 N/m. Kéo vật ra khỏi vị trí cân bằng 4 cm rồi thả nhẹ. Tính chu kì, biên độ và tốc độ cực đại của vật.",
+      "quantities": [
+        {
+          "key": "vertical",
+          "value": 0,
+          "unit": "1",
+          "quote": "nằm ngang"
+        },
+        {
+          "key": "m",
+          "value": 100,
+          "unit": "g",
+          "quote": "vật nặng 100 g"
+        },
+        {
+          "key": "k",
+          "value": 40,
+          "unit": "N/m",
+          "quote": "độ cứng 40 N/m"
+        },
+        {
+          "key": "x0",
+          "value": 4,
+          "unit": "cm",
+          "quote": "4 cm"
+        },
+        {
+          "key": "v0",
+          "value": 0,
+          "unit": "m/s",
+          "quote": "rồi thả nhẹ"
+        }
+      ],
+      "asks": [
+        "period",
+        "amplitude",
+        "v_max"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "springPendulum.lx-04",
+      "topic": "springPendulum",
+      "text": "Một con lắc lò xo gồm vật khối lượng 250 g và lò xo có độ cứng 100 N/m dao động điều hòa. Tính tần số góc và chu kì dao động.",
+      "quantities": [
+        {
+          "key": "m",
+          "value": 250,
+          "unit": "g",
+          "quote": "khối lượng 250 g"
+        },
+        {
+          "key": "k",
+          "value": 100,
+          "unit": "N/m",
+          "quote": "độ cứng 100 N/m"
+        }
+      ],
+      "asks": [
+        "omega",
+        "period"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "simplePendulum.cld-01",
+      "topic": "simplePendulum",
+      "text": "Một con lắc đơn có chiều dài 1 m dao động với biên độ góc 6° tại nơi có g = 9,8 m/s². Tính chu kì dao động theo công thức gần đúng và so sánh với chu kì chính xác.",
+      "quantities": [
+        {
+          "key": "L",
+          "value": 1,
+          "unit": "m",
+          "quote": "chiều dài 1 m"
+        },
+        {
+          "key": "theta0",
+          "value": 6,
+          "unit": "deg",
+          "quote": "biên độ góc 6°"
+        },
+        {
+          "key": "g",
+          "value": 9.8,
+          "unit": "m/s^2",
+          "quote": "g = 9,8 m/s²"
+        }
+      ],
+      "asks": [
+        "period_small",
+        "period"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "simplePendulum.cld-02",
+      "topic": "simplePendulum",
+      "text": "Một con lắc đơn dài 2 m, vật nặng 100 g được kéo lệch khỏi phương thẳng đứng một góc 60° rồi thả nhẹ. Lấy g = 10 m/s². Tính tốc độ của vật khi đi qua vị trí cân bằng và lực căng dây lúc đó.",
+      "quantities": [
+        {
+          "key": "L",
+          "value": 2,
+          "unit": "m",
+          "quote": "dài 2 m"
+        },
+        {
+          "key": "m",
+          "value": 100,
+          "unit": "g",
+          "quote": "vật nặng 100 g"
+        },
+        {
+          "key": "theta0",
+          "value": 60,
+          "unit": "deg",
+          "quote": "góc 60°"
+        },
+        {
+          "key": "omega0",
+          "value": 0,
+          "unit": "rad/s",
+          "quote": "rồi thả nhẹ"
+        },
+        {
+          "key": "g",
+          "value": 10,
+          "unit": "m/s^2",
+          "quote": "g = 10 m/s²"
+        }
+      ],
+      "asks": [
+        "v_max",
+        "tension_max"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "energyConservation.cn-01",
+      "topic": "energyConservation",
+      "text": "Một vật nhỏ được thả trượt không vận tốc đầu từ độ cao 5 m trên một máng cong nhẵn. Lấy g = 10 m/s². Tính tốc độ của vật tại điểm thấp nhất của máng.",
+      "quantities": [
+        {
+          "key": "shape",
+          "value": 0,
+          "unit": "1",
+          "quote": "máng cong nhẵn"
+        },
+        {
+          "key": "H",
+          "value": 5,
+          "unit": "m",
+          "quote": "độ cao 5 m"
+        },
+        {
+          "key": "v0",
+          "value": 0,
+          "unit": "m/s",
+          "quote": "không vận tốc đầu"
+        },
+        {
+          "key": "g",
+          "value": 10,
+          "unit": "m/s^2",
+          "quote": "g = 10 m/s²"
+        }
+      ],
+      "asks": [
+        "v_low"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "collisions.vc-01",
+      "topic": "collisions",
+      "text": "Quả cầu 1 khối lượng 2 kg chuyển động với vận tốc 4 m/s đến va chạm đàn hồi xuyên tâm với quả cầu 2 khối lượng 1 kg đang đứng yên. Tính vận tốc của hai quả cầu sau va chạm.",
+      "quantities": [
+        {
+          "key": "mode",
+          "value": 0,
+          "unit": "1",
+          "quote": "xuyên tâm"
+        },
+        {
+          "key": "m1",
+          "value": 2,
+          "unit": "kg",
+          "quote": "khối lượng 2 kg"
+        },
+        {
+          "key": "v1",
+          "value": 4,
+          "unit": "m/s",
+          "quote": "vận tốc 4 m/s"
+        },
+        {
+          "key": "m2",
+          "value": 1,
+          "unit": "kg",
+          "quote": "khối lượng 1 kg"
+        },
+        {
+          "key": "v2",
+          "value": 0,
+          "unit": "m/s",
+          "quote": "đang đứng yên"
+        },
+        {
+          "key": "e",
+          "value": 1,
+          "unit": "1",
+          "quote": "va chạm đàn hồi"
+        }
+      ],
+      "asks": [
+        "v1x_after",
+        "v2x_after"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "collisions.vc-02",
+      "topic": "collisions",
+      "text": "Một viên bi khối lượng 0,5 kg đang chuyển động với vận tốc 6 m/s thì va chạm mềm với viên bi thứ hai khối lượng 1 kg đang đứng yên. Sau va chạm hai viên bi dính vào nhau. Tính vận tốc của chúng sau va chạm.",
+      "quantities": [
+        {
+          "key": "m1",
+          "value": 0.5,
+          "unit": "kg",
+          "quote": "khối lượng 0,5 kg"
+        },
+        {
+          "key": "v1",
+          "value": 6,
+          "unit": "m/s",
+          "quote": "vận tốc 6 m/s"
+        },
+        {
+          "key": "m2",
+          "value": 1,
+          "unit": "kg",
+          "quote": "khối lượng 1 kg"
+        },
+        {
+          "key": "v2",
+          "value": 0,
+          "unit": "m/s",
+          "quote": "đang đứng yên"
+        },
+        {
+          "key": "e",
+          "value": 0,
+          "unit": "1",
+          "quote": "va chạm mềm"
+        }
+      ],
+      "asks": [
+        "v1x_after",
+        "v2x_after"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "collisions.vc-03",
+      "topic": "collisions",
+      "text": "Hai xe lăn khối lượng 3 kg và 2 kg chuyển động ngược chiều nhau với tốc độ lần lượt là 2 m/s và 3 m/s rồi va chạm mềm. Tính vận tốc của hai xe sau va chạm.",
+      "quantities": [
+        {
+          "key": "m1",
+          "value": 3,
+          "unit": "kg",
+          "quote": "3 kg"
+        },
+        {
+          "key": "m2",
+          "value": 2,
+          "unit": "kg",
+          "quote": "2 kg"
+        },
+        {
+          "key": "v1",
+          "value": 2,
+          "unit": "m/s",
+          "quote": "2 m/s"
+        },
+        {
+          "key": "v2",
+          "value": -3,
+          "unit": "m/s",
+          "quote": "3 m/s"
+        },
+        {
+          "key": "e",
+          "value": 0,
+          "unit": "1",
+          "quote": "va chạm mềm"
+        }
+      ],
+      "asks": [
+        "v1x_after",
+        "v2x_after"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "collisions.vc-04",
+      "topic": "collisions",
+      "text": "Quả cầu 1 khối lượng 2 kg chuyển động với vận tốc 3 m/s đến va chạm xiên, hoàn toàn đàn hồi với quả cầu 2 khối lượng 1 kg đang đứng yên. Bỏ qua ma sát. Tính động lượng và động năng của hệ sau va chạm.",
+      "quantities": [
+        {
+          "key": "mode",
+          "value": 1,
+          "unit": "1",
+          "quote": "va chạm xiên"
+        },
+        {
+          "key": "m1",
+          "value": 2,
+          "unit": "kg",
+          "quote": "khối lượng 2 kg"
+        },
+        {
+          "key": "v1",
+          "value": 3,
+          "unit": "m/s",
+          "quote": "vận tốc 3 m/s"
+        },
+        {
+          "key": "m2",
+          "value": 1,
+          "unit": "kg",
+          "quote": "khối lượng 1 kg"
+        },
+        {
+          "key": "v2",
+          "value": 0,
+          "unit": "m/s",
+          "quote": "đang đứng yên"
+        },
+        {
+          "key": "e",
+          "value": 1,
+          "unit": "1",
+          "quote": "hoàn toàn đàn hồi"
+        },
+        {
+          "key": "mu",
+          "value": 0,
+          "unit": "1",
+          "quote": "Bỏ qua ma sát"
+        }
+      ],
+      "asks": [
+        "momentum",
+        "ke_after"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "uniformCircularMotion.ucm-01",
+      "topic": "uniformCircularMotion",
+      "text": "Một vật nhỏ chuyển động tròn đều trên đường tròn bán kính 2 m với tốc độ 4 m/s. Tính tốc độ góc, chu kì và gia tốc hướng tâm của vật.",
+      "quantities": [
+        {
+          "key": "mode",
+          "value": 0,
+          "unit": "1",
+          "quote": "tốc độ 4 m/s"
+        },
+        {
+          "key": "r",
+          "value": 2,
+          "unit": "m",
+          "quote": "bán kính 2 m"
+        },
+        {
+          "key": "v",
+          "value": 4,
+          "unit": "m/s",
+          "quote": "tốc độ 4 m/s"
+        }
+      ],
+      "asks": [
+        "omega",
+        "period",
+        "a_c"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "uniformCircularMotion.ucm-02",
+      "topic": "uniformCircularMotion",
+      "text": "Một đĩa tròn quay đều với tốc độ 120 vòng/phút. Một điểm trên đĩa cách trục quay 15 cm. Tính tốc độ góc, tốc độ dài và gia tốc hướng tâm của điểm đó.",
+      "quantities": [
+        {
+          "key": "mode",
+          "value": 3,
+          "unit": "1",
+          "quote": "120 vòng/phút"
+        },
+        {
+          "key": "f",
+          "value": 120,
+          "unit": "rev/min",
+          "quote": "120 vòng/phút"
+        },
+        {
+          "key": "r",
+          "value": 15,
+          "unit": "cm",
+          "quote": "15 cm"
+        }
+      ],
+      "asks": [
+        "omega",
+        "speed",
+        "a_c"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "uniformCircularMotion.ucm-03",
+      "topic": "uniformCircularMotion",
+      "text": "Một chất điểm chuyển động tròn đều với chu kì 0,5 s trên quỹ đạo bán kính 40 cm. Tính tần số, tốc độ góc và gia tốc hướng tâm của chất điểm.",
+      "quantities": [
+        {
+          "key": "mode",
+          "value": 2,
+          "unit": "1",
+          "quote": "chu kì 0,5 s"
+        },
+        {
+          "key": "T",
+          "value": 0.5,
+          "unit": "s",
+          "quote": "chu kì 0,5 s"
+        },
+        {
+          "key": "r",
+          "value": 40,
+          "unit": "cm",
+          "quote": "bán kính 40 cm"
+        }
+      ],
+      "asks": [
+        "frequency",
+        "omega",
+        "a_c"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "uniformCircularMotion.ucm-04",
+      "topic": "uniformCircularMotion",
+      "text": "Một vật khối lượng 200 g gắn ở đầu một sợi dây, quay đều trên mặt bàn nhẵn theo đường tròn bán kính 50 cm với tốc độ góc 6 rad/s. Tính gia tốc hướng tâm và lực hướng tâm tác dụng lên vật.",
+      "quantities": [
+        {
+          "key": "mode",
+          "value": 1,
+          "unit": "1",
+          "quote": "tốc độ góc 6 rad/s"
+        },
+        {
+          "key": "m",
+          "value": 200,
+          "unit": "g",
+          "quote": "khối lượng 200 g"
+        },
+        {
+          "key": "r",
+          "value": 50,
+          "unit": "cm",
+          "quote": "bán kính 50 cm"
+        },
+        {
+          "key": "omega",
+          "value": 6,
+          "unit": "rad/s",
+          "quote": "tốc độ góc 6 rad/s"
+        }
+      ],
+      "asks": [
+        "a_c",
+        "force"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "travellingWave.sg-01",
+      "topic": "travellingWave",
+      "text": "Một sóng ngang truyền trên một sợi dây đàn hồi rất dài với tốc độ 4 m/s. Nguồn sóng O dao động với tần số 2 Hz và biên độ 3 cm. Điểm M trên dây cách O một đoạn 5 m. Tính bước sóng, thời gian sóng truyền từ O tới M và độ lệch pha của M so với O.",
+      "quantities": [
+        {
+          "key": "kind",
+          "value": 0,
+          "unit": "1",
+          "quote": "sóng ngang"
+        },
+        {
+          "key": "v",
+          "value": 4,
+          "unit": "m/s",
+          "quote": "tốc độ 4 m/s"
+        },
+        {
+          "key": "f",
+          "value": 2,
+          "unit": "Hz",
+          "quote": "tần số 2 Hz"
+        },
+        {
+          "key": "A",
+          "value": 3,
+          "unit": "cm",
+          "quote": "biên độ 3 cm"
+        },
+        {
+          "key": "xM",
+          "value": 5,
+          "unit": "m",
+          "quote": "cách O một đoạn 5 m"
+        }
+      ],
+      "asks": [
+        "lambda",
+        "tM",
+        "lag"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "electricPotential.dt-01",
+      "topic": "electricPotential",
+      "text": "Hai bản kim loại phẳng song song cách nhau 4 cm được nối với nguồn có hiệu điện thế 36 V. Điểm M cách bản âm 1 cm; chọn bản âm làm mốc điện thế. Tính cường độ điện trường giữa hai bản, điện thế tại M và công của lực điện khi điện tích q = 2 nC đi từ M tới bản âm.",
+      "quantities": [
+        {
+          "key": "d",
+          "value": 4,
+          "unit": "cm",
+          "quote": "cách nhau 4 cm"
+        },
+        {
+          "key": "U",
+          "value": 36,
+          "unit": "V",
+          "quote": "hiệu điện thế 36 V"
+        },
+        {
+          "key": "hM",
+          "value": 1,
+          "unit": "cm",
+          "quote": "cách bản âm 1 cm"
+        },
+        {
+          "key": "q",
+          "value": 2,
+          "unit": "nC",
+          "quote": "q = 2 nC"
+        }
+      ],
+      "asks": [
+        "E",
+        "VM",
+        "A"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "capacitor.tu-01",
+      "topic": "capacitor",
+      "text": "Có ba tụ điện có điện dung 2 µF, 3 µF và 4 µF ghép nối tiếp rồi mắc vào nguồn có hiệu điện thế 26 V. Tính điện dung, điện tích và năng lượng của bộ tụ.",
+      "quantities": [
+        {
+          "key": "mode",
+          "value": 1,
+          "unit": "1",
+          "quote": "ghép nối tiếp"
+        },
+        {
+          "key": "count",
+          "value": 3,
+          "unit": "1",
+          "quote": "ba tụ điện"
+        },
+        {
+          "key": "C1",
+          "value": 2,
+          "unit": "uF",
+          "quote": "2 µF"
+        },
+        {
+          "key": "C2",
+          "value": 3,
+          "unit": "uF",
+          "quote": "3 µF"
+        },
+        {
+          "key": "C3",
+          "value": 4,
+          "unit": "uF",
+          "quote": "4 µF"
+        },
+        {
+          "key": "U",
+          "value": 26,
+          "unit": "V",
+          "quote": "hiệu điện thế 26 V"
+        }
+      ],
+      "asks": [
+        "C",
+        "Q",
+        "W"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "capacitor.tu-02",
+      "topic": "capacitor",
+      "text": "Trên vỏ một tụ điện có ghi 5 µF – 100 V. Mắc tụ vào hiệu điện thế 40 V. Tính điện tích và năng lượng của tụ.",
+      "quantities": [
+        {
+          "key": "mode",
+          "value": 0,
+          "unit": "1",
+          "quote": "một tụ điện"
+        },
+        {
+          "key": "C1",
+          "value": 5,
+          "unit": "uF",
+          "quote": "5 µF"
+        },
+        {
+          "key": "Umax",
+          "value": 100,
+          "unit": "V",
+          "quote": "100 V"
+        },
+        {
+          "key": "U",
+          "value": 40,
+          "unit": "V",
+          "quote": "hiệu điện thế 40 V"
+        }
+      ],
+      "asks": [
+        "Q",
+        "W"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "standingWave.swv-01",
+      "topic": "standingWave",
+      "text": "Một sợi dây đàn hồi dài 1,5 m có hai đầu cố định. Sóng truyền trên dây với tốc độ 30 m/s. Khi trên dây có sóng dừng với 5 bụng sóng thì tần số dao động của dây là bao nhiêu? Tính bước sóng.",
+      "quantities": [
+        {
+          "key": "mode",
+          "value": 0,
+          "unit": "1",
+          "quote": "tần số dao động của dây là bao nhiêu"
+        },
+        {
+          "key": "L",
+          "value": 1.5,
+          "unit": "m",
+          "quote": "dài 1,5 m"
+        },
+        {
+          "key": "v",
+          "value": 30,
+          "unit": "m/s",
+          "quote": "tốc độ 30 m/s"
+        },
+        {
+          "key": "n",
+          "value": 5,
+          "unit": "1",
+          "quote": "5 bụng sóng"
+        }
+      ],
+      "asks": [
+        "frequency",
+        "wavelength"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "standingWave.swv-02",
+      "topic": "standingWave",
+      "text": "Một sợi dây dài 80 cm, hai đầu cố định, được rung với tần số 100 Hz thì trên dây có sóng dừng với 4 bó sóng. Tính bước sóng và tốc độ truyền sóng trên dây.",
+      "quantities": [
+        {
+          "key": "mode",
+          "value": 1,
+          "unit": "1",
+          "quote": "tốc độ truyền sóng trên dây"
+        },
+        {
+          "key": "L",
+          "value": 80,
+          "unit": "cm",
+          "quote": "dài 80 cm"
+        },
+        {
+          "key": "f",
+          "value": 100,
+          "unit": "Hz",
+          "quote": "tần số 100 Hz"
+        },
+        {
+          "key": "n",
+          "value": 4,
+          "unit": "1",
+          "quote": "4 bó sóng"
+        }
+      ],
+      "asks": [
+        "wavelength",
+        "speed"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "standingWave.swv-03",
+      "topic": "standingWave",
+      "text": "Một sợi dây dài 1 m, hai đầu cố định, có mật độ dài 2 g/m và được căng bởi lực 3,2 N. Cho dây dao động với tần số 60 Hz. Tính tốc độ truyền sóng trên dây và số bó sóng quan sát được.",
+      "quantities": [
+        {
+          "key": "mode",
+          "value": 2,
+          "unit": "1",
+          "quote": "số bó sóng"
+        },
+        {
+          "key": "vFrom",
+          "value": 1,
+          "unit": "1",
+          "quote": "được căng bởi lực 3,2 N"
+        },
+        {
+          "key": "L",
+          "value": 1,
+          "unit": "m",
+          "quote": "dài 1 m"
+        },
+        {
+          "key": "muL",
+          "value": 2,
+          "unit": "g/m",
+          "quote": "mật độ dài 2 g/m"
+        },
+        {
+          "key": "tension",
+          "value": 3.2,
+          "unit": "N",
+          "quote": "lực 3,2 N"
+        },
+        {
+          "key": "f",
+          "value": 60,
+          "unit": "Hz",
+          "quote": "tần số 60 Hz"
+        }
+      ],
+      "asks": [
+        "speed",
+        "harmonic"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "interference.int-01",
+      "topic": "interference",
+      "text": "Trên mặt nước có hai nguồn kết hợp A, B cách nhau 10 cm, dao động cùng pha với tần số 20 Hz. Tốc độ truyền sóng trên mặt nước là 30 cm/s. Tính bước sóng, số điểm dao động với biên độ cực đại và số điểm đứng yên trên đoạn AB (không kể A, B).",
+      "quantities": [
+        {
+          "key": "d",
+          "value": 10,
+          "unit": "cm",
+          "quote": "cách nhau 10 cm"
+        },
+        {
+          "key": "f",
+          "value": 20,
+          "unit": "Hz",
+          "quote": "tần số 20 Hz"
+        },
+        {
+          "key": "v",
+          "value": 30,
+          "unit": "cm/s",
+          "quote": "30 cm/s"
+        }
+      ],
+      "asks": [
+        "wavelength",
+        "maxima",
+        "minima"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "interference.int-03",
+      "topic": "interference",
+      "text": "Ở mặt nước, hai nguồn kết hợp A, B cách nhau 10 cm dao động cùng pha với tần số 10 Hz và cùng biên độ 2 mm. Tốc độ truyền sóng là 30 cm/s. Điểm M ở mặt nước cách A 9 cm và cách B 12 cm. Tính biên độ dao động của phần tử nước tại M.",
+      "quantities": [
+        {
+          "key": "d",
+          "value": 10,
+          "unit": "cm",
+          "quote": "cách nhau 10 cm"
+        },
+        {
+          "key": "f",
+          "value": 10,
+          "unit": "Hz",
+          "quote": "tần số 10 Hz"
+        },
+        {
+          "key": "a",
+          "value": 2,
+          "unit": "mm",
+          "quote": "biên độ 2 mm"
+        },
+        {
+          "key": "v",
+          "value": 30,
+          "unit": "cm/s",
+          "quote": "30 cm/s"
+        },
+        {
+          "key": "d1",
+          "value": 9,
+          "unit": "cm",
+          "quote": "cách A 9 cm"
+        },
+        {
+          "key": "d2",
+          "value": 12,
+          "unit": "cm",
+          "quote": "cách B 12 cm"
+        }
+      ],
+      "asks": [
+        "amplitude_M"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "electricField.efd-01",
+      "topic": "electricField",
+      "text": "Một điện tích điểm q = 4.10⁻⁸ C đặt trong không khí. Lấy k = 9.10⁹ N.m²/C². Tính cường độ điện trường tại điểm M cách điện tích 3 cm.",
+      "quantities": [
+        {
+          "key": "q1",
+          "value": 4e-08,
+          "unit": "C",
+          "quote": "q = 4.10⁻⁸ C"
+        },
+        {
+          "key": "k",
+          "value": 9000000000.0,
+          "unit": "N*m^2/C^2",
+          "quote": "k = 9.10⁹ N.m²/C²"
+        },
+        {
+          "key": "xP",
+          "value": 3,
+          "unit": "cm",
+          "quote": "cách điện tích 3 cm"
+        }
+      ],
+      "asks": [
+        "E"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "electricField.efd-04",
+      "topic": "electricField",
+      "text": "Hai bản kim loại phẳng song song đặt cách nhau 4 cm, hiệu điện thế giữa hai bản là 200 V. Một hạt bụi mang điện tích 3 nC nằm giữa hai bản. Tính cường độ điện trường giữa hai bản và độ lớn lực điện tác dụng lên hạt bụi.",
+      "quantities": [
+        {
+          "key": "mode",
+          "value": 1,
+          "unit": "1",
+          "quote": "Hai bản kim loại phẳng song song"
+        },
+        {
+          "key": "d",
+          "value": 4,
+          "unit": "cm",
+          "quote": "cách nhau 4 cm"
+        },
+        {
+          "key": "U",
+          "value": 200,
+          "unit": "V",
+          "quote": "hiệu điện thế giữa hai bản là 200 V"
+        },
+        {
+          "key": "q0",
+          "value": 3,
+          "unit": "nC",
+          "quote": "điện tích 3 nC"
+        }
+      ],
+      "asks": [
+        "E",
+        "F"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "forcedOscillation.res-01",
+      "topic": "forcedOscillation",
+      "text": "Một con lắc lò xo nằm ngang gồm vật nặng 0,5 kg và lò xo có độ cứng 50 N/m, hệ số cản 0,5 kg/s, chịu tác dụng của ngoại lực F = 1cos(8t) (N). Tính biên độ dao động khi đã ổn định.",
+      "quantities": [
+        {
+          "key": "m",
+          "value": 0.5,
+          "unit": "kg",
+          "quote": "vật nặng 0,5 kg"
+        },
+        {
+          "key": "k",
+          "value": 50,
+          "unit": "N/m",
+          "quote": "độ cứng 50 N/m"
+        },
+        {
+          "key": "b",
+          "value": 0.5,
+          "unit": "kg/s",
+          "quote": "hệ số cản 0,5 kg/s"
+        },
+        {
+          "key": "F0",
+          "value": 1,
+          "unit": "N",
+          "quote": "F = 1cos(8t) (N)"
+        },
+        {
+          "key": "Omega",
+          "value": 8,
+          "unit": "rad/s",
+          "quote": "F = 1cos(8t) (N)"
+        }
+      ],
+      "asks": [
+        "A"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "forcedOscillation.res-02",
+      "topic": "forcedOscillation",
+      "text": "Vật khối lượng 200 g gắn vào lò xo có độ cứng 20 N/m, hệ số cản 0,2 kg/s, dao động dưới tác dụng của ngoại lực biên độ 0,5 N, tần số góc 12 rad/s. Tính biên độ dao động ổn định và tần số góc của ngoại lực để xảy ra cộng hưởng.",
+      "quantities": [
+        {
+          "key": "m",
+          "value": 0.2,
+          "unit": "kg",
+          "quote": "khối lượng 200 g"
+        },
+        {
+          "key": "k",
+          "value": 20,
+          "unit": "N/m",
+          "quote": "độ cứng 20 N/m"
+        },
+        {
+          "key": "b",
+          "value": 0.2,
+          "unit": "kg/s",
+          "quote": "hệ số cản 0,2 kg/s"
+        },
+        {
+          "key": "F0",
+          "value": 0.5,
+          "unit": "N",
+          "quote": "biên độ 0,5 N"
+        },
+        {
+          "key": "Omega",
+          "value": 12,
+          "unit": "rad/s",
+          "quote": "tần số góc 12 rad/s"
+        }
+      ],
+      "asks": [
+        "A",
+        "omegaR"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "keplerOrbit.kp-01",
+      "topic": "keplerOrbit",
+      "text": "Một hành tinh chuyển động quanh Mặt Trời trên quỹ đạo elip có tâm sai 0,2. Tính tỉ số giữa tốc độ của hành tinh ở điểm cận nhật và ở điểm viễn nhật.",
+      "quantities": [
+        {
+          "key": "e",
+          "value": 0.2,
+          "unit": "1",
+          "quote": "tâm sai 0,2"
+        }
+      ],
+      "asks": [
+        "speedRatio"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "dcCircuit.dc-01",
+      "topic": "dcCircuit",
+      "text": "Một mạch điện gồm điện trở 10 Ω mắc vào hai cực của một nguồn điện có hiệu điện thế 12 V. Tính cường độ dòng điện chạy qua điện trở.",
+      "quantities": [
+        {
+          "key": "layout",
+          "value": 0,
+          "unit": "1",
+          "quote": "gồm điện trở 10 Ω"
+        },
+        {
+          "key": "R1",
+          "value": 10,
+          "unit": "ohm",
+          "quote": "điện trở 10 Ω"
+        },
+        {
+          "key": "emf",
+          "value": 12,
+          "unit": "V",
+          "quote": "hiệu điện thế 12 V"
+        }
+      ],
+      "asks": [
+        "I"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "dcCircuit.dc-02",
+      "topic": "dcCircuit",
+      "text": "Một nguồn điện có suất điện động 12 V và điện trở trong 1 Ω được mắc với mạch ngoài gồm hai điện trở R₁ = 3 Ω và R₂ = 8 Ω mắc nối tiếp. Tính cường độ dòng điện trong mạch, hiệu điện thế giữa hai cực của nguồn và hiệu suất của nguồn.",
+      "quantities": [
+        {
+          "key": "layout",
+          "value": 1,
+          "unit": "1",
+          "quote": "mắc nối tiếp"
+        },
+        {
+          "key": "emf",
+          "value": 12,
+          "unit": "V",
+          "quote": "suất điện động 12 V"
+        },
+        {
+          "key": "rInt",
+          "value": 1,
+          "unit": "ohm",
+          "quote": "điện trở trong 1 Ω"
+        },
+        {
+          "key": "R1",
+          "value": 3,
+          "unit": "ohm",
+          "quote": "R₁ = 3 Ω"
+        },
+        {
+          "key": "R2",
+          "value": 8,
+          "unit": "ohm",
+          "quote": "R₂ = 8 Ω"
+        }
+      ],
+      "asks": [
+        "I",
+        "U",
+        "H"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "dcCircuit.dc-03",
+      "topic": "dcCircuit",
+      "text": "Hai điện trở R₁ = 6 Ω và R₂ = 3 Ω mắc song song rồi nối vào nguồn điện có suất điện động 6 V, điện trở trong không đáng kể. Tính cường độ dòng điện qua mạch chính và qua mỗi điện trở.",
+      "quantities": [
+        {
+          "key": "layout",
+          "value": 3,
+          "unit": "1",
+          "quote": "mắc song song"
+        },
+        {
+          "key": "R1",
+          "value": 6,
+          "unit": "ohm",
+          "quote": "R₁ = 6 Ω"
+        },
+        {
+          "key": "R2",
+          "value": 3,
+          "unit": "ohm",
+          "quote": "R₂ = 3 Ω"
+        },
+        {
+          "key": "emf",
+          "value": 6,
+          "unit": "V",
+          "quote": "suất điện động 6 V"
+        },
+        {
+          "key": "rInt",
+          "value": 0,
+          "unit": "ohm",
+          "quote": "điện trở trong không đáng kể"
+        }
+      ],
+      "asks": [
+        "I",
+        "I1",
+        "I2"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "newtonThirdLaw.n3-01",
+      "topic": "newtonThirdLaw",
+      "text": "Hai xe lăn khối lượng 1 kg và 2 kg đứng yên trên mặt phẳng ngang nhẵn, giữa hai xe có một lò xo nhẹ độ cứng 200 N/m bị nén 5 cm. Thả nhẹ cho lò xo bung ra. Tính lực lò xo đẩy mỗi xe lúc vừa thả và vận tốc của mỗi xe sau khi tách khỏi lò xo. Chọn chiều dương từ xe 1 kg sang xe 2 kg.",
+      "quantities": [
+        {
+          "key": "m1",
+          "value": 1,
+          "unit": "kg",
+          "quote": "1 kg"
+        },
+        {
+          "key": "m2",
+          "value": 2,
+          "unit": "kg",
+          "quote": "2 kg"
+        },
+        {
+          "key": "k",
+          "value": 200,
+          "unit": "N/m",
+          "quote": "độ cứng 200 N/m"
+        },
+        {
+          "key": "d",
+          "value": 5,
+          "unit": "cm",
+          "quote": "bị nén 5 cm"
+        },
+        {
+          "key": "mu",
+          "value": 0,
+          "unit": "1",
+          "quote": "nhẵn"
+        }
+      ],
+      "asks": [
+        "F0",
+        "v1_after",
+        "v2_after"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "fluidFall.lc-03",
+      "topic": "fluidFall",
+      "text": "Thả một quả cầu khối lượng 20 g, bán kính 1 cm vào nước có khối lượng riêng 999 kg/m³, từ mặt nước xuống đáy bể sâu 2 m. Hệ số cản của quả cầu là 0,47. Lấy g = 9,8 m/s². Tính tốc độ giới hạn của quả cầu.",
+      "quantities": [
+        {
+          "key": "fluid",
+          "value": 1,
+          "unit": "1",
+          "quote": "vào nước"
+        },
+        {
+          "key": "m",
+          "value": 20,
+          "unit": "g",
+          "quote": "khối lượng 20 g"
+        },
+        {
+          "key": "r",
+          "value": 1,
+          "unit": "cm",
+          "quote": "bán kính 1 cm"
+        },
+        {
+          "key": "H",
+          "value": 2,
+          "unit": "m",
+          "quote": "sâu 2 m"
+        },
+        {
+          "key": "cd",
+          "value": 0.47,
+          "unit": "1",
+          "quote": "Hệ số cản của quả cầu là 0,47"
+        },
+        {
+          "key": "g",
+          "value": 9.8,
+          "unit": "m/s^2",
+          "quote": "g = 9,8 m/s²"
+        }
+      ],
+      "asks": [
+        "vt"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "forceComposition.th-01",
+      "topic": "forceComposition",
+      "text": "Hai lực đồng quy có độ lớn 6 N và 8 N, hợp với nhau một góc 90°. Tìm độ lớn của hợp lực.",
+      "quantities": [
+        {
+          "key": "count",
+          "value": 2,
+          "unit": "1",
+          "quote": "Hai lực"
+        },
+        {
+          "key": "F1",
+          "value": 6,
+          "unit": "N",
+          "quote": "6 N"
+        },
+        {
+          "key": "F2",
+          "value": 8,
+          "unit": "N",
+          "quote": "8 N"
+        },
+        {
+          "key": "a2",
+          "value": 90,
+          "unit": "deg",
+          "quote": "hợp với nhau một góc 90°"
+        }
+      ],
+      "asks": [
+        "R"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "stringTension.lc-02",
+      "topic": "stringTension",
+      "text": "Một ngọn đèn khối lượng 2 kg được treo vào trần nhà bằng hai sợi dây, mỗi dây hợp với phương thẳng đứng một góc 30°. Lấy g = 10 m/s². Tính lực căng của mỗi dây.",
+      "quantities": [
+        {
+          "key": "strings",
+          "value": 2,
+          "unit": "1",
+          "quote": "hai sợi dây"
+        },
+        {
+          "key": "m",
+          "value": 2,
+          "unit": "kg",
+          "quote": "khối lượng 2 kg"
+        },
+        {
+          "key": "a1",
+          "value": 30,
+          "unit": "deg",
+          "quote": "mỗi dây hợp với phương thẳng đứng một góc 30°"
+        },
+        {
+          "key": "a2",
+          "value": 30,
+          "unit": "deg",
+          "quote": "mỗi dây hợp với phương thẳng đứng một góc 30°"
+        },
+        {
+          "key": "g",
+          "value": 10,
+          "unit": "m/s^2",
+          "quote": "g = 10 m/s²"
+        }
+      ],
+      "asks": [
+        "T1",
+        "T2"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "workPower.cs-01",
+      "topic": "workPower",
+      "text": "Kéo một thùng hàng khối lượng 10 kg lên một mặt phẳng nghiêng góc 30° bằng lực 80 N song song với mặt phẳng nghiêng, kéo được quãng đường 5 m. Hệ số ma sát trượt là 0,2. Lấy g = 10 m/s². Tính công của lực kéo, công của lực ma sát và hiệu suất (coi công có ích gồm cả phần làm tăng động năng của thùng).",
+      "quantities": [
+        {
+          "key": "m",
+          "value": 10,
+          "unit": "kg",
+          "quote": "khối lượng 10 kg"
+        },
+        {
+          "key": "theta",
+          "value": 30,
+          "unit": "deg",
+          "quote": "góc 30°"
+        },
+        {
+          "key": "F",
+          "value": 80,
+          "unit": "N",
+          "quote": "lực 80 N"
+        },
+        {
+          "key": "length",
+          "value": 5,
+          "unit": "m",
+          "quote": "quãng đường 5 m"
+        },
+        {
+          "key": "mu",
+          "value": 0.2,
+          "unit": "1",
+          "quote": "Hệ số ma sát trượt là 0,2"
+        },
+        {
+          "key": "g",
+          "value": 10,
+          "unit": "m/s^2",
+          "quote": "g = 10 m/s²"
+        }
+      ],
+      "asks": [
+        "WF",
+        "Wms",
+        "H"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "id": "liquidPressure.as-01",
+      "topic": "liquidPressure",
+      "text": "Một bể chứa nước sâu 2 m. Biết khối lượng riêng của nước là 1000 kg/m³, áp suất khí quyển là 100 kPa, lấy g = 10 m/s². Tính áp suất do nước gây ra và áp suất toàn phần tại đáy bể.",
+      "quantities": [
+        {
+          "key": "h",
+          "value": 2,
+          "unit": "m",
+          "quote": "sâu 2 m"
+        },
+        {
+          "key": "rho",
+          "value": 1000,
+          "unit": "kg/m^3",
+          "quote": "khối lượng riêng của nước là 1000 kg/m³"
+        },
+        {
+          "key": "pa",
+          "value": 100,
+          "unit": "kPa",
+          "quote": "áp suất khí quyển là 100 kPa"
+        },
+        {
+          "key": "g",
+          "value": 10,
+          "unit": "m/s^2",
+          "quote": "g = 10 m/s²"
+        }
+      ],
+      "asks": [
+        "pl",
+        "p"
+      ],
+      "review_status": "pending"
+    }
+  ]
+}

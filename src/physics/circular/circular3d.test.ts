@@ -52,6 +52,13 @@ describe('circular 3D', () => {
         expect(len(v) * kv).toBeCloseTo(0.45 * c.r, 9);
         expect(dot(a, at) / (len(a) * len(at))).toBeCloseTo(-1, 9);
         expect(len(a) * ka).toBeCloseTo(0.4 * c.r, 9);
+        // The name of a_ht stands beside the tip of its arrow, away from v, not on the radius.
+        const tag = kit.scene.children.filter((o) => 'element' in o)[1]?.position;
+        const off = [0, 1, 2].map(
+          (i) => (tag?.toArray()[i] ?? 0) - ((at[i] ?? 0) + (a[i] ?? 0) * ka),
+        );
+        expect(dot(off, a)).toBeCloseTo(0, 9);
+        expect(dot(off, v) / len(v)).toBeCloseTo(-0.315 * c.r, 9);
       }
       expectAllFreed(kit, track, start);
     }

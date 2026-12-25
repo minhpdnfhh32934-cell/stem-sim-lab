@@ -48,15 +48,13 @@ describe('Bio3DView captions', () => {
     ).toBe(true);
   });
 
-  it('lets the compact place caption wrap without truncation', () => {
+  it('lets the compact caption wrap without truncation, as wide as its text', () => {
     const css = readFileSync(resolve(__dirname, '../bio.css'), 'utf8');
-    const compact = css.match(/\.phys3d--place \.bio3d__caption--compact \{([^}]+)\}/)?.[1];
-    const text = css.match(/\.phys3d--place \.bio3d__caption-text \{([^}]+)\}/)?.[1];
+    const compact = css.match(/\n\.bio3d__caption--compact \{([^}]+)\}/)?.[1];
+    const text = css.match(/\n\.bio3d__caption--compact \.bio3d__caption-text \{([^}]+)\}/)?.[1];
     expect(compact).toMatch(/min-height:\s*var\(--target\)/);
-    expect(compact).toMatch(/height:\s*auto/);
-    expect(compact).toMatch(/max-height:\s*none/);
+    expect(compact).toMatch(/width:\s*max-content/);
     expect(compact).not.toMatch(/nowrap|overflow:\s*hidden|ellipsis/);
-    expect(text).toMatch(/white-space:\s*normal/);
     expect(text).toMatch(/overflow-wrap:\s*anywhere/);
     expect(text).not.toMatch(/overflow:\s*hidden|ellipsis|nowrap/);
   });

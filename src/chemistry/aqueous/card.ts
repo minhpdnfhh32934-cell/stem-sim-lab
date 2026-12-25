@@ -8,8 +8,8 @@ export function aqueousCard(): ScienceCardData {
   return {
     title: TITLE,
     model: L(
-      'Dung dịch nước ở 25 °C. Chất điện li mạnh (acid mạnh, base mạnh, muối tan) phân li hoàn toàn thành ion; nước phân li rất ít, với tích số ion Kw = [H⁺]·[OH⁻] không đổi. pH cho biết dung dịch có môi trường acid, trung tính hay base; chất chỉ thị đổi màu theo pH.',
-      'Aqueous solution at 25 °C. Strong electrolytes (strong acids, strong bases, soluble salts) dissociate completely into ions; water dissociates very little, with a constant ion product Kw = [H⁺]·[OH⁻]. The pH tells whether the solution is acidic, neutral or basic; indicators change colour with pH.',
+      'Dung dịch nước ở 25 °C. Chất điện li mạnh (acid mạnh, base mạnh, muối tan) phân li hoàn toàn thành ion; nước phân li rất ít, với tích số ion [H⁺]·[OH⁻] không đổi. pH cho biết dung dịch có môi trường acid, trung tính hay base; chất chỉ thị đổi màu theo pH.',
+      'Aqueous solution at 25 °C. Strong electrolytes (strong acids, strong bases, soluble salts) dissociate completely into ions; water dissociates very little, with a constant ion product [H⁺]·[OH⁻]. The pH tells whether the solution is acidic, neutral or basic; indicators change colour with pH.',
     ),
     equations: [
       {
@@ -30,8 +30,8 @@ export function aqueousCard(): ScienceCardData {
     ],
     assumptions: [
       L(
-        'Kw = 10⁻¹⁴ ở 25 °C theo SGK (tr. 20); sách nói có thể dùng giá trị này khi nhiệt độ không khác nhiều 25 °C.',
-        'Kw = 10⁻¹⁴ at 25 °C as the textbook gives it (p. 20); the book says it may be used when the temperature is not far from 25 °C.',
+        'Tích số ion của nước là 10⁻¹⁴ ở 25 °C theo SGK (tr. 20); sách nói có thể dùng giá trị này khi nhiệt độ không khác nhiều 25 °C.',
+        'The ion product of water is 10⁻¹⁴ at 25 °C as the textbook gives it (p. 20); the book says it may be used when the temperature is not far from 25 °C.',
       ),
       L(
         'Màu giấy quỳ và phenolphthalein theo Bảng 2.1 (tr. 23): quỳ đỏ khi pH ≤ 6, tím khi pH = 7, xanh khi pH ≥ 8; phenolphthalein không màu khi pH < 8, hồng khi pH > 8. Giữa các ngưỡng sách không ghi màu, SimLab cũng không ghi. Màu trên màn hình là màu minh họa.',

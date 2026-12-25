@@ -325,7 +325,10 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
       kept: above ? d.y : null,
     };
     // A new place to stand: the photo on the ground is seen from there (`enterPlace`).
-    if (stand) (s.kit.scene.userData.stand as (() => void) | undefined)?.();
+    if (stand)
+      (s.kit.scene.userData.stand as ((moving: () => boolean) => void) | undefined)?.(() =>
+        h.moving(),
+      );
     if (cameraModeRef.current === 'follow') {
       h.stopFollowing();
       syncFollow(h);
@@ -374,7 +377,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
       w,
       hh,
       { left: i.left, top: i.top, right: w - i.right, bottom: hh - i.bottom },
-      h.quality.labelCap,
+      Math.max(h.quality.labelCap, s.calloutCap ?? 0),
       {
         ...(s.calloutObstacles?.(viewNameRef.current) ?? {}),
         rects: sceneLabelRects(host),

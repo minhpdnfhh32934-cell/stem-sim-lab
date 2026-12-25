@@ -1,5 +1,5 @@
 /**
- * Transient state of the 3D view of "ADN → mARN → Protein" (not saved, not tracked by undo):
+ * Transient state of the 3D view of "DNA → mRNA → Protein" (not saved, not tracked by undo):
  * playback time, speed, the picked part, the camera mode and the name labels. Saved inputs (the
  * DNA, which strand it is, 3D on/off) live in the dogma store; the codon being translated is the
  * dogma store's `step`, shared with the 2D page.

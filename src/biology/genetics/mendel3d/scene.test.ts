@@ -214,7 +214,6 @@ describe('3D Mendel scene', () => {
       expect(shown).toContain(`${m.classes[i]?.key ?? '?'} · ${String(o)}`);
     });
     for (const o of draw?.obs ?? []) expect(shown).not.toContain(String(o));
-    layer.dispose();
     expect(sc.labelAnchors().map((a) => a.id)).toEqual([
       'mother',
       'father',
@@ -224,6 +223,35 @@ describe('3D Mendel scene', () => {
       'maleGametes',
       'field',
     ]);
+    // Its name written before the row of the father's gametes: no line across the cylinders.
+    layer.begin(cam, 6000, 6000, { left: 0, top: 0, right: 6000, bottom: 6000 });
+    sc.tags(layer, String, 'Giao tử ♂');
+    layer.end();
+    expect(layer.shown()).toContain('Giao tử ♂');
+    expect(sc.labelAnchors().map((a) => a.id)).not.toContain('maleGametes');
+    layer.dispose();
+    sc.dispose();
+  });
+
+  it('a gamete name’s line ends on a gamete, also while the gametes travel', () => {
+    const sc = build(dihybrid());
+    for (const t of [0.3 * stepEnd(0), stepEnd(1), MENDEL_TOTAL]) {
+      sc.setTime(t);
+      const at = new Map(sc.labelAnchors().map((a) => [a.id, a.point]));
+      for (const [id, parent] of [
+        ['femaleGametes', 0],
+        ['maleGametes', 1],
+      ] as const) {
+        const p = at.get(id);
+        if (!p) continue;
+        const hit = [0, 1, 2, 3].some((index) => {
+          const o = sc.focusPoint({ kind: 'gamete', parent, index });
+          return !!o && Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]) <= LAYOUT.gameteR + 1e-6;
+        });
+        expect(hit, `${id} at ${String(t)}`).toBe(true);
+      }
+    }
+    expect(sc.labelAnchors().map((a) => a.id)).toContain('maleGametes');
     sc.dispose();
   });
 

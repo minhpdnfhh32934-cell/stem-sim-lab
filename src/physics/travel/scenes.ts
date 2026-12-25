@@ -106,7 +106,12 @@ const graphs: GraphDef[] = [
     yLabel: L('u (m)', 'u (m)'),
     series: [
       { id: 'uO', label: L('Nguồn O', 'Source O'), value: (s) => s[TW.uO] ?? 0, dash: [7, 5] },
-      { id: 'uM', label: L('Phần tử M', 'Part M'), value: (s) => s[TW.uM] ?? 0 },
+      {
+        id: 'uM',
+        label: L('Phần tử M', 'Part M'),
+        value: (s) => s[TW.uM] ?? 0,
+        color: '--chart-5',
+      },
     ],
   },
 ];

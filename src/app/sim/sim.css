@@ -127,7 +127,8 @@
 .stage__message {
   position: absolute;
   left: 50%;
-  top: var(--space-5);
+  /* Under the title and the time. */
+  top: calc(var(--space-3) + 3.25rem);
   z-index: 3;
   transform: translateX(-50%);
   display: flex;
@@ -278,6 +279,19 @@
 .slider-field .param__controls {
   grid-template-columns: auto minmax(0, 1fr) 5.2rem auto auto;
 }
+/* Large text: no width is left between − and the number, so the slider takes a line of its own. */
+.inspector .panel__scroll {
+  container: inspector / inline-size;
+}
+@container inspector (max-width: 18rem) {
+  .slider-field .param__controls {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
+  .slider-field input[type='range'] {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+}
 .param__controls input[type='range'] {
   width: 100%;
   accent-color: var(--accent);
@@ -387,6 +401,12 @@
   z-index: 1;
   pointer-events: none;
 }
+/* A phase chart already shows its axis and starting point in the middle of the plot (half of the
+   chart less half of the 13rem legend): the note stands right of them. */
+.chart__empty--beside {
+  place-items: center start;
+  padding-left: calc(50% - 4rem);
+}
 .chart .u-legend {
   font-size: var(--text-xs);
   color: var(--text-muted);
@@ -394,7 +414,7 @@
 .chart .u-legend .u-value {
   color: var(--text);
   font-weight: 600;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 /* Physics graphs: the live legend is a column on the right, one series per line. */
 .chart--legend-side {
@@ -426,6 +446,29 @@
 .chart__legend .u-legend .u-value {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+/* The same column for a module's chart in a low box (XYChart). */
+.chart__uplot--side {
+  display: flex;
+  align-items: center;
+  /* The legend's "max-height: 100%" needs it: a taller legend pushed the plot down and out. */
+  height: 100%;
+}
+.chart__uplot--side > .u-legend {
+  flex: 0 0 13rem;
+  width: 13rem;
+  max-height: 100%;
+  margin: 0;
+  padding-left: var(--space-2);
+  overflow-y: auto;
+  text-align: left;
+}
+.chart__uplot--side > .u-legend.u-inline tr {
+  display: block;
+  margin: 0;
+}
+.chart__uplot--side > .u-legend .u-series > * {
+  padding-block: 1px;
 }
 /* uPlot pads each row by 4 px: with the 12 px floor a graph of five series (Công của các lực)
    ran past the bottom panel at 1366 × 768. */
@@ -700,6 +743,21 @@
   align-items: center;
   gap: var(--space-2);
 }
+/* In a module's 2D page too the switch stands where the 3D view has it, at its size (a phone's
+   one-line bar scrolls: there it stays a chip). Not in bio.css: that comes only with a 3D view. */
+.shell:not([data-compact]) .chem-overlay:has(.view-switch) {
+  min-height: var(--target);
+  padding-right: calc(2 * var(--target) + var(--space-5));
+}
+.shell:not([data-compact]) .chem-overlay .view-switch {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+.view-switch .segmented__item {
+  min-width: var(--target);
+  min-height: var(--target);
+}
 /* Over a photo the small marks need a ground of their own. */
 .phys3d--place .three-tag--tick {
   padding: 2px 5px;
@@ -708,9 +766,12 @@
   color: var(--text);
   text-shadow: none;
 }
+/* Under the title and the time; the canvas tools are hidden in 3D, a module's stage has no title. */
 .stage .phys3d .bio3d__hud {
   top: calc(var(--space-3) + 48px);
-  left: calc(var(--space-4) + 56px);
+}
+.stage--module .phys3d .bio3d__hud {
+  top: var(--space-3);
 }
 
 /* "Sổ ghi" (#195 step 4): the runs of the open physics lesson; spaced like `.solution`. */

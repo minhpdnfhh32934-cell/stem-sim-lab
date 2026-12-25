@@ -17,9 +17,11 @@ import { cartWidth, contactTime, finalVelocities, stateAt } from '../model';
 import { numericSeparation } from '../scenes';
 import { TL, exactThirdLawState, runLength } from '../engine';
 import {
+  LAUNCHER_NAMES,
   SPRING_LAUNCHER_DEFAULTS,
   springLauncherEngineParams,
   springLauncherInput,
+  totalMomentum,
 } from './variants';
 
 const lengthParam = {
@@ -50,10 +52,12 @@ export function springLauncherView(p: Params): WorldBounds {
   const tEnd = runLength(q);
   const start = stateAt(q, 0);
   const end = stateAt(q, tEnd);
-  const pad = 0.45;
+  // Room for a cart's velocity arrow and its name past the last place of the cart.
+  const pad = 0.1;
   const left = Math.min(start.x1, end.x1) - cartWidth(q.m1) / 2 - pad;
   const right = Math.max(start.x2, end.x2) + cartWidth(q.m2) / 2 + pad;
-  return { xMin: left, xMax: right, yMin: -0.45, yMax: 1.05 };
+  // The track and what stands on it, not the legs of the bench: the carts fill the picture.
+  return { xMin: left, xMax: right, yMin: 0.72, yMax: 1.25 };
 }
 
 /** The middle of a cart on the track on the bench (dynamicsDrawing): its click target and trail. */
@@ -61,7 +65,7 @@ const CART_Y = 0.87;
 
 const cartBody = (id: 'platform' | 'toy', index: 0 | 1): BodyDef => ({
   id,
-  label: id === 'platform' ? L('Bệ phóng', 'Launcher') : L('Xe đồ chơi', 'Toy cart'),
+  label: LAUNCHER_NAMES[id],
   position: (s) => ({ x: s[index === 0 ? TL.x1 : TL.x2] ?? 0, y: CART_Y }),
   radius: (p) => cartWidth(index === 0 ? springLauncherInput(p).m1 : springLauncherInput(p).m2) / 2,
   draggable: false,
@@ -87,20 +91,14 @@ const cartBody = (id: 'platform' | 'toy', index: 0 | 1): BodyDef => ({
   },
 });
 
-/** Two opposite momenta cancel to rounding error (10⁻¹⁷ kg·m/s), which is shown as 0. */
-function totalMomentum(p1: number, p2: number): number {
-  const sum = p1 + p2;
-  return Math.abs(sum) <= 1e-12 * Math.max(Math.abs(p1), Math.abs(p2)) ? 0 : sum;
-}
-
 const graphs: GraphDef[] = [
   {
     id: 'velocity',
     title: L('Vận tốc hai xe', 'Cart velocities'),
     yLabel: L('Vận tốc (m/s)', 'Velocity (m/s)'),
     series: [
-      { id: 'v1', label: L('v₁', 'v₁'), value: (s) => s[TL.v1] ?? 0 },
-      { id: 'v2', label: L('v₂', 'v₂'), value: (s) => s[TL.v2] ?? 0 },
+      { id: 'v1', label: L('v₁', 'v₁'), color: '--chart-2', value: (s) => s[TL.v1] ?? 0 },
+      { id: 'v2', label: L('v₂', 'v₂'), color: '--chart-5', value: (s) => s[TL.v2] ?? 0 },
     ],
   },
   {
@@ -136,7 +134,12 @@ function solve(p: Params, locale: 'vi' | 'en'): Solution {
   const stored = 0.5 * q.k * q.d ** 2;
   const N = (value: number, unit: string) => texQty(locale, value, unit);
   const answers: Answer[] = [
-    { id: 'F0', label: L('Lực cực đại lúc thả', 'Peak force at release'), value: F0, unit: 'N' },
+    {
+      id: 'F0',
+      label: L('Lực lò xo lên mỗi xe lúc thả', 'Spring force on each cart at release'),
+      value: F0,
+      unit: 'N',
+    },
     {
       id: 'tc',
       label: L('Thời gian lò xo đẩy', 'Spring push duration'),
@@ -218,6 +221,8 @@ const view3d = lazy(() => import('./View3D'));
 
 export const springLauncher: PhysicsScene = {
   id: 'springLauncher',
+  // The push, which is what the lesson is about, lasts about 0.3 s.
+  suggestedSpeed: () => 0.1,
   title: L('Bệ phóng xe đồ chơi giật lùi', 'Toy launcher recoils'),
   engineId: 'phys.thirdLaw',
   required: ['m1', 'm2', 'k', 'd'],

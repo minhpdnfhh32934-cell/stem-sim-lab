@@ -19,12 +19,17 @@ import { CORE_RADIUS_NM, DRAWN, LEVELS, LEVEL_PARTS, SIZE, levelInfo } from './l
 /** A 2D context that accepts every call and records the texts and the bar's line ends. */
 function fakeContext(width = 900, height = 600) {
   const texts: string[] = [];
+  const textX = new Map<string, number>();
   const lines: number[][] = [];
   const ctx = new Proxy(
     {},
     {
       get: (_t, key) => {
-        if (key === 'fillText') return (s: string) => texts.push(s);
+        if (key === 'fillText')
+          return (s: string, x: number) => {
+            texts.push(s);
+            textX.set(s, x);
+          };
         if (key === 'lineTo') return (x: number, y: number) => lines.push([x, y]);
         if (key === 'measureText') return (s: string) => ({ width: s.length * 7 });
         return () => undefined;
@@ -33,7 +38,7 @@ function fakeContext(width = 900, height = 600) {
     },
   ) as CanvasRenderingContext2D;
   const d: DrawContext = { ctx, width, height, time: 0, css: () => '#000' };
-  return { d, texts, lines };
+  return { d, texts, textX, lines };
 }
 
 describe('cell → DNA zoom, 2D pictures', () => {
@@ -51,6 +56,23 @@ describe('cell → DNA zoom, 2D pictures', () => {
       for (const p of LEVEL_PARTS[id]) expect(texts).toContain(`name:${p}`);
     },
   );
+
+  it.each([0, 1, 2, 3])('level %i: the names stand beside the picture, never on it', (i) => {
+    const { d, textX } = fakeContext();
+    const id = LEVELS[i] ?? 'cell';
+    const names = Object.fromEntries(LEVEL_PARTS[id].map((p) => [p, `name:${p}`]));
+    const { pxPerNm } = drawZoom(d, i, names, 'BAR');
+    const half = { cell: DRAWN.cellNm, nucleus: SIZE.nucleusNm, fibre: SIZE.chromatidNm };
+    const w = id in half ? half[id as keyof typeof half] : 2 * SIZE.chromatidNm;
+    for (const name of Object.values(names))
+      expect(Math.abs((textX.get(name) ?? 450) - 450), name).toBeGreaterThan((w * pxPerNm) / 2);
+  });
+
+  it('the line of the nucleus’s name crosses no mitochondrion', () => {
+    const [x, y] = ANCHOR_2D.cell.nucleus ?? [0, 0];
+    for (const m of MITO_2D.filter((o) => o.x < x))
+      expect(Math.abs(m.y - y)).toBeGreaterThan(MITO_AXES[0]);
+  });
 
   it('without names only the scale bar’s text is written', () => {
     const { d, texts } = fakeContext();

@@ -34,7 +34,7 @@ export function BohrPanel() {
             selectElement(1);
           }}
         >
-          {Lz(L('Xem phổ hydro (Z = 1)', 'Show the hydrogen spectrum (Z = 1)'))}
+          {Lz(L('Xem phổ hydrogen (Z = 1)', 'Show the hydrogen spectrum (Z = 1)'))}
         </button>
       </div>
     );

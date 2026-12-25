@@ -16,6 +16,7 @@ import {
   PROKARYOTE_FOSSILS_MYA,
   duration,
   geoName,
+  when,
 } from './model';
 import { EVOLUTION_TABS, restoreEvolution, useEvolution, type EvolutionTab } from './store';
 import '../bio.css';
@@ -119,9 +120,7 @@ function TimescaleView() {
               .join(' · ')}
           </dd>
           <dt>{Lz(L('Thời gian', 'Time'))}</dt>
-          <dd className="mono">
-            {`${n(p.from_mya)} – ${p.to_mya === null ? Lz(L('nay', 'now')) : n(p.to_mya)} ${Lz(L('triệu năm trước', 'million years ago'))}`}
-          </dd>
+          <dd className="mono">{Lz(when(p.from_mya, p.to_mya, n))}</dd>
           <dt>{Lz(L('Sự kiện quan trọng', 'Main events'))}</dt>
           <dd className="evo-detail__event">{Lz(p.event)}</dd>
         </dl>
@@ -137,8 +136,11 @@ function TimescaleView() {
         </li>
         {HOMININS.map((h) => (
           <li key={h.id}>
+            {/* The genus alone would read as another name of Homo sapiens. */}
+            {h.id === 'homo' && Lz(L('Các loài ', 'Other (older) '))}
             <i>{h.name}</i>
-            {`: ${h.from_mya === h.to_mya ? n(h.from_mya) : `${n(h.from_mya)} – ${h.to_mya === null ? Lz(L('nay', 'now')) : n(h.to_mya)}`} ${Lz(L('triệu năm trước', 'million years ago'))}`}
+            {h.id === 'homo' && Lz(L(' khác (cổ hơn)', ' species'))}
+            {`: ${Lz(when(h.from_mya, h.to_mya, n))}`}
           </li>
         ))}
       </ul>

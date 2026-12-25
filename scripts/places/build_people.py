@@ -4,7 +4,8 @@
 
 The source avatars already ship with SimLab 3D under the Microsoft Rocketbox MIT licence. This
 script bakes their full skinned bodies into metre-space GLBs and writes the hand contact points the
-scene uses to align them to the ruler. No skeleton or runtime skinning is shipped.
+scene uses to align them to the ruler. No skeleton or runtime skinning is shipped: the working hand's
+second state (let go / caught) is one morph target.
 """
 
 from __future__ import annotations
@@ -25,33 +26,46 @@ LICENSE = SOURCE / "LICENSE-Rocketbox.md"
 # These are the points already used by reactionRuler's scene: the pinched top and the zero mark.
 CATCH_HEIGHT = 1.2
 RULER_LENGTH = 0.5
+# Half the ruler's width and thickness (`addRuler` in src/physics/view3d/props.ts).
+RULER_HALF = (0.0225, 0.0015)
 
+# Both stand a little behind the ruler and half face the viewer, so the working arm is the near one.
+# `yaw`: the way the person faces (degrees from the viewer, + to the viewer's right); `reach`: how far
+# the shoulder is behind the ruler that way (m); `tilt`: the fingers' rise (degrees); `rest`: the
+# hand while the ruler hangs, the other state is the morph target; `look`: the height looked at.
+# `thumb`: how far the holding thumb stands off towards the open hand's, `aside`: how far the hand is
+# moved through the ruler's faces (m): with both, thumb and fingers lie on the two faces.
 AVATARS = (
     {
         "name": "rocketbox-male-adult-04",
         "side": "R",
-        "pose": "held",
+        "rest": "held",
         "contact": "pinch",
-        "shoulder": 78.0,
-        "elbow": -20.0,
-        "free_shoulder": -77.0,
-        "free_elbow": 10.0,
-        "yaw": -45.0,
+        "yaw": 72.0,
+        "reach": 0.54,
+        "tilt": 14.0,
+        "look": 1.35,
+        "thumb": 0.6,
+        "aside": -0.0057,
         "target_y": CATCH_HEIGHT + RULER_LENGTH,
     },
     {
         "name": "rocketbox-female-adult-08",
         "side": "L",
-        "pose": "open",
+        "rest": "open",
         "contact": "catch",
-        "shoulder": -65.0,
-        "elbow": 90.0,
-        "free_shoulder": -77.0,
-        "free_elbow": 10.0,
-        "yaw": 45.0,
+        "yaw": -68.0,
+        "reach": 0.46,
+        "tilt": 0.0,
+        "look": 1.3,
+        "thumb": 0.43,
+        "aside": -0.0041,
         "target_y": CATCH_HEIGHT,
     },
 )
+# The free arm, from the shoulder and from the elbow: outwards, forwards, up.
+FREE_UPPER = (0.22, -0.04, -1.0)
+FREE_FOREARM = (0.1, 0.22, -1.0)
 
 KINDS = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 WIDTH = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
@@ -59,7 +73,11 @@ IDENTITY = np.eye(4)
 # Rocketbox is z-up; the scene uses y-up and looks towards +z.
 Z_UP_TO_Y_UP = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0]])
 
-# Same held/open finger bends as build_hand.py, now applied to the chosen full-body hand.
+# Same held/open finger bends as build_hand.py: they are a RIGHT hand's, a left hand is posed as its
+# mirror image. HAND_YAW is that script's YAW: the turn about the vertical that lays the pads on the
+# ruler's faces, here half a turn further (the person stands behind the ruler, not before it) less 20
+# degrees, so that the wrist bends less.
+HAND_YAW = 43.4 + 180.0 - 20.0
 HAND_POSES = {
     "held": {
         "Hand": -40.0,
@@ -147,7 +165,9 @@ def avatar_data(name: str):
     mesh = {
         "p": accessor(attributes["POSITION"]).astype(float) / 100,
         "n": accessor(attributes["NORMAL"]).astype(float),
-        "uv": accessor(attributes["TEXCOORD_0"]).astype(float),
+        # The library counts v from the bottom of the picture, glTF from the top. (Turning the pictures
+        # over instead would light their relief from the wrong side.)
+        "uv": accessor(attributes["TEXCOORD_0"]).astype(float) * [1, -1] + [0, 1],
         "j": accessor(attributes["JOINTS_0"]).astype(int),
         "w": accessor(attributes["WEIGHTS_0"]).astype(float),
     }
@@ -166,50 +186,191 @@ def avatar_data(name: str):
     return folder, doc, names, joints, axes, mesh, triangles
 
 
-def pose_bones(names, joints, axes, config):
-    posed = {}
+def rotation(axis, degrees: float) -> np.ndarray:
+    return turn(np.asarray(axis, float), degrees, np.zeros(3))[:3, :3]
 
-    def pose_arm(side, shoulder_angle, elbow_angle, hand_pose):
-        prefix = f"Bip01_{side}_"
-        upper_name, forearm_name, hand_name = (
-            prefix + part for part in ("UpperArm", "Forearm", "Hand")
+
+def frame(along: np.ndarray, side: np.ndarray) -> np.ndarray:
+    x = unit(along)
+    z = unit(np.cross(x, side))
+    return np.array([x, np.cross(z, x), z]).T
+
+
+def about(matrix: np.ndarray, joint: np.ndarray, to: np.ndarray) -> np.ndarray:
+    """The turn `matrix` of a bone whose joint moves from `joint` to `to`."""
+    result = np.eye(4)
+    result[:3, :3] = matrix
+    result[:3, 3] = to - matrix @ joint
+    return result
+
+
+MIRROR = np.diag([-1.0, 1.0, 1.0, 1.0])
+
+
+def arm_matrices(joints, upper_to, forearm_to, hand=None):
+    """The right arm's bones for the two directions; the elbow stays the hinge it is at rest."""
+    s, e, w = (joints[f"Bip01_R_{part}"] for part in ("UpperArm", "Forearm", "Hand"))
+    upper_to, forearm_to = unit(np.asarray(upper_to, float)), unit(np.asarray(forearm_to, float))
+    hinge, hinge_to = np.cross(e - s, w - e), np.cross(upper_to, forearm_to)
+    upper = frame(upper_to, hinge_to) @ frame(e - s, hinge).T
+    forearm = frame(forearm_to, hinge_to) @ frame(w - e, hinge).T
+    elbow = s + upper @ (e - s)
+    wrist = elbow + forearm @ (w - e)
+    if hand is not None:
+        # Half of the wrist's turn about the forearm belongs to the forearm (its two bones cross).
+        rest = hand @ forearm.T
+        spin = np.degrees(
+            2 * np.arctan2(
+                np.array([rest[2, 1] - rest[1, 2], rest[0, 2] - rest[2, 0], rest[1, 0] - rest[0, 1]])
+                @ forearm_to,
+                1 + np.trace(rest),
+            )
         )
-        required = {upper_name, forearm_name, hand_name}
-        if not required.issubset(names):
-            raise ValueError(f"Missing arm joints in {config['name']}: {sorted(required - set(names))}")
+        forearm = rotation(forearm_to, spin / 2) @ forearm
+    return {
+        "Bip01_R_UpperArm": about(upper, s, s),
+        "Bip01_R_Forearm": about(forearm, e, elbow),
+        "Bip01_R_Hand": about(forearm if hand is None else hand, w, wrist),
+    }
 
-        # Positive shoulder angles raise the arm from the T-pose; negative angles lower it.
-        # Rocketbox's right arm extends along -x and its left arm along +x.
-        outward = -1 if side == "R" else 1
-        shoulder = turn(
-            np.array([0.0, 1.0, 0.0]), -outward * shoulder_angle, joints[upper_name]
-        )
-        elbow = shoulder @ turn(
-            np.array([0.0, 1.0, 0.0]), -outward * elbow_angle, joints[forearm_name]
-        )
-        bends = HAND_POSES[hand_pose]
-        wrist = elbow @ turn(axes[hand_name][:, 2], bends["Hand"], joints[hand_name])
-        posed.update({upper_name: shoulder, forearm_name: elbow, hand_name: wrist})
 
-        for finger, turns in bends.items():
-            if finger == "Hand":
-                continue
-            matrix = wrist
-            for segment, joint_turn in enumerate(turns):
-                name = prefix + finger + ("" if segment == 0 else str(segment))
-                if name not in names:
-                    raise ValueError(f"Missing finger joint {name} in {config['name']}.")
-                degrees = joint_turn if len(joint_turn) == 3 else (0.0, 0.0, *joint_turn)
-                for axis, angle in zip((0, 1, 2), degrees):
-                    if angle:
-                        matrix = matrix @ turn(axes[name][:, axis], angle, joints[name])
-                posed[name] = matrix
+def pinch_bones(joints, axes, bends):
+    """The hand and its fingers in the rest frame, before the arm carries them."""
+    prefix = "Bip01_R_"
+    wrist = turn(axes[prefix + "Hand"][:, 2], bends["Hand"], joints[prefix + "Hand"])
+    posed = {prefix + "Hand": wrist}
+    for finger, turns in bends.items():
+        if finger == "Hand":
+            continue
+        matrix = wrist
+        for segment, joint_turn in enumerate(turns):
+            name = prefix + finger + ("" if segment == 0 else str(segment))
+            degrees = joint_turn if len(joint_turn) == 3 else (0.0, 0.0, *joint_turn)
+            for axis, angle in zip((0, 1, 2), degrees):
+                if angle:
+                    matrix = matrix @ turn(axes[name][:, axis], angle, joints[name])
+            posed[name] = matrix
+    return posed
 
-    working_side = config["side"]
-    free_side = "L" if working_side == "R" else "R"
-    pose_arm(working_side, config["shoulder"], config["elbow"], config["pose"])
-    pose_arm(free_side, config["free_shoulder"], config["free_elbow"], "open")
-    return np.array([posed.get(name, IDENTITY) for name in names])
+
+def hand_poses(config):
+    held, opened = HAND_POSES["held"], HAND_POSES["open"]
+    thumb = tuple(
+        tuple(a + (b - a) * config["thumb"] for a, b in zip(*turns))
+        for turns in zip(held["Finger0"], opened["Finger0"])
+    )
+    return {"held": {**held, "Finger0": thumb}, "open": opened}
+
+
+def pinch_point(joints, axes, mesh, names, held):
+    """Between the pads of thumb and forefinger while they hold, in the rest frame."""
+    posed = pinch_bones(joints, axes, held)
+    matrices = np.array([posed.get(name, IDENTITY) for name in names])
+    positions, _ = skin(mesh, matrices)
+    pads = [
+        positions[fingertip_vertices(mesh, names, joints, matrices, positions, "R", tip, before)].mean(0)
+        for tip, before in (("Finger02", "Finger01"), ("Finger12", "Finger11"))
+    ]
+    return (pads[0] + pads[1]) / 2
+
+
+def mirrored(mesh, joints, axes):
+    """The person seen in a mirror: its right arm is the left one (the skeleton is symmetric)."""
+    swap = {n: n.replace("_L_", "_X_").replace("_R_", "_L_").replace("_X_", "_R_") for n in joints}
+    flip = MIRROR[:3, :3]
+    # The bones' own axes keep their meaning in a mirror when the bending axis turns round.
+    return (
+        {**mesh, "p": mesh["p"] @ flip, "n": mesh["n"] @ flip},
+        {swap[n]: flip @ point for n, point in joints.items()},
+        {swap[n]: flip @ axis @ np.diag([1.0, 1.0, -1.0]) for n, axis in axes.items()},
+        swap,
+    )
+
+
+def pose_person(names, joints, axes, mesh, config):
+    """One matrix a bone for the ruler hanging and for it let go / caught, and the way to the scene.
+
+    Always posed as a person whose RIGHT hand holds; a left-handed one is posed in the mirror.
+    """
+    left = config["side"] == "L"
+    if left:
+        mesh, joints, axes, swap = mirrored(mesh, joints, axes)
+        names = [swap[name] for name in names]
+    yaw = -config["yaw"] if left else config["yaw"]
+    to_scene = rotation((0, 1, 0), yaw) @ Z_UP_TO_Y_UP
+
+    prefix = "Bip01_R_"
+    shoulder, elbow, wrist = (joints[prefix + part] for part in ("UpperArm", "Forearm", "Hand"))
+    along = unit(joints[prefix + "Finger2"] - wrist)
+    across = joints[prefix + "Finger1"] - joints[prefix + "Finger4"]
+    thumb = unit(across - along * (across @ along))
+    grasp = (
+        rotation((0, 0, 1), config["tilt"])
+        @ rotation((0, 1, 0), -HAND_YAW)
+        @ np.array([-along, thumb, np.cross(thumb, along)])
+    )
+    # The feet stay on the floor; the shoulder stands `reach` behind the ruler.
+    floor = float(mesh["p"][:, 2].min())
+    facing = rotation((0, 1, 0), yaw) @ np.array([0.0, 0.0, 1.0])
+    offset = -config["reach"] * facing - to_scene @ shoulder
+    offset[1] = -floor
+    ruler = to_scene.T @ (np.array([0.0, config["target_y"], config["aside"]]) - offset)
+
+    hand_states = hand_poses(config)
+    pinch = pinch_point(joints, axes, mesh, names, hand_states["held"])
+    hand = to_scene.T @ grasp
+    target = ruler - hand @ (pinch - wrist)
+    a, b = np.linalg.norm(elbow - shoulder), np.linalg.norm(wrist - elbow)
+    way = target - shoulder
+    d = float(np.linalg.norm(way))
+    if d > 0.98 * (a + b):
+        raise ValueError(f"{config['name']} cannot reach the ruler: {d:.3f} m of {a + b:.3f} m.")
+    # The elbow hangs: down, and a little outwards.
+    pole = np.array([-0.25, 0.0, -1.0])
+    pole = unit(pole - unit(way) * (pole @ unit(way)))
+    x = (a * a - b * b + d * d) / (2 * d)
+    bend = unit(way) * x + pole * np.sqrt(a * a - x * x)
+    fingers = {state: pinch_bones(joints, axes, bends) for state, bends in hand_states.items()}
+    turned = hand @ fingers["held"][prefix + "Hand"][:3, :3]
+    posed = arm_matrices(joints, bend, way - bend, turned)
+
+    # The free arm hangs beside the body: posed as a right arm, then mirrored.
+    _, free_joints, _, free_swap = mirrored(mesh, joints, axes)
+    out, forward, up = (np.array(v) for v in ((-1.0, 0, 0), (0, -1.0, 0), (0, 0, 1.0)))
+    free = arm_matrices(
+        free_joints, *(v[0] * out + v[1] * forward + v[2] * up for v in (FREE_UPPER, FREE_FOREARM))
+    )
+    posed.update({free_swap[name]: MIRROR @ matrix @ MIRROR for name, matrix in free.items()})
+    for name in names:
+        if name.startswith("Bip01_L_Finger"):
+            posed[name] = posed["Bip01_L_Hand"]
+
+    # The neck takes a third of the turn towards the ruler, the head the rest.
+    neck, head = joints["Bip01_Neck"], joints["Bip01_Head"]
+    eyes = (joints["Bip01_LEye"] + joints["Bip01_REye"]) / 2
+    seen = to_scene.T @ (np.array([0.0, config["look"], 0.0]) - offset) - eyes
+    side = np.degrees(np.arctan2(seen[0], -seen[1]))
+    down = np.degrees(np.arctan2(-seen[2], np.hypot(seen[0], seen[1])))
+    print(config["name"], f"elbow {np.degrees(np.arccos(np.clip(unit(-bend) @ unit(way - bend), -1, 1))):.0f} deg,", f"head {side:.0f} deg aside, {down:.0f} deg down")
+    down = min(down, 28.0)
+    gaze = [rotation((0, 0, 1), side * k) @ rotation((1, 0, 0), down * k) for k in (1 / 3, 1)]
+    head_to = neck + gaze[0] @ (head - neck)
+    posed["Bip01_Neck"] = about(gaze[0], neck, neck)
+    body = ("Spine", "Pelvis", "Clavicle", "UpperArm", "Forearm", "Hand", "Finger", "Thigh", "Calf", "Foot", "Toe", "Neck")
+    for name in names:
+        if not any(part in name for part in body):
+            posed[name] = about(gaze[1], head, head_to)
+
+    results = {}
+    for state, bones in fingers.items():
+        carried = posed[prefix + "Hand"] @ np.linalg.inv(fingers["held"][prefix + "Hand"])
+        whole = {**posed, **{name: carried @ matrix for name, matrix in bones.items()}}
+        matrices = np.array([whole.get(name, IDENTITY) for name in names])
+        results[state] = MIRROR @ matrices @ MIRROR if left else matrices
+    if left:
+        flip = MIRROR[:3, :3]
+        to_scene, offset = flip @ to_scene @ flip, flip @ offset
+    return results, to_scene, offset
 
 
 def skin(mesh, matrices):
@@ -239,113 +400,112 @@ def fingertip_vertices(mesh, names, joints, matrices, positions, side: str, fing
     return ids[reach >= threshold]
 
 
-def baked_positions(person):
-    target = np.array([0.0, person["target_y"], 0.0])
-    offset = target - person["contact_point"]
-    return (person["positions"].astype(float) + offset).astype(np.float32)
-
-
-def baked_contact_point(person):
-    positions = baked_positions(person).astype(float)
-    thumb_vertices, index_vertices = person["contact_vertices"]
-    thumb = positions[thumb_vertices].mean(0)
-    index = positions[index_vertices].mean(0)
-    return (thumb + index) / 2
+def ruler_faces(person, joint_names):
+    """How near the holding thumb and fingers come to the ruler's middle plane, over its face (m):
+    the thumb's highest z and the fingers' lowest, on the triangles cut to the ruler's outline."""
+    top = person["target_y"] if person["contact"] == "pinch" else np.inf
+    positions = person["baked"]["held"][0].astype(float)
+    thumb, fingers = -np.inf, np.inf
+    for triangle in np.concatenate(list(person["triangles"].values())):
+        part = joint_names[triangle[0]]
+        if "Finger" not in part or f"_{person['side']}_" not in part:
+            continue
+        shape = list(positions[triangle])
+        for axis, limit, sign in ((0, RULER_HALF[0], 1), (0, -RULER_HALF[0], -1), (1, top, 1)):
+            cut = []
+            for p, q in zip(shape, shape[1:] + shape[:1]):
+                a, b = sign * (limit - p[axis]), sign * (limit - q[axis])
+                if a >= 0:
+                    cut.append(p)
+                if (a >= 0) != (b >= 0):
+                    cut.append(p + (q - p) * a / (a - b))
+            shape = cut
+        depths = [point[2] for point in shape]
+        if depths and "Finger0" in part:
+            thumb = max(thumb, *depths)
+        elif depths:
+            fingers = min(fingers, *depths)
+    return float(thumb), float(fingers)
 
 
 def build_person(config):
-    folder, doc, names, joints, axes, mesh, triangles = avatar_data(config["name"])
-    matrices = pose_bones(names, joints, axes, config)
-    source_positions, source_normals = skin(mesh, matrices)
-    positions = source_positions @ Z_UP_TO_Y_UP.T
-    normals = source_normals @ Z_UP_TO_Y_UP.T
-    floor = float(positions[:, 1].min())
-    positions[:, 1] -= floor
-
-    # Both the thumb and index pad frame the contact point. The hand pose is shared with build_hand.py.
-    thumb_vertices = fingertip_vertices(
-        mesh, names, joints, matrices, source_positions, config["side"], "Finger02", "Finger01"
-    )
-    index_vertices = fingertip_vertices(
-        mesh, names, joints, matrices, source_positions, config["side"], "Finger12", "Finger11"
-    )
-    thumb = source_positions[thumb_vertices].mean(0)
-    index = source_positions[index_vertices].mean(0)
-    contact = ((thumb + index) / 2) @ Z_UP_TO_Y_UP.T
-    contact[1] -= floor
-
-    # Face each person toward the ruler and the viewer while preserving the exact hand anchor.
-    angle = np.radians(config["yaw"])
-    yaw = np.array(
-        [
-            [np.cos(angle), 0.0, np.sin(angle)],
-            [0.0, 1.0, 0.0],
-            [-np.sin(angle), 0.0, np.cos(angle)],
+    folder, _, names, joints, axes, mesh, triangles = avatar_data(config["name"])
+    poses, to_scene, offset = pose_person(names, joints, axes, mesh, config)
+    baked, pads = {}, {}
+    for state, matrices in poses.items():
+        source, normals = skin(mesh, matrices)
+        baked[state] = (
+            (source @ to_scene.T + offset).astype(np.float32),
+            (normals @ to_scene.T).astype(np.float32),
+        )
+        pads[state] = [
+            baked[state][0][
+                fingertip_vertices(mesh, names, joints, matrices, source, config["side"], tip, before)
+            ].astype(float)
+            for tip, before in (("Finger02", "Finger01"), ("Finger12", "Finger11"))
         ]
-    )
-    positions = (positions - contact) @ yaw.T + contact
-    normals = normals @ yaw.T
-
-    free_side = "L" if config["side"] == "R" else "R"
-    free_hand_name = f"Bip01_{free_side}_Hand"
-    hip_names = ("Bip01_L_Thigh", "Bip01_R_Thigh")
-    if free_hand_name not in names or not set(hip_names).issubset(names):
-        raise ValueError(f"Missing wrist or hip joints in {config['name']}.")
-    free_wrist = transform_point(
-        matrices[names.index(free_hand_name)], joints[free_hand_name]
-    ) @ Z_UP_TO_Y_UP.T
-    hip_points = np.array(
-        [transform_point(matrices[names.index(name)], joints[name]) for name in hip_names]
-    ) @ Z_UP_TO_Y_UP.T
-    free_wrist[1] -= floor
-    hip_y = float(hip_points[:, 1].mean() - floor)
-    uv = mesh["uv"].astype(np.float32)
-    return {
+    share = lambda part: (
+        np.array([part in name for name in names])[mesh["j"]] * mesh["w"]
+    ).sum(1) / np.maximum(mesh["w"].sum(1), 1e-12)
+    free = "L" if config["side"] == "R" else "R"
+    person = {
         **config,
         "folder": folder,
-        "positions": positions.astype(np.float32),
-        "normals": normals.astype(np.float32),
-        "uv": uv,
+        "baked": baked,
+        "pads": pads,
+        "uv": mesh["uv"].astype(np.float32),
         "triangles": triangles,
-        "contact_point": contact,
-        "contact_vertices": (thumb_vertices, index_vertices),
-        "free_wrist_y": float(free_wrist[1]),
-        "hip_y": hip_y,
-        "vertices": len(positions),
+        "to_scene": to_scene,
+        "free_hand": share(f"_{free}_Hand") + share(f"_{free}_Finger") > 0.9,
+        "trunk": share("Spine") + share("Pelvis") + share("Thigh") > 0.9,
+        "vertices": len(mesh["p"]),
         "triangle_count": sum(len(indices) for indices in triangles.values()),
     }
+    main_joint = np.array(names)[mesh["j"][np.arange(len(mesh["p"])), mesh["w"].argmax(1)]]
+    person["faces"] = ruler_faces(person, main_joint)
+    return person
+
+
+def contact_point(person):
+    """The point of the ruler they hold: between the pads, and between the faces of the ruler."""
+    thumb, index = person["pads"]["held"]
+    x, y, _ = (thumb.mean(0) + index.mean(0)) / 2
+    return np.array([x, y, sum(person["faces"]) / 2])
 
 
 def assert_person_pose(person):
+    positions = person["baked"][person["rest"]][0].astype(float)
     target = np.array([0.0, person["target_y"], 0.0])
-    offset = target - person["contact_point"]
-    world_positions = baked_positions(person).astype(float)
-    floor_y = float(world_positions[:, 1].min())
-    thumb_vertices, index_vertices = person["contact_vertices"]
-    thumb = world_positions[thumb_vertices].mean(0)
-    index = world_positions[index_vertices].mean(0)
-    world_contact = (thumb + index) / 2
-    contact_error = float(np.linalg.norm(world_contact - target))
-    wrist_y = person["free_wrist_y"] + offset[1]
-    hip_y = person["hip_y"] + offset[1]
-    checks = (
-        ("feet on floor", abs(floor_y) <= 0.02, f"{floor_y:.4f} m"),
-        ("hand at contact", contact_error <= 0.01, f"{contact_error:.4f} m"),
-        # A relaxed arm hangs with the wrist about level with the hip joint; a T-pose wrist is ~0.45 m above it.
-        ("free wrist hangs", wrist_y < hip_y + 0.15, f"{wrist_y:.3f} m < {hip_y + 0.15:.3f} m"),
+    contact_error = float(np.linalg.norm(contact_point(person) - target))
+    # In the person's own axes: x sideways, z up.
+    own = positions @ person["to_scene"]
+    outward = 1.0 if person["side"] == "R" else -1.0
+    hand, trunk = own[person["free_hand"]], own[person["trunk"]]
+    beside = trunk[(trunk[:, 2] > hand[:, 2].min()) & (trunk[:, 2] < hand[:, 2].max())]
+    clear = float((hand[:, 0] * outward).min() - (beside[:, 0] * outward).max())
+    # Thumb and forefinger lie on the ruler's two faces while they hold and stand clear when open.
+    held, open_gap = (
+        float(abs(person["pads"][state][0][:, 2].mean() - person["pads"][state][1][:, 2].mean()))
+        for state in ("held", "open")
     )
-    failed = False
+    thumb, fingers = person["faces"]
+    checks = (
+        ("feet on floor", abs(positions[:, 1].min()) <= 0.005, f"{positions[:, 1].min():.4f} m"),
+        ("hand at contact", contact_error <= 0.002, f"{contact_error:.4f} m"),
+        # The free hand once went through the belly: it must hang outside the hips and thighs.
+        ("free hand beside the body", clear > 0, f"{clear:.3f} m"),
+        # On the ruler's two faces: not into it, and no gap to be seen.
+        ("thumb on its face", -0.001 <= thumb + RULER_HALF[1] <= 0, f"{thumb:.4f} m"),
+        ("fingers on theirs", 0 <= fingers - RULER_HALF[1] <= 0.001, f"{fingers:.4f} m"),
+        ("open hand is wider", open_gap > held + 0.01, f"{open_gap:.4f} m"),
+    )
     for label, passed, measurement in checks:
         print(f"assert {person['name']} {label}: {'PASS' if passed else 'FAIL'} ({measurement})")
-        failed |= not passed
-    if failed:
-        raise SystemExit(1)
+    return all(passed for _, passed, _ in checks)
 
 
 def resized_webp(source: Path, target: Path, quality=84, lossless=False):
-    # The library's UVs count rows from the bottom (the game loads these maps with imageOrientation
-    # 'flipY'); glTF counts them from the top, so the maps are stored upside down.
-    image = Image.open(source).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+    image = Image.open(source)
     if image.width > 1024 or image.height > 1024:
         image.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
     image.save(target, "WEBP", quality=quality, method=6, lossless=lossless)
@@ -357,9 +517,10 @@ def glb_document(person, primitives, assets, views, binary):
     doc = {
         "asset": {"version": "2.0", "generator": "scripts/places/build_people.py"},
         "scene": 0,
-        "scenes": [{"nodes": [0]}],
-        "nodes": [{"mesh": 0, "name": person["name"]}],
-        "meshes": [{"name": person["name"], "primitives": primitives}],
+        "scenes": [{"nodes": [0, 1]}],
+        "nodes": [{"mesh": 0, "name": "body"}, {"mesh": 1, "name": "head"}],
+        # A mesh's primitives must all have the same morph targets, so the head is a mesh of its own.
+        "meshes": [{"name": "body", "primitives": primitives[:1]}, {"name": "head", "primitives": primitives[1:]}],
         "materials": assets["materials"],
         "textures": assets["textures"],
         "extensionsUsed": ["EXT_texture_webp"],
@@ -398,18 +559,27 @@ def write_glb(person, images):
         accessors.append({"bufferView": view_index, "componentType": component, "count": count, "type": kind})
         return len(accessors) - 1
 
-    pos = baked_positions(person)
-    nor = person["normals"]
-    uv = person["uv"]
+    pos, nor = person["baked"][person["rest"]]
+    other = person["baked"]["open" if person["rest"] == "held" else "held"]
+    # The library repeats every corner: equal ones are stored once.
+    corners, corner = np.unique(
+        np.round(np.hstack([pos, nor, person["uv"], other[0], other[1]]), 5), axis=0, return_inverse=True
+    )
+    corner = corner.reshape(-1)
+    pos, nor, uv, *other = (part.astype(np.float32) for part in np.split(corners, [3, 6, 8, 11], axis=1))
     position_accessor = add(pos, 5126, "VEC3", 34962)
     accessors[position_accessor].update({"min": pos.min(0).tolist(), "max": pos.max(0).tolist()})
     normal_accessor = add(nor, 5126, "VEC3", 34962)
+    # The hand's other state, as glTF stores it: differences from the first.
+    morph = [add(np.where(np.abs(b - a) < 1e-6, 0, b - a).astype(np.float32), 5126, "VEC3", 34962) for a, b in zip((pos, nor), other)]
+    delta = other[0] - pos
+    accessors[morph[0]].update({"min": delta.min(0).tolist(), "max": delta.max(0).tolist()})
     uv_accessor = add(uv, 5126, "VEC2", 34962)
 
     material_names = ["body", "head", "opacity"]
     primitives = []
     for material_index, name in enumerate(material_names):
-        indices = person["triangles"][name].reshape(-1)
+        indices = corner[person["triangles"][name].reshape(-1)]
         if len(pos) <= 65535:
             indices = indices.astype(np.uint16)
             component = 5123
@@ -425,6 +595,8 @@ def write_glb(person, images):
                     "TEXCOORD_0": uv_accessor,
                 },
                 "indices": index_accessor,
+                # Only the body has the hand that changes.
+                **({"targets": [{"POSITION": morph[0], "NORMAL": morph[1]}]} if name == "body" else {}),
                 "material": material_index,
             }
         )
@@ -489,7 +661,7 @@ def preview(path: Path, people):
 
     for person in people:
         target = np.array([0.0, person["target_y"], 0.0])
-        world = baked_positions(person).astype(float)
+        world = person["baked"][person["rest"]][0].astype(float)
         color_maps = {
             "body": np.asarray(Image.open(person["folder"] / "body-color.webp").convert("RGB")),
             "head": np.asarray(Image.open(person["folder"] / "head-color.webp").convert("RGB")),
@@ -512,7 +684,7 @@ def preview(path: Path, people):
             uv_at = person["uv"][tris[face]].mean(0)
             texture = color_maps[material]
             x = int(np.clip(uv_at[0] * (texture.shape[1] - 1), 0, texture.shape[1] - 1))
-            y = int(np.clip((1 - uv_at[1]) * (texture.shape[0] - 1), 0, texture.shape[0] - 1))
+            y = int(np.clip(uv_at[1] * (texture.shape[0] - 1), 0, texture.shape[0] - 1))
             pixel = texture[y, x]
             if material == "opacity" and len(pixel) > 3 and pixel[3] < 128:
                 continue
@@ -525,22 +697,6 @@ def preview(path: Path, people):
     image.save(path)
 
 
-def fit_to_floor(config, low=-85.0, high=85.0):
-    """Turns the working shoulder until the hand is at the ruler while the feet stand on the floor.
-
-    The hand's height above the feet grows with the shoulder angle, so a bisection finds it.
-    """
-    for _ in range(18):
-        config = {**config, "shoulder": (low + high) / 2}
-        person = build_person(config)
-        if person["contact_point"][1] < person["target_y"]:
-            low = config["shoulder"]
-        else:
-            high = config["shoulder"]
-    print(config["name"], f"shoulder {config['shoulder']:.1f} deg")
-    return person
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--preview", type=Path, help="Write a PNG of the full-body ruler poses.")
@@ -549,8 +705,9 @@ def main():
     people = []
 
     for config in AVATARS:
-        person = fit_to_floor(config)
-        assert_person_pose(person)
+        person = build_person(config)
+        if not assert_person_pose(person):
+            raise SystemExit(1)
         name = config["name"]
         maps = {
             "body": (OUTPUT / f"{name}-body-color.webp", OUTPUT / f"{name}-body-normal.webp"),
@@ -568,12 +725,12 @@ def main():
         metadata = {
             "source": "Microsoft Rocketbox Avatar Library; scripts/places/build_people.py",
             "contact": person["contact"],
-            "contactPoint": np.round(baked_contact_point(person), 6).tolist(),
+            "contactPoint": np.round(contact_point(person), 6).tolist(),
             "triangles": person["triangle_count"],
             "primitives": 3,
         }
         metadata_path = OUTPUT / f"{name}.json"
-        metadata_path.write_text(json.dumps(metadata, separators=(",", ":")) + "\n", encoding="utf-8")
+        metadata_path.write_text(json.dumps(metadata, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
         people.append(person)
         print(
             name,
@@ -582,7 +739,7 @@ def main():
             f"{model_path.stat().st_size:,} B GLB",
             f"{metadata_path.stat().st_size:,} B JSON",
             "contact m =",
-            np.round(baked_contact_point(person), 4).tolist(),
+            np.round(contact_point(person), 4).tolist(),
         )
         for image in set(path for pair in maps.values() for path in pair):
             print(" ", image.name, f"{image.stat().st_size:,} B", Image.open(image).size)

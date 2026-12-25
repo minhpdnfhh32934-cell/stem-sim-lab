@@ -19,7 +19,7 @@ import { effectiveTier, usePerfStore, useTierConfig } from '@/perf/perfStore';
 import { prefersReducedMotion } from '@/ui/three/availability';
 import { measureInsets } from '@/ui/three/insets';
 import { LabelLayer } from '@/ui/three/labelLayer';
-import { LABEL_EDGE } from '@/ui/three/labels';
+import { LABEL_EDGE, type Rect } from '@/ui/three/labels';
 import { useFrameLoop } from '@/ui/three/loop';
 import { quality3d } from '@/ui/three/quality3d';
 import { webglRenderer, type RendererFactory } from '@/ui/three/renderer';
@@ -32,8 +32,15 @@ import { Segmented } from '../../ui';
 import { useCardHeadFit } from '../../division/mitosis3d/partCardHead';
 import { InvalidSequence } from '../DogmaViews';
 import { useDogmaStore } from '../state';
-import { proteinText, type HelixId, type MutationModel3D } from './binding';
-import { FOV, VIEW_DIR, defaultInsets, mutationFrame, placeMutationCamera } from './camera';
+import { proteinText, windowFor, type HelixId, type MutationModel3D } from './binding';
+import {
+  FOV,
+  VIEW_DIR,
+  defaultInsets,
+  frameAspect,
+  mutationFrame,
+  placeMutationCamera,
+} from './camera';
 import {
   CAMERA_NAME,
   MUTATION_ILLUSTRATION,
@@ -118,7 +125,7 @@ export function Mutation3DView({
           <p className="chem-note" role="status">
             {Lz(
               L(
-                'Chưa có đột biến để so sánh: hãy nhập nuclêôtit mới ở bảng điều khiển.',
+                'Chưa có đột biến để so sánh: hãy nhập nucleotide mới ở bảng điều khiển.',
                 'No mutation to compare yet: enter the new base(s) in the control panel.',
               ),
             )}
@@ -244,8 +251,30 @@ function Mutation3DScene({
     };
   }, []);
 
-  const insetsOf = (host: HTMLElement) =>
-    measureInsets(host, hudRef.current, defaultInsets(host.clientHeight), 1.1);
+  const quality = quality3d(tierName, tier);
+  /** The controls at the right (canvas px): a name may stand under or beside them, never behind. */
+  const controlsRef = useRef<Rect[]>([]);
+  const insetsOf = (host: HTMLElement) => {
+    const box = host.getBoundingClientRect();
+    const boxes = hudRef.current?.querySelectorAll('[data-inset="corner"], [data-inset="right"]');
+    controlsRef.current = [...(boxes ?? [])].map((el) => {
+      const r = el.getBoundingClientRect();
+      return {
+        left: r.left - box.left,
+        top: r.top - box.top,
+        right: r.right - box.left,
+        bottom: r.bottom - box.top,
+      };
+    });
+    const m = modelRef.current;
+    const win = windowFor(m.normal.coding.length, m.site, quality.maxInstances);
+    return measureInsets(
+      host,
+      hudRef.current,
+      defaultInsets(host.clientHeight),
+      frameAspect(mutationFrame('overview', m, win)),
+    );
+  };
   const placement = (h: ThreeHost, mode: MutationCameraMode, dir: Vec3) => {
     const sc = sceneRef.current;
     if (!sc) return null;
@@ -288,19 +317,23 @@ function Mutation3DScene({
     });
     tags.end();
     // Names never cover the helices, the mRNAs, the chains or the tags over them (strand ends,
-    // lane names, positions, letters), and stay a few pixels inside the stage.
+    // lane names, positions, letters), and stay a few pixels inside the stage. The picture moves
+    // left of the corner's controls; the names beside it may use the room below them.
     layer.update(
       sc.labelAnchors().map((a) => ({ id: a.id, text: Lz(MUTATION_PARTS[a.id]), point: a.point })),
       h.camera,
       w,
       hh,
-      safe,
+      { ...safe, right: w },
       h.quality.labelCap,
-      { ...sc.labelObstacles(), rects: tags.rects(), edge: LABEL_EDGE },
+      {
+        ...sc.labelObstacles(),
+        rects: [...tags.rects(), ...controlsRef.current],
+        edge: LABEL_EDGE,
+      },
     );
   };
 
-  const quality = quality3d(tierName, tier);
   const hostRt = useThreeHost(hostRef, {
     createRenderer,
     quality,
@@ -411,6 +444,8 @@ function Mutation3DScene({
     });
     const before = sceneRef.current;
     sceneRef.current = sc;
+    // A longer or shorter DNA is a wider or narrower picture: the free area is measured for it.
+    if (before) h.relayout();
     h.setScene(sc.scene, () => {
       sc.dispose();
     });
@@ -482,20 +517,17 @@ function Mutation3DScene({
             <strong>{Lz(effect.name)}</strong>
           </span>
           <span className="chem-chip">{Lz(changeChip(model, fmt))}</span>
-          {!basic && (
-            <span className="chem-chip bio-legend dogma3d__legend">
-              {(['A', 'T', 'U', 'G', 'C'] as const).map((b) => (
-                <span key={b} className="dogma3d__key">
-                  <span className={`rx-swatch dogma3d__swatch--${b}`} aria-hidden="true" />
-                  {b}
-                </span>
-              ))}
-            </span>
-          )}
+          <span className="chem-chip bio-legend dogma3d__legend">
+            {(['A', 'T', 'U', 'G', 'C'] as const).map((b) => (
+              <span key={b} className="dogma3d__key">
+                <span className={`rx-swatch dogma3d__swatch--${b}`} aria-hidden="true" />
+                {b}
+              </span>
+            ))}
+          </span>
         </div>
         <div className="m3d__side" data-inset="corner">
           <div className="m3d__side-row">
-            <Mutation3DSwitch />
             <IconButton
               icon={Tags}
               size="lg"
@@ -515,6 +547,7 @@ function Mutation3DScene({
                 useMutation3D.setState((s) => ({ viewNonce: s.viewNonce + 1 }));
               }}
             />
+            <Mutation3DSwitch />
           </div>
           <div className="m3d__side-row">
             <Segmented<MutationCameraMode>
@@ -540,7 +573,7 @@ function Mutation3DScene({
               {Lz(
                 pointerHint(
                   L(
-                    'Bấm vào một cặp nuclêôtit của ADN bình thường để đặt vị trí đột biến; bấm bộ ba hay axit amin để so sánh. Kéo để xoay, cuộn để phóng to.',
+                    'Bấm vào một cặp nucleotide của DNA bình thường để đặt vị trí đột biến; bấm bộ ba hay amino acid để so sánh. Kéo để xoay, cuộn để phóng to.',
                     'Click a base pair of the normal DNA to put the mutation there; click a codon or an amino acid to compare. Drag to rotate, scroll to zoom.',
                   ),
                 ),

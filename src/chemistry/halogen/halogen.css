@@ -1,7 +1,7 @@
 /* HH10 Bài 21–22: the halogens and the hydrogen halides. */
 .hal-row {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
   gap: var(--space-2);
   margin: var(--space-3) 0;
   padding: 0;
@@ -57,8 +57,14 @@
 }
 .hal-card__facts dd {
   margin: 0;
+  white-space: nowrap;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+/* Room for "Năng lượng ion hóa thứ nhất: 1.251 kJ/mol" on one line beside the plot. */
+.hal-chart .chart__uplot--side > .u-legend {
+  flex-basis: 20rem;
+  width: 20rem;
 }
 .hal-trends {
   margin: 0;

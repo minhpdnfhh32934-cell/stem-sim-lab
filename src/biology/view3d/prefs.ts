@@ -9,7 +9,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 /**
  * Biology lessons whose 3D view uses this kit's 3D / 2D choice. Mitosis and meiosis keep theirs in
- * the division store (saved in .stemsim files): `view3d` and `meiosisView3d`; "ADN → mARN →
+ * the division store (saved in .stemsim files): `view3d` and `meiosisView3d`; "DNA → mRNA →
  * Protein" and "Đột biến điểm" in the dogma store (`view3d`); "Di truyền Mendel", "Động học
  * enzyme" and "Khuếch tán & thẩm thấu" in their own stores (`view3d`).
  */
@@ -46,7 +46,11 @@ export type Bio3DLesson =
   | 'fluidFall'
   | 'ballRise'
   | 'kiteBalance'
+  | 'ringMeters'
+  | 'stringTension'
   | 'horizontalProjectile'
+  | 'goAndReturn'
+  | 'catchUp'
   | 'droneDrop'
   | 'tableEdge'
   | 'obliqueProjectile'
@@ -57,6 +61,8 @@ export type Bio3DLesson =
   | 'cargoTow'
   | 'dumpBed'
   | 'bagSlide'
+  | 'rampWinch'
+  | 'airTrack'
   | 'springLauncher'
   | 'uniformCircularMotion'
   | 'keplerOrbit'
@@ -94,6 +100,8 @@ export const OPT_IN_3D: readonly Bio3DLesson[] = [
   'fluidFall',
   'ballRise',
   'kiteBalance',
+  'ringMeters',
+  'stringTension',
   'horizontalProjectile',
   'droneDrop',
   'tableEdge',
@@ -101,10 +109,14 @@ export const OPT_IN_3D: readonly Bio3DLesson[] = [
   'shotPut',
   'basketShot',
   'basketShotDrag',
+  'goAndReturn',
+  'catchUp',
   'coastingCart',
   'cargoTow',
   'dumpBed',
   'bagSlide',
+  'rampWinch',
+  'airTrack',
   'springLauncher',
   'uniformCircularMotion',
   'keplerOrbit',

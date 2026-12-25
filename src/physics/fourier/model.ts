@@ -49,17 +49,17 @@ export function numericCoefficient(wave: Wave, n: number, steps = 200_000): numb
 }
 
 /**
- * Largest value of S_N just after the jump of the wave (the square wave's at t = 0, the
- * sawtooth's at T/2), found on a fine grid: how far the sum overshoots the wave's top (1).
+ * How far S_N rises above the wave at the same moment, at most, beside the jump up to or down from
+ * its top (the square wave's at t = 0, the sawtooth's at T/2), found on a fine grid.
  */
 export function overshoot(wave: Wave, N: number, steps = 20_000): number {
-  // The first peak after the jump lies within one period of the highest harmonic.
+  // The peak beside the jump lies within one period of the highest harmonic (and the same half wave).
   const start = wave === 'square' ? 0 : 0.5;
-  const span = 1 / Math.max(1, N);
+  const span = 1 / Math.max(2, N);
   let best = -Infinity;
   for (let i = 0; i <= steps; i++) {
     const u = wave === 'square' ? start + (span * i) / steps : start - (span * i) / steps;
-    best = Math.max(best, partialSum(wave, N, u));
+    best = Math.max(best, partialSum(wave, N, u) - ideal(wave, u));
   }
-  return best - 1;
+  return best;
 }

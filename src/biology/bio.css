@@ -12,6 +12,18 @@
   overflow: auto;
   padding: var(--space-3) var(--space-4) var(--space-4);
 }
+/* The 3D / 2D switch of a page of text and tables: at the right top corner, where the 3D view has
+   it (sim.css does this for the bar over a picture). */
+.shell:not([data-compact]) .bio-scroll > .chem-toolbar:has(> .view-switch) {
+  position: relative;
+  min-height: var(--target);
+  padding-right: calc(2 * var(--target) + var(--space-5));
+}
+.shell:not([data-compact]) .bio-scroll > .chem-toolbar > .view-switch {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
 .bio-caption {
   position: absolute;
   right: var(--space-4);
@@ -239,7 +251,8 @@
 /* Switches over a 3D picture sit on a glass track, so they read on both themes' stages (the
    sunken track colour vanished on the dark stage). */
 .m3d .segmented,
-.bio3d .segmented {
+.bio3d .segmented,
+.bio3d__side > .icon-btn {
   border: 1px solid var(--glass-border);
   background: var(--glass-bg);
   backdrop-filter: var(--glass-blur);
@@ -612,10 +625,17 @@
   text-wrap: balance;
 }
 .bio3d__caption--compact {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  justify-content: center;
+  align-self: flex-start;
   gap: var(--space-2);
+  /* As wide as its text: the result of a run stands beside it, on the same line. */
+  width: max-content;
+  max-width: 100%;
+  min-height: var(--target);
+  padding-block: 0;
+  text-align: left;
   pointer-events: auto;
 }
 .bio3d__caption-text {
@@ -632,35 +652,14 @@
   width: min(42rem, 100%);
   max-width: 100%;
 }
-.phys3d--place .bio3d__caption--compact {
-  box-sizing: border-box;
-  width: max-content;
-  max-width: 100%;
-  min-height: var(--target);
-  height: auto;
-  max-height: none;
-  padding-block: 0;
-  text-align: left;
-}
-.phys3d--place .bio3d__caption-text {
-  overflow: visible;
-  text-align: left;
-  text-overflow: clip;
-  white-space: normal;
+.bio3d__caption--compact .bio3d__caption-text {
   overflow-wrap: anywhere;
 }
-.phys3d--place .bio3d__caption--expanded {
+.bio3d__caption--expanded {
   align-items: flex-start;
   width: 100%;
-  height: auto;
-  max-height: none;
   padding-block: 2px;
   text-wrap: pretty;
-}
-.phys3d--place .bio3d__caption--expanded .bio3d__caption-text {
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
 }
 /* 3D DNA → mRNA → protein (src/biology/central/dogma3d). */
 /* The two phases and the time slider share one row under the picture. */
@@ -675,6 +674,8 @@
   backdrop-filter: var(--glass-blur);
 }
 .dogma3d__timeline .m3d__stages {
+  /* Not a size container here (its width would count as 0): the slider starts after its buttons. */
+  container-type: normal;
   flex: none;
   flex-wrap: nowrap;
 }
@@ -1234,14 +1235,37 @@
 .tr3d__row > * {
   pointer-events: auto;
 }
+/* The 2D pictures: controls, picture and time bar one under the other, none over another. */
+.tr2d {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-3) var(--space-4);
+}
+.tr2d > .chem-overlay {
+  /* In the column's flow, yet the box its 3D / 2D switch is placed in. */
+  position: relative;
+  inset: auto;
+}
+.tr2d__pic {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
 
 /* Cell structure 2D (src/biology/cell): "Hiện tên" and the cell switch are full targets; the part card. */
 .cell2d .icon-btn--lg {
   width: var(--target);
   height: var(--target);
 }
+/* A name's line ends in an open ring here: a filled dot looks like one more ribosome. */
+.cell3d .three-label__dot {
+  fill: var(--bg-panel);
+  stroke: var(--text-muted);
+}
 .cell-parts .segmented {
   display: flex;
+  width: 100%;
   margin-bottom: var(--space-3);
 }
 .cell-parts .segmented__item {
@@ -1262,7 +1286,7 @@
   font-size: var(--text-content);
 }
 
-/* "Trình tự ADN" (UI-48): the panel's full width, a mono font so the bases line up, themed. */
+/* "Trình tự DNA" (UI-48): the panel's full width, a mono font so the bases line up, themed. */
 .chem-form .dogma-seq {
   align-items: stretch;
 }

@@ -11,7 +11,16 @@ import type { Bio3DScene, SceneKit } from '../../view3d/kit';
 import { muted, structureColor } from '../../view3d/palette';
 import { highlight, membrane, shell } from '../../view3d/recipes';
 import type { CellKind, PartId } from '../parts';
-import { cellLayout, drawnParts, grown, type Body, type Piece } from './layout';
+import { nameAnchors, nameOrder, nameRoom, outlines } from './names';
+import {
+  cellLayout,
+  drawnParts,
+  foldPath,
+  grown,
+  type Body,
+  type Fold,
+  type Piece,
+} from './layout';
 
 export interface CellSceneOptions {
   kind: CellKind;
@@ -30,31 +39,32 @@ export const CONTAINERS: ReadonlySet<PartId> = new Set([
 ]);
 
 /**
- * One colour role per part: the 2D picture's token. Organelles keep it at full strength (telling
+ * One colour role per part: the 2D picture's token (`../draw.ts`; test), so that a part keeps its
+ * colour from 3D to 2D. Organelles keep it at full strength (telling
  * them apart is the lesson); walls, membranes and the cytoplasm are muted shells.
  */
 const TOKEN: Record<PartId, string> = {
-  outerMembrane: '--chart-5',
-  bacterialWall: '--chart-2',
-  plantWall: '--chart-2',
+  outerMembrane: '--chart-6',
+  bacterialWall: '--border-strong',
+  plantWall: '--subject-biology',
   membrane: '',
   prokCytoplasm: '--chart-6',
   cytoplasm: '--chart-6',
-  nucleoid: '--chart-4',
+  nucleoid: '--chart-1',
   plasmid: '--chart-5',
-  ribosome: '--chart-1',
+  ribosome: '--text',
   nucleus: '',
-  er: '--chart-6',
-  golgi: '--chart-7',
-  lysosome: '--chart-5',
-  peroxysome: '--chart-2',
+  er: '--chart-5',
+  golgi: '--chart-2',
+  lysosome: '--chart-7',
+  peroxysome: '--chart-6',
   vacuole: '--chart-6',
   mitochondrion: '--chart-4',
   chloroplast: '--chart-3',
-  cytoskeleton: '--chart-1',
-  centrosome: '--chart-7',
-  flagellum: '--chart-2',
-  pili: '--chart-2',
+  cytoskeleton: '--text-faint',
+  centrosome: '--chart-3',
+  flagellum: '--chart-4',
+  pili: '--text-muted',
 };
 
 function colorOf(kit: SceneKit, part: PartId): string {
@@ -104,7 +114,35 @@ function helixGeometry(kit: SceneKit, length: number, radius: number): THREE.Buf
   return kit.geometry(new THREE.TubeGeometry(curve, 160, 0.06, 8, false));
 }
 
+/** The folded sheet of the ER, at its own size (`foldPath`), flat-sided and with rounded edges. */
+function foldGeometry(kit: SceneKit, fold: Fold): THREE.BufferGeometry {
+  const path = foldPath(fold, kit.seg * 2);
+  const round = 14;
+  const pos: number[] = [];
+  const index: number[] = [];
+  path.forEach((s, i) => {
+    for (let j = 0; j < round; j++) {
+      const q = (j / round) * Math.PI * 2;
+      const off = s.size * fold.half * Math.cos(q);
+      pos.push(
+        s.at[0] + off * s.dir[1],
+        s.at[1] - off * s.dir[0],
+        s.size * fold.width * Math.sin(q),
+      );
+      if (i === 0) continue;
+      const [a, b] = [(i - 1) * round + j, (i - 1) * round + ((j + 1) % round)];
+      index.push(a, a + round, b, b, a + round, b + round);
+    }
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return kit.geometry(geo);
+}
+
 function unitGeometry(kit: SceneKit, piece: Piece): THREE.BufferGeometry {
+  if (piece.fold) return foldGeometry(kit, piece.fold);
   switch (piece.shape) {
     case 'sphere':
       return kit.sphere(1);
@@ -130,19 +168,20 @@ export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
   };
   const radius = Math.max(...l.body.half);
 
-  // Walls and membranes (outermost first), then the cytoplasm as a faint inner volume.
-  l.layers.forEach((layer, i) => {
+  // Walls and membranes (outermost first), then the cytoplasm as a faint inner volume. Plain
+  // see-through shells on every tier: refracting glass would blur the organelles, the lesson.
+  for (const layer of l.layers) {
     const { geo, rotZ } = outline(kit, l.body, layer.grow);
     const g =
       layer.part === 'membrane'
-        ? membrane(kit, geo, { radius, outermost: i === 0 })
-        : shell(kit, geo, colorOf(kit, layer.part), { radius, outermost: i === 0 });
+        ? membrane(kit, geo, { radius })
+        : shell(kit, geo, colorOf(kit, layer.part), { radius });
     g.rotation.z = rotZ;
     g.children.forEach((m) => {
       if (m instanceof THREE.Mesh && m.material instanceof THREE.MeshStandardMaterial)
         own(layer.part, m, [m.material]);
     });
-  });
+  }
   {
     const { geo, rotZ } = outline(kit, l.body, -0.06);
     const g = shell(kit, geo, colorOf(kit, l.fill), { radius, opacity: 0.08, rim: 0 });
@@ -160,11 +199,29 @@ export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
   const p = new THREE.Vector3();
   const s = new THREE.Vector3();
   for (const piece of l.pieces) {
-    const mat = kit.solid(pieceColor(kit, piece.part), {
-      sheen: 0.3,
-      ...(piece.part === 'vacuole' ? { fades: true } : {}),
-    });
-    if (piece.part === 'vacuole') mat.opacity = 0.45;
+    if (piece.part === 'vacuole') {
+      // A see-through bag of sap with a clear outline (its membrane), as the cell's own shells.
+      for (const it of piece.items) {
+        const geo = kit.geometry(
+          kit
+            .sphere(1)
+            .clone()
+            .scale(...it.scale),
+        );
+        const g = shell(kit, geo, pieceColor(kit, piece.part), {
+          radius: Math.max(...it.scale),
+          opacity: 0.28,
+          rim: 1,
+        });
+        g.position.set(...it.at);
+        g.children.forEach((m) => {
+          if (m instanceof THREE.Mesh && m.material instanceof THREE.MeshStandardMaterial)
+            own(piece.part, m, [m.material]);
+        });
+      }
+      continue;
+    }
+    const mat = kit.solid(pieceColor(kit, piece.part), { sheen: 0.3 });
     if (piece.shape === 'helix') {
       const it = piece.items[0];
       if (!it) continue;
@@ -182,17 +239,14 @@ export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
     own(piece.part, mesh, [mat]);
   }
 
-  // Names ("Hiện tên"): only parts this cell really has.
-  const named: PartId[] = [];
-  if (o.names)
-    for (const part of drawnParts(l)) {
-      const at = l.anchors[part];
-      const text = o.names[part];
-      if (at && text) {
-        kit.label(text, at);
-        named.push(part);
-      }
-    }
+  // Names ("Hiện tên"), only of parts this cell really has: beside the cell, each with a line to
+  // its part (drawn by the page, `callouts`).
+  const at = o.names ? nameAnchors(l) : {};
+  const callouts = nameOrder(l).flatMap((part) => {
+    const point = at[part];
+    return point && o.names?.[part] ? [{ id: part, point }] : [];
+  });
+  const around = outlines(l);
 
   let selected: PartId | null = null;
   const select = (id: string | null) => {
@@ -216,7 +270,18 @@ export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
       : { center: [0, 0, 0] as [number, number, number], radius: radius * 1.12 };
   return {
     kit,
-    bounds: ext,
+    bounds: {
+      ...ext,
+      points: around.flat(),
+      ...(o.names ? { labelInsets: nameRoom(o.names) } : {}),
+    },
+    ...(o.names
+      ? {
+          callouts: () => callouts,
+          calloutObstacles: () => ({ avoid: around }),
+          calloutCap: callouts.length,
+        }
+      : {}),
     pick: (ray) => {
       const hit = pickFirst(ray, pickables, {
         isContainer: (obj) => CONTAINERS.has(partOf.get(obj) ?? 'membrane'),
@@ -224,6 +289,11 @@ export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
       return hit ? (partOf.get(hit.object) ?? null) : null;
     },
     select,
-    state: () => ({ kind: o.kind, parts: drawnParts(l), named, selected }),
+    state: () => ({
+      kind: o.kind,
+      parts: drawnParts(l),
+      named: callouts.map((c) => c.id),
+      selected,
+    }),
   };
 }

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useTierConfig } from '@/perf/perfStore';
 import type { ScienceCardData } from '@/science-card/types';
 import { useCanvas } from '@/ui/canvas/useCanvas';
@@ -13,9 +14,9 @@ import { useShow3d } from '@/biology/view3d/support';
 import '../chem.css';
 
 const CARD: ScienceCardData = {
-  title: L('Orbital của nguyên tử hydro', 'Hydrogen atom orbitals'),
+  title: L('Orbital của nguyên tử hydrogen', 'Hydrogen atom orbitals'),
   model: L(
-    'Nghiệm giải tích của phương trình Schrödinger cho nguyên tử hydro: ψ = Rₙₗ(r)·Yₗₘ(θ, φ) (dạng orbital thực). Hình là lát cắt qua hạt nhân.',
+    'Nghiệm giải tích của phương trình Schrödinger cho nguyên tử hydrogen: ψ = Rₙₗ(r)·Yₗₘ(θ, φ) (dạng orbital thực). Hình là lát cắt qua hạt nhân.',
     'Analytic solution of the Schrödinger equation for hydrogen: ψ = Rₙₗ(r)·Yₗₘ(θ, φ) (real orbitals). The picture is a slice through the nucleus.',
   ),
   equations: [
@@ -28,11 +29,11 @@ const CARD: ScienceCardData = {
   ],
   assumptions: [
     L(
-      'Chỉ chính xác cho hydro (1 electron), bỏ qua hiệu chỉnh tương đối tính và khối lượng hạt nhân hữu hạn trong hình dạng.',
+      'Chỉ chính xác cho hydrogen (1 electron), bỏ qua hiệu chỉnh tương đối tính và khối lượng hạt nhân hữu hạn trong hình dạng.',
       'Exact only for hydrogen (one electron); relativistic and finite-nuclear-mass corrections are neglected in the shape.',
     ),
     L(
-      'Với nguyên tử nhiều electron, hình dạng orbital chỉ mang tính định tính (giống hydro), kích thước không đúng.',
+      'Với nguyên tử nhiều electron, hình dạng orbital chỉ mang tính định tính (giống hydrogen), kích thước không đúng.',
       'For many-electron atoms, orbital shapes are only qualitative (hydrogen-like); sizes are not correct.',
     ),
     L(
@@ -47,6 +48,14 @@ const CARD: ScienceCardData = {
   ),
   userIntervened: false,
   sources: [CSRC.griffiths, CSRC.atkins],
+};
+
+const CARD_3D: ScienceCardData = {
+  ...CARD,
+  model: L(
+    'Nghiệm giải tích của phương trình Schrödinger cho nguyên tử hydrogen: ψ = Rₙₗ(r)·Yₗₘ(θ, φ) (dạng orbital thực). Hình là đám mây điểm lấy mẫu theo |ψ|².',
+    'Analytic solution of the Schrödinger equation for hydrogen: ψ = Rₙₗ(r)·Yₗₘ(θ, φ) (real orbitals). The picture is a cloud of points sampled from |ψ|².',
+  ),
 };
 
 type RGB = [number, number, number];
@@ -75,13 +84,13 @@ const Orbital3DView = lazy(() =>
 
 /** The orbital as a 3D probability cloud (on request) or the 2D slice. */
 export function OrbitalStage() {
-  usePublishCard(CARD);
   const Lz = useLocalized();
   const { show3d } = useShow3d('orbitals');
+  usePublishCard(show3d ? CARD_3D : CARD);
   const { n, orbital: orbitalId } = useOrbitalStore();
   if (!show3d) return <OrbitalSlice />;
   return (
-    <Suspense fallback={<div className="chem-view chem-view--flush" />}>
+    <Suspense fallback={<StageSkeleton />}>
       <Orbital3DView
         top={
           <span className="chem-chip">

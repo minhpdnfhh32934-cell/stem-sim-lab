@@ -99,7 +99,7 @@ export function selectionFacts(
     const p = sel.pair + 1;
     out.push(
       L(
-        `Theo mô hình: cặp NST số ${p} gồm 2 NST kép tương đồng (1 từ mẹ, 1 từ bố) = 4 crômatit.`,
+        `Theo mô hình: cặp NST số ${p} gồm 2 NST kép tương đồng (1 từ mẹ, 1 từ bố) = 4 chromatid.`,
         `From the model: pair ${p} is two homologous double chromosomes (one from the mother, one from the father) = 4 chromatids.`,
       ),
     );
@@ -127,7 +127,7 @@ export function selectionFacts(
     if (!x) return out;
     out.push(
       L(
-        `Theo mô hình: cặp NST số ${x.pair + 1}, tại vị trí ${fmt(x.point)} dọc chiều dài NST; hai crômatit không chị em phía trong đã đổi đoạn cho nhau.`,
+        `Theo mô hình: cặp NST số ${x.pair + 1}, tại vị trí ${fmt(x.point)} dọc chiều dài NST; hai chromatid không chị em phía trong đã đổi đoạn cho nhau.`,
         `From the model: pair ${x.pair + 1}, at ${fmt(x.point)} along the chromosome; the two inner non-sister chromatids have exchanged pieces.`,
       ),
     );
@@ -149,7 +149,7 @@ export function selectionFacts(
     : L(`một chiếc của cặp NST số ${p}`, `one chromosome of pair ${p}`);
   out.push(
     L(
-      `Theo mô hình: ${which.vi}, nguồn gốc ${from.vi}; lúc này có ${count} crômatit (${count} phân tử ADN).`,
+      `Theo mô hình: ${which.vi}, nguồn gốc ${from.vi}; lúc này có ${count} chromatid (${count} phân tử DNA).`,
       `From the model: ${which.en}, from ${from.en}; it has ${count} chromatid(s) (${count} DNA molecule(s)) now.`,
     ),
   );
@@ -158,7 +158,7 @@ export function selectionFacts(
     const text = piecesText(pieces, fmt);
     out.push(
       L(
-        `Các đoạn ADN của crômatit này: ${text.vi}${first.crossed && info.recombinant ? ' (đã trao đổi chéo)' : ''}.`,
+        `Các đoạn DNA của chromatid này: ${text.vi}${first.crossed && info.recombinant ? ' (đã trao đổi chéo)' : ''}.`,
         `DNA pieces of this chromatid: ${text.en}${first.crossed && info.recombinant ? ' (crossed over)' : ''}.`,
       ),
     );

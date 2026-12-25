@@ -49,6 +49,11 @@ const KIND_NAME: Record<string, LocalizedText> = {
   carboxylicAcid: L('Carboxylic acid', 'Carboxylic acid'),
   ester: L('Ester', 'Ester'),
 };
+const FAT_PARTS = [
+  L('Gốc no', 'Saturated'),
+  L('Gốc không no chứa 1 liên kết đôi', 'One double bond'),
+  L('Gốc không no chứa nhiều liên kết đôi', 'Several double bonds'),
+] as const;
 const BARS = ['--chart-1', '--chart-2', '--chart-4'] as const;
 
 function useFmt() {
@@ -69,14 +74,12 @@ function NamesView() {
   const e = ester(acyl, alkyl);
   const isomers = esterIsomers(n);
   return (
-    <div className="ester-view">
-      <div className="ester-main">
-        <SmilesPicture
-          smiles={e.smiles}
-          caption={`${formatFormula(e.condensed)}: ${e.iupac}${e.common ? ` (${e.common})` : ''}`}
-          className="ester-main__picture"
-        />
-      </div>
+    <div className="ester-view isomer-view">
+      <SmilesPicture
+        smiles={e.smiles}
+        caption={`${formatFormula(e.condensed)}: ${e.iupac}${e.common ? ` (${e.common})` : ''}`}
+        className="isomer-view__main"
+      />
       <section aria-label={Lz(L('Các đồng phân ester', 'Ester isomers'))}>
         <h3 className="ester-view__head">
           {Lz(
@@ -86,13 +89,12 @@ function NamesView() {
             ),
           )}
         </h3>
-        <div className="ester-isomers" role="list">
+        <div className="isomer-view__list" role="list">
           {isomers.map((x) => (
             <div role="listitem" key={x.condensed}>
               <SmilesPicture
                 smiles={x.smiles}
                 caption={`${x.iupac}${x.common ? ` (${x.common})` : ''}`}
-                className="ester-isomer"
               />
             </div>
           ))}
@@ -143,10 +145,11 @@ function FatsView() {
   const ref = useCanvas(
     ({ ctx, width, height, css }) => {
       // Hình 1.2: one stacked bar per fat.
-      const left = 170;
+      const left = 148;
       const top = 16;
       const rowH = Math.min(30, (height - top - 30) / FAT_COMPOSITION.length);
-      const w = width - left - 16;
+      // The margin on the right holds a percentage too long for its own segment.
+      const w = width - left - 36;
       ctx.font = '12px system-ui, sans-serif';
       FAT_COMPOSITION.forEach((f, i) => {
         const y = top + i * rowH;
@@ -158,10 +161,17 @@ function FatsView() {
           const bw = (v / 100) * w;
           ctx.fillStyle = css(BARS[k] ?? '--chart-1');
           ctx.fillRect(x, y + 3, bw, rowH - 6);
-          if (v >= 6) {
+          // "11 %", else "11", inside the segment; the last one's stands beside the bar.
+          const num = formatNumber(locale, v);
+          const inside = [`${num} %`, num].find((s) => ctx.measureText(s).width + 4 <= bw);
+          if (inside) {
             ctx.fillStyle = css('--bg-panel');
             ctx.textAlign = 'center';
-            ctx.fillText(`${formatNumber(locale, v)} %`, x + bw / 2, y + rowH / 2 + 4);
+            ctx.fillText(inside, x + bw / 2, y + rowH / 2 + 4);
+          } else if (k === 2) {
+            ctx.fillStyle = css('--text');
+            ctx.textAlign = 'left';
+            ctx.fillText(`${num} %`, x + bw + 4, y + rowH / 2 + 4);
           }
           x += bw;
         });
@@ -185,11 +195,7 @@ function FatsView() {
           )}
         />
         <ul className="ester-legend">
-          {[
-            L('Gốc no', 'Saturated'),
-            L('Gốc không no chứa 1 liên kết đôi', 'One double bond'),
-            L('Gốc không no chứa nhiều liên kết đôi', 'Several double bonds'),
-          ].map((t2, k) => (
+          {FAT_PARTS.map((t2, k) => (
             <li key={t2.en}>
               <span
                 className="ester-legend__swatch"
@@ -203,7 +209,7 @@ function FatsView() {
       <SmilesPicture
         smiles={triglycerideSmiles(ids)}
         caption={`${formatFormula(t.formula)} · M = ${formatNumber(locale, t.M, { maximumFractionDigits: 2 })} g/mol`}
-        className="ester-main__picture"
+        className="isomer-view__main"
       />
     </div>
   );
@@ -229,12 +235,22 @@ export function EsterStage() {
   );
 }
 
+/** Choices under their visible name. */
+function NamedChoice(props: Parameters<typeof ChoiceGroup<string>>[0]) {
+  return (
+    <div className="ester-panel__named">
+      <h4 className="ester-panel__head">{props.label}</h4>
+      <ChoiceGroup {...props} />
+    </div>
+  );
+}
+
 function GroupPickers() {
   const Lz = useLocalized();
   const { acyl, alkyl } = useEsterStore();
   return (
     <>
-      <ChoiceGroup
+      <NamedChoice
         label={Lz(L('Gốc carboxylic acid (R)', 'Acid group (R)'))}
         items={ACYLS.map((a) => a.id)}
         value={acyl}
@@ -243,7 +259,7 @@ function GroupPickers() {
           setEster({ acyl: id });
         }}
       />
-      <ChoiceGroup
+      <NamedChoice
         label={Lz(L('Gốc alcohol (R′)', 'Alcohol group (R′)'))}
         items={ALKYLS.map((a) => a.id)}
         value={alkyl}
@@ -357,9 +373,9 @@ function FatsPanel() {
   const t = triglyceride(ids);
   const sap = saponify(ids, fatG);
   const picker = (key: 'fa1' | 'fa2' | 'fa3', value: string, k: number) => (
-    <ChoiceGroup
+    <NamedChoice
       key={key}
-      label={Lz(L(`Acid béo thứ ${k}`, `Fatty acid ${k}`))}
+      label={Lz(L(`Gốc acid béo ${k}`, `Fatty acid group ${k}`))}
       items={FATTY_ACIDS.map((a) => a.id)}
       value={value}
       name={(id) => FATTY_ACIDS.find((a) => a.id === id)?.name ?? id}
@@ -431,8 +447,84 @@ export function EsterPanel() {
   );
 }
 
+/** The masses of the yield problem: what is weighed, and the ester it can give at most. */
+function YieldTable() {
+  const Lz = useLocalized();
+  const { n } = useFmt();
+  const { acyl, alkyl, acidG, alcoholG, esterG } = useEsterStore();
+  const e = ester(acyl, alkyl);
+  const y = esterificationYield(e, acidG, alcoholG, esterG);
+  const rows: { name: string; m: number; moles: number }[] = [
+    { name: e.acyl.acid, m: acidG, moles: y.nAcid },
+    { name: e.alkyl.alcohol, m: alcoholG, moles: y.nAlcohol },
+    {
+      name: Lz(L('Ester theo lí thuyết', 'Ester in theory')),
+      m: y.theoretical,
+      moles: y.theoretical / e.M,
+    },
+    { name: Lz(L('Ester thu được', 'Ester obtained')), m: esterG, moles: esterG / e.M },
+  ];
+  return (
+    <table className="ester-table">
+      <caption>{Lz(L('Khối lượng và số mol khi ester hóa', 'Masses and moles'))}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{Lz(L('Chất', 'Compound'))}</th>
+          <th scope="col">m (g)</th>
+          <th scope="col">n (mol)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.name}>
+            <th scope="row">{r.name}</th>
+            <td>{n(r.m)}</td>
+            <td>{n(r.moles, 4)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function FatTable() {
+  const Lz = useLocalized();
+  const { n } = useFmt();
+  return (
+    <table className="ester-table">
+      <caption>
+        {Lz(L('Hình 1.2: gốc acid béo trong một số chất béo (%)', 'Figure 1.2: acid groups (%)'))}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">{Lz(L('Chất béo', 'Fat'))}</th>
+          {FAT_PARTS.map((p) => (
+            <th scope="col" key={p.en}>
+              {Lz(p)}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {FAT_COMPOSITION.map((f) => (
+          <tr key={f.name.en}>
+            <th scope="row">{Lz(f.name)}</th>
+            <td>{n(f.saturated)}</td>
+            <td>{n(f.one_double)}</td>
+            <td>{n(f.several_double)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** The open tab's table. */
 export function EsterBottom() {
   const Lz = useLocalized();
+  const tab = useEsterStore((s) => s.tab);
+  if (tab === 'reactions') return <YieldTable />;
+  if (tab === 'fats') return <FatTable />;
   return (
     <table className="ester-table">
       <caption>{Lz(L('Nhiệt độ sôi (tr. 7, M = 60)', 'Boiling points (p. 7, M = 60)'))}</caption>

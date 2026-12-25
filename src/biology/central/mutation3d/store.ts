@@ -1,7 +1,7 @@
 /**
  * Transient state of the 3D view of "Đột biến điểm" (not saved, not tracked by undo): the picked
  * part, the camera mode and the name labels. Saved inputs (the DNA, the mutation, 3D on/off) live
- * in the dogma store, shared with "ADN → mARN → Protein".
+ * in the dogma store, shared with "DNA → mRNA → Protein".
  */
 import type { Mutation } from '../dogma';
 import { createLesson3DStore } from '../../view3d/lessonStore';

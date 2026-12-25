@@ -24,13 +24,25 @@ export const STAGE_NAME: Record<StageId, LocalizedText> = {
   telophase2: L('Kì cuối II', 'Telophase II'),
 };
 
+/**
+ * The 2D lesson has no step of its own for the cytoplasm: the model lists telophase as the
+ * daughter cells it ends in, so its picture and counts are those after the cell has divided (the
+ * 3D views show both steps, with one cell of two nuclei in telophase). The name says so.
+ */
+export const STAGE_NAME_2D: Record<StageId, LocalizedText> = {
+  ...STAGE_NAME,
+  telophase: L('Kì cuối và phân chia tế bào chất', 'Telophase and cytokinesis'),
+  telophase1: L('Kì cuối I và phân chia tế bào chất', 'Telophase I and cytokinesis'),
+  telophase2: L('Kì cuối II và phân chia tế bào chất', 'Telophase II and cytokinesis'),
+};
+
 export const STAGE_NOTE: Record<StageId, LocalizedText> = {
   g1: L(
-    'NST ở dạng sợi mảnh (dãn xoắn), mỗi NST là một phân tử ADN.',
+    'NST ở dạng sợi mảnh (dãn xoắn), mỗi NST là một phân tử DNA.',
     'Chromosomes are decondensed; each is one DNA molecule.',
   ),
   g2: L(
-    'Pha S đã nhân đôi ADN: mỗi NST gồm 2 crômatit chị em dính ở tâm động.',
+    'Pha S đã nhân đôi DNA: mỗi NST gồm 2 chromatid chị em dính ở tâm động.',
     'DNA replicated in S: each chromosome has two sister chromatids.',
   ),
   prophase: L(
@@ -42,7 +54,7 @@ export const STAGE_NOTE: Record<StageId, LocalizedText> = {
     'Fully condensed double chromosomes line up in one row at the equator.',
   ),
   anaphase: L(
-    'Hai crômatit chị em tách nhau ở tâm động, đi về hai cực.',
+    'Hai chromatid chị em tách nhau ở tâm động, đi về hai cực.',
     'Sister chromatids separate at the centromere and move to the poles.',
   ),
   telophase: L(
@@ -50,7 +62,7 @@ export const STAGE_NOTE: Record<StageId, LocalizedText> = {
     'Two daughter cells, each with the same 2n set as the parent.',
   ),
   prophase1: L(
-    'NST kép tương đồng tiếp hợp; có thể trao đổi chéo giữa 2 crômatit không chị em.',
+    'NST kép tương đồng tiếp hợp; có thể trao đổi chéo giữa 2 chromatid không chị em.',
     'Homologous double chromosomes pair; crossing over between non-sister chromatids.',
   ),
   metaphase1: L(
@@ -66,7 +78,7 @@ export const STAGE_NOTE: Record<StageId, LocalizedText> = {
     'Two cells, each with n double chromosomes.',
   ),
   prophase2: L(
-    'NST kép co xoắn lại (không nhân đôi ADN trước giảm phân II).',
+    'NST kép co xoắn lại (không nhân đôi DNA trước giảm phân II).',
     'Double chromosomes condense again (no DNA replication before meiosis II).',
   ),
   metaphase2: L(
@@ -74,7 +86,7 @@ export const STAGE_NOTE: Record<StageId, LocalizedText> = {
     'Double chromosomes line up in one row in each cell.',
   ),
   anaphase2: L(
-    'Crômatit chị em tách nhau, đi về hai cực.',
+    'Chromatid chị em tách nhau, đi về hai cực.',
     'Sister chromatids separate to the poles.',
   ),
   telophase2: L(
@@ -134,11 +146,11 @@ export function cardFor(kind: Division): ScienceCardData {
     model:
       kind === 'mitosis'
         ? L(
-            'Mô hình đếm NST: mỗi kì được suy ra từ kì trước theo quy tắc (nhân đôi ở pha S, tách crômatit chị em ở kì sau). Số liệu trong bảng được đếm từ mô hình.',
+            'Mô hình đếm NST: mỗi kì được suy ra từ kì trước theo quy tắc (nhân đôi ở pha S, tách chromatid chị em ở kì sau). Số liệu trong bảng được đếm từ mô hình.',
             'Chromosome bookkeeping: every stage is derived from the previous one (replication in S, sister chromatids separate in anaphase). The table counts the model.',
           )
         : L(
-            'Mô hình đếm NST: mỗi kì được suy ra từ kì trước theo quy tắc (nhân đôi ở pha S, tiếp hợp và trao đổi chéo ở kì đầu I, phân li cặp tương đồng ở kì sau I, tách crômatit chị em ở kì sau II). Số liệu trong bảng được đếm từ mô hình.',
+            'Mô hình đếm NST: mỗi kì được suy ra từ kì trước theo quy tắc (nhân đôi ở pha S, tiếp hợp và trao đổi chéo ở kì đầu I, phân li cặp tương đồng ở kì sau I, tách chromatid chị em ở kì sau II). Số liệu trong bảng được đếm từ mô hình.',
             'Chromosome bookkeeping: every stage is derived from the previous one (replication in S, synapsis and crossing over in prophase I, homologues separate in anaphase I, sister chromatids separate in anaphase II). The table counts the model.',
           ),
     equations:
@@ -178,7 +190,7 @@ export function cardFor(kind: Division): ScienceCardData {
     ],
     confidence: 'exact',
     confidenceNote: L(
-      'Test tự động: số NST, crômatit, tâm động ở mọi kì khớp bảng SGK với 2n = 4, 8, 46.',
+      'Test tự động: số NST, chromatid, tâm động ở mọi kì khớp bảng SGK với 2n = 4, 8, 46.',
       'Automated test: chromosome, chromatid and centromere counts match the textbook table for 2n = 4, 8, 46.',
     ),
     userIntervened: false,

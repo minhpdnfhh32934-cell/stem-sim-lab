@@ -12,7 +12,8 @@ import {
   sci,
   wavelengthOf,
 } from './model';
-import { setEm, useEmStore } from './store';
+import { emClock } from './clock';
+import { RUN_PERIODS, setEm, useEmStore } from './store';
 
 const ids = (lambda: number) => bandsOf(lambda).map((b) => b.id);
 
@@ -104,5 +105,27 @@ describe('electromagnetic waves (VL11 Bài 11)', () => {
         (typeof e.tex === 'string' ? e.tex : e.tex.vi).includes('3\\cdot 10^{8}'),
       ),
     ).toBe(true);
+  });
+
+  it('travels until paused, one period in 2 s, and stops where it is paused', () => {
+    setEm({ t: 0 });
+    emClock.open();
+    expect(emClock.get()).toMatchObject({ kind: 'time', playing: true, at: 0, to: RUN_PERIODS });
+    emClock.advance(1);
+    expect(useEmStore.getState().t).toBeCloseTo(0.5, 9);
+    expect(emClock.get()?.text).toEqual({ vi: 't = 0,50T', en: 't = 0.50T' });
+    // Past the end it goes on from the start: the same picture, a whole number of periods away.
+    for (let i = 0; i < 8; i++) emClock.advance(1);
+    expect(emClock.get()?.playing).toBe(true);
+    expect(useEmStore.getState().t).toBeCloseTo(0.5, 9);
+    emClock.play(false);
+    expect(emClock.advance(1)).toBe(false);
+    emClock.step();
+    expect(useEmStore.getState().t).toBeCloseTo(0.625, 9);
+    // A damaged file never leaves the bar's range.
+    for (const t of [-1, RUN_PERIODS + 1, NaN, '1']) setEm({ t });
+    expect(useEmStore.getState().t).toBeCloseTo(0.625, 9);
+    emClock.reset();
+    expect(useEmStore.getState().t).toBe(0);
   });
 });

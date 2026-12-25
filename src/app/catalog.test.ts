@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOG, normalizeForSearch, subSims } from './catalog';
+import { lessonSims } from '@/physics/registry';
 import { LOCALES, translate } from './i18n';
 
 describe('topic catalog', () => {
@@ -30,6 +31,16 @@ describe('topic catalog', () => {
       'bagSlide',
     ]);
     expect(subSims('newtonThirdLaw').map(({ id }) => id)).toEqual(['springLauncher']);
+    expect(subSims('uniformMotion').map(({ id }) => id)).toEqual(['goAndReturn']);
+    expect(subSims('uniformAcceleration').map(({ id }) => id)).toEqual(['catchUp']);
+    expect(ids).not.toContain('goAndReturn');
+    expect(ids).not.toContain('catchUp');
+    expect(ids).not.toContain('rampWinch');
+    expect(subSims('workPower').map(({ id }) => id)).toEqual(['rampWinch']);
+    // springLauncher also stands in this row, but its home is Newton's third law: listed once.
+    expect(lessonSims('collisions').map(({ id }) => id)).toContain('springLauncher');
+    expect(subSims('collisions').map(({ id }) => id)).toEqual(['airTrack']);
+    expect(ids).not.toContain('airTrack');
   });
 });
 
@@ -38,5 +49,12 @@ describe('normalizeForSearch()', () => {
     expect(normalizeForSearch('Dao động')).toBe('dao dong');
     expect(normalizeForSearch('ĐỘNG HỌC')).toBe('dong hoc');
     expect(normalizeForSearch('  Rơi tự do ')).toBe('roi tu do');
+  });
+
+  it('finds a lesson by the older Vietnamese names of DNA and RNA', () => {
+    const title = normalizeForSearch('DNA → mRNA → Protein');
+    for (const q of ['ADN', 'adn', 'mARN', 'ARN → Protein', 'DNA', 'ADN → mARN → Protein'])
+      expect(title, q).toContain(normalizeForSearch(q));
+    expect(normalizeForSearch('Arnold')).toBe('arnold');
   });
 });

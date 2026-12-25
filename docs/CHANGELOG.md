@@ -2,6 +2,51 @@
 
 Mọi thay đổi đáng chú ý của SimLab (tên cũ: STEM Sim Lab), bản mới nhất ở trên. Định dạng theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), số phiên bản dạng `x.y.z`. Tệp này được tạo từ `release-notes/versions.json` bằng `npm run release-notes`. Đừng sửa tay. Lịch sử đầy đủ kèm bằng chứng: [VERSION\_HISTORY.md](VERSION_HISTORY.md).
 
+## [Unreleased] - 0.13.0 (Đang xét duyệt)
+
+_Bản máy tính, chuẩn bị theo yêu cầu của người dùng ngày 24/12/2026 ("Hoàn thiện toàn bộ và đóng góp bản chính thức"). Chưa gộp vào main và chưa có GitHub Release khi viết dòng này. Phần lõi đổi (src-tauri/src: cửa sổ thu nhỏ thì ngủ, dừng Qwen khi mở SimLab 3D, máy chủ phòng của SimLab 3D; tao 0.37.2), nên phần web và phần lõi cùng lên 0.13.0. Bản Android không thuộc bản này (người dùng 24/12/2026: hoàn thiện bản máy tính trước). Các bài Hóa học và Sinh học tự chuyển động (chặng 4–6 của #495) và phần còn lại của #477 chưa có trong bản này._
+
+_Ghi chú này là bản nháp, chưa được duyệt để công bố._
+
+Bản 0.13.0 cho máy tính: 21 mô phỏng Vật lí mới lấy từ đời thật, thêm các bài tự chuyển động trên thanh thời gian, điều khiển bằng tay trước camera, SimLab 3D tập trung vào khu Vật lí làm lại, ứng dụng nhẹ hơn, và hàng trăm chỗ sai hoặc khó đọc trong các bài đã được sửa.
+
+### Added
+
+- Vật lí 10 có thêm 21 mô phỏng, xếp thành hàng ngay trên hình của bài: robot đi rồi quay lại, robot xuất phát sau, hai lực kế, xe đẩy sau khi buông tay, tời kéo xe chở hàng, thùng hàng trên xe ben, đẩy túi đậu vào vạch, bệ phóng xe đồ chơi, đo g bằng cổng quang, thước rơi đo phản xạ, vật rơi qua vạch, hai vật rơi, drone thả hàng, bi lăn khỏi mép bàn, ném tạ, ném bóng rổ có và không có sức cản, bóng nổi lên trong nước, diều, kéo hàng lên dốc bằng tời và hai xe trên đệm khí.
+- Nhiều bài tự chuyển động trên cùng một thanh thời gian có nút chạy, dừng, tua và chọn tốc độ: phóng xạ, phản ứng hạt nhân, cảm ứng điện từ, lực từ, sóng điện từ, chuỗi Fourier, khí lí tưởng, nhiệt và sự chuyển thể, vi sinh vật. Phần lớn các bài này tự chạy khi mở ra; nếu bạn chọn giảm chuyển động thì bài mở ra đứng yên.
+- Điều khiển bằng tay trước camera (Windows): nắm tay lại để cầm và kéo vật trong các bài Vật lí có vật kéo được, dùng được cả hai tay; SimLab 3D cũng đi lại được bằng cử chỉ. Camera chỉ bật khi bạn bấm nút; hình ảnh được đọc ngay trên máy, không gửi đi và không lưu lại.
+- Khi mô phỏng chạy xong, SimLab hiện kết quả trong một dòng, kèm nút "Vì sao?" để xem lời giải thích.
+- Bài tập tự làm trong phần Thử thách của 29 bài Vật lí: gõ đáp số, SimLab tự chấm bằng chính phép tính của bài, không cần AI.
+
+### Improved
+
+- Hình 3D của các bài chuyển động đặt trong nơi chốn thật (sân cỏ, sân bóng rổ, xưởng) bằng ảnh chụp 360°, với vật dụng giống thật và bóng đổ mềm.
+- SimLab 3D: khu Vật lí chia thành mười phòng theo mảng kiến thức, mỗi thí nghiệm một bàn để bạn tự lắp dụng cụ; phòng Động học có hình ảnh mới và biển tên kệ đọc được từ cửa.
+- Khi một phần của bài gặp lỗi, chỉ phần đó báo lỗi và có nút "Thử lại"; phần còn lại của SimLab vẫn dùng bình thường.
+
+### Fixed
+
+- Đã kiểm lại cả 163 chủ đề của ba môn và sửa hàng trăm chỗ: nhãn đè nhau hoặc bị cắt, hình tràn khung, đồ thị thiếu đơn vị, câu chữ và số liệu hiển thị chưa đúng, nút bấm không phản hồi.
+- Dừng, tua lại rồi chạy tiếp một bài Vật lí không còn làm hình và số lệch nhau.
+
+### Security
+
+- Tăng cường quyền riêng tư: giọng đọc "Tự động" ưu tiên giọng đọc ngay trên máy; camera chụp đề tự tắt khi cửa sổ bị ẩn hoặc thu nhỏ; khi chưa có AI nào sẵn sàng trả lời thì câu hỏi không được gửi đi tra cứu. Cập nhật một thư viện có cảnh báo bảo mật.
+
+### Performance
+
+- Nhẹ hơn: phần lớn bài 3D mở ra đứng hình ngắn hơn nhiều, SimLab ngừng vẽ khi cửa sổ thu nhỏ, Cài đặt và khung trò chuyện chỉ tải khi bạn mở, hình vẽ không quá 60 khung mỗi giây.
+- Gemma tự rời bộ nhớ card đồ họa sau 5 phút không dùng (đổi được trong Cài đặt).
+
+### Changed
+
+- SimLab 3D hiện chỉ mở khu Vật lí. Phòng Hóa học và Sinh học tạm đóng; những gì bạn đã làm ở đó vẫn được giữ trong tệp lưu.
+
+### Known Issues
+
+- Phần lớn bài Hóa học và Sinh học chưa chuyển sang thanh thời gian chung; các bài đó vẫn chạy như trước.
+- Nội dung khoa học ghi "Đang chờ giáo viên duyệt" vẫn đang chờ giáo viên xem lại.
+
 ## [Unreleased] - 0.12.5 (Đang xét duyệt)
 
 _Bản Android: APK arm64 0.12.5 (versionCode 12005) dựng từ nhánh release/0.12.5, ký bằng khóa của người dùng, để tải lên APKPure theo yêu cầu của người dùng ngày 10/12/2026 ("cố gắng đóng gói nhanh nhất có thể rồi up lên apkpure"); sau khi tải lên, APKPure duyệt bằng tay. Chưa có GitHub Release hay bản Microsoft Store cho 0.12.5 khi viết dòng này. Phần lõi đổi (tauri-plugin-fs chỉ cho Android, serde 1.0.230), nên phần web và phần lõi cùng lên 0.12.5. Đợt 2 của #402 (SimLab 3D trên điện thoại, thao tác chạm) không có trong bản này._
@@ -926,6 +971,7 @@ Bản đầu tiên của STEM Sim Lab (tên cũ của SimLab): mô phỏng Vật
 
 - Bản này không có bộ cài phát hành công khai; chỉ có bản dựng thử trên GitHub Actions.
 
+[Unreleased]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/474
 [Unreleased]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/401
 [0.12.4]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.4
 [0.12.3]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.3

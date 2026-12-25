@@ -29,4 +29,15 @@ describe('2D camera fit insets', () => {
     expect(landing.sy).toBeLessThanOrEqual(height - insetBottom - 48);
     expect(landing.sy).toBeGreaterThanOrEqual(48);
   });
+
+  it('keeps the picture out from under the tool column and the title', () => {
+    const camera = new Camera();
+    camera.resize(800, 460);
+    camera.fit({ xMin: 0, xMax: 100, yMin: 0, yMax: 10 }, 48, 0, 0, 20, 24);
+    expect(camera.toScreen(0, 0).sx).toBeCloseTo(68);
+    expect(camera.toScreen(100, 0).sx).toBeCloseTo(752);
+    camera.fit({ xMin: 0, xMax: 10, yMin: 0, yMax: 100 }, 48, 0, 0, 20, 24);
+    expect(camera.toScreen(0, 100).sy).toBeCloseTo(72);
+    expect(camera.toScreen(0, 0).sy).toBeCloseTo(412);
+  });
 });

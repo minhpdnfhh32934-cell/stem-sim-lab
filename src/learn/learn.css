@@ -20,6 +20,15 @@
   border-radius: var(--radius-md);
   background: var(--bg-panel);
 }
+/* The whole row: question, choices and button are all in view in the bottom panel. */
+.learn-card--predict {
+  grid-column: 1 / -1;
+}
+.learn-answer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
 .learn-card--done {
   border-color: color-mix(in srgb, var(--conf-exact) 55%, var(--border));
   animation: learn-pop var(--dur-med) var(--ease-out);
@@ -186,4 +195,60 @@
 }
 .solution__hidden p {
   margin: 0;
+}
+
+/* "Bài tập" (#477): one problem at a time, across the whole tab. */
+.practice {
+  grid-column: 1 / -1;
+}
+.practice .learn-card__head {
+  flex-wrap: wrap;
+}
+.practice__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.practice .learn-card__badge {
+  margin-left: 0;
+}
+.practice__nav .icon-btn {
+  width: var(--target);
+  height: var(--target);
+}
+.practice__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+}
+.practice__answer,
+.practice__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+.practice__input {
+  width: 9rem;
+  min-height: var(--target);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-panel-2);
+  color: var(--text);
+  font-size: var(--text-content);
+}
+.practice__input[aria-invalid='true'] {
+  border-color: var(--pending);
+}
+.practice__verdict {
+  color: var(--pending);
+  font-weight: 600;
+}
+.practice__verdict.is-right {
+  color: var(--conf-exact);
 }

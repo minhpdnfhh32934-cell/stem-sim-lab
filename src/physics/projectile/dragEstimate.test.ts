@@ -102,7 +102,7 @@ describe('horizontal throw drag estimates from fluidFall', () => {
         expect(cardText).toContain('diện tích chính diện giữ không đổi');
         expect(cardText).toContain('C_d = 1,05 là giá trị giả định');
       } else {
-        expect(estimate.error, scene.id).toBeCloseTo(0.0027229741, 6);
+        expect(estimate.error, scene.id).toBeCloseTo(0.0027238109, 6);
       }
       expect(estimate.dragRange, scene.id).toBeLessThan(estimate.idealRange);
       expect(estimate.error, scene.id).toBeCloseTo(

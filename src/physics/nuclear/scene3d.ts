@@ -4,15 +4,18 @@
  * - `buildNucleusScene`: the nucleons of `nucleus3d` (protons --chart-4, neutrons --chart-1) and,
  *   for scale, the see-through ball of the largest nucleus of Bảng 21.1.
  * - `buildDecayScene`: the SAMPLE nuclei on a lattice; the ones left --chart-4, the decayed ones
- *   small and grey. `setTime` (law: nuclei left at t) or `tick` (random: one step of the run every
- *   STEP_S seconds) recount them without allocating.
+ *   small and grey. `setTime` recounts them at the lesson's t without allocating.
  */
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import type { Vec3 } from '../view3d/arrow';
-import { SAMPLE, STEPS, decayOrder, type Nucleus3D } from './nuclear3d';
+import { SAMPLE, decayOrder, type Nucleus3D } from './nuclear3d';
 
 const FM = 1e-15;
+
+/** Lines of names above a subject: from one to the next in heights of a chip, and in px. */
+const LINE = 1.12;
+const LINE_PX = 27;
 
 export interface NucleusScene extends Bio3DScene {
   state(): { protons: number; neutrons: number; R: number };
@@ -53,35 +56,39 @@ export function buildNucleusScene(
   );
   ref.scale.setScalar(Rref);
   ref.name = 'nuc-reference';
-  kit.label(o.reference.text, [0, -Rref - 0.8, 0], 'muted');
-  o.texts.forEach((t, k) =>
-    kit.label(t, [0, Rref + 1.6 - k * 0.9, 0], k === 0 ? 'strong' : 'plain'),
-  );
-  const top = Rref + 2.2;
+  // Seen a little from above, the ball's lower edge shows further down than its lowest point.
+  kit.label(o.reference.text, [0, -1.35 * Rref, 0], 'muted').center.set(0.5, 0);
+  // The lines stand on one another in their own heights, the last one just clear of the ball.
+  const n0 = o.texts.length;
+  o.texts.forEach((t, k) => {
+    const tag = kit.label(t, [0, 1.06 * Rref, 0], k === 0 ? 'strong' : 'plain');
+    tag.center.set(0.5, LINE * (n0 - k));
+  });
   return {
     kit,
-    bounds: { center: [0, 0.6, 0], radius: top },
+    bounds: {
+      center: [0, 0, 0],
+      radius: 1.06 * Rref,
+      labelInsets: { top: LINE_PX * n0, bottom: LINE_PX },
+    },
     state: () => ({ ...counts, R: n.R }),
   };
 }
 
-/** Seconds per step of the random run (its 50 steps over 5 half-lives take 10 s), then a pause. */
-export const STEP_S = 0.2;
-const PAUSE_S = 2;
+/** Where the count stands above the block, in halves of its side. */
+export const DECAY_TAG = 1.4;
 
 export interface DecayScene extends Bio3DScene {
-  state(): { left: number; step: number };
+  state(): { left: number };
 }
 
 export function buildDecayScene(
   kit: SceneKit,
   o: {
     seed: number;
-    /** Law: nuclei left at the store's t. Random: the run's counts, stepped by `tick`. */
-    left: number | readonly number[];
-    text: (left: number, step: number | null) => string;
-    /** Random run without motion (reduced motion): its last step, still. */
-    still?: boolean;
+    /** Nuclei left at t: the law's, or the random run's. */
+    leftAt: (t: number) => number;
+    text: (left: number) => string;
   },
 ): DecayScene {
   const side = Math.ceil(Math.cbrt(SAMPLE));
@@ -108,12 +115,16 @@ export function buildDecayScene(
   const big = new THREE.Vector3().setScalar(0.32);
   const small = new THREE.Vector3().setScalar(0.16);
   const v = new THREE.Vector3();
-  const label = kit.label('', [0, ((side - 1) / 2) * gap + 1.4, 0], 'strong');
+  const half = ((side - 1) / 2) * gap + 0.5;
+  // Clear of the far upper edge, which shows highest when the block is seen from above.
+  const label = kit.label('', [0, DECAY_TAG * half, 0], 'strong');
+  label.center.set(0.5, LINE);
 
-  let left = SAMPLE;
-  let step: number | null = null;
-  const show = (n: number) => {
-    left = Math.max(0, Math.min(SAMPLE, n));
+  let left = -1;
+  const setTime = (t: number) => {
+    const n = Math.max(0, Math.min(SAMPLE, o.leftAt(t)));
+    if (n === left) return;
+    left = n;
     // The first SAMPLE − left nuclei of `order` have decayed.
     let a = 0;
     let b = 0;
@@ -126,32 +137,22 @@ export function buildDecayScene(
     gone.count = b;
     live.instanceMatrix.needsUpdate = true;
     gone.instanceMatrix.needsUpdate = true;
-    label.element.textContent = o.text(left, step);
+    label.element.textContent = o.text(left);
   };
+  setTime(0);
 
-  const run = typeof o.left === 'number' ? null : o.left;
-  let clock = 0;
-  if (run) {
-    step = o.still ? STEPS : 0;
-    show(run[step] ?? SAMPLE);
-  } else show(o.left as number);
-
-  const half = ((side - 1) / 2) * gap + 0.5;
+  const corners = [-half, half].flatMap((x) =>
+    [-half, half].flatMap((y) => [-half, half].map((z): Vec3 => [x, y, z])),
+  );
   return {
     kit,
-    bounds: { center: [0, 0.5, 0], radius: Math.hypot(half, half + 1.4, half) },
-    ...(run
-      ? {
-          tick: (dt: number) => {
-            clock = (clock + Math.min(dt, 0.1)) % (STEPS * STEP_S + PAUSE_S);
-            const k = Math.min(STEPS, Math.floor(clock / STEP_S));
-            if (k !== step) {
-              step = k;
-              show(run[k] ?? 0);
-            }
-          },
-        }
-      : {}),
-    state: () => ({ left, step: step ?? -1 }),
+    bounds: {
+      center: [0, 0, 0],
+      radius: half * Math.sqrt(3),
+      points: [...corners, [0, DECAY_TAG * half, 0]],
+      labelInsets: { top: LINE_PX },
+    },
+    setTime,
+    state: () => ({ left }),
   };
 }

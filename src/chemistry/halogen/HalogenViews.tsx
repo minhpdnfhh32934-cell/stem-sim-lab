@@ -18,9 +18,9 @@ import {
 import '../chem.css';
 import './halogen.css';
 
-/** The book's t_nc, t_s; English readers get m.p., b.p. */
-const T_NC = L('tnc', 'm.p.');
-const T_S = L('ts', 'b.p.');
+/** In words: the book's t_nc, t_s need subscripts a chart axis cannot draw. */
+const T_NC = L('Nóng chảy', 'm.p.');
+const T_S = L('Sôi', 'b.p.');
 
 const PROPERTY: Record<
   HalogenProperty,
@@ -192,8 +192,12 @@ export function HalogenPanel() {
           <thead>
             <tr>
               <th scope="col" />
-              <th scope="col">SGK</th>
-              <th scope="col">{Lz(L('Nguồn khác', 'Other'))}</th>
+              <th scope="col" className="num">
+                SGK
+              </th>
+              <th scope="col" className="num">
+                {Lz(L('Nguồn khác', 'Other'))}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -242,16 +246,22 @@ export function HalogenBottom() {
   const property = useHalogenStore((s) => s.property);
   const p = PROPERTY[property];
   const x = useMemo(() => HALOGEN_ROWS.map((r) => r.z), []);
-  const series = useMemo(() => [{ label: Lz(p.label), y: HALOGEN_ROWS.map(p.value) }], [Lz, p]);
+  // The legend names the quantity only; its source stands in the "Đồ thị" list and on the card.
+  const series = useMemo(
+    () => [{ label: Lz(p.label).replace(/ \(.*\)$/, ''), y: HALOGEN_ROWS.map(p.value) }],
+    [Lz, p],
+  );
   return (
-    <XYChart
-      x={x}
-      series={series}
-      xLabel="Z"
-      yLabel={typeof p.short === 'string' ? p.short : Lz(p.short)}
-      yUnit={p.unit}
-      marker={z}
-      csvName={property}
-    />
+    <div className="gas-bottom gas-bottom--single hal-chart">
+      <XYChart
+        x={x}
+        series={series}
+        xLabel="Z"
+        yLabel={typeof p.short === 'string' ? p.short : Lz(p.short)}
+        yUnit={p.unit}
+        marker={z}
+        csvName={property}
+      />
+    </div>
   );
 }

@@ -58,7 +58,7 @@ export default function Travel3DView() {
         build: (kit: SceneKit) =>
           buildTravelScene(kit, {
             q,
-            texts: { O: 'O', M: 'M', v: 'v' },
+            texts: { O: 'O', M: 'M', v: Lz(L('tốc độ truyền sóng v', 'wave speed v')) },
             read: () => sim.renderState,
           }),
         buildKey: JSON.stringify([q, locale]),

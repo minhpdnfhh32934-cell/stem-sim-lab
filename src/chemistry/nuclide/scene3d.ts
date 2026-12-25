@@ -1,7 +1,7 @@
 /**
  * The 3D scene of "Thành phần của nguyên tử" (three.js, on the biology scene kit): the atom of
  * `atom3d` — protons --chart-4, neutrons --chart-3, electrons --chart-1 (the 2D picture's
- * colours). Static, drawn on change; not to scale.
+ * colours). Static but for the protons' "+", which face the camera; not to scale.
  */
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
@@ -12,7 +12,7 @@ export interface AtomScene extends Bio3DScene {
 }
 
 /** Drawn radius of an electron (a nucleon's is ½): an illustration. */
-const ELECTRON_R = 0.3;
+export const ELECTRON_R = 0.3;
 
 /**
  * What the camera keeps in view: the nucleus and every electron drawn (not the empty shell they
@@ -33,6 +33,29 @@ export function outline(atom: Atom3D): Vec3[] {
     pts.push([p[0] * k, p[1] * k, p[2] * k]);
   }
   return pts;
+}
+
+/** Half length and half width of a proton's "+", and how far from the centre it stands (ball: ½). */
+const PLUS = { arm: 0.23, bar: 0.055, at: 0.51 } as const;
+
+/** A flat "+" facing +z. */
+function plusGeometry(): THREE.BufferGeometry {
+  const { arm: a, bar: b } = PLUS;
+  const corners = [
+    [b, b],
+    [b, a],
+    [-b, a],
+    [-b, b],
+    [-a, b],
+    [-a, -b],
+    [-b, -b],
+    [-b, -a],
+    [b, -a],
+    [b, -b],
+    [a, -b],
+    [a, b],
+  ].map(([x, y]) => new THREE.Vector2(x, y));
+  return new THREE.ShapeGeometry(new THREE.Shape(corners));
 }
 
 export function buildAtomScene(kit: SceneKit, o: { atom: Atom3D }): AtomScene {
@@ -60,6 +83,31 @@ export function buildAtomScene(kit: SceneKit, o: { atom: Atom3D }): AtomScene {
     0.5,
     'atom-protons',
   );
+  // The "+" of the 2D picture: one on each proton, on the side turned to the camera.
+  const protons = atom.nucleons.filter((_, i) => atom.proton[i]);
+  if (protons.length) {
+    const plus = kit.instanced(
+      kit.geometry(plusGeometry()),
+      kit.own(new THREE.MeshBasicMaterial({ color: kit.color('--bg-stage'), toneMapped: false })),
+      protons.length,
+    );
+    plus.name = 'atom-plus';
+    const eye = new THREE.Vector3();
+    const facing = new THREE.Quaternion();
+    const unit = new THREE.Vector3(1, 1, 1);
+    const toEye = new THREE.Vector3();
+    // Before each picture (the view draws on demand, when the camera moves).
+    kit.scene.onBeforeRender = (_renderer, _scene, camera) => {
+      eye.setFromMatrixPosition(camera.matrixWorld);
+      facing.setFromRotationMatrix(camera.matrixWorld);
+      for (let i = 0; i < protons.length; i++) {
+        v.fromArray(protons[i] ?? []);
+        toEye.subVectors(eye, v).setLength(PLUS.at);
+        plus.setMatrixAt(i, m4.compose(v.add(toEye), facing, unit));
+      }
+      plus.instanceMatrix.needsUpdate = true;
+    };
+  }
   counts.neutrons = place(
     atom.nucleons.filter((_, i) => !atom.proton[i]),
     '--chart-3',

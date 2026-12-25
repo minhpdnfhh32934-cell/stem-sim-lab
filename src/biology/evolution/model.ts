@@ -7,6 +7,7 @@ import {
   type LocalizedText,
   type Source,
 } from '@/core/data/dataset';
+import { L } from '../common';
 
 /**
  * Sinh học 12 KNTT Bài 19 "Các bằng chứng tiến hoá" (Bảng 19.1: cytochrome C) and Bài 22 "Tiến hoá
@@ -76,3 +77,11 @@ export const duration = (p: Period): number => p.from_mya - (p.to_mya ?? 0);
 /** The eon or era name as Bảng 22.1 prints it. */
 export const geoName = (id: string | null): LocalizedText | null =>
   id === null ? null : { vi: GEO_NAMES[id] ?? id, en: id };
+
+/** A span of time as people say it ("2,4 – 1,4 triệu năm trước", "từ 0,3 triệu năm trước đến nay"). */
+export function when(from: number, to: number | null, n: (x: number) => string): LocalizedText {
+  if (to === null)
+    return L(`từ ${n(from)} triệu năm trước đến nay`, `from ${n(from)} million years ago to now`);
+  const span = from === to ? n(from) : `${n(from)} – ${n(to)}`;
+  return L(`${span} triệu năm trước`, `${span} million years ago`);
+}

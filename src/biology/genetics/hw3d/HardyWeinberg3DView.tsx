@@ -10,6 +10,7 @@
 import { Pause, Play, RotateCcw, Tags, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
+import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useTierConfig } from '@/perf/perfStore';
 import { IconButton } from '@/ui/IconButton';
 import { prefersReducedMotion } from '@/ui/three/availability';
@@ -190,7 +191,8 @@ function PartCard({
   const cardRef = useRef<HTMLElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
   useCardHeadFit(slotRef, cardRef, headRef);
-  const card = selectionCard(model, g, selected, fmt);
+  const advanced = useSettingsStore((s) => s.uiMode === 'advanced');
+  const card = selectionCard(model, g, selected, fmt, advanced);
   if (!card) return null;
   return (
     <div ref={slotRef} className="m3d__info-slot">
@@ -281,7 +283,7 @@ export function HardyWeinberg3DView() {
 
   const labels = useMemo(() => dialLabels(model, fmt), [model, fmt]);
   const texts = {
-    pool: Lz(L('Vốn gen', 'Gene pool')),
+    pool: Lz(L('Vốn gene', 'Gene pool')),
     dial: labels.map((x) => Lz(x)),
   };
   const counts = gen?.counts ?? { AA: 0, Aa: 0, aa: 0 };
@@ -298,7 +300,7 @@ export function HardyWeinberg3DView() {
     buildKey: JSON.stringify([modelKey, texts]),
     label: Lz(
       L(
-        `Quần thể thế hệ ${String(g)}: AA ${fmt(counts.AA, 6)}, Aa ${fmt(counts.Aa, 6)}, aa ${fmt(counts.aa, 6)}; vốn gen p = ${pq.p}, q = ${pq.q}.`,
+        `Quần thể thế hệ ${String(g)}: AA ${fmt(counts.AA, 6)}, Aa ${fmt(counts.Aa, 6)}, aa ${fmt(counts.aa, 6)}; vốn gene p = ${pq.p}, q = ${pq.q}.`,
         `Population, generation ${String(g)}: AA ${fmt(counts.AA, 6)}, Aa ${fmt(counts.Aa, 6)}, aa ${fmt(counts.aa, 6)}; gene pool p = ${pq.p}, q = ${pq.q}.`,
       ),
     ),

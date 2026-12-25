@@ -68,6 +68,21 @@ describe('useCanvas (#402)', () => {
     expect(queue.size).toBe(0);
   });
 
+  it('a canvas taken away and brought back is drawn, and drawn again when its data change', () => {
+    const draw = vi.fn();
+    function Lesson({ valid, data }: { valid: boolean; data: number }) {
+      const ref = useCanvas(draw, false, [data]);
+      return valid ? <canvas ref={ref} /> : <p>Hãy sửa lại số liệu.</p>;
+    }
+    const { rerender } = render(<Lesson valid data={1} />);
+    rerender(<Lesson valid={false} data={2} />);
+    expect(draw).toHaveBeenCalledTimes(1);
+    rerender(<Lesson valid data={3} />);
+    expect(draw).toHaveBeenCalledTimes(2);
+    rerender(<Lesson valid data={4} />);
+    expect(draw).toHaveBeenCalledTimes(3);
+  });
+
   it('with animate: a picture every frame; turned off, the loop stops on a last picture', () => {
     const draw = vi.fn();
     const { rerender } = render(<Canvas animate data={1} draw={draw} />);

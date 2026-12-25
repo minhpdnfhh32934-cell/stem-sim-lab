@@ -58,3 +58,30 @@ export function scatterLayout(
   }
   return { slots, fit };
 }
+
+/**
+ * Loose chromosomes inside the nucleus in interphase: one smooth thread each, as points of the
+ * unit disc (the drawing scales them to the nucleus and joins them with curves). `lengths`: each
+ * chromosome's drawn length, 1 = the longest. Places and folds are illustration only.
+ */
+export function looseThreads(
+  lengths: readonly number[],
+  rand: () => number,
+): { x: number; y: number }[][] {
+  const n = lengths.length;
+  return lengths.map((len, i) => {
+    const a = (i / n) * 2 * Math.PI + 0.4;
+    const r = n > 1 ? 0.5 : 0;
+    const turn = rand() * Math.PI;
+    const phase = rand() * 2 * Math.PI;
+    return Array.from({ length: 13 }, (_, j) => {
+      const s = (j / 12) * 2 - 1;
+      const along = 0.38 * len * s;
+      const across = 0.13 * len * Math.sin(phase + 5 * s);
+      return {
+        x: r * Math.cos(a) + along * Math.cos(turn) - across * Math.sin(turn),
+        y: r * Math.sin(a) + along * Math.sin(turn) + across * Math.cos(turn),
+      };
+    });
+  });
+}

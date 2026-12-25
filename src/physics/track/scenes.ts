@@ -109,9 +109,10 @@ function view(p: Params): WorldBounds {
   const ys = sample(tr).map((q) => q.y);
   const top = Math.max(...ys);
   const span = tr.xMax - tr.xMin;
+  // Room for the velocity arrow (0.15 of the track at most) of a bead at either end.
   return {
-    xMin: tr.xMin - 0.05 * span,
-    xMax: tr.xMax + 0.05 * span,
+    xMin: tr.xMin - 0.15 * span,
+    xMax: tr.xMax + 0.15 * span,
     yMin: -0.25 * top - 0.3,
     yMax: top * 1.45 + 0.3,
   };
@@ -121,7 +122,9 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const c = opts.colors;
   const tr = trackFor(p);
   const pts = sample(tr);
-  polygon(ctx, cam, [{ x: tr.xMin, y: -10 }, ...pts, { x: tr.xMax, y: -10 }], c.panel);
+  // Down to just above the numbers of the x axis.
+  const foot = Math.min(cam.toWorld(0, cam.height - 20).y, 0);
+  polygon(ctx, cam, [{ x: tr.xMin, y: foot }, ...pts, { x: tr.xMax, y: foot }], c.panel);
   polyline(ctx, cam, pts, c.ground, 2.5);
   const g = p.g ?? 9.81;
   const m = p.m ?? 1;
@@ -131,20 +134,22 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   // Energy level line: the highest point reachable (v = 0).
   const Eh = y0 + (v0 * v0) / (2 * g);
   line(ctx, cam, tr.xMin, Eh, tr.xMax, Eh, c.faint, 1, [6, 5]);
-  // Ends left of the energy bars (drawn below in the right part of the stage), never under them.
+  // Named at the end of the line away from the bead and its arrow; on the right it ends left of
+  // the energy bars (drawn below in the right part of the stage), never under them.
   const vis = cam.visible();
   const baseX = vis.xMax - 0.16 * (vis.xMax - vis.xMin);
+  const x = state[TS.x] ?? 0;
+  const right = x < (tr.xMin + tr.xMax) / 2;
   text(
     ctx,
     cam,
-    Math.min(tr.xMax, baseX),
+    right ? Math.min(tr.xMax, baseX) : tr.xMin,
     Eh,
     opts.locale === 'vi' ? 'mức cơ năng' : 'energy level',
     c.muted,
-    'right',
-    { x: -8, y: -4 },
+    right ? 'right' : 'left',
+    { x: right ? -8 : 8, y: -4 },
   );
-  const x = state[TS.x] ?? 0;
   const y = state[TS.y] ?? 0;
   const r = 0.025 * (tr.xMax - tr.xMin);
   // Bead sits on top of the track: offset along the normal.
@@ -221,17 +226,25 @@ const graphs: GraphDef[] = [
     title: L('Động năng, thế năng, cơ năng', 'Kinetic, potential and total energy'),
     yLabel: L('Năng lượng (J)', 'Energy (J)'),
     series: [
-      { id: 'K', label: L('Wđ', 'K'), value: (s, p) => 0.5 * (p.m ?? 1) * (s[TS.v] ?? 0) ** 2 },
+      // The colours of the three bars on the stage.
+      {
+        id: 'K',
+        label: L('Wđ', 'K'),
+        value: (s, p) => 0.5 * (p.m ?? 1) * (s[TS.v] ?? 0) ** 2,
+        color: '--chart-1',
+      },
       {
         id: 'U',
         label: L('Wt', 'U'),
         value: (s, p) => (p.m ?? 1) * (p.g ?? 9.81) * (s[TS.y] ?? 0),
+        color: '--chart-4',
       },
       {
         id: 'E',
         label: L('Wc', 'E'),
         value: (s, p) =>
           0.5 * (p.m ?? 1) * (s[TS.v] ?? 0) ** 2 + (p.m ?? 1) * (p.g ?? 9.81) * (s[TS.y] ?? 0),
+        color: '--chart-3',
       },
     ],
   },

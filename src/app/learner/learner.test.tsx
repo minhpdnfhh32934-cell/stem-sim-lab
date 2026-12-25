@@ -235,7 +235,7 @@ describe('library grade switch', () => {
     expect(screen.getByRole('button', { name: /^Sinh học/ })).toHaveTextContent(
       `${availableCount(12, 'biology')} chủ đề lớp 12`,
     );
-    expect(screen.getByRole('button', { name: 'ADN → mARN → Protein · Sinh học' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'DNA → mRNA → Protein · Sinh học' })).toBeVisible();
   });
 });
 

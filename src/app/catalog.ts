@@ -188,14 +188,18 @@ export interface SubSim extends TopicEntry {
 
 /**
  * The simulations that open only from a topic's row (#454). They are no topics of the catalog
- * (its tree and counts, the problem reader), but a search must find them.
+ * (its tree and counts, the problem reader), but a search must find them. One that also stands in
+ * another lesson's row is listed under its own lesson only.
  */
 export const subSims = (topicId: string): SubSim[] =>
   lessonSims(topicId)
-    .filter(({ id }) => lessonOf(id) !== id && hasScene(id))
+    .filter(({ id }) => id !== topicId && lessonOf(id) === topicId && hasScene(id))
     .map(({ id }) => ({ ...planned(id), wordsKey: `lessonSims.words.${id}` as MessageKey }));
 
-/** Vietnamese-aware normalisation for search: "Dao động" matches "dao dong". */
+/**
+ * Vietnamese-aware normalisation for search: "Dao động" matches "dao dong", and the older names
+ * "ADN", "mARN" find the lessons that write "DNA", "mRNA" as the textbook does.
+ */
 export function normalizeForSearch(text: string): string {
   return text
     .normalize('NFD')
@@ -203,5 +207,7 @@ export function normalizeForSearch(text: string): string {
     .replace(/đ/g, 'd')
     .replace(/Đ/g, 'D')
     .toLowerCase()
+    .replace(/\badn\b/g, 'dna')
+    .replace(/\b([mtr]?)arn\b/g, '$1rna')
     .trim();
 }

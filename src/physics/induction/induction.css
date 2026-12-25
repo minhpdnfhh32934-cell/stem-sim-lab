@@ -20,21 +20,13 @@
 .induction-panel__facts dd {
   margin: 0;
 }
-.induction-panel__range {
-  display: grid;
-  gap: var(--space-1);
-}
-.induction-panel__range input[type='range'] {
-  width: 100%;
-  min-height: var(--target);
-}
 .induction-table {
   border-collapse: collapse;
 }
 .induction-table caption {
   text-align: left;
   font-weight: 600;
-  padding-bottom: var(--space-1);
+  padding: var(--space-2) var(--space-3) var(--space-1);
 }
 .induction-table th,
 .induction-table td {

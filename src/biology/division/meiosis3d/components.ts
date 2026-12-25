@@ -66,49 +66,49 @@ export const MEIOSIS_PARTS: Record<MeiosisComponentId, MeiosisPartInfo> = {
   bivalent: {
     name: L('Cặp NST kép tương đồng (thể lưỡng trị)', 'Bivalent (tetrad)'),
     role: L(
-      'Hai NST kép tương đồng (một từ mẹ, một từ bố) bắt đôi với nhau suốt chiều dài ở kì đầu I (tiếp hợp), gồm 4 crômatit nên còn gọi là bộ bốn. Ở kì giữa I các cặp xếp thành 2 hàng ở mặt phẳng xích đạo; ở kì sau I hai NST kép của mỗi cặp tách nhau, đi về hai cực.',
+      'Hai NST kép tương đồng (một từ mẹ, một từ bố) bắt đôi với nhau suốt chiều dài ở kì đầu I (tiếp hợp), gồm 4 chromatid nên còn gọi là bộ bốn. Ở kì giữa I các cặp xếp thành 2 hàng ở mặt phẳng xích đạo; ở kì sau I hai NST kép của mỗi cặp tách nhau, đi về hai cực.',
       'Two homologous double chromosomes (one from the mother, one from the father) paired along their length in prophase I (synapsis); with four chromatids it is also called a tetrad. In metaphase I the pairs line up in two rows on the equatorial plate; in anaphase I the two double chromosomes of each pair separate to opposite poles.',
     ),
   },
   homologousChromosome: {
     name: L('NST tương đồng', 'Homologous chromosome'),
     role: L(
-      'Mỗi cặp NST tương đồng gồm 2 NST giống nhau về hình dạng, kích thước và trình tự gen, một có nguồn gốc từ mẹ, một từ bố. Ở giảm phân I, hai NST tương đồng (đều là NST kép) tách nhau và đi về hai tế bào con.',
+      'Mỗi cặp NST tương đồng gồm 2 NST giống nhau về hình dạng, kích thước và trình tự gene, một có nguồn gốc từ mẹ, một từ bố. Ở giảm phân I, hai NST tương đồng (đều là NST kép) tách nhau và đi về hai tế bào con.',
       'A homologous pair has two chromosomes alike in shape, size and gene order, one from the mother and one from the father. In meiosis I the two homologues (both double) separate into the two daughter cells.',
     ),
   },
   doubleChromosome: {
     name: MITOSIS_PARTS.doubleChromosome.name,
     role: L(
-      'NST đã nhân đôi ở pha S, gồm 2 crômatit chị em dính nhau ở tâm động. Từ kì sau I, hai NST tương đồng của mỗi cặp đã tách về hai cực: mỗi cực (rồi mỗi tế bào con) chỉ có một chiếc của mỗi cặp, tức n NST kép, không còn cặp NST tương đồng. Hai crômatit chị em tách nhau ở kì sau II.',
+      'NST đã nhân đôi ở pha S, gồm 2 chromatid chị em dính nhau ở tâm động. Từ kì sau I, hai NST tương đồng của mỗi cặp đã tách về hai cực: mỗi cực (rồi mỗi tế bào con) chỉ có một chiếc của mỗi cặp, tức n NST kép, không còn cặp NST tương đồng. Hai chromatid chị em tách nhau ở kì sau II.',
       'A chromosome replicated in S phase: two sister chromatids joined at the centromere. From anaphase I the two homologues of each pair have moved to opposite poles: each pole (then each daughter cell) has one chromosome of each pair, n double chromosomes and no homologous pairs. The sister chromatids separate in anaphase II.',
     ),
   },
   sisterChromatid: {
     name: MITOSIS_PARTS.sisterChromatid.name,
     role: L(
-      'Một trong hai nửa của NST kép (mỗi crômatit là một phân tử ADN), dính với crômatit chị em ở tâm động. Hai crômatit chị em chỉ tách nhau ở kì sau II. Sau trao đổi chéo, một crômatit có thể mang một đoạn của NST tương đồng (màu khác).',
+      'Một trong hai nửa của NST kép (mỗi chromatid là một phân tử DNA), dính với chromatid chị em ở tâm động. Hai chromatid chị em chỉ tách nhau ở kì sau II. Sau trao đổi chéo, một chromatid có thể mang một đoạn của NST tương đồng (màu khác).',
       'One of the two halves of a double chromosome (each chromatid is one DNA molecule), joined to its sister at the centromere. Sister chromatids separate only in anaphase II. After crossing over, a chromatid may carry a piece of its homologue (another colour).',
     ),
   },
   chiasma: {
     name: L('Điểm bắt chéo (trao đổi chéo)', 'Chiasma (crossover point)'),
     role: L(
-      'Chỗ hai crômatit không chị em của một cặp NST tương đồng bắt chéo nhau. Tại đây chúng đã trao đổi đoạn tương ứng (trao đổi chéo, kì đầu I), tạo ra crômatit mang gen của cả bố và mẹ — một nguồn biến dị tổ hợp. Điểm bắt chéo giữ hai NST tương đồng với nhau tới kì sau I.',
+      'Chỗ hai chromatid không chị em của một cặp NST tương đồng bắt chéo nhau. Tại đây chúng đã trao đổi đoạn tương ứng (trao đổi chéo, kì đầu I), tạo ra chromatid mang gene của cả bố và mẹ — một nguồn biến dị tổ hợp. Điểm bắt chéo giữ hai NST tương đồng với nhau tới kì sau I.',
       'Where two non-sister chromatids of a homologous pair cross. There they have exchanged matching pieces (crossing over, prophase I), giving chromatids that carry genes of both parents — a source of genetic variation. The chiasma holds the homologues together until anaphase I.',
     ),
   },
   centromere: {
     name: MITOSIS_PARTS.centromere.name,
     role: L(
-      'Vùng thắt trên NST; hai crômatit chị em dính nhau ở tâm động. Ở kì sau I tâm động không tách (cả NST kép đi về một cực); tâm động chỉ tách ở kì sau II. Sợi thoi đính vào tâm động (tại thể động): ở giảm phân I, cả hai crômatit chị em của một NST đính sợi thoi từ cùng một cực.',
+      'Vùng thắt trên NST; hai chromatid chị em dính nhau ở tâm động. Ở kì sau I tâm động không tách (cả NST kép đi về một cực); tâm động chỉ tách ở kì sau II. Sợi thoi đính vào tâm động (tại thể động): ở giảm phân I, cả hai chromatid chị em của một NST đính sợi thoi từ cùng một cực.',
       'The constriction of a chromosome, where the sister chromatids are joined. In anaphase I it does not split (the whole double chromosome goes to one pole); it splits only in anaphase II. Spindle fibres attach there (at the kinetochores): in meiosis I both sisters of a chromosome are attached to the same pole.',
     ),
   },
   singleChromosome: {
     name: MITOSIS_PARTS.singleChromosome.name,
     role: L(
-      'NST chỉ gồm 1 phân tử ADN: có ở pha G1 và sau khi hai crômatit chị em tách nhau ở kì sau II. Mỗi tế bào con cuối cùng có n NST đơn, mỗi cặp tương đồng một chiếc.',
+      'NST chỉ gồm 1 phân tử DNA: có ở pha G1 và sau khi hai chromatid chị em tách nhau ở kì sau II. Mỗi tế bào con cuối cùng có n NST đơn, mỗi cặp tương đồng một chiếc.',
       'A chromosome made of one DNA molecule: found in G1 and after the sister chromatids separate in anaphase II. Each final cell has n single chromosomes, one of each homologous pair.',
     ),
   },
@@ -265,7 +265,7 @@ export const MEIOSIS_STAGE_NOTE: Record<MeiosisStage3D, LocalizedText> = {
     `${STAGE_NOTE.g2.en} The centrosome has duplicated too.`,
   ),
   prophase1: L(
-    'NST kép co xoắn dần; các NST tương đồng bắt đôi theo từng cặp (tiếp hợp) thành cặp NST kép tương đồng gồm 4 crômatit, và có thể trao đổi chéo giữa 2 crômatit không chị em (điểm bắt chéo). Nhân con, màng nhân tiêu biến; thoi phân bào hình thành.',
+    'NST kép co xoắn dần; các NST tương đồng bắt đôi theo từng cặp (tiếp hợp) thành cặp NST kép tương đồng gồm 4 chromatid, và có thể trao đổi chéo giữa 2 chromatid không chị em (điểm bắt chéo). Nhân con, màng nhân tiêu biến; thoi phân bào hình thành.',
     'Double chromosomes condense; homologues pair up (synapsis) into bivalents of four chromatids, and two non-sister chromatids may cross over (chiasma). The nucleolus and the nuclear envelope disappear; the spindle forms.',
   ),
   metaphase1: L(
@@ -273,7 +273,7 @@ export const MEIOSIS_STAGE_NOTE: Record<MeiosisStage3D, LocalizedText> = {
     'The homologous pairs line up in two rows on the equatorial plate; each double chromosome is attached to one pole. Each pair’s orientation is random (from the model, as in the 2D view).',
   ),
   anaphase1: L(
-    'Hai NST kép của mỗi cặp tương đồng tách nhau, đi về hai cực; tâm động không tách nên các crômatit chị em vẫn dính nhau. Tế bào dài ra.',
+    'Hai NST kép của mỗi cặp tương đồng tách nhau, đi về hai cực; tâm động không tách nên các chromatid chị em vẫn dính nhau. Tế bào dài ra.',
     'The two double chromosomes of each pair separate to opposite poles; centromeres do not split, so sister chromatids stay joined. The cell elongates.',
   ),
   telophase1: L(
@@ -281,7 +281,7 @@ export const MEIOSIS_STAGE_NOTE: Record<MeiosisStage3D, LocalizedText> = {
     'Each pole has n double chromosomes; they decondense, the spindle disassembles and nuclear envelopes re-form (depending on the species): one cell with two nuclei.',
   ),
   cytokinesis1: L(
-    'Vòng co chia tế bào chất làm hai: 2 tế bào con, mỗi tế bào n NST kép. Các tế bào bước vào giảm phân II mà không nhân đôi ADN.',
+    'Vòng co chia tế bào chất làm hai: 2 tế bào con, mỗi tế bào n NST kép. Các tế bào bước vào giảm phân II mà không nhân đôi DNA.',
     'A contractile ring divides the cytoplasm: two cells, each with n double chromosomes. They enter meiosis II without replicating their DNA.',
   ),
   prophase2: L(
@@ -289,11 +289,11 @@ export const MEIOSIS_STAGE_NOTE: Record<MeiosisStage3D, LocalizedText> = {
     'No S phase before prophase II: each cell still has n double chromosomes. They condense again, the nuclear envelope breaks down; in each cell a new spindle forms, at a right angle to the spindle of meiosis I.',
   ),
   metaphase2: L(
-    'Trong mỗi tế bào, n NST kép xếp 1 hàng ở mặt phẳng xích đạo; hai crômatit chị em đính sợi thoi từ hai cực.',
+    'Trong mỗi tế bào, n NST kép xếp 1 hàng ở mặt phẳng xích đạo; hai chromatid chị em đính sợi thoi từ hai cực.',
     'In each cell the n double chromosomes line up in one row on the equatorial plate; the two sister chromatids are attached to opposite poles.',
   ),
   anaphase2: L(
-    'Tâm động tách: hai crômatit chị em thành 2 NST đơn, đi về hai cực của mỗi tế bào.',
+    'Tâm động tách: hai chromatid chị em thành 2 NST đơn, đi về hai cực của mỗi tế bào.',
     'Centromeres split: the sister chromatids become two single chromosomes and move to the two poles of each cell.',
   ),
   telophase2: L(
@@ -313,7 +313,7 @@ export function meiosisCard3d(): ScienceCardData {
     ...base,
     title: L('Giảm phân 3D — tế bào động vật', 'Meiosis in 3D — animal cell'),
     model: L(
-      'Mô hình đếm NST (như bản 2D: nhân đôi ở pha S, tiếp hợp và trao đổi chéo ở kì đầu I, phân li cặp tương đồng ở kì sau I, tách crômatit chị em ở kì sau II) cho số lượng chính xác; bản 3D dùng cùng lần chạy với bản 2D (cùng chiều sắp xếp ở kì giữa I và cùng điểm trao đổi chéo), rồi đặt NST, thoi phân bào, màng và nhân vào khung hình chính của từng kì và chuyển tiếp mượt giữa chúng.',
+      'Mô hình đếm NST (như bản 2D: nhân đôi ở pha S, tiếp hợp và trao đổi chéo ở kì đầu I, phân li cặp tương đồng ở kì sau I, tách chromatid chị em ở kì sau II) cho số lượng chính xác; bản 3D dùng cùng lần chạy với bản 2D (cùng chiều sắp xếp ở kì giữa I và cùng điểm trao đổi chéo), rồi đặt NST, thoi phân bào, màng và nhân vào khung hình chính của từng kì và chuyển tiếp mượt giữa chúng.',
       'Chromosome bookkeeping (as in the 2D view: replication in S, synapsis and crossing over in prophase I, homologues separate in anaphase I, sister chromatids separate in anaphase II) gives exact counts; the 3D view uses the same run as the 2D view (the same metaphase I orientations and crossover point), then places chromosomes, spindles, membranes and nuclei in key poses for each stage and moves smoothly between them.',
     ),
     assumptions: [
@@ -322,7 +322,7 @@ export function meiosisCard3d(): ScienceCardData {
         `${MEIOSIS_ILLUSTRATION.en} Sizes, positions, the shape of the chiasma, the spindle geometry, stage durations and the pause between the two divisions are illustrative.`,
       ),
       L(
-        'Chính xác (lấy từ mô hình): số NST, crômatit, tâm động, phân tử ADN; màu từng đoạn của mỗi crômatit (từ mẹ / từ bố); chiều sắp xếp của mỗi cặp ở kì giữa I; vị trí điểm trao đổi chéo.',
+        'Chính xác (lấy từ mô hình): số NST, chromatid, tâm động, phân tử DNA; màu từng đoạn của mỗi chromatid (từ mẹ / từ bố); chiều sắp xếp của mỗi cặp ở kì giữa I; vị trí điểm trao đổi chéo.',
         'Exact (from the model): chromosome, chromatid, centromere and DNA counts; the colour of every piece of each chromatid (from the mother / the father); each pair’s metaphase I orientation; the crossover position.',
       ),
       L(
@@ -330,7 +330,7 @@ export function meiosisCard3d(): ScienceCardData {
         'Telophase I and telophase II: one cell with two nuclei (the 3D views’ convention, as in mitosis 3D); cytokinesis steps: counts per daughter cell.',
       ),
       L(
-        'Giữa giảm phân I và giảm phân II không có pha S: số phân tử ADN mỗi tế bào không tăng (kiểm tra tự động).',
+        'Giữa giảm phân I và giảm phân II không có pha S: số phân tử DNA mỗi tế bào không tăng (kiểm tra tự động).',
         'There is no S phase between meiosis I and meiosis II: the number of DNA molecules per cell does not grow (checked automatically).',
       ),
       L(
@@ -364,7 +364,7 @@ export function meiosisCard3d(): ScienceCardData {
     ],
     confidence: 'exact',
     confidenceNote: L(
-      'Test tự động (2n = 2, 4, 6, 8; số lượng cả 2n = 46): số liệu mỗi kì khớp mô hình đếm và bảng SGK; kì giữa I mỗi NST tương đồng quay về cực mà mô hình gửi nó tới; kì sau I crômatit chị em vẫn dính nhau, kì sau II tách ra; màu crômatit đúng từng đoạn của mô hình, chỉ 2 crômatit không chị em phía trong đổi đoạn; cùng một lần chạy cho cùng các loại giao tử ở bản 2D và 3D; không nhân đôi ADN giữa hai lần phân bào; mỗi tế bào cuối có n NST đơn. Cách ghi kì cuối (1 tế bào có 2 nhân) đang chờ giáo viên duyệt.',
+      'Test tự động (2n = 2, 4, 6, 8; số lượng cả 2n = 46): số liệu mỗi kì khớp mô hình đếm và bảng SGK; kì giữa I mỗi NST tương đồng quay về cực mà mô hình gửi nó tới; kì sau I chromatid chị em vẫn dính nhau, kì sau II tách ra; màu chromatid đúng từng đoạn của mô hình, chỉ 2 chromatid không chị em phía trong đổi đoạn; cùng một lần chạy cho cùng các loại giao tử ở bản 2D và 3D; không nhân đôi DNA giữa hai lần phân bào; mỗi tế bào cuối có n NST đơn. Cách ghi kì cuối (1 tế bào có 2 nhân) đang chờ giáo viên duyệt.',
       'Automated tests (2n = 2, 4, 6, 8; counts also for 2n = 46): every stage’s counts match the bookkeeping model and the textbook table; in metaphase I each homologue faces the pole the model sends it to; sisters stay joined in anaphase I and split in anaphase II; chromatid colours follow the model piece by piece, only the two inner non-sister chromatids exchange pieces; the same run gives the same gametes in 2D and 3D; no DNA replication between the divisions; each final cell has n single chromosomes. The telophase convention (one cell with two nuclei) awaits teacher review.',
     ),
     userIntervened: false,

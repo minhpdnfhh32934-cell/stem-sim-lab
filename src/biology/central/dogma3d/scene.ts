@@ -1,5 +1,5 @@
 /**
- * The three.js scene of "ADN → mARN → Protein" in 3D: the learner's own DNA as a B-DNA double
+ * The three.js scene of "DNA → mRNA → Protein" in 3D: the learner's own DNA as a B-DNA double
  * helix (the helix recipe of `helix.ts`, shared with "Đột biến điểm": continuous backbone tubes,
  * base pairs as two rounded halves split at the midline, coloured and shaped by base: purines are
  * slabs, pyrimidines bars), the RNA polymerase — a see-through protein cut open towards the
@@ -252,11 +252,8 @@ export function buildDogmaScene(m: DogmaModel3D, o: DogmaSceneOptions): DogmaSce
   const SHELL_OPACITY = 0.55;
 
   // ── Free nucleotides coming in (bases from the sequence; the path is illustration) ─────
-  const incoming = kit.instanced(
-    halfGeo,
-    solidOwn(NEUTRAL, { roughness: 0.4, clearcoat: 0.3 }),
-    INCOMING,
-  );
+  const incomingMat = solidOwn(NEUTRAL, { roughness: 0.4, clearcoat: 0.3 });
+  const incoming = kit.instanced(halfGeo, incomingMat, INCOMING);
   incoming.visible = false;
 
   // ── The codon being read: a thin glowing frame (HDR, blooming on High) ──────────────────
@@ -665,6 +662,7 @@ export function buildDogmaScene(m: DogmaModel3D, o: DogmaSceneOptions): DogmaSce
     glow(template.rest.mat, part === 'template');
     glow(mrna.mat, part === 'mrna');
     glow(polyMat, part === 'polymerase');
+    glow(incomingMat, part === 'nucleotide');
     glow(smallMat, part === 'ribosome');
     glow(largeMat, part === 'ribosome');
     for (const s of slots) glow(s.body, part === 'trna');
@@ -746,6 +744,7 @@ export function buildDogmaScene(m: DogmaModel3D, o: DogmaSceneOptions): DogmaSce
       template.right,
       template.open.mesh,
       mrna.mesh,
+      incoming,
       polymerase,
       small,
       large,
@@ -772,6 +771,7 @@ export function buildDogmaScene(m: DogmaModel3D, o: DogmaSceneOptions): DogmaSce
       return { kind: 'part', part: 'template' };
     if (obj === mrna.mesh) return { kind: 'part', part: 'mrna' };
     if (obj === polymerase) return { kind: 'part', part: 'polymerase' };
+    if (obj === incoming) return { kind: 'part', part: 'nucleotide' };
     if (obj === small || obj === large) return { kind: 'part', part: 'ribosome' };
     for (const s of slots)
       if (s.meshes.includes(obj as THREE.Mesh) && s.codon >= 0)
@@ -808,11 +808,16 @@ export function buildDogmaScene(m: DogmaModel3D, o: DogmaSceneOptions): DogmaSce
       }
       case 'polymerase': {
         if (mo.polymeraseOn < 0.3) return false;
-        out[0] = polymerase.position.x + polymerase.scale.x * 0.55;
-        out[1] = polymerase.position.y + polymerase.scale.y * 0.75;
-        out[2] = polymerase.scale.z * 0.35;
+        // The enzyme's inner wall, in the gap between the two open strands: anywhere else on it
+        // a strand, the mRNA or a base lies in front, and the line seems to name that.
+        out[0] = polymerase.position.x;
+        out[1] = (LAYOUT.codingOpenY - LAYOUT.stick + LAYOUT.templateOpenY) / 2;
+        out[2] = polymerase.position.z - polymerase.scale.z * 0.9;
         return true;
       }
+      case 'nucleotide':
+        // The second one on its way in: well clear of the mRNA's growing end.
+        return mo.polymeraseOn >= 0.3 && mo.made + 1 < n && nucleotidePose(mo, 1, out) > 0;
       case 'mrna': {
         if (mo.made === 0) return false;
         const j = translating
@@ -848,6 +853,7 @@ export function buildDogmaScene(m: DogmaModel3D, o: DogmaSceneOptions): DogmaSce
     'ribosome',
     'trna',
     'polypeptide',
+    'nucleotide',
     'mrna',
     'coding',
     'template',

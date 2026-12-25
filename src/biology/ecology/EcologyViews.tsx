@@ -1,5 +1,6 @@
 import { Suspense, lazy, useMemo } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { XYChart } from '@/ui/charts/XYChart';
 import { L, usePublishCard } from '../common';
@@ -9,7 +10,7 @@ import { useShow3d } from '../view3d/support';
 import { Bio3DToolbar } from '../view3d/switch';
 import { LogisticChips, LvChips } from './chips';
 import { useLogisticData, useLvData } from './data';
-import { logistic } from './ecology';
+import { exponential, logistic } from './ecology';
 import { useLogistic3D } from './logistic3d/store';
 import { LOGISTIC_CARD, LOGISTIC_CARD_3D } from './logisticCard';
 import { useLv3D } from './lv3d/store';
@@ -31,7 +32,7 @@ export function LogisticStage() {
   usePublishCard(show3d ? LOGISTIC_CARD_3D : LOGISTIC_CARD);
   if (show3d)
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Logistic3DView />
       </Suspense>
     );
@@ -52,10 +53,15 @@ function Logistic2D() {
         <XYChart
           x={d.t}
           series={[
-            { label: Lz(L('Logistic N(t)', 'Logistic N(t)')), y: d.logi },
+            {
+              label: Lz(L('Logistic N(t)', 'Logistic N(t)')),
+              y: d.logi,
+              at: (t) => logistic(st.N0, st.r, st.K, t),
+            },
             {
               label: Lz(L('Hàm mũ N₀eʳᵗ (không giới hạn)', 'Exponential N₀eʳᵗ (unlimited)')),
               y: d.expo,
+              at: (t) => exponential(st.N0, st.r, t),
               dash: true,
               color: 1,
             },
@@ -147,10 +153,11 @@ export function LogisticBottom() {
     const n = 200;
     const top = Math.max(st.K, st.N0) * 1.1;
     const x = Array.from({ length: n + 1 }, (_, i) => (i * top) / n);
-    return { x, y: x.map((N) => st.r * N * (1 - N / st.K)) };
+    const at = (N: number) => st.r * N * (1 - N / st.K);
+    return { x, y: x.map(at), at };
   }, [st.K, st.N0, st.r]);
   const label = Lz(L('dN/dt = rN(1 − N/K)', 'dN/dt = rN(1 − N/K)'));
-  const series = useMemo(() => [{ label, y: data.y }], [label, data.y]);
+  const series = useMemo(() => [{ label, y: data.y, at: data.at }], [label, data]);
   const marker =
     // The 3D habitat's time: an endless run goes on past tEnd (#205 C5).
     shown === null ? st.K / 2 : logistic(st.N0, st.r, st.K, Math.max(0, shown));
@@ -169,7 +176,8 @@ export function LogisticBottom() {
 
 /* ───────────────────────────── Lotka–Volterra ───────────────────────────── */
 
-const PAD = { l: 60, r: 20, t: 64, b: 48 };
+/** The top keeps two rows of chips clear of the plot and of its first number. */
+const PAD = { l: 60, r: 20, t: 96, b: 48 };
 
 export function LotkaVolterraStage() {
   const { show3d } = useShow3d('lotkaVolterra');
@@ -177,7 +185,7 @@ export function LotkaVolterraStage() {
   usePublishCard(show3d ? LV_CARD_3D : LV_CARD);
   if (show3d)
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Lv3DView />
       </Suspense>
     );
@@ -273,10 +281,18 @@ function LotkaVolterra2D() {
       ctx.arc(X(traj.x[0] ?? 0), Y(traj.y[0] ?? 0), 5, 0, 2 * Math.PI);
       ctx.fill();
       ctx.fillStyle = css('--text');
-      ctx.fillText(labels.start, X(traj.x[0] ?? 0) + 8, Y(traj.y[0] ?? 0) + 16);
+      // Away from the equilibrium the loop turns around: the word stays outside the curve.
+      const outside = (traj.x[0] ?? 0) < eq.x ? 'right' : 'left';
+      ctx.textAlign = outside;
+      ctx.fillText(
+        labels.start,
+        Math.max(PAD.l + 52, X(traj.x[0] ?? 0) + (outside === 'right' ? -10 : 10)),
+        Y(traj.y[0] ?? 0) + ((traj.y[0] ?? 0) < eq.y ? 16 : -8),
+      );
+      ctx.textAlign = 'start';
     },
     false,
-    [traj, xMax, yMax, eq, labels.x, labels.y, labels.eq, fmt],
+    [traj, xMax, yMax, eq, labels.x, labels.y, labels.eq, labels.start, fmt],
   );
   return (
     <div className="bio-view">

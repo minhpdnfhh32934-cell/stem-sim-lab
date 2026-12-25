@@ -6,6 +6,7 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { LocalizedText } from '@/core/data/dataset';
 import { XYChart } from '@/ui/charts/XYChart';
 import { NumberField } from '@/ui/NumberField';
+import { PHENOLPHTHALEIN } from '../aqueous/model';
 import { L, usePublishCard } from '../common';
 import { titrationCard } from './card';
 import { LIMITS, addedVolume, maxVolume, setTitration, useTitrationStore } from './store';
@@ -172,6 +173,17 @@ export function TitrationStage() {
           <p>
             <strong>{Lz(ind.name)}</strong>: {Lz(phaseText(ind, value, (v) => fixed(v, 1)))}
           </p>
+          {ind.id === DEFAULT_INDICATOR && (
+            // The lesson before this one uses the book's rounded limit.
+            <p className="small muted">
+              {Lz(
+                L(
+                  `SGK Hóa học 11 (Bảng 2.1) làm tròn mốc đổi màu: pH ${sig(PHENOLPHTHALEIN.colourless_below)}.`,
+                  `The textbook (Hóa học 11, Table 2.1) rounds the turning point to pH ${sig(PHENOLPHTHALEIN.colourless_below)}.`,
+                ),
+              )}
+            </p>
+          )}
           <p className="small muted">{Lz(where)}</p>
 
           <>
@@ -282,34 +294,45 @@ export function TitrationPanel() {
 
 export function TitrationBottom() {
   const Lz = useLocalized();
-  const locale = useSettingsStore((s) => s.locale);
   const st = useTitrationStore();
   const { ca, va, cb, indicator } = st;
+  const advanced = useSettingsStore((s) => s.uiMode === 'advanced');
   const data = useMemo(() => {
     const t = { ca, va, cb };
     const ind = indicatorOf(indicator);
     const veq = equivalenceVolume(t);
     const c = curve(t, maxVolume(t));
-    const band = (v: number) => ({
-      label: `${Lz(ind.name)} ${formatNumber(locale, v, { minimumFractionDigits: 1 })}`,
-      y: c.v.map(() => v),
-      dash: true,
-    });
+    // Each range is [start, end] of one colour change: its two lines name the colour it leads to
+    // (phenolphthalein has two changes); the indicator itself is named on the stage.
+    const bands = (range: readonly number[], k: number) => {
+      const to = Lz(ind.colours[k + 1]?.name ?? L('', ''));
+      return range.map((v, end) => ({
+        label: Lz(
+          end
+            ? L(`Đổi hẳn sang ${to}`, `Fully ${to}`)
+            : L(`Bắt đầu đổi sang ${to}`, `Starts turning ${to}`),
+        ),
+        y: c.v.map(() => v),
+        dash: true,
+      }));
+    };
     return {
       x: c.v,
       series: [
-        { label: 'pH', y: c.pH },
+        { label: 'pH', y: c.pH, at: (v: number) => pH(t, v) },
         {
           label: Lz(L('Điểm tương đương', 'Equivalence point')),
           y: c.v.map((v, i) => (v === veq ? (c.pH[i] ?? null) : null)),
           points: true,
         },
-        ...ind.ranges.flat().map(band),
+        // Basic: the first colour change only (phenolphthalein 8,3–10); its second one, in strong
+        // base, lies on the curve's upper plateau.
+        ...(advanced ? ind.ranges : ind.ranges.slice(0, 1)).flatMap(bands),
       ],
     };
-  }, [ca, va, cb, indicator, Lz, locale]);
+  }, [ca, va, cb, indicator, advanced, Lz]);
   return (
-    <div className="gas-bottom gas-bottom--single">
+    <div className="gas-bottom gas-bottom--single tit-chart">
       <XYChart
         x={data.x}
         series={data.series}

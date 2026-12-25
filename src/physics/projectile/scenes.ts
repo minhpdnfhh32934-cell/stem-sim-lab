@@ -24,13 +24,14 @@ import { formatNumber } from '@/app/i18n';
 import { CHECK_FLOOR, compareCheck } from '../tolerance';
 import { PS } from './engine';
 import {
+  basketBlocked,
   basketDopriAnalysis,
   basketDragCenterSpeed,
-  basketDragPath,
   basketNoDragCenterSpeedCandidate,
   basketNoDragAnalysis,
   basketNoDragCenterSpeed,
   basketRk4Analysis,
+  basketRun,
 } from './basketPhysics';
 import { horizontalDragEstimate, obliqueDragEstimate } from './dragEstimate';
 import {
@@ -45,6 +46,7 @@ import {
   DRONE_DROP_DEFAULTS,
   DRONE_LANDING_MAT,
   DRONE_LANDING_MAT_DISTANCE,
+  DRONE_LANDING_TOLERANCE,
   GLASS_MARBLE,
   NEGLIGIBLE_DRAG_ERROR_PERCENT,
   SHOT_PUT,
@@ -112,12 +114,26 @@ function size(p: Params): number {
   return Math.max(Math.abs(r.range), r.maxHeight, 1);
 }
 
+/** Length of a velocity arrow (m on the picture per m/s), the same for the whole run. */
+function speedArrow(p: Params): number {
+  const inp = launch(p);
+  const r = projectile(inp);
+  const top = Math.max(inp.v0, Math.sqrt(2 * inp.g * Math.max(r.maxHeight, 0.1)));
+  return vectorScale(top, size(p), 0.22);
+}
+
+/** Room under a body falling at `vy`, for its two arrows (g⃗ is 0.1 of the size) and their names. */
+const arrowRoom = (p: Params, vy: number) =>
+  Math.max(-vy * speedArrow(p), 0.1 * size(p)) + 0.09 * size(p);
+
 function view(p: Params): WorldBounds {
-  const r = projectile(launch(p));
+  const inp = launch(p);
+  const r = projectile(inp);
   const s = size(p);
   const xMin = Math.min(0, r.range) - 0.12 * s;
-  const xMax = Math.max(0, r.range) + 0.12 * s;
-  return { xMin, xMax, yMin: -0.08 * s, yMax: r.maxHeight + 0.15 * s };
+  const xMax = Math.max(0, r.range) + Math.max(0.12 * s, r.vx0 * speedArrow(p));
+  const yMin = -arrowRoom(p, r.vy0 - inp.g * r.flightTime);
+  return { xMin, xMax, yMin, yMax: r.maxHeight + 0.15 * s };
 }
 
 const ball: BodyDef = {
@@ -150,6 +166,9 @@ const ball: BodyDef = {
   ],
 };
 
+/** The marble rests on the table when it leaves: h₀ is the height of its centre. */
+export const tableTop = (h0: number) => Math.max(h0 - GLASS_MARBLE.diameter / 2, 0);
+
 type ThrowIllustration = 'sphere' | 'parcel' | 'marble' | 'shotPut' | 'basket' | 'basketDrag';
 
 function draw(
@@ -162,22 +181,39 @@ function draw(
   const s = size(p);
   ground(ctx, cam, 0, c);
   if (illustration === 'parcel') {
+    // Its true width counts for the challenge; only its thickness is drawn larger (6 px).
     const halfWidth = DRONE_LANDING_MAT.width / 2;
+    const thickness = Math.max(DRONE_LANDING_MAT.thickness, 6 / cam.scale);
     polygon(
       ctx,
       cam,
       [
         { x: DRONE_LANDING_MAT_DISTANCE - halfWidth, y: 0 },
         { x: DRONE_LANDING_MAT_DISTANCE + halfWidth, y: 0 },
-        { x: DRONE_LANDING_MAT_DISTANCE + halfWidth, y: DRONE_LANDING_MAT.thickness },
-        { x: DRONE_LANDING_MAT_DISTANCE - halfWidth, y: DRONE_LANDING_MAT.thickness },
+        { x: DRONE_LANDING_MAT_DISTANCE + halfWidth, y: thickness },
+        { x: DRONE_LANDING_MAT_DISTANCE - halfWidth, y: thickness },
       ],
-      c.accent,
+      c.paint,
       c.text,
     );
+    text(
+      ctx,
+      cam,
+      DRONE_LANDING_MAT_DISTANCE + halfWidth,
+      0,
+      L('Đích', 'Target')[opts.locale],
+      c.text,
+      'left',
+      { x: 8, y: -2 },
+    );
+    line(ctx, cam, 0, 0, 0, inp.h0, c.muted, 1.2, [5, 5]);
+    text(ctx, cam, 0, inp.h0 / 2, `h₀ = ${fmtQty(opts.locale, inp.h0, 'm', 3)}`, c.muted, 'right', {
+      x: -8,
+      y: 6,
+    });
   }
   if (illustration === 'marble') {
-    const benchTop = TABLE_BENCH.height;
+    const benchTop = tableTop(inp.h0);
     polygon(
       ctx,
       cam,
@@ -228,7 +264,6 @@ function draw(
     const backboardTop = BASKET_COURT.backboardBottom + BASKET_COURT.backboardHeight;
     const poleX = BASKET_SHOT_DISTANCE + BASKET_COURT.poleBehindRing;
     line(ctx, cam, 0, 0.012, 0, 0.16, c.accent, 2);
-    text(ctx, cam, 0, 0.2, 'v₀', c.muted, 'center');
     line(
       ctx,
       cam,
@@ -263,15 +298,18 @@ function draw(
     text(
       ctx,
       cam,
-      BASKET_SHOT_DISTANCE,
-      BASKET_COURT.ringHeight + 0.14,
+      // Behind the board, where no path comes by.
+      backboardX,
+      BASKET_COURT.ringHeight,
       fmtQty(opts.locale, BASKET_COURT.ringHeight, 'm', 3),
       c.muted,
-      'center',
+      'left',
+      { x: 6, y: 5 },
     );
   }
-  if (inp.h0 > 0 && illustration !== 'marble' && illustration !== 'shotPut' && !basket) {
-    const w = 0.08 * s;
+  const tower = inp.h0 > 0 ? 0.08 * s : 0;
+  if (tower > 0 && illustration === 'sphere') {
+    const w = tower;
     polygon(
       ctx,
       cam,
@@ -292,21 +330,19 @@ function draw(
       `h₀ = ${fmtQty(opts.locale, inp.h0, 'm', 3)}`,
       c.muted,
       'right',
-      {
-        x: -6,
-        y: 6,
-      },
+      // Clear of the acceleration, which stands just left of the tower at the start.
+      { x: -22, y: 6 },
     );
   }
+  // cos 90° leaves about 10⁻¹⁶ of the speed.
+  const vertical = Math.abs(r.vx0) <= 1e-9 * Math.max(1, inp.v0);
   // Predicted analytic trajectory (only meaningful while nobody intervened).
   if (!opts.intervened) {
-    const pts = [];
-    for (let i = 0; i <= 80; i++) pts.push(projectileAt(inp, (r.flightTime * i) / 80));
-    if (illustration === 'basketDrag') {
-      const dragPts = basketDragPath(inp);
-      polyline(ctx, cam, dragPts, c.body, 1.6);
-      polyline(ctx, cam, pts, c.faint, 1.2, [5, 5]);
-    } else polyline(ctx, cam, pts, c.faint, 1.2, [5, 5]);
+    const pts = basket
+      ? basketRun(inp, 0).path
+      : Array.from({ length: 81 }, (_, i) => projectileAt(inp, (r.flightTime * i) / 80));
+    if (illustration === 'basketDrag') polyline(ctx, cam, basketRun(inp, 1).path, c.body, 1.6);
+    polyline(ctx, cam, pts, c.faint, 1.2, [5, 5]);
     if (r.apexTime > 0) {
       const apex = projectileAt(inp, r.apexTime);
       line(ctx, cam, apex.x, 0, apex.x, apex.y, c.faint, 1, [2, 4]);
@@ -317,7 +353,7 @@ function draw(
         cam,
         apex.x,
         apex.y,
-        `${heightLabel[opts.locale]} = ${fmtQty(opts.locale, r.maxHeight, 'm', 4)}`,
+        `${heightLabel[opts.locale]} = ${fmtQty(opts.locale, r.maxHeight, 'm', 3)}`,
         c.muted,
         'center',
         {
@@ -326,77 +362,106 @@ function draw(
         },
       );
     }
-    // Free fall and vertical throws have no range: an unexplained "L = 0 m" only confuses.
-    if (r.vx0 !== 0) {
-      const rangeLabel =
-        illustration === 'basketDrag' ? L('L (không cản)', 'L (no drag)') : L('L', 'L');
+    // Free fall and vertical throws have no range: an unexplained "L = 0 m" only confuses. A
+    // ball at the basket does not get there.
+    if (!vertical && !basket) {
+      // A dimension line under the ground, clear of the ball and its arrows at the landing point.
+      const px = 1 / cam.scale;
+      line(ctx, cam, 0, -14 * px, r.range, -14 * px, c.muted, 1.2);
+      for (const end of [0, r.range]) line(ctx, cam, end, -9 * px, end, -19 * px, c.muted, 1.2);
       text(
         ctx,
         cam,
-        r.range,
+        r.range / 2,
         0,
-        `${rangeLabel[opts.locale]} = ${fmtQty(opts.locale, r.range, 'm', 4)}`,
+        `L = ${fmtQty(opts.locale, r.range, 'm', 3)}`,
         c.muted,
         'center',
-        {
-          x: 0,
-          y: 22,
-        },
+        { x: 0, y: 34 },
       );
     }
   }
+  const parcel = illustration === 'parcel';
+  const real =
+    illustration === 'marble'
+      ? GLASS_MARBLE.diameter / 2
+      : illustration === 'shotPut'
+        ? SHOT_PUT.diameter / 2
+        : basket
+          ? BASKETBALL.diameter / 2
+          : 0.02 * s;
+  const radius = Math.max(real, 6 / cam.scale);
   const x = state[PS.x] ?? 0;
-  const y = state[PS.y] ?? 0;
+  const at = state[PS.y] ?? 0;
+  // Drawn, as in 3D: it rests on the ground (and the marble on its bench), never half in it.
+  const y = parcel ? at : Math.max(radius, illustration === 'marble' ? at + radius - real : at);
   const vx = state[PS.vx] ?? 0;
   const vy = state[PS.vy] ?? 0;
   if (opts.vectors) {
-    const k = vectorScale(
-      Math.max(inp.v0, Math.sqrt(2 * inp.g * Math.max(r.maxHeight, 0.1))),
-      s,
-      0.22,
-    );
+    const k = speedArrow(p);
     arrow(ctx, cam, x, y, vx * k, 0, c.velocity);
     arrow(ctx, cam, x, y, 0, vy * k, c.velocity);
     arrow(ctx, cam, x, y, vx * k, vy * k, c.velocity, 'v');
     const ka = vectorScale(inp.g, s, 0.1);
-    // Beside the ball: g points down like the vertical velocity, and on it the two would merge.
-    const ax = x - 0.035 * s;
+    // Beside the ball: g points down like the vertical velocity, and on it the two would merge. On
+    // the right of a vertical fall; a throw has v there, so a stands on the left, off the tower's
+    // wall and the table's leg.
+    const wall = illustration === 'marble' ? 0.08 : illustration === 'sphere' ? tower : 0;
+    const ax = vertical ? x + 22 / cam.scale : x - Math.max(22, wall * cam.scale + 12) / cam.scale;
     arrow(ctx, cam, ax, y, (state[PS.ax] ?? 0) * ka, (state[PS.ay] ?? 0) * ka, c.acceleration, 'a');
   }
-  if (illustration === 'parcel') {
-    const halfW = DRONE_BOX.width / 2;
-    const halfH = DRONE_BOX.height / 2;
+  const fill = opts.selected === 'ball' ? c.accent : c.body;
+  if (parcel) {
+    // At true scale they are a few pixels: both are drawn larger, and the picture says so.
+    const box = Math.max(1, 14 / (DRONE_BOX.width * cam.scale));
+    const drone = Math.max(1, 40 / (DELIVERY_DRONE_WIDTH * cam.scale));
+    const halfW = (DRONE_BOX.width / 2) * box;
+    const height = DRONE_BOX.height * box;
     polygon(
       ctx,
       cam,
       [
-        { x: x - halfW, y: y - halfH },
-        { x: x + halfW, y: y - halfH },
-        { x: x + halfW, y: y + halfH },
-        { x: x - halfW, y: y + halfH },
+        { x: x - halfW, y },
+        { x: x + halfW, y },
+        { x: x + halfW, y: y + height },
+        { x: x - halfW, y: y + height },
       ],
-      opts.selected === 'ball' ? c.accent : c.body,
+      fill,
       c.text,
     );
     const droneX = inp.v0 * opts.time;
-    const droneY = inp.h0 + 0.25;
-    line(ctx, cam, droneX - 0.22, droneY, droneX + 0.22, droneY, c.text, 3);
-    line(ctx, cam, droneX, droneY - 0.04, droneX, droneY + 0.04, c.text, 3);
-    circle(ctx, cam, droneX, droneY, 0.07, c.accent, c.text, 2);
-    for (const rotorX of [-0.25, 0.25])
-      for (const rotorY of [-0.025, 0.025])
-        circle(ctx, cam, droneX + rotorX, droneY + rotorY, 0.035, c.panel, c.text, 1);
-  } else {
-    const radius =
-      illustration === 'marble'
-        ? GLASS_MARBLE.diameter / 2
-        : illustration === 'shotPut'
-          ? SHOT_PUT.diameter / 2
-          : basket
-            ? BASKETBALL.diameter / 2
-            : 0.02 * s;
-    circle(ctx, cam, x, y, radius, opts.selected === 'ball' ? c.accent : c.body, c.text, 6);
-  }
+    const droneY = inp.h0 + height + 0.07 * drone;
+    const arm = 0.25 * drone;
+    line(ctx, cam, droneX - arm, droneY, droneX + arm, droneY, c.text, 3);
+    circle(ctx, cam, droneX, droneY, 0.07 * drone, c.accent, c.text);
+    for (const side of [-arm, arm])
+      line(
+        ctx,
+        cam,
+        droneX + side - 0.1 * drone,
+        droneY + 0.05 * drone,
+        droneX + side + 0.1 * drone,
+        droneY + 0.05 * drone,
+        c.text,
+        2,
+      );
+    if (box > 1 || drone > 1) {
+      // On the caption row at the top, right of the tools: the result line covers the bottom.
+      const note = cam.toWorld(0, 0);
+      text(
+        ctx,
+        cam,
+        note.x,
+        note.y,
+        L('Drone và kiện hàng vẽ to hơn thật', 'Drone and parcel drawn larger than life')[
+          opts.locale
+        ],
+        c.muted,
+        'left',
+        { x: 60, y: 20 },
+      );
+    }
+  } else circle(ctx, cam, x, y, radius, fill, c.text);
 }
 
 type ProjectileKind = 'free' | 'horizontal' | 'oblique';
@@ -632,6 +697,10 @@ function agreesWithBase(confidence: ScienceCardData['confidence']): boolean {
   return confidence === 'exact';
 }
 
+/** Launch angle of the longest range on level ground below the launch height (45° when h₀ = 0). */
+export const bestAngle = ({ v0, h0, g }: ProjectileInput) =>
+  Math.atan2(v0, Math.sqrt(v0 * v0 + 2 * g * h0));
+
 function solveGeneral(p: Params, locale: Locale, kind: ProjectileKind): Solution {
   const inp = launch(p);
   const r = projectile(inp);
@@ -690,7 +759,10 @@ function solveGeneral(p: Params, locale: Locale, kind: ProjectileKind): Solution
   const answers: Answer[] = [
     {
       id: 'time_of_flight',
-      label: L('Thời gian chuyển động', 'Time of flight'),
+      label:
+        kind === 'horizontal'
+          ? L('Thời gian rơi (như nhau với mọi v₀)', 'Fall time (the same for every v₀)')
+          : L('Thời gian chuyển động', 'Time of flight'),
       value: r.flightTime,
       unit: 's',
       check: chk.flightTime,
@@ -727,6 +799,22 @@ function solveGeneral(p: Params, locale: Locale, kind: ProjectileKind): Solution
       label: L('Góc chạm đất (so với phương ngang)', 'Impact angle (below horizontal)'),
       value: r.impactAngle,
       unit: 'deg',
+    });
+  }
+  if (kind === 'oblique' && inp.v0 > 0) {
+    const best = bestAngle(inp);
+    answers.push({
+      id: 'best_angle',
+      label: L('Tầm xa lớn nhất khi ném ở góc', 'Longest range at a launch angle of'),
+      value: best,
+      unit: 'deg',
+    });
+    steps.push({
+      text: L(
+        'Góc ném cho tầm xa lớn nhất với v₀ và h₀ này:',
+        'The launch angle that gives the longest range for this v₀ and h₀:',
+      ),
+      tex: `\\tan\\alpha = \\frac{v_0}{\\sqrt{v_0^2 + 2 g h_0}} = \\frac{${n(inp.v0)}}{\\sqrt{${n(inp.v0)}^2 + 2\\cdot ${n(g)}\\cdot ${n(h0)}}} \\;\\Rightarrow\\; \\alpha = ${q(best, 'deg')}`,
     });
   }
   return { answers, steps };
@@ -799,6 +887,7 @@ export const obliqueProjectile: PhysicsScene = {
 export const shotPut: PhysicsScene = {
   ...common,
   id: 'shotPut',
+  suggestedSpeed: () => 0.5,
   required: ['v0', 'angle'],
   title: L('Ném tạ', 'Shot put'),
   params: [
@@ -830,37 +919,26 @@ export const shotPut: PhysicsScene = {
   solve: (p, locale) => solveGeneral(p, locale, 'oblique'),
 };
 
-const BASKET_DEFAULT_INPUT = {
+/** One throw for both lessons: it scores without air (g = 9.8 to 10) and falls short in air. */
+const BASKET_DEFAULTS = {
+  v0: 7.2,
   angle: (52 * Math.PI) / 180,
   h0: 2.1,
   m: BASKETBALL.mass,
   g: 9.81,
 };
 
-const BASKET_DEFAULT_NO_DRAG_SPEED = basketNoDragCenterSpeed(BASKET_DEFAULT_INPUT);
-if (BASKET_DEFAULT_NO_DRAG_SPEED === null)
-  throw new Error('The default basketball shot must have a descending centre speed.');
-
-const BASKET_SHOT_DEFAULTS = {
-  ...BASKET_DEFAULT_INPUT,
-  v0: BASKET_DEFAULT_NO_DRAG_SPEED,
-};
-
-const BASKET_DRAG_DEFAULT_SPEED = basketDragCenterSpeed(BASKET_DEFAULT_INPUT);
-if (BASKET_DRAG_DEFAULT_SPEED === null)
-  throw new Error('The default basketball drag shot must have a reachable scoring speed.');
-
-const BASKET_SHOT_DRAG_DEFAULTS = { ...BASKET_DEFAULT_INPUT, v0: BASKET_DRAG_DEFAULT_SPEED };
-
-function basketView(p: Params): WorldBounds {
-  const result = projectile(launch(p));
+function basketView(p: Params, withDrag: boolean): WorldBounds {
+  const inp = launch(p);
+  const ideal = basketRun(inp, 0).end;
+  const end = withDrag ? basketRun(inp, 1).end : ideal;
   const boardTop = BASKET_COURT.backboardBottom + BASKET_COURT.backboardHeight;
   return {
     xMin: -0.35,
-    // Down to where the ball lands, behind the basket too.
-    xMax: Math.max(BASKET_SHOT_DISTANCE + BASKET_COURT.poleBehindRing, result.range) + 0.5,
-    yMin: -0.08,
-    yMax: Math.max(result.maxHeight, boardTop) + 0.25,
+    // The pole, or a ball that went over the board and landed behind it.
+    xMax: Math.max(BASKET_SHOT_DISTANCE + BASKET_COURT.poleBehindRing, end.x, ideal.x) + 0.5,
+    yMin: Math.min(-0.08, end.y - arrowRoom(p, end.vy)),
+    yMax: Math.max(projectile(inp).maxHeight, boardTop) + 0.25,
   };
 }
 
@@ -1005,8 +1083,8 @@ function basketAnalysisCard(p: Params, withDrag: boolean): ScienceCardData {
         `Per FIBA rules, text not checked: rim height ${basketLength('en', BASKET_COURT.ringHeight)} m and inner diameter ${basketLength('en', BASKET_COURT.ringInnerDiameter)} m; the basket centre is ${basketLength('en', BASKET_COURT.basketFromEndLine)} m from the end line and the free-throw line is ${basketLength('en', BASKET_COURT.freeThrowFromEndLine)} m away, so the horizontal distance is ${basketLength('en', BASKET_SHOT_DISTANCE)} m. The release point is directly above the free-throw line.`,
       ),
       L(
-        `Bóng cỡ 7 được giả định có khối lượng ${fmtQty('vi', BASKETBALL.mass, 'kg', 2)} và chu vi ${fmtQty('vi', BASKETBALL.circumference, 'm', 3)}; đường kính được tính bằng chu vi chia π. Tâm bóng phải đi xuống qua cao độ vành trong phạm vi ±(${fmtQty('vi', BASKET_COURT.ringInnerDiameter / 2, 'm', 3)} − bán kính bóng). Độ hụt âm là ngắn, dương là dài và bằng 0 khi ghi điểm. Nếu không có lần cắt xuống, độ hụt là khoảng cách từ điểm rơi đến tâm vành trừ biên ghi điểm.`,
-        `A size 7 ball is assumed to have mass ${fmtQty('en', BASKETBALL.mass, 'kg', 2)} and circumference ${fmtQty('en', BASKETBALL.circumference, 'm', 3)}; diameter is computed as circumference divided by π. Its centre must cross the rim height downward within ±(${fmtQty('en', BASKET_COURT.ringInnerDiameter / 2, 'm', 3)} − ball radius). Signed miss is negative when short, positive when long, and zero on a score. Without a downward crossing, it is the landing point's distance to the rim centre minus the scoring margin.`,
+        `Bóng cỡ 7 được giả định có khối lượng ${fmtQty('vi', BASKETBALL.mass, 'kg', 2)} và chu vi ${fmtQty('vi', BASKETBALL.circumference, 'm', 3)}; đường kính được tính bằng chu vi chia π. Tâm bóng phải đi xuống qua cao độ vành trong phạm vi ±(${fmtQty('vi', BASKET_COURT.ringInnerDiameter / 2, 'm', 3)} − bán kính bóng). Độ hụt âm là ngắn, dương là dài và bằng 0 khi ghi điểm. Nếu không có lần cắt xuống, độ hụt là khoảng cách từ điểm rơi đến tâm vành trừ biên ghi điểm. Lần cắt xuống và điểm rơi được tính như khi không có lưới, bảng và trụ.`,
+        `A size 7 ball is assumed to have mass ${fmtQty('en', BASKETBALL.mass, 'kg', 2)} and circumference ${fmtQty('en', BASKETBALL.circumference, 'm', 3)}; diameter is computed as circumference divided by π. Its centre must cross the rim height downward within ±(${fmtQty('en', BASKET_COURT.ringInnerDiameter / 2, 'm', 3)} − ball radius). Signed miss is negative when short, positive when long, and zero on a score. Without a downward crossing, it is the distance of the landing point to the rim centre minus the scoring margin. The crossing and the landing point are computed as if there were no net, board or pole.`,
       ),
       ...(withDrag
         ? [
@@ -1019,13 +1097,17 @@ function basketAnalysisCard(p: Params, withDrag: boolean): ScienceCardData {
             L('Mô hình chính bỏ qua lực cản không khí.', 'The main model neglects air resistance.'),
           ]),
       L(
+        'Bóng vào rổ: lưới giữ hết vận tốc ngang, bóng rơi thẳng xuống qua lưới và lượt chạy dừng ngay dưới lưới. Bóng trượt: lượt chạy dừng ở chỗ bóng gặp vành, lưới, bảng, trụ hoặc mặt đất; cú nảy không được tính.',
+        'A ball that scores loses its horizontal velocity to the net, drops straight through it, and the run ends just below the net. A missed ball ends its run where it meets the rim, the net, the board, the pole or the ground; the bounce is not computed.',
+      ),
+      L(
         `Kích thước bảng rổ minh họa ${basketLength('vi', BASKET_COURT.backboardWidth)} m × ${basketLength('vi', BASKET_COURT.backboardHeight)} m, mép dưới cao ${basketLength('vi', BASKET_COURT.backboardBottom)} m; trụ và lưới cũng là hình minh họa.`,
         `The illustrated backboard is ${basketLength('en', BASKET_COURT.backboardWidth)} m × ${basketLength('en', BASKET_COURT.backboardHeight)} m, with its lower edge ${basketLength('en', BASKET_COURT.backboardBottom)} m high; the pole and net are illustrations too.`,
       ),
     ],
     validity: L(
-      'Thanh trượt: v₀ = 5–10 m/s, góc = 30–70°, h₀ = 1,8–2,4 m. Mô hình điểm không tính va chạm với bảng, vành hay lưới.',
-      'Slider range: v₀ = 5–10 m/s, angle = 30–70°, h₀ = 1.8–2.4 m. The point-mass model does not simulate collisions with the board, rim or net.',
+      'Thanh trượt: v₀ = 5–10 m/s, góc = 30–70°, h₀ = 1,8–2,4 m. Đường bay tới vành theo mô hình trên; lực của lưới và cú nảy không được tính.',
+      'Slider range: v₀ = 5–10 m/s, angle = 30–70°, h₀ = 1.8–2.4 m. The flight up to the rim follows the model above; the force of the net and any bounce are not computed.',
     ),
     method: withDrag
       ? L(
@@ -1037,8 +1119,8 @@ function basketAnalysisCard(p: Params, withDrag: boolean): ScienceCardData {
             : `The main path uses fixed-step RK4, 4 substeps per Δt = ${fmtQty('en', 1 / 240, 's', 5)}; DOPRI5 locates the downward rim-height event. The RK4–DOPRI5 horizontal difference is ${differencePhrase.en}; declared relative tolerance is ${toleranceEn}%.`,
         )
       : L(
-          `Nghiệm giải tích được đối chiếu với DOPRI5 và động cơ gia tốc không đổi; sai khác ngang đóng dạng–DOPRI5 ${differencePhrase.vi}.`,
-          `The closed form is checked against DOPRI5 and the constant-acceleration engine; the closed-form–DOPRI5 horizontal difference is ${differencePhrase.en}.`,
+          `Nghiệm giải tích được đối chiếu với DOPRI5; sai khác ngang giữa hai cách là ${differencePhrase.vi}. Lượt chạy trên hình dùng RK4, đúng với nghiệm giải tích khi gia tốc không đổi.`,
+          `The closed form is checked against DOPRI5; the horizontal difference between them is ${differencePhrase.en}. The run in the picture uses RK4, which matches the closed form when the acceleration is constant.`,
         ),
     confidence: withDrag ? 'approx' : agrees ? 'exact' : 'approx',
     confidenceNote: withDrag
@@ -1074,11 +1156,27 @@ function basketSolve(p: Params, locale: Locale, withDrag: boolean): Solution {
   // At a 4 m distance, one double-precision ulp is below CHECK_FLOOR and should read as zero.
   const cleanBasketDistance = (value: number) => (Math.abs(value) < CHECK_FLOOR ? 0 : value);
   const basketRingOffset = (x: number) => cleanBasketDistance(x - BASKET_SHOT_DISTANCE);
+  const signedMiss = cleanBasketDistance(analysis.signedMiss);
+  // The picture stops at the board: these numbers are then those of a flight without it.
+  const free = basketBlocked(input, analysis, withDrag ? 1 : 0)
+    ? L(' (nếu không có lưới, bảng và trụ)', ' (without the net, the board and the pole)')
+    : L('', '');
+  const ifFree = (vi: string, en: string) => L(vi + free.vi, en + free.en);
   const answers: Answer[] = [
     {
+      id: 'basket_result',
+      label: analysis.scores
+        ? ifFree('Bóng vào rổ, độ hụt', 'The ball scores; miss distance')
+        : signedMiss < 0
+          ? ifFree('Bóng không vào rổ, ngắn', 'The ball falls short by')
+          : ifFree('Bóng không vào rổ, dài', 'The ball goes long by'),
+      value: Math.abs(signedMiss),
+      unit: 'cm',
+    },
+    {
       id: 'basket_miss',
-      label: L('Độ hụt', 'Signed miss'),
-      value: cleanBasketDistance(analysis.signedMiss),
+      label: ifFree('Độ hụt', 'Signed miss'),
+      value: signedMiss,
       unit: 'cm',
     },
   ];
@@ -1092,14 +1190,16 @@ function basketSolve(p: Params, locale: Locale, withDrag: boolean): Solution {
   if (requiredSpeed !== null)
     answers.push({
       id: 'basket_required_speed',
-      label: L('Tốc độ tính toán để vào tâm', 'Computed centre-shot speed'),
+      label: withDrag
+        ? L('Tốc độ để vào tâm khi có sức cản', 'Centre-shot speed with drag')
+        : L('Tốc độ để bóng qua giữa vành rổ', 'Speed that sends the ball through the rim centre'),
       value: requiredSpeed,
       unit: 'm/s',
     });
   if (analysis.crossing) {
     answers.push({
       id: 'ring_x',
-      label: L('Hoành độ tâm bóng khi qua cao độ vành', 'Ball-centre x at rim height'),
+      label: ifFree('Hoành độ tâm bóng khi qua cao độ vành', 'Ball-centre x at rim height'),
       value: analysis.crossing.x,
       unit: 'm',
       ...(check.crossing
@@ -1111,7 +1211,7 @@ function basketSolve(p: Params, locale: Locale, withDrag: boolean): Solution {
     });
     answers.push({
       id: 'ring_offset',
-      label: L('Độ lệch ngang so với tâm rổ', 'Horizontal offset from basket centre'),
+      label: ifFree('Độ lệch ngang so với tâm rổ', 'Horizontal offset from basket centre'),
       value: basketRingOffset(analysis.crossing.x),
       unit: 'cm',
     });
@@ -1169,12 +1269,12 @@ function basketSolve(p: Params, locale: Locale, withDrag: boolean): Solution {
     steps.push({
       text: analysis.scores
         ? L(
-            'Tâm bóng nằm trong bề rộng ghi điểm của vành:',
-            'The ball centre is inside the rim’s scoring width:',
+            `Tâm bóng nằm trong bề rộng ghi điểm của vành${free.vi}:`,
+            `The ball centre is inside the rim’s scoring width${free.en}:`,
           )
         : L(
-            `Bóng đi ${side.vi} so với vùng ghi điểm; độ hụt có dấu tính từ mép vùng hợp lệ:`,
-            `The ball goes ${side.en} of the scoring window; signed miss is measured from its nearest valid edge:`,
+            `Bóng đi ${side.vi} so với vùng ghi điểm${free.vi}; độ hụt có dấu tính từ mép vùng hợp lệ:`,
+            `The ball goes ${side.en} of the scoring window${free.en}; signed miss is measured from its nearest valid edge:`,
           ),
       tex: analysis.scores
         ? String.raw`|x_{\rm cross} - x_b| = ${q(Math.abs(offset), 'm')} \le ${q(BASKET_RING_SCORING_MARGIN, 'm')}`
@@ -1184,8 +1284,8 @@ function basketSolve(p: Params, locale: Locale, withDrag: boolean): Solution {
     const side = analysis.outcome < 0 ? L('ngắn', 'short') : L('dài', 'long');
     steps.push({
       text: L(
-        `Bóng không rơi qua cao độ vành và tiếp đất ${side.vi} rổ:`,
-        `The ball does not fall through rim height and lands ${side.en} of the basket:`,
+        `Bóng không rơi qua cao độ vành; nếu không có lưới, bảng và trụ, bóng tiếp đất ${side.vi} rổ:`,
+        `The ball does not fall through rim height; without the net, the board and the pole it would land ${side.en} of the basket:`,
       ),
       tex: String.raw`h_{\max} = ${q(analysis.maxHeight, 'm')} \le ${q(BASKET_COURT.ringHeight, 'm')},\quad d_{\rm miss} = ${q(analysis.signedMiss, 'cm')}`,
     });
@@ -1221,7 +1321,8 @@ function basketScene(id: 'basketShot' | 'basketShotDrag'): PhysicsScene {
   return {
     ...common,
     id,
-    engineId: withDrag ? 'phys.projectileDrag' : 'phys.projectile',
+    suggestedSpeed: () => 0.5,
+    engineId: 'phys.projectileDrag',
     title,
     required: ['v0', 'angle'],
     params: [
@@ -1239,7 +1340,8 @@ function basketScene(id: 'basketShot' | 'basketShotDrag'): PhysicsScene {
       { ...h0Param(2.4), min: 1.8, max: 2.4, step: 0.05 },
       liveGravityParam,
     ],
-    defaults: withDrag ? BASKET_SHOT_DRAG_DEFAULTS : BASKET_SHOT_DEFAULTS,
+    defaults: { ...BASKET_DEFAULTS },
+    engineParams: (p) => ({ ...p, court: 1, dragScale: withDrag ? 1 : 0 }),
     validate: (p) => groundStart(launch(p)),
     bodies: [
       {
@@ -1250,7 +1352,7 @@ function basketScene(id: 'basketShot' | 'basketShotDrag'): PhysicsScene {
         radius: () => BASKETBALL.diameter / 2,
       },
     ],
-    view: basketView,
+    view: (p) => basketView(p, withDrag),
     draw: (context) => {
       draw(context, withDrag ? 'basketDrag' : 'basket');
     },
@@ -1281,14 +1383,14 @@ export const horizontalProjectile: PhysicsScene = {
 
 function variantView(p: Params, illustration: 'droneDrop' | 'tableEdge'): WorldBounds {
   const r = projectile(launch({ ...p, angle: 0 }));
+  const bounds = view({ ...p, angle: 0 });
   if (illustration === 'tableEdge')
     return {
       xMin: -TABLE_BENCH.width - 0.15,
-      xMax: Math.max(r.range + 0.2, 1.25),
-      yMin: -0.08,
-      yMax: Math.max(r.maxHeight, TABLE_BENCH.height) + 0.16,
+      xMax: Math.max(bounds.xMax, 1.25),
+      yMin: bounds.yMin,
+      yMax: r.maxHeight + 0.16,
     };
-  const bounds = view({ ...p, angle: 0 });
   const matHalfWidth = DRONE_LANDING_MAT.width / 2;
   return {
     ...bounds,
@@ -1296,6 +1398,50 @@ function variantView(p: Params, illustration: 'droneDrop' | 'tableEdge'): WorldB
     xMax: Math.max(bounds.xMax, DRONE_LANDING_MAT_DISTANCE + matHalfWidth + 0.12),
     yMax: Math.max(bounds.yMax, r.maxHeight + 0.35, (p.h0 ?? 0) + 0.45),
   };
+}
+
+/** The horizontal throw's solution, with the answer to the variant's own question. */
+function solveVariant(p: Params, locale: Locale, id: 'droneDrop' | 'tableEdge'): Solution {
+  const { answers, steps } = solveGeneral(p, locale, 'horizontal');
+  const inp = launch(p);
+  const r = projectile(inp);
+  const n = (v: number) => texNum(locale, v);
+  if (id === 'tableEdge') {
+    // L = v₀·t with the same t: 1 m/s more adds t metres.
+    answers.push({
+      id: 'range_gain',
+      label: L('Cứ nhanh thêm 1 m/s thì rơi xa thêm', 'Each extra 1 m/s lands it farther by'),
+      value: r.flightTime,
+      unit: 'm',
+    });
+    steps.push({
+      text: L(
+        'Thời gian rơi không đổi nên v₀ tăng thêm 1 m/s thì tầm xa tăng thêm:',
+        'The fall time stays the same, so 1 m/s more adds to the range:',
+      ),
+      tex: `\\Delta L = \\Delta v_0\\, t = 1\\cdot ${n(r.flightTime)} = ${texQty(locale, r.flightTime, 'm')}`,
+    });
+  } else if (inp.v0 > 0) {
+    const D = DRONE_LANDING_MAT_DISTANCE;
+    const height = (inp.g * D * D) / (2 * inp.v0 * inp.v0);
+    answers.push({
+      id: 'target_height',
+      label:
+        Math.abs(r.range - D) <= DRONE_LANDING_TOLERANCE
+          ? L('Rơi trúng đích; độ cao để vào giữa đích', 'It hits the mat; height for its middle')
+          : L('Trượt đích; phải thả từ độ cao', 'It misses the mat; it must be dropped from'),
+      value: height,
+      unit: 'm',
+    });
+    steps.push({
+      text: L(
+        `Giữa tấm đích cách điểm thả D = ${fmtQty('vi', D, 'm', 4)} theo phương ngang; để rơi vào đó (L = D) phải thả từ độ cao:`,
+        `The middle of the mat is D = ${fmtQty('en', D, 'm', 4)} away horizontally; to land there (L = D) the drop height must be:`,
+      ),
+      tex: `h_0 = \\frac{g D^2}{2 v_0^2} = \\frac{${n(inp.g)}\\cdot ${n(D)}^2}{2\\cdot ${n(inp.v0)}^2} = ${texQty(locale, height, 'm')}`,
+    });
+  }
+  return { answers, steps };
 }
 
 function horizontalVariant(
@@ -1309,7 +1455,7 @@ function horizontalVariant(
       : {
           v0: 2,
           h0: 0.8,
-          m: GLASS_MARBLE.mass,
+          m: Number(GLASS_MARBLE.mass.toPrecision(3)),
           g: 9.81,
         };
   const object: BodyDef = {
@@ -1324,11 +1470,16 @@ function horizontalVariant(
     ...common,
     id,
     title,
+    // The marble is down after 0,4 s, the parcel after 1,8 s.
+    suggestedSpeed: () => (id === 'tableEdge' ? 0.1 : 0.5),
     required: ['v0', 'h0'],
     params: [
       v0Param(id === 'tableEdge' ? 20 : 60),
       h0Param(id === 'tableEdge' ? 3 : 100),
-      { ...massParam(), ...(id === 'tableEdge' ? { min: 0.001, step: 0.001 } : {}) },
+      {
+        ...massParam(),
+        ...(id === 'tableEdge' ? { unit: 'g', min: 1, max: 1000, step: 0.1 } : {}),
+      },
       liveGravityParam,
     ],
     defaults,
@@ -1338,7 +1489,7 @@ function horizontalVariant(
         ? []
         : [L('Ném ngang cần độ cao ban đầu h₀ > 0.', 'A horizontal throw needs h₀ > 0.')],
     scienceCard: (p) => variantCard(p, title, id),
-    solve: (p, locale) => solveGeneral({ ...p, angle: 0 }, locale, 'horizontal'),
+    solve: (p, locale) => solveVariant({ ...p, angle: 0 }, locale, id),
     bodies: [object],
     view: (p) => variantView(p, id),
     draw: (dc) => {

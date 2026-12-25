@@ -40,7 +40,7 @@ export default function Circular3DView() {
             c,
             texts: {
               v: 'v',
-              a: locale === 'vi' ? 'aₕₜ, Fₕₜ' : 'a_c, F_c',
+              a: locale === 'vi' ? 'a_ht, F_ht' : 'a_c, F_c',
             },
             read: () => sim.renderState,
           }),

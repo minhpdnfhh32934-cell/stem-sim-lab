@@ -55,6 +55,11 @@ SERIES = {
     "Actinides": "actinide",
 }
 
+# mendeleev files Lu and Lr under "Transition metals"; the textbook table (La and Ac in group IIIB,
+# Ce-Lu and Th-Lr in the two rows below, as periodic/layout.ts draws it) colours them with their row.
+CATEGORY_OVERRIDE = {71: "lanthanide", 103: "actinide"}
+
+
 def phase_points(e):
     """(melting, boiling) in K, rounded to 0.01 K as the CRC table prints them, or (None, None)."""
     pts = e.phase_transitions
@@ -86,7 +91,7 @@ def main() -> None:
                 "period": e.period,
                 "group": e.group_id,
                 "block": e.block,
-                "category": SERIES[e.series],
+                "category": CATEGORY_OVERRIDE.get(z, SERIES[e.series]),
                 "atomic_weight": e.atomic_weight,
                 "mass_number_only": no_standard_weight(z),
                 "en_pauling": e.en_pauling,

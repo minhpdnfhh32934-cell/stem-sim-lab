@@ -113,7 +113,7 @@ describe('Dogma3DView', () => {
       expect(screen.getByRole('radio', { name })).toBeInTheDocument();
     expect(screen.getByRole('img')).toHaveAttribute(
       'aria-label',
-      expect.stringMatching(/^Chuỗi xoắn kép ADN 26 cặp nuclêôtit\. ARN pôlimeraza tháo xoắn/),
+      expect.stringMatching(/^Chuỗi xoắn kép DNA 26 cặp nucleotide\. RNA polymerase tháo xoắn/),
     );
     expect(screen.getByRole('slider', { name: /Thời điểm/ })).toBeInTheDocument();
     const strip = screen.getByRole('group', { name: 'Các giai đoạn' });
@@ -147,24 +147,24 @@ describe('Dogma3DView', () => {
       useDogma3D.setState({ t: 13 * clock.perBase + 0.01 });
     });
     expect(caption()).toContain(
-      `mARN dài 13/26 nuclêôtit (5′→3′). Nuclêôtit vừa lắp: ${mrna[12] ?? ''}, bắt cặp với ${tpl[12] ?? ''} của mạch khuôn.`,
+      `mRNA dài 13/26 nucleotide (5′→3′). Nucleotide vừa lắp: ${mrna[12] ?? ''}, bắt cặp với ${tpl[12] ?? ''} của mạch khuôn.`,
     );
-    expect(screen.getByText('mARN: 13/26 nuclêôtit')).toBeInTheDocument();
+    expect(screen.getByText('mRNA: 13/26 nucleotide')).toBeInTheDocument();
     act(() => {
       useDogma3D.setState({ t: keyTime(clock, 0) });
     });
     expect(caption()).toContain(
-      'Ribosome ở bộ ba thứ 1/7: AUG → Met (Methionine), tARN mang bộ ba đối mã UAC.',
+      'Ribosome ở bộ ba thứ 1/7: AUG → Met (Methionine), tRNA mang bộ ba đối mã UAC.',
     );
-    expect(screen.getByText('Chuỗi pôlipeptit: 1 axit amin')).toBeInTheDocument();
+    expect(screen.getByText('Chuỗi polypeptide: 1 amino acid')).toBeInTheDocument();
     expect(screen.getByText('Dịch mã', { selector: 'strong' })).toBeInTheDocument();
     act(() => {
       useDogma3D.setState({ t: keyTime(clock, 6) });
     });
     expect(caption()).toContain(
-      'UAA là bộ ba kết thúc — không có tARN nào đến, chuỗi pôlipeptit được giải phóng.',
+      'UAA là bộ ba kết thúc — không có tRNA nào đến, chuỗi polypeptide được giải phóng.',
     );
-    expect(screen.getByText('Chuỗi pôlipeptit: 6 axit amin')).toBeInTheDocument();
+    expect(screen.getByText('Chuỗi polypeptide: 6 amino acid')).toBeInTheDocument();
   });
 
   it('the step buttons go through transcription, then codon by codon; the slider scrubs', () => {
@@ -192,22 +192,22 @@ describe('Dogma3DView', () => {
       useDogma3D.setState({ selected: { kind: 'base', strand: 'coding', index: 3 } });
     });
     const card = screen.getByRole('complementary');
-    expect(card).toHaveTextContent('Ađênin (A)');
-    expect(card).toHaveTextContent('cặp nuclêôtit thứ 4');
-    expect(card).toHaveTextContent('Bắt cặp với T (Timin) trên mạch khuôn (mạch mã gốc).');
+    expect(card).toHaveTextContent('Adenine (A)');
+    expect(card).toHaveTextContent('cặp nucleotide thứ 4');
+    expect(card).toHaveTextContent('Bắt cặp với T (Thymine) trên mạch khuôn (mạch mã gốc).');
     expect(card).toHaveTextContent(
-      'Bộ ba thứ 1 trên mARN: AUG → Met (Methionine) · bộ ba đối mã của tARN: UAC.',
+      'Bộ ba thứ 1 trên mRNA: AUG → Met (Methionine) · bộ ba đối mã của tRNA: UAC.',
     );
     act(() => {
       useDogma3D.setState({ selected: { kind: 'codon', codon: 6 } });
     });
     expect(card).toHaveTextContent('Bộ ba UAA');
-    expect(card).toHaveTextContent('không có tARN nào mang bộ ba đối mã tương ứng');
+    expect(card).toHaveTextContent('không có tRNA nào mang bộ ba đối mã tương ứng');
     act(() => {
       useDogma3D.setState({ selected: { kind: 'residue', codon: 1 } });
     });
     expect(card).toHaveTextContent('Ala (Alanine)');
-    expect(card).toHaveTextContent('Axit amin thứ 2 của chuỗi pôlipeptit.');
+    expect(card).toHaveTextContent('Amino acid thứ 2 của chuỗi polypeptide.');
     // At t = 0 the chain does not exist yet.
     expect(card).toHaveTextContent('Lúc này phần này không có trên hình.');
     fireEvent.click(within(card).getByRole('button', { name: 'Bỏ chọn' }));
@@ -238,12 +238,12 @@ describe('3D Science Card', () => {
   it('adds what the 3D picture draws, what is exact, the B-DNA proportions and the sources', () => {
     const card = dogmaCard3d();
     const text = card.assumptions.map((a) => a.vi).join(' ');
-    expect(card.title.vi).toBe('ADN → mARN → Protein 3D');
+    expect(card.title.vi).toBe('DNA → mRNA → Protein 3D');
     expect(text).toContain('Minh họa — không phải tỉ lệ/hình dạng thật.');
     expect(text).toContain(
-      'mọi bazơ của hai mạch ADN và của mARN, mọi bộ ba, bộ ba đối mã và axit amin',
+      'mọi base của hai mạch DNA và của mRNA, mọi bộ ba, bộ ba đối mã và amino acid',
     );
-    expect(text).toContain('mỗi vòng xoắn 10 cặp nuclêôtit, dài 3,4 nm, đường kính 2 nm');
+    expect(text).toContain('mỗi vòng xoắn 10 cặp nucleotide, dài 3,4 nm, đường kính 2 nm');
     expect(text).toContain('Không vẽ nhân tế bào');
     expect(card.confidence).toBe('exact');
     expect(card.reviewStatus).toBe('pending');
@@ -329,12 +329,12 @@ describe('the lesson: 3D by default, 2D keeps the codon, 2D when 3D cannot be dr
   it('the 2D page gives the anticodon of a sense codon only (no tRNA reads a stop codon)', () => {
     useDogmaStore.setState({ view3d: false, step: 0 });
     renderLesson();
-    expect(screen.getByText(/Anticodon của tARN:/)).toHaveTextContent('UAC');
+    expect(screen.getByText(/Anticodon của tRNA:/)).toHaveTextContent('UAC');
     act(() => {
       useDogmaStore.setState({ step: 6 });
     });
-    expect(screen.getByText(/bộ ba kết thúc: không có axit amin/)).toBeInTheDocument();
-    expect(screen.queryByText(/Anticodon của tARN:/)).toBeNull();
+    expect(screen.getByText(/bộ ba kết thúc: không có amino acid/)).toBeInTheDocument();
+    expect(screen.queryByText(/Anticodon của tRNA:/)).toBeNull();
   });
 
   it('3D on/off is saved with the lesson’s inputs', () => {

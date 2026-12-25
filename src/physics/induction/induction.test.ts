@@ -11,6 +11,7 @@ import {
   peakEmf,
   period,
   phase0,
+  piFraction,
   threePhaseAt,
   type Generator,
 } from './model';
@@ -38,6 +39,14 @@ describe('electromagnetic induction (VL12 Bài 16–17)', () => {
     expect(effectiveEmf(g) * Math.SQRT2).toBeCloseTo(peakEmf(g), 12);
     expect(period(g)).toBeCloseTo(0.02, 15);
     expect(phase0(g)).toBeCloseTo(-Math.PI / 2, 15);
+    expect(piFraction(phase0(g))).toBe('−π/2');
+    expect([0, Math.PI, (-3 * Math.PI) / 4, Math.PI / 12, 1].map(piFraction)).toEqual([
+      '0',
+      'π',
+      '−3π/4',
+      'π/12',
+      null,
+    ]);
     for (const t of [0, 0.003, 0.0117, 0.019]) {
       const w = 2 * Math.PI * g.f;
       expect(emfAt(g, t)).toBeCloseTo(peakEmf(g) * Math.cos(w * t + phase0(g)), 10);

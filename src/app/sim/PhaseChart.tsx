@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { useT } from '@/app/i18n';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { formatNumber, useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
@@ -11,6 +11,7 @@ import { phaseData } from './data';
 import { equalScales, niceTicks, phaseBounds, splitAtWraps } from './phasePlot';
 import { sim } from './runtime';
 import { useSimStore } from './simStore';
+import { useTrailingRedraw } from './useTrailingRedraw';
 
 const PAD = { left: 58, right: 12, top: 10, bottom: 36 };
 
@@ -28,12 +29,9 @@ export function PhaseChart({ graph }: { graph: GraphDef }) {
   const dataVersion = useSimStore((s) => s.dataVersion);
   const scrubTime = useSimStore((s) => s.scrubTime);
   const ref = useRef<HTMLCanvasElement>(null);
-  const lastDraw = useRef(0);
   const [now, setNow] = useState<[number, number][] | null>(null);
-  const nf = new Intl.NumberFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
-    maximumSignificantDigits: 4,
-  });
-  const fmt = (v: number) => nf.format(Math.abs(v) < 1e-12 ? 0 : v);
+  const fmt = (v: number) =>
+    formatNumber(locale, Math.abs(v) < 1e-12 ? 0 : v, { maximumSignificantDigits: 4 });
   const xLabel = graph.x ? L(graph.x.label) : '';
 
   const draw = () => {
@@ -53,14 +51,20 @@ export function PhaseChart({ graph }: { graph: GraphDef }) {
     const data = phaseData(graph, p, useSimStore.getState().scrubTime);
     const guides = graph.guides?.(p) ?? [];
     setNow(data.current);
-    const pw = Math.max(1, w - PAD.left - PAD.right);
-    const ph = Math.max(1, h - PAD.top - PAD.bottom);
-    let b = phaseBounds([...data.series, ...guides.map((g) => g.points)], graph.phasor === true);
-    if (graph.phasor) b = equalScales(b, pw, ph);
-    const X = (v: number) => PAD.left + ((v - b.xMin) / (b.xMax - b.xMin)) * pw;
-    const Y = (v: number) => PAD.top + ((b.yMax - v) / (b.yMax - b.yMin)) * ph;
     const font = css('--font-sans') || 'sans-serif';
     ctx.font = `${fontPx(12)} ${font}`;
+    const ph = Math.max(1, h - PAD.top - PAD.bottom);
+    let b = phaseBounds([...data.series, ...guides.map((g) => g.points)], graph.phasor === true);
+    const yTicks = () => niceTicks(b.yMin, b.yMax, Math.max(3, Math.round(ph / 35)));
+    // Long numbers ("101.300") move the plot right: at a fixed place they ran into the y title.
+    const left = Math.max(
+      PAD.left,
+      28 + Math.max(...yTicks().map((v) => ctx.measureText(fmt(v)).width)),
+    );
+    const pw = Math.max(1, w - left - PAD.right);
+    if (graph.phasor) b = equalScales(b, pw, ph);
+    const X = (v: number) => left + ((v - b.xMin) / (b.xMax - b.xMin)) * pw;
+    const Y = (v: number) => PAD.top + ((b.yMax - v) / (b.yMax - b.yMin)) * ph;
     ctx.lineWidth = 1;
     // Grid and tick labels.
     ctx.strokeStyle = css('--stage-grid-major');
@@ -76,12 +80,12 @@ export function PhaseChart({ graph }: { graph: GraphDef }) {
     }
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    for (const v of niceTicks(b.yMin, b.yMax, Math.max(3, Math.round(ph / 35)))) {
+    for (const v of yTicks()) {
       ctx.beginPath();
-      ctx.moveTo(PAD.left, Y(v));
-      ctx.lineTo(PAD.left + pw, Y(v));
+      ctx.moveTo(left, Y(v));
+      ctx.lineTo(left + pw, Y(v));
       ctx.stroke();
-      ctx.fillText(fmt(v), PAD.left - 6, Y(v));
+      ctx.fillText(fmt(v), left - 6, Y(v));
     }
     // Axes through zero.
     ctx.strokeStyle = css('--text-muted');
@@ -93,13 +97,13 @@ export function PhaseChart({ graph }: { graph: GraphDef }) {
     }
     if (b.yMin < 0 && b.yMax > 0) {
       ctx.beginPath();
-      ctx.moveTo(PAD.left, Y(0));
-      ctx.lineTo(PAD.left + pw, Y(0));
+      ctx.moveTo(left, Y(0));
+      ctx.lineTo(left + pw, Y(0));
       ctx.stroke();
     }
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
-    ctx.fillText(xLabel, PAD.left + pw / 2, h - 2);
+    ctx.fillText(xLabel, left + pw / 2, h - 2);
     ctx.save();
     ctx.translate(12, PAD.top + ph / 2);
     ctx.rotate(-Math.PI / 2);
@@ -109,7 +113,7 @@ export function PhaseChart({ graph }: { graph: GraphDef }) {
     // Everything else stays inside the plot.
     ctx.save();
     ctx.beginPath();
-    ctx.rect(PAD.left, PAD.top, pw, ph);
+    ctx.rect(left, PAD.top, pw, ph);
     ctx.clip();
     const line = (pts: readonly [number, number][]) => {
       ctx.beginPath();
@@ -181,13 +185,19 @@ export function PhaseChart({ graph }: { graph: GraphDef }) {
     };
   }, [graph, theme, locale, tier.pixelRatioCap]);
 
-  // New data at the tier's graph rate, like the time graphs.
-  useEffect(() => {
-    const t0 = performance.now();
-    if (t0 - lastDraw.current < 1000 / tier.graphHz && scrubTime === null) return;
-    lastDraw.current = t0;
-    drawRef.current();
-  }, [dataVersion, scrubTime, params, tier.graphHz]);
+  const revision = useMemo(
+    () => [dataVersion, scrubTime, params, graph],
+    [dataVersion, scrubTime, params, graph],
+  );
+  useTrailingRedraw(
+    () => {
+      drawRef.current();
+    },
+    revision,
+    tier.graphHz,
+    graph,
+    scrubTime !== null,
+  );
 
   const guides = graph.guides?.(params) ?? [];
   const guideLabels = [...new Set(guides.map((g) => L(g.label)))];
@@ -228,7 +238,9 @@ export function PhaseChart({ graph }: { graph: GraphDef }) {
           ))}
         </ul>
       </div>
-      {sim.history.length <= 1 && <p className="chart__empty muted">{t('graphs.noData')}</p>}
+      {sim.history.length <= 1 && (
+        <p className="chart__empty chart__empty--beside muted">{t('graphs.noData')}</p>
+      )}
     </div>
   );
 }

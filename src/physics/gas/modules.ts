@@ -1,6 +1,7 @@
 import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { L, TITLE } from './card';
+import { gasClock } from './clock';
 import { setGas, useGasStore } from './store';
 import { GasBottom, GasPanel, GasStage } from './views';
 
@@ -10,7 +11,8 @@ export const idealGas: ModuleView = {
   Stage: GasStage,
   Panel: GasPanel,
   Bottom: GasBottom,
-  bottomTitle: L('Các trạng thái và bảng số liệu của SGK', 'The states and the textbook’s tables'),
+  bottomTitle: L('Bảng số liệu', 'Data table'),
+  clock: gasClock,
   state: bindStore(
     useGasStore,
     [

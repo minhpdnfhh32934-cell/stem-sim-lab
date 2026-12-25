@@ -1,5 +1,5 @@
 /**
- * The DNA helix recipe shared by the 3D views of "ADN → mARN → Protein" and "Đột biến điểm", so
+ * The DNA helix recipe shared by the 3D views of "DNA → mRNA → Protein" and "Đột biến điểm", so
  * both lessons look the same: the theme palette; base pairs as two rounded half slabs split at
  * the pair's midline, each in its own base token (purines wide slabs, pyrimidines narrow bars —
  * the shape cue of `palette.ts`); backbones as continuous Catmull–Rom tubes through the
@@ -136,7 +136,15 @@ export class Writer {
    * A base's half of a pair: `slab` from the backbone `p` towards the pair's midline `q`, stopping
    * MIDLINE_GAP short of it (the two halves of a pair meet at a visible seam).
    */
-  half(mesh: THREE.InstancedMesh, id: number, p: Vec3, q: Vec3, width: number, pad = 0): void {
+  half(
+    mesh: THREE.InstancedMesh,
+    id: number,
+    p: Vec3,
+    q: Vec3,
+    width: number,
+    pad = 0,
+    thick = THICK,
+  ): void {
     const dx = q[0] - p[0];
     const dy = q[1] - p[1];
     const dz = q[2] - p[2];
@@ -146,7 +154,7 @@ export class Writer {
     t[0] = p[0] + dx * k;
     t[1] = p[1] + dy * k;
     t[2] = p[2] + dz * k;
-    this.slab(mesh, id, p, t, width, THICK, pad);
+    this.slab(mesh, id, p, t, width, thick, pad);
   }
 
   /** A unit cylinder (radius 1, height 1 along y) stretched from p to q. */

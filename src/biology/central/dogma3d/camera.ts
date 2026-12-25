@@ -1,5 +1,5 @@
 /**
- * Camera framing of the 3D view of "ADN → mARN → Protein" (pure maths). "Toàn cảnh" frames
+ * Camera framing of the 3D view of "DNA → mRNA → Protein" (pure maths). "Toàn cảnh" frames
  * every base pair drawn and the machinery under it; "Theo dõi" follows the RNA polymerase in
  * transcription and, in translation, keeps the ribosome in the middle (where it settles on the
  * codon being read: the view eases there once per codon) with the DNA, stepped back as context,

@@ -216,7 +216,8 @@ function solve(p: Params, locale: Locale): Solution {
     },
     {
       id: 'H',
-      label: L('Hiệu suất', 'Efficiency'),
+      // The other simulation of the lesson counts the lifting only: the name says what this one counts.
+      label: L('Hiệu suất (tính cả động năng)', 'Efficiency (counting kinetic energy)'),
       value: H,
       unit: '%',
       check: 1 - Math.abs(w.Wms) / w.WF,

@@ -13,6 +13,7 @@ import {
   momentAt,
   type DogmaModel3D,
 } from './binding';
+import { LAYOUT } from './layout';
 import { buildDogmaScene, type DogmaScene } from './scene';
 
 const CODING = 'TACATGGCTTTCAAAGGCTGGTAAGC';
@@ -256,11 +257,17 @@ describe('3D dogma scene', () => {
     sc.update(momentAt(c, c.txEnd / 2));
     const tx = sc.labelAnchors().map((a) => a.id);
     expect(tx).toContain('polymerase');
+    expect(tx).toContain('nucleotide');
     expect(tx).not.toContain('ribosome');
+    // The enzyme's name points between the open strands, not at a base or a strand.
+    const y = sc.labelAnchors().find((a) => a.id === 'polymerase')?.point[1] ?? NaN;
+    expect(y).toBeGreaterThan(LAYOUT.templateOpenY);
+    expect(y).toBeLessThan(LAYOUT.codingOpenY - LAYOUT.stick);
     sc.update(momentAt(c, keyTime(c, 2)));
     const tl = sc.labelAnchors().map((a) => a.id);
     expect(tl).toEqual(expect.arrayContaining(['ribosome', 'trna', 'polypeptide', 'mrna']));
     expect(tl).not.toContain('polymerase');
+    expect(tl).not.toContain('nucleotide');
     // The middle of a step: the tRNA is still on its way, its amino acid not yet joined.
     sc.update(momentAt(c, c.tlStart + (2 + STEP.MOVE / 2) * c.perCodon));
     expect(sc.partVisible('polypeptide')).toBe(true);

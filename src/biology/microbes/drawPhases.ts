@@ -11,6 +11,8 @@ export function drawPhases(
   names: Readonly<Record<PhaseId, string>>,
   axes: { x: string; y: string },
   selected: PhaseId,
+  /** Where the culture has got to on the time axis (null: not running). */
+  at: number | null = null,
 ): void {
   const { ctx, width, height, css } = d;
   ctx.clearRect(0, 0, width, height);
@@ -24,6 +26,13 @@ export function drawPhases(
   ctx.font = `14px ${css('--font-sans') || 'sans-serif'}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
+  // A narrow drawing breaks the names before "(pha lag)"; where that is still too wide (a phone),
+  // only the phase on screen is named.
+  const fits = (text: string, p: PhaseId) =>
+    ctx.measureText(text).width < X(PHASE_SPAN[p][1]) - X(PHASE_SPAN[p][0]) - 4;
+  const oneLine = PHASES.every((p) => fits(names[p], p));
+  const lines = (p: PhaseId) => (oneLine ? [names[p]] : names[p].split(/ (?=\()/));
+  const all = PHASES.every((p) => lines(p).every((text) => fits(text, p)));
   for (const p of PHASES) {
     const [a, b] = PHASE_SPAN[p];
     const on = p === selected;
@@ -32,7 +41,12 @@ export function drawPhases(
     ctx.fillRect(X(a), top, X(b) - X(a), bottom - top);
     ctx.globalAlpha = 1;
     ctx.fillStyle = css(on ? '--text' : '--text-muted');
-    ctx.fillText(names[p], (X(a) + X(b)) / 2, top - 30, X(b) - X(a) - 6);
+    if (!all && !on) continue;
+    lines(p).forEach((text, i, { length }) => {
+      const half = ctx.measureText(text).width / 2;
+      const x = Math.min(right - half, Math.max(left + half, (X(a) + X(b)) / 2));
+      ctx.fillText(text, x, top - 30 - 16 * (length - 1 - i));
+    });
   }
 
   // Axes (arrows, no values).
@@ -63,4 +77,9 @@ export function drawPhases(
     else ctx.lineTo(x, y);
   }
   ctx.stroke();
+  if (at === null) return;
+  ctx.fillStyle = css('--stage-accent');
+  ctx.beginPath();
+  ctx.arc(X(at), Y(illustrativeLevel(at)), 8, 0, Math.PI * 2);
+  ctx.fill();
 }

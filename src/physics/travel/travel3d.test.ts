@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
-import { drawnAt, shiftScale, verticalScale } from './draw';
+import { drawnAt, shiftScale, verticalScale, viewLength } from './draw';
 import { TW, TravelEngine } from './engine';
 import { KIND, displacement, travelInput, wavelength } from './model';
 import { buildTravelScene } from './scene3d';
@@ -46,6 +46,11 @@ describe('travelling wave 3D scene', () => {
     expect(s.t).toBeCloseTo((state[TW.front] ?? 0) / base.v, 12);
     const xM = Math.round(base.xM / (wavelength(base) / 16)) * (wavelength(base) / 16);
     expect(s.mY).toBeCloseTo(displacement(base, xM, s.t) * verticalScale(base), 12);
+    // The name M rides just over its part; v's stands past the arrow by the source.
+    const [m, , v] = kit.scene.children.filter((o) => 'element' in o);
+    expect(m?.position.x).toBe(s.mX);
+    expect((m?.position.y ?? 0) - s.mY).toBeCloseTo(0.5 * medium(base).half, 12);
+    expect(v?.position.x).toBeCloseTo(0.3 * viewLength(base), 12);
     expectAllFreed(kit, track, start);
   });
 });

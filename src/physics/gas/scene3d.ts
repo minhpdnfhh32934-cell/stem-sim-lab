@@ -1,29 +1,43 @@
 /**
  * The 3D scene of "Khí lí tưởng" (three.js, on the biology scene kit): one see-through cylinder
- * per state of `gas3d`, its gas column as tall as V, a piston on top pressed by an arrow as long
- * as p, and the same number of particles in each, bouncing in the column at a speed ∝ √T
- * (illustrative motion; `tick` moves them in place, no allocation).
+ * per state of `gas3d`, its gas column as tall as V, a piston on top pressed by a force arrow as
+ * long as p (the pistons are alike), and the same number of particles in each, bouncing in the
+ * column at a speed ∝ √T (illustrative motion; `tick` moves them in place, no allocation).
+ * `setTime` takes the last cylinder from state 1 to state 2.
  */
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import { jitter } from '../common/jitter';
-import { addArrow, type Vec3 } from '../view3d/arrow';
+import { addMovingArrow, type Vec3 } from '../view3d/arrow';
 import { PARTICLES, type Cylinder3D } from './gas3d';
 
 /** Cylinder radius, tallest gas column, gap between the cylinders (world units, illustration). */
 export const RADIUS = 0.6;
 export const COLUMN = 2.4;
 const GAP = 2.2;
+/** Height of the cylinders' rim, and of a name's chip on the stage (about 24 px). */
+export const RIM = COLUMN * 1.15;
+const NAME = 0.3;
+/** The arrow of the largest pressure; the others in proportion, nothing added. */
+export const PUSH = 1.2;
 /** Particle speed (units/s) at the higher temperature: illustration, slowed down. */
 const SPEED = 1.1;
 
 export interface GasScene extends Bio3DScene {
-  state(): { heights: number[]; pushes: number[]; speeds: number[] };
+  /** `arrows`: the lengths drawn; the rest as shares of the larger state's. */
+  state(): { heights: number[]; pushes: number[]; speeds: number[]; arrows: number[] };
 }
 
 export function buildGasScene(
   kit: SceneKit,
-  o: { cylinders: Cylinder3D[]; texts: string[][] },
+  o: {
+    cylinders: Cylinder3D[];
+    /** Per cylinder the state's name, p, V and T; what the arrow on the piston is called. */
+    texts: string[][];
+    push?: string;
+    /** The cylinders, and the last one's texts, a share `along` of the way from state 1 to 2. */
+    at?: ((along: number) => { cylinders: Cylinder3D[]; texts: string[] }) | null;
+  },
 ): GasScene {
   const n = o.cylinders.length;
   const glass = kit.glass(kit.color('--text-muted'), { opacity: 0.14, side: THREE.DoubleSide });
@@ -39,27 +53,30 @@ export function buildGasScene(
     const cx = (i - (n - 1) / 2) * GAP;
     const h = COLUMN * c.height;
     const tube = kit.mesh(kit.cylinder(kit.seg, true), glass);
-    tube.scale.set(RADIUS, COLUMN * 1.15, RADIUS);
-    tube.position.set(cx, (COLUMN * 1.15) / 2, 0);
+    tube.scale.set(RADIUS, RIM, RADIUS);
+    tube.position.set(cx, RIM / 2, 0);
     const base = kit.mesh(kit.cylinder(), pistonMat);
     base.scale.set(RADIUS * 1.08, 0.06, RADIUS * 1.08);
     base.position.set(cx, -0.03, 0);
     const piston = kit.mesh(kit.cylinder(), pistonMat);
+    piston.name = `gas-piston-${String(i + 1)}`;
     piston.scale.set(RADIUS * 0.98, 0.12, RADIUS * 0.98);
-    piston.position.set(cx, h + 0.06, 0);
-    // The push of the gas's pressure on the piston, as long as p.
-    const push = 0.35 + 0.9 * c.push;
-    addArrow(kit, {
-      from: [cx, h + 0.15 + push, 0],
-      dir: [0, -1, 0],
-      length: push,
+    // The force that holds the piston against the gas, as long as p.
+    const push = addMovingArrow(kit, {
       radius: 0.05,
       color: kit.color('--chart-4'),
       name: `gas-push-${String(i + 1)}`,
     });
-    (o.texts[i] ?? []).forEach((t, k) =>
-      kit.label(t, [cx, COLUMN * 1.15 + 1.45 - k * 0.32, 0], k === 0 ? 'strong' : 'plain'),
-    );
+    const pushTag = kit.label(o.push ?? '', [cx, 0, 0], 'plain');
+    pushTag.center.set(0.5, 1.1);
+    // Beside its cylinder, on the outer side: the piston and the arrow stay in full view.
+    const side = i === 0 ? -1 : 1;
+    const labels = (o.texts[i] ?? []).map((t, k) => {
+      const at: Vec3 = [cx + side * (RADIUS * 1.08 + 0.12), COLUMN - 0.1 - k * 0.6, 0];
+      const tag = kit.label(t, at, k === 0 ? 'strong' : 'plain');
+      tag.center.set(side < 0 ? 1 : 0, 0.5);
+      return tag;
+    });
     // The particles: seeded places and directions, the same count in every state.
     const parts = kit.instanced(dot, partMat, PARTICLES);
     parts.name = `gas-parts-${String(i + 1)}`;
@@ -80,8 +97,21 @@ export function buildGasScene(
       vel[3 * k + 1] = sp * z;
       vel[3 * k + 2] = sp * s * Math.sin(a);
     }
-    return { cx, h, parts, pos, vel };
+    return { cx, h, c, piston, push, pushTag, labels, parts, pos, vel };
   });
+  type Column = (typeof columns)[number];
+  /** Where the arrow on a cylinder's piston begins. */
+  const arrowTop = (c: Cylinder3D) => COLUMN * c.height + 0.14 + PUSH * c.push;
+  /** The arrow's name stands on its tail; where the cylinder's rim is, above the rim. */
+  const nameAt = (top: number) => (top > RIM - NAME - 0.15 ? Math.max(top, RIM + 0.15) : top);
+  /** Puts the piston and its arrow where the column's state says. */
+  const place = (col: Column) => {
+    const push = PUSH * col.c.push;
+    col.piston.position.set(col.cx, col.h + 0.06, 0);
+    col.push.set(col.cx, arrowTop(col.c), 0, 0, -push, 0);
+    col.pushTag.position.y = nameAt(arrowTop(col.c));
+  };
+  columns.forEach(place);
 
   const move = (dt: number) => {
     for (const col of columns) {
@@ -118,21 +148,54 @@ export function buildGasScene(
   };
   move(0);
 
-  const half = ((n - 1) / 2) * GAP + RADIUS + 0.4;
-  const top = COLUMN * 1.15 + 1.7;
+  const last = columns.at(-1);
+  const { at } = o;
+  const setTime =
+    at &&
+    last &&
+    ((along: number) => {
+      const { cylinders, texts } = at(along);
+      const cylinder = cylinders.at(-1) ?? last.c;
+      // The gas is squeezed with its column and its particles take the new speed at once.
+      const h = COLUMN * cylinder.height;
+      const squeeze = h / last.h;
+      const faster = cylinder.speed / last.c.speed;
+      for (let i = 0; i < last.vel.length; i++) last.vel[i] = (last.vel[i] ?? 0) * faster;
+      for (let i = 1; i < last.pos.length; i += 3) last.pos[i] = (last.pos[i] ?? 0) * squeeze;
+      last.h = h;
+      last.c = cylinder;
+      place(last);
+      last.labels.forEach((l, k) => {
+        const text = texts[k] ?? '';
+        if (l.element.textContent !== text) l.element.textContent = text;
+      });
+      move(0);
+    });
+
+  const half = ((n - 1) / 2) * GAP + RADIUS * 1.08;
+  // Room for the highest arrow of the whole way.
+  const way = Array.from({ length: 11 }, (_, k) => at?.(k / 10).cylinders ?? o.cylinders).flat();
+  const top = Math.max(RIM, ...way.map((c) => nameAt(arrowTop(c))));
   const points: Vec3[] = [];
   for (const x of [-half, half])
     for (const y of [-0.1, top]) for (const z of [-RADIUS, RADIUS]) points.push([x, y, z]);
   return {
     kit,
-    bounds: { center: [0, top / 2, 0], radius: Math.hypot(half, top / 2), points },
+    bounds: {
+      center: [0, top / 2, 0],
+      radius: Math.hypot(half, top / 2),
+      points,
+      labelInsets: { top: 26, left: 150, right: 150 },
+    },
     tick: (dt) => {
       // Big gaps (a tab in the background) would let particles jump through the piston.
       move(Math.min(dt, 0.05));
     },
+    ...(setTime && { setTime }),
     state: () => ({
-      heights: o.cylinders.map((c) => c.height),
-      pushes: o.cylinders.map((c) => c.push),
+      heights: columns.map((col) => col.c.height),
+      pushes: columns.map((col) => col.c.push),
+      arrows: columns.map((col) => col.push.group.position.y - col.piston.position.y - 0.08),
       speeds: columns.map(
         (col) => Math.hypot(col.vel[0] ?? 0, col.vel[1] ?? 0, col.vel[2] ?? 0) / SPEED,
       ),

@@ -7,6 +7,7 @@ import { Tags, ZoomIn, ZoomOut } from 'lucide-react';
 import { Suspense, lazy, useEffect, useMemo, type ReactNode } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { cx } from '@/ui/cx';
 import { IconButton } from '@/ui/IconButton';
@@ -31,13 +32,15 @@ import '../../bio.css';
 
 const Zoom3DView = lazy(() => import('./Zoom3DView').then((m) => ({ default: m.Zoom3DView })));
 
-/** A printed size: "≈ 700 nm" / "8" (counts). */
+/** A printed size: "≈ 700 nm", "≈ 10–100 µm" (a range) or "8" (counts). */
 function useFactValue(): (f: LevelFact) => string {
   const fmt = useFmt();
   const len = useLength();
   return (f) => {
     const s = SIZES[f.key];
     if (s.unit === 'count') return fmt(s.value);
+    // One word to the browser (a line may break after "–"): joined by U+2060 and no-break spaces.
+    if (f.toKey) return `≈\u00a0${fmt(s.value)}–\u2060${fmt(SIZES[f.toKey].value)}\u00a0${s.unit}`;
     return `≈ ${len(s.unit === 'µm' ? s.value * 1000 : s.value)}`;
   };
 }
@@ -169,7 +172,7 @@ export function CellZoomStage() {
   );
   if (show3d)
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Zoom3DView tools={<NamesButton />} />
       </Suspense>
     );

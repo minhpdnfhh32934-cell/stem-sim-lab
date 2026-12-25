@@ -66,9 +66,14 @@ export default function Interference3DView() {
       }}
       top={
         <>
-          <span className="chem-chip mono">{`${header}, S₁S₂ = ${Q(q.d, 'cm')}`}</span>
+          <span className="chem-chip mono">{header}</span>
           <span className="chem-chip chem-chip--approx">
-            {Lz(L('Độ cao phóng đại', 'Height exaggerated'))}
+            {Lz(
+              L(
+                'Độ cao phóng đại: xanh nhô lên, cam lõm xuống',
+                'Height exaggerated: blue is raised, orange lowered',
+              ),
+            )}
           </span>
         </>
       }

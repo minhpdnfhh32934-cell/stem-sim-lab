@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
 import { useTierConfig } from '@/perf/perfStore';
+import { writeAtomLabel } from '../atomLabel';
 import { elementBySymbol } from '../data/elements';
 import {
   bondPolarity,
@@ -11,10 +12,19 @@ import {
   lonePairs,
   neighbors,
   partialSigns,
-  polarity,
   type Molecule,
   type Vec3,
 } from '../data/molecules';
+import {
+  atomRadius,
+  dipoleArrow,
+  frameBetweenChips,
+  LOBE_GAP,
+  LOBE_R,
+  openingView,
+  standing,
+  subjectPoints,
+} from './framing';
 import { visibleLabels } from './labelOverlap';
 
 export interface ViewerOptions {
@@ -26,6 +36,8 @@ export interface ViewerOptions {
   selectedBond: number | null;
   /** Colour bonds by Δχ type instead of grey. */
   polarityColors?: boolean;
+  /** Labels carry the atom's number ("C1", "H3"), as the bond table and the measurements do. */
+  numbered?: boolean;
 }
 
 interface Props extends ViewerOptions {
@@ -49,15 +61,23 @@ interface Viewer {
   request: () => void;
   pickables: THREE.Object3D[];
   placeLabels: () => void;
+  /** Puts the camera so that the molecule fits between the chips (`turned`: from its own side). */
+  fit: (turned: boolean) => void;
+  /** The learner has turned or zoomed the picture: a new size of the stage keeps that. */
+  touched: boolean;
+}
+
+/** The camera kept for the molecule while its options change. */
+interface SavedView {
+  id: string;
+  /** Lone pairs and dipole arrow shown: another set needs another distance. */
+  shown: string;
+  pos: THREE.Vector3;
+  target: THREE.Vector3;
+  touched: boolean;
 }
 
 const BOND_R = 0.075;
-
-/** Ball radius: scaled covalent radius (Cordero), so H is visibly smaller than Cl. */
-function atomRadius(el: string): number {
-  const r = elementBySymbol(el)?.covalent_radius_pm ?? 75;
-  return Math.max(0.18, (r / 100) * 0.42);
-}
 
 function atomColor(el: string): string {
   return elementBySymbol(el)?.jmol_color ?? '#ff1493';
@@ -75,8 +95,9 @@ export function MoleculeViewer(props: Props) {
   const tier = useTierConfig();
   const theme = useResolvedTheme();
   const polarityColors = props.polarityColors ?? false;
+  const numbered = props.numbered ?? false;
   // Keeps the camera when only the selection or display options change.
-  const viewRef = useRef<{ id: string; pos: THREE.Vector3; target: THREE.Vector3 } | null>(null);
+  const viewRef = useRef<SavedView | null>(null);
   const cbRef = useRef({ atom: props.onPickAtom, bond: props.onPickBond });
   useEffect(() => {
     cbRef.current = { atom: props.onPickAtom, bond: props.onPickBond };
@@ -138,6 +159,9 @@ export function MoleculeViewer(props: Props) {
       if (!frame) frame = requestAnimationFrame(render);
     };
     controls.addEventListener('change', request);
+    controls.addEventListener('start', () => {
+      viewer.touched = true;
+    });
     const viewer: Viewer = {
       scene,
       camera,
@@ -148,6 +172,8 @@ export function MoleculeViewer(props: Props) {
       request,
       pickables: [],
       placeLabels: () => undefined,
+      fit: () => undefined,
+      touched: false,
     };
     viewerRef.current = viewer;
 
@@ -179,8 +205,7 @@ export function MoleculeViewer(props: Props) {
       const h = host.clientHeight;
       if (!w || !h) return;
       renderer.setSize(w, h);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
+      viewer.fit(viewer.touched);
       request();
     });
     ro.observe(host);
@@ -213,6 +238,7 @@ export function MoleculeViewer(props: Props) {
     const token = (n: string) => css.getPropertyValue(n).trim();
 
     const group = new THREE.Group();
+    group.quaternion.copy(standing(molecule));
     scene.add(group);
     const pickables: THREE.Object3D[] = [];
     viewer.pickables = pickables;
@@ -342,9 +368,9 @@ export function MoleculeViewer(props: Props) {
         if (a.el === 'H' || lonePairs(molecule, i) === 0) return;
         for (const d of lonePairDirections(molecule, i)) {
           const lobe = new THREE.Mesh(sphereGeo, lpMat);
-          lobe.scale.set(0.16, 0.16, 0.3);
+          lobe.scale.set(LOBE_R, LOBE_R, 0.3);
           const dir = v(d).normalize();
-          lobe.position.copy(v(a.xyz)).addScaledVector(dir, atomRadius(a.el) + 0.28);
+          lobe.position.copy(v(a.xyz)).addScaledVector(dir, atomRadius(a.el) + LOBE_GAP);
           lobe.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
           group.add(lobe);
         }
@@ -352,42 +378,64 @@ export function MoleculeViewer(props: Props) {
     }
 
     // Net dipole arrow (towards δ−)
-    let arrow: THREE.ArrowHelper | null = null;
-    if (dipole) {
-      const pol = polarity(molecule);
-      if (pol.verdict === 'polar' || pol.verdict === 'weak') {
-        const dir = v(pol.vector).normalize();
-        const len = 1.1 + Math.min(1.4, pol.magnitude);
-        const start = dir.clone().multiplyScalar(-len / 2);
-        arrow = new THREE.ArrowHelper(dir, start, len, token('--chart-4') || '#d55e00', 0.35, 0.22);
-        group.add(arrow);
-      }
-    }
+    const net = dipole ? dipoleArrow(molecule) : null;
+    const arrow = net
+      ? new THREE.ArrowHelper(
+          net.dir,
+          net.start,
+          net.length,
+          token('--chart-4') || '#d55e00',
+          0.35,
+          0.22,
+        )
+      : null;
+    if (arrow) group.add(arrow);
 
-    // Frame the camera on the bounding sphere.
-    const box = new THREE.Box3().setFromObject(group);
-    const sphere = box.getBoundingSphere(new THREE.Sphere());
-    const r = Math.max(1.2, sphere.radius);
-    const dist = (r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.05;
+    // The camera: the molecule, its lone pairs and its arrow between the chips over the canvas.
+    const points = subjectPoints(molecule, { lonePairs: showLp, dipole });
+    const shown = `${showLp ? 'lp' : ''}${dipole ? 'dip' : ''}`;
+    viewer.fit = (turned) => {
+      const view = turned
+        ? camera.position.clone().sub(controls.target)
+        : openingView(molecule, showLp);
+      const f = frameBetweenChips(camera, host, points, view);
+      controls.minDistance = f.distance * 0.3;
+      controls.maxDistance = f.distance * 4;
+      controls.target.copy(f.target);
+      camera.position.copy(f.position);
+      controls.update();
+    };
     const saved = viewRef.current?.id === molecule.id ? viewRef.current : null;
-    if (saved) camera.position.copy(saved.pos);
-    else camera.position.set(sphere.center.x, sphere.center.y + r * 0.2, sphere.center.z + dist);
-    camera.lookAt(saved?.target ?? sphere.center);
-
-    controls.target.copy(saved?.target ?? sphere.center);
-    controls.minDistance = r * 0.8;
-    controls.maxDistance = dist * 4;
-    controls.update();
+    if (saved) {
+      camera.position.copy(saved.pos);
+      controls.target.copy(saved.target);
+    }
+    viewer.touched = saved?.touched ?? false;
+    viewer.fit(viewer.touched);
+    // Only what is picked or labelled changed: the learner's own zoom and place stay too.
+    if (saved?.touched && saved.shown === shown) {
+      camera.position.copy(saved.pos);
+      controls.target.copy(saved.target);
+      controls.update();
+    }
 
     // HTML labels, positioned after each render.
     labelHost.replaceChildren();
     const signs = polarityColors ? partialSigns(molecule) : [];
+    const pickedBond = selectedBond === null ? undefined : molecule.bonds[selectedBond];
+    const picked = [...selectedAtoms, ...(pickedBond ? [pickedBond.a, pickedBond.b] : [])];
     const labelEls = molecule.atoms.map((a, i) => {
       const el = document.createElement('span');
       el.className = 'mol-viewer__label';
       const delta = signs[i] ? ` δ${signs[i]}` : '';
-      el.textContent = `${a.charge ? `${a.el}${a.charge > 0 ? '+' : '−'}` : a.el}${delta}`;
-      el.hidden = !labels || (a.el === 'H' && molecule.atoms.length > 12);
+      const charge = a.charge ? (a.charge > 0 ? '+' : '−') : '';
+      writeAtomLabel(el, {
+        el: a.el,
+        charge,
+        ...(numbered ? { number: i + 1 } : {}),
+        after: delta,
+      });
+      el.hidden = !labels || (a.el === 'H' && molecule.atoms.length > 12 && !picked.includes(i));
       labelHost.appendChild(el);
       return el;
     });
@@ -398,7 +446,7 @@ export function MoleculeViewer(props: Props) {
       const boxes = atomMeshes.map((m, i) => {
         const el = labelEls[i];
         if (!el || el.hidden) return null;
-        tmp.copy(m.position).project(camera);
+        tmp.copy(m.position).applyQuaternion(group.quaternion).project(camera);
         // Behind the camera: hidden, and it must not hide a visible label.
         if (tmp.z >= 1) {
           el.style.opacity = '0';
@@ -425,14 +473,27 @@ export function MoleculeViewer(props: Props) {
     return () => {
       viewRef.current = {
         id: molecule.id,
+        shown,
         pos: camera.position.clone(),
         target: controls.target.clone(),
+        touched: viewer.touched,
       };
       scene.remove(group);
       arrow?.dispose();
       labelHost.replaceChildren();
     };
-  }, [molecule, showLp, labels, dipole, selectedAtoms, selectedBond, polarityColors, tier, theme]);
+  }, [
+    molecule,
+    showLp,
+    labels,
+    dipole,
+    selectedAtoms,
+    selectedBond,
+    polarityColors,
+    numbered,
+    tier,
+    theme,
+  ]);
 
   return (
     <div className="mol-viewer" role="img" aria-label={props.ariaLabel}>

@@ -11,7 +11,12 @@ export interface EmState {
   /** Unit the box shows the wavelength in, and the frequency in. */
   lUnit: string;
   fUnit: string;
+  /** The moment drawn, in periods T = 1/f of the wave, 0…RUN_PERIODS. */
+  t: number;
 }
+
+/** Periods on the time bar: at the end the wave stands as at the start. */
+export const RUN_PERIODS = 4;
 
 export const L_UNITS = ['pm', 'nm', 'µm', 'mm', 'cm', 'm', 'km'] as const;
 export const F_UNITS = ['Hz', 'kHz', 'MHz', 'GHz', 'THz'] as const;
@@ -38,6 +43,7 @@ export const useEmStore = create<EmState>()(() => ({
   given: 'lambda',
   lUnit: 'nm',
   fUnit: 'THz',
+  t: 0,
 }));
 
 /** Applies saved or typed values within the scale; anything else is ignored. */
@@ -54,5 +60,6 @@ export function setEm(patch: Partial<Record<keyof EmState, unknown>>): void {
     given: patch.given === 'lambda' || patch.given === 'f' ? patch.given : s.given,
     lUnit: pickUnit(patch.lUnit, L_UNITS, s.lUnit),
     fUnit: pickUnit(patch.fUnit, F_UNITS, s.fUnit),
+    t: typeof patch.t === 'number' && patch.t >= 0 && patch.t <= RUN_PERIODS ? patch.t : s.t,
   });
 }

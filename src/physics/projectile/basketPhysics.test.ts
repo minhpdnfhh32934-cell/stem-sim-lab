@@ -3,13 +3,18 @@ import { CHECK_FLOOR, compareCheck } from '../tolerance';
 import { Camera } from '../render/camera';
 import type { DrawOptions, ThemeColors } from '../types';
 import {
+  basketBlocked,
   basketDopriAnalysis,
   basketDragCenterSpeed,
   basketExactEngineAnalysis,
+  basketLanding,
   basketNoDragAnalysis,
   basketNoDragCenterSpeed,
   basketRk4Analysis,
+  basketRun,
 } from './basketPhysics';
+import { BASKET_NET_END, BasketDragEngine } from './basketDragEngine';
+import { PS } from './engine';
 import { basketShot, basketShotDrag } from './scenes';
 import en from '@/app/i18n/locales/en';
 import vi from '@/app/i18n/locales/vi';
@@ -18,6 +23,7 @@ import {
   BASKET_DRAG_CHECK_TOL,
   BASKET_RING_SCORING_MARGIN,
   BASKET_SHOT_DISTANCE,
+  BASKETBALL,
 } from './variants';
 
 const defaults = {
@@ -25,6 +31,128 @@ const defaults = {
   h0: 2.1,
   g: 9.81,
 };
+
+describe('where a basketball run ends', () => {
+  const radius = BASKETBALL.diameter / 2;
+  const poleFace =
+    BASKET_SHOT_DISTANCE + BASKET_COURT.poleBehindRing - BASKET_COURT.poleRadius - radius;
+
+  it('one round default speed scores without air and falls short in air, whatever g is chosen', () => {
+    expect(basketShot.defaults.v0).toBe(7.2);
+    expect(basketShotDrag.defaults.v0).toBe(7.2);
+    for (const g of [9.8, 9.81, 10]) {
+      expect(basketNoDragAnalysis({ ...defaults, v0: 7.2, g }).scores, `g=${g}`).toBe(true);
+      const drag = basketDopriAnalysis({ ...defaults, v0: 7.2, g });
+      expect(drag.scores, `drag g=${g}`).toBe(false);
+      expect(drag.signedMiss, `drag g=${g}`).toBeLessThan(0);
+    }
+  });
+
+  it('drops a ball that scores straight through the net and stops under it', () => {
+    for (const [v0, dragScale] of [
+      [7.2, 0],
+      [7.5, 1],
+    ] as const) {
+      const input = { ...defaults, v0 };
+      const { path, end } = basketRun(input, dragScale);
+      const crossing = basketDopriAnalysis(input, dragScale).crossing;
+      expect(end.y).toBeCloseTo(BASKET_NET_END, 9);
+      expect(end.y).toBeLessThan(BASKET_COURT.ringHeight - BASKET_COURT.netDrop);
+      expect(end.x).toBeCloseTo(crossing?.x ?? NaN, 5);
+      expect(end.t).toBeGreaterThan(crossing?.time ?? NaN);
+      expect(path.at(-1)).toEqual({ x: end.x, y: end.y });
+    }
+  });
+
+  it('stops a miss at the rim, the net, the board, the pole or the ground, never beyond it', () => {
+    const boardFace =
+      BASKET_SHOT_DISTANCE +
+      BASKET_COURT.backboardBehindRing -
+      BASKET_COURT.backboardThickness / 2 -
+      radius;
+    // Too long by a little: the rim. Longer: the front of the board. Slower: under the basket.
+    expect(basketRun({ ...defaults, v0: 7.25 }, 0).end.y).toBeLessThan(BASKET_COURT.ringHeight);
+    const board = basketRun({ ...defaults, v0: 7.5 }, 0).end;
+    expect(board.x).toBeCloseTo(boardFace, 6);
+    const pole = basketRun({ ...defaults, v0: 6.6 }, 1).end;
+    expect(pole.x).toBeCloseTo(poleFace, 6);
+    expect(pole.y).toBeGreaterThan(0);
+    // The lesson's own shot in air crosses ring height just clear of the rim, then falls against it.
+    const frontRim = BASKET_SHOT_DISTANCE - BASKET_COURT.ringInnerDiameter / 2;
+    const rim = basketRun({ ...defaults, v0: 7.2 }, 1);
+    expect(rim.end.y).toBeLessThan(BASKET_COURT.ringHeight);
+    expect(Math.hypot(rim.end.x - frontRim, rim.end.y - BASKET_COURT.ringHeight)).toBeCloseTo(
+      radius,
+      6,
+    );
+    // A flat throw meets the side of the net, and never gets behind its front.
+    const flat = basketRun({ ...defaults, angle: Math.PI / 6, v0: 7.8 }, 0);
+    expect(flat.end.y).toBeGreaterThan(BASKET_COURT.ringHeight - BASKET_COURT.netDrop - radius);
+    for (const run of [rim, flat])
+      for (const { x } of run.path) expect(x).toBeLessThan(BASKET_SHOT_DISTANCE);
+    const short = basketRun({ ...defaults, v0: 5 }, 0).end;
+    expect(short.y).toBe(0);
+    expect(short.x).toBeCloseTo(basketLanding({ ...defaults, v0: 5 }, 0).x, 6);
+  });
+
+  it('knows which shots something stops, and only those', () => {
+    const blocked = (v0: number, degrees: number, h0: number, g: number) => {
+      const input = { v0, angle: (degrees * Math.PI) / 180, h0, g };
+      return basketBlocked(input, basketNoDragAnalysis(input), 0);
+    };
+    // The front of the net and the pole, by balls too low to come down through rim height.
+    expect(blocked(8, 30, 2.1, 9.81)).toBe(true);
+    expect(blocked(5.85, 35, 2.1, 9.81)).toBe(true);
+    // Still rising into the front of the net, on a path that would score without it.
+    const rising = { v0: 9.7, angle: Math.PI / 6, h0: 1.85, g: 9.8 };
+    expect(basketNoDragAnalysis(rising).scores).toBe(true);
+    expect(basketRun(rising, 0).end.vy).toBeGreaterThan(0);
+    expect(blocked(9.7, 30, 1.85, 9.8)).toBe(true);
+    // On the ground in front of the basket, or through the net: nothing stopped it.
+    expect(blocked(5, 52, 2.1, 9.81)).toBe(false);
+    expect(blocked(7.2, 52, 2.1, 9.81)).toBe(false);
+    // The Moon: over everything, and down after more than 10 s.
+    expect(blocked(10, 60, 2.1, 1.62)).toBe(false);
+  });
+
+  it('follows the longest flight of the sliders to the ground', () => {
+    for (const dragScale of [0, 1] as const) {
+      const { end } = basketRun({ v0: 10, angle: (70 * Math.PI) / 180, h0: 2.4, g: 1 }, dragScale);
+      expect(end.t).toBeGreaterThan(10);
+      expect(end.y).toBe(0);
+    }
+  });
+
+  it('goes on through the net after the run is sent back into it', () => {
+    const engine = new BasketDragEngine();
+    engine.reset({ ...defaults, v0: 7.2, dragScale: 0, court: 1 });
+    const state = new Float64Array(engine.stateSize);
+    do {
+      engine.step();
+      engine.readState(state);
+    } while (state[PS.vx] !== 0 && !engine.finished());
+    expect(engine.finished()).toBe(false);
+    const t = engine.time();
+    const again = new BasketDragEngine();
+    again.reset({ ...defaults, v0: 7.2, dragScale: 0, court: 1 });
+    again.writeState(state, t);
+    while (!again.finished()) again.step();
+    expect(again.time()).toBeCloseTo(basketRun({ ...defaults, v0: 7.2 }, 0).end.t, 9);
+  });
+
+  it('frames the whole run, and says on the card what is modelled', () => {
+    for (const scene of [basketShot, basketShotDrag])
+      for (const v0 of [5, 7.2, 10]) {
+        const p = { ...scene.defaults, v0 };
+        const view = scene.view(p);
+        const { end } = basketRun({ ...defaults, v0 }, scene === basketShotDrag ? 1 : 0);
+        expect(view.xMax).toBeGreaterThan(end.x);
+        expect(view.yMin).toBeLessThan(end.y);
+        const card = scene.scienceCard(p).assumptions.map((item) => item.vi);
+        expect(card.join(' ')).toContain('lưới giữ hết vận tốc ngang');
+      }
+  });
+});
 
 describe('basket shot physics', () => {
   it('computes a scoring slider speed for the three requested gravity settings', () => {
@@ -117,7 +245,7 @@ describe('basket shot physics', () => {
   });
 
   it('keeps the raw derived ring offset and leaves its check to ring x', () => {
-    const solution = basketShotDrag.solve(basketShotDrag.defaults, 'vi');
+    const solution = basketShotDrag.solve({ ...basketShotDrag.defaults, v0: 7.5 }, 'vi');
     const byId = (id: string) => solution.answers.find((answer) => answer.id === id);
     const ids = solution.answers.map((answer) => answer.id);
     const offset = byId('ring_offset');
@@ -140,6 +268,12 @@ describe('basket shot physics', () => {
     expect(miss?.label.vi).toBe('Độ hụt');
     expect(miss?.unit).toBe('cm');
     expect(miss?.value).toBe(0);
+    // The question is answered in words, with a distance that is never negative.
+    expect(byId('basket_result')?.label.vi).toContain('Bóng vào rổ');
+    const short = basketShotDrag.solve(basketShotDrag.defaults, 'vi').answers;
+    const result = short.find((answer) => answer.id === 'basket_result');
+    expect(result?.label.vi).toBe('Bóng không vào rổ, ngắn');
+    expect(result?.value).toBe(-(short.find((a) => a.id === 'basket_miss')?.value ?? NaN));
   });
 
   it('uses a signed miss on either side of the scoring interval', () => {
@@ -288,7 +422,7 @@ describe('basket shot physics', () => {
     expect(assumption?.vi).toContain('2,90 m');
   });
 
-  it('draws drag H/L labels as the no-drag comparison and restores v₀', () => {
+  it('labels the no-drag height, and no range that a stopped ball never reaches', () => {
     const labels: string[] = [];
     const ctx = new Proxy({} as CanvasRenderingContext2D, {
       get: (_target, key) =>
@@ -322,9 +456,9 @@ describe('basket shot physics', () => {
       p: basketShotDrag.defaults,
       opts,
     });
-    expect(labels).toContain('v₀');
     expect(labels.some((label) => label.startsWith('H (no drag) ='))).toBe(true);
-    expect(labels.some((label) => label.startsWith('L (no drag) ='))).toBe(true);
+    expect(labels.some((label) => label.startsWith('L'))).toBe(false);
+    expect(labels).not.toContain('v₀');
   });
 
   it('uses the derived basket distance as an i18n interpolation value', () => {

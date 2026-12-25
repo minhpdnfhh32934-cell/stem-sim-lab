@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { QualityTier } from '@/perf/tiers';
+import { viewBasis } from '@/ui/three/camera';
 import { mixLinear } from '@/ui/three/color';
 import { drawStats, type DrawStats } from '@/ui/three/drawStats';
 import { roundedBox } from '@/ui/three/materials';
@@ -30,6 +31,7 @@ import {
   waterLineGeometry,
   VISIBLE_LIQUID_ALPHA,
 } from '../../view3d/recipes';
+import { VIEW_DIR } from './camera';
 import type { TransportPart, TransportSelection } from './components';
 import type { DiffusionFrame, DiffusionModel3D } from './diffusion';
 import {
@@ -113,6 +115,9 @@ export const WATER_LINE_R = 0.05;
 /** Faint water dots on High (illustration) and their radius. */
 export const WATER_DOTS = 160;
 const WATER_DOT_R = 0.06;
+
+/** The dot that ends a name's line, about this wide on the opening view (scene units). */
+const DOT_R = 0.2;
 
 /** A shape in the membrane's plane (X = −z, Y = y) with a round hole per pore. */
 function membraneGeometry(plan: DiffusionPlan, seg: number): THREE.BufferGeometry {
@@ -467,6 +472,41 @@ export function buildDiffusionScene(m: DiffusionModel3D, o: SceneOptions): Diffu
     return null;
   }
 
+  /** The particle that is named: kept while it stays on its side, so the name does not jump. */
+  let named = -1;
+  const { right, up } = viewBasis(VIEW_DIR.diffusion);
+  const seen = (j: number, axis: Vec3) =>
+    (places[3 * j] ?? 0) * axis[0] +
+    (places[3 * j + 1] ?? 0) * axis[1] +
+    (places[3 * j + 2] ?? 0) * axis[2];
+  function particleToName(f: DiffusionFrame): number {
+    // On the side nearest the viewer (side 2 when it holds any), never one crossing a pore: its
+    // dot would sit on the membrane (UI-49).
+    const ok = (j: number) => {
+      const x = places[3 * j] ?? 0;
+      return Math.abs(x - lay.xm) > BOX.mh + 2 * BOX.r && x > lay.xm === f.n2 > 0;
+    };
+    if (named >= 0 && ok(named)) return named;
+    // The one that stands most by itself as the view opens.
+    named = -1;
+    let most = -Infinity;
+    for (let j = 0; j < m.total; j++) {
+      if (!ok(j)) continue;
+      let gap = Infinity;
+      for (let k = 0; k < m.total; k++)
+        if (k !== j)
+          gap = Math.min(
+            gap,
+            Math.hypot(seen(j, right) - seen(k, right), seen(j, up) - seen(k, up)),
+          );
+      if (gap > most) {
+        most = gap;
+        named = j;
+      }
+    }
+    return named;
+  }
+
   function labelAnchors(): LabelAnchor[] {
     const out: LabelAnchor[] = [
       { id: 'compartment1', point: [lay.x0 + lay.w1 * 0.25, BOX.hy, BOX.hz] },
@@ -476,24 +516,18 @@ export function buildDiffusionScene(m: DiffusionModel3D, o: SceneOptions): Diffu
     ];
     const p = lay.pores[0];
     if (p) out.push({ id: 'pore', point: [lay.xm + BOX.mh, p.y - BOX.poreR, p.z] });
-    // A particle on the side nearest the viewer (side 2 when it holds any).
-    const f = frame;
-    if (f && m.total > 0) {
-      let j = -1;
-      for (let k = 0; k < m.total; k++) {
-        const x = places[3 * k] ?? 0;
-        // Never one crossing a pore: its dot would sit on the membrane (UI-49).
-        const clear = Math.abs(x - lay.xm) > BOX.mh + 2 * BOX.r;
-        if (clear && x > lay.xm === f.n2 > 0) {
-          j = k;
-          break;
-        }
-      }
-      if (j >= 0)
-        out.push({
-          id: 'particle',
-          point: [places[3 * j] ?? 0, (places[3 * j + 1] ?? 0) - BOX.r, places[3 * j + 2] ?? 0],
-        });
+    const j = frame ? particleToName(frame) : -1;
+    if (frame && j >= 0) {
+      // Beside the particle, away from the membrane: on it, the dot would hide it.
+      const off = (frame.n2 > 0 ? 1 : -1) * (BOX.r + DOT_R);
+      out.push({
+        id: 'particle',
+        point: [
+          (places[3 * j] ?? 0) + off * right[0],
+          (places[3 * j + 1] ?? 0) + off * right[1],
+          (places[3 * j + 2] ?? 0) + off * right[2],
+        ],
+      });
     }
     return out;
   }

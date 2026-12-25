@@ -1,25 +1,9 @@
 import { arrow, circle, line, polyline, text, vectorScale } from '../render/draw';
 import { fmtQty } from '../common/tex';
-import type { DrawContext, Params, WorldBounds } from '../types';
-import { FE } from './engine';
+import type { DrawContext, Params } from '../types';
 import { discRadii, traceFieldLines, type FieldLines, type Frame } from './fieldLines';
-import { MODE, fieldSetup, type FieldSetup } from './model';
-
-/** Region shown for these parameters: every charge and point M, or the capacitor. */
-export function fieldView(p: Params): WorldBounds {
-  const s = fieldSetup(p);
-  if (s.mode === MODE.plates) {
-    const w = s.plates.w;
-    return { xMin: -0.75 * w, xMax: 0.75 * w, yMin: -0.55 * w, yMax: 0.55 * w };
-  }
-  const xs = [...s.charges.map((c) => c.x), s.probe.x];
-  const ys = [...s.charges.map((c) => c.y), s.probe.y];
-  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const half = Math.max(0.1, 0.65 * Math.max(x1 - x0, y1 - y0));
-  const cx = (x0 + x1) / 2;
-  const cy = (y0 + y1) / 2;
-  return { xMin: cx - 1.3 * half, xMax: cx + 1.3 * half, yMin: cy - half, yMax: cy + half };
-}
+import { MODE, fieldSetup, fieldView, type FieldSetup } from './model';
+import { FE, probeNow, probePath } from './probe';
 
 /** Field lines are traced over twice the view, so they run on past the edges of a wide stage. */
 export function lineFrame(p: Params): Frame {
@@ -52,7 +36,7 @@ export function linesFor(p: Params): FieldLines {
 
 const SUB = ['₁', '₂', '₃'];
 
-function drawPlates({ ctx, cam, opts }: DrawContext, s: FieldSetup): void {
+function drawPlates({ ctx, cam, state, p, opts }: DrawContext, s: FieldSetup): void {
   const col = opts.colors;
   const { U, d, w } = s.plates;
   // + plate on top when U > 0 (E points from the + plate to the − plate).
@@ -64,22 +48,30 @@ function drawPlates({ ctx, cam, opts }: DrawContext, s: FieldSetup): void {
   text(ctx, cam, w / 2, -d / 2, U >= 0 ? '−' : '+', bottom, 'left', { x: 8, y: 8 });
   const e = U / d;
   if (e !== 0) {
-    const lines = 9;
+    // An even number: the middle, where M and its arrow are, stays free.
+    const lines = 8;
     for (let i = 0; i < lines; i++) {
       const x = -w / 2 + (w * (i + 0.5)) / lines;
       line(ctx, cam, x, d / 2, x, -d / 2, col.muted, 1.2);
       arrow(ctx, cam, x, (Math.sign(e) * d) / 6, 0, (-Math.sign(e) * d) / 3, col.muted);
     }
   }
+  const path = probePath(p);
+  polyline(ctx, cam, [path.from, path.to], col.accent, 1.5, [2, 4]);
+  const { y } = probeNow(path, state);
   if (opts.vectors && e !== 0) {
-    arrow(ctx, cam, 0, 0, 0, -Math.sign(e) * 0.35 * d, col.force, 'E');
+    // Named beside the arrow: past its tip the name would stand on a plate.
+    arrow(ctx, cam, 0, y, 0, -Math.sign(e) * 0.35 * d, col.force);
+    text(ctx, cam, 0, y - Math.sign(e) * 0.2 * d, 'E', col.force, 'left', { x: 8, y: 6 });
   }
-  circle(ctx, cam, 0, 0, 0.004 * w, opts.selected === 'probe' ? col.accent : col.text, col.text, 4);
+  circle(ctx, cam, 0, y, 0.004 * w, opts.selected === 'probe' ? col.accent : col.text, col.text, 4);
+  text(ctx, cam, 0, y, 'M', col.text, 'right', { x: -8, y: 5 });
+  const v = cam.visible();
   text(
     ctx,
     cam,
-    -0.75 * w,
-    0.55 * w,
+    v.xMin,
+    v.yMax,
     `U = ${fmtQty(opts.locale, U, 'V')}, d = ${fmtQty(opts.locale, d, 'cm')}, E = ${fmtQty(opts.locale, Math.abs(e), 'V/m')}`,
     col.muted,
     'left',
@@ -125,17 +117,20 @@ function drawCharges({ ctx, cam, state, p, opts }: DrawContext, s: FieldSetup): 
     circle(ctx, cam, nx, ny, 0, col.panel, col.text, 4);
     text(ctx, cam, nx, ny, 'E = 0', col.text);
   }
-  const { x, y } = s.probe;
+  const path = probePath(p);
+  polyline(ctx, cam, [path.from, path.to], col.accent, 1.5, [2, 4]);
+  const { x, y } = probeNow(path, state);
   circle(ctx, cam, x, y, 0, opts.selected === 'probe' ? col.accent : col.text, undefined, 4);
   const e = state[FE.e] ?? 0;
   if (opts.vectors && e > 0) {
     const v = fieldView(p);
-    const k = vectorScale(e, v.yMax - v.yMin, 0.25);
+    // One scale for the whole path: the arrow shortens where the field is weaker.
+    const k = vectorScale(path.eMax, v.yMax - v.yMin, 0.25);
     arrow(ctx, cam, x, y, (state[FE.ex] ?? 0) * k, (state[FE.ey] ?? 0) * k, col.force, 'E');
   }
   // After the arrow, so its head never covers the name.
   text(ctx, cam, x, y, 'M', col.text, 'left', { x: 6, y: 14 });
-  const v = fieldView(p);
+  const v = cam.visible();
   text(ctx, cam, v.xMin, v.yMax, `E(M) = ${fmtQty(opts.locale, e, 'V/m')}`, col.muted, 'left', {
     x: 60,
     y: 18,

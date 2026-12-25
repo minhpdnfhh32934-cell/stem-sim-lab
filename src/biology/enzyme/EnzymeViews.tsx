@@ -1,10 +1,11 @@
 import { Suspense, lazy, useMemo } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { XYChart } from '@/ui/charts/XYChart';
 import { L, usePublishCard } from '../common';
 import { MoreInBasic, Range } from '../ui';
 import { useNo3dNotice, useNo3dReason } from '../view3d/support';
-import { apparent, type Inhibition } from './enzyme';
+import { apparent, rate, type EnzymeParams, type Inhibition } from './enzyme';
 import { ENZYME_CARD } from './enzymeCard';
 import { useEnzyme, type EnzymeState } from './store';
 import { EnzymeChips } from './chips';
@@ -29,7 +30,7 @@ export function MichaelisMentenStage() {
   const notice = useNo3dNotice(view3d, reason);
   if (view3d && !reason)
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Enzyme3DView />
       </Suspense>
     );
@@ -43,12 +44,13 @@ function MichaelisMenten2D({ notice }: { notice: string | undefined }) {
   const app = apparent(paramsOf(st));
   const inhibited = st.kind !== 'none';
   const { rateData, timeData } = useEnzymeData();
+  const rateOf = (p: EnzymeParams) => (s: number) => rate(p, s);
   return (
     <div className="bio-view">
       <div className="chem-overlay">
         <EnzymeChips />
-        <Enzyme3DSwitch />
         {notice && <No3dNotice text={notice} />}
+        <Enzyme3DSwitch />
       </div>
       <div className="bio-stage-chart">
         {st.view === 'rate' ? (
@@ -57,13 +59,24 @@ function MichaelisMenten2D({ notice }: { notice: string | undefined }) {
             series={[
               ...(inhibited
                 ? [
-                    { label: Lz(L('Không ức chế', 'No inhibitor')), y: rateData.base, dash: true },
-                    { label: Lz(KIND_NAME[st.kind]), y: rateData.inh, color: 3 },
+                    {
+                      label: Lz(L('Không ức chế', 'No inhibitor')),
+                      y: rateData.base,
+                      at: rateOf(noInhibitor(st)),
+                      dash: true,
+                    },
+                    {
+                      label: Lz(KIND_NAME[st.kind]),
+                      y: rateData.inh,
+                      at: rateOf(paramsOf(st)),
+                      color: 3,
+                    },
                   ]
                 : [
                     {
                       label: Lz(L('v = Vmax[S]/(Km + [S])', 'v = Vmax[S]/(Km + [S])')),
                       y: rateData.base,
+                      at: rateOf(noInhibitor(st)),
                     },
                   ]),
               {
@@ -226,8 +239,10 @@ export function MichaelisMentenBottom() {
     const hi = 2 / st.km;
     const x = Array.from({ length: 121 }, (_, i) => lo + ((hi - lo) * i) / 120);
     // Each line stops at its x-intercept −1/Km (1/v would turn negative, which is meaningless).
-    const line = (a: { vmax: number; km: number }) =>
-      x.map((u) => (u < -1 / a.km ? null : (a.km / a.vmax) * u + 1 / a.vmax));
+    const line = (a: { vmax: number; km: number }) => {
+      const at = (u: number) => (a.km / a.vmax) * u + 1 / a.vmax;
+      return { y: x.map((u) => (u < -1 / a.km ? null : at(u))), at };
+    };
     return { x, base: line(a0), inh: line(a1) };
   }, [st]);
   const inhibited = st.kind !== 'none';
@@ -236,8 +251,8 @@ export function MichaelisMentenBottom() {
       <XYChart
         x={data.x}
         series={[
-          { label: Lz(L('Không ức chế', 'No inhibitor')), y: data.base, dash: inhibited },
-          ...(inhibited ? [{ label: Lz(KIND_NAME[st.kind]), y: data.inh, color: 3 }] : []),
+          { label: Lz(L('Không ức chế', 'No inhibitor')), ...data.base, dash: inhibited },
+          ...(inhibited ? [{ label: Lz(KIND_NAME[st.kind]), ...data.inh, color: 3 }] : []),
         ]}
         marker={0}
         xLabel="1/[S]"

@@ -6,13 +6,16 @@
   display: grid;
   gap: var(--space-3);
 }
-.emwave-panel label {
+/* Over .chem-form label, whichever stylesheet loads last: the label above, the slider full width. */
+.chem-form .emwave-panel__scale {
   display: grid;
+  justify-content: stretch;
   gap: var(--space-1);
 }
-.emwave-panel input[type='range'] {
+.emwave-panel__scale input {
   width: 100%;
   min-height: var(--target);
+  accent-color: var(--accent);
 }
 .emwave-panel__value {
   display: flex;

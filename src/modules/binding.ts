@@ -1,4 +1,4 @@
-import type { ModuleStateBinding } from './types';
+import type { ModuleStateBinding, ModuleView } from './types';
 
 /** The part of a Zustand store the binding needs. */
 interface StoreLike<S> {
@@ -52,6 +52,12 @@ export function bindStore<S extends object, K extends keyof S & string>(
     },
   };
 }
+
+/** The saved inputs of an open module; an opening run's passing moment is not one of them. */
+export const inputsOf = (view: Pick<ModuleView, 'state' | 'clock'>): Record<string, unknown> => {
+  const inputs = view.state?.get() ?? {};
+  return view.clock?.settled(inputs) ?? inputs;
+};
 
 /** Several bindings saved side by side under their names (e.g. element + Bohr levels). */
 export function combineBindings(parts: Record<string, ModuleStateBinding>): ModuleStateBinding {

@@ -32,11 +32,20 @@ export function lever(p: Params): Lever {
   };
 }
 
-/** Moments of the two weights about the pivot (N·m), with the beam level. */
-export const moments = (q: Lever) => ({ M1: q.m1 * q.g * q.d1, M2: q.m2 * q.g * q.d2 });
+/** Moments of the two weights about the pivot (N·m); tilted by θ, their lever arms are d·cos θ. */
+export const moments = (q: Lever, theta = 0) => ({
+  M1: q.m1 * q.g * q.d1 * Math.cos(theta),
+  M2: q.m2 * q.g * q.d2 * Math.cos(theta),
+});
 
 /** Net moment with the beam level (N·m), counter-clockwise (left side down) positive. */
 export const netMoment = (q: Lever) => (q.m1 * q.d1 - q.m2 * q.d2) * q.g;
+
+/**
+ * Upward push of the ground on the beam's low end (N) once it rests there: its moment
+ * N·(L/2)·cos θ makes up the difference of the two weights' moments.
+ */
+export const groundPush = (q: Lever) => Math.abs(netMoment(q)) / (BEAM / 2);
 
 /** Moment of inertia about the pivot (kg·m²): point weights plus the uniform beam. */
 export const inertia = (q: Lever) => q.m1 * q.d1 ** 2 + q.m2 * q.d2 ** 2 + (q.M * BEAM ** 2) / 12;

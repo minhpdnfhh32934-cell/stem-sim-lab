@@ -1,5 +1,5 @@
 /**
- * What the 3D view of "ADN → mARN → Protein" shows at each moment, read from the lesson's own
+ * What the 3D view of "DNA → mRNA → Protein" shows at each moment, read from the lesson's own
  * model (pure: no three.js, no DOM). Every base, codon, anticodon and amino acid comes from
  * `parseInput` → `complement` / `codingToMrna` / `translate` (standard genetic code, translation
  * from the first AUG) and `anticodon`; only the timing of the animation is illustration

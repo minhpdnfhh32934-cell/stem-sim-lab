@@ -291,6 +291,7 @@ const view3d = lazy(() => import('./View3D'));
 
 export const dumpBed: PhysicsScene = {
   id: 'dumpBed',
+  suggestedSpeed: () => 0.5,
   title: L('Thùng hàng trên xe ben', 'A crate on a tipper bed'),
   engineId: 'phys.incline',
   required: ['theta', 'muS', 'muK', 'm', 'd'],

@@ -42,12 +42,16 @@ export function columnFormat(locale: Locale, values: readonly number[]): (v: num
   const mag = max > 0 ? Math.floor(Math.log10(max)) : 0;
   if (mag < -3 || mag > 9) {
     return (v) =>
-      formatNumber(locale, Math.abs(v) <= 1e-9 * max ? 0 : v, { maximumSignificantDigits: 5 });
+      Number.isFinite(v)
+        ? formatNumber(locale, Math.abs(v) <= 1e-9 * max ? 0 : v, { maximumSignificantDigits: 5 })
+        : '—';
   }
   const digits = Math.max(0, 4 - mag);
   return (v) =>
-    formatNumber(locale, Number(v.toFixed(digits)) || 0, {
-      minimumFractionDigits: digits,
-      maximumFractionDigits: digits,
-    });
+    Number.isFinite(v)
+      ? formatNumber(locale, Number(v.toFixed(digits)) || 0, {
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits,
+        })
+      : '—';
 }

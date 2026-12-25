@@ -6,6 +6,10 @@ const en: Messages = {
     tagline: 'Physics · Chemistry · Biology simulations',
     name: 'SimLab',
     loadFailed: 'I could not open this yet. Please try again.',
+    partFailed: 'I could not show this part. The rest of SimLab still works.',
+    retry: 'Try again',
+    windowFailed: 'I could not show this screen. Please open SimLab again.',
+    reopen: 'Open SimLab again',
   },
   sim3d: {
     captionSummary: {
@@ -16,23 +20,36 @@ const en: Messages = {
       photo: 'The background is a real photo.',
       ballRise:
         'The ball, tank, water and ruler are drawn to the stated sizes; the ball path is clear. The timer reads when the ball top reaches the surface and clears when scrubbed before that event.',
-      surfaceTime: 'surface time',
+      surfaceTime: 'Time to the surface',
       kiteBalance:
         'A steady wind blows from left to right; the kite does not move. Kite 1 m long, string 3.5 m, tail 1.6 m, drawn to scale. The pointer of the spring balance shows the tension. The thin arrow R is the whole force of the wind: the lift FL and the drag FD are its two parts.',
+      ringMeters:
+        'A steel board stands on the bench, the ring lies on the mark O and a rubber cord pulls it down; everything is drawn to scale. Arrows are 8 cm long per newton. r₁, r₂ and r are the readings of the meters; the scale in the picture has one mark per newton. R′ is the diagonal of the parallelogram built from r₁ and r₂. The pull of the cord has no arrow. In a run with two meters they swing in to 15° and back to your angles; the ring stays on O.',
+      stringTension:
+        'The lamp rests below a steel beam 3 m up; the angles are drawn true. The problem gives no cable lengths: the picture chooses them so that every hook stays on the beam. The lamp has one size for every mass. The arrow F_g is the weight of the lamp. With two cables, T₁, T₂ and T₃ are the pulls of the cables on the knot, and T₃ of the lower cable is as large as F_g; with one cable, T is its pull on the lamp. The arrows share one scale, which changes with the settings. A cable with 0 N of tension is still drawn straight. In a run with two cables, the hooks slide towards each other and back to your angles; the cables get shorter and longer so that the lamp keeps its height.',
       shotPut:
         'Illustration: shot, throwing circle, sector and ground marks · Background: real photo',
       bagSlide: 'The cloth bag is 0.22 m long; the court and line are drawn in metres.',
+      goAndReturn:
+        'The robot is 0.95 m long, drawn to scale; its position is read at the middle. It does not turn round, it only backs up. The arrow on the floor is the displacement d.',
+      catchUp:
+        'The two robots are 0.95 m long, drawn to scale, in parallel lanes. Positions are read at their fronts; Δx is the distance between the fronts. The arrow before each robot is its velocity.',
+      rampWinch:
+        'The 0.4 m crate, the ramp, the deck and the winch are drawn to scale. The force arrows share one scale, set by the weight of the crate. The column on the right is the work of the pull so far: the lower part is the useful work that lifts the crate, the upper part is spent on friction.',
+      airTrack:
+        'Everything is drawn to scale: the air track is 1.65 m long, each glider 13 cm, its flag 5 cm wide. The lamp on a gate is lit while a flag cuts the beam. The launcher knob at the start only sets the speed of glider 1. The stop at the end holds glider 2. The arrows v₁ and v₂ are the velocities of the gliders, on one scale.',
       result: {
         made: 'Made basket',
         short: 'Missed: short by {distance} cm',
         long: 'Missed: long by {distance} cm',
+        blocked: 'Missed: it hit the net, the board or the pole',
       },
       drone:
         'The drone and parcel are illustrations; the drone flies level after release and is drawn above the parcel to keep them visually separate.',
       parcel:
         'The parcel follows the point-mass solution; its box dimensions are assumptions. Its y coordinate is the box’s bottom-centre.',
       landingMat:
-        'The 1 m × 1 m target mat is an illustration at the default solved range; the ground outline is the true-size 1 m scoring band (±0.5 m).',
+        'The 1 m × 1 m target mat is drawn to scale at the default solved range; landing on it (±0.5 m) is a hit. The flag only helps to find it.',
       parcelMotion:
         'The parcel’s bottom-centre follows the simulation at time t; y = 0 means the box bottom touches the ground.',
       marbleMotion: 'The simulation computes the marble position at time t.',
@@ -43,8 +60,8 @@ const en: Messages = {
       backboard:
         'Illustrated backboard: {width} m × {height} m, lower edge {bottom} m high (assumed per FIBA rules; text not checked).',
       hoop: 'Illustrated rim: {diameter} m inner diameter, {height} m high (assumed per FIBA rules; text not checked).',
-      pole: 'The pole and board support are illustrations; they do not affect the motion calculation.',
-      net: 'The net is an illustration; ball collisions with it are not simulated.',
+      pole: 'The pole and board support are illustrations; the run ends where the ball meets the board or the pole.',
+      net: 'The net is an illustration: a ball that scores drops straight through it, and the force of the net is not computed.',
       freeThrowLine:
         'The free-throw line is drawn at the release point; lines in the background photo are not basketball court markings.',
       distanceMarks:
@@ -63,9 +80,9 @@ const en: Messages = {
         marble: 'The marble is drawn {factor}× its assumed size so that you can see it.',
         shot: 'The shot is drawn {factor}× its assumed diameter so that you can see it.',
         deliverySet:
-          'The drone, parcel and illustrative mat are drawn {factor}× their assumed sizes; the scoring band stays true-size.',
+          'The drone and the parcel are drawn {factor}× their assumed sizes so that they are easy to see; the target mat stays true-size.',
       },
-      table: 'The 0.76 m wooden bench is an illustration.',
+      table: 'The wooden bench is an illustration; its top follows h₀, with the marble on it.',
       floorRuler: 'The floor ruler starts at the bench foot.',
       comparedTube: 'The tower, the glass tube and the pump are illustrations.',
       comparedTubes: 'The tower, the glass tubes and the pump are illustrations.',
@@ -147,8 +164,10 @@ const en: Messages = {
     comingSoon: 'Coming soon',
     badge3d: '3D',
     badge2d: '2D',
+    badgeGuided: 'Read',
     view3d: 'Has a 3D view.',
     view2d: '2D view.',
+    viewGuided: 'Guided lesson, no simulation.',
     historyEmpty: 'No simulations yet. Simulations you run will appear here.',
   },
   chapters: {
@@ -206,6 +225,8 @@ const en: Messages = {
   topics: {
     uniformMotion: 'Uniform linear motion',
     uniformAcceleration: 'Uniformly accelerated motion',
+    goAndReturn: 'Go and come back',
+    catchUp: 'Can the late starter catch up?',
     freeFall: 'Free fall',
     fallMarker: 'A shot past a marker',
     twinDrop: 'Two shots dropped',
@@ -219,6 +240,8 @@ const en: Messages = {
     cargoTow: 'Winch and loaded cart',
     dumpBed: 'A crate on a tipper bed',
     bagSlide: 'Slide a bean bag to the line',
+    rampWinch: 'Hauling a crate up a ramp',
+    airTrack: 'Two gliders on an air track',
     springLauncher: 'Toy launcher',
     obliqueProjectile: 'Oblique projectile',
     forceComposition: 'Adding and resolving forces',
@@ -228,6 +251,7 @@ const en: Messages = {
     fluidFall: 'Drag in a fluid',
     ballRise: 'A ball rising in a tank',
     kiteBalance: 'A kite held still by the wind',
+    ringMeters: 'Two force meters on a ring',
     torqueBalance: 'Moments and rigid-body balance',
     workPower: 'Work, power and efficiency',
     liquidPressure: 'Liquid pressure',
@@ -387,6 +411,10 @@ const en: Messages = {
   lessonSims: {
     label: 'Simulations of this lesson',
     done: 'Prediction and challenges done',
+    uniformMotion: 'Two cars meet',
+    goAndReturn: 'Go and come back',
+    uniformAcceleration: 'A car brakes',
+    catchUp: 'A late start',
     newtonLaws: "Newton's laws",
     newtonThirdLaw: "Newton's third law",
     freeFall: 'Drop',
@@ -401,15 +429,23 @@ const en: Messages = {
     fluidFall: 'Air and vacuum',
     ballRise: 'Rising ball',
     kiteBalance: 'Kite in wind',
+    forceComposition: 'Forces on a table',
+    ringMeters: 'Two force meters',
     reactionRuler: 'Falling ruler',
     coastingCart: 'Cart after release',
     cargoTow: 'Winch and loaded cart',
     dumpBed: 'A crate on a tipper bed',
     bagSlide: 'Slide a bean bag to the line',
+    workPower: 'Pull a crate with a chosen force',
+    rampWinch: 'Hauling a crate up a ramp',
+    collisions: 'Two balls collide',
+    airTrack: 'Two gliders on an air track',
     springLauncher: 'Toy launcher',
     fallMarker: 'A shot past a marker',
     twinDrop: 'Two shots dropped',
     words: {
+      goAndReturn: 'distance and displacement, warehouse robot, back up',
+      catchUp: 'catch up, late start, robot chase',
       droneDrop: 'drone, delivery, parcel, package drop',
       tableEdge: 'marble, table edge, workbench, horizontal launch',
       shotPut: 'shot put, athletics, release angle, throwing circle',
@@ -421,11 +457,14 @@ const en: Messages = {
       cargoTow: 'winch, loaded cart, Newton second law, pulling force',
       dumpBed: 'tipper truck, tipper bed, static friction on a tipper bed',
       bagSlide: 'sliding bean bag, sliding beanbag, sliding bag, kinetic friction of a bean bag',
+      rampWinch: 'winch and ramp, hauling up a ramp, efficiency of a ramp',
+      airTrack: 'air track, gliders on an air track, momentum measured with light gates',
       springLauncher: 'launcher, toy cart, spring, recoil, Newton third law',
       fallMarker: 'steel shot, painted marker, fall intervals, marker time',
       twinDrop: 'two steel shots, release heights, mass, landing time',
       ballRise: 'floating ball, rising ball',
       kiteBalance: 'flying a kite, kite string',
+      ringMeters: 'two force meters, two spring balances, adding forces practical',
     },
   },
   stage: {
@@ -551,6 +590,7 @@ const en: Messages = {
     reset: 'Reset (R)',
     speed: 'Playback speed',
     scrubber: 'Scrub simulation',
+    nothing: 'Nothing moves here',
   },
   layout: {
     resizeBottom: 'Drag to resize the Graphs panel',
@@ -3174,6 +3214,7 @@ const en: Messages = {
       half: 'Halves',
       sqrt2: 'Grows √2 ≈ 1.41 times',
       times: 'Grows {n} times',
+      divided: 'Falls to 1/{n}',
     },
     challenge: 'Challenge',
     completed: 'Completed',
@@ -3191,6 +3232,25 @@ const en: Messages = {
     successBest: 'Great! {quantity} = {value} — the largest possible is {best}.',
     successBestMin: 'Great! {quantity} = {value} — the smallest possible is {best}.',
     showHint: 'Show a hint',
+    practice: {
+      title: 'Practice problems',
+      count: 'Problem {n}/{total}',
+      previous: 'Previous problem',
+      next: 'Next problem',
+      solved: 'Solved',
+      inVietnamese: 'in Vietnamese',
+      tolerance: 'within 1 %, or rightly rounded',
+      check: 'Check',
+      allRight: 'That is right',
+      right: 'Right',
+      wrong: 'Not right yet',
+      sign: 'Right size, only the sign is wrong.',
+      unit: 'Right if it is in {other}; here it must be in {unit}',
+      missing: 'No number yet',
+      unreadable: 'I could not read this number. Write it like 0.25 or 4e5.',
+      view: 'See the simulation',
+      units: { number: 'a decimal', ms: 'milliseconds', s: 'seconds', min: 'minutes', h: 'hours' },
+    },
     badgesTitle: 'Your badges',
     noBadges: 'No badges yet. Badges show up here as you learn.',
     badges: {

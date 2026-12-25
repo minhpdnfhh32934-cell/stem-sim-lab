@@ -52,19 +52,23 @@ describe.each(CELL_KINDS)('3D %s cell', (kind) => {
 });
 
 /**
- * Draw calls and triangles per cell and tier, measured with drawStats (2026-11-10). The number of
+ * Draw calls and triangles per cell and tier, measured with drawStats (2026-12-24). The number of
  * organelles is the same on every tier (the layout has no tier); only the segments change.
  */
 const BUDGET: Record<'low' | 'medium' | 'high', Record<CellKind, [number, number]>> = {
-  low: { bacterium: [13, 18656], animal: [13, 12504], plant: [15, 13464] },
-  medium: { bacterium: [13, 41024], animal: [13, 40000], plant: [15, 44288] },
-  high: { bacterium: [13, 77056], animal: [13, 87120], plant: [15, 97008] },
+  low: { bacterium: [13, 18656], animal: [13, 11104], plant: [16, 12144] },
+  medium: { bacterium: [13, 41024], animal: [13, 39944], plant: [16, 44584] },
+  high: { bacterium: [13, 77056], animal: [13, 88408], plant: [16, 99112] },
 };
 
 describe('colours', () => {
   it('organelles keep the 2D picture’s colour; walls, membranes and cytoplasm are muted', () => {
     // Distinct token values (the test kit answers one grey for every token).
     const TOKENS: Record<string, string> = {
+      '--chart-1': '#0072b2',
+      '--chart-5': '#cc79a7',
+      '--chart-7': '#f0e442',
+      '--subject-biology': '#16804a',
       '--chart-2': '#e69f00',
       '--chart-3': '#009e73',
       '--chart-4': '#d55e00',
@@ -78,10 +82,24 @@ describe('colours', () => {
       token: (n) => TOKENS[n] ?? '#808080',
     });
     const hex = (c: string) => new THREE.Color(c).getHexString();
-    expect(pieceColor(kit, 'mitochondrion')).toBe(kit.color('--chart-4'));
-    expect(pieceColor(kit, 'chloroplast')).toBe(kit.color('--chart-3'));
+    // The tokens `../draw.ts` paints these parts with.
+    const DRAWN_2D = {
+      nucleoid: '--chart-1',
+      plasmid: '--chart-5',
+      flagellum: '--chart-4',
+      er: '--chart-5',
+      golgi: '--chart-2',
+      mitochondrion: '--chart-4',
+      chloroplast: '--chart-3',
+      lysosome: '--chart-7',
+      peroxysome: '--chart-6',
+      centrosome: '--chart-3',
+      vacuole: '--chart-6',
+    } as const;
+    for (const [part, token] of Object.entries(DRAWN_2D))
+      expect(pieceColor(kit, part as keyof typeof DRAWN_2D), part).toBe(kit.color(token));
     // Shells: the token mixed towards the stage background, never the token itself.
-    expect(pieceColor(kit, 'plantWall')).not.toBe(kit.color('--chart-2'));
+    expect(pieceColor(kit, 'plantWall')).not.toBe(kit.color('--subject-biology'));
     expect(pieceColor(kit, 'cytoplasm')).not.toBe(kit.color('--chart-6'));
     // The plant cell's chloroplasts are drawn in that colour.
     buildCellScene(kit, { kind: 'plant', names: null });

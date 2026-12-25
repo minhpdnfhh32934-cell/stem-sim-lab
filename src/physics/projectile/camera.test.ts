@@ -4,33 +4,34 @@ import { ProjectileEngine, PS } from './engine';
 import {
   setThrowFollowTarget,
   throwCameraMode,
-  throwLessonCameraMode,
   THROW_DRONE_FOLLOW_OFFSET,
   THROW_TABLE_FOLLOW_OFFSET,
 } from './camera';
 
 describe('projectile camera', () => {
-  it('follows during ordinary playback, including its first frame', () => {
-    expect(throwCameraMode(true, 0, false, false, false)).toBe('follow');
-    expect(throwCameraMode(true, 1, false, false, false)).toBe('follow');
+  const running = {
+    followRequested: true,
+    playing: true,
+    time: 1,
+    landed: false,
+    reducedMotion: false,
+    lowTier: false,
+  };
+
+  it('shows the whole throw until the learner asks for the close view', () => {
+    expect(throwCameraMode({ ...running, followRequested: false })).toBe('overview');
+    expect(throwCameraMode(running)).toBe('follow');
+    expect(throwCameraMode({ ...running, playing: false })).toBe('follow');
   });
 
-  it('uses the overview at paused zero, with reduced motion, on Low, or when requested', () => {
-    expect(throwCameraMode(false, 0, false, false, false)).toBe('overview');
-    expect(throwCameraMode(true, 1, true, false, false)).toBe('overview');
-    expect(throwCameraMode(true, 1, false, true, false)).toBe('overview');
-    expect(throwCameraMode(true, 1, false, false, true)).toBe('overview');
-  });
-
-  it('keeps new throw scenes in overview until a close view is requested', () => {
-    expect(throwLessonCameraMode('droneDrop', true, 1, false, false, false)).toBe('overview');
-    expect(throwLessonCameraMode('shotPut', true, 1, false, false, false)).toBe('overview');
-    expect(throwLessonCameraMode('tableEdge', true, 1, false, false, false, true)).toBe('follow');
-    expect(throwLessonCameraMode('droneDrop', true, 1, true, false, false, true)).toBe('overview');
-    expect(throwLessonCameraMode('tableEdge', true, 1, false, true, false, true)).toBe('overview');
-    expect(throwLessonCameraMode('tableEdge', false, 0, false, false, false, true)).toBe(
-      'overview',
-    );
+  it('goes back to the whole before the start, after the landing, with reduced motion and on Low', () => {
+    for (const change of [
+      { playing: false, time: 0 },
+      { landed: true },
+      { reducedMotion: true },
+      { lowTier: true },
+    ])
+      expect(throwCameraMode({ ...running, ...change })).toBe('overview');
   });
 
   it('keeps true-size close objects readable in a 425 px stage', () => {

@@ -50,6 +50,22 @@ describe('2D counts table', () => {
     expect(useDivisionStore.getState()).toMatchObject({ index: 3, playing: false });
     expect(buttons[3]).toHaveAttribute('aria-current', 'step');
   });
+
+  it('a row that counts the daughter cells says that the cytoplasm has divided', () => {
+    for (const kind of ['mitosis', 'meiosis'] as const) {
+      setDivisionState(kind, { pairs: 2, index: 0, playing: false });
+      const { unmount } = render(<DivisionBottom kind={kind} />);
+      const rows = screen.getAllByRole('row').slice(1);
+      expect(rows).toHaveLength(STAGES[kind].length);
+      const cells = rows.map((r) => Number(within(r).getAllByRole('cell')[0]?.textContent));
+      const names = rows.map((r) => within(r).getByRole('rowheader').textContent);
+      cells.forEach((n, i) => {
+        // More cells than the row before: they were made in this step.
+        expect(names[i]?.includes('phân chia tế bào chất')).toBe(n > (cells[i - 1] ?? 1));
+      });
+      unmount();
+    }
+  });
 });
 
 describe('Science Card of a division', () => {
@@ -59,7 +75,7 @@ describe('Science Card of a division', () => {
       expect(text).not.toMatch(/kì đầu I|kì sau I|kì sau II|trao đổi chéo|tiếp hợp/);
       expect(text).not.toMatch(/prophase I|anaphase I|crossing over|synapsis/);
     }
-    expect(mitosisCard.model.vi).toContain('tách crômatit chị em ở kì sau');
+    expect(mitosisCard.model.vi).toContain('tách chromatid chị em ở kì sau');
     const meiosisCard = cardFor('meiosis');
     expect(meiosisCard.model.vi).toContain('trao đổi chéo ở kì đầu I');
     expect(meiosisCard.model.vi).toContain('kì sau II');

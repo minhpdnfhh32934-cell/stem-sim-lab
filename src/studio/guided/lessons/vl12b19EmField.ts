@@ -66,8 +66,8 @@ export const vl12b19EmField: StudioScenario = {
     kind: 'guided',
     kntt: { book: 'VL12', lesson: 19 },
     question: L(
-      'Ánh sáng Mặt Trời là sóng điện từ và đến được Trái Đất qua khoảng không gần như chân không. Sóng điện từ có truyền được trong chân không không?',
-      'Sunlight is an electromagnetic wave and reaches the Earth across nearly empty space. Can an electromagnetic wave cross a vacuum?',
+      'Sóng âm cần môi trường vật chất để truyền. Còn sóng điện từ thì sao: nó có truyền được trong chân không không?',
+      'Sound needs matter to travel through. What about an electromagnetic wave: can it cross a vacuum?',
     ),
     choices: [
       { id: 'co', text: L('Có', 'Yes') },
@@ -76,8 +76,8 @@ export const vl12b19EmField: StudioScenario = {
     ],
     answer: 'co',
     answerWhy: L(
-      'Sóng điện từ là điện từ trường lan truyền: điện trường biến thiên và từ trường biến thiên sinh ra nhau mà không cần phần tử vật chất nào dao động, nên truyền được cả trong chân không. Đây chính là điểm khác sóng cơ.',
-      'An electromagnetic wave is the electromagnetic field travelling: the changing electric and magnetic fields make each other without any matter vibrating, so it crosses even a vacuum. That is how it differs from a mechanical wave.',
+      'Sóng điện từ là điện từ trường lan truyền: điện trường biến thiên và từ trường biến thiên sinh ra nhau mà không cần phần tử vật chất nào dao động, nên truyền được cả trong chân không. Ánh sáng Mặt Trời là sóng điện từ và đến được Trái Đất qua khoảng không gần như chân không. Đây chính là điểm khác sóng cơ.',
+      'An electromagnetic wave is the electromagnetic field travelling: the changing electric and magnetic fields make each other without any matter vibrating, so it crosses even a vacuum. Sunlight is an electromagnetic wave and reaches the Earth across nearly empty space. That is how it differs from a mechanical wave.',
     ),
     activities: [
       {

@@ -7,6 +7,7 @@ import {
   centralAtom,
   deltaEn,
   hasSeveralCentres,
+  idealAngle,
   distance,
   findMolecules,
   lonePairDirections,
@@ -144,6 +145,9 @@ describe('molecule library', () => {
       expect(v.geometry, id).toBe(geo);
     }
     expect(lonePairs(mol('h2o'), centralAtom(mol('h2o')))).toBe(2);
+    // A bent molecule's ideal angle follows its lone pairs.
+    expect(idealAngle(at('h2o'))).toBe('< 109,5°');
+    expect(idealAngle(at('so2'))).toBe('< 120°');
   });
 
   it('bond type from Δχ uses the textbook thresholds', () => {

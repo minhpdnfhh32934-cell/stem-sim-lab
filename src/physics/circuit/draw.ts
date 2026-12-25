@@ -4,10 +4,11 @@
  * scale drawing: the stage grid has no meaning here (the Science Card says so).
  */
 import { fmtQty } from '../common/tex';
-import { circle, line, text } from '../render/draw';
+import { arrow, circle, line, text } from '../render/draw';
+import type { Locale } from '@/app/i18n/types';
 import type { DrawContext, Params, WorldBounds } from '../types';
 import { CE } from './engine';
-import { LAYOUT, circuitInput, solveCircuit } from './model';
+import { circuitInput, LAYOUT, solveCircuit, TURN_SECONDS, withR1 } from './model';
 
 const TOP = 4;
 const RIGHT = 8.4;
@@ -68,16 +69,32 @@ export function circuitView(_p: Params): WorldBounds {
   return { xMin: -3.2, xMax: 10, yMin: -1.6, yMax: 6.6 };
 }
 
+/** Said over the diagram during a run: the R₁ in the picture is not the one set on the slider. */
+const TURNING: Record<Locale, (now: string, own: string) => string> = {
+  vi: (now, own) => `R₁ đang được vặn như biến trở: ${now} (giá trị của bạn: ${own})`,
+  en: (now, own) => `R₁ is being turned like a rheostat: ${now} (your value: ${own})`,
+};
+
 export function drawCircuit({ ctx, cam, state, p, opts }: DrawContext): void {
   const col = opts.colors;
-  const c = circuitInput(p);
+  // R₁ as it is turned now; before the first frame, the learner's.
+  const c0 = circuitInput(p);
+  const c = withR1(c0, state[CE.R1] || c0.R[0]);
   const parts = solveCircuit(c).parts;
   const { at, wires } = placement(c.layout);
   const q = (v: number, u: string) => fmtQty(opts.locale, v, u);
+  if (opts.time > 0 && opts.time < TURN_SECONDS) {
+    const box = cam.visible();
+    const said = TURNING[opts.locale](q(c.R[0], 'ohm'), q(c0.R[0], 'ohm'));
+    text(ctx, cam, box.xMin, box.yMax, said, col.muted, 'left', { x: 60, y: 18 });
+  }
   // Wires: the external circuit, the right side and the bottom back to the − terminal.
   for (const [x0, y0, x1, y1] of wires) line(ctx, cam, x0, y0, x1, y1, col.text, 2);
   line(ctx, cam, RIGHT, TOP, RIGHT, 0, col.text, 2);
   line(ctx, cam, RIGHT, 0, 0, 0, col.text, 2);
+  // Which way the current goes: out of the + terminal, through the resistors, back to the −.
+  arrow(ctx, cam, RIGHT, 2.5, 0, -0.9, col.accent);
+  text(ctx, cam, RIGHT, 2, 'I', col.accent, 'left', { x: 8, y: 6 });
   // Source: the long plate is +, the short one −; the wire joins them through E and r.
   line(ctx, cam, 0, 0, 0, 1.75, col.text, 2);
   line(ctx, cam, 0, 2.25, 0, TOP, col.text, 2);
@@ -118,8 +135,25 @@ export function drawCircuit({ ctx, cam, state, p, opts }: DrawContext): void {
     ctx.lineWidth = sel ? 3 : 2;
     ctx.fillRect(sx - w / 2, sy - h / 2, w, h);
     ctx.strokeRect(sx - w / 2, sy - h / 2, w, h);
+    if (i === 0) {
+      // The slanted arrow of a rheostat: a run turns this one.
+      ctx.strokeStyle = col.accent;
+      ctx.fillStyle = col.accent;
+      // Its tail stops short of the value written under the box.
+      const [ax, ay, bx, by] = [sx - w * 0.3, sy + h * 0.6, sx + w * 0.34, sy - h];
+      const a = Math.atan2(by - ay, bx - ax);
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(bx + 5 * Math.cos(a), by + 5 * Math.sin(a));
+      ctx.lineTo(bx + 5 * Math.cos(a + 2.4), by + 5 * Math.sin(a + 2.4));
+      ctx.lineTo(bx + 5 * Math.cos(a - 2.4), by + 5 * Math.sin(a - 2.4));
+      ctx.fill();
+    }
     ctx.restore();
-    text(ctx, cam, x, y, `R${SUB[i] ?? ''}`, col.text, 'center', { x: 0, y: 6 }, false);
+    text(ctx, cam, x, y, `R${SUB[i] ?? ''}`, col.text, 'center', { x: 0, y: 6 }, i === 0);
     const part = parts[i];
     if (part) text(ctx, cam, x, y - 0.2, q(part.R, 'ohm'), col.muted, 'center', { x: 0, y: 16 });
   });

@@ -3,26 +3,37 @@ import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import type { LocalizedText } from '@/core/data/dataset';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
 import { useShow3d } from '@/biology/view3d/support';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { sci } from '@/ui/sciNumber';
-import { axes, twoFrames } from '../../common/chart2d';
+import { axes, dot, twoFrames, type Css, type Frame } from '../../common/chart2d';
 import { ActionRow, ChoiceGroup, LabeledNumber } from '@/ui/ModuleControls';
+import { DataTable } from '../../gas/DataTable';
 import { COUNTS_23_1, DOSE, EXPOSURE, ISOTOPES, isotope } from '../data';
 import {
   activity,
   doseAt,
   halfLifeFrom,
   lambdaOf,
-  randomDecay,
   remaining,
   toCurie,
   toSeconds,
-  type TimeUnit,
 } from '../decayModel';
-import { L, TITLE, decayCard } from './card';
+import {
+  HALF_LIVES,
+  SAMPLE,
+  STEPS,
+  decayOrder,
+  lawLeft,
+  randomRun,
+  stepAt,
+  stepsTo,
+} from '../nuclear3d';
+import { L, TITLE, UNIT_NAME, decayCard, leftText } from './card';
+import { decayClock } from './clock';
 import { SOURCES, TABS, UNITS, setDecay, useDecayStore, type Tab } from './store';
 import '../nuclear.css';
 
@@ -32,11 +43,6 @@ const TAB_NAME: Record<Tab, LocalizedText> = {
   law: L('Định luật phóng xạ', 'Decay law'),
   random: L('Tính ngẫu nhiên', 'Randomness'),
   safety: L('An toàn phóng xạ', 'Radiation safety'),
-};
-const UNIT_NAME: Record<TimeUnit, LocalizedText> = {
-  second: L('giây', 's'),
-  day: L('ngày', 'days'),
-  year: L('năm', 'years'),
 };
 const QUESTIONS = ['rn220', 'f18', 'o15'] as const;
 type Question = (typeof QUESTIONS)[number];
@@ -78,21 +84,58 @@ function useFmt() {
   };
 }
 
+/** The sample of nuclei: the ones left, and the decayed ones small and grey (which: illustration). */
+function drawSample(
+  ctx: CanvasRenderingContext2D,
+  css: Css,
+  f: Frame,
+  left: number,
+  order: readonly number[],
+) {
+  const cols = Math.max(1, Math.round(Math.sqrt((SAMPLE * f.w) / Math.max(1, f.h))));
+  const rows = Math.ceil(SAMPLE / cols);
+  const cell = Math.min(f.w / cols, f.h / rows);
+  const x0 = f.x + (f.w - cell * cols) / 2;
+  const y0 = f.y + (f.h - cell * rows) / 2;
+  order.forEach((i, rank) => {
+    const gone = rank < SAMPLE - left;
+    ctx.fillStyle = css(gone ? '--text-faint' : '--chart-4');
+    ctx.beginPath();
+    ctx.arc(
+      x0 + ((i % cols) + 0.5) * cell,
+      y0 + (Math.floor(i / cols) + 0.5) * cell,
+      cell * (gone ? 0.16 : 0.36),
+      0,
+      Math.PI * 2,
+    );
+    ctx.fill();
+  });
+}
+
 function LawView() {
   const Lz = useLocalized();
   const { locale, n } = useFmt();
-  const { T, t, unit } = useDecayStore();
+  const { T, t, unit, seed } = useDecayStore();
+  const left = lawLeft(t, T);
+  const order = useMemo(() => decayOrder(seed), [seed]);
   const ref = useCanvas(
     ({ ctx, width, height, css }) => {
       const [fa, fb] = twoFrames(width, height);
-      const f = { ...fa, w: fb.x + fb.w - fa.x };
-      const span = 5 * T;
-      const a = axes(ctx, css, locale, f, [0, span], [0, 1.05], {
+      drawSample(ctx, css, { ...fb, x: fb.x - 40, w: fb.w + 40 }, left, order);
+      ctx.fillStyle = css('--text');
+      ctx.font = 'bold 14px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(Lz(leftText(left)), fb.x + fb.w / 2 - 20, fb.y + fb.h + 24);
+      const span = HALF_LIVES * T;
+      const a = axes(ctx, css, locale, fa, [0, span], [0, 1.05], {
         x: `t (${Lz(UNIT_NAME[unit])})`,
         y: 'N/N₀',
       });
       // Hình 23.5: the halvings at T, 2T, 3T.
       ctx.strokeStyle = css('--text-muted');
+      ctx.fillStyle = css('--text-muted');
+      ctx.font = '13px system-ui, sans-serif';
+      ctx.textAlign = 'right';
       ctx.setLineDash([4, 4]);
       ctx.lineWidth = 1;
       for (let k = 1; k <= 4; k++) {
@@ -102,6 +145,7 @@ function LawView() {
         ctx.lineTo(a.X(k * T), a.Y(y));
         ctx.lineTo(a.X(k * T), a.Y(0));
         ctx.stroke();
+        ctx.fillText(k === 1 ? 'T' : `${k}T`, a.X(k * T) - 4, a.Y(0) - 5);
       }
       ctx.setLineDash([]);
       ctx.strokeStyle = css('--accent');
@@ -113,14 +157,11 @@ function LawView() {
         else ctx.lineTo(a.X(x), a.Y(remaining(x, T)));
       }
       ctx.stroke();
-      const tc = Math.min(t, span);
-      ctx.fillStyle = css('--chart-4');
-      ctx.beginPath();
-      ctx.arc(a.X(tc), a.Y(remaining(tc, T)), 6, 0, Math.PI * 2);
-      ctx.fill();
+      // A time typed past the graph has no point on it.
+      if (t <= span) dot(ctx, a.X(t), a.Y(remaining(t, T)), css('--chart-4'));
     },
     false,
-    [T, t, unit, locale, Lz],
+    [T, t, unit, left, order, locale, Lz],
   );
   return (
     <canvas
@@ -140,10 +181,11 @@ function LawView() {
 function RandomView() {
   const Lz = useLocalized();
   const { locale } = useFmt();
-  const { T, seed } = useDecayStore();
-  const N0 = 200;
-  const steps = 50;
-  const left = useMemo(() => randomDecay(N0, T, (5 * T) / steps, steps, seed), [T, seed]);
+  const { T, t, unit, seed } = useDecayStore();
+  const N0 = SAMPLE;
+  const count = stepsTo(t, T);
+  const left = useMemo(() => randomRun(T, seed, count), [T, seed, count]);
+  const now = stepAt(t, T);
   const ref = useCanvas(
     ({ ctx, width, height, css }) => {
       const [fa, fb] = twoFrames(width, height);
@@ -157,8 +199,11 @@ function RandomView() {
         ctx.fillRect(a.X(k * 5) + 3, a.Y(c), a.X(5) - a.X(0) - 6, a.Y(0) - a.Y(c));
       });
       // Random decay of 200 nuclei against the law.
-      const span = 5 * T;
-      const b = axes(ctx, css, locale, fa, [0, span], [0, N0 * 1.05], { x: 't', y: 'N' });
+      const span = HALF_LIVES * T;
+      const b = axes(ctx, css, locale, fa, [0, span], [0, N0 * 1.05], {
+        x: `t (${Lz(UNIT_NAME[unit])})`,
+        y: 'N',
+      });
       ctx.strokeStyle = css('--accent');
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -168,20 +213,42 @@ function RandomView() {
         else ctx.lineTo(b.X(x), b.Y(N0 * remaining(x, T)));
       }
       ctx.stroke();
+      // The steps up to t; what the run still has to come is faint.
+      const x = (k: number) => b.X((span * Math.min(k, STEPS)) / STEPS);
+      const steps = (from: number, to: number, alpha: number) => {
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.moveTo(x(from), b.Y(left[from] ?? 0));
+        for (let k = from; k <= to; k++) {
+          ctx.lineTo(x(k), b.Y(left[k] ?? 0));
+          ctx.lineTo(x(k + 1), b.Y(left[k] ?? 0));
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      };
       ctx.strokeStyle = css('--chart-4');
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 2;
+      steps(now, STEPS, 0.3);
+      if (now > 0) steps(0, Math.min(now, STEPS) - 1, 1);
+      if (t > span) {
+        // A time typed past the graph: the run went on to it, its count is written instead.
+        ctx.fillStyle = css('--text');
+        ctx.font = 'bold 14px system-ui, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(Lz(leftText(left[now] ?? 0)), b.X(span) - 8, b.Y(N0) + 16);
+        return;
+      }
+      const at = b.X(t);
       ctx.beginPath();
-      left.forEach((v, k) => {
-        const x0 = (span * k) / steps;
-        const x1 = (span * (k + 1)) / steps;
-        if (k === 0) ctx.moveTo(b.X(x0), b.Y(v));
-        else ctx.lineTo(b.X(x0), b.Y(v));
-        if (k < steps) ctx.lineTo(b.X(x1), b.Y(v));
-      });
+      // From the step before: its drop joins the line to the dot.
+      ctx.moveTo(x(now), b.Y(left[Math.max(0, now - 1)] ?? 0));
+      ctx.lineTo(x(now), b.Y(left[now] ?? 0));
+      ctx.lineTo(at, b.Y(left[now] ?? 0));
       ctx.stroke();
+      dot(ctx, at, b.Y(left[now] ?? 0), css('--chart-4'), String(left[now] ?? 0));
     },
     false,
-    [T, left, locale, Lz],
+    [T, t, unit, now, left, locale, Lz],
   );
   return (
     <canvas
@@ -190,8 +257,8 @@ function RandomView() {
       role="img"
       aria-label={Lz(
         L(
-          `Minh họa ngẫu nhiên: 200 hạt nhân, sau 5 chu kì còn ${left[steps] ?? 0}; Bảng 23.1: ${COUNTS_23_1.join(', ')} tia trong mỗi 5 s`,
-          `Random illustration: 200 nuclei, ${left[steps] ?? 0} left after 5 half-lives; Table 23.1: ${COUNTS_23_1.join(', ')} counts in each 5 s`,
+          `Minh họa ngẫu nhiên: 200 hạt nhân, sau 5 chu kì còn ${left[STEPS] ?? 0}; Bảng 23.1: ${COUNTS_23_1.join(', ')} tia trong mỗi 5 s`,
+          `Random illustration: 200 nuclei, ${left[STEPS] ?? 0} left after 5 half-lives; Table 23.1: ${COUNTS_23_1.join(', ')} counts in each 5 s`,
         ),
       )}
     />
@@ -202,10 +269,23 @@ function SafetyView() {
   const Lz = useLocalized();
   const ref = useCanvas(
     ({ ctx, width, height, css }) => {
-      // Hình 23.10 as a ring; the legend is in the panel.
+      // Hình 23.10 as a pie under its name; the legend is in the panel.
       const r = Math.min(width, height - 90) * 0.36;
       const cx = width / 2;
-      const cy = 80 + r;
+      const cy = 96 + r;
+      ctx.fillStyle = css('--text');
+      ctx.font = '600 15px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        Lz(
+          L(
+            'Các nguồn phơi nhiễm phóng xạ thụ động (Hình 23.10)',
+            'Sources of passive exposure to radiation (Figure 23.10)',
+          ),
+        ),
+        cx,
+        76,
+      );
       let start = -Math.PI / 2;
       EXPOSURE.forEach((e, k) => {
         const end = start + (e.percent / 100) * Math.PI * 2;
@@ -230,7 +310,7 @@ function SafetyView() {
       });
     },
     false,
-    [],
+    [Lz],
   );
   return (
     <canvas
@@ -264,7 +344,7 @@ export function DecayStage() {
   // A sample of nuclei in space (3D on request); safety stays 2D.
   if (tab !== 'safety' && show3d)
     return (
-      <Suspense fallback={<div className="chem-view nuclear" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Decay3DView top={chips} tab={tab} />
       </Suspense>
     );
@@ -385,14 +465,19 @@ function LawPanel() {
 
 function RandomPanel() {
   const Lz = useLocalized();
-  const seed = useDecayStore((s) => s.seed);
+  const { n } = useFmt();
+  const { seed, T, unit } = useDecayStore();
   return (
     <>
+      <dl className="nuclear-panel__facts">
+        <dt>{Lz(L('Chu kì bán rã T', 'Half-life T'))}</dt>
+        <dd className="mono">{`${n(T)} ${Lz(UNIT_NAME[unit])}`}</dd>
+      </dl>
       <p className="small">
         {Lz(
           L(
-            'Bên phải: số tia phóng xạ đếm được trong mỗi 5 s (Bảng 23.1) thay đổi thất thường, không đoán trước được. Bên trái: minh họa 200 hạt nhân phân rã ngẫu nhiên (đường bậc thang) so với định luật N₀·2^(−t/T) (đường trơn) của chu kì bán rã đang chọn.',
-            'Right: the counts in each 5 s (Table 23.1) jump about unpredictably. Left: an illustration of 200 nuclei decaying at random (the steps) against the law N₀·2^(−t/T) (the smooth line) for the chosen half-life.',
+            'Bên phải: số tia phóng xạ đếm được trong mỗi 5 s (Bảng 23.1) thay đổi thất thường, không đoán trước được. Bên trái: minh họa 200 hạt nhân phân rã ngẫu nhiên (đường bậc thang) so với định luật phóng xạ (đường trơn), cùng chu kì bán rã đang chọn.',
+            'Right: the counts in each 5 s (Table 23.1) jump about unpredictably. Left: an illustration of 200 nuclei decaying at random (the steps) against the decay law (the smooth line) for the chosen half-life.',
           ),
         )}
       </p>
@@ -402,6 +487,7 @@ function RandomPanel() {
         name={() => Lz(L('Thử lần khác', 'Another run'))}
         onPick={() => {
           setDecay({ seed: seed + 1 });
+          decayClock.open();
         }}
       />
     </>
@@ -428,7 +514,14 @@ function SafetyPanel() {
       <dl className="nuclear-panel__facts">
         <dt>{Lz(L('Liều từ nguồn thụ động', 'Dose from passive sources'))}</dt>
         <dd className="mono">{`${n(DOSE.background_mSv)} mSv/${Lz(L('năm', 'year'))}`}</dd>
-        <dt>{Lz(L('Giới hạn cho mỗi người', 'Limit for everyone'))}</dt>
+        <dt>
+          {Lz(
+            L(
+              'Giới hạn cho công chúng (không tính phông tự nhiên và y tế)',
+              'Limit for the public (natural background and medical care not counted)',
+            ),
+          )}
+        </dt>
         <dd className="mono">{`${n(DOSE.public_mSv)} mSv/${Lz(L('năm', 'year'))}`}</dd>
         <dt>{Lz(L('Học sinh 16–18 tuổi thực hành', 'Learners aged 16–18 in practice'))}</dt>
         <dd className="mono">{`${n(DOSE.learner_16_18_mSv)} mSv/${Lz(L('năm', 'year'))}`}</dd>
@@ -485,6 +578,7 @@ export function DecayPanel() {
         name={(t) => Lz(TAB_NAME[t])}
         onPick={(t) => {
           setDecay({ tab: t });
+          decayClock.open();
         }}
         segmented
       />
@@ -495,28 +589,68 @@ export function DecayPanel() {
   );
 }
 
+/** The table of the open part. */
 export function DecayBottom() {
   const Lz = useLocalized();
   const { n } = useFmt();
+  const { tab, T, unit, seed, dose1, d1 } = useDecayStore();
+  const run = useMemo(() => randomRun(T, seed), [T, seed]);
+  if (tab === 'random')
+    return (
+      <div className="nuclear-tables">
+        <DataTable
+          className="nuclear-table"
+          caption={Lz(
+            L(
+              `${SAMPLE} hạt nhân: định luật và lần thử này`,
+              `${SAMPLE} nuclei: the law and this run`,
+            ),
+          )}
+          head={[
+            `t (${Lz(UNIT_NAME[unit])})`,
+            Lz(L('Theo định luật', 'By the law')),
+            Lz(L('Lần thử này', 'This run')),
+          ]}
+          rows={Array.from({ length: HALF_LIVES + 1 }, (_, k) => [
+            k === 0 ? '0' : `${k === 1 ? '' : k}T = ${n(k * T)}`,
+            n(SAMPLE * remaining(k, 1), 1),
+            run[(k * STEPS) / HALF_LIVES],
+          ])}
+        />
+        <DataTable
+          className="nuclear-table"
+          caption={Lz(L('Bảng 23.1 (SGK): số tia đếm được', 'Table 23.1 (textbook): the counts'))}
+          head={[Lz(L('Khoảng thời gian (s)', 'Time (s)')), Lz(L('Số tia', 'Counts'))]}
+          rows={COUNTS_23_1.map((c, k) => [`${k * 5}–${k * 5 + 5}`, c])}
+        />
+      </div>
+    );
+  if (tab === 'safety')
+    return (
+      <DataTable
+        className="nuclear-table"
+        caption={Lz(
+          L(
+            'Càng xa nguồn, liều càng nhỏ (nguồn điểm)',
+            'Farther away, a smaller dose (point source)',
+          ),
+        )}
+        head={[
+          Lz(L('Khoảng cách (m)', 'Distance (m)')),
+          Lz(L('Liều (đơn vị đã nhập)', 'Dose (the unit typed in)')),
+        ]}
+        rows={[1, 2, 3, 4, 5].map((k) => [n(k * d1), n(doseAt(dose1, d1, k * d1), 4)])}
+      />
+    );
   return (
-    <table className="nuclear-table">
-      <caption>
-        {Lz(L('Bảng 23.2 (SGK): chu kì bán rã', 'Table 23.2 (textbook): half-lives'))}
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">{Lz(L('Đồng vị phóng xạ', 'Isotope'))}</th>
-          <th scope="col">T</th>
-        </tr>
-      </thead>
-      <tbody>
-        {ISOTOPES.map((i) => (
-          <tr key={i.id}>
-            <th scope="row">{`${Lz(i.name)} (${i.symbol}-${i.A})`}</th>
-            <td className="mono">{`${n(i.half_life)} ${Lz(UNIT_NAME[i.unit])}`}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <DataTable
+      className="nuclear-table"
+      caption={Lz(L('Bảng 23.2 (SGK): chu kì bán rã', 'Table 23.2 (textbook): half-lives'))}
+      head={[Lz(L('Đồng vị phóng xạ', 'Isotope')), 'T']}
+      rows={ISOTOPES.map((i) => [
+        `${Lz(i.name)} (${i.symbol}-${i.A})`,
+        `${n(i.half_life)} ${Lz(UNIT_NAME[i.unit])}`,
+      ])}
+    />
   );
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EngineRunner } from '@/core/sim/runner';
+import { drawn, meet } from '../field/testing';
 import { CP, CapacitorEngine } from './engine';
 import {
   BANK_DEFAULTS,
@@ -102,5 +103,72 @@ describe('capacitors (VL11 Bài 21)', () => {
     }
     expect(out[CP.q]).toBeCloseTo(bankCharge(b), 15);
     expect(e.finished()).toBe(true);
+  });
+});
+
+describe('capacitor picture (2D)', () => {
+  const at = (p: Record<string, number>, seconds: number) => {
+    const e = new CapacitorEngine();
+    e.reset(p);
+    for (let i = 0; i < seconds * 60; i++) e.step();
+    const s = new Float64Array(e.stateSize);
+    e.readState(s);
+    return s;
+  };
+
+  it('the source shows the voltage reached, so U = U₁ + U₂ + U₃ on the picture', () => {
+    const p = { ...capacitor.defaults };
+    const half = drawn(capacitor, p, at(p, 2)).texts.map((t) => t.text);
+    expect(half).toContain('U = 18 V');
+    expect(half.some((t) => t.includes('Vẽ chậm') && t.includes('36 V'))).toBe(true);
+    const end = drawn(capacitor, p, at(p, 5)).texts.map((t) => t.text);
+    expect(end).toContain('U = 36 V');
+    expect(end.some((t) => t.includes('Vẽ chậm'))).toBe(false);
+  });
+
+  it('the signs stand between the plates, evenly about their middle', () => {
+    for (const mode of [MODE.single, MODE.series, MODE.parallel]) {
+      const p = { ...capacitor.defaults, mode };
+      for (const t of [2, 5]) {
+        const { marks, texts } = drawn(capacitor, p, at(p, t));
+        const upright = mode !== MODE.parallel;
+        for (const [sign, colour] of [
+          ['+', 'acceleration'],
+          ['−', 'velocity'],
+        ] as const) {
+          const signs = texts.filter((x) => x.text === sign && x.color === colour).slice(1);
+          expect(signs.length).toBeGreaterThan(0);
+          const other = colour === 'velocity' ? 'acceleration' : 'velocity';
+          for (const s of signs) {
+            const [cx, cy] = [(s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2];
+            const near = (c: string) =>
+              Math.min(
+                ...marks
+                  .filter((m) => m.op === 'stroke' && m.color === c)
+                  .map((m) => (upright ? Math.abs(m.x0 - cx) : Math.abs(m.y0 - cy))),
+              );
+            // Beside its own plate, on the side of the other one: closer to both than they are apart.
+            const gap = 0.64 * 44.7;
+            expect(near(colour)).toBeLessThan(gap / 2 + 1);
+            expect(near(other)).toBeLessThan(gap);
+          }
+        }
+      }
+    }
+  });
+
+  it('every text stands free of the plates, the battery and the other texts', () => {
+    for (const mode of [MODE.single, MODE.series, MODE.parallel])
+      for (const U of [36, 500]) {
+        const p = { ...capacitor.defaults, mode, U };
+        const { marks, texts } = drawn(capacitor, p, at(p, 5));
+        const words = texts.filter((t) => t.text.length > 1);
+        const plates = marks.filter((m) => m.op === 'stroke' && m.color !== 'stage');
+        for (const w of words) {
+          for (const q of plates) expect(meet(w, q), `${w.text} (${String(mode)})`).toBe(false);
+          for (const o of words)
+            if (o !== w) expect(meet(w, o), `${w.text} | ${o.text}`).toBe(false);
+        }
+      }
   });
 });

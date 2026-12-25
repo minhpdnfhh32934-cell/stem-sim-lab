@@ -7,6 +7,10 @@ export const SUBJECTS: readonly Subject[] = ['physics', 'chemistry', 'biology'];
 /** Pointer modes of the stage (toggles like vectors/trail live in the sim store). */
 export type StageTool = 'select' | 'drag' | 'ruler' | 'protractor';
 
+/** The tool in effect: a drawing without a scale (`axisUnit` null: a circuit) has nothing to measure. */
+export const toolInEffect = (tool: StageTool, axisUnit: string | null | undefined): StageTool =>
+  axisUnit === null && (tool === 'ruler' || tool === 'protractor') ? 'select' : tool;
+
 /** Allowed playback speeds (§7.1: ×0.1 – ×4). */
 /** Allowed playback speeds (§7.1: ×0.1 – ×4, plus fast-forward for km/h–hour problems). */
 export const PLAYBACK_SPEEDS = [0.1, 0.25, 0.5, 1, 2, 4, 10, 100, 1000] as const;

@@ -72,6 +72,13 @@ export function illustrativeLevel(x: number): number {
   return 1 - 0.45 * smooth(Math.min(1, (x - statEnd) / (1 - statEnd)));
 }
 
+/** The point of the illustration's time axis at `course` (0 … 4: the phases one after another). */
+export function axisAt(course: number): number {
+  const k = Math.min(PHASES.length - 1, Math.max(0, Math.floor(course)));
+  const [from, to] = PHASE_SPAN[PHASES[k] ?? 'lag'];
+  return from + (to - from) * (course - k);
+}
+
 /** The phase a point of the illustration's time axis belongs to. */
 export function phaseAt(x: number): PhaseId {
   return PHASES.find((p) => x <= PHASE_SPAN[p][1]) ?? 'death';

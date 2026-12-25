@@ -81,6 +81,7 @@ export class InclineEngine implements SimulationEngine<Params> {
 
   step(): void {
     let h = this.dt;
+    const stepStart = this.t;
     this.t += h;
     if (this.off) return;
     if (this.drag !== null) {
@@ -121,6 +122,7 @@ export class InclineEngine implements SimulationEngine<Params> {
         this.s = Math.min(this.p.length, Math.max(0, this.s));
         this.v = this.v + r.a * tb;
         this.off = true;
+        this.t = stepStart + this.dt - h + tb;
         return;
       }
       this.s += this.v * tau + 0.5 * r.a * tau * tau;
@@ -128,11 +130,12 @@ export class InclineEngine implements SimulationEngine<Params> {
       // limitHit drops roots this close to the next start (τ < 1e-12), so leave here, not one
       // step later with a step's extra speed.
       const vEnd = stops ? 0 : this.v + r.a * tau;
-      const near = 1e-12 * (this.p.length + 1);
+      const near = 1e-12 * (this.p.length + 1 + Math.abs(vEnd));
       if (!tie && ((this.s <= near && vEnd < 0) || (this.s >= this.p.length - near && vEnd > 0))) {
         this.s = Math.min(this.p.length, Math.max(0, this.s));
         this.v = vEnd;
         this.off = true;
+        this.t = stepStart + this.dt - h + tau;
         return;
       }
       if (stops) {

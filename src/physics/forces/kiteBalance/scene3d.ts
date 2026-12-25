@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit, Vec3 } from '@/biology/view3d/kit';
-import { addMovingArrow, tagBeyond } from '@/physics/view3d/arrow';
+import { addForceArrows } from '@/physics/view3d/forceArrows';
+import { addLine } from '@/physics/view3d/arrow';
+import { addForceMeter } from '@/physics/view3d/forceMeter';
 import { addMovingLine } from '@/physics/view3d/movingLine';
 import { enterPlace, type Place } from '@/physics/view3d/place';
 import { Parts } from '@/physics/view3d/props';
@@ -121,39 +123,24 @@ export function buildKiteBalanceScene(
   // all in the plane of the string (z = 0); the scale is on the near side of the tube.
   parts.rod(steel, 0.03, 0.8, [0, 0.4, 0]);
   parts.box(steel, [0.14, 0.035, 0.14], [0, 0.018, 0]);
-  const balanceMid: Vec3 = [
-    (L.stake[0] + L.balanceEnd[0]) / 2,
-    (L.stake[1] + L.balanceEnd[1]) / 2,
-    0,
-  ];
-  parts.rod(steel, 0.026, KITE_BALANCE_LENGTH, balanceMid, [0, 0, q.theta - Math.PI / 2]);
   const pointerAt = kitePointer(q.T);
   const pointer: Vec3 = [
     L.stake[0] + pointerAt * Math.cos(q.theta),
     L.stake[1] + pointerAt * Math.sin(q.theta),
     0.045,
   ];
-  parts.rod(ink, 0.007, 0.11, pointer, [0, 0, q.theta]);
-  for (const fraction of [0.2, 0.5, 0.8]) {
-    const d = fraction * KITE_BALANCE_LENGTH;
-    parts.rod(
-      ink,
-      0.004,
-      0.065,
-      [d * Math.cos(q.theta), 0.75 + d * Math.sin(q.theta), 0.045],
-      [0, 0, q.theta],
-    );
-  }
+  addForceMeter(kit, parts, {
+    at: L.stake,
+    angle: q.theta,
+    pointer: pointerAt,
+    marks: [0.2, 0.5, 0.8].map((fraction) => fraction * KITE_BALANCE_LENGTH),
+    bars: { z: 0.045, pointer: [0.007, 0.11], mark: [0.004, 0.065] },
+    steel,
+    ink,
+    hook: [0.04, 0.008],
+    hookNames: ['kite-stake-hook', 'kite-balance-ring'],
+  });
   parts.done();
-  const ringMaterial = kit.solid(kit.color('--place-ink'), { roughness: 0.5, metalness: 0.42 });
-  for (const [name, at] of [
-    ['stake-hook', L.stake],
-    ['balance-ring', L.balanceEnd],
-  ] as const) {
-    const ring = kit.mesh(kit.geometry(new THREE.TorusGeometry(0.04, 0.008, 8, 20)), ringMaterial);
-    ring.name = `kite-${name}`;
-    ring.position.set(...at);
-  }
   const readingLabel = kit.label(`T = ${fmtQty(o.locale, q.T, 'N')}`, [0.12, 0.4, 0.05], 'value');
   readingLabel.name = 'kite-balance-reading';
   readingLabel.center.x = 0;
@@ -240,68 +227,80 @@ export function buildKiteBalanceScene(
     streamer.commit();
   }
 
-  // One angle arc, centred at the stake's balance hook, with one label.
+  // One angle arc from a level line through the stake's balance hook, its value outside the arc.
+  const level: Vec3[] = [
+    [L.stake[0], L.stake[1], 0.025],
+    [L.stake[0] + 0.95, L.stake[1], 0.025],
+  ];
+  addLine(kit, level, kit.color('--place-ink'), 'kite-angle-level');
   const arc = addMovingLine(kit, 25, kit.color('--place-paint'), { name: 'kite-angle-arc' });
   for (let i = 0; i < 25; i += 1) {
     const angle = (q.theta * i) / 24;
     arc.set(i, L.stake[0] + 0.8 * Math.cos(angle), L.stake[1] + 0.8 * Math.sin(angle), 0.025);
   }
   arc.commit();
-  kit.label(
+  // Nearer to the level line than to the string, which a flat string would run through it.
+  const angleLabel = kit.label(
     `θ = ${fmtQty(o.locale, q.theta, 'deg')}`,
-    [1.02 * Math.cos(q.theta / 2), 0.75 + 1.02 * Math.sin(q.theta / 2), 0.04],
+    [L.stake[0] + 1.1 * Math.cos(q.theta / 3), L.stake[1] + 1.1 * Math.sin(q.theta / 3), 0.04],
     'value',
-  ).name = 'kite-angle-label';
+  );
+  angleLabel.name = 'kite-angle-label';
+  angleLabel.center.x = 0;
 
   const arrowScale = vectorScale(Math.max(f.weight, q.T, f.airForce), 9, 0.2);
-  const addForce = (
-    name: string,
-    label: string,
-    color: string,
-    dx: number,
-    dy: number,
-    side: 'left' | 'right',
-    width = 1,
-  ) => {
-    const force = addMovingArrow(kit, {
-      radius: 0.022,
-      color,
-      name,
-      overlay: o.place !== null,
-    });
-    const [x, y, z] = centre;
-    force.set(x, y, z, dx * arrowScale, dy * arrowScale, 0, width);
-    const tag = kit.label(label, [0, 0, 0], 'strong');
-    tag.name = `${name}-label`;
-    tagBeyond(tag, x, y, z, dx * arrowScale, dy * arrowScale);
-    // F_L and R, and T and the weight, can point almost the same way: their names keep to two sides.
-    tag.center.x = side === 'left' ? 1.1 : -0.1;
-    // A short drag arrow ends beside a short weight arrow: its name stands above the line.
-    if (dy === 0) tag.center.y = 0.9;
-  };
-  addForce(
-    'kite-weight',
-    plain(sym(o.locale).weight),
-    kit.color('--chart-3'),
-    0,
-    -f.weight,
-    'right',
+  // F_L and R, and T and the weight, can point almost the same way: their names keep to two sides.
+  const labels = addForceArrows(
+    kit,
+    { at: centre, scale: arrowScale, radius: 0.022, overlay: o.place !== null },
+    [
+      {
+        name: 'kite-weight',
+        label: plain(sym(o.locale).weight),
+        color: kit.color('--chart-3'),
+        force: [0, -f.weight],
+        side: 'right',
+      },
+      {
+        name: 'kite-string-force',
+        label: 'T',
+        color: kit.color('--chart-3'),
+        force: [-q.T * Math.cos(q.theta), -q.T * Math.sin(q.theta)],
+        side: 'left',
+      },
+      {
+        name: 'kite-lift',
+        label: 'F_L',
+        color: kit.color('--chart-4'),
+        force: [0, f.lift],
+        side: 'left',
+      },
+      {
+        name: 'kite-drag',
+        label: 'F_D',
+        color: kit.color('--chart-4'),
+        force: [f.drag, 0],
+        side: 'right',
+      },
+      {
+        name: 'kite-air-resultant',
+        label: 'R',
+        color: kit.color('--chart-1'),
+        force: [f.drag, f.lift],
+        side: 'right',
+      },
+    ],
   );
-  addForce(
-    'kite-string-force',
-    'T',
-    kit.color('--chart-3'),
-    -q.T * Math.cos(q.theta),
-    -q.T * Math.sin(q.theta),
-    'left',
-  );
-  addForce('kite-lift', 'F_L', kit.color('--chart-4'), 0, f.lift, 'left');
-  addForce('kite-drag', 'F_D', kit.color('--chart-4'), f.drag, 0, 'right');
-  addForce('kite-air-resultant', 'R', kit.color('--chart-1'), f.drag, f.lift, 'right', 0.55);
+  // A short drag arrow ends beside a short weight arrow: its name stands above the line.
+  const drag = labels.get('kite-drag');
+  if (drag) drag.center.y = 0.9;
 
   const minX = Math.min(-1.0, centre[0] - 1.55);
-  const maxX = Math.max(tailStart[0] + KITE_TAIL_LENGTH + 0.2, centre[0] + 1.3);
+  const end = Math.max(tailStart[0] + KITE_TAIL_LENGTH + 0.2, centre[0] + 1.3);
   const maxY = Math.max(2.35, centre[1] + f.lift * arrowScale + 0.25);
+  // Left of the middle, as far as the width of the stage allows without a smaller picture: on the
+  // right are the title of the stage and, in this place, a dark tree.
+  const maxX = Math.max(end, Math.min(2 * end - minX, minX + 2.5 * maxY));
   const points: Vec3[] = [];
   for (const x of [minX, maxX])
     for (const y of [0, maxY]) for (const z of [-0.8, 0.8]) points.push([x, y, z]);

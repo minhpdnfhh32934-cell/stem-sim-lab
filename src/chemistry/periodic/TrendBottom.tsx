@@ -17,6 +17,8 @@ export function TrendBottom() {
   }, [p]);
   const series = useMemo(() => [{ label: Lz(p.label), y }], [Lz, p, y]);
   return (
-    <XYChart x={x} series={series} xLabel="Z" yLabel={p.short} yUnit={p.unit} marker={selected} />
+    <div className="gas-bottom gas-bottom--single">
+      <XYChart x={x} series={series} xLabel="Z" yLabel={p.short} yUnit={p.unit} marker={selected} />
+    </div>
   );
 }

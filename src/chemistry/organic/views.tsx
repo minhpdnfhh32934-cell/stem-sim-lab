@@ -49,6 +49,11 @@ const REFUSAL: Record<Exclude<FormulaResult, { ok: true }>['reason'], LocalizedT
   ),
 };
 
+const NO_BAND = L('Bảng 10.2 không ghi', 'Not in Table 10.2');
+
+/** The page in the book of "tr. 73, câu hỏi 3" (its Vietnamese words are for the Vietnamese page). */
+const pageOf = (book: string) => /tr\. (\d+)/.exec(book)?.[1] ?? book;
+
 /** IR wavenumbers drawn from 4000 down to 500 cm⁻¹, as spectra are printed (Hình 10.2). */
 function IrBands({ groupId }: { groupId: string }) {
   const Lz = useLocalized();
@@ -59,7 +64,7 @@ function IrBands({ groupId }: { groupId: string }) {
       const pad = { l: 40, r: 24, t: 72, b: 56 };
       const w = width - pad.l - pad.r;
       const X = (nu: number) => pad.l + ((4000 - nu) / 3500) * w;
-      const rows = GROUPS.filter((g) => g.ir.length > 0);
+      const rows = GROUPS;
       const rowH = Math.min(56, Math.max(24, (height - pad.t - pad.b) / rows.length));
       ctx.font = '12px system-ui, sans-serif';
       ctx.strokeStyle = css('--border');
@@ -83,13 +88,20 @@ function IrBands({ groupId }: { groupId: string }) {
         ctx.textAlign = 'left';
         ctx.fillStyle = on ? css('--text') : css('--text-muted');
         ctx.fillText(Lz(g.name), X(4000) + 4, y + rowH * 0.62);
-        for (const b of g.ir) {
-          ctx.fillStyle = on ? css('--chart-1') : css('--bg-sunken');
-          ctx.fillRect(X(b.high), y + 4, X(b.low) - X(b.high), rowH - 8);
-          ctx.fillStyle = on ? css('--text-on-data') : css('--text-muted');
+        if (g.ir.length === 0) {
           ctx.textAlign = 'center';
-          if (X(b.low) - X(b.high) > 34)
-            ctx.fillText(b.bond, (X(b.low) + X(b.high)) / 2, y + rowH * 0.62);
+          ctx.fillText(Lz(NO_BAND), pad.l + w / 2, y + rowH * 0.62);
+        }
+        for (const b of g.ir) {
+          ctx.globalAlpha = on ? 1 : 0.35;
+          ctx.fillStyle = on ? css('--chart-1') : css('--text-muted');
+          ctx.fillRect(X(b.high), y + 4, X(b.low) - X(b.high), rowH - 8);
+          ctx.globalAlpha = 1;
+          // In the band when it is wide enough, else beside it.
+          const inside = X(b.low) - X(b.high) > 34;
+          ctx.fillStyle = on && inside ? css('--text-on-data') : css('--text');
+          ctx.textAlign = inside ? 'center' : 'left';
+          ctx.fillText(b.bond, inside ? (X(b.low) + X(b.high)) / 2 : X(b.low) + 4, y + rowH * 0.62);
         }
       });
     },
@@ -121,31 +133,56 @@ function FormulaSteps() {
   const present = ELEMENTS.filter((e) => r.percent[e] > 0);
   const row = (f: (e: El) => string) => present.map(f).join(' : ');
   return (
-    <ol className="organic-steps" aria-live="polite">
-      <li>
-        x : y : z = {row((e) => `${n(r.percent[e])}/${e === 'C' ? '12' : e === 'H' ? '1' : '16'}`)}{' '}
-        = <span className="mono">{row((e) => n(r.moles[e]))}</span>
-      </li>
-      <li>
-        {Lz(L('Chia cho số nhỏ nhất: ', 'Divide by the smallest: '))}
-        <span className="mono">{row((e) => n(r.ratio[e], 3))}</span>
-        {r.k > 1 && (
-          <>
-            {Lz(L(`, nhân với ${String(r.k)}: `, `, times ${String(r.k)}: `))}
-            <span className="mono">{row((e) => n(r.ratio[e] * r.k, 3))}</span>
-          </>
-        )}
-      </li>
-      <li>
-        {Lz(L('Công thức đơn giản nhất: ', 'Simplest formula: '))}
-        <strong>{formatFormula(formulaText(r.simplest))}</strong> (M = {n(r.simplestMass)})
-      </li>
-      <li>
-        n = {n(M)} / {n(r.simplestMass)} = {r.n}
-        {' → '}
-        <strong className="organic-steps__answer">{formatFormula(formulaText(r.molecular))}</strong>
-      </li>
-    </ol>
+    <>
+      <ol className="organic-steps" aria-live="polite">
+        <li>
+          x : y : z ={' '}
+          {row((e) => `${n(r.percent[e])}/${e === 'C' ? '12' : e === 'H' ? '1' : '16'}`)} ={' '}
+          <span className="mono">{row((e) => n(r.moles[e]))}</span>
+        </li>
+        <li>
+          {Lz(L('Chia cho số nhỏ nhất: ', 'Divide by the smallest: '))}
+          <span className="mono">{row((e) => n(r.ratio[e], 3))}</span>
+          {r.k > 1 && (
+            <>
+              {Lz(L(`, nhân với ${String(r.k)}: `, `, times ${String(r.k)}: `))}
+              <span className="mono">{row((e) => n(r.ratio[e] * r.k, 3))}</span>
+            </>
+          )}
+        </li>
+        <li>
+          {Lz(L('Công thức đơn giản nhất: ', 'Simplest formula: '))}
+          <strong>{formatFormula(formulaText(r.simplest))}</strong> (M = {n(r.simplestMass)})
+        </li>
+        <li>
+          n = {n(M)} / {n(r.simplestMass)} = {r.n}
+          {' → '}
+          <strong className="organic-steps__answer">
+            {formatFormula(formulaText(r.molecular))}
+          </strong>
+        </li>
+      </ol>
+      <figure className="organic-mass">
+        <figcaption>{Lz(L('Phần trăm khối lượng', 'Mass percentages'))}</figcaption>
+        <div className="organic-mass__bar" aria-hidden="true">
+          {present.map((e) => (
+            <span
+              key={e}
+              className={`organic-mass__part is-${e}`}
+              style={{ flexGrow: r.percent[e] }}
+            />
+          ))}
+        </div>
+        <ul className="organic-mass__key">
+          {present.map((e) => (
+            <li key={e}>
+              <span className={`organic-mass__swatch is-${e}`} aria-hidden="true" />
+              {e}: {n(r.percent[e])} %
+            </li>
+          ))}
+        </ul>
+      </figure>
+    </>
   );
 }
 
@@ -175,7 +212,7 @@ export function OrganicStage() {
             {Lz(
               L(
                 `Các đồng phân có cùng công thức phân tử ${formatFormula(set.formula)} (${set.book}):`,
-                `Isomers sharing the molecular formula ${formatFormula(set.formula)} (${set.book}):`,
+                `Isomers sharing the molecular formula ${formatFormula(set.formula)} (p. ${pageOf(set.book)}):`,
               ),
             )}
           </p>
@@ -271,7 +308,7 @@ export function OrganicPanel() {
               <dd>
                 {g.ir.length
                   ? g.ir.map((b) => `${b.bond}: ${String(b.low)}–${String(b.high)} cm⁻¹`).join('; ')
-                  : Lz(L('Bảng 10.2 không ghi', 'Not in Table 10.2'))}
+                  : Lz(NO_BAND)}
               </dd>
             </dl>
           )}
@@ -289,7 +326,7 @@ export function OrganicPanel() {
                   setOrganic({ problem: p.id });
                 }}
               >
-                {Lz(p.name)} ({p.book})
+                {Lz(p.name)} ({Lz(L(p.book, `p. ${pageOf(p.book)}`))})
               </button>
             ))}
           </div>
@@ -346,19 +383,71 @@ export function OrganicBottom() {
         <caption>
           {Lz(L('Nhiệt độ sôi theo cấu tạo (tr. 75)', 'Boiling points and structure (p. 75)'))}
         </caption>
+        <thead>
+          <tr>
+            <th scope="col">{Lz(L('Chất', 'Substance'))}</th>
+            <th scope="col">{Lz(L('Nhiệt độ sôi', 'Boiling point'))}</th>
+            <th scope="col">{Lz(L('Điểm khác nhau trong cặp', 'Difference within the pair'))}</th>
+          </tr>
+        </thead>
         <tbody>
-          {BOILING.map((b) => (
+          {BOILING.map((b, i) => (
             <tr key={b.formula}>
               <th scope="row" className="mono">
                 {formatFormula(b.formula)}
               </th>
               <td className="mono">{formatNumber(locale, b.bp_C)} °C</td>
-              <td>{Lz(b.note)}</td>
+              {/* The book lists the substances in pairs: one note for both rows. */}
+              {BOILING[i - 1]?.note.vi !== b.note.vi && (
+                <td rowSpan={BOILING.filter((x) => x.note.vi === b.note.vi).length}>
+                  {Lz(b.note)}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
       </table>
     );
+  if (tab === 'formula') {
+    const n = (v: number | null | undefined) =>
+      v === null || v === undefined ? Lz(L('còn lại', 'the rest')) : formatNumber(locale, v);
+    return (
+      <table className="organic-table">
+        <caption>
+          {Lz(
+            L(
+              'Đề bài: phần trăm khối lượng và phân tử khối',
+              'The problems: mass percentages and molar mass',
+            ),
+          )}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">{Lz(L('Chất', 'Compound'))}</th>
+            {ELEMENTS.map((e) => (
+              <th scope="col" key={e}>
+                %{e}
+              </th>
+            ))}
+            <th scope="col">M</th>
+            <th scope="col">{Lz(L('Trang', 'Page'))}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {PROBLEMS.map((p) => (
+            <tr key={p.id}>
+              <th scope="row">{Lz(p.name)}</th>
+              {ELEMENTS.map((e) => (
+                <td key={e}>{n(p.percent[e])}</td>
+              ))}
+              <td>{n(p.M)}</td>
+              <td>{pageOf(p.book)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+  }
   return (
     <table className="organic-table">
       <caption>

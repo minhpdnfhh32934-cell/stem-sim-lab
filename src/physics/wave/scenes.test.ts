@@ -4,7 +4,7 @@ import { basicSplit } from '@/app/sim/basicParams';
 import { measureSegment } from '@/app/sim/measure';
 import { applyAutoDefaults } from '../autoDefaults';
 import { Camera } from '../render/camera';
-import { drawGrid } from '../render/draw';
+import { drawAxisNumbers } from '../render/draw';
 import type { DrawOptions, ThemeColors } from '../types';
 import { STRING_POINTS, fmtRatio, verticalScale } from './draw';
 import { MAX_LOOPS, MODE, SW, StandingWaveEngine, standingInput } from './engine';
@@ -315,7 +315,11 @@ describe('standing wave scene: card, picture', () => {
         {},
         {
           get: (_t, k) =>
-            k === 'fillText' ? (s: string) => out.push({ align, text: s }) : () => undefined,
+            k === 'measureText'
+              ? () => ({ width: 20 })
+              : k === 'fillText'
+                ? (s: string) => out.push({ align, text: s.replace('−', '-') })
+                : () => undefined,
           set: (_t, k, v) => {
             if (k === 'textAlign') align = String(v);
             return true;
@@ -326,8 +330,18 @@ describe('standing wave scene: card, picture', () => {
       cam.fit(sc.view({ ...sc.defaults, L: 0.3 }));
       cam.zoomAt(cam.width / 2, cam.height / 2, zoom);
       const colors = new Proxy({}, { get: () => '#000' }) as ThemeColors;
-      drawGrid(ctx, cam, colors, 'en', stretch);
-      const num = (s: string) => Number(s.replace(/,/g, ''));
+      drawAxisNumbers(ctx, cam, colors, 'en', stretch);
+      // The numbers carry their unit, which follows the step: back to metres.
+      const units = new Map([
+        ['mm', 1e-3],
+        ['cm', 1e-2],
+        ['m', 1],
+        ['km', 1e3],
+      ]);
+      const num = (s: string) => {
+        const [n = '', unit = 'm'] = s.split(' ');
+        return Number(n.replace(/,/g, '')) * (units.get(unit) ?? NaN);
+      };
       return {
         x: out.filter((l) => l.align === 'center').map((l) => num(l.text)),
         y: out.filter((l) => l.align === 'left').map((l) => num(l.text)),

@@ -140,16 +140,22 @@ export function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       y: -10,
     });
 
-  // The front: the wave has not reached anything to its right yet.
+  // The front: the wave has not reached anything to its right yet. Named one row above M's name,
+  // which it passes.
+  const yf = Math.max(1.3 * H, H + 28 / cam.scale);
   if (xf > 0 && xf < Lv) {
-    line(ctx, cam, xf, -H * 1.3, xf, H * 1.3, c.muted, 1, DASH);
-    text(ctx, cam, xf, H * 1.3, opts.locale === 'vi' ? 'đầu sóng' : 'front', c.muted, 'center', {
+    line(ctx, cam, xf, -H * 1.3, xf, yf, c.muted, 1, DASH);
+    text(ctx, cam, xf, yf, opts.locale === 'vi' ? 'đầu sóng' : 'front', c.muted, 'center', {
       x: 0,
       y: -4,
     });
   }
-  const yv = q.kind === KIND.transverse ? 1.6 * H : 3 * H;
-  arrow(ctx, cam, 0.78 * Lv, yv, 0.12 * Lv, 0, c.velocity, 'v');
+  // The wave's speed: by the source and named in words, so that it is not read as the speed of M;
+  // one row above the front's name.
+  const yv = yf + 28 / cam.scale;
+  arrow(ctx, cam, 0.1 * Lv, yv, 0.12 * Lv, 0, c.velocity);
+  const speed = opts.locale === 'vi' ? 'tốc độ truyền sóng v' : 'wave speed v';
+  text(ctx, cam, 0.22 * Lv, yv, speed, c.velocity, 'left', { x: 8, y: 6 });
 
   const b = cam.visible();
   const header = `f = ${fmtQty(opts.locale, q.f, 'Hz')},  v = ${fmtQty(opts.locale, q.v, 'm/s')},  λ = ${fmtQty(opts.locale, lam, 'm')}`;

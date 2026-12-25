@@ -34,7 +34,7 @@ export function Dogma3DParts() {
         {Lz(DOGMA_ILLUSTRATION)}{' '}
         {Lz(
           L(
-            'Mọi bazơ, bộ ba, bộ ba đối mã và axit amin lấy từ trình tự đã nhập và bảng mã di truyền.',
+            'Mọi base, bộ ba, bộ ba đối mã và amino acid lấy từ trình tự đã nhập và bảng mã di truyền.',
             'Every base, codon, anticodon and amino acid comes from the sequence typed in and the genetic code.',
           ),
         )}

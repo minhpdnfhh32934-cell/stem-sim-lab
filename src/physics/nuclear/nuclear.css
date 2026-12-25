@@ -10,7 +10,8 @@
 }
 .nuclear-panel__facts {
   display: grid;
-  grid-template-columns: auto 1fr;
+  /* A long name wraps; the value and its unit keep one line. */
+  grid-template-columns: fit-content(58%) 1fr;
   gap: var(--space-1) var(--space-3);
   margin: 0;
 }
@@ -24,9 +25,11 @@
   position: absolute;
   inset: 80px var(--space-4) var(--space-4);
   display: grid;
-  align-content: center;
+  /* On a low stage the block scrolls: the nucleons always keep room to be seen. */
+  grid-template-rows: auto minmax(8rem, 1fr) auto;
   justify-items: center;
-  gap: var(--space-4);
+  gap: var(--space-2);
+  overflow-y: auto;
 }
 .nuclear-reaction__line {
   display: grid;
@@ -37,10 +40,57 @@
   margin: 0;
   font-size: 2rem;
 }
+/* Two steps: each equation and its sums on one line, so the nucleons keep their room. */
+.nuclear-reaction__line:not(:only-child) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0 var(--space-4);
+}
+.nuclear-reaction__line:not(:only-child) .nuclear-reaction__eq {
+  font-size: 1.3rem;
+}
 .nuclear-reaction__sum {
   margin: 0;
   color: var(--text-muted);
   font-size: var(--text-content);
+}
+.nuclear-reaction__nucleons {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.nuclear-reaction__note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+.nuclear-reaction__key {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--chart-1);
+}
+.nuclear-reaction__key[data-kind='p'] {
+  background: var(--chart-4);
+}
+/* A phone lying down: the equation gives its height to the nucleons. */
+@media (max-height: 520px) {
+  .nuclear-reaction {
+    inset: 60px var(--space-2) var(--space-1);
+  }
+  .nuclear-reaction__eq {
+    font-size: 1.15rem;
+  }
+  .nuclear-reaction__line {
+    gap: 0;
+  }
 }
 .nuclear-legend {
   display: grid;
@@ -60,13 +110,21 @@
   border-radius: 3px;
   flex: none;
 }
+.nuclear-tables {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
 .nuclear-table {
   border-collapse: collapse;
 }
 .nuclear-table caption {
   text-align: left;
+  /* One line, wider than a narrow table: more rows stay in view. */
+  white-space: nowrap;
   font-weight: 600;
-  padding-bottom: var(--space-1);
+  padding: var(--space-2) var(--space-3) var(--space-1);
 }
 .nuclear-table th,
 .nuclear-table td {

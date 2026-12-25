@@ -22,6 +22,28 @@ describe('Lewis drawing layout (illustration)', () => {
     ).toEqual([0, 90, 180, 270]);
   });
 
+  it('the two lone pairs of water stand symmetrically opposite its two bonds (052)', () => {
+    const m = moleculeById('h2o');
+    if (!m) throw new Error('h2o');
+    const l = lewisLayout(m);
+    const o = m.atoms.findIndex((a) => a.el === 'O');
+    const [a, b] = l.dots[o] ?? [];
+    const at = l.points[o];
+    const hs = l.points.filter((_, i) => i !== o);
+    if (!a || !b || !at) throw new Error('two pairs');
+    // The bisector of the pairs points straight away from the middle of the two hydrogens.
+    const away = Math.atan2(
+      hs.reduce((s, p) => s + p.y, 0) / hs.length - at.y,
+      at.x - hs.reduce((s, p) => s + p.x, 0) / hs.length,
+    );
+    const mid = Math.atan2(
+      Math.sin(a.angle) + Math.sin(b.angle),
+      Math.cos(a.angle) + Math.cos(b.angle),
+    );
+    expect(Math.abs(mid - away)).toBeLessThan(0.05);
+    expect(Math.abs(a.angle - b.angle)).toBeGreaterThan(1);
+  });
+
   it('every drawn species fits its box, bonds are not shorter than 72 px, groups match the count', () => {
     for (const id of new Set([...OCTET_MOLECULES, ...COVALENT_MOLECULES])) {
       const m = moleculeById(id);

@@ -1,5 +1,11 @@
 declare const process: { env: Record<string, string | undefined> };
 import { expect, test, type Page } from '@playwright/test';
+import { BASKET_NET_END } from '../../src/physics/projectile/basketDragEngine';
+import {
+  BASKET_COURT,
+  BASKET_RING_SCORING_MARGIN,
+  BASKET_SHOT_DISTANCE,
+} from '../../src/physics/projectile/variants';
 import { openTopic } from './nav';
 
 /**
@@ -203,11 +209,10 @@ test('both basketball shots open on the court in the oblique-throw row with comp
   test.setTimeout(180_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(String(error)));
-  // Defaults at θ = 52°, h₀ = 2.1 m, g = 9.81 m/s²: no drag 7.1985698096 m/s,
-  // quadratic drag 7.4902160664 m/s (DOPRI5 bisection; scene modules are not imported here).
+  // Both open at 7.2 m/s: it scores without air, and falls short with it.
   const targets = [
-    ['Ném bóng rổ', 'basketShot', '7,199'],
-    ['Ném bóng rổ có sức cản', 'basketShotDrag', '7,49'],
+    ['Ném bóng rổ', 'basketShot', '7,2'],
+    ['Ném bóng rổ có sức cản', 'basketShotDrag', '7,2'],
   ] as const;
   await openTopic(page, 'Vật lý', 'Ném xiên');
   const row = page.getByRole('tablist', { name: 'Các mô phỏng của bài' });
@@ -232,9 +237,17 @@ test('both basketball shots open on the court in the oblique-throw row with comp
     await expect
       .poll(async () => (await throwState(page, lesson))?.landed, { timeout: 60_000 })
       .toBe(true);
+    // The run ends where the ball meets the basket: under the net for the shot that scores, at
+    // the front of the net, short of the ring's middle, for the one the air slows down.
     const state = await throwState(page, lesson);
-    expect(state?.y ?? NaN).toBeCloseTo(0, 6);
-    expect(state?.x ?? NaN).toBeGreaterThan(0);
+    const short = BASKET_SHOT_DISTANCE - (state?.x ?? NaN);
+    if (lesson === 'basketShot') {
+      expect(state?.y ?? NaN).toBeCloseTo(BASKET_NET_END, 6);
+      expect(Math.abs(short)).toBeLessThan(BASKET_COURT.ringInnerDiameter / 2);
+    } else {
+      expect(state?.y ?? NaN).toBeLessThan(BASKET_COURT.ringHeight);
+      expect(short).toBeGreaterThan(BASKET_RING_SCORING_MARGIN);
+    }
     if (lesson === 'basketShotDrag') await expect(caption).toContainText('không cản');
     await page.screenshot({ path: testInfo.outputPath(`${lesson}-court-3d.png`) });
   }
@@ -483,7 +496,7 @@ test('the Newton simulations open from their rows in 3D and run to the end (#454
   expect(errors).toEqual([]);
 });
 
-test('the free-fall and drag simulations open from their rows in 3D and run to the end (#454)', async ({
+test('the free-fall, drag, force and energy simulations open from their rows in 3D and run to the end (#454)', async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -494,6 +507,9 @@ test('the free-fall and drag simulations open from their rows in 3D and run to t
     ['Rơi tự do', 'Hai quả tạ rơi', 'twinDrop'],
     ['Lực cản của chất lưu', 'Quả bóng nổi', 'ballRise'],
     ['Lực cản của chất lưu', 'Diều trong gió', 'kiteBalance'],
+    ['Tổng hợp và phân tích lực', 'Hai lực kế', 'ringMeters'],
+    ['Công, công suất và hiệu suất', 'Kéo hàng lên dốc bằng tời', 'rampWinch'],
+    ['Va chạm đàn hồi và va chạm mềm', 'Hai xe trên đệm khí', 'airTrack'],
   ] as const) {
     await openTopic(page, 'Vật lý', topic);
     await page

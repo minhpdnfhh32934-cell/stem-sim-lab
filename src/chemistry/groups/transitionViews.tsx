@@ -87,8 +87,8 @@ function TrendsView() {
           value: BE_MELTING_POINT,
           text: Lz(
             L(
-              `Vạch: Be nóng chảy ở ${unit(locale, 'mp', BE_MELTING_POINT)} (câu 1a). Thanh đậm: khó nóng chảy hơn Be.`,
-              `Line: Be melts at ${unit(locale, 'mp', BE_MELTING_POINT)} (question 1a). Bold bars: harder to melt than Be.`,
+              `Vạch: Be nóng chảy ở ${unit(locale, 'mp', BE_MELTING_POINT)} (câu 1a). Thanh màu cam: khó nóng chảy hơn Be.`,
+              `Line: Be melts at ${unit(locale, 'mp', BE_MELTING_POINT)} (question 1a). Orange bars: harder to melt than Be.`,
             ),
           ),
         }
@@ -97,8 +97,8 @@ function TrendsView() {
             value: HEAVY_METAL_MIN_DENSITY,
             text: Lz(
               L(
-                `Vạch: ${unit(locale, 'density', HEAVY_METAL_MIN_DENSITY)}. Thanh đậm: kim loại nặng, D ≥ ${unit(locale, 'density', HEAVY_METAL_MIN_DENSITY)} (câu 1b).`,
-                `Line: ${unit(locale, 'density', HEAVY_METAL_MIN_DENSITY)}. Bold bars: heavy metals, D ≥ ${unit(locale, 'density', HEAVY_METAL_MIN_DENSITY)} (question 1b).`,
+                `Vạch: ${unit(locale, 'density', HEAVY_METAL_MIN_DENSITY)}. Thanh màu cam: kim loại nặng, D ≥ ${unit(locale, 'density', HEAVY_METAL_MIN_DENSITY)} (câu 1b).`,
+                `Line: ${unit(locale, 'density', HEAVY_METAL_MIN_DENSITY)}. Orange bars: heavy metals, D ≥ ${unit(locale, 'density', HEAVY_METAL_MIN_DENSITY)} (question 1b).`,
               ),
             ),
           }
@@ -140,20 +140,27 @@ function IonsView() {
           ),
         )}
       </p>
-      <table className="groups-table">
-        <caption>
-          {Lz(L('Bảng 27.4: số oxi hóa thường gặp', 'Table 27.4: common oxidation states'))}
-        </caption>
-        <tbody>
-          {TRANSITION.filter((x) => x.oxidation_states.length > 0).map((x) => (
-            <tr key={x.id}>
-              <th scope="row">{x.id}</th>
-              <td className="mono">{x.oxidation_states.map((s) => `+${s}`).join(', ')}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <OxidationTable />
     </div>
+  );
+}
+
+function OxidationTable() {
+  const Lz = useLocalized();
+  return (
+    <table className="groups-table">
+      <caption>
+        {Lz(L('Bảng 27.4: số oxi hóa thường gặp', 'Table 27.4: common oxidation states'))}
+      </caption>
+      <tbody>
+        {TRANSITION.filter((x) => x.oxidation_states.length > 0).map((x) => (
+          <tr key={x.id}>
+            <th scope="row">{x.id}</th>
+            <td className="mono">{x.oxidation_states.map((s) => `+${s}`).join(', ')}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -279,19 +286,46 @@ export function TmPanel() {
   );
 }
 
+/** The table the open tab talks about (the titration: Fe +2 → +3, Mn +7 → +2). */
 export function TmBottom() {
   const Lz = useLocalized();
   const locale = useLocale();
+  const tab = useTmStore((s) => s.tab);
+  if (tab === 'titration') return <OxidationTable />;
+  if (tab === 'ions')
+    return (
+      <table className="groups-table">
+        <caption>
+          {Lz(L('Bảng 27.1: cấu hình electron của nguyên tử', 'Table 27.1: atoms’ configurations'))}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">{Lz(L('Kim loại', 'Metal'))}</th>
+            <th scope="col">Z</th>
+            <th scope="col">{Lz(L('Cấu hình electron', 'Configuration'))}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {TRANSITION.map((m) => (
+            <tr key={m.id}>
+              <th scope="row">{m.id}</th>
+              <td>{m.Z}</td>
+              <td>{configText(m.configuration)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
   const n = (x: number) => formatNumber(locale, x, { maximumFractionDigits: 2 });
   return (
     <table className="groups-table">
-      <caption>{Lz(L('Bảng 27.1, 27.2 (SGK)', 'Tables 27.1, 27.2 (textbook)'))}</caption>
+      <caption>{Lz(L('Bảng 27.1, 27.2', 'Tables 27.1, 27.2'))}</caption>
       <thead>
         <tr>
           <th scope="col">{Lz(L('Kim loại', 'Metal'))}</th>
           <th scope="col">Z</th>
           <th scope="col">{Lz(L('Cấu hình electron', 'Configuration'))}</th>
-          <th scope="col">{Lz(L('t° nóng chảy (°C)', 'm.p. (°C)'))}</th>
+          <th scope="col">{Lz(L('Nóng chảy (°C)', 'Melts at (°C)'))}</th>
           <th scope="col">D (g/cm³)</th>
           <th scope="col">{Lz(L('Dẫn điện (Hg = 1)', 'Electrical (Hg = 1)'))}</th>
           <th scope="col">{Lz(L('Dẫn nhiệt (Hg = 1)', 'Thermal (Hg = 1)'))}</th>

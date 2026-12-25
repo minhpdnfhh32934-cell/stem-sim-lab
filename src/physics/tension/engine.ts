@@ -1,27 +1,41 @@
 import type { SimulationEngine } from '@/core/sim/engine';
 import type { Params } from '../types';
-import { hanging, indeterminate, tensions, weight } from './model';
+import {
+  CLOSE_SECONDS,
+  hanging,
+  hangingAt,
+  indeterminate,
+  tensions,
+  weight,
+  type Hanging,
+} from './model';
 
-/** State: [T₁, T₂, P] (N). */
-export const TS = { T1: 0, T2: 1, P: 2 } as const;
+/** State: T₁, T₂, P (N) and the angles α₁, α₂ (rad) of the moment. */
+export const TS = { T1: 0, T2: 1, P: 2, a1: 3, a2: 4 } as const;
+
+/** One string: nothing changes in a run, so it is short (s). */
+const STILL_SECONDS = 5;
+
+/** The lamp at the moment a state shows; the learner's own angles while there is no state yet. */
+export function hangingNow(state: Float64Array | null, h: Hanging): Hanging {
+  const [a1, a2] = [state?.[TS.a1] ?? 0, state?.[TS.a2] ?? 0];
+  // Two vertical strings are refused, so a real state never has both angles at 0.
+  return a1 + a2 > 0 ? { ...h, a1, a2 } : h;
+}
 
 /**
- * A hanging lamp is at rest: the tensions are computed once per reset and only the clock
- * advances, so the graphs and the run controls work like every other scene (as the electric
- * field does).
+ * A hanging lamp in balance, solved again at every step for the angles of that moment: a run closes
+ * the two strings and opens them again (`hangingAt`), and ends at the learner's angles.
  */
 export class TensionEngine implements SimulationEngine<Params> {
   readonly id = 'phys.tension';
-  readonly stateSize = 3;
+  readonly stateSize = 5;
   dt = 1 / 60;
   private n = 0;
-  private t: [number, number, number] = [0, 0, 0];
+  private h = hanging({});
 
   reset(p: Params): void {
-    const h = hanging(p);
-    // Two vertical strings: `validate` stops the scene; no NaN reaches the runner.
-    const { T1, T2 } = indeterminate(h) ? { T1: 0, T2: 0 } : tensions(h);
-    this.t = [T1, T2, weight(h)];
+    this.h = hanging(p);
     this.n = 0;
   }
 
@@ -34,9 +48,14 @@ export class TensionEngine implements SimulationEngine<Params> {
   }
 
   readState(out: Float64Array): void {
-    out[TS.T1] = this.t[0];
-    out[TS.T2] = this.t[1];
-    out[TS.P] = this.t[2];
+    const h = hangingAt(this.h, this.time());
+    // Two vertical strings: `validate` stops the scene; no NaN reaches the runner.
+    const { T1, T2 } = indeterminate(h) ? { T1: 0, T2: 0 } : tensions(h);
+    out[TS.T1] = T1;
+    out[TS.T2] = T2;
+    out[TS.P] = weight(h);
+    out[TS.a1] = h.a1;
+    out[TS.a2] = h.a2;
   }
 
   writeState(_s: Float64Array, t: number): void {
@@ -48,6 +67,6 @@ export class TensionEngine implements SimulationEngine<Params> {
   }
 
   finished(): boolean {
-    return this.time() >= 5;
+    return this.time() >= (this.h.two ? CLOSE_SECONDS : STILL_SECONDS);
   }
 }

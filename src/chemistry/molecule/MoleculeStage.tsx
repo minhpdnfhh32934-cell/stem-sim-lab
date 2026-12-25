@@ -179,12 +179,13 @@ export function MoleculeStage({ topic }: { topic: MoleculeTopic }) {
           selectedAtoms={st.atoms}
           selectedBond={st.bond}
           polarityColors={topic === 'bondPolarity'}
+          numbered
           onPickAtom={pickAtom}
           onPickBond={pickBond}
           ariaLabel={`${Lz(molecule.name)} — ${prettyFormula(molecule.display_formula)}`}
         />
       )}
-      <div className="chem-overlay">
+      <div className="chem-overlay" data-inset="top">
         <div className="mol-search">
           <input
             type="search"
@@ -280,7 +281,7 @@ export function MoleculeStage({ topic }: { topic: MoleculeTopic }) {
         />
       </div>
       {!showSmiles && (
-        <div className="mol-footer">
+        <div className="mol-footer" data-inset="bottom">
           <span className="chem-chip">{Lz(METHOD_LABEL[molecule.geometry_method])}</span>
           <span className="chem-chip">
             {Lz(

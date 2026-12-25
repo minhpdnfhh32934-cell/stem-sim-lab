@@ -4,7 +4,7 @@
  * `levelInfo().unitNm` (the picture is about 10 units wide), from the sizes of `levels.ts`, so
  * the key size of each level and its scale bar are to scale; everything else is illustration
  * (captions in `card.ts`). Reuses the biology kit's shells, proteins, chromosome tube and the DNA
- * helix recipe of "ADN → mARN → Protein". Static: nothing moves, nothing is allocated per frame.
+ * helix recipe of "DNA → mRNA → Protein". Static: nothing moves, nothing is allocated per frame.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -18,7 +18,7 @@ import {
   rungs,
   strandMesh,
 } from '../../central/dogma3d/helix';
-import type { Bio3DScene, SceneFrame, SceneKit, Vec3 } from '../../view3d/kit';
+import type { Bio3DScene, Callout, SceneFrame, SceneKit, Vec3 } from '../../view3d/kit';
 import { muted, structureColor } from '../../view3d/palette';
 import { ChromosomeTube, rodRadius } from '../../view3d/primitives/chromosomeTube';
 import {
@@ -29,6 +29,8 @@ import {
   proteinGeometry,
   proteinMaterial,
 } from '../../view3d/recipes';
+import { SCREEN_RIGHT, SCREEN_UP, clearestSpot, onScreen } from '../../view3d/sideAnchors';
+import { nameRoom } from '../cell3d/names';
 import {
   COMPLEMENT,
   CORE_RADIUS_NM,
@@ -72,33 +74,57 @@ function seeded(seed: number): () => number {
 
 const token = (kit: SceneKit) => (name: string) => kit.color(name);
 
-/** What a level's builder hands back: the subject's bounds and the anchors of its names. */
+/** What a level's builder hands back. */
 interface Built {
-  center: Vec3;
-  radius: number;
-  /** Lowest y of the subject (the scale bar goes under it). */
-  bottom: number;
+  /** Points around the subject: what the camera frames, and what names and ruler stand clear of. */
+  outline: Vec3[];
+  /** Where the names point. */
   anchors: Partial<Record<ZoomPart, Vec3>>;
 }
 
-/** A ruler exactly `barNm` long (to scale), with end ticks; its text is a page label. */
-function scaleBar(kit: SceneKit, info: LevelInfo, y: number, text: string): number {
-  const len = info.barNm / info.unitNm;
+/** Points around a ball (its edge as the view opens, and its poles). */
+const aroundBall = (r: number): Vec3[] => [
+  ...Array.from({ length: 16 }, (_, i) => {
+    const a = (i / 8) * Math.PI;
+    return onScreen([0, 0, 0], r * Math.cos(a), r * Math.sin(a));
+  }),
+  ...[-r, r].flatMap((q): Vec3[] => [
+    [q, 0, 0],
+    [0, q, 0],
+    [0, 0, q],
+  ]),
+];
+
+/** The corners of a box around the origin. */
+const corners = (hx: number, hy: number, hz: number): Vec3[] =>
+  [-hx, hx].flatMap((x) => [-hy, hy].flatMap((y) => [-hz, hz].map((z): Vec3 => [x, y, z])));
+
+/** How far under the subject the ruler lies and, under it, its text (scene units). */
+const BAR_GAP = 0.8;
+const BAR_LABEL = 0.9;
+
+/**
+ * A ruler exactly `barNm` long (to scale), with end ticks, its middle at `at`: level on the
+ * opening screen, so that it can be laid against the picture. Its text is a page label. Returns
+ * its corners, text included.
+ */
+function scaleBar(kit: SceneKit, info: LevelInfo, at: Vec3, text: string): Vec3[] {
+  const half = info.barNm / info.unitNm / 2;
   const r = 0.035;
-  const x0 = -len / 2;
   const mat = annotation(kit);
   const rod = kit.cylinder(8);
-  const bar = kit.mesh(rod, mat);
-  bar.rotation.z = Math.PI / 2;
-  bar.scale.set(r, len, r);
-  bar.position.set(0, y, 0);
-  for (const x of [x0, x0 + len]) {
-    const tick = kit.mesh(rod, mat);
-    tick.scale.set(r, 0.3, r);
-    tick.position.set(x, y, 0);
-  }
-  kit.label(text, [0, y - 0.35, 0], 'strong');
-  return len;
+  const y = new THREE.Vector3(0, 1, 0);
+  const place = (p: Vec3, along: Vec3, length: number) => {
+    const mesh = kit.mesh(rod, mat);
+    mesh.quaternion.setFromUnitVectors(y, new THREE.Vector3(...along));
+    mesh.scale.set(r, length, r);
+    mesh.position.set(...p);
+  };
+  place(at, SCREEN_RIGHT, 2 * half);
+  for (const x of [-half, half]) place(onScreen(at, x, 0), SCREEN_UP, 0.3);
+  // Its page label is about 0.7 units high and centred on its point: clear of the bar.
+  kit.label(text, onScreen(at, 0, -BAR_LABEL), 'strong');
+  return [-half, half].flatMap((x) => [0.15, -BAR_LABEL - 0.35].map((up) => onScreen(at, x, up)));
 }
 
 /** The ring around the spot the next level enlarges (the one highlight of the picture). */
@@ -143,7 +169,9 @@ function buildCell(kit: SceneKit, u: number): Built {
   const tok = token(kit);
   const R = DRAWN.cellNm / 2 / u;
   const rn = SIZE.nucleusNm / 2 / u;
-  const cell = membrane(kit, kit.sphere(2), { radius: R, outermost: true });
+  // No refracting glass here or on the nuclear envelope: it blurs and enlarges what is inside,
+  // which is drawn to scale.
+  const cell = membrane(kit, kit.sphere(2), { radius: R });
   cell.scale.setScalar(R);
   const nucleus = kit.mesh(
     kit.sphere(2),
@@ -153,27 +181,38 @@ function buildCell(kit: SceneKit, u: number): Built {
   // Mitochondria: a few capsules around the nucleus (illustration: number, size, place).
   const rand = seeded(7);
   const n = 9;
-  const mito = kit.instanced(kit.capsule(0.22, 0.9), kit.solid(muted(tok, '--chart-3')), n);
+  const mito = kit.instanced(kit.capsule(0.22, 0.9), kit.solid(muted(tok, '--chart-4')), n);
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
   const p = new THREE.Vector3();
   const one = new THREE.Vector3(1, 1, 1);
-  let first: Vec3 = [0, 0, 0];
+  const mitoAt: Vec3[] = [];
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + rand() * 0.4;
     const dist = rn + 1.1 + rand() * (R - rn - 2.2);
     p.set(Math.cos(a) * dist, (rand() - 0.5) * 3, Math.sin(a) * dist);
-    if (i === 0) first = [p.x, p.y + 0.4, p.z];
+    mitoAt.push([p.x, p.y, p.z]);
     q.setFromEuler(e.set(rand() * 3, rand() * 3, rand() * 3));
     mito.setMatrixAt(i, m.compose(p, q, one));
   }
   mito.instanceMatrix.needsUpdate = true;
+  // The nucleus where no mitochondrion hides it, and the mitochondrion farthest from it.
+  const face = [-0.5, 0, 0.5].flatMap((x) =>
+    [-0.5, 0, 0.5].map((up) => onScreen([0, 0, 0], x * rn, up * rn)),
+  );
+  const nucleusAt = clearestSpot(
+    face,
+    mitoAt.map((at) => ({ at, r: 0.67 })),
+  );
+  const mitochondrionAt = clearestSpot(mitoAt, [{ at: [0, 0, 0], r: rn }]);
   return {
-    center: [0, 0, 0],
-    radius: R,
-    bottom: -R,
-    anchors: { membrane: [0, R, 0], nucleus: [0, rn, 0], mitochondrion: first },
+    outline: aroundBall(R),
+    anchors: {
+      membrane: onScreen([0, 0, 0], -0.64 * R, 0.77 * R),
+      ...(nucleusAt ? { nucleus: nucleusAt } : {}),
+      ...(mitochondrionAt ? { mitochondrion: mitochondrionAt } : {}),
+    },
   };
 }
 
@@ -184,7 +223,6 @@ function buildNucleus(kit: SceneKit, u: number): Built {
   const R = SIZE.nucleusNm / 2 / u;
   const env = membrane(kit, kit.sphere(2), {
     radius: R,
-    outermost: true,
     color: structureColor(tok, 'nucleus'),
   });
   env.scale.setScalar(R);
@@ -202,14 +240,16 @@ function buildNucleus(kit: SceneKit, u: number): Built {
   const p = new THREE.Vector3();
   const one = new THREE.Vector3(1, 1, 1);
   const golden = Math.PI * (3 - Math.sqrt(5));
-  let porePoint: Vec3 = [0, R, 0];
+  const toView = new THREE.Vector3(...DEFAULT_VIEW).normalize();
+  /** The pores on the side that faces the view as it opens. */
+  const facing: Vec3[] = [];
   for (let i = 0; i < pores; i++) {
     const y = 1 - (2 * (i + 0.5)) / pores;
     const r = Math.sqrt(1 - y * y);
     p.set(Math.cos(golden * i) * r, y, Math.sin(golden * i) * r);
     q.setFromUnitVectors(z, p);
     p.multiplyScalar(R);
-    if (i === 3) porePoint = [p.x, p.y, p.z];
+    if (p.dot(toView) > R / 2) facing.push([p.x, p.y, p.z]);
     poreMesh.setMatrixAt(i, m.compose(p, q, one));
   }
   poreMesh.instanceMatrix.needsUpdate = true;
@@ -231,19 +271,19 @@ function buildNucleus(kit: SceneKit, u: number): Built {
     paths.push(path);
   }
   kit.mesh(tubes(kit, paths, 0.07), chromosome(kit, structureColor(tok, 'nucleus')));
-  const spot = zoomSpot('nucleus');
-  const chromatinAt: Vec3 = spot
-    ? [spot.center[0] / u, spot.center[1] / u, spot.center[2] / u]
-    : [0, 0, 0];
+  const nucleolusBall = { at: nucleolusAt, r: 1.15 };
+  const poreAt = clearestSpot(facing, [nucleolusBall]);
+  const chromatinAt = clearestSpot(paths.flat(), [
+    nucleolusBall,
+    ...facing.map((at) => ({ at, r: 0.28 })),
+  ]);
   return {
-    center: [0, 0, 0],
-    radius: R,
-    bottom: -R,
+    outline: aroundBall(R),
     anchors: {
-      envelope: [R * 0.7, R * 0.7, 0],
-      pore: porePoint,
-      nucleolus: [nucleolusAt[0], nucleolusAt[1] + 1.15, nucleolusAt[2]],
-      chromatin: chromatinAt,
+      envelope: onScreen([0, 0, 0], 0.64 * R, 0.77 * R),
+      nucleolus: nucleolusAt,
+      ...(poreAt ? { pore: poreAt } : {}),
+      ...(chromatinAt ? { chromatin: chromatinAt } : {}),
     },
   };
 }
@@ -276,10 +316,12 @@ function buildChromosome(kit: SceneKit, u: number): Built {
     tube.write(centre, radii);
     kit.mesh(tube.geometry, mat).frustumCulled = false;
   }
+  const ends = [-armA, armB].flatMap((y) => {
+    const x = radius * 1.92 + Math.abs(y) * SPLAY;
+    return corners(x, 0, radius).map((c): Vec3 => [c[0], y, c[2]]);
+  });
   return {
-    center: [0, (armB - armA) / 2, 0],
-    radius: (armA + armB) / 2 + radius,
-    bottom: -armA,
+    outline: ends,
     // The pair's name points between the two sisters (they part towards the tips).
     anchors: { chromatid: [0, armB * 0.8, 0], centromere: [radius * 0.6, 0, 0] },
   };
@@ -328,11 +370,17 @@ function buildFibre(kit: SceneKit, u: number): Built {
     opacity: 0.12,
   });
   outline.scale.set(R, height, R);
+  const axis = Array.from({ length: 9 }, (_, i): Vec3 => [0, (i / 8 - 0.5) * height, 0]);
+  const fibreAt = clearestSpot(
+    paths.flat(),
+    axis.map((at) => ({ at, r: core })),
+  );
   return {
-    center: [0, 0, 0],
-    radius: Math.hypot(R, height / 2),
-    bottom: -height / 2,
-    anchors: { fibre: [-R * 0.75, ringGap * 0.2, R * 0.3], scaffold: [0, height / 2, 0] },
+    outline: aroundBall(R).flatMap(([x, , z]) =>
+      [-height / 2, height / 2].map((y): Vec3 => [x, y, z]),
+    ),
+    // The scaffold is bare above the topmost loops.
+    anchors: { ...(fibreAt ? { fibre: fibreAt } : {}), scaffold: [0, height / 2 - 0.3, 0] },
   };
 }
 
@@ -392,14 +440,21 @@ function buildNucleosomes(kit: SceneKit, u: number): Built {
   path.push([half / u, 0, height / 2 / u]);
   kit.mesh(tubes(kit, [path], SIZE.dnaNm / 2 / u), chromosome(kit, structureColor(tok, 'nucleus')));
   const c1 = centres[1] ?? 0;
+  // On the DNA itself: the top of the turn nearest the view, and half way along the linker.
+  const front = height / 2 - (Math.PI / 2 / sweep) * height;
+  const k = 1 + 2 * (Math.ceil(turns * per) + 1);
+  const link = new THREE.CatmullRomCurve3(
+    path.slice(k - 2, k + 2).map((q) => new THREE.Vector3(...q)),
+    false,
+    'centripetal',
+  );
+  const edge = SIZE.fibreNm / 2 / u;
   return {
-    center: [0, 0, 0],
-    radius: half / u + 0.4,
-    bottom: -(SIZE.fibreNm / 2) / u,
+    outline: corners(half / u, edge, (height + SIZE.dnaNm) / 2 / u),
     anchors: {
       histones: [c1 / u, 0, height / 2 / u],
-      wrappedDna: [(c1 - WRAP_RADIUS_NM) / u, WRAP_RADIUS_NM / u, 0],
-      linker: [(c1 + step / 2) / u, (-WRAP_RADIUS_NM * 0.4) / u, 0],
+      wrappedDna: [c1 / u, WRAP_RADIUS_NM / u, front / u],
+      linker: link.getPoint(0.5).toArray(),
     },
   };
 }
@@ -460,9 +515,7 @@ function buildHelix(kit: SceneKit, u: number): Built {
   }
   const hx = HELIX_LENGTH_NM / 2 / u;
   return {
-    center: [0, 0, 0],
-    radius: hx + 0.6,
-    bottom: -RADIUS / u,
+    outline: corners(hx, RADIUS / u, RADIUS / u),
     // Pair k's coding nucleotide sits at angle k · TWIST around x; the rung's middle is on the axis.
     anchors: {
       backbone: [(x0 + HELIX_NAMED.backbone * RISE) / u, RADIUS / u, 0],
@@ -485,8 +538,9 @@ export function buildZoomScene(kit: SceneKit, o: ZoomSceneOptions): Bio3DScene {
   const info = levelInfo(o.level);
   const u = info.unitNm;
   const b = BUILDERS[info.id](kit, u);
-  const barY = b.bottom - 0.8;
-  scaleBar(kit, info, barY, o.barText);
+  const up = (p: Vec3) => p[0] * SCREEN_UP[0] + p[1] * SCREEN_UP[1] + p[2] * SCREEN_UP[2];
+  const low = Math.min(...b.outline.map(up));
+  const bar = scaleBar(kit, info, onScreen([0, 0, 0], 0, low - BAR_GAP), o.barText);
   const spot = zoomSpot(info.id);
   const frames: Record<string, SceneFrame> = {};
   if (spot) {
@@ -495,32 +549,35 @@ export function buildZoomScene(kit: SceneKit, o: ZoomSceneOptions): Bio3DScene {
     spotRing(kit, c, r * 1.15);
     frames[zoomFrame(info.index)] = { bounds: { center: c, radius: r * 1.2 } };
   }
-  const named: string[] = [];
-  if (o.names)
-    for (const part of LEVEL_PARTS[info.id]) {
-      const at = b.anchors[part];
-      const text = o.names[part];
-      if (at && text) {
-        kit.label(text, at);
-        named.push(part);
-      }
-    }
+  // Names ("Hiện tên"): beside the picture, each with a line to its part (drawn by the page).
+  const names = o.names;
+  const callouts = LEVEL_PARTS[info.id].flatMap((part): Callout[] => {
+    const point = b.anchors[part];
+    return point && names?.[part] ? [{ id: part, point }] : [];
+  });
   // The scale bar and its label belong to the framed subject.
-  const bottom = barY - 0.6;
-  const top = b.center[1] + b.radius;
-  const cy = (top + bottom) / 2;
+  const points = [...b.outline, ...bar];
+  const ups = points.map(up);
+  const center = onScreen([0, 0, 0], 0, (Math.max(...ups) + Math.min(...ups)) / 2);
   return {
     kit,
     bounds: {
-      center: [b.center[0], cy, b.center[2]],
-      radius: Math.max(b.radius, (top - bottom) / 2),
+      center,
+      radius: Math.max(
+        ...points.map((p) => Math.hypot(p[0] - center[0], p[1] - center[1], p[2] - center[2])),
+      ),
+      points,
+      ...(names ? { labelInsets: nameRoom(names) } : {}),
     },
     frames,
+    ...(names
+      ? { callouts: () => callouts, calloutObstacles: () => ({ avoid: [b.outline, bar] }) }
+      : {}),
     state: () => ({
       level: info.id,
       barNm: info.barNm,
       unitNm: u,
-      named,
+      named: callouts.map((c) => c.id),
       spot: spot !== null,
       anchors: b.anchors,
     }),

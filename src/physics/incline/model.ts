@@ -1,4 +1,4 @@
-import { heading } from '../common/coulomb1d';
+import { balanced, firstHit, heading } from '../common/coulomb1d';
 
 /**
  * Block on an inclined plane (θ = 0 gives a horizontal surface) with an applied force
@@ -35,8 +35,13 @@ export interface Forces {
 
 export function forces(p: InclineInput): Forces {
   const N = p.m * p.g * Math.cos(p.theta) - p.F * Math.sin(p.beta);
-  const drive = p.F * Math.cos(p.beta) - p.m * p.g * Math.sin(p.theta);
-  return { N, drive, staticMax: p.muS * Math.max(N, 0), kinetic: p.muK * Math.max(N, 0) };
+  const [pull, along] = [p.F * Math.cos(p.beta), p.m * p.g * Math.sin(p.theta)];
+  const { D: drive, Fs: staticMax } = balanced(
+    pull - along,
+    p.muS * Math.max(N, 0),
+    Math.abs(pull) + Math.abs(along) + p.m * p.g,
+  );
+  return { N, drive, staticMax, kinetic: p.muK * Math.max(N, 0) };
 }
 
 export type Regime = 'static' | 'up' | 'down';
@@ -120,18 +125,7 @@ export function segments(p: InclineInput, tMax = 1e4): Segment[] {
       tEnd = -v / a;
       end = 'rest';
     }
-    const hit = (target: number): number => {
-      // s + v τ + ½ a τ² = target, smallest τ > 0.
-      const A = 0.5 * a;
-      const B = v;
-      const C = s - target;
-      if (Math.abs(A) < 1e-300) return B !== 0 && -C / B > 1e-15 ? -C / B : Infinity;
-      const disc = B * B - 4 * A * C;
-      if (disc < 0) return Infinity;
-      const r = Math.sqrt(disc);
-      const roots = [(-B - r) / (2 * A), (-B + r) / (2 * A)].filter((x) => x > 1e-12);
-      return roots.length ? Math.min(...roots) : Infinity;
-    };
+    const hit = (target: number): number => firstHit(s, v, a, target);
     // A stop on an edge is a stop (stopsOnEdge): the edge equation's double root is then
     // ignored, which rounding can split into two close roots just before the stop.
     const tie = stopsOnEdge(s, v, a, p.length);

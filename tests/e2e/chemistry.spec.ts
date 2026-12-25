@@ -104,7 +104,7 @@ test('reaction mechanism: stepping shows bond changes and the illustrative label
   await openChemistry(page);
   await page.getByRole('button', { name: 'Thư viện phản ứng đã kiểm chứng', exact: true }).click();
   await page.getByRole('option', { name: /SN2/ }).click();
-  await expect(page.getByText('Đứt: C1–Br2')).toBeVisible();
+  await expect(page.getByText('Đứt: C1–Br2', { exact: true })).toBeVisible();
   await page.getByRole('slider', { name: 'Tiến trình phản ứng' }).fill('0.5');
   await expect(
     page

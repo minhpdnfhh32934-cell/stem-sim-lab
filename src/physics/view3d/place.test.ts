@@ -9,6 +9,7 @@ import facts from './places.json';
 import {
   disposePlace,
   EYE,
+  LOOK,
   SKY_BITMAP_OPTIONS,
   configureSkyBitmapLoader,
   configureSkyTexture,
@@ -243,6 +244,33 @@ describe('a place closed while its 4K photo is on its way (#481)', () => {
 });
 
 describe('places', () => {
+  it.each(Object.keys(facts) as PlaceId[])('%s: turned as one: photo, light and sun', (id) => {
+    const { kit } = testKit();
+    enterPlace(kit, testPlace(id), { ground: 20, shadow: { center: [0, 0, 0], radius: 1 } });
+    const lamp = kit.scene.getObjectByName('place-sun') as THREE.DirectionalLight;
+    // Turned back by the angle the photo is looked up with, the lamp stands at the photo's sun.
+    const back = lamp.position.clone().normalize();
+    back.applyAxisAngle(new THREE.Vector3(0, 1, 0), LOOK[id]);
+    back.toArray().forEach((v, i) => {
+      expect(v).toBeCloseTo(facts[id].sun.direction[i] ?? NaN, 3);
+    });
+    expect(kit.scene.environmentRotation.y).toBeCloseTo(-LOOK[id], 12);
+    const [cos, sin] = [Math.cos(LOOK[id]), Math.sin(LOOK[id])];
+    const materials = ['place-sky', 'place-ground'].map(
+      (name) => (kit.scene.getObjectByName(name) as THREE.Mesh).material as THREE.ShaderMaterial,
+    );
+    for (const m of materials) {
+      expect((m.uniforms.look?.value as THREE.Vector2).toArray()).toEqual([cos, sin]);
+      expect(m.fragmentShader).toContain('inPhoto(');
+    }
+    // The shader's own turn is that same rotation.
+    const d = new THREE.Vector3(0.3, 0.2, -0.9);
+    const turned = d.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), LOOK[id]);
+    expect(turned.x).toBeCloseTo(cos * d.x + sin * d.z, 12);
+    expect(turned.z).toBeCloseTo(cos * d.z - sin * d.x, 12);
+    kit.dispose();
+  });
+
   it.each(Object.keys(facts) as PlaceId[])('%s: a sun above the horizon, plausible light', (id) => {
     const { sun, ground, shade } = facts[id];
     expect(Math.hypot(...sun.direction)).toBeCloseTo(1, 3);
@@ -309,7 +337,7 @@ describe('places', () => {
     expect(sky.material.toneMapped).toBe(false);
     expect(sky.geometry).toBeInstanceOf(THREE.PlaneGeometry);
     expect(sky.geometry.index?.count).toBe(6);
-    expect(sky.material.fragmentShader).toContain('equirectUv(worldDirection)');
+    expect(sky.material.fragmentShader).toContain('equirectUv(inPhoto(worldDirection))');
     expect(sky.material.fragmentShader).toContain('uniform mat4 cameraWorld');
     expect(sky.material.fragmentShader).toContain('uniform mat4 inverseProjection');
     expect(sky.material.fragmentShader).not.toContain('#include <tonemapping_fragment>');
@@ -343,8 +371,17 @@ describe('places', () => {
     };
     expect(moved(100)).toBe(0);
     expect(moved(60)).toBe(1);
-    (kit.scene.userData.stand as () => void)();
+    const stand = kit.scene.userData.stand as (moving?: () => boolean) => void;
+    stand();
     expect(moved(60)).toBe(0);
+    // The app's own glide keeps the photo on the ground; where it ends is the new place to stand.
+    let gliding = true;
+    stand(() => gliding);
+    expect(moved(80)).toBe(0);
+    expect(moved(100)).toBe(0);
+    gliding = false;
+    expect(moved(120)).toBe(0);
+    expect(moved(60)).toBe(1);
     expectAllFreed(kit, track, start);
   });
 
@@ -450,6 +487,8 @@ describe('the workshop bench', () => {
 describe('the hand', () => {
   it('both poses are the same arm: as many corners, in metres, around the pinch', () => {
     expect(hand.held).toHaveLength(hand.open.length);
+    // The arm is cut straight only while the distances behind the cut are the real ones.
+    expect(Math.min(...hand.alpha)).toBeLessThan(0);
     const { kit, track, start } = testKit();
     const right = addHand(kit, kit.scene, 1, null);
     const left = addHand(kit, kit.scene, -1, null);

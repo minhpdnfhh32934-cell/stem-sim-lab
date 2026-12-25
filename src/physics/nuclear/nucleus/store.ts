@@ -16,6 +16,8 @@ export interface NucleusState {
   massOf: string;
   /** Fuel of the fission question (kg of ²³⁵U). */
   fuelKg: number;
+  /** Place on the time bar: 0 before the reaction, 1 (2) after it. Never saved. */
+  step: number;
 }
 
 /** Opens on gold, the nucleus of Rutherford's experiment. */
@@ -25,6 +27,7 @@ export const useNucleusStore = create<NucleusState>()(() => ({
   reaction: 'rutherford',
   massOf: 'He',
   fuelKg: 1,
+  step: 0,
 }));
 
 export function setNucleus(patch: Partial<Record<keyof NucleusState, unknown>>): void {
@@ -48,5 +51,12 @@ export function setNucleus(patch: Partial<Record<keyof NucleusState, unknown>>):
       typeof patch.fuelKg === 'number' && Number.isFinite(patch.fuelKg)
         ? Math.min(1e6, Math.max(1e-9, patch.fuelKg))
         : s.fuelKg,
+    // Another reaction begins at its beginning.
+    step:
+      typeof patch.step === 'number' && Number.isFinite(patch.step)
+        ? Math.min(2, Math.max(0, patch.step))
+        : patch.reaction !== undefined && patch.reaction !== s.reaction
+          ? 0
+          : s.step,
   });
 }

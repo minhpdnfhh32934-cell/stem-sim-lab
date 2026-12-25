@@ -5,6 +5,7 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { LocalizedText } from '@/core/data/dataset';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { ActionRow, ChoiceGroup } from '@/ui/ModuleControls';
+import { GROUP_IA, GROUP_IIA, TRANSITION } from '../groups/model';
 import { AlphaCanvas } from './AlphaCanvas';
 import { L, METAL_TITLE, metalCard } from './card';
 import { volts } from './format';
@@ -25,6 +26,7 @@ import {
   type Reagent,
 } from './model';
 import { METAL_TABS, setMetal, useMetalStore, type MetalTab } from './metalStore';
+import { ElectrochemBottom } from './views';
 import './electrochem.css';
 
 const TAB_NAME: Record<MetalTab, LocalizedText> = {
@@ -370,5 +372,55 @@ export function MetalPanel() {
       />
       {tab === 'reactions' ? <ReactionsPanel /> : <PhysicalPanel />}
     </div>
+  );
+}
+
+/** Density and melting point of the metals the book tabulates, for "light" and "heavy". */
+const DENSITY_ROWS = [
+  ...GROUP_IA.map((m) => ({ m, table: '24.2' })),
+  ...GROUP_IIA.map((m) => ({ m, table: '25.2' })),
+  ...TRANSITION.map((m) => ({ m, table: '27.2' })),
+];
+
+/** The table the open tab talks about: E° for the reactions, densities for the physical part. */
+export function MetalBottom() {
+  const Lz = useLocalized();
+  const locale = useSettingsStore((s) => s.locale);
+  const tab = useMetalStore((s) => s.tab);
+  if (tab === 'reactions') return <ElectrochemBottom captioned />;
+  const n = (v: number) => formatNumber(locale, v, { maximumFractionDigits: 3 });
+  return (
+    <table className="ec-table">
+      <caption>
+        {Lz(
+          L(
+            'Khối lượng riêng và nhiệt độ nóng chảy của một số kim loại',
+            'Density and melting point of some metals',
+          ),
+        )}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">{Lz(L('Kim loại', 'Metal'))}</th>
+          <th scope="col">D (g/cm³)</th>
+          <th scope="col">{Lz(L('Loại', 'Kind'))}</th>
+          <th scope="col">{Lz(L('Nóng chảy (°C)', 'Melting point (°C)'))}</th>
+          <th scope="col">{Lz(L('Bảng trong SGK', 'Textbook table'))}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {DENSITY_ROWS.map(({ m, table }) => (
+          <tr key={m.id}>
+            <th scope="row">{m.id}</th>
+            <td>{n(m.density)}</td>
+            <td>
+              {Lz(m.density < LIGHT_METAL_MAX_DENSITY ? L('nhẹ', 'light') : L('nặng', 'heavy'))}
+            </td>
+            <td>{n(m.mp_C)}</td>
+            <td>{table}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

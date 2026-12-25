@@ -1,6 +1,6 @@
 declare const process: { env: Record<string, string | undefined> };
 import { expect, test, type Page } from '@playwright/test';
-import { openTopic } from './nav';
+import { openTopic, openingRunOver } from './nav';
 
 /**
  * Round 6e of #302: a nucleus of Bảng 21.1 and a decaying sample of 200 nuclei in 3D. Both
@@ -54,12 +54,13 @@ test('Hạt nhân in 3D: gold has 79 protons and 118 neutrons', async ({ page },
   expect(errors).toEqual([]);
 });
 
-test('Phóng xạ in 3D: the law at t = 2T leaves 50 of 200; the random run steps', async ({
+test('Phóng xạ in 3D: the law at t = 2T leaves 50 of 200; the random run follows the time bar', async ({
   page,
 }, testInfo) => {
   test.setTimeout(120_000);
   const errors: string[] = [];
   await open(page, errors, 'Hiện tượng phóng xạ');
+  await openingRunOver(page);
   await page.getByRole('radio', { name: '3D' }).click();
   const view = page.locator('.bio3d[data-lesson="radioactivity"]');
   await expect(view.locator('canvas')).toBeVisible({ timeout: 30_000 });
@@ -68,9 +69,15 @@ test('Phóng xạ in 3D: the law at t = 2T leaves 50 of 200; the random run step
   await page.screenshot({ path: testInfo.outputPath('decay-law-3d.png') });
   await page.getByRole('radio', { name: 'Tính ngẫu nhiên' }).click();
   await expect(view.locator('canvas')).toBeVisible({ timeout: 30_000 });
-  await expect
-    .poll(async () => (await state<{ step: number }>(page, 'radioactivity'))?.step ?? 0)
-    .toBeGreaterThan(3);
+  // Opened again: it plays up to t = 2T by itself, about a quarter left.
+  const left = async () => (await state<{ left: number }>(page, 'radioactivity'))?.left ?? 0;
+  await openingRunOver(page);
+  await expect.poll(left).toBeLessThan(80);
   await page.screenshot({ path: testInfo.outputPath('decay-random-3d.png') });
+  const bar = page.locator('.timeline');
+  await bar.getByRole('button', { name: 'Đặt lại (R)' }).click();
+  await expect.poll(left).toBe(200);
+  await bar.getByRole('button', { name: 'Chạy (Space)' }).click();
+  await expect.poll(left, { timeout: 40_000 }).toBeLessThan(20);
   expect(errors).toEqual([]);
 });

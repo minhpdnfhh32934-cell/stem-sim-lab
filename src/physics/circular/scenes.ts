@@ -116,17 +116,26 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     const kv = vectorScale(c.v, r, 0.45);
     arrow(ctx, cam, x, y, (state[CE.vx] ?? 0) * kv, (state[CE.vy] ?? 0) * kv, col.velocity, 'v');
     const ka = vectorScale(c.aC, r, 0.4);
-    arrow(
-      ctx,
-      cam,
-      x,
-      y,
-      (state[CE.ax] ?? 0) * ka,
-      (state[CE.ay] ?? 0) * ka,
-      col.acceleration,
-      opts.locale === 'vi' ? 'a_ht, F_ht' : 'a_c, F_c',
-    );
+    const [ax, ay] = [(state[CE.ax] ?? 0) * ka, (state[CE.ay] ?? 0) * ka];
+    arrow(ctx, cam, x, y, ax, ay, col.acceleration);
+    const at = besideRadius(state[CE.vx] ?? 0, state[CE.vy] ?? 0);
+    const name = opts.locale === 'vi' ? 'a_ht, F_ht' : 'a_c, F_c';
+    text(ctx, cam, x + ax, y + ay, name, col.acceleration, 'center', { x: at.x, y: at.y + 6 });
   }
+}
+
+/** Half the width and height (px) of the name of a_ht with a little room round it. */
+const NAME_BOX = { w: 30, h: 13 };
+
+/**
+ * From the tip of a_ht to the middle of its name (px, y down): straight away from the velocity, far
+ * enough that the name never lies on the radius, whichever way the radius points.
+ */
+export function besideRadius(vx: number, vy: number): { x: number; y: number } {
+  const v = Math.hypot(vx, vy) || 1;
+  const [nx, ny] = [-vx / v, vy / v];
+  const d = NAME_BOX.w * Math.abs(nx) + NAME_BOX.h * Math.abs(ny);
+  return { x: nx * d, y: ny * d };
 }
 
 const graphs: GraphDef[] = [

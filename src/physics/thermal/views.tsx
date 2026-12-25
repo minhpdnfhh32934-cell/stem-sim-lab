@@ -1,8 +1,12 @@
 import { lazy, Suspense, useMemo } from 'react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import type { LocalizedText } from '@/core/data/dataset';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
+import { useClockSpeed } from '@/modules/useClockSpeed';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
 import { useShow3d } from '@/biology/view3d/support';
@@ -10,16 +14,17 @@ import { useCanvas } from '@/ui/canvas/useCanvas';
 import { sci } from '@/ui/sciNumber';
 import { niceStep } from '../common/chart2d';
 import { LabeledNumber } from '@/ui/ModuleControls';
-import { L, TITLE, thermalCard } from './card';
+import { L, TITLE, durationText, thermalCard } from './card';
+import { HEAT_SHOWN, heatClock } from './clock';
 import {
   PRESETS,
-  REFERENCE,
   SUBSTANCES,
   THERMOMETERS,
   convert,
   deltaU,
   heatingPlan,
   inclineExample,
+  namedMarks,
   presetDef,
   reach,
   stateAt,
@@ -85,7 +90,9 @@ const Thermal3DView = lazy(() =>
 );
 
 function usePlan() {
-  const { preset, m, t0, P, eff, target, t1 } = useThermalStore();
+  const { preset, m, t0, P, eff, target, t1 } = useThermalStore(
+    useShallow(({ preset, m, t0, P, eff, target, t1 }) => ({ preset, m, t0, P, eff, target, t1 })),
+  );
   return useMemo(() => {
     const stages = heatingPlan({ preset, m, t0, P, eff });
     const tg: Target = target === 'temp' ? { kind: 'temp', t: t1 } : { kind: target };
@@ -103,12 +110,6 @@ function useEnergy() {
         ? `${n(q / 1e3, 2)} kJ`
         : `${n(q, 1)} J`;
 }
-function useDuration() {
-  const { n } = useFmt();
-  return (s: number) =>
-    s >= 3600 ? `${n(s / 3600, 2)} h` : s >= 120 ? `${n(s / 60, 2)} min` : `${n(s, 1)} s`;
-}
-
 function HeatCurve() {
   const Lz = useLocalized();
   const { locale, n } = useFmt();
@@ -163,16 +164,18 @@ function HeatCurve() {
       ctx.lineWidth = 1;
       ctx.font = '12px system-ui, sans-serif';
       for (const s of stages) {
-        const mid = s.start + s.dt / 2;
-        ctx.fillStyle = css(STAGE_TOKEN[s.kind]);
+        const name = Lz(STAGE_NAME[s.kind]);
+        const width = ctx.measureText(name).width;
+        const mid = X(s.start + s.dt / 2);
         // A rising stage gets its name above-left of the midpoint, clear of the line.
         const rising = s.to !== s.from;
-        ctx.textAlign = rising ? 'right' : 'center';
-        ctx.fillText(
-          Lz(STAGE_NAME[s.kind]),
-          X(mid) - (rising ? 10 : 0),
-          Y((s.from + s.to) / 2) - 10,
-        );
+        const left = mid - (rising ? 10 + width : width / 2);
+        // Where the names would run into each other (a phone, a stage of 0 s), only the present one.
+        const fits = rising ? left > pad.l : width < X(s.dt) - X(0);
+        if (!fits && s !== now.stage) continue;
+        ctx.fillStyle = css(STAGE_TOKEN[s.kind]);
+        ctx.textAlign = 'left';
+        ctx.fillText(name, Math.max(pad.l + 6, left), Y((s.from + s.to) / 2) - 10);
       }
       if (goal) {
         ctx.strokeStyle = css('--text-muted');
@@ -215,8 +218,9 @@ function ScaleView() {
   const ref = useCanvas(
     ({ ctx, width, height, css }) => {
       const top = 64;
-      const bottom = height - 30;
-      const x = Math.min(width * 0.32, 260);
+      const bottom = height - 40;
+      // Left of the axis: the typed value and its pointer (about 130 px).
+      const x = Math.max(150, Math.min(width * 0.32, 260));
       // A compressed axis (log of K + 10) so 0 K and the Sun's surface both fit, like the book's
       // broken scale in Hình 3.3.
       const f = (k: number) => Math.log10(Math.max(0, k) + 10);
@@ -229,41 +233,48 @@ function ScaleView() {
       ctx.lineTo(x, bottom);
       ctx.stroke();
       ctx.font = '12px system-ui, sans-serif';
-      // Thermometer ranges as bars left of the axis.
+      ctx.lineWidth = 1;
+      ctx.textAlign = 'left';
+      let names = 0;
+      for (const { mark: r, y } of namedMarks(Y, 14)) {
+        ctx.strokeStyle = css('--text-muted');
+        ctx.beginPath();
+        ctx.moveTo(x - 6, y);
+        ctx.lineTo(x + 6, y);
+        ctx.stroke();
+        ctx.fillStyle = css('--text');
+        const head =
+          r.kelvin !== null
+            ? `${formatNumber(locale, r.kelvin)} K${r.celsius !== null ? ` = ${formatNumber(locale, r.celsius)} °C` : ''}`
+            : `${formatNumber(locale, r.celsius ?? 0)} °C`;
+        const name = `${head}  ${Lz(r.label)}`;
+        ctx.fillText(name, x + 12, y + 4);
+        names = Math.max(names, ctx.measureText(name).width);
+      }
+      ctx.fillStyle = css('--text-muted');
+      ctx.fillText(
+        Lz(
+          L(
+            'Thang không đều: phần nhiệt độ thấp được vẽ giãn ra',
+            'An uneven scale: the low temperatures are drawn stretched',
+          ),
+        ),
+        x + 12,
+        height - 12,
+      );
+      // Thermometer ranges as bars right of the names.
       THERMOMETERS.forEach((t, i) => {
-        const bx = x - 30 - i * 16;
+        const bx = x + 12 + names + 28 + i * 16;
         ctx.strokeStyle = css(i === 0 ? '--chart-1' : '--chart-2');
         ctx.lineWidth = 5;
         ctx.beginPath();
         ctx.moveTo(bx, Y(t.min_K));
         ctx.lineTo(bx, Y(t.max_K));
         ctx.stroke();
-        // Name at the top end: the other bar never reaches that height on its left.
-        ctx.fillStyle = ctx.strokeStyle;
-        ctx.font = '12px system-ui, sans-serif';
-        ctx.textAlign = 'right';
-        ctx.fillText(Lz(t.name), bx - 8, Y(t.max_K) + 4);
-      });
-      ctx.lineWidth = 1;
-      ctx.textAlign = 'left';
-      let lastY = -1e9;
-      for (const r of REFERENCE) {
-        const k = r.kelvin ?? (r.celsius ?? 0) + 273;
-        const y = Y(k);
-        ctx.strokeStyle = css('--text-muted');
-        ctx.beginPath();
-        ctx.moveTo(x - 6, y);
-        ctx.lineTo(x + 6, y);
-        ctx.stroke();
-        if (Math.abs(y - lastY) < 14) continue;
-        lastY = y;
+        // Name at the top end: the other bar never reaches that height on its right.
         ctx.fillStyle = css('--text');
-        const head =
-          r.kelvin !== null
-            ? `${formatNumber(locale, r.kelvin)} K${r.celsius !== null ? ` = ${formatNumber(locale, r.celsius)} °C` : ''}`
-            : `${formatNumber(locale, r.celsius ?? 0)} °C`;
-        ctx.fillText(`${head}  ${Lz(r.label)}`, x + 12, y + 4);
-      }
+        ctx.fillText(Lz(t.name), bx + 8, Y(t.max_K) + 4);
+      });
       // The value the learner typed.
       if (v.K >= 0 && v.K <= kMax) {
         ctx.fillStyle = css('--chart-4');
@@ -272,10 +283,15 @@ function ScaleView() {
         ctx.lineTo(x - 18, Y(v.K) - 7);
         ctx.lineTo(x - 18, Y(v.K) + 7);
         ctx.fill();
+        ctx.fillStyle = css('--text');
+        ctx.font = '600 12px system-ui, sans-serif';
+        ctx.textAlign = 'right';
+        const other = unit === 'K' ? `${n(v.C)} °C` : `${n(v.K)} K`;
+        ctx.fillText(`${n(value)} ${UNIT_SIGN[unit]} = ${other}`, x - 24, Y(v.K) + 4);
       }
     },
     false,
-    [v.K, locale],
+    [v.K, value, unit, locale],
   );
   return (
     <canvas
@@ -297,6 +313,12 @@ function FirstLawView() {
   const { n } = useFmt();
   const { A, Q } = useThermalStore();
   const dU = deltaU(A, Q);
+  // Into the body for a positive sign, out of it for a negative one; A stands left, Q right.
+  const way = (v: number, Into: typeof ArrowLeft, Out: typeof ArrowLeft) => {
+    if (v === 0) return <span className="thermal-law__way" />;
+    const Way = v > 0 ? Into : Out;
+    return <Way className={`thermal-law__way thermal-law__way--${v > 0 ? 'in' : 'out'}`} />;
+  };
   const arrow = (v: number, inLabel: LocalizedText, outLabel: LocalizedText) =>
     v > 0 ? Lz(inLabel) : v < 0 ? Lz(outLabel) : Lz(L('không có', 'none'));
   return (
@@ -315,6 +337,7 @@ function FirstLawView() {
           )}
         </span>
       </div>
+      {way(A, ArrowRight, ArrowLeft)}
       <div className="thermal-law__body">
         <strong>{Lz(L('Vật', 'Body'))}</strong>
         <span className="mono">ΔU = {n(dU)} J</span>
@@ -326,6 +349,7 @@ function FirstLawView() {
               : Lz(L('nội năng không đổi', 'internal energy unchanged'))}
         </span>
       </div>
+      {way(Q, ArrowLeft, ArrowRight)}
       <div className={`thermal-law__arrow thermal-law__arrow--${Q >= 0 ? 'in' : 'out'}`}>
         <span className="mono">Q = {n(Q)} J</span>
         <span>
@@ -342,6 +366,8 @@ function FirstLawView() {
 
 export function ThermalStage() {
   const Lz = useLocalized();
+  const { n } = useFmt();
+  const speed = useClockSpeed(heatClock);
   const tab = useThermalStore((s) => s.tab);
   const card = useMemo(() => thermalCard(), []);
   usePublishCard(card);
@@ -352,12 +378,22 @@ export function ThermalStage() {
         <strong className="stage__hud-title">{Lz(TITLE)}</strong>
       </span>
       <span className="chem-chip">{Lz(TAB_NAME[tab])}</span>
+      {tab === 'heat' && (
+        <span className="chem-chip">
+          {Lz(
+            L(
+              `Cả quá trình chiếu trong ${n(HEAT_SHOWN / speed)} s`,
+              `The whole process shown in ${n(HEAT_SHOWN / speed)} s`,
+            ),
+          )}
+        </span>
+      )}
     </>
   );
   // The sample's particles in space (3D on request); the scales and the first law stay 2D.
   if (tab === 'heat' && show3d)
     return (
-      <Suspense fallback={<div className="chem-view thermal" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Thermal3DView top={chips} />
       </Suspense>
     );
@@ -375,16 +411,34 @@ export function ThermalStage() {
   );
 }
 
+/** Where the heating has got to, in words and numbers (moved by the time bar). */
+function StateNow() {
+  const Lz = useLocalized();
+  const { locale, n } = useFmt();
+  const tau = useThermalStore((s) => s.tau);
+  const { stages, end } = usePlan();
+  const now = stateAt(stages, Math.min(tau, end));
+  return (
+    <p className="thermal-panel__now">
+      {Lz(L('Thời điểm τ', 'Time τ'))}:{' '}
+      <strong className="mono">{durationText(locale, Math.min(tau, end))}</strong> ·{' '}
+      <span className="mono">{n(now.t, 1)} °C</span> · {Lz(STAGE_NAME[now.stage.kind])}
+      {now.done > 0 && now.done < 1 ? ` ${n(now.done * 100, 0)} %` : ''}
+    </p>
+  );
+}
+
 function HeatPanel() {
   const Lz = useLocalized();
-  const { n } = useFmt();
+  const { locale, n } = useFmt();
   const energy = useEnergy();
-  const duration = useDuration();
-  const { preset, m, t0, P, eff, target, t1, tau } = useThermalStore();
-  const { stages, end, goal } = usePlan();
+  // Not the time: the boxes stand still while the lesson plays.
+  const { preset, m, t0, P, eff, target, t1 } = useThermalStore(
+    useShallow(({ preset, m, t0, P, eff, target, t1 }) => ({ preset, m, t0, P, eff, target, t1 })),
+  );
+  const { stages, goal } = usePlan();
   const s = substance(presetDef(preset).substance);
   const [lo, hi] = presetDef(preset).t0;
-  const now = stateAt(stages, Math.min(tau, end));
   const offered = TARGETS.filter(
     (t) =>
       t === 'temp' ||
@@ -410,6 +464,7 @@ function HeatPanel() {
                 tau: 0,
                 target: p === 'ice' || p === 'water' || p === 'mercury' ? 'boiled' : 'melted',
               });
+              heatClock.open();
             }}
           >
             {Lz(PRESET_NAME[p])}
@@ -490,27 +545,9 @@ function HeatPanel() {
           {goal ? energy(goal.Q) : Lz(L('không đạt được', 'not reached'))}
         </dd>
         <dt>{Lz(L('Thời gian', 'Time'))}</dt>
-        <dd className="mono thermal-panel__time">{goal ? duration(goal.time) : '—'}</dd>
+        <dd className="mono thermal-panel__time">{goal ? durationText(locale, goal.time) : '—'}</dd>
       </dl>
-      <label className="thermal-panel__range">
-        <span>
-          {Lz(L('Thời điểm τ', 'Time τ'))}:{' '}
-          <strong className="mono">{duration(Math.min(tau, end))}</strong> ·{' '}
-          <span className="mono">{n(now.t, 1)} °C</span> · {Lz(STAGE_NAME[now.stage.kind])}
-          {now.done > 0 && now.done < 1 ? ` ${n(now.done * 100, 0)} %` : ''}
-        </span>
-        <input
-          type="range"
-          min={0}
-          max={end}
-          step={end / 400}
-          value={Math.min(tau, end)}
-          aria-label={Lz(L('Thời điểm τ', 'Time τ'))}
-          onChange={(e) => {
-            setThermal({ tau: Number(e.target.value) });
-          }}
-        />
-      </label>
+      <StateNow />
       <p className="small muted">
         {Lz(
           L(
@@ -641,6 +678,7 @@ export function ThermalPanel() {
             className="segmented__item"
             onClick={() => {
               setThermal({ tab: t });
+              heatClock.open();
             }}
           >
             {Lz(TAB_NAME[t])}
@@ -658,35 +696,37 @@ export function ThermalBottom() {
   const Lz = useLocalized();
   const { locale, n } = useFmt();
   const energy = useEnergy();
-  const duration = useDuration();
+  const heating = useThermalStore((s) => s.tab === 'heat');
   const { stages } = usePlan();
   const val = (v: number | null) =>
     v === null ? '—' : v >= 1e4 ? sci(locale, v) : formatNumber(locale, v);
   return (
     <div className="thermal-tables">
-      <table className="thermal-table">
-        <caption>{Lz(L('Các giai đoạn', 'The stages'))}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{Lz(L('Giai đoạn', 'Stage'))}</th>
-            <th scope="col">t (°C)</th>
-            <th scope="col">Q</th>
-            <th scope="col">{Lz(L('Thời gian', 'Time'))}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {stages.map((s) => (
-            <tr key={s.kind}>
-              <th scope="row">{Lz(STAGE_NAME[s.kind])}</th>
-              <td className="mono">
-                {s.from === s.to ? n(s.from, 1) : `${n(s.from, 1)} → ${n(s.to, 1)}`}
-              </td>
-              <td className="mono">{energy(s.Q)}</td>
-              <td className="mono">{duration(s.dt)}</td>
+      {heating && (
+        <table className="thermal-table">
+          <caption>{Lz(L('Các giai đoạn', 'The stages'))}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{Lz(L('Giai đoạn', 'Stage'))}</th>
+              <th scope="col">t (°C)</th>
+              <th scope="col">Q</th>
+              <th scope="col">{Lz(L('Thời gian', 'Time'))}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {stages.map((s) => (
+              <tr key={s.kind}>
+                <th scope="row">{Lz(STAGE_NAME[s.kind])}</th>
+                <td className="mono">
+                  {s.from === s.to ? n(s.from, 1) : `${n(s.from, 1)} → ${n(s.to, 1)}`}
+                </td>
+                <td className="mono">{energy(s.Q)}</td>
+                <td className="mono">{durationText(locale, s.dt)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
       <table className="thermal-table">
         <caption>{Lz(L('Bảng 4.1, 5.1, 6.1 (SGK)', 'Tables 4.1, 5.1, 6.1 (textbook)'))}</caption>
         <thead>

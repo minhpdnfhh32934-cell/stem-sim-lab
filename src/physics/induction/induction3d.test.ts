@@ -2,13 +2,20 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { muted } from '@/biology/view3d/palette';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
+import { DEFAULT_VIEW } from '@/ui/three/frame';
+import { openingView, overlap } from '../gas/openingView';
 import { averageEmf, emfAt, flux, fluxAt } from './model';
-import { buildInductionScene } from './scene3d';
-import { induction3d } from './induction3d';
+import { COIL, NORMAL, buildInductionScene } from './scene3d';
+import { induction3d, type Induction3D } from './induction3d';
 import { generatorOf, useInductionStore, type InductionState } from './store';
 
 const base = (): InductionState => ({ ...useInductionStore.getState() });
-const texts = { B: 'B', north: 'N', south: 'S', now: { n: 'n', phi: 'Φ' } };
+const texts = {
+  B: 'B',
+  north: 'N',
+  south: 'S',
+  now: (m: Induction3D) => ({ n: 'n', phi: String(m.now.phi) }),
+};
 
 describe('induction 3D binding', () => {
   it('flux tab: the normals’ x share times BS is the model’s flux; the mean e.m.f. is −NΔΦ/Δt', () => {
@@ -43,6 +50,27 @@ describe('induction 3D binding', () => {
 });
 
 describe('induction 3D scene', () => {
+  it('moves with the clock without being built again: the coil, its texts and the field’s side', () => {
+    const { kit, track, start } = testKit();
+    const s = { ...base(), tab: 'flux' as const, B1: 0.2, B2: -0.2, alpha1: 0, alpha2: 90 };
+    const modelAt = (turn: number) => induction3d({ ...s, turn });
+    const scene = buildInductionScene(kit, { model: modelAt(1), modelAt, texts });
+    const coil = kit.scene.getObjectByName('ind-coil');
+    for (const turn of [0, 0.3, 0.7, 1]) {
+      scene.setTime?.(turn);
+      const B = 0.2 - 0.4 * turn;
+      const state = scene.state();
+      expect(state.now.phi).toBeCloseTo(flux(B, s.S, 90 * turn), 15);
+      expect(state.coilNormal[0]).toBeCloseTo(Math.cos((turn * Math.PI) / 2), 12);
+      expect(state.emf, 'the mean e.m.f. is the whole change’s').toBe(modelAt(1).emf);
+      expect(kit.scene.getObjectByName('ind-coil')).toBe(coil);
+      expect(Math.sign(kit.scene.getObjectByName('ind-south')?.position.x ?? 0)).toBe(
+        B < 0 ? -1 : 1,
+      );
+    }
+    expectAllFreed(kit, track, start);
+  });
+
   it('turns the drawn coil to the model’s normal and frees all', () => {
     const { kit, track, start } = testKit();
     const s = { ...base(), tab: 'generator' as const, alpha0: 0, t: 0.0025 };
@@ -54,6 +82,47 @@ describe('induction 3D scene', () => {
     });
     expect(kit.scene.getObjectByName('ind-coil-before')).toBeUndefined();
     expectAllFreed(kit, track, start);
+  });
+
+  it('each name keeps to its own part all the way round, and Φ stands still off the coil', () => {
+    const phi = 'Φ = 8,66·10⁻⁴ Wb';
+    for (const B of [0.1, -0.1]) {
+      const { kit } = testKit();
+      const s = { ...base(), tab: 'flux' as const, B1: B, B2: B, alpha1: 0, alpha2: 360 };
+      const modelAt = (turn: number) => induction3d({ ...s, turn });
+      const scene = buildInductionScene(kit, {
+        model: modelAt(0),
+        modelAt,
+        texts: {
+          ...texts,
+          now: () => ({ n: 'n', phi }),
+          before: { n: 'n₁', phi: `Φ₁${phi.slice(1)}` },
+        },
+      });
+      const view = openingView(scene, DEFAULT_VIEW);
+      const named = (text: string) => view.names().find(([t]) => t === text)?.[1];
+      const still = named(phi);
+      for (let turn = 0; turn <= 1; turn += 1 / 24) {
+        scene.setTime?.(turn);
+        const at = `B = ${String(B)}, turn ${turn.toFixed(2)}`;
+        const names = view.names();
+        expect(names, at).toHaveLength(7);
+        for (const [i, [text, r]] of names.entries())
+          for (const [other, q] of names.slice(i + 1))
+            expect(overlap(r, q), `${text} on ${other}, ${at}`).toBe(false);
+        const box = named(phi);
+        expect(box, at).toEqual(still);
+        const [nx, , nz] = scene.state().coilNormal;
+        // The coil's corners stay under Φ; the tip of n⃗ is right under its own name.
+        for (const side of [COIL, -COIL])
+          expect(view.px(-nz * side, COIL, nx * side).y, at).toBeGreaterThan(box?.bottom ?? NaN);
+        const tip = view.px(nx * NORMAL, 0, nz * NORMAL);
+        const n = named('n');
+        expect(tip.y - (n?.bottom ?? NaN), at).toBeCloseTo(4.8, 6);
+        expect(((n?.left ?? NaN) + (n?.right ?? NaN)) / 2, at).toBeCloseTo(tip.x, 6);
+      }
+      kit.dispose();
+    }
   });
 
   it('B leaves the north pole (red) and enters the south pole (blue)', () => {

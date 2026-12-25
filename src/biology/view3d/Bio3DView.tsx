@@ -142,13 +142,13 @@ export function Bio3DView({
           {top}
         </div>
         <div className="bio3d__side" data-inset={sideInset}>
-          <Bio3DSwitch lesson={lesson} />
           {tools}
           <ResetView
             onReset={() => {
               setReset((n) => n + 1);
             }}
           />
+          <Bio3DSwitch lesson={lesson} />
         </div>
         {info}
         {(bottom !== undefined || caption !== undefined) && (
@@ -211,13 +211,13 @@ export function Bio3DFigureBody({
           </div>
         )}
         <div className="bio3d__side" data-inset="corner">
-          <Bio3DSwitch lesson={lesson} />
           {tools}
           <ResetView
             onReset={() => {
               setReset((n) => n + 1);
             }}
           />
+          <Bio3DSwitch lesson={lesson} />
         </div>
         {info}
         {(bottom !== undefined || caption !== undefined) && (

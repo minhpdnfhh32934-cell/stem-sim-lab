@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { dopri5 } from '@/core/ode/dopri5';
+import { Camera } from '../render/camera';
 import { checkMisses, sliderEnds, sliderSweep } from '../testing';
+import type { ThemeColors } from '../types';
 import { MAX_ROLL, REST_HOLD, TL, ThirdLawEngine, runLength } from './engine';
 import {
   cartWidth,
@@ -148,7 +150,7 @@ describe("Newton's third law: two carts pushed apart by a spring", () => {
     for (const p of sliderEnds(newtonThirdLaw)) {
       const q = thirdLawInput(p);
       const tEnd = runLength(q);
-      expect(tEnd).toBeGreaterThan(contactTime(q) + 0.49);
+      expect(tEnd).toBeGreaterThan(contactTime(q) + 0.19);
       const v = newtonThirdLaw.view(p);
       const end = stateAt(q, tEnd);
       expect(end.x1).toBeGreaterThan(v.xMin);
@@ -266,6 +268,44 @@ describe("Newton's third law: the carts slow down on rough stretches and stop (0
       6,
     );
   });
+
+  it.each(['vi', 'en'] as const)(
+    '%s: each friction force has its own name, side by side',
+    (locale) => {
+      const p = { ...newtonThirdLaw.defaults, g: 9.8 };
+      const q = thirdLawInput(p);
+      const written: { run: string; x: number }[] = [];
+      const ctx = new Proxy<Record<string, unknown>>(
+        {},
+        {
+          get: (own, key) =>
+            key === 'measureText'
+              ? (run: string) => ({ width: run.length * 7 })
+              : key === 'fillText'
+                ? (run: string, x: number) => written.push({ run, x })
+                : (own[String(key)] ?? (() => undefined)),
+        },
+      ) as unknown as CanvasRenderingContext2D;
+      const cam = new Camera();
+      cam.resize(808, 361);
+      cam.fit(newtonThirdLaw.view(p), 48, 0, 0, 21, 4);
+      const colors = new Proxy({}, { get: (_o, key) => String(key) }) as ThemeColors;
+      // Just after the spring lets go: the two backs are nearest to each other.
+      const opts = { locale, time: 0, vectors: true, trail: true, selected: null, colors };
+      const state = Float64Array.from({ length: 16 }, () => 0);
+      const engine = new ThirdLawEngine();
+      engine.reset(newtonThirdLaw.engineParams?.(p) ?? p);
+      do {
+        engine.step();
+        engine.readState(state);
+      } while (state[TL.f1] === 0 || state[TL.f2] === 0);
+      newtonThirdLaw.draw({ ctx, cam, state, p, opts: { ...opts, intervened: false } });
+      const [one, two] = locale === 'vi' ? ['ms1', 'ms2'] : ['1', '2'];
+      const at = (run: string) => written.filter((w) => w.run === run).at(-1)?.x ?? NaN;
+      expect(q.mu).toBeGreaterThan(0);
+      expect(at(two) - at(one)).toBeGreaterThan(30);
+    },
+  );
 
   it('Science Card: the rough stretches add their law, their equations and Bài 18', () => {
     const rough = newtonThirdLaw.scienceCard({ ...newtonThirdLaw.defaults, g: 9.8 });

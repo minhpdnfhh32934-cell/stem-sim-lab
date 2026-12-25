@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import type { LocalizedText } from '@/core/data/dataset';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
 import { useShow3d } from '@/biology/view3d/support';
@@ -32,6 +33,10 @@ const TAB_NAME: Record<LinkageTab, LocalizedText> = {
   counts: L('Câu 2 tr. 59', 'Question 2, p. 59'),
 };
 
+/** The parents of the testcross (Fa is the name of their offspring). */
+const crossText = (parent: 'male' | 'female') =>
+  parent === 'male' ? '♂ F1 BV/bv × ♀ bv/bv' : '♀ F1 BV/bv × ♂ bv/bv';
+
 function TestcrossView() {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
@@ -48,10 +53,12 @@ function TestcrossView() {
   }));
   return (
     <div className="bio-scroll heredity">
-      <p className="heredity__cross">
-        {`Fa: ${parent === 'male' ? '♂' : '♀'} BV/bv × ${parent === 'male' ? '♀' : '♂'} bv/bv`}
-      </p>
-      <BarList bars={bars} label={Lz(L('Tỉ lệ kiểu hình ở Fa', 'Shares of the Fa classes'))} />
+      <p className="heredity__cross">{crossText(parent)}</p>
+      <BarList
+        bars={bars}
+        max={1}
+        label={Lz(L('Tỉ lệ kiểu hình ở Fa', 'Shares of the Fa classes'))}
+      />
       <p className="heredity__verdict">
         {parent === 'male'
           ? Lz(
@@ -62,8 +69,8 @@ function TestcrossView() {
             )
           : Lz(
               L(
-                `Tần số hoán vị gene f = ${pct(cells)} : 2 = ${pct(f)} (tổng hai kiểu tái tổ hợp, thanh đậm).`,
-                `Recombination frequency f = ${pct(cells)} : 2 = ${pct(f)} (the two recombinant classes, bold).`,
+                `Tần số hoán vị gene f = ${pct(cells)} : 2 = ${pct(f)} (tổng hai kiểu tái tổ hợp, thanh màu cam).`,
+                `Recombination frequency f = ${pct(cells)} : 2 = ${pct(f)} (the two recombinant classes, orange bars).`,
               ),
             )}
       </p>
@@ -144,13 +151,13 @@ export function LinkageStage() {
   // Only the testcross has a 3D picture; the counts tab is a table of numbers (stays 2D).
   if (show3d && tab === 'testcross')
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Linkage3DView
-          label={`Fa: ${parent === 'male' ? '♂' : '♀'} BV/bv × ${parent === 'male' ? '♀' : '♂'} bv/bv`}
+          label={`${Lz(TAB_NAME.testcross)}: ${crossText(parent)}`}
           top={
             <>
               {chips}
-              <span className="chem-chip mono">{`Fa: ${parent === 'male' ? '♂' : '♀'} BV/bv × ${parent === 'male' ? '♀' : '♂'} bv/bv`}</span>
+              <span className="chem-chip mono">{crossText(parent)}</span>
             </>
           }
         />

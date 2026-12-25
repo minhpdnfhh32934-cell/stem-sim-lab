@@ -128,7 +128,7 @@ const SHOTS = [
     4,
     '4-adn-protein-3d.png',
     async (page) => {
-      await openTopic(page, 'Sinh học', 'ADN → mARN → Protein');
+      await openTopic(page, 'Sinh học', 'DNA → mRNA → Protein');
       await settle(page, 4000);
     },
   ],

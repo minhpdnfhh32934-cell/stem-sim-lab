@@ -214,9 +214,21 @@ export function placeRulerPerson(
     if (!(object instanceof THREE.Mesh)) return;
     object.castShadow = true;
     object.receiveShadow = true;
+    // Hair is cut out of its cards: soften the cut's edge where the picture is multisampled.
+    const material: unknown = object.material;
+    if (material instanceof THREE.Material && material.alphaTest > 0)
+      material.alphaToCoverage = true;
   });
   scene.add(model);
   return model;
+}
+
+/** The hand's other state (the model's one morph target): let go of the ruler, or closed on it. */
+export function changeGrip(person: THREE.Object3D, changed: boolean): void {
+  person.traverse((object) => {
+    if (object instanceof THREE.Mesh && object.morphTargetInfluences?.length)
+      object.morphTargetInfluences[0] = changed ? 1 : 0;
+  });
 }
 
 export async function loadRulerPeople(): Promise<RulerPeopleAssets> {

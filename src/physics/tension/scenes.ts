@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import type { Locale } from '@/app/i18n/types';
 import type { LocalizedText } from '@/core/data/dataset';
 import { DIM } from '@/core/units';
@@ -6,7 +7,7 @@ import { DASH, L, gravityParam } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { SYM, both, plain, sym } from '../common/symbols';
 import { fmtQty, texNum, texQty } from '../common/tex';
-import { arrow, block, circle, line, text } from '../render/draw';
+import { arrow, block, circle, line, polyline, text } from '../render/draw';
 import type {
   Answer,
   BodyDef,
@@ -18,33 +19,38 @@ import type {
   SolutionStep,
   WorldBounds,
 } from '../types';
-import { TS } from './engine';
-import { hanging, indeterminate, tensions, tensionsByComponents, weight } from './model';
+import { TS, hangingNow } from './engine';
+import {
+  HANG,
+  LONGEST_ARROW,
+  angleOfHook,
+  forceScale,
+  hanging,
+  hangingLayout,
+  indeterminate,
+  tensions,
+  tensionsByComponents,
+  weight,
+} from './model';
 
-/** Knot 1 m below the ceiling; the lamp hangs 0.6 m below the knot. */
-const DEPTH = 1;
-const DROP = 0.6;
-const LAMP = 0.24;
+const StringTension3DView = lazy(() => import('./View3D'));
+
+/** y = 0 is the underside of the beam. */
+const { drop: DROP, lamp: LAMP } = HANG;
 const deg = (rad: number) => (rad * 180) / Math.PI;
 
-function anchors(p: Params) {
-  const h = hanging(p);
-  return h.two
-    ? { A: { x: -DEPTH * Math.tan(h.a1), y: 0 }, B: { x: DEPTH * Math.tan(h.a2), y: 0 } }
-    : { A: { x: 0, y: 0 }, B: null };
-}
-
 function view(p: Params): WorldBounds {
-  const { A, B } = anchors(p);
-  const xMin = Math.min(A.x, -0.8) - 0.4;
-  const xMax = Math.max(B?.x ?? 0, 0.8) + 0.4;
-  return { xMin, xMax, yMin: -DEPTH - DROP - 0.5, yMax: 0.3 };
+  const { left, right } = hangingLayout(hanging(p));
+  const xMin = Math.min(left, -0.8) - 0.4;
+  const xMax = Math.max(right, 0.8) + 0.4;
+  // Down to the tip of the lamp's weight and its name.
+  return { xMin, xMax, yMin: -HANG.depth - DROP - LONGEST_ARROW - 0.15, yMax: 0.3 };
 }
 
 const lamp: BodyDef = {
   id: 'lamp',
   label: L('Đèn', 'Lamp'),
-  position: () => ({ x: 0, y: -DEPTH - DROP }),
+  position: (_s, p) => ({ x: 0, y: -hangingLayout(hanging(p)).depth - DROP }),
   radius: () => LAMP / 2,
   draggable: false,
   properties: (s, p) => [
@@ -53,25 +59,82 @@ const lamp: BodyDef = {
   ],
 };
 
+/** The hook of one cable: sliding it along the beam sets the angle of that cable. */
+function hook(side: 'left' | 'right'): BodyDef {
+  const left = side === 'left';
+  const key = left ? 'a1' : 'a2';
+  return {
+    id: `hook-${side}`,
+    label: left
+      ? L('Móc dây trái', 'Hook of the left string')
+      : L('Móc dây phải', 'Hook of the right string'),
+    position: (s, p) => {
+      const h = hanging(p);
+      return { x: hangingLayout(h, hangingNow(s, h))[side], y: 0 };
+    },
+    radius: () => 0.1,
+    draggable: true,
+    dragTo: (x, _y, p) => ({ [key]: angleOfHook(hanging(p), side, x) }),
+    active: (p) => hanging(p).two,
+    properties: (s, p) => [
+      {
+        label: L('Góc với phương thẳng đứng', 'Angle with the vertical'),
+        symbol: left ? '\\alpha_1' : '\\alpha_2',
+        value: hangingNow(s, hanging(p))[key],
+        unit: 'deg',
+      },
+      {
+        label: L('Lực căng', 'Tension'),
+        symbol: left ? 'T_1' : 'T_2',
+        value: s[left ? TS.T1 : TS.T2] ?? 0,
+        unit: 'N',
+      },
+    ],
+  };
+}
+
 function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const c = opts.colors;
   const S = sym(opts.locale);
-  const h = hanging(p);
+  const own = hanging(p);
+  const h = hangingNow(state, own);
   const vis = cam.visible();
-  const { A, B } = anchors(p);
-  // Ceiling with hatching above it.
+  const { depth, left, right } = hangingLayout(own, h);
+  // The beam, with hatching above it.
   line(ctx, cam, vis.xMin, 0, vis.xMax, 0, c.ground, 2);
   for (let x = Math.ceil(vis.xMin * 5) / 5; x < vis.xMax; x += 0.2)
     line(ctx, cam, x, 0, x + 0.1, 0.1, c.ground, 1);
-  const O = { x: 0, y: -DEPTH };
-  line(ctx, cam, A.x, A.y, O.x, O.y, c.text, 1.6);
-  if (B) line(ctx, cam, B.x, B.y, O.x, O.y, c.text, 1.6);
-  line(ctx, cam, O.x, O.y, 0, -DEPTH - DROP + LAMP / 2, c.text, 1.6);
+  const O = { x: 0, y: -depth };
+  for (const x of h.two ? [left, right] : [0]) line(ctx, cam, x, 0, O.x, O.y, c.text, 1.6);
+  if (h.two)
+    for (const [id, x] of [
+      ['hook-left', left],
+      ['hook-right', right],
+    ] as const)
+      block(ctx, cam, x, 0, 0.1, 0.07, 0, opts.selected === id ? c.accent : c.metal, c.text);
+  // The angles, as in 3D: at each hook, between the plumb line and the string, the value outside.
+  if (h.two)
+    for (const [side, x, a, name] of [
+      [-1, left, h.a1, 'α₁'],
+      [1, right, h.a2, 'α₂'],
+    ] as const) {
+      const r = Math.min(0.3, 0.8 * depth);
+      line(ctx, cam, x, 0, x, -1.25 * r, c.muted, 1, DASH);
+      const arc = Array.from({ length: 25 }, (_, i) => ({
+        x: x - side * r * Math.sin((a * i) / 24),
+        y: -r * Math.cos((a * i) / 24),
+      }));
+      polyline(ctx, cam, arc, c.accent, 1.4);
+      const value = `${name} = ${fmtQty(opts.locale, a, 'deg')}`;
+      text(ctx, cam, x, 0, value, c.text, side < 0 ? 'right' : 'left', { x: 10 * side, y: 28 });
+    }
+  const lampTop = -depth - DROP + LAMP * 0.4;
+  line(ctx, cam, O.x, O.y, 0, lampTop, c.text, 1.6);
   block(
     ctx,
     cam,
     0,
-    -DEPTH - DROP,
+    -depth - DROP,
     LAMP,
     LAMP * 0.8,
     0,
@@ -83,15 +146,19 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const T1 = state[TS.T1] ?? 0;
   const T2 = state[TS.T2] ?? 0;
   if (opts.vectors && P > 0) {
-    // Forces on the knot, drawn to one scale: the largest is 0.7 m long.
-    const k = 0.7 / Math.max(P, T1, T2);
-    const u1 = h.two ? { x: -Math.sin(h.a1), y: Math.cos(h.a1) } : { x: 0, y: 1 };
-    const u2 = { x: Math.sin(h.a2), y: Math.cos(h.a2) };
-    arrow(ctx, cam, O.x, O.y, 0, -P * k, c.force, plain(S.weight));
-    arrow(ctx, cam, O.x, O.y, u1.x * T1 * k, u1.y * T1 * k, c.acceleration, h.two ? 'T_1' : 'T');
-    if (h.two) {
-      arrow(ctx, cam, O.x, O.y, u2.x * T2 * k, u2.y * T2 * k, c.acceleration, 'T_2');
-      // T₁ + T₂ (parallelogram, dashed) balances P.
+    // One scale. The weight acts on the lamp; the knot is pulled down by the lower string, just as
+    // hard. On one string the lamp's own two forces say it all.
+    const k = forceScale(own, LONGEST_ARROW);
+    arrow(ctx, cam, 0, -depth - DROP, 0, -P * k, c.force, plain(S.weight));
+    if (!h.two) arrow(ctx, cam, 0, lampTop, 0, T1 * k, c.force, 'T');
+    else {
+      const u1 = { x: -Math.sin(h.a1), y: Math.cos(h.a1) };
+      const u2 = { x: Math.sin(h.a2), y: Math.cos(h.a2) };
+      arrow(ctx, cam, O.x, O.y, 0, -P * k, c.force);
+      text(ctx, cam, O.x, O.y - (P * k) / 2, 'T₃', c.force, 'left', { x: 8, y: 6 });
+      arrow(ctx, cam, O.x, O.y, u1.x * T1 * k, u1.y * T1 * k, c.force, 'T_1');
+      arrow(ctx, cam, O.x, O.y, u2.x * T2 * k, u2.y * T2 * k, c.force, 'T_2');
+      // T₁ + T₂ (parallelogram, dashed) balances T₃.
       const t1 = { x: u1.x * T1 * k, y: u1.y * T1 * k };
       const t2 = { x: u2.x * T2 * k, y: u2.y * T2 * k };
       line(
@@ -121,7 +188,7 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const head = indeterminate(h)
     ? ''
     : h.two
-      ? `${plain(S.weight)} = ${fmtQty(opts.locale, P, 'N', 4)}   T₁ = ${fmtQty(opts.locale, T1, 'N', 4)}   T₂ = ${fmtQty(opts.locale, T2, 'N', 4)}`
+      ? `${plain(S.weight)} = ${fmtQty(opts.locale, P, 'N', 4)}   T₁ = ${fmtQty(opts.locale, T1, 'N', 4)}   T₂ = ${fmtQty(opts.locale, T2, 'N', 4)}   T₃ = ${plain(S.weight)}`
       : `${plain(S.weight)} = T = ${fmtQty(opts.locale, P, 'N', 4)}`;
   text(ctx, cam, vis.xMin, vis.yMax, head, c.muted, 'left', { x: 60, y: 20 });
 }
@@ -182,8 +249,8 @@ function solve(p: Params, locale: Locale): Solution {
   steps.push(
     {
       text: L(
-        'Nút đứng yên: tổng các lực tác dụng lên nút bằng 0. Chiếu lên phương ngang và phương thẳng đứng:',
-        'The knot is at rest: the forces on it add to 0. Along the horizontal and the vertical:',
+        'Đèn đứng yên nên dây dưới kéo nút xuống một lực T₃ = P. Nút đứng yên: tổng các lực tác dụng lên nút bằng 0. Chiếu lên phương ngang và phương thẳng đứng:',
+        'The lamp is at rest, so the lower string pulls the knot down with T₃ = F_g. The knot is at rest: the forces on it add to 0. Along the horizontal and the vertical:',
       ),
       tex: `T_1\\sin\\alpha_1 = T_2\\sin\\alpha_2,\\qquad T_1\\cos\\alpha_1 + T_2\\cos\\alpha_2 = ${S.weight}`,
     },
@@ -223,8 +290,12 @@ function solve(p: Params, locale: Locale): Solution {
         'Một dây thẳng đứng: dây đó giữ toàn bộ trọng lực, dây nghiêng không căng (lực căng bằng 0).',
         'One string is vertical: it carries the whole weight and the slanted one is slack (zero tension).',
       ),
+      L(
+        'Kéo móc của dây nghiêng trên hình chỉ tới được 76° (hết dầm); muốn nghiêng hơn, hãy dùng thanh trượt.',
+        'In the picture, the hook of the slanted string can only be pulled to 76° (the end of the beam); use the slider to slant it more.',
+      ),
     );
-  if (Math.max(T1, T2) > P)
+  if (Math.max(T1, T2) > P * (1 + 1e-9))
     notes.push(
       L(
         'Một lực căng lớn hơn cả trọng lực: dây càng gần nằm ngang thì càng phải căng.',
@@ -239,8 +310,8 @@ function card(p: Params): ScienceCardData {
   return {
     title: L('Trọng lực và lực căng', 'Weight and tension'),
     model: L(
-      'Đèn treo đứng yên tại một nút. Nút được giữ bởi một dây thẳng đứng, hoặc bởi hai dây buộc vào trần, mỗi dây hợp với phương thẳng đứng một góc.',
-      'A lamp hangs at rest from a knot, held by one vertical string or by two strings tied to the ceiling, each at an angle to the vertical.',
+      'Đèn treo đứng yên tại một nút. Nút được giữ bởi một dây thẳng đứng, hoặc bởi hai dây móc vào dầm, mỗi dây hợp với phương thẳng đứng một góc.',
+      'A lamp hangs at rest from a knot, held by one vertical string or by two strings hooked to a beam, each at an angle to the vertical.',
     ),
     equations: [
       { tex: both((s) => `${s.weight} = mg`), label: L('Trọng lực', 'Weight') },
@@ -272,6 +343,15 @@ function card(p: Params): ScienceCardData {
         'Đèn và nút đứng yên; bỏ qua lực đẩy của không khí.',
         'Lamp and knot at rest; the air’s upthrust is ignored.',
       ),
+      h.two
+        ? L(
+            'Khi chạy, hai dây khép dần lại rồi mở ra về đúng góc bạn đặt, đủ chậm để đèn luôn cân bằng; chiều dài dây được chỉnh theo để đèn giữ nguyên độ cao. Đây là cách khảo sát, không phải bài toán chuyển động.',
+            'In a run the two strings close and open again to the angles you set, slowly enough for the lamp to balance at every moment; the strings are shortened and let out so that the lamp keeps its height. This is a way to explore, not a problem about motion.',
+          )
+        : L(
+            'Một dây: khi chạy không có gì thay đổi, lực căng luôn bằng trọng lực.',
+            'One string: nothing changes in a run, the tension always equals the weight.',
+          ),
     ],
     validity: L(
       'Với hai dây: ít nhất một dây nghiêng (α₁ + α₂ > 0); hai dây cùng thẳng đứng thì cân bằng không đủ để tính lực căng mỗi dây.',
@@ -282,10 +362,12 @@ function card(p: Params): ScienceCardData {
       'Công thức đúng của bài toán cân bằng; kiểm chứng bằng cách giải trực tiếp hệ hai phương trình chiếu (quy tắc Cramer).',
       'Exact balance formulas, cross-checked by solving the two component equations directly (Cramer’s rule).',
     ),
-    method: L(
-      'Tính một lần (đứng yên, không có chuyển động).',
-      'Computed once (at rest, no motion).',
-    ),
+    method: h.two
+      ? L(
+          'Khi chạy, app tính lại điều kiện cân bằng với hai góc ở từng thời điểm. Lời giải dùng góc bạn đặt.',
+          'In a run the app solves the balance again for the two angles of every moment. The solution uses the angles you set.',
+        )
+      : L('Tính một lần từ điều kiện cân bằng.', 'Computed once from the balance.'),
     userIntervened: false,
     sources: [sgk10(17), SRC.halliday],
   };
@@ -348,7 +430,8 @@ export const stringTension: PhysicsScene = {
   scienceCard: card,
   solve,
   graphs,
-  bodies: [lamp],
+  bodies: [lamp, hook('left'), hook('right')],
   view,
   draw,
+  view3d: StringTension3DView,
 };

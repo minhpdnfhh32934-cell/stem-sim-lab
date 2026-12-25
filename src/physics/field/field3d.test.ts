@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import type { Params } from '../types';
 import { linesFor } from './draw';
-import { FE, FieldEngine } from './engine';
-import { COPIES, chargeAxis, field3d, turn, type Vec3 } from './field3d';
+import { FieldEngine } from './engine';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
+import { COPIES, chargeAxis, fading, field3d, turn, type Vec3 } from './field3d';
 import { MODE, fieldSetup } from './model';
 import { electricField } from './scenes';
-import { buildFieldScene } from './scene3d';
+import { LAYER } from '@/ui/three/layers';
+import { away, buildFieldScene, fadeByVertex, segments, tagSpots } from './scene3d';
+import { FE } from './probe';
 
 const base: Params = { ...electricField.defaults };
 const texts = { charges: ['q₁', 'q₂', 'q₃'], M: 'M', E: 'E', nul: 'E = 0' };
@@ -97,21 +100,89 @@ describe('electric field 3D binding', () => {
   });
 });
 
+describe('field lines never seem to end in empty space', () => {
+  it('a line cut at the edge of the traced region fades out; one between charges does not', () => {
+    const { lines } = field3d(base);
+    const open = lines.filter((l) => l.open);
+    const closed = lines.filter((l) => !l.open);
+    expect(open.length).toBeGreaterThan(0);
+    expect(closed.length).toBeGreaterThan(0);
+    for (const l of open) {
+      const f = fading(l);
+      expect(f[0]).toBe(0);
+      expect(f.at(-1)).toBe(1);
+      f.slice(1).forEach((v, i) => {
+        expect(v).toBeGreaterThanOrEqual(f[i] ?? 0);
+      });
+    }
+    for (const l of closed) expect(fading(l).every((v) => v === 0)).toBe(true);
+    const one = open.slice(0, 1);
+    const { positions, shown } = segments(one);
+    expect(shown).toHaveLength(positions.length);
+    expect(Array.from(positions.slice(-3))).toEqual(
+      (one[0]?.points.at(-1) ?? []).map((v) => Math.fround(v)),
+    );
+    expect(shown[0]).toBe(1);
+    expect(shown.at(-1)).toBe(0);
+    // The faded part is see-through, whatever lies behind it: three's own line shader is patched.
+    const shader = { fragmentShader: new LineMaterial().fragmentShader };
+    fadeByVertex(shader);
+    expect(shader.fragmentShader).toContain('alpha *= vColor.r;');
+  });
+});
+
+describe('names of the charges, of M and E', () => {
+  it('a charge’s name stands away from the other charges, so M and E⃗ between them are free', () => {
+    const at = (x: number, y: number) => ({ at: [x, y, 0] as Vec3 });
+    expect(away([at(0, 0), at(0.2, 0)], 0)).toEqual([-1, 0]);
+    expect(away([at(0, 0), at(0.2, 0)], 1)).toEqual([1, 0]);
+    expect(away([at(0, 0), at(0.2, 0), at(0.1, 0.1)], 2)).toEqual([0, 1]);
+    expect(away([at(0, 0)], 0)).toEqual([0, 1]);
+  });
+
+  it('stand clear of the arrow’s line and of each other, however short the arrow', () => {
+    for (const [ex, ey] of [
+      [60, 0],
+      [-60, 0],
+      [0, 60],
+      [0, -60],
+      [12, 0],
+      [30, 30],
+      [0, 0],
+    ] as const) {
+      const { M, E } = tagSpots([0, 0], [ex, ey], 18);
+      const len = Math.hypot(ex, ey) || 1;
+      for (const t of [M, E])
+        expect(Math.abs((t[0] * ey - t[1] * ex) / len)).toBeCloseTo(ex || ey ? 18 : 0, 9);
+      // Chips are about 28 px wide and 24 px high.
+      if (ex || ey) expect(Math.abs(M[0] - E[0]) >= 28 || Math.abs(M[1] - E[1]) >= 24).toBe(true);
+      // Below a level arrow, as the charges' names stand above.
+      if (ey === 0) expect(M[1]).toBeLessThan(0);
+    }
+  });
+});
+
 describe('electric field 3D scene', () => {
   it('one arrowhead per line, a ball per charge; frees all', () => {
     const { kit, track, start } = testKit();
     const model = field3d(base);
-    const s = buildFieldScene(kit, { model, texts }).state();
+    const s = buildFieldScene(kit, { model, texts, read: () => null }).state();
     expect(s.lines).toBe(model.lines.length);
     expect(s.arrowheads).toBe(model.lines.length);
     expect(s.charges).toBe(2);
     expect(kit.scene.getObjectByName('field-E')).toBeDefined();
+    // The ambient occlusion of the High tier would darken the thin lines, their faded ends too.
+    expect(kit.scene.getObjectByName('field-lines')?.userData.layer).toBe(LAYER.FX);
     expectAllFreed(kit, track, start);
   });
 
   it('capacitor scene frees all', () => {
     const { kit, track, start } = testKit();
-    buildFieldScene(kit, { model: field3d({ ...base, mode: MODE.plates }), texts });
+    buildFieldScene(kit, {
+      model: field3d({ ...base, mode: MODE.plates }),
+      texts,
+      read: () => null,
+    });
     expect(kit.scene.getObjectByName('field-uniform')?.children).toHaveLength(9);
     expectAllFreed(kit, track, start);
   });

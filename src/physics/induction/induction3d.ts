@@ -2,11 +2,11 @@
  * What the 3D view of "Cảm ứng điện từ" draws (pure, no three.js; tested against the model): a
  * coil turning about the vertical axis in a uniform field B⃗ along ±x. Its normal n⃗ makes the
  * angle θ with +x (n⃗ = (cosθ, 0, −sinθ): +x turned by θ about y), so n⃗ · B⃗ · S is the model's
- * flux. Flux tab: the coil before (α₁, ghost) and after (α₂); generator tab: the coil at time t,
+ * flux. Flux tab: the coil before (α₁, ghost) and on its way to α₂ (`turn`); generator tab: at time t,
  * θ = ωt + α₀ — the angle the 2D picture draws.
  */
 import { averageEmf, flux, fluxAt, emfAt, omega } from './model';
-import { generatorOf, type InductionState } from './store';
+import { between, generatorOf, type InductionState } from './store';
 
 export type Vec3 = [number, number, number];
 
@@ -42,10 +42,11 @@ export function induction3d(s: InductionState): Induction3D {
   if (s.tab === 'flux') {
     const phi1 = flux(s.B1, s.S, s.alpha1);
     const phi2 = flux(s.B2, s.S, s.alpha2);
+    const { B, alpha } = between(s);
     return {
-      fieldSign: s.B2 < 0 ? -1 : 1,
+      fieldSign: B < 0 ? -1 : 1,
       before: { angle: s.alpha1, normal: coilNormal(s.alpha1), phi: phi1 },
-      now: { angle: s.alpha2, normal: coilNormal(s.alpha2), phi: phi2 },
+      now: { angle: alpha, normal: coilNormal(alpha), phi: flux(B, s.S, alpha) },
       emf: averageEmf(s.N, phi1, phi2, s.dt),
     };
   }

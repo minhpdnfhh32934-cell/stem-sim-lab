@@ -166,8 +166,8 @@ test('predator–prey 3D: the run goes on past its span, computed from its last 
   expect(s.t).toBeCloseTo(whole.t[k] ?? 0, 9);
   expect(s.x).toBeCloseTo(whole.x[k] ?? 0, 9);
   expect(s.y).toBeCloseTo(whole.y[k] ?? 0, 9);
-  // V is still conserved over both spans: the chip is not flagged.
-  await expect(view.getByText(/Sai lệch của đại lượng bảo toàn V/)).not.toHaveClass(/approx/);
+  // V is still conserved over both spans: Basic says nothing about it.
+  await expect(view.getByText(/Sai lệch của đại lượng bảo toàn V/)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

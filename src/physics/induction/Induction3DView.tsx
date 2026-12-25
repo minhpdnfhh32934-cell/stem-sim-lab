@@ -10,7 +10,7 @@ import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { sci } from '@/ui/sciNumber';
 import { L } from './card';
-import { induction3d } from './induction3d';
+import { induction3d, type Induction3D } from './induction3d';
 import { buildInductionScene } from './scene3d';
 import { useInductionStore } from './store';
 
@@ -26,18 +26,23 @@ export function Induction3DView({ top }: { top: ReactNode }) {
   const model = induction3d(s);
   const wb = (v: number) => `${sci(locale, v)} Wb`;
   const flux = s.tab === 'flux';
+  const after = induction3d({ ...s, turn: 1 }).now.phi;
   const texts = {
     B: 'B',
     north: 'N',
     south: 'S',
-    now: { n: flux ? 'n₂' : 'n', phi: `${flux ? 'Φ₂' : 'Φ'} = ${wb(model.now.phi)}` },
+    // n₂ and Φ₂ are the coil's once the change is over.
+    now: (m: Induction3D) => {
+      const k = flux && m.now.angle === s.alpha2 && m.now.phi === after ? '₂' : '';
+      return { n: `n${k}`, phi: `Φ${k} = ${wb(m.now.phi)}` };
+    },
     ...(model.before ? { before: { n: 'n₁', phi: `Φ₁ = ${wb(model.before.phi)}` } } : {}),
   };
   const label = Lz(
     flux
       ? L(
-          `Khung dây trong từ trường: từ thông qua một vòng dây từ ${wb(model.before?.phi ?? 0)} đến ${wb(model.now.phi)}; suất điện động cảm ứng trung bình ${sci(locale, model.emf)} V`,
-          `Coil in a magnetic field: flux through one turn from ${wb(model.before?.phi ?? 0)} to ${wb(model.now.phi)}; mean induced e.m.f. ${sci(locale, model.emf)} V`,
+          `Khung dây trong từ trường: từ thông qua một vòng dây từ ${wb(model.before?.phi ?? 0)} đến ${wb(after)}; suất điện động cảm ứng trung bình ${sci(locale, model.emf)} V`,
+          `Coil in a magnetic field: flux through one turn from ${wb(model.before?.phi ?? 0)} to ${wb(after)}; mean induced e.m.f. ${sci(locale, model.emf)} V`,
         )
       : L(
           `Khung dây quay trong từ trường: Φ = ${wb(model.now.phi)}, e = ${sci(locale, model.emf)} V`,
@@ -46,13 +51,19 @@ export function Induction3DView({ top }: { top: ReactNode }) {
   );
   const key = flux
     ? [s.tab, s.B1, s.B2, s.alpha1, s.alpha2, s.S]
-    : [s.tab, s.gB, s.gS, s.f, s.alpha0, s.t];
+    : [s.tab, s.gB, s.gS, s.f, s.alpha0];
   return (
     <Bio3DView
       lesson="induction"
       className="phys3d"
       scene={{
-        build: (kit: SceneKit) => buildInductionScene(kit, { model, texts }),
+        build: (kit: SceneKit) =>
+          buildInductionScene(kit, {
+            model,
+            modelAt: (at) => induction3d({ ...s, ...(flux ? { turn: at } : { t: at }) }),
+            texts,
+          }),
+        time: flux ? s.turn : s.t,
         buildKey: [...key, locale].join('|'),
         label,
       }}

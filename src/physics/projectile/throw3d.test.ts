@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
@@ -23,14 +24,10 @@ import {
 } from './drawing';
 import { PS } from './engine';
 import { PATH_SEGMENTS, throw3d, visibleDistanceMarks } from './projectile3d';
-import {
-  buildThrowScene,
-  OBLIQUE_PLACE_VIEW_DIR,
-  OBLIQUE_PLACE_YAW,
-  SHOT_PUT_DISTANCE_LABEL_LIMIT,
-} from './scene3d';
-import { basketDragPath, basketDragCenterSpeed, basketNoDragCenterSpeed } from './basketPhysics';
-import { throwLessonCameraMode } from './camera';
+import { buildThrowScene, SHOT_PUT_DISTANCE_LABEL_LIMIT } from './scene3d';
+import { basketRun } from './basketPhysics';
+import { LOOK } from '../view3d/place';
+import { towerWidth } from '../view3d/tower';
 import { throwPlaceCaptionParts } from '../view3d/placeCaptions';
 import {
   DELIVERY_DRONE_WIDTH,
@@ -42,6 +39,7 @@ import {
   BASKET_COURT,
   BASKET_SHOT_DISTANCE,
   BASKETBALL,
+  GLASS_MARBLE,
   SHOT_PUT,
   SHOT_PUT_DEFAULTS,
   TABLE_BENCH,
@@ -82,12 +80,6 @@ function projectedPixelSize(
 }
 
 type ScreenBox = { left: number; top: number; right: number; bottom: number };
-
-function obliquePlacePoint([x, y, z]: [number, number, number]): [number, number, number] {
-  const sin = Math.sin(OBLIQUE_PLACE_YAW);
-  const cos = Math.cos(OBLIQUE_PLACE_YAW);
-  return [cos * x + sin * z, y, -sin * x + cos * z];
-}
 
 function projectedScreenBox(
   object: THREE.Object3D,
@@ -182,7 +174,6 @@ function expectThrowLabelsAndLandingInFreeArea(
   scene: ReturnType<typeof buildThrowScene>,
   camera: THREE.Camera,
   range: number,
-  turned = false,
 ): void {
   for (const name of ['throw-label-L', 'throw-label-a', 'throw-label-v', 'throw-label-H']) {
     const label = scene.kit.scene.getObjectByName(name);
@@ -190,18 +181,7 @@ function expectThrowLabelsAndLandingInFreeArea(
     if (label) expectInFreeArea(projectedLabelBox(label, camera, 808, 425), name);
   }
   const landing: [number, number, number] = [range, 0, 0];
-  const obliqueGroup = scene.kit.scene.getObjectByName('oblique-field-throw');
-  expect(!!obliqueGroup).toBe(turned);
-  const actualLanding = new THREE.Vector3(...landing);
-  if (obliqueGroup) {
-    obliqueGroup.updateWorldMatrix(true, false);
-    obliqueGroup.localToWorld(actualLanding);
-  }
-  const expectedLanding = turned ? obliquePlacePoint(landing) : landing;
-  expect(expectedLanding[0]).toBeCloseTo(actualLanding.x, 9);
-  expect(expectedLanding[1]).toBeCloseTo(actualLanding.y, 9);
-  expect(expectedLanding[2]).toBeCloseTo(actualLanding.z, 9);
-  expectInFreeArea(projectedPointBox(expectedLanding, camera), 'landing point');
+  expectInFreeArea(projectedPointBox(landing, camera), 'landing point');
 }
 
 function overlaps(a: ScreenBox, b: ScreenBox): boolean {
@@ -230,29 +210,30 @@ describe('throw 3D (pure)', () => {
     });
     const frame = placeFrameMetrics(
       scene.bounds,
-      OBLIQUE_PLACE_VIEW_DIR,
+      [0, 0, 1],
       PLACE_VIEW_INSETS,
       THROW_STAGE_VIEWPORT,
     );
     const path = throw3d(inp).path.map(([x, y]) =>
-      new THREE.Vector3(...obliquePlacePoint([x, y, 0])).project(frame.camera),
+      new THREE.Vector3(x, y, 0).project(frame.camera),
     );
     const pathLeft = Math.min(...path.map((point) => point.x));
     const pathRight = Math.max(...path.map((point) => point.x));
     expect(frame.fits).toBe(true);
     expect(((pathRight - pathLeft) / 2) * THROW_STAGE_VIEWPORT.width).toBeGreaterThanOrEqual(404);
-    expectThrowLabelsAndLandingInFreeArea(scene, frame.camera, projectile(inp).range, true);
-    expect(
-      placeLabelOverlaps(scene, OBLIQUE_PLACE_VIEW_DIR, THROW_STAGE_VIEWPORT, PLACE_VIEW_INSETS),
-    ).toEqual([]);
+    expectThrowLabelsAndLandingInFreeArea(scene, frame.camera, projectile(inp).range);
+    expect(placeLabelOverlaps(scene, [0, 0, 1], THROW_STAGE_VIEWPORT, PLACE_VIEW_INSETS)).toEqual(
+      [],
+    );
     for (const point of path) {
       const x = ((point.x + 1) / 2) * THROW_STAGE_VIEWPORT.width;
       const y = ((1 - point.y) / 2) * THROW_STAGE_VIEWPORT.height;
       expectInFreeArea({ left: x - 6, right: x + 6, top: y - 6, bottom: y + 6 }, 'oblique path');
     }
     const photoU = (x: number) => {
-      const point = obliquePlacePoint([x, 0, 0]);
-      const ray = new THREE.Vector3(...point).sub(frame.camera.position);
+      const ray = new THREE.Vector3(x, 0, 0)
+        .sub(frame.camera.position)
+        .applyAxisAngle(new THREE.Vector3(0, 1, 0), LOOK.field);
       const u = Math.atan2(ray.z, ray.x) / (2 * Math.PI) + 0.5;
       return (u + 1) % 1;
     };
@@ -273,13 +254,6 @@ describe('throw 3D (pure)', () => {
     const ballPixels = projectedPixelSize(ball, frame.camera, 808, 425);
     expect(Math.max(ballPixels.width, ballPixels.height)).toBeGreaterThanOrEqual(10);
     expectAllFreed(kit, track, start);
-  });
-
-  it('follows only the free-fall lesson', () => {
-    const args = [true, 1, false, false, false] as const;
-    expect(throwLessonCameraMode('freeFall', ...args)).toBe('follow');
-    expect(throwLessonCameraMode('horizontalProjectile', ...args)).toBe('overview');
-    expect(throwLessonCameraMode('obliqueProjectile', ...args)).toBe('overview');
   });
 
   it('the dotted path is the closed form, launch to landing', () => {
@@ -333,7 +307,7 @@ describe('throw 3D (pure)', () => {
 });
 
 describe('throw 3D scene', () => {
-  it('draws the true-size scoring band so a miss beyond the tolerance falls outside it', () => {
+  it('draws the target mat at the true size that counts, with a flag to find it by', () => {
     const { kit, track, start } = testKit();
     const inp = { ...DRONE_DROP_DEFAULTS, angle: 0 };
     buildThrowScene(kit, {
@@ -346,14 +320,12 @@ describe('throw 3D scene', () => {
       place: testPlace('field'),
       read: () => state(0, inp.h0, inp.v0, 0, inp.g),
     });
-    const footprint = kit.scene.getObjectByName('drone-scoring-footprint');
-    expect(footprint).toBeDefined();
-    footprint?.updateMatrixWorld(true);
-    const footprintBounds = new THREE.Box3().setFromObject(footprint!);
+    const mat = kit.scene.getObjectByName('drone-landing-mat');
+    mat?.updateMatrixWorld(true);
+    const matBounds = new THREE.Box3().setFromObject(mat!);
     const tolerance = DRONE_LANDING_TOLERANCE;
-    expect(footprintBounds.min.x).toBeCloseTo(DRONE_LANDING_MAT_DISTANCE - tolerance, 8);
-    expect(footprintBounds.max.x).toBeCloseTo(DRONE_LANDING_MAT_DISTANCE + tolerance, 8);
-    expect(DRONE_LANDING_MAT_DISTANCE + tolerance + 0.01).toBeGreaterThan(footprintBounds.max.x);
+    expect(matBounds.min.x).toBeCloseTo(DRONE_LANDING_MAT_DISTANCE - tolerance, 8);
+    expect(matBounds.max.x).toBeCloseTo(DRONE_LANDING_MAT_DISTANCE + tolerance, 8);
     expectAllFreed(kit, track, start);
   });
 
@@ -393,7 +365,7 @@ describe('throw 3D scene', () => {
     const parcelBounds = new THREE.Box3().setFromObject(parcel!);
     expect(scene.state().y).toBe(0);
     expect(parcelBounds.min.y).toBeCloseTo(scene.state().y, 12);
-    expect(mat).toBeInstanceOf(THREE.LineSegments);
+    expect(mat).toBeInstanceOf(THREE.Mesh);
     expectAllFreed(kit, track, start);
   });
 
@@ -463,7 +435,7 @@ describe('throw 3D scene', () => {
       object: 'parcel',
       sceneId: 'droneDrop',
       showPath: true,
-      texts: { H: 'H = 15 m', L: 'L = 10,5 m', v: 'v', a: 'a' },
+      texts: { H: 'h₀ = 15 m', L: 'L = 10,5 m', v: 'v', a: 'a', target: 'Đích' },
       fmtX: String,
       place: testPlace('field'),
       read: () => current,
@@ -492,10 +464,11 @@ describe('throw 3D scene', () => {
       DRONE_BOX.height * overview.deliverySetScale,
       DRONE_BOX.depth * overview.deliverySetScale,
     ]);
+    // Only the drone and the parcel are drawn larger: the mat's width decides a hit.
     expect(mat.scale.toArray()).toEqual([
-      DRONE_LANDING_MAT.width * overview.deliverySetScale,
-      DRONE_LANDING_MAT.thickness * overview.deliverySetScale,
-      DRONE_LANDING_MAT.depth * overview.deliverySetScale,
+      DRONE_LANDING_MAT.width,
+      DRONE_LANDING_MAT.thickness,
+      DRONE_LANDING_MAT.depth,
     ]);
     expect(overview).toMatchObject({ cameraMode: 'overview' });
     expect(overview.deliverySetScale).toBeGreaterThan(1);
@@ -521,7 +494,8 @@ describe('throw 3D scene', () => {
     const matPixels = projectedPixelSize(mat, frame.camera, 808, 425);
     expect(Math.max(dronePixels.width, dronePixels.height)).toBeGreaterThanOrEqual(12);
     expect(parcelPixels.height).toBeGreaterThanOrEqual(14);
-    expect(matPixels.width).toBeGreaterThanOrEqual(12);
+    // At its true 1 m the mat is small; the flag beside it is what is found first.
+    expect(matPixels.width).toBeGreaterThanOrEqual(8);
     const cameraForward = frame.camera.getWorldDirection(new THREE.Vector3());
     expect(cameraForward.x).toBeCloseTo(0, 9);
 
@@ -553,11 +527,6 @@ describe('throw 3D scene', () => {
     ] as const)
       expect(captionParts.includes(part)).toBe(kit.scene.getObjectByName(name) !== undefined);
 
-    expect(scene.bounds.points).toContainEqual([
-      DRONE_LANDING_MAT_DISTANCE + (DRONE_LANDING_MAT.width * overview.deliverySetScale) / 2,
-      DRONE_LANDING_MAT.thickness * overview.deliverySetScale + 0.002,
-      (DRONE_LANDING_MAT.depth * overview.deliverySetScale) / 2,
-    ]);
     const landing = projectile(inp);
     current = state(landing.range, 0, inp.v0, -Math.sqrt(2 * inp.g * inp.h0), inp.g, 1);
     scene.setTime?.(landing.flightTime);
@@ -641,7 +610,6 @@ describe('throw 3D scene', () => {
       PLACE_VIEW_INSETS,
       THROW_STAGE_VIEWPORT,
     );
-    expect(TABLE_BENCH.height).toBe(0.76);
     expect(frame.fits).toBe(true);
     expectThrowLabelsAndLandingInFreeArea(scene, frame.camera, projectile(inp).range);
     expect(ruler?.position.toArray()).toEqual([0.75, 0.006, 0]);
@@ -661,7 +629,7 @@ describe('throw 3D scene', () => {
     expect(Math.abs(landing.y - rulerStart.y)).toBeLessThan(0.01);
     expect(scene.bounds.points).toContainEqual([
       -TABLE_BENCH.width,
-      TABLE_BENCH.height,
+      inp.h0 - GLASS_MARBLE.diameter / 2,
       TABLE_BENCH.depth / 2,
     ]);
     expect(scene.bounds.points).toContainEqual([0, inp.h0, 0]);
@@ -721,7 +689,7 @@ describe('throw 3D scene', () => {
     const currentAy = current[PS.ay] ?? 0;
     expect(vTag?.position.x).toBeCloseTo(currentX + currentVx * scale.kv, 10);
     expect(vTag?.position.y).toBeCloseTo(marble.position.y + currentVy * scale.kv, 10);
-    expect(aTag?.position.x).toBeCloseTo(currentX + 0.05 * scale.s + currentAx * scale.ka, 10);
+    expect(aTag?.position.x).toBeCloseTo(currentX - 0.05 * scale.s + currentAx * scale.ka, 10);
     expect(aTag?.position.y).toBeCloseTo(marble.position.y + currentAy * scale.ka, 10);
     scene.setCameraMode?.('follow', 8);
     expect(marble.scale.x).toBeCloseTo(0.008, 10);
@@ -851,6 +819,157 @@ describe('throw 3D scene', () => {
     expect(arrowLength(kit.scene, 'throw-v')).toBe(overview.velocity);
     expect(arrowLength(kit.scene, 'throw-a')).toBe(overview.acceleration);
     expectAllFreed(kit, track, start);
+  });
+
+  it('keeps one arrow scale for a whole fall in the close view', () => {
+    const { kit, track, start } = testKit();
+    let renderState = state(0, 45, 0, 0, 9.8);
+    const sc = buildThrowScene(kit, {
+      inp: drop,
+      showPath: true,
+      texts,
+      fmtX: String,
+      place: testPlace('field'),
+      read: () => renderState,
+    });
+    sc.setCameraMode?.('follow', 8);
+    const at = (speed: number) => {
+      renderState = state(0, 45 - (speed * speed) / 19.6, 0, -speed, 9.8);
+      sc.tick?.(1 / 60);
+      return [arrowLength(kit.scene, 'throw-v'), arrowLength(kit.scene, 'throw-a')] as const;
+    };
+    const [slowV, slowA] = at(10);
+    const [fastV, fastA] = at(28);
+    // g is constant, and the speed's arrow grows as the speed does.
+    expect(fastA).toBeCloseTo(slowA, 9);
+    expect(fastV / slowV).toBeCloseTo(2.8, 6);
+    expect(fastV).toBeLessThanOrEqual(8 / 3);
+    expectAllFreed(kit, track, start);
+  });
+
+  it.each([
+    ['a fall', drop, {}],
+    ['a throw straight up', up(20, 5), {}],
+    ['a horizontal throw', horizontal, {}],
+    ['a fast horizontal throw', { v0: 30, angle: 0, h0: 20, g: 9.81 }, {}],
+    ['the drone drop', { angle: 0, ...DRONE_DROP_DEFAULTS }, { sceneId: 'droneDrop' }],
+    ['the marble', { v0: 2, angle: 0, h0: 0.8, g: 9.81 }, { sceneId: 'tableEdge' }],
+    ['an oblique throw', oblique, {}],
+    ['a steep throw', { v0: 15, angle: 1.2, h0: 0, g: 9.81 }, {}],
+    ['the shot', { ...SHOT_PUT_DEFAULTS }, { sceneId: 'shotPut' }],
+  ] as const)('keeps the names of v, a, H and L apart during %s', (_name, inp, variant) => {
+    const sceneId = 'sceneId' in variant ? variant.sceneId : undefined;
+    const { kit } = testKit();
+    const r = projectile(inp);
+    const now = new Float64Array(7);
+    const scene = buildThrowScene(kit, {
+      inp,
+      ...(sceneId === undefined ? {} : { sceneId }),
+      object:
+        sceneId === 'droneDrop'
+          ? 'parcel'
+          : sceneId === 'tableEdge'
+            ? 'marble'
+            : sceneId === 'shotPut'
+              ? 'shot'
+              : 'sphere',
+      showPath: true,
+      texts: { H: 'H = 12,3 m', L: Math.abs(r.vx0) > 1e-9 ? 'L = 12,3 m' : null, v: 'v', a: 'a' },
+      fmtX: String,
+      place: testPlace(sceneId === 'tableEdge' ? 'workshop' : 'field'),
+      read: () => now,
+    });
+    const names = ['throw-label-v', 'throw-label-a', 'throw-label-H', 'throw-label-L'];
+    for (let i = 0; i <= 40; i++) {
+      const t = (r.flightTime * i) / 40;
+      const at = projectileAt(inp, t);
+      now.set(state(at.x, at.y, r.vx0, r.vy0 - inp.g * t, inp.g));
+      scene.tick?.(1 / 60);
+      expect(
+        placeLabelOverlaps(scene, [0, 0, 1], THROW_STAGE_VIEWPORT, PLACE_VIEW_INSETS).filter(
+          ([a, b]) => names.includes(a) && names.includes(b),
+        ),
+        `t = ${i}/40`,
+      ).toEqual([]);
+    }
+  });
+
+  it('writes a clear of the tower at the start of a throw, and of L where the parcel lands', () => {
+    // The real chips on the stage: 'a' about 22 px wide, 'L = 10,5 m' 68 px, both 24 px high.
+    const px = (scene: ReturnType<typeof buildThrowScene>, p: THREE.Vector3) => {
+      const { width, height } = THROW_STAGE_VIEWPORT;
+      const { camera } = placeFrameMetrics(
+        scene.bounds,
+        [0, 0, 1],
+        PLACE_VIEW_INSETS,
+        THROW_STAGE_VIEWPORT,
+      );
+      const { x, y } = p.clone().project(camera);
+      return { x: ((x + 1) / 2) * width, y: ((1 - y) / 2) * height };
+    };
+    const at = (inp: ProjectileInput, t: number, sceneId?: string) => {
+      const { kit } = testKit();
+      const { x, y } = projectileAt(inp, t);
+      const { vx0, vy0 } = projectile(inp);
+      const now = state(x, y, vx0, vy0 - inp.g * t, inp.g);
+      const scene = buildThrowScene(kit, {
+        inp,
+        ...(sceneId ? { sceneId, object: 'parcel' as const } : {}),
+        showPath: true,
+        texts,
+        fmtX: String,
+        place: testPlace('field'),
+        read: () => now,
+      });
+      const tag = (name: string) => kit.scene.getObjectByName(name) as CSS2DObject;
+      return { scene, tag, a: px(scene, tag('throw-label-a').position) };
+    };
+    for (let t = 0; t <= 1; t += 0.05) {
+      const { scene, tag, a } = at(horizontal, t);
+      const ball = scene.kit.scene.getObjectByName('throw-ball')?.scale.x ?? NaN;
+      const reach = Math.max(0.7 * towerWidth(horizontal.h0), 1.2 * ball);
+      const edge = px(scene, new THREE.Vector3(-reach, 40, 0)).x;
+      expect(a.x - 22 * tag('throw-label-a').center.x, `t = ${String(t)}`).toBeGreaterThan(
+        edge - 3,
+      );
+    }
+    const drone: ProjectileInput = { angle: 0, ...DRONE_DROP_DEFAULTS };
+    const { scene, tag, a } = at(drone, projectile(drone).flightTime, 'droneDrop');
+    const L = tag('throw-label-L');
+    const right = px(scene, L.position).x + 68 * (1 - L.center.x);
+    expect(a.x - 22 * tag('throw-label-a').center.x - right).toBeGreaterThan(4);
+  });
+
+  it('writes L and H beside the ball, and hides a ground mark the ball comes down on', () => {
+    for (const inp of [oblique, horizontal]) {
+      const { kit, track, start } = testKit();
+      const { r, s } = throw3d(inp);
+      let renderState = state(0, inp.h0, 5, 0, inp.g);
+      const sc = buildThrowScene(kit, {
+        inp,
+        showPath: true,
+        texts,
+        fmtX: String,
+        place: null,
+        read: () => renderState,
+      });
+      const L = kit.scene.getObjectByName('throw-label-L') as CSS2DObject;
+      expect(L.position.y).toBeLessThan(-0.05 * s);
+      expect(L.center.x).toBeGreaterThan(1);
+      const marks = kit.scene.children.filter((part) =>
+        part.name.startsWith('throw-distance-label-'),
+      );
+      expect(marks.length).toBeGreaterThan(0);
+      const [mark] = marks;
+      const x = mark?.position.x ?? NaN;
+      renderState = state(x, 0, 5, -5, inp.g);
+      sc.tick?.(1 / 60);
+      expect(mark?.visible).toBe(false);
+      renderState = state(x, r.maxHeight, 5, 0, inp.g);
+      sc.tick?.(1 / 60);
+      expect(mark?.visible).toBe(true);
+      expectAllFreed(kit, track, start);
+    }
   });
 
   it('reports the applied follow radius and arrow visibility for the caption', () => {
@@ -1173,30 +1292,20 @@ describe('throw 3D scene', () => {
       h0: 2.1,
       g: 9.81,
     };
-    const noDragSpeed = basketNoDragCenterSpeed(launch);
-    const dragSpeed = basketDragCenterSpeed(launch);
-    if (noDragSpeed === null)
-      throw new Error('the default no-drag shot must cross while descending');
-    if (dragSpeed === null) throw new Error('drag target speed is missing');
-    for (const [sceneId, v0, drag] of [
-      ['basketShot', noDragSpeed, false],
-      ['basketShotDrag', dragSpeed, true],
+    for (const [sceneId, drag] of [
+      ['basketShot', false],
+      ['basketShotDrag', true],
     ] as const) {
       const { kit, track, start } = testKit();
-      const inp = { ...launch, v0 };
-      const noDragPath = throw3d(inp).path.map(([x, y]) => ({ x, y }));
+      const inp = { ...launch, v0: 7.2 };
       const scene = buildThrowScene(kit, {
         inp,
         object: 'basketball',
         sceneId,
         showPath: true,
         pathCoverage: 'trajectory',
-        ...(drag
-          ? {
-              path: basketDragPath(inp),
-              comparisonPath: noDragPath,
-            }
-          : {}),
+        path: basketRun(inp, drag ? 1 : 0).path,
+        ...(drag ? { comparisonPath: basketRun(inp, 0).path } : {}),
         texts: { H: null, L: null, v: 'v', a: 'a' },
         fmtX: String,
         place: testPlace('court'),

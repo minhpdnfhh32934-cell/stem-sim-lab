@@ -16,7 +16,7 @@ import '../chem.css';
 const CARD: ScienceCardData = {
   title: L('Mô hình Bohr', 'Bohr model'),
   model: L(
-    'Mô hình Bohr — mang tính lịch sử, giản lược: electron chuyển động trên quỹ đạo tròn. Với nguyên tử nhiều electron, hình chỉ minh họa số electron trên mỗi lớp (lấy từ bảng dữ liệu). Với hydro, năng lượng mức và bước sóng được tính chính xác theo công thức Rydberg.',
+    'Mô hình Bohr — mang tính lịch sử, giản lược: electron chuyển động trên quỹ đạo tròn. Với nguyên tử nhiều electron, hình chỉ minh họa số electron trên mỗi lớp (lấy từ bảng dữ liệu). Với hydrogen, năng lượng mức và bước sóng được tính chính xác theo công thức Rydberg.',
     'Bohr model — historical and simplified: electrons on circular orbits. For many-electron atoms the picture only shows electrons per shell (from the data table). For hydrogen, level energies and wavelengths are computed from the Rydberg formula.',
   ),
   equations: [
@@ -31,7 +31,7 @@ const CARD: ScienceCardData = {
       'Circular orbits do not exist in quantum mechanics; electrons are described by orbitals (see Orbital shapes).',
     ),
     L(
-      'Bước sóng của hydro bỏ qua cấu trúc tinh tế và dịch chuyển Lamb (sai lệch cỡ 10⁻⁵).',
+      'Bước sóng của hydrogen bỏ qua cấu trúc tinh tế và dịch chuyển Lamb (sai lệch cỡ 10⁻⁵).',
       'Hydrogen wavelengths neglect fine structure and the Lamb shift (≈10⁻⁵ relative).',
     ),
     L('Bước sóng là bước sóng trong chân không.', 'Wavelengths are vacuum wavelengths.'),
@@ -41,13 +41,13 @@ const CARD: ScienceCardData = {
     ),
   ],
   validity: L(
-    'Công thức năng lượng chỉ đúng cho hydro và ion giống hydro (1 electron).',
+    'Công thức năng lượng chỉ đúng cho hydrogen và ion giống hydrogen (1 electron).',
     'The energy formula holds only for hydrogen and hydrogen-like ions (one electron).',
   ),
   confidence: 'approx',
   estimatedError: 1e-4,
   confidenceNote: L(
-    'Hình vẽ: định tính. Số liệu hydro: công thức Rydberg với hằng số CODATA 2022.',
+    'Hình vẽ: định tính. Số liệu hydrogen: công thức Rydberg với hằng số CODATA 2022.',
     'Picture: qualitative. Hydrogen numbers: Rydberg formula with CODATA 2022 constants.',
   ),
   userIntervened: false,

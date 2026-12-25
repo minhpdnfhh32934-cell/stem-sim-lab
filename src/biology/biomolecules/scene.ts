@@ -9,13 +9,17 @@ import * as THREE from 'three';
 import { NEUTRAL, type Bio3DScene, type SceneKit } from '../view3d/kit';
 import { structureColor } from '../view3d/palette';
 import { partOfAtom, type Biomolecule, type PartId } from './data';
-import { atomColor, atomRadius, partCentre } from './look';
+import { atomColor, atomRadius } from './look';
+import { partAtom, posed } from './pose';
 
 export interface MoleculeSceneOptions {
   molecule: Biomolecule;
   /** Part names to write ("Hiện tên"), or null: none. */
   names: Readonly<Partial<Record<PartId, string>>> | null;
 }
+
+/** Room left beside the molecule for its names (px). */
+export const NAME_ROOM = { left: 130, right: 130 };
 
 const BOND_R = 0.075;
 
@@ -47,7 +51,7 @@ export function sticks(
   return out;
 }
 
-/** Each atom's extremes along x, y and z (its drawn radius included). */
+/** Each atom's extremes along x, y and z (its drawn radius included), for the camera. */
 export function moleculeOutline(m: Biomolecule): [number, number, number][] {
   return m.atoms.flatMap((a) => {
     const r = atomRadius(a.el);
@@ -64,7 +68,7 @@ export function moleculeOutline(m: Biomolecule): [number, number, number][] {
 }
 
 export function buildMoleculeScene(kit: SceneKit, o: MoleculeSceneOptions): Bio3DScene {
-  const m = o.molecule;
+  const m = posed(o.molecule);
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const p = new THREE.Vector3();
@@ -108,14 +112,22 @@ export function buildMoleculeScene(kit: SceneKit, o: MoleculeSceneOptions): Bio3
   });
   bondMesh.instanceMatrix.needsUpdate = true;
 
-  const named: PartId[] = [];
-  if (o.names)
-    for (const part of m.parts) {
-      const text = o.names[part.id];
-      if (!text) continue;
-      kit.label(text, partCentre(m, part.id));
-      named.push(part.id);
-    }
+  // Names ("Hiện tên"): beside the molecule with a line to an atom of the part (the page draws
+  // them, `callouts`), never on an atom.
+  const callouts = o.names
+    ? m.parts.flatMap((part) => {
+        const at = m.atoms[partAtom(m, part.id)];
+        return at && o.names?.[part.id] ? [{ id: part.id, point: at.xyz }] : [];
+      })
+    : [];
+  const hulls = m.atoms.map((a) => {
+    const r = atomRadius(a.el);
+    const [x, y, z] = a.xyz;
+    return [
+      [x - r, y - r, z],
+      [x + r, y + r, z],
+    ] as const;
+  });
 
   const highlight = new THREE.Color(kit.color('--m3d-highlight'));
   let selected: PartId | null = null;
@@ -134,7 +146,14 @@ export function buildMoleculeScene(kit: SceneKit, o: MoleculeSceneOptions): Bio3
   return {
     kit,
     // The atoms' outline: the camera frames the molecule, not the sphere around the origin.
-    bounds: { center: [0, 0, 0], radius, points: moleculeOutline(m) },
+    bounds: {
+      center: [0, 0, 0],
+      radius,
+      points: moleculeOutline(m),
+      ...(callouts.length > 0 ? { labelInsets: NAME_ROOM } : {}),
+    },
+    callouts: () => callouts,
+    calloutObstacles: () => ({ avoid: hulls }),
     pick: (ray) => {
       const hit = ray.intersectObjects(
         atomMeshes.map((x) => x.mesh),
@@ -145,6 +164,12 @@ export function buildMoleculeScene(kit: SceneKit, o: MoleculeSceneOptions): Bio3
       return atom === undefined ? null : partOfAtom(m, atom);
     },
     select,
-    state: () => ({ molecule: m.id, atoms: m.atoms.length, sticks: all.length, named, selected }),
+    state: () => ({
+      molecule: m.id,
+      atoms: m.atoms.length,
+      sticks: all.length,
+      named: callouts.map((c) => c.id),
+      selected,
+    }),
   };
 }

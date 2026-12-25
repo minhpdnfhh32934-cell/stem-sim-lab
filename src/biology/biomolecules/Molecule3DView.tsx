@@ -8,7 +8,7 @@ import { useLocalized } from '@/app/i18n/localized';
 import { Bio3DView } from '../view3d/Bio3DView';
 import type { SceneKit } from '../view3d/kit';
 import { MOLECULE_CAPTION } from './card';
-import { PART_NAME, type Biomolecule, type PartId } from './data';
+import { PART_LABEL, type Biomolecule, type PartId } from './data';
 import { buildMoleculeScene } from './scene';
 import { useBiomolecules } from './store';
 
@@ -24,7 +24,7 @@ export function Molecule3DView({
   const Lz = useLocalized();
   const part = useBiomolecules((s) => s.part);
   const names = showNames
-    ? Object.fromEntries(molecule.parts.map((p) => [p.id, Lz(PART_NAME[p.id])]))
+    ? Object.fromEntries(molecule.parts.map((p) => [p.id, Lz(PART_LABEL[p.id])]))
     : null;
   const nameKey = names ? Object.values(names).join('|') : '';
   return (
@@ -40,6 +40,9 @@ export function Molecule3DView({
           });
         },
         selected: part,
+        callouts: names,
+        // `posed` shows every atom from the front.
+        viewDir: [0, 0, 1],
       }}
       tools={tools}
       caption={Lz(MOLECULE_CAPTION)}

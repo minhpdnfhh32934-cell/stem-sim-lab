@@ -29,10 +29,12 @@ import { Stopwatch } from '@/app/sim/Stopwatch';
 import { ValidationFixes } from '@/app/sim/ValidationFixes';
 import { useSimStore } from '@/app/sim/simStore';
 import { SUBJECT_ICON } from '@/app/subjectIcons';
-import { useWorkspaceStore, type StageTool } from '@/app/workspaceStore';
+import { toolInEffect, useWorkspaceStore, type StageTool } from '@/app/workspaceStore';
 import { useModuleStore } from '@/modules/moduleStore';
 import { GUIDED_TOPICS } from '@/studio/guided/topics';
 import { fmtQty } from '@/physics/common/tex';
+import { lessonSims } from '@/physics/registry';
+import { Boundary } from '@/ui/Boundary';
 import { EmptyState } from '@/ui/EmptyState';
 import { Skeleton } from '@/ui/Skeleton';
 import { IconButton } from '@/ui/IconButton';
@@ -56,6 +58,10 @@ const TOGGLES: { id: Toggle; icon: LucideIcon; basic: boolean }[] = [
   { id: 'trail', icon: Spline, basic: false },
 ];
 
+/** The scroll areas that fill a module's stage: a fade says when a lesson goes on below. */
+const MODULE_BODIES =
+  '.bio-scroll, .chem-view, .guided-stage, .amine-view, .cx-view, .der-stage__body, .ec-view, .ester-view, .groups-view, .nuclear-reaction, .organic-stage__body';
+
 /**
  * Central simulation area: the canvas of the open scene, the floating tool bar and
  * status overlays (time, intervention, invalid parameters).
@@ -69,10 +75,10 @@ export const Stage = memo(function Stage() {
   const advanced = useSettingsStore((s) => s.uiMode === 'advanced');
   // A tool switched on in Advanced stays visible, so it can be switched off again.
   const shown = (basic: boolean, on: boolean) => advanced || basic || on;
-  const { subject, activeTool, setActiveTool, hasSimulation, simTime } = useWorkspaceStore(
+  const { subject, chosenTool, setActiveTool, hasSimulation, simTime } = useWorkspaceStore(
     useShallow((s) => ({
       subject: s.subject,
-      activeTool: s.activeTool,
+      chosenTool: s.activeTool,
       setActiveTool: s.setActiveTool,
       hasSimulation: s.hasSimulation,
       simTime: s.simTime,
@@ -81,11 +87,13 @@ export const Stage = memo(function Stage() {
   const sim = useSimStore(
     useShallow((s) => ({
       scene: s.scene,
+      lesson: s.lesson,
       loading: s.loading,
       error: s.error,
       validation: s.validation,
       intervened: s.intervened,
-      finished: s.finished,
+      // Not while the learner looks at an earlier moment of it.
+      finished: s.finished && (s.scrubTime === null || s.scrubTime >= s.duration),
       stopwatch: s.stopwatch,
       vectors: s.vectors,
       trail: s.trail,
@@ -93,6 +101,7 @@ export const Stage = memo(function Stage() {
       params: s.params,
     })),
   );
+  const activeTool = toolInEffect(chosenTool, sim.scene?.axisUnit);
   const mod = useModuleStore(
     useShallow((s) => ({
       active: s.active,
@@ -111,6 +120,11 @@ export const Stage = memo(function Stage() {
   const disabled = !hasSimulation;
   // On a short stage the tool column scrolls: a fade says more tools are below.
   const cue = useScrollCue();
+  const bodyCue = useScrollCue(MODULE_BODIES);
+
+  // A scene borrowed from another lesson carries the name of its tab ("Không khí và chân không").
+  const borrowed = lessonSims(sim.lesson ?? '').find((s) => s.id === sim.scene?.id)?.name;
+  const sceneTitle = sim.scene ? Lz(borrowed ?? sim.scene.title) : '';
 
   if (mod.active || mod.loading || mod.error) {
     const View = mod.active?.view.Stage;
@@ -118,10 +132,11 @@ export const Stage = memo(function Stage() {
     const lesson = (GUIDED_TOPICS as readonly (string | null)[]).includes(mod.requested);
     return (
       <section
+        ref={bodyCue}
         className="stage stage--module"
         aria-label={t(lesson ? 'stage.lessonRegion' : 'stage.regionLabel')}
       >
-        {View && <View />}
+        <Boundary of={mod.active?.id}>{View && <View />}</Boundary>
         {mod.loading && (
           <Skeleton
             label={t(lesson ? 'stage.lessonLoading' : 'stage.loading')}
@@ -141,7 +156,7 @@ export const Stage = memo(function Stage() {
   return (
     <section className="stage" aria-label={t('stage.regionLabel')}>
       {!sim.scene && <div className="stage__grid" aria-hidden="true" />}
-      {sim.scene && <SceneStage scene={sim.scene} />}
+      <Boundary of={sim.scene?.id}>{sim.scene && <SceneStage scene={sim.scene} />}</Boundary>
 
       {/* The canvas tools; a scene shown in 3D has its own controls (#302). */}
       {!in3d && (
@@ -151,7 +166,11 @@ export const Stage = memo(function Stage() {
           role="toolbar"
           aria-label={t('stage.toolbarLabel')}
         >
-          {MODES.filter((m) => shown(m.basic, activeTool === m.id)).map((m) => {
+          {MODES.filter(
+            (m) =>
+              toolInEffect(m.id, sim.scene?.axisUnit) === m.id &&
+              shown(m.basic, activeTool === m.id),
+          ).map((m) => {
             const label = t(`stage.tools.${m.id}`);
             const off = disabled && m.id !== 'select';
             return (
@@ -221,11 +240,11 @@ export const Stage = memo(function Stage() {
       )}
       {handOffered && !gameOpen && sim.scene && <HandPanel key={sim.scene.id} />}
 
-      {sim.scene && <StageAnnouncer title={Lz(sim.scene.title)} />}
+      {sim.scene && <StageAnnouncer title={sceneTitle} />}
       {/* No aria-live here: the time changes every frame (StageAnnouncer speaks state changes). */}
       {sim.scene && (
         <div className="stage__hud">
-          <span className="stage__hud-title">{Lz(sim.scene.title)}</span>
+          <span className="stage__hud-title">{sceneTitle}</span>
           <span className="mono">
             t ={' '}
             {formatNumber(locale, sim.scrubTime ?? simTime, {

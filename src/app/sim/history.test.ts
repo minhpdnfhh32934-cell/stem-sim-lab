@@ -61,6 +61,17 @@ describe('History', () => {
     expect(h.trimmed).toBe(false);
   });
 
+  it('thinned by the memory watchdog, a run keeps its end, odd or even', () => {
+    for (const n of [1, 2, 99, 100]) {
+      const h = new History(0.01, 500);
+      for (let i = 0; i < n; i++) h.push(i * 0.01, s(i));
+      const end = h.duration;
+      h.decimate();
+      expect(h.duration, String(n)).toBe(end);
+      expect(h.length).toBe(Math.floor(n / 2) + 1);
+    }
+  });
+
   it('an endless run keeps its latest stretch at full resolution (#205 C1)', () => {
     const h = new History(0.01, 50);
     h.setWindowed(true);
@@ -101,5 +112,18 @@ describe('CSV export', () => {
       't (s),x (m)',
       '4.5,1',
     ]);
+  });
+
+  it('keeps the end of a run that ends at the instant of the last sample', () => {
+    const h = new History();
+    h.push(0, Float64Array.of(0));
+    h.push(1, Float64Array.of(1));
+    const shared = h.states[1];
+    h.push(1, Float64Array.of(7));
+    expect(h.states[1]?.[0]).toBe(1); // not forced: too close to the last one
+    h.push(1, Float64Array.of(9), true);
+    expect(h.times).toEqual([0, 1]);
+    expect(h.states[1]?.[0]).toBe(9);
+    expect(shared?.[0]).toBe(1); // a pinned run keeps its own
   });
 });

@@ -31,7 +31,7 @@ export function throwIllustrationScale(
   return Math.max(1, (sceneScale * overviewShare) / actualExtent);
 }
 
-/** One overview scale for the drone, parcel, and mat, sized from the parcel's view height. */
+/** One overview scale for the drone and the parcel, sized from the parcel's view height. */
 export function throwDeliveryIllustrationScale(
   parcelHeight: number,
   sceneScale: number,
@@ -76,13 +76,17 @@ export function hasThrowTower(h0: number, sceneId?: string): boolean {
   );
 }
 
-/** The exact sphere radius used by the scene in its current camera window. */
+/**
+ * The exact sphere radius used by the scene in its current camera window. A tall fall fills only
+ * the height of the picture, so its ball is a larger share of the scene.
+ */
 export function drawnThrowBallRadius(
   sceneScale: number,
   mode: ThrowCameraMode,
   followWindowHeight: number,
+  vertical = false,
 ): number {
-  const overviewRadius = Math.max(0.11, 0.022 * sceneScale);
+  const overviewRadius = Math.max(0.11, (vertical ? 0.04 : 0.022) * sceneScale);
   return mode === 'follow' && followWindowHeight > 0
     ? Math.min(overviewRadius, 0.02 * followWindowHeight)
     : overviewRadius;

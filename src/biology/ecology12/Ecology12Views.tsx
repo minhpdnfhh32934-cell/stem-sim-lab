@@ -51,6 +51,7 @@ const useN = () => {
 export function ToleranceStage() {
   const Lz = useLocalized();
   const n = useN();
+  const locale = useSettingsStore((s) => s.locale);
   const t = useTolerance((s) => s.t);
   const zone = zoneAt(t);
   usePublishCard(TOLERANCE_CARD);
@@ -63,13 +64,14 @@ export function ToleranceStage() {
       const hi = 50;
       const x0 = 40;
       const x1 = width - 20;
-      const base = height - 50;
-      const top = 30;
+      const base = height - 66;
+      const top = 44;
       const X = (v: number) => x0 + ((v - lo) / (hi - lo)) * (x1 - x0);
-      const zones: [number, number, string][] = [
-        [g.lower_limit, g.optimum_from, '--chart-2'],
-        [g.optimum_from, g.optimum_to, '--chart-1'],
-        [g.optimum_to, g.upper_limit, '--chart-2'],
+      const stress = Lz(L('Khoảng ức chế', 'Stress range'));
+      const zones: [number, number, string, string][] = [
+        [g.lower_limit, g.optimum_from, '--chart-2', stress],
+        [g.optimum_from, g.optimum_to, '--chart-1', Lz(L('Khoảng thuận lợi', 'Optimum range'))],
+        [g.optimum_to, g.upper_limit, '--chart-2', stress],
       ];
       ctx.globalAlpha = 0.15;
       for (const [a, b, c] of zones) {
@@ -98,7 +100,8 @@ export function ToleranceStage() {
       ctx.strokeStyle = css('--text-muted');
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(x0, base);
+      ctx.moveTo(x0, top);
+      ctx.lineTo(x0, base);
       ctx.lineTo(x1, base);
       ctx.stroke();
       ctx.fillStyle = css('--text-muted');
@@ -106,6 +109,26 @@ export function ToleranceStage() {
       ctx.textAlign = 'center';
       for (const v of [g.lower_limit, g.optimum_from, g.optimum_to, g.upper_limit]) {
         ctx.fillText(`${n(v)} °C`, X(v), base + 18);
+      }
+      // The vertical axis has a name but no numbers: the book gives none.
+      ctx.save();
+      ctx.translate(x0 - 12, (top + base) / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText(Lz(L('Mức quang hợp', 'Photosynthesis')), 0, 0);
+      ctx.restore();
+      ctx.fillStyle = css('--text');
+      ctx.fillText(Lz(L('Giới hạn dưới', 'Lower limit')), X(g.lower_limit), base + 34);
+      ctx.fillText(Lz(L('Giới hạn trên', 'Upper limit')), X(g.upper_limit), base + 34);
+      for (const [a, b, , name] of zones) {
+        // On a narrow stage "Khoảng" stands above the rest of the name.
+        const cut = name.indexOf(' ');
+        const lines =
+          ctx.measureText(name).width > X(b) - X(a) - 4
+            ? [name.slice(0, cut), name.slice(cut + 1)]
+            : [name];
+        lines.forEach((line, i) => {
+          ctx.fillText(line, (X(a) + X(b)) / 2, top - 8 - 15 * (lines.length - 1 - i));
+        });
       }
       // The learner's temperature.
       const cx = X(Math.min(hi, Math.max(lo, t)));
@@ -119,10 +142,10 @@ export function ToleranceStage() {
       ctx.setLineDash([]);
       ctx.fillStyle = css('--accent');
       ctx.font = 'bold 13px system-ui, sans-serif';
-      ctx.fillText(`${n(t)} °C`, cx, base + 36);
+      ctx.fillText(`${n(t)} °C`, cx, base + 54);
     },
     false,
-    [t],
+    [t, locale],
   );
   return (
     <div className="bio-view">

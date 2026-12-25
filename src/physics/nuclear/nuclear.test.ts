@@ -16,6 +16,7 @@ import {
   BOOK_REACTIONS,
   balanced,
   binding,
+  bindingWithoutElectrons,
   fissionEnergy,
   massDefect,
   missing,
@@ -49,6 +50,10 @@ describe('nucleus (VL12 Bài 21–22)', () => {
     expect(he.E).toBeCloseTo(0.02928 * AMU_MEV, 9);
     expect(he.perNucleon).toBeCloseTo(he.E / 4, 12);
     expect(binding(8, 16, mass('O')).perNucleon).toBeGreaterThan(he.perNucleon);
+    // The book's masses are the atoms': without the electrons, the values found elsewhere.
+    expect(bindingWithoutElectrons(2, 4, mass('He')).E).toBeCloseTo(28.3, 1);
+    expect(bindingWithoutElectrons(2, 4, mass('He')).perNucleon).toBeCloseTo(7.07, 2);
+    expect(bindingWithoutElectrons(8, 16, mass('O')).E).toBeCloseTo(127.6, 1);
   });
 
   it('every reaction the book writes conserves A and Z; the question of tr. 97 gives ²³⁶U and ¹³⁴Sn', () => {

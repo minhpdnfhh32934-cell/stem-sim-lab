@@ -50,7 +50,7 @@ export function Meiosis3DParts() {
         {Lz(MEIOSIS_ILLUSTRATION)}{' '}
         {Lz(
           L(
-            'Số lượng NST, màu từng đoạn crômatit và điểm trao đổi chéo lấy từ mô hình.',
+            'Số lượng NST, màu từng đoạn chromatid và điểm trao đổi chéo lấy từ mô hình.',
             'Chromosome counts, the colour of each chromatid piece and the crossover point come from the model.',
           ),
         )}
@@ -88,13 +88,13 @@ export function Meiosis3DBottom() {
             </th>
             <th scope="col">{Lz(L('Trạng thái', 'State'))}</th>
             <th scope="col" className="num">
-              {Lz(L('Crômatit', 'Chromatids'))}
+              {Lz(L('Chromatid', 'Chromatids'))}
             </th>
             <th scope="col" className="num">
               {Lz(L('Tâm động', 'Centromeres'))}
             </th>
             <th scope="col" className="num">
-              {Lz(L('Phân tử ADN', 'DNA molecules'))}
+              {Lz(L('Phân tử DNA', 'DNA molecules'))}
             </th>
           </tr>
         </thead>
@@ -134,7 +134,7 @@ export function Meiosis3DBottom() {
       <p className="small muted">
         {Lz(
           L(
-            `Kì cuối I, kì cuối II: mỗi tế bào có 2 nhân, mỗi nhân n NST (quy ước của bản 3D). Phân chia tế bào chất: số liệu cho mỗi tế bào con. Không có nhân đôi ADN giữa hai lần phân bào. Lần chạy này cho ${gametes} loại giao tử khác nhau.`,
+            `Kì cuối I, kì cuối II: mỗi tế bào có 2 nhân, mỗi nhân n NST (quy ước của bản 3D). Phân chia tế bào chất: số liệu cho mỗi tế bào con. Không có nhân đôi DNA giữa hai lần phân bào. Lần chạy này cho ${gametes} loại giao tử khác nhau.`,
             `Telophase I, telophase II: each cell has two nuclei with n chromosomes each (the 3D convention). Cytokinesis: counts per daughter cell. No DNA replication between the two divisions. This run gives ${gametes} different kinds of gamete.`,
           ),
         )}

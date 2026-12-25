@@ -2,17 +2,32 @@ import type { LocalizedText } from '@/core/data/dataset';
 import type { ScienceCardData } from '@/science-card/types';
 import { sgkVl12 } from '../../common/sources';
 import { NUCLEAR_SOURCE } from '../data';
+import type { TimeUnit } from '../decayModel';
+import { SAMPLE } from '../nuclear3d';
 
 export const L = (vi: string, en: string): LocalizedText => ({ vi, en });
 
 export const TITLE = L('Hiện tượng phóng xạ', 'Radioactivity');
 
+export const UNIT_NAME: Record<TimeUnit, LocalizedText> = {
+  second: L('giây', 's'),
+  day: L('ngày', 'days'),
+  year: L('năm', 'years'),
+};
+
+/** Under the sample of nuclei, in 2D and in 3D. */
+export const leftText = (left: number) =>
+  L(
+    `Còn ${String(left)}/${String(SAMPLE)} hạt nhân`,
+    `${String(left)}/${String(SAMPLE)} nuclei left`,
+  );
+
 export function decayCard(): ScienceCardData {
   return {
     title: TITLE,
     model: L(
-      'Phóng xạ là quá trình tự phát và ngẫu nhiên: không đoán được một hạt nhân sẽ phân rã lúc nào, nhưng với rất nhiều hạt nhân thì cứ sau một chu kì bán rã T, số hạt nhân còn lại giảm một nửa: N = N₀·2^(−t/T) = N₀e^(−λt), với hằng số phóng xạ λ = ln2/T. Độ phóng xạ là số hạt nhân phân rã trong một giây: H = λN, đơn vị becơren (Bq).',
-      'Radioactive decay is spontaneous and random: no one can tell when a given nucleus decays, but for very many nuclei half of those left decay in every half-life T: N = N₀·2^(−t/T) = N₀e^(−λt), with the decay constant λ = ln2/T. The activity is the number of decays per second: H = λN, in becquerels (Bq).',
+      'Phóng xạ là quá trình tự phát và ngẫu nhiên: không đoán được một hạt nhân sẽ phân rã lúc nào, nhưng với rất nhiều hạt nhân thì cứ sau một chu kì bán rã T, số hạt nhân còn lại giảm một nửa. Hằng số phóng xạ λ càng lớn thì chu kì bán rã càng ngắn. Độ phóng xạ là số hạt nhân phân rã trong một giây: H = λN, đơn vị becơren (Bq).',
+      'Radioactive decay is spontaneous and random: no one can tell when a given nucleus decays, but for very many nuclei half of those left decay in every half-life T. The larger the decay constant λ, the shorter the half-life. The activity is the number of decays per second: H = λN, in becquerels (Bq).',
     ),
     equations: [
       {
@@ -47,8 +62,8 @@ export function decayCard(): ScienceCardData {
       ),
     ],
     validity: L(
-      'Định luật phóng xạ đúng cho số rất lớn hạt nhân; với ít hạt nhân, số còn lại dao động ngẫu nhiên quanh N₀·2^(−t/T).',
-      'The decay law holds for very many nuclei; with few nuclei the number left scatters at random around N₀·2^(−t/T).',
+      'Định luật phóng xạ đúng cho số rất lớn hạt nhân; với ít hạt nhân, số còn lại dao động ngẫu nhiên quanh giá trị của định luật.',
+      'The decay law holds for very many nuclei; with few nuclei the number left scatters at random around the law’s value.',
     ),
     confidence: 'exact',
     confidenceNote: L(

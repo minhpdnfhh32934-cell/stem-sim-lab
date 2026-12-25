@@ -295,14 +295,19 @@ describe('Hardy–Weinberg 3D: texts', () => {
   it('the cards and the dial show the model’s numbers', () => {
     const m = hwModel3d(LESSON, 250, 200);
     const pool = selectionCard(m, 0, { kind: 'pool' }, fmt);
-    expect(pool?.title.vi).toBe('Vốn gen — thế hệ 0');
+    expect(pool?.title.vi).toBe('Vốn gene — thế hệ 0');
     expect(pool?.lines[0]?.vi).toContain('2·360 + 480 = 1200');
     expect(pool?.lines[0]?.vi).toContain('p = 0.6');
     expect(pool?.lines[1]?.vi).toContain('480 + 2·160 = 800');
     expect(pool?.lines[3]?.vi).toContain('phù hợp');
+    // The test's own P is named apart from the allele frequency p, and only in Advanced.
+    expect(pool?.lines[3]?.vi).not.toContain('χ²');
+    expect(selectionCard(m, 0, { kind: 'pool' }, fmt, true)?.lines[3]?.vi).toMatch(
+      /χ² = .*xác suất của kiểm định P = /,
+    );
     const gt = slotGenotype(m, 0, 0);
     const card = selectionCard(m, 0, { kind: 'figure', slot: 0 }, fmt);
-    expect(card?.title.vi).toBe(`Cá thể kiểu gen ${gt ?? ''}`);
+    expect(card?.title.vi).toBe(`Cá thể kiểu gene ${gt ?? ''}`);
     expect(card?.lines[1]?.vi).toContain(`${String(m.generations[0]?.counts[gt ?? 'AA'])} cá thể`);
     expect(card?.lines[3]?.vi).toContain('5 cá thể');
     expect(selectionCard(m, 0, { kind: 'figure', slot: 9999 }, fmt)).toBeNull();

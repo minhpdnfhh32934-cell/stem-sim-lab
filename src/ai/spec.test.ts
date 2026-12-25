@@ -12,11 +12,10 @@ const only = (key: string, value: number, unit: string, quote: string): Extracti
 });
 
 describe('allowedUnits: angular and cycle frequencies never mix (#37 §8.2 trap 1)', () => {
-  it('simple pendulum: ω₀ takes only rad/s, the damping c keeps Hz', async () => {
+  it('simple pendulum: ω₀ takes only rad/s, the damping c s⁻¹ or Hz, no rounds', async () => {
     const s = await loadScene('simplePendulum');
     expect(allowedUnits(s, 'omega0')).toEqual(['rad/s']);
-    expect(allowedUnits(s, 'c')).toContain('Hz');
-    expect(allowedUnits(s, 'c')).not.toContain('rad/s');
+    expect(allowedUnits(s, 'c')).toEqual(['1/s', 'Hz']);
   });
 
   it('rejects a frequency in Hz written into ω₀ instead of reading it as rad/s', async () => {

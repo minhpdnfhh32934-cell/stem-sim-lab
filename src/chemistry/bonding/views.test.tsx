@@ -5,11 +5,12 @@ import { CONFIDENCE_LEVELS } from '@/science-card/types';
 import { elementBySymbol } from '../data/elements';
 import { HYDRIDES } from '../data/hydrides';
 import { IONS } from '../data/ions';
-import { paulingDelta, prettyFormula } from '../data/molecules';
+import { MOLECULES, paulingDelta, prettyFormula } from '../data/molecules';
 import { COVALENT_CARD, FORCES_CARD, IONIC_CARD, OCTET_CARD } from './cards';
 import { CovalentBottom, CovalentPanel } from './CovalentViews';
 import { ForcesBottom, ForcesPanel } from './ForcesViews';
 import { IonicPanel, IonicStage } from './IonicViews';
+import { LewisDrawing } from './LewisDrawing';
 import { covalentBond, intermolecularForces, ionicBond, octetRule } from './modules';
 import { OctetPanel, OctetStage } from './OctetViews';
 import { applyBonding, useBondingStore } from './store';
@@ -128,6 +129,32 @@ describe('hand-typed facts on the cards are tied to the data (#255 review)', () 
   });
 });
 
+describe('LewisDrawing', () => {
+  it('numbered atoms: every bond ends clear of the letters and digits', () => {
+    // Half of "H6" in 22 px type: 14.3 wide (Segoe UI Semibold), 7.7 high.
+    const [W, H] = [14.3, 7.7];
+    for (const molecule of MOLECULES) {
+      const { container, unmount } = render(<LewisDrawing molecule={molecule} label="" numbered />);
+      const n = (e: Element, a: string) => Number(e.getAttribute(a));
+      const atoms = [...container.querySelectorAll('.lewis__atom')].map((e) => [
+        n(e, 'x'),
+        n(e, 'y'),
+      ]);
+      for (const line of container.querySelectorAll('.lewis__bond'))
+        for (const [x, y] of [
+          [n(line, 'x1'), n(line, 'y1')],
+          [n(line, 'x2'), n(line, 'y2')],
+        ] as const)
+          for (const [ax = 0, ay = 0] of atoms)
+            expect(
+              Math.abs(x - ax) > W + 2 || Math.abs(y - ay) > H + 2,
+              `${molecule.id}: ${String(x)}, ${String(y)}`,
+            ).toBe(true);
+      unmount();
+    }
+  });
+});
+
 describe('panels', () => {
   it('octet: counts per atom and the exception found for BF₃', () => {
     const { container } = render(
@@ -164,6 +191,21 @@ describe('panels', () => {
     expect(container).toHaveTextContent('I⁻: SGK không in ion này');
   });
 
+  it('ionic: atom and ion are drawn on one scale, so Na⁺ is smaller than Na (053)', () => {
+    const { container } = render(<IonicStage />);
+    const pictures = [...container.querySelectorAll('svg.shells')];
+    expect(pictures).toHaveLength(4);
+    expect(new Set(pictures.map((p) => p.getAttribute('viewBox'))).size).toBe(1);
+    const outer = (label: string) =>
+      Math.max(
+        ...[...screen.getByRole('img', { name: label }).querySelectorAll('.shells__ring')].map(
+          (c) => Number(c.getAttribute('r')),
+        ),
+      );
+    expect(outer('Na⁺ (2, 8)')).toBeLessThan(outer('Na (2, 8, 1)'));
+    expect(outer('Cl⁻ (2, 8, 8)')).toBe(outer('Cl (2, 8, 7)'));
+  });
+
   it('covalent: σ/π totals and the HF exception in the bond table', () => {
     const { container } = render(
       <>
@@ -185,18 +227,20 @@ describe('panels', () => {
         <ForcesBottom />
       </>,
     );
-    expect(screen.getByRole('row', { name: /^NH₃/ })).toHaveTextContent('-33,35');
+    expect(screen.getByRole('row', { name: /^NH₃/ })).toHaveTextContent('−33,35');
     expect(screen.getByRole('row', { name: /^NH₃/ })).toHaveTextContent('Merck Index');
     expect(screen.getByRole('row', { name: /^H₂Te/ })).toHaveTextContent(
       'Chưa có số liệu có nguồn',
     );
     expect(container).toHaveTextContent('Average of 13 values');
+    // The source types a hyphen ("-112 °C"); the table writes a minus sign.
+    expect(screen.getByRole('row', { name: /^SiH₄/ })).toHaveTextContent('−112 °C');
     // The textbook's value is shown; NIST's is named as the second source.
     const h2s = screen.getByRole('row', { name: /^H₂S\s/ });
     expect(h2s).toHaveTextContent('−60,75 °C');
     expect(h2s).toHaveTextContent('SGK: SGK Hóa học 10');
     expect(h2s).toHaveTextContent('Bảng 13.1, tr. 65');
-    expect(h2s).toHaveTextContent('Nguồn thứ hai: 212.87 K (-60,28 °C) — NIST WebBook');
+    expect(h2s).toHaveTextContent('Nguồn thứ hai: 212.87 K (−60,28 °C) — NIST WebBook');
     expect(screen.getByRole('row', { name: /^HF/ })).toHaveTextContent('Bảng 22.2, tr. 113');
     fireEvent.click(screen.getByRole('radio', { name: 'K' }));
     expect(screen.getByRole('row', { name: /^NH₃/ })).toHaveTextContent('239,8');
@@ -206,7 +250,7 @@ describe('panels', () => {
     expect(cell(/^SbH₃/)).toHaveTextContent(/^256$/);
     expect(cell(/^H₂O/)).toHaveTextContent(/^373$/);
     fireEvent.click(screen.getByRole('radio', { name: '°C' }));
-    expect(cell(/^CH₄/)).toHaveTextContent(/^-161,58$/);
+    expect(cell(/^CH₄/)).toHaveTextContent(/^−161,58$/);
     expect(cell(/^HF/)).toHaveTextContent(/^19,5$/);
   });
 });

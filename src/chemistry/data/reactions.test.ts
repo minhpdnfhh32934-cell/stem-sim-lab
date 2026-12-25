@@ -4,6 +4,7 @@ import { canonicalFormulaText } from '../formula';
 import {
   REACTIONS,
   bondChanges,
+  stepChanges,
   frameCharge,
   isBalanced,
   matchLibrary,
@@ -139,4 +140,14 @@ describe('curated reaction library', () => {
     expect(canonicalFormulaText('Cu²⁺')).toBe(canonicalFormulaText('Cu^2+'));
     expect(canonicalFormulaText('C2H5OH')).not.toBe(canonicalFormulaText('CH3OCH3'));
   });
+});
+
+it('lists both bond changes of a concerted step together (SN2)', () => {
+  const frames = reactionById('sn2-ch3br')!.mechanism!.frames;
+  for (const [i, ongoing] of [true, false].entries()) {
+    const step = stepChanges(frames, i)!;
+    expect(step.ongoing).toBe(ongoing);
+    expect([...step.changes.values()]).toContain('broken');
+    expect([...step.changes.values()]).toContain('formed');
+  }
 });

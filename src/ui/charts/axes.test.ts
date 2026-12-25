@@ -1,7 +1,38 @@
-import { describe, expect, it } from 'vitest';
-import { X_AXIS_SIZE, axisLabel, yTickSpace } from './axes';
+import { describe, expect, it, vi } from 'vitest';
+import type uPlotType from 'uplot';
+import { X_AXIS_SIZE, axisLabel, legendValue, restLegend, yTickSpace } from './axes';
 
 describe('chart axes', () => {
+  it('the legend reads the present moment until a pointer is on the plot', () => {
+    const setLegend = vi.fn();
+    const plot = (left: number, xs: number[]) =>
+      ({
+        cursor: { left },
+        data: [xs],
+        legend: { idx: left < 0 ? 2 : null },
+        valToIdx: (x: number) => xs.indexOf(x),
+        setLegend,
+      }) as unknown as uPlotType;
+    restLegend(plot(-10, [0, 1, 2]), 2);
+    expect(setLegend).toHaveBeenLastCalledWith({ idx: 2 }, false);
+    restLegend(plot(40, [0, 1, 2]), 2);
+    restLegend(plot(-10, []), 2);
+    expect(setLegend).toHaveBeenCalledTimes(1);
+    // The moment is no longer marked: its values go too.
+    restLegend(plot(-10, [0, 1, 2]), null);
+    expect(setLegend).toHaveBeenLastCalledWith({ idx: null }, false);
+  });
+
+  it('at rest the legend reads the formula at the marked moment, never between two samples', () => {
+    const plot = (left: number) => ({ cursor: { left } }) as unknown as uPlotType;
+    const square = (x: number) => x * x;
+    expect(legendValue(plot(-10), 9, 3.5, square)).toBe(12.25);
+    // No formula, or no marked moment: the sample; a pointer reads its own sample.
+    expect(legendValue(plot(-10), 9, 3.5, undefined)).toBe(9);
+    expect(legendValue(plot(-10), null, null, square)).toBeNull();
+    expect(legendValue(plot(40), 9, 3.5, square)).toBe(9);
+  });
+
   it('an axis title carries its unit when there is one', () => {
     expect(axisLabel('[S]', 'mM')).toBe('[S] (mM)');
     expect(axisLabel('Tốc độ v', 'mM/phút')).toBe('Tốc độ v (mM/phút)');

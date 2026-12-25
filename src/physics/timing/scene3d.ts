@@ -8,15 +8,23 @@ import type { Bio3DScene, SceneKit, Vec3 } from '@/biology/view3d/kit';
 import { PS } from '../projectile/engine';
 import { vectorScale } from '../render/draw';
 import { addLine, addMovingArrow, tagBeyond } from '../view3d/arrow';
+import { addLightGate } from '../view3d/lightGate';
 import { enterPlace, type Place } from '../view3d/place';
+import { addPlaceShadows } from '../view3d/placeShadows';
 import { Parts, addBench, addCable, addHand, addRuler, addTimer } from '../view3d/props';
-import { disposeGroup, loadRulerPeople, placeRulerPerson, type RulerPeopleAssets } from './people';
+import {
+  changeGrip,
+  disposeGroup,
+  loadRulerPeople,
+  placeRulerPerson,
+  type RulerPeopleAssets,
+} from './people';
 import { RULER, STAND, beamBroken, elapsed, gateHeight, rulerFallen } from './model';
 
 /** Height of the bench top, and of the catching fingers, above the floor (m). */
 const BENCH = 0.76;
 const CATCH = 1.2;
-const TIME_LABEL_X = -0.18;
+const TIME_LABEL_X = -0.065;
 
 interface Common {
   place: Place | null;
@@ -31,13 +39,16 @@ function dimension(
   side: -1 | 1,
   [y0, y1]: readonly [number, number],
   text: string | null,
-) {
+): THREE.Object3D[] {
   const color = kit.color('--accent');
   const at = (dx: number, y: number): Vec3 => [x + dx, y, 0.004];
-  addLine(kit, [at(0, y0), at(0, y1)], color);
-  for (const y of [y0, y1]) addLine(kit, [at(-0.012, y), at(0.012, y)], color);
+  const lines = [
+    addLine(kit, [at(0, y0), at(0, y1)], color, 'timing-dimension'),
+    ...[y0, y1].map((y) => addLine(kit, [at(-0.012, y), at(0.012, y)], color)),
+  ];
   if (text)
     kit.label(text, at(0.018 * side, (y0 + y1) / 2), 'value').center.set(side > 0 ? 0 : 1, 0.5);
+  return lines;
 }
 
 export interface GateScene extends Bio3DScene {
@@ -106,18 +117,8 @@ export function buildGateScene(
   // The light gate on its clamp, and its beam.
   const yGate = gateHeight(o.s);
   parts.box(dark, [0.05, 0.04, 0.034], [post, yGate, -0.016]);
-  parts.box(dark, [0.16, 0.016, 0.014], [-0.034, yGate, -0.034]);
-  for (const x of [-0.037, 0.037]) parts.box(dark, [0.018, 0.016, 0.056], [x, yGate, -0.006]);
+  const beam = addLightGate(kit, parts, rig, dark, [0, yGate, 0]);
   parts.done();
-  const beam = kit.mesh(
-    kit.cylinder(8),
-    kit.own(new THREE.MeshBasicMaterial({ color: kit.color('--place-digits'), toneMapped: false })),
-    rig,
-  );
-  beam.name = 'gate-beam';
-  beam.scale.set(0.0012, 0.056, 0.0012);
-  beam.rotation.z = Math.PI / 2;
-  beam.position.set(0, yGate, 0);
 
   const timer = addTimer(kit, rig, [0.36, 0, 0.04]);
   addCable(kit, rig, [0.02, arm, -0.01], [0.3, 0.06, -0.03], -0.25);
@@ -127,7 +128,7 @@ export function buildGateScene(
     // The anchor is the label's left edge: the name stands beside the part, never on it.
     kit.label(text, [x, BENCH + y, 0.02], 'value').center.set(0, 0.5);
   };
-  name(o.texts.magnet, 0.035, arm);
+  name(o.texts.magnet, 0.045, arm);
   name(o.texts.gate, 0.06, yGate);
   // Under the timer: beside it a narrow picture would cut the name off, above it is the gate's.
   kit.label(o.texts.timer, [0.36, BENCH, 0.1], 'value').center.set(0.5, 0);
@@ -190,6 +191,7 @@ export function buildRulerScene(
     times: { cm: number; text: string }[];
     /** Optional injection for tests; `null` deliberately keeps the existing hands. */
     peopleLoader?: (() => Promise<RulerPeopleAssets>) | null;
+    /** The load is over: the people are drawn, or (false) the hands are. */
     onPeopleDrawn?: (drawn: boolean) => void;
   },
 ): RulerScene {
@@ -212,6 +214,18 @@ export function buildRulerScene(
   const lower = addHand(kit, kit.scene, 1, skin);
   // The mark is read at the upper edge of the thumb.
   lower.mesh.position.y = CATCH - 0.008;
+  const shadows = o.place
+    ? addPlaceShadows(kit, [
+        {
+          object: ruler,
+          groundY: 0,
+          bottomOffset: length / 2,
+          radiusX: 0.045,
+          radiusZ: 0.045,
+          fadeHeight: CATCH,
+        },
+      ])
+    : null;
 
   const v = addMovingArrow(kit, {
     radius: 0.003,
@@ -221,10 +235,11 @@ export function buildRulerScene(
   });
   const vTag = kit.label('v', [0, 0, 0], 'strong');
   const kv = vectorScale(Math.sqrt(2 * o.g * length), length, 0.25);
-  dimension(kit, 0.08, 1, [CATCH, CATCH + o.d], null);
+  // Read on the ruler, so it falls with it: from the zero to the mark caught.
+  const distance = dimension(kit, 0.08, 1, [CATCH, CATCH + o.d], null);
 
   const times = o.times.map(({ cm, text }) => {
-    // The dropper's arm reaches in from +x; keep the values on the clear -x side of the ruler.
+    // On the ruler's numbered side: the catching hand comes from the other one.
     const tag = kit.label(text, [TIME_LABEL_X, 0, 0.004], 'scale');
     tag.name = `ruler-time-label-${String(cm)}`;
     tag.center.set(1, 0.5);
@@ -241,22 +256,29 @@ export function buildRulerScene(
   });
 
   const now = { fallen: 0, caught: false, people: false };
-  let grips = '';
+  let grips = -1;
+  let people: { dropper: THREE.Group; catcher: THREE.Group } | null = null;
   const place = () => {
     const st = o.read();
     now.fallen = st ? rulerFallen(st, o.d) : 0;
     now.caught = (st?.[PS.landed] ?? 0) > 0.5;
     ruler.position.y = CATCH + length / 2 - now.fallen;
+    for (const part of distance) part.position.y = -now.fallen;
+    shadows?.update();
     for (const { at, tag, leader } of times) {
       tag.position.y = CATCH + at - now.fallen;
       leader.position.y = tag.position.y;
     }
     const released = now.fallen > 0;
-    const next = `${String(released)}|${String(now.caught)}`;
+    const next = Number(released) + 2 * Number(now.caught);
     if (next !== grips) {
       grips = next;
       upper.grip(!released);
       lower.grip(now.caught);
+      if (people) {
+        changeGrip(people.dropper, released);
+        changeGrip(people.catcher, now.caught);
+      }
     }
     const tip = now.caught ? 0 : (st?.[PS.vy] ?? 0) * kv;
     const y = CATCH + o.d - now.fallen;
@@ -265,7 +287,6 @@ export function buildRulerScene(
     vTag.visible = v.group.visible;
   };
   place();
-  o.onPeopleDrawn?.(false);
 
   const points: Vec3[] = [];
   for (const x of [-0.25, 0.3])
@@ -281,6 +302,9 @@ export function buildRulerScene(
   let peopleReady: Promise<boolean> = Promise.resolve(false);
   const loadPeople = o.peopleLoader === null ? null : (o.peopleLoader ?? loadRulerPeople);
   if (kit.tier !== 'low' && loadPeople) {
+    // Two loose arms are only for the case that the people do not come.
+    upper.mesh.visible = false;
+    lower.mesh.visible = false;
     let alive = true;
     let attached: THREE.Group[] = [];
     const release = () => {
@@ -295,15 +319,18 @@ export function buildRulerScene(
     });
     peopleReady = loadPeople()
       .then((assets) => {
+        attached = [assets.dropper.model, assets.catcher.model];
         if (!alive) {
-          disposeGroup(assets.dropper.model);
-          disposeGroup(assets.catcher.model);
+          release();
           return false;
         }
-        attached.push(
-          placeRulerPerson(assets.dropper, 'dropper', [0, CATCH + length, 0], kit.scene),
-        );
-        attached.push(placeRulerPerson(assets.catcher, 'catcher', [0, CATCH, 0], kit.scene));
+        people = {
+          dropper: placeRulerPerson(assets.dropper, 'dropper', [0, CATCH + length, 0], kit.scene),
+          catcher: placeRulerPerson(assets.catcher, 'catcher', [0, CATCH, 0], kit.scene),
+        };
+        // They may arrive while the ruler falls, or after it was caught.
+        grips = -1;
+        place();
         const upperBodies: Vec3[] = [];
         for (const person of attached) {
           const body = new THREE.Box3().setFromObject(person);
@@ -326,13 +353,20 @@ export function buildRulerScene(
         peopleBounds.center = center.toArray();
         peopleBounds.radius = framing.getSize(new THREE.Vector3()).length() / 2;
         peopleBounds.points = fullOutline;
-        upper.mesh.visible = false;
-        lower.mesh.visible = false;
         now.people = true;
         o.onPeopleDrawn?.(true);
         return true;
       })
-      .catch(() => false);
+      .catch(() => {
+        people = null;
+        release();
+        if (alive) {
+          upper.mesh.visible = true;
+          lower.mesh.visible = true;
+          o.onPeopleDrawn?.(false);
+        }
+        return false;
+      });
   }
 
   return {

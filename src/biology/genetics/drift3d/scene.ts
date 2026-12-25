@@ -11,6 +11,8 @@
  * island (`frames['island:<i>']`) and names its parts with callouts.
  */
 import * as THREE from 'three';
+import { screenRect } from '@/ui/three/labelLayer';
+import type { Rect } from '@/ui/three/labels';
 import type { Bio3DScene, Callout, SceneKit, Vec3 } from '../../view3d/kit';
 import { alleleToken } from '../hw3d/binding';
 import { FIGURE_CLEARANCE, balancedCenter } from '../hw3d/layout';
@@ -72,9 +74,20 @@ export interface DriftSceneState {
   bandPoints: Vec3[];
 }
 
+type DriftAnchor = { id: DriftCallout; point: Vec3; color?: string };
+
 export interface DriftScene extends Bio3DScene {
   state(): DriftSceneState;
 }
+
+/**
+ * Share of the picture's height between an animal's middle and its beads from which on a name can
+ * tell one from the other; below it (the whole archipelago) only islands and bands are named.
+ */
+const TELL_APART = 0.02;
+
+/** Open water kept right of the front row for the names (share of the archipelago's width). */
+const NAMES_ROOM = 0.24;
 
 /** The framing id of an island's close-up. */
 export const islandFrame = (i: number) => `island:${String(i)}`;
@@ -157,6 +170,14 @@ export function buildDriftArchipelago(kit: SceneKit, input: DriftSceneInput): Dr
   show(0);
 
   const pts = subjectPoints(L);
+  // One or two islands fill the stage: their names stand on both sides.
+  if (runs > 2) {
+    const xs = pts.map((p) => p[0]);
+    const z = Math.max(...L.islands.map((is) => is.z));
+    const row = L.islands.filter((is) => is.z > z - L.pitch / 2);
+    const end = Math.max(...row.map((is) => is.x)) + L.pitch / 2;
+    pts.push([end + NAMES_ROOM * (Math.max(...xs) - Math.min(...xs)), 0, z]);
+  }
   const center = balancedCenter(pts, DRIFT_VIEW);
   const radius = Math.max(
     1,
@@ -184,13 +205,17 @@ export function buildDriftArchipelago(kit: SceneKit, input: DriftSceneInput): Dr
   );
 
   // Name callouts: the island nearest the camera (or the picked one) and its parts; one island
-  // where A is fixed and one where it is lost, when the generation shown has them.
+  // where A is fixed and one where it is lost, when the generation shown has them. Over the whole
+  // archipelago only one island and its band (the tags carry the fates' glyphs), the names on
+  // open water: an island with no other beside it.
   const proj = new THREE.Vector3();
   const at = new THREE.Vector3();
   let picked: number | null = null;
   let pickedSlot: number | null = null;
   let named = -1;
   let namedFigure = -1;
+  let far = false;
+  let farRegions: readonly Vec3[][] = [];
   const inView = (camera: THREE.Camera, p: Vec3) => {
     proj.set(p[0], p[1], p[2]).project(camera);
     return proj.z < 1 && Math.abs(proj.x) < 0.85 && Math.abs(proj.y) < 0.8;
@@ -243,8 +268,76 @@ export function buildDriftArchipelago(kit: SceneKit, input: DriftSceneInput): Dr
     return out;
   };
 
+  /** Each island with its band, animals and tag. */
+  const hulls = L.islands.map((is) => islandPoints(is));
+  /** Animals too small to point at one: the whole archipelago is in view. */
+  const fromAfar = (camera: THREE.Camera): boolean => {
+    const p = figures.point(0);
+    const tip = figures.tipPoint(0);
+    if (!p || !tip) return true;
+    const i = nearest(camera, () => true);
+    const d = distance(camera, i >= 0 ? islandTop(i) : p);
+    const scale = camera.projectionMatrix.elements[5];
+    return (scale * (tip[1] - p[1])) / d / 2 < TELL_APART;
+  };
+  /** The callouts over the whole archipelago. */
+  const farCallouts = (camera: THREE.Camera): DriftAnchor[] => {
+    const boxes = hulls.map((h) => screenRect(h, camera, 1, 1));
+    /** No other island beside `points` of island i on that side of the picture. */
+    const open = (i: number, points: readonly Vec3[], side: 1 | -1) =>
+      points.every((p) => {
+        proj.set(p[0], p[1], p[2]).project(camera);
+        const x = (proj.x + 1) / 2;
+        const y = (1 - proj.y) / 2;
+        return !boxes.some(
+          (b: Rect | null, k) =>
+            k !== i &&
+            b !== null &&
+            y >= b.top &&
+            y <= b.bottom &&
+            (side > 0 ? b.right > x : b.left < x),
+        );
+      });
+    /** Angle round an island of the side of the picture the names stand on. */
+    const sideAngle = (i: number, side: 1 | -1) => {
+      const is = L.islands[i];
+      const { x, z } = camera.position;
+      return (is ? Math.atan2(z - is.z, x - is.x) : 0) - (side * Math.PI) / 2;
+    };
+    // The band at that side and the beach towards the camera: the long name stands lower, clear of
+    // the row behind.
+    const parts = (i: number, side: 1 | -1): [Vec3, Vec3] => {
+      const angle = sideAngle(i, side);
+      return [onCoast(i, angle + (side * Math.PI) / 4, 0.9), onBand(i, angle)];
+    };
+    const sideOf = (i: number): 1 | -1 | 0 =>
+      open(i, parts(i, 1), 1) ? 1 : open(i, parts(i, -1), -1) ? -1 : 0;
+    const out: DriftAnchor[] = [];
+    // Whatever its fate: the names stay on one island while the generations play.
+    let i = nearest(camera, (k) => sideOf(k) !== 0);
+    if (i < 0) i = nearest(camera, () => true);
+    farRegions = hulls;
+    const is = L.islands[i];
+    if (is) {
+      const side = sideOf(i) || 1;
+      const [island, band] = parts(i, side);
+      out.push({ id: 'island', point: island }, { id: 'band', point: band });
+      // Its other half stands in the way of a leader too: both names go to that side.
+      const angle = sideAngle(i, side);
+      const [ux, uz] = [Math.cos(angle), Math.sin(angle)];
+      const half = (hulls[i] ?? []).map((p): Vec3 => {
+        const past = Math.max(0, (p[0] - is.x) * ux + (p[2] - is.z) * uz);
+        return [p[0] - past * ux, p[1], p[2] - past * uz];
+      });
+      farRegions = [...hulls, half];
+    }
+    return out;
+  };
+
   const callouts = (camera: THREE.Camera): Callout[] => {
     const fates = flags.shown();
+    far = fromAfar(camera);
+    if (far) return farCallouts(camera);
     const i =
       picked !== null && inView(camera, islandTop(picked))
         ? picked
@@ -253,10 +346,10 @@ export function buildDriftArchipelago(kit: SceneKit, input: DriftSceneInput): Dr
           : nearest(camera, () => true);
     named = i;
     namedFigure = -1;
-    const out: { id: DriftCallout; point: Vec3; color?: string }[] = [];
+    const out: DriftAnchor[] = [];
     if (i >= 0) {
       out.push({ id: 'island', point: onCoast(i, (3 * Math.PI) / 4, 0.9) });
-      out.push({ id: 'band', point: onBand(i, Math.PI / 4), color: colors.A });
+      out.push({ id: 'band', point: onBand(i, Math.PI / 4) });
       // The picked figure, else the figure of that island nearest the camera: its antennae carry
       // its two gene copies.
       const mine = (s: number) => s >= i * model.figures && s < (i + 1) * model.figures;
@@ -293,8 +386,10 @@ export function buildDriftArchipelago(kit: SceneKit, input: DriftSceneInput): Dr
     bounds: { center, radius, points: pts },
     frames,
     callouts,
-    // A name never covers the named island's figures (nor, close up, the named figure).
+    // From afar a name covers no island and its leader crosses none but its own; close up it
+    // never covers the named island's figures nor the named figure.
     calloutObstacles: () => {
+      if (far) return { avoid: hulls, regions: farRegions };
       const avoid: Vec3[][] = [];
       if (named >= 0) avoid.push(meadowHull(named));
       const p = namedFigure >= 0 ? figures.point(namedFigure) : null;

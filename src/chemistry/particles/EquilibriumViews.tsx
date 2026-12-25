@@ -22,6 +22,7 @@ import { cancelFrame, frameClock, requestFrame } from '@/perf/frames';
 import type { ScienceCardData } from '@/science-card/types';
 import { XYChart } from '@/ui/charts/XYChart';
 import { IconButton } from '@/ui/IconButton';
+import { LabeledNumber } from '@/ui/ModuleControls';
 import { prefersReducedMotion } from '@/ui/three/availability';
 import { CSRC, L, usePublishCard } from '../common';
 import { EnergyDiagram } from './EnergyDiagram';
@@ -200,33 +201,47 @@ export function EquilibriumStage() {
         </p>
       )}
 
-      <div className="eq-bars" role="img" aria-label={Lz(L('Nồng độ các chất', 'Concentrations'))}>
-        {species.map((sp, i) => (
-          <div key={sp} className="eq-bar">
-            <div className="eq-bar__track">
-              <div
-                className="eq-bar__fill"
-                style={{
-                  height: `${((st.c[sp] ?? 0) / maxC) * 100}%`,
-                  background: `var(--chart-${String(i + 1)})`,
-                }}
-              />
-            </div>
-            <span className="eq-bar__label">[{sp}]</span>
-            <span className="mono small">{f(st.c[sp] ?? 0, 4)} M</span>
+      {/* Bars and energy diagram side by side: under the buttons the diagram was cut. */}
+      <div className="eq-body">
+        <div>
+          <div
+            className="eq-bars"
+            role="img"
+            aria-label={Lz(L('Nồng độ các chất', 'Concentrations'))}
+          >
+            {species.map((sp, i) => (
+              <div key={sp} className="eq-bar">
+                <div className="eq-bar__track">
+                  <div
+                    className="eq-bar__fill"
+                    style={{
+                      height: `${((st.c[sp] ?? 0) / maxC) * 100}%`,
+                      background: `var(--chart-${String(i + 1)})`,
+                    }}
+                  />
+                </div>
+                <span className="eq-bar__label">[{sp}]</span>
+                <span className="mono small">{f(st.c[sp] ?? 0, 4)} M</span>
+              </div>
+            ))}
           </div>
-        ))}
-        <div className="eq-qk">
-          <p>
-            Q = <strong className="mono">{f(Q, 4)}</strong>
-          </p>
-          <p>
-            K = <strong className="mono">{f(K, 4)}</strong>
+          <p className="eq-qk">
+            Q = <strong className="mono">{f(Q, 4)}</strong> · K ={' '}
+            <strong className="mono">{f(K, 4)}</strong>
           </p>
           <p className={`eq-dir eq-dir--${dir}`}>
             <DirIcon size={16} strokeWidth={2} aria-hidden="true" /> {Lz(DIRECTION[dir])}
           </p>
+          <p className="small muted">
+            {Lz(
+              L(
+                `ΔH = Eₐ(thuận) − Eₐ(nghịch) = ${minus(f(heat.dH / 1000, 3))} kJ/mol: ${heat.kind === 'exothermic' ? 'phản ứng thuận tỏa nhiệt → tăng nhiệt độ làm K giảm' : heat.kind === 'endothermic' ? 'phản ứng thuận thu nhiệt → tăng nhiệt độ làm K tăng' : 'ΔH = 0 → K không đổi theo nhiệt độ'}.`,
+                `ΔH = Eₐ(forward) − Eₐ(reverse) = ${minus(f(heat.dH / 1000, 3))} kJ/mol: ${heat.kind === 'exothermic' ? 'exothermic forward → heating lowers K' : heat.kind === 'endothermic' ? 'endothermic forward → heating raises K' : 'ΔH = 0 → K does not depend on T'}.`,
+              ),
+            )}
+          </p>
         </div>
+        <EnergyDiagram eaf={st.kinetics.eaf} ear={st.kinetics.ear} />
       </div>
 
       <p className="econf__label">{Lz(L('Tác động lên hệ cân bằng', 'Disturb the equilibrium'))}</p>
@@ -290,15 +305,6 @@ export function EquilibriumStage() {
           <Maximize2 size={14} aria-hidden="true" /> {Lz(L('Giãn (P÷2)', 'Expand (P÷2)'))}
         </button>
       </div>
-      <EnergyDiagram eaf={st.kinetics.eaf} ear={st.kinetics.ear} />
-      <p className="small muted">
-        {Lz(
-          L(
-            `ΔH = Eₐ(thuận) − Eₐ(nghịch) = ${minus(f(heat.dH / 1000, 3))} kJ/mol: ${heat.kind === 'exothermic' ? 'phản ứng thuận tỏa nhiệt → tăng nhiệt độ làm K giảm' : heat.kind === 'endothermic' ? 'phản ứng thuận thu nhiệt → tăng nhiệt độ làm K tăng' : 'ΔH = 0 → K không đổi theo nhiệt độ'}.`,
-            `ΔH = Eₐ(forward) − Eₐ(reverse) = ${minus(f(heat.dH / 1000, 3))} kJ/mol: ${heat.kind === 'exothermic' ? 'exothermic forward → heating lowers K' : heat.kind === 'endothermic' ? 'endothermic forward → heating raises K' : 'ΔH = 0 → K does not depend on T'}.`,
-          ),
-        )}
-      </p>
     </div>
   );
 }
@@ -314,20 +320,16 @@ export function EquilibriumPanel() {
     step = 0.1,
     max = K_MAX,
   ) => (
-    <label>
-      <span>{Lz(label)}</span>
-      <input
-        type="number"
-        step={step}
-        min={0}
-        max={max}
-        value={value}
-        onChange={(e) => {
-          const v = Number(e.target.value);
-          if (Number.isFinite(v) && v >= 0) onChange(Math.min(max, v));
-        }}
-      />
-    </label>
+    <LabeledNumber
+      label={Lz(label)}
+      value={value}
+      step={step}
+      min={0}
+      max={max}
+      onChange={(v) => {
+        if (v >= 0) onChange(Math.min(max, v));
+      }}
+    />
   );
   return (
     <div className="chem-form">
@@ -380,8 +382,8 @@ export function EquilibriumPanel() {
       <p className="small muted">
         {Lz(
           L(
-            'Đổi thông số sẽ chạy lại từ đầu. Đơn vị của k tùy bậc phản ứng (M⁻ⁿ·s⁻¹).',
-            'Changing a parameter restarts the run. Units of k depend on the order (M⁻ⁿ·s⁻¹).',
+            'Đổi thông số sẽ chạy lại từ đầu. Đơn vị của k tùy bậc phản ứng: M¹⁻ⁿ·s⁻¹, với n là bậc phản ứng.',
+            'Changing a parameter restarts the run. Units of k depend on the order: M¹⁻ⁿ·s⁻¹, where n is the reaction order.',
           ),
         )}
       </p>
@@ -397,7 +399,12 @@ export function EquilibriumBottom() {
   const data = useMemo(
     () => ({
       x: [...history.t],
-      series: species.map((sp) => ({ label: `[${sp}]`, y: [...(history.c[sp] ?? [])] })),
+      // Equal amounts of A and B give one and the same curve: B is dashed, so A shows through.
+      series: species.map((sp) => ({
+        label: `[${sp}]`,
+        y: [...(history.c[sp] ?? [])],
+        dash: sp === 'B',
+      })),
     }),
     // history is mutated in place; version signals changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps

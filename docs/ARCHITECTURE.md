@@ -164,6 +164,14 @@ module?{state}}` (Zod schema in `src/app/project/snapshot.ts`). Only **inputs** 
   `src/modules/binding.ts`): the same binding serves files, history and undo/redo.
 - Undo/redo (`src/app/project/undo.ts`): snapshots of the open topic's inputs, changes within
   500 ms grouped (slider drags), 100 steps, reset when another topic opens.
+- **Module clock (#495):** `ModuleView.clock` (`storeClock(store, track, write)` in `src/modules/clock.ts`)
+  puts a module on the same time bar as the physics scenes (`TimeBar`; `Timeline` wires it to the engine,
+  `ModuleTimeline` to the clock, whose loop is the only thing that moves it). A `Track` is a `time` (a law in
+  time), a `sweep` (a parameter by itself) or `steps` (an illustrated order: its text never shows a time).
+  `openModule` and tab picks call `open()`: one run up to where the lesson stood, none with reduced motion. The
+  clock is never saved; its writes are no undo step (`clockWrites()`), and a value the learner sets while it plays
+  pauses it. `clockCoverage.test.ts` lists the modules that stand still, each with its reason, and those that
+  still wait for a clock.
 - Overload: `FrameMonitor` → `reportOverload()` lowers the drawing tier one step (`perfStore.degraded`);
   memory watchdog in `src/perf/memory.ts`. See docs/PERFORMANCE.md.
 

@@ -48,7 +48,7 @@ test('Điện trường in 3D: field lines in space, E at M, the capacitor, back
     if (m.type() === 'error') errors.push(m.text());
   });
   await openTopic(page, 'Vật lý', 'Điện trường của điện tích điểm');
-  await expect(page.locator('.stage__hud-title')).toHaveText('Điện trường của điện tích điểm', {
+  await expect(page.locator('.stage__hud-title')).toHaveText('Điện trường', {
     timeout: 20_000,
   });
   const sw = page.locator('.stage__view-switch');
@@ -114,7 +114,7 @@ test('Điện thế in 3D: equipotential planes through M and N, the charge move
   const view = page.locator('.bio3d[data-lesson="electricPotential"]');
   await expect(view.locator('canvas')).toBeVisible({ timeout: 30_000 });
   // The example of p. 81: U = 36 V, M in the middle (18 V), N on the − plate (0 V).
-  await expect(view.locator('.three-label', { hasText: 'Vₘ = 18 V' })).toBeVisible();
+  await expect(view.locator('.three-label', { hasText: 'VM = 18 V' })).toBeVisible();
   await expect.poll(async () => (await potentialState(page))?.planes).toBe(2);
   const before = (await potentialState(page))?.charge ?? [];
   expect(before[1]).toBeCloseTo(0.02, 12);

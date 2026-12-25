@@ -1,6 +1,6 @@
 declare const process: { env: Record<string, string | undefined> };
 import { expect, test, type Page } from '@playwright/test';
-import { openTopic } from './nav';
+import { openTopic, openingRunOver } from './nav';
 
 /**
  * Round 6a of #302: the 3D views of "Lực từ và cảm ứng từ", "Cảm ứng điện từ và máy phát điện
@@ -65,7 +65,8 @@ test('Lực từ in 3D: F⃗ ⊥ the wire and B⃗, the model’s value, 2D for 
   await expect
     .poll(async () => (await hook(page, 'magneticForce'))?.frames ?? 0)
     .toBeGreaterThan(0);
-  // Question 1 p. 63: 0,13 N into the page (−z).
+  // Question 1 p. 63: turned to 60°, 0,13 N into the page (−z).
+  await openingRunOver(page);
   const s = (await hook(page, 'magneticForce'))?.state as {
     F: number;
     dir: string;
@@ -97,6 +98,8 @@ test('Cảm ứng điện từ in 3D: the coil’s normal gives the model’s fl
   test.setTimeout(120_000);
   const errors: string[] = [];
   await open(page, errors, 'Cảm ứng điện từ và máy phát điện xoay chiều');
+  // The coil has turned to its place after the change.
+  await openingRunOver(page);
   await page.getByRole('radio', { name: '3D' }).click();
   const view = page.locator('.bio3d[data-lesson="induction"]');
   await expect(view.locator('canvas')).toBeVisible({ timeout: 30_000 });
@@ -120,9 +123,10 @@ test('Cảm ứng điện từ in 3D: the coil’s normal gives the model’s fl
   await page.getByRole('radio', { name: 'Máy phát điện xoay chiều' }).click();
   await expect.poll(async () => (await state())?.before).toBeNull();
   // A quarter period (5 ms at 50 Hz): n⃗ ⊥ B⃗, the flux 0 and e = E₀.
-  const slider = page.getByRole('slider', { name: 'Thời điểm t' });
-  await slider.focus();
-  for (let k = 0; k < 25; k++) await page.keyboard.press('ArrowRight');
+  // It turns until paused; six steps of T/24 from the start.
+  const bar = page.locator('.timeline');
+  await bar.getByRole('button', { name: 'Đặt lại (R)' }).click();
+  for (let k = 0; k < 6; k++) await bar.getByRole('button', { name: 'Bước tiếp theo (.)' }).click();
   await expect.poll(async () => (await state())?.emf ?? 0).toBeCloseTo(20 * Math.PI, 9);
   const g = await state();
   expect(Math.abs(g?.coilNormal[0] ?? 1)).toBeLessThan(1e-6);

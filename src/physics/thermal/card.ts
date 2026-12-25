@@ -1,3 +1,4 @@
+import { formatNumber, type Locale } from '@/app/i18n';
 import type { LocalizedText } from '@/core/data/dataset';
 import type { ScienceCardData } from '@/science-card/types';
 import { sgkVl12 } from '../common/sources';
@@ -68,4 +69,10 @@ export function thermalCard(): ScienceCardData {
     sources: [sgkVl12(2), sgkVl12(3), sgkVl12(4), sgkVl12(5), sgkVl12(6), THERMAL_SOURCE],
     reviewStatus: 'pending',
   };
+}
+
+/** A heating time in the unit a learner would say it in. */
+export function durationText(locale: Locale, s: number): string {
+  const n = (v: number, d: number) => formatNumber(locale, v, { maximumFractionDigits: d });
+  return s >= 3600 ? `${n(s / 3600, 2)} h` : s >= 120 ? `${n(s / 60, 2)} min` : `${n(s, 1)} s`;
 }

@@ -117,3 +117,7 @@
   margin: var(--space-3) 0 0;
   font-size: var(--text-sm);
 }
+/* A percentage stays on one line; its long column headings wrap instead. */
+.chem-form.iso-panel .chem-table td.num {
+  white-space: nowrap;
+}

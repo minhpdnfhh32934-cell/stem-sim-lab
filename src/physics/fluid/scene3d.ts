@@ -10,6 +10,7 @@ import { glassMeshes, glassware, liquidSurface } from '@/biology/view3d/recipes'
 import { vectorScale } from '../render/draw';
 import { addMovingArrow, tagBeyond } from '../view3d/arrow';
 import { enterPlace, type Place } from '../view3d/place';
+import { addPlaceShadows } from '../view3d/placeShadows';
 import { Parts } from '../view3d/props';
 import { addTower, towerWidth } from '../view3d/tower';
 import { FL } from './engine';
@@ -31,8 +32,8 @@ export interface FluidLayout {
 }
 
 export function fluidLayout(q: FallInput): FluidLayout {
-  const radius = Math.max(q.r, 0.018 * q.H);
-  const glass = Math.max(2.5 * radius, 0.045 * q.H);
+  const radius = Math.max(q.r, 0.04 * q.H);
+  const glass = 1.6 * radius;
   const ball = 2 * glass;
   const isLiquid = q.fluid.rho >= LIQUID_RHO;
   const compared = direction(q) > 0;
@@ -150,25 +151,34 @@ export function buildFluidScene(
       [0, 0, Math.PI / 2],
     );
     // The two names part to the sides: near each other one of them would move off.
-    kit.label(o.texts.vacuum, [F.vacuum, top + 2 * R + 0.05 * H, 0], 'value').center.x = 0.25;
+    kit.label(o.texts.vacuum, [F.vacuum, top + 2 * R + 0.1 * H, 0], 'value').center.x = 0.25;
   }
   parts.done();
-  const over = (F.isLiquid ? top + F.glass : top) + 0.05 * H;
-  kit.label(o.texts.fluid, [F.ball, over, 0], 'value').center.x = F.compared ? 0.75 : 0.5;
+  // Clear of the ball at its start.
+  const over = (F.isLiquid ? top + F.glass : top) + 0.1 * H;
+  const fluidTag = kit.label(o.texts.fluid, [F.ball, over, 0], 'value');
+  // The name of a liquid stands over its column; "air" goes with the ball that falls through it.
+  if (F.isLiquid) fluidTag.center.x = F.compared ? 0.75 : 0.5;
+  else fluidTag.center.set(1.1, 0.5);
 
-  const sphere = () => {
-    const material = o.place
-      ? kit.solid(kit.color('--place-steel'), { roughness: 0.22, metalness: 0.88 })
-      : kit.solid(kit.color('--chart-2'), { roughness: 0.4 });
-    const m = kit.mesh(kit.sphere(), material);
+  // The colours of the two curves in the graphs.
+  const sphere = (token: string) => {
+    const m = kit.mesh(kit.sphere(), kit.solid(kit.color(token), { roughness: 0.4 }));
     m.scale.setScalar(R);
     m.castShadow = m.receiveShadow = true;
     return m;
   };
-  const ball = sphere();
+  const ball = sphere('--chart-2');
   ball.name = 'fluid-ball';
-  const other = F.compared ? sphere() : null;
+  const other = F.compared ? sphere('--chart-5') : null;
   if (other) other.name = 'fluid-vacuum-ball';
+  // In a tube the plate it stands on hides the floor: only a ball in the open air has a shadow.
+  const shadows =
+    o.place && !F.isLiquid
+      ? addPlaceShadows(kit, [
+          { object: ball, groundY: 0, bottomOffset: R, radiusX: R, radiusZ: R, fadeHeight: H },
+        ])
+      : null;
 
   // Weight, upthrust and drag, in the 2D picture's colours and scale.
   const W = q.m * q.g;
@@ -200,10 +210,12 @@ export function buildFluidScene(
     const st = o.read();
     now.y = st?.[FL.y] ?? start;
     ball.position.set(F.ball, now.y + R, 0);
+    if (!F.isLiquid) fluidTag.position.set(F.ball - 1.5 * R, now.y + R, 0);
     if (other) {
       now.yVacuum = Math.max(st?.[FL.yVac] ?? H, 0);
       other.position.set(F.vacuum, now.yVacuum + R, 0);
     }
+    shadows?.update();
     weight(-W);
     upthrust(FA);
     drag(st?.[FL.Fd] ?? 0);
@@ -213,7 +225,7 @@ export function buildFluidScene(
   const right = (F.compared ? F.vacuum + 2.6 * F.glass : F.ball + F.glass) + 0.02 * H;
   const points: Vec3[] = [];
   for (const x of [-1.15 * w - 0.12 * H, right])
-    for (const y of [0, top + 0.12 * H]) for (const z of [-w / 2, w / 2]) points.push([x, y, z]);
+    for (const y of [0, top + 0.2 * H]) for (const z of [-w / 2, w / 2]) points.push([x, y, z]);
   // At rest on the ground the weight is still read beside the drag: its arrow ends below.
   if (direction(q) > 0) points.push([F.ball, R - W * k - 0.06 * H, 0]);
   // At the top the upthrust of a rising sphere ends above the column.

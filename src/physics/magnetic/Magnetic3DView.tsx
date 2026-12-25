@@ -11,7 +11,7 @@ import type { SceneKit } from '@/biology/view3d/kit';
 import { sci } from '@/ui/sciNumber';
 import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import { L } from './card';
-import { magnetic3d } from './magnetic3d';
+import { magnetic3d, type Magnetic3D } from './magnetic3d';
 import { MAGNETIC_VIEW, buildMagneticScene } from './scene3d';
 import { useMagneticStore } from './store';
 
@@ -24,21 +24,22 @@ export function Magnetic3DView({ top, label }: { top: ReactNode; label: string }
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const { B, I, L: len, alpha, reversed } = useMagneticStore();
-  const model = magnetic3d({ B, I, L: len, alpha, reversed });
+  const modelAt = (a: number) => magnetic3d({ B, I, L: len, alpha: a, reversed });
   const texts = {
     B: 'B',
     I: 'I',
-    F: `F = ${sci(locale, model.F)} N`,
-    alpha: `α = ${formatNumber(locale, alpha, { maximumFractionDigits: 1 })}°`,
+    F: (m: Magnetic3D) => `F = ${sci(locale, m.F)} N`,
+    alpha: (a: number) => `α = ${formatNumber(locale, a, { maximumFractionDigits: 1 })}°`,
   };
   return (
     <Bio3DView
       lesson="magneticForce"
       className="phys3d"
       scene={{
-        build: (kit: SceneKit) => buildMagneticScene(kit, { model, alpha, texts }),
-        buildKey: [B, I, len, alpha, reversed, locale].join('|'),
+        build: (kit: SceneKit) => buildMagneticScene(kit, { alpha, modelAt, texts }),
+        buildKey: [B, I, len, reversed, locale].join('|'),
         label,
+        time: alpha,
         viewDir: MAGNETIC_VIEW,
       }}
       top={top}

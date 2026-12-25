@@ -40,6 +40,16 @@ export function bounds(q: SpringInput) {
   return { A, bs, len };
 }
 
+/**
+ * Metres of arrow per newton for a hanging block, one scale for both forces: the weight, drawn from
+ * the middle of the block, ends half a block below it, unless the largest pull of the spring would
+ * then leave the picture.
+ */
+export function hangingForceScale(q: SpringInput): number {
+  const { A, bs, len } = bounds(q);
+  return Math.min(bs / (q.m * q.g), vectorScale(q.k * (staticExtension(q) + A), len, 0.6));
+}
+
 function view(p: Params): WorldBounds {
   const q = springInput(p);
   const { A, bs, len } = bounds(q);
@@ -89,6 +99,7 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const q = springInput(p);
   const { bs, len, A } = bounds(q);
   const x = state[SP.x] ?? 0;
+  const v = (state[SP.v] ?? 0) * vectorScale(Math.max(omega0(q) * A, 1e-6), len, 0.2);
   if (q.vertical) {
     const ceil = len + bs / 2;
     line(ctx, cam, -bs * 2, ceil, bs * 2, ceil, c.ground, 3);
@@ -98,18 +109,41 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       x: 4,
       y: 6,
     });
-    const natural = ceil - q.l0 - bs / 2;
-    line(ctx, cam, -bs * 1.6, natural, bs * 1.6, natural, c.faint, 1, [2, 4]);
-    text(ctx, cam, -bs * 1.6, natural, `l₀`, c.muted, 'right', { x: -4, y: 6 });
+    // Where the middle of the block is while the spring keeps its natural length: mg/k above the
+    // equilibrium, which is marked at the same point of it. Open around the names of the forces.
+    const natural = staticExtension(q);
+    for (const side of [-1, 1])
+      line(ctx, cam, bs * 1.6 * side, natural, bs * 0.9 * side, natural, c.faint, 1, [2, 4]);
+    const unstretched = opts.locale === 'vi' ? 'lò xo không biến dạng' : 'spring unstretched';
+    text(ctx, cam, -bs * 1.6, natural, unstretched, c.muted, 'right', { x: -4, y: 6 });
+    // Nearer to each other than a row of text, the two lines have no room for its name.
+    if (natural * cam.scale > 12) {
+      line(ctx, cam, -bs, 0, -bs, natural, c.muted, 1.2);
+      text(ctx, cam, -bs, natural / 2, 'Δl₀', c.muted, 'right', { x: -4, y: 6 });
+    }
     if (A > 0) {
       line(ctx, cam, bs * 1.4, A, bs * 1.8, A, c.faint, 1);
       line(ctx, cam, bs * 1.4, -A, bs * 1.8, -A, c.faint, 1);
+      // Closer to the equilibrium than a row of text, the names would lie on "VTCB".
+      if (A * cam.scale > 12) {
+        text(ctx, cam, bs * 1.8, A, '+A', c.muted, 'left', { x: 4, y: 6 });
+        text(ctx, cam, bs * 1.8, -A, '−A', c.muted, 'left', { x: 4, y: 6 });
+      }
     }
     block(ctx, cam, 0, x, bs, bs, 0, opts.selected === 'mass' ? c.accent : c.body, c.text, 'm');
     if (opts.vectors) {
-      const k = vectorScale(Math.max(q.m * q.g, q.k * (staticExtension(q) + A)), len, 0.3);
-      arrow(ctx, cam, bs * 0.25, x, 0, -q.m * q.g * k, c.force, plain(S.weight));
-      arrow(ctx, cam, -bs * 0.25, x, 0, (state[SP.F] ?? 0) * k, c.velocity, plain(S.springForce));
+      const k = hangingForceScale(q);
+      const P = q.m * q.g * k;
+      const F = (state[SP.F] ?? 0) * k;
+      // Both from the middle of the block, so that they can be compared, and just beside the axis, or
+      // one would hide the other where the spring pushes down too. Names beside the tips, off the coil.
+      const off = bs * 0.15;
+      arrow(ctx, cam, off, x, 0, -P, c.force);
+      text(ctx, cam, off, x - P, plain(S.weight), c.force, 'left', { x: 8, y: 6 });
+      arrow(ctx, cam, -off, x, 0, F, c.force);
+      if (F !== 0)
+        text(ctx, cam, -off, x + F, plain(S.springForce), c.force, 'right', { x: -8, y: 6 });
+      arrow(ctx, cam, bs, x, 0, v, c.velocity, 'v');
     }
   } else {
     const wall = -len - bs / 2;
@@ -135,11 +169,10 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       'm',
     );
     if (opts.vectors) {
-      const w = omega0(q);
-      const kv = vectorScale(Math.max(w * A, 1e-6), len, 0.2);
-      arrow(ctx, cam, x, bs * 1.15, (state[SP.v] ?? 0) * kv, 0, c.velocity, 'v');
+      arrow(ctx, cam, x, bs * 1.15, v, 0, c.velocity, 'v');
       const kf = vectorScale(Math.max(q.k * A, 1e-6), len, 0.2);
-      arrow(ctx, cam, x, bs * 0.5, (state[SP.F] ?? 0) * kf, 0, c.force, plain(S.springForce));
+      // Below the coil and the name on the block.
+      arrow(ctx, cam, x, bs * 0.2, (state[SP.F] ?? 0) * kf, 0, c.force, plain(S.springForce));
     }
   }
   text(
@@ -431,13 +464,13 @@ function solve(hooke: boolean) {
                   'Tắt dần mạnh (quá tới hạn): vật trở về VTCB từ từ, không dao động.',
                   'Overdamped: creeps back without oscillating.',
                 ),
-        tex: `\\gamma = \\frac{b}{2m} = ${Q(g, 'Hz')}${reg === 'under' && T !== null ? `,\\quad \\omega_d = \\sqrt{\\omega_0^2 - \\gamma^2} = ${Q(Math.sqrt(w * w - g * g), 'rad/s')},\\quad T_d = \\frac{2\\pi}{\\omega_d} = ${Q(T, 's')}` : ''}`,
+        tex: `\\gamma = \\frac{b}{2m} = ${n(g)}\\,\\mathrm{s^{-1}}${reg === 'under' && T !== null ? `,\\quad \\omega_d = \\sqrt{\\omega_0^2 - \\gamma^2} = ${Q(Math.sqrt(w * w - g * g), 'rad/s')},\\quad T_d = \\frac{2\\pi}{\\omega_d} = ${Q(T, 's')}` : ''}`,
       });
       answers.push({
         id: 'gamma',
         label: L('Hệ số tắt dần γ', 'Damping rate γ'),
         value: g,
-        unit: 'Hz',
+        unit: '1/s',
       });
     }
     if (hooke && !q.vertical) {
@@ -607,6 +640,8 @@ const common = {
   bodies: [body],
   view,
   draw,
+  // One swing takes at least 1.5 s on screen: the arrows of a quick spring can be followed.
+  suggestedSpeed: (p: Params) => Math.min(1, (2 * Math.PI) / omega0(springInput(p)) / 1.5),
 };
 
 export const hookeSpring: PhysicsScene = {

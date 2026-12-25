@@ -1,7 +1,8 @@
 /* HH10 Bài 7: period 3 oxides and hydroxides. */
+/* The period stays one row: the trend along it is the lesson. */
 .p3-row {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--space-2);
   margin: var(--space-3) 0;
   padding: 0;
@@ -14,7 +15,7 @@
   gap: 6px;
   width: 100%;
   min-height: var(--target);
-  padding: var(--space-2);
+  padding: var(--space-2) 4px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--bg-panel);
@@ -38,9 +39,13 @@
   font-size: var(--text-content);
   font-weight: 600;
 }
+/* Room for two lines in every chip ("oxide lưỡng tính"), so the rows of the cards line up. */
 .p3-chip {
-  padding: 2px 8px;
-  border-radius: var(--radius-full);
+  display: grid;
+  place-items: center;
+  min-height: calc(3em + 6px);
+  padding: 2px 6px;
+  border-radius: var(--radius-md);
   font-size: var(--text-xs);
   text-align: center;
   border: 1px solid currentColor;

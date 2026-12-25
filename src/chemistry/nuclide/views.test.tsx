@@ -112,7 +112,7 @@ describe('Nguyên tố hóa học và đồng vị (HH10 Bài 2)', () => {
     const { rerender } = render(<IsotopePanel />);
     const cu = screen.getByRole('row', { name: /^⁶³Cu / });
     expect(cu).toHaveTextContent(/72,7 %/);
-    expect(cu).toHaveTextContent(/69,152 %/);
+    expect(cu).toHaveTextContent(/69,15 %/);
     act(() => {
       useIsotopeStore.setState({ z: 2, average: 4.002602 });
     });

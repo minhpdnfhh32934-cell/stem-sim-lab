@@ -21,7 +21,7 @@ describe('Biến thiên enthalpy của phản ứng (HH10 Bài 17)', () => {
     expect(container).toHaveTextContent('ΣΔfH°298(sp) = 1 · (−393,5) + 2 · (−285,8) = −965,1 kJ');
     // An element's defined 0 is written "0", the book's values with their own decimal.
     expect(container).toHaveTextContent('ΣΔfH°298(cđ) = 1 · (−74,9) + 2 · (0) = −74,9 kJ');
-    expect(screen.getByText('ΔrH < 0: phản ứng tỏa nhiệt.')).toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent('ΔrH < 0: phản ứng tỏa nhiệt.');
     expect(
       screen.getByRole('img', {
         name: 'Sơ đồ: sản phẩm thấp hơn chất đầu, ΔrH°298 = −890,2 kJ',
@@ -36,7 +36,7 @@ describe('Biến thiên enthalpy của phản ứng (HH10 Bài 17)', () => {
     });
     const { container } = render(<EnthalpyStage />);
     expect(container).toHaveTextContent('ΔrH°298 = 178,3 kJ');
-    expect(screen.getByText('ΔrH > 0: phản ứng thu nhiệt.')).toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent('ΔrH > 0: phản ứng thu nhiệt.');
   });
 
   it('bottom: values and sources; Advanced adds the NIST cross-check', () => {
@@ -60,8 +60,8 @@ describe('Biến thiên enthalpy của phản ứng (HH10 Bài 17)', () => {
     expect(container).toHaveTextContent('ΣΔfH°298(sp) = 1 · (−45,9) + 1 · (−92,3) = −138,2 kJ');
     expect(container).toHaveTextContent('ΣΔfH°298(cđ) = 1 · (−314,55) = −314,55 kJ');
     expect(container).toHaveTextContent('ΔrH°298 = −138,2 − (−314,55) = 176,35 ≈ 176,4 kJ');
-    expect(screen.getByText('ΔrH > 0: phản ứng thu nhiệt.')).toHaveClass('chem-note');
-    expect(screen.getByText('ΔrH > 0: phản ứng thu nhiệt.')).not.toHaveClass('chem-note--warn');
+    expect(screen.getByRole('note')).toHaveTextContent('ΔrH > 0: phản ứng thu nhiệt.');
+    expect(screen.getByRole('note')).not.toHaveClass('chem-note--warn');
   });
 
   it('English: the sums say products and reactants', () => {

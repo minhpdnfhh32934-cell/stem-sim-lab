@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openLab, openTopic } from './nav';
+import { openLab, openTopic, openingRunOver } from './nav';
 
 /**
  * #205 C3, carried over from the bench spec written after PR #198: with "reduce motion" on in the
@@ -56,6 +56,18 @@ test.describe('reduced motion', () => {
     });
   }
 
+  test('Hiện tượng phóng xạ (the shared time bar, #495) opens still at its moment', async ({
+    page,
+  }) => {
+    await openTopic(page, 'Vật lý', 'Hiện tượng phóng xạ');
+    const bar = page.locator('.timeline');
+    await expect(bar.locator('output')).toHaveText('t = 110 giây', { timeout: 20_000 });
+    await page.waitForTimeout(1000);
+    await expect(bar.locator('output')).toHaveText('t = 110 giây');
+    await bar.getByRole('button', { name: 'Chạy (Space)' }).click();
+    await expect(bar.locator('output')).not.toHaveText('t = 110 giây');
+  });
+
   test('the gas picture follows the model once "Chạy" is pressed', async ({ page }) => {
     await openTopic(page, 'Hóa học', 'Phân bố Maxwell–Boltzmann');
     const main = page.getByRole('main');
@@ -67,6 +79,29 @@ test.describe('reduced motion', () => {
     await expect.poll(picture, { timeout: 10_000 }).not.toBe(before);
   });
 });
+
+for (const [subject, topic, end] of [
+  ['Vật lý', 'Hiện tượng phóng xạ', 't = 110 giây'],
+  ['Vật lý', 'Cảm ứng điện từ và máy phát điện xoay chiều', 'α = 90,0°'],
+  ['Sinh học', 'Sinh trưởng của quần thể vi khuẩn', 't = 180 phút'],
+  ['Vật lý', 'Nội năng, nhiệt độ và nhiệt lượng', 'τ = 116,1 s'],
+  ['Vật lý', 'Các định luật của khí lí tưởng', 'Trạng thái 2'],
+  ['Vật lý', 'Lực từ và cảm ứng từ', 'α = 60°'],
+  ['Vật lý', 'Họa âm và chuỗi Fourier', 'đến bậc N = 5'],
+] as const) {
+  test(`${topic} plays once on opening and ends where it stood (#495)`, async ({ page }) => {
+    await openTopic(page, subject, topic);
+    const bar = page.locator('.timeline');
+    await expect(bar.getByRole('button', { name: 'Tạm dừng (Space)' })).toBeVisible({
+      timeout: 20_000,
+    });
+    await openingRunOver(page);
+    await expect(bar.locator('output')).toHaveText(end);
+    // Again from the learner's keyboard.
+    await page.locator('body').press('Space');
+    await expect(bar.locator('output')).not.toHaveText(end);
+  });
+}
 
 test('without reduced motion the particle lessons still run on open', async ({ page }) => {
   await openTopic(page, 'Hóa học', 'Phân bố Maxwell–Boltzmann');

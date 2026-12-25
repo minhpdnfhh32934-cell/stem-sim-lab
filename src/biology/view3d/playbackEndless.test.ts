@@ -37,6 +37,23 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('usePlayback before the first picture', () => {
+  it('waits at the start while the view is loading, then plays from there', () => {
+    const view = document.createElement('div');
+    view.className = 'bio3d__gl';
+    view.dataset.waiting = 'Đang tải mô phỏng…';
+    document.body.append(view);
+    const { result } = renderHook(() => usePlayback(10, { start: 0, autoplay: true, seconds: 1 }));
+    frames(10);
+    expect(result.current.playing).toBe(true);
+    expect(result.current.t).toBe(0);
+    delete view.dataset.waiting;
+    frames(4);
+    expect(result.current.t).toBeCloseTo(2, 6);
+    view.remove();
+  });
+});
+
 describe('usePlayback endless (#205 C5)', () => {
   it('stops at the end of the span without it, as before', () => {
     const { result } = renderHook(() => usePlayback(10, { start: 0, autoplay: true, seconds: 1 }));

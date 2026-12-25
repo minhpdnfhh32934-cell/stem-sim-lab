@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, Tags } from 'lucide-react';
 import { lazy, Suspense, useMemo } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { cx } from '@/ui/cx';
 import { IconButton } from '@/ui/IconButton';
@@ -76,7 +77,7 @@ export function VirusStage() {
   usePublishCard(VIRUS_CARD);
   if (show3d)
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Virus3DView tools={<NamesButton />} names={names} label={label} />
       </Suspense>
     );
@@ -221,8 +222,8 @@ export function VirusBottom() {
       <p className="small muted">
         {Lz(
           L(
-            'Virus nhân lên trong tế bào chủ qua năm giai đoạn; mỗi loại virus có cơ chế riêng. Nguồn: SGK Sinh học 10 KNTT, tr. 143–144 · chờ giáo viên duyệt.',
-            'A virus multiplies inside its host cell in five stages; each kind of virus has its own way. Source: SGK Sinh học 10 KNTT, pp. 143–144 · awaiting teacher review.',
+            'Hình bên trên là cấu tạo của virus, không đổi theo giai đoạn. Virus nhân lên trong tế bào chủ qua năm giai đoạn; mỗi loại virus có cơ chế riêng. Nguồn: SGK Sinh học 10 KNTT, tr. 143–144 · chờ giáo viên duyệt.',
+            'The picture above shows the parts of a virus and does not change with the stage. A virus multiplies inside its host cell in five stages; each kind of virus has its own way. Source: SGK Sinh học 10 KNTT, pp. 143–144 · awaiting teacher review.',
           ),
         )}
       </p>

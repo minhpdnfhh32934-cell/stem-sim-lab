@@ -4,12 +4,13 @@ import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { openTopic } from '@/app/topics';
+import { Range } from '@/biology/ui';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { SumPlayer } from './audio';
 import { fourierCard, L, TITLE } from './card';
 import { coefficient, harmonics, ideal, overshoot, partialSum, WAVES, type Wave } from './model';
-import { F1_RANGE, N_MAX, setFourier, useFourierStore } from './store';
+import { F1_RANGE, orderStep, setFourier, topOrder, useFourierStore } from './store';
 import './fourier.css';
 
 const WAVE_NAME: Record<Wave, ReturnType<typeof L>> = {
@@ -84,7 +85,7 @@ export function FourierStage() {
       for (const u of [0, 0.5, 1, 1.5, 2])
         ctx.fillText(u === 0 ? '0' : `${formatNumber(locale, u)}T`, X(u), pad.t + h + 18);
       ctx.textAlign = 'right';
-      for (const y of [-1, 1]) ctx.fillText(String(y), pad.l - 6, Y(y) + 4);
+      for (const y of [-1, 1]) ctx.fillText(formatNumber(locale, y), pad.l - 6, Y(y) + 4);
       const curve = (f: (u: number) => number, colour: string, lw: number, dash: number[] = []) => {
         const n = Math.max(400, Math.round(w * 2));
         ctx.strokeStyle = colour;
@@ -116,7 +117,7 @@ export function FourierStage() {
         ref={ref}
         className="chem-canvas"
         role="img"
-        aria-label={`${Lz(WAVE_NAME[wave])}: ${Lz(L(`tổng ${String(N)} họa âm`, `sum of ${String(N)} harmonics`))}`}
+        aria-label={`${Lz(WAVE_NAME[wave])}: ${Lz(L(`tổng các họa âm đến bậc ${String(N)}`, `sum of the harmonics up to order ${String(N)}`))}`}
       />
       <div className="chem-overlay">
         <span className="chem-chip">
@@ -134,8 +135,8 @@ export function FourierStage() {
         <span className="chem-chip">
           {Lz(
             L(
-              `Đỉnh của tổng vượt sóng ${pct} % gần chỗ nhảy`,
-              `The sum overshoots the wave by ${pct} % near the jump`,
+              `Gần chỗ nhảy, tổng vượt sóng tới ${pct} % biên độ`,
+              `Near the jump the sum exceeds the wave by up to ${pct} % of its amplitude`,
             ),
           )}
         </span>
@@ -147,7 +148,10 @@ export function FourierStage() {
       </div>
       <p className="fourier__legend small muted">
         <span className="fourier__swatch fourier__swatch--sum" aria-hidden="true" />
-        {Lz(L(`Tổng S_${String(N)}`, `Sum S_${String(N)}`))}
+        <span>
+          {Lz(L('Tổng S', 'Sum S'))}
+          <sub>{N}</sub>
+        </span>
         <span className="fourier__swatch fourier__swatch--ideal" aria-hidden="true" />
         {Lz(WAVE_NAME[wave])}
       </p>
@@ -157,7 +161,6 @@ export function FourierStage() {
 
 export function FourierPanel() {
   const Lz = useLocalized();
-  const locale = useSettingsStore((s) => s.locale);
   const { wave, N, f1, showHarmonics } = useFourierStore();
   return (
     <div className="chem-form fourier-panel">
@@ -177,37 +180,27 @@ export function FourierPanel() {
           </button>
         ))}
       </div>
-      <label>
-        <span>
-          {Lz(L('Số họa âm N', 'Harmonics N'))}: <strong className="mono">{N}</strong>
-        </span>
-        <input
-          type="range"
-          min={1}
-          max={N_MAX}
-          step={1}
-          value={N}
-          onChange={(e) => {
-            setFourier({ N: Number(e.target.value) });
-          }}
-        />
-      </label>
-      <label>
-        <span>
-          {Lz(L('Tần số cơ bản f₁', 'Fundamental f₁'))}:{' '}
-          <strong className="mono">{formatNumber(locale, f1)} Hz</strong>
-        </span>
-        <input
-          type="range"
-          min={F1_RANGE.min}
-          max={F1_RANGE.max}
-          step={1}
-          value={f1}
-          onChange={(e) => {
-            setFourier({ f1: Number(e.target.value) });
-          }}
-        />
-      </label>
+      <Range
+        label={L('Bậc cao nhất N', 'Highest order N')}
+        value={N}
+        min={1}
+        max={topOrder(wave)}
+        step={orderStep(wave)}
+        onChange={(v) => {
+          setFourier({ N: v });
+        }}
+      />
+      <Range
+        label={L('Tần số cơ bản f₁', 'Fundamental f₁')}
+        value={f1}
+        min={F1_RANGE.min}
+        max={F1_RANGE.max}
+        step={1}
+        unit="Hz"
+        onChange={(v) => {
+          setFourier({ f1: v });
+        }}
+      />
       <label className="fourier-panel__check">
         <input
           type="checkbox"
@@ -220,7 +213,7 @@ export function FourierPanel() {
       </label>
       <button
         type="button"
-        className="btn btn--ghost"
+        className="btn btn--ghost fourier-panel__link"
         onClick={() => {
           void openTopic('standingWave');
         }}
@@ -241,7 +234,7 @@ export function FourierBottom() {
   const locale = useSettingsStore((s) => s.locale);
   const { wave, N, f1 } = useFourierStore();
   const rows = harmonics(wave, N);
-  const first = Math.abs(rows[0]?.b ?? 1);
+  const first = rows[0]?.b ?? 1;
   return (
     <table className="fourier-table">
       <caption className="sr-only">{Lz(L('Các họa âm của tổng', 'Harmonics of the sum'))}</caption>
@@ -260,7 +253,7 @@ export function FourierBottom() {
             <td className="mono">{formatNumber(locale, r.n * f1)} Hz</td>
             <td className="mono">{formatNumber(locale, r.b, { maximumSignificantDigits: 4 })}</td>
             <td className="mono">
-              {formatNumber(locale, Math.abs(r.b) / first, { maximumSignificantDigits: 3 })}
+              {formatNumber(locale, r.b / first, { maximumSignificantDigits: 3 })}
             </td>
           </tr>
         ))}

@@ -22,7 +22,7 @@ export const groupIIA: ModuleView = {
   Stage: IiaStage,
   Panel: IiaPanel,
   Bottom: IiaBottom,
-  bottomTitle: L('Bảng 25.1–25.3 của SGK', 'The textbook’s Tables 25.1–25.3'),
+  bottomTitle: L('Bảng số liệu của SGK', 'Data from the textbook'),
   state: bindStore(useIiaStore, ['tab', 'prop', 'metal', 'anion', 'salt'], setIia),
 };
 
@@ -32,6 +32,6 @@ export const transitionMetals: ModuleView = {
   Stage: TmStage,
   Panel: TmPanel,
   Bottom: TmBottom,
-  bottomTitle: L('Bảng 27.1, 27.2 của SGK', 'The textbook’s Tables 27.1, 27.2'),
+  bottomTitle: L('Bảng số liệu của SGK', 'Data from the textbook'),
   state: bindStore(useTmStore, ['tab', 'prop', 'metal', 'charge', 'v'], setTm),
 };

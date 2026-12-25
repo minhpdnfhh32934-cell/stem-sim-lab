@@ -26,6 +26,9 @@ export interface LinkageScene extends Bio3DScene {
 const R = 0.28;
 const TOP: [number, number] = [CROSS_Y, 3.6];
 const BOTTOM: [number, number] = [-2.6, CROSS_Y];
+/** The ring round the crossover, and its name: between the chromatids and the first column. */
+const RING_R = 0.75;
+const NAME_X = -2.6;
 
 export function buildLinkageScene(
   kit: SceneKit,
@@ -74,21 +77,28 @@ export function buildLinkageScene(
     c.scale.setScalar(R * 1.1);
     c.position.set((x0 + x1) / 2, 3.1, 0);
   }
+  const box = kit.shared('box', () => new THREE.BoxGeometry(1, 1, 1));
   const crossover = o.f > 0;
   if (crossover) {
     const x = ((cr[1]?.x ?? 0) + (cr[2]?.x ?? 0)) / 2;
+    // In front of the chromatids, seen whole; its name stands beside them, on a leader line.
+    const front = R + 0.2;
+    const mark = kit.solid(kit.color('--text'), { roughness: 0.5 });
     const ring = kit.mesh(
       kit.shared('linkage-chiasma', () => new THREE.TorusGeometry(1, 0.06, 8, 32)),
-      kit.solid(kit.color('--text'), { roughness: 0.5 }),
+      mark,
     );
     ring.name = 'linkage-crossover';
-    ring.scale.setScalar(0.75);
-    ring.position.set(x, CROSS_Y, 0);
-    kit.label(o.texts.crossover, [x, CROSS_Y - 1.2, 0.6], 'plain');
+    ring.scale.setScalar(RING_R);
+    ring.position.set(x, CROSS_Y, front);
+    const leader = kit.mesh(box, mark);
+    leader.name = 'linkage-crossover-leader';
+    leader.scale.set(NAME_X - x - RING_R, 0.05, 0.05);
+    leader.position.set((NAME_X + x + RING_R) / 2, CROSS_Y, front);
+    kit.label(o.texts.crossover, [NAME_X, CROSS_Y, front], 'plain');
   }
 
   // The gamete columns.
-  const box = kit.shared('box', () => new THREE.BoxGeometry(1, 1, 1));
   const floor = kit.mesh(box, kit.solid(kit.color('--border'), { roughness: 0.9 }));
   floor.scale.set(9.6, 0.08, 2.2);
   floor.position.set(3.3, -2.64, 0);

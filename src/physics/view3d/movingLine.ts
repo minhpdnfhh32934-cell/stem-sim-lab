@@ -8,6 +8,7 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import type { SceneKit } from '@/biology/view3d/kit';
+import { LAYER } from '@/ui/three/layers';
 
 /** Width of a moving line (CSS px). */
 export const MOVING_LINE_PX = 2;
@@ -37,6 +38,7 @@ export function addMovingLine(
   const line = new LineSegments2(geo, mat);
   // The points move every frame and the bounds are not recomputed: never cull the line.
   line.frustumCulled = false;
+  line.userData.layer = LAYER.FX; // as the fixed lines (arrow.ts)
   if (o.name) line.name = o.name;
   kit.scene.add(line);
   const data = (geo.getAttribute('instanceStart') as THREE.InterleavedBufferAttribute).data;

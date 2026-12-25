@@ -19,6 +19,8 @@ export interface CircularScene extends Bio3DScene {
 }
 
 const SEGMENTS = 96;
+/** Radius of the disc of the turning plane, in radii of the circle: the tip of v lies on its edge. */
+const DISC = 1.15;
 
 export function buildCircularScene(
   kit: SceneKit,
@@ -32,7 +34,7 @@ export function buildCircularScene(
     kit.cylinder(48),
     kit.glass(kit.color('--text-muted'), { opacity: 0.08, side: THREE.DoubleSide }),
   );
-  disc.scale.set(1.15 * r, 0.002 * r, 1.15 * r);
+  disc.scale.set(DISC * r, 0.002 * r, DISC * r);
   disc.position.y = -0.002 * r;
   const ring: Vec3[] = [];
   for (let i = 0; i <= SEGMENTS; i++) {
@@ -87,21 +89,22 @@ export function buildCircularScene(
     string.set(1, x, y, z);
     string.commit();
     vArrow.set(x, y, z, vx * kv, 0, vz * kv);
-    // Labels just beyond the arrow tips, v a little above the plane and a_ht a little below, so
-    // that neither covers the body when it is on the far side.
+    // v's name just beyond its tip, a little above the plane; a_ht's beside its tip, on the side
+    // away from v: on the radius it would cover the arrow's head.
     vTag.position.set(x + vx * kv * 1.3, 0.05 * r, z + vz * kv * 1.3);
     aArrow.set(x, y, z, ax * ka, 0, az * ka);
-    aTag.position.set(x + ax * ka * 1.2, -0.1 * r, z + az * ka * 1.2);
+    aTag.position.set(x + ax * ka - vx * kv * 0.7, 0, z + az * ka - vz * kv * 0.7);
   };
   place();
 
-  const R = 1.2 * r;
-  const points: Vec3[] = [];
-  for (const x of [-R, R])
-    for (const y of [-0.3 * r, 0.3 * r]) for (const z of [-R, R]) points.push([x, y, z]);
+  // The edge of the disc itself: the corners of a box around it left half of the stage empty.
+  const points = Array.from({ length: 24 }, (_, i): Vec3 => {
+    const a = (2 * Math.PI * i) / 24;
+    return toWorld(DISC * r * Math.cos(a), DISC * r * Math.sin(a));
+  });
   return {
     kit,
-    bounds: { center: [0, 0, 0], radius: Math.hypot(R, 0.3 * r), points },
+    bounds: { center: [0, 0, 0], radius: DISC * r, points },
     setTime: place,
     tick: place,
     state: () => ({ at: [...now.at], v: [...now.v], a: [...now.a] }),

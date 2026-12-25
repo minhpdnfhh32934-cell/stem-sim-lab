@@ -5,7 +5,9 @@ import { uniformAcceleration } from '@/physics/linear/scenes';
 import { simplePendulum } from '@/physics/pendulum/scenes';
 import { loadScene, sceneIds } from '@/physics/registry';
 import { energyConservation } from '@/physics/track/scenes';
-import { alignRuns, columnsFor, graphData, visibleSeries } from './data';
+import { PU, PulleyEngine } from '@/physics/pulley/engine';
+import { pulley } from '@/physics/pulley/scenes';
+import { alignRuns, columnsFor, graphData, toCsv, visibleSeries, type GraphData } from './data';
 
 const vi = (t: { vi: string }) => t.vi;
 const headers = (scene: Parameters<typeof columnsFor>[0]) =>
@@ -67,20 +69,37 @@ describe('Số liệu headers (UI-21)', () => {
 });
 
 describe('a pinned run beside the current one (dashed, own times)', () => {
-  it('joins both runs on the union of their times, null where a run has no sample', () => {
-    const a = [
+  it('joins both runs on the union of their times, undefined where a run has no sample', () => {
+    const a: GraphData = [
       [0, 1, 2],
-      [10, 11, 12],
+      [10, null, 12],
     ];
-    const b = [
+    const b: GraphData = [
       [0, 0.5, 2, 3],
       [20, 21, 22, 23],
     ];
     expect(alignRuns(a, b)).toEqual([
       [0, 0.5, 1, 2, 3],
-      [10, null, 11, 12, null],
-      [20, 21, null, 22, 23],
+      // uPlot joins the line over `undefined`; the run's own gap (from 0 to 2) stays a gap.
+      [10, null, null, 12, undefined],
+      [20, 21, undefined, 22, 23],
     ]);
+  });
+
+  it('a gap of the run stays one gap beside a run with more samples', () => {
+    const own: GraphData = [
+      [0, 1, 2, 3],
+      [10, null, null, 13],
+    ];
+    const dense: GraphData = [
+      [0.2, 0.4, 0.6, 1.2, 1.4, 1.6, 2.2, 2.4, 2.6, 3.2],
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    ];
+    // uPlot clears a `null` only up to its neighbours: an `undefined` between would show its line.
+    const [x, y] = alignRuns(own, dense);
+    const inside = x.flatMap((t, i) => (t > 0 && t < 3 ? [y?.[i]] : []));
+    expect(inside).toEqual(inside.map(() => null));
+    expect([y?.[0], y?.[x.indexOf(3)], y?.at(-1)]).toEqual([10, 13, undefined]);
   });
 
   it('reads the pinned run from its own samples and its own parameters', () => {
@@ -99,5 +118,28 @@ describe('a pinned run beside the current one (dashed, own times)', () => {
         ser.value(states[1] ?? Float64Array.of(), uniformAcceleration.defaults),
       );
     });
+  });
+});
+
+describe('undefined pulley tension', () => {
+  it('leaves a graph gap and an empty CSV cell while the learner holds a block', () => {
+    const engine = new PulleyEngine();
+    engine.reset(pulley.defaults);
+    engine.input({ kind: 'dragStart', body: 0, x: 0, y: 0 });
+    const state = new Float64Array(engine.stateSize);
+    engine.readState(state);
+    const graph = pulley.graphs.find((item) => item.id === 'tension');
+    if (!graph) throw new Error('pulley tension graph is missing');
+    const data = graphData(graph, pulley.defaults, 4000, {
+      times: [0],
+      states: [state],
+      length: 1,
+    });
+    const tension = columnsFor(pulley, vi, pulley.defaults).find((column) => column.id === 'T');
+    if (!tension) throw new Error('pulley tension column is missing');
+
+    expect(data[1]?.[0]).toBeNull();
+    expect(toCsv(['T (N)'], [[tension.value(state, pulley.defaults)]])).toBe('\uFEFFT (N)\r\n\r\n');
+    expect(state[PU.T]).toBe(0);
   });
 });

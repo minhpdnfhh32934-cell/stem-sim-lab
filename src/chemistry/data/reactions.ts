@@ -127,6 +127,24 @@ export function bondChanges(from: MechanismFrame, to: MechanismFrame): Map<strin
   return out;
 }
 
+/**
+ * The changes listed under step i. A transition state only holds partial bonds, so the step into it
+ * shows the whole change across it as still going on (SN2: both bonds at once), and the step out of
+ * it shows the same change completed.
+ */
+export function stepChanges(
+  frames: readonly MechanismFrame[],
+  i: number,
+): { changes: Map<string, BondChange>; ongoing: boolean } | null {
+  let from = frames[i];
+  let to = frames[i + 1];
+  if (!from || !to) return null;
+  const ongoing = to.kind === 'ts';
+  if (ongoing) to = frames[i + 2] ?? to;
+  if (from.kind === 'ts') from = frames[i - 1] ?? from;
+  return { changes: bondChanges(from, to), ongoing };
+}
+
 /** Net charge of a key frame (must be the same in every frame). */
 export function frameCharge(f: MechanismFrame): number {
   return f.atoms.reduce((s, a) => s + a.charge, 0);

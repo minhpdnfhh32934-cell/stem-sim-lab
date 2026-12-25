@@ -70,8 +70,8 @@ export function figureScale(per: number, fmt: Fmt): LocalizedText {
 /** The scale of one bead in the gene pool. */
 export function beadScale(perBead: number, fmt: Fmt): LocalizedText {
   return perBead <= 1
-    ? L('1 hạt = 1 bản sao gen', '1 bead = 1 gene copy')
-    : L(`1 hạt = ${fmt(perBead, 6)} bản sao gen`, `1 bead = ${fmt(perBead, 6)} gene copies`);
+    ? L('1 hạt = 1 bản sao gene', '1 bead = 1 gene copy')
+    : L(`1 hạt = ${fmt(perBead, 6)} bản sao gene`, `1 bead = ${fmt(perBead, 6)} gene copies`);
 }
 
 /**
@@ -95,8 +95,8 @@ export const CALLOUTS: Record<HwCallout, LocalizedText> = {
   AA: L('Cá thể AA', 'Individual AA'),
   Aa: L('Cá thể Aa', 'Individual Aa'),
   aa: L('Cá thể aa', 'Individual aa'),
-  antennae: L('Hai râu = hai alen', 'Two antennae = two alleles'),
-  beads: L('Hạt = bản sao gen', 'Bead = gene copy'),
+  antennae: L('Hai râu = hai allele', 'Two antennae = two alleles'),
+  beads: L('Hạt = bản sao gene', 'Bead = gene copy'),
   dial: L('Vòng p : q', 'p : q ring'),
 };
 
@@ -112,6 +112,8 @@ export function selectionCard(
   g: number,
   sel: HwSelection,
   fmt: Fmt,
+  /** Basic keeps the verdict of the χ² test only: its "P" stands beside the allele frequency p. */
+  advanced = false,
 ): Card | null {
   const gen = model.generations[g];
   if (!gen) return null;
@@ -119,10 +121,10 @@ export function selectionCard(
   if (sel.kind === 'pool') {
     if (gen.n === 0)
       return {
-        title: L(`Vốn gen — thế hệ ${String(g)}`, `Gene pool — generation ${String(g)}`),
+        title: L(`Vốn gene — thế hệ ${String(g)}`, `Gene pool — generation ${String(g)}`),
         lines: [
           L(
-            'Chưa có cá thể nào nên chưa có bản sao gen nào: p và q chưa xác định, lọ trống.',
+            'Chưa có cá thể nào nên chưa có bản sao gene nào: p và q chưa xác định, lọ trống.',
             'No individuals yet, so no gene copies: p and q are not defined and the jar is empty.',
           ),
           generationOrigin(model, g, fmt),
@@ -142,7 +144,7 @@ export function selectionCard(
               'NOT in Hardy–Weinberg equilibrium (α = 0.05).',
             );
     return {
-      title: L(`Vốn gen — thế hệ ${String(g)}`, `Gene pool — generation ${String(g)}`),
+      title: L(`Vốn gene — thế hệ ${String(g)}`, `Gene pool — generation ${String(g)}`),
       lines: [
         L(
           `A = 2·AA + Aa = 2·${fmt(c.AA, 6)} + ${fmt(c.Aa, 6)} = ${fmt(gen.copies.A, 6)} bản sao → p = ${fmt(gen.p, 4)}.`,
@@ -153,12 +155,16 @@ export function selectionCard(
           `a = Aa + 2·aa = ${fmt(c.Aa, 6)} + 2·${fmt(c.aa, 6)} = ${fmt(gen.copies.a, 6)} copies → q = ${fmt(gen.q, 4)}.`,
         ),
         L(
-          `Tổng 2N = ${fmt(2 * gen.n, 6)} bản sao gen. Vòng trên bệ chia đúng theo p : q.`,
+          `Tổng 2N = ${fmt(2 * gen.n, 6)} bản sao gene. Vòng trên bệ chia đúng theo p : q.`,
           `In all 2N = ${fmt(2 * gen.n, 6)} gene copies. The ring on the plinth is split exactly p : q.`,
         ),
         L(
-          `So với p², 2pq, q²: χ² = ${fmt(gen.chi2, 3)} (bậc tự do = 1), giá trị p = ${fmt(gen.pValue, 3)} → ${verdict.vi}`,
-          `Against p², 2pq, q²: χ² = ${fmt(gen.chi2, 3)} (df = 1), p-value = ${fmt(gen.pValue, 3)} → ${verdict.en}`,
+          !advanced
+            ? `So với p², 2pq, q²: ${verdict.vi}`
+            : `So với p², 2pq, q²: χ² = ${fmt(gen.chi2, 3)} (bậc tự do = 1), xác suất của kiểm định P = ${fmt(gen.pValue, 3)} → ${verdict.vi}`,
+          !advanced
+            ? `Against p², 2pq, q²: ${verdict.en}`
+            : `Against p², 2pq, q²: χ² = ${fmt(gen.chi2, 3)} (df = 1), probability of the test P = ${fmt(gen.pValue, 3)} → ${verdict.en}`,
         ),
         L(
           `${beadScale(model.perBead, fmt).vi} (làm tròn); vị trí hạt trong lọ là minh họa.`,
@@ -173,10 +179,10 @@ export function selectionCard(
   const [x, y] = ALLELES_OF[gt];
   const count = gen.counts[gt];
   return {
-    title: L(`Cá thể kiểu gen ${gt}`, `An individual of genotype ${gt}`),
+    title: L(`Cá thể kiểu gene ${gt}`, `An individual of genotype ${gt}`),
     lines: [
       L(
-        `Mang hai bản sao gen ${x} và ${y}: trên hai râu là ${BEADS[gt].vi}.`,
+        `Mang hai bản sao gene ${x} và ${y}: trên hai râu là ${BEADS[gt].vi}.`,
         `Carries two gene copies, ${x} and ${y}: on its antennae, ${BEADS[gt].en}.`,
       ),
       L(
@@ -195,7 +201,7 @@ export function selectionCard(
           ),
       generationOrigin(model, g, fmt),
       L(
-        'Con vật, chỗ đứng và cách nó nhảy là minh họa; kiểu gen và số lượng theo mô hình.',
+        'Con vật, chỗ đứng và cách nó nhảy là minh họa; kiểu gene và số lượng theo mô hình.',
         'The animal, where it stands and how it hops are illustration; genotype and counts follow the model.',
       ),
     ],

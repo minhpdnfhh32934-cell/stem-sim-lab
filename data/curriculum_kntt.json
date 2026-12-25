@@ -2122,9 +2122,10 @@
    "book": "VL10",
    "chapter": "Chương III. Động lực học",
    "lessons": [
-    13
+    13,
+    22
    ],
-   "reason": "Tên Bài 13: tổng hợp và phân tích lực, cân bằng lực (cảnh có 2–3 lực đồng quy, hợp lực, hai thành phần theo trục, vòng đứng yên khi hợp lực bằng 0).",
+   "reason": "Tên Bài 13: tổng hợp và phân tích lực, cân bằng lực (cảnh có 2–3 lực đồng quy, hợp lực, hai thành phần theo trục, vòng đứng yên khi hợp lực bằng 0); Tên Bài 22: thực hành tổng hợp lực (mô phỏng con trong cùng bài: hai lực kế kéo vòng dây rồi một lực kế thay cho cả hai; chưa có phần hai lực song song).",
    "review_status": "pending"
   },
   {
@@ -2248,9 +2249,10 @@
    "chapter": "Chương V. Động lượng",
    "lessons": [
     28,
-    29
+    29,
+    30
    ],
-   "reason": "Tên Bài 28–29: động lượng và định luật bảo toàn động lượng.",
+   "reason": "Tên Bài 28–30: động lượng, định luật bảo toàn động lượng; Bài 30 (thực hành xác định động lượng trước và sau va chạm): mô phỏng “Hai xe trên đệm khí” trong hàng mô phỏng của bài.",
    "review_status": "pending"
   },
   {

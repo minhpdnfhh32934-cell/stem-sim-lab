@@ -29,6 +29,13 @@ export function binding(Z: number, A: number, m: number) {
   return { dm, E, perNucleon: E / A };
 }
 
+/**
+ * The same with Z electrons taken off `m`: the masses the book gives for ⁴He and ¹⁶O are the atoms'
+ * (DATA_REVIEW VL12-NUC-1). m_e is CODATA; what binds the electrons (some eV each) is left out.
+ */
+export const bindingWithoutElectrons = (Z: number, A: number, m: number) =>
+  binding(Z, A, m - (Z * C.me) / PARTICLES.amu_kg);
+
 /* ───────── Reactions ───────── */
 
 /** A particle in a reaction: A nucleons, charge Z (in e). */

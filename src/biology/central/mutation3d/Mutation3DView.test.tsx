@@ -109,12 +109,12 @@ describe('Mutation3DView', () => {
     expect(caption()).toContain('Minh họa — không phải tỉ lệ/hình dạng thật.');
     expect(screen.getByRole('img')).toHaveAttribute(
       'aria-label',
-      'ADN bình thường (26 cặp nuclêôtit) và ADN đột biến (26 cặp): Thay A bằng T ở vị trí 13. Protein bình thường 6 axit amin, protein đột biến 3 axit amin.',
+      'DNA bình thường (26 cặp nucleotide) và DNA đột biến (26 cặp): Thay A bằng T ở vị trí 13. Protein bình thường 6 amino acid, protein đột biến 3 amino acid.',
     );
     expect(useMutation3D.getState().active).toBe(true);
   });
 
-  it('Basic mode: names and letters on, no colour legend', () => {
+  it('Basic mode: names and letters on, with the colour legend of the bases', () => {
     useSettingsStore.setState({ uiMode: 'basic' });
     const { factory } = fakeRenderer();
     const { container } = render(<Mutation3DView createRenderer={factory} />);
@@ -122,7 +122,18 @@ describe('Mutation3DView', () => {
       'aria-pressed',
       'true',
     );
-    expect(container.querySelector('.dogma3d__legend')).toBeNull();
+    expect(container.querySelector('.dogma3d__legend')).toHaveTextContent('ATUGC');
+  });
+
+  it('the same base again reads as no mutation: nothing outlined, no "thay T bằng T"', () => {
+    useDogmaStore.setState({ bases: 'A' });
+    const { factory } = fakeRenderer();
+    render(<Mutation3DView createRenderer={factory} />);
+    expect(screen.getByText(EFFECT.unchanged.name.vi)).toBeInTheDocument();
+    expect(
+      screen.getByText('Nucleotide mới trùng nucleotide cũ (A) ở vị trí 13'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(EFFECT.silent.name.vi)).toBeNull();
   });
 
   it('a picked bead compares the normal and the mutated amino acid', () => {
@@ -132,9 +143,9 @@ describe('Mutation3DView', () => {
       useMutation3D.setState({ selected: { kind: 'bead', helix: 'normal', index: 3 } });
     });
     const card = screen.getByRole('complementary');
-    expect(card).toHaveTextContent('Axit amin thứ 4');
+    expect(card).toHaveTextContent('Amino acid thứ 4');
     expect(card).toHaveTextContent('Bình thường: Lys (Lysine), từ bộ ba AAA.');
-    expect(card).toHaveTextContent('Đột biến: không có — chuỗi chỉ có 3 axit amin.');
+    expect(card).toHaveTextContent('Đột biến: không có — chuỗi chỉ có 3 amino acid.');
     expect(card).toHaveTextContent('Hai chuỗi khác nhau ở vị trí này.');
     act(() => {
       useMutation3D.setState({ selected: { kind: 'bead', helix: 'mutated', index: 1 } });
@@ -147,12 +158,12 @@ describe('Mutation3DView', () => {
     });
     expect(card).toHaveTextContent('Bộ ba UAA');
     expect(card).toHaveTextContent('UAA → bộ ba kết thúc');
-    expect(card).toHaveTextContent('Bộ ba cùng thứ tự trên mARN bình thường: AAA → Lys (Lysine).');
+    expect(card).toHaveTextContent('Bộ ba cùng thứ tự trên mRNA bình thường: AAA → Lys (Lysine).');
     act(() => {
       useMutation3D.setState({ selected: { kind: 'pair', helix: 'mutated', index: 12 } });
     });
     expect(card).toHaveTextContent('Cặp T–A');
-    expect(card).toHaveTextContent('Cặp bị thay: ADN bình thường có A ở vị trí này.');
+    expect(card).toHaveTextContent('Cặp bị thay: DNA bình thường có A ở vị trí này.');
     fireEvent.click(within(card).getByRole('button', { name: 'Bỏ chọn' }));
     expect(useMutation3D.getState().selected).toBeNull();
   });
@@ -187,7 +198,7 @@ describe('Mutation3DView', () => {
     const { factory } = fakeRenderer();
     render(<Mutation3DView createRenderer={factory} />);
     expect(screen.getByText(EFFECT.frameshift.name.vi)).toBeInTheDocument();
-    expect(screen.getByText('Mất 1 nuclêôtit (T) từ vị trí 10')).toBeInTheDocument();
+    expect(screen.getByText('Mất 1 nucleotide (T) từ vị trí 10')).toBeInTheDocument();
     act(() => {
       useDogmaStore.setState({ kind: 'insertion', bases: 'GCA' });
     });
@@ -226,9 +237,9 @@ describe('3D Science Card', () => {
     const text = card.assumptions.map((a) => a.vi).join(' ');
     expect(card.title.vi).toBe('Đột biến điểm 3D');
     expect(text).toContain('Minh họa — không phải tỉ lệ/hình dạng thật.');
-    expect(text).toContain('chỗ phình (thêm nuclêôtit), khoảng trống (mất nuclêôtit)');
-    expect(text).toContain('ADN thật vẫn là một chuỗi xoắn kép liền mạch');
-    expect(text).toContain('mỗi vòng xoắn 10 cặp nuclêôtit, dài 3,4 nm, đường kính 2 nm');
+    expect(text).toContain('chỗ phình (thêm nucleotide), khoảng trống (mất nucleotide)');
+    expect(text).toContain('DNA thật vẫn là một chuỗi xoắn kép liền mạch');
+    expect(text).toContain('chiều dài được kéo dãn 2,5 lần (một vòng thật dài 3,4 nm)');
     // The effect names appear once on the page (the chip): never in the card.
     for (const e of Object.values(EFFECT)) expect(text).not.toContain(e.name.vi.toLowerCase());
     expect(card.confidence).toBe('exact');

@@ -36,6 +36,8 @@ function formatParam(locale: Locale, value: string | number): string {
   return typeof value === 'number' ? formatNumber(locale, value) : value;
 }
 
+const MINUS = '\u2212';
+
 /** Making one costs far more than using it, and the panels write their numbers ten times a second. */
 const numberFormats = new Map<string, Intl.NumberFormat>();
 
@@ -50,7 +52,10 @@ export function formatNumber(
     format = new Intl.NumberFormat(locale === 'vi' ? 'vi-VN' : 'en-US', options);
     numberFormats.set(key, format);
   }
-  return format.format(value);
+  const text = format.format(value);
+  // A rounded −0,0001 is 0, never "−0" (`signDisplay: 'negative'` needs a newer WebView). The minus
+  // sign is the true one, as in the formulas (`Intl` writes a hyphen).
+  return value <= 0 && !/[1-9]/.test(text) ? format.format(0) : text.replace('-', MINUS);
 }
 
 export type TFunction = (key: MessageKey, params?: MessageParams) => string;

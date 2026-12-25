@@ -1,7 +1,8 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formatNumber } from '@/app/i18n';
+import en from '@/app/i18n/locales/en';
 import { DEFAULT_SETTINGS, useSettingsStore } from '@/app/settings/settingsStore';
 import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
@@ -9,10 +10,12 @@ import { useWorkspaceStore } from '@/app/workspaceStore';
 import { usePerfStore } from '@/perf/perfStore';
 import * as projectile3d from './projectile3d';
 import {
+  basketBlocked,
   basketDopriAnalysis,
   basketDragCenterSpeed,
   basketNoDragAnalysis,
   basketNoDragCenterSpeed,
+  basketRun,
 } from './basketPhysics';
 import type { SceneSpec } from '@/biology/view3d/Bio3DView';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
@@ -27,7 +30,6 @@ import {
   shotPut,
   tableEdge,
 } from './scenes';
-import { OBLIQUE_PLACE_VIEW_DIR } from './scene3d';
 
 const placeState = vi.hoisted(() => ({ id: null as 'field' | 'workshop' | 'court' | null }));
 
@@ -38,11 +40,13 @@ vi.mock('@/biology/view3d/Bio3DView', async () => {
     Bio3DView: ({
       scene,
       top,
+      tools,
       caption,
       captionSummary,
     }: {
       scene: SceneSpec & { cameraMode?: string };
       top?: ReactNode;
+      tools?: ReactNode;
       caption?: ReactNode;
       captionSummary?: ReactNode;
     }) => {
@@ -117,6 +121,7 @@ vi.mock('@/biology/view3d/Bio3DView', async () => {
           <div data-testid="camera-mode">{scene.cameraMode ?? 'overview'}</div>
           <div data-testid="view-direction">{scene.viewDir?.join(',') ?? ''}</div>
           <div data-testid="top">{top}</div>
+          {tools}
           <div data-testid="caption">{caption}</div>
           <div data-testid="caption-summary">{captionSummary}</div>
           <div data-testid="basket-drawn-labels">
@@ -178,6 +183,9 @@ describe('Throw3DView resolved reduced motion', () => {
 
     try {
       render(<Throw3DView />);
+      // The whole fall is shown until the learner asks for the close view.
+      expect(screen.getByTestId('camera-mode')).toHaveTextContent('overview');
+      fireEvent.click(screen.getByRole('button', { name: en.sim3d.camera.follow }));
       expect(screen.getByTestId('camera-mode')).toHaveTextContent('follow');
 
       act(() => {
@@ -462,26 +470,6 @@ describe('Throw3DView resolved reduced motion', () => {
     expect(vietnameseSummary.length).toBeLessThanOrEqual(60);
   });
 
-  it('aims the oblique field side view at the open-grass photo sector', () => {
-    useSettingsStore.setState({ motion: 'reduce', locale: 'vi' });
-    useWorkspaceStore.setState({ simTime: 0, playing: false });
-    placeState.id = 'field';
-    useSimStore.setState({
-      scene: obliqueProjectile,
-      params: obliqueProjectile.defaults,
-      intervened: false,
-      scrubTime: null,
-      tick: 0,
-    });
-
-    render(<Throw3DView />);
-
-    expect(screen.getByTestId('camera-mode')).toHaveTextContent('overview');
-    expect(screen.getByTestId('view-direction')).toHaveTextContent(
-      OBLIQUE_PLACE_VIEW_DIR.join(','),
-    );
-  });
-
   it('uses the plain direction and keeps the enlarged-ball note when the field photo is absent', () => {
     useSettingsStore.setState({ motion: 'reduce', locale: 'en' });
     useWorkspaceStore.setState({ simTime: 0, playing: false });
@@ -568,7 +556,7 @@ describe('Throw3DView resolved reduced motion', () => {
     });
     render(<Throw3DView />);
     await waitFor(() => {
-      expect(screen.getByTestId('caption').textContent).toContain('DOPRI5');
+      expect(screen.getByTestId('caption').textContent).toContain('(RK4)');
       expect(screen.getByTestId('basket-drawn-labels').textContent).not.toBe('not-built');
     });
     const dragCaption = screen.getByTestId('caption').textContent;
@@ -616,7 +604,7 @@ describe('Throw3DView resolved reduced motion', () => {
     render(<Throw3DView />);
     await waitFor(() => {
       expect(screen.getByTestId('caption').textContent).toContain(
-        'Các chấm trên quỹ đạo có cản được tính bằng tích phân DOPRI5',
+        'Các chấm trên quỹ đạo có cản lấy từ chính phép tính của lượt chạy (RK4)',
       );
     });
   });
@@ -724,11 +712,16 @@ describe('Throw3DView resolved reduced motion', () => {
       for (const [offset, expectedKind] of [
         [-0.8, 'short'],
         [0, 'made'],
-        [0.8, 'long'],
+        // Over the board and down behind it: the one long shot nothing stops.
+        [null, 'long'],
       ] as const) {
-        const input = { ...launch, v0: centerSpeed + offset };
+        const input =
+          offset === null
+            ? { ...launch, angle: ((drag ? 46 : 44) * Math.PI) / 180, v0: drag ? 10 : 9.8 }
+            : { ...launch, v0: centerSpeed + offset };
         const analysis = drag ? basketDopriAnalysis(input) : basketNoDragAnalysis(input);
         if (!analysis.crossing) throw new Error('expected a downward ring crossing');
+        expect(basketBlocked(input, analysis, drag ? 1 : 0)).toBe(false);
         const crossingTime = analysis.crossing.time;
         expect(analysis.outcome).toBe(
           expectedKind === 'short' ? -1 : expectedKind === 'long' ? 1 : 0,
@@ -758,10 +751,60 @@ describe('Throw3DView resolved reduced motion', () => {
             : `Trượt: ${expectedKind === 'short' ? 'ngắn' : 'dài'} ${formatNumber(
                 'vi',
                 Math.abs(analysis.signedMiss) * 100,
-                { maximumFractionDigits: 1 },
+                { maximumSignificantDigits: 3 },
               )} cm`;
         expect(screen.getByTestId('basket-result')).toHaveTextContent(expectedText);
         view.unmount();
+      }
+    },
+  );
+
+  it.each([
+    ['no drag', basketShot, false],
+    ['drag', basketShotDrag, true],
+  ] as const)(
+    'a ball stopped by the board says so when the run ends (%s)',
+    (_label, scene, drag) => {
+      useSettingsStore.setState({ motion: 'reduce', locale: 'vi' });
+      useWorkspaceStore.setState({ simTime: 0, playing: false });
+      placeState.id = 'court';
+      for (const [v0, degrees] of [
+        [8, 52],
+        [8.5, 52],
+        // Too flat to come down through rim height at all: it stops at the front of the net.
+        [8, 30],
+      ] as const) {
+        const input = { v0, angle: (degrees * Math.PI) / 180, h0: 2.1, g: 9.81 };
+        const analysis = drag ? basketDopriAnalysis(input) : basketNoDragAnalysis(input);
+        expect(basketBlocked(input, analysis, drag ? 1 : 0)).toBe(true);
+        const { end } = basketRun(input, drag ? 1 : 0);
+        // The run is over before the ball would be down at rim height.
+        expect(end.t).toBeLessThan(analysis.crossing?.time ?? Infinity);
+        expect(end.y).toBeGreaterThan(0);
+        const renderState = new Float64Array(7);
+        renderState[PS.x] = end.x;
+        renderState[PS.y] = end.y;
+        renderState[PS.landed] = 1;
+        sim.renderState = renderState;
+        useSimStore.setState({
+          scene,
+          params: { ...scene.defaults, ...input },
+          intervened: false,
+          scrubTime: end.t,
+          tick: 0,
+        });
+        const view = render(<Throw3DView />);
+        expect(screen.getByTestId('basket-result')).toHaveTextContent(
+          'Trượt: chạm lưới, bảng hoặc trụ',
+        );
+        view.unmount();
+        const answers = scene.solve({ ...scene.defaults, ...input }, 'vi').answers;
+        for (const id of analysis.crossing
+          ? ['basket_result', 'ring_x', 'ring_offset']
+          : ['basket_result'])
+          expect(answers.find((a) => a.id === id)?.label.vi).toContain(
+            'nếu không có lưới, bảng và trụ',
+          );
       }
     },
   );
@@ -798,7 +841,7 @@ describe('Throw3DView resolved reduced motion', () => {
         useSimStore.setState({ tick: 1 });
       });
       const expectedText = `Trượt: ngắn ${formatNumber('vi', Math.abs(analysis.signedMiss) * 100, {
-        maximumFractionDigits: 1,
+        maximumSignificantDigits: 3,
       })} cm`;
       expect(screen.getByTestId('basket-result')).toHaveTextContent(expectedText);
     },

@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { expectDisposes } from '@/ui/three/testing';
+import { TagLayer } from '@/ui/three/tagLayer';
 import { ROLES } from '../../view3d/palette';
 import { complement, mutate, type Mutation } from '../dogma';
 import { beadNames, changedCodons, mutationModel3d, type MutationModel3D } from './binding';
+import { LAYOUT, SPACING, xOf } from './layout';
 import { buildMutationScene, type MutationScene } from './scene';
 
 const CODING = 'TACATGGCTTTCAAAGGCTGGTAAGC';
@@ -251,6 +253,70 @@ describe('3D point-mutation scene', () => {
         expect(sc.window()).toEqual({ from: 0, to: seq.length });
         sc.dispose();
       }
+  });
+
+  it('from afar the letters of a DNA spell its coding strand; close up both strands’ letters', () => {
+    const sc = build({ kind: 'substitution', pos: 12, base: 'T' });
+    /** The letters asked for on the normal DNA, by slot. */
+    const letters = (px: number) => {
+      const out: { slot: number; text: string }[] = [];
+      const layer = {
+        spacing: () => px,
+        add: (text: string, x: number, y: number, _z: number, variant: string) => {
+          if (variant === 'letter' && Math.abs(y - LAYOUT.helixY.normal) < 1)
+            out.push({ slot: Math.round(x / SPACING), text });
+          return true;
+        },
+      } as unknown as TagLayer;
+      const eye = new THREE.Vector3(10, 12, 40);
+      sc.tags(layer, eye, new THREE.Vector3(10, 1, 0), 800, String);
+      return out;
+    };
+    const far = letters(17);
+    expect(far.map((l) => l.slot)).toEqual(Array.from(CODING, (_, i) => i));
+    expect(far.map((l) => l.text).join('')).toBe(CODING);
+    const near = letters(40);
+    for (const slot of [10, 11, 12, 13, 14])
+      expect(
+        near
+          .filter((l) => l.slot === slot)
+          .map((l) => l.text)
+          .sort(),
+      ).toEqual([CODING[slot], complement(CODING)[slot]].sort());
+    sc.dispose();
+  });
+
+  it('every amino acid of both chains gets its name in "Toàn cảnh" (finding 539)', () => {
+    const sc = build({ kind: 'substitution', pos: 15, base: 'A' });
+    const layer = new TagLayer(document.createElement('div'));
+    // 1366 × 768: 13 px between two pairs, 39 px between two beads.
+    const [w, h] = [808, 471];
+    const camera = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 0.1, 100);
+    camera.zoom = 13 / SPACING;
+    camera.position.set(xOf(12), 0.5, 40);
+    camera.updateProjectionMatrix();
+    layer.begin(camera, w, h, { left: 0, top: 0, right: w, bottom: h });
+    sc.tags(layer, camera.position, new THREE.Vector3(xOf(12), 0.5, 0), w, String);
+    layer.end();
+    const names = layer.shown().filter((t) => t.length === 3);
+    expect(names).toEqual([
+      ...['Met', 'Ala', 'Phe', 'Lys', 'Gly', 'Trp'],
+      ...['Met', 'Ala', 'Phe', 'Lys', 'Ser', 'Trp'],
+    ]);
+    sc.dispose();
+  });
+
+  it('a short mutated chain is named at its start: its leader never runs into the normal one', () => {
+    const sc = build({ kind: 'substitution', pos: 12, base: 'T' });
+    const point = (id: string) => sc.labelAnchors().find((a) => a.id === id)!.point;
+    const beads = sc.drawn().beads.normal;
+    expect(point('mutatedProtein')).toEqual(
+      sc.focusPoint({ kind: 'bead', helix: 'mutated', index: 0 }),
+    );
+    expect(point('normalProtein')).toEqual(
+      sc.focusPoint({ kind: 'bead', helix: 'normal', index: beads.at(-1)!.index }),
+    );
+    sc.dispose();
   });
 
   it('frees every geometry and material it made', () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EngineRunner } from '@/core/sim/runner';
+import { drawn } from '../field/testing';
 import { LATTICE_CHECK_TOL, latticeWavelength, particlePeriod } from './check';
 import { lastBehind, shiftScale, verticalScale, viewLength } from './draw';
 import { TW, TravelEngine } from './engine';
@@ -114,6 +115,33 @@ describe('travelling wave (VL11 Bài 8–9)', () => {
     // Long M distances keep at most 12 wavelengths on screen.
     const far = travelInput({ ...base, f: 20, v: 0.5, xM: 20 });
     expect(viewLength(far) / wavelength(far)).toBeLessThanOrEqual(12 + 1e-9);
+  });
+
+  it('drawing: M, the front and the name of the wave speed never cover each other', () => {
+    for (const kind of [KIND.transverse, KIND.longitudinal]) {
+      const p = { ...base, kind };
+      const e = new TravelEngine();
+      e.reset(p);
+      const s = new Float64Array(e.stateSize);
+      for (let i = 0; i < 1600; i++) {
+        if (i % 40 === 0) {
+          e.readState(s);
+          const { texts } = drawn(travellingWave, p, s);
+          const names = ['M', 'đầu sóng', 'tốc độ truyền sóng v'].flatMap((n) =>
+            texts.filter((t) => t.text === n),
+          );
+          expect(names.some((t) => t.text === 'M')).toBe(true);
+          expect(names.some((t) => t.color === 'velocity')).toBe(true);
+          for (const [j, a] of names.entries())
+            for (const b of names.slice(j + 1))
+              expect(
+                a.x1 <= b.x0 || b.x1 <= a.x0 || a.y1 <= b.y0 || b.y1 <= a.y0,
+                `${a.text} / ${b.text}, kind ${String(kind)}, step ${String(i)}`,
+              ).toBe(true);
+        }
+        e.step();
+      }
+    }
   });
 
   it('validate: positive inputs; a longitudinal wave needs 2πA/λ < 1', () => {

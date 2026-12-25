@@ -1,5 +1,5 @@
 import { fmtQty } from '@/physics/common/tex';
-import { ground, line, text } from '@/physics/render/draw';
+import { fontPx, ground, line, text } from '@/physics/render/draw';
 import type { DrawContext } from '@/physics/types';
 import {
   TWIN_DROP_2D_PAD_WIDTH,
@@ -21,8 +21,13 @@ export function drawTwinDrop({ ctx, cam, state, p, opts }: DrawContext): void {
   const bar1 = h1 + 2 * r1 + 0.24;
   const bar2 = h2 + 2 * r2 + 0.24;
   const top = Math.max(bar1, bar2) + 0.3;
-  const towerLeft = -1.75;
-  const towerRight = -1.25;
+  // Each mass stands on the outer side of its shot (as in 3D): the tower and the lines of h₁ and h₂
+  // leave that much room whatever the scale.
+  const name = parseFloat(fontPx(56)) / cam.scale;
+  const towerRight = Math.min(-1.25, x1 - r1 - name);
+  const towerLeft = towerRight - 0.5;
+  const h1Line = towerLeft - 0.45;
+  const h2Line = Math.max(1.9, x2 + r2 + name);
   const released = opts.time > 0;
 
   ground(ctx, cam, 0, colors);
@@ -40,10 +45,14 @@ export function drawTwinDrop({ ctx, cam, state, p, opts }: DrawContext): void {
     const spread = released ? 0.16 : 0;
     line(ctx, cam, x - 0.12 - spread, barY - 0.05, x - 0.12 - spread, barY + 0.05, colors.paint, 4);
     line(ctx, cam, x + 0.12 + spread, barY - 0.05, x + 0.12 + spread, barY + 0.05, colors.paint, 4);
-    if (!released) line(ctx, cam, x, barY - 0.04, x, height + 2 * radius + 0.12, colors.metal, 2);
+    if (!released) line(ctx, cam, x, barY, x, height + 2 * radius, colors.metal, 4);
   }
 
-  for (const x of [x1, x2])
+  // Each shot has its colour on its pad, its outline and its height, as its curve in the graphs.
+  for (const [x, color] of [
+    [x1, colors.body],
+    [x2, colors.bodyAlt],
+  ] as const)
     line(
       ctx,
       cam,
@@ -51,15 +60,15 @@ export function drawTwinDrop({ ctx, cam, state, p, opts }: DrawContext): void {
       0.02,
       x + TWIN_DROP_2D_PAD_WIDTH / 2,
       0.02,
-      colors.paint,
+      color,
       5,
     );
 
   const y1 = Math.max(0, state[0] ?? h1) + r1;
   const y2 = Math.max(0, state[2] ?? h2) + r2;
-  for (const [x, y, radius] of [
-    [x1, y1, r1],
-    [x2, y2, r2],
+  for (const [x, y, radius, color] of [
+    [x1, y1, r1, colors.body],
+    [x2, y2, r2, colors.bodyAlt],
   ] as const) {
     const point = cam.toScreen(x, y);
     const r = radius * cam.scale;
@@ -79,14 +88,30 @@ export function drawTwinDrop({ ctx, cam, state, p, opts }: DrawContext): void {
     ctx.arc(point.sx, point.sy, r, 0, Math.PI * 2);
     ctx.fillStyle = steel;
     ctx.fill();
-    ctx.strokeStyle = colors.wood;
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
     ctx.stroke();
     ctx.restore();
   }
 
-  line(ctx, cam, -2.2, 0, -2.2, h1, colors.accent, 1.5);
-  line(ctx, cam, 1.9, 0, 1.9, h2, colors.accent, 1.5);
-  text(ctx, cam, -2.2, h1 / 2, `h₁ = ${fmtQty(locale, h1, 'm')}`, colors.text, 'right');
-  text(ctx, cam, 1.9, h2 / 2, `h₂ = ${fmtQty(locale, h2, 'm')}`, colors.text, 'left');
+  // Which shot is the heavier one: its mass goes with it, under the clamp's bar and above the ground.
+  for (const [x, y, radius, bar, mass, side] of [
+    [x1, y1, r1, bar1, p.m1 ?? TWIN_DROP_DEFAULTS.m1, -1],
+    [x2, y2, r2, bar2, p.m2 ?? TWIN_DROP_DEFAULTS.m2, 1],
+  ] as const)
+    text(ctx, cam, x, y, fmtQty(locale, mass, 'kg', 3), colors.text, side < 0 ? 'right' : 'left', {
+      x: side * (radius * cam.scale + 5),
+      y: Math.min(Math.max(7, 18 - (bar - y) * cam.scale), y * cam.scale - 2),
+    });
+
+  line(ctx, cam, h1Line, 0, h1Line, h1, colors.body, 2);
+  line(ctx, cam, h2Line, 0, h2Line, h2, colors.bodyAlt, 2);
+  text(ctx, cam, h1Line, h1 / 2, `h₁ = ${fmtQty(locale, h1, 'm')}`, colors.text, 'right', {
+    x: -10,
+    y: 6,
+  });
+  text(ctx, cam, h2Line, h2 / 2, `h₂ = ${fmtQty(locale, h2, 'm')}`, colors.text, 'left', {
+    x: 10,
+    y: 6,
+  });
 }

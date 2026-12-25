@@ -6,7 +6,7 @@ import { DASH, L } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { SYM, both, plain, sym } from '../common/symbols';
 import { fmtQty, texNum, texQty } from '../common/tex';
-import { arrow, circle, line, text } from '../render/draw';
+import { arrow, circle, line, polygon, text } from '../render/draw';
 import type {
   Answer,
   BodyDef,
@@ -20,23 +20,72 @@ import type {
   WorldBounds,
 } from '../types';
 import { FC } from './engine';
-import { forceSet, resultant, resultantByAngles, runLength } from './model';
+import { forceSet, resultant, resultantByAngles, runLength, type ForceSet } from './model';
 
 const SUB = ['₁', '₂', '₃'];
 const ORDINAL = [L('thứ nhất', 'first'), L('thứ hai', 'second'), L('thứ ba', 'third')];
 
 /** Arrow length of the largest force (m on the stage). */
 const ARROW = 1;
+/** The ring and the strings that pull it (m on the stage): the strings end past every arrow. */
+const RING = { outer: 0.13, inner: 0.08, string: 1.3 } as const;
+/** Half the table top, seen from above (m): the ring stays on it (runs of 1.5 m). */
+const TABLE = { x: 2.3, y: 1.7 } as const;
+/** A component shorter than this on screen (px) goes without its name: the ring would touch it. */
+const NAMED = 36;
 
-function view(): WorldBounds {
-  return { xMin: -2.4, xMax: 2.4, yMin: -1.8, yMax: 1.8 };
+/**
+ * Where a name stands beside its arrow, `px` from it: to its left (`side` 1) or its right (−1),
+ * as (x, y) on screen from the point named, for a centred `text` (6 px down to its baseline).
+ */
+function beside(angle: number, side: number, px: number): { x: number; y: number } {
+  return { x: -Math.sin(angle) * side * px, y: -Math.cos(angle) * side * px + 6 };
+}
+
+/**
+ * The side of force `i`'s name: away from the parallelogram of the first two forces and from their
+ * resultant, which lie between them.
+ */
+export function nameSide(a: readonly number[], i: number): 1 | -1 {
+  const turn = Math.sin((a[1] ?? 0) - (a[0] ?? 0));
+  return (i === 0 ? turn > 0 : i === 1 && turn < 0) ? -1 : 1;
+}
+
+/** Metres of arrow per newton: one scale for the forces and their resultant. */
+const arrowScale = (q: ForceSet, size: number) => ARROW / Math.max(...q.F, size, 1e-9);
+
+/** The table, and the strings and the parallelogram where the ring starts and where it ends. */
+function view(p: Params): WorldBounds {
+  const q = forceSet(p);
+  const R = resultant(q);
+  const k = arrowScale(q, R.size);
+  const moved = (0.5 * runLength(q) ** 2) / q.m;
+  const at = (i: number, r: number) => ({
+    x: r * Math.cos(q.a[i] ?? 0),
+    y: r * Math.sin(q.a[i] ?? 0),
+  });
+  const [t1, t2] = [at(0, (q.F[0] ?? 0) * k), at(1, (q.F[1] ?? 0) * k)];
+  const reach = [{ x: t1.x + t2.x, y: t1.y + t2.y }];
+  q.F.forEach((F, i) => {
+    if (F > 0) reach.push(at(i, RING.string));
+  });
+  const box = { xMin: -2.4, xMax: 2.4, yMin: -1.8, yMax: 1.8 };
+  for (const end of [0, moved])
+    for (const r of reach) {
+      const [x, y] = [R.x * end + r.x, R.y * end + r.y];
+      box.xMin = Math.min(box.xMin, x);
+      box.xMax = Math.max(box.xMax, x);
+      box.yMin = Math.min(box.yMin, y);
+      box.yMax = Math.max(box.yMax, y);
+    }
+  return box;
 }
 
 const ring: BodyDef = {
   id: 'ring',
   label: L('Vòng nhẫn', 'Ring'),
   position: (s) => ({ x: s[FC.x] ?? 0, y: s[FC.y] ?? 0 }),
-  radius: () => 0.08,
+  radius: () => RING.outer,
   draggable: false,
   properties: (s, p) => {
     const q = forceSet(p);
@@ -61,29 +110,78 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const vis = cam.visible();
   const x = state[FC.x] ?? 0;
   const y = state[FC.y] ?? 0;
-  const k = ARROW / Math.max(...q.F, R.size, 1e-9);
+  const k = arrowScale(q, R.size);
   const tips = q.F.map((F, i) => ({
     x: F * Math.cos(q.a[i] ?? 0) * k,
     y: F * Math.sin(q.a[i] ?? 0) * k,
   }));
+  // The table top from above, then one string for each force that pulls.
+  ctx.save();
+  ctx.globalAlpha = 0.14;
+  polygon(
+    ctx,
+    cam,
+    [
+      { x: -TABLE.x, y: -TABLE.y },
+      { x: TABLE.x, y: -TABLE.y },
+      { x: TABLE.x, y: TABLE.y },
+      { x: -TABLE.x, y: TABLE.y },
+    ],
+    c.wood,
+    c.text,
+  );
+  ctx.restore();
+  q.F.forEach((F, i) => {
+    if (F <= 0) return;
+    const [ux, uy] = [Math.cos(q.a[i] ?? 0), Math.sin(q.a[i] ?? 0)];
+    line(
+      ctx,
+      cam,
+      x + RING.inner * ux,
+      y + RING.inner * uy,
+      x + RING.string * ux,
+      y + RING.string * uy,
+      c.muted,
+      1.5,
+    );
+  });
   const [t1, t2] = tips;
   if (t1 && t2) {
     // Parallelogram of the first two forces: their sum is its diagonal.
     line(ctx, cam, x + t1.x, y + t1.y, x + t1.x + t2.x, y + t1.y + t2.y, c.faint, 1.2, DASH);
     line(ctx, cam, x + t2.x, y + t2.y, x + t1.x + t2.x, y + t1.y + t2.y, c.faint, 1.2, DASH);
   }
+  // The ring under the arrows: they all start at its centre.
+  const ringColor = opts.selected === 'ring' ? c.accent : c.body;
+  circle(ctx, cam, x, y, RING.outer, ringColor, c.text, 9);
+  circle(ctx, cam, x, y, RING.inner, c.stage, c.text, 5);
   tips.forEach((t, i) => {
-    arrow(ctx, cam, x, y, t.x, t.y, c.force, `F${SUB[i] ?? ''}`);
+    arrow(ctx, cam, x, y, t.x, t.y, c.force);
+    if ((q.F[i] ?? 0) <= 0) return;
+    // Beside the tip: past it runs the string.
+    const at = beside(q.a[i] ?? 0, nameSide(q.a, i), 13);
+    text(ctx, cam, x + t.x, y + t.y, `F${SUB[i] ?? ''}`, c.force, 'center', at);
   });
   if (!R.balanced) {
     // Components of the resultant on the axes (phân tích lực).
     line(ctx, cam, x + R.x * k, y, x + R.x * k, y + R.y * k, c.faint, 1, DASH);
     line(ctx, cam, x, y + R.y * k, x + R.x * k, y + R.y * k, c.faint, 1, DASH);
-    arrow(ctx, cam, x, y, R.x * k, 0, c.muted, 'F_x');
-    arrow(ctx, cam, x, y, 0, R.y * k, c.muted, 'F_y');
+    arrow(ctx, cam, x, y, R.x * k, 0, c.muted);
+    arrow(ctx, cam, x, y, 0, R.y * k, c.muted);
+    // Named at their middles, outside the box of the resultant: clear of F₁ and F₂'s names.
+    if (Math.abs(R.x * k) * cam.scale >= NAMED)
+      text(ctx, cam, x + (R.x * k) / 2, y, 'F_x', c.muted, 'center', {
+        x: 0,
+        y: R.y < 0 ? -8 : 20,
+      });
+    if (Math.abs(R.y * k) * cam.scale >= NAMED)
+      text(ctx, cam, x, y + (R.y * k) / 2, 'F_y', c.muted, R.x < 0 ? 'left' : 'right', {
+        x: R.x < 0 ? 8 : -8,
+        y: 6,
+      });
     arrow(ctx, cam, x, y, R.x * k, R.y * k, c.accent, plain(sym(opts.locale).resultant));
   }
-  circle(ctx, cam, x, y, 0.06, opts.selected === 'ring' ? c.accent : c.body, c.text, 6);
+  circle(ctx, cam, x, y, 0.02, c.text, undefined, 2.5);
   const head = !R.balanced
     ? `${plain(sym(opts.locale).resultant)} = ${fmtQty(opts.locale, R.size, 'N', 4)}   a = ${fmtQty(opts.locale, R.size / q.m, 'm/s^2', 4)}`
     : opts.locale === 'vi'
@@ -305,6 +403,7 @@ const forceP = (i: 0 | 1 | 2): ParamDef[] => {
 
 export const forceComposition: PhysicsScene = {
   id: 'forceComposition',
+  suggestedSpeed: () => 0.5,
   // F₁ along Ox is a convention (default), not a number of the problem: only the angle between counts.
   required: ['F1', 'F2', 'a2', 'F3', 'a3'],
   engineId: 'phys.forces',

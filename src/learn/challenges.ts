@@ -5,12 +5,17 @@ import { DRONE_LANDING_TOLERANCE, DRONE_LANDING_MAT_DISTANCE } from '@/physics/p
 import { COASTING_CART_CHALLENGE } from '@/physics/incline/coastingCart/learning';
 import { CARGO_TOW_CHALLENGE } from '@/physics/incline/cargoTow/learning';
 import { DUMP_BED_CHALLENGE } from '@/physics/incline/dumpBed/learning';
+import { CATCH_UP_CHALLENGE } from '@/physics/linear/catchUp/learning';
+import { GO_AND_RETURN_CHALLENGE } from '@/physics/linear/goAndReturn/learning';
 import { BAG_SLIDE_CHALLENGE } from '@/physics/incline/bagSlide/learning';
+import { RAMP_WINCH_CHALLENGE } from '@/physics/incline/rampWinch/learning';
+import { AIR_TRACK_CHALLENGE } from '@/physics/collision/airTrack/learning';
 import { SPRING_LAUNCHER_CHALLENGE } from '@/physics/thirdlaw/springLauncher/learning';
 import { FALL_MARKER_CHALLENGE } from '@/physics/projectile/fallMarker/learning';
 import { TWIN_DROP_CHALLENGE } from '@/physics/projectile/twinDrop/learning';
 import { BALL_RISE_CHALLENGE } from '@/physics/fluid/ballRise/learning';
 import { KITE_BALANCE_CHALLENGE } from '@/physics/forces/kiteBalance/learning';
+import { RING_METERS_CHALLENGE } from '@/physics/forces/ringMeters/learning';
 
 /**
  * "Thử thách nhỏ" (PROMPT_PHAN_2 A4.1): the learner changes one or two parameters to reach a
@@ -40,6 +45,8 @@ const L = (vi: string, en: string): LocalizedText => ({ vi, en });
 
 export const CHALLENGES: readonly Challenge[] = [
   DUMP_BED_CHALLENGE,
+  GO_AND_RETURN_CHALLENGE,
+  CATCH_UP_CHALLENGE,
   BAG_SLIDE_CHALLENGE,
   {
     id: 'uniformMotion.meet5',
@@ -106,6 +113,7 @@ export const CHALLENGES: readonly Challenge[] = [
   TWIN_DROP_CHALLENGE,
   BALL_RISE_CHALLENGE,
   KITE_BALANCE_CHALLENGE,
+  RING_METERS_CHALLENGE,
   {
     id: 'reactionRuler.t015',
     topic: 'reactionRuler',
@@ -153,8 +161,8 @@ export const CHALLENGES: readonly Challenge[] = [
       tol: DRONE_LANDING_TOLERANCE,
     },
     hint: L(
-      'Tấm đích nằm tại tầm xa của giá trị ban đầu. Tăng độ cao thả để kiện hàng bay lâu hơn và chạm tấm.',
-      'The mat is at the default range. Increase the release height to keep the parcel in the air longer and reach it.',
+      'Thả cao hơn thì kiện hàng bay lâu hơn và rơi xa hơn; thả thấp hơn thì rơi gần hơn.',
+      'From higher up the parcel stays in the air longer and lands farther away; from lower down it lands nearer.',
     ),
   },
   {
@@ -343,6 +351,7 @@ export const CHALLENGES: readonly Challenge[] = [
       'Potential energy at the top turns into kinetic energy at the bottom.',
     ),
   },
+  AIR_TRACK_CHALLENGE,
   {
     id: 'collisions.stop1',
     topic: 'collisions',
@@ -398,9 +407,10 @@ export const CHALLENGES: readonly Challenge[] = [
       'Hướng của lực thứ ba đã được chọn sẵn. Chỉnh độ lớn của nó để ba lực cân bằng và vòng đứng yên.',
       'The third force already points the right way. Set its size so that the three forces balance and the ring stays at rest.',
     ),
-    controls: ['F3', 'a3'],
-    start: { count: 3, a3: (-127 * Math.PI) / 180 },
-    goal: { answer: 'R', kind: 'target', value: 0, tol: 0.05 },
+    controls: ['F3'],
+    // Exactly opposite 3 N along x and 4 N along y; rounded to −127° the ring would still move.
+    start: { count: 3, a3: Math.atan2(-4, -3) },
+    goal: { answer: 'R', kind: 'target', value: 0, tol: 0.001 },
     hint: L(
       'Hợp lực của hai lực 3 N và 4 N vuông góc có độ lớn bao nhiêu? Lực thứ ba phải bằng đúng hợp lực đó.',
       'How large is the resultant of 3 N and 4 N at right angles? The third force must be exactly that large.',
@@ -437,6 +447,7 @@ export const CHALLENGES: readonly Challenge[] = [
       'The beam balances when m₁d₁ = m₂d₂: how many times farther from the axle must the lighter weight be?',
     ),
   },
+  RAMP_WINCH_CHALLENGE,
   {
     id: 'workPower.h80',
     topic: 'workPower',
@@ -549,15 +560,15 @@ export const CHALLENGES: readonly Challenge[] = [
   {
     id: 'electricCurrent.v02',
     topic: 'electricCurrent',
-    title: L('Tốc độ trôi 0,2 mm/s', 'A drift speed of 0.2 mm/s'),
+    title: L('Tốc độ dịch chuyển có hướng 0,2 mm/s', 'A drift speed of 0.2 mm/s'),
     task: L(
-      'Giữ dây đồng đường kính 2 mm. Chỉnh cường độ dòng điện để các electron tự do trôi với tốc độ 0,2 mm/s.',
+      'Giữ dây đồng đường kính 2 mm. Chỉnh cường độ dòng điện để tốc độ dịch chuyển có hướng (tốc độ trôi) của các electron tự do là 0,2 mm/s.',
       'Keeping the 2 mm copper wire, set the current so that the free electrons drift at 0.2 mm/s.',
     ),
     controls: ['I'],
     goal: { answer: 'v', kind: 'target', value: 2e-4, tol: 2e-6 },
     hint: L(
-      'Từ I = Snve: tốc độ trôi tỉ lệ thuận với I. Với 5 A thì v ≈ 0,12 mm/s.',
+      'Từ I = Snve: tốc độ dịch chuyển có hướng tỉ lệ thuận với I. Với 5 A thì v ≈ 0,12 mm/s.',
       'From I = Snve the drift speed is proportional to I. At 5 A, v ≈ 0.12 mm/s.',
     ),
   },

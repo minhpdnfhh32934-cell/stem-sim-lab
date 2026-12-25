@@ -1,3 +1,4 @@
+import type { Line2 } from 'three/examples/jsm/lines/Line2.js';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { SP, springInput } from './engine';
@@ -37,6 +38,10 @@ describe('spring 3D', () => {
     const sc = buildSpringScene(kit, { q, texts, read: () => s });
     expect(sc.state().block).toEqual([0.03, bs / 2, 0]);
     expect(sc.state().coilEnd).toEqual([0.03 - bs / 2, bs / 2, 0]);
+    // The camera takes in the whole wall and the front corner of the ground.
+    const left = Math.min(...(sc.bounds.points ?? []).map((p) => p[0]));
+    expect(sc.bounds.points).toContainEqual([left, 2 * bs, bs]);
+    expect(sc.bounds.points).toContainEqual([left, 0, 1.2 * bs]);
     const F = kit.scene.getObjectByName('spring-F');
     expect(F?.up.clone().applyQuaternion(F.quaternion).x).toBeCloseTo(-1, 9);
     s = buffer(-0.02, 0.5, 2);
@@ -50,11 +55,18 @@ describe('spring 3D', () => {
     const q = springInput({ m: 0.25, k: 100, x0: 0.05, l0: 0.3, vertical: 1, g: 9.8 });
     const bs = blockSize(q);
     const { kit, track, start } = testKit();
-    const sc = buildSpringScene(kit, { q, texts, read: () => buffer(-0.04, 0, 2.45 + 4) });
+    const sc = buildSpringScene(kit, { q, texts, read: () => buffer(-0.04, 0.3, 2.45 + 4) });
     expect(sc.state().block).toEqual([0, -0.04, 0]);
     expect(sc.state().coilEnd).toEqual([0, -0.04 + bs / 2, 0]);
     const P = kit.scene.getObjectByName('spring-P');
     expect(P?.up.clone().applyQuaternion(P.quaternion).y).toBeCloseTo(-1, 9);
+    const v = kit.scene.getObjectByName('spring-v');
+    expect(v?.visible).toBe(true);
+    expect(v?.up.clone().applyQuaternion(v.quaternion).y).toBeCloseTo(1, 9);
+    // Where the middle of the block is with the spring unstretched: mg/k above the equilibrium.
+    const natural = kit.scene.getObjectByName('spring-l0') as Line2;
+    natural.geometry.computeBoundingBox();
+    expect(natural.geometry.boundingBox?.max.y).toBeCloseTo((0.25 * 9.8) / 100, 6);
     expectAllFreed(kit, track, start);
   });
 });

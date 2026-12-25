@@ -1,4 +1,5 @@
 import { Suspense, lazy } from 'react';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useNo3dNotice, useNo3dReason } from '../view3d/support';
 import { DogmaPanel, DogmaStage } from './DogmaViews';
 import { Dogma3DSwitch } from './dogma3d/Dogma3DSwitch';
@@ -17,7 +18,7 @@ const Mutation3DView = lazy(() =>
 );
 
 /**
- * "ADN → mARN → Protein": the 3D view (default) or the 2D page. The 2D page takes over when WebGL
+ * "DNA → mRNA → Protein": the 3D view (default) or the 2D page. The 2D page takes over when WebGL
  * is missing or lost, or on the Low quality tier, at the codon the 3D clock was on (the clock
  * writes the dogma store's `step` while it plays).
  */
@@ -27,7 +28,7 @@ export function CentralDogmaStage() {
   const notice = useNo3dNotice(view3d, reason);
   if (view3d && !reason) {
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Dogma3DView />
       </Suspense>
     );
@@ -47,7 +48,7 @@ export const CentralDogmaPanel = () => {
 
 /**
  * "Đột biến điểm": the 3D view (default) or the 2D page, by the dogma store's `view3d` (shared
- * with "ADN → mARN → Protein"). The 2D page takes over when WebGL is missing or lost, or on the
+ * with "DNA → mRNA → Protein"). The 2D page takes over when WebGL is missing or lost, or on the
  * Low quality tier.
  */
 export function MutationStage() {
@@ -56,7 +57,7 @@ export function MutationStage() {
   const notice = useNo3dNotice(view3d, reason);
   if (view3d && !reason) {
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Mutation3DView />
       </Suspense>
     );

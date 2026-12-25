@@ -18,6 +18,7 @@ import {
   measure,
   rulerFallen,
   timerReading,
+  toDivision,
 } from './model';
 import { gravityTiming, reactionRuler } from './scenes';
 
@@ -58,6 +59,8 @@ describe('g by light gate and timer', () => {
     expect(coarse.deviation).toBeCloseTo(0.01937, 5);
     // A display shows every digit of its division.
     expect(fmtReading('vi', 0.4, 0.01)).toBe('0,40 s');
+    // Half a division is rounded up, whatever round-off made of it (12.499999999999998).
+    expect(toDivision(0.0125, 0.001)).toBe(0.013);
     expect(fmtReading('en', 0.4, 0.001)).toBe('0.400 s');
   });
 

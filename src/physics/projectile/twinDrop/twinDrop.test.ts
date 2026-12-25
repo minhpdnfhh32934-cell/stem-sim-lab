@@ -124,6 +124,13 @@ describe('twinDrop', () => {
     const solved = solveTwinDrop(params);
     const checked = checkTwinDrop(params);
     const answers = twinDrop.solve(params, 'en').answers;
+    // Which one lands first is said in words, with its mass; from one height, neither does.
+    const words = (p: object) =>
+      twinDrop.solve({ ...params, ...p }, 'en').answers.find((a) => a.id === 'arrival_gap')?.label
+        .en;
+    expect(words({})).toBe('Shot 1 (4 kg) lands first, earlier by');
+    expect(words({ h1: 9 })).toBe('Shot 2 (7 kg) lands first, earlier by');
+    expect(words({ h1: 8 })).toContain('Both land together');
     expect(answers.find((answer) => answer.id === 't1')?.value).toBe(solved.t1);
     expect(answers.find((answer) => answer.id === 't1')?.check).toBe(checked.t1);
     expect(answers.find((answer) => answer.id === 't2')?.value).toBe(solved.t2);

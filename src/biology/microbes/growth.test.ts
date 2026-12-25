@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { growthClock } from './clock';
 import { formatCells, formatGenerations } from './format';
-import { EXAMPLES, cellsAt, generations, growthCurve, timeToReach } from './growth';
-import { PHASES, PHASE_SPAN, illustrativeLevel, phaseAt } from './phases';
-import { restoreGrowth, useGrowth } from './store';
+import { EXAMPLES, cellsAt, dishAt, generations, growthCurve, timeToReach } from './growth';
+import { PHASES, PHASE_SPAN, axisAt, illustrativeLevel, phaseAt } from './phases';
+import { restoreGrowth, setGrowth, useGrowth } from './store';
 
 describe('Nₜ = N₀ × 2^(t/g) (SGK Sinh học 10 KNTT, tr. 124)', () => {
   it('doubles every generation: n whole numbers give exact powers of two', () => {
@@ -98,5 +99,55 @@ describe('saved inputs', () => {
       scale: 'linear',
       phase: 'death',
     });
+  });
+});
+
+describe('the dish (#495)', () => {
+  it('one figure is N₀ cells while they fit: the picture doubles every generation', () => {
+    for (let n = 0; n <= 9; n++)
+      expect(dishAt(100, 20, 180, 20 * n)).toEqual({ drawn: 2 ** n, each: 100, most: 512 });
+  });
+
+  it('a long culture: a figure is N₀ × 2ᵏ cells all along, never more than 512 of them', () => {
+    for (const [n0, g, t] of [
+      [100, 20, 1440],
+      [7, 10, 1440],
+      [1, 35, 610],
+      [100, 720, 10],
+    ] as const) {
+      const end = dishAt(n0, g, t, t);
+      expect(end.most).toBeLessThanOrEqual(512);
+      expect(end.drawn).toBe(end.most);
+      for (const at of [0, t / 3, t / 2, t]) {
+        const d = dishAt(n0, g, t, at);
+        expect(d.each).toBe(end.each);
+        // Rounded to whole figures, never more than half a one off the formula.
+        expect(Math.abs(d.drawn * d.each - cellsAt(n0, at, g))).toBeLessThanOrEqual(
+          (d.each / 2) * (1 + 1e-9),
+        );
+      }
+    }
+  });
+});
+
+describe('the four phases one after another (#495)', () => {
+  it('a whole number of the course is where a phase starts on the drawing', () => {
+    PHASES.forEach((p, k) => {
+      expect(axisAt(k)).toBe(PHASE_SPAN[p][0]);
+      expect(phaseAt(axisAt(k + 0.5))).toBe(p);
+    });
+    expect(axisAt(4)).toBe(1);
+  });
+
+  it('the bar names the phase and never shows a time or a number: the drawing has none', () => {
+    setGrowth({ view: 'phases' });
+    for (let at = 0; at <= 4; at += 0.25) {
+      growthClock.seek(at);
+      const f = growthClock.get();
+      expect(f?.kind).toBe('steps');
+      expect(f?.text.vi).toMatch(/^Pha /);
+      expect((f?.text.vi ?? '0') + (f?.text.en ?? '0')).not.toMatch(/\d/);
+    }
+    setGrowth({ view: 'formula' });
   });
 });

@@ -78,7 +78,7 @@ function card(lineHeight = '21px') {
   const text = document.createElement('p');
   text.style.fontSize = '15px';
   text.style.lineHeight = lineHeight;
-  text.textContent = 'Nơi hai crômatit chị em dính nhau.';
+  text.textContent = 'Nơi hai chromatid chị em dính nhau.';
   box.append(head, text);
   slot.append(box);
   document.body.append(slot);
@@ -132,7 +132,7 @@ function Harness() {
     <div ref={slotRef}>
       <aside ref={cardRef} data-testid="card">
         <div ref={headRef} />
-        <p style={{ fontSize: '15px', lineHeight: '21px' }}>Nơi hai crômatit chị em dính nhau.</p>
+        <p style={{ fontSize: '15px', lineHeight: '21px' }}>Nơi hai chromatid chị em dính nhau.</p>
       </aside>
     </div>
   );

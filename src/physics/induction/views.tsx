@@ -1,16 +1,21 @@
 import { lazy, Suspense, useMemo } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import type { LocalizedText } from '@/core/data/dataset';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
+import { useClockSpeed } from '@/modules/useClockSpeed';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
 import { useShow3d } from '@/biology/view3d/support';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { sci } from '@/ui/sciNumber';
-import { axes, twoFrames, type Css, type Frame } from '../common/chart2d';
+import { angleMark, axes, dot, twoFrames, type Css, type Frame } from '../common/chart2d';
 import { ChoiceGroup, LabeledNumber } from '@/ui/ModuleControls';
+import { DataTable } from '../gas/DataTable';
 import { L, TITLE, inductionCard } from './card';
+import { PERIOD_ON_SCREEN, inductionClock } from './clock';
 import {
   averageEmf,
   effectiveEmf,
@@ -21,9 +26,11 @@ import {
   peakEmf,
   period,
   phase0,
+  piFraction,
   threePhaseAt,
+  type Generator,
 } from './model';
-import { TABS, generatorOf, setInduction, useInductionStore, type Tab } from './store';
+import { TABS, between, generatorOf, setInduction, useInductionStore, type Tab } from './store';
 import './induction.css';
 
 const Induction3DView = lazy(() =>
@@ -45,10 +52,18 @@ function useFmt() {
 }
 
 /**
- * Field lines across the frame (B⃗ to the right) and a coil seen edge-on whose normal n⃗ makes the
- * angle `deg` with B⃗.
+ * Field lines across the frame (B⃗ to the right; to the left when B < 0) and a coil seen edge-on
+ * whose normal n⃗ makes the angle `deg` (called `name`) with the direction B is counted along.
  */
-function drawCoil(ctx: CanvasRenderingContext2D, css: Css, f: Frame, deg: number, label: string) {
+function drawCoil(
+  ctx: CanvasRenderingContext2D,
+  css: Css,
+  f: Frame,
+  { B, deg, name }: { B: number; deg: number; name: string },
+  label: string,
+) {
+  const side = B < 0 ? -1 : 1;
+  const tip = B < 0 ? f.x : f.x + f.w;
   ctx.strokeStyle = css('--chart-2');
   ctx.fillStyle = css('--chart-2');
   ctx.lineWidth = 1.2;
@@ -59,17 +74,29 @@ function drawCoil(ctx: CanvasRenderingContext2D, css: Css, f: Frame, deg: number
     ctx.lineTo(f.x + f.w, y);
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(f.x + f.w, y);
-    ctx.lineTo(f.x + f.w - 9, y - 4);
-    ctx.lineTo(f.x + f.w - 9, y + 4);
+    ctx.moveTo(tip, y);
+    ctx.lineTo(tip - side * 9, y - 4);
+    ctx.lineTo(tip - side * 9, y + 4);
     ctx.closePath();
     ctx.fill();
   }
+  ctx.font = 'bold 14px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('B', tip - side * 22, f.y + f.h / 12 - 8);
   const cx = f.x + f.w / 2;
   const cy = f.y + f.h / 2;
   const r = Math.min(f.w, f.h) * 0.32;
   const a = (deg * Math.PI) / 180;
-  // n⃗ = (cos α, sin α) in the page (y up); the coil is the segment across it.
+  // The direction α is counted from, then n⃗ = (cos α, sin α) in the page (y up); the coil is the
+  // segment across it.
+  ctx.strokeStyle = css('--text-muted');
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + r * 0.8, cy);
+  ctx.stroke();
+  ctx.setLineDash([]);
   const nx = Math.cos(a);
   const ny = -Math.sin(a);
   ctx.strokeStyle = css('--chart-4');
@@ -93,9 +120,12 @@ function drawCoil(ctx: CanvasRenderingContext2D, css: Css, f: Frame, deg: number
   ctx.lineTo(ex + ny * 6, ey - nx * 6);
   ctx.closePath();
   ctx.fill();
-  ctx.font = 'bold 14px system-ui, sans-serif';
   ctx.textAlign = 'left';
   ctx.fillText('n', ex + nx * 14 + 4, ey + ny * 14);
+  const round = deg > 360 ? deg % 360 : deg;
+  // Halfway round, but near 180° the coil itself stands there.
+  const nameAt = Math.abs(round - 180) < 35 ? 30 : round / 2;
+  angleMark(ctx, css, { x: cx, y: cy, deg: round, name, nameAt, reach: r * 0.8 });
   ctx.fillStyle = css('--text');
   ctx.font = '13px system-ui, sans-serif';
   ctx.textAlign = 'center';
@@ -105,7 +135,10 @@ function drawCoil(ctx: CanvasRenderingContext2D, css: Css, f: Frame, deg: number
 function FluxView() {
   const Lz = useLocalized();
   const { locale } = useFmt();
-  const { B1, B2, alpha1, alpha2, S, N, dt } = useInductionStore();
+  const s = useInductionStore();
+  const { B1, B2, alpha1, alpha2, S, N, dt, turn } = s;
+  const { B, alpha } = between(s);
+  const phi = flux(B, S, alpha);
   const phi1 = flux(B1, S, alpha1);
   const phi2 = flux(B2, S, alpha2);
   const e = averageEmf(N, phi1, phi2, dt);
@@ -118,19 +151,23 @@ function FluxView() {
         ctx,
         css,
         { x: 32, y: top, w, h },
-        alpha1,
+        { B: B1, deg: alpha1, name: 'α₁' },
         Lz(L(`Lúc đầu: Φ₁ = ${sci(locale, phi1)} Wb`, `Before: Φ₁ = ${sci(locale, phi1)} Wb`)),
       );
       drawCoil(
         ctx,
         css,
         { x: 64 + w, y: top, w, h },
-        alpha2,
-        Lz(L(`Sau Δt: Φ₂ = ${sci(locale, phi2)} Wb`, `After Δt: Φ₂ = ${sci(locale, phi2)} Wb`)),
+        { B, deg: alpha, name: turn === 1 ? 'α₂' : 'α' },
+        Lz(
+          turn === 1
+            ? L(`Sau Δt: Φ₂ = ${sci(locale, phi2)} Wb`, `After Δt: Φ₂ = ${sci(locale, phi2)} Wb`)
+            : L(`Đang đổi: Φ = ${sci(locale, phi)} Wb`, `Changing: Φ = ${sci(locale, phi)} Wb`),
+        ),
       );
     },
     false,
-    [alpha1, alpha2, phi1, phi2, locale, Lz],
+    [B1, B, alpha1, alpha, phi1, phi, phi2, turn, locale, Lz],
   );
   return (
     <canvas
@@ -163,7 +200,7 @@ function GeneratorView() {
         ctx,
         css,
         { x: 24, y: fa.y, w: fa.x + fa.w * 0.55 - 24, h: fa.h - 20 },
-        angle,
+        { B: g.B, deg: angle, name: 'α' },
         Lz(L(`t = ${n(t * 1e3, 2)} ms`, `t = ${n(t * 1e3, 2)} ms`)),
       );
       // e(t) over two periods, and N·Φ(t) below it.
@@ -228,6 +265,8 @@ function GeneratorView() {
       ctx.lineTo(a.X(t), bot.y + bot.h);
       ctx.stroke();
       ctx.setLineDash([]);
+      dot(ctx, a.X(t), a.Y(emfAt(g, t)), css('--chart-1'));
+      dot(ctx, b.X(t), b.Y(g.N * fluxAt(g, t)), css('--chart-2'));
     },
     false,
     [g, t, threePhase, E0, T, locale, Lz],
@@ -249,7 +288,10 @@ function GeneratorView() {
 
 export function InductionStage() {
   const Lz = useLocalized();
+  const { n } = useFmt();
   const tab = useInductionStore((s) => s.tab);
+  const T = useInductionStore((s) => 1000 / s.f);
+  const speed = useClockSpeed(inductionClock);
   const card = useMemo(() => inductionCard(), []);
   usePublishCard(card);
   const { show3d } = useShow3d('induction');
@@ -259,11 +301,21 @@ export function InductionStage() {
         <strong className="stage__hud-title">{Lz(TITLE)}</strong>
       </span>
       <span className="chem-chip">{Lz(TAB_NAME[tab])}</span>
+      <span className="chem-chip">
+        {Lz(
+          tab === 'flux'
+            ? L('Chuyển tiếp minh họa', 'Illustrative transition')
+            : L(
+                `Chu kì ${n(T, 2)} ms chiếu trong ${n(PERIOD_ON_SCREEN / speed)} s`,
+                `Period of ${n(T, 2)} ms shown in ${n(PERIOD_ON_SCREEN / speed)} s`,
+              ),
+        )}
+      </span>
     </>
   );
   if (show3d)
     return (
-      <Suspense fallback={<div className="chem-view induction" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Induction3DView top={chips} />
       </Suspense>
     );
@@ -350,13 +402,29 @@ function FluxPanel() {
         <dt>{Lz(L('Suất điện động cảm ứng e', 'Induced e.m.f. e'))}</dt>
         <dd className="mono induction-panel__emf">{`${sci(locale, e)} V`}</dd>
       </dl>
+      {(B1 < 0 || B2 < 0) && (
+        <p className="small">
+          {Lz(
+            L(
+              'B < 0: vectơ B ngược chiều dương. Chiều dương là chiều của n khi α = 0°; góc α tính từ chiều đó đến n.',
+              'B < 0: the vector B points against the positive direction, which is that of n at α = 0°; α is counted from it to n.',
+            ),
+          )}
+        </p>
+      )}
       <p className="small">
         {Lz(
-          phi2 === phi1
-            ? L(
-                'Từ thông không đổi nên không có dòng điện cảm ứng.',
-                'The flux does not change, so there is no induced current.',
-              )
+          // Equal up to the rounding of the cosines (α = 60° and 300°).
+          Math.abs(phi2 - phi1) <= 1e-12 * S * Math.max(Math.abs(B1), Math.abs(B2))
+            ? B1 === B2 && alpha1 === alpha2
+              ? L(
+                  'Từ thông không đổi nên không có dòng điện cảm ứng.',
+                  'The flux does not change, so there is no induced current.',
+                )
+              : L(
+                  'Từ thông lúc sau bằng lúc đầu nên suất điện động trung bình trong cả khoảng Δt bằng 0. Trong lúc đổi, từ thông vẫn thay đổi.',
+                  'The flux ends as it began, so the mean e.m.f. over the whole Δt is 0. On the way the flux does change.',
+                )
             : phi2 > phi1
               ? L(
                   'Từ thông tăng: dòng điện cảm ứng sinh ra từ trường ngược chiều để chống lại sự tăng đó (định luật Lenz), nên e < 0.',
@@ -372,17 +440,31 @@ function FluxPanel() {
   );
 }
 
+/** The one number of the panel that moves with the coil. */
+function EmfNow({ g }: { g: Generator }) {
+  const Lz = useLocalized();
+  const { n } = useFmt();
+  const t = useInductionStore((s) => s.t);
+  const ms = n(t * 1e3, 2);
+  return (
+    <>
+      <dt>{Lz(L(`e lúc t = ${ms} ms`, `e at t = ${ms} ms`))}</dt>
+      <dd className="mono">{`${n(emfAt(g, t), 2)} V`}</dd>
+    </>
+  );
+}
+
 function GeneratorPanel() {
   const Lz = useLocalized();
   const { n } = useFmt();
-  const s = useInductionStore();
-  const g = generatorOf(s);
-  const T = period(g);
+  // Not the time: the boxes and most numbers stand still while the coil turns.
+  const g = useInductionStore(useShallow(generatorOf));
+  const threePhase = useInductionStore((s) => s.threePhase);
   return (
     <>
       <LabeledNumber
         label={Lz(L('Số vòng dây N', 'Turns N'))}
-        value={s.gN}
+        value={g.N}
         min={1}
         onChange={(v) => {
           setInduction({ gN: v });
@@ -390,7 +472,7 @@ function GeneratorPanel() {
       />
       <LabeledNumber
         label={Lz(L('Cảm ứng từ B (T)', 'Field B (T)'))}
-        value={s.gB}
+        value={g.B}
         min={0}
         onChange={(v) => {
           setInduction({ gB: v });
@@ -398,46 +480,30 @@ function GeneratorPanel() {
       />
       <LabeledNumber
         label={Lz(L('Diện tích một vòng S (cm²)', 'Area of one turn S (cm²)'))}
-        value={s.gS * 1e4}
+        value={g.S * 1e4}
         onChange={(v) => {
           setInduction({ gS: v / 1e4 });
         }}
       />
       <LabeledNumber
         label={Lz(L('Tần số f (Hz)', 'Frequency f (Hz)'))}
-        value={s.f}
+        value={g.f}
         onChange={(v) => {
           setInduction({ f: v });
         }}
       />
       <LabeledNumber
         label={Lz(L('Góc giữa B và n lúc t = 0 (°)', 'Angle between B and n at t = 0 (°)'))}
-        value={s.alpha0}
+        value={g.alpha0}
         step={15}
         onChange={(v) => {
           setInduction({ alpha0: v });
         }}
       />
-      <label className="induction-panel__range">
-        <span>
-          {Lz(L(`Thời điểm t = ${n(s.t * 1e3, 2)} ms`, `Time t = ${n(s.t * 1e3, 2)} ms`))}
-        </span>
-        <input
-          type="range"
-          min={0}
-          max={2 * T}
-          step={T / 100}
-          value={s.t}
-          aria-label={Lz(L('Thời điểm t', 'Time t'))}
-          onChange={(e) => {
-            setInduction({ t: Number(e.target.value) });
-          }}
-        />
-      </label>
       <ChoiceGroup
         label={Lz(L('Số pha', 'Phases'))}
         items={PHASES}
-        value={s.threePhase ? 'three' : 'one'}
+        value={threePhase ? 'three' : 'one'}
         name={(p) => Lz(p === 'one' ? L('Một pha', 'Single phase') : L('Ba pha', 'Three-phase'))}
         onPick={(p) => {
           setInduction({ threePhase: p === 'three' });
@@ -448,15 +514,14 @@ function GeneratorPanel() {
         <dt>ω</dt>
         <dd className="mono">{`${n(omega(g), 2)} rad/s`}</dd>
         <dt>T</dt>
-        <dd className="mono">{`${n(T * 1e3, 3)} ms`}</dd>
+        <dd className="mono">{`${n(period(g) * 1e3, 3)} ms`}</dd>
         <dt>E₀ = NBSω</dt>
         <dd className="mono induction-panel__peak">{`${n(peakEmf(g), 2)} V`}</dd>
         <dt>{Lz(L('Hiệu dụng E = E₀/√2', 'Effective E = E₀/√2'))}</dt>
         <dd className="mono">{`${n(effectiveEmf(g), 2)} V`}</dd>
-        <dt>φ₀</dt>
-        <dd className="mono">{`${n(phase0(g), 3)} rad`}</dd>
-        <dt>{Lz(L('e lúc t', 'e at t'))}</dt>
-        <dd className="mono">{`${n(emfAt(g, s.t), 2)} V`}</dd>
+        <dt>{Lz(L('φ₀ trong e = E₀cos(ωt + φ₀)', 'φ₀ in e = E₀cos(ωt + φ₀)'))}</dt>
+        <dd className="mono">{`${piFraction(phase0(g)) ?? n(phase0(g), 3)} rad`}</dd>
+        <EmfNow g={g} />
       </dl>
     </>
   );
@@ -474,6 +539,7 @@ export function InductionPanel() {
         name={(t) => Lz(TAB_NAME[t])}
         onPick={(t) => {
           setInduction({ tab: t });
+          inductionClock.open();
         }}
         segmented
       />
@@ -482,32 +548,52 @@ export function InductionPanel() {
   );
 }
 
+/** The table of the open part. */
 export function InductionBottom() {
   const Lz = useLocalized();
-  const { n } = useFmt();
-  const s = useInductionStore();
-  const g = generatorOf(s);
+  const { locale, n } = useFmt();
+  const tab = useInductionStore((s) => s.tab);
+  const change = useInductionStore(
+    useShallow(({ B1, B2, alpha1, alpha2, S, N, dt }) => ({ B1, B2, alpha1, alpha2, S, N, dt })),
+  );
+  const g = useInductionStore(useShallow(generatorOf));
+  if (tab === 'flux') {
+    const { B1, B2, alpha1, alpha2, S, N, dt } = change;
+    const phi1 = flux(B1, S, alpha1);
+    const phi2 = flux(B2, S, alpha2);
+    const row = (name: LocalizedText, B: number, alpha: number, phi: number) => [
+      Lz(name),
+      n(B),
+      n(alpha, 1),
+      sci(locale, phi),
+      sci(locale, N * phi),
+    ];
+    const e = `e = −NΔΦ/Δt = ${sci(locale, averageEmf(N, phi1, phi2, dt))} V`;
+    return (
+      <DataTable
+        className="induction-table"
+        caption={Lz(
+          L(`Trước và sau khi đổi; trung bình ${e}`, `Before and after the change; mean ${e}`),
+        )}
+        head={[Lz(L('Thời điểm', 'Time')), 'B (T)', 'α (°)', 'Φ (Wb)', 'NΦ (Wb)']}
+        rows={[
+          row(L('Lúc đầu', 'Before'), B1, alpha1, phi1),
+          row(L('Sau Δt', 'After Δt'), B2, alpha2, phi2),
+        ]}
+      />
+    );
+  }
   const T = period(g);
-  const times = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1].map((k) => k * T);
   return (
-    <table className="induction-table">
-      <caption>{Lz(L('Một chu kì của máy phát', 'One period of the generator'))}</caption>
-      <thead>
-        <tr>
-          <th scope="col">t (ms)</th>
-          <th scope="col">NΦ (Wb)</th>
-          <th scope="col">e (V)</th>
-        </tr>
-      </thead>
-      <tbody>
-        {times.map((t) => (
-          <tr key={t}>
-            <td className="mono">{n(t * 1e3, 3)}</td>
-            <td className="mono">{n(g.N * fluxAt(g, t), 4)}</td>
-            <td className="mono">{n(emfAt(g, t), 2)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <DataTable
+      className="induction-table"
+      caption={Lz(L('Một chu kì của máy phát', 'One period of the generator'))}
+      head={['t (ms)', 'NΦ (Wb)', 'e (V)']}
+      rows={[0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1].map((k) => [
+        n(k * T * 1e3, 3),
+        n(g.N * fluxAt(g, k * T), 4),
+        n(emfAt(g, k * T), 2),
+      ])}
+    />
   );
 }

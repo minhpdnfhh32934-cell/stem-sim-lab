@@ -1,3 +1,5 @@
+import { quadRoots } from '@/core/math/quadratic';
+
 /**
  * 1D motion with constant acceleration, optionally "braking to rest": when the velocity
  * reaches zero while the acceleration opposes it (a vehicle braking), the body stays at
@@ -47,20 +49,6 @@ function pieceOf(m: Motion1D, before: boolean): Poly {
   if (before) return [m.x0, m.v0, 0.5 * m.a];
   const ts = stopTime(m);
   return [m.x0 + m.v0 * ts + 0.5 * m.a * ts * ts, 0, 0];
-}
-
-/** Real roots of c0 + c1 t + c2 t² (numerically stable form). */
-function quadRoots(c0: number, c1: number, c2: number): number[] {
-  if (c2 === 0) return c1 === 0 ? [] : [-c0 / c1];
-  let disc = c1 * c1 - 4 * c2 * c0;
-  if (disc < 0) {
-    // A touching meeting (double root) can come out a hair below zero from round-off.
-    if (disc < -1e-12 * c1 * c1) return [];
-    disc = 0;
-  }
-  const q = -0.5 * (c1 + (c1 >= 0 ? 1 : -1) * Math.sqrt(disc));
-  if (q === 0) return [0];
-  return [q / c2, c0 / q];
 }
 
 /**

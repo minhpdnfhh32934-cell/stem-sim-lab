@@ -2,15 +2,15 @@
  * The 3D scene of "Con lắc lò xo" (three.js on the biology scene kit; 1 world unit = 1 m), the
  * 2D picture's layout in space: horizontal — the wall, the spring, the block sliding on the
  * ground, the equilibrium O and ±A, v and the spring force; vertical — the ceiling, the spring,
- * the hanging block, the equilibrium (VTCB), the natural length l₀, ±A, the weight and the spring
- * force. The block is where the lesson's engine puts it (`sim.renderState`); `setTime` / `tick`
+ * the hanging block, the equilibrium (VTCB), the unstretched spring, ±A, v, the weight and the
+ * spring force. The block is where the lesson's engine puts it (`sim.renderState`); `setTime` / `tick`
  * stretch the coil and move the block without allocating.
  */
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
-import { addLine, addMovingArrow, type Vec3 } from '../view3d/arrow';
+import { addLine, addMovingArrow, tagBeyond, type Vec3 } from '../view3d/arrow';
 import { addMovingLine } from '../view3d/movingLine';
-import { SP, type SpringInput } from './engine';
+import { SP, staticExtension, type SpringInput } from './engine';
 import { COIL_POINTS, spring3d, writeCoil } from './spring3d';
 
 export interface SpringScene extends Bio3DScene {
@@ -49,6 +49,8 @@ export function buildSpringScene(
   const front = 0.6 * bs;
   const F = addMovingArrow(kit, { radius: thick, color: kit.color('--chart-3'), name: 'spring-F' });
   const FTag = kit.label(o.texts.F, [0, 0, 0], 'strong');
+  const v = addMovingArrow(kit, { radius: thick, color: kit.color('--chart-1'), name: 'spring-v' });
+  const vTag = kit.label(o.texts.v, [0, 0, 0], 'strong');
   const now = { x: 0, block: [0, 0, 0] as Vec3, coilEnd: [0, 0, 0] as Vec3 };
   let place: () => void;
   const points: Vec3[] = [];
@@ -68,7 +70,8 @@ export function buildSpringScene(
       'spring-eq',
     );
     kit.label(o.texts.eq, [2.6 * bs, 0, 0], 'muted');
-    const natural = ceil - q.l0 - bs / 2;
+    // As in 2D: both lines mark the middle of the block, mg/k apart.
+    const natural = staticExtension(q);
     addLine(
       kit,
       [
@@ -76,10 +79,11 @@ export function buildSpringScene(
         [1.6 * bs, natural, 0],
       ],
       faint,
+      'spring-l0',
     );
-    kit.label(o.texts.l0, [-2.4 * bs, natural, 0], 'muted');
+    kit.label(o.texts.l0, [-1.7 * bs, natural, 0], 'muted').center.x = 1;
     if (A > 0)
-      for (const y of [A, -A])
+      for (const y of [A, -A]) {
         addLine(
           kit,
           [
@@ -88,9 +92,12 @@ export function buildSpringScene(
           ],
           faint,
         );
+        // Nearer to the equilibrium the names would lie on its own.
+        if (A > 0.5 * bs) kit.label(y > 0 ? '+A' : '−A', [2.1 * bs, y, 0], 'muted');
+      }
     const P = addMovingArrow(kit, {
       radius: thick,
-      color: kit.color('--chart-4'),
+      color: kit.color('--chart-3'),
       name: 'spring-P',
     });
     const PTag = kit.label(o.texts.P, [0, 0, 0], 'strong');
@@ -105,12 +112,16 @@ export function buildSpringScene(
       sendCoil();
       now.coilEnd = [0, x + bs / 2, 0];
       const w = q.m * q.g * L.kf;
-      P.set(0.25 * bs, x, front, 0, -w, 0);
-      PTag.position.set(0.25 * bs + 0.2 * bs, x - w, front);
+      P.set(0.4 * bs, x, front, 0, -w, 0);
+      tagBeyond(PTag, 0.4 * bs, x, front, 0, -w);
       const f = (s?.[SP.F] ?? 0) * L.kf;
-      F.set(-0.25 * bs, x, front, 0, f, 0);
-      FTag.position.set(-0.25 * bs - 0.25 * bs, x + f, front);
+      F.set(-0.4 * bs, x, front, 0, f, 0);
+      tagBeyond(FTag, -0.4 * bs, x, front, 0, f);
       FTag.visible = F.group.visible;
+      const vv = (s?.[SP.v] ?? 0) * L.kv;
+      v.set(bs, x, front, 0, vv, 0);
+      tagBeyond(vTag, bs, x, front, 0, vv);
+      vTag.visible = v.group.visible;
     };
     for (const px of [-2.6 * bs, 2.8 * bs])
       for (const py of [-A - 1.5 * bs, ceil + 0.2 * bs]) points.push([px, py, 0]);
@@ -138,12 +149,6 @@ export function buildSpringScene(
       kit.label('+A', [A, 0, front + 0.2 * bs], 'muted');
       kit.label('−A', [-A, 0, front + 0.2 * bs], 'muted');
     }
-    const v = addMovingArrow(kit, {
-      radius: thick,
-      color: kit.color('--chart-1'),
-      name: 'spring-v',
-    });
-    const vTag = kit.label(o.texts.v, [0, 0, 0], 'strong');
     place = () => {
       const s = o.read();
       const x = s?.[SP.x] ?? q.x0;
@@ -159,11 +164,17 @@ export function buildSpringScene(
       vTag.position.set(x + vv * 1.1, 1.35 * bs, 0);
       vTag.visible = v.group.visible;
       const f = (s?.[SP.F] ?? 0) * L.kf;
-      F.set(x, 0.5 * bs, front, f, 0, 0);
-      FTag.position.set(x + f * 1.1, 0.75 * bs, front);
+      // Below the coil and the name on the block.
+      F.set(x, 0.2 * bs, front, f, 0, 0);
+      tagBeyond(FTag, x, 0.2 * bs, front, f, 0);
       FTag.visible = F.group.visible;
     };
-    for (const px of [x0, x1]) for (const py of [-0.4 * bs, 2.1 * bs]) points.push([px, py, 0]);
+    for (const px of [x0, x1]) {
+      for (const py of [-0.4 * bs, 2.1 * bs]) points.push([px, py, 0]);
+      // The corners of the ground and of the wall, which reach towards the viewer.
+      for (const z of [-1.2 * bs, 1.2 * bs]) points.push([px, 0, z]);
+    }
+    for (const z of [-bs, bs]) points.push([x0, 2 * bs, z]);
   }
   points.push([0, 0, -1.2 * bs], [0, 0, 1.2 * bs]);
   place();

@@ -1,4 +1,5 @@
 import { Suspense, lazy, useLayoutEffect, useRef } from 'react';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { DimRestSwitch } from '../view3d/DimRestSwitch';
 import { useNo3dNotice, useNo3dReason } from '../view3d/support';
 import { DivisionBottom, DivisionPanel, DivisionStage } from './DivisionViews';
@@ -40,7 +41,7 @@ export function MitosisStage() {
   }, [show3d, view3d]);
   if (show3d) {
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Mitosis3DView />
       </Suspense>
     );
@@ -87,7 +88,7 @@ export function MeiosisStage() {
   }, [show3d, view3d]);
   if (show3d) {
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Meiosis3DView />
       </Suspense>
     );

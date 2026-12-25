@@ -62,13 +62,25 @@ export function numericFall(q: FallInput): { t: number; v: number; vt: number } 
   return { t: cross.t, v: cross.y[1] ?? 0, vt: late.y[1] ?? 0 };
 }
 
+/** What the ball falls in, by the value of the fluid parameter. */
+const FLUID_NAMES = [L('không khí', 'air'), L('nước', 'water'), L('chất lưu', 'fluid')] as const;
+
 /** Horizontal place of the ball and of the vacuum comparison ball (fractions of H). */
 const X_BALL = -0.08;
 const X_VAC = 0.36;
 
+/** Drawn length of the largest constant force (weight or upthrust), as a share of H. */
+const ARROW = 0.22;
+
+/** With room for the weight under a ball at the bottom, and the upthrust over one at the top. */
 function view(p: Params): WorldBounds {
   const q = fallInput(p);
-  return { xMin: -0.45 * q.H, xMax: 0.45 * q.H, yMin: -0.08 * q.H, yMax: 1.1 * q.H };
+  return {
+    xMin: -0.45 * q.H,
+    xMax: 0.45 * q.H,
+    yMin: -(ARROW + 0.06) * q.H,
+    yMax: (direction(q) < 0 ? 1.1 + ARROW : 1.1) * q.H,
+  };
 }
 
 const ball: BodyDef = {
@@ -122,32 +134,42 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     line(ctx, cam, w, -q.r, w, q.H + 1.5 * q.r, c.muted, 1.5);
   }
   const x = X_BALL * q.H;
-  const y = state[FL.y] ?? 0;
-  const R = Math.max(q.r, 0.012 * q.H);
+  // At least 7 px: the size it is drawn at is the size it rests with.
+  const R = Math.max(q.r, 0.012 * q.H, 7 / cam.scale);
+  // Drawn larger, the balls still rest on the ground at the end.
+  const lift = R - q.r;
+  const y = (state[FL.y] ?? 0) + lift;
+  // Each ball carries its name with it, away from the arrows and never below the ball.
+  const beside = R * cam.scale + 8;
+  const nameY = Math.min(5, R * cam.scale - 3);
   if (direction(q) > 0) {
     // The same sphere in a vacuum, for comparison (no drag, no upthrust).
-    const yv = state[FL.yVac] ?? q.H;
-    circle(ctx, cam, X_VAC * q.H, Math.max(yv, 0), R, c.panel, c.muted, 5);
-    text(
-      ctx,
-      cam,
-      X_VAC * q.H,
-      q.H,
-      opts.locale === 'vi' ? 'chân không' : 'vacuum',
-      c.muted,
-      'center',
-      {
-        x: 0,
-        y: -14,
-      },
-    );
+    const yv = Math.max(state[FL.yVac] ?? q.H, 0) + lift;
+    circle(ctx, cam, X_VAC * q.H, yv, R, c.bodyAlt, c.text, 7);
+    text(ctx, cam, X_VAC * q.H, yv, L('chân không', 'vacuum')[opts.locale], c.text, 'left', {
+      x: Math.max(beside, 12),
+      y: nameY,
+    });
   }
-  circle(ctx, cam, x, y, R, opts.selected === 'ball' ? c.accent : c.body, c.text, 5);
+  circle(ctx, cam, x, y, R, opts.selected === 'ball' ? c.accent : c.body, c.text, 7);
+  text(
+    ctx,
+    cam,
+    x,
+    y,
+    (FLUID_NAMES[Math.round(p.fluid ?? 0)] ?? FLUID_NAMES[0])[opts.locale],
+    c.text,
+    'right',
+    {
+      x: -Math.max(beside, 12),
+      y: nameY,
+    },
+  );
   if (opts.vectors) {
     const W = q.m * q.g;
     const FA = q.fluid.rho * volume(q) * q.g;
     const Fd = state[FL.Fd] ?? 0;
-    const k = vectorScale(Math.max(W, FA), vis.yMax - vis.yMin, 0.16);
+    const k = vectorScale(Math.max(W, FA), q.H, ARROW);
     arrow(ctx, cam, x, y, 0, -W * k, c.force, plain(sym(opts.locale).weight));
     if (FA > 1e-3 * W) arrow(ctx, cam, x - 0.6 * R, y, 0, FA * k, c.force, 'F_A');
     if (Math.abs(Fd) > 1e-3 * W) arrow(ctx, cam, x + 0.6 * R, y, 0, Fd * k, c.acceleration, 'F_D');
@@ -159,7 +181,7 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     cam,
     vis.xMin,
     vis.yMax,
-    `v = ${fmtQty(opts.locale, v, 'm/s', 4)}   v_t = ${Number.isFinite(vt) ? fmtQty(opts.locale, vt, 'm/s', 4) : '—'}`,
+    `v = ${fmtQty(opts.locale, v, 'm/s', 3)}   v_t = ${Number.isFinite(vt) ? fmtQty(opts.locale, vt, 'm/s', 3) : '—'}`,
     c.muted,
     'left',
     { x: 60, y: 20 },
@@ -172,9 +194,15 @@ const graphs: GraphDef[] = [
     title: L('Tốc độ theo thời gian', 'Speed over time'),
     yLabel: L('v (m/s)', 'v (m/s)'),
     series: [
-      { id: 'v', label: L('Có lực cản', 'With drag'), value: (s) => Math.abs(s[FL.v] ?? 0) },
+      {
+        id: 'v',
+        label: L('Có lực cản', 'With drag'),
+        value: (s) => Math.abs(s[FL.v] ?? 0),
+        color: '--chart-2',
+      },
       {
         id: 'vVac',
+        color: '--chart-5',
         label: L('Chân không', 'Vacuum'),
         value: (s) => Math.abs(s[FL.vVac] ?? 0),
         when: (p) => direction(fallInput(p)) > 0,
@@ -222,9 +250,15 @@ const graphs: GraphDef[] = [
     title: L('Quãng đường theo thời gian', 'Distance over time'),
     yLabel: L('s (m)', 's (m)'),
     series: [
-      { id: 's', label: L('Có lực cản', 'With drag'), value: (s) => s[FL.s] ?? 0 },
+      {
+        id: 's',
+        label: L('Có lực cản', 'With drag'),
+        value: (s) => s[FL.s] ?? 0,
+        color: '--chart-2',
+      },
       {
         id: 'sVac',
+        color: '--chart-5',
         label: L('Chân không', 'Vacuum'),
         value: (s, p) => fallInput(p).H - (s[FL.yVac] ?? 0),
         when: (p) => direction(fallInput(p)) > 0,
@@ -325,7 +359,7 @@ function solve(p: Params, locale: Locale): Solution {
         'So sánh: cùng độ cao trong chân không (không lực cản, không lực đẩy):',
         'Compare: the same height in a vacuum (no drag, no upthrust):',
       ),
-      tex: `t_0 = \\sqrt{2H/g} = ${Q(t0, 's')},\\qquad v_0 = \\sqrt{2gH} = ${Q(Math.sqrt(2 * q.g * q.H), 'm/s')}`,
+      tex: `t_0 = \\sqrt{2H/g} = ${Q(t0, 's')},\\qquad v_0 = \\sqrt{2gH} = ${Q(Math.sqrt(2 * q.g * q.H), 'm/s')},\\qquad t - t_0 = ${Q(tEnd - t0, 's')}`,
     });
     answers.push(
       {
@@ -339,6 +373,14 @@ function solve(p: Params, locale: Locale): Solution {
         label: L('Tốc độ chạm đất trong chân không', 'Landing speed in a vacuum'),
         value: Math.sqrt(2 * q.g * q.H),
         unit: 'm/s',
+      },
+      {
+        id: 'vacuum_delay',
+        label: L('Chậm hơn khi rơi trong chân không', 'Slower than in a vacuum by'),
+        value: tEnd - t0,
+        unit: 's',
+        // No check of its own: the fall time has one, and a small difference of two times (a tiny,
+        // very heavy ball) is all solver error.
       },
     );
   }
@@ -464,6 +506,8 @@ export const fluidFall: PhysicsScene = {
   engineId: 'phys.fluidFall',
   title: L('Lực cản của chất lưu', 'Drag in a fluid'),
   usesGravity: true,
+  // The whole motion in about 5 s: a ball dropped from 8 m is down after a second and a half.
+  suggestedSpeed: (p) => Math.min(1, runLength(fallInput(p)) / 5),
   params: [
     {
       key: 'fluid',

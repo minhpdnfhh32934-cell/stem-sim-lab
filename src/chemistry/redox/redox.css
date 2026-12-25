@@ -18,11 +18,36 @@
 }
 .ox-atom__n {
   min-height: 1.1em;
+  margin-inline: 0.12em;
   color: var(--accent);
   /* Small above the symbol, never below the 12px type floor (#205 A1). */
   font-size: max(var(--text-caption), 0.62em);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+/* A number is wider than "C" or "O": the letters stay together ("CO") and the numbers reach out,
+   the first one to the left, the last one to the right, the middle one of three on both sides. */
+.ox-atom--first {
+  align-items: flex-end;
+}
+.ox-atom--last {
+  align-items: flex-start;
+}
+.ox-atom--first .ox-atom__n {
+  margin-inline: 0 var(--ox-gap, 0.25em);
+}
+.ox-atom--last .ox-atom__n {
+  width: 0;
+  margin-inline: var(--ox-gap, 0.25em) 0;
+}
+.ox-atom--mid .ox-atom__n {
+  display: flex;
+  justify-content: center;
+  width: 0;
+  margin-inline: 0;
+}
+.ox-formula--narrow {
+  --ox-gap: 0.67em;
 }
 .ox-formula__rest {
   align-self: flex-end;

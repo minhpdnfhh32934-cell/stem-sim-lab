@@ -7,6 +7,12 @@ import { choiceLabel } from './poeLabels';
 import { changedValue, observe, POES, poeFor } from './poe';
 import { answerValue, CHALLENGES, optimum, startParams } from './challenges';
 
+it('a ratio below one is said as a fall, never "Tăng 0,25 lần"', () => {
+  const quarter = { kind: 'ratio', ratio: 0.25 } as const;
+  expect(choiceLabel(tFor('vi'), 'vi', quarter)).toBe('Giảm 4 lần');
+  expect(choiceLabel(tFor('en'), 'en', quarter)).toBe('Falls to 1/4');
+});
+
 describe('predict – observe – explain', () => {
   it('every physics topic has a prediction question', () => {
     for (const id of sceneIds()) expect(poeFor(id), id).toBeDefined();
@@ -34,7 +40,7 @@ describe('predict – observe – explain', () => {
   it('the question asks what the buttons answer (UI-11)', () => {
     for (const poe of POES) {
       // "sớm hơn, muộn hơn hay…" / "lâu hơn, ngắn hơn hay…": words no button uses.
-      if (!poe.compareTo) expect(poe.question.vi, poe.id).not.toMatch(/hơn, .* hơn hay/);
+      expect(poe.question.vi, poe.id).not.toMatch(/hơn, .* hơn hay/);
       if (poe.optimum) {
         expect(poe.question.vi, poe.id).toContain('nhỏ hơn, bằng hay lớn hơn 45°');
         expect(poe.question.en, poe.id).toContain('less than, equal to, or greater than 45°');
@@ -46,9 +52,6 @@ describe('predict – observe – explain', () => {
           poe.choices.map((choice) => choiceLabel(tFor('en'), 'en', choice)),
           poe.id,
         ).toEqual(['Less than 45°', 'Equal to 45°', 'Greater than 45°']);
-      } else if (poe.compareTo) {
-        expect(poe.question.vi, poe.id).toContain('nhanh hơn, chậm hơn hay như cũ');
-        expect(poe.question.en, poe.id).toContain('faster, slower, or at the same speed');
       } else if (poe.choices.some((c) => c.kind === 'direction')) {
         expect(poe.question.vi, poe.id).toContain('tăng, giảm hay không đổi');
         expect(poe.question.en, poe.id).toMatch(/go up, (go )?down or stay/);

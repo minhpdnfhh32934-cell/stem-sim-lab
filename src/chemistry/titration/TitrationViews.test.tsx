@@ -1,11 +1,19 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { pickTex } from '@/core/data/dataset';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { acidBaseTitration } from './modules';
 import { addedVolume, setTitration, useTitrationStore } from './store';
 import { titrationCard } from './card';
-import { TitrationPanel, TitrationStage } from './TitrationViews';
+import { TitrationBottom, TitrationPanel, TitrationStage } from './TitrationViews';
+
+const chart = vi.hoisted(() => ({ labels: [] as string[] }));
+vi.mock('@/ui/charts/XYChart', () => ({
+  XYChart: ({ series }: { series: { label: string }[] }) => {
+    chart.labels = series.map((s) => s.label);
+    return null;
+  },
+}));
 
 beforeEach(() => {
   useSettingsStore.setState({ locale: 'vi', uiMode: 'advanced' });
@@ -69,6 +77,23 @@ describe('TitrationStage', () => {
   });
 });
 
+describe('TitrationBottom', () => {
+  it('names the start and the end of every colour change apart', () => {
+    const { unmount } = render(<TitrationBottom />);
+    expect(chart.labels.slice(2)).toEqual([
+      'Bắt đầu đổi sang hồng tím',
+      'Đổi hẳn sang hồng tím',
+      'Bắt đầu đổi sang không màu',
+      'Đổi hẳn sang không màu',
+    ]);
+    unmount();
+    // Basic: the first change only.
+    useSettingsStore.setState({ uiMode: 'basic' });
+    render(<TitrationBottom />);
+    expect(chart.labels).toHaveLength(4);
+  });
+});
+
 describe('TitrationPanel in Basic mode', () => {
   it('shows only concentrations and volumes, unless the indicator was changed', () => {
     useSettingsStore.setState({ uiMode: 'basic' });
@@ -101,9 +126,9 @@ describe('titration module', () => {
     });
   });
 
-  it('Science Card shows pKw with enough digits to tell it from the textbook 14', () => {
-    expect(titrationCard('vi').assumptions[0]?.vi).toContain('pKw = 13,9969');
-    expect(titrationCard('en').assumptions[0]?.en).toContain('pKw = 13.9969');
+  it('Science Card shows IAPWS’s pKw with enough digits to tell it from the textbook 14', () => {
+    expect(titrationCard('vi').assumptions[0]?.vi).toContain('IAPWS cho −lg là 13,9969');
+    expect(titrationCard('en').assumptions[0]?.en).toContain('IAPWS, gives 13.9969');
   });
 
   it('names the equivalence volume in the learner’s language (V_tđ / V_eq)', () => {

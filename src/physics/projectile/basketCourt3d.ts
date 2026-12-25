@@ -21,7 +21,8 @@ export function addBasketCourt3d(kit: SceneKit): void {
   const poleX = ringX + BASKET_COURT.poleBehindRing;
   const steel = kit.solid(kit.color('--place-steel'), { roughness: 0.35, metalness: 0.65 });
   const support = new Parts(kit, kit.scene);
-  support.rod(steel, 0.09, boardTop + 0.2, [poleX, (boardTop + 0.2) / 2, 0]);
+  const poleTop = boardTop + BASKET_COURT.poleAboveBoard;
+  support.rod(steel, BASKET_COURT.poleRadius, poleTop, [poleX, poleTop / 2, 0]);
   const braceX = poleX - boardX;
   support.rod(
     steel,
@@ -58,7 +59,7 @@ export function addBasketCourt3d(kit: SceneKit): void {
   const around = 12;
   const tiers = [0.2, 0.42];
   const netBottom = BASKET_COURT.ringHeight - BASKET_COURT.netDrop;
-  const netRadius = ringRadius * 0.36;
+  const netRadius = ringRadius * BASKET_COURT.netNarrowing;
   for (let i = 0; i < around; i++) {
     const angle = (2 * Math.PI * i) / around;
     const next = (2 * Math.PI * (i + 1)) / around;
@@ -68,7 +69,7 @@ export function addBasketCourt3d(kit: SceneKit): void {
     const bottomZ = netRadius * Math.sin(angle);
     netLines.push(topX, BASKET_COURT.ringHeight, topZ, bottomX, netBottom, bottomZ);
     for (const share of tiers) {
-      const r = ringRadius * (1 - 0.64 * share);
+      const r = ringRadius * (1 - (1 - BASKET_COURT.netNarrowing) * share);
       const y = BASKET_COURT.ringHeight - BASKET_COURT.netDrop * share;
       const aX = ringX + r * Math.cos(angle);
       const aZ = r * Math.sin(angle);

@@ -4,7 +4,7 @@ import { dopri5 } from '@/core/ode';
 import { traceFieldLines, type FieldLine, type Frame } from './fieldLines';
 import { fmtQty, texQty } from '../common/tex';
 import { linesFor } from './draw';
-import { FE, FieldEngine } from './engine';
+import { FieldEngine } from './engine';
 import {
   MODE,
   fieldAt,
@@ -15,6 +15,8 @@ import {
   type PointCharge,
 } from './model';
 import { electricField } from './scenes';
+import { drawn, meet } from './testing';
+import { FE, TRIP_SECONDS, probePath } from './probe';
 import { allowedNumbers, unknownNumbers } from '@/ai/explain';
 
 const k = C.kC;
@@ -328,22 +330,57 @@ describe('electricField scene', () => {
     expect(answer(sceneParams({ mode: MODE.plates, q0: 2e-10 }), 'F')?.unit).toBe('uN');
   });
 
-  it('engine state equals the field of the model at M, and U/d between the plates', () => {
+  it('the engine gives the model’s field where M is now, and U/d between the plates', () => {
     const engine = new FieldEngine();
     const out = new Float64Array(engine.stateSize);
     const p = sceneParams({ yP: 0.05 });
-    engine.reset(p);
-    engine.step();
-    engine.readState(out);
     const s = fieldSetup(p);
-    const [ex, ey] = fieldAt(s.charges, s.k, s.probe.x, s.probe.y);
-    expect(out[FE.ex]).toBe(ex);
-    expect(out[FE.ey]).toBe(ey);
-    expect(out[FE.e]).toBe(Math.hypot(ex, ey));
+    engine.reset(p);
+    engine.readState(out);
+    const start = Array.from(out);
+    expect([out[FE.x], out[FE.y]]).toEqual([s.probe.x, s.probe.y]);
+    let far = 0;
+    while (!engine.finished()) {
+      engine.step();
+      engine.readState(out);
+      const [x, y] = [out[FE.x] ?? NaN, out[FE.y] ?? NaN];
+      const [ex, ey] = fieldAt(s.charges, s.k, x, y);
+      expect([out[FE.ex], out[FE.ey], out[FE.e]]).toEqual([ex, ey, Math.hypot(ex, ey)]);
+      expect(out[FE.e]).toBeLessThanOrEqual(probePath(p).eMax * 1.01);
+      far = Math.max(far, Math.hypot(x - s.probe.x, y - s.probe.y));
+    }
+    // M went to the end of its path, and is back where the learner put it.
+    const { from, to } = probePath(p);
+    expect(far).toBeCloseTo(Math.hypot(to.x - from.x, to.y - from.y), 6);
+    expect(engine.time()).toBeCloseTo(TRIP_SECONDS, 9);
+    expect(Array.from(out)).toEqual(start);
     engine.reset(sceneParams({ mode: MODE.plates }));
     engine.readState(out);
     expect(out[FE.e]).toBe(100 / 0.02);
     expect(engine.finished()).toBe(false);
+  });
+
+  it('M travels inside the picture and keeps clear of every charge', () => {
+    for (const p of [
+      sceneParams(),
+      sceneParams({ n: 1 }),
+      sceneParams({ n: 3 }),
+      sceneParams({ xP: 0.05 }),
+      sceneParams({ xP: -0.5, yP: 0.5 }),
+      sceneParams({ xP: 0.5, yP: -0.5 }),
+      sceneParams({ xP: 0.02 }),
+    ]) {
+      const { from, to } = probePath(p);
+      const s = fieldSetup(p);
+      const v = electricField.view(p);
+      expect(to.x > v.xMin && to.x < v.xMax && to.y > v.yMin && to.y < v.yMax).toBe(true);
+      const start = Math.min(...s.charges.map((c) => Math.hypot(from.x - c.x, from.y - c.y)));
+      for (let i = 0; i <= 50; i++) {
+        const [x, y] = [from.x + (i / 50) * (to.x - from.x), from.y + (i / 50) * (to.y - from.y)];
+        const gap = Math.min(...s.charges.map((c) => Math.hypot(x - c.x, y - c.y)));
+        expect(gap).toBeGreaterThan(0.5 * start);
+      }
+    }
   });
 
   it('solves the default dipole: E at the midpoint, force on q₀, Coulomb force, −∇V check', () => {
@@ -424,6 +461,33 @@ describe('electricField scene', () => {
     expect(electricField.scienceCard(sceneParams({ mode: MODE.plates })).title.vi).toBe(
       'Điện trường đều giữa hai bản phẳng',
     );
+  });
+
+  it('the capacitor: M and E are named inside the gap, which fills a good part of the stage', () => {
+    for (const U of [100, -100]) {
+      const p = sceneParams({ mode: MODE.plates, U });
+      const engine = new FieldEngine();
+      engine.reset(p);
+      const state = new Float64Array(engine.stateSize);
+      for (const steps of [0, 300]) {
+        for (let i = 0; i < steps; i++) engine.step();
+        engine.readState(state);
+        const { marks, texts } = drawn(electricField, p, state);
+        const plates = marks.filter((m) => m.op === 'stroke' && m.x1 - m.x0 > 300);
+        expect(plates).toHaveLength(2);
+        const [a, b] = plates.map((m) => m.y0).sort((x, y) => x - y);
+        expect((b ?? 0) - (a ?? 0)).toBeGreaterThan(90);
+        for (const name of ['M', 'E']) {
+          const t = texts.find((x) => x.text === name);
+          if (!t) throw new Error(`no ${name}`);
+          for (const q of plates) expect(meet(t, q), name).toBe(false);
+          expect(t.y0 > (a ?? 0) && t.y1 < (b ?? 0)).toBe(true);
+        }
+      }
+    }
+    expect(electricField.title.vi).not.toContain('điện tích điểm');
+    const card = electricField.scienceCard(sceneParams({ mode: MODE.plates }));
+    expect(card.model.vi).toMatch(/^Tụ điện phẳng/);
   });
 
   it('puts the field-line error the code computed on an exact Science Card', () => {

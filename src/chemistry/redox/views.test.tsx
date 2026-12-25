@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { pickTex } from '@/core/data/dataset';
 import { REDOX_CARD } from './card';
+import { OxFormula } from './OxFormula';
 import { redox } from './modules';
 import { RedoxBottom, RedoxPanel, RedoxStage } from './RedoxViews';
 import { useRedoxStore } from './store';
@@ -26,6 +27,20 @@ describe('Phản ứng oxi hóa – khử (HH10 Bài 15)', () => {
     // Bước 3 of the book: 3 × (C⁺² → C⁺⁴ + 2e), 2 × (Fe⁺³ + 3e → Fe⁰).
     expect(facts).toHaveTextContent('3 ×+2C→+4C+ 2e');
     expect(facts).toHaveTextContent('2 ×+3Fe+ 3e→0Fe');
+  });
+
+  it('the numbers of "CO" and "HNO₃" reach outwards, so that the letters stay together', () => {
+    const places = (formula: string) => {
+      const { container, unmount } = render(<OxFormula formula={formula} values={undefined} />);
+      const got = [...container.querySelectorAll('.ox-atom')].map((e) => e.className.slice(8));
+      unmount();
+      return got;
+    };
+    expect(places('Fe')).toEqual(['']);
+    expect(places('CO')).toEqual(['ox-atom--first', 'ox-atom--last']);
+    expect(places('HNO3')).toEqual(['ox-atom--first', 'ox-atom--mid', 'ox-atom--last']);
+    // Two numbers over neighbours in the middle keep their own columns.
+    expect(places('CH3OH')).toEqual(['ox-atom--first', '', '', 'ox-atom--last']);
   });
 
   it('a library reaction the rules cannot decide says so and names the species', () => {

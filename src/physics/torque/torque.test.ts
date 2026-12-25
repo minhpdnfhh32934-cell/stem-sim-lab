@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { dopri5 } from '@/core/ode/dopri5';
 import { convert } from '@/core/units';
+import { drawn } from '../field/testing';
 import { checkMisses, sliderEnds, sliderSweep } from '../testing';
 import { TQ, TorqueEngine } from './engine';
 import {
   THETA_MAX,
   balanceDistance,
   balanced,
+  groundPush,
   inertia,
   lever,
+  moments,
   netMoment,
   tipTime,
   type Lever,
@@ -101,6 +104,49 @@ describe('moments and the balance of a rigid body (VL10 Bài 21)', () => {
       expect(s[TQ.theta]).toBe(0);
     }
     expect(torqueBalance.solve(p, 'vi').answers.some((a) => a.id === 'N')).toBe(true);
+  });
+
+  it('resting on the ground: the moments of the shorter lever arms and the push of the ground', () => {
+    const q = lever(base);
+    const { M1, M2 } = moments(q, THETA_MAX);
+    // cos θ = √(1 − 0,4²) at the ground: 5,886 and 7,848 N·m shrink to 5,395 and 7,193.
+    expect(M1).toBeCloseTo(1.5 * 9.81 * 0.4 * Math.sqrt(0.84), 12);
+    expect(M2).toBeCloseTo(9.81 * 0.8 * Math.sqrt(0.84), 12);
+    expect(M1 + groundPush(q) * Math.cos(THETA_MAX)).toBeCloseTo(M2, 12);
+
+    const texts = (state: number[]) =>
+      drawn(torqueBalance, base, Float64Array.from(state))
+        .texts.map((t) => t.text)
+        .join('');
+    const level = texts([0, 0, 0, 0]);
+    expect(level).toContain('5,886 N·m');
+    expect(level).not.toContain('cos θ');
+    const resting = texts([-THETA_MAX, 0, 0, 1]);
+    expect(resting).toContain('5,395 N·m');
+    expect(resting).toContain('7,193 N·m');
+    expect(resting).toContain('cos θ');
+    expect(resting).toContain('1,798 N·m, nên M₁ + M');
+  });
+
+  it('names each lever arm over the middle of its own arm, clear of the line', () => {
+    for (const th of [0, -THETA_MAX]) {
+      const { marks, texts, cam } = drawn(torqueBalance, base, Float64Array.from([th, 0, 0, 0]));
+      const pivot = cam.toScreen(0, 0).sx;
+      const arms = marks.filter((m) => m.op === 'stroke' && m.color === 'muted' && m.y0 === m.y1);
+      for (const [arm, side] of [
+        [arms.find((m) => m.x1 === pivot), -1],
+        [arms.find((m) => m.x0 === pivot), 1],
+      ] as const) {
+        const name = texts.filter(
+          (t) =>
+            t.color === 'muted' && t.y1 < (arm?.y0 ?? 0) + 1 && Math.sign(t.x0 - pivot) === side,
+        );
+        const over = name.filter((t) => t.y0 > (arm?.y0 ?? 0) - 30);
+        const [x0, x1] = [Math.min(...over.map((t) => t.x0)), Math.max(...over.map((t) => t.x1))];
+        expect((x0 + x1) / 2).toBeCloseTo(((arm?.x0 ?? 0) + (arm?.x1 ?? 0)) / 2, 6);
+        expect(Math.max(...over.map((t) => t.y1))).toBeLessThan((arm?.y0 ?? 0) - 1);
+      }
+    }
   });
 
   it('a newton metre is a moment, never converted to joules', () => {

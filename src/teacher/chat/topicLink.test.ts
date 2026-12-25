@@ -40,6 +40,18 @@ describe('answer → simulation link (audit EDU-03)', () => {
       expect(topicForText(q, 'vi')?.id, q).not.toBe('kiteBalance');
   });
 
+  it('the two meters are named by their practical, not by every question on adding forces', () => {
+    expect(topicForText('Dùng hai lực kế kéo vòng dây thế nào?', 'vi')?.id).toBe('ringMeters');
+    expect(topicForText('How do two force meters hold a ring?', 'en')?.id).toBe('ringMeters');
+    for (const q of [
+      'Tổng hợp lực là gì?',
+      'Lực kế dùng để đo gì?',
+      'Vì sao dây cao su bị giãn?',
+      'Mắc hai lò xo nối tiếp thì sao?',
+    ])
+      expect(topicForText(q, 'vi')?.id, q).not.toBe('ringMeters');
+  });
+
   it('bubbles and a ball held under water are not the rising ball', () => {
     expect(topicForText('Vì sao quả bóng nổi lên khi thả trong nước?', 'vi')?.id).toBe('ballRise');
     for (const q of [
@@ -51,6 +63,12 @@ describe('answer → simulation link (audit EDU-03)', () => {
     expect(
       topicForText('a rubber ball under water at 5 m depth: what is the pressure?', 'en')?.id,
     ).not.toBe('ballRise');
+  });
+
+  it('an air cushion alone is not the air track', () => {
+    expect(topicForText('Đường đệm khí dùng để làm gì?', 'vi')?.id).toBe('airTrack');
+    for (const q of ['Giày có đệm khí để làm gì?', 'Tàu đệm khí chạy thế nào?'])
+      expect(topicForText(q, 'vi')?.id, q).not.toBe('airTrack');
   });
 
   it('names of the friction simulations are not everyday words', () => {

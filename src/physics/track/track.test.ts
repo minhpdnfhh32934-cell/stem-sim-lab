@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { STAGE, drawn } from '../field/testing';
 import { TS, TrackEngine } from './engine';
 import { parabola, speedAt, trackAccel } from './model';
 import { barrierAhead, energyConservation, lowestPoint, numericLowSpeed } from './scenes';
@@ -46,6 +47,32 @@ describe('bead on a track', () => {
     for (let i = 0; i < 100; i++) e.step();
     e.readState(s);
     expect(s[TS.y]).toBeGreaterThan(0);
+  });
+
+  it('the picture: v and "mức cơ năng" never meet, v stays in the frame, the x numbers stay free', () => {
+    for (const shape of [0, 1]) {
+      const p = { ...energyConservation.defaults, shape };
+      const e = new TrackEngine();
+      e.reset(p);
+      const s = new Float64Array(5);
+      for (let i = 0; i < 1500 && s[TS.off] !== 1; i++) {
+        e.step();
+        e.readState(s);
+        if (i % 25 !== 0 && s[TS.off] !== 1) continue;
+        const { marks, texts } = drawn(energyConservation, p, s);
+        const name = texts.find((t) => t.text === 'mức cơ năng');
+        const v = texts.find((t) => t.text === 'v');
+        if (!name) throw new Error('no name');
+        if (v) {
+          expect(v.x0).toBeGreaterThan(0);
+          expect(v.x1).toBeLessThan(STAGE.width);
+          const apart = v.x1 < name.x0 || v.x0 > name.x1 || v.y1 < name.y0 || v.y0 > name.y1;
+          expect(apart, `shape ${String(shape)}, step ${String(i)}`).toBe(true);
+        }
+        const hill = marks.find((m) => m.op === 'fill' && m.color === 'panel');
+        expect(hill?.y1).toBeCloseTo(STAGE.height - 20, 6);
+      }
+    }
   });
 
   it('lowest point of a parabola is its vertex', () => {

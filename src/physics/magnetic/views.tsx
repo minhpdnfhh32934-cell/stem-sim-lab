@@ -3,14 +3,17 @@ import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import type { LocalizedText } from '@/core/data/dataset';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
 import { useShow3d } from '@/biology/view3d/support';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { sci } from '@/ui/sciNumber';
-import { axes, dot, twoFrames } from '../common/chart2d';
+import { angleMark, axes, dot, twoFrames } from '../common/chart2d';
 import { ActionRow, ChoiceGroup, LabeledNumber } from '@/ui/ModuleControls';
+import { DataTable } from '../gas/DataTable';
 import { L, TITLE, magneticCard } from './card';
+import { magneticClock } from './clock';
 import { COIL, TABLE_15_1, force, forceDirection, measure, type Out } from './model';
 import {
   LOADABLE,
@@ -123,8 +126,21 @@ function ForceView() {
       ctx.lineTo(hx - s * ux * 4 + uy * 9, hy - s * uy * 4 - ux * 9);
       ctx.closePath();
       ctx.fill();
-      ctx.font = 'bold 14px system-ui, sans-serif';
-      ctx.fillText('I', hx - uy * 18, hy + ux * 18);
+      // A name in a rim of the stage's colour: no field line runs through it.
+      const name = (s: string, x: number, y: number) => {
+        ctx.font = 'bold 14px system-ui, sans-serif';
+        ctx.textBaseline = 'middle';
+        ctx.strokeStyle = css('--bg-stage');
+        ctx.lineWidth = 6;
+        ctx.strokeText(s, x, y);
+        ctx.fillText(s, x, y);
+        ctx.textBaseline = 'alphabetic';
+      };
+      // The names on the sides the angle α does not take.
+      ctx.textAlign = 'center';
+      name('I', hx + uy * 18, hy - ux * 18);
+      // α beside its arc, or left out while the angle is too narrow for it (the panel has it).
+      angleMark(ctx, css, { x: cx, y: cy, deg: alpha, name: 'α', reach: Math.min(half, 64) });
       // The force at the midpoint: ⊗ into the page, ⊙ out of it.
       if (dir !== 'none') {
         ctx.strokeStyle = css('--accent');
@@ -145,9 +161,10 @@ function ForceView() {
           ctx.arc(cx, cy, 4, 0, Math.PI * 2);
           ctx.fill();
         }
-        ctx.font = 'bold 14px system-ui, sans-serif';
-        ctx.textAlign = 'left';
-        ctx.fillText(`F = ${sci(locale, F)} N`, cx + 24, cy - 20);
+        // Beside the wire, on the side away from the angle: never across either.
+        const away = alpha > 90 ? -1 : 1;
+        ctx.textAlign = alpha > 90 ? 'right' : 'left';
+        name(`F = ${sci(locale, F)} N`, cx - away * uy * 34, cy + away * ux * 34);
       }
       // F against α (0–180°): F = BIL sinα.
       const fMax = Math.max(B * I * len, 1e-12) * 1.2;
@@ -225,7 +242,7 @@ export function MagneticStage() {
   // The force in space (3D on request); the measurement is a chart, always 2D.
   if (tab === 'force' && show3d)
     return (
-      <Suspense fallback={<div className="chem-view magnetic" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Magnetic3DView top={chips} label={label} />
       </Suspense>
     );
@@ -360,6 +377,7 @@ export function MagneticPanel() {
         name={(t) => Lz(TAB_NAME[t])}
         onPick={(t) => {
           setMagnetic({ tab: t });
+          magneticClock.open();
         }}
         segmented
       />
@@ -368,42 +386,50 @@ export function MagneticPanel() {
   );
 }
 
+/** The table of the open part. */
 export function MagneticBottom() {
   const Lz = useLocalized();
   const { locale, n } = useFmt();
+  const { tab, B, I, L: len } = useMagneticStore();
   const m = useMemo(() => measure(), []);
-  return (
-    <table className="magnetic-table">
-      <caption>
-        {Lz(
-          L('Bảng 15.1 (SGK) và B do app tính', 'Table 15.1 (textbook) and B computed by the app'),
+  if (tab === 'force')
+    return (
+      <DataTable
+        className="magnetic-table"
+        caption={Lz(
+          L(
+            'Lực từ theo góc α, cùng B, I và L đang chọn',
+            'The force against the angle α, for the chosen B, I and L',
+          ),
         )}
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">{Lz(L('Lần đo', 'Run'))}</th>
-          <th scope="col">I (A)</th>
-          <th scope="col">F (N)</th>
-          <th scope="col">{Lz(L('F/(IL) in trong sách (T)', 'F/(IL) printed (T)'))}</th>
-          <th scope="col">{Lz(L('F/(IL) app tính (T)', 'F/(IL) computed (T)'))}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {TABLE_15_1.map((r, i) => (
-          <tr key={r.id}>
-            <th scope="row">{i + 1}</th>
-            <td className="mono">{n(r.I, 2)}</td>
-            <td className="mono">{n(r.F, 2)}</td>
-            <td className="mono">
-              {formatNumber(locale, r.B_printed, {
-                minimumFractionDigits: 3,
-                maximumFractionDigits: 3,
-              })}
-            </td>
-            <td className="mono">{n(m.values[i] ?? NaN, 5)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+        head={['α (°)', 'sinα', 'F (N)']}
+        rows={[0, 30, 60, 90, 120, 150, 180].map((a) => [
+          a,
+          n(force(1, 1, 1, a)),
+          sci(locale, force(B, I, len, a)),
+        ])}
+      />
+    );
+  return (
+    <DataTable
+      className="magnetic-table"
+      caption={Lz(
+        L('Bảng 15.1 (SGK) và B do app tính', 'Table 15.1 (textbook) and B computed by the app'),
+      )}
+      head={[
+        Lz(L('Lần đo', 'Run')),
+        'I (A)',
+        'F (N)',
+        Lz(L('F/(IL) in trong sách (T)', 'F/(IL) printed (T)')),
+        Lz(L('F/(IL) app tính (T)', 'F/(IL) computed (T)')),
+      ]}
+      rows={TABLE_15_1.map((r, i) => [
+        i + 1,
+        n(r.I, 2),
+        n(r.F, 2),
+        formatNumber(locale, r.B_printed, { minimumFractionDigits: 3, maximumFractionDigits: 3 }),
+        n(m.values[i] ?? NaN, 5),
+      ])}
+    />
   );
 }

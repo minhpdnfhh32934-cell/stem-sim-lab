@@ -28,7 +28,7 @@ export function AlphaCanvas({
       const x0 = 50;
       const x1 = width - 50;
       const X = (e: number) => x0 + ((e - lo) / (hi - lo)) * (x1 - x0);
-      const yAxis = 64;
+      const yAxis = 52;
       ctx.strokeStyle = css('--text-muted');
       ctx.fillStyle = css('--text-muted');
       ctx.lineWidth = 1.5;
@@ -39,9 +39,9 @@ export function AlphaCanvas({
       ctx.font = '12px system-ui, sans-serif';
       ctx.textAlign = 'center';
       for (const v of [-3, -2, -1, 0, 1]) {
-        ctx.fillText(formatNumber(locale, v, { signDisplay: 'exceptZero' }), X(v), yAxis + 34);
+        ctx.fillText(formatNumber(locale, v, { signDisplay: 'exceptZero' }), X(v), yAxis + 26);
       }
-      ctx.fillText('E° (V)', x1 - 10, yAxis + 34);
+      ctx.fillText('E° (V)', x1 - 10, yAxis + 26);
       for (const c of PAIRABLE) {
         ctx.beginPath();
         ctx.moveTo(X(c.E_V), yAxis - 5);
@@ -66,8 +66,8 @@ export function AlphaCanvas({
       const cx = width / 2;
       const left = cx - 130;
       const right = cx + 130;
-      const top = 138;
-      const bottom = 250;
+      const top = 112;
+      const bottom = 192;
       ctx.font = '20px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = css('--text');
@@ -77,8 +77,8 @@ export function AlphaCanvas({
       ctx.fillText(termText(r.oxidant.label[1]), right, bottom + 14);
       ctx.font = '12px system-ui, sans-serif';
       ctx.fillStyle = css('--text-muted');
-      ctx.fillText(`E° = ${volts(locale, r.reductant)} V`, left, bottom + 40);
-      ctx.fillText(`E° = ${volts(locale, r.oxidant)} V`, right, bottom + 40);
+      ctx.fillText(`E° = ${volts(locale, r.reductant)} V`, left, bottom + 36);
+      ctx.fillText(`E° = ${volts(locale, r.oxidant)} V`, right, bottom + 36);
       ctx.strokeStyle = css('--accent');
       ctx.lineWidth = 2.5;
       ctx.beginPath();

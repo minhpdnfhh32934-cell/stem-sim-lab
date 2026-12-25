@@ -42,14 +42,12 @@ function NamesView() {
   const { isomers, chosen } = useChosen();
   const formula = formatFormula(`C${n === 1 ? '' : n}H${2 * n + 3}N`);
   return (
-    <div className="amine-view">
-      <div className="amine-main">
-        <SmilesPicture
-          smiles={chosen.smiles}
-          caption={`${formatFormula(chosen.condensed)}: ${chosen.radicofunctional} · ${chosen.substitutive}`}
-          className="amine-main__picture"
-        />
-      </div>
+    <div className="amine-view isomer-view">
+      <SmilesPicture
+        smiles={chosen.smiles}
+        caption={`${formatFormula(chosen.condensed)}: ${chosen.radicofunctional} · ${chosen.substitutive}`}
+        className="isomer-view__main"
+      />
       <section aria-label={Lz(L('Các đồng phân amine', 'Amine isomers'))}>
         <h3 className="amine-view__head">
           {Lz(
@@ -59,7 +57,7 @@ function NamesView() {
             ),
           )}
         </h3>
-        <div className="amine-isomers" role="list">
+        <div className="isomer-view__list" role="list">
           {isomers.map((a) => (
             <div role="listitem" key={isomerKey(a.groups)}>
               <SmilesPicture
@@ -81,13 +79,20 @@ function PropertiesView() {
     ({ ctx, width, height, css }) => {
       // Boiling points of Bảng 8.1 as bars, 0 °C marked.
       const left = 150;
-      const top = 20;
+      const top = 40;
       const rowH = Math.min(34, (height - top - 30) / AMINE_TABLE.length);
       const lo = -20;
       const hi = 200;
-      const w = width - left - 60;
-      const X = (t: number) => left + ((t - lo) / (hi - lo)) * w;
       ctx.font = '13px system-ui, sans-serif';
+      const value = (a: (typeof AMINE_TABLE)[number]) =>
+        `${formatNumber(locale, a.bp_C)} °C${a.name === 'aniline' ? Lz(L(' · amine thơm', ' · aromatic amine')) : ''}`;
+      // Room for the longest value beside the longest bar.
+      const room = Math.max(...AMINE_TABLE.map((a) => ctx.measureText(value(a)).width));
+      const w = width - left - room - 10;
+      const X = (t: number) => left + ((t - lo) / (hi - lo)) * w;
+      ctx.fillStyle = css('--text');
+      ctx.textAlign = 'left';
+      ctx.fillText(Lz(L('Nhiệt độ sôi (Bảng 8.1)', 'Boiling points (Table 8.1)')), left, 16);
       AMINE_TABLE.forEach((a, i) => {
         const y = top + i * rowH;
         ctx.fillStyle = css('--text');
@@ -100,7 +105,7 @@ function PropertiesView() {
         ctx.fillStyle = css('--text');
         // A value below 0 °C is written right of the zero line, clear of the name column.
         ctx.textAlign = 'left';
-        ctx.fillText(`${formatNumber(locale, a.bp_C)} °C`, Math.max(x0, x1) + 6, y + rowH / 2 + 4);
+        ctx.fillText(value(a), Math.max(x0, x1) + 6, y + rowH / 2 + 4);
       });
       ctx.strokeStyle = css('--text-muted');
       ctx.beginPath();
@@ -277,8 +282,7 @@ export function AmineBottom() {
   const Lz = useLocalized();
   const { n } = useFmt();
   return (
-    <table className="amine-table">
-      <caption>{Lz(L('Bảng 8.1 (SGK)', 'Table 8.1 (textbook)'))}</caption>
+    <table className="amine-table" aria-label={Lz(L('Bảng 8.1', 'Table 8.1'))}>
       <thead>
         <tr>
           <th scope="col">Amine</th>

@@ -106,12 +106,20 @@ export function ConfigStage() {
         </p>
       )}
 
-      <p className="econf__label">{Lz(L('Sơ đồ ô orbital', 'Orbital box diagram'))}</p>
+      <p className="econf__label">
+        {Lz(
+          L(
+            'Sơ đồ ô orbital, mức năng lượng tăng từ dưới lên (không theo tỉ lệ)',
+            'Orbital box diagram, energy rising upwards (not to scale)',
+          ),
+        )}
+      </p>
       <div className="econf__boxes">
-        {energyOrder(e.configuration).map(([n, l, k]) => (
+        {energyOrder(e.configuration).map(([n, l, k], i, all) => (
           <div
             key={`${n}${l}`}
             className={cx('econf__sub', exception && (l === 'd' || l === 's') && 'is-exception')}
+            style={{ gridColumn: 'spdf'.indexOf(l) + 1, gridRow: all.length - i }}
           >
             <div className="econf__sub-row" role="img" aria-label={`${n}${l} ${k} electron`}>
               {hundBoxes(l, k).map((b, i) => (

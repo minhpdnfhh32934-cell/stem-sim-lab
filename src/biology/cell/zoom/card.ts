@@ -18,6 +18,7 @@ import {
   levelInfo,
   lengthParts,
   sourceOf,
+  zoomSpot,
   type ZoomLevel,
   type ZoomPart,
 } from './levels';
@@ -41,7 +42,9 @@ export const TRANSITION = L(
   'Moving between two levels — not to scale',
 );
 
-/** The caption of a level: what is to scale and what is illustration. */
+const RING = L('Vòng khoanh là phần sẽ phóng to tiếp.', 'The ring marks the part enlarged next.');
+
+/** The caption of a level: what is to scale, what is illustration and what the ring is. */
 export function levelCaption(level: ZoomLevel): LocalizedText {
   const bar = lengthText(levelInfo(LEVELS.indexOf(level)).barNm);
   const ruler = {
@@ -49,7 +52,11 @@ export function levelCaption(level: ZoomLevel): LocalizedText {
     en: `The scale bar is exactly ${bar.en} long.`,
   };
   const rest = CAPTION[level];
-  return { vi: `${ruler.vi} ${rest.vi}`, en: `${ruler.en} ${rest.en}` };
+  const ring = zoomSpot(level) ? RING : null;
+  return {
+    vi: [ruler.vi, rest.vi, ring?.vi].filter(Boolean).join(' '),
+    en: [ruler.en, rest.en, ring?.en].filter(Boolean).join(' '),
+  };
 }
 
 const cell = lengthText(DRAWN.cellNm);
@@ -78,11 +85,11 @@ const CAPTION: Record<ZoomLevel, LocalizedText> = {
     'Envelope, pores, nucleolus and chromatin: shapes and numbers are illustration.',
   ),
   chromosome: L(
-    'Chỉ bề rộng crômatit theo số đo; chiều dài hai cánh là minh họa.',
+    'Chỉ bề rộng chromatid theo số đo; chiều dài hai cánh là minh họa.',
     'Only the chromatid’s width follows the measured size; the arm lengths are illustration.',
   ),
   fibre: {
-    vi: `Sợi ${fibre.vi} và bề rộng crômatit theo số đo; số vòng, độ dài vòng và khung NST là minh họa.`,
+    vi: `Sợi ${fibre.vi} và bề rộng chromatid theo số đo; số vòng, độ dài vòng và khung NST là minh họa.`,
     en: `The ${fibre.en} fibre and the chromatid’s width follow the measured sizes; the number and length of the loops and the scaffold are illustration.`,
   },
   nucleosome: {
@@ -105,11 +112,11 @@ const MODEL: Record<ZoomLevel, LocalizedText> = {
     en: `The nucleus, about ${nucleus.en} across, is wrapped in a double membrane with many small pores; inside are the DNA-carrying chromatin and the nucleolus (Sinh học 10 textbook, p. 49).`,
   },
   chromosome: {
-    vi: `NST quan sát rõ nhất ở kì giữa (SGK Sinh học 12, tr. 36). NST kép gồm hai crômatit chị em dính ở tâm động (H 7.2, tr. 38); mỗi crômatit đường kính khoảng ${chromatid.vi} (tr. 37).`,
+    vi: `NST quan sát rõ nhất ở kì giữa (SGK Sinh học 12, tr. 36). NST kép gồm hai chromatid chị em dính ở tâm động (H 7.2, tr. 38); mỗi chromatid đường kính khoảng ${chromatid.vi} (tr. 37).`,
     en: `Chromosomes are seen most clearly at metaphase (Sinh học 12 textbook, p. 36). A replicated chromosome is two sister chromatids joined at the centromere (Fig. 7.2, p. 38); each chromatid is about ${chromatid.en} across (p. 37).`,
   },
   fibre: {
-    vi: `Ở kì đầu, sợi nhiễm sắc ${fibre.vi} luồn vào các vòng protein condensin, tạo các vòng nhô ra ngoài khung NST; khung co xoắn tiếp đến kì giữa, khi mỗi crômatit rộng khoảng ${chromatid.vi} (SGK Sinh học 12, tr. 37, H 7.1).`,
+    vi: `Ở kì đầu, sợi nhiễm sắc ${fibre.vi} luồn vào các vòng protein condensin, tạo các vòng nhô ra ngoài khung NST; khung co xoắn tiếp đến kì giữa, khi mỗi chromatid rộng khoảng ${chromatid.vi} (SGK Sinh học 12, tr. 37, H 7.1).`,
     en: `In prophase the ${fibre.en} fibre threads through condensin protein rings into loops standing out from the chromosome scaffold; the scaffold keeps coiling until metaphase, when each chromatid is about ${chromatid.en} wide (Sinh học 12 textbook, p. 37, Fig. 7.1).`,
   },
   nucleosome: {
@@ -117,7 +124,7 @@ const MODEL: Record<ZoomLevel, LocalizedText> = {
     en: `Each nucleosome is ${histones.en} histone molecules of ${kinds.en} kinds with a ${bp.en}-base-pair stretch of DNA wrapped around them; nucleosomes are joined by linker DNA into a chain about ${fibre.en} across (Sinh học 12 textbook, p. 36, Fig. 7.1).`,
   },
   dna: {
-    vi: `Chuỗi xoắn kép B-DNA (mô hình Watson–Crick): đường kính ${dna.vi}, mỗi vòng xoắn ${perTurn.vi} cặp nucleotide dài ${pitch.vi} — cùng hằng số với bài “ADN → mARN → Protein”.`,
+    vi: `Chuỗi xoắn kép B-DNA (mô hình Watson–Crick): đường kính ${dna.vi}, mỗi vòng xoắn ${perTurn.vi} cặp nucleotide dài ${pitch.vi} — cùng hằng số với bài “DNA → mRNA → Protein”.`,
     en: `The B-DNA double helix (Watson–Crick model): ${dna.en} across, ${perTurn.en} base pairs and ${pitch.en} per turn — the same constant as the “DNA → mRNA → Protein” lesson.`,
   },
 };
@@ -227,7 +234,7 @@ export const PART_NAME: Record<ZoomPart, LocalizedText> = {
   pore: L('Lỗ màng nhân', 'Nuclear pore'),
   nucleolus: L('Hạch nhân (nhân con)', 'Nucleolus'),
   chromatin: L('Chất nhiễm sắc', 'Chromatin'),
-  chromatid: L('Hai crômatit chị em', 'Two sister chromatids'),
+  chromatid: L('Hai chromatid chị em', 'Two sister chromatids'),
   centromere: L('Tâm động', 'Centromere'),
   fibre: { vi: `Sợi nhiễm sắc ${fibre.vi}`, en: `${fibre.en} chromatin fibre` },
   scaffold: L('Khung NST', 'Chromosome scaffold'),

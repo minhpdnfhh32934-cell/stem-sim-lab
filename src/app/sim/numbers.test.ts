@@ -25,7 +25,7 @@ describe('Số liệu columns (UI-18, UI-19)', () => {
   it('round-off noise and −0 print as 0, without a minus sign', () => {
     const y = [0.01, 1.4164e-17, -1.4164e-17, -0, -0.0049];
     const f = columnFormat('vi', y);
-    expect(y.map(f)).toEqual(['0,010000', '0,000000', '0,000000', '0,000000', '-0,004900']);
+    expect(y.map(f)).toEqual(['0,010000', '0,000000', '0,000000', '0,000000', '−0,004900']);
     expect(columnFormat('vi', [-0, 2.5])(-0)).toBe('0,0000');
   });
 
@@ -34,5 +34,9 @@ describe('Số liệu columns (UI-18, UI-19)', () => {
     expect(q(1.6e-19)).toBe('0.00000000000000000016');
     expect(q(1e-40)).toBe('0');
     expect(columnFormat('vi', [7.19e10])(7.19e10)).toBe('71.900.000.000');
+  });
+
+  it('prints an undefined value as a dash instead of zero', () => {
+    expect(columnFormat('en', [0, Number.NaN])(Number.NaN)).toBe('—');
   });
 });

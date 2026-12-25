@@ -14,7 +14,7 @@ import { meiosis } from '../../modules';
 import { DivisionPanel, DivisionStage } from '../DivisionViews';
 import { STAGES } from '../division';
 import { setDivisionState } from '../stageIndex';
-import { STAGE_NAME, useDivisionStore } from '../state';
+import { STAGE_NAME_2D, useDivisionStore } from '../state';
 import { MeiosisBottom, MeiosisPanel, MeiosisStage } from '../views';
 import { MEIOSIS_STAGE_NAME, drillSelection, meiosisCard3d } from './components';
 import { Meiosis3DSwitch } from './Meiosis3DSwitch';
@@ -178,16 +178,16 @@ describe('Meiosis3DView', () => {
       });
     });
     const card = screen.getByRole('complementary');
-    expect(card).toHaveTextContent('Crômatit chị em');
+    expect(card).toHaveTextContent('Chromatid chị em');
     expect(card).toHaveTextContent(
-      `Các đoạn ADN của crômatit này: bố 0–${f(x)} · mẹ ${f(x)}–1 (đã trao đổi chéo).`,
+      `Các đoạn DNA của chromatid này: bố 0–${f(x)} · mẹ ${f(x)}–1 (đã trao đổi chéo).`,
     );
     expect(card).toHaveTextContent('Nguồn: SGK Sinh học 10; Campbell Biology');
     // Before the exchange (G2) the same chromatid is all paternal.
     act(() => {
       useMeiosis3D.setState({ t: tl.keyTime('g2') });
     });
-    expect(card).toHaveTextContent('Các đoạn ADN của crômatit này: bố 0–1.');
+    expect(card).toHaveTextContent('Các đoạn DNA của chromatid này: bố 0–1.');
   });
 
   it('after the homologues separate a picked chromosome is a double chromosome, one of its pair', () => {
@@ -202,7 +202,7 @@ describe('Meiosis3DView', () => {
     const card = screen.getByRole('complementary');
     expect(card).toHaveTextContent('Nhiễm sắc thể kép');
     expect(card).toHaveTextContent(
-      'Theo mô hình: một chiếc của cặp NST số 2, nguồn gốc từ mẹ; lúc này có 2 crômatit (2 phân tử ADN).',
+      'Theo mô hình: một chiếc của cặp NST số 2, nguồn gốc từ mẹ; lúc này có 2 chromatid (2 phân tử DNA).',
     );
     expect(card).not.toHaveTextContent('Bộ phận này không thấy rõ ở kì đang xem.');
     // "NST tương đồng" from the parts list: no homologue is in a meiosis II cell.
@@ -401,7 +401,7 @@ describe('the module shows the 2D picture when 3D cannot be drawn', () => {
       within(screen.getByRole('table'))
         .getAllByRole('rowheader')
         .map((th) => th.textContent),
-    ).toEqual(STAGES.meiosis.map((s) => STAGE_NAME[s].vi));
+    ).toEqual(STAGES.meiosis.map((s) => STAGE_NAME_2D[s].vi));
   }
 
   it('display quality Low: the 2D picture with its notice; the 3D view never starts', () => {

@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { drawn, meet } from '@/physics/field/testing';
 import type { Camera } from '@/physics/render/camera';
 import { drawTwinDrop } from './draw';
+import { twinDrop } from './scenes';
 import { TWIN_DROP_2D_PAD_WIDTH, TWIN_DROP_PAD_GAP } from './variants';
 
 type DrawCall =
   | { type: 'arc'; x: number }
+  | { type: 'text'; text: string; x: number }
   | {
       type: 'stroke';
       points: [number, number][];
@@ -56,7 +59,9 @@ describe('twinDrop 2D pad layout', () => {
       measureText() {
         return { width: 8 };
       },
-      fillText() {},
+      fillText(text: string, x: number) {
+        calls.push({ type: 'text', text, x });
+      },
       strokeText() {},
       setLineDash() {},
       createRadialGradient() {
@@ -121,7 +126,7 @@ describe('twinDrop 2D pad layout', () => {
       .filter(
         ({ call }) =>
           call.type === 'stroke' &&
-          call.strokeStyle === 'paint' &&
+          (call.strokeStyle === 'body' || call.strokeStyle === 'bodyAlt') &&
           call.lineWidth === 5 &&
           call.points.length === 2 &&
           Math.abs((call.points[0]?.[1] ?? 0) + 2) < 1e-9 &&
@@ -130,5 +135,49 @@ describe('twinDrop 2D pad layout', () => {
       );
     expect(padStrokes).toHaveLength(2);
     expect(padStrokes.every(({ index }) => index < firstSphere)).toBe(true);
+
+    // Each height is written beside its line, not on it.
+    const line = (color: string) =>
+      calls.find(
+        (call): call is Extract<DrawCall, { type: 'stroke' }> =>
+          call.type === 'stroke' &&
+          call.strokeStyle === color &&
+          call.points.length === 2 &&
+          call.points[0]?.[0] === call.points[1]?.[0],
+      )?.points[0]?.[0] ?? NaN;
+    const written = calls.filter((call) => call.type === 'text');
+    // Each mass goes with its shot.
+    expect(written.filter((call) => call.text.endsWith('kg'))).toHaveLength(2);
+    const texts = written.filter((call) => call.text.startsWith('h'));
+    expect(texts[0]?.x).toBeLessThanOrEqual(line('body') - 8);
+    expect(texts.at(-1)?.x).toBeGreaterThanOrEqual(line('bodyAlt') + 8);
+  });
+
+  it('writes each mass beside its shot, above the ground and off the tower, at every height', () => {
+    for (const [h1, h2] of [
+      [8, 8],
+      [4, 8],
+      [0.1, 0.1],
+      [200, 200],
+    ] as const)
+      for (const [m1, m2] of [
+        [4, 7],
+        [0.05, 15.5],
+      ] as const)
+        for (const fall of [1, 0.5, 0]) {
+          const p = { ...twinDrop.defaults, h1, h2, m1, m2 };
+          const state = new Float64Array([fall * h1, 0, fall * h2, 0, 0, 0]);
+          const { marks, texts, cam } = drawn(twinDrop, p, state, { time: fall === 1 ? 0 : 1 });
+          const what = `${String(h1)} m, ${String(m1)} kg, ${String(fall)}`;
+          const masses = texts.filter((m) => m.text.endsWith(' kg'));
+          expect(masses, what).toHaveLength(2);
+          for (const mass of masses) {
+            expect(mass.y1, what).toBeLessThan(cam.toScreen(0, 0).sy);
+            for (const post of marks.filter((m) => m.color === 'wood' && m.x0 === m.x1))
+              expect(meet(mass, post), `${what}: tower`).toBe(false);
+            for (const other of texts)
+              if (other !== mass) expect(meet(mass, other), `${what}: ${other.text}`).toBe(false);
+          }
+        }
   });
 });

@@ -11,6 +11,7 @@ import { fmtQty } from '@/physics/common/tex';
 import type { DynamicsBuildOptions, DynamicsMode } from './dynamicsScene';
 import { buildDynamicsScene } from './dynamicsScene';
 import { EYE, usePlace } from './place';
+import { launcherTexts, springLauncherInput } from '../thirdlaw/springLauncher/variants';
 import { useSimStore } from '@/app/sim/simStore';
 import { sim } from '@/app/sim/runtime';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -103,6 +104,17 @@ export default function Dynamics3DView({ mode, buildScene }: Props) {
         viewDir: [0, 0, 1],
         ...(place ? { eye: EYE } : {}),
       }}
+      {...(mode === 'springLauncher'
+        ? {
+            top: launcherTexts(locale, springLauncherInput(params), sim.renderState).momenta.map(
+              (value, i) => (
+                <span key={i} className="chem-chip mono">
+                  {value}
+                </span>
+              ),
+            ),
+          }
+        : {})}
       caption={caption}
       captionSummary={t(place ? 'sim3d.captionSummary.place' : 'sim3d.captionSummary.general')}
     />

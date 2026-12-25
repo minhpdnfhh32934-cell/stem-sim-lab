@@ -10,7 +10,18 @@ import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import { chromosome } from '@/biology/view3d/recipes';
 import type { Father, Mother } from '../model';
 import { gameteText, genotype, motherGametes } from '../model';
-import { COLS, EGG_X, PARENT_Y, ROWS, SPERM_Y, cells, type Chrom, type Vec3 } from './layout';
+import {
+  COLS,
+  EGG_X,
+  EYE_DX,
+  NAME_DY,
+  PARENT_Y,
+  ROWS,
+  SPERM_Y,
+  cells,
+  type Chrom,
+  type Vec3,
+} from './layout';
 
 export interface SexLinkedScene extends Bio3DScene {
   state(): { cells: { alleles: string; sex: string; dominant: boolean }[] };
@@ -38,9 +49,10 @@ export function buildSexLinkedScene(
     () => new THREE.CylinderGeometry(R * 1.12, R * 1.12, 0.22, 24),
   );
   const origin = { maternal: kit.color('--chart-4'), paternal: kit.color('--chart-1') };
+  // The caption says "A dark, a light" and the eyes are red or white: the same in both themes.
   const alleleMat = {
-    A: kit.solid(kit.color('--text'), { roughness: 0.5 }),
-    a: kit.solid(kit.color('--bg-panel'), { roughness: 0.5 }),
+    A: kit.solid(kit.color('--place-ink'), { roughness: 0.5 }),
+    a: kit.solid(kit.color('--place-paint-white'), { roughness: 0.5 }),
   };
   // `side`: where the allele's letter goes (outside a pair, never on the other chromosome).
   const draw = (c: Chrom, at: Vec3, side: 1 | -1 = 1) => {
@@ -83,7 +95,7 @@ export function buildSexLinkedScene(
   [e1, e2].forEach((egg, i) => {
     const y = ROWS[i] ?? 0;
     draw({ kind: 'X', allele: egg, from: 'maternal' }, [EGG_X, y, 0]);
-    kit.label(gameteText(egg), [EGG_X, y - 1.2, 0], 'muted');
+    kit.label(gameteText(egg), [EGG_X, y - 1.3, 0], 'muted');
   });
   ([o.father, 'Y'] as const).forEach((sperm, j) => {
     const x = COLS[j] ?? 0;
@@ -93,13 +105,14 @@ export function buildSexLinkedScene(
         : { kind: 'X', allele: sperm, from: 'paternal' },
       [x, SPERM_Y, 0],
     );
-    kit.label(gameteText(sperm), [x, SPERM_Y - 1.2, 0], 'muted');
+    kit.label(gameteText(sperm), [x, SPERM_Y - 1.3, 0], 'muted');
   });
 
   // The four children of the cross.
   const eye = {
-    red: kit.solid(kit.color('--chart-4'), { roughness: 0.3 }),
-    white: kit.solid(kit.color('--bg-panel'), { roughness: 0.3 }),
+    // A true red, never the orange of a chromosome from the mother.
+    red: kit.solid(kit.color('--place-paint'), { roughness: 0.3 }),
+    white: kit.solid(kit.color('--place-paint-white'), { roughness: 0.3 }),
   };
   const all = cells(o.mother, o.father);
   for (const c of all) {
@@ -107,10 +120,10 @@ export function buildSexLinkedScene(
     const e = kit.mesh(kit.sphere(), c.dominant ? eye.red : eye.white);
     e.name = `sexlinked-eye-${c.alleles}-${c.sex}`;
     e.scale.setScalar(0.3);
-    e.position.set(c.at[0] + 1.25, c.at[1] + 0.5, 0);
+    e.position.set(c.at[0] + EYE_DX, c.at[1] + 0.5, 0);
     kit.label(
       `${genotype(c.alleles, c.sex === 'male')} · ${c.dominant ? o.texts.red : o.texts.white} · ${o.texts.quarter}`,
-      [c.at[0], c.at[1] - 1.25, 0],
+      [c.at[0], c.at[1] + NAME_DY, 0],
       'plain',
     );
   }
@@ -118,16 +131,16 @@ export function buildSexLinkedScene(
   const lineMat = kit.own(new THREE.LineBasicMaterial({ color: kit.color('--text-faint') }));
   const segs = [
     [
-      [-1.6, 3.2, 0],
-      [5, 3.2, 0],
+      [-2.2, 3.1, 0],
+      [6.6, 3.1, 0],
     ],
     [
-      [-1.6, -0.1, 0],
-      [5, -0.1, 0],
+      [-2.2, -0.65, 0],
+      [6.6, -0.65, 0],
     ],
     [
-      [1.7, 3.6, 0],
-      [1.7, -3.6, 0],
+      [2.2, 3.5, 0],
+      [2.2, -4.2, 0],
     ],
   ] as const;
   for (const [a, b] of segs) {
@@ -138,8 +151,8 @@ export function buildSexLinkedScene(
   }
 
   const points: Vec3[] = [
-    [EGG_X - 1.2, -3.4, 0],
-    [COLS[1] + 2.2, -3.4, 0],
+    [EGG_X - 1.2, -4.4, 0],
+    [COLS[1] + 2.2, -4.4, 0],
     [EGG_X - 1.2, PARENT_Y + 2, 0],
     [COLS[1] + 2.2, PARENT_Y + 2, 0],
     [0, 2, -1],
@@ -147,7 +160,7 @@ export function buildSexLinkedScene(
   ];
   return {
     kit,
-    bounds: { center: [0.6, 2.4, 0], radius: 7, points },
+    bounds: { center: [1, 2.5, 0], radius: 7.5, points },
     state: () => ({
       cells: all.map((c) => ({ alleles: c.alleles, sex: c.sex, dominant: c.dominant })),
     }),

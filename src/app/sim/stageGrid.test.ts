@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Camera } from '@/physics/render/camera';
-import { CAPTION_ROWS, drawGrid } from '@/physics/render/draw';
+import { CAPTION_ROWS, drawAxisNumbers } from '@/physics/render/draw';
 import type { ThemeColors } from '@/physics/types';
 
-/** y labels drawn by drawGrid: [x, sy] of every left-aligned fillText. */
+/** y labels drawn by drawAxisNumbers: [x, sy] of every left-aligned fillText. */
 function yLabels(labelLeft?: number) {
   const out: [number, number][] = [];
   let align = '';
@@ -11,11 +11,13 @@ function yLabels(labelLeft?: number) {
     {},
     {
       get: (_t, k) =>
-        k === 'fillText'
-          ? (_s: string, x: number, y: number) => {
-              if (align === 'left') out.push([x, y]);
-            }
-          : () => undefined,
+        k === 'measureText'
+          ? () => ({ width: 20 })
+          : k === 'fillText'
+            ? (_s: string, x: number, y: number) => {
+                if (align === 'left') out.push([x, y]);
+              }
+            : () => undefined,
       set: (_t, k, v) => {
         if (k === 'textAlign') align = String(v);
         return true;
@@ -26,7 +28,7 @@ function yLabels(labelLeft?: number) {
   cam.resize(800, 400);
   cam.fit({ xMin: -1, xMax: 10, yMin: -2, yMax: 5 });
   const colors = new Proxy({}, { get: () => '#000' }) as ThemeColors;
-  drawGrid(ctx, cam, colors, 'en', 1, labelLeft);
+  drawAxisNumbers(ctx, cam, colors, 'en', 1, labelLeft);
   return out;
 }
 

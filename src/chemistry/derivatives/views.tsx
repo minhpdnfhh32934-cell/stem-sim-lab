@@ -5,8 +5,9 @@ import type { LocalizedText } from '@/core/data/dataset';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { useCanvas } from '@/ui/canvas/useCanvas';
+import { SliderField } from '@/ui/SliderField';
 import { sci } from '@/ui/sciNumber';
-import { L } from '../common';
+import { haloText, L } from '../common';
 import { formatFormula } from '../formula';
 import { CA_TITLE, HAP_TITLE, caCard, hapCard } from './card';
 import {
@@ -73,7 +74,7 @@ function useFmt() {
   };
 }
 
-/** "tan vô hạn" / "không tan" / "7,4 g/100 g nước" as the book writes it. */
+/** "tan vô hạn" / "không tan" / "7,4" (g per 100 g of water: the caller writes the unit). */
 function useSolubilityText() {
   const Lz = useLocalized();
   const { n } = useFmt();
@@ -84,7 +85,7 @@ function useSolubilityText() {
         ? Lz(L('tan vô hạn', 'miscible'))
         : s.kind === 'insoluble'
           ? Lz(L('không tan', 'insoluble'))
-          : `${n(s.g ?? 0, 2)} g`;
+          : n(s.g ?? 0, 2);
 }
 
 const side = (terms: DerReaction['reactants']) =>
@@ -101,7 +102,7 @@ function CompareChart({ cmp }: { cmp: Comparison }) {
       const w = width - pad.l - pad.r;
       const h = height - pad.t - pad.b;
       const bps = cmp.rows.map((r) => r.bp_C);
-      const lo = Math.min(0, Math.floor(Math.min(...bps) / 50) * 50);
+      const lo = Math.min(0, Math.floor((Math.min(...bps) - 10) / 50) * 50);
       const hi = Math.ceil((Math.max(...bps) + 10) / 50) * 50;
       const Y = (t: number) => pad.t + h - ((t - lo) / (hi - lo)) * h;
       ctx.font = '12px system-ui, sans-serif';
@@ -133,7 +134,7 @@ function CompareChart({ cmp }: { cmp: Comparison }) {
         ctx.fillStyle = css('--text');
         ctx.textAlign = 'center';
         ctx.font = '600 13px system-ui, sans-serif';
-        ctx.fillText(`${n(r.bp_C)} °C`, x, r.bp_C >= 0 ? y1 - 6 : y1 + 16);
+        haloText(ctx, css('--bg-stage'), `${n(r.bp_C)} °C`, x, r.bp_C >= 0 ? y1 - 6 : y1 + 16);
         ctx.font = '600 13px system-ui, sans-serif';
         ctx.fillText(formatFormula(r.formula), x, pad.t + h + 20);
         ctx.font = '12px system-ui, sans-serif';
@@ -141,7 +142,16 @@ function CompareChart({ cmp }: { cmp: Comparison }) {
         ctx.fillText(`${r.name} (${Lz(CLASS_NAME[r.class])})`, x, pad.t + h + 37);
         const extra = [
           r.M === null ? '' : `M = ${String(r.M)}`,
-          r.solubility === null ? '' : solText(r.solubility),
+          r.solubility === null
+            ? ''
+            : r.solubility.kind === 'value'
+              ? Lz(
+                  L(
+                    `tan ${solText(r.solubility)} g/100 g nước`,
+                    `${solText(r.solubility)} g/100 g water`,
+                  ),
+                )
+              : solText(r.solubility),
         ]
           .filter(Boolean)
           .join(' · ');
@@ -230,11 +240,13 @@ function SeriesChart({
             ctx.stroke();
             // Hollow dots are compounds outside the series: name them.
             ctx.textAlign = r.carbons >= nHi - 1 ? 'right' : 'left';
-            ctx.fillText(
-              r.name,
-              X(r.carbons) + (ctx.textAlign === 'right' ? -9 : 9),
-              Y(r.bp_C) + 4,
-            );
+            const at = X(r.carbons) + (ctx.textAlign === 'right' ? -9 : 9);
+            const wide = ctx.measureText(r.name).width;
+            // A gap in the grid line behind the name.
+            ctx.fillStyle = css('--bg-stage');
+            ctx.fillRect(ctx.textAlign === 'right' ? at - wide : at, Y(r.bp_C) - 7, wide, 14);
+            ctx.fillStyle = colour;
+            ctx.fillText(r.name, at, Y(r.bp_C) + 4);
           }
         }
         ctx.globalAlpha = 1;
@@ -605,27 +617,31 @@ export function HapPanel() {
           )}
         </p>
       )}
-      <table className="der-table">
-        <caption>
-          {Lz(L('Năng lượng liên kết C–X (tr. 114)', 'C–X bond energies (p. 114)'))}
-        </caption>
-        <tbody>
-          {BONDS.map((b) => (
-            <tr key={b.bond}>
-              <th scope="row">{b.bond}</th>
-              <td className="mono">{n(b.energy_kJ, 0)} kJ/mol</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="small muted">
-        {Lz(
-          L(
-            'Năng lượng liên kết giảm từ C–F đến C–I: liên kết C–I dễ bị phân cắt nhất.',
-            'The bond energy falls from C–F to C–I: the C–I bond breaks most easily.',
-          ),
-        )}
-      </p>
+      {tab === 'zaitsev' && (
+        <>
+          <table className="der-table">
+            <caption>
+              {Lz(L('Năng lượng liên kết C–X (tr. 114)', 'C–X bond energies (p. 114)'))}
+            </caption>
+            <tbody>
+              {BONDS.map((b) => (
+                <tr key={b.bond}>
+                  <th scope="row">{b.bond}</th>
+                  <td className="mono">{n(b.energy_kJ, 0)} kJ/mol</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="small muted">
+            {Lz(
+              L(
+                'Năng lượng liên kết giảm từ C–F đến C–I: liên kết C–\u2060I dễ bị phân cắt nhất.',
+                'The bond energy falls from C–F to C–I: the C–\u2060I bond breaks most easily.',
+              ),
+            )}
+          </p>
+        </>
+      )}
     </div>
   );
 }
@@ -642,7 +658,6 @@ export function CaPanel() {
   const { tab, series, acid, C } = useCaStore();
   const sel = ACIDS.find((a) => a.formula === acid);
   const r = sel ? weakAcid(sel.Ka, C) : null;
-  const lgC = Math.log10(C);
   return (
     <div className="chem-form der-panel">
       <Tabs
@@ -699,25 +714,17 @@ export function CaPanel() {
               </button>
             ))}
           </div>
-          <label className="der-panel__range">
-            <span>
-              {Lz(L('Nồng độ C', 'Concentration C'))}:{' '}
-              <strong className="mono">{sci(locale, C)} M</strong>
-            </span>
-            <input
-              type="range"
-              min={Math.log10(C_MIN)}
-              max={Math.log10(C_MAX)}
-              step={0.05}
-              value={lgC}
-              aria-label={Lz(L('Nồng độ C (thang log)', 'Concentration C (log scale)'))}
-              onChange={(e) => {
-                const v = 10 ** Number(e.target.value);
-                // Snap to the book's 0,1 M when the slider passes it.
-                setCa({ C: Math.abs(Math.log10(v) + 1) < 0.026 ? 0.1 : Number(v.toPrecision(2)) });
-              }}
-            />
-          </label>
+          <SliderField
+            label={Lz(L('Nồng độ C', 'Concentration C'))}
+            unit="mol/L"
+            min={C_MIN}
+            max={C_MAX}
+            step={0.001}
+            value={C}
+            onChange={(v) => {
+              setCa({ C: v });
+            }}
+          />
           {sel && r && (
             <dl className="der-facts">
               <dt>Kₐ</dt>
@@ -758,8 +765,10 @@ function CompoundTable({ caption, rows }: { caption: LocalizedText; rows: readon
         <tr>
           <th scope="col">{Lz(L('Chất', 'Compound'))}</th>
           <th scope="col">{Lz(L('Công thức', 'Formula'))}</th>
-          {rows.some((r) => r.mp_C !== null) && <th scope="col">t°nc (°C)</th>}
-          <th scope="col">t°s (°C)</th>
+          {rows.some((r) => r.mp_C !== null) && (
+            <th scope="col">{Lz(L('Nóng chảy (°C)', 'Melting point (°C)'))}</th>
+          )}
+          <th scope="col">{Lz(L('Sôi (°C)', 'Boiling point (°C)'))}</th>
           <th scope="col">
             {Lz(
               L(
@@ -795,14 +804,60 @@ const CLASS_GROUP: Record<string, LocalizedText> = {
   acid: L('Carboxylic acid', 'Carboxylic acids'),
 };
 
-function ReactionTable({ chapter }: { chapter: 5 | 6 }) {
+/** The rows of a comparison (the stage's bars) as numbers. */
+function CompareTable({ cmp }: { cmp: Comparison }) {
   const Lz = useLocalized();
   const { n } = useFmt();
-  const rows = DER_REACTIONS.filter((r) => r.chapter === chapter);
-  const groups = [...new Set(rows.map((r) => r.class))];
+  const solText = useSolubilityText();
+  const soluble = cmp.rows.some((r) => r.solubility !== null);
   return (
     <table className="der-table">
-      <caption>{Lz(L('Phản ứng trong SGK', 'Reactions in the textbook'))}</caption>
+      <caption>
+        {Lz(
+          L(
+            `Các chất có phân tử khối gần bằng nhau (tr. ${String(cmp.page)})`,
+            `Compounds of similar molar mass (p. ${String(cmp.page)})`,
+          ),
+        )}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">{Lz(L('Chất', 'Compound'))}</th>
+          <th scope="col">{Lz(L('Loại', 'Class'))}</th>
+          <th scope="col">{Lz(L('Công thức', 'Formula'))}</th>
+          <th scope="col">M</th>
+          <th scope="col">{Lz(L('Sôi (°C)', 'Boiling point (°C)'))}</th>
+          {soluble && (
+            <th scope="col">{Lz(L('Độ tan (g/100 g nước)', 'Solubility (g/100 g water)'))}</th>
+          )}
+        </tr>
+      </thead>
+      <tbody>
+        {cmp.rows.map((r) => (
+          <tr key={r.name}>
+            <th scope="row">{r.name}</th>
+            <td>{Lz(CLASS_NAME[r.class])}</td>
+            <td>{formatFormula(r.formula)}</td>
+            <td>{r.M === null ? '—' : n(r.M)}</td>
+            <td>{n(r.bp_C)}</td>
+            {soluble && <td>{solText(r.solubility)}</td>}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** `bare`: the panel title already says what it is, so no caption is shown. */
+function ReactionTable({ groups, bare = false }: { groups: readonly string[]; bare?: boolean }) {
+  const Lz = useLocalized();
+  const { n } = useFmt();
+  return (
+    <table
+      className="der-table"
+      aria-label={bare ? Lz(L('Phản ứng trong SGK', 'Reactions in the textbook')) : undefined}
+    >
+      {!bare && <caption>{Lz(L('Phản ứng trong SGK', 'Reactions in the textbook'))}</caption>}
       <tbody>
         {groups.map((g) => (
           <Fragment key={g}>
@@ -811,20 +866,18 @@ function ReactionTable({ chapter }: { chapter: 5 | 6 }) {
                 {Lz(CLASS_GROUP[g] ?? L(g, g))}
               </th>
             </tr>
-            {rows
-              .filter((r) => r.class === g)
-              .map((r) => (
-                <tr key={`${String(r.page)}-${side(r.reactants)}`}>
-                  <th scope="row">{chem(Lz(r.kind))}</th>
-                  <td className="mono">
-                    {side(r.reactants)} {r.reversible ? '⇌' : '→'} {side(r.products)}
-                    {r.note && <div className="der-table__note">{chem(Lz(r.note))}</div>}
-                  </td>
-                  <td>{chem(Lz(r.conditions))}</td>
-                  <td className="mono">{r.dH_kJ === null ? '' : `ΔᵣH° = ${n(r.dH_kJ, 0)} kJ`}</td>
-                  <td className="muted small">tr. {r.page}</td>
-                </tr>
-              ))}
+            {DER_REACTIONS.filter((r) => r.class === g).map((r) => (
+              <tr key={`${String(r.page)}-${side(r.reactants)}`}>
+                <th scope="row">{chem(Lz(r.kind))}</th>
+                <td className="mono">
+                  {side(r.reactants)} {r.reversible ? '⇌' : '→'} {side(r.products)}
+                  {r.note && <div className="der-table__note">{chem(Lz(r.note))}</div>}
+                </td>
+                <td>{chem(Lz(r.conditions))}</td>
+                <td className="mono">{r.dH_kJ === null ? '' : `ΔᵣH° = ${n(r.dH_kJ, 0)} kJ`}</td>
+                <td className="muted small">tr. {r.page}</td>
+              </tr>
+            ))}
           </Fragment>
         ))}
       </tbody>
@@ -832,14 +885,24 @@ function ReactionTable({ chapter }: { chapter: 5 | 6 }) {
   );
 }
 
+/** The open tab's table: the bars' numbers, Bảng 20.3 with its reactions, or the eliminations'. */
 export function HapBottom() {
+  const tab = useHapStore((s) => s.tab);
   return (
     <div className="der-tables">
-      <CompoundTable
-        caption={L('Bảng 20.3 và phenol (tr. 123, 130)', 'Table 20.3 and phenol (pp. 123, 130)')}
-        rows={COMPOUNDS.filter((c) => c.class === 'alcohol' || c.class === 'phenol')}
-      />
-      <ReactionTable chapter={5} />
+      {tab === 'compare' && CMP5 && <CompareTable cmp={CMP5} />}
+      {tab === 'alcohols' && (
+        <CompoundTable
+          caption={L('Bảng 20.3 và phenol (tr. 123, 130)', 'Table 20.3 and phenol (pp. 123, 130)')}
+          rows={COMPOUNDS.filter((c) => c.class === 'alcohol' || c.class === 'phenol')}
+        />
+      )}
+      {tab !== 'compare' && (
+        <ReactionTable
+          groups={tab === 'zaitsev' ? ['halide', 'alcohol'] : ['alcohol', 'phenol']}
+          bare={tab !== 'alcohols'}
+        />
+      )}
     </div>
   );
 }
@@ -847,20 +910,28 @@ export function HapBottom() {
 export function CaBottom() {
   const Lz = useLocalized();
   const { locale, n } = useFmt();
-  const series = useCaStore((s) => s.series);
-  const carbonyl = series !== 'acid';
+  const { tab, series } = useCaStore();
+  const carbonyl = tab === 'series' && series !== 'acid';
+  if (tab === 'compare')
+    return <div className="der-tables">{CMP6 && <CompareTable cmp={CMP6} />}</div>;
+  if (tab === 'series')
+    return (
+      <div className="der-tables">
+        <CompoundTable
+          caption={
+            carbonyl
+              ? L('Bảng 23.1 (tr. 139)', 'Table 23.1 (p. 139)')
+              : L('Bảng 24.2 (tr. 148)', 'Table 24.2 (p. 148)')
+          }
+          rows={COMPOUNDS.filter((c) =>
+            carbonyl ? c.class === 'aldehyde' || c.class === 'ketone' : c.class === 'acid',
+          )}
+        />
+        <ReactionTable groups={carbonyl ? ['carbonyl'] : ['acid']} />
+      </div>
+    );
   return (
     <div className="der-tables">
-      <CompoundTable
-        caption={
-          carbonyl
-            ? L('Bảng 23.1 (tr. 139)', 'Table 23.1 (p. 139)')
-            : L('Bảng 24.2 (tr. 148)', 'Table 24.2 (p. 148)')
-        }
-        rows={COMPOUNDS.filter((c) =>
-          carbonyl ? c.class === 'aldehyde' || c.class === 'ketone' : c.class === 'acid',
-        )}
-      />
       <table className="der-table">
         <caption>{Lz(L('Bảng 24.3 (tr. 148)', 'Table 24.3 (p. 148)'))}</caption>
         <thead>
@@ -884,7 +955,7 @@ export function CaBottom() {
           ))}
         </tbody>
       </table>
-      <ReactionTable chapter={6} />
+      <ReactionTable groups={['acid']} />
     </div>
   );
 }

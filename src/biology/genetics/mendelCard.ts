@@ -9,7 +9,7 @@ import { BSRC, L } from '../common';
 export const MENDEL_CARD: ScienceCardData = {
   title: L('Di truyền Mendel', 'Mendelian genetics'),
   model: L(
-    'Các gen phân li độc lập (không liên kết), giao tử có xác suất bằng nhau; tỉ lệ kiểu gen, kiểu hình tính chính xác bằng phân số. Mô phỏng Monte Carlo tạo ngẫu nhiên con lai và so sánh bằng kiểm định χ².',
+    'Các gene phân li độc lập (không liên kết), giao tử có xác suất bằng nhau; tỉ lệ kiểu gene, kiểu hình tính chính xác bằng phân số. Mô phỏng Monte Carlo tạo ngẫu nhiên con lai và so sánh bằng kiểm định χ².',
     'Independently assorting genes (no linkage) and equally likely gametes; genotype/phenotype ratios are exact fractions. A Monte Carlo run draws random offspring and compares with a χ² test.',
   ),
   equations: [{ tex: '\\chi^2 = \\sum \\dfrac{(O - E)^2}{E},\\quad df = k - 1' }],
@@ -18,7 +18,7 @@ export const MENDEL_CARD: ScienceCardData = {
       'Trội hoàn toàn hoặc trội không hoàn toàn; không đột biến, không gây chết.',
       'Complete or incomplete dominance; no mutation or lethality.',
     ),
-    L('Các cặp gen nằm trên các cặp NST khác nhau.', 'Genes on different chromosome pairs.'),
+    L('Các cặp gene nằm trên các cặp NST khác nhau.', 'Genes on different chromosome pairs.'),
   ],
   confidence: 'exact',
   confidenceNote: L(
@@ -40,4 +40,4 @@ export const CHI_VERDICT = {
 } as const;
 
 /** The notice of a genotype the model cannot read (`GenotypeError`). */
-export const INVALID_GENOTYPE = L('Kiểu gen không hợp lệ: ', 'Invalid genotype: ');
+export const INVALID_GENOTYPE = L('Kiểu gene không hợp lệ: ', 'Invalid genotype: ');

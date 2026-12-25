@@ -33,6 +33,14 @@ export function biomoleculeCard(m: Biomolecule): ScienceCardData {
         'Một cấu dạng của phân tử tự do (pha khí), dạng trung hòa như PubChem ghi; trong tế bào phân tử dao động, quay quanh liên kết và có thể mang điện (ví dụ amino acid ở dạng ion lưỡng cực).',
         'One conformer of the free molecule (gas phase), in the neutral form PubChem lists; in the cell the molecule vibrates, rotates about its bonds and may carry charges (an amino acid as a zwitterion, for example).',
       ),
+      ...(m.id === 'palmitic'
+        ? [
+            L(
+              'Mạch carbon được duỗi thẳng (mọi góc xoắn C–C–C–C bằng 180°), như hình acid béo no trong sách; phân tử thật luôn uốn khúc do quay quanh các liên kết đơn.',
+              'The carbon chain is stretched out (every C–C–C–C torsion is 180°), as textbooks draw a saturated fatty acid; a real one keeps bending about its single bonds.',
+            ),
+          ]
+        : []),
       MOLECULE_CAPTION,
     ],
     validity: L(

@@ -98,14 +98,27 @@ describe('SceneExplanation', () => {
     await advance(1);
 
     expect(card).not.toHaveAttribute('hidden');
-    expect(card).toHaveAttribute('data-inset', 'bottom');
+    // It covers no part of the picture, so neither the 2D nor the 3D view is framed again.
+    expect(card).not.toHaveAttribute('data-inset');
     const main = freeFall.solve(params, 'vi').answers[0]!;
     expect(card?.querySelector('.scene-explanation__value')?.textContent).toBe(
-      fmtAnswer('vi', main),
+      fmtAnswer('vi', main, 3),
     );
     // Nothing else over the picture until the learner asks.
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
     expect(card?.querySelectorAll('.scene-explanation__section')).toHaveLength(0);
+  });
+
+  it('a result of a thousand or more keeps its whole number (1304 J, never 1300 J)', async () => {
+    const solve = vi.spyOn(freeFall, 'solve').mockReturnValue({
+      answers: [{ id: 'A', label: { vi: 'Công', en: 'Work' }, value: 1304.26, unit: 'J' }],
+      steps: [],
+    });
+    mount();
+    await finish();
+    await advance(5000);
+    expect(document.querySelector('.scene-explanation__value')?.textContent).toBe('1.304 J');
+    solve.mockRestore();
   });
 
   it('opens the card with the answers and the reasons, and takes the keyboard along', async () => {
@@ -140,7 +153,9 @@ describe('SceneExplanation', () => {
     });
     await finish();
     await advance(5000);
-    expect(document.querySelector('.scene-explanation__summary')?.textContent).toMatch(/^Tầm xa: /);
+    expect(document.querySelector('.scene-explanation__summary')?.textContent).toMatch(
+      /^Tầm xa lớn nhất khi ném ở góc: 45°/,
+    );
   });
 
   it('lists the parameters where the Inspector is a drawer', async () => {
@@ -553,7 +568,7 @@ describe('SceneExplanation', () => {
 
     await finish();
     await advance(5000);
-    expect(live).toHaveTextContent('Thời gian chuyển động: 1,564 s');
+    expect(live).toHaveTextContent('Thời gian chuyển động: 1,56 s');
     expect(document.querySelectorAll('[aria-live="polite"]')).toHaveLength(1);
     const close = view.container.querySelector('.scene-explanation__close') as HTMLButtonElement;
     close.focus();

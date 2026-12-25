@@ -3,6 +3,7 @@ import { createEngine } from '@/core/sim/engine';
 import { EngineRunner, isRunnerError, type Frame } from '@/core/sim/runner';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
+import { useRunLog } from './runLog';
 import { InProcessHost, type SimulationHost } from '@/workers/host';
 import type { FromWorker, ToWorker } from '@/workers/protocol';
 import { IS } from '@/physics/incline/engine';
@@ -177,6 +178,17 @@ describe('pausing', () => {
     const next = sim.latest?.t ?? 0;
     expect(next).toBeGreaterThan(t);
     expect(next).toBeLessThanOrEqual(t + 1 / 60 + 1e-9);
+  });
+
+  it('a late frame leaves no hole in the recorded run (a graph drew a straight line across it)', async () => {
+    await sim.open('interference');
+    play(0.1);
+    sim.tick(0.2);
+    sim.tick(1 / 60);
+    const { times } = sim.history;
+    const gaps = times.slice(1).map((t, i) => t - (times[i] ?? 0));
+    expect(sim.latest?.t).toBeGreaterThan(0.3);
+    expect(Math.max(...gaps)).toBeLessThan(2 / 60 + 1 / 240);
   });
 
   it('a Step after a pause still advances (it is not taken for a late frame)', async () => {
@@ -685,6 +697,74 @@ describe('buttons pressed before the worker has answered', () => {
     sim.togglePlay();
     settle();
     expect(sim.history.duration).toBeCloseTo(end, 9);
+  });
+
+  it('logs a drag as touched when the worker answer is still pending at Pause', async () => {
+    useRunLog.getState().clear('coastingCart');
+    await openOnWorker('coastingCart');
+    sim.togglePlay();
+    sim.tick(1 / 60);
+    sim.input({ kind: 'dragStart', body: 0, x: 0, y: 0 });
+    sim.togglePlay();
+
+    const entry = useRunLog.getState().rows.coastingCart?.at(-1);
+    expect(entry?.intervened).toBe(true);
+    expect(entry?.answers).toBeNull();
+  });
+
+  it('does not call a new run touched because the one before it was', async () => {
+    const { deliver } = await openOnWorker('pulley');
+    sim.togglePlay();
+    sim.tick(1 / 60);
+    deliver();
+    sim.input({ kind: 'dragStart', body: 0, x: 0, y: 0 });
+    sim.tick(1 / 60);
+    deliver();
+    expect(sim.latest?.stats.intervened).toBe(true);
+    sim.togglePlay();
+    useRunLog.getState().clear('pulley');
+    sim.setParam('m2', 2);
+    // Played and paused before the first frame of the new run is back.
+    sim.togglePlay();
+    sim.togglePlay();
+    const entry = useRunLog.getState().rows.pulley?.at(-1);
+    expect(entry?.intervened).toBe(false);
+    expect(entry?.answers).not.toBeNull();
+  });
+
+  it('logs that drag too when the learner resets or leaves before the answer', async () => {
+    for (const leave of ['reset', 'shutdown', 'open'] as const) {
+      useRunLog.getState().clear('coastingCart');
+      const { deliver } = await openOnWorker('coastingCart');
+      sim.togglePlay();
+      sim.tick(1 / 60);
+      deliver();
+      sim.tick(1 / 60);
+      sim.input({ kind: 'dragStart', body: 0, x: 0, y: 0 });
+      if (leave === 'open') await sim.open('freeFall');
+      else sim[leave]();
+      const entry = useRunLog.getState().rows.coastingCart?.at(-1);
+      expect(entry?.intervened).toBe(true);
+      expect(entry?.answers).toBeNull();
+      expect(sim.wasTouched).toBe(false);
+    }
+  });
+
+  it('logs a live g change as touched before the worker returns the changed frame', async () => {
+    useRunLog.getState().clear('obliqueProjectile');
+    const { deliver } = await openOnWorker('obliqueProjectile');
+    sim.togglePlay();
+    sim.tick(1 / 60);
+    deliver();
+    expect(sim.latest?.t).toBeGreaterThan(0);
+
+    sim.tick(1 / 60);
+    sim.setParam('g', 20);
+    sim.togglePlay();
+
+    const entry = useRunLog.getState().rows.obliqueProjectile?.at(-1);
+    expect(entry?.intervened).toBe(true);
+    expect(entry?.answers).toBeNull();
   });
 
   it('Pause right after playing a finished run again stays at its start', async () => {

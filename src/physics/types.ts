@@ -46,6 +46,8 @@ export interface SeriesDef {
   when?: (p: Params) => boolean;
   /** Dash pattern (px) for a curve that can lie exactly on another one; omitted: solid. */
   dash?: number[];
+  /** Colour token of the body the curve belongs to, as the stage draws it; omitted: by its place. */
+  color?: `--chart-${1 | 2 | 3 | 4 | 5 | 6}`;
 }
 
 export interface GraphDef {
@@ -225,6 +227,8 @@ export interface PhysicsScene {
    * wave amplitude). Grid labels, ruler and protractor divide it out. Omitted: 1.
    */
   yStretch?: (p: Params) => number;
+  /** Unit of the axes' numbers when it is not a length ("a" of an orbit); null: a diagram, no axes. */
+  axisUnit?: string | null;
   /**
    * One-click changes offered under the `validate` messages (e.g. "use the nearest resonance").
    * Applied only when the learner presses one, never automatically.

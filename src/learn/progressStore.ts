@@ -12,9 +12,12 @@ export interface ProgressState {
   challenges: Record<string, number>;
   /** Predictions made (id → whether the prediction matched the observation). */
   predictions: Record<string, boolean>;
+  /** Practice problems solved right at least once (absent from saves before #477). */
+  practice: Record<string, true>;
   markVisited: (topic: string) => void;
   completeChallenge: (id: string) => void;
   recordPrediction: (id: string, correct: boolean) => void;
+  solvePractice: (id: string) => void;
   reset: () => void;
 }
 
@@ -24,6 +27,7 @@ export const useProgressStore = create<ProgressState>()(
       visited: {},
       challenges: {},
       predictions: {},
+      practice: {},
       markVisited: (topic) => {
         set((s) => (s.visited[topic] ? s : { visited: { ...s.visited, [topic]: true } }));
       },
@@ -42,15 +46,23 @@ export const useProgressStore = create<ProgressState>()(
             : { predictions: { ...s.predictions, [id]: correct } },
         );
       },
+      solvePractice: (id) => {
+        set((s) => (s.practice[id] ? s : { practice: { ...s.practice, [id]: true } }));
+      },
       reset: () => {
-        set({ visited: {}, challenges: {}, predictions: {} });
+        set({ visited: {}, challenges: {}, predictions: {}, practice: {} });
       },
     }),
     {
       name: 'stemsim.progress',
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ visited, challenges, predictions }) => ({ visited, challenges, predictions }),
+      partialize: ({ visited, challenges, predictions, practice }) => ({
+        visited,
+        challenges,
+        predictions,
+        practice,
+      }),
     },
   ),
 );

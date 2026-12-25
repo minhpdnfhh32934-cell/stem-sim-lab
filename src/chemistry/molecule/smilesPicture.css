@@ -3,6 +3,20 @@
   margin: 0;
   text-align: center;
 }
+/* The chosen compound beside its isomers (esters, amines): both fit a 1366x768 window. */
+.isomer-view {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+}
+.isomer-view__main {
+  max-width: 300px;
+}
+.isomer-view__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+}
 .smiles-picture__svg {
   width: 180px;
   height: 130px;
@@ -14,6 +28,14 @@
   border-radius: var(--radius-md);
 }
 /* RDKit draws black lines: its picture keeps a white sheet in both looks. */
+.isomer-view__main .smiles-picture__svg {
+  width: 300px;
+  height: 190px;
+}
+.isomer-view__list .smiles-picture__svg {
+  width: 100%;
+  height: 84px;
+}
 img.smiles-picture__svg {
   background: var(--bg-drawing);
 }

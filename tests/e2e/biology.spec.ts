@@ -16,7 +16,7 @@ test.use({
 const TOPICS = [
   'Nguyên phân',
   'Giảm phân',
-  'ADN → mARN → Protein',
+  'DNA → mRNA → Protein',
   'Đột biến điểm',
   'Di truyền Mendel',
   'Định luật Hardy–Weinberg',

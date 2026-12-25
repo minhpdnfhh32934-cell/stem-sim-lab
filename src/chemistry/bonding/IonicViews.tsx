@@ -22,20 +22,24 @@ function perShell(conf: readonly Subshell[]): number[] {
 
 /**
  * Electron shells as rings with their electrons (illustration of the configuration table).
- * `marked` electrons of the outer shell are drawn hollow: the ones that leave or arrive.
+ * `marked` electrons of the outer shell are drawn hollow: the ones that leave or arrive. `rings` is
+ * the largest number of shells beside it: atom and ion are drawn on one scale, so an ion that lost
+ * its outer shell looks smaller.
  */
 function ShellDiagram({
   shells,
+  rings,
   marked,
   label,
 }: {
   shells: number[];
+  rings: number;
   marked: number;
   label: string;
 }) {
   const R0 = 16;
   const DR = 12;
-  const size = 2 * (R0 + DR * shells.length) + 8;
+  const size = 2 * (R0 + DR * (rings - 1)) + 8;
   const c = size / 2;
   return (
     <svg
@@ -71,7 +75,7 @@ function ShellDiagram({
   );
 }
 
-function IonColumn({ e, charge }: { e: ElementData; charge: number }) {
+function IonColumn({ e, charge, rings }: { e: ElementData; charge: number; rings: number }) {
   const Lz = useLocalized();
   const ion = ionConfiguration(e, charge);
   const n = Math.abs(charge);
@@ -88,12 +92,14 @@ function IonColumn({ e, charge }: { e: ElementData; charge: number }) {
       <div className="ionic__pair">
         <ShellDiagram
           shells={shellsAtom}
+          rings={rings}
           marked={charge > 0 ? n : 0}
           label={`${e.symbol} (${shellsAtom.join(', ')})`}
         />
         <ArrowRight size={18} aria-hidden="true" />
         <ShellDiagram
           shells={shellsIon}
+          rings={rings}
           marked={charge < 0 ? n : 0}
           label={`${ionName} (${shellsIon.join(', ')})`}
         />
@@ -125,6 +131,12 @@ export function IonicStage() {
   const Lz = useLocalized();
   usePublishCard(IONIC_CARD);
   const k = useCompound();
+  const rings = Math.max(
+    electronsPerShell(k.metal).length,
+    electronsPerShell(k.nonmetal).length,
+    perShell(ionConfiguration(k.metal, k.cationCharge)).length,
+    perShell(ionConfiguration(k.nonmetal, k.anionCharge)).length,
+  );
   const balance = `${String(k.cations)} × (${signed(k.cationCharge)}) + ${String(k.anions)} × (${signed(k.anionCharge)}) = 0`;
   return (
     <div className="chem-view bond-view">
@@ -138,8 +150,8 @@ export function IonicStage() {
       </div>
       <div className="ionic">
         <div className="ionic__row">
-          <IonColumn e={k.metal} charge={k.cationCharge} />
-          <IonColumn e={k.nonmetal} charge={k.anionCharge} />
+          <IonColumn e={k.metal} charge={k.cationCharge} rings={rings} />
+          <IonColumn e={k.nonmetal} charge={k.anionCharge} rings={rings} />
         </div>
         <p className="ionic__balance" aria-label={Lz(L('Cân bằng điện tích', 'Charge balance'))}>
           {balance} → <strong>{k.formula}</strong>

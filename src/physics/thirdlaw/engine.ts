@@ -33,15 +33,15 @@ export const MAX_ROLL = 12;
 
 /**
  * After the push: on rough stretches, until both carts have stopped (plus REST_HOLD), at most
- * MAX_ROLL; on a smooth track, long enough for the faster cart to coast about 1.2 m, at least
- * half a second and at most three.
+ * MAX_ROLL; on a smooth track, long enough for the faster cart to coast about half a metre (farther,
+ * the carts would be small in a picture of the whole run), at least 0.2 s and at most three.
  */
 export function runLength(q: ThirdLawInput): number {
   const { T1, T2 } = stopTimes(q);
   if (Number.isFinite(T1)) return contactTime(q) + Math.min(MAX_ROLL, Math.max(T1, T2) + REST_HOLD);
   const { v1, v2 } = finalVelocities(q);
   const fastest = Math.max(Math.abs(v1), Math.abs(v2), 1e-9);
-  return contactTime(q) + Math.min(3, Math.max(0.5, 1.2 / fastest));
+  return contactTime(q) + Math.min(3, Math.max(0.2, 0.5 / fastest));
 }
 
 /** Values in the state (`TL`). */

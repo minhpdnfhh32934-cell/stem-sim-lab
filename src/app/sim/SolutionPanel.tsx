@@ -78,10 +78,6 @@ function SolutionBody({ scene, solution }: { scene: PhysicsScene; solution: Solu
 
   return (
     <div className="solution">
-      <p className="solution__note">
-        <Info size={14} strokeWidth={1.75} aria-hidden="true" />
-        {t('solution.engineNote')}
-      </p>
       {intervened && (
         <p className="solution__note solution__note--warn" role="note">
           <AlertTriangle size={14} strokeWidth={1.75} aria-hidden="true" />
@@ -170,6 +166,10 @@ function SolutionBody({ scene, solution }: { scene: PhysicsScene; solution: Solu
           )}
         </section>
       </div>
+      <p className="solution__note">
+        <Info size={14} strokeWidth={1.75} aria-hidden="true" />
+        {t('solution.engineNote')}
+      </p>
     </div>
   );
 }

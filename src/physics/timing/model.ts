@@ -39,7 +39,8 @@ export const beamBroken = (y: number, s: number): boolean =>
 /** `t` as a timer of smallest division `tau` (0.001 or 0.01 s) shows it: the nearest division. */
 export function toDivision(t: number, tau: number): number {
   // k / 1000, not k · 0.001: the second one is off by a round-off that would show in g′.
-  return Math.round(t / tau) / Math.round(1 / tau);
+  // A tie is rounded up whatever round-off made of it (0.0125 / 0.001 = 12.499999999999998).
+  return Math.round((t / tau) * (1 + 1e-12)) / Math.round(1 / tau);
 }
 
 /** The smallest divisions (s) a timer of this lesson can have. */

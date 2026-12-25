@@ -8,6 +8,10 @@ const vi = {
     tagline: 'Mô phỏng Vật lý · Hóa học · Sinh học',
     name: 'SimLab',
     loadFailed: 'Mình chưa mở được phần này. Em thử mở lại nhé.',
+    partFailed: 'Mình chưa hiện được phần này. Các phần khác của SimLab vẫn dùng bình thường.',
+    retry: 'Thử lại',
+    windowFailed: 'Mình chưa hiện được màn hình này. Em mở lại SimLab nhé.',
+    reopen: 'Mở lại SimLab',
   },
   sim3d: {
     captionSummary: {
@@ -18,22 +22,35 @@ const vi = {
       photo: 'Nền là ảnh chụp thật.',
       ballRise:
         'Bóng, bể, nước và thước được vẽ theo kích thước ghi; không có vật cản trong đường đi của bóng. Đồng hồ chỉ thời điểm đỉnh bóng chạm mặt nước và xóa số khi quay về trước sự kiện.',
-      surfaceTime: 't mặt nước',
+      surfaceTime: 'Thời gian tới mặt nước',
       kiteBalance:
         'Gió thổi đều từ trái sang phải; diều đứng yên. Diều dài 1 m, dây 3,5 m, đuôi 1,6 m, vẽ đúng tỉ lệ. Kim của cân lò xo chỉ lực căng dây. Mũi tên mảnh R là toàn bộ lực của gió: lực nâng FL và lực cản FD là hai phần của nó.',
+      ringMeters:
+        'Bảng thép đứng trên bàn, vòng nằm ở mốc O, dây cao su kéo xuống; mọi thứ vẽ đúng tỉ lệ. Mũi tên dài 8 cm cho mỗi niuton. r₁, r₂ và r là số chỉ của các lực kế, thang đo trên hình chỉ kẻ vạch cho từng niuton. R′ là đường chéo của hình bình hành dựng từ r₁ và r₂. Lực của dây cao su không vẽ thành mũi tên. Khi chạy với hai lực kế, chúng khép dần tới 15° rồi trở về góc bạn đặt; vòng vẫn ở O.',
+      stringTension:
+        'Đèn đứng yên dưới dầm thép cao 3 m; các góc vẽ đúng. Đề không cho chiều dài dây: hình tự chọn để móc luôn nằm trên dầm. Đèn vẽ cùng một cỡ với mọi khối lượng. Mũi tên P là trọng lực của đèn. Với hai dây, T₁, T₂ và T₃ là lực các dây kéo nút, T₃ của dây dưới lớn bằng P; với một dây, T là lực dây kéo đèn. Các mũi tên cùng một tỉ lệ; tỉ lệ này đổi khi đổi thông số. Dây có lực căng 0 N vẫn được vẽ thẳng. Khi chạy với hai dây, hai móc trượt lại gần nhau rồi trở về góc bạn đặt; dây dài ngắn theo để đèn giữ nguyên độ cao.',
       shotPut: 'Minh họa: tạ, vòng ném, khu vực ném và vạch đất · Nền: ảnh chụp thật',
       bagSlide: 'Túi vải dài 0,22 m; sân và vạch được vẽ theo mét.',
+      goAndReturn:
+        'Robot dài 0,95 m, vẽ đúng tỉ lệ; vị trí đo ở giữa thân. Robot không quay thân, chỉ lùi lại. Mũi tên trên sàn là độ dịch chuyển d.',
+      catchUp:
+        'Hai robot dài 0,95 m, vẽ đúng tỉ lệ, chạy trên hai làn song song. Vị trí đo ở đầu xe; Δx là khoảng cách giữa hai đầu xe. Mũi tên trước mỗi xe là vận tốc.',
+      rampWinch:
+        'Thùng cao 0,4 m, dốc, sàn và tời được vẽ đúng tỉ lệ. Các mũi tên lực vẽ cùng một tỉ lệ, so với trọng lượng của thùng. Cột bên phải là công lực kéo đã làm đến lúc này: phần dưới là công có ích để nâng thùng, phần trên là công thắng ma sát.',
+      airTrack:
+        'Mọi thứ được vẽ đúng tỉ lệ: đường đệm khí dài 1,65 m, mỗi xe dài 13 cm, tấm chắn rộng 5 cm. Đèn trên cổng sáng khi tấm chắn che tia sáng. Núm phóng ở đầu đường chỉ đặt tốc độ cho xe 1. Chốt ở cuối đường giữ xe 2 lại. Mũi tên v₁, v₂ là vận tốc hai xe, vẽ cùng một tỉ lệ.',
       result: {
         made: 'Vào rổ',
         short: 'Trượt: ngắn {distance} cm',
         long: 'Trượt: dài {distance} cm',
+        blocked: 'Trượt: chạm lưới, bảng hoặc trụ',
       },
       drone:
         'Drone và kiện hàng là hình minh họa; drone bay ngang đều sau khi thả và được vẽ phía trên kiện hàng để hai hình không chồng lấn.',
       parcel:
         'Kiện hàng theo nghiệm chất điểm; kích thước hộp là giả định. Tọa độ y của kiện hàng là tâm đáy hộp.',
       landingMat:
-        'Tấm đích 1 m × 1 m là hình minh họa tại tầm xa giải từ giá trị ban đầu; viền trên đất là dải tính điểm rộng đúng 1 m (±0,5 m).',
+        'Tấm đích 1 m × 1 m được vẽ đúng tỉ lệ tại tầm xa giải từ giá trị ban đầu; chạm đất trong tấm (±0,5 m) là trúng. Lá cờ chỉ để dễ tìm tấm đích.',
       parcelMotion:
         'Tâm đáy kiện hàng ở vị trí mô phỏng tại thời điểm t; y = 0 nghĩa là đáy hộp chạm đất.',
       marbleMotion: 'Vị trí viên bi do mô phỏng tính tại thời điểm t.',
@@ -44,8 +61,8 @@ const vi = {
       backboard:
         'Bảng rổ minh họa {width} m × {height} m; mép dưới cao {bottom} m (giả định theo luật FIBA, chưa đối chiếu văn bản).',
       hoop: 'Vành rổ minh họa có đường kính trong {diameter} m, cao {height} m (giả định theo luật FIBA, chưa đối chiếu văn bản).',
-      pole: 'Trụ và tay đỡ bảng là hình minh họa, không dùng để tính chuyển động.',
-      net: 'Lưới là hình minh họa, không mô phỏng va chạm với bóng.',
+      pole: 'Trụ và tay đỡ bảng là hình minh họa; bóng gặp bảng hoặc trụ thì lượt chạy dừng ở đó.',
+      net: 'Lưới là hình minh họa: bóng vào rổ rơi thẳng xuống qua lưới, lực của lưới không được tính.',
       freeThrowLine:
         'Vạch ném phạt được vẽ tại điểm buông; vị trí trong ảnh nền không phải vạch kẻ sân bóng rổ.',
       distanceMarks:
@@ -64,9 +81,9 @@ const vi = {
         marble: 'Viên bi được vẽ lớn gấp {factor}× kích thước giả định để dễ thấy.',
         shot: 'Tạ được vẽ lớn gấp {factor}× đường kính giả định để dễ thấy.',
         deliverySet:
-          'Drone, kiện hàng và tấm đích minh họa được vẽ lớn gấp {factor}× kích thước giả định; dải tính điểm vẫn vẽ đúng tỉ lệ.',
+          'Drone và kiện hàng được vẽ lớn gấp {factor}× kích thước giả định để dễ thấy; tấm đích vẫn vẽ đúng tỉ lệ.',
       },
-      table: 'Bàn gỗ cao 0,76 m là hình minh họa.',
+      table: 'Bàn gỗ là hình minh họa; mặt bàn cao theo h₀, viên bi lăn trên mặt bàn.',
       floorRuler: 'Thước đặt trên sàn, vạch 0 ở hình chiếu chân bàn.',
       comparedTube: 'Tháp, ống thủy tinh và máy bơm chỉ để minh họa.',
       comparedTubes: 'Tháp, hai ống thủy tinh và máy bơm chỉ để minh họa.',
@@ -149,8 +166,10 @@ const vi = {
     comingSoon: 'Sắp có',
     badge3d: '3D',
     badge2d: '2D',
+    badgeGuided: 'Bài đọc',
     view3d: 'Có hình 3D.',
     view2d: 'Hình 2D.',
+    viewGuided: 'Bài có hướng dẫn, không có mô phỏng.',
     historyEmpty: 'Chưa có mô phỏng nào. Các mô phỏng bạn chạy sẽ xuất hiện ở đây.',
   },
   chapters: {
@@ -208,6 +227,8 @@ const vi = {
   topics: {
     uniformMotion: 'Chuyển động thẳng đều',
     uniformAcceleration: 'Chuyển động thẳng biến đổi đều',
+    goAndReturn: 'Đi rồi quay lại',
+    catchUp: 'Xuất phát sau, có đuổi kịp không?',
     freeFall: 'Rơi tự do',
     fallMarker: 'Quả tạ qua vạch màu',
     twinDrop: 'Hai quả tạ rơi',
@@ -221,6 +242,8 @@ const vi = {
     cargoTow: 'Tời kéo xe chở hàng',
     dumpBed: 'Thùng hàng trên xe ben',
     bagSlide: 'Đẩy túi đậu vào vạch',
+    rampWinch: 'Kéo hàng lên dốc bằng tời',
+    airTrack: 'Hai xe trên đệm khí',
     springLauncher: 'Bệ phóng xe đồ chơi',
     obliqueProjectile: 'Ném xiên',
     forceComposition: 'Tổng hợp và phân tích lực',
@@ -230,6 +253,7 @@ const vi = {
     fluidFall: 'Lực cản của chất lưu',
     ballRise: 'Quả bóng nổi trong bể nước',
     kiteBalance: 'Diều đứng yên trong gió',
+    ringMeters: 'Hai lực kế kéo vòng dây',
     torqueBalance: 'Moment lực và cân bằng vật rắn',
     workPower: 'Công, công suất và hiệu suất',
     liquidPressure: 'Áp suất chất lỏng',
@@ -269,7 +293,7 @@ const vi = {
     carbonylAcid: 'Hợp chất carbonyl, carboxylic acid',
     mitosis: 'Nguyên phân',
     meiosis: 'Giảm phân',
-    centralDogma: 'ADN → mARN → Protein',
+    centralDogma: 'DNA → mRNA → Protein',
     pointMutation: 'Đột biến điểm',
     mendel: 'Di truyền Mendel',
     hardyWeinberg: 'Định luật Hardy–Weinberg',
@@ -390,6 +414,10 @@ const vi = {
   lessonSims: {
     label: 'Các mô phỏng của bài',
     done: 'Đã làm xong dự đoán và thử thách',
+    uniformMotion: 'Hai xe gặp nhau',
+    goAndReturn: 'Đi rồi quay lại',
+    uniformAcceleration: 'Xe hãm phanh',
+    catchUp: 'Xuất phát sau',
     newtonLaws: 'Các định luật Newton',
     newtonThirdLaw: 'Định luật III Newton',
     freeFall: 'Thả rơi',
@@ -404,16 +432,24 @@ const vi = {
     fluidFall: 'Không khí và chân không',
     ballRise: 'Quả bóng nổi',
     kiteBalance: 'Diều trong gió',
+    forceComposition: 'Lực trên mặt bàn',
+    ringMeters: 'Hai lực kế',
     reactionRuler: 'Thước rơi',
     coastingCart: 'Xe đẩy sau khi buông tay',
     cargoTow: 'Tời kéo xe chở hàng',
     dumpBed: 'Thùng hàng trên xe ben',
     bagSlide: 'Đẩy túi đậu vào vạch',
+    workPower: 'Kéo thùng bằng lực tự chọn',
+    rampWinch: 'Kéo hàng lên dốc bằng tời',
+    collisions: 'Hai vật va chạm',
+    airTrack: 'Hai xe trên đệm khí',
     springLauncher: 'Bệ phóng xe đồ chơi',
     fallMarker: 'Quả tạ qua vạch màu',
     twinDrop: 'Hai quả tạ rơi',
     // Other names a search knows them by, separated by ", ".
     words: {
+      goAndReturn: 'quãng đường và độ dịch chuyển, robot kho, đi rồi lùi',
+      catchUp: 'đuổi kịp, xuất phát sau, robot đuổi nhau',
       droneDrop: 'drone, máy bay không người lái, thả hàng, giao hàng, kiện hàng',
       tableEdge: 'viên bi, bi lăn, mép bàn, bàn thí nghiệm, ném ngang từ bàn',
       shotPut: 'ném tạ, tạ ném, ném xiên, góc ném, điền kinh',
@@ -425,11 +461,14 @@ const vi = {
       cargoTow: 'tời, kéo xe hàng, định luật II Newton, lực kéo',
       dumpBed: 'xe tải ben, trượt trên xe ben, lực ma sát nghỉ trên xe ben',
       bagSlide: 'đẩy túi đậu, trượt túi, lực ma sát trượt của túi đậu',
+      rampWinch: 'tời kéo lên dốc, kéo hàng lên dốc, hiệu suất của dốc',
+      airTrack: 'đường đệm khí, xe trên đệm khí, đo động lượng bằng cổng quang',
       springLauncher: 'bệ phóng, xe đồ chơi, lò xo, giật lùi, định luật III Newton',
       fallMarker: 'quả tạ thép, vạch sơn, hai quãng đường rơi, thời gian qua vạch',
       twinDrop: 'hai quả tạ thép, độ cao thả, khối lượng, thời gian chạm đất',
       ballRise: 'quả bóng nổi',
       kiteBalance: 'thả diều, sợi dây diều, con diều trong gió',
+      ringMeters: 'hai lực kế, thực hành tổng hợp lực, vòng dây và dây cao su',
     },
   },
   stage: {
@@ -554,6 +593,7 @@ const vi = {
     reset: 'Đặt lại (R)',
     speed: 'Tốc độ phát',
     scrubber: 'Tua mô phỏng',
+    nothing: 'Phần này đứng yên',
   },
   layout: {
     resizeBottom: 'Kéo để đổi chiều cao bảng Đồ thị',
@@ -3154,6 +3194,7 @@ const vi = {
       half: 'Giảm còn một nửa',
       sqrt2: 'Tăng √2 ≈ 1,41 lần',
       times: 'Tăng {n} lần',
+      divided: 'Giảm {n} lần',
     },
     challenge: 'Thử thách',
     completed: 'Đã hoàn thành',
@@ -3171,6 +3212,25 @@ const vi = {
     successBest: 'Tuyệt! {quantity} = {value} — giá trị lớn nhất có thể là {best}.',
     successBestMin: 'Tuyệt! {quantity} = {value} — giá trị nhỏ nhất có thể là {best}.',
     showHint: 'Xem gợi ý',
+    practice: {
+      title: 'Bài tập',
+      count: 'Bài {n}/{total}',
+      previous: 'Bài trước',
+      next: 'Bài sau',
+      solved: 'Đã làm đúng',
+      inVietnamese: 'bằng tiếng Việt',
+      tolerance: 'sai số tới 1 %, hoặc làm tròn đúng',
+      check: 'Kiểm tra',
+      allRight: 'Đúng rồi',
+      right: 'Đúng',
+      wrong: 'Chưa đúng',
+      sign: 'Đúng độ lớn, chỉ sai dấu.',
+      unit: 'Đúng nếu là {other}; ở đây cần {unit}',
+      missing: 'Chưa có số',
+      unreadable: 'Mình chưa đọc được số này. Viết như 0,25 hoặc 4e5.',
+      view: 'Xem mô phỏng',
+      units: { number: 'số thập phân', ms: 'mili giây', s: 'giây', min: 'phút', h: 'giờ' },
+    },
     badgesTitle: 'Huy hiệu của bạn',
     noBadges: 'Chưa có huy hiệu nào. Huy hiệu hiện ở đây trong lúc bạn học.',
     badges: {

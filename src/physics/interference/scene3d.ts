@@ -7,6 +7,7 @@
  */
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
+import { LAYER } from '@/ui/three/layers';
 import type { Vec3 } from '../view3d/arrow';
 import type { WorldBounds } from '../types';
 import { IF } from './engine';
@@ -15,6 +16,12 @@ import type { Source } from './model';
 
 /** Grid points per side the tier may draw. */
 export const MAX_CELLS = { high: 320, medium: 200, low: 120 } as const;
+
+/**
+ * Height of a name over the thing it names, as a share of the view's width: about 25 px when the
+ * width takes 330 px of the stage, so its chip (22 px high) leaves the source and M in sight.
+ */
+export const NAME_UP = 0.09;
 
 export interface InterferenceScene extends Bio3DScene {
   state(): { t: number; grid: Grid | null; hM: number | null };
@@ -71,12 +78,31 @@ export function buildInterferenceScene(
   const post = kit.solid(kit.color('--chart-2'));
   [s1, s2].forEach((s, i) => {
     const m = kit.mesh(kit.cylinder(), post);
-    m.scale.set(width * 0.008, H * 2.4, width * 0.008);
+    // Standing out of the highest crest (H) by as much again, the name clear above the post.
+    m.scale.set(width * 0.008, 4 * H, width * 0.008);
     m.position.set(s.x, 0, -s.y);
-    kit.label(i === 0 ? o.texts.S1 : o.texts.S2, [s.x, H * 1.6, -s.y], 'strong');
+    kit.label(i === 0 ? o.texts.S1 : o.texts.S2, [s.x, 2 * H + NAME_UP * width, -s.y], 'strong');
   });
-  const mDot = o.m ? kit.mesh(kit.sphere(), kit.solid(kit.color('--chart-5'))) : null;
-  if (mDot) mDot.scale.setScalar(width * 0.01);
+  // M shows through the water: the crests in front of it would hide it half the time.
+  const mDot = o.m
+    ? kit.mesh(
+        kit.sphere(),
+        kit.own(
+          new THREE.MeshBasicMaterial({
+            color: kit.color('--chart-5'),
+            depthTest: false,
+            transparent: true,
+            toneMapped: false,
+          }),
+        ),
+      )
+    : null;
+  if (mDot) {
+    mDot.name = 'if-M';
+    mDot.renderOrder = 3;
+    mDot.userData.layer = LAYER.FX;
+    mDot.scale.setScalar(width * 0.015);
+  }
   const mLabel = o.m ? kit.label(o.texts.M, [0, 0, 0], 'strong') : null;
 
   const tmp = new THREE.Color();
@@ -100,14 +126,16 @@ export function buildInterferenceScene(
     if (o.m && mDot && mLabel) {
       hM = heightAt(s1, s2, o.m.x, o.m.y, t);
       mDot.position.set(o.m.x, H * hM, -o.m.y);
-      mLabel.position.set(o.m.x, H * hM + width * 0.04, -o.m.y);
+      mLabel.position.set(o.m.x, H * hM + NAME_UP * width, -o.m.y);
     }
   };
   place();
 
-  const points: Vec3[] = [];
+  // The water between its lowest trough and its highest crest, and the points the names stand on.
+  const points = [s1, s2].map((s): Vec3 => [s.x, 2 * H + NAME_UP * width, -s.y]);
   for (const x of [v.xMin, v.xMax])
-    for (const z of [-v.yMin, -v.yMax]) for (const y of [-H, 2 * H]) points.push([x, y, z]);
+    for (const z of [-v.yMin, -v.yMax]) for (const y of [-H, H]) points.push([x, y, z]);
+  if (o.m) points.push([o.m.x, H + NAME_UP * width, -o.m.y]);
   return {
     kit,
     bounds: {

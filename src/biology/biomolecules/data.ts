@@ -108,6 +108,14 @@ export const PART_NAME: Record<PartId, LocalizedText> = {
   backbone: L('Khung 3 carbon', 'Three-carbon backbone'),
 };
 
+/** The parts' names on the picture: a short one where the full name would not fit beside it. */
+export const PART_LABEL: Record<PartId, LocalizedText> = {
+  ...PART_NAME,
+  sugar: L('Đường deoxyribose', 'Deoxyribose'),
+  base: L('Base adenine', 'Base: adenine'),
+  chain: L('Chuỗi hydrocarbon', 'Hydrocarbon chain'),
+};
+
 export interface GroupInfo {
   name: LocalizedText;
   /** The building unit ("đơn phân"), or how the group is built when it is not a polymer. */

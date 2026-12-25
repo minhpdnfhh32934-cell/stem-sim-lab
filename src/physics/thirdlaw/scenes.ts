@@ -39,6 +39,11 @@ import {
 /** Cart height for the picture, as a fraction of its width. */
 const HEIGHT = 0.55;
 const ROUGH = L('đoạn nhám', 'rough');
+/** Why p₁ + p₂ is not 0 while a cart still rolls on a rough stretch. */
+const MOMENTUM_CHANGES = L(
+  'Lực cản lăn của đoạn nhám là ngoại lực, nên tổng động lượng đổi.',
+  'Rolling resistance is an outside force: the total momentum changes.',
+);
 
 /** A rough stretch of track: a fine sawtooth on the ground line from x0 to x1 (world). */
 function roughTrack(
@@ -200,15 +205,16 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     const name = ROUGH[opts.locale];
     roughTrack(ctx, cam, vis.xMin, left, c.muted);
     roughTrack(ctx, cam, right, vis.xMax, c.muted);
-    text(ctx, cam, left, 0, name, c.muted, 'right', { x: -4, y: 26 });
-    text(ctx, cam, right, 0, name, c.muted, 'left', { x: 4, y: 26 });
+    // Below the row of the names of the friction.
+    text(ctx, cam, left, 0, name, c.muted, 'right', { x: -4, y: 44 });
+    text(ctx, cam, right, 0, name, c.muted, 'left', { x: 4, y: 44 });
   }
   const yMid = (w: number) => wheel + (HEIGHT * w) / 2;
   // The spring is fixed to cart 1: squeezed against cart 2, then at its natural length.
   const from = a.x + a.w / 2;
   const to = Math.min(b.x - b.w / 2, from + q.l0);
   const ys = Math.min(yMid(a.w), yMid(b.w));
-  spring(ctx, cam, from, ys, to, ys, c.spring, 10, 8);
+  spring(ctx, cam, from, ys, to, ys, c.spring, 10, 6);
   for (const k of carts) {
     const h = HEIGHT * k.w;
     const y = yMid(k.w);
@@ -237,11 +243,16 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       arrow(ctx, cam, b.x - b.w / 2, ys + 0.02 * span, b.F * kF, 0, c.force, 'F₁→₂');
     }
     // Rolling resistance on the same newton scale as the spring force, at the axles, from the
-    // cart's back: it points backwards, so the arrow and its name stay clear of the cart.
+    // cart's back: it points backwards, so the arrow stays clear of the cart. Both arrows point into
+    // the gap, too narrow for two names: each stands under the ground, below its own cart.
+    const friction = plain(sym(opts.locale).friction);
     for (const k of carts)
       if (k.f !== 0) {
         const back = k.x + (Math.sign(k.f) * k.w) / 2;
-        arrow(ctx, cam, back, wheel, k.f * kF, 0, c.force, plain(sym(opts.locale).friction));
+        const name = `${friction}${friction.includes('_') ? '' : '_'}${k.label}`;
+        const align = k.f > 0 ? 'right' : 'left';
+        arrow(ctx, cam, back, wheel, k.f * kF, 0, c.acceleration);
+        text(ctx, cam, back, 0, name, c.acceleration, align, { x: 0, y: 26 });
       }
     const { v1, v2 } = finalVelocities(q);
     const kv = vectorScale(Math.max(Math.abs(v1), Math.abs(v2)), span, 0.12);
@@ -264,6 +275,11 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     'left',
     { x: 60, y: 20 },
   );
+  if (shownP !== 0)
+    text(ctx, cam, vis.xMin, vis.yMax, MOMENTUM_CHANGES[opts.locale], c.muted, 'left', {
+      x: 60,
+      y: 38,
+    });
 }
 
 const graphs: GraphDef[] = [
@@ -272,8 +288,18 @@ const graphs: GraphDef[] = [
     title: L('Hai lực tương tác', 'The pair of forces'),
     yLabel: L('F (N)', 'F (N)'),
     series: [
-      { id: 'F21', label: L('F₂→₁ (lên xe 1)', 'F₂→₁ (on cart 1)'), value: (s) => s[TL.F21] ?? 0 },
-      { id: 'F12', label: L('F₁→₂ (lên xe 2)', 'F₁→₂ (on cart 2)'), value: (s) => s[TL.F12] ?? 0 },
+      {
+        id: 'F21',
+        label: L('F₂→₁ (lên xe 1)', 'F₂→₁ (on cart 1)'),
+        color: '--chart-2',
+        value: (s) => s[TL.F21] ?? 0,
+      },
+      {
+        id: 'F12',
+        label: L('F₁→₂ (lên xe 2)', 'F₁→₂ (on cart 2)'),
+        color: '--chart-5',
+        value: (s) => s[TL.F12] ?? 0,
+      },
     ],
   },
   {
@@ -281,8 +307,8 @@ const graphs: GraphDef[] = [
     title: L('Vận tốc theo thời gian', 'Velocity over time'),
     yLabel: L('v (m/s)', 'v (m/s)'),
     series: [
-      { id: 'v1', label: L('v₁', 'v₁'), value: (s) => s[TL.v1] ?? 0 },
-      { id: 'v2', label: L('v₂', 'v₂'), value: (s) => s[TL.v2] ?? 0 },
+      { id: 'v1', label: L('v₁', 'v₁'), color: '--chart-2', value: (s) => s[TL.v1] ?? 0 },
+      { id: 'v2', label: L('v₂', 'v₂'), color: '--chart-5', value: (s) => s[TL.v2] ?? 0 },
     ],
   },
   {
@@ -290,8 +316,18 @@ const graphs: GraphDef[] = [
     title: L('Động lượng', 'Momentum'),
     yLabel: L('p (kg·m/s)', 'p (kg·m/s)'),
     series: [
-      { id: 'p1', label: L('p₁', 'p₁'), value: (s, p) => (p.m1 ?? 1) * (s[TL.v1] ?? 0) },
-      { id: 'p2', label: L('p₂', 'p₂'), value: (s, p) => (p.m2 ?? 2) * (s[TL.v2] ?? 0) },
+      {
+        id: 'p1',
+        label: L('p₁', 'p₁'),
+        color: '--chart-2',
+        value: (s, p) => (p.m1 ?? 1) * (s[TL.v1] ?? 0),
+      },
+      {
+        id: 'p2',
+        label: L('p₂', 'p₂'),
+        color: '--chart-5',
+        value: (s, p) => (p.m2 ?? 2) * (s[TL.v2] ?? 0),
+      },
       {
         id: 'p',
         label: L('p₁ + p₂', 'p₁ + p₂'),
@@ -568,6 +604,8 @@ const massP = (key: string, sym: string, name: string): ParamDef => ({
 
 export const newtonThirdLaw: PhysicsScene = {
   id: 'newtonThirdLaw',
+  // The push, which is what the lesson is about, lasts about 0.3 s.
+  suggestedSpeed: () => 0.25,
   required: ['m1', 'm2', 'k', 'd'],
   engineId: 'phys.thirdLaw',
   exactState: exactThirdLawState,

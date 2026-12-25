@@ -48,9 +48,9 @@ describe('3D counts table (Mitosis3DBottom)', () => {
           'Số nhân / tế bào',
           'Số NST / tế bào',
           'Trạng thái',
-          'Crômatit',
+          'Chromatid',
           'Tâm động',
-          'Phân tử ADN',
+          'Phân tử DNA',
         ]);
         expect(
           rows.map((r) => cellsOf(r)),

@@ -1,8 +1,13 @@
 import { fmtQty } from '@/physics/common/tex';
-import { ground, line, text } from '@/physics/render/draw';
+import { ground, line, polygon, text } from '@/physics/render/draw';
 import type { DrawContext } from '@/physics/types';
 import { PS } from '@/physics/projectile/engine';
-import { FALL_MARKER_DEFAULTS, FALL_MARKER_HEIGHT, fallMarkerDrawRadius } from './variants';
+import {
+  FALL_MARKER_BAND_WIDTH,
+  FALL_MARKER_DEFAULTS,
+  FALL_MARKER_HEIGHT,
+  fallMarkerDrawRadius,
+} from './variants';
 
 /** Draws a wood tower, a painted band and flag, and the moving steel shot. */
 export function drawFallMarker({ ctx, cam, state, p, opts }: DrawContext): void {
@@ -22,26 +27,31 @@ export function drawFallMarker({ ctx, cam, state, p, opts }: DrawContext): void 
   for (let y = 0.5; y < releaseBarY; y += 1)
     line(ctx, cam, towerX - towerHalfWidth, y, towerX + towerHalfWidth, y, colors.wood, 2);
 
-  // A painted 0.12 m band wraps the tower at the measured height.
-  const bandWidth = Math.max(6, 0.12 * cam.scale);
-  line(ctx, cam, towerX - 0.18, markerY, towerX + 0.18, markerY, colors.paint, bandWidth);
-  line(
-    ctx,
-    cam,
-    towerX - 0.18,
-    markerY,
-    towerX + 0.18,
-    markerY,
-    colors.metal,
-    Math.max(2, bandWidth * 0.28),
-  );
+  // The mark of the 3D view: a yellow and white band round the tower, and a flag of both colours.
+  const patch = (x0: number, x1: number, y0: number, y1: number, fill: string) => {
+    polygon(
+      ctx,
+      cam,
+      [
+        { x: x0, y: y0 },
+        { x: x1, y: y0 },
+        { x: x1, y: y1 },
+        { x: x0, y: y1 },
+      ],
+      fill,
+      colors.text,
+    );
+  };
+  const band = Math.max(6 / cam.scale, FALL_MARKER_BAND_WIDTH) / 2;
+  patch(towerX - 0.18, towerX, markerY - band, markerY + band, colors.body);
+  patch(towerX, towerX + 0.18, markerY - band, markerY + band, colors.panel);
   // The 0.5 m arm reaches beside the path; the 0.5 m flag stays easy to see in the compact view.
   const flagX = towerX + towerHalfWidth + 0.5;
   if (markerY >= 0.25) {
-    line(ctx, cam, towerX + towerHalfWidth, markerY, flagX, markerY, colors.metal, 4);
-    line(ctx, cam, flagX, markerY - 0.25, flagX, markerY + 0.25, colors.paint, 4);
-    line(ctx, cam, flagX, markerY + 0.25, flagX + 0.24, markerY + 0.25, colors.paint, 3);
-    line(ctx, cam, flagX, markerY, flagX + 0.24, markerY, colors.metal, 3);
+    line(ctx, cam, towerX + 0.18, markerY, flagX, markerY, colors.text, 3);
+    patch(flagX, flagX + 0.24, markerY, markerY + 0.25, colors.body);
+    patch(flagX, flagX + 0.24, markerY - 0.25, markerY, colors.panel);
+    line(ctx, cam, flagX, markerY - 0.25, flagX, markerY + 0.25, colors.text, 3);
   }
 
   // One top bar and clamp hold the shot until t > 0; the open jaw remains out of the way.
@@ -50,16 +60,7 @@ export function drawFallMarker({ ctx, cam, state, p, opts }: DrawContext): void 
   line(ctx, cam, -0.1 + clampShift, releaseBarY, -0.02 + clampShift, releaseBarY, colors.paint, 4);
   line(ctx, cam, 0.02 + clampShift, releaseBarY, 0.1 + clampShift, releaseBarY, colors.paint, 4);
   if (!released)
-    line(
-      ctx,
-      cam,
-      0,
-      releaseBarY - 0.02,
-      0,
-      FALL_MARKER_HEIGHT + 2 * radius + 0.12,
-      colors.metal,
-      2,
-    );
+    line(ctx, cam, 0, releaseBarY, 0, FALL_MARKER_HEIGHT + 2 * radius, colors.metal, 4);
 
   const center = cam.toScreen(0, ballY);
   const radiusPx = radius * cam.scale;
@@ -88,7 +89,11 @@ export function drawFallMarker({ ctx, cam, state, p, opts }: DrawContext): void 
     line(ctx, cam, x, y0, x, y1, colors.accent, 1.5);
     line(ctx, cam, x - 0.05, y0, x + 0.05, y0, colors.accent, 1.5);
     line(ctx, cam, x - 0.05, y1, x + 0.05, y1, colors.accent, 1.5);
-    text(ctx, cam, x, (y0 + y1) / 2, label, colors.text, x < towerX ? 'right' : 'left');
+    const left = x < towerX;
+    text(ctx, cam, x, (y0 + y1) / 2, label, colors.text, left ? 'right' : 'left', {
+      x: left ? -10 : 10,
+      y: 6,
+    });
   };
   distance(0, FALL_MARKER_HEIGHT, -1.08, `H = ${fmtQty(locale, FALL_MARKER_HEIGHT, 'm')}`);
   if (mark > 0.7 && FALL_MARKER_HEIGHT - mark > 1.3)

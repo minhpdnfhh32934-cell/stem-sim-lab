@@ -1,6 +1,6 @@
 /**
  * The 3D scene of "Cường độ dòng điện" (three.js, on the biology scene kit): a see-through wire,
- * the ions (instanced, --chart-3 as in 2D), the free electrons (instanced, --chart-1) placed by
+ * the ions (instanced, --chart-4 as in 2D), the free electrons (instanced, --chart-1) placed by
  * `current3d` from the engine's drift distance (moved by `setTime` / `tick`, never rebuilt), the
  * cross-section S as a disc, and the arrows of the current I and of the electrons' drift v.
  */
@@ -40,7 +40,7 @@ export function buildCurrentScene(
 
   // Fixed positive ions.
   const ionCount = ION_COLS * ION_GRID.length * ION_GRID.length;
-  const ions = kit.instanced(kit.sphere(0.5), kit.solid(kit.color('--chart-3')), ionCount);
+  const ions = kit.instanced(kit.sphere(0.5), kit.solid(kit.color('--chart-4')), ionCount);
   ions.name = 'cur-ions';
   const m4 = new THREE.Matrix4();
   const one = new THREE.Quaternion();

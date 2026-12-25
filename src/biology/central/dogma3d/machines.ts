@@ -1,5 +1,5 @@
 /**
- * Illustrative shapes of the machinery in the 3D view of "ADN → mARN → Protein" (DATA_REVIEW
+ * Illustrative shapes of the machinery in the 3D view of "DNA → mRNA → Protein" (DATA_REVIEW
  * DOG3D-8, DOG3D-11): the tRNA's L-shaped body, and where the RNA polymerase and the two ribosome
  * subunits sit and how they are cut open towards the viewer. Not real structures or sizes; the
  * lesson's caption and Science Card say so. No count, base or value comes from here.

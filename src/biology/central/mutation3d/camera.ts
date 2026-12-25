@@ -8,10 +8,11 @@ import { safeTangents, type Insets } from '@/ui/three/frame';
 import {
   fitDistance,
   placeCamera,
+  viewBasis,
   type CameraPlacement,
   type ViewTangents,
 } from '@/ui/three/camera';
-import { LAYOUT, PICTURE_BOTTOM, PICTURE_TOP, xOf, type Vec3 } from './layout';
+import { LAYOUT, PICTURE_BOTTOM, PICTURE_TOP, SPACING, xOf, type Vec3 } from './layout';
 import type { MutationModel3D } from './binding';
 import { FOV, MIN_DISTANCE, VIEW_DIR } from '../dogma3d/camera';
 import type { MutationCameraMode } from './store';
@@ -20,7 +21,7 @@ export { FOV, VIEW_DIR };
 
 const MAX_DISTANCE = 80;
 /** Half width (scene units) of the site view: about seven base pairs each side. */
-const SITE_HALF = 2.4;
+const SITE_HALF = 7 * SPACING;
 
 /** Before the controls are measured: room for the chips, the proteins and the caption. */
 export function defaultInsets(height: number): Insets {
@@ -60,6 +61,16 @@ export function mutationFrame(
     [x - SITE_HALF, LAYOUT.helixY.mutated - 1.3, -1.2],
     [x + SITE_HALF, LAYOUT.helixY.normal + 1.3, front],
   );
+}
+
+/** Width over height of a frame on the screen, seen from `dir` (for `measureInsets`). */
+export function frameAspect(frame: CameraFrame, dir: Vec3 = VIEW_DIR): number {
+  const { right, up } = viewBasis(dir);
+  const half = (axis: Vec3) =>
+    Math.max(
+      ...frame.points.map((p) => Math.abs(p[0] * axis[0] + p[1] * axis[1] + p[2] * axis[2])),
+    );
+  return half(right) / half(up);
 }
 
 export function viewTangents(width: number, height: number, insets: Insets): ViewTangents {

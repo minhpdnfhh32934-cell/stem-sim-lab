@@ -7,7 +7,8 @@ import { SRC, sgk10 } from '../common/sources';
 import { numericStop } from '../common/stop';
 import { SYM, both, plain, sym } from '../common/symbols';
 import { fmtQty, texNum, texQty } from '../common/tex';
-import { arrow, circle, ground, text, vectorScale } from '../render/draw';
+import { arrow, circle, text, vectorScale } from '../render/draw';
+import { totalMomentum } from '../thirdlaw/springLauncher/variants';
 import type {
   Answer,
   BodyDef,
@@ -54,6 +55,14 @@ const REST_HOLD = 0.6;
 
 const speed = (v: V2) => Math.hypot(v.x, v.y);
 
+/** A velocity arrow as fast as `arrowSpeed` is this share of the width shown. */
+const ARROW = 0.12;
+/** The fastest of the given speeds and, on a rough table, of the larger ones the disks start with. */
+const arrowSpeed = (q: CollisionInput) => {
+  const { u1, u2 } = approach(q);
+  return Math.max(...[q.v1, q.v2, u1, u2].map(Math.abs), 0.1);
+};
+
 /**
  * Collision instant and run length: 1.5 s of motion after it on a smooth table; on a rough one
  * until both disks have stopped (at most MAX_SLIDE after it).
@@ -75,14 +84,15 @@ function paths(q: CollisionInput) {
   const { p1, p2 } = initialPositions(q);
   const { tc, u1, u2 } = approach(q);
   const a = slideDecel(q);
-  const c1 = slideAt(p1.x, p1.y, u1, 0, a, tc ?? 0);
-  const c2 = slideAt(p2.x, p2.y, u2, 0, a, tc ?? 0);
+  const before = (t: number) =>
+    [slideAt(p1.x, p1.y, u1, 0, a, t), slideAt(p2.x, p2.y, u2, 0, a, t)] as const;
+  const [c1, c2] = before(tc ?? 0);
   const o = outcome(q);
   const after = (t: number) => [
     slideAt(c1.x, c1.y, o.after.v1.x, o.after.v1.y, a, t),
     slideAt(c2.x, c2.y, o.after.v2.x, o.after.v2.y, a, t),
   ];
-  return { p1, p2, c1, c2, after };
+  return { c1, c2, before, after };
 }
 
 /**
@@ -107,20 +117,28 @@ export function touchesAgain(q: CollisionInput): boolean {
 function view(p: Params): WorldBounds {
   const q = collisionInput(p);
   const { tc, tEnd } = timeline(q);
-  const { p1, p2, c1, c2, after } = paths(q);
-  const ends =
-    tc === null
-      ? [c1, c2].map((c) => slideAt(c.x, c.y, c.vx, c.vy, slideDecel(q), tEnd))
-      : after(tEnd - tc);
-  const pts = [p1, p2, ...(tc === null ? [] : [c1, c2]), ...ends];
-  const xs = pts.map((b) => b.x);
-  const ys = pts.map((b) => b.y);
+  const { c1, c2, before, after } = paths(q);
+  const pts = [
+    ...before(0),
+    ...(tc === null ? before(tEnd) : [c1, c2, ...after(0), ...after(tEnd - tc)]),
+  ];
   const R = Math.max(q.r1, q.r2);
-  const xMin = Math.min(...xs) - 3 * R;
-  const xMax = Math.max(...xs) + 3 * R;
-  const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-  const h = Math.max(Math.max(...ys) - Math.min(...ys) + 6 * R, (xMax - xMin) * 0.35);
-  return { xMin, xMax, yMin: cy - h / 2, yMax: cy + h / 2 };
+  // Room for every velocity arrow too. Its length follows the width shown (draw), which follows the
+  // room: a few rounds settle both (all arrows together are shorter than the picture).
+  let box: WorldBounds = { xMin: 0, xMax: 0, yMin: 0, yMax: 0 };
+  let shown = 0;
+  for (let round = 0; round < 24; round++) {
+    const k = vectorScale(arrowSpeed(q), shown, ARROW);
+    const xs = pts.flatMap((b) => [b.x - 3 * R, b.x + 3 * R, b.x + b.vx * k]);
+    const ys = pts.flatMap((b) => [b.y - 3 * R, b.y + 3 * R, b.y + b.vy * k]);
+    const [xMin, xMax] = [Math.min(...xs), Math.max(...xs)];
+    const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const h = Math.max(Math.max(...ys) - Math.min(...ys), (xMax - xMin) * 0.35);
+    box = { xMin, xMax, yMin: cy - h / 2, yMax: cy + h / 2 };
+    // The stage around the picture at 1366×768: its margins, and what a tall picture leaves beside it.
+    shown = Math.max(1.2 * (xMax - xMin), 3.1 * h);
+  }
+  return box;
 }
 
 const ball = (k: 0 | 1): BodyDef => ({
@@ -154,13 +172,28 @@ const ball = (k: 0 | 1): BodyDef => ({
   },
 });
 
+/**
+ * How far (m) above its ball a velocity arrow starts: clear of the ball's number and never on the
+ * other ball's arrow. Below ball 1, above ball 2 (the side each is pushed to when b ≥ 0).
+ */
+export function arrowRow(q: CollisionInput, i: 0 | 1, scale: number): number {
+  const side = (i ? 1 : -1) * (q.b < 0 ? -1 : 1);
+  return side * (Math.max(i ? q.r2 : q.r1, 5 / scale) + 10 / scale);
+}
+
+/** "p = 5 kg·m/s   W_đ = 9,5 J" of the two balls; p by its components when they move in 2D. */
+function totals(locale: Locale, q: CollisionInput, v1: V2, v2: V2, pair: boolean): string {
+  const px = fmtQty(locale, totalMomentum(q.m1 * v1.x, q.m2 * v2.x), 'kg*m/s');
+  const py = fmtQty(locale, totalMomentum(q.m1 * v1.y, q.m2 * v2.y), 'kg*m/s', 3);
+  const K = fmtQty(locale, kinetic(q.m1, v1) + kinetic(q.m2, v2), 'J');
+  return `p = ${pair ? `(${px}; ${py})` : px}   ${plain(sym(locale).kinetic)} = ${K}`;
+}
+
 function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const c = opts.colors;
   const q = collisionInput(p);
   const vis = cam.visible();
-  ground(ctx, cam, vis.yMin + 0.04 * (vis.yMax - vis.yMin), c);
-  const vref = Math.max(Math.abs(q.v1), Math.abs(q.v2), 0.1);
-  const k = vectorScale(vref, vis.xMax - vis.xMin, 0.12);
+  const k = vectorScale(arrowSpeed(q), vis.xMax - vis.xMin, ARROW);
   ([0, 1] as const).forEach((i) => {
     const x = state[4 * i] ?? 0;
     const y = state[4 * i + 1] ?? 0;
@@ -173,7 +206,7 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
         ctx,
         cam,
         x,
-        y,
+        y + arrowRow(q, i, cam.scale),
         (state[4 * i + 2] ?? 0) * k,
         (state[4 * i + 3] ?? 0) * k,
         c.velocity,
@@ -181,21 +214,31 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       );
     }
   });
-  const P = q.m1 * (state[CS.vx1] ?? 0) + q.m2 * (state[CS.vx2] ?? 0);
-  const Py = q.m1 * (state[CS.vy1] ?? 0) + q.m2 * (state[CS.vy2] ?? 0);
-  const K =
-    0.5 * q.m1 * ((state[CS.vx1] ?? 0) ** 2 + (state[CS.vy1] ?? 0) ** 2) +
-    0.5 * q.m2 * ((state[CS.vx2] ?? 0) ** 2 + (state[CS.vy2] ?? 0) ** 2);
-  text(
-    ctx,
-    cam,
-    vis.xMin,
-    vis.yMax,
-    `p = (${fmtQty(opts.locale, P, 'kg*m/s', 4)}; ${fmtQty(opts.locale, Py, 'kg*m/s', 3)})   ${plain(sym(opts.locale).kinetic)} = ${fmtQty(opts.locale, K, 'J', 4)}`,
-    c.muted,
-    'left',
-    { x: 60, y: 20 },
-  );
+  const { locale, intervened } = opts;
+  const vi = locale === 'vi';
+  const total = (v1: V2, v2: V2) => totals(locale, q, v1, v2, q.twoD || intervened);
+  const rows = [
+    total(
+      { x: state[CS.vx1] ?? 0, y: state[CS.vy1] ?? 0 },
+      { x: state[CS.vx2] ?? 0, y: state[CS.vy2] ?? 0 },
+    ),
+  ];
+  // On a rough table p and the energy above fall all the time: the collision itself is told apart.
+  if (slideDecel(q) > 0) {
+    const mu = `${plain(sym(locale).muKinetic)} = ${fmtQty(locale, q.mu, '1')}`;
+    rows.push(vi ? `Có ma sát với mặt bàn: ${mu}` : `Friction with the table: ${mu}`);
+    const o = outcome(q);
+    if (o.approaching && !intervened) {
+      rows.push(`${vi ? 'Ngay trước va chạm' : 'Just before the hit'}: ${total(o.v1, o.v2)}`);
+      if ((state[CS.count] ?? 0) > 0)
+        rows.push(
+          `${vi ? 'Ngay sau va chạm' : 'Just after the hit'}: ${total(o.after.v1, o.after.v2)}`,
+        );
+    }
+  }
+  rows.forEach((row, i) => {
+    text(ctx, cam, vis.xMin, vis.yMax, row, c.muted, 'left', { x: 60, y: 20 + 18 * i });
+  });
 }
 
 const graphs: GraphDef[] = [
@@ -204,8 +247,8 @@ const graphs: GraphDef[] = [
     title: L('Vận tốc theo phương x', 'x-velocities'),
     yLabel: L('vₓ (m/s)', 'vₓ (m/s)'),
     series: [
-      { id: 'v1x', label: L('v₁ₓ', 'v₁ₓ'), value: (s) => s[CS.vx1] ?? 0 },
-      { id: 'v2x', label: L('v₂ₓ', 'v₂ₓ'), value: (s) => s[CS.vx2] ?? 0 },
+      { id: 'v1x', label: L('v₁ₓ', 'v₁ₓ'), value: (s) => s[CS.vx1] ?? 0, color: '--chart-2' },
+      { id: 'v2x', label: L('v₂ₓ', 'v₂ₓ'), value: (s) => s[CS.vx2] ?? 0, color: '--chart-5' },
     ],
   },
   {
@@ -258,7 +301,7 @@ function solve(p: Params, locale: Locale): Solution {
     });
     return { answers: [], steps };
   }
-  const P = q.m1 * q.v1 + q.m2 * q.v2;
+  const P = totalMomentum(q.m1 * q.v1, q.m2 * q.v2);
   const K0 = kinetic(q.m1, o.v1) + kinetic(q.m2, o.v2);
   const K1 = kinetic(q.m1, o.after.v1) + kinetic(q.m2, o.after.v2);
   // An elastic collision loses nothing: its ~1e-15 J is rounding, which a learner must not read.
@@ -369,10 +412,16 @@ function solve(p: Params, locale: Locale): Solution {
       label: L('Động lượng của hệ', 'Total momentum'),
       value: P,
       unit: 'kg*m/s',
-      check: q.m1 * o.after.v1.x + q.m2 * o.after.v2.x,
+      check: totalMomentum(q.m1 * o.after.v1.x, q.m2 * o.after.v2.x),
     },
     { id: 'ke_before', label: L('Động năng trước', 'Kinetic energy before'), value: K0, unit: 'J' },
     { id: 'ke_after', label: L('Động năng sau', 'Kinetic energy after'), value: K1, unit: 'J' },
+    {
+      id: 'ke_lost',
+      label: L('Động năng mất đi trong va chạm', 'Kinetic energy lost in the collision'),
+      value: 0 - dK,
+      unit: 'J',
+    },
   );
   const a = slideDecel(q);
   if (a > 0) {
@@ -607,12 +656,14 @@ export const collisions: PhysicsScene = {
     v2: -1,
     e: 1,
     b: 0.4,
-    mu: 0.2,
+    mu: 0,
     r1: 0.12,
     r2: 0.1,
     gap: 1.2,
   },
   engineParams: (p) => ({ ...p, tEnd: timeline(collisionInput(p)).tEnd }),
+  // The disks approach for about 1.2 s on screen: the collision, 0.3 s after the start, can be watched.
+  suggestedSpeed: (p) => Math.min(1, (timeline(collisionInput(p)).tc ?? 1.2) / 1.2),
   scienceCard: card,
   solve,
   graphs,

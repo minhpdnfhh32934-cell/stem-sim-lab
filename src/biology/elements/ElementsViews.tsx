@@ -57,7 +57,6 @@ function SharesView() {
   const Lz = useLocalized();
   const num = useNum();
   const selected = useElements((s) => s.selected);
-  const max = Math.max(...SLICES.map((s) => s.share_pct));
   return (
     <div className="bio-view">
       <div className="chem-overlay">
@@ -92,7 +91,7 @@ function SharesView() {
                   <span className="el-bar__track" aria-hidden="true">
                     <span
                       className={`el-bar__fill el-bar__fill--${s.group}`}
-                      style={{ width: `${String((100 * s.share_pct) / max)}%` }}
+                      style={{ width: `${String(s.share_pct)}%` }}
                     />
                   </span>
                   <span className="el-bar__value">{num(s.share_pct)}%</span>

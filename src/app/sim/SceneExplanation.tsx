@@ -4,8 +4,10 @@ import { useShallow } from 'zustand/react/shallow';
 import { useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { fromSI } from '@/core/units';
 import { challengesFor } from '@/learn/challenges';
 import { fmtAnswer, fmtQty } from '@/physics/common/tex';
+import { lessonSims } from '@/physics/registry';
 import type { ParamDef, PhysicsScene } from '@/physics/types';
 import { Equation } from '@/science-card/Equation';
 import { Subscripted } from '@/ui/Subscripted';
@@ -32,6 +34,13 @@ function paramText(
   }
   return fmtQty(locale, value, def.unit ?? '1');
 }
+
+/**
+ * The result line rounds as the picture does; the list of answers under "Vì sao?" keeps its digits.
+ * From 1000 on, three digits would change the number itself (1304 J read 1300 J).
+ */
+const lineDigits = (a: { value: number; unit: string }) =>
+  Math.abs(fromSI(a.value, a.unit)) >= 1000 ? 4 : 3;
 
 /** Short, deterministic explanation shown after a finite physics run settles. */
 export function SceneExplanation({
@@ -207,7 +216,21 @@ export function SceneExplanation({
           : Number.isFinite(bottomStyle)
             ? bottomStyle
             : gap;
-      if (isCompact || !open) {
+      if (!isCompact && !open) {
+        // In the free margin under the picture, beside a 3D view's caption: the picture must not
+        // change size because a result came.
+        const beside = stage.querySelector('.bio3d__caption')?.getBoundingClientRect();
+        const room = beside?.width ? stageRect.right - beside.right - 2 * gap : stageRect.width;
+        card.style.top = 'auto';
+        // An opened caption leaves no room beside it: over it, then.
+        card.style.bottom = `${room < 300 ? bottom : beside?.width ? gap : gap / 2}px`;
+        card.style.maxHeight = 'none';
+        card.style.maxWidth = room < 300 ? '' : `${room}px`;
+        onCover?.({ right: 0, bottom: 0 });
+        return;
+      }
+      card.style.removeProperty('max-width');
+      if (isCompact) {
         // At the bottom; on a phone's low stage over the caption, where nothing else leaves room.
         const under = stageRect.height < 260 ? gap : bottom;
         card.style.top = 'auto';
@@ -278,8 +301,10 @@ export function SceneExplanation({
     isDefault: (sources[def.key] ?? 'default') === 'default',
   }));
   const allDefault = paramEntries.length > 0 && paramEntries.every((entry) => entry.isDefault);
-  // The answer the lesson is about goes first: the one its challenge asks for.
-  const about = challengesFor(scene.id)[0]?.goal.answer;
+  // The answer to the simulation's question goes first, else the one its challenge asks for.
+  const about =
+    (lesson ? lessonSims(lesson).find((sim) => sim.id === scene.id)?.answer : undefined) ??
+    challengesFor(scene.id)[0]?.goal.answer;
   const solved = showSolution ? (solution?.answers ?? []) : [];
   const main = solved.find((answer) => answer.id === about) ?? solved[0];
   const answers = main ? [main, ...solved.filter((answer) => answer !== main)].slice(0, 3) : [];
@@ -312,7 +337,7 @@ export function SceneExplanation({
         {shown &&
           (main ? (
             <>
-              <Subscripted text={L(main.label)} />: {fmtAnswer(locale, main)}
+              <Subscripted text={L(main.label)} />: {fmtAnswer(locale, main, lineDigits(main))}
             </>
           ) : (
             t('solution.resultTitle')
@@ -321,7 +346,7 @@ export function SceneExplanation({
       <section
         ref={cardRef}
         className={`scene-explanation${shown && !prefersReducedMotion() ? ' scene-explanation--enter' : ''}`}
-        data-inset={shown ? (compact || !open ? 'bottom' : 'right') : undefined}
+        data-inset={!shown ? undefined : compact ? 'bottom' : open ? 'right' : undefined}
         data-line={open ? undefined : ''}
         hidden={!shown}
         aria-label={t('solution.resultTitle')}
@@ -333,7 +358,9 @@ export function SceneExplanation({
               {main && (
                 <>
                   <Subscripted text={L(main.label)} />:{' '}
-                  <span className="mono scene-explanation__value">{fmtAnswer(locale, main)}</span>
+                  <span className="mono scene-explanation__value">
+                    {fmtAnswer(locale, main, lineDigits(main))}
+                  </span>
                 </>
               )}
             </p>

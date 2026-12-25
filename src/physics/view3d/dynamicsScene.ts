@@ -1,7 +1,9 @@
 /** Shared, static-geometry Newton apparatus and allocation-free time updates. */
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit, Vec3 } from '@/biology/view3d/kit';
-import { addMovingArrow } from './arrow';
+import { addCartArrows, CART_ARROW, CART_CENTRE_Y } from './cartArrows';
+import { addLine, addMovingArrow, tagBeyond } from './arrow';
+import { addPlaceShadows } from './placeShadows';
 import { addBench, addRuler, Parts } from './props';
 import { enterPlace, type Place } from './place';
 import {
@@ -10,16 +12,18 @@ import {
   addTimerStand,
   boundsPoints,
   DYNAMICS_CART,
+  LAB_CART_WIDTH,
   makeLabCart,
   makeTrolley,
   setTimerOnce,
   springVisualState,
   surface,
   towRopeEndpoints,
-  WINCH_AXIS_Y,
 } from './dynamicsProps';
-import { cartWidth, contactTime, stateAt, thirdLawInput } from '../thirdlaw/model';
+import { makeWinch } from './hoistProps';
+import { cartWidth, contactTime, finalVelocities, stateAt, thirdLawInput } from '../thirdlaw/model';
 import { TL, runLength } from '../thirdlaw/engine';
+import { launcherTexts } from '../thirdlaw/springLauncher/variants';
 import { cargoArrival } from '../incline/cargoTow/variants';
 import { coastingArrival } from '../incline/coastingCart/variants';
 import { buildInclinePlaceScene } from './inclinePlaceScene';
@@ -59,128 +63,15 @@ function sceneBounds(points: Vec3[], centerX: number, centerY: number, xSpan: nu
   };
 }
 
-interface Winch {
-  drum: THREE.Group;
-  rope: THREE.Mesh;
-  set(distance: number, frontX: number): void;
-}
-
-const ROPE_RADIUS = 0.008;
-const CYLINDER_TO_Z = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
-
-function makeWinch(kit: SceneKit, x: number): Winch {
-  const base = new Parts(kit, kit.scene);
-  const steel = surface(kit, 'steel');
-  base.box(steel, [0.5, 0.015, 0.4], [x, 0.0075, 0]);
-  for (const dx of [-0.21, 0.21])
-    for (const z of [-0.16, 0.16]) base.rod(steel, 0.012, 0.004, [x + dx, 0.017, z]);
-  for (const z of [-0.13, 0.13]) base.box(steel, [0.24, 0.24, 0.015], [x, 0.135, z]);
-  base.done();
-
-  const drum = new THREE.Group();
-  drum.name = 'cargo-winch-drum';
-  drum.position.set(x, WINCH_AXIS_Y, 0);
-  kit.scene.add(drum);
-  const drumParts = kit.instanced(kit.cylinder(32), steel, 3, drum);
-  drumParts.name = 'cargo-winch-drum-parts';
-  drumParts.castShadow = drumParts.receiveShadow = true;
-  const drumMatrices = [
-    new THREE.Matrix4().compose(
-      new THREE.Vector3(0, 0, 0),
-      CYLINDER_TO_Z,
-      new THREE.Vector3(0.06, 0.22, 0.06),
-    ),
-    ...[-0.116, 0.116].map((z) =>
-      new THREE.Matrix4().compose(
-        new THREE.Vector3(0, 0, z),
-        CYLINDER_TO_Z,
-        new THREE.Vector3(0.1, 0.008, 0.1),
-      ),
-    ),
-  ];
-  drumMatrices.forEach((matrix, index) => drumParts.setMatrixAt(index, matrix));
-  drumParts.instanceMatrix.needsUpdate = true;
-  const drumBolts = kit.instanced(kit.cylinder(8), surface(kit, 'ink'), 5, drum);
-  drumBolts.name = 'cargo-winch-flange-bolts';
-  drumBolts.castShadow = drumBolts.receiveShadow = true;
-  for (let i = 0; i < 5; i++) {
-    const a = (2 * Math.PI * i) / 5;
-    drumBolts.setMatrixAt(
-      i,
-      new THREE.Matrix4().compose(
-        new THREE.Vector3(0.071 * Math.cos(a), 0.071 * Math.sin(a), 0.122),
-        CYLINDER_TO_Z,
-        new THREE.Vector3(0.006, 0.003, 0.006),
-      ),
-    );
-  }
-  drumBolts.instanceMatrix.needsUpdate = true;
-
-  const motor = new THREE.Group();
-  motor.name = 'cargo-winch-motor';
-  motor.position.set(x, 0.1, -0.28);
-  kit.scene.add(motor);
-  const motorParts = kit.instanced(kit.cylinder(32), surface(kit, 'paint'), 6, motor);
-  motorParts.name = 'cargo-winch-motor-and-ribs';
-  motorParts.castShadow = motorParts.receiveShadow = true;
-  motorParts.setMatrixAt(
-    0,
-    new THREE.Matrix4().compose(
-      new THREE.Vector3(),
-      CYLINDER_TO_Z,
-      new THREE.Vector3(0.085, 0.24, 0.085),
-    ),
-  );
-  for (let i = 0; i < 5; i++) {
-    motorParts.setMatrixAt(
-      i + 1,
-      new THREE.Matrix4().compose(
-        new THREE.Vector3(0, 0, -0.09 + i * 0.045),
-        CYLINDER_TO_Z,
-        new THREE.Vector3(0.092, 0.006, 0.092),
-      ),
-    );
-  }
-  motorParts.instanceMatrix.needsUpdate = true;
-
-  const ropeGeometry = kit.geometry(
-    kit
-      .cylinder(12)
-      .clone()
-      .rotateZ(-Math.PI / 2),
-  );
-  const rope = kit.mesh(ropeGeometry, surface(kit, 'ink'));
-  rope.name = 'cargo-tow-rope';
-  rope.castShadow = rope.receiveShadow = true;
-  const xAxis = new THREE.Vector3(1, 0, 0);
-  const direction = new THREE.Vector3();
-  const from = new THREE.Vector3();
-  const to = new THREE.Vector3();
-  const midpoint = new THREE.Vector3();
-  const set = (distance: number, frontX: number) => {
-    drum.rotation.z = -distance / 0.06;
-    const ends = towRopeEndpoints(frontX, x);
-    from.set(...ends.hook);
-    to.set(...ends.drum);
-    direction.subVectors(to, from);
-    const length = direction.length();
-    midpoint.addVectors(from, to).multiplyScalar(0.5);
-    rope.position.copy(midpoint);
-    rope.quaternion.setFromUnitVectors(xAxis, direction.multiplyScalar(1 / length));
-    rope.scale.set(length, ROPE_RADIUS, ROPE_RADIUS);
-  };
-  return { drum, rope, set };
-}
-
 function buildCartCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
   const p = o.params;
   const length = p.length ?? (o.mode === 'cargoTow' ? 4 : 6);
   const cargo = o.mode === 'cargoTow';
   const arrival = cargo ? cargoArrival(p) : coastingArrival(p);
-  const xMin = -0.9;
+  const xMin = -DYNAMICS_CART.length;
   const timerX = length + 0.2;
   const winchX = length + 0.65;
-  const xMax = cargo ? length + 0.95 : length + 0.38;
+  const xMax = cargo ? length + 0.95 : length + CART_ARROW;
   if (o.place) {
     enterPlace(kit, o.place, {
       ground: Math.max(12, xMax - xMin + 4),
@@ -191,16 +82,34 @@ function buildCartCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
     });
   } else fallbackGround(kit, xMin, xMax);
 
-  const distanceMarks = addCourse(kit, length, o.formatDistance);
+  const distanceMarks = addCourse(kit, length, o.formatDistance, cargo ? 0.6 : undefined);
   const trolley = makeTrolley(kit, {
     name: cargo ? 'cargo-cart' : 'coasting-cart',
     place: o.place,
     load: cargo ? 'boxes' : 'basket',
   });
+  const contactShadows = o.place
+    ? addPlaceShadows(kit, [
+        {
+          object: trolley.group,
+          groundY: 0,
+          bottomOffset: 0,
+          radiusX: DYNAMICS_CART.length / 2,
+          radiusZ: DYNAMICS_CART.width / 2,
+          fadeHeight: 0,
+        },
+      ])
+    : null;
+  const arrows = addCartArrows(kit, {
+    place: o.place !== null,
+    cargo,
+    params: p,
+    locale: o.locale ?? 'vi',
+  });
   addTimerStand(kit, o.place, [timerX, 0.15, -0.75]);
   const timer = addCourseTimer(kit, [timerX, 0.3, -0.75]);
   const winch = cargo ? makeWinch(kit, winchX) : null;
-  const points = boundsPoints(xMin, xMax, 1.02, 1.05);
+  const points = boundsPoints(xMin, xMax, CART_CENTRE_Y + CART_ARROW + 0.15, 1.05);
   const bounds = sceneBounds(points, (xMin + xMax) / 2, 0.52, xMax - xMin);
   return {
     kit,
@@ -210,7 +119,10 @@ function buildCartCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
       const s = state?.[0] ?? 0;
       const frontX = s;
       trolley.place(frontX - DYNAMICS_CART.length / 2, 0, s);
-      winch?.set(s, frontX);
+      contactShadows?.update();
+      arrows.update(state, frontX);
+      const ends = towRopeEndpoints(frontX, winchX);
+      winch?.set(s, ends.hook[0], ends.hook[1], ends.drum[0], ends.drum[1]);
       setTimerOnce(timer, t, arrival, o.formatTime);
     },
     state: () => ({
@@ -283,6 +195,8 @@ function buildSpringCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
   const benchMin = middle - benchWidth / 2;
   const benchMax = middle + benchWidth / 2;
   const benchTop = 0.8;
+  // Room for the timer in front of the track, with all of its foot on the bench.
+  const benchDepth = 0.76;
   const trackHeight = 0.02;
   const trackTop = benchTop + trackHeight;
   if (o.place) {
@@ -292,12 +206,12 @@ function buildSpringCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
     });
     addBench(kit, o.place.things.wood ?? null, {
       width: benchWidth,
-      depth: 0.6,
+      depth: benchDepth,
       height: benchTop,
       x: middle,
     });
   } else {
-    addBench(kit, null, { width: benchWidth, depth: 0.6, height: benchTop, x: middle });
+    addBench(kit, null, { width: benchWidth, depth: benchDepth, height: benchTop, x: middle });
   }
 
   const track = new Parts(kit, kit.scene);
@@ -328,34 +242,91 @@ function buildSpringCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
     name: 'spring-launcher-platform',
     length: length1,
     mass: q.m1,
-    color: 'paint',
+    color: '--chart-2',
   });
   const toy = makeLabCart(kit, {
     name: 'spring-launcher-toy',
     length: length2,
     mass: q.m2,
-    color: 'steel',
+    color: '--chart-5',
   });
+  const shadows = o.place
+    ? addPlaceShadows(kit, [
+        {
+          object: platform.group,
+          groundY: trackTop,
+          bottomOffset: 0,
+          radiusX: length1 / 2,
+          radiusZ: LAB_CART_WIDTH / 2,
+          fadeHeight: 0,
+        },
+        {
+          object: toy.group,
+          groundY: trackTop,
+          bottomOffset: 0,
+          radiusX: length2 / 2,
+          radiusZ: LAB_CART_WIDTH / 2,
+          fadeHeight: 0,
+        },
+      ])
+    : null;
   const spring = addHelix(kit);
   const springY = trackTop + 0.0495;
   const latch = addLatch(kit, platform.group, length1, 0.0495);
-  const force1 = addMovingArrow(kit, {
-    radius: 0.006,
-    color: kit.color('--chart-3'),
-    name: 'launcher-force-platform',
-    overlay: o.place !== null,
-  });
-  const force2 = addMovingArrow(kit, {
-    radius: 0.006,
-    color: kit.color('--chart-3'),
-    name: 'launcher-force-toy',
-    overlay: o.place !== null,
-  });
-  const label1 = kit.label('F₁', [0, springY + 0.04, 0], 'muted');
-  label1.name = 'launcher-force-label-1';
-  const label2 = kit.label('F₂', [0, springY + 0.04, 0], 'muted');
-  label2.name = 'launcher-force-label-2';
-  const timer = addCourseTimer(kit, [middle, benchTop, -0.2]);
+  // The rows of the 2D picture: the forces over the tallest load, a thin line down to where each one
+  // acts, and the speeds over them.
+  const forceY = trackTop + 0.165;
+  const speedY = forceY + 0.085;
+  const arrow = (name: string, color: string, text: string) => {
+    const parts = addMovingArrow(kit, {
+      radius: 0.006,
+      color: kit.color(color),
+      name: `launcher-${name}`,
+      overlay: o.place !== null,
+    });
+    const tag = kit.label(text, [0, 0, 0], 'value');
+    tag.name = `launcher-${name}-label`;
+    return {
+      set(x: number, y: number, dx: number) {
+        parts.set(x, y, 0, dx, 0, 0);
+        tag.visible = parts.group.visible;
+        tagBeyond(tag, x, y, 0, dx, 0);
+      },
+      group: parts.group,
+      tag,
+    };
+  };
+  const force1 = arrow('force-platform', '--chart-3', 'F₂→₁');
+  const force2 = arrow('force-toy', '--chart-3', 'F₁→₂');
+  const speed1 = arrow('speed-platform', '--chart-1', 'v₁');
+  const speed2 = arrow('speed-toy', '--chart-1', 'v₂');
+  const dropLine = (id: string) =>
+    addLine(
+      kit,
+      [
+        [0, springY, 0],
+        [0, forceY, 0],
+      ],
+      kit.color('--place-ink'),
+      `launcher-drop-${id}`,
+    );
+  const drop1 = dropLine('platform');
+  const drop2 = dropLine('toy');
+  const { v1: end1, v2: end2 } = finalVelocities(q);
+  const perSpeed = 0.18 / Math.max(Math.abs(end1), Math.abs(end2), 1e-9);
+  // On the bench in front of the spring it times: no cart ever passes before its display. The
+  // carts' names stand on both sides of it.
+  const timerX = (start.x1 + length1 / 2 + start.x2 - length2 / 2) / 2;
+  const timer = addCourseTimer(kit, [timerX, benchTop, 0.25]);
+  const texts = launcherTexts(o.locale ?? 'vi', q, null);
+  const cartName = (id: 'platform' | 'toy', side: 0 | 1) => {
+    const tag = kit.label(texts[id], [0, benchTop, 0.13], 'value');
+    tag.name = `spring-launcher-${id}-label`;
+    tag.center.x = side;
+    return tag;
+  };
+  const name1 = cartName('platform', 1);
+  const name2 = cartName('toy', 0);
   const points = boundsPoints(frameMin, frameMax, 1.02, 0.3).map(
     ([x, y, z]) => [x, Math.max(benchTop, y), z] as Vec3,
   );
@@ -372,6 +343,7 @@ function buildSpringCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
       const sampledForce = state?.[TL.F12] ?? (t < tSpring ? q.k * q.d : 0);
       platform.place(x1, 0, x1 - start.x1, trackTop);
       toy.place(x2, 0, x2 - start.x2, trackTop);
+      shadows?.update();
       const from = x1 + length1 / 2;
       const gapToToy = x2 - length2 / 2;
       const sampledLength = Math.min(Math.max(0, gapToToy - from), q.l0);
@@ -382,17 +354,15 @@ function buildSpringCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
       spring.scale.set(currentSpringLength, 1, 1);
       const forceScale = 0.22 / Math.max(q.k * q.d, 1e-9);
       currentForceLength = force * forceScale;
-      force1.set(from, springY, 0, -currentForceLength, 0, 0);
-      force2.set(from + currentSpringLength, springY, 0, currentForceLength, 0, 0);
-      const labelsFit = force > 0 && currentSpringLength >= 0.08 && currentForceLength >= 0.035;
-      label1.visible = labelsFit;
-      label2.visible = labelsFit;
-      label1.position.set(from - currentForceLength - 0.02, springY + 0.035, 0);
-      label2.position.set(
-        from + currentSpringLength + currentForceLength + 0.02,
-        springY + 0.035,
-        0,
-      );
+      force1.set(from, forceY, -currentForceLength);
+      force2.set(from + currentSpringLength, forceY, currentForceLength);
+      drop1.position.x = from;
+      drop2.position.x = from + currentSpringLength;
+      drop1.visible = drop2.visible = force > 0;
+      speed1.set(x1, speedY, (state?.[TL.v1] ?? 0) * perSpeed);
+      speed2.set(x2, speedY, (state?.[TL.v2] ?? 0) * perSpeed);
+      name1.position.x = x1 - length1 / 5;
+      name2.position.x = x2 + length2 / 5;
       latch.rotation.z = t > 0 ? -Math.PI / 2 : 0;
       setTimerOnce(timer, t, tSpring, o.formatTime);
     },
@@ -404,8 +374,8 @@ function buildSpringCourse(kit: SceneKit, o: DynamicsBuildOptions): Bio3DScene {
       forceLength: currentForceLength,
       force1Visible: force1.group.visible,
       force2Visible: force2.group.visible,
-      label1Visible: label1.visible,
-      label2Visible: label2.visible,
+      label1Visible: force1.tag.visible,
+      label2Visible: force2.tag.visible,
       latchOpen: Math.abs(latch.rotation.z) > 0,
       wheelBottomY: trackTop,
       trackTop,

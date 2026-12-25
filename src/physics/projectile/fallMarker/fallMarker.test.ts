@@ -90,6 +90,29 @@ describe('fallMarker', () => {
     expect(challengeAnswer?.value).toBe(0);
   });
 
+  it('solves the challenge by dragging the painted marker within its slider limits', () => {
+    const marker = fallMarker.bodies.find((body) => body.id === 'marker');
+    if (!marker?.draggable || !marker.dragTo) throw new Error('painted marker is not draggable');
+    const range = fallMarker.params.find((param) => param.key === 's');
+    if (range?.min === undefined || range.max === undefined)
+      throw new Error('marker distance slider bounds are missing');
+
+    expect(marker.dragTo(0, FALL_MARKER_HEIGHT + 1, fallMarker.defaults, {}).s).toBe(range.min);
+    expect(marker.dragTo(0, -1, fallMarker.defaults, {}).s).toBe(range.max);
+    const changed = marker.dragTo(
+      0,
+      FALL_MARKER_HEIGHT - FALL_MARKER_HEIGHT / 4,
+      fallMarker.defaults,
+      {},
+    );
+    expect(changed).toEqual({ s: FALL_MARKER_HEIGHT / 4 });
+    const solution = fallMarker.solve({ ...fallMarker.defaults, ...changed }, 'en');
+    expect(
+      solution.answers.find((answer) => answer.id === FALL_MARKER_CHALLENGE.goal.answer)?.value,
+    ).toBe(0);
+    expect(fallMarker.scienceCard({ ...fallMarker.defaults, ...changed }).confidence).toBe('exact');
+  });
+
   it('uses DOPRI5-only cross-checks and the engine’s finite landing time', () => {
     const params = { ...fallMarker.defaults, s: 2, g: 9.81 };
     const result = solveFallMarker({ H: FALL_MARKER_HEIGHT, s: params.s, g: params.g });
@@ -104,6 +127,14 @@ describe('fallMarker', () => {
     expect(answer('tSecond')?.check).toBe(independent.tSecond);
     expect(answer('time_gap')?.value).toBe(result.timeGap);
     expect(answer('time_gap')?.check).toBe(independent.tSecond - independent.tFirst);
+    // The row's question is answered in words: which part, and by how much.
+    expect(answer('longer_part')?.value).toBe(Math.abs(result.timeGap));
+    const words = (s: number) =>
+      fallMarker.solve({ ...params, s }, 'en').answers.find((item) => item.id === 'longer_part')
+        ?.label.en;
+    expect(words(2)).toContain('above the line');
+    expect(words(0.5)).toContain('below the line');
+    expect(words(FALL_MARKER_HEIGHT / 4)).toContain('same time');
     expect(answer('speed_at_marker')?.value).toBe(result.speedAtMarker);
     expect(answer('speed_at_marker')?.check).toBe(independent.speedAtMarker);
 

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
+import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
 import { useShow3d } from '@/biology/view3d/support';
 import type { LocalizedText } from '@/core/data/dataset';
@@ -54,7 +55,7 @@ export function OperonStage() {
   );
   if (show3d)
     return (
-      <Suspense fallback={<div className="bio-view" />}>
+      <Suspense fallback={<StageSkeleton />}>
         <Operon3DView
           label={Lz(REASON[r.reason])}
           top={
