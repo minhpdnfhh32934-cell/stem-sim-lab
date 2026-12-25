@@ -146,6 +146,12 @@ export const INHIBITOR_NOTE: Record<Exclude<Inhibition, 'none'>, LocalizedText> 
   ),
 };
 
+/** What the close-up shows while the lesson plays (an ES enzyme; never with reduced motion). */
+export const CYCLE_NOTE = L(
+  'Khi phát, enzyme này lần lượt gắn cơ chất, biến đổi nó rồi thả sản phẩm: minh họa, nhịp không theo kcat.',
+  'While playing, this enzyme binds a substrate, changes it and lets the product go, in turn: illustration, not at the pace of kcat.',
+);
+
 /** The camera choices: the whole volume, or close to one enzyme. */
 export const CAMERA_NAME = {
   overview: L('Toàn cảnh', 'Whole picture'),
@@ -181,6 +187,7 @@ export function enzymeCard3d(): ScienceCardData {
       ENZYME_ILLUSTRATION,
       MOTION,
       LOCK_KEY_NOTE,
+      CYCLE_NOTE,
       SAMPLE_NOTE,
       L(
         `Số enzyme vẽ ở dạng ES = làm tròn(${String(ENZYMES_DRAWN)} · v/Vmax); các dạng E, EI, ESI chia phần còn lại theo tỉ lệ cân bằng nhanh, làm tròn theo phần dư lớn nhất nên luôn cộng lại đúng ${String(ENZYMES_DRAWN)}.`,

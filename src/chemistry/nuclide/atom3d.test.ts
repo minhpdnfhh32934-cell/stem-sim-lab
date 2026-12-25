@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { atom3d, type Vec3 } from './atom3d';
 import { DEFAULT_VIEW } from '@/ui/three/frame';
-import { buildAtomScene, ELECTRON_R, outline } from './scene3d';
+import { drawStats } from '@/ui/three/drawStats';
+import { VIEW_FOV } from '@/ui/three/camera';
+import { buildAtomScene, cloudRadius, ELECTRON_R, GLOW_R, outline, STIR_FOR } from './scene3d';
 import { N_MAX, Z_MAX } from './composition';
 
 const len = (p: readonly number[]) => Math.hypot(...p);
@@ -108,6 +110,90 @@ describe('atom composition 3D', () => {
       });
     }
     expectAllFreed(kit, track, start);
+  });
+
+  it('stirs a little at first, each particle near its place, then rests there for good', () => {
+    const { kit, track, start } = testKit();
+    const atom = atom3d(6, 6, 6);
+    let rests = 0;
+    const s = buildAtomScene(kit, { atom, onRest: () => rests++ });
+    const dots = kit.scene.getObjectByName('atom-electrons') as THREE.InstancedMesh;
+    const glow = kit.scene.getObjectByName('atom-glow') as THREE.Points;
+    const m = new THREE.Matrix4();
+    const off = () =>
+      atom.electrons.map((p, i) => {
+        dots.getMatrixAt(i, m);
+        const now = new THREE.Vector3().setFromMatrixPosition(m);
+        // The glow goes with its electron; no electron ever enters the nucleus.
+        const g = new THREE.Vector3().fromBufferAttribute(
+          glow.geometry.getAttribute('position'),
+          i,
+        );
+        expect(g.distanceTo(now)).toBeLessThan(1e-5);
+        expect(now.length()).toBeGreaterThan(atom.R + GLOW_R);
+        return now.distanceTo(new THREE.Vector3(...p));
+      });
+    expect(Math.max(...off())).toBeLessThan(1e-6);
+    for (let t = 0; t < STIR_FOR / 2; t += 0.05) s.tick?.(0.05);
+    expect(Math.max(...off())).toBeGreaterThan(0.05);
+    expect(Math.max(...off())).toBeLessThan(ELECTRON_R * 3);
+    expect(rests).toBe(0);
+    for (let t = 0; t < STIR_FOR; t += 0.05) s.tick?.(0.05);
+    expect(Math.max(...off())).toBeLessThan(1e-6);
+    expect(rests).toBe(1);
+    expectAllFreed(kit, track, start);
+  });
+
+  it('every electron lies in the cloud, not beside it, from any side', () => {
+    for (const [z, n] of [
+      [1, 0],
+      [2, 2],
+      [6, 6],
+      [Z_MAX, N_MAX],
+    ] as const) {
+      const { kit, track, start } = testKit();
+      const atom = atom3d(z, n, z);
+      buildAtomScene(kit, { atom });
+      const cloud = kit.scene.getObjectByName('atom-cloud') as THREE.Points;
+      const puffs = cloud.geometry.getAttribute('position');
+      const size =
+        (cloud.material as THREE.PointsMaterial).size * Math.tan((VIEW_FOV * Math.PI) / 360);
+      for (const p of atom.electrons) expect(Math.hypot(...p)).toBeLessThan(cloudRadius(atom));
+      // Along each axis of sight: how much of the cloud stands where an electron is seen.
+      for (const [a, b] of [
+        [0, 1],
+        [1, 2],
+        [0, 2],
+      ] as const) {
+        const depth = (x: number, y: number) => {
+          let sum = 0;
+          for (let k = 0; k < puffs.count; k++) {
+            const d = Math.hypot(puffs.getComponent(k, a) - x, puffs.getComponent(k, b) - y);
+            const t = Math.min(1, d / (size / 2));
+            sum += (1 - t) ** 2 * (1 + 2 * t);
+          }
+          return sum;
+        };
+        const middle = depth(0, 0);
+        for (const p of atom.electrons)
+          expect(depth(p[a], p[b]), `Z = ${String(z)}`).toBeGreaterThan(0.25 * middle);
+      }
+      expectAllFreed(kit, track, start);
+    }
+  });
+
+  it('an ion without electrons has no cloud, the heaviest atom keeps to the draw budget', () => {
+    const { kit, track, start } = testKit();
+    buildAtomScene(kit, { atom: atom3d(1, 0, 0) });
+    for (const name of ['atom-electrons', 'atom-glow', 'atom-cloud'])
+      expect(kit.scene.getObjectByName(name)).toBeUndefined();
+    expectAllFreed(kit, track, start);
+    const big = testKit();
+    buildAtomScene(big.kit, { atom: atom3d(Z_MAX, N_MAX, Z_MAX + 3) });
+    const stats = drawStats(big.kit.scene);
+    expect(stats.calls).toBeLessThanOrEqual(6);
+    expect(stats.triangles).toBeLessThan(60_000);
+    expectAllFreed(big.kit, big.track, big.start);
   });
 
   it('hydrogen-1 has no neutron mesh', () => {

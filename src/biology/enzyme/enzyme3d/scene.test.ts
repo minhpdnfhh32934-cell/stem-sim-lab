@@ -11,9 +11,11 @@ import {
   type EnzymeInputs,
   type EnzymeModel3D,
 } from './binding';
-import { ALLO_DIR, ENZYME_PLACES, I_PLACES, SP_PLACES } from './layout';
+import { VIEW_DIR } from './camera';
+import { ALLO_DIR, ENZYME_PLACES, I_PLACES, LAYOUT, SP_PLACES } from './layout';
 import { ROLES } from '../../view3d/palette';
 import {
+  CYCLE,
   ENZYME_RELIEF,
   ENZYME_SEEDS,
   PRODUCT_EASE_S,
@@ -104,9 +106,7 @@ describe('3D enzyme scene', () => {
   it('the enzyme has an active-site pocket (cartoon) and, when asked, a second site', () => {
     expect(enzymeRadiusAt(0, 1, 0, false)).toBeLessThan(0.7);
     expect(enzymeRadiusAt(1, 0, 0, false)).toBeGreaterThan(0.9);
-    const s = [-0.95, -0.2, 0.25];
-    const l = Math.hypot(...s);
-    const at = (other: boolean) => enzymeRadiusAt(s[0]! / l, s[1]! / l, s[2]! / l, other);
+    const at = (other: boolean) => enzymeRadiusAt(ALLO_DIR[0], ALLO_DIR[1], ALLO_DIR[2], other);
     expect(at(true)).toBeLessThan(at(false));
   });
 
@@ -127,7 +127,7 @@ describe('3D enzyme scene', () => {
         v.normalize();
         const plain = enzymeRadiusAt(v.x, v.y, v.z, other);
         const mask = enzymeReliefMask(v.x, v.y, v.z, other);
-        // Lumps at most ±7 % of the radius, and only where the mask allows them.
+        // Lumps at most ±12 % of the radius, and only where the mask allows them.
         expect(Math.abs(r / plain - 1)).toBeLessThanOrEqual(ENZYME_RELIEF.amplitude * mask + 1e-6);
         if (Math.abs(r / plain - 1) > 0.005) lumpy++;
         // Valleys and hollows are shaded darker, never lighter than the plain colour.
@@ -263,13 +263,12 @@ describe('3D enzyme scene', () => {
     sc.setFrame(frameAt(m, m.tEnd / 2));
     sc.setSelection({ kind: 'enzyme', index: 0 });
     const stats = sc.drawStats();
-    // Measured 2026-10-21 (CPU count, no GPU) after the tank pass (glass walls, liquid and its
-    // surface, a base, three enzyme shapes, pocket rings, an outline on the picked enzyme; the
-    // wall's inner face and far walls on High only): 16 calls, about 79 000 triangles on Medium
-    // (High: 18 calls, about 183 000); was 11 calls, 73 000. A bigger change must update this
-    // budget on purpose.
-    expect(stats.calls).toBeLessThanOrEqual(16);
-    expect(stats.triangles).toBeLessThan(85_000);
+    // Measured 2026-12-25 (CPU count, no GPU) after the cuvette pass (glass walls and rim, the
+    // liquid's far sides, its surface and water line, tray, block and feet): 20 calls, about
+    // 43 000 triangles on Medium. A bigger
+    // change must update this budget on purpose (at most 60 calls and 60 000 triangles on Medium).
+    expect(stats.calls).toBeLessThanOrEqual(20);
+    expect(stats.triangles).toBeLessThan(60_000);
     let instances = 0;
     sc.scene.traverse((o) => {
       if (o instanceof THREE.InstancedMesh && o.visible) instances += o.count;
@@ -277,6 +276,15 @@ describe('3D enzyme scene', () => {
     // Medium's 3D instance budget is 600 (quality3d: 4000 × 15 %).
     expect(instances).toBeLessThanOrEqual(600);
     sc.dispose();
+    // The most particles the sliders give at once: 140 substrate, 100 inhibitor.
+    const most = enzymeModel3d(
+      inputs({ kind: 'noncompetitive', view: 'time', s0: 1.4, inhibitor: 1 }),
+    );
+    const full = build(most);
+    full.setFrame(frameAt(most, 0));
+    expect(full.drawn().particles).toMatchObject({ S: 140, I: 100 });
+    expect(full.drawStats().triangles).toBeLessThan(60_000);
+    full.dispose();
   });
 
   it('an occupied active site wears a thin ring in its ligand’s role colour; free sites none', () => {
@@ -393,6 +401,124 @@ describe('3D enzyme scene', () => {
     const last = f2.particles.P - 1;
     expect(productAt(last).distanceTo(place(f2.particles.S + last))).toBeLessThan(0.3);
     sc.dispose();
+  });
+
+  it('the close-up’s turn moves only what one ES enzyme holds: no count changes, and it ends in its seat', () => {
+    const m = enzymeModel3d(inputs({ kind: 'noncompetitive' }));
+    const sc = build(m);
+    const f = frameAt(m, 6);
+    sc.setFrame(f);
+    // The same picture without a turn: the enzymes sway alike in both.
+    const still = build(m);
+    still.setFrame(f);
+    const before = sc.drawn();
+    const matrices = (of: EnzymeScene) => {
+      const out: number[][] = [];
+      of.scene.traverse((o) => {
+        if (o instanceof THREE.InstancedMesh && o.count === before.boundSubstrate && o.visible)
+          out.push(Array.from(o.instanceMatrix.array.slice(0, 16 * o.count)));
+      });
+      return out;
+    };
+    const es = before.forms.indexOf('ES');
+    sc.setCycle(es);
+    let moved = 0;
+    for (let k = 1; k <= 20; k++) {
+      sc.setPhase((k / 20) * CYCLE.seconds);
+      still.setPhase((k / 20) * CYCLE.seconds);
+      expect(sc.drawn()).toEqual(before);
+      if (JSON.stringify(matrices(sc)) !== JSON.stringify(matrices(still))) moved++;
+    }
+    expect(moved).toBeGreaterThan(8);
+    sc.setCycle(null);
+    expect(matrices(sc)).toEqual(matrices(still));
+    // An enzyme that makes no product has no turn to show.
+    const esi = before.forms.indexOf('ESI');
+    expect(esi).toBeGreaterThanOrEqual(0);
+    sc.setCycle(esi);
+    sc.setPhase(1);
+    still.setPhase(1);
+    expect(matrices(sc)).toEqual(matrices(still));
+    sc.dispose();
+    still.dispose();
+  });
+
+  it('during the turn "ES", its name and its ring show only while the pocket is taken', () => {
+    const m = enzymeModel3d(inputs({ kind: 'noncompetitive' }));
+    const f = frameAt(m, 4);
+    const sc = build(m);
+    sc.setFrame(f);
+    const es = sc.drawn().forms.indexOf('ES');
+    /** Rings of visible size around occupied active sites (the substrate has its own set). */
+    const rings = () => {
+      let n = 0;
+      sc.scene.traverse((o) => {
+        if (
+          !(o instanceof THREE.InstancedMesh) ||
+          (o.geometry as THREE.BufferGeometry).type !== 'TorusGeometry'
+        )
+          return;
+        const at = new THREE.Matrix4();
+        for (let i = 0; i < o.count; i++) {
+          o.getMatrixAt(i, at);
+          if (at.getMaxScaleOnAxis() > 0.01) n++;
+        }
+      });
+      return n;
+    };
+    const words = () => {
+      const said: string[] = [];
+      sc.tags({ add: (text: string) => said.push(text) } as unknown as TagLayer, (form) => form);
+      return said;
+    };
+    const name = () => sc.labelAnchors(es).map((a) => a.id);
+    sc.setSelection({ kind: 'enzyme', index: es });
+    const all = rings();
+    expect(words()).toEqual(['ES']);
+    sc.setCycle(es);
+    for (const [u, taken] of [
+      [CYCLE.seated / 2, false],
+      [(CYCLE.seated + CYCLE.change) / 2, true],
+      [(CYCLE.product + CYCLE.gone) / 2, false],
+    ] as const) {
+      sc.setPhase(u * CYCLE.seconds);
+      expect(rings(), String(u)).toBe(taken ? all : all - 1);
+      expect(words(), String(u)).toEqual(taken ? ['ES'] : []);
+      expect(name().includes('complex'), String(u)).toBe(taken);
+      expect(name().includes('enzyme'), String(u)).toBe(!taken);
+    }
+    sc.setCycle(null);
+    expect(rings()).toBe(all);
+    sc.dispose();
+  });
+
+  it('the second site faces the viewer on every enzyme, so its name never points at a hidden place', () => {
+    const m = enzymeModel3d(inputs({ kind: 'noncompetitive', inhibitor: 100 }));
+    const sc = build(m);
+    sc.setFrame(frameAt(m, 0));
+    const d = sc.drawn();
+    expect(d.inhibitorElsewhere).toBeGreaterThan(20);
+    const view = new THREE.Vector3(...VIEW_DIR);
+    for (let k = 0; k < ENZYMES_DRAWN; k++) {
+      const other = sc.labelAnchors(k).find((a) => a.id === 'otherSite');
+      expect(other, String(k)).toBeDefined();
+      const out = new THREE.Vector3(...(other?.point ?? [0, 0, 0]))
+        .sub(new THREE.Vector3(...(ENZYME_PLACES[k]?.center ?? [0, 0, 0])))
+        .normalize();
+      expect(out.dot(view), String(k)).toBeGreaterThan(0.4);
+    }
+    sc.dispose();
+  });
+
+  it('the substrate fits its socket: inside the pocket’s walls, never through them', () => {
+    // The enzyme is squashed by 0.94 along its z axis at most (illustration).
+    const r = LAYOUT.particleR / LAYOUT.enzymeR / 0.94;
+    for (let i = 0; i <= 30; i++) {
+      const theta = (i / 30) * LAYOUT.notchHalf;
+      const wall = enzymeRadiusAt(0, Math.cos(theta), Math.sin(theta), false);
+      const d = Math.hypot(wall * Math.cos(theta) - LAYOUT.socketAt, wall * Math.sin(theta));
+      expect(d, String(theta)).toBeGreaterThanOrEqual(r);
+    }
   });
 
   it('under non-competitive and uncompetitive inhibition a new product only leaves an ES pocket', () => {

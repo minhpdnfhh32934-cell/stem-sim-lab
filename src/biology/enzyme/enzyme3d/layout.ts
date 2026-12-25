@@ -18,14 +18,21 @@ export const LAYOUT = {
   hy: 4.2,
   hz: 4.2,
   /** Enzyme radius (the blob's size before its squash and lumps, which add up to 20 %). */
-  enzymeR: 0.8,
+  enzymeR: 0.95,
   /** Radius of a substrate, product or inhibitor particle. */
-  particleR: 0.27,
-  /** Active-site pocket: half-angle (rad) and depth (fraction of the radius). */
-  notchHalf: 0.46,
-  notchDepth: 0.36,
+  particleR: 0.32,
+  /**
+   * Active-site pocket: a socket cut for one substrate (radius and centre as fractions of the
+   * enzyme's radius), and the half-angle (rad) where its steep wall reaches the surface.
+   */
+  socketR: 0.37,
+  socketAt: 0.8,
+  notchHalf: 0.55,
   /** Illustrative drift of a free particle around its place (scene units). */
   drift: 0.15,
+  /** Illustrative sway of an enzyme about its place (scene units) and its rocking (rad). */
+  sway: 0.1,
+  rock: 0.11,
 } as const;
 
 const L = LAYOUT;
@@ -37,15 +44,18 @@ const unit = (v: Vec3): Vec3 => {
 
 /**
  * Direction of the second binding site ("vị trí khác"), in the enzyme's own frame where the
- * active site points along +y: on the side, away from the active site.
+ * active site points along +y: on its side, clear of the active site, yet seen together with it.
  */
-export const ALLO_DIR: Vec3 = unit([-0.95, -0.2, 0.25]);
+export const ALLO_DIR: Vec3 = unit([-0.93, 0.25, 0.25]);
 
 export interface EnzymePlace {
   center: Vec3;
   /** Unit direction of the active site in the scene. */
   site: Vec3;
-  /** Turn about the active site's axis (rad): the lumps differ from enzyme to enzyme. */
+  /**
+   * Turn about the active site's axis (rad), from the turn that brings the second site closest to
+   * the viewer: a little, so no two enzymes look alike.
+   */
   spin: number;
 }
 
@@ -66,13 +76,13 @@ export const ENZYME_PLACES: readonly EnzymePlace[] = (() => {
     // Up and towards the viewer, tilted at random: the camera (front, above) looks into the
     // pocket at an angle, so its rim and hollow show.
     const site = unit([0.8 * jit(), 1 + 0.4 * jit(), 0.9]);
-    out.push({ center, site, spin: rand() * Math.PI * 2 });
+    out.push({ center, site, spin: 0.45 * jit() });
   }
   return out;
 })();
 
 /** Closest a particle's place comes to an enzyme's centre. */
-const CLEAR = L.enzymeR * 1.2 + L.particleR + L.drift * Math.sqrt(3) + 0.03;
+const CLEAR = L.enzymeR * 1.2 + L.particleR + L.drift * Math.sqrt(3) + L.sway + 0.03;
 
 function pool(seed: number): Vec3[] {
   const rand = rng(seed);
@@ -130,10 +140,10 @@ export function particleAt(which: 'sp' | 'i', k: number, phase: number, out: Vec
   return out;
 }
 
-/** Corners of the reaction volume (camera framing). */
+/** Corners of the reaction volume with the holder under it (camera framing). */
 export function boxCorners(): Vec3[] {
   const out: Vec3[] = [];
   for (const x of [-L.hx, L.hx])
-    for (const y of [-L.hy, L.hy]) for (const z of [-L.hz, L.hz]) out.push([x, y, z]);
+    for (const y of [-L.hy - 1.1, L.hy + 0.4]) for (const z of [-L.hz, L.hz]) out.push([x, y, z]);
   return out;
 }

@@ -1,11 +1,12 @@
 /**
- * The three.js scene of the diffusion half of "Khuếch tán & thẩm thấu" in 3D: a two-chamber
- * glass tank on a base — glass walls with a thickness, a liquid in each compartment (widths
- * V₁ : V₂) — split by a fibrous membrane sheet held in a frame, with `pores` real holes (a rim
- * on each face and a lined channel), and the solute particles (the particle recipe's cube) on the
- * side the model puts them, crossing only through a channel (`diffusionLayout.ts`). On High,
- * faint small water dots wander in both compartments (illustration, never counted). `setFrame`
- * allocates nothing; one SceneKit owns every geometry and material.
+ * The three.js scene of the diffusion half of "Khuếch tán & thẩm thấu" in 3D: a two-chamber glass
+ * tank on a dark holder — walls with a thickness, water in each compartment (widths V₁ : V₂) tinted
+ * by its concentration — split by a fibrous membrane sheet clamped in a steel frame, with `pores`
+ * real channels (a collar on each face and a lined wall), and the solute particles (the particle
+ * recipe's cube) on the side the model puts them, crossing only through a channel
+ * (`diffusionLayout.ts`). On High, faint small water dots wander in both compartments
+ * (illustration, never counted). `setFrame` allocates nothing; one SceneKit owns every geometry
+ * and material.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -16,20 +17,21 @@ import { drawStats, type DrawStats } from '@/ui/three/drawStats';
 import { roundedBox } from '@/ui/three/materials';
 import { visibleHits } from '@/ui/three/pick';
 import type { TagLayer } from '@/ui/three/tagLayer';
-import { SceneKit } from '../../view3d/kit';
-import { structureColor } from '../../view3d/palette';
+import { NEUTRAL, SceneKit } from '../../view3d/kit';
+import { ROLES, structureColor } from '../../view3d/palette';
+import {
+  addGlassTank,
+  addStandShadow,
+  castMetal,
+  prismGeometry,
+} from '../../view3d/primitives/glassTank';
 import {
   fibrousMembrane,
-  glassMeshes,
-  glassware,
-  liquidBody,
-  liquidBodyGeometry,
   liquidSurface,
   particleMaterial,
   roundedPlane,
   waterLine,
   waterLineGeometry,
-  VISIBLE_LIQUID_ALPHA,
 } from '../../view3d/recipes';
 import { VIEW_DIR } from './camera';
 import type { TransportPart, TransportSelection } from './components';
@@ -70,7 +72,7 @@ export interface TagText {
   count: (n: number) => string;
   /** "Δh = 2,6 cm". */
   dh: (cm: number) => string;
-  /** A ruler tick, "10 cm". */
+  /** A ruler tick, "10" (the ruler's name says cm). */
   tick: (cm: number) => string;
 }
 
@@ -98,16 +100,24 @@ export interface DiffusionScene {
 }
 
 /**
- * The tank around the compartments (scene units): the glass's outer face beyond the liquid, room
- * above the liquid, the membrane frame's width, the base slab and its margin.
+ * The tank around the compartments (scene units): the glass's outer face beyond the liquid, its
+ * thickness and corner, room above the liquid, the membrane frame's width and half thickness, and
+ * how far the holder reaches out.
  */
 export const TANK = {
   outer: 0.18,
+  wall: 0.13,
+  corner: 0.3,
   headroom: 0.5,
-  frame: 0.24,
-  slab: 0.26,
-  margin: 0.5,
+  frame: 0.32,
+  frameHx: 0.24,
+  margin: 0.45,
 } as const;
+
+/** How dense the water looks on its far sides, at the bottom and at the surface. */
+export const LIQUID_DEPTH = { bottom: 0.85, top: 0.5 } as const;
+/** How far the water turns to the solute's colour at the run's highest starting concentration. */
+const TINT = 0.7;
 
 /** Radius of the water line along each compartment's surface. */
 export const WATER_LINE_R = 0.05;
@@ -145,6 +155,31 @@ function membraneGeometry(plan: DiffusionPlan, seg: number): THREE.BufferGeometr
   return g;
 }
 
+/**
+ * One compartment's water, x in [−1, 1]: its floor and its walls seen from inside, so the tint lies
+ * behind the particles. Without the side at the membrane (`open`: +1 or −1): it would veil the
+ * pores and the other side.
+ */
+function liquidGeometry(open: -1 | 1): THREE.BufferGeometry {
+  const g = new THREE.BoxGeometry(2, 2 * BOX.hy, 2 * BOX.hz);
+  const from = Array.from(g.getIndex()?.array ?? []);
+  const index: number[] = [];
+  // Six indices a face, in the order +x, −x, +y, −y, +z, −z; turned to face inwards.
+  for (let k = 0; k < from.length; k += 3) {
+    const face = Math.floor(k / 6);
+    if (face === (open > 0 ? 0 : 1) || face === 2) continue;
+    index.push(from[k] ?? 0, from[k + 2] ?? 0, from[k + 1] ?? 0);
+  }
+  g.setIndex(index);
+  g.clearGroups();
+  const y = g.getAttribute('position');
+  const rgba = new Float32Array(y.count * 4).fill(1);
+  for (let i = 0; i < y.count; i++)
+    rgba[4 * i + 3] = y.getY(i) > 0 ? LIQUID_DEPTH.top : LIQUID_DEPTH.bottom;
+  g.setAttribute('color', new THREE.BufferAttribute(rgba, 4));
+  return g;
+}
+
 /** A box from its centre and half sizes. */
 const block = (x: number, y: number, z: number, hx: number, hy: number, hz: number) =>
   new THREE.BoxGeometry(2 * hx, 2 * hy, 2 * hz).translate(x, y, z);
@@ -169,20 +204,21 @@ export function buildDiffusionScene(m: DiffusionModel3D, o: SceneOptions): Diffu
   // ── Materials (theme tokens; the palette's roles and structures) ────────────────────
   const ink = tok('--text');
   const membraneColor = structureColor(tok, 'membrane');
-  const membraneMat = fibrousMembrane(kit, { opacity: 0.56, repeat: [1.6, 0.22] });
-  // Pore rims and linings: the membrane's colour drawn towards the text colour (contrast on both
-  // themes), so each hole reads as a hole.
-  const rimMat = kit.solid(mixLinear(membraneColor, ink, 0.5), { roughness: 0.45 });
-  const liningMat = kit.solid(mixLinear(membraneColor, ink, 0.3), {
+  const membraneMat = fibrousMembrane(kit, { opacity: 0.66, repeat: [1.6, 0.22] });
+  // Pore rims: the membrane's colour drawn towards the text colour (contrast on both themes); the
+  // linings are dark on both, so each hole reads as a channel through the sheet.
+  const rimMat = kit.solid(mixLinear(membraneColor, ink, 0.6), { roughness: 0.45 });
+  const liningMat = kit.solid(mixLinear(membraneColor, tok('--place-ink'), 0.75), {
     roughness: 0.6,
     side: THREE.DoubleSide,
   });
-  // The base and frame: diffuse only below High, no clear coat on High (a broad surface that
-  // software rendering and integrated GPUs pay for on every pixel).
-  const standColor = tok('--border-strong');
-  const standMat = high
-    ? kit.solid(standColor, { roughness: 0.6 })
-    : kit.own(new THREE.MeshLambertMaterial({ color: standColor }));
+  const cast = castMetal(kit);
+  const steel = kit.solid(tok('--place-steel'), { roughness: 0.32, metalness: 0.7 });
+  // The frame a shade darker than the tray, to stand out on the pale stage.
+  const frameMat = kit.solid(mixLinear(tok('--place-steel'), tok('--place-ink'), 0.4), {
+    roughness: 0.35,
+    metalness: 0.8,
+  });
   const soluteMat = particleMaterial(kit, 'solute');
   const haloMat = kit.glass(tok('--stage-accent'), {
     opacity: 0.1,
@@ -195,36 +231,61 @@ export function buildDiffusionScene(m: DiffusionModel3D, o: SceneOptions): Diffu
   // ── Tank: glass walls with a thickness around both compartments ─────────────────────
   const cx = (lay.x0 + lay.x1) / 2;
   const hx = (lay.x1 - lay.x0) / 2;
-  const glassTop = BOX.hy + TANK.outer + TANK.headroom;
-  const tankSegments = Math.round(kit.seg * 1.5);
-  const wall = kit.shared('diffusion-tank-wall', () => roundedBox(tankSegments, 14));
-  // The glass reaches from below the liquid to the room above it.
-  const fit = (mesh: THREE.Object3D, out: number) => {
-    mesh.scale.set(hx + out, BOX.hy + out + TANK.headroom / 2, BOX.hz + out);
-    mesh.position.set(cx, TANK.headroom / 2, 0);
-  };
-  // The far walls' faint back faces on High only (one more see-through layer over the whole
-  // tank costs software and integrated GPUs); the near walls' rim still draws the tank, and on
-  // the light stage its darker outline (ink) keeps the pale glass apart from the pale stage.
-  for (const g of glassMeshes(kit, glassware(kit, { ink: true }), wall, 5, high))
-    fit(g, TANK.outer);
+  const glassHx = hx + TANK.outer;
+  const glassHz = BOX.hz + TANK.outer;
+  const glassTop = BOX.hy + TANK.headroom;
+  const baseTop = -BOX.hy - TANK.outer;
+  const glass = addGlassTank(kit, {
+    hx: glassHx,
+    hz: glassHz,
+    r: TANK.corner,
+    bottom: baseTop,
+    floor: -BOX.hy - 0.02,
+    top: glassTop,
+    wall: TANK.wall,
+    order: 5,
+  });
+  glass.body.position.x = glass.rim.position.x = cx;
 
-  // ── Liquid: one body per compartment (pickable), a glossy surface and a water line on each
-  const liquidGeo = kit.geometry(liquidBodyGeometry(tankSegments, VISIBLE_LIQUID_ALPHA));
+  // ── Water: one body per compartment (pickable), a glossy surface and a water line on each
   const centreOf = (s: 1 | 2) => (s === 1 ? lay.x0 + lay.w1 / 2 : lay.x1 - lay.w2 / 2);
   const widthOf = (s: 1 | 2) => (s === 1 ? lay.w1 : lay.w2);
+  const surfaceMat = kit.own(liquidSurface(kit).clone());
+  surfaceMat.color.set(NEUTRAL);
+  // A material each: every side has the tint of its own concentration.
+  const waterMats = ([0, 1] as const).map(() =>
+    kit.own(
+      new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }),
+    ),
+  );
   const compartment = (s: 1 | 2) => {
-    const mesh = kit.mesh(liquidGeo, liquidBody(kit, { unlit: !high }));
-    mesh.scale.set(widthOf(s) / 2, BOX.hy, BOX.hz);
-    mesh.position.set(centreOf(s), 0, 0);
-    mesh.renderOrder = 2;
+    const mesh = kit.mesh(
+      kit.geometry(liquidGeometry(s === 1 ? 1 : -1)),
+      waterMats[s - 1] ?? surfaceMat,
+    );
+    mesh.scale.x = widthOf(s) / 2;
+    mesh.position.x = centreOf(s);
+    // Behind all else that is see-through.
+    mesh.renderOrder = -1;
     return mesh;
   };
   const comp1 = compartment(1);
   const comp2 = compartment(2);
-  const surfaces = kit.instanced(kit.geometry(roundedPlane(1, 1, 0.06, 4)), liquidSurface(kit), 2);
+  const surfaces = kit.instanced(kit.geometry(roundedPlane(1, 1, 0.06, 4)), surfaceMat, 2);
   surfaces.renderOrder = 3;
   surfaces.raycast = () => undefined;
+  // Plain water is hardly tinted, so half a tint is a pale one, not a grey.
+  const clear = new THREE.Color(mixLinear(structureColor(tok, 'liquid'), tok('--bg-stage'), 0.45));
+  const deep = new THREE.Color(tok(ROLES.solute.token));
+  const tint = new THREE.Color();
+  const highest = Math.max(m.inputs.c1, m.inputs.c2);
+  /** Side k's water takes the tint of concentration c. */
+  function setTint(k: 0 | 1, c: number): void {
+    tint.lerpColors(clear, deep, highest > 0 ? (TINT * c) / highest : 0);
+    waterMats[k]?.color.copy(tint);
+    surfaces.setColorAt(k, tint);
+    if (surfaces.instanceColor) surfaces.instanceColor.needsUpdate = true;
+  }
   const m4 = new THREE.Matrix4();
   const pos = new THREE.Vector3();
   const scl = new THREE.Vector3();
@@ -253,47 +314,82 @@ export function buildDiffusionScene(m: DiffusionModel3D, o: SceneOptions): Diffu
   waterLines.renderOrder = 3;
   waterLines.raycast = () => undefined;
 
-  // ── The stand: base slab and the membrane's frame (one merged mesh) ─────────────────
-  const baseTop = -BOX.hy - TANK.outer;
-  const baseBottom = baseTop - TANK.slab;
-  const baseHx = hx + TANK.outer + TANK.margin;
-  const baseHz = BOX.hz + TANK.outer + TANK.margin;
+  // ── The holder (a steel tray on a dark block with feet) and the membrane's frame ─────
+  const slab = (out: number, y0: number, y1: number) =>
+    prismGeometry(
+      kit,
+      { hx: glassHx + out, hz: glassHz + out, r: TANK.corner + out },
+      baseTop + y0,
+      baseTop + y1,
+    );
+  const tray = kit.mesh(slab(0.2, -0.14, 0), steel);
+  const holder = kit.mesh(slab(TANK.margin, -0.52, -0.14), cast);
+  tray.position.x = holder.position.x = cx;
+  const footY = baseTop - 0.62;
   const fw = TANK.frame;
-  // Half thickness of the frame along x: a little more than the membrane's.
-  const fx = BOX.mh + 0.08;
-  // The frame runs round the membrane's edge (outside the liquid), through the glass walls and
-  // up to the glass top; it is apparatus, not part of the membrane.
-  const frameTop = glassTop + 0.04;
-  const standParts: THREE.BufferGeometry[] = [
-    roundedBox(Math.max(8, kit.seg), 6)
-      .scale(baseHx, TANK.slab / 2, baseHz)
-      .translate(cx, (baseTop + baseBottom) / 2, 0),
-    // Top bar: from the liquid's top up to the glass top.
-    block(lay.xm, (BOX.hy + frameTop) / 2, 0, fx, (frameTop - BOX.hy) / 2, BOX.hz + fw),
-    // Bottom bar: from the base up to the liquid's bottom.
-    block(lay.xm, (baseTop - BOX.hy) / 2, 0, fx, (-BOX.hy - baseTop) / 2, BOX.hz + fw),
-    // Side bars along the front and back walls.
+  const fx = TANK.frameHx;
+  // The frame runs round the membrane's edge (outside the water), through the glass walls and up
+  // over the rim, like a clamp that holds the two halves together; it is apparatus.
+  const frameTop = glassTop + 0.12;
+  /** Four bars round an opening `gap` wider than the membrane, out to y0 … y1 and `wide` in z. */
+  const ring = (y0: number, y1: number, gap: number, half: number, wide: number) => [
+    block(lay.xm, (BOX.hy + gap + y1) / 2, 0, half, (y1 - BOX.hy - gap) / 2, BOX.hz + wide),
+    block(lay.xm, (y0 - BOX.hy - gap) / 2, 0, half, (-BOX.hy - gap - y0) / 2, BOX.hz + wide),
     ...[-1, 1].map((s) =>
       block(
         lay.xm,
-        (frameTop + baseTop) / 2,
-        s * (BOX.hz + fw / 2),
-        fx,
-        (frameTop - baseTop) / 2,
-        fw / 2,
+        (y0 + y1) / 2,
+        s * (BOX.hz + (gap + wide) / 2),
+        half,
+        (y1 - y0) / 2,
+        (wide - gap) / 2,
       ),
     ),
   ];
-  const stand = kit.mesh(kit.geometry(mergeGeometries(standParts)), standMat);
-  for (const g of standParts) g.dispose();
-  stand.raycast = () => undefined;
-  kit.shadow(baseBottom - 0.02, baseHx + 1, baseHz + 1, 0.24).position.x = cx;
+  const merged = (parts: THREE.BufferGeometry[], mat: THREE.Material) => {
+    const mesh = kit.mesh(kit.geometry(mergeGeometries(parts)), mat);
+    for (const g of parts) g.dispose();
+    mesh.raycast = () => undefined;
+    return mesh;
+  };
+  const bolts = [-1, 1].flatMap((z) =>
+    [-0.92, 0, 0.92].map((y) =>
+      new THREE.CylinderGeometry(0.085, 0.085, 2 * fx + 0.12, 10)
+        .rotateZ(Math.PI / 2)
+        .translate(lay.xm, y * BOX.hy, z * (BOX.hz + fw / 2)),
+    ),
+  );
+  const frameMesh = merged([...ring(baseTop, frameTop, 0.05, fx, fw), ...bolts], frameMat);
+  // A dark seal lines the frame's opening (a little inside the water's faces, or the two would
+  // flicker); the holder's feet share its material.
+  const sealAndFeet = merged(
+    [
+      ...ring(-BOX.hy - 0.1, BOX.hy + 0.1, -0.03, fx + 0.04, 0.1),
+      ...[-1, 1].flatMap((sx) =>
+        [-1, 1].map((sz) =>
+          new THREE.CylinderGeometry(0.42, 0.42, 0.2, 20).translate(
+            cx + sx * (glassHx - 0.4),
+            footY,
+            sz * (glassHz - 0.4),
+          ),
+        ),
+      ),
+    ],
+    cast,
+  );
+  for (const mesh of [tray, holder]) mesh.raycast = () => undefined;
+  addStandShadow(
+    kit,
+    { hx: glassHx + TANK.margin, hz: glassHz + TANK.margin, r: TANK.corner + TANK.margin },
+    footY - 0.11,
+    2.4,
+  ).position.x = cx;
 
   // ── Membrane sheet with round channels (pores: holes with rims and a lining) ────────
   const membrane = kit.mesh(kit.geometry(membraneGeometry(plan, kit.seg)), membraneMat);
   membrane.renderOrder = 4;
   const poreSides = Math.max(12, kit.seg);
-  const ringGeo = kit.geometry(new THREE.TorusGeometry(BOX.poreR, 0.035, 6, poreSides));
+  const ringGeo = kit.geometry(new THREE.TorusGeometry(BOX.poreR + 0.03, 0.07, 8, poreSides));
   const rims = kit.instanced(ringGeo, rimMat, 2 * nPores);
   const linings = kit.instanced(kit.cylinder(poreSides, true), liningMat, nPores);
   const faceX = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
@@ -346,10 +442,10 @@ export function buildDiffusionScene(m: DiffusionModel3D, o: SceneOptions): Diffu
   waterDots.raycast = () => undefined;
 
   // ── Shadow maps (High on a discrete GPU): particles and the frame onto the base ──────
-  if (kit.groundShadows([cx, baseTop, 0], Math.hypot(baseHx, glassTop - baseTop, baseHz))) {
-    stand.receiveShadow = true;
-    stand.castShadow = true;
-    particles.castShadow = true;
+  if (kit.groundShadows([cx, baseTop, 0], Math.hypot(glassHx, glassTop - baseTop, glassHz))) {
+    tray.receiveShadow = true;
+    holder.receiveShadow = true;
+    for (const mesh of [frameMesh, sealAndFeet, particles]) mesh.castShadow = true;
   }
 
   // ── Selection: a halo (particle, pore) or an outline (compartment, membrane) ─────────
@@ -433,6 +529,9 @@ export function buildDiffusionScene(m: DiffusionModel3D, o: SceneOptions): Diffu
       particles.setMatrixAt(j, m4);
     }
     particles.instanceMatrix.needsUpdate = true;
+    // Without a pore nothing crosses on the picture, so the tints stay with the particles.
+    setTint(0, m.blocked ? m.inputs.c1 : f.c1);
+    setTint(1, m.blocked ? m.inputs.c2 : f.c2);
     particles.boundingSphere = null;
     particles.visible = m.total > 0;
     if (waterWalks) {
@@ -452,6 +551,13 @@ export function buildDiffusionScene(m: DiffusionModel3D, o: SceneOptions): Diffu
 
   // ── Picking: particles and pores first, then the membrane, then a compartment ───────
   const pickables: THREE.Object3D[] = [particles, linings, rims, membrane, comp1, comp2];
+  /** The pore whose open middle the ray goes through (it hits nothing there), or −1. */
+  function openPore(ray: THREE.Ray): number {
+    const far = (lay.xm - ray.origin.x) / ray.direction.x;
+    if (!(far > 0)) return -1;
+    ray.at(far, pos);
+    return lay.pores.findIndex((p) => Math.hypot(pos.y - p.y, pos.z - p.z) < BOX.poreR);
+  }
   function pick(ray: THREE.Raycaster): TransportSelection | null {
     // Parts placed since the last frame are where they are now.
     scene.updateMatrixWorld();
@@ -466,6 +572,8 @@ export function buildDiffusionScene(m: DiffusionModel3D, o: SceneOptions): Diffu
       const k = inner.object === rims ? Math.floor(id / 2) : id;
       return k < nPores ? { kind: 'pore', index: k } : null;
     }
+    const open = openPore(ray.ray);
+    if (open >= 0) return { kind: 'pore', index: open };
     if (hits.some((h) => h.object === membrane)) return { kind: 'membrane' };
     const box = hits.find((h) => h.object === comp1 || h.object === comp2);
     if (box) return { kind: 'compartment', side: box.object === comp1 ? 1 : 2 };
@@ -479,6 +587,8 @@ export function buildDiffusionScene(m: DiffusionModel3D, o: SceneOptions): Diffu
     (places[3 * j] ?? 0) * axis[0] +
     (places[3 * j + 1] ?? 0) * axis[1] +
     (places[3 * j + 2] ?? 0) * axis[2];
+  /** How far beside its particle the name's dot sits: away from the membrane, clear of it. */
+  const dotOffset = (f: DiffusionFrame) => (f.n2 > 0 ? 1 : -1) * (BOX.r + DOT_R);
   function particleToName(f: DiffusionFrame): number {
     // On the side nearest the viewer (side 2 when it holds any), never one crossing a pore: its
     // dot would sit on the membrane (UI-49).
@@ -487,18 +597,16 @@ export function buildDiffusionScene(m: DiffusionModel3D, o: SceneOptions): Diffu
       return Math.abs(x - lay.xm) > BOX.mh + 2 * BOX.r && x > lay.xm === f.n2 > 0;
     };
     if (named >= 0 && ok(named)) return named;
-    // The one that stands most by itself as the view opens.
+    // The one whose dot stands farthest from every other particle as the view opens.
     named = -1;
     let most = -Infinity;
     for (let j = 0; j < m.total; j++) {
       if (!ok(j)) continue;
+      const dot = seen(j, right) + dotOffset(f);
       let gap = Infinity;
       for (let k = 0; k < m.total; k++)
         if (k !== j)
-          gap = Math.min(
-            gap,
-            Math.hypot(seen(j, right) - seen(k, right), seen(j, up) - seen(k, up)),
-          );
+          gap = Math.min(gap, Math.hypot(dot - seen(k, right), seen(j, up) - seen(k, up)));
       if (gap > most) {
         most = gap;
         named = j;
@@ -510,16 +618,19 @@ export function buildDiffusionScene(m: DiffusionModel3D, o: SceneOptions): Diffu
   function labelAnchors(): LabelAnchor[] {
     const out: LabelAnchor[] = [
       { id: 'compartment1', point: [lay.x0 + lay.w1 * 0.25, BOX.hy, BOX.hz] },
-      // Half-way down its front: the top edge sat on the pore's leader (UI-49).
-      { id: 'compartment2', point: [lay.x1 - lay.w2 * 0.25, 0, BOX.hz] },
-      { id: 'membrane', point: [lay.xm, -BOX.hy * 0.8, BOX.hz] },
+      // Half-way down its front: the top edge sat on the pore's leader (UI-49). In front of a
+      // narrow side stands the membrane, seen from the right: then on its outer wall.
+      {
+        id: 'compartment2',
+        point: lay.w2 < 4 ? [lay.x1, -BOX.hy * 0.5, 0] : [lay.x1 - lay.w2 * 0.25, 0, BOX.hz],
+      },
+      { id: nPores > 0 ? 'membrane' : 'sealed', point: [lay.xm, -BOX.hy * 0.8, BOX.hz] },
     ];
     const p = lay.pores[0];
     if (p) out.push({ id: 'pore', point: [lay.xm + BOX.mh, p.y - BOX.poreR, p.z] });
     const j = frame ? particleToName(frame) : -1;
     if (frame && j >= 0) {
-      // Beside the particle, away from the membrane: on it, the dot would hide it.
-      const off = (frame.n2 > 0 ? 1 : -1) * (BOX.r + DOT_R);
+      const off = dotOffset(frame);
       out.push({
         id: 'particle',
         point: [
@@ -562,9 +673,10 @@ export function buildDiffusionScene(m: DiffusionModel3D, o: SceneOptions): Diffu
     },
     framePoints() {
       const pts: Vec3[] = [];
-      for (const x of [cx - baseHx, cx + baseHx])
-        for (const y of [baseBottom, glassTop + 0.6])
-          for (const z of [-BOX.hz - TANK.outer, BOX.hz + TANK.outer]) pts.push([x, y, z]);
+      const reach = glassHx + TANK.margin;
+      for (const x of [cx - reach, cx + reach])
+        for (const y of [footY - 0.1, glassTop + 0.6])
+          for (const z of [-glassHz, glassHz]) pts.push([x, y, z]);
       return pts;
     },
     labelAnchors,

@@ -9,6 +9,7 @@ import { L } from '../../common';
 import { sideOf, type DiffusionFrame, type DiffusionModel3D } from './diffusion';
 import {
   NET_NOTE,
+  PART_NAMES,
   PORES_NOTE,
   SOLUTE_NOTE,
   WATER_NOTE,
@@ -80,7 +81,7 @@ function diffusionCard(
   switch (sel.kind) {
     case 'membrane':
       return {
-        title: L('Màng có lỗ', 'Porous membrane'),
+        title: PART_NAMES[n > 0 ? 'membrane' : 'sealed'],
         lines: [
           L(
             'Chất tan chỉ đi qua màng ở các lỗ; phần còn lại của màng chặn chất tan.',

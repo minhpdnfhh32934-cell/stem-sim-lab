@@ -46,6 +46,8 @@ import {
   OSMOSIS_SCALE_NOTE,
   PART_NAMES,
   SCALE_NOTE,
+  SOLUTION_TINT_NOTE,
+  TINT_NOTE,
   VOLUME_NOTE,
   WATER_DOTS_NOTE,
   WATER_NOTE,
@@ -258,7 +260,7 @@ function Transport3DScene({
   const tagText: TagText = {
     count: (n) => Lz(L(`${fmt.int(n)} hạt`, `${fmt.int(n)} particles`)),
     dh: (v) => `Δh = ${fmt.sig(v, 3)} cm`,
-    tick: (v) => `${fmt.sig(v, 4)} cm`,
+    tick: (v) => fmt.sig(v, 4),
   };
   const tagTextRef = useRef(tagText);
   useLayoutEffect(() => {
@@ -563,6 +565,8 @@ function Transport3DScene({
               <>
                 <strong>{Lz(L('Khuếch tán.', 'Diffusion.'))}</strong> {Lz(DIFFUSION_ILLUSTRATION)}{' '}
                 <span className="muted">
+                  {/* Without a pore the tint is the start's, as the notice above says. */}
+                  {!view.model.blocked && <>{Lz(TINT_NOTE)} </>}
                   {tierName === 'high' && <>{Lz(WATER_DOTS_NOTE)} </>}
                   {Lz(VOLUME_NOTE)} {Lz(SCALE_NOTE)}{' '}
                   {Lz(
@@ -577,7 +581,7 @@ function Transport3DScene({
               <>
                 <strong>{Lz(L('Thẩm thấu.', 'Osmosis.'))}</strong> {Lz(OSMOSIS_SCALE_NOTE)}{' '}
                 <span className="muted">
-                  {Lz(WATER_NOTE)}{' '}
+                  {Lz(SOLUTION_TINT_NOTE)} {Lz(WATER_NOTE)}{' '}
                   {Lz(
                     L(
                       'Bấm vào một cột, màng hay một hạt để xem chi tiết.',
