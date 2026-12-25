@@ -254,7 +254,7 @@ export interface CellModel {
   partOf: Map<THREE.Object3D, PartId>;
   materials: Map<PartId, THREE.MeshStandardMaterial[]>;
   pickables: THREE.Object3D[];
-  tick(dt: number): void;
+  tick: (dt: number) => void;
 }
 
 /** Draws a layout (also the first level of "Từ tế bào đến DNA"). */

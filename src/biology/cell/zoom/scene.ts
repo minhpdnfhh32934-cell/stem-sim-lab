@@ -330,7 +330,7 @@ function buildNucleus(kit: SceneKit, u: number): Built {
     return polarAt(a, -0.13 + 0.035 * Math.sin(i * 2.4));
   });
   const golden = Math.PI * (3 - Math.sqrt(5));
-  for (let i = 0; i < 38; i++) pores.push(polarAt(golden * i, -0.35 - (0.63 * (i + 0.5)) / 38));
+  for (let i = 0; i < 38; i++) pores.push(polarAt(golden * i, -0.41 - (0.57 * (i + 0.5)) / 38));
   const mesh = kit.instanced(
     kit.geometry(poreThrough(kit.tier === 'high' ? 18 : 11, (wall / 2 + 0.03) / 0.25)),
     coat(kit, tint(kit, '--chart-1', 0.12, 0.8), { shaded: true }),

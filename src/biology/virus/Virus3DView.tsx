@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { Bio3DView } from '../view3d/Bio3DView';
 import type { SceneKit } from '../view3d/kit';
-import { VIRUS_ILLUSTRATION } from './card';
+import { VIRUS_ILLUSTRATION_3D } from './card';
 import { isVirusPart, partsShown } from './parts';
 import { buildVirusScene } from './scene';
 import { useVirus } from './store';
@@ -44,7 +44,7 @@ export function Virus3DView({
         aspect: 2.2,
       }}
       tools={tools}
-      caption={Lz(VIRUS_ILLUSTRATION)}
+      caption={Lz(VIRUS_ILLUSTRATION_3D)}
     />
   );
 }

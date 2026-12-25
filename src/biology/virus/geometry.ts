@@ -64,7 +64,7 @@ export const ICOSAHEDRON_FACES: readonly (readonly [number, number, number])[] =
  * vertices kept once (10f² + 2 points), each pushed out to the circumsphere by `bulge` (0: flat
  * faces, 1: a sphere) so the shell looks polyhedral but rounded, as in the textbook picture.
  */
-export function capsomereCentres(r: number, f: number, bulge = 0.35): V3[] {
+export function capsomereCentres(r: number, f: number, bulge = BULGE): V3[] {
   const v = icosahedronVertices(r);
   const out: V3[] = [];
   const seen = new Set<string>();
@@ -103,6 +103,44 @@ export function sphereDirections(n: number): V3[] {
   return out;
 }
 
+/**
+ * How far the flat faces are pushed out towards the round shell (0: flat, 1: a ball).
+ */
+const BULGE = 0.35;
+
+/** Distance from the middle to the capsid's surface along the unit direction d (same bulge). */
+export function capsidRadius(r: number, [x, y, z]: V3): number {
+  // The face that d leaves through is the one it points at most.
+  let most = 0;
+  for (const [nx, ny, nz] of FACE_DIRECTIONS) most = Math.max(most, nx * x + ny * y + nz * z);
+  const flat = (r * INRADIUS) / most;
+  return flat * (1 + BULGE * (r / flat - 1));
+}
+
+/** Middles of the 20 faces, as unit directions, and how far they are from the middle at r = 1. */
+const FACE_DIRECTIONS: readonly V3[] = (() => {
+  const v = icosahedronVertices(1);
+  return ICOSAHEDRON_FACES.map((f) => {
+    const sum: V3 = [0, 0, 0];
+    for (const i of f) for (const k of [0, 1, 2] as const) sum[k] += v[i]?.[k] ?? 0;
+    return norm(sum);
+  });
+})();
+const INRADIUS = Math.sqrt((5 + 2 * Math.sqrt(5)) / 15);
+
+/**
+ * `n` directions spread evenly over the ball without its cap around +z (heights −1 … top): where
+ * the spikes stand on the cut-open envelope of the 3D picture.
+ */
+export function openDirections(n: number, top: number): V3[] {
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  return Array.from({ length: n }, (_, i): V3 => {
+    const z = -1 + ((1 + top) * (i + 0.5)) / n;
+    const r = Math.sqrt(1 - z * z);
+    return [r * Math.cos(golden * i), r * Math.sin(golden * i), z];
+  });
+}
+
 /** A coiled thread inside a sphere of radius r: the nucleic acid core, `count` points. */
 export function coreCoil(r: number, count = 160): V3[] {
   const out: V3[] = [];
@@ -125,6 +163,16 @@ export const VIRUS_SIZE = {
   envelope: 2.75,
   spikes: 48,
   spikeLength: 0.55,
+} as const;
+
+/**
+ * The 3D picture is cut open: the direction it opens to (towards the light, beside the view) and
+ * half the angle of the opening in the capsid and in the envelope (radians; drawing choices).
+ */
+export const VIRUS_OPENING = {
+  towards: [0.6, 0.5, 0.62] as V3,
+  capsid: 0.76,
+  envelope: 1.1,
 } as const;
 
 /**

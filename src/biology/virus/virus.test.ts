@@ -5,11 +5,14 @@ import { expectAllFreed, testKit } from '../view3d/testing';
 import { VIRUS_CARD } from './card';
 import {
   ICOSAHEDRON_FACES,
+  VIRUS_OPENING,
   VIRUS_SIZE,
+  capsidRadius,
   capsomereCentres,
   coreCoil,
   icosahedronVertices,
   sphereDirections,
+  type V3,
 } from './geometry';
 import { PART_TEXT, STAGES, STAGE_TEXT, VIRUS_PARTS, partsShown } from './parts';
 import { buildVirusScene } from './scene';
@@ -144,17 +147,60 @@ describe('3D virus', () => {
     }
   });
 
-  it('draw calls: core, capsid (+ envelope shell, stalks, heads)', () => {
+  it('draw calls: core, capsid wall, two kinds of unit, rings (+ envelope, lipids, spikes)', () => {
     for (const enveloped of [false, true]) {
       const { kit } = testKit('medium');
       buildVirusScene(kit, { enveloped, names: null });
-      const calls = drawStats(kit.scene).calls;
+      const { calls, triangles } = drawStats(kit.scene);
       kit.dispose();
-      expect(calls).toBe(enveloped ? 2 + 2 + 2 : 2);
+      expect(calls).toBe(enveloped ? 5 + 3 : 5);
+      expect(triangles).toBeLessThan(60_000);
     }
   });
 
-  it('a tap goes through the envelope to the capsid; select marks a part', () => {
+  it('cut open: every unit of the shell is drawn, whole or as a ring, and spikes stand outside', () => {
+    const { kit } = testKit('medium');
+    buildVirusScene(kit, { enveloped: true, names: null });
+    const m = new THREE.Matrix4();
+    const at = new THREE.Vector3();
+    const open = new THREE.Vector3(...VIRUS_OPENING.towards).normalize();
+    const units: { ring: boolean; angle: number }[] = [];
+    let spikes = 0;
+    kit.scene.updateMatrixWorld(true);
+    kit.scene.traverse((o) => {
+      if (!(o instanceof THREE.InstancedMesh)) return;
+      const geometry = o.geometry as THREE.BufferGeometry;
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, m);
+        at.setFromMatrixPosition(m.premultiply(o.matrixWorld));
+        const r = at.length();
+        if (r <= VIRUS_SIZE.capsid + 1e-6 && o.count < 92)
+          units.push({ ring: geometry.type === 'TorusGeometry', angle: at.angleTo(open) });
+        else if (o.count === VIRUS_SIZE.spikes) {
+          expect(r).toBeCloseTo(VIRUS_SIZE.envelope, 5);
+          expect(at.angleTo(open)).toBeGreaterThan(VIRUS_OPENING.envelope);
+          spikes++;
+        }
+      }
+    });
+    expect(units).toHaveLength(92);
+    // Whole units everywhere but in the opening.
+    const whole = units.filter((u) => !u.ring);
+    expect(whole.length).toBeGreaterThan(60);
+    for (const u of whole) expect(u.angle).toBeGreaterThan(VIRUS_OPENING.capsid);
+    expect(spikes).toBe(VIRUS_SIZE.spikes);
+    kit.dispose();
+  });
+
+  it('the wall under the units is the same rounded icosahedron', () => {
+    for (const c of capsomereCentres(VIRUS_SIZE.capsid, VIRUS_SIZE.facets)) {
+      const l = len(c);
+      const d: V3 = [c[0] / l, c[1] / l, c[2] / l];
+      expect(capsidRadius(VIRUS_SIZE.capsid, d)).toBeCloseTo(l, 9);
+    }
+  });
+
+  it('a tap reaches the capsid through the opening of the envelope; select marks a part', () => {
     const { kit } = testKit('medium');
     const sc = buildVirusScene(kit, { enveloped: true, names: null });
     kit.scene.updateMatrixWorld(true);
@@ -164,7 +210,7 @@ describe('3D virus', () => {
       b[2] > a[2] ? b : a,
     );
     expect(sc.pick?.(ray(front[0], front[1]))).toBe('capsid');
-    // Through a gap between capsomeres: the core inside, never the envelope in front.
+    // Never the envelope: it is open there.
     expect(['core', 'capsid']).toContain(sc.pick?.(ray(0, 0)));
     expect(sc.pick?.(ray(30, 30))).toBeNull();
     sc.select?.('capsid');
