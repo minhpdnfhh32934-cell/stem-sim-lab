@@ -68,9 +68,11 @@ export interface Layer {
 /** Smooth ER: a net of tubes that leaves the folded sheet (scene coordinates). */
 export interface Net {
   knots: Vec3[];
-  joins: [number, number][];
+  joins: Join[];
   radius: number;
 }
+/** Two knots, and how far the tube between them arches out of the cut (the net's upper layer). */
+export type Join = [number, number, number?];
 
 /** The way of a transport vesicle: from, by way of, to (scene coordinates). */
 export type Way = readonly [Vec3, Vec3, Vec3];
@@ -123,10 +125,21 @@ const cross = (a: Vec3, b: Vec3): Vec3 => [
   a[0] * b[1] - a[1] * b[0],
 ];
 
-/** A point of the cell (x right, y up in the cut, z out of it) in the scene. */
-export const world = ([x, y, z]: Vec3): Vec3 => sum(RIGHT, x, UP, y, OUT, z);
+/** (x, y) turned by `yaw`. */
+const spun = (x: number, y: number, yaw: number): [number, number] => [
+  x * Math.cos(yaw) - y * Math.sin(yaw),
+  x * Math.sin(yaw) + y * Math.cos(yaw),
+];
+/** A point of the cell (x right, y up in the cut, z out of it) in the scene; `yaw`: `Body.yaw`. */
+export const world = ([x, y, z]: Vec3, yaw = 0): Vec3 => {
+  const [a, b] = spun(x, y, yaw);
+  return sum(RIGHT, a, UP, b, OUT, z);
+};
 /** The other way round. */
-export const local = (p: Vec3): Vec3 => [dot(p, RIGHT), dot(p, UP), dot(p, OUT)];
+export const local = (p: Vec3, yaw = 0): Vec3 => [
+  ...spun(dot(p, RIGHT), dot(p, UP), -yaw),
+  dot(p, OUT),
+];
 
 /** Euler angles (three.js XYZ) of the turn that takes x, y, z to three axes (scene directions). */
 export function eulerOf(ex: Vec3, ey: Vec3, ez: Vec3): Vec3 {
@@ -173,7 +186,7 @@ const item = (at: Vec3, scale: Vec3 | number, rot: Vec3 = [0, 0, 0]): Item => ({
  * its faces, ignoring the rounding of its edges, which only makes it stricter).
  */
 export function depthInside(body: Body, p: Vec3): number {
-  const [x, y, z] = local(p);
+  const [x, y, z] = local(p, body.yaw);
   const [hx, hy, hz] = body.half;
   if (body.shape === 'sphere') return hx - Math.hypot(x, y, z);
   if (body.shape === 'box') return Math.min(hx - Math.abs(x), hy - Math.abs(y), hz - Math.abs(z));
@@ -291,7 +304,7 @@ const near = (s: readonly Spot[], x: number, y: number, room: number) =>
 /** Places on the dished cytoplasm of one cell. */
 function ground(body: Body, dish: Dish) {
   const at = (x: number, y: number, up: number): Vec3 =>
-    world([x, y, dishAt(body, dish, x, y) + up]);
+    world([x, y, dishAt(body, dish, x, y) + up], body.yaw);
   /** The turn of a thing lying on the slope there, its x along `yaw`. */
   const turn = (x: number, y: number, yaw: number): Vec3 => {
     const e = 0.05;
@@ -299,7 +312,7 @@ function ground(body: Body, dish: Dish) {
     const dy = (dishAt(body, dish, x, y + e) - dishAt(body, dish, x, y - e)) / (2 * e);
     const ez = unit([-dx, -dy, 1]);
     const ey = unit(cross(ez, [Math.cos(yaw), Math.sin(yaw), 0]));
-    return eulerOf(world(cross(ey, ez)), world(ey), world(ez));
+    return eulerOf(world(cross(ey, ez), body.yaw), world(ey, body.yaw), world(ez, body.yaw));
   };
   return { at, turn };
 }
@@ -312,7 +325,7 @@ interface Plan {
   nucleus: { at: Vec3; r: number; turn: number };
   /** Middle of the ER around the nucleus and half the angle it takes. */
   er: { middle: number; spread: number };
-  smooth: { knots: [number, number][]; joins: [number, number][] };
+  smooth: { knots: [number, number][]; joins: Join[] };
   golgi: { x: number; y: number; size: number };
   /** x, y and the direction of the long axis. */
   mito: { size: number; at: [number, number, number][] };
@@ -507,6 +520,11 @@ function animal(
           [5, 7],
           [5, 8],
           [6, 7],
+          // The upper layer: tubes that arch over the net.
+          [0, 4, 0.8],
+          [1, 6, 0.85],
+          [2, 7, 0.9],
+          [8, 4, 0.75],
         ],
       },
       golgi: { x: 2.05, y: -2.05, size: 1.15 },
@@ -619,6 +637,9 @@ function plant(): CellLayout {
           [3, 6],
           [4, 7],
           [6, 7],
+          [0, 3, 0.75],
+          [2, 5, 0.85],
+          [4, 6, 0.75],
         ],
       },
       golgi: { x: -3.15, y: -1.6, size: 0.95 },
@@ -705,10 +726,16 @@ function loopedThread(): Vec3[] {
 }
 
 const OUTER_MEMBRANE = 0.42;
+/** The bacterium lies across the stage, or its length would leave the picture's height empty. */
+const BACTERIUM_YAW = 30 * DEG;
+const DNA_RADIUS = 0.055;
+/** How far the looped thread keeps clear of the cytoplasm it lies on. */
+const DNA_CLEAR = 0.04;
 
 function bacterium(): CellLayout {
   const rand = seeded(11);
-  const body: Body = { shape: 'capsule', half: [4, 1.6, 1.6] };
+  const yaw = BACTERIUM_YAW;
+  const body: Body = { shape: 'capsule', half: [4, 1.6, 1.6], yaw };
   const dish: Dish = { lip: 0.2, depth: 0.45 };
   const g = ground(body, dish);
   // Two rings lying on the cytoplasm, with no ribosome on them.
@@ -716,7 +743,17 @@ function bacterium(): CellLayout {
     [2.75, 0.35, 0.32],
     [-2.95, -0.25, 0.28],
   ];
-  const nucleoid = { x: -0.15, y: 0 };
+  const nucleoid = { x: -0.15, y: 0, up: 0.22 };
+  // Every loop lies on the cytoplasm: none dives under it, where it would look like a cut end.
+  const floorAt = (x: number, y: number) =>
+    dishAt(body, dish, nucleoid.x + x, nucleoid.y + y) -
+    dishAt(body, dish, nucleoid.x, nucleoid.y) -
+    nucleoid.up;
+  const line = loopedThread().map(([x, y, z]): Vec3 => [
+    x,
+    y,
+    Math.max(z, floorAt(x, y) + DNA_RADIUS + DNA_CLEAR),
+  ]);
   const ribosomes: Item[] = [];
   const taken: Spot[] = rings.map(([x, y, r]) => ({ x, y, r: r + 0.1 }));
   for (let tries = 0; ribosomes.length < 70 && tries < 20_000; tries++) {
@@ -735,7 +772,11 @@ function bacterium(): CellLayout {
   const stand = (x: number, d: Vec3) => {
     const r = outer + Math.hypot(0.045, length / 2);
     pili.push(
-      item(world([x + r * d[0], r * d[1], r * d[2]]), [0.045, length, 0.045], along(world(d))),
+      item(
+        world([x + r * d[0], r * d[1], r * d[2]], yaw),
+        [0.045, length, 0.045],
+        along(world(d, yaw)),
+      ),
     );
   };
   for (let i = 0; i < 33; i++) {
@@ -762,8 +803,8 @@ function bacterium(): CellLayout {
       {
         part: 'nucleoid',
         shape: 'thread',
-        thread: { line: loopedThread(), radius: 0.055 },
-        items: [item(g.at(nucleoid.x, nucleoid.y, 0.22), 1, lying(0))],
+        thread: { line, radius: DNA_RADIUS },
+        items: [item(g.at(nucleoid.x, nucleoid.y, nucleoid.up), 1, lying(yaw))],
       },
       {
         part: 'plasmid',
@@ -776,7 +817,7 @@ function bacterium(): CellLayout {
       {
         part: 'flagellum',
         shape: 'helix',
-        items: [item(world([4.3, 0, -0.8]), [4.2, 0.36, 0.36], lying(0))],
+        items: [item(world([4.3, 0, -0.8], yaw), [3, 0.21, 0.21], lying(yaw))],
       },
       { part: 'pili', shape: 'rod', items: pili },
     ],
@@ -822,7 +863,7 @@ export function extent(piece: Piece, it: Item): number {
 
 /** The body grown by `g` on every side (an outer layer's outline). */
 export function grown(body: Body, g: number): Body {
-  return { shape: body.shape, half: [body.half[0] + g, body.half[1] + g, body.half[2] + g] };
+  return { ...body, half: [body.half[0] + g, body.half[1] + g, body.half[2] + g] };
 }
 
 /** Parts the picture draws: the layers, the fill and every piece (the tests compare with partsFor). */

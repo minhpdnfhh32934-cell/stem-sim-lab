@@ -2,16 +2,17 @@
  * The 3D illustration of "Khái quát về virus" with the biology kit: an icosahedral capsid of
  * protein units (`geometry.ts` places them) that is cut open, so the coiled nucleic acid inside is
  * seen, and, for an enveloped virus, a cut-open envelope with its two layers of lipids and its
- * glycoprotein spikes. The units of the opening are left as thin rings: none is missing from the
- * count. A tap picks the part in front. Static; the kit frees it all.
+ * glycoprotein spikes, which sway a little (`tick`: illustration, nothing allocated per frame). A
+ * tap picks the part in front. The kit frees it all.
  */
 import * as THREE from 'three';
 import { deepen } from '@/ui/three/color';
 import { DEFAULT_VIEW } from '@/ui/three/frame';
 import { visibleHits } from '@/ui/three/pick';
 import type { Bio3DScene, SceneKit } from '../view3d/kit';
-import { coat, mark, tint } from '../view3d/primitives/coat';
+import { coat, markPart, tint } from '../view3d/primitives/coat';
 import { Patches, cutShell } from '../view3d/primitives/cutaway';
+import { tubeSet } from '../view3d/primitives/organelles';
 import { clearestSpot, onScreen } from '../view3d/sideAnchors';
 import {
   VIRUS_OPENING,
@@ -49,11 +50,13 @@ function unitGeometry(lobes: number, droop: number, detail: number): THREE.Buffe
     p.add(
       new THREE.SphereGeometry(0.44, detail, Math.round(detail * 0.7))
         .rotateX(Math.PI / 2)
+        // Low: high lumps hid the flat faces under them.
+        .scale(1, 1, 0.7)
         .translate(0.58 * Math.cos(a), 0.58 * Math.sin(a), 0.06 - droop),
-      (_x, _y, z) => 0.62 + 0.38 * Math.min(1, Math.max(0, (z + droop) / 0.45)),
+      (_x, _y, z) => 0.62 + 0.38 * Math.min(1, Math.max(0, (z + droop) / 0.33)),
     );
   }
-  p.add(new THREE.CircleGeometry(0.45, 10).translate(0, 0, 0.18 - droop / 2), 0.55);
+  p.add(new THREE.CircleGeometry(0.45, 10).translate(0, 0, 0.13 - droop / 2), 0.55);
   return p.build();
 }
 
@@ -118,12 +121,15 @@ export function buildVirusScene(kit: SceneKit, o: VirusSceneOptions): Bio3DScene
   cut.quaternion.setFromUnitVectors(z, open);
   kit.scene.add(cut);
 
-  // Core: a coiled thread (the nucleic acid), inside the capsid.
-  const coil = new THREE.CatmullRomCurve3(coreCoil(S.core).map((v) => new THREE.Vector3(...v)));
+  // Core: a coiled thread (the nucleic acid) with round ends, inside the capsid.
+  const coil = coreCoil(S.core);
   const coreMat = coat(kit, kit.color('--chart-5'), { roughness: 0.4 });
-  const steps = high ? 420 : 240;
-  const thread = kit.geometry(new THREE.TubeGeometry(coil, steps, 0.105, high ? 10 : 7, false));
-  own('core', kit.mesh(thread, coreMat), coreMat);
+  const thread = tubeSet([coil], 0.105, {
+    radial: high ? 10 : 7,
+    perPoint: high ? 2.6 : 1.5,
+    caps: true,
+  });
+  own('core', kit.mesh(kit.geometry(thread), coreMat), coreMat);
 
   // Capsid: its wall, and a protein unit on every place of the icosahedron.
   const capColor = tint(kit, '--chart-1', 0.24, 0.62);
@@ -146,41 +152,36 @@ export function buildVirusScene(kit: SceneKit, o: VirusSceneOptions): Bio3DScene
   };
   const size = 0.35;
   const unitMat = coat(kit, capColor, { shaded: true, roughness: 0.5 });
+  const kept = centres.filter((c) => !inOpening(c));
+  // The faces read by their tone: light in the middle of a face, darker along its edges, darkest
+  // on the corners (illustration).
+  const inFace = Math.min(...centres.map((c) => Math.hypot(...c))) + 0.01;
+  const tone = new THREE.Color();
   // Five lumps on the twelve corners, six everywhere else.
   for (const lobes of [5, 6]) {
-    const places = centres.filter(
-      (c) => corners.some((v) => near(v, c) < 0.01) === (lobes === 5) && !inOpening(c),
-    );
+    const places = kept.filter((c) => corners.some((v) => near(v, c) < 0.01) === (lobes === 5));
     const units = kit.instanced(
-      kit.geometry(unitGeometry(lobes, lobes === 5 ? 0.24 : 0, high ? 12 : 7)),
+      kit.geometry(unitGeometry(lobes, lobes === 5 ? 0.38 : 0.06, high ? 12 : 7)),
       unitMat,
       places.length,
     );
     places.forEach((c, k) => {
       stand(c, k);
       units.setMatrixAt(k, m4.compose(p, q, s.setScalar(size)));
+      units.setColorAt(
+        k,
+        tone.setScalar(lobes === 5 ? 0.6 : Math.hypot(...c) < inFace ? 1.12 : 0.86),
+      );
     });
     units.instanceMatrix.needsUpdate = true;
     own('capsid', units, unitMat);
   }
-  // The units of the opening: only their outlines.
-  const taken = centres.filter(inOpening);
-  const ringMat = coat(kit, capColor);
-  const rings = kit.instanced(
-    kit.geometry(new THREE.TorusGeometry(0.8, 0.035, 4, 24)),
-    ringMat,
-    taken.length,
-  );
-  taken.forEach((c, k) => {
-    stand(c, 0);
-    rings.setMatrixAt(k, m4.compose(p, q, s.setScalar(size)));
-  });
-  rings.instanceMatrix.needsUpdate = true;
-  own('capsid', rings, ringMat);
 
   // Envelope: a cut-open bubble of two layers of lipids, and its spikes.
   const top = Math.cos(VIRUS_OPENING.envelope);
   const spikes = o.enveloped ? openDirections(S.spikes, top - 0.1) : [];
+  const spikeSize = S.spikeLength * 1.15;
+  let tick: ((dt: number) => void) | undefined;
   if (o.enveloped) {
     const color = tint(kit, '--subject-biology', 0.32, 0.75);
     const R = S.envelope;
@@ -233,11 +234,33 @@ export function buildVirusScene(kit: SceneKit, o: VirusSceneOptions): Bio3DScene
       spikes.length,
       cut,
     );
-    spikes.forEach((d, k) => {
-      q.setFromUnitVectors(z, p.set(...d)).multiply(spin.setFromAxisAngle(z, 1.7 * k));
-      mesh.setMatrixAt(k, m4.compose(p.multiplyScalar(R), q, s.setScalar(S.spikeLength * 1.15)));
-    });
-    mesh.instanceMatrix.needsUpdate = true;
+    const turns = spikes.map((d, k) =>
+      new THREE.Quaternion()
+        .setFromUnitVectors(z, p.set(...d))
+        .multiply(spin.setFromAxisAngle(z, 1.7 * k)),
+    );
+    // Each spike sways a little on its foot while the view runs (illustration); at 0 it stands.
+    const x = new THREE.Vector3(1, 0, 0);
+    const placeSpikes = (t: number) => {
+      for (let k = 0; k < spikes.length; k++) {
+        const d = spikes[k];
+        const turn = turns[k];
+        if (!d || !turn) continue;
+        const lean = 0.13 * (Math.sin(1.3 * t + 2.4 * k) - Math.sin(2.4 * k));
+        q.copy(turn).multiply(spin.setFromAxisAngle(x, lean));
+        mesh.setMatrixAt(
+          k,
+          m4.compose(p.fromArray(d).multiplyScalar(R), q, s.setScalar(spikeSize)),
+        );
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    };
+    placeSpikes(0);
+    let clock = 0;
+    tick = (dt) => {
+      clock += dt;
+      placeSpikes(clock);
+    };
     own('spikes', mesh, spikeMat);
   }
 
@@ -255,9 +278,8 @@ export function buildVirusScene(kit: SceneKit, o: VirusSceneOptions): Bio3DScene
     const far = (v: V3) => v[0] * d.x + v[1] * d.y + v[2] * d.z;
     return points.reduce((a, b) => (far(b) > far(a) ? b : a));
   };
-  const kept = centres.filter((c) => !inOpening(c));
-  // The core through the opening, clear of the rings' lines.
-  const seen = coreCoil(S.core).filter(
+  // The core through the opening.
+  const seen = coil.filter(
     (c) =>
       p
         .set(...c)
@@ -270,6 +292,9 @@ export function buildVirusScene(kit: SceneKit, o: VirusSceneOptions): Bio3DScene
     const wide = Math.sqrt(1 - top * top);
     return inScene([r * wide * Math.cos(a), r * wide * Math.sin(a), r * top]);
   });
+  /** Middles of the spikes' heads (`spikeGeometry`). */
+  const head = S.envelope + 0.82 * spikeSize;
+  const heads = spikes.map((d) => inScene([d[0] * head, d[1] * head, d[2] * head]));
   const at: Record<VirusPart, V3> = {
     core: clearestSpot(
       seen,
@@ -277,20 +302,41 @@ export function buildVirusScene(kit: SceneKit, o: VirusSceneOptions): Bio3DScene
     ) ?? [0, 0, 0],
     capsid: o.enveloped ? towards(kept, -0.25, -0.35, 1) : towards(kept, 0.45, -0.6, 0.8),
     envelope: towards(rim, -1, 0.35, 0),
-    spikes: spikes.length
-      ? towards(
-          spikes.map((d) => inScene([d[0] * reach, d[1] * reach, d[2] * reach])),
-          1,
-          -0.45,
-          0.2,
-        )
-      : [0, 0, 0],
+    spikes: heads.length ? towards(heads, 1, -0.45, 0.2) : [0, 0, 0],
   };
   const callouts = o.names
     ? partsShown(o.enveloped).flatMap((part) =>
         o.names?.[part] ? [{ id: part, point: at[part] }] : [],
       )
     : [];
+  const callout = (id: VirusPart) => callouts.find((c) => c.id === id);
+  const [spikeName, envelopeName] = [callout('spikes'), callout('envelope')];
+  const outwards = new THREE.Vector3();
+  const closedSide: V3 = [0, 0, 0];
+  const standsOut = (v: V3) => v[0] * outwards.x + v[1] * outwards.y + v[2] * outwards.z;
+  /** `outwards` = so much to the right, up and towards the viewer (unit length). */
+  const lookOut = (camera: THREE.Camera, right: number, up: number, back: number) =>
+    outwards
+      .setFromMatrixColumn(camera.matrixWorld, 0)
+      .multiplyScalar(right)
+      .addScaledVector(p.setFromMatrixColumn(camera.matrixWorld, 1), up)
+      .addScaledVector(p.setFromMatrixColumn(camera.matrixWorld, 2), back)
+      .normalize();
+  /**
+   * Seen from another side, a name moves to a place of its part in view there, so that no line
+   * crosses the whole virus: the spike's once its own no longer stands out, the envelope's from the
+   * cut to the closed side.
+   */
+  const follow = (camera: THREE.Camera, behind: boolean) => {
+    if (spikeName) {
+      lookOut(camera, 1, -0.35, 0.35);
+      if (standsOut(spikeName.point) < 0.75 * head)
+        spikeName.point = heads.reduce((a, b) => (standsOut(b) > standsOut(a) ? b : a));
+    }
+    if (!envelopeName) return;
+    if (behind) lookOut(camera, -0.7, 0.35, 0.7).multiplyScalar(S.envelope).toArray(closedSide);
+    envelopeName.point = behind ? closedSide : at.envelope;
+  };
   const outline = icosahedronVertices(reach);
   // From behind, the closed side hides what is inside: only the outermost parts are named then.
   const outside: readonly VirusPart[] = o.enveloped ? ['envelope', 'spikes'] : ['capsid'];
@@ -299,8 +345,7 @@ export function buildVirusScene(kit: SceneKit, o: VirusSceneOptions): Bio3DScene
   let selected: VirusPart | null = null;
   const select = (id: string | null) => {
     selected = partsShown(o.enveloped).find((x) => x === id) ?? null;
-    for (const [part, list] of mats)
-      for (const mat of list) mark(kit, mat, part === selected ? 0.35 : 0);
+    markPart(kit, mats, selected);
   };
 
   return {
@@ -312,8 +357,11 @@ export function buildVirusScene(kit: SceneKit, o: VirusSceneOptions): Bio3DScene
     },
     ...(o.names
       ? {
-          callouts: (camera) =>
-            camera.position.dot(open) > 0 ? callouts : callouts.filter(isOutside),
+          callouts: (camera) => {
+            const behind = camera.position.dot(open) <= 0;
+            follow(camera, behind);
+            return behind ? callouts.filter(isOutside) : callouts;
+          },
           calloutObstacles: () => ({ avoid: [outline] }),
         }
       : {}),
@@ -322,9 +370,11 @@ export function buildVirusScene(kit: SceneKit, o: VirusSceneOptions): Bio3DScene
       return hit ? (partOf.get(hit.object) ?? null) : null;
     },
     select,
+    ...(tick ? { tick } : {}),
     state: () => ({
       enveloped: o.enveloped,
-      capsomeres: kept.length + taken.length,
+      // Places of the whole shell; those of the opening are left empty.
+      capsomeres: centres.length,
       spikes: spikes.length,
       parts: partsShown(o.enveloped),
       named: callouts.map((c) => c.id),

@@ -44,12 +44,24 @@ export function coat(
 export const tint = (kit: SceneKit, token: string, amount: number, chroma: number): string =>
   muted(kit.color(token), kit.color('--bg-stage'), amount, chroma);
 
+/** How far the other parts fade towards the stage while one is picked. */
+const FADE = 0.6;
+
 /**
- * Marks a coated part as picked, or not (`strength` 0). Without the kit's bloom (`highlight`): these
- * pictures are light and full, and a bloom would lift every bright surface with it into a haze.
+ * Marks one part of a picture as picked (null: none): it keeps its own colours and the others fade.
+ * No glow over it: a glow washed out the colours of a large part, and the kit's bloom (`highlight`)
+ * lifts these light, full pictures into a haze.
  */
-export function mark(kit: SceneKit, m: THREE.MeshStandardMaterial, strength: number): void {
-  if (strength > 0) m.emissive.set(kit.color('--m3d-highlight'));
-  else m.emissive.set(0x000000);
-  m.emissiveIntensity = strength;
+export function markPart(
+  kit: SceneKit,
+  parts: ReadonlyMap<string, readonly THREE.MeshStandardMaterial[]>,
+  id: string | null,
+): void {
+  const stage = new THREE.Color(kit.color('--bg-stage'));
+  for (const [part, mats] of parts)
+    for (const m of mats) {
+      const own = (m.userData.own ??= m.color.clone()) as THREE.Color;
+      m.color.copy(own);
+      if (id !== null && part !== id) m.color.lerp(stage, FADE);
+    }
 }

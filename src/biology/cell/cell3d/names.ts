@@ -88,12 +88,14 @@ const DOT_R = 0.1;
  * Points where a name may touch a piece: its balls' middles, and all over a large ball's face. A
  * grain no larger than the line's dot is touched at its outer edge, or the dot would hide it.
  */
-function spots(p: Piece): Vec3[] {
+function spots(p: Piece, body: Body): Vec3[] {
   const own = balls(p);
   if (p.part === 'ribosome')
-    return own.map((b) => {
+    return own.flatMap((b) => {
+      // Not one beside the wall: its dot would lie on the membrane.
+      if (depthInside(body, b.at) < 0.25 * body.half[1]) return [];
       const right = b.at.reduce((x, v, i) => x + v * (SCREEN_RIGHT[i] ?? 0), 0);
-      return onScreen(b.at, (right < 0 ? -1 : 1) * (b.r + DOT_R), 0);
+      return [onScreen(b.at, (right < 0 ? -1 : 1) * (b.r + DOT_R), 0)];
     });
   if (p.shape !== 'sphere') return own.map((b) => b.at);
   const steps = [-0.7, -0.35, 0, 0.35, 0.7];
@@ -106,7 +108,10 @@ function spots(p: Piece): Vec3[] {
   });
 }
 
-/** A point on the cut edge of a wall or membrane, at its far side; no two at one place. */
+/**
+ * A point on the cut edge of a wall or membrane; no two at one place. The capsule's layers are cut
+ * as steps, which only its near side shows: at the far side the inner layers hide the outer ones.
+ */
 function rim(l: CellLayout, layer: Layer, i: number): Vec3 {
   const g = layer.grow - layer.thick / 2;
   if (l.body.shape === 'sphere') {
@@ -115,7 +120,8 @@ function rim(l: CellLayout, layer: Layer, i: number): Vec3 {
   }
   const x = (i - (l.layers.length - 1) / 2) * 2;
   const r = l.body.half[1] + g;
-  return world([x, l.body.shape === 'box' ? r : Math.sqrt(r * r - layer.cut ** 2), layer.cut]);
+  const y = l.body.shape === 'box' ? r : -Math.sqrt(r * r - layer.cut ** 2);
+  return world([x, y, layer.cut], l.body.yaw);
 }
 
 /** Where each part's name points (`only`: just these parts). */
@@ -128,10 +134,12 @@ export function nameAnchors(
     out[layer.part] = rim(l, layer, i);
   });
   const drawn = l.pieces.map((p) => ({ p, balls: balls(p) }));
+  const net = (l.smoothEr?.knots ?? []).map((at) => ({ at, r: 0.45 }));
   for (const { p } of drawn) {
     if (only && !only.includes(p.part)) continue;
     const others = drawn.flatMap((d) => (d.p === p ? [] : d.balls));
-    const at = clearestSpot(spots(p), others);
+    if (p.part !== 'er') others.push(...net);
+    const at = clearestSpot(spots(p, l.body), others);
     if (at) out[p.part] = at;
   }
   if (only && !only.includes(l.fill)) return out;
@@ -140,13 +148,10 @@ export function nameAnchors(
   const open: Vec3[] = [];
   for (let x = -hx; x <= hx; x += 0.2)
     for (let y = -hy; y <= hy; y += 0.2) {
-      const at = world([x, y, dishAt(l.body, l.dish, x, y)]);
+      const at = world([x, y, dishAt(l.body, l.dish, x, y)], l.body.yaw);
       if (depthInside(l.body, at) > 0.12 * hy) open.push(at);
     }
-  out[l.fill] = clearestSpot(open, [
-    ...drawn.flatMap((d) => d.balls),
-    ...(l.smoothEr?.knots ?? []).map((at) => ({ at, r: 0.45 })),
-  ]) ?? [0, 0, 0];
+  out[l.fill] = clearestSpot(open, [...drawn.flatMap((d) => d.balls), ...net]) ?? [0, 0, 0];
   return out;
 }
 
@@ -158,7 +163,7 @@ export function nameOrder(l: CellLayout): PartId[] {
 }
 
 /** Points around an open body: its cut edge, half way down and near the bottom of its half. */
-export function bowlOutline({ shape, half }: Body): Vec3[] {
+export function bowlOutline({ shape, half, yaw }: Body): Vec3[] {
   const [hx, hy, hz] = half;
   const steps = 16;
   return [0, 0.5, 0.85].flatMap((down) =>
@@ -167,9 +172,9 @@ export function bowlOutline({ shape, half }: Body): Vec3[] {
       const [c, s] = [Math.cos(a), Math.sin(a)];
       const out = shape === 'box' ? 0.97 : Math.sqrt(1 - down * down);
       if (shape === 'capsule')
-        return world([Math.sign(c) * (hx - hy) + hy * c * out, hy * s * out, -hy * down]);
+        return world([Math.sign(c) * (hx - hy) + hy * c * out, hy * s * out, -hy * down], yaw);
       const k = shape === 'box' ? 1 / Math.max(Math.abs(c), Math.abs(s)) : 1;
-      return world([hx * c * k * out, hy * s * k * out, -hz * down]);
+      return world([hx * c * k * out, hy * s * k * out, -hz * down], yaw);
     }),
   );
 }

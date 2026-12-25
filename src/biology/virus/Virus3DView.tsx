@@ -7,7 +7,8 @@ import type { ReactNode } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { Bio3DView } from '../view3d/Bio3DView';
 import type { SceneKit } from '../view3d/kit';
-import { VIRUS_ILLUSTRATION_3D } from './card';
+import { useLivingMotion } from '../view3d/primitives/livingMotion';
+import { virusIllustration3d } from './card';
 import { isVirusPart, partsShown } from './parts';
 import { buildVirusScene } from './scene';
 import { useVirus } from './store';
@@ -24,6 +25,7 @@ export function Virus3DView({
   const Lz = useLocalized();
   const enveloped = useVirus((s) => s.enveloped);
   const selected = useVirus((s) => s.selected);
+  const motion = useLivingMotion();
   const nameKey = names ? Object.values(names).join('|') : '';
   return (
     <Bio3DView
@@ -39,12 +41,18 @@ export function Virus3DView({
         },
         selected,
         callouts: names,
+        running: enveloped && motion.running,
         // With its names the picture is wide: the tools' row costs height, never a side (which
         // pushed the virus to the left).
         aspect: 2.2,
       }}
-      tools={tools}
-      caption={Lz(VIRUS_ILLUSTRATION_3D)}
+      tools={
+        <>
+          {enveloped && motion.button}
+          {tools}
+        </>
+      }
+      caption={Lz(virusIllustration3d(enveloped))}
     />
   );
 }

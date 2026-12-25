@@ -100,6 +100,8 @@ export function tubeSet(
     radial?: number;
     perPoint?: number;
     closed?: boolean;
+    /** Round ends (an open tube shows its hollow end). */
+    caps?: boolean;
     /** Light or dark of each point of the surface (path k). */
     shade?: (x: number, y: number, z: number, k: number) => number;
   } = {},
@@ -119,39 +121,40 @@ export function tubeSet(
       o.closed ?? false,
     );
     const { shade } = o;
-    p.add(tube, shade ? (x, y, z) => shade(x, y, z, k) : 1);
+    const own = shade ? (x: number, y: number, z: number) => shade(x, y, z, k) : 1;
+    p.add(tube, own);
+    if (o.caps)
+      for (const end of [path[0], path[path.length - 1]])
+        if (end) p.add(new THREE.SphereGeometry(radius, o.radial ?? 7, 5).translate(...end), own);
   }
   return p.build();
 }
 
-/** A net of tubes (smooth ER): knots joined by straight tubes. */
+/**
+ * A net of bent tubes (smooth ER) lying across the direction `up`: knots no thicker than the
+ * tubes, and joins that may arch towards `up` by their third number.
+ */
 export function tubeNet(
   knots: readonly Vec3[],
-  joins: readonly (readonly [number, number])[],
+  joins: readonly (readonly [number, number, number?])[],
   radius: number,
+  up: Vec3,
 ): THREE.BufferGeometry {
   const p = new Patches();
   for (const [x, y, z] of knots)
-    p.add(new THREE.SphereGeometry(radius * 1.3, 12, 8).translate(x, y, z));
-  for (const [a, b] of joins) {
-    const [from, to] = [knots[a], knots[b]];
-    if (!from || !to) continue;
-    const mid = new THREE.Vector3(...from).lerp(new THREE.Vector3(...to), 0.5);
-    // A little sag, or the net reads as scaffolding.
-    mid.z -= radius * 0.7;
-    // … and a bend to one side.
-    const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
-    const bow = (a + b) % 2 ? 0.16 : -0.16;
-    mid.x -= dy * bow;
-    mid.y += dx * bow;
-    p.add(
-      new THREE.TubeGeometry(
-        new THREE.QuadraticBezierCurve3(new THREE.Vector3(...from), mid, new THREE.Vector3(...to)),
-        7,
-        radius,
-        9,
-      ),
-    );
+    p.add(new THREE.SphereGeometry(radius * 1.02, 10, 7).translate(x, y, z));
+  const out = new THREE.Vector3(...up);
+  for (const [a, b, arch = 0] of joins) {
+    const [s, t] = [knots[a], knots[b]];
+    if (!s || !t) continue;
+    const [from, to] = [new THREE.Vector3(...s), new THREE.Vector3(...t)];
+    // Bent to one side and the other by turns, or the net reads as scaffolding.
+    const aside = out
+      .clone()
+      .cross(to.clone().sub(from))
+      .multiplyScalar((a + b) % 2 ? 0.36 : -0.36);
+    const mid = from.clone().lerp(to, 0.5).add(aside).addScaledVector(out, arch);
+    p.add(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from, mid, to), 8, radius, 8));
   }
   return p.build();
 }
@@ -251,13 +254,22 @@ const toUnit = (g: THREE.BufferGeometry) =>
 
 export const chloroShell = (cols: number, rows: number): THREE.BufferGeometry =>
   toUnit(
-    cutShell(CHLORO, { inner: -0.06, outer: 0, cut: CHLORO_CUT, lip: CHLORO_LIP, cols, rows }),
+    cutShell(CHLORO, {
+      inner: -0.1,
+      outer: 0,
+      cut: CHLORO_CUT,
+      lip: CHLORO_LIP,
+      cols,
+      rows,
+      // Its envelope is two membranes.
+      bilayer: true,
+    }),
   );
 
 export const chloroStroma = (cols: number): THREE.BufferGeometry =>
   toUnit(
     dishSurface(
-      { shape: 'sphere', half: [0.955, 0.575, 0.5] },
+      { shape: 'sphere', half: [0.92, 0.54, 0.5] },
       { lip: CHLORO_LIP - CHLORO_CUT, depth: 0.05 },
       { rows: 3, cols },
     ),
@@ -279,10 +291,14 @@ export function chloroGrana(sides: number): THREE.BufferGeometry {
   for (const [x, y, n] of stacks)
     for (let k = 0; k < n; k++)
       p.add(
-        new THREE.CylinderGeometry(0.15, 0.15, 0.052, sides)
+        new THREE.CylinderGeometry(0.14, 0.14, 0.052, sides, 1, true)
           .rotateX(Math.PI / 2)
           .translate(x, y, floor + 0.03 + k * 0.07),
         // Light and dark by turns: a stack of coins, not one drum.
+        k % 2 ? 0.62 : 1,
+      ).add(
+        // Only the upper face of a disc is ever seen.
+        new THREE.CircleGeometry(0.14, sides).translate(x, y, floor + 0.056 + k * 0.07),
         k % 2 ? 0.62 : 1,
       );
   const joins: [number, number][] = [

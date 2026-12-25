@@ -7,10 +7,12 @@
  * allocated per frame; every geometry and material belongs to the kit (freed with it).
  */
 import * as THREE from 'three';
+import { VIEW_FOV } from '@/ui/three/camera';
 import { deepen, mixLinear } from '@/ui/three/color';
+import { DEFAULT_VIEW, addInsets, fitPoints } from '@/ui/three/frame';
 import { visibleHits } from '@/ui/three/pick';
 import type { Bio3DScene, SceneKit } from '../../view3d/kit';
-import { coat, mark, tint, type CoatOptions } from '../../view3d/primitives/coat';
+import { coat, markPart, tint, type CoatOptions } from '../../view3d/primitives/coat';
 import { Patches, cutShell, dishAt, dishSurface } from '../../view3d/primitives/cutaway';
 import {
   centrioleGeometry,
@@ -53,7 +55,7 @@ export interface CellSceneOptions {
   names: Readonly<Partial<Record<PartId, string>>> | null;
 }
 
-/** Walls, membranes and the cytoplasm: what holds the organelles (they glow less when picked). */
+/** Walls, membranes and the cytoplasm: what holds the organelles. */
 export const CONTAINERS: ReadonlySet<PartId> = new Set([
   'membrane',
   'cytoplasm',
@@ -112,39 +114,43 @@ export function pieceColor(kit: SceneKit, part: PartId): string {
 /** Segments by tier: around a large outline, and across small shapes. */
 const detail = (kit: SceneKit) =>
   kit.tier === 'high'
-    ? { ring: 128, down: 18, small: 28, bead: 0.5 }
+    ? { ring: 128, down: 18, small: 28, bead: [12, 9] as const }
     : kit.tier === 'medium'
-      ? { ring: 80, down: 10, small: 16, bead: 0.4 }
-      : { ring: 48, down: 8, small: 12, bead: 0.8 };
+      ? { ring: 80, down: 10, small: 16, bead: [7, 5] as const }
+      : { ring: 48, down: 8, small: 12, bead: [7, 5] as const };
 
 /**
  * Soft shadows the organelles cast on the cytoplasm around their feet, a little to the side away
  * from the key light (baked into the surface: a depth cue on every graphics card).
  */
 function contactShade(l: CellLayout): (p: Vec3) => number {
+  const foot = (x: number, y: number, z: number, r: number) => {
+    const reach = 0.16 + 0.55 * r;
+    return { x, y, z, r, reach, far: reach + 0.92 * r };
+  };
   const feet = l.pieces.flatMap((p) =>
     // Threads and grains are too thin to throw a shadow worth its time.
     ['flagellum', 'pili', 'cytoskeleton', 'ribosome'].includes(p.part)
       ? []
       : balls(p).map((b) => {
-          const [x, y, z] = local(b.at);
-          return { x: x - 0.22 * b.r, y: y - 0.3 * b.r, z, r: b.r };
+          const [x, y, z] = local(b.at, l.body.yaw);
+          return foot(x - 0.22 * b.r, y - 0.3 * b.r, z, b.r);
         }),
   );
   for (const k of l.smoothEr?.knots ?? []) {
     const [x, y, z] = local(k);
-    feet.push({ x, y, z, r: 0.16 });
+    feet.push(foot(x, y, z, 0.16));
   }
   return ([x, y, z]) => {
     let light = 1;
     for (const f of feet) {
-      const reach = 0.16 + 0.55 * f.r;
-      const [dx, dy, far] = [x - f.x, y - f.y, reach + 0.92 * f.r];
+      const dx = x - f.x;
+      const dy = y - f.y;
       const dd = dx * dx + dy * dy;
-      if (dd >= far * far) continue;
+      if (dd >= f.far * f.far) continue;
       const d = Math.sqrt(dd) - 0.92 * f.r;
       const lift = Math.max(0, f.z - f.r - z);
-      const k = Math.min(1, 1 - d / reach) / (1 + 5 * lift);
+      const k = Math.min(1, 1 - d / f.reach) / (1 + 5 * lift);
       light *= 1 - 0.42 * k * k * Math.min(1, 0.35 + 1.4 * f.r);
     }
     return Math.max(0.5, light);
@@ -153,7 +159,7 @@ function contactShade(l: CellLayout): (p: Vec3) => number {
 
 /** The flagellum: a hook out of the pole, then a helix around the x axis, thinner to its end. */
 function flagellumGeometry(kit: SceneKit, length: number, radius: number): THREE.BufferGeometry {
-  const turns = 3;
+  const turns = 2;
   const steps = kit.tier === 'high' ? 150 : 96;
   const sides = 8;
   const at = (u: number, out: THREE.Vector3) => {
@@ -183,13 +189,14 @@ function flagellumGeometry(kit: SceneKit, length: number, radius: number): THREE
     },
     { wrap: true },
   );
-  // The rings that hold it in the wall and the outer membrane.
-  for (const [x, r] of [
-    [-0.02, 0.2],
-    [0.1, 0.13],
+  // Its rod through the layers, with a ring in the outer membrane and one in the wall.
+  for (const [x, long, r] of [
+    [-0.2, 0.46, 0.075],
+    [-0.16, 0.12, 0.25],
+    [-0.4, 0.12, 0.21],
   ] as const)
     body.add(
-      new THREE.CylinderGeometry(r, r, 0.06, 18).rotateZ(Math.PI / 2).translate(x, 0, 0),
+      new THREE.CylinderGeometry(r, r, long, 18).rotateZ(Math.PI / 2).translate(x, 0, 0),
       0.8,
     );
   return kit.geometry(body.build());
@@ -235,8 +242,8 @@ function chromatinPaths(): Vec3[][] {
   return out;
 }
 
-/** A group whose x, y, z are the open cell's right, up and out of the cut. */
-export function cutFrame(kit: SceneKit): THREE.Group {
+/** A group whose x, y, z are the open cell's right, up and out of the cut (`yaw`: `Body.yaw`). */
+export function cutFrame(kit: SceneKit, yaw = 0): THREE.Group {
   const g = new THREE.Group();
   g.quaternion.setFromRotationMatrix(
     new THREE.Matrix4().makeBasis(
@@ -245,6 +252,7 @@ export function cutFrame(kit: SceneKit): THREE.Group {
       new THREE.Vector3(...OUT),
     ),
   );
+  g.rotateZ(yaw);
   kit.scene.add(g);
   return g;
 }
@@ -274,7 +282,7 @@ export function drawCellModel(kit: SceneKit, l: CellLayout): CellModel {
   const deep = (color: string, by: number) => deepen(color, by, 1, 1);
 
   // The open cell in its own axes: walls and membranes (outermost first), then the cytoplasm.
-  const cell = cutFrame(kit);
+  const cell = cutFrame(kit, l.body.yaw);
   for (const layer of l.layers) {
     const bilayer = layer.part === 'membrane' || layer.part === 'outerMembrane';
     const geo = cutShell(l.body, {
@@ -314,7 +322,9 @@ export function drawCellModel(kit: SceneKit, l: CellLayout): CellModel {
   const e = new THREE.Euler();
   const p = new THREE.Vector3();
   const s = new THREE.Vector3();
+  const v = new THREE.Vector3();
   const out = new THREE.Vector3(...OUT);
+  const bead = kit.geometry(new THREE.SphereGeometry(1, ...n.bead));
   const turnOf = (it: Item) => new THREE.Quaternion().setFromEuler(e.set(...it.rot));
 
   /** Copies of `geo` at the piece's items; `like`: the places of another draw of the same thing. */
@@ -372,7 +382,7 @@ export function drawCellModel(kit: SceneKit, l: CellLayout): CellModel {
           }),
         );
         add(
-          tubeSet(chromatinPaths(), 0.026, { radial: 5, perPoint: 3 }),
+          tubeSet(chromatinPaths(), 0.026, { radial: 5, perPoint: 3, caps: true }),
           coat(kit, tint(kit, '--chart-1', 0, 0.8)),
         );
         // Pores all over what is left of the envelope.
@@ -403,12 +413,12 @@ export function drawCellModel(kit: SceneKit, l: CellLayout): CellModel {
         if (l.smoothEr) {
           const { knots, joins, radius: r } = l.smoothEr;
           const tubes = shaded(pale(color, 0.16), { roughness: 0.42 });
-          own(part, kit.mesh(kit.geometry(tubeNet(knots, joins, r)), tubes), tubes);
+          own(part, kit.mesh(kit.geometry(tubeNet(knots, joins, r, OUT)), tubes), tubes);
         }
         return;
       }
       case 'ribosome':
-        copies(part, kit.sphere(n.bead), coat(kit, pale(color, 0.12)), items);
+        copies(part, bead, coat(kit, pale(color, 0.12)), items);
         return;
       case 'golgi': {
         const sac = kit.geometry(golgiSac(n.small + 6, 3.6));
@@ -503,7 +513,7 @@ export function drawCellModel(kit: SceneKit, l: CellLayout): CellModel {
         mesh.quaternion.copy(turnOf(first));
         own(part, mesh, mat);
         // The region it fills, tinted on the cytoplasm: no membrane around it.
-        const [x0, y0] = local(first.at);
+        const [x0, y0] = local(first.at, l.body.yaw);
         const zone = new Patches().grid(
           5,
           40,
@@ -557,12 +567,7 @@ export function drawCellModel(kit: SceneKit, l: CellLayout): CellModel {
       const at = d.multiplyScalar(radius).toArray();
       lumps.push({ at, scale: [0.13, 0.1, 0.13], rot: [e.x, e.y, e.z] });
     }
-    copies(
-      'membrane',
-      kit.sphere(n.bead),
-      coat(kit, deep(pieceColor(kit, 'membrane'), 0.12)),
-      lumps,
-    );
+    copies('membrane', bead, coat(kit, deep(pieceColor(kit, 'membrane'), 0.12)), lumps);
   }
 
   // Transport vesicles, on their way between the ER, the Golgi apparatus and the membrane.
@@ -584,20 +589,19 @@ export function drawCellModel(kit: SceneKit, l: CellLayout): CellModel {
   if (vesicles) vesicles.boundingSphere = new THREE.Sphere(new THREE.Vector3(), radius * 1.3);
   const placeVesicles = (t: number) => {
     if (!vesicles) return;
-    ways.forEach(([a, b, c], w) => {
-      for (let k = 0; k < each; k++) {
-        const u = (t * 0.05 + (k + 0.35 + 0.21 * w) / each) % 1;
-        const [x, y, z] = [(1 - u) * (1 - u), 2 * u * (1 - u), u * u];
-        p.set(
-          a[0] * x + b[0] * y + c[0] * z,
-          a[1] * x + b[1] * y + c[1] * z,
-          a[2] * x + b[2] * y + c[2] * z,
-        );
-        // Pinched off at the start, taken up at the end.
-        s.setScalar(0.135 * Math.min(1, 8 * u, 8 * (1 - u)));
-        vesicles.setMatrixAt(w * each + k, m4.compose(p, q.identity(), s));
-      }
-    });
+    for (let i = 0; i < ways.length * each; i++) {
+      const w = Math.floor(i / each);
+      const way = ways[w];
+      if (!way) continue;
+      const u = (t * 0.13 + ((i % each) + 0.35 + 0.21 * w) / each) % 1;
+      p.set(0, 0, 0);
+      p.addScaledVector(v.fromArray(way[0]), (1 - u) * (1 - u));
+      p.addScaledVector(v.fromArray(way[1]), 2 * u * (1 - u));
+      p.addScaledVector(v.fromArray(way[2]), u * u);
+      // It swells off the sac it leaves and sinks into the membrane that takes it up.
+      s.setScalar(0.145 * THREE.MathUtils.smoothstep(Math.min(u, 1 - u), -0.02, 0.2));
+      vesicles.setMatrixAt(i, m4.compose(p, q.identity(), s));
+    }
     vesicles.instanceMatrix.needsUpdate = true;
   };
   placeVesicles(0);
@@ -606,21 +610,23 @@ export function drawCellModel(kit: SceneKit, l: CellLayout): CellModel {
   const tick = (dt: number) => {
     clock += dt;
     placeVesicles(clock);
-    swaying.forEach(({ mesh, items, turns }, g) => {
-      for (let k = 0; k < items.length; k++) {
-        const it = items[k];
-        const turn = turns[k];
+    for (let g = 0; g < swaying.length; g++) {
+      const group = swaying[g];
+      if (!group) continue;
+      for (let k = 0; k < group.items.length; k++) {
+        const it = group.items[k];
+        const turn = group.turns[k];
         if (!it || !turn) continue;
         const phase = 2.4 * k + g;
         // From rest: the first frame is the still picture.
-        const a = 0.05 * (Math.sin(0.7 * clock + phase) - Math.sin(phase));
-        const up = 0.025 * (Math.sin(0.9 * clock + 2 * phase) - Math.sin(2 * phase));
+        const a = 0.075 * (Math.sin(1.1 * clock + phase) - Math.sin(phase));
+        const up = 0.03 * (Math.sin(1.4 * clock + 2 * phase) - Math.sin(2 * phase));
         q.setFromAxisAngle(out, a).multiply(turn);
-        p.set(...it.at).addScaledVector(out, up);
-        mesh.setMatrixAt(k, m4.compose(p, q, s.set(...it.scale)));
+        p.fromArray(it.at).addScaledVector(out, up);
+        group.mesh.setMatrixAt(k, m4.compose(p, q, s.fromArray(it.scale)));
       }
-      mesh.instanceMatrix.needsUpdate = true;
-    });
+      group.mesh.instanceMatrix.needsUpdate = true;
+    }
     // A flagellum turns like a screw.
     if (flagellum)
       flagellum.mesh.quaternion
@@ -651,26 +657,32 @@ export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
 
   let selected: PartId | null = null;
   const select = (id: string | null) => {
-    selected = null;
-    for (const [part, mats] of materials) {
-      const on = part === id;
-      if (on) selected = part;
-      // A large part glows less: it would drown what lies on it.
-      const large = part === 'nucleus' || part === 'vacuole' || CONTAINERS.has(part);
-      for (const mat of mats) mark(kit, mat, on ? (large ? 0.35 : 0.5) : 0);
-    }
+    selected = drawnParts(l).find((part) => part === id) ?? null;
+    markPart(kit, materials, selected);
   };
 
-  const ext =
-    o.kind === 'bacterium'
-      ? { center: [2.5, 0, 0] as [number, number, number], radius: 7.4 }
-      : { center: [0, 0, 0] as [number, number, number], radius: radius * 1.12 };
+  // The middle of what is seen as the view opens (a bowl and a tail are lopsided), with the
+  // room the view's buttons, caption and names usually take.
+  const points = around.flat();
+  const room = o.names ? nameRoom(o.names) : {};
+  const center = fitPoints(
+    points,
+    [0, 0, 0],
+    DEFAULT_VIEW,
+    VIEW_FOV,
+    1040,
+    820,
+    addInsets({ top: 60, right: 0, bottom: 52, left: 0 }, room),
+  ).target;
   return {
     kit,
     bounds: {
-      ...ext,
-      points: around.flat(),
-      ...(o.names ? { labelInsets: nameRoom(o.names) } : {}),
+      center,
+      radius: Math.max(
+        ...points.map((a) => Math.hypot(a[0] - center[0], a[1] - center[1], a[2] - center[2])),
+      ),
+      points,
+      ...(o.names ? { labelInsets: room } : {}),
     },
     ...(o.names
       ? {

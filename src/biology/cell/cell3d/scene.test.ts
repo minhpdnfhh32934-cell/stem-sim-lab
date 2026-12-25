@@ -83,9 +83,9 @@ describe('the slow motion', () => {
  * segments change.
  */
 const BUDGET: Record<'low' | 'medium' | 'high', Record<CellKind, [number, number]>> = {
-  low: { bacterium: [10, 22472], animal: [24, 47482], plant: [25, 50082] },
-  medium: { bacterium: [10, 28584], animal: [24, 59242], plant: [25, 64122] },
-  high: { bacterium: [10, 54248], animal: [24, 118230], plant: [25, 132534] },
+  low: { bacterium: [10, 20864], animal: [24, 43876], plant: [25, 46428] },
+  medium: { bacterium: [10, 26976], animal: [24, 55636], plant: [25, 60580] },
+  high: { bacterium: [10, 54320], animal: [24, 119136], plant: [25, 130496] },
 };
 
 describe('colours', () => {

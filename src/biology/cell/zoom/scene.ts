@@ -3,13 +3,12 @@
  * a new level is a new scene, and the old one is freed). Each level is laid out in its own unit,
  * `levelInfo().unitNm` (the picture is about 10 units wide), from the sizes of `levels.ts`, so
  * the key size of each level and its scale bar are to scale; everything else is illustration
- * (captions in `card.ts`). Reuses the biology kit's shells, proteins, chromosome tube and the DNA
+ * (captions in `card.ts`). Reuses the biology kit's shells, proteins, cut-open bodies and the DNA
  * helix recipe of "DNA → mRNA → Protein"; the cell is the cut-open one of "Tế bào nhân sơ và nhân
  * thực". Static: nothing moves, nothing is allocated per frame.
  */
 import * as THREE from 'three';
 import { DEFAULT_VIEW } from '@/ui/three/frame';
-import { withEdgeShade, withRelief, withVertexShade } from '@/ui/three/relief';
 import { RADIUS, RISE, TWIST } from '../../central/dogma3d/bdna';
 import {
   Writer,
@@ -21,12 +20,6 @@ import {
 } from '../../central/dogma3d/helix';
 import type { Bio3DScene, Callout, SceneFrame, SceneKit, Vec3 } from '../../view3d/kit';
 import { structureColor } from '../../view3d/palette';
-import {
-  ChromosomeTube,
-  TUBE_SHADE_ATTRIBUTE,
-  TUBE_SURFACE_ATTRIBUTE,
-  rodRadius,
-} from '../../view3d/primitives/chromosomeTube';
 import { coat, tint } from '../../view3d/primitives/coat';
 import {
   Patches,
@@ -145,10 +138,18 @@ function scaleBar(kit: SceneKit, info: LevelInfo, at: Vec3, text: string): Vec3[
 function spotRing(kit: SceneKit, center: Vec3, radius: number): void {
   const geo = kit.geometry(new THREE.TorusGeometry(1, 0.035, 8, 64));
   // A plain line, not the kit's glow: its bloom would lift the whole light picture into a haze.
+  // Always in front: it says where the zoom goes, also when the spot is inside something.
   const mat = kit.own(
-    new THREE.MeshBasicMaterial({ color: kit.color('--m3d-highlight'), toneMapped: false }),
+    new THREE.MeshBasicMaterial({
+      color: kit.color('--m3d-highlight'),
+      toneMapped: false,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+    }),
   );
   const ring = kit.mesh(geo, mat);
+  ring.renderOrder = 10;
   ring.position.set(...center);
   ring.scale.setScalar(radius);
   ring.lookAt(
@@ -281,6 +282,7 @@ function buildNucleus(kit: SceneKit, u: number): Built {
   const threads = tubeSet(paths, thick, {
     radial: kit.tier === 'high' ? 9 : 6,
     perPoint: 4,
+    caps: true,
     // Deeper threads lie in the shade; neighbours differ a little.
     shade: (_x, _y, z, k) => (0.62 + 0.38 * smooth((z + 2.3) / 1.7)) * (k % 3 === 1 ? 0.86 : 1),
   });
@@ -355,10 +357,10 @@ function buildNucleus(kit: SceneKit, u: number): Built {
     .map((d) => world([d[0] * (R - wall), d[1] * (R - wall), d[2] * (R - wall)]));
   const ball = { at: world(nucleolusAt), r: rNucleolus };
   const poreAt = clearestSpot(inside, [ball]);
-  const chromatinAt = clearestSpot(paths.flat().map(world), [
-    ball,
-    ...inside.map((at) => ({ at, r: 0.3 })),
-  ]);
+  const chromatinAt = clearestSpot(
+    paths.flat().map((at) => world(at)),
+    [ball, ...inside.map((at) => ({ at, r: 0.3 }))],
+  );
   return {
     outline: bowlOutline(body),
     anchors: known({
@@ -386,52 +388,106 @@ const polarAt = (a: number, z: number): Vec3 => {
 
 const SPLAY = DRAWN.splay;
 
+/** Width of a chromatid at s from the centromere, as a share of its arms' (its constriction). */
+const waist = (s: number) => 1 - 0.36 * Math.exp(-((s / 0.5) ** 2));
+/** Middle line of a sister at s: the two touch at the centromere and part towards the tips. */
+const apart = (s: number, radius: number) =>
+  radius * 0.93 * waist(s) + Math.sqrt(s * s + 0.04) * SPLAY;
+
+/**
+ * One chromatid: a round-ended rod exactly as wide as the printed size over its lumps, narrower at
+ * the centromere. The lumps are packed loops seen from outside (the next level shows one ring of
+ * them); their number and size are illustration.
+ */
+function chromatidGeometry(
+  side: -1 | 1,
+  armA: number,
+  armB: number,
+  radius: number,
+  high: boolean,
+): THREE.BufferGeometry {
+  /** Along the rod: place, radius, and the outward direction (across, along). */
+  const line: [s: number, r: number, across: number, along: number][] = [];
+  const caps = high ? 14 : 9;
+  const body = high ? 130 : 80;
+  const [from, to] = [-(armA - radius), armB - radius];
+  for (let i = 0; i < caps; i++) {
+    const a = (Math.PI / 2) * (1 - i / caps);
+    line.push([from - radius * Math.sin(a), radius * Math.cos(a), Math.cos(a), -Math.sin(a)]);
+  }
+  for (let i = 0; i <= body; i++) {
+    const s = from + ((to - from) * i) / body;
+    line.push([s, radius * waist(s), 1, 0]);
+  }
+  for (let i = 1; i <= caps; i++) {
+    const a = (Math.PI / 2) * (i / caps);
+    line.push([to + radius * Math.sin(a), radius * Math.cos(a), Math.cos(a), Math.sin(a)]);
+  }
+  // Lumps spread evenly over the surface, a little out of line (the same on every build).
+  const rand = seeded(side + 5);
+  const lumps: Vec3[] = [];
+  const room = 0.15;
+  let turn = 0;
+  let filled = 0;
+  line.forEach(([s, r, across], i) => {
+    const [s0, r0] = line[i - 1] ?? [s, r];
+    filled += (Math.PI * (r + r0) * Math.hypot(s - s0, r - r0)) / room;
+    for (; filled >= 1; filled--) {
+      turn += Math.PI * (3 - Math.sqrt(5)) + 0.7 * (rand() - 0.5);
+      lumps.push([r * Math.cos(turn), s + 0.3 * (rand() - 0.5) * across, r * Math.sin(turn)]);
+    }
+  });
+  const size = 0.33;
+  const deep = 0.17;
+  const cols = high ? 96 : 60;
+  /** The lumps in reach of each ring of points. */
+  const close = line.map(([s]) => lumps.filter((lump) => Math.abs(lump[1] - s) < size));
+  return new Patches()
+    .grid(
+      line.length - 1,
+      cols,
+      (i, j) => {
+        const [s, r, across, along] = line[i] ?? [0, 0, 1, 0];
+        const phi = (j / cols) * 2 * Math.PI;
+        const [c, d] = [Math.cos(phi), Math.sin(phi)];
+        let near = Infinity;
+        for (const [x, y, z] of close[i] ?? [])
+          near = Math.min(near, (x - r * c) ** 2 + (y - s) ** 2 + (z - r * d) ** 2);
+        // 1 on top of a lump … 0 in the groove between two.
+        const top = Math.sqrt(Math.max(0, 1 - near / (size * size)));
+        const under = deep * (1 - top);
+        const wide = r - under * across;
+        // Darker in the grooves, where the sisters touch and at the centromere.
+        const facing = Math.max(0, -side * c);
+        const shade =
+          (0.6 + 0.4 * top) *
+          (1 - (0.45 * facing * facing) / (1 + (s / 1.4) ** 2)) *
+          (1 - 0.16 * Math.exp(-((s / 0.5) ** 2)));
+        return [side * apart(s, radius) + wide * c, s - under * along, wide * d, shade];
+      },
+      { wrap: true, flip: true },
+    )
+    .build();
+}
+
 function buildChromosome(kit: SceneKit, u: number): Built {
   const armA = DRAWN.armNm[0] / u;
   const armB = DRAWN.armNm[1] / u;
   const radius = SIZE.chromatidNm / 2 / u;
-  // Fine grain that stays on the arms, a darker outline, and shade where the sisters touch.
-  const mat = kit.own(
-    withEdgeShade(
-      withVertexShade(
-        withRelief(
-          new THREE.MeshStandardMaterial({
-            color: tint(kit, '--chart-1', 0.12, 0.85),
-            roughness: 0.55,
-          }),
-          { frequency: 7, height: 0.05, attribute: TUBE_SURFACE_ATTRIBUTE },
-        ),
-        TUBE_SHADE_ATTRIBUTE,
-      ),
-      { strength: 0.45, power: 2 },
-    ),
-  );
-  for (const side of [-1, 1]) {
-    const tube = kit.keep(
-      new ChromosomeTube({ armA, armB, radius, sides: Math.max(12, kit.seg), ringsPerUnit: 4 }),
-    );
-    const rings = tube.rings;
-    const centre = new Float32Array(rings * 3);
-    const radii = new Float32Array(rings);
-    for (let i = 0; i < rings; i++) {
-      const s = tube.stations[i] ?? 0;
-      // Sisters touch at the centromere and part slightly towards the tips (H 7.2's X).
-      centre[i * 3] = side * (radius * 0.92 + Math.abs(s) * SPLAY);
-      centre[i * 3 + 1] = s;
-      centre[i * 3 + 2] = 0;
-      radii[i] = rodRadius(s, armA, armB, radius);
-    }
-    tube.write(centre, radii, { towards: [-side, 0, 0], strength: 0.4, reach: 1.1 });
-    kit.mesh(tube.geometry, mat).frustumCulled = false;
-  }
+  const mat = coat(kit, tint(kit, '--chart-1', 0.08, 0.9), { shaded: true, roughness: 0.5 });
+  for (const side of [-1, 1] as const)
+    kit.mesh(kit.geometry(chromatidGeometry(side, armA, armB, radius, kit.tier === 'high')), mat);
   const ends = [-armA, armB].flatMap((y) => {
     const x = radius * 1.92 + Math.abs(y) * SPLAY;
     return corners(x, 0, radius).map((c): Vec3 => [c[0], y, c[2]]);
   });
   return {
     outline: ends,
-    // The pair's name points between the two sisters (they part towards the tips).
-    anchors: { chromatid: [0, armB * 0.8, 0], centromere: [radius * 0.6, 0, 0] },
+    // On one of the sisters; and the narrow place where the two are joined.
+    anchors: {
+      chromatid: [-apart(armB * 0.7, radius), armB * 0.7, radius],
+      centromere: [0, 0, radius * 0.3],
+    },
   };
 }
 
@@ -482,7 +538,7 @@ function buildFibre(kit: SceneKit, u: number): Built {
   );
   scaffold.scale.set(core, height, core);
   // The chromatid's width (700 nm): a faint see-through cylinder around the loops.
-  const outline = membrane(kit, kit.cylinder(Math.max(16, kit.seg), true), {
+  const outline = membrane(kit, kit.cylinder(56, true), {
     radius: R,
     opacity: 0.12,
     color: structureColor(token(kit), 'nucleus'),

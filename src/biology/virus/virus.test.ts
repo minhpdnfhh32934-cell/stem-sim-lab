@@ -131,6 +131,10 @@ describe('store', () => {
   });
 });
 
+/** The screen's right of a camera, in the scene. */
+const rightOf = (camera: THREE.Camera) =>
+  new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+
 describe('3D virus', () => {
   it.each([true, false])('enveloped %s: builds, names its parts, frees everything', (enveloped) => {
     for (const tier of ['low', 'medium', 'high'] as const) {
@@ -147,35 +151,33 @@ describe('3D virus', () => {
     }
   });
 
-  it('draw calls: core, capsid wall, two kinds of unit, rings (+ envelope, lipids, spikes)', () => {
+  it('draw calls: core, capsid wall, two kinds of unit (+ envelope, lipids, spikes)', () => {
     for (const enveloped of [false, true]) {
       const { kit } = testKit('medium');
       buildVirusScene(kit, { enveloped, names: null });
       const { calls, triangles } = drawStats(kit.scene);
       kit.dispose();
-      expect(calls).toBe(enveloped ? 5 + 3 : 5);
+      expect(calls).toBe(enveloped ? 4 + 3 : 4);
       expect(triangles).toBeLessThan(60_000);
     }
   });
 
-  it('cut open: every unit of the shell is drawn, whole or as a ring, and spikes stand outside', () => {
+  it('cut open: a unit on every place but those of the opening, and spikes stand outside', () => {
     const { kit } = testKit('medium');
     buildVirusScene(kit, { enveloped: true, names: null });
     const m = new THREE.Matrix4();
     const at = new THREE.Vector3();
     const open = new THREE.Vector3(...VIRUS_OPENING.towards).normalize();
-    const units: { ring: boolean; angle: number }[] = [];
+    const units: V3[] = [];
     let spikes = 0;
     kit.scene.updateMatrixWorld(true);
     kit.scene.traverse((o) => {
       if (!(o instanceof THREE.InstancedMesh)) return;
-      const geometry = o.geometry as THREE.BufferGeometry;
       for (let i = 0; i < o.count; i++) {
         o.getMatrixAt(i, m);
         at.setFromMatrixPosition(m.premultiply(o.matrixWorld));
         const r = at.length();
-        if (r <= VIRUS_SIZE.capsid + 1e-6 && o.count < 92)
-          units.push({ ring: geometry.type === 'TorusGeometry', angle: at.angleTo(open) });
+        if (r <= VIRUS_SIZE.capsid + 1e-6 && o.count < 92) units.push(at.toArray());
         else if (o.count === VIRUS_SIZE.spikes) {
           expect(r).toBeCloseTo(VIRUS_SIZE.envelope, 5);
           expect(at.angleTo(open)).toBeGreaterThan(VIRUS_OPENING.envelope);
@@ -183,12 +185,51 @@ describe('3D virus', () => {
         }
       }
     });
-    expect(units).toHaveLength(92);
-    // Whole units everywhere but in the opening.
-    const whole = units.filter((u) => !u.ring);
-    expect(whole.length).toBeGreaterThan(60);
-    for (const u of whole) expect(u.angle).toBeGreaterThan(VIRUS_OPENING.capsid);
+    expect(units.length).toBeGreaterThan(60);
+    const angle = (c: V3) => at.set(...c).angleTo(open);
+    for (const u of units) expect(angle(u)).toBeGreaterThan(VIRUS_OPENING.capsid);
+    // Every other place of the shell carries its unit (the rim of the hole cuts through some).
+    for (const c of capsomereCentres(VIRUS_SIZE.capsid, VIRUS_SIZE.facets))
+      if (angle(c) > VIRUS_OPENING.capsid + 0.08)
+        expect(Math.min(...units.map((u) => dist(u, c)))).toBeLessThan(1e-6);
     expect(spikes).toBe(VIRUS_SIZE.spikes);
+    kit.dispose();
+  });
+
+  it('spikes sway on their feet; the name of a spike keeps to one that stands out, also behind', () => {
+    const { kit } = testKit('medium');
+    const names = Object.fromEntries(partsShown(true).map((p) => [p, p]));
+    const sc = buildVirusScene(kit, { enveloped: true, names });
+    const spikes: THREE.InstancedMesh[] = [];
+    kit.scene.traverse((o) => {
+      if (o instanceof THREE.InstancedMesh && o.count === VIRUS_SIZE.spikes)
+        spikes.push(o as THREE.InstancedMesh);
+    });
+    const [mesh] = spikes;
+    if (!mesh) throw new Error('no spikes');
+    const still = [...mesh.instanceMatrix.array];
+    for (let i = 0; i < 40; i++) sc.tick?.(0.2);
+    const moved = [...mesh.instanceMatrix.array].map((v, i) => Math.abs(v - (still[i] ?? 0)));
+    expect(Math.max(...moved)).toBeGreaterThan(0.01);
+    moved.forEach((v, i) => {
+      if (i % 16 > 11) expect(v).toBe(0);
+    });
+    const camera = new THREE.PerspectiveCamera();
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * 2 * Math.PI;
+      camera.position.set(12 * Math.sin(a), 5, 12 * Math.cos(a));
+      camera.lookAt(0, 0, 0);
+      camera.updateMatrixWorld();
+      const spike = sc.callouts?.(camera).find((c) => c.id === 'spikes');
+      if (!spike) throw new Error('no name');
+      const v = new THREE.Vector3(...spike.point);
+      // On the names' side of the virus: its line never crosses the whole picture …
+      expect(rightOf(camera).dot(v)).toBeGreaterThan(0.6);
+      // … and not hidden behind the ball.
+      const front = camera.position.clone().normalize().dot(v);
+      if (front < 0)
+        expect(Math.sqrt(v.lengthSq() - front * front)).toBeGreaterThan(VIRUS_SIZE.envelope);
+    }
     kit.dispose();
   });
 

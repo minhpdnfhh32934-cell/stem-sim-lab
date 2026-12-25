@@ -15,6 +15,8 @@ export interface Body {
   shape: BodyShape;
   /** Half extents: capsule [half length incl. caps, radius, radius]. */
   half: Vec3;
+  /** Turn of the whole body around the cut's normal (rad), made by the caller that places it. */
+  yaw?: number;
 }
 
 /** The rounded box is |x|ᵖ + |y|ᵖ + |z|ᵖ = 1. */

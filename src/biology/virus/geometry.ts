@@ -106,7 +106,7 @@ export function sphereDirections(n: number): V3[] {
 /**
  * How far the flat faces are pushed out towards the round shell (0: flat, 1: a ball).
  */
-const BULGE = 0.35;
+const BULGE = 0.15;
 
 /** Distance from the middle to the capsid's surface along the unit direction d (same bulge). */
 export function capsidRadius(r: number, [x, y, z]: V3): number {
