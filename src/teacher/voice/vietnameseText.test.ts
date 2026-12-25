@@ -78,6 +78,21 @@ describe('units', () => {
 });
 
 describe('toSpeech', () => {
+  it.each([
+    // Stars between operands are multiplication signs, as on the board; marks around words are not.
+    ['W = 10*5*0,5 = 25 J', 'W = 10·5·0,5 = 25 J'],
+    ['W = 10 * 5 * 0,5 = 25 J', 'W = 10·5·0,5 = 25 J'],
+    ['v = a * t = 2 * 5 = 10 m/s', 'v = a·t = 2·5 = 10 m/s'],
+    ['S = π*5*³√8 m²', 'S = π·5·³√8 m²'],
+    ['A = 100*cos60°*5 J', 'A = 100·cos60°·5 J'],
+    ['R = 1,2*10⁻¹⁵ m', 'R = 1,2·10⁻¹⁵ m'],
+    ['Vật *đứng yên* trên bàn', 'Vật đứng yên trên bàn'],
+    ['Lực **F** và *v*(t)', 'Lực F và v(t)'],
+    ['2**3 = 8', '2^3 = 8'],
+  ])('reads %s like %s', (stars, plain) => {
+    expect(toSpeech(stars)).toBe(toSpeech(plain));
+  });
+
   it('reads a physics sentence with numbers, units and a symbol', () => {
     expect(toSpeech('Gia tốc rơi tự do g = 9,81 m/s².')).toBe(
       'Gia tốc rơi tự do gờ bằng chín phẩy tám mốt mét trên giây bình phương.',

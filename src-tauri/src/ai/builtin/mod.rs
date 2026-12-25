@@ -1,6 +1,7 @@
 //! Qwen 3.5 9B inside the app (#190, user decisions 10–11/11/2026): a bundled `llama-server`
 //! (llama.cpp, Vulkan) that Rust starts itself. Rules, enforced here:
-//! - Every command needs the safety gate open (18+), like every other AI command.
+//! - Every command needs the safety gate open (18+), except stop, cancel and delete, which only
+//!   free the card or the disk (user decision 25/12/2026).
 //! - Only a card [`device::choose`] accepts (discrete, 8 GB or more); never an integrated one.
 //! - The model comes only from the pinned HuggingFace address ([`model`]); the page never
 //!   downloads it, so the CSP is unchanged.

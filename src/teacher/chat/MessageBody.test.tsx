@@ -111,6 +111,10 @@ describe('MessageBody: multiplication signs and emphasis', () => {
     'V = 2*3*³√8',
     'V = a*b*³√c',
     '2*¹H + 2*¹n → ⁴He',
+    // A degree, a percentage and a minute are operands too.
+    'A = 100*cos60°*5*√3 J',
+    'A = 100*cos60°*5*(2) J',
+    'P = 20%*5*√2 W',
   ])('keeps every sign of %s', (line) => {
     render(<MessageBody content={line} />);
     expect(document.body.textContent).toBe(line);
@@ -136,6 +140,9 @@ describe('MessageBody: multiplication signs and emphasis', () => {
     ['a = *v*²/r', 'v', 'a = v²/r'],
     ['s = *gt*²/2', 'gt', 's = gt²/2'],
     ['½*mv₁*²', 'mv₁', '½mv₁²'],
+    // A function or a unit in brackets after an italic symbol.
+    ['*v*(t) = 5t', 'v', 'v(t) = 5t'],
+    ['Quãng đường *s*(m)', 's', 'Quãng đường s(m)'],
   ])('still draws the emphasis of %s', (line, em, shown) => {
     render(<MessageBody content={line} />);
     expect(document.querySelector('em')).toHaveTextContent(em);

@@ -131,6 +131,17 @@ describe('the confirmation table takes every number a simulation can run with', 
     expect(sim.currentCard()).toBeNull();
   });
 
+  it.each([
+    ['inclinedPlane', 'Vị trí ban đầu (tính từ chân dốc)', '-1'],
+    ['torqueBalance', 'Khoảng cách từ trục tới vật bên trái', '-0,02'],
+    ['torqueBalance', 'Khoảng cách từ trục tới vật bên phải', '-0,02'],
+  ])('%s: "%s" typed as %s is refused, by its name', async (id, name, text) => {
+    render(<ProblemDialog />);
+    await act(() => openManual(id));
+    await type(name, text);
+    expect(screen.getByRole('alert')).toHaveTextContent(`${name} không được âm.`);
+  });
+
   it("the problem's own number typed again is the same number", async () => {
     await openCd01();
     await type('Tọa độ ban đầu của B', '120000');
@@ -174,5 +185,33 @@ describe('the confirmation table takes every number a simulation can run with', 
     expect(screen.queryByText(said)).not.toBeInTheDocument();
     await confirm();
     expect(useSimStore.getState().params.g).toBeCloseTo(9.8, 12);
+  });
+
+  it('a value past the slider that the scene refuses is said once, and no more once corrected', async () => {
+    const past = /vượt giới hạn thanh trượt/;
+    const scene = await loadScene('inclinedPlane');
+    const read = {
+      quantities: [{ key: 'theta', value: 120, unit: 'deg', quote: 'góc 120°' }],
+      questions: [],
+      assumptions: [],
+      unsupported_parts: [],
+      clarifications: [],
+    };
+    const draft = buildDraft(scene, read, 'Vật trên mặt phẳng nghiêng góc 120°.', 9.81);
+    expect(draft.issues.some((i) => i.kind === 'outOfRange')).toBe(true);
+    render(<ProblemDialog />);
+    act(() => {
+      useAnalyzeStore.setState({ phase: 'review', mode: 'ai', draft, scene });
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('phải nằm trong khoảng 0° – 89,9°');
+    expect(screen.queryByText(past)).toBeNull();
+    await type('Góc nghiêng', '30');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(past)).toBeNull();
+  });
+
+  it('a value past the slider that the scene takes is said to be used as given', async () => {
+    await openCd01();
+    expect(screen.getByText(/Tọa độ ban đầu của B: .*vẫn dùng đúng số này/)).toBeInTheDocument();
   });
 });
