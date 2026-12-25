@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import type { Line2 } from 'three/examples/jsm/lines/Line2.js';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
@@ -73,6 +74,51 @@ describe('pendulum 3D', () => {
     for (const name of ['pendulum-vertical', 'pendulum-arc'])
       expect((kit.scene.getObjectByName(name) as Line2).material.dashed).toBe(true);
     expectAllFreed(kit, track, start);
+  });
+
+  it('the thread is read on the protractor at the bob’s own angle as the view opens', () => {
+    for (const L of [0.1, 0.5, 1, 1.5, 2.5, 10])
+      for (const top of [Math.PI / 3, 2]) {
+        const p = pendulumInput({ L, theta0: top, m: 0.5, g: 9.8 });
+        const { kit } = testKit();
+        const sc = buildPendulumScene(kit, {
+          q: p,
+          place: testPlace(L > 2.5 ? 'field' : 'workshop'),
+          showSmall: false,
+          texts,
+          read: () => null,
+        });
+        kit.scene.updateMatrixWorld(true);
+        const eye = placeFrameMetrics(
+          sc.bounds,
+          [0.18, 0, 1],
+          NEWTON_VIEW_INSETS,
+          NEWTON_STAGE_VIEWPORT,
+        ).camera.position;
+        const dial = kit.scene.getObjectByName('protractor') as THREE.Mesh;
+        const centre = dial.getWorldPosition(new THREE.Vector3());
+        const marks = 0.9 * (dial.geometry as THREE.CircleGeometry).parameters.radius;
+        for (const deg of [0, 30, -30, 60, -60]) {
+          // Where the eye sees the thread cross the ring of the marks.
+          const thread = new THREE.Vector3(...bobAt(p, (deg * Math.PI) / 180));
+          let read = NaN;
+          for (let i = 1; i <= 2000 && Number.isNaN(read); i++) {
+            const at = thread.clone().multiplyScalar(i / 2000);
+            at.y += pendulum3d(p).pivot;
+            const seen = eye
+              .clone()
+              .lerp(at, (centre.z - eye.z) / (at.z - eye.z))
+              .sub(centre);
+            if (Math.hypot(seen.x, seen.y) >= marks)
+              read = (Math.atan2(seen.x, -seen.y) * 180) / Math.PI;
+          }
+          expect(
+            Math.abs(read - deg),
+            `L = ${String(L)}, ${String(deg)}° reads ${String(read)}°`,
+          ).toBeLessThan(1);
+        }
+        kit.dispose();
+      }
   });
 
   it('no ghost when the lesson hides the small-angle model', () => {

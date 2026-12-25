@@ -181,7 +181,9 @@ export function buildPendulumScene(
     points.push([-side - w, 0, z], [-side - w / 2, deck + mast, z], [reach + r, 0, 0]);
   }
   still.done();
-  addProtractor(kit, rig, face, full).position.z = back + 0.006 * Math.min(1, L) + 0.002;
+  // On the pin right behind the thread, not back at the support: seen from the side and from above,
+  // the thread would cross the mark of another angle.
+  addProtractor(kit, rig, face, full).position.z = -0.003 * L;
   const cap = kit.mesh(kit.cylinder(), brass, rig);
   cap.scale.set(0.022 * L ** 0.7, 0.012 * L ** 0.7, 0.022 * L ** 0.7);
   cap.rotation.x = Math.PI / 2;
