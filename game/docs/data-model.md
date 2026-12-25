@@ -185,7 +185,8 @@ its entity id (`<room>/<placement>`), so it is never spawned twice — see
 
 PPE (Phase 5): the lab coat, safety goggles and face shield hang in the Preparation Room
 wardrobe (the PPE cabinet: its doors swing open about their hinges); nitrile gloves come from
-a dispenser at the corridor wash station and, `disposable`, go into its waste bin once used. Worn, an item shows
+a box beside the goggles or the dispenser at the corridor wash station and,
+`disposable`, go into the corridor's waste bin once used. Worn, an item shows
 in its `visual.color` on the slot it is `wornOn`. Procedures that use these objects:
 [procedures.md](procedures.md).
 
