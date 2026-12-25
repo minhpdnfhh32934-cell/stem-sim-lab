@@ -795,14 +795,15 @@ const QUANTITY = new RegExp(
 );
 
 const POWER = new RegExp(
-  String.raw`\^\{?([+\-−]?[\p{L}\d]+)\}?|([⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)` +
+  String.raw`\^\{?([+\-−]?(?:\d+[.,]\d+|[\p{L}\d]+))\}?|([⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)` +
     String.raw`(?:(\s{0,2})(${UNIT_CANDIDATE})(?!\p{L}))?`,
   'gu',
 );
 
 function exponentWords(raw: string): string {
   const n = fromScript(raw).replace('−', '-').replace('+', '');
-  return n.startsWith('-') ? `trừ ${readInteger(n.slice(1))}` : readInteger(n);
+  const read = /[.,]/.test(n) ? readNumber : readInteger;
+  return n.startsWith('-') ? `trừ ${read(n.slice(1))}` : read(n);
 }
 
 /** The unit's words and what follows it; null when the letters are not a unit. */
@@ -888,8 +889,14 @@ function stripMarkdown(content: string): string {
       .replace(ITALIC, (m) => m.slice(1, -1))
       // "³√8" is one sign, unless its 3 is the power of what stands before it ("2³√8").
       .replace(/(?<![\p{L}\p{N})])³√/gu, '∛')
-      // A star left between two operands, spaced alike on both sides, multiplies them.
-      .replace(/(?<=[\p{L}\p{N})°%′])(?:\*|[ \t]+\*[ \t]+)(?=[\p{L}\p{N}(√∛])/gu, '·')
+      // A star left between two operands, spaced alike on both sides, multiplies them: glued only
+      // inside a unit ("N*m"), else the unit before it takes the number after it ("5 kg·9,8"). One
+      // before a capitalised word is a bullet of a list put on one line.
+      .replace(
+        /(?<=[\p{L}\p{N})°%′])(?:\*|[ \t]+\*[ \t]+(?!\p{Lu}\p{Ll}{2}))(?=[\p{L}\p{N}(√∛])/gu,
+        (star, at: number, all: string) =>
+          star === '*' && /\p{L}/u.test(all[at + 1] ?? '') ? '·' : ' · ',
+      )
       .replace(/`([^`]+)`/g, '$1')
       .replace(/(?:^[ \t]*\|.*\|[ \t]*(?:\n|$))+/gm, readTable)
   );
@@ -1451,7 +1458,7 @@ export function toSpeech(content: string, context: SpeechContext = {}): string {
             ? 'bình phương'
             : e === '3'
               ? 'lập phương'
-              : /^-?\d+$/.test(e)
+              : /^-?\d+(?:[.,]\d+)?$/.test(e)
                 ? `mũ ${exponentWords(e)}`
                 : `mũ ${e}`;
         const after = unitAfter(unit);

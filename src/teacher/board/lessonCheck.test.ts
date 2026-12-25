@@ -1688,6 +1688,7 @@ Khi một vật được ném xiên với vận tốc ban đầu $v_0$ dưới g
       { text: ', e', script: null },
       { text: '-kt', script: 'sup' },
     ]);
+    expect(subtitlePieces('2^0.5 s')).toContainEqual({ text: '0.5', script: 'sup' });
     for (const s of script.sentences)
       expect(toSpeech(s.spoken || s.speech)).not.toMatch(/[_\\$*]/u);
   });
