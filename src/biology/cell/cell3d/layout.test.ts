@@ -7,6 +7,7 @@ import { CELL_KINDS, PARTS, partsFor } from '../parts';
 import { balls, nameAnchors } from './names';
 import { buildCellScene } from './scene';
 import {
+  FOLD_SACS,
   OUTSIDE,
   cellLayout,
   depthInside,
@@ -42,7 +43,7 @@ function offSac(p: Piece, it: Item, q: readonly [number, number, number]): numbe
   const a = (Math.atan2(v.y, v.x) + 2 * Math.PI) % (2 * Math.PI);
   if (a < f.from || a > f.to) return Infinity;
   return Math.min(
-    ...[0, 1, 2].map((k) => {
+    ...Array.from({ length: FOLD_SACS }, (_, k) => {
       const out = (Math.hypot(v.x, v.y) - f.inner - f.half - k * f.pitch) / f.half;
       return Math.abs(Math.hypot(out, v.z / f.width) - 1);
     }),
@@ -59,10 +60,18 @@ describe.each(CELL_KINDS)('3D layout of the %s cell', (kind) => {
   it('organelles lie inside the plasma membrane, with their whole shape', () => {
     for (const p of l.pieces.filter((x) => !OUTSIDE.has(x.part))) {
       for (const it of p.items) {
-        expect(
-          depthInside(l.body, it.at) - extent(p, it),
-          `${p.part} at ${String(it.at)}`,
-        ).toBeGreaterThanOrEqual(0);
+        const name = `${p.part} at ${String(it.at)}`;
+        if (p.thread) {
+          // A long thin loop: every point of it, with the thread's own thickness.
+          for (const q of p.thread.line) {
+            const at = new THREE.Vector3(...q)
+              .applyEuler(new THREE.Euler(...it.rot))
+              .add(new THREE.Vector3(...it.at));
+            expect(depthInside(l.body, at.toArray()), name).toBeGreaterThan(p.thread.radius);
+          }
+          continue;
+        }
+        expect(depthInside(l.body, it.at) - extent(p, it), name).toBeGreaterThanOrEqual(0);
       }
     }
   });
@@ -146,7 +155,7 @@ describe.each(['animal', 'plant'] as const)('the %s cell: ER and ribosomes', (ki
     const sacs = l.pieces.filter((p) => ['vacuole', 'golgi', 'chloroplast'].includes(p.part));
     for (const rod of rods)
       for (let i = 0; i <= 48; i++) {
-        const q = new THREE.Vector3(0, 2.4 * (i / 48 - 0.5), 0)
+        const q = new THREE.Vector3(0, rod.scale[1] * (i / 48 - 0.5), 0)
           .applyEuler(new THREE.Euler(...rod.rot))
           .add(new THREE.Vector3(...rod.at));
         for (const b of organelles)

@@ -51,14 +51,41 @@ describe.each(CELL_KINDS)('3D %s cell', (kind) => {
   });
 });
 
+describe('the slow motion', () => {
+  it('moves what is drawn as moving, and nothing leaves its cell', () => {
+    for (const kind of CELL_KINDS) {
+      const { kit } = testKit('medium');
+      const sc = buildCellScene(kit, { kind, names: null });
+      const read = () => {
+        const out: number[] = [];
+        kit.scene.traverse((o) => {
+          if (o instanceof THREE.InstancedMesh)
+            out.push(...(o.instanceMatrix.array as Float32Array));
+          else if (o instanceof THREE.Mesh) out.push(...o.quaternion.toArray());
+        });
+        return out;
+      };
+      const still = read();
+      for (let i = 0; i < 200; i++) sc.tick?.(0.25);
+      const moved = read();
+      const most = Math.max(...moved.map((v, i) => Math.abs(v - (still[i] ?? 0))));
+      expect(most, kind).toBeGreaterThan(0.01);
+      // Vesicles stay between the ER and the membrane; organelles only sway.
+      expect(Math.max(...moved.map(Math.abs)), kind).toBeLessThan(6.2);
+      kit.dispose();
+    }
+  });
+});
+
 /**
- * Draw calls and triangles per cell and tier, measured with drawStats (2026-12-24). The number of
- * organelles is the same on every tier (the layout has no tier); only the segments change.
+ * Draw calls and triangles per cell and tier, measured with drawStats (2026-12-25, the cut-open
+ * cells). The number of organelles is the same on every tier (the layout has no tier); only the
+ * segments change.
  */
 const BUDGET: Record<'low' | 'medium' | 'high', Record<CellKind, [number, number]>> = {
-  low: { bacterium: [13, 18656], animal: [13, 11104], plant: [16, 12144] },
-  medium: { bacterium: [13, 41024], animal: [13, 39944], plant: [16, 44584] },
-  high: { bacterium: [13, 77056], animal: [13, 88408], plant: [16, 99112] },
+  low: { bacterium: [10, 22472], animal: [24, 47482], plant: [25, 50082] },
+  medium: { bacterium: [10, 28584], animal: [24, 59242], plant: [25, 64122] },
+  high: { bacterium: [10, 54248], animal: [24, 118230], plant: [25, 132534] },
 };
 
 describe('colours', () => {
@@ -113,7 +140,7 @@ describe('colours', () => {
   });
 });
 
-describe('draw budget (one instanced draw per kind of organelle)', () => {
+describe('draw budget (one instanced draw per shape of an organelle)', () => {
   it.each(
     CELL_KINDS.flatMap((kind) =>
       (['low', 'medium', 'high'] as const).map((t) => [kind, t] as const),

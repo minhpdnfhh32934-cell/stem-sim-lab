@@ -1,26 +1,24 @@
 /**
- * Where each part of the three cells sits in the 3D picture (#37 §15 step 4). Diagram units, not
- * to scale; counts and places are illustration (the caption says so). Fixed, seeded positions:
- * every build is the same picture on every device tier. Rules the tests hold: organelles of the
- * cytoplasm lie inside the plasma membrane; wall, capsule, flagellum and pili lie outside it;
- * the endoplasmic reticulum touches the nuclear envelope; ribosomes sit on the rough ER (and
- * free in the cytoplasm); no thread of the cytoskeleton runs through another organelle.
+ * Where each part of the three cells sits in the 3D picture (#37 §15 step 4). Each cell is cut open
+ * like a school's plastic model: half of it lies like a bowl, its cut turned up towards the view
+ * (`world`), and the organelles stand in the dished cytoplasm (`DISH`). Diagram units, not to
+ * scale; counts and places are illustration (the caption says so). Fixed places: every build is
+ * the same picture on every device tier. Rules the tests hold: organelles of the cytoplasm lie
+ * inside the plasma membrane; wall, outer membrane, flagellum and pili lie outside it; the
+ * endoplasmic reticulum touches the nuclear envelope; ribosomes sit on the rough ER (and free in
+ * the cytoplasm); no thread of the cytoskeleton runs through another organelle.
  */
-import { clearestSpot, screenGap } from '../../view3d/sideAnchors';
+import type { Vec3 } from '../../view3d/numbers';
+import { dishAt, type Body, type Dish } from '../../view3d/primitives/cutaway';
+import { CHLORO_HALF } from '../../view3d/primitives/organelles';
 import { partsFor, type CellKind, type PartId } from '../parts';
 
-export type Vec3 = [number, number, number];
+export type { Vec3 };
 
-/** The cell's outline: a capsule along x (bacterium), a sphere (animal) or a rounded box (plant). */
-export type BodyShape = 'capsule' | 'sphere' | 'box';
+export type { Body, BodyShape } from '../../view3d/primitives/cutaway';
 
-export interface Body {
-  shape: BodyShape;
-  /** Half extents of the plasma membrane: capsule [half length incl. caps, radius, radius]. */
-  half: Vec3;
-}
-
-export type PieceShape = 'sphere' | 'capsule' | 'torus' | 'disc' | 'rod' | 'helix' | 'fold';
+export type PieceShape =
+  'sphere' | 'capsule' | 'torus' | 'disc' | 'rod' | 'helix' | 'fold' | 'thread';
 
 /**
  * A flat sheet folded into sacs that lie over each other around a ball (the ER around the
@@ -54,16 +52,102 @@ export interface Piece {
   tube?: number;
   /** Fold pieces: the sheet (drawn at scale 1). */
   fold?: Fold;
+  /** Thread pieces: the closed line (its own frame, scale 1) and the thread's radius. */
+  thread?: { line: Vec3[]; radius: number };
 }
+
+/** A wall or membrane: how far it lies outside the body, how thick it is, where it is cut. */
+export interface Layer {
+  part: PartId;
+  grow: number;
+  thick: number;
+  /** Height of its cut over the middle of the cell: the outer layers are cut lower, as steps. */
+  cut: number;
+}
+
+/** Smooth ER: a net of tubes that leaves the folded sheet (scene coordinates). */
+export interface Net {
+  knots: Vec3[];
+  joins: [number, number][];
+  radius: number;
+}
+
+/** The way of a transport vesicle: from, by way of, to (scene coordinates). */
+export type Way = readonly [Vec3, Vec3, Vec3];
 
 export interface CellLayout {
   kind: CellKind;
   body: Body;
   /** Layers drawn as the body's outline, outermost first (walls and membranes). */
-  layers: { part: PartId; grow: number }[];
-  /** The cytoplasm (or prokaryotic cytoplasm): the body's inside. */
+  layers: Layer[];
+  /** The cytoplasm (or prokaryotic cytoplasm): the body's inside, and how its surface is dished. */
   fill: PartId;
+  dish: Dish;
   pieces: Piece[];
+  /** Smooth ER, drawn as a part of the ER. */
+  smoothEr?: Net;
+  /** Transport vesicles, drawn as a part of the Golgi apparatus. */
+  ways?: Way[];
+}
+
+// ── How the open cell lies ────────────────────────────────────────────────────────────────────
+
+const DEG = Math.PI / 180;
+/** The cut faces up and towards the view: seen from above the near rim, as a bowl on a table. */
+const CUT_AZIMUTH = 17 * DEG;
+const CUT_ELEVATION = 55 * DEG;
+const [sa, ca, se, ce] = [
+  Math.sin(CUT_AZIMUTH),
+  Math.cos(CUT_AZIMUTH),
+  Math.sin(CUT_ELEVATION),
+  Math.cos(CUT_ELEVATION),
+];
+/** The cell's own axes in the scene: right and up in the cut, and out of it. */
+export const RIGHT: Vec3 = [ca, 0, -sa];
+export const UP: Vec3 = [-sa * se, ce, -ca * se];
+export const OUT: Vec3 = [sa * ce, se, ca * ce];
+
+const sum = (a: Vec3, x: number, b: Vec3, y: number, c: Vec3, z: number): Vec3 => [
+  a[0] * x + b[0] * y + c[0] * z,
+  a[1] * x + b[1] * y + c[1] * z,
+  a[2] * x + b[2] * y + c[2] * z,
+];
+const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const unit = (v: Vec3): Vec3 => {
+  const l = Math.hypot(...v) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+const cross = (a: Vec3, b: Vec3): Vec3 => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
+
+/** A point of the cell (x right, y up in the cut, z out of it) in the scene. */
+export const world = ([x, y, z]: Vec3): Vec3 => sum(RIGHT, x, UP, y, OUT, z);
+/** The other way round. */
+export const local = (p: Vec3): Vec3 => [dot(p, RIGHT), dot(p, UP), dot(p, OUT)];
+
+/** Euler angles (three.js XYZ) of the turn that takes x, y, z to three axes (scene directions). */
+export function eulerOf(ex: Vec3, ey: Vec3, ez: Vec3): Vec3 {
+  const y = Math.asin(Math.max(-1, Math.min(1, ez[0])));
+  return Math.abs(ez[0]) < 0.9999999
+    ? [Math.atan2(-ez[1], ez[2]), y, Math.atan2(-ey[0], ex[0])]
+    : [Math.atan2(ey[2], ey[1]), y, 0];
+}
+
+/** The turn of a thing lying in the cut: its x along `yaw` in it, its z out of it. */
+export const lying = (yaw: number): Vec3 => {
+  const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+  return eulerOf(sum(RIGHT, c, UP, s, OUT, 0), sum(RIGHT, -s, UP, c, OUT, 0), OUT);
+};
+
+/** The turn that takes y along the scene direction d, and z as near to out of the cut as can be. */
+function along(d: Vec3): Vec3 {
+  const ey = unit(d);
+  const near = Math.abs(dot(ey, OUT)) > 0.95 ? RIGHT : OUT;
+  const ex = unit(cross(ey, near));
+  return eulerOf(ex, ey, cross(ex, ey));
 }
 
 /** A small seeded generator (positions never change between builds). */
@@ -89,7 +173,7 @@ const item = (at: Vec3, scale: Vec3 | number, rot: Vec3 = [0, 0, 0]): Item => ({
  * its faces, ignoring the rounding of its edges, which only makes it stricter).
  */
 export function depthInside(body: Body, p: Vec3): number {
-  const [x, y, z] = p;
+  const [x, y, z] = local(p);
   const [hx, hy, hz] = body.half;
   if (body.shape === 'sphere') return hx - Math.hypot(x, y, z);
   if (body.shape === 'box') return Math.min(hx - Math.abs(x), hy - Math.abs(y), hz - Math.abs(z));
@@ -108,9 +192,7 @@ function turned([x, y, z]: Vec3, [rx, ry, rz]: Vec3): Vec3 {
   return [x2, y1 * Math.cos(rx) - z2 * Math.sin(rx), y1 * Math.sin(rx) + z2 * Math.cos(rx)];
 }
 
-const FOLD_SACS = 3;
-/** Half the angle the ER takes around the nucleus. */
-const ER_SPREAD = 1.05;
+export const FOLD_SACS = 4;
 const sacRadius = (f: Fold, k: number) => f.inner + f.half + k * f.pitch;
 /** Where the outermost sac ends. */
 const foldOuter = (f: Fold) => sacRadius(f, FOLD_SACS - 1) + f.half;
@@ -173,18 +255,12 @@ export function foldPath(f: Fold, perSac: number): FoldStation[] {
 /** The endoplasmic reticulum of a nucleus of radius rn: from its envelope outwards on one side. */
 const erFold = (rn: number, middle: number, spread: number): Fold => ({
   inner: rn,
-  half: 0.0625 * rn,
-  pitch: 0.225 * rn,
-  width: 0.4 * rn,
+  half: 0.052 * rn,
+  pitch: 0.168 * rn,
+  width: 0.36 * rn,
   from: middle - spread,
   to: middle + spread,
 });
-/**
- * As the lesson opens, the sheet's edge all but faces the view: its layers show, as in the 2D
- * picture, and a little of the flat sacs' faces.
- */
-const ER_TURN: Vec3 = [-0.4, 0.63, 0];
-
 /** A point on sac k of the fold, `a` around the nucleus, `q` from its outer face to its edge. */
 function onSac(f: Fold, it: Item, k: number, a: number, q: number): Vec3 {
   const r = sacRadius(f, k) + f.half * Math.cos(q);
@@ -192,48 +268,420 @@ function onSac(f: Fold, it: Item, k: number, a: number, q: number): Vec3 {
   return [it.at[0] + p[0], it.at[1] + p[1], it.at[2] + p[2]];
 }
 
-/** Ribosomes on the outer face of each sac (rough ER), seeded. */
+/** Ribosomes on the outer face of each sac, up to its edge (rough ER), seeded. */
 function onEr(f: Fold, it: Item, n: number, rand: () => number): Item[] {
   return Array.from({ length: n }, (_, i) =>
     item(
-      onSac(f, it, i % FOLD_SACS, f.from + rand() * (f.to - f.from), (rand() - 0.5) * Math.PI),
-      0.09,
+      onSac(f, it, i % FOLD_SACS, f.from + rand() * (f.to - f.from), rand() * 0.5 * Math.PI),
+      0.062,
     ),
   );
 }
 
-/** Balls that hold the fold, each grown by q: what else must stay clear of it. */
-function foldBalls(f: Fold, it: Item, q: number): { at: Vec3; r: number }[] {
-  const r = Math.hypot(f.pitch + f.half, f.width);
-  return Array.from({ length: 9 }, (_, i) => ({
-    at: onSac(f, it, 1, f.from + ((f.to - f.from) * i) / 8, 0),
-    r: r + q,
-  }));
+/** A round spot of the cytoplasm that something stands on, in the cell's own frame. */
+interface Spot {
+  x: number;
+  y: number;
+  r: number;
 }
 
-/**
- * n seeded points inside the body, at least `margin` from its outline and away from `avoid`, that
- * `ok` accepts next to the ones already taken.
- */
-function scatter(
-  body: Body,
-  n: number,
-  margin: number,
-  rand: () => number,
-  avoid: { at: Vec3; r: number }[] = [],
-  ok: (p: Vec3, taken: readonly Vec3[]) => boolean = () => true,
-): Vec3[] {
-  const out: Vec3[] = [];
-  const [hx, hy, hz] = body.half;
-  for (let tries = 0; out.length < n && tries < 4000; tries++) {
-    const p: Vec3 = [(rand() * 2 - 1) * hx, (rand() * 2 - 1) * hy, (rand() * 2 - 1) * hz];
-    if (depthInside(body, p) < margin) continue;
-    if (avoid.some((a) => Math.hypot(p[0] - a.at[0], p[1] - a.at[1], p[2] - a.at[2]) < a.r))
+const near = (s: readonly Spot[], x: number, y: number, room: number) =>
+  s.some((o) => Math.hypot(x - o.x, y - o.y) < o.r + room);
+
+/** Places on the dished cytoplasm of one cell. */
+function ground(body: Body, dish: Dish) {
+  const at = (x: number, y: number, up: number): Vec3 =>
+    world([x, y, dishAt(body, dish, x, y) + up]);
+  /** The turn of a thing lying on the slope there, its x along `yaw`. */
+  const turn = (x: number, y: number, yaw: number): Vec3 => {
+    const e = 0.05;
+    const dx = (dishAt(body, dish, x + e, y) - dishAt(body, dish, x - e, y)) / (2 * e);
+    const dy = (dishAt(body, dish, x, y + e) - dishAt(body, dish, x, y - e)) / (2 * e);
+    const ez = unit([-dx, -dy, 1]);
+    const ey = unit(cross(ez, [Math.cos(yaw), Math.sin(yaw), 0]));
+    return eulerOf(world(cross(ey, ez)), world(ey), world(ez));
+  };
+  return { at, turn };
+}
+
+/** What stands where in a eukaryotic cell (its own frame; angles in degrees). */
+interface Plan {
+  kind: 'animal' | 'plant';
+  body: Body;
+  dish: Dish;
+  nucleus: { at: Vec3; r: number; turn: number };
+  /** Middle of the ER around the nucleus and half the angle it takes. */
+  er: { middle: number; spread: number };
+  smooth: { knots: [number, number][]; joins: [number, number][] };
+  golgi: { x: number; y: number; size: number };
+  /** x, y and the direction of the long axis. */
+  mito: { size: number; at: [number, number, number][] };
+  perox: [number, number][];
+  /** Vesicle ways: from, by way of, to. */
+  ways: [[number, number], [number, number], [number, number]][];
+  /** Everything else that stands in the way of threads and ribosomes. */
+  avoid: Spot[];
+  extra: Piece[];
+  seed: number;
+}
+
+const PEROX = 0.28;
+const GOLGI_SACS = 5;
+const ROD = 1.3;
+
+/** Parts shared by the two eukaryotic cells. */
+function eukaryote(p: Plan): Omit<CellLayout, 'layers'> {
+  const rand = seeded(p.seed);
+  const g = ground(p.body, p.dish);
+  const { r: rn } = p.nucleus;
+  const [nx, ny] = p.nucleus.at;
+  const fold = erFold(rn, p.er.middle * DEG, p.er.spread * DEG);
+  const er = item(world(p.nucleus.at), 1, lying(0));
+  // The Golgi's sacs stand on edge, one behind the other, away from the nucleus.
+  const away = Math.atan2(p.golgi.y - ny, p.golgi.x - nx);
+  const golgi = Array.from({ length: GOLGI_SACS }, (_, i) => {
+    const k = i - (GOLGI_SACS - 1) / 2;
+    const [x, y] = [p.golgi.x + 0.2 * k * Math.cos(away), p.golgi.y + 0.2 * k * Math.sin(away)];
+    const s = p.golgi.size * (1 - 0.07 * Math.abs(k - 0.5));
+    return item(g.at(x, y, 0.2), [s, 0.085, 0.45 * s], lying(away - Math.PI / 2));
+  });
+  const mito = p.mito.at.map(([x, y, a]) =>
+    item(g.at(x, y, 0.4 * p.mito.size), p.mito.size, g.turn(x, y, (a - 90) * DEG)),
+  );
+  const smoothEr: Net = {
+    // The first knot is the end of the folded sheet.
+    knots: p.smooth.knots.map(([x, y], i) =>
+      i === 0 ? world([x, y, p.nucleus.at[2] - 0.1]) : g.at(x, y, 0.16 + 0.1 * (i % 3)),
+    ),
+    joins: p.smooth.joins,
+    radius: 0.115,
+  };
+  const spots: Spot[] = [
+    { x: nx, y: ny, r: rn },
+    ...foldPath(fold, 14).map((s) => ({ x: nx + s.at[0], y: ny + s.at[1], r: 1.2 * fold.half })),
+    ...p.smooth.knots.map(([x, y]) => ({ x, y, r: 0.24 })),
+    ...golgi.flatMap((it) => {
+      const [x, y] = local(it.at);
+      return [-1, -0.5, 0, 0.5, 1].map((u) => ({
+        x: x - u * it.scale[0] * Math.sin(away),
+        y: y + u * it.scale[0] * Math.cos(away),
+        r: 0.18,
+      }));
+    }),
+    ...p.mito.at.flatMap(([x, y, a]) =>
+      [-1.2, -0.6, 0, 0.6, 1.2].map((u) => ({
+        x: x + u * p.mito.size * Math.cos(a * DEG),
+        y: y + u * p.mito.size * Math.sin(a * DEG),
+        r: p.mito.size,
+      })),
+    ),
+    ...p.perox.map(([x, y]) => ({ x, y, r: PEROX })),
+    ...p.avoid,
+  ];
+  /** A point on open cytoplasm, at least `room` from the wall and from what stands in it. */
+  const open = (x: number, y: number, room: number) =>
+    depthInside(p.body, g.at(x, y, 0.1)) > room && !near(spots, x, y, room);
+  const pick = (): [number, number] => [
+    (rand() * 2 - 1) * p.body.half[0],
+    (rand() * 2 - 1) * p.body.half[1],
+  ];
+  // Cytoskeleton: thin threads lying on the cytoplasm beside every organelle (illustration).
+  const skeleton: Item[] = [];
+  for (let tries = 0; skeleton.length < 10 && tries < 60_000; tries++) {
+    const [x, y] = pick();
+    const a = rand() * Math.PI;
+    const point = (u: number): [number, number] => [x + u * Math.cos(a), y + u * Math.sin(a)];
+    const half = ROD / 2;
+    if (
+      ![-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].every((u) => open(...point(u * half), 0.09))
+    )
       continue;
-    if (!ok(p, out)) continue;
-    out.push(p);
+    if (depthInside(p.body, g.at(x, y, 0.1)) < half + 0.02) continue;
+    // No two threads side by side: a net, not a bundle.
+    if (skeleton.some((o) => Math.hypot(...sum(o.at, 1, g.at(x, y, 0.1), -1, OUT, 0)) < 0.45))
+      continue;
+    const [from, to] = [g.at(...point(-half), 0.1), g.at(...point(half), 0.1)];
+    const way: Vec3 = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+    const mid: Vec3 = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2];
+    skeleton.push(item(mid, [0.05, ROD, 0.05], along(way)));
   }
-  return out;
+  const free: Item[] = [];
+  const taken: Spot[] = [];
+  for (let tries = 0; free.length < 48 && tries < 20_000; tries++) {
+    const [x, y] = pick();
+    if (!open(x, y, 0.14) || near(taken, x, y, 0.16)) continue;
+    taken.push({ x, y, r: 0.07 });
+    free.push(item(g.at(x, y, 0.03), 0.075));
+  }
+  return {
+    kind: p.kind,
+    body: p.body,
+    fill: 'cytoplasm',
+    dish: p.dish,
+    smoothEr,
+    ways: p.ways.map(
+      ([a, b, c]) => [g.at(...a, 0.25), g.at(...b, 0.34), g.at(...c, 0.25)] as const,
+    ),
+    pieces: [
+      {
+        part: 'nucleus',
+        shape: 'sphere',
+        items: [item(world(p.nucleus.at), rn, lying(p.nucleus.turn * DEG))],
+      },
+      { part: 'er', shape: 'fold', items: [er], fold },
+      { part: 'ribosome', shape: 'sphere', items: [...onEr(fold, er, 80, rand), ...free] },
+      { part: 'golgi', shape: 'disc', items: golgi },
+      { part: 'mitochondrion', shape: 'capsule', items: mito },
+      {
+        part: 'peroxysome',
+        shape: 'sphere',
+        items: p.perox.map(([x, y]) => item(g.at(x, y, 0.12), PEROX, g.turn(x, y, 0.6))),
+      },
+      { part: 'cytoskeleton', shape: 'rod', items: skeleton },
+      ...p.extra,
+    ],
+  };
+}
+
+function animal(): CellLayout {
+  const body: Body = { shape: 'sphere', half: [5, 5, 5] };
+  const dish: Dish = { lip: 0.34, depth: 0.95 };
+  const g = ground(body, dish);
+  const lyso: [number, number][] = [
+    [2.35, 3.6],
+    [-3.15, -2.3],
+    [3.65, -2.7],
+    [-0.65, 4.05],
+  ];
+  const [cx, cy] = [2.55, 0.15];
+  return {
+    ...eukaryote({
+      kind: 'animal',
+      body,
+      dish,
+      nucleus: { at: [0.2, 0.55, -0.6], r: 1.6, turn: -28 },
+      er: { middle: 180, spread: 60 },
+      smooth: {
+        knots: [
+          [-0.95, -1.5],
+          [-1.6, -1.95],
+          [-0.75, -2.15],
+          [-2.2, -2.35],
+          [-1.35, -2.7],
+          [-0.55, -2.9],
+          [-2.05, -3.15],
+          [-1.25, -3.5],
+          [-0.05, -2.3],
+        ],
+        joins: [
+          [0, 1],
+          [0, 2],
+          [1, 3],
+          [1, 4],
+          [2, 4],
+          [2, 5],
+          [2, 8],
+          [3, 6],
+          [4, 6],
+          [4, 7],
+          [5, 7],
+          [5, 8],
+          [6, 7],
+        ],
+      },
+      golgi: { x: 2.05, y: -2.05, size: 1.15 },
+      mito: {
+        size: 0.42,
+        at: [
+          [-2.2, 3.3, 38],
+          [0.95, 3.75, 8],
+          [3.2, 2.3, 128],
+          [3.95, -0.55, 84],
+          [0.6, -3.9, -8],
+          [-3.85, -0.1, 98],
+        ],
+      },
+      perox: [
+        [-3.45, 1.75],
+        [2.0, -3.75],
+        [2.4, 1.4],
+      ],
+      ways: [
+        [
+          [-0.05, -2.3],
+          [0.7, -1.9],
+          [1.35, -1.6],
+        ],
+        [
+          [2.45, -2.55],
+          [2.95, -2.9],
+          [2.95, -3.85],
+        ],
+        [
+          [2.9, -1.9],
+          [3.5, -1.75],
+          [4.5, -1.8],
+        ],
+      ],
+      avoid: [{ x: cx, y: cy, r: 0.75 }, ...lyso.map(([x, y]) => ({ x, y, r: 0.34 }))],
+      extra: [
+        {
+          part: 'lysosome',
+          shape: 'sphere',
+          items: lyso.map(([x, y], i) => item(g.at(x, y, 0.14), 0.34, g.turn(x, y, i))),
+        },
+        {
+          part: 'centrosome',
+          shape: 'rod',
+          // Two centrioles at right angles.
+          items: [
+            item(
+              g.at(cx + 0.05, cy + 0.32, 0.3),
+              [0.27, 0.74, 0.27],
+              along(sum(RIGHT, 0.9, UP, 0.3, OUT, 0)),
+            ),
+            item(
+              g.at(cx + 0.1, cy - 0.38, 0.34),
+              [0.27, 0.62, 0.27],
+              along(sum(RIGHT, 0, UP, -0.35, OUT, 1)),
+            ),
+          ],
+        },
+      ],
+      seed: 29,
+    }),
+    layers: [{ part: 'membrane', grow: 0, thick: 0.2, cut: 0 }],
+  };
+}
+
+function plant(): CellLayout {
+  const body: Body = { shape: 'box', half: [6, 4.2, 4.2] };
+  const dish: Dish = { lip: 0.4, depth: 0.9 };
+  const g = ground(body, dish);
+  const vacuole: Vec3 = [1.15, -0.15, -1];
+  const size: Vec3 = [2.95, 2.15, 1.55];
+  // Chloroplasts along the walls: x, y and the direction of the long axis.
+  const chloro: [number, number, number][] = [
+    [0.6, 3.2, -4],
+    [2.85, 3.2, 6],
+    [4.95, 2.05, 92],
+    [5.02, -0.35, 84],
+    [4.98, -2.7, 97],
+    [2.35, -3.2, 5],
+    [0.05, -3.22, -5],
+  ];
+  return {
+    ...eukaryote({
+      kind: 'plant',
+      body,
+      dish,
+      nucleus: { at: [-3.9, 1.55, -0.5], r: 1.2, turn: -24 },
+      // Below the nucleus: the side away from the vacuole and the wall.
+      er: { middle: 288, spread: 54 },
+      smooth: {
+        knots: [
+          [-2.2, 1.25],
+          [-1.7, 1.75],
+          [-2.35, 1.95],
+          [-1.35, 2.45],
+          [-2.0, 2.7],
+          [-0.75, 2.35],
+          [-1.45, 3.2],
+          [-2.35, 3.35],
+        ],
+        joins: [
+          [0, 1],
+          [0, 2],
+          [1, 3],
+          [2, 4],
+          [3, 4],
+          [3, 5],
+          [3, 6],
+          [4, 7],
+          [6, 7],
+        ],
+      },
+      golgi: { x: -3.15, y: -1.6, size: 0.95 },
+      mito: {
+        size: 0.36,
+        at: [
+          [-5.15, -1.2, 80],
+          [-4.9, -3.2, 8],
+          [-1.6, -3.3, -16],
+          [-5.2, 3.4, 40],
+          [-3.5, 3.45, 2],
+          [3.8, -2.3, 24],
+        ],
+      },
+      perox: [
+        [-1.75, -2.35],
+        [-3.3, -3.35],
+        [4.05, 3.65],
+      ],
+      ways: [
+        [
+          [-3.55, -0.35],
+          [-3.2, -0.6],
+          [-3.25, -1.05],
+        ],
+        [
+          [-3.0, -2.15],
+          [-2.6, -2.7],
+          [-2.65, -3.8],
+        ],
+        [
+          [-4.1, -1.8],
+          [-4.5, -2.1],
+          [-5.65, -2.2],
+        ],
+      ],
+      avoid: [
+        // The vacuole, as balls along it.
+        ...[-0.95, -0.8, -0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8, 0.95].map((u) => ({
+          x: vacuole[0] + u * size[0],
+          y: vacuole[1],
+          r: size[1] * Math.sqrt(1 - u * u) + 0.05,
+        })),
+        ...chloro.map(([x, y]) => ({ x, y, r: 0.95 })),
+      ],
+      extra: [
+        { part: 'vacuole', shape: 'sphere', items: [item(world(vacuole), size, lying(0))] },
+        {
+          part: 'chloroplast',
+          shape: 'sphere',
+          items: chloro.map(([x, y, a]) =>
+            item(
+              g.at(x, y, 0.2),
+              [0.92 * CHLORO_HALF[0], 0.92 * CHLORO_HALF[1], 0.92 * CHLORO_HALF[2]],
+              g.turn(x, y, a * DEG),
+            ),
+          ),
+        },
+      ],
+      seed: 41,
+    }),
+    layers: [
+      { part: 'plantWall', grow: 0.4, thick: 0.41, cut: -0.2 },
+      { part: 'membrane', grow: 0, thick: 0.12, cut: 0 },
+    ],
+  };
+}
+
+/** The bacterium's DNA: one closed thread in many loops (illustration). */
+function loopedThread(): Vec3[] {
+  const loops = 17;
+  const per = 12;
+  return Array.from({ length: loops * per }, (_, i): Vec3 => {
+    const t = (i / (loops * per)) * 2 * Math.PI;
+    const l = loops * t;
+    // No two loops of one size, and each a little out of round.
+    const r = 0.42 + 0.13 * Math.sin(4 * t + 1) + 0.09 * Math.sin(11 * t);
+    return [
+      1.4 * Math.cos(t) + r * Math.cos(l + 0.35 * Math.sin(2 * l)),
+      0.38 * Math.sin(t) + 0.9 * r * Math.sin(l),
+      0.17 * Math.sin(2 * l + 3 * t) + 0.06 * Math.cos(3 * t),
+    ];
+  });
 }
 
 const OUTER_MEMBRANE = 0.42;
@@ -241,217 +689,76 @@ const OUTER_MEMBRANE = 0.42;
 function bacterium(): CellLayout {
   const rand = seeded(11);
   const body: Body = { shape: 'capsule', half: [4, 1.6, 1.6] };
-  // Two rings that face the view, with no ribosome on them.
-  const plasmids = [
-    item([2.3, 0.6, 0.3], 0.28, [0.4, 0, 0]),
-    item([-2.6, -0.5, 0.2], 0.26, [0.3, 0.3, 0]),
+  const dish: Dish = { lip: 0.2, depth: 0.45 };
+  const g = ground(body, dish);
+  // Two rings lying on the cytoplasm, with no ribosome on them.
+  const rings: [number, number, number][] = [
+    [2.75, 0.35, 0.32],
+    [-2.95, -0.25, 0.28],
   ];
-  const ribosomes = scatter(
-    body,
-    70,
-    0.25,
-    rand,
-    plasmids.map((p) => ({ at: p.at, r: 0.45 })),
-  ).map((p) => item(p, 0.09));
-  // A pilus stands on the outer membrane.
-  const piliAt = body.half[1] + OUTER_MEMBRANE + Math.hypot(0.035, 0.225);
-  const pili = Array.from({ length: 14 }, (_, i) => {
-    const a = (i / 14) * Math.PI * 2;
-    const x = -2.4 + (i % 7) * 0.8;
-    // Rod along y, rotated about x to point out of the side.
-    return item([x, piliAt * Math.cos(a), piliAt * Math.sin(a)], [0.035, 0.45, 0.035], [a, 0, 0]);
-  });
+  const nucleoid = { x: -0.15, y: 0 };
+  const ribosomes: Item[] = [];
+  const taken: Spot[] = rings.map(([x, y, r]) => ({ x, y, r: r + 0.1 }));
+  for (let tries = 0; ribosomes.length < 70 && tries < 20_000; tries++) {
+    const [x, y] = [(rand() * 2 - 1) * body.half[0], (rand() * 2 - 1) * body.half[1]];
+    if (depthInside(body, g.at(x, y, 0.03)) < 0.2 || near(taken, x, y, 0.1)) continue;
+    // Around the looped DNA, not on it.
+    if (((x - nucleoid.x) / 2) ** 2 + (y / 0.95) ** 2 < 1) continue;
+    taken.push({ x, y, r: 0.075 });
+    ribosomes.push(item(g.at(x, y, 0.03), 0.08));
+  }
+  // Pili stand on what is left of the outer membrane: along the side, and around the left end.
+  const outer = body.half[1] + OUTER_MEMBRANE;
+  const straight = body.half[0] - body.half[1];
+  const length = 0.7;
+  const pili: Item[] = [];
+  const stand = (x: number, d: Vec3) => {
+    const r = outer + Math.hypot(0.045, length / 2);
+    pili.push(
+      item(world([x + r * d[0], r * d[1], r * d[2]]), [0.045, length, 0.045], along(world(d))),
+    );
+  };
+  for (let i = 0; i < 33; i++) {
+    const a = (197 + 146 * ((i * 0.618) % 1)) * DEG;
+    stand(-straight + ((i + 0.5) / 33) * 2 * straight, [0, Math.cos(a), Math.sin(a)]);
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = (200 + 140 * ((i * 0.618) % 1)) * DEG;
+    const b = (0.25 + 0.6 * ((i + 0.5) / 12)) * (Math.PI / 2);
+    stand(-straight, [-Math.cos(b), Math.sin(b) * Math.cos(a), Math.sin(b) * Math.sin(a)]);
+  }
   return {
     kind: 'bacterium',
     body,
+    dish,
     layers: [
-      { part: 'outerMembrane', grow: OUTER_MEMBRANE },
-      { part: 'bacterialWall', grow: 0.22 },
-      { part: 'membrane', grow: 0 },
+      { part: 'outerMembrane', grow: OUTER_MEMBRANE, thick: 0.21, cut: -0.66 },
+      { part: 'bacterialWall', grow: 0.22, thick: 0.23, cut: -0.34 },
+      { part: 'membrane', grow: 0, thick: 0.13, cut: 0 },
     ],
     fill: 'prokCytoplasm',
     pieces: [
-      // The nucleoid: a tangle of loops near the middle (one twisted torus per loop).
+      // The nucleoid: one closed DNA thread, folded into loops near the middle.
       {
         part: 'nucleoid',
-        shape: 'torus',
-        tube: 0.12,
-        items: [0, 1, 2, 3].map((i) =>
-          item([-0.6 + i * 0.4, 0, 0], [0.75, 0.55, 0.75], [i * 0.9, i * 1.3, 0]),
-        ),
+        shape: 'thread',
+        thread: { line: loopedThread(), radius: 0.055 },
+        items: [item(g.at(nucleoid.x, nucleoid.y, 0.22), 1, lying(0))],
       },
       {
         part: 'plasmid',
         shape: 'torus',
-        tube: 0.18,
-        items: plasmids,
+        tube: 0.2,
+        items: rings.map(([x, y, r]) => item(g.at(x, y, 0.08), r, g.turn(x, y, 0))),
       },
       { part: 'ribosome', shape: 'sphere', items: ribosomes },
       // The flagellum: a helix leaving the right pole, outside the cell.
-      { part: 'flagellum', shape: 'helix', items: [item([4.45, 0, 0], [5, 0.35, 0.35])] },
+      {
+        part: 'flagellum',
+        shape: 'helix',
+        items: [item(world([4.3, 0, -0.8]), [4.2, 0.36, 0.36], lying(0))],
+      },
       { part: 'pili', shape: 'rod', items: pili },
-    ],
-  };
-}
-
-/** Parts shared by the two eukaryotic cells, around a nucleus of radius rn at `nucleus`. */
-function eukaryote(
-  kind: 'animal' | 'plant',
-  body: Body,
-  nucleus: Vec3,
-  rn: number,
-  extra: Piece[],
-  avoid: { at: Vec3; r: number }[],
-  seed: number,
-  erMiddle: number,
-): Omit<CellLayout, 'layers'> {
-  const rand = seeded(seed);
-  const fold = erFold(rn, erMiddle, ER_SPREAD);
-  const er = item(nucleus, 1, ER_TURN);
-  /** Clear of the nucleus by `room` and of its ER by the size of the thing itself. */
-  const keepOut = (room: number, size: number) => [
-    { at: nucleus, r: rn + room },
-    ...foldBalls(fold, er, size),
-    ...avoid,
-  ];
-  const free = scatter(body, 40, 0.4, rand, keepOut(1.1, 0.12)).map((p) => item(p, 0.09));
-  const ribosomes = [...onEr(fold, er, 36, rand), ...free];
-  // Of a few places, the one the nucleus and the large organelles hide least as the view opens.
-  // (Its discs reach 1.1 from the middle: clear of the envelope's ER and of the membrane.)
-  const golgiAt = clearestSpot(scatter(body, 12, 1.15, rand, keepOut(1.6, 1.15)), [
-    { at: nucleus, r: rn },
-    ...foldBalls(fold, er, 0),
-    ...avoid,
-  ]) ?? [0, 0, 0];
-  const golgi = [0, 1, 2, 3].map((i) =>
-    item(
-      [golgiAt[0], golgiAt[1] + (i - 1.5) * 0.24, golgiAt[2]],
-      [1.1 - 0.12 * Math.abs(i - 1.5), 0.08, 0.6],
-    ),
-  );
-  const taken = [...keepOut(1.1, 0.7), { at: golgiAt, r: 1.7 }];
-  /** A ball of this size there does not hide the nucleus as the view opens. */
-  const beside = (p: Vec3, size: number) =>
-    screenGap(nucleus, [{ at: p, r: rn + size }], true) >= 0;
-  // A mitochondrion reaches 0.7 from its middle: none runs through another.
-  const mitoAt = scatter(
-    body,
-    6,
-    0.9,
-    rand,
-    taken,
-    (p, others) =>
-      beside(p, 0.7) &&
-      others.every((o) => Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]) >= 1.4),
-  );
-  const mito = mitoAt.map((p, i) => item(p, [0.32, 0.32, 0.32], [i, i * 1.7, 0]));
-  const peroxAt = scatter(
-    body,
-    3,
-    0.6,
-    rand,
-    [...taken, ...mitoAt.map((at) => ({ at, r: 1 }))],
-    (p) => beside(p, 0.28),
-  );
-  // Cytoskeleton: thin rods 2.4 long in the cytoplasm, beside every organelle (illustration).
-  const inTheWay = [
-    ...keepOut(0.1, 0.1),
-    { at: golgiAt, r: 1.2 },
-    ...mitoAt.map((at) => ({ at, r: 0.75 })),
-    ...peroxAt.map((at) => ({ at, r: 0.4 })),
-  ];
-  const skeleton = scatter(body, 1200, 1.3, rand)
-    .map((p) => item(p, [0.025, 2.4, 0.025], [rand() * Math.PI, 0, rand() * Math.PI]))
-    .filter((rod) =>
-      [-1.2, -0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9, 1.2].every((y) => {
-        const [dx, dy, dz] = turned([0, y, 0], rod.rot);
-        const [px, py, pz] = [rod.at[0] + dx, rod.at[1] + dy, rod.at[2] + dz];
-        return inTheWay.every((o) => Math.hypot(px - o.at[0], py - o.at[1], pz - o.at[2]) > o.r);
-      }),
-    )
-    .slice(0, 10);
-  return {
-    kind,
-    body,
-    fill: 'cytoplasm',
-    pieces: [
-      { part: 'nucleus', shape: 'sphere', items: [item(nucleus, rn)] },
-      { part: 'er', shape: 'fold', items: [er], fold },
-      { part: 'ribosome', shape: 'sphere', items: ribosomes },
-      { part: 'golgi', shape: 'disc', items: golgi },
-      { part: 'mitochondrion', shape: 'capsule', items: mito },
-      { part: 'peroxysome', shape: 'sphere', items: peroxAt.map((p) => item(p, 0.28)) },
-      { part: 'cytoskeleton', shape: 'rod', items: skeleton },
-      ...extra,
-    ],
-  };
-}
-
-function animal(): CellLayout {
-  const body: Body = { shape: 'sphere', half: [5, 5, 5] };
-  const rand = seeded(23);
-  const centro: Vec3 = [2.4, 0.6, 1.2];
-  const lysoAt = scatter(body, 4, 0.6, rand, [{ at: [0, 0, 0], r: 3.4 }]);
-  const e = eukaryote(
-    'animal',
-    body,
-    [0, 0, 0],
-    1.6,
-    [
-      { part: 'lysosome', shape: 'sphere', items: lysoAt.map((p) => item(p, 0.3)) },
-      {
-        part: 'centrosome',
-        shape: 'rod',
-        // Two centrioles at right angles.
-        items: [
-          item(centro, [0.12, 0.4, 0.12]),
-          item(centro, [0.12, 0.4, 0.12], [Math.PI / 2, 0, 0]),
-        ],
-      },
-    ],
-    [{ at: centro, r: 0.8 }, ...lysoAt.map((at) => ({ at, r: 0.8 }))],
-    29,
-    Math.PI,
-  );
-  return {
-    ...e,
-    layers: [{ part: 'membrane', grow: 0 }],
-  };
-}
-
-function plant(): CellLayout {
-  const body: Body = { shape: 'box', half: [6, 4.2, 4.2] };
-  const vacuole: Item = item([1.2, 0, 0], [3.4, 2.7, 2.7]);
-  const nucleus: Vec3 = [-4, 1.5, 0];
-  const rand = seeded(37);
-  // Chloroplasts along the walls (lens shapes), clear of the vacuole and nucleus.
-  const chloroAt = scatter(body, 7, 0.9, rand, [
-    { at: vacuole.at, r: 3.6 },
-    { at: nucleus, r: 2.7 },
-  ]);
-  const e = eukaryote(
-    'plant',
-    body,
-    nucleus,
-    1.2,
-    [
-      { part: 'vacuole', shape: 'sphere', items: [vacuole] },
-      {
-        part: 'chloroplast',
-        shape: 'sphere',
-        items: chloroAt.map((p, i) => item(p, [0.75, 0.3, 0.45], [0, i * 0.9, 0.3])),
-      },
-    ],
-    [{ at: vacuole.at, r: 3.6 }, ...chloroAt.map((at) => ({ at, r: 1 }))],
-    41,
-    // Below the nucleus: the side away from the vacuole and the wall.
-    1.45 * Math.PI,
-  );
-  return {
-    ...e,
-    layers: [
-      { part: 'plantWall', grow: 0.35 },
-      { part: 'membrane', grow: 0 },
     ],
   };
 }
@@ -465,8 +772,8 @@ export function cellLayout(kind: CellKind): CellLayout {
 /**
  * Unit shapes the scene draws (scaled by `Item.scale`): sphere radius 1; capsule radius 1 with a
  * straight part 2 long (along y); torus ring radius 1 (in the xy plane); disc and rod: cylinders
- * radius 1, height 1 (along y); helix: from x = 0 to x = 1 around the x axis, radius 1; fold: at
- * its own size (`Piece.fold`).
+ * radius 1, height 1 (along y); helix: from x = 0 to x = 1 around the x axis, radius 1; fold and
+ * thread: at their own size (`Piece.fold`, `Piece.thread`).
  * A radius around `Item.at` that holds the whole shape.
  */
 export function extent(piece: Piece, it: Item): number {
@@ -483,6 +790,11 @@ export function extent(piece: Piece, it: Item): number {
       return piece.fold ? Math.hypot(foldOuter(piece.fold), piece.fold.width) : m;
     case 'helix':
       return Math.hypot(sx, Math.max(sy, sz));
+    case 'thread':
+      return (
+        Math.max(...(piece.thread?.line ?? []).map((p) => Math.hypot(...p))) +
+        (piece.thread?.radius ?? 0)
+      );
     default:
       return Math.hypot(Math.max(sx, sz), sy / 2);
   }
