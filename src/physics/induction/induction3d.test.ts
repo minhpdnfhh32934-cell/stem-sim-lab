@@ -53,6 +53,27 @@ describe('induction 3D binding', () => {
     }
   });
 
+  it('Φ₂ = Φ₁ but for the rounding of the cosines: no e.m.f., and the dial stays at ±1 V', () => {
+    for (const [B2, a1, a2] of [
+      [0.1, 30, 330],
+      [0.1, 45, 315],
+      [-0.1, 30, 150],
+      [-0.1, 45, 135],
+    ] as const) {
+      const at = `B₂ = ${String(B2)}, ${String(a1)}° → ${String(a2)}°`;
+      const s = { ...base(), tab: 'flux' as const, B2, alpha1: a1, alpha2: a2, turn: 0.5 };
+      const raw = averageEmf(s.N, flux(s.B1, s.S, a1), flux(B2, s.S, a2), s.dt);
+      expect(raw, `${at}: the case has noise to clean`).not.toBe(0);
+      const model = induction3d(s);
+      expect([model.emf, model.peak, ...model.readings].map(Math.abs), at).toEqual([0, 0, 0]);
+      const { kit } = testKit();
+      const { needles, full } = build(kit, { model, electro: s.B1 !== B2 }).state();
+      expect(needles[0], at).toBeCloseTo(0, 12);
+      expect(full, at).toBe(1);
+      kit.dispose();
+    }
+  });
+
   it('three phases: each coil’s own angle gives the model’s e₁, e₂, e₃', () => {
     const s = { ...base(), tab: 'generator' as const, threePhase: true, alpha0: 20, t: 0.0037 };
     const m = induction3d(s);
