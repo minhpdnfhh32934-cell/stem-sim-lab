@@ -83,6 +83,22 @@ describe('useCanvas (#402)', () => {
     expect(draw).toHaveBeenCalledTimes(3);
   });
 
+  it('reads each theme colour once a picture, and again for the next one', () => {
+    let accent = 'red';
+    const getPropertyValue = vi.fn(() => accent);
+    vi.spyOn(window, 'getComputedStyle').mockReturnValue({ getPropertyValue } as never);
+    const seen: string[] = [];
+    const draw = ({ css }: DrawContext) => {
+      for (let i = 0; i < 50; i++) seen.push(css('--accent'));
+    };
+    const { rerender } = render(<Canvas animate={false} data={1} draw={draw} />);
+    expect(getPropertyValue).toHaveBeenCalledTimes(1);
+    accent = 'blue';
+    rerender(<Canvas animate={false} data={2} draw={draw} />);
+    expect(seen.at(-1)).toBe('blue');
+    expect(getPropertyValue).toHaveBeenCalledTimes(2);
+  });
+
   it('with animate: a picture every frame; turned off, the loop stops on a last picture', () => {
     const draw = vi.fn();
     const { rerender } = render(<Canvas animate data={1} draw={draw} />);

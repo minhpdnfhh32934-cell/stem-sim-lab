@@ -21,7 +21,7 @@ import {
   writeBlockLabels,
 } from '@/physics/render/draw';
 import type { BodyDef, PhysicsScene, ThemeColors } from '@/physics/types';
-import { useCompareStore } from './compare';
+import { latestLap, useCompareStore } from './compare';
 import { measureSegment } from './measure';
 import { TOUCH_SLACK, pickBody } from './pick';
 import { pinchStep, type Point } from './pinch';
@@ -157,16 +157,23 @@ export function StageCanvas({
     // The y numbers start right of the tool palette (UI-02), measured, so a larger font follows.
     const tools = canvas.closest('.stage')?.querySelector('.stage__toolbar');
     let labelLeft = 4;
-    const resize = () => {
+    /** Follows the size on screen; true when that cleared the canvas (writing its size does). */
+    const resize = (): boolean => {
       const r = canvas.getBoundingClientRect();
       labelLeft = tools ? tools.getBoundingClientRect().right - r.left + 4 : 4;
       dpr = Math.min(window.devicePixelRatio || 1, tier.pixelRatioCap);
-      canvas.width = Math.max(1, Math.round(r.width * dpr));
-      canvas.height = Math.max(1, Math.round(r.height * dpr));
+      const width = Math.max(1, Math.round(r.width * dpr));
+      const height = Math.max(1, Math.round(r.height * dpr));
+      const cleared = canvas.width !== width || canvas.height !== height;
+      if (cleared) {
+        canvas.width = width;
+        canvas.height = height;
+      }
       const first = cam.width === 800 && cam.height === 600;
       cam.resize(r.width, r.height);
       // A larger stage (window, panel) gets a larger picture, unless the learner moved the view.
       if (first || isFitted()) fit();
+      return cleared;
     };
     resize();
 
@@ -209,8 +216,9 @@ export function StageCanvas({
     wakeRef.current = wake;
     wake();
     const ro = new ResizeObserver(() => {
-      resize();
-      wake();
+      // Drawn again before this frame is shown: a beat later would show the cleared canvas.
+      if (resize()) render(ctx, dpr);
+      else wake();
     });
     ro.observe(canvas);
     if (tools) ro.observe(tools);
@@ -310,9 +318,11 @@ export function StageCanvas({
       if (sstate.trail && scene.trail) {
         const h = sim.history;
         const end = sstate.scrubTime !== null ? h.indexAt(sstate.scrubTime) + 1 : h.length;
-        const stride = Math.max(1, Math.floor(end / 600));
+        const { from, stride } = scene.endless
+          ? latestLap(h, end, scene.period?.(p))
+          : { from: 0, stride: Math.max(1, Math.floor(end / 600)) };
         const tracks: { x: number; y: number }[][] = [];
-        for (let i = 0; i < end; i += stride) {
+        for (let i = from; i < end; i += stride) {
           const s = h.states[i];
           if (!s) continue;
           scene.trail(s, p).forEach((pt, k) => {

@@ -186,6 +186,8 @@ export interface PhysicsScene {
    * history keeps its latest stretch (graphs, data table, CSV, scrubbing slide with it).
    */
   endless?: boolean;
+  /** Time of one lap (s) of an endless orbit: its trail shows at least the latest whole one. */
+  period?: (p: Params) => number;
   /** The engine pulls two bodies at once (one per hand); without it a second hand must wait. */
   twoDrags?: boolean;
   title: LocalizedText;

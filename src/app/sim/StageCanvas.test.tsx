@@ -17,7 +17,12 @@ import { clearVirtualPointers, VIRTUAL_POINTERS } from './virtualPointer';
 
 // Every picture starts with the grid: counting it counts the pictures drawn (jsdom draws nothing).
 // It also hands over the camera, to find a body on screen and read the zoom.
-const grid = vi.hoisted(() => ({ drawn: 0, cam: null as Camera | null, texts: [] as string[] }));
+const grid = vi.hoisted(() => ({
+  drawn: 0,
+  cam: null as Camera | null,
+  texts: [] as string[],
+  lines: [] as { x: number; y: number }[][],
+}));
 vi.mock('@/physics/render/draw', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/physics/render/draw')>()),
   drawGrid: (_c: unknown, cam: Camera) => {
@@ -25,7 +30,9 @@ vi.mock('@/physics/render/draw', async (importOriginal) => ({
     grid.cam = cam;
   },
   line: () => {},
-  polyline: () => {},
+  polyline: (_c: unknown, _cam: Camera, points: { x: number; y: number }[]) => {
+    grid.lines.push(points);
+  },
   text: (_c: unknown, _cam: Camera, _x: number, _y: number, said: string) => {
     grid.texts.push(said);
   },
@@ -281,6 +288,54 @@ describe('StageCanvas while the run is paused (#402)', () => {
 
   it('a resize', () => {
     expect(drawnBy(() => resized.at(-1)?.())).toBe(1);
+  });
+
+  it('a new size: drawn before that frame is shown, never a cleared stage', () => {
+    const size = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');
+    for (const width of [620, 640, 660]) {
+      size.mockReturnValue(new DOMRect(0, 0, width, 300));
+      const before = grid.drawn;
+      act(() => {
+        resized.at(-1)?.();
+      });
+      expect(canvas.width).toBe(width);
+      expect(grid.drawn - before).toBe(1);
+      frames(5);
+      expect(grid.drawn - before).toBe(1);
+    }
+    // The tool column alone changed: the canvas keeps its picture (writing a width clears it).
+    const cleared = vi.spyOn(canvas, 'width', 'set');
+    expect(drawnBy(() => resized.at(-1)?.())).toBe(1);
+    expect(cleared).not.toHaveBeenCalled();
+  });
+
+  it('the trail of a lesson without end: its latest minute, a point every 1/20 s', async () => {
+    await act(async () => {
+      await sim.open('simplePendulum');
+    });
+    sim.history.clear();
+    for (let i = 0; i <= 199 * 60; i++) sim.history.push(i / 60, Float64Array.of(i / 60));
+    grid.lines = [];
+    unmount();
+    mount([], { trail: (s) => [{ x: s[0] ?? 0, y: 0 }] });
+    // Its last point is the state on screen.
+    const xs = (grid.lines.at(-1) ?? []).slice(0, -1).map((pt) => pt.x);
+    expect(xs[0]).toBeCloseTo(139, 1);
+    expect(xs.at(-1)).toBeCloseTo(199, 1);
+    expect(Math.max(...xs.slice(1).map((x, k) => x - (xs[k] ?? 0)))).toBeLessThan(0.051);
+  });
+
+  it('the trail of a lap longer than a minute: the whole latest lap', async () => {
+    await act(async () => {
+      await sim.open('uniformCircularMotion', { params: { r: 10, v: 0.1 } });
+    });
+    sim.history.clear();
+    for (let i = 0; i <= 1000; i++) sim.history.push(i * 2, Float64Array.of(i * 2));
+    grid.lines = [];
+    unmount();
+    mount([], { trail: (s) => [{ x: s[0] ?? 0, y: 0 }] });
+    // T = 2πr/v = 628,3 s.
+    expect(grid.lines.at(-1)?.[0]?.x).toBe(1370);
   });
 
   it('zooming with the wheel', () => {
