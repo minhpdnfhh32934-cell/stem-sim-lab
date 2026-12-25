@@ -28281,14 +28281,14 @@
     "visual": {
       "shape": "box",
       "size": [1.6, 0.34, 0.03],
-      "color": "#1f3b57",
+      "color": "#f2a33a",
       "label": {
         "text": "KINEMATICS",
         "vi": {
           "text": "ĐỘNG HỌC"
         },
-        "color": "#ffffff",
-        "background": "#1f3b57",
+        "color": "#1d1405",
+        "background": "#f2a33a",
         "lit": true
       }
     }
@@ -28308,14 +28308,14 @@
     "visual": {
       "shape": "box",
       "size": [1.6, 0.34, 0.03],
-      "color": "#e0a43a",
+      "color": "#1f4f66",
       "label": {
         "text": "ELECTRICITY",
         "vi": {
           "text": "ĐIỆN HỌC"
         },
-        "color": "#1d1405",
-        "background": "#e0a43a",
+        "color": "#eaf6fb",
+        "background": "#1f4f66",
         "lit": true
       }
     }
@@ -28362,14 +28362,14 @@
     "visual": {
       "shape": "box",
       "size": [3.4, 0.55, 0.04],
-      "color": "#1f3b57",
+      "color": "#f2a33a",
       "label": {
         "text": "KINEMATICS ROOM",
         "vi": {
           "text": "PHÒNG ĐỘNG HỌC"
         },
-        "color": "#ffffff",
-        "background": "#1f3b57",
+        "color": "#1d1405",
+        "background": "#f2a33a",
         "lit": true
       }
     }
@@ -28389,14 +28389,14 @@
     "visual": {
       "shape": "box",
       "size": [3.4, 0.55, 0.04],
-      "color": "#e0a43a",
+      "color": "#1f4f66",
       "label": {
         "text": "ELECTRICITY ROOM",
         "vi": {
           "text": "PHÒNG ĐIỆN HỌC"
         },
-        "color": "#1d1405",
-        "background": "#e0a43a",
+        "color": "#eaf6fb",
+        "background": "#1f4f66",
         "lit": true
       }
     }
@@ -28565,7 +28565,7 @@
     "visual": {
       "shape": "box",
       "size": [3.1, 0.003, 0.1],
-      "color": "#3a7bd5",
+      "color": "#f2a33a",
       "material": "matte"
     }
   },
@@ -28584,7 +28584,7 @@
     "visual": {
       "shape": "box",
       "size": [5.6, 0.003, 0.1],
-      "color": "#e0a43a",
+      "color": "#34c6f4",
       "material": "matte"
     }
   },

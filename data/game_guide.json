@@ -151,11 +151,11 @@
    "source": "game/src/content/rooms.json · lab-placements.json · scenes.json",
    "vi": {
     "title": "Phòng chuẩn bị",
-    "text": "Phòng chuẩn bị. Cùng khu với: Hành lang phòng sạch. Đồ đạc và thiết bị trong phòng: Giường, Bàn, Đèn bàn, Tủ đồ, Áo blouse, Kính bảo hộ, Tấm chắn mặt, Quy định vào phòng sạch, Cửa, Ghế, Gương soi toàn thân, Đèn trần, Khung viền cửa, Biển, Biển, Viền đèn trần, Miệng gió cấp, Miệng gió hồi, Nắp thăm trần. Ở đây làm quy trình \"Vào phòng sạch\" (15 bước)."
+    "text": "Phòng chuẩn bị. Cùng khu với: Hành lang phòng sạch. Phong cách: home. Đồ đạc và thiết bị trong phòng: Giường, Bàn, Đèn bàn, Tủ đồ, Áo blouse, Kính bảo hộ, Tấm chắn mặt, Quy định vào phòng sạch, Cửa, Ghế, Gương soi toàn thân, Đèn trần, Khung viền cửa, Biển, Biển, Viền đèn trần, Miệng gió cấp, Miệng gió hồi, Nắp thăm trần. Ở đây làm quy trình \"Vào phòng sạch\" (15 bước)."
    },
    "en": {
     "title": "Preparation Room",
-    "text": "Preparation Room. In the same area as: Cleanroom corridor. Furniture and equipment here: Bed, Desk, Desk lamp, Wardrobe, Lab coat, Safety goggles, Face shield, Cleanroom entry rules, Door, Chair, Full-length mirror, Ceiling light, Door casing, Sign, Sign, Light trim, Air diffuser, Return grille, Access panel. Here you follow \"Cleanroom entry\" (15 steps)."
+    "text": "Preparation Room. In the same area as: Cleanroom corridor. Style: home. Furniture and equipment here: Bed, Desk, Desk lamp, Wardrobe, Lab coat, Safety goggles, Face shield, Cleanroom entry rules, Door, Chair, Full-length mirror, Ceiling light, Door casing, Sign, Sign, Light trim, Air diffuser, Return grille, Access panel. Here you follow \"Cleanroom entry\" (15 steps)."
    }
   },
   {
@@ -163,11 +163,11 @@
    "source": "game/src/content/rooms.json · lab-placements.json · scenes.json",
    "vi": {
     "title": "Hành lang phòng sạch",
-    "text": "Hành lang phòng sạch. Cùng khu với: Phòng chuẩn bị. Đồ đạc và thiết bị trong phòng: Tủ cá nhân, Ghế thay đồ, Bồn rửa tay, Vòi nước, Bình xà phòng, Khăn giấy, Dung dịch sát khuẩn tay, Găng tay nitrile, Kệ đồ bảo hộ, Cửa, Đèn trần, Sàn khu sạch, Vạch ranh giới, Biển, Tấm ốp chống bắn nước, Biển, Thùng rác đạp chân, Biển, Biển, Thanh bảo vệ tường, Viền đèn trần, Miệng gió cấp, Miệng gió hồi, Nắp thăm trần."
+    "text": "Hành lang phòng sạch. Cùng khu với: Phòng chuẩn bị. Phong cách: clean. Đồ đạc và thiết bị trong phòng: Tủ cá nhân, Ghế thay đồ, Bồn rửa tay, Vòi nước, Bình xà phòng, Khăn giấy, Dung dịch sát khuẩn tay, Găng tay nitrile, Kệ đồ bảo hộ, Cửa, Đèn trần, Sàn khu sạch, Vạch ranh giới, Biển, Tấm ốp chống bắn nước, Biển, Thùng rác đạp chân, Biển, Biển, Thanh bảo vệ tường, Viền đèn trần, Miệng gió cấp, Miệng gió hồi, Nắp thăm trần."
    },
    "en": {
     "title": "Cleanroom corridor",
-    "text": "Cleanroom corridor. In the same area as: Preparation Room. Furniture and equipment here: Lockers, Gowning bench, Hand-wash basin, Faucet, Soap dispenser, Paper towels, Hand sanitizer, Nitrile gloves, PPE shelf, Door, Ceiling light, Clean-area floor, Boundary line, Sign, Splashback, Sign, Pedal bin, Sign, Sign, Wall protection rail, Light trim, Air diffuser, Return grille, Access panel."
+    "text": "Cleanroom corridor. In the same area as: Preparation Room. Style: clean. Furniture and equipment here: Lockers, Gowning bench, Hand-wash basin, Faucet, Soap dispenser, Paper towels, Hand sanitizer, Nitrile gloves, PPE shelf, Door, Ceiling light, Clean-area floor, Boundary line, Sign, Splashback, Sign, Pedal bin, Sign, Sign, Wall protection rail, Light trim, Air diffuser, Return grille, Access panel."
    }
   },
   {
@@ -175,11 +175,11 @@
    "source": "game/src/content/rooms.json · lab-placements.json · scenes.json",
    "vi": {
     "title": "Phòng giáo viên",
-    "text": "Phòng giáo viên. Cùng khu với: Nhà vệ sinh phòng giáo viên. Đồ đạc và thiết bị trong phòng: Bàn, Máy tính để bàn, Tủ hồ sơ, Giường, Cửa, Giá sách, Ghế, Bảng trắng, Đèn rọi bảng, Đèn trần, Viền đèn trần, Miệng gió cấp, Miệng gió hồi, Cửa nhà vệ sinh, Biển."
+    "text": "Phòng giáo viên. Cùng khu với: Nhà vệ sinh phòng giáo viên. Phong cách: home. Đồ đạc và thiết bị trong phòng: Bàn, Máy tính để bàn, Tủ hồ sơ, Giường, Cửa, Giá sách, Ghế, Bảng trắng, Đèn rọi bảng, Đèn trần, Viền đèn trần, Miệng gió cấp, Miệng gió hồi, Cửa nhà vệ sinh, Biển."
    },
    "en": {
     "title": "Teacher Room",
-    "text": "Teacher Room. In the same area as: Teacher's bathroom. Furniture and equipment here: Desk, Desktop computer, Cabinet, Bed, Door, Bookshelf, Chair, Whiteboard, Board light, Ceiling light, Light trim, Air diffuser, Return grille, Washroom door, Sign."
+    "text": "Teacher Room. In the same area as: Teacher's bathroom. Style: home. Furniture and equipment here: Desk, Desktop computer, Cabinet, Bed, Door, Bookshelf, Chair, Whiteboard, Board light, Ceiling light, Light trim, Air diffuser, Return grille, Washroom door, Sign."
    }
   },
   {
@@ -199,11 +199,11 @@
    "source": "game/src/content/rooms.json · lab-placements.json · scenes.json",
    "vi": {
     "title": "Sảnh SIMLAB",
-    "text": "Sảnh SIMLAB. Đồ đạc và thiết bị trong phòng: Cửa, Cột, Dầm, Dầm, Trụ áp tường, Dải sáng cửa sổ cao, Dải sáng cửa sổ cao, Giếng trời, Đèn trần, Biểu tượng SIMLAB trên sàn, Biểu tượng SIMLAB, Biển, Biển, Biển, Quầy lễ tân, Đèn thả, Ghế băng, Chậu cây, Đèn sàn, Ô lát sàn, Ốp chân tường, Ốp chân tường, Giá biển, Giá biển. Ở đây có Thầy Quang (Giáo viên)."
+    "text": "Sảnh SIMLAB. Phong cách: hall. Đồ đạc và thiết bị trong phòng: Cửa, Cột, Dầm, Dầm, Trụ áp tường, Dải sáng cửa sổ cao, Dải sáng cửa sổ cao, Giếng trời, Đèn trần, Biểu tượng SIMLAB trên sàn, Biểu tượng SIMLAB, Biển, Biển, Biển, Quầy lễ tân, Đèn thả, Ghế băng, Chậu cây, Đèn sàn, Ô lát sàn, Ốp chân tường, Ốp chân tường, Giá biển, Giá biển. Ở đây có Thầy Quang (Giáo viên)."
    },
    "en": {
     "title": "SIMLAB Hub",
-    "text": "SIMLAB Hub. Furniture and equipment here: Door, Column, Beam, Beam, Pilaster, Clerestory light band, Clerestory light band, Oculus, Ceiling light, SIMLAB floor emblem, SIMLAB emblem, Sign, Sign, Sign, Reception desk, Pendant light, Bench, Planter, Floor light, Floor field, Wainscot, Wainscot, Sign mounting, Sign mounting. Here: Mr. Quang (Teacher)."
+    "text": "SIMLAB Hub. Style: hall. Furniture and equipment here: Door, Column, Beam, Beam, Pilaster, Clerestory light band, Clerestory light band, Oculus, Ceiling light, SIMLAB floor emblem, SIMLAB emblem, Sign, Sign, Sign, Reception desk, Pendant light, Bench, Planter, Floor light, Floor field, Wainscot, Wainscot, Sign mounting, Sign mounting. Here: Mr. Quang (Teacher)."
    }
   },
   {

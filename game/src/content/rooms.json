@@ -10,9 +10,10 @@
       "max": [3, 3, 3]
     },
     "floorColor": "#a3896b",
-    "floor": "vinyl",
+    "floor": "wood",
+    "style": "home",
     "ambience": "air-quiet",
-    "wallColor": "#e8e2d6",
+    "wallColor": "#e9ebea",
     "lights": [
       {
         "fixture": "light-1",
@@ -200,6 +201,7 @@
     },
     "floorColor": "#b9c4cc",
     "floor": "vinyl",
+    "style": "clean",
     "ambience": "air-cleanroom",
     "wallColor": "#f4f7f9",
     "lights": [
@@ -455,6 +457,7 @@
     },
     "floorColor": "#8f7a63",
     "floor": "wood",
+    "style": "home",
     "ambience": "air-quiet",
     "wallColor": "#e3e6dc",
     "lights": [
@@ -736,6 +739,7 @@
     },
     "floorColor": "#c9ced3",
     "floor": "stone",
+    "style": "hall",
     "ambience": "air-hall",
     "wallColor": "#f1f4f7",
     "lights": [
@@ -1639,8 +1643,9 @@
     "floorColor": "#7c8794",
     "floor": "concrete",
     "style": "starship-deck",
+    "zone": "kinematics",
     "ambience": "air-hall",
-    "wallColor": "#56606a",
+    "wallColor": "#9aa6b1",
     "lights": [
       {
         "fixture": "light-1",
@@ -1738,8 +1743,9 @@
     "floorColor": "#8d99a6",
     "floor": "vinyl",
     "style": "starship-deck",
+    "zone": "electricity",
     "ambience": "air-lab",
-    "wallColor": "#56606a",
+    "wallColor": "#9aa6b1",
     "lights": [
       {
         "fixture": "light-1",
@@ -1809,6 +1815,7 @@
     "floorColor": "#2c323a",
     "floor": "vinyl",
     "style": "optics-darkroom",
+    "zone": "electricity",
     "dark": true,
     "ambience": "air-lab",
     "wallColor": "#1f262f",
@@ -1848,8 +1855,9 @@
     "floorColor": "#8d99a6",
     "floor": "vinyl",
     "style": "starship-deck",
+    "zone": "dynamics",
     "ambience": "air-lab",
-    "wallColor": "#56606a",
+    "wallColor": "#9aa6b1",
     "lights": [
       {
         "fixture": "light-1",
@@ -1929,8 +1937,9 @@
     "floorColor": "#8d99a6",
     "floor": "vinyl",
     "style": "starship-deck",
+    "zone": "energy",
     "ambience": "air-lab",
-    "wallColor": "#56606a",
+    "wallColor": "#9aa6b1",
     "lights": [
       {
         "fixture": "light-1",
@@ -2005,6 +2014,7 @@
     "floorColor": "#2c323a",
     "floor": "vinyl",
     "style": "optics-darkroom",
+    "zone": "optics",
     "dark": true,
     "ambience": "air-lab",
     "wallColor": "#1f262f",
@@ -2080,8 +2090,9 @@
     "floorColor": "#8d99a6",
     "floor": "vinyl",
     "style": "starship-deck",
+    "zone": "matter",
     "ambience": "air-lab",
-    "wallColor": "#56606a",
+    "wallColor": "#9aa6b1",
     "lights": [
       {
         "fixture": "light-1",
@@ -2161,8 +2172,9 @@
     "floorColor": "#8d99a6",
     "floor": "vinyl",
     "style": "starship-deck",
+    "zone": "waves",
     "ambience": "air-lab",
-    "wallColor": "#56606a",
+    "wallColor": "#9aa6b1",
     "lights": [
       {
         "fixture": "light-1",
@@ -2248,6 +2260,7 @@
     "floorColor": "#2c323a",
     "floor": "vinyl",
     "style": "optics-darkroom",
+    "zone": "waves",
     "dark": true,
     "ambience": "air-lab",
     "wallColor": "#1f262f",
@@ -2287,8 +2300,9 @@
     "floorColor": "#8d99a6",
     "floor": "vinyl",
     "style": "starship-deck",
+    "zone": "magnetism",
     "ambience": "air-lab",
-    "wallColor": "#56606a",
+    "wallColor": "#9aa6b1",
     "lights": [
       {
         "fixture": "light-1",
