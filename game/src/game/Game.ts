@@ -968,6 +968,7 @@ export class Game {
       modelOf: (id) => core.code.models.tryGet(id),
       banks: content.questions,
       loadQuestions: () => this.loadQuestions(),
+      slot: () => this.slot,
     });
     this.progression = new ProgressionSystem(state, events);
     this.slots = new SaveSlots(core.storage, this.config.game.saveSlot);

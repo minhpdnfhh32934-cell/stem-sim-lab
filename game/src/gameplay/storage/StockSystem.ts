@@ -333,8 +333,18 @@ export class StockSystem implements GameSystem {
       : false;
   }
 
+  /**
+   * Out of its stock: marked so, or seen somewhere else all the same (in the room after another
+   * player took it off a board; in the bag of a save an old station reset had counted wrong). A
+   * piece handed out twice would be in two places.
+   */
   private isOut(entityId: string): boolean {
-    return this.deps.entityStates.get(entityId, OUT_KEY) === true;
+    const { entityStates, world, elsewhere } = this.deps;
+    return (
+      entityStates.get(entityId, OUT_KEY) === true ||
+      world.entity(entityId) !== undefined ||
+      elsewhere?.(entityId) === true
+    );
   }
 
   private sceneOfEntity(entityId: string): string | undefined {
