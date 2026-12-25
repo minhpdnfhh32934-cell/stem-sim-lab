@@ -136,6 +136,7 @@ import { type DressPart, dressRoom } from './dress';
 import { laserPath } from './dress/darkroom';
 import { fittings } from './dress/fittings';
 import { paintSky } from './sky';
+import { SkyGlass } from './skyGlass';
 import type * as CityModule from './city/CityView';
 import { around, glassGrid, glassPane, type Rect } from './glassFloor';
 import {
@@ -538,6 +539,8 @@ export class WorldRenderer implements GameSystem {
   private readonly darkroomGlow = new DarkroomGlow(this.palette, prefersReducedMotion());
   /** The decorations that move by themselves, and what they know of the play. */
   private readonly ambients = AMBIENTS.map((make) => make());
+  /** What is seen through the rooms' windows (their dressing's `outside-sky`). */
+  private readonly skyGlass = new SkyGlass(prefersReducedMotion());
   private readonly ambientTools: AmbientTools = {
     palette: this.palette,
     still: prefersReducedMotion(),
@@ -1098,6 +1101,7 @@ export class WorldRenderer implements GameSystem {
       this.skyPaintedAt = clockS;
       paintSky(this.palette.finish('outside-sky'), clockS);
     }
+    this.skyGlass.update(clockS, dt);
     const device = this.device;
     if (!device) return;
     const p = this.game.state.player;
@@ -2347,6 +2351,7 @@ export class WorldRenderer implements GameSystem {
     this.dropRoomReflections(false);
     for (const id of [...this.views.keys()]) this.removeEntity(id);
     for (const ambient of this.ambients) ambient.dispose();
+    this.skyGlass.dispose();
     this.reveals.dispose();
     this.water.dispose();
     // The batches, then what they and the views shared: prop parts, then their materials.
@@ -3849,7 +3854,9 @@ export class WorldRenderer implements GameSystem {
       }
       // Its style's cladding and decoration (Phase U): a draw per finish, in the shared palette.
       for (const { finish, geometry } of this.dressOf(room)) {
-        const mesh = new THREE.Mesh(geometry, this.palette.finish(finish));
+        const material =
+          finish === 'outside-sky' ? this.skyGlass.material : this.palette.finish(finish);
+        const mesh = new THREE.Mesh(geometry, material);
         mesh.userData.part = 'skirting'; // receives shadows, casts none
         mesh.userData.roomId = room.id;
         group.add(mesh);
