@@ -42,6 +42,7 @@ export function Chromosome3DView({ top, label }: { top: ReactNode; label: string
         buildKey: JSON.stringify([structure, texts]),
         label,
         time: story.t,
+        clock: story.playing ? story.now : undefined,
         viewDir: VIEW_DIR,
       }}
       top={top}

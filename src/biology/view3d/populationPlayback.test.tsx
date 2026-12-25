@@ -6,12 +6,16 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { BenchmarkResult } from '@/perf/benchmark';
 import { usePerfStore } from '@/perf/perfStore';
 import { withReducedMotion } from '@/ui/three/testing';
+import { Chromosome3DView } from '../chromosome/chromosome3d/Chromosome3DView';
 import { Logistic3DView } from '../ecology/logistic3d/Logistic3DView';
 import { useLogistic3D } from '../ecology/logistic3d/store';
 import { Lv3DView } from '../ecology/lv3d/Lv3DView';
 import { useLv3D } from '../ecology/lv3d/store';
 import { Drift3DView } from '../genetics/drift3d/Drift3DView';
 import { HardyWeinberg3DView } from '../genetics/hw3d/HardyWeinberg3DView';
+import { Linkage3DView } from '../linkage/linkage3d/Linkage3DView';
+import { Operon3DView } from '../operon/operon3d/Operon3DView';
+import { SexLinked3DView } from '../sexlinked/sexlinked3d/SexLinked3DView';
 import { useBio3DHealth } from './prefs';
 import { resetWebgl2Cache } from './support';
 
@@ -19,6 +23,8 @@ vi.mock('@/ui/charts/uplot', () => ({
   SERIES_VARS: ['--chart-1', '--chart-2', '--chart-3', '--chart-4'],
   loadUPlot: () => new Promise(() => undefined),
 }));
+/** Pictures drawn so far. */
+let pictures = 0;
 // jsdom has no WebGL.
 vi.mock('three', async (importOriginal) => {
   const three = await importOriginal<typeof THREE>();
@@ -28,7 +34,9 @@ vi.mock('three', async (importOriginal) => {
       localClippingEnabled: false,
       setPixelRatio: () => undefined,
       setSize: () => undefined,
-      render: () => undefined,
+      render: () => {
+        pictures++;
+      },
       dispose: () => undefined,
       info: {
         memory: { geometries: 0, textures: 0 },
@@ -207,6 +215,32 @@ describe.each(LESSONS)('$name while it plays (#481)', ({ View, picture, page }) 
       restore();
     }
   });
+});
+
+it.each([
+  { name: 'lac operon', View: Operon3DView },
+  { name: 'chromosome mutation', View: Chromosome3DView },
+  { name: 'sex linkage', View: SexLinked3DView },
+  { name: 'gene linkage', View: Linkage3DView },
+])('$name: its story moves every beat, the page at most ten times a second (#481)', ({ View }) => {
+  let commits = 0;
+  render(
+    <Profiler
+      id="lesson"
+      onRender={() => {
+        commits++;
+      }}
+    >
+      <View top={null} label="" />
+    </Profiler>,
+  );
+  beats(10);
+  commits = 0;
+  pictures = 0;
+  beats(60);
+  expect(pictures).toBeGreaterThanOrEqual(59);
+  expect(commits).toBeGreaterThan(0);
+  expect(commits).toBeLessThanOrEqual(10);
 });
 
 it('genetic drift stops at its last generation, in the picture and on the page', () => {

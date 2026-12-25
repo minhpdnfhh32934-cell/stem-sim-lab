@@ -46,6 +46,7 @@ export function Operon3DView({ top, label }: { top: ReactNode; label: string }) 
         buildKey: JSON.stringify([key, texts]),
         label,
         time: story.t,
+        clock: story.playing ? story.now : undefined,
         viewDir: [-0.5, 0.36, 1],
         aspect: 2,
       }}

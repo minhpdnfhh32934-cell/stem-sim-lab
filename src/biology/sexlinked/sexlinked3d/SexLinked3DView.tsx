@@ -49,6 +49,7 @@ export function SexLinked3DView({ top, label }: { top: ReactNode; label: string 
         buildKey: `${cross}|${texts.eggs}`,
         label,
         time: playback.t,
+        clock: playback.playing ? playback.now : undefined,
         viewDir: VIEW_DIR,
         aspect: 1.7,
       }}
