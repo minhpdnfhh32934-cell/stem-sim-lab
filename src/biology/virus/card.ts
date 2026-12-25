@@ -8,6 +8,13 @@ export const VIRUS_ILLUSTRATION = L(
   'Illustration — not to scale; the numbers of small bumps on the capsid and of spikes drawn are only illustrative.',
 );
 
+/** The same for the 3D picture, which is drawn cut open; only the spikes of an envelope move. */
+export const virusIllustration3d = (enveloped: boolean) =>
+  L(
+    `${VIRUS_ILLUSTRATION.vi} Virus vẽ cắt mở cho thấy lõi${enveloped ? '; gai đung đưa cũng là minh họa' : ''}.`,
+    `${VIRUS_ILLUSTRATION.en} The virus is drawn cut open to show the core${enveloped ? '; the swaying of the spikes is illustrative too' : ''}.`,
+  );
+
 export const VIRUS_CARD: ScienceCardData = {
   title: L('Cấu tạo của virus', 'The structure of a virus'),
   model: L(

@@ -6,7 +6,7 @@ import { SCREEN_RIGHT } from '../../view3d/sideAnchors';
 import { expectAllFreed, placeCallouts, testKit } from '../../view3d/testing';
 import { RADIUS, RISE, TWIST } from '../../central/dogma3d/bdna';
 import { PART_NAME } from './card';
-import { HELIX_LENGTH_NM, LEVELS, LEVEL_PARTS, levelInfo } from './levels';
+import { HELIX_LENGTH_NM, LEVELS, LEVEL_PARTS, SIZE, levelInfo } from './levels';
 import { buildZoomScene, zoomFrame } from './scene';
 
 afterEach(() => {
@@ -66,6 +66,62 @@ describe('cell → DNA zoom scenes', () => {
     },
   );
 
+  it('in the nucleus, the names of the pore and of the chromatin end on what they name', () => {
+    const { kit } = testKit('medium');
+    const sc = buildZoomScene(kit, { level: 1, barText: 'bar', names: NAMES });
+    const anchors = (sc.state?.() as { anchors: Record<string, [number, number, number]> }).anchors;
+    kit.scene.updateMatrixWorld(true);
+    /** From a point to the nearest corner of any drawn thing (copies included). */
+    const nearest = (to: THREE.Vector3) => {
+      let best = Infinity;
+      const v = new THREE.Vector3();
+      const m = new THREE.Matrix4();
+      kit.scene.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        const pos = (o.geometry as THREE.BufferGeometry).attributes.position as
+          THREE.BufferAttribute | undefined;
+        const copies = o instanceof THREE.InstancedMesh ? o.count : 1;
+        for (let k = 0; pos && k < copies; k++) {
+          if (o instanceof THREE.InstancedMesh) o.getMatrixAt(k, m);
+          else m.identity();
+          m.premultiply(o.matrixWorld);
+          for (let i = 0; i < pos.count; i++)
+            best = Math.min(best, v.fromBufferAttribute(pos, i).applyMatrix4(m).distanceTo(to));
+        }
+      });
+      return best;
+    };
+    // A thread is 0.095 thick: its middle line is as far from its skin.
+    expect(nearest(new THREE.Vector3(...(anchors.chromatin ?? [9, 9, 9])))).toBeLessThan(0.11);
+    expect(nearest(new THREE.Vector3(...(anchors.pore ?? [9, 9, 9])))).toBeLessThan(0.25);
+    kit.dispose();
+  });
+
+  it('a chromatid is as wide as the printed size, narrower where the sisters are joined', () => {
+    const { kit } = testKit('medium');
+    const i = LEVELS.indexOf('chromosome');
+    buildZoomScene(kit, { level: i, barText: 'bar', names: null });
+    const R = SIZE.chromatidNm / 2 / levelInfo(i).unitNm;
+    const depth = (from: number, to: number) => {
+      let most = 0;
+      kit.scene.traverse((o) => {
+        if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh) return;
+        const g = o.geometry as THREE.BufferGeometry;
+        const pos = g.attributes.position as THREE.BufferAttribute;
+        if (!g.attributes.color) return;
+        for (let k = 0; k < pos.count; k++)
+          if (pos.getY(k) >= from && pos.getY(k) <= to)
+            most = Math.max(most, Math.abs(pos.getZ(k)));
+      });
+      return most;
+    };
+    // Along the arms: exactly the width over the lumps, never more.
+    expect(depth(1.5, 4.5)).toBeLessThanOrEqual(R + 1e-9);
+    expect(depth(1.5, 4.5)).toBeGreaterThan(0.97 * R);
+    expect(depth(-0.1, 0.1)).toBeLessThan(0.7 * R);
+    kit.dispose();
+  });
+
   it('the helix names point at a strand and at the middle of a base pair (3D)', () => {
     const { kit, track, start } = testKit('medium');
     const i = LEVELS.indexOf('dna');
@@ -97,26 +153,26 @@ describe('cell → DNA zoom scenes', () => {
 });
 
 /**
- * Draw calls and triangles of each level, measured on the CPU with `drawStats` (2026-11-02,
- * first version; no name labels — they are page elements, not draws): only the level on screen
+ * Draw calls and triangles of each level, measured on the CPU with `drawStats` (2026-12-25, the
+ * cut-open cell and nucleus; no name labels — they are page elements, not draws): only the level on screen
  * exists. High draws rounder tubes and the histones' detailed blobs. The budget allows 5 %; a
  * bigger change must update this table on purpose.
  */
 const BUDGET = {
   medium: {
-    cell: { calls: 8, triangles: 6544 },
-    nucleus: { calls: 9, triangles: 18720 },
-    chromosome: { calls: 6, triangles: 4320 },
-    fibre: { calls: 8, triangles: 30016 },
-    nucleosome: { calls: 6, triangles: 37344 },
+    cell: { calls: 28, triangles: 56756 },
+    nucleus: { calls: 9, triangles: 39568 },
+    chromosome: { calls: 6, triangles: 24640 },
+    fibre: { calls: 8, triangles: 22976 },
+    nucleosome: { calls: 7, triangles: 43840 },
     dna: { calls: 6, triangles: 5728 },
   },
   high: {
-    cell: { calls: 8, triangles: 12712 },
-    nucleus: { calls: 9, triangles: 25952 },
-    chromosome: { calls: 6, triangles: 5920 },
-    fibre: { calls: 8, triangles: 37264 },
-    nucleosome: { calls: 6, triangles: 130880 },
+    cell: { calls: 28, triangles: 120256 },
+    nucleus: { calls: 9, triangles: 66800 },
+    chromosome: { calls: 6, triangles: 61792 },
+    fibre: { calls: 8, triangles: 30192 },
+    nucleosome: { calls: 7, triangles: 140000 },
     dna: { calls: 6, triangles: 13248 },
   },
 } as const;
@@ -140,11 +196,16 @@ describe('cell → DNA zoom drawing budget (CPU count, no GPU)', () => {
 
   it('building any level takes under 150 ms', () => {
     LEVELS.forEach((id, i) => {
-      const { kit } = testKit('high');
-      const t0 = performance.now();
-      buildZoomScene(kit, { level: i, barText: 'bar', names: null });
-      expect(performance.now() - t0, id).toBeLessThan(150);
-      kit.dispose();
+      // The best of three: what other programs take from the processor is not the scene's cost.
+      const times = [1, 2, 3].map(() => {
+        const { kit } = testKit('high');
+        const t0 = performance.now();
+        buildZoomScene(kit, { level: i, barText: 'bar', names: null });
+        const took = performance.now() - t0;
+        kit.dispose();
+        return took;
+      });
+      expect(Math.min(...times), id).toBeLessThan(150);
     });
   });
 });

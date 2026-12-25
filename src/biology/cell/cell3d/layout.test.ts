@@ -1,12 +1,16 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { VIEW_FOV } from '@/ui/three/camera';
+import { DEFAULT_VIEW, addInsets, fitPointsDistance } from '@/ui/three/frame';
 import { boxCovers } from '@/ui/three/labels';
-import { screenGap } from '../../view3d/sideAnchors';
+import { dishAt } from '../../view3d/primitives/cutaway';
+import { onScreen, screenGap } from '../../view3d/sideAnchors';
 import { placeCallouts, testKit } from '../../view3d/testing';
 import { CELL_KINDS, PARTS, partsFor } from '../parts';
 import { balls, nameAnchors } from './names';
 import { buildCellScene } from './scene';
 import {
+  FOLD_SACS,
   OUTSIDE,
   cellLayout,
   depthInside,
@@ -14,6 +18,7 @@ import {
   extent,
   foldPath,
   grown,
+  local,
   type CellLayout,
   type Item,
   type Piece,
@@ -42,7 +47,7 @@ function offSac(p: Piece, it: Item, q: readonly [number, number, number]): numbe
   const a = (Math.atan2(v.y, v.x) + 2 * Math.PI) % (2 * Math.PI);
   if (a < f.from || a > f.to) return Infinity;
   return Math.min(
-    ...[0, 1, 2].map((k) => {
+    ...Array.from({ length: FOLD_SACS }, (_, k) => {
       const out = (Math.hypot(v.x, v.y) - f.inner - f.half - k * f.pitch) / f.half;
       return Math.abs(Math.hypot(out, v.z / f.width) - 1);
     }),
@@ -59,10 +64,18 @@ describe.each(CELL_KINDS)('3D layout of the %s cell', (kind) => {
   it('organelles lie inside the plasma membrane, with their whole shape', () => {
     for (const p of l.pieces.filter((x) => !OUTSIDE.has(x.part))) {
       for (const it of p.items) {
-        expect(
-          depthInside(l.body, it.at) - extent(p, it),
-          `${p.part} at ${String(it.at)}`,
-        ).toBeGreaterThanOrEqual(0);
+        const name = `${p.part} at ${String(it.at)}`;
+        if (p.thread) {
+          // A long thin loop: every point of it, with the thread's own thickness.
+          for (const q of p.thread.line) {
+            const at = new THREE.Vector3(...q)
+              .applyEuler(new THREE.Euler(...it.rot))
+              .add(new THREE.Vector3(...it.at));
+            expect(depthInside(l.body, at.toArray()), name).toBeGreaterThan(p.thread.radius);
+          }
+          continue;
+        }
+        expect(depthInside(l.body, it.at) - extent(p, it), name).toBeGreaterThanOrEqual(0);
       }
     }
   });
@@ -146,7 +159,7 @@ describe.each(['animal', 'plant'] as const)('the %s cell: ER and ribosomes', (ki
     const sacs = l.pieces.filter((p) => ['vacuole', 'golgi', 'chloroplast'].includes(p.part));
     for (const rod of rods)
       for (let i = 0; i <= 48; i++) {
-        const q = new THREE.Vector3(0, 2.4 * (i / 48 - 0.5), 0)
+        const q = new THREE.Vector3(0, rod.scale[1] * (i / 48 - 0.5), 0)
           .applyEuler(new THREE.Euler(...rod.rot))
           .add(new THREE.Vector3(...rod.at));
         for (const b of organelles)
@@ -219,6 +232,51 @@ describe('names beside the cell', () => {
     if (!inside) throw new Error('fill');
     expect(screenGap(inside, l.pieces.flatMap(balls))).toBeGreaterThan(0.15);
   });
+});
+
+it.each(CELL_KINDS)('%s: as the view opens, the spot under each name is its own part', (kind) => {
+  const { kit } = testKit('medium');
+  const names = Object.fromEntries(partsFor(kind).map((p) => [p, PARTS[p].name.vi]));
+  const sc = buildCellScene(kit, { kind, names });
+  kit.scene.updateMatrixWorld(true);
+  const { center, points = [], labelInsets } = sc.bounds;
+  const room = addInsets({ top: 60, right: 0, bottom: 52, left: 0 }, labelInsets);
+  const dist = fitPointsDistance(points, center, DEFAULT_VIEW, VIEW_FOV, 1040, 820, room);
+  const eye = new THREE.Vector3(...DEFAULT_VIEW).setLength(dist).add(new THREE.Vector3(...center));
+  const pick = (to: THREE.Vector3) =>
+    sc.pick?.(new THREE.Raycaster(eye, to.clone().sub(eye).normalize()));
+  const wrong: string[] = [];
+  for (const [part, at] of Object.entries(nameAnchors(cellLayout(kind)))) {
+    const seen = pick(new THREE.Vector3(...at));
+    if (part !== 'ribosome') {
+      if (seen !== part) wrong.push(`${part}: ${String(seen)}`);
+      continue;
+    }
+    // The dot stands beside its grain (it would hide it), never on a wall.
+    if (seen === 'membrane') wrong.push(`${part}: ${seen}`);
+    const beside = [-0.175, 0.175].map((x) => pick(new THREE.Vector3(...onScreen(at, x, 0))));
+    if (!beside.includes('ribosome')) wrong.push(`no grain beside the dot: ${String(beside)}`);
+  }
+  expect(wrong).toEqual([]);
+  kit.dispose();
+});
+
+it('the bacterium’s DNA is one closed loop that lies on the cytoplasm, never under it', () => {
+  const l = cellLayout('bacterium');
+  const dna = piece(l, 'nucleoid');
+  const it0 = dna?.items[0];
+  if (!dna?.thread || !it0) throw new Error('no DNA');
+  const { line, radius } = dna.thread;
+  const curve = new THREE.CatmullRomCurve3(
+    line.map((v) => new THREE.Vector3(...v)),
+    true,
+    'centripetal',
+  );
+  for (const q of curve.getPoints(2000)) {
+    q.applyEuler(new THREE.Euler(...it0.rot)).add(new THREE.Vector3(...it0.at));
+    const [x, y, z] = local(q.toArray(), l.body.yaw);
+    expect(z - radius).toBeGreaterThan(dishAt(l.body, l.dish, x, y));
+  }
 });
 
 it('only the bacterium has no nucleus; only the animal cell has lysosomes and a centrosome', () => {
