@@ -520,9 +520,10 @@ describe('framing a rebuilt subject', () => {
 
   it.each([
     [1, 0, 1, 2],
-    [6, 6, 6, 9],
+    [6, 6, 1, 9],
   ])('Z = %i, N = %i: %i → %i electrons frames the atom again', async (z, n, from, to) => {
-    // The atom's radius does not change with its electrons: only the outline says one is out.
+    // The atom's radius does not change with its electrons: only the outline says one is out
+    // (from 6 to 9 the view already holds them: their cloud is in it).
     const a = atomOf(z, n, from);
     const b = atomOf(z, n, to);
     const { before, after, seen } = await rebuild('atomComposition', a.build, b.build, b.outline);

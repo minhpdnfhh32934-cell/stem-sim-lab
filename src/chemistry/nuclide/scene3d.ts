@@ -26,17 +26,23 @@ export const GLOW_R = 0.5;
  */
 export const STIR_FOR = 8;
 const TREMBLE = 0.035;
-const WANDER = 0.16;
+const WANDER = 0.22;
 
-/** How far out the drawn electrons reach (0 without any): their cloud ends about there. */
+/** Radius of the outermost electron drawn (0 without any). */
 const cloudReach = (atom: Atom3D) => Math.max(0, ...atom.electrons.map((p) => Math.hypot(...p)));
+/** Radius of one puff of the electrons' cloud; the outermost puffs sit this far past the electrons. */
+const puffR = (atom: Atom3D) => 1.2 + 0.2 * atom.R;
+const PUFF_PAST = 0.3;
+/** Where the cloud ends for the eye: every electron lies well inside it. */
+export const cloudRadius = (atom: Atom3D) =>
+  atom.electrons.length ? cloudReach(atom) + PUFF_PAST + 0.45 * puffR(atom) : 0;
 
 /**
  * What the camera keeps in view: the nucleus, every electron drawn with its glow and their cloud
  * (not the shell they were spread in), so a light atom with a few electrons fills the stage.
  */
 export function outline(atom: Atom3D): Vec3[] {
-  const r = Math.max(atom.R + 0.5, 0.8 * cloudReach(atom));
+  const r = Math.max(atom.R + 0.5, cloudRadius(atom));
   const pts: Vec3[] = [
     [r, 0, 0],
     [-r, 0, 0],
@@ -93,7 +99,7 @@ function softSpot(kit: SceneKit): THREE.DataTexture {
 /** three.js sizes points as seen through a 90° lens; the view's is narrower. */
 const LENS = 1 / Math.tan((VIEW_FOV * Math.PI) / 360);
 /** Puffs of the electrons' cloud: large, faint and overlapping, so none reads as a particle. */
-const PUFFS = 44;
+const PUFFS = 90;
 
 export function buildAtomScene(
   kit: SceneKit,
@@ -174,18 +180,18 @@ export function buildAtomScene(
   if (electrons.length) {
     const puffs = new Float32Array(3 * PUFFS);
     const near = atom.R + 0.7;
-    const wide = cloudReach(atom) - 0.7 - near;
+    const wide = cloudReach(atom) + PUFF_PAST - near;
     for (let k = 0; k < PUFFS; k++) {
-      // Even over the sphere (golden spiral), at uneven distances.
+      // Even over the sphere (golden spiral) and in depth, denser outwards where the electrons are.
       const w = 1 - (2 * k + 1) / PUFFS;
-      const r = near + wide * jitter(k, 1);
+      const r = near + wide * Math.sqrt((k * Math.SQRT2) % 1);
       const a = k * Math.PI * (3 - Math.sqrt(5));
       const flat = Math.sqrt(1 - w * w);
       puffs.set([r * flat * Math.cos(a), r * w, r * flat * Math.sin(a)], 3 * k);
     }
     // As many puffs in a small cloud lie closer together: each a little fainter there.
-    const faint = 0.068 * Math.min(1, cloudReach(atom) / 3.8);
-    spots(puffs, 2.2 + 0.4 * atom.R, faint, 'atom-cloud', 1);
+    const faint = 0.06 * Math.min(1, cloudReach(atom) / 3.8);
+    spots(puffs, 2 * puffR(atom), faint, 'atom-cloud', 1);
     glow = spots(glowAt, 2 * GLOW_R, 0.7, 'atom-glow', 2);
   }
 
@@ -252,7 +258,11 @@ export function buildAtomScene(
   }
   return {
     kit,
-    bounds: { center: [0, 0, 0], radius: atom.reach + 0.5, points: outline(atom) },
+    bounds: {
+      center: [0, 0, 0],
+      radius: Math.max(atom.reach + 0.5, cloudRadius(atom)),
+      points: outline(atom),
+    },
     tick: (dt) => {
       if (clock >= STIR_FOR) return;
       clock = Math.min(STIR_FOR, clock + Math.min(dt, 0.05));

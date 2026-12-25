@@ -4,7 +4,8 @@ import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { atom3d, type Vec3 } from './atom3d';
 import { DEFAULT_VIEW } from '@/ui/three/frame';
 import { drawStats } from '@/ui/three/drawStats';
-import { buildAtomScene, ELECTRON_R, GLOW_R, outline, STIR_FOR } from './scene3d';
+import { VIEW_FOV } from '@/ui/three/camera';
+import { buildAtomScene, cloudRadius, ELECTRON_R, GLOW_R, outline, STIR_FOR } from './scene3d';
 import { N_MAX, Z_MAX } from './composition';
 
 const len = (p: readonly number[]) => Math.hypot(...p);
@@ -141,6 +142,44 @@ describe('atom composition 3D', () => {
     expect(Math.max(...off())).toBeLessThan(1e-6);
     expect(rests).toBe(1);
     expectAllFreed(kit, track, start);
+  });
+
+  it('every electron lies in the cloud, not beside it, from any side', () => {
+    for (const [z, n] of [
+      [1, 0],
+      [2, 2],
+      [6, 6],
+      [Z_MAX, N_MAX],
+    ] as const) {
+      const { kit, track, start } = testKit();
+      const atom = atom3d(z, n, z);
+      buildAtomScene(kit, { atom });
+      const cloud = kit.scene.getObjectByName('atom-cloud') as THREE.Points;
+      const puffs = cloud.geometry.getAttribute('position');
+      const size =
+        (cloud.material as THREE.PointsMaterial).size * Math.tan((VIEW_FOV * Math.PI) / 360);
+      for (const p of atom.electrons) expect(Math.hypot(...p)).toBeLessThan(cloudRadius(atom));
+      // Along each axis of sight: how much of the cloud stands where an electron is seen.
+      for (const [a, b] of [
+        [0, 1],
+        [1, 2],
+        [0, 2],
+      ] as const) {
+        const depth = (x: number, y: number) => {
+          let sum = 0;
+          for (let k = 0; k < puffs.count; k++) {
+            const d = Math.hypot(puffs.getComponent(k, a) - x, puffs.getComponent(k, b) - y);
+            const t = Math.min(1, d / (size / 2));
+            sum += (1 - t) ** 2 * (1 + 2 * t);
+          }
+          return sum;
+        };
+        const middle = depth(0, 0);
+        for (const p of atom.electrons)
+          expect(depth(p[a], p[b]), `Z = ${String(z)}`).toBeGreaterThan(0.25 * middle);
+      }
+      expectAllFreed(kit, track, start);
+    }
   });
 
   it('an ion without electrons has no cloud, the heaviest atom keeps to the draw budget', () => {
