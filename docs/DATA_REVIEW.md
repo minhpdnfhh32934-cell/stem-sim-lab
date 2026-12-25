@@ -1317,6 +1317,10 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
   độ cao ban đầu, hệ số ma sát, hiệu điện thế nạp tụ, hiệu điện thế giới hạn của tụ, chu kì của quỹ đạo…). Thêm ba câu riêng: quả bóng
   “không nhẹ hơn phần nước mà nó chiếm chỗ nên không nổi lên”, “Góc nghiêng phải nhỏ hơn 90°.” (công và công suất), bóng rổ “bay lâu hơn
   20 s, quá thời gian mà bài này tính được”; hệ số hồi phục phải trong khoảng 0 – 1 (pending).
+- **REV2-PHY-2 · Đèn treo bằng hai dây, góc âm hoặc từ 90° trở lên** (`src/physics/tension/scenes.ts`): không còn cho lực căng âm; góc âm
+  thì ghi “Góc giữa dây trái (phải) và phương thẳng đứng không được âm.”, góc từ 90° thì ghi “Hai dây móc vào dầm ở phía trên nút, nên góc
+  giữa mỗi dây và phương thẳng đứng phải nhỏ hơn 90°.” Bài có một dây nằm ngang (buộc vào tường) cũng gặp câu thứ hai: hình của bài này
+  không vẽ được cách treo đó (pending).
 
 **Hóa học**
 

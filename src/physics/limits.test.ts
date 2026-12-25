@@ -63,7 +63,10 @@ async function faults(scene: PhysicsScene, given: Params, def: ParamDef): Promis
   if (value < 0 && (def.dim === DIM.mass || def.key === 'g')) found.push('a negative one is taken');
   if (value === 0 && def.dim === DIM.mass && (def.min ?? 0) > 0) found.push('no mass is taken');
   run('solve', () => {
-    for (const a of scene.solve(p, 'vi').answers) finite(a.id, [a.value, a.check ?? 0]);
+    for (const a of scene.solve(p, 'vi').answers) {
+      finite(a.id, [a.value, a.check ?? 0]);
+      if (a.value < 0 && /lực căng/i.test(a.label.vi)) found.push(`${a.id}: a string pushes`);
+    }
   });
   run('card', () => scene.scienceCard(p));
   run('view', () => {
