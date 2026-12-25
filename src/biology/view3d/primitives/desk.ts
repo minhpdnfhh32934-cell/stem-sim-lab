@@ -23,7 +23,7 @@ function plankGrain(): Uint8Array<ArrayBuffer> {
     for (let x = 0; x < GRAIN; x++) {
       const u = x / GRAIN;
       const rings = fbm3(u * 2.2, across * 5 + plank * 9, 0, 11, 2);
-      const fibre = valueNoise3(u * 14, y * 0.9, 1, 17);
+      const fibre = valueNoise3(u * 34, y * 0.9, 1, 17);
       const g =
         joint *
         shade *

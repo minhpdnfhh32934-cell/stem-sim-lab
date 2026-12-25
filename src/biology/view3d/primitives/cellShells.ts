@@ -20,11 +20,12 @@ export interface CellShells {
   outline: string;
 }
 
-/** `turn`: how every cell's long axis stands (default upright). */
+/** `turn`: how every cell's long axis stands (default upright); `detail`: finer for a big cell. */
 export function cellShells(
   kit: SceneKit,
   count: number,
   turn: THREE.Quaternion = new THREE.Quaternion(),
+  detail = 1.5,
 ): CellShells {
   const membrane = structureColor((name) => kit.color(name), 'membrane');
   const outline = shellInkColor(membrane);
@@ -43,7 +44,7 @@ export function cellShells(
   });
   const meshes = [back, front].map((m, k) => {
     // The outline is the front one's: the faint inside can be coarser.
-    const mesh = kit.instanced(kit.sphere(k === 0 ? 1 : 1.5), kit.own(m), count);
+    const mesh = kit.instanced(kit.sphere(k === 0 ? detail / 1.5 : detail), kit.own(m), count);
     mesh.name = 'cell-shells';
     mesh.renderOrder = 5 + k;
     mesh.userData.layer = LAYER.SHELL;

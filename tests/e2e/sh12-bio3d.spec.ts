@@ -97,6 +97,8 @@ test('Liên kết gene in 3D: the bivalent crosses over; the columns are 41,5 : 
   // Opens on the F1 female, 34 % of cells crossing over (Hình 11.2–11.3).
   const h = (await state<S>(page, 'geneLinkage'))?.heights ?? [];
   expect(h.map((x) => Math.round(x * 100) / 1000)).toEqual([0.415, 0.415, 0.085, 0.085]);
+  // Meiosis plays in four steps; the last one shows the columns with their shares.
+  await view.getByRole('button', { name: 'Đời con Fa', exact: true }).click();
   await expect(view.getByText('41,5 %').first()).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('linkage-3d.png') });
   expect(errors).toEqual([]);

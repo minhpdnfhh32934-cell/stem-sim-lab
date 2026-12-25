@@ -1,41 +1,20 @@
 /**
  * Play / pause, replay and one button per step of an illustrated process (each fills as its step
- * plays; pressing it shows that step finished), and the playback they share.
+ * plays; pressing it shows that step finished). The state is `useStepPlayback`'s.
  */
 import { Pause, Play, RotateCcw } from 'lucide-react';
-import { useEffect, useRef, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import type { LocalizedText } from '@/core/data/dataset';
 import { IconButton } from '@/ui/IconButton';
 import { cx } from '@/ui/cx';
-import { prefersReducedMotion } from '@/ui/three/availability';
 import { L } from '../../common';
-import { usePlayback, type Playback } from '../playback';
+import type { Playback } from '../playback';
 
 export interface PlayerStep {
   name: LocalizedText;
   /** When the step is finished (s); it starts where the one before ends. */
   end: number;
-}
-
-/**
- * `total` seconds that play once when the view opens and again for every new `run` of the model.
- * With reduced motion the view shows the finished picture instead.
- */
-export function useStepPlayback(total: number, run: string): Playback {
-  const playback = usePlayback(total, {
-    seconds: total,
-    start: prefersReducedMotion() ? total : 0,
-    autoplay: true,
-  });
-  const played = useRef(run);
-  useEffect(() => {
-    if (played.current === run) return;
-    played.current = run;
-    if (prefersReducedMotion()) playback.setT(total);
-    else playback.replay();
-  }, [run, total, playback]);
-  return playback;
 }
 
 export function StepPlayer({

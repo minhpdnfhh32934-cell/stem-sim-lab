@@ -1,10 +1,48 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import {
+  drawCost,
+  expectFinite,
+  openingStage,
+  overlap,
+} from '@/biology/view3d/primitives/stageTesting';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
-import { BOOK_CELLS_WITH_CROSSOVER, frequencyFromCells, gameteShares } from '../model';
-import { COLUMN_MAX, chromatids, columns, gameteOrigin } from './layout';
+import {
+  BOOK_CELLS_WITH_CROSSOVER,
+  PHENOTYPE,
+  frequencyFromCells,
+  gameteShares,
+  type Gamete,
+} from '../model';
+import {
+  CELL,
+  CHROMATID_R,
+  COLUMN_MAX,
+  CROSS_Y,
+  LOCUS_B,
+  LOCUS_V,
+  STEPS,
+  SWITCH,
+  TETRAD_X,
+  TIP,
+  TOTAL,
+  VIEW_DIR,
+  chromatidAt,
+  chromatids,
+  columns,
+  gameteOf,
+  gameteOrigin,
+  gametePlaces,
+  type Vec3,
+} from './layout';
 import { buildLinkageScene } from './scene';
 
-const texts = { percent: (x: number) => `${String(x * 100)} %`, crossover: 'x' };
+const texts = {
+  percent: (x: number) => `${String(Math.round(x * 1000) / 10)} %`,
+  crossover: 'trao đổi chéo',
+  phenotype: (g: Gamete) => PHENOTYPE[g].vi,
+};
+const BOOK_F = frequencyFromCells(BOOK_CELLS_WITH_CROSSOVER);
 
 describe('linkage 3D', () => {
   it('column heights are the model’s gamete shares (complete linkage: no recombinants)', () => {
@@ -40,15 +78,130 @@ describe('linkage 3D', () => {
     expect(gameteOrigin('bV')).toEqual({ top: 'paternal', bottom: 'maternal' });
   });
 
+  it('the four gametes of the cell are its four chromatids; no crossing over, only two kinds', () => {
+    expect(chromatids(BOOK_F).map(gameteOf)).toEqual(['BV', 'Bv', 'bV', 'bv']);
+    expect(chromatids(0).map(gameteOf)).toEqual(['BV', 'BV', 'bv', 'bv']);
+    // Each lies in front of the column of its kind, and no two share a place.
+    for (const f of [0, BOOK_F]) {
+      const places = gametePlaces(f);
+      for (const { gamete, at } of places) {
+        const near = columns(f).reduce((a, c) =>
+          Math.abs(c.x - at[0]) < Math.abs(a.x - at[0]) ? c : a,
+        );
+        expect(near.gamete).toBe(gamete);
+      }
+      expect(new Set(places.map((p) => p.at.join())).size).toBe(4);
+    }
+  });
+
+  it('at the crossover the parts stay where they are and only their owners change', () => {
+    const at = (k: number, y: number, t: number, f = BOOK_F): Vec3 =>
+      chromatidAt(k, y, t, f, [0, 0, 0]);
+    const [left, right] = [1, 2];
+    const eps = 1e-6;
+    // The upper parts go on as before; the lower parts change hands without moving.
+    expect(at(left, LOCUS_B, SWITCH)[0]).toBeCloseTo(at(left, LOCUS_B, SWITCH - eps)[0], 5);
+    expect(at(left, LOCUS_V, SWITCH)[0]).toBeCloseTo(-at(left, LOCUS_V, SWITCH - eps)[0], 5);
+    expect(at(left, LOCUS_V, SWITCH)[0]).toBeGreaterThan(CHROMATID_R);
+    expect(at(right, LOCUS_V, SWITCH)[0]).toBeLessThan(-CHROMATID_R);
+    // They pass one in front of the other, never through each other.
+    for (let y = -TIP; y <= TIP; y += 0.1)
+      for (const t of [SWITCH - eps, SWITCH, TOTAL]) {
+        const [a, b] = [at(left, y, t), at(right, y, t)];
+        expect(Math.hypot(a[0] - b[0], a[2] - b[2])).toBeGreaterThan(1.8 * CHROMATID_R);
+      }
+    // Complete linkage: they stay on their own side all along.
+    for (let t = 0; t <= TOTAL; t += 0.4)
+      for (let y = -TIP; y <= TIP; y += 0.2) {
+        expect(at(left, y, t, 0)[0]).toBeLessThan(0);
+        expect(at(right, y, t, 0)[0]).toBeGreaterThan(0);
+      }
+  });
+
+  it('the columns rise to the shares in the last step, whatever the share', () => {
+    expect(STEPS.at(-1)?.end).toBe(TOTAL);
+    for (const f of [0, 0.005, BOOK_F, 0.5]) {
+      const { kit } = testKit();
+      const sc = buildLinkageScene(kit, { f, parent: 'female', texts });
+      const heights = columns(f).map((c) => c.height);
+      for (let t = 0; t <= TOTAL; t += 0.4) {
+        sc.setTime(t);
+        expectFinite(sc);
+        expect(sc.state().crossed).toBe(f > 0 && t >= SWITCH);
+        sc.state().shown.forEach((h, i) => {
+          expect(h).toBeLessThanOrEqual((heights[i] ?? 0) + 1e-12);
+        });
+      }
+      sc.setTime(STEPS[2].end);
+      expect(sc.state().shown).toEqual([0, 0, 0, 0]);
+      sc.setTime(TOTAL);
+      expect(sc.state().shown).toEqual(heights);
+      expect(sc.state().heights).toEqual(heights);
+      // The drawn halves of each column are that tall together.
+      const halves = kit.scene.getObjectByName('linkage-columns') as THREE.InstancedMesh;
+      const m = new THREE.Matrix4();
+      const size = new THREE.Vector3();
+      heights.forEach((h, i) => {
+        let tall = 0;
+        for (const j of [2 * i, 2 * i + 1]) {
+          halves.getMatrixAt(j, m);
+          tall += size.setFromMatrixScale(m).y;
+        }
+        expect(tall).toBeCloseTo(h, 3);
+      });
+    }
+  });
+
+  it('names lie clear of the chromatids, of each other and inside the picture', () => {
+    for (const f of [0, BOOK_F, 0.5]) {
+      const { kit } = testKit();
+      const sc = buildLinkageScene(kit, { f, parent: 'female', texts });
+      const { at, names, width, height } = openingStage(sc, VIEW_DIR);
+      const shown = names();
+      // Two parents and their cross, four letters, three names per column, the crossover's.
+      expect(shown).toHaveLength(3 + 4 + 12 + (f > 0 ? 1 : 0));
+      // Both edges of every chromatid, all along it.
+      const [x, y, z] = CELL.at;
+      const edges = [0, 1, 2, 3].flatMap((k) =>
+        Array.from({ length: 53 }, (_, i) =>
+          chromatidAt(k, TIP - 0.1 * i, TOTAL, f, [0, 0, 0]),
+        ).flatMap((c) =>
+          [-CHROMATID_R, CHROMATID_R].map((r) =>
+            at(new THREE.Vector3(x + TETRAD_X + c[0] + r, y + c[1], z + c[2])),
+          ),
+        ),
+      );
+      shown.forEach((n, i) => {
+        expect(
+          edges.some((e) => overlap(n, { left: e.x, right: e.x, top: e.y, bottom: e.y })),
+          n.text,
+        ).toBe(false);
+        expect(
+          shown.filter((o, j) => j > i && overlap(n, o)).map((o) => o.text),
+          n.text,
+        ).toEqual([]);
+        expect(n.left > 0 && n.right < width && n.top > 0 && n.bottom < height, n.text).toBe(true);
+      });
+    }
+  });
+
+  it('stays light at Medium', () => {
+    const { kit } = testKit('medium');
+    const cost = drawCost(buildLinkageScene(kit, { f: BOOK_F, parent: 'female', texts }));
+    expect(cost.calls).toBeLessThanOrEqual(40);
+    expect(cost.triangles).toBeLessThanOrEqual(60_000);
+  });
+
   it('builds with and without crossing over, and frees everything', () => {
     for (const f of [0, 0.17]) {
       const { kit, track, start } = testKit();
-      const sc = buildLinkageScene(kit, { f, texts });
+      const sc = buildLinkageScene(kit, { f, parent: f > 0 ? 'female' : 'male', texts });
       expect(sc.state().crossover).toBe(f > 0);
       const ring = kit.scene.getObjectByName('linkage-crossover');
       expect(ring !== undefined).toBe(f > 0);
-      // In front of the chromatids (their radius is 0.28), so nothing hides it.
-      if (ring) expect(ring.position.z).toBeGreaterThan(0.28);
+      // In front of the chromatids, also of the one that crosses in front: nothing hides it.
+      const front = CELL.at[2] + chromatidAt(1, CROSS_Y, TOTAL, f, [0, 0, 0])[2] + CHROMATID_R;
+      if (ring) expect(ring.position.z).toBeGreaterThan(front);
       expectAllFreed(kit, track, start);
     }
   });

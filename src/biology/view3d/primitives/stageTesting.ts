@@ -35,17 +35,20 @@ export function openingStage(sc: Bio3DScene, dir: Vec3, width = 808, height = 62
     const q = p.clone().project(cam);
     return { x: ((q.x + 1) / 2) * width, y: ((1 - q.y) / 2) * height };
   };
-  /** The names shown now, as wide as the page draws them (13 px, 600; the letters above count half). */
+  /** The names shown now, as wide as the page draws them (13 px, 600; its lines are kept). */
   const names = () => {
     const out: (Box & { text: string })[] = [];
     sc.kit.scene.updateMatrixWorld();
     sc.kit.scene.traverseVisible((o) => {
       if (!(o instanceof CSS2DObject)) return;
       const text = o.element.textContent;
+      const lines = text.split('\n');
       // A name on a chip has its padding; a value or a heading stands without one.
-      const w = text.length * 6 + (o.element.className.includes('three-label') ? 16 : 0);
+      const chip = o.element.className.includes('three-label') ? 16 : 0;
+      const w = Math.max(...lines.map((l) => l.length)) * 6 + chip;
+      const h = 22 + 17 * (lines.length - 1);
       const { x, y } = at(o.getWorldPosition(new THREE.Vector3()));
-      out.push({ text, left: x - w / 2, right: x + w / 2, top: y - 11, bottom: y + 11 });
+      out.push({ text, left: x - w / 2, right: x + w / 2, top: y - h / 2, bottom: y + h / 2 });
     });
     return out;
   };
