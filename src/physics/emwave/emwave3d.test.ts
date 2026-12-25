@@ -138,6 +138,8 @@ describe('electromagnetic wave 3D scene', () => {
     expect(sourceBand(0.03)).toBe('microwave');
     expect(sourceBand(100)).toBe('radio');
     expect(sourceBand(5e-7)).toBe('visible');
+    // Its two borders, which it shares with infrared and ultraviolet: the light bulb sends both.
+    for (const lambda of [3.8e-7, 7.6e-7]) expect(sourceBand(lambda)).toBe('visible');
     // Ultraviolet and X-rays overlap from 1 to 3 nm: no mercury lamp sends that.
     expect(sourceBand(2e-9)).toBe('xray');
     expect(sourceBand(2.5e-7)).toBe('uv');

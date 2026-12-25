@@ -24,7 +24,7 @@ export const SOURCE_NAMES: Record<BandId, LocalizedText> = {
   gamma: L('Ví dụ nguồn phát: chất phóng xạ', 'Example source: a radioactive material'),
 };
 
-const FIRST: readonly BandId[] = ['microwave', 'radio', 'ir', 'visible', 'xray', 'uv', 'gamma'];
+const FIRST: readonly BandId[] = ['microwave', 'radio', 'visible', 'ir', 'xray', 'uv', 'gamma'];
 
 /**
  * The shortest wavelength (m) an example sends, where its band goes on below it: the 185 nm line of
@@ -35,7 +35,8 @@ const SHORTEST: Partial<Record<BandId, number>> = { uv: 1.85e-7, gamma: 1e-13 };
 
 /**
  * The band whose source stands beside the wave, null where the example sends no such wave. Where
- * bands overlap: microwaves before radio, X-rays before gamma and before ultraviolet.
+ * bands overlap: microwaves before radio, light one can see before infrared and ultraviolet, X-rays
+ * before gamma and before ultraviolet.
  */
 export function sourceBand(lambda: number): BandId | null {
   const on = bandsOf(lambda).map((b) => b.id);
