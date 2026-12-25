@@ -104,6 +104,12 @@ impl BuiltinState {
         drop(server);
     }
 
+    /// The learner answered "under 18": no server and no download goes on.
+    pub fn shut_down(&self) {
+        self.cancel.store(true, Ordering::SeqCst);
+        self.stop_now();
+    }
+
     /// Refuses a start asked for when `stops` was the count, if a stop came since.
     fn still_wanted(&self, stops: u64) -> Result<(), AiError> {
         if self.stops.load(Ordering::SeqCst) == stops {
@@ -404,6 +410,8 @@ pub async fn builtin_ai_download(
     card(&state, &p.exe)
         .await
         .map_err(|why| with_detail(NO_CARD, &why))?;
+    // Finding the card takes seconds: "under 18" may have been answered meanwhile.
+    require_ai_allowed(&app)?;
     if state.downloading.swap(true, Ordering::SeqCst) {
         return Err(unavailable(BUSY));
     }
@@ -436,11 +444,7 @@ pub async fn builtin_ai_download(
 
 /// Stops a download; its partial file stays for "Tải tiếp".
 #[tauri::command]
-pub fn builtin_ai_cancel(
-    app: tauri::AppHandle,
-    state: tauri::State<'_, BuiltinState>,
-) -> Result<(), AiError> {
-    require_ai_allowed(&app)?;
+pub fn builtin_ai_cancel(state: tauri::State<'_, BuiltinState>) -> Result<(), AiError> {
     state.cancel.store(true, Ordering::SeqCst);
     Ok(())
 }
@@ -451,7 +455,6 @@ pub fn builtin_ai_delete(
     app: tauri::AppHandle,
     state: tauri::State<'_, BuiltinState>,
 ) -> Result<(), AiError> {
-    require_ai_allowed(&app)?;
     if state.downloading.load(Ordering::SeqCst) || state.lock().busy > 0 {
         return Err(unavailable(BUSY));
     }
@@ -472,11 +475,7 @@ pub async fn builtin_ai_start(
 
 /// Stops the server (gives the card's memory back, e.g. before Gemma loads).
 #[tauri::command]
-pub fn builtin_ai_stop(
-    app: tauri::AppHandle,
-    state: tauri::State<'_, BuiltinState>,
-) -> Result<(), AiError> {
-    require_ai_allowed(&app)?;
+pub fn builtin_ai_stop(state: tauri::State<'_, BuiltinState>) -> Result<(), AiError> {
     state.stop_now();
     Ok(())
 }
@@ -581,7 +580,9 @@ mod tests {
     }
 
     #[test]
-    fn every_command_needs_the_safety_gate_first() {
+    fn every_command_that_runs_the_model_needs_the_safety_gate_first() {
+        // User decision 25/12/2026: these three only free the disk or the card, and start no AI.
+        const FREE: [&str; 3] = ["builtin_ai_cancel", "builtin_ai_delete", "builtin_ai_stop"];
         let code = sources()[0].1;
         let commands: Vec<&str> = code.split("#[tauri::command]").skip(1).collect();
         assert_eq!(commands.len(), 8);
@@ -598,7 +599,8 @@ mod tests {
                 .map(str::trim)
                 .find(|l| !l.is_empty())
                 .unwrap_or_default();
-            assert_eq!(first, "require_ai_allowed(&app)?;", "{name}");
+            let gated = first == "require_ai_allowed(&app)?;";
+            assert_eq!(gated, !FREE.contains(&name), "{name}");
         }
     }
 

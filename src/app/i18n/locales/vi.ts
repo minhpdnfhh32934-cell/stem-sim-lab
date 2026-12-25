@@ -2697,6 +2697,9 @@ const vi = {
     unselect: 'Bỏ chọn',
     stop: 'Giải phóng bộ nhớ card',
     remove: 'Xóa Qwen',
+    removed: 'Máy này không còn mô hình Qwen.',
+    locked:
+      'Cần xác nhận đủ 18 tuổi trước khi dùng Qwen. Nếu máy này đã tải Qwen, em vẫn xóa được để lấy lại chỗ trống.',
     terms:
       'Qwen 3.5 9B dùng giấy phép Apache-2.0; bộ chạy llama.cpp đi kèm SimLab dùng giấy phép MIT. Mô hình tải từ HuggingFace.',
     openModel: 'Trang mô hình Qwen',

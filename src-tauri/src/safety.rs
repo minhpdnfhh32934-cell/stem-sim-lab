@@ -133,6 +133,9 @@ pub fn safety_answer_adult(
     f.adult_terms = adult.then_some(TERMS_VERSION);
     f.declared_minor = !adult;
     save(&p, &f)?;
+    if !adult {
+        app.state::<crate::ai::builtin::BuiltinState>().shut_down();
+    }
     Ok(status_of(&f))
 }
 

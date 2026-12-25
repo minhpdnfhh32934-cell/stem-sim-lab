@@ -23,6 +23,8 @@ interface BuiltinState {
   status: BuiltinStatus | null;
   /** The AiError message of the last status check, if it failed (e.g. no desktop app). */
   statusError: string | null;
+  /** The 18+ step is not done: Qwen cannot run, only be deleted. */
+  locked: boolean;
   progress: BuiltinProgress | null;
   /** The action running now, if any. */
   busy: BuiltinAction | null;
@@ -61,14 +63,16 @@ export const useBuiltinStore = create<BuiltinState>()((set, get) => {
   return {
     status: null,
     statusError: null,
+    locked: false,
     progress: null,
     busy: null,
     error: null,
     refresh: async () => {
       try {
-        set({ status: await getBuiltinClient().status(), statusError: null });
+        set({ status: await getBuiltinClient().status(), statusError: null, locked: false });
       } catch (e) {
-        set({ statusError: message(e) });
+        const { code, message: statusError } = toAiError(e);
+        set(code === 'notAllowed' ? { status: null, statusError, locked: true } : { statusError });
       }
     },
     download: () =>

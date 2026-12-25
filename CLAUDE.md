@@ -80,7 +80,9 @@ release history and old work-logs keep the old name). The user accepted:
   page), one at a time, stopped on exit or after 10 minutes idle, never together with Gemma; a card
   fault turns it off until "Bật lại". Questions go through the local route (`builtin_ai_chat` →
   `local::chat_until`): `BUILTIN_SELECTION` (`src/ai/builtin/types.ts`) is a local choice,
-  never counted, never online. Every `builtin_ai_*` command needs the 18+ gate. Settings card:
+  never counted, never online. Every `builtin_ai_*` command needs the 18+ gate,
+  except `_stop`, `_cancel` and `_delete` (user decision 25/12/2026: they only free the card or the disk); answering
+  "under 18" stops the server and the download. Settings card:
   `QwenSettings.tsx` on "Gemma cục bộ". `scripts/llama/fetch-llama-server.mjs` fetches the runtime
   (`release.yml`, `ci.yml`, `make-msix.mjs`; the folder is git-ignored except its licence).
   Legal list: `docs/LEGAL_COMPLIANCE.md` §2i.
