@@ -90,11 +90,16 @@ describe('toSpeech', () => {
     ['F = 2 kg*5 m/s²', 'F = 2 kg · 5 m/s²'],
     ['n = 2 M * 0.05 L', 'n = 2 M · 0.05 L'],
     ['M = 5 N*m', 'M = 5 N·m'],
+    ['F = 2 kg*a, P = 60 kg*g', 'F = 2 kg · a, P = 60 kg · g'],
+    ['Lực = Khối lượng * Gia tốc', 'Lực = Khối lượng · Gia tốc'],
+    ['P: AaBb * Aabb', 'P: AaBb · Aabb'],
+    ['Đại lượng *vận tốc*(m/s)', 'Đại lượng vận tốc(m/s)'],
     ['Vật *đứng yên* trên bàn', 'Vật đứng yên trên bàn'],
     ['Lực **F** và *v*(t)', 'Lực F và v(t)'],
     ['2**3 = 8', '2^3 = 8'],
     ['E = m*c**2', 'E = m·c^2'],
     ['Khoảng **5**-10 m', 'Khoảng 5-10 m'],
+    ['**Đáp án: 10**3 m**', 'Đáp án: 10^3 m'],
     ['Ba bước: * Tính gia tốc * Tính lực', 'Ba bước: Tính gia tốc Tính lực'],
   ])('reads %s like %s', (stars, plain) => {
     expect(toSpeech(stars)).toBe(toSpeech(plain));
@@ -103,6 +108,14 @@ describe('toSpeech', () => {
   it('keeps the unit and the whole number on both sides of a star', () => {
     expect(toSpeech('A = 10 N * 0,5 m')).toBe('a bằng mười niu-tơn nhân không phẩy năm mét');
     expect(toSpeech('2**0.5')).toBe('hai mũ không phẩy năm');
+    expect(toSpeech('10^-4,7')).toBe('mười mũ trừ bốn phẩy bảy');
+    expect(toSpeech('$10^{-4{,}7}$')).toBe('mười mũ trừ bốn phẩy bảy');
+  });
+
+  it('never takes the next factor or power into an exponent', () => {
+    expect(toSpeech('2^2.10.60')).not.toContain('phẩy');
+    expect(toSpeech('9.10^9.2.10^-6')).not.toContain('phẩy');
+    expect(toSpeech('các số 10^2,10^3,10^4')).not.toContain('phẩy');
   });
 
   it('reads a physics sentence with numbers, units and a symbol', () => {
