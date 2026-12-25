@@ -1,8 +1,9 @@
 /**
  * What the 3D view of "Thế năng điện. Điện thế" draws (pure, no three.js; tested against the
- * model): the plates (− at y = 0, V = 0; + at y = d, V = U), the equipotential planes through M
- * and N with V = E·y (`potential`), the chosen path (`pathPoints`) and the direction of the force
- * qE on the charge. The charge itself is where the engine puts it (`PT.x`, `PT.y`).
+ * model): the plates (V = 0 at y = 0, V = U at y = d; the + one is the one at the higher
+ * potential), the equipotential planes through M and N with V = E·y (`potential`), the chosen path
+ * (`pathPoints`) and the direction of the force qE on the charge. The charge itself is where the
+ * engine puts it (`PT.x`, `PT.y`).
  */
 import type { Params } from '../types';
 import { PT } from './engine';
@@ -28,6 +29,8 @@ export interface Potential3D {
   x1: number;
   depth: number;
   E: number;
+  /** The upper plate is the + one; also without a voltage, when neither is charged. */
+  topPlus: boolean;
   /** Empty, like the path, when M or N is not between the plates: no V = E·y out there. */
   planes: { name: 'M' | 'N'; y: number; V: number }[];
   path: Vec3[];
@@ -48,6 +51,7 @@ export function potential3d(p: Params): Potential3D {
     x1,
     depth: 0.35 * (x1 - x0),
     E: field(q),
+    topPlus: q.U >= 0,
     planes: ok
       ? [
           { name: 'M', y: q.M.y, V: potential(q, q.M.y) },

@@ -35,6 +35,7 @@ const PLATE = 0.014;
 const SIGNS = 9;
 
 export interface PotentialTexts {
+  /** The names of the + plate and of the − plate, whichever is above. */
   plus: string;
   minus: string;
   E: string;
@@ -97,8 +98,8 @@ export function buildPotentialScene(
     }
   }
   for (const [y, plus] of [
-    [high + PLATE / 2, true],
-    [LOW - PLATE / 2, false],
+    [high + PLATE / 2, m.topPlus],
+    [LOW - PLATE / 2, !m.topPlus],
   ] as const) {
     b.box(mat.metal, [width, PLATE, 2 * depth], [0, y, back], 0.002);
     // The charge on a plate, marked along its painted front edge. None without a voltage.
@@ -169,16 +170,15 @@ export function buildPotentialScene(
 
   // Field lines from + to − (illustration of a uniform field), about one gap apart.
   if (m.q.U !== 0) {
-    const down = m.q.U > 0;
     const w = m.x1 - m.x0;
     const columns = Math.min(9, Math.max(4, Math.round((1.6 * w) / d)));
     const from: Vec3[] = [];
     for (let i = 0; i < columns; i++)
       for (const z of [0.72 * zb, 0.18 * zb])
-        from.push([m.x0 + (w * (i + 0.5)) / columns, down ? d : 0, z]);
+        from.push([m.x0 + (w * (i + 0.5)) / columns, m.topPlus ? d : 0, z]);
     addFieldArrows(kit, model, {
       from,
-      dir: [0, down ? -1 : 1, 0],
+      dir: [0, m.topPlus ? -1 : 1, 0],
       length: d,
       radius: mm(0.0017),
       // Deep enough to stand out from the photo behind.
@@ -255,9 +255,10 @@ export function buildPotentialScene(
   );
   // Beside a thin gap the three names need more height than the plates have.
   const apart = gap < 0.12 ? 0.9 : 0;
-  label(texts.plus, [m.x0, d + my(PLATE / 2), zf], 'strong', [1.12, 0.6 + apart]);
+  const [upperName, lowerName] = m.topPlus ? [texts.plus, texts.minus] : [texts.minus, texts.plus];
+  label(upperName, [m.x0, d + my(PLATE / 2), zf], 'strong', [1.12, 0.6 + apart]);
   label(texts.d, [xd, d / 2, zf], 'value', [1.15, 0.5]);
-  label(texts.minus, [m.x0, -my(PLATE / 2), zf], 'strong', [1.12, 0.4 - apart]);
+  label(lowerName, [m.x0, -my(PLATE / 2), zf], 'strong', [1.12, 0.4 - apart]);
   if (m.q.U !== 0) label(texts.E, [cx, d + my(PLATE), zf], 'value', [0.5, 1.2]);
 
   // The charge and the force qE on it (moved, never rebuilt).

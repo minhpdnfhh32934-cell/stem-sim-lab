@@ -8,6 +8,8 @@ import type { Bio3DView } from '@/biology/view3d/Bio3DView';
 import { testKit } from '@/biology/view3d/testing';
 import Current3DView from '../current/Current3DView';
 import { electricCurrent } from '../current/scenes';
+import Potential3DView from '../potential/Potential3DView';
+import { electricPotential } from '../potential/scenes';
 import type { Params, PhysicsScene } from '../types';
 
 type ViewProps = ComponentProps<typeof Bio3DView>;
@@ -71,5 +73,25 @@ describe('the electric current in 3D', () => {
     const { caption } = shown(Current3DView, electricCurrent, {}, 'en');
     expect(caption).toContain('and how bright the lamp is are illustrations too.');
     expect(caption).not.toContain('so are');
+  });
+});
+
+describe('the electric potential in 3D', () => {
+  it('says in English that the gap is enlarged, not the number of lines and signs', () => {
+    const { caption } = shown(Potential3DView, electricPotential, {}, 'en');
+    expect(caption).toContain('the gap is drawn enlarged; the plate width');
+    expect(caption).toContain('the length of F are illustrations too.');
+    expect(caption).not.toContain('so are');
+  });
+
+  it('names the plates by the sign of U, the upper one at V = U', () => {
+    const plates = (U: number) =>
+      shown(Potential3DView, electricPotential, { U })
+        .names.filter((n) => n.text.startsWith('Bản'))
+        .sort((a, b) => b.y - a.y)
+        .map((n) => n.text);
+    expect(plates(36)).toEqual(['Bản (+): V = 36 V', 'Bản (−): V = 0']);
+    expect(plates(0)).toEqual(['Bản (+): V = 0 V', 'Bản (−): V = 0']);
+    expect(plates(-36)).toEqual(['Bản (−): V = −36 V', 'Bản (+): V = 0']);
   });
 });

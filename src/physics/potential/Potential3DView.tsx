@@ -25,7 +25,7 @@ import { energyUnit } from './scenes';
 
 const CAPTION = L(
   'Mỗi tấm mờ màu vàng là một mặt đẳng thế: mọi điểm trên đó có cùng điện thế V = E·y. Công A của lực điện chỉ phụ thuộc điện thế ở M và N, không phụ thuộc đường đi. Minh họa: khe giữa hai bản được phóng to, bề rộng bản, số đường sức, số dấu + và −, cỡ điện tích và độ dài mũi tên F.',
-  'Each see-through amber sheet is an equipotential: every point on it has the same potential V = E·y. The work A of the electric force depends only on the potentials at M and N, not on the path. Illustration: the gap is drawn enlarged; so are the plate width, the number of field lines and of + and − signs, the size of the charge and the length of F.',
+  'Each see-through amber sheet is an equipotential: every point on it has the same potential V = E·y. The work A of the electric force depends only on the potentials at M and N, not on the path. Illustration: the gap is drawn enlarged; the plate width, the number of field lines and of + and − signs, the size of the charge and the length of F are illustrations too.',
 );
 
 export default function Potential3DView() {
@@ -42,9 +42,11 @@ export default function Potential3DView() {
   const { k, ky } = useMemo(() => drawnPlates(model), [model]);
   if (place === undefined) return <StageSkeleton />;
   const V = (v: number) => fmtQty(locale, v, 'V', 4);
+  // The upper plate is at V = U, the lower one is the zero of potential.
+  const [plus, minus] = model.topPlus ? [V(model.q.U), '0'] : ['0', V(model.q.U)];
   const texts = {
-    plus: Lz(L(`Bản (+): V = ${V(model.q.U)}`, `(+) plate: V = ${V(model.q.U)}`)),
-    minus: Lz(L('Bản (−): V = 0', '(−) plate: V = 0')),
+    plus: Lz(L(`Bản (+): V = ${plus}`, `(+) plate: V = ${plus}`)),
+    minus: Lz(L(`Bản (−): V = ${minus}`, `(−) plate: V = ${minus}`)),
     E: `E = ${fmtQty(locale, model.E, 'V/m', 4)}`,
     d: `d = ${fmtQty(locale, model.q.d, 'cm', 4)}`,
     U: V(model.q.U),

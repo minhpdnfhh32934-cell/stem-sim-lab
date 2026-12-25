@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
@@ -107,6 +108,56 @@ describe('electric potential 3D scene', () => {
     expect(scene.state().planes).toBe(2);
     expect(scene.state().display).toBe('36 V');
     expectAllFreed(kit, track, start);
+  });
+
+  it('the plate the field leaves is the red one with the + signs, whatever the sign of U', () => {
+    const colours: Record<string, string> = {
+      '--chart-4': '#ff0000',
+      '--chart-1': '#0000ff',
+      '--place-paint-white': '#ffffff',
+    };
+    for (const U of [36, -36]) {
+      const { kit } = testKit('medium', 4000, (name) => colours[name] ?? '#808080');
+      // Without a charge between the plates, only they are red or blue.
+      const model = potential3d({ ...base, U, q: 0 });
+      buildPotentialScene(kit, { model, texts, place: null, read: () => null });
+      /** Middle height of what is painted in this colour. */
+      const height = (colour: string) => {
+        const box = new THREE.Box3();
+        kit.scene.traverse((o) => {
+          if (
+            o instanceof THREE.Mesh &&
+            o.material instanceof THREE.MeshStandardMaterial &&
+            `#${o.material.color.getHexString()}` === colour
+          )
+            box.expandByObject(o);
+        });
+        return box.getCenter(new THREE.Vector3()).y;
+      };
+      const up = Math.sign(U);
+      expect(Math.sign(height('#ff0000') - height('#0000ff')), String(U)).toBe(up);
+      // The signs stand on the front edges; a + is taller than a −.
+      const { gap, depth } = drawnPlates(model);
+      const front = -0.55 * depth + depth;
+      const middle = 0.85 + gap / 2;
+      const tall = { upper: new THREE.Box3(), lower: new THREE.Box3() };
+      kit.scene.traverse((o) => {
+        if (
+          !(o instanceof THREE.Mesh) ||
+          !(o.material instanceof THREE.MeshStandardMaterial) ||
+          o.material.color.getHexString() !== 'ffffff'
+        )
+          return;
+        const at = (o.geometry as THREE.BufferGeometry).getAttribute('position');
+        for (let i = 0; i < at.count; i++) {
+          const v = new THREE.Vector3().fromBufferAttribute(at, i);
+          if (v.z > front) tall[v.y > middle ? 'upper' : 'lower'].expandByPoint(v);
+        }
+      });
+      const size = (b: THREE.Box3) => b.getSize(new THREE.Vector3()).y;
+      expect(Math.sign(size(tall.upper) - size(tall.lower)), String(U)).toBe(up);
+      kit.dispose();
+    }
   });
 
   it('any gap and offset stands on the bench, in view, within the budget', () => {
