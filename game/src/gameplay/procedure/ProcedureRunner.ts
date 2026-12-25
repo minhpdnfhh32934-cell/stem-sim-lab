@@ -77,6 +77,8 @@ interface Active extends RunningRun {
   readonly pitch: number;
   /** The walking stick was let go of since the press (one still pushed is no wish to leave). */
   stickFree: boolean;
+  /** Started this frame: a walking key tapped in it came before the press, or with it. */
+  fresh: boolean;
 }
 
 /** AFFORDANCE: a run's things are all this near the player (m, along the floor), or it cannot start. */
@@ -281,6 +283,7 @@ export class ProcedureRunner {
       yaw: player.yaw,
       pitch: player.pitch,
       stickFree: false,
+      fresh: true,
     };
     this.deps.events.publish('ProcedureRunStarted', { procedureId: p.id, runId: run.id });
   }
@@ -373,7 +376,9 @@ export class ProcedureRunner {
   /** The player wants to go: a walking key pressed anew, or the stick pushed after a rest. */
   private leaves(a: Active): boolean {
     const { input } = this.deps;
-    for (const action of LEAVING) if (input.wasPressed(action)) return true;
+    const { fresh } = a;
+    a.fresh = false;
+    if (!fresh && LEAVING.some((action) => input.wasPressed(action))) return true;
     const stick = Math.hypot(input.stickX, input.stickY);
     if (stick < 0.2) a.stickFree = true;
     return a.stickFree && stick > 0.5;

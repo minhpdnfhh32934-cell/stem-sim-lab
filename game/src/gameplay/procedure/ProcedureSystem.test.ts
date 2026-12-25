@@ -719,6 +719,20 @@ describe('one press does every step of a run', () => {
     expect(ended.at(-1)).toMatchObject({ runId: 'wash-hands', done: true, reason: null });
   });
 
+  it('starts though a last step towards the basin was tapped in the frame of the press', async () => {
+    const { game, blocked } = await start();
+    doSteps(game, 'water-on');
+    face(game, AT_BASIN, FAUCET_AT, FAUCET);
+    game.input.press('moveForward'); // at a few frames a second both keys fall in one frame
+    game.input.release('moveForward');
+    tap(game, 'interact');
+    expect(game.procedures.running?.step.id).toBe('water-on');
+    untilStep(game, 'wet-hands');
+    expect(blocked).toEqual([]);
+    tap(game, 'moveBack'); // the next tap is a wish to leave, as ever
+    expect(game.procedures.running).toBeNull();
+  });
+
   it('stops for the stick once it was let go of, and before a step took effect', async () => {
     const { game } = await start();
     doSteps(game, 'water-on');
