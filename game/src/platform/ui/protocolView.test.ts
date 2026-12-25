@@ -37,9 +37,9 @@ describe('the preparation protocol', () => {
     const view = await cleanroom();
     expect(states(view(0, 'not-started'))).toEqual([
       'Briefing: current',
-      'Gowning: pending',
       'Hand washing: pending',
       'Hand disinfection: pending',
+      'Gowning: pending',
       'Gloves: pending',
       `${ENTRANCE}: locked`,
     ]);
@@ -47,12 +47,12 @@ describe('the preparation protocol', () => {
 
   it('marks finished stages done and counts the steps of the current one', async () => {
     const view = await cleanroom();
-    // Rules read, coat and goggles on, water on, hands wet: the third step of hand washing next.
-    expect(states(view(5, 'in-progress'))).toEqual([
+    // Rules read, water on, hands wet: the third step of hand washing next.
+    expect(states(view(3, 'in-progress'))).toEqual([
       'Briefing: done',
-      'Gowning: done',
       'Hand washing: current 3/10',
       'Hand disinfection: pending',
+      'Gowning: pending',
       'Gloves: pending',
       `${ENTRANCE}: locked`,
     ]);

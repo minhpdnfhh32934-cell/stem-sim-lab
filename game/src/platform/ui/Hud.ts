@@ -56,13 +56,14 @@ export class Hud implements GameSystem {
   private readonly objective = el('section', 'hud-objective hidden');
   private readonly timerBar = el('div', 'hud-timer-fill');
   /**
-   * A timed step (rubbing the hands, the sanitizer) in the middle above the hotbar too, large:
-   * what is being done and how far along it is, where the eyes are while doing it.
+   * The step being done (washing the hands, putting on the gear) in the hotbar's place too, large:
+   * what is being done and how far along it is, under the hands doing it.
    */
   private readonly progress = el('div', 'hud-progress hidden');
   private readonly progressLabel = el('span', 'hud-progress-label');
   private readonly progressFill = el('div', 'hud-progress-fill');
-  private progressShown = false;
+  /** The step the middle bar shows (`showProgress`): −1 hidden, 0 one by itself, else its number. */
+  private progressShown = -1;
   /** A two-handed action's caption (which hand steadies, which fits), and what it was made for. */
   private readonly hands = el('div', 'hud-hands hidden');
   private handsFor: unknown = null;
@@ -298,6 +299,8 @@ export class Hud implements GameSystem {
       'ProcedureStepStarted',
       'ProcedureStepCompleted',
       'ProcedureStepCancelled',
+      'ProcedureRunStarted',
+      'ProcedureRunEnded',
       'ProcedureReady',
       'ProcedureEntered',
       'ProcedureReset',
@@ -444,7 +447,8 @@ export class Hud implements GameSystem {
       events.subscribe('ProcedureStepCompleted', ({ procedureId, stepId }) => {
         const step = content.procedures.get(procedureId).steps.find((st) => st.id === stepId);
         this.withdraw('blocked'); // the procedure moved on: an earlier refusal no longer applies
-        if (step) {
+        // (The steps of one press are named as they are done: `showProgress`.)
+        if (step && !this.game.procedures.running) {
           const done = t.ui('hud.stepDone', 'Done: {step}', { step: t.of(step, 'instruction') });
           this.notify(done, 'success', 'procedure');
         }
@@ -452,11 +456,30 @@ export class Hud implements GameSystem {
     );
     s.add(
       events.subscribe('ProcedureStepCancelled', ({ reason }) => {
+        if (this.game.procedures.running) return; // `ProcedureRunEnded` says it, if it stops
         this.notify(
           t.ui('hud.stepInterrupted', 'Interrupted: {reason} Start the step again.', { reason }),
           'warn',
           'procedure',
         );
+      }),
+    );
+    s.add(
+      events.subscribe('ProcedureRunEnded', ({ procedureId, runId, done, reason }) => {
+        const run = content.procedures.get(procedureId).runs.find((r) => r.id === runId);
+        if (done && run) {
+          const step = t.of(run, 'label');
+          this.notify(t.ui('hud.stepDone', 'Done: {step}', { step }), 'success', 'procedure');
+        } else if (reason) {
+          const key = this.touch
+            ? TOUCH_KEYS.interact
+            : keyLabel(this.game.config.input.bindings.interact[0], t);
+          const text = t.ui('hud.runStopped', '{reason} Press {key} there to go on.', {
+            reason,
+            key,
+          });
+          this.notify(text, 'warn', 'procedure');
+        }
       }),
     );
     s.add(
@@ -600,15 +623,20 @@ export class Hud implements GameSystem {
     });
   }
 
-  /** The middle progress bar shown (with the running step's instruction) or hidden. */
-  private showProgress(shown: boolean): void {
-    this.progressShown = shown;
-    this.progress.classList.toggle('hidden', !shown);
-    if (!shown) return;
+  /**
+   * The middle progress bar shown (with the instruction of the step being done, `n` of the steps of
+   * one press) or hidden (−1).
+   */
+  private showProgress(n: number): void {
+    this.progressShown = n;
+    this.progress.classList.toggle('hidden', n < 0);
+    if (n < 0) return;
     const { procedures, texts } = this.game;
+    const run = procedures.running;
     const procedure = procedures.activeProcedure();
-    const step = procedure ? procedures.view(procedure.id).step : null;
-    const text = step ? texts.of(step, 'instruction') : '';
+    const step = run?.step ?? (procedure ? procedures.view(procedure.id).step : null);
+    const line = step ? texts.of(step, 'instruction') : '';
+    const text = run ? `${run.n}/${run.total} · ${line}` : line;
     this.progressLabel.textContent = text;
     this.progress.setAttribute('aria-label', text);
     this.progressFill.style.width = '0%';
@@ -638,16 +666,18 @@ export class Hud implements GameSystem {
 
   /** Per frame: a running step's progress bar, notices whose time is up, the station walked to. */
   update(dt: number): void {
-    const fraction = this.game.procedures.timerFraction();
-    if (fraction !== null) {
-      const width = `${100 * fraction}%`;
-      this.timerBar.style.width = width;
-      this.progressFill.style.width = width;
-    }
-    if ((fraction !== null) !== this.progressShown) this.showProgress(fraction !== null);
+    const { procedures } = this.game;
+    const fraction = procedures.timerFraction();
+    const run = procedures.running;
+    const shown = run ? run.n : fraction === null ? -1 : 0;
+    if (shown !== this.progressShown) this.showProgress(shown);
+    if (fraction !== null) this.timerBar.style.width = `${100 * fraction}%`;
+    // The steps of one press fill one bar; a step by itself fills its own.
+    const filled = run ? (run.n - 1 + (fraction ?? 0)) / run.total : fraction;
+    if (filled !== null) this.progressFill.style.width = `${100 * filled}%`;
     this.showHands();
     this.showFall();
-    const acting = this.game.actions.current !== null;
+    const acting = this.game.actions.current !== null || run !== null;
     if (acting !== this.acting) {
       this.acting = acting;
       this.promptRedraw.mark();
@@ -810,7 +840,7 @@ export class Hud implements GameSystem {
       view.status === 'entered'
         ? t.ui('hud.entered', 'Completed. You have entered the clean area.')
         : view.step
-          ? t.of(view.step, 'instruction')
+          ? (procedures.objective(active) ?? '')
           : view.status === 'ready'
             ? t.ui('hud.ready', 'Ready: {door}.', { door })
             : (procedures.entryBlock(active) ?? '');
@@ -954,7 +984,8 @@ export class Hud implements GameSystem {
 
   private drawPrompt(): void {
     const { interaction, config, texts: t } = this.game;
-    if (!worldPromptShown(this.game.assembly.dragging, this.game.actions.current)) {
+    const playing = this.game.procedures.running ?? this.game.actions.current;
+    if (!worldPromptShown(this.game.assembly.dragging, playing)) {
       this.prompt.classList.remove('blocked');
       this.prompt.replaceChildren();
       return;

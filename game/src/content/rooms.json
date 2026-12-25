@@ -71,7 +71,7 @@
       {
         "id": "safety-goggles",
         "item": "safety-goggles",
-        "position": [-2.7, 1.2, -0.9],
+        "position": [-2.7, 1.2, -1.02],
         "rotationY": 1.5708,
         "params": {
           "container": "wardrobe"
@@ -83,6 +83,15 @@
         "position": [-2.68, 1.45, -0.9],
         "rotationY": 1.5708,
         "params": {
+          "container": "wardrobe"
+        }
+      },
+      {
+        "id": "glove-dispenser",
+        "item": "nitrile-gloves",
+        "position": [-2.65, 1.2, -0.76],
+        "params": {
+          "dispenser": true,
           "container": "wardrobe"
         }
       },

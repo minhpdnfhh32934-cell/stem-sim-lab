@@ -124,6 +124,7 @@ describe('preparation props', () => {
 describe('the PPE cabinet and the PPE it holds', () => {
   interface Placed {
     id: string;
+    item: string;
     position: number[];
     rotationY?: number;
   }
@@ -177,6 +178,33 @@ describe('the PPE cabinet and the PPE it holds', () => {
     // …and the model touches it: its lowest point is its box's bottom.
     const lowest = Math.min(...PREPARATION_PROPS[id](size).map((p) => bounds(p.geometry).min.y));
     expect(lowest).toBeCloseTo(-h / 2, 6);
+  });
+
+  it('stands the box of gloves on the goggles’ shelf, beside them, within the cabinet', () => {
+    // Its front is its own +x, as on the corridor's wall: it needs no turn to face the doors.
+    const p = placed('glove-dispenser');
+    const [gw, gh, gd] = sizeOf(p.item);
+    const [x, y, z] = p.position;
+    const from = {
+      x: -((z ?? 0) - (cabinet.position[2] ?? 0)) * Math.sin(theta),
+      z: ((x ?? 0) - (cabinet.position[0] ?? 0)) * Math.sin(theta),
+    };
+    const bottom = (y ?? 0) - (cabinet.position[1] ?? 0) - ch / 2;
+    const position = body.getAttribute('position');
+    const shelf = new THREE.Box3();
+    for (let i = 0; i < position.count; i++)
+      if (Math.abs(position.getY(i) - bottom) < EPSILON)
+        shelf.expandByPoint(new THREE.Vector3(position.getX(i), 0, position.getZ(i)));
+    expect(shelf.isEmpty(), 'a shelf top at its bottom').toBe(false);
+    expect(shelf.min.x).toBeLessThanOrEqual(from.x - gd / 2);
+    expect(shelf.max.x).toBeGreaterThanOrEqual(from.x + gd / 2);
+    expect(shelf.min.z).toBeLessThanOrEqual(from.z - gw / 2);
+    expect(from.z + gw / 2).toBeLessThan(face);
+    const goggles = inCabinet('safety-goggles');
+    expect(bottom).toBeCloseTo(goggles.y - goggles.h / 2, 6);
+    expect(Math.abs(from.x - goggles.x)).toBeGreaterThan((gd + goggles.w) / 2);
+    const shield = inCabinet('face-shield');
+    expect(bottom + gh).toBeLessThan(shield.y - shield.h / 2 - 0.018); // under the next shelf
   });
 
   it('hangs the coat by its hook from the rail, just under the coat’s top', () => {

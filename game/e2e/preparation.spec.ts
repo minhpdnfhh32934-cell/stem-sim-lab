@@ -28,12 +28,8 @@ const T = {
   noticeBoard: [-2.2, 1.4, -2.97],
   wardrobe: [-2.4, 1.0, -1.2], // front face
   labCoat: [-2.7, 1.25, -1.5],
-  goggles: [-2.7, 1.235, -0.9],
+  goggles: [-2.7, 1.235, -1.02],
   basin: [-1.25, 0.9, -7.6],
-  faucet: [-1.4, 1.11, -7.6],
-  soap: [-1.45, 1.2, -7.15],
-  towels: [-1.44, 1.2, -8.15],
-  sanitizer: [-1.45, 1.2, -8.6],
   gloves: [-1.43, 1.17, -9.1],
   bin: [-1.33, 0.3, -8.37], // the pedal bin under the hand-wash station's fittings
   doorHub: [0, 1.05, -11.2],
@@ -47,6 +43,21 @@ const AT_WARDROBE = { x: -1.4, z: -1.5 };
 
 const objective = (page: Page) => page.locator('.hud-objective');
 const blockedPrompt = (page: Page) => page.locator('.hud-prompt .hud-blocked');
+
+/** Records every line the progress bar says from now on; call the result to read them. */
+async function linesOf(page: Page): Promise<() => Promise<string[]>> {
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { seenLines: seen });
+    const bar = document.querySelector('.hud-progress');
+    if (!bar) throw new Error('no progress bar');
+    new MutationObserver(() => {
+      const line = bar.textContent.trim();
+      if (line && seen.at(-1) !== line) seen.push(line);
+    }).observe(bar, { childList: true, characterData: true, subtree: true });
+  });
+  return () => page.evaluate(() => (window as unknown as { seenLines: string[] }).seenLines);
+}
 
 /** Walks towards a door until it is in focus (it may not be in reach yet). */
 async function toDoor(page: Page, aim: Aim, door: Vec3, entityId: string) {
@@ -84,7 +95,7 @@ test('the door to the clean area stays shut, with the reason, until the procedur
 test('full cleanroom entry and exit: preparation, refused entry, entry, Continue, de-gowning, exit', async ({
   page,
 }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(420_000); // the corridor walked three times (2–3 min on a graphics card)
   const errors = await newGame(page);
   const aim = new Aim(page);
   const warn = page.locator('.hud-toast.warn').last();
@@ -96,6 +107,7 @@ test('full cleanroom entry and exit: preparation, refused entry, entry, Continue
   // Out of order: gowning before reading the rules is refused with the step to do.
   await aim.at(T.labCoat);
   await expectDebug(page, 'Focus', 'preparation-room/lab-coat');
+  await expect(page.locator('.hud-prompt')).toContainText('Put on the protective gear');
   await expect(blockedPrompt(page)).toHaveText(
     'Not yet. Next: Read the cleanroom entry rules on the notice board.',
   );
@@ -111,17 +123,11 @@ test('full cleanroom entry and exit: preparation, refused entry, entry, Continue
   await aim.at(T.noticeBoard);
   await shot(page, 'prep-outline-board');
   await use(page, aim, T.noticeBoard, 'preparation-room/notice-board', 'Inspect');
-  await expect(objective(page)).toContainText('Step 2 of 15 · Gowning');
-  await expectDebug(page, 'Guide', '0 points, 0.00 m · preparation-room/lab-coat');
-
-  // Gowning from the open wardrobe.
-  await use(page, aim, T.labCoat, 'preparation-room/lab-coat', 'Put on lab coat');
-  await expectDebug(page, 'Equipment', 'lab-coat');
-  await use(page, aim, T.goggles, 'preparation-room/safety-goggles', 'Put on safety goggles');
-  await expectDebug(page, 'Equipment', 'lab-coat, safety-goggles');
-  await expect(objective(page)).toContainText('Step 4 of 15 · Hand washing');
-  await expect(page.locator('.hud-visor.goggles')).toHaveCount(1);
-  await page.screenshot({ path: 'test-results/prep-gowned.png' });
+  await expect(objective(page)).toContainText('Step 2 of 15 · Hand washing');
+  await expect(objective(page)).toContainText('one press does every step');
+  await expectDebug(page, 'Guide', '0 points, 0.00 m · cleanroom-corridor/faucet');
+  await aim.at(T.labCoat); // the gear goes on clean hands
+  await expect(blockedPrompt(page)).toHaveText(/^Not yet\. Next: Wash your hands at the basin/);
 
   // In front of the doorway (x = 0), straight north into the corridor, then to the basin wall.
   await approach(page, aim, 0, -2);
@@ -130,63 +136,53 @@ test('full cleanroom entry and exit: preparation, refused entry, entry, Continue
   await approach(page, aim, -0.45, -7.6);
   await expectDebug(page, 'Room', 'cleanroom-corridor');
 
-  // Washing before the water runs is refused.
-  await aim.at(T.basin);
-  await expectDebug(page, 'Focus', 'cleanroom-corridor/wash-basin');
-  await page.keyboard.press('e');
-  await expect(warn).toHaveText(
-    'Not yet. Next: At the hand-wash basin in the corridor, turn on the water.',
-  );
-
-  await use(page, aim, T.faucet, 'cleanroom-corridor/faucet', 'Turn on water');
-  await expect(objective(page)).toContainText('Wet your hands under the running water.');
-  await page.screenshot({ path: 'test-results/prep-water-running.png' });
-  await use(page, aim, T.basin, 'cleanroom-corridor/wash-basin', 'Wash hands');
-  await use(page, aim, T.soap, 'cleanroom-corridor/soap-dispenser', 'Take soap');
-  await expect(objective(page)).toContainText('Rub your palms together.');
-
-  // Four timed rubbing steps: press once, keep looking at the basin until the step is done.
-  await aim.at(T.basin);
-  for (const [step, next] of [
-    ['rub-palms', 'Rub the back of each hand'],
-    ['rub-backs', 'Rub between your fingers'],
-    ['rub-fingers', 'Rub your thumbs and fingertips'],
-    ['rub-thumbs', 'Rinse'],
-  ] as const) {
-    await expectDebug(page, 'Focus', 'cleanroom-corridor/wash-basin');
-    await page.keyboard.press('e');
-    await expectDebug(page, 'Procedure', `cleanroom-entry in-progress \\d+/15 next ${step} timer`);
-    if (step === 'rub-palms') {
-      await expect(objective(page).locator('.hud-timer')).toHaveCount(1);
-      // And large in the middle above the hotbar: what is being done, how far along.
-      const progress = page.locator('.hud-progress');
-      await expect(progress).toBeVisible();
-      await expect(progress).toHaveAttribute('role', 'progressbar');
-      await expect(progress).toContainText('Rub your palms together.');
-      await page.screenshot({ path: 'test-results/prep-rubbing.png' });
-    }
-    await expect(objective(page)).toContainText(next, { timeout: 15_000 });
+  // One press: the character does every step, each one named and counted on the HUD.
+  const progress = page.locator('.hud-progress');
+  const lines = await linesOf(page);
+  await use(page, aim, T.basin, 'cleanroom-corridor/wash-basin', 'Wash your hands');
+  await expect(progress).toBeVisible();
+  await expect(progress).toHaveAttribute('role', 'progressbar');
+  await expect(page.locator('.hud-prompt')).toBeHidden();
+  // Walking off stops it, the water off; the next press goes on from the step it had reached.
+  await expect(progress).toContainText('Take soap', { timeout: 30_000 });
+  await page.keyboard.press('s');
+  await expect(warn).toContainText('You stopped halfway.');
+  await expect(progress).toBeHidden();
+  await aim.sync(); // the view had turned to the soap
+  await approach(page, aim, -0.45, -7.6);
+  await use(page, aim, T.basin, 'cleanroom-corridor/wash-basin', 'Wash your hands');
+  await expect(progress).toContainText('Rub your palms together.', { timeout: 30_000 });
+  await page.screenshot({ path: 'test-results/prep-rubbing.png' });
+  await expect(objective(page)).toContainText('Step 13 of 15 · Gowning', { timeout: 90_000 });
+  await expect(progress).toBeHidden();
+  const seen = await lines();
+  for (const line of ['1/11 · Turn on the water.', '9/11 · Turn off the water.']) {
+    expect(seen).toContain(line);
   }
-
-  await expect(page.locator('.hud-progress')).toBeHidden(); // no step running
-  await page.keyboard.press('e'); // rinse (still looking at the basin)
-  await expect(objective(page)).toContainText('Turn off the water');
-  await use(page, aim, T.faucet, 'cleanroom-corridor/faucet', 'Turn off water');
-  await use(page, aim, T.towels, 'cleanroom-corridor/paper-towels', 'Dry hands');
-  await expect(objective(page)).toContainText('Step 14 of 15 · Hand disinfection');
-  // Abreast of the sanitizer: from the basin the paper towels stand in the line to it.
-  await approach(page, aim, -0.45, -8.6);
-  await use(page, aim, T.sanitizer, 'cleanroom-corridor/hand-sanitizer', 'Rub in hand sanitizer');
-  await expect(objective(page)).toContainText('Step 15 of 15 · Gloves', { timeout: 15_000 });
+  expect(seen.at(-1)).toMatch(/^11\/11 · /);
   await page.screenshot({ path: 'test-results/prep-sanitized.png' });
+  await page.waitForTimeout(1500); // the view turns back to where the player looked
+  await aim.sync();
 
-  // Between the glove dispenser and the door, both in reach.
-  await approach(page, aim, -0.45, -9.6);
-  await use(page, aim, T.gloves, 'cleanroom-corridor/glove-dispenser', 'Put on nitrile gloves');
-  await expectDebug(page, 'Equipment', 'lab-coat, safety-goggles, nitrile-gloves');
+  // Back to the wardrobe: one press puts the coat, the goggles and the gloves on.
+  await approach(page, aim, 0, -5);
+  await aim.at([0, EYE_HEIGHT, 0]);
+  await walkUntil(page, 'w', (p) => p[2] > -2.2);
+  await approach(page, aim, AT_WARDROBE.x, AT_WARDROBE.z);
+  await use(page, aim, T.wardrobe, 'preparation-room/wardrobe', 'Put on the protective gear');
+  await expectDebug(page, 'Equipment', 'lab-coat, safety-goggles, nitrile-gloves', 60_000);
+  await expect(page.locator('.hud-visor.goggles')).toHaveCount(1);
   await expectDebug(page, 'Procedure', 'cleanroom-entry ready 15/15');
   await expect(objective(page)).toContainText('Ready: Enter the clean area (SIMLAB Hub).');
   await page.screenshot({ path: 'test-results/prep-ready.png' });
+  await page.waitForTimeout(1500);
+  await aim.sync();
+
+  // Between the glove dispenser and the door, both in reach.
+  await approach(page, aim, 0, -2);
+  await aim.at([0, EYE_HEIGHT, -8]);
+  await walkUntil(page, 'w', (p) => p[2] < -7.5);
+  await approach(page, aim, -0.45, -9.6);
 
   // Blocked, fixed, allowed: used gloves into the bin → the door says why → a fresh pair → through.
   await use(page, aim, T.bin, 'cleanroom-corridor/waste-bin', 'Discard used nitrile gloves');

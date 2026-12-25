@@ -75,6 +75,7 @@ async function start(app: HTMLElement, opening: IntroPhases, gpu: string | null)
     // A neighbour scene comes in a few placements a frame, its door still shut (SceneManager):
     // a frame between slices (back-to-back timers ran several slices in one frame).
     pause: () => new Promise((done) => requestAnimationFrame(() => done())),
+    reducedMotion: () => matchMedia('(prefers-reduced-motion: reduce)').matches,
     history: createRunHistoryDb(),
     config: {
       debug: { enabled: import.meta.env.DEV, logLevel: import.meta.env.DEV ? 'debug' : 'info' },

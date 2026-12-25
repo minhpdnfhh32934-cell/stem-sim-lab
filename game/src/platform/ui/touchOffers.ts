@@ -19,7 +19,7 @@ export const TOUCH_KEYS = {
 export type TouchAction = keyof typeof TOUCH_KEYS;
 
 type Facts = Pick<Game, 'interaction' | 'phone' | 'papers' | 'inventory' | 'state'> &
-  Partial<Pick<Game, 'tablet' | 'inspect'>>;
+  Partial<Pick<Game, 'tablet' | 'inspect' | 'procedures'>>;
 
 /**
  * What the coming-and-going buttons can do now, into `out` (cleared; nothing allocated): the same
@@ -28,6 +28,7 @@ type Facts = Pick<Game, 'interaction' | 'phone' | 'papers' | 'inventory' | 'stat
  */
 export function touchOffers(game: Facts, out: Set<TouchAction>): Set<TouchAction> {
   out.clear();
+  if (game.procedures?.running) return out; // the hands are at the steps of one press
   const { interaction, phone, papers, inventory, state } = game;
   const held = interaction.heldEntity;
   if (held) {

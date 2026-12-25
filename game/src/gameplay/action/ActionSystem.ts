@@ -67,6 +67,11 @@ export interface ActionSystemDeps {
   procedures: Registry<ProcedureDefinition>;
   /** Real bench-climb driver for targets above standing reach (PlayerSystem). */
   climb?: ActionClimbDriver;
+  /**
+   * How many times faster the hands go while they do several actions from one press (a procedure's
+   * run), the player held between them too; null when they do not.
+   */
+  pace?: () => number | null;
   /** What the player holds now: a two-handed action fits it (`ActionSequence.twoHand`). */
   held?: () => WorldEntity | null;
   /**
@@ -310,6 +315,11 @@ export class ActionSystem implements GameSystem {
   }
 
   get busy(): boolean {
+    return this.holding || (this.deps.pace?.() ?? null) !== null;
+  }
+
+  /** `busy` for the action playing alone: false between the actions of one press. */
+  get holding(): boolean {
     const p = this.playing;
     return (
       p !== null &&
@@ -356,6 +366,12 @@ export class ActionSystem implements GameSystem {
       if (started) c.phase = 'down';
       else this.playing = null;
     }
+  }
+
+  /** Lets go of whatever plays at once: an effect not yet made never is. */
+  drop(): void {
+    this.stopPlaying();
+    this.working = null;
   }
 
   /**
@@ -497,7 +513,7 @@ export class ActionSystem implements GameSystem {
         p.pending = null;
       }
     }
-    p.t += dt;
+    p.t += dt * (this.deps.pace?.() ?? 1);
     if (p.twoHand) this.followHands(p.twoHand, p.t, p.effect !== null);
     if (p.effect && p.t >= (p.effectAt ?? 0)) {
       const effect = p.effect;

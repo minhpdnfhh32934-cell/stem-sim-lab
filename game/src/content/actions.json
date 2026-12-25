@@ -1658,7 +1658,7 @@
     },
     "seconds": 2.04,
     "stepIn": true,
-    "effect": 0.3,
+    "effect": 1.8,
     "prop": "towel",
     "carry": [[0.42, 1.8]],
     "keys": [
