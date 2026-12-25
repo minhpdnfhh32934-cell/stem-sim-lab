@@ -141,12 +141,14 @@ import type * as CityModule from './city/CityView';
 import { around, glassGrid, glassPane, type Rect } from './glassFloor';
 import {
   type Footprint,
+  type Pool,
   setRoomShade,
   setRoomShadeStrength,
   shadeMap,
   shadeRoomsOf,
   withoutRoomShade,
 } from './roomShade';
+import { StationLight } from './roomMood';
 import { baseboards, tileImage, tiles } from './roomShell';
 import { WaterStreams } from './water';
 
@@ -541,6 +543,8 @@ export class WorldRenderer implements GameSystem {
   private readonly ambients = AMBIENTS.map((make) => make());
   /** What is seen through the rooms' windows (their dressing's `outside-sky`). */
   private readonly skyGlass = new SkyGlass(prefersReducedMotion());
+  /** The light over the station in use. */
+  private readonly stationLight = new StationLight(prefersReducedMotion());
   private readonly ambientTools: AmbientTools = {
     palette: this.palette,
     still: prefersReducedMotion(),
@@ -1220,6 +1224,7 @@ export class WorldRenderer implements GameSystem {
     this.water.update(dt);
     this.darkroomGlow.update(dt, this.roomVisible);
     this.life.update(dt);
+    this.stationLight.update(dt, this.life);
     for (const ambient of this.ambients) ambient.update(dt, this.life, this.roomVisible);
     const carry = p.carry;
     for (const view of this.dynamicViews) {
@@ -3051,7 +3056,8 @@ export class WorldRenderer implements GameSystem {
       }
     }
     this.contact.visible = this.enhanced;
-    setRoomShadeStrength(this.enhanced ? q.roomShade : 0, this.enhanced ? q.roomBounce : 0);
+    if (this.enhanced) setRoomShadeStrength(q.roomShade, q.roomBounce, 1);
+    else setRoomShadeStrength(0, 0, 0);
     // High: the room the player stands in, captured upright; otherwise the generated room, tilted.
     const captured =
       q.roomReflections && this.reflectedRoom !== null
@@ -3888,12 +3894,17 @@ export class WorldRenderer implements GameSystem {
   private shadeRooms(): void {
     this.shadeAt = Infinity;
     const things: Footprint[] = [];
+    const pools: Pool[] = [];
+    const rooms = [...this.sceneRooms.values()].flatMap((scene) => scene.rooms);
+    // The topic rooms' apparatus in a pool of light each.
+    const lit = new Map(rooms.filter((r) => r.zone && !r.dark).map((r) => [r.id, r]));
     for (const entity of this.game.world.allEntities()) {
       const f = footprint(entity);
       if (f) things.push(f);
+      const room = lit.get(entity.roomId);
+      if (room && entity.item.tags.includes('apparatus')) pools.push({ at: boxOf(entity), room });
     }
-    const rooms = [...this.sceneRooms.values()].flatMap((scene) => scene.rooms);
-    setRoomShade(shadeMap(rooms, things));
+    setRoomShade(shadeMap(rooms, things, pools));
   }
 
   /** High's fittings in a room (dress/fittings.ts): a draw per finish, like its dressing. */
@@ -5357,10 +5368,17 @@ export function decorMode(quality: GraphicsQuality, on: boolean): DecorMode {
 
 /** What `entity` covers of its floor: a still thing standing on it, no door. */
 function footprint({ item, pose }: WorldEntity): Footprint | null {
-  const [w, h, d] = item.visual.size;
-  const [x, y, z] = pose.position;
+  const h = item.visual.size[1];
+  const y = pose.position[1];
   if (item.physical.body !== 'static' || item.door || item.slider) return null;
   if (h < 0.25 || y - h / 2 > 0.15) return null;
+  return boxOf({ item, pose });
+}
+
+/** An entity's box seen from above. */
+function boxOf({ item, pose }: Pick<WorldEntity, 'item' | 'pose'>): Footprint {
+  const [w, , d] = item.visual.size;
+  const [x, , z] = pose.position;
   const [, qy, , qw] = pose.rotation;
   return { x, z, hx: w / 2, hz: d / 2, yaw: 2 * Math.atan2(qy, qw) };
 }

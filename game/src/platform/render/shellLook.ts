@@ -4,6 +4,8 @@ import type { RoomDefinition } from '../../world/definitions';
 
 /** The picture's exposure (tone mapping). */
 export const EXPOSURE = 1.05;
+/** The same once the eyes are used to a dark room (rooms.json `dark`): never above 1.55. */
+export const DARK_EXPOSURE = 1.45;
 
 /** The painted ceiling. */
 export const CEILING = '#f7f8fa';
