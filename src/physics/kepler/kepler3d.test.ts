@@ -1,4 +1,4 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
@@ -82,6 +82,22 @@ describe('Kepler 3D', () => {
       expect(sc.state().arrow).toEqual(toWorld(m.vx * velocityScale(o), m.vy * velocityScale(o)));
     }
     expectAllFreed(kit, track, start);
+  });
+
+  it('the planet turns about its own tilted pole, which keeps pointing the same way', () => {
+    const o = orbit({ e: 0.5, T: 4, N: 12 });
+    const { kit } = testKit();
+    let t = 0;
+    const sc = buildKeplerScene(kit, { o, texts, read: () => buffer(o, t), readTime: () => t });
+    const planet = kit.scene.getObjectByName('kepler-planet') as THREE.Object3D;
+    const pole = () => new THREE.Vector3(0, 1, 0).applyQuaternion(planet.quaternion);
+    const first = pole();
+    expect(first.y).toBeLessThan(0.95);
+    for (t = 0.1; t < 4; t += 0.37) {
+      sc.tick?.(1 / 60);
+      expect(pole().distanceTo(first), `t = ${String(t)}`).toBeLessThan(1e-9);
+    }
+    kit.dispose();
   });
 
   it('the sector, the trail and the spin go by the time of the planet’s own frame', () => {

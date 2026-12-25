@@ -175,8 +175,9 @@ export function buildKeplerScene(
   // Below the Sun and to the left: the planet comes nearest on the right.
   kit.label(o.texts.sun, [-0.2 * sunR, 0, 1.4 * sunR]).center.set(0.95, -0.2);
   const { planet, toSun } = addPlanet(kit, planetR);
+  // The spin first, then the tilt: the pole keeps pointing the same way.
+  planet.rotation.order = 'ZYX';
   planet.rotation.z = -0.41;
-  const spins = prefersReducedMotion() ? 0 : SPINS;
   const planetTag = kit.label(o.texts.planet, [0, 0, 0]);
   const join = addMovingLine(kit, 2, kit.color('--place-paint-yellow'));
   const velocity = addMovingArrow(kit, {
@@ -211,8 +212,9 @@ export function buildKeplerScene(
     now.at[2] = -y;
     planet.position.set(x, 0, -y);
     toSun.set(-x, 0, y).normalize();
-    planet.rotation.y = (2 * Math.PI * spins * t) / orb.T;
-    sun.rotation.y = (2 * Math.PI * (spins ? 1 : 0) * t) / orb.T;
+    const turn = prefersReducedMotion() ? 0 : (2 * Math.PI * t) / orb.T;
+    planet.rotation.y = SPINS * turn;
+    sun.rotation.y = turn;
     trail(t);
     join.set(1, ...now.at);
     join.commit();
