@@ -48,7 +48,8 @@ export function openingStage(sc: Bio3DScene, dir: Vec3, width = 808, height = 62
       const w = Math.max(...lines.map((l) => l.length)) * 6 + chip;
       const h = 22 + 17 * (lines.length - 1);
       const { x, y } = at(o.getWorldPosition(new THREE.Vector3()));
-      out.push({ text, left: x - w / 2, right: x + w / 2, top: y - h / 2, bottom: y + h / 2 });
+      const top = y - h * o.center.y;
+      out.push({ text, left: x - w / 2, right: x + w / 2, top, bottom: top + h });
     });
     return out;
   };

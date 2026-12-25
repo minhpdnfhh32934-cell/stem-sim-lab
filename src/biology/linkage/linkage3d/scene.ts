@@ -315,12 +315,18 @@ export function buildLinkageScene(
     kit.label(text, [cx + x, cy + y, cz], 'plain');
   const colNames = cols.map((c) => {
     const name = kit.label(c.gamete, [under(c.x, GAMETE_Z + 1.3), 0, GAMETE_Z + 1.3], 'strong');
-    // "thân xám, cánh dài" on two lines: a column is no wider than one of them.
+    // "thân xám, cánh dài" on two lines ("vestigial wings" is broken too): never wider than the
+    // space between two columns. The chip hangs from its upper edge, below the gamete's name.
+    const lines = texts
+      .phenotype(c.gamete)
+      .split(', ')
+      .map((l) => (l.length > 11 ? l.replace(' ', '\n') : l));
     const kind = kit.label(
-      texts.phenotype(c.gamete).replace(', ', '\n'),
-      [under(c.x, GAMETE_Z + 2.9), 0, GAMETE_Z + 2.9],
+      lines.join('\n'),
+      [under(c.x, GAMETE_Z + 2.1), 0, GAMETE_Z + 2.1],
       'plain',
     );
+    kind.center.set(0.5, 0);
     kind.element.style.whiteSpace = 'pre';
     kind.element.style.textAlign = 'center';
     const share = kit.label(texts.percent(c.share), [c.x, 0, 0], 'strong');

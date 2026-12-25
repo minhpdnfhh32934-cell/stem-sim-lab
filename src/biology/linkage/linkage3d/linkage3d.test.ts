@@ -153,9 +153,19 @@ describe('linkage 3D', () => {
   });
 
   it('names lie clear of the chromatids, of each other and inside the picture', () => {
-    for (const f of [0, BOOK_F, 0.5]) {
+    const english = {
+      ...texts,
+      crossover: 'crossing over',
+      phenotype: (g: Gamete) => PHENOTYPE[g].en,
+    };
+    for (const [f, words] of [
+      [0, texts],
+      [BOOK_F, texts],
+      [0.5, texts],
+      [BOOK_F, english],
+    ] as const) {
       const { kit } = testKit();
-      const sc = buildLinkageScene(kit, { f, parent: 'female', texts });
+      const sc = buildLinkageScene(kit, { f, parent: 'female', texts: words });
       const { at, names, width, height } = openingStage(sc, VIEW_DIR);
       const shown = names();
       // Two parents and their cross, four letters, three names per column, the crossover's.
