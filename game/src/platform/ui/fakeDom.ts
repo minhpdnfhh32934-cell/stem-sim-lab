@@ -9,6 +9,8 @@ export class FakeEl {
   hidden = false;
   placeholder = '';
   children: FakeEl[] = [];
+  readonly dataset: Record<string, string> = {};
+  readonly style: Record<string, unknown> = { setProperty() {} };
   private readonly handlers = new Map<string, (event: unknown) => void>();
   constructor(readonly tag: string) {}
   private names = () => this.className.split(/\s+/).filter(Boolean);
@@ -22,6 +24,9 @@ export class FakeEl {
     toggle: (n: string, on = !this.names().includes(n)) =>
       on ? this.classList.add(n) : this.classList.remove(n),
   };
+  get lastElementChild(): FakeEl | null {
+    return this.children.at(-1) ?? null;
+  }
   append(...nodes: (FakeEl | string)[]) {
     for (const node of nodes) if (node instanceof FakeEl) this.children.push(node);
   }

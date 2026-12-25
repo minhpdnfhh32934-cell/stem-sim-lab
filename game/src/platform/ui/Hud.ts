@@ -328,6 +328,7 @@ export class Hud implements GameSystem {
       events.subscribe('LanguageChanged', () => {
         this.renderLabels();
         refreshAll();
+        this.progressShown = NaN; // unlike any step: `update` writes its line again
         this.results?.relabel();
         if (this.resultsOpen) this.showResults();
       }),
