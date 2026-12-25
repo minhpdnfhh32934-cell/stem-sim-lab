@@ -205,6 +205,7 @@ function drawFlux({ kit, m, still, full, o }: Show, before: Coil3D): Drawn {
   // The magnet. One whose field changes is an electromagnet: windings behind thinner pole caps.
   let poles: Poles | null = null;
   let arrows: FieldArrows | null = null;
+  let name: ReturnType<SceneKit['label']> | null = null;
   if (model.fieldShare !== 0 || o.electro) {
     const cap = o.electro ? 0.02 : POLE.t;
     if (o.electro) {
@@ -214,6 +215,13 @@ function drawFlux({ kit, m, still, full, o }: Show, before: Coil3D): Drawn {
           m.dark,
           [POLE.t - cap, POLE.h - 0.03, POLE.d - 0.03],
           [side * (GAP + (POLE.t + cap) / 2), AXIS, 0],
+        );
+        // The bare end of the core, inside the painted pole: it shows while there is no field.
+        still.box(
+          m.metal,
+          [cap - 0.002, POLE.h - 0.002, POLE.d - 0.002],
+          [side * (GAP + cap / 2), AXIS, 0],
+          0.004,
         );
         for (let i = 0; i < turns; i++)
           still.add(
@@ -251,7 +259,8 @@ function drawFlux({ kit, m, still, full, o }: Show, before: Coil3D): Drawn {
       radius: 0.0014,
       name: 'ind-field',
     });
-    kit.label(texts.B, [-0.108, AXIS + 0.057, -0.055], 'strong').center.set(0.5, 1.1);
+    name = kit.label(texts.B, [-0.108, AXIS + 0.057, -0.055], 'strong');
+    name.center.set(0.5, 1.1);
   }
   still.done();
 
@@ -320,6 +329,9 @@ function drawFlux({ kit, m, still, full, o }: Show, before: Coil3D): Drawn {
     phiAt: [0, MAGNET.top + 0.05, 0],
     eAt: panel.top,
     set(now) {
+      // An electromagnet without a field has no north or south pole.
+      const field = now.fieldShare !== 0;
+      for (const o of [poles?.north, poles?.south, name]) if (o) o.visible = field;
       poles?.set(now.fieldSign);
       arrows?.set(now.fieldShare);
       film.set(now.fluxShare);

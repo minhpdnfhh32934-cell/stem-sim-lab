@@ -16,6 +16,10 @@ const ELECTRO = L(
   'B thay đổi nên vẽ nam châm điện (không vẽ nguồn nuôi).',
   'B changes, so the magnet is an electromagnet (its supply is not drawn).',
 );
+const BARE = L(
+  'Lúc B = 0, lõi nam châm điện không có cực N, cực S nên để mộc, không tô màu.',
+  'While B = 0 the core of the electromagnet has no north or south pole, so it is left unpainted.',
+);
 const SLOWER = L('Hình quay chậm hơn thật.', 'The machine is shown slowed down.');
 const FASTER = L('Hình quay nhanh hơn thật.', 'The machine is shown speeded up.');
 const TURNING = L(
@@ -35,7 +39,8 @@ const DRIVEN = L(
 
 /** `speed`: the one chosen on the time bar, which also sets how long a period takes on screen. */
 export function inductionCaption(s: InductionState, speed: number): LocalizedText[] {
-  if (s.tab === 'flux') return [FLUX, ...(s.B1 !== s.B2 ? [ELECTRO] : []), POLES];
+  if (s.tab === 'flux')
+    return [FLUX, ...(s.B1 !== s.B2 ? [ELECTRO, ...(s.B1 * s.B2 <= 0 ? [BARE] : [])] : []), POLES];
   // Seconds a period takes on screen, less the real ones.
   const pace = PERIOD_ON_SCREEN / speed - 1 / s.f;
   return [
