@@ -3,7 +3,14 @@ import { dopri5 } from '@/core/ode/dopri5';
 import { DIM } from '@/core/units';
 import type { LocalizedTex, LocalizedText } from '@/core/data/dataset';
 import type { ScienceCardData } from '@/science-card/types';
-import { L, gravityParam, massParam, pairFriction, slantErrors } from '../common/scene-helpers';
+import {
+  L,
+  gravityParam,
+  massParam,
+  pairFriction,
+  signErrors,
+  slantErrors,
+} from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { SYM, both, plain, sym } from '../common/symbols';
 import { fmtQty, texNum, texQty } from '../common/tex';
@@ -206,9 +213,10 @@ export function numericEnd(q: InclineInput): { t: number; v: number } | null {
   return r2.stoppedBy ? { t: r2.t, v: r2.y[1] ?? 0 } : null;
 }
 
-function validate(p: Params): LocalizedText[] {
+function validate(defs: readonly ParamDef[], p: Params): LocalizedText[] {
+  const errs = signErrors(defs, p, ['m', 'length'], ['mu', 'muS', 'muK', 'g']);
+  if (errs.length > 0) return errs;
   const q = inclineInput(p);
-  const errs: LocalizedText[] = [];
   if (forces(q).N < 0) {
     errs.push(
       L(
@@ -522,7 +530,8 @@ export const newtonLaws: PhysicsScene = {
   // m = 5 kg pulled by 20 N at 30°, μ = 0.2 (classic SGK set-up).
   defaults: { m: 5, F: 20, beta: 0, mu: 0.2, v0: 0, length: 20, g: 9.81 },
   engineParams: (p) => ({ ...p, theta: 0, muS: p.mu ?? 0, muK: p.mu ?? 0, s0: 0, tEnd: 30 }),
-  validate: (p) => validate({ ...p, theta: 0, muS: p.mu ?? 0, muK: p.mu ?? 0, s0: 0 }),
+  validate: (p) =>
+    validate(newtonLaws.params, { ...p, theta: 0, muS: p.mu ?? 0, muK: p.mu ?? 0, s0: 0 }),
   scienceCard: card(true),
   solve: (p, locale) =>
     solve(true)({ ...p, theta: 0, muS: p.mu ?? 0, muK: p.mu ?? 0, s0: 0 }, locale),
@@ -597,7 +606,7 @@ export const inclinedPlane: PhysicsScene = {
   validate: (p) => {
     const slope = slantErrors(inclinedPlane.params, p, 'theta');
     if (slope.length > 0) return slope;
-    const e = validate(p);
+    const e = validate(inclinedPlane.params, p);
     if ((p.s0 ?? 0) > (p.length ?? 0))
       e.push(
         L('Vị trí ban đầu vượt quá chiều dài dốc.', 'Start position exceeds the incline length.'),

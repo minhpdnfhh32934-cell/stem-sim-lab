@@ -22,7 +22,6 @@ import { writtenSign } from '@/ai/numbers';
 import { MAX_PROBLEM_CHARS } from '@/ai/pipeline';
 import { fromSI, toSI, unitLabel } from '@/core/units';
 import { applyAutoDefaults } from '@/physics/autoDefaults';
-import { unusable } from '@/physics/common/scene-helpers';
 import { CATALOG } from '@/app/catalog';
 import { SUBJECTS } from '@/app/workspaceStore';
 import { useModuleStore, closeModule } from '@/modules/moduleStore';
@@ -216,9 +215,6 @@ function DraftReview({ draft, scene }: { draft: Draft; scene: PhysicsScene }) {
     return sources[k] === 'default' && !kept.has(k);
   });
   const validation = scene.validate?.(params) ?? [];
-  // A number of the problem that no simulation can take (g = 0): `sim.open` would put the default in
-  // its place, so the learner corrects it here first.
-  const refused = visible.filter((d) => unusable(d, params[d.key] ?? 0));
   const questionLabels = useMemo(() => {
     const answers = scene.solve(scene.defaults, 'vi').answers;
     return draft.questions
@@ -246,12 +242,14 @@ function DraftReview({ draft, scene }: { draft: Draft; scene: PhysicsScene }) {
       })
       .map((i) => i.key),
   );
-  // "Not used" follows the current choices ("Biết tần số f" hides T), not the frozen draft.
+  // "Not used" follows the current choices ("Biết tần số f" hides T), not the frozen draft; so does
+  // what the scene refuses (`validation`).
   const warnings = [
     ...draft.issues.filter(
       (i) =>
         !i.blocking &&
         i.kind !== 'notUsed' &&
+        i.kind !== 'invalidScene' &&
         (i.kind !== 'signMismatch' || signToCheck.has(i.key)),
     ),
     ...notUsedIssues(scene, params, sources, draft.fromWords),
@@ -296,9 +294,7 @@ function DraftReview({ draft, scene }: { draft: Draft; scene: PhysicsScene }) {
             </blockquote>
             <PipelineStrip
               cached={cached}
-              needsFix={
-                missing.length + refused.length + validation.length > 0 || signToCheck.size > 0
-              }
+              needsFix={missing.length + validation.length > 0 || signToCheck.size > 0}
             />
           </>
         )}
@@ -377,16 +373,13 @@ function DraftReview({ draft, scene }: { draft: Draft; scene: PhysicsScene }) {
             </ul>
           </section>
         )}
-        {validation.length + refused.length > 0 && (
+        {validation.length > 0 && (
           <section className="problem-review__section problem-review__section--warn" role="alert">
             <h3>
               <TriangleAlert size={15} strokeWidth={1.75} aria-hidden="true" />
               {t('analyze.validation')}
             </h3>
             <ul>
-              {refused.map((d) => (
-                <li key={d.key}>{t('analyze.unusable', { name: L(d.label) })}</li>
-              ))}
               {validation.map((m) => (
                 <li key={m.vi}>{L(m)}</li>
               ))}
@@ -406,7 +399,7 @@ function DraftReview({ draft, scene }: { draft: Draft; scene: PhysicsScene }) {
         <button
           type="button"
           className="btn btn--accent"
-          disabled={missing.length + refused.length > 0}
+          disabled={missing.length > 0}
           onClick={() => {
             void confirmDraft(draft, params, sources);
           }}
@@ -482,10 +475,10 @@ function ReviewRow({
               min={def.min}
               max={def.max}
               onChange={(v) => {
-                // Real problems go past the sliders ("cách nhau 120 km", a 10 g bullet): only a
-                // number no simulation can take (the 0 on the way to "0,5") becomes the smallest.
-                const si = toSI(v, unit);
-                onChange(unusable(def, si) ? toSI(def.min ?? v, unit) : si);
+                // Real problems go past the sliders ("cách nhau 120 km", a 10 g bullet): only the 0
+                // on the way to "0,5", where the slider starts above it, becomes the smallest.
+                const { min = 0 } = def;
+                onChange(toSI(min > 0 && v <= 0 ? min : v, unit));
               }}
             />
             <span className="param__unit">{unit === '1' ? '' : unitLabel(unit, locale)}</span>

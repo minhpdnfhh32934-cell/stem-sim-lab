@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { lazy } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Frame } from '@/core/sim/runner';
@@ -144,6 +144,30 @@ const VIEWS = import.meta.glob<string>('/src/physics/**/*3DView.tsx', {
   query: '?raw',
   import: 'default',
   eager: true,
+});
+
+describe('a file or a problem with values the scene refuses', () => {
+  it('builds no 3D view from them, and keeps one that stands while a slider passes them', async () => {
+    cleanup();
+    await sim.open('obliqueProjectile', { params: { h0: -1 }, sources: { h0: 'user' } });
+    const scene = useSimStore.getState().scene as PhysicsScene;
+    const { container } = render(<SceneStage scene={{ ...scene, view3d: View3D }} />);
+    seen = [];
+    frames(3);
+    expect(seen).toEqual([]);
+    expect(container.querySelector('canvas')).not.toBeNull();
+    act(() => {
+      sim.setParam('h0', 2);
+    });
+    frames(3);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(container.querySelector('canvas')).toBeNull();
+    act(() => {
+      sim.setParams({ h0: 0, angle: 0 });
+    });
+    expect(useSimStore.getState().validation).not.toEqual([]);
+    expect(container.querySelector('canvas')).toBeNull();
+  });
 });
 
 describe('physics 3D views (#402)', () => {

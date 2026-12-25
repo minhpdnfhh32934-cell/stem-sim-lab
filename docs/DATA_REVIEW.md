@@ -1315,9 +1315,19 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
   và cả thẻ lẫn lời giải ghi “Với chiều dài tự nhiên l₀ = … và các giá trị này, lò xo thật đã bị nén sát vòng… Kết quả chỉ đúng với lò xo
   lý tưởng” (nêu l₀ vì đề thường không cho, khi đó là giá trị mặc định của SimLab) (pending).
 - **AUD2-PHY-4 · Điện thế, khi q = 0:** ghi “không có lực điện tác dụng lên vật nên A = 0”, không còn nói M và N cùng điện thế (pending).
-- **AUD2-PHY-5 · Số liệu ngoài mô hình** (`stringTension`, `pulley`, `inclinedPlane`, `workPower`, `collisions`): góc của dây treo với phương
-  thẳng đứng và góc nghiêng của dốc phải trong khoảng 0° – 89,9°, hệ số phục hồi 0 – 1, độ lệch tâm −0,99 – 0,99 (lệch từ 1 trở lên thì hai vật
-  không chạm nhau). Ngoài khoảng đó bài không tính mà ghi “… phải nằm trong khoảng …”; dây treo nằm ngang (90°) cũng chưa mô phỏng được (pending).
+- **AUD2-PHY-5 · Số liệu ngoài mô hình** (`pulley`, `inclinedPlane`, `workPower`, `collisions`): góc nghiêng của dốc phải trong khoảng
+  0° – 89,9°, hệ số phục hồi 0 – 1, độ lệch tâm −0,99 – 0,99 (lệch từ 1 trở lên thì hai vật không chạm nhau). Ngoài khoảng đó bài không
+  tính mà ghi “… phải nằm trong khoảng …” (pending).
+- **REV2-PHY-1 · Số nằm ngoài giới hạn của mô phỏng** (đề bài, tệp, số tự nhập; `validate` của từng bài, câu chung ở `signErrors`
+  trong `src/physics/common/scene-helpers.ts`): app giữ đúng số đã nhập, không thay bằng số mặc định; nếu mô hình không nhận thì ghi
+  “<tên đại lượng> phải lớn hơn 0.” hoặc “<tên đại lượng> không được âm.” (khối lượng, độ cứng, g của các bài rơi, ném, con lắc đơn,
+  độ cao ban đầu, hệ số ma sát, hiệu điện thế nạp tụ, hiệu điện thế giới hạn của tụ, chu kì của quỹ đạo…). Thêm hai câu riêng: quả bóng
+  “không nhẹ hơn phần nước mà nó chiếm chỗ nên không nổi lên”, bóng rổ “bay lâu hơn
+  20 s, quá thời gian mà bài này tính được”; hệ số hồi phục phải trong khoảng 0 – 1 (pending).
+- **REV2-PHY-2 · Đèn treo bằng hai dây, góc âm hoặc từ 90° trở lên** (`src/physics/tension/scenes.ts`): không còn cho lực căng âm; góc âm
+  thì ghi “Góc giữa dây trái (phải) và phương thẳng đứng không được âm.”, góc từ 90° thì ghi “Hai dây móc vào dầm ở phía trên nút, nên góc
+  giữa mỗi dây và phương thẳng đứng phải nhỏ hơn 90°.” Bài có một dây nằm ngang (buộc vào tường) cũng gặp câu thứ hai: hình của bài này
+  không vẽ được cách treo đó (pending).
 
 **Hóa học**
 

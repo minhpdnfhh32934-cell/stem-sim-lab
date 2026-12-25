@@ -3,7 +3,7 @@ import type { Locale } from '@/app/i18n/types';
 import { dopri5 } from '@/core/ode/dopri5';
 import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
-import { DASH, L, gravityParam } from '../common/scene-helpers';
+import { DASH, L, gravityParam, signErrors } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { fmtQty, texNum, texQty } from '../common/tex';
 import { arrow, circle, ground, line, polygon, text } from '../render/draw';
@@ -316,6 +316,7 @@ export const liquidPressure: PhysicsScene = {
     gravityParam,
   ],
   defaults: { h: 2, rho: WATER_RHO, pa: ATM, g: 9.81 },
+  validate: (p) => signErrors(liquidPressure.params, p, ['rho'], ['h', 'pa', 'g']),
   scienceCard: card,
   solve,
   graphs,

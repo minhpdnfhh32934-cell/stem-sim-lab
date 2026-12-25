@@ -951,8 +951,6 @@ const en: Messages = {
     unsupportedNote: 'These parts will NOT be in the simulation. The program does not guess.',
     issues: 'Warnings from the checks',
     validation: 'Parameters are not valid',
-    unusable:
-      '{name}: the simulation cannot run with this value. Check the problem and enter it again in the table.',
     model: 'AI model: {model}',
     modelFallback: 'AI model: {model} (fallback — the main provider ran out of quota)',
     hintGroq: {
@@ -1834,6 +1832,8 @@ const en: Messages = {
       predictLabel: 'Your prediction',
       locked:
         'Your prediction was saved when you started the activities. To predict again, choose "Start over" in the Report step.',
+      finishedKept:
+        'You have finished this lesson, so your answers were kept as they are. To do it again, choose "Start over" in the Report step.',
       binding: 'This lesson could not be read. Ask your teacher to check its content.',
       steps: {
         interact: 'Activities',

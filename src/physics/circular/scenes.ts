@@ -3,7 +3,7 @@ import type { Locale } from '@/app/i18n/types';
 import { DIM } from '@/core/units';
 import type { LocalizedText } from '@/core/data/dataset';
 import type { ScienceCardData } from '@/science-card/types';
-import { L, massParam } from '../common/scene-helpers';
+import { L, massParam, signErrors } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { SYM, both, sym } from '../common/symbols';
 import { fmtQty, texQty } from '../common/tex';
@@ -30,7 +30,7 @@ const GIVEN = ['v', 'omega', 'T', 'f'] as const;
 const given = (p: Params, key: (typeof GIVEN)[number]) => GIVEN[p.mode ?? MODE.v] === key;
 
 function validate(p: Params): LocalizedText[] {
-  const errors: LocalizedText[] = [];
+  const errors = signErrors(uniformCircularMotion.params, p, ['m']);
   if (!((p.r ?? 1) > 0)) {
     errors.push(L('Bán kính quỹ đạo phải lớn hơn 0.', 'The radius must be greater than 0.'));
   }

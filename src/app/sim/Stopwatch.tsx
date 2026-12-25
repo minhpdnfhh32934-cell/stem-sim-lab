@@ -21,17 +21,26 @@ export function Stopwatch() {
   const running = start !== null;
   /** Exact time on screen: the replayed moment, else the latest frame (the store is throttled). */
   const nowT = () => useSimStore.getState().scrubTime ?? sim.latest?.t ?? simTime;
-  // A new run or a replay takes the time back: it goes on counting from there. Only a step back
-  // counts: the throttled time lies just below the exact start right after a start in mid-run.
-  useEffect(
-    () =>
+  // A new run, or one that goes on from a replayed moment, takes the time back: it goes on counting
+  // from there. Only looking back does not (the measured time returns with the time bar), and only a
+  // step back counts: the throttled time lies just below the exact start right after a start in mid-run.
+  useEffect(() => {
+    const countFromHere = () => {
+      const { simTime: at } = useWorkspaceStore.getState();
+      setStart((v) => (v !== null && at < v ? at : v));
+    };
+    const offs = [
       useWorkspaceStore.subscribe((s, prev) => {
-        if (s.simTime < prev.simTime) {
-          setStart((v) => (v !== null && s.simTime < v ? s.simTime : v));
-        }
+        if (s.simTime < prev.simTime && useSimStore.getState().scrubTime === null) countFromHere();
       }),
-    [],
-  );
+      useSimStore.subscribe((s, prev) => {
+        if (s.scrubTime === null && prev.scrubTime !== null) countFromHere();
+      }),
+    ];
+    return () => {
+      for (const off of offs) off();
+    };
+  }, []);
   const elapsed = accum + (running ? Math.max(0, simTime - start) : 0);
   const fmt = (v: number) =>
     `${formatNumber(locale, v, { minimumFractionDigits: 3, maximumFractionDigits: 3 })} s`;

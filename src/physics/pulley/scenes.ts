@@ -5,7 +5,7 @@ import { dopri5 } from '@/core/ode/dopri5';
 import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
 import { accel1D } from '../common/coulomb1d';
-import { L, gravityParam, pairFriction, slantErrors } from '../common/scene-helpers';
+import { L, gravityParam, pairFriction, signErrors, slantErrors } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { SYM, both, plain, sym } from '../common/symbols';
 import { texNum, texQty } from '../common/tex';
@@ -531,6 +531,8 @@ const mass = (key: 'm1' | 'm2', sym: string): ParamDef => ({
 const notAtwood = (p: Params) => Math.round(p.config ?? 0) !== 0;
 
 function validate(p: Params): LocalizedText[] {
+  const wrong = signErrors(pulley.params, p, ['m1', 'm2'], ['muS', 'muK', 'travel', 'g']);
+  if (wrong.length > 0) return wrong;
   const q = pulleyInput(p);
   const errs = q.config === 2 ? slantErrors(pulley.params, p, 'theta') : [];
   if (q.muK > q.muS + 1e-12)

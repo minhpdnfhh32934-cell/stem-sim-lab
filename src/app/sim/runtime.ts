@@ -7,7 +7,6 @@ import { registerCacheRelease } from '@/perf/memory';
 import { usePerfStore } from '@/perf/perfStore';
 import { closeModule } from '@/modules/moduleStore';
 import { applyAutoDefaults } from '@/physics/autoDefaults';
-import { unusable } from '@/physics/common/scene-helpers';
 import { lessonOf, loadScene } from '@/physics/registry';
 import type { ParamSource, Params, PhysicsScene } from '@/physics/types';
 import {
@@ -155,11 +154,6 @@ class SimRuntime {
       }
       // Only parameters the scene knows (a project file or problem cannot add others).
       const known = new Set([...Object.keys(params), ...scene.params.map((d) => d.key)]);
-      // Nor a value it cannot take (g = 0, a negative height): the default stays, marked as one.
-      const given: Params = { ...params, ...start.params };
-      for (const d of scene.params) {
-        if (d.when?.(given) !== false && unusable(d, given[d.key] ?? NaN)) known.delete(d.key);
-      }
       for (const [k, v] of Object.entries(start.params ?? {})) {
         if (known.has(k) && Number.isFinite(v)) params[k] = v;
       }
@@ -524,8 +518,9 @@ class SimRuntime {
     // Set before the stores change: a 3D view reads it when the shown time changes.
     this.renderState = this.replayState(at) ?? this.renderState;
     this.renderTime = at;
-    useWorkspaceStore.setState({ playing: false, simTime: at });
+    // First: the stopwatch must know this is a look back, not a run that starts again.
     useSimStore.setState({ scrubTime: at });
+    useWorkspaceStore.setState({ playing: false, simTime: at });
   }
 
   /** Changes a parameter. Live-editable params apply mid-run (as an intervention). */

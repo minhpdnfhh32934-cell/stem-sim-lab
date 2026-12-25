@@ -131,6 +131,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it('values the scene refuses leave a view to stand on, not one computed from them', async () => {
+  unmount();
+  await sim.open('obliqueProjectile', { params: { h0: -1 }, sources: { h0: 'user' } });
+  mount();
+  expect(useSimStore.getState().validation).not.toEqual([]);
+  expect(grid.cam?.scale).toBeGreaterThan(0);
+  expect([grid.cam?.cx, grid.cam?.cy].every(Number.isFinite)).toBe(true);
+});
+
 /** Pictures drawn by `change` while paused, once the loop has gone quiet again. */
 function drawnBy(change: () => void): number {
   const before = grid.drawn;

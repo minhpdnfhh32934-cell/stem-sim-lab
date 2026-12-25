@@ -1,12 +1,20 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useNavigationStore, type AppScreen } from '@/app/navigationStore';
 import { useLogistic } from '@/biology/ecology/store';
+import { useEqStore } from '@/chemistry/particles/eqStore';
 import { openModule, useModuleStore } from '@/modules/moduleStore';
+import * as registry from '@/modules/registry';
 import { openTeacher, useTeacherStore } from '@/teacher/teacherStore';
 import { useSimStore } from '@/app/sim/simStore';
 import { goHome, openTopic } from '@/app/topics';
 import { openProjectText } from './actions';
-import { parseSnapshot, restoreSnapshot, serializeSnapshot, takeSnapshot } from './snapshot';
+import {
+  parseSnapshot,
+  restoreSnapshot,
+  serializeSnapshot,
+  takeSnapshot,
+  type Snapshot,
+} from './snapshot';
 
 describe('.stemsim snapshots', () => {
   it('rejects broken, foreign and unknown-topic files', () => {
@@ -42,6 +50,40 @@ describe('.stemsim snapshots', () => {
     expect(parsed.ok).toBe(true);
     if (parsed.ok) await restoreSnapshot(parsed.snapshot);
     expect(useLogistic.getState()).toMatchObject({ N0: 42, r: 1.25 });
+  });
+
+  describe('a restore overtaken by another opening', () => {
+    const of = (topicId: string, T: number): Snapshot => ({
+      format: 'stemsim',
+      version: 1,
+      app: 'x',
+      savedAt: 'now',
+      topicId,
+      module: { state: { T } },
+    });
+
+    it('writes nothing into the lesson opened after it', async () => {
+      useEqStore.setState({ T: 298.15 });
+      const restoring = restoreSnapshot(of('maxwellBoltzmann', 1500));
+      await openTopic('chemicalEquilibrium');
+      await restoring;
+      expect(useModuleStore.getState().active?.id).toBe('chemicalEquilibrium');
+      expect(useEqStore.getState().T).toBe(298.15);
+    });
+
+    it('nor into the next one restored, however late its own lesson loads', async () => {
+      const load = registry.loadModule;
+      vi.spyOn(registry, 'loadModule').mockImplementationOnce(async (id) => {
+        await new Promise((done) => setTimeout(done, 300));
+        return load(id);
+      });
+      const first = restoreSnapshot(of('maxwellBoltzmann', 1500));
+      await restoreSnapshot(of('chemicalEquilibrium', 350));
+      await first;
+      expect(useModuleStore.getState().active?.id).toBe('chemicalEquilibrium');
+      expect(useEqStore.getState().T).toBe(350);
+      vi.restoreAllMocks();
+    });
   });
 
   it('ignores unknown or mistyped inputs in a module snapshot', async () => {

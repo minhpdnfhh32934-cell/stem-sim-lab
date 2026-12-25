@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { sim } from '@/app/sim/runtime';
+import { useSimStore } from '@/app/sim/simStore';
+import { goHome } from '@/app/topics';
+import { useLogistic } from '@/biology/ecology/store';
 import { useModuleStore } from '@/modules/moduleStore';
 import { magneticClock } from '@/physics/magnetic/clock';
 import { magneticForce } from '@/physics/magnetic/modules';
 import { setMagnetic, useMagneticStore } from '@/physics/magnetic/store';
+import { restoreSnapshot, type Snapshot } from './snapshot';
 import { GROUP_MS, UndoHistory, initUndo, undo, useUndoStore, type UndoTarget } from './undo';
 
 function counter() {
@@ -91,6 +96,48 @@ describe('UndoHistory', () => {
     expect(h.redo()).toBe(true);
     expect(c.get()).toBe(1);
     h.dispose();
+  });
+});
+
+describe('a file or a history row opened', () => {
+  const file = (topicId: string, inputs: Partial<Snapshot>): Snapshot => ({
+    format: 'stemsim',
+    version: 1,
+    app: 'x',
+    savedAt: 'now',
+    topicId,
+    ...inputs,
+  });
+
+  it.each([
+    [
+      'a module',
+      file('logisticGrowth', { module: { state: { N0: 42 } } }),
+      () => useLogistic.getState().N0,
+      () => {
+        useLogistic.setState({ N0: 7 });
+      },
+    ],
+    [
+      'a physics scene',
+      file('freeFall', { physics: { params: { h0: 42 }, sources: { h0: 'user' }, problem: null } }),
+      () => useSimStore.getState().params.h0,
+      () => {
+        sim.setParam('h0', 7);
+      },
+    ],
+  ])('%s: its state is where undo starts', async (_, snapshot, value, change) => {
+    const off = initUndo();
+    await restoreSnapshot(snapshot);
+    expect(value()).toBe(42);
+    expect(useUndoStore.getState()).toEqual({ canUndo: false, canRedo: false });
+    change();
+    expect(value()).toBe(7);
+    expect(undo()).toBe(true);
+    expect(value()).toBe(42);
+    expect(undo()).toBe(false);
+    off();
+    goHome();
   });
 });
 

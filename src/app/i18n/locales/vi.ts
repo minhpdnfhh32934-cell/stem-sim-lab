@@ -955,8 +955,6 @@ const vi = {
     unsupportedNote: 'Những phần này sẽ KHÔNG có trong mô phỏng. Chương trình không tự đoán.',
     issues: 'Cảnh báo khi kiểm tra',
     validation: 'Thông số chưa hợp lệ',
-    unusable:
-      '{name}: mô phỏng không chạy được với giá trị này. Bạn xem lại đề rồi nhập lại trong bảng nhé.',
     model: 'Mô hình AI: {model}',
     modelFallback: 'Mô hình AI: {model} (dự phòng — nhà cung cấp chính đã hết lượt)',
     hintGroq: {
@@ -1822,6 +1820,8 @@ const vi = {
       predictLabel: 'Dự đoán của em',
       locked:
         'Dự đoán đã được ghi lại khi em bắt đầu làm hoạt động. Muốn đoán lại, hãy chọn "Học lại từ đầu" ở bước Báo cáo.',
+      finishedKept:
+        'Em đã hoàn thành bài này nên bài làm được giữ nguyên. Muốn làm lại, hãy chọn "Học lại từ đầu" ở bước Báo cáo.',
       binding: 'Bài học này chưa đọc được. Nhờ giáo viên kiểm tra nội dung bài.',
       steps: {
         interact: 'Hoạt động',

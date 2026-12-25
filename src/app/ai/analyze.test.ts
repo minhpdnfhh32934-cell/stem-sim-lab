@@ -13,6 +13,7 @@ import { GUIDED_TOPICS } from '@/studio/guided/topics';
 import {
   analyze,
   cancelAnalyze,
+  confirmDraft,
   isManualTopic,
   openManual,
   resolveAi,
@@ -166,6 +167,17 @@ describe('AI controller', () => {
     expect(s.mode).toBe('manual');
     expect(s.draft?.missing).toEqual([]);
     expect(Object.values(s.draft?.sources ?? {}).every((v) => v === 'default')).toBe(true);
+  });
+
+  it('what the learner confirmed is what runs: a push 30° downwards stays one', async () => {
+    await openManual('newtonLaws');
+    const { draft } = useAnalyzeStore.getState();
+    if (!draft) throw new Error('no draft');
+    const params = { ...draft.params, beta: -Math.PI / 6 };
+    const sources = { ...draft.sources, beta: 'user' as const };
+    await confirmDraft(draft, params, sources);
+    expect(useSimStore.getState().params).toEqual(params);
+    expect(useSimStore.getState().sources).toEqual(sources);
   });
 
   it('manual mode over a simulation of a lesson’s row starts from the lesson (#454)', async () => {

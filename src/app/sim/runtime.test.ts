@@ -13,6 +13,7 @@ import { FALL_MARKER_HEIGHT } from '@/physics/projectile/fallMarker/variants';
 import { solveTwinDrop } from '@/physics/projectile/twinDrop/model';
 import { TwinDropEngine } from '@/physics/projectile/twinDrop/engine';
 import { TL } from '@/physics/thirdlaw/engine';
+import type { Params } from '@/physics/types';
 import { sim } from './runtime';
 import { useSimStore } from './simStore';
 
@@ -46,17 +47,38 @@ afterEach(() => {
   sim.shutdown();
 });
 
-describe('values no scene can take (a file, a problem)', () => {
-  it('leave the default, marked as one, instead of an engine error', async () => {
-    await sim.open('freeFall', { params: { g: 0, h0: 30 }, sources: { g: 'user', h0: 'user' } });
-    const { error, params, sources } = useSimStore.getState();
-    expect(error).toBeNull();
-    expect(params).toMatchObject({ g: useSettingsStore.getState().defaultGravity, h0: 30 });
-    expect(sources).toMatchObject({ g: 'default', h0: 'user' });
+describe('values past a slider (a file, a problem)', () => {
+  const given = (key: string, value: number, source: 'problem' | 'user', setUp: Params = {}) => ({
+    params: { ...setUp, [key]: value },
+    sources: { [key]: source },
+  });
 
-    await sim.open('obliqueProjectile', { params: { h0: -1 }, sources: { h0: 'user' } });
-    expect(useSimStore.getState().error).toBeNull();
-    expect(useSimStore.getState().sources.h0).toBe('default');
+  it.each([
+    ['newtonLaws', 'beta', -Math.PI / 6, {}], // a push 30° downwards
+    ['hookeSpring', 'g', 0, {}],
+    ['electricPotential', 'U', -50, {}],
+    ['horizontalProjectile', 'v0', -15, {}], // thrown to the left
+    ['pulley', 'theta', 0, { config: 2 }],
+  ])('%s takes %s = %d as given', async (id, key, value, setUp) => {
+    for (const source of ['problem', 'user'] as const) {
+      await sim.open(id, given(key, value, source, setUp));
+      const { error, params, sources, validation } = useSimStore.getState();
+      expect([params[key], sources[key], error]).toEqual([value, source, null]);
+      expect(validation).toEqual([]);
+    }
+  });
+
+  it.each([
+    ['freeFall', 'g', 0],
+    ['obliqueProjectile', 'h0', -1],
+    ['dcCircuit', 'R1', 0],
+  ])('%s keeps %s = %d and says once why it cannot run', async (id, key, value) => {
+    await sim.open(id, given(key, value, 'user'));
+    const { error, params, sources, validation } = useSimStore.getState();
+    expect([params[key], sources[key], error]).toEqual([value, 'user', null]);
+    expect(validation).toHaveLength(1);
+    sim.togglePlay();
+    expect(useWorkspaceStore.getState().playing).toBe(false);
   });
 
   it('a value past the slider, as real problems have, is kept', async () => {
