@@ -114,6 +114,14 @@ describe('cell → DNA zoom, 2D pictures', () => {
     // Centromere: inside the right sister where the two touch (centre line x = width / 2).
     const [qx] = at('chromosome', 'centromere');
     expect(Math.abs(qx - SIZE.chromatidNm / 2)).toBeLessThan(SIZE.chromatidNm / 2);
+    // Chromatid: well inside the left sister's long arm (within half its radius of the centre line).
+    const [hx, hy] = at('chromosome', 'chromatid');
+    const w = SIZE.chromatidNm;
+    const [ax, ay] = [-DRAWN.armNm[1] * DRAWN.splay, DRAWN.armNm[1] - w / 2];
+    const along = ((hx + w / 2) * ax + hy * ay) / (ax * ax + ay * ay);
+    expect(along).toBeGreaterThan(0);
+    expect(along).toBeLessThan(1);
+    expect(Math.hypot(hx + w / 2 - along * ax, hy - along * ay)).toBeLessThan(w / 4);
     // Fibre: a vertex of a drawn loop.
     const [fx, fy] = at('fibre', 'fibre');
     const loops = Array.from({ length: DRAWN.loopsPerRing }, (_, k) =>

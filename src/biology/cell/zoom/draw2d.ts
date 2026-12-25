@@ -132,7 +132,8 @@ export const ANCHOR_2D: Record<ZoomLevel, Partial<Record<ZoomPart, V>>> = {
     chromatin: CHROMATIN_2D[0]?.[6] ?? [0, 0],
   },
   chromosome: {
-    chromatid: [0, DRAWN.armNm[1] * 0.8],
+    // On the left sister, not in the gap between the two.
+    chromatid: [-SIZE.chromatidNm / 2 - DRAWN.armNm[1] * 0.7 * DRAWN.splay, DRAWN.armNm[1] * 0.7],
     centromere: [SIZE.chromatidNm * 0.3, 0],
   },
   fibre: { fibre: loopPoint(6, -1, 0.25), scaffold: [0, 300] },

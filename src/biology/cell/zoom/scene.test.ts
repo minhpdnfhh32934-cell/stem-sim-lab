@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { drawStats } from '@/ui/three/drawStats';
+import { DEFAULT_VIEW } from '@/ui/three/frame';
 import { boxCovers } from '@/ui/three/labels';
 import { SCREEN_RIGHT } from '../../view3d/sideAnchors';
 import { expectAllFreed, placeCallouts, testKit } from '../../view3d/testing';
@@ -119,6 +120,36 @@ describe('cell → DNA zoom scenes', () => {
     expect(depth(1.5, 4.5)).toBeLessThanOrEqual(R + 1e-9);
     expect(depth(1.5, 4.5)).toBeGreaterThan(0.97 * R);
     expect(depth(-0.1, 0.1)).toBeLessThan(0.7 * R);
+    kit.dispose();
+  });
+
+  it('the chromosome’s names end on it, not in the gap, and the zoom ring is in front of it', () => {
+    const { kit } = testKit('medium');
+    const i = LEVELS.indexOf('chromosome');
+    const sc = buildZoomScene(kit, { level: i, barText: 'bar', names: NAMES });
+    const anchors = (sc.state?.() as { anchors: Record<string, [number, number, number]> }).anchors;
+    kit.scene.updateMatrixWorld(true);
+    const solids: THREE.Mesh[] = [];
+    const over: THREE.Mesh[] = [];
+    kit.scene.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const mesh = o as THREE.Mesh;
+      ((mesh.material as THREE.Material).depthTest ? solids : over).push(mesh);
+    });
+    // Seen as the view opens: the first thing behind the dot is the part it names.
+    const view = new THREE.Vector3(...DEFAULT_VIEW).normalize();
+    const seen = (part: string) => {
+      const at = new THREE.Vector3(...(anchors[part] ?? [9, 9, 9]));
+      const from = at.clone().addScaledVector(view, 50);
+      const hit = new THREE.Raycaster(from, view.clone().negate()).intersectObjects(solids)[0];
+      return { at, hit: hit?.point ?? new THREE.Vector3(9, 9, 9) };
+    };
+    const sister = seen('chromatid');
+    expect(sister.hit.distanceTo(sister.at)).toBeLessThan(0.3);
+    const joint = seen('centromere');
+    expect(joint.hit.distanceTo(joint.at)).toBeLessThan(0.6);
+    expect(over).toHaveLength(1);
+    expect(over[0]?.renderOrder).toBeGreaterThan(Math.max(...solids.map((o) => o.renderOrder)));
     kit.dispose();
   });
 
