@@ -33,7 +33,8 @@ describe('a display shown near the player (reveal.ts)', () => {
     const group = new THREE.Group();
     const size = [1.1, 0.75, 0.04] as const;
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), body);
-    group.add(mesh);
+    const text = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.75), new THREE.MeshBasicMaterial());
+    group.add(mesh, text);
     const entity = {
       id: 'lab/panel',
       item: { visual: { reveal: { kind: 'overhead', radius: 3 }, size } },
@@ -51,6 +52,8 @@ describe('a display shown near the player (reveal.ts)', () => {
     const box = new THREE.Box3().setFromObject(mesh, true);
     expect(box.min.z).toBeGreaterThan(-size[2] / 2 - 0.001);
     expect(box.max.z).toBeGreaterThan(0.3); // its top edge over the player's side
+    // At the edge of the view depth sorts the two either way: the text is drawn over the body.
+    expect(text.renderOrder).toBeGreaterThan(mesh.renderOrder);
     reveals.dispose();
   });
 

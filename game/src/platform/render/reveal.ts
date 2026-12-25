@@ -101,6 +101,8 @@ export class Reveals {
         });
         return;
       }
+      // At the edge of the view depth sorts text and body either way: the text always goes over.
+      if (reveal.kind === 'overhead') mesh.renderOrder = 0.1;
       const own = mesh.userData.sharedMaterial === true;
       const used = own ? material.clone() : material;
       if (own) mesh.material = used;
