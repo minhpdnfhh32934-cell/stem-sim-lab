@@ -1,5 +1,7 @@
 // How a room's shell looks and how much light there is in it: the numbers of WorldRenderer.
 
+import type { RoomDefinition } from '../../world/definitions';
+
 /** The picture's exposure (tone mapping). */
 export const EXPOSURE = 1.05;
 
@@ -7,10 +9,15 @@ export const EXPOSURE = 1.05;
 export const CEILING = '#f7f8fa';
 /** A darkened room's ceiling (rooms.json `dark`): matte black, as a darkroom's. */
 export const DARK_CEILING = '#121519';
-/** Enhanced rooms' skirting: one painted trim for every room, lighter than its floor's shadow. */
+/** Enhanced rooms' skirting: one painted trim, lighter than its floor's shadow. */
 export const SKIRTING = '#8C98A4';
-/** A darkened room's: the light one ran round its walls as a bright band. */
 export const DARK_SKIRTING = '#3d434a';
+/**
+ * The dark one stays in a darkened room (the light one ran round its walls as a bright band) and in
+ * the Chemistry and Biology rooms, closed for now: their look is not touched.
+ */
+export const skirtingOf = ({ dark, style }: Pick<RoomDefinition, 'dark' | 'style'>): string =>
+  dark || style === 'orbital-module' || style === 'greenhouse' ? DARK_SKIRTING : SKIRTING;
 export const SKIRTING_ROUGHNESS = 0.55;
 /** Enhanced: matte paint on the walls, a sealed floor with a little sheen under the sun. */
 export const WALL_ROUGHNESS = 0.92;

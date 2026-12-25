@@ -57,13 +57,12 @@ import {
   CEILING_GLOW,
   DARK_CEILING,
   DARK_ROOM_AMBIENT,
-  DARK_SKIRTING,
   EXPOSURE,
   FLOOR_ROUGHNESS,
   HEMISPHERE_GIVES_WAY,
   INDOOR_AMBIENT,
-  SKIRTING,
   SKIRTING_ROUGHNESS,
+  skirtingOf,
   SWITCHED_OFF_AMBIENT,
   UNLIT_AMBIENT,
   WALL_ROUGHNESS,
@@ -3838,7 +3837,7 @@ export class WorldRenderer implements GameSystem {
       const skirting = enhanced ? baseboards(room, slabs) : null;
       if (skirting) {
         const trim = new THREE.MeshStandardMaterial({
-          color: room.dark ? DARK_SKIRTING : SKIRTING,
+          color: skirtingOf(room),
           roughness: SKIRTING_ROUGHNESS,
         });
         trim.userData.surface = SHELL_SURFACES.skirting;
