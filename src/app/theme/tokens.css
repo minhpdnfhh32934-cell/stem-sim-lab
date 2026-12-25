@@ -239,6 +239,10 @@
   --place-foam: #565c66;
   /* A lab magnet's south pole (its north pole is --place-paint). */
   --place-paint-blue: #1d5fa6;
+  /* Morgan's fruit flies: the wild-type (grey) body, the black body, the clear wing. */
+  --place-fly: #a1957f;
+  --place-fly-black: #34302f;
+  --place-fly-wing: #ece6d6;
   /* Spindle fibres (light steel) and the dark theme's rim-light tint of the 3D stage. */
   --m3d-spindle: #8d99ab;
   --m3d-rim-tint: var(--subject-biology);
