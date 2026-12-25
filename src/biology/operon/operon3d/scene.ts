@@ -5,7 +5,7 @@
  * that grips O or floats free, the allolactose that spreads it, lactose in the medium, RNA
  * polymerase around the pairs it opens, the mRNA growing behind it and the three enzymes, each in
  * the colour of its gene. `setTime` moves everything along the story of `layout.ts`, whose end is
- * the model's result; nothing is allocated per frame.
+ * the model's result; no three.js object is made per frame.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
