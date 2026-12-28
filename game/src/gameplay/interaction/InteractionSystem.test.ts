@@ -262,6 +262,38 @@ describe('InteractionSystem', () => {
       expect(aimed()).toBeNull();
     });
 
+    it.each([2.7, 2.85, 2.95])('takes a small thing whose edge is %f degrees off', (beside) => {
+      game.interaction.register(knob('near', beside));
+      expect(aimed()).toBe('near');
+      const [x, , z] = game.state.session.handAim!;
+      expect(Math.atan2(x, -z)).toBeLessThanOrEqual(deg(3) + 1e-9);
+    });
+
+    it('takes a thing by its body as well as by its knob, and a body with nothing to do by its knob', () => {
+      // A timer: 20 cm wide, its button 2 cm big at its far side from the aim.
+      const use = (id: string) => ({ id, label: id, isAvailable: () => true, perform() {} });
+      const timer = (actions: Interactable['actions']) =>
+        knob('timer', 0, {
+          center: [EYE[0] + 0.13, EYE[1], EYE[2] - 1],
+          halfExtents: [0.1, 0.05, 0.075],
+          parts: [
+            { center: [0.08, 0, 0.075], halfExtents: [0.01, 0.01, 0.01], actions: ['start'] },
+          ],
+          actions,
+        });
+      game.interaction.register(timer([use('start'), use('take')]));
+      expect(aimed()).toBe('timer'); // its edge is 1.9 degrees off, the button more than 3
+      expect(game.interaction.primaryAction('timer')?.id).toBe('take');
+      game.interaction.unregister('timer');
+      game.interaction.register(timer([use('start')]));
+      expect(aimed()).toBeNull();
+      lookAt(game, [EYE[0] + 0.17, EYE[1], EYE[2] - 1]); // on its body, 2 degrees from the button
+      for (let i = 0; i < 4; i++) {
+        expect(aimed()).toBe('timer');
+        expect(game.interaction.primaryAction('timer')?.id).toBe('start');
+      }
+    });
+
     it('takes the nearest to the aim of two, and the one aimed at before both', () => {
       game.interaction.register(knob('second', 2.5));
       game.interaction.register(knob('first', 1.5, { rotation: [0, 0, 0, 1] }));

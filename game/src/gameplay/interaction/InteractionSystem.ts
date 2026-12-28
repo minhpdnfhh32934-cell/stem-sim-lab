@@ -176,6 +176,9 @@ const HOLD_BREAK_SECONDS = 0.5;
 const GHOST_EVERY = 0.05;
 const ZERO: Readonly<Vec3> = [0, 0, 0];
 
+/** A part that is the target's body (a light gate's U), not only where one of its knobs is. */
+const isBody = (part: AimPart): boolean => part.actions === undefined;
+
 type ReleaseReason = GameEvents['ObjectReleased']['reason'];
 
 /**
@@ -1125,7 +1128,8 @@ export class InteractionSystem implements GameSystem, Hands {
    */
   private pickNear(): string | null {
     const { session } = this.deps.state;
-    let past = Infinity;
+    // What the aim itself meets was asked already.
+    let past = 1;
     for (let n = 0; n < NEAR_TRIES; n++) {
       let best = NEAR_COS;
       let found = false;
@@ -1138,7 +1142,9 @@ export class InteractionSystem implements GameSystem, Hands {
           this.deps.config.player.reach +
           (target.boundRadius ?? Math.hypot(halfExtents[0], halfExtents[1], halfExtents[2]));
         if (dx * dx + dy * dy + dz * dz > within * within || target.id === this.held?.id) continue;
-        for (let i = 0; i < (parts?.length ?? 1); i++) {
+        // All that `rayTarget` meets: its parts and, unless they are its body, the box of its body.
+        const boxes = parts?.length ?? 0;
+        for (let i = parts?.some(isBody) ? 0 : -1; i < boxes; i++) {
           const part = parts?.[i];
           if (part) this.placePart(target, part);
           const cos = nearBox(
@@ -1148,6 +1154,7 @@ export class InteractionSystem implements GameSystem, Hands {
             part ? part.halfExtents : halfExtents,
             rotation,
             this.toward,
+            NEAR_COS,
           );
           if (cos <= best || cos >= past) continue;
           best = cos;
@@ -1167,15 +1174,24 @@ export class InteractionSystem implements GameSystem, Hands {
     return null;
   }
 
-  /** Whether a target has something to do with it now, more than to look closer. */
+  /** Whether there is something to do with a target the ray meets, more than to look closer. */
   private usable(id: string | null): boolean {
-    for (let index = 0; id !== null; index++) {
-      const action = this.availableAction(id, index, true);
-      if (!action) return false;
+    const target = id === null ? undefined : this.interactables.get(id);
+    if (!target) return false;
+    // Asked as if it were aimed at already: a knob's actions count only where the ray meets the knob.
+    const { focusedId, focusedPartMask } = this;
+    this.focusedId = target.id;
+    this.focusedPartMask = target.parts ? this.hitActionMask(target, target.parts) : 0;
+    let found = false;
+    for (let index = 0; !found; index++) {
+      const action = this.availableAction(target.id, index, true);
+      if (!action) break;
       if (action.extra === true) continue;
-      if (this.held === null || this.blockedReason(id, action) === null) return true;
+      found = this.held === null || this.blockedReason(target.id, action) === null;
     }
-    return false;
+    this.focusedId = focusedId;
+    this.focusedPartMask = focusedPartMask;
+    return found;
   }
 
   /** The target the ray (`eye`, `dir`) meets first, or null. */
@@ -1353,15 +1369,8 @@ export class InteractionSystem implements GameSystem, Hands {
     const parts = target.parts;
     if (!parts)
       return rayBox(this.eye, this.dir, target.center, target.halfExtents, target.rotation);
-    let hasBody = false;
-    for (let i = 0; i < parts.length; i++) {
-      if (parts[i]?.actions === undefined) {
-        hasBody = true;
-        break;
-      }
-    }
     const partD = this.partsAlong(target, parts);
-    if (hasBody) return partD;
+    if (parts.some(isBody)) return partD;
     const bodyD = rayBox(this.eye, this.dir, target.center, target.halfExtents, target.rotation);
     if (bodyD === null) return partD;
     if (partD === null) return bodyD;
