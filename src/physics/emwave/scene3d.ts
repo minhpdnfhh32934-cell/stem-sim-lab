@@ -19,7 +19,7 @@ const TUBE = 0.032;
 /** Where the source stands, on a small base of its own: its top, half its width and depth. */
 const FLOOR = -1.55;
 const SOURCE_X = -4.6;
-const BASE = { w: 0.62, d: 0.62, t: 0.14 } as const;
+const BASE = { w: 0.5, d: 0.5, t: 0.12 } as const;
 /** Seen from the front, a little from the right and above: the source looks along the wave. */
 export const EM_VIEW: Vec3 = [0.36, 0.42, 1];
 
@@ -132,7 +132,7 @@ export function buildEmScene(
     if (texts.source)
       kit
         .label(texts.source, [SOURCE_X + BASE.w, FLOOR - BASE.t, BASE.d], 'plain')
-        .center.set(-0.03, 0.5);
+        .center.set(-0.03, 0.15);
   }
 
   const shape = waveShape(kit);
@@ -244,9 +244,9 @@ export function buildEmScene(
         [-SPAN / 2 - 0.35, 0, 0],
         [-SPAN / 2, y + 0.3, 0],
         [SPAN / 2, y + 0.3, 0],
-        [SPAN / 2 + 1.1, 0, 0],
+        [SPAN / 2 + 1.3, 0, 0],
       ],
-      fitMargin: 1,
+      fitMargin: 1.02,
     },
     setTime: place,
     state: () => {
