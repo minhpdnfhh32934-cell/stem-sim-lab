@@ -166,6 +166,7 @@ describe('markdown answers on the board', () => {
     ['**Bước** 2 và **3** vật', 'Bước 2 và 3 vật'],
     ['Khoảng **5**-10 m', 'Khoảng 5-10 m'],
     ['**Đáp án: 10**3 m**', 'Đáp án: 10^3 m'],
+    ['Độ pH **6**-8 (**≈ trung tính**)', 'Độ pH 6-8 (≈ trung tính)'],
     ['Đại lượng *vận tốc*(m/s)', 'Đại lượng vận tốc(m/s)'],
     ['Wđ = 0,5*m*v**2', 'Wđ = 0,5*m*v^2'],
     ['F = 9*10⁹*|q₁|*|q₂|*(1/r²)', 'F = 9*10⁹*|q₁|*|q₂|*(1/r²)'],
@@ -221,6 +222,13 @@ describe('markdown answers on the board', () => {
       },
     ]);
     expect(r.sentences[0]?.speech).toContain('Lực ma sát');
+  });
+
+  it('takes the stars of a list in a table cell for bullets, not for products', () => {
+    const r = markdownToScript(
+      '| Bài | Công thức |\n|---|---|\n| Động học | * v = s/t<br>* a = Δv/Δt |',
+    );
+    expect(JSON.stringify(r)).toContain('v = s/t; a = Δv/Δt');
   });
 
   it('turns tables into a table drawing', () => {

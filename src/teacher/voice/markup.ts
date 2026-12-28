@@ -80,7 +80,17 @@ function tagPattern(names: readonly string[]): RegExp {
 const SPACED = tagPattern([...TEACHSCRIPT_TAGS, ...SPEECH_TAGS, ...BLOCK_HTML]);
 const INLINE = tagPattern(INLINE_HTML.filter((t) => !SPEECH_TAGS.includes(t)));
 
-/** Removes the known tags, keeping the words between them. */
+/**
+ * Removes the known tags, keeping the words between them. First what only the tags tell:
+ * "*v*<sub>0</sub>" is one symbol, a star that opens a table cell or a line of it a bullet.
+ */
 export function stripTags(text: string): string {
-  return text.replace(SPACED, ' ').replace(INLINE, '');
+  return text
+    .replace(
+      /(?<![\p{L}\p{N})\]*])\*(\p{L}[^\s*<]{0,8})\*<su([bp])>/gu,
+      (_m, w: string, k: string) => w + (k === 'b' ? '_' : '^'),
+    )
+    .replace(/(\||<br\s*\/?>)[ \t]*\*[ \t]+/gi, '$1 ')
+    .replace(SPACED, ' ')
+    .replace(INLINE, '');
 }

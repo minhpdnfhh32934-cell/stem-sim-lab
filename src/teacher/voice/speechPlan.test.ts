@@ -46,6 +46,15 @@ describe('the plan says the prepared text, word for word and in order', () => {
     expect(prepareSpeech(text).text).toBe(toSpeech(text));
   });
 
+  it('keeps an index with its symbol and takes a star in a table cell for a bullet', () => {
+    for (const [html, plain] of [
+      ['Vận tốc đầu *v*<sub>0</sub> = 5 m/s', 'Vận tốc đầu v_0 = 5 m/s'],
+      ['*v*<sup>2</sup> = 25', 'v^2 = 25'],
+      ['| Công thức | * v = s/t<br>* a = Δv/Δt |', '| Công thức | v = s/t a = Δv/Δt |'],
+    ] as const)
+      expect(prepareSpeech(html).text).toBe(prepareSpeech(plain).text);
+  });
+
   it('is pure: the same text gives the same plan', () => {
     const text = (bench as { text: string }[])[4]?.text ?? '';
     expect(prepareSpeech(text)).toEqual(prepareSpeech(text));

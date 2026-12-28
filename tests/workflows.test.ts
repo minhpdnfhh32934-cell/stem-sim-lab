@@ -649,6 +649,8 @@ describe('dependency checks', () => {
       'RUSTSEC-2026-0370',
       'RUSTSEC-2026-0371',
       'RUSTSEC-2026-0372',
+      // zbus 5.19.1 has the fix, RustSec lists only 6.9.0 (allowed by the user on 2026-12-28).
+      'RUSTSEC-2026-0724',
     ]);
   });
 
