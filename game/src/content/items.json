@@ -17236,7 +17236,7 @@
     "visual": {
       "shape": "box",
       "size": [1.6, 1.8, 0.6],
-      "color": "#6b7682",
+      "color": "#a8b5c0",
       "material": "painted",
       "prop": "deep-shelf"
     }
@@ -28227,9 +28227,61 @@
     "visual": {
       "shape": "box",
       "size": [1.2, 1.45, 0.45],
-      "color": "#6b7682",
+      "color": "#a8b5c0",
       "material": "painted",
       "prop": "station-shelf"
+    }
+  },
+  {
+    "id": "station-shelf-dark",
+    "displayName": "Parts shelf",
+    "description": "An open shelf at the end of a station's bench, holding exactly that experiment's parts and instruments (three shelves, 1 at the top; its code is on its sign: NL2 is shelf 2 of NL). Aim at what a shelf holds and take it with E; holding one from its shelf, E puts it back.",
+    "vi": {
+      "displayName": "Kệ linh kiện",
+      "description": "Kệ để hở ở đầu bàn của một trạm, chứa đúng linh kiện và dụng cụ của thí nghiệm đó (ba ngăn, ngăn 1 trên cùng; mã kệ ghi trên biển: NL2 là ngăn 2 của kệ NL). Nhắm vào món đồ trên ngăn và nhấn E để lấy; đang cầm đồ của ngăn đó, nhấn E để cất lại."
+    },
+    "category": "furniture",
+    "physical": {
+      "massKg": 35
+    },
+    "interactions": ["inspect"],
+    "storage": "deep",
+    "colliders": [
+      {
+        "center": [-0.585, 0, 0],
+        "size": [0.03, 1.45, 0.45]
+      },
+      {
+        "center": [0.585, 0, 0],
+        "size": [0.03, 1.45, 0.45]
+      },
+      {
+        "center": [0, 0, -0.215],
+        "size": [1.14, 1.45, 0.02]
+      },
+      {
+        "center": [0, -0.6175, 0.01],
+        "size": [1.14, 0.025, 0.43]
+      },
+      {
+        "center": [0, -0.1875, 0.01],
+        "size": [1.14, 0.025, 0.43]
+      },
+      {
+        "center": [0, 0.2425, 0.01],
+        "size": [1.14, 0.025, 0.43]
+      },
+      {
+        "center": [0, 0.7125, 0],
+        "size": [1.2, 0.025, 0.45]
+      }
+    ],
+    "visual": {
+      "shape": "box",
+      "size": [1.2, 1.45, 0.45],
+      "color": "#5a687a",
+      "material": "painted",
+      "prop": "station-shelf-dark"
     }
   },
   {
@@ -28267,7 +28319,7 @@
     "visual": {
       "shape": "box",
       "size": [0.9, 0.12, 0.24],
-      "color": "#3c4753",
+      "color": "#a8b5c0",
       "material": "painted",
       "prop": "tablet-dock"
     }

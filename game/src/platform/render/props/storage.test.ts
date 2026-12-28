@@ -75,6 +75,7 @@ describe.each([
 
 describe.each([
   ['station-shelf', stationShelfLayout],
+  ['station-shelf-dark', stationShelfLayout],
   ['deep-shelf', deepShelfLayout],
 ] as const)('the open shelf %s', (prop, layoutOf) => {
   const shelf = ItemDefinitionSchema.parse((items as { id: string }[]).find((i) => i.id === prop));

@@ -192,9 +192,10 @@ const SHELF_EDGE = 0.006;
 const TRAY_BORDER = 0.015;
 const TRAY_CUT = 0.001;
 const LIP = 0.008;
-const SHELF_BACK = '#eef2f5'; // hull white: what stands on the shelf is seen against it
-const SHELF_TRAY = '#55626f';
-const SHELF_LIP = '#d3dade';
+/** Its back (what stands on the shelf is seen against it), trays and lips. */
+const SHELF_LOOK = { back: '#eef2f5', tray: '#55626f', lip: '#d3dade' };
+/** The same where the room is kept dark (Optics, the booths): nothing white beside a beam. */
+const SHELF_DARK: typeof SHELF_LOOK = { back: '#7f8c9a', tray: '#333c46', lip: '#9aa7b3' };
 
 /** A board (its top at y) with an opening for its tray all through it, `border` wide round it. */
 const trayBoard = (x: number, z0: number, z1: number, y: number, border: number) => {
@@ -229,12 +230,12 @@ const shelfLip = (x: number, y0: number, y1: number, front: number) => {
 
 /**
  * An open shelf with boards at `boards` above the floor: a painted steel frame in the item's
- * colour, its edges taken off, before a white back; a tray let into each board (never above it:
+ * colour, its edges taken off, before a pale back; a tray let into each board (never above it:
  * the parts stand on the board's top). With `lips`, one along each board's front, round at the
  * top, so that what stands there is seen to be held (a station shelf: its tiers' chips lie on it).
  */
 const openShelf =
-  (boards: readonly number[], lips: boolean): PropBuilder =>
+  (boards: readonly number[], lips: boolean, look = SHELF_LOOK): PropBuilder =>
   ([w = 0, h = 0, d = 0]) => {
     const [x, bottom, top] = [w / 2 - SIDE, -h / 2, h / 2 - BOARD];
     const [back, front] = [-d / 2 + BACK, d / 2 - (lips ? LIP : 0)];
@@ -247,7 +248,7 @@ const openShelf =
         ...tops.map((y) => trayBoard(x, back, front, y, TRAY_BORDER)),
       ]),
       part('paint', true, [
-        painted(box(2 * x, h - BOARD, BACK, 0, -BOARD / 2, -d / 2 + BACK / 2), SHELF_BACK),
+        painted(box(2 * x, h - BOARD, BACK, 0, -BOARD / 2, -d / 2 + BACK / 2), look.back),
         ...tops.map((y) =>
           painted(
             box(
@@ -258,11 +259,11 @@ const openShelf =
               y - BOARD / 2,
               (front + back) / 2,
             ),
-            SHELF_TRAY,
+            look.tray,
           ),
         ),
         ...(lips
-          ? tops.map((y) => painted(shelfLip(x, y - BOARD, y + 0.02, front), SHELF_LIP))
+          ? tops.map((y) => painted(shelfLip(x, y - BOARD, y + 0.02, front), look.lip))
           : []),
       ]),
     ];
@@ -276,5 +277,6 @@ export const STORAGE_PROPS = {
   'long-rack': longRack,
   'deep-shelf': openShelf(DEEP_TOPS, false),
   'station-shelf': openShelf(STATION_TOPS, true),
+  'station-shelf-dark': openShelf(STATION_TOPS, true, SHELF_DARK),
   'tablet-dock': tabletDock,
 } satisfies Partial<Record<Prop, PropBuilder>>;

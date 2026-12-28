@@ -136,6 +136,7 @@ export const PROPS = [
   // Phase N11: a station's own parts shelf at its bench end, and the tablet dock by the teacher's
   // board (platform/render/props/storage.ts)
   'station-shelf',
+  'station-shelf-dark',
   'tablet-dock',
   // Phase N8b: the pilot experiments' pieces (platform/render/props/pilot.ts) and the dial meters
   // (platform/render/props/circuit.ts)
