@@ -1,5 +1,6 @@
 import type { Locale } from '@/app/i18n/types';
 import type { LocalizedText } from '@/core/data/dataset';
+import { IntegrationError } from '@/core/ode/types';
 import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
 import { L, massParam } from '../common/scene-helpers';
@@ -153,6 +154,11 @@ const graphs: GraphDef[] = [
   },
 ];
 
+const NOT_CHECKED = L(
+  'Biên độ ổn định ở đây chưa được kiểm chéo: với các số này dao động riêng tắt quá chậm, phép tích phân số quá dài nên không chạy hết. Đáp số vẫn tính bằng công thức ở trên.',
+  'The steady amplitude is not cross-checked here: with these values the free part dies out too slowly, so the numerical integration is too long and was not completed. The answer still comes from the formula above.',
+);
+
 function solve(p: Params, locale: Locale): Solution {
   const o = forced(p);
   const Q = (v: number, u: string) => texQty(locale, v, u);
@@ -206,8 +212,10 @@ function solve(p: Params, locale: Locale): Solution {
         if (chk === undefined) {
           try {
             chk = numericAmplitude(o);
-          } catch {
+          } catch (e) {
             // Too many steps (a stiff spring typed in, weak damping): no check, the answer stands.
+            // Any other failure is a fault of the program and is not hidden.
+            if (!(e instanceof IntegrationError && e.message.includes('exceeded'))) throw e;
             chk = null;
           }
         }
@@ -232,7 +240,14 @@ function solve(p: Params, locale: Locale): Solution {
         ]
       : []),
   ];
-  return { answers, steps };
+  return {
+    answers,
+    steps,
+    // Read with the answers' checks, never by the challenge's search.
+    get notes() {
+      return answers[0]?.check === undefined ? [NOT_CHECKED] : [];
+    },
+  };
 }
 
 function card(): ScienceCardData {
@@ -282,8 +297,8 @@ function card(): ScienceCardData {
     ),
     confidence: 'exact',
     confidenceNote: L(
-      'Vị trí tính thẳng từ t (nghiệm giải tích, không cộng dồn). Biên độ ổn định được kiểm chéo bằng tích phân Dormand–Prince phương trình chuyển động sau khi dao động riêng đã tắt.',
-      'Positions come straight from t (closed form, nothing accumulates). The steady amplitude is cross-checked by Dormand–Prince integration of the equation of motion after the free part has died out.',
+      'Vị trí tính thẳng từ t (nghiệm giải tích, không cộng dồn). Biên độ ổn định được kiểm chéo bằng tích phân Dormand–Prince phương trình chuyển động sau khi dao động riêng đã tắt; khi dao động riêng tắt quá chậm, phép tích phân quá dài thì không kiểm chéo và phần Lời giải ghi rõ điều này.',
+      'Positions come straight from t (closed form, nothing accumulates). The steady amplitude is cross-checked by Dormand–Prince integration of the equation of motion after the free part has died out; when it dies out too slowly the integration is too long: there is no cross-check, and the Solution says so.',
     ),
     method: L(
       'Nghiệm giải tích: dao động ổn định dạng đóng cộng dao động riêng tắt dần (bản đồ chuyển trạng thái chính xác); bước Δt = 1/240 s chỉ để vẽ.',
