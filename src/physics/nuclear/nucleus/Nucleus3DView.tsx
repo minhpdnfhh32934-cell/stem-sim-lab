@@ -18,15 +18,15 @@ import { L } from './card';
 import { useNucleusStore } from './store';
 
 const CAPTION = L(
-  'Hạt nhân gồm A nucleon, đúng Z proton (đỏ cam) và A − Z neutron (xanh), trong quả cầu bán kính R mà app tính theo công thức (21.1). Các nucleon vẽ cùng cỡ nên hạt nhân lớn hơn có cùng mật độ; chỗ nằm, sự rung nhẹ lúc đầu và dấu + in trên proton chỉ để minh họa. Quả cầu mờ là hạt nhân lớn nhất trong Bảng 21.1.',
-  'The nucleus holds A nucleons, exactly Z protons (orange) and A − Z neutrons (blue), in a ball of the radius R the app computes from formula (21.1). All nucleons are drawn the same size, so a bigger nucleus has the same density; where each nucleon sits, its slight trembling at first and the + printed on the protons are illustrations. The faint ball is the largest nucleus of Table 21.1.',
+  'Hạt nhân gồm A nucleon, đúng Z proton (đỏ cam) và A − Z neutron (xanh), trong quả cầu bán kính R mà app tính theo công thức (21.1). Các nucleon vẽ cùng cỡ nên hạt nhân lớn hơn có cùng mật độ; chỗ nằm, sự rung nhẹ lúc đầu hay khi bấm vào hình và dấu + in trên proton chỉ để minh họa. Quả cầu mờ là hạt nhân lớn nhất trong Bảng 21.1.',
+  'The nucleus holds A nucleons, exactly Z protons (orange) and A − Z neutrons (blue), in a ball of the radius R the app computes from formula (21.1). All nucleons are drawn the same size, so a bigger nucleus has the same density; where each nucleon sits, its slight trembling at first or when you press the picture and the + printed on the protons are illustrations. The faint ball is the largest nucleus of Table 21.1.',
 );
 
 export function Nucleus3DView({ top }: { top: ReactNode }) {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const symbol = useNucleusStore((s) => s.symbol);
-  /** The nucleus whose first trembling is over: it is drawn no more until something changes. */
+  /** The nucleus whose trembling is over: it is drawn no more until something changes or a tap. */
   const [rested, setRested] = useState<string | null>(null);
   const row = TABLE_21_1.find((r) => r.symbol === symbol) ?? TABLE_21_1[0];
   // The largest nucleus of the table, drawn faintly for scale.
@@ -66,6 +66,9 @@ export function Nucleus3DView({ top }: { top: ReactNode }) {
         label: texts.join(', '),
         // This part of the lesson has no time bar: they tremble for a moment, then it sleeps.
         running: rested !== symbol && !prefersReducedMotion(),
+        onPick: () => {
+          setRested(null);
+        },
       }}
       top={top}
       caption={Lz(CAPTION)}
