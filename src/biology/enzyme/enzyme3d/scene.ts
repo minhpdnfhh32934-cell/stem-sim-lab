@@ -121,7 +121,8 @@ export interface EnzymeScene {
    * The close-up's enzyme shows its work in a loop while the phase runs: a substrate comes into the
    * pocket, changes, the product leaves (illustration; only an ES enzyme, no count changes). Its
    * ring and its "ES" names show only while its pocket is taken. An enzyme that becomes ES while it
-   * plays starts with the binding. `null` ends it: every bound particle is back in its seat.
+   * plays starts with the binding (from ESI: with the substrate it holds already). `null` ends it:
+   * every bound particle is back in its seat.
    */
   setCycle(enzyme: number | null): void;
   setSelection(sel: EnzymeSelection | null): void;
@@ -825,10 +826,12 @@ export function buildEnzymeScene(o: EnzymeSceneOptions): EnzymeScene {
   }
 
   function setFrame(frame: EnzymeFrame, ease = false): void {
-    const held = forms[cycle] === 'ES';
+    const before = forms[cycle];
     forms = formsOf(frame.counts, forms);
-    // The close-up's enzyme has just taken a substrate: its turn begins with the binding.
-    if (!held && forms[cycle] === 'ES') cycleFrom = phase;
+    // The close-up's enzyme has just become ES: its turn begins with the binding, or, when only an
+    // inhibitor left it (ESI), with the substrate in its seat.
+    if (before !== 'ES' && forms[cycle] === 'ES')
+      cycleFrom = phase - (before === 'ESI' ? CYCLE.seated * CYCLE.seconds : 0);
     const s = Math.min(PARTICLE_CAP, frame.particles.S);
     const p = Math.min(PARTICLE_CAP - s, frame.particles.P);
     if (!ease) bornAt.fill(-1e9);

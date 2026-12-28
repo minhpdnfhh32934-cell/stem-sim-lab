@@ -551,6 +551,32 @@ describe('3D enzyme scene', () => {
     sc.dispose();
   });
 
+  it('an ESI enzyme that loses its inhibitor keeps its substrate: the turn goes on from the seat', () => {
+    for (const kind of ['noncompetitive', 'uncompetitive'] as const) {
+      const m = enzymeModel3d(inputs({ kind }));
+      const sc = build(m);
+      const later = frameAt(m, 6);
+      sc.setFrame(frameAt(m, 2));
+      const to = formsOf(later.counts);
+      const k = sc.forms().findIndex((f, i) => f === 'ESI' && to[i] === 'ES');
+      expect(k, kind).toBeGreaterThanOrEqual(0);
+      const product = sc.scene.getObjectByName('enzyme-turn-product');
+      const taken = () => sc.labelAnchors(k).some((a) => a.id === 'complex');
+      sc.setCycle(k);
+      sc.setPhase(5);
+      sc.setFrame(later);
+      expect(taken(), kind).toBe(true);
+      sc.setPhase(5.1);
+      expect(taken(), kind).toBe(true);
+      expect(product?.visible).toBe(false);
+      // Then it changes and leaves, as in every turn.
+      sc.setPhase(5 + ((CYCLE.product + CYCLE.gone) / 2 - CYCLE.seated) * CYCLE.seconds);
+      expect(taken(), kind).toBe(false);
+      expect(product?.visible).toBe(true);
+      sc.dispose();
+    }
+  });
+
   it('during the turn "ES", its name and its ring show only while the pocket is taken', () => {
     const m = enzymeModel3d(inputs({ kind: 'noncompetitive' }));
     const f = frameAt(m, 4);
