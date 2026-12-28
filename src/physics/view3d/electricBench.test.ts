@@ -81,6 +81,9 @@ describe('the dial of a meter', () => {
   it('past the prefixes a power of ten is printed, never a row of zeros', () => {
     expect(printedOn('A', meterRange(1e-24))).toEqual(['0', '0,5', '1', '1,5', '2', '× 10⁻²⁴ A']);
     expect(printedOn('A', 5e-13)).toEqual(['0', '1', '2', '3', '4', '5', '× 10⁻¹³ A']);
+    for (const v of [5e-324, 2e-323])
+      expect(printedOn('A', meterRange(v)).join(' ')).toBe('0 0,5 1 1,5 2 × 10⁻³⁰⁰ A');
+    expect(printedOn('A', meterRange(1.7e308)).join(' ')).toBe('0 0,2 0,4 0,6 0,8 1 × 10³⁰⁸ A');
     expect(printedOn('V', 1e6)).toEqual(['0', '0,2', '0,4', '0,6', '0,8', '1', '× 10⁶ V']);
     for (const v of [1e-300, 1e-24, 1e-9, 1, 1e9, 1e300])
       for (const s of printedOn('A', meterRange(v)).slice(0, -1))

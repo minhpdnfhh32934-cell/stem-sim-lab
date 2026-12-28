@@ -16,5 +16,6 @@ describe('sci', () => {
     expect(sci('vi', -1e-3)).toBe('−10⁻³');
     expect(sci('vi', -2.5e-7)).toBe('−2,5·10⁻⁷');
     expect(sci('vi', 9.9999e8)).toBe('10⁹');
+    expect(sci('vi', 5e-324)).toBe('4,94·10⁻³²⁴');
   });
 });
