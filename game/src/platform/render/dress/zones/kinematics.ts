@@ -74,7 +74,7 @@ export function kinematicsDrawing(
       out.add('paint', over(disc(...at(t), BALL_R, ball, 10)));
     }
   }
-  paintLane(out, frame, line, wallTone(field), wall);
+  paintLane(out, frame, line, wallTone('kinematics'), wall);
 }
 
 /** The lane on the floor: its middle off the wall (the tape's line), half its width, its paint (m). */

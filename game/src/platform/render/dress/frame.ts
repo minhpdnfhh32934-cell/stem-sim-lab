@@ -156,6 +156,9 @@ export class WallPlan {
   }
 }
 
+/** A wall's paint in pieces this small (m): the windows' and lamps' light falls off softly on it. */
+export const PATCH = 0.6;
+
 /**
  * A box on a wall, in world coordinates: along a0…a1, up y0…y1, out d0…d1 from the face; its face in
  * pieces of at most `patch` (m) for colours that change over it.
@@ -172,7 +175,8 @@ export function wallBox(
 ): THREE.BufferGeometry {
   const [a, y, d] = [(a0 + a1) / 2, f.floor + (y0 + y1) / 2, f.at + f.inward * ((d0 + d1) / 2)];
   const [la, ly, ld] = [a1 - a0, y1 - y0, d1 - d0];
-  const [na, ny] = [Math.ceil(la / patch) || 1, Math.ceil(ly / patch) || 1];
+  const pieces = (length: number) => Math.ceil(length / patch - 1e-6) || 1; // wherever it stands
+  const [na, ny] = [pieces(la), pieces(ly)];
   return f.alongX
     ? new THREE.BoxGeometry(la, ly, ld, na, ny, 1).translate(a, y, d)
     : new THREE.BoxGeometry(ld, ly, la, 1, ny, na).translate(d, y, a);

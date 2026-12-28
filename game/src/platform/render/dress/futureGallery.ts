@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { translateRoom } from '../../../world/campus';
 import type { RoomDefinition, Zone } from '../../../world/definitions';
 import { rod } from '../props/parts';
 import { ZONE_COLORS } from '../zones';
@@ -14,6 +15,7 @@ import {
   WallPlan,
   wallPoint,
   footprint,
+  PATCH,
 } from './frame';
 import { addGate, gatePatch } from './gate';
 import { ivy } from './ivy';
@@ -27,8 +29,6 @@ import { mixed, toned } from './zones/flat';
 
 const PANEL_DEPTH = 0.012;
 const PORTAL_MARGIN = 0.02;
-/** The walls' paint in pieces this small (m), so that the lamps' light falls off softly on it. */
-const PATCH = 0.6;
 const WARM = new THREE.Color('#f2a33a');
 const ELECTRIC = new THREE.Color('#34c6f4');
 
@@ -64,7 +64,22 @@ const accentOf = ({ accent, center }: RoomOpening): Accent =>
 const { field: DARK, line: VIOLET } = ZONE_COLORS.optics;
 const NIGHT = `#${mixed(DARK, VIOLET)(0.1).getHexString()}`;
 
-export function futureGallery(room: RoomDefinition, sizeOf: SizeOf): DressPart[] {
+/** The gallery's low corner where rooms.json has it: every place in this file is measured there. */
+export const HOME = [-5, 0, -2] as const;
+
+/**
+ * The gallery's dressing. Entered from the hall, the campus draws the wing somewhere else: it is
+ * dressed at home and then moved to where the room stands.
+ */
+export function futureGallery(placed: RoomDefinition, sizeOf: SizeOf): DressPart[] {
+  const [x, y, z] = placed.bounds.min;
+  const [dx, dy, dz] = [x - HOME[0], y - HOME[1], z - HOME[2]];
+  const parts = atHome(translateRoom(placed, [-dx, -dy, -dz]), sizeOf);
+  for (const { geometry } of parts) geometry.translate(dx, dy, dz);
+  return parts;
+}
+
+function atHome(room: RoomDefinition, sizeOf: SizeOf): DressPart[] {
   const out = new Pieces();
   const { min, max } = room.bounds;
   const height = max[1] - min[1];
@@ -122,7 +137,7 @@ const doorGates = (room: RoomDefinition, frame: WallFrame, height: number): Patc
 function addGates(room: RoomDefinition, frames: WallFrame[], height: number, out: Pieces): void {
   for (const o of room.openings) {
     if (o.wall === 'west') continue;
-    addGate(out, frameFor(frames, o.wall), o, height, ZONE_COLORS[TOPIC[accentOf(o)]]);
+    addGate(out, frameFor(frames, o.wall), o, height, TOPIC[accentOf(o)]);
   }
 }
 
@@ -139,7 +154,7 @@ const TROUGHS = [
 
 function addIvy(frames: WallFrame[], out: Pieces): void {
   TROUGHS.forEach(([wall, x, w], i) => {
-    ivy(out, frameFor(frames, wall), [x - w / 2, x + w / 2], ROWS[3] - 0.04, 0.85, 31 + i);
+    ivy(out, frameFor(frames, wall), [x - w / 2, x + w / 2], ROWS[3] - 0.04, 0.75, 31 + i);
   });
 }
 

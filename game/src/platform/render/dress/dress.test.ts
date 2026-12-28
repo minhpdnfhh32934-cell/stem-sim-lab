@@ -5,8 +5,10 @@ import { Registry } from '../../../core/Registry';
 import { buildContent } from '../../../game/content';
 import { BUILT_IN_BEHAVIORS } from '../../../gameplay/interaction/behaviors';
 import { BUILT_IN_MODELS } from '../../../simulation/models';
+import { translateRoom } from '../../../world/campus';
 import type { RoomDefinition } from '../../../world/definitions';
 import { onWall, wallFrames, WallPlan } from './frame';
+import { HOME } from './futureGallery';
 import { dressRoom } from './index';
 import { mark } from './zones/kinematics';
 
@@ -85,6 +87,8 @@ describe('room dressing', { timeout: 30_000 }, () => {
       ]),
     );
     const { min, max } = room.bounds;
+    expect(min).toEqual(HOME); // where its places are measured
+    // The lane is free but for the end walls' own panels, 20 mm deep at most.
     for (const v of all) {
       expect(v.x).toBeGreaterThanOrEqual(min[0] - 1e-6);
       expect(v.x).toBeLessThanOrEqual(max[0] + 1e-6);
@@ -101,6 +105,14 @@ describe('room dressing', { timeout: 30_000 }, () => {
       ) {
         throw new Error(`decoration intrudes into the walking lane at ${v.toArray().join(', ')}`);
       }
+    }
+    // Nothing hangs before a door's gate and its sign: ivy, rings and panels keep between them.
+    for (const o of room.openings.filter((o) => o.wall === 'north' || o.wall === 'south')) {
+      const off = (v: THREE.Vector3) => (o.wall === 'north' ? v.z - min[2] : max[2] - v.z);
+      const before = all.filter(
+        (v) => Math.abs(v.x - o.center) < 1.65 && v.y > 0.02 && off(v) > 0.02 && off(v) < 0.5,
+      );
+      expect(before, `${o.wall} door at ${o.center}`).toEqual([]);
     }
     // No coming-soon front is left (Dynamics opened in 2a; Energy & Momentum, Matter, Optics and
     // Magnetism & Nuclear in 2b; Waves in 3): every doorway is a real door.
@@ -128,6 +140,52 @@ describe('room dressing', { timeout: 30_000 }, () => {
       }
     },
   );
+
+  // The closed greenhouses stay as they are: a rounding there turns their random boards.
+  const moving = styled.filter((r) => r.style !== 'greenhouse');
+  it.each(moving.map((r) => [r.id, r] as const))(
+    '%s: the same dressing wherever the campus puts it (the Physics wing entered from the hall)',
+    (_, room) => {
+      const offset = [18.25, 0, -3] as const;
+      const [here, there] = [room, translateRoom(room, offset)].map((r) => dressRoom(r, sizeOf));
+      expect(there?.map((p) => p.finish)).toEqual(here?.map((p) => p.finish));
+      here?.forEach(({ finish, geometry }, i) => {
+        for (const name of ['position', 'color']) {
+          const [a, b] = [geometry, there?.[i]?.geometry].map((g) => g?.getAttribute(name));
+          expect(b?.count, `${finish} ${name}`).toBe(a?.count);
+          let gap = 0;
+          for (let k = 0; a && b && k < a.count; k++) {
+            for (let c = 0; c < 3; c++) {
+              const moved = name === 'position' ? (offset[c] ?? 0) : 0;
+              gap = Math.max(gap, Math.abs(b.getComponent(k, c) - a.getComponent(k, c) - moved));
+            }
+          }
+          expect(gap, `${finish} ${name}`).toBeLessThan(1e-3);
+        }
+      });
+    },
+  );
+
+  it("paints a door's gate as one wall: beside and over the door its pieces meet in the same light", () => {
+    const room = content.rooms.get('physics-lab');
+    const { geometry } = dressRoom(room, sizeOf).find((p) => p.finish === 'paint')!;
+    const [p, n, c] = [geometry.attributes.position!, geometry.attributes.normal!, geometry.attributes.color!];
+    for (const o of room.openings.filter((o) => o.wall === 'north')) {
+      for (const x of [o.center - o.width / 2, o.center + o.width / 2]) {
+        const meeting = new Map<string, number[]>();
+        for (let i = 0; i < p.count; i++) {
+          if (n.getZ(i) < 0.99 || Math.abs(p.getX(i) - x) > 1e-3 || p.getY(i) < o.height - 1e-3) continue;
+          const y = p.getY(i).toFixed(3);
+          meeting.set(y, [...(meeting.get(y) ?? []), c.getX(i)]);
+        }
+        expect(meeting.size).toBeGreaterThan(2);
+        for (const colors of meeting.values()) {
+          expect(colors.length).toBeGreaterThan(1);
+          expect(Math.max(...colors) - Math.min(...colors)).toBeLessThan(1e-4);
+        }
+      }
+    }
+  });
 
   it.each(styled.map((r) => [r.id, r] as const))('%s: nothing in its doorways', (_, room) => {
     const all = vertices(room);

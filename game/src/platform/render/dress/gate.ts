@@ -1,6 +1,6 @@
-import type { RoomDefinition } from '../../../world/definitions';
-import type { ZoneColors } from '../zones';
-import { type Patch, type Pieces, wallBox, type WallFrame } from './frame';
+import type { RoomDefinition, Zone } from '../../../world/definitions';
+import { ZONE_COLORS } from '../zones';
+import { PATCH, type Patch, type Pieces, wallBox, type WallFrame } from './frame';
 import { painted } from './paint';
 import { toned, wallTone } from './zones/flat';
 
@@ -32,17 +32,24 @@ export function addGate(
   frame: WallFrame,
   o: Opening,
   height: number,
-  colors: ZoneColors,
+  zone: Zone,
 ): void {
-  const field = wallTone(colors.field);
+  const field = wallTone(zone);
+  const { line } = ZONE_COLORS[zone];
   const { a0, a1 } = gatePatch(o, height);
   const [door0, door1] = [o.center - o.width / 2, o.center + o.width / 2];
-  const cover = (hex: string, p0: number, p1: number, y0: number, y1: number, d = DEPTH) =>
-    out.add('paint', painted(wallBox(frame, p0, p1, y0, y1, 0, d), hex));
-  cover(field, a0 + EDGE, door0, 0, height);
-  cover(field, door1, a1 - EDGE, 0, height);
-  cover(field, door0, door1, o.height, height);
-  cover(colors.line, a0, a0 + EDGE, 0, height);
-  cover(colors.line, a1 - EDGE, a1, 0, height);
-  cover(toned(field, 0.9), a0, a1, 0, 0.001, SILL);
+  // Cut at the door's top too: the pieces beside and over the door meet in the same light.
+  for (const [y0, y1] of [
+    [0, o.height],
+    [o.height, height],
+  ] as const) {
+    const cover = (hex: string, p0: number, p1: number) =>
+      out.add('paint', painted(wallBox(frame, p0, p1, y0, y1, 0, DEPTH, PATCH), hex));
+    cover(field, a0 + EDGE, door0);
+    cover(field, door1, a1 - EDGE);
+    if (y0 > 0) cover(field, door0, door1);
+    cover(line, a0, a0 + EDGE);
+    cover(line, a1 - EDGE, a1);
+  }
+  out.add('paint', painted(wallBox(frame, a0, a1, 0, 0.001, 0, SILL), toned(field, 0.9)));
 }

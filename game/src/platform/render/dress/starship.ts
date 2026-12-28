@@ -4,6 +4,7 @@ import { daylit } from './daylight';
 import {
   type DressPart,
   facingWall,
+  PATCH,
   Pieces,
   type SizeOf,
   wallBox,
@@ -42,8 +43,6 @@ const JOINT = 0.012;
 const PANEL_D = 0.012;
 const BAND_D = 0.01;
 const DRAWING_D = 0.0136;
-/** The walls' paint in pieces this small (m): the windows' and lamps' light falls off softly on it. */
-const PATCH = 0.6;
 
 const PANEL = '#eef2f5';
 const BAND = '#a9b5c0';
@@ -95,7 +94,7 @@ export function starshipDeck(room: RoomDefinition, sizeOf: SizeOf): DressPart[] 
     const plan = new WallPlan(room, frame, sizeOf);
     const edges = panelEdges(frame);
     const windows = windowsOf(room, frame, edges);
-    const tone = frame.wall === facing && colors ? wallTone(colors.field) : undefined;
+    const tone = frame.wall === facing && room.zone ? wallTone(room.zone) : undefined;
     const field = tone && toned(tone, FIELD_DEEP);
     const gates = colors && !field ? room.openings.filter((o) => o.wall === frame.wall) : [];
     const cut = [...windows, ...gates.map((o) => gatePatch(o, h))];
@@ -143,7 +142,7 @@ export function starshipDeck(room: RoomDefinition, sizeOf: SizeOf): DressPart[] 
       out.add('paint', painted(coat, toned(tone, 0.9)));
     }
     for (const window of windows) addWindow(out, frame, window);
-    if (colors) for (const o of gates) addGate(out, frame, o, h, colors);
+    if (room.zone) for (const o of gates) addGate(out, frame, o, h, room.zone);
     if (drawing && colors && drawing.wall === frame.wall) {
       const [a0, a1] = drawing.along.map((a) => frame.span[0] + a) as [number, number];
       drawing.draw(out, frame, [a0, a1], drawing.up, DRAWING_D, colors, PANEL);

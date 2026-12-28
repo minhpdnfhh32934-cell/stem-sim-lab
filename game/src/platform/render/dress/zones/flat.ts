@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { type Zone, ZONE_COLORS } from '../../zones';
 import { alongSign, onWall, type WallFrame } from '../frame';
 
 // Flat drawings on a wall, in the finish `paint`: lines and filled bands 0 mm thick, modelled in the
@@ -12,11 +13,17 @@ export type Ink = string | ((t: number, x: number, y: number) => THREE.Color);
 export const toned = (hex: string, k: number): string =>
   `#${new THREE.Color(hex).multiplyScalar(k).getHexString()}`;
 
+/** How far a topic's wall goes from its `field` to its `line`: a greyed orange is a brown, not an orange. */
+const TOWARDS_LINE: Partial<Record<Zone, number>> = { energy: 0.5 };
+
 /**
  * A topic's wall colour as it is painted on: twice the light of the zone's `field`. The picture's
  * tone curve takes dark paints down a long way, and the plain field comes out nearly black.
  */
-export const wallTone = (field: string): string => toned(field, 2);
+export function wallTone(zone: Zone): string {
+  const { field, line } = ZONE_COLORS[zone];
+  return `#${mixed(toned(field, 2), line)(TOWARDS_LINE[zone] ?? 0).getHexString()}`;
+}
 
 /** Between two paints: `a` at 0, `b` at 1. */
 export function mixed(a: string, b: string): (k: number) => THREE.Color {
