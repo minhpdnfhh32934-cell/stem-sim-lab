@@ -72,8 +72,8 @@ export function shortestOf(q: SpringInput, states: readonly Float64Array[]): num
 
 export function spring3d(q: SpringInput, swing = 0, shortest = shortestLength(q)): SpringLayout {
   const { A, bs, len } = bounds(q);
-  // The engine's own last digits are no drag.
-  const far = swing > A * (1 + 1e-6) ? swing : A;
+  // The engine's own last digits are no drag; twice a typed 10³⁰⁸ m would be no number any more.
+  const far = Math.min(swing > A * (1 + 1e-6) ? swing : A, 1e300);
   const longest = q.vertical ? LONGEST.stand : LONGEST.track;
   const span = Math.max(len, far) + far;
   // Never lost in a large picture: the size of the body is an illustration.

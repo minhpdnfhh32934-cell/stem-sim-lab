@@ -204,6 +204,7 @@ describe('spring 3D', () => {
       { l0: 0, x0: 0.05, g: 0 },
       { l0: 0.3, x0: 30_000 },
       { l0: 0.3, x0: 0.05, v0: 1e6 },
+      { l0: 0.3, x0: 1e308 },
     ])
       for (const vertical of [0, 1]) {
         const id = JSON.stringify({ ...p, vertical });
