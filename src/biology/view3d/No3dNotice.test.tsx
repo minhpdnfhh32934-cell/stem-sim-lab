@@ -30,6 +30,7 @@ describe('the 2D notice', () => {
     const chip = getComputedStyle(screen.getByText(NO3D_NOTICE.webgl.vi));
     expect(chip.backgroundColor).toBe('rgb(1, 2, 3)');
     expect(chip.padding).toBe('4px 10px');
+    expect(chip.maxWidth).toMatch(/px$/); // on one line it hid the picture's own parts
     const group = screen.getByRole('radiogroup');
     const corner = getComputedStyle(group.closest('.stage__view-switch') as HTMLElement);
     // The long line goes below, never beside the switch, which it would push over the picture…
