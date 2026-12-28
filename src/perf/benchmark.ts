@@ -14,10 +14,24 @@ export interface BenchmarkResult {
 }
 
 const now = () => performance.now();
-const pause = () => new Promise<void>((r) => setTimeout(r, 0));
+
+/** Gives the page a turn, and waits while it is hidden: the browser slows a hidden page down. */
+async function pause(): Promise<void> {
+  await new Promise<void>((r) => setTimeout(r, 0));
+  while (typeof document !== 'undefined' && document.visibilityState === 'hidden')
+    await new Promise((r) => {
+      document.addEventListener('visibilitychange', r, { once: true });
+    });
+}
 
 /** Longest stretch a probe holds the page: the learner may be answering the first dialog. */
 const SLICE_MS = 50;
+
+/**
+ * Rounds of work (10 µs or more each) without the clock moving once: it stands still, since even a
+ * coarse one moves every 0.1 s. Without a clock there is no score, so the measurement fails.
+ */
+const STILL_ROUNDS = 10_000;
 
 /**
  * Repeats `work` for `budgetMs` and returns what it did per millisecond. The page gets a turn
@@ -31,9 +45,13 @@ async function rate(budgetMs: number, work: () => number): Promise<number> {
     const slice = Math.min(SLICE_MS, budgetMs - worked);
     const start = now();
     let spent = 0;
+    let still = 0;
     while (spent < slice) {
       done += work();
-      spent = now() - start;
+      const at = now() - start;
+      still = at > spent ? 0 : still + 1;
+      if (still === STILL_ROUNDS) throw new Error('benchmark: the clock stands still');
+      spent = at;
     }
     worked += spent;
   }

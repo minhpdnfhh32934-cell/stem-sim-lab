@@ -93,6 +93,32 @@ describe('quality tiers', () => {
     expect(await score(1000)).toBe(await score(0));
   });
 
+  it('a clock that stands still ends the hardware test without a score', async () => {
+    let readings = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => {
+      if (++readings > 100_000) throw new Error('still measuring');
+      return 5;
+    });
+    try {
+      await expect(cpuProbe(30)).rejects.toThrow('the clock stands still');
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('the hardware test waits while the page is hidden', async () => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    let score: number | null = null;
+    const probe = cpuProbe(30).then((s) => (score = s));
+    await new Promise((r) => setTimeout(r, 200));
+    document.dispatchEvent(new Event('visibilitychange')); // still hidden
+    await new Promise((r) => setTimeout(r, 100));
+    expect(score).toBeNull();
+    visibility.mockRestore();
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(await probe).toBeGreaterThan(0);
+  });
+
   it('a time scale that did not change is not saved again (10 readings a second)', () => {
     const { setTimeScale } = usePerfStore.getState();
     setTimeScale(0.5);
