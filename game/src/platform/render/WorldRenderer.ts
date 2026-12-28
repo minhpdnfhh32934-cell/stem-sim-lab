@@ -560,7 +560,7 @@ export class WorldRenderer implements GameSystem {
   /** What is seen through the rooms' windows (their dressing's `outside-sky`). */
   private readonly skyGlass = new SkyGlass(prefersReducedMotion());
   /** The sun through them, and the room it was last looked for in (undefined: look again). */
-  private readonly sunlight = new Sunlight();
+  private readonly sunlight = new Sunlight(prefersReducedMotion());
   private sunRoom: string | null | undefined;
   /** The exposure where the player stands, and the light over the station in use. */
   private readonly eyes = new Eyes(prefersReducedMotion());
@@ -1122,8 +1122,8 @@ export class WorldRenderer implements GameSystem {
       this.skyPaintedAt = clockS;
       paintSky(this.palette.finish('outside-sky'), clockS);
     }
-    this.skyGlass.update(clockS, dt);
-    this.followSun(clockS);
+    this.skyGlass.update(clockS, dt * (1 - this.life.quiet));
+    this.followSun(clockS, dt);
     const device = this.device;
     if (!device) return;
     const p = this.game.state.player;
@@ -3828,7 +3828,7 @@ export class WorldRenderer implements GameSystem {
   }
 
   /** The sun through the windows of the rooms there are, by the hour. */
-  private followSun(clockS: number): void {
+  private followSun(clockS: number, dt: number): void {
     const { roomId } = this.game.state.player;
     if (roomId !== this.sunRoom) {
       this.sunRoom = roomId;
@@ -3840,7 +3840,7 @@ export class WorldRenderer implements GameSystem {
         roomId,
       );
     }
-    this.sunlight.update(clockS, this.roomLit);
+    this.sunlight.update(clockS, dt, this.roomLit, this.life.quiet);
   }
 
   /**

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { RoomDefinition } from '../../world/definitions';
-import { daylight, sunDirection, twilight } from '../../world/clock';
+import { DAY_S, hourOf, sunDirection } from '../../world/clock';
 
 /**
  * The sun through the rooms' windows: a bright patch on the floor, on a bench, on whoever stands
@@ -8,6 +8,10 @@ import { daylight, sunDirection, twilight } from '../../world/clock';
  * shader (roomShade.ts) from where each window is: the way from a surface to the sun either goes
  * through a pane or it does not. No light, no draw, no shadow map; what stands in the way inside
  * the room is not asked, but the floor under a cabinet or a bench keeps its shade. Looks only.
+ *
+ * It wanders slowly, and rests while the learner is at work or less motion is asked for: a light
+ * that slides over a throwing lane draws the eye off what is measured there. So its sun is not
+ * quite the clock's: it stays high enough not to race, and may be some minutes behind.
  */
 
 /** The most windows the sun is followed through at once (a matrix's columns): the player's first. */
@@ -20,8 +24,15 @@ const JOIN_M = 1.3;
 /** The sun's light on a surface that faces it, by day and low at dawn and dusk. */
 const DAY = new THREE.Color('#fff0d2').multiplyScalar(3.6);
 const DUSK = new THREE.Color('#ffab66').multiplyScalar(3.2);
-/** It fades in over this much of its height (the sine of its angle over the horizon). */
-const LOW = 0.12;
+/** The hours its light comes and goes over; between them it is full. */
+const COMES = [6.5, 8] as const;
+const GOES = [16, 17.5] as const;
+/** The sun is shown no lower than at these times of day (s): lower, its patches run over the floor. */
+const LOWEST = [(8.5 / 24) * DAY_S, (15.5 / 24) * DAY_S] as const;
+/** The fastest a patch wanders: metres a second for each metre its window is above it. */
+const WANDERS = 0.008;
+/** The clock moved on by more than this in one frame (s): another game, so the sun jumps too. */
+const JUMP_S = 5;
 
 /** A window's glass: its rectangle on a wall, and the room behind it. */
 export interface SunPane {
@@ -175,26 +186,50 @@ export class Sunlight {
   private panes: readonly SunPane[] = [];
   private roof: SunRoof | null = null;
   private readonly at: [number, number, number] = [0, 1, 0];
+  private roomId: string | null = null;
+  private clockS = -Infinity;
+  /** The way to the sun as shown and as it is now: metres east and south for each metre up. */
+  private readonly shown = new THREE.Vector2();
+  private readonly now = new THREE.Vector2();
+  private readonly way = new THREE.Vector2();
+
+  /** `still`: less motion asked for; its patches lie still, and step as the player changes rooms. */
+  constructor(private readonly still: boolean) {}
 
   /** The windows of the rooms there are, the player's room first. */
   look(panes: readonly SunPane[], roof: SunRoof | null, roomId: string | null): void {
+    if (this.still && roomId !== this.roomId) this.clockS = -Infinity;
+    this.roomId = roomId;
     this.roof = roof;
     this.panes = [...panes].sort(
       (a, b) => Number(b.roomId === roomId) - Number(a.roomId === roomId),
     );
   }
 
-  /** The hour outside; `on`: the preset draws the sun, Low does not (nothing is allocated). */
-  update(clockS: number, on: boolean): void {
+  /**
+   * The hour outside, `dt` seconds on; `on`: the preset draws the sun, Low does not; `quiet`: 1
+   * while the learner is at work, its patches lie still then (ambient/life.ts). Its brightness goes
+   * by the clock all the same, over a minute: a floor in the sun under a night sky would be wrong.
+   * Nothing is allocated.
+   */
+  update(clockS: number, dt: number, on: boolean, quiet: number): void {
     const { uSunPanes, uSunAt, uSunLight, uSunRect, uSunWall, uSunRoom, uSunRoof, uSunHall } =
       sunUniforms;
-    sunDirection(clockS, this.at);
-    const [x, y, z] = this.at;
-    uSunAt.value.set(x, y, z);
-    const up = on ? THREE.MathUtils.smoothstep(y, 0, LOW) * daylight(clockS) : 0;
+    const hour = hourOf(clockS);
+    const { smoothstep } = THREE.MathUtils;
+    const up = on ? smoothstep(hour, ...COMES) * (1 - smoothstep(hour, ...GOES)) : 0;
+    sunDirection(Math.min(LOWEST[1], Math.max(LOWEST[0], clockS)), this.at);
+    this.now.set(this.at[0] / this.at[1], this.at[2] / this.at[1]);
+    if (up === 0 || Math.abs(clockS - this.clockS) > JUMP_S) this.shown.copy(this.now);
+    else if (!this.still) {
+      this.way.subVectors(this.now, this.shown).clampLength(0, WANDERS * (1 - quiet) * dt);
+      this.shown.add(this.way);
+    }
+    this.clockS = clockS;
+    const { x, z } = uSunAt.value.set(this.shown.x, 1, this.shown.y).normalize();
     let n = 0;
     if (up > 0) {
-      uSunLight.value.lerpColors(DAY, DUSK, twilight(clockS)).multiplyScalar(up);
+      uSunLight.value.lerpColors(DUSK, DAY, up).multiplyScalar(up);
       for (const { rect, wall, out, room } of this.panes) {
         if (n === SUN_PANES) break;
         if (out * (wall.y ? z : x) < 0.03) continue; // it does not shine on this wall
