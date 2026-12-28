@@ -1,4 +1,8 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import type { RoomDefinition } from '../../../../world/definitions';
+import { lamplit } from '../lamplight';
+import { painted } from '../paint';
 import { CHARGE, field, fieldLines } from './electricity';
 import { START, track } from './energy';
 import type { Point } from './flat';
@@ -149,5 +153,29 @@ describe('panels round a window', () => {
 
   it('leave a wall without windows whole', () => {
     expect(around(wall, [])).toEqual([wall]);
+  });
+});
+
+describe('the light of the lamps that are no lights, in the walls’ paint', () => {
+  const lamp = (id: string, x: number) => ({ id, item: 'lamp', position: [x, 5, 1], rotationY: 0 });
+  const room = {
+    lights: [{ fixture: 'lit' }],
+    placements: [lamp('lit', -4), lamp('unlit', 4)],
+  } as unknown as RoomDefinition;
+  const sizeOf = () => [1, 0.1, 1];
+  const wall = () => painted(new THREE.PlaneGeometry(10, 2).translate(0, 2, 0), '#808080');
+
+  it('is most beside such a lamp, and none on the floor', () => {
+    const plain = wall().getAttribute('color').getX(0);
+    const floor = wall().rotateX(-Math.PI / 2);
+    const shine = (geometry: THREE.BufferGeometry) => {
+      const [part] = lamplit([{ finish: 'paint', geometry }], room, sizeOf);
+      return [0, 1].map((i) => (part?.geometry.getAttribute('color').getX(i) ?? 0) / plain);
+    };
+    const [far = 0, near = 0] = shine(wall());
+    expect(far).toBeGreaterThan(1);
+    expect(near).toBeGreaterThan(far + 0.05);
+    expect(near).toBeLessThan(1.4);
+    expect(shine(floor)).toEqual([1, 1]);
   });
 });

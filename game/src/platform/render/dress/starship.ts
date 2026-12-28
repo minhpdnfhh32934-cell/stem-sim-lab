@@ -12,6 +12,7 @@ import {
   WallPlan,
 } from './frame';
 import { addGate, gatePatch } from './gate';
+import { lamplit } from './lamplight';
 import { painted } from './paint';
 import { electricityDrawing } from './zones/electricity';
 import { energyDrawing } from './zones/energy';
@@ -41,6 +42,8 @@ const JOINT = 0.012;
 const PANEL_D = 0.012;
 const BAND_D = 0.01;
 const DRAWING_D = 0.0136;
+/** The walls' paint in pieces this small (m): the windows' and lamps' light falls off softly on it. */
+const PATCH = 0.6;
 
 const PANEL = '#eef2f5';
 const BAND = '#a9b5c0';
@@ -96,7 +99,7 @@ export function starshipDeck(room: RoomDefinition, sizeOf: SizeOf): DressPart[] 
     /** A flat piece, cut round the windows and gates. */
     const flat = (hex: string, a0: number, a1: number, y0: number, y1: number, d: number) => {
       for (const p of around({ a0, a1, y0, y1 }, cut)) {
-        out.add('paint', painted(wallBox(frame, p.a0, p.a1, p.y0, p.y1, 0, d), hex));
+        out.add('paint', painted(wallBox(frame, p.a0, p.a1, p.y0, p.y1, 0, d, PATCH), hex));
       }
     };
     // Panels in three rows, the upper ones two modules wide; cut at the openings.
@@ -143,7 +146,7 @@ export function starshipDeck(room: RoomDefinition, sizeOf: SizeOf): DressPart[] 
       drawing.draw(out, frame, [a0, a1], drawing.up, DRAWING_D, colors, PANEL);
     }
   });
-  return daylit(out.parts());
+  return lamplit(daylit(out.parts()), room, sizeOf);
 }
 
 /** The panels' module (m): as near to it as an even number of equal panels along the wall allows. */

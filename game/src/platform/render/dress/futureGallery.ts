@@ -17,6 +17,7 @@ import {
 } from './frame';
 import { addGate, gatePatch } from './gate';
 import { ivy } from './ivy';
+import { lamplit } from './lamplight';
 import { painted } from './paint';
 import { mixed, toned } from './zones/flat';
 
@@ -26,10 +27,14 @@ import { mixed, toned } from './zones/flat';
 
 const PANEL_DEPTH = 0.012;
 const PORTAL_MARGIN = 0.02;
+/** The walls' paint in pieces this small (m), so that the lamps' light falls off softly on it. */
+const PATCH = 0.6;
 const WARM = new THREE.Color('#f2a33a');
 const ELECTRIC = new THREE.Color('#34c6f4');
 
 const PANEL = '#e8edf1';
+/** The end with the way in: slate, so that the corridor ends there. */
+const SLATE = '#7f93a7';
 const JOINT_COLOR = '#9aa6b1';
 const BAND = '#8c98a4';
 const CORNICE = '#c3ccd5';
@@ -78,13 +83,14 @@ export function futureGallery(room: RoomDefinition, sizeOf: SizeOf): DressPart[]
     // The way in is behind a thin plate by its door, so its cladding is thinner still.
     const depth = frame.wall === 'west' ? 0.006 : PANEL_DEPTH;
     const end = frame.wall === 'east';
+    const panel = end ? NIGHT : frame.wall === 'west' ? SLATE : PANEL;
     const cover = (hex: string, y0: number, y1: number, d: number) => {
       for (const [a0, a1] of wallRuns(plan, gates.get(frame.wall) ?? [], y0, y1)) {
-        out.add('paint', painted(wallBox(frame, a0, a1, y0, y1, 0, d), hex));
+        out.add('paint', painted(wallBox(frame, a0, a1, y0, y1, 0, d, PATCH), hex));
       }
     };
     ROWS.slice(1).forEach((top, i) => {
-      cover(end ? NIGHT : PANEL, (ROWS[i] ?? 0) + JOINT, top, depth);
+      cover(panel, (ROWS[i] ?? 0) + JOINT, top, depth);
       cover(
         end ? toned(NIGHT, 0.4) : JOINT_COLOR,
         ROWS[i] ?? 0,
@@ -103,7 +109,7 @@ export function futureGallery(room: RoomDefinition, sizeOf: SizeOf): DressPart[]
   addDoorAccents(room, frames, out);
   addInfoPanels(frames, plans, out);
   addIvy(frames, out);
-  return daylit(out.parts());
+  return lamplit(daylit(out.parts()), room, sizeOf);
 }
 
 /** Where the doors' gates stand on a wall (none round the way in, on the west end). */
@@ -151,8 +157,9 @@ function addRibs(
     new THREE.Vector3(3.84, 1.72, 0),
     new THREE.Vector3(3.48, 1.91, 0),
   ];
-  // One ring in each stretch between two doors' portals, clear of the lamps and diffusers.
-  const stations = [-3.5, 4, 11.6, 17, 24, 29.6, 36];
+  // One ring in each stretch between two doors' gates, clear of the lamps and diffusers; the first
+  // frames the way in.
+  const stations = [-4.85, 4, 11.6, 17, 24, 29.6, 36];
   for (const x of stations) {
     for (let i = 0; i < crown.length - 1; i++) {
       const a = crown[i];

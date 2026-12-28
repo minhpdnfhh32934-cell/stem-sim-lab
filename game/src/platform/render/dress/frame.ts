@@ -156,7 +156,10 @@ export class WallPlan {
   }
 }
 
-/** A box on a wall, in world coordinates: along a0…a1, up y0…y1, out d0…d1 from the face. */
+/**
+ * A box on a wall, in world coordinates: along a0…a1, up y0…y1, out d0…d1 from the face; its face in
+ * pieces of at most `patch` (m) for colours that change over it.
+ */
 export function wallBox(
   f: WallFrame,
   a0: number,
@@ -165,12 +168,14 @@ export function wallBox(
   y1: number,
   d0: number,
   d1: number,
+  patch = Infinity,
 ): THREE.BufferGeometry {
   const [a, y, d] = [(a0 + a1) / 2, f.floor + (y0 + y1) / 2, f.at + f.inward * ((d0 + d1) / 2)];
   const [la, ly, ld] = [a1 - a0, y1 - y0, d1 - d0];
+  const [na, ny] = [Math.ceil(la / patch) || 1, Math.ceil(ly / patch) || 1];
   return f.alongX
-    ? new THREE.BoxGeometry(la, ly, ld).translate(a, y, d)
-    : new THREE.BoxGeometry(ld, ly, la).translate(d, y, a);
+    ? new THREE.BoxGeometry(la, ly, ld, na, ny, 1).translate(a, y, d)
+    : new THREE.BoxGeometry(ld, ly, la, 1, ny, na).translate(d, y, a);
 }
 
 /** The point at (a, y, d) of a wall, in world coordinates. */

@@ -18,6 +18,7 @@ import {
   WallPlan,
   wallPoint,
 } from './frame';
+import { lampsOf } from './lamplight';
 import { disc, drawnOn, mixed, type Point, ribbon } from './zones/flat';
 
 // The optics darkroom (Phú 2026-12-11: the dark booth made striking, as a modern school's optics
@@ -692,12 +693,8 @@ function laser(out: Pieces, room: RoomDefinition, mural: WallFrame): void {
  * bright face (it was the brightest thing in the dark), from under it the light still falls through.
  */
 function louvres(out: Pieces, room: RoomDefinition, sizeOf: SizeOf): void {
-  const fixtures = new Set(room.lights.map((l) => l.fixture));
-  const lamp = room.placements.find((p) => fixtures.has(p.id))?.item;
   const [cell, deep, thin] = [0.075, 0.05, 0.004];
-  for (const p of room.placements) {
-    const box = p.item === lamp ? footprint(p, sizeOf) : null;
-    if (!box) continue;
+  for (const { box } of lampsOf(room, sizeOf)) {
     const [x0, y0, z0, x1, , z1] = box;
     const y = y0 - 0.004 - deep / 2;
     const slats = (from: number, to: number) => {
