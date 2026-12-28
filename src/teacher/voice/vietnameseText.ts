@@ -797,8 +797,8 @@ const NO_WORD = String.raw`(?!(?:khi|hay|do|if|when|for|and|or|so)(?!\p{L}))`;
 // What an expression is made of: signs, digits, one-letter symbols, "ab", "sin"; never "nên", "pH".
 const EXPRESSION = String.raw`(?:[^\p{L}\n.,;:=⇒→]|[.,](?=\d)|Δ?(?:${NO_WORD}[a-z]{1,4}|(?![a-z])\p{L})(?!\p{L}))*`;
 // "10^-4,7 < x < 10^-3": the comparison itself starts with a power of a number, so no function
-// stands before the comma. Not "x + 2^2,1 < x < 3".
-const NUMBER_POWER = String.raw`(?<![\p{L}\d.,_^)}\]]|[+\-−·⋅×*/√][ \t]*)\d+(?:[.,]\d+)?\^[+\-−]?\d+`;
+// stands before the comma. Not "x + 2^2,1 < x < 3" nor "f(x) = 2^2,1 < x < 3".
+const NUMBER_POWER = String.raw`(?<![\p{L}\d.,_^)}\]]|[=+\-−·⋅×*/√][ \t]*)\d+(?:[.,]\d+)?\^[+\-−]?\d+`;
 /**
  * The comma of "f(x) = x^2,1 < x/2 < 3": x² and where it holds. After a power, a number that is
  * compared belongs to the exponent only when the other side is numbers alone ("10^-4,7 > 10^-7",
@@ -806,7 +806,7 @@ const NUMBER_POWER = String.raw`(?<![\p{L}\d.,_^)}\]]|[+\-−·⋅×*/√][ \t]*
  */
 export const DOMAIN_COMMA =
   String.raw`(?<!${NUMBER_POWER}),(?=\d+${COMPARE}(?!${NUMERIC}(?:${COMPARE}${NUMERIC})*` +
-  String.raw`(?![\p{L}\d^({[]|[.,]\d|[ \t]*[+\-−·⋅×*/|√<>≤≥]|[ \t]+(?:${EXPRESSION}[<>≤≥]|(?:${NO_WORD}[a-z]{2,3}[ \t(]+)?[a-z](?!\p{L})))))`;
+  String.raw`(?![\p{L}\d^({[]|[.,]\d|[ \t]*[+\-−·⋅×*/|√<>≤≥]|[ \t]+(?:[({[]${EXPRESSION}[)}\]]|${EXPRESSION}[<>≤≥]|(?:${NO_WORD}[a-z]{2,3}[ \t(]+)?[a-z](?!\p{L})))))`;
 const DOMAIN_AFTER_POWER = new RegExp(String.raw`(?<=\^[+\-−]?\d+)${DOMAIN_COMMA}`, 'gu');
 
 // Never inside an exponent: in "2^{-3}" the "3" is left to POWER ("mũ trừ ba"), not read alone.

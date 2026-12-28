@@ -182,7 +182,12 @@ describe('toSpeech', () => {
     for (const s of ['x^2,5 > 2 + 3', 'x^2,5 > 3·2 − 1', 'x^2,5 > 8 khi x > 4'])
       expect(toSpeech(s)).toContain('mũ hai phẩy năm lớn hơn');
     // A function that ends in a power of a number still has its domain after the comma.
-    expect(toSpeech('f(x) = x + 2^2,1 < x < 3')).toBe(toSpeech('f(x) = x + 2^2, 1 < x < 3'));
+    for (const [f, domain] of [
+      ['x + 2^2', '1 < x < 3'],
+      ['2^2', '1 < x < 3'],
+      ['x^2', '1 < 2 + 3 (x + 1)'],
+    ] as const)
+      expect(toSpeech(`f(x) = ${f},${domain}`)).toBe(toSpeech(`f(x) = ${f}, ${domain}`));
     const long = `x^2,5 > ${'10·'.repeat(3000)}x`;
     const from = performance.now();
     toSpeech(long);
