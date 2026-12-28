@@ -12,6 +12,8 @@ const RAIL_Z = 0.36;
 const RAIL_R = 0.022;
 const PULL_S = 1.4;
 const FRAME = '#4d5a66';
+/** Added to a ball's kind for its cords. */
+const CORD = 4;
 
 /** The end balls' angles (rad, + towards east) `t` s into a show, written into `out`. */
 function swing(t: number, gain: number, out: THREE.Vector2): void {
@@ -21,9 +23,9 @@ function swing(t: number, gain: number, out: THREE.Vector2): void {
     out.x = -gain * CRADLE.release * THREE.MathUtils.smoothstep(t, 0, PULL_S);
     return;
   }
-  const { end, angle } = cradleSwing(t - PULL_S);
-  if (end === 0) out.x = -gain * angle;
-  else out.y = gain * angle;
+  const angle = gain * cradleSwing(t - PULL_S);
+  if (angle < 0) out.x = angle;
+  else out.y = angle;
 }
 
 const LAW: Law = {
@@ -48,11 +50,12 @@ const LAW: Law = {
     }
     for (let i = 0; i < CRADLE.count; i++) {
       const a = (i - (CRADLE.count - 1) / 2) * 2 * CRADLE.ballR;
-      // The first and the last swing; the middle ones pass the knock on, standing still.
-      const kind = i === 0 ? 0 : i === CRADLE.count - 1 ? 1 : -1;
-      const data = [kind, x + a, y] as const;
+      // The first (0) and the last (1) swing; the middle ones (2) pass the knock on, standing still.
+      const kind = i === 0 ? 0 : i === CRADLE.count - 1 ? 1 : 2;
       const ball = at(a, y - CRADLE.cord, 0);
-      pieces.push(piece(sphere(CRADLE.ballR, ball.x, ball.y, ball.z, 28), '#A9B9C6', data));
+      const steel = sphere(CRADLE.ballR, ball.x, ball.y, ball.z, 32);
+      pieces.push(piece(steel, '#D3DCE4', [kind, x + a, y]));
+      const data = [kind + CORD, x + a, y] as const;
       for (const side of [-RAIL_Z, RAIL_Z]) {
         pieces.push(piece(rod(0.005, ball, at(a, y, side), 4), '#59636e', data));
       }
@@ -65,8 +68,10 @@ const LAW: Law = {
   // The end balls about the rails: which end, its place along the row, the rails' height.
   move: /* glsl */ `
 if ( aLaw.x >= 0.0 ) {
+  float kind = mod( aLaw.x, ${CORD}.0 );
   vec2 p = at.xy, n = objectNormal.xy;
-  turnAbout( p, n, aLaw.yz, aLaw.x < 0.5 ? uCradleEnds.x : uCradleEnds.y );
+  turnAbout( p, n, aLaw.yz, kind < 0.5 ? uCradleEnds.x : kind < 1.5 ? uCradleEnds.y : 0.0 );
+  metal = aLaw.x < ${CORD}.0 - 0.5 ? 1.0 : 0.0;
   at.xy = p;
   objectNormal.xy = n;
 }`,

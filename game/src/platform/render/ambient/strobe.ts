@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ZONE_COLORS } from '../zones';
 import { BOUNCE, bounceHeight } from './laws';
+import { ribbon } from '../dress/zones/flat';
 import { dome, type Law, lawPiece, piece } from './lawPiece';
 
 // Kinematics: a stroboscopic photograph of a bouncing ball along the west wall, over the shelves
@@ -17,6 +18,11 @@ const LEAD_S = 0.2;
 const LAST_S = (BOUNCE.images - 1) * BOUNCE.everyS;
 /** The light's whole way (s): the throws on the other wall follow it (throws.ts). */
 export const STROBE_S = LEAD_S + LAST_S + 3 * TAIL_S;
+
+/** The path through the images: pale, never lit. */
+const PATH = [0, 0, 0] as const;
+/** How much an image grows as the light meets it (× its size). */
+const SWELL = 0.45;
 
 const LAW: Law = {
   name: 'strobe-photograph',
@@ -36,6 +42,15 @@ const LAW: Law = {
         line,
       ),
     ];
+    const path = Array.from({ length: 4 * BOUNCE.images - 3 }, (_, i): [number, number] => {
+      const t = (i * BOUNCE.everyS) / 4;
+      return [BOUNCE.along * t, bounceHeight(t)];
+    });
+    // Drawn along +x facing +z: turned to run north along the west wall.
+    const drawn = ribbon(path, 0.014, line)
+      .rotateY(Math.PI / 2)
+      .translate(x + 0.0165, y + BALL_R, z);
+    pieces.push(piece(drawn, line, PATH));
     for (let i = 0; i < BOUNCE.images; i++) {
       const t = i * BOUNCE.everyS;
       // A low dome on the wall: the half ball that faces the room, pressed flat.
@@ -48,16 +63,18 @@ const LAW: Law = {
     }
     return pieces;
   },
-  reach: [0, 0, 0],
+  reach: [0, SWELL * BALL_R, SWELL * BALL_R],
   uniforms: () => ({ uStrobe: { value: new THREE.Vector2(-10, 0) } }), // the light's time, its strength
   head: 'uniform vec2 uStrobe;',
-  // An image rests at 35 % of its colour over the wall's white.
+  // An image rests a little paler than its light; the path between them is a faint line.
   move: /* glsl */ `
+if ( aLaw.x == 0.0 ) vColor.rgb = mix( vec3( 0.84, 0.88, 0.91 ), vColor.rgb, 0.45 );
 if ( aLaw.x > 0.0 ) {
   float since = uStrobe.x - aLaw.y;
   float lit = uStrobe.y * smoothstep( - 0.05, 0.0, since ) * exp( - max( since, 0.0 ) / ${TAIL_S} );
-  vColor.rgb = mix( mix( vec3( 0.84, 0.88, 0.91 ), vColor.rgb, 0.35 ), vColor.rgb, lit );
-  glow = 0.8 * lit;
+  vColor.rgb = mix( vec3( 0.84, 0.88, 0.91 ), vColor.rgb, 0.8 + 0.2 * lit );
+  at.yz += objectNormal.yz * ${SWELL * BALL_R} * lit;
+  glow = 0.9 * lit;
 }`,
   seconds: STROBE_S,
   pose(u, t, gain) {

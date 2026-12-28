@@ -3,6 +3,7 @@ import { wallFrames } from '../dress/frame';
 import { disc, drawnOn } from '../dress/zones/flat';
 import { ANGLES, EVERY, flight, landing, mark, PLACE } from '../dress/zones/kinematics';
 import { ZONE_COLORS } from '../zones';
+import { G } from './laws';
 import { dome, type Law, lawPiece, piece } from './lawPiece';
 import { STROBE_S } from './strobe';
 
@@ -15,6 +16,8 @@ const LEAD_S = STROBE_S + 0.4;
 const TAIL_S = 0.5;
 const STAY_S = 2.2;
 const BALL_R = 0.09;
+/** Half the drawing's g (m/s²). */
+const FALL = G / 2;
 const LONGEST = Math.max(...ANGLES.map(landing));
 
 /** A ball seen from the room, 3 mm deep and shaded as a round one: it passes behind the board there. */
@@ -25,9 +28,6 @@ function flatBall(r: number): THREE.BufferGeometry {
   return ball;
 }
 
-/** The world's (z, y) where all three are thrown, set as the piece is built. */
-const origin = new THREE.Vector2();
-
 const LAW: Law = {
   name: 'three-throws',
   isIn: (room) => room.zone === 'kinematics',
@@ -36,9 +36,8 @@ const LAW: Law = {
     if (!frame) return [];
     const [a0, a1] = PLACE.along.map((a) => frame.span[0] + a) as [number, number];
     const place = drawnOn(frame, [a0, a1], PLACE.up, 0);
-    origin.set(a0 + mark(0), frame.floor + PLACE.up);
     const { line } = ZONE_COLORS.kinematics;
-    return ANGLES.flatMap((degrees, i) => {
+    return ANGLES.flatMap((degrees) => {
       const images: THREE.BufferGeometry[] = [];
       for (let t = EVERY; t < landing(degrees) - EVERY / 3; t += EVERY) {
         const [x, y] = flight(degrees, t);
@@ -47,19 +46,22 @@ const LAW: Law = {
         );
       }
       const ball = flatBall(BALL_R).translate(mark(0), 0, 0.0165);
-      return [...images, piece(place(ball), '#D9571E', [2, i, 0])];
+      // Its speed along and up (m/s): a second on, but for the fall.
+      const [along, up] = flight(degrees, 1);
+      return [...images, piece(place(ball), '#D9571E', [2, along, up + FALL])];
     });
   },
   reach: [0, 0.1, 0.75],
   uniforms: () => ({
-    uThrown: { value: new Float32Array(ANGLES.length * 2) }, // each ball's way (z, y)
     uThrow: { value: new THREE.Vector2(-10, 0) }, // the time since they left, how much is shown
   }),
-  head: `uniform vec2 uThrown[ ${ANGLES.length} ];\nuniform vec2 uThrow;`,
+  head: 'uniform vec2 uThrow;',
   // At rest all of it waits behind the wall: only the drawing is seen.
   move: /* glsl */ `
 if ( aLaw.x > 1.5 ) {
-  at.zy += uThrown[ int( aLaw.y + 0.5 ) ];
+  // As flight(), until it is down again.
+  float t = clamp( uThrow.x, 0.0, aLaw.z / ${FALL} );
+  at.zy += vec2( - aLaw.y, aLaw.z ) * t - vec2( 0.0, ${FALL} * t * t );
   if ( uThrow.y < 0.03 ) at.x += 0.1;
 } else {
   float since = uThrow.x - aLaw.y;
@@ -69,14 +71,8 @@ if ( aLaw.x > 1.5 ) {
 }`,
   seconds: LEAD_S + LONGEST + STAY_S,
   pose(u, t, gain) {
-    const thrown = u.uThrown?.value as Float32Array;
-    const since = Math.max(0, t - LEAD_S);
-    ANGLES.forEach((degrees, i) => {
-      const [x, y] = flight(degrees, Math.min(since, landing(degrees)));
-      thrown[2 * i] = -x;
-      thrown[2 * i + 1] = y;
-    });
-    (u.uThrow?.value as THREE.Vector2).set(t < LEAD_S ? -10 : since, t < LEAD_S ? 0 : gain);
+    const thrown = t >= LEAD_S;
+    (u.uThrow?.value as THREE.Vector2).set(thrown ? t - LEAD_S : -10, thrown ? gain : 0);
   },
   stillAt: -1, // the drawing itself
 };

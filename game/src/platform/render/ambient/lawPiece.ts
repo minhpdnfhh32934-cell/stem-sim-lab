@@ -19,8 +19,9 @@ export interface Law {
   /** GLSL: the uniforms' declarations and functions. */
   readonly head: string;
   /**
-   * GLSL for a vertex: may change `at` (its place), `objectNormal`, `vColor` and `glow` (how much of
-   * its own colour it shines with). `aLaw` is what `piece` gave it.
+   * GLSL for a vertex: may change `at` (its place), `objectNormal`, `vColor`, `glow` (how much of its
+   * own colour it shines with) and `metal` (1: polished, it mirrors a bright room). `aLaw` is what
+   * `piece` gave it.
    */
   readonly move: string;
   /** One show (s), and how often (s) it comes again (Show's own rule without it). */
@@ -68,6 +69,20 @@ void turnAbout( inout vec2 p, inout vec2 n, vec2 pivot, float a ) {
 }`;
 
 /**
+ * A polished ball in a lit laboratory, painted: what the mirrored ray `r` meets, as a share of the
+ * metal's own colour. Pale ceiling with two rows of lamps, a dark line at the horizon, the floor.
+ * Not an emission: with the room's light off the ball is dark too.
+ */
+const MIRRORED = /* glsl */ `
+float mirrored( vec3 r ) {
+  float above = mix( 0.72, 1.05, smoothstep( 0.0, 0.7, r.y ) );
+  float below = mix( 0.62, 0.2, smoothstep( - 0.95, - 0.04, r.y ) );
+  vec2 q = r.xz / max( r.y, 0.05 );
+  float lamp = smoothstep( 0.34, 0.24, abs( abs( q.x ) - 0.75 ) ) * smoothstep( 1.2, 1.05, abs( q.y ) );
+  return mix( below, above, smoothstep( - 0.05, 0.03, r.y ) ) + 1.1 * lamp * step( 0.0, r.y );
+}`;
+
+/**
  * Lit by the room like everything in it (roomShade.ts), its vertices moved by its law. A class of
  * its own, so a copy (a dark room's, the lights-on show's) keeps moving with the same uniforms.
  *
@@ -103,18 +118,26 @@ class LawMaterial extends THREE.MeshStandardMaterial {
       shader.vertexShader = shader.vertexShader
         .replace(
           '#include <common>',
-          `#include <common>\nattribute vec3 aLaw;\nvarying float vLawGlow;\n${law.head}`,
+          `#include <common>\nattribute vec3 aLaw;\nvarying vec2 vLaw;\n${law.head}`,
         )
         .replace(
           '#include <beginnormal_vertex>',
-          `#include <beginnormal_vertex>\nvec3 at = position;\nfloat glow = 0.0;\n{\n${law.move}\n}\nvLawGlow = glow;`,
+          `#include <beginnormal_vertex>\nvec3 at = position;\nfloat glow = 0.0;\nfloat metal = 0.0;\n{\n${law.move}\n}\nvLaw = vec2( glow, metal );`,
         )
         .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = at;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vLawGlow;')
+        .replace('#include <common>', `#include <common>\nvarying vec2 vLaw;\n${MIRRORED}`)
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+if ( vLaw.y > 0.5 ) {
+  vec3 seen = reflect( - normalize( vViewPosition ), normal );
+  diffuseColor.rgb *= mirrored( inverseTransformDirection( seen, viewMatrix ) );
+}`,
+        )
         .replace(
           '#include <emissivemap_fragment>',
-          '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vLawGlow;',
+          '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vLaw.x;',
         );
     };
     this.customProgramCacheKey = () => `law:${law.name}`;

@@ -1,6 +1,6 @@
 // The laws the moving decorations obey (ambient/): pure numbers, SI, no three.js. They are drawn
-// from these functions; only the poles' field is written a second time, in the shader (needles.ts),
-// because each needle asks it at its own place.
+// from these functions; only the poles' field (needles.ts) and a throw's fall (throws.ts) are written
+// a second time, in a shader, because each needle and each ball asks for its own.
 
 /** The Earth's gravity (m/s²), as the stations' own default. */
 export const G = 9.81;
@@ -46,18 +46,17 @@ export const CRADLE = {
 export const cradlePeriod = (): number => 2 * Math.PI * Math.sqrt(CRADLE.cord / G);
 
 /**
- * The end ball that is out `t` s after the first was let go, and its angle (rad, outwards ≥ 0): half
- * a period out and back, then the other one's turn. At rest after the last swing.
+ * How far the end ball that is out has swung (rad) `t` s after the first was let go: < 0 the first
+ * one, > 0 the last, outwards each; half a period out and back, then the other one's turn. At rest
+ * after the last swing.
  */
-export function cradleSwing(t: number): { readonly end: 0 | 1; readonly angle: number } {
+export function cradleSwing(t: number): number {
   const half = cradlePeriod() / 2;
   const s = t / half + 0.5; // let go at the top of its swing
   const k = Math.floor(s);
-  if (k >= CRADLE.swings) return { end: 0, angle: 0 };
-  return {
-    end: k % 2 === 0 ? 0 : 1,
-    angle: CRADLE.release * CRADLE.keeps ** k * Math.sin(Math.PI * (s - k)),
-  };
+  if (k >= CRADLE.swings) return 0;
+  const angle = CRADLE.release * CRADLE.keeps ** k * Math.sin(Math.PI * (s - k));
+  return k % 2 === 0 ? -angle : angle;
 }
 
 /** How long the cradle swings (s). */

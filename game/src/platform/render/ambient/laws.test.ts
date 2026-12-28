@@ -48,13 +48,13 @@ describe("Newton's cradle", () => {
   it('has the period 2π√(L/g), one end out at a time, each in turn', () => {
     expect(cradlePeriod()).toBeCloseTo(2.457, 3);
     const quarter = cradlePeriod() / 4;
-    expect(cradleSwing(0)).toEqual({ end: 0, angle: CRADLE.release });
-    expect(cradleSwing(quarter - 1e-9).angle).toBeCloseTo(0, 6);
-    expect(cradleSwing(2 * quarter)).toMatchObject({ end: 1 });
-    expect(cradleSwing(4 * quarter)).toMatchObject({ end: 0 });
+    expect(cradleSwing(0)).toBe(-CRADLE.release);
+    expect(cradleSwing(quarter - 1e-9)).toBeCloseTo(0, 6);
+    expect(cradleSwing(2 * quarter)).toBeGreaterThan(0);
+    expect(cradleSwing(4 * quarter)).toBeLessThan(0);
     // Small-angle motion: a″ = −(g/L) a, by differences.
     const h = 1e-3;
-    const a = (t: number) => cradleSwing(t).angle;
+    const a = cradleSwing;
     const t = 0.35;
     expect((a(t + h) - 2 * a(t) + a(t - h)) / h ** 2).toBeCloseTo((-G / CRADLE.cord) * a(t), 4);
   });
@@ -62,14 +62,14 @@ describe("Newton's cradle", () => {
   it('swings less and less and ends at rest', () => {
     let last = Infinity;
     for (let k = 0; k < CRADLE.swings; k++) {
-      const { angle, end } = cradleSwing((k * cradlePeriod()) / 2);
-      expect(end).toBe(k % 2);
-      expect(angle).toBeLessThan(last);
-      last = angle;
+      const angle = cradleSwing((k * cradlePeriod()) / 2);
+      expect(Math.sign(angle)).toBe(k % 2 ? 1 : -1);
+      expect(Math.abs(angle)).toBeLessThan(last);
+      last = Math.abs(angle);
     }
     expect(last).toBeLessThan((1.5 * Math.PI) / 180);
-    expect(cradleSwing(cradleS() - 1e-6).angle).toBeCloseTo(0, 6);
-    expect(cradleSwing(cradleS() + 1).angle).toBe(0);
+    expect(cradleSwing(cradleS() - 1e-6)).toBeCloseTo(0, 6);
+    expect(cradleSwing(cradleS() + 1)).toBe(0);
   });
 });
 

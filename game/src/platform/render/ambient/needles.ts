@@ -139,7 +139,7 @@ function law(wall: NeedleWall): Law {
       return pieces;
     },
     // The poles keep inside the picture; a needle at its edge may stand upright.
-    reach: [0, 0.07, 0.07],
+    reach: [0, 0.09, 0.09],
     uniforms: () => ({
       uPolePlus: { value: new THREE.Vector2() },
       uPoleMinus: { value: new THREE.Vector2() },
@@ -153,10 +153,11 @@ function law(wall: NeedleWall): Law {
       const speed = t < 0 ? 0 : smooth(t, 0, EASE_S) * smooth(wall.roundS - t, 0, EASE_S);
       turns += (dt * gain * speed) / wall.roundS;
       const move = wall.path(turns, u.uPoleMove?.value as THREE.Vector2);
-      const [plus, minus] = [u.uPolePlus?.value, u.uPoleMinus?.value] as THREE.Vector2[];
-      plus?.set(pen.z + wall.plus[0], pen.y + wall.plus[1]).add(move);
-      minus?.set(pen.z + wall.minus[0], pen.y + wall.minus[1]);
-      if (wall.together) minus?.add(move);
+      const minus = u.uPoleMinus?.value as THREE.Vector2;
+      const plus = u.uPolePlus?.value as THREE.Vector2;
+      plus.set(pen.z + wall.plus[0], pen.y + wall.plus[1]).add(move);
+      minus.set(pen.z + wall.minus[0], pen.y + wall.minus[1]);
+      if (wall.together) minus.add(move);
     },
     stillAt: 0,
   };
@@ -165,22 +166,24 @@ function law(wall: NeedleWall): Law {
 /** The bar's half length, and its poles a little inside its ends, as a real one's (m). */
 const BAR = 0.21;
 const POLE = 0.18;
-const [NORTH, SOUTH] = ['#D94848', '#E8EEF3'];
+/** As the game's magnets are painted; a compass needle's other half is white. */
+const [NORTH, SOUTH, WHITE] = ['#D94848', '#2F6FB3', '#EDF2F6'];
 
-/** Magnetism, on the west wall: 240 compass needles, a bar magnet gliding on an ellipse. */
+/** Magnetism, on the west wall: 132 compass needles, a bar magnet gliding on an ellipse. */
 export const COMPASS: NeedleWall = {
   isIn: (room) => room.zone === 'magnetism',
   inward: 1,
   middle: [9.25, 2.84],
   size: [4.2, 1.16],
-  cols: 30,
-  rows: 8,
+  cols: 22,
+  rows: 6,
   needle: (at, data) => [
-    piece(at.half(0.055, 0.026, 0.028), NORTH, data),
-    piece(at.half(-0.055, 0.026, 0.028), SOUTH, data),
+    piece(at.half(0.085, 0.05, 0.028), NORTH, data),
+    piece(at.half(-0.085, 0.05, 0.028), WHITE, data),
   ],
   bodies: (at) => [
-    piece(at.slab([0, 0], [4.32, 1.28], 0.012, 0.022), '#2A3440'),
+    piece(at.slab([0, 0], [4.4, 1.36], 0.004, 0.018), '#C9D2DA'),
+    piece(at.slab([0, 0], [4.32, 1.28], 0.012, 0.022), '#45566A'),
     piece(at.slab([BAR / 2, 0], [BAR, 0.1], 0.04, 0.07), NORTH, MOVING),
     piece(at.slab([-BAR / 2, 0], [BAR, 0.1], 0.04, 0.07), SOUTH, MOVING),
   ],
