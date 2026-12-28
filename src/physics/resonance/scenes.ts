@@ -155,8 +155,8 @@ const graphs: GraphDef[] = [
 ];
 
 const NOT_CHECKED = L(
-  'Biên độ ổn định ở đây chưa được kiểm chéo: với các số này phải tính quá nhiều dao động trước khi dao động riêng tắt hết, phép tích phân số quá dài nên không chạy hết. Đáp số vẫn tính bằng công thức ở trên.',
-  'The steady amplitude is not cross-checked here: with these values too many oscillations pass before the free part has died out, so the numerical integration is too long and was not completed. The answer still comes from the formula above.',
+  'Biên độ ổn định ở đây chưa được kiểm chéo: với các số này, phép tích phân số phải chạy quá lâu hoặc quá nhiều bước mới tới lúc phần dao động riêng tắt hết, nên không chạy hết. Đáp số vẫn tính bằng công thức ở trên.',
+  'The steady amplitude is not cross-checked here: with these values the numerical integration would need too long a run or too many steps before the free part has died out, so it was not completed. The answer still comes from the formula above.',
 );
 
 function solve(p: Params, locale: Locale): Solution {
@@ -297,8 +297,8 @@ function card(): ScienceCardData {
     ),
     confidence: 'exact',
     confidenceNote: L(
-      'Vị trí tính thẳng từ t (nghiệm giải tích, không cộng dồn). Biên độ ổn định được kiểm chéo bằng tích phân Dormand–Prince phương trình chuyển động sau khi dao động riêng đã tắt; khi phải tính quá nhiều dao động trước lúc đó, phép tích phân quá dài thì không kiểm chéo và phần Lời giải ghi rõ điều này.',
-      'Positions come straight from t (closed form, nothing accumulates). The steady amplitude is cross-checked by Dormand–Prince integration of the equation of motion after the free part has died out; when too many oscillations pass before that, the integration is too long: there is no cross-check, and the Solution says so.',
+      'Vị trí tính thẳng từ t (nghiệm giải tích, không cộng dồn). Biên độ ổn định được kiểm chéo bằng tích phân Dormand–Prince phương trình chuyển động sau khi dao động riêng đã tắt; khi phép tích phân phải chạy quá lâu hoặc quá nhiều bước mới tới lúc đó thì không kiểm chéo và phần Lời giải ghi rõ điều này.',
+      'Positions come straight from t (closed form, nothing accumulates). The steady amplitude is cross-checked by Dormand–Prince integration of the equation of motion after the free part has died out; when the integration would need too long a run or too many steps to get there, there is no cross-check, and the Solution says so.',
     ),
     method: L(
       'Nghiệm giải tích: dao động ổn định dạng đóng cộng dao động riêng tắt dần (bản đồ chuyển trạng thái chính xác); bước Δt = 1/240 s chỉ để vẽ.',

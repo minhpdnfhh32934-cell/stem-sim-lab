@@ -142,11 +142,12 @@ export function buildLvHabitat(kit: SceneKit, input: LvSceneInput): LvScene {
   let saidAt = NaN;
   const show = (t: number, said = t) => {
     now = momentAt(model, t);
-    tubes.set(now);
     plot.set(now);
     if (said === saidAt) return;
     saidAt = said;
+    // The columns' liquids and arrows move with the numbers written on them, never ahead of them.
     const m = momentAt(model, said);
+    tubes.set(m);
     // Newcomers grow in while the scene is animating; a scrub while paused just swaps.
     const animate = clock() - lastTick < 250;
     herd.prey.show(m.shown.prey, animate);

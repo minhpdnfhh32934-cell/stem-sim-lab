@@ -160,12 +160,34 @@ describe('toSpeech', () => {
       expect(toSpeech(`f(x) = x^2,${domain}`)).toBe(toSpeech(`f(x) = x^2, ${domain}`));
   });
 
-  it.each(['10^-7', '1,8·10^-5', '10^-2 M', '10^-7 > 10^-9', '10^-7 nên môi trường axit (pH < 7)'])(
-    'a power compared with a number alone keeps its decimal exponent: "10^-4,7 > %s"',
-    (other) => {
-      expect(toSpeech(`Vì 10^-4,7 > ${other}`)).toContain('mười mũ trừ bốn phẩy bảy lớn hơn');
+  it.each([
+    '10^-7',
+    '1,8·10^-5',
+    '1,8 x 10^-5',
+    '10^-2 M',
+    '10^-7 > 10^-9',
+    '10^-7 nên môi trường axit (pH < 7)',
+    '2 + 3',
+    '3·2 − 1',
+    'x > 10^-9',
+    '5 g',
+  ])(
+    'a comparison that starts with a power of a number keeps its exponent: "10^-4,7 > %s"',
+    (o) => {
+      expect(toSpeech(`Vì 10^-4,7 > ${o}`)).toContain('mười mũ trừ bốn phẩy bảy lớn hơn');
     },
   );
+
+  it('a power compared with numbers only keeps its decimal exponent', () => {
+    for (const s of ['x^2,5 > 2 + 3', 'x^2,5 > 3·2 − 1', 'x^2,5 > 8 khi x > 4'])
+      expect(toSpeech(s)).toContain('mũ hai phẩy năm lớn hơn');
+    // A function that ends in a power of a number still has its domain after the comma.
+    expect(toSpeech('f(x) = x + 2^2,1 < x < 3')).toBe(toSpeech('f(x) = x + 2^2, 1 < x < 3'));
+    const long = `x^2,5 > ${'10·'.repeat(3000)}x`;
+    const from = performance.now();
+    toSpeech(long);
+    expect(performance.now() - from).toBeLessThan(2000);
+  });
 
   it('reads a physics sentence with numbers, units and a symbol', () => {
     expect(toSpeech('Gia tốc rơi tự do g = 9,81 m/s².')).toBe(

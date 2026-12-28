@@ -96,10 +96,11 @@ export function buildLogisticHabitat(kit: SceneKit, input: LogiSceneInput): Logi
   let saidAt = NaN;
   const show = (t: number, said = t) => {
     now = momentAt(model, t);
-    column.set(now);
     if (said === saidAt) return;
     saidAt = said;
+    // The gauge's liquid and arrow move with the number written on it, never ahead of it.
     const m = momentAt(model, said);
+    column.set(m);
     // Newcomers grow in while the scene is animating; a scrub while paused just swaps.
     figures.show(m.shown, clock() - lastTick < 250);
     column.write(m);

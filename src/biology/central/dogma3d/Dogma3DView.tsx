@@ -155,13 +155,9 @@ function PhaseStrip({ clock }: { clock: DogmaClock }) {
 }
 
 /** The time slider (the clock is illustrative; the readout is the model's position). */
-function Scrubber({ clock, model }: { clock: DogmaClock; model: DogmaModel3D }) {
+function Scrubber({ clock, said }: { clock: DogmaClock; said: string }) {
   const Lz = useLocalized();
-  const locale = useSettingsStore((s) => s.locale);
   const t = useDogma3D(shownTime);
-  const fmt = (v: number) => formatNumber(locale, v);
-  // What is counted follows at once, like the chip over the picture.
-  const said = useDogma3D((s) => Lz(countsChip(model, momentAt(clock, s.t), fmt)));
   return (
     <input
       type="range"
@@ -738,7 +734,7 @@ function Dogma3DScene({
         <div className="m3d__bottom" data-inset="bottom">
           <div className="dogma3d__timeline">
             <PhaseStrip clock={clock} />
-            <Scrubber clock={clock} model={model} />
+            <Scrubber clock={clock} said={counts} />
           </div>
           <p className="m3d__caption">
             {caption}{' '}

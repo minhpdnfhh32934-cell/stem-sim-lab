@@ -1700,7 +1700,8 @@ Khi một vật được ném xiên với vận tốc ban đầu $v_0$ dưới g
         { text: '2', script: 'sup' },
         { text: `,1 < ${inside} < 3`, script: null },
       ]);
-    expect(subtitlePieces('2^2,5 > 5 nên a > b')).toContainEqual({ text: '2,5', script: 'sup' });
+    for (const s of ['2^2,5 > 5 nên a > b', '2^2,5 > 2 + 3', '2^2,5 > x', 'x^2,5 > 2 + 3'])
+      expect(subtitlePieces(s)).toContainEqual({ text: '2,5', script: 'sup' });
     for (const s of script.sentences)
       expect(toSpeech(s.spoken || s.speech)).not.toMatch(/[_\\$*]/u);
   });

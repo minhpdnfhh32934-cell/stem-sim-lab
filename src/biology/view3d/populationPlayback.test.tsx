@@ -96,6 +96,9 @@ interface Drawn {
   drawn: number | Record<string, number>;
   /** Genetic drift: one per island. */
   fates: string[];
+  /** The gauges' liquid heights and signed arrows: one, or one per species. */
+  fill: number | Record<string, number>;
+  arrow: number | Record<string, number>;
 }
 const drawn = <K extends keyof Drawn>(key: K): Drawn[K] => {
   const s = window.__simlabBio3d?.state() as Drawn | null | undefined;
@@ -243,12 +246,23 @@ describe.each([
     open(View);
     const output = () => document.querySelector('.bio3d__player output')?.textContent ?? '';
     const said = new Set<string>();
+    const each = (v: number | Record<string, number>) =>
+      typeof v === 'number' ? [v] : Object.values(v);
+    const read = (text: string | undefined) =>
+      Number((text ?? '').split(' = ')[1]?.replace(',', '.').replace('−', '-'));
+    /** Liquid height per unit written beside it, one per gauge: the same at every beat. */
+    const scale: number[] = [];
     everyBeat(300, slow, () => {
-      for (const tag of tags) {
-        const number = document.querySelector(tag)?.textContent.split('\n')[0];
+      const [fill, arrow] = [each(drawn('fill')), each(drawn('arrow'))];
+      tags.forEach((tag, k) => {
+        const [number, rate] = (document.querySelector(tag)?.textContent ?? '').split('\n');
         expect(number).toMatch(/^[Nxy] = \d/);
         expect(output()).toContain(` · ${String(number)}`);
-      }
+        const height = (fill[k] ?? NaN) / read(number);
+        expect(height / (scale[k] ??= height)).toBeCloseTo(1, 2);
+        // A short arrow is hidden (0); one that shows points the way the rate written says.
+        if (arrow[k]) expect(Math.sign(arrow[k])).toBe(Math.sign(read(rate)));
+      });
       const figures = drawn('drawn');
       const label = screen.getByRole('img').getAttribute('aria-label') ?? '';
       expect([...label.matchAll(/(\d+) hình(?! =)/g)].map((m) => Number(m[1]))).toEqual(

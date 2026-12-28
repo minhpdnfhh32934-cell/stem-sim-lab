@@ -168,6 +168,7 @@ describe('memory watchdog', () => {
   it('uses the heap limit when it is low', async () => {
     const { thresholdMB } = await import('./memory');
     expect(thresholdMB({ usedMB: 0, limitMB: 100 })).toBeCloseTo(80);
+    expect(thresholdMB({ usedMB: 0, limitMB: 4096 })).toBe(1000);
   });
 
   it('releases registered caches', async () => {

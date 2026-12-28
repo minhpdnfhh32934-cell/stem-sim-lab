@@ -788,18 +788,25 @@ const UNIT_CANDIDATE = String.raw`(?:°[CF]?|%|[A-Za-zµμΩ][A-Za-zµμΩ²³�
 // A decimal exponent: any in braces; bare only "0.5" or "4,7", never the next factor or list item
 // ("2^2.10.60", "10^1,10^2", "2.10^5,3.10^6").
 const DECIMAL_EXP = String.raw`(?<=\{[+\-−]?)\d+[.,]\d+(?=[^\d.,^{}]*\})|(?:0\.\d+|\d+,\d+)(?![\d^\p{L}⁰¹²³⁴-⁹√]|[.,][\d\p{L}(]|[ \t]*[·⋅×*][ \t]*[\d\p{L}(])`;
-// A number alone: "1", "0,5", "10^-7", "1,8·10⁻⁵".
-const VALUE = String.raw`[ \t]*[+\-−]?\d+(?:[.,]\d+)*(?:[ \t]*[·⋅×x*][ \t]*10(?!\d))?(?:\^[({]?[+\-−]?\d+(?:[.,]\d+)?[)}]?|[⁺⁻]?[⁰¹²³⁴-⁹]+)?`;
+// A number alone: "1", "0,5", "10^-7".
+const VALUE = String.raw`[ \t]*[+\-−]?\d+(?:[.,]\d+)*(?:\^[({]?[+\-−]?\d+(?:[.,]\d+)?[)}]?|[⁺⁻]?[⁰¹²³⁴-⁹]+)?`;
+// Numbers only: "2 + 3", "1,8·10⁻⁵".
+const NUMERIC = String.raw`${VALUE}(?:[ \t]*(?:[+\-−·⋅×*/]|x(?=[ \t]*10(?!\d)))${VALUE})*`;
 const COMPARE = '[ \\t]*[<>≤≥]=?';
+const NO_WORD = String.raw`(?!(?:khi|hay|do|if|when|for|and|or|so)(?!\p{L}))`;
 // What an expression is made of: signs, digits, one-letter symbols, "ab", "sin"; never "nên", "pH".
-const EXPRESSION = String.raw`(?:[^\p{L}\n.,;:=⇒→]|[.,](?=\d)|Δ?(?:[a-z]{1,4}|(?![a-z])\p{L})(?!\p{L}))*`;
+const EXPRESSION = String.raw`(?:[^\p{L}\n.,;:=⇒→]|[.,](?=\d)|Δ?(?:${NO_WORD}[a-z]{1,4}|(?![a-z])\p{L})(?!\p{L}))*`;
+// "10^-4,7 < x < 10^-3": the comparison itself starts with a power of a number, so no function
+// stands before the comma. Not "x + 2^2,1 < x < 3".
+const NUMBER_POWER = String.raw`(?<![\p{L}\d.,_^)}\]]|[+\-−·⋅×*/√][ \t]*)\d+(?:[.,]\d+)?\^[+\-−]?\d+`;
 /**
  * The comma of "f(x) = x^2,1 < x/2 < 3": x² and where it holds. After a power, a number that is
- * compared belongs to the exponent only when the other side is a number alone ("10^-4,7 > 10^-7").
+ * compared belongs to the exponent only when the other side is numbers alone ("10^-4,7 > 10^-7",
+ * "x^2,5 > 2 + 3") or the comparison starts with a power of a number ("10^-4,7 < x").
  */
 export const DOMAIN_COMMA =
-  String.raw`,(?=\d+${COMPARE}(?!${VALUE}(?:${COMPARE}${VALUE})*` +
-  String.raw`(?![\p{L}\d^({[]|[.,]\d|[ \t]*[+\-−·⋅×*/|√<>≤≥]|[ \t]+(?:${EXPRESSION}[<>≤≥]|(?:[a-z]{2,3}[ \t(]+)?[a-z](?!\p{L})))))`;
+  String.raw`(?<!${NUMBER_POWER}),(?=\d+${COMPARE}(?!${NUMERIC}(?:${COMPARE}${NUMERIC})*` +
+  String.raw`(?![\p{L}\d^({[]|[.,]\d|[ \t]*[+\-−·⋅×*/|√<>≤≥]|[ \t]+(?:${EXPRESSION}[<>≤≥]|(?:${NO_WORD}[a-z]{2,3}[ \t(]+)?[a-z](?!\p{L})))))`;
 const DOMAIN_AFTER_POWER = new RegExp(String.raw`(?<=\^[+\-−]?\d+)${DOMAIN_COMMA}`, 'gu');
 
 // Never inside an exponent: in "2^{-3}" the "3" is left to POWER ("mũ trừ ba"), not read alone.
