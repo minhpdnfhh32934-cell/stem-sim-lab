@@ -18,8 +18,8 @@ const BAR_M = 0.05;
 /** Panes of one wall this near each other (m) are one window: a pilaster stands between them. */
 const JOIN_M = 1.3;
 /** The sun's light on a surface that faces it, by day and low at dawn and dusk. */
-const DAY = new THREE.Color('#fff0d2').multiplyScalar(5);
-const DUSK = new THREE.Color('#ffab66').multiplyScalar(4);
+const DAY = new THREE.Color('#fff0d2').multiplyScalar(3.6);
+const DUSK = new THREE.Color('#ffab66').multiplyScalar(3.2);
 /** It fades in over this much of its height (the sine of its angle over the horizon). */
 const LOW = 0.12;
 
