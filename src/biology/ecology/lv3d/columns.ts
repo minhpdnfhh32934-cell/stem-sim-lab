@@ -39,6 +39,8 @@ export interface Columns {
   /** What a tap on the columns can hit (plinth, liquids; the glass is not pickable). */
   pickables: THREE.Object3D[];
   set(m: LvMoment): void;
+  /** Writes each species' number and its rate on the plaques. */
+  write(m: LvMoment): void;
   select(on: boolean): void;
   showLabels(on: boolean): void;
   /** Top of the plinth (world y): the scale's zero. */
@@ -242,8 +244,10 @@ export function columns(
           t.head.position.set(t.ax, base + t.fill + up * (shaftL + hh / 2), L.z);
           t.head.rotation.set(up > 0 ? 0 : Math.PI, 0, 0);
         }
-        t.value.element.textContent = texts.value(t.s, m);
       }
+    },
+    write(m) {
+      for (const t of tubes) t.value.element.textContent = texts.value(t.s, m);
     },
     select(on) {
       pickRing.visible = on;

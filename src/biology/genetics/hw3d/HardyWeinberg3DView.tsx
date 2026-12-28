@@ -238,6 +238,7 @@ export function HardyWeinberg3DView() {
   const playback = usePlayback(HW_GENERATIONS, {
     start: 0,
     seconds: HW_GENERATIONS * SECONDS_PER_GENERATION,
+    counts: generationAt,
   });
   const g = generationAt(playback.t);
   const gen = model.generations[g];

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { dopri5 } from '@/core/ode/dopri5';
+import { IntegrationError } from '@/core/ode/types';
 import { challengesFor, optimum } from '@/learn/challenges';
 import { drawn } from '../field/testing';
 import { compareCheck } from '../tolerance';
@@ -65,6 +66,37 @@ describe('forced damped oscillator (#54 item 9)', () => {
     expect(A?.value).toBe(steady(forced(typed)).A);
     expect([A?.check, A?.check]).toEqual([undefined, undefined]);
     expect(integrate).toHaveBeenCalledTimes(1);
+  });
+
+  it('the solution says when the check was not run, and the card that this can happen', () => {
+    const notes = (p: Record<string, number>) => forcedOscillation.solve(p, 'vi').notes ?? [];
+    expect(notes({})).toEqual([]);
+    // The step limit of the integration, then its time limit (the free part lives for hours).
+    for (const typed of [
+      { m: 1, k: 1000, b: 0.04, Omega: 30 },
+      { m: 1, k: 50, b: 0.001, Omega: 8 },
+    ]) {
+      expect(notes(typed).map((n) => n.vi)).toEqual([
+        expect.stringContaining('chưa được kiểm chéo'),
+      ]);
+      expect(notes(typed)[0]?.en).toContain('not cross-checked');
+    }
+    const note = forcedOscillation.scienceCard({}).confidenceNote;
+    expect(note?.vi).toContain('không kiểm chéo');
+    expect(note?.en).toContain('no cross-check');
+  });
+
+  it('a check that fails for any other reason is a fault, never "no check"', () => {
+    for (const fault of [
+      new TypeError('a bug'),
+      new IntegrationError('dopri5: non-finite state at t=1'),
+    ]) {
+      vi.mocked(numericAmplitude).mockImplementationOnce(() => {
+        throw fault;
+      });
+      const A = forcedOscillation.solve({}, 'vi').answers.find((a) => a.id === 'A');
+      expect(() => A?.check).toThrow(fault);
+    }
   });
 
   it('the check waits for an overdamped slow mode and for a large free part (#119)', () => {

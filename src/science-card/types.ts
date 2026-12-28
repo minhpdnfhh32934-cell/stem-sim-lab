@@ -47,7 +47,7 @@ export interface ScienceCardData {
   /** Numerical method, e.g. "Velocity Verlet, Δt = 1/240 s". */
   method?: LocalizedText;
   sources: Source[];
-  /** Review status of the data the scene depends on, when applicable. */
+  /** Review status of the card and its data; a card without one counts as `pending`. */
   reviewStatus?: ReviewStatus;
 }
 

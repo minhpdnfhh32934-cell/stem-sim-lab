@@ -611,7 +611,7 @@ export class ResultsPanel {
         'results-runs-note',
         t.ui(
           'results.runsNote',
-          'The last {limit} runs of this station are kept in this browser, apart from the saved game.',
+          'The last {limit} runs of this station are kept on this computer, apart from the saved game.',
           { limit: RUN_HISTORY_LIMIT },
         ),
       ),

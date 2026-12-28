@@ -106,7 +106,6 @@ export class PauseMenu implements GameSystem {
       backButton.textContent = t.ui('pause.back', 'Back');
       cancelButton.textContent = t.ui('pause.cancel', 'Cancel');
       this.keysTitle.textContent = t.ui('controls.title', 'Controls');
-      this.keys.replaceChildren(...controlGroups(this.game));
       this.renderView();
     };
     texts();
@@ -168,6 +167,8 @@ export class PauseMenu implements GameSystem {
     this.handButton.textContent = this.handOn
       ? t.ui('pause.handsOff', 'Stop using my hands')
       : t.ui('pause.hands', 'Play with my hands (camera)');
+    // The hand signs stand before the keys only while the hands play.
+    this.keys.replaceChildren(...controlGroups(this.game));
   }
 
   private playing(): boolean {

@@ -3,11 +3,11 @@
  * plants and clover, the two species at time t (prey and predators mingling on one spiral, in
  * the 2D time chart's colours), the two columns x(t), y(t) on one scale with rings at x* and y*
  * and rate arrows, and the phase-plane board behind the meadow with the orbit and the moment's
- * bead. `setTime` moves to the computed sample nearest t without rebuilding; `tick` plays the
- * illustrative idle motion and newcomers growing in. Name callouts: a prey, a predator and the
- * clover (the columns and the board carry their own labels). Frames: 'closeup' ("Cận cảnh đàn")
- * and one per pick keyed by its selection id (`prey:<slot>`, `predator:<slot>`, 'columns',
- * 'board'), so a tap moves in on what it picked.
+ * bead. `setTime` moves to the computed sample nearest t without rebuilding (the animals and the
+ * written numbers: the page's sample); `tick` plays the illustrative idle motion and newcomers
+ * growing in. Name callouts: a prey, a predator and the clover (the columns and the board carry
+ * their own labels). Frames: 'closeup' ("Cận cảnh đàn") and one per pick keyed by its selection id
+ * (`prey:<slot>`, `predator:<slot>`, 'columns', 'board'), so a tap moves in on what it picked.
  */
 import * as THREE from 'three';
 import type { Bio3DScene, Callout, SceneFrame, SceneKit, Vec3 } from '../../view3d/kit';
@@ -139,14 +139,20 @@ export function buildLvHabitat(kit: SceneKit, input: LvSceneInput): LvScene {
   let now: LvMoment = momentAt(model, 0);
   let lastTick = -Infinity;
   const clock = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-  const show = (t: number) => {
+  let saidAt = NaN;
+  const show = (t: number, said = t) => {
     now = momentAt(model, t);
+    plot.set(now);
+    if (said === saidAt) return;
+    saidAt = said;
+    // The columns' liquids and arrows move with the numbers written on them, never ahead of them.
+    const m = momentAt(model, said);
+    tubes.set(m);
     // Newcomers grow in while the scene is animating; a scrub while paused just swaps.
     const animate = clock() - lastTick < 250;
-    herd.prey.show(now.shown.prey, animate);
-    herd.predators.show(now.shown.predators, animate);
-    tubes.set(now);
-    plot.set(now);
+    herd.prey.show(m.shown.prey, animate);
+    herd.predators.show(m.shown.predators, animate);
+    tubes.write(m);
   };
   show(0);
 
@@ -280,9 +286,7 @@ export function buildLvHabitat(kit: SceneKit, input: LvSceneInput): LvScene {
       }
       return { avoid: [tubes.hull, plot.hull, ...figures], regions: [meadowSide, columnsSide] };
     },
-    setTime(t) {
-      show(t);
-    },
+    setTime: show,
     tick(dt) {
       lastTick = clock();
       herd.prey.tick(dt);

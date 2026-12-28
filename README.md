@@ -3,18 +3,19 @@
 Ứng dụng desktop chạy offline, mô phỏng **Vật lý · Hóa học · Sinh học** cho học sinh THPT, giáo
 viên và giám khảo các cuộc thi Khoa học Kỹ thuật.
 
-Nguyên tắc cốt lõi: **mọi con số do engine tính.** AI chỉ đọc đề và diễn giải kết quả. Mỗi mô
-phỏng có một _Thẻ Khoa học_ ghi rõ mô hình, giả định, nguồn và mức độ tin cậy.
+Nguyên tắc cốt lõi: **mọi con số của mô phỏng do engine tính.** Khi phân tích đề, AI chỉ đọc đề và
+diễn giải kết quả. AI Teacher trả lời câu hỏi bằng lời; giá trị nó tự đưa ra (số có đơn vị, số
+thập phân, số lớn hơn 10…) thì bị gắn nhãn "Số do AI tự đưa ra". Mỗi mô phỏng có một _Thẻ Khoa học_ ghi rõ mô hình, giả định, nguồn và mức độ tin cậy.
 
 ## AI Teacher
 
-Bản này có trang chủ mới với lối vào **Virtual Lab** và **AI Teacher**, bong bóng chat trong
-Virtual Lab, tùy chọn chia sẻ ngữ cảnh mô phỏng, chế độ Think kiểm tra câu trả lời qua API
+Trang mở đầu có hai lối vào: **Virtual Lab** và **AI Teacher**. AI Teacher có bong bóng chat
+trong Virtual Lab, tùy chọn chia sẻ ngữ cảnh mô phỏng, chế độ Think kiểm tra câu trả lời qua API
 thứ hai, thư viện kiến thức có thể nạp tệp và tùy chọn Gemma chạy ngay trong app bằng WebGPU
 (không cần Ollama). Xem
 [docs/AI_TUTOR.md](docs/AI_TUTOR.md) để biết yêu cầu cài đặt, quyền riêng tư và giới hạn.
 
-![Giao diện Giai đoạn 0](docs/images/phase0-light.png)
+![Virtual Lab: bài Con lắc lò xo, hình 3D](docs/images/virtual-lab-2026-12.jpg)
 
 ## Bắt đầu nhanh
 
@@ -37,5 +38,5 @@ thứ hai, thư viện kiến thức có thể nạp tệp và tùy chọn Gemma
 
 ## Công nghệ
 
-Tauri 2 (Rust) · React 19 + TypeScript (strict) · Vite 8 · Zustand · Lucide · Vitest.
-Sẽ thêm ở các giai đoạn sau: PixiJS / three.js, Rapier, RDKit.js, KaTeX, uPlot, Zod, SQLite.
+Tauri 2 (Rust) · React 19 + TypeScript (strict) · Vite 8 · Zustand · three.js · RDKit.js · KaTeX ·
+uPlot · Zod · SQLite · Lucide · Vitest · Playwright. SimLab 3D (`game/`) dùng thêm Rapier.

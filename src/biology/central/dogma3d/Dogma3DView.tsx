@@ -129,7 +129,8 @@ function PhaseStrip({ clock }: { clock: DogmaClock }) {
       ? [{ id: 'translation' as const, start: clock.tlStart, end: clock.total }]
       : []),
   ];
-  const current = t >= clock.tlStart && clock.steps > 0 ? 'translation' : 'transcription';
+  const translating = useDogma3D((s) => s.t >= clock.tlStart && clock.steps > 0);
+  const current = translating ? 'translation' : 'transcription';
   return (
     <div className="m3d__stages" role="group" aria-label={Lz(L('Các giai đoạn', 'Stages'))}>
       {phases.map((p) => {
@@ -154,17 +155,15 @@ function PhaseStrip({ clock }: { clock: DogmaClock }) {
 }
 
 /** The time slider (the clock is illustrative; the readout is the model's position). */
-function Scrubber({ clock, model }: { clock: DogmaClock; model: DogmaModel3D }) {
+function Scrubber({ clock, said }: { clock: DogmaClock; said: string }) {
   const Lz = useLocalized();
-  const locale = useSettingsStore((s) => s.locale);
   const t = useDogma3D(shownTime);
-  const fmt = (v: number) => formatNumber(locale, v);
   return (
     <input
       type="range"
       className="dogma3d__scrub"
       aria-label={Lz(L('Thời điểm (kéo để tua)', 'Moment (drag to scrub)'))}
-      aria-valuetext={Lz(countsChip(model, momentAt(clock, t), fmt))}
+      aria-valuetext={said}
       min={0}
       max={clock.total}
       step={clock.total / 1000}
@@ -735,7 +734,7 @@ function Dogma3DScene({
         <div className="m3d__bottom" data-inset="bottom">
           <div className="dogma3d__timeline">
             <PhaseStrip clock={clock} />
-            <Scrubber clock={clock} model={model} />
+            <Scrubber clock={clock} said={counts} />
           </div>
           <p className="m3d__caption">
             {caption}{' '}

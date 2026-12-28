@@ -238,6 +238,7 @@ export function Drift3DView() {
     start: 0,
     autoplay: true,
     seconds: playSeconds(model.generations),
+    counts: (t) => generationAt(t, model.generations),
   });
   const g = generationAt(playback.t, model.generations);
   const selected = useDrift3D((s) => s.selected);

@@ -17,8 +17,8 @@ import { orbit, sectorArea } from './model';
 import { buildKeplerScene } from './scene3d';
 
 const CAPTION = L(
-  'Quỹ đạo elip của hành tinh, Mặt Trời ở một tiêu điểm. Mỗi phần tô màu là diện tích mà đoạn thẳng nối Mặt Trời với hành tinh quét được trong cùng một khoảng thời gian: các phần này bằng nhau (định luật II Kepler). Phần tô đậm nhất lớn dần theo hành tinh; các phần đã quét trong vòng này vẫn giữ màu. Mũi tên v dài theo tốc độ. Vị trí và vận tốc hành tinh do app tính; cỡ Mặt Trời và hành tinh chỉ để minh họa.',
-  'The planet’s elliptical orbit, with the Sun at one focus. Each coloured slice is the area the line from the Sun to the planet sweeps in the same time: the slices are equal (Kepler’s second law). The darkest part grows with the planet; the slices already swept this turn stay coloured. The arrow v is as long as the speed is great. The planet’s position and velocity are computed by the app; the sizes of the Sun and the planet are illustrations.',
+  'Đoạn thẳng nối Mặt Trời với hành tinh quét những diện tích bằng nhau trong những khoảng thời gian bằng nhau (định luật II Kepler); phần màu vàng đang lớn dần theo hành tinh. Vị trí và vận tốc v do app tính; cỡ và bề mặt của Mặt Trời và hành tinh, chuyển động tự quay và nền sao là minh họa, không theo tỉ lệ.',
+  'The line from the Sun to the planet sweeps equal areas in equal times (Kepler’s second law); the yellow part is growing with the planet. The app computes the position and the velocity v; the sizes and surfaces of the Sun and the planet, their spin and the starry background are illustrations, not to scale.',
 );
 
 export default function Kepler3DView() {
@@ -27,7 +27,6 @@ export default function Kepler3DView() {
   const params = useSimStore((s) => s.params);
   const scrub = useSimStore((s) => s.scrubTime);
   const frame = useSimStore((s) => s.tick);
-  const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   // The view re-renders every frame while the orbit runs: the slice area only when it changes.
   const o = useMemo(() => orbit(params), [params]);
@@ -46,15 +45,16 @@ export default function Kepler3DView() {
               planet: Lz(L('Hành tinh', 'Planet')),
             },
             read: () => sim.renderState,
+            readTime: () => sim.renderTime,
           }),
         buildKey: JSON.stringify([o, locale]),
         label: Lz(
           L(`Định luật II Kepler trong 3D: ${header}`, `Kepler’s second law in 3D: ${header}`),
         ),
-        time: scrub ?? simTime,
+        time: scrub ?? sim.renderTime,
         frame,
         running: playing,
-        viewDir: [0.15, 0.85, 1],
+        viewDir: [0.15, 1, 1],
       }}
       top={<span className="chem-chip mono">{header}</span>}
       caption={Lz(CAPTION)}

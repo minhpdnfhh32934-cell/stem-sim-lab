@@ -18,6 +18,7 @@ import { useLocalAiStore } from '@/ai/local/localAiStore';
 import { NEEDS_APP_UPDATE } from '@/ai/local/types';
 import { useT, type MessageKey } from '@/app/i18n';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { useSafetyStore } from '@/safety/safetyStore';
 import { formatEta } from '@/ui/eta';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { useChatStore } from '../chatStore';
@@ -142,9 +143,11 @@ export function QwenSettings() {
   const chosen = useLocalAiStore((s) => s.selected?.builtin === true);
   const engine = useChatStore((s) => s.engine);
   const inUse = chosen && engine === 'local';
+  // Settings stays mounted: the card opens or locks when the 18+ answer changes.
+  const allowed = useSafetyStore((s) => s.status?.aiAllowed);
   useEffect(() => {
     void useBuiltinStore.getState().refresh();
-  }, []);
+  }, [allowed]);
 
   const unselect = () => {
     useLocalAiStore.getState().select(null);
@@ -282,7 +285,10 @@ export function QwenSettings() {
               type="button"
               className="btn btn--accent"
               disabled={busy !== null}
-              onClick={() => void store.download()}
+              onClick={() => {
+                setRemoved(false);
+                void store.download();
+              }}
             >
               <Download size={15} aria-hidden="true" />
               {partial !== null

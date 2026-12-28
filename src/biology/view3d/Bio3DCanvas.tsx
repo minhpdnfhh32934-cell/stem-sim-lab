@@ -274,6 +274,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
             h.height(),
             insets,
             b.fitMargin,
+            b.lookDown,
           )
         : null;
     const toCamera: [number, number, number] = [d.x, d.y, d.z];
@@ -585,7 +586,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     const mount = () => {
       if (!active || kit.isDisposed) return;
       const t = timeNow();
-      if (t !== undefined) built.setTime?.(t);
+      if (t !== undefined) built.setTime?.(t, timeRef.current);
       built.select?.(selectedRef.current);
       sceneRef.current = built;
       h.setScene(built.kit.scene, () => {
@@ -661,7 +662,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     const s = sceneRef.current;
     const t = timeNow();
     if (!s || t === undefined) return;
-    s.setTime?.(t);
+    s.setTime?.(t, timeRef.current);
     const h = hostRt.current;
     if (cameraModeRef.current === 'follow' && h) syncFollow(h);
     h?.request();
@@ -729,7 +730,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     const s = sceneRef.current;
     const ticks = running && s?.tick !== undefined;
     if (!s || !(clock || ticks)) return;
-    if (clock) s.setTime?.(clock());
+    if (clock) s.setTime?.(clock(), timeRef.current);
     if (ticks) s.tick?.(dt);
     const h = hostRt.current;
     if (cameraModeRef.current === 'follow' && h) syncFollow(h);

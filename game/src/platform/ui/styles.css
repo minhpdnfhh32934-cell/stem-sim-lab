@@ -2898,6 +2898,25 @@ button.slot:focus-visible {
   margin: 0;
 }
 
+/* The camera's hand signs have long names and texts: the whole width, and a long name wraps. */
+.controls-signs {
+  grid-column: 1 / -1;
+}
+
+.controls-signs .controls-list {
+  grid-template-columns: fit-content(40%) minmax(0, 1fr);
+}
+
+/* First in the pause menu: the hands play, and SimLab's camera panel lies at the bottom right. The
+   signs then keep to the left column, clear of it, each text under its name. */
+.pause-keys .controls-signs:first-child {
+  grid-column: auto;
+}
+
+.pause-keys .controls-signs:first-child .controls-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .controls-keys {
   display: flex;
   flex-wrap: wrap;

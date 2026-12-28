@@ -11,7 +11,7 @@ import { centralDogma } from '../../modules';
 import { codingToMrna, complement } from '../dogma';
 import { useDogmaStore } from '../state';
 import { CentralDogmaPanel, CentralDogmaStage } from '../views';
-import { dogmaClock, dogmaModel3d, keyTime } from './binding';
+import { STEP, dogmaClock, dogmaModel3d, keyTime } from './binding';
 import { dogmaCard3d } from './components';
 import { Dogma3DView } from './Dogma3DView';
 import { useDogma3D } from './store';
@@ -165,6 +165,35 @@ describe('Dogma3DView', () => {
       'UAA là bộ ba kết thúc — không có tRNA nào đến, chuỗi polypeptide được giải phóng.',
     );
     expect(screen.getByText('Chuỗi polypeptide: 6 amino acid')).toBeInTheDocument();
+  });
+
+  it('while it plays, the slider tells the count of the chip, at once', () => {
+    const { factory } = fakeRenderer();
+    render(<Dogma3DView createRenderer={factory} />);
+    // The second amino acid has just joined the chain.
+    act(() => {
+      const t = clock.tlStart + (1 + STEP.ARRIVE) * clock.perCodon + 0.005;
+      useDogma3D.setState({ t, playing: true });
+    });
+    const said = 'Chuỗi polypeptide: 2 amino acid';
+    expect(screen.getByText(said)).toBeInTheDocument();
+    expect(screen.getByRole('slider', { name: /Thời điểm/ })).toHaveAttribute(
+      'aria-valuetext',
+      said,
+    );
+  });
+
+  it('marks translation as soon as it begins, also after a long transcription', () => {
+    const long = 'ATG' + 'GCT'.repeat(70) + 'TAA';
+    useDogmaStore.setState({ input: long });
+    const { tlStart } = dogmaClock(dogmaModel3d(long));
+    const { factory } = fakeRenderer();
+    render(<Dogma3DView createRenderer={factory} />);
+    act(() => {
+      useDogma3D.setState({ t: tlStart + 0.005, playing: true });
+    });
+    expect(screen.getByText('Dịch mã', { selector: 'strong' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dịch mã' })).toHaveAttribute('aria-current', 'step');
   });
 
   it('the step buttons go through transcription, then codon by codon; the slider scrubs', () => {

@@ -863,8 +863,8 @@ Giới hạn hiện tại:
 - **Lịch sử** (thẻ ở cột trái): mọi mô phỏng đã mở, kèm thông số cuối cùng. Bấm để mở lại; bấm
   thùng rác để xóa.
 - **Nguồn & Giả định:** một trang tổng hợp nguyên tắc khoa học, nguồn của mọi bộ dữ liệu (kèm số mục
-  chờ giáo viên duyệt), tài liệu tham khảo và giả định của chủ đề đang mở — dùng khi trình bày với
-  giám khảo.
+  chờ giáo viên duyệt), tài liệu tham khảo và giả định của chủ đề đang mở — để biết số liệu và
+  công thức lấy từ đâu.
 - **Chế độ trình chiếu (F5, hoặc nút trình chiếu ở thanh trên):** toàn màn hình, chữ to hơn, ẩn
   thanh trên và các bảng phụ. Esc (hoặc nút **Thoát trình chiếu**) để thoát.
 - **Chế độ trưng bày:** Ctrl+K → **Chế độ trưng bày (tự chạy các cảnh)** bật chế độ trình chiếu và tự

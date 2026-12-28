@@ -103,12 +103,15 @@ export class ExperimentCatalog {
     const { content, texts: t } = this.game;
     const show = this.show;
     const subjects = subjectCatalog(content);
-    const total = subjects.flatMap((s) => s.topics.flatMap((topic) => topic.experiments)).length;
+    // An experiment may stand in two topics: counted once, as `savedRuns` counts it.
+    const total = new Set(
+      subjects.flatMap((s) => s.topics.flatMap(({ topic }) => topic.experiments)),
+    ).size;
     const progress = show(el('p', 'menu-catalog-progress'), () =>
       this.savedScene === null
         ? t.ui('catalog.noSave', 'No saved game yet: an experiment run to its end is marked here.')
         : t.ui('catalog.saved', 'Your saved game: {done} of {total} experiments run to the end', {
-            done: [...this.savedRuns].length,
+            done: this.savedRuns.size,
             total,
           }),
     );

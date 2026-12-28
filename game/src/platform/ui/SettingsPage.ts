@@ -33,7 +33,7 @@ export class SettingsPage {
         {
           eyebrow: () => t.ui('settings.eyebrow', 'Menu'),
           title: () => t.ui('menu.settings', 'Settings'),
-          lead: () => t.ui('settings.lead', 'Changes apply at once and are kept in this browser.'),
+          lead: () => t.ui('settings.lead', 'Changes apply at once and are kept on this computer.'),
         },
         onBack,
       ),

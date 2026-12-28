@@ -18,12 +18,13 @@ import {
   type VoiceSession,
 } from '@/teacher/voice/speak';
 import type { SpeechRole } from '@/teacher/voice/speechPlan';
+import { DOMAIN_COMMA } from '@/teacher/voice/vietnameseText';
 import { useVoiceStore } from '@/teacher/voice/voiceStore';
 import type { Locale } from '@/app/i18n/types';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { cleanAnswer, type CleanOptions } from '@/teacher/chat/answerClean';
 import { useChatStore } from '@/teacher/chat/chatStore';
-import { ITALIC } from '@/teacher/chat/messageParse';
+import { ITALIC, STAR_POWER } from '@/teacher/chat/messageParse';
 import { useTeacherStore } from '@/teacher/teacherStore';
 import { markdownToScript } from './fromMarkdown';
 import { validateLesson, type ValidatedLesson } from './lessonCheck';
@@ -247,6 +248,7 @@ export function subtitleText(speech: string): string {
         )
         .replace(/[{}]/g, '');
     })
+    .replace(STAR_POWER, '^')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(ITALIC, (m) => m.slice(1, -1))
     .replace(/[`#]/g, '')
@@ -255,7 +257,10 @@ export function subtitleText(speech: string): string {
 }
 
 /** A script `subtitleText` keeps as text after a letter, digit or bracket: "v_y", "V_max", "x_(2n)", "e^(-kt)". */
-const SCRIPT = /(?<=[\p{L}\p{N})])([_^])(?:\(([^()]{1,24})\)|([\p{L}\p{N}]+))/gu;
+const SCRIPT = new RegExp(
+  String.raw`(?<=[\p{L}\p{N})])([_^])(?:\(([^()]{1,24})\)|((?<=\^)(?:0\.\d+|\d+(?!${DOMAIN_COMMA}),\d+)(?![\d^\p{L}⁰¹²³⁴-⁹√]|[.,][\d\p{L}(]|[ \t]*[·⋅×*][ \t]*[\d\p{L}(])|[\p{L}\p{N}]+))`,
+  'gu',
+);
 
 /** A subtitle in pieces, its `_`/`^` scripts apart, so the board shows them lowered or raised. */
 export function subtitlePieces(text: string): { text: string; script: 'sub' | 'sup' | null }[] {

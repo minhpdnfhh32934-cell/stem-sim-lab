@@ -18,6 +18,7 @@ import vi from '@/app/i18n/locales/vi';
 import type { Locale } from '@/app/i18n/types';
 import {
   ITALIC,
+  STAR_POWER,
   displayDelimiters,
   inlineDelimiters,
   parseMessage,
@@ -80,6 +81,7 @@ const LIST_ITEM = /^\s*(?:[-*+•]\s+|\d{1,2}[.)]\s)/u;
  */
 function stripMd(s: string): string {
   return s
+    .replace(STAR_POWER, '^')
     .replace(/\*\*(?=\S)([^\n]*?\S)\*\*/g, '$1')
     .replace(ITALIC, (m) => m.slice(1, -1))
     .replace(/`([^`]+)`/g, '$1')
@@ -406,7 +408,15 @@ class Builder {
 function tableRows(lines: string[]): string[][] {
   return lines
     .filter((l) => !/^\s*\|[\s:|-]+\|\s*$/.test(l))
-    .map((l) => tableCells(l).map((c) => stripMd(markupToText(inlineDelimiters(c)))));
+    .map((l) =>
+      tableCells(l).map((c) =>
+        stripMd(
+          markupToText(
+            inlineDelimiters(c.replace(/^\s*\*\s+/, '').replace(/<br\s*\/?>\s*\*\s+/gi, '; ')),
+          ),
+        ),
+      ),
+    );
 }
 
 /**

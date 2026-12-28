@@ -17,7 +17,6 @@ import { DataTable } from '../gas/DataTable';
 import { L, TITLE, inductionCard } from './card';
 import { PERIOD_ON_SCREEN, inductionClock } from './clock';
 import {
-  averageEmf,
   effectiveEmf,
   emfAt,
   flux,
@@ -30,7 +29,15 @@ import {
   threePhaseAt,
   type Generator,
 } from './model';
-import { TABS, between, generatorOf, setInduction, useInductionStore, type Tab } from './store';
+import {
+  TABS,
+  between,
+  fluxChange,
+  generatorOf,
+  setInduction,
+  useInductionStore,
+  type Tab,
+} from './store';
 import './induction.css';
 
 const Induction3DView = lazy(() =>
@@ -136,12 +143,10 @@ function FluxView() {
   const Lz = useLocalized();
   const { locale } = useFmt();
   const s = useInductionStore();
-  const { B1, B2, alpha1, alpha2, S, N, dt, turn } = s;
+  const { B1, alpha1, S, turn } = s;
   const { B, alpha } = between(s);
   const phi = flux(B, S, alpha);
-  const phi1 = flux(B1, S, alpha1);
-  const phi2 = flux(B2, S, alpha2);
-  const e = averageEmf(N, phi1, phi2, dt);
+  const { phi1, phi2, e } = fluxChange(s);
   const ref = useCanvas(
     ({ ctx, width, height, css }) => {
       const top = 70;
@@ -334,10 +339,9 @@ export function InductionStage() {
 function FluxPanel() {
   const Lz = useLocalized();
   const { locale } = useFmt();
-  const { B1, B2, alpha1, alpha2, S, N, dt } = useInductionStore();
-  const phi1 = flux(B1, S, alpha1);
-  const phi2 = flux(B2, S, alpha2);
-  const e = averageEmf(N, phi1, phi2, dt);
+  const s = useInductionStore();
+  const { B1, B2, alpha1, alpha2, S, N, dt } = s;
+  const { dPhi, e } = fluxChange(s);
   return (
     <>
       <LabeledNumber
@@ -398,7 +402,7 @@ function FluxPanel() {
       />
       <dl className="induction-panel__facts">
         <dt>ΔΦ</dt>
-        <dd className="mono">{`${sci(locale, phi2 - phi1)} Wb`}</dd>
+        <dd className="mono">{`${sci(locale, dPhi)} Wb`}</dd>
         <dt>{Lz(L('Suất điện động cảm ứng e', 'Induced e.m.f. e'))}</dt>
         <dd className="mono induction-panel__emf">{`${sci(locale, e)} V`}</dd>
       </dl>
@@ -414,8 +418,7 @@ function FluxPanel() {
       )}
       <p className="small">
         {Lz(
-          // Equal up to the rounding of the cosines (α = 60° and 300°).
-          Math.abs(phi2 - phi1) <= 1e-12 * S * Math.max(Math.abs(B1), Math.abs(B2))
+          dPhi === 0
             ? B1 === B2 && alpha1 === alpha2
               ? L(
                   'Từ thông không đổi nên không có dòng điện cảm ứng.',
@@ -425,7 +428,7 @@ function FluxPanel() {
                   'Từ thông lúc sau bằng lúc đầu nên suất điện động trung bình trong cả khoảng Δt bằng 0. Trong lúc đổi, từ thông vẫn thay đổi.',
                   'The flux ends as it began, so the mean e.m.f. over the whole Δt is 0. On the way the flux does change.',
                 )
-            : phi2 > phi1
+            : dPhi > 0
               ? L(
                   'Từ thông tăng: dòng điện cảm ứng sinh ra từ trường ngược chiều để chống lại sự tăng đó (định luật Lenz), nên e < 0.',
                   'The flux grows: the induced current makes a field that opposes the growth (Lenz’s law), so e < 0.',
@@ -558,9 +561,8 @@ export function InductionBottom() {
   );
   const g = useInductionStore(useShallow(generatorOf));
   if (tab === 'flux') {
-    const { B1, B2, alpha1, alpha2, S, N, dt } = change;
-    const phi1 = flux(B1, S, alpha1);
-    const phi2 = flux(B2, S, alpha2);
+    const { B1, B2, alpha1, alpha2, N } = change;
+    const { phi1, phi2, e: mean } = fluxChange(change);
     const row = (name: LocalizedText, B: number, alpha: number, phi: number) => [
       Lz(name),
       n(B),
@@ -568,7 +570,7 @@ export function InductionBottom() {
       sci(locale, phi),
       sci(locale, N * phi),
     ];
-    const e = `e = −NΔΦ/Δt = ${sci(locale, averageEmf(N, phi1, phi2, dt))} V`;
+    const e = `e = −NΔΦ/Δt = ${sci(locale, mean)} V`;
     return (
       <DataTable
         className="induction-table"

@@ -23,7 +23,7 @@
  * Nothing here changes, rounds or invents a number (property test in lessonCheck.test.ts). Pure:
  * no store imports, so the parsers and the tests use it directly.
  */
-import { ITALIC } from '@/teacher/chat/messageParse';
+import { ITALIC, STAR_POWER } from '@/teacher/chat/messageParse';
 import {
   EXCERPT_HEADER,
   EXCERPT_HEADER_COMPACT,
@@ -326,6 +326,7 @@ export function sanitizeBoardText(text: string, math = false): string {
   });
   t = markupToText(t);
   t = withoutLinks(t)
+    .replace(STAR_POWER, '^')
     // Bold marks; a blank to fill in ("F = ____ N") keeps its underscores.
     .replace(/\*\*|~~/g, '')
     .replace(/(?<!_)__(?!_)/g, '')

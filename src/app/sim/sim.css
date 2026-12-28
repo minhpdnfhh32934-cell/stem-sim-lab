@@ -264,6 +264,18 @@
   background: var(--pending-soft);
   color: var(--pending);
 }
+/* One width for "mặc định", "đã chỉnh" and "đề bài", kept while the note stands for all of them:
+   the first change never moves a name to another line, nor the slider under the pointer. */
+.params .param__source {
+  min-width: 5.4em;
+  text-align: center;
+}
+.params--default .param__source {
+  visibility: hidden;
+}
+.params__note[aria-hidden='true'] {
+  visibility: hidden;
+}
 .param__controls {
   display: grid;
   grid-template-columns: 1fr 5.2rem auto;
@@ -740,8 +752,43 @@
   right: var(--space-3);
   z-index: 2;
   display: flex;
-  align-items: center;
+  /* Why there is no 3D goes under the switch, which stays in its corner under the pointer. */
+  flex-direction: column;
+  align-items: flex-end;
   gap: var(--space-2);
+  pointer-events: none;
+}
+.stage__view-switch .segmented {
+  pointer-events: auto;
+}
+/* A small block at the edge: on one line it lay over the plates, the pivot and the orbit. */
+.stage__view-switch .chem-chip {
+  max-width: 15.5rem;
+  border-radius: var(--radius-md);
+}
+/* Here, not in chem.css: a physics scene shows that reason before any chemistry sheet has loaded. */
+.chem-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--bg-panel);
+  font-size: var(--text-xs);
+  box-shadow: var(--shadow-sm);
+}
+.chem-chip--qual {
+  background: var(--conf-qual-soft);
+  color: var(--conf-qual);
+  border-color: transparent;
+  font-weight: 600;
+}
+.chem-chip--approx {
+  background: var(--conf-approx-soft);
+  color: var(--conf-approx);
+  border-color: transparent;
+  font-weight: 600;
 }
 /* In a module's 2D page too the switch stands where the 3D view has it, at its size (a phone's
    one-line bar scrolls: there it stays a chip). Not in bio.css: that comes only with a 3D view. */
