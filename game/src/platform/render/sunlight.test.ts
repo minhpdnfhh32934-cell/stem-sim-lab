@@ -42,11 +42,13 @@ describe('the sun through the windows', () => {
       [0, 1, 2, 3]
         .slice(0, sunUniforms.uSunPanes.value)
         .map((i) => sunUniforms.uSunRect.value.elements[4 * i]);
-    sun.update(at(8));
+    sun.update(at(8), true);
     expect(seen()).toEqual([-26]);
-    sun.update(at(16));
+    sun.update(at(16), true);
     expect(seen()).toEqual([-20]);
-    sun.update(at(23));
+    sun.update(at(23), true);
+    expect(seen()).toEqual([]);
+    sun.update(at(8), false); // Low
     expect(seen()).toEqual([]);
   });
 
@@ -57,9 +59,9 @@ describe('the sun through the windows', () => {
     expect(roofOf(kinematics, pane('east', -20, -17))).toBeNull();
     const sun = new Sunlight();
     sun.look([], roof, null);
-    sun.update(at(12));
+    sun.update(at(12), true);
     expect(sunUniforms.uSunRoof.value.w).toBeCloseTo(1.5);
-    sun.update(at(1));
+    sun.update(at(1), true);
     expect(sunUniforms.uSunRoof.value.w).toBe(0);
   });
 });

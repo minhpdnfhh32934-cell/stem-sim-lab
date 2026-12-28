@@ -181,14 +181,14 @@ export class Sunlight {
     );
   }
 
-  /** The hour outside (nothing is allocated). */
-  update(clockS: number): void {
+  /** The hour outside; `on`: the preset draws the sun, Low does not (nothing is allocated). */
+  update(clockS: number, on: boolean): void {
     const { uSunPanes, uSunAt, uSunLight, uSunRect, uSunWall, uSunRoom, uSunRoof, uSunHall } =
       sunUniforms;
     sunDirection(clockS, this.at);
     const [x, y, z] = this.at;
     uSunAt.value.set(x, y, z);
-    const up = THREE.MathUtils.smoothstep(y, 0, LOW) * daylight(clockS);
+    const up = on ? THREE.MathUtils.smoothstep(y, 0, LOW) * daylight(clockS) : 0;
     let n = 0;
     if (up > 0) {
       uSunLight.value.lerpColors(DAY, DUSK, twilight(clockS)).multiplyScalar(up);

@@ -136,7 +136,7 @@ import { DarkroomGlow } from './darkroomGlow';
 import { type DressPart, dressRoom } from './dress';
 import { laserPath } from './dress/darkroom';
 import { fittings } from './dress/fittings';
-import { type Lamp, mirrorFloor, wallMap } from './floorMirror';
+import { floorShine, type Lamp, mirrorFloor, wallMap } from './floorMirror';
 import { paintSky } from './sky';
 import { SkyGlass } from './skyGlass';
 import type * as CityModule from './city/CityView';
@@ -2935,6 +2935,7 @@ export class WorldRenderer implements GameSystem {
   private setLighting(mode: 'basic' | 'enhanced'): void {
     this.enhanced = mode === 'enhanced';
     this.roomLit = this.enhanced && QUALITY[this.game.graphicsQuality].roomLights;
+    floorShine.value = this.roomLit ? 1 : 0;
     this.hemisphere.color.set(this.enhanced ? '#f2f6ff' : '#ffffff');
     this.hemisphere.groundColor.set(this.enhanced ? '#a9a8a4' : '#56606b');
     // Hidden lights are left out of the shaders; only a change of preset or model changes them.
@@ -3825,7 +3826,7 @@ export class WorldRenderer implements GameSystem {
         roomId,
       );
     }
-    this.sunlight.update(clockS);
+    this.sunlight.update(clockS, this.roomLit);
   }
 
   /**

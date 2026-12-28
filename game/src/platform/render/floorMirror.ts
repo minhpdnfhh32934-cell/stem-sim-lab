@@ -138,7 +138,11 @@ function add(sum: Float32Array, at: number, { r, g, b }: THREE.Color, share: num
   sum[4 * at + 3] = (sum[4 * at + 3] ?? 0) + share;
 }
 
+/** 1: floors show their sheen; 0 on Low, which may not get slower. */
+export const floorShine = { value: 1 };
+
 const PARS = /* glsl */ `
+uniform float uMirrorOn;
 uniform sampler2D tMirrorWalls;
 uniform vec4 uMirrorPlan; // x0, x1, z0, z1
 uniform vec3 uMirrorRoom; // the floor, the ceiling over it, how much of a mirror
@@ -197,6 +201,7 @@ export function mirrorFloor(
     },
     uMirrorLamps: { value: Math.min(LAMPS, lamps.length) },
     uMirrorSky: sky,
+    uMirrorOn: floorShine,
   };
   // Marked by a number: a copy of the material (a room being switched off) keeps it, and its sheen.
   const id = ++made;
@@ -227,7 +232,7 @@ export function addFloorMirror(
       /* glsl */ `{
   vec3 look = normalize( vRoomAt - cameraPosition );
   float along = 1.0 - max( - look.y, 0.0 );
-  float share = uMirrorRoom.z * ( 0.05 + 0.95 * along * along * along * along )
+  float share = uMirrorOn * uMirrorRoom.z * ( 0.05 + 0.95 * along * along * along * along )
     * ( 1.0 - smoothstep( 0.25, 0.7, roomStood ) );
   #ifdef USE_AOMAP
     share *= ambientOcclusion; // its lamps are going out
