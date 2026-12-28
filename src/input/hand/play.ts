@@ -5,6 +5,11 @@ import type { GameSignPose } from './types';
 
 /** What the hands ask of SimLab 3D now. The game gets only this: no camera, no joints. */
 export interface HandPlay {
+  /**
+   * Whose hands these are: another number after each change of person, and each start. The counts and
+   * ways below go on from the person before: what they rose by in between is nobody's command.
+   */
+  person: number;
   /** 1 forward, -1 back, 0 standing or turning on the spot. Backward motion never runs. */
   walk: -1 | 0 | 1;
   run: boolean;
@@ -223,6 +228,9 @@ interface HandState {
   way: Way;
 }
 
+/** One number for every person and every start, so that none comes twice. */
+let people = 0;
+
 /**
  * Hands and arms as a game pad for SimLab 3D. Both hands mean the same, so one hand is enough: an
  * index finger held up walks (user decision 18/12/2026: the arm up and aside walks and turns, to a
@@ -287,6 +295,7 @@ export function createHandPlay(): {
   const swings = [createSwings(), createSwings()] as const;
   const swung: Record<Swing, number> = { push: 0, left: 0, right: 0, raise: 0 };
   let last = 0;
+  let person = ++people;
 
   /**
    * Maybe another hand from this picture on: it neither finishes a sign the one before it began, nor
@@ -527,6 +536,7 @@ export function createHandPlay(): {
         ? (reach as readonly [{ w: number; h: number }, { w: number; h: number }])
         : [reach as { w: number; h: number }, reach as { w: number; h: number }];
       if (newPerson) {
+        person = ++people;
         resetHand(0, t);
         resetHand(1, t);
       }
@@ -586,6 +596,7 @@ export function createHandPlay(): {
       const hand = h1 && !(h0 && h0.since <= h1.since) ? 1 : 0;
       const hold = hand ? h1 : h0;
       return {
+        person,
         walk: walker && way !== 'side' ? (walker.sign === 'back' ? -1 : 1) : 0,
         run: walker?.sign === 'walk' && walker.pace === 'run',
         turn: way === 'straight' ? 0 : right < 0 ? -TURN : TURN,

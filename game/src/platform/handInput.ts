@@ -153,7 +153,12 @@ export class HandInput implements GameSystem {
       this.letGo();
       return;
     }
-    const before = this.hidden ? play : (this.seen ?? play);
+    let before = this.hidden ? play : (this.seen ?? play);
+    if (before.person !== play.person) {
+      // Another person: what the one before asked for last, or still holds, is not theirs.
+      this.letGo();
+      before = play;
+    }
     this.hidden = false;
     this.seen = play;
 

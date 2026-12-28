@@ -24,6 +24,8 @@ export class DrawnHand {
   private shape: { from: Shape; to: Shape; t: number } = { from: 'open', to: 'open', t: -1 };
   private way = { x0: 0, y0: 0, x: 0, y: 0, t: -1, length: 1 };
   private seed = 1;
+  /** The tracker does not find it (or nobody is there). */
+  lost = false;
 
   constructor(private readonly now: () => number) {}
 
@@ -80,7 +82,7 @@ export function drawnHandControl(hand: DrawnHand): ReturnType<typeof createHandC
         if (msg.kind === 'init') answer({ kind: 'ready' }, 0);
         if (msg.kind === 'close') answer({ kind: 'closed' }, 0);
         if (msg.kind !== 'frame') return;
-        const hands = [hand.read((msg.t - CAMERA) / 1000)];
+        const hands = hand.lost ? [] : [hand.read((msg.t - CAMERA) / 1000)];
         answer({ kind: 'result', id: msg.id, hands, pose: null }, READING);
       },
     };

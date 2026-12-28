@@ -5,6 +5,7 @@ import type { HandPlay } from './net/simlabHost';
 
 const H = 1 / 60;
 const STILL: HandPlay = {
+  person: 1,
   walk: 0,
   run: false,
   turn: 0,
@@ -157,6 +158,30 @@ describe('hands before the camera', () => {
     expect(game.input.isHeld('interact')).toBe(false);
     frames(10, { uses: 2 });
     expect(presses).toBe(2);
+  });
+
+  it('what another person asked for and the game has not read yet is not done', async () => {
+    const { game, frames } = await setup();
+    const done: string[] = [];
+    const update = game.interaction.update.bind(game.interaction);
+    game.interaction.update = (dt) => {
+      for (const action of ['interact', 'jump', 'throw'] as const) {
+        if (game.input.wasPressed(action)) done.push(action);
+      }
+      update(dt);
+    };
+    frames(10, { walk: 1 });
+    const { yaw } = game.state.player;
+    const counts = { uses: 1, opened: [1, 0], jumps: 1, throws: 1, items: 1, lookX: 0.5 } as const;
+    const { selected } = game.inventory;
+    frames(30, { ...counts, person: 2 });
+    expect(done).toEqual([]);
+    expect(game.input.stickY).toBe(0);
+    expect(game.inventory.selected).toBe(selected);
+    expect(game.state.player.yaw).toBeCloseTo(yaw, 5);
+    // From there on this person's own commands count.
+    frames(10, { ...counts, uses: 2, person: 2 });
+    expect(done).toEqual(['interact']);
   });
 
   /** The steel ball on its bench, taken by the first fist. */

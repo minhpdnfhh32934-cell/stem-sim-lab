@@ -46,6 +46,23 @@ describe('a part slid by a closed hand', () => {
     expect(game.input.isHeld('throw')).toBe(false);
   });
 
+  it('another person before the camera: let go, and what the one before did last is not done', () => {
+    aim(BOB);
+    hands.close();
+    // Opened in place, but the game reads it only with the next person there.
+    hands.set({ person: 2, closed: [false, false], opened: [1, 0], hold: null });
+    hands.frames(4);
+    expect(state()).not.toBe('running');
+    expect(hands.asked).toBeNull();
+    hands.close();
+    hands.move(0.1, 0, 0.4);
+    expect(game.handles.dragging).toBe(true);
+    hands.set({ person: 3, closed: [true, false] });
+    hands.frames(1);
+    expect(game.handles.dragging).toBe(false);
+    expect(game.input.isHeld('throw')).toBe(false);
+  });
+
   it('is found just beside the aim too, and held as if aimed at', () => {
     aim(BOB);
     const { player } = game.state;

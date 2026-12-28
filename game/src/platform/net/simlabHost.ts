@@ -38,6 +38,11 @@ function host(): SimlabRooms | null {
  * typecheck fails when this copy and its own differ (src/app/game/gameHand.test.ts).
  */
 export interface HandPlay {
+  /**
+   * Whose hands these are: another number after each change of person, and each start. The counts and
+   * ways below go on from the person before: what they rose by in between is nobody's command.
+   */
+  readonly person: number;
   /** 1 forward, −1 back (two fingers up), 0 standing or turning on the spot. */
   readonly walk: -1 | 0 | 1;
   readonly run: boolean;
@@ -63,9 +68,10 @@ export interface HandPlay {
   readonly items: number;
   /**
    * The fist closed now (its number as in `usesByHand`) and how far its palm has moved since it
-   * closed, right and down as the player sees it, in widths and heights of reach. Null: no fist, the
-   * hand opened, not seen whole for longer than a fist survives, or another hand in its place. A later
-   * fist of the other hand does not take over one still closed.
+   * closed, right and down as the player sees it, in widths and heights of reach. Null: no fist; the
+   * hand opened or was let down; it was not read for sure as a fist for 0.5 s, or not seen for 0.35 s;
+   * or another hand is in its place. One that slips open for less than 0.5 s comes back with its
+   * number. A later fist of the other hand does not take over one still closed.
    */
   readonly hold: {
     readonly hand: 0 | 1;

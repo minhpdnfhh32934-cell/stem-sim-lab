@@ -12,6 +12,7 @@ import type { HandPlay } from './net/simlabHost';
 const H = 1 / 60;
 
 export const STILL: HandPlay = {
+  person: 1,
   walk: 0,
   run: false,
   turn: 0,

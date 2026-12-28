@@ -334,6 +334,33 @@ describe('hand control of SimLab 3D', () => {
     },
   );
 
+  it.each([7, 10, 25])(
+    'a press the game has not read yet dies with a change of person (%i readings a second)',
+    async (hz) => {
+      const { frame, presses, update } = await gameWithHandInput();
+      for (let i = 0; i < hz; i++) frame(hz, drawnHand('open'), null);
+      // Closed, and before the game's next frame somebody else is nearest, a palm open.
+      while (gameHand.play()?.uses === 0) show(makeFistHand(), 1, 1000 / hz);
+      show(drawnHand('open'), 1, 1000 / hz, [true, false], true);
+      update();
+      for (let i = 0; i < hz; i++) frame(hz, drawnHand('open'), null);
+      expect(presses).toEqual([]);
+      for (let i = 0; i < hz; i++) frame(hz, makeFistHand(), null);
+      expect(presses).toEqual(['interact']);
+    },
+  );
+
+  it('the camera stopped and started again counts as another person', () => {
+    gameHand.start();
+    show(drawnHand('open'));
+    const before = gameHand.play()?.person;
+    expect(gameHand.play()?.person).toBe(before);
+    gameHand.stop();
+    gameHand.start();
+    show(drawnHand('open'));
+    expect(gameHand.play()?.person).not.toBe(before);
+  });
+
   it.each([10, 20, 30])(
     'practice does not borrow a kept sign to confirm the other hand (%i readings a second)',
     (hz) => {
