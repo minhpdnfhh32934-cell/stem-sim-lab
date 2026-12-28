@@ -101,7 +101,7 @@
               gửi (tùy độ dài); trạng thái mô phỏng đang mở chỉ khi bật “Lấy thông tin từ màn hình”
               (dữ liệu app, không phải ảnh chụp màn hình). Trong bài Science Studio, thông tin này
               có thể gồm cả dự đoán, lời giải thích, kết luận và ghi chú bạn đã viết, cùng câu trả
-              lời AI gần nhất lưu trong bài.
+              lời AI gần nhất lưu trong bài và tên AI đã trả lời.
             </td>
             <td>
               Nhà cung cấp bạn chọn: Google (Gemini), Anthropic (Claude) hoặc Groq. Khi tắt Think,
@@ -118,8 +118,8 @@
               tính, bản tóm tắt trò chuyện AI Teacher nếu có, trích đoạn thư viện và tên tệp nguồn
               nếu có. Nếu hỏi về bảng, tiêu đề và các bước lân cận cũng có thể được gửi (tùy độ dài)
               dù không bật “Lấy thông tin từ màn hình”; trạng thái mô phỏng đang mở, có thể gồm cả
-              phần bạn viết và câu trả lời AI gần nhất trong bài Science Studio như ở dòng trên, chỉ
-              khi bật mục đó (dữ liệu app, không phải ảnh chụp màn hình).
+              phần bạn viết, câu trả lời AI gần nhất và tên AI đó trong bài Science Studio như ở
+              dòng trên, chỉ khi bật mục đó (dữ liệu app, không phải ảnh chụp màn hình).
             </td>
             <td>
               Nhà cung cấp thứ hai bạn chọn để rà soát; từ bản 0.6.0 không dùng dịch vụ dự phòng
@@ -386,20 +386,22 @@
             its title and nearby steps (as space allows). Simulation state from the app (not a
             screenshot) is sent only when screen context is on; in a Science Studio lesson it may
             include the prediction, explanation, conclusion and notes you wrote and the latest AI
-            answer kept in the lesson → your chosen provider (Google Gemini, Anthropic Claude or
-            Groq). If Think is off and the chosen provider is out of quota, an ordinary request or
-            summary request may go to the configured fallback (default Groq, only if it has a key).
-            With Think on, from 0.6.0 neither the answer nor the review uses the fallback; in older
-            versions the review, the summary and a continued answer could.
+            answer kept in the lesson, with the name of the AI that gave it → your chosen provider
+            (Google Gemini, Anthropic Claude or Groq). If Think is off and the chosen provider is
+            out of quota, an ordinary request or summary request may go to the configured fallback
+            (default Groq, only if it has a key). With Think on, from 0.6.0 neither the answer nor
+            the review uses the fallback; in older versions the review, the summary and a continued
+            answer could.
           </li>
           <li>
             “Think”: the question, draft answer (including one from Gemma or another AI on this
             computer), learning level, app-computed results, any AI Teacher chat summary, used
             library excerpts and, when there are any, source file names. A board question may also
             send the board title and nearby steps (as space allows) even when screen context is off;
-            current simulation state, which may include what you wrote and the latest AI answer in a
-            Science Studio lesson as above, is sent only when enabled (app data, not a screenshot) →
-            the second provider you chose. From 0.6.0 Think does not use the quota fallback.
+            current simulation state, which may include what you wrote, the latest AI answer and the
+            name of that AI in a Science Studio lesson as above, is sent only when enabled (app
+            data, not a screenshot) → the second provider you chose. From 0.6.0 Think does not use
+            the quota fallback.
           </li>
           <li>
             “Khoanh để hỏi” (Circle to ask) on the board, from 0.6.0: the words and formulas inside
