@@ -34,6 +34,25 @@ interface Hold {
   state: 'still' | 'slides' | 'over';
 }
 
+/** How long (s) after a fist that found nothing the next one is told so again. */
+const SAY_EVERY = 5;
+
+/**
+ * What a fist can do to a target now: what E, the second key and a click do, each once. What only
+ * looks closer counts where E would be refused.
+ */
+export function fistActions(interaction: Game['interaction'], target: string): InteractionAction[] {
+  const first = interaction.primaryAction(target);
+  const second = interaction.secondaryAction(target);
+  const click = interaction.ownClickAction(target);
+  const can = first !== null && interaction.blockedReason(target, first) === null;
+  return [
+    ...(first ? [first] : []),
+    ...(second && !(can && second.extra) ? [second] : []),
+    ...(click && click.id !== first?.id && click.id !== second?.id ? [click] : []),
+  ];
+}
+
 /** One thing a fist can do now, in the prompt's words. */
 export interface HandOption {
   readonly label: string;
@@ -72,7 +91,6 @@ export class HandInput implements GameSystem {
   private readonly pressed: InputAction[] = [];
   /** Commands that accumulated while a menu or panel was showing are not played after it closes. */
   private hidden = false;
-  /** A held item waits for this same hand's fist to open. */
   /** The fist that waits for its hand to open; once that hand is lost, the other hand's openings from then on count. */
   private waits: {
     hand: 0 | 1;
@@ -85,6 +103,9 @@ export class HandInput implements GameSystem {
   private asked: HandChoice | null = null;
   /** What the hand pressed in the choice: done as the next frame begins, like a key. */
   private picked: HandOption | null = null;
+  /** Seconds played, and when a fist was last told that nothing is there. */
+  private clock = 0;
+  private saidAt = -Infinity;
   private hold: Hold | null = null;
   private readonly grip = { x: 0, y: 0 };
   private readonly part: Vec3 = [0, 0, 0];
@@ -111,6 +132,7 @@ export class HandInput implements GameSystem {
 
   update(dt: number): void {
     const { input, state, config } = this.game;
+    this.clock += dt;
     this.release();
     if (this.asked) this.answer(this.asked);
     const { phase, paused } = state.session;
@@ -220,12 +242,10 @@ export class HandInput implements GameSystem {
     const { interaction, tablet, phone, texts: t, state } = this.game;
     const target = interaction.focused?.id ?? null;
     const held = interaction.heldId;
-    const [first, second] =
-      target === null
-        ? [null, null]
-        : [interaction.primaryAction(target), interaction.secondaryAction(target)];
+    const actions = target === null ? [] : fistActions(interaction, target);
+    const [only] = actions;
     const options: HandOption[] = [];
-    if (tablet.holding && !first) {
+    if (tablet.holding && !(target && interaction.primaryAction(target))) {
       options.push(
         {
           label: t.ui('tablet.open', 'Open the tablet'),
@@ -239,23 +259,42 @@ export class HandInput implements GameSystem {
         },
       );
     } else if (target !== null && !phone.out && !state.player.rest) {
-      const does = (action: InteractionAction): HandOption => ({
-        label: action.label,
-        repeats: action.repeats === true,
-        run: () => interaction.perform(target, action.id),
-      });
-      const click = interaction.ownClickAction(target);
-      const can = first !== null && interaction.blockedReason(target, first) === null;
-      if (first) options.push(does(first));
-      if (second && !(can && second.extra)) options.push(does(second));
-      if (click && click.id !== first?.id && click.id !== second?.id) options.push(does(click));
-      if (options.length === 1 && !first) {
-        this.press(second ? 'secondary' : 'throw');
+      if (actions.length === 1 && only) {
+        // By its own key, so that a refusal and a hand that acts are as with the key.
+        if (only === interaction.primaryAction(target)) this.press('interact');
+        else this.press(only === interaction.secondaryAction(target) ? 'secondary' : 'throw');
         return;
+      }
+      for (const action of actions) {
+        options.push({
+          label: action.label,
+          repeats: action.repeats === true,
+          run: () => interaction.perform(target, action.id),
+        });
       }
     }
     if (options.length > 1) this.asked = { target, held, options };
-    else this.press('interact');
+    else {
+      this.press('interact');
+      this.sayNothing();
+    }
+  }
+
+  /** A fist that found nothing to do says so, but not at every try. */
+  private sayNothing(): void {
+    const { interaction, phone, papers, actions, state, events, texts: t } = this.game;
+    const busy =
+      interaction.heldId !== null ||
+      phone.out ||
+      papers.chosen !== null ||
+      actions.busy ||
+      state.player.rest ||
+      (state.session.conversation ?? null) !== null;
+    if (busy || this.clock - this.saidAt < SAY_EVERY) return;
+    this.saidAt = this.clock;
+    events.publish('GameNotice', {
+      text: t.ui('hand.nothing', 'Nothing to hold here yet. Look straight at a thing first.'),
+    });
   }
 
   /** A frame of the choice: what the hand pressed is done; it closes with that, or as the aim goes. */

@@ -91,6 +91,24 @@ describe('what a fist asks', () => {
     expect(hands.asked).toContain(up);
   });
 
+  it('a fist that finds nothing says so, not at every try', () => {
+    const said: string[] = [];
+    game.events.subscribe('GameNotice', ({ text }) => said.push(text));
+    aimAt(game, SPEED, `${SPEED}-timer`);
+    hands.fist();
+    hands.input.cancel();
+    expect(said).toEqual([]);
+    game.state.player.pitch = 1.2; // the ceiling
+    hands.frames(3);
+    expect(game.interaction.focused).toBeNull();
+    hands.fist();
+    hands.fist();
+    expect(said).toEqual(['Nothing to hold here yet. Look straight at a thing first.']);
+    hands.frames(310);
+    hands.fist();
+    expect(said).toHaveLength(2);
+  });
+
   it('one action is done at once, the second key’s too; the 3D model alone is not asked about', () => {
     const slot = game.stock.slotOf(pieceFor(game, 'phys-dynamics/lever', 'bar'))!;
     placePlayer(game, beforeShelf(game, slot.pieces[0]!.entityId, BEFORE_STATION_SHELF));

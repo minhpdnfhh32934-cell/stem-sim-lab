@@ -1,4 +1,5 @@
 import type { Texts } from '../../core/i18n';
+import type { Game } from '../../game/Game';
 import type { GuideCard } from '../../gameplay/experiment/guideCard';
 import type { GuideKey } from '../../simulation/experiment';
 import { el, keyLabel } from './dom';
@@ -12,10 +13,24 @@ const WHY_AFTER_MS = 20_000;
 export interface CardKeys {
   readonly interact: string | undefined;
   readonly secondary: string | undefined;
+  /** The hands before the camera play: the chips name their signs. */
+  readonly hands: boolean;
 }
+
+/** The keys a card names now. */
+export const cardKeys = ({ config, input }: Game): CardKeys => ({
+  interact: config.input.bindings.interact[0],
+  secondary: config.input.bindings.secondary[0],
+  hands: input.handsOn,
+});
 
 /** A key chip's words: a key's cap, or a gesture in the current language. */
 export function keyChip(key: GuideKey, keys: CardKeys, texts: Texts): string {
+  if (keys.hands && key !== 'look') {
+    return key === 'drag'
+      ? texts.ui('key.fistDrag', 'Make a fist and drag')
+      : texts.ui('key.fist', 'Fist');
+  }
   switch (key) {
     case 'interact':
       return keyLabel(keys.interact, texts);

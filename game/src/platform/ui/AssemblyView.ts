@@ -17,7 +17,7 @@ import { el, keyLabel } from './dom';
 import { assemblyCard, CardAdvance } from '../../gameplay/experiment/guideCard';
 import { showAssemblyHint, showEmptyTrayLeave } from './assemblyViewState';
 import { endAllDrags, endDrag, pansView, startDrag } from './dragGuard';
-import { GuideCardView } from './guideCardView';
+import { cardKeys, GuideCardView } from './guideCardView';
 
 /** What the view asks of the renderer (RendererHost): the close-up, the studio. */
 export interface AssemblyRenderer {
@@ -163,10 +163,7 @@ export class AssemblyView implements GameSystem {
     this.card = new GuideCardView(
       'assembly-next',
       () => game.texts,
-      () => ({
-        interact: game.config.input.bindings.interact[0],
-        secondary: game.config.input.bindings.secondary[0],
-      }),
+      () => cardKeys(game),
     );
   }
 
