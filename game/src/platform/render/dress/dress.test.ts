@@ -7,7 +7,7 @@ import { BUILT_IN_BEHAVIORS } from '../../../gameplay/interaction/behaviors';
 import { BUILT_IN_MODELS } from '../../../simulation/models';
 import { translateRoom } from '../../../world/campus';
 import type { RoomDefinition } from '../../../world/definitions';
-import { onWall, wallFrames, WallPlan } from './frame';
+import { footprint, onWall, wallFrames, WallPlan } from './frame';
 import { HOME } from './futureGallery';
 import { dressRoom } from './index';
 import { mark } from './zones/kinematics';
@@ -126,7 +126,8 @@ describe('room dressing', { timeout: 30_000 }, () => {
       if (!YOUNG.has(room.style)) {
         expect(parts.length).toBeGreaterThanOrEqual(room.style === 'starship-deck' ? 2 : 4);
       }
-      expect(new Set(parts.map((p) => p.finish)).size).toBe(parts.length);
+      // A named piece (the hall's roof light) is a draw of its own: it can go alone.
+      expect(new Set(parts.map((p) => p.finish + p.geometry.name)).size).toBe(parts.length);
       const triangles = parts.reduce((n, { geometry }) => n + (geometry.index?.count ?? 0) / 3, 0);
       expect(triangles).toBeLessThan(60_000);
       const { min, max } = room.bounds;
@@ -211,6 +212,11 @@ describe('room dressing', { timeout: 30_000 }, () => {
     '%s: what stands out off the wall keeps clear of what stands at it (a board, a monitor, a sign)',
     (_, room) => {
       const all = vertices(room);
+      // A lived-in room's blanket lies on its bed.
+      const bed = room.placements.find((p) => p.item === 'bed');
+      const [x0 = 0, y0 = 0, z0 = 0, x1 = 0, , z1 = 0] = (bed && footprint(bed, sizeOf)) ?? [];
+      const onBed = (v: THREE.Vector3) =>
+        v.x > x0 && v.x < x1 && v.z > z0 && v.z < z1 && v.y > y0 + 0.38;
       for (const frame of wallFrames(room)) {
         const plan = new WallPlan(room, frame, sizeOf);
         for (const o of plan.occupants) {
@@ -218,6 +224,7 @@ describe('room dressing', { timeout: 30_000 }, () => {
             const a = frame.alongX ? v.x : v.z;
             const d = frame.inward * ((frame.alongX ? v.z : v.x) - frame.at);
             const y = v.y - frame.floor;
+            if (bed && onBed(v)) return false;
             // Flat cladding (≤ 14 mm off any wall) lies behind; nothing else may reach into the occupant.
             return (
               offWalls(room, v) > 0.015 &&
