@@ -802,11 +802,12 @@ const NUMBER_POWER = String.raw`(?<![\p{L}\d.,_^)}\]]|[=+\-−·⋅×*/√][ \t]
 /**
  * The comma of "f(x) = x^2,1 < x/2 < 3": x² and where it holds. After a power, a number that is
  * compared belongs to the exponent only when the other side is numbers alone ("10^-4,7 > 10^-7",
- * "x^2,5 > 2 + 3") or the comparison starts with a power of a number ("10^-4,7 < x").
+ * "x^2,5 > 2 + 3") or the comparison starts with a power of a number ("10^-4,7 < x"). After
+ * "f(x) =" it is always the domain.
  */
 export const DOMAIN_COMMA =
-  String.raw`(?<!${NUMBER_POWER}),(?=\d+${COMPARE}(?!${NUMERIC}(?:${COMPARE}${NUMERIC})*` +
-  String.raw`(?![\p{L}\d^({[]|[.,]\d|[ \t]*[+\-−·⋅×*/|√<>≤≥]|[ \t]+(?:[({[]${EXPRESSION}[)}\]]|${EXPRESSION}[<>≤≥]|(?:${NO_WORD}[a-z]{2,3}[ \t(]+)?[a-z](?!\p{L})))))`;
+  String.raw`(?<!${NUMBER_POWER}),(?=\d+${COMPARE}(?!(?<!\p{L}\(\p{L}\)[ \t]*=[^\n.;]{0,120})${NUMERIC}(?:${COMPARE}${NUMERIC})*` +
+  String.raw`(?![\p{L}\d^({[]|[.,]\d|[ \t]*[+\-−·⋅×*/|√<>≤≥]|[ \t]+(?![ \t])(?:[({[]${EXPRESSION}[)}\]]|(?:sin|cos|tan|cot|log|ln|lg|exp)(?!\p{L})|${EXPRESSION}[<>≤≥]|Δ?[a-zα-ωDEGIOQRUXYZ](?!\p{L})))))`;
 const DOMAIN_AFTER_POWER = new RegExp(String.raw`(?<=\^[+\-−]?\d+)${DOMAIN_COMMA}`, 'gu');
 
 // Never inside an exponent: in "2^{-3}" the "3" is left to POWER ("mũ trừ ba"), not read alone.
