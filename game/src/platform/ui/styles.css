@@ -7471,6 +7471,38 @@ html:not([data-device='computer']) #app:has(.hud > .results-panel:not(.hidden)) 
 .hud-snap.hidden {
   display: none;
 }
+
+/* What a fist asks (HandChoice.ts): under the crosshair and its prompt, sized for a hand in the air. */
+.hand-choice {
+  position: absolute;
+  top: calc(50% + 96px);
+  left: 50%;
+  z-index: 8;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  width: min(720px, calc(100% - 32px));
+  transform: translateX(-50%);
+}
+
+.hand-choice.hidden {
+  display: none;
+}
+
+.hand-choice-option {
+  flex: 1 1 200px;
+  max-width: 340px;
+  min-height: 72px;
+}
+
+.hand-choice-none {
+  flex: 0 0 auto;
+  align-self: center;
+  min-width: 96px;
+  min-height: 48px;
+}
+
 /* The hand's pointer over a panel (handCursor.ts): never takes a click itself. */
 .hand-cursor {
   position: fixed;

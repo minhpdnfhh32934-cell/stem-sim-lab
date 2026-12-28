@@ -37,7 +37,10 @@ export class Hands {
   play: HandPlay | null = STILL;
   panel = false;
 
-  constructor(public game: Game) {}
+  constructor(
+    readonly game: Game,
+    readonly input: HandInput,
+  ) {}
 
   frames(n: number): void {
     for (let i = 0; i < n; i++) this.game.update(H);
@@ -82,6 +85,19 @@ export class Hands {
     this.frames(4);
   }
 
+  /** The words of the choice the last fist opened (none: null). */
+  get asked(): string[] | null {
+    return this.input.choice?.options.map((o) => o.label) ?? null;
+  }
+
+  /** Presses the choice's button that says `label`, as the hand's pointer does (handCursor.ts). */
+  pick(label: string): void {
+    const option = this.input.choice?.options.find((o) => o.label === label);
+    if (!option) throw new Error(`no "${label}" in ${JSON.stringify(this.asked)}`);
+    this.input.pick(option);
+    this.frames(3);
+  }
+
   /** The hand is not seen any more: SimLab gives the fist up, and does not say that it opened. */
   lose(): void {
     this.set({ closed: [false, false], hold: null });
@@ -97,17 +113,24 @@ export class Hands {
 
 /** The game with the hands on, in scene `scene`. */
 export async function bootHands(scene = 'physics-lab'): Promise<{ game: Game; hands: Hands }> {
-  let hands: Hands | null = null;
+  // Made while the game boots: `on` is what it asks from then on.
+  const on: { hands: Hands | null } = { hands: null };
+  const inputs: HandInput[] = [];
   const { game } = await bootTestGame({
-    platformSystems: (g) => [
-      new HandInput(
+    platformSystems: (g) => {
+      const input: HandInput = new HandInput(
         g,
-        () => hands?.panel ?? false,
-        () => hands?.play ?? null,
-      ),
-    ],
+        () => on.hands?.panel === true || input.choice !== null,
+        () => on.hands?.play ?? null,
+      );
+      inputs.push(input);
+      return [input];
+    },
   });
-  hands = new Hands(game);
+  const [input] = inputs;
+  if (!input) throw new Error('no hands');
+  const hands = new Hands(game, input);
+  on.hands = hands;
   await game.newGame('researcher-male');
   await game.scenes.load(scene);
   hands.frames(40);
@@ -167,6 +190,18 @@ export function aimAt(
   throw new Error(`${id} is not to be aimed at`);
 }
 
+/** The first piece still on its shelf for part `place` of `stationId`, or the one already out. */
+export function pieceFor(game: Game, stationId: string, place: string): string {
+  const own = `${stationId}-${place}`;
+  for (const slot of game.stock.slotsIn(game.state.session.sceneId ?? '')) {
+    for (const { entityId } of slot.pieces) {
+      if (entityId !== own && !entityId.startsWith(`${own}-`)) continue;
+      if (game.stock.isStored(entityId)) return entityId;
+    }
+  }
+  return own;
+}
+
 /**
  * Assembles `stationId` without the hands, for a test of what comes after: each piece from its shelf
  * onto its socket and each adjustment made, as the teacher's demonstration does, until `until` (a
@@ -177,12 +212,13 @@ export function assemble(game: Game, stationId: string, until?: string): void {
   for (let i = 0; i < 60; i++) {
     const next = assembly.guide(stationId);
     const step = stations.view(stationId)?.setup.find((s) => s.step.id === next?.step)?.step;
-    if (!next || next.kind === 'run' || next.kind === 'setting' || step?.id === until) return;
+    if (!next || next.kind === 'run' || next.kind === 'setting') return;
+    if (until !== undefined && step?.id === until) return;
     if (next.kind === 'finish' && next.entityId) {
       interaction.perform(next.entityId, 'finish');
       for (let f = 0; f < 90; f++) game.update(H);
     } else if (next.kind === 'fetch' && step) {
-      const id = stations.pieceEntityId(stationId, step.place) ?? `${stationId}-${step.place}`;
+      const id = pieceFor(game, stationId, step.place);
       if (stock.isStored(id)) takeFromShelf(game, id, BEFORE_STATION_SHELF);
       interaction.drop();
       const socket = stations.dropSockets(stationId).find((s) => s.step === step.id);

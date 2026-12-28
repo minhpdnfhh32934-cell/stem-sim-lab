@@ -131,16 +131,14 @@ describe('a part slid by a closed hand', () => {
     }
   });
 
-  it('opened where it closed it is a press: the part’s own action', () => {
+  it('opened where it closed it is a press: it asks for the part’s other actions', () => {
     aim(BOB);
-    const done: string[] = [];
-    game.events.subscribe('InteractionPerformed', ({ actionId }) => done.push(actionId));
-    const own = game.interaction.primaryAction(BOB)!.id;
     hands.close();
     hands.frames(30);
-    expect(done).toEqual([]);
+    expect(hands.asked).toBeNull();
     hands.open();
-    expect(done).toEqual([own]);
+    expect(hands.asked).toEqual(['Take off the Pendulum bob', 'Grab']);
+    expect(game.handles.dragging).toBe(false);
     expect(state()).not.toBe('running');
   });
 

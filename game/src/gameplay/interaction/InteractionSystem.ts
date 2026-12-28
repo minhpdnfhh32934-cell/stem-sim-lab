@@ -65,6 +65,13 @@ export interface InteractionAction {
    * the target's primary action (e.g. Inspect on a wall board) and G takes this offer.
    */
   readonly afterTarget?: boolean;
+  /**
+   * A closer look or a slower way to the same thing (its text, its 3D model, the assembly view with a
+   * piece in hand): a fist before the camera does not ask about it while E can do its action (handInput.ts).
+   */
+  readonly extra?: boolean;
+  /** Done over and over (a knob turned a step): a fist's choice stays open for the next one. */
+  readonly repeats?: boolean;
   perform(): void;
 }
 

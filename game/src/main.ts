@@ -19,6 +19,7 @@ import { createBrowserStorage } from './platform/storage';
 import { DebugPanel } from './platform/ui/DebugPanel';
 import { PerfOverlay } from './platform/ui/PerfOverlay';
 import { el } from './platform/ui/dom';
+import { HandChoiceView } from './platform/ui/HandChoice';
 import { Hud } from './platform/ui/Hud';
 import { InventoryView } from './platform/ui/InventoryView';
 import { LaptopView } from './platform/ui/LaptopView';
@@ -150,8 +151,10 @@ async function start(app: HTMLElement, opening: IntroPhases, gpu: string | null)
       // A panel is open: the gamepad and the hands leave the world alone.
       // The room's chat line and voice (2026-11-12); the chat line has the mouse while typing.
       let chat: ChatView | null = null;
+      let hands: HandInput | null = null;
       const panelOpen = (): boolean =>
         (chat?.shown ?? false) ||
+        (hands?.choice ?? null) !== null ||
         inventory.shown ||
         laptop.shown ||
         tablet.shown ||
@@ -174,11 +177,12 @@ async function start(app: HTMLElement, opening: IntroPhases, gpu: string | null)
       // Touch buttons shown only while they can act: asked again each time the prompt is drawn.
       const touch = device === 'computer' ? null : new TouchControls(app, g, device, panelHasMouse);
       if (touch) hud.onPrompt = () => touch.promptChanged();
+      // Hands before the camera, read by SimLab around the game (2026-12-17).
+      hands = new HandInput(g, panelOpen);
       return [
         input,
         gamepad,
-        // Hands before the camera, read by SimLab around the game (2026-12-17).
-        new HandInput(g, panelOpen),
+        hands,
         renderer,
         ahead,
         audio,
@@ -200,6 +204,8 @@ async function start(app: HTMLElement, opening: IntroPhases, gpu: string | null)
         ...(touch ? [touch, new TiltLook(g)] : []),
         testSetup,
         paper,
+        // What a fist asks where a thing offers more than one action (2026-12-28).
+        new HandChoiceView(app, g, hands),
         // Over a panel the hand is a pointer (2026-12-18): its mark over every panel.
         new HandCursor(app, g, viewport, panelOpen),
         settings,
