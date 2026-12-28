@@ -5,8 +5,8 @@ import { FINISHES } from '../palette';
 import { boardUp, bowlOf } from './labs';
 import { box, drum, part, type PropBuilder, rod, sphere } from './parts';
 
-// Small equipment that stands about the rooms, drawn inside its item's box: the equipment trolley
-// and the desk lamp. Laid out in metres; nothing on them reads as a value or a thing to take.
+// Small equipment that stands about the rooms, drawn inside its item's box: the equipment trolley,
+// the desk lamp and the labs' wall screen. Laid out in metres; nothing on them reads as a value or a thing to take.
 
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const DARK = FINISHES.trim.color;
@@ -83,7 +83,49 @@ const deskLamp: PropBuilder = ([w = 0, h = 0]) => {
   return parts;
 };
 
+/** A rectangle's outline w × h about the origin, its corners round (r), a hole `edge` inside it. */
+const ring = (w: number, h: number, r: number, edge: number) => {
+  const [x, y] = [w / 2 - r, h / 2 - r];
+  const shape = new THREE.Shape();
+  shape.absarc(x, y, r, 0, Math.PI / 2, false);
+  shape.absarc(-x, y, r, Math.PI / 2, Math.PI, false);
+  shape.absarc(-x, -y, r, Math.PI, 1.5 * Math.PI, false);
+  shape.absarc(x, -y, r, 1.5 * Math.PI, 2 * Math.PI, false);
+  shape.closePath();
+  const [hx, hy] = [w / 2 - edge, h / 2 - edge];
+  const corners = [new THREE.Vector2(hx, hy), new THREE.Vector2(hx, -hy)];
+  corners.push(new THREE.Vector2(-hx, -hy), new THREE.Vector2(-hx, hy));
+  shape.holes.push(new THREE.Path(corners));
+  return shape;
+};
+
+/**
+ * A large wall screen (its back at −z): a dark panel in the item's colour in a slim aluminium
+ * bezel, held off the wall by a mount set back from its edges. The picture is drawn over its
+ * front with 40 mm round it (wallScreenView.ts), inside the bezel's 25 mm.
+ */
+const wallScreen: PropBuilder = ([w = 0, h = 0, d = 0]) => {
+  const [bezel, deep, edge] = [0.025, d / 2, 0.002];
+  const panel = d / 2 - 0.003;
+  return [
+    part('body', true, [
+      box(w - 0.03, h - 0.03, deep - 0.003, 0, 0, panel - (deep - 0.003) / 2),
+      box(0.9 * w, 0.84 * h, d / 2, 0, 0, -d / 4), // the mount
+    ]),
+    part('aluminium', false, [
+      new THREE.ExtrudeGeometry(ring(w - 2 * edge, h - 2 * edge, 0.012, bezel - 2 * edge), {
+        depth: deep - 2 * edge,
+        bevelThickness: edge,
+        bevelSize: edge,
+        bevelSegments: 1,
+        curveSegments: 3,
+      }).translate(0, 0, edge),
+    ]),
+  ];
+};
+
 export const THINGS_PROPS = {
   trolley,
   'desk-lamp': deskLamp,
+  'wall-screen': wallScreen,
 } satisfies Partial<Record<Prop, PropBuilder>>;

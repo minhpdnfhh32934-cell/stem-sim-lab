@@ -18399,7 +18399,8 @@
       "shape": "box",
       "size": [3.2, 1.8, 0.06],
       "color": "#11161d",
-      "material": "plastic"
+      "material": "plastic",
+      "prop": "wall-screen"
     }
   },
   {
