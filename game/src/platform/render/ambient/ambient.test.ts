@@ -7,6 +7,7 @@ import { BUILT_IN_BEHAVIORS } from '../../../gameplay/interaction/behaviors';
 import { BUILT_IN_MODELS } from '../../../simulation/models';
 import { footprint } from '../dress/frame';
 import { Palette } from '../palette';
+import { EMBLEM_ITEM } from './emblemFlight';
 import { type Ambient, AMBIENTS, type AmbientTools } from './index';
 import type { Life } from './life';
 
@@ -129,6 +130,7 @@ describe('the moving decorations', () => {
       expect(inside.expandByScalar(1e-6).containsBox(box), make.name).toBe(true);
       const sizeOf = (id: string) => content.items.tryGet(id)?.visual.size;
       for (const placed of room.placements) {
+        if (placed.item === EMBLEM_ITEM) continue; // its flight's lights are inside its own balls
         const [x0, y0, z0, x1, y1, z1] = footprint(placed, sizeOf) ?? [];
         if (x0 === undefined) continue;
         const thing = new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1));
