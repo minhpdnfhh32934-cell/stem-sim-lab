@@ -4125,6 +4125,8 @@ export class WorldRenderer implements GameSystem {
     const glassMaterial = this.palette.finish('floor-glass');
     // Looked down through, clear glass shows what is under it: the room's reflection only faint.
     glassMaterial.envMapIntensity = 0.3;
+    // Nor a ceiling light as a point: High's bloom made a spark of it, over the hands before the glass.
+    glassMaterial.roughness = 0.3;
     const pane = new THREE.Mesh(glassPane(hole, top), glassMaterial);
     pane.userData.roomId = room.id; // no part: it neither casts nor receives a shadow
     const grid = new THREE.Mesh(glassGrid(hole, top), this.palette.finish('frame-dark'));
