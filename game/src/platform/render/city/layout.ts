@@ -115,6 +115,8 @@ export interface House {
   readonly w: number;
   readonly d: number;
   readonly h: number;
+  /** Its walls' colour; none: one of the far town's. */
+  readonly wall?: string;
 }
 
 /** How far out the far town goes (rings of blocks): the haze has swallowed it there. */
@@ -145,6 +147,27 @@ export function farPlan(rings: number): House[] {
     }
   }
   return out;
+}
+
+/**
+ * The ground floor of each kit building, a box inside its walls: its middle about the model's origin
+ * and its size (m). The kit builds most of it from the trims that the simple city leaves out: without
+ * it a house stands on nothing (the medium one's walls begin 6 m up).
+ */
+const GROUND_FLOORS: Readonly<Record<Building, House>> = {
+  Building_Small_1: { x: -1, z: -6, w: 11.5, d: 11.5, h: 4.2 },
+  Building_Medium_2_001: { x: 0, z: -6.15, w: 14, d: 11.7, h: 6.1 },
+  Building_Large_2: { x: 1, z: -8, w: 19.4, d: 15.4, h: 6 },
+};
+const STONE = '#9a9184';
+
+/** A stone ground floor under every building of the plan that is not drawn in full. */
+export function groundFloors(plan: readonly Placed[]): House[] {
+  return plan.flatMap(({ kind, full, x, z, turn }) => {
+    const box = full ? undefined : GROUND_FLOORS[kind as Building];
+    const way = turn === 0 ? 1 : -1; // a building stands as made or turned half round
+    return box ? [{ ...box, x: x + way * box.x, z: z + way * box.z, wall: STONE }] : [];
+  });
 }
 
 /** A street light: where its pole stands, and which way its arm reaches (rad about y). */

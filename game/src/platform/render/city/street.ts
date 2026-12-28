@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { PaintedTexture } from '../paintedTexture';
 import { BLOCK, type House, hash, PERIOD, STREET } from './layout';
 
 // What the city kit has none of (Phase V-3): street lights and cars, modelled here — plain shapes,
@@ -59,10 +60,19 @@ const GARDEN_PX = 1024;
  */
 export function gardens(size: number): THREE.Texture | null {
   if (typeof document === 'undefined') return null; // tests without a page
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = GARDEN_PX;
+  const texture = new PaintedTexture(GARDEN_PX, GARDEN_PX, paintGardens);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  // The plane's middle (u = ½) lies on an intersection: a corner of the picture.
+  const repeat = size / (GARDEN_BLOCKS * PERIOD);
+  texture.repeat.setScalar(repeat);
+  texture.offset.setScalar(-0.5 * repeat);
+  texture.anisotropy = 4;
+  return texture;
+}
+
+function paintGardens(canvas: HTMLCanvasElement): void {
   const c = canvas.getContext('2d');
-  if (!c) return null;
+  if (!c) return;
   const m = GARDEN_PX / (GARDEN_BLOCKS * PERIOD); // px per metre
   const disc = (x: number, z: number, r: number, color: string, squash = 1) => {
     c.fillStyle = color;
@@ -111,11 +121,12 @@ export function gardens(size: number): THREE.Texture | null {
       disc(x + dx - 0.25 * r, z + dz - 0.25 * r, 0.6 * r, i % 3 ? '#659a50' : '#7bb05c');
     }
   }
-  // Streets on the picture's edges and middle, over the lawns: a pavement, the road, its middle line.
+  // Streets on the picture's edges and middle, over the lawns, in the kit's own greys (they show
+  // through its crossings' gaps): a pavement, the road, its middle line between the crossings.
+  const [pavement, road] = ['#85837e', '#424240'];
   for (const [wide, color] of [
-    [STREET, '#a3a5a4'],
-    [18, '#5c5e60'],
-    [0.5, '#d9d6c8'],
+    [STREET, pavement],
+    [18, road],
   ] as const) {
     c.fillStyle = color;
     for (let k = 0; k <= GARDEN_BLOCKS; k++) {
@@ -124,15 +135,24 @@ export function gardens(size: number): THREE.Texture | null {
       c.fillRect(0, at, GARDEN_PX, wide * m);
     }
   }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  // The plane's middle (u = ½) lies on an intersection: a corner of the picture.
-  const repeat = size / (GARDEN_BLOCKS * PERIOD);
-  texture.repeat.setScalar(repeat);
-  texture.offset.setScalar(-0.5 * repeat);
-  texture.anisotropy = 4;
-  return texture;
+  for (let i = 0; i <= GARDEN_BLOCKS; i++) {
+    for (let j = 0; j <= GARDEN_BLOCKS; j++) {
+      const [x, z] = [i * PERIOD, j * PERIOD];
+      c.fillStyle = '#b9b6a8';
+      c.fillRect((x + STREET / 2 + 1) * m, (z - 0.25) * m, (BLOCK - 2) * m, 0.5 * m);
+      c.fillRect((x - 0.25) * m, (z + STREET / 2 + 1) * m, 0.5 * m, (BLOCK - 2) * m);
+      // A crossing's four corners, the pavement drawn in towards its zebra stripes.
+      c.fillStyle = pavement;
+      for (const [sx, sz] of [
+        [-1, -1],
+        [-1, 1],
+        [1, -1],
+        [1, 1],
+      ] as const) {
+        c.fillRect((x + sx * 9 - 3.3) * m, (z + sz * 9 - 3.3) * m, 6.6 * m, 6.6 * m);
+      }
+    }
+  }
 }
 
 /** A front's window bay and storey (m), and how many of each its picture holds. */
@@ -146,11 +166,11 @@ const ROOFS = ['#8d9aa6', '#a3afb9', '#7d8993', '#9a8f86'];
  * read `fronts`' picture by the metre, its roof the picture's blank corner.
  */
 export function farTown(houses: readonly House[]): THREE.BufferGeometry {
-  const boxes = houses.map(({ x, z, w, d, h }, i) => {
+  const boxes = houses.map(({ x, z, w, d, h, wall }, i) => {
     const box = new THREE.BoxGeometry(w, h, d).translate(x, h / 2, z);
     const [uv, normal] = [box.getAttribute('uv'), box.getAttribute('normal')];
     const colors = new Float32Array(3 * uv.count);
-    const front = new THREE.Color(FRONTS[Math.floor(hash(x, z) * FRONTS.length)]);
+    const front = new THREE.Color(wall ?? FRONTS[Math.floor(hash(x, z) * FRONTS.length)]);
     const roof = new THREE.Color(ROOFS[i % ROOFS.length]);
     for (let k = 0; k < uv.count; k++) {
       const flat = Math.abs(normal.getY(k)) > 0.5;

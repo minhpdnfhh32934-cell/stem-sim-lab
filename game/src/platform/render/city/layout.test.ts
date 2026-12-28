@@ -1,15 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  BLOCK,
-  BUILDINGS,
-  cityPlan,
-  FAR_RINGS,
-  farPlan,
-  lampPlan,
-  lanePlan,
-  PERIOD,
-  STREET,
-} from './layout';
+import { BLOCK, BUILDINGS, cityPlan, FAR_RINGS, farPlan, groundFloors, lampPlan, lanePlan, PERIOD, STREET } from './layout';
 import { farTown } from './street';
 
 // The city under the hub: the same every time, an intersection under the glass, buildings only on
@@ -63,6 +53,20 @@ describe('the town beyond', () => {
         expect(off - half).toBeGreaterThanOrEqual(STREET / 2 - 1e-6);
       }
     }
+  });
+
+  it('stands every simple building on a ground floor, behind its own front', () => {
+    const plan = cityPlan(3, 1);
+    const simple = plan.filter((p) => p.kind.startsWith('Building') && !p.full);
+    const floors = groundFloors(plan);
+    expect(floors).toHaveLength(simple.length);
+    floors.forEach(({ x, z, w, d, h }, i) => {
+      const house = simple[i]!;
+      expect(Math.abs(x - house.x) + w / 2).toBeLessThan(11);
+      const back = house.turn === 0 ? -1 : 1; // away from its street
+      expect(back * (z - house.z) - d / 2).toBeCloseTo(0.3, 1);
+      expect(h).toBeGreaterThan(4);
+    });
   });
 
   it('is one light geometry: ten triangles a house, its windows whole bays', () => {

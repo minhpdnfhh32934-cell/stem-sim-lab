@@ -10,6 +10,7 @@ import {
   BUILDINGS,
   cityPlan,
   farPlan,
+  groundFloors,
   hash,
   type Kind,
   lampPlan,
@@ -52,7 +53,7 @@ const SIMPLE_DROPS = new Set([
   'MI_InteriorWall',
   'MI_InteriorFloor',
 ]);
-/** The game's city leaves out the sills and cornices too: over a quarter of what is left. */
+/** The game's simple city leaves out the sills and cornices too: over a quarter of what is left. */
 const GAME_DROPS = new Set([...SIMPLE_DROPS, 'MI_Trim_Dark', 'MI_Trim_Green']);
 /** The city per preset: rings of blocks, and how many inner ones in full detail. */
 export const CITY_RINGS = { simple: { rings: 3, full: 0 }, full: { rings: 5, full: 1 } } as const;
@@ -195,7 +196,8 @@ export class CityView {
     signal?: AbortSignal,
   ): Promise<CityView> {
     const view = new CityView(detail);
-    if (fullAt) view.drops = SIMPLE_DROPS; // the wallpaper looks at its city from close by
+    // The wallpaper looks at its city from close by, and High's inner ring keeps every part.
+    if (fullAt || detail === 'full') view.drops = SIMPLE_DROPS;
     const loader = new GLTFLoader(manager);
     if (signal) loader.register((parser) => quietAbort(parser, signal));
     // A picture several models name fetched once (2026-12-13, N11), not once per model.
@@ -314,7 +316,10 @@ export class CityView {
     this.scene.clear();
   }
 
-  /** The town goes on to the haze beyond its downloaded buildings: plain houses, one draw. */
+  /**
+   * The town goes on to the haze beyond its downloaded buildings: plain houses, one draw, the
+   * ground floors of the downloaded ones among them.
+   */
   private beyond(rings: number): void {
     const [map, glow] = [fronts(false), fronts(true)];
     const material = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.9 });
@@ -322,7 +327,8 @@ export class CityView {
     material.emissiveMap = glow;
     material.emissiveIntensity = 0;
     if (glow) this.windows.push(material); // without its picture whole walls would glow
-    const mesh = new THREE.Mesh(farTown(farPlan(rings)), material);
+    const houses = [...groundFloors(this.plan), ...farPlan(rings)];
+    const mesh = new THREE.Mesh(farTown(houses), material);
     this.owned.push(mesh.geometry, material);
     for (const texture of [map, glow]) if (texture) this.owned.push(texture);
     this.scene.add(mesh);
