@@ -354,6 +354,17 @@ export function buildVirusScene(kit: SceneKit, o: VirusSceneOptions): Bio3DScene
     r,
     r * Math.cos(VIRUS_OPENING.capsid),
   ]);
+  /** Whether no protein unit at the edge of the capsid's opening covers a point of the core. */
+  const pastUnits = (from: V3, camera: THREE.Camera) => {
+    s.copy(camera.position).sub(p.fromArray(from)).normalize();
+    for (const c of kept) {
+      const [x, y, h] = [c[0] - from[0], c[1] - from[1], c[2] - from[2]];
+      const ahead = x * s.x + y * s.y + h * s.z;
+      // A unit's lumps reach 1.02 sizes from its middle.
+      if (ahead > 0 && x * x + y * y + h * h - ahead * ahead < (1.02 * size) ** 2) return false;
+    }
+    return true;
+  };
   // A part inside is named only while it is seen (1: the core, 2: the capsid in its envelope).
   const named = [0, 1, 2, 3].map((k) =>
     callouts.filter((c) => (c.id === 'core' ? k & 1 : c.id === 'capsid' ? k & 2 : true)),
@@ -361,7 +372,10 @@ export function buildVirusScene(kit: SceneKit, o: VirusSceneOptions): Bio3DScene
   const seenFrom = (camera: THREE.Camera) => {
     const past = (from: V3) =>
       !o.enveloped || seenOverWall(from, camera.position, open, envelopeRims);
-    const core = past(at.core) && seenOverWall(at.core, camera.position, open, capsidRims);
+    const core =
+      past(at.core) &&
+      seenOverWall(at.core, camera.position, open, capsidRims) &&
+      pastUnits(at.core, camera);
     return named[(core ? 1 : 0) + (past(at.capsid) ? 2 : 0)] ?? callouts;
   };
 
