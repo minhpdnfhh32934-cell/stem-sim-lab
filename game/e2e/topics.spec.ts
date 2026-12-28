@@ -823,7 +823,7 @@ test('catalog: experiments the save has run to the end are marked, the others no
   await openCatalog(page);
   await expectMarks('Run completed', 'Not yet run to the end');
   await expect(catalog.locator('.menu-catalog-progress')).toHaveText(
-    `Your saved game: 1 of ${listed.length} experiments run to the end`,
+    `Your saved game: 1 of ${new Set(listed).size} experiments run to the end`,
   );
   await backHome(page);
   await openSettings(page);

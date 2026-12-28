@@ -8,6 +8,7 @@ export class FakeEl {
   disabled = false;
   hidden = false;
   placeholder = '';
+  readonly dataset: Record<string, string> = {};
   children: FakeEl[] = [];
   private readonly handlers = new Map<string, (event: unknown) => void>();
   constructor(readonly tag: string) {}
