@@ -40,7 +40,7 @@ const BAND_D = 0.01;
 const DRAWING_D = 0.0136;
 
 const PANEL = '#eef2f5';
-const BAND = '#8c98a4';
+const BAND = '#a9b5c0';
 /** The rail and the band under the ceiling: lighter, or they weigh on the room. */
 const RAIL_GREY = '#c3ccd5';
 /** A panel's own shade: this share darker at most (real sheets are never quite alike). */
@@ -48,6 +48,10 @@ const SHADES = [0, 0.02, 0.008, 0.028, 0.014] as const;
 /** On the coloured wall the bands and joints are its own colour, deeper. */
 const FIELD_BAND = 0.62;
 const FIELD_JOINT = 0.4;
+/** Its colour runs on over the floor before it: this far (m), a coat of paint thick. */
+const FLOOR_RUN = 2.2;
+const LONG_RUN = 3.4;
+const COAT = 0.001;
 
 /** A large drawing of the topic's law: its wall, its place along it from the low end and up (m). */
 interface Drawing {
@@ -109,8 +113,12 @@ export function starshipDeck(room: RoomDefinition, sizeOf: SizeOf): DressPart[] 
       // Behind a drawing the rail is a panel like the others: nothing runs through the picture.
       const plain = y0 === RAIL[0] && drawing?.wall === frame.wall && !drawing.rail;
       const own = y0 === BASE[0] ? BAND : plain ? PANEL : RAIL_GREY;
+      // The coloured wall comes down to the floor, over the shell's skirting.
+      const down = field && y0 === BASE[0];
       const hex = field ? toned(field, FIELD_BAND) : own;
-      for (const [a0, a1] of plan.runs(y0, y1, true, 0)) flat(hex, a0, a1, y0, y1, BAND_D);
+      for (const [a0, a1] of plan.runs(y0, y1, true, 0)) {
+        flat(hex, a0, a1, down ? 0 : y0, y1, down ? DRAWING_D : BAND_D);
+      }
     }
     // Behind the coloured panels, or the pale wall would show as light lines between them.
     if (field) {
@@ -118,6 +126,10 @@ export function starshipDeck(room: RoomDefinition, sizeOf: SizeOf): DressPart[] 
       for (const [y0, y1] of [[BASE[1], RAIL[0]] as const, [RAIL[0], h - CORNICE] as const]) {
         for (const [a0, a1] of plan.runs(y0, y1, true, 0)) flat(hex, a0, a1, y0, y1, 0.004);
       }
+      const [s0, s1] = frame.span;
+      const run = room.zone === 'kinematics' ? LONG_RUN : FLOOR_RUN;
+      const coat = wallBox(frame, s0, s1, 0, COAT, 0, run);
+      out.add('paint', painted(coat, toned(field, 0.9)));
     }
     for (const window of windows) addWindow(out, frame, window);
     if (drawing && colors && drawing.wall === frame.wall) {
