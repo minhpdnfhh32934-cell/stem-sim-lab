@@ -178,6 +178,10 @@ Trung vị từ lúc giơ ngón tới lúc đi gần như không đổi (0,20–
 đọc tay tốt và đã quen, 9,1 → 4,7 giây với kiểu đọc của webcam và người mới; trúng ngay lần nắm đầu 33 → 83 % và 18 → 80 %. Đi tới chỗ
 cần tới thì không nhanh hơn. Đây là tay giả lập.
 
+**Nối hai nửa (SimLab và game).** `HandPlay` có hai bản khai báo, `src/app/game/gameHand.ts` và `game/src/platform/net/simlabHost.ts`; `gameHand.test.ts` làm
+typecheck báo lỗi khi hai bản khác nhau. `src/app/game/handPlaysGame.test.ts` đưa khớp của một bàn tay **vẽ** (không phải người) qua đúng mạng và luật của app vào game không
+màn hình: kéo quả nặng rồi thả, đặt cổng quang vào một vạch, chọn một trong hai việc, lấy viên bi nằm cạnh tâm ngắm.
+
 **Chưa có người thật nào thử những thay đổi này**, kể cả việc kéo bằng nắm tay.
 
 ## Cú vung của nắm tay (thử nghiệm, 18/12/2026)
