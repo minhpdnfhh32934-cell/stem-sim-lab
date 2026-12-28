@@ -12,8 +12,8 @@ import { daylight, sunDirection, twilight } from '../../world/clock';
 
 /** The most windows the sun is followed through at once (a matrix's columns): the player's first. */
 export const SUN_PANES = 4;
-/** About how far apart a window's bars stand (m), and how wide their shadow is. */
-const BAY_M = 2.7;
+/** About how far apart the bars before one sheet of glass stand (m), and how wide their shadow is. */
+const BAY_M = 2.4;
 const BAR_M = 0.05;
 /** Panes of one wall this near each other (m) are one window: a pilaster stands between them. */
 const JOIN_M = 1.3;
@@ -44,7 +44,7 @@ export function panesOf(room: RoomDefinition, glass: THREE.BufferGeometry): SunP
   const count = index ? index.count : p.count;
   const box = new THREE.Box3();
   const point = new THREE.Vector3();
-  const found: SunPane[] = [];
+  const found: (SunPane & { readonly bays: Map<string, number> })[] = [];
   const sides = [
     { alongX: true, at: min[2], out: -1 },
     { alongX: true, at: max[2], out: 1 },
@@ -65,6 +65,8 @@ export function panesOf(room: RoomDefinition, glass: THREE.BufferGeometry): SunP
     if (!side || box.max.y - box.min.y < 0.1) continue;
     const { alongX, at, out } = side;
     const [a0, a1] = alongX ? [box.min.x, box.max.x] : [box.min.z, box.max.z];
+    // Glass cut to its panes is one bay each; a long sheet has bars drawn before it.
+    const [start, bays] = [a0.toFixed(2), Math.max(1, Math.round((a1 - a0) / BAY_M))];
     const same = found.find(
       ({ rect: r, wall, out: o }) =>
         wall.y === (alongX ? 1 : 0) &&
@@ -77,6 +79,7 @@ export function panesOf(room: RoomDefinition, glass: THREE.BufferGeometry): SunP
     if (same) {
       same.rect.x = Math.min(same.rect.x, a0);
       same.rect.y = Math.max(same.rect.y, a1);
+      same.bays.set(start, bays);
       continue;
     }
     found.push({
@@ -85,11 +88,11 @@ export function panesOf(room: RoomDefinition, glass: THREE.BufferGeometry): SunP
       wall: new THREE.Vector3(at, alongX ? 1 : 0, 0),
       out,
       room: planOf(room),
+      bays: new Map([[start, bays]]),
     });
   }
-  for (const { rect, wall } of found) {
-    const long = rect.y - rect.x;
-    wall.z = long / Math.max(1, Math.round(long / BAY_M));
+  for (const { rect, wall, bays } of found) {
+    wall.z = (rect.y - rect.x) / [...bays.values()].reduce((sum, n) => sum + n, 0);
   }
   return found;
 }

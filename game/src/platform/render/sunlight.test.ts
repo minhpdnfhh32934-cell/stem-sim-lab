@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { describe, expect, it } from 'vitest';
 import rooms from '../../content/rooms.json';
 import { DAY_S } from '../../world/clock';
@@ -27,6 +28,19 @@ describe('the sun through the windows', () => {
     expect(thick).toHaveLength(1);
     expect(thick[0]?.rect.toArray()).toEqual([-20, -17, 3, 5]);
     expect(thick[0]?.out).toBe(-1);
+  });
+
+  it('has a bar between two panes, and before a long sheet of glass one each 2.4 m or so', () => {
+    const bay = (...glass: THREE.BufferGeometry[]) =>
+      panesOf(kinematics, mergeGeometries(glass)).map(({ wall }) => Number(wall.z.toFixed(3)));
+    // Two panes with their upright between them, each in two rows: a window a row.
+    const halves = [pane('east', -20, -18.87), pane('east', -18.83, -17.7)];
+    expect(bay(...halves)).toEqual([1.15]);
+    expect(bay(...halves, ...halves.map((g) => g.clone().translate(0, 2.5, 0)))).toEqual([
+      1.15, 1.15,
+    ]);
+    expect(bay(pane('west', -27, -17.68))).toEqual([2.33]);
+    expect(bay(pane('west', -20, -16.7))).toEqual([3.3]);
   });
 
   it('shines through the east window in the morning, the west one after noon, by night none', () => {
