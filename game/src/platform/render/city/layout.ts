@@ -164,3 +164,9 @@ export function lanePlan(rings: number): Lane[] {
   }
   return out;
 }
+
+/** A fixed number in [0, 1) from two numbers: the same city every time. */
+export function hash(a: number, b: number): number {
+  const h = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
+  return h - Math.floor(h);
+}

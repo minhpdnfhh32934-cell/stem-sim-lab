@@ -6,9 +6,19 @@ import {
   type GLTFParser,
 } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { daylight, sunDirection, twilight } from '../../../world/clock';
-import { cityPlan, type Kind, lampPlan, type Lane, lanePlan, PERIOD, type Placed } from './layout';
+import {
+  BUILDINGS,
+  cityPlan,
+  hash,
+  type Kind,
+  lampPlan,
+  type Lane,
+  lanePlan,
+  PERIOD,
+  type Placed,
+} from './layout';
 import { withSharedFetches } from './sharedFetches';
-import { carBody, carLights, glowTexture, lampHead, lampPool, lampPost } from './street';
+import { carBody, carLights, gardens, glowTexture, lampHead, lampPool, lampPost } from './street';
 
 // The city seen through the hub's glass floor (Phase V-2), drawn in a pass of its own before the
 // world: its own sun, sky and haze follow the time of day, and none of it lights the rooms (which
@@ -40,6 +50,10 @@ const CARS_PER_LANE = 4;
 const CAR_SPEED = 11;
 const WINDOW_GLOW = new THREE.Color('#ffd9a3');
 const LAMP_GLOW = new THREE.Color('#ffc477');
+/** The game's ground between the blocks: lawns and gardens (`gardens`), or plain grass. */
+const GRASS = '#6f9a52';
+/** The game's roofs, lighter and cooler: over 1, since the kit's asphalt picture is dark. */
+const ROOF = new THREE.Color(1.9, 2.25, 2.6);
 const PAINTS = ['#c8ccd0', '#1d2228', '#8a1f1f', '#2a4a7a', '#e8e6df', '#5b5f63'].map(
   (c) => new THREE.Color(c),
 );
@@ -196,12 +210,24 @@ export class CityView {
       ),
     );
     // The ground between the blocks, under the streets (their tops are at y 0, 0.2 m thick).
+    const map = fullAt ? null : gardens(6000);
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2).translate(0, -0.21, 0),
-      new THREE.MeshStandardMaterial({ color: '#6f6a63', roughness: 0.95 }),
+      new THREE.MeshStandardMaterial({ color: map ? '#ffffff' : GRASS, map, roughness: 0.95 }),
     );
     ground.receiveShadow = detail === 'full';
     view.owned.push(ground.geometry, ground.material);
+    if (map) view.owned.push(map);
+    // The live wallpaper hides this ground and dresses the roofs itself (it alone has `fullAt`).
+    if (!fullAt) {
+      for (const kind of BUILDINGS) {
+        view.models.get(kind)?.traverse((o) => {
+          if (!(o instanceof THREE.Mesh)) return;
+          const material = o.material as THREE.MeshStandardMaterial;
+          if (material.name === 'MI_Asphalt') material.color.copy(ROOF);
+        });
+      }
+    }
     view.scene.add(ground);
     view.street(rings, detail);
     return view;
@@ -464,9 +490,3 @@ const SUN_NOW = new THREE.Vector3();
 
 /** A car's place this frame (scratch: the traffic moves every frame). */
 const CAR = new THREE.Matrix4();
-
-/** A fixed number in [0, 1) from two numbers: the same city every time. */
-function hash(a: number, b: number): number {
-  const h = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
-  return h - Math.floor(h);
-}
