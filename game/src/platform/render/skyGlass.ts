@@ -72,12 +72,13 @@ vec3 skyAbove( vec3 d ) {
     * mix( ${glsl('#ffd9a8')}, ${glsl('#fff6e2')}, day );
   color = mix( color, cloudy, 0.88 * cloud );
   color += up * ( 1.0 - 0.7 * cloud ) * smoothstep( 0.99945, 0.99975, sun ) * ${glsl('#fff4d8')};
-  if ( day < 0.6 ) { // stars
+  float stars = ( 1.0 - smoothstep( 0.0, 0.25, day ) ) * ( 1.0 - smoothstep( 0.2, 0.6, uSkyHour.y ) ); // once the glow is gone
+  if ( stars > 0.0 ) {
     vec2 field = d.xz / ( d.y + 0.4 ) * 70.0;
     vec2 cell = floor( field );
     float r = skyHash( cell );
     vec2 off = fract( field ) - 0.5 - 0.6 * ( vec2( fract( r * 71.0 ), fract( r * 191.0 ) ) - 0.5 );
-    color += ( 1.0 - day / 0.6 ) * ( 1.0 - 0.85 * uSkyHour.y ) * ( 1.0 - cloud ) * step( 0.965, r ) * ( 0.25 + 0.75 * fract( r * 37.0 ) )
+    color += stars * ( 1.0 - cloud ) * step( 0.965, r ) * ( 0.25 + 0.75 * fract( r * 37.0 ) )
       * ( 1.0 - smoothstep( 0.05, 0.16, length( off ) ) ) * smoothstep( 0.08, 0.35, d.y );
   }
   return color;
@@ -177,10 +178,24 @@ vec3 outside() {
   float soft = 0.7 * fwidth( d.y ) + 1e-4;
   vec3 color = d.y > - 0.03 ? skyHills( skyAbove( vec3( d.x, max( d.y, 0.0 ), d.z ) ), d, light, soft ) : uSkyHaze;
   if ( d.y < 0.0 ) color = mix( color, skyLand( d, light ), ( 1.0 - smoothstep( - 0.03, 0.0, d.y ) ) );
-  // A grain of 1/255: the slow gradient shows no bands. Below High's bloom (postLook.ts).
-  return min( color, vec3( 1.7 ) ) + ( skyHash( gl_FragCoord.xy ) - 0.5 ) / 255.0;
+  return min( color, vec3( 1.7 ) ); // below High's bloom (postLook.ts)
 }
 `;
+
+/**
+ * A grain of one step of the screen's 255, so the slow gradient shows no bands: on the colour as
+ * the screen has it, or (High, toned later by post.ts) on the light in proportion to it, which
+ * comes to about as much from the night sky to the day's.
+ */
+const GRAIN = /* glsl */ `
+{
+  float grain = ( skyHash( gl_FragCoord.xy ) - 0.5 ) / 255.0;
+  #ifdef TONE_MAPPING
+    gl_FragColor.rgb += grain;
+  #else
+    gl_FragColor.rgb *= 1.0 + 8.0 * grain;
+  #endif
+}`;
 
 export class SkyGlass {
   readonly material = new THREE.MeshBasicMaterial({ name: 'sky glass' });
@@ -207,7 +222,8 @@ export class SkyGlass {
         );
       shader.fragmentShader = shader.fragmentShader
         .replace('void main() {', `${PARS}\nvoid main() {`)
-        .replace('#include <color_fragment>', 'diffuseColor.rgb = outside();');
+        .replace('#include <color_fragment>', 'diffuseColor.rgb = outside();')
+        .replace('#include <colorspace_fragment>', `#include <colorspace_fragment>${GRAIN}`);
     };
     this.update(NOON_S, 0);
   }

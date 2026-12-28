@@ -31,6 +31,10 @@ describe('the sky through the windows', () => {
     // Toned and written in the screen's colours like all else in the picture.
     expect(fragmentShader).toContain('#include <tonemapping_fragment>');
     expect(fragmentShader).toContain('#include <colorspace_fragment>');
+    // Its grain is laid on the screen's own steps, after that.
+    expect(fragmentShader.indexOf('float grain')).toBeGreaterThan(
+      fragmentShader.indexOf('#include <colorspace_fragment>'),
+    );
   });
 
   it('is blue at noon, warm low down at dusk, dark by night', () => {
