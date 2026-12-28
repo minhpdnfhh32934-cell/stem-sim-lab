@@ -260,6 +260,11 @@
             "area": "ui"
           },
           {
+            "vi": "Lần đầu vào SimLab 3D, trò chơi không còn đứng vài giây khi nhìn về phía gương.",
+            "en": "On the first start of SimLab 3D the game no longer freezes for a few seconds when you look towards the mirror.",
+            "area": "ui"
+          },
+          {
             "vi": "Danh mục của SimLab 3D đếm đúng 37 thí nghiệm, nên có thể hoàn thành đủ.",
             "en": "The SimLab 3D catalogue counts its 37 experiments rightly, so all of them can be completed.",
             "area": "ui"

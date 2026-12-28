@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { bootTestGame } from '../../game/testing';
 import { SELF_LAYER } from './body/BodyModel';
 import { type GlassSpec, Mirrors, reflectedOffset, screenRect } from './mirrors';
@@ -257,6 +258,63 @@ describe('mirrors in rooms not drawn (perf audit 2026-12-16)', () => {
     expect(reflector.visible).toBe(true);
     mirrors.update(new THREE.Vector3(10, 1.6, 0), () => true); // out of range, whatever its room
     expect(reflector.visible).toBe(false);
+    mirrors.dispose();
+    game.dispose();
+  });
+});
+
+describe('a mirror whose reflection has no programs yet (2026-12-29)', () => {
+  it('shows its plain glass until they are made for its own target, then reflects', async () => {
+    const { game, mirror } = await preparationRoom();
+    const made: (() => void)[] = [];
+    const warm = vi.fn(
+      (_: THREE.WebGLRenderTarget, _wanted: () => boolean) =>
+        new Promise<void>((done) => made.push(done)),
+    );
+    const mirrors = new Mirrors(new THREE.Group(), undefined, warm);
+    mirrors.add(mirror);
+    mirrors.setScale(1, 1600, 900);
+    const [reflector] = reflectors(mirrors) as Reflector[];
+    if (!reflector) throw new Error('no reflection');
+    const near = new THREE.Vector3(2.5, 1.6, 0);
+    const far = new THREE.Vector3(10, 1.6, 0);
+    const settled = () => new Promise((done) => setTimeout(done, 0));
+    mirrors.update(far);
+    expect(warm).not.toHaveBeenCalled(); // out of range: nothing asked
+    for (let i = 0; i < 3; i++) mirrors.update(near);
+    expect(warm.mock.calls.map(([target]) => target)).toEqual([reflector.getRenderTarget()]); // asked once
+    expect(reflector.visible).toBe(false);
+    let ready = false;
+    void mirrors.ready().then(() => (ready = true));
+    await settled();
+    expect(ready).toBe(false);
+    made[0]?.();
+    await settled();
+    expect(ready).toBe(true);
+    mirrors.update(near);
+    expect(reflector.visible).toBe(true);
+    // Something new stands before it: plain again until that has its programs, whatever ends late.
+    mirrors.remake();
+    mirrors.remake();
+    mirrors.update(near);
+    expect([warm.mock.calls.length, reflector.visible]).toEqual([3, false]);
+    made[1]?.();
+    await settled();
+    mirrors.update(near);
+    expect(reflector.visible).toBe(false);
+    made[2]?.();
+    await settled();
+    mirrors.update(near);
+    expect(reflector.visible).toBe(true);
+    // Left and come back to: asked again.
+    mirrors.update(far);
+    mirrors.update(near);
+    expect([warm.mock.calls.length, reflector.visible]).toEqual([4, false]);
+    // Gone while they are made (Low): its target is freed, nothing more is made for it.
+    const wanted = warm.mock.calls[3]?.[1];
+    expect(wanted?.()).toBe(true);
+    mirrors.setScale(0, 1600, 900);
+    expect(wanted?.()).toBe(false);
     mirrors.dispose();
     game.dispose();
   });
