@@ -1156,9 +1156,9 @@ const vi = {
       'Chỉnh thông số ở đây. Thẻ Khoa học cho biết mô hình, phương trình, giả định, độ tin cậy và nguồn.',
     fileTitle: 'Lưu, mở, xuất',
     fileBody:
-      'Lưu mô phỏng thành tệp .stemsim, xuất ảnh PNG, và xem trang Nguồn & Giả định để trình bày với giám khảo. F5: chế độ trình chiếu.',
+      'Lưu mô phỏng thành tệp .stemsim, xuất ảnh PNG, và mở trang Nguồn & Giả định để biết số liệu và công thức lấy từ đâu. F5: chế độ trình chiếu.',
     fileBodyTouch:
-      'Lưu mô phỏng thành tệp .stemsim, xuất ảnh PNG, và xem trang Nguồn & Giả định để trình bày với giám khảo.',
+      'Lưu mô phỏng thành tệp .stemsim, xuất ảnh PNG, và mở trang Nguồn & Giả định để biết số liệu và công thức lấy từ đâu.',
   },
   sourcesPage: {
     title: 'Nguồn & Giả định',

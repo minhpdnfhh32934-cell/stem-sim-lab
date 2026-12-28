@@ -1156,9 +1156,9 @@ const en: Messages = {
       'Adjust parameters here. The Science Card shows the model, equations, assumptions, confidence and sources.',
     fileTitle: 'Save, open, export',
     fileBody:
-      'Save a simulation as a .stemsim file, export PNG images, and open Sources & assumptions for the judges. F5: presentation mode.',
+      'Save a simulation as a .stemsim file, export PNG images, and open Sources & assumptions to see where the data and formulas come from. F5: presentation mode.',
     fileBodyTouch:
-      'Save a simulation as a .stemsim file, export PNG images, and open Sources & assumptions for the judges.',
+      'Save a simulation as a .stemsim file, export PNG images, and open Sources & assumptions to see where the data and formulas come from.',
   },
   sourcesPage: {
     title: 'Sources & assumptions',
