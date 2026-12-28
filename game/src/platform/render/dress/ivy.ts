@@ -41,7 +41,7 @@ export function ivy(
     ] as const) {
       position.push(x + size * (u * c + n * s), y + size * v, z + size * (n * c - u * s));
       normal.push(0.8 * s, 0.6, 0.8 * c);
-      const g = GREENS[green] ?? GREENS[0]!;
+      const g = GREENS[green] ?? new THREE.Color();
       const shade = v === 0 ? 0.7 : 1; // darker at its stalk
       color.push(g.r * shade, g.g * shade, g.b * shade);
     }
