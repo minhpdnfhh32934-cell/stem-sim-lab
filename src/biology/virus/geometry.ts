@@ -1,7 +1,7 @@
 /**
  * Shapes of the illustrative virus (pure numbers, no three.js): a regular icosahedron (the
  * textbook's "hình đa diện", H 24.1b), capsomeres on its faces, spikes on a round envelope and a
- * coiled nucleic acid inside. Sizes and counts are drawing choices (VIRUS_ILLUSTRATION), not data
+ * coiled nucleic acid inside. Sizes and counts are drawing choices (virusIllustration), not data
  * about a real virus. Scene units; the particle is about 4 units across.
  */
 import type { VirusPart } from './parts';

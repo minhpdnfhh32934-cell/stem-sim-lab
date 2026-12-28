@@ -3,16 +3,23 @@ import type { ScienceCardData } from '@/science-card/types';
 import { L } from '../common';
 import { SGK_SH10_BAI24 } from './parts';
 
-export const VIRUS_ILLUSTRATION = L(
-  'Minh họa — không theo tỉ lệ; số khối nhỏ trên vỏ capsid và số gai vẽ ra chỉ để minh họa.',
-  'Illustration — not to scale; the numbers of small bumps on the capsid and of spikes drawn are only illustrative.',
-);
+/** The caption of a picture; spikes are named only where they are drawn (an envelope's). */
+export const virusIllustration = (enveloped: boolean) =>
+  enveloped
+    ? L(
+        'Minh họa — không theo tỉ lệ; số khối nhỏ trên vỏ capsid và số gai vẽ ra chỉ để minh họa.',
+        'Illustration — not to scale; the numbers of small bumps on the capsid and of spikes drawn are only illustrative.',
+      )
+    : L(
+        'Minh họa — không theo tỉ lệ; số khối nhỏ trên vỏ capsid vẽ ra chỉ để minh họa.',
+        'Illustration — not to scale; the number of small bumps drawn on the capsid is only illustrative.',
+      );
 
 /** The same for the 3D picture, which is drawn cut open; only the spikes of an envelope move. */
 export const virusIllustration3d = (enveloped: boolean) =>
   L(
-    `${VIRUS_ILLUSTRATION.vi} Virus vẽ cắt mở cho thấy lõi${enveloped ? '; gai đung đưa cũng là minh họa' : ''}.`,
-    `${VIRUS_ILLUSTRATION.en} The virus is drawn cut open to show the core${enveloped ? '; the swaying of the spikes is illustrative too' : ''}.`,
+    `${virusIllustration(enveloped).vi} Virus vẽ cắt mở cho thấy lõi${enveloped ? '; gai đung đưa cũng là minh họa' : ''}.`,
+    `${virusIllustration(enveloped).en} The virus is drawn cut open to show the core${enveloped ? '; the swaying of the spikes is illustrative too' : ''}.`,
   );
 
 export const VIRUS_CARD: ScienceCardData = {
@@ -23,7 +30,7 @@ export const VIRUS_CARD: ScienceCardData = {
   ),
   equations: [],
   assumptions: [
-    VIRUS_ILLUSTRATION,
+    virusIllustration(true),
     L(
       'Lõi vẽ như một sợi cuộn; vật chất di truyền thật có thể là DNA hoặc RNA, mạch kép hoặc mạch đơn.',
       'The core is drawn as a coiled thread; the real genetic material may be DNA or RNA, double- or single-stranded.',

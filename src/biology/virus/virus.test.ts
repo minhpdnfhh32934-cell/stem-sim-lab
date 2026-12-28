@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { drawStats } from '@/ui/three/drawStats';
 import { DEFAULT_VIEW } from '@/ui/three/frame';
 import { expectAllFreed, testKit } from '../view3d/testing';
-import { VIRUS_CARD } from './card';
+import { VIRUS_CARD, virusIllustration, virusIllustration3d } from './card';
 import {
   ICOSAHEDRON_FACES,
   VIRUS_OPENING,
@@ -85,6 +85,15 @@ describe('icosahedral capsid (illustration)', () => {
 });
 
 describe('parts and stages (SGK Sinh học 10 KNTT, Bài 24)', () => {
+  it('the captions name spikes only where they are drawn', () => {
+    for (const caption of [virusIllustration, virusIllustration3d]) {
+      expect(caption(true).vi).toContain('gai');
+      expect(caption(true).en).toContain('spike');
+      expect(caption(false).vi).not.toContain('gai');
+      expect(caption(false).en).not.toContain('spike');
+    }
+  });
+
   it('every virus has a core and a capsid; envelope and spikes only when enveloped', () => {
     expect(partsShown(false)).toEqual(['core', 'capsid']);
     expect(partsShown(true)).toEqual(VIRUS_PARTS);
