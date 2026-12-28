@@ -154,7 +154,7 @@ const TROUGHS = [
 
 function addIvy(frames: WallFrame[], out: Pieces): void {
   TROUGHS.forEach(([wall, x, w], i) => {
-    ivy(out, frameFor(frames, wall), [x - w / 2, x + w / 2], ROWS[3] - 0.04, 0.75, 31 + i);
+    ivy(out, frameFor(frames, wall), [x - w / 2, x + w / 2], ROWS[3] - 0.04, 0.85, 31 + i, 0.065);
   });
 }
 
