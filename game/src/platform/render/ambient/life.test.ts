@@ -20,6 +20,7 @@ function setUp() {
     stations: { activeStationId: () => 'rig' },
     experiments: { find: (id: string) => (id === 'rig' ? session : undefined) },
     interaction: { heldId: null as string | null },
+    emergency: { active: false },
   };
   let covered = false;
   const life = new LifeWatch(game as never, () => covered);
@@ -40,19 +41,23 @@ describe('the life of the play', () => {
     const { life, game } = setUp();
     life.update(1);
     life.update(1);
-    expect(life).toMatchObject({ roomId: 'lab', enteredS: 1, station: { x: 3, z: 4, distance: 5 } });
+    expect(life).toMatchObject({
+      roomId: 'lab',
+      enteredS: 1,
+      station: { x: 3, z: 4, distance: 5 },
+    });
     game.state.player.roomId = 'hall';
     life.update(1);
     expect(life).toMatchObject({ roomId: 'hall', enteredS: 0, station: null });
   });
 
-  it('is quiet in 1.5 s of a run in the room, not of one elsewhere, and moves again after it', () => {
+  it('is quiet in 0.4 s of a run in the room (a drop lasts half a second), not of one elsewhere, and moves again after it', () => {
     const { life, game, session, start } = setUp();
     life.update(0.1);
     start();
-    life.update(0.75);
+    life.update(0.2);
     expect(life.quiet).toBeCloseTo(0.5);
-    life.update(1);
+    life.update(0.2);
     expect(life.quiet).toBe(1);
     game.state.player.roomId = 'hall';
     life.update(1.5);
@@ -79,6 +84,10 @@ describe('the life of the play', () => {
     cover(true);
     expect(quiet()).toBe(1);
     cover(false);
+    game.emergency.active = true;
+    expect(quiet()).toBe(1);
+    game.emergency.active = false;
+    expect(quiet()).toBe(0);
     game.interaction.heldId = 'ball'; // held 5 m from the station: not at work
     expect(quiet()).toBe(0);
     game.state.player.position = [3, 0, 3];

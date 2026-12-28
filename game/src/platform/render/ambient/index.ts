@@ -2,7 +2,15 @@ import type * as THREE from 'three';
 import type { RoomDefinition } from '../../../world/definitions';
 import type { SizeOf } from '../dress';
 import type { Palette } from '../palette';
+import { coasterTrain } from './coaster';
+import { newtonsCradle } from './cradle';
+import { emblemFlight } from './emblemFlight';
 import type { Life } from './life';
+import { chargeArrows, compassWall } from './needles';
+import { pendulumWave } from './pendulumWave';
+import { strobePhotograph } from './strobe';
+import { threeThrows } from './throws';
+import { joinedVessels } from './vessels';
 
 /** What a decoration is built with. */
 export interface AmbientTools {
@@ -37,4 +45,14 @@ export interface Ambient {
 }
 
 /** Every moving decoration, made once per renderer. `ambient.test.ts` runs each of them. */
-export const AMBIENTS: readonly (() => Ambient)[] = [];
+export const AMBIENTS: readonly (() => Ambient)[] = [
+  pendulumWave,
+  compassWall,
+  chargeArrows,
+  newtonsCradle,
+  strobePhotograph,
+  threeThrows,
+  coasterTrain,
+  joinedVessels,
+  emblemFlight,
+];

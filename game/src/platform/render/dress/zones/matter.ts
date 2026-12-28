@@ -6,10 +6,12 @@ import { band, dashes, drawnOn, mixed, type Point, ribbon, toned } from './flat'
 // stands at one level in all of them, and is painted by its depth: the same depth, the same colour,
 // as the pressure p = ρgh is the same.
 
+/** The drawing's place on the room's east wall, from its low end and up from the floor (m). */
+export const PLACE = { along: [8.75, 13.65], up: 0.85 } as const;
 /** The vessels' tops, the water's level, the joining tube's top and bottom (m). */
-const TOP = 2.35;
+export const TOP = 2.35;
 export const LEVEL = 1.6;
-const TUBE = [0, 0.2] as const;
+export const TUBE = [0, 0.2] as const;
 
 /** One vessel: its left and right side at a height. */
 export interface Vessel {
@@ -70,6 +72,9 @@ export function water(): (readonly [number, number, number])[][] {
   return bodies;
 }
 
+/** The deepest water's paint: this many times the topic's line colour. */
+export const DEEP = 1.7;
+
 export function matterDrawing(
   out: Pieces,
   frame: WallFrame,
@@ -80,7 +85,7 @@ export function matterDrawing(
 ): void {
   const back = drawnOn(frame, along, up, d);
   const front = drawnOn(frame, along, up, d + 0.0012);
-  const deep = mixed(toned(line, 1.7), pale);
+  const deep = mixed(toned(line, DEEP), pale);
   for (const rows of water()) {
     out.add('paint', back(band(rows, (_, __, y) => deep(y / LEVEL))));
   }

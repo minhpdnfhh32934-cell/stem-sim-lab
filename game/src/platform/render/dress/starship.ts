@@ -16,10 +16,10 @@ import { addGate, gatePatch } from './gate';
 import { lamplit } from './lamplight';
 import { painted } from './paint';
 import { electricityDrawing } from './zones/electricity';
-import { energyDrawing } from './zones/energy';
+import { energyDrawing, PLACE as COASTER } from './zones/energy';
 import { toned, wallTone } from './zones/flat';
-import { kinematicsDrawing } from './zones/kinematics';
-import { matterDrawing } from './zones/matter';
+import { kinematicsDrawing, PLACE as THROWS } from './zones/kinematics';
+import { matterDrawing, PLACE as VESSELS } from './zones/matter';
 import { addWindow, around, windowsOf } from './zones/windows';
 
 // Physics (Phase U-3; the calm look since 2026-12-25): bright, quiet walls, so that the first thing
@@ -37,7 +37,7 @@ const MID = [1.075, 2.62] as const;
 const RAIL = [2.635, 2.7] as const;
 const UPPER_FROM = 2.715;
 /** The band under the ceiling, from the ceiling down, and the joint round every panel. */
-const CORNICE = 0.3;
+export const CORNICE = 0.3;
 const JOINT = 0.012;
 /** Depths off the wall (m): the panels, the bands a little behind them, a drawing on them. */
 const PANEL_D = 0.012;
@@ -78,9 +78,9 @@ interface Drawing {
   ) => void;
 }
 const DRAWINGS: Partial<Record<Zone, Drawing>> = {
-  kinematics: { wall: 'east', along: [0, 26], up: 1.2, rail: true, draw: kinematicsDrawing },
-  energy: { wall: 'east', along: [0.5, 11.5], up: 0.8, draw: energyDrawing },
-  matter: { wall: 'east', along: [8.75, 13.65], up: 0.85, draw: matterDrawing },
+  kinematics: { wall: 'east', ...THROWS, rail: true, draw: kinematicsDrawing },
+  energy: { wall: 'east', ...COASTER, draw: energyDrawing },
+  matter: { wall: 'east', ...VESSELS, draw: matterDrawing },
   electricity: { wall: 'west', along: [0.25, 4.15], up: 0.7, draw: electricityDrawing },
 };
 

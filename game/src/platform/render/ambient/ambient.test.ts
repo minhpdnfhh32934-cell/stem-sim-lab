@@ -5,7 +5,11 @@ import { Registry } from '../../../core/Registry';
 import { buildContent } from '../../../game/content';
 import { BUILT_IN_BEHAVIORS } from '../../../gameplay/interaction/behaviors';
 import { BUILT_IN_MODELS } from '../../../simulation/models';
+import { footprint } from '../dress/frame';
 import { Palette } from '../palette';
+import { EMBLEM } from '../../ui/emblemShape';
+import { PROP_BUILDERS } from '../props';
+import { EMBLEM_ITEM, emblemFlight } from './emblemFlight';
 import { type Ambient, AMBIENTS, type AmbientTools } from './index';
 import type { Life } from './life';
 
@@ -39,7 +43,8 @@ function sample(): Ambient {
       for (const ball of balls) if (awake(String(ball.userData.roomId))) ball.position.x = t;
     },
     drop(group) {
-      for (let i = balls.length - 1; i >= 0; i--) if (balls[i]?.parent === group) balls.splice(i, 1);
+      for (let i = balls.length - 1; i >= 0; i--)
+        if (balls[i]?.parent === group) balls.splice(i, 1);
     },
     dispose() {},
   };
@@ -48,9 +53,11 @@ function sample(): Ambient {
 const numbers = (value: unknown): unknown =>
   typeof value === 'number'
     ? value
-    : typeof (value as { toArray?: unknown } | null)?.toArray === 'function'
-      ? (value as THREE.Vector3).toArray()
-      : null;
+    : value instanceof Float32Array
+      ? [...value]
+      : typeof (value as { toArray?: unknown } | null)?.toArray === 'function'
+        ? (value as THREE.Vector3).toArray()
+        : null;
 
 /** The uniforms a material moves its mesh with: a shader's own, or those its hook adds. */
 function uniformsOf(material: THREE.Material): Record<string, THREE.IUniform> {
@@ -109,6 +116,116 @@ function setUp(make: () => Ambient, still = false) {
   return { ambient, palette, materials, group, meshes, pose, play };
 }
 
+describe('the moving decorations', () => {
+  it('keep clear, in all their movement, of the walls, the doorways and what stands in the room', () => {
+    let seen = 0;
+    for (const make of AMBIENTS) {
+      const { meshes } = setUp(make);
+      const { box, room } = {
+        box: meshes[0]?.geometry.boundingBox,
+        room: rooms.find((r) => r.id === meshes[0]?.userData.roomId),
+      };
+      if (!box || !room) throw new Error(`${make.name} hangs nowhere`);
+      seen++;
+      const { min, max } = room.bounds;
+      const inside = new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max));
+      expect(inside.expandByScalar(1e-6).containsBox(box), make.name).toBe(true);
+      const sizeOf = (id: string) => content.items.tryGet(id)?.visual.size;
+      // Nor before a way through a wall, a step deep, however thin it is.
+      for (const o of room.openings) {
+        const alongX = o.wall === 'north' || o.wall === 'south';
+        const at = { north: min[2], south: max[2], west: min[0], east: max[0] }[o.wall];
+        const [a0, a1] = [o.center - o.width / 2, o.center + o.width / 2];
+        const way = new THREE.Box3(
+          new THREE.Vector3(alongX ? a0 : at - 1, min[1], alongX ? at - 1 : a0),
+          new THREE.Vector3(alongX ? a1 : at + 1, min[1] + o.height, alongX ? at + 1 : a1),
+        );
+        expect(box.intersectsBox(way), `${make.name}: ${o.wall} way`).toBe(false);
+      }
+      // As flat on its wall as the drawings there: it passes behind what hangs before it.
+      const drawn = Math.min(box.max.x - box.min.x, box.max.z - box.min.z) < 0.005;
+      for (const placed of drawn ? [] : room.placements) {
+        if (placed.item === EMBLEM_ITEM) continue; // its flight's lights are inside its own balls
+        const [x0, y0, z0, x1, y1, z1] = footprint(placed, sizeOf) ?? [];
+        if (x0 === undefined) continue;
+        const thing = new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1));
+        expect(box.intersectsBox(thing), `${make.name}: ${placed.id}`).toBe(false);
+      }
+      // Over the head of whoever stands under it, or flat on a wall.
+      const flat = Math.min(box.max.x - box.min.x, box.max.z - box.min.z) < 0.12;
+      expect(flat || box.min.y > 2.6, make.name).toBe(true);
+    }
+    expect(seen).toBe(AMBIENTS.length);
+  });
+
+  it("the emblem's flight shines out of the emblem's own balls, one after another", () => {
+    const { meshes, play } = setUp(emblemFlight);
+    const [mesh] = meshes;
+    const size = content.items.tryGet(EMBLEM_ITEM)?.visual.size ?? [0, 0, 0];
+    const placed = rooms.flatMap((r) => r.placements).find((p) => p.item === EMBLEM_ITEM);
+    const [x = 0, y = 0, z = 0] = placed?.position ?? [];
+    // The ball at the top, as the hub draws it; the light inside it.
+    const drawn = PROP_BUILDERS.emblem?.(size)
+      .find((p) => p.finish === 'emblem-warm')
+      ?.geometry.translate(x, y + size[1] / 2, z);
+    drawn?.computeBoundingSphere();
+    const ball = drawn?.boundingSphere;
+    if (!mesh || !ball) throw new Error('no emblem');
+    const [at, law] = [mesh.geometry.getAttribute('position'), mesh.geometry.getAttribute('aLaw')];
+    const top = new THREE.Box3();
+    const p = new THREE.Vector3();
+    let [swell, radius] = [0, 0];
+    for (let i = 0; i < at.count; i++) {
+      if (Math.abs(law.getY(i) - 0.5) > 1e-6) continue;
+      top.expandByPoint(p.fromBufferAttribute(at, i));
+      [swell, radius] = [law.getX(i), law.getZ(i)];
+    }
+    expect(top.getCenter(new THREE.Vector3()).distanceTo(ball.center)).toBeLessThan(0.002);
+    expect(radius).toBeCloseTo(ball.radius, 3);
+    expect(top.max.y - ball.center.y).toBeLessThan(0.9 * ball.radius); // at rest inside it
+    expect(swell).toBeGreaterThan(1.5); // and well out of it as it shines
+    expect(new Set(law.array.filter((_, i) => i % 3 === 1)).size).toBe(EMBLEM.strobes.length + 1);
+    // Drawn during the flight, not after it.
+    expect(mesh.visible).toBe(false);
+    play(1, 0, String(mesh.userData.roomId));
+    expect(mesh.visible).toBe(true);
+    play(3, 0, String(mesh.userData.roomId));
+    expect(mesh.visible).toBe(false);
+  });
+
+  it("draw their own normals, moved, for High's ambient occlusion", () => {
+    const scene = new THREE.Scene();
+    for (const make of AMBIENTS) {
+      const material = setUp(make).meshes[0]?.material;
+      if (!material) throw new Error(`${make.name} draws nothing`);
+      expect(material.allowOverride, make.name).toBe(false); // or that pass draws it unmoved
+      const asked = () => {
+        material.onBeforeRender(
+          null as never,
+          scene,
+          null as never,
+          null as never,
+          null as never,
+          null as never,
+        );
+        return uniformsOf(material).uLawNormals?.value as unknown;
+      };
+      expect(asked(), make.name).toBe(0);
+      scene.overrideMaterial = new THREE.MeshNormalMaterial();
+      expect(asked(), make.name).toBe(1);
+      scene.overrideMaterial = null;
+    }
+  });
+
+  it('are light: one mesh each, under 8,000 triangles', () => {
+    for (const make of AMBIENTS) {
+      const { meshes } = setUp(make);
+      expect(meshes, make.name).toHaveLength(1);
+      expect((meshes[0]?.geometry.index?.count ?? 0) / 3, make.name).toBeLessThan(8000);
+    }
+  });
+});
+
 describe.each([sample, ...AMBIENTS].map((make, i) => [make.name || `ambient ${i}`, make] as const))(
   'the decoration %s',
   (_, make) => {
@@ -132,7 +249,8 @@ describe.each([sample, ...AMBIENTS].map((make, i) => [make.name || `ambient ${i}
       expect(calm.pose()).toBe(posed);
 
       const start = pose();
-      play(5, 0, roomId);
+      // Second by second, for the shortest show lasts 3 s and one begins only after 6 s.
+      for (let s = 0; s < 10 && pose() === start; s++) play(1, 0, roomId);
       expect(pose()).not.toBe(start);
       play(0.1, 1, roomId);
       const rest = pose();
