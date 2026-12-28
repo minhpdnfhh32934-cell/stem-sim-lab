@@ -25,8 +25,8 @@ const TAIL_S = 0.55;
 const [DARK, LEAST, IMAGE, BALL] = [0.85, 1.04, 2.3, 1.75];
 /** Below this share of its light it is of the emblem's colour, and gone. */
 const OUT = 0.04;
-/** The light's colour (linear), a little over what the lit room's white is, under High's bloom. */
-const AMBER = new THREE.Color('#ff9a2e').multiplyScalar(1.35);
+/** The light's colour (linear). */
+const AMBER = new THREE.Color('#ff9a24');
 
 const LAW: Law = {
   name: 'emblem-flight',
@@ -60,13 +60,15 @@ const LAW: Law = {
   reach: [0.16, 0.16, 0.16],
   uniforms: () => ({ uFlight: { value: new THREE.Vector2(-10, 0) } }), // the sweep's time, its strength
   head: 'uniform vec2 uFlight;',
-  // Drawn by its glow alone, as the emblem's balls are (a surface so dark that no lamp shows on it).
+  // It glows as much as the emblem's own balls do (palette.ts, look 'light'), a little more when lit.
   move: /* glsl */ `
 float since = uFlight.x - aLaw.y;
 float lit = uFlight.y * smoothstep( - 0.12, 0.0, since ) * exp( - max( since, 0.0 ) / ${TAIL_S} );
 if ( lit > ${OUT} ) at += objectNormal * aLaw.z * ( mix( ${LEAST}, aLaw.x, lit ) - ${DARK} );
-vColor.rgb = 0.01 * mix( vColor.rgb, vec3( ${AMBER.toArray().join(', ')} ), lit );
-glow = 100.0;`,
+vColor.rgb = mix( vColor.rgb, vec3( ${AMBER.toArray()
+    .map((c) => c.toFixed(4))
+    .join(', ')} ), smoothstep( 0.0, 0.6, lit ) );
+glow = 1.0 + 0.4 * lit;`,
   seconds: LEAD_S + SWEEP_S + 4 * TAIL_S,
   againS: AGAIN_S,
   hidden: true,
