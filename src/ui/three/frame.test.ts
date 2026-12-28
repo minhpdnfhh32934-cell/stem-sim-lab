@@ -126,6 +126,21 @@ describe('fitStanding', () => {
   });
 });
 
+describe('fitStanding over a flat subject', () => {
+  it('looks down no more steeply than it is told, whatever the height of the eyes', () => {
+    const plate: V3[] = [-1, 1].flatMap((x): V3[] => [
+      [x, 0, -1],
+      [x, 0, 1],
+    ]);
+    for (const down of [undefined, 0.5, 0.72]) {
+      const at = (eye: number) =>
+        fitStanding(plate, [0, 0, 0], [0.1, 0, 1], eye, 50, W, H, NO_INSETS, 1, down);
+      expect(at(50).back[1]).toBeCloseTo(down ?? 0.6, 12);
+      expect(at(0.2).back[1]).toBeLessThan(0.3);
+    }
+  });
+});
+
 describe('pointsInView', () => {
   it('agrees with the camera: a fit is in view, a point past its edge is not', () => {
     for (const insets of INSETS)

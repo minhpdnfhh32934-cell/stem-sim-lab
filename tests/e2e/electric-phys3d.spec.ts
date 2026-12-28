@@ -62,12 +62,19 @@ test('Điện trường in 3D: field lines in space, E at M, the capacitor, back
   // The canvas tools (ruler, protractor…) do nothing in 3D: hidden there.
   await expect(page.locator('.stage__toolbar')).toHaveCount(0);
   await expect.poll(async () => (await state(page))?.frames ?? 0).toBeGreaterThan(0);
-  const s = (await state(page))?.state as { lines: number; arrowheads: number; charges: number };
+  const s = (await state(page))?.state as {
+    lines: number;
+    arrowheads: number;
+    bare: number;
+    charges: number;
+  };
   // Two charges on one line: the plane's lines drawn three times (0°, 60°, 120°).
   expect(s.charges).toBe(2);
   expect(s.lines % 3).toBe(0);
   expect(s.lines).toBeGreaterThan(0);
-  expect(s.arrowheads).toBe(s.lines);
+  // An arrowhead on every line but the two that run towards the viewer.
+  expect(s.bare).toBe(2);
+  expect(s.arrowheads).toBe(s.lines - s.bare);
   await expect(view.locator('.chem-chip', { hasText: /^E\(M\) = .+ V\/m$/ })).toBeVisible();
   await expect(
     view.getByRole('img', { name: /Đường sức điện trong không gian; tại M: E = / }),

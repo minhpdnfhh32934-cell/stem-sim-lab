@@ -274,6 +274,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
             h.height(),
             insets,
             b.fitMargin,
+            b.lookDown,
           )
         : null;
     const toCamera: [number, number, number] = [d.x, d.y, d.z];

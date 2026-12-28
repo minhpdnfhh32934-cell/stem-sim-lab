@@ -29,6 +29,19 @@ describe('what the lesson says while the coil moves (#495)', () => {
     expect(screen.getByText(/Từ thông không đổi/)).toBeVisible();
   });
 
+  it('Φ₂ = Φ₁ but for the rounding of the cosines: ΔΦ, e and the table say 0', () => {
+    setInduction({ tab: 'flux', alpha1: 30, alpha2: 330 });
+    render(<InductionPanel />);
+    expect(screen.getByText('ΔΦ').nextElementSibling).toHaveTextContent(/^0 Wb$/);
+    expect(screen.getByText('Suất điện động cảm ứng e').nextElementSibling).toHaveTextContent(
+      /^0 V$/,
+    );
+    render(<InductionBottom />);
+    expect(screen.getByRole('caption')).toHaveTextContent(/e = −NΔΦ\/Δt = 0 V$/);
+    render(<InductionStage />);
+    expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/trung bình 0 V$/);
+  });
+
   it('the table below belongs to the open part', () => {
     setInduction({ tab: 'flux', B1: 0.1, B2: 0.1, alpha1: 0, alpha2: 90 });
     const { rerender } = render(<InductionBottom />);

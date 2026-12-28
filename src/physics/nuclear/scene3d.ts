@@ -1,21 +1,28 @@
 /**
- * The nuclear 3D scenes (three.js, on the biology scene kit; 1 world unit = 1 fm).
- *
- * - `buildNucleusScene`: the nucleons of `nucleus3d` (protons --chart-4, neutrons --chart-1) and,
- *   for scale, the see-through ball of the largest nucleus of Bảng 21.1.
- * - `buildDecayScene`: the SAMPLE nuclei on a lattice; the ones left --chart-4, the decayed ones
- *   small and grey. `setTime` recounts them at the lesson's t without allocating.
+ * The nuclear 3D scene of "Cấu trúc" (three.js, on the 3D scene kit; 1 world unit = 1 fm): the
+ * nucleons of `nucleus3d` lying against one another (protons --chart-4 with a printed +, neutrons
+ * --chart-1), darker the deeper they lie, and, for scale, the see-through ball of the largest
+ * nucleus of Bảng 21.1. `tick` lets them tremble a little at first and after a tap on the picture
+ * (`pick`; illustration, no allocation).
  */
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
-import type { Vec3 } from '../view3d/arrow';
-import { SAMPLE, decayOrder, type Nucleus3D } from './nuclear3d';
+import { withEdgeShade } from '@/ui/three/relief';
+import { jitter } from '../common/jitter';
+import { printedFace } from '../thermal/labware';
+import type { Nucleus3D } from './nuclear3d';
 
 const FM = 1e-15;
 
 /** Lines of names above a subject: from one to the next in heights of a chip, and in px. */
 const LINE = 1.12;
 const LINE_PX = 27;
+/**
+ * How far a nucleon trembles about its place, as a share of its radius, and for how long (s) after
+ * the nucleus is shown or tapped (illustration): then the picture rests, as this part has no time bar.
+ */
+const TREMBLE = 0.07;
+export const TREMBLE_FOR = 4;
 
 export interface NucleusScene extends Bio3DScene {
   state(): { protons: number; neutrons: number; R: number };
@@ -23,36 +30,96 @@ export interface NucleusScene extends Bio3DScene {
 
 export function buildNucleusScene(
   kit: SceneKit,
-  o: { nucleus: Nucleus3D; reference: { R: number; text: string }; texts: string[] },
+  o: {
+    nucleus: Nucleus3D;
+    reference: { R: number; text: string };
+    texts: string[];
+    /** The trembling is over: no more frames are needed. */
+    onRest?: () => void;
+  },
 ): NucleusScene {
   const { nucleus: n } = o;
   const counts = { protons: 0, neutrons: 0 };
   const m4 = new THREE.Matrix4();
-  const one = new THREE.Quaternion();
   const size = new THREE.Vector3().setScalar(n.r / FM);
   const v = new THREE.Vector3();
-  for (const isProton of [true, false]) {
-    const k = n.proton.filter((p) => p === isProton).length;
-    if (k === 0) continue;
-    const mesh = kit.instanced(
-      kit.sphere(),
-      kit.solid(kit.color(isProton ? '--chart-4' : '--chart-1'), { roughness: 0.35 }),
-      k,
-    );
-    mesh.name = isProton ? 'nuc-protons' : 'nuc-neutrons';
-    let j = 0;
-    n.at.forEach((p, i) => {
-      if (n.proton[i] !== isProton) return;
-      mesh.setMatrixAt(j++, m4.compose(v.set(p[0] / FM, p[1] / FM, p[2] / FM), one, size));
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-    counts[isProton ? 'protons' : 'neutrons'] = j;
+  const shade = new THREE.Color();
+  // The charge printed on a proton, four times around it; a neutron carries none.
+  const protonMat = printedFace(kit, [512, 256], '--chart-4', (ctx) => {
+    ctx.fillStyle = kit.color('--place-paint-white');
+    for (let k = 0; k < 4; k++) {
+      const x = 64 + 128 * k;
+      ctx.fillRect(x - 21, 128 - 6, 42, 12);
+      ctx.fillRect(x - 6, 128 - 21, 12, 42);
+    }
+  });
+  const neutronMat = kit.own(new THREE.MeshStandardMaterial({ color: kit.color('--chart-1') }));
+  for (const m of [protonMat, neutronMat]) {
+    m.roughness = 0.34;
+    withEdgeShade(m, { strength: 0.5, power: 2.2 });
   }
+  // A big nucleus has many small balls: fewer sides each, but on the High tier.
+  const ball = kit.sphere(n.at.length > 60 && kit.tier !== 'high' ? 0.56 : 1);
+  const groups = [true, false].map((isProton) => {
+    const own = n.at.flatMap((_, i) => (n.proton[i] === isProton ? [i] : []));
+    const at = own.map((i) => {
+      const p = n.at[i] ?? [0, 0, 0];
+      return new THREE.Vector3(p[0] / FM, p[1] / FM, p[2] / FM);
+    });
+    const turns = own.map((i) =>
+      new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(
+          0.9 * (jitter(i, 1) - 0.5),
+          6.283 * jitter(i, 2),
+          0.9 * (jitter(i, 3) - 0.5),
+        ),
+      ),
+    );
+    counts[isProton ? 'protons' : 'neutrons'] = own.length;
+    if (own.length === 0) return null;
+    const mesh = kit.instanced(ball, isProton ? protonMat : neutronMat, own.length);
+    mesh.name = isProton ? 'nuc-protons' : 'nuc-neutrons';
+    // Light reaches the ones on top; between them the ball is dark.
+    const reach = Math.max(1e-9, (n.R - n.r) / FM);
+    at.forEach((p, k) => {
+      mesh.setColorAt(
+        k,
+        shade.setScalar(n.at.length < 5 ? 1 : 0.3 + 0.7 * (p.length() / reach) ** 3),
+      );
+    });
+    return { mesh, own, at, turns };
+  });
+  let clock = 0;
+  const draw = () => {
+    // It swells and fades: at rest before and after.
+    const far = ((TREMBLE * n.r) / FM) * Math.sin((Math.PI * clock) / TREMBLE_FOR);
+    for (const g of groups) {
+      if (!g) continue;
+      for (let k = 0; k < g.own.length; k++) {
+        const i = g.own[k] ?? 0;
+        const p = g.at[k];
+        if (!p) continue;
+        v.set(
+          p.x + far * Math.sin(7.3 * clock + 6.28 * jitter(i, 7)),
+          p.y + far * Math.sin(8.1 * clock + 6.28 * jitter(i, 8)),
+          p.z + far * Math.sin(6.7 * clock + 6.28 * jitter(i, 9)),
+        );
+        g.mesh.setMatrixAt(k, m4.compose(v, g.turns[k] ?? IDENTITY, size));
+      }
+      g.mesh.instanceMatrix.needsUpdate = true;
+    }
+  };
+  draw();
+
   // The largest nucleus of the table, for scale.
   const Rref = o.reference.R / FM;
   const ref = kit.mesh(
-    kit.sphere(),
-    kit.glass(kit.color('--text-muted'), { opacity: 0.08, side: THREE.DoubleSide }),
+    // One ball the learner zooms into: round also from near.
+    kit.sphere(kit.tier === 'high' ? 4 : 1.5),
+    kit.glass(kit.color('--text-muted'), {
+      opacity: 0.05,
+      rim: { color: kit.color('--text-muted'), power: 3, strength: 0.1, alpha: 0.5 },
+    }),
   );
   ref.scale.setScalar(Rref);
   ref.name = 'nuc-reference';
@@ -71,88 +138,19 @@ export function buildNucleusScene(
       radius: 1.06 * Rref,
       labelInsets: { top: LINE_PX * n0, bottom: LINE_PX },
     },
+    tick: (dt) => {
+      if (clock >= TREMBLE_FOR) return;
+      clock = Math.min(TREMBLE_FOR, clock + Math.min(dt, 0.05));
+      draw();
+      if (clock === TREMBLE_FOR) o.onRest?.();
+    },
+    // Nothing to choose here: a tap wakes a nucleus at rest.
+    pick: () => {
+      if (clock === TREMBLE_FOR) clock = 0;
+      return null;
+    },
     state: () => ({ ...counts, R: n.R }),
   };
 }
 
-/** Where the count stands above the block, in halves of its side. */
-export const DECAY_TAG = 1.4;
-
-export interface DecayScene extends Bio3DScene {
-  state(): { left: number };
-}
-
-export function buildDecayScene(
-  kit: SceneKit,
-  o: {
-    seed: number;
-    /** Nuclei left at t: the law's, or the random run's. */
-    leftAt: (t: number) => number;
-    text: (left: number) => string;
-  },
-): DecayScene {
-  const side = Math.ceil(Math.cbrt(SAMPLE));
-  const gap = 1;
-  const sites: Vec3[] = [];
-  for (let i = 0; i < SAMPLE; i++) {
-    const x = i % side;
-    const y = Math.floor(i / (side * side));
-    const z = Math.floor(i / side) % side;
-    sites.push([
-      (x - (side - 1) / 2) * gap,
-      (y - (side - 1) / 2) * gap,
-      (z - (side - 1) / 2) * gap,
-    ]);
-  }
-  const order = decayOrder(o.seed);
-  // Small dots: half the sphere detail (they animate; the nucleus above keeps full detail).
-  const live = kit.instanced(kit.sphere(0.5), kit.solid(kit.color('--chart-4')), SAMPLE);
-  const gone = kit.instanced(kit.sphere(0.5), kit.solid(kit.color('--text-faint')), SAMPLE);
-  live.name = 'decay-left';
-  gone.name = 'decay-gone';
-  const m4 = new THREE.Matrix4();
-  const one = new THREE.Quaternion();
-  const big = new THREE.Vector3().setScalar(0.32);
-  const small = new THREE.Vector3().setScalar(0.16);
-  const v = new THREE.Vector3();
-  const half = ((side - 1) / 2) * gap + 0.5;
-  // Clear of the far upper edge, which shows highest when the block is seen from above.
-  const label = kit.label('', [0, DECAY_TAG * half, 0], 'strong');
-  label.center.set(0.5, LINE);
-
-  let left = -1;
-  const setTime = (t: number) => {
-    const n = Math.max(0, Math.min(SAMPLE, o.leftAt(t)));
-    if (n === left) return;
-    left = n;
-    // The first SAMPLE − left nuclei of `order` have decayed.
-    let a = 0;
-    let b = 0;
-    order.forEach((i, rank) => {
-      const s = sites[i] ?? [0, 0, 0];
-      if (rank < SAMPLE - left) gone.setMatrixAt(b++, m4.compose(v.set(...s), one, small));
-      else live.setMatrixAt(a++, m4.compose(v.set(...s), one, big));
-    });
-    live.count = a;
-    gone.count = b;
-    live.instanceMatrix.needsUpdate = true;
-    gone.instanceMatrix.needsUpdate = true;
-    label.element.textContent = o.text(left);
-  };
-  setTime(0);
-
-  const corners = [-half, half].flatMap((x) =>
-    [-half, half].flatMap((y) => [-half, half].map((z): Vec3 => [x, y, z])),
-  );
-  return {
-    kit,
-    bounds: {
-      center: [0, 0, 0],
-      radius: half * Math.sqrt(3),
-      points: [...corners, [0, DECAY_TAG * half, 0]],
-      labelInsets: { top: LINE_PX },
-    },
-    setTime,
-    state: () => ({ left }),
-  };
-}
+const IDENTITY = new THREE.Quaternion();

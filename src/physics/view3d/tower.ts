@@ -1,13 +1,17 @@
 /**
  * A steel lattice tower to drop things from (#454): four legs, rungs and braces on every side, a
  * deck on top with a plank that reaches out to where things are dropped, and paint that changes
- * every `band` metres, so the tower itself is a scale of heights. Drawn in metres; an illustration, never a source of numbers.
+ * every `band` metres (every few of them on a tower of kilometres), so the tower itself is a scale
+ * of heights. Drawn in metres; an illustration, never a source of numbers.
  */
 import * as THREE from 'three';
 import { NEUTRAL, type SceneKit } from '@/biology/view3d/kit';
 
+/** At most this many bands of paint, and this many widths in the height: the beams stay few. */
+const MOST = 60;
+
 /** Width of the tower's square plan for a height (m). */
-export const towerWidth = (h: number) => Math.min(10, Math.max(0.35, 0.1 * h));
+export const towerWidth = (h: number) => Math.max(h / MOST, Math.min(10, Math.max(0.35, 0.1 * h)));
 
 /**
  * The tower's side stands `reach` before x = 0, where things are dropped; its plank ends `stop`
@@ -16,7 +20,7 @@ export const towerWidth = (h: number) => Math.min(10, Math.max(0.35, 0.1 * h));
 export function addTower(
   kit: SceneKit,
   h: number,
-  band: number,
+  mark: number,
   { reach, stop }: { reach: number; stop: number },
 ): THREE.Group {
   const g = new THREE.Group();
@@ -28,6 +32,8 @@ export function addTower(
   const t = (h > 10 ? 0.12 : 0.06) * w;
   const deck = Math.min(0.05 * w, 0.1 * h);
   const tall = h - deck;
+  // A typed height may be kilometres: a band then goes from one mark to one further on.
+  const band = mark * Math.max(1, Math.ceil(h / mark / MOST - 1e-9));
   // Whole bays to a band: the paint changes exactly at the heights that are marked.
   const bay = band / Math.max(1, Math.round(band / w));
   const bays = Math.max(1, Math.ceil(tall / bay - 1e-9));

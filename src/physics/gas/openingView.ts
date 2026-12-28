@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import type { Bio3DScene } from '@/biology/view3d/kit';
 import { VIEW_FOV } from '@/ui/three/camera';
-import { addInsets, fitPoints, fitSphereDistance, viewWindow } from '@/ui/three/frame';
+import { addInsets, fitPoints, fitSphereDistance, fitStanding, viewWindow } from '@/ui/three/frame';
 import type { Rect } from '@/ui/three/labels';
 
 type Vec3 = [number, number, number];
@@ -21,17 +21,37 @@ export const CONTROLS: Rect[] = [
   { left: 16, top: 375, right: 302, bottom: 415 },
 ];
 
-/** `hud`: the room the controls take, for a lesson without the row of chips. */
-export function openingView({ kit, bounds: b }: Bio3DScene, dir: Vec3, hud = HUD) {
-  const { width, height } = STAGE;
+/** `hud`: the room the controls take, for a lesson without the row of chips; `stage`: its size. */
+export function openingView({ kit, bounds: b }: Bio3DScene, dir: Vec3, hud = HUD, stage = STAGE) {
+  const { width, height } = stage;
   const room = addInsets(hud, b.labelInsets);
-  const fit = b.points?.length
-    ? fitPoints(b.points, b.center, dir, VIEW_FOV, width, height, room, b.fitMargin)
-    : { target: b.center, distance: fitSphereDistance(b.radius, VIEW_FOV, width, height, room) };
+  const { points = [], center, fitEye, fitMargin, lookDown } = b;
+  const free = () => ({
+    back: dir,
+    ...(points.length
+      ? fitPoints(points, center, dir, VIEW_FOV, width, height, room, fitMargin)
+      : { target: center, distance: fitSphereDistance(b.radius, VIEW_FOV, width, height, room) }),
+  });
+  // A bench is looked at by someone who stands before it (as `Bio3DCanvas` frames it).
+  const fit =
+    fitEye === undefined
+      ? free()
+      : fitStanding(
+          points,
+          center,
+          dir,
+          fitEye,
+          VIEW_FOV,
+          width,
+          height,
+          room,
+          fitMargin,
+          lookDown,
+        );
   const cam = new THREE.PerspectiveCamera(VIEW_FOV, width / height, 0.01, 1000);
   const target = new THREE.Vector3(...fit.target);
   cam.position
-    .set(...dir)
+    .set(...fit.back)
     .normalize()
     .multiplyScalar(fit.distance)
     .add(target);
@@ -44,9 +64,13 @@ export function openingView({ kit, bounds: b }: Bio3DScene, dir: Vec3, hud = HUD
     return { x: ((q.x + 1) / 2) * width, y: ((1 - q.y) / 2) * height };
   };
   return {
+    camera: cam,
     px: (x: number, y: number, z: number) => px(new THREE.Vector3(x, y, z)),
-    /** The shown names with their boxes, about as large as the page draws them. */
-    names(): [string, Rect][] {
+    /**
+     * The shown names with their boxes, about as large as the page draws them (`project`: through
+     * another camera than the plain stage's).
+     */
+    names(project = px): [string, Rect][] {
       const out: [string, Rect][] = [];
       kit.scene.updateMatrixWorld();
       kit.scene.traverseVisible((o) => {
@@ -54,7 +78,7 @@ export function openingView({ kit, bounds: b }: Bio3DScene, dir: Vec3, hud = HUD
         const text = o.element.textContent;
         if (!text) return;
         const pill = o.element.classList.contains('three-label');
-        const at = px(o.getWorldPosition(new THREE.Vector3()));
+        const at = project(o.getWorldPosition(new THREE.Vector3()));
         const size = pill
           ? { w: text.length * 7.3 + 18, h: 24 }
           : { w: text.length * 6.6 + 8, h: 18 };

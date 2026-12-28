@@ -70,6 +70,19 @@ export function stringStaysTaut(q: PendulumInput): boolean {
  */
 const SHOWN_EPS = 5e-3;
 
+/**
+ * Whether a real string would go slack at the engine's state `s` (null: the start). The slider
+ * refuses such a start; a drag or a throw still gets there, and both pictures say so. Said while
+ * the tension is below 0, not before: damping or the hand may still keep the bob out of there.
+ */
+export const goesSlack = (q: PendulumInput, s: Float64Array | null): boolean =>
+  tension(q, s?.[PE.th] ?? q.theta0, s?.[PE.om] ?? q.omega0) < -SHOWN_EPS;
+
+export const SLACK = L(
+  'Lúc này lực căng tính ra âm: dây thật sẽ bị chùng, hình không còn đúng',
+  'Computed tension below 0 now: a real string would go slack, this picture no longer holds',
+);
+
 function validate(p: Params): LocalizedText[] {
   const wrong = signErrors(simplePendulum.params, p, ['L', 'm', 'g'], ['c']);
   const q = pendulumInput(p);
@@ -176,18 +189,14 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       { x: 60, y: 18 },
     );
   }
-  // The slider refuses such a start; a drag or a throw still gets there. Said while the tension is
-  // below 0, not before: damping or the hand may still keep the bob out of there.
-  if (tension(q, th, state[PE.om] ?? 0) < -SHOWN_EPS) {
+  if (goesSlack(q, state)) {
     const vis = cam.visible();
     text(
       ctx,
       cam,
       vis.xMin,
       vis.yMax,
-      opts.locale === 'vi'
-        ? 'Lúc này lực căng tính ra âm: dây thật sẽ bị chùng, hình không còn đúng'
-        : 'Computed tension below 0 now: a real string would go slack, this picture no longer holds',
+      SLACK[opts.locale],
       c.warning,
       'left',
       // Under the status box at the top right.

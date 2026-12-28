@@ -464,6 +464,41 @@ describe('the tower', () => {
   });
 });
 
+describe('a tower of kilometres', () => {
+  it.each([
+    [4e3, 1.5],
+    [4e3, 500],
+    [1e6, 2],
+  ])('%d m, marks every %d m: as many beams as a tower of a few hundred metres', (h, band) => {
+    const { kit, track, start } = testKit();
+    vi.spyOn(kit, 'color').mockImplementation((name) =>
+      name === '--place-paint' ? '#ff0000' : '#808080',
+    );
+    const tower = addTower(kit, h, band, { reach: towerWidth(h), stop: 0 });
+    kit.scene.updateMatrixWorld(true);
+    expect(new THREE.Box3().setFromObject(tower).max.y / h).toBeCloseTo(1, 6);
+    const steel = tower.children.find((o) => o instanceof THREE.InstancedMesh);
+    expect(steel?.count).toBeLessThanOrEqual(1200);
+    // The paint still changes, and only at marks: the foot of one leg of every bay, bottom to top.
+    const [m, color] = [new THREE.Matrix4(), new THREE.Color()];
+    let before = '';
+    let changes = 0;
+    for (let i = 0; i < (steel?.count ?? 0); i += 12) {
+      steel?.getMatrixAt(i, m);
+      steel?.getColorAt(i, color);
+      const foot = (m.elements[13] - m.elements[5] / 2) / band;
+      if (before && before !== color.getHexString()) {
+        changes += 1;
+        // The matrices are single precision.
+        expect(Math.abs(foot - Math.round(foot))).toBeLessThan(0.05);
+      }
+      before = color.getHexString();
+    }
+    expect(changes).toBeGreaterThan(5);
+    expectAllFreed(kit, track, start);
+  });
+});
+
 describe('the workshop bench', () => {
   it('uses the place wood texture with a matte non-metal material and grounded shadows', () => {
     const { kit, track, start } = testKit();

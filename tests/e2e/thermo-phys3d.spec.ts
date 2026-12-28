@@ -61,7 +61,14 @@ test('Khí lí tưởng in 3D: two states, columns ∝ V, the same gas', async (
       return (h?.[1] ?? 0) / (h?.[0] ?? 1);
     })
     .toBeCloseTo(1, 12);
-  await expect(view.locator('.three-label', { hasText: 'Đang đổi' })).toBeVisible();
+  // Both cylinders are named state 1 there; the right one changes once the run moves on.
+  const heading = (text: string) => view.locator('.three-label', { hasText: text });
+  await expect(heading('Trạng thái 1')).toHaveCount(2);
+  await expect(heading('Đang đổi')).toHaveCount(0);
+  await page.getByRole('slider', { name: 'Tua mô phỏng' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(heading('Đang đổi')).toBeVisible();
+  await expect(heading('Trạng thái 1')).toHaveCount(1);
   await page.screenshot({ path: testInfo.outputPath('gas-3d.png') });
   // The data tables stay 2D.
   await page.getByRole('radio', { name: 'Thí nghiệm SGK' }).click();
@@ -86,7 +93,7 @@ test('Nhiệt lượng in 3D: the share melted follows the cursor on the curve',
   await page.getByRole('slider', { name: 'Tua mô phỏng' }).focus();
   await page.keyboard.press('End');
   await expect.poll(async () => (await state<S>(page, 'heatAndPhase'))?.liquid).toBe(216);
-  await expect(view.locator('.three-label', { hasText: /đang nóng chảy/ })).toBeVisible();
+  await expect(view.locator('.three-label', { hasText: /đã nóng chảy hết/ })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('heat-3d.png') });
   expect(errors).toEqual([]);
 });

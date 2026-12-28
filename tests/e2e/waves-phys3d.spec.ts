@@ -97,7 +97,7 @@ test('Sóng dừng in 3D: the string, its loops, nodes; P is the engine’s y', 
   const view = await open3d(page, errors, 'Sóng dừng trên dây', 'standingWave');
   await expect(view.locator('.chem-chip', { hasText: /n = 3$/ })).toBeVisible();
   await expect(view.locator('.three-label', { hasText: /^N$/ })).toHaveCount(4);
-  type S = { t: number; yP: number; beads: number };
+  type S = { t: number; yP: number; rings: number };
   await page.getByRole('button', { name: 'Chạy (Space)' }).first().click();
   await expect.poll(async () => (await state<S>(page, 'standingWave'))?.t ?? 0).toBeGreaterThan(0);
   await page.screenshot({ path: testInfo.outputPath('standing-3d.png') });
