@@ -1,17 +1,20 @@
-import { Disposables, type EventBus } from '../../core/EventBus';
-import type { Texts } from '../../core/i18n';
+import { Disposables } from '../../core/EventBus';
 import type { Logger } from '../../core/Logger';
 import type { Registry } from '../../core/Registry';
 import type { GameSystem } from '../../core/SystemRunner';
-import type { GameEvents } from '../../game/GameEvents';
-import type { GameState, ProcedureProgress } from '../../game/GameState';
-import type { EntityStates } from '../../world/EntityStates';
-import type { World, WorldEntity } from '../../world/World';
+import type { ProcedureProgress } from '../../game/GameState';
+import type { WorldEntity } from '../../world/World';
 import type { DoorState } from '../door/DoorSystem';
-import type { ActionGuard } from '../interaction/InteractionSystem';
+import type { InteractionSystem } from '../interaction/InteractionSystem';
 import type { ItemDefinition } from '../item';
-import type { Equipment } from '../player/Equipment';
-import type { HandMotion, ProcedureDefinition, ProcedureStep, StateCondition } from './procedure';
+import {
+  type HandMotion,
+  type ProcedureDefinition,
+  type ProcedureStep,
+  runRange,
+  type StateCondition,
+} from './procedure';
+import { ProcedureRunner, type ProcedureRunnerDeps, type RunningRun } from './ProcedureRunner';
 
 type PerformStep = Extract<ProcedureStep, { kind: 'perform' }>;
 
@@ -44,17 +47,10 @@ export interface ProcedureView {
   readonly lastHands: HandMotion | null;
 }
 
-export interface ProcedureSystemDeps {
-  state: GameState;
-  events: EventBus<GameEvents>;
-  world: World;
-  entityStates: EntityStates;
-  equipment: Equipment;
-  procedures: Registry<ProcedureDefinition>;
+export interface ProcedureSystemDeps extends ProcedureRunnerDeps {
   items: Registry<ItemDefinition>;
-  texts: Texts;
-  /** Where the procedure plugs its rules into interaction (one guard for every action). */
-  guards: { addGuard(guard: ActionGuard): () => void };
+  /** Where the procedure plugs its rules (one guard for every action) and its presses in. */
+  interaction: ProcedureRunnerDeps['interaction'] & Pick<InteractionSystem, 'addGuard'>;
   /** Walk-through doors: whether an entrance is shut (without it, none is ever open). */
   doors?: DoorState;
   log: Logger;
@@ -75,7 +71,8 @@ interface Timer {
  *
  * Steps complete strictly in order. `wear` and `state` steps complete as soon as they become
  * current and hold; `perform` steps complete when their action is done while current (after
- * `durationS` seconds of attention for timed ones — looking away or leaving cancels).
+ * `durationS` seconds of attention for timed ones — looking away or leaving cancels). The steps
+ * of a run are done by one press (ProcedureRunner), through the same actions and rules.
  */
 export class ProcedureSystem implements GameSystem {
   readonly id = 'procedures';
@@ -83,13 +80,23 @@ export class ProcedureSystem implements GameSystem {
   /** Procedures announced as ready, so ProcedureReady fires once per transition. */
   private readonly ready = new Set<string>();
   private readonly subscriptions = new Disposables();
+  private readonly runner: ProcedureRunner;
 
-  constructor(private readonly deps: ProcedureSystemDeps) {}
+  constructor(private readonly deps: ProcedureSystemDeps) {
+    this.runner = new ProcedureRunner(deps, {
+      currentIndex: (p) => this.currentIndex(p),
+      holds: (p, condition) => this.holds(p, condition),
+      timing: (step) => this.timer?.step === step,
+      cancelTimer: (reason) => this.cancel(reason),
+      notYet: (p) => this.notYet(p),
+    });
+  }
 
   init(): void {
-    const { events, guards } = this.deps;
+    const { events, interaction } = this.deps;
     const s = this.subscriptions;
-    s.add(guards.addGuard((entity, actionId) => this.guard(entity, actionId)));
+    this.runner.init();
+    s.add(interaction.addGuard((entity, actionId) => this.guard(entity, actionId)));
     s.add(
       events.subscribe('InteractionPerformed', (e) => this.onPerformed(e.entityId, e.actionId)),
     );
@@ -104,7 +111,8 @@ export class ProcedureSystem implements GameSystem {
     );
     s.add(
       events.subscribe('InteractionFocusChanged', ({ entityId }) => {
-        if (this.timer && entityId !== this.timer.entityId) {
+        // (In a run the player stands at it: another thing under the eyes is no leaving.)
+        if (this.timer && !this.running && entityId !== this.timer.entityId) {
           this.cancel(this.deps.texts.ui('procedure.lookedAway', 'You looked away.'));
         }
       }),
@@ -117,6 +125,11 @@ export class ProcedureSystem implements GameSystem {
   }
 
   update(dt: number): void {
+    this.tickTimer(dt * (this.running?.run.pace ?? 1));
+    this.runner.update(dt);
+  }
+
+  private tickTimer(dt: number): void {
     const timer = this.timer;
     if (!timer || this.deps.state.session.phase !== 'playing') return;
     timer.elapsed += dt;
@@ -129,7 +142,28 @@ export class ProcedureSystem implements GameSystem {
 
   dispose(): void {
     this.subscriptions.dispose();
+    this.runner.dispose();
     this.timer = null;
+  }
+
+  /** The steps the player is doing alone from one press now, or null. */
+  get running(): RunningRun | null {
+    return this.runner.running;
+  }
+
+  /**
+   * What the player is to do next, as the objective and the refusals say it: the press that does
+   * the next step's run, or the step itself. Null once every step is done.
+   */
+  objective(p: ProcedureDefinition): string | null {
+    const index = this.currentIndex(p);
+    const step = p.steps[index];
+    if (!step) return null;
+    const run = p.runs.find((r) => {
+      const [first, last] = runRange(p, r);
+      return index >= first && index <= last;
+    });
+    return this.deps.texts.of(run ?? step, 'instruction');
   }
 
   /** Done fraction (0–1) of the running timed step, or null. Allocation-free, for per-frame UI. */
@@ -179,12 +213,8 @@ export class ProcedureSystem implements GameSystem {
   /** Why the entrance is still shut, or null when the player may go through. */
   entryBlock(p: ProcedureDefinition): string | null {
     const { texts } = this.deps;
-    const step = p.steps[this.currentIndex(p)];
-    if (step) {
-      return texts.ui('procedure.entryNext', 'Entry blocked. Next: {step}', {
-        step: texts.of(step, 'instruction'),
-      });
-    }
+    const step = this.objective(p);
+    if (step) return texts.ui('procedure.entryNext', 'Entry blocked. Next: {step}', { step });
     const missing = p.requiredEquipment
       .filter((id) => !this.deps.equipment.isWearing(id))
       .map((id) => texts.of(this.deps.items.get(id), 'displayName').toLowerCase());
@@ -265,21 +295,23 @@ export class ProcedureSystem implements GameSystem {
       }
       // Too early: refused with the next instruction. Repeating a done step is harmless and
       // simply counts for nothing (e.g. reading the notice board again).
-      const notYet = () =>
-        texts.ui('procedure.notYet', 'Not yet. Next: {step}', {
-          step: next ? texts.of(next, 'instruction') : '',
-        });
-      if (matched && later && next) return notYet();
+      if (matched && later && next) return this.notYet(p);
       // Equipment may go on early only if nothing but other equipment steps comes before it
       // (gloves go on after hand hygiene, the coat and goggles in any order).
       if (actionId === 'wear' && next) {
         const at = p.steps.findIndex((s) => s.kind === 'wear' && s.item === entity.item.id);
         if (at > index && p.steps.slice(index, at).some((s) => s.kind !== 'wear')) {
-          return notYet();
+          return this.notYet(p);
         }
       }
     }
     return null;
+  }
+
+  private notYet(p: ProcedureDefinition): string {
+    return this.deps.texts.ui('procedure.notYet', 'Not yet. Next: {step}', {
+      step: this.objective(p) ?? '',
+    });
   }
 
   private onPerformed(entityId: string, actionId: string): void {

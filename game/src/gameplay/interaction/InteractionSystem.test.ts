@@ -63,7 +63,9 @@ describe('InteractionSystem', () => {
     lookAt(game, [-2.9, 0.6, -1.1]); // past the PPE, at the cabinet's back
     game.update(0.016);
     expect(game.interaction.focused?.id).toBe(CABINET);
-    expect(game.interaction.primaryAction(CABINET)?.id).toBe('close');
+    // E is the gear's one press (blocked, with the reason, until the hands are washed), G closes.
+    expect(game.interaction.primaryAction(CABINET)?.id).toBe('do-steps');
+    expect(game.interaction.secondaryAction(CABINET)?.id).toBe('close');
   });
 
   it('aims through an open store box at what its shelf holds', async () => {

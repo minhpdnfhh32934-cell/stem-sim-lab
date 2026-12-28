@@ -51,7 +51,7 @@ Tài liệu cho đội FPT Nova-Simlab trả lời ban giám khảo (viết ngà
 SimLab 3D là trò chơi phòng thí nghiệm 3D, góc nhìn thứ nhất, mở ngay trong SimLab: Virtual Lab →
 cột Thư viện → nút **SimLab 3D** (dưới nút Science Studio). Người học:
 
-- chuẩn bị ở phòng chuẩn bị (đọc nội quy, mặc đồ bảo hộ, rửa tay), đi qua sảnh rồi vào phòng Vật
+- chuẩn bị ở phòng chuẩn bị (đọc nội quy, rửa tay, mặc đồ bảo hộ), đi qua sảnh rồi vào phòng Vật
   lý, Hóa học hoặc Sinh học;
 - tự tay làm thí nghiệm: chỉnh thông số, cho chạy, đọc số; **kết quả mô phỏng đặt cạnh kết quả lý
   thuyết**;

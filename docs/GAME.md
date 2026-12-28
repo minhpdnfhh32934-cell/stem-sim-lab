@@ -10,7 +10,7 @@ duyệt** (DATA_REVIEW `GAME-1`): bỏ nhãn trên giao diện không có nghĩa
 
 Trò chơi góc nhìn thứ nhất, viết bằng TypeScript + three.js + Rapier, do máy B làm:
 
-- Người chơi chuẩn bị ở phòng chuẩn bị (đọc nội quy, mặc đồ bảo hộ, rửa tay…).
+- Người chơi chuẩn bị ở phòng chuẩn bị (đọc nội quy; bấm một lần ở bồn rửa là nhân vật tự rửa tay đủ các bước, bấm một lần ở tủ đồ là tự mặc áo blouse, đeo kính và găng tay).
 - Sau đó đi qua sảnh vào các phòng thí nghiệm. Khu Vật lý có mười phòng, mỗi phòng một mảng kiến thức (Động học, Điện học, Quang học…); học sinh tự lắp dụng cụ tại bàn của từng thí nghiệm rồi chạy.
 - Kết quả đo được đặt cạnh kết quả lý thuyết.
 

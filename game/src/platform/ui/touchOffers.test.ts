@@ -16,6 +16,7 @@ interface Setup {
   paper?: { chosen?: boolean; open?: boolean };
   talking?: boolean;
   resting?: boolean;
+  washing?: boolean;
 }
 
 function offers(s: Setup = {}): TouchAction[] {
@@ -44,6 +45,7 @@ function offers(s: Setup = {}): TouchAction[] {
     },
     tablet: { holding: s.held?.tablet ? held : null },
     papers: { chosen: s.paper?.chosen ? { number: 1, marked: false } : null },
+    procedures: { running: s.washing ? {} : null },
     inventory: { selected: 0, at: () => (s.slot || s.phone?.selected ? { slot: 0 } : null) },
     state: {
       player: { rest: s.resting ? { kind: 'sit' } : null },
@@ -60,6 +62,12 @@ function offers(s: Setup = {}): TouchAction[] {
 describe('touch buttons shown only while they can act', () => {
   it('nothing aimed at, nothing held: none', () => {
     expect(offers()).toEqual([]);
+  });
+
+  it('none while the character does the steps of a run (one press washes the hands)', () => {
+    expect(
+      offers({ washing: true, slot: true, focus: { primary: true, secondary: true } }),
+    ).toEqual([]);
   });
 
   it('aimed at a door: Use; More and Throw only with a second or a click action', () => {

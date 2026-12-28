@@ -13,6 +13,7 @@ import { HandInput } from './platform/handInput';
 import { HandCursor } from './platform/handCursor';
 import { TiltLook } from './platform/tilt';
 import { ControlSettings } from './platform/ui/ControlSettings';
+import { prefersReducedMotion } from './platform/render/assemblyHandTimeline';
 import { RendererHost, webgl2Gpu } from './platform/render/RendererHost';
 import { createRunHistoryDb } from './platform/runHistoryDb';
 import { createBrowserStorage } from './platform/storage';
@@ -75,6 +76,7 @@ async function start(app: HTMLElement, opening: IntroPhases, gpu: string | null)
     // A neighbour scene comes in a few placements a frame, its door still shut (SceneManager):
     // a frame between slices (back-to-back timers ran several slices in one frame).
     pause: () => new Promise((done) => requestAnimationFrame(() => done())),
+    reducedMotion: prefersReducedMotion,
     history: createRunHistoryDb(),
     config: {
       debug: { enabled: import.meta.env.DEV, logLevel: import.meta.env.DEV ? 'debug' : 'info' },

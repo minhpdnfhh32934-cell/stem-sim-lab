@@ -118,6 +118,12 @@ export class HingeSystem implements GameSystem, HingeState {
     return this.swings.get(entityId)?.f ?? 0;
   }
 
+  /** Whether its leaves are on their way now. */
+  swinging(entityId: string): boolean {
+    const swing = this.swings.get(entityId);
+    return swing !== undefined && this.moving.has(swing);
+  }
+
   clear(entityId: string, open: boolean): boolean {
     const swing = this.swings.get(entityId);
     return !swing || !this.meets(swing, open ? 1 : 0);

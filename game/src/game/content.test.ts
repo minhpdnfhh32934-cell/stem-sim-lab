@@ -822,6 +822,7 @@ describe('content', () => {
       exits: string[];
       requiredEquipment: string[];
       steps: Record<string, unknown>[];
+      runs: { from: string; to: string; at?: string[] }[];
     }
     const entry = (raw: RawContent) => (raw.procedures as RawProcedure[])[0]!;
     const where = 'procedures.cleanroom-entry';
@@ -831,10 +832,15 @@ describe('content', () => {
       expect(p.entrance).toBe('cleanroom-corridor/door-hub');
       expect(p.steps.map((s) => s.stage)).toEqual([
         'briefing',
-        ...Array<string>(2).fill('gowning'),
         ...Array<string>(10).fill('handwashing'),
         'disinfection',
+        ...Array<string>(2).fill('gowning'),
         'gloving',
+      ]);
+      // Everything after the briefing is done by two presses, one after the other.
+      expect(p.runs.map((r) => [r.id, r.from, r.to])).toEqual([
+        ['wash-hands', 'water-on', 'sanitize'],
+        ['gear', 'lab-coat', 'gloves'],
       ]);
     });
 
@@ -844,12 +850,35 @@ describe('content', () => {
       p.entrance = 'cleanroom-corridor/wash-basin'; // not a door
       p.requiredEquipment.push('wardrobe'); // not wearable
       p.steps[0]!.action = 'read'; // the notice board offers "inspect"
-      p.steps[3]!.condition = { item: 'kettle', key: 'running', value: true };
+      p.steps[1]!.condition = { item: 'kettle', key: 'running', value: true };
+      p.steps[9]!.action = 'drain'; // the faucet offers "water-on", "water-off"
+      (p.steps[2]!.requires as { action: string }[])[0]!.action = 'fill';
+      p.runs[1]!.at = ['closet'];
       expect(problemsOf(raw)).toEqual([
         `${where}.entrance: "cleanroom-corridor/wash-basin" is not a door placed in scene "preparation-room"`,
         `${where}.requiredEquipment.3: "wardrobe" is not wearable equipment placed in the scene`,
         `${where}.steps.0: no "notice-board" in the scene offers action "read"`,
-        `${where}.steps.3.condition: no "kettle" is placed in scene "preparation-room"`,
+        `${where}.steps.1.condition: no "kettle" is placed in scene "preparation-room"`,
+        `${where}.steps.1: no "kettle" in the scene offers action "water-on"`,
+        `${where}.steps.2.requires.0: no "faucet" in the scene offers action "fill"`,
+        `${where}.steps.9: no "faucet" in the scene offers action "drain"`,
+        `${where}.runs.1.at.0: no "closet" is placed in scene "preparation-room"`,
+      ]);
+    });
+
+    it('rejects runs whose steps are unknown, shared or do not say what to press', () => {
+      const raw = clone();
+      const p = entry(raw);
+      p.runs[1]!.from = 'sanitize'; // the washing's last step
+      delete p.steps[1]!.action;
+      expect(problemsOf(raw)).toEqual([
+        'procedures.0.runs.0: step "water-on" does not say which action a run performs',
+        'procedures.0.runs.1: step "sanitize" belongs to an earlier run',
+      ]);
+      const other = clone();
+      entry(other).runs[0]!.to = 'read-rules'; // before its first step
+      expect(problemsOf(other)).toEqual([
+        'procedures.0.runs.0: no steps from "water-on" to "read-rules"',
       ]);
     });
 
@@ -866,13 +895,13 @@ describe('content', () => {
     it('rejects duplicate steps, unknown stages and malformed steps', () => {
       const raw = clone();
       const p = entry(raw);
-      p.steps[1]!.id = 'read-rules';
+      p.steps[3]!.id = 'read-rules';
       p.steps[2]!.stage = 'lunch';
       p.steps[4]!.durationS = -1;
       expect(problemsOf(raw)).toEqual([
         'procedures.0.steps.4.durationS: Too small: expected number to be >=0',
-        'procedures.0.steps.1.id: duplicate step id "read-rules"',
         'procedures.0.steps.2.stage: unknown stage "lunch"',
+        'procedures.0.steps.3.id: duplicate step id "read-rules"',
       ]);
     });
 

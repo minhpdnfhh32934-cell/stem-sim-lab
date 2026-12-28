@@ -308,10 +308,11 @@ export function buildGameGuide() {
     title: text(procedure, 'name', l),
     text: [
       `${text(procedure, 'name', l)} (${roomName(procedure.scene, l)}): ${text(procedure, 'description', l)}`,
+      ...procedure.runs.map((r) => text(r, 'instruction', l)),
       ...procedure.steps.map((s, i) => `${i + 1}. ${text(s, 'instruction', l)}`),
       l === 'vi'
-        ? 'Quy định: bắt buộc đủ áo blouse, kính bảo hộ và găng tay; khi rửa tay hoặc sát khuẩn phải nhìn vào bồn hoặc máy đó suốt thời gian làm (quay đi là bị hủy bước); phải đóng cửa vào khu sạch trước khi cởi đồ bảo hộ; găng tay đã dùng bỏ vào thùng rác đạp chân ở hành lang.'
-        : 'Rules: the lab coat, safety glasses and gloves are all required; while washing or sanitising you must keep looking at the sink or dispenser (looking away cancels the step); close the entrance door to the clean area before taking the gear off; used gloves go in the pedal bin in the corridor.',
+        ? 'Quy định: bắt buộc đủ áo blouse, kính bảo hộ và găng tay; khi rửa tay hoặc mặc đồ, nhân vật tự làm lần lượt các bước (bước đi là dừng, bấm lại thì làm tiếp từ bước đó); phải đóng cửa vào khu sạch trước khi cởi đồ bảo hộ; găng tay đã dùng bỏ vào thùng rác đạp chân ở hành lang.'
+        : 'Rules: the lab coat, safety glasses and gloves are all required; while washing or dressing, the character does the steps alone, one after the other (walking away stops it, another press goes on from that step); close the entrance door to the clean area before taking the gear off; used gloves go in the pedal bin in the corridor.',
     ].join('\n'),
   }));
 

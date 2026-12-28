@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Game } from '../../../game/Game';
-import { bootTestGame, lookAt, placePlayer, untilIdle } from '../../../game/testing';
+import { bootTestGame, lookAt, placePlayer, untilIdle, washHands } from '../../../game/testing';
 import { handPoint } from '../../../gameplay/action/handPoint';
 import { leanDirection } from '../../../gameplay/player/lean';
 import { PALM_DROP } from './BodyModel';
@@ -70,14 +70,13 @@ describe('a hand is at what it works when the action takes effect (Phú: no soap
     const { game } = await bootTestGame();
     await game.newGame('researcher-male');
     act(game, `${PREP}/notice-board`, 'inspect');
-    act(game, `${PREP}/wardrobe`, 'open');
-    act(game, `${PREP}/lab-coat`, 'wear');
-    act(game, `${PREP}/safety-goggles`, 'wear');
     // Where the e2e player stands at the basin: 0.8 m from the wall, the reach the game allows.
     placePlayer(game, [-0.45, 0, -7.6]);
     if (action === 'take-soap') {
       act(game, `${HALL}/faucet`, 'water-on');
+      lookAt(game, handPoint(game.world.entity(`${HALL}/wash-basin`)!, game.world, [0, 0, 0]));
       act(game, `${HALL}/wash-basin`, 'wash');
+      for (let i = 0; i < 70; i++) game.update(1 / 60); // a step of 1 s, looked at
     }
     const entity = game.world.entity(`${HALL}/${item}`)!;
     const at = handPoint(entity, game.world, [0, 0, 0]);
@@ -98,7 +97,7 @@ describe('the eyes go down to the hands working in front of the body (Phú: ever
   it('buttoning the coat: both hands are in the view, and the view comes back up after', async () => {
     const { game } = await bootTestGame();
     await game.newGame('researcher-female');
-    act(game, `${PREP}/notice-board`, 'inspect');
+    washHands(game);
     act(game, `${PREP}/wardrobe`, 'open');
     const { view, frame, palm, seen } = drawn(game);
     const coat = game.world.entity(`${PREP}/lab-coat`)!;

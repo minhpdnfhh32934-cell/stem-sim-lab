@@ -11,8 +11,13 @@ const H = 1 / 60;
 const ID = 'cleanroom-entry';
 const PREP = 'preparation-room';
 const HALL = 'cleanroom-corridor';
+const KEY = 'simlab.save.slot-1'; // where the save is stored
 const BASIN: Vec3 = [-1.25, 0.9, -7.6]; // top of the hand-wash basin
 const AT_BASIN: Vec3 = [-0.69, 0, -7.6]; // where the player stands to use the basin wall
+const AT_WARDROBE: Vec3 = [-1.2, 0, -1.2]; // before the wardrobe, clear of its doors
+/** What the two presses are for, as the objective and the refusals say it. */
+const WASH = 'Wash your hands at the basin in the corridor: one press does every step.';
+const GEAR = 'Put on the coat, goggles and gloves at the wardrobe: one press does it all.';
 
 async function start() {
   const booted = await bootTestGame();
@@ -90,22 +95,14 @@ function rub(game: Game, seconds = 2) {
 function doSteps(game: Game, until: string | null = null, from = 'read-rules') {
   const steps: [string, () => void][] = [
     ['read-rules', () => act(game, `${PREP}/notice-board`, 'inspect')],
-    [
-      'lab-coat',
-      () => {
-        act(game, `${PREP}/wardrobe`, 'open');
-        act(game, `${PREP}/lab-coat`, 'wear');
-      },
-    ],
-    ['goggles', () => act(game, `${PREP}/safety-goggles`, 'wear')],
     ['water-on', () => act(game, `${HALL}/faucet`, 'water-on')],
-    ['wet-hands', () => act(game, `${HALL}/wash-basin`, 'wash')],
+    ['wet-hands', () => rub(game)],
     ['take-soap', () => act(game, `${HALL}/soap-dispenser`, 'take-soap')],
     ['rub-palms', () => rub(game)],
     ['rub-backs', () => rub(game)],
     ['rub-fingers', () => rub(game)],
     ['rub-thumbs', () => rub(game)],
-    ['rinse', () => act(game, `${HALL}/wash-basin`, 'wash')],
+    ['rinse', () => rub(game)],
     ['water-off', () => act(game, `${HALL}/faucet`, 'water-off')],
     ['dry-hands', () => act(game, `${HALL}/paper-towels`, 'dry-hands')],
     [
@@ -116,7 +113,15 @@ function doSteps(game: Game, until: string | null = null, from = 'read-rules') {
         frames(game, 3 + H);
       },
     ],
-    ['gloves', () => act(game, `${HALL}/glove-dispenser`, 'wear')],
+    [
+      'lab-coat',
+      () => {
+        act(game, `${PREP}/wardrobe`, 'open');
+        act(game, `${PREP}/lab-coat`, 'wear');
+      },
+    ],
+    ['goggles', () => act(game, `${PREP}/safety-goggles`, 'wear')],
+    ['gloves', () => act(game, `${PREP}/glove-dispenser`, 'wear')],
   ];
   let started = false;
   for (const [id, run] of steps) {
@@ -144,22 +149,22 @@ describe('cleanroom entry procedure', () => {
     expect(game.state.progression.procedures).toEqual({}); // reading never creates a record
   });
 
-  it("outlines the next step's objects, no path: the notice board, the coat, the faucet…", async () => {
+  it("outlines the next step's objects, no path: the notice board, the faucet, the coat…", async () => {
     const { game } = await start();
     const outlined = () => {
       frames(game, 0.3); // the guide looks again four times a second
       return [game.taskGuide.objects, game.taskGuide.path];
     };
     expect(outlined()).toEqual([[`${PREP}/notice-board`], []]);
-    doSteps(game, 'lab-coat');
-    expect(outlined()).toEqual([[`${PREP}/lab-coat`], []]);
-    doSteps(game, 'water-on', 'lab-coat');
+    doSteps(game, 'water-on');
     expect(outlined()).toEqual([[`${HALL}/faucet`], []]);
     doSteps(game, 'rub-palms', 'water-on');
     expect(outlined()).toEqual([[`${HALL}/wash-basin`], []]);
     doSteps(game, 'sanitize', 'rub-palms');
     expect(outlined()).toEqual([[`${HALL}/hand-sanitizer`], []]);
-    doSteps(game, null, 'sanitize');
+    doSteps(game, 'lab-coat', 'sanitize');
+    expect(outlined()).toEqual([[`${PREP}/lab-coat`], []]);
+    doSteps(game, null, 'lab-coat');
     expect(outlined()).toEqual([[], []]); // done: nothing more to show
   });
 
@@ -179,7 +184,7 @@ describe('cleanroom entry procedure', () => {
 
     doSteps(game, 'gloves'); // everything except the gloves
     expect(act(game, `${HALL}/door-hub`, 'travel')).toBe(false);
-    expect(blocked.at(-1)).toBe('Entry blocked. Next: Put on gloves from the glove dispenser.');
+    expect(blocked.at(-1)).toBe(`Entry blocked. Next: ${GEAR}`);
   });
 
   it('completes every step in order and then lets the player through, once', async () => {
@@ -205,7 +210,7 @@ describe('cleanroom entry procedure', () => {
 
   it('refuses actions that come too early, with the step to do instead', async () => {
     const { game, blocked } = await start();
-    // Gowning before the briefing, gloves before hand hygiene, washing before the water runs.
+    // Gowning before the briefing and before clean hands, washing before the water runs.
     act(game, `${PREP}/wardrobe`, 'open');
     expect(act(game, `${PREP}/lab-coat`, 'wear')).toBe(false);
     expect(act(game, `${HALL}/glove-dispenser`, 'wear')).toBe(false);
@@ -217,20 +222,20 @@ describe('cleanroom entry procedure', () => {
 
     doSteps(game, 'water-on');
     expect(act(game, `${HALL}/glove-dispenser`, 'wear')).toBe(false);
+    expect(act(game, `${PREP}/lab-coat`, 'wear')).toBe(false);
     expect(act(game, `${HALL}/wash-basin`, 'wash')).toBe(false);
     expect(act(game, `${HALL}/hand-sanitizer`, 'sanitize')).toBe(false);
-    expect(blocked.slice(2)).toEqual(
-      Array(3).fill('Not yet. Next: At the hand-wash basin in the corridor, turn on the water.'),
-    );
+    expect(blocked.slice(2)).toEqual(Array(4).fill(`Not yet. Next: ${WASH}`));
     expect(stepId(game)).toBe('water-on'); // refused actions changed nothing
 
     // Soap before wet hands; rubbing (another wash) before soap.
     act(game, `${HALL}/faucet`, 'water-on');
     expect(act(game, `${HALL}/soap-dispenser`, 'take-soap')).toBe(false);
-    expect(blocked.at(-1)).toBe('Not yet. Next: Wet your hands under the running water.');
-    act(game, `${HALL}/wash-basin`, 'wash');
+    expect(blocked.at(-1)).toBe(`Not yet. Next: ${WASH}`);
+    rub(game);
+    expect(stepId(game)).toBe('take-soap');
     expect(act(game, `${HALL}/wash-basin`, 'wash')).toBe(false);
-    expect(blocked.at(-1)).toBe('Not yet. Next: Take soap from the dispenser.');
+    expect(blocked.at(-1)).toBe(`Not yet. Next: ${WASH}`);
   });
 
   it('lets a done step be repeated without counting it twice', async () => {
@@ -242,9 +247,10 @@ describe('cleanroom entry procedure', () => {
 
   it('needs the wardrobe open before its equipment can be taken or put back', async () => {
     const { game, blocked } = await start();
-    act(game, `${PREP}/notice-board`, 'inspect');
+    doSteps(game, 'lab-coat');
     expect(act(game, `${PREP}/lab-coat`, 'wear')).toBe(false);
-    expect(blocked).toEqual(['Open the wardrobe first.']);
+    expect(act(game, `${PREP}/glove-dispenser`, 'wear')).toBe(false);
+    expect(blocked).toEqual(Array(2).fill('Open the wardrobe first.'));
 
     act(game, `${PREP}/wardrobe`, 'open');
     expect(act(game, `${PREP}/lab-coat`, 'wear')).toBe(true);
@@ -281,7 +287,7 @@ describe('cleanroom entry procedure', () => {
     expect(act(game, `${HALL}/wash-basin`, 'wash')).toBe(false);
     expect(blocked.at(-1)).toBe('Turn on the water to rinse.');
     act(game, `${HALL}/faucet`, 'water-on');
-    expect(act(game, `${HALL}/wash-basin`, 'wash')).toBe(true);
+    rub(game);
     expect(stepId(game)).toBe('water-off'); // the water is still running
     act(game, `${HALL}/faucet`, 'water-off');
     expect(stepId(game)).toBe('dry-hands');
@@ -338,7 +344,7 @@ describe('cleanroom entry procedure', () => {
     const storage = new MemorySaveStorage();
     const { game } = await bootTestGame({ storage });
     await game.newGame('researcher-male');
-    doSteps(game, 'water-on');
+    doSteps(game, 'gloves');
     expect(game.save()?.ok).toBe(true);
     game.dispose();
 
@@ -346,15 +352,15 @@ describe('cleanroom entry procedure', () => {
     const loaded = await again.continueGame();
     expect(loaded.ok).toBe(true);
     expect(again.equipment.worn).toEqual(['lab-coat', 'safety-goggles']);
-    expect(view(again)).toMatchObject({ status: 'in-progress', completed: 3 });
-    expect(stepId(again)).toBe('water-on');
+    expect(view(again)).toMatchObject({ status: 'in-progress', completed: 14 });
+    expect(stepId(again)).toBe('gloves');
     expect(again.entityStates.get(`${PREP}/lab-coat`, 'taken')).toBe(true);
     expect(again.entityStates.get(`${PREP}/wardrobe`, 'open')).toBe(true);
   });
 
   it('starts over with a new game', async () => {
     const { game } = await start();
-    doSteps(game, 'water-on');
+    doSteps(game, 'gloves');
     await game.newGame('researcher-female');
     expect(game.equipment.worn).toEqual([]);
     expect(view(game).status).toBe('not-started');
@@ -494,23 +500,22 @@ describe('leaving the clean area and the preparation area', () => {
     expect(game.save()?.ok).toBe(true);
     game.dispose();
     // A save edited by hand or written by another version: a late step, an unknown id, entered.
-    const key = 'simlab.save.slot-1';
-    const data = JSON.parse(storage.read(key) ?? '{}') as {
+    const data = JSON.parse(storage.read(KEY) ?? '{}') as {
       progression: { procedures: Record<string, unknown> };
     };
     data.progression.procedures[ID] = {
       completed: ['read-rules', 'gloves', 'teleport'],
       entered: true,
     };
-    storage.write(key, JSON.stringify(data));
+    storage.write(KEY, JSON.stringify(data));
 
     const { game: again } = await bootTestGame({ storage });
     expect((await again.continueGame()).ok).toBe(true);
     expect(view(again)).toMatchObject({ status: 'in-progress', completed: 1 });
     expect(again.interaction.perform(HUB_DOOR, 'travel')).toBe(false);
-    doSteps(again, 'goggles', 'lab-coat');
-    expect(again.state.progression.procedures[ID]?.completed).toEqual(['read-rules', 'lab-coat']);
-    doSteps(again, null, 'goggles'); // the gloves step still comes in its turn
+    doSteps(again, 'wet-hands', 'water-on');
+    expect(again.state.progression.procedures[ID]?.completed).toEqual(['read-rules', 'water-on']);
+    doSteps(again, null, 'wet-hands'); // the gloves step still comes in its turn
     expect(view(again).status).toBe('entered'); // every step really done now, PPE on
   });
 
@@ -535,5 +540,357 @@ describe('leaving the clean area and the preparation area', () => {
     expect(view(again).status).toBe('entered');
     expect(again.interaction.perform(HUB_DOOR, 'travel')).toBe(true);
     untilIdle(again); // the key card on the reader: the door asked to open
+  });
+});
+
+describe('one press does every step of a run', () => {
+  const FAUCET = `${HALL}/faucet`;
+  const WARDROBE = `${PREP}/wardrobe`;
+  const FAUCET_AT: Vec3 = [-1.4, 1.05, -7.6];
+  const WARDROBE_AT: Vec3 = [-2.45, 1.1, -1.2];
+
+  /** Presses `action` for one frame, as a tap on its key. */
+  const tap = (game: Game, action: 'interact' | 'moveBack') => {
+    game.input.press(action);
+    game.update(H);
+    game.input.release(action);
+  };
+  /** Stands before the basin, reads the prompt and presses once. */
+  const pressBasin = (game: Game) => {
+    face(game, AT_BASIN, FAUCET_AT, FAUCET);
+    tap(game, 'interact');
+  };
+  const pressWardrobe = (game: Game) => {
+    face(game, AT_WARDROBE, WARDROBE_AT, WARDROBE);
+    tap(game, 'interact');
+  };
+  /** Frames until the run ends (at most `limit` s): how long it took (s). */
+  const untilDone = (game: Game, limit = 20) => {
+    let t = 0;
+    while (game.procedures.running && t < limit) {
+      game.update(H);
+      t += H;
+    }
+    expect(game.procedures.running).toBeNull();
+    return t;
+  };
+  /** Frames until step `id` is being done. */
+  const untilStep = (game: Game, id: string) => {
+    for (let i = 0; i < 1200; i++) {
+      const run = game.procedures.running;
+      if (!run) throw new Error(`the run ended before "${id}"`);
+      if (run.step.id === id) return;
+      game.update(H);
+    }
+    throw new Error(`"${id}" was never done`);
+  };
+  const running = (game: Game) => game.entityStates.get(FAUCET, 'running') === true;
+
+  it('washes: every step in order from one press, the water off again at the end', async () => {
+    const { game, blocked, events } = await start();
+    doSteps(game, 'water-on');
+    face(game, AT_BASIN, FAUCET_AT, FAUCET);
+    const { yaw, pitch } = game.state.player;
+    expect(game.interaction.primaryAction(FAUCET)?.label).toBe('Wash your hands');
+
+    const done: string[] = [];
+    const shown = new Set<string>();
+    game.events.subscribe('ProcedureStepCompleted', ({ stepId: id }) => done.push(id));
+    tap(game, 'interact');
+    let t = 0;
+    for (; game.procedures.running && t < 20; t += H) {
+      const run = game.procedures.running;
+      shown.add(`${run.n}/${run.total} ${run.step.id}`);
+      expect(game.actions.busy).toBe(true); // held to the end, between the motions too
+      game.update(H);
+    }
+    const steps = view(game)
+      .definition.steps.slice(1, 12)
+      .map((s) => s.id);
+    expect(steps[0]).toBe('water-on');
+    expect(steps.at(-1)).toBe('sanitize');
+    expect(done).toEqual(steps);
+    expect([...shown]).toEqual(steps.map((id, i) => `${i + 1}/11 ${id}`));
+    expect(t).toBeGreaterThan(8);
+    expect(t).toBeLessThan(11);
+    expect([blocked, events]).toEqual([[], []]);
+    expect(running(game)).toBe(false);
+    expect(game.actions.busy).toBe(false);
+    expect(stepId(game)).toBe('lab-coat');
+    // The view is given back where it was; the tap is a tap again.
+    frames(game, 1.5);
+    expect(game.state.player.yaw).toBeCloseTo(yaw, 1);
+    expect(game.state.player.pitch).toBeCloseTo(pitch, 1);
+    expect(game.interaction.primaryAction(FAUCET)?.id).toBe('water-on');
+  });
+
+  it('puts on the coat, the goggles and the gloves from one press at the wardrobe', async () => {
+    const { game, blocked, events } = await start();
+    doSteps(game, 'lab-coat');
+    face(game, AT_WARDROBE, WARDROBE_AT, WARDROBE);
+    expect(game.interaction.primaryAction(WARDROBE)?.label).toBe('Put on the protective gear');
+    expect(game.interaction.secondaryAction(WARDROBE)?.id).toBe('open');
+    const worn: string[] = [];
+    game.events.subscribe('EquipmentChanged', ({ itemId }) => worn.push(itemId));
+    tap(game, 'interact');
+    const t = untilDone(game);
+    expect(t).toBeGreaterThan(3);
+    expect(t).toBeLessThan(6);
+    expect(worn).toEqual(['lab-coat', 'safety-goggles', 'nitrile-gloves']);
+    expect(blocked).toEqual([]);
+    expect(events).toEqual(['ready']);
+    expect(view(game).status).toBe('ready');
+  });
+
+  it('starts from any of its things; before its turn the prompt says what comes first', async () => {
+    const { game } = await start();
+    const asked = (id: string) => {
+      const action = game.interaction.primaryAction(id);
+      return [action?.label, action && game.interaction.blockedReason(id, action)];
+    };
+    const wash = ['faucet', 'wash-basin', 'soap-dispenser', 'paper-towels', 'hand-sanitizer'];
+    placePlayer(game, AT_BASIN);
+    for (const id of wash) {
+      expect(asked(`${HALL}/${id}`)).toEqual([
+        'Wash your hands',
+        'Not yet. Next: Read the cleanroom entry rules on the notice board.',
+      ]);
+    }
+    doSteps(game, 'water-on');
+    placePlayer(game, AT_BASIN);
+    for (const id of wash) expect(asked(`${HALL}/${id}`)).toEqual(['Wash your hands', null]);
+    const gear = ['wardrobe', 'lab-coat', 'safety-goggles', 'glove-dispenser'];
+    placePlayer(game, AT_WARDROBE);
+    for (const id of gear) {
+      expect(asked(`${PREP}/${id}`)).toEqual([
+        'Put on the protective gear',
+        `Not yet. Next: ${WASH}`,
+      ]);
+    }
+    doSteps(game, 'lab-coat', 'water-on');
+    placePlayer(game, AT_WARDROBE);
+    for (const id of gear)
+      expect(asked(`${PREP}/${id}`)).toEqual(['Put on the protective gear', null]);
+    // The gloves by the clean area's door are for a fresh pair: the coat hangs in the wardrobe.
+    placePlayer(game, [-0.69, 0, -9.1]);
+    expect(asked(`${HALL}/glove-dispenser`)).toEqual([
+      'Put on the protective gear',
+      `Not yet. Next: ${GEAR}`,
+    ]);
+    // In the doors' way, they cannot open: said before the press.
+    placePlayer(game, [-1.9, 0, -1.2]);
+    expect(asked(WARDROBE)[1]).toMatch(/step back/i);
+  });
+
+  it('stops when the player walks away: water off, and the next press goes on from there', async () => {
+    const { game } = await start();
+    const ended: GameEvents['ProcedureRunEnded'][] = [];
+    game.events.subscribe('ProcedureRunEnded', (e) => ended.push(e));
+    doSteps(game, 'water-on');
+    game.input.press('moveForward'); // still held from walking up: no wish to leave
+    pressBasin(game);
+    untilStep(game, 'rub-fingers');
+    expect(running(game)).toBe(true);
+    game.input.release('moveForward');
+    tap(game, 'moveBack');
+    expect(game.procedures.running).toBeNull();
+    expect(game.actions.busy).toBe(false);
+    expect(game.procedures.timerFraction()).toBeNull();
+    expect(running(game)).toBe(false);
+    expect(stepId(game)).toBe('rub-fingers');
+    expect(ended).toMatchObject([{ runId: 'wash-hands', done: false }]);
+    expect(ended[0]?.reason).toBeTruthy();
+
+    const done: string[] = [];
+    game.events.subscribe('ProcedureStepCompleted', ({ stepId: id }) => done.push(id));
+    pressBasin(game);
+    expect(game.procedures.running?.n).toBe(6);
+    untilDone(game);
+    // The rinse needs the water: turned on again on the way, and off after.
+    expect(done).toEqual([
+      'rub-fingers',
+      'rub-thumbs',
+      'rinse',
+      'water-off',
+      'dry-hands',
+      'sanitize',
+    ]);
+    expect(running(game)).toBe(false);
+    expect(ended.at(-1)).toMatchObject({ runId: 'wash-hands', done: true, reason: null });
+  });
+
+  it('starts though a last step towards the basin was tapped in the frame of the press', async () => {
+    const { game, blocked } = await start();
+    doSteps(game, 'water-on');
+    face(game, AT_BASIN, FAUCET_AT, FAUCET);
+    game.input.press('moveForward'); // at a few frames a second both keys fall in one frame
+    game.input.release('moveForward');
+    tap(game, 'interact');
+    expect(game.procedures.running?.step.id).toBe('water-on');
+    untilStep(game, 'wet-hands');
+    expect(blocked).toEqual([]);
+    tap(game, 'moveBack'); // the next tap is a wish to leave, as ever
+    expect(game.procedures.running).toBeNull();
+  });
+
+  it('stops for the stick once it was let go of, and before a step took effect', async () => {
+    const { game } = await start();
+    doSteps(game, 'water-on');
+    game.input.stickY = -1;
+    pressBasin(game);
+    frames(game, 0.1);
+    expect(game.procedures.running).not.toBeNull();
+    game.input.stickY = 0;
+    game.update(H);
+    game.input.stickY = 1;
+    game.update(H);
+    game.input.stickY = 0;
+    expect(game.procedures.running).toBeNull();
+    frames(game, 2); // the hand on its way to the handle never turns it
+    expect(running(game)).toBe(false);
+    expect(stepId(game)).toBe('water-on');
+  });
+
+  it('waits while the game is paused, and goes on after', async () => {
+    const { game } = await start();
+    doSteps(game, 'water-on');
+    pressBasin(game);
+    untilStep(game, 'rub-palms');
+    game.pause();
+    frames(game, 5);
+    expect(game.procedures.running?.step.id).toBe('rub-palms');
+    game.resume();
+    untilDone(game);
+    expect(stepId(game)).toBe('lab-coat');
+  });
+
+  it('turns the water on again when someone else turned it off, but not for ever', async () => {
+    const { game } = await start();
+    doSteps(game, 'water-on');
+    pressBasin(game);
+    untilStep(game, 'wet-hands');
+    game.entityStates.set(FAUCET, 'running', false); // as another player's state arrives
+    untilDone(game);
+    expect(stepId(game)).toBe('lab-coat');
+
+    await game.newGame('researcher-female');
+    doSteps(game, 'water-on');
+    pressBasin(game);
+    untilStep(game, 'wet-hands');
+    for (let i = 0; i < 1200 && game.procedures.running; i++) {
+      if (running(game)) game.entityStates.set(FAUCET, 'running', false);
+      game.update(H);
+    }
+    expect(game.procedures.running).toBeNull();
+    expect(game.actions.busy).toBe(false);
+    expect(stepId(game)).toBe('wet-hands');
+  });
+
+  it('opens the wardrobe again when someone closed it', async () => {
+    const { game } = await start();
+    doSteps(game, 'lab-coat');
+    pressWardrobe(game);
+    untilStep(game, 'goggles');
+    game.entityStates.set(WARDROBE, 'open', false);
+    untilDone(game);
+    expect(view(game).status).toBe('ready');
+  });
+
+  it('ends with the scene, and a save made in the middle can be finished', async () => {
+    const storage = new MemorySaveStorage();
+    const { game } = await bootTestGame({ storage });
+    await game.newGame('researcher-male');
+    doSteps(game, 'water-on');
+    pressBasin(game);
+    untilStep(game, 'rub-backs');
+    expect(game.save()?.ok).toBe(true);
+    const saved = storage.read(KEY)!;
+    expect(saved).toContain('"running":true');
+    await game.scenes.load('simlab-hub');
+    expect(game.procedures.running).toBeNull();
+    expect(game.actions.busy).toBe(false);
+    expect(running(game)).toBe(false);
+    game.dispose();
+    storage.write(KEY, saved); // (arriving in the hub saved over it)
+
+    const { game: again } = await bootTestGame({ storage });
+    expect((await again.continueGame()).ok).toBe(true);
+    expect(stepId(again)).toBe('rub-backs');
+    expect(running(again)).toBe(false); // it was running as saved: nobody is at the basin
+    pressBasin(again);
+    untilDone(again);
+    pressWardrobe(again);
+    untilDone(again);
+    expect(view(again).status).toBe('ready');
+  });
+
+  it('finishes a save of the old order (coat and goggles first)', async () => {
+    const storage = new MemorySaveStorage();
+    const { game } = await bootTestGame({ storage });
+    await game.newGame('researcher-male');
+    expect(game.save()?.ok).toBe(true);
+    game.dispose();
+    const data = JSON.parse(storage.read(KEY) ?? '{}') as {
+      player: { equipment: string[] };
+      progression: { procedures: Record<string, unknown> };
+      world: { entityStates: Record<string, unknown> };
+    };
+    const old = ['read-rules', 'lab-coat', 'goggles', 'water-on', 'wet-hands', 'take-soap'];
+    data.progression.procedures[ID] = { completed: old, entered: false };
+    data.player.equipment = ['lab-coat', 'safety-goggles'];
+    data.world.entityStates[`${PREP}/lab-coat`] = { taken: true };
+    data.world.entityStates[`${PREP}/safety-goggles`] = { taken: true };
+    data.world.entityStates[FAUCET] = { running: true };
+    storage.write(KEY, JSON.stringify(data));
+
+    const { game: again } = await bootTestGame({ storage });
+    expect((await again.continueGame()).ok).toBe(true);
+    expect(stepId(again)).toBe('rub-palms');
+    expect(running(again)).toBe(false);
+    pressBasin(again);
+    untilDone(again);
+    expect(stepId(again)).toBe('gloves'); // the coat and the goggles are on already
+    // Only the gloves are left: the box by the door has them too.
+    face(again, [-0.69, 0, -9.1], [-1.4, 1.16, -9.1], `${HALL}/glove-dispenser`);
+    tap(again, 'interact');
+    untilDone(again);
+    expect(view(again).status).toBe('ready');
+  });
+
+  it('dresses again with one press after everything was taken off, one piece by its own', async () => {
+    const { game } = await start();
+    doSteps(game);
+    act(game, `${HALL}/waste-bin`, 'discard');
+    expect(game.interaction.primaryAction(`${PREP}/glove-dispenser`)?.id).toBe('wear');
+    act(game, `${PREP}/safety-goggles`, 'take-off');
+    // Two pieces off: the press puts them on, but the coat still worn is only to be taken off, and
+    // by the clean area's door, far from the wardrobe, its gloves go on by themselves.
+    placePlayer(game, AT_WARDROBE);
+    expect(game.interaction.primaryAction(`${PREP}/safety-goggles`)?.id).toBe('do-steps');
+    expect(game.interaction.primaryAction(`${PREP}/lab-coat`)?.id).toBe('take-off');
+    placePlayer(game, [-0.69, 0, -9.1]);
+    expect(game.interaction.primaryAction(`${HALL}/glove-dispenser`)?.id).toBe('wear');
+    placePlayer(game, AT_WARDROBE);
+    act(game, `${PREP}/lab-coat`, 'take-off');
+    pressWardrobe(game);
+    untilDone(game);
+    expect(view(game).status).toBe('ready');
+  });
+
+  it('turns the view at once with reduced motion', async () => {
+    const { game } = await bootTestGame({ reducedMotion: () => true });
+    await game.newGame('researcher-female');
+    doSteps(game, 'water-on');
+    const towels = `${HALL}/paper-towels`;
+    face(game, AT_BASIN, game.world.entity(towels)!.pose.position, towels);
+    const { yaw } = game.state.player;
+    tap(game, 'interact');
+    game.update(H);
+    const straight = Math.PI / 2; // the handle is right in front, the towels to the right of it
+    expect(Math.abs(yaw - straight)).toBeGreaterThan(0.3);
+    expect(game.state.player.yaw).toBeCloseTo(straight, 1);
+    untilDone(game);
+    game.update(H);
+    expect(game.state.player.yaw).toBeCloseTo(yaw, 5);
   });
 });

@@ -165,6 +165,8 @@ export interface GameOptions {
    * (`bootTestGame` does unless asked).
    */
   prepareDoorsAhead?: boolean;
+  /** Whether the player wants little motion (the platform's setting): views turn at once. */
+  reducedMotion?: () => boolean;
 }
 
 export type BootStage =
@@ -196,6 +198,7 @@ interface CoreServices {
   questions: () => Promise<unknown>;
   pause?: () => Promise<void>;
   prepareDoorsAhead?: boolean;
+  reducedMotion?: () => boolean;
 }
 
 /**
@@ -537,15 +540,16 @@ export class Game {
       taken: (x, z) =>
         placeTaken(x, z, this.npcs.views, this.peers.players, (id) => this.scenes.offsetOf(id)),
     });
+    // The player is at something that is no action acted out: their hands start nothing.
+    const occupied = () =>
+      this.phone.out ||
+      this.tablet.open ||
+      this.state.player.rest !== null ||
+      this.state.player.climb !== null ||
+      (this.state.player.stumble ?? null) !== null ||
+      (this.state.session.examine ?? null) !== null;
     this.interaction = new InteractionSystem({
-      busy: () =>
-        this.actions.busy ||
-        this.phone.out ||
-        this.tablet.open ||
-        this.state.player.rest !== null ||
-        this.state.player.climb !== null ||
-        (this.state.player.stumble ?? null) !== null ||
-        (this.state.session.examine ?? null) !== null,
+      busy: () => this.actions.busy || occupied(),
       defer: (entityId, actionId, perform) => this.actions.defer(entityId, actionId, perform),
       state,
       input: this.input,
@@ -571,6 +575,7 @@ export class Game {
       actions: content.actions,
       procedures: content.procedures,
       climb: this.player,
+      pace: () => this.procedures.running?.run.pace ?? null,
       // Two-handed fitting: what is held, where the apparatus takes it, physics carrying it there —
       // a ball into the launcher, a piece onto its mount (fitted, hung), a part into a board. Not in
       // the assembly close-up: its own hand fits there, at once.
@@ -691,7 +696,12 @@ export class Game {
       procedures: content.procedures,
       items: content.items,
       texts: this.texts,
-      guards: this.interaction,
+      input: this.input,
+      interaction: this.interaction,
+      actions: this.actions,
+      occupied: () => occupied() || this.interaction.heldId !== null,
+      moving: (entityId) => this.hinges.swinging(entityId),
+      reducedMotion: core.reducedMotion ?? (() => false),
       doors: this.doors,
       log: log.child('Procedures'),
     });
@@ -790,7 +800,9 @@ export class Game {
       slotTarget: (active, out) => this.resolveGuideSlot(active, out),
       procedureItem: () => {
         const procedure = this.procedures.activeProcedure();
-        const step = procedure ? this.procedures.view(procedure.id).step : null;
+        // Nothing to look for while the hands do it alone.
+        const step =
+          procedure && !this.procedures.running ? this.procedures.view(procedure.id).step : null;
         return step ? stepItem(step) : null;
       },
     });
@@ -1088,6 +1100,7 @@ export class Game {
         labPack: options.labPack ?? (() => importLabPack(options, subjects)),
         questions: () => importQuestions(options, subjects),
         ...(options.pause ? { pause: options.pause } : {}),
+        ...(options.reducedMotion ? { reducedMotion: options.reducedMotion } : {}),
         ...(options.prepareDoorsAhead === undefined
           ? {}
           : { prepareDoorsAhead: options.prepareDoorsAhead }),

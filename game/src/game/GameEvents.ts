@@ -319,6 +319,15 @@ export interface GameEvents {
   ProcedureStepStarted: { procedureId: string; stepId: string; durationS: number };
   ProcedureStepCancelled: { procedureId: string; stepId: string; reason: string };
   ProcedureStepCompleted: { procedureId: string; stepId: string; index: number };
+  /** One press does the steps of a procedure's run: begun, and over (`done`: to its last step). */
+  ProcedureRunStarted: { procedureId: string; runId: string };
+  ProcedureRunEnded: {
+    procedureId: string;
+    runId: string;
+    done: boolean;
+    /** Why it stopped halfway, for the player (null: done, or nothing more to say). */
+    reason: string | null;
+  };
   /** Every step is done and the required equipment is worn: the entrance opens. */
   ProcedureReady: { procedureId: string };
   ProcedureEntered: { procedureId: string };

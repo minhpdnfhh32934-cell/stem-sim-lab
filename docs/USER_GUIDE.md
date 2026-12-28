@@ -812,7 +812,7 @@ Từng bài:
 Trong Virtual Lab, cột trái có nút **SimLab 3D** (ngay dưới nút Science Studio). Nút này mở một
 phòng thí nghiệm 3D, em nhìn qua mắt người chơi:
 
-- Em vào phòng chuẩn bị, đọc nội quy, mặc đồ bảo hộ và rửa tay, rồi mới vào các phòng thí nghiệm.
+- Em vào phòng chuẩn bị, đọc nội quy, rửa tay rồi mặc đồ bảo hộ, sau đó mới vào các phòng thí nghiệm. Rửa tay chỉ cần bấm một lần ở bồn rửa, mặc đồ chỉ cần bấm một lần ở tủ đồ: nhân vật tự làm hết các bước.
 - Khu Vật lý là một hành lang dẫn vào các phòng theo mảng kiến thức: Động học, Động lực học, Năng lượng & Động lượng, Chất lưu, Nhiệt & Chất khí, Dao động & Sóng, Quang học, Điện học, Từ trường và Vật lí hạt nhân. Mỗi thí nghiệm có một bàn riêng: em lấy từng bộ phận, lắp vào chỗ của nó rồi tự chạy, sau đó xem số đo đặt cạnh kết quả lý thuyết.
 - Một số thí nghiệm bắt đầu bằng cách giữ chuột trái và kéo một bộ phận (con lắc, lò xo…).
 - Đi lại bằng W A S D (tự chạy; giữ Shift để đi chậm), nhìn quanh bằng chuột. Bảng "Điều khiển" trong menu của trò chơi ghi đủ các phím.

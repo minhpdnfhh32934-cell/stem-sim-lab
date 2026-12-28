@@ -91,10 +91,10 @@
   {
     "id": "wardrobe",
     "displayName": "Wardrobe",
-    "description": "Lab coats, safety goggles and face shields for entering the clean area.",
+    "description": "Lab coats, safety goggles, gloves and face shields for entering the clean area.",
     "vi": {
       "displayName": "Tủ đồ",
-      "description": "Áo blouse, kính bảo hộ và tấm chắn mặt để vào khu vực sạch."
+      "description": "Áo blouse, kính bảo hộ, găng tay và tấm chắn mặt để vào khu vực sạch."
     },
     "category": "furniture",
     "physical": {
@@ -270,10 +270,10 @@
   {
     "id": "notice-board",
     "displayName": "Cleanroom entry rules",
-    "description": "Before the clean area: 1 lab coat and safety goggles; 2 wash hands (wet, soap, rub palms, backs, between fingers, thumbs and fingertips, rinse), turn off the water, dry; 3 rub in hand sanitizer; 4 gloves. A simplified teaching sequence, not a certified protocol.",
+    "description": "Before the clean area: 1 wash hands at the basin in the corridor (wet, soap, rub palms, backs, between fingers, thumbs and fingertips, rinse), turn off the water, dry; 2 rub in hand sanitizer; 3 back at the wardrobe, lab coat, safety goggles and gloves. One press at the basin, one at the wardrobe. A simplified teaching sequence, not a certified protocol.",
     "vi": {
       "displayName": "Quy định vào phòng sạch",
-      "description": "Trước khi vào khu vực sạch: 1 áo blouse và kính bảo hộ; 2 rửa tay (làm ướt, xà phòng, chà lòng bàn tay, mu bàn tay, kẽ ngón, ngón cái và đầu ngón, xả sạch), khóa nước, lau khô; 3 xoa dung dịch sát khuẩn tay; 4 găng tay. Đây là trình tự giảng dạy đơn giản hóa, không phải quy trình được chứng nhận."
+      "description": "Trước khi vào khu vực sạch: 1 rửa tay tại bồn ở hành lang (làm ướt, xà phòng, chà lòng bàn tay, mu bàn tay, kẽ ngón, ngón cái và đầu ngón, xả sạch), khóa nước, lau khô; 2 xoa dung dịch sát khuẩn tay; 3 trở lại tủ đồ, mặc áo blouse, đeo kính bảo hộ và găng tay. Bấm một lần ở bồn rửa, một lần ở tủ đồ. Đây là trình tự giảng dạy đơn giản hóa, không phải quy trình được chứng nhận."
     },
     "category": "structure",
     "physical": {
@@ -1587,9 +1587,9 @@
       "color": "#1f5fa8",
       "prop": "sign-standoff",
       "label": {
-        "text": "CLEANROOM CORRIDOR\nLab coat and goggles on before entering",
+        "text": "CLEANROOM CORRIDOR\nWash your hands, then put on the gear",
         "vi": {
-          "text": "HÀNH LANG PHÒNG SẠCH\nMặc áo blouse và đeo kính bảo hộ trước khi vào"
+          "text": "HÀNH LANG PHÒNG SẠCH\nRửa tay trước, mặc đồ bảo hộ sau"
         },
         "color": "#ffffff",
         "background": "#1f5fa8"

@@ -85,6 +85,20 @@ export function untilIdle(game: Game): void {
 }
 
 /**
+ * The cleanroom entry up to its gear: the rules read, the hands washed with the one press at the
+ * basin (the coat goes on clean hands). The player is put back where they stood.
+ */
+export function washHands(game: Game): void {
+  const at = [...game.state.player.position] as Vec3;
+  game.interaction.perform('preparation-room/notice-board', 'inspect');
+  untilIdle(game);
+  placePlayer(game, [-0.45, 0, -7.6]);
+  game.interaction.perform('cleanroom-corridor/wash-basin', 'do-steps');
+  for (let i = 0; i < 1200 && game.procedures.running; i++) game.update(1 / 60);
+  placePlayer(game, at);
+}
+
+/**
  * Performs `actionId` on `targetId` as E does (`interaction.perform`) and, when it starts a
  * two-handed action (a fit, a hang, a plug-in, a load: `ActionSequence.twoHand`), plays frames
  * until it has finished — the step up, the hands, the piece seated, the hands back (at most 10 s).

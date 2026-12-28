@@ -10,9 +10,9 @@ systems, grey-box rooms and a proof-of-concept experiment (free fall); Phase 2 a
 physics: room and furniture colliders, a character controller and dynamic objects (2.1: physics
 loads lazily); Phase 3 lets the player grab, carry, drop and throw objects; Phase 4 joins rooms
 through doorways (the Preparation Room opens onto a cleanroom corridor) and adds a secondary
-action key; Phase 5 makes the way into the labs a playable procedure: read the rules, put on PPE
-from the wardrobe, wash hands step by step, sanitize, glove up — only then does the door to the
-clean area open; Phase 6A makes every door arrive at the matching door of the next scene, adds
+action key; Phase 5 makes the way into the labs a playable procedure: read the rules, wash and
+sanitize the hands (one press does every step), put on the coat, goggles and gloves from the
+wardrobe (one press too) — only then does the door to the clean area open; Phase 6A makes every door arrive at the matching door of the next scene, adds
 the way back out (de-gowning, PPE kept out of the Teacher Room, preparation reset on leaving) and
 bounds the HUD notices; Phase 6B adds a reusable experiment engine (sessions, runs, theory against
 measurement, graphs, checklists) and its first complete experiment: **projectile motion** in the
