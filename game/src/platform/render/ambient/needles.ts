@@ -116,7 +116,10 @@ vec2 poleField( vec2 p ) {
 /** Kind 0: a needle built pointing along +z, turned about its own place; kind 1 goes with a pole. */
 const MOVE = /* glsl */ `
 glow = uNeedleGlow;
-if ( aLaw.x > 0.5 ) at.zy += uPoleMove;
+if ( aLaw.x > 0.5 ) {
+  at.zy += uPoleMove;
+  glow = max( glow, 0.35 ); // what moves is seen first
+}
 else if ( aLaw.x > - 0.5 ) {
   vec2 f = poleField( aLaw.yz );
   mat2 turn = mat2( f.x, f.y, - f.y, f.x );
