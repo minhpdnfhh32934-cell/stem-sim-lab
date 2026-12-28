@@ -181,6 +181,134 @@
   ],
   "versions": [
     {
+      "version": "0.13.1",
+      "status": "in-review",
+      "statusNote": "Bản sửa nhỏ của phần web, chuẩn bị ngày 28/12/2026 sau khi thử bản 0.13.0 đã cài (người dùng: \"Hiện đã cài bản 0.13. Em tự cấp quyền và test, sau đó phản biện và lên kế hoạch nâng cấp tiếp\"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) không đổi, nên chỉ phần web lên 0.13.1 và người đang dùng 0.13.0 cập nhật được ngay trong ứng dụng.",
+      "channel": "github",
+      "dates": {
+        "devStart": null,
+        "firstCommit": "2026-12-24T23:07:30+07:00",
+        "lastCommit": "2026-12-28T23:34:03+07:00",
+        "merged": null,
+        "built": null,
+        "released": null,
+        "tagged": null
+      },
+      "evidence": [
+        "Bản trước: tag v0.13.0 → b3b92ad5; devStart để trống vì nhánh tối ưu (PR #501) có commit sớm hơn bản phát hành đó",
+        "firstCommit: 614c63c8 2026-12-24T23:07:30+07:00, lastCommit: 6d37b576 2026-12-28T23:34:03+07:00 (git log --no-merges v0.13.0..HEAD, trước commit nâng số)",
+        "Phần lõi không đổi: git diff --stat v0.13.0 HEAD -- src-tauri không có dòng nào",
+        "Tối ưu: PR #501, số đo ở docs/PERFORMANCE.md",
+        "Các lỗi gặp khi thử 0.13.0: bảng kéo thanh trượt (src/app/sim/ParamsPanel.tsx), thông báo bộ nhớ (src/perf/memory.ts), danh mục thí nghiệm (game/src/platform/ui/ExperimentCatalog.ts)"
+      ],
+      "tests": [],
+      "refs": {
+        "tag": null,
+        "tagSha": null,
+        "releaseUrl": null,
+        "prs": [501],
+        "commits": ["614c63c8", "6d37b576"],
+        "branches": ["perf/481-speed", "fix/first-minutes"]
+      },
+      "publicNotes": {
+        "summary": {
+          "vi": "Bản 0.13.1 sửa những chỗ dễ gặp trong vài phút đầu: hình 3D không biến mất khi kéo thanh trượt, cột thông số không nhảy, SimLab 3D không báo nhầm bộ nhớ đầy; ứng dụng cũng nhẹ hơn.",
+          "en": "Version 0.13.1 repairs what you meet in the first minutes: 3D pictures stay while you drag a slider, the parameter column no longer jumps, SimLab 3D no longer warns about memory by mistake; the app is lighter too."
+        },
+        "added": [],
+        "improved": [
+          {
+            "vi": "Bài Lực đàn hồi lớp 10 nay hỏi về độ dãn của lò xo, đúng nội dung của bài, thay vì hỏi chu kì dao động.",
+            "en": "The grade 10 lesson on the spring force now asks about the stretch of the spring, as the lesson does, instead of the period of oscillation.",
+            "area": "ui"
+          },
+          {
+            "vi": "Trong SimLab 3D, bảng điều khiển để các phím lên trước, kí hiệu tay ở sau, và chữ rộng hơn, dễ đọc hơn.",
+            "en": "In SimLab 3D, the controls list shows the keys first and the hand signs after them, with wider text that is easier to read.",
+            "area": "ui"
+          }
+        ],
+        "fixed": [
+          {
+            "vi": "Kéo thanh trượt trong bài 3D thì hình vẫn ở đó, không còn trống sân khấu.",
+            "en": "Dragging a slider in a 3D lesson keeps the picture there: the stage no longer goes blank.",
+            "area": "ui"
+          },
+          {
+            "vi": "Lần đầu đổi một thông số, các thanh trượt đứng yên, không còn chạy khỏi con trỏ.",
+            "en": "The first time you change a value, the sliders stay where they are instead of moving away from the pointer.",
+            "area": "ui"
+          },
+          {
+            "vi": "Mở SimLab 3D không còn hiện nhầm thông báo \"Bộ nhớ đang cao\".",
+            "en": "Opening SimLab 3D no longer shows the memory warning by mistake.",
+            "area": "ui"
+          },
+          {
+            "vi": "Danh mục của SimLab 3D đếm đúng 37 thí nghiệm, nên có thể hoàn thành đủ.",
+            "en": "The SimLab 3D catalogue counts its 37 experiments rightly, so all of them can be completed.",
+            "area": "ui"
+          },
+          {
+            "vi": "Giọng đọc của AI Teacher đọc đúng số mũ có dấu phẩy.",
+            "en": "AI Teacher's voice reads exponents with a decimal comma rightly.",
+            "area": "voice"
+          }
+        ],
+        "security": [],
+        "performance": [
+          {
+            "vi": "Bài Trôi dạt di truyền, thử thách Cộng hưởng, đồ thị, khung trò chuyện và phòng Động học của SimLab 3D chạy nhẹ hơn; kết quả tính không đổi.",
+            "en": "Genetic drift, the Resonance challenge, graphs, the chat and the Kinematics room of SimLab 3D run lighter; the computed results do not change.",
+            "area": "performance"
+          }
+        ],
+        "changed": [
+          {
+            "vi": "Mọi Thẻ Khoa học chưa có giáo viên duyệt, kể cả các bài Vật lí, nay đều ghi \"Đang chờ giáo viên duyệt\".",
+            "en": "Every Science Card that no teacher has reviewed yet, the Physics lessons included, now says so.",
+            "area": "ui"
+          }
+        ],
+        "deprecated": [],
+        "knownIssues": [
+          {
+            "vi": "Phần lớn bài Hóa học và Sinh học chưa chuyển sang thanh thời gian chung; các bài đó vẫn chạy như trước.",
+            "en": "Most Chemistry and Biology lessons are not on the shared time bar yet; they work as before.",
+            "area": "ui"
+          }
+        ]
+      },
+      "notesReady": false,
+      "learnerHighlights": [
+        {
+          "vi": "Kéo thanh trượt trong bài 3D thì hình vẫn ở đó.",
+          "en": "3D pictures stay while you drag a slider.",
+          "area": "ui"
+        },
+        {
+          "vi": "Đổi thông số lần đầu, các thanh trượt đứng yên.",
+          "en": "The sliders stay in place at your first change.",
+          "area": "ui"
+        },
+        {
+          "vi": "SimLab 3D không báo nhầm bộ nhớ; bảng điều khiển để phím lên trước.",
+          "en": "SimLab 3D no longer warns about memory by mistake, and its controls list shows the keys first.",
+          "area": "ui"
+        },
+        {
+          "vi": "Bài Lực đàn hồi lớp 10 có câu hỏi và thử thách mới về độ dãn của lò xo.",
+          "en": "The grade 10 spring lesson has a new question and challenge about the stretch.",
+          "area": "ui"
+        },
+        {
+          "vi": "Đồ thị, trò chuyện và nhiều bài chạy nhẹ hơn.",
+          "en": "Graphs, the chat and many lessons run lighter.",
+          "area": "performance"
+        }
+      ]
+    },
+    {
       "version": "0.13.0",
       "status": "released",
       "statusNote": "Phát hành 28/12/2026 lúc 09:52 giờ Việt Nam (02:52 UTC) từ main @ b3b92ad5 (lượt Release 52209146112, người dùng tự chạy). Bản máy tính, chuẩn bị theo yêu cầu của người dùng ngày 24/12/2026 (\"Hoàn thiện toàn bộ và đóng góp bản chính thức\"): PR #498 và đợt sửa lỗi trước ngày nộp (PR #499). Phần lõi đổi (src-tauri/src), nên phần web và phần lõi cùng lên 0.13.0; web-update.json ghi minNative 0.13.0, nên người dùng cần tải bộ cài mới. Bản Android và Microsoft Store không thuộc bản này (người dùng 24/12/2026: hoàn thiện bản máy tính trước). Các bài Hóa học và Sinh học tự chuyển động (chặng 4–6 của #495) và phần còn lại của #477 chưa có trong bản này.",
