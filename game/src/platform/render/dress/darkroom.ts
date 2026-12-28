@@ -689,23 +689,24 @@ function laser(out: Pieces, room: RoomDefinition, mural: WallFrame): void {
 }
 
 /**
- * A black egg-crate louvre in each lamp's housing: from across the room the slats hide the lamp's
- * bright face (it was the brightest thing in the dark), from under it the light still falls through.
+ * An egg-crate louvre under each lamp, dimly lit by it: from across the room the slats hide the
+ * lamp's bright face (it was the brightest thing in the dark), nearer by more and more of it shows.
  */
 function louvres(out: Pieces, room: RoomDefinition, sizeOf: SizeOf): void {
-  const [cell, deep, thin] = [0.075, 0.05, 0.004];
+  const [cell, deep, thin] = [0.075, 0.034, 0.004];
   for (const { box } of lampsOf(room, sizeOf)) {
-    const [x0, y0, z0, x1, , z1] = box;
-    const y = y0 - 0.004 - deep / 2;
+    const [x0, z0, x1, z1] = [box[0] + thin, box[2] + thin, box[3] - thin, box[5] - thin];
+    const y = box[1] - 0.004 - deep / 2;
     const slats = (from: number, to: number) => {
       const n = Math.max(1, Math.round((to - from) / cell));
-      return Array.from({ length: n - 1 }, (_, i) => from + ((to - from) * (i + 1)) / n);
+      // The first and last are its rim: closed all round, no slat ends in the open.
+      return Array.from({ length: n + 1 }, (_, i) => from + ((to - from) * i) / n);
     };
     for (const x of slats(x0, x1)) {
-      out.add('velvet', new THREE.BoxGeometry(thin, deep, z1 - z0).translate(x, y, (z0 + z1) / 2));
+      out.add('louvre', new THREE.BoxGeometry(thin, deep, z1 - z0).translate(x, y, (z0 + z1) / 2));
     }
     for (const z of slats(z0, z1)) {
-      out.add('velvet', new THREE.BoxGeometry(x1 - x0, deep, thin).translate((x0 + x1) / 2, y, z));
+      out.add('louvre', new THREE.BoxGeometry(x1 - x0, deep, thin).translate((x0 + x1) / 2, y, z));
     }
   }
 }
