@@ -106,25 +106,30 @@ describe('the hall, home and clean dressing', { timeout: 30_000 }, () => {
     expect(panes(room('cleanroom-corridor'))).toEqual([]);
   });
 
-  it.each(['preparation-room', 'teacher-room'])('%s: 0.85 m clear round its doorways (window frames too)', (id) => {
-    const r = room(id);
-    const { min, max } = r.bounds;
-    const paint = geometryOf(r, 'paint');
-    // What stands in the room: neither flat on a wall nor the rug.
-    const standing = points(paint ?? new THREE.BufferGeometry()).filter(
-      (v) => v.y > 0.01 && Math.min(v.x - min[0], max[0] - v.x, v.z - min[2], max[2] - v.z) > 0.015,
-    );
-    expect(standing.length).toBeGreaterThan(0);
-    for (const f of wallFrames(r)) {
-      for (const o of r.openings.filter((o) => o.wall === f.wall)) {
-        for (const v of standing) {
-          const [a, d] = f.alongX ? [v.x, Math.abs(v.z - f.at)] : [v.z, Math.abs(v.x - f.at)];
-          const beside = Math.max(0, Math.abs(a - o.center) - o.width / 2);
-          if (Math.hypot(beside, d) < 0.85) throw new Error(`${f.wall}: ${v.toArray().join(', ')}`);
+  it.each(['preparation-room', 'teacher-room'])(
+    '%s: 0.85 m clear round its doorways (window frames too)',
+    (id) => {
+      const r = room(id);
+      const { min, max } = r.bounds;
+      const paint = geometryOf(r, 'paint');
+      // What stands in the room: neither flat on a wall nor the rug.
+      const standing = points(paint ?? new THREE.BufferGeometry()).filter(
+        (v) =>
+          v.y > 0.01 && Math.min(v.x - min[0], max[0] - v.x, v.z - min[2], max[2] - v.z) > 0.015,
+      );
+      expect(standing.length).toBeGreaterThan(0);
+      for (const f of wallFrames(r)) {
+        for (const o of r.openings.filter((o) => o.wall === f.wall)) {
+          for (const v of standing) {
+            const [a, d] = f.alongX ? [v.x, Math.abs(v.z - f.at)] : [v.z, Math.abs(v.x - f.at)];
+            const beside = Math.max(0, Math.abs(a - o.center) - o.width / 2);
+            if (Math.hypot(beside, d) < 0.85)
+              throw new Error(`${f.wall}: ${v.toArray().join(', ')}`);
+          }
         }
       }
-    }
-  });
+    },
+  );
 
   it('rings the hub with sky between its pilasters, and opens its south corners below', () => {
     const hub = room('simlab-hub');
@@ -149,7 +154,9 @@ describe('the hall, home and clean dressing', { timeout: 30_000 }, () => {
       .map((v) => v.x)
       .filter((x) => x > north.a[0] && x < north.a[1])
       .sort((p, q) => p - q);
-    const mullions = edges.filter((x, i) => i === 0 || x - edges[i - 1]! > 0.5).map((x) => x + 0.035);
+    const mullions = edges
+      .filter((x, i) => i === 0 || x - edges[i - 1]! > 0.5)
+      .map((x) => x + 0.035);
     const ends = [...mullions, north.a[1]];
     const widths = ends.map((x, i) => x - (i === 0 ? north.a[0] : ends[i - 1]!));
     expect(widths.length).toBeGreaterThan(5);

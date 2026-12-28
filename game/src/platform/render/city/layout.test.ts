@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCK, BUILDINGS, cityPlan, FAR_RINGS, farPlan, groundFloors, lampPlan, lanePlan, PERIOD, STREET } from './layout';
+import {
+  BLOCK,
+  BUILDINGS,
+  cityPlan,
+  FAR_RINGS,
+  farPlan,
+  groundFloors,
+  lampPlan,
+  lanePlan,
+  PERIOD,
+  STREET,
+} from './layout';
 import { farTown } from './street';
 
 // The city under the hub: the same every time, an intersection under the glass, buildings only on
