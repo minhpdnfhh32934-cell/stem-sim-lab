@@ -14,7 +14,10 @@ const LOOK = { x: 2, y: 1.2 };
 const FOLLOW = 18;
 /** Walking, the view comes back to level at this rate (1/s): the hand that looked has gone down. */
 const LEVEL = 1.5;
-/** A fist takes hold of a part once its palm has moved so far (of its reach): closing moves it too. */
+/**
+ * A fist takes hold of a part once its palm has moved so far (of its reach): closing moves it too. The
+ * part goes with what the palm moves past that, so a pull is as long at any rate of readings.
+ */
 const GRIP_START = 0.03;
 /** The view turns after the part a hand slides at this rate (1/s), as the mouse's would. */
 const WATCH = 5;
@@ -28,9 +31,12 @@ interface Hold {
   readonly hand: 0 | 1;
   readonly id: number;
   readonly target: string;
-  /** How much of the palm's movement the part has made (`HandPlay.hold`). */
+  /** The action the mouse's click has there: which of the thing's parts it is. */
+  readonly slide: string;
+  /** How much of the palm's movement the part has made, and how far the palm is (`HandPlay.hold`). */
   x: number;
   y: number;
+  to: { readonly x: number; readonly y: number };
   state: 'still' | 'slides' | 'over';
 }
 
@@ -263,8 +269,7 @@ export class HandInput implements GameSystem {
     const [only] = options;
     if (options.length > 1) {
       this.asked = { target, part: interaction.focusedPart, held: interaction.heldId, options };
-    }
-    else if (target !== null && only) {
+    } else if (target !== null && only) {
       // By its own key, so that a refusal and a hand that acts are as with the key.
       if (only.id === interaction.primaryAction(target)?.id) this.press('interact');
       else this.press(only.id === interaction.secondaryAction(target)?.id ? 'secondary' : 'throw');
@@ -341,9 +346,17 @@ export class HandInput implements GameSystem {
     const target = interaction.focused?.id;
     const { hold } = play;
     if (target === undefined || hold?.hand !== i || hold.id !== play.usesByHand[i]) return false;
-    if (!interaction.clickAction(target)?.clickOnly) return false;
-    this.hold = { hand: i, id: hold.id, target, x: hold.x, y: hold.y, state: 'still' };
+    const part = interaction.clickAction(target);
+    if (!part?.clickOnly) return false;
+    const { id, x, y } = hold;
+    this.hold = { hand: i, id, target, slide: part.id, x, y, to: hold, state: 'still' };
     return true;
+  }
+
+  /** What the fist closed on is still what is aimed at (the mouse turns the view too). */
+  private aimedAt({ target, slide }: Hold): boolean {
+    const { interaction } = this.game;
+    return interaction.focused?.id === target && interaction.clickAction(target)?.id === slide;
   }
 
   /** A frame of a hand closed on a part: it slides, or the hand opened (or is lost) and lets go. */
@@ -352,25 +365,42 @@ export class HandInput implements GameSystem {
     this.stand();
     const now = play.hold;
     if (now?.hand !== hold.hand || now.id !== hold.id) {
-      const inPlace = hold.state === 'still' && play.opened[hold.hand] >= hold.id;
-      if (hold.state === 'slides') this.slid = hold;
-      this.dropHold();
-      // Nothing else to do there: the mouse's click on the part.
-      if (inPlace && interaction.focused?.id === hold.target) {
+      this.hold = null;
+      if (hold.state === 'slides') {
+        // The rest of its way in this frame; the button is let go of as the next one begins.
+        this.grip.x = hold.to.x - hold.x;
+        this.grip.y = hold.to.y - hold.y;
+        this.pressed.push('throw');
+        this.slid = hold;
+      } else if (
+        hold.state === 'still' &&
+        play.opened[hold.hand] >= hold.id &&
+        this.aimedAt(hold)
+      ) {
+        // Nothing else to do there: the mouse's click on the part.
         if (interaction.primaryAction(hold.target)) this.use();
         else this.press('throw');
       }
       return;
     }
+    hold.to = now;
     if (hold.state === 'still') {
-      if (Math.hypot(now.x - hold.x, now.y - hold.y) < GRIP_START || input.isHeld('throw')) return;
-      this.grab(hold, now);
+      const far = Math.hypot(now.x - hold.x, now.y - hold.y);
+      if (far < GRIP_START) return;
+      // Something else is aimed at by now, or the mouse holds its own button: this fist takes nothing.
+      if (this.aimedAt(hold) && !input.isHeld('throw')) {
+        const start = GRIP_START / far;
+        hold.x += (now.x - hold.x) * start;
+        hold.y += (now.y - hold.y) * start;
+        this.grab(hold);
+      } else hold.state = 'over';
       return;
     }
     if (hold.state === 'over') return;
     if (!handles.heldAt(this.part)) {
       this.dropHold();
-      this.hold = { ...hold, state: 'over' };
+      hold.state = 'over';
+      this.hold = hold;
       return;
     }
     const share = Math.min(1, FOLLOW * dt);
@@ -389,9 +419,10 @@ export class HandInput implements GameSystem {
   }
 
   /** The part goes with the closed hand from here on: the left mouse button held for it. */
-  private grab(hold: Hold, { x, y }: { x: number; y: number }): void {
+  private grab(hold: Hold): void {
     const { input } = this.game;
-    this.hold = { ...hold, x, y, state: 'slides' };
+    hold.state = 'slides';
+    this.hold = hold;
     this.grip.x = 0;
     this.grip.y = 0;
     input.grip = this.grip;
@@ -402,14 +433,13 @@ export class HandInput implements GameSystem {
   private slideOn(slid: Hold, play: HandPlay): boolean {
     const { interaction, input } = this.game;
     const { hand, id, target } = slid;
-    if (play.hold?.hand !== hand || play.hold.id !== id) return false;
+    const now = play.hold;
+    if (now?.hand !== hand || now.id !== id) return false;
     this.slid = null;
-    const part = interaction.focused?.id === target ? interaction.clickAction(target) : null;
-    if (!part?.clickOnly || interaction.blockedReason(target, part) || input.isHeld('throw')) {
-      return false;
-    }
+    const part = this.aimedAt(slid) ? interaction.clickAction(target) : null;
+    if (!part || interaction.blockedReason(target, part) || input.isHeld('throw')) return false;
     this.stand();
-    this.grab(slid, play.hold);
+    this.grab({ ...slid, x: now.x, y: now.y, to: now });
     return true;
   }
 
@@ -429,6 +459,7 @@ export class HandInput implements GameSystem {
   private release(): void {
     for (const action of this.pressed) this.game.input.release(action);
     this.pressed.length = 0;
+    if (!this.hold) this.game.input.grip = null;
   }
 
   /** The camera off, a menu open or the game closing: nothing the hands held stays held. */

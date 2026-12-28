@@ -64,16 +64,16 @@ export class Hands {
     this.frames(6);
   }
 
-  /** Moves the closed hand by (x, y) of its reach in `seconds`, at the camera's 25 readings a second. */
-  move(x: number, y: number, seconds: number): void {
-    const readings = Math.max(1, Math.round(seconds * 25));
+  /** Moves the closed hand by (x, y) of its reach in `seconds`, at the camera's `rate` readings a second. */
+  move(x: number, y: number, seconds: number, rate = 25): void {
+    const readings = Math.max(1, Math.round(seconds * rate));
     let due = 0;
     for (let i = 0; i < readings; i++) {
       const hold = this.play?.hold;
       if (hold) {
         this.set({ hold: { ...hold, x: hold.x + x / readings, y: hold.y + y / readings } });
       }
-      for (due += 60 / 25; due >= 1; due--) this.game.update(H);
+      for (due += 60 / rate; due >= 1; due--) this.game.update(H);
     }
   }
 

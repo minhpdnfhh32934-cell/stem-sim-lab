@@ -107,6 +107,45 @@ describe('a part slid by a closed hand', () => {
     hands.open();
   });
 
+  it.each([
+    ['quick', 0.25, 0.25],
+    ['in one reading', 0.25, 0.04],
+    ['slow', 0.1, 1],
+  ])('goes as far for the same pull at 7, 10 and 25 readings a second: %s', (_, far, seconds) => {
+    const ends = [7, 10, 25].map((rate) => {
+      game.stations.slideByHand(GATE, 'slide', 0);
+      aim(GATE);
+      hands.close();
+      hands.move(far, 0, seconds, rate);
+      hands.open(); // in the next reading
+      return Math.abs(gate());
+    });
+    // Half the reach is the whole rail (0.6 m); the first 3 % of reach may be the closing hand's own.
+    const whole = (far - 0.03) * 1.2;
+    const reading = (far / Math.max(1, Math.round(seconds * 7))) * 1.2;
+    expect(Math.max(...ends) - Math.min(...ends)).toBeLessThan(Math.min(reading, 0.02));
+    for (const end of ends) {
+      expect(end).toBeLessThan(whole + 0.001);
+      expect(end).toBeGreaterThan(seconds < 1 ? whole - 0.02 : 0);
+    }
+  });
+
+  it('takes nothing when the aim has gone to another part before the hand moved', () => {
+    const done: string[] = [];
+    game.events.subscribe('InteractionPerformed', ({ actionId }) => done.push(actionId));
+    aim(GATE);
+    hands.close();
+    lookAt(game, game.world.entity(BOB)!.pose.position); // the mouse
+    hands.frames(3);
+    expect(game.interaction.focused?.id).toBe(BOB);
+    done.length = 0;
+    hands.move(0.1, 0, 0.4);
+    expect(game.handles.dragging).toBe(false);
+    hands.open();
+    expect(done).toEqual([]);
+    expect(hands.asked).toBeNull();
+  });
+
   it('meanwhile nothing walks, looks, presses, throws, jumps or steps the hotbar', () => {
     aim(GATE);
     const done: string[] = [];
