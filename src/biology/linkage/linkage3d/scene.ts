@@ -336,7 +336,9 @@ export function buildLinkageScene(
     kind.element.style.whiteSpace = 'pre';
     kind.element.style.textAlign = 'center';
     const share = kit.label(texts.percent(c.share), [c.x, 0, 0], 'strong');
-    return { name, pair, kind, share };
+    // The last of the cell's gametes of this kind (none: with the last of all).
+    const k = places.map((g) => g.gamete).lastIndexOf(c.gamete);
+    return { name, pair, kind, share, joins: k < 0 ? places.length - 1 : k };
   });
 
   // ── The four steps ────────────────────────────────────────────────────────────────────────
@@ -461,7 +463,7 @@ export function buildLinkageScene(
       names.share.position.y = PLINTH + h + 0.7 + 0.8 * fly;
       names.share.visible = up > 0.5;
       names.kind.visible = hatching(now, i) > 0.5;
-      names.pair.visible = meeting(now, i) > 0.5;
+      names.pair.visible = meeting(now, names.joins) > 0.5;
       names.name.visible = !names.pair.visible && (c.share > 0 || up > 0.5);
     }
     halves.instanceMatrix.needsUpdate = true;

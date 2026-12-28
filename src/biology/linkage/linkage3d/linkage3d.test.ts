@@ -35,6 +35,7 @@ import {
   gameteOf,
   gameteOrigin,
   gametePlaces,
+  meeting,
   type Vec3,
 } from './layout';
 import { buildLinkageScene } from './scene';
@@ -221,6 +222,25 @@ describe('linkage 3D', () => {
     expect(texted(0, STEPS[1].end)).toContain('BV');
     kit.scene.clear();
     expect(texted(0, STEPS[1].end)).not.toContain('Bv');
+  });
+
+  it('an offspring is named once its own gametes are past half-way to each other', () => {
+    for (const f of [0, BOOK_F]) {
+      const { kit } = testKit();
+      const sc = buildLinkageScene(kit, { f, parent: 'female', texts });
+      const stage = openingStage(sc, VIEW_DIR);
+      const kinds = gametePlaces(f).map((g) => g.gamete);
+      for (let t = 7.4; t < 9.4; t += 0.02) {
+        sc.setTime(t);
+        const shown = stage.names().map((n) => n.text);
+        for (const g of new Set(kinds)) {
+          const met = kinds.every((o, k) => o !== g || meeting(t, k) > 0.5);
+          expect(shown.includes(`${g}/bv`), `${g} at ${t.toFixed(2)} s`).toBe(met);
+          expect(shown.includes(g), `${g} at ${t.toFixed(2)} s`).toBe(!met);
+        }
+      }
+      kit.dispose();
+    }
   });
 
   it('the bands of a small chromosome sit round its rod', () => {
