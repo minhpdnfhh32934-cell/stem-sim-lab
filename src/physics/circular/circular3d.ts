@@ -66,8 +66,8 @@ export function machine3d(r: number) {
     /** Height of the turning plane: the centre of the body. */
     plane: deck + body,
     /** Edge of the turning disc and of the fixed dial around it (or of the track). */
-    disc: 1.17 * r,
-    dial: machine === 'ride' ? lane + 0.16 * r + 0.15 : 1.42 * r,
+    disc: 1.11 * r,
+    dial: machine === 'ride' ? lane + 0.16 * r + 0.15 : 1.34 * r,
     kart,
   };
 }

@@ -96,7 +96,7 @@ function addDial(
 function addDisc(
   kit: SceneKit,
   parent: THREE.Object3D,
-  o: { edge: number; thick: number; side: THREE.Material; shade: number },
+  o: { edge: number; thick: number; side: THREE.Material; sun: boolean },
 ) {
   const px = 1024;
   const map = printedTexture(kit, px, px, (ctx) => {
@@ -104,7 +104,11 @@ function addDisc(
     ctx.fillStyle = kit.color('--place-ruler');
     ctx.fillRect(0, 0, px, px);
     ctx.fillStyle = kit.color('--place-ink');
-    ctx.globalAlpha = o.shade;
+    // Outdoors a darker paper with quieter sectors: the sun would burn a pale one out, and a shadow
+    // that crosses the sectors would break into pieces.
+    ctx.globalAlpha = 0.4;
+    if (o.sun) ctx.fillRect(0, 0, px, px);
+    ctx.globalAlpha = o.sun ? 0.22 : 0.24;
     for (let i = 0; i < 8; i++) {
       ctx.beginPath();
       ctx.moveTo(c, c);
@@ -290,11 +294,10 @@ export function buildCircularScene(
       edge: disc,
       thick: bench ? 0.045 * r : 0.05 * r,
       side: bench ? steel : paint,
-      // Pale sectors are lost in the sunlight.
-      shade: bench ? 0.24 : 0.45,
+      sun: !bench,
     });
     // The post at the centre, its bearing and the ring the cord is tied to.
-    const post = bench ? 3.2 * size : 0.26 * r;
+    const post = bench ? 3.2 * size : 0.17 * r;
     spun.rod(bench ? steel : paint, 0.05 * r, post, [0, post / 2, 0]);
     spun.rod(brass, 0.072 * r, 0.03 * r, [0, post, 0]);
     spun.rod(brass, 0.062 * r, 0.5 * size, [0, size, 0]);
@@ -330,9 +333,9 @@ export function buildCircularScene(
         const a = ((i + 0.5) * Math.PI) / 4;
         const y = deck - 0.015 * r;
         still.rod(steel, 0.02 * r, y - BENCH, [
-          1.27 * r * Math.cos(a),
+          1.24 * r * Math.cos(a),
           (y + BENCH) / 2,
-          1.27 * r * Math.sin(a),
+          1.24 * r * Math.sin(a),
         ]);
       }
     } else {
@@ -346,11 +349,13 @@ export function buildCircularScene(
       slab.castShadow = slab.receiveShadow = true;
     }
   }
-  // The speed it is set to, on a little board on two legs in front.
+  // The speed it is set to, on a little board on two legs in front, to the right: before the middle
+  // it would take the circle's room.
   const wide = (machine === 'ride' ? 0.32 : 0.5) * r;
   const tall = (machine === 'ride' ? 0.052 : 0.08) * r;
   const foot = machine === 'turntable' ? BENCH : 0;
-  const front = dial + 0.13 * r;
+  const right = (dial + 0.28 * r) * Math.sin(0.95);
+  const front = (dial + 0.28 * r) * Math.cos(0.95);
   const lean = 0.6;
   const board = 0.012 * r;
   const y = foot + 0.75 * tall;
@@ -358,14 +363,14 @@ export function buildCircularScene(
   sign.rotation.y = YAW;
   kit.scene.add(sign);
   const stand = new Parts(kit, sign);
-  stand.box(ink, [1.06 * wide, 1.2 * tall, board], [0, y, front], [-lean, 0, 0]);
+  stand.box(ink, [1.06 * wide, 1.2 * tall, board], [right, y, front], [-lean, 0, 0]);
   for (const x of [-0.4 * wide, 0.4 * wide])
-    stand.rod(steel, 0.09 * tall, y - foot, [x, (y + foot) / 2, front - 0.6 * board]);
+    stand.rod(steel, 0.09 * tall, y - foot, [right + x, (y + foot) / 2, front - 0.6 * board]);
   for (const parts of [still, spun, stand]) parts.done();
   const plate = addPlate(kit, sign, o.texts.omega, wide, tall);
   plate.rotation.x = -lean;
   const off = 0.55 * board;
-  plate.position.set(0, y + off * Math.sin(lean), front + off * Math.cos(lean));
+  plate.position.set(right, y + off * Math.sin(lean), front + off * Math.cos(lean));
 
   const ring: Vec3[] = [];
   for (let i = 0; i <= SEGMENTS; i++) {
@@ -413,24 +418,26 @@ export function buildCircularScene(
   };
   place();
 
-  // The edge of the dial and the top of the machine.
-  const points = Array.from({ length: 24 }, (_, i): Vec3 => {
+  // The edge of the dial and the top of the machine; outdoors and on the bench its low side shows in
+  // the margin below, on the plain stage the caption would cover it.
+  const points = Array.from({ length: 24 }, (_, i): Vec3[] => {
     const a = (2 * Math.PI * i) / 24;
     const [x, , z] = toWorld(dial * Math.cos(a), dial * Math.sin(a));
-    return [x, foot, z];
-  });
-  const height = machine === 'ride' ? 1.25 * M.kart : 0.36 * r + deck - foot;
-  const edge = front + 0.5 * tall;
-  points.push([0, foot + height, 0], [edge * Math.sin(YAW), foot, edge * Math.cos(YAW)]);
+    return o.place ? [[x, deck, z]] : [deck, foot].map((y): Vec3 => [x, y, z]);
+  }).flat();
+  const height = machine === 'ride' ? 1.25 * M.kart : 0.24 * r + deck - foot;
+  points.push([0, foot + height, 0]);
   return {
     kit,
     bounds: {
       center: [0, plane, 0],
       radius: dial,
       points,
-      fitMargin: 1.01,
-      // Seen from above enough to read the circle, higher over a larger one.
-      fitEye: foot + 0.1 + { turntable: 1.3, roundabout: 1.15, ride: 0.72 }[machine] * r,
+      fitMargin: o.place ? 1.02 : 1.1,
+      // Seen from so far above that the circle looks like one, and that at its far side the body
+      // stands clear of the hub and its acceleration is still an arrow.
+      fitEye: plane + (machine === 'ride' ? 1.36 : 1.78) * r,
+      lookDown: 0.67,
     },
     setTime: place,
     tick: place,

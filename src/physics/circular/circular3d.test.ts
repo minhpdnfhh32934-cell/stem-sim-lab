@@ -11,6 +11,7 @@ import {
   placeFrameMetrics,
   testPlace,
 } from '../view3d/placeTesting';
+import { HUD, STAGE } from '../gas/openingView';
 import { LARGEST, SIDE, circle3d, digitsFor, machine3d, machineFor, toWorld } from './circular3d';
 import { CE } from './engine';
 import { circular, stateAt } from './model';
@@ -158,6 +159,58 @@ describe('circular 3D', () => {
         }
         expectAllFreed(kit, track, start);
       }
+  });
+
+  it('at the far side the body is clear of the hub, its acceleration an arrow, its name aside', () => {
+    for (const r of [0.3, 1, 2.5]) {
+      const id = `r = ${String(r)}`;
+      const c = circular({ r, v: 2 });
+      const { plane, body, dial } = machine3d(r);
+      const { ka } = circle3d(c);
+      const { kit } = testKit();
+      let t = 0;
+      const sc = buildCircularScene(kit, {
+        c,
+        place: testPlace(r < 1 ? 'workshop' : 'field'),
+        texts: { v: 'v', a: 'a_ht, F_ht', omega: 'ω' },
+        read: () => buffer(c, t),
+      });
+      const { camera, cameraTarget, fits } = placeFrameMetrics(
+        sc.bounds,
+        [SIDE[0], 0, SIDE[1]],
+        HUD,
+        { ...STAGE, fov: 50 },
+      );
+      expect(fits, id).toBe(true);
+      const px = (x: number, y: number, z: number) => {
+        const p = new THREE.Vector3(x, y, z).project(camera);
+        return [((p.x + 1) / 2) * STAGE.width, ((1 - p.y) / 2) * STAGE.height] as const;
+      };
+      const down = camera.position
+        .clone()
+        .sub(new THREE.Vector3(...cameraTarget))
+        .normalize().y;
+      expect(down, id).toBeGreaterThan(Math.sin((35 * Math.PI) / 180));
+      const aTag = kit.scene.children.filter((o) => 'element' in o)[1];
+      const half = 40;
+      for (let i = 0; i < 72; i++) {
+        t = (c.T * i) / 72;
+        sc.tick?.(1 / 60);
+        const at = `${id}, ${String(5 * i)}°`;
+        const { at: p, a } = sc.state();
+        const ball = px(p[0], plane, p[2]);
+        const tip = px(p[0] + a[0] * ka, plane, p[2] + a[2] * ka);
+        // Never a stub, also where it points at the reader or away.
+        const size = (0.4 * r * (px(dial, plane, 0)[0] - px(-dial, plane, 0)[0])) / (2 * dial);
+        expect(Math.hypot(tip[0] - ball[0], tip[1] - ball[1]), at).toBeGreaterThan(0.35 * size);
+        const [x, y] = px(...(aTag?.position.toArray() ?? [NaN, NaN, NaN]));
+        const radius = ball[1] - px(p[0], plane + body, p[2])[1];
+        const dx = Math.max(0, Math.abs(ball[0] - x) - half);
+        const dy = Math.max(0, Math.abs(ball[1] - y) - 12);
+        expect(Math.hypot(dx, dy), `name of a_ht on the ball, ${at}`).toBeGreaterThan(radius);
+      }
+      kit.dispose();
+    }
   });
 
   it('the angles have room in their ring at every radius', () => {
