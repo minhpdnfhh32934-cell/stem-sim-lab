@@ -2,6 +2,7 @@
  * The 3D view of "Giao thoa sóng hai nguồn" (three.js side, loaded when the learner picks 3D): the
  * water surface at the engine's time (`sim.renderState`), the same parameters as the canvas.
  */
+import { useMemo } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -89,14 +90,18 @@ export default function Interference3DView() {
   const tier = usePerfStore(effectiveTier);
   const coarse = usePerfStore((s) => s.coarse);
   const place = usePlace('workshop');
+  // Once for these numbers, not at every frame of a run.
+  const { q, view, lambdaMin, tooFine, flat } = useMemo(() => {
+    const q = interferenceInput(params);
+    const view = interferenceView(params);
+    const lambdaMin = Math.min(q.lambda1, q.lambda2);
+    // The scene's own rule, for the tier the 3D view draws with.
+    const tooFine = surfaceGrid(view, lambdaMin, MAX_CELLS[tier]) === null;
+    const flat = !tooFine && meshCells(view, lambdaMin, MESH_CELLS[tier]) === null;
+    return { q, view, lambdaMin, tooFine, flat };
+  }, [params, tier]);
   if (place === undefined) return <StageSkeleton />;
-  const q = interferenceInput(params);
-  const view = interferenceView(params);
-  const lambdaMin = Math.min(q.lambda1, q.lambda2);
   const S = riseScale(view, lambdaMin, q.a);
-  // The scene's own rule, for the tier the 3D view draws with.
-  const tooFine = surfaceGrid(view, lambdaMin, MAX_CELLS[tier]) === null;
-  const flat = !tooFine && meshCells(view, lambdaMin, MESH_CELLS[tier]) === null;
   const height = !flat ? HEIGHT : q.m ? HEIGHT_BALLS_M : HEIGHT_BALLS;
   // As the water decides (water.ts): one frequency, a pattern that stands still.
   const steady = q.f1 === q.f2;
