@@ -13,7 +13,8 @@ import type { BenchFrame, BenchModel, BenchRig } from './registry';
  * Fixed (frame): a retort stand (base plate, Ø 12 mm steel rod 0.60 m tall) at the back left; a
  * scissor lab jack carrying a metal overflow (Eureka) can, inner Ø 95 mm, 0.20 m tall, its
  * spout 0.17 m up its wall pointing +x and down; a 100 mL glass measuring cylinder (inner Ø 27 mm,
- * its scale 1 mL to 100 mL) on a drip tray under the spout's tip. The stand's plate and the
+ * its scale 1 mL to 100 mL) on a drip tray under the spout's tip, a dark plate standing on the tray
+ * behind it: clear glass and liquid show against it on any worktop. The stand's plate and the
  * jack's plates are the entity's mesh, in the item's colour (focus shows on them).
  * Moving (rig, from the run): the slide — a motorised carriage on the rod, its arm, the
  * force sensor (LCD facing +z) and the rigid Ø 3 mm rod screwed into the cube — goes down with
@@ -41,6 +42,8 @@ const CYLINDER = { x: 0.1, z: 0.01, inner: 0.0135, outer: 0.015, zero: 0.02, mou
 /** The measuring cylinder's bore: 100 mL is 0.1746 m of it. */
 export const BORE = Math.PI * CYLINDER.inner ** 2;
 const TRAY = { x: 0.1, z: 0.01, size: 0.09, height: 0.008, floor: 0.002 };
+/** The plate behind the measuring cylinder, clear of its foot and as tall as its mouth. */
+const BACKING = { width: 0.076, top: 0.217, thick: 0.003, back: 0.036 };
 /** The cube's bottom starts this far above the surface (the definition's `clearance`). */
 export const CLEARANCE = 0.02;
 /** The slide, from the cube's top centre: the sensor's rod, stud, body, LCD, arm and carriage. */
@@ -271,8 +274,15 @@ function frame(item: ItemDefinition): BenchFrame {
     '#cdd2d7',
   ]);
 
-  // The drip tray under the measuring cylinder: a shallow dish.
+  // The drip tray under the measuring cylinder: a shallow dish, and the plate standing on it.
   const tray = merge([
+    [
+      new THREE.BoxGeometry(BACKING.width, BACKING.top - TRAY.floor, BACKING.thick).translate(
+        CYLINDER.x,
+        (BACKING.top + TRAY.floor) / 2,
+        CYLINDER.z - BACKING.back,
+      ),
+    ],
     [
       new THREE.BoxGeometry(TRAY.size, TRAY.floor, TRAY.size).translate(
         TRAY.x,
