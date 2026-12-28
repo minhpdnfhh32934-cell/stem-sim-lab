@@ -420,12 +420,29 @@ const planter: PropBuilder = ([w = 0, h = 0]) => {
       middle.z,
     );
   });
+  // Ground cover over the earth, inside the lip.
+  const earth = bottom + pot;
+  for (let k = 0; k < LEAVES; k++) {
+    const [far, turn] = [0.76 * r * Math.sqrt((k + 0.5) / LEAVES), 2.39996 * k];
+    out.set(0.4 * Math.sin(5 * k), 1, 0.4 * Math.cos(7 * k));
+    tip.set(Math.cos(3 * k), 0.35, Math.sin(3 * k));
+    leaves.add(
+      new THREE.Vector3(far * Math.cos(turn), earth, far * Math.sin(turn)),
+      tip,
+      out,
+      0.2 * r,
+    );
+  }
   return [
     part('body', true, [
       drum(0.78 * r, 0.94 * r, bottom, bottom + pot - lip),
       drum(r, r, bottom + pot - lip, bottom + pot),
     ]),
-    part('foliage', true, [...cores, leaves.geometry()]),
+    part('foliage', true, [
+      drum(0.9 * r, 0.9 * r, earth, earth + 0.01),
+      ...cores,
+      leaves.geometry(),
+    ]),
   ];
 };
 /** Leaves on a crown of a planter's shrub. */
