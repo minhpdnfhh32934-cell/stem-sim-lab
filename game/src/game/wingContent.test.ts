@@ -217,7 +217,7 @@ describe('the Physics wing (Phase N11)', () => {
       const r = room(s.room);
       const store = r.placements.find((p) => p.params[CABINET_PARAM] === s.shelf)!;
       expect(store, s.shelf).toBeDefined();
-      expect(store.item).toBe('station-shelf');
+      expect(store.item).toBe(r.dark ? 'station-shelf-dark' : 'station-shelf');
       const base = r.placements.find((p) => p.id === s.id)!;
       expect(
         Math.hypot(store.position[0] - base.position[0], store.position[2] - base.position[2]),
@@ -260,7 +260,7 @@ describe('the Physics wing (Phase N11)', () => {
     );
     for (const code of codes) expect(code).toMatch(/^[A-Z]+$/);
     for (const r of wing) {
-      for (const p of r.placements.filter((q) => q.item === 'station-shelf')) {
+      for (const p of r.placements.filter((q) => /^station-shelf(-dark)?$/.test(q.item))) {
         const code = String(p.params[CABINET_PARAM]).toLowerCase();
         expect(r.placements.some((q) => q.item === `station-shelf-sign-${code}`)).toBe(true);
         for (const n of [1, 2, 3]) {

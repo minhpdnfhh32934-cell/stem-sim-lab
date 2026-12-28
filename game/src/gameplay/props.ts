@@ -22,9 +22,11 @@ export const PROPS = [
   'path-light',
   // the laboratories
   'lab-island',
+  'lab-island-dry',
   'stool',
   'wall-bench',
   'wall-bench-sink',
+  'wall-bench-dark',
   'tap',
   'cabinet-doors',
   'glassware-shelf',
@@ -35,6 +37,11 @@ export const PROPS = [
   'refrigerator',
   'plant-shelf',
   'fume-hood',
+  // things that stand on the floor or a desk (platform/render/props/things.ts)
+  'trolley',
+  'desk-lamp',
+  'monitor',
+  'wall-screen',
   // the Physics Lab's O-shaped desk over its ring benches (Phú 2026-12-11: one piece, no gaps)
   'ring-desk',
   // the physical lab
@@ -129,6 +136,7 @@ export const PROPS = [
   // Phase N11: a station's own parts shelf at its bench end, and the tablet dock by the teacher's
   // board (platform/render/props/storage.ts)
   'station-shelf',
+  'station-shelf-dark',
   'tablet-dock',
   // Phase N8b: the pilot experiments' pieces (platform/render/props/pilot.ts) and the dial meters
   // (platform/render/props/circuit.ts)

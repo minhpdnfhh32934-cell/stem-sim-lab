@@ -21,7 +21,7 @@ const SHIPPED = [
   ['bed-frame', 'box', [1, 0.5, 2], 600], // bed
   ['desk-drawer', 'box', [1.2, 0.75, 0.6], 300], // desk
   ['chair-frame', 'box', [0.45, 0.9, 0.45], 700], // chair
-  ['notice-board', 'box', [0.9, 0.6, 0.04], 150], // notice-board
+  ['notice-board', 'box', [0.9, 0.6, 0.04], 260], // notice-board
   ['sign-standoff', 'box', [1.2, 0.42, 0.03], 200], // sign-clean-area and the other signs
   ['locker-bank', 'box', [1.8, 1.9, 0.5], 1500], // locker
   ['gowning-bench', 'box', [0.4, 0.45, 1.6], 600], // gowning-bench
