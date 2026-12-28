@@ -6,7 +6,7 @@ import type { SceneKit } from '@/biology/view3d/kit';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
 import { overlap } from '../gas/openingView';
-import { AXIS, BENCH, DIAL, GAP } from '../magnetic/apparatus';
+import { AXIS, BENCH, DIAL, GAP, POLE } from '../magnetic/apparatus';
 import { standingView, sunkInto } from '../magnetic/standingView';
 import { PLACE_BUDGET, testPlace } from '../view3d/placeTesting';
 import { G_GAP, SIDE, SWING, WIDTH } from './apparatus';
@@ -300,6 +300,9 @@ describe('induction 3D scene', () => {
             expect(overlap(r, q), `${text} on ${other}, ${at}`).toBe(false);
         const box = named(phi);
         expect(box, at).toEqual(still);
+        // Φ close over the coil, n₁ short of the pole its arrow points to.
+        expect(view.px(0, AXIS + SIDE, 0).y - (box?.bottom ?? NaN), at).toBeLessThan(55);
+        expect(named('n₁')?.right, at).toBeLessThan(view.px(GAP, AXIS, POLE.d / 2).x);
         const [nx, , nz] = scene.state().coilNormal;
         // The coil's corners stay under Φ; the tip of n⃗ is right under its own name.
         for (const side of [SIDE, -SIDE])

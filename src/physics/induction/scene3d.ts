@@ -177,6 +177,9 @@ const normalArrow = (
 
 /* ───────── The coil on the turntable ───────── */
 
+/** Where Φ₁ and Φ stand side by side: just above the coil, whatever way it is turned. */
+const PHI_AT: Vec3 = [0, MAGNET.top + 0.02, 0];
+
 function drawFlux({ kit, m, still, full, o }: Show, before: Coil3D): Drawn {
   const { texts, model } = o;
   addYoke(kit, still);
@@ -308,14 +311,14 @@ function drawFlux({ kit, m, still, full, o }: Show, before: Coil3D): Drawn {
   normalArrow(kit, ghost, 0, NORMAL.flux, true);
   if (texts.before) {
     const [x, , z] = before.normal;
-    kit
-      .label(texts.before.n, [x * NORMAL.flux, AXIS, z * NORMAL.flux], 'muted')
-      .center.set(0.5, -0.6);
-    kit.label(texts.before.phi, [0, MAGNET.top + 0.05, 0], 'muted').center.set(1.04, 1);
+    // Under its arrow, short of the tip: at the tip it would cover the letter on the pole.
+    const along = 0.72 * NORMAL.flux;
+    kit.label(texts.before.n, [x * along, AXIS, z * along], 'muted').center.set(0.5, -0.9);
+    kit.label(texts.before.phi, PHI_AT, 'muted').center.set(1.04, 1);
   }
 
   const points: Vec3[] = [
-    [0, MAGNET.top + 0.072, 0],
+    [0, PHI_AT[1] + 0.022, 0],
     [0, BENCH, 0.09],
     [0.45, BENCH, 0.02],
     [0.45, BENCH + 0.17, 0.02],
@@ -326,7 +329,7 @@ function drawFlux({ kit, m, still, full, o }: Show, before: Coil3D): Drawn {
     coil: table.group,
     axis: y,
     normal: NORMAL.flux,
-    phiAt: [0, MAGNET.top + 0.05, 0],
+    phiAt: PHI_AT,
     eAt: panel.top,
     set(now) {
       // An electromagnet without a field has no north or south pole.
