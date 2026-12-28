@@ -3,6 +3,7 @@ import type { Prop } from '../../../gameplay/props';
 import { EMBLEM } from '../../ui/emblemShape';
 import { loft, slab } from '../assembly';
 import { OCULUS_PANE, RAIL } from '../dress/glazing';
+import { Leaves } from '../dress/leaves';
 import { box, drum, part, type PropBuilder, rod, sphere } from './parts';
 
 // The hub's architecture and furniture (docs: Z3 §3.3). Sizes come from the items; the details
@@ -387,8 +388,8 @@ const benchSeat: PropBuilder = ([w = 0, h = 0, d = 0]) => {
 };
 
 /**
- * A planter (cylinder item): a tapered pot with a lip (the item's colour), and foliage of three
- * faceted crowns of different sizes, the highest just under the box's top.
+ * A planter (cylinder item): a tapered pot with a lip (the item's colour), and a shrub of three
+ * leafy crowns of different sizes, the highest just under the box's top.
  */
 const planter: PropBuilder = ([w = 0, h = 0]) => {
   const [r, bottom, top] = [w / 2, -h / 2, h / 2];
@@ -396,26 +397,39 @@ const planter: PropBuilder = ([w = 0, h = 0]) => {
   const lip = 0.08 * pot;
   // [x, z, radius] × r, and how far below the box's top each crown's top is, × h.
   const crowns = [
-    [0.14, 0.1, 0.72, 0.02],
-    [-0.34, -0.2, 0.56, 0.12],
-    [0.2, -0.4, 0.52, 0.16],
+    [0.12, 0.1, 0.68, 0.03],
+    [-0.32, -0.2, 0.52, 0.13],
+    [0.18, -0.38, 0.48, 0.17],
   ];
+  const leaves = new Leaves();
+  const [out, tip] = [new THREE.Vector3(), new THREE.Vector3()];
+  const cores = crowns.map(([x = 0, z = 0, radius = 0, below = 0], i) => {
+    const middle = new THREE.Vector3(x * r, top - below * h - radius * r, z * r);
+    // Leaves all over a ball, by the golden angle, drooping out of it; a dark core behind them.
+    for (let k = 0; k < LEAVES; k++) {
+      const up = 1 - (1.8 * (k + 0.5)) / LEAVES;
+      const [flat, turn] = [Math.sqrt(1 - up * up), 2.39996 * k + i];
+      out.set(flat * Math.cos(turn), up, flat * Math.sin(turn));
+      tip.set(out.x + 0.5 * Math.sin(5 * k), out.y - 0.9, out.z + 0.5 * Math.cos(7 * k));
+      const from = middle.clone().addScaledVector(out, 0.68 * radius * r);
+      leaves.add(from, tip, out, 0.5 * radius * r * (0.8 + 0.4 * Math.abs(Math.sin(3 * k))));
+    }
+    return new THREE.IcosahedronGeometry(0.72 * radius * r, 1).translate(
+      middle.x,
+      middle.y,
+      middle.z,
+    );
+  });
   return [
     part('body', true, [
       drum(0.78 * r, 0.94 * r, bottom, bottom + pot - lip),
       drum(r, r, bottom + pot - lip, bottom + pot),
     ]),
-    part(
-      'foliage',
-      true,
-      crowns.map(([x = 0, z = 0, radius = 0, below = 0], i) =>
-        new THREE.IcosahedronGeometry(radius * r, 1)
-          .rotateY(i)
-          .translate(x * r, top - below * h - radius * r, z * r),
-      ),
-    ),
+    part('foliage', true, [...cores, leaves.geometry()]),
   ];
 };
+/** Leaves on a crown of a planter's shrub. */
+const LEAVES = 90;
 
 /**
  * A pendant lamp hung from the ceiling (the box's top) by a steel cable from a ceiling cup: a wide

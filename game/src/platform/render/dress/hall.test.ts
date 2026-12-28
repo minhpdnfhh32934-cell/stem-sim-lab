@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { bundledContent } from '../../../content';
+import { OPEN_SUBJECTS, openCore } from '../../../content/openSubjects';
 import { Registry } from '../../../core/Registry';
 import { buildContent } from '../../../game/content';
 import { BUILT_IN_BEHAVIORS } from '../../../gameplay/interaction/behaviors';
 import { BUILT_IN_MODELS } from '../../../simulation/models';
 import { translateRoom } from '../../../world/campus';
-import type { RoomDefinition } from '../../../world/definitions';
+import { type RoomDefinition, RoomDefinitionSchema } from '../../../world/definitions';
 import { type WallFrame, wallFrames, WallPlan } from './frame';
 import { OCULUS_PANE } from './glazing';
 import { RING, SKYLIGHT, TALL } from './hall';
@@ -21,6 +22,12 @@ const content = buildContent(bundledContent, {
 });
 const sizeOf = (id: string) => content.items.tryGet(id)?.visual.size;
 const room = (id: string) => content.rooms.get(id);
+/** The hub as it is played: a closed subject has no door there, nor its sign. */
+const playedHub = RoomDefinitionSchema.parse(
+  (openCore(bundledContent, OPEN_SUBJECTS).rooms as { id: string }[]).find(
+    (r) => r.id === 'simlab-hub',
+  ),
+);
 const ROOMS = ['preparation-room', 'teacher-room', 'cleanroom-corridor', 'simlab-hub'];
 
 const geometryOf = (r: RoomDefinition, finish: string) =>
@@ -65,7 +72,7 @@ describe('the hall, home and clean dressing', { timeout: 30_000 }, () => {
     const paint = geometryOf(room(id), 'paint');
     expect(paint?.getAttribute('color').count).toBe(paint?.getAttribute('position').count);
     const triangles = parts.reduce((n, { geometry }) => n + (geometry.index?.count ?? 0) / 3, 0);
-    expect(triangles).toBeLessThan(8000);
+    expect(triangles, `${id}: ${triangles}`).toBeLessThan(12_000);
   });
 
   it.each(ROOMS)('%s: the same dressing wherever the room is drawn', (id) => {
@@ -138,6 +145,54 @@ describe('the hall, home and clean dressing', { timeout: 30_000 }, () => {
       expect(p.y).toEqual([expect.closeTo(TALL.y0, 3), expect.closeTo(TALL.y1, 3)]);
       expect(Math.min(Math.abs(p.a[0]), Math.abs(p.a[1]))).toBeGreaterThan(9.85);
     }
+  });
+
+  it('grows a green wall where a closed subject has no door, clear of all that hangs there', () => {
+    // Leaves (greener than they are red or blue) between the wainscot and the ivy.
+    const leavesOf = (hub: RoomDefinition) => {
+      const paint = geometryOf(hub, 'paint');
+      if (!paint) throw new Error('no paint');
+      const color = paint.getAttribute('color');
+      return points(paint).filter(
+        (v, i) => v.y < 4.2 && color.getY(i) > 1.4 * Math.max(color.getX(i), color.getZ(i)),
+      );
+    };
+    expect(leavesOf(room('simlab-hub'))).toEqual([]); // every door there
+    const paintOf = (hub: RoomDefinition) => points(geometryOf(hub, 'paint')!);
+    const behindDesk = (v: THREE.Vector3) =>
+      Math.abs(v.x) < 2.05 && v.z < -11.9 && v.y > 0.1 && v.y < 4.3;
+    expect(paintOf(room('simlab-hub')).filter(behindDesk).length).toBeLessThan(30); // a joint
+    expect(paintOf(playedHub).filter(behindDesk).length).toBeGreaterThan(500); // timber
+    const hub = playedHub;
+    const leaves = leavesOf(hub);
+    const west = wallFrames(hub).find((f) => f.wall === 'west');
+    if (!west) throw new Error('no west wall');
+    expect(leaves.length).toBeGreaterThan(1000);
+    for (const v of leaves) expect(v.x - west.at).toBeLessThan(0.45);
+    const across = new THREE.Box3().setFromPoints(leaves);
+    for (const o of new WallPlan(hub, west, sizeOf).occupants) {
+      const apart =
+        across.max.z < o.a0 || across.min.z > o.a1 || across.max.y < o.y0 || across.min.y > o.y1;
+      expect(apart).toBe(true);
+    }
+  });
+
+  it('paints the sky’s light into the lived-in rooms: lightest beside their windows', () => {
+    const r = room('preparation-room');
+    const paint = geometryOf(r, 'paint');
+    if (!paint) throw new Error('no paint');
+    const color = paint.getAttribute('color');
+    // The east wall over the shelf's height, from the desk's corner (the north window) southwards.
+    const light = points(paint).flatMap((v, i) =>
+      Math.abs(v.x - (r.bounds.max[0] - 0.004)) < 1e-4 && v.y > 2.2 && v.y < 2.6
+        ? [{ z: v.z, c: color.getY(i) }]
+        : [],
+    );
+    const mean = (from: number, to: number) => {
+      const here = light.filter((l) => l.z >= from && l.z <= to);
+      return here.reduce((n, l) => n + l.c, 0) / here.length;
+    };
+    expect(mean(-2.6, -1.5)).toBeGreaterThan(1.1 * mean(1, 3));
   });
 
   it('opens the roof light on the sky, inside its ring, as a pane that can go alone', () => {

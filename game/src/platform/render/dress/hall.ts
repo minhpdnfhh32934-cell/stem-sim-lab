@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { RoomDefinition } from '../../../world/definitions';
 import {
   type DressPart,
+  type Patch,
   Pieces,
   type SizeOf,
   wallBox,
@@ -10,12 +11,13 @@ import {
   WallPlan,
 } from './frame';
 import { glaze, OCULUS_PANE, RAIL, RAIL_D } from './glazing';
-import { ivy } from './ivy';
+import { greenWall, ivy } from './ivy';
 import { painted } from './paint';
 
 // The hall: its roof rests on a ring of sky, panes on all four walls between the pilasters, with
 // the clerestory items' rails running on through every bay; two tall windows in the south corners;
-// under the ring a ledge and quiet panel joints, and timber slats behind the lounges' benches.
+// under the ring a ledge with ivy and quiet panel joints; timber slats behind the lounges' benches
+// and the reception desk, a green wall where a closed subject has no door.
 // Panes are one draw, everything painted another. Below the ring nothing but the south windows is
 // bright: the boards, signs and displays stay the lightest things there. The round roof light over the
 // emblem opens on the same sky.
@@ -33,6 +35,8 @@ const BAY = 2.4;
 /** Timber slats: their colours in turn, their width, pitch and depth, and the board behind them. */
 const TIMBER = ['#c79a66', '#bd8f5b', '#cfa370'];
 const SLAT = { w: 0.09, pitch: 0.15, d: 0.04, back: '#5b4a3a' } as const;
+/** The top of what a free bay gets (m), under the ivy. */
+const FREE_TOP = 4.25;
 /** The wainscot's top, where joints and slats begin (m). */
 const WAINSCOT = 1.12;
 
@@ -82,9 +86,22 @@ export function hall(room: RoomDefinition, sizeOf: SizeOf): DressPart[] {
           rails: [TALL.y0 + 1.6, TALL.y0 + 3.2],
         });
       } else if (corner && f.wall === 'north' && plan.clear({ a0, a1, y0: WAINSCOT, y1: 6 })) {
-        slats(out, f, [a0, a1]);
+        slats(out, f, { a0, a1, y0: WAINSCOT, y1: RING.y0 - 0.24 });
       } else {
         joints(out, plan, [a0, a1], uprights);
+        // A long bay with nothing on its middle (a closed subject's door): timber behind the
+        // reception desk, a green wall elsewhere.
+        const middle = (a0 + a1) / 2;
+        const on = (w: number, y0: number) => ({
+          a0: middle - w / 2,
+          a1: middle + w / 2,
+          y0,
+          y1: FREE_TOP,
+        });
+        if (!corner && plan.clear(on(4, 0.12), 0.05, 1.2)) {
+          if (f.wall === 'north') slats(out, f, on(4, 0.12));
+          else if (plan.clear(on(5.4, 0.95))) greenWall(out, f, on(5.4, 0.95));
+        }
       }
       // Ivy under the ledge, over both ends of a long bay: green between the sky and the boards.
       if (!corner) {
@@ -145,9 +162,8 @@ function joints(out: Pieces, plan: WallPlan, [a0, a1]: Bay, uprights: readonly n
   add(a0, a1, 4.33, 4.344);
 }
 
-/** Upright timber slats over a dark board, from the wainscot to the ledge. */
-function slats(out: Pieces, f: WallFrame, [a0, a1]: Bay): void {
-  const [y0, y1] = [WAINSCOT, RING.y0 - 0.24];
+/** Upright timber slats over a dark board, on the patch of a wall. */
+function slats(out: Pieces, f: WallFrame, { a0, a1, y0, y1 }: Patch): void {
   out.add('paint', painted(wallBox(f, a0, a1, y0, y1, 0, 0.012), SLAT.back));
   const n = Math.floor((a1 - a0 - SLAT.w) / SLAT.pitch);
   const from = (a0 + a1 - n * SLAT.pitch) / 2;
