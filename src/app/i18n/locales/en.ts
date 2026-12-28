@@ -3422,7 +3422,7 @@ const en: Messages = {
       unclear:
         'I cannot see your hand clearly: bring the whole hand into the picture, closer to the camera, palm towards it.',
       look: 'Open hand: look round. Move it to where you want to look.',
-      use: 'Fist: grab or use. Holding something, close and open your hand to put it down. Trial, with the hand still closed: push it forward to throw, swing it sideways to change the item slot, swing it up to jump.',
+      use: 'Fist: grab or use. On a knob or a part that slides, keep your hand closed and move it to pull, open it to let go. Holding something, close and open your hand to put it down. Trial, with the hand still closed: push it forward to throw, swing it sideways to change the item slot, swing it up to jump.',
       noCamera:
         'I could not find a camera. Plug one in, or go back to SimLab and choose another one in Settings → Camera and gestures.',
       panel:
@@ -3433,13 +3433,16 @@ const en: Messages = {
         back: 'Raise your index and middle fingers in a V. This sign steps back.',
         look: 'Open your whole hand. This sign looks round.',
         use: 'Make a tight fist. This sign grabs or uses things.',
+        drag: 'Make a fist, move it to one side, then open your hand. In the game, a fist closed on a knob or a part that slides pulls it along as you move, and opening your hand lets go.',
         rest: 'Lower your arm out of the picture. That stands still and rests your arm.',
         hold: 'The camera sees it, hold still…',
+        pulled: 'You have pulled it! Now open your hand to let go.',
         tip: {
           walk: 'Tip: come closer to the camera, turn your palm towards it and raise the whole index finger.',
           back: 'Tip: come closer to the camera, turn your palm towards it and raise your index and middle fingers in a V.',
           look: 'Tip: come closer to the camera, turn your palm towards it and spread all your fingers.',
           use: 'Tip: come closer to the camera, fold all your fingers and keep your whole hand in the picture.',
+          drag: 'Tip: pull slowly, with your hand still closed and inside the picture, then spread all your fingers.',
           rest: 'Tip: lower your hand all the way, until the camera no longer sees it.',
         },
         done: 'Practice done! Your hands now control the game.',

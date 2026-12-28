@@ -1032,6 +1032,41 @@ describe('hand control of SimLab 3D', () => {
 
 describe('the practice before playing SimLab 3D by hand', () => {
   const step = () => useGameHandStore.getState().practice?.step;
+  const fistAt = (dx: number): HandFrame => {
+    const fist = makeFistHand();
+    return { ...fist, image: fist.image.map((p) => ({ ...p, x: p.x + dx })) };
+  };
+  /** The fist still closed is carried aside in `seconds`, then opens. */
+  const pullAndOpen = (hz: number, seconds = 0.6) => {
+    const frames = Math.ceil(hz * seconds);
+    for (let i = 1; i <= frames; i++) show(fistAt((0.2 * i) / frames), 1, 1000 / hz);
+    show(drawnHand('open'), Math.ceil(hz * 0.6), 1000 / hz);
+  };
+
+  it.each([
+    [10, 0.6],
+    [10, 0.2],
+    [20, 0.6],
+    [20, 0.2],
+    [30, 0.6],
+    [30, 0.2],
+  ])('a pull passes once the hand opens, slow or as quick as a swing (%i a second, %f s)', (hz, s) => {
+    useGameHandStore.setState({ practised: false });
+    gameHand.start();
+    const long = Math.ceil(hz * 0.8);
+    show(makePointingHand(), long, 1000 / hz);
+    showAsTwo(makePointingHand(), long, 1000 / hz);
+    show(drawnHand('open'), long, 1000 / hz);
+    show(makeFistHand(), long, 1000 / hz);
+    expect(step()).toBe('drag');
+    // Opened where it closed: no pull.
+    show(drawnHand('open'), long, 1000 / hz);
+    show(makeFistHand(), long, 1000 / hz);
+    expect(step()).toBe('drag');
+    pullAndOpen(hz, s);
+    expect(step()).toBe('rest');
+    expect(gameHand.play()).toBeNull();
+  });
 
   it.each([10, 20, 30])(
     'a missed reading does not count as letting the arm down (%i readings a second)',
@@ -1042,6 +1077,7 @@ describe('the practice before playing SimLab 3D by hand', () => {
       showAsTwo(makePointingHand(), Math.ceil(hz * 0.8), 1000 / hz);
       show(drawnHand('open'), Math.ceil(hz * 0.8), 1000 / hz);
       show(makeFistHand(), Math.ceil(hz * 0.8), 1000 / hz);
+      pullAndOpen(hz);
       expect(step()).toBe('rest');
 
       for (let i = 0; i < hz * 2; i++) {
@@ -1066,6 +1102,8 @@ describe('the practice before playing SimLab 3D by hand', () => {
     show(drawnHand('open'), 25);
     expect(step()).toBe('use');
     show(makeFistHand(), 25);
+    expect(step()).toBe('drag');
+    pullAndOpen(25);
     expect(step()).toBe('rest');
     expect(gameHand.play()).toBeNull();
     show(null, 25);
@@ -1097,6 +1135,8 @@ describe('the practice before playing SimLab 3D by hand', () => {
     tenHz(drawnHand('open'), 'missed');
     expect(step()).toBe('use');
     tenHz(makeFistHand(), drawnHand('open'));
+    expect(step()).toBe('drag');
+    pullAndOpen(10);
     expect(step()).toBe('rest');
     // A hand seen for one picture while the arm is down.
     tenHz(null, drawnHand('open'));

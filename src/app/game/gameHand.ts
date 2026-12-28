@@ -162,7 +162,7 @@ function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
       const sign = hand?.pose && hand.pose !== 'unsure' ? SIGNS[hand.pose] : undefined;
       return sign && confirmed[i] === sign ? sign : null;
     });
-    drill = practice.read(away ? ['rest', null] : seen, t);
+    drill = practice.read(away ? ['rest', null] : seen, t, now.hold);
     if (!drill.step) {
       practice = null;
       useGameHandStore.setState({ practised: true });
