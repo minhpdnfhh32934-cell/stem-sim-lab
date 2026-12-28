@@ -1,4 +1,5 @@
 import type { RoomDefinition } from '../../../world/definitions';
+import { daylit } from './daylight';
 import {
   type DressPart,
   moduleEdges,
@@ -64,5 +65,5 @@ export function clean(room: RoomDefinition, sizeOf: SizeOf): DressPart[] {
     band(lintel, height - COVE, PAINT_D, end ? WHITE : WALL);
     band(height - COVE, height, CAP_D, WHITE);
   }
-  return out.parts();
+  return daylit(out.parts());
 }

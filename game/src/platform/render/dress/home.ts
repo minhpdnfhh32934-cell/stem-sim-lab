@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { RoomDefinition } from '../../../world/definitions';
 import { slab } from '../assembly';
 import { box, drum, rod } from '../props/parts';
+import { daylit } from './daylight';
 import {
   type DressPart,
   footprint,
@@ -19,7 +20,8 @@ import { painted } from './paint';
 // The lived-in rooms (the preparation room, the teacher's): a window over the desk and over the
 // bed, a painted wall, a white base, and what somebody left there: a notebook, a mug, books, a
 // plant, a blanket, a rug. What stands in the room decides what it gets, never its id. All of it
-// is one painted draw and the panes one more; nothing here can be taken or clicked.
+// is one painted draw and the panes one more; nothing here can be taken or clicked. The sky's light
+// through the windows is painted in too (`daylit`): the walls beside them are the lightest.
 
 const WHITE = '#f8f9f9';
 /** The walls' warm white, and the pale blue of the one by the bed. */
@@ -38,6 +40,8 @@ const BASE_D = 0.014;
 const SILL = 1;
 /** Paint on a wall: thin, so that High's sockets still stand out of it. */
 const PAINT_D = 0.004;
+/** The walls' paint in pieces this small (m), so that the window's light falls off softly on it. */
+const PATCH = 0.3;
 
 type Box = NonNullable<ReturnType<typeof footprint>>;
 const long = ([x0, , z0, x1, , z1]: Box) => Math.max(x1 - x0, z1 - z0);
@@ -85,7 +89,7 @@ export function home(room: RoomDefinition, sizeOf: SizeOf): DressPart[] {
     const color = f === bedWall && !panelled ? BED_WALL : WALL;
     for (const [y0, y1] of storeys(plan, height)) {
       for (const [a0, a1] of plan.runs(y0, y1, true, 0)) {
-        out.add('paint', painted(wallBox(f, a0, a1, y0, y1, 0, PAINT_D), color));
+        out.add('paint', painted(paper(f, a0, a1, y0, y1), color));
       }
     }
   }
@@ -125,7 +129,16 @@ export function home(room: RoomDefinition, sizeOf: SizeOf): DressPart[] {
     }
     rug(out, room, deskWall);
   }
-  return out.parts();
+  const parts = out.parts();
+  return daylit(parts);
+}
+
+/** A sheet of paint on a wall, in patches. */
+function paper(f: WallFrame, a0: number, a1: number, y0: number, y1: number): THREE.BufferGeometry {
+  const [w, h] = [a1 - a0, y1 - y0];
+  return new THREE.PlaneGeometry(w, h, Math.ceil(w / PATCH), Math.ceil(h / PATCH)).applyMatrix4(
+    onWall(f, (a0 + a1) / 2, (y0 + y1) / 2, PAINT_D),
+  );
 }
 
 /** A wall over its base in two heights, split at its doorways' top (a run is cut over its height). */
