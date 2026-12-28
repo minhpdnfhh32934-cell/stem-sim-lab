@@ -8,8 +8,8 @@ SimLab is a virtual lab for learning physics, chemistry and biology, running rig
 Windows PC.
 
 Drag a slider and watch the simulation respond: projectiles, pendulums, collisions, inclined
-planes, springs; atoms, electron configurations, 3D molecules, equation balancing, verified
-reactions; mitosis, meiosis, genetics, ecology, enzymes.
+planes, springs; atoms, electron configurations, 3D molecules, equation balancing, reactions
+with their sources; mitosis, meiosis, genetics, ecology, enzymes.
 
 Every number in a simulation is computed by tested formulas and numerical methods, never guessed
 by an AI. Each simulation has a Science Card with its model, equations, assumptions, confidence
@@ -42,15 +42,16 @@ on a whiteboard.
 
 physics, chemistry, biology, simulation, learning
 
-## What's new — 0.12.3
+## What's new — 0.13.1
 
-Version 0.12.3:
+Version 0.13.1:
 
-- Small windows: below 1100 px the stage takes the whole width, and the Topic library and the Properties panel open as drawers from two buttons in the top bar.
-- The Library tags each lesson 2D or 3D in all three subjects.
-- Newton's third law and Collisions have friction: objects slow down and stop, and the solution gives the distance and time until they stop (in Collisions, unless the two objects touch a second time). With a friction coefficient of 0 the lessons run as before.
-- Clearer 3D models in all three subjects: many pictures are framed more tightly, labels overlap less, lines are clearer; Electromagnetic induction in 3D explains the colours of the magnet's poles.
-- SimLab 3D has a "Back to SimLab" button in its main menu; AI Teacher has a new orb icon.
+- 21 new grade 10 physics simulations from real life: basketball, shot put, a drone drop, the falling ruler, a kite…
+- 18 physics lessons have rebuilt 3D pictures, closer to real equipment: pendulums, waves, capacitors, magnets, gases, nuclei…
+- Many lessons move by themselves on one time bar: play, pause, scrub and choose the speed.
+- Use your hand in front of the camera to hold things in physics lessons and to walk in SimLab 3D. The camera is on only after you press a button; pictures are read on your PC, never sent and never saved.
+- SimLab 3D focuses on its rebuilt Physics area with 37 experiments; the Chemistry and Biology rooms are closed for now.
+- Lighter, with hundreds of wrong or hard-to-read places in the lessons fixed.
 
 ## System requirements (suggested)
 
