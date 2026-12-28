@@ -39,13 +39,19 @@ const SUB = ['₁', '₂', '₃'];
 function drawPlates({ ctx, cam, state, p, opts }: DrawContext, s: FieldSetup): void {
   const col = opts.colors;
   const { U, d, w } = s.plates;
-  // + plate on top when U > 0 (E points from the + plate to the − plate).
-  const top = U >= 0 ? col.acceleration : col.velocity;
-  const bottom = U >= 0 ? col.velocity : col.acceleration;
+  // + plate on top when U > 0 (E points from the + plate to the − plate); none without a voltage.
+  const [top, bottom] =
+    U === 0
+      ? [col.muted, col.muted]
+      : U > 0
+        ? [col.acceleration, col.velocity]
+        : [col.velocity, col.acceleration];
   line(ctx, cam, -w / 2, d / 2, w / 2, d / 2, top, 5);
   line(ctx, cam, -w / 2, -d / 2, w / 2, -d / 2, bottom, 5);
-  text(ctx, cam, w / 2, d / 2, U >= 0 ? '+' : '−', top, 'left', { x: 8, y: 8 });
-  text(ctx, cam, w / 2, -d / 2, U >= 0 ? '−' : '+', bottom, 'left', { x: 8, y: 8 });
+  if (U !== 0) {
+    text(ctx, cam, w / 2, d / 2, U > 0 ? '+' : '−', top, 'left', { x: 8, y: 8 });
+    text(ctx, cam, w / 2, -d / 2, U > 0 ? '−' : '+', bottom, 'left', { x: 8, y: 8 });
+  }
   const e = U / d;
   if (e !== 0) {
     // An even number: the middle, where M and its arrow are, stays free.

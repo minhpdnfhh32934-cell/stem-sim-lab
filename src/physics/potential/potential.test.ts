@@ -162,7 +162,9 @@ describe('electric potential picture (2D)', () => {
       const plates = marks
         .filter(
           (m) =>
-            m.op === 'fill' && ['acceleration', 'velocity'].includes(m.color) && m.x1 - m.x0 > 60,
+            m.op === 'fill' &&
+            ['acceleration', 'velocity', 'muted'].includes(m.color) &&
+            m.x1 - m.x0 > 60,
         )
         .sort((a, b) => a.y0 - b.y0);
       const middle = ((plates[0]?.y1 ?? NaN) + (plates[1]?.y0 ?? NaN)) / 2;
@@ -190,7 +192,7 @@ describe('electric potential picture (2D)', () => {
       heads: [-1, -1, -1, -1, -1, -1],
     });
     // Nothing is charged and there is no field.
-    expect(picture(0)).toMatchObject({ signs: '', heads: [] });
+    expect(picture(0)).toEqual({ colours: ['muted', 'muted'], signs: '', heads: [] });
   });
 
   it('no text is cut by the d line, a plate or another text, whatever the values', () => {

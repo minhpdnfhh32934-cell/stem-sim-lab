@@ -490,6 +490,17 @@ describe('electricField scene', () => {
     expect(card.model.vi).toMatch(/^Tụ điện phẳng/);
   });
 
+  it('one plate of the 2D picture is +, the other −; neither without a voltage', () => {
+    const signs = (U: number) =>
+      drawn(electricField, sceneParams({ mode: MODE.plates, U }), new Float64Array(8))
+        .texts.filter((t) => /^[+−]$/.test(t.text))
+        .sort((a, b) => a.y0 - b.y0)
+        .map((t) => t.text + t.color);
+    expect(signs(100)).toEqual(['+acceleration', '−velocity']);
+    expect(signs(-100)).toEqual(['−velocity', '+acceleration']);
+    expect(signs(0)).toEqual([]);
+  });
+
   it('puts the field-line error the code computed on an exact Science Card', () => {
     const c = electricField.scienceCard(sceneParams());
     expect(c.confidence).toBe('exact');

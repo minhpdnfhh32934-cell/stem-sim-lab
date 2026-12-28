@@ -35,12 +35,12 @@ const PLATE = 0.014;
 const SIGNS = 9;
 
 export interface PotentialTexts {
-  /** The names of the + plate and of the − plate, whichever is above. */
-  plus: string;
-  minus: string;
+  /** The names of the plates: + and −, but none of them without a voltage. */
+  upper: string;
+  lower: string;
   E: string;
   d: string;
-  /** What the supply's display reads. */
+  /** What the supply's display reads: |U|, from its + socket to its − one. */
   U: string;
   /** "V_M = …", "V_N = …". */
   planes: Record<'M' | 'N', string>;
@@ -104,8 +104,8 @@ export function buildPotentialScene(
     b.box(mat.metal, [width, PLATE, 2 * depth], [0, y, back], 0.002);
     // The charge on a plate, marked along its painted front edge. None without a voltage.
     const edge = back + depth;
-    b.box(plus ? red : blue, [width - 0.004, PLATE - 0.003, 0.0015], [0, y, edge + 0.0004]);
     if (m.q.U !== 0) {
+      b.box(plus ? red : blue, [width - 0.004, PLATE - 0.003, 0.0015], [0, y, edge + 0.0004]);
       const n = Math.max(SIGNS, Math.round(width / 0.045));
       for (let i = 0; i < n; i++)
         addSign(
@@ -127,13 +127,15 @@ export function buildPotentialScene(
   };
   const [upper, lower] = [post(high + PLATE / 2), post(LOW - PLATE / 2)];
   const bench = BENCH + 0.004;
-  addLead(b, mat.red, supply.plus, upper, [
-    [supply.plus.at[0] - 0.02, bench + 0.02, supply.plus.at[2] + 0.075],
+  // The red lead always joins the + socket to the + plate: with U < 0 that is the lower one.
+  const [toUpper, toLower] = m.topPlus ? [supply.plus, supply.minus] : [supply.minus, supply.plus];
+  addLead(b, m.topPlus ? mat.red : mat.dark, toUpper, upper, [
+    [toUpper.at[0] - 0.02, bench + 0.02, toUpper.at[2] + 0.075],
     [side + 0.075, bench + 0.06, back + 0.1],
     [side + 0.045, (high + BENCH) / 2, back + 0.085],
   ]);
-  addLead(b, mat.dark, supply.minus, lower, [
-    [supply.minus.at[0] - 0.01, bench, supply.minus.at[2] + 0.09],
+  addLead(b, m.topPlus ? mat.dark : mat.red, toLower, lower, [
+    [toLower.at[0] - 0.01, bench, toLower.at[2] + 0.09],
     [side + 0.06, bench, back + 0.13],
     [side + 0.03, bench + 0.02, back + 0.09],
   ]);
@@ -167,6 +169,12 @@ export function buildPotentialScene(
     model.add(l);
     return l;
   };
+  /** Drawn before a plate it lies on: moved in depth only, never off its height in the lesson. */
+  const inFront = (material: THREE.Material) => {
+    material.polygonOffset = true;
+    material.polygonOffsetFactor = -1;
+    material.polygonOffsetUnits = -8;
+  };
 
   // Field lines from + to − (illustration of a uniform field), about one gap apart.
   if (m.q.U !== 0) {
@@ -192,15 +200,15 @@ export function buildPotentialScene(
   // Equipotential planes through M and N: a see-through sheet with its outline.
   const amber = kit.color('--chart-2');
   const sheet = kit.glass(amber, { opacity: 0.42, side: THREE.DoubleSide });
+  inFront(sheet);
   const plane = kit.shared('plane', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
   for (const pl of m.planes) {
-    // On a plate itself the sheet lies just off the metal.
-    const y = Math.min(d - 0.006 * d, Math.max(0.006 * d, pl.y));
+    const { y } = pl;
     const mesh = kit.mesh(plane, sheet, model);
     mesh.name = `pot-plane-${pl.name}`;
     mesh.scale.set(m.x1 - m.x0, 1, zf - zb);
     mesh.position.set(cx, y, (zf + zb) / 2);
-    line(
+    const edge = line(
       [
         [m.x0, y, zf],
         [m.x1, y, zf],
@@ -211,6 +219,7 @@ export function buildPotentialScene(
       amber,
       `pot-edge-${pl.name}`,
     );
+    inFront(edge.material);
   }
 
   // The path, then M, N (and P).
@@ -255,10 +264,9 @@ export function buildPotentialScene(
   );
   // Beside a thin gap the three names need more height than the plates have.
   const apart = gap < 0.12 ? 0.9 : 0;
-  const [upperName, lowerName] = m.topPlus ? [texts.plus, texts.minus] : [texts.minus, texts.plus];
-  label(upperName, [m.x0, d + my(PLATE / 2), zf], 'strong', [1.12, 0.6 + apart]);
+  label(texts.upper, [m.x0, d + my(PLATE / 2), zf], 'strong', [1.12, 0.6 + apart]);
   label(texts.d, [xd, d / 2, zf], 'value', [1.15, 0.5]);
-  label(lowerName, [m.x0, -my(PLATE / 2), zf], 'strong', [1.12, 0.4 - apart]);
+  label(texts.lower, [m.x0, -my(PLATE / 2), zf], 'strong', [1.12, 0.4 - apart]);
   if (m.q.U !== 0) label(texts.E, [cx, d + my(PLATE), zf], 'value', [0.5, 1.2]);
 
   // The charge and the force qE on it (moved, never rebuilt).

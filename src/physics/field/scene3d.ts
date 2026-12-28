@@ -312,38 +312,37 @@ export function buildFieldScene(
     const thick = 0.07 * d;
     const painted = (color: string) => kit.solid(color, { roughness: 0.4 });
     const plate = (side: 1 | -1) => {
-      // Without a voltage neither is charged; the upper one keeps its name.
-      const positive = U === 0 ? side > 0 : side * U > 0;
+      const positive = side * U > 0;
       const y = side * (d / 2 + thick / 2);
       b.box(mat.metal, [w, thick, deep], [0, y, 0], 0.012 * d);
-      // The charge on it, marked round its painted edge. None without a voltage.
+      // Without a voltage neither is charged: bare metal, no sign.
+      if (U === 0) return;
+      // The charge on it, marked round its painted edge.
       const colour = painted(positive ? plus : minus);
       const band = 0.82 * thick;
       b.box(colour, [w - 0.03 * d, band, 0.004 * d], [0, y, deep / 2]);
       b.box(colour, [0.004 * d, band, deep - 0.03 * d], [w / 2, y, 0]);
-      if (U !== 0) {
-        const signs = (length: number) => Math.max(3, Math.round(length / (0.28 * d)));
-        const along = signs(w);
-        for (let i = 0; i < along; i++)
-          addSign(
-            b,
-            mat.porcelain,
-            positive,
-            [((i + 0.5) / along - 0.5) * w, y, deep / 2 + 0.002 * d],
-            0.62 * thick,
-          );
-        const across = signs(deep);
-        b.from([w / 2 + 0.002 * d, y, 0], Math.PI / 2);
-        for (let i = 0; i < across; i++)
-          addSign(
-            b,
-            mat.porcelain,
-            positive,
-            [((i + 0.5) / across - 0.5) * deep, 0, 0],
-            0.62 * thick,
-          );
-        b.from();
-      }
+      const signs = (length: number) => Math.max(3, Math.round(length / (0.28 * d)));
+      const along = signs(w);
+      for (let i = 0; i < along; i++)
+        addSign(
+          b,
+          mat.porcelain,
+          positive,
+          [((i + 0.5) / along - 0.5) * w, y, deep / 2 + 0.002 * d],
+          0.62 * thick,
+        );
+      const across = signs(deep);
+      b.from([w / 2 + 0.002 * d, y, 0], Math.PI / 2);
+      for (let i = 0; i < across; i++)
+        addSign(
+          b,
+          mat.porcelain,
+          positive,
+          [((i + 0.5) / across - 0.5) * deep, 0, 0],
+          0.62 * thick,
+        );
+      b.from();
       kit.label(positive ? '+' : '−', [w / 2 + d * 0.3, y, 0], 'strong');
     };
     plate(1);

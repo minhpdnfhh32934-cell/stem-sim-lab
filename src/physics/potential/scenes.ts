@@ -166,7 +166,7 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
         { x: x1, y: y + thick },
         { x: x0, y: y + thick },
       ],
-      plus ? c.acceleration : c.velocity,
+      q.U === 0 ? c.muted : plus ? c.acceleration : c.velocity,
     );
     const n = q.U === 0 ? 0 : 8;
     // Each sign in the middle of its share of the plate: none on an end.

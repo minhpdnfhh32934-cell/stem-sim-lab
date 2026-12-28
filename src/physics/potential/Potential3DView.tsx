@@ -13,6 +13,7 @@ import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import type { SceneKit } from '@/biology/view3d/kit';
+import type { LocalizedText } from '@/core/data/dataset';
 import { L } from '../common/scene-helpers';
 import { fmtQty } from '../common/tex';
 import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
@@ -42,14 +43,18 @@ export default function Potential3DView() {
   const { k, ky } = useMemo(() => drawnPlates(model), [model]);
   if (place === undefined) return <StageSkeleton />;
   const V = (v: number) => fmtQty(locale, v, 'V', 4);
-  // The upper plate is at V = U, the lower one is the zero of potential.
-  const [plus, minus] = model.topPlus ? [V(model.q.U), '0'] : ['0', V(model.q.U)];
+  const { U } = model.q;
+  // Without a voltage neither plate is charged: they are called by their places.
+  const plate = (sign: number, uncharged: LocalizedText) =>
+    Lz(sign > 0 ? L('Bản (+)', '(+) plate') : sign < 0 ? L('Bản (−)', '(−) plate') : uncharged);
   const texts = {
-    plus: Lz(L(`Bản (+): V = ${plus}`, `(+) plate: V = ${plus}`)),
-    minus: Lz(L(`Bản (−): V = ${minus}`, `(−) plate: V = ${minus}`)),
+    // The upper plate is at V = U, the lower one is the zero of potential.
+    upper: `${plate(U, L('Bản trên', 'Upper plate'))}: V = ${V(U)}`,
+    lower: `${plate(-U, L('Bản dưới', 'Lower plate'))}: V = 0`,
     E: `E = ${fmtQty(locale, model.E, 'V/m', 4)}`,
     d: `d = ${fmtQty(locale, model.q.d, 'cm', 4)}`,
-    U: V(model.q.U),
+    // A supply counts from its + socket to its − one: with U < 0 the leads are swapped.
+    U: V(Math.abs(U)),
     planes: {
       M: `V_M = ${V(model.planes[0]?.V ?? 0)}`,
       N: `V_N = ${V(model.planes[1]?.V ?? 0)}`,
@@ -62,7 +67,7 @@ export default function Potential3DView() {
           `Hai bản phẳng, mặt đẳng thế qua M (${texts.planes.M}) và qua N (${texts.planes.N})`,
           `Two plates, the equipotentials through M (${texts.planes.M}) and N (${texts.planes.N})`,
         )
-      : L(`Hai bản phẳng: U = ${texts.U}, ${texts.d}`, `Two plates: U = ${texts.U}, ${texts.d}`),
+      : L(`Hai bản phẳng: U = ${V(U)}, ${texts.d}`, `Two plates: U = ${V(U)}, ${texts.d}`),
   );
   // What the engine has computed where the charge is now (`frame` draws it again at every step).
   const state = sim.renderState;

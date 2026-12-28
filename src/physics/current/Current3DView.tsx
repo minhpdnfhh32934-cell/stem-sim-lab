@@ -24,8 +24,8 @@ import { CURRENT_VIEW, THINNEST, buildCurrentScene } from './scene3d';
 /** `slower`: how many times slower than real the drift is drawn, as said; empty at the real speed. */
 const what = (slower: string) =>
   L(
-    `Phía trên là một đoạn của dây kim loại trong mạch, phóng to và cắt mở: ion dương (cam) ở nguyên chỗ, electron tự do (xanh dương) trôi ngược chiều dòng điện ${slower ? `theo v = I/(Snve) nhưng được vẽ chậm hơn thật ${slower} lần` : 'đúng bằng tốc độ v = I/(Snve) đã phóng to cùng dây'}.`,
-    `Above is a piece of the metal wire in the circuit, enlarged and cut open: the positive ions (orange) stay in place, the free electrons (blue) drift against the current ${slower ? `by v = I/(Snve), but drawn ${slower} times slower than real` : 'exactly at v = I/(Snve), enlarged like the wire'}.`,
+    `Phía trên là một đoạn của dây kim loại trong mạch, phóng to và cắt mở: ion dương (cam) ở nguyên chỗ, electron tự do (xanh dương) trôi ngược chiều dòng điện ${slower ? `theo v = I/(Sne) nhưng được vẽ chậm hơn thật ${slower} lần` : 'đúng bằng tốc độ v = I/(Sne) đã phóng to cùng dây'}.`,
+    `Above is a piece of the metal wire in the circuit, enlarged and cut open: the positive ions (orange) stay in place, the free electrons (blue) drift against the current ${slower ? `by v = I/(Sne), but drawn ${slower} times slower than real` : 'exactly at v = I/(Sne), enlarged like the wire'}.`,
   );
 const ILLUSTRATION = L(
   'Vệt sau vài electron là đường chúng vừa trôi qua. Minh họa: mỗi quả cầu thay cho rất nhiều ion hoặc electron (không phải một nguyên tử nhìn ở độ phóng to này); số lượng, cách xếp, cỡ và sự rung của chúng; độ dài mũi tên I và v; độ sáng của đèn.',

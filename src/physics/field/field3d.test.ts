@@ -237,7 +237,7 @@ describe('electric field 3D scene', () => {
     expect(plateLines({ ...plates, U: 0 })).toEqual([]);
   });
 
-  it('one plate is named +, the other −, also without a voltage', () => {
+  it('one plate is named +, the other −; neither without a voltage', () => {
     for (const U of [100, 0, -100]) {
       const { kit } = testKit();
       const model = field3d({ ...base, mode: MODE.plates, U });
@@ -247,11 +247,14 @@ describe('electric field 3D scene', () => {
           ? [[o.element.textContent, Math.sign(o.position.y)]]
           : [],
       );
-      const up = U < 0 ? -1 : 1;
-      expect(names, String(U)).toEqual([
-        [up > 0 ? '+' : '−', 1],
-        [up > 0 ? '−' : '+', -1],
-      ]);
+      expect(names, String(U)).toEqual(
+        U === 0
+          ? []
+          : [
+              [U > 0 ? '+' : '−', 1],
+              [U > 0 ? '−' : '+', -1],
+            ],
+      );
       kit.dispose();
     }
   });

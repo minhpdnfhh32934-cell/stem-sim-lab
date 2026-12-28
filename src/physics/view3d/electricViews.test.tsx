@@ -12,6 +12,7 @@ import { capacitor } from '../capacitor/scenes';
 import Current3DView from '../current/Current3DView';
 import { electricCurrent } from '../current/scenes';
 import Potential3DView from '../potential/Potential3DView';
+import type { PotentialScene } from '../potential/scene3d';
 import { electricPotential } from '../potential/scenes';
 import type { Params, PhysicsScene } from '../types';
 
@@ -79,6 +80,24 @@ describe('the electric current in 3D', () => {
   });
 });
 
+describe('the drift speed in the caption', () => {
+  it.each(['vi', 'en'] as const)(
+    'is the model’s v = I/(Sne), slowed down or not (%s)',
+    (locale) => {
+      const said = [
+        { I: 0.1, d: 5e-3 },
+        { I: 20, d: 1e-4 },
+      ].map((own) => shown(Current3DView, electricCurrent, own, locale).caption);
+      for (const caption of said) {
+        expect(caption).toContain('v = I/(Sne)');
+        expect(caption).not.toContain('nve');
+      }
+      const slower = locale === 'vi' ? 'chậm hơn thật' : 'times slower than real';
+      expect(said.map((c) => c.includes(slower))).toEqual([false, true]);
+    },
+  );
+});
+
 describe('the electric potential in 3D', () => {
   it('says in English that the gap is enlarged, not the number of lines and signs', () => {
     const { caption } = shown(Potential3DView, electricPotential, {}, 'en');
@@ -94,8 +113,25 @@ describe('the electric potential in 3D', () => {
         .sort((a, b) => b.y - a.y)
         .map((n) => n.text);
     expect(plates(36)).toEqual(['Bản (+): V = 36 V', 'Bản (−): V = 0']);
-    expect(plates(0)).toEqual(['Bản (+): V = 0 V', 'Bản (−): V = 0']);
+    // Without a voltage neither is charged.
+    expect(plates(0)).toEqual(['Bản trên: V = 0 V', 'Bản dưới: V = 0']);
     expect(plates(-36)).toEqual(['Bản (−): V = −36 V', 'Bản (+): V = 0']);
+  });
+});
+
+describe('the supply of the electric potential', () => {
+  it('shows a voltage from its + socket to its − one, whatever the sign of U', () => {
+    for (const [U, reads] of [
+      [36, '36 V'],
+      [0, '0 V'],
+      [-36, '36 V'],
+    ] as const) {
+      shown(Potential3DView, electricPotential, { U });
+      const { kit } = testKit();
+      const scene = (stage.props as ViewProps).scene.build(kit) as PotentialScene;
+      expect(scene.state().display).toBe(reads);
+      kit.dispose();
+    }
   });
 });
 
