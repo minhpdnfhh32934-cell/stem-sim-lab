@@ -203,7 +203,7 @@
     "visual": {
       "shape": "box",
       "size": [0.45, 0.35, 0.35],
-      "color": "#3d4a58",
+      "color": "#2e5f8c",
       "material": "painted"
     },
     "trigger": {
@@ -696,7 +696,7 @@
     "visual": {
       "shape": "box",
       "size": [0.24, 0.08, 1.6],
-      "color": "#59636e",
+      "color": "#3d6d97",
       "material": "painted"
     },
     "mounts": [
@@ -2121,7 +2121,7 @@
     "visual": {
       "shape": "box",
       "size": [0.12, 3.3, 0.12],
-      "color": "#59636e",
+      "color": "#3d6d97",
       "material": "painted"
     },
     "mounts": [
@@ -2280,7 +2280,7 @@
     "visual": {
       "shape": "box",
       "size": [0.1, 2, 0.1],
-      "color": "#59636e",
+      "color": "#3d6d97",
       "material": "painted"
     }
   },
@@ -3270,7 +3270,7 @@
     "visual": {
       "shape": "box",
       "size": [1.95, 0.03, 0.2],
-      "color": "#59636e",
+      "color": "#3d6d97",
       "material": "painted"
     },
     "mounts": [
@@ -4442,7 +4442,7 @@
     "visual": {
       "shape": "box",
       "size": [1.8, 0.12, 0.1],
-      "color": "#59636e",
+      "color": "#3d6d97",
       "material": "painted"
     },
     "mounts": [
@@ -4659,7 +4659,7 @@
     "visual": {
       "shape": "box",
       "size": [0.9, 0.62, 0.9],
-      "color": "#4a5560",
+      "color": "#2e5f8c",
       "material": "painted"
     },
     "mounts": [
@@ -6893,7 +6893,7 @@
     "visual": {
       "shape": "box",
       "size": [0.7, 0.66, 0.12],
-      "color": "#3b4652",
+      "color": "#2e5f8c",
       "material": "painted"
     },
     "mounts": [
@@ -7048,7 +7048,7 @@
     "visual": {
       "shape": "box",
       "size": [0.7, 0.48, 0.12],
-      "color": "#3b4652",
+      "color": "#2e5f8c",
       "material": "painted"
     },
     "mounts": [
@@ -7202,7 +7202,7 @@
     "visual": {
       "shape": "box",
       "size": [1.1, 0.02, 0.3],
-      "color": "#3b4652",
+      "color": "#2e5f8c",
       "material": "painted"
     },
     "mounts": [
@@ -7902,7 +7902,7 @@
     "visual": {
       "shape": "box",
       "size": [1.8, 0.09, 0.08],
-      "color": "#3b4652",
+      "color": "#2e5f8c",
       "material": "painted"
     },
     "mounts": [
@@ -9905,7 +9905,7 @@
     "visual": {
       "shape": "box",
       "size": [0.5, 2.05, 0.4],
-      "color": "#3b4652",
+      "color": "#2e5f8c",
       "material": "painted"
     },
     "mounts": [
@@ -10110,7 +10110,7 @@
     "visual": {
       "shape": "box",
       "size": [0.5, 0.3, 0.3],
-      "color": "#7a5a4a",
+      "color": "#3a4654",
       "material": "painted"
     }
   },
@@ -10244,7 +10244,7 @@
     "visual": {
       "shape": "box",
       "size": [0.8, 0.6, 0.3],
-      "color": "#3b4652",
+      "color": "#3d6d97",
       "material": "painted"
     },
     "mounts": [
@@ -10550,7 +10550,7 @@
     "visual": {
       "shape": "box",
       "size": [0.45, 0.25, 0.3],
-      "color": "#8a6d4b",
+      "color": "#3d6d97",
       "material": "painted"
     },
     "mounts": [
@@ -12147,7 +12147,7 @@
     "visual": {
       "shape": "box",
       "size": [0.4, 0.3, 0.3],
-      "color": "#5a6e5a",
+      "color": "#3d6d97",
       "material": "painted"
     },
     "mounts": [
@@ -12270,7 +12270,7 @@
     "visual": {
       "shape": "box",
       "size": [0.3, 0.3, 0.3],
-      "color": "#6b5a7a",
+      "color": "#3d6d97",
       "material": "painted"
     },
     "mounts": [
@@ -13610,7 +13610,7 @@
     "visual": {
       "shape": "box",
       "size": [1.3, 0.4, 0.2],
-      "color": "#3b4652",
+      "color": "#2e5f8c",
       "material": "painted"
     },
     "mounts": [
@@ -13750,7 +13750,7 @@
     "visual": {
       "shape": "box",
       "size": [0.5, 1.05, 0.3],
-      "color": "#3b4652",
+      "color": "#2e5f8c",
       "material": "painted"
     },
     "mounts": [
@@ -13894,7 +13894,7 @@
     "visual": {
       "shape": "box",
       "size": [0.72, 0.28, 0.3],
-      "color": "#3b4652",
+      "color": "#2e5f8c",
       "material": "painted"
     },
     "mounts": [
@@ -14066,7 +14066,7 @@
     "visual": {
       "shape": "box",
       "size": [0.5, 0.9, 0.2],
-      "color": "#3b4652",
+      "color": "#2e5f8c",
       "material": "painted"
     }
   },
@@ -14167,7 +14167,7 @@
     "visual": {
       "shape": "box",
       "size": [0.5, 0.12, 0.3],
-      "color": "#5a5a5a",
+      "color": "#2e5f8c",
       "material": "painted"
     },
     "mounts": [
@@ -23526,7 +23526,7 @@
     "visual": {
       "shape": "box",
       "size": [0.36, 0.22, 0.28],
-      "color": "#3b4652",
+      "color": "#2e5f8c",
       "material": "painted",
       "prop": "bench-oscilloscope"
     }

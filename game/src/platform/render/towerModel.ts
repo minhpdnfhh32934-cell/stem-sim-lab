@@ -143,7 +143,7 @@ export function buildTowerCarriage(item: ItemDefinition, tower: DropTower): Towe
   const { floor, axis, radius: r } = towerLayout(item, tower);
   const kit = new Assembly();
   const { keep, own, mesh } = kit;
-  const paint = own(new THREE.MeshStandardMaterial({ color: '#59636e', ...LOOKS.painted }));
+  const paint = own(new THREE.MeshStandardMaterial({ color: '#3d6d97', ...LOOKS.painted }));
   const steel = own(new THREE.MeshStandardMaterial({ color: '#b4bcc4', ...LOOKS.metal }));
   const plastic = own(new THREE.MeshStandardMaterial({ color: '#25292e', ...LOOKS.plastic }));
   const red = own(new THREE.MeshBasicMaterial({ color: '#d0312d' })); // reads at any light
