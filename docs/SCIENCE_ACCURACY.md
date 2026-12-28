@@ -397,11 +397,12 @@ tương ứng, không che giấu.
 
 ## 10. Cách tự kiểm chứng
 
-| Lệnh                                  | Kiểm tra                                                                          | Kết quả (05/10/2026)      |
-| ------------------------------------- | --------------------------------------------------------------------------------- | ------------------------- |
-| `npm test`                            | Unit test: bộ giải, 13 chủ đề Vật lý, AI (quy tắc kiểm tra), Hóa, Sinh, tệp dự án | 43 tệp, 317 test đạt      |
-| `npm run test:e2e`                    | Chạy app thật trong Chromium: AI (giả lập), mọi chủ đề Hóa/Sinh, lưu/mở, lịch sử  | 27 test đạt               |
-| `cargo test` (trong `src-tauri`)      | Rust: gọi AI, lịch sử SQLite, lưu tệp, cập nhật trong app                         | 21 test đạt               |
-| `npm run golden:llm`                  | 71 đề chuẩn với mô hình Gemini thật (`GEMINI_API_KEY`)                            | tùy mô hình (cần mạng)    |
-| `node scripts/perf/measure.mjs`       | Khởi động, bộ nhớ, FPS của bản build                                              | xem `docs/PERFORMANCE.md` |
-| Trong app: menu ☰ → Nguồn & Giả định | Nguồn của mọi bộ dữ liệu, số mục chờ duyệt, giả định của chủ đề đang mở           | —                         |
+| Lệnh                                  | Kiểm tra                                                                           | Kết quả (29/12/2026, bản 0.13.1)                             |
+| ------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `npm test`                            | Unit test: bộ giải, mọi chủ đề Vật lý, AI (quy tắc kiểm tra), Hóa, Sinh, tệp dự án | 717 tệp, 9183 test đạt (3 test bỏ qua trên máy chủ kiểm thử) |
+| `npm run test:e2e`                    | Chạy app thật trong Chromium: AI (giả lập), mọi chủ đề Hóa/Sinh, lưu/mở, lịch sử   | 584 test đạt (421 màn hình 2D, 162 hình 3D, 1 đo tốc độ)     |
+| `cargo test` (trong `src-tauri`)      | Rust: gọi AI, lịch sử SQLite, lưu tệp, cập nhật trong app                          | 312 test đạt trên Windows                                    |
+| `npm test` (trong `game`)             | SimLab 3D: mô hình thí nghiệm, thao tác, lưu lượt chơi                             | 531 tệp, 7569 test đạt                                       |
+| `npm run golden:llm`                  | 71 đề chuẩn với mô hình Gemini thật (`GEMINI_API_KEY`)                             | tùy mô hình (cần mạng)                                       |
+| `node scripts/perf/measure.mjs`       | Khởi động, bộ nhớ, FPS của bản build                                               | xem `docs/PERFORMANCE.md`                                    |
+| Trong app: menu ☰ → Nguồn & Giả định | Nguồn của mọi bộ dữ liệu, số mục chờ duyệt, giả định của chủ đề đang mở            | —                                                            |
