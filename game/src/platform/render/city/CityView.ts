@@ -33,8 +33,8 @@ import {
 } from './street';
 
 // The city seen through the hub's glass floor (Phase V-2), drawn in a pass of its own before the
-// world: its own sun, sky and haze follow the time of day, and none of it lights the rooms (which
-// stay evenly lit). By night (V-3) its windows light up, building by building, its street lights
+// world: its own sun, sky and haze follow the time of day, and none of it lights the rooms (the
+// sun in those is sunlight.ts). By night (V-3) its windows light up, building by building, its street lights
 // glow and pool on the roads, and its traffic drives with its lights on. Its models are the CC0 Downtown City MegaKit by Quaternius
 // (public/hub-city/README.md), loaded with the hub under High only, and freed with it.
 

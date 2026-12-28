@@ -1,8 +1,9 @@
 import type { GameSystem } from '../core/SystemRunner';
 import type { GameState } from '../game/GameState';
 
-// The game's time of day (Phase V): what is seen outside the hub — its sky, the city under its
-// glass — follows it; nothing indoors does (the rooms stay evenly lit) and no simulation reads it.
+// The game's time of day (Phase V): what is seen outside follows it — the sky in the windows, the
+// city under the hub's glass — and, from Medium up, the sun that shines in (render/sunlight.ts). The
+// lamps do not, and no simulation reads it.
 // A day lasts 15 minutes of play; a new game starts at 08:00. Saved (v9), so a save continues the
 // same hour.
 
