@@ -1122,13 +1122,16 @@ describe('hands as a game pad', () => {
     expect(signs()).toEqual([]);
   });
 
-  it('a fist, or no sign at all, has to be shown without a doubt in between', () => {
+  it('nor that of a hand making no sign any more: the walk ends', () => {
+    const { read, show } = playing(1 / 30);
+    show(1, hand('point'));
+    for (const seen of ['none', 'none', 'unsure', 'none'] as const) read(hand(seen));
+    expect(read(hand('none')).walk).toBe(0);
+  });
+
+  it('a fist is a press: it has to be shown without a doubt in between', () => {
     const { read, show, signs } = playing(1 / 30);
     show(1, hand('point'));
-    for (const seen of ['none', 'none', 'unsure', 'none', 'none', 'unsure', 'none'] as const) {
-      expect(read(hand(seen)).walk).toBe(1);
-    }
-    show(0.3, hand('point'));
     for (const seen of ['grab', 'grab', 'unsure', 'grab', 'grab'] as const)
       expect(read(hand(seen)).uses).toBe(0);
     expect(signs()).toEqual(['walk']);

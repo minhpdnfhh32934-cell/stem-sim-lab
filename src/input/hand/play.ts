@@ -120,8 +120,8 @@ interface Evidence {
 
 /**
  * One more picture: it shows `shown`, or for an unsure one the sign made before (`made`). An unsure
- * picture is no vote for that one while another is being shown. But a fist is a press, and no sign ends a
- * walk: those have to be shown without a doubt in between.
+ * picture is no vote for that one while the hand is changing. But a fist is a press: it has to be shown
+ * without a doubt in between.
  */
 function weigh(
   before: Evidence,
@@ -135,8 +135,8 @@ function weigh(
   }: { t: number; reach: Evidence['reach']; unsure: boolean; lost: boolean },
 ): Evidence {
   const { sign } = before;
-  const another = sign !== made && (isMoveSign(sign) || sign === 'look');
-  if (unsure && another && !lost && t - before.last <= MISSED) return before;
+  const changing = sign !== made && sign !== 'use';
+  if (unsure && changing && !lost && t - before.last <= MISSED) return before;
   if (shown !== sign || lost) return { sign: shown, since: t, last: t, seen: 1, reach };
   return { ...before, last: t, seen: before.seen + 1 };
 }
