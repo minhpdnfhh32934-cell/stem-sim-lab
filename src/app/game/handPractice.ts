@@ -1,3 +1,5 @@
+import { MISSED } from '@/input/hand/times';
+
 /**
  * A short practice before SimLab 3D is played by hand (user decision 18/12/2026, "thêm bước làm
  * quen"): the player shows each sign once and sees that the camera reads it. It only checks and
@@ -11,11 +13,6 @@ export const PRACTICE_STEPS: readonly PracticeStep[] = ['walk', 'back', 'look', 
 
 /** A step passes once its sign has been read this long (s). */
 const STEADY = 0.5;
-/**
- * Not read for longer than this (s), the sign starts its time again: at 10 readings a second, two
- * missed or misread ones in a row do not.
- */
-const GAP = 0.35;
 /** Not passed after this long (s), a step shows a tip. */
 const TIP = 4;
 
@@ -57,7 +54,8 @@ export function createHandPractice(): {
       for (let i = 0; i < Math.max(shown.length, attempts.length); i++) {
         const matches = shown[i] === step;
         let attempt = attempts[i] ?? null;
-        if (attempt && t - attempt.lastMatch > GAP) attempt = null;
+        // At 10 readings a second, two missed or misread ones in a row do not start its time again.
+        if (attempt && t - attempt.lastMatch > MISSED) attempt = null;
         if (!attempt && matches) {
           attempt = { since: t, lastMatch: t, matches: 0, readings: 0, pairs: 0, previous: false };
         }

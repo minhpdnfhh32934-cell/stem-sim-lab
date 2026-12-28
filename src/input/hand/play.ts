@@ -1,5 +1,6 @@
 import { createOneEuro } from './oneEuro';
 import { createSwings, type HandPlace, type Swing } from './swings';
+import { DOUBT, LET_DOWN, MISSED, READINGS, RESTED, SAME_FIST, SAME_WALK, SHOWN } from './times';
 import type { GameSignPose } from './types';
 
 /** What the hands ask of SimLab 3D now. The game gets only this: no camera, no joints. */
@@ -62,14 +63,6 @@ type MoveSign = Extract<Sign, 'walk' | 'back'>;
 const isMoveSign = (sign: Sign | 'low' | null): sign is MoveSign =>
   sign === 'walk' || sign === 'back';
 
-/** A sign counts once it has been shown this long (s): a misread frame neither walks nor stops. */
-const SHOWN = 0.12;
-/** In that time it was read this often at least: at 10 pictures a second two bad ones last as long. */
-const READINGS = 3;
-/** A fist that opens for less than this (s) is the same fist: what it holds is not put down. */
-const SAME_FIST = 0.5;
-/** A movement sign lost for less than this (s), by a hand not seen or misread, resumes its origin. */
-const SAME_WALK = 1;
 /**
  * Sideways from where the sign was made, in widths of reach: past `out` it turns, back inside `in` it
  * goes straight on again. An arm drifts 0.1 widths without meaning to: a border at 0.07 turned it 57°.
@@ -89,14 +82,8 @@ const SLANT = { side: 15, slant: 30 };
 export const TURN = 0.75;
 /** Straight up from there, in heights of reach: past `far` it runs, until `near`. */
 const LEVEL = { far: 0.3, near: 0.2 };
-/** The arm is at rest once it has stayed within `band` (heights of reach, up and down) for `time` (s). */
-const REST = { band: 0.05, time: 0.25 };
-/** A sign no picture has shown for this long (s) is over, whatever was seen meanwhile. */
-const HOLD = 0.35;
-/** Unsure for this long (s), a hand has lost its sign: a held fist seen badly takes half a second. */
-const DOUBT = 1;
-/** An arm let down is below the picture within this (s) of its open hand last drawing the view. */
-const LET_DOWN = 1.2;
+/** The arm is at rest once it has stayed within this (heights of reach, up and down) for `RESTED`. */
+const REST_BAND = 0.05;
 const FILTER = { minCutoff: 1.5, beta: 20 };
 
 /**
@@ -122,6 +109,62 @@ interface Walk {
   t: number;
 }
 
+/** What the last pictures show ('low': a hand below the edge), since when, last when, in how many. */
+interface Evidence {
+  sign: Sign | 'low' | null;
+  since: number;
+  last: number;
+  seen: number;
+  reach: { w: number; h: number };
+}
+
+/**
+ * One more picture: it shows `shown`, or for an unsure one the sign made before (`made`). An unsure
+ * picture is no vote for that one while another is being shown. But a fist is a press, and no sign ends a
+ * walk: those have to be shown without a doubt in between.
+ */
+function weigh(
+  before: Evidence,
+  shown: Evidence['sign'],
+  made: Sign | null,
+  {
+    t,
+    reach,
+    unsure,
+    lost,
+  }: { t: number; reach: Evidence['reach']; unsure: boolean; lost: boolean },
+): Evidence {
+  const { sign } = before;
+  const another = sign !== made && (isMoveSign(sign) || sign === 'look');
+  if (unsure && another && !lost && t - before.last <= MISSED) return before;
+  if (shown !== sign || lost) return { sign: shown, since: t, last: t, seen: 1, reach };
+  return { ...before, last: t, seen: before.seen + 1 };
+}
+
+/** Shown for long enough, and in enough pictures, to count. */
+const isShown = (next: Evidence, t: number): boolean =>
+  t - next.since >= SHOWN && next.seen >= READINGS;
+
+/**
+ * Where the hand is from where its movement sign was made, `right` and `up` in widths and heights of
+ * reach; near a border it stays the way it was.
+ */
+function wayOf(
+  was: Way,
+  right: number,
+  up: number,
+  reach: { w: number; h: number },
+  aspect: number,
+): Way {
+  if (Math.abs(right) < STRAIGHT.in) return 'straight';
+  if (was === 'straight' && Math.abs(right) <= STRAIGHT.out) return was;
+  // As in the room: a box of reach is wider than high (mapping.ts).
+  const slant = Math.atan2(Math.max(0, up) * reach.h, Math.abs(right) * reach.w * aspect);
+  const deg = (slant * 180) / Math.PI;
+  if (was === 'straight') return deg > (SLANT.side + SLANT.slant) / 2 ? 'slant' : 'side';
+  return deg > SLANT.slant ? 'slant' : deg < SLANT.side ? 'side' : was;
+}
+
 /** A fist from its closing on: what `HandPlay.hold` is told from. */
 interface Held {
   id: number;
@@ -140,14 +183,7 @@ interface HandState {
   sign: Sign | null;
   /** The reliable sign actually shown in this reading, not one kept through uncertainty. */
   observed: Sign | null;
-  /** What the last pictures show ('low': a hand below the edge), since when, last when, in how many. */
-  next: {
-    sign: Sign | 'low' | null;
-    since: number;
-    last: number;
-    seen: number;
-    reach: { w: number; h: number };
-  };
+  next: Evidence;
   /** The palm where the sign was made, and now. */
   from: { x: number; y: number };
   /** The reach box when the current movement sign began. */
@@ -155,7 +191,7 @@ interface HandState {
   at: { x: number; y: number };
   /** Where an open hand has drawn the view to: a picture misread in between loses nothing of the way. */
   open: { x: number; y: number };
-  /** Where the palm has stayed (`REST`), and since when. */
+  /** Where the palm has stayed (`REST_BAND`), and since when. */
   rest: { y: number; since: number };
   /** When a picture last bore the sign out. */
   borne: number;
@@ -301,8 +337,8 @@ export function createHandPlay(): {
     const lost = s.missed && t - s.seen > SHOWN;
     s.seen = t;
     const sunk = (at.y - s.rest.y) / reach.h;
-    if (lost || Math.abs(sunk) > REST.band) s.rest = { y: at.y, since: t };
-    const still = t - s.rest.since >= REST.time;
+    if (lost || Math.abs(sunk) > REST_BAND) s.rest = { y: at.y, since: t };
+    const still = t - s.rest.since >= RESTED;
 
     // The arm let down to rest: the player stands at once, and the view an open hand drew on the way
     // goes back. Its sign ends a moment later: a hand held low may dip under the edge once.
@@ -314,8 +350,8 @@ export function createHandPlay(): {
       s.steady = false;
       s.away = t;
       s.pace = 'down';
-      if (s.next.sign !== 'low') s.next = { sign: 'low', since: t, last: t, seen: 0, reach };
-      if (++s.next.seen >= READINGS) {
+      s.next = weigh(s.next, 'low', s.sign, { t, reach, unsure: false, lost: false });
+      if (s.next.seen >= READINGS) {
         s.sign = null;
         walks[i] = null;
       }
@@ -333,24 +369,17 @@ export function createHandPlay(): {
     }
     // An arm raised to run takes the fingertip out of the picture: the sign made before goes on.
     // One that cannot be told does too, but not for long, nor once it has been missed for too long.
+    const unsure = hand.pose === 'unsure';
     const pose = hand.pose === 'unsure' ? null : hand.pose;
     s.observed = pose ? (SIGNS[pose] ?? null) : null;
-    if (hand.pose === 'unsure') {
+    if (unsure) {
       s.doubt ??= t;
-      if (t - s.doubt >= DOUBT || (s.missed && t - s.borne > HOLD)) s.sign = null;
+      if (t - s.doubt >= DOUBT || (s.missed && t - s.borne > MISSED)) s.sign = null;
     } else if (pose && SIGNS[pose] === s.sign) s.doubt = null;
     const shown = pose ? (SIGNS[pose] ?? null) : s.sign;
-    // An unsure picture is no vote for the sign made before while another one is being shown. But a
-    // fist is a press, and no sign ends a walk: those have to be shown without a doubt in between.
-    const newSign = s.next.sign !== s.sign && (isMoveSign(s.next.sign) || s.next.sign === 'look');
-    if (!(hand.pose === 'unsure' && newSign && !lost && t - s.next.last <= HOLD)) {
-      if (shown !== s.next.sign || lost)
-        s.next = { sign: shown, since: t, last: t, seen: 0, reach };
-      s.next.last = t;
-      s.next.seen++;
-    }
+    s.next = weigh(s.next, shown, s.sign, { t, reach, unsure, lost });
     s.missed = false;
-    if (shown !== s.sign && t - s.next.since >= SHOWN && s.next.seen >= READINGS) {
+    if (shown !== s.sign && isShown(s.next, t)) {
       const wasGated = gates[i] !== null;
       const kept = held[i];
       if (wasGated && shown !== gates[i]) gates[i] = null;
@@ -384,7 +413,8 @@ export function createHandPlay(): {
       const made = walks[i];
       if (isMoveSign(shown)) walks[i] = null;
       // A fist is a press made on the spot. An open hand shown for longer than a misread is a new start.
-      else if (shown === 'look' && made) made.t = Math.min(made.t, s.next.since + HOLD - SAME_WALK);
+      else if (shown === 'look' && made)
+        made.t = Math.min(made.t, s.next.since + MISSED - SAME_WALK);
       // A look that went on to another sign was meant.
       if (shown && shown !== 'look') s.fall = 0;
     } else if (gates[i] === null && s.sign === 'look' && pose === 'open') {
@@ -404,13 +434,7 @@ export function createHandPlay(): {
     // What was drawn before the arm last stood still stays.
     if (still) s.fall = Math.min(s.fall, Math.max(0, sunk));
     if (shown === s.sign) s.borne = t;
-    if (
-      shown !== null &&
-      shown === s.sign &&
-      shown !== 'use' &&
-      s.next.seen >= READINGS &&
-      t - s.next.since >= SHOWN
-    )
+    if (shown !== null && shown === s.sign && shown !== 'use' && isShown(s.next, t))
       clenched[i] = false;
     if (shown === s.sign) lastSigns[i] = s.sign;
     if (shown === 'use' && s.sign === 'use') fists[i] = t;
@@ -438,25 +462,14 @@ export function createHandPlay(): {
 
     // The sign is often made on the way up, often aside: the rest of that way is not yet a run or a turn.
     s.settled ||= still;
-    s.steady ||= still && t - s.away >= REST.time;
+    s.steady ||= still && t - s.away >= RESTED;
     if (!s.settled) s.from = at;
     if (isMoveSign(s.sign) && shown === s.sign && s.settled)
       walks[i] = { sign: s.sign, from: s.from, reach: s.walkReach, t };
     // The picture is not mirrored: + is the person's right.
     const right = (s.from.x - at.x) / s.walkReach.w;
     const up = (s.from.y - at.y) / s.walkReach.h;
-    if (Math.abs(right) < STRAIGHT.in) s.way = 'straight';
-    else if (s.way !== 'straight' || Math.abs(right) > STRAIGHT.out) {
-      // As in the room: a box of reach is wider than high (mapping.ts).
-      const slant = Math.atan2(
-        Math.max(0, up) * s.walkReach.h,
-        Math.abs(right) * s.walkReach.w * aspect,
-      );
-      const deg = (slant * 180) / Math.PI;
-      if (s.way === 'straight') s.way = deg > (SLANT.side + SLANT.slant) / 2 ? 'slant' : 'side';
-      else if (deg > SLANT.slant) s.way = 'slant';
-      else if (deg < SLANT.side) s.way = 'side';
-    }
+    s.way = wayOf(s.way, right, up, s.walkReach, aspect);
     const runs =
       s.sign === 'walk' && s.way === 'straight' && up > (s.pace === 'run' ? LEVEL.near : LEVEL.far);
     s.pace = runs ? 'run' : 'walk';
@@ -522,7 +535,7 @@ export function createHandPlay(): {
           }
         }
       });
-      for (const s of states) if (s && t - s.borne > HOLD) s.sign = null;
+      for (const s of states) if (s && t - s.borne > MISSED) s.sign = null;
       // Not a hand on its way down while the other walks.
       const walker = states.find(
         (s, i) => s && gates[i] === null && isMoveSign(s.sign) && s.pace !== 'down',
