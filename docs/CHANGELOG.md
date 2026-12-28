@@ -2,6 +2,41 @@
 
 Mọi thay đổi đáng chú ý của SimLab (tên cũ: STEM Sim Lab), bản mới nhất ở trên. Định dạng theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), số phiên bản dạng `x.y.z`. Tệp này được tạo từ `release-notes/versions.json` bằng `npm run release-notes`. Đừng sửa tay. Lịch sử đầy đủ kèm bằng chứng: [VERSION\_HISTORY.md](VERSION_HISTORY.md).
 
+## [Unreleased] - 0.13.1 (Đang xét duyệt)
+
+_Bản sửa của phần web kèm hình 3D dựng lại của 18 bài Vật lí, chuẩn bị ngày 28/12/2026 sau khi thử bản 0.13.0 đã cài (người dùng: "Hiện đã cài bản 0.13. Em tự cấp quyền và test, sau đó phản biện và lên kế hoạch nâng cấp tiếp"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) không đổi, nên chỉ phần web lên 0.13.1 và người đang dùng 0.13.0 cập nhật được ngay trong ứng dụng._
+
+_Ghi chú này là bản nháp, chưa được duyệt để công bố._
+
+Bản 0.13.1 có hình 3D dựng lại của 18 bài Vật lí và sửa những chỗ dễ gặp trong vài phút đầu: hình 3D không biến mất khi kéo thanh trượt, cột thông số không nhảy, SimLab 3D không báo nhầm bộ nhớ đầy; ứng dụng cũng nhẹ hơn.
+
+### Improved
+
+- 18 bài Vật lí có hình 3D dựng lại, giống dụng cụ thật hơn: con lắc, sóng, tụ điện, dòng điện, nam châm, chất khí, hạt nhân… Bấm 3D ở góc hình để xem; số liệu vẫn do bộ máy tính của bài đưa ra.
+- Bài Lực đàn hồi lớp 10 nay hỏi về độ dãn của lò xo, đúng nội dung của bài, thay vì hỏi chu kì dao động.
+- Trong SimLab 3D trên máy tính, bảng điều khiển để các phím lên trước, kí hiệu tay ở sau (khi chơi bằng tay thì ngược lại), và chữ rộng hơn, dễ đọc hơn.
+
+### Fixed
+
+- Hình 2D của bài Điện thế vẽ đúng dấu của bản cực và chiều điện trường khi U âm.
+- Kéo thanh trượt trong bài 3D thì hình vẫn ở đó, không còn trống sân khấu.
+- Lần đầu đổi một thông số, các thanh trượt đứng yên, không còn chạy khỏi con trỏ.
+- Mở SimLab 3D không còn hiện nhầm thông báo "Bộ nhớ đang cao".
+- Danh mục của SimLab 3D đếm đúng 37 thí nghiệm, nên có thể hoàn thành đủ.
+- Giọng đọc của AI Teacher đọc đúng số mũ có dấu phẩy.
+
+### Performance
+
+- Bài Trôi dạt di truyền, thử thách Cộng hưởng, đồ thị, khung trò chuyện và phòng Động học của SimLab 3D chạy nhẹ hơn; kết quả tính không đổi.
+
+### Changed
+
+- Mọi Thẻ Khoa học chưa có giáo viên duyệt, kể cả các bài Vật lí, nay đều ghi "Đang chờ giáo viên duyệt".
+
+### Known Issues
+
+- Phần lớn bài Hóa học và Sinh học chưa chuyển sang thanh thời gian chung; các bài đó vẫn chạy như trước.
+
 ## [0.13.0] - 2026-12-28
 
 _Phát hành 28/12/2026 lúc 09:52 giờ Việt Nam (02:52 UTC) từ main @ b3b92ad5 (lượt Release 52209146112, người dùng tự chạy). Bản máy tính, chuẩn bị theo yêu cầu của người dùng ngày 24/12/2026 ("Hoàn thiện toàn bộ và đóng góp bản chính thức"): PR #498 và đợt sửa lỗi trước ngày nộp (PR #499). Phần lõi đổi (src-tauri/src), nên phần web và phần lõi cùng lên 0.13.0; web-update.json ghi minNative 0.13.0, nên người dùng cần tải bộ cài mới. Bản Android và Microsoft Store không thuộc bản này (người dùng 24/12/2026: hoàn thiện bản máy tính trước). Các bài Hóa học và Sinh học tự chuyển động (chặng 4–6 của #495) và phần còn lại của #477 chưa có trong bản này._
@@ -977,6 +1012,7 @@ Bản đầu tiên của STEM Sim Lab (tên cũ của SimLab): mô phỏng Vật
 
 - Bản này không có bộ cài phát hành công khai; chỉ có bản dựng thử trên GitHub Actions.
 
+[Unreleased]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/501
 [0.13.0]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.0
 [0.12.5]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.5
 [0.12.4]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.4

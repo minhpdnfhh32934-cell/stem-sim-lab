@@ -2,7 +2,8 @@
  * What the 3D view of "Lực từ" draws (pure, no three.js; tested against the model): B⃗ along +x,
  * the wire in the page (x–y plane) at α to B⃗, the current along it, and F⃗ = I·L⃗ × B⃗ from the
  * model's `cross` — perpendicular to the page, as `forceDirection` says. The force arrow's length
- * is F / (BIL) = sinα of its largest; its value is the model's `force`.
+ * is F / (BIL) = sinα of its largest; its value is the model's `force`. On the bench the page lies
+ * flat (`onBench`): it is the plane of the turntable, seen from above.
  */
 import { cross, force, forceDirection, type Out } from './model';
 
@@ -27,6 +28,9 @@ export interface Magnetic3D {
   F: number;
   dir: Out;
 }
+
+/** A vector of the page as it lies on the bench (y up): out of the page is up, into it is down. */
+export const onBench = ([x, y, z]: Vec3): Vec3 => [x, z, y === 0 ? 0 : -y];
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
 

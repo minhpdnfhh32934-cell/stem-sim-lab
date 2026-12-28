@@ -260,14 +260,15 @@ export const POES: readonly Poe[] = [
     choices: DIRS,
   },
   {
-    id: 'hookeSpring.m',
+    // Not the old id (a question about the period): its answers are not answers to this one.
+    id: 'hookeSpring.stretch',
     topic: 'hookeSpring',
     param: 'm',
-    factor: 4,
-    answer: 'period',
+    factor: 2,
+    answer: 'static_extension',
     question: L(
-      'Nếu treo vật nặng gấp 4 lần vào cùng lò xo, chu kì dao động thay đổi thế nào?',
-      'If a mass 4 times heavier hangs on the same spring, how does the period change?',
+      'Nếu treo vật nặng gấp đôi vào cùng lò xo, độ dãn của lò xo khi vật đứng yên ở vị trí cân bằng (VTCB) thay đổi thế nào?',
+      'If a mass twice as heavy hangs on the same spring, how does the stretch at rest (the static extension) change?',
     ),
     choices: ratios(0.5, 1, 2, 4),
   },

@@ -16,8 +16,8 @@ export function ConfidenceBadge({ level }: { level: ConfidenceLevel }) {
   );
 }
 
-/** Shows whether a data item has been checked by a teacher (§2.4). */
-export function ReviewBadge({ status }: { status: ReviewStatus }) {
+/** Shows whether a data item has been checked by a teacher (§2.4); without a status it has not. */
+export function ReviewBadge({ status = 'pending' }: { status?: ReviewStatus | undefined }) {
   const t = useT();
   const Icon = status === 'verified' ? CircleCheck : Clock3;
   return (

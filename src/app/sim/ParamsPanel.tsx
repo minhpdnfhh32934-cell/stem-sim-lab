@@ -11,6 +11,7 @@ import type { ParamDef } from '@/physics/types';
 import { Equation } from '@/science-card/Equation';
 import { sim } from './runtime';
 import { useSimStore } from './simStore';
+import { cx } from '@/ui/cx';
 import { fieldText } from '@/ui/fieldText';
 import { NumberField } from '@/ui/NumberField';
 
@@ -27,20 +28,20 @@ export function ParamsPanel() {
   const { main, more } = advanced
     ? { main: visible, more: [] as ParamDef[] }
     : basicSplit(visible, sources);
-  const rows = showAll ? [...main, ...more] : main;
-  // Basic mode: while every value is a default, one line says so instead of a badge per row.
+  // All rows keep the scene's own order: a changed one never moves away from the pointer.
+  const rows = showAll ? visible : main;
+  // Basic mode: while every value is a default, one line says so instead of a badge per row
+  // (below the rows, and it keeps its room when it goes, as the badges do: nothing moves then).
   // As soon as one value comes from the problem or the learner, every row shows its origin.
   const allDefault = !advanced && visible.every((d) => (sources[d.key] ?? 'default') === 'default');
   return (
-    <div className="params">
-      {allDefault && <p className="params__note">{t('params.allDefault')}</p>}
+    <div className={cx('params', allDefault && 'params--default')}>
       {rows.map((d) => (
         <ParamRow
           key={d.key}
           def={d}
           valueSI={params[d.key] ?? 0}
           source={sources[d.key] ?? 'default'}
-          showSource={!allDefault}
         />
       ))}
       {more.length > 0 && (
@@ -56,6 +57,11 @@ export function ParamsPanel() {
           {showAll ? t('mode.fewerParams') : t('mode.moreParams', { count: more.length })}
         </button>
       )}
+      {!advanced && (
+        <p className="params__note" aria-hidden={!allDefault}>
+          {t('params.allDefault')}
+        </p>
+      )}
     </div>
   );
 }
@@ -64,12 +70,10 @@ function ParamRow({
   def,
   valueSI,
   source,
-  showSource,
 }: {
   def: ParamDef;
   valueSI: number;
   source: 'problem' | 'default' | 'user';
-  showSource: boolean;
 }) {
   const t = useT();
   const L = useLocalized();
@@ -103,15 +107,13 @@ function ParamRow({
             {L(def.label)} {def.symbol && <Equation tex={L(def.symbol)} display={false} />}
           </label>
         )}
-        {showSource && (
-          <span
-            className={`param__source param__source--${source}`}
-            data-tip={t(`params.sourceHint.${source}`)}
-            data-tip-side="left"
-          >
-            {t(`params.source.${source}`)}
-          </span>
-        )}
+        <span
+          className={`param__source param__source--${source}`}
+          data-tip={t(`params.sourceHint.${source}`)}
+          data-tip-side="left"
+        >
+          {t(`params.source.${source}`)}
+        </span>
       </div>
       {def.kind === 'number' && (
         <div className="param__controls">

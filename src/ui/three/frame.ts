@@ -263,7 +263,7 @@ const LOOK_DOWN = 0.6;
  * `fitPoints` for a person standing in front of the subject: the camera's height is `eye` (world
  * units) and only its distance changes, so a tall subject is looked up at, as in a real place.
  * `dir` gives the side to stand on (its height is ignored); `back` turns it into a unit vector
- * from the target to the camera.
+ * from the target to the camera. `down`: the steepest look down, for a flat subject to bend over.
  */
 export function fitStanding(
   points: readonly V3[],
@@ -275,18 +275,19 @@ export function fitStanding(
   height: number,
   insets: Insets,
   margin = 1.06,
+  down = LOOK_DOWN,
 ): { target: V3; distance: number; back: V3 } {
   const flat = Math.hypot(dir[0], dir[2]) || 1;
   let back: V3 = [dir[0] / flat, 0, dir[2] / flat];
   let fit = fitPoints(points, center, back, fovDeg, width, height, insets, margin);
   // Where the camera ends depends on how it tilts, and the other way round: a few rounds settle it.
   for (let k = 0; k < 12; k++) {
-    const sin = Math.min(LOOK_DOWN, (eye - fit.target[1]) / fit.distance);
+    const sin = Math.min(down, (eye - fit.target[1]) / fit.distance);
     const cos = Math.sqrt(1 - sin * sin);
     back = [(cos * dir[0]) / flat, sin, (cos * dir[2]) / flat];
     fit = fitPoints(points, center, back, fovDeg, width, height, insets, margin);
   }
   // A low subject: a step back, instead of bending over it.
-  const distance = Math.max(fit.distance, (eye - fit.target[1]) / LOOK_DOWN);
+  const distance = Math.max(fit.distance, (eye - fit.target[1]) / down);
   return { target: fit.target, distance, back };
 }

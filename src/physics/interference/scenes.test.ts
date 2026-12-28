@@ -489,6 +489,18 @@ describe('interference scene: water picture', () => {
     vi.restoreAllMocks();
   });
 
+  it('the card keeps “height by colour only” to the 2D picture: the 3D water really rises', () => {
+    const about = sc.scienceCard(sc.defaults).assumptions;
+    for (const [lang, colour, flat, solid] of [
+      ['vi', 'chỉ thể hiện bằng màu', 'Hình 2D', /hình 3D[^.]*nhô lên/],
+      ['en', 'shown by colour only', '2D picture', /3D picture[^.]*rises/],
+    ] as const) {
+      const text = about.map((x) => x[lang]).find((x) => x.includes(colour)) ?? '';
+      expect(text.startsWith(flat), text).toBe(true);
+      expect(text).toMatch(solid);
+    }
+  });
+
   it('the numbers do not depend on the tier', () => {
     // The numbers do not depend on the tier.
     const before = sc.solve(sc.defaults, 'vi').answers;

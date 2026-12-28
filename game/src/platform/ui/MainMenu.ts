@@ -695,7 +695,7 @@ export class MainMenu implements GameSystem {
       this.storageBlocked
         ? this.game.texts.ui(
             'menu.storageBlocked',
-            'This browser blocks storage: progress will not be saved.',
+            'This computer blocks storage: progress will not be saved.',
           )
         : '',
     );

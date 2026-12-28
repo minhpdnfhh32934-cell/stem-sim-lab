@@ -4,8 +4,9 @@ import type { Params } from '../types';
 
 /**
  * A charge in the uniform field between two parallel plates (SGK Vật lí 11 KNTT, Bài 19 "Thế năng
- * điện", Bài 20 "Điện thế"). The negative plate is y = 0 and the reference (V = 0); the positive
- * plate is y = d, at V = U. The field points from + to −: E = U/d (20.5). A point at height y has
+ * điện", Bài 20 "Điện thế"). The lower plate is y = 0 and the reference (V = 0); the upper plate is
+ * y = d, at V = U: the lower one is the textbook's negative plate, unless a typed problem gives
+ * U < 0. The field points from + to −: E = U/d (20.5), down for U > 0. A point at height y has
  * V = E·y; a charge q there has W = qV (19.2, 20.4). Moving it from M to N, the electric force does
  * A_MN = qU_MN = W_M − W_N (19.1, 20.3), whatever the path (Hình 19.1).
  */
@@ -18,7 +19,7 @@ export interface Pt {
 }
 
 export interface Plates {
-  /** Voltage between the plates, positive plate minus negative plate (V). */
+  /** Voltage between the plates, upper plate minus lower plate (V). */
   U: number;
   /** Plate separation (m). */
   d: number;
@@ -74,7 +75,7 @@ export function platesInput(p: Params): Plates {
 
 /** E = U/d (20.5): uniform between the plates. */
 export const field = (q: Plates) => q.U / q.d;
-/** V = E·y, the negative plate being the reference (Bài 20, "Bài tập ví dụ"). */
+/** V = E·y, the lower plate being the reference (Bài 20, "Bài tập ví dụ"). */
 export const potential = (q: Plates, y: number) => field(q) * y;
 /** W = qV (20.4). */
 export const energy = (q: Plates, y: number) => q.q * potential(q, y);
@@ -101,7 +102,7 @@ export function chargePicture(d: number, y: number, r: number, up: number) {
   return { y: at, from: clear ? at + up * r : at - up * (r + F_ARROW * d) };
 }
 
-/** Direction of F = qE along y: −1 towards the negative plate, +1 away from it, 0 without a force. */
+/** Direction of F = qE along y: −1 towards the lower plate, +1 away from it, 0 without a force. */
 export const forceUp = (q: Plates) => 0 - Math.sign(q.q * q.U);
 
 /** The points the charge goes through. */
@@ -143,7 +144,7 @@ export const isValid = (q: Plates) =>
 
 /**
  * Independent check of a potential: DOPRI5 integrates dV/dy = E up a field line from the
- * negative plate (V = 0) to height y.
+ * lower plate (V = 0) to height y.
  */
 export function integratedPotential(q: Plates, y: number): number {
   if (y <= 0) return 0;

@@ -24,6 +24,14 @@ describe('ScienceCard', () => {
     expect(screen.getByText('Định lượng chính xác')).toBeInTheDocument();
   });
 
+  it('a card without a review status waits for a teacher; only a reviewed one says so', () => {
+    const { rerender } = render(<ScienceCard card={card} />);
+    expect(screen.getByText('Đang chờ giáo viên duyệt')).toBeInTheDocument();
+    rerender(<ScienceCard card={{ ...card, reviewStatus: 'verified' }} />);
+    expect(screen.queryByText('Đang chờ giáo viên duyệt')).toBeNull();
+    expect(screen.getByText('Đã được duyệt')).toBeInTheDocument();
+  });
+
   it('renders equations with KaTeX once loaded', async () => {
     const { container } = render(<ScienceCard card={card} />);
     await loadKatex();

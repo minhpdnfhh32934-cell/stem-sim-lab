@@ -28,7 +28,15 @@ export interface Nucleus3D {
   proton: boolean[];
 }
 
+/** The last nucleus asked for: a view asks again at every render, and packing one takes a while. */
+let packed: { Z: number; A: number; nucleus: Nucleus3D } | null = null;
+
 export function nucleus3d(Z: number, A: number): Nucleus3D {
+  if (packed?.Z !== Z || packed.A !== A) packed = { Z, A, nucleus: pack(Z, A) };
+  return packed.nucleus;
+}
+
+function pack(Z: number, A: number): Nucleus3D {
   const R = radius(A);
   const r = R * Math.cbrt(PACKING / A);
   const reach = Math.max(0, R - r);
@@ -41,12 +49,47 @@ export function nucleus3d(Z: number, A: number): Nucleus3D {
     const phi = 2 * Math.PI * part(0.5 + i / PLASTIC ** 2);
     return [rho * s * Math.cos(phi), rho * y, rho * s * Math.sin(phi)];
   });
+  if (A === 4) {
+    // Four lie as a tetrahedron, turned so that none hides behind another from the front.
+    const c = reach / Math.sqrt(3);
+    at.splice(0, 4, [c, c, c], [-c, -c, c], [-c, c, -c], [c, -c, -c]);
+  } else settle(at, r, reach);
   // Exactly Z protons, mixed through the nucleus: a seeded shuffle (Fisher–Yates), the same
   // picture every time.
   const order = shuffled(A, 11);
   const proton = at.map(() => false);
   for (const i of order.slice(0, Z)) proton[i] = true;
   return { R, r, at, proton };
+}
+
+/**
+ * Pushes balls that run into each other apart, inside a ball of radius `reach` for their centres,
+ * until they lie side by side as packed marbles do: always the same picture.
+ */
+function settle(at: Vec3[], r: number, reach: number): void {
+  for (let round = 0; round < 80; round++) {
+    at.forEach((a, i) => {
+      for (let j = i + 1; j < at.length; j++) {
+        const b = at[j];
+        if (!b) continue;
+        const [x, y, z] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+        const d = Math.hypot(x, y, z);
+        if (d >= 2 * r || d === 0) continue;
+        const push = (0.5 * (2 * r - d)) / d;
+        a[0] -= push * x;
+        a[1] -= push * y;
+        a[2] -= push * z;
+        b[0] += push * x;
+        b[1] += push * y;
+        b[2] += push * z;
+      }
+    });
+    for (const a of at) {
+      const d = Math.hypot(...a);
+      if (d <= reach) continue;
+      for (let k = 0; k < 3; k++) a[k as 0 | 1 | 2] *= reach / d;
+    }
+  }
 }
 
 /** Nuclei in the decaying sample (the 2D random picture's N₀). */
@@ -70,6 +113,18 @@ export const randomRun = (T: number, seed: number, steps = STEPS) =>
 
 /** The order in which the sample's nuclei are drawn as decayed (illustration). */
 export const decayOrder = (seed: number) => shuffled(SAMPLE, 31 + seed);
+
+/**
+ * When each nucleus of the sample decays, the first one first: in the law, when the rounded count
+ * drops by one; in the random run, at the step that counts it. Infinity: not in the run.
+ */
+export const lawTimes = (T: number) =>
+  Array.from({ length: SAMPLE }, (_, k) => T * Math.log2(SAMPLE / (SAMPLE - k - 0.5)));
+export const runTimes = (run: readonly number[], T: number) =>
+  Array.from({ length: SAMPLE }, (_, k) => {
+    const step = run.findIndex((left) => left < SAMPLE - k);
+    return step < 0 ? Infinity : (step * HALF_LIVES * T) / STEPS;
+  });
 
 /** 0 … n − 1 in a seeded random order (Fisher–Yates with the lesson's mulberry32). */
 function shuffled(n: number, seed: number): number[] {
