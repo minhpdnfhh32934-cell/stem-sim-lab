@@ -5004,13 +5004,19 @@ export class WorldRenderer implements GameSystem {
    * An attaching scene's rooms' dressings built a room a frame while its entities spawn, not in
    * SceneAttached's frame. In idle time (before 2026-12-13) they could wait behind the neighbours'
    * props and labels and be built in that frame anyway: ~37 ms of a door's 195 ms task (RTX 5070
-   * laptop, profiled; N11 loading).
+   * laptop, profiled; N11 loading). Then their walls as the floors show them, a room a frame too
+   * (~4 ms each; not on Low, which shows none).
    */
   private async dressAhead(rooms: readonly RoomDefinition[]): Promise<void> {
     for (const room of rooms) {
       await nextFrame();
       if (!this.attaching.has(room.id)) return; // attached already, or given up
       this.dressOf(room);
+    }
+    for (const room of this.roomLit ? rooms.filter(shinyFloor) : []) {
+      await nextFrame();
+      if (!this.attaching.has(room.id)) return;
+      this.wallsOf(room);
     }
   }
 
