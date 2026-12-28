@@ -8,6 +8,7 @@ import { usePerfStore } from '@/perf/perfStore';
 import type { RendererLike } from '@/ui/three/renderer';
 import { fakeRenderer } from '@/ui/three/testing';
 import { michaelisMenten } from '../../modules';
+import { ROLES } from '../../view3d/palette';
 import { resetWebgl2Cache } from '../../view3d/support';
 import { MichaelisMentenPanel, MichaelisMentenStage } from '../EnzymeViews';
 import { useEnzyme } from '../store';
@@ -281,6 +282,21 @@ describe('Enzyme3DView', () => {
     document.documentElement.dataset.motion = 'reduce';
     expect(look('ES')).toBe(false);
     delete document.documentElement.dataset.motion;
+  });
+
+  it('the dot of a particle’s name has the particle’s colour (it covers the particle)', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(808);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(471);
+    useEnzyme.setState({ kind: 'competitive' });
+    render(<Enzyme3DView createRenderer={fakeRenderer().factory} />);
+    await waitFor(() => {
+      const colours = [...document.querySelectorAll<SVGElement>('.three-label__dot')]
+        .map((e) => e.style.getPropertyValue('--label-anchor'))
+        .filter((c) => c !== '');
+      expect(colours).toEqual(
+        (['substrate', 'inhibitor'] as const).map((r) => `var(${ROLES[r].token})`),
+      );
+    });
   });
 
   it('the close-up stays on its enzyme when its card is closed or a particle is picked', async () => {

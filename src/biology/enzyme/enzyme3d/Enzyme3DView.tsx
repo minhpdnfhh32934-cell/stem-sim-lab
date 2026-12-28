@@ -328,7 +328,15 @@ function Enzyme3DScene({
           eye,
           gap: lengthOf(DOT_GAP, eye.length(), hh),
         })
-        .map((a) => ({ id: a.id, text: Lz(ENZYME_PARTS[a.id]), point: a.point })),
+        .map((a) => ({
+          id: a.id,
+          text: Lz(ENZYME_PARTS[a.id]),
+          point: a.point,
+          // The dot covers the whole particle: it takes its colour.
+          ...(a.id === 'substrate' || a.id === 'product' || a.id === 'inhibitor'
+            ? { color: `var(${ROLES[a.id].token})` }
+            : {}),
+        })),
       h.camera,
       w,
       hh,
