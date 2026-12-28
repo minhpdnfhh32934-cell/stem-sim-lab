@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ENGLISH } from '../../core/i18n';
-import { keyChip } from './guideCardView';
+import { type FakeEl, fakeDocument } from './fakeDom';
+import { GuideCardView, keyChip } from './guideCardView';
 import { handSigns, promptKeys, signName, worldPromptShown } from './promptKeys';
 
 const drag = { label: 'Drag the Tape measure' };
@@ -89,5 +90,40 @@ describe('the prompt for the hands', () => {
       );
     expect(chips(false)).toEqual(['E', 'G', 'Click', 'Drag', 'Mouse wheel', 'Look']);
     expect(chips(true)).toEqual(['Fist', 'Fist', 'Fist', 'Make a fist and drag', 'Fist', 'Look']);
+  });
+
+  describe('the guide card, whose sentences name the keys,', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('says that a fist does it, only while the hands play and something is left to do', () => {
+      vi.stubGlobal('document', fakeDocument());
+      vi.stubGlobal('window', { setTimeout: () => 0, clearTimeout: () => undefined });
+      let hands = false;
+      const view = new GuideCardView(
+        '',
+        () => ENGLISH,
+        () => ({ interact: 'KeyE', secondary: 'KeyG', hands }),
+      );
+      const line = (done: boolean) => {
+        view.show({
+          ...{ n: 1, total: 2, action: 'E on the Bob: Hook on.', key: 'interact', why: null },
+          ...{
+            note: null,
+            entityId: null,
+            socket: null,
+            step: null,
+            id: 'a',
+            kind: 'finish',
+            done,
+          },
+        });
+        const p = (view.root as unknown as FakeEl).querySelector('.guide-card-hands');
+        return p?.classList.contains('hidden') ? null : p?.textContent;
+      };
+      expect(line(false)).toBeNull();
+      hands = true;
+      expect(line(false)).toBe('Where it says E, G or the left mouse button: make a fist.');
+      expect(line(true)).toBeNull();
+    });
   });
 });

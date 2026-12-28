@@ -6914,7 +6914,8 @@ html:not([data-device='computer']) #app:has(.hud > .results-panel:not(.hidden)) 
   color: var(--ink-strong);
 }
 
-.guide-card-why {
+.guide-card-why,
+.guide-card-hands {
   margin: 0;
   color: var(--ink-dim);
   font-size: var(--text-sm);

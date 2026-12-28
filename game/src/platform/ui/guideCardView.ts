@@ -60,6 +60,8 @@ export class GuideCardView {
   private readonly head = el('span', 'guide-card-step');
   private readonly note = el('p', 'guide-card-note hidden');
   private readonly action = el('p', 'guide-card-action');
+  /** Every step's sentence names the keys: said once what a hand does for them. */
+  private readonly hands = el('p', 'guide-card-hands hidden');
   private readonly whyButton = el('button', 'guide-card-why-toggle');
   private readonly why = el('p', 'guide-card-why hidden');
   private card: GuideCard | null = null;
@@ -82,7 +84,7 @@ export class GuideCardView {
       this.whyOpen = !this.whyOpen;
       this.draw();
     });
-    this.root.append(this.head, this.note, this.action, this.whyButton, this.why);
+    this.root.append(this.head, this.note, this.action, this.hands, this.whyButton, this.why);
   }
 
   /**
@@ -142,6 +144,11 @@ export class GuideCardView {
     }
     parts.push(el('span', 'guide-card-text', card.action));
     this.action.replaceChildren(...parts);
+    const byHand = this.keys().hands && !card.done;
+    this.hands.textContent = byHand
+      ? t.ui('guide.card.hands', 'Where it says E, G or the left mouse button: make a fist.')
+      : '';
+    this.hands.classList.toggle('hidden', !byHand);
     const why = card.why;
     this.whyButton.classList.toggle('hidden', why === null);
     this.whyButton.textContent = this.whyOpen
@@ -161,6 +168,7 @@ export class GuideCardView {
     this.head.classList.remove('hidden');
     this.note.classList.add('hidden');
     this.action.replaceChildren(el('span', 'guide-card-text', card.action));
+    this.hands.classList.add('hidden');
     this.whyButton.classList.add('hidden');
     this.why.classList.add('hidden');
   }
