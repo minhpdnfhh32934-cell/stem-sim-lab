@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { RoomDefinition } from '../../world/definitions';
 import { roomSlabs, WALL_THICKNESS } from '../../world/roomGeometry';
+import { addFloorMirror } from './floorMirror';
 import { SUN_PARS, sunUniforms } from './sunlight';
 
 /**
@@ -252,11 +253,13 @@ void main() {`,
 float roomBounce = 0.0;
 float roomPool = 0.0;
 float roomSunned = 0.0;
+float roomStood = 0.0; // the shade of what stands here
 {
   vec3 roomN = inverseTransformDirection( normal, viewMatrix );
   float upright = 1.0 - abs( roomN.y );
   vec2 roomUv = ( vRoomAt.xz + roomN.xz * ${OFF_M.toFixed(2)} - uRoomShadeBox.xy ) * uRoomShadeBox.zw;
   vec3 room = texture2D( tRoomShade, roomUv ).rgb;
+  roomStood = room.r;
   float here = texture2D( tRoomShade, ( vRoomAt.xz - uRoomShadeBox.xy ) * uRoomShadeBox.zw ).a; // not off the wall
   float lit = min( 1.0, 2.0 * here );
   float under = room.g * ${TALLEST_M.toFixed(1)} - vRoomAt.y; // below the ceiling
@@ -284,4 +287,5 @@ float roomSunned = 0.0;
       '#include <lights_fragment_maps>',
       '#include <lights_fragment_maps>\nirradiance += roomBounce * vec3( 0.97, 0.98, 1.0 ) + roomPool * vec3( 0.85, 0.8, 0.68 ) + roomSunned * uSunLight;',
     );
+  addFloorMirror(this, shader);
 };

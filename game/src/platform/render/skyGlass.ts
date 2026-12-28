@@ -212,6 +212,11 @@ export class SkyGlass {
     this.update(NOON_S, 0);
   }
 
+  /** The sky's colour over the horizon now (for what mirrors a window). */
+  get low(): { readonly value: THREE.Color } {
+    return this.uniforms.uSkyLow;
+  }
+
   /** The hour outside, and the clouds `dt` seconds on (nothing is allocated). */
   update(clockS: number, dt: number): void {
     const { uSkyLow, uSkyHigh, uSkyHaze, uSkySun, uSkyHour } = this.uniforms;

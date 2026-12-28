@@ -136,6 +136,7 @@ import { DarkroomGlow } from './darkroomGlow';
 import { type DressPart, dressRoom } from './dress';
 import { laserPath } from './dress/darkroom';
 import { fittings } from './dress/fittings';
+import { type Lamp, mirrorFloor, wallMap } from './floorMirror';
 import { paintSky } from './sky';
 import { SkyGlass } from './skyGlass';
 import type * as CityModule from './city/CityView';
@@ -427,6 +428,8 @@ export class WorldRenderer implements GameSystem {
    * and uploaded again; a load (a new session frame) forgets them.
    */
   private readonly dresses = new Map<string, DressPart[]>();
+  /** The walls so dressed, as their floors show them (floorMirror.ts), by dressing. */
+  private readonly wallMaps = new WeakMap<DressPart[], Uint8Array>();
   /** The renderer's prefilter (pmremOf), made with its first environment. */
   private pmrem: THREE.PMREMGenerator | null = null;
   /** Work for idle time (prewarmNeighbours), and the idle callback waiting to run it. */
@@ -2575,7 +2578,7 @@ export class WorldRenderer implements GameSystem {
         if (this.device) void this.dressAhead(rooms);
         else {
           // No WebGL (tests): in idle time, as before.
-          for (const room of rooms) this.idle.push(() => void this.dressOf(room));
+          for (const room of rooms) this.idle.push(() => void this.wallsOf(room));
           this.runIdle();
         }
       }),
@@ -3797,6 +3800,18 @@ export class WorldRenderer implements GameSystem {
     return image;
   }
 
+  /** The sheen of a room's floor: its walls and lamps, seen in it (floorMirror.ts). */
+  private shineFloor(floor: THREE.MeshStandardMaterial, room: RoomDefinition): void {
+    const lamps = room.placements.flatMap((p): Lamp[] => {
+      const visual = this.game.content.items.tryGet(p.item)?.visual;
+      if (visual?.material !== 'light' || p.position[1] < room.bounds.max[1] - 0.3) return [];
+      const [w, , d] = visual.size;
+      const turned = Math.abs(Math.sin(p.rotationY)) > 0.5;
+      return [[p.position[0], p.position[2], (turned ? d : w) / 2, (turned ? w : d) / 2]];
+    });
+    mirrorFloor(floor, room, this.wallsOf(room), lamps, this.skyGlass.low);
+  }
+
   /** The sun through the windows of the rooms there are, by the hour. */
   private followSun(clockS: number): void {
     const { roomId } = this.game.state.player;
@@ -3913,6 +3928,7 @@ export class WorldRenderer implements GameSystem {
         mesh.userData.roomId = room.id;
         group.add(mesh);
       }
+      if (enhanced && shinyFloor(room)) this.shineFloor(materials.floor, room);
       if (room.style === 'optics-darkroom')
         this.darkroomGlow.add(room.id, group, laserPath(room), all);
       for (const ambient of this.ambients) ambient.add(room, group, all, this.ambientTools);
@@ -4979,6 +4995,17 @@ export class WorldRenderer implements GameSystem {
     }
   }
 
+  /** `room`'s walls as its floor shows them, read off its dressing the first time. */
+  private wallsOf(room: RoomDefinition): Uint8Array {
+    const dress = this.dressOf(room);
+    let walls = this.wallMaps.get(dress);
+    if (!walls) {
+      walls = wallMap(room, dress, (finish) => this.palette.finish(finish).color);
+      this.wallMaps.set(dress, walls);
+    }
+    return walls;
+  }
+
   /** `room`'s dressing where it is in the session frame, built the first time (dresses). */
   private dressOf(room: RoomDefinition): DressPart[] {
     const key = `${room.id}@${room.bounds.min.join(',')}`;
@@ -5410,6 +5437,10 @@ export function decorMode(quality: GraphicsQuality, on: boolean): DecorMode {
   if (!on || QUALITY[quality].modelDetail) return 'instanced';
   return QUALITY[quality].roomLights ? 'small' : 'batched';
 }
+
+/** A lit room's sealed floor; the darkrooms' and the closed subjects' keep the look they have. */
+const shinyFloor = ({ dark, style }: RoomDefinition): boolean =>
+  !dark && style !== 'orbital-module' && style !== 'greenhouse';
 
 /** What `entity` covers of its floor: a still thing standing on it, no door. */
 function footprint({ item, pose }: WorldEntity): Footprint | null {
