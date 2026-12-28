@@ -78,7 +78,7 @@ vec3 skyAbove( vec3 d ) {
     float r = skyHash( cell );
     vec2 off = fract( field ) - 0.5 - 0.6 * ( vec2( fract( r * 71.0 ), fract( r * 191.0 ) ) - 0.5 );
     color += ( 1.0 - day / 0.6 ) * ( 1.0 - 0.85 * uSkyHour.y ) * ( 1.0 - cloud ) * step( 0.965, r ) * ( 0.25 + 0.75 * fract( r * 37.0 ) )
-      * smoothstep( 0.16, 0.05, length( off ) ) * smoothstep( 0.08, 0.35, d.y );
+      * ( 1.0 - smoothstep( 0.05, 0.16, length( off ) ) ) * smoothstep( 0.08, 0.35, d.y );
   }
   return color;
 }
@@ -116,6 +116,7 @@ vec3 skyLand( vec3 d, float light ) {
   vec2 ground = cameraPosition.xz + d.xz * end;
   vec3 color = skyFields( ground );
   vec3 glow = vec3( 0.0 );
+  float bare = 1.0; // no house stands in the look's way to the ground
   float dark = 1.0 - uSkyHour.x;
   // Through the cells from the height of the tallest roof down: the first house met is seen.
   float t = ( high - ${TALL_M.toFixed(1)} ) / down;
@@ -140,6 +141,7 @@ vec3 skyLand( vec3 d, float light ) {
         float roof = ( high - tall ) / down;
         float hit = max( side, roof );
         if ( hit < min( min( exit.x, exit.y ), end ) ) {
+          bare = 0.0;
           float tone = fract( r * 23.0 );
           vec3 wall = tone < 0.45 ? ${glsl('#b48b78')} : tone < 0.8 ? ${glsl('#e3ded4')} : ${glsl('#a9b8c4')};
           if ( roof >= side ) color = mix( ${glsl('#6d7781')}, ${glsl('#aab4bd')}, fract( r * 311.0 ) );
@@ -149,7 +151,7 @@ vec3 skyLand( vec3 d, float light ) {
             vec3 face = side == enter.x ? vec3( - one.x, 0.0, 0.0 ) : vec3( 0.0, 0.0, - one.y );
             vec2 pane = vec2( along / 3.2, ( on.y + ${DROP_M.toFixed(1)} ) / 3.4 );
             vec2 inPane = abs( fract( pane ) - 0.5 );
-            float window = step( inPane.x, 0.26 ) * step( inPane.y, 0.3 ) * smoothstep( 900.0, 350.0, hit );
+            float window = step( inPane.x, 0.26 ) * step( inPane.y, 0.3 ) * ( 1.0 - smoothstep( 350.0, 900.0, hit ) );
             color = wall * ( 0.72 + 0.45 * max( 0.0, dot( face, uSkySun ) ) );
             color = mix( color, ${glsl('#4c5f70')}, 0.75 * window );
             glow = step( 0.62, skyHash( floor( pane ) + cell ) ) * window * ${glsl('#ffd9a0')};
@@ -163,9 +165,9 @@ vec3 skyLand( vec3 d, float light ) {
     if ( next.x < next.y ) { cell.x += one.x; next.x += every.x; }
     else { cell.y += one.y; next.y += every.y; }
   }
-  // By night a lamp in one cell of five, seen from afar.
-  vec2 lamp = fract( ground / 44.0 ) - 0.5;
-  glow += step( 0.8, skyHash( floor( ground / 44.0 ) + 5.0 ) ) * smoothstep( 0.12, 0.03, length( lamp ) ) * ${glsl('#ffcf8a')};
+  // By night a lamp on the ground in one cell of five; the far ones wider, or they would shimmer.
+  float lamp = length( fract( ground / 44.0 ) - 0.5 ) - away / 20000.0;
+  glow += bare * step( 0.8, skyHash( floor( ground / 44.0 ) + 5.0 ) ) * ( 1.0 - smoothstep( 0.01, 0.05, lamp ) ) * ${glsl('#ffcf8a')};
   return mix( color * light, uSkyHaze, haze ) + glow * dark * ( 1.0 - 0.8 * haze );
 }
 
@@ -174,7 +176,7 @@ vec3 outside() {
   float light = mix( 0.13, 1.0, uSkyHour.x );
   float soft = 0.7 * fwidth( d.y ) + 1e-4;
   vec3 color = d.y > - 0.03 ? skyHills( skyAbove( vec3( d.x, max( d.y, 0.0 ), d.z ) ), d, light, soft ) : uSkyHaze;
-  if ( d.y < 0.0 ) color = mix( color, skyLand( d, light ), smoothstep( 0.0, - 0.03, d.y ) );
+  if ( d.y < 0.0 ) color = mix( color, skyLand( d, light ), ( 1.0 - smoothstep( - 0.03, 0.0, d.y ) ) );
   // A grain of 1/255: the slow gradient shows no bands. Below High's bloom (postLook.ts).
   return min( color, vec3( 1.7 ) ) + ( skyHash( gl_FragCoord.xy ) - 0.5 ) / 255.0;
 }

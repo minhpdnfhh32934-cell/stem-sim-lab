@@ -106,7 +106,7 @@ const FLOOR_LOOKS: Record<FloorLook, { span: number; paint: (brush: Brush) => vo
             if (x + dx + r < 0 || x + dx - r > size || y + dy + r < 0 || y + dy - r > size)
               continue;
             const cloud = c.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r);
-            cloud.addColorStop(0, grey(shade, 0.035));
+            cloud.addColorStop(0, grey(shade, 0.018)); // more looks like stains
             cloud.addColorStop(1, grey(shade, 0));
             c.fillStyle = cloud;
             c.fillRect(x + dx - r, y + dy - r, 2 * r, 2 * r);
