@@ -1,7 +1,7 @@
 # Độ chính xác khoa học — SimLab
 
 > Tài liệu nộp kèm hồ sơ dự thi: mô hình, sai số, nguồn và cách kiểm chứng của mọi mô phỏng.
-> Phiên bản app 0.1.0 — gồm bộ giải (§3), Vật lý (§4), AI đọc đề (§5), Hóa học (§6), Sinh học (§7),
+> Mô tả phiên bản app 0.13 (12/2026) — gồm bộ giải (§3), Vật lý (§4), AI đọc đề (§5), Hóa học (§6), Sinh học (§7),
 > lưu tệp và quá tải (§8), giới hạn đã biết (§9) và cách tự kiểm chứng (§10).
 >
 > **Lưu ý:** mọi bộ dữ liệu đang ở trạng thái **chờ giáo viên duyệt** (`review_status: "pending"`).
@@ -218,7 +218,7 @@ thuộc AI.
 | 8. Bảng "Tôi hiểu đề như sau" | Người dùng       | Người dùng xem, sửa mọi giá trị trước khi mô phỏng. Giá trị sửa tay được gắn nhãn "đã chỉnh".                                                                                                                     |
 | 9. Diễn giải bằng lời         | AI + Code        | Code liệt kê mọi con số AI viết ra; con số nào không trùng (sai lệch ≤ 1 %) với số engine tính, số trong lời giải hoặc số trong đề → **ẩn toàn bộ đoạn diễn giải** và báo cho người dùng.                         |
 
-**Bộ đề chuẩn (golden set):** `tests/golden/physics.json` có 31 đề (29 đề mô phỏng được và 2 đề
+**Bộ đề chuẩn (golden set):** `tests/golden/physics.json` có 71 đề (70 đề mô phỏng được và 1 đề
 ngoài phạm vi). Đáp số được tính **độc lập bằng Python** (`scripts/golden/make_physics_golden.py`),
 rồi so với đáp số của engine ở sai số 10⁻⁶ (`npm test`). Để đo độ chính xác của một mô hình AI
 thật: đặt biến môi trường `GEMINI_API_KEY`, rồi chạy `npm run golden:llm` (dùng lượt miễn phí; báo cáo tỉ lệ chọn đúng chủ đề, trích đúng số
@@ -371,10 +371,12 @@ DNA” chỉ dùng **số in trong sách** (kích thước, số histone, số c
 
 ## 9. Giới hạn đã biết
 
-Những điểm dưới đây là giới hạn **có chủ ý** của phiên bản 0.1.0; app ghi rõ trong Thẻ Khoa học
+Những điểm dưới đây là giới hạn **có chủ ý**; app ghi rõ trong Thẻ Khoa học
 tương ứng, không che giấu.
 
-- **Vật lý:** chỉ 2D; bỏ qua lực cản không khí (trừ lực cản của con lắc/lò xo khi người dùng bật);
+- **Vật lý:** hình 3D vẽ lại đúng số của cùng mô hình với hình 2D, không phải một phép tính khác; phần
+  phóng to hay lược bỏ ghi trong chú thích của bài. Phần lớn bài bỏ qua lực cản không khí; có lực cản
+  ở bài “Lực cản của chất lưu”, bản “Ném bóng rổ có sức cản”, và con lắc/lò xo khi người dùng bật;
   con lắc đơn có lực cản là nghiệm số (gần đúng). AI chỉ đọc đề Vật lý; đề Hóa/Sinh dùng thư viện
   chủ đề.
 - **Hóa học:** orbital chỉ của nguyên tử hydro (nghiệm giải tích); không tính hóa lượng tử cho nguyên
@@ -382,16 +384,16 @@ tương ứng, không che giấu.
   Tọa độ 3D của phân tử hữu cơ từ trường lực MMFF94 (lệch thực nghiệm < 0,03 Å, < 3°). Độ phân cực
   suy từ Δχ nên PH₃ bị xếp gần như không phân cực. Khí trong mô phỏng hạt là khí **2 chiều**. Phản
   ứng tráng bạc có nhiều cách cân bằng độc lập (app báo "vô số cách cân bằng").
-- **Sinh học:** gen không có intron, dịch mã từ AUG đầu tiên, chỉ bảng mã chuẩn; Mendel chỉ xét gen
-  phân li độc lập (chưa có liên kết gen/hoán vị gen theo khoảng cách); Hardy–Weinberg 2 alen;
+- **Sinh học:** gen không có intron, dịch mã từ AUG đầu tiên, chỉ bảng mã chuẩn; bài Mendel chỉ xét
+  gen phân li độc lập (liên kết gen và hoán vị gen có bài riêng); Hardy–Weinberg 2 alen;
   phiêu bạt theo Wright–Fisher với N không đổi; Lotka–Volterra cổ điển; Michaelis–Menten một cơ
   chất, không thuận nghịch; thẩm thấu theo van 't Hoff cho dung dịch loãng lí tưởng, tốc độ dâng
   cột nước là minh họa.
-- **Dữ liệu:** toàn bộ đang chờ giáo viên duyệt (xem `docs/DATA_REVIEW.md`); nguồn SGK chưa ghi số
-  trang.
-- **Hiệu năng:** số đo trong `docs/PERFORMANCE.md` làm trên máy build (Linux). Chưa đo trên máy tối
-  thiểu thật (i3, Intel UHD 620, Windows 10); RAM thật của WebView2 cần đo bằng Task Manager.
-- **Bộ cài:** chưa ký số (Windows hiện cảnh báo SmartScreen lần đầu).
+- **Dữ liệu:** toàn bộ đang chờ giáo viên duyệt (xem `docs/DATA_REVIEW.md`); mới có một
+  phần dữ liệu ghi số trang SGK.
+- **Hiệu năng:** số đo trong `docs/PERFORMANCE.md` làm trên máy build (Linux) và trên một laptop
+  Windows 11 có card rời. Chưa đo trên máy tối thiểu thật (i3, Intel UHD 620, Windows 10).
+- **Bộ cài** tải từ GitHub chưa ký số (Windows hiện cảnh báo SmartScreen lần đầu).
 
 ## 10. Cách tự kiểm chứng
 
@@ -400,6 +402,6 @@ tương ứng, không che giấu.
 | `npm test`                            | Unit test: bộ giải, 13 chủ đề Vật lý, AI (quy tắc kiểm tra), Hóa, Sinh, tệp dự án | 43 tệp, 317 test đạt      |
 | `npm run test:e2e`                    | Chạy app thật trong Chromium: AI (giả lập), mọi chủ đề Hóa/Sinh, lưu/mở, lịch sử  | 27 test đạt               |
 | `cargo test` (trong `src-tauri`)      | Rust: gọi AI, lịch sử SQLite, lưu tệp, cập nhật trong app                         | 21 test đạt               |
-| `npm run golden:llm`                  | 31 đề chuẩn với mô hình Gemini thật (`GEMINI_API_KEY`)                            | tùy mô hình (cần mạng)    |
+| `npm run golden:llm`                  | 71 đề chuẩn với mô hình Gemini thật (`GEMINI_API_KEY`)                            | tùy mô hình (cần mạng)    |
 | `node scripts/perf/measure.mjs`       | Khởi động, bộ nhớ, FPS của bản build                                              | xem `docs/PERFORMANCE.md` |
 | Trong app: menu ☰ → Nguồn & Giả định | Nguồn của mọi bộ dữ liệu, số mục chờ duyệt, giả định của chủ đề đang mở           | —                         |
