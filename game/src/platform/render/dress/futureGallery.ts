@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import type { RoomDefinition } from '../../../world/definitions';
+import type { RoomDefinition, Zone } from '../../../world/definitions';
 import { rod } from '../props/parts';
+import { ZONE_COLORS } from '../zones';
 import {
   type DressPart,
   type Patch,
@@ -13,14 +14,51 @@ import {
   wallPoint,
   footprint,
 } from './frame';
+import { painted } from './paint';
+import { mixed, toned, wallTone } from './zones/flat';
 
-// Physics Gallery (N11, 2026-12-14): a bright research corridor, with faceted light rings,
-// fine panel joints and restrained cool and zone-colour accents. The LEDs glow but cast no light.
+// Physics Gallery (N11, 2026-12-14; its eight gates since 2026-12-25): a bright corridor whose doors
+// stand in portals of their topic's colour, faceted light rings between them, wide panels with fine
+// joints. The LEDs glow but cast no light. Everything painted is one draw (the finish `paint`).
 
-const WALL_DEPTH = 0.012;
+const PANEL_DEPTH = 0.012;
 const PORTAL_MARGIN = 0.02;
 const WARM = new THREE.Color('#f2a33a');
 const ELECTRIC = new THREE.Color('#34c6f4');
+
+const PANEL = '#e8edf1';
+const JOINT_COLOR = '#9aa6b1';
+const BAND = '#8c98a4';
+const CORNICE = '#c3ccd5';
+/** The panels' rows (m above the floor): a base band, three rows, a band under the ceiling. */
+const ROWS = [0.14, 1.33, 2.52, 3.7] as const;
+const JOINT = 0.014;
+
+/** Each door outline's colour is a topic's: the topic of the room behind it. */
+const TOPIC = {
+  amber: 'kinematics',
+  electric: 'electricity',
+  green: 'dynamics',
+  orange: 'energy',
+  violet: 'optics',
+  blue: 'matter',
+  teal: 'waves',
+  red: 'magnetism',
+} as const satisfies Record<string, Zone>;
+type Accent = keyof typeof TOPIC;
+type RoomOpening = RoomDefinition['openings'][number];
+
+/** An opening's topic colour (Dynamics green, Optics violet, Waves teal…), else amber west, cyan east. */
+const accentOf = ({ accent, center }: RoomOpening): Accent =>
+  accent ?? (center < 0 ? 'amber' : 'electric');
+
+const FLOOR_JOINT = '#68737d';
+/** A portal: half the door's frame (its 2.6 m item) and 0.35 m of wall beside it, up to the cornice. */
+const PORTAL_HALF = 1.65;
+const EDGE = 0.03;
+/** The corridor's dark end, the wall of the optics room's door: that topic's black, a little violet. */
+const { field: DARK, line: VIOLET } = ZONE_COLORS.optics;
+const NIGHT = `#${mixed(DARK, VIOLET)(0.1).getHexString()}`;
 
 export function futureGallery(room: RoomDefinition, sizeOf: SizeOf): DressPart[] {
   const out = new Pieces();
@@ -28,37 +66,72 @@ export function futureGallery(room: RoomDefinition, sizeOf: SizeOf): DressPart[]
   const height = max[1] - min[1];
   const frames = wallFrames(room);
   const plans = new Map(frames.map((f) => [f.wall, new WallPlan(room, f, sizeOf)]));
-  const portals = new Map(frames.map((frame) => [frame.wall, portalPatches(room, frame, sizeOf)]));
+  const gates = new Map(
+    frames.map((frame) => [
+      frame.wall,
+      [...portalPatches(room, frame, sizeOf), ...doorPortals(room, frame, height)],
+    ]),
+  );
 
   for (const frame of frames) {
     const plan = planFor(plans, frame.wall);
-    if (!frame.alongX) continue;
-    // Matte cladding, with horizontal shadow joints at 60 cm intervals. Flat panels sit behind
-    // wall-mounted fixtures; openings stay cut out and the proud cove is cut around occupants.
-    for (let y = 0.14; y < height - 0.15; y += 0.6) {
-      const y1 = Math.min(y + 0.575, height - 0.04);
-      for (const [a0, a1] of wallRuns(plan, portals.get(frame.wall) ?? [], y, y1, 0)) {
-        out.add('gallery-white', wallBox(frame, a0, a1, y, y1, 0, WALL_DEPTH));
+    // Flat cladding lies behind everything on the wall: cut at the doorways and their portals only.
+    // The way in is behind a thin plate by its door, so its cladding is thinner still.
+    const depth = frame.wall === 'west' ? 0.006 : PANEL_DEPTH;
+    const end = frame.wall === 'east';
+    const cover = (hex: string, y0: number, y1: number, d: number) => {
+      for (const [a0, a1] of wallRuns(plan, gates.get(frame.wall) ?? [], y0, y1)) {
+        out.add('paint', painted(wallBox(frame, a0, a1, y0, y1, 0, d), hex));
       }
-      const seamTop = y1 + 0.025;
-      for (const [a0, a1] of wallRuns(plan, portals.get(frame.wall) ?? [], y1, seamTop, 0)) {
-        out.add('gallery-joint', wallBox(frame, a0, a1, y1, seamTop, 0.012, 0.016));
-      }
-    }
-    for (const [a0, a1] of wallRuns(plan, portals.get(frame.wall) ?? [], 0, 0.12, 0)) {
-      out.add('gallery-graphite', wallBox(frame, a0, a1, 0, 0.12, 0, 0.025));
-    }
-    for (const [a0, a1] of wallRuns(plan, portals.get(frame.wall) ?? [], 0.14, 0.18)) {
-      out.add('gallery-ice', wallBox(frame, a0, a1, 0.14, 0.18, 0.012, 0.032));
-    }
+    };
+    ROWS.slice(1).forEach((top, i) => {
+      cover(end ? NIGHT : PANEL, (ROWS[i] ?? 0) + JOINT, top, depth);
+      cover(
+        end ? toned(NIGHT, 0.4) : JOINT_COLOR,
+        ROWS[i] ?? 0,
+        (ROWS[i] ?? 0) + JOINT,
+        depth - 0.003,
+      );
+    });
+    cover(end ? toned(NIGHT, 0.5) : BAND, 0, ROWS[0], depth + 0.002);
+    cover(end ? toned(NIGHT, 0.5) : CORNICE, ROWS[3], height, depth);
   }
 
-  addRibs(frames, plans, portals, out);
+  addPortals(room, frames, height, out);
+  addRibs(frames, plans, gates, out);
   addFloor(room, out);
   addCeiling(room, out);
   addDoorAccents(room, frames, out);
   addInfoPanels(frames, plans, out);
   return out.parts();
+}
+
+/** Where the doors' portals stand on a wall (none round the way in, on the west end). */
+const doorPortals = (room: RoomDefinition, frame: WallFrame, height: number): Patch[] =>
+  room.openings
+    .filter((o) => o.wall === frame.wall && o.wall !== 'west')
+    .map((o) => ({ a0: o.center - PORTAL_HALF, a1: o.center + PORTAL_HALF, y0: 0, y1: height }));
+
+/**
+ * Round each door a flat portal in its topic's wall colour, from the floor to the ceiling, with a
+ * fine edge in the topic's bright one: the corridor's gates, told apart from its far end.
+ */
+function addPortals(room: RoomDefinition, frames: WallFrame[], height: number, out: Pieces): void {
+  for (const o of room.openings) {
+    const frame = frameFor(frames, o.wall);
+    const { field: wall, line } = ZONE_COLORS[TOPIC[accentOf(o)]];
+    const field = wallTone(wall);
+    for (const { a0, a1 } of doorPortals({ ...room, openings: [o] }, frame, height)) {
+      const half = o.width / 2;
+      const cover = (hex: string, p0: number, p1: number, y0: number, y1: number, d: number) =>
+        out.add('paint', painted(wallBox(frame, p0, p1, y0, y1, 0, d), hex));
+      cover(field, a0 + EDGE, o.center - half, 0, height, PANEL_DEPTH);
+      cover(field, o.center + half, a1 - EDGE, 0, height, PANEL_DEPTH);
+      cover(field, o.center - half, o.center + half, o.height, height, PANEL_DEPTH);
+      cover(line, a0, a0 + EDGE, 0, height, PANEL_DEPTH + 0.002);
+      cover(line, a1 - EDGE, a1, 0, height, PANEL_DEPTH + 0.002);
+    }
+  }
 }
 
 function addRibs(
@@ -75,8 +148,8 @@ function addRibs(
     new THREE.Vector3(3.84, 1.72, 0),
     new THREE.Vector3(3.48, 1.91, 0),
   ];
-  // A near-regular 3.25 m rhythm, nudged just beyond the existing housing edges and diffuser bays.
-  const stations = [-3.5, -0.25, 3.2, 6.3, 9.7, 12.8, 16.2, 19.3, 22.7, 25.8, 29.2, 32.3, 36];
+  // One ring in each stretch between two doors' portals, clear of the lamps and diffusers.
+  const stations = [-3.5, 4, 11.6, 17, 24, 29.6, 36];
   for (const x of stations) {
     for (let i = 0; i < crown.length - 1; i++) {
       const a = crown[i];
@@ -194,11 +267,14 @@ function addFloor(room: RoomDefinition, out: Pieces): void {
     if (skip(x)) continue;
     const zLength = max[2] - min[2] - 2 * zInset;
     out.add(
-      'gallery-joint',
-      new THREE.BoxGeometry(0.012, 0.002, zLength).translate(
-        x,
-        min[1] + 0.001,
-        (min[2] + max[2]) / 2,
+      'paint',
+      painted(
+        new THREE.BoxGeometry(0.012, 0.002, zLength).translate(
+          x,
+          min[1] + 0.001,
+          (min[2] + max[2]) / 2,
+        ),
+        FLOOR_JOINT,
       ),
     );
   }
@@ -235,12 +311,7 @@ function addDoorAccents(
   for (const opening of room.openings) {
     const frame = frameFor(frames, opening.wall);
     if (opening.wall === 'west') continue;
-    // The topic room's zone colour (Dynamics green, Optics violet, Waves teal…), else amber west, cyan east.
-    const finish = opening.accent
-      ? (`gallery-${opening.accent}` as const)
-      : opening.center < 0
-        ? 'gallery-amber'
-        : 'gallery-electric';
+    const finish = `gallery-${accentOf(opening)}` as const;
     const half = opening.width / 2;
     const yTop = Math.min(opening.height, 2.62);
     const x0 = opening.center - half - 0.055;
@@ -249,9 +320,9 @@ function addDoorAccents(
       [x0, x0 + 0.025],
       [x1 - 0.025, x1],
     ] as const) {
-      out.add(finish, wallBox(frame, a0, a1, 0.02, yTop, 0, WALL_DEPTH));
+      out.add(finish, wallBox(frame, a0, a1, 0.02, yTop, 0, PANEL_DEPTH));
     }
-    out.add(finish, wallBox(frame, x0, x1, yTop - 0.025, yTop, 0, WALL_DEPTH));
+    out.add(finish, wallBox(frame, x0, x1, yTop - 0.025, yTop, 0, PANEL_DEPTH));
   }
 }
 
@@ -307,35 +378,42 @@ function panelLines(
   const lineSet: [number, number, number, number][] =
     variant === 0
       ? [
-          [-0.39, 0.1, -0.33, -0.1],
-          [-0.33, -0.1, -0.27, 0.1], // v
-          [-0.2, 0.07, -0.11, 0.07],
-          [-0.2, -0.03, -0.11, -0.03], // =
-          [-0.04, 0.08, 0.04, 0.1],
-          [0.04, 0.1, 0.08, 0.04],
-          [0.08, 0.04, 0, -0.02],
-          [0, -0.02, 0.06, -0.1], // s
-          [0.15, 0.1, 0.25, -0.1], // /
-          [0.34, 0.1, 0.34, -0.1],
-          [0.3, 0.04, 0.38, 0.04], // t
+          [-0.38, 0.05, -0.33, -0.1],
+          [-0.33, -0.1, -0.28, 0.05], // v
+          [-0.2, 0.02, -0.11, 0.02],
+          [-0.2, -0.05, -0.11, -0.05], // =
+          [0.06, 0.04, 0, 0.05],
+          [0, 0.05, -0.03, 0.01],
+          [-0.03, 0.01, 0.05, -0.04],
+          [0.05, -0.04, 0.02, -0.1],
+          [0.02, -0.1, -0.04, -0.085], // s
+          [0.14, -0.12, 0.24, 0.12], // /
+          [0.34, 0.1, 0.34, -0.08],
+          [0.34, -0.08, 0.37, -0.1],
+          [0.3, 0.045, 0.38, 0.045], // t
         ]
       : variant === 1
         ? [
             [-0.39, -0.1, -0.39, 0.1],
             [-0.39, 0.1, -0.25, 0.1],
             [-0.39, 0.02, -0.29, 0.02], // F
-            [-0.18, 0.07, -0.1, 0.07],
-            [-0.18, -0.03, -0.1, -0.03], // =
-            [-0.04, -0.1, -0.04, 0.08],
-            [-0.04, 0.08, 0.02, 0.02],
-            [0.02, 0.02, 0.08, 0.08],
-            [0.08, 0.08, 0.08, -0.1], // m
-            [0.17, 0.01, 0.17, 0.015], // ·
-            [0.25, -0.1, 0.25, 0.08],
-            [0.25, 0.08, 0.33, 0.08],
-            [0.33, 0.08, 0.34, 0.01],
-            [0.34, 0.01, 0.25, 0.01],
-            [0.25, 0.01, 0.35, -0.1], // a
+            [-0.18, 0.02, -0.1, 0.02],
+            [-0.18, -0.05, -0.1, -0.05], // =
+            [-0.04, -0.1, -0.04, 0.05],
+            [-0.04, 0.03, 0, 0.05],
+            [0, 0.05, 0.025, 0.02],
+            [0.025, 0.02, 0.025, -0.1],
+            [0.025, 0.02, 0.06, 0.05],
+            [0.06, 0.05, 0.09, 0.02],
+            [0.09, 0.02, 0.09, -0.1], // m
+            [0.17, -0.025, 0.17, -0.02], // ·
+            [0.25, 0.045, 0.32, 0.05],
+            [0.32, 0.05, 0.35, 0.02],
+            [0.35, 0.02, 0.35, -0.1],
+            [0.35, -0.025, 0.28, -0.025],
+            [0.28, -0.025, 0.25, -0.06],
+            [0.25, -0.06, 0.28, -0.1],
+            [0.28, -0.1, 0.35, -0.08], // a
           ]
         : variant === 2
           ? [
@@ -426,15 +504,9 @@ function portalPatches(room: RoomDefinition, frame: WallFrame, sizeOf: SizeOf): 
   });
 }
 
-/** Subtract placement-derived portals after WallPlan has cut real doors and wall occupants. */
-function wallRuns(
-  plan: WallPlan,
-  portals: Patch[],
-  y0: number,
-  y1: number,
-  gap = 0.02,
-): [number, number][] {
-  let runs = plan.runs(y0, y1, false, gap);
+/** The stretches of a flat band: the doorways cut out by WallPlan, then the portals. */
+function wallRuns(plan: WallPlan, portals: Patch[], y0: number, y1: number): [number, number][] {
+  let runs = plan.runs(y0, y1, true, 0);
   for (const portal of portals) {
     if (portal.y0 >= y1 || y0 >= portal.y1) continue;
     const next: [number, number][] = [];

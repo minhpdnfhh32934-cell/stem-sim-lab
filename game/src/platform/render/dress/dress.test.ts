@@ -8,6 +8,7 @@ import { BUILT_IN_MODELS } from '../../../simulation/models';
 import type { RoomDefinition } from '../../../world/definitions';
 import { onWall, wallFrames, WallPlan } from './frame';
 import { dressRoom } from './index';
+import { mark } from './zones/kinematics';
 
 // Room styles (Phase U): the dressing stays inside its room, out of its doorways, behind or clear
 // of what stands at its walls, and within a triangle budget (decoration, drawn every frame).
@@ -56,6 +57,15 @@ describe('room dressing', { timeout: 30_000 }, () => {
     expect(dressRoom(content.rooms.get('teacher-bathroom'), sizeOf)).toEqual([]);
   });
 
+  it("marks the throwing lane's metres where its signs stand", () => {
+    const room = content.rooms.get('phys-kinematics');
+    const at = (item: string) => room.placements.find((p) => p.item === item)?.position[2];
+    expect(at('projectile-launcher')).toBe(room.bounds.min[2] + mark(0));
+    for (const m of [5, 10, 15, 20]) {
+      expect(at(`range-marker-${m}`)).toBe(room.bounds.min[2] + mark(m));
+    }
+  });
+
   it('builds the future gallery inside its bounds and keeps the walking lane open', () => {
     const room = content.rooms.get('physics-lab');
     const all = vertices(room);
@@ -82,7 +92,13 @@ describe('room dressing', { timeout: 30_000 }, () => {
       expect(v.y).toBeLessThanOrEqual(max[1] + 1e-6);
       expect(v.z).toBeGreaterThanOrEqual(min[2] - 1e-6);
       expect(v.z).toBeLessThanOrEqual(max[2] + 1e-6);
-      if (v.x < max[0] - 0.02 && v.y > 0.02 && v.y < 2.2 && Math.abs(v.z) < 1.7) {
+      if (
+        v.x > min[0] + 0.02 &&
+        v.x < max[0] - 0.02 &&
+        v.y > 0.02 &&
+        v.y < 2.2 &&
+        Math.abs(v.z) < 1.7
+      ) {
         throw new Error(`decoration intrudes into the walking lane at ${v.toArray().join(', ')}`);
       }
     }
@@ -94,7 +110,10 @@ describe('room dressing', { timeout: 30_000 }, () => {
     '%s: inside its room, a draw per finish, in budget',
     (_, room) => {
       const parts = dressRoom(room, sizeOf);
-      if (!YOUNG.has(room.style)) expect(parts.length).toBeGreaterThan(3);
+      // A deck's paint is one draw, whatever its colours: paint, metal, the windows' sky.
+      if (!YOUNG.has(room.style)) {
+        expect(parts.length).toBeGreaterThanOrEqual(room.style === 'starship-deck' ? 2 : 4);
+      }
       expect(new Set(parts.map((p) => p.finish)).size).toBe(parts.length);
       const triangles = parts.reduce((n, { geometry }) => n + (geometry.index?.count ?? 0) / 3, 0);
       expect(triangles).toBeLessThan(60_000);

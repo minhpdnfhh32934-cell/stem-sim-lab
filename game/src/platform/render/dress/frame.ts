@@ -42,6 +42,13 @@ export function wallFrames(room: RoomDefinition): WallFrame[] {
   });
 }
 
+/** The wall facing the doorway: opposite the room's first opening (else the east one). */
+export function facingWall(room: RoomDefinition): Wall {
+  const opposite = { west: 'east', east: 'west', north: 'south', south: 'north' } as const;
+  const door = room.openings[0]?.wall;
+  return door ? opposite[door] : 'east';
+}
+
 /** A rectangle on a wall: along a0…a1, up y0…y1 (above the floor). */
 export interface Patch {
   readonly a0: number;

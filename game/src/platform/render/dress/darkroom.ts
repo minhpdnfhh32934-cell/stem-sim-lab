@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import type { RoomDefinition } from '../../../world/definitions';
 import type { Finish } from '../palette';
 import { rod, sphere } from '../props/parts';
+import { zoneOf } from '../zones';
 import {
   type DressPart,
+  facingWall,
   footprint,
   moduleEdges,
   onWall,
@@ -16,6 +18,7 @@ import {
   WallPlan,
   wallPoint,
 } from './frame';
+import { drawnOn, mixed, type Point, ribbon } from './zones/flat';
 
 // The optics darkroom (Phú 2026-12-11: the dark booth made striking, as a modern school's optics
 // room is). Matte navy acoustic panels on charcoal walls, a strip of white light's six colours
@@ -35,6 +38,8 @@ const CORNICE = [2.62, 2.66] as const;
 const PANEL_D = 0.014;
 const STRIP_D = 0.012;
 const SEAM = 0.03;
+/** The acoustic panels' colour (the finish `acoustic`), into which a booth's lines fade. */
+const WALL = '#2b3b52';
 /** The upper wall's diagrams: their centre height (m) and half size. */
 const DIAGRAM_Y = 3.65;
 const DIAGRAM = [0.95, 0.62] as const;
@@ -58,7 +63,7 @@ export function opticsDarkroom(room: RoomDefinition, sizeOf: SizeOf): DressPart[
   let motif = 0;
   for (const frame of frames) {
     const plan = new WallPlan(room, frame, sizeOf);
-    cladding(out, plan, frame);
+    cladding(out, plan, frame, !isBooth(room));
     curtains(out, room, plan, frame);
     if (frame === mural) continue;
     // The diagrams along the upper wall, out of the laser's zone near the mural's wall (none in a
@@ -82,13 +87,55 @@ export function opticsDarkroom(room: RoomDefinition, sizeOf: SizeOf): DressPart[
       draw?.(out, onWall(frame, a, DIAGRAM_Y, STRIP_D));
     }
   }
-  if (mural) {
+  if (mural && isBooth(room)) boothLines(out, room, mural);
+  else if (mural) {
     const plan = new WallPlan(room, mural, sizeOf);
     muralWallPieces(out, plan, mural);
     laser(out, room, mural);
   }
+  louvres(out, room, sizeOf);
   floorMarks(out, room, sizeOf);
   return out.parts();
+}
+
+/**
+ * A booth's own lines, faint on the wall facing its door: rings round one point, all as far apart
+ * (waves on water), or the rays of a point charge's field, at equal angles. They fade outwards.
+ */
+function boothLines(out: Pieces, room: RoomDefinition, frame: WallFrame): void {
+  const [s0, s1] = frame.span;
+  const h = room.bounds.max[1] - room.bounds.min[1];
+  // Its middle, behind the bench: from the viewer's left, and up.
+  const [cx, cy, reach] = [(s1 - s0) / 2, 1.5, 2.6];
+  const colors = zoneOf(room);
+  if (!colors) return;
+  const fade = mixed(colors.line, WALL);
+  const ink = (_: number, x: number, y: number) =>
+    fade(0.35 + 0.65 * Math.min(1, Math.hypot(x - cx, y - cy) / reach));
+  const place = drawnOn(frame, frame.span, 0, PANEL_D + 0.0008);
+  const inside = ([x, y]: Point) => x > 0.03 && x < s1 - s0 - 0.03 && y > 0.12 && y < h - 0.06;
+  const draw = (points: Point[]) => {
+    // Cut at the wall's edges: each stretch inside is a line of its own.
+    let run: Point[] = [];
+    for (const p of [...points, null]) {
+      if (p && inside(p)) run.push(p);
+      else {
+        if (run.length > 1) out.add('paint', place(ribbon(run, 0.012, ink)));
+        run = [];
+      }
+    }
+  };
+  const at = (r: number, t: number): Point => [cx + r * Math.cos(t), cy + r * Math.sin(t)];
+  if (room.zone === 'waves') {
+    for (let r = 0.2; r < reach; r += 0.2) {
+      draw(Array.from({ length: 121 }, (_, i) => at(r, (2 * Math.PI * i) / 120)));
+    }
+  } else {
+    for (let k = 0; k < 24; k++) {
+      const t = (2 * Math.PI * (k + 0.5)) / 24;
+      draw(Array.from({ length: 41 }, (_, i) => at(0.35 + ((reach - 0.35) * i) / 40, t)));
+    }
+  }
 }
 
 /** The side walls' stretch (along them) out of the laser's zone by the mural's wall. */
@@ -100,7 +147,7 @@ function sideKeep(frame: WallFrame, mural: WallFrame): [number, number] {
 }
 
 /** Acoustic panels in two rows of modules, and the spectrum cornice over them. */
-function cladding(out: Pieces, plan: WallPlan, frame: WallFrame): void {
+function cladding(out: Pieces, plan: WallPlan, frame: WallFrame, spectrum: boolean): void {
   const edges = moduleEdges(frame.span);
   for (const [y0, y1] of [LOWER, MAIN]) {
     for (let k = 0; k + 1 < edges.length; k++) {
@@ -113,6 +160,7 @@ function cladding(out: Pieces, plan: WallPlan, frame: WallFrame): void {
       }
     }
   }
+  if (!spectrum) return;
   // Six colours, red to violet, each a sixth of the wall.
   const [s0, s1] = frame.span;
   const sixth = (s1 - s0) / SPECTRUM.length;
@@ -571,25 +619,21 @@ function imageRail(out: Pieces, frame: WallFrame, a0: number, a1: number): void 
   out.add('emblem-warm', rod(0.0025, at(lamp + 0.012, top), at(screen - 0.009, image), 4));
 }
 
-/**
- * A green laser zigzagging up between small mirrors on the two side walls near the mural's wall,
- * from a laser head low on one of them, all above head height.
- */
-/** The wall facing the doorway: opposite the first opening's (else the east). */
-function muralFrame(room: RoomDefinition, frames = wallFrames(room)): WallFrame | undefined {
-  const door = room.openings[0]?.wall;
-  const opposite = { west: 'east', east: 'west', north: 'south', south: 'north' } as const;
-  const muralWall = door ? opposite[door] : 'east';
-  return frames.find((f) => f.wall === muralWall);
-}
+/** The mural's wall: the one facing the doorway. */
+const muralFrame = (room: RoomDefinition, frames = wallFrames(room)): WallFrame | undefined =>
+  frames.find((f) => f.wall === facingWall(room));
+
+/** The field and ripple booths are dark for their screens and share only the darkroom's finish. */
+const isBooth = ({ zone }: RoomDefinition): boolean => zone !== undefined && zone !== 'optics';
 
 /**
  * The laser's path in world coordinates: from its head, the points where it turns, to its stop,
  * zigzagging up between the side walls near the mural's wall (the renderer runs a spark along it).
+ * None in a booth: laser and spectrum are the optics room's.
  */
 export function laserPath(room: RoomDefinition): THREE.Vector3[] {
   const mural = muralFrame(room);
-  if (!mural) return [];
+  if (!mural || isBooth(room)) return [];
   const h = room.bounds.max[1] - room.bounds.min[1];
   // Along the mural's wall the side walls are at its span's ends; the beams cross between them.
   const [s0, s1] = mural.span;
@@ -598,15 +642,17 @@ export function laserPath(room: RoomDefinition): THREE.Vector3[] {
   for (let i = 0; i <= bounces; i++) {
     const a = i % 2 === 0 ? s0 + 0.03 : s1 - 0.03;
     const off = 0.45 + (1.3 * i) / bounces;
-    // Above head height and under the ceiling: from 3.15 m up (a low room, Phase N11's 3 m booth:
-    // from 0.65 m under its ceiling).
-    const low = Math.min(3.15, h - 0.65);
-    const y = low + ((Math.min(h - 0.5, 4.6) - low) * i) / bounces;
+    // Between the room's sign (its top 4.15 m up) and the ceiling, so that no beam crosses the sign.
+    const y = h - 0.75 + (0.45 * i) / bounces;
     points.push(wallPoint(mural, a, y, off));
   }
   return points;
 }
 
+/**
+ * A green laser zigzagging up between small mirrors on the two side walls near the mural's wall,
+ * from a laser head low on one of them, all above head height.
+ */
 function laser(out: Pieces, room: RoomDefinition, mural: WallFrame): void {
   const points = laserPath(room);
   for (let i = 0; i + 1 < points.length; i++) {
@@ -633,6 +679,32 @@ function laser(out: Pieces, room: RoomDefinition, mural: WallFrame): void {
       mount(0.075, 0.11, 0.11, 'mirror');
     }
   });
+}
+
+/**
+ * A black egg-crate louvre in each lamp's housing: from across the room the slats hide the lamp's
+ * bright face (it was the brightest thing in the dark), from under it the light still falls through.
+ */
+function louvres(out: Pieces, room: RoomDefinition, sizeOf: SizeOf): void {
+  const fixtures = new Set(room.lights.map((l) => l.fixture));
+  const lamp = room.placements.find((p) => fixtures.has(p.id))?.item;
+  const [cell, deep, thin] = [0.075, 0.05, 0.004];
+  for (const p of room.placements) {
+    const box = p.item === lamp ? footprint(p, sizeOf) : null;
+    if (!box) continue;
+    const [x0, y0, z0, x1, , z1] = box;
+    const y = y0 - 0.004 - deep / 2;
+    const slats = (from: number, to: number) => {
+      const n = Math.max(1, Math.round((to - from) / cell));
+      return Array.from({ length: n - 1 }, (_, i) => from + ((to - from) * (i + 1)) / n);
+    };
+    for (const x of slats(x0, x1)) {
+      out.add('velvet', new THREE.BoxGeometry(thin, deep, z1 - z0).translate(x, y, (z0 + z1) / 2));
+    }
+    for (const z of slats(z0, z1)) {
+      out.add('velvet', new THREE.BoxGeometry(x1 - x0, deep, thin).translate((x0 + x1) / 2, y, z));
+    }
+  }
 }
 
 /**
