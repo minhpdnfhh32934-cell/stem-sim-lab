@@ -238,6 +238,16 @@ cả hai bản.
 - Đo riêng CPU ở ba chỗ trông chậm hơn (phòng giáo viên, góc sảnh, bệ phóng; mức Thấp), hai bản liền nhau: bản mới ngang bản cũ.
 - **Nắng qua cửa sổ và sàn bóng** chỉ vẽ từ mức Vừa; mức Thấp giữ màu tường, cửa sổ, cây và các hình định luật.
 - **Chưa đo trên card tích hợp:** ở đó phần card vẽ thêm có thể tốn gấp nhiều lần.
+- **Sau lượt sửa máy vẽ (29/12/2026)** đo lại sáu chỗ, không chỗ nào chậm hơn 10 % so với trung bình hai lượt ở bảng. Khung mức
+  Vừa: phòng chuẩn bị 3,3 / 3,0 ms, lối vào sảnh 3,8 / 3,6, hành lang Vật lý 3,9, Động học 5,3, Điện học 6,5, Chất lưu, Nhiệt 6,1.
+  Khung mức Thấp, cùng thứ tự: 1,7, 2,2, 3,7, 4,4, 4,8, 4,3 ms.
+- **Khung chậm nhất khi máy chưa có chương trình vẽ nào lưu sẵn** (hồ sơ trình duyệt mới, mức Vừa, RTX 5060):
+  - vào game rồi nhìn gương lần đầu 48 ms; từ hành lang quay lại nhìn gương 335 → 149 ms (vẽ trước vài vật mỗi khung);
+  - đi tới cửa sảnh, ngang bồn rửa tay: 186 đến 240 ms qua bốn lượt (trước khi sửa, một lượt: 216 ms). Thành phố dưới sàn kính
+    nay nạp khi người chơi còn cách sảnh 4 m và có hình khoảng 0,6 s sau khi bấm mở cửa, trước lúc cửa mở đủ để nhìn vào;
+    trước đó sàn đen khoảng 0,7 s sau bước chân đầu tiên.
+- **Chưa sửa:** đổi mức chất lượng lần đầu trong lúc chơi vẫn đứng hình: Vừa → Thấp 1,5 s, Vừa → Cao 8 s (mọi vật liệu biên dịch
+  trong một khung). Các lần đổi lại về sau dưới 50 ms.
 
 ## Lượt tối ưu trước ngày nộp (#481, 25/12/2026)
 
