@@ -3,6 +3,7 @@ import type { RoomDefinition } from '../../../world/definitions';
 import type { SizeOf } from '../dress';
 import type { Palette } from '../palette';
 import type { Life } from './life';
+import { chargeArrows, compassWall } from './needles';
 import { pendulumWave } from './pendulumWave';
 
 /** What a decoration is built with. */
@@ -38,4 +39,8 @@ export interface Ambient {
 }
 
 /** Every moving decoration, made once per renderer. `ambient.test.ts` runs each of them. */
-export const AMBIENTS: readonly (() => Ambient)[] = [pendulumWave];
+export const AMBIENTS: readonly (() => Ambient)[] = [
+  pendulumWave,
+  compassWall,
+  chargeArrows,
+];

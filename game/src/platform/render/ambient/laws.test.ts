@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   BOUNCE,
@@ -14,6 +15,7 @@ import {
   wavePeriod,
 } from './laws';
 import { type Life } from './life';
+import { CHARGES, COMPASS } from './needles';
 import { Show } from './show';
 
 // The laws the moving decorations are drawn from.
@@ -99,6 +101,26 @@ describe('the field of two opposite poles', () => {
       const [fx, fy] = poleField(x, y, plus, minus);
       expect(fx).toBeCloseTo(ex / Math.hypot(ex, ey), 5);
       expect(fy).toBeCloseTo(ey / Math.hypot(ex, ey), 5);
+    }
+  });
+
+  it('is along a magnet on its axis, away from + and towards −, and against it beside it', () => {
+    for (const x of [-2, -0.6, 0.6, 2]) {
+      expect(poleField(x, 0, COMPASS.plus, COMPASS.minus)).toEqual([1, expect.closeTo(0, 9)]);
+    }
+    expect(poleField(0, 0.5, COMPASS.plus, COMPASS.minus)[0]).toBeCloseTo(-1, 9);
+    expect(poleField(0, -0.5, COMPASS.plus, COMPASS.minus)[0]).toBeCloseTo(-1, 9);
+  });
+
+  it('is drawn with both poles always inside the picture', () => {
+    for (const wall of [COMPASS, CHARGES]) {
+      for (let k = 0; k <= 40; k++) {
+        const move = wall.path(k / 40, new THREE.Vector2());
+        const [z, y] = [wall.plus[0] + move.x, wall.plus[1] + move.y];
+        expect(Math.abs(z)).toBeLessThan(wall.size[0] / 2 - 0.05);
+        expect(Math.abs(y)).toBeLessThan(wall.size[1] / 2 - 0.05);
+        if (!wall.together) expect(Math.abs(z - wall.minus[0])).toBeGreaterThan(0.3);
+      }
     }
   });
 });
