@@ -19,7 +19,7 @@ import {
   wallPoint,
 } from './frame';
 import { lampsOf } from './lamplight';
-import { disc, drawnOn, mixed, type Point, ribbon } from './zones/flat';
+import { disc, drawnOn, mixed, PLUS, type Point, ribbon } from './zones/flat';
 
 // The optics darkroom (Phú 2026-12-11: the dark booth made striking, as a modern school's optics
 // room is). Matte navy acoustic panels on charcoal walls, a strip of white light's six colours
@@ -137,11 +137,11 @@ function boothLines(out: Pieces, room: RoomDefinition, frame: WallFrame): void {
       draw(Array.from({ length: 41 }, (_, i) => at(0.2 + ((reach - 0.2) * i) / 40, t)));
     }
     // The charge they leave: a positive one, as in the electricity room's drawing.
-    out.add('paint', place(disc(cx, cy, 0.12, ink, 32)));
+    out.add('paint', place(disc(cx, cy, 0.12, PLUS, 32)));
     const front = drawnOn(frame, frame.span, 0, PANEL_D + 0.0016);
     const [a, b] = [0.065, 0.026];
-    out.add('paint', front(ribbon([at(a, 0), at(a, Math.PI)], b, WALL)));
-    out.add('paint', front(ribbon([at(a, Math.PI / 2), at(a, -Math.PI / 2)], b, WALL)));
+    out.add('paint', front(ribbon([at(a, 0), at(a, Math.PI)], b, '#ffffff')));
+    out.add('paint', front(ribbon([at(a, Math.PI / 2), at(a, -Math.PI / 2)], b, '#ffffff')));
   }
 }
 

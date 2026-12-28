@@ -25,6 +25,9 @@ export function wallTone(zone: Zone): string {
   return `#${mixed(toned(field, 2), line)(TOWARDS_LINE[zone] ?? 0).getHexString()}`;
 }
 
+/** A positive charge in the field booth, moving on one wall and drawn on another. */
+export const PLUS = '#D94848';
+
 /** Between two paints: `a` at 0, `b` at 1. */
 export function mixed(a: string, b: string): (k: number) => THREE.Color {
   const [from, to] = [new THREE.Color(a), new THREE.Color(b)];

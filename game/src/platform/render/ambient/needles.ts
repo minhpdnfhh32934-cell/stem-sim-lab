@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { RoomDefinition } from '../../../world/definitions';
+import { PLUS } from '../dress/zones/flat';
 import { ZONE_COLORS } from '../zones';
 import { dome, FIXED, type Law, type LawData, lawPiece, piece } from './lawPiece';
 
@@ -231,7 +232,7 @@ export const CHARGES: NeedleWall = {
     ];
   },
   bodies: (at) => [
-    piece(at.dome([-1, 0.1], 0.08, 0.03), '#D94848', MOVING),
+    piece(at.dome([-1, 0.1], 0.08, 0.03), PLUS, MOVING),
     piece(at.slab([-1, 0.1], [0.064, 0.016], ...SIGN), '#ffffff', MOVING),
     piece(at.slab([-1, 0.1], [0.016, 0.064], ...SIGN), '#ffffff', MOVING),
     piece(at.dome([0.95, -0.1], 0.08, 0.03), '#3B82F6', FIXED),

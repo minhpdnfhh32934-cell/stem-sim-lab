@@ -28393,14 +28393,14 @@
     "visual": {
       "shape": "box",
       "size": [1.6, 0.34, 0.03],
-      "color": "#14090a",
+      "color": "#081018",
       "label": {
         "text": "DARKROOM · ELECTRIC FIELD",
         "vi": {
           "text": "PHÒNG TỐI · ĐIỆN TRƯỜNG"
         },
-        "color": "#ff5a4f",
-        "background": "#14090a",
+        "color": "#8fdcf7",
+        "background": "#081018",
         "lit": true
       }
     }
