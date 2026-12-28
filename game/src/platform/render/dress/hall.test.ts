@@ -73,6 +73,7 @@ describe('the hall, home and clean dressing', { timeout: 30_000 }, () => {
     const paint = geometryOf(room(id), 'paint');
     expect(paint?.getAttribute('color').count).toBe(paint?.getAttribute('position').count);
     const triangles = parts.reduce((n, { geometry }) => n + (geometry.index?.count ?? 0) / 3, 0);
+    // Aim: under 8 000. The hub is over it for its leaves and its timber (the hard limit is 60 000).
     expect(triangles, `${id}: ${triangles}`).toBeLessThan(12_000);
   });
 
@@ -105,7 +106,7 @@ describe('the hall, home and clean dressing', { timeout: 30_000 }, () => {
     expect(panes(room('cleanroom-corridor'))).toEqual([]);
   });
 
-  it.each(['preparation-room', 'teacher-room'])('%s: a metre clear round its doorways', (id) => {
+  it.each(['preparation-room', 'teacher-room'])('%s: 0.85 m clear round its doorways (window frames too)', (id) => {
     const r = room(id);
     const { min, max } = r.bounds;
     const paint = geometryOf(r, 'paint');

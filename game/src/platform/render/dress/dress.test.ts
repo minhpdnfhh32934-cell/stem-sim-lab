@@ -6,7 +6,7 @@ import { buildContent } from '../../../game/content';
 import { BUILT_IN_BEHAVIORS } from '../../../gameplay/interaction/behaviors';
 import { BUILT_IN_MODELS } from '../../../simulation/models';
 import type { RoomDefinition } from '../../../world/definitions';
-import { onWall, wallFrames, WallPlan } from './frame';
+import { footprint, onWall, wallFrames, WallPlan } from './frame';
 import { dressRoom } from './index';
 
 // Room styles (Phase U): the dressing stays inside its room, out of its doorways, behind or clear
@@ -135,6 +135,11 @@ describe('room dressing', { timeout: 30_000 }, () => {
     '%s: what stands out off the wall keeps clear of what stands at it (a board, a monitor, a sign)',
     (_, room) => {
       const all = vertices(room);
+      // A lived-in room's blanket lies on its bed.
+      const bed = room.placements.find((p) => p.item === 'bed');
+      const [x0 = 0, y0 = 0, z0 = 0, x1 = 0, , z1 = 0] = (bed && footprint(bed, sizeOf)) ?? [];
+      const onBed = (v: THREE.Vector3) =>
+        v.x > x0 && v.x < x1 && v.z > z0 && v.z < z1 && v.y > y0 + 0.38;
       for (const frame of wallFrames(room)) {
         const plan = new WallPlan(room, frame, sizeOf);
         for (const o of plan.occupants) {
@@ -142,8 +147,7 @@ describe('room dressing', { timeout: 30_000 }, () => {
             const a = frame.alongX ? v.x : v.z;
             const d = frame.inward * ((frame.alongX ? v.z : v.x) - frame.at);
             const y = v.y - frame.floor;
-            // A home room's blanket lies on its bed.
-            if (room.style === 'home' && o.y1 < 0.51 && y > 0.38) return false;
+            if (bed && onBed(v)) return false;
             // Flat cladding (≤ 14 mm off any wall) lies behind; nothing else may reach into the occupant.
             return (
               offWalls(room, v) > 0.015 &&
