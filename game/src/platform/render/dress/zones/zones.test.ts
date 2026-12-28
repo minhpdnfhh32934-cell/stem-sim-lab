@@ -2,10 +2,31 @@ import { describe, expect, it } from 'vitest';
 import { CHARGE, field, fieldLines } from './electricity';
 import { START, track } from './energy';
 import type { Point } from './flat';
+import { ANGLES, flight, FURTHEST, landing } from './kinematics';
 import { LEVEL, VESSELS, water } from './matter';
 import { around } from './windows';
 
 // The large drawings of the Physics rooms are the physics drawn right.
+
+describe('kinematics: three throws of one speed', () => {
+  const range = (degrees: number) => flight(degrees, landing(degrees))[0];
+
+  it('come down on the line they left, 30° and 60° at the same place, 45° furthest', () => {
+    for (const a of ANGLES) expect(flight(a, landing(a))[1]).toBeCloseTo(0, 9);
+    expect(range(30)).toBeCloseTo(range(60), 9);
+    expect(range(45)).toBeCloseTo(FURTHEST, 9);
+    expect(range(30)).toBeLessThan(FURTHEST);
+  });
+
+  it('go equal steps along the wall in equal times and fall ½ g t² below their first line', () => {
+    const [x1, y1] = flight(60, 0.1);
+    for (const n of [2, 5, 9]) {
+      const [x, y] = flight(60, n * 0.1);
+      expect(x).toBeCloseTo(n * x1, 9);
+      expect(n * (y1 + 4.905 * 0.01) - y).toBeCloseTo(4.905 * (n * 0.1) ** 2, 9);
+    }
+  });
+});
 
 describe('energy: a roller coaster let go from its highest point', () => {
   const rail = track();

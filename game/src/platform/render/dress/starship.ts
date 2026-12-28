@@ -14,7 +14,7 @@ import { painted } from './paint';
 import { electricityDrawing } from './zones/electricity';
 import { energyDrawing } from './zones/energy';
 import { toned, wallTone } from './zones/flat';
-import { distanceScale } from './zones/kinematics';
+import { kinematicsDrawing } from './zones/kinematics';
 import { matterDrawing } from './zones/matter';
 import { addWindow, around, windowsOf } from './zones/windows';
 
@@ -67,7 +67,7 @@ interface Drawing {
   ) => void;
 }
 const DRAWINGS: Partial<Record<Zone, Drawing>> = {
-  kinematics: { wall: 'east', along: [0, 26], up: 1.2, rail: true, draw: distanceScale },
+  kinematics: { wall: 'east', along: [0, 26], up: 1.2, rail: true, draw: kinematicsDrawing },
   energy: { wall: 'east', along: [0.5, 11.5], up: 0.8, draw: energyDrawing },
   matter: { wall: 'east', along: [8.75, 13.65], up: 0.85, draw: matterDrawing },
   electricity: { wall: 'west', along: [0.25, 4.15], up: 0.7, draw: electricityDrawing },
