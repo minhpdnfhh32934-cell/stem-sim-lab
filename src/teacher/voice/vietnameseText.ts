@@ -787,7 +787,21 @@ const NUMBER = String.raw`\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)(?:,\d+)?|[1-9]\
 const UNIT_CANDIDATE = String.raw`(?:°[CF]?|%|[A-Za-zµμΩ][A-Za-zµμΩ²³⁻¹·⋅./()^{}\d−-]*)`;
 // A decimal exponent: any in braces; bare only "0.5" or "4,7", never the next factor or list item
 // ("2^2.10.60", "10^1,10^2", "2.10^5,3.10^6").
-const DECIMAL_EXP = String.raw`(?<=\{[+\-−]?)\d+[.,]\d+(?=[^\d.,^{}]*\})|(?:0\.\d+|\d+,\d+)(?![\d^\p{L}⁰¹²³⁴-⁹√]|[ \t]*[<>≤≥][ \t]*\p{L}[\p{L}\p{N}_]*[ \t]*[<>≤≥]|[.,][\d\p{L}(]|[ \t]*[·⋅×*][ \t]*[\d\p{L}(])`;
+const DECIMAL_EXP = String.raw`(?<=\{[+\-−]?)\d+[.,]\d+(?=[^\d.,^{}]*\})|(?:0\.\d+|\d+,\d+)(?![\d^\p{L}⁰¹²³⁴-⁹√]|[.,][\d\p{L}(]|[ \t]*[·⋅×*][ \t]*[\d\p{L}(])`;
+// A number alone: "1", "0,5", "10^-7", "1,8·10⁻⁵".
+const VALUE = String.raw`[ \t]*[+\-−]?\d+(?:[.,]\d+)*(?:[ \t]*[·⋅×x*][ \t]*10(?!\d))?(?:\^[({]?[+\-−]?\d+(?:[.,]\d+)?[)}]?|[⁺⁻]?[⁰¹²³⁴-⁹]+)?`;
+const COMPARE = '[ \\t]*[<>≤≥]=?';
+// What an expression is made of: signs, digits, one-letter symbols, "ab", "sin"; never "nên", "pH".
+const EXPRESSION = String.raw`(?:[^\p{L}\n.,;:=⇒→]|[.,](?=\d)|Δ?(?:[a-z]{1,4}|(?![a-z])\p{L})(?!\p{L}))*`;
+/**
+ * The comma of "f(x) = x^2,1 < x/2 < 3": x² and where it holds. After a power, a number that is
+ * compared belongs to the exponent only when the other side is a number alone ("10^-4,7 > 10^-7").
+ */
+export const DOMAIN_COMMA =
+  String.raw`,(?=\d+${COMPARE}(?!${VALUE}(?:${COMPARE}${VALUE})*` +
+  String.raw`(?![\p{L}\d^({[]|[.,]\d|[ \t]*[+\-−·⋅×*/|√<>≤≥]|[ \t]+(?:${EXPRESSION}[<>≤≥]|(?:[a-z]{2,3}[ \t(]+)?[a-z](?!\p{L})))))`;
+const DOMAIN_AFTER_POWER = new RegExp(String.raw`(?<=\^[+\-−]?\d+)${DOMAIN_COMMA}`, 'gu');
+
 // Never inside an exponent: in "2^{-3}" the "3" is left to POWER ("mũ trừ ba"), not read alone.
 // A bare power of ten ("10^{-3} m", "10^-7") is a quantity of its own, so its unit is read.
 const QUANTITY = new RegExp(
@@ -1228,7 +1242,10 @@ export function toSpeech(content: string, context: SpeechContext = {}): string {
   const chemContext = Boolean(context.chemistry) || CHEM_WORDS.test(content);
   // Concentrations "[S]", "[H⁺]" → "nồng độ S" (audit VOI-02), in text and in LaTeX alike; an
   // interval "[a, b]" or a citation "[1]", "[Wikipedia]" is not a species and is left.
-  let s = readStrands(concentrations(stripMarkdown(content)));
+  let s = readStrands(
+    // Before any word is read: the comma of a domain gets its space, so it is no decimal comma.
+    concentrations(stripMarkdown(content).replace(DOMAIN_AFTER_POWER, ', ')),
+  );
   // Math segments first: they use their own grammar.
   s = s
     .replace(/\$\$([\s\S]+?)\$\$/g, (_m, m: string) => `\n${latexSpeech(m)}.\n`)

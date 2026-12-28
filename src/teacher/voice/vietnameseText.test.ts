@@ -142,6 +142,31 @@ describe('toSpeech', () => {
     expect(toSpeech('10^-4,7. Vậy')).toContain('phẩy bảy');
   });
 
+  it.each([
+    'x/2',
+    '2x',
+    '2 x',
+    'x + 1',
+    '3 − x',
+    '|x|',
+    '√x',
+    '(x + 1)/2',
+    '2 sin x',
+    'Δt',
+    'v_0/2',
+    '[H+]',
+  ])('a power, then where it holds: "x^2,1 < %s < 3" has no decimal exponent', (inside) => {
+    for (const domain of [`1 < ${inside} < 3`, `3 ≥ ${inside} ≥ 1`, `0 < ${inside}`])
+      expect(toSpeech(`f(x) = x^2,${domain}`)).toBe(toSpeech(`f(x) = x^2, ${domain}`));
+  });
+
+  it.each(['10^-7', '1,8·10^-5', '10^-2 M', '10^-7 > 10^-9', '10^-7 nên môi trường axit (pH < 7)'])(
+    'a power compared with a number alone keeps its decimal exponent: "10^-4,7 > %s"',
+    (other) => {
+      expect(toSpeech(`Vì 10^-4,7 > ${other}`)).toContain('mười mũ trừ bốn phẩy bảy lớn hơn');
+    },
+  );
+
   it('reads a physics sentence with numbers, units and a symbol', () => {
     expect(toSpeech('Gia tốc rơi tự do g = 9,81 m/s².')).toBe(
       'Gia tốc rơi tự do gờ bằng chín phẩy tám mốt mét trên giây bình phương.',
