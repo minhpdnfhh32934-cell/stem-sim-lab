@@ -31,6 +31,12 @@ const CARD_H = CARD.h;
 /** Its fade (s) in and out. */
 const FADE_S = 0.18;
 const FONT = "'Segoe UI', system-ui, sans-serif";
+/**
+ * The print's map while it has none (never drawn: the print is hidden then): the material's program
+ * is the printed one's from the start, compiled at the world's entry. Given its first map near the
+ * hub's door, it linked in a frame (0.54 s with an empty shader cache, RTX 5060 laptop, 2026-12-29).
+ */
+const UNPRINTED = new THREE.Texture();
 const INK = '#14202b';
 const PAPER = '#eef4fa';
 const DIM = '#9fb0c0';
@@ -90,6 +96,8 @@ export class PeriodicBoard {
     transparent: true,
     roughness: 0.6,
     metalness: 0,
+    map: UNPRINTED,
+    emissiveMap: UNPRINTED,
     emissive: '#ffffff',
     emissiveIntensity: 0.45,
   });
@@ -223,8 +231,8 @@ export class PeriodicBoard {
     this.printed = '';
     this.printTexture?.dispose();
     this.printTexture = null;
-    this.printMaterial.map = null;
-    this.printMaterial.emissiveMap = null;
+    this.printMaterial.map = UNPRINTED;
+    this.printMaterial.emissiveMap = UNPRINTED;
     this.printCanvas = null;
     this.shownKey = '';
     this.card.visible = false;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import type { Game } from '../../game/Game';
 import labItems from '../../content/items.json';
 import { bootTestGame } from '../../game/testing';
@@ -17,6 +18,7 @@ import {
   WorldRenderer,
 } from './WorldRenderer';
 import { oldPhysicsHall } from '../../game/parkedPhysics';
+import { SELF_LAYER } from './body/BodyModel';
 import { PaintedTexture } from './paintedTexture';
 
 // Characterization: the lights setLighting gives each world scene — since phase UX2 each room's own
@@ -854,6 +856,96 @@ describe('the world behind a panel that covers it', () => {
     } finally {
       clock.mockRestore();
       played.dispose();
+    }
+  });
+});
+
+// 2026-12-29: with an empty shader cache the first look at the preparation room's mirror linked its
+// ~20 programs in one frame of 4.3–5.8 s (Medium, RTX 5060 laptop): what it reflects was compiled for
+// the screen only, never for the mirror's own target (no tone mapping, linear colours).
+describe('a world entry in sight of a mirror', () => {
+  interface Entry {
+    renderer: unknown;
+    readonly entries: number;
+    readonly subscriptions: unknown;
+    readonly body: { readonly group: THREE.Group; prepare(): void };
+    readonly mirrors: { readonly group: THREE.Group };
+    environmentMap(): THREE.Texture;
+    assemble(): void;
+    setLighting(mode: WorldScene['lighting']): void;
+    followScenes(s: unknown): void;
+    followEntities(s: unknown): void;
+    prepareEntry(entry: number): Promise<void>;
+    warmDraw(): Promise<number>;
+  }
+
+  it('compiles what it reflects for its own target too, and waits for it', async () => {
+    game.setGraphicsQuality('medium');
+    await game.newGame('researcher-female');
+    game.softwareRenderer = true; // no frames shown under the light, nor the GPU waited for
+    vi.stubGlobal('document', {
+      createElement: () => ({ width: 0, height: 0, getContext: () => null }),
+    });
+    const world = new WorldRenderer({} as HTMLElement, game, {} as HTMLCanvasElement);
+    renderers.push(world);
+    const view = world as unknown as Entry;
+    view.environmentMap = () => new THREE.Texture();
+    view.assemble();
+    view.followScenes(view.subscriptions);
+    view.followEntities(view.subscriptions);
+    view.setLighting('enhanced');
+    view.body.prepare();
+    vi.spyOn(view, 'warmDraw').mockResolvedValue(1);
+    // A device that notes what is compiled for which target; its programs link when the test says.
+    let target: THREE.WebGLRenderTarget | null = null;
+    let linked = false;
+    const compiled = new Map<THREE.WebGLRenderTarget | null, Set<THREE.Object3D>>();
+    const programs: unknown[] = [];
+    const compile = (root: THREE.Object3D) => {
+      const seen = compiled.get(target) ?? new Set();
+      compiled.set(target, seen);
+      root.traverse((object) => seen.add(object));
+      programs.push({ isReady: () => linked, getUniforms() {}, getAttributes() {}, usedTimes: 1 });
+    };
+    view.renderer = {
+      info: { programs },
+      properties: { get: () => ({}) },
+      getDrawingBufferSize: (size: THREE.Vector2) => size.set(1600, 900),
+      getRenderTarget: () => target,
+      setRenderTarget: (to: THREE.WebGLRenderTarget | null) => (target = to),
+      compile,
+      compileAsync: (root: THREE.Object3D) => {
+        compile(root);
+        return Promise.resolve(root);
+      },
+    };
+    try {
+      let ready = false;
+      const entry = view.prepareEntry(view.entries).then(() => (ready = true));
+      const glass = view.mirrors.group.children[0] as Reflector | undefined;
+      if (!glass) throw new Error('no mirror');
+      const reflected = compiled.get(glass.getRenderTarget());
+      const own: THREE.Object3D[] = [];
+      view.body.group.traverse((o) => {
+        if (o.layers.isEnabled(SELF_LAYER) && (o as Partial<THREE.Mesh>).material) own.push(o);
+      });
+      expect(own.length).toBeGreaterThan(0); // the player's head: no other view draws it
+      expect(own.some((o) => reflected?.has(o))).toBe(true);
+      expect(reflected?.size).toBeGreaterThan(20); // and the rooms, an object a program
+      expect(compiled.get(null)?.has(glass)).toBe(true); // the glass's own program, for the screen
+      expect(target).toBeNull(); // the canvas again
+      // Still linking: the glass is plain and the entry waits.
+      await new Promise((done) => setTimeout(done, 60));
+      expect([ready, glass.visible]).toEqual([false, false]);
+      linked = true;
+      await entry;
+      (view.mirrors as unknown as { update(eye: THREE.Vector3): void }).update(
+        new THREE.Vector3(0, 1.6, 1),
+      );
+      expect(glass.visible).toBe(true);
+    } finally {
+      view.renderer = null;
+      vi.unstubAllGlobals();
     }
   });
 });

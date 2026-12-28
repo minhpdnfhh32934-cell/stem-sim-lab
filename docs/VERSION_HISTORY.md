@@ -122,6 +122,7 @@ Bản 0.13.1 có hình 3D dựng lại của 18 bài Vật lí và sửa những
 - Kéo thanh trượt trong bài 3D thì hình cũ ở lại tới khi có hình mới, nên sân khấu hầu như không còn trống.
 - Lần đầu đổi một thông số, các thanh trượt đứng yên, không còn chạy khỏi con trỏ.
 - Mở SimLab 3D không còn hiện nhầm thông báo "Bộ nhớ đang cao".
+- Lần đầu vào SimLab 3D, trò chơi không còn đứng vài giây khi nhìn về phía gương.
 - Danh mục của SimLab 3D đếm đúng 37 thí nghiệm, nên có thể hoàn thành đủ.
 - Giọng đọc của AI Teacher đọc đúng số mũ có dấu phẩy.
 
