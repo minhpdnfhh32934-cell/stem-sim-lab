@@ -101,6 +101,7 @@ export function drawnPlates(m: Potential3D): DrawnPlates {
     gap,
     width: k * w,
     depth: Math.min(0.3 * k * w, 0.45 * gap + 0.03),
-    ball: Math.max(BALL * gap, 0.0065),
+    // Larger than on the 2D picture: here it is one small thing on a whole bench.
+    ball: Math.max(1.5 * BALL * gap, 0.0065),
   };
 }

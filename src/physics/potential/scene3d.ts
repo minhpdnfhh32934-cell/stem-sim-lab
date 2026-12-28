@@ -286,7 +286,7 @@ export function buildPotentialScene(
   // In the scene, not in the group: its head keeps its shape.
   const force = m.force
     ? addMovingArrow(kit, {
-        radius: Math.min(0.0034, 0.03 * gap),
+        radius: Math.min(0.0052, 0.045 * gap),
         color: kit.color('--chart-3'),
         name: 'pot-force',
         overlay: true,
@@ -308,15 +308,17 @@ export function buildPotentialScene(
   // The plates' names stand out to the left of the base: a share of the picture's own width.
   const names = side + 0.035 + 0.21 * (side + supplyX + SUPPLY.w / 2);
   for (const y of [BENCH + 0.02, rodTop + 0.02]) points.push([-names, y, back + depth]);
+  // In the workshop the bench goes on below the picture: no room kept before the supply.
+  const near = place ? back + SUPPLY.d / 2 : 0.08;
   for (const x of [supplyX - SUPPLY.w / 2, supplyX + SUPPLY.w / 2])
-    points.push([x, BENCH, 0.08], [x, BENCH + SUPPLY.h + 0.03, back]);
+    points.push([x, BENCH, near], [x, BENCH + SUPPLY.h + 0.03, back]);
   return {
     kit,
     bounds: {
       center: [(supplyX - side) / 2, (BENCH + rodTop) / 2, 0],
       radius: Math.hypot((supplyX + side) / 2 + 0.16, (rodTop - BENCH) / 2),
       points,
-      fitMargin: 1.04,
+      fitMargin: place ? 1 : 1.04,
       fitEye: LOW + 0.6 * gap + 0.12,
     },
     setTime: move,
