@@ -3865,12 +3865,20 @@ export class WorldRenderer implements GameSystem {
   }
 
   /**
-   * The sheen of a room's floor: its walls and lamps, seen in it (floorMirror.ts). Not on Low,
-   * where not even the walls' map is made.
+   * Floors show their sheen: not on Low, nor on a software renderer (drawn without the shade its
+   * shader is part of).
+   */
+  private get floorsShine(): boolean {
+    return this.roomLit && !this.game.softwareRenderer;
+  }
+
+  /**
+   * The sheen of a room's floor: its walls and lamps, seen in it (floorMirror.ts). Where floors
+   * show none, not even the walls' map is made.
    */
   private shineFloor(floor: THREE.MeshStandardMaterial, room: RoomDefinition): void {
-    if (!this.roomLit || floor.userData.floorMirror !== undefined) {
-      showMirror(floor, this.roomLit);
+    if (!this.floorsShine || floor.userData.floorMirror !== undefined) {
+      showMirror(floor, this.floorsShine);
       return;
     }
     const lamps = room.placements.flatMap((p): Lamp[] => {
@@ -5063,7 +5071,7 @@ export class WorldRenderer implements GameSystem {
    * SceneAttached's frame. In idle time (before 2026-12-13) they could wait behind the neighbours'
    * props and labels and be built in that frame anyway: ~37 ms of a door's 195 ms task (RTX 5070
    * laptop, profiled; N11 loading). Then their walls as the floors show them, a room a frame too
-   * (~4 ms each; not on Low, which shows none).
+   * (~4 ms each; not where they show none).
    */
   private async dressAhead(rooms: readonly RoomDefinition[]): Promise<void> {
     for (const room of rooms) {
@@ -5071,7 +5079,7 @@ export class WorldRenderer implements GameSystem {
       if (!this.attaching.has(room.id)) return; // attached already, or given up
       this.dressOf(room);
     }
-    for (const room of this.roomLit ? rooms.filter(shinyFloor) : []) {
+    for (const room of this.floorsShine ? rooms.filter(shinyFloor) : []) {
       await nextFrame();
       if (!this.attaching.has(room.id)) return;
       this.wallsOf(room);
