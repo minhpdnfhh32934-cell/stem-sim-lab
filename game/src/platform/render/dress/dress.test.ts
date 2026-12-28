@@ -94,7 +94,10 @@ describe('room dressing', { timeout: 30_000 }, () => {
     '%s: inside its room, a draw per finish, in budget',
     (_, room) => {
       const parts = dressRoom(room, sizeOf);
-      if (!YOUNG.has(room.style)) expect(parts.length).toBeGreaterThan(3);
+      // A deck's paint is one draw, whatever its colours: paint, metal, the windows' sky.
+      if (!YOUNG.has(room.style)) {
+        expect(parts.length).toBeGreaterThanOrEqual(room.style === 'starship-deck' ? 2 : 4);
+      }
       expect(new Set(parts.map((p) => p.finish)).size).toBe(parts.length);
       const triangles = parts.reduce((n, { geometry }) => n + (geometry.index?.count ?? 0) / 3, 0);
       expect(triangles).toBeLessThan(60_000);
