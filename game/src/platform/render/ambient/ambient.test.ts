@@ -7,7 +7,9 @@ import { BUILT_IN_BEHAVIORS } from '../../../gameplay/interaction/behaviors';
 import { BUILT_IN_MODELS } from '../../../simulation/models';
 import { footprint } from '../dress/frame';
 import { Palette } from '../palette';
-import { EMBLEM_ITEM } from './emblemFlight';
+import { EMBLEM } from '../../ui/emblemShape';
+import { PROP_BUILDERS } from '../props';
+import { EMBLEM_ITEM, emblemFlight } from './emblemFlight';
 import { type Ambient, AMBIENTS, type AmbientTools } from './index';
 import type { Life } from './life';
 
@@ -143,6 +145,41 @@ describe('the moving decorations', () => {
       expect(flat || box.min.y > 2.6, make.name).toBe(true);
     }
     expect(seen).toBe(AMBIENTS.length);
+  });
+
+  it("the emblem's flight shines out of the emblem's own balls, one after another", () => {
+    const { meshes, play } = setUp(emblemFlight);
+    const [mesh] = meshes;
+    const size = content.items.tryGet(EMBLEM_ITEM)?.visual.size ?? [0, 0, 0];
+    const placed = rooms.flatMap((r) => r.placements).find((p) => p.item === EMBLEM_ITEM);
+    const [x = 0, y = 0, z = 0] = placed?.position ?? [];
+    // The ball at the top, as the hub draws it; the light inside it.
+    const drawn = PROP_BUILDERS.emblem?.(size)
+      .find((p) => p.finish === 'emblem-warm')
+      ?.geometry.translate(x, y + size[1] / 2, z);
+    drawn?.computeBoundingSphere();
+    const ball = drawn?.boundingSphere;
+    if (!mesh || !ball) throw new Error('no emblem');
+    const [at, law] = [mesh.geometry.getAttribute('position'), mesh.geometry.getAttribute('aLaw')];
+    const top = new THREE.Box3();
+    const p = new THREE.Vector3();
+    let swell = 0;
+    for (let i = 0; i < at.count; i++) {
+      if (Math.abs(law.getY(i) - 0.5) > 1e-6) continue;
+      top.expandByPoint(p.fromBufferAttribute(at, i));
+      swell = law.getZ(i);
+    }
+    expect(top.getCenter(new THREE.Vector3()).distanceTo(ball.center)).toBeLessThan(0.002);
+    const dark = top.max.y - ball.center.y;
+    expect(dark).toBeLessThan(ball.radius); // at rest inside it
+    expect(dark + swell).toBeGreaterThan(1.3 * ball.radius); // and out of it as it shines
+    expect(new Set(law.array.filter((_, i) => i % 3 === 1)).size).toBe(EMBLEM.strobes.length + 1);
+    // Drawn during the flight, not after it.
+    expect(mesh.visible).toBe(false);
+    play(1, 0, String(mesh.userData.roomId));
+    expect(mesh.visible).toBe(true);
+    play(3, 0, String(mesh.userData.roomId));
+    expect(mesh.visible).toBe(false);
   });
 
   it('are light: one mesh each, under 8,000 triangles', () => {
