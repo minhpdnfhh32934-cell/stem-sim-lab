@@ -68,6 +68,8 @@ describe('the first-person cut', () => {
     expect(cut(at(-0.2, 0.1))).toBe(true);
     expect(cut(at(NEAR_CUT.ahead + 0.05, 0))).toBe(false); // a hand at a grip
     expect(cut(at(0.1, NEAR_CUT.side + 0.05))).toBe(false); // an elbow out to the side
+    // The forearm of a hand holding a tablet, past the box's front corner: cut, its sleeve gaped.
+    for (const side of [-0.2, 0.2]) expect(cut(at(0.22, side))).toBe(false);
     let materials = 0;
     view.group.traverse((o) => {
       if (!(o instanceof THREE.SkinnedMesh) || o.layers.mask !== 1) return;
