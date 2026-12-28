@@ -161,6 +161,37 @@ describe('circular 3D', () => {
       }
   });
 
+  it('the board with ω stands whole in the picture for every machine', () => {
+    for (const r of [0.1, 0.3, 1, 2.5, 2.6, 6, 10]) {
+      const c = circular({ r, v: 2 });
+      const { kit } = testKit();
+      const sc = buildCircularScene(kit, {
+        c,
+        place: testPlace(r < 1 ? 'workshop' : 'field'),
+        texts: { v: 'v', a: 'a_ht, F_ht', omega: 'ω' },
+        read: () => buffer(c, 0),
+      });
+      const { camera } = placeFrameMetrics(sc.bounds, [SIDE[0], 0, SIDE[1]], HUD, {
+        ...STAGE,
+        fov: 50,
+      });
+      kit.scene.updateMatrixWorld(true);
+      const plate = kit.scene.getObjectByName('mass-plate') as THREE.Mesh;
+      for (const [x, y] of [
+        [-0.5, -0.5],
+        [0.5, -0.5],
+        [-0.5, 0.5],
+        [0.5, 0.5],
+      ] as const) {
+        const p = plate.localToWorld(new THREE.Vector3(x, y, 0)).project(camera);
+        const at = `r = ${String(r)}, corner ${String(x)}, ${String(y)}`;
+        expect(Math.abs(p.x), at).toBeLessThan(0.98);
+        expect(Math.abs(p.y), at).toBeLessThan(0.98);
+      }
+      kit.dispose();
+    }
+  });
+
   it('at the far side the body is clear of the hub, its acceleration an arrow, its name aside', () => {
     for (const r of [0.3, 1, 2.5]) {
       const id = `r = ${String(r)}`;

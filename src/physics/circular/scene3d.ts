@@ -352,10 +352,12 @@ export function buildCircularScene(
   // The speed it is set to, on a little board on two legs in front, to the right: before the middle
   // it would take the circle's room.
   const wide = (machine === 'ride' ? 0.32 : 0.5) * r;
-  const tall = (machine === 'ride' ? 0.052 : 0.08) * r;
+  const tall = (machine === 'ride' ? 0.06 : 0.11) * r;
   const foot = machine === 'turntable' ? BENCH : 0;
-  const right = (dial + 0.28 * r) * Math.sin(0.95);
-  const front = (dial + 0.28 * r) * Math.cos(0.95);
+  // The track fills the picture's width: its board stands further round to the front.
+  const round = machine === 'ride' ? 0.6 : 0.95;
+  const right = (dial + 0.28 * r) * Math.sin(round);
+  const front = (dial + 0.28 * r) * Math.cos(round);
   const lean = 0.6;
   const board = 0.012 * r;
   const y = foot + 0.75 * tall;
