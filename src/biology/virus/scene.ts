@@ -11,7 +11,7 @@ import { DEFAULT_VIEW } from '@/ui/three/frame';
 import { visibleHits } from '@/ui/three/pick';
 import type { Bio3DScene, SceneKit } from '../view3d/kit';
 import { coat, markPart, tint } from '../view3d/primitives/coat';
-import { Patches, cutShell } from '../view3d/primitives/cutaway';
+import { Patches, type Rim, cutShell, seenOverWall } from '../view3d/primitives/cutaway';
 import { tubeSet } from '../view3d/primitives/organelles';
 import { clearestSpot, onScreen } from '../view3d/sideAnchors';
 import {
@@ -344,23 +344,24 @@ export function buildVirusScene(kit: SceneKit, o: VirusSceneOptions): Bio3DScene
     envelopeName.point = behind ? closedSide : at.envelope;
   };
   const outline = icosahedronVertices(reach);
-  const way = new THREE.Vector3();
-  /** Whether the way from a point inside a shell to the viewer leaves through the opening. */
-  const through = (from: V3, camera: THREE.Camera, shell: number, opening: number) => {
-    p.set(...from);
-    way.copy(camera.position).sub(p).normalize();
-    const b = p.dot(way);
-    const t = Math.sqrt(b * b + shell * shell - p.lengthSq()) - b;
-    return p.addScaledVector(way, t).angleTo(open) < opening;
-  };
+  // The edges of the two openings: the envelope is cut flat (its lipid heads stand 0.08 over the
+  // cut), the capsid towards the middle.
+  const envelopeRims = [S.envelope - ENVELOPE_WALL, S.envelope].map((r): Rim => [
+    r,
+    S.envelope * top + 0.08,
+  ]);
+  const capsidRims = [S.capsid - CAPSID_WALL, S.capsid].map((r): Rim => [
+    r,
+    r * Math.cos(VIRUS_OPENING.capsid),
+  ]);
   // A part inside is named only while it is seen (1: the core, 2: the capsid in its envelope).
   const named = [0, 1, 2, 3].map((k) =>
     callouts.filter((c) => (c.id === 'core' ? k & 1 : c.id === 'capsid' ? k & 2 : true)),
   );
   const seenFrom = (camera: THREE.Camera) => {
     const past = (from: V3) =>
-      !o.enveloped || through(from, camera, S.envelope, VIRUS_OPENING.envelope);
-    const core = past(at.core) && through(at.core, camera, S.capsid, VIRUS_OPENING.capsid);
+      !o.enveloped || seenOverWall(from, camera.position, open, envelopeRims);
+    const core = past(at.core) && seenOverWall(at.core, camera.position, open, capsidRims);
     return named[(core ? 1 : 0) + (past(at.capsid) ? 2 : 0)] ?? callouts;
   };
 

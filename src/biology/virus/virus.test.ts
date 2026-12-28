@@ -252,19 +252,21 @@ describe('3D virus', () => {
       expect(look(...DEFAULT_VIEW).map((c) => c.id)).toEqual(partsShown(enveloped));
       const ray = new THREE.Raycaster();
       const wrong: string[] = [];
-      for (const y of [-8, 0, 5, 12])
+      for (const y of [-8, 0, 2, 5, 8, 12])
         for (let k = 0; k < 48; k++) {
           const a = (k / 48) * 2 * Math.PI;
           for (const c of look(12 * Math.sin(a), y, 12 * Math.cos(a))) {
             const v = new THREE.Vector3(...c.point);
             if (c.id === 'envelope' && v.angleTo(open) < VIRUS_OPENING.envelope - 0.01)
               wrong.push(`${k}/${y}: no envelope there`);
-            if (c.id !== 'core') continue;
+            if (c.id !== 'core' && c.id !== 'capsid') continue;
             ray.set(camera.position, v.clone().sub(camera.position).normalize());
             const hit = sc.pick?.(ray);
-            if (hit === 'envelope') wrong.push(`${k}/${y}: the core behind the envelope`);
+            if (hit === 'envelope') wrong.push(`${k}/${y}: the ${c.id} behind the envelope`);
           }
         }
+      // Only the cut edge of the envelope is in the way here.
+      if (enveloped) expect(look(-5, 2, 11).map((c) => c.id)).not.toContain('capsid');
       expect(wrong).toEqual([]);
       kit.dispose();
     },

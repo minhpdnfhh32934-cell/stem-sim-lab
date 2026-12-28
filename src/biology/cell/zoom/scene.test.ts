@@ -116,6 +116,45 @@ describe('cell → DNA zoom scenes', () => {
     kit.dispose();
   });
 
+  it.each([
+    ['cell', 'membrane'],
+    ['nucleus', 'envelope'],
+  ] as const)('%s: from every side, no name ends on a part behind the wall', (id, wall) => {
+    const { kit } = testKit('medium');
+    const sc = buildZoomScene(kit, { level: LEVELS.indexOf(id), barText: 'bar', names: NAMES });
+    kit.scene.updateMatrixWorld(true);
+    const walls: THREE.Object3D[] = [];
+    kit.scene.traverse((o) => {
+      if (o.name === wall) walls.push(o);
+    });
+    expect(walls).toHaveLength(1);
+    const camera = new THREE.PerspectiveCamera();
+    camera.position.set(...DEFAULT_VIEW).setLength(25);
+    expect(sc.callouts?.(camera).map((c) => c.id)).toEqual(LEVEL_PARTS[id]);
+    const ray = new THREE.Raycaster();
+    const wrong: string[] = [];
+    let some = 0;
+    for (const y of [-6, 0, 3, 6, 9, 14, 24])
+      for (let k = 0; k < 48; k++) {
+        const a = (k / 48) * 2 * Math.PI;
+        camera.position.set(25 * Math.sin(a), y, 25 * Math.cos(a));
+        const named = sc.callouts?.(camera) ?? [];
+        if (named.length > 1 && named.length < LEVEL_PARTS[id].length) some++;
+        for (const c of named) {
+          if (c.id === wall) continue;
+          const to = new THREE.Vector3(...c.point).sub(camera.position);
+          ray.set(camera.position, to.clone().normalize());
+          // Not the wall right at the point: a pore lies on it, also seen from beside.
+          if ((ray.intersectObjects(walls)[0]?.distance ?? Infinity) < to.length() - 0.45)
+            wrong.push(`${c.id} from ${k}/${y}`);
+        }
+      }
+    expect(wrong).toEqual([]);
+    // Each part has its own moment: there are sides from which some are seen and some are not.
+    expect(some).toBeGreaterThan(0);
+    kit.dispose();
+  });
+
   it('a chromatid is as wide as the printed size, narrower where the sisters are joined', () => {
     const { kit } = testKit('medium');
     const i = LEVELS.indexOf('chromosome');

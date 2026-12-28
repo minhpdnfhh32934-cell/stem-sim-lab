@@ -302,7 +302,9 @@ export function drawCellModel(kit: SceneKit, l: CellLayout): CellModel {
       roughness: 0.55,
       relief: bilayer ? { frequency: 5, height: 0.02 } : { frequency: 2.6, height: 0.045 },
     });
-    own(layer.part, kit.mesh(kit.geometry(geo), mat, cell), mat);
+    const wall = kit.mesh(kit.geometry(geo), mat, cell);
+    wall.name = layer.part;
+    own(layer.part, wall, mat);
   }
   {
     const geo = dishSurface(l.body, l.dish, {

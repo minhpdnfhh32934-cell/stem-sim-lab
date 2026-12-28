@@ -59,6 +59,32 @@ function thetaAt(b: Body, g: number, phi: number, z: number): number {
 export const rimAt = (b: Body, g: number, phi: number, z: number): Vec3 =>
   polar(b, g, phi, thetaAt(b, g, phi, z));
 
+/** An edge of the cut through a ball's wall: its distance from the middle, and its height. */
+export type Rim = readonly [radius: number, height: number];
+
+const inside = new THREE.Vector3();
+const way = new THREE.Vector3();
+/**
+ * Whether the viewer sees a point inside a cut-open ball (middle: the origin, `out`: out of the cut)
+ * over its wall: the way there crosses the wall's inner and outer side above the cut (`rims`).
+ */
+export function seenOverWall(
+  from: Vec3,
+  viewer: THREE.Vector3,
+  out: THREE.Vector3,
+  rims: readonly Rim[],
+): boolean {
+  way.copy(viewer).sub(inside.fromArray(from)).normalize();
+  const b = inside.dot(way);
+  const [z, up] = [inside.dot(out), way.dot(out)];
+  for (const [r, height] of rims) {
+    const t = Math.sqrt(b * b + r * r - inside.lengthSq()) - b;
+    // Also not when the way never comes to that side (NaN).
+    if (!(z + t * up > height)) return false;
+  }
+  return true;
+}
+
 /** Collects surface patches with a grey shade per vertex into one geometry. */
 export class Patches {
   private readonly pos: number[] = [];

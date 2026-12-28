@@ -26,6 +26,8 @@ import {
   cutShell,
   dishAt,
   dishSurface,
+  seenOverWall,
+  type Rim,
   type Body,
   type Dish,
 } from '../../view3d/primitives/cutaway';
@@ -81,14 +83,17 @@ const PROTEIN = '--chart-5';
 
 const token = (kit: SceneKit) => (name: string) => kit.color(name);
 
+/** How far over the cut a part is seen before it is named: not on a line along the very edge. */
+const OVER_CUT = 0.05;
+
 /** What a level's builder hands back. */
 interface Built {
   /** Points around the subject: what the camera frames, and what names and ruler stand clear of. */
   outline: Vec3[];
   /** Where the names point. */
   anchors: Partial<Record<ZoomPart, Vec3>>;
-  /** A body cut open: its radius, and the names that stay when its closed side is seen. */
-  cut?: { radius: number; outside: readonly ZoomPart[] };
+  /** A ball cut open through its middle: the two sides of its wall, and the wall's own name. */
+  cut?: { rims: readonly Rim[]; wall: ZoomPart };
 }
 
 /** Points around a ball (its edge as the view opens, and its poles). */
@@ -180,7 +185,13 @@ function buildCell(kit: SceneKit, u: number): Built {
   return {
     outline: bowlOutline(l.body),
     anchors: known({ membrane: at.membrane, nucleus: at.nucleus, mitochondrion: at.mitochondrion }),
-    cut: { radius: Math.max(...l.body.half), outside: ['membrane'] },
+    cut: {
+      rims: l.layers.flatMap(({ grow, thick, cut }): Rim[] => [
+        [l.body.half[0] + grow - thick, cut + OVER_CUT],
+        [l.body.half[0] + grow, cut + OVER_CUT],
+      ]),
+      wall: 'membrane',
+    },
   };
 }
 
@@ -218,7 +229,7 @@ function buildNucleus(kit: SceneKit, u: number): Built {
     rows: Math.round(cols / 8),
     bilayer: true,
   });
-  kit.mesh(kit.geometry(envelope), skin, g);
+  kit.mesh(kit.geometry(envelope), skin, g).name = 'envelope';
 
   // Chromatin: long threads winding through the whole nucleus (illustration: number, path,
   // thickness); the first two pass the spot that the next level enlarges.
@@ -377,7 +388,13 @@ function buildNucleus(kit: SceneKit, u: number): Built {
       pore: poreAt ?? undefined,
       chromatin: chromatinAt ?? undefined,
     }),
-    cut: { radius: R, outside: ['envelope'] },
+    cut: {
+      rims: [
+        [R - wall, OVER_CUT],
+        [R, OVER_CUT],
+      ],
+      wall: 'envelope',
+    },
   };
 }
 
@@ -817,9 +834,9 @@ export function buildZoomScene(kit: SceneKit, o: ZoomSceneOptions): Bio3DScene {
     const point = b.anchors[part];
     return point && names?.[part] ? [{ id: part, point }] : [];
   });
-  // From behind, the wall of a cut-open body hides what is inside: only its own name stays.
+  // The wall of a cut-open body hides what is inside from its closed side: only what is seen over
+  // it keeps its name.
   const { cut } = b;
-  const outside = cut ? callouts.filter((c) => cut.outside.some((part) => part === c.id)) : [];
   const out = new THREE.Vector3(...OUT);
   // The scale bar and its label belong to the framed subject.
   const points = [...b.outline, ...bar];
@@ -839,7 +856,11 @@ export function buildZoomScene(kit: SceneKit, o: ZoomSceneOptions): Bio3DScene {
     ...(names
       ? {
           callouts: (camera) =>
-            cut && camera.position.dot(out) <= 0.3 * cut.radius ? outside : callouts,
+            cut
+              ? callouts.filter(
+                  (c) => c.id === cut.wall || seenOverWall(c.point, camera.position, out, cut.rims),
+                )
+              : callouts,
           calloutObstacles: () => ({ avoid: [b.outline, bar] }),
         }
       : {}),
