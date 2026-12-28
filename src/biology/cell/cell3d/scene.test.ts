@@ -6,6 +6,7 @@ import { SceneKit } from '../../view3d/kit';
 import { expectAllFreed, testKit } from '../../view3d/testing';
 import { CELL_KINDS, partsFor, type CellKind, type PartId } from '../parts';
 import { cellLayout } from './layout';
+import { DOT_R } from './names';
 import { CONTAINERS, buildCellScene, drawCellModel, pieceColor } from './scene';
 
 afterEach(() => {
@@ -85,6 +86,66 @@ describe.each(CELL_KINDS)('3D %s cell', (kind) => {
     expect(some).toBeGreaterThan(0);
     kit.dispose();
   });
+
+  it('from every side, a name whose end is in plain sight is there', () => {
+    const { kit } = testKit('medium');
+    const sc = buildCellScene(kit, { kind, names: names(kind) });
+    kit.scene.updateMatrixWorld(true);
+    const camera = new THREE.PerspectiveCamera();
+    camera.position.set(...DEFAULT_VIEW).setLength(25);
+    const all = sc.callouts?.(camera) ?? [];
+    expect(all).toHaveLength(partsFor(kind).length);
+    const ray = new THREE.Raycaster();
+    const [from, to] = [new THREE.Vector3(), new THREE.Vector3()];
+    const [right, up] = [new THREE.Vector3(), new THREE.Vector3()];
+    // In plain sight: nothing else is drawn before any of the dot that ends the name's line, its
+    // middle and its edge (`DOT_R`, about 5 px as the view opens). Where a silhouette cuts through
+    // the dot, either answer is right.
+    const plain = (id: string, point: readonly [number, number, number]) => {
+      to.set(...point).sub(camera.position);
+      right.crossVectors(to, camera.up).setLength(DOT_R);
+      up.crossVectors(right, to).setLength(DOT_R);
+      return [null, 0, 1, 2, 3, 4, 5, 6, 7].every((k) => {
+        from.copy(camera.position);
+        if (k !== null)
+          from
+            .addScaledVector(right, Math.cos((k * Math.PI) / 4))
+            .addScaledVector(up, Math.sin((k * Math.PI) / 4));
+        ray.far = to.length() - 0.02;
+        ray.set(from, to.clone().normalize());
+        const before = sc.pick?.(ray) ?? null;
+        return before === null || before === id;
+      });
+    };
+    const missing: string[] = [];
+    let hidden = 0;
+    const look = (x: number, y: number, z: number) => {
+      camera.position.set(x, y, z);
+      const named = sc.callouts?.(camera) ?? [];
+      for (const c of all) {
+        if (named.includes(c)) continue;
+        hidden++;
+        if (plain(c.id, c.point)) missing.push(`${c.id} from ${[x, y, z].map(Math.round).join()}`);
+      }
+    };
+    for (const y of [-14, -7, 0, 5, 10, 15, 20, 24])
+      for (let k = 0; k < 24; k++) {
+        const [a, r] = [(k / 24) * 2 * Math.PI, Math.sqrt(625 - y * y)];
+        look(r * Math.sin(a), y, r * Math.cos(a));
+      }
+    expect(missing).toEqual([]);
+    expect(hidden).toBeGreaterThan(0);
+    kit.dispose();
+  });
+});
+
+it('the plant cell’s peroxisome, seen past the end of the vacuole, keeps its name', () => {
+  const { kit } = testKit('medium');
+  const sc = buildCellScene(kit, { kind: 'plant', names: names('plant') });
+  const camera = new THREE.PerspectiveCamera();
+  camera.position.set(15, 16, -12);
+  expect(sc.callouts?.(camera).map((c) => c.id)).toContain('peroxysome');
+  kit.dispose();
 });
 
 describe('the slow motion', () => {

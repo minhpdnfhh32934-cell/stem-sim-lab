@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { SCREEN_RIGHT, clearestSpot, onScreen, type Ball } from '../../view3d/sideAnchors';
 import type { PartId } from '../parts';
 import { dishAt, wallBetween, type Body } from '../../view3d/primitives/cutaway';
+import { CHLORO_CUT, CHLORO_HALF, MITO_CUT, onSkin } from '../../view3d/primitives/organelles';
 import {
   depthInside,
   drawnParts,
@@ -83,7 +84,7 @@ export function balls(p: Piece): Ball[] {
 }
 
 /** The dot that ends a name's line, about this wide on the opening view (diagram units). */
-const DOT_R = 0.1;
+export const DOT_R = 0.1;
 
 /**
  * Points where a name may touch a piece: its balls' middles, and all over a large ball's face. A
@@ -156,11 +157,46 @@ export function nameAnchors(
   return out;
 }
 
-/** Balls of what may stand before a name's end (a ribosome is smaller than the end's dot). */
+/** What is drawn of an organelle the picture cuts open (a point of its unit ball). */
+const DRAWN: Partial<Record<PartId, (p: Vec3) => boolean>> = {
+  nucleus: onSkin,
+  lysosome: onSkin,
+  peroxysome: onSkin,
+  mitochondrion: ([, , z]) => z < MITO_CUT,
+  chloroplast: ([, , z]) => z < CHLORO_CUT / CHLORO_HALF[2],
+};
+
+/**
+ * What may stand before a name's end (a ribosome is smaller than the end's dot): balls, a round
+ * organelle's stretched to it, each as the way from the scene to where it is the unit ball.
+ */
 export const standing = (l: CellLayout) =>
-  l.pieces.flatMap((p) =>
-    p.part === 'ribosome' ? [] : balls(p).map((b) => ({ part: p.part, ...b })),
-  );
+  l.pieces.flatMap((p) => {
+    if (p.part === 'ribosome') return [];
+    const ball = (at: Vec3, rot: Vec3, scale: Vec3, y = 0) => ({
+      part: p.part,
+      drawn: DRAWN[p.part],
+      toUnit: new THREE.Matrix4()
+        .compose(
+          new THREE.Vector3(...at),
+          new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)),
+          new THREE.Vector3(...scale),
+        )
+        .multiply(new THREE.Matrix4().makeTranslation(0, y, 0))
+        .invert(),
+    });
+    if (p.shape === 'sphere') return p.items.map((it) => ball(it.at, it.rot, it.scale));
+    if (p.shape === 'capsule')
+      return p.items.flatMap((it) =>
+        [-1, -0.5, 0, 0.5, 1].map((y) => ball(it.at, it.rot, it.scale, y)),
+      );
+    return balls(p).map((b) => ball(b.at, [0, 0, 0], [b.r, b.r, b.r]));
+  });
+
+const end = new THREE.Vector3();
+const way = new THREE.Vector3();
+const cross = new THREE.Vector3();
+const spot: Vec3 = [0, 0, 0];
 
 /** Whether the viewer sees the end of a part's name: no wall and no other part stands before it. */
 export function nameSeen(
@@ -176,13 +212,19 @@ export function nameSeen(
     [w.grow - w.thick, w.grow].some((g) => wallBetween(l.body, g, w.cut, from, to)),
   );
   if (wall) return wall.part === part;
-  const [x, y, z] = [viewer[0] - at[0], viewer[1] - at[1], viewer[2] - at[2]];
-  const far = Math.hypot(x, y, z);
-  return !things.some((b) => {
-    if (b.part === part) return false;
-    const [bx, by, bz] = [b.at[0] - at[0], b.at[1] - at[1], b.at[2] - at[2]];
-    const ahead = (bx * x + by * y + bz * z) / far;
-    return ahead > 0 && bx * bx + by * by + bz * bz - ahead * ahead < b.r * b.r;
+  return !things.some(({ part: other, toUnit, drawn }) => {
+    if (other === part) return false;
+    end.fromArray(at).applyMatrix4(toUnit);
+    way.fromArray(viewer).applyMatrix4(toUnit).sub(end).normalize();
+    const middle = -end.dot(way);
+    const half2 = 1 - end.lengthSq() + middle * middle;
+    if (middle <= 0 || half2 <= 0) return false;
+    if (!drawn) return true;
+    // The opening bulges nowhere: a line that goes in and comes out through it meets nothing.
+    const half = Math.sqrt(half2);
+    return [Math.max(0, middle - half), middle + half].some((t) =>
+      drawn(cross.copy(end).addScaledVector(way, t).toArray(spot)),
+    );
   });
 }
 

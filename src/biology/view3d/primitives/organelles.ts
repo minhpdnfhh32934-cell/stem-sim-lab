@@ -163,7 +163,7 @@ export function tubeNet(
 
 /** Unit capsule along y (radius 1, 4 long) cut open at z = MITO_CUT. */
 const MITO: Body = { shape: 'capsule', half: [2, 1, 1] };
-const MITO_CUT = 0.3;
+export const MITO_CUT = 0.3;
 const MITO_FLOOR = 0.42;
 
 /** The outer wall of a mitochondrion, cut open towards +z. */
@@ -247,7 +247,7 @@ export function mitoCristae(steps: number): THREE.BufferGeometry {
 /** True proportions of the lens (x long, z towards the cut); the unit shapes are divided by it. */
 export const CHLORO_HALF: Vec3 = [1, 0.62, 0.5];
 const CHLORO: Body = { shape: 'sphere', half: CHLORO_HALF };
-const CHLORO_CUT = 0.1;
+export const CHLORO_CUT = 0.1;
 const CHLORO_LIP = 0.16;
 const toUnit = (g: THREE.BufferGeometry) =>
   g.scale(1 / CHLORO_HALF[0], 1 / CHLORO_HALF[1], 1 / CHLORO_HALF[2]);
