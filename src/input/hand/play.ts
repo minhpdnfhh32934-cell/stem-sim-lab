@@ -542,6 +542,9 @@ export function createHandPlay(): {
       }
       // No picture for so long: nothing seen before it counts, but a fist still closed is the same one.
       if (t - last > SAME_WALK) {
+        // Also one missed in the last pictures before that: nobody saw it open.
+        for (const i of [0, 1] as const)
+          if (states[i]?.sign === 'use') ended[i] = Number.POSITIVE_INFINITY;
         states.fill(null);
         held.fill(null);
         lastSigns.fill(null);

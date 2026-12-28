@@ -724,15 +724,25 @@ describe('hands as a game pad', () => {
     expect(move(3, 0.75, 0.95, () => 'point').every((p) => p.walk === 1)).toBe(true);
   });
 
-  it('a fist kept closed while no picture comes is one use', () => {
-    for (const gap of [0.4, 0.6, 0.9, 1.5]) {
-      const { show, skip } = playing(1 / 10);
-      show(0.5, hand('open'));
-      const used = show(0.6, hand('grab')).uses;
-      skip(gap);
-      expect(show(0.6, hand('grab')).uses).toBe(used);
-    }
-  });
+  it.each(SLOW_TO_FULL)(
+    'a fist kept closed while no picture comes is one use, missed just before or not (%i a second)',
+    (hz) => {
+      for (const missed of [0, 1, 2]) {
+        for (const gap of [0.4, 0.6, 0.9, 1.2, 2]) {
+          const { read, another, show, skip } = playing(1 / hz);
+          show(1, hand('open'));
+          expect(show(1, fist()).uses).toBe(1);
+          for (let k = 0; k < missed; k++) read(undefined);
+          skip(gap);
+          // Missed and back so late, the pointer tells it as maybe another hand.
+          (missed ? another : read)(fist());
+          expect(show(1, fist()).uses).toBe(1);
+          show(0.6, hand('open'));
+          expect(show(1, fist()).uses).toBe(2);
+        }
+      }
+    },
+  );
 
   it('an open hand raised to look does not throw the view up', () => {
     const { show, move } = playing();
