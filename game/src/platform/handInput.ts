@@ -16,7 +16,8 @@ const FOLLOW = 18;
 const LEVEL = 1.5;
 /**
  * A fist takes hold of a part once its palm has moved so far (of its reach): closing moves it too. The
- * part goes with what the palm moves past that, so a pull is as long at any rate of readings.
+ * part goes with what the palm moves past that, so a quick pull is as long at any rate of readings. A
+ * slow one is longer when readings are few: `HandleSystem.byHand` goes by the speed in each frame.
  */
 const GRIP_START = 0.03;
 /** The view turns after the part a hand slides at this rate (1/s), as the mouse's would. */

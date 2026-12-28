@@ -111,7 +111,7 @@ describe('a part slid by a closed hand', () => {
     ['quick', 0.25, 0.25],
     ['in one reading', 0.25, 0.04],
     ['slow', 0.1, 1],
-  ])('goes as far for the same pull at 7, 10 and 25 readings a second: %s', (_, far, seconds) => {
+  ])('the same pull at 7, 10 and 25 readings a second ends within 2 cm: %s', (_, far, seconds) => {
     const ends = [7, 10, 25].map((rate) => {
       game.stations.slideByHand(GATE, 'slide', 0);
       aim(GATE);
