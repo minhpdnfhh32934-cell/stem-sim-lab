@@ -122,7 +122,10 @@ describe('cell → DNA zoom scenes', () => {
       };
       const v = new THREE.Vector3();
       const seen = (p: THREE.Vector3) => v.copy(p).project(camera).clone();
-      const end = (y: number) => rod.localToWorld(new THREE.Vector3(0, y, 0));
+      // Read as the picture is drawn: `localToWorld` would bring the matrices up to date itself.
+      const end = (y: number) => new THREE.Vector3(0, y, 0).applyMatrix4(rod.matrixWorld);
+      const ticks = bar.children.filter((o) => o !== rod);
+      expect(ticks).toHaveLength(2);
       const along = new THREE.Vector3();
       look(DEFAULT_VIEW, far);
       expect(rod.getWorldPosition(v).distanceTo(opening)).toBeLessThan(1e-9);
@@ -139,6 +142,12 @@ describe('cell → DNA zoom scenes', () => {
           const [left, right] = [seen(end(-0.5)), seen(end(0.5))];
           // Level, and as long as the same length laid through the middle of the subject.
           expect(right.y, from).toBeCloseTo(left.y, 9);
+          // A tick at each end.
+          for (const [k, y] of [-0.5, 0.5].entries())
+            expect(
+              v.setFromMatrixPosition(ticks[k]!.matrixWorld).distanceTo(end(y)),
+              from,
+            ).toBeLessThan(1e-9);
           along.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(rod.scale.y / 2);
           const middle = seen(along).x - seen(along.negate()).x;
           expect((right.x - left.x) / middle, from).toBeCloseTo(1, 9);
