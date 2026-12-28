@@ -282,7 +282,8 @@ describe('the ripple tank: the scene', () => {
 
   it('nothing stands before M, wherever it floats, but the ball right beside it', () => {
     const at = (d1: number, d2: number) => ({ ...p, d1, d2 });
-    const places = [p];
+    // Midway between the sources, where M sinks deepest as the bar rises: λ = S₁S₂, waves of full height.
+    const places = [p, { ...at(0.05, 0.05), f: 3, a: 3.4e-4 }];
     // On the central maximum, then all over the water: S₁S₂ = 10 cm, and the view grows with M.
     for (let d1 = 0.05; d1 < 0.4; d1 += 0.01) places.push(at(d1, d1));
     for (let d1 = 0.01; d1 < 0.4; d1 *= 1.25)
@@ -291,7 +292,8 @@ describe('the ripple tank: the scene', () => {
     for (const params of [...places, ...places.map((v) => ({ ...v, mode: 1 }))]) {
       if (!interferenceInput(params).m) continue;
       for (const place of [true, false]) {
-        const { kit, scene, sources, view, k } = tank(params, null, place);
+        const state = new Float64Array(5);
+        const { kit, scene, input, sources, view, k } = tank(params, state, place);
         const float = kit.scene.getObjectByName('if-M') as THREE.Group;
         const { camera } = place
           ? placeFrameMetrics(scene.bounds, front, HUD, { ...STAGE, fov: 50 })
@@ -301,28 +303,33 @@ describe('the ripple tank: the scene', () => {
           Math.hypot(float.position.x - (s.x - cx) * k, float.position.z),
         );
         if (Math.min(...off) > 0.06) {
-          kit.scene.updateMatrixWorld(true);
           const solids: THREE.Object3D[] = [];
           kit.scene.traverse((o) => {
             if (!(o instanceof THREE.Mesh) || o instanceof Line2) return;
             if (o.name !== 'if-water' && o.parent !== float) solids.push(o);
           });
           expect(solids.length).toBeGreaterThan(5);
-          // The float from side to side and its mast up to the name.
-          for (const [x, y] of [
-            [-0.01, 0],
-            [0, 0],
-            [0.01, 0],
-            [0, 0.025],
-            [0, 0.045],
-            [0, 0.065],
-          ] as const) {
-            const to = new THREE.Vector3(x, y, 0).add(float.position).sub(camera.position);
-            const ray = new THREE.Raycaster(camera.position, to.clone().normalize());
-            ray.far = to.length() - 0.005;
-            const before = ray.intersectObjects(solids, false);
-            const { mode, d1, d2 } = params as typeof p;
-            expect(before.length, JSON.stringify({ place, mode, d1, d2, x, y })).toBe(0);
+          // At four moments of a period: the bar, its rods and M go up and down.
+          for (const turn of [0, 0.25, 0.5, 0.75]) {
+            state[IF.t] = turn / input.f1;
+            scene.tick?.(0);
+            kit.scene.updateMatrixWorld(true);
+            // The float from side to side and its mast up to the name.
+            for (const [x, y] of [
+              [-0.01, 0],
+              [0, 0],
+              [0.01, 0],
+              [0, 0.025],
+              [0, 0.045],
+              [0, 0.065],
+            ] as const) {
+              const to = new THREE.Vector3(x, y, 0).add(float.position).sub(camera.position);
+              const ray = new THREE.Raycaster(camera.position, to.clone().normalize());
+              ray.far = to.length() - 0.005;
+              const before = ray.intersectObjects(solids, false);
+              const { mode, d1, d2 } = params as typeof p;
+              expect(before.length, JSON.stringify({ place, mode, d1, d2, turn, x, y })).toBe(0);
+            }
           }
           seen++;
         }

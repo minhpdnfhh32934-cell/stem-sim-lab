@@ -36,11 +36,12 @@ const BENCH = 0.82;
 export const WATER = 1.12;
 const MOTOR = WATER + 0.1;
 /**
- * The dipper bar: its height over the water, and how far before the balls it lies. M is always
- * behind S₁S₂ (y ≥ 0), so from above the bar hides neither.
+ * The dipper bar: its height over the water, and how far before the balls it lies. M is always on
+ * S₁S₂ or behind it (y ≥ 0), so from above the bar hides neither: also not when the bar is up and M,
+ * right between the balls, is down in a trough.
  */
 export const BAR = 0.04;
-export const BAR_FRONT = 0.09;
+export const BAR_FRONT = 0.13;
 /** A small lamp on a thin arm: seen from above it must not cover the water. */
 const LAMP = WATER + 0.34;
 const FOAM = 0.034;
