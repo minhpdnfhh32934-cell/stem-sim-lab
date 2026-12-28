@@ -104,3 +104,81 @@ export function poleField(
   const f = Math.hypot(fx, fy);
   return [fx / f, fy / f];
 }
+
+/**
+ * A train on the drawn roller coaster (Energy): pushed off at `push` from the highest point, then
+ * its own way. `cars`: where each stands along the rail from the train's middle (m).
+ * Assumed: no friction, no air; the wheels' turning is left out; as heavy in every car, so it is
+ * the cars' mean height ȳ that counts: v² = push² + 2g(ȳ₀ − ȳ).
+ */
+export const COASTER: {
+  readonly push: number;
+  /** The middle's place on the rail at the push (m). */
+  readonly start: number;
+  readonly cars: readonly [ahead: number, middle: number, behind: number];
+} = { push: 0.7, start: 0.42, cars: [0.27, 0, -0.27] };
+
+/** A rail (its points: along, up; m), and when the train's middle is where on it. */
+export interface CoasterRun {
+  /** The place `s` m along the rail: [along, up, the rail's angle there]. */
+  at(s: number): readonly [number, number, number];
+  /** The way of the train's middle along the rail (m) `t` s after the push. */
+  way(t: number): number;
+  /** When the middle passes `s` (s). */
+  when(s: number): number;
+  /** The cars' mean height when the middle is at `s` (m). */
+  height(s: number): number;
+  /** The rail's length (m); the last car leaves its end after `lasts` s. */
+  readonly length: number;
+  readonly lasts: number;
+}
+
+export function coasterRun(rail: readonly (readonly [number, number])[]): CoasterRun {
+  const way = [0];
+  for (let i = 1; i < rail.length; i++) {
+    const [a = [0, 0], b = [0, 0]] = [rail[i - 1], rail[i]];
+    way.push((way[i - 1] ?? 0) + Math.hypot(b[0] - a[0], b[1] - a[1]));
+  }
+  const length = way[way.length - 1] ?? 0;
+  /** `ys` at `x`, both growing with their index; straight on beyond the ends. */
+  const between = (xs: readonly number[], ys: readonly number[], x: number): number => {
+    let [lo, hi] = [0, xs.length - 1];
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if ((xs[mid] ?? 0) <= x) lo = mid;
+      else hi = mid;
+    }
+    const [x0 = 0, x1 = 1, y0 = 0, y1 = 0] = [xs[lo], xs[hi], ys[lo], ys[hi]];
+    return y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+  };
+  const [xs, ys] = [rail.map((p) => p[0]), rail.map((p) => p[1])];
+  const place = (s: number) => [between(way, xs, s), between(way, ys, s)] as const;
+  const height = (s: number) =>
+    COASTER.cars.reduce((sum, car) => sum + between(way, ys, s + car), 0) / COASTER.cars.length;
+  // Step by step along the rail: over a short piece the acceleration is steady, so the time it
+  // takes is its length over the mean of the speeds at its ends.
+  const STEP = 0.01;
+  const [ways, times] = [[COASTER.start], [0]];
+  const top = height(COASTER.start);
+  let v = COASTER.push;
+  for (let s = COASTER.start; s < length - COASTER.cars[2];) {
+    s += STEP;
+    const next = Math.sqrt(Math.max(1e-4, COASTER.push ** 2 + 2 * G * (top - height(s))));
+    ways.push(s);
+    times.push((times[times.length - 1] ?? 0) + (2 * STEP) / (v + next));
+    v = next;
+  }
+  const lasts = times[times.length - 1] ?? 0;
+  return {
+    at(s) {
+      const [x, y] = place(s);
+      const [[ax, ay], [bx, by]] = [place(s - 0.06), place(s + 0.06)];
+      return [x, y, Math.atan2(by - ay, bx - ax)];
+    },
+    way: (t) => between(times, ways, Math.min(Math.max(0, t), lasts)),
+    when: (s) => between(ways, times, s),
+    height,
+    length,
+    lasts,
+  };
+}

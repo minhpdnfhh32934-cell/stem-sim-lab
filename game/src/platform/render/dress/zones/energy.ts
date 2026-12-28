@@ -4,8 +4,11 @@ import { dashes, drawnOn, mixed, type Point, ribbon, toned } from './flat';
 
 // Energy, drawn (2026-12-25): a roller coaster let go from its highest point, and the level of that
 // point: without friction the car never climbs over it. The rail takes its colour from the speed
-// there, v = √(2g(H − y)): slate where it is slow, the topic's orange where it is fast.
+// there, v = √(2g(H − y)): slate where it is slow, the topic's orange where it is fast. The train is
+// a moving piece of its own (ambient/coaster.ts).
 
+/** The drawing's place on the room's east wall, from its low end and up from the floor (m). */
+export const PLACE = { along: [0.5, 11.5], up: 0.8 } as const;
 /** The start's height over the lowest rail (m): the dashed level. */
 export const START = 2.75;
 /** The loop: its radius of curvature goes from r0 + r1 at its foot to r0 − r1 at its top. */
@@ -89,7 +92,7 @@ function carried(x: number): number | null {
 const POST = 0.36;
 const STOREY = 0.55;
 /** The rail over the ground the posts stand on (m). */
-const GROUND = -0.3;
+export const GROUND = -0.3;
 const POSTS = '#c5ced6';
 
 export function energyDrawing(
@@ -159,25 +162,4 @@ export function energyDrawing(
   });
   out.add('paint', over(ribbon(side, 0.012, (_, __, y) => fast(y))));
   out.add('paint', over(ribbon(rail, 0.026, (_, __, y) => fast(y))));
-  // The train, about to go.
-  for (const x of [0.16, 0.41, 0.66]) {
-    const hull: Point[] = [
-      [x - 0.1, START + 0.05],
-      [x + 0.1, START + 0.05],
-    ];
-    out.add('paint', over(ribbon(hull, 0.075, line)));
-    out.add(
-      'paint',
-      over(
-        ribbon(
-          [
-            [x - 0.09, START + 0.1],
-            [x - 0.09, START + 0.15],
-          ],
-          0.02,
-          line,
-        ),
-      ),
-    );
-  }
 }

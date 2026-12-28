@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { START, track } from '../dress/zones/energy';
 import {
   BOUNCE,
   bounceHeight,
+  COASTER,
+  coasterRun,
   CRADLE,
   cradlePeriod,
   cradleS,
@@ -84,6 +87,44 @@ describe('the strobe photograph', () => {
       expect(bounceHeight(floor + up)).toBeCloseTo(top, 9);
       floor += 2 * up;
     }
+  });
+});
+
+describe('the roller coaster', () => {
+  const run = coasterRun(track());
+  const middle = (t: number) => run.way(t);
+
+  it('keeps its energy: v²/2 + gȳ is the same all the way, the push at the start', () => {
+    const h = 1e-3;
+    const whole = COASTER.push ** 2 / 2 + G * START;
+    for (let t = 0.05; t < run.lasts - 0.05; t += 0.05) {
+      const v = (middle(t + h) - middle(t - h)) / (2 * h);
+      expect(
+        Math.abs((v * v) / 2 + G * run.height(middle(t)) - whole) / whole,
+        `t = ${t}`,
+      ).toBeLessThan(2e-3);
+    }
+  });
+
+  it('goes the way Newton gives it, step by step: a = −g dȳ/ds', () => {
+    const slope = (s: number) => (run.height(s + 1e-3) - run.height(s - 1e-3)) / 2e-3;
+    let [s, v]: [number, number] = [COASTER.start, COASTER.push];
+    const dt = 1e-3;
+    for (let t = 0; t < 3; t += dt) {
+      const a = -G * slope(s);
+      const [mid, w] = [s + (v * dt) / 2, v + (a * dt) / 2];
+      s += w * dt;
+      v += -G * slope(mid) * dt;
+    }
+    expect(Math.abs(middle(3) - s)).toBeLessThan(0.03);
+  });
+
+  it('is on the rail from its first car to its last, and says when it passes', () => {
+    expect(run.at(0)[1]).toBeCloseTo(START, 9);
+    expect(run.when(middle(2))).toBeCloseTo(2, 6);
+    expect(middle(run.lasts)).toBeCloseTo(run.length - COASTER.cars[2], 1);
+    expect(run.lasts).toBeGreaterThan(3);
+    expect(run.lasts).toBeLessThan(12);
   });
 });
 
