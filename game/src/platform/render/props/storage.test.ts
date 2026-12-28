@@ -95,7 +95,7 @@ describe.each([
       const at = geometry.getAttribute('position');
       for (let i = 0; i < at.count; i++) {
         const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)];
-        if (Math.abs(x) > w / 2 - 0.031 || z < -d / 2 + 0.021 || z > d / 2 - 0.009) continue;
+        if (Math.abs(x) > w / 2 - 0.029 || z < -d / 2 + 0.021 || z > d / 2 - 0.009) continue;
         const inside = tops.some((top) => y > top - 0.026 && y < top + 1e-6);
         expect(inside || y > h / 2 - 0.026, `${x}, ${y}, ${z}`).toBe(true);
       }

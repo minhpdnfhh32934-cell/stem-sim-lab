@@ -223,8 +223,8 @@ const shelfLip = (x: number, y0: number, y1: number, front: number) => {
   profile.absarc(r, y1 - r, r, 0, Math.PI, false);
   profile.closePath();
   return new THREE.ExtrudeGeometry(profile, { depth: 2 * x, bevelEnabled: false, curveSegments: 6 })
-    .rotateY(Math.PI / 2)
-    .translate(-x, 0, front);
+    .rotateY(-Math.PI / 2)
+    .translate(x, 0, front);
 };
 
 /**
