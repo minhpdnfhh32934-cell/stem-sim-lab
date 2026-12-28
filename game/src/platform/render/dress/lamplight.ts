@@ -3,8 +3,8 @@ import type { RoomDefinition } from '../../../world/definitions';
 import { type DressPart, footprint, type SizeOf } from './frame';
 
 /** How much lighter a wall gets at most from one lamp, and the distance (m²) that halves it. */
-const GLOW = 0.4;
-const NEAR = 40;
+const GLOW = 0.55;
+const NEAR = 80;
 
 type Lamp = { readonly id: string; readonly box: NonNullable<ReturnType<typeof footprint>> };
 

@@ -175,7 +175,7 @@ describe('the light of the lamps that are no lights, in the walls’ paint', () 
     const [far = 0, near = 0] = shine(wall());
     expect(far).toBeGreaterThan(1);
     expect(near).toBeGreaterThan(far + 0.05);
-    expect(near).toBeLessThan(1.4);
+    expect(near).toBeLessThan(1.55);
     expect(shine(floor)).toEqual([1, 1]);
   });
 });

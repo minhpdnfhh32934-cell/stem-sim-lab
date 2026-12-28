@@ -34,7 +34,7 @@ const ELECTRIC = new THREE.Color('#34c6f4');
 
 const PANEL = '#e8edf1';
 /** The end with the way in: slate, so that the corridor ends there. */
-const SLATE = '#7f93a7';
+const SLATE = '#8e9aa6';
 const JOINT_COLOR = '#9aa6b1';
 const BAND = '#8c98a4';
 const CORNICE = '#c3ccd5';
