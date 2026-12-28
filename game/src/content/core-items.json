@@ -83,7 +83,9 @@
     "visual": {
       "shape": "cylinder",
       "size": [0.16, 0.4, 0.16],
-      "color": "#f2d16b"
+      "color": "#f2d16b",
+      "material": "satin",
+      "prop": "desk-lamp"
     }
   },
   {

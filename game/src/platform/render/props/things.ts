@@ -1,0 +1,89 @@
+import * as THREE from 'three';
+import type { Prop } from '../../../gameplay/props';
+import { painted } from '../dress/paint';
+import { FINISHES } from '../palette';
+import { boardUp, bowlOf } from './labs';
+import { box, drum, part, type PropBuilder, rod, sphere } from './parts';
+
+// Small equipment that stands about the rooms, drawn inside its item's box: the equipment trolley
+// and the desk lamp. Laid out in metres; nothing on them reads as a value or a thing to take.
+
+const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const DARK = FINISHES.trim.color;
+
+/**
+ * An equipment trolley, its push bar at −x: four steel tubes in the item's colour on castors, a
+ * top flush with the box (what is stood on the box stands on it) and a lipped tray below.
+ */
+const trolley: PropBuilder = ([w = 0, h = 0, d = 0]) => {
+  const [bottom, top] = [-h / 2, h / 2];
+  const [tube, wheel, deck] = [0.012, 0.04, 0.025];
+  const [x, z] = [w / 2 - 0.09, d / 2 - 0.04]; // the tubes' axes
+  const corners = [-1, 1].flatMap((i) => [-1, 1].map((j) => [i * x, j * z] as const));
+  const tray = bottom + 0.22;
+  const [tx, tz, lip] = [x - tube, z - tube, 0.04];
+  const bar = top - 0.09;
+  const grey = '#a8b5c0'; // the worktops'
+  const wall = (x0: number, z0: number, x1: number, z1: number) =>
+    box(x1 - x0, lip, z1 - z0, (x0 + x1) / 2, tray + lip / 2, (z0 + z1) / 2);
+  return [
+    part('body', true, [
+      ...corners.map(([cx, cz]) =>
+        drum(tube, tube, bottom + 2 * wheel, top - deck, 10, true).translate(cx, 0, cz),
+      ),
+      // the push bar, bent back from the tubes at its two ends
+      ...[-z, z].map((cz) => rod(tube, v(-x, bar, cz), v(-w / 2 + tube, bar, cz), 10)),
+      rod(tube, v(-w / 2 + tube, bar, -z), v(-w / 2 + tube, bar, z), 10),
+      ...[-z, z].map((cz) => sphere(tube, -w / 2 + tube, bar, cz, 10)),
+      // rails under the top and round the tray
+      ...[-z, z].flatMap((cz) =>
+        [top - deck - 0.02, tray + 0.008].map((y) => box(2 * x, 0.016, 0.012, 0, y, cz)),
+      ),
+    ]),
+    part('paint', true, [
+      painted(boardUp(-w / 2, top - deck, -d / 2, w / 2, top, d / 2, 0.006), grey),
+      painted(box(2 * tx, 0.012, 2 * tz, 0, tray + 0.006, 0), grey),
+      ...[
+        wall(-tx, -tz, tx, -tz + 0.004),
+        wall(-tx, tz - 0.004, tx, tz),
+        wall(-tx, -tz + 0.004, -tx + 0.004, tz - 0.004),
+        wall(tx - 0.004, -tz + 0.004, tx, tz - 0.004),
+      ].map((g) => painted(g, grey)),
+      ...corners.flatMap(([cx, cz]) => [
+        painted(
+          rod(wheel, v(cx, bottom + wheel, cz - 0.012), v(cx, bottom + wheel, cz + 0.012), 14),
+          DARK,
+        ),
+        painted(box(0.03, 0.012, 0.034, cx, bottom + 2 * wheel + 0.006, cz), DARK),
+      ]),
+    ]),
+  ];
+};
+
+/**
+ * A desk lamp (cylinder item): an enamelled shade with its bulb in the item's colour — both glow
+ * while it is on, as the entity's body does — on a steel stem and base. Drawn at 0.16 × 0.4 m.
+ */
+const deskLamp: PropBuilder = ([w = 0, h = 0]) => {
+  const parts = [
+    part('body', true, [
+      ...bowlOf(0.079, 0.03, 0.075, 0.165, 0.003, false),
+      drum(0.03, 0.012, 0.165, 0.18, 16),
+      sphere(0.024, 0, 0.1, 0, 12),
+    ]),
+    part('steel', true, [
+      drum(0.075, 0.075, -0.2, -0.19, 24),
+      drum(0.075, 0.066, -0.19, -0.182, 24),
+      drum(0.013, 0.008, -0.182, -0.165, 12),
+      drum(0.008, 0.008, -0.165, 0.085, 10, true),
+      drum(0.01, 0.01, 0.18, 0.2, 10),
+    ]),
+  ];
+  for (const { geometry } of parts) geometry.scale(w / 0.16, h / 0.4, w / 0.16);
+  return parts;
+};
+
+export const THINGS_PROPS = {
+  trolley,
+  'desk-lamp': deskLamp,
+} satisfies Partial<Record<Prop, PropBuilder>>;

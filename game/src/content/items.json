@@ -22,7 +22,9 @@
     "visual": {
       "shape": "box",
       "size": [2, 0.9, 0.8],
-      "color": "#cfd6dc"
+      "color": "#cfd6dc",
+      "material": "satin",
+      "prop": "lab-island-dry"
     },
     "burns": {
       "ignitionS": 30
@@ -341,8 +343,9 @@
     "visual": {
       "shape": "box",
       "size": [0.9, 0.8, 0.5],
-      "color": "#c3cad1",
-      "material": "metal"
+      "color": "#2e5f8c",
+      "material": "metal",
+      "prop": "trolley"
     }
   },
   {
@@ -16076,7 +16079,9 @@
     "visual": {
       "shape": "box",
       "size": [1.4, 0.9, 0.8],
-      "color": "#cfd6dc"
+      "color": "#cfd6dc",
+      "material": "satin",
+      "prop": "lab-island-dry"
     },
     "burns": {
       "ignitionS": 20
