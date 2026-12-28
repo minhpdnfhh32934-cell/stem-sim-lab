@@ -1013,6 +1013,30 @@ describe('hands as a game pad', () => {
     }
   });
 
+  it.each(RATES)(
+    'the view waits while the hand is not surely open: open again it catches up, a fist drops it (%i a second)',
+    (hz) => {
+      for (const unsure of ['unsure', null] as const) {
+        const { read, show } = playing(1 / hz);
+        const before = show(1, hand('open', 0.4, 0.4));
+        // The hand moves as its fingers close.
+        for (let k = 1; k <= 3; k++) {
+          const out = read(hand(unsure, 0.4 + 0.02 * k, 0.4 + 0.02 * k));
+          expect(out).toMatchObject({ lookX: before.lookX, lookY: before.lookY });
+        }
+        const after = show(0.6, fist(0.46, 0.46));
+        expect(after).toMatchObject({ uses: 1, lookX: before.lookX, lookY: before.lookY });
+        // The fist opens where it is: what waited does not come back.
+        expect(show(0.6, hand('open', 0.46, 0.46)).lookX).toBeCloseTo(before.lookX, 3);
+        // The same, and it was no fist: the whole way counts.
+        for (let k = 1; k <= 3; k++) read(hand(unsure, 0.46 + 0.02 * k, 0.46 + 0.02 * k));
+        const { lookX, lookY } = show(0.5, hand('open', 0.52, 0.52));
+        expect(lookX - before.lookX).toBeCloseTo(0.12, 2);
+        expect(lookY - before.lookY).toBeCloseTo(0.12, 2);
+      }
+    },
+  );
+
   it('a hand that opens as the arm comes home from a run or a step back does not move the view', () => {
     for (const away of [0.15, 0.8]) {
       const { show, move } = playing(1 / 20);

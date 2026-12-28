@@ -373,7 +373,9 @@ export function createHandPlay(): {
       else if (shown === 'look' && made) made.t = Math.min(made.t, s.next.since + HOLD - SAME_WALK);
       // A look that went on to another sign was meant.
       if (shown && shown !== 'look') s.fall = 0;
-    } else if (gates[i] === null && s.sign === 'look' && shown === 'look') {
+    } else if (gates[i] === null && s.sign === 'look' && pose === 'open') {
+      // Only a hand surely open: a closing one moves too, and the thing aimed at would be left before
+      // the fist is read. Open again it catches up; a fist drops what waited.
       // The picture is not mirrored: a hand going to the person's right goes left in it.
       drawn.x -= (at.x - s.open.x) / reach.w;
       const down = (at.y - s.open.y) / reach.h;
