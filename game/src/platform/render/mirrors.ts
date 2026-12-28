@@ -103,6 +103,8 @@ export class Mirrors {
   private readonly reflectors = new Map<string, Glass>();
   /** The glass's maker under WebGPU; null: three's Reflector (WebGL). */
   private glass: MirrorGlass | null = null;
+  /** Each mirror near enough to reflect: the making of its programs (`warm`), null once they are there. */
+  private readonly making = new Map<string, Promise<void> | null>();
   private scale = 0;
   private width = 1;
   private height = 1;
@@ -119,11 +121,18 @@ export class Mirrors {
 
   /**
    * `hidden`: what the reflection must not show (the first-person hands); `reflecting`: told as a
-   * reflection starts (true) and ends (false), e.g. to lift the body's first-person cut.
+   * reflection starts (true) and ends (false), e.g. to lift the body's first-person cut; `warm`:
+   * makes the programs of what is reflected, for a reflection's target, off the frame while
+   * `wanted` (never rejects). Until it has, the glass is plain, as at Low: a reflection drawn at once linked them
+   * in its frame (4.3–5.8 s at Medium with an empty shader cache, RTX 5060 laptop, 2026-12-29).
    */
   constructor(
     private readonly hidden: THREE.Object3D,
     private readonly reflecting?: (on: boolean) => void,
+    private readonly warm?: (
+      target: THREE.WebGLRenderTarget,
+      wanted: () => boolean,
+    ) => Promise<void>,
   ) {}
 
   /** The device's glass (null: WebGL's Reflector): every mirror made again with it. */
@@ -174,10 +183,39 @@ export class Mirrors {
   update(eye: THREE.Vector3, drawn: (roomId: string) => boolean = () => true): void {
     for (const [id, reflector] of this.reflectors) {
       const roomId = this.entities.get(id)?.roomId;
-      reflector.visible =
+      const near =
         reflector.getWorldPosition(this.at).distanceTo(eye) < RANGE &&
         (roomId === undefined || drawn(roomId));
+      if (!near)
+        this.making.delete(id); // asked again next time: other things may stand there then
+      else if (!this.making.has(id)) this.make(id, reflector);
+      reflector.visible = near && this.making.get(id) === null;
     }
+  }
+
+  /** Resolves once the mirrors near have the programs of what they reflect. */
+  async ready(): Promise<void> {
+    await Promise.all([...this.making.values()].filter((making) => making !== null));
+  }
+
+  /** What is reflected has changed (a scene attached, a preset): its new programs made first. */
+  remake(): void {
+    for (const id of this.making.keys()) {
+      const reflector = this.reflectors.get(id);
+      if (reflector) this.make(id, reflector);
+    }
+  }
+
+  private make(id: string, reflector: Glass): void {
+    // (WebGPU's glass made its own.)
+    const making =
+      this.warm && reflector instanceof Reflector
+        ? this.warm(reflector.getRenderTarget(), () => this.reflectors.get(id) === reflector)
+        : null;
+    this.making.set(id, making);
+    void making?.then(() => {
+      if (this.making.get(id) === making) this.making.set(id, null);
+    });
   }
 
   dispose(): void {
@@ -303,5 +341,6 @@ export class Mirrors {
     reflector.geometry.dispose();
     reflector.dispose();
     this.reflectors.delete(entityId);
+    this.making.delete(entityId);
   }
 }
