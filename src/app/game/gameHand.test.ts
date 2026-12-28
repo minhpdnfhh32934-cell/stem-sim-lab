@@ -324,7 +324,9 @@ describe('hand control of SimLab 3D', () => {
       practiseAgain();
       const unsure = unsureHand();
       for (let i = 0; i < Math.ceil(hz * 0.75); i++) {
-        const second = i % 3 === 2 ? unsure : makePointingHand();
+        // Another sign in between: this hand's own finger never counts as shown (an unsure picture
+        // alone would not start its count again).
+        const second = i % 3 === 2 ? drawnHand('open') : makePointingHand();
         showSlots([unsure, second], [BOX, BOX], 1000 / hz);
       }
       expect(useGameHandStore.getState().practice?.step).toBe('walk');

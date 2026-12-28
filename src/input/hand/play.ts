@@ -59,7 +59,8 @@ export interface PlayHand {
 export type Sign = 'walk' | 'back' | 'look' | 'use';
 type MoveSign = Extract<Sign, 'walk' | 'back'>;
 
-const isMoveSign = (sign: Sign | null): sign is MoveSign => sign === 'walk' || sign === 'back';
+const isMoveSign = (sign: Sign | 'low' | null): sign is MoveSign =>
+  sign === 'walk' || sign === 'back';
 
 /** A sign counts once it has been shown this long (s): a misread frame neither walks nor stops. */
 const SHOWN = 0.12;
@@ -139,8 +140,14 @@ interface HandState {
   sign: Sign | null;
   /** The reliable sign actually shown in this reading, not one kept through uncertainty. */
   observed: Sign | null;
-  /** What the last pictures show ('low': a hand below the edge), since when, and in how many. */
-  next: { sign: Sign | 'low' | null; since: number; seen: number; reach: { w: number; h: number } };
+  /** What the last pictures show ('low': a hand below the edge), since when, last when, in how many. */
+  next: {
+    sign: Sign | 'low' | null;
+    since: number;
+    last: number;
+    seen: number;
+    reach: { w: number; h: number };
+  };
   /** The palm where the sign was made, and now. */
   from: { x: number; y: number };
   /** The reach box when the current movement sign began. */
@@ -265,7 +272,7 @@ export function createHandPlay(): {
     s ??= {
       sign: null,
       observed: null,
-      next: { sign: null, since: t, seen: 0, reach },
+      next: { sign: null, since: t, last: t, seen: 0, reach },
       from: at,
       walkReach: reach,
       at,
@@ -307,7 +314,7 @@ export function createHandPlay(): {
       s.steady = false;
       s.away = t;
       s.pace = 'down';
-      if (s.next.sign !== 'low') s.next = { sign: 'low', since: t, seen: 0, reach };
+      if (s.next.sign !== 'low') s.next = { sign: 'low', since: t, last: t, seen: 0, reach };
       if (++s.next.seen >= READINGS) {
         s.sign = null;
         walks[i] = null;
@@ -333,8 +340,15 @@ export function createHandPlay(): {
       if (t - s.doubt >= DOUBT || (s.missed && t - s.borne > HOLD)) s.sign = null;
     } else if (pose && SIGNS[pose] === s.sign) s.doubt = null;
     const shown = pose ? (SIGNS[pose] ?? null) : s.sign;
-    if (shown !== s.next.sign || lost) s.next = { sign: shown, since: t, seen: 0, reach };
-    s.next.seen++;
+    // An unsure picture is no vote for the sign made before while another one is being shown. But a
+    // fist is a press, and no sign ends a walk: those have to be shown without a doubt in between.
+    const newSign = s.next.sign !== s.sign && (isMoveSign(s.next.sign) || s.next.sign === 'look');
+    if (!(hand.pose === 'unsure' && newSign && !lost && t - s.next.last <= HOLD)) {
+      if (shown !== s.next.sign || lost)
+        s.next = { sign: shown, since: t, last: t, seen: 0, reach };
+      s.next.last = t;
+      s.next.seen++;
+    }
     s.missed = false;
     if (shown !== s.sign && t - s.next.since >= SHOWN && s.next.seen >= READINGS) {
       const wasGated = gates[i] !== null;

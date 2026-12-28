@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createHandPlay, type HandPlay, type PlayHand, TURN } from './play';
+import { createHandPlay, type HandPlay, type PlayHand, SIGNS, TURN } from './play';
 
 /** A box of reach 1.6 times as wide as high in the room, as mapping.ts makes it. */
 const REACH = { w: 0.5, h: 0.5 };
@@ -1094,6 +1094,44 @@ describe('hands as a game pad', () => {
     const before = show(0.4, hand('open', 0.3)).lookX;
     show(0.2, undefined);
     expect(show(0.4, hand('open', 0.7)).lookX).toBeCloseTo(before, 5);
+  });
+
+  it.each(['point', 'two', 'open'] as const)(
+    'an unsure picture in between does not start the count of a new sign again (%s)',
+    (pose) => {
+      for (const from of ['none', 'grab'] as const) {
+        const { read, show, signs } = playing(1 / 30);
+        show(1, hand(from));
+        for (const seen of [pose, pose, 'unsure', pose] as const) read(hand(seen));
+        expect(signs()).toEqual(from === 'grab' ? ['use'] : []);
+        read(hand(pose));
+        expect(signs()).toEqual([SIGNS[pose]]);
+      }
+    },
+  );
+
+  it('unsure pictures count for no sign, and a long doubt between two glimpses makes none', () => {
+    const { read, show, signs } = playing(1 / 30);
+    show(1, hand('none'));
+    read(hand('point'));
+    read(hand('point'));
+    show(0.1, hand('unsure'));
+    expect(signs()).toEqual([]);
+    show(0.4, hand('unsure'));
+    read(hand('point'));
+    expect(signs()).toEqual([]);
+  });
+
+  it('a fist, or no sign at all, has to be shown without a doubt in between', () => {
+    const { read, show, signs } = playing(1 / 30);
+    show(1, hand('point'));
+    for (const seen of ['none', 'none', 'unsure', 'none', 'none', 'unsure', 'none'] as const) {
+      expect(read(hand(seen)).walk).toBe(1);
+    }
+    show(0.3, hand('point'));
+    for (const seen of ['grab', 'grab', 'unsure', 'grab', 'grab'] as const)
+      expect(read(hand(seen)).uses).toBe(0);
+    expect(signs()).toEqual(['walk']);
   });
 
   it('two glimpses of a fist around a miss are no fist', () => {
