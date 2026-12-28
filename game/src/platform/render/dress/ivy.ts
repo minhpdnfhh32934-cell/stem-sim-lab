@@ -5,6 +5,8 @@ import { onWall, type Patch, type Pieces, wallBox, type WallFrame } from './fram
 import { Leaves } from './leaves';
 import { painted } from './paint';
 
+type V = THREE.Vector3;
+
 const TROUGH = '#5d6b76';
 /** Leaves from the trough down: deep green, then the lighter new ones. */
 const GREENS = ['#3f7a3c', '#4f8f45', '#6aa851', '#8cc063'].map((c) => new THREE.Color(c));
@@ -13,7 +15,7 @@ const STEM = '#4a6b3a';
 /**
  * A trough along a wall from `a0` to `a1`, its top at `top`, with ivy hanging from it up to `long`
  * metres: thin stems of small folded leaves, all in one geometry. `seed`: which leaves, the same
- * every time.
+ * every time; `apart`: how far the stems hang from each other (m), closer where it is seen near by.
  */
 export function ivy(
   out: Pieces,
@@ -22,13 +24,14 @@ export function ivy(
   top: number,
   long: number,
   seed: number,
+  apart = 0.095,
 ): void {
   const place = onWall(f, (a0 + a1) / 2, top, 0);
   const [w, h, d] = [a1 - a0, 0.2, 0.22];
   out.add('paint', painted(box(w, h, d, 0, -h / 2, d / 2), TROUGH).applyMatrix4(place));
   const leaves = new Leaves();
-  const [at, tip, up] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-  const strands = Math.round(w / 0.095);
+  const [at, tip, up, light] = [0, 1, 2, 3].map(() => new THREE.Vector3()) as [V, V, V, V];
+  const strands = Math.round(w / apart);
   for (let i = 0; i < strands; i++) {
     const [r, q] = [hash(i, seed), hash(i + 0.5, seed)];
     const x = -w / 2 + ((i + 0.2 + 0.6 * r) * w) / strands;
@@ -49,9 +52,11 @@ export function ivy(
       const green = GREENS[Math.min(3, Math.floor(2.2 * t + 1.6 * hash(k, i)))];
       // Over the trough's lip first, then down in front of the wall.
       at.set(x, 0.06 - t * length, from);
-      tip.set(Math.sin(turn), -1, 0.5);
-      up.set(0.5 * Math.sin(turn), 0.6, 0.8);
-      leaves.add(at, tip, up, size, green);
+      // Seen from below: they hang nearly flat to the wall, their faces to the room, lit from above.
+      tip.set(0.8 * Math.sin(turn), -1, 0.1);
+      up.set(0.35 * Math.sin(turn), 0, 1);
+      light.set(0.5 * Math.sin(turn), 0.6, 0.8);
+      leaves.add(at, tip, up, size, green, light);
     }
   }
   out.add('paint', leaves.geometry().applyMatrix4(place));
