@@ -4,7 +4,8 @@ import { drawStats } from '@/ui/three/drawStats';
 import { SceneKit } from '../../view3d/kit';
 import { expectAllFreed, testKit } from '../../view3d/testing';
 import { CELL_KINDS, partsFor, type CellKind, type PartId } from '../parts';
-import { CONTAINERS, buildCellScene, pieceColor } from './scene';
+import { cellLayout } from './layout';
+import { CONTAINERS, buildCellScene, drawCellModel, pieceColor } from './scene';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -77,14 +78,45 @@ describe('the slow motion', () => {
   });
 });
 
+it('the flagellum turns so that its wave runs away from the cell', () => {
+  const { kit } = testKit('medium');
+  const m = drawCellModel(kit, cellLayout('bacterium'));
+  const mesh = [...m.partOf].find(([, part]) => part === 'flagellum')?.[0] as THREE.Mesh;
+  const pos = mesh.geometry.getAttribute('position');
+  const normal = mesh.geometry.getAttribute('normal');
+  /** The tube cut across at distance x from the pole: its vertices and their middle. */
+  const cut = (x: number) => {
+    const at = Array.from({ length: pos.count }, (_, i) => i).filter(
+      (i) => Math.abs(pos.getX(i) - x) < 0.03,
+    );
+    const mean = (of: (i: number) => number) => at.reduce((s, i) => s + of(i), 0) / at.length;
+    return { at, y: mean((i) => pos.getY(i)), z: mean((i) => pos.getZ(i)) };
+  };
+  const [near, far] = [cut(1.5), cut(1.6)];
+  const along = near.y * far.z - near.z * far.y;
+  const still = mesh.quaternion.clone().invert();
+  m.tick(0.1);
+  const turn = still.multiply(mesh.quaternion);
+  // Counter-clockwise seen from outside (about +x, out of the cell), on a left-handed helix.
+  expect(turn.x).toBeGreaterThan(0.05);
+  expect(Math.hypot(turn.y, turn.z)).toBeLessThan(1e-6);
+  expect(along).toBeLessThan(0);
+  // Its surface faces outwards.
+  for (const i of near.at)
+    expect(
+      normal.getY(i) * (pos.getY(i) - near.y) + normal.getZ(i) * (pos.getZ(i) - near.z),
+    ).toBeGreaterThan(0);
+  kit.dispose();
+});
+
 /**
  * Draw calls and triangles per cell and tier, measured with drawStats (2026-12-25, the cut-open
  * cells). The number of organelles is the same on every tier (the layout has no tier); only the
  * segments change.
  */
 const BUDGET: Record<'low' | 'medium' | 'high', Record<CellKind, [number, number]>> = {
-  low: { bacterium: [10, 20864], animal: [24, 43876], plant: [25, 46428] },
-  medium: { bacterium: [10, 26976], animal: [24, 55636], plant: [25, 60580] },
+  low: { bacterium: [10, 20864], animal: [24, 43876], plant: [25, 45000] },
+  medium: { bacterium: [10, 26976], animal: [24, 55636], plant: [25, 59152] },
   high: { bacterium: [10, 54320], animal: [24, 119136], plant: [25, 130496] },
 };
 
@@ -154,5 +186,7 @@ describe('draw budget (one instanced draw per shape of an organelle)', () => {
     expect(s.calls).toBe(calls);
     expect(s.triangles).toBeLessThanOrEqual(triangles * 1.05);
     expect(s.triangles).toBeGreaterThan(triangles * 0.95);
+    // The limit of a rebuilt lesson.
+    if (tier === 'medium') expect(s.triangles).toBeLessThan(60000);
   });
 });

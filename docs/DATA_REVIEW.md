@@ -1440,6 +1440,7 @@ CELL3D-6, CELL3D-7, AUD-G6, SH10-VIR-3, PHY3D-21 và SH12-3D-1…SH12-3D-4 (hìn
 - **R3D-geneLinkage-3:** ruồi Fa trên bốn cột (thân xám hay đen, cánh dài hay cụt) là hình cách điệu, đều vẽ con cái; Fa thật có cả đực và cái.
 - **R3D-cell-1 · Tế bào nhân sơ và nhân thực (SGK SH10 KNTT Bài 7–8):** “Tế bào vẽ cắt mở cho thấy bên trong; chuyển động cũng là minh họa.”
 - **R3D-cell-2:** hình dạng bào quan trong hình 3D, giáo viên đối chiếu với hình của SGK: mào ti thể, chồng thylakoid, bộ máy Golgi, trung thể (9 bộ), lưới nội chất hạt và trơn, vòng DNA và plasmid của vi khuẩn, roi, lông. Không có kích thước hay số lượng nào là số liệu.
+- **R3D-cell-3:** roi vi khuẩn vẽ là một đường xoắn trái, quay ngược chiều kim đồng hồ (nhìn từ ngoài vào tế bào), nên sóng của roi chạy ra xa tế bào, như roi của E. coli khi bơi thẳng. Minh họa: tốc độ quay và số vòng xoắn không phải số liệu. TODO: nguồn trích dẫn và giáo viên duyệt.
 - **R3D-cellzoom-1 · Từ tế bào đến DNA:** “Tế bào vẽ cắt mở, đường kính …” và “Nhân vẽ cắt mở. Màng nhân, lỗ màng nhân, hạch nhân (nhân con) và chất nhiễm sắc: hình dạng và số lượng là minh họa.”; kích thước vẫn lấy từ `data/cell_dna_zoom.json`.
 - **R3D-cellzoom-2:** “Trong hình 3D, hai sắc của các histone chỉ để dễ nhìn, không chỉ loại histone; DNA là hai sợi xoắn quanh nhau, không vẽ từng cặp nucleotide.”
 - **R3D-virus-1 · Virus (SGK SH10 KNTT Bài 24):** “Virus vẽ cắt mở cho thấy lõi; gai đung đưa cũng là minh họa.” (không có vỏ ngoài thì bỏ phần về gai).

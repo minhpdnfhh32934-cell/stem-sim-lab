@@ -157,7 +157,10 @@ function contactShade(l: CellLayout): (p: Vec3) => number {
   };
 }
 
-/** The flagellum: a hook out of the pole, then a helix around the x axis, thinner to its end. */
+/**
+ * The flagellum: a hook out of the pole, then a left-handed helix around the x axis, thinner to its
+ * end: turned as `tick` turns it, its wave runs away from the cell.
+ */
 function flagellumGeometry(kit: SceneKit, length: number, radius: number): THREE.BufferGeometry {
   const turns = 2;
   const steps = kit.tier === 'high' ? 150 : 96;
@@ -165,7 +168,7 @@ function flagellumGeometry(kit: SceneKit, length: number, radius: number): THREE
   const at = (u: number, out: THREE.Vector3) => {
     const a = u * turns * Math.PI * 2;
     const r = radius * Math.min(1, Math.max(0, (u - 0.04) * 6));
-    return out.set(u * length, r * Math.cos(a), r * Math.sin(a));
+    return out.set(u * length, r * Math.cos(a), -r * Math.sin(a));
   };
   const c = new THREE.Vector3();
   const next = new THREE.Vector3();
@@ -440,7 +443,7 @@ export function drawCellModel(kit: SceneKit, l: CellLayout): CellModel {
         const wall = copies(part, kit.geometry(shape), shaded(color), items);
         const inside = shaded(pale(color, 0.55), { roughness: 0.7 });
         copies(part, kit.geometry(chloroStroma(n.small + 6)), inside, items, wall);
-        const grana = kit.geometry(chloroGrana(kit.tier === 'high' ? 16 : 8));
+        const grana = kit.geometry(chloroGrana(kit.tier === 'high' ? 16 : 6));
         copies(part, grana, shaded(deep(color, 0.16)), items, wall);
         sway(wall, items);
         return;
@@ -627,7 +630,7 @@ export function drawCellModel(kit: SceneKit, l: CellLayout): CellModel {
       }
       group.mesh.instanceMatrix.needsUpdate = true;
     }
-    // A flagellum turns like a screw.
+    // A flagellum turns like a screw, counter-clockwise seen from outside the cell.
     if (flagellum)
       flagellum.mesh.quaternion
         .copy(flagellum.turn)
