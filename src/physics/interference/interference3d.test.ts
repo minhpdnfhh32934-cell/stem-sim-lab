@@ -28,8 +28,8 @@ import {
 } from './interference3d';
 import { amplitudeAt, waveAt } from './model';
 import { interference } from './scenes';
-import { HUD, STAGE } from '../gas/openingView';
-import { BAR, NAME_SIDE, WATER, buildInterferenceScene } from './scene3d';
+import { HUD, STAGE, openingView } from '../gas/openingView';
+import { BAR, BAR_FRONT, NAME_SIDE, WATER, buildInterferenceScene } from './scene3d';
 import { FADE, screenMaterial, setPhase, waterMaterial, waveUniforms } from './water';
 
 const p = { ...interference.defaults };
@@ -266,33 +266,70 @@ describe('the ripple tank: the scene', () => {
     }
   });
 
-  it('is seen from so far above that the water fills much of the stage, S₁S₂ before the bar', () => {
+  it('is seen from so far above that the water fills much of the stage, S₁S₂ behind the bar', () => {
     const { kit, scene } = tank(p, null, true);
     // The stage of a 1366×768 window, free between the chips and the caption.
     const { camera } = placeFrameMetrics(scene.bounds, front, HUD, { ...STAGE, fov: 50 });
-    // The float at M is in sight, off the beam and its motor.
-    const float = kit.scene.getObjectByName('if-M') as THREE.Group;
-    const to = new THREE.Vector3().copy(float.position).sub(camera.position);
-    const ray = new THREE.Raycaster(camera.position, to.clone().normalize());
-    ray.far = to.length() - 0.02;
-    kit.scene.updateMatrixWorld(true);
-    const solids: THREE.Object3D[] = [];
-    kit.scene.traverse((o) => {
-      if (o instanceof THREE.Mesh && !(o instanceof Line2) && o.name !== 'if-water') solids.push(o);
-    });
-    expect(solids.length).toBeGreaterThan(5);
-    for (const side of [-0.01, 0, 0.01]) {
-      ray.ray.origin.copy(camera.position).setY(camera.position.y + side);
-      expect(ray.intersectObjects(solids, false)).toHaveLength(0);
-    }
     kit.dispose();
     const { height } = STAGE;
     const y = (h: number, z: number) =>
       ((1 - new THREE.Vector3(0, WATER + h, z).project(camera).y) / 2) * height;
     const deep = TANK / 2.6;
     expect((y(0, deep) - y(0, -deep)) / height).toBeGreaterThan(0.35);
-    // The bar with the dippers, a few pixels thick, lies over the water behind the segment.
-    expect(y(0, 0) - y(BAR - 0.003, 0)).toBeGreaterThan(8);
+    // The bar of the dippers, a few pixels thick, lies over the water before the segment.
+    expect(y(BAR + 0.003, BAR_FRONT) - y(0, 0)).toBeGreaterThan(8);
+  });
+
+  it('nothing stands before M, wherever it floats, but the ball right beside it', () => {
+    const at = (d1: number, d2: number) => ({ ...p, d1, d2 });
+    const places = [p];
+    // On the central maximum, then all over the water: S₁S₂ = 10 cm, and the view grows with M.
+    for (let d1 = 0.05; d1 < 0.4; d1 += 0.01) places.push(at(d1, d1));
+    for (let d1 = 0.01; d1 < 0.4; d1 *= 1.25)
+      for (let d2 = 0.01; d2 < 0.4; d2 *= 1.25) places.push(at(d1, d2));
+    let seen = 0;
+    for (const params of [...places, ...places.map((v) => ({ ...v, mode: 1 }))]) {
+      if (!interferenceInput(params).m) continue;
+      for (const place of [true, false]) {
+        const { kit, scene, sources, view, k } = tank(params, null, place);
+        const float = kit.scene.getObjectByName('if-M') as THREE.Group;
+        const { camera } = place
+          ? placeFrameMetrics(scene.bounds, front, HUD, { ...STAGE, fov: 50 })
+          : openingView(scene, [0.3, 0.75, 1]);
+        const cx = (view.xMin + view.xMax) / 2;
+        const off = sources.map((s) =>
+          Math.hypot(float.position.x - (s.x - cx) * k, float.position.z),
+        );
+        if (Math.min(...off) > 0.06) {
+          kit.scene.updateMatrixWorld(true);
+          const solids: THREE.Object3D[] = [];
+          kit.scene.traverse((o) => {
+            if (!(o instanceof THREE.Mesh) || o instanceof Line2) return;
+            if (o.name !== 'if-water' && o.parent !== float) solids.push(o);
+          });
+          expect(solids.length).toBeGreaterThan(5);
+          // The float from side to side and its mast up to the name.
+          for (const [x, y] of [
+            [-0.01, 0],
+            [0, 0],
+            [0.01, 0],
+            [0, 0.025],
+            [0, 0.045],
+            [0, 0.065],
+          ] as const) {
+            const to = new THREE.Vector3(x, y, 0).add(float.position).sub(camera.position);
+            const ray = new THREE.Raycaster(camera.position, to.clone().normalize());
+            ray.far = to.length() - 0.005;
+            const before = ray.intersectObjects(solids, false);
+            const { mode, d1, d2 } = params as typeof p;
+            expect(before.length, JSON.stringify({ place, mode, d1, d2, x, y })).toBe(0);
+          }
+          seen++;
+        }
+        kit.dispose();
+      }
+    }
+    expect(seen).toBeGreaterThan(200);
   });
 
   it('opens with its names apart and clear of what they name', () => {

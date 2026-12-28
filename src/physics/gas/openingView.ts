@@ -21,9 +21,9 @@ export const CONTROLS: Rect[] = [
   { left: 16, top: 375, right: 302, bottom: 415 },
 ];
 
-/** `hud`: the room the controls take, for a lesson without the row of chips. */
-export function openingView({ kit, bounds: b }: Bio3DScene, dir: Vec3, hud = HUD) {
-  const { width, height } = STAGE;
+/** `hud`: the room the controls take, for a lesson without the row of chips; `stage`: its size. */
+export function openingView({ kit, bounds: b }: Bio3DScene, dir: Vec3, hud = HUD, stage = STAGE) {
+  const { width, height } = stage;
   const room = addInsets(hud, b.labelInsets);
   const { points = [], center, fitEye, fitMargin, lookDown } = b;
   const free = () => ({
@@ -64,6 +64,7 @@ export function openingView({ kit, bounds: b }: Bio3DScene, dir: Vec3, hud = HUD
     return { x: ((q.x + 1) / 2) * width, y: ((1 - q.y) / 2) * height };
   };
   return {
+    camera: cam,
     px: (x: number, y: number, z: number) => px(new THREE.Vector3(x, y, z)),
     /**
      * The shown names with their boxes, about as large as the page draws them (`project`: through
