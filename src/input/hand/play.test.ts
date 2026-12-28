@@ -1050,24 +1050,33 @@ describe('hands as a game pad', () => {
   it.each(RATES)(
     'the view waits while the hand is not surely open: open again it catches up, a fist drops it (%i a second)',
     (hz) => {
-      for (const unsure of ['unsure', null] as const) {
-        const { read, show } = playing(1 / hz);
-        const before = show(1, hand('open', 0.4, 0.4));
-        // The hand moves as its fingers close.
-        for (let k = 1; k <= 3; k++) {
-          const out = read(hand(unsure, 0.4 + 0.02 * k, 0.4 + 0.02 * k));
-          expect(out).toMatchObject({ lookX: before.lookX, lookY: before.lookY });
-        }
-        const after = show(0.6, fist(0.46, 0.46));
-        expect(after).toMatchObject({ uses: 1, lookX: before.lookX, lookY: before.lookY });
-        // The fist opens where it is: what waited does not come back.
-        expect(show(0.6, hand('open', 0.46, 0.46)).lookX).toBeCloseTo(before.lookX, 3);
-        // The same, and it was no fist: the whole way counts.
-        for (let k = 1; k <= 3; k++) read(hand(unsure, 0.46 + 0.02 * k, 0.46 + 0.02 * k));
-        const { lookX, lookY } = show(0.5, hand('open', 0.52, 0.52));
-        expect(lookX - before.lookX).toBeCloseTo(0.12, 2);
-        expect(lookY - before.lookY).toBeCloseTo(0.12, 2);
+      const { read, show } = playing(1 / hz);
+      const before = show(1, hand('open', 0.4, 0.4));
+      // The hand moves as its fingers close.
+      for (let k = 1; k <= 3; k++) {
+        const out = read(hand('unsure', 0.4 + 0.02 * k, 0.4 + 0.02 * k));
+        expect(out).toMatchObject({ lookX: before.lookX, lookY: before.lookY });
       }
+      const after = show(0.6, fist(0.46, 0.46));
+      expect(after).toMatchObject({ uses: 1, lookX: before.lookX, lookY: before.lookY });
+      // The fist opens where it is: what waited does not come back.
+      expect(show(0.6, hand('open', 0.46, 0.46)).lookX).toBeCloseTo(before.lookX, 3);
+      // The same, and it was no fist: the whole way counts.
+      for (let k = 1; k <= 3; k++) read(hand('unsure', 0.46 + 0.02 * k, 0.46 + 0.02 * k));
+      const { lookX, lookY } = show(0.5, hand('open', 0.52, 0.52));
+      expect(lookX - before.lookX).toBeCloseTo(0.12, 2);
+      expect(lookY - before.lookY).toBeCloseTo(0.12, 2);
+    },
+  );
+
+  it.each(RATES)(
+    'an open hand with its fingertips above the picture still draws the view (%i a second)',
+    (hz) => {
+      const { show } = playing(1 / hz);
+      const before = show(1, hand('open'));
+      show(0.5, hand('open', 0.5, 0.3));
+      const { lookY } = show(0.5, hand(null, 0.5, 0.15));
+      expect(lookY - before.lookY).toBeCloseTo(-0.7, 1);
     },
   );
 
@@ -1390,6 +1399,22 @@ describe('the fist held closed (what the game drags with)', () => {
         hold: { hand: 0, id: 2, x: near0, y: near0 },
       });
       expect(show(0.7, hand('low', 0.7, 1.02)).hold).toBeNull();
+    },
+  );
+
+  it.each(RATES)(
+    'a fist cut off by the edge of the picture may have opened there: it holds no longer (%i a second)',
+    (hz) => {
+      const { show } = playing(1 / hz);
+      show(0.5, fist());
+      const before = show(0.5, fist(0.5, 0.2));
+      expect(show(0.3, hand(null, 0.5, 0.15)).hold).toEqual(before.hold);
+      expect(show(0.4, hand(null, 0.5, 0.15)).hold).toBeNull();
+      // It has not been seen to open, nor is it a second press when it comes back.
+      expect(show(1.3, hand(null, 0.5, 0.15))).toMatchObject({ uses: 1, opened: [0, 0] });
+      expect(show(0.5, fist())).toMatchObject({ uses: 1, hold: null });
+      show(0.6, hand('open'));
+      expect(show(0.5, fist()).hold).toMatchObject({ id: 2 });
     },
   );
 

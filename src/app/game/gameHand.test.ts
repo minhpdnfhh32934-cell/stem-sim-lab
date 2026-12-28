@@ -838,6 +838,26 @@ describe('hand control of SimLab 3D', () => {
     expect(gameHand.play()).toMatchObject({ opened: [0, 0] });
   });
 
+  it.each([10, 25])(
+    'another fist on the same pointer does not inherit the hold (%i readings a second)',
+    (hz) => {
+      const every = 1000 / hz;
+      const far = makeFistHand();
+      const fist = { ...far, image: far.image.map((p) => ({ ...p, x: p.x + 0.3 })) };
+      gameHand.start();
+      show(far, hz, every);
+      expect(gameHand.play()).toMatchObject({ uses: 1, hold: { hand: 0, id: 1 } });
+      show('missed', 2, 120);
+      show(fist, 1, every, [true, false]);
+      expect(gameHand.play()?.hold).toBeNull();
+      show(fist, hz, every);
+      expect(gameHand.play()).toMatchObject({ uses: 1, opened: [0, 0], hold: null });
+      show(drawnHand('open'), hz, every);
+      show(fist, hz, every);
+      expect(gameHand.play()?.hold).toMatchObject({ hand: 0, id: 2 });
+    },
+  );
+
   it('a view the game did not show moving down is not given back when the arm has gone', () => {
     const open = (y: number) => drawnHand('open', y - 0.35);
     for (const shows of ['world', 'panel', 'menu'] as const) {

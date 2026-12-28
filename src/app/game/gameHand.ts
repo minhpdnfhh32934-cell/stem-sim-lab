@@ -141,7 +141,7 @@ function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
     frame.slotBoxes?.[0] ?? fallbackReach,
     frame.slotBoxes?.[1] ?? fallbackReach,
   ];
-  now = play.update(hands, reaches, t, frame.aspect, frame.newPerson === true);
+  now = play.update(hands, reaches, t, frame.aspect, frame.newPerson === true, frame.first);
   takenAt = frame.sentAt;
   const { walk, run } = now;
   const turn = now.turn !== 0;

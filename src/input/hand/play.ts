@@ -26,9 +26,9 @@ export interface HandPlay {
   /**
    * The fist closed now (its number as in `usesByHand`) and how far its palm has moved since it
    * closed, right and down as the player sees it, in widths and heights of reach: what it drags goes
-   * along. While the fist is not read for sure its place waits. Null: no fist is closed, it opened, or
-   * it was not seen for longer than a fist survives (`SAME_FIST`). One that slips open for less than that
-   * comes back with its number. A later fist of the other hand does not take over one still closed.
+   * along. While the fist is not read for sure its place waits. Null: no fist is closed, it opened, it
+   * was not seen whole for longer than a fist survives (`SAME_FIST`), or another hand is in its place.
+   * One that slips open for less than that comes back with its number. A later fist of the other hand does not take over one still closed.
    */
   hold: { hand: 0 | 1; id: number; x: number; y: number } | null;
   /** Swings of a fist since the start: forward (a throw), quickly up (a jump). */
@@ -238,6 +238,8 @@ export function createHandPlay(): {
     aspect: number,
     /** A different person: both hands start afresh. */
     newPerson?: boolean,
+    /** `TapFrame.first`: maybe another hand from this reading on, which does not inherit a hold. */
+    first?: readonly [boolean, boolean],
   ): HandPlay;
   signs(): readonly Sign[];
   /** The reliable, current sign for each hand slot, without borrowing the other hand's sign. */
@@ -436,8 +438,8 @@ export function createHandPlay(): {
         made.t = Math.min(made.t, s.next.since + MISSED - SAME_WALK);
       // A look that went on to another sign was meant.
       if (shown && shown !== 'look') s.fall = 0;
-    } else if (gates[i] === null && s.sign === 'look' && pose === 'open') {
-      // Only a hand surely open: a closing one moves too, and the thing aimed at would be left before
+    } else if (gates[i] === null && s.sign === 'look' && shown === 'look' && !unsure) {
+      // Not while it is unsure: a closing hand moves too, and the thing aimed at would be left before
       // the fist is read. Open again it catches up; a fist drops what waited.
       // The picture is not mirrored: a hand going to the person's right goes left in it.
       drawn.x -= (at.x - s.open.x) / reach.w;
@@ -458,7 +460,8 @@ export function createHandPlay(): {
     if (shown === s.sign) lastSigns[i] = s.sign;
     if (shown === 'use' && s.sign === 'use') fists[i] = t;
     const fistHeld = held[i];
-    if (fistHeld && shown === 'use') {
+    // Cut off by the edge of the picture it may have opened there: as one not seen, it is soon let go.
+    if (fistHeld && shown === 'use' && hand.pose !== null) {
       fistHeld.seen = t;
       // The palm moves as the fingers open: what was set by dragging stays as it was.
       if (pose === 'grab' && s.sign === 'use') {
@@ -503,7 +506,7 @@ export function createHandPlay(): {
   };
 
   return {
-    update(hands, reach, t, aspect, newPerson) {
+    update(hands, reach, t, aspect, newPerson, first) {
       const reaches: readonly [{ w: number; h: number }, { w: number; h: number }] = Array.isArray(
         reach,
       )
@@ -526,7 +529,7 @@ export function createHandPlay(): {
         const s = states[i];
         const hand = hands[i];
         if (s && t - s.drew > LET_DOWN) s.fall = 0;
-        if (t - (held[i]?.seen ?? t) > survives(i)) held[i] = null;
+        if (first?.[i] || t - (held[i]?.seen ?? t) > survives(i)) held[i] = null;
         if (hand) {
           awaySince[i] = hand.pose === 'low' ? (awaySince[i] ?? t) : null;
           one(i, hand, reaches[i], t, aspect);
@@ -561,9 +564,9 @@ export function createHandPlay(): {
       );
       const way = walker?.way ?? 'straight';
       const right = walker ? walker.from.x - walker.at.x : 0;
-      const [first, second] = held.map((h) => (h && !h.slipped ? h : null));
-      const hand = second && !(first && first.since <= second.since) ? 1 : 0;
-      const hold = hand ? second : first;
+      const [h0, h1] = held.map((h) => (h && !h.slipped ? h : null));
+      const hand = h1 && !(h0 && h0.since <= h1.since) ? 1 : 0;
+      const hold = hand ? h1 : h0;
       return {
         walk: walker && way !== 'side' ? (walker.sign === 'back' ? -1 : 1) : 0,
         run: walker?.sign === 'walk' && walker.pace === 'run',
