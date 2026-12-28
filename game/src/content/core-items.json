@@ -144,7 +144,7 @@
     "visual": {
       "shape": "box",
       "size": [1.2, 2, 0.6],
-      "color": "#c5d0d8",
+      "color": "#ecdcc0",
       "material": "painted",
       "prop": "ppe-cabinet",
       "openBox": {

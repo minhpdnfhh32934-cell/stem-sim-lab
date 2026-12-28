@@ -159,11 +159,6 @@ export interface PlayingAction {
  */
 const ARM = 0.58;
 const LEAN_MAX = 0.6;
-/**
- * AFFORDANCE: how near (m, feet to where the hand works, along the floor) the player steps before
- * an action whose hands go to its target first: within an arm's reach, the lean doing the rest.
- */
-const STAND = 0.5;
 /** The step in gives up when it stops getting nearer this long (a counter in the way; s), or after MAX. */
 const STALL_S = 0.2;
 /** m/s: nearer more slowly than this is not getting there. */
@@ -308,7 +303,7 @@ export class ActionSystem implements GameSystem {
     }
     if (!p.step) return null;
     const far = this.far(p.target);
-    const scale = Math.max(0, far - STAND) / Math.max(far, 1e-6);
+    const scale = Math.max(0, far - p.sequence.stand) / Math.max(far, 1e-6);
     this.toward[0] *= scale;
     this.toward[2] *= scale;
     return this.toward;
@@ -506,7 +501,7 @@ export class ActionSystem implements GameSystem {
       // Getting nearer at a walk, or held up (a counter in the way, sliding along its edge).
       step.stall = step.nearest - far >= GAIN * dt ? 0 : step.stall + dt;
       step.nearest = Math.min(step.nearest, far);
-      if (far > STAND && step.stall < STALL_S && step.spent < STEP_MAX_S) return; // its clock waits
+      if (far > p.sequence.stand && step.stall < STALL_S && step.spent < STEP_MAX_S) return; // its clock waits
       p.step = null;
       if (p.pending) {
         this.planHere(p);
@@ -749,7 +744,7 @@ export class ActionSystem implements GameSystem {
     }
     const steps = sequence.stepIn && sequence.waits && startsAtTarget(sequence);
     const far = steps ? this.far(target) : 0;
-    const step = far > STAND ? { nearest: far, stall: 0, spent: 0 } : null;
+    const step = far > sequence.stand ? { nearest: far, stall: 0, spent: 0 } : null;
     // Stepping up first, the hands plan from where the step ends (the piece held as it walks).
     const pending = step && timing.twoHand ? timing.twoHand.kind : null;
     if (pending) timing.twoHand = null;

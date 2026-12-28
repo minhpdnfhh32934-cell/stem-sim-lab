@@ -236,7 +236,7 @@
         "from": "lab-coat",
         "to": "gloves",
         "at": ["wardrobe"],
-        "pace": 2.4
+        "pace": 1.6
       }
     ]
   }

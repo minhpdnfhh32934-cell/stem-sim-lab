@@ -76,6 +76,12 @@ export const ActionSequenceSchema = z
      * a dispenser, on the coat's hook. Not for a door or a wardrobe, which open towards the player.
      */
     stepIn: z.boolean().default(false),
+    /**
+     * AFFORDANCE: how near (m, feet to where the hand works, along the floor) that step takes them:
+     * within an arm's reach, the lean doing the rest. Farther back from a cabinet, whose inside
+     * would else be all they see.
+     */
+    stand: z.number().min(0.3).max(1).default(0.5),
     swap: z.number().min(0).optional(),
     place: z.number().min(0).optional(),
     /** The spans (from, to; s) the right hand carries its `prop` in. */
