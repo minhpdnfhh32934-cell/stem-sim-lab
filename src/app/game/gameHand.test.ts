@@ -254,6 +254,22 @@ describe('hand control of SimLab 3D', () => {
     },
   );
 
+  it.each([10, 20, 30])(
+    'the first fist after a panel closed over an open hand presses (%i readings a second)',
+    async (hz) => {
+      const { frame, panel, presses, update } = await gameWithHandInput();
+      panel(true);
+      update();
+      for (let i = 0; i < hz * 0.6; i++) frame(hz, drawnHand('open'), null);
+      panel(false);
+      update();
+      for (let i = 0; i < hz * 0.3; i++) frame(hz, drawnHand('open'), null);
+      expect(presses).toEqual([]);
+      for (let i = 0; i < hz * 0.6; i++) frame(hz, makeFistHand(), null);
+      expect(presses).toEqual(['interact']);
+    },
+  );
+
   it('a fist confirmed on the first world reading after a panel still needs a fresh fist', async () => {
     const hz = 10;
     const { frame, panel, presses, update } = await gameWithHandInput();

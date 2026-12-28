@@ -339,6 +339,40 @@ describe('hands as a game pad', () => {
     },
   );
 
+  it.each(RATES)(
+    'a hand seen open after a panel closed: its next fist is a new one (%i readings a second)',
+    (hz) => {
+      const { show, requireNewWalk } = playing(1 / hz);
+      show(0.5, hand('open'));
+      const before = show(0.5, fist()); // presses a button of the panel
+      show(0.6, hand('open'));
+      requireNewWalk(); // which closes with that
+      expect(show(0.2, hand('open')).uses).toBe(before.uses);
+      expect(show(0.5, fist())).toMatchObject({ uses: before.uses + 1, hold: { hand: 0 } });
+    },
+  );
+
+  it('the first fist after a panel closed over an open hand swings too', () => {
+    const { show, swing, requireNewWalk } = playing();
+    show(0.5, hand('open'));
+    requireNewWalk();
+    show(0.2, hand('open'));
+    show(0.5, fist());
+    expect(swing('grab', { dx: -5 }).items).toBe(1);
+  });
+
+  it.each(RATES)(
+    'an open hand looks again once it is at rest after a panel closed (%i readings a second)',
+    (hz) => {
+      const { read, show, requireNewWalk } = playing(1 / hz);
+      show(0.5, hand('open', 0.3));
+      requireNewWalk();
+      for (let i = 1; i <= hz; i++) read(hand('open', 0.3 + (0.2 * i) / hz));
+      expect(show(0.8, hand('open', 0.5)).lookX).toBeCloseTo(0, 2);
+      expect(show(0.8, hand('open', 0.6)).lookX).toBeCloseTo(0.2, 1);
+    },
+  );
+
   it('the swings of a fist are counted, also while it is seen badly; those of another hand are not', () => {
     const { show, swing } = playing();
     expect(swing('open', { dx: -5 })).toMatchObject({ throws: 0, jumps: 0, items: 0 });

@@ -179,6 +179,12 @@ interface Held {
   slipped: boolean;
 }
 
+interface HandRest {
+  x: number;
+  y: number;
+  since: number;
+}
+
 interface HandState {
   sign: Sign | null;
   /** The reliable sign actually shown in this reading, not one kept through uncertainty. */
@@ -255,6 +261,8 @@ export function createHandPlay(): {
   const lastSigns: [Sign | null, Sign | null] = [null, null];
   /** null means open; otherwise this hand must show a different steady sign or be truly away. */
   const gates: [Sign | null, Sign | null] = [null, null];
+  /** Where a gated hand seen open since then has stayed, and since when: its next fist is a new one. */
+  const reopened: [HandRest | null, HandRest | null] = [null, null];
   /** How long a hand has been absent; one missed reading does not make it a new hand. */
   const awaySince: [number | null, number | null] = [null, null];
   let uses = 0;
@@ -379,10 +387,21 @@ export function createHandPlay(): {
     const shown = pose ? (SIGNS[pose] ?? null) : s.sign;
     s.next = weigh(s.next, shown, s.sign, { t, reach, unsure, lost });
     s.missed = false;
+    if (gates[i] === 'look' && s.sign === 'look' && pose === 'open') {
+      // Back from the button it pressed it draws no view: it looks again once it has come to rest.
+      const kept = (reopened[i] ??= { ...at, since: t });
+      const way = Math.max(Math.abs(at.x - kept.x) / reach.w, Math.abs(at.y - kept.y) / reach.h);
+      if (way > REST_BAND) reopened[i] = { ...at, since: t };
+      else if (t - kept.since >= RESTED) {
+        gates[i] = null;
+        s.open = at;
+      }
+    }
     if (shown !== s.sign && isShown(s.next, t)) {
-      const wasGated = gates[i] !== null;
+      const gate = gates[i];
+      const wasGated = gate !== null && !reopened[i];
       const kept = held[i];
-      if (wasGated && shown !== gates[i]) gates[i] = null;
+      if (shown !== gate) gates[i] = null;
       if (shown !== 'use') {
         // Opened within a second of the last picture of the fist: later, nobody knows what it did.
         if (closed[i] && s.next.since - fists[i] < SAME_WALK) opened[i] = closed[i];
@@ -569,6 +588,7 @@ export function createHandPlay(): {
         const kept = !s || s.missed || s.pace === 'down' ? lastSigns[i] : null;
         const showing = s?.next.sign && s.next.sign !== 'low' ? s.next.sign : null;
         gates[i] = away ? null : (showing ?? s?.sign ?? kept ?? lastSigns[i] ?? gates[i]);
+        reopened[i] = null;
         walks[i] = null;
         held[i] = null;
         if (s) {
