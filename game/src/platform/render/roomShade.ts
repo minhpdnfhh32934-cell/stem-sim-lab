@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { RoomDefinition } from '../../world/definitions';
 import { roomSlabs, WALL_THICKNESS } from '../../world/roomGeometry';
+import { SUN_PARS, sunUniforms } from './sunlight';
 
 /**
  * The soft shade where things meet (#481 graphics): along the foot of a wall, in a corner, round a
@@ -182,12 +183,17 @@ export function setRoomShade(map: ShadeMap | null): void {
 /** `draw`s something that stands in no room (the inspect window's piece) as it is. */
 export function withoutRoomShade(draw: () => void): void {
   const { uRoomShade, uRoomBounce, uRoomPool } = uniforms;
+  const { uSunPanes, uSunRoof } = sunUniforms;
   const [shade, bounce, pool] = [uRoomShade.value, uRoomBounce.value, uRoomPool.value];
+  const [panes, roof] = [uSunPanes.value, uSunRoof.value.w];
   setRoomShadeStrength(0, 0, 0);
+  uSunPanes.value = uSunRoof.value.w = 0;
   try {
     draw();
   } finally {
     setRoomShadeStrength(shade, bounce, pool);
+    uSunPanes.value = panes;
+    uSunRoof.value.w = roof;
   }
 }
 
@@ -210,7 +216,7 @@ export function setPoolInUse(x: number, z: number, gain: number): void {
  */
 THREE.MeshStandardMaterial.prototype.onBeforeCompile = function roomShade(shader, renderer) {
   if (!shaded.has(renderer)) return;
-  Object.assign(shader.uniforms, uniforms);
+  Object.assign(shader.uniforms, uniforms, sunUniforms);
   shader.vertexShader = shader.vertexShader
     .replace('void main() {', 'varying vec3 vRoomAt;\nvoid main() {')
     .replace(
@@ -237,6 +243,7 @@ uniform float uRoomShade;
 uniform float uRoomBounce;
 uniform float uRoomPool;
 uniform vec3 uRoomUse;
+${SUN_PARS}
 void main() {`,
     )
     .replace(
@@ -244,6 +251,7 @@ void main() {`,
       /* glsl */ `#include <normal_fragment_maps>
 float roomBounce = 0.0;
 float roomPool = 0.0;
+float roomSunned = 0.0;
 {
   vec3 roomN = inverseTransformDirection( normal, viewMatrix );
   float upright = 1.0 - abs( roomN.y );
@@ -267,10 +275,13 @@ float roomPool = 0.0;
     * ( 0.62 + 0.38 * roomN.y + 1.1 * max( roomN.y, 0.0 ) * ( 1.0 - smoothstep( 0.03, 0.3, foot ) ) )
     * ( 1.0 - smoothstep( 1.2, 2.8, vRoomAt.y ) )
     * ( 1.0 + uRoomUse.z * ( 1.0 - smoothstep( 1.4, 2.6, distance( vRoomAt.xz, uRoomUse.xy ) ) ) );
+  // The sun through a window; not on the floor under a bench.
+  roomSunned = roomSun( vRoomAt ) * max( dot( roomN, uSunAt ), 0.0 )
+    * ( 1.0 - max( roomN.y, 0.0 ) * smoothstep( 0.35, 0.7, room.r ) * ( 1.0 - smoothstep( 0.03, 0.1, foot ) ) );
 }`,
     )
     .replace(
       '#include <lights_fragment_maps>',
-      '#include <lights_fragment_maps>\nirradiance += roomBounce * vec3( 0.97, 0.98, 1.0 ) + roomPool * vec3( 0.85, 0.8, 0.68 );',
+      '#include <lights_fragment_maps>\nirradiance += roomBounce * vec3( 0.97, 0.98, 1.0 ) + roomPool * vec3( 0.85, 0.8, 0.68 ) + roomSunned * uSunLight;',
     );
 };

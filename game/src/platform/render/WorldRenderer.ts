@@ -159,6 +159,7 @@ import {
   layImage,
   type ShellImage,
 } from './roomShell';
+import { panesOf, roofOf, Sunlight, type SunPane, type SunRoof } from './sunlight';
 import { WaterStreams } from './water';
 
 type StandardMesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
@@ -186,6 +187,8 @@ interface SceneRooms {
     readonly roomId: string;
     readonly room: RoomDefinition;
   } | null;
+  /** Its windows and its roof light, for the sun (sunlight.ts). */
+  readonly windows: { readonly panes: readonly SunPane[]; readonly roof: SunRoof | null };
 }
 
 interface EntityView {
@@ -550,6 +553,9 @@ export class WorldRenderer implements GameSystem {
   private readonly ambients = AMBIENTS.map((make) => make());
   /** What is seen through the rooms' windows (their dressing's `outside-sky`). */
   private readonly skyGlass = new SkyGlass(prefersReducedMotion());
+  /** The sun through them, and the room it was last looked for in (undefined: look again). */
+  private readonly sunlight = new Sunlight();
+  private sunRoom: string | null | undefined;
   /** The exposure where the player stands, and the light over the station in use. */
   private readonly eyes = new Eyes(prefersReducedMotion());
   private readonly stationLight = new StationLight(prefersReducedMotion());
@@ -1111,6 +1117,7 @@ export class WorldRenderer implements GameSystem {
       paintSky(this.palette.finish('outside-sky'), clockS);
     }
     this.skyGlass.update(clockS, dt);
+    this.followSun(clockS);
     const device = this.device;
     if (!device) return;
     const p = this.game.state.player;
@@ -3790,6 +3797,22 @@ export class WorldRenderer implements GameSystem {
     return image;
   }
 
+  /** The sun through the windows of the rooms there are, by the hour. */
+  private followSun(clockS: number): void {
+    const { roomId } = this.game.state.player;
+    if (roomId !== this.sunRoom) {
+      this.sunRoom = roomId;
+      const windows = [...this.sceneRooms.values()].map((scene) => scene.windows);
+      const roof = windows.find((w) => w.roof)?.roof ?? null;
+      this.sunlight.look(
+        windows.flatMap((w) => w.panes),
+        roof,
+        roomId,
+      );
+    }
+    this.sunlight.update(clockS);
+  }
+
   /**
    * Floor, ceiling and wall boxes per room of scene `sceneId` from `roomSlabs`, the shapes physics
    * collides with, in that scene's lighting (`enhanced`).
@@ -3800,6 +3823,8 @@ export class WorldRenderer implements GameSystem {
     const { city } = QUALITY[this.game.graphicsQuality];
     let glass: SceneRooms['glass'] = null;
     let glassScene: RoomDefinition | null = null;
+    const panes: SunPane[] = [];
+    let roof: SunRoof | null = null;
     const all: THREE.Material[] = [];
     for (const room of rooms) {
       // Enhanced: matte paint on walls and ceiling, a sealed floor with a little sheen under the
@@ -3879,6 +3904,10 @@ export class WorldRenderer implements GameSystem {
       for (const { finish, geometry } of this.dressOf(room)) {
         const material =
           finish === 'outside-sky' ? this.skyGlass.material : this.palette.finish(finish);
+        if (finish === 'outside-sky') {
+          panes.push(...panesOf(room, geometry));
+          roof ??= roofOf(room, geometry);
+        }
         const mesh = new THREE.Mesh(geometry, material);
         mesh.userData.part = 'skirting'; // receives shadows, casts none
         mesh.userData.roomId = room.id;
@@ -3897,7 +3926,9 @@ export class WorldRenderer implements GameSystem {
     this.rooms.add(group);
     this.darknessDirty = true;
     this.shadeSoon();
-    this.sceneRooms.set(sceneId, { group, materials: all, rooms, enhanced, glass });
+    const windows = { panes, roof };
+    this.sceneRooms.set(sceneId, { group, materials: all, rooms, enhanced, glass, windows });
+    this.sunRoom = undefined;
     // Its city is loaded when the player walks onto the glass's room (`syncCity`), not with the
     // scene: a neighbour scene attached while the player is elsewhere brings no city.
     if (glass && glassScene) this.glassRooms.set(glass.roomId, sceneId);
@@ -4097,6 +4128,7 @@ export class WorldRenderer implements GameSystem {
         if (materials.includes(ceiling)) this.ceilings.delete(room);
       }
       this.sceneRooms.delete(id);
+      this.sunRoom = undefined;
     }
   }
 
