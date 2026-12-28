@@ -21,8 +21,8 @@ export const BOARD = {
   meter: 0.056,
   part: 0.302,
   plus: 0.36,
-  zoom: 0.494,
-  top: 0.62,
+  zoom: 0.5,
+  top: 0.634,
 };
 /** From one column to the next, and from a component's middle to its terminals (m). */
 export const PITCH = 0.28;
@@ -34,11 +34,11 @@ const INPUT = 0.055;
  * Side of the largest enlarged plate, the gap between two plates (m, illustration) and how far they
  * are turned (rad), so that one sees both, side by side: the gap always stays open to the eye.
  */
-export const SIDE = 0.108;
-export const GAP = 0.112;
+export const SIDE = 0.12;
+export const GAP = 0.123;
 export const TURN = -0.62;
 /** Radius of the ring round the enlarged plates (m). */
-export const RING = 0.112;
+export const RING = 0.124;
 
 export interface Cap3D {
   C: number;

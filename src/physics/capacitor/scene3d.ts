@@ -294,14 +294,11 @@ export function buildCapacitorScene(
     kit
       .label(texts.names[i] ?? '', [x, BENCH + BOARD.zoom + RING + 0.004, 0.02], 'strong')
       .center.set(0.5, 0.75);
-    // Under its meter. Three of them side by side are wider than their meters on a small stage: the
-    // middle one stands a line lower, always, so that no name has to jump out of another's way.
-    const reading = kit.label(
-      texts.meter(i, 0),
-      [x, BENCH + BOARD.meter + 0.012, METER.d + 0.02],
-      'plain',
-    );
-    reading.center.set(0.5, caps.length === 3 && i === 1 ? -0.6 : 0.5);
+    // Under its meter, below the board's edge: on the meter it would cover the two terminals. Three
+    // of them side by side are wider than their meters on a small stage: the middle one stands a
+    // line lower, always, so that no name has to jump out of another's way.
+    const reading = kit.label(texts.meter(i, 0), [x, BENCH, METER.d], 'plain');
+    reading.center.set(0.5, caps.length === 3 && i === 1 ? -1.1 : 0);
     return { ...meter, tag: reading.element };
   });
   clear.done(false);

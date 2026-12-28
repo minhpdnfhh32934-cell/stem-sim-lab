@@ -10,11 +10,15 @@ import {
   placeFrameMetrics,
   testPlace,
 } from '../view3d/placeTesting';
+import { BENCH } from '../magnetic/apparatus';
+import { METER } from '../view3d/electricBench';
+import { standingView } from '../magnetic/standingView';
 import { CHARGE_TIME, CP, CapacitorEngine } from './engine';
 import {
   BOARD,
   DOTS_MAX,
   GAP,
+  PITCH,
   RING,
   SIDE,
   TERMINAL,
@@ -219,6 +223,17 @@ describe('capacitor 3D scene', () => {
               at,
             ).toBe(true);
           });
+          // Each reading stands below its meter's terminals, each ring on the board, off the next.
+          const view = standingView(scene, CAPACITOR_VIEW);
+          capLayout(bank).forEach(({ x }, i) => {
+            const reading = view
+              .names()
+              .find(([t]) => t === textsOf(bank).meter(i, state[CP.U1 + i] ?? 0));
+            const socket = view.px(x, BENCH + BOARD.meter + 0.03, METER.d);
+            expect(reading?.[1].top, at).toBeGreaterThan(socket.y + 6);
+          });
+          expect(2 * RING, at).toBeLessThan(PITCH);
+          expect(BOARD.zoom + RING, at).toBeLessThan(BOARD.top);
           // The pointers read what the engine has.
           expect(scene.state().meters, at).toEqual(bank.caps.map((_, i) => state[CP.U1 + i]));
           expect(
