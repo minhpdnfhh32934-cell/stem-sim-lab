@@ -37,7 +37,7 @@ export interface SpringLayout {
   anchor: number;
   /** The body would run past the fixed end. */
   through: boolean;
-  /** Squeezed by the whole of A, the drawn coils touch each other: it says nothing of a real wire. */
+  /** Squeezed by the whole of `far`, the drawn coils touch each other: it says nothing of a real wire. */
   tight: boolean;
   /** Squeezed to no length at all, as no real spring can be (the rule of the Science Card). */
   pressed: boolean;
@@ -58,7 +58,19 @@ export function swingOf(q: SpringInput, states: readonly Float64Array[]): number
   return widest;
 }
 
-export function spring3d(q: SpringInput, swing = 0): SpringLayout {
+/** The shortest the spring gets in a run a drag has touched (m): so far, and from its newest state on. */
+export function shortestOf(q: SpringInput, states: readonly Float64Array[]): number {
+  const now = states.at(-1);
+  let least = shortestLength(now ? { ...q, x0: now[SP.x] ?? 0, v0: now[SP.v] ?? 0 } : q);
+  const rest = q.l0 + staticExtension(q);
+  for (const s of states) {
+    const x = s[SP.x] ?? 0;
+    least = Math.min(least, rest + (q.vertical ? -x : x));
+  }
+  return least;
+}
+
+export function spring3d(q: SpringInput, swing = 0, shortest = shortestLength(q)): SpringLayout {
   const { A, bs, len } = bounds(q);
   // The engine's own last digits are no drag.
   const far = swing > A * (1 + 1e-6) ? swing : A;
@@ -91,8 +103,8 @@ export function spring3d(q: SpringInput, swing = 0): SpringLayout {
     size,
     anchor: len / ratio + size / 2,
     through: far > len,
-    tight: (len - A) / ratio < closedLength(coil),
-    pressed: shortestLength(q) <= 0,
+    tight: (len - far) / ratio < closedLength(coil),
+    pressed: shortest <= 0,
     coil,
     kv,
     // Hanging: one scale for both forces, the weight as long as the block unless the largest pull

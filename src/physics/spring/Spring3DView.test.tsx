@@ -1,14 +1,19 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, useSettingsStore } from '@/app/settings/settingsStore';
 import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import type { Params } from '../types';
+import { SP, SpringEngine, springInput } from './engine';
 import { springPendulum } from './scenes';
 import Spring3DView from './Spring3DView';
 
 vi.mock('@/biology/view3d/Bio3DView', () => ({
-  Bio3DView: ({ caption }: { caption?: string }) => <p data-testid="caption">{caption}</p>,
+  Bio3DView: ({ caption, scene }: { caption?: string; scene: { buildKey: string } }) => (
+    <p data-testid="caption" data-key={scene.buildKey}>
+      {caption}
+    </p>
+  ),
 }));
 vi.mock('../view3d/place', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../view3d/place')>()),
@@ -18,7 +23,7 @@ vi.mock('../view3d/place', async (importOriginal) => ({
 afterEach(() => {
   cleanup();
   useSettingsStore.setState({ ...DEFAULT_SETTINGS });
-  useSimStore.setState({ params: {} });
+  useSimStore.setState({ params: {}, intervened: false });
   sim.renderState = null;
   sim.history.clear();
 });
@@ -70,10 +75,68 @@ describe('the caption of the spring in 3D', () => {
     expect(caption(p, 'en')).not.toContain('drawn 1 :');
     const dragged = new Float64Array([1, 0, 0, 0, 0]);
     sim.history.push(1, dragged);
+    useSimStore.setState({ intervened: true });
     expect(caption(p, 'en')).toContain('drawn 1 : 2;');
     // A run started over: until its first frame `renderState` still holds the old run's last state.
     sim.history.clear();
+    useSimStore.setState({ intervened: false });
     sim.renderState = dragged;
     expect(caption(p, 'en')).not.toContain('drawn 1 :');
+  });
+
+  /** What the 2D picture's drag leaves: the engine's states with the hand and after it let go. */
+  function drag(p: Params, to: number) {
+    const engine = new SpringEngine();
+    engine.reset({ ...springPendulum.defaults, ...p });
+    const state = () => {
+      const s = new Float64Array(engine.stateSize);
+      engine.readState(s);
+      return s;
+    };
+    engine.input({ kind: 'dragStart', body: 0, x: to, y: to });
+    for (let i = 0; i < 2000; i++) {
+      engine.step();
+      if (i % 20 === 0) sim.history.push(i, state());
+    }
+    engine.input({ kind: 'dragEnd', body: 0 });
+    for (let i = 0; i < 2000; i++) {
+      engine.step();
+      if (i % 20 === 0) sim.history.push(2000 + i, state());
+    }
+    useSimStore.setState({ intervened: true });
+    return Math.max(...sim.history.states.map((s) => -(s[SP.x] ?? 0)));
+  }
+
+  it('Reset after a drag draws the new run at its own scale, as a fresh one', () => {
+    const p = { k: 20, m: 5, l0: 0.3, x0: 0.05 };
+    useSimStore.setState({ params: { ...springPendulum.defaults, ...p } });
+    const key = () => screen.getByTestId('caption').dataset.key;
+    render(<Spring3DView />);
+    const fresh = key();
+    cleanup();
+    drag(p, -0.35);
+    render(<Spring3DView />);
+    expect(key()).not.toBe(fresh);
+    // What `sim.reset()` does to the page's side of the run.
+    act(() => {
+      sim.history.clear();
+      useSimStore.setState({ intervened: false });
+    });
+    expect(key()).toBe(fresh);
+    expect(screen.getByTestId('caption').textContent).not.toContain('1 : 2');
+  });
+
+  it.each(['vi', 'en'] as const)('speaks of the coils of a swing a drag has widened (%s)', (l) => {
+    // As from x₀ = −0,232 m: the coils as drawn touch, no real spring is out of its range.
+    const wide = drag({}, -0.35);
+    expect(wide).toBeGreaterThan(0.2);
+    expect(wide).toBeLessThan(springInput(springPendulum.defaults).l0);
+    expect(caption({}, l)).toContain(DRAWN[l]);
+    expect(caption({}, l)).not.toContain(NO_REAL[l]);
+    sim.history.clear();
+    // Past the fixed end of the spring.
+    const p = { k: 20, m: 5, l0: 0.3, x0: 0.05 };
+    expect(drag(p, -0.35)).toBeGreaterThan(0.3);
+    expect(caption(p, l)).toContain(NO_REAL[l]);
   });
 });

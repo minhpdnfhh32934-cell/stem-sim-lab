@@ -19,7 +19,7 @@ import { fmtQty } from '../common/tex';
 import { EYE, usePlace } from '../view3d/place';
 import { SP, springInput } from './engine';
 import { buildSpringScene } from './scene3d';
-import { spring3d, swingOf } from './spring3d';
+import { shortestOf, spring3d, swingOf } from './spring3d';
 
 const CAPTION = {
   horizontal: L(
@@ -32,8 +32,8 @@ const CAPTION = {
   ),
   drag: L('Lực cản −bv có trong phép tính nhưng không vẽ.', 'The drag −bv is computed, not drawn.'),
   tight: L(
-    'Nén hết biên độ A thì các vòng lò xo trong hình chạm nhau; lò xo thật có nén được tới đó hay không còn tùy cỡ dây và số vòng của nó.',
-    'Squeezed by the whole amplitude A, the coils as drawn would touch; whether a real spring goes that far depends on its wire and its number of turns.',
+    'Nén một đoạn bằng li độ lớn nhất thì các vòng lò xo trong hình chạm nhau; lò xo thật có nén được tới đó hay không còn tùy cỡ dây và số vòng của nó.',
+    'Squeezed by the largest displacement, the coils as drawn would touch; whether a real spring goes that far depends on its wire and its number of turns.',
   ),
   pressed: L(
     'Có lúc lò xo bị nén hết cả chiều dài: lò xo thật không nén được như vậy, mô hình chỉ theo định luật Hooke.',
@@ -56,21 +56,25 @@ export default function Spring3DView() {
   const frame = useSimStore((s) => s.tick);
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
+  const intervened = useSimStore((s) => s.intervened);
   const place = usePlace('workshop');
-  // Read once a run: only the 2D picture can drag the body, and this view is then opened anew.
-  const swing = useMemo(
-    () =>
-      swingOf(springInput(params), [
-        ...sim.history.states,
-        // Not `renderState`: after a restart it is still the old run's until the first frame.
-        ...(sim.latest ? [sim.latest.curr] : []),
-      ]),
-    [params],
-  );
+  // Read once a run: only the 2D picture can drag the body, and this view is then opened anew. A
+  // new run starts untouched, with the swing of its own values.
+  const dragged = useMemo(() => {
+    if (!intervened) return null;
+    const input = springInput(params);
+    const states = [
+      ...sim.history.states,
+      // Not `renderState`: after a restart it is still the old run's until the first frame.
+      ...(sim.latest ? [sim.latest.curr] : []),
+    ];
+    return { swing: swingOf(input, states), shortest: shortestOf(input, states) };
+  }, [params, intervened]);
   if (place === undefined) return <StageSkeleton />;
   const q = springInput(params);
   const photo = place !== null;
-  const { ratio, tight, pressed } = spring3d(q, swing);
+  const swing = dragged?.swing;
+  const { far, ratio, tight, pressed } = spring3d(q, swing, dragged?.shortest);
   const S = sym(locale);
   const header = `k = ${fmtQty(locale, q.k, 'N/m')}, m = ${fmtQty(locale, q.m, 'kg')}`;
   const x = sim.renderState?.[SP.x] ?? q.x0;
@@ -82,7 +86,7 @@ export default function Spring3DView() {
         build: (kit: SceneKit) =>
           buildSpringScene(kit, {
             q,
-            swing,
+            ...(swing === undefined ? {} : { swing }),
             place,
             locale,
             texts: {
@@ -96,7 +100,7 @@ export default function Spring3DView() {
             },
             read: () => sim.renderState,
           }),
-        buildKey: JSON.stringify([q, locale, photo]),
+        buildKey: JSON.stringify([q, far, locale, photo]),
         label: Lz(
           L(`Con lắc lò xo trong 3D: ${header}`, `Spring–mass oscillator in 3D: ${header}`),
         ),
