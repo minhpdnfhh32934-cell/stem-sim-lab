@@ -47,6 +47,7 @@ import {
   PART_NAMES,
   SCALE_NOTE,
   SOLUTION_TINT_NOTE,
+  SPACING_NOTE,
   TINT_NOTE,
   VOLUME_NOTE,
   WATER_DOTS_NOTE,
@@ -581,7 +582,7 @@ function Transport3DScene({
               <>
                 <strong>{Lz(L('Thẩm thấu.', 'Osmosis.'))}</strong> {Lz(OSMOSIS_SCALE_NOTE)}{' '}
                 <span className="muted">
-                  {Lz(SOLUTION_TINT_NOTE)} {Lz(WATER_NOTE)}{' '}
+                  {Lz(SOLUTION_TINT_NOTE)} {Lz(SPACING_NOTE)} {Lz(WATER_NOTE)}{' '}
                   {Lz(
                     L(
                       'Bấm vào một cột, màng hay một hạt để xem chi tiết.',

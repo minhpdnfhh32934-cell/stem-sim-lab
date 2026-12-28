@@ -93,9 +93,15 @@ export const WATER_NOTE = L(
   'The water molecules crossing the membrane are illustration: they move with the amount of water that has crossed, not in real numbers.',
 );
 
+/** The particles share the channel and the bend with the arm, the model's volume is the arm's. */
+export const SPACING_NOTE = L(
+  'Khoảng cách giữa các hạt chất tan chỉ là định tính; nồng độ C do mô hình tính.',
+  'The spacing of the solute particles is only qualitative; the concentration C is the model’s.',
+);
+
 export const SOLUTE_NOTE = L(
-  `${String(SOLUTE_DRAWN)} hạt chất tan là mẫu đại diện; số hạt không đổi vì chất tan không qua được màng bán thấm. Cột dung dịch dâng lên nên các hạt giãn ra, như nồng độ C = C₀h₀/h_L.`,
-  `The ${String(SOLUTE_DRAWN)} solute particles are a representative sample; their number never changes because the solute cannot cross the semipermeable membrane. As the solution column rises they spread out, as the concentration C = C₀h₀/h_L.`,
+  `${String(SOLUTE_DRAWN)} hạt chất tan là mẫu đại diện; số hạt không đổi vì chất tan không qua được màng bán thấm. Cột dung dịch dâng lên nên các hạt giãn ra. ${SPACING_NOTE.vi}`,
+  `The ${String(SOLUTE_DRAWN)} solute particles are a representative sample; their number never changes because the solute cannot cross the semipermeable membrane. As the solution column rises they spread out. ${SPACING_NOTE.en}`,
 );
 
 /** "Minh họa — không phải tỉ lệ/hình dạng thật" (the same words as the other 3D views). */

@@ -20,6 +20,7 @@ import {
   PORES_NOTE,
   SCALE_NOTE,
   SOLUTE_NOTE,
+  SPACING_NOTE,
   VOLUME_NOTE,
   WATER_NOTE,
   diffusionCard3d,
@@ -287,6 +288,10 @@ describe('Transport3DView — osmosis', () => {
       useTransport3D.setState({ selected: { kind: 'solute', index: 4 } });
     });
     expect(card).toHaveTextContent(SOLUTE_NOTE.vi);
+    // The dots thin out less than C falls (they share the bend): both texts say which one to read.
+    expect(SOLUTE_NOTE.vi).toContain(SPACING_NOTE.vi);
+    expect(SOLUTE_NOTE.en).toContain(SPACING_NOTE.en);
+    expect(caption()).toContain(SPACING_NOTE.vi);
     expect(caption()).toContain(OSMOSIS_SCALE_NOTE.vi);
     expect(caption()).toContain(WATER_NOTE.vi);
   });
