@@ -60,6 +60,8 @@ export interface Bounds {
   fitMargin?: number;
   /** Eye height for scenes framed from a closer standing viewpoint. */
   fitEye?: number;
+  /** The steepest look down from there (sine), for a flat subject: default `LOOK_DOWN`. */
+  lookDown?: number;
 }
 
 /** A named framing of a scene besides the whole subject (a close-up). */

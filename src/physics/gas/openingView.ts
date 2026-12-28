@@ -25,7 +25,7 @@ export const CONTROLS: Rect[] = [
 export function openingView({ kit, bounds: b }: Bio3DScene, dir: Vec3, hud = HUD) {
   const { width, height } = STAGE;
   const room = addInsets(hud, b.labelInsets);
-  const { points = [], center, fitEye, fitMargin } = b;
+  const { points = [], center, fitEye, fitMargin, lookDown } = b;
   const free = () => ({
     back: dir,
     ...(points.length
@@ -36,7 +36,18 @@ export function openingView({ kit, bounds: b }: Bio3DScene, dir: Vec3, hud = HUD
   const fit =
     fitEye === undefined
       ? free()
-      : fitStanding(points, center, dir, fitEye, VIEW_FOV, width, height, room, fitMargin);
+      : fitStanding(
+          points,
+          center,
+          dir,
+          fitEye,
+          VIEW_FOV,
+          width,
+          height,
+          room,
+          fitMargin,
+          lookDown,
+        );
   const cam = new THREE.PerspectiveCamera(VIEW_FOV, width / height, 0.01, 1000);
   const target = new THREE.Vector3(...fit.target);
   cam.position

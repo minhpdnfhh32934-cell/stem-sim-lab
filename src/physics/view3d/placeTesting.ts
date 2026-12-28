@@ -69,6 +69,7 @@ function frameCamera(bounds: Bounds, dir: Vec3, insets: Insets, viewport: PlaceV
     viewport.height,
     frameInsets,
     bounds.fitMargin,
+    bounds.lookDown,
   );
   const camera = new THREE.PerspectiveCamera(
     viewport.fov,
