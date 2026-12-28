@@ -300,8 +300,8 @@ export function createHandPlay(): {
   /**
    * Maybe another hand from this picture on: it neither finishes a sign the one before it began, nor
    * holds or opens what that one closed, and a fist where one was a moment ago is no new press. More
-   * often it is the same hand after a quick move, so a walk and a swing go on as after any miss
-   * (stopped here, a tenth of the walks broke off and a tenth of the swings were lost: HAND_SIGNS.md).
+   * often it is the same hand after a quick move, so a walk and a swing go on as after any miss (stopped
+   * here, walks broke off 10-16 % more often and 12-15 % fewer swings were told: docs/HAND_SIGNS.md).
    */
   const startAnew = (i: 0 | 1, t: number): void => {
     const s = states[i];
