@@ -174,15 +174,16 @@ người lạ có thể kém hơn. Video được đọc 15 lần mỗi giây; c
 | Tay nghỉ: đi nhầm, phần thời gian (kém đi)              | 3,97 → 4,12 %   | 4,03 → 4,18 % | 3,75 → 3,76 % |
 | Chỉ bằng hai ngón: đi hoặc lùi, phần thời gian (kém đi) | 19,5 → 21,1 %   | 19,0 → 20,1 % | 14,9 → 15,8 % |
 | Bấm E nhầm lúc nghỉ, lần mỗi phút                       | 0,76 → 0,76     | 0,80 → 0,79   | 0,59 → 0,59   |
-| Cử chỉ khác: bấm E nhầm, lần mỗi phút                   | 2,53 → 2,48     | 2,44 → 2,35   | 1,89 → 1,85   |
+| Cử chỉ khác: bấm E nhầm, lần mỗi phút                   | 2,53 → 2,50     | 2,44 → 2,39   | 1,89 → 1,85   |
 
 Trung vị từ lúc giơ ngón tới lúc đi gần như không đổi (0,20–0,37 giây): phần được là ở những lần chậm. Đã thử rút thời gian giữ dấu từ
 0,12 xuống 0,09 giây: không nhanh hơn trên những người này, mà bấm E nhầm lúc đang chỉ tăng 23 %, nên không dùng.
 
-**Sửa thêm ngày 29/12/2026, sau khi Codex soát** (cột "sau" ở bảng trên là số đo lại với các sửa này): lúc nào thì thôi giữ có một
-luật như trên; tay lỡ hở được tính từ lần đọc đầu tiên thấy hở tới lần đọc đầu tiên thấy nắm lại, nên ở 7,5 lần đọc mỗi giây ba lần
-đọc hở (0,4 giây) vẫn là một nắm tay; một bàn tay khác vào chỗ của tay trước không làm nốt cú nắm đang dở và không mở nắm thay nó. Trên
-thước đo này không số nào kém đi: bấm E nhầm ít hơn một chút, cú vung nhận được và thời gian từ lúc giơ ngón tới lúc đi giữ nguyên. Đã thử cho bàn tay mới
+**Sửa thêm ngày 29/12/2026, sau khi Codex soát và một lượt soát nữa** (cột "sau" ở bảng trên là số đo lại với các sửa này): lúc nào thì
+thôi giữ có một luật như trên; tay lỡ hở được tính từ lần đọc đầu tiên thấy hở tới lần đọc đầu tiên thấy nắm lại, nên ở 7,5 lần đọc mỗi giây ba lần
+đọc hở (0,4 giây) vẫn là một nắm tay, và một lần đọc không chắc lúc tay đang mở không làm việc đếm bắt đầu lại; máy đứng hình quá một
+giây thì nắm tay vẫn đang nắm là nắm tay cũ, kể cả khi vừa mất dấu tay ngay trước đó; một bàn tay khác vào chỗ của tay trước không làm nốt
+cú nắm đang dở và không mở nắm thay nó. Trên thước đo này không số nào kém đi: bấm E nhầm ít hơn một chút, cú vung nhận được và thời gian từ lúc giơ ngón tới lúc đi giữ nguyên. Đã thử cho bàn tay mới
 bắt đầu lại từ đầu hẳn (cả bước đi lẫn cú vung), nhưng phần lớn "bàn tay mới" là chính tay đó vừa đưa nhanh và bị mất một hình: bị ngắt lúc
 đang đi tăng 10–16 % và cú vung nhận được giảm 12–15 %, nên bước đi và cú vung vẫn đi tiếp như sau một lần mất dấu. Thước đo này
 không có ai kéo bằng nắm tay, nên việc giữ và thả chỉ được kiểm bằng test ở 7, 10 và 25 lần đọc mỗi giây.

@@ -1495,6 +1495,18 @@ describe('the fist held closed (what the game drags with)', () => {
   );
 
   it.each(SLOW_TO_FULL)(
+    'open for longer than that it is a new fist, one of its first pictures unsure or not (%i a second)',
+    (hz) => {
+      for (const unsure of [1, 2]) {
+        const { read, show } = playing(1 / hz);
+        show(1, fist());
+        for (let k = 0; k < Math.ceil(0.51 * hz); k++) read(hand(k === unsure ? 'unsure' : 'open'));
+        expect(show(1, fist())).toMatchObject({ uses: 2, hold: { hand: 0, id: 2 } });
+      }
+    },
+  );
+
+  it.each(SLOW_TO_FULL)(
     'a closed hand that comes back one picture at a time among unsure ones holds nothing (%i a second)',
     (hz) => {
       const { read, show, signs } = playing(1 / hz);

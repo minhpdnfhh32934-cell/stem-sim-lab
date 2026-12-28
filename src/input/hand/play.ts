@@ -482,7 +482,8 @@ export function createHandPlay(): {
     if (shown !== null && shown === s.sign && shown !== 'use' && isShown(s.next, t))
       clenched[i] = false;
     if (shown === s.sign) lastSigns[i] = s.sign;
-    if (shown === 'use' && s.sign === 'use') ended[i] = Number.POSITIVE_INFINITY;
+    // Not by an unsure picture while the hand opens: it only borrows the fist's sign.
+    if (s.next.sign === 'use' && s.sign === 'use') ended[i] = Number.POSITIVE_INFINITY;
     const hold = held[i];
     // Only a fist read for sure: cut off by the edge it may have opened there, and the palm moves as
     // the fingers open (what was set by dragging stays as it was).
