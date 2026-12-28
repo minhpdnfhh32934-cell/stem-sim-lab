@@ -158,7 +158,7 @@ function paintGardens(canvas: HTMLCanvasElement): void {
 /** A front's window bay and storey (m), and how many of each its picture holds. */
 const [BAY, STOREY, BAYS] = [3.2, 3.4, 4];
 /** The far houses' walls and roofs, lighter than the near ones: the haze lies on them. */
-const FRONTS = ['#a9765f', '#b98a70', '#8f6656', '#d8cbb4', '#c9d0d3', '#a3b3bf'];
+const FRONTS = ['#a9765f', '#b98a70', '#8f6656', '#a3705a', '#cdbda3', '#b9bfc0', '#94a3ad'];
 const ROOFS = ['#8d9aa6', '#a3afb9', '#7d8993', '#9a8f86'];
 
 /**
