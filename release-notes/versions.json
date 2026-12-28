@@ -182,14 +182,14 @@
   "versions": [
     {
       "version": "0.13.1",
-      "status": "in-review",
+      "status": "merged-not-released",
       "statusNote": "Bản sửa của phần web kèm hình 3D dựng lại của 18 bài Vật lí, chuẩn bị ngày 28/12/2026 sau khi thử bản 0.13.0 đã cài (người dùng: \"Hiện đã cài bản 0.13. Em tự cấp quyền và test, sau đó phản biện và lên kế hoạch nâng cấp tiếp\"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) không đổi, nên chỉ phần web lên 0.13.1 và người đang dùng 0.13.0 cập nhật được ngay trong ứng dụng.",
       "channel": "github",
       "dates": {
         "devStart": null,
         "firstCommit": "2026-12-24T21:05:00+07:00",
         "lastCommit": "2026-12-29T00:17:10+07:00",
-        "merged": null,
+        "merged": "2026-12-28T18:16:38Z",
         "built": null,
         "released": null,
         "tagged": null
@@ -200,9 +200,13 @@
         "Phần lõi không đổi: git diff --stat v0.13.0 HEAD -- src-tauri không có dòng nào",
         "Tối ưu: PR #501, số đo ở docs/PERFORMANCE.md",
         "Hình 3D Vật lí: PR #502; ảnh trước và sau chụp trên RTX 5060, cả giao diện tối, tiếng Anh, mức Thấp và Cao",
-        "Các lỗi gặp khi thử 0.13.0: bảng kéo thanh trượt (src/app/sim/ParamsPanel.tsx), thông báo bộ nhớ (src/perf/memory.ts), danh mục thí nghiệm (game/src/platform/ui/ExperimentCatalog.ts)"
+        "Các lỗi gặp khi thử 0.13.0: bảng kéo thanh trượt (src/app/sim/ParamsPanel.tsx), thông báo bộ nhớ (src/perf/memory.ts), danh mục thí nghiệm (game/src/platform/ui/ExperimentCatalog.ts)",
+        "merged: PR #502 mergedAt 2026-12-28T18:16:38Z, commit 36dfcbd0 (gh pr view 502); PR này chứa trọn PR #503"
       ],
-      "tests": [],
+      "tests": [
+        "CI của PR #502 (lượt 52349664361, 6815ae63): Vitest 9183 đạt, 3 bỏ qua; SimLab 3D 7569 đạt; Rust Windows 312, Ubuntu 306; test trình duyệt 421 (2D), 162 (3D), 1 đo tốc độ",
+        "Thử trên trình duyệt với RTX 5060 trước khi gộp; chưa thử trong ứng dụng đã đóng gói khi viết dòng này"
+      ],
       "refs": {
         "tag": null,
         "tagSha": null,
@@ -290,7 +294,7 @@
           }
         ]
       },
-      "notesReady": false,
+      "notesReady": true,
       "learnerHighlights": [
         {
           "vi": "18 bài Vật lí có hình 3D mới, giống dụng cụ thật hơn.",
