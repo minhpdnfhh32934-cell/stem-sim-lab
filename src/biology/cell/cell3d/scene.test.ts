@@ -137,6 +137,19 @@ describe.each(CELL_KINDS)('3D %s cell', (kind) => {
     expect(hidden).toBeGreaterThan(0);
     kit.dispose();
   });
+
+  it('asks what is seen again only when the camera has moved', () => {
+    const { kit } = testKit('medium');
+    const sc = buildCellScene(kit, { kind, names: names(kind) });
+    const camera = new THREE.PerspectiveCamera();
+    camera.position.set(0, 24, 7);
+    const first = sc.callouts?.(camera);
+    sc.tick?.(0.1);
+    expect(sc.callouts?.(camera)).toBe(first);
+    camera.position.set(0, -24, 7);
+    expect(sc.callouts?.(camera)).not.toEqual(first);
+    kit.dispose();
+  });
 });
 
 it('the plant cell’s peroxisome, seen past the end of the vacuole, keeps its name', () => {

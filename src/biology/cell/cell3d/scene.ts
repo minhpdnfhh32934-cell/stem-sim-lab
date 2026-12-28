@@ -655,6 +655,9 @@ export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
   });
   const around = outlines(l);
   const things = standing(l);
+  // While the parts move, every frame asks again; the answer changes only with the camera's place.
+  const viewer = new THREE.Vector3(NaN);
+  let seen = callouts;
 
   let selected: PartId | null = null;
   const select = (id: string | null) => {
@@ -688,8 +691,13 @@ export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
     ...(o.names
       ? {
           // A wall or another part hides what stands behind it: only what is seen keeps its name.
-          callouts: ({ position }) =>
-            callouts.filter((c) => nameSeen(l, things, c.id, c.point, position.toArray())),
+          callouts: ({ position }) => {
+            if (!viewer.equals(position)) {
+              const from = viewer.copy(position).toArray();
+              seen = callouts.filter((c) => nameSeen(l, things, c.id, c.point, from));
+            }
+            return seen;
+          },
           calloutObstacles: () => ({ avoid: around }),
           calloutCap: callouts.length,
         }
