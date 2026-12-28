@@ -76,13 +76,13 @@ export function Gas3DView({ top }: { top: ReactNode }) {
   };
   const end = at?.(1);
   const cylinders = end?.cylinders ?? gas3d(s1, null);
-  const texts = [lines(L('Trạng thái 1', 'State 1'), '₁', s1), ...(end ? [end.texts] : [])];
-  const label = Lz(
-    L(
-      `Hai xi lanh: ${texts.map((t) => t.slice(1).join(', ')).join('; ')}`,
-      `Two cylinders: ${texts.map((t) => t.slice(1).join(', ')).join('; ')}`,
-    ),
-  );
+  const first = lines(L('Trạng thái 1', 'State 1'), '₁', s1);
+  const texts = [first, ...(end ? [end.texts] : [])];
+  // The picture as it stands now, on its way from state 1 to state 2.
+  const now = [first, ...(at ? [at(s.along).texts] : [])]
+    .map(([title, ...values]) => `${title ?? ''}: ${values.join(', ')}`)
+    .join('; ');
+  const label = Lz(L(`Hai xi lanh: ${now}`, `Two cylinders: ${now}`));
   return (
     <Bio3DView
       lesson="idealGas"
