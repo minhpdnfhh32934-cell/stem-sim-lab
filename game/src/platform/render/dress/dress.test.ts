@@ -141,6 +141,8 @@ describe('room dressing', { timeout: 30_000 }, () => {
             const a = frame.alongX ? v.x : v.z;
             const d = frame.inward * ((frame.alongX ? v.z : v.x) - frame.at);
             const y = v.y - frame.floor;
+            // A home room's blanket lies on its bed.
+            if (room.style === 'home' && o.y1 < 0.51 && y > 0.38) return false;
             // Flat cladding (≤ 14 mm off any wall) lies behind; nothing else may reach into the occupant.
             return (
               offWalls(room, v) > 0.015 &&
