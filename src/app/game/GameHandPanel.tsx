@@ -28,7 +28,7 @@ export function GameHandPanel() {
   // A sign is held still; the fist that is pulled has gone far enough and may open.
   const read =
     step === 'drag'
-      ? practice.held === 1 && t('game.hand.practice.pulled')
+      ? practice?.held === 1 && t('game.hand.practice.pulled')
       : step && practice.held > 0 && t('game.hand.practice.hold');
   const tip = step && practice.tip ? t(`game.hand.practice.tip.${step}`) : '';
   // Said while the camera panel shows it: a game panel over it, and it is said again once it closes.
