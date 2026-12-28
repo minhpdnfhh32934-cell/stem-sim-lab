@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Prop } from '../../../gameplay/props';
 import { EMBLEM } from '../../ui/emblemShape';
 import { loft, slab } from '../assembly';
+import { OCULUS_PANE, RAIL } from '../dress/glazing';
 import { box, drum, part, type PropBuilder, rod, sphere } from './parts';
 
 // The hub's architecture and furniture (docs: Z3 §3.3). Sizes come from the items; the details
@@ -70,30 +71,22 @@ const beam: PropBuilder = ([w = 0, h = 0, d = 0]) => {
 };
 
 /**
- * A high window band, its back on the wall (−z): the sky (`outside-sky`, painted by the time of day)
- * in a frame of the item's colour — head, sill and a mullion every ≈ 1.5 m — standing out from the
- * pane by half the depth. On the wall, so no shadow.
+ * A high window band's two rails, its back on the wall (−z). The panes and mullions behind them are
+ * the hall's dressing (dress/hall.ts), a ring of sky all round. On the wall, so no shadow.
  */
 const clerestory: PropBuilder = ([w = 0, h = 0, d = 0]) => {
-  const rail = Math.min(0.1, h / 8);
-  const m = Math.min(0.08, w / 20);
-  const bays = Math.max(1, Math.round(w / 1.5));
-  const mullions = Array.from({ length: bays + 1 }, (_, i) =>
-    box(m, h - 2 * rail, d, -w / 2 + m / 2 + ((w - m) * i) / bays, 0, 0),
-  );
+  const rail = Math.min(RAIL, h / 8);
   return [
-    part('outside-sky', false, [box(w - 2 * m, h - 2 * rail, d / 2, 0, 0, -d / 4)]),
     part('body', false, [
       box(w, rail, d, 0, (h - rail) / 2, 0),
       box(w, rail, d, 0, (rail - h) / 2, 0),
-      ...mullions,
     ]),
   ];
 };
 
 /**
- * A round roof light (cylinder item, its top the ceiling): a glowing disc (radius 0.42 × the
- * diameter) recessed in a dark band, ringed by a dark rim.
+ * A round roof light (cylinder item, its top the ceiling): a glowing ring round its opening (the
+ * hall's key light), in a dark band, ringed by a dark rim. The pane of sky is in dress/hall.ts.
  */
 const oculus: PropBuilder = ([w = 0, h = 0]) => {
   const r = w / 2;
@@ -102,7 +95,11 @@ const oculus: PropBuilder = ([w = 0, h = 0]) => {
   const rim = r - tube - 0.01; // the rim's centre line
   const band = new THREE.RingGeometry(disc, rim, 72).rotateX(Math.PI / 2); // facing down
   return [
-    part('body', false, [drum(disc, disc, h / 2 - 0.06, h / 2 - 0.02, 72)]),
+    part('body', false, [
+      new THREE.RingGeometry(0.985 * OCULUS_PANE * r, disc, 72)
+        .rotateX(Math.PI / 2) // facing down
+        .translate(0, h / 2 - 0.06, 0),
+    ]),
     // No shadow: the hall's key light hangs under it.
     part('frame-dark', false, [
       new THREE.TorusGeometry(rim, tube, 8, 72)

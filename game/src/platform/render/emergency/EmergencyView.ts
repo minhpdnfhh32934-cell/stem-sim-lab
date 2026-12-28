@@ -12,6 +12,7 @@ import { daylight } from '../../../world/clock';
 import { Actor } from '../body/actor';
 import type { Gesture, PersonView } from '../body/person';
 import type { ContactShadows } from '../contactShadows';
+import { SKYLIGHT } from '../dress/hall';
 import { Particles } from '../particles';
 import { QUALITY } from '../quality';
 import { CeilingBreach } from './breach';
@@ -412,16 +413,24 @@ export class EmergencyView {
       }
       const want = breach > 0 || blast >= 0;
       this.breach.hold(!want);
-      if (want !== this.open) {
-        for (const id of this.hidden) this.deps.hide(id, want);
-        this.open = want;
-      }
+      if (want !== this.open) this.fittings(want);
       return;
     }
     if (!this.breach?.ready) return;
     this.breach.close();
-    if (this.open) for (const id of this.hidden) this.deps.hide(id, false);
-    this.open = false;
+    if (this.open) this.fittings(false);
+  }
+
+  /** What is in the hole's way, gone while it is open: the fittings, and the roof light's pane. */
+  private fittings(gone: boolean): void {
+    for (const id of this.hidden) this.deps.hide(id, gone);
+    // The pane is the hall's dressing (dress/hall.ts): emptied, not hidden, since the rooms' own
+    // sleep shows and hides their meshes.
+    this.group.parent?.traverse((o) => {
+      const { geometry } = o as Partial<THREE.Mesh>;
+      if (geometry?.name === SKYLIGHT) geometry.setDrawRange(0, gone ? 0 : Infinity);
+    });
+    this.open = gone;
   }
 
   /**
