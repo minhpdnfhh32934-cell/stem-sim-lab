@@ -166,14 +166,23 @@ export function changedBeads(model: MutationModel3D, helix: HelixId): number[] {
 }
 
 /**
- * Codons of the mutated mRNA that are highlighted (the 2D page's rule): from the first changed
- * amino acid on, stop codons excepted.
+ * Codons of the mutated mRNA that are highlighted (in the 2D page too): those that are not the same
+ * three bases read as a codon of the normal mRNA, stop codons excepted. After a frameshift that is
+ * every codon; after a substitution or whole codons added or lost, the rest stays unmarked. Nothing
+ * is marked when no amino acid changed.
  */
 export function changedCodons(model: MutationModel3D): number[] {
-  const from = model.firstChange;
-  if (from < 0) return [];
-  return model.mutated.t.codons
-    .filter((c) => c.index >= from && !c.entry?.stop)
+  if (model.firstChange < 0) return [];
+  const { normal, mutated } = model;
+  return mutated.t.codons
+    .filter((c) => {
+      const s = mutated.slot[c.pos] ?? -1;
+      const same = normal.t.codons[normal.codonOf[s] ?? -1];
+      return !(
+        c.entry?.stop ||
+        (same?.pos === s && mutated.slot[c.pos + 2] === s + 2 && same.codon === c.codon)
+      );
+    })
     .map((c) => c.index);
 }
 
@@ -199,6 +208,16 @@ export function prematureStop(model: MutationModel3D): boolean {
   const last = model.mutated.slot[stop.pos + 2];
   if (first === undefined || last === undefined) return false;
   return last < normalStop.pos + 2 && first <= normalStop.pos - 1;
+}
+
+/** Whether the normal stop codon no longer ends the chain: there is none, or one further on. */
+export function lostStop(model: MutationModel3D): boolean {
+  const n = model.normal.t;
+  const t = model.mutated.t;
+  const normalStop = n.codons[n.stopIndex];
+  if (!normalStop) return false;
+  const stop = t.codons[t.stopIndex];
+  return !stop || (model.mutated.slot[stop.pos] ?? 0) > normalStop.pos;
 }
 
 /** Slots spanned by a codon's bracket: its first and last base. */

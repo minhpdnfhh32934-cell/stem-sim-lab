@@ -1,7 +1,8 @@
 /**
  * The page's side of "Qwen trong app" (#190): the Rust `builtin_ai_*` commands. Questions go
  * through the local client (`builtin` requests, src/ai/local/client.ts); this file covers the
- * Settings card and the warm-up. Every command needs the 18+ gate, which Rust checks.
+ * Settings card and the warm-up. Every command but stop, cancel and delete needs the 18+ gate,
+ * which Rust checks.
  */
 import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
 import { isMissingCommand } from '../transport';

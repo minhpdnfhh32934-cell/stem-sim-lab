@@ -67,15 +67,20 @@ export function equilibriumConstant(k: Kinetics, T: number): number {
   return kf / kr;
 }
 
-/** Reaction quotient Q = Π[P]^ν / Π[R]^ν (Infinity when a reactant is 0). */
+/**
+ * Reaction quotient Q = Π[P]^ν / Π[R]^ν: Infinity when a reactant is 0, NaN (undefined) when a
+ * product is 0 as well, so that neither direction can run.
+ */
 export function quotient(s: EquilibriumSystem, c: Record<string, number>): number {
   const prod = (terms: Term[]) => terms.reduce((p, t) => p * (c[t.species] ?? 0) ** t.nu, 1);
+  const num = prod(s.products);
   const den = prod(s.reactants);
-  return den === 0 ? Infinity : prod(s.products) / den;
+  return den === 0 ? (num === 0 ? NaN : Infinity) : num / den;
 }
 
 /** Le Chatelier from Q vs K: which way the reaction runs next. */
 export function shiftDirection(q: number, K: number, rtol = 1e-3): 'forward' | 'backward' | 'none' {
+  if (Number.isNaN(q)) return 'none';
   if (!Number.isFinite(q)) return 'backward';
   if (Math.abs(q - K) <= rtol * K) return 'none';
   return q < K ? 'forward' : 'backward';

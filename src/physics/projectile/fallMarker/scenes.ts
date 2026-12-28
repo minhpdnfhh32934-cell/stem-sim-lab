@@ -3,7 +3,7 @@ import type { Locale } from '@/app/i18n/types';
 import { formatDeviation } from '@/app/sim/numbers';
 import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
-import { L, gravityParam, massParam } from '@/physics/common/scene-helpers';
+import { L, gravityParam, massParam, signErrors } from '@/physics/common/scene-helpers';
 import { SRC, sgk10 } from '@/physics/common/sources';
 import { texNum, texQty } from '@/physics/common/tex';
 import { compareCheck } from '@/physics/tolerance';
@@ -287,15 +287,17 @@ export const fallMarker: PhysicsScene = {
     h0: FALL_MARKER_HEIGHT,
     g: gOf(p),
   }),
-  validate: (p) =>
-    sOf(p) >= 0 && sOf(p) <= FALL_MARKER_HEIGHT
+  validate: (p) => [
+    ...signErrors(fallMarker.params, p, ['m', 'g']),
+    ...(sOf(p) >= 0 && sOf(p) <= FALL_MARKER_HEIGHT
       ? []
       : [
           L(
             'Vạch phải nằm từ điểm thả đến mặt đất (0 ≤ s ≤ H).',
             'The marker must lie between release and the ground (0 ≤ s ≤ H).',
           ),
-        ],
+        ]),
+  ],
   scienceCard,
   solve,
   graphs,

@@ -349,8 +349,8 @@ export function buildDraft(
         key: q.key,
         blocking: false,
         message: L(
-          `${name.vi}: giá trị nằm ngoài phạm vi mô phỏng hỗ trợ.`,
-          `${name.en}: value outside the supported range.`,
+          `${name.vi}: giá trị vượt giới hạn thanh trượt; mô phỏng vẫn dùng đúng số này.`,
+          `${name.en}: the value is past the slider; the simulation still uses it as given.`,
         ),
       });
     }

@@ -2,9 +2,10 @@ import { bindStore, combineBindings } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { L } from '../common';
 import { ElementDetails } from '../periodic/ElementDetails';
-import { usePeriodicStore } from '../periodic/store';
-import { useBohrStore } from './bohrStore';
-import { useOrbitalStore } from './orbitalStore';
+import { restorePeriodic, usePeriodicStore } from '../periodic/store';
+import { MAX_N, useBohrStore } from './bohrStore';
+import { orbitalById } from './hydrogen';
+import { stepN, useOrbitalStore } from './orbitalStore';
 import { BohrPanel } from './BohrPanel';
 import { BohrStage } from './BohrStage';
 import { ConfigStage } from './ConfigStage';
@@ -17,7 +18,7 @@ export const electronConfiguration: ModuleView = {
   title: L('Cấu hình electron', 'Electron configuration'),
   Stage: ConfigStage,
   Panel: ElementDetails,
-  state: bindStore(usePeriodicStore, ['selected']),
+  state: bindStore(usePeriodicStore, ['selected'], restorePeriodic),
 };
 
 export const bohrModel: ModuleView = {
@@ -27,8 +28,15 @@ export const bohrModel: ModuleView = {
   Bottom: SpectrumBottom,
   bottomTitle: L('Phổ vạch của hydrogen', 'Hydrogen line spectrum'),
   state: combineBindings({
-    element: bindStore(usePeriodicStore, ['selected']),
-    levels: bindStore(useBohrStore, ['nLower', 'nUpper']),
+    element: bindStore(usePeriodicStore, ['selected'], restorePeriodic),
+    levels: bindStore(useBohrStore, ['nLower', 'nUpper'], (p) => {
+      const { nLower, nUpper } = { ...useBohrStore.getState(), ...p };
+      // A hand-edited file: only two levels of the panel's lists.
+      if (![nLower, nUpper].every(Number.isInteger)) return;
+      if (nLower >= 1 && nLower < nUpper && nUpper <= MAX_N) {
+        useBohrStore.setState({ nLower, nUpper });
+      }
+    }),
   }),
 };
 
@@ -38,5 +46,13 @@ export const orbitals: ModuleView = {
   Panel: OrbitalPanel,
   Bottom: RadialBottom,
   bottomTitle: L('Mật độ xác suất theo bán kính P(r)', 'Radial probability density P(r)'),
-  state: bindStore(useOrbitalStore, ['n', 'orbital', 'mode']),
+  state: bindStore(useOrbitalStore, ['n', 'orbital', 'mode'], (p) => {
+    // A hand-edited file: `factorial(n)` never ends for a huge n, and an unknown orbital is s.
+    const s = useOrbitalStore.getState();
+    const n = p.n !== undefined && Number.isInteger(p.n) ? p.n : s.n;
+    useOrbitalStore.setState({
+      ...stepN(n, orbitalById(p.orbital ?? s.orbital).id, 0),
+      mode: p.mode === 'psi' || p.mode === 'density' ? p.mode : s.mode,
+    });
+  }),
 };

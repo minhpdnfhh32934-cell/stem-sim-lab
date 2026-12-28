@@ -560,6 +560,11 @@ model to be tested; no model was run to make them.
   ran on its first 6000 characters before), and no note at all when no sentence shares a word with
   the question. A short reply ("Ở kì giữa ạ.", ≤ 4 words, `topicLink.questionBefore`) is looked up
   together with the question it continues. Term caches are kept per language.
+- **The full (online) prompt** gets whole notes. From an imported file longer than 6000 characters
+  it gets the passages (about 1500 characters each, at most four, in their order) that match the
+  question best, or its beginning when none does (`excerptFor`). Lines of an imported file that fail
+  the input check (an e-mail address, a phone number) are left out, and a file name that fails it is
+  sent as "Tài liệu của em"; the chip on screen keeps the real name.
 
 **On-device prompt** (`LOCAL_SYSTEM`, `contextPrompt`). Short role; "Câu đầu: trả lời thẳng câu
 hỏi bằng đúng ý trong GHI CHÚ nếu GHI CHÚ đúng chủ đề câu hỏi; GHI CHÚ lạc đề thì bỏ qua", then at
@@ -1132,7 +1137,9 @@ ships only the licence (the Qwen card then says the runtime is missing).
 ### How it works (steps 2–8)
 
 **Rust (`src-tauri/src/ai/builtin/`).** Every `builtin_ai_*` command checks the 18+ gate first
-(a test reads the source).
+(a test reads the source), except `_stop`, `_cancel` and `_delete`: they only free the card or the disk (user
+decision 25/12/2026). Answering "under 18" stops the server and the download (`BuiltinState::shut_down`); the Qwen
+card then offers the deletion only.
 
 - `device.rs`: the card. A `gpu.rs` adapter that is `Discrete` with `dedicated_mb` ≥ 8192,
   matched by name to a Vulkan device of `llama-server --list-devices`. Refused: integrated, under
@@ -1157,8 +1164,9 @@ ships only the licence (the Qwen card then says the runtime is missing).
 - `mod.rs`: `builtin_ai_status`, `_download` (bytes through a channel), `_cancel`, `_delete`,
   `_start`, `_stop`, `_enable`, `_chat`. `_chat` takes the local route's `LocalChatRequest` but
   fills in its own server's address, the alias and a loopback client that sends the key
-  (`endpoint::loopback_client_with_bearer`), then runs `local::chat_cancellable`: never counted,
-  retried or sent to the cloud. A server that dies while answering, or logged a lost card, sets
+  (`endpoint::loopback_client_with_bearer`), then runs `local::chat_until`: never counted,
+  retried or sent to the cloud. The request is registered before the model loads, so a stop during
+  the load drops the question (the load itself goes on, for the next one). A server that dies while answering, or logged a lost card, sets
   `gpuFault` in `builtin-ai.json` until "Bật lại". A watcher stops a server idle for 10 minutes;
   the app's exit stops it. One server at a time.
 

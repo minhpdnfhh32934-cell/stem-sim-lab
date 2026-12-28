@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fieldText, parseField } from './fieldText';
+import { fieldText, parseCount, parseField } from './fieldText';
 
 describe('number field text (UI-17)', () => {
   it('shows a decimal comma in Vietnamese, a point in English, no grouping', () => {
@@ -36,5 +36,63 @@ describe('number field text (UI-17)', () => {
   it('two separators, hex, Infinity, out-of-range and empty text are refused', () => {
     for (const text of ['1.000.5', '1.000,5', '0x10', 'Infinity', '1e400', '', 'abc'])
       expect(parseField(text), text).toBeNaN();
+  });
+
+  it('a count: whole groups of three after the language’s own mark are thousands', () => {
+    expect(parseCount('vi', '1.200')).toBe(1200);
+    expect(parseCount('vi', ' 12.500 ')).toBe(12_500);
+    expect(parseCount('vi', '1.000.000')).toBe(1_000_000);
+    expect(parseCount('en', '1,200')).toBe(1200);
+    expect(parseCount('en', '100,000')).toBe(100_000);
+  });
+
+  it('a count: a space of any kind between whole groups of three is a thousands mark too', () => {
+    for (const locale of ['vi', 'en'] as const) {
+      for (const [text, v] of [
+        ['1 200', 1200],
+        ['1\u00a0200', 1200],
+        ['1\u202f200', 1200],
+        [' 12 000 ', 12_000],
+        ['1 000 000', 1_000_000],
+      ] as const)
+        expect(parseCount(locale, text), `${locale} ${text}`).toBe(v);
+      // Half-typed groups, two marks at once, and two spreadsheet cells are not one number.
+      for (const text of [
+        '1 2',
+        '1 20',
+        '1 2000',
+        '0 125',
+        '1  200',
+        '1 200,5',
+        '1 200.000',
+        '120\t200',
+      ])
+        expect(parseCount(locale, text), `${locale} ${text}`).toBeNaN();
+    }
+  });
+
+  it('a count: every other text is read as in the other fields, in both languages', () => {
+    for (const locale of ['vi', 'en'] as const)
+      for (const [text, v] of [
+        ['1200', 1200],
+        ['1.2', 1.2],
+        ['1,2', 1.2],
+        ['1.20', 1.2],
+        ['1.2000', 1.2],
+        ['0.125', 0.125],
+        ['0,125', 0.125],
+        ['9.81', 9.81],
+        ['9,81', 9.81],
+        ['1234.567', 1234.567],
+        ['-1.200', -1.2],
+        ['7,', 7],
+      ] as const)
+        expect(parseCount(locale, text), `${locale} ${text}`).toBe(v);
+    // The other language's mark stays a decimal mark.
+    expect(parseCount('en', '1.200')).toBe(1.2);
+    expect(parseCount('vi', '1,200')).toBe(1.2);
+    for (const text of ['1.200,5', '1,200.5', '12.34.567', '1.200.', '', 'abc'])
+      for (const locale of ['vi', 'en'] as const)
+        expect(parseCount(locale, text), `${locale} ${text}`).toBeNaN();
   });
 });

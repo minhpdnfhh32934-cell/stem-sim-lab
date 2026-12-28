@@ -95,6 +95,8 @@ export interface PaperSystemDeps {
   /** The question banks (`content.questions`), filled by `loadQuestions`. */
   banks: Registry<QuestionSet>;
   loadQuestions: () => Promise<void>;
+  /** The save played now (`Game.currentSlot`). */
+  slot: () => string;
 }
 
 /**
@@ -116,6 +118,8 @@ export class PaperSystem implements GameSystem {
   private readonly subscriptions = new Disposables();
   /** Tests written and not yet handed over, by teacher. */
   private readonly pending = new Map<string, PaperRecord>();
+  /** The tests asked for and not given yet in the playthrough left for the menu (no save has them). */
+  private left: { slot: string; papers: [string, PaperRecord][] } | null = null;
   /** Actions offered on a teacher or a bin while a paper is chosen (made once: offers run every frame). */
   private readonly handInAction: InteractionAction;
   private readonly throwAction: InteractionAction;
@@ -150,9 +154,26 @@ export class PaperSystem implements GameSystem {
   init(): void {
     const s = this.subscriptions;
     s.add(this.deps.npcs.provide('give-test', (npcId) => this.setUp(npcId)));
-    s.add(this.deps.events.subscribe('GameLoaded', () => this.restore()));
+    s.add(
+      this.deps.events.subscribe('GameLoaded', ({ slot }) => {
+        if (this.left?.slot === slot) {
+          for (const [npcId, paper] of this.left.papers) this.pending.set(npcId, paper);
+        }
+        this.left = null;
+        this.restore();
+      }),
+    );
     s.add(this.deps.interaction.addOffer((targetId) => this.offer(targetId)));
     s.add(this.deps.events.subscribe('SceneLoading', () => this.closePaper()));
+    // The playthrough left (every other one starts from the menu): what he had was that one's.
+    s.add(
+      this.deps.events.subscribe('SceneLoaded', ({ kind }) => {
+        if (kind !== 'menu') return;
+        const papers = [...this.pending].filter(([, paper]) => !this.papers.includes(paper));
+        this.left = { slot: this.deps.slot(), papers };
+        this.pending.clear();
+      }),
+    );
   }
 
   /** Every paper the player has. */
@@ -259,7 +280,12 @@ export class PaperSystem implements GameSystem {
   update(): void {
     const { input, state, interaction } = this.deps;
     const { session } = state;
-    if (session.phase !== 'playing' || session.paused || !input.wasPressed('interact')) return;
+    if (session.phase !== 'playing' || session.paused) return;
+    // Called away or giving a demonstration, he dropped his errand: back on his day, he goes on.
+    for (const [npcId, paper] of this.pending) {
+      if (this.deps.npcs.mode(npcId) === 'day') this.holdOut(npcId, paper);
+    }
+    if (!input.wasPressed('interact')) return;
     // E on nothing, a paper chosen: hold it up.
     const busy =
       (session.paper ?? null) !== null ||
@@ -281,6 +307,7 @@ export class PaperSystem implements GameSystem {
   request(npcId: string, request: TestRequest): string | null {
     const lines = this.linesOf(npcId);
     if (!lines) return 'unknown';
+    if (this.stillWriting(npcId, lines)) return 'busy';
     const t = this.deps.texts;
     const number = this.nextNumber();
     const seed = number * 7919 + Math.round(this.deps.state.world.clockS * 1000);
@@ -406,6 +433,7 @@ export class PaperSystem implements GameSystem {
     if (!answered) return npcs.speak(paper.teacher, { text: t.of(lines.blank, 'text') });
     // Busy (writing, marking, holding a paper out): he says so.
     if (npcs.mode(paper.teacher) === 'errand') return npcs.open(paper.teacher);
+    if (this.stillWriting(paper.teacher, lines)) return true;
     if (this.deps.actions.busy) return false;
     const teacher = paper.teacher;
     void this.deps.loadQuestions();
@@ -430,6 +458,7 @@ export class PaperSystem implements GameSystem {
     const handed = () => {
       if (this.deps.state.session.paper === paper.id) this.closePaper();
       this.deps.inventory.discard(paper.id);
+      this.pending.set(teacher, paper);
       npcs.takePaper(teacher);
       this.deps.events.publish('PaperHandedIn', {
         paperId: paper.id,
@@ -465,7 +494,7 @@ export class PaperSystem implements GameSystem {
   /** The teacher asked for a test: his setup line with its form (the banks load meanwhile). */
   private setUp(npcId: string): void {
     const lines = this.linesOf(npcId);
-    if (!lines) return;
+    if (!lines || this.stillWriting(npcId, lines)) return;
     void this.deps.loadQuestions().catch((error: unknown) => {
       this.deps.log.error('Question banks could not be loaded', error);
     });
@@ -475,9 +504,23 @@ export class PaperSystem implements GameSystem {
     });
   }
 
-  /** Marks `paper` (THPT 2025): its mark kept, also in the scores; not without the banks. */
+  /**
+   * A test asked for is still with `npcId` (called away from it): he says so and takes no other,
+   * or that one would be gone. One handed in is the player's: `restore` brings it back after.
+   */
+  private stillWriting(npcId: string, lines: NpcTestLines): boolean {
+    const paper = this.pending.get(npcId);
+    if (!paper || this.papers.includes(paper)) return false;
+    this.deps.npcs.speak(npcId, { text: this.deps.texts.of(lines.busy, 'text') });
+    return true;
+  }
+
+  /**
+   * Marks `paper` (THPT 2025): its mark kept, also in the scores; not without the banks, nor one
+   * that is not this playthrough's (a new test not handed over yet, a playthrough left).
+   */
   private mark(paper: PaperRecord): void {
-    if (paper.marked || !this.banksReady) return;
+    if (paper.marked || !this.banksReady || !this.papers.includes(paper)) return;
     const grade = gradePaper(this.deps.banks, paper.items, paper.answers);
     paper.marked = { points: grade.points, max: grade.max, score: grade.score };
     this.deps.state.progression.scores.push({
@@ -561,19 +604,33 @@ export class PaperSystem implements GameSystem {
       if (!paper.marked && this.gone(paper)) continue; // he keeps it, unmarked
       const lines = this.linesOf(paper.teacher);
       if (!lines || this.pending.has(paper.teacher)) continue;
-      const t = this.deps.texts;
-      const teacher = paper.teacher;
-      void this.deps.loadQuestions().then(() => this.mark(paper));
-      this.pending.set(teacher, paper);
-      this.deps.npcs.errand(teacher, {
-        gesture: 'idle',
-        seconds: 0.2,
-        busy: t.of(lines.marking, 'text'),
-        ...(lines.desk ? { desk: lines.desk } : {}),
-        offer: this.offerOf(teacher, () => t.ui('paper.takeMarked', 'Take the marked test')),
-        done: () => undefined,
-      });
+      this.pending.set(paper.teacher, paper);
+      this.holdOut(paper.teacher, paper);
     }
+  }
+
+  /** `npcId` goes to his desk and holds out `paper`: a new test, or one handed in (marked first). */
+  private holdOut(npcId: string, paper: PaperRecord): void {
+    const lines = this.linesOf(npcId);
+    if (!lines) return;
+    const t = this.deps.texts;
+    const handedIn = this.papers.includes(paper);
+    if (handedIn) void this.deps.loadQuestions().then(() => this.mark(paper));
+    this.deps.npcs.errand(npcId, {
+      gesture: 'idle',
+      seconds: 0.2,
+      busy: t.of(handedIn ? lines.marking : lines.busy, 'text'),
+      ...(lines.desk ? { desk: lines.desk } : {}),
+      offer: this.offerOf(npcId, () =>
+        handedIn
+          ? t.ui('paper.takeMarked', 'Take the marked test')
+          : t.ui('paper.take', 'Take the test'),
+      ),
+      done: () => {
+        const ready = handedIn ? lines.markedReady : lines.ready;
+        this.deps.events.publish('PaperReady', { npcId, text: t.of(ready, 'text') });
+      },
+    });
   }
 
   /** E on a teacher or a bin while a paper is chosen: hand it in, or throw it away. */

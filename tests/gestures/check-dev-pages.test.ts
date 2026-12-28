@@ -22,6 +22,14 @@ it('finds the recording page or its route anywhere in a build', () => {
   expect(findDevPages(dir)).toHaveLength(2);
 });
 
+it("finds the game's heavy picture folders, not its ordinary ones", () => {
+  for (const name of ['assets', 'ultra', 'max', 'models']) {
+    mkdirSync(join(dir, 'game', name), { recursive: true });
+    writeFileSync(join(dir, 'game', name, 'a.bin'), 'x');
+  }
+  expect(findDevPages(dir)).toHaveLength(3);
+});
+
 it('does not pass on an empty build', () => {
   expect(() => findDevPages(dir)).toThrow();
 });

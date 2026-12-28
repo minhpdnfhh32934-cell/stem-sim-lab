@@ -690,7 +690,10 @@ export class LanRooms implements GameSystem {
     this.applying = true;
     try {
       this.game.entityStates.set(entityId, key, value);
-      if (key === CIRCUIT_KEY) this.game.circuits.adopt(entityId);
+      if (key === CIRCUIT_KEY) {
+        this.game.circuits.adopt(entityId);
+        this.game.stock.recount();
+      }
       if (key === BURNING_KEY) this.game.fires.adopt(entityId);
     } finally {
       this.applying = false;

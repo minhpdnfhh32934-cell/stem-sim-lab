@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -157,5 +157,50 @@ describe('camera dialog errors', () => {
       Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
       Reflect.deleteProperty(navigator, 'mediaDevices');
     }
+  });
+
+  it('is a modal of the window: Esc closes it, and the button that opened it gets the focus back', () => {
+    const onClose = vi.fn();
+    const dialog = (open: boolean, busy = false) => (
+      <>
+        <button type="button">Chụp đề bài</button>
+        <CameraDialog
+          open={open}
+          busy={busy}
+          error=""
+          onClose={onClose}
+          onCapture={() => undefined}
+        />
+      </>
+    );
+    const { rerender } = render(dialog(false));
+    const opener = screen.getByRole('button', { name: 'Chụp đề bài' });
+    opener.focus();
+    rerender(dialog(true));
+    // What the lesson's shortcuts look for: an open modal keeps every key from them.
+    const modal = document.querySelector<HTMLDialogElement>('dialog[open]');
+    if (!modal) throw new Error('no modal');
+    expect(modal).toContainElement(screen.getByRole('button', { name: 'Chụp' }));
+    const esc = new Event('cancel', { cancelable: true });
+    fireEvent(modal, esc);
+    expect(esc.defaultPrevented).toBe(true);
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    // The browser closes it by itself at a second Esc: shown again while a photo is being read.
+    rerender(dialog(true, true));
+    act(() => {
+      modal.close();
+    });
+    expect(modal.open).toBe(true);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    rerender(dialog(true));
+    act(() => {
+      modal.close();
+    });
+    expect(onClose).toHaveBeenCalledTimes(2);
+
+    rerender(dialog(false));
+    expect(document.querySelector('dialog')).toBeNull();
+    expect(opener).toHaveFocus();
   });
 });

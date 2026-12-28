@@ -19,6 +19,7 @@ import {
   frequencyFromCells,
   frequencyFromCounts,
   gameteShares,
+  verdictFromCounts,
 } from './model';
 import { LINKAGE_TABS, restoreLinkage, useLinkage, type LinkageTab } from './store';
 import '../bio.css';
@@ -86,23 +87,36 @@ function TestcrossView() {
   );
 }
 
-/** What the frequency says (tr. 54–57): complete linkage, crossing over, or 1 : 1 : 1 : 1. */
-function CONCLUSION(f: number): LocalizedText {
-  if (f === 0) return L('Hai gene liên kết hoàn toàn.', 'The genes are completely linked.');
-  if (f < 0.5)
-    return L('Hai gene liên kết, có hoán vị gene.', 'The genes are linked, with crossing over.');
-  return L(
-    'Bốn kiểu hình ngang nhau, như tỉ lệ 1 : 1 : 1 : 1 của quy luật phân li độc lập.',
-    'Four equal classes, like the 1 : 1 : 1 : 1 of independent assortment.',
-  );
-}
+/** What the frequency of two linked genes says (tr. 54–57): complete linkage or crossing over. */
+const CONCLUSION = (f: number): LocalizedText =>
+  f === 0
+    ? L(
+        'Không thấy con tái tổ hợp nào: phù hợp với liên kết hoàn toàn.',
+        'No recombinant was seen: consistent with complete linkage.',
+      )
+    : L('Hai gene liên kết, có hoán vị gene.', 'The genes are linked, with crossing over.');
+
+/** Counts that show no two linked genes: the recombinants cannot be named, so no f is given. */
+const NOT_LINKED = {
+  independent: L(
+    'Hai kiểu hình đầu và hai kiểu hình sau có tổng số con chưa khác nhau rõ rệt (kiểm định χ², α = 0,05): chưa có bằng chứng hai gene liên kết.',
+    'The totals of the first two classes and of the last two do not differ significantly (χ² test, α = 0.05): there is no evidence of linkage.',
+  ),
+  noFit: L(
+    'Số liệu này không khớp phép lai phân tích: hai kiểu hình khác nhau ở cả hai tính trạng phải có số con gần bằng nhau, ở đây chúng lệch quá mức ngẫu nhiên (kiểm định χ², α = 0,01). Hãy kiểm tra lại số con.',
+    'These counts do not fit a testcross: two classes that differ in both traits should have about equal numbers, and here they differ by more than chance explains (χ² test, α = 0.01). Please check the numbers.',
+  ),
+} as const;
 
 function CountsView() {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const counts = useLinkage((s) => s.counts);
   const f = frequencyFromCounts(counts);
+  const verdict = verdictFromCounts(counts);
   const total = counts.reduce((s, c) => s + c, 0);
+  const [a = 0, b = 0, c = 0, d = 0] = counts;
+  const fewer = a + b < c + d ? L('đầu', 'first') : L('sau', 'last');
   const bars: Bar[] = counts.map((c, i) => ({
     id: String(i),
     label: Lz(COUNT_LABELS[i] ?? L('', '')),
@@ -121,14 +135,23 @@ function CountsView() {
       </p>
       <BarList bars={bars} label={Lz(L('Số con mỗi kiểu hình', 'Flies per class'))} />
       <p className="heredity__verdict">
-        {f === null
+        {verdict === null || f === null
           ? Lz(L('Hãy nhập số con của mỗi kiểu hình.', 'Enter the number of flies in each class.'))
-          : Lz(
-              L(
-                `Hai kiểu hình ít nhất là kiểu tái tổ hợp: f = ${formatNumber(locale, Math.round(f * total))} : ${formatNumber(locale, total)} ≈ ${formatNumber(locale, 100 * f, { maximumFractionDigits: 1 })} %. ${CONCLUSION(f).vi}`,
-                `The two smallest classes are the recombinants: f = ${formatNumber(locale, Math.round(f * total))} : ${formatNumber(locale, total)} ≈ ${formatNumber(locale, 100 * f, { maximumFractionDigits: 1 })} %. ${CONCLUSION(f).en}`,
-              ),
-            )}
+          : verdict === 'tooFew'
+            ? Lz(
+                L(
+                  `Mới có ${formatNumber(locale, total)} con, chưa đủ để kết luận.`,
+                  `Flies counted: ${formatNumber(locale, total)}. Too few to conclude.`,
+                ),
+              )
+            : verdict !== 'linked'
+              ? Lz(NOT_LINKED[verdict])
+              : Lz(
+                  L(
+                    `Hai kiểu hình ${fewer.vi} có tổng số con ít hơn rõ rệt (kiểm định χ², α = 0,05) nên là kiểu tái tổ hợp: f = ${formatNumber(locale, Math.round(f * total))} : ${formatNumber(locale, total)} ≈ ${formatNumber(locale, 100 * f, { maximumFractionDigits: 1 })} %. ${CONCLUSION(f).vi}`,
+                    `The ${fewer.en} two classes have significantly fewer flies in total (χ² test, α = 0.05), so they are the recombinants: f = ${formatNumber(locale, Math.round(f * total))} : ${formatNumber(locale, total)} ≈ ${formatNumber(locale, 100 * f, { maximumFractionDigits: 1 })} %. ${CONCLUSION(f).en}`,
+                  ),
+                )}
       </p>
     </div>
   );
@@ -224,6 +247,7 @@ export function LinkagePanel() {
             key={i}
             label={Lz(COUNT_LABELS[i] ?? L('', ''))}
             value={c}
+            integer
             step={1}
             min={0}
             max={100000}

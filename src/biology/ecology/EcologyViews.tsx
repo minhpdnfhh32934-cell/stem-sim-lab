@@ -9,7 +9,7 @@ import { MoreInBasic, Range } from '../ui';
 import { useShow3d } from '../view3d/support';
 import { Bio3DToolbar } from '../view3d/switch';
 import { LogisticChips, LvChips } from './chips';
-import { useLogisticData, useLvData } from './data';
+import { logisticTop, useLogisticData, useLvData } from './data';
 import { exponential, logistic } from './ecology';
 import { useLogistic3D } from './logistic3d/store';
 import { LOGISTIC_CARD, LOGISTIC_CARD_3D } from './logisticCard';
@@ -76,7 +76,7 @@ function Logistic2D() {
           xLabel={Lz(L('Thời gian t', 'Time t'))}
           yLabel={Lz(L('Số cá thể N', 'Population size N'))}
           yMin={0}
-          yMax={1.3 * st.K}
+          yMax={logisticTop(st.N0, st.K)}
         />
       </div>
     </div>
@@ -97,6 +97,7 @@ export function LogisticPanel() {
         min={1}
         max={1500}
         step={1}
+        integer
         onChange={(N0) => {
           set({ N0 });
         }}
@@ -117,6 +118,7 @@ export function LogisticPanel() {
         min={50}
         max={2000}
         step={50}
+        integer
         onChange={(K) => {
           set({ K });
         }}

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useBuiltinStore } from '@/ai/builtin/builtinStore';
@@ -8,6 +8,8 @@ import { useLocalAiStore } from '@/ai/local/localAiStore';
 import { AiError } from '@/ai/types';
 import { translate } from '@/app/i18n';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import type { SafetyStatus } from '@/safety/safety';
+import { setSafetyStatus, useSafetyStore } from '@/safety/safetyStore';
 import { useChatStore } from '../chatStore';
 import { QwenSettings } from './QwenSettings';
 
@@ -60,6 +62,7 @@ beforeEach(() => {
   useBuiltinStore.setState({
     status: null,
     statusError: null,
+    locked: false,
     progress: null,
     busy: null,
     error: null,
@@ -72,6 +75,50 @@ afterEach(() => {
 });
 
 describe('the Qwen card (Settings → AI trong SimLab, #190)', () => {
+  it('"under 18" answered after the download: only deleting it is left, and it works', async () => {
+    client.status.mockRejectedValue(new AiError('notAllowed', 'ageGate'));
+    useBuiltinStore.setState({ status: { ...base, model: { state: 'ready' } } });
+    render(<QwenSettings />);
+    expect(await screen.findByText(tv('builtinAi.locked'))).toBeInTheDocument();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: tv('builtinAi.remove') }));
+    expect(client.remove).toHaveBeenCalledOnce();
+    expect(await screen.findByText(tv('builtinAi.removed'))).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('confirming 18+ on the safety page opens the card again', async () => {
+    const safety = useSafetyStore.getState().status;
+    setSafetyStatus({ ...safety, aiAllowed: false } as SafetyStatus);
+    client.status.mockRejectedValue(new AiError('notAllowed', 'ageGate'));
+    render(<QwenSettings />);
+    expect(await screen.findByText(tv('builtinAi.locked'))).toBeInTheDocument();
+    client.status.mockResolvedValue({ ...base, model: { state: 'ready' } });
+    act(() => {
+      setSafetyStatus({ ...safety, aiAllowed: true } as SafetyStatus);
+    });
+    expect(await screen.findByRole('button', { name: tv('builtinAi.use') })).toBeInTheDocument();
+    act(() => {
+      useSafetyStore.setState({ status: safety });
+    });
+  });
+
+  it('deleted, downloaded again, then "under 18": what is on the disk can still be deleted', async () => {
+    show({ ...base, model: { state: 'ready' } });
+    client.remove.mockImplementation(() => {
+      client.status.mockResolvedValue(base);
+      return Promise.resolve();
+    });
+    await userEvent.click(await screen.findByRole('button', { name: tv('builtinAi.remove') }));
+    client.download.mockImplementation(() => {
+      client.status.mockRejectedValue(new AiError('notAllowed', 'ageGate'));
+      return Promise.reject(new AiError('cancelled', 'cancelled'));
+    });
+    await userEvent.click(await screen.findByRole('button', { name: tv('builtinAi.download') }));
+    expect(await screen.findByText(tv('builtinAi.locked'))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: tv('builtinAi.remove') })).toBeInTheDocument();
+  });
+
   it('names the size, what the computer needs and the terms before the download', async () => {
     show(base);
     expect(

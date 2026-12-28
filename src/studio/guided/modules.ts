@@ -1,6 +1,9 @@
 import { createElement } from 'react';
+import { translate } from '@/app/i18n';
+import { useSettingsStore } from '@/app/settings/settingsStore';
 import { bindStore } from '@/modules/binding';
 import type { ModuleStateBinding, ModuleView } from '@/modules/types';
+import { toast } from '@/ui/toast';
 import type { StudioScenario } from '../scenario';
 import type { ActionRecord } from '../session';
 import { useStudioStore } from '../studioStore';
@@ -43,7 +46,15 @@ export function guidedState(scenario: StudioScenario): ModuleStateBinding {
     setState: (patch: Partial<{ answers: Sheet }>) => {
       if (!patch.answers) return;
       const sheet = sheetFrom(scenario, patch.answers);
-      useStudioStore.getState().update(scenario, (s) => withSheet(scenario, s, sheet, Date.now()));
+      const { sessions, update } = useStudioStore.getState();
+      const s = sessions[scenario.id];
+      if (s && s.completedAt !== null) {
+        // A finished lesson stays as it is: only "Học lại từ đầu" (`restart`) begins it again.
+        if (withSheet(scenario, s, sheet, Date.now()) !== s)
+          toast(translate(useSettingsStore.getState().locale, 'studio.guided.finishedKept'));
+        return;
+      }
+      update(scenario, (x) => withSheet(scenario, x, sheet, Date.now()));
     },
     subscribe: (listener: (state: { answers: Sheet }) => void) =>
       useStudioStore.subscribe(() => {

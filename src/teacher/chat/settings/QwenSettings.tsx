@@ -11,13 +11,14 @@ import {
   Unplug,
   X,
 } from 'lucide-react';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, type ReactNode, useState } from 'react';
 import { useBuiltinStore } from '@/ai/builtin/builtinStore';
 import type { BuiltinStatus, DownloadFailure, Ineligible } from '@/ai/builtin/types';
 import { useLocalAiStore } from '@/ai/local/localAiStore';
 import { NEEDS_APP_UPDATE } from '@/ai/local/types';
 import { useT, type MessageKey } from '@/app/i18n';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { useSafetyStore } from '@/safety/safetyStore';
 import { formatEta } from '@/ui/eta';
 import { ProgressBar } from '@/ui/ProgressBar';
 import { useChatStore } from '../chatStore';
@@ -136,14 +137,17 @@ function blockedText(t: T, s: BuiltinStatus): string | null {
 export function QwenSettings() {
   const t = useT();
   const locale = useSettingsStore((s) => s.locale);
-  const { status, statusError, progress, busy, error } = useBuiltinStore();
+  const { status, statusError, locked, progress, busy, error } = useBuiltinStore();
+  const [removed, setRemoved] = useState(false);
   const store = useBuiltinStore.getState();
   const chosen = useLocalAiStore((s) => s.selected?.builtin === true);
   const engine = useChatStore((s) => s.engine);
   const inUse = chosen && engine === 'local';
+  // Settings stays mounted: the card opens or locks when the 18+ answer changes.
+  const allowed = useSafetyStore((s) => s.status?.aiAllowed);
   useEffect(() => {
     void useBuiltinStore.getState().refresh();
-  }, []);
+  }, [allowed]);
 
   const unselect = () => {
     useLocalAiStore.getState().select(null);
@@ -154,8 +158,40 @@ export function QwenSettings() {
   // (only a new installer brings it).
   if (statusError === NEEDS_APP_UPDATE) return null;
 
+  const removeButton = (
+    <button
+      type="button"
+      className="btn"
+      disabled={busy !== null}
+      onClick={() => {
+        void store.remove().then(() => {
+          setRemoved(useBuiltinStore.getState().error === null);
+        });
+      }}
+    >
+      <Trash2 size={14} aria-hidden="true" />
+      {t('builtinAi.remove')}
+    </button>
+  );
+  const failed = error && (
+    <p className="chat-settings__error" role="alert">
+      <CircleAlert size={15} aria-hidden="true" />
+      {errorText(t, error, locale)}
+    </p>
+  );
+
   let body: ReactNode;
-  if (!status) {
+  if (locked) {
+    body = (
+      <>
+        <p className="muted small" role="status">
+          {t(removed ? 'builtinAi.removed' : 'builtinAi.locked')}
+        </p>
+        {failed}
+        {!removed && <div className="settings-actions">{removeButton}</div>}
+      </>
+    );
+  } else if (!status) {
     body = (
       <p className="muted small" role="status">
         {statusError ? errorText(t, statusError, locale) : t('builtinAi.checking')}
@@ -231,12 +267,7 @@ export function QwenSettings() {
               : t('builtinAi.ready')}
           </p>
         )}
-        {error && (
-          <p className="chat-settings__error" role="alert">
-            <CircleAlert size={15} aria-hidden="true" />
-            {errorText(t, error, locale)}
-          </p>
-        )}
+        {failed}
         <div className="settings-actions">
           {status.gpuFault && (
             <button
@@ -254,7 +285,10 @@ export function QwenSettings() {
               type="button"
               className="btn btn--accent"
               disabled={busy !== null}
-              onClick={() => void store.download()}
+              onClick={() => {
+                setRemoved(false);
+                void store.download();
+              }}
             >
               <Download size={15} aria-hidden="true" />
               {partial !== null
@@ -299,17 +333,7 @@ export function QwenSettings() {
               {t('builtinAi.stop')}
             </button>
           )}
-          {(ready || partial !== null) && !downloading && (
-            <button
-              type="button"
-              className="btn"
-              disabled={busy !== null}
-              onClick={() => void store.remove()}
-            >
-              <Trash2 size={14} aria-hidden="true" />
-              {t('builtinAi.remove')}
-            </button>
-          )}
+          {(ready || partial !== null) && !downloading && removeButton}
         </div>
         <Terms t={t} />
       </>

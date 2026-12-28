@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 import { DIM } from '@/core/units';
-import { L, gravityParam, massParam } from '../../common/scene-helpers';
+import { L, gravityParam, massParam, signErrors } from '../../common/scene-helpers';
 import { SRC, sgk10 } from '../../common/sources';
 import { texQty } from '../../common/tex';
 import type {
@@ -249,15 +249,7 @@ export const springLauncher: PhysicsScene = {
   defaults: SPRING_LAUNCHER_DEFAULTS,
   engineParams: springLauncherEngineParams,
   exactState: exactThirdLawState,
-  validate: (p) =>
-    (p.d ?? 0) > 0 && (p.m1 ?? 0) > 0 && (p.m2 ?? 0) > 0 && (p.k ?? 0) > 0
-      ? []
-      : [
-          L(
-            'Khối lượng, độ cứng và độ nén phải dương.',
-            'Masses, spring constant and compression must be positive.',
-          ),
-        ],
+  validate: (p) => signErrors(springLauncher.params, p, ['m1', 'm2', 'k', 'd'], ['g']),
   scienceCard: () => ({
     title: L('Định luật III Newton', "Newton's third law"),
     model: L(

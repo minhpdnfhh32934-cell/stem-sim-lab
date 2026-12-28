@@ -13,6 +13,8 @@ import {
   beadNames,
   codonAt,
   inBulge,
+  lostStop,
+  prematureStop,
   strandOf,
   type HelixId,
   type MutationModel3D,
@@ -230,5 +232,35 @@ export function selectionCard(
   }
 }
 
-/** The effect's name and description (`EFFECT`, shared with the 2D page). */
-export const effectOf = (model: MutationModel3D) => EFFECT[model.effect];
+/**
+ * The effect's name and description, for the 3D view and the 2D page. Whole codons added or lost
+ * can also create a stop codon, remove the normal one or leave every amino acid as it was: that is
+ * said too, from the two chains (`prematureStop` is only where the stop sits).
+ */
+export function effectOf(model: MutationModel3D): { name: LocalizedText; desc: LocalizedText } {
+  const e = EFFECT[model.effect];
+  if (model.effect !== 'inFrameIndel') return e;
+  const { normal, mutated } = model;
+  const same = model.firstChange < 0;
+  const desc = same
+    ? both(
+        'Thêm hoặc mất trọn bộ ba, khung đọc giữ nguyên.',
+        'Whole codons inserted or deleted, the frame is kept.',
+      )
+    : e.desc;
+  const more =
+    same && mutated.t.stopIndex >= 0
+      ? both(' Protein không đổi.', ' The protein is unchanged.')
+      : prematureStop(model) && mutated.t.protein.length < normal.t.protein.length
+        ? both(
+            ' Đột biến này còn tạo ra bộ ba kết thúc sớm: chuỗi polypeptide bị ngắn lại.',
+            ' It also creates a premature stop codon: the polypeptide is cut short.',
+          )
+        : lostStop(model)
+          ? both(
+              ' Đột biến này còn làm mất bộ ba kết thúc ban đầu: dịch mã không còn dừng ở chỗ cũ.',
+              ' It also removes the original stop codon: translation no longer stops where it did.',
+            )
+          : null;
+  return more ? { name: e.name, desc: both(desc.vi + more.vi, desc.en + more.en) } : { ...e, desc };
+}

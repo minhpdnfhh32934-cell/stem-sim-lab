@@ -7,6 +7,7 @@ import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { XYChart } from '@/ui/charts/XYChart';
 import { cx } from '@/ui/cx';
+import { LabeledNumber } from '@/ui/ModuleControls';
 import { L, usePublishCard } from '../common';
 import { useFmt } from '../fmt';
 import { cross, phenotype, ratio, type Dominance, type Locus } from './mendel';
@@ -22,7 +23,15 @@ import {
   testHardyWeinberg,
 } from './population';
 import { rng } from './stats';
-import { LETTERS, lociOf, useDrift, useHw, useMendel, type DriftState } from './store';
+import {
+  HW_COUNT_MAX,
+  LETTERS,
+  lociOf,
+  useDrift,
+  useHw,
+  useMendel,
+  type DriftState,
+} from './store';
 import { MoreInBasic, Range } from '../ui';
 import { useNo3dNotice, useNo3dReason, useShow3d } from '../view3d/support';
 import { Bio3DFigure, Bio3DToolbar } from '../view3d/switch';
@@ -506,44 +515,35 @@ export function HardyWeinbergPanel() {
   const Lz = useLocalized();
   const st = useHw();
   const field = (k: 'AA' | 'Aa' | 'aa') => (
-    <label key={k}>
-      <span>
-        {Lz(L('Số cá thể', 'Individuals'))} {k}
-      </span>
-      <input
-        type="number"
-        min={0}
-        value={st[k]}
-        onChange={(e) => {
-          useHw.setState({
-            [k]: Math.max(0, Math.round(Number(e.target.value) || 0)),
-            sample: null,
-          });
-        }}
-      />
-    </label>
+    <LabeledNumber
+      label={`${Lz(L('Số cá thể', 'Individuals'))} ${k}`}
+      value={st[k]}
+      integer
+      step={1}
+      min={0}
+      max={HW_COUNT_MAX}
+      onChange={(v) => {
+        useHw.setState({ [k]: Math.max(0, Math.min(HW_COUNT_MAX, v)), sample: null });
+      }}
+    />
   );
   return (
     <div className="chem-form">
       {field('AA')}
       {field('Aa')}
       {field('aa')}
-      <label>
-        <span>{Lz(L('N khi mô phỏng ngẫu phối', 'N for random mating'))}</span>
-        <input
-          type="number"
-          min={10}
-          max={100000}
-          value={st.N}
-          onChange={(e) => {
-            // A sample drawn with another N no longer belongs to these inputs.
-            useHw.setState({
-              N: Math.max(10, Math.min(100000, Math.round(Number(e.target.value) || 10))),
-              sample: null,
-            });
-          }}
-        />
-      </label>
+      <LabeledNumber
+        label={Lz(L('N khi mô phỏng ngẫu phối', 'N for random mating'))}
+        value={st.N}
+        integer
+        step={1}
+        min={10}
+        max={100000}
+        onChange={(v) => {
+          // A sample drawn with another N no longer belongs to these inputs.
+          useHw.setState({ N: Math.max(10, Math.min(100000, v)), sample: null });
+        }}
+      />
     </div>
   );
 }
@@ -643,6 +643,7 @@ export function DriftPanel() {
       min={min}
       max={max}
       step={step}
+      integer={k !== 'p0'}
       onChange={(v) => {
         useDrift.setState({ [k]: v });
       }}

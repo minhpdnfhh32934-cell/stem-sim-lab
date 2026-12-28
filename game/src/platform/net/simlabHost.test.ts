@@ -17,13 +17,13 @@ describe('the game inside SimLab: room server and chat checks (#339)', () => {
   it("inside SimLab every line goes through SimLab's checks, and reports reach it", async () => {
     const report = vi.fn();
     const host = await load(true, {
-      check: (text: string) => !text.includes('0912'),
+      check: (text: string) => (text.includes('0912') ? 'personalData' : 'ok'),
       safe: (text: string) => !text.includes('xấu'),
       report,
     });
     expect(host.SIMLAB_ROOMS_ORIGIN).toBe('http://127.0.0.1:5189');
-    expect(host.chatAllowed('Chào cả phòng')).toBe(true);
-    expect(host.chatAllowed('số em là 0912345678')).toBe(false);
+    expect(host.checkLine('Chào cả phòng')).toBe('ok');
+    expect(host.checkLine('số em là 0912345678')).toBe('personalData');
     expect(host.chatShown('Làm thí nghiệm nhé')).toBe(true);
     expect(host.chatShown('lời xấu')).toBe(false);
     host.reportChat();
@@ -32,7 +32,7 @@ describe('the game inside SimLab: room server and chat checks (#339)', () => {
 
   it('inside SimLab without its checks nothing is sent or shown (closed, never open)', async () => {
     const host = await load(true);
-    expect(host.chatAllowed('Chào')).toBe(false);
+    expect(host.checkLine('Chào')).toBe('unsafe');
     expect(host.chatShown('Chào')).toBe(false);
     expect(() => host.reportChat()).not.toThrow();
   });
@@ -65,7 +65,7 @@ describe('the game inside SimLab: room server and chat checks (#339)', () => {
     const host = await load(false);
     expect(host.EMBEDDED).toBe(false);
     expect(host.simlabGame()).toBeNull();
-    expect(host.chatAllowed('anything')).toBe(true);
+    expect(host.checkLine('anything')).toBe('ok');
     expect(host.chatShown('anything')).toBe(true);
   });
 });

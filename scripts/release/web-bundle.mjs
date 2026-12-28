@@ -7,9 +7,17 @@
 // src-tauri/src/webupdate.rs; it still names the edition ("main") so installed apps verify it.
 import { execFileSync } from 'node:child_process';
 import { createHash, createPrivateKey, sign } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { resolve } from 'node:path';
-import { signedMessage, signedMessageV2 } from './manifest-message.mjs';
+import { bundleLimits, signedMessage, signedMessageV2 } from './manifest-message.mjs';
 
 const REPO = 'minhpdnfhh32934-cell/stem-sim-lab';
 const edition = 'main';
@@ -55,6 +63,17 @@ rmSync(zipPath, { force: true });
 execFileSync('zip', ['-r', '-X', '-q', zipPath, '.'], { cwd: dist });
 
 const zip = readFileSync(zipPath);
+// Installed apps refuse a larger bundle (webupdate.rs): fail here, not on the learner's machine.
+const limits = bundleLimits(readFileSync(resolve(root, 'src-tauri/src/webupdate.rs'), 'utf8'));
+const unpacked = readdirSync(dist, { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isFile())
+  .reduce((n, entry) => n + statSync(resolve(entry.parentPath, entry.name)).size, 0);
+if (zip.length > limits.zip || unpacked > limits.unpacked)
+  throw new Error(
+    `The web update is too large for the app: ${zip.length} bytes zipped (limit ${limits.zip}), ` +
+      `${unpacked} unpacked (limit ${limits.unpacked}): installed apps would refuse it`,
+  );
+
 const manifest = {
   webVersion,
   minNative,

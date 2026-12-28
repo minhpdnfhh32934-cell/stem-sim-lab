@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { useT } from '@/app/i18n';
 import { useSettingsStore } from '@/app/settings/settingsStore';
-import { fieldText, parseField } from './fieldText';
+import { fieldText, parseCount, parseField } from './fieldText';
 
 /**
  * Number box in the UI language ("0,25" in Vietnamese). While focused it keeps the typed text,
@@ -16,6 +16,7 @@ export function NumberField({
   step,
   min = -Infinity,
   max = Infinity,
+  integer = false,
   className = 'param__number mono',
 }: {
   label: string;
@@ -29,6 +30,8 @@ export function NumberField({
   /** Range the arrows stay in (the parent clamps typed values itself). */
   min?: number | undefined;
   max?: number | undefined;
+  /** A count of whole things: thousands may be grouped ("1.200", "1 200"); `onChange` gets it rounded. */
+  integer?: boolean | undefined;
   className?: string;
 }) {
   const t = useT();
@@ -64,9 +67,9 @@ export function NumberField({
         }}
         onChange={(e) => {
           setText(e.target.value);
-          const v = parseField(e.target.value);
+          const v = integer ? parseCount(locale, e.target.value) : parseField(e.target.value);
           setTyped(Number.isFinite(v) ? v : null);
-          if (Number.isFinite(v)) onChange(v);
+          if (Number.isFinite(v)) onChange(integer ? Math.round(v) : v);
         }}
         onKeyDown={(e) => {
           if (!step || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { useDogmaStore } from './central/state';
 import { LV_START_MAX, phaseClickStart, useLogistic, useLv } from './ecology/store';
 import { useEnzyme } from './enzyme/store';
+import { hwModel3d, LEGIBLE_BEADS, LEGIBLE_FIGURES } from './genetics/hw3d/binding';
 import { useDrift, useHw, useMendel } from './genetics/store';
 import type { ModuleView } from '@/modules/types';
 import {
@@ -71,6 +72,28 @@ describe('biology project restore bounds', () => {
     expect(useHw.getState().N).toBe(20000);
   });
 
+  it('reopens a population larger than the boxes now take, and it can be drawn', () => {
+    // An older version had no largest count: all three come back, or the population is another one.
+    useHw.setState({ AA: 5 });
+    const saved = { AA: 2_000_000, Aa: 900_000, aa: 100_000 };
+    restore(hardyWeinberg, saved);
+    expect(useHw.getState()).toMatchObject(saved);
+    const most = Number.MAX_SAFE_INTEGER;
+    for (const counts of [saved, { AA: most, Aa: most, aa: most }]) {
+      restore(hardyWeinberg, counts);
+      const model = hwModel3d(useHw.getState(), LEGIBLE_FIGURES, LEGIBLE_BEADS);
+      expect(model.slots).toBeLessThanOrEqual(LEGIBLE_FIGURES);
+      expect(model.beadSlots).toBeLessThanOrEqual(LEGIBLE_BEADS);
+      expect(model.generations[0]?.pValue).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('drops Hardy–Weinberg counts above the 3D display limit', () => {
+    const before = useHw.getState().AA;
+    restore(hardyWeinberg, { AA: 1e22 });
+    expect(useHw.getState().AA).toBe(before);
+  });
+
   it('drops both required out-of-range genetic drift values', () => {
     const before = useDrift.getState();
     restore(geneticDrift, { N: 1e9, p0: 1.5 });
@@ -89,6 +112,16 @@ describe('biology project restore bounds', () => {
     expect(useDrift.getState().N).toBe(250);
     expect(useDrift.getState().p0).toBe(0.7);
     expect(useDrift.getState().seed).toBe(2);
+  });
+
+  it('drops fractional drift counts and run lengths', () => {
+    const before = useDrift.getState();
+    restore(geneticDrift, { N: 7.2, generations: 150.5, runs: 2.5 });
+    expect(useDrift.getState()).toMatchObject({
+      N: before.N,
+      generations: before.generations,
+      runs: before.runs,
+    });
   });
 
   it('drops an out-of-range logistic growth value', () => {
@@ -183,6 +216,13 @@ describe('biology project restore bounds', () => {
     const before = useDogmaStore.getState().count;
     restore(centralDogma, { count: 7 });
     expect(useDogmaStore.getState().count).toBe(before);
+  });
+
+  it('drops fractional dogma positions and deletion counts', () => {
+    const before = useDogmaStore.getState();
+    restore(centralDogma, { pos: 3.5, count: 3.5 });
+    expect(useDogmaStore.getState().pos).toBe(before.pos);
+    expect(useDogmaStore.getState().count).toBe(before.count);
   });
 
   it('drops unsupported dogma choices and overlong bases', () => {

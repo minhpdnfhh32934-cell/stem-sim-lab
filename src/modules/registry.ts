@@ -95,7 +95,7 @@ const MODULES: Record<string, () => Promise<ModuleView>> = {
 };
 
 export function hasModule(id: string): boolean {
-  return id in MODULES;
+  return Object.hasOwn(MODULES, id);
 }
 
 export async function loadModule(id: string): Promise<ModuleView> {

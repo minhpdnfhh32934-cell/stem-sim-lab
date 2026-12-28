@@ -155,6 +155,8 @@ export interface ThemeColors {
   acceleration: string;
   force: string;
   spring: string;
+  /** A line saying the picture no longer holds (--warning). */
+  warning: string;
   panel: string;
   /** The stage background (--bg-stage): label halos, so they melt into it. */
   stage: string;

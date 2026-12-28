@@ -235,6 +235,14 @@ async fn finish(dir: &Path, pin: &Pinned) -> Result<PathBuf, DownloadError> {
     Ok(done)
 }
 
+/// Ends once `flag` is set: raced against each wait for the network, which on a stalled
+/// connection would end only after [`IDLE_TIMEOUT`].
+async fn cancelled(flag: &AtomicBool) {
+    while !flag.load(Ordering::SeqCst) {
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+}
+
 /// Downloads `pin` from `url` into `dir`, resuming a `.partial` file. `free` is the free space
 /// of `dir`'s disk ([`free_bytes`]); `progress` gets the bytes on disk so far.
 pub async fn download(
@@ -265,7 +273,11 @@ pub async fn download(
         if have > 0 {
             rb = rb.header(reqwest::header::RANGE, format!("bytes={have}-"));
         }
-        let mut resp = rb.send().await.map_err(|e| net(&e))?;
+        let mut resp = tokio::select! {
+            biased;
+            () = cancelled(cancel) => return Err(DownloadError::Cancelled),
+            r = rb.send() => r.map_err(|e| net(&e))?,
+        };
         let status = resp.status().as_u16();
         let append = match status {
             206 => {
@@ -299,10 +311,12 @@ pub async fn download(
         progress(have);
         let mut reported = have;
         loop {
-            if cancel.load(Ordering::SeqCst) {
-                return Err(DownloadError::Cancelled);
-            }
-            let Some(chunk) = resp.chunk().await.map_err(|e| net(&e))? else {
+            let chunk = tokio::select! {
+                biased;
+                () = cancelled(cancel) => return Err(DownloadError::Cancelled),
+                r = resp.chunk() => r.map_err(|e| net(&e))?,
+            };
+            let Some(chunk) = chunk else {
                 break;
             };
             if have + chunk.len() as u64 > pin.size {
@@ -582,13 +596,53 @@ mod tests {
     fn a_cancel_stops_and_keeps_the_partial_file() {
         let data = bytes();
         let pin = pin_of(&data);
-        let mock = files(data, None);
         let dir = temp_dir("cancel");
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(partial_path(&dir, &pin), &data[..70_000]).unwrap();
+        let mock = files(data, None);
         let (r, _) = run(&mock, &dir, &pin, Some(u64::MAX), &AtomicBool::new(true));
         assert_eq!(r, Err(DownloadError::Cancelled));
-        assert!(partial_path(&dir, &pin).exists());
+        assert_eq!(file_state(&dir, &pin), FileState::Partial { bytes: 70_000 });
         assert!(!final_path(&dir, &pin).exists());
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_cancel_does_not_wait_for_a_stalled_connection() {
+        let data = bytes();
+        let pin = pin_of(&data);
+        // Before the answer, then in the middle of the file: the server goes quiet.
+        for sent in [None, Some(70_000)] {
+            let part = data[..sent.unwrap_or(0)].to_vec();
+            let size = data.len();
+            let mock = serve(move |_| match sent {
+                None => vec![Step::WaitForClose],
+                Some(_) => vec![
+                    head("200 OK", "", size),
+                    Step::Send(part.clone()),
+                    Step::WaitForClose,
+                ],
+            });
+            let dir = temp_dir("stalled-cancel");
+            let cancel = std::sync::Arc::new(AtomicBool::new(false));
+            let press = cancel.clone();
+            let press = std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(1_000));
+                press.store(true, Ordering::SeqCst);
+            });
+            let started = std::time::Instant::now();
+            let (r, _) = run(&mock, &dir, &pin, Some(u64::MAX), &cancel);
+            press.join().unwrap();
+            assert_eq!(r, Err(DownloadError::Cancelled), "{sent:?}");
+            assert!(started.elapsed() < Duration::from_secs(4), "{sent:?}");
+            assert_eq!(
+                file_state(&dir, &pin),
+                sent.map_or(FileState::Missing, |n| FileState::Partial {
+                    bytes: n as u64
+                })
+            );
+            let _ = fs::remove_dir_all(&dir);
+        }
     }
 
     #[test]
