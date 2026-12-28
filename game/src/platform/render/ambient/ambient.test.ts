@@ -193,6 +193,30 @@ describe('the moving decorations', () => {
 
 describe.each([sample, ...AMBIENTS].map((make, i) => [make.name || `ambient ${i}`, make] as const))(
   'the decoration %s',
+  it("draw their own normals, moved, for High's ambient occlusion", () => {
+    const scene = new THREE.Scene();
+    for (const make of AMBIENTS) {
+      const material = setUp(make).meshes[0]?.material;
+      if (!material) throw new Error(`${make.name} draws nothing`);
+      expect(material.allowOverride, make.name).toBe(false); // or that pass draws it unmoved
+      const asked = () => {
+        material.onBeforeRender(
+          null as never,
+          scene,
+          null as never,
+          null as never,
+          null as never,
+          null as never,
+        );
+        return uniformsOf(material).uLawNormals?.value as unknown;
+      };
+      expect(asked(), make.name).toBe(0);
+      scene.overrideMaterial = new THREE.MeshNormalMaterial();
+      expect(asked(), make.name).toBe(1);
+      scene.overrideMaterial = null;
+    }
+  });
+
   (_, make) => {
     it('hangs its meshes in the shell group, casting nothing', () => {
       const { meshes } = setUp(make);

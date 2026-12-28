@@ -96,13 +96,15 @@ float mirrored( vec3 r ) {
   return mix( below, above, smoothstep( - 0.05, 0.03, r.y ) ) + 1.1 * lamp * step( 0.0, r.y );
 }`;
 
+/** 1 while a pass asks for the scene's normals instead of its picture (LawMaterial). */
+const NORMALS = { value: 0 };
+
 /**
  * Lit by the room like everything in it (roomShade.ts), its vertices moved by its law. A class of
  * its own, so a copy (a dark room's, the lights-on show's) keeps moving with the same uniforms.
  *
- * `transparent` only so that High's ambient occlusion leaves it out: that pass draws the scene in
- * another material, where nothing here would move. It is opaque and writes its depth; drawn before
- * all other see-through things (`renderOrder`), so glass in front of it still covers it.
+ * High's ambient occlusion draws the scene's normals in another material, where nothing here would
+ * move: `allowOverride` keeps that one off, and this one draws its normals itself (post.ts).
  */
 class LawMaterial extends THREE.MeshStandardMaterial {
   private law: Law | null = null;
@@ -113,9 +115,13 @@ class LawMaterial extends THREE.MeshStandardMaterial {
       vertexColors: true,
       roughness: 0.42,
       metalness: 0.08,
-      transparent: true,
     });
+    material.allowOverride = false;
     return material.follow(law, law.uniforms());
+  }
+
+  override onBeforeRender(_: THREE.WebGLRenderer, scene: THREE.Scene): void {
+    NORMALS.value = scene.overrideMaterial ? 1 : 0;
   }
 
   override copy(source: LawMaterial): this {
@@ -128,7 +134,7 @@ class LawMaterial extends THREE.MeshStandardMaterial {
     this.uniforms = uniforms;
     this.onBeforeCompile = (shader, renderer) => {
       THREE.MeshStandardMaterial.prototype.onBeforeCompile.call(this, shader, renderer);
-      Object.assign(shader.uniforms, uniforms);
+      Object.assign(shader.uniforms, uniforms, { uLawNormals: NORMALS });
       shader.vertexShader = shader.vertexShader
         .replace(
           '#include <common>',
@@ -140,7 +146,10 @@ class LawMaterial extends THREE.MeshStandardMaterial {
         )
         .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = at;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec2 vLaw;\n${MIRRORED}`)
+        .replace(
+          '#include <common>',
+          `#include <common>\nvarying vec2 vLaw;\nuniform float uLawNormals;\n${MIRRORED}`,
+        )
         .replace(
           '#include <normal_fragment_maps>',
           `#include <normal_fragment_maps>
@@ -152,6 +161,10 @@ if ( vLaw.y > 0.5 ) {
         .replace(
           '#include <emissivemap_fragment>',
           '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vLaw.x;',
+        )
+        .replace(
+          '#include <dithering_fragment>',
+          '#include <dithering_fragment>\nif ( uLawNormals > 0.5 ) gl_FragColor = vec4( 0.5 * normal + 0.5, 1.0 );',
         );
     };
     this.customProgramCacheKey = () => `law:${law.name}`;
@@ -190,7 +203,6 @@ export function lawPiece(law: Law): Ambient {
       mesh = new THREE.Mesh(geometry, material);
       mesh.name = law.name;
       mesh.userData = { part: 'skirting', roomId: into.id }; // receives shadows, casts none
-      mesh.renderOrder = -1;
       group.add(mesh);
       room = into;
       ({ still } = tools);
