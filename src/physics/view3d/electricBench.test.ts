@@ -60,7 +60,7 @@ describe('the dial of a meter', () => {
     expect(printedOn('A', 0.2)).toEqual(['0', '0,1', '0,2', 'A']);
     expect(printedOn('A', 5)).toEqual(['0', '1', '2', '3', '4', '5', 'A']);
     const factor: Record<string, number> = { p: 1e-12, n: 1e-9, µ: 1e-6, m: 1e-3 };
-    for (let k = -14; k <= 5; k++)
+    for (let k = -12; k <= 5; k++)
       for (const lead of [1, 2, 5]) {
         const full = Number(`${String(lead)}e${String(k)}`);
         const texts = printedOn('A', full);
@@ -76,6 +76,15 @@ describe('the dial of a meter', () => {
           );
         });
       }
+  });
+
+  it('past the prefixes a power of ten is printed, never a row of zeros', () => {
+    expect(printedOn('A', meterRange(1e-24))).toEqual(['0', '0,5', '1', '1,5', '2', '× 10⁻²⁴ A']);
+    expect(printedOn('A', 5e-13)).toEqual(['0', '1', '2', '3', '4', '5', '× 10⁻¹³ A']);
+    expect(printedOn('V', 1e6)).toEqual(['0', '0,2', '0,4', '0,6', '0,8', '1', '× 10⁶ V']);
+    for (const v of [1e-300, 1e-24, 1e-9, 1, 1e9, 1e300])
+      for (const s of printedOn('A', meterRange(v)).slice(0, -1))
+        expect(s.length, `${s} of ${String(v)}`).toBeLessThanOrEqual(7);
   });
 
   it('1000 reads 0, 500, 1.000; 200 reads 0, 100, 200; 10 has every second number', () => {

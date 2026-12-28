@@ -9,6 +9,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { formatNumber } from '@/app/i18n';
 import type { Locale } from '@/app/i18n/types';
 import { NEUTRAL, type SceneKit, type Vec3 } from '@/biology/view3d/kit';
+import { sci } from '@/ui/sciNumber';
 import { canvasOf, printed } from './props';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -368,10 +369,17 @@ export function dialMarks(full: number, text: (v: number) => string) {
   return two ? { parts, small: 5, every: 2 } : { parts: 10, small: 2, every: 5 };
 }
 
-/** The unit a dial of range `full` is printed in, and how many of it make one `unit`: mA, µV… */
-export function dialUnit(unit: string, full: number): { unit: string; per: number } {
-  const i = full >= 0.01 ? 0 : Math.min(4, Math.ceil(-Math.log10(full) / 3 - 1e-9));
-  return { unit: `${['', 'm', 'µ', 'n', 'p'][i] ?? ''}${unit}`, per: 10 ** (3 * i) };
+/**
+ * The unit a dial of range `full` is printed in and what stands at its end: mA, µV…, and a power of
+ * ten where the prefixes end or the numbers would run off the dial.
+ */
+export function dialUnit(unit: string, full: number, locale: Locale) {
+  const i = full >= 0.01 ? 0 : Math.ceil(-Math.log10(full) / 3 - 1e-9);
+  const prefix = full < 1e6 ? ['', 'm', 'µ', 'n', 'p'][i] : undefined;
+  if (prefix !== undefined)
+    return { unit: `${prefix}${unit}`, top: Number((full * 10 ** (3 * i)).toPrecision(6)) };
+  const [digits, exp] = full.toExponential(5).split('e');
+  return { unit: `× ${sci(locale, 10 ** Number(exp))} ${unit}`, top: Number(digits) };
 }
 
 /** The printed dial: marks, numbers and, clear of the pointer's way, the unit. */
@@ -388,8 +396,7 @@ function dial(kit: SceneKit, unit: string, full: number, locale: Locale): THREE.
       const cy = H / 2 + (DIAL.y - DIAL.pivot) * px;
       const R = DIAL.needle * px * 0.94;
       const number = (v: number) => formatNumber(locale, v, { maximumSignificantDigits: 6 });
-      const shown = dialUnit(unit, full);
-      const top = Number((full * shown.per).toPrecision(6));
+      const { unit: shown, top } = dialUnit(unit, full, locale);
       const { parts, small, every } = dialMarks(top, number);
       const marks = parts * small;
       ctx.lineWidth = 4;
@@ -411,8 +418,9 @@ function dial(kit: SceneKit, unit: string, full: number, locale: Locale): THREE.
         if (i % (small * every) === 0)
           ctx.fillText(number((top * i) / marks), cx + s * (R - 40), cy + c * (R - 40));
       }
-      ctx.font = '800 92px Inter, sans-serif';
-      ctx.fillText(shown.unit, W * 0.15, H * 0.83);
+      // Clear of the pointer at the zero: a power of ten is written smaller.
+      ctx.font = `800 ${shown.startsWith('×') ? '46' : '92'}px Inter, sans-serif`;
+      ctx.fillText(shown, W * (shown.startsWith('×') ? 0.17 : 0.15), H * 0.83);
     }
     const map = printed(kit, ctx);
     return new THREE.MeshStandardMaterial({
