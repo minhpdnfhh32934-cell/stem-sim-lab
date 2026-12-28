@@ -99,13 +99,16 @@
               tóm tắt (có thể gồm lượt do AI trên máy trả lời). Lượt cũ được gửi trước; bản tóm tắt
               đi cùng yêu cầu trả lời. Nếu hỏi về bảng, tiêu đề và các bước lân cận cũng có thể được
               gửi (tùy độ dài); trạng thái mô phỏng đang mở chỉ khi bật “Lấy thông tin từ màn hình”
-              (dữ liệu app, không phải ảnh chụp màn hình).
+              (dữ liệu app, không phải ảnh chụp màn hình). Trong bài Science Studio, thông tin này
+              gồm cả dự đoán, lời giải thích, kết luận và ghi chú bạn đã viết, cùng câu trả lời AI
+              gần nhất lưu trong bài.
             </td>
             <td>
               Nhà cung cấp bạn chọn: Google (Gemini), Anthropic (Claude) hoặc Groq. Khi tắt Think,
               nếu nhà cung cấp hết hạn mức, yêu cầu trả lời và yêu cầu tạo tóm tắt có thể chuyển
-              sang dịch vụ dự phòng đã cấu hình (mặc định Groq, chỉ khi có khóa). Khi bật Think, cả
-              câu trả lời lẫn phần rà soát không dùng dự phòng.
+              sang dịch vụ dự phòng đã cấu hình (mặc định Groq, chỉ khi có khóa). Khi bật Think, từ
+              bản 0.6.0 cả câu trả lời lẫn phần rà soát không dùng dự phòng; ở bản cũ hơn, phần rà
+              soát có thể dùng.
             </td>
           </tr>
           <tr>
@@ -114,11 +117,13 @@
               Câu hỏi, bản nháp (kể cả từ Gemma hoặc AI trên máy khác), trình độ học, kết quả app
               tính, bản tóm tắt trò chuyện AI Teacher nếu có, trích đoạn thư viện và tên tệp nguồn
               nếu có. Nếu hỏi về bảng, tiêu đề và các bước lân cận cũng có thể được gửi (tùy độ dài)
-              dù không bật “Lấy thông tin từ màn hình”; trạng thái mô phỏng đang mở chỉ khi bật mục
-              đó (dữ liệu app, không phải ảnh chụp màn hình).
+              dù không bật “Lấy thông tin từ màn hình”; trạng thái mô phỏng đang mở, gồm cả phần bạn
+              viết trong bài Science Studio như ở dòng trên, chỉ khi bật mục đó (dữ liệu app, không
+              phải ảnh chụp màn hình).
             </td>
             <td>
-              Nhà cung cấp thứ hai bạn chọn để rà soát; không dùng dịch vụ dự phòng theo hạn mức
+              Nhà cung cấp thứ hai bạn chọn để rà soát; từ bản 0.6.0 không dùng dịch vụ dự phòng
+              theo hạn mức
             </td>
           </tr>
           <tr>
@@ -211,19 +216,20 @@
       </p>
       <p>
         App không tự gửi họ tên hay tài khoản của bạn. Đề bài có dấu hiệu thông tin cá nhân (số điện
-        thoại, email, địa chỉ, số căn cước) bị chặn trước khi gửi.
+        thoại, email, địa chỉ, số căn cước) bị chặn trước khi gửi; riêng ở “AI diễn giải”, việc chặn
+        này có từ bản 0.7.0.
       </p>
       <p>
         Tệp tài liệu bạn đã thêm vào thư viện: khi bạn hỏi AI Teacher bằng AI trực tuyến hoặc bật
-        Think, app chọn những tài liệu khớp với câu hỏi (tối đa 5 tài liệu mỗi câu) và gửi tên tệp
-        cùng nhiều nhất khoảng 6.000 ký tự của mỗi tài liệu. Đến bản 0.12.5, đó là phần đầu tài
-        liệu, dù phần đó có nói về câu hỏi hay không; ở các bản sau, đó là các đoạn khớp câu hỏi
-        nhất, hoặc phần đầu nếu không đoạn nào khớp. Riêng khi AI trên máy viết bản nháp cho Think,
-        phần gửi đi có thể là vài câu khớp câu hỏi nhất, lấy ở bất kỳ chỗ nào trong một tài liệu.
-        Tài liệu ngắn hơn mức này có thể được gửi nguyên văn. Nơi nhận là nhà cung cấp AI bạn chọn,
-        và dịch vụ dự phòng hoặc AI rà soát (Think) nếu được dùng (xem bảng ở trên). Bộ lọc thông
-        tin cá nhân không nhận ra mọi trường hợp: đừng để họ tên hay thông tin riêng trong tài liệu
-        và tên tệp bạn thêm vào.
+        Think, app chọn những tài liệu khớp với câu hỏi (có khi cả câu hỏi trước hoặc phần bạn
+        khoanh trên bảng; tối đa 5 tài liệu mỗi câu) và có thể gửi tên tệp cùng nhiều nhất khoảng
+        6.000 ký tự của mỗi tài liệu. Đến bản 0.12.5, đó là phần đầu tài liệu, dù phần đó có nói về
+        câu hỏi hay không; ở các bản sau, đó là các đoạn khớp câu hỏi nhất, hoặc phần đầu nếu không
+        đoạn nào khớp. Riêng khi AI trên máy viết bản nháp cho Think, phần gửi đi có thể là vài câu
+        khớp câu hỏi nhất, lấy ở bất kỳ chỗ nào trong một tài liệu. Tài liệu ngắn hơn mức này có thể
+        được gửi nguyên văn. Nơi nhận là nhà cung cấp AI bạn chọn, và dịch vụ dự phòng hoặc AI rà
+        soát (Think) nếu được dùng (xem bảng ở trên). Bộ lọc thông tin cá nhân không nhận ra mọi
+        trường hợp: đừng để họ tên hay thông tin riêng trong tài liệu và tên tệp bạn thêm vào.
       </p>
 
       <h2>Nhà cung cấp AI xử lý dữ liệu thế nào</h2>
@@ -378,18 +384,21 @@
             computer). Older turns may be sent first to make a summary; that summary then
             accompanies the answer request. A question about the board may also send its title and
             nearby steps (as space allows). Simulation state from the app (not a screenshot) is sent
-            only when screen context is on → your chosen provider (Google Gemini, Anthropic Claude
-            or Groq). If Think is off and the chosen provider is out of quota, an ordinary request
-            or summary request may go to the configured fallback (default Groq, only if it has a
-            key). With Think on, neither the answer nor review uses fallback.
+            only when screen context is on; in a Science Studio lesson it includes the prediction,
+            explanation, conclusion and notes you wrote and the latest AI answer kept in the lesson
+            → your chosen provider (Google Gemini, Anthropic Claude or Groq). If Think is off and
+            the chosen provider is out of quota, an ordinary request or summary request may go to
+            the configured fallback (default Groq, only if it has a key). With Think on, from 0.6.0
+            neither the answer nor the review uses the fallback; in older versions the review could.
           </li>
           <li>
             “Think”: the question, draft answer (including one from Gemma or another AI on this
             computer), learning level, app-computed results, any AI Teacher chat summary, used
             library excerpts and source file names. A board question may also send the board title
             and nearby steps (as space allows) even when screen context is off; current simulation
-            state is sent only when enabled (app data, not a screenshot) → the second provider you
-            chose. Think does not use the quota fallback.
+            state, with what you wrote in a Science Studio lesson as above, is sent only when
+            enabled (app data, not a screenshot) → the second provider you chose. From 0.6.0 Think
+            does not use the quota fallback.
           </li>
           <li>
             “Khoanh để hỏi” (Circle to ask) on the board, from 0.6.0: the words and formulas inside
@@ -442,23 +451,23 @@
           picture of a circled board area is made only when it holds no text and goes only to a
           picture-reading model on this computer, never online. SimLab does not send your name or
           account by itself. A problem that shows personal data patterns (phone, email, address, ID
-          numbers) is blocked before sending. On Windows, SimLab uses the camera only to photograph
-          a problem or for hand control (next paragraph), and turns it on only when you press a
-          button and permission is given; the microphone is not used. The Android app asks for
-          neither camera nor microphone permission.
+          numbers) is blocked before sending; for “AI explains”, from 0.7.0. On Windows, SimLab uses
+          the camera only to photograph a problem or for hand control (described below), and turns
+          it on only when you press a button and permission is given; the microphone is not used.
+          The Android app asks for neither camera nor microphone permission.
         </p>
         <p>
           Documents you added to the library: when you ask AI Teacher with an online AI, or have
-          Think on, the app picks the documents that match the question (at most 5 for each
-          question) and sends each one’s file name with up to about 6,000 characters of it. Up to
-          0.12.5 that is the beginning of the document, whether or not it is about the question; in
-          later versions it is the passages that match the question best, or the beginning when none
-          does. When an AI on this computer writes the draft for Think, what is sent may instead be
-          a few sentences that match the question best, from anywhere in one document. A shorter
-          document may be sent whole. They go to the AI provider you chose, and to the fallback
-          service or the Think reviewer when one is used (see the list above). The personal data
-          filter does not catch everything: do not leave names or private details in the documents
-          and file names you add.
+          Think on, the app picks the documents that match the question (sometimes also your earlier
+          question or the part you circled on the board; at most 5 for each question) and may send
+          each one’s file name with up to about 6,000 characters of it. Up to 0.12.5 that is the
+          beginning of the document, whether or not it is about the question; in later versions it
+          is the passages that match the question best, or the beginning when none does. When an AI
+          on this computer writes the draft for Think, what is sent may instead be a few sentences
+          that match the question best, from anywhere in one document. A shorter document may be
+          sent whole. They go to the AI provider you chose, and to the fallback service or the Think
+          reviewer when one is used (see the list above). The personal data filter does not catch
+          everything: do not leave names or private details in the documents and file names you add.
         </p>
         <p>
           Hand control (Windows only, from the update after 0.12.5): you can also turn the camera on
