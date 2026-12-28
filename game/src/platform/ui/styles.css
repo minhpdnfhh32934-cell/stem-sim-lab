@@ -2898,6 +2898,15 @@ button.slot:focus-visible {
   margin: 0;
 }
 
+/* The camera's hand signs have long names and texts: the whole width, and a long name wraps. */
+.controls-signs {
+  grid-column: 1 / -1;
+}
+
+.controls-signs .controls-list {
+  grid-template-columns: fit-content(40%) minmax(0, 1fr);
+}
+
 .controls-keys {
   display: flex;
   flex-wrap: wrap;
