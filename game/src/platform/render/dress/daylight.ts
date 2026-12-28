@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { DressPart } from './frame';
 
 /** How much lighter a room's paint is than its colour, and how much a window's light adds. */
-const LIGHT = 1.3;
+const LIGHT = 1.2;
 const SKYLIGHT = 3;
 
 /**
