@@ -5,6 +5,7 @@ import type { Game } from '../game/Game';
 import { BEFORE_STATION_SHELF, takeFromShelf } from '../game/stockTesting';
 import { bootTestGame, lookAt, placePlayer } from '../game/testing';
 import { headingOf } from '../gameplay/interaction/hold';
+import type { StockSlot } from '../gameplay/storage/stock';
 import { HandInput } from './handInput';
 import type { HandPlay } from './net/simlabHost';
 
@@ -152,6 +153,37 @@ const POINTS = [0, 0.6, -0.6].flatMap((y) =>
   [0, 0.6, -0.6].flatMap((x) => [0, 0.8, -0.8].map((z): Vec3 => [x, y, z])),
 );
 
+/** Where the player may stand at station `stationId`. */
+export function standsAt(game: Game, stationId: string): Vec3[] {
+  const station = game.world.entity(stationId);
+  if (!station) throw new Error(`no ${stationId}`);
+  const [x, , z] = station.pose.position;
+  const yaw = headingOf(station.pose.rotation);
+  return STANDS.map(([along, out]): Vec3 => [
+    x + along * Math.cos(yaw) + out * Math.sin(yaw),
+    0,
+    z - along * Math.sin(yaw) + out * Math.cos(yaw),
+  ]);
+}
+
+/** Points of entity `id` to aim at: its middle, its own aim boxes (a screw, a knob), then all over. */
+export function pointsOf(game: Game, id: string): Vec3[] {
+  const target = game.world.entity(id);
+  if (!target) throw new Error(`no ${id}`);
+  const half = target.item.visual.size.map((v) => v / 2) as Vec3;
+  const { position, rotation } = target.pose;
+  const [middle, ...rest] = POINTS.map(([px, py, pz]): Vec3 => [
+    px * half[0],
+    py * half[1],
+    pz * half[2],
+  ]);
+  const boxes = (target.item.aimBoxes ?? []).map((box): Vec3 => [...box.center]);
+  return [...(middle ? [middle] : []), ...boxes, ...rest].map((local) => {
+    const at = rotate(rotation, local, [0, 0, 0]);
+    return at.map((v, i) => v + (position[i] ?? 0)) as Vec3;
+  });
+}
+
 /**
  * Finds a stand at `stationId` and a point of `id` from which `id` is what the player aims at and
  * `ok` holds; throws when there is none. (Walking and turning by hand: handInput.test.ts.)
@@ -162,26 +194,11 @@ export function aimAt(
   id: string,
   ok: () => boolean = () => true,
 ): void {
-  const station = game.world.entity(stationId);
-  const target = game.world.entity(id);
-  if (!station || !target) throw new Error(`no ${station ? id : stationId}`);
-  const [x, , z] = station.pose.position;
-  const yaw = headingOf(station.pose.rotation);
-  const half = target.item.visual.size.map((v) => v / 2) as Vec3;
-  for (const [along, out] of STANDS) {
-    placePlayer(game, [
-      x + along * Math.cos(yaw) + out * Math.sin(yaw),
-      0,
-      z - along * Math.sin(yaw) + out * Math.cos(yaw),
-    ]);
+  for (const stand of standsAt(game, stationId)) {
+    placePlayer(game, stand);
     for (let i = 0; i < 12; i++) game.update(H);
-    for (const point of POINTS) {
-      const at = rotate(
-        target.pose.rotation,
-        [point[0] * half[0], point[1] * half[1], point[2] * half[2]],
-        [0, 0, 0],
-      );
-      lookAt(game, at.map((v, i) => v + (target.pose.position[i] ?? 0)) as Vec3);
+    for (const point of pointsOf(game, id)) {
+      lookAt(game, point);
       game.update(H);
       game.update(H);
       if (game.interaction.focused?.id === id && ok()) return;
@@ -190,17 +207,25 @@ export function aimAt(
   throw new Error(`${id} is not to be aimed at`);
 }
 
-/** The first piece still on its shelf for part `place` of `stationId`, or the one already out. */
-export function pieceFor(game: Game, stationId: string, place: string): string {
-  const own = `${stationId}-${place}`;
+/** The first piece still on its shelf for part `place` of `stationId`, and its place there. */
+export function stockedFor(
+  game: Game,
+  stationId: string,
+  place: string,
+): { readonly slot: StockSlot; readonly id: string } | null {
   for (const slot of game.stock.slotsIn(game.state.session.sceneId ?? '')) {
-    for (const { entityId } of slot.pieces) {
-      if (entityId !== own && !entityId.startsWith(`${own}-`)) continue;
-      if (game.stock.isStored(entityId)) return entityId;
+    for (const { entityId, placement } of slot.pieces) {
+      const { piece, station } = placement.params;
+      const own = piece === place && stationId.endsWith(`/${String(station)}`);
+      if (own && game.stock.isStored(entityId)) return { slot, id: entityId };
     }
   }
-  return own;
+  return null;
 }
+
+/** That piece's id, or the one already out. */
+export const pieceFor = (game: Game, stationId: string, place: string): string =>
+  stockedFor(game, stationId, place)?.id ?? `${stationId}-${place}`;
 
 /**
  * Assembles `stationId` without the hands, for a test of what comes after: each piece from its shelf
