@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Line2 } from 'three/examples/jsm/lines/Line2.js';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Params } from '../types';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
@@ -20,6 +20,7 @@ import {
   WIRE_SIDES,
   closedLength,
   spring3d,
+  swingOf,
   wireRings,
   writeSpring,
   type Coil,
@@ -123,6 +124,50 @@ describe('spring 3D', () => {
     expectAllFreed(kit, track, start);
   });
 
+  it('a swing a drag has made larger still ends on the track and on its scale', () => {
+    // Held at 24.9 cm and let go: ω₀ = 2 rad/s, A = 5 cm at the start.
+    const p = { m: 5, k: 20, x0: 0.05, l0: 0.3 };
+    const q = springInput({ ...p, vertical: 0 });
+    const turning = buffer(0.249, 0, 0);
+    // Passing the equilibrium on that swing, it goes as far.
+    expect(swingOf(q, [buffer(0, 0.498, 0)])).toBeCloseTo(0.249, 12);
+    expect(swingOf(q, [turning, buffer(0.05, 0, 0)])).toBeCloseTo(0.249, 12);
+    // On its way there the hand moved it at 2 m/s: no swing of its own.
+    expect(swingOf(q, [buffer(0.1, 2, 0), turning])).toBeCloseTo(0.249, 12);
+    for (const vertical of [0, 1]) {
+      const q = springInput({ ...p, vertical });
+      const swing = swingOf(q, [turning]);
+      const { kit, track, start } = testKit();
+      const sc = buildSpringScene(kit, {
+        q,
+        swing,
+        place: null,
+        locale: 'vi',
+        texts,
+        read: () => turning,
+      });
+      kit.scene.updateMatrixWorld(true);
+      const block = new THREE.Box3().setFromObject(
+        kit.scene.getObjectByName('spring-block') ?? kit.scene,
+      );
+      const axis = vertical ? 'y' : 'x';
+      const ends = (sc.bounds.points ?? []).map((at) => at[vertical]);
+      expect(block.max[axis]).toBeLessThan(Math.max(...ends.map((e) => e ?? NaN)));
+      if (!vertical) {
+        const rail = new THREE.Box3().setFromObject(
+          kit.scene.getObjectByName('air-rail') ?? kit.scene,
+        );
+        expect(block.max.x).toBeLessThan(rail.max.x);
+      }
+      // The marks ±A stay those of the start, the amplitude of the solution.
+      const mark = kit.scene.getObjectByName('mark-A');
+      expect(mark?.position[axis]).toBeCloseTo(0.05 / spring3d(q, swing).ratio, 9);
+      expectAllFreed(kit, track, start);
+    }
+    // No drag: the picture of the starting amplitude, to the last digit.
+    expect(spring3d(q, swingOf(q, [buffer(0.05, 0, 0)]))).toEqual(spring3d(q));
+  });
+
   it('vertical: the weight hangs at the engine’s x, the spring from the stand to its hook', () => {
     const { q, sc, kit, track, start } = open(
       { m: 0.25, k: 100, x0: 0.05, l0: 0.3, vertical: 1, g: 9.8 },
@@ -144,13 +189,58 @@ describe('spring 3D', () => {
     expectAllFreed(kit, track, start);
   });
 
-  it('says so when the drawn coils touch: from there on no real spring follows the model', () => {
+  it('a spring with no length left is still one to be seen, and the plate a name can be read on', () => {
+    const asked: [number, number][] = [];
+    const spy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+      this: HTMLCanvasElement,
+    ) {
+      asked.push([this.width, this.height]);
+      return null;
+    });
+    // Typed or imported: no slider goes there.
+    for (const p of [
+      { l0: 0, x0: 0.05 },
+      { l0: 0, x0: 0 },
+      { l0: 0, x0: 0.05, g: 0 },
+      { l0: 0.3, x0: 30_000 },
+      { l0: 0.3, x0: 0.05, v0: 1e6 },
+      { l0: 0.3, x0: 1e308 },
+    ])
+      for (const vertical of [0, 1]) {
+        const id = JSON.stringify({ ...p, vertical });
+        const run = { m: 0.25, k: 100, ...p, vertical };
+        const { L, kit, track, start } = open(run, () => buffer(p.x0, 0, 0));
+        const coil = kit.scene.getObjectByName('spring-coil') as THREE.Mesh;
+        const at = coil.geometry.getAttribute('position').array;
+        expect(at.length, id).toBe(3 * WIRE_SIDES * wireRings(L.coil));
+        expect(Array.from(at).every(Number.isFinite), id).toBe(true);
+        expect(L.coil.r, id).toBeGreaterThan(0.003);
+        const { x: w, y: h } = kit.scene.getObjectByName('mass-plate')?.scale ?? { x: 0, y: 0 };
+        expect(h, id).toBeGreaterThan(0.005);
+        expect(w / h, id).toBeLessThan(6);
+        expectAllFreed(kit, track, start);
+      }
+    spy.mockRestore();
+    expect(asked.length).toBeGreaterThan(0);
+    for (const [w, h] of asked) {
+      expect(Math.min(w, h)).toBeGreaterThanOrEqual(16);
+      expect(Math.max(w, h)).toBeLessThanOrEqual(4096);
+    }
+  });
+
+  it('tells drawn coils that touch from a spring pressed to nothing, which no real one can be', () => {
     const at = (x0: number, l0 = 0.3, vertical = 0) =>
       spring3d(springInput({ m: 0.25, k: 100, x0, l0, vertical }));
     expect(at(0.05).tight).toBe(false);
     expect(at(0.05, 0.3, 1).tight).toBe(false);
     // The end of the slider at the default length: the glider touches the bracket.
     expect(at(-0.3).tight).toBe(true);
+    expect(at(-0.3).pressed).toBe(true);
+    // Squeezed to 13 of its 30 cm, or to 3 of 5: only the coils as drawn touch.
+    for (const L of [at(-0.17), at(-0.02, 0.05)]) {
+      expect(L.tight).toBe(true);
+      expect(L.pressed).toBe(false);
+    }
     expect(at(-0.3).through).toBe(false);
     expect(at(-0.31, 0.3).through).toBe(true);
     for (const x0 of [0.1, 0.15, 0.2, 0.25]) {

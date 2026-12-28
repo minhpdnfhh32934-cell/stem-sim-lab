@@ -33,7 +33,7 @@ const CAPTION = {
 
 /** What of the bench is illustration. */
 const DRAWN = L(
-  'Vẽ minh họa: cả dây được thu hoặc phóng cho vừa bàn, số trên thước là khoảng cách thật; bánh xe quay làm nguồn O dao động; khối mút ở cuối hút hết sóng nên không có sóng phản xạ.',
+  'Vẽ minh họa: cả chiều dài được thu hoặc phóng cho vừa bàn, số trên thước là khoảng cách thật; bánh xe quay làm nguồn O dao động; khối mút ở cuối hút hết sóng nên không có sóng phản xạ.',
   'Illustration: the whole length is shrunk or enlarged to fit the bench, and the rule reads the true distances; the turning wheel drives the source O; the foam at the end swallows the wave, so none comes back.',
 );
 const PHOTO = L('Nền là ảnh chụp thật.', 'The background is a real photo.');

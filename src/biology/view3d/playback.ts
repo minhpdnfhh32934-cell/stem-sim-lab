@@ -2,7 +2,8 @@
  * Playback of a lesson's time in its 3D view: the model's whole time span plays in a few
  * seconds (the times shown are the model's own), can be paused and scrubbed. While it plays,
  * frame times feed the overload ladder. The picture reads the time every frame (`now`); React gets
- * it ten times a second, and at once whenever it stands or a new span begins (#481).
+ * it ten times a second (a lesson that `counts` its time: with every new count), and at once
+ * whenever it stands or a new span begins (#481).
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { prefersReducedMotion } from '@/ui/three/availability';
@@ -11,7 +12,7 @@ import { useFrameLoop } from '@/ui/three/loop';
 export interface Playback {
   /**
    * Model time (same unit as the lesson), within the current span: exact when it stands, at most
-   * `SHOW_EVERY` old while it plays.
+   * `SHOW_EVERY` old while it plays, or as old as the count it stands for (`counts`).
    */
   t: number;
   /**
@@ -45,6 +46,8 @@ const noPictureYet = () => document.querySelector('.bio3d__gl[data-waiting]') !=
  * the 3D view first shows the outcome, like the 2D chart) unless `autoplay`. `endless`: at the end
  * of the span the next one plays (`page` + 1) instead of stopping; a new `runKey` (another run of
  * the model) goes back to page 0. The time stands still until the scene's first picture is drawn.
+ * `counts`: the whole number the lesson makes of the time (its generation), when it shows nothing
+ * else of it: React gets the time the moment that number changes, and not in between.
  */
 export function usePlayback(
   duration: number,
@@ -54,6 +57,7 @@ export function usePlayback(
     autoplay?: boolean;
     endless?: boolean;
     runKey?: string;
+    counts?: (t: number) => number;
   } = {},
 ): Playback {
   const span = Math.max(1e-9, duration);
@@ -93,7 +97,9 @@ export function usePlayback(
     const next = tRef.current + (dt * spanRef.current) / seconds;
     unshown.current += dt;
     // (A frame a hair early is on time.)
-    const due = unshown.current > SHOW_EVERY - 1e-6;
+    const due = opts.counts
+      ? opts.counts(next) !== opts.counts(tRef.current)
+      : unshown.current > SHOW_EVERY - 1e-6;
     if (due) unshown.current -= SHOW_EVERY;
     if (next >= spanRef.current && endless) {
       // The next span starts where this one ended (its first sample is this one's last).

@@ -248,8 +248,9 @@ export function buildHwHabitat(kit: SceneKit, input: HwSceneInput): HwScene {
       ],
       regions: [meadowSide, poolSide],
     }),
-    setTime(t) {
-      show(generationAt(t, last));
+    // A generation is all the picture shows of the time: the page's.
+    setTime(t, said = t) {
+      show(generationAt(said, last));
     },
     tick(dt) {
       lastTick = now();

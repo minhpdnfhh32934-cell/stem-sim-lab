@@ -1,6 +1,6 @@
 /**
  * The 3D scene of "Giao thoa sóng hai nguồn" as a ripple tank (three.js, on the 3D scene kit, metres of
- * the picture): a tray on legs, foam round its water, a motor on a beam that moves two balls up and
+ * the picture): a tray on legs, foam round its water, a motor beside it that moves two balls up and
  * down at S₁ and S₂, a lamp above and the bright and dark bands on the screen below. The water is the
  * 2D view's region; its height, the balls and M follow the model at the engine's time. `setTime` /
  * `tick` rewrite the same buffers (no allocation). Model (x, y) lies in the tank's (x, −z).
@@ -29,14 +29,19 @@ import { screenMaterial, setPhase, waterMaterial, waveUniforms } from './water';
 
 /** Grid points per side the tier may show waves with (`surfaceGrid`), and cells of its mesh. */
 export const MAX_CELLS = { high: 320, medium: 200, low: 120 } as const;
-const MESH_CELLS = { high: 16000, medium: 8000, low: 4000 } as const;
+export const MESH_CELLS = { high: 16000, medium: 8000, low: 4000 } as const;
 
-/** The bench, the water over it, the beam over the water, the lamp (m). */
+/** The bench, the water over it, the axle of the motors, the lamp (m). */
 const BENCH = 0.82;
 export const WATER = 1.12;
-const BEAM = WATER + 0.17;
-/** The dipper bar runs low, or it would hide the water behind it. */
-const BAR = 0.03;
+const MOTOR = WATER + 0.1;
+/**
+ * The dipper bar: its height over the water, and how far before the balls it lies. M is always on
+ * S₁S₂ or behind it (y ≥ 0), so from above the bar hides neither: also not when the bar is up and M,
+ * right between the balls, is down in a trough.
+ */
+export const BAR = 0.04;
+export const BAR_FRONT = 0.13;
 /** A small lamp on a thin arm: seen from above it must not cover the water. */
 const LAMP = WATER + 0.34;
 const FOAM = 0.034;
@@ -82,7 +87,6 @@ export function buildInterferenceScene(
   const ink = surface(kit, 'ink');
   const still = new Parts(kit, kit.scene);
   const facing: Vec3 = [Math.PI / 2, 0, 0];
-  const along: Vec3 = [0, 0, Math.PI / 2];
 
   // The tray: a steel frame round the foam, on four legs.
   const inX = W / 2 + FOAM;
@@ -101,15 +105,7 @@ export function buildInterferenceScene(
     const y = WATER - 0.008;
     addRounded(kit, kit.scene, soft, [2 * inX, high, FOAM], [0, y, s * (inZ - FOAM / 2)], 0.008);
     addRounded(kit, kit.scene, soft, [FOAM, high, D], [s * (inX - FOAM / 2), y, 0], 0.008);
-    // The posts of the beam.
-    still.rod(steel, 0.006, BEAM + 0.02 - WATER, [
-      s * (inX + 0.02),
-      (BEAM + 0.02 + WATER) / 2,
-      -0.05,
-    ]);
-    still.box(ink, [0.03, 0.05, 0.03], [s * (inX + 0.02), WATER - 0.012, -0.05]);
   }
-  still.rod(steel, 0.0065, 2 * inX + 0.07, [0, BEAM, -0.05], along);
   addRule(kit, kit.scene, {
     at: [0, WATER - 0.002, inZ + 0.017],
     length: W,
@@ -174,50 +170,54 @@ export function buildInterferenceScene(
   screen.name = 'if-screen';
   screen.position.y = BENCH + 0.004;
 
-  // The dippers: with one frequency a bar carries both balls; with two, each has its own motor.
+  // The dippers: with one frequency a bar carries both balls; with two, each has its own motor. The
+  // motors stand on the sides of the tray: over the water they would hide M at some place.
   const paint = surface(kit, 'paint');
   const xs = [X(s1.x), X(s2.x)] as const;
   // A negative distance (a typed problem, a file) only swaps the two sources.
   const side = xs[1] < xs[0] ? -1 : 1;
   const apart = Math.abs(xs[1] - xs[0]);
-  const small = Math.min(1, apart / 0.09);
   const ball = 0.0115 * Math.min(1, apart / 0.04);
   const swing = H / 2;
   const together = s1.omega === s2.omega;
   const z0 = Z(0);
-  const motorY = BEAM + 0.055;
+  const zBar = z0 + BAR_FRONT;
+  const edge = side * (inX + 0.006);
   const wheelR = swing + 0.013;
   const dippers = (
     together
-      ? [{ at: (xs[0] + xs[1]) / 2, s: s1, balls: xs }]
+      ? [{ at: -edge, s: s1, balls: xs }]
       : [
-          { at: xs[0], s: s1, balls: [xs[0]] },
-          { at: xs[1], s: s2, balls: [xs[1]] },
+          { at: -edge, s: s1, balls: [xs[0]] },
+          { at: edge, s: s2, balls: [xs[1]] },
         ]
   ).map(({ at, s, balls }) => {
-    const size = together ? 1 : small;
-    // The motor sits on the beam, behind the plane of the balls.
-    still.box(ink, [0.07 * size, 0.055, 0.05], [at, motorY, z0 - 0.055]);
-    still.box(steel, [0.03 * size, 0.03, 0.02], [at, BEAM + 0.016, -0.05]);
-    still.rod(steel, 0.004 * size, 0.03, [at, motorY, z0 - 0.022], facing);
+    // The motor on its post, clamped to the tray, behind the plane of the bar.
+    still.box(ink, [0.03, 0.05, 0.03], [at, WATER - 0.012, zBar - 0.055]);
+    still.rod(steel, 0.006, MOTOR - WATER, [at, (MOTOR + WATER) / 2, zBar - 0.055]);
+    still.box(ink, [0.05, 0.045, 0.05], [at, MOTOR, zBar - 0.055]);
+    still.rod(steel, 0.004, 0.03, [at, MOTOR, zBar - 0.022], facing);
     const wheel = new THREE.Group();
-    wheel.position.set(at, motorY, z0 - 0.012);
+    wheel.position.set(at, MOTOR, zBar - 0.012);
     kit.scene.add(wheel);
     const turning = new Parts(kit, wheel);
-    turning.rod(steel, wheelR * size, 0.006, [0, 0, 0], facing);
-    turning.rod(paint, 0.0035 * size, 0.014, [swing * size, 0, 0.006], facing);
+    turning.rod(steel, wheelR, 0.006, [0, 0, 0], facing);
+    turning.rod(paint, 0.0035, 0.014, [swing, 0, 0.006], facing);
     turning.done();
     const slider = new THREE.Group();
     slider.position.set(0, WATER, z0);
     kit.scene.add(slider);
     const moving = new Parts(kit, slider);
-    // The slot the pin runs in, the rod down from it, the bar with its balls.
-    const slot = motorY - WATER;
+    // The slot the pin runs in, the rod down from it, the bar over the water to the farther ball.
+    const slot = MOTOR - WATER;
     for (const up of [-0.006, 0.006])
-      moving.box(ink, [2 * wheelR * size, 0.004 * size, 0.004], [at, slot + up * size, 0]);
-    moving.rod(ink, 0.003 * size, slot - 0.006 * size - BAR, [at, (slot + BAR) / 2, 0]);
-    if (balls.length > 1) moving.box(ink, [apart + 0.02, 0.009, 0.007], [at, BAR, 0]);
+      moving.box(ink, [2 * wheelR, 0.004, 0.004], [at, slot + up, BAR_FRONT]);
+    moving.rod(ink, 0.003, slot - 0.006 - BAR, [at, (slot + BAR) / 2, BAR_FRONT]);
+    const end = balls.reduce((far, x) => (Math.abs(x - at) > Math.abs(far - at) ? x : far), at);
+    moving.box(ink, [Math.abs(end - at) + 0.006, 0.006, 0.006], [(at + end) / 2, BAR, BAR_FRONT]);
+    // Each ball on a bent wire from the bar.
     for (const x of balls) {
+      moving.rod(steel, 0.18 * ball, BAR_FRONT, [x, BAR, BAR_FRONT / 2], facing);
       moving.rod(steel, 0.18 * ball, BAR, [x, BAR / 2, 0]);
     }
     moving.done();
@@ -274,22 +274,24 @@ export function buildInterferenceScene(
   };
   move();
 
-  const points: Vec3[] = [[0, motorY + 0.04, z0 - 0.05]];
+  const points: Vec3[] = [];
   for (const x of [-inX - 0.03, inX + 0.03])
     for (const z of [-inZ - 0.02, inZ + 0.03])
       points.push([x, WATER - 0.04, z], [x, WATER + 0.03, z]);
   // The lamp too on the plain stage; in the workshop it would leave the water too little room.
   if (!place) points.push([-0.03, LAMP + 0.05, 0], [0.03, LAMP + 0.05, 0]);
-  // The front of the screen under the tray: most of it, on the plain stage up to its edge.
-  const near = place ? 0.45 : 0.62;
-  for (const x of [-0.5 * W, 0.5 * W]) points.push([x, BENCH + 0.004, near * D]);
+  // On the plain stage the screen under the tray too, up to its edge; in the workshop its front
+  // shows below the tray anyway, and the water has the room.
+  if (!place) for (const x of [-0.5 * W, 0.5 * W]) points.push([x, BENCH + 0.004, 0.62 * D]);
   return {
     kit,
     bounds: {
       center: [0, WATER - 0.03, 0.03],
       radius: Math.hypot(inX, inZ),
       points,
-      fitMargin: 1.02,
+      fitMargin: 1,
+      // Bent over the tank: seen from where one stands upright, the lines on the water run together.
+      ...(place ? { fitEye: WATER + 0.7, lookDown: Math.SQRT1_2 } : {}),
     },
     setTime: move,
     tick: move,

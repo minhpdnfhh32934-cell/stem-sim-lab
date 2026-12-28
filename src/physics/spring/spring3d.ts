@@ -4,9 +4,9 @@
  * itself, written into reused buffers (no allocation per frame).
  */
 import { vectorScale } from '../render/draw';
-import { staticExtension, type SpringInput } from './engine';
+import { SP, staticExtension, type SpringInput } from './engine';
 import { omega0 } from './model';
-import { bounds } from './scenes';
+import { bounds, shortestLength } from './scenes';
 
 export type Vec3 = [number, number, number];
 
@@ -23,6 +23,8 @@ export interface Coil {
 
 export interface SpringLayout {
   A: number;
+  /** How far the body really goes (m): A, or the wider swing a drag has made. */
+  far: number;
   /** Side of the 2D picture's block (m). */
   blockModel: number;
   /** Model: length of the spring at the equilibrium (m). */
@@ -35,26 +37,54 @@ export interface SpringLayout {
   anchor: number;
   /** The body would run past the fixed end. */
   through: boolean;
-  /** Squeezed by the whole of A, the drawn coils touch each other. */
+  /** Squeezed by the whole of `far`, the drawn coils touch each other: it says nothing of a real wire. */
   tight: boolean;
+  /** Squeezed to no length at all, as no real spring can be (the rule of the Science Card). */
+  pressed: boolean;
   coil: Coil;
   /** Drawn metres per m/s and per newton. */
   kv: number;
   kf: number;
 }
 
-export function spring3d(q: SpringInput): SpringLayout {
+/**
+ * How far a run has gone or will go from O (m), from its states, the newest last: a drag in 2D may
+ * have made it more than A. Only the newest one's speed counts: before, it may have been the hand's.
+ */
+export function swingOf(q: SpringInput, states: readonly Float64Array[]): number {
+  const now = states.at(-1);
+  let widest = Math.hypot(now?.[SP.x] ?? 0, (now?.[SP.v] ?? 0) / omega0(q));
+  for (const s of states) widest = Math.max(widest, Math.abs(s[SP.x] ?? 0));
+  return widest;
+}
+
+/** The shortest the spring gets in a run a drag has touched (m): so far, and from its newest state on. */
+export function shortestOf(q: SpringInput, states: readonly Float64Array[]): number {
+  const now = states.at(-1);
+  let least = shortestLength(now ? { ...q, x0: now[SP.x] ?? 0, v0: now[SP.v] ?? 0 } : q);
+  const rest = q.l0 + staticExtension(q);
+  for (const s of states) {
+    const x = s[SP.x] ?? 0;
+    least = Math.min(least, rest + (q.vertical ? -x : x));
+  }
+  return least;
+}
+
+export function spring3d(q: SpringInput, swing = 0, shortest = shortestLength(q)): SpringLayout {
   const { A, bs, len } = bounds(q);
+  // The engine's own last digits are no drag; twice a typed 10³⁰⁸ m would be no number any more.
+  const far = Math.min(swing > A * (1 + 1e-6) ? swing : A, 1e300);
   const longest = q.vertical ? LONGEST.stand : LONGEST.track;
-  const span = Math.max(len, A) + A;
+  const span = Math.max(len, far) + far;
   // Never lost in a large picture: the size of the body is an illustration.
   const drawnSize = (n: number) => Math.max(0.04, bs / n, ((q.vertical ? 0.28 : 0.05) * span) / n);
   const ratio =
     DENOMINATORS.find((n) => span / n + 1.5 * drawnSize(n) <= longest) ??
     Math.ceil(span / (longest - 0.06));
   const size = drawnSize(ratio);
+  // Of a spring with no length left (l₀ = 0, or drawn very small) the coil is still one to be seen.
   const r = Math.min(
-    (0.12 * len) / ratio,
+    Math.max((0.12 * len) / ratio, 0.1 * size),
     q.vertical ? Math.min(0.19 * size, 0.024) : Math.min(0.16 * size, 0.018),
   );
   const coil: Coil = {
@@ -63,24 +93,26 @@ export function spring3d(q: SpringInput): SpringLayout {
     wire: 0.13 * r,
   };
   // The longer of the two, or the arrows of a swing much larger than the spring would vanish.
-  const reach = Math.max(len, A) / ratio;
-  const kv = vectorScale(Math.max(omega0(q) * A, 1e-6), reach, 0.2);
+  const reach = Math.max(len, far) / ratio;
+  const kv = vectorScale(Math.max(omega0(q) * far, 1e-6), reach, 0.2);
   return {
     A,
+    far,
     blockModel: bs,
     len,
     ratio,
     size,
     anchor: len / ratio + size / 2,
-    through: A > len,
-    tight: (len - A) / ratio < closedLength(coil),
+    through: far > len,
+    tight: (len - far) / ratio < closedLength(coil),
+    pressed: shortest <= 0,
     coil,
     kv,
     // Hanging: one scale for both forces, the weight as long as the block unless the largest pull
     // of the spring would then leave the picture (the 2D rule, `hangingForceScale`).
     kf: q.vertical
-      ? Math.min(size / (q.m * q.g), vectorScale(q.k * (staticExtension(q) + A), reach, 0.6))
-      : vectorScale(Math.max(q.k * A, 1e-6), reach, 0.2),
+      ? Math.min(size / (q.m * q.g), vectorScale(q.k * (staticExtension(q) + far), reach, 0.6))
+      : vectorScale(Math.max(q.k * far, 1e-6), reach, 0.2),
   };
 }
 

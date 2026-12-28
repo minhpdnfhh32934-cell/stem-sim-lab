@@ -45,6 +45,10 @@ const LARGER = L(
   'Các quả nặng ứng với lực căng F, được vẽ to hơn thật.',
   'The weights stand for the tension F and are drawn larger than real ones.',
 );
+const SMALLER = L(
+  'Các quả nặng ứng với lực căng F, được vẽ nhỏ hơn thật cho vừa chỗ dưới ròng rọc.',
+  'The weights stand for the tension F and are drawn smaller than real ones, to fit under the pulley.',
+);
 const SCALED = L(
   'Chiều dài dây vẽ theo tỉ lệ cho vừa bàn, số trên thước là khoảng cách thật.',
   'The string is drawn to a scale that fits the bench; the rule reads the true distances.',
@@ -70,6 +74,7 @@ export default function Standing3DView() {
     ? `f = ${fmtQty(locale, q.f, 'Hz')}, v = ${fmtQty(locale, q.v, 'm/s')}, λ = ${fmtQty(locale, (2 * q.L) / n, 'm')}, n = ${String(n)}`
     : Lz(L(`Không có sóng dừng (2Lf/v = ${ms})`, `No standing wave (2Lf/v = ${ms})`));
   const drawn = drawnWave(q);
+  const iron = weightScale(q.tension);
   const stretch = drawn ? stretchText(locale, riseScale(q), L('Độ cao', 'Height')) : null;
   return (
     <Bio3DView
@@ -107,7 +112,9 @@ export default function Standing3DView() {
       }
       caption={[
         ...(drawn ? [CAPTION, DRAWN] : [AT_REST]),
-        ...(q.fromTension ? (weightScale(q.tension) > 1 ? [LARGER] : []) : [FREE_WEIGHTS]),
+        ...(q.fromTension ? [] : [FREE_WEIGHTS]),
+        ...(q.fromTension && iron > 1 ? [LARGER] : []),
+        ...(q.fromTension && iron < 1 ? [SMALLER] : []),
         ...(sceneScale(q) === 1 ? [] : [SCALED]),
         ...(place ? [PHOTO] : []),
       ]

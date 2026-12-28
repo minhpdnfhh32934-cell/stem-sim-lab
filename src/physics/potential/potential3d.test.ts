@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
@@ -17,8 +18,8 @@ import { POTENTIAL_VIEW, buildPotentialScene } from './scene3d';
 
 const base: Params = { ...electricPotential.defaults };
 const texts = {
-  plus: '+',
-  minus: '−',
+  upper: 'V = U',
+  lower: 'V = 0',
   E: 'E',
   d: 'd',
   U: '36 V',
@@ -107,6 +108,141 @@ describe('electric potential 3D scene', () => {
     expect(scene.state().planes).toBe(2);
     expect(scene.state().display).toBe('36 V');
     expectAllFreed(kit, track, start);
+  });
+
+  it('the plate the field leaves is the red one with the + signs, whatever the sign of U', () => {
+    const colours: Record<string, string> = {
+      '--chart-4': '#ff0000',
+      '--chart-1': '#0000ff',
+      '--place-paint-white': '#ffffff',
+    };
+    for (const U of [36, -36]) {
+      const { kit } = testKit('medium', 4000, (name) => colours[name] ?? '#808080');
+      // Without a charge between the plates, only they are red or blue.
+      const model = potential3d({ ...base, U, q: 0 });
+      buildPotentialScene(kit, { model, texts, place: null, read: () => null });
+      /** Middle height of what is painted in this colour. */
+      const height = (colour: string) => {
+        const box = new THREE.Box3();
+        kit.scene.traverse((o) => {
+          if (
+            o instanceof THREE.Mesh &&
+            o.material instanceof THREE.MeshStandardMaterial &&
+            `#${o.material.color.getHexString()}` === colour
+          )
+            box.expandByObject(o);
+        });
+        return box.getCenter(new THREE.Vector3()).y;
+      };
+      const up = Math.sign(U);
+      expect(Math.sign(height('#ff0000') - height('#0000ff')), String(U)).toBe(up);
+      // The signs stand on the front edges; a + is taller than a −.
+      const { gap, depth } = drawnPlates(model);
+      const front = -0.55 * depth + depth;
+      const middle = 0.85 + gap / 2;
+      const tall = { upper: new THREE.Box3(), lower: new THREE.Box3() };
+      kit.scene.traverse((o) => {
+        if (
+          !(o instanceof THREE.Mesh) ||
+          !(o.material instanceof THREE.MeshStandardMaterial) ||
+          o.material.color.getHexString() !== 'ffffff'
+        )
+          return;
+        const at = (o.geometry as THREE.BufferGeometry).getAttribute('position');
+        for (let i = 0; i < at.count; i++) {
+          const v = new THREE.Vector3().fromBufferAttribute(at, i);
+          if (v.z > front) tall[v.y > middle ? 'upper' : 'lower'].expandByPoint(v);
+        }
+      });
+      const size = (b: THREE.Box3) => b.getSize(new THREE.Vector3()).y;
+      expect(Math.sign(size(tall.upper) - size(tall.lower)), String(U)).toBe(up);
+      kit.dispose();
+    }
+  });
+
+  it('the red lead joins the + socket of the supply to the plate at the higher potential', () => {
+    for (const U of [36, -36]) {
+      const { kit } = testKit('medium', 4000, (name) =>
+        name === '--place-paint' ? '#ff0000' : '#808080',
+      );
+      const model = potential3d({ ...base, U });
+      buildPotentialScene(kit, { model, texts, place: null, read: () => null });
+      const { gap, width, depth } = drawnPlates(model);
+      const back = -0.55 * depth;
+      const near = { upper: 0, lower: 0 };
+      kit.scene.traverse((o) => {
+        if (
+          !(o instanceof THREE.Mesh) ||
+          !(o.material instanceof THREE.MeshStandardMaterial) ||
+          o.material.color.getHexString() !== 'ff0000'
+        )
+          return;
+        const at = (o.geometry as THREE.BufferGeometry).getAttribute('position');
+        const v = new THREE.Vector3();
+        // The posts the leads are plugged on, right of the plates.
+        for (const [name, y] of [
+          ['upper', 0.85 + gap + 0.007],
+          ['lower', 0.85 - 0.007],
+        ] as const)
+          for (let i = 0; i < at.count; i++)
+            if (
+              v
+                .fromBufferAttribute(at, i)
+                .distanceTo(new THREE.Vector3(width / 2 + 0.032, y, back + 0.017)) < 0.01
+            )
+              near[name]++;
+      });
+      const [plus, minus] = U > 0 ? [near.upper, near.lower] : [near.lower, near.upper];
+      expect(plus, String(U)).toBeGreaterThan(0);
+      expect(minus, String(U)).toBe(0);
+      kit.dispose();
+    }
+  });
+
+  it('without a voltage no plate is painted as a charged one', () => {
+    const asked: string[] = [];
+    const { kit } = testKit('medium', 4000, (name) =>
+      name === '--chart-4' || name === '--chart-1' ? '#ff0000' : '#808080',
+    );
+    const model = potential3d({ ...base, U: 0, q: 0 });
+    buildPotentialScene(kit, { model, texts, place: null, read: () => null });
+    kit.scene.traverse((o) => {
+      if (
+        o instanceof THREE.Mesh &&
+        o.material instanceof THREE.MeshStandardMaterial &&
+        o.material.color.getHexString() === 'ff0000'
+      )
+        asked.push(o.name);
+    });
+    expect(asked).toEqual([]);
+    kit.dispose();
+  });
+
+  it('every equipotential lies at its own height, also on a plate or next to one', () => {
+    for (const [d, hM, hN] of [
+      [0.2, 0.001, 0],
+      [0.2, 0.2, 0.199],
+      [0.04, 0.02, 0],
+    ] as const) {
+      const { kit } = testKit();
+      const model = potential3d({ ...base, d, hM, hN });
+      buildPotentialScene(kit, { model, texts, place: null, read: () => null });
+      for (const [name, h] of [
+        ['M', hM],
+        ['N', hN],
+      ] as const) {
+        const sheet = kit.scene.getObjectByName(`pot-plane-${name}`) as THREE.Mesh;
+        const edge = kit.scene.getObjectByName(`pot-edge-${name}`) as THREE.Mesh;
+        expect(sheet.position.y).toBe(h);
+        edge.geometry.computeBoundingBox();
+        expect(edge.geometry.boundingBox?.min.y).toBeCloseTo(h, 7);
+        expect(edge.geometry.boundingBox?.max.y).toBeCloseTo(h, 7);
+        // On the metal itself it still wins the depth test.
+        for (const { material } of [sheet, edge])
+          expect((material as THREE.Material).polygonOffset).toBe(true);
+      }
+      kit.dispose();
+    }
   });
 
   it('any gap and offset stands on the bench, in view, within the budget', () => {

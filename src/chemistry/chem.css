@@ -463,29 +463,6 @@
     order: 1;
   }
 }
-.chem-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-full);
-  background: var(--bg-panel);
-  font-size: var(--text-xs);
-  box-shadow: var(--shadow-sm);
-}
-.chem-chip--qual {
-  background: var(--conf-qual-soft);
-  color: var(--conf-qual);
-  border-color: transparent;
-  font-weight: 600;
-}
-.chem-chip--approx {
-  background: var(--conf-approx-soft);
-  color: var(--conf-approx);
-  border-color: transparent;
-  font-weight: 600;
-}
 
 .chem-form {
   display: flex;

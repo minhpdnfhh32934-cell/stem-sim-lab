@@ -33,6 +33,8 @@ export interface SpringScene extends Bio3DScene {
 
 export interface SpringBuild {
   q: SpringInput;
+  /** The widest swing of the run so far (`swingOf`), when it may be wider than the starting one. */
+  swing?: number;
   place: Place | null;
   locale: Locale;
   texts: { v: string; F: string; P: string; O: string; eq: string; l0: string; m: string };
@@ -117,20 +119,20 @@ function rider(kit: SceneKit, parent: THREE.Object3D, size: Vec3, at: Vec3, toke
 }
 
 export function buildSpringScene(kit: SceneKit, o: SpringBuild): SpringScene {
-  const L = spring3d(o.q);
+  const L = spring3d(o.q, o.swing);
   return o.q.vertical ? hanging(kit, o, L) : onTrack(kit, o, L);
 }
 
 /** The glider on its air track. */
 function onTrack(kit: SceneKit, o: SpringBuild, L: SpringLayout): SpringScene {
   const { q } = o;
-  const { size, coil, ratio, A } = L;
+  const { size, coil, ratio, A, far } = L;
   const s = 1 / ratio;
   // Section of the rail and the glider: real air-track sizes, a little smaller for a short glider.
   const g = Math.min(1.35, Math.max(0.55, size / 0.07));
   const wall = -L.anchor;
-  const left = Math.min(wall - 0.035 * g, L.through ? -A * s - size / 2 - 0.04 : 0);
-  const right = A * s + size / 2 + 0.1 * g;
+  const left = Math.min(wall - 0.035 * g, L.through ? -far * s - size / 2 - 0.04 : 0);
+  const right = far * s + size / 2 + 0.1 * g;
   const length = right - left;
   const middle = (left + right) / 2;
   const ridge = BENCH + 0.1 * g;
@@ -402,12 +404,12 @@ function onTrack(kit: SceneKit, o: SpringBuild, L: SpringLayout): SpringScene {
 /** The weight that hangs from a retort stand. */
 function hanging(kit: SceneKit, o: SpringBuild, L: SpringLayout): SpringScene {
   const { q } = o;
-  const { size, coil, ratio, A } = L;
+  const { size, coil, ratio, A, far } = L;
   const s = 1 / ratio;
-  const low = A * s + size * 1.15;
+  const low = far * s + size * 1.15;
   const O = BENCH + 0.04 + low;
   const hook = O + L.anchor;
-  const highest = Math.max(hook, O + A * s + size / 2);
+  const highest = Math.max(hook, O + far * s + size / 2);
   const side = Math.max(0.09, 1.05 * size);
   // A small stand for a small spring. Its rod is behind the scale: the left side is for the names.
   const k = Math.min(1, Math.max(0.55, (highest - BENCH) / 0.42));

@@ -126,19 +126,27 @@ describe('electromagnetic wave 3D scene', () => {
     kit.dispose();
   });
 
-  it('every wavelength of the scale has an example of a source from one of its own bands', () => {
+  it('a wavelength has an example from one of its own bands, or none where the example sends none', () => {
     for (let e = -14; e <= 5; e += 0.05) {
       const lambda = 10 ** e;
       const id = sourceBand(lambda);
-      expect(id, String(lambda)).not.toBeNull();
-      expect(bandsOf(lambda).map((b) => b.id)).toContain(id);
+      // Gamma rays of radioactive nuclei start at about 0.1 pm, the light of a mercury lamp at 185 nm.
+      const none = lambda < 0.999e-13 || (lambda > 3e-9 && lambda < 1.85e-7);
+      expect(id === null, String(lambda)).toBe(none);
+      if (id) expect(bandsOf(lambda).map((b) => b.id)).toContain(id);
     }
     expect(sourceBand(0.03)).toBe('microwave');
     expect(sourceBand(100)).toBe('radio');
     expect(sourceBand(5e-7)).toBe('visible');
+    // Its two borders, which it shares with infrared and ultraviolet: the light bulb sends both.
+    for (const lambda of [3.8e-7, 7.6e-7]) expect(sourceBand(lambda)).toBe('visible');
     // Ultraviolet and X-rays overlap from 1 to 3 nm: no mercury lamp sends that.
     expect(sourceBand(2e-9)).toBe('xray');
     expect(sourceBand(2.5e-7)).toBe('uv');
+    expect(sourceBand(1.85e-7)).toBe('uv');
+    expect(sourceBand(1e-12)).toBe('gamma');
+    for (const lambda of [3.1e-9, 1e-8, 5e-8, 1e-7, 1e-14, 5e-14])
+      expect(sourceBand(lambda), String(lambda)).toBeNull();
   });
 
   it('each source is freed, keeps to the budget and stands behind the wave, off its names', () => {
@@ -157,8 +165,22 @@ describe('electromagnetic wave 3D scene', () => {
       );
       expect(box.max.x, id).toBeLessThan(-SPAN / 2 - 0.35);
       const view = openingView(scene, EM_VIEW, HUD);
-      for (let i = 0; i <= 20; i++) {
-        scene.setTime?.(i / 20);
+      // The source stands on its own base, with nothing under the wave, and has its name beside it.
+      const base = new THREE.Box3().setFromObject(
+        kit.scene.getObjectByName('em-base') ?? new THREE.Object3D(),
+      );
+      expect(base.max.y, id).toBeCloseTo(box.min.y, 1);
+      expect(base.max.x, id).toBeLessThan(-SPAN / 2);
+      // Nothing of it sticks out past the base, which itself is in the picture.
+      expect(box.min.x, id).toBeGreaterThan(base.min.x);
+      expect(box.max.x, id).toBeLessThan(base.max.x);
+      expect(view.px(base.min.x, base.min.y, base.max.z).x, id).toBeGreaterThanOrEqual(0);
+      const corner = view.px(base.max.x, base.min.y, base.max.z);
+      const name = view.names().find(([text]) => text === source)?.[1];
+      const from = Math.hypot((name?.left ?? NaN) - corner.x, (name?.top ?? NaN) + 13 - corner.y);
+      expect(from, id).toBeLessThan(24);
+      for (let i = 0; i <= 40; i++) {
+        scene.setTime?.(i / 40);
         const names = view.names();
         expect(names).toHaveLength(5);
         for (const [k, [text, r]] of names.entries()) {
@@ -170,6 +192,47 @@ describe('electromagnetic wave 3D scene', () => {
         }
       }
       expectAllFreed(kit, track, start);
+    }
+  });
+
+  it('without a source too the waves and their names are whole on every stage', () => {
+    const sizes = [
+      STAGE,
+      ...[
+        [808, 560],
+        [1100, 620],
+        [1360, 740],
+      ].map(([width = 0, height = 0]) => ({ width, height })),
+    ];
+    for (const stage of sizes) {
+      const { kit } = testKit();
+      const scene = buildEmScene(kit, {
+        texts: { E: 'E', B: 'B', c: 'c', lambda: 'λ = 100 nm' },
+        source: null,
+      });
+      const view = openingView(scene, EM_VIEW, HUD, stage);
+      const at = JSON.stringify(stage);
+      for (const [x, y, z] of [
+        [0, AMP, 0],
+        [0, -AMP, 0],
+        [0, 0, AMP],
+        [0, 0, -AMP],
+      ] as const)
+        for (const end of [-SPAN / 2, SPAN / 2]) {
+          const p = view.px(x + end, y, z);
+          expect(p.x, at).toBeGreaterThan(0);
+          expect(p.x, at).toBeLessThan(stage.width);
+          expect(p.y, at).toBeGreaterThan(0);
+          expect(p.y, at).toBeLessThan(stage.height);
+        }
+      for (let i = 0; i <= 20; i++) {
+        scene.setTime?.(i / 20);
+        for (const [text, r] of view.names()) {
+          expect(r.left, `${text}, ${at}, step ${String(i)}`).toBeGreaterThanOrEqual(0);
+          expect(r.right, `${text}, ${at}, step ${String(i)}`).toBeLessThanOrEqual(stage.width);
+        }
+      }
+      kit.dispose();
     }
   });
 });

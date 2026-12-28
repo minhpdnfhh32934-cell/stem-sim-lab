@@ -2,6 +2,7 @@
  * The 3D view of "Giao thoa sóng hai nguồn" (three.js side, loaded when the learner picks 3D): the
  * water surface at the engine's time (`sim.renderState`), the same parameters as the canvas.
  */
+import { useMemo } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -13,6 +14,7 @@ import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { effectiveTier, usePerfStore } from '@/perf/perfStore';
+import { COARSE_PIXELS } from '@/ui/three/useThreeHost';
 import { EYE, usePlace } from '../view3d/place';
 import { stretchText } from '../wave/waveScale';
 import { L } from '../common/scene-helpers';
@@ -20,8 +22,8 @@ import { fmtQty } from '../common/tex';
 import { interferenceView } from './draw';
 import { MODE, interferenceInput, sourcesOf } from './engine';
 import { beatFrequency } from './model';
-import { riseScale, surfaceGrid } from './interference3d';
-import { MAX_CELLS, buildInterferenceScene } from './scene3d';
+import { CROWDED_SIZE, FAINT_SIZE, meshCells, riseScale, surfaceGrid } from './interference3d';
+import { MAX_CELLS, MESH_CELLS, buildInterferenceScene } from './scene3d';
 
 const CAPTION = L(
   'Khay sóng nước: hai viên bi dao động lên xuống, sóng của chúng gặp nhau; chỗ nước sáng đang nhô lên, chỗ sẫm đang lõm xuống.',
@@ -32,6 +34,14 @@ const FRINGES = L(
   'Nét liền đỏ là vân cực đại (nước dao động mạnh nhất), nét đứt là vân cực tiểu (nước gần như đứng yên).',
   'The full red lines are the maxima (the water moves most), the dashed ones the minima (it is almost still).',
 );
+/** Sources closer than λ/2: no point has a path difference of half a wavelength, so no minimum. */
+const MAXIMA = L(
+  'Nét liền đỏ là vân cực đại (nước dao động mạnh nhất).',
+  'The full red line is the maximum (the water moves most).',
+);
+/** What the lines mean, in sight without opening the caption. */
+const KEY = L('đỏ: cực đại · nét đứt: cực tiểu', 'red: maxima · dashed: minima');
+const KEY_MAXIMA = L('đỏ: cực đại', 'red: maximum');
 const CROWDED = L(
   'Vân quá sít: phóng to hình để thấy các nét.',
   'The lines lie too close together here: zoom in to see them.',
@@ -53,6 +63,22 @@ const TOO_FINE = L(
   'The wavelength is too small for the view: it needs at least 4 points per wavelength, so the 3D water is left flat, without waves. The numbers do not change; see the 2D picture.',
 );
 
+/** The mesh is too coarse for these waves (`meshCells`): they are only shaded; balls and M still move. */
+const FLAT = L(
+  'Sóng ngắn so với lưới vẽ nên mặt nước được vẽ phẳng, sóng hiện bằng sáng tối. Các số không đổi.',
+  'The waves are short for the drawn mesh, so the water is drawn flat and its waves show as light and dark. The numbers do not change.',
+);
+const HEIGHT = L('Độ cao', 'Height');
+/** What still moves up and down over flat water. */
+const HEIGHT_BALLS = L('Độ cao của hai viên bi', 'Height of the two balls');
+const HEIGHT_BALLS_M = L('Độ cao của hai viên bi và M', 'Height of the two balls and M');
+
+/** Not all of the water is flat: what the pixels can show is drawn (water.ts). */
+const FAINT_WAVES = L(
+  'Chỗ nào sóng quá sít so với điểm ảnh của màn hình thì chỗ đó không hiện sóng. Phóng to hình để thấy thêm sóng; các số không đổi.',
+  'Where the waves lie too close together for the pixels of the screen, none are shown there. Zoom in to see more of them; the numbers do not change.',
+);
+
 export default function Interference3DView() {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
@@ -62,18 +88,29 @@ export default function Interference3DView() {
   const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   const tier = usePerfStore(effectiveTier);
+  const coarse = usePerfStore((s) => s.coarse);
   const place = usePlace('workshop');
+  // Once for these numbers, not at every frame of a run.
+  const { q, view, lambdaMin, tooFine, flat } = useMemo(() => {
+    const q = interferenceInput(params);
+    const view = interferenceView(params);
+    const lambdaMin = Math.min(q.lambda1, q.lambda2);
+    // The scene's own rule, for the tier the 3D view draws with.
+    const tooFine = surfaceGrid(view, lambdaMin, MAX_CELLS[tier]) === null;
+    const flat = !tooFine && meshCells(view, lambdaMin, MESH_CELLS[tier]) === null;
+    return { q, view, lambdaMin, tooFine, flat };
+  }, [params, tier]);
   if (place === undefined) return <StageSkeleton />;
-  const q = interferenceInput(params);
-  const view = interferenceView(params);
-  const lambdaMin = Math.min(q.lambda1, q.lambda2);
   const S = riseScale(view, lambdaMin, q.a);
-  // The scene's own rule, for the tier the 3D view draws with.
-  const tooFine = surfaceGrid(view, lambdaMin, MAX_CELLS[tier]) === null;
+  const height = !flat ? HEIGHT : q.m ? HEIGHT_BALLS_M : HEIGHT_BALLS;
   // As the water decides (water.ts): one frequency, a pattern that stands still.
   const steady = q.f1 === q.f2;
-  // It leaves out lines that would run into each other.
-  const crowded = !tooFine && steady && q.lambda1 < 0.06 * (view.xMax - view.xMin);
+  // It leaves out lines that would run into each other, and waves finer than the pixels.
+  const size = ((coarse ? COARSE_PIXELS : 1) * lambdaMin) / (view.xMax - view.xMin);
+  const minima = Math.abs(q.d) >= q.lambda1 * (0.5 - 1e-9);
+  // Without minima there is one line only.
+  const crowded = !tooFine && steady && minima && size < CROWDED_SIZE;
+  const faint = !tooFine && size < FAINT_SIZE;
   const Q = (v: number, u: string) => fmtQty(locale, v, u);
   const header =
     q.mode === MODE.beats
@@ -117,18 +154,21 @@ export default function Interference3DView() {
               {S > 1
                 ? Lz(
                     L(
-                      `Độ cao phóng đại ×${formatNumber(locale, S)}`,
-                      `Height exaggerated ×${formatNumber(locale, S)}`,
+                      `${height.vi} phóng đại ×${formatNumber(locale, S)}`,
+                      `${height.en} exaggerated ×${formatNumber(locale, S)}`,
                     ),
                   )
-                : (stretchText(locale, S, L('Độ cao', 'Height')) ??
-                  Lz(L('Độ cao đúng tỉ lệ', 'Height drawn to scale')))}
+                : (stretchText(locale, S, height) ??
+                  Lz(L(`${height.vi} đúng tỉ lệ`, `${height.en} drawn to scale`)))}
             </span>
+          )}
+          {!tooFine && steady && !crowded && (
+            <span className="chem-chip">{Lz(minima ? KEY : KEY_MAXIMA)}</span>
           )}
         </>
       }
       caption={[
-        ...(tooFine ? [] : [CAPTION, steady ? FRINGES : BEATS]),
+        ...(tooFine ? [] : [CAPTION, !steady ? BEATS : minima ? FRINGES : MAXIMA]),
         ...(crowded ? [CROWDED] : []),
         DRAWN,
         ...(place ? [PHOTO] : []),
@@ -137,9 +177,11 @@ export default function Interference3DView() {
         .join(' ')}
       captionSummary={<PhysicsCaptionSummary place={place !== null} />}
       bottom={
-        tooFine && (
+        (tooFine || flat || faint) && (
           <p className="chem-note" role="status">
-            {Lz(TOO_FINE)}
+            {(tooFine ? [TOO_FINE] : [...(flat ? [FLAT] : []), ...(faint ? [FAINT_WAVES] : [])])
+              .map(Lz)
+              .join(' ')}
           </p>
         )
       }

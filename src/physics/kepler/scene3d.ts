@@ -106,7 +106,13 @@ function addOrbit(kit: SceneKit, o: Orbit) {
 
 export function buildKeplerScene(
   kit: SceneKit,
-  o: { o: Orbit; texts: { sun: string; planet: string }; read: () => Float64Array | null },
+  o: {
+    o: Orbit;
+    texts: { sun: string; planet: string };
+    read: () => Float64Array | null;
+    /** The time of the state `read` gives; the page's own clock is up to 0.1 s behind it. */
+    readTime?: () => number;
+  },
 ): KeplerScene {
   const orb = o.o;
   addSpace(kit);
@@ -169,8 +175,9 @@ export function buildKeplerScene(
   // Below the Sun and to the left: the planet comes nearest on the right.
   kit.label(o.texts.sun, [-0.2 * sunR, 0, 1.4 * sunR]).center.set(0.95, -0.2);
   const { planet, toSun } = addPlanet(kit, planetR);
+  // The spin first, then the tilt: the pole keeps pointing the same way.
+  planet.rotation.order = 'ZYX';
   planet.rotation.z = -0.41;
-  const spins = prefersReducedMotion() ? 0 : SPINS;
   const planetTag = kit.label(o.texts.planet, [0, 0, 0]);
   const join = addMovingLine(kit, 2, kit.color('--place-paint-yellow'));
   const velocity = addMovingArrow(kit, {
@@ -205,8 +212,9 @@ export function buildKeplerScene(
     now.at[2] = -y;
     planet.position.set(x, 0, -y);
     toSun.set(-x, 0, y).normalize();
-    planet.rotation.y = (2 * Math.PI * spins * t) / orb.T;
-    sun.rotation.y = (2 * Math.PI * (spins ? 1 : 0) * t) / orb.T;
+    const turn = prefersReducedMotion() ? 0 : (2 * Math.PI * t) / orb.T;
+    planet.rotation.y = SPINS * turn;
+    sun.rotation.y = turn;
     trail(t);
     join.set(1, ...now.at);
     join.commit();
@@ -237,7 +245,7 @@ export function buildKeplerScene(
     const side = nameSide(orb, x, y, vx, vy);
     beside(planetTag, x + 1.25 * planetR * side.x, y + 1.25 * planetR * side.y, side.x, side.y);
   };
-  place(0);
+  place(o.readTime?.() ?? 0);
 
   // The ellipse spans x ∈ [−a(1+e), a(1−e)] (the Sun at the origin) and z ∈ [−b, b].
   const b = semiMinor(orb);
@@ -255,9 +263,11 @@ export function buildKeplerScene(
       points,
       labelInsets: { top: 16, right: 74, bottom: 26, left: 60 },
     },
-    setTime: place,
+    setTime: (time) => {
+      place(o.readTime?.() ?? time);
+    },
     tick: () => {
-      place(lastT);
+      place(o.readTime?.() ?? lastT);
     },
     state: () => {
       // Twice the area of each drawn triangle Sun – point – point, read back from the picture.

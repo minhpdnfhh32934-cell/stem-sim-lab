@@ -49,7 +49,7 @@ export function pendulum3d(q: PendulumInput) {
     /** It goes higher than the pivot: the protractor is a whole circle. */
     full,
     /** Height of the pivot above the floor (m). */
-    pivot: (support === 'bench' ? BENCH : 0) + q.L + Math.max(1.4 * r, weight) + clear,
+    pivot: (support === 'bench' ? BENCH : 0) + q.L + Math.max(1.4 * r, r + weight) + clear,
     /** Widest reach of the bob's centre to a side (m). */
     reach: q.L * Math.sin(Math.min(tm ?? Math.PI, Math.PI / 2)),
     /** Highest point of the bob's centre over the pivot (m; 0 below it). */

@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import type uPlotType from 'uplot';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { pH } from '@/chemistry/titration/titration';
 import { XYChart } from './XYChart';
 
 // The plot itself (uPlot needs matchMedia and a canvas) is not under test here: by default it
@@ -180,7 +181,7 @@ describe('XYChart while a lesson plays', () => {
         this.draw();
       }
       redraw(paths: boolean) {
-        calls.push(paths ? 'curves' : 'marker');
+        calls.push(paths ? 'new paths' : 'same paths');
         this.draw();
       }
       valToIdx = () => 0;
@@ -218,13 +219,13 @@ describe('XYChart while a lesson plays', () => {
     };
   }
 
-  it('a marker that moves leaves the curves alone; new values draw them again', async () => {
+  it('a marker that moves is drawn over the same paths; new values make new ones', async () => {
     const { calls, show } = await played();
     show(1);
-    expect(calls).toEqual(['marker']);
+    expect(calls).toEqual(['same paths']);
     await act(() => vi.advanceTimersByTimeAsync(1000));
     show(1, [1, 2, 5]);
-    expect(calls).toEqual(['marker', 'setData']);
+    expect(calls).toEqual(['same paths', 'setData']);
   });
 
   it('draws at the rate of the quality tier, and always the last marker', async () => {
@@ -238,5 +239,118 @@ describe('XYChart while a lesson plays', () => {
     show(1.7);
     await act(() => vi.advanceTimersByTimeAsync(1000 / 15));
     expect(markers.at(-1)).toBe(1.7);
+  });
+});
+
+describe('XYChart with the real uPlot', () => {
+  let plots: uPlotType[] = [];
+  /** How often uPlot cleared its canvas, and the path of the curve each time it stroked it. */
+  let cleared = 0;
+  let curves: unknown[] = [];
+  const tick = (ms = 1000) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+  async function mounted(element: ReactElement) {
+    vi.useFakeTimers();
+    plots = [];
+    vi.stubGlobal(
+      'Path2D',
+      class {
+        moveTo() {}
+        lineTo() {}
+        rect() {}
+      },
+    );
+    vi.stubGlobal('matchMedia', () => ({ addEventListener() {}, removeEventListener() {} }));
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(600);
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(300);
+    const context: Record<string, unknown> = {
+      clearRect: () => cleared++,
+      // The axes and the marker stroke the current path.
+      stroke: (path?: unknown) => {
+        if (path) curves.push(path);
+      },
+      measureText: (s: string) => ({ width: 6 * s.length }),
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+      new Proxy(context, {
+        get: (c, key: string) => (key in c ? c[key] : () => undefined),
+      }) as unknown as CanvasRenderingContext2D,
+    );
+    const { default: UPlot } = await import('uplot');
+    const make = function (...args: ConstructorParameters<typeof uPlotType>) {
+      const u = new UPlot(...args);
+      plots.push(u);
+      return u;
+    };
+    plot.load = () => Promise.resolve(Object.assign(make, UPlot));
+    const view = render(element);
+    await tick();
+    cleared = 0;
+    curves = curves.slice(-1);
+    return view;
+  }
+
+  const V = Array.from({ length: 41 }, (_, i) => i);
+  beforeEach(() => {
+    document.documentElement.style.setProperty('--chart-1', 'blue');
+  });
+  afterEach(() => {
+    document.documentElement.style.removeProperty('--chart-1');
+    vi.restoreAllMocks();
+  });
+
+  /** pH of 10 mL of a strong acid after `v` mL of base 0.1 M (the titration lesson's own model). */
+  const pHAt = (ca: number) => (v: number) => pH({ ca, va: 10, cb: 0.1 }, v);
+  const chartOf = (acid: number, volume = 10) => (
+    <XYChart
+      x={V}
+      series={[{ label: 'pH', y: V.map(pHAt(acid)), at: pHAt(acid) }]}
+      xLabel="V"
+      yLabel="pH"
+      marker={volume}
+    />
+  );
+  const legend = () =>
+    [...document.querySelectorAll('.u-legend .u-value')].map((e) => e.textContent);
+
+  it('the legend never tells of data the curves do not show yet', async () => {
+    const view = await mounted(chartOf(0.05));
+    view.rerender(chartOf(0.1));
+    await tick(0);
+    expect(legend()).toEqual(['10', '7']);
+    // Within the same fifteenth of a second: the curve of 0.1 M stays on screen.
+    view.rerender(chartOf(0.2));
+    const [u] = plots;
+    if (!u) throw new Error('no plot');
+    fireEvent.mouseMove(u.over, { clientX: 100, clientY: 50 });
+    fireEvent.mouseLeave(u.over);
+    await tick(0);
+    expect(u.data[1]?.[10]).toBeCloseTo(7, 6);
+    expect(legend()).toEqual(['10', '7']);
+    await tick();
+    expect(u.data[1]?.[10]).toBeCloseTo(1.301, 3);
+    expect(legend()).toEqual(['10', '1,301']);
+  });
+
+  it('a marker that moves: the whole picture is painted again, no curve is worked out again', async () => {
+    const view = await mounted(chartOf(0.1));
+    view.rerender(chartOf(0.1, 12));
+    await tick(0);
+    expect(cleared).toBe(1);
+    expect(curves).toHaveLength(2);
+    expect(curves[1]).toBe(curves[0]);
+    await tick();
+    view.rerender(chartOf(0.2, 12));
+    await tick(0);
+    expect(cleared).toBe(2);
+    expect(curves).toHaveLength(3);
+    expect(curves[2]).not.toBe(curves[1]);
   });
 });

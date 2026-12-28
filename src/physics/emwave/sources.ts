@@ -24,22 +24,31 @@ export const SOURCE_NAMES: Record<BandId, LocalizedText> = {
   gamma: L('Ví dụ nguồn phát: chất phóng xạ', 'Example source: a radioactive material'),
 };
 
-const FIRST: readonly BandId[] = ['microwave', 'radio', 'ir', 'visible', 'xray', 'uv', 'gamma'];
+const FIRST: readonly BandId[] = ['microwave', 'radio', 'visible', 'ir', 'xray', 'uv', 'gamma'];
 
 /**
- * The band whose source stands beside the wave. Where bands overlap: microwaves before radio, X-rays
- * before gamma and before ultraviolet (no mercury lamp sends 1–3 nm).
+ * The shortest wavelength (m) an example sends, where its band goes on below it: the 185 nm line of
+ * mercury, and gamma rays of about 12 MeV (a radioactive nucleus sends a few MeV at most).
+ * TODO source, docs/DATA_REVIEW.md R3D-emWave.
+ */
+const SHORTEST: Partial<Record<BandId, number>> = { uv: 1.85e-7, gamma: 1e-13 };
+
+/**
+ * The band whose source stands beside the wave, null where the example sends no such wave. Where
+ * bands overlap: microwaves before radio, light one can see before infrared and ultraviolet, X-rays
+ * before gamma and before ultraviolet.
  */
 export function sourceBand(lambda: number): BandId | null {
   const on = bandsOf(lambda).map((b) => b.id);
-  return FIRST.find((id) => on.includes(id)) ?? null;
+  const id = FIRST.find((b) => on.includes(b));
+  return id && lambda >= (SHORTEST[id] ?? 0) * (1 - 1e-12) ? id : null;
 }
 
 interface Kind {
   kit: SceneKit;
   b: Built;
   group: THREE.Group;
-  /** Height of the slab under the beam. */
+  /** Height of what it stands on, under the beam. */
   floor: number;
   mat: ReturnType<typeof materials>;
 }
@@ -321,7 +330,7 @@ const BUILD: Record<BandId, (k: Kind) => void> = {
   gamma: lead,
 };
 
-/** The source of a band with the middle of its beam at `at`; the slab under it at height `floor`. */
+/** The source of a band with the middle of its beam at `at`; what it stands on at height `floor`. */
 export function addSource(kit: SceneKit, band: BandId, at: Vec3, floor: number): THREE.Group {
   const group = new THREE.Group();
   group.name = 'em-source';

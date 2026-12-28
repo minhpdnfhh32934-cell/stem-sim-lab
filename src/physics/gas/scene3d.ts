@@ -20,6 +20,7 @@ import {
   gaugeFace,
   glowing,
   printedFace,
+  printNumbers,
   SWEEP,
 } from '../thermal/labware';
 import { addMovingArrow, type Vec3 } from '../view3d/arrow';
@@ -186,16 +187,18 @@ export function buildGasScene(kit: SceneKit, o: GasSceneOptions): GasScene {
     spokes.rod(paint, 0.045, 0.26, [WHEEL, 0.16, 0]);
     spokes.done();
 
-    // The pressure gauge on its pipe from the gas space, and the pocket with the thermometer.
+    // The pressure gauge and the pocket with the thermometer, on pipes from the floor the gas
+    // stands on: they reach it however low the piston is.
     const gx = cx - side * GAUGE.x;
-    const pipe = (to: number, y: number, z: number) => {
-      const from = cx + Math.sign(to - cx) * RADIUS;
+    const y = -0.02;
+    const pipe = (to: number, z: number) => {
+      const from = cx + Math.sign(to - cx) * RADIUS * 1.2;
       still.rod(brass, 0.045, Math.abs(to - from), [(from + to) / 2, y, z], [0, 0, Math.PI / 2]);
       still.rod(brass, 0.085, 0.09, [from + Math.sign(to - cx) * 0.1, y, z], [0, 0, Math.PI / 2]);
     };
-    pipe(gx, 0.22, GAUGE.z - 0.1);
-    pipe(cx + side * 1.5, 0.2, -0.15);
-    still.rod(brass, 0.045, 0.25, [cx + side * 1.5, 0.2, -0.03], [Math.PI / 2, 0, 0]);
+    pipe(gx, GAUGE.z - 0.1);
+    pipe(cx + side * 1.5, -0.15);
+    still.rod(brass, 0.045, 0.25, [cx + side * 1.5, y, -0.03], [Math.PI / 2, 0, 0]);
     still.rod(brass, 0.12, 0.26, [cx + side * 1.5, 0.12, 0.1]);
     still.rod(brass, 0.055, GAUGE.y - GAUGE.r + 0.1, [gx, (GAUGE.y - GAUGE.r) / 2, GAUGE.z - 0.1]);
     still.rod(brass, 0.11, 0.12, [gx, 0.06, GAUGE.z - 0.1]);
@@ -464,17 +467,22 @@ function volumeStrip(kit: SceneKit, dial: Dial, vMax: number, write: (v: number)
       ctx.fillStyle = kit.color('--place-ink');
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'center';
-      ctx.font = `700 ${String(0.12 * k)}px Inter, sans-serif`;
+      const size = 0.12 * k;
+      ctx.font = `700 ${String(size)}px Inter, sans-serif`;
       const y = (v: number) => h - ((COLUMN * v * dial.one) / vMax - bottom) * k;
+      ctx.fillText(dial.unit, 0.5 * w, y(0) - 0.05 * k, 0.6 * w);
+      const numbers = [];
       for (let j = 0; ; j++) {
         const v = (j * dial.step) / 5;
         if (v * dial.one > vMax * 1.0001) break;
         const main = j % 5 === 0;
         const long = main ? 0.26 * w : 0.14 * w;
         ctx.fillRect(marksRight ? w - long : 0, y(v) - (main ? 2 : 1), long, main ? 4 : 2);
-        if (main && j > 0) ctx.fillText(write(v), marksRight ? 0.38 * w : 0.62 * w, y(v) + 1);
+        if (main && j > 0)
+          numbers.push({ text: write(v), x: marksRight ? 0.38 * w : 0.62 * w, y: y(v) + 1 });
       }
-      ctx.fillText(dial.unit, 0.5 * w, y(0) - 0.05 * k, 0.6 * w);
+      // Clear of the marks beside them.
+      printNumbers(ctx, size, 0.7 * w, numbers);
     });
   return { left: make(true), right: make(false) };
 }

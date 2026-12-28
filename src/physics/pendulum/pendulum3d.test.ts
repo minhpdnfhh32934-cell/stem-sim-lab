@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import type { Line2 } from 'three/examples/jsm/lines/Line2.js';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
@@ -57,6 +58,35 @@ describe('pendulum 3D', () => {
     expectAllFreed(kit, track, start);
   });
 
+  it('each arrow starts at the surface of the bob and keeps its length', () => {
+    const { kit } = testKit();
+    for (const [th, om] of [
+      [0.4, 2],
+      [-1, -0.7],
+    ] as const) {
+      const s = buffer(th, om, th);
+      buildPendulumScene(kit, { q, place: null, showSmall: false, texts, read: () => s });
+      const { r, kv, kf } = pendulum3d(q);
+      const [bx, by] = bobAt(q, th);
+      for (const [name, length] of [
+        ['pendulum-v', q.L * Math.abs(om) * kv],
+        ['pendulum-P', q.m * q.g * kf],
+        ['pendulum-T', (s[PE.T] ?? NaN) * kf],
+      ] as const) {
+        const arrow = kit.scene.getObjectsByProperty('name', name).at(-1);
+        const [shaft, cone] = arrow?.children ?? [];
+        const at = arrow?.position ?? new THREE.Vector3(NaN);
+        const way = new THREE.Vector3(0, 1, 0).applyQuaternion(
+          arrow?.quaternion ?? new THREE.Quaternion(),
+        );
+        expect(at.x, name).toBeCloseTo(bx + r * way.x, 9);
+        expect(at.y, name).toBeCloseTo(by + r * way.y, 9);
+        expect((shaft?.scale.y ?? NaN) + (cone?.scale.y ?? NaN), name).toBeCloseTo(length, 9);
+      }
+    }
+    kit.dispose();
+  });
+
   it('the names of the arrows stand outside the bob, the guide lines are dashed', () => {
     const { kit, track, start } = testKit();
     // Almost at the turning point: v is shorter than the bob's radius.
@@ -73,6 +103,51 @@ describe('pendulum 3D', () => {
     for (const name of ['pendulum-vertical', 'pendulum-arc'])
       expect((kit.scene.getObjectByName(name) as Line2).material.dashed).toBe(true);
     expectAllFreed(kit, track, start);
+  });
+
+  it('the thread is read on the protractor at the bob’s own angle as the view opens', () => {
+    for (const L of [0.1, 0.5, 1, 1.5, 2.5, 10])
+      for (const top of [Math.PI / 3, 2]) {
+        const p = pendulumInput({ L, theta0: top, m: 0.5, g: 9.8 });
+        const { kit } = testKit();
+        const sc = buildPendulumScene(kit, {
+          q: p,
+          place: testPlace(L > 2.5 ? 'field' : 'workshop'),
+          showSmall: false,
+          texts,
+          read: () => null,
+        });
+        kit.scene.updateMatrixWorld(true);
+        const eye = placeFrameMetrics(
+          sc.bounds,
+          [0.18, 0, 1],
+          NEWTON_VIEW_INSETS,
+          NEWTON_STAGE_VIEWPORT,
+        ).camera.position;
+        const dial = kit.scene.getObjectByName('protractor') as THREE.Mesh;
+        const centre = dial.getWorldPosition(new THREE.Vector3());
+        const marks = 0.9 * (dial.geometry as THREE.CircleGeometry).parameters.radius;
+        for (const deg of [0, 30, -30, 60, -60]) {
+          // Where the eye sees the thread cross the ring of the marks.
+          const thread = new THREE.Vector3(...bobAt(p, (deg * Math.PI) / 180));
+          let read = NaN;
+          for (let i = 1; i <= 2000 && Number.isNaN(read); i++) {
+            const at = thread.clone().multiplyScalar(i / 2000);
+            at.y += pendulum3d(p).pivot;
+            const seen = eye
+              .clone()
+              .lerp(at, (centre.z - eye.z) / (at.z - eye.z))
+              .sub(centre);
+            if (Math.hypot(seen.x, seen.y) >= marks)
+              read = (Math.atan2(seen.x, -seen.y) * 180) / Math.PI;
+          }
+          expect(
+            Math.abs(read - deg),
+            `L = ${String(L)}, ${String(deg)}° reads ${String(read)}°`,
+          ).toBeLessThan(1);
+        }
+        kit.dispose();
+      }
   });
 
   it('no ghost when the lesson hides the small-angle model', () => {
@@ -126,7 +201,8 @@ describe('pendulum 3D', () => {
   });
 
   it('every length and angle: clear of the bench, the floor and the support, in view, in budget', () => {
-    for (const L of [0.1, 1, 1.01, 2.5, 2.6, 10])
+    // 4 km: from a typed problem, far past the slider.
+    for (const L of [0.1, 1, 1.01, 2.5, 2.6, 10, 4e3])
       for (const [theta0, omega0, g] of [
         [Math.PI / 3, 0, 9.8],
         [Math.PI / 2, 0, 25],
@@ -157,9 +233,7 @@ describe('pendulum 3D', () => {
             expect(insideFixedPart(kit.scene, x, pivot + y, z), `${id} ${String(th)}`).toBe(false);
         }
         // The arrow of the weight ends over the bench or the ground, too.
-        const P = kit.scene.getObjectByName('pendulum-P');
-        const cone = P?.children[1];
-        expect(cone?.position.y, id).toBeLessThan(pivot - L - floor);
+        expect(r + p.m * p.g * pendulum3d(p).kf, id).toBeLessThan(pivot - L - floor);
         const seen = placeFrameMetrics(
           sc.bounds,
           [0.18, 0, 1],

@@ -21,13 +21,19 @@
 # D-Bus backend of the opener plugin, which is not compiled for Windows (`cargo tree -i zbus
 # --target x86_64-pc-windows-msvc` prints nothing). The app code does not use D-Bus.
 #
-#   tauri-plugin-opener 2.7.0 -> zbus 5.19.0 (and zbus_macros 5.19.0)
+#   tauri-plugin-opener 2.7.3 -> zbus 5.19.1 (and zbus_macros 5.19.1)
 #     -> zvariant 5.15.0 -> zvariant_derive 5.15.0; zbus_names 4.3.4 -> zvariant
 #
 # The crates were merged into zbus 6.0.0 (its `wire` module), but no tauri-plugin-opener uses
-# zbus 6 yet (2.7.2 is the latest stable; 3.0.0-alpha.3 still requires zbus ^5.9). Remove the
+# zbus 6 yet (2.7.3 is the latest stable; 3.0.0-alpha.3 still requires zbus ^5.9). Remove the
 # three entries when the opener plugin moves to zbus >= 6 (`cargo audit` then no longer lists
 # them).
+#
+# Reviewed 2026-12-28, allowed by the user the same day: RUSTSEC-2026-0724 (zbus, medium: another
+# local user can cut the program off from D-Bus; nothing is read or changed). The same Linux-only
+# path as above: `cargo tree -i zbus` prints nothing for x86_64-pc-windows-msvc nor for
+# aarch64-linux-android. The lock has zbus 5.19.1, whose changelog names this advisory as fixed,
+# but RustSec lists only >= 6.9.0 as patched. Remove the entry when RustSec lists 5.19.1 too.
 [advisories]
 ignore = [
   # glib 0.18.5: unsound `VariantStrIter` iterator impls. Linux-only (see above).
@@ -41,4 +47,6 @@ ignore = [
   "RUSTSEC-2026-0371",
   # zvariant_derive 5.15.0: unmaintained (merged into zbus 6). Proc-macro of zvariant, Linux-only.
   "RUSTSEC-2026-0372",
+  # zbus: a local denial of service on D-Bus, fixed in the locked 5.19.1. Linux-only (see above).
+  "RUSTSEC-2026-0724",
 ]

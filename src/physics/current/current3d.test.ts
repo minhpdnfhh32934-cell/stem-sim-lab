@@ -1,7 +1,9 @@
+import * as THREE from 'three';
 import { jitter } from '../common/jitter';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
+import { withReducedMotion } from '@/ui/three/testing';
 import {
   NEWTON_STAGE_VIEWPORT,
   NEWTON_VIEW_INSETS,
@@ -24,7 +26,7 @@ import {
 } from './current3d';
 import { WIRE_DEFAULTS, driftSpeed, wireInput } from './model';
 import { electricCurrent } from './scenes';
-import { CURRENT_VIEW, buildCurrentScene } from './scene3d';
+import { BENCH, CURRENT_VIEW, THINNEST, buildCurrentScene } from './scene3d';
 
 const d = WIRE_DEFAULTS.d;
 const Lw = wireLength(d);
@@ -118,6 +120,83 @@ describe('electric current 3D scene', () => {
     // The pointer of the ammeter stands at the current of the lesson.
     expect(s.ammeter).toBe(WIRE_DEFAULTS.I);
     expectAllFreed(kit, track, start);
+  });
+
+  /** The scene of a wire of diameter `dia`, its electrons where the drift `s` has brought them. */
+  const open = (dia: number, s = () => 0) => {
+    const t = testKit();
+    const scene = buildCurrentScene(t.kit, {
+      d: dia,
+      I: 5,
+      v: 1e-4,
+      slow: 1,
+      texts,
+      locale: 'vi',
+      place: null,
+      read: () => new Float64Array([s(), 0, 0]),
+    });
+    t.kit.scene.updateMatrixWorld(true);
+    return { ...t, scene };
+  };
+
+  it('S is the whole cross-section of the copper: its diameter is the enlarged d', () => {
+    const { kit } = open(d);
+    const section = new THREE.Box3().setFromObject(
+      kit.scene.getObjectByName('cur-section') ?? kit.scene,
+    );
+    expect(section.max.y - section.min.y).toBeCloseTo(MODEL_D, 9);
+    kit.dispose();
+  });
+
+  it('the zoom lines start at the two ends of the piece that is enlarged', () => {
+    for (const dia of [1e-4, 2e-3, 5e-3]) {
+      const { kit } = open(dia);
+      const ends: number[] = [];
+      const at = new THREE.Vector3();
+      kit.scene.traverse((o) => {
+        if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh) return;
+        const p = (o.geometry as THREE.BufferGeometry).getAttribute('position');
+        for (let i = 0; i < p.count; i++) {
+          at.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+          // Just above the wire between the posts, away from them.
+          if (Math.hypot(at.y - BENCH - 0.0452, at.z - 0.17) < 0.0012 && Math.abs(at.x) < 0.1)
+            ends.push(at.x);
+        }
+      });
+      // Four diameters of the wire as it is drawn: never thinner than one can see.
+      const half = 2 * Math.max(dia, THINNEST);
+      expect(ends.length, String(dia)).toBeGreaterThan(0);
+      for (const x of ends) expect(Math.abs(Math.abs(x) - half), String(dia)).toBeLessThan(0.001);
+      kit.dispose();
+    }
+  });
+
+  it('less motion asked for while the picture is open: the trembling stops, the drift goes on', () => {
+    let s = 0;
+    const { kit, scene } = open(d, () => s);
+    const matrices = (name: string) =>
+      Array.from((kit.scene.getObjectByName(name) as THREE.InstancedMesh).instanceMatrix.array);
+    const rest = matrices('cur-ions');
+    scene.tick?.(0.4);
+    const trembling = matrices('cur-ions');
+    expect(trembling).not.toEqual(rest);
+    const restore = withReducedMotion();
+    try {
+      scene.tick?.(0.4);
+      const [ions, electrons] = [matrices('cur-ions'), matrices('cur-electrons')];
+      scene.tick?.(0.4);
+      expect(matrices('cur-ions')).toEqual(ions);
+      expect(ions).not.toEqual(trembling);
+      expect(matrices('cur-electrons')).toEqual(electrons);
+      s = 1e-3;
+      scene.tick?.(0.4);
+      expect(matrices('cur-electrons')).not.toEqual(electrons);
+    } finally {
+      restore();
+    }
+    scene.tick?.(0.4);
+    expect(matrices('cur-ions')).not.toEqual(rest);
+    kit.dispose();
   });
 
   it('any wire stands on the bench, in view, within the budget', () => {

@@ -204,7 +204,7 @@ function PartInfo({
 function StepStrip() {
   const Lz = useLocalized();
   const t = useMendel3D(shownTime);
-  const current = stepIndexAt(t);
+  const current = useMendel3D((s) => stepIndexAt(s.t));
   return (
     <div className="m3d__stages" role="group" aria-label={Lz(L('Các bước', 'Steps'))}>
       {MENDEL_STEPS.map((id, k) => (

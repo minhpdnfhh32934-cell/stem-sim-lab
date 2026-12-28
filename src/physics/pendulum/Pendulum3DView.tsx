@@ -20,6 +20,7 @@ import { EYE, usePlace } from '../view3d/place';
 import { PE, pendulumInput } from './engine';
 import { supportFor } from './pendulum3d';
 import { buildPendulumScene } from './scene3d';
+import { SLACK, goesSlack } from './scenes';
 
 const CAPTION = {
   main: L(
@@ -50,7 +51,7 @@ export default function Pendulum3DView() {
   if (place === undefined) return <StageSkeleton />;
   const photo = place !== null;
   const showSmall = (params.showSmall ?? 1) > 0.5;
-  const header = `ℓ = ${fmtQty(locale, q.L, 'm')}, α₀ = ${fmtQty(locale, q.theta0, 'deg', 3)}, g = ${fmtQty(locale, q.g, 'm/s^2')}`;
+  const header = `ℓ = ${fmtQty(locale, q.L, 'm')}, ${plain(sym(locale).angle0)} = ${fmtQty(locale, q.theta0, 'deg', 3)}, g = ${fmtQty(locale, q.g, 'm/s^2')}`;
   const th = sim.renderState?.[PE.th] ?? q.theta0;
   return (
     <Bio3DView
@@ -81,6 +82,9 @@ export default function Pendulum3DView() {
         <>
           <span className="chem-chip chem-chip--inputs mono">{header}</span>
           <span className="chem-chip mono">α = {fmtQty(locale, th, 'deg', 3)}</span>
+          {goesSlack(q, sim.renderState) && (
+            <span className="chem-chip chem-chip--approx">{Lz(SLACK)}</span>
+          )}
           {showSmall && (
             <span className="chem-chip">
               {Lz(

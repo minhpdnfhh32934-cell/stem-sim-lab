@@ -1,6 +1,6 @@
 /**
  * The 3D view of "Sóng điện từ" (three.js side, loaded when shown): E⃗ ⊥ B⃗ ⊥ the direction of
- * travel over a slab, beside an example of a source of the lesson's band; λ is the lesson's, the
+ * travel, beside an example of a source of the lesson's band; λ is the lesson's, the
  * time is the lesson's own (`clock.ts`).
  */
 import type { ReactNode } from 'react';
@@ -24,6 +24,11 @@ const CAPTION = L(
 const UNSEEN = L(
   'Màu của đèn chỉ để nhận ra đèn: tia hồng ngoại và tia tử ngoại không nhìn thấy được.',
   'The colour of the lamp is only there to recognise it: infrared and ultraviolet rays cannot be seen.',
+);
+
+const NO_SOURCE = L(
+  'Chưa có nguồn phát ví dụ hợp với λ này nên không vẽ nguồn.',
+  'There is no example source that fits this λ yet, so none is drawn.',
 );
 
 export function Em3DView({ top, label }: { top: ReactNode; label: string }) {
@@ -51,7 +56,10 @@ export function Em3DView({ top, label }: { top: ReactNode; label: string }) {
         viewDir: EM_VIEW,
       }}
       top={top}
-      caption={[CAPTION, ...(source === 'ir' || source === 'uv' ? [UNSEEN] : [])]
+      caption={[
+        CAPTION,
+        ...(source === 'ir' || source === 'uv' ? [UNSEEN] : source ? [] : [NO_SOURCE]),
+      ]
         .map((c) => Lz(c))
         .join(' ')}
       captionSummary={<PhysicsCaptionSummary />}

@@ -27,7 +27,6 @@ export default function Kepler3DView() {
   const params = useSimStore((s) => s.params);
   const scrub = useSimStore((s) => s.scrubTime);
   const frame = useSimStore((s) => s.tick);
-  const simTime = useWorkspaceStore((s) => s.simTime);
   const playing = useWorkspaceStore((s) => s.playing);
   // The view re-renders every frame while the orbit runs: the slice area only when it changes.
   const o = useMemo(() => orbit(params), [params]);
@@ -46,12 +45,13 @@ export default function Kepler3DView() {
               planet: Lz(L('Hành tinh', 'Planet')),
             },
             read: () => sim.renderState,
+            readTime: () => sim.renderTime,
           }),
         buildKey: JSON.stringify([o, locale]),
         label: Lz(
           L(`Định luật II Kepler trong 3D: ${header}`, `Kepler’s second law in 3D: ${header}`),
         ),
-        time: scrub ?? simTime,
+        time: scrub ?? sim.renderTime,
         frame,
         running: playing,
         viewDir: [0.15, 1, 1],

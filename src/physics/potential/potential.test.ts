@@ -106,6 +106,23 @@ describe('electric potential energy and potential (VL11 Bài 19–20)', () => {
     expect(note({ q: 1e-9, hN: base.hM })?.vi).toContain('cùng điện thế');
   });
 
+  it('the plate at V = 0 is called the lower one: with U < 0 it is not the negative one', () => {
+    const p = { ...base, U: -36 };
+    const words = JSON.stringify([
+      electricPotential.params.map((d) => d.label),
+      electricPotential.bodies.map((b) => b.properties?.(new Float64Array(8), p)),
+      electricPotential.solve(p, 'vi').steps,
+      electricPotential.validate?.({ ...p, hM: 0.05 }),
+    ]);
+    expect(words).toContain('bản dưới');
+    expect(words).toContain('lower plate');
+    expect(words).not.toMatch(/bản (âm|dương)|(negative|positive) plate/);
+    // The Science Card ties it to the textbook's word.
+    const model = electricPotential.scienceCard(p).model;
+    expect(model.vi).toContain('bản dưới là bản âm khi U > 0');
+    expect(model.en).toContain('the lower plate is the negative one when U > 0');
+  });
+
   it('validate: points between the plates', () => {
     expect(electricPotential.validate?.(base)).toEqual([]);
     expect(electricPotential.validate?.({ ...base, hM: 0.05 })).toHaveLength(1);
@@ -137,6 +154,47 @@ describe('electric potential picture (2D)', () => {
       }
   });
 
+  it('the + plate is the one at the higher potential, the field points away from it (as in 3D)', () => {
+    /** Top to bottom: the plates' colours, their signs, and how far the field's heads lie below the middle. */
+    const picture = (U: number) => {
+      const p = { ...base, U };
+      const { marks, texts } = drawn(electricPotential, p, at(p, 1), { vectors: false });
+      const plates = marks
+        .filter(
+          (m) =>
+            m.op === 'fill' &&
+            ['acceleration', 'velocity', 'muted'].includes(m.color) &&
+            m.x1 - m.x0 > 60,
+        )
+        .sort((a, b) => a.y0 - b.y0);
+      const middle = ((plates[0]?.y1 ?? NaN) + (plates[1]?.y0 ?? NaN)) / 2;
+      const signs = texts
+        .filter((t) => t.color === 'text' && /^[+−]$/.test(t.text))
+        .sort((a, b) => a.y0 - b.y0)
+        .map((t) => t.text)
+        .join('');
+      const heads = marks.filter((m) => m.op === 'fill' && m.color === 'faint');
+      return {
+        colours: plates.map((m) => m.color),
+        signs,
+        heads: heads.map((m) => Math.sign((m.y0 + m.y1) / 2 - middle)),
+      };
+    };
+    expect(picture(36)).toEqual({
+      colours: ['acceleration', 'velocity'],
+      signs: '++++++++−−−−−−−−',
+      heads: [1, 1, 1, 1, 1, 1],
+    });
+    // Typed: the upper plate is at −36 V, below the zero of the lower one.
+    expect(picture(-36)).toEqual({
+      colours: ['velocity', 'acceleration'],
+      signs: '−−−−−−−−++++++++',
+      heads: [-1, -1, -1, -1, -1, -1],
+    });
+    // Nothing is charged and there is no field.
+    expect(picture(0)).toEqual({ colours: ['muted', 'muted'], signs: '', heads: [] });
+  });
+
   it('no text is cut by the d line, a plate or another text, whatever the values', () => {
     for (const p of [
       base,
@@ -146,6 +204,7 @@ describe('electric potential picture (2D)', () => {
       { ...base, dx: 0.2 },
       { ...base, d: 0.2, hM: 0.2, hN: 0.19 },
       { ...base, d: 0.005, hM: 0.005, hN: 0, U: 500 },
+      { ...base, U: -500 },
     ]) {
       const { marks, texts } = drawn(electricPotential, p, at(p, 5));
       const words = texts.filter((t) => /V|E =|= /.test(t.text));

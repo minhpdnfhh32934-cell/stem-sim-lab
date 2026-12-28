@@ -97,8 +97,19 @@ afterEach(() => {
 });
 
 /** What the picture shows now (the scene itself). */
-const drawn = (key: 't' | 'generation'): number => {
-  const s = window.__simlabBio3d?.state() as Record<typeof key, number> | null | undefined;
+interface Drawn {
+  t: number;
+  generation: number;
+  /** Figures drawn: one herd (logistic growth), or the prey and the predators. */
+  drawn: number | Record<string, number>;
+  /** Genetic drift: one per island. */
+  fates: string[];
+  /** The gauges' liquid heights and signed arrows: one, or one per species. */
+  fill: number | Record<string, number>;
+  arrow: number | Record<string, number>;
+}
+const drawn = <K extends keyof Drawn>(key: K): Drawn[K] => {
+  const s = window.__simlabBio3d?.state() as Drawn | null | undefined;
   if (!s) throw new Error('no scene');
   return s[key];
 };
@@ -153,7 +164,71 @@ function open(View: ComponentType, onRender: () => void = () => undefined) {
   if (play) fireEvent.click(play);
 }
 
-describe.each(LESSONS)('$name while it plays (#481)', ({ View, picture, page }) => {
+/** `n` beats, each read while the page still shows the last answer of React (one every `slow` beats). */
+function everyBeat(n: number, slow: number, read: () => void) {
+  for (let i = 0; i < n; i += slow)
+    act(() => {
+      for (let k = 0; k < slow; k++) {
+        beat();
+        read();
+      }
+    });
+}
+
+describe.each(LESSONS.slice(0, 2))('$name counts its generations (#481)', ({ View, picture }) => {
+  it.each([1, 7])(
+    'the picture is never at another generation than the page (React: %i)',
+    (slow) => {
+      open(View);
+      const seen: number[] = [];
+      everyBeat(300, slow, () => {
+        expect(picture()).toBe(written());
+        if (seen.at(-1) !== written()) seen.push(written());
+      });
+      expect(seen.length).toBeGreaterThan(2);
+      // The page follows at once: with React answering every beat, no generation is passed over.
+      if (slow === 1) expect(seen).toEqual(seen.map((_, i) => (seen[0] ?? 0) + i));
+    },
+  );
+
+  it('React renders for a new generation, and only then', () => {
+    let commits = 0;
+    open(View, () => {
+      commits++;
+    });
+    beats(6);
+    commits = 0;
+    const from = written();
+    beats(200);
+    expect(written()).toBeGreaterThan(from);
+    expect(commits).toBe(written() - from);
+  });
+});
+
+it('genetic drift: as many fixed and lost islands in the picture as in the chips, every beat', () => {
+  open(Drift3DView);
+  const chip = (fate: string) =>
+    Number(
+      /\d+/.exec(
+        document.querySelector(`[data-chip="fates"] [data-fate="${fate}"]`)?.textContent ?? '',
+      )?.[0],
+    );
+  let fixed = 0;
+  everyBeat(400, 1, () => {
+    const fates = drawn('fates');
+    for (const fate of ['fixed', 'lost'])
+      expect(chip(fate), `${fate}, generation ${String(written())}`).toBe(
+        fates.filter((f) => f === fate).length,
+      );
+    fixed = chip('fixed');
+  });
+  expect(fixed).toBeGreaterThan(0);
+});
+
+describe.each([
+  { ...LESSONS[2], View: Logistic3DView, tags: ['.logi3d__moment'] },
+  { ...LESSONS[3], View: Lv3DView, tags: ['.lv3d__value--prey', '.lv3d__value--predators'] },
+])('$name runs on without a count (#481)', ({ View, picture = () => NaN, tags }) => {
   it('moves the picture every beat and the page at most ten times a second', () => {
     let commits = 0;
     open(View, () => {
@@ -166,8 +241,52 @@ describe.each(LESSONS)('$name while it plays (#481)', ({ View, picture, page }) 
     expect(now - start).toBeCloseTo(1000, 6);
     expect(commits).toBeGreaterThan(0);
     expect(commits).toBeLessThanOrEqual(10);
+    let moved = 0;
+    let last = picture();
+    everyBeat(60, 1, () => {
+      if (picture() > last) moved++;
+      last = picture();
+    });
+    expect(moved).toBeGreaterThan(20);
   });
 
+  it.each([1, 7])('writes and counts what the page says, every beat (React: %i)', (slow) => {
+    open(View);
+    const output = () => document.querySelector('.bio3d__player output')?.textContent ?? '';
+    const said = new Set<string>();
+    const each = (v: number | Record<string, number>) =>
+      typeof v === 'number' ? [v] : Object.values(v);
+    const read = (text: string | undefined) =>
+      Number((text ?? '').split(' = ')[1]?.replace(',', '.').replace('−', '-'));
+    /** Liquid height per unit written beside it, one per gauge: the same at every beat. */
+    const scale: number[] = [];
+    const arrows = new Set<string>();
+    everyBeat(300, slow, () => {
+      const [fill, arrow] = [each(drawn('fill')), each(drawn('arrow'))];
+      tags.forEach((tag, k) => {
+        const [number, rate] = (document.querySelector(tag)?.textContent ?? '').split('\n');
+        expect(number).toMatch(/^[Nxy] = \d/);
+        expect(output()).toContain(` · ${String(number)}`);
+        const height = (fill[k] ?? NaN) / read(number);
+        expect(height / (scale[k] ??= height)).toBeCloseTo(1, 2);
+        // A short arrow is hidden (0); one that shows points the way the rate written says.
+        if (!arrow[k]) return;
+        expect(Math.sign(arrow[k])).toBe(Math.sign(read(rate)));
+        arrows.add(tag);
+      });
+      const figures = drawn('drawn');
+      const label = screen.getByRole('img').getAttribute('aria-label') ?? '';
+      expect([...label.matchAll(/(\d+) hình(?! =)/g)].map((m) => Number(m[1]))).toEqual(
+        typeof figures === 'number' ? [figures] : Object.values(figures),
+      );
+      said.add(output());
+    });
+    expect([...arrows].sort()).toEqual([...tags].sort());
+    expect(said.size).toBeGreaterThan(20);
+  });
+});
+
+describe.each(LESSONS)('$name while it plays (#481)', ({ View, picture, page }) => {
   it('the picture and the page show the same moment as soon as it is paused', () => {
     open(View);
     for (let round = 0; round < 4; round++) {

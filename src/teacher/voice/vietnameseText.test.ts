@@ -80,17 +80,121 @@ describe('units', () => {
 describe('toSpeech', () => {
   it.each([
     // Stars between operands are multiplication signs, as on the board; marks around words are not.
-    ['W = 10*5*0,5 = 25 J', 'W = 10·5·0,5 = 25 J'],
-    ['W = 10 * 5 * 0,5 = 25 J', 'W = 10·5·0,5 = 25 J'],
-    ['v = a * t = 2 * 5 = 10 m/s', 'v = a·t = 2·5 = 10 m/s'],
-    ['S = π*5*³√8 m²', 'S = π·5·³√8 m²'],
-    ['A = 100*cos60°*5 J', 'A = 100·cos60°·5 J'],
-    ['R = 1,2*10⁻¹⁵ m', 'R = 1,2·10⁻¹⁵ m'],
+    ['W = 10*5*0,5 = 25 J', 'W = 10 · 5 · 0,5 = 25 J'],
+    ['W = 10 * 5 * 0,5 = 25 J', 'W = 10 · 5 · 0,5 = 25 J'],
+    ['v = a * t = 2 * 5 = 10 m/s', 'v = a · t = 2 · 5 = 10 m/s'],
+    ['S = π*5*³√8 m²', 'S = π · 5 · ³√8 m²'],
+    ['A = 100*cos60°*5 J', 'A = 100 · cos60° · 5 J'],
+    ['R = 1,2*10⁻¹⁵ m', 'R = 1,2 · 10⁻¹⁵ m'],
+    ['P = 0,5 kg * 9,8 m/s² = 4,9 N', 'P = 0,5 kg · 9,8 m/s² = 4,9 N'],
+    ['F = 2 kg*5 m/s²', 'F = 2 kg · 5 m/s²'],
+    ['n = 2 M * 0.05 L', 'n = 2 M · 0.05 L'],
+    ['M = 5 N*m', 'M = 5 N·m'],
+    ['F = 2 kg*a, P = 60 kg*g', 'F = 2 kg · a, P = 60 kg · g'],
+    ['A = 5 N*cm, 2 kW*h, 2 kg*h', 'A = 5 N·cm, 2 kW·h, 2 kg · h'],
+    ['P: AaBb * AaBb', 'P: AaBb · AaBb'],
+    ['* Khối lượng 2 kg * Gia tốc 3 m/s²', 'Khối lượng 2 kg Gia tốc 3 m/s²'],
+    ['**20**-25 °C (**≈ 293** K)', '20-25 °C (≈ 293 K)'],
+    ['Đại lượng *vận tốc*(m/s)', 'Đại lượng vận tốc(m/s)'],
     ['Vật *đứng yên* trên bàn', 'Vật đứng yên trên bàn'],
     ['Lực **F** và *v*(t)', 'Lực F và v(t)'],
     ['2**3 = 8', '2^3 = 8'],
+    ['E = m*c**2', 'E = m·c^2'],
+    ['Khoảng **5**-10 m', 'Khoảng 5-10 m'],
+    ['**Đáp án: 10**3 m**', 'Đáp án: 10^3 m'],
+    ['Ba bước: * Tính gia tốc * Tính lực', 'Ba bước: Tính gia tốc Tính lực'],
+    ['Đặc điểm: * Có màng nhân * Có ti thể', 'Đặc điểm: Có màng nhân Có ti thể'],
+    ['m = n * Mr với n là số mol', 'm = n · Mr với n là số mol'],
+    ['Nhiệt độ là**20 °C**-25 °C', 'Nhiệt độ là20 °C-25 °C'],
+    ['Cho: * F = 10 N * Độ dài l = 3 m', 'Cho: F = 10 N Độ dài l = 3 m'],
+    ['x = 2 * Δt và W = 3 * Wđ khi C = 2 * π r', 'x = 2 · Δt và W = 3 · Wđ khi C = 2 · π r'],
+    ['Vận tốc đầu *v*<sub>0</sub> = 5 m/s', 'Vận tốc đầu v_0 = 5 m/s'],
+    ['*v*<sup>2</sup> = 25', 'v^2 = 25'],
+    ['Dài khoảng**5**-10 m.', 'Dài khoảng5-10 m.'],
+    [
+      '| Kích thước | * 1-5 μm<br>* Không có màng nhân |',
+      '| Kích thước | 1-5 μm Không có màng nhân |',
+    ],
+    ['| Công thức | * v = s/t<br>* a = Δv/Δt |', '| Công thức | v = s/t a = Δv/Δt |'],
   ])('reads %s like %s', (stars, plain) => {
     expect(toSpeech(stars)).toBe(toSpeech(plain));
+  });
+
+  it('keeps the unit and the whole number on both sides of a star', () => {
+    expect(toSpeech('A = 10 N * 0,5 m')).toBe('a bằng mười niu-tơn nhân không phẩy năm mét');
+    expect(toSpeech('2**0.5')).toBe('hai mũ không phẩy năm');
+    expect(toSpeech('10^-4,7')).toBe('mười mũ trừ bốn phẩy bảy');
+    expect(toSpeech('$10^{-4{,}7}$')).toBe('mười mũ trừ bốn phẩy bảy');
+    expect(toSpeech('$e^{-1.5t}$')).toContain('mũ trừ một phẩy năm tê');
+  });
+
+  it('never takes the next factor or power into an exponent', () => {
+    expect(toSpeech('2^2.10.60')).not.toContain('phẩy');
+    expect(toSpeech('9.10^9.2.10^-6')).not.toContain('phẩy');
+    expect(toSpeech('các số 10^2,10^3,10^4')).not.toContain('phẩy');
+    expect(toSpeech('2.10^5,3.10^6')).not.toContain('phẩy');
+    expect(toSpeech('10^2,10³ và 3^2,4²')).not.toContain('phẩy');
+    expect(toSpeech('f(x) = x^2,0 < x < 5')).not.toContain('phẩy');
+    expect(toSpeech('Vì 10^-4,7 > 10^-7 nên')).toContain('phẩy bảy');
+    expect(toSpeech('e^0.5 > 1')).toContain('phẩy năm');
+    expect(toSpeech('vmax**2 = 10**3')).toContain('mười mũ ba');
+    expect(toSpeech('x^2,2.y^2 và 10^0.3.10^2')).not.toContain('phẩy');
+    expect(toSpeech('10^-4,7. Vậy')).toContain('phẩy bảy');
+  });
+
+  it.each([
+    'x/2',
+    '2x',
+    '2 x',
+    'x + 1',
+    '3 − x',
+    '|x|',
+    '√x',
+    '(x + 1)/2',
+    '2 sin x',
+    'Δt',
+    'v_0/2',
+    '[H+]',
+  ])('a power, then where it holds: "x^2,1 < %s < 3" has no decimal exponent', (inside) => {
+    for (const domain of [`1 < ${inside} < 3`, `3 ≥ ${inside} ≥ 1`, `0 < ${inside}`])
+      expect(toSpeech(`f(x) = x^2,${domain}`)).toBe(toSpeech(`f(x) = x^2, ${domain}`));
+  });
+
+  it.each([
+    '10^-7',
+    '1,8·10^-5',
+    '1,8 x 10^-5',
+    '10^-2 M',
+    '10^-7 > 10^-9',
+    '10^-7 nên môi trường axit (pH < 7)',
+    '2 + 3',
+    '3·2 − 1',
+    'x > 10^-9',
+    '5 g',
+  ])(
+    'a comparison that starts with a power of a number keeps its exponent: "10^-4,7 > %s"',
+    (o) => {
+      expect(toSpeech(`Vì 10^-4,7 > ${o}`)).toContain('mười mũ trừ bốn phẩy bảy lớn hơn');
+    },
+  );
+
+  it('a power compared with numbers only keeps its decimal exponent', () => {
+    for (const s of ['x^2,5 > 2 + 3', 'x^2,5 > 3·2 − 1', 'x^2,5 > 8 khi x > 4'])
+      expect(toSpeech(s)).toContain('mũ hai phẩy năm lớn hơn');
+    // A function that ends in a power of a number still has its domain after the comma.
+    for (const [f, domain] of [
+      ['x + 2^2', '1 < x < 3'],
+      ['2^2', '1 < x < 3'],
+      ['x^2', '1 < 2 + 3 (x + 1)'],
+      ['x^2', '0 < 2 sin(2x)'],
+      ['x^2', '1 ≤ 2 α'],
+      ['2x^3', '5 > 3 R²'],
+    ] as const)
+      expect(toSpeech(`f(x) = ${f},${domain}`)).toBe(toSpeech(`f(x) = ${f}, ${domain}`));
+    const long = `x^2,5 > ${'10·'.repeat(3000)}x`;
+    const from = performance.now();
+    toSpeech(long);
+    expect(performance.now() - from).toBeLessThan(2000);
   });
 
   it('reads a physics sentence with numbers, units and a symbol', () => {

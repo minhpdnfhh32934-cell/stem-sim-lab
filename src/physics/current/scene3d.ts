@@ -47,7 +47,7 @@ import { WR } from './engine';
 /** From the front, a step to the left: the section S shows as a disc, not as a line. */
 export const CURRENT_VIEW: Vec3 = [-0.22, 0, 1];
 
-const BENCH = 0.75;
+export const BENCH = 0.75;
 /** The enlarged piece: height of its axis above the bench, its place behind the circuit (m). */
 const HIGH = 0.3;
 const BACK = -0.1;
@@ -179,13 +179,15 @@ export function buildCurrentScene(
     b.rod(mat.metal, 0.007, HIGH - R, [x, -R - (HIGH - R) / 2, 0]);
     b.box(mat.dark, [0.05, 0.016, 0.13], [x, -HIGH + 0.008, 0], 0.004);
   }
-  // Two thin lines from the wire between the posts to the ends of its enlarged piece.
+  // Two thin lines from the wire between the posts, where the piece begins and ends (as long for
+  // its thickness as the drawn wire makes it), to the ends of the enlarged piece.
   b.from();
+  const half = wireLength(2 * thick) / 2;
   for (const s of [-1, 1])
     b.bar(
       mat.dark,
       0.0007,
-      [s * 0.012, posts.clamp + 0.004, 0.17],
+      [s * half, posts.clamp + 0.004, 0.17],
       [s * (L / 2 - END), HIGH - R, BACK + 0.02],
       6,
     );
@@ -254,7 +256,7 @@ export function buildCurrentScene(
   trails.name = 'cur-trails';
   const tail = new THREE.Vector3();
   let longest = 0;
-  const still = prefersReducedMotion();
+  let still = prefersReducedMotion();
   let beat = 0;
   const tremble = (all: number[], i: number, size: number, pace: number) => {
     if (still) return;
@@ -306,10 +308,10 @@ export function buildCurrentScene(
   );
   disc.rotation.y = Math.PI / 2;
   disc.position.set(0, HIGH, BACK);
-  disc.scale.setScalar(R - WALL);
+  disc.scale.setScalar(R);
   disc.name = 'cur-section';
   const rim = kit.mesh(
-    kit.geometry(new THREE.TorusGeometry(R - WALL, 0.0014, 6, 56).rotateY(Math.PI / 2)),
+    kit.geometry(new THREE.TorusGeometry(R, 0.0014, 6, 56).rotateY(Math.PI / 2)),
     kit.solid(kit.color('--chart-3'), { roughness: 0.4 }),
     top,
   );
@@ -359,8 +361,11 @@ export function buildCurrentScene(
     setTime: place3,
     tick: (dt) => {
       beat += dt;
+      // The learner may ask for less motion while the picture is open: the ions then go to rest.
+      const rested = still;
+      still = prefersReducedMotion();
       place3();
-      if (!still) shakeIons();
+      if (!still || !rested) shakeIons();
     },
     state: () => ({
       s,

@@ -49,7 +49,7 @@ describe('standing wave on the bench: the binding', () => {
   });
 
   it('the weights add up to the tension, whatever it is', () => {
-    for (const F of [0.1, 0.35, 1, 2, 3.7, 5, 12.34, 99, 123.4, 500]) {
+    for (const F of [0.1, 0.35, 1, 2, 3.7, 5, 12.34, 99, 123.4, 500, 1000, 1600, 1e5]) {
       const weights = weightsOf(F);
       expect(weights.length).toBeGreaterThanOrEqual(4);
       expect(weights.length).toBeLessThanOrEqual(5);
@@ -195,6 +195,31 @@ describe('standing wave on the bench: the scene', () => {
             expect(stats.triangles, at).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
             expectAllFreed(kit, track, start);
           }
+  });
+
+  it('hangs the weights of a tension past the slider over the floor too, as near as the others', () => {
+    // The slider stops at 500 N, but a typed problem keeps its own tension.
+    for (const tension of [500, 700, 1000, 1600, 1e5]) {
+      const { kit, track, start } = testKit();
+      const scene = buildStandingScene(kit, {
+        q: standingInput({ vFrom: 1, tension }),
+        place: testPlace('workshop'),
+        texts,
+        read: () => null,
+      });
+      const weights = kit.scene.getObjectByName('sw-weights') as THREE.InstancedMesh;
+      const box = new THREE.Box3().setFromObject(weights);
+      expect(box.min.y, String(tension)).toBeGreaterThan(0.2);
+      expect(box.max.x - box.min.x, String(tension)).toBeGreaterThan(0.1);
+      const view = placeFrameMetrics(
+        scene.bounds,
+        front,
+        NEWTON_VIEW_INSETS,
+        NEWTON_STAGE_VIEWPORT,
+      );
+      expect(view.cameraDistance, String(tension)).toBeLessThan(2);
+      expectAllFreed(kit, track, start);
+    }
   });
 
   it('opens with its names apart', () => {

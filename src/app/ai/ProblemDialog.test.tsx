@@ -214,4 +214,28 @@ describe('the confirmation table takes every number a simulation can run with', 
     await openCd01();
     expect(screen.getByText(/Tọa độ ban đầu của B: .*vẫn dùng đúng số này/)).toBeInTheDocument();
   });
+
+  it('a value past the slider that the chosen setup hides is only said to be unused', async () => {
+    const scene = await loadScene('uniformCircularMotion');
+    const read = {
+      quantities: [
+        { key: 'v', value: 100, unit: 'm/s', quote: 'tốc độ 100 m/s' },
+        { key: 'r', value: 8, unit: 'm', quote: 'bán kính 8 m' },
+        { key: 'T', value: 120, unit: 's', quote: 'chu kì 120 s' },
+      ],
+      questions: [],
+      assumptions: [],
+      unsupported_parts: [],
+      clarifications: [],
+    };
+    const text = 'Vệ tinh chuyển động tròn đều với tốc độ 100 m/s, bán kính 8 m, chu kì 120 s.';
+    const draft = buildDraft(scene, read, text, 9.81);
+    expect(draft.issues.some((i) => i.kind === 'outOfRange' && i.key === 'T')).toBe(true);
+    render(<ProblemDialog />);
+    act(() => {
+      useAnalyzeStore.setState({ phase: 'review', mode: 'ai', draft, scene });
+    });
+    expect(screen.getByText(/Chu kì.*không dùng tới/)).toBeInTheDocument();
+    expect(screen.queryByText(/Chu kì.*vẫn dùng đúng số này/)).toBeNull();
+  });
 });

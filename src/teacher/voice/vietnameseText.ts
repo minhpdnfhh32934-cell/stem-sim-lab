@@ -785,24 +785,50 @@ const SYMBOLS: [RegExp, string][] = [
 // A dot group starts with 1-9: "0.125" is a decimal, never 125.
 const NUMBER = String.raw`\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)(?:,\d+)?|[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?|\d{1,3}(?:,\d{3}){2,}(?:\.\d+)?|\d+[.,]\d+|\d+`;
 const UNIT_CANDIDATE = String.raw`(?:°[CF]?|%|[A-Za-zµμΩ][A-Za-zµμΩ²³⁻¹·⋅./()^{}\d−-]*)`;
+// A decimal exponent: any in braces; bare only "0.5" or "4,7", never the next factor or list item
+// ("2^2.10.60", "10^1,10^2", "2.10^5,3.10^6").
+const DECIMAL_EXP = String.raw`(?<=\{[+\-−]?)\d+[.,]\d+(?=[^\d.,^{}]*\})|(?:0\.\d+|\d+,\d+)(?![\d^\p{L}⁰¹²³⁴-⁹√]|[.,][\d\p{L}(]|[ \t]*[·⋅×*][ \t]*[\d\p{L}(])`;
+// A number alone: "1", "0,5", "10^-7".
+const VALUE = String.raw`[ \t]*[+\-−]?\d+(?:[.,]\d+)*(?:\^[({]?[+\-−]?\d+(?:[.,]\d+)?[)}]?|[⁺⁻]?[⁰¹²³⁴-⁹]+)?`;
+// Numbers only: "2 + 3", "1,8·10⁻⁵".
+const NUMERIC = String.raw`${VALUE}(?:[ \t]*(?:[+\-−·⋅×*/]|x(?=[ \t]*10(?!\d)))${VALUE})*`;
+const COMPARE = '[ \\t]*[<>≤≥]=?';
+const NO_WORD = String.raw`(?!(?:khi|hay|do|if|when|for|and|or|so)(?!\p{L}))`;
+// What an expression is made of: signs, digits, one-letter symbols, "ab", "sin"; never "nên", "pH".
+const EXPRESSION = String.raw`(?:[^\p{L}\n.,;:=⇒→]|[.,](?=\d)|Δ?(?:${NO_WORD}[a-z]{1,4}|(?![a-z])\p{L})(?!\p{L}))*`;
+// "10^-4,7 < x < 10^-3": the comparison itself starts with a power of a number, so no function
+// stands before the comma. Not "x + 2^2,1 < x < 3" nor "f(x) = 2^2,1 < x < 3".
+const NUMBER_POWER = String.raw`(?<![\p{L}\d.,_^)}\]]|[=+\-−·⋅×*/√][ \t]*)\d+(?:[.,]\d+)?\^[+\-−]?\d+`;
+/**
+ * The comma of "f(x) = x^2,1 < x/2 < 3": x² and where it holds. After a power, a number that is
+ * compared belongs to the exponent only when the other side is numbers alone ("10^-4,7 > 10^-7",
+ * "x^2,5 > 2 + 3") or the comparison starts with a power of a number ("10^-4,7 < x"). After
+ * "f(x) =" it is always the domain.
+ */
+export const DOMAIN_COMMA =
+  String.raw`(?<!${NUMBER_POWER}),(?=\d+${COMPARE}(?!(?<!\p{L}\(\p{L}\)[ \t]*=[^\n.;]{0,120})${NUMERIC}(?:${COMPARE}${NUMERIC})*` +
+  String.raw`(?![\p{L}\d^({[]|[.,]\d|[ \t]*[+\-−·⋅×*/|√<>≤≥]|[ \t]+(?![ \t])(?:[({[]${EXPRESSION}[)}\]]|(?:sin|cos|tan|cot|log|ln|lg|exp)(?!\p{L})|${EXPRESSION}[<>≤≥]|Δ?[a-zα-ωDEGIOQRUXYZ](?!\p{L})))))`;
+const DOMAIN_AFTER_POWER = new RegExp(String.raw`(?<=\^[+\-−]?\d+)${DOMAIN_COMMA}`, 'gu');
+
 // Never inside an exponent: in "2^{-3}" the "3" is left to POWER ("mũ trừ ba"), not read alone.
 // A bare power of ten ("10^{-3} m", "10^-7") is a quantity of its own, so its unit is read.
 const QUANTITY = new RegExp(
   String.raw`(?<![\p{L}\d.,^{])(?<!\^\{?[+\-−])([-−](?=\d))?(${NUMBER})` +
-    String.raw`(?:\s*[×x·*]\s*10(?:\^\{?([+\-−]?\d+)\}?|([⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))|[eE]([+-]?\d+)|(?<=(?<![\d.,])10)\^\{?([+\-−]?\d+)\}?)?` +
+    String.raw`(?:\s*[×x·*]\s*10(?:\^\{?([+\-−]?(?:${DECIMAL_EXP}|\d+))\}?|([⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))|[eE]([+-]?\d+)|(?<=(?<![\d.,])10)\^\{?([+\-−]?(?:${DECIMAL_EXP}|\d+))\}?)?` +
     String.raw`(?:(\s{0,2})(${UNIT_CANDIDATE})(?!\p{L}))?`,
   'gu',
 );
 
 const POWER = new RegExp(
-  String.raw`\^\{?([+\-−]?[\p{L}\d]+)\}?|([⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)` +
+  String.raw`\^\{?([+\-−]?(?:${DECIMAL_EXP}|[\p{L}\d]+))\}?|([⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)` +
     String.raw`(?:(\s{0,2})(${UNIT_CANDIDATE})(?!\p{L}))?`,
   'gu',
 );
 
 function exponentWords(raw: string): string {
   const n = fromScript(raw).replace('−', '-').replace('+', '');
-  return n.startsWith('-') ? `trừ ${readInteger(n.slice(1))}` : readInteger(n);
+  const read = /[.,]/.test(n) ? readNumber : readInteger;
+  return n.startsWith('-') ? `trừ ${read(n.slice(1))}` : read(n);
 }
 
 /** The unit's words and what follows it; null when the letters are not a unit. */
@@ -888,8 +914,19 @@ function stripMarkdown(content: string): string {
       .replace(ITALIC, (m) => m.slice(1, -1))
       // "³√8" is one sign, unless its 3 is the power of what stands before it ("2³√8").
       .replace(/(?<![\p{L}\p{N})])³√/gu, '∛')
-      // A star left between two operands, spaced alike on both sides, multiplies them.
-      .replace(/(?<=[\p{L}\p{N})°%′])(?:\*|[ \t]+\*[ \t]+)(?=[\p{L}\p{N}(√∛])/gu, '·')
+      // A star left between two operands, spaced alike on both sides, multiplies them: glued only
+      // inside a unit ("N*m"), else the unit before it takes what follows ("5 kg·9,8", "2 kg·a").
+      // One before a capitalised word is left alone: it may be a bullet of a list put on one line.
+      .replace(
+        /(?<=[\p{L}\p{N})°%′])(?:\*|[ \t]+\*[ \t]+(?!\p{Lu}\p{Ll}{2})(?!(?<=\p{L}\p{L}[ \t]+\*[ \t]+)\p{Lu}\p{Ll}[ \t]+\p{Ll})(?![A-Z]?(?=\p{Script=Latin})[^\p{ASCII}đ]\p{Ll}?[ \t]+\p{Ll}))(?=[\p{L}\p{N}(√∛])/gu,
+        (star, at: number, all: string) =>
+          star === '*' &&
+          /^(?:.\*(?:[cdkmnµμ]?m|s|K|kg|mol|A)|[WA]\*h)(?![\p{L}_])/u.test(
+            all.slice(at - 1, at + 5),
+          )
+            ? '·'
+            : ' · ',
+      )
       .replace(/`([^`]+)`/g, '$1')
       .replace(/(?:^[ \t]*\|.*\|[ \t]*(?:\n|$))+/gm, readTable)
   );
@@ -1213,7 +1250,10 @@ export function toSpeech(content: string, context: SpeechContext = {}): string {
   const chemContext = Boolean(context.chemistry) || CHEM_WORDS.test(content);
   // Concentrations "[S]", "[H⁺]" → "nồng độ S" (audit VOI-02), in text and in LaTeX alike; an
   // interval "[a, b]" or a citation "[1]", "[Wikipedia]" is not a species and is left.
-  let s = readStrands(concentrations(stripMarkdown(content)));
+  let s = readStrands(
+    // Before any word is read: the comma of a domain gets its space, so it is no decimal comma.
+    concentrations(stripMarkdown(content).replace(DOMAIN_AFTER_POWER, ', ')),
+  );
   // Math segments first: they use their own grammar.
   s = s
     .replace(/\$\$([\s\S]+?)\$\$/g, (_m, m: string) => `\n${latexSpeech(m)}.\n`)
@@ -1451,7 +1491,7 @@ export function toSpeech(content: string, context: SpeechContext = {}): string {
             ? 'bình phương'
             : e === '3'
               ? 'lập phương'
-              : /^-?\d+$/.test(e)
+              : /^-?\d+(?:[.,]\d+)?$/.test(e)
                 ? `mũ ${exponentWords(e)}`
                 : `mũ ${e}`;
         const after = unitAfter(unit);

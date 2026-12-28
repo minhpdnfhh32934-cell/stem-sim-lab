@@ -4,6 +4,7 @@
  * exactly. Lengths in metres. Where a piece lies and which one melts first are illustrations.
  */
 import { stateAt, type Stage } from './model';
+import { shareDone } from './thermal3d';
 
 /** Layers of pieces and pieces in each (one in the middle, six around it). */
 const LAYERS = 4;
@@ -98,16 +99,31 @@ export function fillVessel(
   }
   // The surface where the liquid fills the room the pieces leave below it.
   const liquid = (floats ? ICE : 1) * solidVolume(r) * melted;
-  const lift = (h: number) => (floats ? Math.max(0, h - ICE * height) : 0);
-  lo = 0;
-  hi = 3 * r;
-  for (let n = 0; n < 40; n++) {
-    const h = (lo + hi) / 2;
-    if (area * h - submerged(out, h, lift(h)) > liquid) hi = h;
-    else lo = h;
+  let up = 0;
+  if (floats) {
+    // It floats as deep as ICE of its volume lies under water. The water then stands as high as with
+    // all of it melted: the heap pushes aside its own weight of water.
+    lo = 0;
+    hi = height;
+    for (let n = 0; n < 40; n++) {
+      const h = (lo + hi) / 2;
+      if (submerged(out, h) > ICE * solidVolume(r) * (1 - melted)) hi = h;
+      else lo = h;
+    }
+    up = Math.max(0, fullLevel(r, true) - lo);
+    out.level = fullLevel(r, true);
   }
-  out.level = lo;
-  const up = lift(lo);
+  // Metal, or ice with too little water to float in: the heap stands on the floor.
+  if (up === 0) {
+    lo = 0;
+    hi = 3 * r;
+    for (let n = 0; n < 40; n++) {
+      const h = (lo + hi) / 2;
+      if (area * h - submerged(out, h) > liquid) hi = h;
+      else lo = h;
+    }
+    out.level = lo;
+  }
   for (let i = 0; i < PIECES; i++) out.ys[i] = (out.ys[i] ?? 0) + up;
 }
 
@@ -128,12 +144,13 @@ export function benchAt(stages: readonly Stage[], tau: number) {
   const last = stages[stages.length - 1];
   const end = last ? last.start + last.dt : 0;
   const { kind } = now.stage;
+  const done = shareDone(now.done);
   return {
     t: now.t,
-    melted: kind === 'heatSolid' ? 0 : kind === 'melt' ? now.done : 1,
-    boiled: kind === 'boil' ? now.done : 0,
+    melted: kind === 'heatSolid' ? 0 : kind === 'melt' ? done : 1,
+    boiled: kind === 'boil' ? done : 0,
     /** The heater is on from the start to the end of the plan. */
     heating: tau > 0 && tau < end,
-    boiling: kind === 'boil' && now.done > 0 && now.done < 1,
+    boiling: kind === 'boil' && done > 0 && done < 1,
   };
 }

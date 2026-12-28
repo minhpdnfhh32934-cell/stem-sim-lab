@@ -128,8 +128,8 @@ const plates = (own: Params) => (kit: SceneKit) =>
   buildPotentialScene(kit, {
     model: potential3d({ ...electricPotential.defaults, ...own }),
     texts: {
-      plus: 'Bản (+): V = 36 V',
-      minus: 'Bản (−): V = 0',
+      upper: 'Bản (+): V = 36 V',
+      lower: 'Bản (−): V = 0',
       E: 'E = 900 V/m',
       d: 'd = 4 cm',
       U: '36 V',

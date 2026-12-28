@@ -45,9 +45,10 @@ const between = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
 /** Sizes of the drawn machine (m): an illustration around the model's circle. */
 export function machine3d(r: number) {
   const machine = machineFor(r);
+  /** Length of the kart. A radius from a problem goes far past the slider's 10 m: it grows too. */
+  const kart = Math.max(0.9, 0.2 * r);
   /** Half the height of the ball, or of the kart's body over the ground. */
-  const body =
-    machine === 'ride' ? 0.24 * between(0.2 * r, 0.9, 2) : between(0.085 * r, 0.011, 0.16);
+  const body = machine === 'ride' ? 0.24 * kart : between(0.085 * r, 0.011, 0.16);
   /** Upper face of the turning disc, or of the track. */
   const deck =
     machine === 'turntable'
@@ -56,7 +57,7 @@ export function machine3d(r: number) {
         ? between(0.16 * r, 0.14, 0.26)
         : 0.03;
   // Outside of the ride's lane: the strip with the angles, wide enough for its digits.
-  const lane = 1.05 * r + 0.25;
+  const lane = 1.05 * r + Math.max(0.25, 0.025 * r);
   return {
     machine,
     body,
@@ -65,9 +66,8 @@ export function machine3d(r: number) {
     /** Height of the turning plane: the centre of the body. */
     plane: deck + body,
     /** Edge of the turning disc and of the fixed dial around it (or of the track). */
-    disc: 1.17 * r,
-    dial: machine === 'ride' ? lane + 0.16 * r + 0.15 : 1.42 * r,
-    /** Length of the kart. */
-    kart: between(0.2 * r, 0.9, 2),
+    disc: 1.11 * r,
+    dial: machine === 'ride' ? lane + 0.16 * r + 0.15 : 1.34 * r,
+    kart,
   };
 }

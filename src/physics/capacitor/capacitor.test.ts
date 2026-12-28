@@ -104,6 +104,16 @@ describe('capacitors (VL11 Bài 21)', () => {
     expect(out[CP.q]).toBeCloseTo(bankCharge(b), 15);
     expect(e.finished()).toBe(true);
   });
+
+  it('a source of U < 0 is refused for its voltage, a negative capacitance for itself', () => {
+    const said = (p: Record<string, number>) =>
+      capacitor.validate?.({ ...BANK_DEFAULTS, ...p }).map((m) => `${m.vi} ${m.en}`) ?? [];
+    expect(said({ U: -5 })).toHaveLength(1);
+    expect(said({ U: -5 })[0]).toMatch(/Hiệu điện thế.*[Vv]oltage/);
+    expect(said({ U: -5 })[0]).not.toMatch(/[Đđ]iện dung|apacitance/);
+    expect(said({ C1: -1 * uF })).toHaveLength(1);
+    expect(said({ C1: -1 * uF })[0]).toMatch(/Điện dung.*apacitance/);
+  });
 });
 
 describe('capacitor picture (2D)', () => {

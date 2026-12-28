@@ -6,8 +6,8 @@
  * θ = ωt + α₀ — the angle the 2D picture draws. What the instruments show is the model's too: the
  * mean e.m.f. while the change goes on and nothing at rest, or e(t) of each coil of the generator.
  */
-import { averageEmf, flux, fluxAt, emfAt, omega, peakEmf, threePhaseAt } from './model';
-import { between, generatorOf, type InductionState } from './store';
+import { flux, fluxAt, emfAt, omega, peakEmf, threePhaseAt } from './model';
+import { between, fluxChange, generatorOf, type InductionState } from './store';
 
 export type Vec3 = [number, number, number];
 
@@ -20,7 +20,7 @@ export interface Coil3D {
 }
 
 export interface Induction3D {
-  /** +1: B⃗ along +x; −1: along −x (a negative B). */
+  /** +1: B⃗ along +x; −1: along −x (a negative B). While B is 0, the side it has at the other end. */
   fieldSign: 1 | -1;
   now: Coil3D;
   /** Flux tab: the coil before the change. */
@@ -53,14 +53,12 @@ export function coilNormal(angleDeg: number): Vec3 {
 
 export function induction3d(s: InductionState): Induction3D {
   if (s.tab === 'flux') {
-    const phi1 = flux(s.B1, s.S, s.alpha1);
-    const phi2 = flux(s.B2, s.S, s.alpha2);
+    const { phi1, e: emf } = fluxChange(s);
     const { B, alpha } = between(s);
     const most = Math.max(Math.abs(s.B1), Math.abs(s.B2));
     const phi = flux(B, s.S, alpha);
-    const emf = averageEmf(s.N, phi1, phi2, s.dt);
     return {
-      fieldSign: B < 0 ? -1 : 1,
+      fieldSign: (B || s.B2 || s.B1) < 0 ? -1 : 1,
       before: { angle: s.alpha1, normal: coilNormal(s.alpha1), phi: phi1 },
       now: { angle: alpha, normal: coilNormal(alpha), phi },
       emf,

@@ -2,8 +2,8 @@
  * What the ripple tank of "Giao thoa sóng hai nguồn" draws (pure, no three.js; tested against the
  * model and the engine): the 2D view's region on a tank `TANK` wide, its height at every point
  * u/(2a) = ½[cos(ω₁t − k₁r₁) + cos(ω₂t − k₂r₂)] from the model's `waveAt`, enlarged by a round factor.
- * Like the 2D picture, the waves never have under 4 points per wavelength (fewer would show false
- * fringes): when that would take more points than the tier allows, the water is drawn flat.
+ * Too fine a wave never shows false fringes: its shading, reckoned for every pixel, leaves out what the
+ * pixels cannot show (`FADE` in water.ts), and past `surfaceGrid` the whole water is drawn flat.
  */
 import type { WorldBounds } from '../types';
 import { roundFactor } from '../wave/waveScale';
@@ -18,6 +18,14 @@ export const TANK = 0.72;
 /** A crest of 2a: this share of the wavelength, and never more than this share of the view. */
 const STEEP = 0.1;
 const HIGHEST = 0.025;
+
+/**
+ * λ as a share of the view's width under which the opening picture of a laptop's stage, one pixel per
+ * CSS pixel, leaves out some of the waves (`FAINT_SIZE`) or of the lines on S₁S₂ (`CROWDED_SIZE`):
+ * the page says so.
+ */
+export const FAINT_SIZE = 0.04;
+export const CROWDED_SIZE = 0.065;
 
 export interface Grid {
   nx: number;

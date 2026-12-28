@@ -8,8 +8,8 @@ import { simplePendulum } from '@/physics/pendulum/scenes';
 import { Camera } from '@/physics/render/camera';
 import { TrackEngine } from '@/physics/track/engine';
 import { energyConservation } from '@/physics/track/scenes';
-import type { ParamDef } from '@/physics/types';
-import { changedParams, recordedTracks } from './compare';
+import type { ParamDef, Params } from '@/physics/types';
+import { changedParams, earlierPlaces, recordedTracks } from './compare';
 import { History } from './history';
 
 const def = (key: string): ParamDef => ({
@@ -102,6 +102,102 @@ describe('before / after compare', () => {
       expect(shown, `×${String(speed)}`).toBeGreaterThan(Math.max(59.9, lap - 1e-6));
       expect(kept.length).toBeLessThan(2300);
     }
+  });
+
+  /** A pendulum played for `seconds` at 60 beats a second; `pull`: where a hand takes it, and when. */
+  function swung(extra: Params, seconds: number, speed = 1, pull?: { at: number; angle: number }) {
+    const p = { ...simplePendulum.defaults, ...extra };
+    const engine = new PendulumEngine();
+    const history = new History();
+    history.setWindowed(true);
+    history.setTimeScale(speed);
+    engine.reset(p);
+    const out = new Float64Array(engine.stateSize);
+    for (let k = 0; k <= seconds * 60; k++) {
+      // Held there for half a second, then let go.
+      if (pull && k === pull.at * 60) {
+        const [x, y] = [Math.sin(pull.angle), -Math.cos(pull.angle)];
+        engine.input({ kind: 'dragStart', body: 0, x, y });
+      }
+      if (pull && k === pull.at * 60 + 30) engine.input({ kind: 'dragEnd', body: 0 });
+      while (engine.time() < (k * speed) / 60 - 1e-9) engine.step();
+      engine.readState(out);
+      history.push(engine.time(), out);
+    }
+    const tracks = recordedTracks(history, simplePendulum, p);
+    const cam = new Camera();
+    cam.resize(900, 560);
+    cam.fit(simplePendulum.view(p));
+    const px = (pt: { x: number; y: number }) => cam.toScreen(pt.x, pt.y);
+    const lines = tracks.map((track) => track.map(px));
+    /** Farthest a recorded place lies from every line drawn (px). */
+    let missed = 0;
+    for (const s of history.states) {
+      const [pt] = simplePendulum.trail?.(s, p) ?? [];
+      if (pt) missed = Math.max(missed, Math.min(...lines.map((line) => distance(px(pt), line))));
+    }
+    const widest = Math.max(...tracks.flat().map((pt) => Math.abs(pt.x)));
+    return { tracks, missed, widest, points: tracks.flat().length };
+  }
+
+  /** From a point to a line through many (px). */
+  function distance(c: { sx: number; sy: number }, line: { sx: number; sy: number }[]): number {
+    let best = Infinity;
+    line.slice(1).forEach((b, i) => {
+      const a = line[i] ?? b;
+      const [dx, dy] = [b.sx - a.sx, b.sy - a.sy];
+      const along = ((c.sx - a.sx) * dx + (c.sy - a.sy) * dy) / (dx * dx + dy * dy || 1);
+      const t = Math.min(1, Math.max(0, along));
+      best = Math.min(best, Math.hypot(c.sx - a.sx - t * dx, c.sy - a.sy - t * dy));
+    });
+    return best;
+  }
+
+  it('a damped swing keeps its first, widest arcs after its latest minute has none left', () => {
+    const { widest, missed } = swung({ c: 1 }, 90);
+    // θ₀ = 60° at L = 1 m.
+    expect(widest).toBeCloseTo(Math.sin(Math.PI / 3), 6);
+    expect(missed).toBeLessThan(1);
+  });
+
+  it('a pull of the learner stays in the trail long after it', () => {
+    const { widest } = swung({ theta0: 0.2, c: 0.5 }, 120, 1, { at: 20, angle: 1.2 });
+    expect(widest).toBeCloseTo(Math.sin(1.2), 2);
+  });
+
+  it.each([
+    [{}, 1],
+    [{ c: 0.01 }, 1],
+    [{ c: 0.01 }, 10],
+    [{ theta0: 3 }, 1],
+  ])('every place of a long run shows, with few points to draw: %o ×%i', (extra, speed) => {
+    const { missed, points } = swung(extra, 199, speed);
+    expect(missed).toBeLessThan(5);
+    // The latest minute alone is 1200 at ×1.
+    expect(points).toBeLessThan(3000);
+  });
+
+  it('a run played on, or another one, never shows the places of the last question', () => {
+    const scene = {
+      trail: (s: Float64Array) => [{ x: s[0] ?? 0, y: 0 }],
+      view: simplePendulum.view,
+    };
+    const history = new History();
+    const add = (from: number, to: number, x: (i: number) => number) => {
+      for (let i = from; i <= to; i++) history.push(i / 60, Float64Array.of(x(i)));
+    };
+    const seen = () =>
+      new Set(
+        earlierPlaces(history, scene, {}, { from: 400, stride: 1 })
+          .flat()
+          .map((pt) => pt.x),
+      );
+    add(0, 500, (i) => i / 100);
+    expect(seen()).toEqual(new Set(Array.from({ length: 401 }, (_, i) => i / 100)));
+    // Sent back to the start and played again on the other side.
+    add(0, 500, (i) => -i / 100);
+    expect(Math.max(...seen())).toBe(0);
+    expect(Math.min(...seen())).toBeLessThan(-3.98);
   });
 
   it('lists only the parameters that changed', () => {

@@ -1,8 +1,7 @@
 /**
- * The 3D scene of "Sóng điện từ" (three.js, on the 3D scene kit): a model of the wave over a slab,
- * the direction of travel along +x, E⃗ (--chart-4) in the upright plane and B⃗ (--chart-1) in the
- * level one (`emwave3d`): each a rounded curve, a see-through surface down to the axis and fine
- * arrows. A bracket of one wavelength, crest to crest, carries the lesson's λ; beside the wave
+ * The 3D scene of "Sóng điện từ" (three.js, on the 3D scene kit): a model of the wave, the direction
+ * of travel along +x, E⃗ (--chart-4) in the upright plane and B⃗ (--chart-1) in the level one
+ * (`emwave3d`): each a rounded curve, a see-through surface down to the axis and fine arrows. A bracket of one wavelength, crest to crest, carries the lesson's λ; beside the wave
  * stands an example of what sends one in its band (`sources`). `setTime` (in periods T) moves the
  * wave and its names without allocating.
  */
@@ -10,17 +9,17 @@ import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import { addArrow, addLine, type Vec3 } from '../view3d/arrow';
 import { bevelledBox } from '../magnetic/bench';
-import { AMP, SPAN, WAVES, crestAt, fieldsAt, phaseAt, xAt } from './emwave3d';
+import { AMP, SPAN, WAVES, crestAt, phaseAt, waveAt, xAt } from './emwave3d';
 import { addSource } from './sources';
 import type { BandId } from './model';
 
 const POINTS = 193;
 const ARROWS = 32;
 const TUBE = 0.032;
-/** The slab's top, its ends and half its depth; where the source stands. */
+/** Where the source stands, on a small base of its own: its top, half its depth, its thickness. */
 const FLOOR = -1.55;
-const SLAB = { from: -5.55, to: 4.15, half: 1.42, t: 0.16 } as const;
 const SOURCE_X = -4.6;
+const BASE = { d: 0.5, t: 0.12 } as const;
 /** Seen from the front, a little from the right and above: the source looks along the wave. */
 export const EM_VIEW: Vec3 = [0.36, 0.42, 1];
 
@@ -87,14 +86,15 @@ function waveShape(kit: SceneKit) {
     for (let i = 0; i < POINTS; i++) {
       const u = (WAVES * i) / (POINTS - 1);
       const x = xAt(u);
-      const v = fieldsAt(u, phase).e[1];
+      const v = waveAt(u, phase);
       sheetAt.setXYZ(2 * i, x, 0, 0);
       sheetAt.setXYZ(2 * i + 1, x, v, 0);
       const d = AMP * slope * Math.cos(2 * Math.PI * u - phase);
       const len = Math.sqrt(1 + d * d);
       for (let j = 0; j < sides; j++) {
         const [c, s] = circle[j] ?? [1, 0];
-        const [nx, ny] = [(-d / len) * c, c / len];
+        const nx = (-d / len) * c;
+        const ny = c / len;
         barNormal.setXYZ(i * sides + j, nx, ny, s);
         barAt.setXYZ(i * sides + j, x + TUBE * nx, v + TUBE * ny, TUBE * s);
       }
@@ -110,19 +110,6 @@ export function buildEmScene(
 ): EmScene {
   const { texts } = o;
   const muted = kit.color('--text-muted');
-  // The slab wears the stage's own colour, darker: the light and the shadows show on it.
-  const ground = new THREE.Color(kit.color('--bg-stage'))
-    .lerp(new THREE.Color(muted), 0.5)
-    .lerp(new THREE.Color(kit.color('--place-ink')), 0.42);
-  const slab = kit.mesh(
-    kit.geometry(bevelledBox([SLAB.to - SLAB.from, SLAB.t, 2 * SLAB.half], 0.05)),
-    kit.solid(`#${ground.getHexString()}`, { roughness: 0.62 }),
-  );
-  slab.name = 'em-slab';
-  slab.position.set((SLAB.from + SLAB.to) / 2, FLOOR - SLAB.t / 2, 0);
-  slab.receiveShadow = true;
-  kit.shadow(FLOOR - SLAB.t - 0.02, 5.4, 2.1, 0.22).position.x = slab.position.x;
-
   addArrow(kit, {
     from: [-SPAN / 2 - 0.35, 0, 0],
     dir: [1, 0, 0],
@@ -132,13 +119,27 @@ export function buildEmScene(
     name: 'em-axis',
   });
   kit.label(texts.c, [SPAN / 2 + 1, 0.3, 0], 'strong');
+  // The left edge of the base, which is as wide as what stands on it.
+  let left = 0;
   if (o.source) {
-    addSource(kit, o.source, [SOURCE_X, 0, 0], FLOOR);
-    // Under the slab's front corner, below its source.
+    const { min, max } = new THREE.Box3()
+      .setFromObject(addSource(kit, o.source, [SOURCE_X, 0, 0], FLOOR))
+      .expandByScalar(0.04);
+    left = min.x;
+    const width = max.x - min.x;
+    const base = kit.mesh(
+      kit.geometry(bevelledBox([width, BASE.t, 2 * BASE.d], 0.04)),
+      kit.solid(kit.color('--place-steel'), { roughness: 0.55 }),
+    );
+    base.name = 'em-base';
+    base.position.set((min.x + max.x) / 2, FLOOR - BASE.t / 2, 0);
+    base.receiveShadow = true;
+    kit.shadow(FLOOR - BASE.t - 0.01, 0.75 * width, 1.4 * BASE.d, 0.4).position.x = base.position.x;
+    // Beside its foot, under the wave.
     if (texts.source)
       kit
-        .label(texts.source, [SLAB.from, FLOOR - SLAB.t - 0.12, SLAB.half], 'plain')
-        .center.set(0, 0);
+        .label(texts.source, [max.x + 0.1, FLOOR - BASE.t, BASE.d], 'plain')
+        .center.set(-0.03, 0.15);
   }
 
   const shape = waveShape(kit);
@@ -182,7 +183,7 @@ export function buildEmScene(
 
   // At the first crest, E beside it so that the λ bracket's end stays free (`place` moves them).
   const eName = kit.label(texts.E, [0, AMP + 0.2, 0], 'strong');
-  const bName = kit.label(texts.B, [0, 0, AMP + 0.35], 'strong');
+  const bName = kit.label(texts.B, [0, 0, AMP + 0.28], 'strong');
 
   // One wavelength between two crests of E, above the wave; drawn from x = 0 and moved with them.
   const y = AMP + 0.5;
@@ -217,7 +218,7 @@ export function buildEmScene(
     shape.set(phase);
     for (let k = 0; k < ARROWS; k++) {
       const u = (WAVES * (k + 0.5)) / ARROWS;
-      const v = fieldsAt(u, phase).e[1];
+      const v = waveAt(u, phase);
       // From the axis to the curve; a short arrow is a small one, never only a head.
       const size = Math.max(Math.abs(v), 1e-4);
       const head = Math.min(0.17, 0.45 * size);
@@ -232,7 +233,7 @@ export function buildEmScene(
     E.shafts.instanceMatrix.needsUpdate = E.heads.instanceMatrix.needsUpdate = true;
   };
   place(0);
-  kit.groundShadows([-0.6, -0.4, 0], 5.6);
+  kit.groundShadows([SOURCE_X, -0.4, 0], 2);
 
   const first = new THREE.Vector3();
   return {
@@ -240,17 +241,18 @@ export function buildEmScene(
     bounds: {
       center: [-0.5, 0, 0],
       radius: SPAN / 2 + 2.4,
-      // The slab, the λ bracket and the end of the axis: they fill the stage's width.
+      // The source, the λ bracket, the ends of the axis and of the two waves: they fill the stage.
       points: [
-        ...[-1, 1].flatMap((z): Vec3[] => [
-          [SLAB.from, FLOOR - SLAB.t, z * SLAB.half],
-          [SLAB.to, FLOOR - SLAB.t, z * SLAB.half],
-        ]),
+        ...(o.source ? [-1, 1] : []).map((z): Vec3 => [left, FLOOR - BASE.t, z * BASE.d]),
+        [-SPAN / 2, 0, AMP + 0.5],
+        // Not all of E⃗'s lowest crest: it may use the room kept for the caption, which lies at the left.
+        [SPAN / 2, -0.35 * AMP, 0],
+        [-SPAN / 2 - 0.35, 0, 0],
         [-SPAN / 2, y + 0.3, 0],
         [SPAN / 2, y + 0.3, 0],
-        [SPAN / 2 + 1.1, 0, 0],
+        [SPAN / 2 + 1.3, 0, 0],
       ],
-      fitMargin: 1,
+      fitMargin: 1.02,
     },
     setTime: place,
     state: () => {

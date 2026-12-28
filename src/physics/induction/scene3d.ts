@@ -177,6 +177,9 @@ const normalArrow = (
 
 /* ───────── The coil on the turntable ───────── */
 
+/** Where Φ₁ and Φ stand side by side: just above the coil, whatever way it is turned. */
+const PHI_AT: Vec3 = [0, MAGNET.top + 0.02, 0];
+
 function drawFlux({ kit, m, still, full, o }: Show, before: Coil3D): Drawn {
   const { texts, model } = o;
   addYoke(kit, still);
@@ -205,6 +208,7 @@ function drawFlux({ kit, m, still, full, o }: Show, before: Coil3D): Drawn {
   // The magnet. One whose field changes is an electromagnet: windings behind thinner pole caps.
   let poles: Poles | null = null;
   let arrows: FieldArrows | null = null;
+  let name: ReturnType<SceneKit['label']> | null = null;
   if (model.fieldShare !== 0 || o.electro) {
     const cap = o.electro ? 0.02 : POLE.t;
     if (o.electro) {
@@ -214,6 +218,13 @@ function drawFlux({ kit, m, still, full, o }: Show, before: Coil3D): Drawn {
           m.dark,
           [POLE.t - cap, POLE.h - 0.03, POLE.d - 0.03],
           [side * (GAP + (POLE.t + cap) / 2), AXIS, 0],
+        );
+        // The bare end of the core, inside the painted pole: it shows while there is no field.
+        still.box(
+          m.metal,
+          [cap - 0.002, POLE.h - 0.002, POLE.d - 0.002],
+          [side * (GAP + cap / 2), AXIS, 0],
+          0.004,
         );
         for (let i = 0; i < turns; i++)
           still.add(
@@ -251,7 +262,8 @@ function drawFlux({ kit, m, still, full, o }: Show, before: Coil3D): Drawn {
       radius: 0.0014,
       name: 'ind-field',
     });
-    kit.label(texts.B, [-0.108, AXIS + 0.057, -0.055], 'strong').center.set(0.5, 1.1);
+    name = kit.label(texts.B, [-0.108, AXIS + 0.057, -0.055], 'strong');
+    name.center.set(0.5, 1.1);
   }
   still.done();
 
@@ -299,14 +311,14 @@ function drawFlux({ kit, m, still, full, o }: Show, before: Coil3D): Drawn {
   normalArrow(kit, ghost, 0, NORMAL.flux, true);
   if (texts.before) {
     const [x, , z] = before.normal;
-    kit
-      .label(texts.before.n, [x * NORMAL.flux, AXIS, z * NORMAL.flux], 'muted')
-      .center.set(0.5, -0.6);
-    kit.label(texts.before.phi, [0, MAGNET.top + 0.05, 0], 'muted').center.set(1.04, 1);
+    // Under its arrow, short of the tip: at the tip it would cover the letter on the pole.
+    const along = 0.72 * NORMAL.flux;
+    kit.label(texts.before.n, [x * along, AXIS, z * along], 'muted').center.set(0.5, -0.9);
+    kit.label(texts.before.phi, PHI_AT, 'muted').center.set(1.04, 1);
   }
 
   const points: Vec3[] = [
-    [0, MAGNET.top + 0.072, 0],
+    [0, PHI_AT[1] + 0.022, 0],
     [0, BENCH, 0.09],
     [0.45, BENCH, 0.02],
     [0.45, BENCH + 0.17, 0.02],
@@ -317,9 +329,12 @@ function drawFlux({ kit, m, still, full, o }: Show, before: Coil3D): Drawn {
     coil: table.group,
     axis: y,
     normal: NORMAL.flux,
-    phiAt: [0, MAGNET.top + 0.05, 0],
+    phiAt: PHI_AT,
     eAt: panel.top,
     set(now) {
+      // An electromagnet without a field has no north or south pole.
+      const field = now.fieldShare !== 0;
+      for (const o of [poles?.north, poles?.south, name]) if (o) o.visible = field;
       poles?.set(now.fieldSign);
       arrows?.set(now.fieldShare);
       film.set(now.fluxShare);

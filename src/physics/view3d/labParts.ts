@@ -74,6 +74,18 @@ export function addPlate(
   return plate;
 }
 
+/**
+ * A unit box whose picture is on its front (+z) alone: on its back a scale would count from the wrong
+ * end. The other faces take the blank lower corner at `u`.
+ */
+export function frontBox(u: 0 | 1): THREE.BufferGeometry {
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  const normal = box.getAttribute('normal');
+  const uv = box.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) if (normal.getZ(i) < 0.5) uv.setXY(i, u, 0);
+  return box;
+}
+
 /** The step (1, 2 or 5 × 10ᵏ) that is at least `least`. */
 export function stepOver(least: number): number {
   const p = 10 ** Math.floor(Math.log10(least));
@@ -136,7 +148,7 @@ export function addScale(kit: SceneKit, parent: THREE.Object3D, o: ScaleOptions)
     }
   });
   const m = kit.mesh(
-    kit.shared('scale-box', () => new THREE.BoxGeometry(1, 1, 1)),
+    kit.shared('scale-box', () => frontBox(1)),
     printedMaterial(kit, map, '--place-ruler'),
     parent,
   );

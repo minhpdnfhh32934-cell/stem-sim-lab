@@ -5,6 +5,7 @@ import { useSimStore } from '@/app/sim/simStore';
 import { usePerfStore } from '@/perf/perfStore';
 import type { SimulationHost } from '@/workers/host';
 import { fmtQty } from '../common/tex';
+import { PE } from './engine';
 import Pendulum3DView from './Pendulum3DView';
 
 // jsdom has no WebGL: the view's renderer is a stand-in (the scene itself is the real one).
@@ -75,5 +76,43 @@ describe('the simple pendulum in 3D (#402)', () => {
     expect(sim.latest?.t).toBe(0);
     expect(drawnAngle()).toBeCloseTo(after, 12);
     expect(screen.getByText(`α = ${fmtQty('vi', after, 'deg', 3)}`)).toBeTruthy();
+  });
+
+  it('says, as the 2D picture does, that a real string would go slack where a drag has put it', () => {
+    /** The engine's frame with the bob at `th` (rad), turning at `om` (rad/s). */
+    const frame = (th: number, om: number) => {
+      act(() => {
+        const s = new Float64Array(6);
+        s[PE.th] = th;
+        s[PE.om] = om;
+        sim.renderState = s;
+        useSimStore.setState((o) => ({ tick: o.tick + 1 }));
+      });
+    };
+    render(<Pendulum3DView />);
+    const slack = () => screen.queryByText(/dây thật sẽ bị chùng/);
+    frame(Math.PI / 3, 0);
+    expect(slack()).toBeNull();
+    frame((150 * Math.PI) / 180, 0);
+    expect(slack()).not.toBeNull();
+    // A throw that carries it above 90°: said there, not while the string is still taut.
+    frame(Math.PI / 3, 4);
+    expect(slack()).toBeNull();
+    frame((100 * Math.PI) / 180, 1);
+    expect(slack()).not.toBeNull();
+    frame(0, 1);
+    expect(slack()).toBeNull();
+  });
+
+  it('writes the starting angle with its own symbol: α₀ is the amplitude in the solution', () => {
+    act(() => {
+      sim.setParam('theta0', Math.PI / 6);
+      sim.setParam('omega0', 2);
+    });
+    render(<Pendulum3DView />);
+    expect(screen.getByText(/ℓ = /).textContent).toContain(
+      `α_bđ = ${fmtQty('vi', Math.PI / 6, 'deg', 3)}`,
+    );
+    expect(screen.queryByText(/α₀/)).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Generator } from './model';
+import { averageEmf, flux, type Generator } from './model';
 
 export const TABS = ['flux', 'generator'] as const;
 export type Tab = (typeof TABS)[number];
@@ -84,6 +84,20 @@ export const between = (s: InductionState) => ({
   B: s.turn === 1 ? s.B2 : s.B1 + (s.B2 - s.B1) * s.turn,
   alpha: s.turn === 1 ? s.alpha2 : s.alpha1 + (s.alpha2 - s.alpha1) * s.turn,
 });
+
+/**
+ * Φ₁, Φ₂, ΔΦ and the mean e.m.f. of the whole change. Fluxes equal up to the rounding of the cosines
+ * (α = 30° and 330°) are the same: no ΔΦ and no e.m.f.
+ */
+export function fluxChange(
+  s: Pick<InductionState, 'B1' | 'B2' | 'alpha1' | 'alpha2' | 'S' | 'N' | 'dt'>,
+) {
+  const phi1 = flux(s.B1, s.S, s.alpha1);
+  const phi2 = flux(s.B2, s.S, s.alpha2);
+  const most = s.S * Math.max(Math.abs(s.B1), Math.abs(s.B2));
+  const end = Math.abs(phi2 - phi1) <= 1e-12 * most ? phi1 : phi2;
+  return { phi1, phi2, dPhi: end - phi1, e: averageEmf(s.N, phi1, end, s.dt) };
+}
 
 export const generatorOf = (s: InductionState): Generator => ({
   N: s.gN,

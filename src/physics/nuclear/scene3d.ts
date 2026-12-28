@@ -2,7 +2,8 @@
  * The nuclear 3D scene of "Cấu trúc" (three.js, on the 3D scene kit; 1 world unit = 1 fm): the
  * nucleons of `nucleus3d` lying against one another (protons --chart-4 with a printed +, neutrons
  * --chart-1), darker the deeper they lie, and, for scale, the see-through ball of the largest
- * nucleus of Bảng 21.1. `tick` lets them tremble a little at first (illustration, no allocation).
+ * nucleus of Bảng 21.1. `tick` lets them tremble a little at first and after a tap on the picture
+ * (`pick`; illustration, no allocation).
  */
 import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
@@ -18,7 +19,7 @@ const LINE = 1.12;
 const LINE_PX = 27;
 /**
  * How far a nucleon trembles about its place, as a share of its radius, and for how long (s) after
- * the nucleus is shown (illustration): then the picture rests, as this part has no time bar.
+ * the nucleus is shown or tapped (illustration): then the picture rests, as this part has no time bar.
  */
 const TREMBLE = 0.07;
 export const TREMBLE_FOR = 4;
@@ -142,6 +143,11 @@ export function buildNucleusScene(
       clock = Math.min(TREMBLE_FOR, clock + Math.min(dt, 0.05));
       draw();
       if (clock === TREMBLE_FOR) o.onRest?.();
+    },
+    // Nothing to choose here: a tap wakes a nucleus at rest.
+    pick: () => {
+      if (clock === TREMBLE_FOR) clock = 0;
+      return null;
     },
     state: () => ({ ...counts, R: n.R }),
   };

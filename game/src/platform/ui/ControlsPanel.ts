@@ -230,13 +230,7 @@ export function controlGroups(game: Game): HTMLElement[] {
   // A phone or tablet plays by touch (TouchControls): its guide, not the keyboard's keys.
   const device = document.documentElement.dataset.device;
   const touch = device === 'phone' || device === 'tablet';
-  const groups = [
-    // First: SimLab's camera panel lies over the last ones in the pause menu.
-    ...(simlabGame()?.hand ? [HANDS] : []),
-    ...(touch ? [] : GROUPS),
-    ...(config.debug.enabled && !touch ? [DEVELOPER] : []),
-  ];
-  const shown = groups.map((group) => {
+  const draw = (group: (typeof GROUPS)[number]) => {
     const list = el('dl', 'controls-list');
     for (const row of group.rows) {
       const keys = el('dt', 'controls-keys');
@@ -246,8 +240,16 @@ export function controlGroups(game: Game): HTMLElement[] {
     const section = el('section', 'controls-group');
     section.append(el('h3', 'controls-group-title', group.title(t)), list);
     return section;
-  });
-  return touch ? [...shown, ...touchGroups(t)] : shown;
+  };
+  const keys = touch
+    ? touchGroups(t)
+    : [...GROUPS, ...(config.debug.enabled ? [DEVELOPER] : [])].map(draw);
+  const hand = simlabGame()?.hand;
+  if (!hand) return keys;
+  const signs = draw(HANDS);
+  signs.classList.add('controls-signs');
+  // First while the camera is on: its panel lies over the last ones in the pause menu.
+  return hand.on() ? [signs, ...keys] : [...keys, signs];
 }
 
 /**

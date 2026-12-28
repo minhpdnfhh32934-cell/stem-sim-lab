@@ -403,8 +403,9 @@ export function buildDriftArchipelago(kit: SceneKit, input: DriftSceneInput): Dr
       }
       return { avoid };
     },
-    setTime(t) {
-      show(generationAt(t, G));
+    // A generation is all the picture shows of the time: the page's.
+    setTime(t, said = t) {
+      show(generationAt(said, G));
     },
     tick(dt) {
       figures.tick(dt);

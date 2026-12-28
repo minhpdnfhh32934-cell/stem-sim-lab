@@ -70,6 +70,26 @@ describe('what stands in the vessel', () => {
     }
   });
 
+  it('floating ice has 0.917 of its volume under water, at every share melted', () => {
+    const r = 0.0495;
+    const c = emptyContents(r);
+    const floating: number[] = [];
+    for (let i = 0; i < 100; i++) {
+      const melted = i / 100;
+      fillVessel(c, r, true, melted, 0);
+      const lowest = Math.min(...Array.from(c.ys, (y, k) => y - (c.edges[k] ?? 0) / 2));
+      const under = submerged(c, c.level) / (solidVolume(r) * (1 - melted));
+      // On the floor (a little room is left under it) the water does not carry all of it yet.
+      if (lowest < 0.02 * r) expect(under, String(melted)).toBeLessThanOrEqual(ICE + 1e-6);
+      else {
+        floating.push(melted);
+        expect(under, String(melted)).toBeCloseTo(ICE, 5);
+      }
+    }
+    expect(floating.at(-1)).toBe(0.99);
+    expect(floating.length).toBeGreaterThan(20);
+  });
+
   it('the heater is on from the start to the end; it boils only while the model boils', () => {
     expect(benchAt(ice, 0)).toMatchObject({ melted: 0, boiled: 0, heating: false });
     const boil = ice.find((s) => s.kind === 'boil');
@@ -83,6 +103,28 @@ describe('what stands in the vessel', () => {
       boiling: false,
       heating: false,
     });
+  });
+
+  it('at the end of every plan the change of state is over, also where its share rounds below 1', () => {
+    const wrong: string[] = [];
+    for (const preset of PRESETS)
+      for (let i = 0; i <= 20; i++)
+        for (const m of [0.3, 1, 1.7])
+          for (const P of [700, 2000])
+            for (const eff of [0.5, 0.83]) {
+              const [lo, hi] = presetDef(preset).t0;
+              const plan = { preset, m, t0: lo + (i / 20) * (hi - lo), P, eff };
+              const stages = heatingPlan(plan);
+              const end = totalTime(stages);
+              const boils = stages[stages.length - 1]?.kind === 'boil';
+              const { melted, boiled, boiling, heating } = benchAt(stages, end);
+              const { doing } = phasesAt(stages, end);
+              if (melted !== 1 || boiled !== (boils ? 1 : 0) || boiling || heating)
+                wrong.push(`bench ${JSON.stringify(plan)}`);
+              if (doing !== (boils ? 'boiled' : 'melted'))
+                wrong.push(`${doing} ${JSON.stringify(plan)}`);
+            }
+    expect(wrong).toEqual([]);
   });
 });
 

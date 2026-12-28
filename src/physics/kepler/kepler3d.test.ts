@@ -1,4 +1,4 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
@@ -82,6 +82,52 @@ describe('Kepler 3D', () => {
       expect(sc.state().arrow).toEqual(toWorld(m.vx * velocityScale(o), m.vy * velocityScale(o)));
     }
     expectAllFreed(kit, track, start);
+  });
+
+  it('the planet turns about its own tilted pole, which keeps pointing the same way', () => {
+    const o = orbit({ e: 0.5, T: 4, N: 12 });
+    const { kit } = testKit();
+    let t = 0;
+    const sc = buildKeplerScene(kit, { o, texts, read: () => buffer(o, t), readTime: () => t });
+    const planet = kit.scene.getObjectByName('kepler-planet') as THREE.Object3D;
+    const pole = () => new THREE.Vector3(0, 1, 0).applyQuaternion(planet.quaternion);
+    const first = pole();
+    expect(first.y).toBeLessThan(0.95);
+    for (t = 0.1; t < 4; t += 0.37) {
+      sc.tick?.(1 / 60);
+      expect(pole().distanceTo(first), `t = ${String(t)}`).toBeLessThan(1e-9);
+    }
+    kit.dispose();
+  });
+
+  it('the sector, the trail and the spin go by the time of the planet’s own frame', () => {
+    const o = orbit({ e: 0.5, T: 4, N: 12 });
+    const { kit } = testKit();
+    let t = 0.35;
+    const sc = buildKeplerScene(kit, {
+      o,
+      texts,
+      read: () => buffer(o, t),
+      readTime: () => t,
+    });
+    const orbitLine = kit.scene.getObjectByName('kepler-orbit') as THREE.Mesh;
+    const trail = (orbitLine.material as THREE.ShaderMaterial).uniforms.now;
+    const spin = () => kit.scene.getObjectByName('kepler-planet')?.rotation.y ?? NaN;
+    const check = () => {
+      expect(sc.state().slice).toBe(sliceAt(o, t));
+      const from = (sliceAt(o, t) * o.T) / o.N;
+      expect(sc.state().swept, `t = ${String(t)}`).toBeCloseTo(sectorArea(o, from, t, 400), 3);
+      expect(trail?.value).toBeCloseTo(t / o.T, 12);
+      expect(spin()).toBeCloseTo((2 * Math.PI * 9 * t) / o.T, 9);
+    };
+    // The page's clock is up to 0.1 s behind the picture.
+    sc.setTime?.(0.25);
+    check();
+    for (t of [0.4, 0.66, 0.68]) {
+      sc.tick?.(1 / 60);
+      check();
+    }
+    kit.dispose();
   });
 
   it('hangs in its own dark space; the Sun and the planet never touch; in budget', () => {

@@ -1,7 +1,8 @@
 /**
  * The 3D scene of "Định luật" and "Ngẫu nhiên" (three.js, on the 3D scene kit; metres): the SAMPLE
  * nuclei, drawn hugely enlarged on a lattice in an open lead container on a laboratory bench, with
- * a counter tube beside it whose needle stands at H/H₀ = N/N₀ (23.2). How many are left at t is the
+ * a counter tube beside it whose needle stands at H/H₀ = N/N₀ (23.2), of the law itself where the
+ * count is the law's, rounded. How many are left at t is the
  * lesson's; the ones left are --chart-4, the daughters smaller and grey. For a short while after
  * its own moment a nucleus flashes and sends something away. Everything is a function of t, so the
  * time bar runs it forwards and backwards and a paused picture stands still. No allocation after
@@ -55,6 +56,8 @@ export function buildDecayScene(
     place: Place | null;
     /** Nuclei left at t: the law's, or the random run's. */
     leftAt: (t: number) => number;
+    /** H/H₀ on the counter, where it is not the share of whole nuclei left. */
+    activityAt?: (t: number) => number;
     /** When the first, the second … nucleus decays, and how long its flash is shown after that. */
     times: readonly number[];
     flash: number;
@@ -194,7 +197,7 @@ export function buildDecayScene(
     gone.count = b;
     halo.count = sent.count = trail.count = flying = f;
     for (const m of [live, gone, halo, sent, trail]) m.instanceMatrix.needsUpdate = true;
-    counter.show(n / SAMPLE, click);
+    counter.show(o.activityAt?.(t) ?? n / SAMPLE, click);
     if (n !== left) label.element.textContent = o.text(n);
     left = n;
   };
@@ -223,7 +226,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 /** The counter's box, right of the container under its tube, turned a little to the view. */
 const COUNTER = { x: 0.205, z: 0.105, turn: 0.24, w: 0.15, h: 0.1, d: 0.066 };
 /** Its dial: middle on the front of the box, radius (m). */
-const DIAL = { x: -0.026, y: 0.052, r: 0.038 };
+const DIAL = { x: -0.026, y: 0.051, r: 0.044 };
 
 /**
  * The lead container (floor, back and left wall of bricks, open towards the view) with the warning
@@ -311,7 +314,7 @@ function addCounter(
   own.done();
   const face = kit.mesh(
     kit.geometry(new THREE.CircleGeometry(DIAL.r, 40)),
-    gaugeFace(kit, { top: 1, step: 0.2, unit: 'H/H₀' }, write),
+    gaugeFace(kit, { top: 1, step: 0.2, unit: 'H/H₀', type: 1.6 }, write),
     box,
   );
   face.position.set(DIAL.x, DIAL.y, front + 0.0024);
@@ -373,7 +376,8 @@ const trefoil = (kit: SceneKit) => (ctx: CanvasRenderingContext2D) => {
 function clusterShape(detail: number): THREE.BufferGeometry {
   const g = new THREE.IcosahedronGeometry(1, detail);
   const phi = (1 + Math.sqrt(5)) / 2;
-  const [far, r] = [0.55, 0.45];
+  // With few triangles deep valleys look like cut stone: shallow ones there.
+  const [far, r] = detail > 2 ? [0.55, 0.45] : [0.35, 0.65];
   const balls: THREE.Vector3[] = [];
   for (const s of [-1, 1])
     for (const t of [-phi, phi])

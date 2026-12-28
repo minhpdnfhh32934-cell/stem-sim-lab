@@ -91,13 +91,13 @@ const pointM: BodyDef = {
   position: (_s, p) => platesInput(p).M,
   radius: pick,
   draggable: true,
-  // Dragging M up or down sets its height above the negative plate.
+  // Dragging M up or down sets its height above the lower plate.
   dragTo: (_x, y, p) => ({ hM: clampY(y, p) }),
   properties: (_s, p) => {
     const q = platesInput(p);
     return [
       {
-        label: L('Khoảng cách tới bản âm', 'Distance to the negative plate'),
+        label: L('Khoảng cách tới bản dưới', 'Distance to the lower plate'),
         symbol: 'h_M',
         value: q.M.y,
         unit: 'cm',
@@ -126,7 +126,7 @@ const pointN: BodyDef = {
     const q = platesInput(p);
     return [
       {
-        label: L('Khoảng cách tới bản âm', 'Distance to the negative plate'),
+        label: L('Khoảng cách tới bản dưới', 'Distance to the lower plate'),
         symbol: 'h_N',
         value: q.N.y,
         unit: 'cm',
@@ -150,10 +150,12 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   const x1 = rightEdge(q);
   const t = 0.06 * d;
   const loc = opts.locale;
-  // Positive plate on top (V = U), negative plate below (V = 0).
-  for (const [y, sign, colour] of [
-    [d, '+', c.acceleration],
-    [0, '−', c.velocity],
+  // The upper plate is at V = U, the lower one at V = 0: with U < 0 the upper one is the negative
+  // plate, and with U = 0 neither is charged (the 3D view's rule, `potential3d`).
+  const down = q.U >= 0;
+  for (const [y, thick, plus] of [
+    [d, t, down],
+    [0, -t, !down],
   ] as const) {
     polygon(
       ctx,
@@ -161,20 +163,20 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
       [
         { x: x0, y },
         { x: x1, y },
-        { x: x1, y: y + (sign === '+' ? t : -t) },
-        { x: x0, y: y + (sign === '+' ? t : -t) },
+        { x: x1, y: y + thick },
+        { x: x0, y: y + thick },
       ],
-      colour,
+      q.U === 0 ? c.muted : plus ? c.acceleration : c.velocity,
     );
-    const n = 8;
+    const n = q.U === 0 ? 0 : 8;
     // Each sign in the middle of its share of the plate: none on an end.
     for (let i = 0; i < n; i++)
       text(
         ctx,
         cam,
         x0 + ((x1 - x0) * (i + 0.5)) / n,
-        y + (sign === '+' ? t : -t) / 2,
-        sign,
+        y + thick / 2,
+        plus ? '+' : '−',
         c.text,
         'center',
         { x: 0, y: 7 },
@@ -188,11 +190,12 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
   text(ctx, cam, xd, d, `V = ${fmtQty(loc, q.U, 'V', 4)}`, c.muted, 'right', { x: -6, y: 6 });
   text(ctx, cam, xd, 0, 'V = 0', c.muted, 'right', { x: -6, y: 6 });
   // Field lines: E points from + to −.
-  const lines = 6;
+  const lines = q.U === 0 ? 0 : 6;
+  const way = down ? -1 : 1;
   for (let i = 0; i < lines; i++) {
     const x = x0 + ((x1 - x0) * (i + 0.5)) / lines;
     line(ctx, cam, x, d, x, 0, c.faint, 1);
-    arrow(ctx, cam, x, 0.55 * d, 0, -0.12 * d, c.faint);
+    arrow(ctx, cam, x, (0.5 - 0.05 * way) * d, 0, 0.12 * way * d, c.faint);
   }
   text(ctx, cam, x1, d, `E = ${fmtQty(loc, field(q), 'V/m', 4)}`, c.text, 'left', {
     x: 6,
@@ -205,9 +208,9 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     [q.N, 'N'],
   ] as const) {
     line(ctx, cam, x0, pt.y, x1, pt.y, c.muted, 1, [3, 4]);
-    const upper = name === 'M' ? q.M.y >= q.N.y : q.N.y > q.M.y;
+    const above = name === 'M' ? q.M.y >= q.N.y : q.N.y > q.M.y;
     const V = `V_${name} = ${fmtQty(loc, potential(q, pt.y), 'V', 4)}`;
-    text(ctx, cam, x1, pt.y, V, c.muted, 'left', { x: 6, y: 6 + (close ? (upper ? -8 : 8) : 0) });
+    text(ctx, cam, x1, pt.y, V, c.muted, 'left', { x: 6, y: 6 + (close ? (above ? -8 : 8) : 0) });
   }
   // The chosen path, then M, N, P.
   const pts = pathPoints(q);
@@ -221,7 +224,7 @@ function draw({ ctx, cam, state, p, opts }: DrawContext): void {
     text(ctx, cam, pt.x, pt.y, name, c.text, 'left', { x: 8, y: -6 });
   }
   if (q.path === PATH.broken) text(ctx, cam, q.P.x, q.P.y, 'P', c.text, 'left', { x: 6, y: -6 });
-  // Force on the charge: qE, down for a positive charge; its name beside it, clear of the plates.
+  // Force on the charge: qE, along E for a positive charge; its name beside it, clear of the plates.
   const x = state[PT.x] ?? q.M.x;
   const ball = Math.max(r, 8 / cam.scale);
   const up = forceUp(q);
@@ -339,8 +342,8 @@ function solve(p: Params, locale: Locale): Solution {
     },
     {
       text: L(
-        'Chọn bản âm làm mốc điện thế; điện thế tại một điểm cách bản âm h là V = Eh:',
-        'Take the negative plate as the zero of potential; a point h above it has V = Eh:',
+        'Chọn bản dưới làm mốc điện thế; điện thế tại một điểm cách bản dưới h là V = Eh:',
+        'Take the lower plate as the zero of potential; a point h above it has V = Eh:',
       ),
       tex: `V_M = E h_M = ${n(E)}\\cdot ${n(q.M.y)} = ${Q(VM, 'V')},\\quad V_N = ${Q(VN, 'V')}`,
     },
@@ -395,8 +398,8 @@ function validate(p: Params): LocalizedText[] {
   if (!isValid(q))
     return [
       L(
-        'M và N phải nằm giữa hai bản: khoảng cách tới bản âm từ 0 đến d.',
-        'M and N must lie between the plates: their distance to the negative plate is from 0 to d.',
+        'M và N phải nằm giữa hai bản: khoảng cách tới bản dưới từ 0 đến d.',
+        'M and N must lie between the plates: their distance to the lower plate is from 0 to d.',
       ),
     ];
   return [];
@@ -406,8 +409,8 @@ function card(): ScienceCardData {
   return {
     title: L('Thế năng điện. Điện thế', 'Electric potential energy. Potential'),
     model: L(
-      'Điện tích q nằm trong điện trường đều giữa hai bản phẳng song song nhiễm điện trái dấu, hiệu điện thế U, cách nhau d. Bản âm được chọn làm mốc thế năng và mốc điện thế. Điện tích được dời từ M đến N theo đoạn thẳng hoặc theo đường gấp khúc M → P → N.',
-      'A charge q in the uniform field between two oppositely charged parallel plates at voltage U, a distance d apart. The negative plate is the zero of potential energy and of potential. The charge is moved from M to N along a straight line or along the broken path M → P → N.',
+      'Điện tích q nằm trong điện trường đều giữa hai bản phẳng song song nhiễm điện trái dấu, hiệu điện thế U, cách nhau d. Bản dưới được chọn làm mốc thế năng và mốc điện thế, bản trên có điện thế U: bản dưới là bản âm khi U > 0. Điện tích được dời từ M đến N theo đoạn thẳng hoặc theo đường gấp khúc M → P → N.',
+      'A charge q in the uniform field between two oppositely charged parallel plates at voltage U, a distance d apart. The lower plate is the zero of potential energy and of potential and the upper one is at U: the lower plate is the negative one when U > 0. The charge is moved from M to N along a straight line or along the broken path M → P → N.',
     ),
     equations: [
       {
@@ -513,7 +516,7 @@ export const electricPotential: PhysicsScene = {
     ),
     num(
       'hM',
-      L('Khoảng cách từ M tới bản âm', 'Distance from M to the negative plate'),
+      L('Khoảng cách từ M tới bản dưới', 'Distance from M to the lower plate'),
       'h_M',
       DIM.length,
       'cm',
@@ -521,7 +524,7 @@ export const electricPotential: PhysicsScene = {
     ),
     num(
       'hN',
-      L('Khoảng cách từ N tới bản âm', 'Distance from N to the negative plate'),
+      L('Khoảng cách từ N tới bản dưới', 'Distance from N to the lower plate'),
       'h_N',
       DIM.length,
       'cm',

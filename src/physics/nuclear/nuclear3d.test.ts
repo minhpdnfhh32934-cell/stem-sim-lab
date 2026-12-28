@@ -1,4 +1,4 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { DEFAULT_VIEW } from '@/ui/three/frame';
@@ -295,6 +295,17 @@ describe('nuclear 3D scenes', () => {
     // It ends where it began, once: the view then asks for no more frames.
     for (let i = 0; i < 60 * TREMBLE_FOR; i++) scene.tick?.(1 / 30);
     expect(rests).toBe(1);
+    // A tap wakes it for as long again; one in the middle of it changes nothing.
+    const tap = () => scene.pick?.(new THREE.Raycaster());
+    expect(tap()).toBeNull();
+    for (let i = 0; i < 30; i++) scene.tick?.(1 / 30);
+    const awake = Array.from(mesh.instanceMatrix.array);
+    expect(awake).not.toEqual(still);
+    tap();
+    scene.tick?.(0);
+    expect(Array.from(mesh.instanceMatrix.array)).toEqual(awake);
+    for (let i = 0; i < 60 * TREMBLE_FOR; i++) scene.tick?.(1 / 30);
+    expect(rests).toBe(2);
     Array.from(mesh.instanceMatrix.array).forEach((x, k) => {
       expect(x).toBeCloseTo(still[k] ?? NaN, 5);
     });

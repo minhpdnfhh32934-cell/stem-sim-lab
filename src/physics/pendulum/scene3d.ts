@@ -137,7 +137,8 @@ export function buildPendulumScene(
     const w = towerWidth(pivot);
     // Its bars grow with the length: from where a long pendulum fits, thin ones break into dots.
     const u = Math.max(1, 0.22 * L);
-    const z = back - 0.09 - 0.13 * u;
+    // The front of its nearer bars (0.13 u before the middle, 0.05 u thick) stays behind the bob.
+    const z = back - 0.035 - 0.155 * u;
     const deck = pivot + 0.3 * u;
     addTower(kit, deck, deck / Math.max(3, Math.round(deck / 1.5)), {
       reach: side,
@@ -181,7 +182,9 @@ export function buildPendulumScene(
     points.push([-side - w, 0, z], [-side - w / 2, deck + mast, z], [reach + r, 0, 0]);
   }
   still.done();
-  addProtractor(kit, rig, face, full).position.z = back + 0.006 * Math.min(1, L) + 0.002;
+  // On the pin right behind the thread, not back at the support: seen from the side and from above,
+  // the thread would cross the mark of another angle.
+  addProtractor(kit, rig, face, full).position.z = -0.003 * L;
   const cap = kit.mesh(kit.cylinder(), brass, rig);
   cap.scale.set(0.022 * L ** 0.7, 0.012 * L ** 0.7, 0.022 * L ** 0.7);
   cap.rotation.x = Math.PI / 2;
@@ -253,16 +256,19 @@ export function buildPendulumScene(
   for (const m of [ball, neck, hook, cap]) m.castShadow = m.receiveShadow = true;
 
   const arrow = (name: string, token: string) =>
-    addMovingArrow(kit, { radius: 0.0065 * L, color: kit.color(token), name, overlay: true }, rig);
+    addMovingArrow(kit, { radius: 0.0104 * L, color: kit.color(token), name, overlay: true }, rig);
   const v = arrow('pendulum-v', '--chart-1');
   const P = arrow('pendulum-P', '--chart-3');
   const T = arrow('pendulum-T', '--chart-3');
   const vTag = kit.label(o.texts.v, [0, 0, 0], 'strong');
   const PTag = kit.label(o.texts.P, [0, 0, 0], 'strong');
   const TTag = kit.label(o.texts.T, [0, 0, 0], 'strong');
-  // A name stands past its arrow's tip, and past the bob where the arrow is shorter than that.
-  const name = (tag: typeof vTag, x: number, y: number, dx: number, dy: number) => {
-    const f = Math.max(1, (1.6 * r) / (Math.hypot(dx, dy) || 1));
+  // An arrow starts at the bob's surface, or its first part would lie over the ball; its name
+  // stands past its tip.
+  const aim = (to: typeof v, tag: typeof vTag, x: number, y: number, dx: number, dy: number) => {
+    const len = Math.hypot(dx, dy) || 1;
+    to.set(x + (dx * r) / len, y + (dy * r) / len, 0, dx, dy, 0);
+    const f = Math.max(len + r, 1.6 * r) / len;
     tagBeyond(tag, x, pivot + y, 0, dx * f, dy * f);
   };
 
@@ -287,24 +293,20 @@ export function buildPendulumScene(
     // v is tangent (L ω (cos θ, sin θ)); P is down; T points from the bob to the pivot.
     const vx = L * om * Math.cos(th) * kv;
     const vy = L * om * Math.sin(th) * kv;
-    v.set(x, y, 0, vx, vy, 0);
-    name(vTag, x, y, vx, vy);
+    aim(v, vTag, x, y, vx, vy);
     vTag.visible = v.group.visible;
-    const w = q.m * q.g * kf;
-    P.set(x, y, 0, 0, -w, 0);
-    name(PTag, x, y, 0, -w);
+    aim(P, PTag, x, y, 0, -q.m * q.g * kf);
     // Drawn aside from the thread, which is under a bob that is over the pivot.
     PTag.center.x = 0.5 - (0.85 * x) / L;
     const tx = -Math.sin(th) * tension * kf;
     const ty = Math.cos(th) * tension * kf;
-    T.set(x, y, 0, tx, ty, 0);
-    name(TTag, x, y, tx, ty);
+    aim(T, TTag, x, y, tx, ty);
     TTag.visible = T.group.visible;
   };
   place();
 
   // The whole swing with the tip of the weight below it (the whole circle when it goes over).
-  const low = pivot - L - Math.max(r, q.m * q.g * kf);
+  const low = pivot - L - r - q.m * q.g * kf;
   for (const x of [-1, 1]) {
     points.push([x * (reach + r), pivot, 0]);
     points.push([x * (reach + r), Math.min(pivot, pivot + over - L * 0.2), 0]);

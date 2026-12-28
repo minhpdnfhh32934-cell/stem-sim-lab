@@ -6,7 +6,7 @@ import type { SceneKit } from '@/biology/view3d/kit';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
 import { overlap } from '../gas/openingView';
-import { AXIS, BENCH, DIAL, GAP } from '../magnetic/apparatus';
+import { AXIS, BENCH, DIAL, GAP, POLE } from '../magnetic/apparatus';
 import { standingView, sunkInto } from '../magnetic/standingView';
 import { PLACE_BUDGET, testPlace } from '../view3d/placeTesting';
 import { G_GAP, SIDE, SWING, WIDTH } from './apparatus';
@@ -51,6 +51,41 @@ describe('induction 3D binding', () => {
       expect(m.emf).toBe(e);
       expect(m.peak).toBe(Math.abs(e));
     }
+  });
+
+  it('Φ₂ = Φ₁ but for the rounding of the cosines: no e.m.f., and the dial stays at ±1 V', () => {
+    for (const [B2, a1, a2] of [
+      [0.1, 30, 330],
+      [0.1, 45, 315],
+      [-0.1, 30, 150],
+      [-0.1, 45, 135],
+    ] as const) {
+      const at = `B₂ = ${String(B2)}, ${String(a1)}° → ${String(a2)}°`;
+      const s = { ...base(), tab: 'flux' as const, B2, alpha1: a1, alpha2: a2, turn: 0.5 };
+      const raw = averageEmf(s.N, flux(s.B1, s.S, a1), flux(B2, s.S, a2), s.dt);
+      expect(raw, `${at}: the case has noise to clean`).not.toBe(0);
+      const model = induction3d(s);
+      expect([model.emf, model.peak, ...model.readings].map(Math.abs), at).toEqual([0, 0, 0]);
+      const { kit } = testKit();
+      const { needles, full } = build(kit, { model, electro: s.B1 !== B2 }).state();
+      expect(needles[0], at).toBeCloseTo(0, 12);
+      expect(full, at).toBe(1);
+      kit.dispose();
+    }
+  });
+
+  it('a field that dies or is born keeps the side of its other end at B = 0', () => {
+    for (const [B1, B2, side] of [
+      [-0.1, 0, -1],
+      [0, -0.1, -1],
+      [0.1, 0, 1],
+      [0, 0.1, 1],
+    ] as const)
+      for (const turn of [0, 0.005, 0.5, 0.995, 1])
+        expect(
+          induction3d({ ...base(), tab: 'flux', B1, B2, turn }).fieldSign,
+          `${String(B1)} → ${String(B2)}, turn ${String(turn)}`,
+        ).toBe(side);
   });
 
   it('three phases: each coil’s own angle gives the model’s e₁, e₂, e₃', () => {
@@ -126,6 +161,22 @@ describe('what the picture says about itself', () => {
     expect(says({ f: 0.25 })).not.toMatch(/chậm|nhanh/);
     expect(says({ f: 0.3 }, 2)).toContain('nhanh hơn thật');
     expect(says({ f: 0.2 }, 0.5)).toContain('chậm hơn thật');
+  });
+
+  it('where B passes 0 the caption says why the core is left unpainted', () => {
+    const flux = (B1: number, B2: number) => says({ tab: 'flux', B1, B2 });
+    for (const [B1, B2] of [
+      [0.1, 0],
+      [0, -0.1],
+      [0.1, -0.1],
+    ] as const)
+      expect(flux(B1, B2)).toContain('Lúc B = 0');
+    for (const [B1, B2] of [
+      [0.1, 0.2],
+      [0.1, 0.1],
+      [0, 0],
+    ] as const)
+      expect(flux(B1, B2)).not.toContain('Lúc B = 0');
   });
 
   it('three coils of three sizes are said to have one S, and whose Φ₁ it is', () => {
@@ -249,6 +300,9 @@ describe('induction 3D scene', () => {
             expect(overlap(r, q), `${text} on ${other}, ${at}`).toBe(false);
         const box = named(phi);
         expect(box, at).toEqual(still);
+        // Φ close over the coil, n₁ short of the pole its arrow points to.
+        expect(view.px(0, AXIS + SIDE, 0).y - (box?.bottom ?? NaN), at).toBeLessThan(55);
+        expect(named('n₁')?.right, at).toBeLessThan(view.px(GAP, AXIS, POLE.d / 2).x);
         const [nx, , nz] = scene.state().coilNormal;
         // The coil's corners stay under Φ; the tip of n⃗ is right under its own name.
         for (const side of [SIDE, -SIDE])
@@ -324,6 +378,50 @@ describe('induction 3D scene', () => {
         expect(kit.scene.getObjectByName(name), name).toBeUndefined();
       expect(scene.state().needles[0]).toBeCloseTo(0, 12);
       kit.dispose();
+    }
+  });
+
+  it('an electromagnet has poles, their letters and B only while there is a field', () => {
+    for (const B1 of [0.1, -0.1]) {
+      const { kit, track, start } = testKit();
+      const s = { ...base(), tab: 'flux' as const, B1, B2: 0, alpha1: 0, alpha2: 0 };
+      const modelAt = (turn: number) => induction3d({ ...s, turn });
+      const scene = build(kit, { model: modelAt(1), modelAt, electro: true });
+      const shown = () => {
+        const names: string[] = [];
+        kit.scene.updateMatrixWorld();
+        kit.scene.traverseVisible((o) => {
+          const text = (o as { element?: HTMLElement }).element?.textContent;
+          if (o.name || text) names.push(text ?? o.name);
+        });
+        return names;
+      };
+      /** Where the iron begins, from the middle of the gap towards ±x (the coil is nearer). */
+      const iron = (side: number) => {
+        const meshes: THREE.Object3D[] = [];
+        kit.scene.traverseVisible((o) => {
+          if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh)) meshes.push(o);
+        });
+        const from = new THREE.Vector3(side * (NORMAL.flux + 0.002), AXIS + 0.03, 0.03);
+        const ray = new THREE.Raycaster(from, new THREE.Vector3(side, 0, 0));
+        return Math.abs(ray.intersectObjects(meshes, false)[0]?.point.x ?? NaN);
+      };
+      const magnetic = ['ind-north', 'ind-south', 'ind-field', 'B'];
+      const before = nextGeometry();
+      for (const turn of [1, 0.995, 0, 1]) {
+        scene.setTime?.(turn);
+        const at = `B₁ = ${String(B1)}, turn ${String(turn)}`;
+        for (const name of magnetic)
+          expect(shown().includes(name), `${name}, ${at}`).toBe(turn < 1);
+        if (turn < 1)
+          expect(Math.sign(kit.scene.getObjectByName('ind-north')?.position.x ?? 0), at).toBe(
+            -Math.sign(B1),
+          );
+        // The bare core stands where the painted poles stood.
+        for (const side of [-1, 1]) expect(Math.abs(iron(side) - GAP), at).toBeLessThan(0.0015);
+      }
+      expect(nextGeometry()).toBe(before + 1);
+      expectAllFreed(kit, track, start);
     }
   });
 

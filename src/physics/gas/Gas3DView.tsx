@@ -47,17 +47,17 @@ export function Gas3DView({ top }: { top: ReactNode }) {
     `V${k} = ${V >= 1e-6 && V < 100 ? n(V * 1000) : sci(locale, V * 1000)} L`,
     `T${k} = ${n(T, 5)} K`,
   ];
+  const textsAt = (along: number, now: GasState) =>
+    along <= 0
+      ? lines(L('Trạng thái 1', 'State 1'), '₁', now)
+      : along < 1
+        ? lines(L('Đang đổi', 'Changing'), '', now)
+        : lines(L('Trạng thái 2', 'State 2'), '₂', now);
   const at =
     s2 &&
     ((along: number) => {
       const now = stateOnPath(s.process, s1, s2, along);
-      return {
-        cylinders: gas3d(s1, s2, now, mid),
-        texts:
-          along < 1
-            ? lines(L('Đang đổi', 'Changing'), '', now)
-            : lines(L('Trạng thái 2', 'State 2'), '₂', now),
-      };
+      return { cylinders: gas3d(s1, s2, now, mid), texts: textsAt(along, now) };
     });
   // The instruments read up to the largest values met on the way.
   const met = [s1, s2, mid].filter((x) => x !== null);
@@ -74,13 +74,13 @@ export function Gas3DView({ top }: { top: ReactNode }) {
   };
   const end = at?.(1);
   const cylinders = end?.cylinders ?? gas3d(s1, null);
-  const texts = [lines(L('Trạng thái 1', 'State 1'), '₁', s1), ...(end ? [end.texts] : [])];
-  const label = Lz(
-    L(
-      `Hai xi lanh: ${texts.map((t) => t.slice(1).join(', ')).join('; ')}`,
-      `Two cylinders: ${texts.map((t) => t.slice(1).join(', ')).join('; ')}`,
-    ),
-  );
+  const first = lines(L('Trạng thái 1', 'State 1'), '₁', s1);
+  const texts = [first, ...(end ? [end.texts] : [])];
+  // The picture as it stands now, on its way from state 1 to state 2.
+  const now = [first, ...(s2 ? [textsAt(s.along, stateOnPath(s.process, s1, s2, s.along))] : [])]
+    .map(([title, ...values]) => `${title ?? ''}: ${values.join(', ')}`)
+    .join('; ');
+  const label = Lz(L(`Hai xi lanh: ${now}`, `Two cylinders: ${now}`));
   return (
     <Bio3DView
       lesson="idealGas"
