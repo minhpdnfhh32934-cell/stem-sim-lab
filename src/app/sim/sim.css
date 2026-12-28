@@ -264,6 +264,15 @@
   background: var(--pending-soft);
   color: var(--pending);
 }
+/* One width for "mặc định", "đã chỉnh" and "đề bài", kept while the note stands for all of them:
+   the first change never moves a name to another line, nor the slider under the pointer. */
+.params .param__source {
+  min-width: 5.4em;
+  text-align: center;
+}
+.params--default .param__source {
+  visibility: hidden;
+}
 .param__controls {
   display: grid;
   grid-template-columns: 1fr 5.2rem auto;
