@@ -116,6 +116,7 @@ export class HandInput implements GameSystem {
     const { phase, paused } = state.session;
     const shows = phase !== 'playing' || paused ? 'menu' : this.panelOpen() ? 'panel' : 'world';
     const play = this.read(shows);
+    input.handsOn = play !== null;
     if (!play || shows === 'menu') this.cancel();
     if (!play || shows !== 'world') {
       // What the hands did meanwhile is not made up for later.

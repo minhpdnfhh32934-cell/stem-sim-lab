@@ -23,6 +23,8 @@ export class InputState {
    * widths and heights of its reach (HandleSystem); null: no hand holds one, a part follows the view.
    */
   grip: { x: number; y: number } | null = null;
+  /** Hands before the camera play now: what they aim at may lie a little beside (InteractionSystem). */
+  handsOn = false;
   /** Turns this frame in radians, as the device turned (a gyroscope): left and up positive. */
   turnYaw = 0;
   turnPitch = 0;
@@ -65,6 +67,7 @@ export class InputState {
     this.stickY = 0;
     this.handRun = false;
     this.grip = null;
+    this.handsOn = false;
     this.endFrame();
   }
 }

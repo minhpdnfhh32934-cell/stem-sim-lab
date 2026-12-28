@@ -1,7 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { rayBox, type Vec3 } from '../../core/math';
 import type { Game } from '../../game/Game';
 import type { GameEvents } from '../../game/GameEvents';
 import { bootTestGame, lookAt, placePlayer, type CapturedLog, untilIdle } from '../../game/testing';
+import { aimRay } from './aim';
 import type { Interactable } from './InteractionSystem';
 import { oldPhysicsHall } from '../../game/parkedPhysics';
 
@@ -208,6 +210,107 @@ describe('InteractionSystem', () => {
     unregister();
     expect(game.interaction.focused).toBeNull();
     expect(pressed).toBe(1);
+  });
+
+  // User decision 28/12/2026: a fist before the camera takes the nearest usable thing within 3°.
+  describe('with the hands on', () => {
+    const EYE = [2.5, 1.6, 1] as const;
+    const deg = (a: number) => (a * Math.PI) / 180;
+    /** A 4 cm knob 1 m from the eye, its near edge `beside` degrees right of the aim. */
+    const knob = (id: string, beside: number, extra: Partial<Interactable> = {}): Interactable => {
+      const at = deg(beside) + Math.atan(0.02);
+      return {
+        ...panel(id, () => {}),
+        center: [EYE[0] + Math.sin(at), EYE[1], EYE[2] - Math.cos(at)],
+        halfExtents: [0.02, 0.02, 0.02],
+        ...extra,
+      };
+    };
+    const aimed = () => {
+      game.update(0.016);
+      return game.interaction.focused?.id ?? null;
+    };
+
+    beforeEach(() => {
+      placePlayer(game, [EYE[0], 0, EYE[2]]);
+      game.state.player.eyeHeight = EYE[1];
+      lookAt(game, [EYE[0], EYE[1], EYE[2] - 1]);
+      expect(aimed()).toBeNull();
+      game.input.handsOn = true;
+    });
+
+    it('takes what lies within 3 degrees of the aim, and only with the hands', () => {
+      game.interaction.register(knob('near', 2));
+      expect(aimed()).toBe('near');
+      // Whatever else asks for the aim (a part's track, a socket, a hole) gets the ray that meets it.
+      const eye: Vec3 = [0, 0, 0];
+      const dir: Vec3 = [0, 0, 0];
+      aimRay(game.state, eye, dir);
+      const { center, halfExtents, rotation } = game.interaction.focused!;
+      expect(rayBox(eye, dir, center, halfExtents, rotation)).not.toBeNull();
+      game.input.handsOn = false;
+      expect(aimed()).toBeNull();
+      aimRay(game.state, eye, dir);
+      expect(dir[2]).toBeCloseTo(-1, 6);
+    });
+
+    it('takes nothing farther off, behind the eye or out of reach', () => {
+      game.interaction.register(knob('wide', 4));
+      game.interaction.register(knob('behind', 2, { center: [EYE[0], EYE[1], EYE[2] + 1] }));
+      const far = game.config.player.reach + 0.3;
+      game.interaction.register(knob('far', 2, { center: [EYE[0] + 0.05, EYE[1], EYE[2] - far] }));
+      expect(aimed()).toBeNull();
+    });
+
+    it('takes the nearest to the aim of two, and the one aimed at before both', () => {
+      game.interaction.register(knob('second', 2.5));
+      game.interaction.register(knob('first', 1.5, { rotation: [0, 0, 0, 1] }));
+      expect(aimed()).toBe('first');
+      game.interaction.register(
+        knob('exact', 0, {
+          center: [EYE[0], EYE[1], EYE[2] - 1.2],
+          halfExtents: [0.01, 0.01, 0.01],
+        }),
+      );
+      expect(aimed()).toBe('exact');
+    });
+
+    it('goes past a thing that can only be looked at, not past one that can be used', () => {
+      const look = (extra: boolean): Interactable =>
+        knob('bench', 0, {
+          center: [EYE[0], EYE[1] - 0.2, EYE[2] - 1.5],
+          halfExtents: [1, 0.3, 0.1],
+          actions: [{ id: 'x', label: 'x', extra, isAvailable: () => true, perform() {} }],
+        });
+      game.interaction.register(knob('near', 2));
+      game.interaction.register(look(true));
+      expect(aimed()).toBe('near');
+      game.interaction.unregister('bench');
+      game.interaction.register(look(false));
+      expect(aimed()).toBe('bench');
+      game.interaction.unregister('near');
+      game.interaction.unregister('bench');
+      game.interaction.register(look(true));
+      expect(aimed()).toBe('bench'); // alone, it is still what is aimed at
+    });
+
+    it('never takes what a wall or a pane hides, but the next one that is seen', () => {
+      game.interaction.register(knob('hidden', 1));
+      expect(aimed()).toBe('hidden');
+      const cast = vi.spyOn(game.physics, 'castRay');
+      const real = cast.getMockImplementation();
+      expect(real).toBeUndefined();
+      // A pane half a metre away over the first degree and a half to the right of the aim.
+      cast.mockImplementation((_, dir) =>
+        dir[0] > 0 && dir[0] < Math.sin(deg(2.4))
+          ? ({ entityId: null, distance: 0.5 } as never)
+          : null,
+      );
+      expect(aimed()).toBeNull();
+      game.interaction.register(knob('seen', 2.6));
+      expect(aimed()).toBe('seen');
+      cast.mockRestore();
+    });
   });
 
   it('isolates an action that throws', () => {

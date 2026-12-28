@@ -44,6 +44,25 @@ describe('a part slid by a closed hand', () => {
     expect(game.input.isHeld('throw')).toBe(false);
   });
 
+  it('is found just beside the aim too, and held as if aimed at', () => {
+    aim(BOB);
+    const { player } = game.state;
+    game.input.handsOn = false; // where the mouse loses it
+    while (game.interaction.focused?.id === BOB) {
+      player.yaw -= 0.004;
+      game.interaction.update(0);
+    }
+    player.yaw -= (1 * Math.PI) / 180;
+    hands.frames(2);
+    expect(game.interaction.focused?.id).toBe(BOB);
+    hands.close();
+    hands.move(0.1, 0, 0.4);
+    expect(game.handles.sliding?.entityId).toBe(BOB);
+    expect(Math.abs(drawn())).toBeLessThan(45);
+    hands.open();
+    expect(state()).toBe('running');
+  });
+
   it('covers the whole track in one comfortable movement, and a slow hand sets a graduation', () => {
     game.stations.slideByHand(GATE, 'slide', -0.3);
     aim(GATE);
