@@ -34,6 +34,8 @@ const LEAVES = ['#4f8a4b', '#6aa35c', '#3f7440'];
 /** The shell's own skirting is 0.1 high and 12 mm deep: the white base covers it. */
 const BASE = 0.104;
 const BASE_D = 0.014;
+/** The windows' sills: low enough to see the town down there from the room's middle. */
+const SILL = 1;
 /** Paint on a wall: thin, so that High's sockets still stand out of it. */
 const PAINT_D = 0.004;
 
@@ -66,7 +68,7 @@ export function home(room: RoomDefinition, sizeOf: SizeOf): DressPart[] {
   const deskWall = desk && beside(frames, desk);
   const deskSpan = desk && deskWall && over(deskWall, desk, 0.05);
   // Free over the desk: a room to live in. A board hangs there: the teacher's, its far wall panelled.
-  const free = deskWall && deskSpan ? clear(deskWall, ...deskSpan, 1.25, 2.35) : false;
+  const free = deskWall && deskSpan ? clear(deskWall, ...deskSpan, SILL, 2.35) : false;
   const panelled =
     deskWall && !free
       ? frames.find((f) => f.alongX === deskWall.alongX && f !== deskWall)
@@ -90,9 +92,9 @@ export function home(room: RoomDefinition, sizeOf: SizeOf): DressPart[] {
 
   if (bed && bedWall) {
     const [a0, a1] = over(bedWall, bed, 0.1);
-    if (clear(bedWall, a0, a1, 1, 2.35)) {
-      window(out, bedWall, a0, a1, 1, [(a0 + a1) / 2]);
-      sill(out, bedWall, a0, a1, 1);
+    if (clear(bedWall, a0, a1, SILL, 2.35)) {
+      window(out, bedWall, a0, a1, SILL, [(a0 + a1) / 2]);
+      sill(out, bedWall, a0, a1, SILL);
     }
     blanket(out, bed);
     // Three small pictures over its head (not across a panelled wall's fields).
@@ -116,9 +118,9 @@ export function home(room: RoomDefinition, sizeOf: SizeOf): DressPart[] {
     };
     set(free ? studies() : papers(), desk[4] - floor);
     if (free) {
-      window(out, deskWall, ...deskSpan, 1.25, [(b0 + b1) / 2]);
-      sill(out, deskWall, ...deskSpan, 1.25);
-      set(plant(-0.42, 0.065, 0.05, 0.2), 1.25);
+      window(out, deskWall, ...deskSpan, SILL, [(b0 + b1) / 2]);
+      sill(out, deskWall, ...deskSpan, SILL);
+      set(plant(-0.42, 0.065, 0.05, 0.2), SILL);
       shelf(out, frames, desk, clear);
     }
     rug(out, room, deskWall);

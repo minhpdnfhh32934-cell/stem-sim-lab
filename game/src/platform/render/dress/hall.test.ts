@@ -86,7 +86,7 @@ describe('the hall, home and clean dressing', { timeout: 30_000 }, () => {
     expect(found.map((p) => p.wall).sort()).toEqual(['north', 'west']);
     const desk = found.find((p) => p.wall === 'north');
     expect(desk?.a[0]).toBeCloseTo(1.55, 2);
-    expect(desk?.y).toEqual([expect.closeTo(1.25, 3), expect.closeTo(2.35, 3)]);
+    expect(desk?.y).toEqual([expect.closeTo(1, 3), expect.closeTo(2.35, 3)]);
     const bed = found.find((p) => p.wall === 'west');
     expect(bed?.a[0]).toBeCloseTo(0.7, 2);
     expect(bed?.y[1]).toBeCloseTo(2.35, 3);
