@@ -58,6 +58,7 @@ import {
   DARK_CEILING,
   DARK_ROOM_AMBIENT,
   EXPOSURE,
+  floorColorOf,
   FLOOR_ROUGHNESS,
   HEMISPHERE_GIVES_WAY,
   INDOOR_AMBIENT,
@@ -135,18 +136,32 @@ import { DarkroomGlow } from './darkroomGlow';
 import { type DressPart, dressRoom } from './dress';
 import { laserPath } from './dress/darkroom';
 import { fittings } from './dress/fittings';
+import { type Lamp, mirrorFloor, showMirror, wallMap } from './floorMirror';
 import { paintSky } from './sky';
+import { SkyGlass } from './skyGlass';
 import type * as CityModule from './city/CityView';
 import { around, glassGrid, glassPane, type Rect } from './glassFloor';
 import {
   type Footprint,
+  type Pool,
+  drawSun,
   setRoomShade,
   setRoomShadeStrength,
   shadeMap,
   shadeRoomsOf,
   withoutRoomShade,
 } from './roomShade';
-import { baseboards, tileImage, tiles } from './roomShell';
+import { Eyes, StationLight } from './roomMood';
+import {
+  baseboards,
+  ceilingImage,
+  floorImage,
+  type FloorLook,
+  floorLook,
+  layImage,
+  type ShellImage,
+} from './roomShell';
+import { panesOf, roofOf, Sunlight, type SunPane, type SunRoof } from './sunlight';
 import { WaterStreams } from './water';
 
 type StandardMesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
@@ -163,11 +178,11 @@ const roomLit = (m: THREE.Material | THREE.Material[]): m is RoomLitMaterial =>
 interface SceneRooms {
   readonly group: THREE.Group;
   readonly materials: readonly THREE.Material[];
-  /** Its floors' and ceilings' tiles (one texture per slab size). */
-  readonly textures: readonly THREE.Texture[];
   /** What they were built from: High's fittings come and go with the preset. */
   readonly rooms: readonly RoomDefinition[];
   readonly enhanced: boolean;
+  /** The floors that show a sheen, but on Low. */
+  readonly shiny: readonly (readonly [THREE.MeshStandardMaterial, RoomDefinition])[];
   /** Its glass floor, if it has one drawn (High): where it is, and the city's detail. */
   readonly glass: {
     readonly box: THREE.Box3;
@@ -176,6 +191,8 @@ interface SceneRooms {
     readonly roomId: string;
     readonly room: RoomDefinition;
   } | null;
+  /** Its windows and its roof light, for the sun (sunlight.ts). */
+  readonly windows: { readonly panes: readonly SunPane[]; readonly roof: SunRoof | null };
 }
 
 interface EntityView {
@@ -414,6 +431,8 @@ export class WorldRenderer implements GameSystem {
    * and uploaded again; a load (a new session frame) forgets them.
    */
   private readonly dresses = new Map<string, DressPart[]>();
+  /** The walls so dressed, as their floors show them (floorMirror.ts), by dressing. */
+  private readonly wallMaps = new WeakMap<DressPart[], Uint8Array>();
   /** The renderer's prefilter (pmremOf), made with its first environment. */
   private pmrem: THREE.PMREMGenerator | null = null;
   /** Work for idle time (prewarmNeighbours), and the idle callback waiting to run it. */
@@ -538,6 +557,14 @@ export class WorldRenderer implements GameSystem {
   private readonly darkroomGlow = new DarkroomGlow(this.palette, prefersReducedMotion());
   /** The decorations that move by themselves, and what they know of the play. */
   private readonly ambients = AMBIENTS.map((make) => make());
+  /** What is seen through the rooms' windows (their dressing's `outside-sky`). */
+  private readonly skyGlass = new SkyGlass(prefersReducedMotion());
+  /** The sun through them, and the room it was last looked for in (undefined: look again). */
+  private readonly sunlight = new Sunlight(prefersReducedMotion());
+  private sunRoom: string | null | undefined;
+  /** The exposure where the player stands, and the light over the station in use. */
+  private readonly eyes = new Eyes(prefersReducedMotion());
+  private readonly stationLight = new StationLight(prefersReducedMotion());
   private readonly ambientTools: AmbientTools = {
     palette: this.palette,
     still: prefersReducedMotion(),
@@ -795,11 +822,8 @@ export class WorldRenderer implements GameSystem {
   private readonly bufferSize = new THREE.Vector2();
   /** The eye (bobbed, before a shake) the mirrors measure their range from this frame. */
   private readonly mirrorEye = new THREE.Vector3();
-  /** The tile images of floors and ceilings (enhanced), drawn on first use and kept. */
-  private tileImages: {
-    floor: THREE.Texture | null;
-    ceiling: THREE.Texture | null;
-  } | null = null;
+  /** The pictures of floors and ceilings (enhanced), one for all rooms alike, kept once made. */
+  private readonly shellImages = new Map<FloorLook | 'ceiling', ShellImage | null>();
   /** The prefiltered room light (graphics quality), made once on first use, then kept. */
   private environment: THREE.Texture | null = null;
   /** High: each room's reflections, captured from it once (startCapture, captureStep), while it is resident. */
@@ -1098,6 +1122,8 @@ export class WorldRenderer implements GameSystem {
       this.skyPaintedAt = clockS;
       paintSky(this.palette.finish('outside-sky'), clockS);
     }
+    this.skyGlass.update(clockS, dt * (1 - this.life.quiet));
+    this.followSun(clockS, dt);
     const device = this.device;
     if (!device) return;
     const p = this.game.state.player;
@@ -1216,6 +1242,11 @@ export class WorldRenderer implements GameSystem {
     this.water.update(dt);
     this.darkroomGlow.update(dt, this.roomVisible);
     this.life.update(dt);
+    this.stationLight.update(dt, this.life);
+    device.toneMappingExposure = this.eyes.update(
+      dt,
+      this.game.world.roomAt(feet[0], feet[2])?.dark === true,
+    );
     for (const ambient of this.ambients) ambient.update(dt, this.life, this.roomVisible);
     const carry = p.carry;
     for (const view of this.dynamicViews) {
@@ -1302,6 +1333,7 @@ export class WorldRenderer implements GameSystem {
     // Phase N8a: the inspect window's piece or the completed model, in its rectangle, over it all.
     if (this.studio.active) {
       withoutRoomShade(() => {
+        device.toneMappingExposure = EXPOSURE; // it stands in no room, dark or lit
         this.studio.render(device, this.host.clientWidth, this.host.clientHeight);
       });
     }
@@ -2347,6 +2379,8 @@ export class WorldRenderer implements GameSystem {
     this.dropRoomReflections(false);
     for (const id of [...this.views.keys()]) this.removeEntity(id);
     for (const ambient of this.ambients) ambient.dispose();
+    this.skyGlass.dispose();
+    for (const image of this.shellImages.values()) image?.texture.dispose();
     this.reveals.dispose();
     this.water.dispose();
     // The batches, then what they and the views shared: prop parts, then their materials.
@@ -2904,6 +2938,10 @@ export class WorldRenderer implements GameSystem {
   private setLighting(mode: 'basic' | 'enhanced'): void {
     this.enhanced = mode === 'enhanced';
     this.roomLit = this.enhanced && QUALITY[this.game.graphicsQuality].roomLights;
+    // Low is drawn without the sun and the floors' sheen: its cards would pay for every pixel.
+    drawSun(this.roomLit);
+    for (const { shiny } of this.sceneRooms.values())
+      for (const [floor, room] of shiny) this.shineFloor(floor, room);
     this.hemisphere.color.set(this.enhanced ? '#f2f6ff' : '#ffffff');
     this.hemisphere.groundColor.set(this.enhanced ? '#a9a8a4' : '#56606b');
     // Hidden lights are left out of the shaders; only a change of preset or model changes them.
@@ -3046,7 +3084,8 @@ export class WorldRenderer implements GameSystem {
       }
     }
     this.contact.visible = this.enhanced;
-    setRoomShadeStrength(this.enhanced ? q.roomShade : 0, this.enhanced ? q.roomBounce : 0);
+    if (this.enhanced) setRoomShadeStrength(q.roomShade, q.roomBounce, 1);
+    else setRoomShadeStrength(0, 0, 0);
     // High: the room the player stands in, captured upright; otherwise the generated room, tilted.
     const captured =
       q.roomReflections && this.reflectedRoom !== null
@@ -3477,6 +3516,7 @@ export class WorldRenderer implements GameSystem {
     const twin = m.clone();
     twin.aoMap = this.unlit;
     twin.aoMapIntensity = 1 - SWITCHED_OFF_AMBIENT;
+    showMirror(twin, m.defines?.FLOOR_MIRROR !== undefined); // a floor's sheen goes out with its lamps
     return twin;
   }
 
@@ -3758,6 +3798,51 @@ export class WorldRenderer implements GameSystem {
     return null;
   }
 
+  /** The picture a floor or the ceilings are laid with, made on first use. */
+  private shellImage(look: FloorLook | 'ceiling'): ShellImage | null {
+    let image = this.shellImages.get(look);
+    if (image === undefined) {
+      image = look === 'ceiling' ? ceilingImage() : floorImage(look);
+      this.shellImages.set(look, image);
+    }
+    return image;
+  }
+
+  /**
+   * The sheen of a room's floor: its walls and lamps, seen in it (floorMirror.ts). Not on Low,
+   * where not even the walls' map is made.
+   */
+  private shineFloor(floor: THREE.MeshStandardMaterial, room: RoomDefinition): void {
+    if (!this.roomLit || floor.userData.floorMirror !== undefined) {
+      showMirror(floor, this.roomLit);
+      return;
+    }
+    const lamps = room.placements.flatMap((p): Lamp[] => {
+      const visual = this.game.content.items.tryGet(p.item)?.visual;
+      if (visual?.material !== 'light' || p.position[1] < room.bounds.max[1] - 0.3) return [];
+      const [w, , d] = visual.size;
+      const turned = Math.abs(Math.sin(p.rotationY)) > 0.5;
+      return [[p.position[0], p.position[2], (turned ? d : w) / 2, (turned ? w : d) / 2]];
+    });
+    mirrorFloor(floor, room, this.wallsOf(room), lamps, this.skyGlass.low);
+  }
+
+  /** The sun through the windows of the rooms there are, by the hour. */
+  private followSun(clockS: number, dt: number): void {
+    const { roomId } = this.game.state.player;
+    if (roomId !== this.sunRoom) {
+      this.sunRoom = roomId;
+      const windows = [...this.sceneRooms.values()].map((scene) => scene.windows);
+      const roof = windows.find((w) => w.roof)?.roof ?? null;
+      this.sunlight.look(
+        windows.flatMap((w) => w.panes),
+        roof,
+        roomId,
+      );
+    }
+    this.sunlight.update(clockS, dt, this.roomLit, this.life.quiet);
+  }
+
   /**
    * Floor, ceiling and wall boxes per room of scene `sceneId` from `roomSlabs`, the shapes physics
    * collides with, in that scene's lighting (`enhanced`).
@@ -3768,8 +3853,10 @@ export class WorldRenderer implements GameSystem {
     const { city } = QUALITY[this.game.graphicsQuality];
     let glass: SceneRooms['glass'] = null;
     let glassScene: RoomDefinition | null = null;
+    const panes: SunPane[] = [];
+    let roof: SunRoof | null = null;
     const all: THREE.Material[] = [];
-    const textures: THREE.Texture[] = [];
+    const shiny: [THREE.MeshStandardMaterial, RoomDefinition][] = [];
     for (const room of rooms) {
       // Enhanced: matte paint on walls and ceiling, a sealed floor with a little sheen under the
       // sun, the ceiling's glow; basic keeps the look every room had (fully rough, no glow).
@@ -3779,7 +3866,7 @@ export class WorldRenderer implements GameSystem {
           roughness: enhanced ? WALL_ROUGHNESS : 1,
         }),
         floor: new THREE.MeshStandardMaterial({
-          color: room.floorColor,
+          color: enhanced ? floorColorOf(room) : room.floorColor,
           roughness: enhanced ? FLOOR_ROUGHNESS : 1,
         }),
         // A darkened room's ceiling is matte black and never glows (Phú 2026-12-11: the optics
@@ -3805,7 +3892,7 @@ export class WorldRenderer implements GameSystem {
       const hole = enhanced && room.glassFloor && city !== 'none' ? glassRect(room) : null;
       for (const { part, center, halfExtents: h } of slabs) {
         if (part === 'floor' && hole) {
-          this.layGlassFloor(group, room, materials.floor, textures, center, h, hole);
+          this.layGlassFloor(group, room, materials.floor, center, h, hole);
           glass = {
             box: glassBox(hole, room.bounds.min[1]),
             detail: city === 'full' ? 'full' : 'simple',
@@ -3816,15 +3903,12 @@ export class WorldRenderer implements GameSystem {
           continue;
         }
         const geometry = new THREE.BoxGeometry(2 * h[0], 2 * h[1], 2 * h[2]);
-        // Enhanced: floors in 0.6 m tiles, ceilings in 0.6 m panels (their top/bottom face spans
-        // the slab, so the texture repeats once per tile).
+        // Enhanced: the floor as it is laid, the ceiling in 0.6 m panels.
         if (enhanced && part !== 'wall') {
-          this.tileImages ??= { floor: tileImage(false), ceiling: tileImage(true) };
-          const image = this.tileImages[part];
+          const image = this.shellImage(part === 'floor' ? floorLook(room) : 'ceiling');
           if (image) {
-            const map = tiles(image, 2 * h[0], 2 * h[2]);
-            materials[part].map = map;
-            textures.push(map);
+            layImage(geometry, image, 2 * h[0], 2 * h[2]);
+            materials[part].map = image.texture;
           }
         }
         const mesh = new THREE.Mesh(geometry, materials[part]);
@@ -3849,10 +3933,20 @@ export class WorldRenderer implements GameSystem {
       }
       // Its style's cladding and decoration (Phase U): a draw per finish, in the shared palette.
       for (const { finish, geometry } of this.dressOf(room)) {
-        const mesh = new THREE.Mesh(geometry, this.palette.finish(finish));
+        const material =
+          finish === 'outside-sky' ? this.skyGlass.material : this.palette.finish(finish);
+        if (finish === 'outside-sky') {
+          panes.push(...panesOf(room, geometry));
+          roof ??= roofOf(room, geometry);
+        }
+        const mesh = new THREE.Mesh(geometry, material);
         mesh.userData.part = 'skirting'; // receives shadows, casts none
         mesh.userData.roomId = room.id;
         group.add(mesh);
+      }
+      if (enhanced && shinyFloor(room)) {
+        shiny.push([materials.floor, room]);
+        this.shineFloor(materials.floor, room);
       }
       if (room.style === 'optics-darkroom')
         this.darkroomGlow.add(room.id, group, laserPath(room), all);
@@ -3867,7 +3961,9 @@ export class WorldRenderer implements GameSystem {
     this.rooms.add(group);
     this.darknessDirty = true;
     this.shadeSoon();
-    this.sceneRooms.set(sceneId, { group, materials: all, textures, rooms, enhanced, glass });
+    const windows = { panes, roof };
+    this.sceneRooms.set(sceneId, { group, materials: all, rooms, enhanced, shiny, glass, windows });
+    this.sunRoom = undefined;
     // Its city is loaded when the player walks onto the glass's room (`syncCity`), not with the
     // scene: a neighbour scene attached while the player is elsewhere brings no city.
     if (glass && glassScene) this.glassRooms.set(glass.roomId, sceneId);
@@ -3881,12 +3977,17 @@ export class WorldRenderer implements GameSystem {
   private shadeRooms(): void {
     this.shadeAt = Infinity;
     const things: Footprint[] = [];
+    const pools: Pool[] = [];
+    const rooms = [...this.sceneRooms.values()].flatMap((scene) => scene.rooms);
+    // The topic rooms' apparatus in a pool of light each.
+    const lit = new Map(rooms.filter((r) => r.zone && !r.dark).map((r) => [r.id, r]));
     for (const entity of this.game.world.allEntities()) {
       const f = footprint(entity);
       if (f) things.push(f);
+      const room = lit.get(entity.roomId);
+      if (room && entity.item.tags.includes('apparatus')) pools.push({ at: boxOf(entity), room });
     }
-    const rooms = [...this.sceneRooms.values()].flatMap((scene) => scene.rooms);
-    setRoomShade(shadeMap(rooms, things));
+    setRoomShade(shadeMap(rooms, things, pools));
   }
 
   /** High's fittings in a room (dress/fittings.ts): a draw per finish, like its dressing. */
@@ -3937,7 +4038,6 @@ export class WorldRenderer implements GameSystem {
     group: THREE.Group,
     room: RoomDefinition,
     floor: THREE.MeshStandardMaterial,
-    textures: THREE.Texture[],
     center: readonly number[],
     h: readonly number[],
     hole: Rect,
@@ -3945,6 +4045,8 @@ export class WorldRenderer implements GameSystem {
     const [cx = 0, cy = 0, cz = 0] = center;
     const [hx = 0, hy = 0, hz = 0] = h;
     const slab: Rect = [cx - hx, cx + hx, cz - hz, cz + hz];
+    const image = this.shellImage(floorLook(room));
+    if (image) floor.map = image.texture;
     for (const [x0, x1, z0, z1] of around(slab, hole)) {
       const geometry = new THREE.BoxGeometry(x1 - x0, 2 * hy, z1 - z0).translate(
         (x0 + x1) / 2,
@@ -3957,15 +4059,11 @@ export class WorldRenderer implements GameSystem {
       for (let i = 0; i < p.count; i++) {
         uv.setXY(i, (p.getX(i) - slab[0]) / (2 * hx), 1 - (p.getZ(i) - slab[2]) / (2 * hz));
       }
+      if (image) layImage(geometry, image, 2 * hx, 2 * hz);
       const mesh = new THREE.Mesh(geometry, floor);
       mesh.userData.part = 'floor';
       mesh.userData.roomId = room.id;
       group.add(mesh);
-    }
-    this.tileImages ??= { floor: tileImage(false), ceiling: tileImage(true) };
-    if (this.tileImages.floor && !floor.map) {
-      floor.map = tiles(this.tileImages.floor, 2 * hx, 2 * hz);
-      textures.push(floor.map);
     }
     const top = room.bounds.min[1];
     const glassMaterial = this.palette.finish('floor-glass');
@@ -4049,7 +4147,7 @@ export class WorldRenderer implements GameSystem {
   private clearRooms(sceneId?: string): void {
     this.shadeSoon();
     if (sceneId === undefined) setRoomShade(null); // another scene's, or none at all
-    for (const [id, { group, materials, textures }] of [...this.sceneRooms]) {
+    for (const [id, { group, materials }] of [...this.sceneRooms]) {
       if (sceneId !== undefined && id !== sceneId) continue;
       if (this.city?.sceneId === id) this.dropCity();
       for (const [room, scene] of [...this.glassRooms])
@@ -4061,11 +4159,11 @@ export class WorldRenderer implements GameSystem {
       for (const ambient of this.ambients) ambient.drop(group);
       group.removeFromParent();
       for (const material of materials) material.dispose();
-      for (const texture of textures) texture.dispose();
       for (const [room, ceiling] of [...this.ceilings]) {
         if (materials.includes(ceiling)) this.ceilings.delete(room);
       }
       this.sceneRooms.delete(id);
+      this.sunRoom = undefined;
     }
   }
 
@@ -4906,7 +5004,8 @@ export class WorldRenderer implements GameSystem {
    * An attaching scene's rooms' dressings built a room a frame while its entities spawn, not in
    * SceneAttached's frame. In idle time (before 2026-12-13) they could wait behind the neighbours'
    * props and labels and be built in that frame anyway: ~37 ms of a door's 195 ms task (RTX 5070
-   * laptop, profiled; N11 loading).
+   * laptop, profiled; N11 loading). Then their walls as the floors show them, a room a frame too
+   * (~4 ms each; not on Low, which shows none).
    */
   private async dressAhead(rooms: readonly RoomDefinition[]): Promise<void> {
     for (const room of rooms) {
@@ -4914,6 +5013,22 @@ export class WorldRenderer implements GameSystem {
       if (!this.attaching.has(room.id)) return; // attached already, or given up
       this.dressOf(room);
     }
+    for (const room of this.roomLit ? rooms.filter(shinyFloor) : []) {
+      await nextFrame();
+      if (!this.attaching.has(room.id)) return;
+      this.wallsOf(room);
+    }
+  }
+
+  /** `room`'s walls as its floor shows them, read off its dressing the first time. */
+  private wallsOf(room: RoomDefinition): Uint8Array {
+    const dress = this.dressOf(room);
+    let walls = this.wallMaps.get(dress);
+    if (!walls) {
+      walls = wallMap(room, dress, (finish) => this.palette.finish(finish).color);
+      this.wallMaps.set(dress, walls);
+    }
+    return walls;
   }
 
   /** `room`'s dressing where it is in the session frame, built the first time (dresses). */
@@ -5348,12 +5463,23 @@ export function decorMode(quality: GraphicsQuality, on: boolean): DecorMode {
   return QUALITY[quality].roomLights ? 'small' : 'batched';
 }
 
+/** A lit room's sealed floor; the darkrooms' and the closed subjects' keep the look they have. */
+const shinyFloor = ({ dark, style }: RoomDefinition): boolean =>
+  !dark && style !== 'orbital-module' && style !== 'greenhouse';
+
 /** What `entity` covers of its floor: a still thing standing on it, no door. */
 function footprint({ item, pose }: WorldEntity): Footprint | null {
-  const [w, h, d] = item.visual.size;
-  const [x, y, z] = pose.position;
+  const h = item.visual.size[1];
+  const y = pose.position[1];
   if (item.physical.body !== 'static' || item.door || item.slider) return null;
   if (h < 0.25 || y - h / 2 > 0.15) return null;
+  return boxOf({ item, pose });
+}
+
+/** An entity's box seen from above. */
+function boxOf({ item, pose }: Pick<WorldEntity, 'item' | 'pose'>): Footprint {
+  const [w, , d] = item.visual.size;
+  const [x, , z] = pose.position;
   const [, qy, , qw] = pose.rotation;
   return { x, z, hx: w / 2, hz: d / 2, yaw: 2 * Math.atan2(qy, qw) };
 }

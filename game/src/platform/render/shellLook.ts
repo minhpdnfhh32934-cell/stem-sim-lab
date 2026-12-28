@@ -1,9 +1,13 @@
 // How a room's shell looks and how much light there is in it: the numbers of WorldRenderer.
 
+import * as THREE from 'three';
 import type { RoomDefinition } from '../../world/definitions';
+import { zoneOf } from './zones';
 
 /** The picture's exposure (tone mapping). */
 export const EXPOSURE = 1.05;
+/** The same once the eyes are used to a dark room (rooms.json `dark`): never above 1.55. */
+export const DARK_EXPOSURE = 1.45;
 
 /** The painted ceiling. */
 export const CEILING = '#f7f8fa';
@@ -22,6 +26,15 @@ export const SKIRTING_ROUGHNESS = 0.55;
 /** Enhanced: matte paint on the walls, a sealed floor with a little sheen under the sun. */
 export const WALL_ROUGHNESS = 0.92;
 export const FLOOR_ROUGHNESS = 0.62;
+/** How much of its zone's pale tone a lit topic room's floor takes: the labs shared one grey. */
+const FLOOR_TINT = 0.3;
+export function floorColorOf(
+  room: Pick<RoomDefinition, 'floorColor' | 'dark' | 'zone'>,
+): THREE.Color {
+  const color = new THREE.Color(room.floorColor);
+  const zone = room.dark ? null : zoneOf(room);
+  return zone ? color.lerp(new THREE.Color(zone.pale), FLOOR_TINT) : color;
+}
 /**
  * Enhanced scenes: the ceiling's own soft glow (emissive, its colour × this). No light here reaches
  * a downward face but the hemisphere's ground, so the whitest paint rendered darker than the walls

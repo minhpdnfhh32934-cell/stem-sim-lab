@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import rooms from '../../content/rooms.json';
 import { RoomDefinitionSchema } from '../../world/definitions';
 import {
+  drawSun,
   setRoomShade,
   setRoomShadeStrength,
   shadeMap,
@@ -23,6 +24,9 @@ function at(map: NonNullable<ReturnType<typeof shadeMap>>, x: number, z: number)
   );
   return { floor, tall, walls, bounce };
 }
+
+/** The map's alpha in a lit room with no pool of light there. */
+const LIT = 128;
 
 describe('the soft shade where things meet (#481)', () => {
   const kinematics = room('phys-kinematics');
@@ -56,7 +60,33 @@ describe('the soft shade where things meet (#481)', () => {
     const lit = shadeMap([kinematics], []);
     if (!dark || !lit) throw new Error('no map');
     expect(at(dark, middle.x, middle.z).bounce).toBe(0);
-    expect(at(lit, middle.x, middle.z).bounce).toBe(255);
+    expect(at(lit, middle.x, middle.z).bounce).toBe(LIT);
+  });
+
+  it('lights a pool round an apparatus, fading over a metre, kept in its room', () => {
+    const rig = { ...middle, hx: 0.6, hz: 0.3, yaw: 0 };
+    const map = shadeMap([kinematics], [], [{ at: rig, room: kinematics }]);
+    if (!map) throw new Error('no map');
+    const beside = (d: number) => at(map, middle.x + rig.hx + d, middle.z).bounce;
+    expect(beside(0.3)).toBe(255);
+    expect(beside(1.1)).toBeGreaterThan(LIT);
+    expect(beside(1.1)).toBeLessThan(255);
+    expect(beside(1.8)).toBe(LIT);
+    // At the foot of the west wall: nothing over the wall's middle, and two never add up.
+    const wall = { ...rig, x: min[0] + 0.7 };
+    const edge = shadeMap(
+      [kinematics],
+      [],
+      [wall, wall].map((f) => ({ at: f, room: kinematics })),
+    );
+    if (!edge) throw new Error('no map');
+    expect(at(edge, min[0] + 0.05, middle.z).bounce).toBe(255);
+    expect(at(edge, min[0] - 0.25, middle.z).bounce).toBe(LIT);
+    // The dark stays dark.
+    const dark = { ...kinematics, dark: true };
+    const none = shadeMap([dark], [], [{ at: rig, room: dark }]);
+    if (!none) throw new Error('no map');
+    expect(at(none, middle.x, middle.z).bounce).toBe(0);
   });
 
   it('a darkroom keeps its own to the wall, and so does the lit room beside it', () => {
@@ -82,7 +112,7 @@ describe('the soft shade where things meet (#481)', () => {
     for (const [x, z] of faces(optics)) expect(read(x, z)).toEqual([0, 0, 0, 0]);
     for (const r of lit) {
       for (const [x, z] of faces(r))
-        expect(read(x, z), `${r.id} ${x} ${z}`).toEqual([255, 255, 255, 255]);
+        expect(read(x, z), `${r.id} ${x} ${z}`).toEqual([LIT, LIT, LIT, LIT]);
     }
   });
 
@@ -95,7 +125,8 @@ describe('the soft shade where things meet (#481)', () => {
     const renderer = {} as THREE.WebGLRenderer;
     shadeRoomsOf(renderer);
     new THREE.MeshStandardMaterial().onBeforeCompile(shader as never, renderer);
-    const strength = () => [shader.uniforms.uRoomShade?.value, shader.uniforms.uRoomBounce?.value];
+    const strength = () =>
+      ['uRoomShade', 'uRoomBounce', 'uRoomPool'].map((name) => shader.uniforms[name]?.value);
     let freed = 0;
     for (let k = 0; k < 2; k++) {
       setRoomShade(shadeMap([kinematics], []));
@@ -107,12 +138,33 @@ describe('the soft shade where things meet (#481)', () => {
     expect(freed).toBe(1);
     setRoomShade(null);
     expect(freed).toBe(2);
-    setRoomShadeStrength(1, 0.9);
+    setRoomShadeStrength(1, 0.9, 0.8);
     withoutRoomShade(() => {
-      expect(strength()).toEqual([0, 0]);
+      expect(strength()).toEqual([0, 0, 0]);
     });
-    expect(strength()).toEqual([1, 0.9]);
-    setRoomShadeStrength(0, 0);
+    expect(strength()).toEqual([1, 0.9, 0.8]);
+    setRoomShadeStrength(0, 0, 0);
+  });
+
+  it("follows the sun but in Low's programs, which are other ones", () => {
+    const renderer = {} as THREE.WebGLRenderer;
+    shadeRoomsOf(renderer);
+    const material = new THREE.MeshPhysicalMaterial();
+    const program = (sun: boolean) => {
+      drawSun(sun);
+      const { vertexShader, fragmentShader } = THREE.ShaderLib.physical;
+      const shader = { uniforms: {}, vertexShader, fragmentShader };
+      material.onBeforeCompile(shader as never, renderer);
+      return { ...shader, key: material.customProgramCacheKey() };
+    };
+    const [low, medium] = [program(false), program(true)];
+    drawSun(false);
+    expect(low.uniforms).not.toHaveProperty('uSunLight');
+    expect(low.fragmentShader).not.toMatch(/sun/i);
+    expect(low.fragmentShader).toContain('irradiance += roomBounce');
+    expect(medium.uniforms).toHaveProperty('uSunLight');
+    expect(medium.fragmentShader).toContain('roomSun( vRoomAt )');
+    expect(medium.key).not.toBe(low.key);
   });
 
   it('is nothing without a room', () => {
