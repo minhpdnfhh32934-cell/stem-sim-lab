@@ -29,11 +29,12 @@ export function sci(locale: Locale, v: number, sig = 3): string {
   // Said to `formatNumber` as well: its own three decimals would cut 0,0126 to 0,013.
   const digits = { maximumSignificantDigits: sig };
   if (exp >= -2 && exp <= 4) return formatNumber(locale, Number(v.toPrecision(sig)), digits);
-  // From the digits themselves: 10 ** -324 is 0.
-  const [mant = NaN, e = 0] = v
-    .toExponential(sig - 1)
-    .split('e')
-    .map(Number);
+  let mant = Number((v / 10 ** exp).toPrecision(sig));
+  let e = exp;
+  if (Math.abs(mant) >= 10) {
+    mant /= 10;
+    e += 1;
+  }
   const power = powerOfTen(e);
   const m = formatNumber(locale, mant, digits);
   return Math.abs(mant) === 1 ? m.replace('1', power) : `${m}·${power}`;
