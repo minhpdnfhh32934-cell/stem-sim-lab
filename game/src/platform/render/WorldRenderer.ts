@@ -85,7 +85,7 @@ import { RUPTURED_KEY } from '../../gameplay/circuit/CircuitSystem';
 import { PREPARE_M } from '../../gameplay/door/DoorSystem';
 import { buildPendulumFrame, type PendulumFrame } from './pendulumModel';
 import { buildTowerFrame, type TowerFrame } from './towerModel';
-import { SHADOW_LAYER } from './body/BodyModel';
+import { SELF_LAYER, SHADOW_LAYER } from './body/BodyModel';
 import { BodyView } from './body/BodyView';
 import { LOOKS } from './looks';
 import { CardReaders } from './cardReaders';
@@ -473,6 +473,8 @@ export class WorldRenderer implements GameSystem {
     bytes: number;
     /** False once its room sleeps again or wakes anew: it ends there, touching nothing more. */
     wanted: () => boolean;
+    /** A mirror's target its objects are drawn into; null: where the frame draws. */
+    into: THREE.WebGLRenderTarget | null;
     /** When its last batch was drawn (ms, performance.now), under a covering screen. */
     lastAt: number | null;
     done: (frames: number) => void;
@@ -2170,8 +2172,9 @@ export class WorldRenderer implements GameSystem {
     const renderer = this.renderer;
     if (!renderer) return;
     const all = meshesIn([this.scene]);
+    const { entering } = this;
     try {
-      if (this.entering) {
+      if (entering) {
         renderer.setRenderTarget(target);
         try {
           renderer.compile(standInRoot(distinctPrograms(all)), this.camera, this.scene);
@@ -2185,6 +2188,17 @@ export class WorldRenderer implements GameSystem {
         await nextFrame();
       }
       if (this.renderer === renderer) this.keepPrograms(renderer);
+      // Then what it shows drawn there once, a few a frame: the driver's work at a first draw with
+      // these programs, 0.33 s of the first reflection's frame (RTX 5060 laptop, Medium, back from
+      // the corridor, 2026-12-29). Under the entry's light its first frames do it. The player's
+      // own head and arms too, which no other view draws; not the hands, nor another glass.
+      while (this.warming) await nextFrame(); // never in place of a door's or a room's
+      if (entering || this.renderer !== renderer) return;
+      const apart = new Set(meshesIn([this.hands.group, this.mirrors.group]));
+      const shown = all.filter(
+        (o) => (o.layers.isEnabled(0) || o.layers.isEnabled(SELF_LAYER)) && !apart.has(o),
+      );
+      await this.warmDraw(this.firstDraws(renderer, shown), null, WARM_BYTES, undefined, target);
     } catch (error) {
       this.game.log.warn('What a mirror reflects did not compile', error);
     }
@@ -2261,6 +2275,7 @@ export class WorldRenderer implements GameSystem {
     targetMs: number | null = null,
     bytes = WARM_BYTES,
     wanted: () => boolean = () => true,
+    into: THREE.WebGLRenderTarget | null = null,
   ): Promise<number> {
     const w = this.warming;
     w?.done(w.frames); // superseded (a second attach): its objects are shown unwarmed
@@ -2278,6 +2293,7 @@ export class WorldRenderer implements GameSystem {
         targetMs,
         bytes,
         wanted,
+        into,
         lastAt: null,
         done,
       };
@@ -2321,9 +2337,11 @@ export class WorldRenderer implements GameSystem {
       w.bytes * w.pace,
     );
     let shadows = false; // a shadow program or caster of a kind not drawn yet
+    const masks: number[] = []; // held out of sight, or shown already (what a mirror shows)
     for (let i = w.next; i < end; i++) {
       const object = w.objects[i];
       if (!object) continue;
+      masks[i] = object.layers.mask;
       object.layers.set(WARM_LAYER);
       object.frustumCulled = false;
       if (object.castShadow) {
@@ -2341,7 +2359,8 @@ export class WorldRenderer implements GameSystem {
     renderer.shadowMap.autoUpdate = shadows; // else no shadow pass: its programs are there
     if (shadows) this.shadowCache?.invalidate(); // a cached map draws only when asked
     // Into the composer's target under High: the programs a target draws with are not the canvas's.
-    if (this.post) renderer.setRenderTarget(this.post.target);
+    const target = w.into ?? this.post?.target ?? null;
+    if (target) renderer.setRenderTarget(target);
     renderer.setScissorTest(true);
     renderer.setScissor(0, 0, 1, 1);
     renderer.setViewport(0, 0, 1, 1);
@@ -2352,14 +2371,14 @@ export class WorldRenderer implements GameSystem {
         // The frame's own time since the last batch (the game's update, the page): the batch takes
         // its share of the whole (sliceAfter), so slow frames do not stretch the warm-up out.
         const done = performance.now();
-        const target = w.lastAt === null ? w.targetMs : sliceAfter(began - w.lastAt, w.targetMs);
-        w.batch = entryWarmBatch(end - w.next, done - began, target);
+        const slice = w.lastAt === null ? w.targetMs : sliceAfter(began - w.lastAt, w.targetMs);
+        w.batch = entryWarmBatch(end - w.next, done - began, slice);
         w.lastAt = done;
       }
     } finally {
       // The renderer and the batch as they were, whatever the draw did (a throw ends the warm-up).
       renderer.setScissorTest(false);
-      if (this.post) renderer.setRenderTarget(null);
+      if (target) renderer.setRenderTarget(null);
       renderer.setViewport(0, 0, this.canvasSize.x, this.canvasSize.y);
       for (const light of this.shadowLights) {
         light.shadow.camera.layers.set(0);
@@ -2372,7 +2391,7 @@ export class WorldRenderer implements GameSystem {
       for (let i = w.next; i < end; i++) {
         const object = w.objects[i];
         if (!object) continue;
-        object.layers.set(PENDING_LAYER);
+        object.layers.mask = masks[i] ?? 1;
         object.frustumCulled = w.culled[i] ?? true;
       }
       w.next = end;
