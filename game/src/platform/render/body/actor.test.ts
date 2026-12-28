@@ -72,15 +72,26 @@ describe('the teacher standing', () => {
     expect(bones.hips.rotation.z).toBeCloseTo(0, 3);
   });
 
-  it('no one else stands so, and only his mouth is moved', () => {
+  it('no one else stands so, and only his mouth and moustache smile', () => {
     const [other, twin] = [make(character), make({ ...teacher, id: 'someone' })];
     settle(other, person());
     expect(other.model.bones.hips.rotation.z).toBe(0);
     const him = make(teacher);
+    /** How much higher the mouth's corners are than its middle (m). */
+    const lift = (actor: Actor) => {
+      const mouth = actor.model.meshes.find((mesh) => mesh.userData.surface === 'mouth');
+      const at = mouth?.geometry.getAttribute('position');
+      const points = Array.from({ length: at?.count ?? 0 }, (_, i) => [at?.getX(i), at?.getY(i)]);
+      points.sort(([a = 0], [b = 0]) => Math.abs(a) - Math.abs(b));
+      return (points[points.length - 1]?.[1] ?? 0) - (points[0]?.[1] ?? 0);
+    };
+    expect(lift(him)).toBeGreaterThan(0.003);
+    expect(lift(twin)).toBeLessThan(0.002);
     him.model.meshes.forEach((mesh, i) => {
       const [a, b] = [mesh, twin.model.meshes[i]].map((m) => m?.geometry.getAttribute('position'));
       const same = String(a?.array) === String(b?.array);
-      expect(same, String(mesh.userData.surface)).toBe(mesh.userData.surface !== 'mouth');
+      const surface = String(mesh.userData.surface);
+      expect(same, surface).toBe(!['mouth', 'hair'].includes(surface));
     });
   });
 });

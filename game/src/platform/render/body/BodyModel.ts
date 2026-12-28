@@ -86,6 +86,8 @@ export interface BodyShape {
   readonly skirt: boolean;
   readonly glasses: 'none' | 'round' | 'square' | 'shades';
   readonly beard: boolean;
+  /** A wide smile, the moustache's ends up with it (the hub's teacher). */
+  readonly grin?: boolean;
   /** The face's proportions (left out: the drawn face as it is) and the photo hairstyle's measures. */
   readonly face?: FaceShape;
   readonly hairDesign?: HairDesign;
@@ -1113,8 +1115,8 @@ function partsOf(shape: BodyShape): { parts: Part[]; fit: BodyFit } {
   if (!shape.facePhoto) {
     // The mouth: a small line, a woman's a little fuller and rosy, smiling with `blush`.
     // Alluring: wider and fuller, its lower lip drawn, one corner up (a side smile).
-    const smile = shape.blush ? 0.0022 : 0.0004;
-    const mw = (soft ? 0.0072 : 0.0088) * k * (allure ? 1.08 : 1);
+    const smile = shape.grin ? 0.0048 : shape.blush ? 0.0022 : 0.0004;
+    const mw = (shape.grin ? 0.0155 : soft ? 0.0072 : 0.0088) * k * (allure ? 1.08 : 1);
     const left = allure ? 0.0006 : smile;
     const right = allure ? 0.0028 : smile;
     add(
@@ -1129,7 +1131,7 @@ function partsOf(shape: BodyShape): { parts: Part[]; fit: BodyFit } {
           [mw * 0.5, mouth + right * 0.25],
           [mw, mouth + right],
         ],
-        allure ? 0.0017 : soft ? 0.0011 : 0.0006,
+        allure ? 0.0017 : shape.grin || soft ? 0.0011 : 0.0006,
         0.0008,
       ),
     );
@@ -1753,8 +1755,8 @@ function partsOf(shape: BodyShape): { parts: Part[]; fit: BodyFit } {
       head.band(
         -0.42,
         0.42,
-        (x) => nose - 0.0072 * k - 18 * x * x,
-        (x) => mouth + 0.0078 * k - 9 * x * x,
+        (x) => nose - 0.0072 * k - (shape.grin ? 8 : 18) * x * x,
+        (x) => mouth + 0.0078 * k - (shape.grin ? 2 : 9) * x * x,
         (u, v) => 0.0024 * fade(u, v),
       ),
     );

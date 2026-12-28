@@ -382,10 +382,8 @@ function gestureTargets(g: Gesture, t: number, seed: number, out: Targets): Targ
   return out;
 }
 
-/** The hub's teacher (npcs.json): he alone stands at ease, with the start of a smile. */
+/** The hub's teacher (npcs.json): he alone stands at ease, with a smile. */
 const TEACHER = 'teacher-quang';
-/** How far his mouth's corners go up (m). */
-const SMILE_M = 0.0026;
 
 /**
  * At ease, laid over the idle gesture: his weight on the right leg (that hip up, the other knee
@@ -496,7 +494,8 @@ export class Actor {
       this.materials[key].opacity = opacity;
       this.materials[key].depthWrite = false;
     }
-    this.model = buildBody(bodyShapeOf(a), this.materials, shadowMaterial, this.outline);
+    const shape = { ...bodyShapeOf(a), grin: character.id === TEACHER };
+    this.model = buildBody(shape, this.materials, shadowMaterial, this.outline);
     this.group = this.model.group;
     this.group.name = `actor-${character.id}`;
     for (const mesh of this.model.meshes) {
@@ -504,7 +503,6 @@ export class Actor {
       // The coat as their profile says; no goggles or shield in the common room.
       mesh.visible = !slot || (slot === 'body' && character.profile.coat);
     }
-    if (character.id === TEACHER) this.smile();
     this.model.shadows.coat.visible = character.profile.coat;
     if (this.model.outlines) this.model.outlines.coat.visible = character.profile.coat;
     this.hip = this.model.bones.thighL.getWorldPosition(new THREE.Vector3()).y;
@@ -520,18 +518,6 @@ export class Actor {
     );
     this.cloth = new Cloth(this.model);
     if (!silhouette) this.makeProps();
-  }
-
-  /** The mouth's corners up, more the further out they are. */
-  private smile(): void {
-    for (const { geometry, userData } of this.model.meshes) {
-      if (userData.surface !== 'mouth') continue;
-      const at = geometry.getAttribute('position');
-      let half = 0;
-      for (let i = 0; i < at.count; i++) half = Math.max(half, Math.abs(at.getX(i)));
-      for (let i = 0; i < at.count; i++)
-        at.setY(i, at.getY(i) + SMILE_M * (at.getX(i) / half) ** 2);
-    }
   }
 
   /**
