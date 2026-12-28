@@ -194,7 +194,9 @@ for (const [quality, views] of Object.entries(VIEWS)) {
   for (const view of views) {
     const label = `${view.scene}/${view.name} ${quality}`;
     test(`draw calls: ${label}`, async ({ page }) => {
-      test.setTimeout(120_000);
+      test.setTimeout(180_000);
+      // The hub's emblem lights up every 12 s and is one draw while it does: here it stands still.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.addInitScript(countWebGL);
       await page.addInitScript(
         (value) => localStorage.setItem('simlab.settings.graphics', value),
@@ -218,7 +220,8 @@ for (const [quality, views] of Object.entries(VIEWS)) {
             first = now;
             return same;
           },
-          { timeout: 30_000 },
+          // The hub takes about a second a frame in software: 10 frames, three times over.
+          { timeout: 60_000 },
         )
         .toBe(true);
       const values = Object.entries(counts(first)).map(([name, n]) => `${name}=${n}`);
