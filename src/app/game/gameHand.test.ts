@@ -772,6 +772,24 @@ describe('hand control of SimLab 3D', () => {
     expect(gameHand.play()?.uses).toBe(1);
   });
 
+  it('a fist held as a panel opens holds nothing there, nor after it closes, until closed anew', () => {
+    gameHand.start();
+    show(makeFistHand());
+    expect(gameHand.play()).toMatchObject({ uses: 1, hold: { hand: 0, id: 1 } });
+    // The game asks before the next picture comes.
+    expect(gameHand.play('panel')?.hold).toBeNull();
+    show(makeFistHand());
+    expect(gameHand.play()?.hold).toBeNull();
+    show(makeFistHand());
+    expect(gameHand.play()?.hold).toBeNull();
+    show(makePointingHand(), 20);
+    show(makeFistHand());
+    expect(gameHand.play()?.hold).toMatchObject({ hand: 0, id: 2 });
+    show(null);
+    show(null, 10);
+    expect(gameHand.play()?.hold).toBeNull();
+  });
+
   it('a pointer first after 0.5 seconds keeps the walk origin within SAME_WALK', () => {
     const pointAt = (dy: number): HandFrame => {
       const point = drawnHand('point');

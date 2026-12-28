@@ -1225,3 +1225,131 @@ describe('hands as a game pad', () => {
     }
   });
 });
+
+describe('the fist held closed (what the game drags with)', () => {
+  const near0 = expect.closeTo(0, 2) as number;
+  it.each(RATES)(
+    'closes with the press, at its place, and follows the palm (%i a second)',
+    (hz) => {
+      const { read, show } = playing(1 / hz);
+      expect(show(0.5, hand('open')).hold).toBeNull();
+      let out = read(fist());
+      while (out.uses === 0) {
+        expect(out.hold).toBeNull();
+        out = read(fist());
+      }
+      expect(out).toMatchObject({ usesByHand: [1, 0], hold: { hand: 0, id: 1 } });
+      expect(out.hold?.x).toBeCloseTo(0, 2);
+      expect(out.hold?.y).toBeCloseTo(0, 2);
+      // Right and down as the player sees it, in widths and heights of reach.
+      const { hold } = show(1, fist(0.6, 0.7));
+      expect(hold).toMatchObject({ hand: 0, id: 1 });
+      expect(hold?.x).toBeCloseTo(0.2, 2);
+      expect(hold?.y).toBeCloseTo(0.4, 2);
+      expect(show(1, fist(0.45, 0.5)).hold?.x).toBeCloseTo(-0.1, 2);
+    },
+  );
+
+  it.each(RATES)('ends when the hand opens; the opening hand moves nothing (%i a second)', (hz) => {
+    const { read, show } = playing(1 / hz);
+    show(0.5, fist());
+    const before = show(1, fist(0.6)).hold;
+    for (const pose of ['unsure', 'open', 'open'] as const)
+      expect(read(hand(pose, 0.6, 0.6)).hold).toEqual(before);
+    expect(show(0.4, hand('open', 0.6, 0.6)).hold).toBeNull();
+    expect(show(0.7, hand('open')).hold).toBeNull();
+    expect(show(0.5, fist()).hold).toMatchObject({ id: 2, x: near0, y: near0 });
+  });
+
+  it.each(RATES)(
+    'a fist seen badly for a moment waits, then is where it is (%i a second)',
+    (hz) => {
+      const { show } = playing(1 / hz);
+      show(0.5, fist());
+      expect(show(0.4, hand('unsure', 0.6)).hold).toMatchObject({ id: 1, x: 0 });
+      expect(show(1, fist(0.6)).hold?.x).toBeCloseTo(0.2, 2);
+    },
+  );
+
+  it.each(RATES)(
+    'missed for a moment it is the same hold, for longer it is over (%i a second)',
+    (hz) => {
+      const { show } = playing(1 / hz);
+      show(0.5, fist());
+      const before = show(1, fist(0.6)).hold;
+      expect(show(0.2, undefined).hold).toEqual(before);
+      // Given up by the pointer, and back within the moment a fist survives.
+      expect(show(0.1, null).hold).toEqual(before);
+      const back = show(0.6, fist(0.7));
+      expect(back).toMatchObject({ uses: 1, hold: { hand: 0, id: 1 } });
+      expect(back.hold?.x).toBeCloseTo(0.4, 2);
+      show(0.3, undefined);
+      expect(show(0.4, null).hold).toBeNull();
+      // Closed anew: another number, from its own place.
+      expect(show(0.5, fist(0.7))).toMatchObject({
+        uses: 2,
+        hold: { hand: 0, id: 2, x: near0, y: near0 },
+      });
+      expect(show(0.7, hand('low', 0.7, 1.02)).hold).toBeNull();
+    },
+  );
+
+  it('a fist that slips open for a moment goes on with its number, from the same place', () => {
+    const { show } = playing();
+    show(0.5, fist());
+    expect(show(0.3, hand('none')).hold).toBeNull();
+    const again = show(0.6, fist(0.6));
+    expect(again).toMatchObject({ uses: 1, hold: { hand: 0, id: 1 } });
+    expect(again.hold?.x).toBeCloseTo(0.2, 2);
+  });
+
+  it('a later fist of the other hand does not take over; it is told once the first is open', () => {
+    const { show } = playing();
+    show(0.5, hand('open'), fist());
+    expect(show(0.5, fist(), fist(0.6))).toMatchObject({ uses: 2, hold: { hand: 1, id: 1 } });
+    expect(show(0.5, fist(), hand('open', 0.6)).hold).toMatchObject({ hand: 0, id: 1 });
+    // The first hand closes again: now it is the later one.
+    show(0.6, fist(), hand('open', 0.6));
+    expect(show(0.5, fist(), fist(0.6))).toMatchObject({ uses: 3, hold: { hand: 0, id: 1 } });
+  });
+
+  it('a panel or a menu opened meanwhile ends it: only a fist closed afterwards holds', () => {
+    const { read, show, requireNewWalk } = playing();
+    show(0.5, fist());
+    requireNewWalk();
+    expect(read(fist()).hold).toBeNull();
+    expect(show(1, fist(0.6)).hold).toBeNull();
+    // Closed anew over the panel, which then closes.
+    show(0.6, hand('open'));
+    expect(show(0.5, fist()).hold).toMatchObject({ id: 2 });
+    requireNewWalk();
+    expect(show(0.5, fist()).hold).toBeNull();
+    show(0.6, hand('open'));
+    expect(show(0.5, fist()).hold).toMatchObject({ id: 3 });
+  });
+
+  it('another person holds nothing', () => {
+    const play = createHandPlay();
+    let t = 0;
+    const read = (newPerson = false) =>
+      play.update([fist(), null], REACH, (t += DT), ASPECT, newPerson);
+    for (let k = 0; k < 12; k++) read();
+    expect(read().hold).toMatchObject({ id: 1 });
+    expect(read(true).hold).toBeNull();
+  });
+
+  it('a swing is told beside it: the fist is still closed, and the game decides', () => {
+    const { show, swing } = playing();
+    show(0.5, fist(0.4));
+    const out = swing('grab', { dx: 5 });
+    expect(out).toMatchObject({ items: -1, hold: { hand: 0, id: 1 } });
+  });
+
+  it('no picture for longer than a hold lives: the same fist holds nothing until it opens', () => {
+    const { read, show, skip } = playing();
+    show(0.5, fist());
+    skip(1.5);
+    expect(read(fist()).hold).toBeNull();
+    expect(show(1, fist())).toMatchObject({ uses: 1, hold: null });
+  });
+});

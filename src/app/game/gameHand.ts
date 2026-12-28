@@ -271,7 +271,7 @@ export const gameHand: GameHand = {
       (shows === 'world' && lastShows !== null && lastShows !== 'world');
     if (hiddenEdge) {
       reader?.requireNewWalk();
-      if (now) now = { ...now, walk: 0, run: false, turn: 0 };
+      if (now) now = { ...now, walk: 0, run: false, turn: 0, hold: null };
       useGameHandStore.setState({ signs: [], walk: 0, run: false, turn: false });
     }
     lastShows = shows;
