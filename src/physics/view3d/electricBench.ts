@@ -368,6 +368,12 @@ export function dialMarks(full: number, text: (v: number) => string) {
   return two ? { parts, small: 5, every: 2 } : { parts: 10, small: 2, every: 5 };
 }
 
+/** The unit a dial of range `full` is printed in, and how many of it make one `unit`: mA, µV… */
+export function dialUnit(unit: string, full: number): { unit: string; per: number } {
+  const i = full >= 0.01 ? 0 : Math.min(4, Math.ceil(-Math.log10(full) / 3 - 1e-9));
+  return { unit: `${['', 'm', 'µ', 'n', 'p'][i] ?? ''}${unit}`, per: 10 ** (3 * i) };
+}
+
 /** The printed dial: marks, numbers and, clear of the pointer's way, the unit. */
 function dial(kit: SceneKit, unit: string, full: number, locale: Locale): THREE.Material {
   return kit.shared(`dial|${unit}|${String(full)}`, () => {
@@ -381,8 +387,10 @@ function dial(kit: SceneKit, unit: string, full: number, locale: Locale): THREE.
       const cx = W / 2;
       const cy = H / 2 + (DIAL.y - DIAL.pivot) * px;
       const R = DIAL.needle * px * 0.94;
-      const number = (v: number) => formatNumber(locale, Number(v.toPrecision(6)));
-      const { parts, small, every } = dialMarks(full, number);
+      const number = (v: number) => formatNumber(locale, v, { maximumSignificantDigits: 6 });
+      const shown = dialUnit(unit, full);
+      const top = Number((full * shown.per).toPrecision(6));
+      const { parts, small, every } = dialMarks(top, number);
       const marks = parts * small;
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -401,10 +409,10 @@ function dial(kit: SceneKit, unit: string, full: number, locale: Locale): THREE.
         ctx.lineTo(cx + s * (R + (major ? 26 : 15)), cy + c * (R + (major ? 26 : 15)));
         ctx.stroke();
         if (i % (small * every) === 0)
-          ctx.fillText(number((full * i) / marks), cx + s * (R - 40), cy + c * (R - 40));
+          ctx.fillText(number((top * i) / marks), cx + s * (R - 40), cy + c * (R - 40));
       }
       ctx.font = '800 92px Inter, sans-serif';
-      ctx.fillText(unit, W * 0.15, H * 0.83);
+      ctx.fillText(shown.unit, W * 0.15, H * 0.83);
     }
     const map = printed(kit, ctx);
     return new THREE.MeshStandardMaterial({
