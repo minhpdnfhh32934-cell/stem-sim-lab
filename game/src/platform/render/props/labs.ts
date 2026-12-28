@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import type { Prop } from '../../../gameplay/props';
-import { slab } from '../assembly';
+import { loft, slab } from '../assembly';
 import { withSmallParts } from '../detail';
-import type { Finish } from '../palette';
+import { painted } from '../dress/paint';
+import { type Finish, FINISHES } from '../palette';
 import { box, drum, part, type PropBuilder, type PropPart, rod, sphere } from './parts';
 
 // The laboratories' furniture and fittings (docs: Z3 §4, Appendix A). Sizes come from the items:
@@ -18,15 +19,26 @@ const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** The kick plinth under cupboards, and how far it is set back from their sides and fronts. */
 const PLINTH = 0.08;
 const PLINTH_SET = 0.04;
-/** A 30 mm worktop, overhanging the cupboards. */
+/** A bench's base: set back further, on round steel feet that stand in front of it. */
+const BASE_SET = 0.06;
+const FOOT = 0.02;
+/** A 30 mm worktop, overhanging the cupboards, its upper edge taken off at 45°. */
 const TOP = 0.03;
 const OVERHANG = 0.02;
-/** Cupboard fronts stand on a dark backing that shows as the gaps between them. */
+const TOP_EDGE = 0.006;
+/** The shadow line between a worktop and its cupboards. */
+const SHADOW = 0.008;
+/** Cupboard fronts, their edges taken off, on a dark backing that shows as the gaps between them. */
 const BACKING = 0.004;
 const FRONT = 0.018;
-const GAP = 0.008;
-/** How far a bar handle stands out from its front. */
+const FRONT_EDGE = 0.003;
+const GAP = 0.004;
+/** How far a bar handle stands out from its front, and a D-bar's radius. */
 const HANDLE = 0.022;
+const D_BAR = 0.005;
+/** Worktops: blue-grey laminate, or the matte black that stray light needs (Optics, the booths). */
+const WORKTOP = '#a8b5c0';
+const WORKTOP_DARK = FINISHES['worktop-epoxy'].color;
 /** What fronts and handles take before a carcass. */
 const REACH = BACKING + FRONT + HANDLE;
 /** A drawer over a door. */
@@ -60,34 +72,119 @@ function scaled(parts: readonly PropPart[], sx: number, sy: number, sz: number) 
 const span = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) =>
   box(x1 - x0, y1 - y0, z1 - z0, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
 
+/** A rectangle's corners, w × h about the origin, shrunk by the inset (assembly.ts `loft`). */
+const rectangle = (w: number, h: number) => (inset: number) => {
+  const [x, y] = [w / 2 - inset, h / 2 - inset];
+  return [
+    new THREE.Vector2(x, -y),
+    new THREE.Vector2(x, y),
+    new THREE.Vector2(-x, y),
+    new THREE.Vector2(-x, -y),
+  ];
+};
+
+/** A board facing +z between two corners, its front edges taken off by `edge` at 45°. */
+export const boardOut = (
+  x0: number,
+  y0: number,
+  z0: number,
+  x1: number,
+  y1: number,
+  z1: number,
+  edge: number,
+) =>
+  loft(rectangle(x1 - x0, y1 - y0), [
+    [0, z0],
+    [0, z1 - edge],
+    [edge, z1],
+  ]).translate((x0 + x1) / 2, (y0 + y1) / 2, 0);
+
+/** A board facing up between two corners, its upper edges taken off by `edge` at 45°. */
+export const boardUp = (
+  x0: number,
+  y0: number,
+  z0: number,
+  x1: number,
+  y1: number,
+  z1: number,
+  edge: number,
+) =>
+  boardOut(x0, z0, y0, x1, z1, y1, edge)
+    .rotateX(-Math.PI / 2)
+    .translate(0, 0, z0 + z1);
+
+/** A D-bar handle `length` long along x on a front at z: a round bar between two square posts. */
+const dBar = (length: number, x: number, y: number, z: number): G[] => {
+  const end = length / 2 - D_BAR;
+  const at = z + HANDLE - D_BAR;
+  return [
+    new THREE.CylinderGeometry(D_BAR, D_BAR, 2 * end, 6, 1, true)
+      .rotateZ(Math.PI / 2)
+      .translate(x, y, at),
+    ...[-end, end].map((dx) => box(2 * D_BAR, 2 * D_BAR, HANDLE, x + dx, y, z + HANDLE / 2)),
+  ];
+};
+
+/** A bench's round steel feet at the corners of x0…x1 on the line z. */
+const feet = (x0: number, x1: number, z: number, bottom: number) =>
+  [x0 + 2 * FOOT, x1 - 2 * FOOT].map((x) =>
+    drum(FOOT, FOOT, bottom, bottom + PLINTH, 8, true).translate(x, 0, z),
+  );
+
+/** The dark backing of a run of cupboard fronts on a carcass face at z: it shows as their gaps. */
+const backing = (x0: number, x1: number, y0: number, y1: number, z: number) =>
+  span(x0, y0, z, x1, y1, z + BACKING);
+
 /**
- * One bay of cupboard fronts on a carcass face at z (facing +z), across x0…x1 and y0…y1: the dark
- * backing, a drawer over a door (or a door alone), each with a steel bar handle near its top.
+ * One bay of cupboard fronts on a carcass face at z (facing +z) and its backing, across x0…x1 and
+ * y0…y1: a drawer over a door (or a door alone), each with a steel D-bar handle near its top.
  */
 function bay(k: Kit, x0: number, x1: number, y0: number, y1: number, z: number, drawer: number) {
-  k.trim.push(span(x0, y0, z, x1, y1, z + BACKING));
   const [a, b, face] = [x0 + GAP / 2, x1 - GAP / 2, z + BACKING];
   const rows = drawer > 0 ? [y1 - drawer, y1, y0, y1 - drawer] : [y0, y1];
   for (let i = 0; i < rows.length; i += 2) {
     const [c0, c1] = [(rows[i] ?? 0) + GAP / 2, (rows[i + 1] ?? 0) - GAP / 2];
-    k.body.push(span(a, c0, face, b, c1, face + FRONT));
+    k.body.push(boardOut(a, c0, face, b, c1, face + FRONT, FRONT_EDGE));
     const [length, y] = [Math.min(0.16, (b - a) / 2), c1 - Math.min(0.05, (c1 - c0) / 2)];
-    k.steel.push(box(length, 0.012, HANDLE, (a + b) / 2, y, face + FRONT + HANDLE / 2));
+    k.steel.push(...dBar(length, (a + b) / 2, y, face + FRONT));
   }
 }
 
 /** A worktop w × d, its top the box's top, round a hole [x0, x1, z0, z1] if there is one. */
-function worktop(w: number, d: number, top: number, hole?: readonly number[]): G[] {
+function worktop(w: number, d: number, top: number, hole?: readonly number[]): G {
   const y = top - TOP;
-  if (!hole) return [span(-w / 2, y, -d / 2, w / 2, top, d / 2)];
+  if (!hole) return boardUp(-w / 2, y, -d / 2, w / 2, top, d / 2, TOP_EDGE);
   const [x0 = 0, x1 = 0, z0 = 0, z1 = 0] = hole;
-  return [
-    span(-w / 2, y, -d / 2, w / 2, top, z0),
-    span(-w / 2, y, z1, w / 2, top, d / 2),
-    span(-w / 2, y, z0, x0, top, z1),
-    span(x1, y, z0, w / 2, top, z1),
-  ];
+  // The outline's y is −z: turned flat, it lies the right way round.
+  const outline = new THREE.Shape(rectangle(w, d)(0));
+  outline.holes.push(
+    new THREE.Path([
+      new THREE.Vector2(x0, -z1),
+      new THREE.Vector2(x0, -z0),
+      new THREE.Vector2(x1, -z0),
+      new THREE.Vector2(x1, -z1),
+    ]),
+  );
+  return new THREE.ExtrudeGeometry(outline, {
+    depth: TOP - 2 * TOP_EDGE,
+    bevelThickness: TOP_EDGE,
+    bevelSize: TOP_EDGE,
+    bevelOffset: -TOP_EDGE,
+    bevelSegments: 1,
+  })
+    .rotateX(-Math.PI / 2)
+    .translate(0, y + TOP_EDGE, 0);
 }
+
+/**
+ * A bench's four parts are three draws: its cupboards (the item's own colour), its steel, and in
+ * one painted part the worktop with everything dark under it (shadow line, gaps, base, drain).
+ */
+const benchParts = (k: Kit, top: G, color: string): PropPart[] => [
+  part('body', true, k.body),
+  part('paint', true, [painted(top, color), ...k.trim.map((g) => painted(g, FINISHES.trim.color))]),
+  part('steel', false, k.steel),
+];
 
 /** A steel bowl hung in a worktop's hole, its rims flush with the top, a dark drain at its bottom. */
 function bowl(k: Kit, hole: readonly number[], top: number, depth: number) {
@@ -105,51 +202,61 @@ function bowl(k: Kit, hole: readonly number[], top: number, depth: number) {
 }
 
 /**
- * A students' island bench, worked from both long sides: a dark epoxy top with a steel cup sink at
- * its centre (no tap: nothing rises above the worktop, the box's top) on two end pedestals of
- * cupboards — a drawer over a door on each side — with knee space between them, closed down the
- * middle by a modesty panel.
+ * A students' island bench, worked from both long sides: a worktop — with a steel cup sink at its
+ * centre (no tap: nothing rises above the worktop, the box's top) unless it is a dry one — on two
+ * end pedestals of cupboards, a drawer over a door on each side, with knee space between them,
+ * closed down the middle by a modesty panel.
  */
-const labIsland: PropBuilder = ([w = 0, h = 0, d = 0]) => {
-  const [bottom, top] = [-h / 2, h / 2];
-  const [y0, y1] = [bottom + PLINTH, top - TOP]; // the cupboards' bottom and top
-  const half = d / 2 - OVERHANG - REACH; // the pedestals' half depth
-  const outer = w / 2 - OVERHANG;
-  const width = Math.min(0.6, Math.max(0.3, 0.16 * w), outer); // a pedestal's
-  const inner = outer - width; // half the knee space
-  const cup = Math.min(0.16, w / 6, d / 6);
-  const depth = Math.min(0.12, (y1 - y0) / 3); // the cup sink's
-  const hole = [-cup / 2, cup / 2, -cup / 2, cup / 2];
-  const k = kit();
-  const front = kit(); // the +z side's fronts, turned for the −z side
-  for (const x of [inner + width / 2, -inner - width / 2]) {
-    k.body.push(box(width, y1 - y0, 2 * half, x, (y0 + y1) / 2, 0));
-    k.trim.push(
-      box(width - 2 * PLINTH_SET, PLINTH, 2 * (half - PLINTH_SET), x, bottom + PLINTH / 2, 0),
-    );
-    bay(front, x - width / 2, x + width / 2, y0, y1, half, DRAWER);
-  }
-  // The modesty panel, dark like the recess it closes, stops short of the floor and the cup sink.
-  if (inner > 0) k.trim.push(span(-inner, y0 + 0.07, -0.01, inner, y1 - depth - 0.02, 0.01));
-  bowl(k, hole, top, depth);
-  return [
-    part('body', true, [...k.body, ...bothSides(front.body)]),
-    part('worktop-epoxy', true, worktop(w, d, top, hole)),
-    part('steel', false, [...k.steel, ...bothSides(front.steel)]),
-    part('trim', false, [...k.trim, ...bothSides(front.trim)]),
-  ];
-};
-
-/**
- * A bench along a wall (its back at −z): a dark epoxy worktop over a run of cupboards — a drawer
- * over a door in each bay — on a recessed plinth. With a sink: a steel bowl in the middle bay, its
- * centre 0.3 m from the wall, under the wall tap (a separate item); that bay is a door alone.
- */
-const wallBench =
+const labIsland =
   (sink: boolean): PropBuilder =>
   ([w = 0, h = 0, d = 0]) => {
     const [bottom, top] = [-h / 2, h / 2];
-    const [y0, y1] = [bottom + PLINTH, top - TOP];
+    const [y0, y1] = [bottom + PLINTH, top - TOP - SHADOW]; // the cupboards' bottom and top
+    const half = d / 2 - OVERHANG - REACH; // the pedestals' half depth
+    const outer = w / 2 - OVERHANG;
+    const width = Math.min(0.6, Math.max(0.3, 0.16 * w), outer); // a pedestal's
+    const inner = outer - width; // half the knee space
+    const cup = Math.min(0.16, w / 6, d / 6);
+    const depth = sink ? Math.min(0.12, (y1 - y0) / 3) : 0; // the cup sink's
+    const hole = [-cup / 2, cup / 2, -cup / 2, cup / 2];
+    const k = kit();
+    const front = kit(); // the +z side's fronts, turned for the −z side
+    for (const x of [inner + width / 2, -inner - width / 2]) {
+      const [x0, x1] = [x - width / 2, x + width / 2];
+      k.body.push(span(x0, y0, -half, x1, y1, half));
+      k.trim.push(
+        box(width - 2 * BASE_SET, PLINTH, 2 * (half - BASE_SET), x, bottom + PLINTH / 2, 0),
+      );
+      const line = half + BACKING; // the shadow line's half depth
+      k.trim.push(span(x0 + SHADOW, y1, -line, x1 - SHADOW, top - TOP, line));
+      front.trim.push(backing(x0, x1, y0, y1, half));
+      bay(front, x0, x1, y0, y1, half, DRAWER);
+      front.steel.push(...feet(x0, x1, half - BASE_SET / 2, bottom));
+    }
+    // The modesty panel, dark like the recess it closes, stops short of the floor and the cup sink.
+    if (inner > 0) k.trim.push(span(-inner, y0 + 0.07, -0.01, inner, y1 - depth - 0.02, 0.01));
+    if (sink) bowl(k, hole, top, depth);
+    return benchParts(
+      {
+        body: [...k.body, ...bothSides(front.body)],
+        trim: [...k.trim, ...bothSides(front.trim)],
+        steel: [...k.steel, ...bothSides(front.steel)],
+      },
+      worktop(w, d, top, sink ? hole : undefined),
+      WORKTOP,
+    );
+  };
+
+/**
+ * A bench along a wall (its back at −z): a worktop over a run of cupboards — a drawer over a door
+ * in each bay — on a recessed base with steel feet. With a sink: a steel bowl in the middle bay,
+ * its centre 0.3 m from the wall, under the wall tap (a separate item); that bay is a door alone.
+ */
+const wallBench =
+  (sink: boolean, color = WORKTOP): PropBuilder =>
+  ([w = 0, h = 0, d = 0]) => {
+    const [bottom, top] = [-h / 2, h / 2];
+    const [y0, y1] = [bottom + PLINTH, top - TOP - SHADOW];
     const face = d / 2 - OVERHANG - REACH; // the cupboards' front
     const outer = w / 2 - OVERHANG;
     let bays = Math.max(1, Math.round((2 * outer) / 0.6));
@@ -163,26 +270,28 @@ const wallBench =
     const carcass = (x0: number, x1: number, upTo: number) => {
       if (x1 - x0 > 1e-6) k.body.push(span(x0, y0, -d / 2, x1, upTo, face));
     };
+    const line = (x0: number, x1: number) =>
+      k.trim.push(span(x0, y1, -d / 2, x1, top - TOP, face + BACKING));
     if (hole) {
       carcass(-outer, -width / 2, y1);
       carcass(width / 2, outer, y1);
       carcass(-width / 2, width / 2, top - depth - 0.01); // under the bowl
       k.body.push(span(-width / 2, top - depth - 0.01, -d / 2, width / 2, y1, -d / 2 + 0.01));
       bowl(k, hole, top, depth);
-    } else carcass(-outer, outer, y1);
+      line(-outer + SHADOW, -sw / 2);
+      line(sw / 2, outer - SHADOW);
+    } else {
+      carcass(-outer, outer, y1);
+      line(-outer + SHADOW, outer - SHADOW);
+    }
+    k.trim.push(backing(-outer, outer, y0, y1, face));
     for (let i = 0; i < bays; i++) {
       const x0 = -outer + i * width;
       bay(k, x0, x0 + width, y0, y1, face, sink && 2 * i === bays - 1 ? 0 : DRAWER);
     }
-    k.trim.push(
-      span(-outer + PLINTH_SET, bottom, -d / 2, outer - PLINTH_SET, y0, face - PLINTH_SET),
-    );
-    return [
-      part('body', true, k.body),
-      part('worktop-epoxy', true, worktop(w, d, top, hole)),
-      part('steel', false, k.steel),
-      part('trim', false, k.trim),
-    ];
+    k.trim.push(span(-outer + BASE_SET, bottom, -d / 2, outer - BASE_SET, y0, face - BASE_SET));
+    k.steel.push(...feet(-outer, outer, face - BASE_SET / 2, bottom));
+    return benchParts(k, worktop(w, d, top, hole), color);
   };
 
 /**
@@ -388,7 +497,14 @@ const safetyShower: PropBuilder = ([w = 0, h = 0, d = 0]) => {
  * `foot` at its closed end (height y0), open above when `up`, else open below (a shower head).
  * Each band is its own lathe so the rim and foot stay sharp.
  */
-function bowlOf(rim: number, foot: number, y1: number, y0: number, t: number, up: boolean): G[] {
+export function bowlOf(
+  rim: number,
+  foot: number,
+  y1: number,
+  y0: number,
+  t: number,
+  up: boolean,
+): G[] {
   const s = up ? 1 : -1; // which way the inside is from the walls' ends
   // The profile, travelled so each band's front is on its right: outside, rim, inside.
   const profile: [number, number][] = up
@@ -697,6 +813,7 @@ const fumeHood: PropBuilder = ([w = 0, h = 0, d = 0]) => {
     span(-w / 2, ceiling, -d / 2, w / 2, crown, d / 2),
     span(-inner, deck, -d / 2, inner, ceiling, back - 0.01),
   );
+  k.trim.push(backing(-w / 2, w / 2, bottom + PLINTH, base, face));
   bay(k, -w / 2, 0, bottom + PLINTH, base, face, 0);
   bay(k, 0, w / 2, bottom + PLINTH, base, face, 0);
   k.trim.push(
@@ -988,10 +1105,12 @@ const callTeacherButton: PropBuilder = ([w = 0, h = 0, d = 0]) => {
 };
 
 export const LAB_PROPS = {
-  'lab-island': labIsland,
+  'lab-island': labIsland(true),
+  'lab-island-dry': labIsland(false),
   stool,
   'wall-bench': wallBench(false),
   'wall-bench-sink': wallBench(true),
+  'wall-bench-dark': wallBench(false, WORKTOP_DARK),
   tap,
   'cabinet-doors': cabinetDoors,
   'glassware-shelf': glasswareShelf,

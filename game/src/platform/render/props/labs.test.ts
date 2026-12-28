@@ -13,11 +13,15 @@ import { bounds, EPSILON, expectProp, triangles } from './testing';
 
 /** The labs' props as their items carry them: prop, item shape, size, triangles a copy may draw. */
 const SHIPPED = [
-  ['lab-island', 'box', [2.4, 0.9, 1.2], 550], // chem- and bio-island-bench
+  ['lab-island', 'box', [2.4, 0.9, 1.2], 900], // chem- and bio-island-bench
+  ['lab-island-dry', 'box', [2, 0.9, 0.8], 750], // lab-bench
+  ['lab-island-dry', 'box', [1.4, 0.9, 0.8], 750], // circuit-table
   ['stool', 'cylinder', [0.36, 0.65, 0.36], 600], // lab-stool
-  ['wall-bench', 'box', [3, 0.9, 0.7], 400], // bio-wall-bench
-  ['wall-bench-sink', 'box', [3, 0.9, 0.7], 600], // chem-wall-bench
-  ['wall-bench-sink', 'box', [2, 0.9, 0.6], 600], // bio-sink-bench
+  ['wall-bench', 'box', [3, 0.9, 0.7], 700], // bio-wall-bench
+  ['wall-bench', 'box', [2, 0.9, 1.066666], 500], // lab-bench-wide
+  ['wall-bench-sink', 'box', [3, 0.9, 0.7], 900], // chem-wall-bench
+  ['wall-bench-sink', 'box', [2, 0.9, 0.6], 650], // bio-sink-bench
+  ['wall-bench-dark', 'box', [2, 0.9, 0.8], 500], // optics-bench
   ['tap', 'box', [0.12, 0.35, 0.3], 500], // lab-tap
   ['cabinet-doors', 'box', [1.1, 1.8, 0.6], 120], // chem-cabinet-flammable
   ['cabinet-doors', 'box', [1.1, 1, 0.6], 120], // chem-cabinet-corrosive
@@ -118,17 +122,19 @@ describe('laboratory props', () => {
   it('keep the island’s top clear, with a cup sink in it and cupboards on both sides', () => {
     const [w, h, d] = [2.4, 0.9, 1.2];
     const parts = LAB_PROPS['lab-island']([w, h, d]);
-    expect(bounds(finish(parts, 'worktop-epoxy')).max.y).toBeCloseTo(h / 2, 6);
+    expect(bounds(finish(parts, 'paint')).max.y).toBeCloseTo(h / 2, 6);
     const cup = topAt(parts, 0.05, 0.05); // beside the drain at its centre
     expect(cup?.finish).toBe('steel'); // the cup sink's bottom, seen through the top
     expect(cup?.y).toBeLessThan(h / 2 - 0.05);
-    expect(topAt(parts, 0, 0)?.finish).toBe('trim'); // its drain
+    expect(topAt(parts, 0, 0)?.finish).toBe('paint'); // its drain
+    expect(topAt(parts, 0, 0)?.y).toBeLessThan(h / 2 - 0.05);
+    expect(topAt(LAB_PROPS['lab-island-dry']([w, h, d]), 0, 0)?.y).toBeCloseTo(h / 2, 6); // no sink
     for (const [x, z] of [
       [0.6, 0.3],
       [-0.9, -0.4],
     ] as const) {
       const top = topAt(parts, x, z);
-      expect(top?.finish).toBe('worktop-epoxy');
+      expect(top?.finish).toBe('paint');
       expect(top?.y).toBeCloseTo(h / 2, 6);
     }
     // Fronts and handles on both long sides: the island is worked from either.
@@ -142,7 +148,7 @@ describe('laboratory props', () => {
     for (const prop of ['wall-bench', 'wall-bench-sink'] as const) {
       const [w, h, d] = [3, 0.9, 0.7];
       const parts = LAB_PROPS[prop]([w, h, d]);
-      const top = bounds(finish(parts, 'worktop-epoxy'));
+      const top = bounds(finish(parts, 'paint'));
       expect([top.max.y, top.min.z, top.max.z]).toEqual([
         expect.closeTo(h / 2, 6),
         expect.closeTo(-d / 2, 6),
@@ -151,10 +157,30 @@ describe('laboratory props', () => {
       const body = bounds(finish(parts, 'body'));
       expect(body.min.z).toBeCloseTo(-d / 2, 6); // against the wall
       expect(body.max.z).toBeLessThan(d / 2 - 0.02); // the fronts under the worktop's edge
-      expect(bounds(finish(parts, 'trim')).min.y).toBeCloseTo(-h / 2, 6); // the plinth
+      expect(top.min.y).toBeCloseTo(-h / 2, 6); // the plinth, painted with it
+      expect(bounds(finish(parts, 'steel')).min.y).toBeCloseTo(-h / 2, 6); // the feet
+      expect(parts).toHaveLength(3); // a draw each, on every copy
     }
-    // Without a sink the top is one slab; with one, the bowl shows through it.
-    expect(count(finish(LAB_PROPS['wall-bench']([3, 0.9, 0.7]), 'worktop-epoxy'))).toBe(12);
+  });
+
+  it('paint a bench’s top blue-grey, black for the optics bench, dark only under it', () => {
+    const linear = (hex: string) => new THREE.Color(hex);
+    for (const [prop, hex] of [
+      ['wall-bench', '#a8b5c0'],
+      ['lab-island-dry', '#a8b5c0'],
+      ['wall-bench-dark', FINISHES['worktop-epoxy'].color],
+    ] as const) {
+      const [w, h, d] = [2, 0.9, 0.8];
+      const paint = finish(LAB_PROPS[prop]([w, h, d]), 'paint');
+      const [at, colour] = [paint.getAttribute('position'), paint.getAttribute('color')];
+      expect(colour.count).toBe(at.count);
+      for (let i = 0; i < at.count; i++) {
+        const own = at.getY(i) > h / 2 - 0.029 ? linear(hex) : null; // above the slab's underside
+        if (own) expect(colour.getX(i), prop).toBeCloseTo(own.r, 5);
+        else if (at.getY(i) < h / 2 - 0.031)
+          expect(colour.getX(i), prop).toBeCloseTo(linear(FINISHES.trim.color).r, 5);
+      }
+    }
   });
 
   it('set the sink under the wall tap’s outlet, for both sink benches', () => {
@@ -173,9 +199,9 @@ describe('laboratory props', () => {
     ] as const) {
       const bench = LAB_PROPS['wall-bench-sink']([w, h, d]);
       const under = topAt(bench, 0, -d / 2 + fromWall);
-      expect(['steel', 'trim']).toContain(under?.finish); // the bowl or its drain, not the top
+      expect(['steel', 'paint']).toContain(under?.finish); // the bowl or its drain
       expect(under?.y).toBeLessThan(h / 2 - 0.1);
-      expect(topAt(bench, 0, -d / 2 + 0.03)?.finish).toBe('worktop-epoxy'); // behind it
+      expect(topAt(bench, 0, -d / 2 + 0.03)?.y).toBeCloseTo(h / 2, 6); // the top, behind it
     }
   });
 

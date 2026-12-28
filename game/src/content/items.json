@@ -23940,7 +23940,7 @@
       "size": [2, 0.9, 0.8],
       "color": "#5a687a",
       "material": "satin",
-      "prop": "wall-bench"
+      "prop": "wall-bench-dark"
     },
     "burns": {
       "ignitionS": 30
@@ -23971,7 +23971,7 @@
       "size": [1.2, 0.9, 0.8],
       "color": "#5a687a",
       "material": "satin",
-      "prop": "wall-bench"
+      "prop": "wall-bench-dark"
     },
     "burns": {
       "ignitionS": 30

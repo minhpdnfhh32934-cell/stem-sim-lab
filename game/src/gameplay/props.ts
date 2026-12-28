@@ -22,9 +22,11 @@ export const PROPS = [
   'path-light',
   // the laboratories
   'lab-island',
+  'lab-island-dry',
   'stool',
   'wall-bench',
   'wall-bench-sink',
+  'wall-bench-dark',
   'tap',
   'cabinet-doors',
   'glassware-shelf',
@@ -35,6 +37,7 @@ export const PROPS = [
   'refrigerator',
   'plant-shelf',
   'fume-hood',
+  // things that stand on the floor or a desk (platform/render/props/things.ts)
   // the Physics Lab's O-shaped desk over its ring benches (Phú 2026-12-11: one piece, no gaps)
   'ring-desk',
   // the physical lab
