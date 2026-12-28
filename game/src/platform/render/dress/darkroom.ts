@@ -689,7 +689,7 @@ function laser(out: Pieces, room: RoomDefinition, mural: WallFrame): void {
 }
 
 /**
- * An egg-crate louvre under each lamp, dimly lit by it: from across the room the slats hide the
+ * An egg-crate louvre under each lamp, a dim grey: from across the room the slats hide the
  * lamp's bright face (it was the brightest thing in the dark), nearer by more and more of it shows.
  */
 function louvres(out: Pieces, room: RoomDefinition, sizeOf: SizeOf): void {
