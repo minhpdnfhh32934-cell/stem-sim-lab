@@ -10,6 +10,7 @@ import {
   WallPlan,
 } from './frame';
 import { glaze, OCULUS_PANE, RAIL, RAIL_D } from './glazing';
+import { ivy } from './ivy';
 import { painted } from './paint';
 
 // The hall: its roof rests on a ring of sky, panes on all four walls between the pilasters, with
@@ -44,7 +45,7 @@ type Bay = readonly [a0: number, a1: number];
 export function hall(room: RoomDefinition, sizeOf: SizeOf): DressPart[] {
   const out = new Pieces();
   const height = room.bounds.max[1] - room.bounds.min[1];
-  for (const f of wallFrames(room)) {
+  for (const [side, f] of wallFrames(room).entries()) {
     const plan = new WallPlan(room, f, sizeOf);
     const bays = baysOf(plan, height);
     // A high window item inside the ring: its rails end on mullions.
@@ -84,6 +85,14 @@ export function hall(room: RoomDefinition, sizeOf: SizeOf): DressPart[] {
         slats(out, f, [a0, a1]);
       } else {
         joints(out, plan, [a0, a1], uprights);
+      }
+      // Ivy under the ledge, over both ends of a long bay: green between the sky and the boards.
+      if (!corner) {
+        const w = 0.32 * (a1 - a0);
+        const at = 0.35;
+        const top = RING.y0 - 0.3;
+        ivy(out, f, [a0 + at, a0 + at + w], top, 1.5, 2 * side);
+        ivy(out, f, [a1 - at - w, a1 - at], top, 1.5, 2 * side + 1);
       }
     }
   }

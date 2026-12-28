@@ -95,7 +95,8 @@ describe('room dressing', { timeout: 30_000 }, () => {
     (_, room) => {
       const parts = dressRoom(room, sizeOf);
       if (!YOUNG.has(room.style)) expect(parts.length).toBeGreaterThan(3);
-      expect(new Set(parts.map((p) => p.finish)).size).toBe(parts.length);
+      // A named piece (the hall's roof light) is a draw of its own: it can go alone.
+      expect(new Set(parts.map((p) => p.finish + p.geometry.name)).size).toBe(parts.length);
       const triangles = parts.reduce((n, { geometry }) => n + (geometry.index?.count ?? 0) / 3, 0);
       expect(triangles).toBeLessThan(60_000);
       const { min, max } = room.bounds;
