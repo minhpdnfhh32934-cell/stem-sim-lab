@@ -166,8 +166,8 @@ describe('laboratory props', () => {
   it('paint a bench’s top blue-grey, black for the optics bench, dark only under it', () => {
     const linear = (hex: string) => new THREE.Color(hex);
     for (const [prop, hex] of [
-      ['wall-bench', '#a8b5c0'],
-      ['lab-island-dry', '#a8b5c0'],
+      ['wall-bench', '#8d9dab'],
+      ['lab-island-dry', '#8d9dab'],
       ['wall-bench-dark', FINISHES['worktop-epoxy'].color],
     ] as const) {
       const [w, h, d] = [2, 0.9, 0.8];

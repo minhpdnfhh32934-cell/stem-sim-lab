@@ -3,7 +3,7 @@ import type { Prop } from '../../../gameplay/props';
 import { slab } from '../assembly';
 import { painted } from '../dress/paint';
 import { FINISHES } from '../palette';
-import { boardOut, boardUp, bowlOf } from './labs';
+import { boardOut, boardUp, bowlOf, WORKTOP } from './labs';
 import { box, drum, part, type PropBuilder, rod, sphere } from './parts';
 
 // Small equipment that stands about the rooms, drawn inside its item's box: the equipment trolley,
@@ -25,7 +25,7 @@ const trolley: PropBuilder = ([w = 0, h = 0, d = 0]) => {
   const tray = bottom + 0.22;
   const [tx, tz, lip] = [x - tube, z - tube, 0.04];
   const bar = top - 0.09;
-  const grey = '#a8b5c0'; // the worktops'
+  const grey = WORKTOP;
   const wall = (x0: number, z0: number, x1: number, z1: number) =>
     box(x1 - x0, lip, z1 - z0, (x0 + x1) / 2, tray + lip / 2, (z0 + z1) / 2);
   return [

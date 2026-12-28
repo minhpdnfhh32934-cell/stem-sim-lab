@@ -37,7 +37,7 @@ const GAP = 0.004;
 const HANDLE = 0.022;
 const D_BAR = 0.005;
 /** Worktops: blue-grey laminate, or the matte black that stray light needs (Optics, the booths). */
-const WORKTOP = '#a8b5c0';
+export const WORKTOP = '#8d9dab';
 const WORKTOP_DARK = FINISHES['worktop-epoxy'].color;
 /** What fronts and handles take before a carcass. */
 const REACH = BACKING + FRONT + HANDLE;
