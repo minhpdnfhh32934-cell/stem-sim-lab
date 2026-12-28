@@ -41,7 +41,7 @@ const SEAM = 0.03;
 /** The acoustic panels' colour (the finish `acoustic`), into which a booth's lines fade. */
 const WALL = '#2b3b52';
 /** The upper wall's diagrams: their centre height (m) and half size. */
-const DIAGRAM_Y = 3.65;
+const DIAGRAM_Y = 3.9;
 const DIAGRAM = [0.95, 0.62] as const;
 /** The laser's zone along the side walls, from the mural's wall (m). */
 const LASER_REACH = 2.1;
