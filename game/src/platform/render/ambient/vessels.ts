@@ -84,6 +84,9 @@ const water = mixed(toned(line, DEEP), pale);
 
 /** The world's height of the drawing's y = 0, set as the piece is built. */
 let ground = 0;
+/** Where the end of a jet from `y` over `floor` is, `since` s after it left: it falls as anything does. */
+const jetEnd = (y: number, floor: number, since: number) =>
+  ground + Math.max(floor, y - (G * Math.max(0, since) ** 2) / 2);
 
 const LAW: Law = {
   name: 'joined-vessels',
@@ -189,16 +192,15 @@ if ( aLaw.x > 2.5 ) {
     // Brought to rest: the level goes back where it stands, one in all of them still.
     const h = LEVEL + (level - LEVEL) * gain;
     if (u.uLevel) u.uLevel.value = ground + h;
-    /** A jet begun `since` s ago and ended `ended` s ago: both ends fall as anything falls. */
-    const fallen = (since: number) => (G * Math.max(0, since) ** 2) / 2;
-    const jet = (y: number, floor: number, since: number, ended: number): [number, number] => [
-      ground + Math.max(floor, y - fallen(since)),
-      ground + Math.max(floor, y - fallen(ended)),
-    ];
-    const running = t >= 0 && gain > 0.5;
-    const [f0, f1] = running ? jet(PIPE.y, h, t - FILL_S, t - FILL_S - IN.lasts) : [0, 0];
-    const [t0, t1] = running ? jet(TAP.y, TAP.drain, t - LEAD_S, t - CLOSED_S) : [0, 0];
-    (u.uJets?.value as THREE.Vector4).set(f0, f1, t0, t1);
+    const jets = u.uJets?.value as THREE.Vector4;
+    if (t < 0 || gain <= 0.5) jets.set(0, 0, 0, 0);
+    else {
+      // The lower end of each left as it was opened, the upper one as it was shut.
+      jets.x = jetEnd(PIPE.y, h, t - FILL_S);
+      jets.y = jetEnd(PIPE.y, h, t - FILL_S - IN.lasts);
+      jets.z = jetEnd(TAP.y, TAP.drain, t - LEAD_S);
+      jets.w = jetEnd(TAP.y, TAP.drain, t - CLOSED_S);
+    }
   },
   stillAt: -1,
 };

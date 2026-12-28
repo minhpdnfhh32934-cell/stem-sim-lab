@@ -139,7 +139,8 @@ export function levelRun(
       if (t >= lasts) return to;
       let i = 0;
       while ((times[i + 1] ?? lasts) < t) i++;
-      const [t0 = 0, t1 = 1] = [times[i], times[i + 1]];
+      const t0 = times[i] ?? 0;
+      const t1 = times[i + 1] ?? 1;
       return from + (i + (t - t0) / (t1 - t0)) * dh;
     },
   };
