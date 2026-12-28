@@ -8,6 +8,7 @@ import { BUILT_IN_MODELS } from '../../../simulation/models';
 import type { RoomDefinition } from '../../../world/definitions';
 import { onWall, wallFrames, WallPlan } from './frame';
 import { dressRoom } from './index';
+import { mark } from './zones/kinematics';
 
 // Room styles (Phase U): the dressing stays inside its room, out of its doorways, behind or clear
 // of what stands at its walls, and within a triangle budget (decoration, drawn every frame).
@@ -54,6 +55,15 @@ describe('room dressing', { timeout: 30_000 }, () => {
       ]),
     );
     expect(dressRoom(content.rooms.get('teacher-bathroom'), sizeOf)).toEqual([]);
+  });
+
+  it("marks the throwing lane's metres where its signs stand", () => {
+    const room = content.rooms.get('phys-kinematics');
+    const at = (item: string) => room.placements.find((p) => p.item === item)?.position[2];
+    expect(at('projectile-launcher')).toBe(room.bounds.min[2] + mark(0));
+    for (const m of [5, 10, 15, 20]) {
+      expect(at(`range-marker-${m}`)).toBe(room.bounds.min[2] + mark(m));
+    }
   });
 
   it('builds the future gallery inside its bounds and keeps the walking lane open', () => {

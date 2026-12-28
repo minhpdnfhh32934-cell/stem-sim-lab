@@ -1,22 +1,28 @@
-import type { RoomDefinition } from '../../../world/definitions';
-import { zoneOf } from '../zones';
+import type { RoomDefinition, Wall, Zone } from '../../../world/definitions';
+import { type ZoneColors, zoneOf } from '../zones';
 import {
   type DressPart,
   facingWall,
   Pieces,
   type SizeOf,
   wallBox,
+  type WallFrame,
   wallFrames,
   WallPlan,
 } from './frame';
 import { painted } from './paint';
+import { electricityDrawing } from './zones/electricity';
+import { energyDrawing } from './zones/energy';
 import { toned, wallTone } from './zones/flat';
+import { distanceScale } from './zones/kinematics';
+import { matterDrawing } from './zones/matter';
 import { addWindow, around, windowsOf } from './zones/windows';
 
 // Physics (Phase U-3; the calm look since 2026-12-25): bright, quiet walls, so that the first thing
 // seen is the apparatus. White panels with fine joints over a grey base band, a flat grey rail and
 // a grey band under the ceiling; the wall facing the door in the topic's colour; windows high on the
-// outside walls. All of it but the windows' frames lies flat on the wall, behind whatever stands there. Everything painted is one draw: the
+// outside walls; in three rooms one large drawing of the topic's law. All of it but the windows'
+// frames lies flat on the wall, behind whatever stands there. Everything painted is one draw: the
 // finish `paint`, each piece in its own colour. No light of its own.
 
 /** Heights above the floor (m). The ceiling's own (`h`) are given from the top. */
@@ -28,9 +34,10 @@ const UPPER_FROM = 2.715;
 /** The band under the ceiling, from the ceiling down, and the joint round every panel. */
 const CORNICE = 0.3;
 const JOINT = 0.012;
-/** Depths off the wall (m): the panels, the bands a little behind them. */
+/** Depths off the wall (m): the panels, the bands a little behind them, a drawing on them. */
 const PANEL_D = 0.012;
 const BAND_D = 0.01;
+const DRAWING_D = 0.0136;
 
 const PANEL = '#eef2f5';
 const BAND = '#8c98a4';
@@ -42,11 +49,36 @@ const SHADES = [0, 0.02, 0.008, 0.028, 0.014] as const;
 const FIELD_BAND = 0.62;
 const FIELD_JOINT = 0.4;
 
+/** A large drawing of the topic's law: its wall, its place along it from the low end and up (m). */
+interface Drawing {
+  readonly wall: Wall;
+  readonly along: readonly [number, number];
+  readonly up: number;
+  /** It leaves the wall's rail alone (else the rail there is a panel like the others). */
+  readonly rail?: boolean;
+  readonly draw: (
+    out: Pieces,
+    frame: WallFrame,
+    along: readonly [number, number],
+    up: number,
+    d: number,
+    colors: ZoneColors,
+    wall: string,
+  ) => void;
+}
+const DRAWINGS: Partial<Record<Zone, Drawing>> = {
+  kinematics: { wall: 'east', along: [0, 26], up: 1.2, rail: true, draw: distanceScale },
+  energy: { wall: 'east', along: [0.5, 11.5], up: 0.8, draw: energyDrawing },
+  matter: { wall: 'east', along: [8.75, 13.65], up: 0.85, draw: matterDrawing },
+  electricity: { wall: 'west', along: [0.25, 4.15], up: 0.7, draw: electricityDrawing },
+};
+
 export function starshipDeck(room: RoomDefinition, sizeOf: SizeOf): DressPart[] {
   const out = new Pieces();
   const h = room.bounds.max[1] - room.bounds.min[1];
   const colors = zoneOf(room);
   const facing = facingWall(room);
+  const drawing = room.zone && DRAWINGS[room.zone];
   wallFrames(room).forEach((frame, side) => {
     const plan = new WallPlan(room, frame, sizeOf);
     const edges = panelEdges(frame);
@@ -74,7 +106,9 @@ export function starshipDeck(room: RoomDefinition, sizeOf: SizeOf): DressPart[] 
       }
     });
     for (const [y0, y1] of [BASE, RAIL, [h - CORNICE, h] as const]) {
-      const own = y0 === BASE[0] ? BAND : RAIL_GREY;
+      // Behind a drawing the rail is a panel like the others: nothing runs through the picture.
+      const plain = y0 === RAIL[0] && drawing?.wall === frame.wall && !drawing.rail;
+      const own = y0 === BASE[0] ? BAND : plain ? PANEL : RAIL_GREY;
       const hex = field ? toned(field, FIELD_BAND) : own;
       for (const [a0, a1] of plan.runs(y0, y1, true, 0)) flat(hex, a0, a1, y0, y1, BAND_D);
     }
@@ -86,6 +120,10 @@ export function starshipDeck(room: RoomDefinition, sizeOf: SizeOf): DressPart[] 
       }
     }
     for (const window of windows) addWindow(out, frame, window);
+    if (drawing && colors && drawing.wall === frame.wall) {
+      const [a0, a1] = drawing.along.map((a) => frame.span[0] + a) as [number, number];
+      drawing.draw(out, frame, [a0, a1], drawing.up, DRAWING_D, colors, PANEL);
+    }
   });
   return out.parts();
 }
