@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   directionFromYawPitch,
   lerp3,
+  nearBox,
   nlerpQuat,
   type Quat,
   quatFromYaw,
+  rayBox,
+  rotate,
   smoothstep,
   turnView,
   type Vec3,
@@ -80,5 +83,42 @@ describe('turnView', () => {
       12,
     );
     expect(turnView(v, 0.4, 0.1, 0.4, 0.1, [0, 0, 0]).map((n) => +n.toFixed(12))).toEqual(v);
+  });
+});
+
+describe('nearBox', () => {
+  const DEG = 180 / Math.PI;
+  const EYE: Vec3 = [0, 0, 0];
+  const AIM: Vec3 = [0, 0, -1];
+
+  it.each([
+    ['a rail', [0.6, 0.02, 0.02]],
+    ['a bench top', [0.5, 0.3, 0.02]],
+    ['a knob', [0.02, 0.02, 0.02]],
+  ] as [string, Vec3][])('finds the point of %s nearest the aim, however it lies', (_, half) => {
+    let seed = 7;
+    const random = () => ((seed = (seed * 48271) % 2147483647) / 2147483647) * 2 - 1;
+    const inside = half.map((h) => Math.max(h * 0.8, h - 0.005));
+    const steps = inside.map((h) => Math.ceil(h / 0.01));
+    for (let n = 0; n < 60; n++) {
+      const q = [random(), random(), random(), random()];
+      const turn = q.map((v) => v / Math.hypot(...q)) as Quat;
+      const center: Vec3 = [random() * 0.6, random() * 0.6, -1.7 + random() * 0.6];
+      // Every centimetre of it.
+      let best = -1;
+      const at: Vec3 = [0, 0, 0];
+      for (let i = -steps[0]!; i <= steps[0]!; i++)
+        for (let j = -steps[1]!; j <= steps[1]!; j++)
+          for (let k = -steps[2]!; k <= steps[2]!; k++) {
+            const local = [i, j, k].map((v, a) => (v / steps[a]!) * inside[a]!) as Vec3;
+            rotate(turn, local, at);
+            const p = at.map((v, a) => v + center[a]!);
+            best = Math.max(best, -p[2]! / Math.hypot(...p));
+          }
+      const out: Vec3 = [0, 0, 0];
+      const found = nearBox(EYE, AIM, center, half, turn, out);
+      expect(Math.acos(Math.min(1, found)) * DEG).toBeLessThan(Math.acos(best) * DEG + 0.1);
+      expect(rayBox(EYE, out, center, half, turn)).not.toBeNull();
+    }
   });
 });

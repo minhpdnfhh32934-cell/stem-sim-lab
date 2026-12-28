@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Game } from '../game/Game';
+import { lookAt } from '../game/testing';
+import { fistActions } from './handInput';
 import { aimAt, assemble, bootHands, type Hands } from './handPlayTesting';
 
 const PENDULUM = 'phys-waves/pendulum';
@@ -148,6 +150,58 @@ describe('a part slid by a closed hand', () => {
       hands.move(0.1, 0, 0.3);
       expect(game.handles.dragging).toBe(false);
     }
+  });
+
+  it('a fist that slips open for a moment is still that fist: closed again it slides the part on', () => {
+    const slip = () => {
+      const { hold } = hands.play!;
+      hands.open();
+      hands.frames(14);
+      expect(game.handles.dragging).toBe(false);
+      hands.set({ closed: [true, false], hold });
+      hands.frames(2);
+    };
+    aim(GATE);
+    hands.close();
+    hands.move(0.08, 0, 0.3);
+    hands.frames(20);
+    const at = gate();
+    slip();
+    expect(Math.abs(gate() - at)).toBeLessThan(0.002);
+    hands.move(0.08, 0, 0.3);
+    hands.frames(20);
+    expect(game.handles.sliding?.entityId).toBe(GATE);
+    expect(Math.abs(gate() - at)).toBeGreaterThan(0.02);
+    // Let go, that fist is no press on the part.
+    hands.open();
+    expect(hands.asked).toBeNull();
+    expect(game.handles.dragging).toBe(false);
+    // The bob that was let go swings: the fist closed again leaves it alone.
+    aim(BOB);
+    hands.close();
+    hands.move(0.12, 0, 0.4);
+    hands.frames(20);
+    slip();
+    hands.move(0.1, 0, 0.3);
+    expect(game.handles.dragging).toBe(false);
+    expect(state()).toBe('running');
+  });
+
+  it('catches the swinging bob at once: a choice would wait while it swings out of the aim', () => {
+    aim(BOB);
+    hands.close();
+    hands.move(0.12, 0, 0.4);
+    hands.frames(20);
+    hands.open();
+    expect(state()).toBe('running');
+    for (let i = 0; i < 300 && game.interaction.focused?.id !== BOB; i++) {
+      lookAt(game, game.world.entity(BOB)!.pose.position);
+      hands.frames(1);
+    }
+    expect(fistActions(game.interaction, BOB).map((a) => a.id)).toEqual(['catch']);
+    hands.close();
+    expect(hands.asked).toBeNull();
+    expect(state()).toBe('stopped');
   });
 
   it('opened where it closed it is a press: it asks for the part’s other actions', () => {

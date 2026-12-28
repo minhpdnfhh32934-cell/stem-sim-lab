@@ -1,8 +1,11 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Game } from '../game/Game';
+import { CircuitBench, EMF_BENCH } from '../game/circuitBenchTesting';
 import { BEFORE_STATION_SHELF, beforeShelf, takeFromShelf } from '../game/stockTesting';
 import { lookAt, placePlayer } from '../game/testing';
 import { isTablet } from '../gameplay/tablet/tabletRules';
+import { MemorySaveStorage } from '../persistence/SaveSystem';
+import type { HandInput } from './handInput';
 import { aimAt, assemble, bootHands, type Hands, pieceFor } from './handPlayTesting';
 import { type FakeEl, fakeDocument } from './ui/fakeDom';
 import { HandChoiceView } from './ui/HandChoice';
@@ -89,6 +92,27 @@ describe('what a fist asks', () => {
     hands.pick(down!);
     expect(done).toEqual(['turn-up', 'turn-up', 'turn-down']);
     expect(hands.asked).toContain(up);
+  });
+
+  it('so does a rheostat on its board, not a switch', { timeout: 60_000 }, () => {
+    const bench = new CircuitBench(game, new MemorySaveStorage(), EMF_BENCH);
+    bench.fitAt('emf-baseboard', 'board');
+    bench.plug('emf-switch', 0);
+    bench.plug('emf-rheostat', 2);
+    done.length = 0;
+    bench.aim(bench.onBoard(bench.edgeMiddle(2), 0.03));
+    hands.frames(2);
+    hands.fist();
+    for (let i = 0; i < 3; i++) hands.pick('Slide down (less resistance)');
+    hands.pick('Slide up (more resistance)');
+    expect(done).toEqual(['work-down', 'work-down', 'work-down', 'work']);
+    expect(hands.asked).not.toBeNull();
+    hands.input.cancel();
+    bench.aim(bench.onBoard(bench.edgeMiddle(0), 0.03));
+    hands.frames(2);
+    hands.fist();
+    hands.pick('Close the switch');
+    expect(hands.asked).toBeNull();
   });
 
   it('a fist that finds nothing says so, not at every try', () => {
@@ -183,6 +207,47 @@ describe('what a fist asks', () => {
     hands.frames(30);
     expect(game.interaction.heldId).toBeNull();
   });
+
+  it('presses E for its action, though that is offered anew at each look', () => {
+    const timer = `${SPEED}-timer`;
+    aimAt(game, SPEED, timer);
+    const { interaction } = game;
+    const read = interaction.primaryAction(timer)!;
+    vi.spyOn(interaction, 'primaryAction').mockImplementation(() => ({ ...read, label: 'Read' }));
+    vi.spyOn(interaction, 'secondaryAction').mockReturnValue(null);
+    vi.spyOn(interaction, 'ownClickAction').mockReturnValue(null);
+    hands.fist();
+    expect(done).toEqual([`refused ${read.id}`]);
+  });
+
+  it('closes when the thing can no longer do what was asked (another player did it)', () => {
+    const magnet = `${SPEED}-magnet`;
+    aimAt(game, SPEED, magnet);
+    hands.fist();
+    expect(hands.asked).toContain(SWITCH_OFF);
+    game.interaction.perform(magnet, 'trigger');
+    hands.frames(3);
+    expect(game.interaction.primaryAction(magnet)?.label).not.toBe(SWITCH_OFF);
+    expect(hands.asked).toBeNull();
+  });
+});
+
+it('a control dial turned step by step keeps the choice open too', { timeout: 60_000 }, async () => {
+  const { game, hands } = await bootHands('chemistry-lab');
+  const dial = [...game.world.allEntities()].find((e) => e.id.endsWith('/titration-dial-resolution'))!;
+  const [x, , z] = dial.pose.position;
+  for (let k = 0; k < 8 && game.interaction.focused?.id !== dial.id; k++) {
+    placePlayer(game, [x + Math.sin((k * Math.PI) / 4), 0, z + Math.cos((k * Math.PI) / 4)]);
+    hands.frames(6);
+    lookAt(game, dial.pose.position);
+    hands.frames(2);
+  }
+  hands.fist();
+  const [raise, lower] = hands.asked!;
+  hands.pick(raise!);
+  hands.pick(raise!);
+  hands.pick(lower!);
+  expect(hands.asked).toEqual([raise, lower]);
 });
 
 describe('the choice on screen', () => {
@@ -193,11 +258,11 @@ describe('the choice on screen', () => {
     const app = document.createElement('div');
     const run = vi.fn();
     const options = [
-      { label: 'Assemble', repeats: false, run },
-      { label: 'Grab', repeats: false, run },
+      { id: 'assemble', label: 'Assemble', repeats: false, run },
+      { id: 'grab', label: 'Grab', repeats: false, run },
     ];
     const hands = {
-      choice: null as null | { target: string; held: null; options: typeof options },
+      choice: null as HandInput['choice'],
       pick: vi.fn(),
       cancel: vi.fn(),
     };

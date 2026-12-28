@@ -142,6 +142,7 @@ const parameterDial: BehaviorDefinition<z.infer<typeof DialParams>> = {
         get label() {
           return texts.ui('action.raise', 'Raise {quantity}', quantity());
         },
+        repeats: true,
         isAvailable: () => true,
         perform: send(context, { stationId, command: 'adjust', parameter, direction: 1 }),
       },
@@ -150,6 +151,7 @@ const parameterDial: BehaviorDefinition<z.infer<typeof DialParams>> = {
         get label() {
           return texts.ui('action.lower', 'Lower {quantity}', quantity());
         },
+        repeats: true,
         isAvailable: () => true,
         perform: send(context, { stationId, command: 'adjust', parameter, direction: -1 }),
       },

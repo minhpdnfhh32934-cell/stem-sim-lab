@@ -60,6 +60,9 @@ export function rotate(q: Readonly<Quat>, v: Readonly<Vec3>, out: Vec3): Vec3 {
 
 const localOrigin: Vec3 = [0, 0, 0];
 const localDir: Vec3 = [0, 0, 0];
+const localPoint: Vec3 = [0, 0, 0];
+
+const dot = (a: Readonly<Vec3>, b: Readonly<Vec3>) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /**
  * Distance along a ray (unit `dir`) to an oriented box, or null when it misses or lies behind
@@ -94,8 +97,8 @@ export function rayBox(
 const NEAR_INSIDE_M = 0.005;
 
 /**
- * The unit direction from `origin` to the point of an oriented box nearest the ray, just inside its
- * faces, into `out`; the cosine of its angle to the ray (unit `dir`), −1 for one behind the origin.
+ * The unit direction from `origin` to the point of an oriented box at the least angle to the ray, just
+ * inside its faces, into `out`; the cosine of that angle (unit `dir`), below 0 for one behind the origin.
  */
 export function nearBox(
   origin: Readonly<Vec3>,
@@ -105,25 +108,36 @@ export function nearBox(
   rotation: Readonly<Quat>,
   out: Vec3,
 ): number {
-  for (let i = 0; i < 3; i++) out[i] = (center[i] ?? 0) - (origin[i] ?? 0);
-  // Back and forth between the ray and the box: two rounds settle it for a box this size and near.
-  for (let round = 0; round < 3; round++) {
-    const along = Math.max(0, out[0] * dir[0] + out[1] * dir[1] + out[2] * dir[2]);
-    inverseRotate(
-      rotation,
-      origin[0] + dir[0] * along - center[0],
-      origin[1] + dir[1] * along - center[1],
-      origin[2] + dir[2] * along - center[2],
-      localOrigin,
-    );
+  // In the box's own axes, seen from the origin: its middle, and the point sought (on the ray at first).
+  inverseRotate(
+    rotation,
+    center[0] - origin[0],
+    center[1] - origin[1],
+    center[2] - origin[2],
+    localOrigin,
+  );
+  inverseRotate(rotation, dir[0], dir[1], dir[2], localDir);
+  const along = dot(localOrigin, localDir);
+  for (let i = 0; i < 3; i++) localPoint[i] = (localDir[i] ?? 0) * along;
+  // The best place along each edge in turn, the other two kept, until it no longer moves.
+  for (let round = 0, moved = 1; round < 20 && moved > 1e-3; round++) {
+    moved = 0;
     for (let i = 0; i < 3; i++) {
+      const was = localPoint[i] ?? 0;
+      const d = localDir[i] ?? 0;
+      localPoint[i] = 0;
+      const ahead = dot(localPoint, localDir);
+      const best =
+        ahead > 0 ? (d * dot(localPoint, localPoint)) / ahead : d === 0 ? was : d * Infinity;
       const half = halfExtents[i] ?? 0;
       const inside = Math.max(half * 0.8, half - NEAR_INSIDE_M);
-      localOrigin[i] = clamp(localOrigin[i] ?? 0, -inside, inside);
+      const middle = localOrigin[i] ?? 0;
+      const now = clamp(best, middle - inside, middle + inside);
+      localPoint[i] = now;
+      moved = Math.max(moved, Math.abs(now - was));
     }
-    rotate(rotation, localOrigin, out);
-    for (let i = 0; i < 3; i++) out[i] = (out[i] ?? 0) + (center[i] ?? 0) - (origin[i] ?? 0);
   }
+  rotate(rotation, localPoint, out);
   const length = Math.hypot(out[0], out[1], out[2]);
   if (length === 0) return 1;
   for (let i = 0; i < 3; i++) out[i] = (out[i] ?? 0) / length;

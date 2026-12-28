@@ -166,6 +166,30 @@ it('sets a gate to a wanted graduation and leaves it there', { timeout: 60_000 }
   expect(value()).toBeCloseTo(WANTED, 6);
 });
 
+it('a fist that slips open for a moment drags on', { timeout: 60_000 }, async () => {
+  const value = () => game.stations.slideValue(GATE, 'slide');
+  assemble(game, PENDULUM);
+  aimAtSlide(GATE);
+  await lookByHand();
+  await show('grab');
+  await move(0.08, 0, 0.4);
+  expect(game.handles.dragging).toBe(true);
+  hand.show('open');
+  await pass(0.3);
+  hand.show('grab');
+  await pass(0.1);
+  expect(game.handles.dragging).toBe(false);
+  const left = value();
+  await pass(0.6);
+  expect(gameHand.play()).toMatchObject({ uses: 1, hold: { hand: 0, id: 1 } });
+  await move(0.08, 0, 0.4);
+  expect(game.handles.sliding?.entityId).toBe(GATE);
+  expect(Math.abs(value() - left)).toBeGreaterThan(0.02);
+  await show('open');
+  expect(game.handles.dragging).toBe(false);
+  expect(buttons()).toEqual([]);
+});
+
 it('asks which of two actions, and does the one the hand presses', { timeout: 60_000 }, async () => {
   assemble(game, SPEED);
   done.length = 0;

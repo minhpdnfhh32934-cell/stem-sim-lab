@@ -110,12 +110,12 @@ export class Hud implements GameSystem {
   private blastNear = Infinity;
   private readonly blastFrame = createHurtFrame();
   private readonly subscriptions = new Disposables();
+  /** Whether the texts name the hands' signs now (else the keys). */
+  private handsShown = false;
   /**
    * The prompt and the objective, drawn again at most once a frame (in `update`): events only
    * mark them, as a scene's stations attaching publish hundreds in one frame.
    */
-  /** Whether the texts name the hands' signs now (else the keys). */
-  private handsShown = false;
   private readonly promptRedraw = new FrameRedraw(() => this.refreshPrompt());
   private readonly objectiveRedraw = new FrameRedraw(() => this.refreshObjective());
 
