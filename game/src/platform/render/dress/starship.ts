@@ -23,9 +23,10 @@ import { addWindow, around, windowsOf } from './zones/windows';
 // Physics (Phase U-3; the calm look since 2026-12-25): bright, quiet walls, so that the first thing
 // seen is the apparatus. White panels with fine joints over a grey base band, a flat grey rail and
 // a grey band under the ceiling; the wall facing the door in the topic's colour, and a gate of it
-// round the way in; windows high on the outside walls; in three rooms one large drawing of the topic's law. All of it but the windows'
-// frames lies flat on the wall, behind whatever stands there. Everything painted is one draw: the
-// finish `paint`, each piece in its own colour. No light of its own.
+// round the way in; windows high on the outside walls; in four rooms one large drawing of the
+// topic's law. All of it but the windows' frames lies flat on the wall, behind whatever stands
+// there. Everything painted is one draw: the finish `paint`, each piece in its own colour, the sky's
+// light worked in. No light of its own.
 
 /** Heights above the floor (m). The ceiling's own (`h`) are given from the top. */
 const BASE = [0.1, 0.435] as const;
