@@ -75,8 +75,8 @@ const HEIGHT_BALLS_M = L('Độ cao của hai viên bi và M', 'Height of the tw
 
 /** Not all of the water is flat: what the pixels can show is drawn (water.ts). */
 const FAINT_WAVES = L(
-  'Chỗ nào sóng quá sít so với điểm ảnh của màn hình thì chỗ đó mặt nước để phẳng. Phóng to hình để thấy thêm sóng; các số không đổi.',
-  'Where the waves lie too close together for the pixels of the screen, the water is left flat. Zoom in to see more of them; the numbers do not change.',
+  'Chỗ nào sóng quá sít so với điểm ảnh của màn hình thì chỗ đó không hiện sóng. Phóng to hình để thấy thêm sóng; các số không đổi.',
+  'Where the waves lie too close together for the pixels of the screen, none are shown there. Zoom in to see more of them; the numbers do not change.',
 );
 
 export default function Interference3DView() {

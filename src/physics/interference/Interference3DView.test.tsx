@@ -106,8 +106,8 @@ describe('the ripple tank says what its picture leaves out', () => {
   );
 
   it.each([
-    ['vi', 'Vân quá sít', 'chỗ đó mặt nước để phẳng', 'mặt nước 3D để phẳng'],
-    ['en', 'too close together', 'the water is left flat.', 'the 3D water is left flat'],
+    ['vi', 'Vân quá sít', 'chỗ đó không hiện sóng', 'mặt nước 3D để phẳng'],
+    ['en', 'too close together', 'none are shown there.', 'the 3D water is left flat'],
   ] as const)('in %s', (locale, crowded, faint, flat) => {
     // Everything can be seen.
     for (const f of [10, 15]) {
