@@ -664,6 +664,7 @@ html:not([data-device='computer']) .results-close,
   position: absolute;
   right: 0;
   bottom: calc(100% + 6px);
+  background: var(--panel); /* it stands over the scene, not over the panel */
   pointer-events: auto;
 }
 
@@ -7491,11 +7492,17 @@ html:not([data-device='computer']) #app:has(.hud > .results-panel:not(.hidden)) 
   flex-wrap: wrap;
   justify-content: center;
   gap: 16px;
-  width: min(720px, calc(100% - 32px));
+  width: min(752px, calc(100% - 32px));
+  padding: 16px;
+  border: 1px solid var(--line-frame);
+  border-radius: var(--radius-lg);
+  background: var(--panel); /* the buttons' own is see-through: white words over a white cabinet */
   transform: translateX(-50%);
 }
 
-.hand-choice.hidden {
+/* While it asks, the prompt above would still name the signs of the world. */
+.hand-choice.hidden,
+#app:has(.hand-choice:not(.hidden)) .hud-prompt {
   display: none;
 }
 
@@ -7507,9 +7514,8 @@ html:not([data-device='computer']) #app:has(.hud > .results-panel:not(.hidden)) 
 
 .hand-choice-none {
   flex: 0 0 auto;
-  align-self: center;
   min-width: 96px;
-  min-height: 48px;
+  min-height: 72px;
 }
 
 /* The hand's pointer over a panel (handCursor.ts): never takes a click itself. */
