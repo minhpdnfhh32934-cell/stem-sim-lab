@@ -117,8 +117,9 @@ export function buildOperonScene(
     pairs.setColorAt(2 * i + 1, c);
   }
   /** Damaged pairs stand askew: a changed sequence, not a cut strand (illustration). */
-  const askew = (i: number) =>
-    pl.broken.includes(regionOfPair(i)) ? (i % 2 === 0 ? 0.55 : -0.35) : 0;
+  const askew = Array.from({ length: BASE_PAIRS }, (_, i) =>
+    pl.broken.includes(regionOfPair(i)) ? (i % 2 === 0 ? 0.55 : -0.35) : 0,
+  );
   let drawnX = NaN;
   let drawnBubble = NaN;
   const drawDna = () => {
@@ -138,7 +139,7 @@ export function buildOperonScene(
       const mx = (q[0] - p[0]) * reach;
       const my = (q[1] - p[1]) * reach;
       const mz = (q[2] - p[2]) * reach;
-      const a = askew(i);
+      const a = askew[i] ?? 0;
       tip[0] = p[0] + mx + a * 0.4;
       tip[1] = p[1] + my * (1 - Math.abs(a) * 0.5);
       tip[2] = p[2] + mz * (1 - Math.abs(a) * 0.5);
@@ -253,11 +254,11 @@ export function buildOperonScene(
     if (!mrna || !mrnaBases) return;
     const x = mo.transcribedTo;
     made = mrnaLength(x);
-    const shown = made >= 2 && x !== null;
-    mrna.mesh.visible = shown;
-    mrnaBases.count = shown ? made : 0;
+    mrnaBases.count = made;
+    // A backbone needs two points: the first base stands alone.
+    mrna.mesh.visible = made >= 2;
     if (mrnaLabel) mrnaLabel.visible = made >= 6;
-    if (!shown) return;
+    if (x === null) return;
     mrna.tube.count = made;
     for (let k = 0; k < made; k++) {
       mrnaPoint(k, x, p);
@@ -267,13 +268,14 @@ export function buildOperonScene(
       q[2] = p[2];
       w.slab(mrnaBases, k, p, q, k % 2 === 0 ? SLAB : BAR);
     }
+    mrnaBases.instanceMatrix.needsUpdate = true;
+    mrnaPoint(0, x, p);
+    mrnaLabel?.position.set(p[0] - 0.75, p[1] + 0.25, p[2]);
+    if (made < 2) return;
     mrna.tube.extrapolateStart();
     mrna.tube.extrapolateEnd();
     mrna.tube.build();
     mrna.tube.show(0, made - 1);
-    mrnaBases.instanceMatrix.needsUpdate = true;
-    mrnaPoint(0, x, p);
-    mrnaLabel?.position.set(p[0] - 0.75, p[1] + 0.25, p[2]);
   };
 
   const enzymes = pl.enzymes.map((name, k) => {

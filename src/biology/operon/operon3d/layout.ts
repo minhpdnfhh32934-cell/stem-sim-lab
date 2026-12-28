@@ -43,10 +43,10 @@ export const REGIONS: readonly Region[] = DRAWN_BP.map(([id, bp], i) => {
 export const BASE_PAIRS = DRAWN_BP.reduce((s, [, n]) => s + n, 0);
 export const DNA_END = BASE_PAIRS * RISE;
 
+/** A plain loop: asked in every frame (`momentAt`, `enzymeAt`). */
 export function region(id: RegionId): Region {
-  const r = REGIONS.find((x) => x.id === id);
-  if (!r) throw new Error(`no region ${id}`);
-  return r;
+  for (const r of REGIONS) if (r.id === id) return r;
+  throw new Error(`no region ${id}`);
 }
 export const middle = (id: RegionId) => (region(id).from + region(id).to) / 2;
 export const regionOfPair = (bp: number): RegionId =>

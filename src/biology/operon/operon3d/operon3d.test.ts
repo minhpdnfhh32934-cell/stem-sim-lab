@@ -132,11 +132,15 @@ describe('lac operon 3D', () => {
       const sc = buildOperonScene(kit, { input, result: operon(input), texts });
       const rep = kit.scene.getObjectByName('operon-repressor');
       const pol = kit.scene.getObjectByName('operon-polymerase');
+      // Both are there to be measured, the polymerase drawn all along.
+      expect(rep?.children).toHaveLength(2);
+      expect(pol).toBeDefined();
       const end = storySeconds(storyOf(operon(input)));
       let deepest = Infinity;
       for (let t = 0; t <= end; t += 0.1) {
         sc.setTime?.(t);
         kit.scene.updateMatrixWorld();
+        expect(pol?.visible).toBe(true);
         for (const half of rep?.children ?? []) {
           const at = (half as THREE.Mesh).geometry.getAttribute('position');
           for (let i = 0; i < at.count; i += 3) {
@@ -147,8 +151,27 @@ describe('lac operon 3D', () => {
         }
       }
       expect(deepest, JSON.stringify(input)).toBeGreaterThan(0.95);
+      expect(deepest).toBeLessThan(Infinity);
       kit.dispose();
     }
+  });
+
+  it('every mRNA base reported is drawn, the first one too; the backbone from the second', () => {
+    const { kit } = testKit();
+    const input: OperonInput = { lactose: false, lacI: 'broken', operator: 'normal' };
+    const sc = buildOperonScene(kit, { input, result: operon(input), texts });
+    const bases = kit.scene.getObjectByName('operon-mrna-bases') as THREE.InstancedMesh;
+    const backbone = kit.scene.getObjectByName('operon-mrna');
+    const seen = new Set<number>();
+    for (let t = 0; t <= storySeconds(storyOf(operon(input))); t += 0.02) {
+      sc.setTime?.(t);
+      const made = sc.state().now.mrnaBases;
+      seen.add(made);
+      expect(bases.count, `${t.toFixed(2)} s`).toBe(made);
+      expect(backbone?.visible, `${t.toFixed(2)} s`).toBe(made >= 2);
+    }
+    expect([...seen]).toEqual(Array.from({ length: MRNA_BASES + 1 }, (_, k) => k));
+    kit.dispose();
   });
 
   it('the mRNA leaves the DNA at the polymerase and lies over the gene it copies', () => {
