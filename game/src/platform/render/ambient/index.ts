@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import type { RoomDefinition } from '../../../world/definitions';
 import type { SizeOf } from '../dress';
 import type { Palette } from '../palette';
+import { newtonsCradle } from './cradle';
 import type { Life } from './life';
 import { chargeArrows, compassWall } from './needles';
 import { pendulumWave } from './pendulumWave';
@@ -43,4 +44,5 @@ export const AMBIENTS: readonly (() => Ambient)[] = [
   pendulumWave,
   compassWall,
   chargeArrows,
+  newtonsCradle,
 ];
