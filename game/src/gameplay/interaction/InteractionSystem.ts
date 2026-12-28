@@ -101,6 +101,8 @@ export interface Interactable {
   readonly parts?: readonly AimPart[];
   /** Bounding sphere radius covering `halfExtents` and any protruding `parts`. */
   readonly boundRadius?: number;
+  /** What of it the aim is on, for one target that is many things (a circuit board's part or hole). */
+  readonly aimedPart?: string;
   readonly actions: readonly InteractionAction[];
 }
 
@@ -388,6 +390,12 @@ export class InteractionSystem implements GameSystem, Hands {
 
   get focused(): Interactable | null {
     return this.focusedId === null ? null : (this.interactables.get(this.focusedId) ?? null);
+  }
+
+  /** What is aimed at to the part (a knob's box, a board's part or hole): equal only for the same. */
+  get focusedPart(): string | null {
+    const target = this.focused;
+    return target && `${target.id} ${this.focusedPartMask} ${target.aimedPart ?? ''}`;
   }
 
   /** The action `interact` would perform on a target now, or null if none is available. */

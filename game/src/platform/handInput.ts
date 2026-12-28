@@ -66,11 +66,13 @@ export interface HandOption {
 /**
  * What a fist asks where E, the second key and a click do different things (the lead's choice of
  * 28/12/2026, to be confirmed by the user): shown as buttons (ui/HandChoice.ts) that the hand presses
- * as on any panel. It stands only while the same thing is aimed at with the same thing in hand and
+ * as on any panel. It stands only while the same part is aimed at with the same thing in hand and
  * can do the same (a knob turned over and over keeps its buttons).
  */
 export interface HandChoice {
   readonly target: string | null;
+  /** Which part of it (`InteractionSystem.focusedPart`): a board's switch is not its rheostat. */
+  readonly part: string | null;
   readonly held: string | null;
   readonly options: readonly HandOption[];
 }
@@ -118,11 +120,12 @@ export class HandInput implements GameSystem {
 
   constructor(
     private readonly game: Game,
+    /** A panel other than the choice of this system is open. */
     private readonly panelOpen: () => boolean,
     private readonly read: SimlabHand['play'] = (shows) => simlabGame()?.hand?.play(shows) ?? null,
   ) {}
 
-  /** The choice a fist opened, or null. It counts as a panel (`panelOpen`). */
+  /** The choice a fist opened, or null. To all others it is a panel. */
   get choice(): HandChoice | null {
     return this.asked;
   }
@@ -140,12 +143,15 @@ export class HandInput implements GameSystem {
     const { input, state, config } = this.game;
     this.clock += dt;
     this.release();
-    if (this.asked) this.answer(this.asked);
     const { phase, paused } = state.session;
-    const shows = phase !== 'playing' || paused ? 'menu' : this.panelOpen() ? 'panel' : 'world';
+    const menu = phase !== 'playing' || paused;
+    const covered = menu || this.panelOpen();
+    const shows = menu ? 'menu' : covered || this.asked ? 'panel' : 'world';
     const play = this.read(shows);
     input.handsOn = play !== null;
-    if (!play || shows === 'menu') this.cancel();
+    // Asked of a hand that plays, and of that person: else what was pressed is forgotten with it.
+    if (!play || covered || (this.seen ?? play).person !== play.person) this.cancel();
+    else if (this.asked) this.answer(this.asked);
     if (!play || shows !== 'world') {
       // What the hands did meanwhile is not made up for later.
       this.seen = play;
@@ -255,7 +261,9 @@ export class HandInput implements GameSystem {
     const target = interaction.focused?.id ?? null;
     const options = this.optionsAt(target);
     const [only] = options;
-    if (options.length > 1) this.asked = { target, held: interaction.heldId, options };
+    if (options.length > 1) {
+      this.asked = { target, part: interaction.focusedPart, held: interaction.heldId, options };
+    }
     else if (target !== null && only) {
       // By its own key, so that a refusal and a hand that acts are as with the key.
       if (only.id === interaction.primaryAction(target)?.id) this.press('interact');
@@ -319,7 +327,7 @@ export class HandInput implements GameSystem {
     this.picked = null;
     const ids = (options: readonly HandOption[]) => options.map((o) => o.id).join();
     const same = () =>
-      (interaction.focused?.id ?? null) === asked.target &&
+      interaction.focusedPart === asked.part &&
       interaction.heldId === asked.held &&
       (asked.options.some((o) => o.repeats) ||
         ids(this.optionsAt(asked.target)) === ids(asked.options));

@@ -148,13 +148,11 @@ async function start(app: HTMLElement, opening: IntroPhases, gpu: string | null)
       const audio = new AudioLoader(g, settings);
       // LAN rooms (Phase M): only under the dev server (npm run dev:lan); the menu says so otherwise.
       const rooms = new LanRooms(g);
-      // A panel is open: the gamepad leaves the world alone (the hands: `panelHasMouse`).
       // The room's chat line and voice (2026-11-12); the chat line has the mouse while typing.
       let chat: ChatView | null = null;
       let hands: HandInput | null = null;
-      const panelOpen = (): boolean =>
+      const panelShown = (): boolean =>
         (chat?.shown ?? false) ||
-        (hands?.choice ?? null) !== null ||
         inventory.shown ||
         laptop.shown ||
         tablet.shown ||
@@ -166,6 +164,8 @@ async function start(app: HTMLElement, opening: IntroPhases, gpu: string | null)
         inspect.shown ||
         dialogue.shown ||
         paper.shown;
+      // A panel is open: the gamepad leaves the world alone (the hands: `panelHasMouse`).
+      const panelOpen = (): boolean => (hands?.choice ?? null) !== null || panelShown();
       // A panel has the mouse (or the finger): no pause for a freed mouse, no touch controls. A
       // station's results too, but those only close by looking away: whoever looks must still turn.
       // The hands close them with their pointer (2026-12-28): an open hand would look away at once.
@@ -179,7 +179,7 @@ async function start(app: HTMLElement, opening: IntroPhases, gpu: string | null)
       const touch = device === 'computer' ? null : new TouchControls(app, g, device, panelHasMouse);
       if (touch) hud.onPrompt = () => touch.promptChanged();
       // Hands before the camera, read by SimLab around the game (2026-12-17).
-      hands = new HandInput(g, panelHasMouse);
+      hands = new HandInput(g, () => hud.resultsShown || panelShown());
       return [
         input,
         gamepad,

@@ -703,6 +703,11 @@ export class CircuitSystem implements GameSystem {
             ]
           : [w / 2, h / 2, d / 2],
         rotation: entity.pose.rotation,
+        get aimedPart() {
+          const spot = board.aim;
+          const part = spot?.kind === 'part' ? board.state.parts[spot.index] : undefined;
+          return part?.id ?? JSON.stringify(spot);
+        },
         actions: this.actionsOf(board),
       }),
     );

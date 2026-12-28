@@ -80,6 +80,29 @@ describe('what a fist asks', () => {
     expect(done).toEqual([]);
   });
 
+  it.each([
+    ['the game is paused', () => game.pause()],
+    ['the camera goes off', () => (hands.play = null)],
+    ['another panel opens', () => (hands.panel = true)],
+    ['another person comes before the camera', () => hands.set({ person: 7 })],
+  ])('what was pressed is not done any more once %s, nor later', (_, cover) => {
+    const { play } = hands;
+    aimAt(game, SPEED, `${SPEED}-magnet`);
+    hands.fist();
+    const [off] = hands.input.choice!.options;
+    expect(off!.label).toBe(SWITCH_OFF);
+    hands.input.pick(off!); // the pointer's click, after the game's last frame
+    cover();
+    hands.frames(2);
+    expect(hands.asked).toBeNull();
+    game.resume();
+    hands.panel = false;
+    hands.play = play;
+    hands.frames(10);
+    expect(done).toEqual([]);
+    expect(hands.asked).toBeNull();
+  });
+
   it('a knob turned step by step stays open; its way down is a click of the mouse’s', () => {
     const probe = `${FIELD}-probe`;
     aimAt(game, FIELD, probe, () => game.interaction.secondaryAction(probe)?.id === 'turn-up');
@@ -107,9 +130,13 @@ describe('what a fist asks', () => {
     hands.pick('Slide up (more resistance)');
     expect(done).toEqual(['work-down', 'work-down', 'work-down', 'work']);
     expect(hands.asked).not.toBeNull();
-    hands.input.cancel();
+    // The mouse moves the aim to the switch beside it: the button pressed was not about that one.
+    const slide = hands.input.choice!.options[0]!;
     bench.aim(bench.onBoard(bench.edgeMiddle(0), 0.03));
-    hands.frames(2);
+    hands.input.pick(slide);
+    hands.frames(3);
+    expect(done).toEqual(['work-down', 'work-down', 'work-down', 'work']);
+    expect(hands.asked).toBeNull();
     hands.fist();
     hands.pick('Close the switch');
     expect(hands.asked).toBeNull();
@@ -280,7 +307,7 @@ describe('the choice on screen', () => {
     const root = (app as unknown as FakeEl).children[0]!;
     view.update();
     expect(root.classList.contains('hidden')).toBe(true);
-    hands.choice = { target: 'a', held: null, options };
+    hands.choice = { target: 'a', part: 'a', held: null, options };
     view.update();
     expect(root.classList.contains('hidden')).toBe(false);
     expect(root.children.map((b) => b.textContent)).toEqual(['Assemble', 'Grab', 'Never mind']);

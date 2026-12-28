@@ -120,9 +120,9 @@ export async function bootHands(scene = 'physics-lab'): Promise<{ game: Game; ha
   const inputs: HandInput[] = [];
   const { game } = await bootTestGame({
     platformSystems: (g) => {
-      const input: HandInput = new HandInput(
+      const input = new HandInput(
         g,
-        () => on.hands?.panel === true || input.choice !== null,
+        () => on.hands?.panel === true,
         () => on.hands?.play ?? null,
       );
       inputs.push(input);
