@@ -32,7 +32,7 @@ import {
 import { tubeSet } from '../../view3d/primitives/organelles';
 import { annotation, membrane, proteinGeometry } from '../../view3d/recipes';
 import { SCREEN_RIGHT, SCREEN_UP, clearestSpot, onScreen } from '../../view3d/sideAnchors';
-import { world, zoomCell } from '../cell3d/layout';
+import { OUT, world, zoomCell } from '../cell3d/layout';
 import { bowlOutline, nameAnchors, nameRoom } from '../cell3d/names';
 import { cutFrame, drawCellModel } from '../cell3d/scene';
 import {
@@ -87,6 +87,8 @@ interface Built {
   outline: Vec3[];
   /** Where the names point. */
   anchors: Partial<Record<ZoomPart, Vec3>>;
+  /** A body cut open: its radius, and the names that stay when its closed side is seen. */
+  cut?: { radius: number; outside: readonly ZoomPart[] };
 }
 
 /** Points around a ball (its edge as the view opens, and its poles). */
@@ -178,6 +180,7 @@ function buildCell(kit: SceneKit, u: number): Built {
   return {
     outline: bowlOutline(l.body),
     anchors: known({ membrane: at.membrane, nucleus: at.nucleus, mitochondrion: at.mitochondrion }),
+    cut: { radius: Math.max(...l.body.half), outside: ['membrane'] },
   };
 }
 
@@ -287,7 +290,7 @@ function buildNucleus(kit: SceneKit, u: number): Built {
     shade: (_x, _y, z, k) => (0.62 + 0.38 * smooth((z + 2.3) / 1.7)) * (k % 3 === 1 ? 0.86 : 1),
   });
   const chromatin = coat(kit, tint(kit, '--chart-1', 0.05, 0.9), { shaded: true });
-  kit.mesh(kit.geometry(threads), chromatin, g);
+  kit.mesh(kit.geometry(threads), chromatin, g).name = 'chromatin';
 
   const nucleolus = kit.mesh(
     kit.sphere(2),
@@ -309,9 +312,13 @@ function buildNucleus(kit: SceneKit, u: number): Built {
     shade: ([x, y, z]) => {
       let light = 1;
       for (const { at, r } of feet) {
-        const d = Math.hypot(x - at[0] + 0.25 * r, y - at[1] + 0.3 * r) - 0.9 * r;
         const reach = 0.3 + 0.5 * r;
-        if (d >= reach) continue;
+        const dx = x - at[0] + 0.25 * r;
+        const dy = y - at[1] + 0.3 * r;
+        const d2 = dx * dx + dy * dy;
+        // Most threads are out of reach of this spot: told without a root (a million pairs).
+        if (d2 >= (reach + 0.9 * r) ** 2) continue;
+        const d = Math.sqrt(d2) - 0.9 * r;
         light *= 1 - (0.3 * Math.min(1, 1 - d / reach) ** 2) / (1 + 2 * Math.max(0, at[2] - r - z));
       }
       return Math.max(0.55, light);
@@ -339,6 +346,7 @@ function buildNucleus(kit: SceneKit, u: number): Built {
     pores.length,
     g,
   );
+  mesh.name = 'pore';
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const z = new THREE.Vector3(0, 0, 1);
@@ -369,6 +377,7 @@ function buildNucleus(kit: SceneKit, u: number): Built {
       pore: poreAt ?? undefined,
       chromatin: chromatinAt ?? undefined,
     }),
+    cut: { radius: R, outside: ['envelope'] },
   };
 }
 
@@ -808,6 +817,10 @@ export function buildZoomScene(kit: SceneKit, o: ZoomSceneOptions): Bio3DScene {
     const point = b.anchors[part];
     return point && names?.[part] ? [{ id: part, point }] : [];
   });
+  // From behind, the wall of a cut-open body hides what is inside: only its own name stays.
+  const { cut } = b;
+  const outside = cut ? callouts.filter((c) => cut.outside.some((part) => part === c.id)) : [];
+  const out = new THREE.Vector3(...OUT);
   // The scale bar and its label belong to the framed subject.
   const points = [...b.outline, ...bar];
   const ups = points.map(up);
@@ -824,7 +837,11 @@ export function buildZoomScene(kit: SceneKit, o: ZoomSceneOptions): Bio3DScene {
     },
     frames,
     ...(names
-      ? { callouts: () => callouts, calloutObstacles: () => ({ avoid: [b.outline, bar] }) }
+      ? {
+          callouts: (camera) =>
+            cut && camera.position.dot(out) <= 0.3 * cut.radius ? outside : callouts,
+          calloutObstacles: () => ({ avoid: [b.outline, bar] }),
+        }
       : {}),
     state: () => ({
       level: info.id,

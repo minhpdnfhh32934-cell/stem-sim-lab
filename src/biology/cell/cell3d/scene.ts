@@ -657,6 +657,7 @@ export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
   const outermost = l.layers[0]?.part;
   const isOuter = (c: { id: PartId }) =>
     c.id === outermost || c.id === 'flagellum' || c.id === 'pili';
+  const outerCallouts = callouts.filter(isOuter);
 
   let selected: PartId | null = null;
   const select = (id: string | null) => {
@@ -691,7 +692,7 @@ export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
       ? {
           // From behind, the wall hides what is inside: only the outer parts are named then.
           callouts: (camera) =>
-            camera.position.dot(out) > 0.3 * radius ? callouts : callouts.filter(isOuter),
+            camera.position.dot(out) > 0.3 * radius ? callouts : outerCallouts,
           calloutObstacles: () => ({ avoid: around }),
           calloutCap: callouts.length,
         }

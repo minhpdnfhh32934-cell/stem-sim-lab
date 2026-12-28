@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { drawStats } from '@/ui/three/drawStats';
+import { DEFAULT_VIEW } from '@/ui/three/frame';
 import { expectAllFreed, testKit } from '../view3d/testing';
 import { VIRUS_CARD } from './card';
 import {
@@ -232,6 +233,42 @@ describe('3D virus', () => {
     }
     kit.dispose();
   });
+
+  it.each([true, false])(
+    'enveloped %s: from every side a name ends on what is seen',
+    (enveloped) => {
+      const { kit } = testKit('medium');
+      const names = Object.fromEntries(partsShown(enveloped).map((p) => [p, p]));
+      const sc = buildVirusScene(kit, { enveloped, names });
+      kit.scene.updateMatrixWorld(true);
+      const open = new THREE.Vector3(...VIRUS_OPENING.towards).normalize();
+      const camera = new THREE.PerspectiveCamera();
+      const look = (x: number, y: number, z: number) => {
+        camera.position.set(x, y, z).setLength(13);
+        camera.lookAt(0, 0, 0);
+        camera.updateMatrixWorld();
+        return sc.callouts?.(camera) ?? [];
+      };
+      expect(look(...DEFAULT_VIEW).map((c) => c.id)).toEqual(partsShown(enveloped));
+      const ray = new THREE.Raycaster();
+      const wrong: string[] = [];
+      for (const y of [-8, 0, 5, 12])
+        for (let k = 0; k < 48; k++) {
+          const a = (k / 48) * 2 * Math.PI;
+          for (const c of look(12 * Math.sin(a), y, 12 * Math.cos(a))) {
+            const v = new THREE.Vector3(...c.point);
+            if (c.id === 'envelope' && v.angleTo(open) < VIRUS_OPENING.envelope - 0.01)
+              wrong.push(`${k}/${y}: no envelope there`);
+            if (c.id !== 'core') continue;
+            ray.set(camera.position, v.clone().sub(camera.position).normalize());
+            const hit = sc.pick?.(ray);
+            if (hit === 'envelope') wrong.push(`${k}/${y}: the core behind the envelope`);
+          }
+        }
+      expect(wrong).toEqual([]);
+      kit.dispose();
+    },
+  );
 
   it('the wall under the units is the same rounded icosahedron', () => {
     for (const c of capsomereCentres(VIRUS_SIZE.capsid, VIRUS_SIZE.facets)) {

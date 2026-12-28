@@ -6,6 +6,7 @@ import { boxCovers } from '@/ui/three/labels';
 import { SCREEN_RIGHT } from '../../view3d/sideAnchors';
 import { expectAllFreed, placeCallouts, testKit } from '../../view3d/testing';
 import { RADIUS, RISE, TWIST } from '../../central/dogma3d/bdna';
+import { OUT } from '../cell3d/layout';
 import { PART_NAME } from './card';
 import { HELIX_LENGTH_NM, LEVELS, LEVEL_PARTS, SIZE, levelInfo } from './levels';
 import { buildZoomScene, zoomFrame } from './scene';
@@ -72,13 +73,14 @@ describe('cell → DNA zoom scenes', () => {
     const sc = buildZoomScene(kit, { level: 1, barText: 'bar', names: NAMES });
     const anchors = (sc.state?.() as { anchors: Record<string, [number, number, number]> }).anchors;
     kit.scene.updateMatrixWorld(true);
-    /** From a point to the nearest corner of any drawn thing (copies included). */
-    const nearest = (to: THREE.Vector3) => {
+    /** From a point to the nearest corner of the thing it names (copies included). */
+    const nearest = (part: 'chromatin' | 'pore') => {
+      const to = new THREE.Vector3(...(anchors[part] ?? [9, 9, 9]));
       let best = Infinity;
       const v = new THREE.Vector3();
       const m = new THREE.Matrix4();
       kit.scene.traverse((o) => {
-        if (!(o instanceof THREE.Mesh)) return;
+        if (!(o instanceof THREE.Mesh) || o.name !== part) return;
         const pos = (o.geometry as THREE.BufferGeometry).attributes.position as
           THREE.BufferAttribute | undefined;
         const copies = o instanceof THREE.InstancedMesh ? o.count : 1;
@@ -93,8 +95,24 @@ describe('cell → DNA zoom scenes', () => {
       return best;
     };
     // A thread is 0.095 thick: its middle line is as far from its skin.
-    expect(nearest(new THREE.Vector3(...(anchors.chromatin ?? [9, 9, 9])))).toBeLessThan(0.11);
-    expect(nearest(new THREE.Vector3(...(anchors.pore ?? [9, 9, 9])))).toBeLessThan(0.25);
+    expect(nearest('chromatin')).toBeLessThan(0.11);
+    expect(nearest('pore')).toBeLessThan(0.25);
+    kit.dispose();
+  });
+
+  it.each([
+    ['cell', 'membrane'],
+    ['nucleus', 'envelope'],
+  ] as const)('%s: seen from its closed side, only the wall keeps its name', (id, wall) => {
+    const { kit } = testKit('medium');
+    const sc = buildZoomScene(kit, { level: LEVELS.indexOf(id), barText: 'bar', names: NAMES });
+    const camera = new THREE.PerspectiveCamera();
+    const named = (side: number) => {
+      camera.position.set(...OUT).multiplyScalar(side * 25);
+      return sc.callouts?.(camera).map((c) => c.id);
+    };
+    expect(named(1)).toEqual(LEVEL_PARTS[id]);
+    expect(named(-1)).toEqual([wall]);
     kit.dispose();
   });
 

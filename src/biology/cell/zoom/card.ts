@@ -153,7 +153,7 @@ const EXTRA: Record<ZoomLevel, readonly LocalizedText[]> = {
   nucleosome: [
     {
       vi: `Bán kính trục DNA quấn quanh lõi histone trong hình = (${fibre.vi} − ${dna.vi}) / 2, tính từ hai số đo của SGK. Trong hình 3D, hai sắc của các histone chỉ để dễ nhìn, không chỉ loại histone; DNA là hai sợi xoắn quanh nhau, không vẽ từng cặp nucleotide.`,
-      en: `In the picture, the wrapped DNA’s axis radius = (${fibre.en} − ${dna.en}) / 2, computed from the two textbook sizes. In the 3D picture, the two tones of the histones only help the eye (they are not the kinds of histone), and the DNA is two strands wound around each other, without base pairs.`,
+      en: `In the picture, the wrapped DNA’s axis radius = (${fibre.en} − ${dna.en}) / 2, computed from the two textbook sizes. In the 3D picture, the two tones of the histones only help the eye (they are not the kinds of histone), and the DNA is two strands wound around each other: its single base pairs are not drawn.`,
     },
     NO_30NM,
   ],

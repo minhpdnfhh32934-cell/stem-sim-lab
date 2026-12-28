@@ -334,13 +334,35 @@ export function buildVirusScene(kit: SceneKit, o: VirusSceneOptions): Bio3DScene
         spikeName.point = heads.reduce((a, b) => (standsOut(b) > standsOut(a) ? b : a));
     }
     if (!envelopeName) return;
-    if (behind) lookOut(camera, -0.7, 0.35, 0.7).multiplyScalar(S.envelope).toArray(closedSide);
+    if (behind) {
+      lookOut(camera, -0.7, 0.35, 0.7);
+      // Nearly edge-on that direction lies in the opening, where there is no envelope: beside it.
+      const over = outwards.dot(open) - (top - 0.15);
+      if (over > 0) outwards.addScaledVector(open, -over).normalize();
+      outwards.multiplyScalar(S.envelope).toArray(closedSide);
+    }
     envelopeName.point = behind ? closedSide : at.envelope;
   };
   const outline = icosahedronVertices(reach);
-  // From behind, the closed side hides what is inside: only the outermost parts are named then.
-  const outside: readonly VirusPart[] = o.enveloped ? ['envelope', 'spikes'] : ['capsid'];
-  const isOutside = (c: { id: VirusPart }) => outside.includes(c.id);
+  const way = new THREE.Vector3();
+  /** Whether the way from a point inside a shell to the viewer leaves through the opening. */
+  const through = (from: V3, camera: THREE.Camera, shell: number, opening: number) => {
+    p.set(...from);
+    way.copy(camera.position).sub(p).normalize();
+    const b = p.dot(way);
+    const t = Math.sqrt(b * b + shell * shell - p.lengthSq()) - b;
+    return p.addScaledVector(way, t).angleTo(open) < opening;
+  };
+  // A part inside is named only while it is seen (1: the core, 2: the capsid in its envelope).
+  const named = [0, 1, 2, 3].map((k) =>
+    callouts.filter((c) => (c.id === 'core' ? k & 1 : c.id === 'capsid' ? k & 2 : true)),
+  );
+  const seenFrom = (camera: THREE.Camera) => {
+    const past = (from: V3) =>
+      !o.enveloped || through(from, camera, S.envelope, VIRUS_OPENING.envelope);
+    const core = past(at.core) && through(at.core, camera, S.capsid, VIRUS_OPENING.capsid);
+    return named[(core ? 1 : 0) + (past(at.capsid) ? 2 : 0)] ?? callouts;
+  };
 
   let selected: VirusPart | null = null;
   const select = (id: string | null) => {
@@ -358,9 +380,8 @@ export function buildVirusScene(kit: SceneKit, o: VirusSceneOptions): Bio3DScene
     ...(o.names
       ? {
           callouts: (camera) => {
-            const behind = camera.position.dot(open) <= 0;
-            follow(camera, behind);
-            return behind ? callouts.filter(isOutside) : callouts;
+            follow(camera, camera.position.dot(open) <= 0);
+            return seenFrom(camera);
           },
           calloutObstacles: () => ({ avoid: [outline] }),
         }
