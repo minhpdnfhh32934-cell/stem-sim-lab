@@ -21,8 +21,8 @@ import { fmtQty } from '../common/tex';
 import { interferenceView } from './draw';
 import { MODE, interferenceInput, sourcesOf } from './engine';
 import { beatFrequency } from './model';
-import { CROWDED_SIZE, FAINT_SIZE, riseScale, surfaceGrid } from './interference3d';
-import { MAX_CELLS, buildInterferenceScene } from './scene3d';
+import { CROWDED_SIZE, FAINT_SIZE, meshCells, riseScale, surfaceGrid } from './interference3d';
+import { MAX_CELLS, MESH_CELLS, buildInterferenceScene } from './scene3d';
 
 const CAPTION = L(
   'Khay sóng nước: hai viên bi dao động lên xuống, sóng của chúng gặp nhau; chỗ nước sáng đang nhô lên, chỗ sẫm đang lõm xuống.',
@@ -62,6 +62,16 @@ const TOO_FINE = L(
   'The wavelength is too small for the view: it needs at least 4 points per wavelength, so the 3D water is left flat, without waves. The numbers do not change; see the 2D picture.',
 );
 
+/** The mesh is too coarse for these waves (`meshCells`): they are only shaded; balls and M still move. */
+const FLAT = L(
+  'Sóng ngắn so với lưới vẽ nên mặt nước được vẽ phẳng, sóng hiện bằng sáng tối. Các số không đổi.',
+  'The waves are short for the drawn mesh, so the water is drawn flat and its waves show as light and dark. The numbers do not change.',
+);
+const HEIGHT = L('Độ cao', 'Height');
+/** What still moves up and down over flat water. */
+const HEIGHT_BALLS = L('Độ cao của hai viên bi', 'Height of the two balls');
+const HEIGHT_BALLS_M = L('Độ cao của hai viên bi và M', 'Height of the two balls and M');
+
 /** Not all of the water is flat: what the pixels can show is drawn (water.ts). */
 const FAINT_WAVES = L(
   'Chỗ nào sóng quá sít so với điểm ảnh của màn hình thì chỗ đó mặt nước để phẳng. Phóng to hình để thấy thêm sóng; các số không đổi.',
@@ -86,6 +96,8 @@ export default function Interference3DView() {
   const S = riseScale(view, lambdaMin, q.a);
   // The scene's own rule, for the tier the 3D view draws with.
   const tooFine = surfaceGrid(view, lambdaMin, MAX_CELLS[tier]) === null;
+  const flat = !tooFine && meshCells(view, lambdaMin, MESH_CELLS[tier]) === null;
+  const height = !flat ? HEIGHT : q.m ? HEIGHT_BALLS_M : HEIGHT_BALLS;
   // As the water decides (water.ts): one frequency, a pattern that stands still.
   const steady = q.f1 === q.f2;
   // It leaves out lines that would run into each other, and waves finer than the pixels.
@@ -137,12 +149,12 @@ export default function Interference3DView() {
               {S > 1
                 ? Lz(
                     L(
-                      `Độ cao phóng đại ×${formatNumber(locale, S)}`,
-                      `Height exaggerated ×${formatNumber(locale, S)}`,
+                      `${height.vi} phóng đại ×${formatNumber(locale, S)}`,
+                      `${height.en} exaggerated ×${formatNumber(locale, S)}`,
                     ),
                   )
-                : (stretchText(locale, S, L('Độ cao', 'Height')) ??
-                  Lz(L('Độ cao đúng tỉ lệ', 'Height drawn to scale')))}
+                : (stretchText(locale, S, height) ??
+                  Lz(L(`${height.vi} đúng tỉ lệ`, `${height.en} drawn to scale`)))}
             </span>
           )}
           {!tooFine && steady && !crowded && (
@@ -160,9 +172,11 @@ export default function Interference3DView() {
         .join(' ')}
       captionSummary={<PhysicsCaptionSummary place={place !== null} />}
       bottom={
-        (tooFine || faint) && (
+        (tooFine || flat || faint) && (
           <p className="chem-note" role="status">
-            {Lz(tooFine ? TOO_FINE : FAINT_WAVES)}
+            {(tooFine ? [TOO_FINE] : [...(flat ? [FLAT] : []), ...(faint ? [FAINT_WAVES] : [])])
+              .map(Lz)
+              .join(' ')}
           </p>
         )
       }

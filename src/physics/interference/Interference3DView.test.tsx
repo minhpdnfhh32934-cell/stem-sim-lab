@@ -19,9 +19,14 @@ vi.mock('../view3d/place', () => ({ EYE: 1.6, usePlace: () => null }));
 import Interference3DView from './Interference3DView';
 import { interference } from './scenes';
 
-function texts(locale: 'vi' | 'en', params: Record<string, number>, coarse = false) {
+function texts(
+  locale: 'vi' | 'en',
+  params: Record<string, number>,
+  coarse = false,
+  preference: 'high' | 'medium' = 'high',
+) {
   useSettingsStore.setState({ locale });
-  usePerfStore.setState({ preference: 'high', benchmark: null, degraded: false, coarse });
+  usePerfStore.setState({ preference, benchmark: null, degraded: false, coarse });
   useSimStore.setState({ params: { ...interference.defaults, ...params }, scrubTime: null });
   render(<Interference3DView />);
   const said = {
@@ -71,6 +76,32 @@ describe('the ripple tank says what its picture leaves out', () => {
         expect(texts(locale, { d }).chips).toContain(none);
         expect(texts(locale, { d }).caption).toContain(none);
       }
+    },
+  );
+
+  it.each([
+    ['vi', 'mặt nước được vẽ phẳng', /Độ cao (?!của)/, 'Độ cao của hai viên bi', ' và M'],
+    ['en', 'the water is drawn flat', /Height (?!of)/, 'Height of the two balls', ' and M'],
+  ] as const)(
+    'where the mesh is too coarse for the waves it promises no raised water, in %s',
+    (locale, note, water, balls, andM) => {
+      // The mesh follows waves up to 39 Hz (High) and 27 Hz (Medium); above, they are only shaded.
+      for (const [tier, last] of [
+        ['high', 39],
+        ['medium', 27],
+      ] as const) {
+        const raised = texts(locale, { f: last }, false, tier);
+        expect(raised.chips).toMatch(water);
+        expect(raised.note ?? '').not.toContain(note);
+        const flat = texts(locale, { f: last + 1 }, false, tier);
+        expect(flat.chips).toContain(`${balls}${andM} `);
+        expect(flat.chips).not.toMatch(water);
+        expect(flat.note).toContain(note);
+      }
+      // Distances that meet nowhere: no M.
+      const none = texts(locale, { f: 80, d1: 0.01 }).chips;
+      expect(none).toContain(balls);
+      expect(none).not.toContain(balls + andM);
     },
   );
 

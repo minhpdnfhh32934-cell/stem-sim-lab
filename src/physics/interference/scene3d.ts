@@ -29,7 +29,7 @@ import { screenMaterial, setPhase, waterMaterial, waveUniforms } from './water';
 
 /** Grid points per side the tier may show waves with (`surfaceGrid`), and cells of its mesh. */
 export const MAX_CELLS = { high: 320, medium: 200, low: 120 } as const;
-const MESH_CELLS = { high: 16000, medium: 8000, low: 4000 } as const;
+export const MESH_CELLS = { high: 16000, medium: 8000, low: 4000 } as const;
 
 /** The bench, the water over it, the axle of the motors, the lamp (m). */
 const BENCH = 0.82;
