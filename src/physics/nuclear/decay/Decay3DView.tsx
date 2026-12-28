@@ -16,6 +16,7 @@ import { lawLeft, lawTimes, randomRun, runTimes, stepAt, stepsTo } from '../nucl
 import { L, leftText } from './card';
 import { buildDecayScene } from './scene3d';
 import { useDecayStore } from './store';
+import { remaining } from '../decayModel';
 
 const ILLUSTRATION = L(
   'Kim máy đếm chỉ độ phóng xạ H/H₀, bằng phần hạt nhân còn lại. Mẫu vẽ phóng to; hạt nhân nào phân rã, tia sáng nó phóng ra, cỡ hạt nhân con (xám), hộp chì và máy đếm chỉ để minh họa.',
@@ -58,6 +59,7 @@ export function Decay3DView({ top, tab }: { top: ReactNode; tab: 'law' | 'random
             times: tab === 'law' ? lawTimes(T) : runTimes(run, T),
             flash: FLASH * T,
             leftAt: (at) => (tab === 'law' ? lawLeft(at, T) : (run[stepAt(at, T)] ?? 0)),
+            ...(tab === 'law' ? { activityAt: (at: number) => remaining(at, T) } : {}),
             text: (k) => Lz(leftText(k)),
             write: (v) => formatNumber(locale, v, { maximumFractionDigits: 1 }),
           });
