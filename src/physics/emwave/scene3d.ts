@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import { addArrow, addLine, type Vec3 } from '../view3d/arrow';
 import { bevelledBox } from '../magnetic/bench';
-import { AMP, SPAN, WAVES, crestAt, fieldsAt, phaseAt, xAt } from './emwave3d';
+import { AMP, SPAN, WAVES, crestAt, phaseAt, waveAt, xAt } from './emwave3d';
 import { addSource } from './sources';
 import type { BandId } from './model';
 
@@ -86,14 +86,15 @@ function waveShape(kit: SceneKit) {
     for (let i = 0; i < POINTS; i++) {
       const u = (WAVES * i) / (POINTS - 1);
       const x = xAt(u);
-      const v = fieldsAt(u, phase).e[1];
+      const v = waveAt(u, phase);
       sheetAt.setXYZ(2 * i, x, 0, 0);
       sheetAt.setXYZ(2 * i + 1, x, v, 0);
       const d = AMP * slope * Math.cos(2 * Math.PI * u - phase);
       const len = Math.sqrt(1 + d * d);
       for (let j = 0; j < sides; j++) {
         const [c, s] = circle[j] ?? [1, 0];
-        const [nx, ny] = [(-d / len) * c, c / len];
+        const nx = (-d / len) * c;
+        const ny = c / len;
         barNormal.setXYZ(i * sides + j, nx, ny, s);
         barAt.setXYZ(i * sides + j, x + TUBE * nx, v + TUBE * ny, TUBE * s);
       }
@@ -217,7 +218,7 @@ export function buildEmScene(
     shape.set(phase);
     for (let k = 0; k < ARROWS; k++) {
       const u = (WAVES * (k + 0.5)) / ARROWS;
-      const v = fieldsAt(u, phase).e[1];
+      const v = waveAt(u, phase);
       // From the axis to the curve; a short arrow is a small one, never only a head.
       const size = Math.max(Math.abs(v), 1e-4);
       const head = Math.min(0.17, 0.45 * size);

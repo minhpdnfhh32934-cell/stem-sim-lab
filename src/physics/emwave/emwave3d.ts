@@ -16,9 +16,12 @@ export const AMP = 1.2;
 /** x of the point u wavelengths from the start of the drawn part. */
 export const xAt = (u: number) => -SPAN / 2 + (u / WAVES) * SPAN;
 
-/** E⃗ and B⃗ (drawn vectors) at u wavelengths and phase φ (rad): the wave sin(2πu − φ). */
+/** Drawn height of the wave at u wavelengths and phase φ (rad): sin(2πu − φ). */
+export const waveAt = (u: number, phase: number) => AMP * Math.sin(2 * Math.PI * u - phase);
+
+/** E⃗ and B⃗ there (drawn vectors). */
 export function fieldsAt(u: number, phase: number): { e: Vec3; b: Vec3 } {
-  const v = AMP * Math.sin(2 * Math.PI * u - phase);
+  const v = waveAt(u, phase);
   return { e: [0, v, 0], b: [0, 0, v] };
 }
 
