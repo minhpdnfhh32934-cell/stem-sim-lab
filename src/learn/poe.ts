@@ -260,7 +260,8 @@ export const POES: readonly Poe[] = [
     choices: DIRS,
   },
   {
-    id: 'hookeSpring.m',
+    // Not the old id (a question about the period): its answers are not answers to this one.
+    id: 'hookeSpring.stretch',
     topic: 'hookeSpring',
     param: 'm',
     factor: 2,

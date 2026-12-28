@@ -188,7 +188,7 @@
       "dates": {
         "devStart": null,
         "firstCommit": "2026-12-24T23:07:30+07:00",
-        "lastCommit": "2026-12-28T23:34:03+07:00",
+        "lastCommit": "2026-12-28T23:47:24+07:00",
         "merged": null,
         "built": null,
         "released": null,
@@ -196,7 +196,7 @@
       },
       "evidence": [
         "Bản trước: tag v0.13.0 → b3b92ad5; devStart để trống vì nhánh tối ưu (PR #501) có commit sớm hơn bản phát hành đó",
-        "firstCommit: 614c63c8 2026-12-24T23:07:30+07:00, lastCommit: 6d37b576 2026-12-28T23:34:03+07:00 (git log --no-merges v0.13.0..HEAD, trước commit nâng số)",
+        "firstCommit: 614c63c8 2026-12-24T23:07:30+07:00, lastCommit: 7375615b 2026-12-28T23:47:24+07:00 (git log --no-merges v0.13.0..HEAD, trước commit nâng số)",
         "Phần lõi không đổi: git diff --stat v0.13.0 HEAD -- src-tauri không có dòng nào",
         "Tối ưu: PR #501, số đo ở docs/PERFORMANCE.md",
         "Các lỗi gặp khi thử 0.13.0: bảng kéo thanh trượt (src/app/sim/ParamsPanel.tsx), thông báo bộ nhớ (src/perf/memory.ts), danh mục thí nghiệm (game/src/platform/ui/ExperimentCatalog.ts)"
@@ -207,7 +207,7 @@
         "tagSha": null,
         "releaseUrl": null,
         "prs": [501],
-        "commits": ["614c63c8", "6d37b576"],
+        "commits": ["614c63c8", "7375615b"],
         "branches": ["perf/481-speed", "fix/first-minutes"]
       },
       "publicNotes": {
@@ -223,8 +223,8 @@
             "area": "ui"
           },
           {
-            "vi": "Trong SimLab 3D, bảng điều khiển để các phím lên trước, kí hiệu tay ở sau, và chữ rộng hơn, dễ đọc hơn.",
-            "en": "In SimLab 3D, the controls list shows the keys first and the hand signs after them, with wider text that is easier to read.",
+            "vi": "Trong SimLab 3D, bảng điều khiển để các phím lên trước, kí hiệu tay ở sau (khi chơi bằng tay thì ngược lại), và chữ rộng hơn, dễ đọc hơn.",
+            "en": "In SimLab 3D, the controls list shows the keys first and the hand signs after them (the other way round while you play by hand), with wider text that is easier to read.",
             "area": "ui"
           }
         ],
@@ -292,8 +292,8 @@
           "area": "ui"
         },
         {
-          "vi": "SimLab 3D không báo nhầm bộ nhớ; bảng điều khiển để phím lên trước.",
-          "en": "SimLab 3D no longer warns about memory by mistake, and its controls list shows the keys first.",
+          "vi": "SimLab 3D không báo nhầm bộ nhớ; bảng điều khiển dễ đọc hơn.",
+          "en": "SimLab 3D no longer warns about memory by mistake, and its controls list is easier to read.",
           "area": "ui"
         },
         {

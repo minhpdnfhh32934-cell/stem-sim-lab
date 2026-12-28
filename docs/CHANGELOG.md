@@ -13,7 +13,7 @@ Bản 0.13.1 sửa những chỗ dễ gặp trong vài phút đầu: hình 3D kh
 ### Improved
 
 - Bài Lực đàn hồi lớp 10 nay hỏi về độ dãn của lò xo, đúng nội dung của bài, thay vì hỏi chu kì dao động.
-- Trong SimLab 3D, bảng điều khiển để các phím lên trước, kí hiệu tay ở sau, và chữ rộng hơn, dễ đọc hơn.
+- Trong SimLab 3D, bảng điều khiển để các phím lên trước, kí hiệu tay ở sau (khi chơi bằng tay thì ngược lại), và chữ rộng hơn, dễ đọc hơn.
 
 ### Fixed
 

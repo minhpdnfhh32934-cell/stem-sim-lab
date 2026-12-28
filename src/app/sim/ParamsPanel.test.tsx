@@ -36,7 +36,11 @@ it('the first change moves no row: the note is below them, the order and the bad
       sources: { g: 'user' },
     });
   });
-  expect(screen.queryByText(/^Đang dùng giá trị mặc định/)).toBeNull();
+  // The note is hidden but keeps its room: a panel scrolled to its end does not shift either.
+  expect(screen.getByText(/^Đang dùng giá trị mặc định/)).toHaveAttribute('aria-hidden', 'true');
+  expect(readFileSync('src/app/sim/sim.css', 'utf8')).toMatch(
+    /\.params__note\[aria-hidden='true'\] \{\s*visibility: hidden;/,
+  );
   expect(panel).not.toHaveClass('params--default');
   expect(panel.firstElementChild).toBe(first);
   expect(names(panel)).toEqual(before);

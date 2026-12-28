@@ -105,7 +105,7 @@ Bản 0.13.1 sửa những chỗ dễ gặp trong vài phút đầu: hình 3D kh
 | --- | --- | --- |
 | Bắt đầu phát triển | Chưa xác minh được | — |
 | Commit đầu tiên | 24/12/2026 23:07 | `2026-12-24T23:07:30+07:00` |
-| Commit cuối cùng | 28/12/2026 23:34 | `2026-12-28T23:34:03+07:00` |
+| Commit cuối cùng | 28/12/2026 23:47 | `2026-12-28T23:47:24+07:00` |
 | Gộp vào nhánh (merge) | Chưa xác minh được | — |
 | Dựng bộ cài (GitHub Actions) | Chưa xác minh được | — |
 | Phát hành (GitHub Release) | Chưa xác minh được | — |
@@ -114,7 +114,7 @@ Bản 0.13.1 sửa những chỗ dễ gặp trong vài phút đầu: hình 3D kh
 **Cải tiến**
 
 - Bài Lực đàn hồi lớp 10 nay hỏi về độ dãn của lò xo, đúng nội dung của bài, thay vì hỏi chu kì dao động.
-- Trong SimLab 3D, bảng điều khiển để các phím lên trước, kí hiệu tay ở sau, và chữ rộng hơn, dễ đọc hơn.
+- Trong SimLab 3D, bảng điều khiển để các phím lên trước, kí hiệu tay ở sau (khi chơi bằng tay thì ngược lại), và chữ rộng hơn, dễ đọc hơn.
 
 **Sửa lỗi**
 
@@ -140,14 +140,14 @@ Bản 0.13.1 sửa những chỗ dễ gặp trong vài phút đầu: hình 3D kh
 
 - Kéo thanh trượt trong bài 3D thì hình vẫn ở đó.
 - Đổi thông số lần đầu, các thanh trượt đứng yên.
-- SimLab 3D không báo nhầm bộ nhớ; bảng điều khiển để phím lên trước.
+- SimLab 3D không báo nhầm bộ nhớ; bảng điều khiển dễ đọc hơn.
 - Bài Lực đàn hồi lớp 10 có câu hỏi và thử thách mới về độ dãn của lò xo.
 - Đồ thị, trò chuyện và nhiều bài chạy nhẹ hơn.
 
 **Bằng chứng**
 
 - Bản trước: tag v0.13.0 → b3b92ad5; devStart để trống vì nhánh tối ưu (PR #501) có commit sớm hơn bản phát hành đó
-- firstCommit: 614c63c8 2026-12-24T23:07:30+07:00, lastCommit: 6d37b576 2026-12-28T23:34:03+07:00 (git log --no-merges v0.13.0..HEAD, trước commit nâng số)
+- firstCommit: 614c63c8 2026-12-24T23:07:30+07:00, lastCommit: 7375615b 2026-12-28T23:47:24+07:00 (git log --no-merges v0.13.0..HEAD, trước commit nâng số)
 - Phần lõi không đổi: git diff --stat v0.13.0 HEAD -- src-tauri không có dòng nào
 - Tối ưu: PR #501, số đo ở docs/PERFORMANCE.md
 - Các lỗi gặp khi thử 0.13.0: bảng kéo thanh trượt (src/app/sim/ParamsPanel.tsx), thông báo bộ nhớ (src/perf/memory.ts), danh mục thí nghiệm (game/src/platform/ui/ExperimentCatalog.ts)
@@ -2461,7 +2461,7 @@ Kho mã: [https://github.com/minhpdnfhh32934-cell/stem-sim-lab](https://github.c
 
 | Phiên bản | Tag | Commit của tag | GitHub Release | PR | Commit (đầu → cuối) | Nhánh |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.13.1 | — | — | — | [#501](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/501) | `614c63c8` → `6d37b576` | `perf/481-speed`, `fix/first-minutes` |
+| 0.13.1 | — | — | — | [#501](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/501) | `614c63c8` → `7375615b` | `perf/481-speed`, `fix/first-minutes` |
 | 0.13.0 | `v0.13.0` | `b3b92ad59f1aab36af3789a80eaffd58a3464118` | [Release v0.13.0](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.0) | [#474](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/474), [#478](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/478), [#480](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/480), [#482](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/482), [#483](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/483), [#484](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/484), [#485](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/485), [#486](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/486), [#489](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/489), [#490](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/490), [#491](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/491), [#493](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/493), [#494](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/494), [#496](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/496), [#497](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/497), [#498](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/498), [#499](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/499) | `2f0c32f0` → `5c4cbf32` | `release/0.13.0`, `fix/audit-1225` |
 | 0.12.5 | `v0.12.5` | `f97e5f1407e3499eb0376b48d05cdd05884d7074` | [Release v0.12.5](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.5) | [#401](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/401), [#403](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/403), [#404](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/404), [#405](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/405), [#406](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/406), [#407](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/407), [#408](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/408), [#409](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/409), [#410](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/410), [#411](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/411), [#414](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/414), [#415](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/415), [#416](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/416), [#417](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/417), [#418](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/418), [#421](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/421) | `ea8e2dfe` → `35c0f843` | `feat/arch-pipeline-view`, `feat/402-0-measure`, `feat/402-1-phone-tests`, `feat/402-2-android-files`, `feat/402-3-ai-honest`, `feat/402-4-battery`, `feat/402-5a-apk-size`, `feat/402-5b-unused-files`, `train/402-wave1`, `release/0.12.5` |
 | 0.12.4 | `v0.12.4` | `b245036d79544e6bb6b7e5cb2fd6aed489827dde` | [Release v0.12.4](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.4) | [#388](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/388), [#389](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/389), [#394](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/394), [#395](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/395), [#396](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/396), [#397](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/397), [#398](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/398), [#400](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/400) | `9c4f4f64` → `19c381f7` | `docs/0.12.3-released`, `fix/studio-biology-e2e-flaky`, `fix/serde-json-rustsec`, `fix/phone-ui`, `feat/android-release-signing`, `fix/game-spelling-hoa`, `train/merge-394-395-396-397`, `release/0.12.4` |

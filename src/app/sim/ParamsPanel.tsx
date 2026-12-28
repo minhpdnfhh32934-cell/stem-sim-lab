@@ -31,7 +31,7 @@ export function ParamsPanel() {
   // All rows keep the scene's own order: a changed one never moves away from the pointer.
   const rows = showAll ? visible : main;
   // Basic mode: while every value is a default, one line says so instead of a badge per row
-  // (below the rows, so that they stay where they are when it goes; the badges keep their room).
+  // (below the rows, and it keeps its room when it goes, as the badges do: nothing moves then).
   // As soon as one value comes from the problem or the learner, every row shows its origin.
   const allDefault = !advanced && visible.every((d) => (sources[d.key] ?? 'default') === 'default');
   return (
@@ -57,7 +57,11 @@ export function ParamsPanel() {
           {showAll ? t('mode.fewerParams') : t('mode.moreParams', { count: more.length })}
         </button>
       )}
-      {allDefault && <p className="params__note">{t('params.allDefault')}</p>}
+      {!advanced && (
+        <p className="params__note" aria-hidden={!allDefault}>
+          {t('params.allDefault')}
+        </p>
+      )}
     </div>
   );
 }

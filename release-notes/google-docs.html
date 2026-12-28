@@ -113,7 +113,7 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 0.92em; }
 <tbody>
 <tr><td>Bắt đầu phát triển</td><td>Chưa xác minh được</td><td>—</td></tr>
 <tr><td>Commit đầu tiên</td><td>24/12/2026 23:07</td><td><code>2026-12-24T23:07:30+07:00</code></td></tr>
-<tr><td>Commit cuối cùng</td><td>28/12/2026 23:34</td><td><code>2026-12-28T23:34:03+07:00</code></td></tr>
+<tr><td>Commit cuối cùng</td><td>28/12/2026 23:47</td><td><code>2026-12-28T23:47:24+07:00</code></td></tr>
 <tr><td>Gộp vào nhánh (merge)</td><td>Chưa xác minh được</td><td>—</td></tr>
 <tr><td>Dựng bộ cài (GitHub Actions)</td><td>Chưa xác minh được</td><td>—</td></tr>
 <tr><td>Phát hành (GitHub Release)</td><td>Chưa xác minh được</td><td>—</td></tr>
@@ -123,7 +123,7 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 0.92em; }
 <p><strong>Cải tiến</strong></p>
 <ul>
 <li>Bài Lực đàn hồi lớp 10 nay hỏi về độ dãn của lò xo, đúng nội dung của bài, thay vì hỏi chu kì dao động.</li>
-<li>Trong SimLab 3D, bảng điều khiển để các phím lên trước, kí hiệu tay ở sau, và chữ rộng hơn, dễ đọc hơn.</li>
+<li>Trong SimLab 3D, bảng điều khiển để các phím lên trước, kí hiệu tay ở sau (khi chơi bằng tay thì ngược lại), và chữ rộng hơn, dễ đọc hơn.</li>
 </ul>
 <p><strong>Sửa lỗi</strong></p>
 <ul>
@@ -149,14 +149,14 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 0.92em; }
 <ul>
 <li>Kéo thanh trượt trong bài 3D thì hình vẫn ở đó.</li>
 <li>Đổi thông số lần đầu, các thanh trượt đứng yên.</li>
-<li>SimLab 3D không báo nhầm bộ nhớ; bảng điều khiển để phím lên trước.</li>
+<li>SimLab 3D không báo nhầm bộ nhớ; bảng điều khiển dễ đọc hơn.</li>
 <li>Bài Lực đàn hồi lớp 10 có câu hỏi và thử thách mới về độ dãn của lò xo.</li>
 <li>Đồ thị, trò chuyện và nhiều bài chạy nhẹ hơn.</li>
 </ul>
 <p><strong>Bằng chứng</strong></p>
 <ul>
 <li>Bản trước: tag v0.13.0 → b3b92ad5; devStart để trống vì nhánh tối ưu (PR #501) có commit sớm hơn bản phát hành đó</li>
-<li>firstCommit: 614c63c8 2026-12-24T23:07:30+07:00, lastCommit: 6d37b576 2026-12-28T23:34:03+07:00 (git log --no-merges v0.13.0..HEAD, trước commit nâng số)</li>
+<li>firstCommit: 614c63c8 2026-12-24T23:07:30+07:00, lastCommit: 7375615b 2026-12-28T23:47:24+07:00 (git log --no-merges v0.13.0..HEAD, trước commit nâng số)</li>
 <li>Phần lõi không đổi: git diff --stat v0.13.0 HEAD -- src-tauri không có dòng nào</li>
 <li>Tối ưu: PR #501, số đo ở docs/PERFORMANCE.md</li>
 <li>Các lỗi gặp khi thử 0.13.0: bảng kéo thanh trượt (src/app/sim/ParamsPanel.tsx), thông báo bộ nhớ (src/perf/memory.ts), danh mục thí nghiệm (game/src/platform/ui/ExperimentCatalog.ts)</li>
@@ -2488,7 +2488,7 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 0.92em; }
 <table>
 <thead><tr><th>Phiên bản</th><th>Tag</th><th>Commit của tag</th><th>GitHub Release</th><th>PR</th><th>Commit (đầu → cuối)</th><th>Nhánh</th></tr></thead>
 <tbody>
-<tr><td>0.13.1</td><td>—</td><td>—</td><td>—</td><td><a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/501">#501</a></td><td><code>614c63c8</code> → <code>6d37b576</code></td><td><code>perf/481-speed</code>, <code>fix/first-minutes</code></td></tr>
+<tr><td>0.13.1</td><td>—</td><td>—</td><td>—</td><td><a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/501">#501</a></td><td><code>614c63c8</code> → <code>7375615b</code></td><td><code>perf/481-speed</code>, <code>fix/first-minutes</code></td></tr>
 <tr><td>0.13.0</td><td><code>v0.13.0</code></td><td><code>b3b92ad59f1aab36af3789a80eaffd58a3464118</code></td><td><a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.0">Release v0.13.0</a></td><td><a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/474">#474</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/478">#478</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/480">#480</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/482">#482</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/483">#483</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/484">#484</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/485">#485</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/486">#486</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/489">#489</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/490">#490</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/491">#491</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/493">#493</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/494">#494</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/496">#496</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/497">#497</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/498">#498</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/499">#499</a></td><td><code>2f0c32f0</code> → <code>5c4cbf32</code></td><td><code>release/0.13.0</code>, <code>fix/audit-1225</code></td></tr>
 <tr><td>0.12.5</td><td><code>v0.12.5</code></td><td><code>f97e5f1407e3499eb0376b48d05cdd05884d7074</code></td><td><a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.5">Release v0.12.5</a></td><td><a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/401">#401</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/403">#403</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/404">#404</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/405">#405</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/406">#406</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/407">#407</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/408">#408</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/409">#409</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/410">#410</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/411">#411</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/414">#414</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/415">#415</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/416">#416</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/417">#417</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/418">#418</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/421">#421</a></td><td><code>ea8e2dfe</code> → <code>35c0f843</code></td><td><code>feat/arch-pipeline-view</code>, <code>feat/402-0-measure</code>, <code>feat/402-1-phone-tests</code>, <code>feat/402-2-android-files</code>, <code>feat/402-3-ai-honest</code>, <code>feat/402-4-battery</code>, <code>feat/402-5a-apk-size</code>, <code>feat/402-5b-unused-files</code>, <code>train/402-wave1</code>, <code>release/0.12.5</code></td></tr>
 <tr><td>0.12.4</td><td><code>v0.12.4</code></td><td><code>b245036d79544e6bb6b7e5cb2fd6aed489827dde</code></td><td><a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.4">Release v0.12.4</a></td><td><a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/388">#388</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/389">#389</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/394">#394</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/395">#395</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/396">#396</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/397">#397</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/398">#398</a>, <a href="https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/400">#400</a></td><td><code>9c4f4f64</code> → <code>19c381f7</code></td><td><code>docs/0.12.3-released</code>, <code>fix/studio-biology-e2e-flaky</code>, <code>fix/serde-json-rustsec</code>, <code>fix/phone-ui</code>, <code>feat/android-release-signing</code>, <code>fix/game-spelling-hoa</code>, <code>train/merge-394-395-396-397</code>, <code>release/0.12.4</code></td></tr>

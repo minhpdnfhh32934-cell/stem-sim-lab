@@ -91,7 +91,7 @@ describe('predict – observe – explain', () => {
     expect(drone.poe.choices[drone.out.correct]).toEqual({ kind: 'ratio', ratio: Math.SQRT2 });
     const ua = await pick('uniformAcceleration.vA');
     expect(ua.out.after / ua.out.before).toBeCloseTo(4, 6);
-    const hk = await pick('hookeSpring.m');
+    const hk = await pick('hookeSpring.stretch');
     // Hooke's law at rest: Δl₀ = mg/k, twice the mass → twice the stretch.
     expect(hk.out.after / hk.out.before).toBeCloseTo(2, 9);
     // Standing wave, v from F and μ (the POE's start): F × 4 → v × 2 → f × 2.

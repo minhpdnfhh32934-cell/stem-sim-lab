@@ -273,6 +273,9 @@
 .params--default .param__source {
   visibility: hidden;
 }
+.params__note[aria-hidden='true'] {
+  visibility: hidden;
+}
 .param__controls {
   display: grid;
   grid-template-columns: 1fr 5.2rem auto;
