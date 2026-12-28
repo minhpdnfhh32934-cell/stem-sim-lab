@@ -47,6 +47,44 @@ describe('a body drawn the first time', () => {
   });
 });
 
+describe('the teacher standing', () => {
+  const teacher = CharacterDefinitionSchema.parse(
+    (bundledContent.npcs as { character: unknown }[])[0]?.character,
+  );
+  const make = (who: typeof teacher) => new Actor(who, new THREE.MeshBasicMaterial(), 3);
+  const place = (actor: Actor, bone: 'footL' | 'footR' | 'head' | 'handL') => {
+    actor.group.updateMatrixWorld(true);
+    return actor.model.bones[bone].getWorldPosition(new THREE.Vector3());
+  };
+
+  it('is at ease, on one leg, a forearm bent; both feet stay on the floor; walking undoes it', () => {
+    const [him, bind] = [make(teacher), make(teacher)];
+    settle(him, person());
+    const { bones } = him.model;
+    expect(bones.hips.rotation.z).toBeGreaterThan(0.05);
+    expect(bones.shinL.rotation.x).toBeLessThan(-0.3);
+    expect(bones.foreArmL.rotation.x).toBeGreaterThan(1.2);
+    for (const foot of ['footL', 'footR'] as const) {
+      expect(Math.abs(place(him, foot).y - place(bind, foot).y), foot).toBeLessThan(0.012);
+    }
+    expect(Math.abs(place(him, 'head').x)).toBeLessThan(0.02); // over his feet, not falling
+    for (let f = 0; f < 120; f++) him.update(person({ speed: 1.1 }), 1 / 60, f / 60, null);
+    expect(bones.hips.rotation.z).toBeCloseTo(0, 3);
+  });
+
+  it('no one else stands so, and only his mouth is moved', () => {
+    const [other, twin] = [make(character), make({ ...teacher, id: 'someone' })];
+    settle(other, person());
+    expect(other.model.bones.hips.rotation.z).toBe(0);
+    const him = make(teacher);
+    him.model.meshes.forEach((mesh, i) => {
+      const [a, b] = [mesh, twin.model.meshes[i]].map((m) => m?.geometry.getAttribute('position'));
+      const same = String(a?.array) === String(b?.array);
+      expect(same, String(mesh.userData.surface)).toBe(mesh.userData.surface !== 'mouth');
+    });
+  });
+});
+
 describe('another player acted out', () => {
   it('the head follows their view down', () => {
     const actor = new Actor(character, new THREE.MeshBasicMaterial(), 0);
