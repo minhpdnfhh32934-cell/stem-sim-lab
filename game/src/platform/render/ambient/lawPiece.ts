@@ -1,0 +1,176 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { RoomDefinition } from '../../../world/definitions';
+import type { SizeOf } from '../dress';
+import { painted } from '../dress/paint';
+import type { Ambient } from './index';
+import { Show } from './show';
+
+/** A law of physics drawn as one mesh, moved in its vertex shader. */
+export interface Law {
+  /** Its name: its shader program's key. */
+  readonly name: string;
+  readonly isIn: (room: RoomDefinition) => boolean;
+  /** Its pieces (`piece`) in world coordinates, from `room.bounds`. */
+  build(room: RoomDefinition, sizeOf: SizeOf): THREE.BufferGeometry[];
+  /** How far a vertex may move from where it was built (m), each way along x, y, z. */
+  readonly reach: readonly [number, number, number];
+  readonly uniforms: () => Record<string, THREE.IUniform>;
+  /** GLSL: the uniforms' declarations and functions. */
+  readonly head: string;
+  /**
+   * GLSL for a vertex: may change `at` (its place), `objectNormal`, `vColor` and `glow` (how much of
+   * its own colour it shines with). `aLaw` is what `piece` gave it.
+   */
+  readonly move: string;
+  /** One show (s), and how often (s) it comes again (Show's own rule without it). */
+  readonly seconds: number;
+  readonly againS?: number;
+  /** Not drawn at all while at rest. */
+  readonly hidden?: boolean;
+  /**
+   * Writes the uniforms `t` s into a show (−1: at rest), `gain` 1 … 0 as it is brought to rest; `dt`
+   * for what goes on from where it stood.
+   */
+  pose(u: Record<string, THREE.IUniform>, t: number, gain: number, dt: number): void;
+  /** The moment of a show it stands in with reduced motion. */
+  readonly stillAt: number;
+}
+
+/** What every vertex of a law's pieces carries besides its place, normal and colour. */
+export type LawData = readonly [kind: number, a: number, b: number];
+/** The kind of a piece that never moves. */
+export const FIXED: LawData = [-1, 0, 0];
+
+/** `geometry` in the colour `hex`, its vertices marked with `data` for the shader (`aLaw`). */
+export function piece(geometry: THREE.BufferGeometry, hex: string, data: LawData = FIXED) {
+  geometry.deleteAttribute('uv');
+  if (!geometry.index) {
+    geometry.setIndex([...Array(geometry.getAttribute('position').count).keys()]);
+  }
+  const { count } = geometry.getAttribute('position');
+  const law = new Float32Array(count * 3);
+  for (let i = 0; i < law.length; i += 3) law.set(data, i);
+  geometry.setAttribute('aLaw', new THREE.BufferAttribute(law, 3));
+  return painted(geometry, hex);
+}
+
+/** The half of a ball of radius `r` that faces +x, pressed to a depth `d` (m). */
+export const dome = (r: number, d: number, segments: number, rows: number) =>
+  new THREE.SphereGeometry(r, segments, rows, Math.PI / 2, Math.PI).scale(d / r, 1, 1);
+
+/** Turns `at` and the normal by the angle a about an axis along x (or z) through `pivot`. */
+export const TURN = /* glsl */ `
+void turnAbout( inout vec2 p, inout vec2 n, vec2 pivot, float a ) {
+  mat2 turn = mat2( cos( a ), sin( a ), - sin( a ), cos( a ) );
+  p = pivot + turn * ( p - pivot );
+  n = turn * n;
+}`;
+
+/**
+ * Lit by the room like everything in it (roomShade.ts), its vertices moved by its law. A class of
+ * its own, so a copy (a dark room's, the lights-on show's) keeps moving with the same uniforms.
+ *
+ * `transparent` only so that High's ambient occlusion leaves it out: that pass draws the scene in
+ * another material, where nothing here would move. It is opaque and writes its depth; drawn before
+ * all other see-through things (`renderOrder`), so glass in front of it still covers it.
+ */
+class LawMaterial extends THREE.MeshStandardMaterial {
+  private law: Law | null = null;
+  uniforms: Record<string, THREE.IUniform> = {};
+
+  static of(law: Law): LawMaterial {
+    const material = new LawMaterial({
+      vertexColors: true,
+      roughness: 0.42,
+      metalness: 0.08,
+      transparent: true,
+    });
+    return material.follow(law, law.uniforms());
+  }
+
+  override copy(source: LawMaterial): this {
+    super.copy(source);
+    return source.law ? this.follow(source.law, source.uniforms) : this;
+  }
+
+  private follow(law: Law, uniforms: Record<string, THREE.IUniform>): this {
+    this.law = law;
+    this.uniforms = uniforms;
+    this.onBeforeCompile = (shader, renderer) => {
+      THREE.MeshStandardMaterial.prototype.onBeforeCompile.call(this, shader, renderer);
+      Object.assign(shader.uniforms, uniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          `#include <common>\nattribute vec3 aLaw;\nvarying float vLawGlow;\n${law.head}`,
+        )
+        .replace(
+          '#include <beginnormal_vertex>',
+          `#include <beginnormal_vertex>\nvec3 at = position;\nfloat glow = 0.0;\n{\n${law.move}\n}\nvLawGlow = glow;`,
+        )
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = at;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vLawGlow;')
+        .replace(
+          '#include <emissivemap_fragment>',
+          '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * vLawGlow;',
+        );
+    };
+    this.customProgramCacheKey = () => `law:${law.name}`;
+    return this;
+  }
+}
+
+/** Its box and sphere hold the whole movement: three culls by them, the tests check the box. */
+function bound(geometry: THREE.BufferGeometry, reach: Law['reach']): void {
+  const [at, law] = [geometry.getAttribute('position'), geometry.getAttribute('aLaw')];
+  const [fixed, moving, p] = [new THREE.Box3(), new THREE.Box3(), new THREE.Vector3()];
+  for (let i = 0; i < at.count; i++) {
+    (law.getX(i) < 0 ? fixed : moving).expandByPoint(p.fromBufferAttribute(at, i));
+  }
+  geometry.boundingBox = moving.expandByVector(p.set(...reach)).union(fixed);
+  geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
+}
+
+const ease = (x: number) => x * x * (3 - 2 * x);
+
+/** A law's decoration (ambient/index.ts): one mesh, one draw, in the one room it belongs to. */
+export function lawPiece(law: Law): Ambient {
+  let room: RoomDefinition | null = null;
+  let mesh: THREE.Mesh<THREE.BufferGeometry, LawMaterial> | null = null;
+  let still = false;
+  let show = new Show(law.seconds, law.againS);
+  return {
+    add(into, group, materials, tools) {
+      if (!law.isIn(into)) return;
+      const pieces = law.build(into, tools.sizeOf);
+      const geometry = mergeGeometries(pieces);
+      for (const made of pieces) made.dispose();
+      bound(geometry, law.reach);
+      const material = LawMaterial.of(law);
+      materials.push(material);
+      mesh = new THREE.Mesh(geometry, material);
+      mesh.name = law.name;
+      mesh.userData = { part: 'skirting', roomId: into.id }; // receives shadows, casts none
+      mesh.renderOrder = -1;
+      group.add(mesh);
+      room = into;
+      ({ still } = tools);
+      show = new Show(law.seconds, law.againS);
+      law.pose(material.uniforms, still ? law.stillAt : -1, 1, 0);
+      if (law.hidden) mesh.visible = false;
+    },
+    update(dt, life, awake) {
+      if (!mesh || !room || still) return;
+      show.update(dt, life, room);
+      if (!awake(room.id)) return;
+      law.pose(mesh.material.uniforms, show.t, 1 - ease(life.quiet), dt);
+      if (law.hidden) mesh.visible = show.t >= 0;
+    },
+    drop(group) {
+      if (mesh?.parent === group) mesh = room = null;
+    },
+    dispose() {},
+  };
+}

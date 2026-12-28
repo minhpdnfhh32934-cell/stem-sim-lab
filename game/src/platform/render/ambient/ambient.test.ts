@@ -5,6 +5,7 @@ import { Registry } from '../../../core/Registry';
 import { buildContent } from '../../../game/content';
 import { BUILT_IN_BEHAVIORS } from '../../../gameplay/interaction/behaviors';
 import { BUILT_IN_MODELS } from '../../../simulation/models';
+import { footprint } from '../dress/frame';
 import { Palette } from '../palette';
 import { type Ambient, AMBIENTS, type AmbientTools } from './index';
 import type { Life } from './life';
@@ -39,7 +40,8 @@ function sample(): Ambient {
       for (const ball of balls) if (awake(String(ball.userData.roomId))) ball.position.x = t;
     },
     drop(group) {
-      for (let i = balls.length - 1; i >= 0; i--) if (balls[i]?.parent === group) balls.splice(i, 1);
+      for (let i = balls.length - 1; i >= 0; i--)
+        if (balls[i]?.parent === group) balls.splice(i, 1);
     },
     dispose() {},
   };
@@ -48,9 +50,11 @@ function sample(): Ambient {
 const numbers = (value: unknown): unknown =>
   typeof value === 'number'
     ? value
-    : typeof (value as { toArray?: unknown } | null)?.toArray === 'function'
-      ? (value as THREE.Vector3).toArray()
-      : null;
+    : value instanceof Float32Array
+      ? [...value]
+      : typeof (value as { toArray?: unknown } | null)?.toArray === 'function'
+        ? (value as THREE.Vector3).toArray()
+        : null;
 
 /** The uniforms a material moves its mesh with: a shader's own, or those its hook adds. */
 function uniformsOf(material: THREE.Material): Record<string, THREE.IUniform> {
@@ -109,6 +113,43 @@ function setUp(make: () => Ambient, still = false) {
   return { ambient, palette, materials, group, meshes, pose, play };
 }
 
+describe('the moving decorations', () => {
+  it('keep clear, in all their movement, of the walls, the doorways and what stands in the room', () => {
+    let seen = 0;
+    for (const make of AMBIENTS) {
+      const { meshes } = setUp(make);
+      const { box, room } = {
+        box: meshes[0]?.geometry.boundingBox,
+        room: rooms.find((r) => r.id === meshes[0]?.userData.roomId),
+      };
+      if (!box || !room) throw new Error(`${make.name} hangs nowhere`);
+      seen++;
+      const { min, max } = room.bounds;
+      const inside = new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max));
+      expect(inside.expandByScalar(1e-6).containsBox(box), make.name).toBe(true);
+      const sizeOf = (id: string) => content.items.tryGet(id)?.visual.size;
+      for (const placed of room.placements) {
+        const [x0, y0, z0, x1, y1, z1] = footprint(placed, sizeOf) ?? [];
+        if (x0 === undefined) continue;
+        const thing = new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1));
+        expect(box.intersectsBox(thing), `${make.name}: ${placed.id}`).toBe(false);
+      }
+      // Over the head of whoever stands under it, or flat on a wall.
+      const flat = Math.min(box.max.x - box.min.x, box.max.z - box.min.z) < 0.12;
+      expect(flat || box.min.y > 2.6, make.name).toBe(true);
+    }
+    expect(seen).toBe(AMBIENTS.length);
+  });
+
+  it('are light: one mesh each, under 8,000 triangles', () => {
+    for (const make of AMBIENTS) {
+      const { meshes } = setUp(make);
+      expect(meshes, make.name).toHaveLength(1);
+      expect((meshes[0]?.geometry.index?.count ?? 0) / 3, make.name).toBeLessThan(8000);
+    }
+  });
+});
+
 describe.each([sample, ...AMBIENTS].map((make, i) => [make.name || `ambient ${i}`, make] as const))(
   'the decoration %s',
   (_, make) => {
@@ -132,7 +173,7 @@ describe.each([sample, ...AMBIENTS].map((make, i) => [make.name || `ambient ${i}
       expect(calm.pose()).toBe(posed);
 
       const start = pose();
-      play(5, 0, roomId);
+      play(1, 0, roomId); // the shortest show lasts 3 s
       expect(pose()).not.toBe(start);
       play(0.1, 1, roomId);
       const rest = pose();

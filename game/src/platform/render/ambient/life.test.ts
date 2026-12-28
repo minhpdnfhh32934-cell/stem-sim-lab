@@ -40,7 +40,11 @@ describe('the life of the play', () => {
     const { life, game } = setUp();
     life.update(1);
     life.update(1);
-    expect(life).toMatchObject({ roomId: 'lab', enteredS: 1, station: { x: 3, z: 4, distance: 5 } });
+    expect(life).toMatchObject({
+      roomId: 'lab',
+      enteredS: 1,
+      station: { x: 3, z: 4, distance: 5 },
+    });
     game.state.player.roomId = 'hall';
     life.update(1);
     expect(life).toMatchObject({ roomId: 'hall', enteredS: 0, station: null });

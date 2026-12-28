@@ -1,0 +1,148 @@
+import { describe, expect, it } from 'vitest';
+import {
+  BOUNCE,
+  bounceHeight,
+  CRADLE,
+  cradlePeriod,
+  cradleS,
+  cradleSwing,
+  G,
+  poleField,
+  WAVE,
+  waveAngle,
+  waveLength,
+  wavePeriod,
+} from './laws';
+import { type Life } from './life';
+import { Show } from './show';
+
+// The laws the moving decorations are drawn from.
+
+describe('the pendulum wave', () => {
+  it('swings 26 … 40 times in 60 s, on lengths L = g(T/2π)²', () => {
+    for (let n = 0; n < WAVE.count; n++) {
+      expect(60 / wavePeriod(n)).toBeCloseTo(26 + n, 9);
+      expect(2 * Math.PI * Math.sqrt(waveLength(n) / G)).toBeCloseTo(wavePeriod(n), 9);
+    }
+    expect(waveLength(0)).toBeCloseTo(1.323, 3);
+    expect(waveLength(14)).toBeCloseTo(0.559, 3);
+  });
+
+  it('is out of step in between and in step again after 60 s', () => {
+    const angles = (t: number) => Array.from({ length: WAVE.count }, (_, n) => waveAngle(n, t));
+    for (const a of [...angles(0), ...angles(60)]) expect(a).toBeCloseTo(WAVE.amplitude, 9);
+    const between = angles(4);
+    expect(Math.max(...between)).toBeGreaterThan(0.9 * WAVE.amplitude);
+    expect(Math.min(...between)).toBeLessThan(-0.9 * WAVE.amplitude);
+    // Half way, neighbours are opposite: 26 + n half turns.
+    angles(30).forEach((a, n) => expect(a).toBeCloseTo((n % 2 ? -1 : 1) * WAVE.amplitude, 9));
+  });
+});
+
+describe("Newton's cradle", () => {
+  it('has the period 2π√(L/g), one end out at a time, each in turn', () => {
+    expect(cradlePeriod()).toBeCloseTo(2.457, 3);
+    const quarter = cradlePeriod() / 4;
+    expect(cradleSwing(0)).toEqual({ end: 0, angle: CRADLE.release });
+    expect(cradleSwing(quarter - 1e-9).angle).toBeCloseTo(0, 6);
+    expect(cradleSwing(2 * quarter)).toMatchObject({ end: 1 });
+    expect(cradleSwing(4 * quarter)).toMatchObject({ end: 0 });
+    // Small-angle motion: a″ = −(g/L) a, by differences.
+    const h = 1e-3;
+    const a = (t: number) => cradleSwing(t).angle;
+    const t = 0.35;
+    expect((a(t + h) - 2 * a(t) + a(t - h)) / h ** 2).toBeCloseTo((-G / CRADLE.cord) * a(t), 4);
+  });
+
+  it('swings less and less and ends at rest', () => {
+    let last = Infinity;
+    for (let k = 0; k < CRADLE.swings; k++) {
+      const { angle, end } = cradleSwing((k * cradlePeriod()) / 2);
+      expect(end).toBe(k % 2);
+      expect(angle).toBeLessThan(last);
+      last = angle;
+    }
+    expect(last).toBeLessThan((1.5 * Math.PI) / 180);
+    expect(cradleSwing(cradleS() - 1e-6).angle).toBeCloseTo(0, 6);
+    expect(cradleSwing(cradleS() + 1).angle).toBe(0);
+  });
+});
+
+describe('the strobe photograph', () => {
+  it('falls ½gt² from its drop and rises to 0.86² of the height before at each bounce', () => {
+    for (const t of [0.1, 0.3, 0.5]) {
+      expect(BOUNCE.drop - bounceHeight(t)).toBeCloseTo((G * t * t) / 2, 9);
+    }
+    let floor = Math.sqrt((2 * BOUNCE.drop) / G);
+    let top: number = BOUNCE.drop;
+    for (let k = 0; k < 4; k++) {
+      expect(bounceHeight(floor + 1e-9)).toBeCloseTo(0, 6);
+      top *= BOUNCE.keeps ** 2;
+      const up = Math.sqrt((2 * top) / G);
+      expect(bounceHeight(floor + up)).toBeCloseTo(top, 9);
+      floor += 2 * up;
+    }
+  });
+});
+
+describe('the field of two opposite poles', () => {
+  const [plus, minus] = [[0.3, 0.1] as const, [-0.2, -0.3] as const];
+
+  it('is the sum of two inverse-square fields, by the slope of their potential', () => {
+    const potential = (x: number, y: number) =>
+      1 / Math.hypot(x - plus[0], y - plus[1]) - 1 / Math.hypot(x - minus[0], y - minus[1]);
+    const h = 1e-5;
+    for (let i = 0; i < 10; i++) {
+      const [x, y] = [Math.cos(2.4 * i) * (0.6 + i / 10), Math.sin(2.4 * i) * (0.6 + i / 10)];
+      const ex = (potential(x - h, y) - potential(x + h, y)) / (2 * h);
+      const ey = (potential(x, y - h) - potential(x, y + h)) / (2 * h);
+      const [fx, fy] = poleField(x, y, plus, minus);
+      expect(fx).toBeCloseTo(ex / Math.hypot(ex, ey), 5);
+      expect(fy).toBeCloseTo(ey / Math.hypot(ex, ey), 5);
+    }
+  });
+});
+
+describe('when a law plays', () => {
+  const room = { id: 'lab', bounds: { min: [0, 0, 0], max: [10, 4, 10] } } as never;
+  const life = (more: Partial<Life> = {}): Life => ({
+    quiet: 0,
+    roomId: 'lab',
+    enteredS: 0,
+    run: { x: 5, z: 5, ageS: Infinity },
+    station: null,
+    ...more,
+  });
+  const near = { x: 1, z: 1, distance: 2 };
+
+  it('on entering, once; again after 50 s only while no one stands at a station', () => {
+    const show = new Show(5);
+    show.update(1, life({ roomId: 'hall' }), room);
+    expect(show.t).toBe(-1);
+    show.update(0.1, life(), room);
+    expect(show.t).toBe(0);
+    show.update(5, life(), room);
+    expect(show.t).toBe(-1);
+    show.update(60, life({ station: near }), room);
+    expect(show.t).toBe(-1);
+    show.update(0.1, life(), room);
+    expect(show.t).toBe(0);
+  });
+
+  it('0.8 s after a run completed in its room, and ends as the learner is at work', () => {
+    const show = new Show(5);
+    show.update(0.1, life(), room);
+    show.update(5, life(), room);
+    const ran = (ageS: number, x = 5) => life({ station: near, run: { x, z: 5, ageS } });
+    show.update(0.1, ran(0.7, 50), room);
+    show.update(0.1, ran(0.8, 50), room); // a run in another room
+    expect(show.t).toBe(-1);
+    show.update(0.1, ran(0.7), room);
+    show.update(0.1, ran(0.8), room);
+    expect(show.t).toBe(0);
+    show.update(1, life({ quiet: 0.6 }), room);
+    expect(show.t).toBe(1);
+    show.update(1, life({ quiet: 1 }), room);
+    expect(show.t).toBe(-1);
+  });
+});
