@@ -7496,7 +7496,8 @@ html:not([data-device='computer']) #app:has(.hud > .results-panel:not(.hidden)) 
   padding: 16px;
   border: 1px solid var(--line-frame);
   border-radius: var(--radius-lg);
-  background: var(--panel); /* the buttons' own is see-through: white words over a white cabinet */
+  /* Solid: the hints under it would show through its words. */
+  background: rgb(var(--surface-top-rgb));
   transform: translateX(-50%);
 }
 
