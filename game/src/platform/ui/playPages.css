@@ -1484,7 +1484,7 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .play-stage:not(.hidden),
   .play-art *,
   .play-radar *,

@@ -618,7 +618,7 @@ body.live-ui .menu-dialog-backdrop .menu-dialog-title {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .menu.live :is(.play-stage, .menu-catalog, .controls-dialog, .char-card) *,
   .menu.live :is(.play-stage, .menu-catalog, .controls-dialog, .char-card),
   body.live-ui .menu-dialog {

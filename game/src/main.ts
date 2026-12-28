@@ -9,6 +9,7 @@ import { BrowserInput } from './platform/BrowserInput';
 import { AppIntro, type IntroPhases } from './platform/ui/AppIntro';
 import { detectDevice } from './platform/device';
 import { GamepadInput } from './platform/gamepad';
+import { markMotion } from './platform/motion';
 import { HandInput } from './platform/handInput';
 import { HandCursor } from './platform/handCursor';
 import { TiltLook } from './platform/tilt';
@@ -252,6 +253,7 @@ function showFatalError(app: HTMLElement, error: unknown): void {
   app.replaceChildren(box);
 }
 
+markMotion();
 const app = document.getElementById('app');
 // Probe the WebGL 2 GPU name once at start (N11, 2026-12-14) so the opening and RendererHost
 // agree on whether this machine starts at Low without creating a second probe context.

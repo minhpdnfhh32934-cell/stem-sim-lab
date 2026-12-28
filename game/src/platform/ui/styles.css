@@ -299,7 +299,7 @@ body,
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .hud-toasts,
   .hud-toasts > *,
   .hud-toasts > .hud-toast-leaving {
@@ -488,7 +488,7 @@ body,
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .protocol-detail,
   .protocol-step.settled .protocol-marker {
     animation: none;
@@ -1776,7 +1776,11 @@ button.slot:focus-visible {
   );
 }
 
-@media (prefers-reduced-motion: reduce), (pointer: coarse), (pointer: none) {
+:root[data-motion='reduce'] .menu-trail {
+  display: none;
+}
+
+@media (pointer: coarse), (pointer: none) {
   .menu-trail {
     display: none;
   }
@@ -1784,7 +1788,7 @@ button.slot:focus-visible {
 
 /* No motion at all: the stars and the emblem stand still, the glyphs (hidden at rest) stay away.
    `.menu-sky .menu-meteor` outranks `.menu-meteor.flask` and the others, which name the motion. */
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .menu-stars,
   .menu-sky .menu-meteor,
   .emblem-orbit,
@@ -2080,7 +2084,7 @@ button.slot:focus-visible {
   border-color: var(--line-strong);
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .menu-button {
     transition: none;
   }
@@ -2862,15 +2866,17 @@ button.slot:focus-visible {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  @keyframes promo-flash {
-    from {
-      opacity: 1;
-    }
+:root[data-motion='reduce'] .promo-flash.show {
+  animation-name: promo-fade;
+}
 
-    to {
-      opacity: 0;
-    }
+@keyframes promo-fade {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
   }
 }
 
@@ -3471,7 +3477,7 @@ button.slot:focus-visible {
     border-left: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .char-page {
     transition: none;
   }
@@ -4656,7 +4662,7 @@ button.slot:focus-visible {
   margin: 4px 0;
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .paper-ink-fresh > path,
   .paper-pen {
     animation-duration: 0.01s;
@@ -4789,7 +4795,7 @@ button.slot:focus-visible {
     transform: translate(60px, -140px) scale(1.8);
   }
 }
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .hud-sleep span {
     animation: none;
     opacity: 0.8;
@@ -5372,7 +5378,7 @@ button.slot:focus-visible {
   opacity: 0.35;
   cursor: default;
 }
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .laptop-boot *,
   .laptop-fade-in {
     animation-duration: 0.01s !important;
@@ -5472,7 +5478,7 @@ button.slot:focus-visible {
     opacity: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .emergency-flash.on {
     animation-duration: 0.3s;
   }
@@ -6332,7 +6338,7 @@ html:not([data-device='computer']) #app:has(.hud > .results-panel:not(.hidden)) 
 }
 
 /* Reduced motion: the emblem and the name at once, still; a short fade. */
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .app-intro *,
   .app-intro .emblem-orbit,
   .app-intro .emblem-flight,
@@ -6369,7 +6375,7 @@ html:not([data-device='computer']) #app:has(.hud > .results-panel:not(.hidden)) 
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .laptop-orbit-spin {
     animation: none;
   }
@@ -6410,7 +6416,7 @@ html:not([data-device='computer']) #app:has(.hud > .results-panel:not(.hidden)) 
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .hint-dot {
     animation: none;
   }
@@ -7017,7 +7023,7 @@ html:not([data-device='computer']) #app:has(.hud > .results-panel:not(.hidden)) 
   font-size: var(--text-xs);
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .guide-card.finished {
     animation: none;
   }
@@ -7325,7 +7331,7 @@ html:not([data-device='computer']) #app:has(.hud > .results-panel:not(.hidden)) 
   display: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .assembly-tile.next {
     animation: none;
   }

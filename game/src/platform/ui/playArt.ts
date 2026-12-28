@@ -3,7 +3,7 @@ import { svg } from './dom';
 // The art of Play's pages (Phú 2026-11-12: "professional, complete, gripping"), drawn here as the
 // menu's emblem is (no image files): a lab bench for Single player, linked players for Multiplayer,
 // a radar while the LAN is searched. All aria-hidden; motion is CSS only (playPages.css), off under
-// prefers-reduced-motion.
+// data-motion='reduce'.
 
 const CYAN = '#4fb3d9';
 const PALE = '#b3e6f7';

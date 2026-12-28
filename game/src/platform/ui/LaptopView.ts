@@ -7,6 +7,7 @@ import { subjectsOf } from '../../game/progressSummary';
 import { experimentStatusIn } from '../../simulation/experiment';
 import { clockText } from '../../world/clock';
 import { listen } from '../BrowserInput';
+import { prefersReducedMotion } from '../render/assemblyHandTimeline';
 import { el, svg } from './dom';
 import { formulaNodes } from './formulaHtml';
 
@@ -152,7 +153,7 @@ export class LaptopView implements GameSystem {
     scene.append(grid, glow, emblem, word, sweep, tagline, bar, skip);
     scene.addEventListener('click', () => this.desktop());
     this.screen.replaceChildren(scene);
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = prefersReducedMotion();
     this.bootTimer = window.setTimeout(() => this.desktop(), reduced ? 1200 : BOOT_MS);
   }
 

@@ -1,0 +1,75 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+describe("the page's motion", () => {
+  it("is on <html> from the start and follows SimLab's setting, or the system's outside it", async () => {
+    let system = false;
+    let simlab = true;
+    const changes: (() => void)[] = [];
+    const page = { dataset: {} as Record<string, string> };
+    const host = {};
+    const start = async (embedded: boolean) => {
+      vi.resetModules();
+      changes.length = 0;
+      vi.stubEnv('VITE_SIMLAB_EMBED', embedded ? '1' : '');
+      vi.stubGlobal('document', { documentElement: page });
+      const parent = {
+        simlabGame: { back: vi.fn(), stillMotion: () => simlab },
+        document: { documentElement: host },
+      };
+      vi.stubGlobal('window', { parent });
+      vi.stubGlobal('matchMedia', () => ({
+        matches: system,
+        addEventListener: (_: string, change: () => void) => changes.push(change),
+      }));
+      vi.stubGlobal(
+        'MutationObserver',
+        class {
+          constructor(readonly change: () => void) {}
+          observe(target: object, options: MutationObserverInit) {
+            expect(target).toBe(host);
+            expect(options.attributeFilter).toEqual(['data-motion']);
+            changes.push(this.change);
+          }
+        },
+      );
+      (await import('./motion')).markMotion();
+    };
+    const changed = () => changes.forEach((change) => change());
+
+    await start(true);
+    expect(changes).toHaveLength(2);
+    expect(page.dataset.motion).toBe('reduce'); // SimLab's, though the system asks for nothing
+    simlab = false;
+    system = true;
+    changed();
+    expect(page.dataset.motion).toBe('full');
+
+    await start(false);
+    expect(changes).toHaveLength(1);
+    expect(page.dataset.motion).toBe('reduce');
+    system = false;
+    changed();
+    expect(page.dataset.motion).toBe('full');
+  });
+
+  it('is asked of the one source, never of the media query', () => {
+    const src = resolve(__dirname, '..');
+    const own = ['platform/motion.ts', 'platform/render/assemblyHandTimeline.ts'];
+    const direct = readdirSync(src, { recursive: true, encoding: 'utf8' })
+      .map((file) => file.replaceAll('\\', '/'))
+      .filter((file) => /\.(css|ts)$/.test(file) && !file.endsWith('.test.ts'))
+      .filter((file) => /\(prefers-reduced-motion/.test(readFileSync(join(src, file), 'utf8')));
+    expect(direct.sort()).toEqual(own);
+    const entry = readFileSync(join(src, 'main.ts'), 'utf8');
+    // Before the opening, the first thing that moves.
+    expect(entry.indexOf('\nmarkMotion();')).toBeGreaterThan(0);
+    expect(entry.indexOf('\nmarkMotion();')).toBeLessThan(entry.indexOf('new AppIntro('));
+  });
+});
