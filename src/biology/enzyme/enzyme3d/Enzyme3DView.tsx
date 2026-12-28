@@ -45,11 +45,13 @@ import {
 } from './binding';
 import {
   CLOSE_DEFAULT,
+  DOT_GAP,
   FOV,
   VIEW_DIR,
   aroundFrame,
   defaultInsets,
   enzymeFrame,
+  lengthOf,
   placeEnzymeCamera,
 } from './camera';
 import {
@@ -244,6 +246,7 @@ function Enzyme3DScene({
   const basic = uiMode === 'basic';
   const selected = useEnzyme3D((s) => s.selected);
   const camera = useEnzyme3D((s) => s.camera);
+  const closeOn = useEnzyme3D((s) => s.closeOn) ?? CLOSE_DEFAULT;
   const labelsChoice = useEnzyme3D((s) => s.labels);
   const playing = useEnzyme3D((s) => s.playing);
   const t = useEnzyme3D((s) => s.t);
@@ -285,10 +288,7 @@ function Enzyme3DScene({
   // the picture uses the stage's full width.
   const insetsOf = (host: HTMLElement) =>
     measureInsets(host, hudRef.current, defaultInsets(host.clientHeight), 2);
-  const closeEnzyme = () => {
-    const sel = useEnzyme3D.getState().selected;
-    return sel?.kind === 'enzyme' ? sel.index : CLOSE_DEFAULT;
-  };
+  const closeEnzyme = () => useEnzyme3D.getState().closeOn ?? CLOSE_DEFAULT;
   const placement = (h: ThreeHost, mode: EnzymeCameraMode, dir: Vec3) =>
     placeEnzymeCamera(
       enzymeFrame(mode, closeEnzyme()),
@@ -321,9 +321,13 @@ function Enzyme3DScene({
     tags.begin(h.camera, w, hh, safe);
     sc.tags(tags, (f) => Lz(FORM_SHORT[f]));
     tags.end();
+    const eye = h.camera.position;
     layer.update(
       sc
-        .labelAnchors(useEnzyme3D.getState().camera === 'close' ? closeEnzyme() : undefined)
+        .labelAnchors(useEnzyme3D.getState().camera === 'close' ? closeEnzyme() : undefined, {
+          eye,
+          gap: lengthOf(DOT_GAP, eye.length(), hh),
+        })
         .map((a) => ({ id: a.id, text: Lz(ENZYME_PARTS[a.id]), point: a.point })),
       h.camera,
       w,
@@ -532,7 +536,7 @@ function Enzyme3DScene({
   }, [labelsOn, Lz, locale, hostRt]);
 
   /** The close-up's enzyme shows its turn while the lesson plays: only one that holds substrate. */
-  const turning = camera === 'close' && forms[closeEnzyme()] === 'ES' && !prefersReducedMotion();
+  const turning = camera === 'close' && forms[closeOn] === 'ES' && !prefersReducedMotion();
   const time = model.view === 'time';
   const top = time ? model.tEnd : model.sTop;
   const play = () => {

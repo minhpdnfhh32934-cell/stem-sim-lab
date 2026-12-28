@@ -11,7 +11,7 @@ import {
   type EnzymeInputs,
   type EnzymeModel3D,
 } from './binding';
-import { VIEW_DIR } from './camera';
+import { DOT_GAP, FOV, VIEW_DIR, enzymeFrame, lengthOf, placeEnzymeCamera } from './camera';
 import { ALLO_DIR, ENZYME_PLACES, I_PLACES, LAYOUT, SP_PLACES } from './layout';
 import { ROLES } from '../../view3d/palette';
 import {
@@ -204,6 +204,75 @@ describe('3D enzyme scene', () => {
     expect(ids).toEqual(expect.arrayContaining(['complex', 'substrate', 'inhibitor', 'otherSite']));
     layer.dispose();
     sc.dispose();
+  });
+
+  it('every name’s dot lies on a thing of its kind that is seen, clear of the other dots, all along', () => {
+    // The picture of a 1366 × 768 window as it opens.
+    const [w, h] = [808, 471];
+    const p = placeEnzymeCamera(enzymeFrame('overview', 0), w, h, VIEW_DIR, {
+      top: 60,
+      right: 0,
+      bottom: 175,
+      left: 0,
+    });
+    const camera = new THREE.PerspectiveCamera(FOV, w / h, 0.05, 600);
+    camera.position.set(...p.position);
+    camera.lookAt(...p.target);
+    camera.updateMatrixWorld();
+    const look = {
+      eye: camera.position,
+      gap: lengthOf(DOT_GAP, camera.position.length(), h),
+    };
+    for (const view of ['rate', 'time'] as const)
+      for (const kind of KINDS) {
+        const m = enzymeModel3d(inputs({ kind, view }));
+        const sc = build(m);
+        for (let i = 0; i <= 40; i++) {
+          const f = frameAt(m, (i / 40) * (view === 'time' ? m.tEnd : m.sTop));
+          const tag = `${view} ${kind} ${String(i)}`;
+          sc.setFrame(f);
+          sc.setPhase(i / 4);
+          sc.scene.updateMatrixWorld(true);
+          const forms = sc.forms();
+          const names = sc.labelAnchors(undefined, look);
+          const dots = names.map((n) => {
+            const v = new THREE.Vector3(...n.point).project(camera);
+            const ray = new THREE.Raycaster();
+            ray.setFromCamera(new THREE.Vector2(v.x, v.y), camera);
+            const hit = sc.pick(ray);
+            const form = hit?.kind === 'enzyme' ? (forms[hit.index] ?? '') : '';
+            const seen: Record<typeof n.id, boolean> = {
+              complex: form === 'ES',
+              enzyme: form === 'E',
+              activeSite: form === 'E',
+              otherSite: kind === 'noncompetitive' ? form !== '' : /ES/.test(form),
+              substrate: hit?.kind === 'particle' && hit.pool === 'sp' && hit.index < f.particles.S,
+              product: hit?.kind === 'particle' && hit.pool === 'sp' && hit.index >= f.particles.S,
+              inhibitor: hit?.kind === 'particle' && hit.pool === 'i',
+              volume: true,
+            };
+            expect(seen[n.id], `${tag} ${n.id}`).toBe(true);
+            return { id: n.id, x: (v.x * w) / 2, y: (v.y * h) / 2 };
+          });
+          const has = (id: string) => dots.some((d) => d.id === id);
+          expect(has('complex'), tag).toBe(f.counts.ES > 0);
+          expect(has('enzyme') && has('activeSite'), tag).toBe(f.counts.E > 0);
+          expect(has('substrate'), tag).toBe(f.particles.S > 0);
+          expect(has('product'), tag).toBe(f.particles.P > 0);
+          expect(has('inhibitor'), tag).toBe(f.particles.I > 0);
+          for (const [j, d] of dots.entries())
+            for (const o of dots.slice(j + 1)) {
+              // One free enzyme left wears both its names; one or two products leave no choice.
+              const forced =
+                (d.id === 'activeSite' && o.id === 'enzyme' && f.counts.E === 1) ||
+                (o.id === 'product' && f.particles.P < 3);
+              expect(Math.hypot(d.x - o.x, d.y - o.y), `${tag} ${d.id} ${o.id}`).toBeGreaterThan(
+                forced ? 10 : 20,
+              );
+            }
+        }
+        sc.dispose();
+      }
   });
 
   it('"Thể tích phản ứng" points at the drawn glass, not beside its rounded edge (finding 546)', () => {

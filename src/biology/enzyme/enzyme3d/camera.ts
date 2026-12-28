@@ -24,6 +24,9 @@ export const VIEW_DIR: Vec3 = (() => {
   return [v[0] / l, v[1] / l, v[2] / l];
 })();
 
+/** Least room between the dots of two names (px, in the middle of the picture). */
+export const DOT_GAP = 22;
+
 export const MIN_DISTANCE = 2.2;
 const MAX_DISTANCE = 120;
 
@@ -97,6 +100,10 @@ export function viewTangents(width: number, height: number, insets: Insets): Vie
   const t = safeTangents(FOV, width, height, insets);
   return { h: t.h, up: t.v, down: t.v };
 }
+
+/** The length (scene units) that is `px` pixels long on a picture `height` high, `distance` away. */
+export const lengthOf = (px: number, distance: number, height: number): number =>
+  (px * 2 * distance * Math.tan((FOV * Math.PI) / 360)) / Math.max(1, height);
 
 /** Where the camera goes to show a frame; it may zoom in close and out past the overview. */
 export function placeEnzymeCamera(

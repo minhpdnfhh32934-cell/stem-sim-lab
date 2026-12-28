@@ -84,6 +84,12 @@ export interface EnzymeLabelAnchor {
   point: Vec3;
 }
 
+/** Where the picture is seen from, and the least room between two names' dots (scene units). */
+export interface EnzymeLook {
+  eye: THREE.Vector3;
+  gap: number;
+}
+
 export interface EnzymeDrawn {
   forms: EnzymeForm[];
   /** Substrate held in an active site (ES + ESI). */
@@ -124,8 +130,11 @@ export interface EnzymeScene {
   focusPoint(sel: EnzymeSelection): Vec3 | null;
   /** The form of each drawn enzyme now. */
   forms(): readonly EnzymeForm[];
-  /** What the names point at; `close`: only the parts of the close-up's enzyme. */
-  labelAnchors(close?: number): EnzymeLabelAnchor[];
+  /**
+   * What the names point at; `close`: only the parts of the close-up's enzyme. Each name's dot is on
+   * a thing of its kind that `view` sees there, clear of the other dots; no such thing, no name.
+   */
+  labelAnchors(close?: number, view?: EnzymeLook): EnzymeLabelAnchor[];
   /** The picked enzyme's form over it ("ES", "EI"…; `name` gives the short names). */
   tags(layer: TagLayer, name: (f: EnzymeForm) => string): void;
   drawn(): EnzymeDrawn;
@@ -331,6 +340,23 @@ const ENZYMES_RIGHT = fromSide(ENZYME_CENTRES, 1);
 const SP_LEFT = fromSide(SP_PLACES, -1);
 const SP_RIGHT = fromSide(SP_PLACES, 1);
 const I_RIGHT = fromSide(I_PLACES, 1);
+
+/** The names, the most important first (a full column leaves out the last ones). */
+const NAME_ORDER: readonly EnzymePart[] = [
+  'complex',
+  'substrate',
+  'product',
+  'inhibitor',
+  'activeSite',
+  'enzyme',
+  'otherSite',
+  'volume',
+];
+/** Balls that stand for an enzyme and a particle when they may cover a name's dot. */
+const ENZYME_BALL = L.enzymeR * 1.25;
+const PARTICLE_BALL = L.particleR * 1.05;
+/** How the picture is seen as it opens. */
+const OPENING: EnzymeLook = { eye: new THREE.Vector3(...VIEW_DIR).multiplyScalar(45), gap: 1.4 };
 
 /** Ease-out (cubic) on 0 … 1. */
 const easeOut = (u: number) => {
@@ -870,7 +896,40 @@ export function buildEnzymeScene(o: EnzymeSceneOptions): EnzymeScene {
   // ── Names and tags ───────────────────────────────────────────────────────────────────
   const v3 = new THREE.Vector3();
   const vec = (v: THREE.Vector3): Vec3 => [v.x, v.y, v.z];
-  function labelAnchors(close?: number): EnzymeLabelAnchor[] {
+  /** The dot being placed, and the line of sight to it. */
+  const dot = new THREE.Vector3();
+  const sight = new THREE.Vector3();
+  const rel = new THREE.Vector3();
+  /** Puts the dot in the middle of particle j of a set, as it is drawn now. */
+  const onParticle = (set: THREE.InstancedMesh, j: number): boolean => {
+    if (j < 0 || j >= set.count) return false;
+    dot.fromArray(set.instanceMatrix.array, 16 * j + 12);
+    return true;
+  };
+  /** Whether a ball around `rel` (from the eye) begins nearer than `reach` on the line of sight. */
+  const before = (r: number, reach: number): boolean => {
+    const along = rel.dot(sight);
+    const inside = r * r - (rel.lengthSq() - along * along);
+    return inside > 0 && along - Math.sqrt(inside) < reach;
+  };
+  /** Whether nothing covers the dot: no enzyme but `own` (−1: it is on a particle), no particle. */
+  function seen(eye: THREE.Vector3, own: number): boolean {
+    const reach = sight.copy(dot).sub(eye).length() - (own < 0 ? PARTICLE_BALL : 0) - 1e-3;
+    sight.normalize();
+    for (let k = 0; k < ENZYMES_DRAWN; k++) {
+      rel.copy(middle(k)).sub(eye);
+      if (k !== own && before(ENZYME_BALL, reach)) return false;
+    }
+    for (const set of [freeS, freeP, freeI])
+      for (let j = 0; j < set.count; j++) {
+        rel.fromArray(set.instanceMatrix.array, 16 * j + 12).sub(eye);
+        if (before(PARTICLE_BALL, reach)) return false;
+      }
+    return true;
+  }
+  /** What each name points at: it stays there as long as that is seen. */
+  const named = new Map<EnzymePart, number>();
+  function labelAnchors(close?: number, { eye, gap }: EnzymeLook = OPENING): EnzymeLabelAnchor[] {
     const out: EnzymeLabelAnchor[] = [];
     if (close !== undefined) {
       const form = forms[close];
@@ -887,41 +946,72 @@ export function buildEnzymeScene(o: EnzymeSceneOptions): EnzymeScene {
         out.push({ id: 'otherSite', point: vec(otherPoint(close, OTHER_AT, v3)) });
       return out;
     }
-    // Names go to the columns beside the picture: each points at a thing near its own side.
-    const firstOf = (want: (f: EnzymeForm) => boolean, side: readonly number[] = ENZYMES_LEFT) =>
-      side.find((k) => want(forms[k] ?? 'E')) ?? -1;
-    const es = firstOf((f) => f === 'ES', ENZYMES_RIGHT);
-    if (es >= 0) out.push({ id: 'complex', point: vec(onEnzyme(es, [0, -1, 0], 0.9, v3)) });
-    if (counts.S > 0) {
-      particleAt('sp', SP_LEFT.find((k) => k < counts.S) ?? 0, phase, a);
-      out.push({ id: 'substrate', point: [a[0], a[1] - L.particleR, a[2]] });
-    }
-    if (counts.P > 0) {
-      const made = SP_RIGHT.find((k) => k >= counts.S && k < counts.S + counts.P);
-      particleAt('sp', made ?? counts.S, phase, a);
-      out.push({ id: 'product', point: [a[0], a[1] - L.particleR, a[2]] });
-    }
-    if (counts.I > 0) {
-      particleAt('i', I_RIGHT.find((k) => k < counts.I) ?? 0, phase, a);
-      out.push({ id: 'inhibitor', point: [a[0], a[1] - L.particleR, a[2]] });
-    }
-    const free = firstOf((f) => f === 'E');
-    if (free >= 0) {
-      out.push({ id: 'activeSite', point: vec(onEnzyme(free, [0, 1, 0], 0.75, v3)) });
-      const other = firstOf((f) => f === 'E', ENZYMES_RIGHT);
-      out.push({ id: 'enzyme', point: vec(onEnzyme(other, [1, 0, 0], 0.95, v3)) });
-    }
-    if (hasOtherSite) {
-      const withSite = firstOf(siteOnAll ? () => true : holdsSubstrate);
-      if (withSite >= 0)
-        out.push({ id: 'otherSite', point: vec(otherPoint(withSite, OTHER_AT, v3)) });
-    }
     // On the rounded upright edge at the left.
     out.push({
       id: 'volume',
       point: [-glassHx + CORNER_IN, L.hy * 0.6, glassHz - CORNER_IN],
     });
-    return out;
+    /** Room between the dot (on `sight`) and the nearest of the names' dots so far. */
+    const room = () => {
+      let least = Infinity;
+      for (const o of out)
+        least = Math.min(least, rel.fromArray(o.point).sub(eye).cross(sight).length());
+      return least;
+    };
+    /**
+     * Names the first of `order` that is seen clear of the other dots, else the one seen with the
+     * most room. `put` puts the dot on the k-th (false: it is not of this kind now).
+     */
+    const name = (
+      id: EnzymePart,
+      order: readonly number[],
+      put: (k: number) => boolean,
+      particle = false,
+    ): boolean => {
+      let best = -1;
+      let most = 0;
+      for (const k of [named.get(id) ?? -1, ...order]) {
+        if (k < 0 || !put(k) || !seen(eye, particle ? -1 : k)) continue;
+        const free = room();
+        if (free > most) {
+          best = k;
+          most = free;
+        }
+        if (free >= gap) break;
+      }
+      named.set(id, best);
+      if (best < 0 || !put(best)) return false;
+      out.push({ id, point: vec(dot) });
+      return true;
+    };
+    const onForm = (want: (f: EnzymeForm) => boolean, d: Vec3, along: number) => (k: number) =>
+      want(forms[k] ?? 'E') && onEnzyme(k, d, along, dot) === dot;
+    /** On its body: at the end away from the active site, else (covered there) nearer the middle. */
+    const nameForm = (id: 'complex' | 'enzyme', form: EnzymeForm) =>
+      [0.9, 0.45].some((at) =>
+        name(
+          id,
+          ENZYMES_RIGHT,
+          onForm((f) => f === form, [0, -1, 0], at),
+        ),
+      );
+    // Names go to the columns beside the picture: each points at a thing near its own side. What
+    // there may be few of chooses first.
+    nameForm('complex', 'ES');
+    name(
+      'activeSite',
+      ENZYMES_LEFT,
+      onForm((f) => f === 'E', SITE, 0.75),
+    );
+    nameForm('enzyme', 'E');
+    name('substrate', SP_LEFT, (k) => onParticle(freeS, k), true);
+    name('product', SP_RIGHT, (k) => onParticle(freeP, k - counts.S), true);
+    name('inhibitor', I_RIGHT, (k) => onParticle(freeI, k), true);
+    if (hasOtherSite) {
+      const has = siteOnAll ? () => true : holdsSubstrate;
+      name('otherSite', ENZYMES_LEFT, onForm(has, ALLO_DIR, OTHER_AT));
+    }
+    return out.sort((p, q) => NAME_ORDER.indexOf(p.id) - NAME_ORDER.indexOf(q.id));
   }
 
   function tags(layer: TagLayer, name: (f: EnzymeForm) => string): void {

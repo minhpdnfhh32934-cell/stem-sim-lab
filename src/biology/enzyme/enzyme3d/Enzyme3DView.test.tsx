@@ -12,6 +12,7 @@ import { resetWebgl2Cache } from '../../view3d/support';
 import { MichaelisMentenPanel, MichaelisMentenStage } from '../EnzymeViews';
 import { useEnzyme } from '../store';
 import { enzymeModel3d, formsOf, frameAt } from './binding';
+import { CLOSE_DEFAULT } from './camera';
 import {
   CYCLE_NOTE,
   ENZYME_ILLUSTRATION,
@@ -279,6 +280,57 @@ describe('Enzyme3DView', () => {
     expect(look('E')).toBe(false);
     document.documentElement.dataset.motion = 'reduce';
     expect(look('ES')).toBe(false);
+    delete document.documentElement.dataset.motion;
+  });
+
+  it('the close-up stays on its enzyme when its card is closed or a particle is picked', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(808);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(471);
+    document.documentElement.dataset.motion = 'reduce';
+    const { factory, made } = fakeRenderer();
+    render(<Enzyme3DView createRenderer={factory} />);
+    const forms = formsOf(defaultFrame().counts);
+    // An enzyme with nothing to say of a turn, unlike the default one.
+    const index = forms.findIndex((f, k) => f === 'E' && k !== CLOSE_DEFAULT);
+    expect(forms[CLOSE_DEFAULT]).toBe('ES');
+    /** What the last picture shows: what the camera looks at, and the names. */
+    const picture = async () => {
+      const before = vi.mocked(made[0]!.render).mock.calls.length;
+      act(() => {
+        fireEvent(window, new Event('resize'));
+        useEnzyme3D.setState((s) => ({ viewNonce: s.viewNonce + 1 }));
+      });
+      await waitFor(() => {
+        expect(vi.mocked(made[0]!.render).mock.calls.length).toBeGreaterThan(before);
+      });
+      const camera = vi.mocked(made[0]!.render).mock.lastCall![1] as THREE.PerspectiveCamera;
+      return {
+        at: camera.position.toArray().map((v) => v.toFixed(3)),
+        names: [...document.querySelectorAll<HTMLElement>('.m3d__labels .three-label')]
+          .filter((e) => e.textContent && !e.hidden)
+          .map((e) => e.textContent),
+      };
+    };
+    act(() => {
+      useEnzyme3D.setState({ selected: { kind: 'enzyme', index }, camera: 'close' });
+    });
+    const open = await picture();
+    expect(open.names).toEqual(expect.arrayContaining(['Trung tâm hoạt động', 'Enzyme tự do (E)']));
+    fireEvent.click(screen.getByRole('button', { name: 'Bỏ chọn' }));
+    expect(await picture()).toEqual(open);
+    act(() => {
+      useEnzyme3D.setState({ selected: { kind: 'particle', pool: 'sp', index: 0 } });
+    });
+    expect(await picture()).toEqual(open);
+    // Opened again without a pick: the default enzyme, at work.
+    act(() => {
+      useEnzyme3D.setState({ selected: null, camera: 'overview' });
+    });
+    act(() => {
+      useEnzyme3D.setState({ camera: 'close' });
+    });
+    expect((await picture()).at).not.toEqual(open.at);
+    expect(useEnzyme3D.getState().closeOn).toBeNull();
     delete document.documentElement.dataset.motion;
   });
 
