@@ -36,9 +36,14 @@ const GAP = 0.004;
 /** How far a bar handle stands out from its front, and a D-bar's radius. */
 const HANDLE = 0.022;
 const D_BAR = 0.005;
-/** Worktops: blue-grey laminate, or the matte black that stray light needs (Optics, the booths). */
+/** Worktops' blue-grey laminate: a bench's item has it as its colour (the optics bench: black). */
 export const WORKTOP = '#8d9dab';
-const WORKTOP_DARK = FINISHES['worktop-epoxy'].color;
+/** Under a bench's top: its cupboards, the panel that closes its knee space, its handles and feet. */
+const CUPBOARDS = '#cfd6dc';
+const CUPBOARDS_WARM = '#e8e8e0'; // the Chemistry and Biology rooms'
+const CUPBOARDS_DARK = '#5a687a'; // Optics', the booths'
+const RECESS = '#7f8b97';
+const FITTINGS = '#b4bcc4';
 /** What fronts and handles take before a carcass. */
 const REACH = BACKING + FRONT + HANDLE;
 /** A drawer over a door. */
@@ -49,8 +54,10 @@ interface Kit {
   readonly body: G[];
   readonly trim: G[];
   readonly steel: G[];
+  /** A bench's knee-space panel. */
+  readonly recess: G[];
 }
-const kit = (): Kit => ({ body: [], trim: [], steel: [] });
+const kit = (): Kit => ({ body: [], trim: [], steel: [], recess: [] });
 
 /** The same pieces and their copies turned half round: the other side of a double-sided bench. */
 const bothSides = (pieces: readonly G[]) => [
@@ -177,28 +184,37 @@ function worktop(w: number, d: number, top: number, hole?: readonly number[]): G
 }
 
 /**
- * A bench's four parts are three draws: its cupboards (the item's own colour), its steel, and in
- * one painted part the worktop with everything dark under it (shadow line, gaps, base, drain).
+ * A bench is two draws: its worktop, the item's own colour (what a fire on it blackens), and in one
+ * painted part all that is under it — cupboards, handles, feet, the dark of its gaps and base. A
+ * third for a steel sink's bowl.
  */
-const benchParts = (k: Kit, top: G, color: string): PropPart[] => [
-  part('body', true, k.body),
-  part('paint', true, [painted(top, color), ...k.trim.map((g) => painted(g, FINISHES.trim.color))]),
-  part('steel', false, k.steel),
+const benchParts = (k: Kit, top: G, cupboards: string, bowl: readonly G[] = []): PropPart[] => [
+  part('body', true, [top]),
+  part('paint', true, [
+    ...k.body.map((g) => painted(g, cupboards)),
+    ...k.trim.map((g) => painted(g, FINISHES.trim.color)),
+    ...k.recess.map((g) => painted(g, RECESS)),
+    ...k.steel.map((g) => painted(g, FITTINGS)),
+  ]),
+  ...some('steel', false, bowl),
 ];
 
-/** A steel bowl hung in a worktop's hole, its rims flush with the top, a dark drain at its bottom. */
-function bowl(k: Kit, hole: readonly number[], top: number, depth: number) {
+/**
+ * A steel bowl to hang in a worktop's hole, its rims flush with the top; its dark drain goes to the
+ * kit.
+ */
+function bowl(k: Kit, hole: readonly number[], top: number, depth: number): G[] {
   const [x0 = 0, x1 = 0, z0 = 0, z1 = 0] = hole;
   const [t, y] = [0.004, top - depth];
-  k.steel.push(
+  const r = Math.min(0.025, (x1 - x0) / 6, (z1 - z0) / 6);
+  k.trim.push(drum(r, r, y + t, y + t + 0.003, 12).translate((x0 + x1) / 2, 0, (z0 + z1) / 2));
+  return [
     span(x0, y, z0, x1, y + t, z1),
     span(x0, y, z0, x1, top, z0 + t),
     span(x0, y, z1 - t, x1, top, z1),
     span(x0, y, z0 + t, x0 + t, top, z1 - t),
     span(x1 - t, y, z0 + t, x1, top, z1 - t),
-  );
-  const r = Math.min(0.025, (x1 - x0) / 6, (z1 - z0) / 6);
-  k.trim.push(drum(r, r, y + t, y + t + 0.003, 12).translate((x0 + x1) / 2, 0, (z0 + z1) / 2));
+  ];
 }
 
 /**
@@ -208,7 +224,7 @@ function bowl(k: Kit, hole: readonly number[], top: number, depth: number) {
  * closed down the middle by a modesty panel.
  */
 const labIsland =
-  (sink: boolean): PropBuilder =>
+  (sink: boolean, cupboards: string): PropBuilder =>
   ([w = 0, h = 0, d = 0]) => {
     const [bottom, top] = [-h / 2, h / 2];
     const [y0, y1] = [bottom + PLINTH, top - TOP - SHADOW]; // the cupboards' bottom and top
@@ -233,17 +249,19 @@ const labIsland =
       bay(front, x0, x1, y0, y1, half, DRAWER);
       front.steel.push(...feet(x0, x1, half - BASE_SET / 2, bottom));
     }
-    // The modesty panel, dark like the recess it closes, stops short of the floor and the cup sink.
-    if (inner > 0) k.trim.push(span(-inner, y0 + 0.07, -0.01, inner, y1 - depth - 0.02, 0.01));
-    if (sink) bowl(k, hole, top, depth);
+    // The modesty panel stops short of the floor and the cup sink.
+    if (inner > 0) k.recess.push(span(-inner, y0 + 0.07, -0.01, inner, y1 - depth - 0.02, 0.01));
+    const cupSink = sink ? bowl(k, hole, top, depth) : [];
     return benchParts(
       {
         body: [...k.body, ...bothSides(front.body)],
         trim: [...k.trim, ...bothSides(front.trim)],
-        steel: [...k.steel, ...bothSides(front.steel)],
+        steel: bothSides(front.steel),
+        recess: k.recess,
       },
       worktop(w, d, top, sink ? hole : undefined),
-      WORKTOP,
+      cupboards,
+      cupSink,
     );
   };
 
@@ -253,7 +271,7 @@ const labIsland =
  * its centre 0.3 m from the wall, under the wall tap (a separate item); that bay is a door alone.
  */
 const wallBench =
-  (sink: boolean, color = WORKTOP): PropBuilder =>
+  (sink: boolean, cupboards: string): PropBuilder =>
   ([w = 0, h = 0, d = 0]) => {
     const [bottom, top] = [-h / 2, h / 2];
     const [y0, y1] = [bottom + PLINTH, top - TOP - SHADOW];
@@ -267,6 +285,7 @@ const wallBench =
     const sz = Math.min(0.3 - d / 2, face - 0.02 - sd / 2);
     const hole = sink ? [-sw / 2, sw / 2, sz - sd / 2, sz + sd / 2] : undefined;
     const k = kit();
+    let basin: G[] = [];
     const carcass = (x0: number, x1: number, upTo: number) => {
       if (x1 - x0 > 1e-6) k.body.push(span(x0, y0, -d / 2, x1, upTo, face));
     };
@@ -277,7 +296,7 @@ const wallBench =
       carcass(width / 2, outer, y1);
       carcass(-width / 2, width / 2, top - depth - 0.01); // under the bowl
       k.body.push(span(-width / 2, top - depth - 0.01, -d / 2, width / 2, y1, -d / 2 + 0.01));
-      bowl(k, hole, top, depth);
+      basin = bowl(k, hole, top, depth);
       line(-outer + SHADOW, -sw / 2);
       line(sw / 2, outer - SHADOW);
     } else {
@@ -291,7 +310,7 @@ const wallBench =
     }
     k.trim.push(span(-outer + BASE_SET, bottom, -d / 2, outer - BASE_SET, y0, face - BASE_SET));
     k.steel.push(...feet(-outer, outer, face - BASE_SET / 2, bottom));
-    return benchParts(k, worktop(w, d, top, hole), color);
+    return benchParts(k, worktop(w, d, top, hole), cupboards, basin);
   };
 
 /**
@@ -1105,12 +1124,12 @@ const callTeacherButton: PropBuilder = ([w = 0, h = 0, d = 0]) => {
 };
 
 export const LAB_PROPS = {
-  'lab-island': labIsland(true),
-  'lab-island-dry': labIsland(false),
+  'lab-island': labIsland(true, CUPBOARDS_WARM),
+  'lab-island-dry': labIsland(false, CUPBOARDS),
   stool,
-  'wall-bench': wallBench(false),
-  'wall-bench-sink': wallBench(true),
-  'wall-bench-dark': wallBench(false, WORKTOP_DARK),
+  'wall-bench': wallBench(false, CUPBOARDS),
+  'wall-bench-sink': wallBench(true, CUPBOARDS_WARM),
+  'wall-bench-dark': wallBench(false, CUPBOARDS_DARK),
   tap,
   'cabinet-doors': cabinetDoors,
   'glassware-shelf': glasswareShelf,

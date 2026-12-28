@@ -22,8 +22,8 @@
     "visual": {
       "shape": "box",
       "size": [2, 0.9, 0.8],
-      "color": "#cfd6dc",
-      "material": "satin",
+      "color": "#8d9dab",
+      "material": "painted",
       "prop": "lab-island-dry"
     },
     "burns": {
@@ -2361,8 +2361,8 @@
     "visual": {
       "shape": "box",
       "size": [2.4, 0.9, 1.2],
-      "color": "#e7ece9",
-      "material": "satin",
+      "color": "#8d9dab",
+      "material": "painted",
       "prop": "lab-island"
     }
   },
@@ -2402,8 +2402,8 @@
     "visual": {
       "shape": "box",
       "size": [3, 0.9, 0.7],
-      "color": "#e7ece9",
-      "material": "satin",
+      "color": "#8d9dab",
+      "material": "painted",
       "prop": "wall-bench-sink"
     }
   },
@@ -2595,8 +2595,8 @@
     "visual": {
       "shape": "box",
       "size": [3, 0.9, 0.7],
-      "color": "#e9e4d8",
-      "material": "satin",
+      "color": "#8d9dab",
+      "material": "painted",
       "prop": "wall-bench"
     }
   },
@@ -2617,8 +2617,8 @@
     "visual": {
       "shape": "box",
       "size": [2.4, 0.9, 1.2],
-      "color": "#e9e4d8",
-      "material": "satin",
+      "color": "#8d9dab",
+      "material": "painted",
       "prop": "lab-island"
     }
   },
@@ -2715,8 +2715,8 @@
     "visual": {
       "shape": "box",
       "size": [2, 0.9, 0.6],
-      "color": "#e9e4d8",
-      "material": "satin",
+      "color": "#8d9dab",
+      "material": "painted",
       "prop": "wall-bench-sink"
     }
   },
@@ -16079,8 +16079,8 @@
     "visual": {
       "shape": "box",
       "size": [1.4, 0.9, 0.8],
-      "color": "#cfd6dc",
-      "material": "satin",
+      "color": "#8d9dab",
+      "material": "painted",
       "prop": "lab-island-dry"
     },
     "burns": {
@@ -23944,8 +23944,8 @@
     "visual": {
       "shape": "box",
       "size": [2, 0.9, 0.8],
-      "color": "#5a687a",
-      "material": "satin",
+      "color": "#2b3138",
+      "material": "painted",
       "prop": "wall-bench-dark"
     },
     "burns": {
@@ -23975,8 +23975,8 @@
     "visual": {
       "shape": "box",
       "size": [1.2, 0.9, 0.8],
-      "color": "#5a687a",
-      "material": "satin",
+      "color": "#2b3138",
+      "material": "painted",
       "prop": "wall-bench-dark"
     },
     "burns": {
@@ -24114,8 +24114,8 @@
     "visual": {
       "shape": "box",
       "size": [2, 0.9, 1.066666],
-      "color": "#cfd6dc",
-      "material": "satin",
+      "color": "#8d9dab",
+      "material": "painted",
       "prop": "wall-bench"
     },
     "burns": {

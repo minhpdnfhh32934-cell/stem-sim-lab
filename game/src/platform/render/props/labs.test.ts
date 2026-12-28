@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import items from '../../../content/items.json';
 import { PROPS } from '../../../gameplay/props';
 import { FINISHES } from '../palette';
 import { PROP_BUILDERS } from './index';
-import { LAB_PROPS, RING_BAND } from './labs';
+import { LAB_PROPS, RING_BAND, WORKTOP } from './labs';
 import type { PropPart } from './parts';
 import { bounds, EPSILON, expectProp, triangles } from './testing';
 
@@ -122,7 +123,7 @@ describe('laboratory props', () => {
   it('keep the island’s top clear, with a cup sink in it and cupboards on both sides', () => {
     const [w, h, d] = [2.4, 0.9, 1.2];
     const parts = LAB_PROPS['lab-island']([w, h, d]);
-    expect(bounds(finish(parts, 'paint')).max.y).toBeCloseTo(h / 2, 6);
+    expect(bounds(finish(parts, 'body')).max.y).toBeCloseTo(h / 2, 6);
     const cup = topAt(parts, 0.05, 0.05); // beside the drain at its centre
     expect(cup?.finish).toBe('steel'); // the cup sink's bottom, seen through the top
     expect(cup?.y).toBeLessThan(h / 2 - 0.05);
@@ -134,52 +135,53 @@ describe('laboratory props', () => {
       [-0.9, -0.4],
     ] as const) {
       const top = topAt(parts, x, z);
-      expect(top?.finish).toBe('paint');
+      expect(top?.finish).toBe('body');
       expect(top?.y).toBeCloseTo(h / 2, 6);
     }
     // Fronts and handles on both long sides: the island is worked from either.
-    for (const name of ['body', 'steel'] as const) {
-      const box = bounds(finish(parts, name));
-      expect(box.min.z).toBeCloseTo(-box.max.z, 6);
-    }
+    const fronts = bounds(finish(parts, 'paint'));
+    expect(fronts.min.z).toBeCloseTo(-fronts.max.z, 6);
   });
 
   it('put a wall bench’s worktop on its cupboards, its back on the wall', () => {
     for (const prop of ['wall-bench', 'wall-bench-sink'] as const) {
       const [w, h, d] = [3, 0.9, 0.7];
       const parts = LAB_PROPS[prop]([w, h, d]);
-      const top = bounds(finish(parts, 'paint'));
+      const top = bounds(finish(parts, 'body'));
       expect([top.max.y, top.min.z, top.max.z]).toEqual([
         expect.closeTo(h / 2, 6),
         expect.closeTo(-d / 2, 6),
         expect.closeTo(d / 2, 6),
       ]);
-      const body = bounds(finish(parts, 'body'));
-      expect(body.min.z).toBeCloseTo(-d / 2, 6); // against the wall
-      expect(body.max.z).toBeLessThan(d / 2 - 0.02); // the fronts under the worktop's edge
-      expect(top.min.y).toBeCloseTo(-h / 2, 6); // the plinth, painted with it
-      expect(bounds(finish(parts, 'steel')).min.y).toBeCloseTo(-h / 2, 6); // the feet
-      expect(parts).toHaveLength(3); // a draw each, on every copy
+      const under = bounds(finish(parts, 'paint'));
+      expect(under.min.z).toBeCloseTo(-d / 2, 6); // against the wall
+      expect(under.max.z).toBeLessThan(d / 2 - 0.019); // the handles under the worktop's edge
+      expect(under.min.y).toBeCloseTo(-h / 2, 6); // the plinth and the feet
+      expect(under.max.y).toBeLessThan(h / 2); // nothing through the top
+      expect(parts).toHaveLength(prop === 'wall-bench' ? 2 : 3); // a draw each, on every copy
     }
   });
 
-  it('paint a bench’s top blue-grey, black for the optics bench, dark only under it', () => {
-    const linear = (hex: string) => new THREE.Color(hex);
-    for (const [prop, hex] of [
-      ['wall-bench', '#8d9dab'],
-      ['lab-island-dry', '#8d9dab'],
-      ['wall-bench-dark', FINISHES['worktop-epoxy'].color],
-    ] as const) {
-      const [w, h, d] = [2, 0.9, 0.8];
-      const paint = finish(LAB_PROPS[prop]([w, h, d]), 'paint');
-      const [at, colour] = [paint.getAttribute('position'), paint.getAttribute('color')];
-      expect(colour.count).toBe(at.count);
-      for (let i = 0; i < at.count; i++) {
-        const own = at.getY(i) > h / 2 - 0.029 ? linear(hex) : null; // above the slab's underside
-        if (own) expect(colour.getX(i), prop).toBeCloseTo(own.r, 5);
-        else if (at.getY(i) < h / 2 - 0.031)
-          expect(colour.getX(i), prop).toBeCloseTo(linear(FINISHES.trim.color).r, 5);
+  // A fire blackens what is drawn in the item's own colour (WorldRenderer `charred`): it burns on
+  // the top, so the top has to be that part, all of it, and nothing else.
+  it('draw a bench’s top, all of it, in its item’s colour: a fire on it blackens the top', () => {
+    const benches = (items as { id: string; visual: { prop?: string; color: string } }[]).filter(
+      ({ visual }) => /^(lab-island|wall-bench)/.test(visual.prop ?? ''),
+    );
+    expect(benches.map(({ id }) => id)).toEqual(
+      expect.arrayContaining(['lab-bench', 'lab-bench-wide', 'circuit-table', 'optics-bench']),
+    );
+    for (const { id, visual } of benches) {
+      const dark = visual.prop === 'wall-bench-dark';
+      expect(visual.color, id).toBe(dark ? FINISHES['worktop-epoxy'].color : WORKTOP);
+    }
+    const [w, h, d] = [2, 0.9, 0.8];
+    for (const prop of ['wall-bench', 'wall-bench-dark', 'lab-island-dry'] as const) {
+      const parts = LAB_PROPS[prop]([w, h, d]);
+      for (let x = -0.97; x < 1; x += 0.1) {
+        for (let z = -0.37; z < 0.4; z += 0.1) expect(topAt(parts, x, z)?.finish).toBe('body');
       }
+      expect(bounds(finish(parts, 'body')).min.y).toBeCloseTo(h / 2 - 0.03, 6); // the slab alone
     }
   });
 
