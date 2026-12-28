@@ -86,7 +86,10 @@ test('cell → DNA 3D: six levels, scale bars and the not-to-scale glide', async
       const chip = [...document.querySelectorAll('.bio3d[data-lesson="cellToDna"] *')].find(
         (e) => e.textContent === 'Chuyển cảnh giữa hai cấp — không theo tỉ lệ',
       );
-      if (!chip?.checkVisibility()) return;
+      // As strict as `toBeVisible`: not `visibility: hidden`, and a box with a size.
+      const box = chip?.getBoundingClientRect();
+      if (!chip?.checkVisibility({ visibilityProperty: true }) || !box?.width || !box.height)
+        return;
       w.__chipSeen = true;
       observer.disconnect();
     }).observe(document.body, { childList: true, subtree: true, characterData: true });
