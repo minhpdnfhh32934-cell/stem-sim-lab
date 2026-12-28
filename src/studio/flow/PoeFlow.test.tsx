@@ -8,6 +8,9 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useProgressStore } from '@/learn/progressStore';
 import { fmtQty } from '@/physics/common/tex';
 import { freeFall } from '@/physics/projectile/scenes';
+import { useToastStore } from '@/ui/toast';
+import { physicsFreeFall } from '../scenarios/physicsFreeFall';
+import { createSession, withLearnerText, type StudioSession } from '../session';
 import StudioScreen from '../StudioScreen';
 import { useStudioStore } from '../studioStore';
 
@@ -60,6 +63,56 @@ describe('Science Studio entry', () => {
     await user.click(screen.getByRole('tab', { name: 'Sinh học' }));
     expect(screen.queryByText('Đang chuẩn bị')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /^Nguyên phân 3D/ })).toBeVisible();
+  });
+});
+
+describe('"Học lại từ đầu" on a finished lesson', () => {
+  const id = physicsFreeFall.id;
+  const now = () => useStudioStore.getState().sessions[id];
+  const finished: StudioSession = {
+    ...withLearnerText(
+      createSession(physicsFreeFall, 1),
+      'explanation',
+      'Vì t tỉ lệ với căn h.',
+      2,
+    ),
+    step: 'report',
+    completedAt: 3,
+  };
+  const startOver = async (s: StudioSession) => {
+    useToastStore.setState({ toasts: [] });
+    useStudioStore.setState({ sessions: { [id]: s } });
+    const view = render(<StudioScreen />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Học lại từ đầu' }));
+    expect(now()?.step).toBe('predict');
+    return { ...view, undo: useToastStore.getState().toasts.at(-1)?.action };
+  };
+
+  it('"Hoàn tác" brings the learner’s own words back', async () => {
+    const { undo } = await startOver(finished);
+    expect(now()?.evidence).toEqual([]);
+    expect(undo?.label).toBe('Hoàn tác');
+    act(() => undo?.run());
+    expect(now()).toEqual(finished);
+    expect(screen.getByLabelText('Bản xem trước báo cáo')).toHaveTextContent(
+      'Vì t tỉ lệ với căn h.',
+    );
+  });
+
+  it('the offer ends once the lesson is begun again, and is not made when nothing was kept', async () => {
+    const { undo, unmount } = await startOver(finished);
+    act(() => {
+      useStudioStore
+        .getState()
+        .update(physicsFreeFall, (s) => withLearnerText(s, 'explanation', 'Bài mới', 5));
+    });
+    expect(useToastStore.getState().toasts).toEqual([]);
+    const begun = now();
+    act(() => undo?.run());
+    expect(now()).toBe(begun);
+    unmount();
+    await startOver({ ...createSession(physicsFreeFall, 1), step: 'report' });
+    expect(useToastStore.getState().toasts).toEqual([]);
   });
 });
 

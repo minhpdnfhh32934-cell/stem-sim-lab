@@ -114,8 +114,10 @@ export interface EnzymeModel3D {
   scale: number;
   /** Time view: particles standing for [S]₀ (S + P drawn always add up to this). */
   pool0: number;
-  /** Free inhibitor particles (0 without an inhibitor). */
+  /** Free inhibitor particles: 0 without an inhibitor, else at least one. */
   inhibitorParticles: number;
+  /** The inhibitor is under half a particle at this scale: one is drawn, and the view says so. */
+  inhibitorRaised: boolean;
 }
 
 export function enzymeModel3d(st: EnzymeInputs): EnzymeModel3D {
@@ -124,6 +126,7 @@ export function enzymeModel3d(st: EnzymeInputs): EnzymeModel3D {
   const sTop = sTopOf(st);
   const inh = p.kind === 'none' ? 0 : Math.max(0, p.inhibitor);
   const scale = particleScale(Math.max(st.view === 'time' ? st.s0 : sTop, inh));
+  const inhibitorRaised = inh > 0 && particlesFor(inh, scale) === 0;
   return {
     p,
     view: st.view,
@@ -133,7 +136,8 @@ export function enzymeModel3d(st: EnzymeInputs): EnzymeModel3D {
     app,
     scale,
     pool0: particlesFor(st.s0, scale),
-    inhibitorParticles: particlesFor(inh, scale),
+    inhibitorParticles: inhibitorRaised ? 1 : particlesFor(inh, scale),
+    inhibitorRaised,
   };
 }
 

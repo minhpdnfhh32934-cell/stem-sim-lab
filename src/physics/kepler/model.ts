@@ -20,7 +20,8 @@ export function orbit(p: Params): Orbit {
   return {
     e: Math.min(0.95, Math.max(0, p.e ?? 0.5)),
     T: p.T ?? 12,
-    N: Math.max(2, Math.round(p.N ?? 6)),
+    // More is refused with a message (`validate`); the 3D view must not build 100 000 slices meanwhile.
+    N: Math.min(12, Math.max(2, Math.round(p.N ?? 6))),
   };
 }
 

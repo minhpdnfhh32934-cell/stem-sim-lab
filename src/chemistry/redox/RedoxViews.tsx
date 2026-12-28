@@ -3,10 +3,11 @@ import { useMemo } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { LocalizedText } from '@/core/data/dataset';
-import { EquationError, parseEquation } from '../balance';
+import { equationErrorText, parseEquation } from '../balance';
 import { L, usePublishCard } from '../common';
 import { matchLibrary, reactionById, REACTIONS } from '../data/reactions';
 import { formatFormula } from '../formula';
+import { IonNote } from '../reaction/IonNote';
 import { REDOX_CARD } from './card';
 import { OxFormula } from './OxFormula';
 import type { OxNote } from './oxidation';
@@ -221,9 +222,9 @@ export function RedoxPanel() {
       );
       // The exact reverse of a reversible library reaction is in the library too (as the
       // balancer says); the analysis shown is the forward direction's.
-      return m?.exact ? { found: m.reaction, reverse: m.reverse } : { found: null };
+      return m?.exact ? { found: m.reaction, reverse: m.reverse } : { found: null, eq };
     } catch (e) {
-      return { error: e instanceof EquationError ? e.message : String(e) };
+      return { error: equationErrorText(e) };
     }
   }, [equation]);
   const kinds = ['redox', 'notRedox', 'undecided', 'ambiguous'] as const;
@@ -268,14 +269,22 @@ export function RedoxPanel() {
           {lookup && 'error' in lookup && (
             <p className="chem-note chem-note--warn" role="alert">
               {Lz(L('Không đọc được phương trình: ', 'Cannot read the equation: '))}
-              {lookup.error}
+              {Lz(lookup.error)}
             </p>
           )}
           {lookup && 'found' in lookup && lookup.found === null && (
-            <p className="chem-note chem-note--warn" role="note">
-              <TriangleAlert size={15} strokeWidth={1.75} aria-hidden="true" />
-              <span>{Lz(NOT_IN_LIBRARY)}</span>
-            </p>
+            <>
+              <IonNote
+                eq={lookup.eq}
+                onFix={(text) => {
+                  useRedoxStore.setState({ equation: text });
+                }}
+              />
+              <p className="chem-note chem-note--warn" role="note">
+                <TriangleAlert size={15} strokeWidth={1.75} aria-hidden="true" />
+                <span>{Lz(NOT_IN_LIBRARY)}</span>
+              </p>
+            </>
           )}
           {lookup && 'found' in lookup && lookup.found && lookup.reverse && (
             <p className="chem-note" role="note">

@@ -1,40 +1,31 @@
 import { Fragment, type ReactNode } from 'react';
 import { Equation } from '@/science-card/Equation';
-import { parseMessage } from './messageParse';
+import { ITALIC, displayDelimiters, FORMULA, parseMessage, tableCells } from './messageParse';
 
-/** Bold around a formula ("**$\Sigma F$ (Tổng hợp lực):**"), formulas included whole. */
-const BOLD_WITH_MATH = /(\*\*[^*\n]*\$[^$\n]+?\$[^*\n]*\*\*)/g;
+/** Code or a formula: its stars and dollar signs mark nothing else. */
+const PIECE = '```[^`\\n]+```|`[^`\\n]+`|' + FORMULA;
+/**
+ * Bold: pieces, italics and spaces at its edges may stand inside, never another `**`. Before a
+ * space the opening mark must start the text: "a ** 2 + b ** 2" is a power. The `(?!…)` leaves one
+ * way to read a piece: with two, each formula after a `**` not closed yet (an answer coming in)
+ * doubles the time.
+ */
+const BOLD =
+  String.raw`(?:\*\*(?=\S)|(?<=^\s*)\*\*)(?=[^*\n]|\*[^*])` +
+  String.raw`(?:${PIECE}|(?!${PIECE}|\*\*)[^\n]|\*(?=\*\*(?!\*)))+?\*\*(?!\*)`;
+const INLINE = new RegExp(`(${PIECE}|${BOLD})`, 'g');
 
 function renderInline(text: string, keyPrefix: string): ReactNode[] {
-  // Bold around a formula first: split by the math below, its ** pair would fall in two pieces
-  // and show as typed (machine B's sweep 19/11/2026, V2).
-  const bold = text.split(BOLD_WITH_MATH);
-  if (bold.length > 1) {
-    return bold.flatMap((part, i): ReactNode[] =>
-      i % 2 === 1
-        ? [
-            <strong key={`${keyPrefix}-bm${i}`}>
-              {renderInline(part.slice(2, -2), `${keyPrefix}-bm${i}`)}
-            </strong>,
-          ]
-        : renderInline(part, `${keyPrefix}-bm${i}`),
-    );
-  }
-  // Inline math first so its $ and * never become emphasis.
-  const out: ReactNode[] = [];
-  const mathSplit = text.split(/(\$[^$\n]+?\$)/g);
-  let mathIndex = 0;
-  for (const chunk of mathSplit) {
-    if (chunk.startsWith('$') && chunk.endsWith('$') && chunk.length >= 3) {
-      out.push(
-        <Equation key={`${keyPrefix}-m${mathIndex++}`} tex={chunk.slice(1, -1)} display={false} />,
-      );
-      continue;
-    }
-    out.push(...renderSpans(chunk, `${keyPrefix}-t${mathIndex}`));
-    mathIndex++;
-  }
-  return out;
+  // One split, left to right: split kind by kind, the marks of one paired across another's.
+  return text.split(INLINE).flatMap((part, i): ReactNode[] => {
+    const key = `${keyPrefix}-${i}`;
+    if (i % 2 === 0) return renderSpans(part, key);
+    if (part.startsWith('**'))
+      return [<strong key={key}>{renderInline(part.slice(2, -2), key)}</strong>];
+    if (part.startsWith('`')) return [<code key={key}>{part.replace(/^`+|`+$/g, '')}</code>];
+    const mark = part.startsWith('$') ? 1 : 2;
+    return [<Equation key={key} tex={part.slice(mark, -mark)} display={false} />];
+  });
 }
 
 /** "vi.wikipedia.org" for a link, so the learner sees where it would lead. */
@@ -47,60 +38,54 @@ function linkHost(url: string): string {
 }
 
 function renderSpans(text: string, keyPrefix: string): ReactNode[] {
-  // `code` → **bold** → *italic* → [links](http…). React escapes the text itself.
-  const out: ReactNode[] = [];
-  const codeSplit = text.split(/(`[^`]+?`)/g);
-  codeSplit.forEach((chunk, i) => {
-    if (chunk.startsWith('`') && chunk.endsWith('`') && chunk.length >= 3) {
-      out.push(<code key={`${keyPrefix}-c${i}`}>{chunk.slice(1, -1)}</code>);
-      return;
-    }
-    const boldSplit = chunk.split(/(\*\*[^*]+?\*\*)/g);
-    boldSplit.forEach((part, j) => {
-      if (part.startsWith('**') && part.endsWith('**') && part.length >= 5) {
-        out.push(
-          <strong key={`${keyPrefix}-b${i}-${j}`}>
-            {renderEmphasis(part.slice(2, -2), `${keyPrefix}-b${i}-${j}`)}
-          </strong>,
-        );
-        return;
-      }
-      const linkSplit = part.split(/(\[[^\]]*?\]\(https?:\/\/[^)\s]+?\))/g);
-      linkSplit.forEach((piece, k) => {
-        const link = /^\[([^\]]*?)\]\((https?:\/\/[^)\s]+?)\)$/.exec(piece);
-        if (link) {
-          // An AI-written link is never clickable (audit SEC-03): text from Wikipedia or an
-          // imported file could make the AI point anywhere. The learner sees where it leads and
-          // can copy it; pages outside the app open only through KnownPageLink's fixed list.
-          const url = link[2] ?? '';
-          out.push(
-            <span key={`${keyPrefix}-l${i}-${j}-${k}`} className="chat-message__link" title={url}>
-              {renderEmphasis(link[1] ?? '', `${keyPrefix}-l${i}-${j}-${k}`)}{' '}
-              <span className="chat-message__url">({linkHost(url)})</span>
-            </span>,
-          );
-        } else {
-          out.push(
-            <Fragment key={`${keyPrefix}-x${i}-${j}-${k}`}>
-              {renderEmphasis(piece, `${keyPrefix}-x${i}-${j}-${k}`)}
-            </Fragment>,
-          );
-        }
-      });
-    });
+  // [links](http…) → *italic*. React escapes the text itself.
+  return text.split(/(\[[^\]]*?\]\(https?:\/\/[^)\s]+?\))/g).map((piece, i) => {
+    const key = `${keyPrefix}-${i}`;
+    const link = /^\[([^\]]*?)\]\((https?:\/\/[^)\s]+?)\)$/.exec(piece);
+    if (!link) return <Fragment key={key}>{renderEmphasis(piece, key)}</Fragment>;
+    // An AI-written link is never clickable (audit SEC-03): text from Wikipedia or an
+    // imported file could make the AI point anywhere. The learner sees where it leads and
+    // can copy it; pages outside the app open only through KnownPageLink's fixed list.
+    const url = link[2] ?? '';
+    return (
+      <span key={key} className="chat-message__link" title={url}>
+        {renderEmphasis(link[1] ?? '', key)}{' '}
+        <span className="chat-message__url">({linkHost(url)})</span>
+      </span>
+    );
   });
-  return out;
 }
 
 function renderEmphasis(text: string, keyPrefix: string): ReactNode {
-  const split = text.split(/(\*[^*\n]+?\*)/g);
+  const split = text.split(ITALIC);
   if (split.length === 1) return text;
   return split.map((part, i) =>
-    part.startsWith('*') && part.endsWith('*') && part.length >= 3 ? (
+    i % 2 === 1 ? (
       <em key={`${keyPrefix}-e${i}`}>{part.slice(1, -1)}</em>
     ) : (
       <Fragment key={`${keyPrefix}-e${i}`}>{part}</Fragment>
     ),
+  );
+}
+
+/** Under a table's first row: "|---|:--:|". */
+const TABLE_RULE = /^\|[\s:|-]*-[\s:|-]*$/;
+
+function renderTable(rows: string[], key: string): ReactNode {
+  const row = (line: string, r: number, Cell: 'th' | 'td') => (
+    <tr key={r}>
+      {tableCells(line).map((cell, c) => (
+        <Cell key={c}>{renderInline(cell, `${key}-${r}-${c}`)}</Cell>
+      ))}
+    </tr>
+  );
+  return (
+    <div key={key} className="msg-table">
+      <table>
+        <thead>{row(rows[0] ?? '', 0, 'th')}</thead>
+        <tbody>{rows.slice(2).map((line, r) => row(line, r + 1, 'td'))}</tbody>
+      </table>
+    </div>
   );
 }
 
@@ -126,9 +111,19 @@ function renderMdLines(lines: string[], keyPrefix: string): ReactNode[] {
       );
     }
   };
+  /** The line after the last table drawn. */
+  let tableEnd = 0;
   lines.forEach((line, i) => {
+    if (i < tableEnd) return;
     const trimmed = line.trim();
-    const heading = /^(#{1,4})\s+(.*)$/.exec(trimmed);
+    if (trimmed.startsWith('|') && TABLE_RULE.test(lines[i + 1]?.trim() ?? '')) {
+      flushList();
+      tableEnd = i + 2;
+      while (lines[tableEnd]?.trim().startsWith('|')) tableEnd++;
+      out.push(renderTable(lines.slice(i, tableEnd), `${keyPrefix}-tb${i}`));
+      return;
+    }
+    const heading = /^(#{1,6})\s+(.*)$/.exec(trimmed);
     if (heading) {
       flushList();
       const level = heading[1]?.length ?? 3;
@@ -165,7 +160,8 @@ function renderMdLines(lines: string[], keyPrefix: string): ReactNode[] {
       );
       return;
     }
-    if (trimmed === '') {
+    // A lone "-": the item's display formula is a block of its own below.
+    if (/^[-*]?$/.test(trimmed)) {
       flushList();
       return;
     }
@@ -187,7 +183,7 @@ function renderMdLines(lines: string[], keyPrefix: string): ReactNode[] {
  * formula itself), so a hostile answer cannot inject markup.
  */
 export function MessageBody({ content }: { content: string }) {
-  const blocks = parseMessage(content);
+  const blocks = parseMessage(displayDelimiters(content), true);
   return (
     <>
       {blocks.map((block, i) => {

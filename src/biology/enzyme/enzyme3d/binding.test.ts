@@ -105,7 +105,7 @@ describe('particles at a stated scale', () => {
 
   it('rate view: the [S] cursor opens at the apparent Km; particles = round([S]/scale)', () => {
     const m = enzymeModel3d(inputs());
-    expect(m.sTop).toBe(sTopOf({ km: 2 }));
+    expect(m.sTop).toBe(sTopOf(inputs()));
     expect(defaultCursor(m)).toBeCloseTo(6, 12);
     expect(m.scale).toBe(0.2);
     const f = frameAt(m, defaultCursor(m));
@@ -117,6 +117,31 @@ describe('particles at a stated scale', () => {
     expect(frameAt(m, -3).S).toBe(0);
     // No inhibitor: no inhibitor particles.
     expect(enzymeModel3d(inputs({ kind: 'none' })).inhibitorParticles).toBe(0);
+  });
+
+  it('keeps a strongly competitive apparent Km inside the rate view', () => {
+    const st = inputs({ kind: 'competitive', inhibitor: 12, ki: 1 });
+    const model = enzymeModel3d(st);
+    expect(sTopOf(st)).toBeGreaterThan(apparent(st).km);
+    expect(defaultCursor(model)).toBe(26);
+  });
+
+  it('an inhibitor that is there is always drawn: round([I]/scale), at least one', () => {
+    for (const view of ['rate', 'time'] as const)
+      for (const kind of KINDS)
+        for (const km of [0.1, 2, 20])
+          for (const ki of [0.1, 1, 20])
+            for (const inhibitor of [0, 0.1, 5, 20]) {
+              const m = enzymeModel3d(inputs({ view, kind, km, ki, inhibitor }));
+              const round = Math.round(inhibitor / m.scale);
+              const there = kind !== 'none' && inhibitor > 0;
+              const tag = `${view} ${kind} Km ${String(km)} Ki ${String(ki)} I ${String(inhibitor)}`;
+              expect(m.inhibitorParticles, tag).toBe(there ? Math.max(1, round) : 0);
+              expect(m.inhibitorRaised, tag).toBe(there && round === 0);
+            }
+    // [I] at its largest, Kᵢ at its smallest: the scale follows the apparent Km (4 020 mM).
+    const strong = enzymeModel3d(inputs({ km: 20, inhibitor: 20, ki: 0.1 }));
+    expect(strong).toMatchObject({ scale: 100, inhibitorParticles: 1, inhibitorRaised: true });
   });
 
   it('time view: tEnd as the 2D plot; S(t) exact; drawn S + P = drawn [S]₀ at every moment', () => {

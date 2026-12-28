@@ -1,4 +1,5 @@
 /** Excerpts as fenced, labelled blocks for a prompt (audit SEC-04). */
+import { checkInput } from '@/safety/moderation';
 
 /** Where an excerpt comes from: its label and how far the AI may trust it (audit SEC-04). */
 export type ExcerptKind = 'library' | 'imported' | 'web';
@@ -29,6 +30,11 @@ function attribute(value: string): string {
   return value.replace(/["<>\r\n]/g, ' ').slice(0, 160);
 }
 
+/** A file name that holds personal data (a phone number…) is not sent; the chip still shows it. */
+function sentName(id: string, name: string): string {
+  return excerptKind(id) === 'imported' && !checkInput(name).ok ? 'Tài liệu của em' : name;
+}
+
 /** The excerpts as delimited blocks (audit SEC-04: never mixed into the instructions). */
 export function referenceBlocks(
   notes: readonly { id: string; name: string; text: string }[],
@@ -36,7 +42,7 @@ export function referenceBlocks(
   return notes
     .map(
       (n) =>
-        `<reference kind="${excerptKind(n.id)}" name="${attribute(n.name)}">\n${fenced(n.text)}\n</reference>`,
+        `<reference kind="${excerptKind(n.id)}" name="${attribute(sentName(n.id, n.name))}">\n${fenced(n.text)}\n</reference>`,
     )
     .join('\n');
 }

@@ -1,3 +1,4 @@
+import type { LocalizedText } from '@/core/data/dataset';
 import { FormulaError, parseFormula, type ParsedFormula } from './formula';
 
 /**
@@ -99,11 +100,24 @@ export interface ParsedEquation {
   reversible: boolean;
 }
 
+/** Why an equation could not be read; `text` is what the learner sees. */
 export class EquationError extends Error {
   override name = 'EquationError';
+  readonly text: LocalizedText;
+  constructor(text: LocalizedText) {
+    super(text.en);
+    this.text = text;
+  }
 }
 
-const ARROW = /\s*(?:<=>|⇌|<->|->|→|⟶|=>)\s*/;
+/** The reason to show for anything `parseEquation` or `balance` threw. */
+export const equationErrorText = (e: unknown): LocalizedText =>
+  e instanceof EquationError
+    ? e.text
+    : { vi: 'hãy kiểm tra lại công thức các chất', en: 'check the formulas' };
+
+/** A long arrow ("-->", "==>") only after a space: in "Cl-->AgCl" the first "-" is the ion's. */
+const ARROW = /\s+[-–—=]{2,}>\s*|\s*(?:<[-–—=]+>|⇌|⇄|->|–>|—>|→|⟶|=>)\s*/;
 
 /**
  * "Fe + O2 -> Fe2O3" (also "→", "⇌", or "=" when no other arrow is used, since "=" may
@@ -111,8 +125,12 @@ const ARROW = /\s*(?:<=>|⇌|<->|->|→|⟶|=>)\s*/;
  */
 export function parseEquation(input: string): ParsedEquation {
   const parts = ARROW.test(input) ? input.split(ARROW) : input.split(/\s*=\s*/);
-  if (parts.length !== 2) throw new EquationError('need exactly one arrow (->, →, = or ⇌)');
-  const reversible = /<=>|⇌|<->/.test(input);
+  if (parts.length !== 2)
+    throw new EquationError({
+      vi: 'cần đúng một mũi tên (->, →, = hoặc ⇌) giữa hai vế',
+      en: 'need exactly one arrow (->, →, = or ⇌)',
+    });
+  const reversible = /<[-–—=]+>|⇌|⇄/.test(input);
   const side = (s: string): Species[] =>
     s
       .split(/\s\+\s|^\+\s|\s\+$/)
@@ -121,21 +139,33 @@ export function parseEquation(input: string): ParsedEquation {
       .map((text) => {
         // Coefficients are whole numbers: "0.5O2" or "1,5 O2" must not be read as "0" + ".5O2".
         if (/^\d+\s*[.,]\s*\d/.test(text))
-          throw new EquationError(`coefficients must be whole numbers ("${text}")`);
+          throw new EquationError({
+            vi: `hệ số phải là số nguyên (“${text}”)`,
+            en: `coefficients must be whole numbers ("${text}")`,
+          });
         const m = /^(\d+)\s*(.+)$/.exec(text);
         // "2H2O" → coefficient 2 unless the whole thing is a formula starting with a digit.
         const given = m ? Number(m[1]) : null;
-        if (given === 0) throw new EquationError(`a coefficient cannot be 0 ("${text}")`);
+        if (given === 0)
+          throw new EquationError({
+            vi: `hệ số không thể bằng 0 (“${text}”)`,
+            en: `a coefficient cannot be 0 ("${text}")`,
+          });
         const body = m?.[2] ?? text;
         try {
           return { text: body, formula: parseFormula(body), given };
         } catch (e) {
-          throw new EquationError(e instanceof FormulaError ? e.message : String(e));
+          if (!(e instanceof FormulaError)) throw e;
+          throw new EquationError(e.text);
         }
       });
   const reactants = side(parts[0] ?? '');
   const products = side(parts[1] ?? '');
-  if (!reactants.length || !products.length) throw new EquationError('both sides need species');
+  if (!reactants.length || !products.length)
+    throw new EquationError({
+      vi: 'mỗi vế cần có ít nhất một chất',
+      en: 'both sides need species',
+    });
   return { reactants, products, reversible };
 }
 

@@ -367,10 +367,15 @@ function solve(p: Params, locale: Locale): Solution {
             `A < 0: lực điện cản trở ${KIND_NAME[q.kind]?.vi ?? ''} đi từ M đến N, thế năng điện tăng.`,
             `A < 0: the electric force opposes ${KIND_NAME[q.kind]?.en ?? ''} going from M to N; its potential energy rises.`,
           )
-        : L(
-            'A = 0: M và N cùng điện thế, lực điện không sinh công.',
-            'A = 0: M and N have the same potential; the electric force does no work.',
-          );
+        : q.q === 0
+          ? L(
+              'q = 0: không có lực điện tác dụng lên vật nên A = 0.',
+              'q = 0: no electric force acts on the body, so A = 0.',
+            )
+          : L(
+              'A = 0: M và N cùng điện thế, lực điện không sinh công.',
+              'A = 0: M and N have the same potential; the electric force does no work.',
+            );
   const notes = [
     sign,
     L(

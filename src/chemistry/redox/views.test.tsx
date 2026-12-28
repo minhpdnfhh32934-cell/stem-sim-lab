@@ -111,6 +111,23 @@ describe('Phản ứng oxi hóa – khử (HH10 Bài 15)', () => {
     expect(container).toHaveTextContent('SO₄²⁻: ion nhiều nguyên tử');
   });
 
+  it('the typed equation: a reason in Vietnamese, and ions typed without "^" found after the fix', () => {
+    act(() => {
+      useSettingsStore.setState({ uiMode: 'advanced' });
+      useRedoxStore.setState({ equation: 'Zn+Cu2+ -> Zn2+ + Cu' });
+    });
+    render(<RedoxPanel />);
+    expect(screen.getByRole('alert')).toHaveTextContent('hãy đặt dấu cách hai bên dấu “+”');
+    act(() => {
+      useRedoxStore.setState({ equation: 'Zn + Cu2+ -> Zn2+ + Cu' });
+    });
+    expect(screen.getByText(/Mình đọc Cu2\+, Zn2\+/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa thành ion' }));
+    expect(useRedoxStore.getState().equation).toBe('Zn + Cu^2+ -> Zn^2+ + Cu');
+    expect(screen.queryByText(/Mình đọc/)).toBeNull();
+    expect(screen.queryByText(/chưa có trong cơ sở dữ liệu/)).toBeNull();
+  });
+
   it('saves the reaction and the typed equation; ignores unknown ids', () => {
     redox.state?.set({ id: 'ostwald', equation: 'NH3 + O2 -> NO + H2O' });
     expect(useRedoxStore.getState()).toEqual({

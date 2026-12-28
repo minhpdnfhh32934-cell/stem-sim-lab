@@ -3,7 +3,7 @@ import type { ModuleView } from '@/modules/types';
 import { L } from '../common';
 import { ElementDetails } from './ElementDetails';
 import { PeriodicModuleStage } from './PeriodicModuleStage';
-import { usePeriodicStore } from './store';
+import { restorePeriodic, usePeriodicStore } from './store';
 import { TrendBottom } from './TrendBottom';
 
 const view: ModuleView = {
@@ -12,6 +12,6 @@ const view: ModuleView = {
   Panel: ElementDetails,
   Bottom: TrendBottom,
   bottomTitle: L('Xu hướng tuần hoàn', 'Periodic trend'),
-  state: bindStore(usePeriodicStore, ['selected', 'colorBy']),
+  state: bindStore(usePeriodicStore, ['selected', 'colorBy'], restorePeriodic),
 };
 export default view;

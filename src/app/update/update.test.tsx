@@ -6,14 +6,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const answer = { current: {} as Record<string, unknown> };
 const channel = { current: 'github' };
 const running = { current: '0.3.0' };
+const native = { current: '0.3.0' };
+const downloaded = { current: null as string | null };
 const invoke = vi.fn((cmd: string) =>
   Promise.resolve(
     cmd === 'web_update_check'
       ? answer.current
       : {
-          native: '0.3.0',
+          native: native.current,
           embedded: '0.3.0',
-          downloaded: null,
+          downloaded: downloaded.current,
           running: running.current,
           channel: channel.current,
         },
@@ -21,7 +23,7 @@ const invoke = vi.fn((cmd: string) =>
 );
 vi.mock('@tauri-apps/api/core', () => ({ isTauri: () => true, invoke }));
 
-const { checkForUpdate, useUpdateStore } = await import('./updater');
+const { checkForUpdate, scheduleAutoCheck, useUpdateStore } = await import('./updater');
 const { UpdateDialog } = await import('./UpdateDialog');
 const { StatusBar } = await import('@/app/layout/StatusBar');
 
@@ -48,6 +50,8 @@ describe('update window at start-up (in-app updates)', () => {
   beforeEach(() => {
     channel.current = 'github';
     running.current = '0.3.0';
+    native.current = '0.3.0';
+    downloaded.current = null;
     invoke.mockClear();
     useUpdateStore.setState({
       phase: 'idle',
@@ -202,5 +206,30 @@ describe('update window at start-up (in-app updates)', () => {
     expect(screen.getByRole('button', { name: 'Mở trang tải bộ cài' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Cập nhật ngay' })).toBeNull();
     expect(invoke).not.toHaveBeenCalledWith('web_update_check');
+  });
+
+  describe('an older installer was run over a newer downloaded web part', () => {
+    async function start(nativeVersion: string) {
+      native.current = nativeVersion;
+      downloaded.current = __APP_VERSION__;
+      running.current = __APP_VERSION__;
+      const stop = scheduleAutoCheck();
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 0));
+      });
+      stop();
+      return invoke.mock.calls.map(([cmd]) => cmd);
+    }
+
+    it('goes back to the built-in web part, also offline', async () => {
+      const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      const calls = await start('0.1.0');
+      online.mockRestore();
+      expect(calls).toEqual(['web_update_status', 'web_update_reset', 'app_restart']);
+    });
+
+    it('keeps the download on the desktop part it was made for', async () => {
+      expect(await start(__MIN_NATIVE__)).toEqual(['web_update_status']);
+    });
   });
 });

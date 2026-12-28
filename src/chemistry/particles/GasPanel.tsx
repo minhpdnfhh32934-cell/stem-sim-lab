@@ -52,9 +52,10 @@ export function GasPanel() {
       />
       <SliderField
         label={Lz(L('Số hạt', 'Particles'))}
-        value={Math.min(st.n, maxN)}
+        // The simulated count, also when the quality has dropped below it since.
+        value={st.n}
         min={50}
-        max={maxN}
+        max={Math.max(maxN, st.n)}
         step={10}
         onChange={(n) => {
           set({ n: Math.round(n) });

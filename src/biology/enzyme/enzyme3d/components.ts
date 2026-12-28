@@ -187,8 +187,8 @@ export function enzymeCard3d(): ScienceCardData {
         `Enzymes drawn as ES = round(${String(ENZYMES_DRAWN)} · v/Vmax); E, EI and ESI share the rest in the rapid-equilibrium fractions, rounded by largest remainders so they always add up to ${String(ENZYMES_DRAWN)}.`,
       ),
       L(
-        'Hạt tự do: 1 hạt = x mM (x = 1, 2 hoặc 5 × 10ⁿ, như nhau ở mọi mức chất lượng). Đồ thị theo thời gian: số hạt S và P chia từ làm tròn([S]₀/x) nên S + P luôn bằng số hạt lúc đầu; [P] = [S]₀ − [S](t).',
-        'Free particles: 1 particle = x mM (x = 1, 2 or 5 × 10ⁿ, the same on every quality tier). Time course: the S and P particles share round([S]₀/x), so S + P always equals the starting number; [P] = [S]₀ − [S](t).',
+        'Hạt tự do: 1 hạt = x mM (x = 1, 2 hoặc 5 × 10ⁿ, như nhau ở mọi mức chất lượng). Đồ thị theo thời gian: số hạt S và P chia từ làm tròn([S]₀/x) nên S + P luôn bằng số hạt lúc đầu; [P] = [S]₀ − [S](t). Có chất ức chế thì luôn vẽ ít nhất 1 hạt.',
+        'Free particles: 1 particle = x mM (x = 1, 2 or 5 × 10ⁿ, the same on every quality tier). Time course: the S and P particles share round([S]₀/x), so S + P always equals the starting number; [P] = [S]₀ − [S](t). An inhibitor that is there is drawn with at least 1 particle.',
       ),
       L(
         'Mô hình coi nồng độ chất ức chế tự do bằng [I] đã chọn. Vị trí gắn chất ức chế không cạnh tranh/phi cạnh tranh được vẽ ở cạnh bên enzyme — vị trí minh họa.',

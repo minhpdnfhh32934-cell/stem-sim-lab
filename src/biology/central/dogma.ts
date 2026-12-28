@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import raw from '@data/genetic_code.json';
-import { loadDataset, ReviewStatusSchema, type Source } from '@/core/data/dataset';
+import {
+  loadDataset,
+  ReviewStatusSchema,
+  type LocalizedText,
+  type Source,
+} from '@/core/data/dataset';
 
 const CodonSchema = z.object({
   codon: z.string().regex(/^[UCAG]{3}$/),
@@ -22,8 +27,14 @@ export function codonEntry(codon: string): CodonEntry | undefined {
   return BY_CODON.get(codon);
 }
 
+/** What is wrong with a typed sequence and what to do about it, in the learner's language. */
 export class SequenceError extends Error {
   override name = 'SequenceError';
+  readonly text: LocalizedText;
+  constructor(vi: string, en: string) {
+    super(en);
+    this.text = { vi, en };
+  }
 }
 
 const DNA_PAIR: Record<string, string> = { A: 'T', T: 'A', G: 'C', C: 'G' };
@@ -58,14 +69,30 @@ export function strandDirection(input: string): StrandDirection | null {
   for (const m of input.matchAll(END_MARK)) {
     const at = m.index;
     if (first < 0 || at < first) {
-      if (lead !== null) throw new SequenceError('two 5′/3′ marks at the start');
+      if (lead !== null)
+        throw new SequenceError(
+          'đầu mạch có hai dấu 5′/3′, hãy chỉ giữ lại một dấu.',
+          'there are two 5′/3′ marks at the start; keep only one.',
+        );
       lead = m[1] ?? null;
     } else if (at > last) {
-      if (trail !== null) throw new SequenceError('two 5′/3′ marks at the end');
+      if (trail !== null)
+        throw new SequenceError(
+          'cuối mạch có hai dấu 5′/3′, hãy chỉ giữ lại một dấu.',
+          'there are two 5′/3′ marks at the end; keep only one.',
+        );
       trail = m[1] ?? null;
-    } else throw new SequenceError('5′/3′ marks must be at the ends of the strand');
+    } else
+      throw new SequenceError(
+        'dấu 5′/3′ phải nằm ở đầu hoặc cuối mạch, không nằm ở giữa.',
+        '5′/3′ marks belong at the ends of the strand, not in the middle.',
+      );
   }
-  if (lead !== null && lead === trail) throw new SequenceError('conflicting 5′/3′ marks');
+  if (lead !== null && lead === trail)
+    throw new SequenceError(
+      'hai đầu mạch ghi cùng một dấu, hãy ghi một đầu là 5′ và đầu kia là 3′.',
+      'both ends have the same mark; write 5′ at one end and 3′ at the other.',
+    );
   if (lead === '5' || trail === '3') return '5to3';
   if (lead === '3' || trail === '5') return '3to5';
   return null;
@@ -80,7 +107,11 @@ export function cleanDna(input: string): string {
     .replace(/X/g, 'C') // Vietnamese texts write cytosine as X (xitôzin)
     .replace(/U/g, 'T');
   const bad = /[^ATGC]/.exec(s);
-  if (bad) throw new SequenceError(`invalid base "${bad[0]}"`);
+  if (bad)
+    throw new SequenceError(
+      `mình không đọc được chữ “${bad[0]}”, hãy chỉ dùng A, T, G, C.`,
+      `“${bad[0]}” cannot be read; use only A, T, G, C.`,
+    );
   return s;
 }
 
@@ -160,12 +191,15 @@ export type Mutation =
   | { kind: 'insertion'; pos: number; bases: string }
   | { kind: 'deletion'; pos: number; count: number };
 
+const outOfRange = () =>
+  new SequenceError('vị trí nằm ngoài trình tự.', 'the position is outside the sequence.');
+
 /** Applies a point mutation to the CODING strand (0-based position). */
 export function mutate(coding: string, m: Mutation): string {
-  if (m.pos < 0 || m.pos > coding.length) throw new SequenceError('position out of range');
+  if (m.pos < 0 || m.pos > coding.length) throw outOfRange();
   switch (m.kind) {
     case 'substitution':
-      if (m.pos >= coding.length) throw new SequenceError('position out of range');
+      if (m.pos >= coding.length) throw outOfRange();
       return coding.slice(0, m.pos) + m.base + coding.slice(m.pos + 1);
     case 'insertion':
       return coding.slice(0, m.pos) + m.bases + coding.slice(m.pos);

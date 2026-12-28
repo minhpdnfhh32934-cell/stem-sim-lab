@@ -3,7 +3,7 @@ import type { Locale } from '@/app/i18n/types';
 import type { LocalizedText } from '@/core/data/dataset';
 import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
-import { DASH, L, gravityParam } from '../common/scene-helpers';
+import { DASH, L, gravityParam, signErrors } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { SYM, both, plain, sym } from '../common/symbols';
 import { fmtQty, texNum, texQty } from '../common/tex';
@@ -418,15 +418,26 @@ export const stringTension: PhysicsScene = {
     gravityParam,
   ],
   defaults: { strings: 2, m: 2, a1: Math.PI / 6, a2: Math.PI / 3 },
-  validate: (p) =>
-    indeterminate(hanging(p))
+  validate: (p) => {
+    const wrong = signErrors(stringTension.params, p, ['m', 'g'], ['a1', 'a2']);
+    const h = hanging(p);
+    if (wrong.length > 0) return wrong;
+    if (h.two && Math.max(h.a1, h.a2) >= Math.PI / 2)
+      return [
+        L(
+          'Hai dây móc vào dầm ở phía trên nút, nên góc giữa mỗi dây và phương thẳng đứng phải nhỏ hơn 90°.',
+          'Both strings are hooked to a beam above the knot, so each angle with the vertical must be less than 90°.',
+        ),
+      ];
+    return indeterminate(h)
       ? [
           L(
             'Hai dây cùng thẳng đứng: không xác định được lực căng mỗi dây. Hãy nghiêng ít nhất một dây.',
             'Both strings vertical: each tension cannot be found. Slant at least one string.',
           ),
         ]
-      : [],
+      : [];
+  },
   scienceCard: card,
   solve,
   graphs,

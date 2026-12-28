@@ -47,11 +47,18 @@ export const useDogmaStore = create<DogmaState>()(() => ({
 export function parseInput(
   input: string,
   strand: 'coding' | 'template',
-): { ok: true; coding: string; reversed: boolean } | { ok: false; error: string } {
+): { ok: true; coding: string; reversed: boolean } | { ok: false; error: LocalizedText } {
   try {
     const typed = strandDirection(input);
     const dna = cleanDna(input);
-    if (!dna) return { ok: false, error: 'empty' };
+    if (!dna)
+      return {
+        ok: false,
+        error: L(
+          'chưa có nucleotide nào, hãy nhập các chữ A, T, G, C.',
+          'there are no bases yet; type the letters A, T, G, C.',
+        ),
+      };
     const expected = strand === 'coding' ? '5to3' : '3to5';
     const reversed = typed !== null && typed !== expected;
     let aligned = dna;
@@ -62,7 +69,8 @@ export function parseInput(
     // The template, read 3′→5′ under the coding strand, complements to the coding strand 5′→3′.
     return { ok: true, coding: strand === 'coding' ? aligned : complement(aligned), reversed };
   } catch (e) {
-    return { ok: false, error: e instanceof SequenceError ? e.message : String(e) };
+    if (e instanceof SequenceError) return { ok: false, error: e.text };
+    throw e;
   }
 }
 

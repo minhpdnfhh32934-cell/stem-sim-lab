@@ -151,3 +151,41 @@ describe('the four phases one after another (#495)', () => {
     setGrowth({ view: 'formula' });
   });
 });
+
+describe('the phase the learner chose, during the opening run', () => {
+  const run = (seconds: number) => {
+    for (let i = 0; i < seconds * 60; i++) growthClock.advance(1 / 60);
+  };
+  const phase = () => useGrowth.getState().phase;
+  const opened = () => {
+    setGrowth({ view: 'phases', phase: 'stationary' });
+    growthClock.open();
+    run(2);
+    expect(phase()).toBe('lag');
+  };
+
+  it('is back when the learner goes to the formula', () => {
+    opened();
+    setGrowth({ view: 'formula' });
+    growthClock.open();
+    expect(phase()).toBe('stationary');
+    setGrowth({ view: 'phases' });
+    growthClock.open();
+    run(20);
+    expect(phase()).toBe('stationary');
+  });
+
+  it('is where the run ends after a slider was moved', () => {
+    opened();
+    setGrowth({ n0: 200 });
+    run(20);
+    expect(phase()).toBe('stationary');
+  });
+
+  it('is the passing one once the learner picks it', () => {
+    opened();
+    setGrowth({ phase: 'lag' });
+    run(20);
+    expect(phase()).toBe('lag');
+  });
+});

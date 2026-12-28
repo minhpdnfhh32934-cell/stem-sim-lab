@@ -65,4 +65,13 @@ describe('Kepler orbit (#54 item 12)', () => {
     for (const a of sol.answers)
       if (a.check !== undefined) expect(Math.abs(a.check / a.value - 1), a.id).toBeLessThan(1e-5);
   });
+
+  it('refuses an orbit or a number of slices it cannot draw, instead of cutting it silently', () => {
+    const errors = (p: object) => keplerOrbit.validate?.({ ...keplerOrbit.defaults, ...p }) ?? [];
+    expect(errors({})).toEqual([]);
+    expect(errors({ e: 0.9, N: 12, T: 365 })).toEqual([]);
+    // Halley's comet; a number of slices from a hand-edited file.
+    expect(errors({ e: 0.967 })[0]?.vi).toMatch(/^Tâm sai .* 0,9/);
+    expect(errors({ N: 100_000 })).toHaveLength(1);
+  });
 });

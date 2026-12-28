@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 import { DIM } from '@/core/units';
-import { L, gravityParam } from '../../common/scene-helpers';
+import { L, gravityParam, signErrors } from '../../common/scene-helpers';
 import { SRC, sgk10 } from '../../common/sources';
 import { texQty } from '../../common/tex';
 import type {
@@ -262,10 +262,7 @@ export const cargoTow: PhysicsScene = {
   params: [totalMassParam, forceParam, lengthParam, gravityParam],
   defaults: CARGO_TOW_DEFAULTS,
   engineParams: cargoEngineParams,
-  validate: (p) =>
-    (p.m ?? 0) > 0 && (p.length ?? 0) > 0
-      ? []
-      : [L('Khối lượng và quãng đường phải dương.', 'Mass and distance must be positive.')],
+  validate: (p) => signErrors(cargoTow.params, p, ['m', 'length'], ['g']),
   scienceCard: () => ({
     title: L('Định luật II Newton', "Newton's second law"),
     model: L(

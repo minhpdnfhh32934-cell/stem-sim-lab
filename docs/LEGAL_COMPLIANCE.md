@@ -100,12 +100,12 @@ thử nghiệm.
 
 ## 4. Đường dây hỗ trợ (dùng trong thẻ hỗ trợ khủng hoảng)
 
-| Số               | Thông tin tra được                                                                                                             | Dùng ở đâu           |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
-| **111**          | Tổng đài quốc gia bảo vệ trẻ em, miễn phí, 24/7 (nay do Cục Bà mẹ – Trẻ em, Bộ Y tế vận hành).                                 | Bản pilot (học sinh) |
-| **096 306 1414** | Đường dây Ngày Mai (tổ chức phi lợi nhuận), 13:00–20:30, thứ Tư – Chủ nhật.                                                    | Cả hai bản           |
-| **115**          | Cấp cứu y tế. **CHƯA KIỂM CHỨNG** là đường dây hỗ trợ khủng hoảng tâm lý — chỉ ghi "đang gặp nguy hiểm ngay: gọi cấp cứu 115". | Cả hai bản           |
-| 0984 104 115     | Viện Sức khỏe Tâm thần, BV Bạch Mai — giờ hành chính. **CHƯA KIỂM CHỨNG** là đường dây khủng hoảng.                            | Không dùng           |
+| Số               | Thông tin tra được                                                                                                             | Dùng ở đâu                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| **111**          | Tổng đài quốc gia bảo vệ trẻ em, miễn phí, 24/7 (nay do Cục Bà mẹ – Trẻ em, Bộ Y tế vận hành).                                 | Chat phòng LAN của SimLab 3D, câu hỏi cho AI Teacher |
+| **096 306 1414** | Đường dây Ngày Mai (tổ chức phi lợi nhuận), 13:00–20:30, thứ Tư – Chủ nhật.                                                    | Cả hai bản                                           |
+| **115**          | Cấp cứu y tế. **CHƯA KIỂM CHỨNG** là đường dây hỗ trợ khủng hoảng tâm lý — chỉ ghi "đang gặp nguy hiểm ngay: gọi cấp cứu 115". | Cả hai bản                                           |
+| 0984 104 115     | Viện Sức khỏe Tâm thần, BV Bạch Mai — giờ hành chính. **CHƯA KIỂM CHỨNG** là đường dây khủng hoảng.                            | Không dùng                                           |
 
 Chưa tìm được đường dây khủng hoảng cho người lớn hoạt động 24/7 toàn quốc đã kiểm chứng.
 
@@ -269,7 +269,9 @@ Cách làm trong app:
   số giấy tờ, tên và địa chỉ nhà, nội dung không phù hợp, dấu hiệu khủng hoảng); tin bị chặn không được
   gửi và người học được báo lý do. Tin của người khác cũng được kiểm trước khi hiện. Mỗi tin có nút
   **Báo cáo**. Nhật ký sự cố chỉ ghi loại và thời gian, không ghi nội dung.
-- Tên người chơi do người học tự đặt (tối đa 20 kí tự) và hiện cho người cùng phòng.
+- Tên người chơi do người học tự đặt (tối đa 20 kí tự) và hiện cho người cùng phòng. Từ bản 0.13.0 tên
+  người chơi và tên phòng cũng qua bộ lọc của tin nhắn; tin có dấu hiệu khủng hoảng không được gửi và người
+  viết thấy các đường dây hỗ trợ ở mục 4 trong 2 phút.
 - Lần đầu tạo phòng, Windows có thể hỏi cho phép SimLab qua tường lửa; SimLab không tự đổi cài đặt
   tường lửa.
 

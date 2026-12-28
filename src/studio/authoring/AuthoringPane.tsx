@@ -6,7 +6,7 @@ import { toast } from '@/ui/toast';
 import { ReviewNote } from '../ReviewNote';
 import { STUDIO_SUBJECTS, type StudioScenario } from '../scenario';
 import { TeacherNote } from '../TeacherNote';
-import { useAuthoringStore } from './authoringStore';
+import { useAuthoringStore, useOpenDraft } from './authoringStore';
 import type { AuthorIssue } from './check';
 import { newDraft, toDraft, type AuthorDraft } from './draft';
 import { issueText } from './issueText';
@@ -134,17 +134,23 @@ export function AuthoringPane() {
   const t = useT();
   const L = useLocalized();
   const scenarios = useAuthoringStore((s) => s.scenarios);
-  const [editing, setEditing] = useState<AuthorDraft | null>(null);
+  const open = useOpenDraft((s) => s.open);
+  const setEditing = (draft: AuthorDraft | null) => {
+    useOpenDraft.setState({ open: draft && { initial: draft, draft } });
+  };
   const [picking, setPicking] = useState(false);
   const [failure, setFailure] = useState<{
     kind: 'import' | 'action';
     issues: AuthorIssue[];
   } | null>(null);
 
-  if (editing) {
+  if (open) {
     return (
       <ScenarioEditor
-        initial={editing}
+        {...open}
+        onChange={(draft) => {
+          useOpenDraft.setState({ open: { ...open, draft } });
+        }}
         onDone={(saved) => {
           setEditing(null);
           if (saved) toast(t('studio.authoring.saved', { title: L(saved.title) }), 'success');

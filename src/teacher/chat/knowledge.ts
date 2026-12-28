@@ -931,6 +931,39 @@ export function rankDocuments(
     .sort((a, b) => b.score - a.score);
 }
 
+/** Most of one document sent with a question (characters), and the length of its passages. */
+const EXCERPT_CHARS = 6000;
+const PASSAGE_CHARS = 1500;
+/** At most PASSAGE_CHARS, ending at a line's end, else at a space, else anywhere. */
+const PASSAGE = new RegExp(
+  [String.raw`(?=\n|$)`, String.raw`(?=\s)`, '']
+    .map((end) => String.raw`[\s\S]{1,${PASSAGE_CHARS - 1}}${end}`)
+    .join('|'),
+  'g',
+);
+
+/**
+ * What is sent of a document: all of it, or the passages of a long one that match the question
+ * best, in their own order (its beginning when none does, e.g. only the file name matched).
+ */
+function excerptFor(document: KnowledgeDocument, query: string, locale: Locale): string {
+  if (document.text.length <= EXCERPT_CHARS) return document.text;
+  const passages = (document.text.match(PASSAGE) ?? []).map((text, i) => ({
+    id: `${document.id}#${i}`,
+    name: '',
+    text: text.trim(),
+    addedAt: document.addedAt,
+  }));
+  const best = rankDocuments(query, passages, locale)
+    .slice(0, EXCERPT_CHARS / PASSAGE_CHARS)
+    .map((item) => item.document);
+  if (best.length === 0) return document.text.slice(0, EXCERPT_CHARS);
+  return passages
+    .filter((p) => best.includes(p))
+    .map((p) => p.text)
+    .join('\n');
+}
+
 /** Keyword retrieval keeps the prompt small and records which local files informed a reply. */
 export function searchKnowledge(query: string, locale: Locale, limit = 5): KnowledgeDocument[] {
   const ranked = rankKnowledge(query, locale);
@@ -938,7 +971,7 @@ export function searchKnowledge(query: string, locale: Locale, limit = 5): Knowl
   return ranked
     .filter((item) => item.score >= best * RELATIVE_SCORE)
     .slice(0, limit)
-    .map(({ document }) => ({ ...document, text: document.text.slice(0, 6000) }));
+    .map(({ document }) => ({ ...document, text: excerptFor(document, query, locale) }));
 }
 
 /**

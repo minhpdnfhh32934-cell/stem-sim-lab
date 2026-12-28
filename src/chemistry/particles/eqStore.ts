@@ -36,6 +36,9 @@ const DEFAULT_KINETICS: Kinetics = { kf0: 1, kr0: 0.25, eaf: 50e3, ear: 70e3, T0
 /** Input limits for the rate constants (at 298 K) and the activation energies. */
 export const K_MAX = 1e6;
 export const EA_MAX_KJ = 300;
+/** Heating and cooling stay between these temperatures (K). */
+export const T_MIN = 200;
+export const T_MAX = 800;
 
 /** Wall-clock budget of one animation tick; the numerical path stops early after it. */
 const STEP_BUDGET_MS = 25;
@@ -135,7 +138,7 @@ export function disturb(
     c[species] = (c[species] ?? 0) * 0.5;
     label = { vi: `Lấy bớt ½ ${species}`, en: `Remove ½ of ${species}` };
   } else if (kind === 'heat' || kind === 'cool') {
-    T = Math.min(800, Math.max(200, T + (kind === 'heat' ? 25 : -25)));
+    T = Math.min(T_MAX, Math.max(T_MIN, T + (kind === 'heat' ? 25 : -25)));
     label =
       kind === 'heat' ? { vi: 'Tăng nhiệt độ', en: 'Heat' } : { vi: 'Giảm nhiệt độ', en: 'Cool' };
   } else if (kind === 'compress' || kind === 'expand') {

@@ -49,6 +49,18 @@ describe('transcription and translation', () => {
     expect(t.stopIndex).toBe(4);
   });
 
+  it('says what is wrong with a sequence, in both languages', () => {
+    const seen = new Set<string>();
+    for (const input of ['', 'ATGN', "5' ATG 5'", "5'5' ATG", "ATG 3'3'", "AT 5' G"]) {
+      const r = parseInput(input, 'coding');
+      if (r.ok) throw new Error(input);
+      expect(r.error.vi, input).toMatch(/hãy|phải/);
+      expect(r.error.vi).not.toBe(r.error.en);
+      seen.add(r.error.vi);
+    }
+    expect(seen.size).toBe(6);
+  });
+
   it('cleans user input and rejects invalid bases', () => {
     expect(cleanDna("5'-atg ttt-3'")).toBe('ATGTTT');
     expect(() => cleanDna('ATGB')).toThrow();

@@ -73,6 +73,39 @@ export function rangeErrors(defs: readonly ParamDef[], p: Params): LocalizedText
   return [];
 }
 
+/**
+ * `rangeErrors` for slopes and for strings at an angle to the vertical. A problem may pass the
+ * slider; from 90° on it is no slope, and the formulas still give a number there (a tension < 0).
+ */
+export const slantErrors = (defs: readonly ParamDef[], p: Params, ...keys: string[]) =>
+  rangeErrors(
+    defs.filter((d) => keys.includes(d.key)).map((d) => ({ ...d, min: 0, max: 89.9 })),
+    p,
+  );
+
+/**
+ * The first shown quantity with a sign the scene cannot take: `positive` ones must be above 0,
+ * `notNegative` ones not below it. Only the scene knows which: a slider that starts at 0 may still
+ * leave room for a negative value (a push downwards), and values past a slider's end stay usable,
+ * as real problems have them (120 km between two cars).
+ */
+export function signErrors(
+  defs: readonly ParamDef[],
+  p: Params,
+  positive: readonly string[],
+  notNegative: readonly string[] = [],
+): LocalizedText[] {
+  for (const { key, label, when } of defs) {
+    const value = p[key];
+    if (value === undefined || when?.(p) === false) continue;
+    if (positive.includes(key) && !(value > 0))
+      return [L(`${label.vi} phải lớn hơn 0.`, `${label.en} must be greater than 0.`)];
+    if (notNegative.includes(key) && !(value >= 0))
+      return [L(`${label.vi} không được âm.`, `${label.en} must not be negative.`)];
+  }
+  return [];
+}
+
 /** Standard kinematics graphs for a point mass with x, y, vx, vy, ax, ay in the state. */
 export function pointMassGraphs(
   idx: { x: number; y: number; vx: number; vy: number; ax: number; ay: number },

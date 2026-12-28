@@ -14,12 +14,16 @@ import { closeGame } from './gameStore';
  * time only (the incident log never keeps content).
  */
 export interface SimlabRooms {
-  check(text: string): boolean;
+  /** 'ok', or why the line stays here (a crisis line is answered with the hotlines). */
+  check(text: string): LineCheck;
   safe(text: string): boolean;
   report(): void;
 }
 
-const BLOCKED: Record<Exclude<InputCheck, { ok: true }>['reason'], IncidentKind> = {
+type BlockReason = Exclude<InputCheck, { ok: true }>['reason'];
+export type LineCheck = 'ok' | BlockReason;
+
+const BLOCKED: Record<BlockReason, IncidentKind> = {
   personalData: 'inputPersonalData',
   unsafe: 'inputUnsafe',
   crisis: 'inputCrisis',
@@ -28,8 +32,9 @@ const BLOCKED: Record<Exclude<InputCheck, { ok: true }>['reason'], IncidentKind>
 export const simlabRooms: SimlabRooms = {
   check(text) {
     const result = checkInput(text);
-    if (!result.ok) logIncident(BLOCKED[result.reason]);
-    return result.ok;
+    if (result.ok) return 'ok';
+    logIncident(BLOCKED[result.reason]);
+    return result.reason;
   },
   safe(text) {
     const ok = outputIsSafe(text) && checkInput(text).ok;

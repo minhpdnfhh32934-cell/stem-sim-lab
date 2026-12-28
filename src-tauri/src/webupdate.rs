@@ -42,8 +42,11 @@ pub const APKPURE_PAGE: &str = "https://apkpure.com/p/vn.stemsimlab.desktop";
 /// Ed25519 public key of the release signing key (private key: GitHub secret
 /// `WEB_UPDATE_SIGNING_KEY`, used by `scripts/release/web-bundle.mjs`).
 const PUBLIC_KEY_B64: &str = "vjX/dG4Nz3ksc+5a7980uLhoZ4OfZ1F7F3lQu5XKJgg=";
-const MAX_ZIP_BYTES: u64 = 64 * 1024 * 1024;
-const MAX_UNPACKED_BYTES: u64 = 256 * 1024 * 1024;
+/// Size limits of a web update. An installed app keeps the ones it was built with, so they stay
+/// far above the real sizes (0.13.0: 103 MiB zipped, 166 MiB unpacked, a third of it the game's
+/// video). `scripts/release/web-bundle.mjs` reads them and fails a release that is over them.
+const MAX_ZIP_BYTES: u64 = 256 * 1024 * 1024;
+const MAX_UNPACKED_BYTES: u64 = 512 * 1024 * 1024;
 const VERSION_FILE: &str = "web-version.txt";
 const EDITION_FILE: &str = "web-edition.txt";
 const ACTIVE_FILE: &str = "active.json";
@@ -445,7 +448,7 @@ fn client() -> Result<reqwest::Client, String> {
         .map_err(|e| e.to_string())
 }
 
-/// Client for the web-bundle zip (about 20 MB). No total time limit, which would also cover the
+/// Client for the web-bundle zip (about 100 MB). No total time limit, which would also cover the
 /// body and make every download on a slow but steady link fail: only the connection and each
 /// read are limited (`idle`: the longest wait for the next bytes).
 fn zip_client_builder(idle: Duration) -> reqwest::ClientBuilder {

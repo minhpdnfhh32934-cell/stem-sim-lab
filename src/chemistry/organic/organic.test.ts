@@ -12,6 +12,7 @@ import {
   smilesFormula,
   type El,
 } from './model';
+import { organicBasics } from './modules';
 import { setOrganic, useOrganicStore } from './store';
 
 const pct = (c: number | null, h: number | null, o: number | null) =>
@@ -75,11 +76,71 @@ describe('organic chemistry basics (HH11 Bài 10, 12, 13)', () => {
     expect(massPercent(ethanol).C).toBeCloseTo(52.17, 2);
   });
 
+  it.each([
+    ['propane', pct(81.7, 18.3, 0), 44, 'C3H8'],
+    ['propanol', pct(60, 13.4, null), 60, 'C3H8O'],
+    ['vanillin', pct(63.2, 5.3, null), 152, 'C8H8O3'],
+    ['vanillin, all three typed (100.1 %)', pct(63.2, 5.3, 31.6), 152, 'C8H8O3'],
+    ['nonane (the ratio needs k = 9)', pct(84.38, 15.62, 0), 128, 'C9H20'],
+    ['toluene (a wrong k fits the rough ratio)', pct(91.2, 8.8, 0), 92, 'C7H8'],
+    ['glycerol, real atomic masses', pct(39.13, 8.76, null), 92, 'C3H8O3'],
+    ['camphor to one decimal', pct(78.9, 10.5, null), 152, 'C10H16O'],
+  ])('%s: rounded percentages are settled with M', (_, percent, M, formula) => {
+    const r = molecularFormula({ percent, M });
+    if (!r.ok) throw new Error(r.reason);
+    expect(formulaText(r.molecular)).toBe(formula);
+    expect(r.simplestMass * r.n).toBe(M);
+    for (const e of ['C', 'H', 'O'] as const) {
+      expect(r.simplest[e] * r.n).toBe(r.molecular[e]);
+      // The steps shown: the ratio times k is near the whole numbers taken.
+      expect(Math.abs(r.ratio[e] * r.k - r.simplest[e])).toBeLessThan(0.5);
+    }
+  });
+
+  it('says when M was needed, and not for the book’s problem', () => {
+    const viaM = (percent: ReturnType<typeof pct>, M: number) => {
+      const r = molecularFormula({ percent, M });
+      return r.ok && r.viaM;
+    };
+    expect(viaM(pct(81.7, 18.3, 0), 44)).toBe(true);
+    expect(viaM(pct(78.94, 10.53, 10.53), 152)).toBe(false);
+  });
+
+  it('every CxHyOz up to C20 is found from percentages of one or two decimals, none wrong', () => {
+    const wrong: string[] = [];
+    for (let C = 1; C <= 20; C++)
+      for (let O = 0; O <= 4; O++)
+        for (let H = 2; H <= 2 * C + 2; H += 2) {
+          const f = { C, H, O };
+          const p = massPercent(f);
+          for (const d of [1, 2]) {
+            // All three typed, then oxygen left as the rest.
+            for (const o of O === 0 ? [0] : [Number(p.O.toFixed(d)), null]) {
+              const r = molecularFormula({
+                percent: pct(Number(p.C.toFixed(d)), Number(p.H.toFixed(d)), o),
+                M: 12 * C + H + 16 * O,
+              });
+              if (!r.ok || formulaText(r.molecular) !== formulaText(f))
+                wrong.push(
+                  `${formulaText(f)} (${String(d)}, O ${String(o)}): ${r.ok ? formulaText(r.molecular) : r.reason}`,
+                );
+            }
+          }
+        }
+    expect(wrong).toEqual([]);
+  });
+
   it('refuses instead of guessing: percentages over 100, no whole ratio, M not a multiple', () => {
     expect(molecularFormula({ percent: pct(80, 30, null), M: 100 })).toEqual({
       ok: false,
       reason: 'sum',
     });
+    // Further from 100 % than rounding to one decimal can take three values.
+    for (const o of [31.3, 31.7])
+      expect(molecularFormula({ percent: pct(63.2, 5.3, o), M: 152 })).toEqual({
+        ok: false,
+        reason: 'sum',
+      });
     expect(molecularFormula({ percent: pct(78.94, 10.53, 10.53), M: 150 })).toEqual({
       ok: false,
       reason: 'notMultiple',
@@ -120,5 +181,17 @@ describe('organic chemistry basics (HH11 Bài 10, 12, 13)', () => {
     expect(useOrganicStore.getState().tab).toBe('formula');
     setOrganic({ tab: 'groups' });
     expect(organicCard().sources[0]?.citation).toContain('Bảng 10.1');
+  });
+
+  it('files and undo bring every worked example back, "the rest" (null) included', () => {
+    const camphor = PROBLEMS[0]?.id ?? '';
+    for (const { id } of PROBLEMS) {
+      setOrganic({ tab: 'formula', problem: id });
+      const { C, H, O, M } = useOrganicStore.getState();
+      const saved = organicBasics.state?.get() ?? {};
+      setOrganic({ problem: camphor });
+      organicBasics.state?.set(saved);
+      expect(useOrganicStore.getState(), id).toMatchObject({ C, H, O, M });
+    }
   });
 });

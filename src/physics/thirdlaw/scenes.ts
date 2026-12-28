@@ -3,7 +3,7 @@ import type { LocalizedText } from '@/core/data/dataset';
 import { dopri5 } from '@/core/ode/dopri5';
 import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
-import { L } from '../common/scene-helpers';
+import { L, signErrors } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { numericStop as slideStop } from '../common/stop';
 import { SYM, both, plain, sym } from '../common/symbols';
@@ -648,12 +648,7 @@ export const newtonThirdLaw: PhysicsScene = {
     },
   ],
   defaults: { m1: 1, m2: 2, k: 20, d: 0.1, mu: DEFAULT_MU },
-  validate: (p) => {
-    const q = thirdLawInput(p);
-    return q.d > 0
-      ? []
-      : [L('Độ nén của lò xo phải lớn hơn 0.', 'The spring’s compression must be above 0.')];
-  },
+  validate: (p) => signErrors(newtonThirdLaw.params, p, ['m1', 'm2', 'k', 'd'], ['mu']),
   scienceCard: card,
   solve,
   graphs,

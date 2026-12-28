@@ -4,16 +4,18 @@ import { useLocalized } from '@/app/i18n/localized';
 import { openTopic } from '@/app/topics';
 import type { ScienceCardData } from '@/science-card/types';
 import { L, usePublishCard } from '../common';
+import type { LocalizedText } from '@/core/data/dataset';
 import {
-  EquationError,
   balance,
   conservationMatrix,
+  equationErrorText,
   parseEquation,
   type BalanceResult,
   type ParsedEquation,
 } from '../balance';
 import { matchLibrary } from '../data/reactions';
-import { formatFormula } from '../formula';
+import { formatFormula, ionSuggestion } from '../formula';
+import { IonNote } from './IonNote';
 import { selectReaction, useReactionStore } from './store';
 import '../chem.css';
 
@@ -50,7 +52,7 @@ const CARD: ScienceCardData = {
 
 type Outcome =
   | { kind: 'empty' }
-  | { kind: 'error'; message: string }
+  | { kind: 'error'; reason: LocalizedText }
   | { kind: 'result'; eq: ParsedEquation; result: BalanceResult };
 
 export function BalanceStage() {
@@ -63,7 +65,7 @@ export function BalanceStage() {
       const eq = parseEquation(text);
       return { kind: 'result', eq, result: balance(eq) };
     } catch (e) {
-      return { kind: 'error', message: e instanceof EquationError ? e.message : String(e) };
+      return { kind: 'error', reason: equationErrorText(e) };
     }
   }, [text]);
 
@@ -85,11 +87,21 @@ export function BalanceStage() {
           <CircleAlert size={15} strokeWidth={1.75} aria-hidden="true" />
           <span>
             {Lz(L('Không đọc được phương trình: ', 'Cannot read the equation: '))}
-            {outcome.message}
+            {Lz(outcome.reason)}
           </span>
         </p>
       )}
-      {outcome.kind === 'result' && <ResultView eq={outcome.eq} result={outcome.result} />}
+      {outcome.kind === 'result' && (
+        <>
+          <IonNote
+            eq={outcome.eq}
+            onFix={(equation) => {
+              useReactionStore.setState({ equation });
+            }}
+          />
+          <ResultView eq={outcome.eq} result={outcome.result} />
+        </>
+      )}
     </div>
   );
 }
@@ -132,7 +144,11 @@ function ResultView({ eq, result }: { eq: ParsedEquation; result: BalanceResult 
       )
       .join(' + ');
   const { rows, labels } = conservationMatrix(eq);
-  const given = species.every((s) => s.given !== null) ? species.map((s) => s.given ?? 0) : null;
+  // An omitted coefficient is 1. No verdict while a charge may have been read as a count.
+  const given =
+    species.some((s) => s.given !== null) && species.every((s) => ionSuggestion(s.text) === null)
+      ? species.map((s) => s.given ?? 1)
+      : null;
   const givenOk = given
     ? given.every((g, i) => g === c[i]) ||
       given.every((g, i) => g * (c[0] ?? 1) === (c[i] ?? 0) * (given[0] ?? 1))

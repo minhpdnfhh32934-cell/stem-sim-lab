@@ -77,6 +77,8 @@ pub struct ServerConfig {
     pub loopback: SocketAddr,
     /// This computer's private network addresses, listened on while a room is hosted here.
     pub lan_ips: Arc<dyn Fn() -> Vec<IpAddr> + Send + Sync>,
+    /// How often they are looked at again meanwhile: a network joined late, a new address.
+    pub follow: Duration,
     pub discovery: DiscoveryConfig,
     pub log: Arc<dyn Fn(&str) + Send + Sync>,
 }
@@ -91,6 +93,7 @@ impl ServerConfig {
                     .map(|n| IpAddr::V4(n.address))
                     .collect()
             }),
+            follow: Duration::from_secs(5),
             discovery: DiscoveryConfig::app(HTTP_PORT),
             log: Arc::new(|m| eprintln!("{m}")),
         }
@@ -309,6 +312,7 @@ impl RoomServer {
             want_rx,
             stop_rx,
             port,
+            config.follow,
             config.lan_ips.clone(),
             config.log.clone(),
         ));
@@ -371,66 +375,86 @@ fn serve(listener: TcpListener, app: Router, mut stop: watch::Receiver<bool>) ->
 }
 
 /// Opens the LAN listeners (and the beacon) while a page of this computer is in a room here,
-/// and closes them when none is.
+/// and closes them when none is. Meanwhile the listeners follow this computer's addresses, looked
+/// at again `every` so often: Wi-Fi joined after the room was made, another network, a new IP.
 async fn follow_rooms(
     shared: Arc<Shared>,
     mut want: watch::Receiver<bool>,
     mut stop: watch::Receiver<bool>,
     port: u16,
+    every: Duration,
     lan_ips: Arc<dyn Fn() -> Vec<IpAddr> + Send + Sync>,
     log: Arc<dyn Fn(&str) + Send + Sync>,
 ) {
-    let mut open: Option<watch::Sender<bool>> = None;
+    // Each address listened on, with what closes its listener.
+    let mut open: HashMap<IpAddr, watch::Sender<bool>> = HashMap::new();
+    let mut logged = false;
     loop {
+        let wanted = *want.borrow();
         tokio::select! {
             changed = want.changed() => if changed.is_err() { break },
+            () = tokio::time::sleep(every), if wanted => {}
             _ = stop.wait_for(|s| *s) => break,
         }
-        let wanted = *want.borrow_and_update();
-        if wanted && open.is_none() {
-            let (close, close_rx) = watch::channel(false);
-            let mut listening = 0;
-            for ip in lan_ips() {
-                match TcpListener::bind((ip, port)).await {
-                    Ok(listener) => {
-                        // Detached: it ends when `close` turns true.
-                        drop(serve(
-                            listener,
-                            router(shared.clone(), Side::Lan, vec![format!("{ip}:{port}")]),
-                            close_rx.clone(),
-                        ));
-                        listening += 1;
-                    }
-                    Err(e) => log(&format!("LAN rooms: cannot listen on {ip}:{port} ({e})")),
-                }
+        if !*want.borrow_and_update() {
+            shut_lan(&shared, &mut open);
+            logged = false;
+            continue;
+        }
+        let ips = lan_ips();
+        open.retain(|ip, close| {
+            let here = ips.contains(ip);
+            if !here {
+                let _ = close.send(true);
             }
-            if listening == 0 {
-                log("LAN rooms: no private network; the room stays on this computer");
+            here
+        });
+        for ip in ips {
+            if open.contains_key(&ip) {
                 continue;
             }
+            match TcpListener::bind((ip, port)).await {
+                Ok(listener) => {
+                    let (close, close_rx) = watch::channel(false);
+                    // Detached: it ends when `close` turns true.
+                    drop(serve(
+                        listener,
+                        router(shared.clone(), Side::Lan, vec![format!("{ip}:{port}")]),
+                        close_rx,
+                    ));
+                    open.insert(ip, close);
+                }
+                Err(e) if !logged => {
+                    log(&format!("LAN rooms: cannot listen on {ip}:{port} ({e})"));
+                }
+                Err(_) => {}
+            }
+        }
+        if !open.is_empty() {
+            // Stays so while the room lasts, also without a network for a moment: turning it off
+            // ends every guest's stream.
             shared.lan_open.send_replace(true);
             if let Some(d) = shared.discovery() {
                 d.set_announce(true);
             }
-            open = Some(close);
-        } else if !wanted {
-            if let Some(close) = open.take() {
-                shut_lan(&shared, &close);
-            }
+        } else if !logged {
+            log("LAN rooms: no private network yet; the room stays on this computer");
         }
+        // Tried again and again: said once for each room.
+        logged = true;
     }
-    if let Some(close) = open.take() {
-        shut_lan(&shared, &close);
-    }
+    shut_lan(&shared, &mut open);
 }
 
-fn shut_lan(shared: &Shared, close: &watch::Sender<bool>) {
+fn shut_lan(shared: &Shared, open: &mut HashMap<IpAddr, watch::Sender<bool>>) {
     // First: LAN requests refused and LAN streams ended; then the listeners close.
     shared.lan_open.send_replace(false);
     if let Some(d) = shared.discovery() {
         d.set_announce(false);
     }
-    let _ = close.send(true);
+    for (_, close) in open.drain() {
+        let _ = close.send(true);
+    }
 }
 
 #[derive(Clone)]
@@ -732,6 +756,7 @@ mod tests {
         ServerConfig {
             loopback: SocketAddr::from((Ipv4Addr::LOCALHOST, 0)),
             lan_ips: Arc::new(|| vec![IpAddr::V4(Ipv4Addr::new(127, 0, 0, 2))]),
+            follow: Duration::from_millis(50),
             discovery: DiscoveryConfig {
                 http_port: 0,
                 bind: SocketAddr::from((Ipv4Addr::LOCALHOST, 0)),
@@ -1091,6 +1116,76 @@ mod tests {
             let late = http().get(format!("{lan}/hello")).send().await;
             assert!(late.is_err() || late.unwrap().status() == 403);
             assert!(eventually(|| server.room_count() == 0).await);
+            host.close();
+            guest.close();
+            server.stop();
+        });
+    }
+
+    #[test]
+    fn follows_the_network_while_a_room_is_open_here() {
+        tauri::async_runtime::block_on(async {
+            // The last number of this computer's address; 0 = no network.
+            let address = Arc::new(std::sync::atomic::AtomicU8::new(0));
+            let now = address.clone();
+            let mut config = config();
+            config.lan_ips = Arc::new(move || match now.load(Ordering::SeqCst) {
+                0 => vec![],
+                n => vec![IpAddr::V4(Ipv4Addr::new(127, 0, 0, n))],
+            });
+            let server = RoomServer::start(config).await.expect("start");
+            let port = server.port();
+            let answers = |n: u8| async move {
+                for _ in 0..100 {
+                    let hello = http()
+                        .get(format!("{}/hello", base(&format!("127.0.0.{n}"), port)))
+                        .timeout(Duration::from_secs(1))
+                        .send()
+                        .await;
+                    if hello.is_ok_and(|r| r.status() == 200) {
+                        return true;
+                    }
+                    tokio::time::sleep(Duration::from_millis(20)).await;
+                }
+                false
+            };
+            let host = Player::join(&base("127.0.0.1", port)).await;
+            host.send(create("Lớp 11A", "An")).await;
+            assert!(eventually(|| host.last("joined").is_some()).await);
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            assert!(!server.lan_open());
+
+            // Wi-Fi connects after the room was made.
+            address.store(2, Ordering::SeqCst);
+            assert!(eventually(|| server.lan_open()).await);
+            assert!(server.discovery().announcing());
+            assert!(answers(2).await);
+            let guest = Player::join(&base("127.0.0.2", port)).await;
+
+            // It drops and comes back: nobody is sent away, and the address answers again.
+            address.store(0, Ordering::SeqCst);
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            assert!(server.lan_open() && !guest.ended());
+            address.store(2, Ordering::SeqCst);
+            assert!(answers(2).await);
+
+            // Another network: the new address answers, the old one no longer does.
+            address.store(3, Ordering::SeqCst);
+            assert!(answers(3).await);
+            let mut quiet = false;
+            for _ in 0..100 {
+                let old = http().get(format!("{}/hello", base("127.0.0.2", port)));
+                quiet = old.send().await.is_err();
+                if quiet {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+            assert!(quiet);
+
+            host.send(json!({ "t": "leave" }).to_string()).await;
+            assert!(eventually(|| !server.lan_open()).await);
+            assert!(eventually(|| guest.ended()).await);
             host.close();
             guest.close();
             server.stop();

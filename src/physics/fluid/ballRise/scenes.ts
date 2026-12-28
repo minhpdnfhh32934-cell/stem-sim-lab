@@ -6,13 +6,14 @@ import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
 import { formatDeviation } from '@/app/sim/numbers';
 import { compareCheck } from '@/physics/tolerance';
-import { L, gravityParam } from '@/physics/common/scene-helpers';
+import { L, gravityParam, signErrors } from '@/physics/common/scene-helpers';
 import { SRC, sgk10 } from '@/physics/common/sources';
 import { SYM, both, sym } from '@/physics/common/symbols';
 import { texNum, texQty } from '@/physics/common/tex';
 import type { Answer, BodyDef, GraphDef, Params, PhysicsScene, Solution } from '@/physics/types';
 import { FL, runLength } from '@/physics/fluid/engine';
 import { reynoldsWarning, volume } from '@/physics/fluid/model';
+import { direction } from '../model';
 import { ballRiseInput, ballRiseState, checkBallRise, solveBallRise } from './model';
 import { BALL_RISE_DEFAULTS, BALL_RISE_RADIUS, BALL_RISE_START_CENTRE } from './variants';
 import { ballForceScale, drawBallRise } from './draw';
@@ -334,6 +335,17 @@ export const ballRise: PhysicsScene = {
     gravityParam,
   ],
   defaults: { ...BALL_RISE_DEFAULTS },
+  validate: (p) => {
+    const wrong = signErrors(ballRise.params, p, ['m', 'H', 'g']);
+    return wrong.length > 0 || direction(ballRiseInput(p)) < 0
+      ? wrong
+      : [
+          L(
+            'Quả bóng không nhẹ hơn phần nước mà nó chiếm chỗ nên không nổi lên: hãy giảm khối lượng.',
+            'The ball is not lighter than the water it displaces, so it does not rise: lower its mass.',
+          ),
+        ];
+  },
   view3d: BallRise3DView,
   scienceCard: card,
   solve,

@@ -59,6 +59,8 @@ windows = { version = "0.62", features = [
   # LAN rooms (#339): the computer's private IPv4 networks (GetAdaptersInfo), to listen on them
   # and send each one's directed broadcast only while a room is hosted here.
   "Win32_NetworkManagement_IpHelper",
+  # One copy at a time (src/single.rs): find the open window and bring it forward.
+  "Win32_UI_WindowsAndMessaging",
 ] }
 
 # Android only (#402): the file dialog hands back `content://` URIs, which only this plugin can
