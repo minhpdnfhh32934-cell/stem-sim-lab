@@ -186,6 +186,9 @@ describe('toSpeech', () => {
       ['x + 2^2', '1 < x < 3'],
       ['2^2', '1 < x < 3'],
       ['x^2', '1 < 2 + 3 (x + 1)'],
+      ['x^2', '0 < 2 sin(2x)'],
+      ['x^2', '1 ≤ 2 α'],
+      ['2x^3', '5 > 3 R²'],
     ] as const)
       expect(toSpeech(`f(x) = ${f},${domain}`)).toBe(toSpeech(`f(x) = ${f}, ${domain}`));
     const long = `x^2,5 > ${'10·'.repeat(3000)}x`;
