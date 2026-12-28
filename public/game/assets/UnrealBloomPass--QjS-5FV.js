@@ -1,4 +1,4 @@
-import{Br as e,Fr as t,H as n,It as r,Jt as i,N as a,Nr as o,Sr as s,V as c,Xr as l,Yr as u,Yt as d,an as f,dn as p,ei as m,gt as h,lt as g,sr as _}from"./BodyModel-CgmpxyhO.js";var v={name:`CopyShader`,uniforms:{tDiffuse:{value:null},opacity:{value:1}},vertexShader:`
+import{Br as e,Fr as t,H as n,It as r,Jt as i,N as a,Nr as o,Sr as s,V as c,Xr as l,Yr as u,Yt as d,an as f,dn as p,ei as m,gt as h,lt as g,sr as _}from"./BodyModel-DUZzHlD2.js";var v={name:`CopyShader`,uniforms:{tDiffuse:{value:null},opacity:{value:1}},vertexShader:`
 
 		varying vec2 vUv;
 
