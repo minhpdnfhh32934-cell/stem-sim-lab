@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { formatNumber } from '@/app/i18n';
 import type { Locale } from '@/app/i18n/types';
 import { NEUTRAL, type SceneKit, type Vec3 } from '@/biology/view3d/kit';
+import { frontBox } from '@/physics/view3d/labParts';
 import { addBench, canvasOf, printed } from '@/physics/view3d/props';
 import { withRelief } from '@/ui/three/relief';
 import { ruleMarks } from './waveScale';
@@ -58,7 +59,7 @@ export function addRule(
   }
   const face = printed(kit, ctx);
   const mesh = kit.mesh(
-    kit.shared('rule', ruleBox),
+    kit.shared('rule', () => frontBox(0)),
     kit.own(
       new THREE.MeshStandardMaterial({
         color: face ? NEUTRAL : kit.color('--place-ruler'),
@@ -73,15 +74,6 @@ export function addRule(
   mesh.position.set(...o.at);
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
-}
-
-/** A unit box whose picture is on its front (+z) alone: the other faces take its blank corner. */
-function ruleBox(): THREE.BufferGeometry {
-  const box = new THREE.BoxGeometry(1, 1, 1);
-  const normal = box.getAttribute('normal');
-  const uv = box.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) if (normal.getZ(i) < 0.5) uv.setXY(i, 0, 0);
-  return box;
 }
 
 export interface Tube {
