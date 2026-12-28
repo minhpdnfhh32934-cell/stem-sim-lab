@@ -137,7 +137,7 @@ export function ScienceCard({
         <h4 className="science-card__title">{L(card.title)}</h4>
         <div className="science-card__badges">
           <ConfidenceBadge level={card.confidence} />
-          {card.reviewStatus && <ReviewBadge status={card.reviewStatus} />}
+          <ReviewBadge status={card.reviewStatus} />
         </div>
       </header>
 

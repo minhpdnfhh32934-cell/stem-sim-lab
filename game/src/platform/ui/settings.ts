@@ -627,7 +627,7 @@ export class SettingsPanel implements GameSystem {
       );
     } else if (c.gpu === null) {
       missing.push(
-        t.ui('menu.ultraWarnGpuUnknown', 'The browser does not name the graphics card.'),
+        t.ui('menu.ultraWarnGpuUnknown', 'The name of the graphics card could not be read.'),
       );
     }
     if (!c.threads) {
@@ -765,7 +765,7 @@ export class SettingsPanel implements GameSystem {
       notes.push(
         t.ui(
           'menu.ultraSoftware',
-          'This browser is drawing without a graphics card (software rendering): {level} will be very slow here.',
+          'This computer is drawing without a graphics card (software rendering): {level} will be very slow here.',
           { level },
         ),
       );

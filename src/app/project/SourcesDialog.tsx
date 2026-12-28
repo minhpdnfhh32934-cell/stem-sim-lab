@@ -12,6 +12,7 @@ import { BSRC } from '@/biology/common';
 import { CSRC } from '@/chemistry/common';
 import type { LocalizedText, Source } from '@/core/data/dataset';
 import { SRC } from '@/physics/common/sources';
+import { ReviewBadge } from '@/ui/Badges';
 import { IconButton } from '@/ui/IconButton';
 import { useProjectUi } from './uiStore';
 
@@ -129,6 +130,7 @@ export default function SourcesDialog() {
             <p>
               <strong>{Lz(card.title)}</strong> — {Lz(card.model)}
             </p>
+            <ReviewBadge status={card.reviewStatus} />
             <ul className="sources__list">
               {card.assumptions.map((a) => (
                 <li key={a.en}>{Lz(a)}</li>
