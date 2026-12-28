@@ -148,6 +148,38 @@ tay hạ xuống vẫn đi. Đi nhầm lúc không làm gì gần như không đ
   (`docs/GAME.md`): đổi luật năm hướng mà không đọc bàn tay bị cắt thì 6,7 %. Đo bằng một script thử trên máy phát
   triển, không nằm trong repo.
 
+## Luật đọc dấu sửa ngày 28/12/2026 (không train lại mạng)
+
+Người dùng thấy chơi bằng tay "còn quá khó" và chậm. Hai mạng giữ nguyên; chỉ luật trong `src/input/hand/play.ts` đổi:
+
+- **Hình đứng yên khi tay khép lại.** Góc nhìn chỉ đi theo tay ở những lần đọc chắc là tay xòe. Trước đây tay đang nắm lại
+  vẫn kéo hình đi, vật nhỏ trượt khỏi tâm và lần bấm E trượt theo.
+- **Lần đọc không chắc không còn là phiếu cho dấu cũ** khi tay đang đổi dấu (trừ lúc đang nắm: nắm là một lần bấm).
+- **Báo nắm tay đang giữ và đi bao xa** (`HandPlay.hold`), để game kéo núm và bộ phận.
+
+Đo bằng cách phát lại tọa độ tay của 36 người **để học** của IPN Hand (12 người để chấm không được mở) qua `play.ts`
+trước và sau, bằng một công cụ thử trên máy phát triển, không nằm trong repo. Mạng dáng tay đã học từ chính 36 người này, nên số trên
+người lạ có thể kém hơn. Video được đọc 15 lần mỗi giây; cột 30 là nội suy.
+
+| Đo (trước → sau)                                        | 30 lần đọc/giây | 15            | 7,5           |
+| ------------------------------------------------------- | --------------- | ------------- | ------------- |
+| Giơ ngón trỏ tới lúc đi, trung bình                     | 480 → 448 ms    | 489 → 456 ms  | 674 → 608 ms  |
+| Tay nghỉ: hình giật, lần mỗi phút                       | 0,62 → 0,12     | 0,58 → 0,09   | 0,31 → 0,05   |
+| Cử chỉ khác: hình giật, lần mỗi phút                    | 2,92 → 1,05     | 2,94 → 0,99   | 1,83 → 0,35   |
+| Đang chỉ ngón trỏ thì bị ngắt, lần mỗi phút (kém đi)    | 6,02 → 6,40     | 5,58 → 5,78   | 5,22 → 5,34   |
+| Tay nghỉ: đi nhầm, phần thời gian (kém đi)              | 3,97 → 4,12 %   | 4,03 → 4,18 % | 3,75 → 3,76 % |
+| Chỉ bằng hai ngón: đi hoặc lùi, phần thời gian (kém đi) | 19,5 → 21,1 %   | 19,0 → 20,1 % | 14,9 → 15,8 % |
+| Bấm E nhầm lúc nghỉ, lần mỗi phút                       | 0,76 → 0,76     | 0,80 → 0,80   | 0,59 → 0,59   |
+
+Trung vị từ lúc giơ ngón tới lúc đi gần như không đổi (0,20–0,37 giây): phần được là ở những lần chậm. Đã thử rút thời gian giữ dấu từ
+0,12 xuống 0,09 giây: không nhanh hơn trên những người này, mà bấm E nhầm lúc đang chỉ tăng 23 %, nên không dùng.
+
+**Người mô phỏng** (chương trình điều khiển game thật qua `play.ts`, 40 lần mỗi việc) nhắm và bấm E vào một vật 4 cm: trung vị 10,0 → 4,4 giây khi
+đọc tay tốt và đã quen, 9,1 → 4,7 giây với kiểu đọc của webcam và người mới; trúng ngay lần nắm đầu 33 → 83 % và 18 → 80 %. Đi tới chỗ
+cần tới thì không nhanh hơn. Đây là tay giả lập.
+
+**Chưa có người thật nào thử những thay đổi này**, kể cả việc kéo bằng nắm tay.
+
 ## Cú vung của nắm tay (thử nghiệm, 18/12/2026)
 
 Đẩy tới trước, vung sang trái, sang phải, vung nhanh lên: một mạng nhỏ thứ hai (3.317 con số) đọc đường đi
