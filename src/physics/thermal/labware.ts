@@ -72,7 +72,8 @@ export const SWEEP = 1.5 * Math.PI;
 /** A gauge's printed face: numbers every step, five small marks between them, the unit. */
 export function gaugeFace(
   kit: SceneKit,
-  dial: { top: number; step: number; unit: string },
+  /** `type`: size of the print, for a small dial seen from afar. */
+  dial: { top: number; step: number; unit: string; type?: number },
   write: (v: number) => string,
 ) {
   const px = 512;
@@ -85,7 +86,8 @@ export function gaugeFace(
     const c = px / 2;
     const angle = (v: number) => -Math.PI / 2 - SWEEP / 2 + (SWEEP * v) / dial.top;
     const steps = Math.round(dial.top / dial.step);
-    ctx.font = `700 ${String(steps > 7 ? 46 : 54)}px Inter, sans-serif`;
+    const type = dial.type ?? 1;
+    ctx.font = `700 ${String((steps > 7 ? 46 : 54) * type)}px Inter, sans-serif`;
     for (let k = 0; k <= 5 * steps; k++) {
       const v = (k * dial.step) / 5;
       const a = angle(v);
@@ -98,7 +100,7 @@ export function gaugeFace(
       ctx.stroke();
       if (main) ctx.fillText(write(v), c + 0.62 * c * Math.cos(a), c + 0.62 * c * Math.sin(a));
     }
-    ctx.font = '600 44px Inter, sans-serif';
+    ctx.font = `600 ${String(44 * type)}px Inter, sans-serif`;
     ctx.fillText(dial.unit, c, 1.72 * c);
   });
 }

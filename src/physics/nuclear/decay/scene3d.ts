@@ -223,7 +223,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 /** The counter's box, right of the container under its tube, turned a little to the view. */
 const COUNTER = { x: 0.205, z: 0.105, turn: 0.24, w: 0.15, h: 0.1, d: 0.066 };
 /** Its dial: middle on the front of the box, radius (m). */
-const DIAL = { x: -0.026, y: 0.052, r: 0.038 };
+const DIAL = { x: -0.026, y: 0.051, r: 0.044 };
 
 /**
  * The lead container (floor, back and left wall of bricks, open towards the view) with the warning
@@ -311,7 +311,7 @@ function addCounter(
   own.done();
   const face = kit.mesh(
     kit.geometry(new THREE.CircleGeometry(DIAL.r, 40)),
-    gaugeFace(kit, { top: 1, step: 0.2, unit: 'H/H₀' }, write),
+    gaugeFace(kit, { top: 1, step: 0.2, unit: 'H/H₀', type: 1.6 }, write),
     box,
   );
   face.position.set(DIAL.x, DIAL.y, front + 0.0024);
@@ -373,7 +373,8 @@ const trefoil = (kit: SceneKit) => (ctx: CanvasRenderingContext2D) => {
 function clusterShape(detail: number): THREE.BufferGeometry {
   const g = new THREE.IcosahedronGeometry(1, detail);
   const phi = (1 + Math.sqrt(5)) / 2;
-  const [far, r] = [0.55, 0.45];
+  // With few triangles deep valleys look like cut stone: shallow ones there.
+  const [far, r] = detail > 2 ? [0.55, 0.45] : [0.35, 0.65];
   const balls: THREE.Vector3[] = [];
   for (const s of [-1, 1])
     for (const t of [-phi, phi])
