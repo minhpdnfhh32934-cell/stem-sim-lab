@@ -53,6 +53,8 @@ const RAIL_GREY = '#c3ccd5';
 const SHADES = [0, 0.02, 0.008, 0.028, 0.014] as const;
 /** On the coloured wall the bands and joints are its own colour, deeper. */
 const FIELD_BAND = 0.62;
+/** It is this much deeper than its tone, for the light painted on it (`daylit`, `lamplit`). */
+const FIELD_DEEP = 0.84;
 const FIELD_JOINT = 0.4;
 /** Its colour runs on over the floor before it: this far (m), a coat of paint thick. */
 const FLOOR_RUN = 2.2;
@@ -93,7 +95,8 @@ export function starshipDeck(room: RoomDefinition, sizeOf: SizeOf): DressPart[] 
     const plan = new WallPlan(room, frame, sizeOf);
     const edges = panelEdges(frame);
     const windows = windowsOf(room, frame, edges);
-    const field = frame.wall === facing && colors ? wallTone(colors.field) : undefined;
+    const tone = frame.wall === facing && colors ? wallTone(colors.field) : undefined;
+    const field = tone && toned(tone, FIELD_DEEP);
     const gates = colors && !field ? room.openings.filter((o) => o.wall === frame.wall) : [];
     const cut = [...windows, ...gates.map((o) => gatePatch(o, h))];
     /** A flat piece, cut round the windows and gates. */
@@ -129,7 +132,7 @@ export function starshipDeck(room: RoomDefinition, sizeOf: SizeOf): DressPart[] 
       }
     }
     // Behind the coloured panels, or the pale wall would show as light lines between them.
-    if (field) {
+    if (field && tone) {
       const hex = toned(field, FIELD_JOINT);
       for (const [y0, y1] of [[BASE[1], RAIL[0]] as const, [RAIL[0], h - CORNICE] as const]) {
         for (const [a0, a1] of plan.runs(y0, y1, true, 0)) flat(hex, a0, a1, y0, y1, 0.004);
@@ -137,7 +140,7 @@ export function starshipDeck(room: RoomDefinition, sizeOf: SizeOf): DressPart[] 
       const [s0, s1] = frame.span;
       const run = room.zone === 'kinematics' ? LONG_RUN : FLOOR_RUN;
       const coat = wallBox(frame, s0, s1, 0, COAT, 0, run);
-      out.add('paint', painted(coat, toned(field, 0.9)));
+      out.add('paint', painted(coat, toned(tone, 0.9)));
     }
     for (const window of windows) addWindow(out, frame, window);
     if (colors) for (const o of gates) addGate(out, frame, o, h, colors);
