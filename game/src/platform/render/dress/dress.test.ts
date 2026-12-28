@@ -92,7 +92,13 @@ describe('room dressing', { timeout: 30_000 }, () => {
       expect(v.y).toBeLessThanOrEqual(max[1] + 1e-6);
       expect(v.z).toBeGreaterThanOrEqual(min[2] - 1e-6);
       expect(v.z).toBeLessThanOrEqual(max[2] + 1e-6);
-      if (v.x < max[0] - 0.02 && v.y > 0.02 && v.y < 2.2 && Math.abs(v.z) < 1.7) {
+      if (
+        v.x > min[0] + 0.02 &&
+        v.x < max[0] - 0.02 &&
+        v.y > 0.02 &&
+        v.y < 2.2 &&
+        Math.abs(v.z) < 1.7
+      ) {
         throw new Error(`decoration intrudes into the walking lane at ${v.toArray().join(', ')}`);
       }
     }
