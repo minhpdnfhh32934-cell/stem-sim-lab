@@ -171,12 +171,16 @@ describe('electromagnetic wave 3D scene', () => {
       );
       expect(base.max.y, id).toBeCloseTo(box.min.y, 1);
       expect(base.max.x, id).toBeLessThan(-SPAN / 2);
+      // Nothing of it sticks out past the base, which itself is in the picture.
+      expect(box.min.x, id).toBeGreaterThan(base.min.x);
+      expect(box.max.x, id).toBeLessThan(base.max.x);
+      expect(view.px(base.min.x, base.min.y, base.max.z).x, id).toBeGreaterThanOrEqual(0);
       const corner = view.px(base.max.x, base.min.y, base.max.z);
       const name = view.names().find(([text]) => text === source)?.[1];
       const from = Math.hypot((name?.left ?? NaN) - corner.x, (name?.top ?? NaN) + 13 - corner.y);
       expect(from, id).toBeLessThan(24);
-      for (let i = 0; i <= 20; i++) {
-        scene.setTime?.(i / 20);
+      for (let i = 0; i <= 40; i++) {
+        scene.setTime?.(i / 40);
         const names = view.names();
         expect(names).toHaveLength(5);
         for (const [k, [text, r]] of names.entries()) {
@@ -188,6 +192,47 @@ describe('electromagnetic wave 3D scene', () => {
         }
       }
       expectAllFreed(kit, track, start);
+    }
+  });
+
+  it('without a source too the waves and their names are whole on every stage', () => {
+    const sizes = [
+      STAGE,
+      ...[
+        [808, 560],
+        [1100, 620],
+        [1360, 740],
+      ].map(([width = 0, height = 0]) => ({ width, height })),
+    ];
+    for (const stage of sizes) {
+      const { kit } = testKit();
+      const scene = buildEmScene(kit, {
+        texts: { E: 'E', B: 'B', c: 'c', lambda: 'λ = 100 nm' },
+        source: null,
+      });
+      const view = openingView(scene, EM_VIEW, HUD, stage);
+      const at = JSON.stringify(stage);
+      for (const [x, y, z] of [
+        [0, AMP, 0],
+        [0, -AMP, 0],
+        [0, 0, AMP],
+        [0, 0, -AMP],
+      ] as const)
+        for (const end of [-SPAN / 2, SPAN / 2]) {
+          const p = view.px(x + end, y, z);
+          expect(p.x, at).toBeGreaterThan(0);
+          expect(p.x, at).toBeLessThan(stage.width);
+          expect(p.y, at).toBeGreaterThan(0);
+          expect(p.y, at).toBeLessThan(stage.height);
+        }
+      for (let i = 0; i <= 20; i++) {
+        scene.setTime?.(i / 20);
+        for (const [text, r] of view.names()) {
+          expect(r.left, `${text}, ${at}, step ${String(i)}`).toBeGreaterThanOrEqual(0);
+          expect(r.right, `${text}, ${at}, step ${String(i)}`).toBeLessThanOrEqual(stage.width);
+        }
+      }
+      kit.dispose();
     }
   });
 });
