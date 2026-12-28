@@ -5,10 +5,10 @@
 import { useState, type ReactNode } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { useResolvedMotion } from '@/app/theme/useApplyTheme';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import { PhysicsCaptionSummary } from '../../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
-import { prefersReducedMotion } from '@/ui/three/availability';
 import { sci } from '@/ui/sciNumber';
 import { TABLE_21_1 } from '../data';
 import { nucleus3d } from '../nuclear3d';
@@ -30,11 +30,11 @@ export function Nucleus3DView({ top }: { top: ReactNode }) {
   const symbol = useNucleusStore((s) => s.symbol);
   /** The nucleus whose trembling is over: it is drawn no more until something changes or a tap. */
   const [rested, setRested] = useState<string | null>(null);
+  const trembles = useResolvedMotion() === 'full';
   const row = TABLE_21_1.find((r) => r.symbol === symbol) ?? TABLE_21_1[0];
   // The largest nucleus of the table, drawn faintly for scale.
   const big = TABLE_21_1.reduce<typeof row>((a, r) => (a && a.A >= r.A ? a : r), row);
   if (!row || !big) return null;
-  const trembles = !prefersReducedMotion();
   const nucleus = nucleus3d(row.Z, row.A);
   const texts = [
     // One line, not two: the lines stand above the nucleus, whose room they take.
