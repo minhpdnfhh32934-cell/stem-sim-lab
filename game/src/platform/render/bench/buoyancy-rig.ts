@@ -13,7 +13,7 @@ import type { BenchFrame, BenchModel, BenchRig } from './registry';
  * Fixed (frame): a retort stand (base plate, Ø 12 mm steel rod 0.60 m tall) at the back left; a
  * scissor lab jack carrying a metal overflow (Eureka) can, inner Ø 95 mm, 0.20 m tall, its
  * spout 0.17 m up its wall pointing +x and down; a 100 mL glass measuring cylinder (inner Ø 27 mm,
- * its scale 1 mL to 100 mL) on a drip tray under the spout's tip, a dark plate standing on the tray
+ * its scale 1 mL to 100 mL) on a drip tray under the spout's tip, a slate plate standing on the tray
  * behind it: clear glass and liquid show against it on any worktop. The stand's plate and the
  * jack's plates are the entity's mesh, in the item's colour (focus shows on them).
  * Moving (rig, from the run): the slide — a motorised carriage on the rod, its arm, the
@@ -188,7 +188,8 @@ function frame(item: ItemDefinition): BenchFrame {
   const metal = own(
     new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, ...LOOKS.metal }),
   );
-  const plastic = own(new THREE.MeshStandardMaterial({ color: '#2b2f36', ...LOOKS.plastic }));
+  // Slate: dark enough for clear glass and ethanol, pale enough for the scale's dark ticks.
+  const plastic = own(new THREE.MeshStandardMaterial({ color: '#4a5561', ...LOOKS.plastic }));
   const matte = own(new THREE.MeshBasicMaterial({ color: '#1d2731' })); // the scale's ink
   // See-through: no depth write, so the liquid inside shows (palette.ts).
   const glass = own(
