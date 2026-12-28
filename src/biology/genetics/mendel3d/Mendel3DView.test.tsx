@@ -151,6 +151,16 @@ describe('Mendel3DView', () => {
     expect(useMendel3D.getState().t).toBe(stepEnd(1));
   });
 
+  it('while it plays, the marked step is the one the caption tells, at once', () => {
+    const { factory } = fakeRenderer();
+    render(<Mendel3DView createRenderer={factory} />);
+    act(() => {
+      useMendel3D.setState({ t: stepEnd(0) + 0.02, playing: true });
+    });
+    expect(caption()).toContain(STEP_NOTE.gametes.vi);
+    expect(screen.getByRole('button', { name: 'Giao tử' })).toHaveAttribute('aria-current', 'step');
+  });
+
   it('a picked cell, gamete, parent or bar: genotype, probability as a fraction, phenotype', () => {
     const { factory } = fakeRenderer();
     render(<Mendel3DView createRenderer={factory} />);

@@ -129,7 +129,8 @@ function PhaseStrip({ clock }: { clock: DogmaClock }) {
       ? [{ id: 'translation' as const, start: clock.tlStart, end: clock.total }]
       : []),
   ];
-  const current = t >= clock.tlStart && clock.steps > 0 ? 'translation' : 'transcription';
+  const translating = useDogma3D((s) => s.t >= clock.tlStart && clock.steps > 0);
+  const current = translating ? 'translation' : 'transcription';
   return (
     <div className="m3d__stages" role="group" aria-label={Lz(L('Các giai đoạn', 'Stages'))}>
       {phases.map((p) => {
@@ -159,12 +160,14 @@ function Scrubber({ clock, model }: { clock: DogmaClock; model: DogmaModel3D }) 
   const locale = useSettingsStore((s) => s.locale);
   const t = useDogma3D(shownTime);
   const fmt = (v: number) => formatNumber(locale, v);
+  // What is counted follows at once, like the chip over the picture.
+  const said = useDogma3D((s) => Lz(countsChip(model, momentAt(clock, s.t), fmt)));
   return (
     <input
       type="range"
       className="dogma3d__scrub"
       aria-label={Lz(L('Thời điểm (kéo để tua)', 'Moment (drag to scrub)'))}
-      aria-valuetext={Lz(countsChip(model, momentAt(clock, t), fmt))}
+      aria-valuetext={said}
       min={0}
       max={clock.total}
       step={clock.total / 1000}
