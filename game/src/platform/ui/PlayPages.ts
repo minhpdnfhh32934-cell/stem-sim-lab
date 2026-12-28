@@ -155,7 +155,7 @@ export class PlayPage {
         '01',
         soloArt(),
         () => t.ui('play.solo', 'Single player'),
-        () => t.ui('play.soloHint', 'Your own games, kept in this browser.'),
+        () => t.ui('play.soloHint', 'Your own games, kept on this computer.'),
         [
           () => t.ui('play.soloF1', 'Every lab and experiment, at your own pace'),
           () => t.ui('play.soloF2', 'Guided tasks and the teacher in the hub'),
