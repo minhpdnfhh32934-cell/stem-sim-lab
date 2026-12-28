@@ -97,6 +97,14 @@ uniform vec2 uPolePlus;
 uniform vec2 uPoleMinus;
 uniform vec2 uPoleMove;
 uniform float uNeedleGlow;
+uniform float uTogether;
+/** 0 under the magnet or a charge … 1 clear of it: no needle sticks half out from behind them. */
+float clearOf( vec2 p ) {
+  vec2 a = p - uPolePlus;
+  vec2 bar = uTogether * ( uPoleMinus - uPolePlus );
+  float along = clamp( dot( a, bar ) / max( dot( bar, bar ), 0.001 ), 0.0, 1.0 );
+  return smoothstep( 0.08, 0.15, min( length( a - along * bar ), distance( p, uPoleMinus ) ) );
+}
 vec2 poleField( vec2 p ) {
   vec2 a = p - uPolePlus;
   vec2 b = p - uPoleMinus;
@@ -112,7 +120,7 @@ if ( aLaw.x > 0.5 ) at.zy += uPoleMove;
 else if ( aLaw.x > - 0.5 ) {
   vec2 f = poleField( aLaw.yz );
   mat2 turn = mat2( f.x, f.y, - f.y, f.x );
-  at.zy = aLaw.yz + turn * ( at.zy - aLaw.yz );
+  at.zy = aLaw.yz + clearOf( aLaw.yz ) * ( turn * ( at.zy - aLaw.yz ) );
   objectNormal.zy = turn * objectNormal.zy;
 }`;
 
@@ -145,6 +153,7 @@ function law(wall: NeedleWall): Law {
       uPoleMinus: { value: new THREE.Vector2() },
       uPoleMove: { value: new THREE.Vector2() },
       uNeedleGlow: { value: wall.glow },
+      uTogether: { value: wall.together ? 1 : 0 },
     }),
     head: HEAD,
     move: MOVE,
