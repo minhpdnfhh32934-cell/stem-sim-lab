@@ -28,6 +28,12 @@
 # zbus 6 yet (2.7.2 is the latest stable; 3.0.0-alpha.3 still requires zbus ^5.9). Remove the
 # three entries when the opener plugin moves to zbus >= 6 (`cargo audit` then no longer lists
 # them).
+#
+# Reviewed 2026-12-28, allowed by the user the same day: RUSTSEC-2026-0724 (zbus 5.19.0, medium:
+# another local user can cut the program off from D-Bus; nothing is read or changed). The same
+# Linux-only path as above: `cargo tree -i zbus` prints nothing for x86_64-pc-windows-msvc nor for
+# aarch64-linux-android. Only zbus >= 6.9.0 is patched, and the latest tauri-plugin-opener (2.7.3)
+# needs zbus 5. Remove it together with the three entries above.
 [advisories]
 ignore = [
   # glib 0.18.5: unsound `VariantStrIter` iterator impls. Linux-only (see above).
@@ -41,4 +47,6 @@ ignore = [
   "RUSTSEC-2026-0371",
   # zvariant_derive 5.15.0: unmaintained (merged into zbus 6). Proc-macro of zvariant, Linux-only.
   "RUSTSEC-2026-0372",
+  # zbus 5.19.0: a local denial of service on D-Bus. Linux-only (see above).
+  "RUSTSEC-2026-0724",
 ]
