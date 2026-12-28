@@ -52,6 +52,14 @@ describe("the floor's sheen", () => {
     expect(at(map, wall, along, 0.95)).toEqual([...hex(room.wallColor), 0]);
   });
 
+  it('keeps paint lighter than white (the sky on it) white', () => {
+    const bright = painted(sheet(false), '#ffffff');
+    const color = bright.getAttribute('color');
+    for (let i = 0; i < color.count; i++) color.setXYZ(i, 1.3, 1.3, 1.3);
+    const map = wallMap(room, [{ finish: 'paint', geometry: bright }], grey);
+    expect(at(map, 0, 0.5, 0.5)).toEqual([255, 255, 255, 0]);
+  });
+
   it('is laid by its floor alone, kept by a copy of it, and freed with it', () => {
     const floor = new THREE.MeshStandardMaterial();
     const sky = { value: new THREE.Color() };

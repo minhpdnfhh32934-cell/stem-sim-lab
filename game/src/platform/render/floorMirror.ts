@@ -101,7 +101,7 @@ export function wallMap(
     }
   }
   const wall = new THREE.Color(room.wallColor);
-  const data = new Uint8Array(cells * 4);
+  const data = new Uint8ClampedArray(cells * 4); // paint in the sky's light is over white
   for (const [w, { wall: name, span }] of frames.entries()) {
     const doors = room.openings.filter((o) => o.wall === name);
     for (let v = 0; v < UP; v++) {
@@ -128,7 +128,7 @@ export function wallMap(
       }
     }
   }
-  return data;
+  return new Uint8Array(data.buffer);
 }
 
 function add(sum: Float32Array, at: number, { r, g, b }: THREE.Color, share: number): void {
