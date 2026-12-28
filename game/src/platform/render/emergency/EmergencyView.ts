@@ -128,6 +128,8 @@ export class EmergencyView {
   /** The hole's room (its ceiling), and the fittings hidden while it is open. */
   private roomId: string | null = null;
   private hidden: string[] = [];
+  /** The roof light's panes emptied while the hole is open: theirs again even once their room is gone. */
+  private readonly emptied: THREE.BufferGeometry[] = [];
   /** What hangs under the hole (items `visual.hanging`): it falls at the blast (`HungFall`). */
   private hung: HungPlacement[] = [];
   private readonly fall = new HungFall();
@@ -425,11 +427,15 @@ export class EmergencyView {
   private fittings(gone: boolean): void {
     for (const id of this.hidden) this.deps.hide(id, gone);
     // The pane is the hall's dressing (dress/hall.ts): emptied, not hidden, since the rooms' own
-    // sleep shows and hides their meshes.
-    this.group.parent?.traverse((o) => {
-      const { geometry } = o as Partial<THREE.Mesh>;
-      if (geometry?.name === SKYLIGHT) geometry.setDrawRange(0, gone ? 0 : Infinity);
-    });
+    // sleep shows and hides their meshes. Its geometry outlives its room's meshes (WorldRenderer.dresses).
+    if (gone) {
+      this.group.parent?.traverse((o) => {
+        const { geometry } = o as Partial<THREE.Mesh>;
+        if (geometry?.name === SKYLIGHT) this.emptied.push(geometry);
+      });
+    }
+    for (const pane of this.emptied) pane.setDrawRange(0, gone ? 0 : Infinity);
+    if (!gone) this.emptied.length = 0;
     this.open = gone;
   }
 
