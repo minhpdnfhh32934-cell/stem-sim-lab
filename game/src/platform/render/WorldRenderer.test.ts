@@ -686,6 +686,58 @@ describe('door-gated visibility in WorldRenderer (physics-lab)', () => {
   });
 });
 
+describe('the city under the hub’s glass floor', () => {
+  it('loads as the player comes to the hub’s door and stays while they are near it', async () => {
+    const { game: lab } = await bootTestGame();
+    try {
+      lab.setGraphicsQuality('medium');
+      await lab.newGame('researcher-male');
+      const world = new WorldRenderer({} as HTMLElement, lab, {} as HTMLCanvasElement);
+      renderers.push(world);
+      const view = world as unknown as {
+        setLighting(mode: WorldScene['lighting']): void;
+        readonly subscriptions: unknown;
+        followScenes(subscriptions: unknown): void;
+        syncCity(dt: number): void;
+        cityInView(): unknown;
+        loadCity(sceneId: string): void;
+        dropCity(): void;
+        city: { view: unknown; sceneId: string; detail: string } | null;
+        readonly roomVisible: (id: string) => boolean;
+        readonly camera: THREE.Camera;
+      };
+      view.setLighting('enhanced');
+      view.followScenes(view.subscriptions);
+      expect(await lab.scenes.attach('simlab-hub')).toBeNull();
+      const load = vi.spyOn(view, 'loadCity').mockImplementation((sceneId) => {
+        view.city = { view: { dispose() {} }, sceneId, detail: 'simple' };
+      });
+      const { position } = lab.state.player;
+      position[2] = -5; // in the corridor, 6 m from the door
+      view.syncCity(0.1);
+      expect(load).not.toHaveBeenCalled();
+      position[2] = -8; // the hub attached ahead, its door shut
+      view.syncCity(0.1);
+      view.syncCity(0.1);
+      expect(load).toHaveBeenCalledTimes(1);
+      // Drawn from the corridor too, but only while the hub is (its door open, or about to be).
+      view.camera.position.set(0, 1.6, -8);
+      const visible = vi.spyOn(view as { roomVisible: (id: string) => boolean }, 'roomVisible');
+      visible.mockReturnValue(false);
+      expect(view.cityInView()).toBeNull();
+      visible.mockReturnValue(true);
+      expect(view.cityInView()).toBe(view.city?.view);
+      position[2] = -5; // away again: kept for a step back, then freed
+      view.syncCity(1.5);
+      expect(view.city).not.toBeNull();
+      view.syncCity(1);
+      expect(view.city).toBeNull();
+    } finally {
+      lab.dispose();
+    }
+  });
+});
+
 // N11, 2026-12-14: Medium on integrated GPUs caps pixel ratio at 1 (as Low does), while discrete
 // GPUs and software renderers keep Medium's 1.5 cap.
 describe('Medium pixel-ratio cap on integrated GPUs (N11, 2026-12-14)', () => {

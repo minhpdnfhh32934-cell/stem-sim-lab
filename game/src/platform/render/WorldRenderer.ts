@@ -82,6 +82,7 @@ import { swingAngle } from '../../world/hinge';
 import { attachParts, type Leaf, PropCache, type PropPart } from './props';
 import { capacitorRemainsParts } from './props/elec';
 import { RUPTURED_KEY } from '../../gameplay/circuit/CircuitSystem';
+import { PREPARE_M } from '../../gameplay/door/DoorSystem';
 import { buildPendulumFrame, type PendulumFrame } from './pendulumModel';
 import { buildTowerFrame, type TowerFrame } from './towerModel';
 import { SHADOW_LAYER } from './body/BodyModel';
@@ -187,7 +188,7 @@ interface SceneRooms {
   readonly glass: {
     readonly box: THREE.Box3;
     readonly detail: CityModule.CityDetail;
-    /** Its room: the city is drawn while the player is in it (walls hide it from anywhere else). */
+    /** Its room: the city is drawn while the room is (walls and a shut door hide both). */
     readonly roomId: string;
     readonly room: RoomDefinition;
   } | null;
@@ -371,7 +372,7 @@ const BOARD_VIEW = { from: [0.55, 0, 1.75], to: [0.55, -0.2, 0] } as const satis
 
 /** How long after a failed load the city is asked for again (s). */
 const CITY_RETRY_S = 5;
-/** How long the city stays loaded after the player leaves its room (s): a doorway's step back. */
+/** How long the city stays loaded after the player leaves its room and door (s). */
 const CITY_LINGER = 2;
 /**
  * Paused or in the main menu nothing moves (systems run with dt 0), and behind the laptop, the lab
@@ -630,12 +631,12 @@ export class WorldRenderer implements GameSystem {
   } | null = null;
   /**
    * Which scene's glass floor each glass-floored room has (its city loads while the player is in
-   * that room: Phú 2026-11-08, no city loaded anywhere else).
+   * that room or at its door: Phú 2026-11-08, no city loaded anywhere else).
    */
   private readonly glassRooms = new Map<string, string>();
   /** Seconds before a city that failed to load is asked for again. */
   private cityRetry = 0;
-  /** How long the player has been out of the city's room (s): it is freed after CITY_LINGER. */
+  /** How long the player has been away from the city's room (s): it is freed after CITY_LINGER. */
   private cityAway = 0;
   private readonly cityFrustum = new THREE.Frustum();
   private readonly cityMatrix = new THREE.Matrix4();
@@ -1662,13 +1663,20 @@ export class WorldRenderer implements GameSystem {
   }
 
   /**
-   * The city follows the player: loaded when they stand in a glass-floored room, freed CITY_LINGER
-   * seconds after they leave it (a step back through the doorway keeps it). No allocation: per frame.
+   * The city follows the player: loaded when they stand in a glass-floored room or within PREPARE_M
+   * of it, its scene attached for the door ahead (there when the door opens: loaded from the first
+   * step inside, the glass was black for 0.7 s), freed CITY_LINGER seconds after they are farther.
    */
   private syncCity(dt: number): void {
-    const roomId = this.game.state.player.roomId;
-    const sceneId = roomId === null ? undefined : this.glassRooms.get(roomId);
-    const glass = sceneId === undefined ? null : (this.sceneRooms.get(sceneId)?.glass ?? null);
+    const [x, , z] = this.game.state.player.position;
+    let sceneId: string | undefined;
+    let glass: SceneRooms['glass'] = null;
+    for (const id of this.glassRooms.values()) {
+      const floor = this.sceneRooms.get(id)?.glass;
+      if (!floor || planDistance(floor.room, x, z) > PREPARE_M) continue;
+      sceneId = id;
+      glass = floor;
+    }
     if (this.cityRetry > 0) this.cityRetry -= dt;
     if (glass && sceneId !== undefined) {
       this.cityAway = 0;
@@ -1683,11 +1691,11 @@ export class WorldRenderer implements GameSystem {
     if (this.cityAway > CITY_LINGER) this.dropCity();
   }
 
-  /** The city, if loaded, the player in its glass floor's room and the glass in the camera's view. */
+  /** The city, if loaded, its glass floor's room drawn and the glass in the camera's view. */
   private cityInView(): CityModule.CityView | null {
     const view = this.city?.view;
     const glass = this.city ? this.sceneRooms.get(this.city.sceneId)?.glass : null;
-    if (!view || !glass || this.game.state.player.roomId !== glass.roomId) return null;
+    if (!view || !glass || !this.roomVisible(glass.roomId)) return null;
     this.camera.updateMatrixWorld();
     this.cityMatrix.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
     return this.cityFrustum.setFromProjectionMatrix(this.cityMatrix).intersectsBox(glass.box)
@@ -4028,7 +4036,7 @@ export class WorldRenderer implements GameSystem {
     const windows = { panes, roof };
     this.sceneRooms.set(sceneId, { group, materials: all, rooms, enhanced, shiny, glass, windows });
     this.sunRoom = undefined;
-    // Its city is loaded when the player walks onto the glass's room (`syncCity`), not with the
+    // Its city is loaded when the player comes to the glass's room (`syncCity`), not with the
     // scene: a neighbour scene attached while the player is elsewhere brings no city.
     if (glass && glassScene) this.glassRooms.set(glass.roomId, sceneId);
   }
@@ -5343,6 +5351,11 @@ export function warmEnd(
     end++;
   }
   return end;
+}
+
+/** How far (m) a place on the plan is from a room (0: in it). */
+function planDistance({ bounds: { min, max } }: RoomDefinition, x: number, z: number): number {
+  return Math.hypot(Math.max(min[0] - x, 0, x - max[0]), Math.max(min[2] - z, 0, z - max[2]));
 }
 
 /** Bytes of `object`'s textures not on the GPU yet: its first draw uploads them. */
