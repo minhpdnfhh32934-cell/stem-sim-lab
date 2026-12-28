@@ -28,6 +28,16 @@ export function wallTone(zone: Zone): string {
 /** A positive charge in the field booth, moving on one wall and drawn on another. */
 export const PLUS = '#D94848';
 
+/** The base band's grey. */
+export const BAND = '#a9b5c0';
+
+/**
+ * A topic's colour on the floor before its wall and its door. Magnetism's is grey: red on a floor
+ * marks a danger there (its radiation notice, a north pole), never a decoration.
+ */
+export const floorTone = (zone: Zone): string =>
+  zone === 'magnetism' ? BAND : toned(wallTone(zone), 0.9);
+
 /** Between two paints: `a` at 0, `b` at 1. */
 export function mixed(a: string, b: string): (k: number) => THREE.Color {
   const [from, to] = [new THREE.Color(a), new THREE.Color(b)];

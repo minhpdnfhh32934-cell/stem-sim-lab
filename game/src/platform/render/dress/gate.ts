@@ -2,7 +2,7 @@ import type { RoomDefinition, Zone } from '../../../world/definitions';
 import { ZONE_COLORS } from '../zones';
 import { PATCH, type Patch, type Pieces, wallBox, type WallFrame } from './frame';
 import { painted } from './paint';
-import { toned, wallTone } from './zones/flat';
+import { floorTone, wallTone } from './zones/flat';
 
 type Opening = RoomDefinition['openings'][number];
 
@@ -51,5 +51,5 @@ export function addGate(
     cover(line, a0, a0 + EDGE);
     cover(line, a1 - EDGE, a1);
   }
-  out.add('paint', painted(wallBox(frame, a0, a1, 0, 0.001, 0, SILL), toned(field, 0.9)));
+  out.add('paint', painted(wallBox(frame, a0, a1, 0, 0.001, 0, SILL), floorTone(zone)));
 }

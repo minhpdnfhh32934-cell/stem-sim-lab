@@ -17,7 +17,7 @@ import { lamplit } from './lamplight';
 import { painted } from './paint';
 import { electricityDrawing } from './zones/electricity';
 import { energyDrawing, PLACE as COASTER } from './zones/energy';
-import { toned, wallTone } from './zones/flat';
+import { BAND, floorTone, toned, wallTone } from './zones/flat';
 import { kinematicsDrawing, PLACE as THROWS } from './zones/kinematics';
 import { matterDrawing, PLACE as VESSELS } from './zones/matter';
 import { addWindow, around, windowsOf } from './zones/windows';
@@ -45,7 +45,6 @@ const BAND_D = 0.01;
 const DRAWING_D = 0.0136;
 
 const PANEL = '#eef2f5';
-const BAND = '#a9b5c0';
 /** The rail and the band under the ceiling: lighter, or they weigh on the room. */
 const RAIL_GREY = '#c3ccd5';
 /** A panel's own shade: this share darker at most (real sheets are never quite alike). */
@@ -131,7 +130,7 @@ export function starshipDeck(room: RoomDefinition, sizeOf: SizeOf): DressPart[] 
       }
     }
     // Behind the coloured panels, or the pale wall would show as light lines between them.
-    if (field && tone) {
+    if (field && room.zone) {
       const hex = toned(field, FIELD_JOINT);
       for (const [y0, y1] of [[BASE[1], RAIL[0]] as const, [RAIL[0], h - CORNICE] as const]) {
         for (const [a0, a1] of plan.runs(y0, y1, true, 0)) flat(hex, a0, a1, y0, y1, 0.004);
@@ -139,7 +138,7 @@ export function starshipDeck(room: RoomDefinition, sizeOf: SizeOf): DressPart[] 
       const [s0, s1] = frame.span;
       const run = room.zone === 'kinematics' ? LONG_RUN : FLOOR_RUN;
       const coat = wallBox(frame, s0, s1, 0, COAT, 0, run);
-      out.add('paint', painted(coat, toned(tone, 0.9)));
+      out.add('paint', painted(coat, floorTone(room.zone)));
     }
     for (const window of windows) addWindow(out, frame, window);
     if (room.zone) for (const o of gates) addGate(out, frame, o, h, room.zone);

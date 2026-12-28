@@ -1,7 +1,7 @@
 import type { ZoneColors } from '../../zones';
 import { type Pieces, wallBox, type WallFrame } from '../frame';
 import { painted } from '../paint';
-import { disc, drawnOn, mixed, type Point, ribbon, toned, wallTone } from './flat';
+import { disc, drawnOn, mixed, type Point, ribbon } from './flat';
 
 // Kinematics, drawn (2026-12-25): the throwing lane's distances along the wall beside it, a tick at
 // every metre and a long one under each of the signs 5 m, 10 m, 15 m, 20 m. Over them, at the same
@@ -15,6 +15,9 @@ const START = 24.25;
 const LANE = 23;
 /** A distance's place along the wall, from its north end (m). */
 export const mark = (metres: number): number => START - metres;
+
+/** The lane's paint, and the two throws that meet: grey, so that the topic's amber stands on it. */
+const GREY = '#747b83';
 
 const G = 9.81;
 /** The furthest throw (m): the speed of all three is √(g · FURTHEST). */
@@ -40,7 +43,7 @@ export function kinematicsDrawing(
   along: readonly [number, number],
   up: number,
   d: number,
-  { line, field }: ZoneColors,
+  { line }: ZoneColors,
   wall: string,
 ): void {
   const place = drawnOn(frame, along, up, d);
@@ -52,9 +55,9 @@ export function kinematicsDrawing(
   }
   const over = drawnOn(frame, along, up, d + 0.0012);
   for (const degrees of ANGLES) {
-    // The furthest in the topic's colour, the two that meet in slate; all pale, so that the ball
+    // The furthest in the topic's colour, the two that meet in grey; all pale, so that the ball
     // really thrown in front of them stands out.
-    const ink = mixed(wall, degrees === 45 ? line : field);
+    const ink = mixed(wall, degrees === 45 ? line : GREY);
     const ball = `#${ink(degrees === 45 ? 0.6 : 0.45).getHexString()}`;
     const path = `#${ink(0.3).getHexString()}`;
     const end = landing(degrees);
@@ -76,7 +79,7 @@ export function kinematicsDrawing(
       out.add('paint', over(disc(...at(t), BALL_R, ball, 10)));
     }
   }
-  paintLane(out, frame, line, wallTone('kinematics'), wall);
+  paintLane(out, frame, line, wall);
 }
 
 /** The lane on the floor: its middle off the wall (the tape's line), half its width, its paint (m). */
@@ -84,21 +87,15 @@ const MIDDLE = 1.4;
 const HALF = 0.6;
 const PAINT = 0.002;
 
-/** A blue track with white edges, a tick on both at every metre and a bar across at every five. */
-function paintLane(
-  out: Pieces,
-  frame: WallFrame,
-  line: string,
-  track: string,
-  white: string,
-): void {
+/** A grey track with white edges, a tick on both at every metre and a bar across at every five. */
+function paintLane(out: Pieces, frame: WallFrame, line: string, white: string): void {
   const [north] = frame.span;
   const flat = (hex: string, m0: number, m1: number, d0: number, d1: number, y: number) => {
     const [a0, a1] = [north + mark(m1), north + mark(m0)];
     out.add('paint', painted(wallBox(frame, a0, a1, 0, y, MIDDLE + d0, MIDDLE + d1), hex));
   };
   const [from, to] = [0.4, START - 0.12];
-  flat(toned(track, 0.9), from, to, -HALF, HALF, PAINT / 2);
+  flat(GREY, from, to, -HALF, HALF, PAINT / 2);
   for (const side of [-1, 1]) {
     const edge = (inset: number) => side * (HALF - inset);
     const across = (a: number, b: number) => [Math.min(a, b), Math.max(a, b)] as const;
