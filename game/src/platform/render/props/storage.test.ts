@@ -3,8 +3,8 @@ import items from '../../../content/items.json';
 import { ItemDefinitionSchema } from '../../../gameplay/item';
 import { PROP_BUILDERS } from './index';
 import { reagentCabinetLayout } from './reagent';
-import { deepShelfLayout, longRackLayout } from './storage';
-import { expectProp } from './testing';
+import { deepShelfLayout, longRackLayout, stationShelfLayout } from './storage';
+import { expectProp, triangles } from './testing';
 
 // The Physics hall's glass-fronted cabinet (Phase N2): its parts fit the item's box, and its item's
 // `hinged` data is the layout it is drawn from (what physics collides with, what the stock stands
@@ -70,5 +70,34 @@ describe.each([
       const own = layout[i]!;
       expect(near(box.center, own.center) && near(box.size, own.size), `box ${i}`).toBe(true);
     });
+  });
+});
+
+describe('the station shelf', () => {
+  const shelf = ItemDefinitionSchema.parse(
+    (items as { id: string }[]).find((i) => i.id === 'station-shelf'),
+  );
+  const [w, h, d] = shelf.visual.size;
+  const drawn = PROP_BUILDERS['station-shelf']!(shelf.visual.size);
+
+  it('fits its box in two draws, within its budget', () => {
+    expectProp(drawn, 'box', [w, h, d]);
+    expect(drawn).toHaveLength(2);
+    expect(triangles(drawn)).toBeLessThanOrEqual(400);
+  });
+
+  it('draws nothing over a board but its lip: parts stand on the board, on its tray', () => {
+    // The boards physics holds the parts on (the layout's three, under its top board).
+    const boards = stationShelfLayout([w, h, d]).slice(3, 6);
+    const tops = boards.map(({ center, size: [, bh] }) => center[1] + bh / 2);
+    for (const { geometry } of drawn) {
+      const at = geometry.getAttribute('position');
+      for (let i = 0; i < at.count; i++) {
+        const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)];
+        if (Math.abs(x) > w / 2 - 0.031 || z < -d / 2 + 0.021 || z > d / 2 - 0.009) continue;
+        const inside = tops.some((top) => y > top - 0.026 && y < top + 1e-6);
+        expect(inside || y > h / 2 - 0.026, `${x}, ${y}, ${z}`).toBe(true);
+      }
+    }
   });
 });
