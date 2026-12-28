@@ -29,6 +29,12 @@ const widthAt = (y: number) => VESSELS.reduce((sum, { side }) => sum + side(y)[1
 const OUT = levelRun(widthAt, tapFlow, LEVEL, VESSEL_FLOW.low);
 const IN = levelRun(widthAt, () => VESSEL_FLOW.fill, VESSEL_FLOW.low, LEVEL);
 const [CLOSED_S, FILL_S] = [LEAD_S + OUT.lasts, LEAD_S + OUT.lasts + PAUSE_S];
+/** The water's fall from the filling pipe to the surface at `level` (s). */
+const fallS = (level: number) => Math.sqrt((2 * (PIPE.y - level)) / G);
+/** The level rises from when the first of it has come down to when the last has (s). */
+const RISE_S = FILL_S + fallS(VESSEL_FLOW.low);
+const FULL_S = RISE_S + IN.lasts;
+const SHUT_S = FULL_S - fallS(LEVEL);
 
 /** What the vertices are (`aLaw.x`): water, its surface, the filling jet, the tap's jet. */
 const [WATER, TOPMOST, FILLING, TAPPED] = [1, 2, 3, 4];
@@ -88,7 +94,7 @@ let ground = 0;
 const jetEnd = (y: number, floor: number, since: number) =>
   ground + Math.max(floor, y - (G * Math.max(0, since) ** 2) / 2);
 
-const LAW: Law = {
+export const LAW: Law = {
   name: 'joined-vessels',
   isIn: (room) => room.zone === 'matter',
   build(room) {
@@ -186,9 +192,9 @@ if ( aLaw.x > 2.5 ) {
   float up = clamp( 1.0 - ( uLevel - at.y ) / ${LEVEL.toFixed(3)}, 0.0, 1.0 );
   vColor.rgb = mix( ${vec3(water(0))}, ${vec3(water(1))}, up );
 }`,
-  seconds: FILL_S + IN.lasts + PAUSE_S,
+  seconds: FULL_S + PAUSE_S,
   pose(u, t, gain) {
-    const level = t < FILL_S ? OUT.at(t - LEAD_S) : IN.at(t - FILL_S);
+    const level = t < FILL_S ? OUT.at(t - LEAD_S) : IN.at(t - RISE_S);
     // Brought to rest: the level goes back where it stands, one in all of them still.
     const h = LEVEL + (level - LEVEL) * gain;
     if (u.uLevel) u.uLevel.value = ground + h;
@@ -197,7 +203,7 @@ if ( aLaw.x > 2.5 ) {
     else {
       // The lower end of each left as it was opened, the upper one as it was shut.
       jets.x = jetEnd(PIPE.y, h, t - FILL_S);
-      jets.y = jetEnd(PIPE.y, h, t - FILL_S - IN.lasts);
+      jets.y = jetEnd(PIPE.y, h, t - SHUT_S);
       jets.z = jetEnd(TAP.y, TAP.drain, t - LEAD_S);
       jets.w = jetEnd(TAP.y, TAP.drain, t - CLOSED_S);
     }

@@ -24,6 +24,7 @@ import {
 import { type Life } from './life';
 import { CHARGES, COMPASS } from './needles';
 import { Show } from './show';
+import { LAW as JOINED } from './vessels';
 
 // The laws the moving decorations are drawn from.
 
@@ -95,6 +96,31 @@ describe('the strobe photograph', () => {
 });
 
 describe('the joined vessels', () => {
+  it('rise from when the first of the water has come down to when the last has', () => {
+    const u = JOINED.uniforms();
+    const at = (t: number) => {
+      JOINED.pose(u, t, 1, 0);
+      const { x: first, y: last } = u.uJets?.value as { x: number; y: number };
+      return { level: u.uLevel?.value as number, first, last };
+    };
+    let [falling, rising] = [0, 0];
+    let t = 0;
+    while (at(t).level > VESSEL_FLOW.low) t += 0.01; // let out first
+    for (; t < JOINED.seconds; t += 0.01) {
+      const { level, first, last } = at(t);
+      if (first > level) {
+        falling++;
+        expect(level).toBe(VESSEL_FLOW.low);
+      } else if (last > level + 0.1) {
+        rising++; // it still comes in
+        expect(at(t + 0.01).level).toBeGreaterThan(level);
+      } else if (last === level) expect(level).toBeCloseTo(LEVEL, 2);
+    }
+    expect(falling).toBeGreaterThan(130); // the pause, then over half a second of fall
+    expect(rising).toBeGreaterThan(100);
+    expect(at(JOINED.seconds)).toEqual({ level: LEVEL, first: LEVEL, last: LEVEL });
+  });
+
   const width = (h: number) => VESSELS.reduce((sum, { side }) => sum + side(h)[1] - side(h)[0], 0);
   /** How much water they hold over the lowest level (m²). */
   const held = (level: number) => {
