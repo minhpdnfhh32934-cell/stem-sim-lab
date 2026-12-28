@@ -98,9 +98,62 @@ const tinted = (z: number, corners: readonly (readonly [number, number, string])
   return geometry;
 };
 
+/** The word SIMLAB as pen strokes: each letter's lines, in units of its height, and its width. */
+const WORDMARK: readonly (readonly [wide: number, lines: readonly (readonly number[])[]])[] = [
+  [
+    0.6,
+    [
+      [0.6, 0.88, 0.45, 1, 0.15, 1, 0, 0.88, 0, 0.64, 0.15, 0.52],
+      [0.15, 0.52, 0.45, 0.48, 0.6, 0.36, 0.6, 0.12, 0.45, 0, 0.15, 0, 0, 0.12],
+    ],
+  ],
+  [0, [[0, 0, 0, 1]]],
+  [0.8, [[0, 0, 0, 1, 0.4, 0.4, 0.8, 1, 0.8, 0]]],
+  [0.5, [[0, 1, 0, 0, 0.5, 0]]],
+  [
+    0.72,
+    [
+      [0, 0, 0.36, 1, 0.72, 0],
+      [0.13, 0.34, 0.59, 0.34],
+    ],
+  ],
+  [
+    0.6,
+    [
+      [
+        0.42, 0.52, 0, 0.52, 0, 1, 0.42, 1, 0.56, 0.9, 0.56, 0.62, 0.42, 0.52, 0.6, 0.4, 0.6, 0.12,
+        0.45, 0, 0, 0, 0, 0.52,
+      ],
+    ],
+  ],
+];
+
+/** SIMLAB `h` tall, its middle at x and its foot at y, facing +z at z, in one colour. */
+const wordmark = (h: number, x: number, y: number, z: number, colour: string) => {
+  const [pen, gap] = [0.13 * h, 0.34 * h];
+  const wide = WORDMARK.reduce((sum, [w]) => sum + w * h, gap * (WORDMARK.length - 1));
+  let left = x - wide / 2;
+  return WORDMARK.flatMap(([w, lines]) => {
+    const at = left;
+    left += w * h + gap;
+    return lines.flatMap((line) =>
+      Array.from({ length: line.length / 2 - 1 }, (_, i) => {
+        const [ax = 0, ay = 0, bx = 0, by = 0] = line.slice(2 * i, 2 * i + 4).map((u) => u * h);
+        const long = Math.hypot(bx - ax, by - ay) + 0.7 * pen; // its ends meet the next stroke's
+        return painted(
+          new THREE.PlaneGeometry(long, pen)
+            .rotateZ(Math.atan2(by - ay, bx - ax))
+            .translate(at + (ax + bx) / 2, y + (ay + by) / 2, z),
+          colour,
+        );
+      }),
+    );
+  });
+};
+
 /**
  * A desktop monitor, drawn at 0.56 × 0.42 × 0.16 m: a slim panel in the item's colour on a steel
- * neck and foot. Its picture is a plain wallpaper — a morning sky over two hills — no word on it.
+ * neck and foot. Its picture is a wallpaper: a morning sky over two hills, and the lab's name.
  */
 const monitor: PropBuilder = ([w = 0, h = 0, d = 0]) => {
   const [y0, y1, face] = [-0.1, 0.21, 0.012]; // the panel's bottom and top, its front
@@ -129,6 +182,7 @@ const monitor: PropBuilder = ([w = 0, h = 0, d = 0]) => {
       painted(new THREE.CircleGeometry(0.021, 20).translate(0.11, 0.045, face + 0.001), '#fff4d8'),
       hill(0.055, 0.05, -0.12, 0.13, '#6f9fb4', 0.0014),
       hill(0.03, 0.05, 0.16, 0.16, '#4f8a6a', 0.0018),
+      ...wordmark(0.052, 0, 0.115, face + 0.0014, '#f4f9fc'),
       ...[
         slab(0.2, 0.15, 0.008, 0.03, 0.002).translate(0, -0.21, 0), // the foot
         box(0.05, 0.13, 0.01, 0, -0.14, -0.022), // the neck

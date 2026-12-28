@@ -9,7 +9,7 @@ import { THINGS_PROPS } from './things';
 const SHIPPED = [
   ['trolley', 'box', [0.9, 0.8, 0.5], 900], // equipment-cart
   ['desk-lamp', 'cylinder', [0.16, 0.4, 0.16], 800], // desk-lamp
-  ['monitor', 'box', [0.56, 0.42, 0.16], 260], // teacher-pc
+  ['monitor', 'box', [0.56, 0.42, 0.16], 340], // teacher-pc
   ['wall-screen', 'box', [3.2, 1.8, 0.06], 350], // phys-wall-screen
 ] as const;
 
