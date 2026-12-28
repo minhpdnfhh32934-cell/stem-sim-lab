@@ -1,5 +1,5 @@
 import type { InputAction } from '../core/config';
-import { clamp } from '../core/math';
+import { clamp, type Vec3 } from '../core/math';
 import type { GameSystem } from '../core/SystemRunner';
 import type { Game } from '../game/Game';
 import { MAX_PITCH } from '../gameplay/player/PlayerSystem';
@@ -13,11 +13,31 @@ const LOOK = { x: 2, y: 1.2 };
 const FOLLOW = 18;
 /** Walking, the view comes back to level at this rate (1/s): the hand that looked has gone down. */
 const LEVEL = 1.5;
+/** A fist takes hold of a part once its palm has moved so far (of its reach): closing moves it too. */
+const GRIP_START = 0.03;
+/** The view turns after the part a hand slides at this rate (1/s), as the mouse's would. */
+const WATCH = 5;
+
+/**
+ * A fist closed on a part worked by dragging (user decision 28/12/2026): moved, it slides the part,
+ * the left mouse button held for it; opened in place it was a press, like any other fist. Until it
+ * opens the hands do nothing else (`over`: the part was taken from it, a run began).
+ */
+interface Hold {
+  readonly hand: 0 | 1;
+  readonly id: number;
+  readonly target: string;
+  /** How much of the palm's movement the part has made (`HandPlay.hold`). */
+  x: number;
+  y: number;
+  state: 'still' | 'slides' | 'over';
+}
 
 /**
  * Hands before the camera (2026-12-17), read by SimLab around the game: a raised index finger
  * walks, an open hand looks, a fist presses `interact`, and a fist swung forward throws, sideways steps
- * through the hotbar, quickly up jumps — through the same `InputState` as the
+ * through the hotbar, quickly up jumps — and one closed on a part worked by dragging holds it until
+ * it opens (`Hold`) — through the same `InputState` as the
  * keys, the mouse and the gamepad, which all go on working. Menus and panels are not driven by it:
  * while one is open (`panelOpen`) the hands leave the world alone, and over a panel the hand is a
  * pointer instead (handCursor.ts).
@@ -43,6 +63,10 @@ export class HandInput implements GameSystem {
     lost: boolean;
   } | null = null;
 
+  private hold: Hold | null = null;
+  private readonly grip = { x: 0, y: 0 };
+  private readonly part: Vec3 = [0, 0, 0];
+
   constructor(
     private readonly game: Game,
     private readonly panelOpen: () => boolean,
@@ -66,6 +90,10 @@ export class HandInput implements GameSystem {
     this.hidden = false;
     this.seen = play;
 
+    if (this.hold) {
+      this.slide(this.hold, play, dt);
+      return;
+    }
     const held = this.game.interaction.heldEntity;
     if (!held) this.waits = null;
     for (const i of [0, 1] as const) {
@@ -79,6 +107,9 @@ export class HandInput implements GameSystem {
           wasClosed: play.closed[i] === true,
           lost: false,
         };
+      } else if (this.takeHold(i, play)) {
+        this.stand();
+        return;
       } else this.press('interact');
     }
     if (this.waits) {
@@ -137,6 +168,67 @@ export class HandInput implements GameSystem {
     this.hidden = false;
   }
 
+  /** Whether hand `i`'s new fist closed on a part worked by dragging: it holds it from now on. */
+  private takeHold(i: 0 | 1, play: HandPlay): boolean {
+    const { interaction } = this.game;
+    const target = interaction.focused?.id;
+    const { hold } = play;
+    if (target === undefined || hold?.hand !== i || hold.id !== play.usesByHand[i]) return false;
+    if (!interaction.clickAction(target)?.clickOnly) return false;
+    this.hold = { hand: i, id: hold.id, target, x: hold.x, y: hold.y, state: 'still' };
+    return true;
+  }
+
+  /** A frame of a hand closed on a part: it slides, or the hand opened (or is lost) and lets go. */
+  private slide(hold: Hold, play: HandPlay, dt: number): void {
+    const { input, handles, interaction } = this.game;
+    this.stand();
+    const now = play.hold;
+    if (now?.hand !== hold.hand || now.id !== hold.id) {
+      const inPlace = hold.state === 'still' && play.opened[hold.hand] >= hold.id;
+      this.dropHold();
+      // Nothing else to do there: the mouse's click on the part.
+      if (inPlace) this.press(interaction.primaryAction(hold.target) ? 'interact' : 'throw');
+      return;
+    }
+    if (hold.state === 'still') {
+      if (Math.hypot(now.x - hold.x, now.y - hold.y) < GRIP_START || input.isHeld('throw')) return;
+      hold.state = 'slides';
+      hold.x = now.x;
+      hold.y = now.y;
+      this.grip.x = 0;
+      this.grip.y = 0;
+      input.grip = this.grip;
+      input.press('throw');
+      return;
+    }
+    if (hold.state === 'over') return;
+    if (!handles.heldAt(this.part)) {
+      this.dropHold();
+      this.hold = { ...hold, state: 'over' };
+      return;
+    }
+    const share = Math.min(1, FOLLOW * dt);
+    this.grip.x = (now.x - hold.x) * share;
+    this.grip.y = (now.y - hold.y) * share;
+    hold.x += this.grip.x;
+    hold.y += this.grip.y;
+    const { position, eyeHeight, yaw, pitch } = this.game.state.player;
+    const dx = this.part[0] - position[0];
+    const dz = this.part[2] - position[2];
+    const turn = Math.atan2(-dx, -dz) - yaw;
+    const rise = Math.atan2(this.part[1] - position[1] - eyeHeight, Math.hypot(dx, dz));
+    const watch = Math.min(1, WATCH * dt);
+    input.turnYaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * watch;
+    input.turnPitch += (clamp(rise, -MAX_PITCH, MAX_PITCH) - pitch) * watch;
+  }
+
+  private dropHold(): void {
+    if (this.hold?.state === 'slides') this.game.input.release('throw');
+    this.game.input.grip = null;
+    this.hold = null;
+  }
+
   private press(action: InputAction): void {
     // Held down by a key, the mouse or the gamepad: it is not the hand's to let go of.
     if (this.game.input.isHeld(action)) return;
@@ -151,9 +243,14 @@ export class HandInput implements GameSystem {
 
   /** The camera off, a menu open or the game closing: nothing the hands held stays held. */
   private letGo(): void {
+    this.dropHold();
+    this.stand();
+    this.waits = null;
+  }
+
+  private stand(): void {
     if (this.walking) this.stopWalking();
     this.game.input.handRun = false;
-    this.waits = null;
     this.owed.x = 0;
     this.owed.y = 0;
   }

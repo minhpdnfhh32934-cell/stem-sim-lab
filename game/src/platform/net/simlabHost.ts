@@ -35,7 +35,7 @@ function host(): SimlabRooms | null {
 
 /** What the player's hands ask for, read by SimLab from the camera (src/input/hand/play.ts). */
 export interface HandPlay {
-  /** 1 forward, 0 standing or turning on the spot (hands never step back: the S key and the gamepad do). */
+  /** 1 forward, −1 back (two fingers up), 0 standing or turning on the spot. */
   readonly walk: number;
   readonly run: boolean;
   /** Turning, walking or on the spot: < 0 left, > 0 right, 0 straight on (× `TURN_RATE` in handInput.ts). */
@@ -58,6 +58,18 @@ export interface HandPlay {
   readonly jumps: number;
   /** Sideways swings of a fist: to the right less to the left, one hotbar slot each. */
   readonly items: number;
+  /**
+   * The fist closed now (its number as in `usesByHand`) and how far its palm has moved since it
+   * closed, right and down as the player sees it, in widths and heights of reach. Null: no fist, the
+   * hand opened, or not seen for longer than a fist survives. A later fist of the other hand does not
+   * take over one still closed.
+   */
+  readonly hold: {
+    readonly hand: 0 | 1;
+    readonly id: number;
+    readonly x: number;
+    readonly y: number;
+  } | null;
   /**
    * Over a panel only (`play('panel')`): where one hand points on the view, 0..1 from its top-left
    * corner, and whether it is closed (handCursor.ts). A pointer, never a joint or a picture.

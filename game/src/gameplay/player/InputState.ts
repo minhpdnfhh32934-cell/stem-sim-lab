@@ -18,6 +18,11 @@ export class InputState {
   stickY = 0;
   /** The run key as the hands before the camera hold it: letting it go never lets go of a real key. */
   handRun = false;
+  /**
+   * How far a closed hand before the camera drew the part it holds this frame, right and down, in
+   * widths and heights of its reach (HandleSystem); null: no hand holds one, a part follows the view.
+   */
+  grip: { x: number; y: number } | null = null;
   /** Turns this frame in radians, as the device turned (a gyroscope): left and up positive. */
   turnYaw = 0;
   turnPitch = 0;
@@ -59,6 +64,7 @@ export class InputState {
     this.stickX = 0;
     this.stickY = 0;
     this.handRun = false;
+    this.grip = null;
     this.endFrame();
   }
 }

@@ -1,0 +1,159 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { Game } from '../game/Game';
+import { aimAt, assemble, bootHands, type Hands } from './handPlayTesting';
+
+const PENDULUM = 'phys-waves/pendulum';
+const BOB = `${PENDULUM}-bob`;
+const GATE = `${PENDULUM}-light-gate`;
+
+/** User decision 28/12/2026: a closed hand is the left mouse button held on a part. */
+describe('a part slid by a closed hand', () => {
+  let game: Game;
+  let hands: Hands;
+  const drawn = () => game.stations.slideValue(BOB, 'draw');
+  const gate = () => game.stations.slideValue(GATE, 'slide');
+  const state = () => game.stations.view(PENDULUM)?.session.state;
+  const aim = (id: string) =>
+    aimAt(game, PENDULUM, id, () => game.interaction.clickAction(id)?.clickOnly === true);
+
+  beforeEach(async () => {
+    ({ game, hands } = await bootHands());
+    assemble(game, PENDULUM);
+  }, 60_000);
+
+  it('goes with the hand from where it was, and the view after it; opened, the hand lets go', () => {
+    aim(BOB);
+    hands.close();
+    expect(game.handles.dragging).toBe(false);
+    hands.move(0.05, 0, 0.2);
+    expect(game.handles.sliding?.entityId).toBe(BOB);
+    const first = Math.abs(drawn());
+    expect(first).toBeLessThan(8); // no jump to where the view points
+    hands.move(0.1, 0, 0.4);
+    hands.frames(40);
+    expect(Math.abs(drawn())).toBeGreaterThan(first + 10);
+    expect(Math.abs(drawn())).toBeLessThan(45);
+    expect(state()).not.toBe('running');
+    expect(game.interaction.focused?.id).toBe(BOB);
+    const { yaw, position } = game.state.player;
+    const [x, , z] = game.world.entity(BOB)!.pose.position;
+    expect(Math.atan2(position[0] - x, position[2] - z)).toBeCloseTo(yaw, 1);
+    hands.open();
+    expect(game.handles.dragging).toBe(false);
+    expect(state()).toBe('running'); // let go, it swings
+    expect(game.input.isHeld('throw')).toBe(false);
+  });
+
+  it('covers the whole track in one comfortable movement, and a slow hand sets a graduation', () => {
+    game.stations.slideByHand(GATE, 'slide', -0.3);
+    aim(GATE);
+    hands.close();
+    hands.move(0.1, 0, 0.2);
+    hands.frames(20);
+    const way = Math.sign(gate() + 0.3) || -1;
+    hands.move(0.55 * way, 0, 1);
+    hands.frames(30);
+    expect(gate()).toBeCloseTo(0.3, 3);
+    hands.open();
+    game.stations.slideByHand(GATE, 'slide', 0);
+    aim(GATE);
+    hands.close();
+    hands.move(0.035, 0, 0.1);
+    hands.frames(30);
+    const from = gate();
+    hands.move(0.03, 0, 1.2);
+    hands.frames(30);
+    const moved = Math.abs(gate() - from);
+    expect(moved).toBeGreaterThan(0.0015);
+    expect(moved).toBeLessThan(0.006);
+    hands.open();
+  });
+
+  it('meanwhile nothing walks, looks, presses, throws, jumps or steps the hotbar', () => {
+    aim(GATE);
+    const done: string[] = [];
+    game.events.subscribe('InteractionPerformed', ({ actionId }) => done.push(actionId));
+    hands.close();
+    hands.move(0.06, 0, 0.3);
+    hands.frames(60); // the view has come to the part
+    const { position, yaw, pitch } = game.state.player;
+    const [x, , z] = position;
+    const slot = game.inventory.selected;
+    const at = [yaw, pitch];
+    done.length = 0;
+    hands.set({ walk: 1, run: true, turn: 1, lookX: 1, lookY: 1, throws: 1, jumps: 1, items: 2 });
+    hands.close(1);
+    hands.frames(30);
+    expect(game.state.player.position[0]).toBeCloseTo(x, 3);
+    expect(game.state.player.position[2]).toBeCloseTo(z, 3);
+    expect(game.state.player.yaw).toBeCloseTo(at[0]!, 2);
+    expect(game.state.player.pitch).toBeCloseTo(at[1]!, 2);
+    expect(game.inventory.selected).toBe(slot);
+    expect(done).toEqual([]);
+    expect(game.handles.dragging).toBe(true);
+    // The look, the swings and the other fist of meanwhile are not made up for.
+    hands.set({ walk: 0, run: false, turn: 0 });
+    hands.open();
+    hands.frames(30);
+    expect(game.state.player.yaw).toBeCloseTo(at[0]!, 2);
+    expect(done).toEqual([]);
+  });
+
+  it('a hand lost, a panel and a pause let go of it where it is', () => {
+    for (const end of [
+      () => hands.lose(),
+      () => {
+        hands.panel = true;
+        hands.frames(3);
+        hands.panel = false;
+        hands.frames(3);
+      },
+      () => {
+        game.pause();
+        hands.frames(3);
+        game.resume();
+        hands.frames(3);
+      },
+    ]) {
+      hands.open();
+      aim(GATE);
+      hands.close();
+      hands.move(0.08, 0, 0.3);
+      expect(game.handles.dragging).toBe(true);
+      const at = gate();
+      end();
+      expect(game.handles.dragging).toBe(false);
+      expect(game.input.isHeld('throw')).toBe(false);
+      expect(Math.abs(gate() - at)).toBeLessThan(0.02);
+      // Still closed, it does not take hold again.
+      hands.move(0.1, 0, 0.3);
+      expect(game.handles.dragging).toBe(false);
+    }
+  });
+
+  it('opened where it closed it is a press: the part’s own action', () => {
+    aim(BOB);
+    const done: string[] = [];
+    game.events.subscribe('InteractionPerformed', ({ actionId }) => done.push(actionId));
+    const own = game.interaction.primaryAction(BOB)!.id;
+    hands.close();
+    hands.frames(30);
+    expect(done).toEqual([]);
+    hands.open();
+    expect(done).toEqual([own]);
+    expect(state()).not.toBe('running');
+  });
+
+  it('the mouse still drags as it did', () => {
+    aim(BOB);
+    game.input.press('throw');
+    hands.frames(2);
+    expect(game.handles.dragging).toBe(true);
+    game.state.player.yaw += 0.15;
+    hands.frames(2);
+    expect(Math.abs(drawn())).toBeGreaterThan(3);
+    game.input.release('throw');
+    hands.frames(2);
+    expect(state()).toBe('running');
+  });
+});

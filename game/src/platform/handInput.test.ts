@@ -18,6 +18,7 @@ const STILL: HandPlay = {
   throws: 0,
   jumps: 0,
   items: 0,
+  hold: null,
   cursor: null,
 };
 

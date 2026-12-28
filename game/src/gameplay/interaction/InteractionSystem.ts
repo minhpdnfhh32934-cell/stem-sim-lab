@@ -645,7 +645,8 @@ export class InteractionSystem implements GameSystem, Hands {
       this.updateHeld(this.held, dt);
       return;
     }
-    this.updateFocus();
+    // A part a closed hand holds moves while the view stands still: it keeps the focus.
+    if (!input.grip) this.updateFocus();
     if (input.wasPressed('interact')) this.interact();
     else if (input.wasPressed('secondary')) this.interact(true);
     else if (input.wasPressed('throw')) this.click();
