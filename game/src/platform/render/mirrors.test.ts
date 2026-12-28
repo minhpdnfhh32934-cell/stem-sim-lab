@@ -268,7 +268,8 @@ describe('a mirror whose reflection has no programs yet (2026-12-29)', () => {
     const { game, mirror } = await preparationRoom();
     const made: (() => void)[] = [];
     const warm = vi.fn(
-      (_: THREE.WebGLRenderTarget) => new Promise<void>((done) => made.push(done)),
+      (_: THREE.WebGLRenderTarget, _wanted: () => boolean) =>
+        new Promise<void>((done) => made.push(done)),
     );
     const mirrors = new Mirrors(new THREE.Group(), undefined, warm);
     mirrors.add(mirror);
@@ -281,7 +282,7 @@ describe('a mirror whose reflection has no programs yet (2026-12-29)', () => {
     mirrors.update(far);
     expect(warm).not.toHaveBeenCalled(); // out of range: nothing asked
     for (let i = 0; i < 3; i++) mirrors.update(near);
-    expect(warm.mock.calls).toEqual([[reflector.getRenderTarget()]]); // asked once
+    expect(warm.mock.calls.map(([target]) => target)).toEqual([reflector.getRenderTarget()]); // asked once
     expect(reflector.visible).toBe(false);
     let ready = false;
     void mirrors.ready().then(() => (ready = true));
@@ -309,6 +310,11 @@ describe('a mirror whose reflection has no programs yet (2026-12-29)', () => {
     mirrors.update(far);
     mirrors.update(near);
     expect([warm.mock.calls.length, reflector.visible]).toEqual([4, false]);
+    // Gone while they are made (Low): its target is freed, nothing more is made for it.
+    const wanted = warm.mock.calls[3]?.[1];
+    expect(wanted?.()).toBe(true);
+    mirrors.setScale(0, 1600, 900);
+    expect(wanted?.()).toBe(false);
     mirrors.dispose();
     game.dispose();
   });

@@ -802,6 +802,81 @@ describe('a room waking that is no longer wanted (#481)', () => {
   });
 });
 
+describe('the programs of what a mirror reflects (2026-12-29)', () => {
+  const mirror = {} as THREE.WebGLRenderTarget;
+  const parts = () => [
+    new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()),
+    new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()),
+  ];
+  const made = (device: object) => {
+    const renderer = new WorldRenderer({} as HTMLElement, game, {} as HTMLCanvasElement);
+    renderers.push(renderer);
+    const r = renderer as unknown as {
+      renderer: unknown;
+      scene: THREE.Scene;
+      keepPrograms: () => void;
+      compileOnly: (
+        device: unknown,
+        objects: THREE.Object3D[],
+        batchOf: number,
+        lights: THREE.Scene,
+        issueAll: boolean,
+        mirror: THREE.WebGLRenderTarget,
+        wanted: () => boolean,
+      ) => Promise<number>;
+    };
+    vi.spyOn(r, 'keepPrograms').mockImplementation(() => undefined);
+    r.renderer = device;
+    return r;
+  };
+  const deviceOf = (compile: () => void, compileAsync: () => Promise<void>) => {
+    let bound: unknown = null;
+    const programs: unknown[] = [];
+    return {
+      dispose: () => undefined,
+      info: { programs },
+      getRenderTarget: () => bound,
+      setRenderTarget: (target: unknown) => void (bound = target),
+      compile: vi.fn(() => {
+        programs.push({}); // one more to wait for
+        compile();
+      }),
+      compileAsync: vi.fn(compileAsync),
+    };
+  };
+  const fails = () => {
+    throw new Error('no program');
+  };
+
+  it('leave the frames their own target, also when making them fails', async () => {
+    for (const device of [
+      deviceOf(fails, () => Promise.resolve()),
+      deviceOf(() => undefined, fails),
+    ]) {
+      const r = made(device);
+      const asked = r.compileOnly(device, parts(), 1, r.scene, false, mirror, () => true);
+      await expect(asked).rejects.toThrow('no program');
+      expect(device.getRenderTarget()).toBeNull();
+    }
+  });
+
+  it('are made no further once the mirror is gone: its freed target is not bound again', async () => {
+    const device = deviceOf(
+      () => undefined,
+      () => Promise.resolve(),
+    );
+    const r = made(device);
+    let wanted = true;
+    const asked = r.compileOnly(device, parts(), 1, r.scene, false, mirror, () => wanted);
+    wanted = false;
+    const bind = vi.spyOn(device, 'setRenderTarget');
+    await asked;
+    expect(device.compile).toHaveBeenCalledTimes(1);
+    expect(device.compileAsync).not.toHaveBeenCalled();
+    expect(bind).not.toHaveBeenCalled();
+  });
+});
+
 // The laptop's, the lab tablet's and the wall screen's panels over the world (#481).
 describe('the world behind a panel that covers it', () => {
   it('is drawn 20 times a second, no time of its motion lost, and nothing is measured from it', async () => {
