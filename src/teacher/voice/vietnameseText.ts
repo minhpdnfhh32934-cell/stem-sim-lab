@@ -787,7 +787,7 @@ const NUMBER = String.raw`\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)(?:,\d+)?|[1-9]\
 const UNIT_CANDIDATE = String.raw`(?:°[CF]?|%|[A-Za-zµμΩ][A-Za-zµμΩ²³⁻¹·⋅./()^{}\d−-]*)`;
 // A decimal exponent: any in braces; bare only "0.5" or "4,7", never the next factor or list item
 // ("2^2.10.60", "10^1,10^2", "2.10^5,3.10^6").
-const DECIMAL_EXP = String.raw`(?<=\{[+\-−]?)\d+[.,]\d+(?=[^\d.,^{}]*\})|(?:0\.\d+|\d+,\d+)(?![\d^\p{L}⁰¹²³⁴-⁹√]|[ \t]*[<>≤≥]|[.,][\d\p{L}(]|[ \t]*[·⋅×*][ \t]*[\d\p{L}(])`;
+const DECIMAL_EXP = String.raw`(?<=\{[+\-−]?)\d+[.,]\d+(?=[^\d.,^{}]*\})|(?:0\.\d+|\d+,\d+)(?![\d^\p{L}⁰¹²³⁴-⁹√]|[ \t]*[<>≤≥][ \t]*\p{L}[\p{L}\p{N}_]*[ \t]*[<>≤≥]|[.,][\d\p{L}(]|[ \t]*[·⋅×*][ \t]*[\d\p{L}(])`;
 // Never inside an exponent: in "2^{-3}" the "3" is left to POWER ("mũ trừ ba"), not read alone.
 // A bare power of ten ("10^{-3} m", "10^-7") is a quantity of its own, so its unit is read.
 const QUANTITY = new RegExp(
@@ -869,16 +869,7 @@ function quantity(
 /** Markdown → plain text; keeps $…$ math for `readLatex`. Only known tags go (`markup.ts`). */
 function stripMarkdown(content: string): string {
   return (
-    stripTags(
-      content
-        .replace(/```[\s\S]*?```/g, '\n(đoạn mã trong tin nhắn)\n')
-        // "*v*<sub>0</sub>" is one symbol, and a star that opens a table cell or a line of it a bullet.
-        .replace(
-          /(?<![\p{L}\p{N})\]*])\*(\p{L}[^\s*<]{0,8})\*<su([bp])>/gu,
-          (_m, w: string, k: string) => w + (k === 'b' ? '_' : '^'),
-        )
-        .replace(/(\||<br\s*\/?>)[ \t]*\*[ \t]+/gi, '$1 '),
-    )
+    stripTags(content.replace(/```[\s\S]*?```/g, '\n(đoạn mã trong tin nhắn)\n'))
       .replace(/<!--[\s\S]*?-->/g, ' ')
       .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
       .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -905,7 +896,7 @@ function stripMarkdown(content: string): string {
       // inside a unit ("N*m"), else the unit before it takes what follows ("5 kg·9,8", "2 kg·a").
       // One before a capitalised word is left alone: it may be a bullet of a list put on one line.
       .replace(
-        /(?<=[\p{L}\p{N})°%′])(?:\*|[ \t]+\*[ \t]+(?!\p{Lu}\p{Ll}(?:\p{Ll}|[ \t]+\p{Ll})))(?=[\p{L}\p{N}(√∛])/gu,
+        /(?<=[\p{L}\p{N})°%′])(?:\*|[ \t]+\*[ \t]+(?!\p{Lu}\p{Ll}{2})(?!(?<=\p{L}\p{L}[ \t]+\*[ \t]+)\p{Lu}\p{Ll}[ \t]+\p{Ll}))(?=[\p{L}\p{N}(√∛])/gu,
         (star, at: number, all: string) =>
           star === '*' &&
           /^(?:.\*(?:[cdkmnµμ]?m|s|K|kg|mol|A)|[WA]\*h)(?![\p{L}_])/u.test(

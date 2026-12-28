@@ -104,6 +104,7 @@ describe('toSpeech', () => {
     ['**Đáp án: 10**3 m**', 'Đáp án: 10^3 m'],
     ['Ba bước: * Tính gia tốc * Tính lực', 'Ba bước: Tính gia tốc Tính lực'],
     ['Đặc điểm: * Có màng nhân * Có ti thể', 'Đặc điểm: Có màng nhân Có ti thể'],
+    ['m = n * Mr với n là số mol', 'm = n · Mr với n là số mol'],
     ['Vận tốc đầu *v*<sub>0</sub> = 5 m/s', 'Vận tốc đầu v_0 = 5 m/s'],
     ['*v*<sup>2</sup> = 25', 'v^2 = 25'],
     ['Dài khoảng**5**-10 m.', 'Dài khoảng5-10 m.'],
@@ -131,6 +132,9 @@ describe('toSpeech', () => {
     expect(toSpeech('2.10^5,3.10^6')).not.toContain('phẩy');
     expect(toSpeech('10^2,10³ và 3^2,4²')).not.toContain('phẩy');
     expect(toSpeech('f(x) = x^2,0 < x < 5')).not.toContain('phẩy');
+    expect(toSpeech('Vì 10^-4,7 > 10^-7 nên')).toContain('phẩy bảy');
+    expect(toSpeech('e^0.5 > 1')).toContain('phẩy năm');
+    expect(toSpeech('vmax**2 = 10**3')).toContain('mười mũ ba');
     expect(toSpeech('x^2,2.y^2 và 10^0.3.10^2')).not.toContain('phẩy');
     expect(toSpeech('10^-4,7. Vậy')).toContain('phẩy bảy');
   });
