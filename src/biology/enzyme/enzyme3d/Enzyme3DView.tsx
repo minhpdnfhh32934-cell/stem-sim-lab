@@ -235,7 +235,6 @@ function Enzyme3DScene({
 }) {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
-  const uiMode = useSettingsStore((s) => s.uiMode);
   const tier = useTierConfig();
   const tierName = usePerfStore(effectiveTier);
   const theme = useResolvedTheme();
@@ -243,7 +242,6 @@ function Enzyme3DScene({
     int: (v) => formatNumber(locale, v),
     sig: (v, d) => formatNumber(locale, v, { maximumSignificantDigits: d }),
   };
-  const basic = uiMode === 'basic';
   const selected = useEnzyme3D((s) => s.selected);
   const camera = useEnzyme3D((s) => s.camera);
   const closeOn = useEnzyme3D((s) => s.closeOn) ?? CLOSE_DEFAULT;
@@ -376,7 +374,7 @@ function Enzyme3DScene({
       const hit = sc.pick(ray);
       const at = hit ? sc.focusPoint(hit) : null;
       if (!hit || !at) return;
-      // An enzyme's close-up, in Basic too (which has no camera choice).
+      // An enzyme's close-up (by keyboard: the camera choice).
       if (hit.kind === 'enzyme') {
         useEnzyme3D.setState((s) => ({
           selected: hit,
@@ -507,6 +505,9 @@ function Enzyme3DScene({
       phaseRef.current += dt;
       sceneRef.current?.setCycle(ui.camera === 'close' ? closeEnzyme() : null);
       sceneRef.current?.setPhase(phaseRef.current);
+    } else {
+      // Motion was turned down while it played: nothing stays half-way through a turn.
+      sceneRef.current?.setCycle(null);
     }
     const top = m.view === 'time' ? m.tEnd : m.sTop;
     const now = m.view === 'time' ? ui.t : (ui.s ?? defaultCursor(m));
@@ -588,30 +589,25 @@ function Enzyme3DScene({
               label={Lz(L('Đặt lại góc nhìn', 'Reset view'))}
               tooltipSide="left"
               onClick={() => {
-                // Basic has no camera choice: the way back from a close-up is here.
-                useEnzyme3D.setState((s) => ({
-                  viewNonce: s.viewNonce + 1,
-                  ...(basic ? { camera: 'overview' } : {}),
-                }));
+                useEnzyme3D.setState((s) => ({ viewNonce: s.viewNonce + 1 }));
               }}
             />
             <Enzyme3DSwitch />
           </div>
-          {!basic && (
-            <div className="m3d__side-row">
-              <Segmented<EnzymeCameraMode>
-                label={L('Góc nhìn', 'View')}
-                value={camera}
-                options={[
-                  { id: 'overview', label: CAMERA_NAME.overview },
-                  { id: 'close', label: CAMERA_NAME.close },
-                ]}
-                onChange={(v) => {
-                  useEnzyme3D.setState((s) => ({ camera: v, viewNonce: s.viewNonce + 1 }));
-                }}
-              />
-            </div>
-          )}
+          {/* In Basic too: the only way to the close-up without a double click. */}
+          <div className="m3d__side-row">
+            <Segmented<EnzymeCameraMode>
+              label={L('Góc nhìn', 'View')}
+              value={camera}
+              options={[
+                { id: 'overview', label: CAMERA_NAME.overview },
+                { id: 'close', label: CAMERA_NAME.close },
+              ]}
+              onChange={(v) => {
+                useEnzyme3D.setState((s) => ({ camera: v, viewNonce: s.viewNonce + 1 }));
+              }}
+            />
+          </div>
         </div>
         {selected && (
           <PartInfo model={model} frame={frame} forms={forms} selected={selected} fmt={fmt} />

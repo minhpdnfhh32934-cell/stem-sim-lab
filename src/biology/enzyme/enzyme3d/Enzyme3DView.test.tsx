@@ -1,12 +1,13 @@
 import { pickTex } from '@/core/data/dataset';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { BenchmarkResult } from '@/perf/benchmark';
 import { usePerfStore } from '@/perf/perfStore';
 import type { RendererLike } from '@/ui/three/renderer';
-import { fakeRenderer } from '@/ui/three/testing';
+import { fakeRenderer, withReducedMotion } from '@/ui/three/testing';
 import { michaelisMenten } from '../../modules';
 import { ROLES } from '../../view3d/palette';
 import { resetWebgl2Cache } from '../../view3d/support';
@@ -238,27 +239,64 @@ describe('Enzyme3DView', () => {
     expect(useEnzyme3D.getState().playing).toBe(false);
   });
 
-  it('Basic mode: no camera choice; names and forms on', () => {
+  it('Basic mode: names and forms on', () => {
     useSettingsStore.setState({ uiMode: 'basic' });
     const { factory } = fakeRenderer();
     render(<Enzyme3DView createRenderer={factory} />);
-    expect(screen.queryByRole('radio', { name: 'Cận cảnh enzyme' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Hiện tên và dạng enzyme' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
   });
 
-  it('Basic mode: "Đặt lại góc nhìn" is the way back from a close-up (opened by a double click)', () => {
+  it('Basic mode: the keyboard opens the close-up of an enzyme at work and leaves it', async () => {
     useSettingsStore.setState({ uiMode: 'basic' });
+    const user = userEvent.setup();
     const { factory } = fakeRenderer();
     render(<Enzyme3DView createRenderer={factory} />);
     expect(caption()).toContain('bấm đúp một enzyme');
-    act(() => {
-      useEnzyme3D.setState({ camera: 'close' });
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Đặt lại góc nhìn' }));
+    const whole = screen.getByRole('radio', { name: 'Toàn cảnh' });
+    for (let i = 0; i < 20 && document.activeElement !== whole; i++) await user.tab();
+    expect(whole).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('radio', { name: 'Cận cảnh enzyme' })).toBeChecked();
+    expect(useEnzyme3D.getState().camera).toBe('close');
+    expect(caption()).toContain(CYCLE_NOTE.vi);
+    await user.keyboard('{ArrowLeft}');
+    expect(whole).toBeChecked();
     expect(useEnzyme3D.getState().camera).toBe('overview');
+  });
+
+  it('motion turned down while the product leaves the pocket: it does not stay there', () => {
+    let queue: FrameRequestCallback[] = [];
+    let now = performance.now();
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => queue.push(cb));
+    const beat = () => {
+      act(() => {
+        now += 50;
+        const due = queue;
+        queue = [];
+        for (const cb of due) cb(now);
+      });
+    };
+    const { factory, made } = fakeRenderer();
+    render(<Enzyme3DView createRenderer={factory} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Cận cảnh enzyme' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Phát' }));
+    const leaving = () => {
+      const scene = vi.mocked(made[0]!.render).mock.lastCall![0] as THREE.Scene;
+      return scene.getObjectByName('enzyme-turn-product')?.visible;
+    };
+    beat();
+    for (let i = 0; i < 100 && !leaving(); i++) beat();
+    expect(leaving()).toBe(true);
+    const restore = withReducedMotion();
+    beat();
+    beat();
+    restore();
+    expect(useEnzyme3D.getState().playing).toBe(true);
+    expect(leaving()).toBe(false);
   });
 
   it('the close-up says "binds, changes, releases" (and names the product) only of an ES enzyme that moves', () => {

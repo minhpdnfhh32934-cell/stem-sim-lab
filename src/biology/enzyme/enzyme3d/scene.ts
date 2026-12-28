@@ -120,8 +120,8 @@ export interface EnzymeScene {
   /**
    * The close-up's enzyme shows its work in a loop while the phase runs: a substrate comes into the
    * pocket, changes, the product leaves (illustration; only an ES enzyme, no count changes). Its
-   * ring and its "ES" names show only while its pocket is taken. `null` ends it: every bound
-   * particle is back in its seat.
+   * ring and its "ES" names show only while its pocket is taken. An enzyme that becomes ES while it
+   * plays starts with the binding. `null` ends it: every bound particle is back in its seat.
    */
   setCycle(enzyme: number | null): void;
   setSelection(sel: EnzymeSelection | null): void;
@@ -606,6 +606,7 @@ export function buildEnzymeScene(o: EnzymeSceneOptions): EnzymeScene {
 
   // ── The close-up's turn: the product that leaves the pocket ───────────────────────────
   const turnP = kit.mesh(diamondGeo, prodMat);
+  turnP.name = 'enzyme-turn-product';
   turnP.visible = false;
   turnP.raycast = () => undefined;
 
@@ -824,7 +825,10 @@ export function buildEnzymeScene(o: EnzymeSceneOptions): EnzymeScene {
   }
 
   function setFrame(frame: EnzymeFrame, ease = false): void {
+    const held = forms[cycle] === 'ES';
     forms = formsOf(frame.counts, forms);
+    // The close-up's enzyme has just taken a substrate: its turn begins with the binding.
+    if (!held && forms[cycle] === 'ES') cycleFrom = phase;
     const s = Math.min(PARTICLE_CAP, frame.particles.S);
     const p = Math.min(PARTICLE_CAP - s, frame.particles.P);
     if (!ease) bornAt.fill(-1e9);
@@ -912,6 +916,7 @@ export function buildEnzymeScene(o: EnzymeSceneOptions): EnzymeScene {
     const inside = r * r - (rel.lengthSq() - along * along);
     return inside > 0 && along - Math.sqrt(inside) < reach;
   };
+  const freeSets = [freeS, freeP, freeI];
   /** Whether nothing covers the dot: no enzyme but `own` (−1: it is on a particle), no particle. */
   function seen(eye: THREE.Vector3, own: number): boolean {
     const reach = sight.copy(dot).sub(eye).length() - (own < 0 ? PARTICLE_BALL : 0) - 1e-3;
@@ -920,7 +925,7 @@ export function buildEnzymeScene(o: EnzymeSceneOptions): EnzymeScene {
       rel.copy(middle(k)).sub(eye);
       if (k !== own && before(ENZYME_BALL, reach)) return false;
     }
-    for (const set of [freeS, freeP, freeI])
+    for (const set of freeSets)
       for (let j = 0; j < set.count; j++) {
         rel.fromArray(set.instanceMatrix.array, 16 * j + 12).sub(eye);
         if (before(PARTICLE_BALL, reach)) return false;
@@ -970,7 +975,10 @@ export function buildEnzymeScene(o: EnzymeSceneOptions): EnzymeScene {
     ): boolean => {
       let best = -1;
       let most = 0;
-      for (const k of [named.get(id) ?? -1, ...order]) {
+      const kept = named.get(id) ?? -1;
+      // First the one it is on, then the others.
+      for (let n = -1; n < order.length; n++) {
+        const k = n < 0 ? kept : (order[n] ?? -1);
         if (k < 0 || !put(k) || !seen(eye, particle ? -1 : k)) continue;
         const free = room();
         if (free > most) {

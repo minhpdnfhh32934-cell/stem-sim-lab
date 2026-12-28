@@ -338,6 +338,13 @@ describe('3D enzyme scene', () => {
     // change must update this budget on purpose (at most 60 calls and 60 000 triangles on Medium).
     expect(stats.calls).toBeLessThanOrEqual(20);
     expect(stats.triangles).toBeLessThan(60_000);
+    // The open close-up adds one call: the product on its way out of the pocket.
+    sc.setCycle(sc.forms().indexOf('ES'));
+    sc.setPhase(((CYCLE.product + CYCLE.gone) / 2) * CYCLE.seconds);
+    const close = sc.drawStats();
+    expect(close.calls).toBe(stats.calls + 1);
+    expect(close.triangles).toBeGreaterThan(stats.triangles);
+    expect(close.triangles).toBeLessThan(60_000);
     let instances = 0;
     sc.scene.traverse((o) => {
       if (o instanceof THREE.InstancedMesh && o.visible) instances += o.count;
@@ -510,6 +517,38 @@ describe('3D enzyme scene', () => {
     expect(matrices(sc)).toEqual(matrices(still));
     sc.dispose();
     still.dispose();
+  });
+
+  it('an enzyme that becomes ES during the close-up starts its turn with the binding', () => {
+    const m = enzymeModel3d(inputs());
+    const sc = build(m);
+    const bound = frameAt(m, 6);
+    sc.setFrame(frameAt(m, 0));
+    const to = formsOf(bound.counts);
+    const k = sc.forms().findIndex((f, i) => f === 'EI' && to[i] === 'ES');
+    expect(k).toBeGreaterThanOrEqual(0);
+    const product = sc.scene.getObjectByName('enzyme-turn-product');
+    const at = (seconds: number) => {
+      sc.setPhase(seconds);
+      return {
+        product: product?.visible,
+        taken: sc.labelAnchors(k).some((a) => a.id === 'complex'),
+      };
+    };
+    const leaving = ((CYCLE.product + CYCLE.gone) / 2) * CYCLE.seconds;
+    sc.setCycle(k);
+    // While it is inhibited nothing happens, however long; then it takes a substrate.
+    expect(at(leaving)).toEqual({ product: false, taken: false });
+    sc.setFrame(bound);
+    expect(at(leaving + 0.01)).toEqual({ product: false, taken: false });
+    expect(at(leaving + ((CYCLE.seated + CYCLE.change) / 2) * CYCLE.seconds)).toEqual({
+      product: false,
+      taken: true,
+    });
+    // More enzymes in ES: its own turn goes on.
+    sc.setFrame(frameAt(m, 7));
+    expect(at(2 * leaving)).toEqual({ product: true, taken: false });
+    sc.dispose();
   });
 
   it('during the turn "ES", its name and its ring show only while the pocket is taken', () => {
