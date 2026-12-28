@@ -187,10 +187,7 @@ const longRack: PropBuilder = (size) => {
   return [part('body', true, boxesOf(layout)), part('steel', false, lips)];
 };
 
-/** The deep shelves: painted steel sides, back, shelves and top in the item's colour. */
-const deepShelf: PropBuilder = (size) => [part('body', true, boxesOf(deepShelfLayout(size)))];
-
-/** A station shelf's look (m): its frame's edges, a tray's border and how far it lies in its board. */
+/** An open shelf's look (m): its frame's edges, a tray's border and how far it lies in its board. */
 const SHELF_EDGE = 0.006;
 const TRAY_BORDER = 0.015;
 const TRAY_CUT = 0.001;
@@ -231,42 +228,45 @@ const shelfLip = (x: number, y0: number, y1: number, front: number) => {
 };
 
 /**
- * A station shelf: a painted steel frame in the item's colour, its edges taken off, before a white
- * back; a tray let into each board (never above it: the parts stand on the board's top) and a lip
- * round at the top along its front, so that what stands there is seen, and seen to be held. The
- * tier's chip lies on that lip.
+ * An open shelf with boards at `boards` above the floor: a painted steel frame in the item's
+ * colour, its edges taken off, before a white back; a tray let into each board (never above it:
+ * the parts stand on the board's top). With `lips`, one along each board's front, round at the
+ * top, so that what stands there is seen to be held (a station shelf: its tiers' chips lie on it).
  */
-const stationShelf: PropBuilder = (size) => {
-  const [w = 0, h = 0, d = 0] = size;
-  const [x, bottom, top] = [w / 2 - SIDE, -h / 2, h / 2 - BOARD];
-  const [back, front] = [-d / 2 + BACK, d / 2 - LIP];
-  const tops = STATION_TOPS.map((y) => y - h / 2);
-  return [
-    part('body', true, [
-      boardOut(-w / 2, bottom, -d / 2, -x, top, d / 2, SHELF_EDGE),
-      boardOut(x, bottom, -d / 2, w / 2, top, d / 2, SHELF_EDGE),
-      boardUp(-w / 2, top, -d / 2, w / 2, h / 2, d / 2, SHELF_EDGE),
-      ...tops.map((y) => trayBoard(x, back, front, y, TRAY_BORDER)),
-    ]),
-    part('paint', true, [
-      painted(box(2 * x, h - BOARD, BACK, 0, -BOARD / 2, -d / 2 + BACK / 2), SHELF_BACK),
-      ...tops.flatMap((y) => [
-        painted(
-          box(
-            2 * (x - TRAY_BORDER),
-            BOARD - 2 * TRAY_CUT,
-            front - back - 2 * TRAY_BORDER,
-            0,
-            y - BOARD / 2,
-            (front + back) / 2,
-          ),
-          SHELF_TRAY,
-        ),
-        painted(shelfLip(x, y - BOARD, y + 0.02, front), SHELF_LIP),
+const openShelf =
+  (boards: readonly number[], lips: boolean): PropBuilder =>
+  ([w = 0, h = 0, d = 0]) => {
+    const [x, bottom, top] = [w / 2 - SIDE, -h / 2, h / 2 - BOARD];
+    const [back, front] = [-d / 2 + BACK, d / 2 - (lips ? LIP : 0)];
+    const tops = boards.map((y) => y - h / 2);
+    return [
+      part('body', true, [
+        boardOut(-w / 2, bottom, -d / 2, -x, top, d / 2, SHELF_EDGE),
+        boardOut(x, bottom, -d / 2, w / 2, top, d / 2, SHELF_EDGE),
+        boardUp(-w / 2, top, -d / 2, w / 2, h / 2, d / 2, SHELF_EDGE),
+        ...tops.map((y) => trayBoard(x, back, front, y, TRAY_BORDER)),
       ]),
-    ]),
-  ];
-};
+      part('paint', true, [
+        painted(box(2 * x, h - BOARD, BACK, 0, -BOARD / 2, -d / 2 + BACK / 2), SHELF_BACK),
+        ...tops.map((y) =>
+          painted(
+            box(
+              2 * (x - TRAY_BORDER),
+              BOARD - 2 * TRAY_CUT,
+              front - back - 2 * TRAY_BORDER,
+              0,
+              y - BOARD / 2,
+              (front + back) / 2,
+            ),
+            SHELF_TRAY,
+          ),
+        ),
+        ...(lips
+          ? tops.map((y) => painted(shelfLip(x, y - BOARD, y + 0.02, front), SHELF_LIP))
+          : []),
+      ]),
+    ];
+  };
 
 /** The tablet dock: painted sides, back and board in the item's colour. */
 const tabletDock: PropBuilder = (size) => [part('body', true, boxesOf(tabletDockLayout(size)))];
@@ -274,7 +274,7 @@ const tabletDock: PropBuilder = (size) => [part('body', true, boxesOf(tabletDock
 export const STORAGE_PROPS = {
   'glass-cabinet': glassCabinet,
   'long-rack': longRack,
-  'deep-shelf': deepShelf,
-  'station-shelf': stationShelf,
+  'deep-shelf': openShelf(DEEP_TOPS, false),
+  'station-shelf': openShelf(STATION_TOPS, true),
   'tablet-dock': tabletDock,
 } satisfies Partial<Record<Prop, PropBuilder>>;

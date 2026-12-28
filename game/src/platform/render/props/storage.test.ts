@@ -73,12 +73,13 @@ describe.each([
   });
 });
 
-describe('the station shelf', () => {
-  const shelf = ItemDefinitionSchema.parse(
-    (items as { id: string }[]).find((i) => i.id === 'station-shelf'),
-  );
+describe.each([
+  ['station-shelf', stationShelfLayout],
+  ['deep-shelf', deepShelfLayout],
+] as const)('the open shelf %s', (prop, layoutOf) => {
+  const shelf = ItemDefinitionSchema.parse((items as { id: string }[]).find((i) => i.id === prop));
   const [w, h, d] = shelf.visual.size;
-  const drawn = PROP_BUILDERS['station-shelf']!(shelf.visual.size);
+  const drawn = PROP_BUILDERS[prop]!(shelf.visual.size);
 
   it('fits its box in two draws, within its budget', () => {
     expectProp(drawn, 'box', [w, h, d]);
@@ -88,7 +89,7 @@ describe('the station shelf', () => {
 
   it('draws nothing over a board but its lip: parts stand on the board, on its tray', () => {
     // The boards physics holds the parts on (the layout's three, under its top board).
-    const boards = stationShelfLayout([w, h, d]).slice(3, 6);
+    const boards = layoutOf([w, h, d]).slice(3, 6);
     const tops = boards.map(({ center, size: [, bh] }) => center[1] + bh / 2);
     for (const { geometry } of drawn) {
       const at = geometry.getAttribute('position');
