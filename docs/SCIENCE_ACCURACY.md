@@ -14,8 +14,10 @@
 
 - Mọi con số của mô phỏng và lời giải đều do engine tất định tính ra. Khi phân tích đề, AI (LLM) chỉ
   trích xuất dữ kiện đề bài và diễn giải kết quả bằng lời.
-- AI Teacher trả lời câu hỏi tự do, nên có thể tự viết ra số. App đối chiếu từng số với đề, lời người
-  học và kết quả SimLab tính; số nào không khớp thì bị gắn nhãn “Số do AI tự đưa ra”.
+- AI Teacher trả lời câu hỏi tự do, nên có thể tự viết ra số. App đối chiếu những số trông như một giá
+  trị (có đơn vị, sau dấu “=”, số thập phân, số lớn hơn 10) với câu hỏi, cuộc trò chuyện, kết quả SimLab tính
+  và phần màn hình đã chia sẻ; số nào không có ở đó thì bị gắn nhãn “Số do AI tự đưa ra”. Số đếm nhỏ (“2 tế bào
+  con”) không được kiểm.
 - Mỗi mô phỏng có **Thẻ Khoa học** ghi rõ: mô hình, phương trình, giả định, phạm vi hợp lệ, mức
   tin cậy và nguồn.
 - Có ba mức tin cậy:
@@ -86,7 +88,7 @@ thời gian thực với lời giải chính xác.
 | Lò xo, con lắc lò xo                  | Dùng **nghiệm giải tích chính xác** để cập nhật, kể cả khi có lực cản (tắt dần dưới tới hạn, tới hạn, quá tới hạn)                                                          | Chính xác                                               | Cả 4 chế độ so với DOPRI5 (10⁻⁹); T = 2π√(m/k); cơ năng bảo toàn đến 10⁻¹²                                                                                                                                                                              |
 | Con lắc đơn                           | RK4 với 8 bước con mỗi Δt (h ≈ 0,52 ms). Mô hình góc nhỏ chạy song song bằng nghiệm chính xác                                                                               | Chính xác khi không có lực cản; gần đúng khi có lực cản | Chu kì đo trong mô phỏng khớp công thức T = 4√(l/g)K(sin(α₀/2)); ở 60° sai lệch so với công thức góc nhỏ là 7,32 %; cơ năng trôi < 10⁻¹⁰                                                                                                                |
 | Bảo toàn cơ năng (vật trên đường ray) | RK4 với 8 bước con cho phương trình có ràng buộc                                                                                                                            | Chính xác (tốc độ tính từ bảo toàn cơ năng)             | v(đáy) = √(2gH) so với DOPRI5; cơ năng trôi < 10⁻⁹ trong 20 s                                                                                                                                                                                           |
-| Va chạm 1D/2D                         | Chuyển động thẳng đều giữa hai va chạm. Thời điểm va chạm giải chính xác, xung lực tính theo hệ số phục hồi e                                                               | Chính xác                                               | Hai vật cùng khối lượng va chạm đàn hồi thì trao đổi vận tốc; va chạm xiên hai vật cùng khối lượng thì hai hướng vuông góc; kết quả khớp cách tính trong hệ khối tâm                                                                                    |
+| Va chạm 1D/2D                         | Giữa hai va chạm: chuyển động thẳng đều, hoặc chậm dần đều khi có ma sát. Thời điểm va chạm giải chính xác, xung lực tính theo hệ số phục hồi e                             | Chính xác                                               | Hai vật cùng khối lượng va chạm đàn hồi thì trao đổi vận tốc; va chạm xiên hai vật cùng khối lượng thì hai hướng vuông góc; kết quả khớp cách tính trong hệ khối tâm                                                                                    |
 | Chuyển động tròn đều                  | Pha chính xác φ = φ₀ ± ωt với t = n·Δt (không cộng dồn); không có gì kéo được                                                                                               | Chính xác                                               | DOPRI5 tích phân r″ = −(F_ht/(m·r))·r⃗ (rtol 10⁻¹²): bán kính giữ nguyên, vị trí khớp engine ở bốn thời điểm, chu kì đo qua y = 0 (đi lên) khớp 2πr/v tới 10⁻⁹                                                                                           |
 | Giao thoa sóng hai nguồn              | Công thức chính xác u = a·cos(ω₁t − k₁d₁) + a·cos(ω₂t − k₂d₂) tại t = i·Δt (Δt ≤ T/200); kéo nguồn hay M là đổi thông số, chạy lại từ t = 0                                 | Chính xác (độ dốc 2a·k ≤ 0,1); gần đúng khi biên độ lớn | Số cực đại, cực tiểu trên S₁S₂: công thức so với quét biên độ (tổng hai phasor) dọc đoạn; chu kì phách đo trên li độ tại M khớp 1/\|f₁ − f₂\| tới 0,2 %; mỗi sóng giải lại bằng DOPRI5 trên phương trình sóng dọc một tia (sai số O(Δx²), hội tụ bậc 2) |
 | Sóng dừng trên dây                    | Công thức chính xác y = 2A·sin(kx)·sin(ωt) tại t = i·Δt (Δt ≤ T/200); không có gì kéo được                                                                                  | Chính xác (độ dốc 2A·k ≤ 0,1); gần đúng khi biên độ lớn | DOPRI5 trên phương trình sóng của dây chia đoạn, hai đầu cố định: 240/480 đoạn sai số O(Δx²), hội tụ bậc 2; 200 đoạn tần số mode khớp n·v/(2L) tới 10⁻⁹                                                                                                 |
@@ -301,7 +303,7 @@ phương pháp cho từng phân tử trong app và trong Thẻ Khoa học).
 
 Các chủ đề có mô hình tính (di truyền, quần thể, sinh thái, enzyme, vận chuyển qua màng) dùng **công
 thức**, và test tự động kiểm phép tính. Test không kiểm được nội dung chữ: nhiều bài theo sách lớp 10–12
-là bài học có hướng dẫn, chỉ có chữ, và một số bài dùng số liệu in trong sách (`data/*_kntt.json`); tất
+là bài học có hướng dẫn, chỉ có chữ, và một số bài dùng số liệu in trong sách (như các tệp `data/*_kntt.json`); tất
 cả đang chờ giáo viên duyệt. Bài “Tế bào nhân sơ và nhân thực” là **định tính**: bảng bộ phận chỉ
 có chữ (không có số), chờ giáo viên duyệt (`DATA_REVIEW.md`, mục `CELL3D-*`). Bài “Từ tế bào đến
 DNA” chỉ dùng **số in trong sách** (kích thước, số histone, số cặp nucleotide) và hằng số B-DNA của
@@ -404,12 +406,12 @@ tương ứng, không che giấu.
 
 ## 10. Cách tự kiểm chứng
 
-| Lệnh                                  | Kiểm tra                                                                           | Kết quả (29/12/2026, bản 0.13.1)                                                                             |
-| ------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `npm test`                            | Unit test: bộ giải, mọi chủ đề Vật lý, AI (quy tắc kiểm tra), Hóa, Sinh, tệp dự án | 717 tệp, 9183 test đạt (3 test bỏ qua: hai bài chạy riêng bằng `npm run test:slow`, một bài cần card đồ họa) |
-| `npm run test:e2e`                    | Chạy app thật trong Chromium: AI (giả lập), mọi chủ đề Hóa/Sinh, lưu/mở, lịch sử   | 584 test đạt (421 màn hình 2D, 162 hình 3D, 1 đo tốc độ)                                                     |
-| `cargo test` (trong `src-tauri`)      | Rust: gọi AI, lịch sử SQLite, lưu tệp, cập nhật trong app                          | 312 test đạt trên Windows                                                                                    |
-| `npm test` (trong `game`)             | SimLab 3D: mô hình thí nghiệm, thao tác, lưu lượt chơi                             | 531 tệp, 7569 test đạt                                                                                       |
-| `npm run golden:llm`                  | 71 đề chuẩn với mô hình Gemini thật (`GEMINI_API_KEY`)                             | tùy mô hình (cần mạng)                                                                                       |
-| `node scripts/perf/measure.mjs`       | Khởi động, bộ nhớ, FPS của bản build                                               | xem `docs/PERFORMANCE.md`                                                                                    |
-| Trong app: menu ☰ → Nguồn & Giả định | Nguồn của mọi bộ dữ liệu, số mục chờ duyệt, giả định của chủ đề đang mở            | —                                                                                                            |
+| Lệnh                                  | Kiểm tra                                                                           | Kết quả (29/12/2026, bản 0.13.1)                                                                                        |
+| ------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `npm test`                            | Unit test: bộ giải, mọi chủ đề Vật lý, AI (quy tắc kiểm tra), Hóa, Sinh, tệp dự án | 717 tệp, 9183 test đạt (3 test bỏ qua: hai bài chạy riêng bằng `npm run test:slow`, một bài cần trình duyệt có WebGL 2) |
+| `npm run test:e2e`                    | Chạy app thật trong Chromium: AI (giả lập), mọi chủ đề Hóa/Sinh, lưu/mở, lịch sử   | 584 test đạt (421 màn hình 2D, 162 hình 3D, 1 đo tốc độ)                                                                |
+| `cargo test` (trong `src-tauri`)      | Rust: gọi AI, lịch sử SQLite, lưu tệp, cập nhật trong app                          | 312 test đạt trên Windows                                                                                               |
+| `npm test` (trong `game`)             | SimLab 3D: mô hình thí nghiệm, thao tác, lưu lượt chơi                             | 531 tệp, 7569 test đạt                                                                                                  |
+| `npm run golden:llm`                  | 71 đề chuẩn với mô hình Gemini thật (`GEMINI_API_KEY`)                             | tùy mô hình (cần mạng)                                                                                                  |
+| `node scripts/perf/measure.mjs`       | Khởi động, bộ nhớ, FPS của bản build                                               | xem `docs/PERFORMANCE.md`                                                                                               |
+| Trong app: menu ☰ → Nguồn & Giả định | Nguồn của mọi bộ dữ liệu, số mục chờ duyệt, giả định của chủ đề đang mở            | —                                                                                                                       |

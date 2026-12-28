@@ -39,9 +39,6 @@ Quyết định của người dùng (13/10/2026):
   Claude điền bản nộp trong Chrome của người dùng: chữ "Có gì mới" 0.8.2 (vi, en) lấy từ hai tệp
   listing, lý do `runFullTrust` giữ từ lần trước; người dùng tự kéo tệp gói vào (tiện ích Chrome chỉ
   gửi được tệp dưới 10 MB). Ảnh giữ như bản nộp 4.
-- **Bản nộp kế tiếp (chưa nộp):** chữ "Có gì mới" là mục "— bản 0.13.1". Gói phải lấy từ một lượt Release
-  chạy trên `main` từ `36dfcbd0` trở đi (có 18 bài hình 3D dựng lại); gói đó mang số `0.13.0.0` vì phần lõi
-  vẫn là 0.13.0. Không dùng gói của lượt phát hành 0.13.0: gói đó chưa có hình 3D mới.
 - Ảnh chụp 0.12.1 (21/11/2026; người dùng: "thay đổi ảnh screenshot mới trong ms store"): 8 ảnh PNG
   1366×768 của giao diện hiện tại (giao diện Bàn thí nghiệm của bộ ảnh 0.8.1 đã bỏ từ 15/11/2026),
   thứ tự = tên tệp: 1 sinh thái 3D (Con mồi – vật ăn thịt), 2 SimLab 3D (menu của game), 3 giao thoa
@@ -114,6 +111,9 @@ Quyết định của người dùng (13/10/2026):
   `runFullTrust` còn nguyên, "Publish this submission as soon as it passes certification"), rồi Claude
   bấm **Submit for certification**. Ảnh chụp giữ 8 ảnh của bản 0.12.1. GitHub Release v0.12.3 chưa có
   (cần người dùng chạy Release với `publish = true` và duyệt).
+- **Bản nộp kế tiếp (chưa nộp):** chữ "Có gì mới" là mục "— bản 0.13.1". Gói phải lấy từ một lượt Release
+  chạy trên `main` từ `36dfcbd0` trở đi (có 18 bài hình 3D dựng lại); gói đó mang số `0.13.0.0` vì phần lõi
+  vẫn là 0.13.0. Không dùng gói của lượt phát hành 0.13.0: gói đó chưa có hình 3D mới.
 - Tự nộp từ GitHub Actions: **không dùng** (quyết định 13/10/2026, xem bước 7).
 
 ### Chụp lại ảnh AI Teacher (ảnh 2) trước bản nộp 4
