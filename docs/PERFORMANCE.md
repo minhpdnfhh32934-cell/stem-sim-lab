@@ -225,7 +225,12 @@ một khung, thời gian trong game chạy chậm lại. Rẽ nhánh trong shade
 
 - **Cộng hưởng:** bấm "Bắt đầu" ở thử thách từng làm app đứng 5,4 giây (Node); nay 12 ms. Phép kiểm chéo chỉ tích phân khi
   có người đọc nó, giá trị và sai số cho phép giữ nguyên.
-- **Đồ thị:** dấu mốc di chuyển không vẽ lại các đường cong. **Giao thoa:** mặt nước giữ ảnh sóng khi hình không đổi chỗ.
+- **Đồ thị:** khi chỉ dấu mốc di chuyển, đường cong, thang đo và trục không phải tính lại; uPlot vẫn xóa và tô lại cả hình từ
+  những đường đã tính, theo nhịp vẽ đồ thị của mức chất lượng. Chú giải đọc đúng dữ liệu của đường cong đang hiện.
+- **Vết chuyển động** của bài chạy không có điểm dừng: phút cuối vẽ đủ; phần trước đó chỉ giữ những đoạn tới chỗ mới (dao động
+  tắt dần vẫn thấy cung rộng lúc đầu). Con lắc sau 199 giây: thêm 390 điểm; mỗi khung dưới 0,01 ms, mỗi 40 bước tính lại một lần
+  hết 0,5 ms (×10: 2,5 ms), trung vị trong Node.
+- **Giao thoa:** mặt nước giữ ảnh sóng khi hình không đổi chỗ.
 - **Trò chuyện:** mỗi đoạn chữ mới chỉ vẽ lại câu đang viết. **Đo phần cứng lúc mở app** chia thành lát 50 ms.
 
 **Sinh học**
@@ -234,7 +239,9 @@ một khung, thời gian trong game chạy chậm lại. Rẽ nhánh trong shade
   nào được sửa kết quả chung).
 - **Trôi dạt di truyền** rút số nhị thức nhanh hơn, cùng hạt giống cho cùng kết quả. Trung vị trong Node: 2,2 → 0,8 ms,
   43 → 10 ms, 200 → 48 ms. Mặt đảo ở mức Vừa: 6 228 → 1 119 lần tính nhiễu mỗi đảo.
-- Bốn bài quần thể cập nhật chữ và đồ thị 10 lần mỗi giây thay vì 60; hình vẫn vẽ mỗi nhịp theo thời gian đúng.
+- Bốn bài quần thể không còn vẽ lại trang 60 lần mỗi giây. **Hardy–Weinberg, trôi dạt di truyền:** chữ, đồ thị và hình cùng sang
+  thế hệ mới ngay khi tới (trôi dạt 150 thế hệ: 12–13 lần mỗi giây). **Tăng trưởng logistic, vật ăn thịt – con mồi:** chữ, đồ thị
+  và số hình đếm được đổi cùng lúc, 10 lần mỗi giây; chuyển động vẫn vẽ mỗi nhịp theo thời gian đúng.
 
 **SimLab 3D**
 
@@ -606,7 +613,7 @@ Tải thêm khi mở lần đầu: bãi cỏ 1,5 MB, xưởng 0,95 MB. Mức Th�
 **Thước rơi với hai người:** `timing3d.test.ts` đo cả cảnh với đúng số tam giác của hai mô hình Rocketbox nguồn; mỗi người gộp thành ba mẻ vật liệu. Hai bàn tay dự phòng (chỉ khi không tải được người): **15 lệnh vẽ, 2 410 tam giác**. Hai người: **19 lệnh vẽ, 17 162 tam giác** (người chiếm 6 lệnh, 16 960 tam giác), tính với năm đường nối nhãn; trên màn hình thường có bốn. Đều dưới `PLACE_BUDGET` (40 lệnh vẽ, 30 000 tam giác), không tính lượt vẽ bóng. Từ 23/12/2026 mỗi điểm trùng của mô hình chỉ lưu một lần (GLB 0,89 MB → 0,37 MB, tính cả thế tay thứ hai).
 
 **Watchdog bộ nhớ** (`src/perf/memory.ts`): 10 giây đọc heap JS một lần (WebView2/Chromium). Khi vượt
-80 % ngân sách 300 MB (hoặc 80 % giới hạn heap), app giải phóng bộ nhớ đệm đã đăng ký (ví dụ: bản
+1000 MB (hoặc 80 % giới hạn heap, nếu thấp hơn; trước 28/12/2026 là 240 MB, nên lần nào mở SimLab 3D cũng báo), app giải phóng bộ nhớ đệm đã đăng ký (ví dụ: bản
 ghi đồ thị vật lý giữ lại một nửa số mẫu — chỉ giảm độ phân giải đồ thị, không ảnh hưởng mô phỏng)
 và hiện cảnh báo một lần. Ở chế độ Nâng cao, thanh trạng thái hiện mức chất lượng, FPS và RAM hiện
 tại; menu Tệp → **Thông tin máy** (#201) cho xem ba số đó, kèm lần đo mức chất lượng.

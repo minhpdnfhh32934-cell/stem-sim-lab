@@ -101,7 +101,10 @@ export function XYChart(props: XYChartProps) {
     () => ({ x, series, marker, markerY, version }),
     [x, series, marker, markerY, version],
   );
-  /** What the chart must show, and what it was last drawn with. */
+  /**
+   * What the chart must show, and what it was last drawn with. The legend and the marker read
+   * `drawn` only: between two draws the curves on screen are still those.
+   */
   const latest = useRef(shown);
   const drawn = useRef(shown);
 
@@ -194,7 +197,7 @@ export function XYChart(props: XYChartProps) {
           {
             label: xLabel,
             value: (u, v: number | null) => {
-              const now = latest.current;
+              const now = drawn.current;
               const exact = now.series.some((s) => s.at) ? (m: number) => m : undefined;
               return fmt(legendValue(u, v, now.marker, exact), xUnit);
             },
@@ -216,14 +219,14 @@ export function XYChart(props: XYChartProps) {
                   ? { show: true, size: s.markers ? 7 : 5, fill: stroke }
                   : { show: false },
               value: (u: uPlotType, v: number | null) =>
-                fmt(legendValue(u, v, latest.current.marker, latest.current.series[i]?.at), yUnit),
+                fmt(legendValue(u, v, drawn.current.marker, drawn.current.series[i]?.at), yUnit),
             };
           }),
         ],
         hooks: {
           setLegend: [
             (u) => {
-              restLegend(u, latest.current.marker);
+              restLegend(u, drawn.current.marker);
             },
           ],
           draw: [
@@ -233,7 +236,7 @@ export function XYChart(props: XYChartProps) {
               host.dataset.yTicks = String(splits?.length ?? 0);
             },
             (u) => {
-              const { marker: m, markerY: my } = latest.current;
+              const { marker: m, markerY: my } = drawn.current;
               if (m === null || m === undefined) return;
               const px = u.valToPos(m, 'x', true);
               const ctx = u.ctx;
@@ -303,7 +306,8 @@ export function XYChart(props: XYChartProps) {
       const before = drawn.current;
       drawn.current = shown;
       if (!sameCurves(before, shown)) plot.setData(dataOf(shown));
-      // Only the marker moved: the curves, scales and axes stay as they were worked out.
+      // Only the marker moved: uPlot clears and paints the whole picture again, but from the paths,
+      // scales and axes it has already worked out.
       else if (before.marker !== marker || before.markerY !== markerY) plot.redraw(false);
       restLegend(plot, marker);
     },

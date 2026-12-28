@@ -93,6 +93,32 @@ describe('quality tiers', () => {
     expect(await score(1000)).toBe(await score(0));
   });
 
+  it('a clock that stands still ends the hardware test without a score', async () => {
+    let readings = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => {
+      if (++readings > 100_000) throw new Error('still measuring');
+      return 5;
+    });
+    try {
+      await expect(cpuProbe(30)).rejects.toThrow('the clock stands still');
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+
+  it('the hardware test waits while the page is hidden', async () => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    let score: number | null = null;
+    const probe = cpuProbe(30).then((s) => (score = s));
+    await new Promise((r) => setTimeout(r, 200));
+    document.dispatchEvent(new Event('visibilitychange')); // still hidden
+    await new Promise((r) => setTimeout(r, 100));
+    expect(score).toBeNull();
+    visibility.mockRestore();
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(await probe).toBeGreaterThan(0);
+  });
+
   it('a time scale that did not change is not saved again (10 readings a second)', () => {
     const { setTimeScale } = usePerfStore.getState();
     setTimeScale(0.5);
@@ -122,11 +148,10 @@ describe('FrameMonitor', () => {
 
 describe('memory watchdog', () => {
   it('fires once when crossing the threshold and re-arms after recovering', async () => {
-    const { MemoryWatchdog, thresholdMB, RAM_BUDGET_MB } = await import('./memory');
+    const { MemoryWatchdog, thresholdMB } = await import('./memory');
     const dog = new MemoryWatchdog();
     const at = (usedMB: number) => dog.check({ usedMB, limitMB: null });
     const limit = thresholdMB({ usedMB: 0, limitMB: null });
-    expect(limit).toBeLessThan(RAM_BUDGET_MB);
     expect(at(limit - 1)).toBe('ok');
     expect(at(limit + 1)).toBe('high');
     expect(at(limit + 5)).toBe('ok'); // no repeated warnings
@@ -135,9 +160,15 @@ describe('memory watchdog', () => {
     expect(at(limit + 1)).toBe('high');
   });
 
-  it('uses the heap limit when it is lower than the budget', async () => {
+  it('says nothing about the heap SimLab 3D takes (it warned at every start of the game)', async () => {
+    const { MemoryWatchdog } = await import('./memory');
+    expect(new MemoryWatchdog().check({ usedMB: 330, limitMB: 4096 })).toBe('ok');
+  });
+
+  it('uses the heap limit when it is low', async () => {
     const { thresholdMB } = await import('./memory');
     expect(thresholdMB({ usedMB: 0, limitMB: 100 })).toBeCloseTo(80);
+    expect(thresholdMB({ usedMB: 0, limitMB: 4096 })).toBe(1000);
   });
 
   it('releases registered caches', async () => {

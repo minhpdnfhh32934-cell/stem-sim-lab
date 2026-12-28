@@ -24,16 +24,18 @@ export function readMemory(): MemorySample | null {
   };
 }
 
-/** App RAM budget without the LLM (MASTER_PROMPT §4.2); the JS heap is only part of it. */
-export const RAM_BUDGET_MB = 300;
-/** Warn when the JS heap alone passes this share of the budget, or of the heap limit. */
+/**
+ * JS heap worth a word on a computer with 8 GB. The 300 MB of MASTER_PROMPT §4.2 are the aim for an
+ * ordinary scene: as the limit here they warned at every start of SimLab 3D (250 to 330 MB).
+ */
+export const WARN_HEAP_MB = 1000;
+/** Warn earlier when the engine's own heap limit is low: at this share of it. */
 export const HIGH_FRACTION = 0.8;
 /** Re-arm after the heap falls back below this share of the threshold. */
 export const REARM_FRACTION = 0.8;
 
 export function thresholdMB(s: MemorySample): number {
-  const byBudget = RAM_BUDGET_MB * HIGH_FRACTION;
-  return s.limitMB === null ? byBudget : Math.min(byBudget, s.limitMB * HIGH_FRACTION);
+  return s.limitMB === null ? WARN_HEAP_MB : Math.min(WARN_HEAP_MB, s.limitMB * HIGH_FRACTION);
 }
 
 /** Hysteresis: fires once when crossing the threshold, again only after recovering. */

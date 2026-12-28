@@ -95,8 +95,12 @@ export interface Bio3DScene {
   calloutObstacles?: (view: string | undefined) => Pick<LabelObstacles, 'avoid' | 'regions'>;
   /** Names this picture has room for when that is more than the tier's cap (a labelled diagram). */
   calloutCap?: number;
-  /** Moves the scene to time t (s, the lesson's own time); no allocation. */
-  setTime?: (t: number) => void;
+  /**
+   * Moves the scene to time t (s, the lesson's own time); no allocation. `said`: the time the page
+   * gives now, up to a tenth of a second behind while the lesson plays. What the picture counts or
+   * writes is of `said`, so it never disagrees with the page; what only moves is of t.
+   */
+  setTime?: (t: number, said?: number) => void;
   /** Illustrative motion (Brownian particles): advances by dt seconds of animation. */
   tick?: (dt: number) => void;
   /** Resizes only view-dependent illustration when the camera switches framing. */
