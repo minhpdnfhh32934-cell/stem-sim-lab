@@ -66,7 +66,7 @@ const LAMP_GLOW = new THREE.Color('#ffc477');
 /** The game's ground between the blocks: lawns and gardens (`gardens`), or plain grass. */
 const GRASS = '#6f9a52';
 /** The game's roofs, lighter and cooler: over 1, since the kit's asphalt picture is dark. */
-const ROOF = new THREE.Color(1.9, 2.25, 2.6);
+const ROOF = new THREE.Color(3.1, 3.5, 3.9);
 const PAINTS = ['#c8ccd0', '#1d2228', '#8a1f1f', '#2a4a7a', '#e8e6df', '#5b5f63'].map(
   (c) => new THREE.Color(c),
 );
