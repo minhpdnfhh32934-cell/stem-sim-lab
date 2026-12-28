@@ -136,7 +136,7 @@ import { DarkroomGlow } from './darkroomGlow';
 import { type DressPart, dressRoom } from './dress';
 import { laserPath } from './dress/darkroom';
 import { fittings } from './dress/fittings';
-import { floorShine, type Lamp, mirrorFloor, wallMap } from './floorMirror';
+import { type Lamp, mirrorFloor, showMirror, wallMap } from './floorMirror';
 import { paintSky } from './sky';
 import { SkyGlass } from './skyGlass';
 import type * as CityModule from './city/CityView';
@@ -144,6 +144,7 @@ import { around, glassGrid, glassPane, type Rect } from './glassFloor';
 import {
   type Footprint,
   type Pool,
+  drawSun,
   setRoomShade,
   setRoomShadeStrength,
   shadeMap,
@@ -180,6 +181,8 @@ interface SceneRooms {
   /** What they were built from: High's fittings come and go with the preset. */
   readonly rooms: readonly RoomDefinition[];
   readonly enhanced: boolean;
+  /** The floors that show a sheen, but on Low. */
+  readonly shiny: readonly (readonly [THREE.MeshStandardMaterial, RoomDefinition])[];
   /** Its glass floor, if it has one drawn (High): where it is, and the city's detail. */
   readonly glass: {
     readonly box: THREE.Box3;
@@ -2578,7 +2581,7 @@ export class WorldRenderer implements GameSystem {
         if (this.device) void this.dressAhead(rooms);
         else {
           // No WebGL (tests): in idle time, as before.
-          for (const room of rooms) this.idle.push(() => void this.wallsOf(room));
+          for (const room of rooms) this.idle.push(() => void this.dressOf(room));
           this.runIdle();
         }
       }),
@@ -2935,7 +2938,10 @@ export class WorldRenderer implements GameSystem {
   private setLighting(mode: 'basic' | 'enhanced'): void {
     this.enhanced = mode === 'enhanced';
     this.roomLit = this.enhanced && QUALITY[this.game.graphicsQuality].roomLights;
-    floorShine.value = this.roomLit ? 1 : 0;
+    // Low is drawn without the sun and the floors' sheen: its cards would pay for every pixel.
+    drawSun(this.roomLit);
+    for (const { shiny } of this.sceneRooms.values())
+      for (const [floor, room] of shiny) this.shineFloor(floor, room);
     this.hemisphere.color.set(this.enhanced ? '#f2f6ff' : '#ffffff');
     this.hemisphere.groundColor.set(this.enhanced ? '#a9a8a4' : '#56606b');
     // Hidden lights are left out of the shaders; only a change of preset or model changes them.
@@ -3510,6 +3516,7 @@ export class WorldRenderer implements GameSystem {
     const twin = m.clone();
     twin.aoMap = this.unlit;
     twin.aoMapIntensity = 1 - SWITCHED_OFF_AMBIENT;
+    showMirror(twin, m.defines?.FLOOR_MIRROR !== undefined); // a floor's sheen goes out with its lamps
     return twin;
   }
 
@@ -3801,8 +3808,15 @@ export class WorldRenderer implements GameSystem {
     return image;
   }
 
-  /** The sheen of a room's floor: its walls and lamps, seen in it (floorMirror.ts). */
+  /**
+   * The sheen of a room's floor: its walls and lamps, seen in it (floorMirror.ts). Not on Low,
+   * where not even the walls' map is made.
+   */
   private shineFloor(floor: THREE.MeshStandardMaterial, room: RoomDefinition): void {
+    if (!this.roomLit || floor.userData.floorMirror !== undefined) {
+      showMirror(floor, this.roomLit);
+      return;
+    }
     const lamps = room.placements.flatMap((p): Lamp[] => {
       const visual = this.game.content.items.tryGet(p.item)?.visual;
       if (visual?.material !== 'light' || p.position[1] < room.bounds.max[1] - 0.3) return [];
@@ -3842,6 +3856,7 @@ export class WorldRenderer implements GameSystem {
     const panes: SunPane[] = [];
     let roof: SunRoof | null = null;
     const all: THREE.Material[] = [];
+    const shiny: [THREE.MeshStandardMaterial, RoomDefinition][] = [];
     for (const room of rooms) {
       // Enhanced: matte paint on walls and ceiling, a sealed floor with a little sheen under the
       // sun, the ceiling's glow; basic keeps the look every room had (fully rough, no glow).
@@ -3929,7 +3944,10 @@ export class WorldRenderer implements GameSystem {
         mesh.userData.roomId = room.id;
         group.add(mesh);
       }
-      if (enhanced && shinyFloor(room)) this.shineFloor(materials.floor, room);
+      if (enhanced && shinyFloor(room)) {
+        shiny.push([materials.floor, room]);
+        this.shineFloor(materials.floor, room);
+      }
       if (room.style === 'optics-darkroom')
         this.darkroomGlow.add(room.id, group, laserPath(room), all);
       for (const ambient of this.ambients) ambient.add(room, group, all, this.ambientTools);
@@ -3944,7 +3962,7 @@ export class WorldRenderer implements GameSystem {
     this.darknessDirty = true;
     this.shadeSoon();
     const windows = { panes, roof };
-    this.sceneRooms.set(sceneId, { group, materials: all, rooms, enhanced, glass, windows });
+    this.sceneRooms.set(sceneId, { group, materials: all, rooms, enhanced, shiny, glass, windows });
     this.sunRoom = undefined;
     // Its city is loaded when the player walks onto the glass's room (`syncCity`), not with the
     // scene: a neighbour scene attached while the player is elsewhere brings no city.

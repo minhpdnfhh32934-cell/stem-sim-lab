@@ -205,10 +205,25 @@ export function setRoomShadeStrength(shade: number, bounce: number, pool: number
   uniforms.uRoomPool.value = pool;
 }
 
+let sunny = false;
+
+/**
+ * Whether the materials' programs follow the sun through the windows (sunlight.ts). Left out of
+ * Low's, whose cards would pay for every pixel of it; it takes effect with the preset's own lights,
+ * which make three.js look for a program anew.
+ */
+export function drawSun(on: boolean): void {
+  sunny = on;
+}
+
 /** The pool round (x, z) this much brighter than the others (0: as they are). */
 export function setPoolInUse(x: number, z: number, gain: number): void {
   uniforms.uRoomUse.value.set(x, z, gain);
 }
+
+/** The sun through a window, with the pools' light; not on the floor under a bench. */
+const SUNNED = /* glsl */ `roomPool += uSunLight * ( roomSun( vRoomAt ) * max( dot( roomN, uSunAt ), 0.0 )
+    * ( 1.0 - max( roomN.y, 0.0 ) * smoothstep( 0.35, 0.7, room.r ) * ( 1.0 - smoothstep( 0.03, 0.1, foot ) ) ) );`;
 
 /**
  * Every lit material without a shader of its own takes the shade. On the prototype: the materials
@@ -217,7 +232,7 @@ export function setPoolInUse(x: number, z: number, gain: number): void {
  */
 THREE.MeshStandardMaterial.prototype.onBeforeCompile = function roomShade(shader, renderer) {
   if (!shaded.has(renderer)) return;
-  Object.assign(shader.uniforms, uniforms, sunUniforms);
+  Object.assign(shader.uniforms, uniforms, sunny ? sunUniforms : {});
   shader.vertexShader = shader.vertexShader
     .replace('void main() {', 'varying vec3 vRoomAt;\nvoid main() {')
     .replace(
@@ -244,15 +259,14 @@ uniform float uRoomShade;
 uniform float uRoomBounce;
 uniform float uRoomPool;
 uniform vec3 uRoomUse;
-${SUN_PARS}
+${sunny ? SUN_PARS : ''}
 void main() {`,
     )
     .replace(
       '#include <normal_fragment_maps>',
       /* glsl */ `#include <normal_fragment_maps>
 float roomBounce = 0.0;
-float roomPool = 0.0;
-float roomSunned = 0.0;
+vec3 roomPool = vec3( 0.0 );
 float roomStood = 0.0; // the shade of what stands here
 {
   vec3 roomN = inverseTransformDirection( normal, viewMatrix );
@@ -274,18 +288,19 @@ float roomStood = 0.0; // the shade of what stands here
   roomBounce = uRoomBounce * inside * lit * mix( 0.4, 1.0, smoothstep( 0.1, 0.8, vRoomAt.y / max( room.g * ${TALLEST_M.toFixed(1)}, 1.0 ) ) );
   // A pool of light falls from above: on tops more than on sides, most on the floor (darker than
   // what stands on it, it would hardly show there), gone over a head's height.
-  roomPool = uRoomPool * inside * max( 0.0, 2.008 * here - 1.008 )
+  roomPool = vec3( 0.85, 0.8, 0.68 ) * ( uRoomPool * inside * max( 0.0, 2.008 * here - 1.008 )
     * ( 0.62 + 0.38 * roomN.y + 1.1 * max( roomN.y, 0.0 ) * ( 1.0 - smoothstep( 0.03, 0.3, foot ) ) )
     * ( 1.0 - smoothstep( 1.2, 2.8, vRoomAt.y ) )
-    * ( 1.0 + uRoomUse.z * ( 1.0 - smoothstep( 1.4, 2.6, distance( vRoomAt.xz, uRoomUse.xy ) ) ) );
-  // The sun through a window; not on the floor under a bench.
-  roomSunned = roomSun( vRoomAt ) * max( dot( roomN, uSunAt ), 0.0 )
-    * ( 1.0 - max( roomN.y, 0.0 ) * smoothstep( 0.35, 0.7, room.r ) * ( 1.0 - smoothstep( 0.03, 0.1, foot ) ) );
+    * ( 1.0 + uRoomUse.z * ( 1.0 - smoothstep( 1.4, 2.6, distance( vRoomAt.xz, uRoomUse.xy ) ) ) ) );
+  ${sunny ? SUNNED : ''}
 }`,
     )
     .replace(
       '#include <lights_fragment_maps>',
-      '#include <lights_fragment_maps>\nirradiance += roomBounce * vec3( 0.97, 0.98, 1.0 ) + roomPool * vec3( 0.85, 0.8, 0.68 ) + roomSunned * uSunLight;',
+      '#include <lights_fragment_maps>\nirradiance += roomBounce * vec3( 0.97, 0.98, 1.0 ) + roomPool;',
     );
   addFloorMirror(this, shader);
+};
+THREE.MeshStandardMaterial.prototype.customProgramCacheKey = function roomShadeKey() {
+  return `${this.onBeforeCompile.toString()}${sunny ? 'sunny' : ''}`;
 };

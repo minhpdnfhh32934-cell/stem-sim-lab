@@ -138,11 +138,7 @@ function add(sum: Float32Array, at: number, { r, g, b }: THREE.Color, share: num
   sum[4 * at + 3] = (sum[4 * at + 3] ?? 0) + share;
 }
 
-/** 1: floors show their sheen; 0 on Low, which may not get slower. */
-export const floorShine = { value: 1 };
-
 const PARS = /* glsl */ `
-uniform float uMirrorOn;
 uniform sampler2D tMirrorWalls;
 uniform vec4 uMirrorPlan; // x0, x1, z0, z1
 uniform vec3 uMirrorRoom; // the floor, the ceiling over it, how much of a mirror
@@ -201,17 +197,29 @@ export function mirrorFloor(
     },
     uMirrorLamps: { value: Math.min(LAMPS, lamps.length) },
     uMirrorSky: sky,
-    uMirrorOn: floorShine,
   };
-  // Marked by a number: a copy of the material (a room being switched off) keeps it, and its sheen.
+  // Marked by a number: a copy of the material (a room being switched off) keeps it.
   const id = ++made;
   mirrors.set(id, own);
   material.userData.floorMirror = id;
-  material.defines = { ...material.defines, FLOOR_MIRROR: '' }; // a program of its own
+  showMirror(material, true);
   material.addEventListener('dispose', () => {
     texture.dispose();
     mirrors.delete(id);
   });
+}
+
+/**
+ * The sheen laid on a floor seen or not: a program of its own, so that unseen it costs nothing. A
+ * copy of the floor starts without (three.js copies no `defines`).
+ */
+export function showMirror(material: THREE.Material, on: boolean): void {
+  const { defines = {} } = material;
+  if ('FLOOR_MIRROR' in defines === on) return;
+  if (on) defines.FLOOR_MIRROR = '';
+  else delete defines.FLOOR_MIRROR;
+  material.defines = defines;
+  material.needsUpdate = true;
 }
 
 let made = 0;
@@ -219,11 +227,11 @@ const mirrors = new Map<number, Record<string, { value: unknown }>>();
 
 /** The sheen's part of a floor's shader (roomShade.ts, which knows where its pixels lie). */
 export function addFloorMirror(
-  { userData }: THREE.Material,
+  { userData, defines }: THREE.Material,
   shader: { uniforms: Record<string, { value: unknown }>; fragmentShader: string },
 ): void {
   const own = mirrors.get(userData.floorMirror as number);
-  if (!own) return;
+  if (!own || defines?.FLOOR_MIRROR === undefined) return;
   Object.assign(shader.uniforms, own);
   shader.fragmentShader = shader.fragmentShader
     .replace('void main() {', `${PARS}\nvoid main() {`)
@@ -232,7 +240,7 @@ export function addFloorMirror(
       /* glsl */ `{
   vec3 look = normalize( vRoomAt - cameraPosition );
   float along = 1.0 - max( - look.y, 0.0 );
-  float share = uMirrorOn * uMirrorRoom.z * ( 0.05 + 0.95 * along * along * along * along )
+  float share = uMirrorRoom.z * ( 0.05 + 0.95 * along * along * along * along )
     * ( 1.0 - smoothstep( 0.25, 0.7, roomStood ) );
   #ifdef USE_AOMAP
     share *= ambientOcclusion; // its lamps are going out

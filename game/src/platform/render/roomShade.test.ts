@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import rooms from '../../content/rooms.json';
 import { RoomDefinitionSchema } from '../../world/definitions';
 import {
+  drawSun,
   setRoomShade,
   setRoomShadeStrength,
   shadeMap,
@@ -143,6 +144,27 @@ describe('the soft shade where things meet (#481)', () => {
     });
     expect(strength()).toEqual([1, 0.9, 0.8]);
     setRoomShadeStrength(0, 0, 0);
+  });
+
+  it("follows the sun but in Low's programs, which are other ones", () => {
+    const renderer = {} as THREE.WebGLRenderer;
+    shadeRoomsOf(renderer);
+    const material = new THREE.MeshPhysicalMaterial();
+    const program = (sun: boolean) => {
+      drawSun(sun);
+      const { vertexShader, fragmentShader } = THREE.ShaderLib.physical;
+      const shader = { uniforms: {}, vertexShader, fragmentShader };
+      material.onBeforeCompile(shader as never, renderer);
+      return { ...shader, key: material.customProgramCacheKey() };
+    };
+    const [low, medium] = [program(false), program(true)];
+    drawSun(false);
+    expect(low.uniforms).not.toHaveProperty('uSunLight');
+    expect(low.fragmentShader).not.toMatch(/sun/i);
+    expect(low.fragmentShader).toContain('irradiance += roomBounce');
+    expect(medium.uniforms).toHaveProperty('uSunLight');
+    expect(medium.fragmentShader).toContain('roomSun( vRoomAt )');
+    expect(medium.key).not.toBe(low.key);
   });
 
   it('is nothing without a room', () => {

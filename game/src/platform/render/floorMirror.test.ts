@@ -4,7 +4,7 @@ import rooms from '../../content/rooms.json';
 import { RoomDefinitionSchema } from '../../world/definitions';
 import type { DressPart } from './dress';
 import { painted } from './dress/paint';
-import { addFloorMirror, mirrorFloor, wallMap } from './floorMirror';
+import { addFloorMirror, mirrorFloor, showMirror, wallMap } from './floorMirror';
 
 const room = RoomDefinitionSchema.parse(rooms.find((r) => r.id === 'phys-kinematics'));
 const { min, max } = room.bounds;
@@ -60,7 +60,7 @@ describe("the floor's sheen", () => {
     expect(at(map, 0, 0.5, 0.5)).toEqual([255, 255, 255, 0]);
   });
 
-  it('is laid by its floor alone, kept by a copy of it, and freed with it', () => {
+  it('is laid by its floor alone, on a copy of it when asked, off on Low, and freed with it', () => {
     const floor = new THREE.MeshStandardMaterial();
     const sky = { value: new THREE.Color() };
     mirrorFloor(floor, room, wallMap(room, [], grey), [[0, 0, 1.5, 0.3]], sky);
@@ -68,14 +68,27 @@ describe("the floor's sheen", () => {
       uniforms: {} as Record<string, { value: unknown }>,
       fragmentShader: 'void main() {\n#include <opaque_fragment>\n}',
     });
-    const [mine, copy, other, late] = [shader(), shader(), shader(), shader()];
+    const [mine, copy, other, late, low] = [shader(), shader(), shader(), shader(), shader()];
     addFloorMirror(floor, mine);
-    addFloorMirror(floor.clone(), copy);
+    // A copy has three.js's own `defines`: the same program as any other material's, so no sheen.
+    const twin = floor.clone();
+    addFloorMirror(twin, copy);
+    expect(copy.uniforms).toEqual({});
+    showMirror(twin, true);
+    addFloorMirror(twin, copy);
     addFloorMirror(new THREE.MeshStandardMaterial(), other);
     expect(mine.uniforms.uMirrorLamps?.value).toBe(1);
     expect(copy.uniforms.tMirrorWalls).toBe(mine.uniforms.tMirrorWalls);
     expect(copy.fragmentShader).toBe(mine.fragmentShader);
     expect(other.fragmentShader).toBe(shader().fragmentShader);
+    const { version } = floor;
+    showMirror(floor, false);
+    addFloorMirror(floor, low);
+    expect(low).toEqual(shader());
+    expect(floor.version).toBe(version + 1); // its program is made anew
+    showMirror(floor, true);
+    showMirror(floor, true);
+    expect(floor.version).toBe(version + 2);
     let freed = false;
     (mine.uniforms.tMirrorWalls?.value as THREE.Texture).addEventListener('dispose', () => {
       freed = true;
