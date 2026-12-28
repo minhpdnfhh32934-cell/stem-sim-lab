@@ -48,9 +48,8 @@ const FIT: Record<RoomStyle, StyleFit> = {
   hall: PLAIN,
   home: PLAIN,
   clean: PLAIN,
-  // On the hull panels (0.012 m), in the lower row; a sign over a 2.6 m doorway crosses the steel
-  // ledge (2.64–2.7 m, 0.035 m out), so it stands in front of it, under the cornice.
-  'starship-deck': { face: 0.014, socket: 0.72, signTop: 4.4, signFace: 0.04, detectors: true },
+  // On the hull panels (0.012 m), in the lower row; nothing on these walls stands out further.
+  'starship-deck': { face: 0.014, socket: 0.72, signTop: 4.4, signFace: 0.014, detectors: true },
   'future-gallery': { face: 0.014, socket: 0.72, signTop: 3.8, signFace: 0.04, detectors: true },
   // On the rounded lower panels (0.013 m); signs under the service pipes (3.0 m).
   'orbital-module': { face: 0.014, socket: 0.65, signTop: 2.85, signFace: 0.014, detectors: true },
