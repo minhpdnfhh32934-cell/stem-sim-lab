@@ -129,7 +129,9 @@ describe('the moving decorations', () => {
       const inside = new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max));
       expect(inside.expandByScalar(1e-6).containsBox(box), make.name).toBe(true);
       const sizeOf = (id: string) => content.items.tryGet(id)?.visual.size;
-      for (const placed of room.placements) {
+      // As flat on its wall as the drawings there: it passes behind what hangs before it.
+      const drawn = Math.min(box.max.x - box.min.x, box.max.z - box.min.z) < 0.005;
+      for (const placed of drawn ? [] : room.placements) {
         if (placed.item === EMBLEM_ITEM) continue; // its flight's lights are inside its own balls
         const [x0, y0, z0, x1, y1, z1] = footprint(placed, sizeOf) ?? [];
         if (x0 === undefined) continue;
@@ -175,7 +177,8 @@ describe.each([sample, ...AMBIENTS].map((make, i) => [make.name || `ambient ${i}
       expect(calm.pose()).toBe(posed);
 
       const start = pose();
-      play(1, 0, roomId); // the shortest show lasts 3 s
+      // Second by second, for the shortest show lasts 3 s and one begins only after 6 s.
+      for (let s = 0; s < 10 && pose() === start; s++) play(1, 0, roomId);
       expect(pose()).not.toBe(start);
       play(0.1, 1, roomId);
       const rest = pose();

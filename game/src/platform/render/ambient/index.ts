@@ -9,6 +9,7 @@ import type { Life } from './life';
 import { chargeArrows, compassWall } from './needles';
 import { pendulumWave } from './pendulumWave';
 import { strobePhotograph } from './strobe';
+import { threeThrows } from './throws';
 
 /** What a decoration is built with. */
 export interface AmbientTools {
@@ -49,6 +50,7 @@ export const AMBIENTS: readonly (() => Ambient)[] = [
   chargeArrows,
   newtonsCradle,
   strobePhotograph,
+  threeThrows,
   coasterTrain,
   emblemFlight,
 ];

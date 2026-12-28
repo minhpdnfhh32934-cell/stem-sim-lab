@@ -6,6 +6,8 @@ import { disc, drawnOn, mixed, type Point, ribbon } from './flat';
 // every metre and a long one under each of the signs 5 m, 10 m, 15 m, 20 m. Over them, at the same
 // true size, three throws of one speed: 30° and 60° come down at the same place, 45° goes furthest.
 
+/** The drawing's place on the room's east wall, from its north end and up from the floor (m). */
+export const PLACE = { along: [0, 26], up: 1.2 } as const;
 /** The launcher's place at the head of the lane, from the wall's north end, and the lane (m). */
 const START = 24.25;
 const LANE = 23;
@@ -17,7 +19,7 @@ const G = 9.81;
 export const FURTHEST = 11;
 const SPEED = Math.sqrt(G * FURTHEST);
 /** An image of the ball every so often (s), and the balls' radius (m). */
-const EVERY = 0.1;
+export const EVERY = 0.1;
 const BALL_R = 0.06;
 export const ANGLES = [30, 60, 45] as const;
 

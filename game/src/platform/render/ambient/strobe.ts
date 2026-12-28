@@ -15,6 +15,8 @@ const BALL_R = 0.09;
 const TAIL_S = 0.45;
 const LEAD_S = 0.2;
 const LAST_S = (BOUNCE.images - 1) * BOUNCE.everyS;
+/** The light's whole way (s): the throws on the other wall follow it (throws.ts). */
+export const STROBE_S = LEAD_S + LAST_S + 3 * TAIL_S;
 
 const LAW: Law = {
   name: 'strobe-photograph',
@@ -57,7 +59,7 @@ if ( aLaw.x > 0.0 ) {
   vColor.rgb = mix( mix( vec3( 0.84, 0.88, 0.91 ), vColor.rgb, 0.35 ), vColor.rgb, lit );
   glow = 0.8 * lit;
 }`,
-  seconds: LEAD_S + LAST_S + 3 * TAIL_S,
+  seconds: STROBE_S,
   pose(u, t, gain) {
     (u.uStrobe?.value as THREE.Vector2).set(t < 0 ? -10 : t - LEAD_S, t < 0 ? 0 : gain);
   },
