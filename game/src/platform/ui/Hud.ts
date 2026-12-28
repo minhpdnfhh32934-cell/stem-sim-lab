@@ -10,13 +10,15 @@ import { CardAdvance, stationCard } from '../../gameplay/experiment/guideCard';
 import { guideTaskId } from '../../gameplay/storage/guide';
 import { createHurtFrame, sampleBlastHurt, sampleHurt } from '../../gameplay/player/hurt';
 import { el, keyLabel } from './dom';
-import { GuideCardView } from './guideCardView';
+import { cardKeys, GuideCardView } from './guideCardView';
 import { TOUCH_KEYS } from './touchOffers';
 import { type Notice, type NoticeKind, NoticeQueue, noticeMarker } from './NoticeQueue';
 import { fireNotice, incidentNotice } from './fireNotices';
 import { protocolItem, protocolRows } from './protocolView';
 import type { ResultsPanel } from './ResultsPanel';
-import { promptKeys, worldPromptShown } from './promptKeys';
+import { type HandSign, handSigns, promptKeys, signName, worldPromptShown } from './promptKeys';
+import { fistActions } from '../handInput';
+import type { InteractionAction } from '../../gameplay/interaction/InteractionSystem';
 import { resultSummary } from './results';
 import { ensureRightStack, releaseRightStack } from './rightStack';
 import { FrameRedraw } from './frameRedraw';
@@ -112,6 +114,8 @@ export class Hud implements GameSystem {
    * The prompt and the objective, drawn again at most once a frame (in `update`): events only
    * mark them, as a scene's stations attaching publish hundreds in one frame.
    */
+  /** Whether the texts name the hands' signs now (else the keys). */
+  private handsShown = false;
   private readonly promptRedraw = new FrameRedraw(() => this.refreshPrompt());
   private readonly objectiveRedraw = new FrameRedraw(() => this.refreshObjective());
 
@@ -125,10 +129,7 @@ export class Hud implements GameSystem {
     this.card = new GuideCardView(
       'hud-objective-card',
       () => game.texts,
-      () => ({
-        interact: game.config.input.bindings.interact[0],
-        secondary: game.config.input.bindings.secondary[0],
-      }),
+      () => cardKeys(game),
     );
   }
 
@@ -652,6 +653,14 @@ export class Hud implements GameSystem {
       this.acting = acting;
       this.promptRedraw.mark();
     }
+    // The hands before the camera taken up or let go: keys or signs in every text.
+    if (this.game.input.handsOn !== this.handsShown) {
+      this.handsShown = this.game.input.handsOn;
+      this.root.classList.toggle('by-hand', this.handsShown);
+      this.renderLabels();
+      this.promptRedraw.mark();
+      this.objectiveRedraw.mark();
+    }
     this.clock += dt;
     if (this.snapUntil >= 0 && this.clock > this.snapUntil) {
       this.snapUntil = -1;
@@ -770,8 +779,12 @@ export class Hud implements GameSystem {
     const { interact, secondary } = config.input.bindings;
     const keys = { interact: keyLabel(interact[0], t), secondary: keyLabel(secondary[0], t) };
     // With auto-run (the default) moving runs and Shift walks.
-    this.hint.textContent =
-      this.game.controls.runMode === 'auto'
+    this.hint.textContent = this.game.input.handsOn
+      ? t.ui(
+          'hud.hintHands',
+          'Index finger up to walk · V sign to back up · Open hand to look · Fist to use · Esc pause',
+        )
+      : this.game.controls.runMode === 'auto'
         ? t.ui(
             'hud.hintAuto',
             'Click to look around · WASD move · Shift to walk · {interact} interact · {secondary} other action · Esc pause',
@@ -962,16 +975,20 @@ export class Hud implements GameSystem {
     const { bindings } = config.input;
     // On touch the left button is the ⤴ button; the other keys' letters are their buttons' caps.
     const throwKey = this.touch ? TOUCH_KEYS.throw : keyLabel(bindings.throw[0], t);
+    const hands = this.game.input.handsOn;
+    /** E's cap, or the sign that does it. */
+    const use = (sign: HandSign['sign'] = 'fist'): string =>
+      hands ? signName(sign, t) : keyLabel(bindings.interact[0], t);
     const held = interaction.heldEntity;
     if (held) {
       const setsDown = held.item.physical.handling !== 'free';
       // A target that takes the held object (e.g. a launcher) turns E from Drop into its action.
       const target = interaction.focused;
-      const use = target ? interaction.primaryAction(target.id) : null;
-      const blocked = target && use ? interaction.blockedReason(target.id, use) : null;
+      const does = target ? interaction.primaryAction(target.id) : null;
+      const blocked = target && does ? interaction.blockedReason(target.id, does) : null;
       // A held lab tablet (Phase N2): E opens it, G sets it down.
-      const tablet = !use && this.game.tablet.holding === held;
-      const other = target && use ? interaction.secondaryAction(target.id) : null;
+      const tablet = !does && this.game.tablet.holding === held;
+      const other = target && does ? interaction.secondaryAction(target.id) : null;
       // A piece held as grabbed is set down where E finds a spot (its see-through copy shows it).
       const putDown =
         setsDown || interaction.setDownGhost !== null
@@ -979,27 +996,36 @@ export class Hud implements GameSystem {
           : t.ui('hud.drop', 'Drop');
       // Phase N8c: in the assembly view the hands only fit (nothing is set down or dropped from
       // there: InteractionSystem), so with nothing under the pointer E offers nothing.
-      if (!use && (this.game.state.session.assembly ?? null) !== null) {
+      if (!does && (this.game.state.session.assembly ?? null) !== null) {
         this.prompt.classList.remove('blocked');
         this.prompt.replaceChildren();
         return;
       }
       this.prompt.classList.toggle('blocked', blocked !== null);
+      const open = t.ui('tablet.open', 'Open the tablet');
+      const [first] = hands
+        ? handSigns(
+            null,
+            tablet
+              ? [open, putDown]
+              : target && does
+                ? fistActions(interaction, target.id).map((a) => a.label)
+                : [putDown],
+            null,
+            true,
+          )
+        : [];
       this.prompt.replaceChildren(
-        el('kbd', undefined, keyLabel(bindings.interact[0], t)),
-        el(
-          'span',
-          undefined,
-          ` ${use?.label ?? (tablet ? t.ui('tablet.open', 'Open the tablet') : putDown)}`,
-        ),
-        ...(tablet
+        el('kbd', undefined, use('tap')),
+        el('span', undefined, ` ${first?.label ?? does?.label ?? (tablet ? open : putDown)}`),
+        ...(tablet && !hands
           ? [
               el('kbd', 'hud-second-key', keyLabel(bindings.secondary[0], t)),
               el('span', undefined, ` ${putDown}`),
             ]
           : []),
         // A second use of the held object there (Phase N8a: G Assemble, a piece in hand).
-        ...(other
+        ...(other && !hands
           ? [
               el('kbd', 'hud-second-key', keyLabel(bindings.secondary[0], t)),
               el('span', undefined, ` ${other.label}`),
@@ -1007,7 +1033,7 @@ export class Hud implements GameSystem {
           : []),
         ...(held.item.physical.throwable
           ? [
-              el('kbd', 'hud-second-key', throwKey),
+              el('kbd', 'hud-second-key', hands ? t.ui('key.fistPush', 'Push the fist') : throwKey),
               el('span', undefined, ` ${t.ui('hud.throw', 'Throw')}`),
             ]
           : []),
@@ -1026,7 +1052,7 @@ export class Hud implements GameSystem {
         ...(this.pourHinted
           ? [el('small', undefined, t.ui('hud.pourOver', 'Hold it over a vessel to pour.'))]
           : []),
-        ...(target && use ? [el('small', undefined, target.displayName)] : []),
+        ...(target && does ? [el('small', undefined, target.displayName)] : []),
         ...(blocked ? [el('small', 'hud-blocked', blocked)] : []),
       );
       return;
@@ -1047,7 +1073,7 @@ export class Hud implements GameSystem {
         ...(ringing
           ? []
           : [el('kbd', undefined, '0–9'), el('span', undefined, ` ${t.ui('phone.dial', 'Dial')}`)]),
-        el('kbd', ringing ? undefined : 'hud-second-key', keyLabel(bindings.interact[0], t)),
+        el('kbd', ringing ? undefined : 'hud-second-key', use()),
         el(
           'span',
           undefined,
@@ -1069,7 +1095,7 @@ export class Hud implements GameSystem {
     if (rest) {
       this.prompt.classList.remove('blocked');
       this.prompt.append(
-        el('kbd', undefined, keyLabel(bindings.interact[0], t)),
+        el('kbd', undefined, use()),
         el(
           'span',
           undefined,
@@ -1092,13 +1118,37 @@ export class Hud implements GameSystem {
     if (!target && paper && (this.game.state.session.paper ?? null) === null) {
       this.prompt.classList.remove('blocked');
       this.prompt.append(
-        el('kbd', undefined, keyLabel(bindings.interact[0], t)),
+        el('kbd', undefined, use()),
         el(
           'span',
           undefined,
           ` ${paper.marked ? t.ui('hud.readTest', 'Read the marked test') : t.ui('hud.doTest', 'Do the test')}`,
         ),
         el('small', undefined, t.ui('paper.title', 'TEST No. {n}', { n: paper.number })),
+      );
+      return;
+    }
+    if (hands && target) {
+      const { part } = this.game.handles;
+      const slid = drag && part ? t.of(part.handle, 'name') : null;
+      const actions = fistActions(interaction, target.id);
+      const refused = (a: InteractionAction | null | undefined) =>
+        a ? interaction.blockedReason(target.id, a) : null;
+      const signs = handSigns(
+        slid,
+        actions.map((a) => a.label),
+        refused(actions[0]),
+      );
+      const why = [slid === null ? null : refused(drag), ...signs.map((s) => s.blocked)];
+      this.prompt.classList.toggle('blocked', why.find((w) => w !== null) !== undefined);
+      if (signs.length === 0) return;
+      this.prompt.append(
+        ...signs.flatMap((s, i) => [
+          el('kbd', i === 0 ? undefined : 'hud-second-key', use(s.sign)),
+          el('span', undefined, ` ${s.label}`),
+        ]),
+        el('small', undefined, target.displayName),
+        ...why.flatMap((w) => (w === null ? [] : [el('small', 'hud-blocked', w)])),
       );
       return;
     }

@@ -188,7 +188,7 @@ const HANDS = {
       does: (t: Texts) =>
         t.ui(
           'controls.handUse',
-          'Like E: grab, use, a door (open the hand first); holding something, close and open the hand to put it down; drag parts of the apparatus with the mouse',
+          'Like E: grab, use, a door (open the hand first); where a thing can do more, press one of the buttons that appear; holding something, close and open the hand to put it down. Closed on a part that slides, it drags the part along until it opens',
         ),
     },
     {

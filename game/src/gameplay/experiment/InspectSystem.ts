@@ -103,6 +103,7 @@ export class InspectSystem implements GameSystem {
         get label() {
           return texts.ui('action.view3d', 'View 3D model');
         },
+        extra: true,
         isAvailable: () => true,
         perform: () => {
           if (this.open(target)) this.skipClose = true;

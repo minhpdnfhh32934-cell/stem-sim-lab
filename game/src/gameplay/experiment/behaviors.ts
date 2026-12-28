@@ -658,6 +658,7 @@ const piece: BehaviorDefinition<z.infer<typeof PieceParams>> = {
         get label() {
           return texts.ui('action.turnUp', 'Turn the {name} up', name());
         },
+        repeats: true,
         isAvailable: turnable,
         perform: ask('turn-up'),
       },
@@ -669,6 +670,7 @@ const piece: BehaviorDefinition<z.infer<typeof PieceParams>> = {
         // A screw on the piece itself (a meter's zero, Phase N) sits beside Grab (E) and its turn
         // up (G): a left click turns it down.
         click: entity.item.screw !== undefined,
+        repeats: true,
         isAvailable: turnable,
         perform: ask('turn-down'),
       },

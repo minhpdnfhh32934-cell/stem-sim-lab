@@ -1,7 +1,8 @@
 import type { InputAction } from '../core/config';
-import { clamp } from '../core/math';
+import { clamp, type Vec3 } from '../core/math';
 import type { GameSystem } from '../core/SystemRunner';
 import type { Game } from '../game/Game';
+import type { InteractionAction } from '../gameplay/interaction/InteractionSystem';
 import { MAX_PITCH } from '../gameplay/player/PlayerSystem';
 import { simlabGame, type HandPlay, type SimlabHand } from './net/simlabHost';
 
@@ -13,11 +14,68 @@ const LOOK = { x: 2, y: 1.2 };
 const FOLLOW = 18;
 /** Walking, the view comes back to level at this rate (1/s): the hand that looked has gone down. */
 const LEVEL = 1.5;
+/** A fist takes hold of a part once its palm has moved so far (of its reach): closing moves it too. */
+const GRIP_START = 0.03;
+/** The view turns after the part a hand slides at this rate (1/s), as the mouse's would. */
+const WATCH = 5;
+
+/**
+ * A fist closed on a part worked by dragging (user decision 28/12/2026): moved, it slides the part,
+ * the left mouse button held for it; opened in place it was a press, like any other fist. Until it
+ * opens the hands do nothing else (`over`: the part was taken from it, a run began).
+ */
+interface Hold {
+  readonly hand: 0 | 1;
+  readonly id: number;
+  readonly target: string;
+  /** How much of the palm's movement the part has made (`HandPlay.hold`). */
+  x: number;
+  y: number;
+  state: 'still' | 'slides' | 'over';
+}
+
+/** How long (s) after a fist that found nothing the next one is told so again. */
+const SAY_EVERY = 5;
+
+/**
+ * What a fist can do to a target now: what E, the second key and a click do, each once. What only
+ * looks closer counts where E would be refused.
+ */
+export function fistActions(interaction: Game['interaction'], target: string): InteractionAction[] {
+  const first = interaction.primaryAction(target);
+  const second = interaction.secondaryAction(target);
+  const click = interaction.ownClickAction(target);
+  const can = first !== null && interaction.blockedReason(target, first) === null;
+  return [
+    ...(first ? [first] : []),
+    ...(second && !(can && second.extra) ? [second] : []),
+    ...(click && click.id !== first?.id && click.id !== second?.id ? [click] : []),
+  ];
+}
+
+/** One thing a fist can do now, in the prompt's words. */
+export interface HandOption {
+  readonly label: string;
+  readonly repeats: boolean;
+  run(): void;
+}
+
+/**
+ * What a fist asks where E, the second key and a click do different things (user decision
+ * 28/12/2026): shown as buttons (ui/HandChoice.ts) that the hand presses as on any panel. It stands
+ * only while the same thing is aimed at with the same thing in hand.
+ */
+export interface HandChoice {
+  readonly target: string | null;
+  readonly held: string | null;
+  readonly options: readonly HandOption[];
+}
 
 /**
  * Hands before the camera (2026-12-17), read by SimLab around the game: a raised index finger
  * walks, an open hand looks, a fist presses `interact`, and a fist swung forward throws, sideways steps
- * through the hotbar, quickly up jumps — through the same `InputState` as the
+ * through the hotbar, quickly up jumps — and one closed on a part worked by dragging holds it until
+ * it opens (`Hold`) — through the same `InputState` as the
  * keys, the mouse and the gamepad, which all go on working. Menus and panels are not driven by it:
  * while one is open (`panelOpen`) the hands leave the world alone, and over a panel the hand is a
  * pointer instead (handCursor.ts).
@@ -33,7 +91,6 @@ export class HandInput implements GameSystem {
   private readonly pressed: InputAction[] = [];
   /** Commands that accumulated while a menu or panel was showing are not played after it closes. */
   private hidden = false;
-  /** A held item waits for this same hand's fist to open. */
   /** The fist that waits for its hand to open; once that hand is lost, the other hand's openings from then on count. */
   private waits: {
     hand: 0 | 1;
@@ -43,18 +100,46 @@ export class HandInput implements GameSystem {
     lost: boolean;
   } | null = null;
 
+  private asked: HandChoice | null = null;
+  /** What the hand pressed in the choice: done as the next frame begins, like a key. */
+  private picked: HandOption | null = null;
+  /** Seconds played, and when a fist was last told that nothing is there. */
+  private clock = 0;
+  private saidAt = -Infinity;
+  private hold: Hold | null = null;
+  private readonly grip = { x: 0, y: 0 };
+  private readonly part: Vec3 = [0, 0, 0];
+
   constructor(
     private readonly game: Game,
     private readonly panelOpen: () => boolean,
     private readonly read: SimlabHand['play'] = (shows) => simlabGame()?.hand?.play(shows) ?? null,
   ) {}
 
+  /** The choice a fist opened, or null. It counts as a panel (`panelOpen`). */
+  get choice(): HandChoice | null {
+    return this.asked;
+  }
+
+  pick(option: HandOption): void {
+    this.picked = option;
+  }
+
+  cancel(): void {
+    this.asked = null;
+    this.picked = null;
+  }
+
   update(dt: number): void {
     const { input, state, config } = this.game;
+    this.clock += dt;
     this.release();
+    if (this.asked) this.answer(this.asked);
     const { phase, paused } = state.session;
     const shows = phase !== 'playing' || paused ? 'menu' : this.panelOpen() ? 'panel' : 'world';
     const play = this.read(shows);
+    input.handsOn = play !== null;
+    if (!play || shows === 'menu') this.cancel();
     if (!play || shows !== 'world') {
       // What the hands did meanwhile is not made up for later.
       this.seen = play;
@@ -66,6 +151,10 @@ export class HandInput implements GameSystem {
     this.hidden = false;
     this.seen = play;
 
+    if (this.hold) {
+      this.slide(this.hold, play, dt);
+      return;
+    }
     const held = this.game.interaction.heldEntity;
     if (!held) this.waits = null;
     for (const i of [0, 1] as const) {
@@ -79,7 +168,10 @@ export class HandInput implements GameSystem {
           wasClosed: play.closed[i] === true,
           lost: false,
         };
-      } else this.press('interact');
+      } else if (this.takeHold(i, play)) {
+        this.stand();
+        return;
+      } else this.use();
     }
     if (this.waits) {
       const { hand, id, wasClosed } = this.waits;
@@ -95,8 +187,12 @@ export class HandInput implements GameSystem {
       const otherOpenedAfterLoss = this.waits.lost && play.opened[other] > this.waits.otherOpened;
       if (ownerOpened || otherOpenedAfterLoss) {
         this.waits = null;
-        this.press('interact');
+        this.use();
       }
+    }
+    if (this.asked) {
+      this.stand();
+      return;
     }
     for (let items = play.items - before.items; items !== 0; items -= Math.sign(items)) {
       this.game.inventory.step(items > 0 ? 1 : -1);
@@ -134,7 +230,147 @@ export class HandInput implements GameSystem {
   dispose(): void {
     this.release();
     this.letGo();
+    this.cancel();
     this.hidden = false;
+  }
+
+  /**
+   * What a fist does here: the one thing there is, by its own key, or it asks which. With nothing
+   * aimed at it is E, which also stands up, puts down and goes on with a talk.
+   */
+  private use(): void {
+    const { interaction, tablet, phone, texts: t, state } = this.game;
+    const target = interaction.focused?.id ?? null;
+    const held = interaction.heldId;
+    const actions = target === null ? [] : fistActions(interaction, target);
+    const [only] = actions;
+    const options: HandOption[] = [];
+    if (tablet.holding && !(target && interaction.primaryAction(target))) {
+      options.push(
+        {
+          label: t.ui('tablet.open', 'Open the tablet'),
+          repeats: false,
+          run: () => this.press('interact'),
+        },
+        {
+          label: t.ui('hud.setDown', 'Set down'),
+          repeats: false,
+          run: () => this.press('secondary'),
+        },
+      );
+    } else if (target !== null && !phone.out && !state.player.rest) {
+      if (actions.length === 1 && only) {
+        // By its own key, so that a refusal and a hand that acts are as with the key.
+        if (only === interaction.primaryAction(target)) this.press('interact');
+        else this.press(only === interaction.secondaryAction(target) ? 'secondary' : 'throw');
+        return;
+      }
+      for (const action of actions) {
+        options.push({
+          label: action.label,
+          repeats: action.repeats === true,
+          run: () => interaction.perform(target, action.id),
+        });
+      }
+    }
+    if (options.length > 1) this.asked = { target, held, options };
+    else {
+      this.press('interact');
+      this.sayNothing();
+    }
+  }
+
+  /** A fist that found nothing to do says so, but not at every try. */
+  private sayNothing(): void {
+    const { interaction, phone, papers, actions, state, events, texts: t } = this.game;
+    const busy =
+      interaction.heldId !== null ||
+      phone.out ||
+      papers.chosen !== null ||
+      actions.busy ||
+      state.player.rest ||
+      (state.session.conversation ?? null) !== null;
+    if (busy || this.clock - this.saidAt < SAY_EVERY) return;
+    this.saidAt = this.clock;
+    events.publish('GameNotice', {
+      text: t.ui('hand.nothing', 'Nothing to hold here yet. Look straight at a thing first.'),
+    });
+  }
+
+  /** A frame of the choice: what the hand pressed is done; it closes with that, or as the aim goes. */
+  private answer(asked: HandChoice): void {
+    const { interaction, actions } = this.game;
+    const { picked } = this;
+    if (actions.busy) return;
+    this.picked = null;
+    const same = () =>
+      (interaction.focused?.id ?? null) === asked.target && interaction.heldId === asked.held;
+    if (picked && same()) picked.run();
+    if ((picked && !picked.repeats) || !same()) this.asked = null;
+  }
+
+  /** Whether hand `i`'s new fist closed on a part worked by dragging: it holds it from now on. */
+  private takeHold(i: 0 | 1, play: HandPlay): boolean {
+    const { interaction } = this.game;
+    const target = interaction.focused?.id;
+    const { hold } = play;
+    if (target === undefined || hold?.hand !== i || hold.id !== play.usesByHand[i]) return false;
+    if (!interaction.clickAction(target)?.clickOnly) return false;
+    this.hold = { hand: i, id: hold.id, target, x: hold.x, y: hold.y, state: 'still' };
+    return true;
+  }
+
+  /** A frame of a hand closed on a part: it slides, or the hand opened (or is lost) and lets go. */
+  private slide(hold: Hold, play: HandPlay, dt: number): void {
+    const { input, handles, interaction } = this.game;
+    this.stand();
+    const now = play.hold;
+    if (now?.hand !== hold.hand || now.id !== hold.id) {
+      const inPlace = hold.state === 'still' && play.opened[hold.hand] >= hold.id;
+      this.dropHold();
+      // Nothing else to do there: the mouse's click on the part.
+      if (inPlace && interaction.focused?.id === hold.target) {
+        if (interaction.primaryAction(hold.target)) this.use();
+        else this.press('throw');
+      }
+      return;
+    }
+    if (hold.state === 'still') {
+      if (Math.hypot(now.x - hold.x, now.y - hold.y) < GRIP_START || input.isHeld('throw')) return;
+      hold.state = 'slides';
+      hold.x = now.x;
+      hold.y = now.y;
+      this.grip.x = 0;
+      this.grip.y = 0;
+      input.grip = this.grip;
+      input.press('throw');
+      return;
+    }
+    if (hold.state === 'over') return;
+    if (!handles.heldAt(this.part)) {
+      this.dropHold();
+      this.hold = { ...hold, state: 'over' };
+      return;
+    }
+    const share = Math.min(1, FOLLOW * dt);
+    this.grip.x = (now.x - hold.x) * share;
+    this.grip.y = (now.y - hold.y) * share;
+    hold.x += this.grip.x;
+    hold.y += this.grip.y;
+    const { position, eyeHeight, yaw, pitch } = this.game.state.player;
+    const dx = this.part[0] - position[0];
+    const dz = this.part[2] - position[2];
+    const turn = Math.atan2(-dx, -dz) - yaw;
+    const rise = Math.atan2(this.part[1] - position[1] - eyeHeight, Math.hypot(dx, dz));
+    const watch = Math.min(1, WATCH * dt);
+    input.turnYaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * watch;
+    input.turnPitch += (clamp(rise, -MAX_PITCH, MAX_PITCH) - pitch) * watch;
+  }
+
+  private dropHold(): void {
+    if (this.hold?.state === 'slides') this.game.input.release('throw');
+    this.game.input.grip = null;
+    this.hold = null;
   }
 
   private press(action: InputAction): void {
@@ -151,9 +387,14 @@ export class HandInput implements GameSystem {
 
   /** The camera off, a menu open or the game closing: nothing the hands held stays held. */
   private letGo(): void {
+    this.dropHold();
+    this.stand();
+    this.waits = null;
+  }
+
+  private stand(): void {
     if (this.walking) this.stopWalking();
     this.game.input.handRun = false;
-    this.waits = null;
     this.owed.x = 0;
     this.owed.y = 0;
   }

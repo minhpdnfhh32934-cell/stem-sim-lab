@@ -8,7 +8,7 @@ import { listen } from '../BrowserInput';
 import { DemoPicker } from './DemoPicker';
 import { el, keyLabel } from './dom';
 import { FrameRedraw } from './frameRedraw';
-import { GuideCardView } from './guideCardView';
+import { cardKeys, GuideCardView } from './guideCardView';
 import { ensureRightStack, releaseRightStack } from './rightStack';
 
 /**
@@ -43,10 +43,7 @@ export class TaskPanel implements GameSystem {
     this.card = new GuideCardView(
       'task-card',
       () => game.texts,
-      () => ({
-        interact: game.config.input.bindings.interact[0],
-        secondary: game.config.input.bindings.secondary[0],
-      }),
+      () => cardKeys(game),
     );
   }
 
