@@ -6,7 +6,7 @@ const PENDULUM = 'phys-waves/pendulum';
 const BOB = `${PENDULUM}-bob`;
 const GATE = `${PENDULUM}-light-gate`;
 
-/** User decision 28/12/2026: a closed hand is the left mouse button held on a part. */
+/** The lead's choice of 28/12/2026, to be confirmed by the user: a closed hand is the left mouse button held on a part. */
 describe('a part slid by a closed hand', () => {
   let game: Game;
   let hands: Hands;

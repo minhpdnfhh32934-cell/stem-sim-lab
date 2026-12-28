@@ -212,7 +212,7 @@ describe('InteractionSystem', () => {
     expect(pressed).toBe(1);
   });
 
-  // User decision 28/12/2026: a fist before the camera takes the nearest usable thing within 3°.
+  // The lead's choice of 28/12/2026, to be confirmed by the user: a fist before the camera takes the nearest usable thing within 3°.
   describe('with the hands on', () => {
     const EYE = [2.5, 1.6, 1] as const;
     const deg = (a: number) => (a * Math.PI) / 180;

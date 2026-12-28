@@ -11,7 +11,7 @@ const SPEED = 'phys-kinematics/speed';
 const FIELD = 'phys-field-booth/field';
 const SWITCH_OFF = 'Switch off the electromagnet';
 
-/** User decision 28/12/2026: where E and another key do different things, a fist asks which. */
+/** The lead's choice of 28/12/2026, to be confirmed by the user: where E and another key do different things, a fist asks which. */
 describe('what a fist asks', () => {
   let game: Game;
   let hands: Hands;

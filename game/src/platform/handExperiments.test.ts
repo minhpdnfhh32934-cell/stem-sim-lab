@@ -4,7 +4,7 @@ import { HandPlayer } from './handPlayerTesting';
 
 /**
  * Whole experiments, from the first piece on its shelf to the results read, by the hands' commands
- * alone (user decision 28/12/2026). Every open Physics experiment is played with
+ * alone (the lead's choice of 28/12/2026, to be confirmed by the user). Every open Physics experiment is played with
  * `npx vitest run --mode slow src/platform/handExperiments.test.ts` (some 6 minutes): not in CI.
  */
 const EVERY = import.meta.env.MODE === 'slow';

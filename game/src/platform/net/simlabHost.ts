@@ -33,10 +33,13 @@ function host(): SimlabRooms | null {
   }
 }
 
-/** What the player's hands ask for, read by SimLab from the camera (src/input/hand/play.ts). */
+/**
+ * What the player's hands ask for, read by SimLab from the camera (src/input/hand/play.ts). SimLab's
+ * typecheck fails when this copy and its own differ (src/app/game/gameHand.test.ts).
+ */
 export interface HandPlay {
   /** 1 forward, −1 back (two fingers up), 0 standing or turning on the spot. */
-  readonly walk: number;
+  readonly walk: -1 | 0 | 1;
   readonly run: boolean;
   /** Turning, walking or on the spot: < 0 left, > 0 right, 0 straight on (× `TURN_RATE` in handInput.ts). */
   readonly turn: number;
@@ -78,7 +81,8 @@ export interface HandPlay {
     readonly x: number;
     readonly y: number;
     readonly pressed: boolean;
-    readonly revision?: number;
+    /** Another number: another hand took the pointer. */
+    readonly revision: number;
   } | null;
 }
 

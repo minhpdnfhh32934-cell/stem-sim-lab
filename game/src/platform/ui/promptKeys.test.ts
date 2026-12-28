@@ -58,7 +58,7 @@ describe('the world prompt while a piece is dragged from the assembly view’s t
   });
 });
 
-/** User decision 28/12/2026: while the hands play, the prompts name the signs. */
+/** The lead's choice of 28/12/2026, to be confirmed by the user: while the hands play, the prompts name the signs. */
 describe('the prompt for the hands', () => {
   it('a fist does what there is; more than one is a choice', () => {
     expect(handSigns(null, ['Assemble'], null)).toEqual([

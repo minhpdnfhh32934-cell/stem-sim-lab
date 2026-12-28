@@ -160,7 +160,7 @@ const DOOR_HEAD_M = 0.175;
 /** A target counts as hidden only if a surface is this much (m) in front of it. */
 const OCCLUSION_TOLERANCE = 0.01;
 /**
- * How far beside the aim a fist before the camera still takes a thing (user decision 28/12/2026), as
+ * How far beside the aim a fist before the camera still takes a thing (the lead's choice of 28/12/2026, to be confirmed by the user), as
  * the cosine of 3°, and how many things are tried there before none is.
  */
 const NEAR_COS = Math.cos((3 * Math.PI) / 180);

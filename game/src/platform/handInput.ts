@@ -20,7 +20,7 @@ const GRIP_START = 0.03;
 const WATCH = 5;
 
 /**
- * A fist closed on a part worked by dragging (user decision 28/12/2026): moved, it slides the part,
+ * A fist closed on a part worked by dragging (the lead's choice of 28/12/2026, to be confirmed by the user): moved, it slides the part,
  * the left mouse button held for it; opened in place it was a press, like any other fist. Until it
  * opens the hands do nothing else (`over`: the part was taken from it, a run began).
  */
@@ -61,9 +61,9 @@ export interface HandOption {
 }
 
 /**
- * What a fist asks where E, the second key and a click do different things (user decision
- * 28/12/2026): shown as buttons (ui/HandChoice.ts) that the hand presses as on any panel. It stands
- * only while the same thing is aimed at with the same thing in hand.
+ * What a fist asks where E, the second key and a click do different things (the lead's choice of
+ * 28/12/2026, to be confirmed by the user): shown as buttons (ui/HandChoice.ts) that the hand presses
+ * as on any panel. It stands only while the same thing is aimed at with the same thing in hand.
  */
 export interface HandChoice {
   readonly target: string | null;

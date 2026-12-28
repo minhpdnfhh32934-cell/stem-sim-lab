@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { VirtualPointers } from '@/app/sim/virtualPointer';
@@ -17,6 +17,7 @@ import type { HandFrame, Point3, TapFrame } from '@/input/hand/types';
 import { FRAME_ACTIVITY } from '@/learn/useBreakReminder';
 import { bootTestGame } from '../../../game/src/game/testing';
 import { HandInput } from '../../../game/src/platform/handInput';
+import type { SimlabHand } from '../../../game/src/platform/net/simlabHost';
 // Drawn 3D hands as the real MediaPipe read them (no person). Unlike a synthetic hand, whose joints lie
 // on straight rays from the wrist, they have a palm, as the hands the sign network learnt from.
 import drawn from '../../../tests/fixtures/gestures/drawn-hands.json';
@@ -49,6 +50,7 @@ const control = {
 vi.mock('@/input/hand/handControl', () => ({ handControl: () => control }));
 
 const { gameHand, practiseAgain, skipPractice, useGameHandStore } = await import('./gameHand');
+type GameHand = import('./gameHand').GameHand;
 const { useGameStore } = await import('./gameStore');
 
 /** A drawn hand in the square picture `show` tells of, moved down by `dy`. */
@@ -202,6 +204,10 @@ afterEach(() => {
   control.start.mockClear();
   control.stop.mockClear();
 });
+
+// The game keeps its own copy of these types: `npm run typecheck` fails here when the two differ.
+expectTypeOf<GameHand>().toExtend<SimlabHand>();
+expectTypeOf<SimlabHand>().toExtend<GameHand>();
 
 describe('hand control of SimLab 3D', () => {
   it.each([10, 20, 30])(
