@@ -7,7 +7,7 @@ import { band, dashes, drawnOn, mixed, type Point, ribbon, toned } from './flat'
 // as the pressure p = ρgh is the same.
 
 /** The drawing's place on the room's east wall, from its low end and up from the floor (m). */
-export const PLACE = { along: [8.75, 13.65], up: 0.85 } as const;
+export const PLACE = { along: [8.75, 13.65], up: 1.15 } as const;
 /** The vessels' tops, the water's level, the joining tube's top and bottom (m). */
 export const TOP = 2.35;
 export const LEVEL = 1.6;
