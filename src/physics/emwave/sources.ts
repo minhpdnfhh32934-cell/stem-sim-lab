@@ -48,7 +48,7 @@ interface Kind {
   kit: SceneKit;
   b: Built;
   group: THREE.Group;
-  /** Height of the slab under the beam. */
+  /** Height of what it stands on, under the beam. */
   floor: number;
   mat: ReturnType<typeof materials>;
 }
@@ -330,7 +330,7 @@ const BUILD: Record<BandId, (k: Kind) => void> = {
   gamma: lead,
 };
 
-/** The source of a band with the middle of its beam at `at`; the slab under it at height `floor`. */
+/** The source of a band with the middle of its beam at `at`; what it stands on at height `floor`. */
 export function addSource(kit: SceneKit, band: BandId, at: Vec3, floor: number): THREE.Group {
   const group = new THREE.Group();
   group.name = 'em-source';

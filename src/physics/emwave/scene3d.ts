@@ -1,8 +1,7 @@
 /**
- * The 3D scene of "Sóng điện từ" (three.js, on the 3D scene kit): a model of the wave over a slab,
- * the direction of travel along +x, E⃗ (--chart-4) in the upright plane and B⃗ (--chart-1) in the
- * level one (`emwave3d`): each a rounded curve, a see-through surface down to the axis and fine
- * arrows. A bracket of one wavelength, crest to crest, carries the lesson's λ; beside the wave
+ * The 3D scene of "Sóng điện từ" (three.js, on the 3D scene kit): a model of the wave, the direction
+ * of travel along +x, E⃗ (--chart-4) in the upright plane and B⃗ (--chart-1) in the level one
+ * (`emwave3d`): each a rounded curve, a see-through surface down to the axis and fine arrows. A bracket of one wavelength, crest to crest, carries the lesson's λ; beside the wave
  * stands an example of what sends one in its band (`sources`). `setTime` (in periods T) moves the
  * wave and its names without allocating.
  */
@@ -17,10 +16,10 @@ import type { BandId } from './model';
 const POINTS = 193;
 const ARROWS = 32;
 const TUBE = 0.032;
-/** The slab's top, its ends and half its depth; where the source stands. */
+/** Where the source stands, on a small base of its own: its top, half its width and depth. */
 const FLOOR = -1.55;
-const SLAB = { from: -5.55, to: 4.15, half: 1.42, t: 0.16 } as const;
 const SOURCE_X = -4.6;
+const BASE = { w: 0.62, d: 0.62, t: 0.14 } as const;
 /** Seen from the front, a little from the right and above: the source looks along the wave. */
 export const EM_VIEW: Vec3 = [0.36, 0.42, 1];
 
@@ -110,19 +109,6 @@ export function buildEmScene(
 ): EmScene {
   const { texts } = o;
   const muted = kit.color('--text-muted');
-  // The slab wears the stage's own colour, darker: the light and the shadows show on it.
-  const ground = new THREE.Color(kit.color('--bg-stage'))
-    .lerp(new THREE.Color(muted), 0.5)
-    .lerp(new THREE.Color(kit.color('--place-ink')), 0.42);
-  const slab = kit.mesh(
-    kit.geometry(bevelledBox([SLAB.to - SLAB.from, SLAB.t, 2 * SLAB.half], 0.05)),
-    kit.solid(`#${ground.getHexString()}`, { roughness: 0.62 }),
-  );
-  slab.name = 'em-slab';
-  slab.position.set((SLAB.from + SLAB.to) / 2, FLOOR - SLAB.t / 2, 0);
-  slab.receiveShadow = true;
-  kit.shadow(FLOOR - SLAB.t - 0.02, 5.4, 2.1, 0.22).position.x = slab.position.x;
-
   addArrow(kit, {
     from: [-SPAN / 2 - 0.35, 0, 0],
     dir: [1, 0, 0],
@@ -134,11 +120,19 @@ export function buildEmScene(
   kit.label(texts.c, [SPAN / 2 + 1, 0.3, 0], 'strong');
   if (o.source) {
     addSource(kit, o.source, [SOURCE_X, 0, 0], FLOOR);
-    // Under the slab's front corner, below its source.
+    const base = kit.mesh(
+      kit.geometry(bevelledBox([2 * BASE.w, BASE.t, 2 * BASE.d], 0.04)),
+      kit.solid(kit.color('--place-steel'), { roughness: 0.55 }),
+    );
+    base.name = 'em-base';
+    base.position.set(SOURCE_X - 0.12, FLOOR - BASE.t / 2, 0);
+    base.receiveShadow = true;
+    kit.shadow(FLOOR - BASE.t - 0.01, 1.5 * BASE.w, 1.4 * BASE.d, 0.4).position.x = base.position.x;
+    // Beside its foot, under the wave.
     if (texts.source)
       kit
-        .label(texts.source, [SLAB.from, FLOOR - SLAB.t - 0.12, SLAB.half], 'plain')
-        .center.set(0, 0);
+        .label(texts.source, [SOURCE_X + BASE.w, FLOOR - BASE.t, BASE.d], 'plain')
+        .center.set(-0.03, 0.5);
   }
 
   const shape = waveShape(kit);
@@ -232,7 +226,7 @@ export function buildEmScene(
     E.shafts.instanceMatrix.needsUpdate = E.heads.instanceMatrix.needsUpdate = true;
   };
   place(0);
-  kit.groundShadows([-0.6, -0.4, 0], 5.6);
+  kit.groundShadows([SOURCE_X, -0.4, 0], 2);
 
   const first = new THREE.Vector3();
   return {
@@ -240,12 +234,14 @@ export function buildEmScene(
     bounds: {
       center: [-0.5, 0, 0],
       radius: SPAN / 2 + 2.4,
-      // The slab, the λ bracket and the end of the axis: they fill the stage's width.
+      // The source, the λ bracket and the end of the axis: they fill the stage's width.
       points: [
-        ...[-1, 1].flatMap((z): Vec3[] => [
-          [SLAB.from, FLOOR - SLAB.t, z * SLAB.half],
-          [SLAB.to, FLOOR - SLAB.t, z * SLAB.half],
+        ...(o.source ? [-1, 1] : []).map((z): Vec3 => [
+          SOURCE_X - 0.12 - BASE.w,
+          FLOOR - BASE.t,
+          z * BASE.d,
         ]),
+        [-SPAN / 2 - 0.35, 0, 0],
         [-SPAN / 2, y + 0.3, 0],
         [SPAN / 2, y + 0.3, 0],
         [SPAN / 2 + 1.1, 0, 0],

@@ -165,6 +165,16 @@ describe('electromagnetic wave 3D scene', () => {
       );
       expect(box.max.x, id).toBeLessThan(-SPAN / 2 - 0.35);
       const view = openingView(scene, EM_VIEW, HUD);
+      // The source stands on its own base, with nothing under the wave, and has its name beside it.
+      const base = new THREE.Box3().setFromObject(
+        kit.scene.getObjectByName('em-base') ?? new THREE.Object3D(),
+      );
+      expect(base.max.y, id).toBeCloseTo(box.min.y, 1);
+      expect(base.max.x, id).toBeLessThan(-SPAN / 2);
+      const corner = view.px(base.max.x, base.min.y, base.max.z);
+      const name = view.names().find(([text]) => text === source)?.[1];
+      const from = Math.hypot((name?.left ?? NaN) - corner.x, (name?.top ?? NaN) + 13 - corner.y);
+      expect(from, id).toBeLessThan(24);
       for (let i = 0; i <= 20; i++) {
         scene.setTime?.(i / 20);
         const names = view.names();

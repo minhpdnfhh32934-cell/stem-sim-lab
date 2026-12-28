@@ -1,6 +1,6 @@
 /**
  * The 3D view of "Sóng điện từ" (three.js side, loaded when shown): E⃗ ⊥ B⃗ ⊥ the direction of
- * travel over a slab, beside an example of a source of the lesson's band; λ is the lesson's, the
+ * travel, beside an example of a source of the lesson's band; λ is the lesson's, the
  * time is the lesson's own (`clock.ts`).
  */
 import type { ReactNode } from 'react';
