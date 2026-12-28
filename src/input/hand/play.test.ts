@@ -72,7 +72,7 @@ function playing(dt = DT) {
     t += seconds;
   };
   /** One picture in which the first slot has another hand than before (`TapFrame.first`). */
-  const another = (seen: PlayHand) =>
+  const another = (seen: PlayHand | null | undefined) =>
     play.update([seen], REACH, (t += dt), ASPECT, false, [true, false]);
   return {
     read,
@@ -82,6 +82,7 @@ function playing(dt = DT) {
     swing,
     skip,
     signs: () => play.signs(),
+    signsForHands: () => play.signsForHands(),
     settle: () => {
       play.settle();
     },
@@ -744,6 +745,91 @@ describe('hands as a game pad', () => {
     },
   );
 
+  it.each(SLOW_TO_FULL)(
+    'nor when it comes back badly seen, or was lost just before: only an opening is one (%i a second)',
+    (hz) => {
+      // Lost before the pictures stopped: not at all, for a moment, and until its pointer gave it up.
+      for (const lost of [0, 0.2, 0.36])
+        for (const back of [null, 'unsure'] as const)
+          for (const stall of [0, 1.2])
+            // The pointer that comes back late, or elsewhere, is marked as maybe another hand.
+            for (const marked of [false, true]) {
+              const { read, another, show, skip } = playing(1 / hz);
+              show(1, hand('open'));
+              expect(show(1, fist()).uses).toBe(1);
+              const gone = Math.ceil(lost * hz);
+              for (let k = 1; k <= gone; k++) read(k / hz > 0.35 ? null : undefined);
+              skip(stall);
+              (marked ? another : read)(hand(back));
+              show(0.6, hand(back));
+              expect(show(1, fist()).uses).toBe(1);
+              show(0.6, hand('open'));
+              expect(show(1, fist()).uses).toBe(2);
+            }
+    },
+  );
+
+  // Found by the random histories at the end of this file: what had been read of the fist when something
+  // else began was forgotten, so the slip looked longer than it was.
+  const LOW = hand('low', 0.6, 1.02);
+  it.each<[string, number, [n: number, seen: PlayHand | null | undefined | 'stall', 'new'?][]]>([
+    [
+      'back after half a second, and twice marked as maybe another',
+      10,
+      [
+        [3, undefined],
+        [2, null],
+        [2, fist(), 'new'],
+        [3, fist(), 'new'],
+      ],
+    ],
+    [
+      'back among doubts',
+      25,
+      [
+        [4, hand('two')],
+        [3, fist()],
+        [17, hand('unsure')],
+        [2, fist()],
+        [1, LOW],
+        [4, fist()],
+      ],
+    ],
+    [
+      'sure once in the middle of a doubt',
+      7,
+      [
+        [1.1, 'stall'],
+        [6, hand('unsure')],
+        [1, fist()],
+        [7, hand('unsure')],
+        [3, fist()],
+      ],
+    ],
+    [
+      'back as the pictures stop',
+      10,
+      [
+        [5, LOW],
+        [2, fist()],
+        [1.6, 'stall'],
+        [2, fist()],
+        [2, hand('open')],
+        [3, fist()],
+      ],
+    ],
+  ])('nor when it is %s', (_, hz, steps) => {
+    const { read, another, show, skip } = playing(1 / hz);
+    expect(show(1, fist()).uses).toBe(1);
+    for (const [n, seen, isNew] of steps) {
+      if (seen === 'stall') skip(n);
+      else for (let k = 0; k < n; k++) (isNew && k === 0 ? another : read)(seen);
+    }
+    expect(read(fist()).uses).toBe(1);
+    show(0.7, hand('open'));
+    expect(show(1, fist()).uses).toBe(2);
+  });
+
   it('an open hand raised to look does not throw the view up', () => {
     const { show, move } = playing();
     move(0.6, 1.1, 0.5, down('open'));
@@ -981,6 +1067,19 @@ describe('hands as a game pad', () => {
       expect(show(0.5, fist()).uses).toBe(2);
     }
   });
+
+  it.each(SLOW_TO_FULL)(
+    'a hand seen to open and then badly seen while it closes is a new fist (%i a second)',
+    (hz) => {
+      for (const badly of [null, 'unsure'] as const) {
+        const { show } = playing(1 / hz);
+        show(1, fist());
+        show(0.45, hand('none'));
+        show(0.3, hand(badly));
+        expect(show(1, fist()).uses).toBe(2);
+      }
+    },
+  );
 
   it('an open hand draws the view along and leaves it where it stops', () => {
     const { show } = playing();
@@ -1495,6 +1594,26 @@ describe('the fist held closed (what the game drags with)', () => {
   );
 
   it.each(SLOW_TO_FULL)(
+    'exactly half a second open is one fist, a millisecond more is two (%i a second)',
+    (hz) => {
+      const usesAfter = (start: number, open: number) => {
+        const play = createHandPlay();
+        const read = (seen: PlayHand, ms: number) => play.update([seen], REACH, ms / 1000, ASPECT);
+        const step = 1000 / hz;
+        for (let ms = start - 5 * step; ms < start - 1; ms += step) read(fist(), ms);
+        for (let ms = 0; ms < open - 1; ms += step) read(hand('open'), start + ms);
+        let uses = 0;
+        for (let k = 0; k < 6; k++) ({ uses } = read(fist(), start + open + k * step));
+        return uses;
+      };
+      for (let start = 1000; start < 2000; start += 7) {
+        expect([start, usesAfter(start, 500)]).toEqual([start, 1]);
+        expect([start, usesAfter(start, 501)]).toEqual([start, 2]);
+      }
+    },
+  );
+
+  it.each(SLOW_TO_FULL)(
     'open for longer than that it is a new fist, one of its first pictures unsure or not (%i a second)',
     (hz) => {
       for (const unsure of [1, 2]) {
@@ -1589,6 +1708,39 @@ describe('the fist held closed (what the game drags with)', () => {
     },
   );
 
+  it.each(SLOW_TO_FULL)(
+    'the gate of a panel is not for the fist of another hand (%i a second)',
+    (hz) => {
+      for (const over of ['open', 'point', 'none'] as const) {
+        const { read, show, another, requireNewWalk } = playing(1 / hz);
+        show(1, hand(over));
+        requireNewWalk(); // the panel closes over it
+        read(undefined);
+        another(fist());
+        expect(show(1, fist())).toMatchObject({ uses: 1, hold: { hand: 0, id: 1 } });
+      }
+      // A walk it was making stays gated: most often it is the same hand after a quick move.
+      const { read, show, another, requireNewWalk, signsForHands } = playing(1 / hz);
+      show(1, hand('point'));
+      requireNewWalk();
+      read(undefined);
+      another(hand('point'));
+      expect(show(1, hand('point')).walk).toBe(0);
+      // And a fist closed over the panel is no press after it, whoever holds it.
+      show(1, hand('open'));
+      const { uses } = show(1, fist());
+      requireNewWalk();
+      read(undefined);
+      another(fist());
+      expect(show(1, fist())).toMatchObject({ uses, hold: null });
+      // Gone for longer than a slip it is a press like any other: nothing of the panel is left.
+      show(0.7, null);
+      another(fist());
+      expect(show(1, fist())).toMatchObject({ uses: uses + 1, hold: { hand: 0 } });
+      expect(signsForHands()[0]).toBe('use');
+    },
+  );
+
   it('a later fist of the other hand does not take over; it is told once the first is open', () => {
     const { show } = playing();
     show(0.5, hand('open'), fist());
@@ -1637,5 +1789,159 @@ describe('the fist held closed (what the game drags with)', () => {
     skip(1.5);
     expect(read(fist()).hold).toBeNull();
     expect(show(1, fist())).toMatchObject({ uses: 1, hold: null });
+  });
+});
+
+/*
+ * Random histories, so that no one has to think of the sequence: whatever happens to one or two hands,
+ * three rules hold. What the pictures told is judged here on its own, never by asking `play.ts`.
+ */
+describe('whatever happens to the hands', () => {
+  const KINDS = ['open', 'grab', 'point', 'two', 'none', 'unsure', 'cut', 'low', 'missed'] as const;
+  type Kind = (typeof KINDS)[number];
+  /** Fists and open hands more often than the rest: the rules are about them. */
+  const DEAL = [...KINDS, 'grab', 'grab', 'grab', 'open', 'open', 'cut', 'missed'] as const;
+  const GIVEN_UP = 0.35;
+  const HALF = 0.5;
+
+  /** What the readings of one hand told of its fist, up to now. */
+  class Witness {
+    /** Since when it is told to be no fist (null: it is one, as far as told), and the longest so far. */
+    private since: number | null = null;
+    private longest = Number.POSITIVE_INFINITY;
+    /** The readings of a fist since then: fewer than it takes are a misread, if an open hand follows. */
+    private back: { t: number; n: number } | null = null;
+    private doubt: number | null = null;
+    /** The last picture of a fist. */
+    fist = Number.NEGATIVE_INFINITY;
+
+    see(kind: Kind, t: number, stall: number): void {
+      // No picture for a second: nobody saw it open.
+      if (this.since !== null) this.since += stall;
+      if (this.back) this.back.t += stall;
+      if (kind === 'unsure') this.doubt ??= t;
+      if (kind === 'grab') {
+        this.doubt = null;
+        this.fist = t;
+        this.back ??= { t, n: 0 };
+        if (++this.back.n >= 3 && t - this.back.t >= 0.12 - 1e-6) this.closes();
+        return;
+      }
+      if (kind === 'missed' && this.back) this.closes();
+      // Cut off by the edge, or unsure for up to a second, it goes on as what it was told to be.
+      const tells = kind === 'unsure' ? t - (this.doubt ?? t) >= 1 - 1e-6 : kind !== 'cut';
+      if (!tells) return;
+      this.back = null;
+      this.since ??= t;
+    }
+
+    private closes(): void {
+      if (this.back && this.since !== null)
+        this.longest = Math.max(this.longest, this.back.t - this.since);
+      this.since = null;
+      this.back = null;
+    }
+
+    /** A use: how long it was told to be no fist since the last one. */
+    use(): number {
+      const { longest } = this;
+      this.longest = 0;
+      return longest;
+    }
+  }
+
+  it.each(SLOW_TO_FULL)('a fist is one use, an opened hand gives the next (%i a second)', (hz) => {
+    let seed = 20261229;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const oneOf = <T>(all: readonly T[]) => all[Math.floor(rand() * all.length)] as T;
+    /** Mostly short, some long (s). */
+    const lasts = () => (rand() < 0.4 ? rand() * 0.3 : rand() * 1.4);
+    let sureOpenings = 0;
+
+    for (let history = 0; history < 1000; history++) {
+      const play = createHandPlay();
+      const twoHands = history % 2 === 1;
+      let t = 0;
+      let before: HandPlay | null = null;
+      const slots = ([0, 1] as const).map((i) => ({
+        i,
+        kind: oneOf<Kind>(DEAL),
+        until: 0,
+        x: 0.3 + 0.4 * i,
+        witness: new Witness(),
+        /** Since when it is missed, and whether its pointer has given it up. */
+        lost: null as number | null,
+        gone: true,
+        /** The sure opening going on, its end, and the pictures of a fist since then. */
+        open: null as number | null,
+        opened: 0,
+        shut: null as { t: number; n: number; uses: number } | null,
+      }));
+      const log: string[] = [];
+      for (let k = 0; k < 9 * hz; k++) {
+        const stall = rand() < 0.012 ? rand() * 2 : 0;
+        t += 1 / hz + stall;
+        const newPerson = rand() < 0.004;
+        if (rand() < 0.012) {
+          play.requireNewWalk(); // a panel opens or closes
+          log.push('panel');
+          // It has to be seen open after it.
+          for (const s of slots) s.open = s.shut = null;
+        }
+        const first: [boolean, boolean] = [false, false];
+        const hands = slots.map((s): PlayHand | null | undefined => {
+          if (s.i === 1 && !twoHands) return null;
+          if (t >= s.until) {
+            s.kind = oneOf(DEAL);
+            s.until = t + lasts();
+          }
+          const replaced = newPerson || rand() < 0.008;
+          if (newPerson) s.witness = new Witness();
+          s.witness.see(s.kind, t, stall + 1 / hz > 1 ? stall + 1 / hz : 0);
+          // An opening every picture of which is sure, and the fist after it.
+          if (stall || replaced || (s.kind !== 'open' && s.kind !== 'grab')) {
+            s.open = null;
+            s.shut = null;
+          } else if (s.kind === 'open') {
+            s.open ??= t;
+            s.shut = null;
+          } else {
+            s.shut ??= {
+              t,
+              n: 0,
+              uses:
+                s.open !== null && t - s.open >= 0.7 - 1e-6 ? (before?.usesByHand[s.i] ?? 0) : -1,
+            };
+            s.shut.n++;
+            s.open = null;
+          }
+          if (s.kind === 'missed') {
+            s.lost ??= t - 1 / hz - stall;
+            s.gone ||= t - s.lost > GIVEN_UP;
+            return s.gone ? null : undefined;
+          }
+          first[s.i] = replaced || s.gone;
+          s.lost = null;
+          s.gone = false;
+          return hand(s.kind === 'cut' ? null : s.kind, s.x, s.kind === 'low' ? 1.02 : 0.5);
+        });
+        log.push(slots.map((s) => `${s.kind}${first[s.i] ? '*' : ''}`).join('+') + (stall ? ` after ${stall.toFixed(2)}` : '')); // prettier-ignore
+        const out = play.update(hands, REACH, t, ASPECT, newPerson, first);
+        const say = () => `history ${history}, picture ${k}: ${log.slice(-40).join(' ')}`;
+        for (const s of slots) {
+          if (out.usesByHand[s.i] > (before?.usesByHand[s.i] ?? 0))
+            expect(s.witness.use(), `a second use of one fist, ${say()}`).toBeGreaterThan(HALF);
+          if (s.shut && s.shut.n >= 3 && t - s.shut.t >= 0.121 && s.shut.uses >= 0) {
+            sureOpenings++;
+            expect(out.usesByHand[s.i], `a fist after an opening, ${say()}`).toBe(s.shut.uses + 1);
+            s.shut.uses = -1;
+          }
+          if (out.hold?.hand === s.i)
+            expect(t - s.witness.fist, `held without a fist, ${say()}`).toBeLessThan(0.7);
+        }
+        before = out;
+      }
+    }
+    expect(sureOpenings).toBeGreaterThan(100);
   });
 });

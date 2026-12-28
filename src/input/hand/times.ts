@@ -16,8 +16,9 @@ export const READINGS = 3;
 export const MISSED = 0.35;
 /**
  * A fist that opens, or is lost, for less than this is the same fist: from the first picture that shows
- * none to the first that shows it again. Not read for sure for longer (unsure, or cut off at the top or a
- * side), it lets go of what it holds. Each of these times is over in the first picture taken after it.
+ * none to the first that shows it again. A picture that tells nothing (unsure, or cut off at the top or a
+ * side) shows neither, and the time without any picture (over `SAME_WALK`) does not count. Not read for
+ * sure for longer, it lets go of what it holds. Each of these times is over in the first picture taken after it.
  */
 export const SAME_FIST = 0.5;
 /** A movement sign lost for less than this, by a hand not seen or misread, resumes its origin. */
