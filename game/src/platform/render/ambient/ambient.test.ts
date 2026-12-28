@@ -131,6 +131,17 @@ describe('the moving decorations', () => {
       const inside = new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max));
       expect(inside.expandByScalar(1e-6).containsBox(box), make.name).toBe(true);
       const sizeOf = (id: string) => content.items.tryGet(id)?.visual.size;
+      // Nor before a way through a wall, a step deep, however thin it is.
+      for (const o of room.openings) {
+        const alongX = o.wall === 'north' || o.wall === 'south';
+        const at = { north: min[2], south: max[2], west: min[0], east: max[0] }[o.wall];
+        const [a0, a1] = [o.center - o.width / 2, o.center + o.width / 2];
+        const way = new THREE.Box3(
+          new THREE.Vector3(alongX ? a0 : at - 1, min[1], alongX ? at - 1 : a0),
+          new THREE.Vector3(alongX ? a1 : at + 1, min[1] + o.height, alongX ? at + 1 : a1),
+        );
+        expect(box.intersectsBox(way), `${make.name}: ${o.wall} way`).toBe(false);
+      }
       // As flat on its wall as the drawings there: it passes behind what hangs before it.
       const drawn = Math.min(box.max.x - box.min.x, box.max.z - box.min.z) < 0.005;
       for (const placed of drawn ? [] : room.placements) {
@@ -182,17 +193,6 @@ describe('the moving decorations', () => {
     expect(mesh.visible).toBe(false);
   });
 
-  it('are light: one mesh each, under 8,000 triangles', () => {
-    for (const make of AMBIENTS) {
-      const { meshes } = setUp(make);
-      expect(meshes, make.name).toHaveLength(1);
-      expect((meshes[0]?.geometry.index?.count ?? 0) / 3, make.name).toBeLessThan(8000);
-    }
-  });
-});
-
-describe.each([sample, ...AMBIENTS].map((make, i) => [make.name || `ambient ${i}`, make] as const))(
-  'the decoration %s',
   it("draw their own normals, moved, for High's ambient occlusion", () => {
     const scene = new THREE.Scene();
     for (const make of AMBIENTS) {
@@ -217,6 +217,17 @@ describe.each([sample, ...AMBIENTS].map((make, i) => [make.name || `ambient ${i}
     }
   });
 
+  it('are light: one mesh each, under 8,000 triangles', () => {
+    for (const make of AMBIENTS) {
+      const { meshes } = setUp(make);
+      expect(meshes, make.name).toHaveLength(1);
+      expect((meshes[0]?.geometry.index?.count ?? 0) / 3, make.name).toBeLessThan(8000);
+    }
+  });
+});
+
+describe.each([sample, ...AMBIENTS].map((make, i) => [make.name || `ambient ${i}`, make] as const))(
+  'the decoration %s',
   (_, make) => {
     it('hangs its meshes in the shell group, casting nothing', () => {
       const { meshes } = setUp(make);
