@@ -33,7 +33,7 @@ import {
 } from '../../view3d/primitives/cutaway';
 import { tubeSet } from '../../view3d/primitives/organelles';
 import { annotation, membrane, proteinGeometry } from '../../view3d/recipes';
-import { SCREEN_RIGHT, SCREEN_UP, clearestSpot, onScreen } from '../../view3d/sideAnchors';
+import { SCREEN_UP, clearestSpot, onScreen } from '../../view3d/sideAnchors';
 import { OUT, world, zoomCell } from '../cell3d/layout';
 import { bowlOutline, nameAnchors, nameRoom } from '../cell3d/names';
 import { cutFrame, drawCellModel } from '../cell3d/scene';
@@ -96,19 +96,6 @@ interface Built {
   cut?: { rims: readonly Rim[]; wall: ZoomPart };
 }
 
-/** Points around a ball (its edge as the view opens, and its poles). */
-const aroundBall = (r: number): Vec3[] => [
-  ...Array.from({ length: 16 }, (_, i) => {
-    const a = (i / 8) * Math.PI;
-    return onScreen([0, 0, 0], r * Math.cos(a), r * Math.sin(a));
-  }),
-  ...[-r, r].flatMap((q): Vec3[] => [
-    [q, 0, 0],
-    [0, q, 0],
-    [0, 0, q],
-  ]),
-];
-
 /** The corners of a box around the origin. */
 const corners = (hx: number, hy: number, hz: number): Vec3[] =>
   [-hx, hx].flatMap((x) => [-hy, hy].flatMap((y) => [-hz, hz].map((z): Vec3 => [x, y, z])));
@@ -116,34 +103,52 @@ const corners = (hx: number, hy: number, hz: number): Vec3[] =>
 /** How far under the subject the ruler lies and, under it, its text (scene units). */
 const BAR_GAP = 0.8;
 const BAR_LABEL = 0.9;
+/** At least this far under what is seen of the subject: near things look larger. */
+const BAR_CLEAR = 0.3;
 
 /**
- * A ruler exactly `barNm` long (to scale), with end ticks, its middle at `at`: level on the
- * opening screen, so that it can be laid against the picture. Its text is a page label. Returns
- * its corners, text included.
+ * A ruler exactly `barNm` long (to scale), with end ticks and its text (a page label), under the
+ * subject from wherever that is seen: level on the screen and as far away as the subject's middle
+ * (the origin), so that it can be laid against the picture. Returns its corners, text included,
+ * and what moves all of it to where the camera is now.
  */
-function scaleBar(kit: SceneKit, info: LevelInfo, at: Vec3, text: string): Vec3[] {
+function scaleBar(kit: SceneKit, info: LevelInfo, outline: readonly Vec3[], text: string) {
   const half = info.barNm / info.unitNm / 2;
   const r = 0.035;
-  // Always in front, like its text: turned behind the subject, the text would stand there alone.
-  const mat = kit.own(annotation(kit).clone());
-  mat.transparent = true;
-  mat.depthTest = false;
-  mat.depthWrite = false;
-  const rod = kit.cylinder(8);
-  const y = new THREE.Vector3(0, 1, 0);
-  const place = (p: Vec3, along: Vec3, length: number) => {
-    const mesh = kit.mesh(rod, mat);
-    mesh.renderOrder = 10;
-    mesh.quaternion.setFromUnitVectors(y, new THREE.Vector3(...along));
+  const bar = new THREE.Group();
+  kit.scene.add(bar);
+  const rod = (x: number, length: number, turn: number) => {
+    const mesh = kit.mesh(kit.cylinder(8), annotation(kit), bar);
     mesh.scale.set(r, length, r);
-    mesh.position.set(...p);
+    mesh.rotation.z = turn;
+    mesh.position.x = x;
   };
-  place(at, SCREEN_RIGHT, 2 * half);
-  for (const x of [-half, half]) place(onScreen(at, x, 0), SCREEN_UP, 0.3);
-  // Its page label is about 0.7 units high and centred on its point: clear of the bar.
-  kit.label(text, onScreen(at, 0, -BAR_LABEL), 'strong');
-  return [-half, half].flatMap((x) => [0.15, -BAR_LABEL - 0.35].map((up) => onScreen(at, x, up)));
+  rod(0, 2 * half, -Math.PI / 2);
+  for (const x of [-half, half]) rod(x, 0.3, 0);
+  // Not in the group: the kit takes a label off the page only when it leaves the scene itself.
+  const label = kit.label(text, [0, 0, 0], 'strong');
+  // The label is about 0.7 units high and centred on its point: clear of the bar.
+  const ends = [-half, half].flatMap((x) =>
+    [0.15, -BAR_LABEL - 0.35].map((y) => ({ x, y, at: [0, 0, 0] as Vec3 })),
+  );
+  const v = new THREE.Vector3();
+  const follow = (camera: THREE.Camera) => {
+    const seen = camera.matrixWorldInverse;
+    const { x, z: middle } = v.set(0, 0, 0).applyMatrix4(seen);
+    let y = Infinity;
+    for (const p of outline) {
+      v.fromArray(p).applyMatrix4(seen);
+      // A point nearer than half way fills more than the picture: no matter where it is seen.
+      const lower = (v.y * middle) / Math.min(v.z, middle / 2);
+      y = Math.min(y, v.y - BAR_GAP, lower - BAR_CLEAR);
+    }
+    bar.position.set(x, y, middle).applyMatrix4(camera.matrixWorld);
+    bar.quaternion.setFromRotationMatrix(camera.matrixWorld);
+    bar.updateMatrixWorld();
+    bar.localToWorld(label.position.set(0, -BAR_LABEL, 0));
+    for (const e of ends) bar.localToWorld(v.set(e.x, e.y, 0)).toArray(e.at);
+  };
+  return { corners: ends.map((e) => e.at), follow };
 }
 
 /** The ring around the spot the next level enlarges (the one highlight of the picture). */
@@ -581,8 +586,11 @@ function buildFibre(kit: SceneKit, u: number): Built {
     axis.map((at) => ({ at, r: core })),
   );
   return {
-    outline: aroundBall(R).flatMap(([x, , z]) =>
-      [-height / 2, height / 2].map((y): Vec3 => [x, y, z]),
+    outline: [-height / 2, height / 2].flatMap((y) =>
+      Array.from({ length: 16 }, (_, i): Vec3 => {
+        const a = (i / 8) * Math.PI;
+        return [R * Math.cos(a), y, R * Math.sin(a)];
+      }),
     ),
     // The scaffold is bare above the topmost loops.
     anchors: { ...(fibreAt ? { fibre: fibreAt } : {}), scaffold: [0, height / 2 - 0.3, 0] },
@@ -823,8 +831,17 @@ export function buildZoomScene(kit: SceneKit, o: ZoomSceneOptions): Bio3DScene {
   const u = info.unitNm;
   const b = BUILDERS[info.id](kit, u);
   const up = (p: Vec3) => p[0] * SCREEN_UP[0] + p[1] * SCREEN_UP[1] + p[2] * SCREEN_UP[2];
-  const low = Math.min(...b.outline.map(up));
-  const bar = scaleBar(kit, info, onScreen([0, 0, 0], 0, low - BAR_GAP), o.barText);
+  const bar = scaleBar(kit, info, b.outline, o.barText);
+  // Where it is as the view opens: far enough away that nothing looks larger for being near.
+  const opening = new THREE.PerspectiveCamera();
+  opening.position.set(...DEFAULT_VIEW).setLength(1000);
+  opening.lookAt(0, 0, 0);
+  opening.updateMatrixWorld();
+  bar.follow(opening);
+  // Before each picture, with the camera that takes it.
+  kit.scene.onBeforeRender = (_renderer, _scene, camera) => {
+    bar.follow(camera);
+  };
   const spot = zoomSpot(info.id);
   const frames: Record<string, SceneFrame> = {};
   if (spot) {
@@ -844,7 +861,7 @@ export function buildZoomScene(kit: SceneKit, o: ZoomSceneOptions): Bio3DScene {
   const { cut } = b;
   const out = new THREE.Vector3(...OUT);
   // The scale bar and its label belong to the framed subject.
-  const points = [...b.outline, ...bar];
+  const points = [...b.outline, ...bar.corners.map((p): Vec3 => [...p])];
   const ups = points.map(up);
   const center = onScreen([0, 0, 0], 0, (Math.max(...ups) + Math.min(...ups)) / 2);
   return {
@@ -866,7 +883,7 @@ export function buildZoomScene(kit: SceneKit, o: ZoomSceneOptions): Bio3DScene {
                   (c) => c.id === cut.wall || seenOverWall(c.point, camera.position, out, cut.rims),
                 )
               : callouts,
-          calloutObstacles: () => ({ avoid: [b.outline, bar] }),
+          calloutObstacles: () => ({ avoid: [b.outline, bar.corners] }),
         }
       : {}),
     state: () => ({

@@ -235,11 +235,11 @@ export function nameOrder(l: CellLayout): PartId[] {
   return [...all.filter((p) => !minor.includes(p)), ...all.filter((p) => minor.includes(p))];
 }
 
-/** Points around an open body: its cut edge, half way down and near the bottom of its half. */
+/** Points around an open body: its cut edge, half way down, near the bottom and the bottom itself. */
 export function bowlOutline({ shape, half, yaw }: Body): Vec3[] {
   const [hx, hy, hz] = half;
   const steps = 16;
-  return [0, 0.5, 0.85].flatMap((down) =>
+  const rings = [0, 0.5, 0.85].flatMap((down) =>
     Array.from({ length: steps }, (_, i): Vec3 => {
       const a = (i / steps) * Math.PI * 2;
       const [c, s] = [Math.cos(a), Math.sin(a)];
@@ -250,6 +250,7 @@ export function bowlOutline({ shape, half, yaw }: Body): Vec3[] {
       return world([hx * c * k * out, hy * s * k * out, -hz * down], yaw);
     }),
   );
+  return [...rings, world([0, 0, -hz], yaw)];
 }
 
 /** Outlines the names never cover: the cell, and what sticks out of it, each by itself. */

@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { VIEW_FOV } from '@/ui/three/camera';
 import { drawStats } from '@/ui/three/drawStats';
 import { DEFAULT_VIEW } from '@/ui/three/frame';
 import { boxCovers } from '@/ui/three/labels';
-import { SCREEN_RIGHT } from '../../view3d/sideAnchors';
+import type { Vec3 } from '../../view3d/kit';
+import { SCREEN_RIGHT, SCREEN_UP } from '../../view3d/sideAnchors';
 import { expectAllFreed, placeCallouts, testKit } from '../../view3d/testing';
 import { RADIUS, RISE, TWIST } from '../../central/dogma3d/bdna';
 import { OUT } from '../cell3d/layout';
@@ -21,16 +23,41 @@ const NAMES = Object.fromEntries(
     .map((p) => [p, p]),
 );
 
-/** Length (scene units) of the scale bar: the rod that lies level on the opening screen. */
-function barLength(scene: THREE.Scene): number {
+/** The scale bar: the rod that lies level on the opening screen. */
+function barRod(scene: THREE.Scene): THREE.Mesh {
   const right = new THREE.Vector3(...SCREEN_RIGHT);
-  let best = 0;
+  const way = new THREE.Vector3();
+  const q = new THREE.Quaternion();
+  const level: THREE.Mesh[] = [];
   scene.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
-    if (new THREE.Vector3(0, 1, 0).applyQuaternion(o.quaternion).distanceTo(right) < 1e-9)
-      best = Math.max(best, o.scale.y);
+    if (way.set(0, 1, 0).applyQuaternion(o.getWorldQuaternion(q)).distanceTo(right) < 1e-9)
+      level.push(o as THREE.Mesh);
   });
-  return best;
+  const [rod] = level;
+  if (!rod || level.length > 1) throw new Error(`${String(level.length)} scale bars`);
+  return rod;
+}
+
+/** Every third corner of what is drawn, but for the ruler and the ring of the zoom. */
+function drawnPoints(scene: THREE.Scene, ruler: THREE.Object3D): THREE.Vector3[] {
+  const out: THREE.Vector3[] = [];
+  const m = new THREE.Matrix4();
+  scene.updateMatrixWorld(true);
+  scene.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || o.parent === ruler) return;
+    const mesh = o as THREE.Mesh;
+    if (!(mesh.material as THREE.Material).depthTest) return;
+    const pos = mesh.geometry.attributes.position as THREE.BufferAttribute;
+    for (let k = 0; k < (mesh instanceof THREE.InstancedMesh ? mesh.count : 1); k++) {
+      m.identity();
+      if (mesh instanceof THREE.InstancedMesh) mesh.getMatrixAt(k, m);
+      m.premultiply(mesh.matrixWorld);
+      for (let i = 0; i < pos.count; i += 3)
+        out.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(m));
+    }
+  });
+  return out;
 }
 
 describe('cell → DNA zoom scenes', () => {
@@ -41,7 +68,7 @@ describe('cell → DNA zoom scenes', () => {
       const sc = buildZoomScene(kit, { level: i, barText: 'bar', names: NAMES });
       const info = levelInfo(i);
       // The ruler is exactly barNm long in the level's units.
-      expect(barLength(kit.scene)).toBeCloseTo(info.barNm / info.unitNm, 12);
+      expect(barRod(kit.scene).scale.y).toBeCloseTo(info.barNm / info.unitNm, 12);
       // Every named part of the level got its label; the next level's spot is a framing.
       expect(sc.state?.()).toMatchObject({ level: id, named: LEVEL_PARTS[id] });
       expect(Object.keys(sc.frames ?? {})).toEqual(id === 'dna' ? [] : [zoomFrame(i)]);
@@ -64,6 +91,66 @@ describe('cell → DNA zoom scenes', () => {
       expect(bar.top).toBeGreaterThan(picture.bottom);
       expect(placed.map((p) => p.id).sort()).toEqual([...LEVEL_PARTS[id]].sort());
       for (const p of placed) for (const r of avoid) expect(boxCovers(p, p, r), p.id).toBe(false);
+      kit.dispose();
+    },
+  );
+
+  it.each(LEVELS.map((id, i) => [id, i] as const))(
+    '%s: from every side the ruler measures the middle of the picture, under it, its text below',
+    (_id, i) => {
+      const { kit } = testKit('medium');
+      const sc = buildZoomScene(kit, { level: i, barText: 'bar', names: NAMES });
+      const rod = barRod(kit.scene);
+      const bar = rod.parent;
+      const label = kit.scene.children.find((o) => 'element' in o);
+      if (!bar || !label) throw new Error('no ruler');
+      const drawn = drawnPoints(kit.scene, bar);
+      const opening = rod.getWorldPosition(new THREE.Vector3());
+      const camera = new THREE.PerspectiveCamera(VIEW_FOV, 1.2, 0.1, 1000);
+      const center = new THREE.Vector3(...sc.bounds.center);
+      // About as far away as the view frames the picture, and half as far.
+      const far = 4.6 * sc.bounds.radius;
+      const look = (dir: Vec3, distance: number) => {
+        camera.position
+          .set(...dir)
+          .setLength(distance)
+          .add(center);
+        camera.lookAt(center);
+        camera.updateMatrixWorld();
+        const none = null as never;
+        kit.scene.onBeforeRender(none, kit.scene, camera, none, none, none);
+      };
+      const v = new THREE.Vector3();
+      const seen = (p: THREE.Vector3) => v.copy(p).project(camera).clone();
+      const end = (y: number) => rod.localToWorld(new THREE.Vector3(0, y, 0));
+      const along = new THREE.Vector3();
+      look(DEFAULT_VIEW, far);
+      expect(rod.getWorldPosition(v).distanceTo(opening)).toBeLessThan(1e-9);
+      const above: Vec3 = [...SCREEN_UP];
+      const sides: Vec3[] = [DEFAULT_VIEW, above, [1, 0.3, 0], [-1, 0.3, 0], [-0.45, 0.5, -1]];
+      for (let k = 0; k < 24; k++) {
+        const [y, a] = [1 - (2 * (k + 0.5)) / 24, k * 2.39996];
+        sides.push([Math.sqrt(1 - y * y) * Math.cos(a), y, Math.sqrt(1 - y * y) * Math.sin(a)]);
+      }
+      for (const dir of sides)
+        for (const distance of [far, far / 2]) {
+          const from = `from ${dir.map((x) => x.toFixed(1)).join()} at ${distance.toFixed(0)}`;
+          look(dir, distance);
+          const [left, right] = [seen(end(-0.5)), seen(end(0.5))];
+          // Level, and as long as the same length laid through the middle of the subject.
+          expect(right.y, from).toBeCloseTo(left.y, 9);
+          along.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(rod.scale.y / 2);
+          const middle = seen(along).x - seen(along.negate()).x;
+          expect((right.x - left.x) / middle, from).toBeCloseTo(1, 9);
+          // Under everything drawn (its end ticks reach 0.15 up), with its text under it.
+          const top = seen(bar.localToWorld(new THREE.Vector3(0, 0.15, 0))).y;
+          expect(top, from).toBeLessThan(
+            Math.min(...drawn.map((p) => v.copy(p).project(camera).y)),
+          );
+          const text = seen(label.position);
+          expect(text.x, from).toBeCloseTo((left.x + right.x) / 2, 9);
+          expect(text.y, from).toBeLessThan(left.y);
+        }
       kit.dispose();
     },
   );
@@ -180,7 +267,7 @@ describe('cell → DNA zoom scenes', () => {
     kit.dispose();
   });
 
-  it('the chromosome’s names end on it, not in the gap, and the zoom ring and the ruler are in front of it', () => {
+  it('the chromosome’s names end on it, not in the gap, and the zoom ring is in front of it', () => {
     const { kit } = testKit('medium');
     const i = LEVELS.indexOf('chromosome');
     const sc = buildZoomScene(kit, { level: i, barText: 'bar', names: NAMES });
@@ -205,14 +292,8 @@ describe('cell → DNA zoom scenes', () => {
     expect(sister.hit.distanceTo(sister.at)).toBeLessThan(0.3);
     const joint = seen('centromere');
     expect(joint.hit.distanceTo(joint.at)).toBeLessThan(0.6);
-    // In front of everything: the ring, and the ruler's rod with its two end ticks.
-    expect(over.map((o) => o.geometry.type).sort()).toEqual([
-      ...Array<string>(3).fill('CylinderGeometry'),
-      'TorusGeometry',
-    ]);
-    expect(Math.min(...over.map((o) => o.renderOrder))).toBeGreaterThan(
-      Math.max(...solids.map((o) => o.renderOrder)),
-    );
+    expect(over).toHaveLength(1);
+    expect(over[0]?.renderOrder).toBeGreaterThan(Math.max(...solids.map((o) => o.renderOrder)));
     kit.dispose();
   });
 
