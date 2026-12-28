@@ -3,12 +3,13 @@ import type { PropPart } from './parts';
 import { bounds, expectProp, triangles } from './testing';
 import { THINGS_PROPS } from './things';
 
-// The trolley, the desk lamp and the wall screen at the size their items ship and at 0.8 × that; then what each
-// promises: a top to stand things on, a lamp whose light is its body's.
+// The trolley, the desk lamp, the monitor and the wall screen at the size their items ship and at
+// 0.8 × that; then what each promises: a top to stand things on, a lamp whose light is its body's.
 
 const SHIPPED = [
   ['trolley', 'box', [0.9, 0.8, 0.5], 900], // equipment-cart
   ['desk-lamp', 'cylinder', [0.16, 0.4, 0.16], 800], // desk-lamp
+  ['monitor', 'box', [0.56, 0.42, 0.16], 260], // teacher-pc
   ['wall-screen', 'box', [3.2, 1.8, 0.06], 350], // phys-wall-screen
 ] as const;
 

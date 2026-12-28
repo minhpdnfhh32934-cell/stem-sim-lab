@@ -40,6 +40,7 @@ export const PROPS = [
   // things that stand on the floor or a desk (platform/render/props/things.ts)
   'trolley',
   'desk-lamp',
+  'monitor',
   'wall-screen',
   // the Physics Lab's O-shaped desk over its ring benches (Phú 2026-12-11: one piece, no gaps)
   'ring-desk',

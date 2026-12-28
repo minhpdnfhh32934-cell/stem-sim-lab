@@ -506,17 +506,10 @@
     "interactions": ["inspect"],
     "visual": {
       "shape": "box",
-      "size": [0.56, 0.36, 0.05],
+      "size": [0.56, 0.42, 0.16],
       "color": "#20262e",
       "material": "satin",
-      "label": {
-        "text": "SIMLAB",
-        "vi": {
-          "text": "SIMLAB"
-        },
-        "color": "#9fd3e6",
-        "background": "#16202a"
-      }
+      "prop": "monitor"
     }
   },
   {

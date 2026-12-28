@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import type { Prop } from '../../../gameplay/props';
+import { slab } from '../assembly';
 import { painted } from '../dress/paint';
 import { FINISHES } from '../palette';
-import { boardUp, bowlOf } from './labs';
+import { boardOut, boardUp, bowlOf } from './labs';
 import { box, drum, part, type PropBuilder, rod, sphere } from './parts';
 
 // Small equipment that stands about the rooms, drawn inside its item's box: the equipment trolley,
-// the desk lamp and the labs' wall screen. Laid out in metres; nothing on them reads as a value or a thing to take.
+// the desk lamp, the teacher's monitor and the labs' wall screen. Laid out in metres; nothing on
+// them reads as a value or a thing to take.
 
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const DARK = FINISHES.trim.color;
@@ -83,6 +85,60 @@ const deskLamp: PropBuilder = ([w = 0, h = 0]) => {
   return parts;
 };
 
+/** A flat picture facing +z at z: a corner list, each corner its own colour (blended between). */
+const tinted = (z: number, corners: readonly (readonly [number, number, string])[]) => {
+  const shape = new THREE.Shape(corners.map(([x, y]) => new THREE.Vector2(x, y)));
+  const geometry = painted(new THREE.ShapeGeometry(shape).translate(0, 0, z), '#ffffff');
+  const [at, colour] = [geometry.getAttribute('position'), geometry.getAttribute('color')];
+  for (let i = 0; i < at.count; i++) {
+    const near = corners.find(([x, y]) => Math.hypot(x - at.getX(i), y - at.getY(i)) < 1e-5);
+    const c = new THREE.Color(near?.[2] ?? '#ffffff');
+    colour.setXYZ(i, c.r, c.g, c.b);
+  }
+  return geometry;
+};
+
+/**
+ * A desktop monitor, drawn at 0.56 × 0.42 × 0.16 m: a slim panel in the item's colour on a steel
+ * neck and foot. Its picture is a plain wallpaper — a morning sky over two hills — no word on it.
+ */
+const monitor: PropBuilder = ([w = 0, h = 0, d = 0]) => {
+  const [y0, y1, face] = [-0.1, 0.21, 0.012]; // the panel's bottom and top, its front
+  const [x, a, b, z] = [0.268, y0 + 0.02, y1 - 0.012, face + 0.0006]; // the picture's edges
+  const hill = (base: number, rise: number, at: number, wide: number, colour: string, up: number) =>
+    tinted(face + up, [
+      [-x, a, colour],
+      [x, a, colour],
+      ...Array.from({ length: 13 }, (_, i): [number, number, string] => {
+        const u = x - (2 * x * i) / 12;
+        return [u, a + base + rise * Math.exp(-(((u - at) / wide) ** 2)), colour];
+      }),
+    ]);
+  const parts = [
+    part('body', true, [
+      boardOut(-0.28, y0, -0.012, 0.28, y1, face, 0.003),
+      box(0.3, 0.17, 0.016, 0, 0.05, -0.02), // its back
+    ]),
+    part('paint', true, [
+      tinted(z, [
+        [-x, a, '#f6d9b8'],
+        [x, a, '#f3e6d2'],
+        [x, b, '#3f86c4'],
+        [-x, b, '#2f6fae'],
+      ]),
+      painted(new THREE.CircleGeometry(0.021, 20).translate(0.11, 0.045, face + 0.001), '#fff4d8'),
+      hill(0.055, 0.05, -0.12, 0.13, '#6f9fb4', 0.0014),
+      hill(0.03, 0.05, 0.16, 0.16, '#4f8a6a', 0.0018),
+      ...[
+        slab(0.2, 0.15, 0.008, 0.03, 0.002).translate(0, -0.21, 0), // the foot
+        box(0.05, 0.13, 0.01, 0, -0.14, -0.022), // the neck
+      ].map((g) => painted(g, '#b9c2ca')),
+    ]),
+  ];
+  for (const { geometry } of parts) geometry.scale(w / 0.56, h / 0.42, d / 0.16);
+  return parts;
+};
+
 /** A rectangle's outline w × h about the origin, its corners round (r), a hole `edge` inside it. */
 const ring = (w: number, h: number, r: number, edge: number) => {
   const [x, y] = [w / 2 - r, h / 2 - r];
@@ -127,5 +183,6 @@ const wallScreen: PropBuilder = ([w = 0, h = 0, d = 0]) => {
 export const THINGS_PROPS = {
   trolley,
   'desk-lamp': deskLamp,
+  monitor,
   'wall-screen': wallScreen,
 } satisfies Partial<Record<Prop, PropBuilder>>;
