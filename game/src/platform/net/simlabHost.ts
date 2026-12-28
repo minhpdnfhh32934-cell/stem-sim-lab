@@ -70,7 +70,7 @@ export interface HandPlay {
    * The fist closed now (its number as in `usesByHand`) and how far its palm has moved since it
    * closed, right and down as the player sees it, in widths and heights of reach. Null: no fist; the
    * hand opened or was let down; it was not read for sure as a fist for 0.5 s, or not seen for 0.35 s;
-   * or another hand is in its place. One that slips open for less than 0.5 s comes back with its
+   * or another hand is in its place. One that slips open for 0.5 s at most comes back with its
    * number. A later fist of the other hand does not take over one still closed.
    */
   readonly hold: {

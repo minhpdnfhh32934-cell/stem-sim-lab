@@ -1606,7 +1606,18 @@ describe('the fist held closed (what the game drags with)', () => {
         for (let k = 0; k < 6; k++) ({ uses } = read(fist(), start + open + k * step));
         return uses;
       };
+      const holdsAfter = (start: number, doubt: number) => {
+        const play = createHandPlay();
+        const read = (seen: PlayHand, ms: number) => play.update([seen], REACH, ms / 1000, ASPECT);
+        const step = 1000 / hz;
+        for (let ms = start - 5 * step; ms <= start + 1; ms += step) read(fist(), ms);
+        for (let ms = step; ms < doubt - 1; ms += step) read(hand('unsure'), start + ms);
+        return read(hand('unsure'), start + doubt).hold !== null;
+      };
       for (let start = 1000; start < 2000; start += 7) {
+        // Nor does half a second of doubt let go of what it holds.
+        expect([start, holdsAfter(start, 500)]).toEqual([start, true]);
+        expect([start, holdsAfter(start, 501)]).toEqual([start, false]);
         expect([start, usesAfter(start, 500)]).toEqual([start, 1]);
         expect([start, usesAfter(start, 501)]).toEqual([start, 2]);
       }

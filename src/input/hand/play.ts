@@ -34,7 +34,7 @@ export interface HandPlay {
    * along. While the fist is not read for sure its place waits. Null: no fist is closed; it opened or
    * was let down below the picture; it has not been read for sure as a fist for longer than
    * `SAME_FIST`, or not been seen for longer than `MISSED` (the pointer has given it up); or another
-   * hand is in its place. One that slips open for less than `SAME_FIST` comes back with its number. A
+   * hand is in its place. One that slips open for no longer than `SAME_FIST` comes back with its number. A
    * later fist of the other hand does not take over one still closed.
    */
   hold: { hand: 0 | 1; id: number; x: number; y: number } | null;
@@ -642,7 +642,8 @@ export function createHandPlay(): {
             s.missed = true;
           }
         }
-        if (slot.state?.sign === 'use' && t - (slot.held?.borne ?? t) > SAME_FIST) slot.held = null;
+        if (slot.held && slot.state?.sign === 'use' && t - slot.held.borne > SAME_FIST + HAIR)
+          slot.held = null;
         if (slot.awaySince !== null && t - slot.awaySince > SAME_WALK) {
           slot.clenched = false;
           if (slot.gate) {
