@@ -180,7 +180,7 @@ describe('cell → DNA zoom scenes', () => {
     kit.dispose();
   });
 
-  it('the chromosome’s names end on it, not in the gap, and the zoom ring is in front of it', () => {
+  it('the chromosome’s names end on it, not in the gap, and the zoom ring and the ruler are in front of it', () => {
     const { kit } = testKit('medium');
     const i = LEVELS.indexOf('chromosome');
     const sc = buildZoomScene(kit, { level: i, barText: 'bar', names: NAMES });
@@ -205,8 +205,14 @@ describe('cell → DNA zoom scenes', () => {
     expect(sister.hit.distanceTo(sister.at)).toBeLessThan(0.3);
     const joint = seen('centromere');
     expect(joint.hit.distanceTo(joint.at)).toBeLessThan(0.6);
-    expect(over).toHaveLength(1);
-    expect(over[0]?.renderOrder).toBeGreaterThan(Math.max(...solids.map((o) => o.renderOrder)));
+    // In front of everything: the ring, and the ruler's rod with its two end ticks.
+    expect(over.map((o) => o.geometry.type).sort()).toEqual([
+      ...Array<string>(3).fill('CylinderGeometry'),
+      'TorusGeometry',
+    ]);
+    expect(Math.min(...over.map((o) => o.renderOrder))).toBeGreaterThan(
+      Math.max(...solids.map((o) => o.renderOrder)),
+    );
     kit.dispose();
   });
 

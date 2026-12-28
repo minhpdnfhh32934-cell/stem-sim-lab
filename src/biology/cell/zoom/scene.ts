@@ -125,11 +125,16 @@ const BAR_LABEL = 0.9;
 function scaleBar(kit: SceneKit, info: LevelInfo, at: Vec3, text: string): Vec3[] {
   const half = info.barNm / info.unitNm / 2;
   const r = 0.035;
-  const mat = annotation(kit);
+  // Always in front, like its text: turned behind the subject, the text would stand there alone.
+  const mat = kit.own(annotation(kit).clone());
+  mat.transparent = true;
+  mat.depthTest = false;
+  mat.depthWrite = false;
   const rod = kit.cylinder(8);
   const y = new THREE.Vector3(0, 1, 0);
   const place = (p: Vec3, along: Vec3, length: number) => {
     const mesh = kit.mesh(rod, mat);
+    mesh.renderOrder = 10;
     mesh.quaternion.setFromUnitVectors(y, new THREE.Vector3(...along));
     mesh.scale.set(r, length, r);
     mesh.position.set(...p);
