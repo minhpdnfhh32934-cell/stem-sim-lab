@@ -229,8 +229,8 @@
             "area": "ui"
           },
           {
-            "vi": "Trong SimLab 3D, bảng điều khiển để các phím lên trước, kí hiệu tay ở sau (khi chơi bằng tay thì ngược lại), và chữ rộng hơn, dễ đọc hơn.",
-            "en": "In SimLab 3D, the controls list shows the keys first and the hand signs after them (the other way round while you play by hand), with wider text that is easier to read.",
+            "vi": "Trong SimLab 3D trên máy tính, bảng điều khiển để các phím lên trước, kí hiệu tay ở sau (khi chơi bằng tay thì ngược lại), và chữ rộng hơn, dễ đọc hơn.",
+            "en": "In SimLab 3D on a computer, the controls list shows the keys first and the hand signs after them (the other way round while you play by hand), with wider text that is easier to read.",
             "area": "ui"
           }
         ],
