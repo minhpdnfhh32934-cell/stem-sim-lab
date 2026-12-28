@@ -10,6 +10,7 @@ import {
   wallFrames,
   WallPlan,
 } from './frame';
+import { addGate, gatePatch } from './gate';
 import { painted } from './paint';
 import { electricityDrawing } from './zones/electricity';
 import { energyDrawing } from './zones/energy';
@@ -20,8 +21,8 @@ import { addWindow, around, windowsOf } from './zones/windows';
 
 // Physics (Phase U-3; the calm look since 2026-12-25): bright, quiet walls, so that the first thing
 // seen is the apparatus. White panels with fine joints over a grey base band, a flat grey rail and
-// a grey band under the ceiling; the wall facing the door in the topic's colour; windows high on the
-// outside walls; in three rooms one large drawing of the topic's law. All of it but the windows'
+// a grey band under the ceiling; the wall facing the door in the topic's colour, and a gate of it
+// round the way in; windows high on the outside walls; in three rooms one large drawing of the topic's law. All of it but the windows'
 // frames lies flat on the wall, behind whatever stands there. Everything painted is one draw: the
 // finish `paint`, each piece in its own colour. No light of its own.
 
@@ -88,9 +89,11 @@ export function starshipDeck(room: RoomDefinition, sizeOf: SizeOf): DressPart[] 
     const edges = panelEdges(frame);
     const windows = windowsOf(room, frame, edges);
     const field = frame.wall === facing && colors ? wallTone(colors.field) : undefined;
-    /** A flat piece, cut round the windows. */
+    const gates = colors && !field ? room.openings.filter((o) => o.wall === frame.wall) : [];
+    const cut = [...windows, ...gates.map((o) => gatePatch(o, h))];
+    /** A flat piece, cut round the windows and gates. */
     const flat = (hex: string, a0: number, a1: number, y0: number, y1: number, d: number) => {
-      for (const p of around({ a0, a1, y0, y1 }, windows)) {
+      for (const p of around({ a0, a1, y0, y1 }, cut)) {
         out.add('paint', painted(wallBox(frame, p.a0, p.a1, p.y0, p.y1, 0, d), hex));
       }
     };
@@ -132,6 +135,7 @@ export function starshipDeck(room: RoomDefinition, sizeOf: SizeOf): DressPart[] 
       out.add('paint', painted(coat, toned(field, 0.9)));
     }
     for (const window of windows) addWindow(out, frame, window);
+    if (colors) for (const o of gates) addGate(out, frame, o, h, colors);
     if (drawing && colors && drawing.wall === frame.wall) {
       const [a0, a1] = drawing.along.map((a) => frame.span[0] + a) as [number, number];
       drawing.draw(out, frame, [a0, a1], drawing.up, DRAWING_D, colors, PANEL);

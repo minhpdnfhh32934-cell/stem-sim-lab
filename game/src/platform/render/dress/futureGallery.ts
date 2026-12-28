@@ -14,9 +14,10 @@ import {
   wallPoint,
   footprint,
 } from './frame';
+import { addGate, gatePatch } from './gate';
 import { ivy } from './ivy';
 import { painted } from './paint';
-import { mixed, toned, wallTone } from './zones/flat';
+import { mixed, toned } from './zones/flat';
 
 // Physics Gallery (N11, 2026-12-14; its eight gates since 2026-12-25): a bright corridor whose doors
 // stand in portals of their topic's colour, faceted light rings between them, wide panels with fine
@@ -53,11 +54,6 @@ type RoomOpening = RoomDefinition['openings'][number];
 const accentOf = ({ accent, center }: RoomOpening): Accent =>
   accent ?? (center < 0 ? 'amber' : 'electric');
 
-/** A portal: half the door's frame (its 2.6 m item) and 0.35 m of wall beside it, up to the cornice. */
-const PORTAL_HALF = 1.65;
-const EDGE = 0.03;
-/** How far out over the floor its colour runs (m). */
-const SILL = 0.7;
 /** The corridor's dark end, the wall of the optics room's door: that topic's black, a little violet. */
 const { field: DARK, line: VIOLET } = ZONE_COLORS.optics;
 const NIGHT = `#${mixed(DARK, VIOLET)(0.1).getHexString()}`;
@@ -71,7 +67,7 @@ export function futureGallery(room: RoomDefinition, sizeOf: SizeOf): DressPart[]
   const gates = new Map(
     frames.map((frame) => [
       frame.wall,
-      [...portalPatches(room, frame, sizeOf), ...doorPortals(room, frame, height)],
+      [...portalPatches(room, frame, sizeOf), ...doorGates(room, frame, height)],
     ]),
   );
 
@@ -99,7 +95,7 @@ export function futureGallery(room: RoomDefinition, sizeOf: SizeOf): DressPart[]
     cover(end ? toned(NIGHT, 0.5) : CORNICE, ROWS[3], height, depth);
   }
 
-  addPortals(room, frames, height, out);
+  addGates(room, frames, height, out);
   addRibs(frames, plans, gates, out);
   addFloor(room, out);
   addCeiling(room, out);
@@ -109,33 +105,17 @@ export function futureGallery(room: RoomDefinition, sizeOf: SizeOf): DressPart[]
   return out.parts();
 }
 
-/** Where the doors' portals stand on a wall (none round the way in, on the west end). */
-const doorPortals = (room: RoomDefinition, frame: WallFrame, height: number): Patch[] =>
+/** Where the doors' gates stand on a wall (none round the way in, on the west end). */
+const doorGates = (room: RoomDefinition, frame: WallFrame, height: number): Patch[] =>
   room.openings
     .filter((o) => o.wall === frame.wall && o.wall !== 'west')
-    .map((o) => ({ a0: o.center - PORTAL_HALF, a1: o.center + PORTAL_HALF, y0: 0, y1: height }));
+    .map((o) => gatePatch(o, height));
 
-/**
- * Round each door a flat portal in its topic's wall colour, from the floor to the ceiling, with a
- * fine edge in the topic's bright one: the corridor's gates, told apart from its far end.
- */
-function addPortals(room: RoomDefinition, frames: WallFrame[], height: number, out: Pieces): void {
+/** Round each door a gate in its topic's colour: the doors are told apart from the hall's far end. */
+function addGates(room: RoomDefinition, frames: WallFrame[], height: number, out: Pieces): void {
   for (const o of room.openings) {
-    const frame = frameFor(frames, o.wall);
-    const { field: wall, line } = ZONE_COLORS[TOPIC[accentOf(o)]];
-    const field = wallTone(wall);
-    for (const { a0, a1 } of doorPortals({ ...room, openings: [o] }, frame, height)) {
-      const half = o.width / 2;
-      const cover = (hex: string, p0: number, p1: number, y0: number, y1: number, d: number) =>
-        out.add('paint', painted(wallBox(frame, p0, p1, y0, y1, 0, d), hex));
-      cover(field, a0 + EDGE, o.center - half, 0, height, PANEL_DEPTH);
-      cover(field, o.center + half, a1 - EDGE, 0, height, PANEL_DEPTH);
-      cover(field, o.center - half, o.center + half, o.height, height, PANEL_DEPTH);
-      cover(line, a0, a0 + EDGE, 0, height, PANEL_DEPTH + 0.002);
-      cover(line, a1 - EDGE, a1, 0, height, PANEL_DEPTH + 0.002);
-      // Its colour runs on over the floor before the door, as a room's coloured wall does.
-      cover(toned(field, 0.9), a0, a1, 0, 0.001, SILL);
-    }
+    if (o.wall === 'west') continue;
+    addGate(out, frameFor(frames, o.wall), o, height, ZONE_COLORS[TOPIC[accentOf(o)]]);
   }
 }
 
