@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
+import { Line2 } from 'three/examples/jsm/lines/Line2.js';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
 import { COARSE_PIXELS } from '@/ui/three/useThreeHost';
@@ -269,6 +270,21 @@ describe('the ripple tank: the scene', () => {
     const { kit, scene } = tank(p, null, true);
     // The stage of a 1366×768 window, free between the chips and the caption.
     const { camera } = placeFrameMetrics(scene.bounds, front, HUD, { ...STAGE, fov: 50 });
+    // The float at M is in sight, off the beam and its motor.
+    const float = kit.scene.getObjectByName('if-M') as THREE.Group;
+    const to = new THREE.Vector3().copy(float.position).sub(camera.position);
+    const ray = new THREE.Raycaster(camera.position, to.clone().normalize());
+    ray.far = to.length() - 0.02;
+    kit.scene.updateMatrixWorld(true);
+    const solids: THREE.Object3D[] = [];
+    kit.scene.traverse((o) => {
+      if (o instanceof THREE.Mesh && !(o instanceof Line2) && o.name !== 'if-water') solids.push(o);
+    });
+    expect(solids.length).toBeGreaterThan(5);
+    for (const side of [-0.01, 0, 0.01]) {
+      ray.ray.origin.copy(camera.position).setY(camera.position.y + side);
+      expect(ray.intersectObjects(solids, false)).toHaveLength(0);
+    }
     kit.dispose();
     const { height } = STAGE;
     const y = (h: number, z: number) =>

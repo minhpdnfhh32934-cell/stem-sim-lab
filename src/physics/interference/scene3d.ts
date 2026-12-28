@@ -34,7 +34,8 @@ const MESH_CELLS = { high: 16000, medium: 8000, low: 4000 } as const;
 /** The bench, the water over it, the beam over the water, the lamp (m). */
 const BENCH = 0.82;
 export const WATER = 1.12;
-const BEAM = WATER + 0.12;
+/** Low: from above it lies over the water between S₁S₂ and M, and hides neither. */
+const BEAM = WATER + 0.095;
 /** The dipper bar: seen from above it lies over the water behind S₁S₂, which stays free. */
 export const BAR = 0.04;
 /** A small lamp on a thin arm: seen from above it must not cover the water. */
@@ -197,7 +198,7 @@ export function buildInterferenceScene(
   ).map(({ at, s, balls }) => {
     const size = together ? 1 : small;
     // The motor sits on the beam, behind the plane of the balls.
-    still.box(ink, [0.07 * size, 0.055, 0.05], [at, motorY, z0 - 0.055]);
+    still.box(ink, [0.05 * size, 0.045, 0.05], [at, motorY, z0 - 0.055]);
     still.box(steel, [0.03 * size, 0.03, 0.02], [at, BEAM + 0.016, -0.05]);
     still.rod(steel, 0.004 * size, 0.03, [at, motorY, z0 - 0.022], facing);
     const wheel = new THREE.Group();
