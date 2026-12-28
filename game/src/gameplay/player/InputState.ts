@@ -21,6 +21,7 @@ export class InputState {
   /**
    * How far a closed hand before the camera drew the part it holds this frame, right and down, in
    * widths and heights of its reach (HandleSystem); null: no hand holds one, a part follows the view.
+   * It holds the part by itself, not by the mouse's button, which stays the mouse's to press.
    */
   grip: { x: number; y: number } | null = null;
   /** Hands before the camera play now: what they aim at may lie a little beside (InteractionSystem). */
@@ -32,6 +33,11 @@ export class InputState {
   press(action: InputAction): void {
     if (!this.held.has(action)) this.pressed.add(action);
     this.held.add(action);
+  }
+
+  /** A press of a hand before the camera: nothing holds it, so nothing of a real key is let go of. */
+  tap(action: InputAction): void {
+    if (!this.held.has(action)) this.pressed.add(action);
   }
 
   release(action: InputAction): void {

@@ -17,6 +17,7 @@ import type { HandFrame, Point3, TapFrame } from '@/input/hand/types';
 import { FRAME_ACTIVITY } from '@/learn/useBreakReminder';
 import { bootTestGame } from '../../../game/src/game/testing';
 import { HandInput } from '../../../game/src/platform/handInput';
+import { aimAt, assemble } from '../../../game/src/platform/handPlayTesting';
 import type { SimlabHand } from '../../../game/src/platform/net/simlabHost';
 // Drawn 3D hands as the real MediaPipe read them (no person). Unlike a synthetic hand, whose joints lie
 // on straight rays from the wrist, they have a palm, as the hands the sign network learnt from.
@@ -147,9 +148,15 @@ function showSlots(
 async function gameWithHandInput() {
   let panel = false;
   gameHand.start();
+  const inputs: HandInput[] = [];
   const { game } = await bootTestGame({
-    platformSystems: (g) => [new HandInput(g, () => panel, (shows) => gameHand.play(shows))],
+    platformSystems: (g) => {
+      inputs.push(new HandInput(g, () => panel, (shows) => gameHand.play(shows)));
+      return inputs;
+    },
   });
+  const [hands] = inputs;
+  if (!hands) throw new Error('no hands');
   await game.newGame('researcher-male');
   await game.scenes.load('physics-lab');
   for (let i = 0; i < 30; i++) game.update(1 / 60);
@@ -166,6 +173,7 @@ async function gameWithHandInput() {
   };
   return {
     game,
+    hands,
     presses,
     frame,
     panel: (open: boolean) => {
@@ -1355,5 +1363,164 @@ describe('the practice before playing SimLab 3D by hand', () => {
     gameHand.stop();
     practiseAgain();
     expect(useGameHandStore.getState().practice).toBeNull();
+  });
+});
+
+/*
+ * The camera and the game do not go in step: two readings may come between two frames of the game, and
+ * a frame before the reading it waits for. What the game has not read yet, or has queued, belongs to a
+ * place and to a hand: here through SimLab's side and the game's, nothing in between left out.
+ */
+describe.each([7, 10, 25])('out of step with the game (%i readings a second)', (hz) => {
+  const every = 1000 / hz;
+  const PENDULUM = 'phys-waves/pendulum';
+  const GATE = `${PENDULUM}-light-gate`;
+  const SPEED = 'phys-kinematics/speed';
+  /** The readings that make a sign. */
+  const SURE = Math.max(3, Math.ceil(0.12 * hz) + 1);
+  const NEW = [true, false] as const;
+
+  let game: Awaited<ReturnType<typeof gameWithHandInput>>['game'];
+  let hands: HandInput;
+  let done: string[];
+
+  /** So many readings, each with the frames of the game until the next one. */
+  const live = (hand: HandFrame, readings: number) => {
+    for (let k = 0; k < readings; k++) {
+      show(hand, 1, every);
+      frames(Math.round(60 / hz));
+    }
+  };
+  const frames = (n: number) => {
+    for (let k = 0; k < n; k++) game.update(1 / 60);
+  };
+  /** The hand moved to a side by so much of its reach. */
+  const moved = (hand: HandFrame, dx: number): HandFrame => ({
+    ...hand,
+    image: hand.image.map((p) => ({ ...p, x: p.x + dx * BOX.w })),
+  });
+  const fist = (dx = 0) => moved(makeFistHand(), dx);
+
+  beforeEach(async () => {
+    ({ game, hands } = await gameWithHandInput());
+    done = [];
+  });
+
+  const aimAtGate = () => {
+    assemble(game, PENDULUM);
+    aimAt(game, PENDULUM, GATE, () => game.interaction.clickAction(GATE)?.clickOnly === true);
+    game.events.subscribe('InteractionPerformed', ({ actionId }) => done.push(actionId));
+    live(drawnHand('open'), hz);
+  };
+  const gate = () => game.stations.slideValue(GATE, 'slide');
+
+  /** A fist at the magnet's two actions, the hand open again over them. */
+  const askAtMagnet = () => {
+    assemble(game, SPEED);
+    aimAt(game, SPEED, `${SPEED}-magnet`);
+    game.events.subscribe('InteractionPerformed', ({ actionId }) => done.push(actionId));
+    live(drawnHand('open'), hz);
+    live(fist(), SURE);
+    live(drawnHand('open'), hz);
+    const [option] = hands.choice?.options ?? [];
+    if (option?.id !== 'trigger') throw new Error('the magnet does not ask');
+    return option;
+  };
+
+  it('a quick pull told together with the closing is a pull from where the fist closed', () => {
+    aimAtGate();
+    const from = gate();
+    live(fist(), SURE - 1);
+    expect(gameHand.play()?.uses).toBe(0);
+    show(fist(), 1, every);
+    expect(gameHand.play()?.uses).toBe(1);
+    show(fist(0.2), 1, every); // before the next frame of the game
+    frames(Math.round(60 / hz));
+    expect(game.handles.dragging).toBe(true);
+    live(moved(drawnHand('open'), 0.2), SURE + 1);
+    expect(game.handles.dragging).toBe(false);
+    expect(hands.choice).toBeNull();
+    expect(Math.abs(gate() - from)).toBeGreaterThan(0.1);
+  });
+
+  it.each([0, 1, 2])(
+    'what was pressed in a choice is not done for another hand, %i readings later',
+    (more) => {
+      const option = askAtMagnet();
+      hands.pick(option); // the pointer's click, after the game's last frame
+      show(drawnHand('open'), 1, every, NEW);
+      show(drawnHand('open'), more, every);
+      frames(3);
+      live(drawnHand('open'), 3);
+      expect(done).toEqual([]);
+      // The buttons stay for the hand that has the pointer now.
+      hands.pick(option);
+      frames(3);
+      expect(done).toEqual(['trigger']);
+    },
+  );
+
+  it('what waits for an action to end is dropped by a look away, also one that comes back', () => {
+    const option = askAtMagnet();
+    const busy = vi.spyOn(game.actions, 'busy', 'get').mockReturnValue(true);
+    hands.pick(option);
+    live(drawnHand('open'), 2);
+    const { yaw } = game.state.player;
+    game.state.player.yaw = yaw + 1; // the mouse
+    live(drawnHand('open'), 2);
+    game.state.player.yaw = yaw;
+    live(drawnHand('open'), 2);
+    busy.mockReturnValue(false);
+    live(drawnHand('open'), 3);
+    expect(done).toEqual([]);
+    expect(hands.choice).toBeNull();
+    busy.mockRestore();
+  });
+
+  it('what waits for an action to end is done then, looked at all the time', () => {
+    const option = askAtMagnet();
+    const busy = vi.spyOn(game.actions, 'busy', 'get').mockReturnValue(true);
+    hands.pick(option);
+    live(drawnHand('open'), 3);
+    expect(done).toEqual([]);
+    busy.mockReturnValue(false);
+    live(drawnHand('open'), 1);
+    expect(done).toEqual(['trigger']);
+    busy.mockRestore();
+  });
+
+  it.each(['is replaced', 'opens'])('the mouse button pressed as a dragging hand %s holds on', (how) => {
+    aimAtGate();
+    live(fist(), SURE);
+    live(fist(0.1), SURE);
+    expect(game.handles.dragging).toBe(true);
+    if (how === 'is replaced') show(fist(0.1), 1, every, NEW);
+    game.input.press('throw'); // as BrowserInput does, before the next frame of the game
+    if (how === 'opens') live(moved(drawnHand('open'), 0.1), SURE + 1);
+    frames(10);
+    expect(gameHand.play()?.hold).toBeNull();
+    expect(game.input.isHeld('throw')).toBe(true);
+    expect(game.handles.dragging).toBe(true);
+    const at = gate();
+    game.state.player.yaw += 0.05;
+    frames(3);
+    expect(Math.abs(gate() - at)).toBeGreaterThan(0.01);
+    game.input.release('throw');
+    frames(2);
+    expect(game.handles.dragging).toBe(false);
+  });
+
+  it('the mouse button let go of does not take the part from a hand that drags it', () => {
+    aimAtGate();
+    live(fist(), SURE);
+    live(fist(0.1), SURE);
+    game.input.press('throw');
+    frames(2);
+    game.input.release('throw');
+    live(fist(0.1), 1);
+    const at = gate();
+    live(fist(0.2), SURE);
+    expect(game.handles.dragging).toBe(true);
+    expect(Math.abs(gate() - at)).toBeGreaterThan(0.05);
   });
 });

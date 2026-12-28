@@ -183,7 +183,7 @@ export function nearestSetting(p: ExperimentParameter, value: number): number {
  * đó, không thể cầm ra ngoài"): an item's `bench.handles`. Aimed at on its apparatus, a part is
  * offered first ("Drag the glider"); the left mouse button held (Phú 2026-11-30: no E), the view
  * slides it along its track, never off it; striking an end fast is told (HandleHitLimit). A closed
- * hand before the camera holds the same button, and moves the part itself (`InputState.grip`).
+ * hand before the camera holds the part as that button does, and moves it itself (`InputState.grip`).
  * A part that is a parameter sets it with the desk's own command (`ExperimentCommand` set: the
  * station's rules, locks and other players as for the dial), snapped to a setting; one drawn from
  * a model variable is left where the hand puts it (`stations.placeByHand`) until a run starts from
@@ -229,6 +229,11 @@ export class HandleSystem implements GameSystem {
     return this.drag !== null;
   }
 
+  private get holding(): boolean {
+    const { input } = this.deps;
+    return input.grip !== null || input.isHeld('throw');
+  }
+
   /** Where the part being slid is (world, into `out`); false when none is. */
   heldAt(out: Vec3): boolean {
     if (!this.drag) return false;
@@ -259,7 +264,7 @@ export class HandleSystem implements GameSystem {
     if (drag) {
       const view = this.benchView(drag.entity.id);
       if (
-        !input.isHeld('throw') ||
+        !this.holding ||
         state.session.phase !== 'playing' ||
         !view ||
         view.session.state === 'running'
@@ -433,7 +438,7 @@ export class HandleSystem implements GameSystem {
   private updateSlide(drag: Drag, slide: HandSlide, dt: number): void {
     const { state, input, stations } = this.deps;
     const id = drag.entity.id;
-    if (!input.isHeld('throw') || state.session.phase !== 'playing' || !stations.handSlides(id)) {
+    if (!this.holding || state.session.phase !== 'playing' || !stations.handSlides(id)) {
       this.drag = null;
       // Held and let go where it stood (a hanger already at the distance wanted): its setting is
       // taken there, as when it is slid (its step done). A swing and a draw took it at the grab.

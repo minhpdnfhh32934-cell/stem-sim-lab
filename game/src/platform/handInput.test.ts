@@ -343,6 +343,16 @@ describe('hands before the camera', () => {
     expect(game.input.isHeld('jump')).toBe(true);
   });
 
+  it('a key pressed right after the hand’s own press is a press of its own, and stays held', async () => {
+    const { game, frames } = await setup();
+    frames(1, {});
+    frames(1, { jumps: 1 });
+    game.input.press('jump'); // the keyboard, before the next frame
+    expect(game.input.wasPressed('jump')).toBe(true);
+    frames(3, { jumps: 1 });
+    expect(game.input.isHeld('jump')).toBe(true);
+  });
+
   it('a fist swung up jumps once; swung forward with empty hands, it clicks nothing', async () => {
     const { game, frames } = await setup();
     const pressed: string[] = [];
