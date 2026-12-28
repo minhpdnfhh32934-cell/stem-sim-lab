@@ -33,7 +33,7 @@ import {
 } from '../../view3d/primitives/organelles';
 import { shell } from '../../view3d/recipes';
 import type { CellKind, PartId } from '../parts';
-import { balls, nameAnchors, nameOrder, nameRoom, outlines } from './names';
+import { balls, nameAnchors, nameOrder, nameRoom, nameSeen, outlines, standing } from './names';
 import {
   OUT,
   RIGHT,
@@ -645,8 +645,6 @@ export function drawCellModel(kit: SceneKit, l: CellLayout): CellModel {
 export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
   const l = cellLayout(o.kind);
   const { partOf, materials, pickables, tick } = drawCellModel(kit, l);
-  const radius = Math.max(...l.body.half);
-  const out = new THREE.Vector3(...OUT);
 
   // Names ("Hiện tên"), only of parts this cell really has: beside the cell, each with a line to
   // its part (drawn by the page, `callouts`).
@@ -656,10 +654,7 @@ export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
     return point && o.names?.[part] ? [{ id: part, point }] : [];
   });
   const around = outlines(l);
-  const outermost = l.layers[0]?.part;
-  const isOuter = (c: { id: PartId }) =>
-    c.id === outermost || c.id === 'flagellum' || c.id === 'pili';
-  const outerCallouts = callouts.filter(isOuter);
+  const things = standing(l);
 
   let selected: PartId | null = null;
   const select = (id: string | null) => {
@@ -692,9 +687,9 @@ export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
     },
     ...(o.names
       ? {
-          // From behind, the wall hides what is inside: only the outer parts are named then.
-          callouts: (camera) =>
-            camera.position.dot(out) > 0.3 * radius ? callouts : outerCallouts,
+          // A wall or another part hides what stands behind it: only what is seen keeps its name.
+          callouts: ({ position }) =>
+            callouts.filter((c) => nameSeen(l, things, c.id, c.point, position.toArray())),
           calloutObstacles: () => ({ avoid: around }),
           calloutCap: callouts.length,
         }

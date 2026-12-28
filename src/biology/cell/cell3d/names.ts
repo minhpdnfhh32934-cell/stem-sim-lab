@@ -5,12 +5,13 @@
 import * as THREE from 'three';
 import { SCREEN_RIGHT, clearestSpot, onScreen, type Ball } from '../../view3d/sideAnchors';
 import type { PartId } from '../parts';
-import { dishAt, type Body } from '../../view3d/primitives/cutaway';
+import { dishAt, wallBetween, type Body } from '../../view3d/primitives/cutaway';
 import {
   depthInside,
   drawnParts,
   foldPath,
   grown,
+  local,
   world,
   type CellLayout,
   type Layer,
@@ -153,6 +154,36 @@ export function nameAnchors(
     }
   out[l.fill] = clearestSpot(open, [...drawn.flatMap((d) => d.balls), ...net]) ?? [0, 0, 0];
   return out;
+}
+
+/** Balls of what may stand before a name's end (a ribosome is smaller than the end's dot). */
+export const standing = (l: CellLayout) =>
+  l.pieces.flatMap((p) =>
+    p.part === 'ribosome' ? [] : balls(p).map((b) => ({ part: p.part, ...b })),
+  );
+
+/** Whether the viewer sees the end of a part's name: no wall and no other part stands before it. */
+export function nameSeen(
+  l: CellLayout,
+  things: ReturnType<typeof standing>,
+  part: PartId,
+  at: Vec3,
+  viewer: Vec3,
+): boolean {
+  const [from, to] = [local(at, l.body.yaw), local(viewer, l.body.yaw)];
+  // Outermost first: this is the wall seen there, which may be the named one itself.
+  const wall = l.layers.find((w) =>
+    [w.grow - w.thick, w.grow].some((g) => wallBetween(l.body, g, w.cut, from, to)),
+  );
+  if (wall) return wall.part === part;
+  const [x, y, z] = [viewer[0] - at[0], viewer[1] - at[1], viewer[2] - at[2]];
+  const far = Math.hypot(x, y, z);
+  return !things.some((b) => {
+    if (b.part === part) return false;
+    const [bx, by, bz] = [b.at[0] - at[0], b.at[1] - at[1], b.at[2] - at[2]];
+    const ahead = (bx * x + by * y + bz * z) / far;
+    return ahead > 0 && bx * bx + by * by + bz * bz - ahead * ahead < b.r * b.r;
+  });
 }
 
 /** The parts in the order their names matter (a small screen shows the first ones only). */

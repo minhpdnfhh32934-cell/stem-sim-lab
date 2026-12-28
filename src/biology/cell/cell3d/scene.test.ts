@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { drawStats } from '@/ui/three/drawStats';
+import { DEFAULT_VIEW } from '@/ui/three/frame';
 import { SceneKit } from '../../view3d/kit';
 import { expectAllFreed, testKit } from '../../view3d/testing';
 import { CELL_KINDS, partsFor, type CellKind, type PartId } from '../parts';
@@ -48,6 +49,40 @@ describe.each(CELL_KINDS)('3D %s cell', (kind) => {
     expect(sc.state?.()).toMatchObject({ selected: picked });
     sc.select?.(null);
     expect(sc.state?.()).toMatchObject({ selected: null });
+    kit.dispose();
+  });
+
+  it('from every side, a name ends on its own part, never behind a wall or a large organelle', () => {
+    const { kit } = testKit('medium');
+    const sc = buildCellScene(kit, { kind, names: names(kind) });
+    kit.scene.updateMatrixWorld(true);
+    const camera = new THREE.PerspectiveCamera();
+    const named = () => sc.callouts?.(camera) ?? [];
+    camera.position.set(...DEFAULT_VIEW).setLength(25);
+    expect(new Set(named().map((c) => c.id))).toEqual(new Set(partsFor(kind)));
+    const { layers } = cellLayout(kind);
+    const hides = new Set<string>([...layers.map((l) => l.part), 'nucleus', 'vacuole']);
+    const ray = new THREE.Raycaster();
+    const wrong: string[] = [];
+    let some = 0;
+    for (const y of [-14, 0, 5, 10, 15, 24])
+      for (let k = 0; k < 24; k++) {
+        const a = (k / 24) * 2 * Math.PI;
+        camera.position.set(25 * Math.sin(a), y, 25 * Math.cos(a));
+        const seen = named();
+        if (seen.length > 1 && seen.length < partsFor(kind).length) some++;
+        for (const c of seen) {
+          const to = new THREE.Vector3(...c.point).sub(camera.position);
+          // Up to just before the name's end: what it ends on is not in its way.
+          ray.far = to.length() - 0.3;
+          ray.set(camera.position, to.normalize());
+          const before = sc.pick?.(ray);
+          if (before && before !== c.id && hides.has(before))
+            wrong.push(`${c.id} behind ${before} from ${k}/${y}`);
+        }
+      }
+    expect(wrong).toEqual([]);
+    expect(some).toBeGreaterThan(0);
     kit.dispose();
   });
 });

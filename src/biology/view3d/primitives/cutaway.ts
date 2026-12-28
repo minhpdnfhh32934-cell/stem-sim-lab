@@ -85,6 +85,43 @@ export function seenOverWall(
   return true;
 }
 
+/** Below 0 inside the body grown by g, 0 on its surface (`surfaceAt`), above 0 outside. */
+function outBy(b: Body, g: number, x: number, y: number, z: number): number {
+  const [hx, hy, hz] = [b.half[0] + g, b.half[1] + g, b.half[2] + g];
+  if (b.shape === 'capsule') return Math.hypot(Math.max(0, Math.abs(x) - (hx - hy)), y, z) / hy - 1;
+  if (b.shape === 'sphere') return Math.hypot(x / hx, y / hy, z / hz) - 1;
+  const n = BOX_POWER;
+  return Math.abs(x / hx) ** n + Math.abs(y / hy) ** n + Math.abs(z / hz) ** n - 1;
+}
+
+/**
+ * Whether the straight way between two points (the body's own coordinates, z out of the cut) goes
+ * through the wall that stands at growth g up to the height `cut`. `to` lies outside the body.
+ */
+export function wallBetween(b: Body, g: number, cut: number, from: Vec3, to: Vec3): boolean {
+  const [dx, dy, dz] = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+  const out = (t: number) => outBy(b, g, from[0] + t * dx, from[1] + t * dy, from[2] + t * dz);
+  // The body bulges everywhere: along the way `out` falls, then rises, so it is 0 twice at most.
+  let [deepest, end] = [0, 1];
+  for (let i = 0; i < 24; i++) {
+    const third = (end - deepest) / 3;
+    if (out(deepest + third) < out(end - third)) end -= third;
+    else deepest += third;
+  }
+  if (out(deepest) >= 0) return false;
+  const lowAt = (outside: number) => {
+    let [a, z] = [outside, deepest];
+    for (let i = 0; i < 30; i++) {
+      const mid = (a + z) / 2;
+      if (out(mid) > 0) a = mid;
+      else z = mid;
+    }
+    // A point on the cut edge itself is not behind the wall.
+    return from[2] + z * dz < cut - 1e-6;
+  };
+  return lowAt(1) || (out(0) > 0 && lowAt(0));
+}
+
 /** Collects surface patches with a grey shade per vertex into one geometry. */
 export class Patches {
   private readonly pos: number[] = [];
