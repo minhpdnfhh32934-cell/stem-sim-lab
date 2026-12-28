@@ -108,6 +108,45 @@ function pick(i: number, j: number, slot: number): number {
   return ((h ^ (h >>> 15)) >>> 0) % BUILDINGS.length;
 }
 
+/** A house of the far town: a box w × d m, h high, its middle at (x, z). */
+export interface House {
+  readonly x: number;
+  readonly z: number;
+  readonly w: number;
+  readonly d: number;
+  readonly h: number;
+}
+
+/** How far out the far town goes (rings of blocks): the haze has swallowed it there. */
+export const FAR_RINGS = 10;
+
+/**
+ * The town beyond the downloaded buildings: the same blocks, four houses each along the same streets,
+ * from ring `rings` out to `FAR_RINGS`.
+ */
+export function farPlan(rings: number): House[] {
+  const out: House[] = [];
+  for (let i = -FAR_RINGS; i < FAR_RINGS; i++) {
+    for (let j = -FAR_RINGS; j < FAR_RINGS; j++) {
+      const ring = Math.max(i < 0 ? -i - 1 : i, j < 0 ? -j - 1 : j);
+      if (ring < rings) continue;
+      const [cx, cz] = [(i + 0.5) * PERIOD, (j + 0.5) * PERIOD];
+      for (let slot = 0; slot < 4; slot++) {
+        const r = (k: number) => hash(i + 0.13 * slot, j + 0.71 * k);
+        const [w, d] = [13 + 6 * r(1), 12 + 5 * r(2)];
+        out.push({
+          x: cx + (slot % 2 === 0 ? -BLOCK / 4 : BLOCK / 4),
+          z: cz + (slot < 2 ? -1 : 1) * (BLOCK / 2 - d / 2),
+          w,
+          d,
+          h: 9 + 24 * r(3) ** 2,
+        });
+      }
+    }
+  }
+  return out;
+}
+
 /** A street light: where its pole stands, and which way its arm reaches (rad about y). */
 export interface Lamp {
   readonly x: number;

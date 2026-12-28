@@ -9,6 +9,7 @@ import { daylight, sunDirection, twilight } from '../../../world/clock';
 import {
   BUILDINGS,
   cityPlan,
+  farPlan,
   hash,
   type Kind,
   lampPlan,
@@ -18,7 +19,17 @@ import {
   type Placed,
 } from './layout';
 import { withSharedFetches } from './sharedFetches';
-import { carBody, carLights, gardens, glowTexture, lampHead, lampPool, lampPost } from './street';
+import {
+  carBody,
+  carLights,
+  farTown,
+  fronts,
+  gardens,
+  glowTexture,
+  lampHead,
+  lampPool,
+  lampPost,
+} from './street';
 
 // The city seen through the hub's glass floor (Phase V-2), drawn in a pass of its own before the
 // world: its own sun, sky and haze follow the time of day, and none of it lights the rooms (which
@@ -41,6 +52,8 @@ const SIMPLE_DROPS = new Set([
   'MI_InteriorWall',
   'MI_InteriorFloor',
 ]);
+/** The game's city leaves out the sills and cornices too: over a quarter of what is left. */
+const GAME_DROPS = new Set([...SIMPLE_DROPS, 'MI_Trim_Dark', 'MI_Trim_Green']);
 /** The city per preset: rings of blocks, and how many inner ones in full detail. */
 export const CITY_RINGS = { simple: { rings: 3, full: 0 }, full: { rings: 5, full: 1 } } as const;
 /** Street lights to a block's side, each sidewalk: a few (Medium) or every 14 m (High). */
@@ -151,6 +164,7 @@ export class CityView {
   private cars: THREE.InstancedMesh | null = null;
   private carGlow: THREE.InstancedMesh | null = null;
   private span = 0;
+  private drops: ReadonlySet<string> = GAME_DROPS;
 
   private constructor(private readonly detail: CityDetail) {
     this.scene.background = this.background;
@@ -181,6 +195,7 @@ export class CityView {
     signal?: AbortSignal,
   ): Promise<CityView> {
     const view = new CityView(detail);
+    if (fullAt) view.drops = SIMPLE_DROPS; // the wallpaper looks at its city from close by
     const loader = new GLTFLoader(manager);
     if (signal) loader.register((parser) => quietAbort(parser, signal));
     // A picture several models name fetched once (2026-12-13, N11), not once per model.
@@ -227,6 +242,7 @@ export class CityView {
           if (material.name === 'MI_Asphalt') material.color.copy(ROOF);
         });
       }
+      view.beyond(rings);
     }
     view.scene.add(ground);
     view.street(rings, detail);
@@ -296,6 +312,20 @@ export class CityView {
     for (const thing of this.owned) thing.dispose();
     this.owned.length = 0;
     this.scene.clear();
+  }
+
+  /** The town goes on to the haze beyond its downloaded buildings: plain houses, one draw. */
+  private beyond(rings: number): void {
+    const [map, glow] = [fronts(false), fronts(true)];
+    const material = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.9 });
+    material.emissive.copy(WINDOW_GLOW);
+    material.emissiveMap = glow;
+    material.emissiveIntensity = 0;
+    if (glow) this.windows.push(material); // without its picture whole walls would glow
+    const mesh = new THREE.Mesh(farTown(farPlan(rings)), material);
+    this.owned.push(mesh.geometry, material);
+    for (const texture of [map, glow]) if (texture) this.owned.push(texture);
+    this.scene.add(mesh);
   }
 
   /** An interior material lit by night: its picture glows, each copy as much as its colour says. */
@@ -391,7 +421,7 @@ export class CityView {
 
   /**
    * One model's copies: an InstancedMesh per part (per material), a matrix per copy — a draw per
-   * part, not per copy. A copy outside the full rings leaves out the parts `SIMPLE_DROPS` names.
+   * part, not per copy. A copy outside the full rings leaves out the parts `drops` names.
    */
   private lay(model: THREE.Object3D | undefined, copies: readonly Placed[]): void {
     if (!model || copies.length === 0) return;
@@ -406,7 +436,7 @@ export class CityView {
       const material = object.material as THREE.MeshStandardMaterial;
       // The kit's vertex colours are its source shader's wear masks, not colours: a red cast here.
       material.vertexColors = false;
-      const used = SIMPLE_DROPS.has(material.name) ? copies.filter((c) => c.full) : copies;
+      const used = this.drops.has(material.name) ? copies.filter((c) => c.full) : copies;
       if (used.length === 0) return;
       const mesh = new THREE.InstancedMesh(object.geometry, material, used.length);
       const interior = material.name.startsWith('MI_FakeInterior');
@@ -421,7 +451,7 @@ export class CityView {
       });
       mesh.computeBoundingSphere();
       // The trim and glass cast none: the walls' shadow is the building's, at a sixth of the triangles.
-      mesh.castShadow = this.detail === 'full' && !SIMPLE_DROPS.has(material.name);
+      mesh.castShadow = this.detail === 'full' && !this.drops.has(material.name);
       mesh.receiveShadow = this.detail === 'full';
       this.owned.push(object.geometry as THREE.BufferGeometry, material, mesh);
       for (const map of MAPS) {

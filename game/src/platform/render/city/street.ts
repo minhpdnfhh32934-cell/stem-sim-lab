@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { BLOCK, hash, PERIOD } from './layout';
+import { BLOCK, type House, hash, PERIOD, STREET } from './layout';
 
 // What the city kit has none of (Phase V-3): street lights and cars, modelled here — plain shapes,
 // seen from 120 m up. Each in the frame its copies are placed by: a lamp's pole at the origin, its
@@ -52,9 +52,10 @@ const GARDEN_BLOCKS = 2;
 const GARDEN_PX = 1024;
 
 /**
- * The ground between the buildings, seen from above, painted once and repeated over a plane `size`
- * m wide centred on an intersection: every block a courtyard of lawns, gravel paths and tree crowns
- * with their shadows; one in four has a pond, one a playground. An illustration, no map of a place.
+ * The ground under the city, seen from above, painted once and repeated over a plane `size` m wide
+ * centred on an intersection: streets with their pavements, and every block a courtyard of lawns,
+ * gravel paths and tree crowns with their shadows; one in four has a pond, one a playground. An
+ * illustration, no map of a place.
  */
 export function gardens(size: number): THREE.Texture | null {
   if (typeof document === 'undefined') return null; // tests without a page
@@ -110,6 +111,19 @@ export function gardens(size: number): THREE.Texture | null {
       disc(x + dx - 0.25 * r, z + dz - 0.25 * r, 0.6 * r, i % 3 ? '#659a50' : '#7bb05c');
     }
   }
+  // Streets on the picture's edges and middle, over the lawns: a pavement, the road, its middle line.
+  for (const [wide, color] of [
+    [STREET, '#a3a5a4'],
+    [18, '#5c5e60'],
+    [0.5, '#d9d6c8'],
+  ] as const) {
+    c.fillStyle = color;
+    for (let k = 0; k <= GARDEN_BLOCKS; k++) {
+      const at = (k * PERIOD - wide / 2) * m;
+      c.fillRect(at, 0, wide * m, GARDEN_PX);
+      c.fillRect(0, at, GARDEN_PX, wide * m);
+    }
+  }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
@@ -117,6 +131,67 @@ export function gardens(size: number): THREE.Texture | null {
   const repeat = size / (GARDEN_BLOCKS * PERIOD);
   texture.repeat.setScalar(repeat);
   texture.offset.setScalar(-0.5 * repeat);
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/** A front's window bay and storey (m), and how many of each its picture holds. */
+const [BAY, STOREY, BAYS] = [3.2, 3.4, 4];
+/** The far houses' walls and roofs, lighter than the near ones: the haze lies on them. */
+const FRONTS = ['#a9765f', '#b98a70', '#8f6656', '#d8cbb4', '#c9d0d3', '#a3b3bf'];
+const ROOFS = ['#8d9aa6', '#a3afb9', '#7d8993', '#9a8f86'];
+
+/**
+ * The far town: every house a box with its colours on its corners, all in one geometry. Its fronts
+ * read `fronts`' picture by the metre, its roof the picture's blank corner.
+ */
+export function farTown(houses: readonly House[]): THREE.BufferGeometry {
+  const boxes = houses.map(({ x, z, w, d, h }, i) => {
+    const box = new THREE.BoxGeometry(w, h, d).translate(x, h / 2, z);
+    const [uv, normal] = [box.getAttribute('uv'), box.getAttribute('normal')];
+    const colors = new Float32Array(3 * uv.count);
+    const front = new THREE.Color(FRONTS[Math.floor(hash(x, z) * FRONTS.length)]);
+    const roof = new THREE.Color(ROOFS[i % ROOFS.length]);
+    for (let k = 0; k < uv.count; k++) {
+      const flat = Math.abs(normal.getY(k)) > 0.5;
+      const long = Math.abs(normal.getX(k)) > 0.5 ? d : w;
+      const bays = Math.max(1, Math.round(long / BAY)) / BAYS;
+      if (flat) uv.setXY(k, 0.004, 0.004);
+      else uv.setXY(k, uv.getX(k) * bays, (uv.getY(k) * Math.round(h / STOREY)) / BAYS);
+      (flat ? roof : front).toArray(colors, 3 * k);
+    }
+    box.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    // Its floor is never seen.
+    box.setIndex([...(box.index?.array ?? [])].filter((_, k) => k < 18 || k >= 24));
+    return box;
+  });
+  const out = mergeGeometries(boxes);
+  for (const box of boxes) box.dispose();
+  return out;
+}
+
+/** The far fronts' picture: `BAYS` × `BAYS` windows in a pale wall; `lit`: which of them glow by night. */
+export function fronts(lit: boolean): THREE.Texture | null {
+  if (typeof document === 'undefined') return null; // tests without a page
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+  const c = canvas.getContext('2d');
+  if (!c) return null;
+  c.fillStyle = lit ? '#000000' : '#ffffff';
+  c.fillRect(0, 0, 256, 256);
+  const cell = 256 / BAYS;
+  for (let i = 0; i < BAYS * BAYS; i++) {
+    const [x, y, r] = [(i % BAYS) * cell, Math.floor(i / BAYS) * cell, hash(i, 5)];
+    if (lit) c.fillStyle = r < 0.55 ? `rgb(${150 + 100 * r}, ${110 + 90 * r}, 70)` : '#000000';
+    else c.fillStyle = r < 0.5 ? '#3d4a57' : '#5b6b7a';
+    c.fillRect(x + 0.24 * cell, y + 0.2 * cell, 0.52 * cell, 0.56 * cell);
+    if (lit) continue;
+    c.fillStyle = '#d5d9dc'; // the sill
+    c.fillRect(x + 0.2 * cell, y + 0.76 * cell, 0.6 * cell, 0.07 * cell);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.anisotropy = 4;
   return texture;
 }

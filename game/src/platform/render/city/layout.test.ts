@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCK, BUILDINGS, cityPlan, lampPlan, lanePlan, PERIOD, STREET } from './layout';
+import {
+  BLOCK,
+  BUILDINGS,
+  cityPlan,
+  FAR_RINGS,
+  farPlan,
+  lampPlan,
+  lanePlan,
+  PERIOD,
+  STREET,
+} from './layout';
+import { farTown } from './street';
 
 // The city under the hub: the same every time, an intersection under the glass, buildings only on
 // blocks (never on a street), four per block, the inner rings in full detail.
@@ -33,6 +44,36 @@ describe('the city plan', () => {
       // Along the street, inside the block (not on a cross street).
       const along = (((b.x % PERIOD) + PERIOD) % PERIOD) - PERIOD / 2;
       expect(Math.abs(along)).toBeLessThanOrEqual(BLOCK / 4 + 1e-6);
+    }
+  });
+});
+
+describe('the town beyond', () => {
+  it('begins where the downloaded buildings end, on the same blocks, no house on a street', () => {
+    const houses = farPlan(3);
+    expect(houses).toEqual(farPlan(3));
+    expect(houses).toHaveLength(4 * ((2 * FAR_RINGS) ** 2 - 6 ** 2));
+    for (const { x, z, w, d } of houses) {
+      expect(Math.max(Math.abs(x), Math.abs(z))).toBeGreaterThan(3 * PERIOD);
+      for (const [at, half] of [
+        [x, w / 2],
+        [z, d / 2],
+      ] as const) {
+        const off = Math.abs(at - Math.round(at / PERIOD) * PERIOD); // from the nearest street's middle
+        expect(off - half).toBeGreaterThanOrEqual(STREET / 2 - 1e-6);
+      }
+    }
+  });
+
+  it('is one light geometry: ten triangles a house, its windows whole bays', () => {
+    const [house] = farPlan(3);
+    if (!house) throw new Error('no house');
+    const town = farTown([house]);
+    expect((town.index?.count ?? 0) / 3).toBe(10);
+    const [uv, normal] = [town.getAttribute('uv'), town.getAttribute('normal')];
+    for (let i = 0; i < uv.count; i++) {
+      if (Math.abs(normal.getY(i)) > 0.5) expect(uv.getX(i)).toBeLessThan(0.01);
+      else expect((uv.getX(i) * 4) % 1).toBeCloseTo(0, 6);
     }
   });
 });
