@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { START, track } from '../dress/zones/energy';
+import { LEVEL, VESSELS } from '../dress/zones/matter';
 import {
   BOUNCE,
   bounceHeight,
@@ -11,7 +12,10 @@ import {
   cradleS,
   cradleSwing,
   G,
+  levelRun,
   poleField,
+  tapFlow,
+  VESSEL_FLOW,
   WAVE,
   waveAngle,
   waveLength,
@@ -87,6 +91,41 @@ describe('the strobe photograph', () => {
       expect(bounceHeight(floor + up)).toBeCloseTo(top, 9);
       floor += 2 * up;
     }
+  });
+});
+
+describe('the joined vessels', () => {
+  const width = (h: number) => VESSELS.reduce((sum, { side }) => sum + side(h)[1] - side(h)[0], 0);
+  /** How much water they hold over the lowest level (m²). */
+  const held = (level: number) => {
+    let sum = 0;
+    const n = 2000;
+    const dh = (level - VESSEL_FLOW.low) / n;
+    for (let i = 0; i < n; i++) sum += width(VESSEL_FLOW.low + (i + 0.5) * dh) * dh;
+    return sum;
+  };
+
+  it('fill by what comes in: as much water more every second, whatever their shapes', () => {
+    const run = levelRun(width, () => VESSEL_FLOW.fill, VESSEL_FLOW.low, LEVEL);
+    for (const share of [0.2, 0.5, 0.8, 1]) {
+      const t = share * run.lasts;
+      expect(held(run.at(t))).toBeCloseTo(VESSEL_FLOW.fill * t, 3);
+    }
+    expect(run.at(-1)).toBe(VESSEL_FLOW.low);
+    expect(run.at(run.lasts + 1)).toBe(LEVEL);
+  });
+
+  it('empty by the tap, the slower the lower the water (Torricelli)', () => {
+    const run = levelRun(width, tapFlow, LEVEL, VESSEL_FLOW.low);
+    const h = 0.01;
+    for (const share of [0.1, 0.4, 0.7, 0.9]) {
+      const t = share * run.lasts;
+      const out = (held(run.at(t - h)) - held(run.at(t + h))) / (2 * h);
+      expect(out / tapFlow(run.at(t))).toBeCloseTo(1, 2);
+    }
+    expect(tapFlow(4 + VESSEL_FLOW.tapY) / tapFlow(1 + VESSEL_FLOW.tapY)).toBeCloseTo(2, 9);
+    expect(run.lasts).toBeGreaterThan(3);
+    expect(run.lasts).toBeLessThan(9);
   });
 });
 

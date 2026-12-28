@@ -15,7 +15,7 @@ import { electricityDrawing } from './zones/electricity';
 import { energyDrawing, PLACE as COASTER } from './zones/energy';
 import { toned, wallTone } from './zones/flat';
 import { kinematicsDrawing, PLACE as THROWS } from './zones/kinematics';
-import { matterDrawing } from './zones/matter';
+import { matterDrawing, PLACE as VESSELS } from './zones/matter';
 import { addWindow, around, windowsOf } from './zones/windows';
 
 // Physics (Phase U-3; the calm look since 2026-12-25): bright, quiet walls, so that the first thing
@@ -69,7 +69,7 @@ interface Drawing {
 const DRAWINGS: Partial<Record<Zone, Drawing>> = {
   kinematics: { wall: 'east', ...THROWS, rail: true, draw: kinematicsDrawing },
   energy: { wall: 'east', ...COASTER, draw: energyDrawing },
-  matter: { wall: 'east', along: [8.75, 13.65], up: 0.85, draw: matterDrawing },
+  matter: { wall: 'east', ...VESSELS, draw: matterDrawing },
   electricity: { wall: 'west', along: [0.25, 4.15], up: 0.7, draw: electricityDrawing },
 };
 

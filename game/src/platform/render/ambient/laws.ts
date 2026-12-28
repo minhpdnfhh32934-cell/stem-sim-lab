@@ -105,6 +105,47 @@ export function poleField(
 }
 
 /**
+ * Joined vessels (Matter) let out through a tap at the bottom, then filled again: so slowly beside
+ * the water's own way through the tube that it stands at one level in all of them at every moment.
+ * What goes through the tap or comes from above is what the level's change takes:
+ * dh/dt = Q/A(h), A all the vessels' widths together at that height (they are equally deep from
+ * front to back). The tap by Torricelli, Q = `tap`·√(2g(h − h₀)); the filling steady. Both openings
+ * are chosen to look right; the jets' widths are not to scale.
+ */
+export const VESSEL_FLOW = { tap: 0.115, tapY: 0.1, fill: 0.5, low: 0.62 } as const;
+
+export const tapFlow = (h: number): number =>
+  VESSEL_FLOW.tap * Math.sqrt(2 * G * Math.max(0, h - VESSEL_FLOW.tapY));
+
+/** The level from `from` to `to` (m), `flow` (m²/s) in or out: at `t` s, and how long it takes. */
+export function levelRun(
+  width: (h: number) => number,
+  flow: (h: number) => number,
+  from: number,
+  to: number,
+): { readonly at: (t: number) => number; readonly lasts: number } {
+  const STEPS = 200;
+  const dh = (to - from) / STEPS;
+  const times = [0];
+  for (let i = 0; i < STEPS; i++) {
+    const h = from + (i + 0.5) * dh; // half way through the step
+    times.push((times[i] ?? 0) + (width(h) * Math.abs(dh)) / flow(h));
+  }
+  const lasts = times[STEPS] ?? 0;
+  return {
+    lasts,
+    at(t) {
+      if (t <= 0) return from;
+      if (t >= lasts) return to;
+      let i = 0;
+      while ((times[i + 1] ?? lasts) < t) i++;
+      const [t0 = 0, t1 = 1] = [times[i], times[i + 1]];
+      return from + (i + (t - t0) / (t1 - t0)) * dh;
+    },
+  };
+}
+
+/**
  * A train on the drawn roller coaster (Energy): pushed off at `push` from the highest point, then
  * its own way. `cars`: where each stands along the rail from the train's middle (m).
  * Assumed: no friction, no air; the wheels' turning is left out; as heavy in every car, so it is
