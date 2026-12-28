@@ -155,6 +155,7 @@ describe('field lines have depth', () => {
     expect(shader.vertexShader).toContain('offset *= linewidth * clamp(near');
     expect(shader.vertexShader).toContain('vNear = ');
     expect(shader.fragmentShader).toContain('varying float vNear;');
+    expect(shader.fragmentShader).toContain('float pixel = fwidth(vUv.x);');
     expect(shader.fragmentShader).toContain('alpha *= vNear;');
   });
 });
@@ -184,8 +185,9 @@ describe('names of the charges, of M and E', () => {
         expect(Math.abs((t[0] * ey - t[1] * ex) / len)).toBeCloseTo(ex || ey ? 18 : 0, 9);
       // Chips are about 28 px wide and 24 px high.
       if (ex || ey) expect(Math.abs(M[0] - E[0]) >= 28 || Math.abs(M[1] - E[1]) >= 24).toBe(true);
-      // Below a level arrow, as the charges' names stand above.
+      // M below a level arrow, E over its tip, off the charge the arrow points to.
       if (ey === 0) expect(M[1]).toBeLessThan(0);
+      if (ey === 0 && ex) expect(E).toEqual([ex, 18]);
     }
   });
 });

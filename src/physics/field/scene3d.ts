@@ -53,7 +53,7 @@ export const POINTS_VIEW: Vec3 = [0.42, 0.34, 1];
 export const E_SHARE = 0.25;
 
 /** Width of the field lines (CSS px) at the picture's middle: wider in front, finer behind. */
-export const FIELD_LINE_PX = 2.4;
+export const FIELD_LINE_PX = 2.8;
 
 /** Arrowheads (radius, length) in shares of the picture's size: about 12 px long on the stage. */
 export const HEAD = { r: 0.0135, h: 0.05 };
@@ -83,16 +83,19 @@ export function segments(lines: readonly Line3D[]) {
 /**
  * Reads the vertex colours as opacity: a fading line lets through whatever lies behind it, the
  * darker edge of the stage or another line. No round ends: two of them would show at every joint.
- * Across its width a line is shaded like a thin tube, lighter along its middle.
+ * Across its width a line is shaded like a thin tube, lighter along its middle, but only as far as
+ * its pixels can show that: on a line of two pixels the shading and a wide soft edge made beads.
  */
 export function fadeByVertex(shader: { fragmentShader: string }): void {
   shader.fragmentShader = shader.fragmentShader.replace(
     '#include <color_fragment>',
-    `if (abs(vUv.y) > 1.0) discard;
+    `float pixel = fwidth(vUv.x);
+if (abs(vUv.y) > 1.0) discard;
 float bulge = sqrt(max(0.0, 1.0 - vUv.x * vUv.x));
-diffuseColor.rgb *= 0.55 + 0.5 * bulge;
-diffuseColor.rgb += 0.16 * pow(bulge, 8.0);
-alpha *= smoothstep(0.0, 0.55, bulge);
+float tube = 1.0 - smoothstep(0.3, 0.8, pixel);
+diffuseColor.rgb *= mix(0.88, 0.55 + 0.5 * bulge, tube);
+diffuseColor.rgb += 0.16 * tube * pow(bulge, 8.0);
+alpha *= clamp((1.0 - abs(vUv.x)) / pixel, 0.0, 1.0);
 alpha *= vNear;
 alpha *= vColor.r;`,
   );
@@ -185,22 +188,18 @@ export function away(charges: readonly { at: Vec3 }[], i: number): [number, numb
 export const TAG_OFF = 0.09;
 
 /**
- * Where the names of M and E⃗ stand: on one side of the arrow (below it, or beside an upright
- * one), M's behind the point and E's past the tip, so the arrow, the charges on its line and the
- * two names never cover each other, however short the arrow.
+ * Where the names of M and E⃗ stand: M's below the arrow (or beside an upright one), a little
+ * behind the point, E's over its tip, so the arrow, the charges on its line and the two names never
+ * cover each other, however short the arrow.
  */
 export function tagSpots(at: [number, number], e: [number, number], off: number) {
   const len = Math.hypot(...e);
   const u: [number, number] = len > 0 ? [e[0] / len, e[1] / len] : [1, 0];
   const n: [number, number] = u[0] >= 0 ? [u[1], -u[0]] : [-u[1], u[0]];
-  const spot = (x: number, y: number, along: number): [number, number] => [
-    x + n[0] * off + u[0] * along,
-    y + n[1] * off + u[1] * along,
-  ];
   return {
-    M: spot(at[0], at[1], -0.5 * off),
-    E: spot(at[0] + e[0], at[1] + e[1], 0.5 * off),
-  };
+    M: [at[0] + (n[0] - 0.5 * u[0]) * off, at[1] + (n[1] - 0.5 * u[1]) * off],
+    E: [at[0] + e[0] - n[0] * off, at[1] + e[1] - n[1] * off],
+  } satisfies Record<string, [number, number]>;
 }
 
 /** Distance of the camera from the picture's middle at which lines have their own width (sizes). */
