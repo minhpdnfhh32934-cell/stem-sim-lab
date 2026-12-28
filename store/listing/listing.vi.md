@@ -9,7 +9,7 @@ bạn.
 
 Kéo thanh trượt để đổi thông số và xem mô phỏng thay đổi tức thì: ném xiên, con lắc, va chạm,
 mặt phẳng nghiêng, lò xo; nguyên tử, cấu hình electron, phân tử 3D, cân bằng phương trình, phản
-ứng đã kiểm chứng; nguyên phân, giảm phân, di truyền, sinh thái, enzyme.
+ứng có ghi nguồn; nguyên phân, giảm phân, di truyền, sinh thái, enzyme.
 
 Mọi con số trong mô phỏng do chương trình tính bằng công thức và phương pháp số đã kiểm tra, không
 phải do AI đoán. Mỗi mô phỏng có Thẻ Khoa học ghi rõ mô hình, phương trình, giả định, mức độ tin cậy
@@ -42,15 +42,16 @@ trên bảng trắng.
 
 vật lý, hóa học, sinh học, mô phỏng, học tập
 
-## Có gì mới (What's new) — bản 0.12.3
+## Có gì mới (What's new) — bản 0.13.1
 
-Bản 0.12.3:
+Bản 0.13.1:
 
-- Cửa sổ nhỏ: khi cửa sổ hẹp dưới 1100 px, sân khấu rộng hết màn hình; Thư viện chủ đề và phần Thuộc tính mở thành ngăn kéo từ hai nút trên thanh trên cùng.
-- Thư viện ghi nhãn 2D hoặc 3D cho từng bài ở cả ba môn.
-- Định luật III Newton và Va chạm có ma sát: vật chậm dần rồi dừng, lời giải cho biết quãng đường và thời gian tới khi dừng (ở bài Va chạm, trừ khi hai vật chạm nhau lần nữa). Đặt hệ số ma sát bằng 0 thì bài chạy như trước.
-- Mô hình 3D rõ hơn ở cả ba môn: nhiều hình được căn khung chặt hơn, nhãn ít đè nhau hơn, đường nét rõ hơn; bài Cảm ứng điện từ 3D giải thích màu hai cực nam châm.
-- SimLab 3D có nút "Về SimLab" trong menu chính; AI Teacher có biểu tượng quả cầu mới.
+- 21 mô phỏng Vật lí 10 mới từ đời thật: ném bóng rổ, ném tạ, drone thả hàng, thước rơi, diều…
+- 18 bài Vật lí có hình 3D dựng lại, giống dụng cụ thật hơn: con lắc, sóng, tụ điện, nam châm, chất khí, hạt nhân…
+- Nhiều bài tự chuyển động trên một thanh thời gian: chạy, dừng, tua và chọn tốc độ.
+- Dùng bàn tay trước camera để cầm vật trong bài Vật lí và đi lại trong SimLab 3D. Camera chỉ bật khi bạn bấm nút; hình ảnh đọc ngay trên máy, không gửi đi và không lưu.
+- SimLab 3D tập trung vào khu Vật lí làm lại với 37 thí nghiệm; phòng Hóa học và Sinh học tạm đóng.
+- Nhẹ hơn, và đã sửa hàng trăm chỗ sai hoặc khó đọc trong các bài.
 
 ## Yêu cầu hệ thống (gợi ý)
 
