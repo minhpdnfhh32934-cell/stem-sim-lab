@@ -140,9 +140,20 @@ body,
   left: 50%;
   top: calc(50% + 28px);
   transform: translateX(-50%);
+  /* On a plate like the hint's: it is read over white shelves and worktops too. The text keeps its
+     place and its width, the padding goes round it. */
+  width: max-content;
+  max-width: calc(50% + 24px);
+  margin-top: -6px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: var(--panel);
   text-align: center;
   font-size: 15px;
-  text-shadow: 0 1px 2px #000;
+}
+
+.hud-prompt:empty {
+  display: none;
 }
 
 .hud-prompt kbd,
@@ -1093,14 +1104,16 @@ html:not([data-device='computer']) .results-main {
 
 .hotbar-label {
   position: absolute;
-  bottom: calc(var(--hotbar-top) + 6px);
+  bottom: calc(var(--hotbar-top) + 4px);
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
   max-width: calc(100% - 32px);
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--panel);
   font-size: var(--text-sm);
   text-align: center;
-  text-shadow: 0 1px 2px #000;
 }
 
 .hotbar-label:empty {
@@ -5931,7 +5944,7 @@ html:not([data-device='computer']) #app:has(.hud > .results-panel:not(.hidden)) 
    door that is not open yet) reaches the selected item's name, which steps aside meanwhile. */
 @media (height <= 350px) {
   .hud-prompt {
-    top: calc(50% + 14px);
+    top: calc(50% + 12px);
   }
 
   #app:has(.hud-prompt small + small) .hotbar-label {
