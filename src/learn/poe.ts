@@ -266,8 +266,8 @@ export const POES: readonly Poe[] = [
     factor: 2,
     answer: 'static_extension',
     question: L(
-      'Nếu treo vật nặng gấp đôi vào cùng lò xo, độ dãn của lò xo khi vật đứng yên thay đổi thế nào?',
-      'If a mass twice as heavy hangs on the same spring, how does the stretch at rest change?',
+      'Nếu treo vật nặng gấp đôi vào cùng lò xo, độ dãn của lò xo khi vật đứng yên ở vị trí cân bằng (VTCB) thay đổi thế nào?',
+      'If a mass twice as heavy hangs on the same spring, how does the stretch at rest (the static extension) change?',
     ),
     choices: ratios(0.5, 1, 2, 4),
   },

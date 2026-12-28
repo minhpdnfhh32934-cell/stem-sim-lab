@@ -296,8 +296,8 @@ export const CHALLENGES: readonly Challenge[] = [
     topic: 'hookeSpring',
     title: L('Lò xo dãn 5 cm', 'Stretch the spring by 5 cm'),
     task: L(
-      'Chọn khối lượng của vật để khi vật đứng yên, lò xo dãn đúng 5 cm.',
-      'Choose the mass so that the spring is stretched by exactly 5 cm when the mass is at rest.',
+      'Chọn khối lượng của vật để khi vật đứng yên ở vị trí cân bằng (VTCB), lò xo dãn đúng 5 cm.',
+      'Choose the mass so that the stretch of the spring at rest (the static extension) is exactly 5 cm.',
     ),
     controls: ['m'],
     // At the default 50 N/m, 5 cm would lie between two steps of the mass slider.
