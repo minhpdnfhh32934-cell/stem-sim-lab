@@ -1,7 +1,8 @@
 # Danh sách dữ liệu chờ giáo viên duyệt
 
 Mọi dữ liệu khoa học trong app (hằng số, nguyên tố, phản ứng, cơ chế, bảng mã di truyền…) đều có
-trường `review_status`. Mục `pending` hiển thị huy hiệu **"Đang chờ giáo viên duyệt"** trong app.
+trường `review_status`. Mục `pending` hiển thị huy hiệu **"Đang chờ giáo viên duyệt"** trong app; Thẻ Khoa
+học không ghi trạng thái (phần lớn bài Vật lí) cũng hiện huy hiệu này.
 
 ## Cách duyệt
 
