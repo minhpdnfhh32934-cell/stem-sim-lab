@@ -7,7 +7,9 @@ import { dome, type Law, lawPiece, piece } from './lawPiece';
 
 // Energy: the train of the roller coaster drawn on the east wall (dress/zones/energy.ts). Pushed off
 // from the highest point it runs the whole rail in real time, at the speed its height leaves it
-// (laws.ts COASTER); the rail shines on for a moment where it has passed.
+// (laws.ts COASTER); the rail shines on for a moment where it has passed. Over both hills it is so
+// fast that its weight alone would not keep it on them (v²/r > g): small wheels under the rail hold
+// it down, as a real coaster's do.
 
 const LEAD_S = 0.9;
 /** How long the rail shines on (s), and how long until the next train stands at the start (s). */
@@ -63,18 +65,19 @@ function car(front: boolean): (readonly [THREE.BufferGeometry, string])[] {
     bevelEnabled: false,
     curveSegments: 6,
   }).translate(0, 0, d0);
-  const wheel = (x: number) =>
-    new THREE.CylinderGeometry(0.024, 0.024, 0.012, 12)
-      .rotateX(Math.PI / 2)
-      .translate(x, 0.028, d1);
+  const wheel = (x: number, r = 0.024, y = 0.028) =>
+    new THREE.CylinderGeometry(r, r, 0.012, 12).rotateX(Math.PI / 2).translate(x, y, d1);
+  /** From the wheel on the rail down to the one under it. */
+  const arm = (x: number) => new THREE.BoxGeometry(0.012, 0.062, 0.004).translate(x, 0, d1 + 0.008);
   const head = (x: number) =>
     dome(0.03, 0.026, 10, 8)
       .rotateY(-Math.PI / 2)
       .translate(x, 0.135, (d0 + d1) / 2);
   return [
     [hull, HULL],
-    [wheel(-0.07), DARK],
-    [wheel(0.07), DARK],
+    ...[-0.07, 0.07].flatMap((x) =>
+      [wheel(x), wheel(x, 0.015, -0.029), arm(x)].map((made) => [made, DARK] as const),
+    ),
     [head(-0.045), HEADS[0]],
     [head(0.03), HEADS[1]],
   ];
@@ -134,16 +137,19 @@ if ( aLaw.x > 1.5 ) {
 }`,
   seconds: LEAD_S + RUN.lasts + NEXT_S,
   pose(u, t, gain) {
-    const [cars, rest] = [u.uCars?.value, u.uCarRest?.value] as Float32Array[];
+    const cars = u.uCars?.value as Float32Array | undefined;
+    const rest = u.uCarRest?.value as Float32Array | undefined;
     if (!cars || !rest) return;
     const run = t < 0 ? -1 : t - LEAD_S;
-    const [from, share] = [Math.max(0, run) / FRAME_S, 2 * gain - 1];
+    const from = Math.max(0, run) / FRAME_S;
+    const share = 2 * gain - 1;
     // Brought to rest on its way, the train fades out there and in again at the start.
     const away = run > 0 && run < RUN.lasts && share > 0;
     const back = run >= RUN.lasts ? smooth(run - RUN.lasts, NEXT_S - 0.6, NEXT_S) : -share;
     const f = Math.min(Math.floor(from), FRAMES.length / (4 * CARS) - 2);
     for (let i = 0; i < 4 * CARS; i++) {
-      const [a = 0, b = 0] = [FRAMES[f * 4 * CARS + i], FRAMES[(f + 1) * 4 * CARS + i]];
+      const a = FRAMES[f * 4 * CARS + i] ?? 0;
+      const b = FRAMES[(f + 1) * 4 * CARS + i] ?? 0;
       let value = away ? a + (b - a) * (from - f) : (REST[i] ?? 0);
       if (i % 4 === 0) value += origin.x;
       else if (i % 4 === 1) value += origin.y;
