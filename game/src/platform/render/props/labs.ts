@@ -43,7 +43,7 @@ const CUPBOARDS = '#cfd6dc';
 const CUPBOARDS_WARM = '#e8e8e0'; // the Chemistry and Biology rooms'
 const CUPBOARDS_DARK = '#5a687a'; // Optics', the booths'
 const RECESS = '#7f8b97';
-const FITTINGS = '#b4bcc4';
+const FITTINGS = '#87929d';
 /** What fronts and handles take before a carcass. */
 const REACH = BACKING + FRONT + HANDLE;
 /** A drawer over a door. */
