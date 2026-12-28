@@ -656,6 +656,7 @@ export class Hud implements GameSystem {
     // The hands before the camera taken up or let go: keys or signs in every text.
     if (this.game.input.handsOn !== this.handsShown) {
       this.handsShown = this.game.input.handsOn;
+      this.root.classList.toggle('by-hand', this.handsShown);
       this.renderLabels();
       this.promptRedraw.mark();
       this.objectiveRedraw.mark();

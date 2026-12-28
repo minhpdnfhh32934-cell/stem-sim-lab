@@ -658,7 +658,8 @@ body,
   display: none;
 }
 
-html:not([data-device='computer']) .results-close {
+html:not([data-device='computer']) .results-close,
+.hud.by-hand .results-close {
   display: block;
   position: absolute;
   right: 0;
@@ -666,8 +667,15 @@ html:not([data-device='computer']) .results-close {
   pointer-events: auto;
 }
 
-html:not([data-device='computer']) .results-main {
+html:not([data-device='computer']) .results-main,
+.hud.by-hand .results-main {
   pointer-events: auto;
+}
+
+/* The hands before the camera are a pointer over the results too: a button for a hand in the air. */
+.hud.by-hand .results-close {
+  min-width: 128px;
+  min-height: 54px;
 }
 
 .results-panel :focus-visible {
