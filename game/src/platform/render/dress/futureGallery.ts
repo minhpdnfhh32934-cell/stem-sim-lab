@@ -14,6 +14,7 @@ import {
   wallPoint,
   footprint,
 } from './frame';
+import { ivy } from './ivy';
 import { painted } from './paint';
 import { mixed, toned, wallTone } from './zones/flat';
 
@@ -103,6 +104,7 @@ export function futureGallery(room: RoomDefinition, sizeOf: SizeOf): DressPart[]
   addCeiling(room, out);
   addDoorAccents(room, frames, out);
   addInfoPanels(frames, plans, out);
+  addIvy(frames, out);
   return out.parts();
 }
 
@@ -132,6 +134,23 @@ function addPortals(room: RoomDefinition, frames: WallFrame[], height: number, o
       cover(line, a1 - EDGE, a1, 0, height, PANEL_DEPTH + 0.002);
     }
   }
+}
+
+/** Troughs of ivy under the ceiling's band, between the gates and the light rings: wall, middle, length (m). */
+const TROUGHS = [
+  ['south', -1.6, 2.6],
+  ['north', 5.6, 2.4],
+  ['south', 7.8, 3.4],
+  ['north', 14.3, 3.4],
+  ['south', 20.5, 3.4],
+  ['north', 26.8, 3.4],
+  ['south', 32.8, 3.4],
+] as const;
+
+function addIvy(frames: WallFrame[], out: Pieces): void {
+  TROUGHS.forEach(([wall, x, w], i) => {
+    ivy(out, frameFor(frames, wall), [x - w / 2, x + w / 2], ROWS[3] - 0.04, 0.85, 31 + i);
+  });
 }
 
 function addRibs(
