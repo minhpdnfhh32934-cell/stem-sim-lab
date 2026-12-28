@@ -9,10 +9,16 @@ export const SHOWN = 0.12;
 export const READINGS = 3;
 /**
  * A hand not seen, or a sign no picture shows, goes on for this long: MediaPipe drops a hand for a picture
- * or two, more so while it moves or holds something.
+ * or two, more so while it moves or holds something. Then the pointer gives the hand up (`GRACE`), and
+ * what its fist holds is let go in that picture. A fist read for sure less often than this, among
+ * pictures nobody is sure of, keeps no hold.
  */
 export const MISSED = 0.35;
-/** A fist that opens, or is lost, for less than this is the same fist: what it holds is not put down. */
+/**
+ * A fist that opens, or is lost, for less than this is the same fist: from the first picture that shows
+ * none to the first that shows it again. Not read for sure for longer (unsure, or cut off at the top or a
+ * side), it lets go of what it holds. Each of these times is over in the first picture taken after it.
+ */
 export const SAME_FIST = 0.5;
 /** A movement sign lost for less than this, by a hand not seen or misread, resumes its origin. */
 export const SAME_WALK = 1;

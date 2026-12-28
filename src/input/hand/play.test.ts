@@ -6,6 +6,8 @@ const REACH = { w: 0.5, h: 0.5 };
 const ASPECT = 1.6;
 const DT = 1 / 25;
 const RATES = [10, 20, 30];
+/** Slow computers, and the camera's own rate. */
+const SLOW_TO_FULL = [7, 10, 25];
 
 /** The palm's height from which a hand's wrist is below the picture, as gameHand.ts tells `cut`. */
 const CUT = 0.845;
@@ -69,8 +71,12 @@ function playing(dt = DT) {
   const skip = (seconds: number) => {
     t += seconds;
   };
+  /** One picture in which the first slot has another hand than before (`TapFrame.first`). */
+  const another = (seen: PlayHand) =>
+    play.update([seen], REACH, (t += dt), ASPECT, false, [true, false]);
   return {
     read,
+    another,
     show,
     move,
     swing,
@@ -351,6 +357,37 @@ describe('hands as a game pad', () => {
       expect(show(0.5, fist())).toMatchObject({ uses: before.uses + 1, hold: { hand: 0 } });
     },
   );
+
+  it.each(SLOW_TO_FULL)(
+    'one misread fist as a panel closes takes neither the look nor the next fist (%i a second)',
+    (hz) => {
+      for (const over of ['open', 'none'] as const) {
+        const { read, show, requireNewWalk } = playing(1 / hz);
+        show(1, hand(over));
+        requireNewWalk(); // the panel opens
+        show(1, hand(over));
+        read(fist());
+        requireNewWalk(); // it closes
+        show(1, hand(over));
+        const { lookX } = show(1, hand(over, 0.7));
+        expect(lookX).toBeCloseTo(over === 'open' ? 0.4 : 0, 1);
+        expect(show(1, fist(0.7))).toMatchObject({ uses: 1, hold: { id: 1 } });
+      }
+    },
+  );
+
+  it.each(SLOW_TO_FULL)('a sign begun over a panel is none after it (%i a second)', (hz) => {
+    for (const pose of ['grab', 'point'] as const) {
+      const { read, show, requireNewWalk } = playing(1 / hz);
+      requireNewWalk();
+      read(hand('none'));
+      read(hand(pose));
+      requireNewWalk();
+      expect(show(1, hand(pose))).toMatchObject({ uses: 0, walk: 0, hold: null });
+      show(1, hand('open'));
+      expect(show(1, hand(pose))).toMatchObject(pose === 'grab' ? { uses: 1 } : { walk: 1 });
+    }
+  });
 
   it('the first fist after a panel closed over an open hand swings too', () => {
     const { show, swing, requireNewWalk } = playing();
@@ -1386,11 +1423,11 @@ describe('the fist held closed (what the game drags with)', () => {
       show(0.5, fist());
       const before = show(1, fist(0.6)).hold;
       expect(show(0.2, undefined).hold).toEqual(before);
-      // Given up by the pointer, and back within the moment a fist survives.
-      expect(show(0.1, null).hold).toEqual(before);
-      const back = show(0.6, fist(0.7));
-      expect(back).toMatchObject({ uses: 1, hold: { hand: 0, id: 1 } });
-      expect(back.hold?.x).toBeCloseTo(0.4, 2);
+      expect(show(0.3, fist(0.7)).hold?.x).toBeCloseTo(0.4, 1);
+      // Given up by the pointer: over at once. Back within the moment a fist survives it is no press.
+      show(0.2, undefined);
+      expect(show(0.1, null).hold).toBeNull();
+      expect(show(0.6, fist(0.7))).toMatchObject({ uses: 1, hold: null });
       show(0.3, undefined);
       expect(show(0.4, null).hold).toBeNull();
       // Closed anew: another number, from its own place.
@@ -1426,6 +1463,109 @@ describe('the fist held closed (what the game drags with)', () => {
     expect(again).toMatchObject({ uses: 1, hold: { hand: 0, id: 1 } });
     expect(again.hold?.x).toBeCloseTo(0.2, 2);
   });
+
+  it.each([...SLOW_TO_FULL, 7.5])(
+    'a fist that slips open for up to half a second is the same one, and drags on (%s a second)',
+    (hz) => {
+      // How long it was open: from the first picture of it open to the first of it closed again. At 7 or
+      // 7.5 a second three pictures (0.43 or 0.40 s), at 10 four, at 25 twelve; one more is a new fist.
+      const longest = { 7: 3, 7.5: 3, 10: 4, 25: 12 }[hz] ?? 0;
+      for (let pictures = 1; pictures <= longest; pictures++) {
+        const { read, show } = playing(1 / hz);
+        show(1, fist());
+        for (let k = 0; k < pictures; k++) read(hand('open'));
+        expect(show(1, fist(0.6))).toMatchObject({ uses: 1, hold: { hand: 0, id: 1 } });
+        expect(show(0.5, fist(0.6)).hold?.x).toBeCloseTo(0.2, 2);
+      }
+      const { read, show } = playing(1 / hz);
+      show(1, fist());
+      for (let k = 0; k < Math.ceil(0.51 * hz); k++) read(hand('open'));
+      expect(show(1, fist())).toMatchObject({ uses: 2, hold: { hand: 0, id: 2 } });
+    },
+  );
+
+  it.each(SLOW_TO_FULL)(
+    'a closed hand that comes back one picture at a time among unsure ones holds nothing (%i a second)',
+    (hz) => {
+      const { read, show, signs } = playing(1 / hz);
+      expect(show(1, fist()).hold).toMatchObject({ id: 1 });
+      for (let k = 0; k < 12; k++) read(hand('unsure'));
+      for (let k = 0; k < 5 * hz; k++) {
+        const { hold } = read(k % 4 === 0 ? fist() : hand('unsure'));
+        expect(hold).toBeNull();
+      }
+      show(1.2, hand('unsure'));
+      expect(signs()).toEqual([]);
+    },
+  );
+
+  it.each([7, 10])('nor does it from the start (%i a second)', (hz) => {
+    const { read, show } = playing(1 / hz);
+    show(1, fist());
+    let out = read(hand('unsure'));
+    for (let k = 1; k < hz; k++) out = read(k % 4 === 3 ? fist() : hand('unsure'));
+    expect(out.hold).toBeNull();
+  });
+
+  it.each(SLOW_TO_FULL)(
+    'a fist unsure in every other picture drags on; unsure for half a second it is let go (%i a second)',
+    (hz) => {
+      const { read, show } = playing(1 / hz);
+      show(1, fist());
+      let out = read(hand('unsure'));
+      for (let k = 0; k < 3 * hz; k++) out = read(k % 2 === 0 ? fist(0.6) : hand('unsure', 0.6));
+      expect(out.hold).toMatchObject({ id: 1 });
+      show(0.3, fist(0.6));
+      for (let k = 1; k / hz < 0.49; k++) expect(read(hand('unsure')).hold).not.toBeNull();
+      show(2 / hz, hand('unsure'));
+      expect(read(hand('unsure')).hold).toBeNull();
+    },
+  );
+
+  it.each(SLOW_TO_FULL)(
+    'given up by the pointer, it is let go in that picture (%i a second)',
+    (hz) => {
+      const { read, show } = playing(1 / hz);
+      show(1, fist());
+      for (let k = 1; k / hz <= 0.35; k++) expect(read(undefined).hold).not.toBeNull();
+      expect(read(null).hold).toBeNull();
+      expect(show(0.5, null).hold).toBeNull();
+    },
+  );
+
+  it.each(SLOW_TO_FULL)(
+    'another hand in its place does not finish the press of the one before (%i a second)',
+    (hz) => {
+      // One picture short of a press, whatever the rate.
+      let short = 0;
+      for (const { read } = playing(1 / hz); read(fist()).uses === 0;) short++;
+      const { read, show, another } = playing(1 / hz);
+      show(0.5, hand('open'));
+      for (let k = 0; k < short; k++) expect(read(fist()).uses).toBe(0);
+      expect(another(fist())).toMatchObject({ uses: 0, hold: null });
+      // As a hand that has just come into view: a press once shown for its own time.
+      for (let k = 1; k < short; k++) expect(read(fist()).uses).toBe(0);
+      expect(show(0.3, fist()).uses).toBe(1);
+    },
+  );
+
+  it.each(SLOW_TO_FULL)(
+    'another hand opens nothing the one before it held; closed, it presses only anew (%i a second)',
+    (hz) => {
+      const open = playing(1 / hz);
+      open.show(1, fist());
+      expect(open.another(hand('open'))).toMatchObject({ closed: [false, false], hold: null });
+      expect(open.show(1, hand('open')).opened).toEqual([0, 0]);
+      expect(open.show(1, fist())).toMatchObject({ uses: 2, hold: { id: 2 } });
+
+      const closed = playing(1 / hz);
+      closed.show(1, fist());
+      expect(closed.another(fist(0.9)).hold).toBeNull();
+      expect(closed.show(2, fist(0.9))).toMatchObject({ uses: 1, hold: null });
+      expect(closed.show(1, hand('open', 0.9)).opened).toEqual([0, 0]);
+      expect(closed.show(1, fist(0.9))).toMatchObject({ uses: 2, hold: { id: 2 } });
+    },
+  );
 
   it('a later fist of the other hand does not take over; it is told once the first is open', () => {
     const { show } = playing();

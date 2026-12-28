@@ -26,10 +26,11 @@ export interface HandPlay {
   /**
    * The fist closed now (its number as in `usesByHand`) and how far its palm has moved since it
    * closed, right and down as the player sees it, in widths and heights of reach: what it drags goes
-   * along. While the fist is not read for sure its place waits. Null: no fist is closed, it opened, it
-   * was not seen whole for longer than a fist survives (`SAME_FIST`; not seen at all: 0.35 s, the
-   * pointer's `GRACE`), or another hand is in its place.
-   * One that slips open for less than that comes back with its number. A later fist of the other hand does not take over one still closed.
+   * along. While the fist is not read for sure its place waits. Null: no fist is closed; it opened or
+   * was let down below the picture; it has not been read for sure as a fist for longer than
+   * `SAME_FIST`, or not been seen for longer than `MISSED` (the pointer has given it up); or another
+   * hand is in its place. One that slips open for less than `SAME_FIST` comes back with its number. A
+   * later fist of the other hand does not take over one still closed.
    */
   hold: { hand: 0 | 1; id: number; x: number; y: number } | null;
   /** Swings of a fist since the start: forward (a throw), quickly up (a jump). */
@@ -175,9 +176,9 @@ interface Held {
   y: number;
   /** When it closed, or closed again after a slip: the other hand's may be the earlier one. */
   since: number;
-  /** When a picture last bore it out. */
-  seen: number;
-  slipped: boolean;
+  /** When it was last read for sure as a fist; and last so not alone among doubts (`MISSED`). */
+  read: number;
+  borne: number;
 }
 
 interface HandRest {
@@ -239,7 +240,7 @@ export function createHandPlay(): {
     aspect: number,
     /** A different person: both hands start afresh. */
     newPerson?: boolean,
-    /** `TapFrame.first`: maybe another hand from this reading on, which does not inherit a hold. */
+    /** `TapFrame.first`: maybe another hand from this reading on (`startAnew`). */
     first?: readonly [boolean, boolean],
   ): HandPlay;
   signs(): readonly Sign[];
@@ -256,8 +257,11 @@ export function createHandPlay(): {
   const states: (HandState | null)[] = [null, null];
   const filters = states.map(() => ({ x: createOneEuro(FILTER), y: createOneEuro(FILTER) }));
   const drawn = { x: 0, y: 0 };
-  /** When each hand was last a fist; kept when the hand leaves. */
-  const fists: [number, number] = [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
+  /**
+   * Since which picture each hand is no fist any more (-∞: it never was one, ∞: it is one); kept when
+   * the hand leaves. A slip is as long as from there to the first picture of the hand closed again.
+   */
+  const ended: [number, number] = [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
   /** Where each hand's movement sign was made, and when it was last seen; kept when the hand leaves. */
   const walks: [Walk | null, Walk | null] = [null, null];
   /** Last confirmed sign, retained only long enough to gate a hand briefly out of view. */
@@ -266,6 +270,8 @@ export function createHandPlay(): {
   const gates: [Sign | null, Sign | null] = [null, null];
   /** Where a gated hand seen open since then has stayed, and since when: its next fist is a new one. */
   const reopened: [HandRest | null, HandRest | null] = [null, null];
+  /** The last picture taken while the world was hidden: a sign begun by then is gated too. */
+  let hidden = Number.NEGATIVE_INFINITY;
   /** How long a hand has been absent; one missed reading does not make it a new hand. */
   const awaySince: [number | null, number | null] = [null, null];
   let uses = 0;
@@ -282,22 +288,33 @@ export function createHandPlay(): {
   const swung: Record<Swing, number> = { push: 0, left: 0, right: 0, raise: 0 };
   let last = 0;
 
-  /** Not seen for longer than this (s), a fist is over; one lost by its own swing is given more. */
-  const survives = (i: 0 | 1): number => (hasSwung[i] ? SAME_WALK : SAME_FIST);
-
-  const resetHand = (i: 0 | 1): void => {
-    states[i] = null;
-    filters[i]?.x.reset();
-    filters[i]?.y.reset();
-    walks[i] = null;
-    lastSigns[i] = null;
-    gates[i] = null;
-    fists[i] = Number.NEGATIVE_INFINITY;
+  /**
+   * Maybe another hand from this picture on: it neither finishes a sign the one before it began, nor
+   * holds or opens what that one closed, and a fist where one was a moment ago is no new press. More
+   * often it is the same hand after a quick move, so a walk and a swing go on as after any miss
+   * (stopped here, a tenth of the walks broke off and a tenth of the swings were lost: HAND_SIGNS.md).
+   */
+  const startAnew = (i: 0 | 1, t: number): void => {
+    const s = states[i];
+    if (s) {
+      s.missed = true;
+      s.next = { ...s.next, sign: null, since: t, last: t, seen: 0 };
+    }
     closed[i] = 0;
     held[i] = null;
     clenched[i] = false;
-    hasSwung[i] = false;
+    reopened[i] = null;
+  };
+
+  const resetHand = (i: 0 | 1, t: number): void => {
+    startAnew(i, t);
+    states[i] = null;
     swings[i].reset();
+    walks[i] = null;
+    lastSigns[i] = null;
+    gates[i] = null;
+    ended[i] = Number.NEGATIVE_INFINITY;
+    hasSwung[i] = false;
     awaySince[i] = null;
   };
 
@@ -401,27 +418,24 @@ export function createHandPlay(): {
       }
     }
     if (shown !== s.sign && isShown(s.next, t)) {
-      const gate = gates[i];
-      const wasGated = gate !== null && !reopened[i];
-      const kept = held[i];
-      if (shown !== gate) gates[i] = null;
+      // Begun before the world was shown again: as a sign made by then.
+      const begun = s.next.since <= hidden;
+      const gated = begun || (gates[i] !== null && !reopened[i]);
+      if (begun) gates[i] = shown;
+      else if (shown !== gates[i]) gates[i] = null;
       if (shown !== 'use') {
         // Opened within a second of the last picture of the fist: later, nobody knows what it did.
-        if (closed[i] && s.next.since - fists[i] < SAME_WALK) opened[i] = closed[i];
+        if (closed[i] && s.next.since - ended[i] < SAME_WALK) opened[i] = closed[i];
         closed[i] = 0;
-        if (kept) kept.slipped = true;
         hasSwung[i] = false;
         swings[i].forget();
-      } else if (!wasGated && s.next.since - fists[i] > survives(i)) {
+      } else if (!gated && s.next.since - ended[i] > (hasSwung[i] ? SAME_WALK : SAME_FIST)) {
         closed[i] = ++usesByHand[i];
-        held[i] = { id: closed[i], from: at, reach, x: 0, y: 0, since: t, seen: t, slipped: false };
+        held[i] = { id: closed[i], from: at, reach, x: 0, y: 0, since: t, read: t, borne: t };
         uses++;
         hasSwung[i] = false;
         swings[i].forget();
-      } else if (kept?.slipped) {
-        kept.slipped = false;
-        kept.since = t;
-      }
+      } else if (held[i]) held[i] = { ...held[i], since: t, read: t, borne: t };
       s.sign = shown;
       if (shown !== null && shown !== 'use') clenched[i] = false;
       else if (shown === 'use') clenched[i] = true;
@@ -459,23 +473,22 @@ export function createHandPlay(): {
     if (shown !== null && shown === s.sign && shown !== 'use' && isShown(s.next, t))
       clenched[i] = false;
     if (shown === s.sign) lastSigns[i] = s.sign;
-    if (shown === 'use' && s.sign === 'use') fists[i] = t;
-    const fistHeld = held[i];
-    // Cut off by the edge of the picture it may have opened there: as one not seen, it is soon let go.
-    if (fistHeld && shown === 'use' && hand.pose !== null) {
-      fistHeld.seen = t;
-      // The palm moves as the fingers open: what was set by dragging stays as it was.
-      if (pose === 'grab' && s.sign === 'use') {
-        // The picture is not mirrored: a hand going to the person's right goes left in it.
-        fistHeld.x = (fistHeld.from.x - at.x) / fistHeld.reach.w;
-        fistHeld.y = (at.y - fistHeld.from.y) / fistHeld.reach.h;
-      }
+    if (shown === 'use' && s.sign === 'use') ended[i] = Number.POSITIVE_INFINITY;
+    const hold = held[i];
+    // Only a fist read for sure: cut off by the edge it may have opened there, and the palm moves as
+    // the fingers open (what was set by dragging stays as it was).
+    if (hold && pose === 'grab' && s.sign === 'use') {
+      if (t - hold.read <= MISSED) hold.borne = t;
+      hold.read = t;
+      // The picture is not mirrored: a hand going to the person's right goes left in it.
+      hold.x = (hold.from.x - at.x) / hold.reach.w;
+      hold.y = (at.y - hold.from.y) / hold.reach.h;
     }
     // A fist is seen badly while it is quick: one closed a moment ago is one still, unless it shows
     // something else for certain. The first picture of it opening still ends the swing it lets go with.
     const opening = pose === 'open' && s.next.seen === 1;
     const fist =
-      gates[i] === null && (!pose || pose === 'grab' || opening) && t - fists[i] < SAME_FIST;
+      gates[i] === null && (!pose || pose === 'grab' || opening) && t - ended[i] < MISSED;
     const swing = hand.place ? swings[i].read(hand.place, fist) : null;
     if (swing) {
       swung[swing]++;
@@ -514,13 +527,13 @@ export function createHandPlay(): {
         ? (reach as readonly [{ w: number; h: number }, { w: number; h: number }])
         : [reach as { w: number; h: number }, reach as { w: number; h: number }];
       if (newPerson) {
-        resetHand(0);
-        resetHand(1);
+        resetHand(0, t);
+        resetHand(1, t);
       }
       // No picture for so long: nothing seen before it counts, but a fist still closed is the same one.
       if (t - last > SAME_WALK) {
-        for (const i of [0, 1] as const) if (states[i]?.sign === 'use') fists[i] = t;
         states.fill(null);
+        held.fill(null);
         lastSigns.fill(null);
         gates.fill(null);
         awaySince.fill(null);
@@ -530,7 +543,9 @@ export function createHandPlay(): {
         const s = states[i];
         const hand = hands[i];
         if (s && t - s.drew > LET_DOWN) s.fall = 0;
-        if (first?.[i] || t - (held[i]?.seen ?? t) > survives(i)) held[i] = null;
+        if (first?.[i]) startAnew(i, t);
+        // No fist from this picture on, unless it shows one.
+        ended[i] = Math.min(ended[i], t);
         if (hand) {
           awaySince[i] = hand.pose === 'low' ? (awaySince[i] ?? t) : null;
           one(i, hand, reaches[i], t, aspect);
@@ -543,6 +558,7 @@ export function createHandPlay(): {
             // when it left by the side.
             if (s && !s.aside) drawn.y -= s.fall;
             states[i] = null;
+            held[i] = null;
             swings[i].reset();
           } else if (s) {
             // Lost on its way down: an arm let down, not a walk that goes on.
@@ -550,6 +566,7 @@ export function createHandPlay(): {
             s.missed = true;
           }
         }
+        if (states[i]?.sign === 'use' && t - (held[i]?.borne ?? t) > SAME_FIST) held[i] = null;
         if (awaySince[i] !== null && t - awaySince[i] > SAME_WALK) {
           clenched[i] = false;
           if (gates[i] !== null) {
@@ -565,7 +582,7 @@ export function createHandPlay(): {
       );
       const way = walker?.way ?? 'straight';
       const right = walker ? walker.from.x - walker.at.x : 0;
-      const [h0, h1] = held.map((h) => (h && !h.slipped ? h : null));
+      const [h0, h1] = held.map((h, i) => (states[i]?.sign === 'use' ? h : null));
       const hand = h1 && !(h0 && h0.since <= h1.since) ? 1 : 0;
       const hold = hand ? h1 : h0;
       return {
@@ -586,12 +603,11 @@ export function createHandPlay(): {
       };
     },
     requireNewWalk() {
+      hidden = last;
       for (const i of [0, 1] as const) {
         const s = states[i];
         const away = awaySince[i] !== null && last - awaySince[i] > SAME_WALK;
-        const kept = !s || s.missed || s.pace === 'down' ? lastSigns[i] : null;
-        const showing = s?.next.sign && s.next.sign !== 'low' ? s.next.sign : null;
-        gates[i] = away ? null : (showing ?? s?.sign ?? kept ?? lastSigns[i] ?? gates[i]);
+        gates[i] = away ? null : (s?.sign ?? lastSigns[i] ?? gates[i]);
         reopened[i] = null;
         walks[i] = null;
         held[i] = null;
