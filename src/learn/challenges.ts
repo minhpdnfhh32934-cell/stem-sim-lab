@@ -292,18 +292,20 @@ export const CHALLENGES: readonly Challenge[] = [
     ),
   },
   {
-    id: 'hookeSpring.T05',
+    id: 'hookeSpring.stretch5',
     topic: 'hookeSpring',
-    title: L('Chu kì 0,5 giây', 'Period of 0.5 s'),
+    title: L('Lò xo dãn 5 cm', 'Stretch the spring by 5 cm'),
     task: L(
-      'Chỉnh độ cứng k của lò xo để chu kì dao động đúng 0,5 s.',
-      'Set the spring constant k so that the period is exactly 0.5 s.',
+      'Chọn khối lượng của vật để khi vật đứng yên, lò xo dãn đúng 5 cm.',
+      'Choose the mass so that the spring is stretched by exactly 5 cm when the mass is at rest.',
     ),
-    controls: ['k'],
-    goal: { answer: 'period', kind: 'target', value: 0.5, tol: 0.01 },
+    controls: ['m'],
+    // At the default 50 N/m, 5 cm would lie between two steps of the mass slider.
+    start: { k: 100 },
+    goal: { answer: 'static_extension', kind: 'target', value: 0.05, tol: 0.001 },
     hint: L(
-      'Lò xo cứng hơn thì vật dao động nhanh hơn hay chậm hơn?',
-      'Does a stiffer spring make the mass oscillate faster or slower?',
+      'Khi vật đứng yên, lực đàn hồi của lò xo bằng trọng lượng của vật. Vật nặng hơn thì lò xo dãn nhiều hơn hay ít hơn?',
+      'At rest, the spring force equals the weight of the mass. Does a heavier mass stretch the spring more or less?',
     ),
   },
   {
