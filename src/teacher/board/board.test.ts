@@ -224,6 +224,13 @@ describe('markdown answers on the board', () => {
     expect(r.sentences[0]?.speech).toContain('Lực ma sát');
   });
 
+  it('takes the stars of a list in a table cell for bullets, not for products', () => {
+    const r = markdownToScript(
+      '| Bài | Công thức |\n|---|---|\n| Động học | * v = s/t<br>* a = Δv/Δt |',
+    );
+    expect(JSON.stringify(r)).toContain('v = s/t; a = Δv/Δt');
+  });
+
   it('turns tables into a table drawing', () => {
     const r = markdownToScript('| Đại lượng | Đơn vị |\n|---|---|\n| Lực | N |');
     expect(r.sentences[0]?.actions[0]?.action).toMatchObject({

@@ -896,7 +896,7 @@ function stripMarkdown(content: string): string {
       // inside a unit ("N*m"), else the unit before it takes what follows ("5 kg·9,8", "2 kg·a").
       // One before a capitalised word is left alone: it may be a bullet of a list put on one line.
       .replace(
-        /(?<=[\p{L}\p{N})°%′])(?:\*|[ \t]+\*[ \t]+(?!\p{Lu}\p{Ll}{2})(?!(?<=\p{L}\p{L}[ \t]+\*[ \t]+)\p{Lu}\p{Ll}[ \t]+\p{Ll}))(?=[\p{L}\p{N}(√∛])/gu,
+        /(?<=[\p{L}\p{N})°%′])(?:\*|[ \t]+\*[ \t]+(?!\p{Lu}\p{Ll}{2})(?!(?<=\p{L}\p{L}[ \t]+\*[ \t]+)\p{Lu}\p{Ll}[ \t]+\p{Ll})(?![A-Z]?(?=\p{Script=Latin})[^\p{ASCII}đ]\p{Ll}?[ \t]+\p{Ll}))(?=[\p{L}\p{N}(√∛])/gu,
         (star, at: number, all: string) =>
           star === '*' &&
           /^(?:.\*(?:[cdkmnµμ]?m|s|K|kg|mol|A)|[WA]\*h)(?![\p{L}_])/u.test(
