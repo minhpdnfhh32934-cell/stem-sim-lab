@@ -69,6 +69,20 @@ void turnAbout( inout vec2 p, inout vec2 n, vec2 pivot, float a ) {
 }`;
 
 /**
+ * A cord (`rod`) of radius r that keeps, however far off, one pixel of a picture 900 high to its
+ * width: thinner, it breaks into dashes that crawl along it as it swings. The colour thins out
+ * instead, towards the lit room's behind it.
+ */
+export const CORDED = /* glsl */ `
+void drawCord( inout vec3 at, inout vec3 color, vec3 normal, float r ) {
+  float away = - ( modelViewMatrix * vec4( at, 1.0 ) ).z;
+  float least = 0.8 * away / ( projectionMatrix[ 1 ][ 1 ] * 450.0 );
+  if ( r >= least ) return;
+  at += normal * ( least - r );
+  color = mix( vec3( 0.42 ), color, max( 0.5, r / least ) );
+}`;
+
+/**
  * A polished ball in a lit laboratory, painted: what the mirrored ray `r` meets, as a share of the
  * metal's own colour. Pale ceiling with two rows of lamps, a dark line at the horizon, the floor.
  * Not an emission: with the room's light off the ball is dark too.

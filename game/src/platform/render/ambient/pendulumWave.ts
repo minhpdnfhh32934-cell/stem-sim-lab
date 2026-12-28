@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { box, rod, sphere } from '../props/parts';
 import { ZONE_COLORS } from '../zones';
 import { WAVE, waveAngle, waveLength } from './laws';
-import { type Law, lawPiece, piece, TURN } from './lawPiece';
+import { CORDED, type Law, lawPiece, piece, TURN } from './lawPiece';
 
 // Waves: the pendulum wave under the ceiling (laws.ts WAVE). Pulled aside together, let go, they run
 // through every wave there is between them and are in step again after a minute.
@@ -13,6 +13,7 @@ const SPACING = 0.36;
 const BALL_R = 0.085;
 /** Added to a ball's number for its cords. */
 const CORD = 100;
+const CORD_R = 0.004;
 /** Each hangs on two cords from this far either side, so it swings across the beam only. */
 const SPREAD = 0.1;
 const PULL_S = 1.4;
@@ -52,7 +53,7 @@ const LAW: Law = {
       const data = [n + CORD, y, z] as const;
       for (const side of [-SPREAD, SPREAD]) {
         pieces.push(
-          piece(rod(0.004, ball, new THREE.Vector3(at + side, y, z), 4), '#59636e', data),
+          piece(rod(CORD_R, ball, new THREE.Vector3(at + side, y, z), 4), '#59636e', data),
         );
       }
     }
@@ -60,7 +61,7 @@ const LAW: Law = {
   },
   reach: [0, 0, waveLength(0) * Math.sin(WAVE.amplitude)],
   uniforms: () => ({ uWaveAngles: { value: new Float32Array(WAVE.count) } }),
-  head: `uniform float uWaveAngles[ ${WAVE.count} ];\n${TURN}`,
+  head: `uniform float uWaveAngles[ ${WAVE.count} ];\n${TURN}\n${CORDED}`,
   // Each about the beam: its number, the beam's height and place across.
   move: /* glsl */ `
 if ( aLaw.x >= 0.0 ) {
@@ -69,6 +70,7 @@ if ( aLaw.x >= 0.0 ) {
   turnAbout( p, n, aLaw.zy, uWaveAngles[ int( mod( aLaw.x, ${CORD}.0 ) + 0.5 ) ] );
   at.zy = p;
   objectNormal.zy = n;
+  if ( metal < 0.5 ) drawCord( at, vColor.rgb, objectNormal, ${CORD_R} );
 }`,
   seconds: PULL_S + WAVE.cycleS + SETTLE_S,
   pose(u, t, gain) {

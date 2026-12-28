@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { box, rod, sphere } from '../props/parts';
 import { CRADLE, cradleS, cradleSwing } from './laws';
-import { type Law, lawPiece, piece, TURN } from './lawPiece';
+import { CORDED, type Law, lawPiece, piece, TURN } from './lawPiece';
 
 // Dynamics: a Newton's cradle under the ceiling (laws.ts CRADLE). One ball in, one ball out.
 
@@ -14,6 +14,7 @@ const PULL_S = 1.4;
 const FRAME = '#4d5a66';
 /** Added to a ball's kind for its cords. */
 const CORD = 4;
+const CORD_R = 0.005;
 
 /** The end balls' angles (rad, + towards east) `t` s into a show, written into `out`. */
 function swing(t: number, gain: number, out: THREE.Vector2): void {
@@ -57,14 +58,14 @@ const LAW: Law = {
       pieces.push(piece(steel, '#D3DCE4', [kind, x + a, y]));
       const data = [kind + CORD, x + a, y] as const;
       for (const side of [-RAIL_Z, RAIL_Z]) {
-        pieces.push(piece(rod(0.005, ball, at(a, y, side), 4), '#59636e', data));
+        pieces.push(piece(rod(CORD_R, ball, at(a, y, side), 4), '#59636e', data));
       }
     }
     return pieces;
   },
   reach: [CRADLE.cord * Math.sin(CRADLE.release), 0, 0],
   uniforms: () => ({ uCradleEnds: { value: new THREE.Vector2() } }),
-  head: `uniform vec2 uCradleEnds;\n${TURN}`,
+  head: `uniform vec2 uCradleEnds;\n${TURN}\n${CORDED}`,
   // The end balls about the rails: which end, its place along the row, the rails' height.
   move: /* glsl */ `
 if ( aLaw.x >= 0.0 ) {
@@ -74,6 +75,7 @@ if ( aLaw.x >= 0.0 ) {
   metal = aLaw.x < ${CORD}.0 - 0.5 ? 1.0 : 0.0;
   at.xy = p;
   objectNormal.xy = n;
+  if ( metal < 0.5 ) drawCord( at, vColor.rgb, objectNormal, ${CORD_R} );
 }`,
   seconds: PULL_S + cradleS(),
   pose(u, t, gain) {
