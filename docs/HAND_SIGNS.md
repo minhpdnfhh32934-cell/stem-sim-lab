@@ -194,7 +194,7 @@ Codex soát lần hai tìm thêm bảy chỗ quanh cùng mấy luật này. Nguy
 sơ, làm mới ở một chỗ, và "vẫn là nắm tay đó" chỉ tính từ điều đã thấy. `play.test.ts` thêm 1.000 chuỗi ngẫu nhiên ở mỗi nhịp 7, 10 và 25
 lần đọc mỗi giây (xòe, nắm, chỉ, không rõ, bị cắt, mất dấu, đứng hình tới 2 giây, tay khác, người khác, bảng mở hay đóng), kiểm ba điều luôn phải
 đúng: chưa thấy hở quá 0,5 giây thì một nắm tay chỉ là một lần bấm; xòe chắc 0,7 giây rồi nắm thì luôn là một lần bấm; 0,7 giây sau lần đọc nắm
-cuối cùng thì không giữ gì nữa. Các chuỗi đó tìm ra thêm bốn trường hợp cùng loại, đã sửa.
+cuối cùng thì không giữ gì nữa. Các chuỗi đó, chạy thêm với nhiều hạt giống khác, tìm ra năm trường hợp cùng loại nữa, đã sửa.
 
 **Người mô phỏng** (chương trình điều khiển game thật qua `play.ts`, 40 lần mỗi việc) nhắm và bấm E vào một vật 4 cm, khi luật này và phần
 sửa của game cùng chạy: trung vị 10,0 → 3,2 giây khi đọc tay tốt và đã quen, 9,1 → 3,4 giây với kiểu đọc của webcam và người mới; trúng

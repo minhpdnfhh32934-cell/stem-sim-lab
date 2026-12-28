@@ -807,6 +807,21 @@ describe('hands as a game pad', () => {
       ],
     ],
     [
+      'sure twice among doubts, after half a second open',
+      10,
+      [
+        [5, hand('open')],
+        [2, fist()],
+        [9, hand('unsure')],
+        [2, fist()],
+        [7, hand('unsure')],
+        [2, fist()],
+        [1, hand(null)],
+        [1, hand('open')],
+        [3, fist()],
+      ],
+    ],
+    [
       'back as the pictures stop',
       10,
       [

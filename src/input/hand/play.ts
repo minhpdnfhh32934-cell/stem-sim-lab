@@ -249,6 +249,8 @@ interface LastFist {
   over: number;
   /** The pictures that show a fist again, from the first one on, unless one after it told otherwise. */
   back: { since: number; seen: number } | null;
+  /** Since when the hand has been unsure, no fist seen for certain meanwhile (null: not). */
+  doubt: number | null;
   /** Another sign was made since `over`: it was not only lost, or misread for a picture or two. */
   opened: boolean;
   /** It has swung: lost from sight by its own swing, it comes back as the same fist. */
@@ -283,7 +285,7 @@ const newSlot = (): Slot => ({
   lastSign: null,
   gate: null,
   awaySince: null,
-  fist: { over: Number.NEGATIVE_INFINITY, back: null, opened: false, swung: false },
+  fist: { over: Number.NEGATIVE_INFINITY, back: null, doubt: null, opened: false, swung: false },
   closed: 0,
   held: null,
   clenched: false,
@@ -383,6 +385,7 @@ export function createHandPlay(): {
     const { swings, fist, closed, clenched } = slots[i];
     fist.over += gap;
     if (fist.back) fist.back.since += gap;
+    fist.doubt = null;
     slots[i] = { ...newSlot(), swings, closed, clenched, fist };
   };
 
@@ -473,16 +476,17 @@ export function createHandPlay(): {
     if (unsure) {
       s.doubt ??= t;
       if (t - s.doubt >= DOUBT || (s.missed && t - s.borne > MISSED)) s.sign = null;
-    } else if (pose && (!s.sign || SIGNS[pose] === s.sign)) s.doubt = null;
+    } else if (pose && SIGNS[pose] === s.sign) s.doubt = null;
     const shown = pose ? (SIGNS[pose] ?? null) : s.sign;
     s.next = weigh(s.next, shown, s.sign, { t, reach, unsure, lost });
     s.missed = false;
     // Cut off by the edge, or unsure for less than `DOUBT`, it tells nothing: a fist lost for no longer
     // than a slip, and not seen to open, is back as it was.
-    const doubted = unsure && s.doubt !== null && t - s.doubt >= DOUBT;
+    const doubted = unsure && t - (fist.doubt ??= t) >= DOUBT;
     if (doubted) fist.opened = true;
     if (doubted || (pose && pose !== 'grab')) noFist(fist, t);
     else if (pose) {
+      fist.doubt = null;
       fist.back = { since: fist.back?.since ?? t, seen: (fist.back?.seen ?? 0) + 1 };
       if (isShown(fist.back, t) && isSame(fist, t)) stillFist(fist);
     } else if (s.next.sign === s.sign && !fist.opened && isSame(fist, t)) stillFist(fist);
