@@ -1,14 +1,18 @@
 import type { Disposables } from '../../../core/EventBus';
 import type { Game } from '../../../game/Game';
 
-/** How long (s) the decorations take to come to rest, and to move again. */
-const QUIET_S = 1.5;
+/**
+ * How long (s) the decorations take to come to rest, and to move again. To rest quickly: the shortest
+ * run, a drop, lasts half a second, and nothing may play beside it.
+ */
+const REST_S = 0.4;
+const AGAIN_S = 1.5;
 /** A part held this near a station (m): the learner is at work there. */
 const WORK_M = 1.8;
 
 /** What the moving decorations (and the light) may know of the play; one object, written in place. */
 export interface Life {
-  /** 0: they move … 1: at rest, for the learner is at work (a run, a panel, a part being fitted). */
+  /** 0: they move … 1: at rest, for the learner is at work (a run, a panel, a part being fitted) or in need. */
   readonly quiet: number;
   /** The player's room, and how long ago they came in (s). */
   readonly roomId: string | null;
@@ -21,7 +25,7 @@ export interface Life {
 
 type LifeGame = Pick<
   Game,
-  'events' | 'state' | 'world' | 'stations' | 'experiments' | 'interaction'
+  'events' | 'state' | 'world' | 'stations' | 'experiments' | 'interaction' | 'emergency'
 >;
 
 export class LifeWatch implements Life {
@@ -63,7 +67,7 @@ export class LifeWatch implements Life {
     this.roomId = roomId;
     this.run.ageS += dt;
     this.station = this.findStation();
-    const step = (this.atWork() ? dt : -dt) / QUIET_S;
+    const step = this.atWork() ? dt / REST_S : -dt / AGAIN_S;
     this.quiet = Math.min(1, Math.max(0, this.quiet + step));
   }
 
@@ -81,10 +85,11 @@ export class LifeWatch implements Life {
   }
 
   private atWork(): boolean {
-    const { interaction, state } = this.game;
+    const { interaction, state, emergency } = this.game;
     const { workspace, explain, assembly, paper, examine, conversation } = state.session;
     return (
       this.covered() ||
+      emergency.active || // the hall's emblem has fallen: no light where it hung
       Boolean(workspace ?? explain ?? assembly ?? paper ?? examine ?? conversation) ||
       (interaction.heldId !== null && this.station !== null && this.station.distance < WORK_M) ||
       this.runHere()
