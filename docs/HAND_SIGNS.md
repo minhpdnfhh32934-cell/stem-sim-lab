@@ -152,10 +152,12 @@ tay hạ xuống vẫn đi. Đi nhầm lúc không làm gì gần như không đ
 
 Người dùng thấy chơi bằng tay "còn quá khó" và chậm. Hai mạng giữ nguyên; chỉ luật trong `src/input/hand/play.ts` đổi:
 
-- **Hình đứng yên khi tay khép lại.** Góc nhìn chỉ đi theo tay ở những lần đọc chắc là tay xòe. Trước đây tay đang nắm lại
-  vẫn kéo hình đi, vật nhỏ trượt khỏi tâm và lần bấm E trượt theo.
+- **Hình đứng yên khi tay khép lại.** Góc nhìn không đi theo tay ở những lần đọc không chắc là tay xòe. Trước đây tay đang nắm
+  lại vẫn kéo hình đi, vật nhỏ trượt khỏi tâm và lần bấm E trượt theo. Tay xòe chỉ bị cắt đầu ngón ở mép trên hay hai bên thì
+  hình vẫn đi theo.
 - **Lần đọc không chắc không còn là phiếu cho dấu cũ** khi tay đang đổi dấu (trừ lúc đang nắm: nắm là một lần bấm).
-- **Báo nắm tay đang giữ và đi bao xa** (`HandPlay.hold`), để game kéo núm và bộ phận.
+- **Báo nắm tay đang giữ và đi bao xa** (`HandPlay.hold`), để game kéo núm và bộ phận. Nắm tay bị mép hình cắt quá 0,5 giây,
+  hay một bàn tay khác vào chỗ đó, thì không còn giữ nữa.
 
 Đo bằng cách phát lại tọa độ tay của 36 người **để học** của IPN Hand (12 người để chấm không được mở) qua `play.ts`
 trước và sau, bằng một công cụ thử trên máy phát triển, không nằm trong repo. Mạng dáng tay đã học từ chính 36 người này, nên số trên
@@ -164,8 +166,8 @@ người lạ có thể kém hơn. Video được đọc 15 lần mỗi giây; c
 | Đo (trước → sau)                                        | 30 lần đọc/giây | 15            | 7,5           |
 | ------------------------------------------------------- | --------------- | ------------- | ------------- |
 | Giơ ngón trỏ tới lúc đi, trung bình                     | 480 → 448 ms    | 489 → 456 ms  | 674 → 608 ms  |
-| Tay nghỉ: hình giật, lần mỗi phút                       | 0,62 → 0,12     | 0,58 → 0,09   | 0,31 → 0,05   |
-| Cử chỉ khác: hình giật, lần mỗi phút                    | 2,92 → 1,05     | 2,94 → 0,99   | 1,83 → 0,35   |
+| Tay nghỉ: hình giật, lần mỗi phút                       | 0,62 → 0,13     | 0,58 → 0,09   | 0,31 → 0,05   |
+| Cử chỉ khác: hình giật, lần mỗi phút                    | 2,92 → 1,15     | 2,94 → 1,07   | 1,83 → 0,41   |
 | Đang chỉ ngón trỏ thì bị ngắt, lần mỗi phút (kém đi)    | 6,02 → 6,40     | 5,58 → 5,78   | 5,22 → 5,34   |
 | Tay nghỉ: đi nhầm, phần thời gian (kém đi)              | 3,97 → 4,12 %   | 4,03 → 4,18 % | 3,75 → 3,76 % |
 | Chỉ bằng hai ngón: đi hoặc lùi, phần thời gian (kém đi) | 19,5 → 21,1 %   | 19,0 → 20,1 % | 14,9 → 15,8 % |
@@ -174,9 +176,9 @@ người lạ có thể kém hơn. Video được đọc 15 lần mỗi giây; c
 Trung vị từ lúc giơ ngón tới lúc đi gần như không đổi (0,20–0,37 giây): phần được là ở những lần chậm. Đã thử rút thời gian giữ dấu từ
 0,12 xuống 0,09 giây: không nhanh hơn trên những người này, mà bấm E nhầm lúc đang chỉ tăng 23 %, nên không dùng.
 
-**Người mô phỏng** (chương trình điều khiển game thật qua `play.ts`, 40 lần mỗi việc) nhắm và bấm E vào một vật 4 cm: trung vị 10,0 → 4,4 giây khi
-đọc tay tốt và đã quen, 9,1 → 4,7 giây với kiểu đọc của webcam và người mới; trúng ngay lần nắm đầu 33 → 83 % và 18 → 80 %. Đi tới chỗ
-cần tới thì không nhanh hơn. Đây là tay giả lập.
+**Người mô phỏng** (chương trình điều khiển game thật qua `play.ts`, 40 lần mỗi việc) nhắm và bấm E vào một vật 4 cm, khi luật này và phần
+sửa của game cùng chạy: trung vị 10,0 → 3,2 giây khi đọc tay tốt và đã quen, 9,1 → 3,4 giây với kiểu đọc của webcam và người mới; trúng
+ngay lần nắm đầu 33 → 90 % và 18 → 95 % (`docs/GAME.md`). Đi tới chỗ cần tới thì không nhanh hơn. Đây là tay giả lập.
 
 **Nối hai nửa (SimLab và game).** `HandPlay` có hai bản khai báo, `src/app/game/gameHand.ts` và `game/src/platform/net/simlabHost.ts`; `gameHand.test.ts` làm
 typecheck báo lỗi khi hai bản khác nhau. `src/app/game/handPlaysGame.test.ts` đưa khớp của một bàn tay **vẽ** (không phải người) qua đúng mạng và luật của app vào game không
