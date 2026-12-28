@@ -6,6 +6,7 @@ import { newtonsCradle } from './cradle';
 import type { Life } from './life';
 import { chargeArrows, compassWall } from './needles';
 import { pendulumWave } from './pendulumWave';
+import { strobePhotograph } from './strobe';
 
 /** What a decoration is built with. */
 export interface AmbientTools {
@@ -45,4 +46,5 @@ export const AMBIENTS: readonly (() => Ambient)[] = [
   compassWall,
   chargeArrows,
   newtonsCradle,
+  strobePhotograph,
 ];
