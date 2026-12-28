@@ -261,8 +261,10 @@ float roomPool = 0.0;
   diffuseColor.rgb *= 1.0 - uRoomShade * min( shade, 0.8 ) * inside;
   // What the lamps throw on the floor and the ceiling comes back on the upper walls.
   roomBounce = uRoomBounce * inside * lit * mix( 0.4, 1.0, smoothstep( 0.1, 0.8, vRoomAt.y / max( room.g * ${TALLEST_M.toFixed(1)}, 1.0 ) ) );
-  // A pool of light falls from above: on tops more than on sides, gone over a head's height.
-  roomPool = uRoomPool * inside * max( 0.0, 2.008 * here - 1.008 ) * ( 0.62 + 0.38 * roomN.y )
+  // A pool of light falls from above: on tops more than on sides, most on the floor (darker than
+  // what stands on it, it would hardly show there), gone over a head's height.
+  roomPool = uRoomPool * inside * max( 0.0, 2.008 * here - 1.008 )
+    * ( 0.62 + 0.38 * roomN.y + 1.1 * max( roomN.y, 0.0 ) * ( 1.0 - smoothstep( 0.03, 0.3, foot ) ) )
     * ( 1.0 - smoothstep( 1.2, 2.8, vRoomAt.y ) )
     * ( 1.0 + uRoomUse.z * ( 1.0 - smoothstep( 1.4, 2.6, distance( vRoomAt.xz, uRoomUse.xy ) ) ) );
 }`,

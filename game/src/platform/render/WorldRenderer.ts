@@ -58,6 +58,7 @@ import {
   DARK_CEILING,
   DARK_ROOM_AMBIENT,
   EXPOSURE,
+  floorColorOf,
   FLOOR_ROUGHNESS,
   HEMISPHERE_GIVES_WAY,
   INDOOR_AMBIENT,
@@ -3809,7 +3810,7 @@ export class WorldRenderer implements GameSystem {
           roughness: enhanced ? WALL_ROUGHNESS : 1,
         }),
         floor: new THREE.MeshStandardMaterial({
-          color: room.floorColor,
+          color: enhanced ? floorColorOf(room) : room.floorColor,
           roughness: enhanced ? FLOOR_ROUGHNESS : 1,
         }),
         // A darkened room's ceiling is matte black and never glows (Phú 2026-12-11: the optics
