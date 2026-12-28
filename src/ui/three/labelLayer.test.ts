@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LabelLayer } from './labelLayer';
 
 describe('LabelLayer: one tag look', () => {
@@ -70,5 +70,23 @@ describe('LabelLayer: one tag look', () => {
     expect(x()).toBeGreaterThanOrEqual(300);
     layer.dispose();
     host.remove();
+  });
+
+  it('cleared at every frame of a scene without names, it does nothing once it is empty', () => {
+    const layer = new LabelLayer(document.createElement('div'));
+    const update = vi.spyOn(layer, 'update');
+    layer.clear();
+    expect(update).not.toHaveBeenCalled();
+    const safe = { left: 0, top: 0, right: 400, bottom: 400 };
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+    camera.position.z = 10;
+    layer.update([{ id: 'a', text: 'mARN', point: [0, 0, 0] }], camera, 400, 400, safe, 6);
+    expect(layer.shown()).toEqual(['a']);
+    layer.clear();
+    expect(layer.shown()).toEqual([]);
+    expect(layer.el.querySelector('.three-label')).toBeNull();
+    update.mockClear();
+    layer.clear();
+    expect(update).not.toHaveBeenCalled();
   });
 });

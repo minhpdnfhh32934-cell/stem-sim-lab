@@ -121,10 +121,8 @@ function PredictCard({ scene, poe }: { scene: PhysicsScene; poe: Poe }) {
   const groupId = useId();
   const noteId = useId();
   const def = scene.params.find((d) => d.key === poe.param);
-  const meta =
-    poe.optimum && def
-      ? { label: def.label, unit: def.unit ?? '1' }
-      : answerMeta(scene, scene.defaults, poe.answer);
+  const answer = useMemo(() => answerMeta(scene, scene.defaults, poe.answer), [scene, poe]);
+  const meta = poe.optimum && def ? { label: def.label, unit: def.unit ?? '1' } : answer;
   const observedChoice = observed ? poe.choices[observed.correct] : undefined;
 
   const run = () => {
@@ -288,7 +286,7 @@ function ChallengeCard({ scene, challenge: c }: { scene: PhysicsScene; challenge
     measured?.state === 'done' && lastChangeOrigin !== 'learner'
       ? { ...measured, state: 'trying' as const }
       : measured;
-  const meta = answerMeta(scene, scene.defaults, c.goal.answer);
+  const meta = useMemo(() => answerMeta(scene, scene.defaults, c.goal.answer), [scene, c]);
   const controls = c.controls
     .map((k) => scene.params.find((d) => d.key === k))
     .filter((d) => d !== undefined)

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { cross, parseGenotype, ratio, sampleOffspring, type Locus } from './mendel';
 import {
+  driftRuns,
   expectedHeterozygosity,
   hardyWeinberg,
   randomMating,
   testHardyWeinberg,
   wrightFisher,
+  type DriftInputs,
 } from './population';
 import { chiSquare, chiSquarePValue, rng } from './stats';
 
@@ -100,5 +102,46 @@ describe('population genetics', () => {
     }
     expect(Math.abs(fixed / runs - 0.3)).toBeLessThan(0.03);
     expect(Math.abs(hSum / runs - expectedHeterozygosity(0.42, N, t))).toBeLessThan(0.02);
+  });
+});
+
+describe('the draws of genetic drift (#481)', () => {
+  /** The runs with every gene copy drawn by itself: allele A when the stream's number is below p. */
+  const oneByOne = (st: DriftInputs): number[][] => {
+    const rand = rng(st.seed);
+    return Array.from({ length: st.runs }, () => {
+      const traj = [st.p0];
+      let p = st.p0;
+      for (let g = 0; g < st.generations; g++) {
+        if (p > 0 && p < 1) {
+          let k = 0;
+          for (let i = 0; i < 2 * st.N; i++) if (rand() < p) k++;
+          p = k / (2 * st.N);
+        }
+        traj.push(p);
+      }
+      return traj;
+    });
+  };
+
+  it.each<DriftInputs>([
+    { N: 50, p0: 0.5, generations: 150, runs: 20, seed: 1 },
+    { N: 500, p0: 0.37, generations: 60, runs: 8, seed: 12345 },
+    { N: 5, p0: 0.05, generations: 200, runs: 30, seed: 0 },
+    { N: 1, p0: 0.95, generations: 20, runs: 30, seed: 4294967295 },
+    { N: 33, p0: 1 / 3, generations: 80, runs: 6, seed: -7 },
+  ])('gives the runs drawn one gene copy at a time ($N, $p0, seed $seed)', (st) => {
+    expect(driftRuns(st)).toEqual(oneByOne(st));
+  });
+
+  it('counts only numbers below p, and leaves the stream where single draws would', () => {
+    for (const seed of [1, 2, 99]) {
+      const list = Array.from({ length: 40 }, rng(seed));
+      for (const p of [0, 1, 1 / 3, 2 ** -32, 1 - 2 ** -32, ...list]) {
+        const rand = rng(seed);
+        expect(rand.binomial(39, p)).toBe(list.slice(0, 39).filter((x) => x < p).length);
+        expect(rand()).toBe(list[39]);
+      }
+    }
   });
 });

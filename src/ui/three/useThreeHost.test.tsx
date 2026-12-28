@@ -10,6 +10,7 @@ import { lightRig } from './lighting';
 import { quality3d, type Quality3D } from './quality3d';
 import type { RendererFactory, RendererLike } from './renderer';
 import type { PostFx } from './postfx';
+import { SLOW_FRAMES } from './postfxSupport';
 import { fakeRenderer, withReducedMotion } from './testing';
 import { CAMERA_MOVE_MS, COARSE_PIXELS, useThreeHost, type ThreeHost } from './useThreeHost';
 import { applyHostViewportProjection } from './viewport';
@@ -62,6 +63,7 @@ function fakePostFx(compileAsync: () => Promise<void> = () => Promise.resolve())
   const compile = vi.fn(compileAsync);
   const render = vi.fn();
   const dispose = vi.fn();
+  const degrade = vi.fn(() => null);
   const postfx = {
     state: { ao: false, bloom: false, transmission: false },
     highlight: false,
@@ -72,10 +74,38 @@ function fakePostFx(compileAsync: () => Promise<void> = () => Promise.resolve())
     setSize: vi.fn(),
     compileAsync: compile,
     render,
-    degrade: vi.fn(() => null),
+    degrade,
     dispose,
   } as unknown as PostFx;
-  return { postfx, compile, render, dispose };
+  return { postfx, compile, render, degrade, dispose };
+}
+
+/** Like three.js: the one program of every scene goes with the last scene that uses it. */
+function oneProgram() {
+  const { factory } = fakeRenderer();
+  const program = { ready: false, isReady: () => program.ready };
+  const programs: object[] = [{ isReady: () => true }];
+  const users = new Set<object>();
+  let links = 0;
+  const withPrograms: RendererFactory = (options) => {
+    const renderer = factory(options);
+    renderer.info.programs = programs;
+    renderer.compileAsync = vi.fn((scene: THREE.Object3D) => {
+      if (users.size === 0) {
+        links++;
+        program.ready = false;
+        programs.push(program);
+      }
+      users.add(scene);
+      return new Promise<THREE.Object3D>(() => undefined);
+    });
+    return renderer;
+  };
+  const free = (scene: THREE.Scene) => {
+    users.delete(scene);
+    if (users.size === 0) programs.pop();
+  };
+  return { withPrograms, program, users, free, links: () => links };
 }
 
 /** Receives the host after each render. */
@@ -209,6 +239,207 @@ describe('useThreeHost', () => {
     expect(made[0]?.forceContextLoss).toHaveBeenCalled();
     expect(made[0]?.domElement.isConnected).toBe(false);
     expect(window.__simlab3d?.test).toBeUndefined();
+  });
+
+  it('a slider that builds a new scene at every beat is drawn at every beat (#481)', async () => {
+    const { factory, made } = fakeRenderer();
+    const linked = { isReady: () => true };
+    const linking = { ready: false, isReady: () => linking.ready };
+    let brings: object[] = [linked];
+    // Like three.js: a program is made once and found again; the answer always comes a beat later.
+    const withCompilation: RendererFactory = (options) => {
+      const renderer = factory(options);
+      renderer.compileAsync = vi.fn(() => {
+        const { programs } = renderer.info;
+        for (const p of brings) if (!programs?.includes(p)) programs?.push(p);
+        return Promise.resolve();
+      });
+      return renderer;
+    };
+    const out = outBox();
+    const view = render(<Host factory={withCompilation} out={out} />);
+    const compiled = () =>
+      act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+    // The first scene brings the programs: it waits for them.
+    out.host!.setScene(new THREE.Scene());
+    flush();
+    expect(out.host!.frames).toBe(0);
+    await compiled();
+    flush();
+    expect(out.host!.frames).toBe(1);
+    for (let step = 1; step <= 20; step++) {
+      out.host!.setScene(new THREE.Scene());
+      flush();
+      expect(out.host!.frames).toBe(1 + step);
+    }
+    // Drawn on demand still: no beat is asked for once the slider stands.
+    await compiled();
+    expect(frames).toHaveLength(0);
+
+    // A new program, or one that is still linking for a scene before, is waited for as ever.
+    brings = [linked, linking];
+    for (let step = 0; step < 2; step++) {
+      out.host!.setScene(new THREE.Scene());
+      flush();
+      expect(out.host!.frames).toBe(21);
+    }
+    linking.ready = true;
+    const last = new THREE.Scene();
+    out.host!.setScene(last);
+    flush();
+    expect(made[0]?.render).toHaveBeenLastCalledWith(last, out.host!.camera);
+    view.unmount();
+  });
+
+  it('with the chain too, a slider that builds a new scene at every beat is drawn (#481)', async () => {
+    const { factory } = fakeRenderer();
+    const linked = { isReady: () => true };
+    const linking = { ready: false, isReady: () => linking.ready };
+    const programs: object[] = [];
+    let brings: object[] = [linked];
+    const withPrograms: RendererFactory = (options) => {
+      const renderer = factory(options);
+      renderer.info.programs = programs;
+      return renderer;
+    };
+    // The chain asks for all its programs before it answers, a beat later.
+    const { postfx: fx, render: renderFx } = fakePostFx(() => {
+      for (const p of brings) if (!programs.includes(p)) programs.push(p);
+      return Promise.resolve();
+    });
+    const out = outBox();
+    const view = render(<Host factory={withPrograms} out={out} />);
+    const compiled = () =>
+      act(async () => {
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+    const step = () => {
+      out.host!.setScene(new THREE.Scene());
+      flush();
+    };
+    programs.push({ isReady: () => true }); // The direct path's: the chain is loaded after it.
+    (out.host as unknown as { postfx: PostFx | null }).postfx = fx;
+    // The first scene of a fresh chain brings the chain's own programs: it waits for them.
+    step();
+    expect(renderFx).not.toHaveBeenCalled();
+    await compiled();
+    flush();
+    expect(renderFx).toHaveBeenCalledTimes(1);
+    for (let k = 1; k <= 20; k++) {
+      step();
+      expect(renderFx).toHaveBeenCalledTimes(1 + k);
+    }
+    // Drawn on demand still: no beat is asked for once the slider stands.
+    await compiled();
+    expect(frames).toHaveLength(0);
+
+    // A new program, or one that is still linking for a scene before, is waited for as ever.
+    brings = [linked, linking];
+    step();
+    step();
+    expect(renderFx).toHaveBeenCalledTimes(21);
+    linking.ready = true;
+    step();
+    expect(renderFx).toHaveBeenCalledTimes(22);
+    view.unmount();
+  });
+
+  it('a slider step that needs a new program links it once, not again at every step (#481)', () => {
+    const { withPrograms, program, users, free, links } = oneProgram();
+    const out = outBox();
+    const view = render(<Host factory={withPrograms} out={out} />);
+    const step = () => {
+      const scene = new THREE.Scene();
+      // As every 3D view does: the old scene is taken away first, then the new one is set.
+      out.host!.setScene(null);
+      out.host!.setScene(scene, () => {
+        free(scene);
+      });
+      flush();
+      expect(users.size).toBe(1); // One never drawn is not kept beside its successor.
+    };
+    for (let k = 0; k < 5; k++) step();
+    expect(links()).toBe(1);
+    expect(out.host!.frames).toBe(0);
+    program.ready = true;
+    step();
+    expect(out.host!.frames).toBe(1);
+    expect(links()).toBe(1);
+    // Taken away before it was drawn, and nothing comes after it: freed with the host.
+    program.ready = false;
+    out.host!.setScene(null);
+    const last = new THREE.Scene();
+    out.host!.setScene(last, () => {
+      free(last);
+    });
+    flush();
+    out.host!.setScene(null);
+    expect(users.has(last)).toBe(true);
+    view.unmount();
+    expect(users.size).toBe(0);
+  });
+
+  it('a scene that takes longer to build than the old picture stays finds its programs too (#481)', () => {
+    const { withPrograms, program, free, links } = oneProgram();
+    const out = outBox();
+    const view = render(<Host factory={withPrograms} out={out} />);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const step = () => {
+      const scene = new THREE.Scene();
+      out.host!.setScene(null);
+      out.host!.setScene(scene, () => {
+        free(scene);
+      });
+      vi.advanceTimersByTime(160); // The old picture's time is over before the next beat.
+      flush();
+    };
+    step();
+    program.ready = true;
+    step();
+    expect(out.host!.frames).toBe(1);
+    for (let k = 1; k <= 5; k++) {
+      step();
+      expect(out.host!.frames).toBe(1 + k);
+    }
+    expect(links()).toBe(1);
+    vi.useRealTimers();
+    view.unmount();
+  });
+
+  it('a slider whose scenes take long to build keeps the effects; slow play loses one (#481)', () => {
+    const { factory } = fakeRenderer();
+    const withPrograms: RendererFactory = (options) => {
+      const renderer = factory(options);
+      renderer.info.programs = [{ isReady: () => true }];
+      return renderer;
+    };
+    const out = outBox();
+    const view = render(<Host factory={withPrograms} out={out} />);
+    const { postfx: fx, render: renderFx, degrade } = fakePostFx();
+    (out.host as unknown as { postfx: PostFx | null }).postfx = fx;
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    for (let k = 1; k <= 100; k++) {
+      now += 40;
+      out.host!.setScene(null);
+      out.host!.setScene(new THREE.Scene());
+      flush();
+      expect(renderFx).toHaveBeenCalledTimes(k);
+    }
+    expect(degrade).not.toHaveBeenCalled();
+    // The same scene, animated just as slowly: the card is too slow for all of them.
+    for (let k = 0; k < SLOW_FRAMES; k++) {
+      now += 40;
+      out.host!.request();
+      flush();
+    }
+    expect(degrade).toHaveBeenCalledTimes(1);
+    clock.mockRestore();
+    view.unmount();
   });
 
   it('awaits async program compilation before the first draw', async () => {

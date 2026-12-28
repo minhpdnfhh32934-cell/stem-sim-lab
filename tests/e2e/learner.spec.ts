@@ -293,6 +293,17 @@ test('practice problem: a typed answer is checked without AI, then its simulatio
 });
 
 test('a reminder to rest the eyes after ~45 minutes of continuous use', async ({ page }) => {
+  // The clock stands still while a fast-forward runs the page's timers, so the start-up measurement,
+  // which works until time has passed, would never end: this machine is already measured.
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'stemsim.perf',
+      JSON.stringify({
+        state: { preference: 'auto', benchmark: { tier: 'medium' } },
+        version: 1,
+      }),
+    );
+  });
   await page.clock.install();
   await openLab(page);
   for (let m = 0; m < 45; m++) {

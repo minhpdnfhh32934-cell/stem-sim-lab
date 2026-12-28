@@ -15,11 +15,54 @@ export interface BenchmarkResult {
 
 const now = () => performance.now();
 
+/** Gives the page a turn, and waits while it is hidden: the browser slows a hidden page down. */
+async function pause(): Promise<void> {
+  await new Promise<void>((r) => setTimeout(r, 0));
+  while (typeof document !== 'undefined' && document.visibilityState === 'hidden')
+    await new Promise((r) => {
+      document.addEventListener('visibilitychange', r, { once: true });
+    });
+}
+
+/** Longest stretch a probe holds the page: the learner may be answering the first dialog. */
+const SLICE_MS = 50;
+
+/**
+ * Rounds of work (10 µs or more each) without the clock moving once: it stands still, since even a
+ * coarse one moves every 0.1 s. Without a clock there is no score, so the measurement fails.
+ */
+const STILL_ROUNDS = 10_000;
+
+/**
+ * Repeats `work` for `budgetMs` and returns what it did per millisecond. The page gets a turn
+ * before every slice; only the working time is counted.
+ */
+async function rate(budgetMs: number, work: () => number): Promise<number> {
+  let done = 0;
+  let worked = 0;
+  while (worked < budgetMs) {
+    await pause();
+    const slice = Math.min(SLICE_MS, budgetMs - worked);
+    const start = now();
+    let spent = 0;
+    let still = 0;
+    while (spent < slice) {
+      done += work();
+      const at = now() - start;
+      still = at > spent ? 0 : still + 1;
+      if (still === STILL_ROUNDS) throw new Error('benchmark: the clock stands still');
+      spent = at;
+    }
+    worked += spent;
+  }
+  return done / worked;
+}
+
 /**
  * CPU probe: a small N-body gravity integration with RK4-like work, the same kind of
- * arithmetic the simulations do. Runs for `budgetMs`.
+ * arithmetic the simulations do. Works for `budgetMs`.
  */
-export function cpuProbe(budgetMs: number): number {
+export async function cpuProbe(budgetMs: number): Promise<number> {
   const n = 48;
   const x = new Float64Array(n * 2);
   const v = new Float64Array(n * 2);
@@ -27,9 +70,7 @@ export function cpuProbe(budgetMs: number): number {
     x[2 * i] = Math.cos(i);
     x[2 * i + 1] = Math.sin(i * 1.3);
   }
-  let bodySteps = 0;
-  const start = now();
-  while (now() - start < budgetMs) {
+  const bodySteps = await rate(budgetMs, () => {
     for (let rep = 0; rep < 10; rep++) {
       for (let i = 0; i < n; i++) {
         let ax = 0;
@@ -49,23 +90,21 @@ export function cpuProbe(budgetMs: number): number {
         v[2 * i + 1] = (v[2 * i + 1] ?? 0) + 1e-4 * ay;
       }
       for (let k = 0; k < 2 * n; k++) x[k] = (x[k] ?? 0) + 1e-4 * (v[k] ?? 0);
-      bodySteps += n;
     }
-  }
-  return bodySteps / (now() - start) / 1000;
+    return 10 * n;
+  });
+  return bodySteps / 1000;
 }
 
 /** Canvas probe: draws filled circles and forces a pixel read-back to include GPU time. */
-export function drawProbe(budgetMs: number): number {
+export async function drawProbe(budgetMs: number): Promise<number> {
   if (typeof document === 'undefined') return 0;
   const canvas = document.createElement('canvas');
   canvas.width = 800;
   canvas.height = 600;
   const ctx = canvas.getContext('2d');
   if (!ctx) return 0;
-  let drawn = 0;
-  const start = now();
-  while (now() - start < budgetMs) {
+  return rate(budgetMs, () => {
     ctx.clearRect(0, 0, 800, 600);
     for (let i = 0; i < 400; i++) {
       ctx.beginPath();
@@ -74,9 +113,8 @@ export function drawProbe(budgetMs: number): number {
       ctx.fill();
     }
     ctx.getImageData(0, 0, 1, 1); // flush
-    drawn += 400;
-  }
-  return drawn / (now() - start);
+    return 400;
+  });
 }
 
 export function hasWebGL2(): boolean {
@@ -107,14 +145,11 @@ export function classify(
   return 'medium';
 }
 
-/** Runs the ~1.5 s startup benchmark, yielding to the UI between probes. */
+/** Runs the ~1.5 s startup benchmark in short slices: the page keeps answering meanwhile. */
 export async function runBenchmark(): Promise<BenchmarkResult> {
   const t0 = now();
-  const pause = () => new Promise((r) => setTimeout(r, 0));
-  await pause();
-  const cpu = cpuProbe(600);
-  await pause();
-  const draw = drawProbe(600);
+  const cpu = await cpuProbe(600);
+  const draw = await drawProbe(600);
   const webgl2 = hasWebGL2();
   const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 2 : 2;
   return {

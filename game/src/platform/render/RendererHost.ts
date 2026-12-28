@@ -115,6 +115,11 @@ export class RendererHost implements GameSystem {
       import('./WorldRenderer'),
     /** WebGL 2 GPU name probed once at start (main.ts; N11, 2026-12-14), to avoid probing twice. */
     private readonly probedGpu?: string | null,
+    /**
+     * Whether a panel lies over the whole view (the laptop, the lab tablet, the wall screen): the
+     * world behind it is drawn 20 times a second (WorldRenderer.update); all else goes on.
+     */
+    private readonly coversWorld?: () => boolean,
   ) {
     this.log = game.log.child('Renderer');
   }
@@ -189,7 +194,7 @@ export class RendererHost implements GameSystem {
   private async start(): Promise<void> {
     const { WorldRenderer } = await this.chunk();
     if (this.disposed) return; // the game shut down while the chunk was loading
-    const renderer = new WorldRenderer(this.host, this.game, this.canvas);
+    const renderer = new WorldRenderer(this.host, this.game, this.canvas, this.coversWorld);
     try {
       renderer.init();
     } catch (error) {

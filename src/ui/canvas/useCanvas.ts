@@ -45,7 +45,6 @@ export function useCanvas(draw: (d: DrawContext) => void, animate: boolean, deps
     if (!ctx) return;
     const reduce = prefersReducedMotion();
     const cs = getComputedStyle(document.documentElement);
-    const css = (name: string) => cs.getPropertyValue(name).trim();
     const start = frameClock();
     let raf = 0;
     const render = () => {
@@ -58,6 +57,13 @@ export function useCanvas(draw: (d: DrawContext) => void, animate: boolean, deps
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
+      // Each colour is read once a picture: a lesson may ask for one per particle.
+      const read = new Map<string, string>();
+      const css = (name: string) => {
+        let value = read.get(name);
+        if (value === undefined) read.set(name, (value = cs.getPropertyValue(name).trim()));
+        return value;
+      };
       drawRef.current({
         ctx,
         width: w,

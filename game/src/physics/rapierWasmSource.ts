@@ -5,7 +5,7 @@
  * downloads). Here: that file — streamed where the server names it `application/wasm` (Vite's dev
  * and preview servers, the desktop app's), whole otherwise once checked — or, where it cannot be
  * had (a page opened from disk, a server answering with something else), the base64 after all, in a
- * chunk of its own fetched only then.
+ * chunk of its own fetched only then (inside SimLab an error: rapierWasmPlugin.ts `embedded`).
  */
 export async function wasmSource(
   url: string,

@@ -238,6 +238,7 @@ export function HardyWeinberg3DView() {
   const playback = usePlayback(HW_GENERATIONS, {
     start: 0,
     seconds: HW_GENERATIONS * SECONDS_PER_GENERATION,
+    counts: generationAt,
   });
   const g = generationAt(playback.t);
   const gen = model.generations[g];
@@ -305,6 +306,7 @@ export function HardyWeinberg3DView() {
       ),
     ),
     time: playback.t,
+    clock: playback.playing ? playback.now : undefined,
     running: (playback.playing && !prefersReducedMotion()) || lively,
     viewDir: HW_VIEW,
     aspect: 2.4,

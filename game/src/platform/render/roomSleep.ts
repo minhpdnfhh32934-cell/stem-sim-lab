@@ -5,6 +5,7 @@ import {
   awakeRooms,
   passagesBetween,
   visibleRooms,
+  wallShown,
 } from '../../world/dormancy';
 import type { RoomDefinition } from '../../world/definitions';
 import type { OutOfWalk } from './outOfWalk';
@@ -122,6 +123,17 @@ export class RoomSleep {
     const room = this.asleep.get(roomId);
     if (room) return room.waking && this.visible.has(roomId);
     return true;
+  }
+
+  /**
+   * Whether door leaf `closerId` is drawn: while either room of a doorway it closes is, as the
+   * frame round it (dormancy.ts `wallShown`). A leaf that closes none is always drawn.
+   */
+  leafShown(closerId: string): boolean {
+    const closed = this.passages.filter((p) => p.closers.includes(closerId));
+    return (
+      closed.length === 0 || closed.some((p) => wallShown(p.rooms, (id) => this.isVisible(id)))
+    );
   }
 
   /** Schedules an immediate re-judge on the next update (a door leaf started to open). */

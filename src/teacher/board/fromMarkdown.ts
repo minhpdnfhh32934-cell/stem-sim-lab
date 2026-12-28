@@ -408,7 +408,15 @@ class Builder {
 function tableRows(lines: string[]): string[][] {
   return lines
     .filter((l) => !/^\s*\|[\s:|-]+\|\s*$/.test(l))
-    .map((l) => tableCells(l).map((c) => stripMd(markupToText(inlineDelimiters(c)))));
+    .map((l) =>
+      tableCells(l).map((c) =>
+        stripMd(
+          markupToText(
+            inlineDelimiters(c.replace(/^\s*\*\s+/, '').replace(/<br\s*\/?>\s*\*\s+/gi, '; ')),
+          ),
+        ),
+      ),
+    );
 }
 
 /**

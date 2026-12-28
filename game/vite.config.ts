@@ -30,8 +30,9 @@ export default defineConfig({
   plugins: [
     // LAN rooms (Phase M) on the dev server's own WebSocket: npm run dev:lan.
     roomsPlugin(),
-    // Production builds: Rapier's WebAssembly as its own file, streamed, not base64 (N11, 2026-12-13).
-    rapierWasmFile(),
+    // Production builds: Rapier's WebAssembly as its own file, streamed, not base64 (N11, 2026-12-13);
+    // inside SimLab without the base64 beside it (#481).
+    rapierWasmFile(process.env.VITE_SIMLAB_EMBED === '1'),
     {
       name: 'simlab:no-cached-globs',
       // Vitest's fsModuleCache keys a module by its own source only, so a cached

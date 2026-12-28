@@ -7,7 +7,7 @@ import { applyAutoDefaults } from '../autoDefaults';
 import type { ParamSource } from '../types';
 import { drawn } from '../field/testing';
 import { Camera } from '../render/camera';
-import { CELL_PX, cellSize, drawWater, fillWater } from './draw';
+import { CELL_PX, cellSize, drawWater, fillWater, paintWater, waterWaves } from './draw';
 import { MAX_RATIO, MODE, beatsMeasurable, interferenceInput, pointM } from './engine';
 import { dragProbe, dragSource, interference as sc } from './scenes';
 
@@ -325,6 +325,104 @@ describe('interference scene: water picture', () => {
       expect(Math.abs((data[7] ?? 0) - 204 * Math.abs(u))).toBeLessThanOrEqual(0.5 + 1e-9);
       expect(data[4]).toBe(u >= 0 ? 0x00 : 0xd5);
     }
+  });
+
+  /** Largest difference of alpha and of colour (where there is any) between two pictures. */
+  function difference(a: Uint8ClampedArray, b: Uint8ClampedArray) {
+    let alpha = 0;
+    let colour = 0;
+    let cells = 0;
+    expect(a.length).toBe(b.length);
+    for (let i = 0; i < a.length; i += 4) {
+      const gap = Math.abs((a[i + 3] ?? 0) - (b[i + 3] ?? 0));
+      alpha = Math.max(alpha, gap);
+      if (gap) cells++;
+      if (a[i + 3] || b[i + 3])
+        for (let k = 0; k < 3; k++)
+          colour = Math.max(colour, Math.abs((a[i + k] ?? 0) - (b[i + k] ?? 0)));
+    }
+    return { alpha, colour, share: (4 * cells) / a.length };
+  }
+
+  it('the water drawn from the waves kept is the water of the formula, byte by byte', () => {
+    const [nx, ny] = [320, 180];
+    for (const p of [{}, { d: 0.135, f: 20 }, { mode: MODE.beats, f: 10, f2: 12 }]) {
+      const q = interferenceInput({ ...sc.defaults, ...p });
+      const place = [nx, ny, -0.13, 0.07, 0.26 / nx] as const;
+      const waves = waterWaves(...place, q);
+      // The first frames, and after an hour of an endless run.
+      for (const t of [0, 1 / 60, 0.0131, 1.7, 3600.4]) {
+        const formula = new Uint8ClampedArray(4 * nx * ny);
+        const kept = new Uint8ClampedArray(4 * nx * ny);
+        fillWater(formula, ...place, q, t, '#0072b2', '#d55e00');
+        paintWater(kept, waves, q, t, '#0072b2', '#d55e00');
+        const gap = difference(formula, kept);
+        // One step of 204 where the rounding falls the other way, on a cell in a thousand at most.
+        expect(gap.alpha, `t = ${String(t)}`).toBeLessThanOrEqual(1);
+        expect(gap.share, `t = ${String(t)}`).toBeLessThan(1e-3);
+        expect(gap.colour, `t = ${String(t)}`).toBe(0);
+      }
+    }
+  });
+
+  it('every frame is the water of its own moment, view, sources, cell size and theme', () => {
+    const shown: { data: Uint8ClampedArray; width: number; height: number }[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      createImageData: (width: number, height: number) => ({
+        width,
+        height,
+        data: new Uint8ClampedArray(4 * width * height),
+      }),
+      putImageData: (img: (typeof shown)[number]) => {
+        shown.push({ ...img, data: img.data.slice() });
+      },
+    } as unknown as CanvasRenderingContext2D);
+    const ctx = { drawImage: () => undefined } as unknown as CanvasRenderingContext2D;
+    const cam = new Camera();
+    cam.resize(300, 200);
+    cam.fit(sc.view(sc.defaults), 0);
+    let p: Record<string, number> = sc.defaults;
+    let colours: [string, string] = ['#0072b2', '#d55e00'];
+    let t = 0;
+    const changes = [
+      () => undefined,
+      () => {
+        cam.panPixels(12, -5);
+      },
+      () => {
+        cam.zoomAt(100, 80, 1.2);
+      },
+      () => (p = { ...p, d: 0.12 }),
+      () => (p = { ...p, f: 14 }),
+      () => (p = { ...p, v: 0.25 }),
+      () => (p = { ...p, mode: MODE.beats, f2: 12 }),
+      () => {
+        cam.resize(320, 200);
+      },
+      () => usePerfStore.setState({ preference: 'low' }),
+      () => (colours = ['#112233', '#445566']),
+    ];
+    usePerfStore.setState({ preference: 'high', degraded: false });
+    for (const [k, change] of changes.entries()) {
+      change();
+      // Three frames in the same place: by the formula, then from the waves, made and kept.
+      for (let frame = 0; frame < 3; frame++) {
+        t += 1 / 60;
+        const q = interferenceInput(p);
+        shown.length = 0;
+        expect(drawWater(ctx, cam, q, t, ...colours)).toBe(true);
+        const [img] = shown;
+        if (!img) throw new Error('no picture');
+        const o = cam.toWorld(0, 0);
+        const cell = Math.round(cam.width / img.width);
+        const formula = new Uint8ClampedArray(img.data.length);
+        fillWater(formula, img.width, img.height, o.x, o.y, cell / cam.scale, q, t, ...colours);
+        const gap = difference(formula, img.data);
+        expect(gap.alpha, `change ${String(k)}, frame ${String(frame)}`).toBeLessThanOrEqual(1);
+        expect(gap.colour, `change ${String(k)}, frame ${String(frame)}`).toBe(0);
+      }
+    }
+    vi.restoreAllMocks();
   });
 
   it('the caption rows stand on a plate over the stripes, clear of the tools and the title', () => {

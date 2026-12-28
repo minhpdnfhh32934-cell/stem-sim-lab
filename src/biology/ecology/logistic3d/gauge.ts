@@ -37,6 +37,8 @@ export interface GaugeColumn {
   /** What a tap on the gauge can hit (plinth, liquid; the glass is not pickable). */
   pickables: THREE.Object3D[];
   set(m: LogisticMoment): void;
+  /** Writes N and dN/dt beside the column. */
+  write(m: LogisticMoment): void;
   select(on: boolean): void;
   /** Shows or hides the column's labels (title, K, K/2 and the moment's N, dN/dt). */
   showLabels(on: boolean): void;
@@ -212,6 +214,8 @@ export function gauge(
         head.rotation.set(up > 0 ? 0 : Math.PI, 0, 0);
       }
       momentLabel.position.set(ax + 0.55, base + fillH, L.z);
+    },
+    write(m) {
       momentLabel.element.textContent = texts.moment(m);
     },
     select(on) {

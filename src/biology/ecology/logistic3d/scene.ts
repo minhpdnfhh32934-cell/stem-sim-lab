@@ -3,11 +3,12 @@
  * plants, a low fence round the room for K individuals, clover patches inside it, the population
  * at time t (one grazer per drawn slot, in the N(t) curve's colour) and the gauge column with its
  * K and K/2 rings and the dN/dt arrow. `setTime` moves to another moment of the exact solution
- * without rebuilding; `tick` plays the illustrative idle motion and newcomers growing in. Name
- * callouts: a figure, the fence and the clover (the column carries its own labels). Besides the
- * whole subject, the scene frames close-ups (`frames`): 'closeup' ("Cận cảnh đàn": the meadow
- * from its centre to the fence facing the camera) and one per pick, keyed by its selection id
- * (`figure:<slot>`, 'gauge', 'food'), so a tap moves in on what it picked.
+ * without rebuilding (the figures and the written numbers: the page's moment); `tick` plays the
+ * illustrative idle motion and newcomers growing in. Name callouts: a figure, the fence and the
+ * clover (the column carries its own labels). Besides the whole subject, the scene frames close-ups
+ * (`frames`): 'closeup' ("Cận cảnh đàn": the meadow from its centre to the fence facing the camera)
+ * and one per pick, keyed by its selection id (`figure:<slot>`, 'gauge', 'food'), so a tap moves in
+ * on what it picked.
  */
 import * as THREE from 'three';
 import type { Bio3DScene, Callout, SceneFrame, SceneKit, Vec3 } from '../../view3d/kit';
@@ -92,12 +93,18 @@ export function buildLogisticHabitat(kit: SceneKit, input: LogiSceneInput): Logi
   let now: LogisticMoment = momentAt(model, 0);
   let lastTick = -Infinity;
   const clock = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-  const show = (t: number) => {
+  let saidAt = NaN;
+  const show = (t: number, said = t) => {
     now = momentAt(model, t);
+    if (said === saidAt) return;
+    saidAt = said;
+    // The gauge's liquid and arrow move with the number written on it, never ahead of it.
+    const m = momentAt(model, said);
+    column.set(m);
     // Newcomers grow in while the scene is animating; a scrub while paused just swaps.
-    figures.show(now.shown, clock() - lastTick < 250);
-    column.set(now);
-    field.setGrazed(grazedPatches(L.food.length, now.ratio));
+    figures.show(m.shown, clock() - lastTick < 250);
+    column.write(m);
+    field.setGrazed(grazedPatches(L.food.length, m.ratio));
   };
   show(0);
 
@@ -217,9 +224,7 @@ export function buildLogisticHabitat(kit: SceneKit, input: LogiSceneInput): Logi
         : [];
       return { avoid: [column.hull, ...figure], regions: [meadowSide, gaugeSide] };
     },
-    setTime(t) {
-      show(t);
-    },
+    setTime: show,
     tick(dt) {
       lastTick = clock();
       figures.tick(dt);

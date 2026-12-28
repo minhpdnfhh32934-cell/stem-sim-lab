@@ -29,6 +29,8 @@ export interface SceneSpec {
   /** What the picture shows now (accessible name). */
   label: string;
   time?: number;
+  /** The exact time while the lesson plays (`Bio3DCanvasProps.clock`). */
+  clock?: (() => number) | undefined;
   /** A new engine frame (`Bio3DCanvasProps.frame`): the scene is moved again at the same time. */
   frame?: number;
   running?: boolean;

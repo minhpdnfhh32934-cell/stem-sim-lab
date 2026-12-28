@@ -104,6 +104,10 @@ describe('toSpeech', () => {
     ['**Đáp án: 10**3 m**', 'Đáp án: 10^3 m'],
     ['Ba bước: * Tính gia tốc * Tính lực', 'Ba bước: Tính gia tốc Tính lực'],
     ['Đặc điểm: * Có màng nhân * Có ti thể', 'Đặc điểm: Có màng nhân Có ti thể'],
+    ['m = n * Mr với n là số mol', 'm = n · Mr với n là số mol'],
+    ['Nhiệt độ là**20 °C**-25 °C', 'Nhiệt độ là20 °C-25 °C'],
+    ['Cho: * F = 10 N * Độ dài l = 3 m', 'Cho: F = 10 N Độ dài l = 3 m'],
+    ['x = 2 * Δt và W = 3 * Wđ khi C = 2 * π r', 'x = 2 · Δt và W = 3 · Wđ khi C = 2 · π r'],
     ['Vận tốc đầu *v*<sub>0</sub> = 5 m/s', 'Vận tốc đầu v_0 = 5 m/s'],
     ['*v*<sup>2</sup> = 25', 'v^2 = 25'],
     ['Dài khoảng**5**-10 m.', 'Dài khoảng5-10 m.'],
@@ -131,8 +135,66 @@ describe('toSpeech', () => {
     expect(toSpeech('2.10^5,3.10^6')).not.toContain('phẩy');
     expect(toSpeech('10^2,10³ và 3^2,4²')).not.toContain('phẩy');
     expect(toSpeech('f(x) = x^2,0 < x < 5')).not.toContain('phẩy');
+    expect(toSpeech('Vì 10^-4,7 > 10^-7 nên')).toContain('phẩy bảy');
+    expect(toSpeech('e^0.5 > 1')).toContain('phẩy năm');
+    expect(toSpeech('vmax**2 = 10**3')).toContain('mười mũ ba');
     expect(toSpeech('x^2,2.y^2 và 10^0.3.10^2')).not.toContain('phẩy');
     expect(toSpeech('10^-4,7. Vậy')).toContain('phẩy bảy');
+  });
+
+  it.each([
+    'x/2',
+    '2x',
+    '2 x',
+    'x + 1',
+    '3 − x',
+    '|x|',
+    '√x',
+    '(x + 1)/2',
+    '2 sin x',
+    'Δt',
+    'v_0/2',
+    '[H+]',
+  ])('a power, then where it holds: "x^2,1 < %s < 3" has no decimal exponent', (inside) => {
+    for (const domain of [`1 < ${inside} < 3`, `3 ≥ ${inside} ≥ 1`, `0 < ${inside}`])
+      expect(toSpeech(`f(x) = x^2,${domain}`)).toBe(toSpeech(`f(x) = x^2, ${domain}`));
+  });
+
+  it.each([
+    '10^-7',
+    '1,8·10^-5',
+    '1,8 x 10^-5',
+    '10^-2 M',
+    '10^-7 > 10^-9',
+    '10^-7 nên môi trường axit (pH < 7)',
+    '2 + 3',
+    '3·2 − 1',
+    'x > 10^-9',
+    '5 g',
+  ])(
+    'a comparison that starts with a power of a number keeps its exponent: "10^-4,7 > %s"',
+    (o) => {
+      expect(toSpeech(`Vì 10^-4,7 > ${o}`)).toContain('mười mũ trừ bốn phẩy bảy lớn hơn');
+    },
+  );
+
+  it('a power compared with numbers only keeps its decimal exponent', () => {
+    for (const s of ['x^2,5 > 2 + 3', 'x^2,5 > 3·2 − 1', 'x^2,5 > 8 khi x > 4'])
+      expect(toSpeech(s)).toContain('mũ hai phẩy năm lớn hơn');
+    // A function that ends in a power of a number still has its domain after the comma.
+    for (const [f, domain] of [
+      ['x + 2^2', '1 < x < 3'],
+      ['2^2', '1 < x < 3'],
+      ['x^2', '1 < 2 + 3 (x + 1)'],
+      ['x^2', '0 < 2 sin(2x)'],
+      ['x^2', '1 ≤ 2 α'],
+      ['2x^3', '5 > 3 R²'],
+    ] as const)
+      expect(toSpeech(`f(x) = ${f},${domain}`)).toBe(toSpeech(`f(x) = ${f}, ${domain}`));
+    const long = `x^2,5 > ${'10·'.repeat(3000)}x`;
+    const from = performance.now();
+    toSpeech(long);
+    expect(performance.now() - from).toBeLessThan(2000);
   });
 
   it('reads a physics sentence with numbers, units and a symbol', () => {
