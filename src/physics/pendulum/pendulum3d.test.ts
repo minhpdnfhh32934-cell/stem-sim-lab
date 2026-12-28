@@ -58,6 +58,35 @@ describe('pendulum 3D', () => {
     expectAllFreed(kit, track, start);
   });
 
+  it('each arrow starts at the surface of the bob and keeps its length', () => {
+    const { kit } = testKit();
+    for (const [th, om] of [
+      [0.4, 2],
+      [-1, -0.7],
+    ] as const) {
+      const s = buffer(th, om, th);
+      buildPendulumScene(kit, { q, place: null, showSmall: false, texts, read: () => s });
+      const { r, kv, kf } = pendulum3d(q);
+      const [bx, by] = bobAt(q, th);
+      for (const [name, length] of [
+        ['pendulum-v', q.L * Math.abs(om) * kv],
+        ['pendulum-P', q.m * q.g * kf],
+        ['pendulum-T', (s[PE.T] ?? NaN) * kf],
+      ] as const) {
+        const arrow = kit.scene.getObjectsByProperty('name', name).at(-1);
+        const [shaft, cone] = arrow?.children ?? [];
+        const at = arrow?.position ?? new THREE.Vector3(NaN);
+        const way = new THREE.Vector3(0, 1, 0).applyQuaternion(
+          arrow?.quaternion ?? new THREE.Quaternion(),
+        );
+        expect(at.x, name).toBeCloseTo(bx + r * way.x, 9);
+        expect(at.y, name).toBeCloseTo(by + r * way.y, 9);
+        expect((shaft?.scale.y ?? NaN) + (cone?.scale.y ?? NaN), name).toBeCloseTo(length, 9);
+      }
+    }
+    kit.dispose();
+  });
+
   it('the names of the arrows stand outside the bob, the guide lines are dashed', () => {
     const { kit, track, start } = testKit();
     // Almost at the turning point: v is shorter than the bob's radius.
@@ -204,9 +233,7 @@ describe('pendulum 3D', () => {
             expect(insideFixedPart(kit.scene, x, pivot + y, z), `${id} ${String(th)}`).toBe(false);
         }
         // The arrow of the weight ends over the bench or the ground, too.
-        const P = kit.scene.getObjectByName('pendulum-P');
-        const cone = P?.children[1];
-        expect(cone?.position.y, id).toBeLessThan(pivot - L - floor);
+        expect(r + p.m * p.g * pendulum3d(p).kf, id).toBeLessThan(pivot - L - floor);
         const seen = placeFrameMetrics(
           sc.bounds,
           [0.18, 0, 1],
