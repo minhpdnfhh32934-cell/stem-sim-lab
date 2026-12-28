@@ -2593,7 +2593,8 @@ export class WorldRenderer implements GameSystem {
         this.resolution.reset(); // the full buffer under the new preset (resized just below)
         this.setLighting(this.enhanced ? 'enhanced' : 'basic');
         this.resize();
-        this.mirrors.remake(); // the new finishes' programs
+        // The new finishes' programs (Low has no mirror).
+        if (this.mirrorScale > 0) this.mirrors.remake();
       }),
     );
   }
