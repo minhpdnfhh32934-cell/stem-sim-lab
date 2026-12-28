@@ -232,23 +232,29 @@ describe('what a fist asks', () => {
   });
 });
 
-it('a control dial turned step by step keeps the choice open too', { timeout: 60_000 }, async () => {
-  const { game, hands } = await bootHands('chemistry-lab');
-  const dial = [...game.world.allEntities()].find((e) => e.id.endsWith('/titration-dial-resolution'))!;
-  const [x, , z] = dial.pose.position;
-  for (let k = 0; k < 8 && game.interaction.focused?.id !== dial.id; k++) {
-    placePlayer(game, [x + Math.sin((k * Math.PI) / 4), 0, z + Math.cos((k * Math.PI) / 4)]);
-    hands.frames(6);
-    lookAt(game, dial.pose.position);
-    hands.frames(2);
-  }
-  hands.fist();
-  const [raise, lower] = hands.asked!;
-  hands.pick(raise!);
-  hands.pick(raise!);
-  hands.pick(lower!);
-  expect(hands.asked).toEqual([raise, lower]);
-});
+it(
+  'a control dial turned step by step keeps the choice open too',
+  { timeout: 60_000 },
+  async () => {
+    const { game, hands } = await bootHands('chemistry-lab');
+    const dial = [...game.world.allEntities()].find((e) =>
+      e.id.endsWith('/titration-dial-resolution'),
+    )!;
+    const [x, , z] = dial.pose.position;
+    for (let k = 0; k < 8 && game.interaction.focused?.id !== dial.id; k++) {
+      placePlayer(game, [x + Math.sin((k * Math.PI) / 4), 0, z + Math.cos((k * Math.PI) / 4)]);
+      hands.frames(6);
+      lookAt(game, dial.pose.position);
+      hands.frames(2);
+    }
+    hands.fist();
+    const [raise, lower] = hands.asked!;
+    hands.pick(raise!);
+    hands.pick(raise!);
+    hands.pick(lower!);
+    expect(hands.asked).toEqual([raise, lower]);
+  },
+);
 
 describe('the choice on screen', () => {
   afterEach(() => vi.unstubAllGlobals());

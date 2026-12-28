@@ -27,7 +27,8 @@ export interface HandPlay {
    * The fist closed now (its number as in `usesByHand`) and how far its palm has moved since it
    * closed, right and down as the player sees it, in widths and heights of reach: what it drags goes
    * along. While the fist is not read for sure its place waits. Null: no fist is closed, it opened, it
-   * was not seen whole for longer than a fist survives (`SAME_FIST`), or another hand is in its place.
+   * was not seen whole for longer than a fist survives (`SAME_FIST`; not seen at all: 0.35 s, the
+   * pointer's `GRACE`), or another hand is in its place.
    * One that slips open for less than that comes back with its number. A later fist of the other hand does not take over one still closed.
    */
   hold: { hand: 0 | 1; id: number; x: number; y: number } | null;
