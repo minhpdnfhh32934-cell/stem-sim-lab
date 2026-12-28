@@ -416,7 +416,7 @@ export function buildCircularScene(
     // away from v: on the radius it would cover the arrow's head.
     vTag.position.set(x + vx * kv * 1.3, plane + 0.05 * r, z + vz * kv * 1.3);
     aArrow.set(x, 0, z, ax * ka, 0, az * ka);
-    aTag.position.set(x + ax * ka - vx * kv * 0.7, plane, z + az * ka - vz * kv * 0.7);
+    aTag.position.set(x + ax * ka - vx * kv * 0.75, plane, z + az * ka - vz * kv * 0.75);
   };
   place();
 
@@ -429,6 +429,20 @@ export function buildCircularScene(
   }).flat();
   const height = machine === 'ride' ? 1.25 * M.kart : 0.24 * r + deck - foot;
   points.push([0, foot + height, 0]);
+  // The board stands beside the dial: its right corners.
+  sign.updateMatrixWorld();
+  for (const s of [-0.6, 0.6])
+    points.push(
+      sign
+        .localToWorld(
+          new THREE.Vector3(
+            right + 0.53 * wide,
+            y + s * tall * Math.cos(lean),
+            front - s * tall * Math.sin(lean),
+          ),
+        )
+        .toArray(),
+    );
   return {
     kit,
     bounds: {

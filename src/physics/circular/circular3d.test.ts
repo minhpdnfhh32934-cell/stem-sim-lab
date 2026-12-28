@@ -73,7 +73,7 @@ describe('circular 3D', () => {
             ((at[i] ?? 0) + (i === 1 ? machine3d(c.r).plane : 0) + (a[i] ?? 0) * ka),
         );
         expect(dot(off, a)).toBeCloseTo(0, 9);
-        expect(dot(off, v) / len(v)).toBeCloseTo(-0.315 * c.r, 9);
+        expect(dot(off, v) / len(v)).toBeCloseTo(-0.75 * 0.45 * c.r, 9);
       }
       expectAllFreed(kit, track, start);
     }
@@ -161,7 +161,13 @@ describe('circular 3D', () => {
       }
   });
 
-  it('the board with ω stands whole in the picture for every machine', () => {
+  it('the board with ω stands whole in every picture, the dial still over half as wide', () => {
+    const sizes = [
+      STAGE,
+      { width: 808, height: 560 },
+      { width: 1100, height: 620 },
+      { width: 1360, height: 740 },
+    ];
     for (const r of [0.1, 0.3, 1, 2.5, 2.6, 6, 10]) {
       const c = circular({ r, v: 2 });
       const { kit } = testKit();
@@ -171,22 +177,27 @@ describe('circular 3D', () => {
         texts: { v: 'v', a: 'a_ht, F_ht', omega: 'ω' },
         read: () => buffer(c, 0),
       });
-      const { camera } = placeFrameMetrics(sc.bounds, [SIDE[0], 0, SIDE[1]], HUD, {
-        ...STAGE,
-        fov: 50,
-      });
       kit.scene.updateMatrixWorld(true);
       const plate = kit.scene.getObjectByName('mass-plate') as THREE.Mesh;
-      for (const [x, y] of [
-        [-0.5, -0.5],
-        [0.5, -0.5],
-        [-0.5, 0.5],
-        [0.5, 0.5],
-      ] as const) {
-        const p = plate.localToWorld(new THREE.Vector3(x, y, 0)).project(camera);
-        const at = `r = ${String(r)}, corner ${String(x)}, ${String(y)}`;
-        expect(Math.abs(p.x), at).toBeLessThan(0.98);
-        expect(Math.abs(p.y), at).toBeLessThan(0.98);
+      const { plane, dial } = machine3d(r);
+      const across = new THREE.Vector3(SIDE[1], 0, -SIDE[0]).normalize().multiplyScalar(dial);
+      for (const size of sizes) {
+        const { camera } = placeFrameMetrics(sc.bounds, [SIDE[0], 0, SIDE[1]], HUD, {
+          ...size,
+          fov: 50,
+        });
+        const at = `r = ${String(r)}, ${JSON.stringify(size)}`;
+        // The dark edge round the plate too.
+        for (const x of [-0.53, 0.53])
+          for (const y of [-0.6, 0.6]) {
+            const p = plate.localToWorld(new THREE.Vector3(x, y, 0)).project(camera);
+            expect(Math.abs(p.x), at).toBeLessThan(0.985);
+            expect(Math.abs(p.y), at).toBeLessThan(0.985);
+          }
+        const [left, right] = [-1, 1].map(
+          (s) => across.clone().multiplyScalar(s).setY(plane).project(camera).x,
+        );
+        expect(((right ?? NaN) - (left ?? NaN)) / 2, at).toBeGreaterThan(0.5);
       }
       kit.dispose();
     }
