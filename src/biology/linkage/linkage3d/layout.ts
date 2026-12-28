@@ -2,10 +2,11 @@
  * What the 3D view of "Liên kết gene và hoán vị gene" (testcross tab) draws (pure, no three.js;
  * tested against the model): one meiotic cell of the BV/bv parent in prophase I — four chromatids,
  * the B/b and V/v loci — whose two inner, non-sister chromatids cross over when the recombination
- * frequency is above 0 (an illustration of Hình 11.3); the four gametes it gives; and four columns
- * whose heights are the model's gamete shares (`gameteShares`), which are also the Fa shares of the
- * testcross. Things stand on a desk: x to the right, y up, z towards the viewer; places, sizes and
- * the pace of the four steps are illustration.
+ * frequency is above 0 (an illustration of Hình 11.3); the kinds of gamete its four chromatids can
+ * become (a female's meiosis makes one egg: the caption says so); and four columns whose heights are
+ * the model's gamete shares (`gameteShares`), which are also the Fa shares of the testcross. Things
+ * stand on a desk: x to the right, y up, z towards the viewer; places, sizes and the pace of the
+ * four steps are illustration.
  */
 import { GAMETES, gameteShares, type Gamete } from '../model';
 
@@ -133,8 +134,8 @@ export const hasCrossed = (t: number, f: number): boolean => f > 0 && t >= SWITC
 export const leaving = (t: number, k: number): number => smooth((t - 4.2 - 0.12 * k) / 1.8);
 /** How far the tester's gamete is on its way to gamete k (0…1). */
 export const meeting = (t: number, k: number): number => smooth((t - 7.4 - 0.1 * k) / 1.2);
-/** How far column i, the share of its gamete, has risen (0…1). */
-export const rising = (t: number, i: number): number => smooth((t - 5.9 - 0.12 * i) / 1.1);
+/** How far the columns have risen (0…1): all alike, so their heights keep the ratio of the shares. */
+export const rising = (t: number): number => smooth((t - 5.9) / 1.4);
 /** How grown the Fa fly on column i is (0…1). */
 export const hatching = (t: number, i: number): number => smooth((t - 8.4 - 0.15 * i) / 1.1);
 

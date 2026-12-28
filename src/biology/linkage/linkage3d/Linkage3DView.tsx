@@ -26,26 +26,34 @@ const COLUMNS = L(
   'Column height: the share of that gamete, computed by the app, also the share of its class in Fa.',
 );
 const DRAWN = L(
-  'Minh họa: một tế bào có trao đổi chéo (tế bào không trao đổi chéo chỉ cho BV và bv), ruồi Fa đều vẽ con cái, hình dạng, kích thước, chuyển động.',
-  'Illustration: one cell with a crossover (a cell without one gives only BV and bv), Fa flies all drawn as females, shapes, sizes and motion.',
+  'Minh họa: một tế bào có trao đổi chéo (tế bào không trao đổi chéo chỉ cho BV hoặc bv), ruồi Fa đều vẽ con cái, hình dạng, kích thước, chuyển động.',
+  'Illustration: one cell with a crossover (a cell without one gives only BV or bv), Fa flies all drawn as females, shapes, sizes and motion.',
 );
 const DRAWN_NONE = L(
   'Minh họa: tế bào, ruồi Fa đều vẽ con cái, hình dạng, kích thước, chuyển động.',
   'Illustration: the cell, Fa flies all drawn as females, shapes, sizes and motion.',
 );
 
+/** F1 female only: the male's meiosis does make four sperm. */
+const ONE_EGG = L(
+  'Mỗi lần giảm phân, ruồi cái chỉ cho một trứng: các giao tử vẽ ở đây là những loại có thể có, không phải bốn trứng của một tế bào.',
+  'One meiosis in a female fly makes only one egg: the gametes drawn here are the possible kinds, not four eggs of one cell.',
+);
+
 const STEP_NAME = {
   prophase: L('Kì đầu I: bắt đôi', 'Prophase I: pairing'),
   crossing: L('Trao đổi chéo', 'Crossing over'),
-  gametes: L('Bốn giao tử', 'Four gametes'),
+  gametes: L('Bốn loại giao tử', 'Four kinds of gamete'),
   offspring: L('Đời con Fa', 'Offspring Fa'),
 } as const;
-const NO_CROSSING = L('Không trao đổi chéo', 'No crossing over');
+/** Without crossing over. */
+const STEP_NAME_NONE = {
+  ...STEP_NAME,
+  crossing: L('Không trao đổi chéo', 'No crossing over'),
+  gametes: L('Hai loại giao tử', 'Two kinds of gamete'),
+} as const;
 const playerSteps = (crossing: boolean) =>
-  STEPS.map((s) => ({
-    name: s.id === 'crossing' && !crossing ? NO_CROSSING : STEP_NAME[s.id],
-    end: s.end,
-  }));
+  STEPS.map((s) => ({ name: (crossing ? STEP_NAME : STEP_NAME_NONE)[s.id], end: s.end }));
 const WITH = playerSteps(true);
 const WITHOUT = playerSteps(false);
 
@@ -97,7 +105,14 @@ export function Linkage3DView({ top, label }: { top: ReactNode; label: string })
           play={L('Phát giảm phân và phép lai phân tích', 'Play meiosis and the testcross')}
         />
       }
-      caption={`${Lz(COLOURS)} ${Lz(COLUMNS)} ${Lz(f > 0 ? DRAWN : DRAWN_NONE)}`}
+      caption={[
+        COLOURS,
+        COLUMNS,
+        ...(parent === 'female' ? [ONE_EGG] : []),
+        f > 0 ? DRAWN : DRAWN_NONE,
+      ]
+        .map(Lz)
+        .join(' ')}
     />
   );
 }

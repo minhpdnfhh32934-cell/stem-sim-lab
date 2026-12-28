@@ -2,7 +2,7 @@
  * The 3D scene of the linkage testcross (three.js on the biology scene kit): on a desk, a cell of
  * the BV/bv parent in prophase I — four chromatids, BV parts in the maternal colour (--chart-4) and
  * bv parts in the paternal one (--chart-1) as in the division lessons — whose inner non-sister
- * chromatids cross over when f > 0; the four gametes it gives and four columns as tall as the
+ * chromatids cross over when f > 0; the kinds of gamete it can give and four columns as tall as the
  * model's shares, coloured by where B/b and V/v come from; then the tester's bv gamete joins each
  * and the fly of that class stands on its column. `setTime` runs the four steps, allocating nothing (the two
  * recombinant chromatids are painted anew once, at the crossover).
@@ -442,11 +442,11 @@ export function buildLinkageScene(
     for (const m of rodMeshes) m.instanceMatrix.needsUpdate = true;
     bands.instanceMatrix.needsUpdate = true;
 
+    const up = rising(now);
     for (let i = 0; i < cols.length; i++) {
       const c = cols[i];
       const names = colNames[i];
       if (!c || !names) continue;
-      const up = rising(now, i);
       const h = c.height * up;
       shown[i] = h;
       p[0] = c.x;
@@ -461,10 +461,11 @@ export function buildLinkageScene(
       const fly = c.share > 0 ? hatching(now, i) : 0;
       standing(2 + i, c.x, PLINTH + h, 0, -0.55, FLY_SIZE * fly);
       names.share.position.y = PLINTH + h + 0.7 + 0.8 * fly;
-      names.share.visible = up > 0.5;
+      // The number is the full column's: not said of one that is still rising.
+      names.share.visible = up >= 1;
       names.kind.visible = hatching(now, i) > 0.5;
       names.pair.visible = meeting(now, names.joins) > 0.5;
-      names.name.visible = !names.pair.visible && (c.share > 0 || up > 0.5);
+      names.name.visible = !names.pair.visible && (c.share > 0 || names.share.visible);
     }
     halves.instanceMatrix.needsUpdate = true;
     standing(0, F1_AT[0], 0, F1_AT[2], -0.45, 1.25);

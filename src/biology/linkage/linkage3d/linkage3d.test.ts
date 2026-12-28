@@ -81,7 +81,7 @@ describe('linkage 3D', () => {
     expect(gameteOrigin('bV')).toEqual({ top: 'paternal', bottom: 'maternal' });
   });
 
-  it('the four gametes of the cell are its four chromatids; no crossing over, only two kinds', () => {
+  it('the gametes drawn are the cell’s four chromatids; no crossing over, only two kinds', () => {
     expect(chromatids(BOOK_F).map(gameteOf)).toEqual(['BV', 'Bv', 'bV', 'bv']);
     expect(chromatids(0).map(gameteOf)).toEqual(['BV', 'BV', 'bv', 'bv']);
     // Each lies in front of the column of its kind, and no two share a place.
@@ -154,6 +154,32 @@ describe('linkage 3D', () => {
         }
         expect(tall).toBeCloseTo(h, 3);
       });
+    }
+  });
+
+  it('growing columns always stand in the ratio of the shares; only a full one says its number', () => {
+    for (const f of [0, BOOK_F, 0.5]) {
+      const { kit } = testKit();
+      const sc = buildLinkageScene(kit, { f, parent: 'female', texts });
+      const stage = openingStage(sc, VIEW_DIR);
+      const heights = columns(f).map((c) => c.height);
+      let growing = 0;
+      for (let t: number = STEPS[1].end; t <= STEPS[2].end; t += 0.05) {
+        sc.setTime(t);
+        const { shown } = sc.state();
+        const up = (shown[0] ?? 0) / (heights[0] ?? 1);
+        shown.forEach((h, i) => {
+          expect(h, `column ${String(i)} at ${t.toFixed(2)} s`).toBeCloseTo(
+            up * (heights[i] ?? 0),
+            12,
+          );
+        });
+        const numbers = stage.names().filter((n) => n.text.endsWith('%')).length;
+        expect(numbers, `${t.toFixed(2)} s`).toBe(up < 1 ? 0 : 4);
+        if (up > 0 && up < 1) growing++;
+      }
+      expect(growing).toBeGreaterThan(20);
+      kit.dispose();
     }
   });
 
