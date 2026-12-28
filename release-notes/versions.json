@@ -183,12 +183,12 @@
     {
       "version": "0.13.1",
       "status": "in-review",
-      "statusNote": "Bản sửa nhỏ của phần web, chuẩn bị ngày 28/12/2026 sau khi thử bản 0.13.0 đã cài (người dùng: \"Hiện đã cài bản 0.13. Em tự cấp quyền và test, sau đó phản biện và lên kế hoạch nâng cấp tiếp\"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) không đổi, nên chỉ phần web lên 0.13.1 và người đang dùng 0.13.0 cập nhật được ngay trong ứng dụng.",
+      "statusNote": "Bản sửa của phần web kèm hình 3D dựng lại của 18 bài Vật lí, chuẩn bị ngày 28/12/2026 sau khi thử bản 0.13.0 đã cài (người dùng: \"Hiện đã cài bản 0.13. Em tự cấp quyền và test, sau đó phản biện và lên kế hoạch nâng cấp tiếp\"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) không đổi, nên chỉ phần web lên 0.13.1 và người đang dùng 0.13.0 cập nhật được ngay trong ứng dụng.",
       "channel": "github",
       "dates": {
         "devStart": null,
-        "firstCommit": "2026-12-24T23:07:30+07:00",
-        "lastCommit": "2026-12-28T23:47:24+07:00",
+        "firstCommit": "2026-12-24T21:05:00+07:00",
+        "lastCommit": "2026-12-29T00:17:10+07:00",
         "merged": null,
         "built": null,
         "released": null,
@@ -196,9 +196,10 @@
       },
       "evidence": [
         "Bản trước: tag v0.13.0 → b3b92ad5; devStart để trống vì nhánh tối ưu (PR #501) có commit sớm hơn bản phát hành đó",
-        "firstCommit: 614c63c8 2026-12-24T23:07:30+07:00, lastCommit: 7375615b 2026-12-28T23:47:24+07:00 (git log --no-merges v0.13.0..HEAD, trước commit nâng số)",
+        "firstCommit: 86eebf20 2026-12-24T21:05:00+07:00 (nhánh hình 3D), lastCommit: 204352bd 2026-12-29T00:17:10+07:00 (git log --no-merges v0.13.0..HEAD, trước commit ghi chú này)",
         "Phần lõi không đổi: git diff --stat v0.13.0 HEAD -- src-tauri không có dòng nào",
         "Tối ưu: PR #501, số đo ở docs/PERFORMANCE.md",
+        "Hình 3D Vật lí: PR #502; ảnh trước và sau chụp trên RTX 5060, cả giao diện tối, tiếng Anh, mức Thấp và Cao",
         "Các lỗi gặp khi thử 0.13.0: bảng kéo thanh trượt (src/app/sim/ParamsPanel.tsx), thông báo bộ nhớ (src/perf/memory.ts), danh mục thí nghiệm (game/src/platform/ui/ExperimentCatalog.ts)"
       ],
       "tests": [],
@@ -206,17 +207,22 @@
         "tag": null,
         "tagSha": null,
         "releaseUrl": null,
-        "prs": [501],
-        "commits": ["614c63c8", "7375615b"],
-        "branches": ["perf/481-speed", "fix/first-minutes"]
+        "prs": [501, 502, 503],
+        "commits": ["86eebf20", "204352bd"],
+        "branches": ["perf/481-speed", "feat/3d-physics", "fix/first-minutes"]
       },
       "publicNotes": {
         "summary": {
-          "vi": "Bản 0.13.1 sửa những chỗ dễ gặp trong vài phút đầu: hình 3D không biến mất khi kéo thanh trượt, cột thông số không nhảy, SimLab 3D không báo nhầm bộ nhớ đầy; ứng dụng cũng nhẹ hơn.",
-          "en": "Version 0.13.1 repairs what you meet in the first minutes: 3D pictures stay while you drag a slider, the parameter column no longer jumps, SimLab 3D no longer warns about memory by mistake; the app is lighter too."
+          "vi": "Bản 0.13.1 có hình 3D dựng lại của 18 bài Vật lí và sửa những chỗ dễ gặp trong vài phút đầu: hình 3D không biến mất khi kéo thanh trượt, cột thông số không nhảy, SimLab 3D không báo nhầm bộ nhớ đầy; ứng dụng cũng nhẹ hơn.",
+          "en": "Version 0.13.1 has rebuilt 3D pictures for 18 Physics lessons and repairs what you meet in the first minutes: 3D pictures stay while you drag a slider, the parameter column no longer jumps, SimLab 3D no longer warns about memory by mistake; the app is lighter too."
         },
         "added": [],
         "improved": [
+          {
+            "vi": "18 bài Vật lí có hình 3D dựng lại, giống dụng cụ thật hơn: con lắc, sóng, tụ điện, dòng điện, nam châm, chất khí, hạt nhân… Bấm 3D ở góc hình để xem; số liệu vẫn do bộ máy tính của bài đưa ra.",
+            "en": "18 Physics lessons have rebuilt 3D pictures, closer to real equipment: pendulums, waves, capacitors, currents, magnets, gases, nuclei… Press 3D in the corner of the picture to see them; the numbers still come from the lesson's own calculation.",
+            "area": "ui"
+          },
           {
             "vi": "Bài Lực đàn hồi lớp 10 nay hỏi về độ dãn của lò xo, đúng nội dung của bài, thay vì hỏi chu kì dao động.",
             "en": "The grade 10 lesson on the spring force now asks about the stretch of the spring, as the lesson does, instead of the period of oscillation.",
@@ -229,6 +235,11 @@
           }
         ],
         "fixed": [
+          {
+            "vi": "Hình 2D của bài Điện thế vẽ đúng dấu của bản cực và chiều điện trường khi U âm.",
+            "en": "The 2D picture of the electric potential lesson draws the right signs of the plates and direction of the field when U is negative.",
+            "area": "ui"
+          },
           {
             "vi": "Kéo thanh trượt trong bài 3D thì hình vẫn ở đó, không còn trống sân khấu.",
             "en": "Dragging a slider in a 3D lesson keeps the picture there: the stage no longer goes blank.",
@@ -282,13 +293,13 @@
       "notesReady": false,
       "learnerHighlights": [
         {
-          "vi": "Kéo thanh trượt trong bài 3D thì hình vẫn ở đó.",
-          "en": "3D pictures stay while you drag a slider.",
+          "vi": "18 bài Vật lí có hình 3D mới, giống dụng cụ thật hơn.",
+          "en": "18 Physics lessons have new 3D pictures, closer to real equipment.",
           "area": "ui"
         },
         {
-          "vi": "Đổi thông số lần đầu, các thanh trượt đứng yên.",
-          "en": "The sliders stay in place at your first change.",
+          "vi": "Kéo thanh trượt trong bài 3D: hình vẫn ở đó, các thanh đứng yên.",
+          "en": "Dragging a slider in a 3D lesson: the picture stays, the sliders do not jump.",
           "area": "ui"
         },
         {
