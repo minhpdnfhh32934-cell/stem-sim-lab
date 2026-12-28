@@ -82,7 +82,6 @@ import { swingAngle } from '../../world/hinge';
 import { attachParts, type Leaf, PropCache, type PropPart } from './props';
 import { capacitorRemainsParts } from './props/elec';
 import { RUPTURED_KEY } from '../../gameplay/circuit/CircuitSystem';
-import { PREPARE_M } from '../../gameplay/door/DoorSystem';
 import { buildPendulumFrame, type PendulumFrame } from './pendulumModel';
 import { buildTowerFrame, type TowerFrame } from './towerModel';
 import { SELF_LAYER, SHADOW_LAYER } from './body/BodyModel';
@@ -370,6 +369,11 @@ const BOARD_VIEW = { from: [0.55, 0, 1.75], to: [0.55, -0.2, 0] } as const satis
   to: Vec3;
 };
 
+/**
+ * How near its room (m) the city loads: a step after the door attached the room's scene (PREPARE_M,
+ * 5 m), so that the GPU process does not link the programs of both in one wait of the frame.
+ */
+const CITY_NEAR_M = 4;
 /** How long after a failed load the city is asked for again (s). */
 const CITY_RETRY_S = 5;
 /** How long the city stays loaded after the player leaves its room and door (s). */
@@ -1665,7 +1669,7 @@ export class WorldRenderer implements GameSystem {
   }
 
   /**
-   * The city follows the player: loaded when they stand in a glass-floored room or within PREPARE_M
+   * The city follows the player: loaded when they stand in a glass-floored room or within CITY_NEAR_M
    * of it, its scene attached for the door ahead (there when the door opens: loaded from the first
    * step inside, the glass was black for 0.7 s), freed CITY_LINGER seconds after they are farther.
    */
@@ -1675,7 +1679,7 @@ export class WorldRenderer implements GameSystem {
     let glass: SceneRooms['glass'] = null;
     for (const id of this.glassRooms.values()) {
       const floor = this.sceneRooms.get(id)?.glass;
-      if (!floor || planDistance(floor.room, x, z) > PREPARE_M) continue;
+      if (!floor || planDistance(floor.room, x, z) > CITY_NEAR_M) continue;
       sceneId = id;
       glass = floor;
     }
@@ -4197,13 +4201,9 @@ export class WorldRenderer implements GameSystem {
         view.place((x0 + x1) / 2, room.bounds.min[1] - CITY_DEPTH, (z0 + z1) / 2);
         view.update(this.camera, this.game.state.world.clockS, 0);
         // Its programs, for where it is drawn (under High the composer's target, not the canvas):
-        // no stall at the first look down.
-        if (renderer) {
-          if (this.post) renderer.setRenderTarget(this.post.target);
-          const compiled = renderer.compileAsync(view.scene, view.camera);
-          renderer.setRenderTarget(null);
-          await compiled;
-        }
+        // no stall at the first look down. A few at a time: all eight at once held a frame on the
+        // walk to the hub's door for up to 0.3 s (RTX 5060, empty shader cache, 2026-12-29).
+        if (renderer) await this.compileOnly(renderer, meshesIn([view.scene]), 1, view.scene);
         // Its textures one a frame, so the first look down does not stall on them: all at once
         // they took one frame of 180–260 ms on an RTX 5070 (High; 2026-11-14).
         for (const texture of view.textures) {
