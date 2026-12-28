@@ -70,6 +70,26 @@ describe('what stands in the vessel', () => {
     }
   });
 
+  it('floating ice has 0.917 of its volume under water, at every share melted', () => {
+    const r = 0.0495;
+    const c = emptyContents(r);
+    const floating: number[] = [];
+    for (let i = 0; i < 100; i++) {
+      const melted = i / 100;
+      fillVessel(c, r, true, melted, 0);
+      const lowest = Math.min(...Array.from(c.ys, (y, k) => y - (c.edges[k] ?? 0) / 2));
+      const under = submerged(c, c.level) / (solidVolume(r) * (1 - melted));
+      // On the floor (a little room is left under it) the water does not carry all of it yet.
+      if (lowest < 0.02 * r) expect(under, String(melted)).toBeLessThanOrEqual(ICE + 1e-6);
+      else {
+        floating.push(melted);
+        expect(under, String(melted)).toBeCloseTo(ICE, 5);
+      }
+    }
+    expect(floating.at(-1)).toBe(0.99);
+    expect(floating.length).toBeGreaterThan(20);
+  });
+
   it('the heater is on from the start to the end; it boils only while the model boils', () => {
     expect(benchAt(ice, 0)).toMatchObject({ melted: 0, boiled: 0, heating: false });
     const boil = ice.find((s) => s.kind === 'boil');

@@ -99,16 +99,31 @@ export function fillVessel(
   }
   // The surface where the liquid fills the room the pieces leave below it.
   const liquid = (floats ? ICE : 1) * solidVolume(r) * melted;
-  const lift = (h: number) => (floats ? Math.max(0, h - ICE * height) : 0);
-  lo = 0;
-  hi = 3 * r;
-  for (let n = 0; n < 40; n++) {
-    const h = (lo + hi) / 2;
-    if (area * h - submerged(out, h, lift(h)) > liquid) hi = h;
-    else lo = h;
+  let up = 0;
+  if (floats) {
+    // It floats as deep as ICE of its volume lies under water. The water then stands as high as with
+    // all of it melted: the heap pushes aside its own weight of water.
+    lo = 0;
+    hi = height;
+    for (let n = 0; n < 40; n++) {
+      const h = (lo + hi) / 2;
+      if (submerged(out, h) > ICE * solidVolume(r) * (1 - melted)) hi = h;
+      else lo = h;
+    }
+    up = Math.max(0, fullLevel(r, true) - lo);
+    out.level = fullLevel(r, true);
   }
-  out.level = lo;
-  const up = lift(lo);
+  // Metal, or ice with too little water to float in: the heap stands on the floor.
+  if (up === 0) {
+    lo = 0;
+    hi = 3 * r;
+    for (let n = 0; n < 40; n++) {
+      const h = (lo + hi) / 2;
+      if (area * h - submerged(out, h) > liquid) hi = h;
+      else lo = h;
+    }
+    out.level = lo;
+  }
   for (let i = 0; i < PIECES; i++) out.ys[i] = (out.ys[i] ?? 0) + up;
 }
 
