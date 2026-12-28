@@ -53,10 +53,11 @@ type RoomOpening = RoomDefinition['openings'][number];
 const accentOf = ({ accent, center }: RoomOpening): Accent =>
   accent ?? (center < 0 ? 'amber' : 'electric');
 
-const FLOOR_JOINT = '#68737d';
 /** A portal: half the door's frame (its 2.6 m item) and 0.35 m of wall beside it, up to the cornice. */
 const PORTAL_HALF = 1.65;
 const EDGE = 0.03;
+/** How far out over the floor its colour runs (m). */
+const SILL = 0.7;
 /** The corridor's dark end, the wall of the optics room's door: that topic's black, a little violet. */
 const { field: DARK, line: VIOLET } = ZONE_COLORS.optics;
 const NIGHT = `#${mixed(DARK, VIOLET)(0.1).getHexString()}`;
@@ -132,6 +133,8 @@ function addPortals(room: RoomDefinition, frames: WallFrame[], height: number, o
       cover(field, o.center - half, o.center + half, o.height, height, PANEL_DEPTH);
       cover(line, a0, a0 + EDGE, 0, height, PANEL_DEPTH + 0.002);
       cover(line, a1 - EDGE, a1, 0, height, PANEL_DEPTH + 0.002);
+      // Its colour runs on over the floor before the door, as a room's coloured wall does.
+      cover(toned(field, 0.9), a0, a1, 0, 0.001, SILL);
     }
   }
 }
@@ -271,7 +274,6 @@ function addBeam(
 function addFloor(room: RoomDefinition, out: Pieces): void {
   const { min, max } = room.bounds;
   const xInset = 0.12;
-  const zInset = 0.12;
   const skip = (x: number) => (x > -3.1 && x < 0.25) || (x > 18.9 && x < 22.1);
   for (let x = min[0] + 0.55; x < max[0] - 0.4; x += 1.2) {
     if (!skip(x) && x - 0.325 >= min[0] + xInset && x + 0.325 <= max[0] - xInset) {
@@ -280,22 +282,6 @@ function addFloor(room: RoomDefinition, out: Pieces): void {
         new THREE.BoxGeometry(0.65, 0.003, 0.04).translate(x, min[1] + 0.0015, 0),
       );
     }
-  }
-  // Transverse dark inlays make the vinyl read as large, serviceable floor panels.
-  for (let x = min[0] + 1.2; x < max[0] - xInset; x += 1.2) {
-    if (skip(x)) continue;
-    const zLength = max[2] - min[2] - 2 * zInset;
-    out.add(
-      'paint',
-      painted(
-        new THREE.BoxGeometry(0.012, 0.002, zLength).translate(
-          x,
-          min[1] + 0.001,
-          (min[2] + max[2]) / 2,
-        ),
-        FLOOR_JOINT,
-      ),
-    );
   }
 }
 
