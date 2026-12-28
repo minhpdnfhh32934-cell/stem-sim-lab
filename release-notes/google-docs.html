@@ -12,10 +12,10 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 0.92em; }
 </head>
 <body>
 <h1>SimLab — Version History &amp; Release Notes</h1>
-<p>Lịch sử phiên bản và ghi chú phát hành của SimLab (tên cũ: STEM Sim Lab). Tạo tự động từ <code>release-notes/versions.json</code> bằng <code>npm run release-notes</code>. Đừng sửa tay. Bằng chứng được kiểm lần cuối ngày 28/12/2026.</p>
+<p>Lịch sử phiên bản và ghi chú phát hành của SimLab (tên cũ: STEM Sim Lab). Tạo tự động từ <code>release-notes/versions.json</code> bằng <code>npm run release-notes</code>. Đừng sửa tay. Bằng chứng được kiểm lần cuối ngày 29/12/2026.</p>
 <h2>I. Tổng quan lịch sử SimLab</h2>
-<p>SimLab (tên cũ: STEM Sim Lab) là ứng dụng desktop mô phỏng Vật lý, Hóa học và Sinh học cho người học, chạy ngay trên máy (Tauri 2 + React). Mọi con số do chương trình tính bằng mô hình ghi trong Thẻ Khoa học; AI chỉ đọc đề và giải thích bằng lời.</p>
-<p>Dự án bắt đầu ngày 28/09/2026: Phase 0–7 (khung app, lõi tính toán, Vật lý, AI đọc đề, Hóa học, Sinh học, dự án và bộ cài Windows) xong trong hai ngày đầu. Tiếp theo là giai đoạn 3b (học bằng khám phá, an toàn khi dùng AI, hai bộ cài), bản fork 'Thầy AI' (09–12/10/2026) mà nay là AI Teacher, rồi đổi tên thành SimLab ở 0.5.0 và đợt rà soát toàn diện G0–G5 cho 0.6.0. Bản 0.7.0 và 0.7.1 đưa cả 11 bài Sinh học lên hình 3D. Bản 0.8.0 (không phát hành riêng) và 0.8.1 (chưa phát hành) bám sách Kết nối tri thức, thêm nhiều bài mới và thay toàn bộ giao diện bằng Bàn thí nghiệm.</p>
+<p>SimLab (tên cũ: STEM Sim Lab) là ứng dụng desktop mô phỏng Vật lý, Hóa học và Sinh học cho người học, chạy ngay trên máy (Tauri 2 + React). Mọi con số của mô phỏng do chương trình tính bằng mô hình ghi trong Thẻ Khoa học; AI đọc đề, giải thích và trả lời câu hỏi bằng lời.</p>
+<p>Dự án bắt đầu ngày 28/09/2026: Phase 0–7 (khung app, lõi tính toán, Vật lý, AI đọc đề, Hóa học, Sinh học, dự án và bộ cài Windows) xong trong hai ngày đầu. Tiếp theo là giai đoạn 3b (học bằng khám phá, an toàn khi dùng AI, hai bộ cài), bản fork 'Thầy AI' (09–12/10/2026) mà nay là AI Teacher, rồi đổi tên thành SimLab ở 0.5.0 và đợt rà soát toàn diện G0–G5 cho 0.6.0. Bản 0.7.0 và 0.7.1 đưa cả 11 bài Sinh học lên hình 3D. Bản 0.8.0 (không phát hành riêng) và 0.8.1 (13/11/2026) bám sách Kết nối tri thức, thêm nhiều bài mới và thay toàn bộ giao diện bằng Bàn thí nghiệm. Bản 0.9.0 quay về giao diện cửa sổ quen thuộc; 0.9.0, 0.10.0 và 0.11.0 lần lượt thêm các bài lí thuyết lớp 10, 11 và 12. Bản 0.13.0 và 0.13.1 thêm mô phỏng Vật lí 10 từ đời thật và dựng lại hình 3D của 18 bài Vật lí.</p>
 <p>Tài liệu này được tạo tự động từ release-notes/versions.json (npm run release-notes). Mọi mốc thời gian lấy từ git, GitHub (PR, Actions, Releases) và tài liệu trong repo; ô ghi 'Chưa xác minh được' nghĩa là chưa có bằng chứng, không có nghĩa là việc đó không xảy ra. Giờ được đổi sang giờ Việt Nam (UTC+7); giá trị gốc nằm trong versions.json.</p>
 <ul>
 <li>Số phiên bản ghi nhận: 28 (0.1.0 → 0.13.1).</li>
@@ -100,7 +100,7 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 0.92em; }
 </table>
 <h2>III. Chi tiết từng phiên bản</h2>
 <h3>0.13.1 (Đã gộp, chưa phát hành)</h3>
-<p>Bản 0.13.1 có hình 3D dựng lại của 18 bài Vật lí và sửa những chỗ dễ gặp trong vài phút đầu: hình 3D không biến mất khi kéo thanh trượt, cột thông số không nhảy, SimLab 3D không báo nhầm bộ nhớ đầy; ứng dụng cũng nhẹ hơn.</p>
+<p>Bản 0.13.1 có hình 3D dựng lại của 18 bài Vật lí và sửa những chỗ dễ gặp trong vài phút đầu: hình 3D hầu như không còn biến mất khi kéo thanh trượt, cột thông số không nhảy, SimLab 3D không báo nhầm bộ nhớ đầy; ứng dụng cũng nhẹ hơn.</p>
 <ul>
 <li>Trạng thái: Đã gộp, chưa phát hành.</li>
 <li>Kênh phân phối: GitHub Releases: bộ cài Windows và cập nhật trong app.</li>
@@ -122,13 +122,13 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 0.92em; }
 <p><strong>Cải tiến</strong></p>
 <ul>
 <li>18 bài Vật lí có hình 3D dựng lại, giống dụng cụ thật hơn: con lắc, sóng, tụ điện, dòng điện, nam châm, chất khí, hạt nhân… Bấm 3D ở góc hình để xem; số liệu vẫn do bộ máy tính của bài đưa ra.</li>
-<li>Bài Lực đàn hồi lớp 10 nay hỏi về độ dãn của lò xo, đúng nội dung của bài, thay vì hỏi chu kì dao động.</li>
-<li>Trong SimLab 3D trên máy tính, bảng điều khiển để các phím lên trước, kí hiệu tay ở sau (khi chơi bằng tay thì ngược lại), và chữ rộng hơn, dễ đọc hơn.</li>
+<li>Bài Lò xo (định luật Hooke) nay hỏi về độ dãn của lò xo, đúng nội dung của bài, thay vì hỏi chu kì dao động.</li>
+<li>Trong SimLab 3D trên máy tính, bảng điều khiển để các phím lên trước, kí hiệu tay ở sau (khi chơi bằng tay thì ngược lại); phần kí hiệu tay có chỗ rộng hơn nên dễ đọc hơn.</li>
 </ul>
 <p><strong>Sửa lỗi</strong></p>
 <ul>
 <li>Hình 2D của bài Điện thế vẽ đúng dấu của bản cực và chiều điện trường khi U âm.</li>
-<li>Kéo thanh trượt trong bài 3D thì hình vẫn ở đó, không còn trống sân khấu.</li>
+<li>Kéo thanh trượt trong bài 3D thì hình cũ ở lại tới khi có hình mới, nên sân khấu hầu như không còn trống.</li>
 <li>Lần đầu đổi một thông số, các thanh trượt đứng yên, không còn chạy khỏi con trỏ.</li>
 <li>Mở SimLab 3D không còn hiện nhầm thông báo &quot;Bộ nhớ đang cao&quot;.</li>
 <li>Danh mục của SimLab 3D đếm đúng 37 thí nghiệm, nên có thể hoàn thành đủ.</li>
@@ -136,7 +136,7 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 0.92em; }
 </ul>
 <p><strong>Hiệu năng</strong></p>
 <ul>
-<li>Bài Trôi dạt di truyền, thử thách Cộng hưởng, đồ thị, khung trò chuyện và phòng Động học của SimLab 3D chạy nhẹ hơn; kết quả tính không đổi.</li>
+<li>Bài Phiêu bạt di truyền, thử thách Cộng hưởng, đồ thị, khung trò chuyện và phòng Động học của SimLab 3D chạy nhẹ hơn; kết quả tính không đổi.</li>
 </ul>
 <p><strong>Thay đổi</strong></p>
 <ul>
@@ -145,13 +145,14 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 0.92em; }
 <p><strong>Vấn đề đã biết</strong></p>
 <ul>
 <li>Phần lớn bài Hóa học và Sinh học chưa chuyển sang thanh thời gian chung; các bài đó vẫn chạy như trước.</li>
+<li>Nội dung khoa học ghi &quot;Đang chờ giáo viên duyệt&quot; vẫn đang chờ giáo viên xem lại.</li>
 </ul>
 <p><strong>Điểm nổi bật trong app</strong></p>
 <ul>
 <li>18 bài Vật lí có hình 3D mới, giống dụng cụ thật hơn.</li>
-<li>Kéo thanh trượt trong bài 3D: hình vẫn ở đó, các thanh đứng yên.</li>
+<li>Kéo thanh trượt trong bài 3D: hình hầu như không còn biến mất, các thanh đứng yên.</li>
 <li>SimLab 3D không báo nhầm bộ nhớ; bảng điều khiển dễ đọc hơn.</li>
-<li>Bài Lực đàn hồi lớp 10 có câu hỏi và thử thách mới về độ dãn của lò xo.</li>
+<li>Bài Lò xo (định luật Hooke) có câu hỏi và thử thách mới về độ dãn của lò xo.</li>
 <li>Đồ thị, trò chuyện và nhiều bài chạy nhẹ hơn.</li>
 </ul>
 <p><strong>Bằng chứng</strong></p>
@@ -2275,7 +2276,7 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 0.92em; }
 <li><strong>0.12.5</strong> (Đã phát hành): APK cho điện thoại nhẹ hơn: không còn video giới thiệu SimLab 3D (nút xem video ẩn trên điện thoại) và không còn phần chạy AI trên máy. Bộ cài máy tính bỏ một tệp trùng.</li>
 <li><strong>0.13.0</strong> (Đã phát hành): Nhẹ hơn: phần lớn bài 3D mở ra đứng hình ngắn hơn nhiều, SimLab ngừng vẽ khi cửa sổ thu nhỏ, Cài đặt và khung trò chuyện chỉ tải khi bạn mở, hình vẽ không quá 60 khung mỗi giây.</li>
 <li><strong>0.13.0</strong> (Đã phát hành): Gemma tự rời bộ nhớ card đồ họa sau 5 phút không dùng (đổi được trong Cài đặt).</li>
-<li><strong>0.13.1</strong> (Đã gộp, chưa phát hành): Bài Trôi dạt di truyền, thử thách Cộng hưởng, đồ thị, khung trò chuyện và phòng Động học của SimLab 3D chạy nhẹ hơn; kết quả tính không đổi.</li>
+<li><strong>0.13.1</strong> (Đã gộp, chưa phát hành): Bài Phiêu bạt di truyền, thử thách Cộng hưởng, đồ thị, khung trò chuyện và phòng Động học của SimLab 3D chạy nhẹ hơn; kết quả tính không đổi.</li>
 </ul>
 <h3>Kết quả kiểm thử</h3>
 <p><strong>0.1.0</strong> (Bản phát triển, không phát hành)</p>
@@ -2469,6 +2470,7 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 0.92em; }
 <h3>Vấn đề đã biết của bản mới nhất (0.13.1, Đã gộp, chưa phát hành)</h3>
 <ul>
 <li>Phần lớn bài Hóa học và Sinh học chưa chuyển sang thanh thời gian chung; các bài đó vẫn chạy như trước.</li>
+<li>Nội dung khoa học ghi &quot;Đang chờ giáo viên duyệt&quot; vẫn đang chờ giáo viên xem lại.</li>
 </ul>
 <h3>Phiên bản chưa phát hành hoặc chưa xác minh</h3>
 <ul>
@@ -2482,7 +2484,7 @@ code { font-family: Consolas, "Courier New", monospace; font-size: 0.92em; }
 </ul>
 <h3>Điểm chưa xác minh được</h3>
 <ul>
-<li>Ngày tạo tag: cả 9 tag (v0.2.0, v0.3.0, v0.4.1, v0.5.0, v0.5.2, v0.6.0, v0.7.0, v0.7.1, v0.8.1) là tag nhẹ (lightweight), nên git không lưu thời điểm tạo tag; dates.tagged để trống. Cần audit log của GitHub, log của bước phát hành hoặc chủ repo xác nhận.</li>
+<li>Ngày tạo tag: mọi tag từ v0.2.0 tới v0.13.0 (21 tag) là tag nhẹ (lightweight), nên git không lưu thời điểm tạo tag; dates.tagged để trống. Cần audit log của GitHub, log của bước phát hành hoặc chủ repo xác nhận.</li>
 <li>0.1.0: có hai bản dựng thử (artifact) ngày 29/09/2026 nhưng không có tag hay GitHub Release; cần quyết định có nhắc bản này trong ghi chú phát hành công khai hay không.</li>
 <li>0.4.0: chỉ có tên tệp ZIP, hàng PROGRESS 'fork-0.4.0' và CLAUDE.md; chưa mở ZIP để xem package.json, và chưa biết ZIP được gửi cho ai, ngày nào (ngày sửa tệp không phải ngày phân phối).</li>
 <li>0.4.2 và 0.4.3: chỉ là nhãn trong tài liệu, chưa bao giờ là số phiên bản thật. Số test của 0.4.3 mâu thuẫn: PROGRESS ghi 491 unit, 48 E2E, Rust 63 + 57; mô tả PR #8 ghi 484 test, E2E 48/48, Rust 58 test.</li>

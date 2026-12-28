@@ -42,9 +42,9 @@ trên bảng trắng.
 
 vật lý, hóa học, sinh học, mô phỏng, học tập
 
-## Có gì mới (What's new) — bản 0.13
+## Có gì mới (What's new) — bản 0.13.1
 
-Bản 0.13:
+Bản 0.13.1:
 
 - 21 mô phỏng Vật lí 10 mới từ đời thật: ném bóng rổ, ném tạ, drone thả hàng, thước rơi, diều…
 - 18 bài Vật lí có hình 3D dựng lại, giống dụng cụ thật hơn: con lắc, sóng, tụ điện, nam châm, chất khí, hạt nhân…

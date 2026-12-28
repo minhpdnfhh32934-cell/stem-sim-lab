@@ -1,6 +1,9 @@
 # Độ chính xác khoa học — SimLab
 
-> Tài liệu nộp kèm hồ sơ dự thi: mô hình, sai số, nguồn và cách kiểm chứng của mọi mô phỏng.
+> Tài liệu nộp kèm hồ sơ dự thi: mô hình, sai số, nguồn và cách kiểm chứng của các mô phỏng. Các bảng
+> dưới đây ghi chi tiết những chủ đề có từ đầu tới bản 0.8.1. Bài thêm sau đó (phần lớn bài theo sách
+> lớp 10–12 và 21 mô phỏng Vật lý 10 mới) ghi mô hình, giả định, mức tin cậy và nguồn trên Thẻ Khoa học của
+> từng bài trong app.
 > Mô tả phiên bản app 0.13 (12/2026) — gồm bộ giải (§3), Vật lý (§4), AI đọc đề (§5), Hóa học (§6), Sinh học (§7),
 > lưu tệp và quá tải (§8), giới hạn đã biết (§9) và cách tự kiểm chứng (§10).
 >
@@ -9,8 +12,10 @@
 
 ## 1. Nguyên tắc
 
-- Mọi con số đều do engine tất định tính ra. AI (LLM) chỉ trích xuất dữ kiện đề bài và diễn giải
-  kết quả bằng lời.
+- Mọi con số của mô phỏng và lời giải đều do engine tất định tính ra. Khi phân tích đề, AI (LLM) chỉ
+  trích xuất dữ kiện đề bài và diễn giải kết quả bằng lời.
+- AI Teacher trả lời câu hỏi tự do, nên có thể tự viết ra số. App đối chiếu từng số với đề, lời người
+  học và kết quả SimLab tính; số nào không khớp thì bị gắn nhãn “Số do AI tự đưa ra”.
 - Mỗi mô phỏng có **Thẻ Khoa học** ghi rõ: mô hình, phương trình, giả định, phạm vi hợp lệ, mức
   tin cậy và nguồn.
 - Có ba mức tin cậy:
@@ -68,7 +73,7 @@ với một phương pháp độc lập khác.
 
 ## 4. Vật lý: mô hình từng chủ đề (Giai đoạn 2)
 
-Mỗi chủ đề có ba lớp kiểm chứng. (1) Đáp số tính bằng công thức giải tích. (2) Kiểm chứng độc
+Mỗi chủ đề trong bảng có ba lớp kiểm chứng. (1) Đáp số tính bằng công thức giải tích. (2) Kiểm chứng độc
 lập bằng tích phân số Dormand–Prince, hoặc một cách tính khác. (3) Test tự động so sánh engine
 thời gian thực với lời giải chính xác.
 
@@ -202,7 +207,7 @@ khoảng 11 lần. Đường dừng ở điện tích, ra khỏi khung, quá dà
 
 ## 5. AI đọc đề (Giai đoạn 3)
 
-AI chỉ làm hai việc: (a) **trích xuất** đề bài thành bảng dữ kiện (SceneSpec) và (b) **diễn giải
+Trong phần phân tích đề, AI chỉ làm hai việc: (a) **trích xuất** đề bài thành bảng dữ kiện (SceneSpec) và (b) **diễn giải
 bằng lời** kết quả engine đã tính. Mọi bước kiểm tra dưới đây do code tất định thực hiện, không phụ
 thuộc AI.
 
@@ -218,8 +223,8 @@ thuộc AI.
 | 8. Bảng "Tôi hiểu đề như sau" | Người dùng       | Người dùng xem, sửa mọi giá trị trước khi mô phỏng. Giá trị sửa tay được gắn nhãn "đã chỉnh".                                                                                                                     |
 | 9. Diễn giải bằng lời         | AI + Code        | Code liệt kê mọi con số AI viết ra; con số nào không trùng (sai lệch ≤ 1 %) với số engine tính, số trong lời giải hoặc số trong đề → **ẩn toàn bộ đoạn diễn giải** và báo cho người dùng.                         |
 
-**Bộ đề chuẩn (golden set):** `tests/golden/physics.json` có 71 đề (70 đề mô phỏng được và 1 đề
-ngoài phạm vi). Đáp số được tính **độc lập bằng Python** (`scripts/golden/make_physics_golden.py`),
+**Bộ đề chuẩn (golden set):** `tests/golden/physics.json` có 71 đề: 63 đề có đáp số để so với
+engine, 8 đề thử việc app nói rõ phần chưa hỗ trợ (5 đề) hoặc hỏi dữ kiện còn thiếu (3 đề). Đáp số được tính **độc lập bằng Python** (`scripts/golden/make_physics_golden.py`),
 rồi so với đáp số của engine ở sai số 10⁻⁶ (`npm test`). Để đo độ chính xác của một mô hình AI
 thật: đặt biến môi trường `GEMINI_API_KEY`, rồi chạy `npm run golden:llm` (dùng lượt miễn phí; báo cáo tỉ lệ chọn đúng chủ đề, trích đúng số
 liệu, ra đúng đáp số).
@@ -236,7 +241,7 @@ gọi AI.
 | Dữ liệu                                                                                                                       | Nguồn                                                                                                                                 | Tạo bằng                        | Trạng thái |
 | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ---------- |
 | 118 nguyên tố: nguyên tử khối, độ âm điện Pauling, bán kính cộng hóa trị, năng lượng ion hóa, cấu hình electron, màu CPK/Jmol | IUPAC/CIAAW, Pauling, Cordero et al. 2008, NIST ASD (qua thư viện `mendeleev` 1.3.0)                                                  | `scripts/data/gen_elements.py`  | chờ duyệt  |
-| 85 phân tử (tọa độ 3D; nhóm chức của phân tử hữu cơ)                                                                          | RDKit ETKDG + MMFF94; hình học thực nghiệm (NIST CCCBDB) cho 14 phân tử vô cơ nhỏ; hình học VSEPR lý tưởng cho 7 phân tử siêu hóa trị | `scripts/data/gen_molecules.py` | chờ duyệt  |
+| 86 phân tử (tọa độ 3D; nhóm chức của phân tử hữu cơ)                                                                          | RDKit ETKDG + MMFF94; hình học thực nghiệm (NIST CCCBDB) cho 14 phân tử vô cơ nhỏ; hình học VSEPR lý tưởng cho 7 phân tử siêu hóa trị | `scripts/data/gen_molecules.py` | chờ duyệt  |
 | 39 phản ứng, 10 cơ chế                                                                                                        | SGK Hóa 10–12 (GDPT 2018); Clayden, _Organic Chemistry_ (2nd ed.)                                                                     | `scripts/data/gen_reactions.py` | chờ duyệt  |
 | Kw của nước ở 25 °C; khoảng đổi màu và tên màu của 4 chất chỉ thị                                                             | IAPWS R11-24 (2024) cho Kw, đổi từ mol/kg sang mol/L; từng chất chỉ thị có trích nguồn riêng                                          | `scripts/data/gen_titration.py` | chờ duyệt  |
 
@@ -294,8 +299,10 @@ phương pháp cho từng phân tử trong app và trong Thẻ Khoa học).
 | Bộ phận tế bào (3 tế bào, 21 mục)    | SGK Sinh học 10 KNTT, Bài 7–8 (diễn đạt lại)                                        | `src/biology/cell/parts.ts` + test  | chờ duyệt  |
 | Kích thước 6 cấp “Từ tế bào đến DNA” | SGK Sinh học 10 KNTT tr. 44, 49; SGK Sinh học 12 KNTT tr. 36–38; Ou và cộng sự 2017 | `scripts/data/gen_cell_dna_zoom.py` | chờ duyệt  |
 
-Mọi chủ đề sinh học khác dùng **công thức** (không có bảng số liệu nhập tay), nên độ tin cậy do
-test tự động bảo đảm. Riêng bài “Tế bào nhân sơ và nhân thực” là **định tính**: bảng bộ phận chỉ
+Các chủ đề có mô hình tính (di truyền, quần thể, sinh thái, enzyme, vận chuyển qua màng) dùng **công
+thức**, và test tự động kiểm phép tính. Test không kiểm được nội dung chữ: nhiều bài theo sách lớp 10–12
+là bài học có hướng dẫn, chỉ có chữ, và một số bài dùng số liệu in trong sách (`data/*_kntt.json`); tất
+cả đang chờ giáo viên duyệt. Bài “Tế bào nhân sơ và nhân thực” là **định tính**: bảng bộ phận chỉ
 có chữ (không có số), chờ giáo viên duyệt (`DATA_REVIEW.md`, mục `CELL3D-*`). Bài “Từ tế bào đến
 DNA” chỉ dùng **số in trong sách** (kích thước, số histone, số cặp nucleotide) và hằng số B-DNA của
 `bdna.ts`; không tính gì thêm ngoài phép đổi µm → nm và bán kính trục DNA quấn = (10 nm − 2 nm)/2
@@ -391,18 +398,18 @@ tương ứng, không che giấu.
   cột nước là minh họa.
 - **Dữ liệu:** toàn bộ đang chờ giáo viên duyệt (xem `docs/DATA_REVIEW.md`); mới có một
   phần dữ liệu ghi số trang SGK.
-- **Hiệu năng:** số đo trong `docs/PERFORMANCE.md` làm trên máy build (Linux) và trên một laptop
-  Windows 11 có card rời. Chưa đo trên máy tối thiểu thật (i3, Intel UHD 620, Windows 10).
+- **Hiệu năng:** số đo trong `docs/PERFORMANCE.md` làm trên máy build (Linux), một laptop
+  Windows 11 (card rời RTX 5060 và card tích hợp Radeon 780M) và một máy bàn RTX 4080. Chưa đo trên máy tối thiểu thật (i3, Intel UHD 620, Windows 10).
 - **Bộ cài** tải từ GitHub chưa ký số (Windows hiện cảnh báo SmartScreen lần đầu).
 
 ## 10. Cách tự kiểm chứng
 
-| Lệnh                                  | Kiểm tra                                                                           | Kết quả (29/12/2026, bản 0.13.1)                             |
-| ------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `npm test`                            | Unit test: bộ giải, mọi chủ đề Vật lý, AI (quy tắc kiểm tra), Hóa, Sinh, tệp dự án | 717 tệp, 9183 test đạt (3 test bỏ qua trên máy chủ kiểm thử) |
-| `npm run test:e2e`                    | Chạy app thật trong Chromium: AI (giả lập), mọi chủ đề Hóa/Sinh, lưu/mở, lịch sử   | 584 test đạt (421 màn hình 2D, 162 hình 3D, 1 đo tốc độ)     |
-| `cargo test` (trong `src-tauri`)      | Rust: gọi AI, lịch sử SQLite, lưu tệp, cập nhật trong app                          | 312 test đạt trên Windows                                    |
-| `npm test` (trong `game`)             | SimLab 3D: mô hình thí nghiệm, thao tác, lưu lượt chơi                             | 531 tệp, 7569 test đạt                                       |
-| `npm run golden:llm`                  | 71 đề chuẩn với mô hình Gemini thật (`GEMINI_API_KEY`)                             | tùy mô hình (cần mạng)                                       |
-| `node scripts/perf/measure.mjs`       | Khởi động, bộ nhớ, FPS của bản build                                               | xem `docs/PERFORMANCE.md`                                    |
-| Trong app: menu ☰ → Nguồn & Giả định | Nguồn của mọi bộ dữ liệu, số mục chờ duyệt, giả định của chủ đề đang mở            | —                                                            |
+| Lệnh                                  | Kiểm tra                                                                           | Kết quả (29/12/2026, bản 0.13.1)                                                                             |
+| ------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `npm test`                            | Unit test: bộ giải, mọi chủ đề Vật lý, AI (quy tắc kiểm tra), Hóa, Sinh, tệp dự án | 717 tệp, 9183 test đạt (3 test bỏ qua: hai bài chạy riêng bằng `npm run test:slow`, một bài cần card đồ họa) |
+| `npm run test:e2e`                    | Chạy app thật trong Chromium: AI (giả lập), mọi chủ đề Hóa/Sinh, lưu/mở, lịch sử   | 584 test đạt (421 màn hình 2D, 162 hình 3D, 1 đo tốc độ)                                                     |
+| `cargo test` (trong `src-tauri`)      | Rust: gọi AI, lịch sử SQLite, lưu tệp, cập nhật trong app                          | 312 test đạt trên Windows                                                                                    |
+| `npm test` (trong `game`)             | SimLab 3D: mô hình thí nghiệm, thao tác, lưu lượt chơi                             | 531 tệp, 7569 test đạt                                                                                       |
+| `npm run golden:llm`                  | 71 đề chuẩn với mô hình Gemini thật (`GEMINI_API_KEY`)                             | tùy mô hình (cần mạng)                                                                                       |
+| `node scripts/perf/measure.mjs`       | Khởi động, bộ nhớ, FPS của bản build                                               | xem `docs/PERFORMANCE.md`                                                                                    |
+| Trong app: menu ☰ → Nguồn & Giả định | Nguồn của mọi bộ dữ liệu, số mục chờ duyệt, giả định của chủ đề đang mở            | —                                                                                                            |

@@ -42,9 +42,9 @@ on a whiteboard.
 
 physics, chemistry, biology, simulation, learning
 
-## What's new — 0.13
+## What's new — 0.13.1
 
-Version 0.13:
+Version 0.13.1:
 
 - 21 new grade 10 physics simulations from real life: basketball, shot put, a drone drop, the falling ruler, a kite…
 - 18 physics lessons have rebuilt 3D pictures, closer to real equipment: pendulums, waves, capacitors, magnets, gases, nuclei…

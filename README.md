@@ -3,8 +3,9 @@
 Ứng dụng desktop chạy offline, mô phỏng **Vật lý · Hóa học · Sinh học** cho học sinh THPT, giáo
 viên và giám khảo các cuộc thi Khoa học Kỹ thuật.
 
-Nguyên tắc cốt lõi: **mọi con số do engine tính.** AI chỉ đọc đề và diễn giải kết quả. Mỗi mô
-phỏng có một _Thẻ Khoa học_ ghi rõ mô hình, giả định, nguồn và mức độ tin cậy.
+Nguyên tắc cốt lõi: **mọi con số của mô phỏng do engine tính.** Khi phân tích đề, AI chỉ đọc đề và
+diễn giải kết quả. AI Teacher trả lời câu hỏi bằng lời; số nào nó tự viết ra thì bị gắn nhãn "Số do AI
+tự đưa ra". Mỗi mô phỏng có một _Thẻ Khoa học_ ghi rõ mô hình, giả định, nguồn và mức độ tin cậy.
 
 ## AI Teacher
 

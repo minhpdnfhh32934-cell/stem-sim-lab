@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "product": "SimLab",
   "repository": "https://github.com/minhpdnfhh32934-cell/stem-sim-lab",
-  "evidenceCheckedAt": "2026-12-28",
+  "evidenceCheckedAt": "2026-12-29",
   "overview": [
-    "SimLab (tên cũ: STEM Sim Lab) là ứng dụng desktop mô phỏng Vật lý, Hóa học và Sinh học cho người học, chạy ngay trên máy (Tauri 2 + React). Mọi con số do chương trình tính bằng mô hình ghi trong Thẻ Khoa học; AI chỉ đọc đề và giải thích bằng lời.",
-    "Dự án bắt đầu ngày 28/09/2026: Phase 0–7 (khung app, lõi tính toán, Vật lý, AI đọc đề, Hóa học, Sinh học, dự án và bộ cài Windows) xong trong hai ngày đầu. Tiếp theo là giai đoạn 3b (học bằng khám phá, an toàn khi dùng AI, hai bộ cài), bản fork 'Thầy AI' (09–12/10/2026) mà nay là AI Teacher, rồi đổi tên thành SimLab ở 0.5.0 và đợt rà soát toàn diện G0–G5 cho 0.6.0. Bản 0.7.0 và 0.7.1 đưa cả 11 bài Sinh học lên hình 3D. Bản 0.8.0 (không phát hành riêng) và 0.8.1 (chưa phát hành) bám sách Kết nối tri thức, thêm nhiều bài mới và thay toàn bộ giao diện bằng Bàn thí nghiệm.",
+    "SimLab (tên cũ: STEM Sim Lab) là ứng dụng desktop mô phỏng Vật lý, Hóa học và Sinh học cho người học, chạy ngay trên máy (Tauri 2 + React). Mọi con số của mô phỏng do chương trình tính bằng mô hình ghi trong Thẻ Khoa học; AI đọc đề, giải thích và trả lời câu hỏi bằng lời.",
+    "Dự án bắt đầu ngày 28/09/2026: Phase 0–7 (khung app, lõi tính toán, Vật lý, AI đọc đề, Hóa học, Sinh học, dự án và bộ cài Windows) xong trong hai ngày đầu. Tiếp theo là giai đoạn 3b (học bằng khám phá, an toàn khi dùng AI, hai bộ cài), bản fork 'Thầy AI' (09–12/10/2026) mà nay là AI Teacher, rồi đổi tên thành SimLab ở 0.5.0 và đợt rà soát toàn diện G0–G5 cho 0.6.0. Bản 0.7.0 và 0.7.1 đưa cả 11 bài Sinh học lên hình 3D. Bản 0.8.0 (không phát hành riêng) và 0.8.1 (13/11/2026) bám sách Kết nối tri thức, thêm nhiều bài mới và thay toàn bộ giao diện bằng Bàn thí nghiệm. Bản 0.9.0 quay về giao diện cửa sổ quen thuộc; 0.9.0, 0.10.0 và 0.11.0 lần lượt thêm các bài lí thuyết lớp 10, 11 và 12. Bản 0.13.0 và 0.13.1 thêm mô phỏng Vật lí 10 từ đời thật và dựng lại hình 3D của 18 bài Vật lí.",
     "Tài liệu này được tạo tự động từ release-notes/versions.json (npm run release-notes). Mọi mốc thời gian lấy từ git, GitHub (PR, Actions, Releases) và tài liệu trong repo; ô ghi 'Chưa xác minh được' nghĩa là chưa có bằng chứng, không có nghĩa là việc đó không xảy ra. Giờ được đổi sang giờ Việt Nam (UTC+7); giá trị gốc nằm trong versions.json."
   ],
   "milestones": [
@@ -171,7 +171,7 @@
     }
   ],
   "openQuestions": [
-    "Ngày tạo tag: cả 9 tag (v0.2.0, v0.3.0, v0.4.1, v0.5.0, v0.5.2, v0.6.0, v0.7.0, v0.7.1, v0.8.1) là tag nhẹ (lightweight), nên git không lưu thời điểm tạo tag; dates.tagged để trống. Cần audit log của GitHub, log của bước phát hành hoặc chủ repo xác nhận.",
+    "Ngày tạo tag: mọi tag từ v0.2.0 tới v0.13.0 (21 tag) là tag nhẹ (lightweight), nên git không lưu thời điểm tạo tag; dates.tagged để trống. Cần audit log của GitHub, log của bước phát hành hoặc chủ repo xác nhận.",
     "0.1.0: có hai bản dựng thử (artifact) ngày 29/09/2026 nhưng không có tag hay GitHub Release; cần quyết định có nhắc bản này trong ghi chú phát hành công khai hay không.",
     "0.4.0: chỉ có tên tệp ZIP, hàng PROGRESS 'fork-0.4.0' và CLAUDE.md; chưa mở ZIP để xem package.json, và chưa biết ZIP được gửi cho ai, ngày nào (ngày sửa tệp không phải ngày phân phối).",
     "0.4.2 và 0.4.3: chỉ là nhãn trong tài liệu, chưa bao giờ là số phiên bản thật. Số test của 0.4.3 mâu thuẫn: PROGRESS ghi 491 unit, 48 E2E, Rust 63 + 57; mô tả PR #8 ghi 484 test, E2E 48/48, Rust 58 test.",
@@ -217,8 +217,8 @@
       },
       "publicNotes": {
         "summary": {
-          "vi": "Bản 0.13.1 có hình 3D dựng lại của 18 bài Vật lí và sửa những chỗ dễ gặp trong vài phút đầu: hình 3D không biến mất khi kéo thanh trượt, cột thông số không nhảy, SimLab 3D không báo nhầm bộ nhớ đầy; ứng dụng cũng nhẹ hơn.",
-          "en": "Version 0.13.1 has rebuilt 3D pictures for 18 Physics lessons and repairs what you meet in the first minutes: 3D pictures stay while you drag a slider, the parameter column no longer jumps, SimLab 3D no longer warns about memory by mistake; the app is lighter too."
+          "vi": "Bản 0.13.1 có hình 3D dựng lại của 18 bài Vật lí và sửa những chỗ dễ gặp trong vài phút đầu: hình 3D hầu như không còn biến mất khi kéo thanh trượt, cột thông số không nhảy, SimLab 3D không báo nhầm bộ nhớ đầy; ứng dụng cũng nhẹ hơn.",
+          "en": "Version 0.13.1 has rebuilt 3D pictures for 18 Physics lessons and repairs what you meet in the first minutes: 3D pictures hardly ever disappear while you drag a slider, the parameter column no longer jumps, SimLab 3D no longer warns about memory by mistake; the app is lighter too."
         },
         "added": [],
         "improved": [
@@ -228,13 +228,13 @@
             "area": "ui"
           },
           {
-            "vi": "Bài Lực đàn hồi lớp 10 nay hỏi về độ dãn của lò xo, đúng nội dung của bài, thay vì hỏi chu kì dao động.",
+            "vi": "Bài Lò xo (định luật Hooke) nay hỏi về độ dãn của lò xo, đúng nội dung của bài, thay vì hỏi chu kì dao động.",
             "en": "The grade 10 lesson on the spring force now asks about the stretch of the spring, as the lesson does, instead of the period of oscillation.",
             "area": "ui"
           },
           {
-            "vi": "Trong SimLab 3D trên máy tính, bảng điều khiển để các phím lên trước, kí hiệu tay ở sau (khi chơi bằng tay thì ngược lại), và chữ rộng hơn, dễ đọc hơn.",
-            "en": "In SimLab 3D on a computer, the controls list shows the keys first and the hand signs after them (the other way round while you play by hand), with wider text that is easier to read.",
+            "vi": "Trong SimLab 3D trên máy tính, bảng điều khiển để các phím lên trước, kí hiệu tay ở sau (khi chơi bằng tay thì ngược lại); phần kí hiệu tay có chỗ rộng hơn nên dễ đọc hơn.",
+            "en": "In SimLab 3D on a computer, the controls list shows the keys first and the hand signs after them (the other way round while you play by hand); the hand signs get more room, so they are easier to read.",
             "area": "ui"
           }
         ],
@@ -245,8 +245,8 @@
             "area": "ui"
           },
           {
-            "vi": "Kéo thanh trượt trong bài 3D thì hình vẫn ở đó, không còn trống sân khấu.",
-            "en": "Dragging a slider in a 3D lesson keeps the picture there: the stage no longer goes blank.",
+            "vi": "Kéo thanh trượt trong bài 3D thì hình cũ ở lại tới khi có hình mới, nên sân khấu hầu như không còn trống.",
+            "en": "Dragging a slider in a 3D lesson keeps the old picture until the new one is ready, so the stage hardly ever goes blank.",
             "area": "ui"
           },
           {
@@ -273,7 +273,7 @@
         "security": [],
         "performance": [
           {
-            "vi": "Bài Trôi dạt di truyền, thử thách Cộng hưởng, đồ thị, khung trò chuyện và phòng Động học của SimLab 3D chạy nhẹ hơn; kết quả tính không đổi.",
+            "vi": "Bài Phiêu bạt di truyền, thử thách Cộng hưởng, đồ thị, khung trò chuyện và phòng Động học của SimLab 3D chạy nhẹ hơn; kết quả tính không đổi.",
             "en": "Genetic drift, the Resonance challenge, graphs, the chat and the Kinematics room of SimLab 3D run lighter; the computed results do not change.",
             "area": "performance"
           }
@@ -291,6 +291,11 @@
             "vi": "Phần lớn bài Hóa học và Sinh học chưa chuyển sang thanh thời gian chung; các bài đó vẫn chạy như trước.",
             "en": "Most Chemistry and Biology lessons are not on the shared time bar yet; they work as before.",
             "area": "ui"
+          },
+          {
+            "vi": "Nội dung khoa học ghi \"Đang chờ giáo viên duyệt\" vẫn đang chờ giáo viên xem lại.",
+            "en": "Science content marked \"Awaiting teacher review\" is still waiting for a teacher to read it.",
+            "area": "ui"
           }
         ]
       },
@@ -302,8 +307,8 @@
           "area": "ui"
         },
         {
-          "vi": "Kéo thanh trượt trong bài 3D: hình vẫn ở đó, các thanh đứng yên.",
-          "en": "Dragging a slider in a 3D lesson: the picture stays, the sliders do not jump.",
+          "vi": "Kéo thanh trượt trong bài 3D: hình hầu như không còn biến mất, các thanh đứng yên.",
+          "en": "Dragging a slider in a 3D lesson: the picture hardly ever disappears, the sliders do not jump.",
           "area": "ui"
         },
         {
@@ -312,7 +317,7 @@
           "area": "ui"
         },
         {
-          "vi": "Bài Lực đàn hồi lớp 10 có câu hỏi và thử thách mới về độ dãn của lò xo.",
+          "vi": "Bài Lò xo (định luật Hooke) có câu hỏi và thử thách mới về độ dãn của lò xo.",
           "en": "The grade 10 spring lesson has a new question and challenge about the stretch.",
           "area": "ui"
         },
