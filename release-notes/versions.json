@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "product": "SimLab",
   "repository": "https://github.com/minhpdnfhh32934-cell/stem-sim-lab",
-  "evidenceCheckedAt": "2026-12-08",
+  "evidenceCheckedAt": "2026-12-28",
   "overview": [
     "SimLab (tên cũ: STEM Sim Lab) là ứng dụng desktop mô phỏng Vật lý, Hóa học và Sinh học cho người học, chạy ngay trên máy (Tauri 2 + React). Mọi con số do chương trình tính bằng mô hình ghi trong Thẻ Khoa học; AI chỉ đọc đề và giải thích bằng lời.",
     "Dự án bắt đầu ngày 28/09/2026: Phase 0–7 (khung app, lõi tính toán, Vật lý, AI đọc đề, Hóa học, Sinh học, dự án và bộ cài Windows) xong trong hai ngày đầu. Tiếp theo là giai đoạn 3b (học bằng khám phá, an toàn khi dùng AI, hai bộ cài), bản fork 'Thầy AI' (09–12/10/2026) mà nay là AI Teacher, rồi đổi tên thành SimLab ở 0.5.0 và đợt rà soát toàn diện G0–G5 cho 0.6.0. Bản 0.7.0 và 0.7.1 đưa cả 11 bài Sinh học lên hình 3D. Bản 0.8.0 (không phát hành riêng) và 0.8.1 (chưa phát hành) bám sách Kết nối tri thức, thêm nhiều bài mới và thay toàn bộ giao diện bằng Bàn thí nghiệm.",
@@ -182,16 +182,16 @@
   "versions": [
     {
       "version": "0.13.0",
-      "status": "merged-not-released",
-      "statusNote": "Bản máy tính, chuẩn bị theo yêu cầu của người dùng ngày 24/12/2026 (\"Hoàn thiện toàn bộ và đóng góp bản chính thức\"). Đã gộp vào main ngày 25/12/2026 (PR #498), kèm đợt sửa lỗi trước ngày nộp (PR #499). Chưa có GitHub Release khi viết dòng này. Phần lõi đổi (src-tauri/src), nên phần web và phần lõi cùng lên 0.13.0 và người dùng cần tải bộ cài mới. Bản Android không thuộc bản này (người dùng 24/12/2026: hoàn thiện bản máy tính trước). Các bài Hóa học và Sinh học tự chuyển động (chặng 4–6 của #495) và phần còn lại của #477 chưa có trong bản này.",
-      "channel": "none",
+      "status": "released",
+      "statusNote": "Phát hành 28/12/2026 lúc 09:52 giờ Việt Nam (02:52 UTC) từ main @ b3b92ad5 (lượt Release 52209146112, người dùng tự chạy). Bản máy tính, chuẩn bị theo yêu cầu của người dùng ngày 24/12/2026 (\"Hoàn thiện toàn bộ và đóng góp bản chính thức\"): PR #498 và đợt sửa lỗi trước ngày nộp (PR #499). Phần lõi đổi (src-tauri/src), nên phần web và phần lõi cùng lên 0.13.0; web-update.json ghi minNative 0.13.0, nên người dùng cần tải bộ cài mới. Bản Android và Microsoft Store không thuộc bản này (người dùng 24/12/2026: hoàn thiện bản máy tính trước). Các bài Hóa học và Sinh học tự chuyển động (chặng 4–6 của #495) và phần còn lại của #477 chưa có trong bản này.",
+      "channel": "github",
       "dates": {
         "devStart": null,
         "firstCommit": "2026-12-10T19:40:29+07:00",
         "lastCommit": "2026-12-24T16:40:48+07:00",
-        "merged": "2026-12-25T01:40:24Z",
-        "built": null,
-        "released": null,
+        "merged": "2026-12-28T02:18:27Z",
+        "built": "2026-12-28T02:51:40Z",
+        "released": "2026-12-28T02:52:17Z",
         "tagged": null
       },
       "evidence": [
@@ -200,7 +200,10 @@
         "Thay đổi phần lõi: git diff --stat v0.12.5 HEAD -- src-tauri: src/ai/builtin/mod.rs, src/lib.rs, src/rooms/hub.rs, src/rooms/protocol.rs, Cargo.lock (tao 0.37.1 → 0.37.2, RUSTSEC-2026-0717)",
         "Mô phỏng mới: 21 mục của SUB_SIMS trong src/physics/registry.ts; thanh thời gian chung: các tệp clock.ts dùng storeClock",
         "Kiểm lại toàn bộ: 163 chủ đề, #495 và docs/DATA_REVIEW.md mục AUD-*",
-        "merged: PR #498 mergedAt 2026-12-25T01:40:24Z, commit 1a15c35b (gh pr view 498)"
+        "merged: PR #498 mergedAt 2026-12-25T01:40:24Z, commit 1a15c35b (gh pr view 498)",
+        "merged: PR cuối của bản này là #499, commit b3b92ad5 2026-12-28T09:18:27+07:00 (git log --first-parent 1a15c35b..v0.13.0)",
+        "built: lượt Release 52209146112 (workflow_dispatch, main, b3b92ad5), job \"Tests before packaging\" đạt 02:35:43Z, job \"Build Windows installers\" xong 2026-12-28T02:51:40Z (gh run view)",
+        "released: GitHub Release v0.13.0 published_at 2026-12-28T02:52:17Z, tag v0.13.0 → b3b92ad5, không phải bản nháp hay bản thử; tệp: SimLab_0.13.0_x64-setup.exe, SimLab_0.13.0_x64_en-US.msi, SHA256SUMS.txt, web-bundle.zip (108478740 byte), web-update.json (minNative 0.13.0, minRequired 0.12.0) (gh api repos/…/releases/tags/v0.13.0)"
       ],
       "tests": [
         "Nhánh gộp, máy A 24/12/2026: Vitest 8266 đạt, 1 lỗi do thư mục thử mượn chung gói cài đặt (tests/gestures/devServer.test.ts); E2E Playwright thường 417 đạt và 4 bài hỏng khi máy ngủ giữa lượt, chạy lại 3 lần đều đạt; 3D: 28 đạt và 1 bài hỏng cùng lý do, chạy lại 3 lần đều đạt",
@@ -208,9 +211,9 @@
         "Đợt sửa lỗi (PR #499), máy A 25/12/2026: Vitest 8841 đạt, 3 bỏ qua như trước; CI của PR: Rust Windows và Ubuntu, giao diện, game, test trình duyệt 2D và 3D"
       ],
       "refs": {
-        "tag": null,
-        "tagSha": null,
-        "releaseUrl": null,
+        "tag": "v0.13.0",
+        "tagSha": "b3b92ad59f1aab36af3789a80eaffd58a3464118",
+        "releaseUrl": "https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.0",
         "prs": [
           474, 478, 480, 482, 483, 484, 485, 486, 489, 490, 491, 493, 494, 496, 497, 498, 499
         ],
@@ -389,33 +392,36 @@
     },
     {
       "version": "0.12.5",
-      "status": "in-review",
-      "statusNote": "Bản Android: APK arm64 0.12.5 (versionCode 12005) dựng từ nhánh release/0.12.5, ký bằng khóa của người dùng, để tải lên APKPure theo yêu cầu của người dùng ngày 10/12/2026 (\"cố gắng đóng gói nhanh nhất có thể rồi up lên apkpure\"); sau khi tải lên, APKPure duyệt bằng tay. Chưa có GitHub Release hay bản Microsoft Store cho 0.12.5 khi viết dòng này. Phần lõi đổi (tauri-plugin-fs chỉ cho Android, serde 1.0.230), nên phần web và phần lõi cùng lên 0.12.5. Đợt 2 của #402 (SimLab 3D trên điện thoại, thao tác chạm) không có trong bản này.",
-      "channel": "none",
+      "status": "released",
+      "statusNote": "Phát hành 11/12/2026 lúc 21:30 giờ Việt Nam (14:30 UTC) từ main @ f97e5f14 (lượt Release 48799181451). Phần lõi đổi (tauri-plugin-fs chỉ cho Android, serde 1.0.230), nên phần web và phần lõi cùng lên 0.12.5; web-update.json ghi minNative 0.12.5, nên ứng dụng cũ hơn cài từ GitHub được báo cần tải bộ cài mới. Bản Android: APK arm64 0.12.5 (versionCode 12005) dựng từ nhánh release/0.12.5, ký bằng khóa của người dùng, để tải lên APKPure theo yêu cầu của người dùng ngày 10/12/2026 (\"cố gắng đóng gói nhanh nhất có thể rồi up lên apkpure\"). Đợt 2 của #402 (SimLab 3D trên điện thoại, thao tác chạm) không có trong bản này.",
+      "channel": "github",
       "dates": {
         "devStart": "2026-12-08T12:51:29Z",
         "firstCommit": "2026-12-08T19:54:31+07:00",
         "lastCommit": "2026-12-10T17:44:35+07:00",
-        "merged": "2026-12-10T12:12:37Z",
-        "built": null,
-        "released": null,
+        "merged": "2026-12-11T13:14:05Z",
+        "built": "2026-12-11T14:30:22Z",
+        "released": "2026-12-11T14:30:45Z",
         "tagged": null
       },
       "evidence": [
         "devStart: GitHub Release v0.12.4 published_at 2026-12-08T12:51:29Z (mục 0.12.4)",
         "firstCommit: ea8e2dfe 2026-12-08T19:54:31+07:00, lastCommit: 35c0f843 2026-12-10T17:44:35+07:00 (git log --no-merges v0.12.4..origin/main)",
         "merged: #414 2026-12-10T12:12:37Z, PR cuối gộp vào main trước nhánh release/0.12.5 (gh pr list --state merged)",
-        "PR gộp vào main sau v0.12.4 (git log --first-parent v0.12.4..da4593c1): #401, #408, #411 (đoàn tàu đợt 1 của #402: #403, #404, #405, #406, #407, #409, #410), #415, #414"
+        "PR gộp vào main sau v0.12.4 (git log --first-parent v0.12.4..da4593c1): #401, #408, #411 (đoàn tàu đợt 1 của #402: #403, #404, #405, #406, #407, #409, #410), #415, #414",
+        "PR gộp thêm trước khi phát hành (git log --first-parent da4593c1..v0.12.5): #421 (nâng số), #416, #417, #418; merged ở trên là #418, chính là đích của tag",
+        "built: lượt Release 48799181451 (workflow_dispatch, main, f97e5f14), job \"Build Windows installers\" xong 2026-12-11T14:30:22Z (gh run view)",
+        "released: GitHub Release v0.12.5 published_at 2026-12-11T14:30:45Z, tag v0.12.5 → f97e5f14; tệp: SimLab_0.12.5_x64-setup.exe, SimLab_0.12.5_x64_en-US.msi, SHA256SUMS.txt, web-bundle.zip (80443988 byte), web-update.json (minNative 0.12.5, minRequired 0.12.0) (gh api repos/…/releases/tags/v0.12.5)"
       ],
       "tests": [
         "#408 và #411 được tự gộp sau khi các kiểm tra bắt buộc trên GitHub đạt (CI, Security checks, Android)",
         "Đoàn tàu #411, máy A 10/12/2026: Vitest 6122 đạt, Rust 296 đạt, trò chơi 4241 đạt, E2E Playwright 247 đạt"
       ],
       "refs": {
-        "tag": null,
-        "tagSha": null,
-        "releaseUrl": null,
-        "prs": [401, 403, 404, 405, 406, 407, 408, 409, 410, 411, 414, 415],
+        "tag": "v0.12.5",
+        "tagSha": "f97e5f1407e3499eb0376b48d05cdd05884d7074",
+        "releaseUrl": "https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.5",
+        "prs": [401, 403, 404, 405, 406, 407, 408, 409, 410, 411, 414, 415, 416, 417, 418, 421],
         "commits": ["ea8e2dfe", "35c0f843"],
         "branches": [
           "feat/arch-pipeline-view",
