@@ -740,8 +740,39 @@
   right: var(--space-3);
   z-index: 2;
   display: flex;
-  align-items: center;
+  /* Why there is no 3D goes under the switch, which stays in its corner under the pointer. */
+  flex-direction: column;
+  align-items: flex-end;
   gap: var(--space-2);
+  max-width: calc(100% - 2 * var(--space-3) - 3.4rem);
+  pointer-events: none;
+}
+.stage__view-switch .segmented {
+  pointer-events: auto;
+}
+/* Here, not in chem.css: a physics scene shows that reason before any chemistry sheet has loaded. */
+.chem-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--bg-panel);
+  font-size: var(--text-xs);
+  box-shadow: var(--shadow-sm);
+}
+.chem-chip--qual {
+  background: var(--conf-qual-soft);
+  color: var(--conf-qual);
+  border-color: transparent;
+  font-weight: 600;
+}
+.chem-chip--approx {
+  background: var(--conf-approx-soft);
+  color: var(--conf-approx);
+  border-color: transparent;
+  font-weight: 600;
 }
 /* In a module's 2D page too the switch stands where the 3D view has it, at its size (a phone's
    one-line bar scrolls: there it stays a chip). Not in bio.css: that comes only with a 3D view. */
