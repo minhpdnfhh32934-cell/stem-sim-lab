@@ -1090,7 +1090,7 @@ export class InteractionSystem implements GameSystem, Hands {
   private updateFocus(): void {
     const { state, input } = this.deps;
     // The eye's view, or the mouse's ray through the assembly view (Phase N8a); on no 3D view, none.
-    state.session.handAim = null;
+    if (state.session.handAim) state.session.handAim = null;
     if (!aimRay(state, this.eye, this.dir)) {
       if (this.focusedId !== null) this.setFocus(null);
       return;
