@@ -11,7 +11,7 @@ import { type HandError, resetHandRuntime, useHandStore } from './handStore';
 import { createReachBox, type ReachBox } from './mapping';
 import { createHandPointer } from './pointer';
 import type { TrackerIn, TrackerOut } from './protocol';
-import { createRate } from './rate';
+import { createRate, nextDue } from './rate';
 import type { HandPose, TapFrame } from './types';
 
 /** What the controller needs from the browser; tests pass fakes. */
@@ -58,7 +58,7 @@ const MAX_FRAME_ERRORS = 5;
 /** How long `close` may take before the worker is ended anyway. */
 const CLOSE_WAIT_MS = 300;
 const HAVE_CURRENT_DATA = 2;
-/** How often to look for a new camera picture while one is due. */
+/** How often to look for a new camera picture. */
 const LOOK_MS = 4;
 /** How often to look at the camera while a frame is being read (its answer looks at once). */
 const BUSY_LOOK_MS = 100;
@@ -285,8 +285,8 @@ export function createHandControl(deps: HandDeps): {
     let match = createHandMatcher();
     let busy = false;
     let sentAt = 0;
-    /** The video time of the last picture sent, and when the next one may go. */
-    let sentTime = -1;
+    /** The video time of the last picture sent or passed over, and when the next one is due. */
+    let doneTime = -1;
     let dueAt = 0;
     let aspect = 4 / 3;
     let frameId = 0;
@@ -295,7 +295,7 @@ export function createHandControl(deps: HandDeps): {
     const schedule = (): void => {
       if (mine !== run) return;
       if (timer !== null) clearTimeout(timer);
-      timer = setTimeout(tick, busy ? BUSY_LOOK_MS : Math.max(LOOK_MS, dueAt - deps.now()));
+      timer = setTimeout(tick, busy ? BUSY_LOOK_MS : LOOK_MS);
     };
 
     const tick = (): void => {
@@ -319,17 +319,20 @@ export function createHandControl(deps: HandDeps): {
         stop('lost');
         return;
       }
-      // The same picture again would tell nothing new: wait for the next one, then send it at once.
-      if (busy || now < dueAt - LOOK_MS || v.currentTime === sentTime) {
+      // The same picture again would tell nothing new.
+      if (busy || v.currentTime === doneTime) {
         schedule();
         return;
       }
+      doneTime = v.currentTime;
+      const next = nextDue(now, dueAt, rate.hz());
+      if (next === null) {
+        schedule();
+        return;
+      }
+      dueAt = next;
       busy = true;
       sentAt = now;
-      sentTime = v.currentTime;
-      // A late picture may be made up for, by half a slot at most.
-      const slot = 1000 / rate.hz();
-      dueAt = Math.max(dueAt, now - slot / 2) + slot;
       // With the frame, not its answer: the camera may change its picture in between.
       aspect = v.videoHeight > 0 ? v.videoWidth / v.videoHeight : 4 / 3;
       const id = ++frameId;
@@ -343,7 +346,7 @@ export function createHandControl(deps: HandDeps): {
         },
         () => {
           busy = false;
-          sentTime = -1;
+          doneTime = -1;
           schedule();
           if (mine === run && ++errors >= MAX_FRAME_ERRORS) stop('failed');
         },
