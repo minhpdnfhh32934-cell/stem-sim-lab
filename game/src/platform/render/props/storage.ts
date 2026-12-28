@@ -1,4 +1,7 @@
+import * as THREE from 'three';
 import type { Prop } from '../../../gameplay/props';
+import { painted } from '../dress/paint';
+import { boardOut, boardUp } from './labs';
 import { box, part, type PropBuilder, type PropPart } from './parts';
 import { reagentCabinetLayout } from './reagent';
 
@@ -187,16 +190,82 @@ const longRack: PropBuilder = (size) => {
 /** The deep shelves: painted steel sides, back, shelves and top in the item's colour. */
 const deepShelf: PropBuilder = (size) => [part('body', true, boxesOf(deepShelfLayout(size)))];
 
+/** A station shelf's look (m): its frame's edges, a tray's border and how far it lies in its board. */
+const SHELF_EDGE = 0.006;
+const TRAY_BORDER = 0.015;
+const TRAY_CUT = 0.001;
+const LIP = 0.008;
+const SHELF_BACK = '#eef2f5'; // hull white: what stands on the shelf is seen against it
+const SHELF_TRAY = '#55626f';
+const SHELF_LIP = '#d3dade';
+
+/** A board (its top at y) with an opening for its tray all through it, `border` wide round it. */
+const trayBoard = (x: number, z0: number, z1: number, y: number, border: number) => {
+  const rectangle = <T extends THREE.Path>(path: T, r: number) => {
+    path.moveTo(-x + r, -z1 + r);
+    path.lineTo(x - r, -z1 + r);
+    path.lineTo(x - r, -z0 - r);
+    path.lineTo(-x + r, -z0 - r);
+    path.closePath();
+    return path;
+  };
+  const outline = rectangle(new THREE.Shape(), 0);
+  outline.holes.push(rectangle(new THREE.Path(), border));
+  return new THREE.ExtrudeGeometry(outline, { depth: BOARD, bevelEnabled: false })
+    .rotateX(-Math.PI / 2)
+    .translate(0, y - BOARD, 0);
+};
+
+/** A lip along a board's front from y0 to y1, ±x long, its top edge round. */
+const shelfLip = (x: number, y0: number, y1: number, front: number) => {
+  const r = LIP / 2;
+  const profile = new THREE.Shape();
+  profile.moveTo(0, y0);
+  profile.lineTo(LIP, y0);
+  profile.lineTo(LIP, y1 - r);
+  profile.absarc(r, y1 - r, r, 0, Math.PI, false);
+  profile.closePath();
+  return new THREE.ExtrudeGeometry(profile, { depth: 2 * x, bevelEnabled: false, curveSegments: 6 })
+    .rotateY(Math.PI / 2)
+    .translate(-x, 0, front);
+};
+
 /**
- * A station shelf: painted steel sides, back, shelves and top in the item's colour, a steel lip
- * along each shelf's front so what stands there is seen to be held.
+ * A station shelf: a painted steel frame in the item's colour, its edges taken off, before a white
+ * back; a tray let into each board (never above it: the parts stand on the board's top) and a lip
+ * round at the top along its front, so that what stands there is seen, and seen to be held. The
+ * tier's chip lies on that lip.
  */
 const stationShelf: PropBuilder = (size) => {
   const [w = 0, h = 0, d = 0] = size;
-  const lips = STATION_TOPS.map((top) =>
-    box(w - 2 * SIDE, 0.02, 0.008, 0, top + 0.01 - h / 2, d / 2 - 0.004),
-  );
-  return [part('body', true, boxesOf(stationShelfLayout(size))), part('steel', false, lips)];
+  const [x, bottom, top] = [w / 2 - SIDE, -h / 2, h / 2 - BOARD];
+  const [back, front] = [-d / 2 + BACK, d / 2 - LIP];
+  const tops = STATION_TOPS.map((y) => y - h / 2);
+  return [
+    part('body', true, [
+      boardOut(-w / 2, bottom, -d / 2, -x, top, d / 2, SHELF_EDGE),
+      boardOut(x, bottom, -d / 2, w / 2, top, d / 2, SHELF_EDGE),
+      boardUp(-w / 2, top, -d / 2, w / 2, h / 2, d / 2, SHELF_EDGE),
+      ...tops.map((y) => trayBoard(x, back, front, y, TRAY_BORDER)),
+    ]),
+    part('paint', true, [
+      painted(box(2 * x, h - BOARD, BACK, 0, -BOARD / 2, -d / 2 + BACK / 2), SHELF_BACK),
+      ...tops.flatMap((y) => [
+        painted(
+          box(
+            2 * (x - TRAY_BORDER),
+            BOARD - 2 * TRAY_CUT,
+            front - back - 2 * TRAY_BORDER,
+            0,
+            y - BOARD / 2,
+            (front + back) / 2,
+          ),
+          SHELF_TRAY,
+        ),
+        painted(shelfLip(x, y - BOARD, y + 0.02, front), SHELF_LIP),
+      ]),
+    ]),
+  ];
 };
 
 /** The tablet dock: painted sides, back and board in the item's colour. */
