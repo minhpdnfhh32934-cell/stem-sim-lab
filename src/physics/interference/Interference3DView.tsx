@@ -33,6 +33,8 @@ const FRINGES = L(
   'Nét liền đỏ là vân cực đại (nước dao động mạnh nhất), nét đứt là vân cực tiểu (nước gần như đứng yên).',
   'The full red lines are the maxima (the water moves most), the dashed ones the minima (it is almost still).',
 );
+/** What the two kinds of lines mean, in sight without opening the caption. */
+const KEY = L('đỏ: cực đại · nét đứt: cực tiểu', 'red: maxima · dashed: minima');
 const CROWDED = L(
   'Vân quá sít: phóng to hình để thấy các nét.',
   'The lines lie too close together here: zoom in to see them.',
@@ -135,6 +137,7 @@ export default function Interference3DView() {
                   Lz(L('Độ cao đúng tỉ lệ', 'Height drawn to scale')))}
             </span>
           )}
+          {!tooFine && steady && !crowded && <span className="chem-chip">{Lz(KEY)}</span>}
         </>
       }
       caption={[

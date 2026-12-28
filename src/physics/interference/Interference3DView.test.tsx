@@ -6,10 +6,11 @@ import { useSimStore } from '@/app/sim/simStore';
 import { usePerfStore } from '@/perf/perfStore';
 
 vi.mock('@/biology/view3d/Bio3DView', () => ({
-  Bio3DView: ({ caption, bottom }: { caption?: string; bottom?: ReactNode }) => (
+  Bio3DView: (o: { caption?: string; bottom?: ReactNode; top?: ReactNode }) => (
     <>
-      <div data-testid="caption">{caption}</div>
-      {bottom}
+      <div data-testid="caption">{o.caption}</div>
+      <div data-testid="chips">{o.top}</div>
+      {o.bottom}
     </>
   ),
 }));
@@ -25,6 +26,7 @@ function texts(locale: 'vi' | 'en', params: Record<string, number>, coarse = fal
   render(<Interference3DView />);
   const said = {
     caption: screen.getByTestId('caption').textContent,
+    chips: screen.getByTestId('chips').textContent,
     note: screen.queryByRole('status')?.textContent ?? null,
   };
   cleanup();
@@ -38,6 +40,19 @@ describe('the ripple tank says what its picture leaves out', () => {
     usePerfStore.setState({ preference: 'auto', benchmark: null, degraded: false, coarse: false });
     useSimStore.setState({ params: {}, scrubTime: null });
   });
+
+  it.each([
+    ['vi', 'đỏ: cực đại · nét đứt: cực tiểu'],
+    ['en', 'red: maxima · dashed: minima'],
+  ] as const)(
+    'tells the two kinds of lines apart only while it draws them, in %s',
+    (locale, key) => {
+      expect(texts(locale, {}).chips).toContain(key);
+      // Too close to draw, waves too fine to draw, two frequencies: no line stands still.
+      for (const own of [{ f: 18 }, { f: 100 }, { mode: 1, f2: 12 }])
+        expect(texts(locale, own).chips).not.toContain(key);
+    },
+  );
 
   it.each([
     ['vi', 'Vân quá sít', 'chỗ đó mặt nước để phẳng', 'mặt nước 3D để phẳng'],

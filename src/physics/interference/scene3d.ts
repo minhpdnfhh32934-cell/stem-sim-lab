@@ -34,9 +34,9 @@ const MESH_CELLS = { high: 16000, medium: 8000, low: 4000 } as const;
 /** The bench, the water over it, the beam over the water, the lamp (m). */
 const BENCH = 0.82;
 export const WATER = 1.12;
-const BEAM = WATER + 0.17;
-/** The dipper bar runs low, or it would hide the water behind it. */
-const BAR = 0.03;
+const BEAM = WATER + 0.12;
+/** The dipper bar: seen from above it lies over the water behind S₁S₂, which stays free. */
+export const BAR = 0.04;
 /** A small lamp on a thin arm: seen from above it must not cover the water. */
 const LAMP = WATER + 0.34;
 const FOAM = 0.034;
@@ -216,7 +216,7 @@ export function buildInterferenceScene(
     for (const up of [-0.006, 0.006])
       moving.box(ink, [2 * wheelR * size, 0.004 * size, 0.004], [at, slot + up * size, 0]);
     moving.rod(ink, 0.003 * size, slot - 0.006 * size - BAR, [at, (slot + BAR) / 2, 0]);
-    if (balls.length > 1) moving.box(ink, [apart + 0.02, 0.009, 0.007], [at, BAR, 0]);
+    if (balls.length > 1) moving.box(ink, [apart + 0.014, 0.006, 0.006], [at, BAR, 0]);
     for (const x of balls) {
       moving.rod(steel, 0.18 * ball, BAR, [x, BAR / 2, 0]);
     }
@@ -280,16 +280,18 @@ export function buildInterferenceScene(
       points.push([x, WATER - 0.04, z], [x, WATER + 0.03, z]);
   // The lamp too on the plain stage; in the workshop it would leave the water too little room.
   if (!place) points.push([-0.03, LAMP + 0.05, 0], [0.03, LAMP + 0.05, 0]);
-  // The front of the screen under the tray: most of it, on the plain stage up to its edge.
-  const near = place ? 0.45 : 0.62;
-  for (const x of [-0.5 * W, 0.5 * W]) points.push([x, BENCH + 0.004, near * D]);
+  // On the plain stage the screen under the tray too, up to its edge; in the workshop its front
+  // shows below the tray anyway, and the water has the room.
+  if (!place) for (const x of [-0.5 * W, 0.5 * W]) points.push([x, BENCH + 0.004, 0.62 * D]);
   return {
     kit,
     bounds: {
       center: [0, WATER - 0.03, 0.03],
       radius: Math.hypot(inX, inZ),
       points,
-      fitMargin: 1.02,
+      fitMargin: 1,
+      // Bent over the tank: seen from where one stands upright, the lines on the water run together.
+      ...(place ? { fitEye: WATER + 0.7, lookDown: Math.SQRT1_2 } : {}),
     },
     setTime: move,
     tick: move,

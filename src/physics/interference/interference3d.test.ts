@@ -27,7 +27,8 @@ import {
 } from './interference3d';
 import { amplitudeAt, waveAt } from './model';
 import { interference } from './scenes';
-import { NAME_SIDE, WATER, buildInterferenceScene } from './scene3d';
+import { HUD, STAGE } from '../gas/openingView';
+import { BAR, NAME_SIDE, WATER, buildInterferenceScene } from './scene3d';
 import { FADE, screenMaterial, setPhase, waterMaterial, waveUniforms } from './water';
 
 const p = { ...interference.defaults };
@@ -262,6 +263,20 @@ describe('the ripple tank: the scene', () => {
       expect(stats.triangles, at).toBeLessThanOrEqual(PLACE_BUDGET.triangles);
       expectAllFreed(kit, track, start);
     }
+  });
+
+  it('is seen from so far above that the water fills much of the stage, S₁S₂ before the bar', () => {
+    const { kit, scene } = tank(p, null, true);
+    // The stage of a 1366×768 window, free between the chips and the caption.
+    const { camera } = placeFrameMetrics(scene.bounds, front, HUD, { ...STAGE, fov: 50 });
+    kit.dispose();
+    const { height } = STAGE;
+    const y = (h: number, z: number) =>
+      ((1 - new THREE.Vector3(0, WATER + h, z).project(camera).y) / 2) * height;
+    const deep = TANK / 2.6;
+    expect((y(0, deep) - y(0, -deep)) / height).toBeGreaterThan(0.35);
+    // The bar with the dippers, a few pixels thick, lies over the water behind the segment.
+    expect(y(0, 0) - y(BAR - 0.003, 0)).toBeGreaterThan(8);
   });
 
   it('opens with its names apart and clear of what they name', () => {
