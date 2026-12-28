@@ -232,7 +232,9 @@ const SUNNED = /* glsl */ `roomPool += uSunLight * ( roomSun( vRoomAt ) * max( d
  */
 THREE.MeshStandardMaterial.prototype.onBeforeCompile = function roomShade(shader, renderer) {
   if (!shaded.has(renderer)) return;
-  Object.assign(shader.uniforms, uniforms, sunny ? sunUniforms : {});
+  // The same uniforms in every variant, only the text differs: back at a program it already had,
+  // three.js keeps the uniforms of the one before (Medium's sun stood still after a visit to Low).
+  Object.assign(shader.uniforms, uniforms, sunUniforms);
   shader.vertexShader = shader.vertexShader
     .replace('void main() {', 'varying vec3 vRoomAt;\nvoid main() {')
     .replace(

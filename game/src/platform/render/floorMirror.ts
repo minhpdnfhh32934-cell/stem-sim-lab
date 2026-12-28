@@ -231,8 +231,9 @@ export function addFloorMirror(
   shader: { uniforms: Record<string, { value: unknown }>; fragmentShader: string },
 ): void {
   const own = mirrors.get(userData.floorMirror as number);
-  if (!own || defines?.FLOOR_MIRROR === undefined) return;
-  Object.assign(shader.uniforms, own);
+  if (!own) return;
+  Object.assign(shader.uniforms, own); // seen or not: the same uniforms (roomShade.ts)
+  if (defines?.FLOOR_MIRROR === undefined) return;
   shader.fragmentShader = shader.fragmentShader
     .replace('void main() {', `${PARS}\nvoid main() {`)
     .replace(

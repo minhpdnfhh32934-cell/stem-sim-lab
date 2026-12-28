@@ -73,7 +73,7 @@ describe("the floor's sheen", () => {
     // A copy has three.js's own `defines`: the same program as any other material's, so no sheen.
     const twin = floor.clone();
     addFloorMirror(twin, copy);
-    expect(copy.uniforms).toEqual({});
+    expect(copy.fragmentShader).toBe(shader().fragmentShader);
     showMirror(twin, true);
     addFloorMirror(twin, copy);
     addFloorMirror(new THREE.MeshStandardMaterial(), other);
@@ -84,7 +84,7 @@ describe("the floor's sheen", () => {
     const { version } = floor;
     showMirror(floor, false);
     addFloorMirror(floor, low);
-    expect(low).toEqual(shader());
+    expect(low.fragmentShader).toBe(shader().fragmentShader);
     expect(floor.version).toBe(version + 1); // its program is made anew
     showMirror(floor, true);
     showMirror(floor, true);

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import rooms from '../../content/rooms.json';
 import { RoomDefinitionSchema } from '../../world/definitions';
+import { mirrorFloor, showMirror, wallMap } from './floorMirror';
 import {
   drawSun,
   setRoomShade,
@@ -159,12 +160,34 @@ describe('the soft shade where things meet (#481)', () => {
     };
     const [low, medium] = [program(false), program(true)];
     drawSun(false);
-    expect(low.uniforms).not.toHaveProperty('uSunLight');
     expect(low.fragmentShader).not.toMatch(/sun/i);
     expect(low.fragmentShader).toContain('irradiance += roomBounce');
     expect(medium.uniforms).toHaveProperty('uSunLight');
     expect(medium.fragmentShader).toContain('roomSun( vRoomAt )');
     expect(medium.key).not.toBe(low.key);
+  });
+
+  it('gives a floor the same uniforms whatever its program draws: three.js keeps the last ones', () => {
+    const renderer = {} as THREE.WebGLRenderer;
+    shadeRoomsOf(renderer);
+    const floor = new THREE.MeshStandardMaterial();
+    const walls = wallMap(kinematics, [], () => new THREE.Color());
+    mirrorFloor(floor, kinematics, walls, [], { value: new THREE.Color() });
+    const uniformsOf = (sun: boolean, mirror: boolean) => {
+      drawSun(sun);
+      showMirror(floor, mirror);
+      const shader = { uniforms: {}, vertexShader: '', fragmentShader: '' };
+      floor.onBeforeCompile(shader as never, renderer);
+      return shader.uniforms;
+    };
+    const medium = uniformsOf(true, true);
+    expect(medium).toHaveProperty('uSunAt');
+    expect(medium).toHaveProperty('tMirrorWalls');
+    for (const other of [uniformsOf(false, false), uniformsOf(true, false)]) {
+      expect(Object.keys(other).sort()).toEqual(Object.keys(medium).sort());
+    }
+    drawSun(false);
+    floor.dispose();
   });
 
   it('is nothing without a room', () => {
