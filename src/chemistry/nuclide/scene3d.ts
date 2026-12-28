@@ -206,20 +206,24 @@ export function buildAtomScene(
   const draw = () => {
     // It swells and fades: every particle at its own place before and after.
     const swell = Math.sin((Math.PI * clock) / STIR_FOR);
-    nucleons.forEach((g, k) => {
-      if (!g) return;
+    for (let k = 0; k < nucleons.length; k++) {
+      const g = nucleons[k];
+      if (!g) continue;
       s.setScalar(g.size);
-      g.pts.forEach((p, i) =>
-        g.mesh.setMatrixAt(i, m4.compose(stir(p, TREMBLE * swell, i, 10 * k, 7), one, s)),
-      );
+      for (let i = 0; i < g.pts.length; i++) {
+        const p = g.pts[i];
+        if (p) g.mesh.setMatrixAt(i, m4.compose(stir(p, TREMBLE * swell, i, 10 * k, 7), one, s));
+      }
       g.mesh.instanceMatrix.needsUpdate = true;
-    });
+    }
     if (!dots) return;
     s.setScalar(dots.size);
-    dots.pts.forEach((p, i) => {
+    for (let i = 0; i < dots.pts.length; i++) {
+      const p = dots.pts[i];
+      if (!p) continue;
       stir(p, WANDER * swell, i, 30, 1.9).toArray(glowAt, 3 * i);
       dots.mesh.setMatrixAt(i, m4.compose(v, one, s));
-    });
+    }
     dots.mesh.instanceMatrix.needsUpdate = true;
     if (glow) (glow.attributes.position as THREE.BufferAttribute).needsUpdate = true;
   };

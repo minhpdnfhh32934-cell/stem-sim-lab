@@ -272,7 +272,9 @@ export function buildChromosomeScene(
     let lostY = 0;
     let nextCap = topCaps;
     const out = LETTER * letterOut(u);
-    genes.forEach((p, i) => {
+    for (let i = 0; i < genes.length; i++) {
+      const p = genes[i];
+      if (!p) continue;
       placePiece(p, o.structure, u, pose);
       put(body, d.top.length + i);
       nextCap = putCap(p.gene, nextCap);
@@ -287,14 +289,16 @@ export function buildChromosomeScene(
         lostX += pose.x / lost.length;
         lostY += pose.y / lost.length;
       }
-    });
+    }
     body.instanceMatrix.needsUpdate = true;
     caps.instanceMatrix.needsUpdate = true;
     if (body.instanceColor) body.instanceColor.needsUpdate = true;
-    waists.forEach((p, i) => {
+    for (let i = 0; i < waists.length; i++) {
+      const p = waists[i];
+      if (!p) continue;
       placePiece(p, o.structure, u, pose);
       put(waist, d.topWaists.length + i);
-    });
+    }
     waist.instanceMatrix.needsUpdate = true;
     if (lostLabel) {
       lostLabel.position.set(lostX, lostY - 1.3, 0.9);
@@ -304,15 +308,17 @@ export function buildChromosomeScene(
     afterLabel.visible = join > 0.5;
     const pulse = Math.sin(Math.PI * cut);
     cuts.visible = pulse > 0.02;
-    plan.cuts.forEach((x, i) => {
-      rest(x, ROW_AFTER, pose);
+    for (let i = 0; i < plan.cuts.length; i++) {
+      rest(plan.cuts[i] ?? 0, ROW_AFTER, pose);
       pose.scale = 0.75 + 0.3 * pulse;
       put(cuts, i);
-    });
+    }
     cuts.instanceMatrix.needsUpdate = true;
     const shown = smooth(compare / 0.6);
     links.visible = shown > 0;
-    d.links.forEach((l, i) => {
+    for (let i = 0; i < d.links.length; i++) {
+      const l = d.links[i];
+      if (!l) continue;
       a.set(l.from[0], ROW_BEFORE + bendY(l.from[0]) - 0.6, bendZ(l.from[0]));
       b.set(l.to[0], ROW_AFTER + bendY(l.to[0]) + 0.6, bendZ(l.to[0]));
       b.lerpVectors(a, b, Math.max(1e-3, shown));
@@ -320,7 +326,7 @@ export function buildChromosomeScene(
       q.setFromUnitVectors(up, at.subVectors(b, a).normalize());
       m4.compose(at.addVectors(a, b).multiplyScalar(0.5), q, size.set(1, long, 1));
       links.setMatrixAt(i, m4);
-    });
+    }
     links.instanceMatrix.needsUpdate = true;
     for (const { mesh, label } of marks) {
       mesh.visible = shown > 0;

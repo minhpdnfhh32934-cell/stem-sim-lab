@@ -38,6 +38,7 @@ import {
   regionOfPair,
   storyOf,
   strandPoint,
+  type Region,
   type RegionId,
   type Vec3,
 } from './layout';
@@ -158,7 +159,7 @@ export function buildOperonScene(
   const tip: Vec3 = [0, 0, 0];
 
   // ── Regions: a sleeve and a name each ──
-  const sleeves = new Map<RegionId, THREE.MeshStandardMaterial>();
+  const sleeves: { r: Region; mat: THREE.MeshStandardMaterial }[] = [];
   for (const r of REGIONS) {
     if (r.id === 'gap') continue;
     const broken = pl.broken.includes(r.id);
@@ -179,7 +180,7 @@ export function buildOperonScene(
     );
     m.name = `operon-region-${r.id}`;
     m.renderOrder = 2;
-    sleeves.set(r.id, mat);
+    sleeves.push({ r, mat });
     const mid = (r.from + r.to) / 2;
     const name = r.id === 'lacI' ? o.texts.lacI : r.id;
     kit.label(broken ? `${name}: ${o.texts.broken}` : name, [mid, axisY(mid) - 1.95, 0], 'strong');
@@ -319,7 +320,7 @@ export function buildOperonScene(
       for (let i = 0; i < pl.lactoseFree; i++) {
         lactoseAt(i, t, p);
         euler.set(0.4 * Math.sin(0.5 * t + i), 0.5 * Math.sin(0.4 * t + 2 * i), 0.9 * i + 0.15 * t);
-        free.setMatrixAt(i, m4.compose(at.set(...p), turn.setFromEuler(euler), one));
+        free.setMatrixAt(i, m4.compose(at.fromArray(p), turn.setFromEuler(euler), one));
         if (i === 1) lactoseLabel?.position.set(p[0], p[1] + 0.75, p[2]);
       }
       free.instanceMatrix.needsUpdate = true;
@@ -334,24 +335,29 @@ export function buildOperonScene(
       mo.pol.z,
     );
     drawMrna();
-    for (const [id, mat] of sleeves) {
+    for (let k = 0; k < sleeves.length; k++) {
       // A gene's sleeve lights up as far as it has been transcribed.
-      const r = region(id);
+      const sleeve = sleeves[k];
+      if (!sleeve) continue;
+      const { r, mat } = sleeve;
       const done =
-        mo.transcribedTo === null || !GENES.includes(id)
+        mo.transcribedTo === null || !GENES.includes(r.id)
           ? 0
           : Math.min(1, Math.max(0, (mo.transcribedTo - r.from) / (r.to - r.from - 1.1)));
       mat.opacity = SLEEVE + 0.16 * done;
     }
-    enzymes.forEach(({ m, label }, k) => {
+    for (let k = 0; k < enzymes.length; k++) {
+      const enzyme = enzymes[k];
+      if (!enzyme) continue;
+      const { m, label } = enzyme;
       const u = mo.enzymes[k] ?? 0;
       enzymeAt(k, u, p);
       m.visible = u > 0;
       label.visible = u > 0.5;
       m.scale.setScalar(Math.max(1e-3, u));
-      m.position.set(...p);
+      m.position.fromArray(p);
       label.position.set(p[0], p[1] + 1.35, p[2]);
-    });
+    }
   };
   setTime(end);
 
