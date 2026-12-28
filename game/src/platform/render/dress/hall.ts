@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { RoomDefinition } from '../../../world/definitions';
+import { BASEBOARD_H } from '../roomShell';
 import {
   type DressPart,
   type Patch,
@@ -52,13 +53,13 @@ export function hall(room: RoomDefinition, sizeOf: SizeOf): DressPart[] {
   for (const [side, f] of wallFrames(room).entries()) {
     const plan = new WallPlan(room, f, sizeOf);
     const bays = baysOf(plan, height);
-    // A high window item inside the ring: its rails end on mullions.
+    // A high window item inside the ring: its rails go on through every bay.
     const high = plan.occupants.find((o) => o.y0 > RING.y0 && o.y1 < RING.y1);
     const rails = high ? [high.y0 + RAIL / 2, high.y1 - RAIL / 2] : [];
     for (const [i, [a0, a1]] of bays.entries()) {
       const pane = { a0: a0 + EDGE, a1: a1 - EDGE, ...RING };
       const inner = high && high.a0 > a0 && high.a1 < a1 ? high : null;
-      const uprights = inner ? steps([inner.a0, inner.a1], true) : steps([pane.a0, pane.a1], false);
+      const uprights = steps([pane.a0, pane.a1]);
       glaze(out, f, pane, { color: FRAME, edge: EDGE, deep: 0.08, bar: 0.07, uprights });
       const free: Bay[] = inner
         ? [
@@ -118,10 +119,11 @@ export function hall(room: RoomDefinition, sizeOf: SizeOf): DressPart[] {
   const roof = room.placements.find((p) => p.item === 'hub-oculus');
   const size = roof && sizeOf(roof.item);
   if (roof && size) {
-    // Wider than its opening: looked at aslant, no edge shows.
+    // Just over the prop's glowing ring (6 cm under the ceiling) and wider than its opening: looked
+    // at aslant, no edge shows, and by night the ring frames it.
     const pane = new THREE.CircleGeometry(((OCULUS_PANE + 0.05) * (size[0] ?? 0)) / 2, 48)
       .rotateX(Math.PI / 2) // facing down
-      .translate(roof.position[0], room.bounds.max[1] - 0.1, roof.position[2]);
+      .translate(roof.position[0], room.bounds.max[1] - 0.05, roof.position[2]);
     pane.name = SKYLIGHT;
     parts.push({ finish: 'outside-sky', geometry: pane });
   }
@@ -143,21 +145,24 @@ function baysOf(plan: WallPlan, height: number): Bay[] {
   return bays;
 }
 
-/** Places about `BAY` apart that share a stretch evenly; its two ends too if `ends`. */
-function steps([a0, a1]: Bay, ends: boolean): number[] {
+/** Places about `BAY` apart that share a stretch evenly, its ends left out. */
+function steps([a0, a1]: Bay): number[] {
   const n = Math.max(1, Math.round((a1 - a0) / BAY));
-  const all = Array.from({ length: n + 1 }, (_, i) => a0 + ((a1 - a0) * i) / n);
-  return ends ? all : all.slice(1, -1);
+  return Array.from({ length: n - 1 }, (_, i) => a0 + ((a1 - a0) * (i + 1)) / n);
 }
 
-/** Thin joints of large wall panels, under the ring's mullions; behind the boards that hang there. */
+/**
+ * Thin joints of large wall panels, under the ring's mullions, down to the wainscot or, where there is
+ * none (beside a door), to the skirting; behind the boards that hang there.
+ */
 function joints(out: Pieces, plan: WallPlan, [a0, a1]: Bay, uprights: readonly number[]): void {
   const add = (b0: number, b1: number, y0: number, y1: number) =>
     out.add('paint', painted(wallBox(plan.frame, b0, b1, y0, y1, 0, 0.003), JOINT));
   const top = RING.y0 - 0.24;
   for (const a of uprights) {
     const door = plan.openings.find((o) => o.a0 < a + 0.05 && a - 0.05 < o.a1); // from its lintel up
-    add(a - 0.007, a + 0.007, door?.y1 ?? WAINSCOT, top);
+    const low = plan.occupants.some((o) => o.y0 < 0.1 && o.y1 > 1 && o.a0 < a && a < o.a1);
+    add(a - 0.007, a + 0.007, door?.y1 ?? (low ? WAINSCOT : BASEBOARD_H), top);
   }
   add(a0, a1, 4.33, 4.344);
 }

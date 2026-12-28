@@ -8,6 +8,7 @@ import { BUILT_IN_BEHAVIORS } from '../../../gameplay/interaction/behaviors';
 import { BUILT_IN_MODELS } from '../../../simulation/models';
 import { translateRoom } from '../../../world/campus';
 import { type RoomDefinition, RoomDefinitionSchema } from '../../../world/definitions';
+import { HUB_PROPS } from '../props/hub';
 import { type WallFrame, wallFrames, WallPlan } from './frame';
 import { OCULUS_PANE } from './glazing';
 import { RING, SKYLIGHT, TALL } from './hall';
@@ -139,12 +140,46 @@ describe('the hall, home and clean dressing', { timeout: 30_000 }, () => {
         expect(here.some((p) => p.a[0] < o.a1 && o.a0 < p.a[1])).toBe(false);
       }
     }
+    // A long bay's panes are all as wide: its mullions share it evenly, whatever item hangs in it.
+    const north = ring.find((p) => p.wall === 'north' && p.a[1] - p.a[0] > 10)!;
+    const front = hub.bounds.min[2] + 0.064; // the mullions' faces, 0.07 wide
+    const edges = points(geometryOf(hub, 'paint')!)
+      .filter((v) => Math.abs(v.y - RING.y0) < 1e-3 && Math.abs(v.z - front) < 1e-3)
+      .map((v) => v.x)
+      .filter((x) => x > north.a[0] && x < north.a[1])
+      .sort((p, q) => p - q);
+    const mullions = edges.filter((x, i) => i === 0 || x - edges[i - 1]! > 0.5).map((x) => x + 0.035);
+    const ends = [...mullions, north.a[1]];
+    const widths = ends.map((x, i) => x - (i === 0 ? north.a[0] : ends[i - 1]!));
+    expect(widths.length).toBeGreaterThan(5);
+    expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(0.01);
     const below = all.filter((p) => !ring.includes(p));
     expect(below.map((p) => p.wall)).toEqual(['south', 'south']);
     for (const p of below) {
       expect(p.y).toEqual([expect.closeTo(TALL.y0, 3), expect.closeTo(TALL.y1, 3)]);
       expect(Math.min(Math.abs(p.a[0]), Math.abs(p.a[1]))).toBeGreaterThan(9.85);
     }
+  });
+
+  it('runs the wall joints down to the wainscot, or to the skirting where there is none', () => {
+    const hub = room('simlab-hub');
+    const east = wallFrames(hub).find((f) => f.wall === 'east')!;
+    const plan = new WallPlan(hub, east, sizeOf);
+    const low = plan.occupants.filter((o) => o.y0 < 0.1 && o.y1 > 1 && o.y1 < 1.2);
+    // The joints' faces, 3 mm off the wall, below the boards: their feet.
+    const feet = new Map<string, number>();
+    for (const v of points(geometryOf(hub, 'paint')!)) {
+      if (Math.abs(east.at - v.x - 0.003) > 1e-4 || v.y > 4.2) continue;
+      const key = v.z.toFixed(3);
+      feet.set(key, Math.min(feet.get(key) ?? 9, v.y));
+    }
+    expect(feet.size).toBeGreaterThan(4);
+    for (const [key, foot] of feet) {
+      const z = Number(key);
+      if (plan.openings.some((o) => o.a0 - 0.1 < z && z < o.a1 + 0.1)) continue;
+      expect(foot).toBeCloseTo(low.some((o) => o.a0 < z && z < o.a1) ? 1.12 : 0.1, 3);
+    }
+    expect([...feet.values()].some((y) => y < 0.2)).toBe(true);
   });
 
   it('grows a green wall where a closed subject has no door, clear of all that hangs there', () => {
@@ -205,9 +240,13 @@ describe('the hall, home and clean dressing', { timeout: 30_000 }, () => {
     expect((min.x + max.x) / 2).toBeCloseTo(oculus!.position[0], 3);
     expect((min.z + max.z) / 2).toBeCloseTo(oculus!.position[2], 3);
     expect((max.x - min.x) / width).toBeGreaterThan(OCULUS_PANE);
-    // Over the prop's glowing ring (0.065 m under its top), under the ceiling.
-    expect(min.y).toBeGreaterThan(oculus!.position[1] + 0.125 - 0.1 + 0.02);
-    expect(max.y).toBeLessThan(hub.bounds.max[1] - 0.05);
+    // Just over the prop's glowing ring, which it is wider than, and under the ceiling.
+    const [, height = 0] = sizeOf('hub-oculus') ?? [];
+    const ring = HUB_PROPS.oculus([width, height, width]).find((p) => p.finish === 'body');
+    ring!.geometry.computeBoundingBox();
+    const top = oculus!.position[1] + height / 2 + ring!.geometry.boundingBox!.max.y;
+    expect(min.y).toBeGreaterThan(top + 0.005);
+    expect(max.y).toBeLessThan(hub.bounds.max[1] - 0.04);
   });
 
   it('keeps the corridor flat on its walls, its far end the palest', () => {
