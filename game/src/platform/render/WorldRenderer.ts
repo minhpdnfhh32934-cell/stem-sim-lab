@@ -451,6 +451,8 @@ export class WorldRenderer implements GameSystem {
   private readonly holdDecor = new Set<string>();
   /** A loaded scene's decor and people being built over frames (buildEntry): nothing is drawn. */
   private building = false;
+  /** While a loaded scene's first frame is asked for (prepareEntry): compileReflected at once. */
+  private entering = false;
   /** The loaded scene's first-frame preparation (prepareEntry), awaited by the entry. */
   private entryReady: Promise<void> = Promise.resolve();
   /** Objects being drawn once before they are shown (warmDraw), a batch a frame. */
@@ -923,7 +925,11 @@ export class WorldRenderer implements GameSystem {
     this.laptop = new LaptopView(this.scene, game);
     this.tablet = new TabletView(game);
     this.circuits = new CircuitView(this.scene, game, this.palette, this.props, this.fire.smoke);
-    this.mirrors = new Mirrors(this.hands.group, (on) => this.body.reflecting(on));
+    this.mirrors = new Mirrors(
+      this.hands.group,
+      (on) => this.body.reflecting(on),
+      (target) => this.compileReflected(target),
+    );
     this.experiment = new ExperimentView(game);
     // A launcher's trail and marks made for a scene being attached: compiled with it (holdForAttach).
     this.experiment.made = (stationId, objects) => {
@@ -981,6 +987,9 @@ export class WorldRenderer implements GameSystem {
     const resize = () => this.resize();
     window.addEventListener('resize', resize);
     this.subscriptions.add(() => window.removeEventListener('resize', resize));
+    const restored = () => this.mirrors.remake(); // a restored context has no programs
+    this.canvas.addEventListener('webglcontextrestored', restored);
+    this.subscriptions.add(() => this.canvas.removeEventListener('webglcontextrestored', restored));
     this.observeDevicePixels();
     this.resize();
 
@@ -1756,6 +1765,7 @@ export class WorldRenderer implements GameSystem {
         if (this.sleep.holds(object)) object.layers.set(ASLEEP_LAYER);
         else object.layers.set(0);
       }
+      this.mirrors.remake(); // a mirror near reflects it once its door opens
     }
     const ms = Math.round(performance.now() - start);
     this.game.log.info(`Shaders of ${pending.length} new objects ready in ${ms} ms${detail}`);
@@ -1852,6 +1862,8 @@ export class WorldRenderer implements GameSystem {
      * moment (the lights-on show's copies), each program at least begun by then.
      */
     issueAll = false,
+    /** A mirror's target, for what it reflects; none: where the frame draws. */
+    mirror: THREE.WebGLRenderTarget | null = null,
   ): Promise<number> {
     // One object per program (programKey.ts): the others compile nothing more. A hall's ~1400
     // objects (Phase N1) were each taken through three's program choice twice (compile, then
@@ -1872,7 +1884,7 @@ export class WorldRenderer implements GameSystem {
       // Under High the frame draws into the composer's target, whose programs are not the
       // canvas's: compiled for it.
       const target = renderer.getRenderTarget();
-      if (this.post) renderer.setRenderTarget(this.post.target);
+      if (mirror ?? this.post) renderer.setRenderTarget(mirror ?? this.post?.target ?? null);
       const before = renderer.info.programs?.length ?? 0;
       renderer.compile(standInRoot(some), this.camera, lights); // issued: the GPU process compiles them
       renderer.setRenderTarget(target);
@@ -1898,7 +1910,7 @@ export class WorldRenderer implements GameSystem {
         waited += wait;
       }
       if (this.renderer !== renderer) return waited;
-      if (this.post) renderer.setRenderTarget(this.post.target);
+      if (mirror ?? this.post) renderer.setRenderTarget(mirror ?? this.post?.target ?? null);
       const compiled = renderer.compileAsync(standInRoot(issued), this.camera, lights);
       renderer.setRenderTarget(target);
       await compiled;
@@ -2010,8 +2022,11 @@ export class WorldRenderer implements GameSystem {
     // labels, uploads and first draws wait until someone comes near (#481).
     // Their places are worked out first: done as a room wakes, they took 30 ms of one frame.
     this.scene.updateMatrixWorld();
-    const [x, , z] = this.game.state.player.position;
+    const [x, y, z] = this.game.state.player.position;
     this.sleep.judge(x, z, false);
+    // The mirrors' glass made now: compiled with the rest.
+    renderer.getDrawingBufferSize(this.bufferSize);
+    this.mirrors.setScale(this.mirrorScale, this.bufferSize.x, this.bufferSize.y);
     const all: THREE.Object3D[] = [];
     const pending: THREE.Object3D[] = [];
     const masks: number[] = [];
@@ -2025,7 +2040,16 @@ export class WorldRenderer implements GameSystem {
     });
     this.standIns(this.scene, all);
     try {
-      const compiling = withTimeout(this.compileReady(renderer, all), ENTRY_WAIT_MS);
+      const screen = this.compileReady(renderer, all);
+      // Then, for its own target, what a mirror near reflects (compileReflected).
+      this.mirrorEye.set(x, y + this.game.state.player.eyeHeight, z);
+      this.entering = true;
+      this.mirrors.update(this.mirrorEye, this.roomVisible);
+      this.entering = false; // (compileReflected has read it: it asks in this same task)
+      const compiling = withTimeout(
+        Promise.all([screen, this.mirrors.ready()]).then(([programs]) => programs),
+        ENTRY_WAIT_MS,
+      );
       const compile = { done: false };
       compiling.then(
         () => (compile.done = true),
@@ -2108,6 +2132,36 @@ export class WorldRenderer implements GameSystem {
     await compiled;
     if (this.renderer === renderer) this.keepPrograms(renderer);
     return added;
+  }
+
+  /**
+   * What a mirror may reflect, compiled for its target (Mirrors `warm`): another colour space and no
+   * tone mapping make other programs than the screen's, which its first reflection linked in one
+   * frame (2026-12-29). Hidden parts too, and rooms asleep or behind a shut door: they are shown in
+   * front of it later. At once under the entry's light, in batches while the game is played.
+   */
+  private async compileReflected(target: THREE.WebGLRenderTarget): Promise<void> {
+    const renderer = this.renderer;
+    if (!renderer) return;
+    const all = meshesIn([this.scene]);
+    try {
+      if (this.entering) {
+        renderer.setRenderTarget(target);
+        try {
+          renderer.compile(standInRoot(distinctPrograms(all)), this.camera, this.scene);
+        } finally {
+          renderer.setRenderTarget(null); // the canvas again, as between frames
+        }
+      } else await this.compileOnly(renderer, all, COMPILE_BATCH, this.scene, false, target);
+      // Each frame drawn meanwhile puts its materials back on the screen's programs, the only ones
+      // compileAsync asks about: every program is asked.
+      while (this.renderer === renderer && renderer.info.programs?.some((p) => !programReady(p))) {
+        await nextFrame();
+      }
+      if (this.renderer === renderer) this.keepPrograms(renderer);
+    } catch (error) {
+      this.game.log.warn('What a mirror reflects did not compile', error);
+    }
   }
 
   /** Copies of `root`'s parts in the materials they switch to later (swaps), to compile. */
@@ -2539,6 +2593,7 @@ export class WorldRenderer implements GameSystem {
         this.resolution.reset(); // the full buffer under the new preset (resized just below)
         this.setLighting(this.enhanced ? 'enhanced' : 'basic');
         this.resize();
+        this.mirrors.remake(); // the new finishes' programs
       }),
     );
   }

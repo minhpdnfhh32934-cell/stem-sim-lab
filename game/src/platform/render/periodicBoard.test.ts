@@ -30,6 +30,14 @@ describe('the periodic table display', () => {
     const uploads: THREE.Texture[] = [];
     const parent = new THREE.Group();
     const board = new PeriodicBoard(parent, game, (texture) => uploads.push(texture));
+    // Mapped from the start: a first map changes its program, linked then in a frame (2026-12-29).
+    const blank = parent.getObjectByName('periodic-board-print') as THREE.Mesh;
+    const first = blank.material as THREE.MeshStandardMaterial;
+    expect([first.map !== null, first.emissiveMap !== null, blank.visible]).toEqual([
+      true,
+      true,
+      false,
+    ]);
     board.update(2); // found (it looks once a second), its print started
     const print = parent.getObjectByName('periodic-board-print') as THREE.Mesh;
     const material = print.material as THREE.MeshStandardMaterial;
