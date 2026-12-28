@@ -98,12 +98,16 @@ uniform vec2 uPoleMinus;
 uniform vec2 uPoleMove;
 uniform float uNeedleGlow;
 uniform float uTogether;
-/** 0 under the magnet or a charge … 1 clear of it: no needle sticks half out from behind them. */
+/**
+ * How much of a needle is drawn: 1 clear of the magnet and the charges, smaller near them, and gone
+ * (0) where it would stick half out from behind them or be too small to be read.
+ */
 float clearOf( vec2 p ) {
   vec2 a = p - uPolePlus;
   vec2 bar = uTogether * ( uPoleMinus - uPolePlus );
   float along = clamp( dot( a, bar ) / max( dot( bar, bar ), 0.001 ), 0.0, 1.0 );
-  return smoothstep( 0.08, 0.15, min( length( a - along * bar ), distance( p, uPoleMinus ) ) );
+  float size = smoothstep( 0.08, 0.15, min( length( a - along * bar ), distance( p, uPoleMinus ) ) );
+  return size < 0.6 ? 0.0 : size;
 }
 vec2 poleField( vec2 p ) {
   vec2 a = p - uPolePlus;
@@ -208,6 +212,9 @@ export const COMPASS: NeedleWall = {
   glow: 0,
 };
 
+/** From the wall (m): a charge's sign lies on its flat ball, in its middle from the side too. */
+const SIGN = [0.036, 0.0432] as const;
+
 /** The field booth, on the east wall: the + charge goes 1 m towards the − one and back. */
 export const CHARGES: NeedleWall = {
   isIn: (room) => room.zone === 'electricity' && room.dark,
@@ -224,11 +231,11 @@ export const CHARGES: NeedleWall = {
     ];
   },
   bodies: (at) => [
-    piece(at.dome([-1, 0.1], 0.08, 0.05), '#D94848', MOVING),
-    piece(at.slab([-1, 0.1], [0.07, 0.016], 0.058, 0.066), '#ffffff', MOVING),
-    piece(at.slab([-1, 0.1], [0.016, 0.07], 0.058, 0.066), '#ffffff', MOVING),
-    piece(at.dome([0.95, -0.1], 0.08, 0.05), '#3B82F6', FIXED),
-    piece(at.slab([0.95, -0.1], [0.07, 0.016], 0.058, 0.066), '#ffffff', FIXED),
+    piece(at.dome([-1, 0.1], 0.08, 0.03), '#D94848', MOVING),
+    piece(at.slab([-1, 0.1], [0.064, 0.016], ...SIGN), '#ffffff', MOVING),
+    piece(at.slab([-1, 0.1], [0.016, 0.064], ...SIGN), '#ffffff', MOVING),
+    piece(at.dome([0.95, -0.1], 0.08, 0.03), '#3B82F6', FIXED),
+    piece(at.slab([0.95, -0.1], [0.064, 0.016], ...SIGN), '#ffffff', FIXED),
   ],
   plus: [-1, 0.1],
   minus: [0.95, -0.1],
