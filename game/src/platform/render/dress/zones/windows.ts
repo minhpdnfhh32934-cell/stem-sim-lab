@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import type { RoomDefinition, Wall, Zone } from '../../../../world/definitions';
 import { onWall, type Patch, type Pieces, wallBox, type WallFrame } from '../frame';
+import { ivy } from '../ivy';
 import { painted } from '../paint';
 
 // The Physics rooms' windows (2026-12-25): ribbons high on their outside walls, over everything a
 // learner reads, and a tall window in the corner of two low rooms. The glass is a flat pane in the
-// finish `outside-sky`, which the renderer paints with the sky; no light comes from it.
+// finish `outside-sky`, which the renderer paints with the sky; no light comes from it. Under some
+// of them ivy hangs from a trough, clear of the boards and signs below.
 
 interface WindowSpec {
   readonly wall: Wall;
@@ -19,20 +21,47 @@ interface WindowSpec {
   readonly panes: number;
   /** A bar across at this height (m). */
   readonly bar?: number;
+  /** Troughs of ivy under it: along the wall from its low end, and how far down it hangs (m). */
+  readonly ivy?: readonly (readonly [from: number, to: number, long: number])[];
 }
 
 const WINDOWS: Partial<Record<Zone, readonly WindowSpec[]>> = {
   kinematics: [
-    { wall: 'east', along: [0.65, 11.25], up: [2.95, 5.25], panes: 4 },
-    { wall: 'west', along: [0.65, 7.25], up: [2.95, 5.25], panes: 2 },
+    {
+      wall: 'east',
+      along: [0.65, 11.25],
+      up: [2.95, 5.25],
+      panes: 4,
+      ivy: [[0.7, 11.2, 0.9]],
+    },
+    {
+      wall: 'west',
+      along: [0.65, 7.25],
+      up: [2.95, 5.25],
+      panes: 2,
+      ivy: [[0.7, 3, 0.9]],
+    },
   ],
   dynamics: [{ wall: 'north', along: [1.2, 10.8], up: [2.95, 3.9], panes: 4 }],
-  energy: [{ wall: 'north', along: [1.1, 7.9], up: [2.95, 3.9], panes: 3 }],
+  energy: [
+    { wall: 'north', along: [1.1, 7.9], up: [2.95, 3.9], panes: 3, ivy: [[3.45, 5.55, 0.7]] },
+  ],
   matter: [
     { wall: 'north', along: [0.25, 3.35], up: [2, 3.45], panes: 1 },
     { wall: 'north', along: [7.65, 10.75], up: [2, 3.45], panes: 1 },
   ],
-  waves: [{ wall: 'south', along: [0.2, 11.6], up: [2.95, 3.85], panes: 4 }],
+  waves: [
+    {
+      wall: 'south',
+      along: [0.2, 11.6],
+      up: [2.95, 3.85],
+      panes: 4,
+      ivy: [
+        [3.35, 5.95, 0.7],
+        [7.15, 9.75, 0.7],
+      ],
+    },
+  ],
   electricity: [{ wall: 'south', exactly: [12.25, 13.85], up: [1.05, 3.45], panes: 1, bar: 2.62 }],
   magnetism: [{ wall: 'south', exactly: [8.05, 10.35], up: [1.05, 3.45], panes: 2, bar: 2.62 }],
 };
@@ -40,6 +69,7 @@ const WINDOWS: Partial<Record<Zone, readonly WindowSpec[]>> = {
 export interface Window extends Patch {
   readonly panes: number;
   readonly bar?: number | undefined;
+  readonly ivy: readonly (readonly [number, number, number])[];
 }
 
 /** The windows of a room's wall, whose panels meet at `edges`. */
@@ -50,10 +80,12 @@ export function windowsOf(
 ): Window[] {
   return (room.zone ? (WINDOWS[room.zone] ?? []) : [])
     .filter((w) => w.wall === wall)
-    .map(({ along, exactly, up: [y0, y1], panes, bar }) => {
+    .map(({ along, exactly, up: [y0, y1], panes, bar, ivy: green = [] }) => {
       const [from, to] = (exactly ?? along ?? [0, 0]).map((a) => span[0] + a) as [number, number];
       const joints = along ? edges.filter((e) => e >= from - 1e-6 && e <= to + 1e-6) : [];
-      return { a0: joints[0] ?? from, a1: joints[joints.length - 1] ?? to, y0, y1, panes, bar };
+      const [a0, a1] = [joints[0] ?? from, joints[joints.length - 1] ?? to];
+      const troughs = green.map(([g0, g1, long]) => [span[0] + g0, span[0] + g1, long] as const);
+      return { a0, a1, y0, y1, panes, bar, ivy: troughs };
     });
 }
 
@@ -120,4 +152,5 @@ export function addWindow(out: Pieces, frame: WallFrame, w: Window): void {
       onWall(frame, (i0 + i1) / 2, (j0 + j1) / 2, PANE_D),
     ),
   );
+  w.ivy.forEach(([g0, g1, long], k) => ivy(out, frame, [g0, g1], w.y0 - 0.01, long, 11 + k));
 }
