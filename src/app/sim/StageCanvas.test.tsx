@@ -325,6 +325,23 @@ describe('StageCanvas while the run is paused (#402)', () => {
     expect(Math.max(...xs.slice(1).map((x, k) => x - (xs[k] ?? 0)))).toBeLessThan(0.051);
   });
 
+  it('the trail of a lesson without end: the wide swings of before stay', async () => {
+    await act(async () => {
+      await sim.open('simplePendulum');
+    });
+    sim.history.clear();
+    // A swing that dies away: past the first minute nothing moves.
+    for (let i = 0; i <= 150 * 60; i++)
+      sim.history.push(i / 60, Float64Array.of(i < 3600 ? Math.sin(i / 20) : 0));
+    grid.lines = [];
+    unmount();
+    mount([], { trail: (s) => [{ x: s[0] ?? 0, y: 0 }] });
+    const xs = grid.lines.map((track) => track.map((pt) => pt.x));
+    // The latest minute, then the state on screen; what came before it is drawn first.
+    expect(Math.max(...(xs.pop() ?? []).slice(0, -1))).toBe(0);
+    expect(Math.max(...xs.flat())).toBeGreaterThan(0.99);
+  });
+
   it('the trail of a lap longer than a minute: the whole latest lap', async () => {
     await act(async () => {
       await sim.open('uniformCircularMotion', { params: { r: 10, v: 0.1 } });
