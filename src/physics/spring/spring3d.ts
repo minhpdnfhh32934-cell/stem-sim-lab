@@ -82,8 +82,9 @@ export function spring3d(q: SpringInput, swing = 0, shortest = shortestLength(q)
     DENOMINATORS.find((n) => span / n + 1.5 * drawnSize(n) <= longest) ??
     Math.ceil(span / (longest - 0.06));
   const size = drawnSize(ratio);
+  // Of a spring with no length left (l₀ = 0, or drawn very small) the coil is still one to be seen.
   const r = Math.min(
-    (0.12 * len) / ratio,
+    Math.max((0.12 * len) / ratio, 0.1 * size),
     q.vertical ? Math.min(0.19 * size, 0.024) : Math.min(0.16 * size, 0.018),
   );
   const coil: Coil = {

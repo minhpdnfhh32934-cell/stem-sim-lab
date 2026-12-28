@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Line2 } from 'three/examples/jsm/lines/Line2.js';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Params } from '../types';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
 import { drawStats } from '@/ui/three/drawStats';
@@ -187,6 +187,44 @@ describe('spring 3D', () => {
     natural.geometry.computeBoundingBox();
     expect(natural.geometry.boundingBox?.max.y).toBeCloseTo((0.25 * 9.8) / 100, 6);
     expectAllFreed(kit, track, start);
+  });
+
+  it('a spring with no length left is still one to be seen, and the plate a name can be read on', () => {
+    const asked: [number, number][] = [];
+    const spy = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
+      this: HTMLCanvasElement,
+    ) {
+      asked.push([this.width, this.height]);
+      return null;
+    });
+    // Typed or imported: no slider goes there.
+    for (const p of [
+      { l0: 0, x0: 0.05 },
+      { l0: 0, x0: 0 },
+      { l0: 0, x0: 0.05, g: 0 },
+      { l0: 0.3, x0: 30_000 },
+      { l0: 0.3, x0: 0.05, v0: 1e6 },
+    ])
+      for (const vertical of [0, 1]) {
+        const id = JSON.stringify({ ...p, vertical });
+        const run = { m: 0.25, k: 100, ...p, vertical };
+        const { L, kit, track, start } = open(run, () => buffer(p.x0, 0, 0));
+        const coil = kit.scene.getObjectByName('spring-coil') as THREE.Mesh;
+        const at = coil.geometry.getAttribute('position').array;
+        expect(at.length, id).toBe(3 * WIRE_SIDES * wireRings(L.coil));
+        expect(Array.from(at).every(Number.isFinite), id).toBe(true);
+        expect(L.coil.r, id).toBeGreaterThan(0.003);
+        const { x: w, y: h } = kit.scene.getObjectByName('mass-plate')?.scale ?? { x: 0, y: 0 };
+        expect(h, id).toBeGreaterThan(0.005);
+        expect(w / h, id).toBeLessThan(6);
+        expectAllFreed(kit, track, start);
+      }
+    spy.mockRestore();
+    expect(asked.length).toBeGreaterThan(0);
+    for (const [w, h] of asked) {
+      expect(Math.min(w, h)).toBeGreaterThanOrEqual(16);
+      expect(Math.max(w, h)).toBeLessThanOrEqual(4096);
+    }
   });
 
   it('tells drawn coils that touch from a spring pressed to nothing, which no real one can be', () => {

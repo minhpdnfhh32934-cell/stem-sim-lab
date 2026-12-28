@@ -70,11 +70,15 @@ export default function Spring3DView() {
     ];
     return { swing: swingOf(input, states), shortest: shortestOf(input, states) };
   }, [params, intervened]);
+  // Looks for the shortest length of the spring through 400 moments: not at every frame.
+  const { far, ratio, tight, pressed } = useMemo(
+    () => spring3d(springInput(params), dragged?.swing, dragged?.shortest),
+    [params, dragged],
+  );
   if (place === undefined) return <StageSkeleton />;
   const q = springInput(params);
   const photo = place !== null;
   const swing = dragged?.swing;
-  const { far, ratio, tight, pressed } = spring3d(q, swing, dragged?.shortest);
   const S = sym(locale);
   const header = `k = ${fmtQty(locale, q.k, 'N/m')}, m = ${fmtQty(locale, q.m, 'kg')}`;
   const x = sim.renderState?.[SP.x] ?? q.x0;

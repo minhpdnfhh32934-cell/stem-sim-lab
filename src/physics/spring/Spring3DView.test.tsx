@@ -7,7 +7,12 @@ import type { Params } from '../types';
 import { SP, SpringEngine, springInput } from './engine';
 import { springPendulum } from './scenes';
 import Spring3DView from './Spring3DView';
+import { spring3d } from './spring3d';
 
+vi.mock('./spring3d', async (importOriginal) => {
+  const real = await importOriginal<typeof import('./spring3d')>();
+  return { ...real, spring3d: vi.fn(real.spring3d) };
+});
 vi.mock('@/biology/view3d/Bio3DView', () => ({
   Bio3DView: ({ caption, scene }: { caption?: string; scene: { buildKey: string } }) => (
     <p data-testid="caption" data-key={scene.buildKey}>
@@ -36,6 +41,21 @@ function caption(p: Params, locale: 'vi' | 'en') {
   cleanup();
   return text;
 }
+
+it('looks for the shortest length of the spring once a run, not at every frame', () => {
+  useSimStore.setState({ params: { ...springPendulum.defaults } });
+  render(<Spring3DView />);
+  const before = vi.mocked(spring3d).mock.calls.length;
+  for (let i = 0; i < 5; i++)
+    act(() => {
+      useSimStore.setState((s) => ({ tick: s.tick + 1 }));
+    });
+  expect(vi.mocked(spring3d).mock.calls.length).toBe(before);
+  act(() => {
+    useSimStore.setState({ params: { ...springPendulum.defaults, x0: 0.1 } });
+  });
+  expect(vi.mocked(spring3d).mock.calls.length).toBeGreaterThan(before);
+});
 
 describe('the caption of the spring in 3D', () => {
   const NO_REAL = { vi: 'lò xo thật không nén được như vậy', en: 'no real spring goes that far' };
