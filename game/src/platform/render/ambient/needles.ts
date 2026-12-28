@@ -107,7 +107,7 @@ float clearOf( vec2 p ) {
   vec2 bar = uTogether * ( uPoleMinus - uPolePlus );
   float along = clamp( dot( a, bar ) / max( dot( bar, bar ), 0.001 ), 0.0, 1.0 );
   float size = smoothstep( 0.08, 0.15, min( length( a - along * bar ), distance( p, uPoleMinus ) ) );
-  return size < 0.6 ? 0.0 : size;
+  return size < 0.75 ? 0.0 : size;
 }
 vec2 poleField( vec2 p ) {
   vec2 a = p - uPolePlus;
