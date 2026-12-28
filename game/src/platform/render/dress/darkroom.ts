@@ -18,7 +18,7 @@ import {
   WallPlan,
   wallPoint,
 } from './frame';
-import { drawnOn, mixed, type Point, ribbon } from './zones/flat';
+import { disc, drawnOn, mixed, type Point, ribbon } from './zones/flat';
 
 // The optics darkroom (Phú 2026-12-11: the dark booth made striking, as a modern school's optics
 // room is). Matte navy acoustic panels on charcoal walls, a strip of white light's six colours
@@ -41,7 +41,7 @@ const SEAM = 0.03;
 /** The acoustic panels' colour (the finish `acoustic`), into which a booth's lines fade. */
 const WALL = '#2b3b52';
 /** The upper wall's diagrams: their centre height (m) and half size. */
-const DIAGRAM_Y = 3.65;
+const DIAGRAM_Y = 3.9;
 const DIAGRAM = [0.95, 0.62] as const;
 /** The laser's zone along the side walls, from the mural's wall (m). */
 const LASER_REACH = 2.1;
@@ -133,8 +133,14 @@ function boothLines(out: Pieces, room: RoomDefinition, frame: WallFrame): void {
   } else {
     for (let k = 0; k < 24; k++) {
       const t = (2 * Math.PI * (k + 0.5)) / 24;
-      draw(Array.from({ length: 41 }, (_, i) => at(0.35 + ((reach - 0.35) * i) / 40, t)));
+      draw(Array.from({ length: 41 }, (_, i) => at(0.2 + ((reach - 0.2) * i) / 40, t)));
     }
+    // The charge they leave: a positive one, as in the electricity room's drawing.
+    out.add('paint', place(disc(cx, cy, 0.12, ink, 32)));
+    const front = drawnOn(frame, frame.span, 0, PANEL_D + 0.0016);
+    const [a, b] = [0.065, 0.026];
+    out.add('paint', front(ribbon([at(a, 0), at(a, Math.PI)], b, WALL)));
+    out.add('paint', front(ribbon([at(a, Math.PI / 2), at(a, -Math.PI / 2)], b, WALL)));
   }
 }
 
