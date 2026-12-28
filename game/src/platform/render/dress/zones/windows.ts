@@ -1,13 +1,12 @@
-import * as THREE from 'three';
 import type { RoomDefinition, Wall, Zone } from '../../../../world/definitions';
-import { onWall, type Patch, type Pieces, wallBox, type WallFrame } from '../frame';
+import { type Patch, type Pieces, wallBox, type WallFrame } from '../frame';
 import { ivy } from '../ivy';
 import { painted } from '../paint';
 
 // The Physics rooms' windows (2026-12-25): ribbons high on their outside walls, over everything a
-// learner reads, and a tall window in the corner of two low rooms. The glass is a flat pane in the
-// finish `outside-sky`, which the renderer paints with the sky; no light comes from it. Under some
-// of them ivy hangs from a trough, clear of the boards and signs below.
+// learner reads, and a tall window in the corner of two low rooms. The glass is in the finish
+// `outside-sky`, which the renderer paints with the sky; its light is worked into the room's paint
+// (`daylit`). Under some of them ivy hangs from a trough, clear of the boards and signs below.
 
 interface WindowSpec {
   readonly wall: Wall;
@@ -144,13 +143,9 @@ export function addWindow(out: Pieces, frame: WallFrame, w: Window): void {
       seal(a0, a1, y1 - SEAL, y1);
       seal(a0, a0 + SEAL, y0 + SEAL, y1 - SEAL);
       seal(a1 - SEAL, a1, y0 + SEAL, y1 - SEAL);
+      // A pane each, as boxes: `daylit` takes the sky's light from every one of them.
+      out.add('outside-sky', wallBox(frame, a0, a1, y0, y1, PANE_D - 0.004, PANE_D));
     }
   }
-  out.add(
-    'outside-sky',
-    new THREE.PlaneGeometry(i1 - i0, j1 - j0).applyMatrix4(
-      onWall(frame, (i0 + i1) / 2, (j0 + j1) / 2, PANE_D),
-    ),
-  );
   w.ivy.forEach(([g0, g1, long], k) => ivy(out, frame, [g0, g1], w.y0 - 0.01, long, 11 + k));
 }

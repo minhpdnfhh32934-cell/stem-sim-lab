@@ -1,5 +1,6 @@
 import type { RoomDefinition, Wall, Zone } from '../../../world/definitions';
 import { type ZoneColors, zoneOf } from '../zones';
+import { daylit } from './daylight';
 import {
   type DressPart,
   facingWall,
@@ -141,7 +142,7 @@ export function starshipDeck(room: RoomDefinition, sizeOf: SizeOf): DressPart[] 
       drawing.draw(out, frame, [a0, a1], drawing.up, DRAWING_D, colors, PANEL);
     }
   });
-  return out.parts();
+  return daylit(out.parts());
 }
 
 /** The panels' module (m): as near to it as an even number of equal panels along the wall allows. */

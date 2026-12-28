@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { RoomDefinition, Zone } from '../../../world/definitions';
 import { rod } from '../props/parts';
 import { ZONE_COLORS } from '../zones';
+import { daylit } from './daylight';
 import {
   type DressPart,
   type Patch,
@@ -102,7 +103,7 @@ export function futureGallery(room: RoomDefinition, sizeOf: SizeOf): DressPart[]
   addDoorAccents(room, frames, out);
   addInfoPanels(frames, plans, out);
   addIvy(frames, out);
-  return out.parts();
+  return daylit(out.parts());
 }
 
 /** Where the doors' gates stand on a wall (none round the way in, on the west end). */
