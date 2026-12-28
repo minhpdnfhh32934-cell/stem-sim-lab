@@ -193,14 +193,14 @@ const TRAY_BORDER = 0.015;
 const TRAY_CUT = 0.001;
 const LIP = 0.008;
 /** Its back (what stands on the shelf is seen against it), trays and lips. */
-const SHELF_LOOK = { back: '#eef2f5', tray: '#55626f', lip: '#d3dade' };
+const SHELF_LOOK = { back: '#f3f9ff', tray: '#55626f', lip: '#d3dade' };
 /** The same where the room is kept dark (Optics, the booths): nothing white beside a beam. */
 const SHELF_DARK: typeof SHELF_LOOK = { back: '#7f8c9a', tray: '#333c46', lip: '#9aa7b3' };
 
 /** How far the shade reaches on a shelf's back (m) under a board and beside a side, and its depth. */
-const SHADE = { under: 0.16, beside: 0.14, dark: 0.6 };
+const SHADE = { under: 0.16, beside: 0.14, dark: 0.7 };
 /** The back's normals lean down by 45°: no lamp overhead grazes it, whose shadows would be saws. */
-const LEAN = Math.SQRT1_2;
+const LEAN = Math.PI / 4;
 
 /**
  * The back seen between two boards (y0 to y1, ±x, facing +z at z), painted as deep in its corners
@@ -216,9 +216,9 @@ const shelfBack = (x: number, y0: number, y1: number, z: number, hex: string) =>
     const [column, row] = [i % 4, Math.floor(i / 4)];
     if (column === 1 || column === 2) at.setX(i, column === 1 ? -inner : inner);
     if (row === 1) at.setY(i, low);
-    const lit = (column % 3 === 0 ? 0.75 : 1) * (row === 0 ? SHADE.dark : 1);
+    const lit = (column % 3 === 0 ? 0.82 : 1) * (row === 0 ? SHADE.dark : 1);
     colour.setXYZ(i, lit * colour.getX(i), lit * colour.getY(i), lit * colour.getZ(i));
-    normal.setXYZ(i, 0, -LEAN, LEAN);
+    normal.setXYZ(i, 0, -Math.sin(LEAN), Math.cos(LEAN));
   }
   return g;
 };
