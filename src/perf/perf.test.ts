@@ -148,11 +148,10 @@ describe('FrameMonitor', () => {
 
 describe('memory watchdog', () => {
   it('fires once when crossing the threshold and re-arms after recovering', async () => {
-    const { MemoryWatchdog, thresholdMB, RAM_BUDGET_MB } = await import('./memory');
+    const { MemoryWatchdog, thresholdMB } = await import('./memory');
     const dog = new MemoryWatchdog();
     const at = (usedMB: number) => dog.check({ usedMB, limitMB: null });
     const limit = thresholdMB({ usedMB: 0, limitMB: null });
-    expect(limit).toBeLessThan(RAM_BUDGET_MB);
     expect(at(limit - 1)).toBe('ok');
     expect(at(limit + 1)).toBe('high');
     expect(at(limit + 5)).toBe('ok'); // no repeated warnings
@@ -161,7 +160,12 @@ describe('memory watchdog', () => {
     expect(at(limit + 1)).toBe('high');
   });
 
-  it('uses the heap limit when it is lower than the budget', async () => {
+  it('says nothing about the heap SimLab 3D takes (it warned at every start of the game)', async () => {
+    const { MemoryWatchdog } = await import('./memory');
+    expect(new MemoryWatchdog().check({ usedMB: 330, limitMB: 4096 })).toBe('ok');
+  });
+
+  it('uses the heap limit when it is low', async () => {
     const { thresholdMB } = await import('./memory');
     expect(thresholdMB({ usedMB: 0, limitMB: 100 })).toBeCloseTo(80);
   });

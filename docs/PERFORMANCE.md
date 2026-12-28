@@ -613,7 +613,7 @@ Tải thêm khi mở lần đầu: bãi cỏ 1,5 MB, xưởng 0,95 MB. Mức Th�
 **Thước rơi với hai người:** `timing3d.test.ts` đo cả cảnh với đúng số tam giác của hai mô hình Rocketbox nguồn; mỗi người gộp thành ba mẻ vật liệu. Hai bàn tay dự phòng (chỉ khi không tải được người): **15 lệnh vẽ, 2 410 tam giác**. Hai người: **19 lệnh vẽ, 17 162 tam giác** (người chiếm 6 lệnh, 16 960 tam giác), tính với năm đường nối nhãn; trên màn hình thường có bốn. Đều dưới `PLACE_BUDGET` (40 lệnh vẽ, 30 000 tam giác), không tính lượt vẽ bóng. Từ 23/12/2026 mỗi điểm trùng của mô hình chỉ lưu một lần (GLB 0,89 MB → 0,37 MB, tính cả thế tay thứ hai).
 
 **Watchdog bộ nhớ** (`src/perf/memory.ts`): 10 giây đọc heap JS một lần (WebView2/Chromium). Khi vượt
-80 % ngân sách 300 MB (hoặc 80 % giới hạn heap), app giải phóng bộ nhớ đệm đã đăng ký (ví dụ: bản
+1000 MB (hoặc 80 % giới hạn heap, nếu thấp hơn; trước 28/12/2026 là 240 MB, nên lần nào mở SimLab 3D cũng báo), app giải phóng bộ nhớ đệm đã đăng ký (ví dụ: bản
 ghi đồ thị vật lý giữ lại một nửa số mẫu — chỉ giảm độ phân giải đồ thị, không ảnh hưởng mô phỏng)
 và hiện cảnh báo một lần. Ở chế độ Nâng cao, thanh trạng thái hiện mức chất lượng, FPS và RAM hiện
 tại; menu Tệp → **Thông tin máy** (#201) cho xem ba số đó, kèm lần đo mức chất lượng.
