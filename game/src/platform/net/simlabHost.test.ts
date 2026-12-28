@@ -89,7 +89,12 @@ describe('the game inside SimLab: room server and chat checks (#339)', () => {
       for (const alone of [{}, { parent: null }, { parent: {} }, foreign]) {
         expect(await inside(alone)).toBe(system);
       }
-      expect(await inside(parentOf(() => !system), false)).toBe(system); // the game on its own
+      expect(
+        await inside(
+          parentOf(() => !system),
+          false,
+        ),
+      ).toBe(system); // the game on its own
     }
   });
 

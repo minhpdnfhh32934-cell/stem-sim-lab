@@ -170,12 +170,17 @@ describe('room dressing', { timeout: 30_000 }, () => {
   it("paints a door's gate as one wall: beside and over the door its pieces meet in the same light", () => {
     const room = content.rooms.get('physics-lab');
     const { geometry } = dressRoom(room, sizeOf).find((p) => p.finish === 'paint')!;
-    const [p, n, c] = [geometry.attributes.position!, geometry.attributes.normal!, geometry.attributes.color!];
+    const [p, n, c] = [
+      geometry.attributes.position!,
+      geometry.attributes.normal!,
+      geometry.attributes.color!,
+    ];
     for (const o of room.openings.filter((o) => o.wall === 'north')) {
       for (const x of [o.center - o.width / 2, o.center + o.width / 2]) {
         const meeting = new Map<string, number[]>();
         for (let i = 0; i < p.count; i++) {
-          if (n.getZ(i) < 0.99 || Math.abs(p.getX(i) - x) > 1e-3 || p.getY(i) < o.height - 1e-3) continue;
+          if (n.getZ(i) < 0.99 || Math.abs(p.getX(i) - x) > 1e-3 || p.getY(i) < o.height - 1e-3)
+            continue;
           const y = p.getY(i).toFixed(3);
           meeting.set(y, [...(meeting.get(y) ?? []), c.getX(i)]);
         }
