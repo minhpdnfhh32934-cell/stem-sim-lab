@@ -28,7 +28,7 @@ export function ivy(
   out.add('paint', painted(box(w, h, d, 0, -h / 2, d / 2), TROUGH).applyMatrix4(place));
   const leaves = new Leaves();
   const [at, tip, up] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-  const strands = Math.round(w / 0.12);
+  const strands = Math.round(w / 0.095);
   for (let i = 0; i < strands; i++) {
     const [r, q] = [hash(i, seed), hash(i + 0.5, seed)];
     const x = -w / 2 + ((i + 0.2 + 0.6 * r) * w) / strands;
@@ -36,13 +36,16 @@ export function ivy(
     const from = d - 0.02 + 0.04 * r;
     out.add(
       'paint',
-      painted(box(0.008, length, 0.008, x, 0.04 - length / 2, from), STEM).applyMatrix4(place),
+      painted(
+        new THREE.PlaneGeometry(0.009, length).translate(x, 0.04 - length / 2, from),
+        STEM,
+      ).applyMatrix4(place),
     );
     const count = Math.max(3, Math.round(length / 0.075));
     for (let k = 0; k < count; k++) {
       const t = k / (count - 1);
       const turn = (k % 2 ? 0.75 : -0.75) + 0.7 * (hash(k, r) - 0.5); // to one side, then the other
-      const size = (0.15 - 0.055 * t) * (0.8 + 0.4 * hash(i, k));
+      const size = (0.17 - 0.07 * t) * (0.8 + 0.4 * hash(i, k));
       const green = GREENS[Math.min(3, Math.floor(2.2 * t + 1.6 * hash(k, i)))];
       // Over the trough's lip first, then down in front of the wall.
       at.set(x, 0.06 - t * length, from);
@@ -54,14 +57,14 @@ export function ivy(
   out.add('paint', leaves.geometry().applyMatrix4(place));
 }
 
-/** The green wall's plants, in drifts: their greens in turn, their leaves' length (m) and droop. */
+/** The green wall's plants, in drifts: their greens in turn, their leaves' length (m) and how they hang. */
 const PLANTS = [
-  { colors: ['#2f6a37', '#3b7d3f', '#4a8f49'], size: 0.24, droop: 0.9 },
-  { colors: ['#7fb04c', '#93c25a', '#a7cf6d'], size: 0.17, droop: 0.4 },
-  { colors: ['#3f8a63', '#56a079', '#6db48c'], size: 0.21, droop: 1.3 },
-  { colors: ['#5a9a3f', '#6aa851', '#83b85c'], size: 0.15, droop: 0.2 },
+  { colors: ['#4d9a4f', '#5dab59', '#6fbb66'], size: 0.27, hang: -1 },
+  { colors: ['#a9d169', '#bcdd7c', '#cfe793'], size: 0.2, hang: 0.7 },
+  { colors: ['#5fae8a', '#76c09d', '#8fd0b0'], size: 0.24, hang: -1 },
+  { colors: ['#79b956', '#8cc867', '#a2d67b'], size: 0.19, hang: 0.9 },
 ].map((p) => ({ ...p, colors: p.colors.map((c) => new THREE.Color(c)) }));
-const SOIL = '#24382a';
+const SOIL = '#3c5a3e';
 const FRAME = '#3a424b';
 
 /** A green wall in a slim frame over the patch of a wall: living plants in drifts, set close. */
@@ -78,7 +81,8 @@ export function greenWall(out: Pieces, f: WallFrame, { a0, a1, y0, y1 }: Patch):
   const place = onWall(f, (a0 + a1) / 2, y0, 0.05);
   const leaves = new Leaves();
   const [at, tip, up] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-  const step = 0.13;
+  const step = 0.105;
+  const light = new THREE.Vector3(0, 0.75, 0.66);
   const [columns, rows] = [Math.floor(w / step), Math.floor(h / step)];
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < columns; i++) {
@@ -92,10 +96,11 @@ export function greenWall(out: Pieces, f: WallFrame, { a0, a1, y0, y1 }: Patch):
       if (!plant) continue;
       const turn = 1.6 * (q - 0.5);
       at.set(x, y, 0.02 + 0.05 * r);
-      tip.set(turn, 0.35 - plant.droop + 0.4 * (r - 0.5), 0.75);
-      up.set(0.4 * turn, 0.75, 0.75);
+      tip.set(turn, plant.hang, 0.4 + 0.2 * r);
+      up.set(0.3 * turn, 0.3, 1);
       const reach = Math.min(1, (w / 2 - Math.abs(x)) / 0.1 + 0.5); // inside its frame
-      leaves.add(at, tip, up, plant.size * (0.8 + 0.4 * q) * reach, plant.colors[(i + 2 * j) % 3]);
+      const color = plant.colors[(i + 2 * j) % 3];
+      leaves.add(at, tip, up, plant.size * (0.8 + 0.4 * q) * reach, color, light);
     }
   }
   out.add('paint', leaves.geometry().applyMatrix4(place));

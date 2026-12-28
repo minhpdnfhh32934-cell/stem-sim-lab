@@ -83,7 +83,13 @@ const HALF = 0.6;
 const PAINT = 0.002;
 
 /** A blue track with white edges, a tick on both at every metre and a bar across at every five. */
-function paintLane(out: Pieces, frame: WallFrame, line: string, track: string, white: string): void {
+function paintLane(
+  out: Pieces,
+  frame: WallFrame,
+  line: string,
+  track: string,
+  white: string,
+): void {
   const [north] = frame.span;
   const flat = (hex: string, m0: number, m1: number, d0: number, d1: number, y: number) => {
     const [a0, a1] = [north + mark(m1), north + mark(m0)];
@@ -96,7 +102,8 @@ function paintLane(out: Pieces, frame: WallFrame, line: string, track: string, w
     const across = (a: number, b: number) => [Math.min(a, b), Math.max(a, b)] as const;
     flat(white, from, to, ...across(edge(0), edge(0.045)), PAINT);
     for (let m = 1; m <= LANE; m++) {
-      if (m % 5 === 0) flat(line, m - 0.035, m + 0.035, ...across(edge(0.045), side * 0.025), PAINT);
+      if (m % 5 === 0)
+        flat(line, m - 0.035, m + 0.035, ...across(edge(0.045), side * 0.025), PAINT);
       else flat(white, m - 0.015, m + 0.015, ...across(edge(0.045), edge(0.17)), PAINT);
     }
   }

@@ -19,13 +19,17 @@ export class Leaves {
   private readonly color: number[] = [];
   private readonly index: number[] = [];
 
-  /** A leaf `size` long from its stalk at `at`, growing towards `tip`, its upper side to `up`. */
+  /**
+   * A leaf `size` long from its stalk at `at`, growing towards `tip`, its upper side to `up`. It is
+   * lit as if it faced `light`: leaves close together shine as one plant, not as many slips.
+   */
   add(
     at: THREE.Vector3,
     tip: THREE.Vector3,
     up: THREE.Vector3,
     size: number,
     color?: THREE.Color,
+    light = up,
   ): void {
     const first = this.position.length / 3;
     ALONG.copy(tip).normalize();
@@ -38,7 +42,9 @@ export class Leaves {
         at.z + size * (a * ALONG.z + s * SIDE.z + u * TO.z),
       );
       // The halves catch the light a little apart.
-      const [x, y, z] = [up.x + 0.5 * s * SIDE.x, up.y + 0.5 * s * SIDE.y, up.z + 0.5 * s * SIDE.z];
+      const x = light.x + 0.5 * s * SIDE.x;
+      const y = light.y + 0.5 * s * SIDE.y;
+      const z = light.z + 0.5 * s * SIDE.z;
       const n = Math.hypot(x, y, z);
       this.normal.push(x / n, y / n, z / n);
       const shade = a === 0 ? 0.6 : 1;
