@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { wallFrames } from '../dress/frame';
 import { band, drawnOn, mixed, type Point, ribbon, toned } from '../dress/zones/flat';
+import { CORNICE } from '../dress/starship';
 import { DEEP, LEVEL, PLACE, TOP, TUBE, VESSELS } from '../dress/zones/matter';
 import { ZONE_COLORS } from '../zones';
 import { G, levelRun, tapFlow, VESSEL_FLOW } from './laws';
@@ -92,6 +93,8 @@ const LAW: Law = {
     if (!frame) return [];
     const along = PLACE.along.map((a) => frame.span[0] + a) as [number, number];
     ground = frame.floor + PLACE.up;
+    // Out of the band under the ceiling (dress/starship.ts), as a real pipe would come.
+    const ceiling = room.bounds.max[1] - room.bounds.min[1] - CORNICE - PLACE.up;
     const at = (d: number) => drawnOn(frame, along, PLACE.up, d);
     const [glass, inside, over] = [at(GLASS_D), at(WATER_D), at(LINE_D)];
     const drawn = (points: Point[], width: number) =>
@@ -109,7 +112,7 @@ const LAW: Law = {
       // The filling pipe; the tap, its handle; the drain that takes the water away.
       drawn(
         [
-          [PIPE.x, TOP + 0.26],
+          [PIPE.x, ceiling],
           [PIPE.x, PIPE.y],
         ],
         0.07,

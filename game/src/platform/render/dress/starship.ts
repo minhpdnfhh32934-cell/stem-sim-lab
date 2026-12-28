@@ -32,7 +32,7 @@ const MID = [1.075, 2.62] as const;
 const RAIL = [2.635, 2.7] as const;
 const UPPER_FROM = 2.715;
 /** The band under the ceiling, from the ceiling down, and the joint round every panel. */
-const CORNICE = 0.3;
+export const CORNICE = 0.3;
 const JOINT = 0.012;
 /** Depths off the wall (m): the panels, the bands a little behind them, a drawing on them. */
 const PANEL_D = 0.012;
