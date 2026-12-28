@@ -163,16 +163,16 @@ describe('the moving decorations', () => {
     const [at, law] = [mesh.geometry.getAttribute('position'), mesh.geometry.getAttribute('aLaw')];
     const top = new THREE.Box3();
     const p = new THREE.Vector3();
-    let swell = 0;
+    let [swell, radius] = [0, 0];
     for (let i = 0; i < at.count; i++) {
       if (Math.abs(law.getY(i) - 0.5) > 1e-6) continue;
       top.expandByPoint(p.fromBufferAttribute(at, i));
-      swell = law.getZ(i);
+      [swell, radius] = [law.getX(i), law.getZ(i)];
     }
     expect(top.getCenter(new THREE.Vector3()).distanceTo(ball.center)).toBeLessThan(0.002);
-    const dark = top.max.y - ball.center.y;
-    expect(dark).toBeLessThan(ball.radius); // at rest inside it
-    expect(dark + swell).toBeGreaterThan(1.3 * ball.radius); // and out of it as it shines
+    expect(radius).toBeCloseTo(ball.radius, 3);
+    expect(top.max.y - ball.center.y).toBeLessThan(0.9 * ball.radius); // at rest inside it
+    expect(swell).toBeGreaterThan(1.5); // and well out of it as it shines
     expect(new Set(law.array.filter((_, i) => i % 3 === 1)).size).toBe(EMBLEM.strobes.length + 1);
     // Drawn during the flight, not after it.
     expect(mesh.visible).toBe(false);

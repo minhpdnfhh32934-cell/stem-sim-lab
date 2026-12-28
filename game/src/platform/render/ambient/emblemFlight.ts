@@ -4,8 +4,9 @@ import { sphere } from '../props/parts';
 import { type Law, lawPiece, piece } from './lawPiece';
 
 // The hub's emblem is a measured flight: every so often its strobe images and the ball light one
-// after another along it, at the times the menu lights them (emblemShape.ts `strobes[].at`). Small
-// balls laid inside the emblem's own, swelling out of them as they shine. The dial stands still.
+// after another along it, at the times the menu lights them (emblemShape.ts `strobes[].at`), in the
+// ball's own amber: it is seen to fly through them. Balls laid inside the emblem's own, swelling out
+// of them as they shine and dropping back in once they are of their colour. The dial stands still.
 
 /** The item the hub's emblem is (props/hub.ts `emblem` draws it). */
 export const EMBLEM_ITEM = 'simlab-emblem';
@@ -14,10 +15,18 @@ const BALL_AT_S = 0.5;
 const SWEEP_S = 1;
 const AGAIN_S = 12;
 const LEAD_S = 0.15;
-/** How long an image shines on after its moment (s). */
-const TAIL_S = 0.4;
-/** A light's size within the emblem's ball while dark, and at its brightest (× the ball's radius). */
-const [DARK, BRIGHT] = [0.85, 1.4];
+/** How long an image shines on after its moment (s): three or four are lit at once. */
+const TAIL_S = 0.55;
+/**
+ * A light's size (× the emblem's ball): hidden within it; the least it is seen at, never the ball's
+ * own size, where the two surfaces would cut through each other; an image's and the ball's at the
+ * brightest.
+ */
+const [DARK, LEAST, IMAGE, BALL] = [0.85, 1.04, 2.3, 1.75];
+/** Below this share of its light it is of the emblem's colour, and gone. */
+const OUT = 0.04;
+/** The light's colour (linear), a little over what the lit room's white is, under High's bloom. */
+const AMBER = new THREE.Color('#ff9a2e').multiplyScalar(1.35);
 
 const LAW: Law = {
   name: 'emblem-flight',
@@ -29,12 +38,13 @@ const LAW: Law = {
     const side = Math.min(w, h, d);
     const s = side / EMBLEM.size;
     const [x0 = 0, y0 = 0, z0 = 0] = placed?.position ?? [];
+    // Of the emblem's own colours (palette.ts emblem-pale, emblem-warm) until they are lit.
     const images = [
-      ...EMBLEM.strobes.map((image) => ({ ...image, color: '#e9f8ff' })),
-      { ...EMBLEM.ball, at: BALL_AT_S, color: '#ffc46b' },
+      ...EMBLEM.strobes.map((image) => ({ ...image, color: EMBLEM.colors.pale, swell: IMAGE })),
+      { ...EMBLEM.ball, at: BALL_AT_S, color: EMBLEM.colors.warm, swell: BALL },
     ];
     const pieces: THREE.BufferGeometry[] = [];
-    for (const { x, y, r, at, color } of images) {
+    for (const { x, y, r, at, color, swell } of images) {
       const a = (x - EMBLEM.size / 2) * s;
       const ball = () => sphere(r * s * DARK, a, y0 + side - y * s, 0, 16);
       // The two crossed copies share the ball, on their common axis.
@@ -42,19 +52,21 @@ const LAW: Law = {
         const placedBall = ball()
           .rotateY(turn + (placed?.rotationY ?? 0))
           .translate(x0, 0, z0);
-        pieces.push(piece(placedBall, color, [1, at, r * s * (BRIGHT - DARK)]));
+        pieces.push(piece(placedBall, color, [swell, at, r * s]));
       }
     }
     return pieces;
   },
-  reach: [0.1, 0.1, 0.1],
+  reach: [0.16, 0.16, 0.16],
   uniforms: () => ({ uFlight: { value: new THREE.Vector2(-10, 0) } }), // the sweep's time, its strength
   head: 'uniform vec2 uFlight;',
+  // Drawn by its glow alone, as the emblem's balls are (a surface so dark that no lamp shows on it).
   move: /* glsl */ `
 float since = uFlight.x - aLaw.y;
 float lit = uFlight.y * smoothstep( - 0.12, 0.0, since ) * exp( - max( since, 0.0 ) / ${TAIL_S} );
-at += objectNormal * aLaw.z * lit;
-glow = lit;`,
+if ( lit > ${OUT} ) at += objectNormal * aLaw.z * ( mix( ${LEAST}, aLaw.x, lit ) - ${DARK} );
+vColor.rgb = 0.01 * mix( vColor.rgb, vec3( ${AMBER.toArray().join(', ')} ), lit );
+glow = 100.0;`,
   seconds: LEAD_S + SWEEP_S + 4 * TAIL_S,
   againS: AGAIN_S,
   hidden: true,
