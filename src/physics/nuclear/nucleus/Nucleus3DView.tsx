@@ -17,10 +17,12 @@ import { buildNucleusScene } from '../scene3d';
 import { L } from './card';
 import { useNucleusStore } from './store';
 
-const CAPTION = L(
-  'Hạt nhân gồm A nucleon, đúng Z proton (đỏ cam) và A − Z neutron (xanh), trong quả cầu bán kính R mà app tính theo công thức (21.1). Các nucleon vẽ cùng cỡ nên hạt nhân lớn hơn có cùng mật độ; chỗ nằm, sự rung nhẹ lúc đầu hay khi bấm vào hình và dấu + in trên proton chỉ để minh họa. Quả cầu mờ là hạt nhân lớn nhất trong Bảng 21.1.',
-  'The nucleus holds A nucleons, exactly Z protons (orange) and A − Z neutrons (blue), in a ball of the radius R the app computes from formula (21.1). All nucleons are drawn the same size, so a bigger nucleus has the same density; where each nucleon sits, its slight trembling at first or when you press the picture and the + printed on the protons are illustrations. The faint ball is the largest nucleus of Table 21.1.',
-);
+/** `trembles`: not with reduced motion, where the nucleons never move. */
+const caption = (trembles: boolean) =>
+  L(
+    `Hạt nhân gồm A nucleon, đúng Z proton (đỏ cam) và A − Z neutron (xanh), trong quả cầu bán kính R mà app tính theo công thức (21.1). Các nucleon vẽ cùng cỡ nên hạt nhân lớn hơn có cùng mật độ; chỗ nằm${trembles ? ', sự rung nhẹ lúc đầu hay khi bấm vào hình' : ''} và dấu + in trên proton chỉ để minh họa. Quả cầu mờ là hạt nhân lớn nhất trong Bảng 21.1.`,
+    `The nucleus holds A nucleons, exactly Z protons (orange) and A − Z neutrons (blue), in a ball of the radius R the app computes from formula (21.1). All nucleons are drawn the same size, so a bigger nucleus has the same density; where each nucleon sits${trembles ? ', its slight trembling at first or when you press the picture' : ''} and the + printed on the protons are illustrations. The faint ball is the largest nucleus of Table 21.1.`,
+  );
 
 export function Nucleus3DView({ top }: { top: ReactNode }) {
   const Lz = useLocalized();
@@ -32,6 +34,7 @@ export function Nucleus3DView({ top }: { top: ReactNode }) {
   // The largest nucleus of the table, drawn faintly for scale.
   const big = TABLE_21_1.reduce<typeof row>((a, r) => (a && a.A >= r.A ? a : r), row);
   if (!row || !big) return null;
+  const trembles = !prefersReducedMotion();
   const nucleus = nucleus3d(row.Z, row.A);
   const texts = [
     // One line, not two: the lines stand above the nucleus, whose room they take.
@@ -65,13 +68,13 @@ export function Nucleus3DView({ top }: { top: ReactNode }) {
         buildKey: `${symbol}|${locale}`,
         label: texts.join(', '),
         // This part of the lesson has no time bar: they tremble for a moment, then it sleeps.
-        running: rested !== symbol && !prefersReducedMotion(),
+        running: rested !== symbol && trembles,
         onPick: () => {
           setRested(null);
         },
       }}
       top={top}
-      caption={Lz(CAPTION)}
+      caption={Lz(caption(trembles))}
       captionSummary={<PhysicsCaptionSummary />}
     />
   );

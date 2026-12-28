@@ -33,8 +33,14 @@ const FRINGES = L(
   'Nét liền đỏ là vân cực đại (nước dao động mạnh nhất), nét đứt là vân cực tiểu (nước gần như đứng yên).',
   'The full red lines are the maxima (the water moves most), the dashed ones the minima (it is almost still).',
 );
-/** What the two kinds of lines mean, in sight without opening the caption. */
+/** Sources closer than λ/2: no point has a path difference of half a wavelength, so no minimum. */
+const MAXIMA = L(
+  'Nét liền đỏ là vân cực đại (nước dao động mạnh nhất).',
+  'The full red line is the maximum (the water moves most).',
+);
+/** What the lines mean, in sight without opening the caption. */
 const KEY = L('đỏ: cực đại · nét đứt: cực tiểu', 'red: maxima · dashed: minima');
+const KEY_MAXIMA = L('đỏ: cực đại', 'red: maximum');
 const CROWDED = L(
   'Vân quá sít: phóng to hình để thấy các nét.',
   'The lines lie too close together here: zoom in to see them.',
@@ -84,7 +90,9 @@ export default function Interference3DView() {
   const steady = q.f1 === q.f2;
   // It leaves out lines that would run into each other, and waves finer than the pixels.
   const size = ((coarse ? COARSE_PIXELS : 1) * lambdaMin) / (view.xMax - view.xMin);
-  const crowded = !tooFine && steady && size < CROWDED_SIZE;
+  const minima = Math.abs(q.d) >= q.lambda1 * (0.5 - 1e-9);
+  // Without minima there is one line only.
+  const crowded = !tooFine && steady && minima && size < CROWDED_SIZE;
   const faint = !tooFine && size < FAINT_SIZE;
   const Q = (v: number, u: string) => fmtQty(locale, v, u);
   const header =
@@ -137,11 +145,13 @@ export default function Interference3DView() {
                   Lz(L('Độ cao đúng tỉ lệ', 'Height drawn to scale')))}
             </span>
           )}
-          {!tooFine && steady && !crowded && <span className="chem-chip">{Lz(KEY)}</span>}
+          {!tooFine && steady && !crowded && (
+            <span className="chem-chip">{Lz(minima ? KEY : KEY_MAXIMA)}</span>
+          )}
         </>
       }
       caption={[
-        ...(tooFine ? [] : [CAPTION, steady ? FRINGES : BEATS]),
+        ...(tooFine ? [] : [CAPTION, !steady ? BEATS : minima ? FRINGES : MAXIMA]),
         ...(crowded ? [CROWDED] : []),
         DRAWN,
         ...(place ? [PHOTO] : []),

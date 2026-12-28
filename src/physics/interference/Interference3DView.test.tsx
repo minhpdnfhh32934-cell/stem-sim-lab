@@ -55,6 +55,26 @@ describe('the ripple tank says what its picture leaves out', () => {
   );
 
   it.each([
+    ['vi', 'đỏ: cực đại', 'cực tiểu', 'Vân quá sít'],
+    ['en', 'red: maximum', 'minima', 'too close together'],
+  ] as const)(
+    'names no minima where the sources are too close, in %s',
+    (locale, key, none, crowded) => {
+      // λ = 3 cm. The second picture is so wide that λ is a few pixels: still one line.
+      for (const own of [{ d: 0.01 }, { d: 0.0149 }, { d: 0.01, d1: 1, d2: 1, v: 0.8 }]) {
+        const said = texts(locale, own);
+        expect(said.chips).toContain(key);
+        for (const word of [none, crowded]) expect(said.chips + said.caption).not.toContain(word);
+      }
+      // From λ/2 on they are there.
+      for (const d of [0.015, 0.02]) {
+        expect(texts(locale, { d }).chips).toContain(none);
+        expect(texts(locale, { d }).caption).toContain(none);
+      }
+    },
+  );
+
+  it.each([
     ['vi', 'Vân quá sít', 'chỗ đó mặt nước để phẳng', 'mặt nước 3D để phẳng'],
     ['en', 'too close together', 'the water is left flat.', 'the 3D water is left flat'],
   ] as const)('in %s', (locale, crowded, faint, flat) => {
