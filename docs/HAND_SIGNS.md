@@ -182,11 +182,19 @@ Trung vị từ lúc giơ ngón tới lúc đi gần như không đổi (0,20–
 **Sửa thêm ngày 29/12/2026, sau khi Codex soát và một lượt soát nữa** (cột "sau" ở bảng trên là số đo lại với các sửa này): lúc nào thì
 thôi giữ có một luật như trên; tay lỡ hở được tính từ lần đọc đầu tiên thấy hở tới lần đọc đầu tiên thấy nắm lại, nên ở 7,5 lần đọc mỗi giây ba lần
 đọc hở (0,4 giây) vẫn là một nắm tay, và một lần đọc không chắc lúc tay đang mở không làm việc đếm bắt đầu lại; máy đứng hình quá một
-giây thì nắm tay vẫn đang nắm là nắm tay cũ, kể cả khi vừa mất dấu tay ngay trước đó; một bàn tay khác vào chỗ của tay trước không làm nốt
+giây thì nắm tay vẫn đang nắm là nắm tay cũ, kể cả khi vừa mất dấu tay ngay trước đó, hay khi quay lại nó bị mép hình cắt hoặc đọc không chắc một
+lúc (hình như vậy không nói gì về nắm tay; khoảng không có hình nào không tính là hở); một bàn tay khác vào chỗ của tay trước không làm nốt
 cú nắm đang dở và không mở nắm thay nó. Trên thước đo này không số nào kém đi: bấm E nhầm ít hơn một chút, cú vung nhận được và thời gian từ lúc giơ ngón tới lúc đi giữ nguyên. Đã thử cho bàn tay mới
 bắt đầu lại từ đầu hẳn (cả bước đi lẫn cú vung), nhưng phần lớn "bàn tay mới" là chính tay đó vừa đưa nhanh và bị mất một hình: bị ngắt lúc
 đang đi tăng 10–16 % và cú vung nhận được giảm 12–15 %, nên bước đi và cú vung vẫn đi tiếp như sau một lần mất dấu. Thước đo này
 không có ai kéo bằng nắm tay, nên việc giữ và thả chỉ được kiểm bằng test ở 7, 10 và 25 lần đọc mỗi giây.
+
+Codex soát lần hai tìm thêm bảy chỗ quanh cùng mấy luật này. Nguyên nhân chung: điều biết về một bàn tay nằm rải ở nhiều biến, mỗi biến được xóa
+ở một chỗ riêng, nên cùng một hình mà nghĩa khác đi sau một lần đứng hình, sau khi mất dấu hay khi có tay khác vào thay. Nay mỗi bàn tay có một hồ
+sơ, làm mới ở một chỗ, và "vẫn là nắm tay đó" chỉ tính từ điều đã thấy. `play.test.ts` thêm 1.000 chuỗi ngẫu nhiên ở mỗi nhịp 7, 10 và 25
+lần đọc mỗi giây (xòe, nắm, chỉ, không rõ, bị cắt, mất dấu, đứng hình tới 2 giây, tay khác, người khác, bảng mở hay đóng), kiểm ba điều luôn phải
+đúng: chưa thấy hở quá 0,5 giây thì một nắm tay chỉ là một lần bấm; xòe chắc 0,7 giây rồi nắm thì luôn là một lần bấm; 0,7 giây sau lần đọc nắm
+cuối cùng thì không giữ gì nữa. Các chuỗi đó tìm ra thêm bốn trường hợp cùng loại, đã sửa.
 
 **Người mô phỏng** (chương trình điều khiển game thật qua `play.ts`, 40 lần mỗi việc) nhắm và bấm E vào một vật 4 cm, khi luật này và phần
 sửa của game cùng chạy: trung vị 10,0 → 3,2 giây khi đọc tay tốt và đã quen, 9,1 → 3,4 giây với kiểu đọc của webcam và người mới; trúng
