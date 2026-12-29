@@ -90,6 +90,8 @@ export interface HandPlay {
     /** Another number: another hand took the pointer. */
     readonly revision: number;
   } | null;
+  /** `cursor.revision` also while there is no cursor: only a hand that takes the pointer changes it. */
+  readonly pointer: number;
 }
 
 /** SimLab's hand control by camera: the game never sees the camera, only what the hands ask. */

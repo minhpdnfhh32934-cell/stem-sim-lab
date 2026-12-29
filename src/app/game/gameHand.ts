@@ -36,6 +36,8 @@ export interface GameHandPlay extends HandPlay {
    * a mirror) and whether it is closed (a fist, a pinch, a hand closed as around a cup: `grasp.ts`).
    */
   cursor: { x: number; y: number; pressed: boolean; revision: number } | null;
+  /** `cursor.revision` also while there is no cursor: only a hand that takes the pointer changes it. */
+  pointer: number;
 }
 
 interface Signs {
@@ -220,7 +222,7 @@ function followCursor(hands: readonly (PlayHand | null | undefined)[], frame: Ta
     next !== cursorHand ||
     (next !== null && frame.first?.[next] === true) ||
     frame.newPerson === true;
-  if (cursorNew) cursorRevision++;
+  if (cursorNew && next !== null) cursorRevision++;
   cursorHand = next;
   if (cursorNew) cursorOpen = false;
   const pointer = next === null ? null : pointers[next].getState();
@@ -293,6 +295,7 @@ export const gameHand: GameHand = {
       cursor: pointer?.source
         ? { x: pointer.x, y: pointer.y, pressed, revision: cursorRevision }
         : null,
+      pointer: cursorRevision,
     };
   },
 };

@@ -116,9 +116,10 @@ export class HandInput implements GameSystem {
   private asked: HandChoice | null = null;
   /**
    * What was pressed in the choice, done as the next frame begins, like a key, or once what plays has
-   * ended; and which hand the pointer was then (`HandPlay.cursor`): it is not done for another one.
+   * ended; and which hand the pointer was then (`HandPlay.cursor`; null: the mouse's): it is not done
+   * for another one.
    */
-  private picked: { readonly option: HandOption; readonly hand: number | undefined } | null = null;
+  private picked: { readonly option: HandOption; readonly hand: number | null } | null = null;
   /** Seconds played, and when a fist was last told that nothing is there. */
   private clock = 0;
   private saidAt = -Infinity;
@@ -141,7 +142,7 @@ export class HandInput implements GameSystem {
   }
 
   pick(option: HandOption): void {
-    this.picked = { option, hand: this.seen?.cursor?.revision };
+    this.picked = { option, hand: this.seen?.cursor?.revision ?? null };
   }
 
   cancel(): void {
@@ -329,9 +330,9 @@ export class HandInput implements GameSystem {
   }
 
   /** A frame of the choice: what the hand pressed is done; it closes with that, or as it no longer holds. */
-  private answer(asked: HandChoice, { cursor }: HandPlay): void {
+  private answer(asked: HandChoice, { pointer }: HandPlay): void {
     const { interaction, actions } = this.game;
-    if (this.picked?.hand !== cursor?.revision) this.picked = null;
+    if ((this.picked?.hand ?? pointer) !== pointer) this.picked = null;
     const aimed = () =>
       interaction.focusedPart === asked.part && interaction.heldId === asked.held;
     // Looked away while something plays: what waits for its end is dropped, not kept for a look back.

@@ -28,6 +28,7 @@ export const STILL: HandPlay = {
   items: 0,
   hold: null,
   cursor: null,
+  pointer: 0,
 };
 
 type Side = 0 | 1;

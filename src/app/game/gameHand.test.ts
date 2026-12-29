@@ -1385,7 +1385,7 @@ describe.each([7, 10, 25])('out of step with the game (%i readings a second)', (
   let done: string[];
 
   /** So many readings, each with the frames of the game until the next one. */
-  const live = (hand: HandFrame, readings: number) => {
+  const live = (hand: HandFrame | null, readings: number) => {
     for (let k = 0; k < readings; k++) {
       show(hand, 1, every);
       frames(Math.round(60 / hz));
@@ -1485,6 +1485,24 @@ describe.each([7, 10, 25])('out of step with the game (%i readings a second)', (
     expect(done).toEqual([]);
     busy.mockReturnValue(false);
     live(drawnHand('open'), 1);
+    expect(done).toEqual(['trigger']);
+    busy.mockRestore();
+  });
+
+  it.each([
+    ['its hand is lowered meanwhile', drawnHand('open'), null],
+    ['the mouse pressed it and a hand comes', null, drawnHand('open')],
+  ])('what waits is done too when %s', (_, before, after) => {
+    const option = askAtMagnet();
+    const busy = vi.spyOn(game.actions, 'busy', 'get').mockReturnValue(true);
+    live(before, hz);
+    expect(gameHand.play('panel')?.cursor === null).toBe(before === null);
+    hands.pick(option);
+    live(after, hz);
+    expect(gameHand.play('panel')?.cursor === null).toBe(after === null);
+    expect(done).toEqual([]);
+    busy.mockReturnValue(false);
+    live(after, 1);
     expect(done).toEqual(['trigger']);
     busy.mockRestore();
   });
