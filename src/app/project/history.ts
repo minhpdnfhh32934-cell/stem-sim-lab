@@ -103,6 +103,12 @@ export async function refreshHistory(): Promise<void> {
   }
 }
 
+/**
+ * The last state of every row changed since the app opened: a save can fail (storage full, disk
+ * error), and the row must not go back to the state saved before it.
+ */
+const latest = new Map<number, string>();
+
 export async function deleteHistory(id: number): Promise<void> {
   await historyBackend.remove(id);
   await refreshHistory();
@@ -110,6 +116,7 @@ export async function deleteHistory(id: number): Promise<void> {
 
 export async function clearHistory(): Promise<void> {
   await historyBackend.clear();
+  latest.clear();
   await refreshHistory();
 }
 
@@ -152,6 +159,7 @@ async function onTopicChanged() {
     const row: Row = { id: null, added };
     current = row;
     row.id = await added;
+    latest.delete(row.id); // the browser gives the id of a deleted row again
     await refreshHistory();
   } catch (e) {
     console.error('history', e);
@@ -174,7 +182,7 @@ function flushSave() {
 export async function latestEntry(e: HistoryEntry): Promise<HistoryEntry> {
   flushSave();
   await writing;
-  return useHistoryStore.getState().entries.find((x) => x.id === e.id) ?? e;
+  return { ...e, snapshot: latest.get(e.id) ?? e.snapshot };
 }
 
 function scheduleSave() {
@@ -185,7 +193,11 @@ function scheduleSave() {
   if (!snap) return;
   clearTimeout(saveTimer);
   const row = current;
-  const save = (id: number) => historyBackend.update(id, serializeSnapshot(snap));
+  const save = (id: number) => {
+    const text = serializeSnapshot(snap);
+    latest.set(id, text);
+    return historyBackend.update(id, text);
+  };
   pendingSave = () => {
     // At once when it can be: the page may be closing.
     writing = (row.id === null ? row.added.then(save) : save(row.id))
