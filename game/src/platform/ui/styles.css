@@ -1015,6 +1015,10 @@ html:not([data-device='computer']) .results-main {
   font-weight: 600;
 }
 
+.results-graphs .graph-title.long {
+  font-size: 11px;
+}
+
 .results-graphs .tick.x {
   text-anchor: middle;
 }

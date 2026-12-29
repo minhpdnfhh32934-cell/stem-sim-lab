@@ -262,6 +262,22 @@ describe('the decimal mark', () => {
     });
   }
 
+  it('the analysis names the theory line in its legend only where it is drawn', () => {
+    const lines = (...masses: number[]) => {
+      const { view } = station(hooke, ...masses.map((mass) => ({ mass })));
+      const { panel, root } = panelFor(view, ENGLISH);
+      const inner = panel as unknown as Inner;
+      inner.analysing = true;
+      inner.render();
+      const drawn = root.all().filter((n) => n.attrs.get('data-line') === 'theory').length;
+      const named = root.all().filter((n) => n.tag === 'li' && /Theory:/.test(n.textContent));
+      return [drawn, named.length];
+    };
+    expect(lines(0.1)).toEqual([0, 0]); // one point: a line from it to itself
+    expect(lines(0.1, 0.1)).toEqual([0, 0]);
+    expect(lines(0.1, 0.2)).toEqual([1, 1]);
+  });
+
   it('is a point in the CSV and the record, whatever the language', () => {
     const record = session.history[0]!;
     expect(runCsv(record)).toMatch(/\d\.\d/);

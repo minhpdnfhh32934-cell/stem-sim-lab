@@ -3,7 +3,6 @@ import { missingFor } from '../../gameplay/experiment/assembly';
 import type { StationView } from '../../gameplay/experiment/StationSystem';
 import {
   type AnalysisRow,
-  analysisColumns,
   analysisQuantity,
   analysisRows,
   fitLine,
@@ -22,24 +21,24 @@ import {
 } from '../../simulation/measurement';
 import type { RunData, RunRecord } from '../../simulation/RunRecord';
 import { type Attrs, el, formatQuantity, svg } from './dom';
-import { extent, niceAxis, scale, tickLabel } from './plot';
+import { extent, niceAxis, scale, tickLabel, titleLines } from './plot';
 import {
+  analysisHeads,
   COMPARE_LIMIT,
   type ComparisonGraph,
   comparisonGraphs,
   formatError,
-  formatResult,
   type GraphData,
   graphFor,
   parameterText,
   parameterValue,
   resultRows,
+  rowText,
   runLabels,
   runOutcome,
   runSettings,
   suppliedInputs,
   toggleRun,
-  withClass,
 } from './results';
 
 /** Series colours; series are also named in a legend, never told apart by colour alone. */
@@ -123,7 +122,12 @@ function plot(
   const sx = scale(ax.min, ax.max, PAD.left, W - PAD.right);
   const sy = scale(ay.min, ay.max, H - PAD.bottom, PAD.top);
 
-  root.append(svg('text', { x: PAD.left, y: 14, class: 'graph-title' }, title));
+  const heading = titleLines(title);
+  heading.forEach((line, i) => {
+    const y = heading.length === 1 ? 14 : 11 + i * 11;
+    const long = heading.length === 1 ? '' : ' long';
+    root.append(svg('text', { x: PAD.left, y, class: `graph-title${long}` }, line));
+  });
   for (const t of ax.ticks) {
     root.append(
       svg('line', { x1: sx(t), x2: sx(t), y1: PAD.top, y2: H - PAD.bottom, class: 'grid' }),
@@ -303,15 +307,6 @@ function download(name: string, text: string): void {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
-
-/** A table value (`formatResult`), its class beside it where the result names one. */
-const show = (
-  t: Texts,
-  value: number | null,
-  unit: string,
-  label: string | null,
-  integer = false,
-) => withClass(formatResult(value, unit, integer, t), label);
 
 const noteFor = (definition: ExperimentDefinition, t: Texts) =>
   el(
@@ -759,13 +754,12 @@ export class ResultsPanel {
     const choose = el('label', 'analysis-choose', `${t.ui('analysis.groupLabel', 'Runs with')}: `);
     choose.append(select);
 
-    const columns = analysisColumns(definition, analysis);
     const table = el('table', 'results-table analysis-table');
     const header = el('tr');
     header.append(
       el('th', undefined, t.ui('analysis.use', 'Fit')),
       el('th', undefined, t.ui('analysis.run', 'Run')),
-      ...columns.map((c) => el('th', undefined, c.unit ? `${c.symbol} (${c.unit})` : c.symbol)),
+      ...analysisHeads(definition, analysis, t).map((head) => el('th', undefined, head)),
     );
     table.append(header);
     for (const row of inGroup) {
@@ -815,8 +809,10 @@ export class ResultsPanel {
         attrs: { 'data-line': 'fit' },
       });
     }
-    if (theory !== null && theoryB !== null && used.length > 0) {
-      const [lo, hi] = extent(xs, used.length);
+    // From one x (one run, or runs of one setting) no line can be drawn, so none is named.
+    const [lo, hi] = extent(xs, used.length);
+    const theoryDrawn = theory !== null && theoryB !== null && lo < hi;
+    if (theoryDrawn) {
       lines.push({
         x: Float64Array.of(lo, hi),
         y: Float64Array.of(theory * lo + theoryB, theory * hi + theoryB),
@@ -854,7 +850,7 @@ export class ResultsPanel {
         ),
       );
     }
-    if (theory !== null && theoryB !== null && used.length > 0) {
+    if (theoryDrawn) {
       const params = {
         y: y.symbol,
         x: x.symbol,
@@ -1230,8 +1226,8 @@ export class ResultsPanel {
       tr.dataset.result = row.id;
       tr.append(
         el('th', undefined, row.label),
-        el('td', 'theory', show(t, row.theory, row.unit, row.theoryClass, row.integer)),
-        el('td', 'measured', show(t, row.measured, row.unit, row.measuredClass, row.integer)),
+        el('td', 'theory', rowText(row, 'theory', t)),
+        el('td', 'measured', rowText(row, 'measured', t)),
         el('td', 'error', formatError(row.errorPercent, t)),
       );
       table.append(tr);
@@ -1421,7 +1417,8 @@ export class ResultsPanel {
         const fitted = curve(m.decay.amplitude0, m.decay.rate);
         lines.push({ ...fitted, count: 41, color: BLUE, dash: '', attrs: { 'data-line': 'fit' } });
       }
-      if (rate !== null && a0 !== null) {
+      const theoryDrawn = rate !== null && a0 !== null && ts.length > 1; // one peak: no line
+      if (theoryDrawn) {
         const envelope = curve(a0, rate);
         lines.push({
           ...envelope,
@@ -1455,7 +1452,7 @@ export class ResultsPanel {
           keyed(BLUE, '', t.ui('oscillation.legendFit', 'Fitted through the peaks: A₀·e^(−σt)')),
         );
       }
-      if (rate !== null && a0 !== null) {
+      if (theoryDrawn) {
         legend.append(
           keyed(
             AMBER,
@@ -1693,16 +1690,12 @@ export class ResultsPanel {
         const row = list[k];
         const td = el('td');
         td.append(
-          el(
-            'span',
-            'measured',
-            show(t, row?.measured ?? null, r.unit, row?.measuredClass ?? null, row?.integer),
-          ),
+          el('span', 'measured', row ? rowText(row, 'measured', t) : '—'),
           el(
             'small',
             'theory',
             t.ui('results.theoryValue', 'theory {value}', {
-              value: show(t, row?.theory ?? null, r.unit, row?.theoryClass ?? null, row?.integer),
+              value: row ? rowText(row, 'theory', t) : '—',
             }),
           ),
         );

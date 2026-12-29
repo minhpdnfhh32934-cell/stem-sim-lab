@@ -2,11 +2,13 @@ import { decimal, ENGLISH, type Texts } from '../../core/i18n';
 import {
   type ExperimentDefinition,
   type ExperimentParameter,
+  isYesNo,
   resultClass,
   shownInputs,
   shownResults,
   theoryShown,
 } from '../../simulation/experiment';
+import { type Analysis, analysisColumns } from '../../simulation/analysis';
 import type { RunData, RunRecord } from '../../simulation/RunRecord';
 import { formatQuantity } from './dom';
 
@@ -25,6 +27,8 @@ export interface ResultRow {
   /** The result's class of each value, to show beside it (`resultClass`). */
   readonly theoryClass: string | null;
   readonly measuredClass: string | null;
+  /** Shown as its class alone (`isYesNo`). */
+  readonly yesNo: boolean;
 }
 
 export interface Series {
@@ -73,6 +77,17 @@ export function formatResult(
   return `${text.replace('-', '−')} ${unit}`;
 }
 
+/** A row's value as the tables write it: its class beside it, or alone for a yes / no. */
+export function rowText(
+  row: Omit<ResultRow, 'id' | 'label' | 'errorPercent'>,
+  of: 'theory' | 'measured',
+  texts: Texts = ENGLISH,
+): string {
+  const named = row[`${of}Class`];
+  if (named && row.yesNo) return named;
+  return withClass(formatResult(row[of], row.unit, row.integer, texts), named);
+}
+
 /**
  * Theory beside measurement for a run, live or recorded: the run's own theory and results; never
  * an answer the student works out (`shownResults`).
@@ -103,6 +118,7 @@ export function resultRows(
       errorPercent,
       theoryClass: resultClass(r, t, texts),
       measuredClass: resultClass(r, m, texts),
+      yesNo: isYesNo(r),
     };
   });
 }
@@ -166,14 +182,14 @@ export function resultSummary(
     if (seen.has(key)) continue;
     seen.add(key);
     const value = results[r.id] ?? NaN;
+    const named = resultClass(r, value, texts);
+    const text =
+      r.format === 'integer'
+        ? formatResult(value, r.unit, true)
+        : formatQuantity(value, r.unit, texts);
     pairs.push([
       r.symbol ?? texts.of(r, 'label'),
-      withClass(
-        r.format === 'integer'
-          ? formatResult(value, r.unit, true)
-          : formatQuantity(value, r.unit, texts),
-        resultClass(r, value, texts),
-      ),
+      named && isYesNo(r) ? named : withClass(text, named),
     ]);
   }
   return pairs;
@@ -184,6 +200,26 @@ export function formatError(errorPercent: number | null, texts: Texts = ENGLISH)
   if (errorPercent === null) return '—';
   if (errorPercent > 0 && errorPercent < 0.005) return decimal('< 0.01 %', texts);
   return `${decimal(errorPercent.toFixed(2), texts)} %`;
+}
+
+/**
+ * The heads of an analysis table: "U (V)". A setting measured in the same table under the same
+ * symbol (the supply's voltage beside the voltmeter's) says that it is the one set.
+ */
+export function analysisHeads(
+  definition: ExperimentDefinition,
+  analysis: Analysis,
+  texts: Texts = ENGLISH,
+): string[] {
+  const columns = analysisColumns(definition, analysis);
+  return columns.map((c) => {
+    const twice = columns.some((o) => o !== c && o.symbol === c.symbol && o.unit === c.unit);
+    const symbol =
+      twice && c.source === 'input'
+        ? texts.ui('analysis.setColumn', '{symbol} set', { symbol: c.symbol })
+        : c.symbol;
+    return c.unit ? `${symbol} (${c.unit})` : symbol;
+  });
 }
 
 // ---- run history ------------------------------------------------------------------------------

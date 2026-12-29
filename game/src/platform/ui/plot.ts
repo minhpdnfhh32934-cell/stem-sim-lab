@@ -34,6 +34,12 @@ export function niceAxis(min: number, max: number, count = 5): Axis {
   return { min: round(lo), max: round(hi), step, ticks };
 }
 
+/** A graph's title in lines of at most `width` characters, broken between words. */
+export function titleLines(title: string, width = 44): string[] {
+  const at = title.length > width ? title.lastIndexOf(' ', width) : -1;
+  return at < 0 ? [title] : [title.slice(0, at), ...titleLines(title.slice(at + 1), width)];
+}
+
 /** Lowest and highest of the first `count` values. */
 export function extent(values: ArrayLike<number>, count: number): [number, number] {
   let lo = Infinity;
