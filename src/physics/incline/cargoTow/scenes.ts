@@ -262,7 +262,7 @@ export const cargoTow: PhysicsScene = {
   params: [totalMassParam, forceParam, lengthParam, gravityParam],
   defaults: CARGO_TOW_DEFAULTS,
   engineParams: cargoEngineParams,
-  validate: (p) => signErrors(cargoTow.params, p, ['m', 'length'], ['g']),
+  validate: (p) => signErrors(cargoTow.params, p, ['m', 'length'], ['F', 'g']),
   scienceCard: () => ({
     title: L('Định luật II Newton', "Newton's second law"),
     model: L(

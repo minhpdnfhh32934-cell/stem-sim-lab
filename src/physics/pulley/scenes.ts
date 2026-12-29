@@ -531,11 +531,12 @@ const mass = (key: 'm1' | 'm2', sym: string): ParamDef => ({
 const notAtwood = (p: Params) => Math.round(p.config ?? 0) !== 0;
 
 function validate(p: Params): LocalizedText[] {
-  const wrong = signErrors(pulley.params, p, ['m1', 'm2'], ['muS', 'muK', 'travel', 'g']);
+  const wrong = signErrors(pulley.params, p, ['m1', 'm2', 'travel'], ['muS', 'muK', 'g']);
   if (wrong.length > 0) return wrong;
   const q = pulleyInput(p);
   const errs = q.config === 2 ? slantErrors(pulley.params, p, 'theta') : [];
-  if (q.muK > q.muS + 1e-12)
+  // The Atwood machine has no friction and hides both coefficients.
+  if (q.config !== 0 && q.muK > q.muS + 1e-12)
     errs.push(
       L(
         'Hệ số ma sát trượt phải ≤ hệ số ma sát nghỉ.',

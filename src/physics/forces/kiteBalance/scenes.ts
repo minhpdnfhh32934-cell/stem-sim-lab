@@ -4,7 +4,7 @@ import { formatDeviation } from '@/app/sim/numbers';
 import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
 import { compareCheck } from '@/physics/tolerance';
-import { L, gravityParam, signErrors } from '@/physics/common/scene-helpers';
+import { L, gravityParam, signErrors, slantErrors } from '@/physics/common/scene-helpers';
 import { SRC, sgk10 } from '@/physics/common/sources';
 import { SYM, both, sym } from '@/physics/common/symbols';
 import { texNum, texQty } from '@/physics/common/tex';
@@ -323,7 +323,11 @@ export const kiteBalance: PhysicsScene = {
     gravityParam,
   ],
   defaults: { ...KITE_BALANCE_DEFAULTS },
-  validate: (p) => signErrors(kiteBalance.params, p, ['m', 'T', 'g'], ['theta']),
+  // Past the vertical the kite would fly upwind: its drag would come out negative.
+  validate: (p) => [
+    ...signErrors(kiteBalance.params, p, ['m', 'T', 'g']),
+    ...slantErrors(kiteBalance.params, p, 'theta'),
+  ],
   view3d: KiteBalance3DView,
   scienceCard: card,
   solve,

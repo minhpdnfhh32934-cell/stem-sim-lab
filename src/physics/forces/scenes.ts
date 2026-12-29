@@ -446,7 +446,7 @@ export const forceComposition: PhysicsScene = {
     m: 1,
   },
   engineParams: (p) => ({ ...p, tEnd: runLength(forceSet(p)) }),
-  validate: (p) => signErrors(forceComposition.params, p, ['m']),
+  validate: (p) => signErrors(forceComposition.params, p, ['m'], ['F1', 'F2', 'F3']),
   scienceCard: card,
   solve,
   graphs,

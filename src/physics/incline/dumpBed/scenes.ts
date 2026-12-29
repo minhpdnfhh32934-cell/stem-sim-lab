@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 import { DIM } from '@/core/units';
-import { L, gravityParam, signErrors } from '../../common/scene-helpers';
+import { L, gravityParam, signErrors, slantErrors } from '../../common/scene-helpers';
 import { SRC, sgk10 } from '../../common/sources';
 import { SYM, both, sym } from '../../common/symbols';
 import { texQty } from '../../common/tex';
@@ -320,7 +320,8 @@ export const dumpBed: PhysicsScene = {
     return out;
   },
   validate: (p) => [
-    ...signErrors(dumpBed.params, p, ['m'], ['d', 'muS', 'muK', 'g']),
+    ...signErrors(dumpBed.params, p, ['m', 'g'], ['d', 'muS', 'muK']),
+    ...slantErrors(dumpBed.params, p, 'theta'),
     ...((p.muK ?? 0.3) <= (p.muS ?? 0.4)
       ? []
       : [
