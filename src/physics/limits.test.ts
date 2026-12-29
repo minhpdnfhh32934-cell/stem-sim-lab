@@ -104,10 +104,6 @@ describe('a number the picture has no meaning for is refused by its name', () =>
     ['cargoTow', 'F', -10],
     ['kiteBalance', 'theta', 120 * deg],
     ['forceComposition', 'F2', -3],
-    ['horizontalProjectile', 'v0', -10],
-    ['droneDrop', 'v0', -10],
-    ['tableEdge', 'v0', -1],
-    ['shotPut', 'v0', -10],
   ])('%s: %s = %s', async (id, key, value) => {
     const scene = await loadScene(id);
     const refused = scene.validate?.({ ...scene.defaults, g: 9.81, [key]: value }) ?? [];

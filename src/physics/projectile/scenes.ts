@@ -71,13 +71,8 @@ function launch(p: Params): ProjectileInput {
  * A body launched from the ground (h0 = 0) without an upward velocity component lands at
  * once: there is no flight to simulate.
  */
-function groundStart(
-  defs: readonly ParamDef[],
-  p: Params,
-  inp = launch(p),
-  notNegative = ['h0', 'v0'],
-): LocalizedText[] {
-  const wrong = signErrors(defs, p, ['m', 'g'], notNegative);
+function groundStart(defs: readonly ParamDef[], p: Params, inp = launch(p)): LocalizedText[] {
+  const wrong = signErrors(defs, p, ['m', 'g'], ['h0']);
   return wrong.length > 0 || inp.h0 > 0 || inp.v0 * Math.sin(inp.angle) > 0
     ? wrong
     : [
@@ -89,7 +84,7 @@ function groundStart(
 }
 
 const thrownFlat = (defs: readonly ParamDef[], p: Params): LocalizedText[] => [
-  ...signErrors(defs, p, ['m', 'g'], ['v0']),
+  ...signErrors(defs, p, ['m', 'g']),
   ...((p.h0 ?? 0) > 0
     ? []
     : [L('Ném ngang cần độ cao ban đầu h₀ > 0.', 'A horizontal throw needs h₀ > 0.')]),
@@ -1561,7 +1556,7 @@ export const freeFall: PhysicsScene = {
   ],
   defaults: { h0: 45, v0: 0, m: 1, g: 9.81 },
   engineParams: freeFallLaunch,
-  validate: (p) => groundStart(freeFall.params, p, launch(freeFallLaunch(p)), ['h0']),
+  validate: (p) => groundStart(freeFall.params, p, launch(freeFallLaunch(p))),
   view: (p) => {
     const b = view(freeFallLaunch(p));
     const s = size(freeFallLaunch(p));
