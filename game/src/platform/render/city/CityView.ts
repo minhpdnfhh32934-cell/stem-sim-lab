@@ -285,13 +285,15 @@ export class CityView {
       .multiplyScalar(400)
       .add(this.sun.target.position);
     this.sun.color.lerpColors(SUN_LOW, SUN_DAY, Math.min(1, up * 2.5));
+    // Down to nothing by night, never hidden: a light less, and every lit material needs another
+    // program, the city's made in the one frame at sunset and at sunrise (up to 1.4 s, 2026-12-29).
     this.sun.intensity = 3.2 * Math.min(1, up * 4);
-    this.sun.visible = up > 0;
     // The city's shadows (High: every building into a 4096² map) are drawn again only once the
     // sun has moved SHADOW_TURN (every ~2 s of play): drawn every repaint, they cost a long frame
-    // twice a second.
+    // twice a second. Not by night, but for a city first seen then: its map must be there.
     const sunNow = SUN_NOW.set(scratch[0], scratch[1], scratch[2]).normalize();
-    if (this.shadowSun.lengthSq() === 0 || sunNow.dot(this.shadowSun) < Math.cos(SHADOW_TURN)) {
+    const moved = up > 0 && sunNow.dot(this.shadowSun) < Math.cos(SHADOW_TURN);
+    if (this.shadowSun.lengthSq() === 0 || moved) {
       this.shadowSun.copy(sunNow);
       this.sun.shadow.needsUpdate = true;
     }
