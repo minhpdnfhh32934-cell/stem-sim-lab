@@ -10,6 +10,7 @@ import { toast } from '@/ui/toast';
 import {
   clearHistory,
   deleteHistory,
+  latestEntry,
   parseCreatedAt,
   useHistoryStore,
   type HistoryEntry,
@@ -30,8 +31,8 @@ export function HistoryList() {
     timeStyle: 'short',
   });
 
-  const reopen = (e: HistoryEntry) => {
-    const r = parseSnapshot(e.snapshot);
+  const reopen = async (e: HistoryEntry) => {
+    const r = parseSnapshot((await latestEntry(e)).snapshot);
     if (!r.ok) {
       toast(
         t(`project.invalid.${r.error}`, { name: t(`topics.${e.topicId}` as MessageKey) }),
@@ -39,7 +40,7 @@ export function HistoryList() {
       );
       return;
     }
-    void restoreSnapshot(r.snapshot);
+    await restoreSnapshot(r.snapshot);
   };
 
   if (entries.length === 0) {
@@ -64,7 +65,7 @@ export function HistoryList() {
                 className="history__open"
                 title={t('history.reopen')}
                 onClick={() => {
-                  reopen(e);
+                  void reopen(e);
                 }}
               >
                 <Icon size={15} strokeWidth={1.75} aria-hidden="true" />

@@ -1,3 +1,5 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
@@ -7,6 +9,7 @@ import { closeModule, openModule } from '@/modules/moduleStore';
 import { inductionClock } from '@/physics/induction/clock';
 import { setInduction } from '@/physics/induction/store';
 import { historyBackend, initHistory } from './history';
+import { HistoryList } from './HistoryList';
 import { parseSnapshot, restoreSnapshot } from './snapshot';
 
 let stop: () => void = () => {};
@@ -104,6 +107,26 @@ describe('every opening keeps its own row', () => {
     expect(saved).toMatchObject({
       snapshot: { topicId: 'obliqueProjectile', physics: { params: { v0: 12 } } },
     });
+  });
+
+  it.each([
+    ['at once', false],
+    ['while its save is being written', true],
+  ])('its row reopened %s after a change gives that change back', async (_when, writing) => {
+    render(createElement(HistoryList));
+    const row = await screen.findByRole('button', { name: /Ném xiên/ });
+    sim.setParam('v0', 12);
+    if (writing) hide('pagehide');
+    fireEvent.click(row);
+    await vi.waitFor(async () => {
+      expect(await historyBackend.list()).toHaveLength(2);
+    });
+    expect(useSimStore.getState().params.v0).toBe(12);
+    const saved = (await historyBackend.list()).map((e) => {
+      const r = parseSnapshot(e.snapshot);
+      return r.ok ? r.snapshot.physics?.params.v0 : r.error;
+    });
+    expect(saved).toEqual([12, 12]);
   });
 
   it('an older row reopened over the same lesson leaves the newer row alone', async () => {

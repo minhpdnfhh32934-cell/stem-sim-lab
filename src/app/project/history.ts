@@ -124,6 +124,8 @@ let currentIdentity: unknown = null;
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 /** The save waiting for its timer, if any. */
 let pendingSave: (() => void) | null = null;
+/** The save being written, with the list read again after it. */
+let writing: Promise<void> = Promise.resolve();
 const SAVE_DELAY_MS = 1500;
 
 function identity(): unknown {
@@ -168,6 +170,13 @@ function flushSave() {
   save?.();
 }
 
+/** An entry as it was last changed, a change still waiting for its save included. */
+export async function latestEntry(e: HistoryEntry): Promise<HistoryEntry> {
+  flushSave();
+  await writing;
+  return useHistoryStore.getState().entries.find((x) => x.id === e.id) ?? e;
+}
+
 function scheduleSave() {
   // A lesson that plays is no change of the learner's: it would keep pushing the save back.
   if (!current || clockWrites()) return;
@@ -179,7 +188,7 @@ function scheduleSave() {
   const save = (id: number) => historyBackend.update(id, serializeSnapshot(snap));
   pendingSave = () => {
     // At once when it can be: the page may be closing.
-    void (row.id === null ? row.added.then(save) : save(row.id))
+    writing = (row.id === null ? row.added.then(save) : save(row.id))
       .then(refreshHistory)
       .catch((e: unknown) => {
         console.error('history', e);
