@@ -171,7 +171,7 @@
     }
   ],
   "openQuestions": [
-    "Ngày tạo tag: mọi tag từ v0.2.0 tới v0.13.0 (21 tag) là tag nhẹ (lightweight), nên git không lưu thời điểm tạo tag; dates.tagged để trống. Cần audit log của GitHub, log của bước phát hành hoặc chủ repo xác nhận.",
+    "Ngày tạo tag: mọi tag từ v0.2.0 tới v0.13.1 (22 tag) là tag nhẹ (lightweight), nên git không lưu thời điểm tạo tag; dates.tagged để trống. Cần audit log của GitHub, log của bước phát hành hoặc chủ repo xác nhận.",
     "0.1.0: có hai bản dựng thử (artifact) ngày 29/09/2026 nhưng không có tag hay GitHub Release; cần quyết định có nhắc bản này trong ghi chú phát hành công khai hay không.",
     "0.4.0: chỉ có tên tệp ZIP, hàng PROGRESS 'fork-0.4.0' và CLAUDE.md; chưa mở ZIP để xem package.json, và chưa biết ZIP được gửi cho ai, ngày nào (ngày sửa tệp không phải ngày phân phối).",
     "0.4.2 và 0.4.3: chỉ là nhãn trong tài liệu, chưa bao giờ là số phiên bản thật. Số test của 0.4.3 mâu thuẫn: PROGRESS ghi 491 unit, 48 E2E, Rust 63 + 57; mô tả PR #8 ghi 484 test, E2E 48/48, Rust 58 test.",
@@ -181,9 +181,166 @@
   ],
   "versions": [
     {
+      "version": "0.13.2",
+      "status": "in-review",
+      "statusNote": "Bản sửa lỗi của phần web, chuẩn bị ngày 29/12/2026 sau khi người dùng cài 0.13.1 (\"Đã cài bản cập nhật mới. Em kiểm và sửa lỗi\"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) không đổi, nên người đang dùng 0.13.0 hoặc 0.13.1 cập nhật được ngay trong ứng dụng.",
+      "channel": "github",
+      "dates": {
+        "devStart": "2026-12-29",
+        "firstCommit": "2026-12-29T08:31:20+07:00",
+        "lastCommit": "2026-12-29T17:10:50+07:00",
+        "merged": null,
+        "built": null,
+        "released": null,
+        "tagged": null
+      },
+      "evidence": [
+        "Bản trước: tag v0.13.1 → 7ee97cf5; nhánh fix/0132 tách từ đó",
+        "firstCommit: e840a45d 2026-12-29T08:31:20+07:00, lastCommit: 3cddfee1 2026-12-29T17:10:50+07:00 (git log --no-merges 7ee97cf5..HEAD, trước commit ghi chú này)",
+        "Phần lõi không đổi: git diff --stat v0.13.1 HEAD -- src-tauri không có dòng nào",
+        "Nguồn các lỗi: thử tay bản 0.13.1 đã cài; Codex soát lại PR #499 và PR #501 sáng 29/12/2026 rồi soát nhánh fix/0132; thử phá bản 0.13.1 trên RTX 5060",
+        "Kẹt ở cửa và đứng hình lúc mặt trời lặn: game/src/physics/stuck.test.ts, game/src/platform/render/city/CityView.test.ts"
+      ],
+      "tests": ["Test của từng phần sửa chạy trên máy A; toàn bộ chạy ở CI của PR"],
+      "refs": {
+        "tag": null,
+        "tagSha": null,
+        "releaseUrl": null,
+        "prs": [],
+        "commits": ["e840a45d", "3cddfee1"],
+        "branches": ["fix/0132"]
+      },
+      "publicNotes": {
+        "summary": {
+          "vi": "Bản 0.13.2 sửa các lỗi tìm thấy khi thử lại bản 0.13.1: đi qua cửa trong SimLab 3D không còn bị kẹt, thư viện đọc được khi mở khung trò chuyện, công thức và lời giải thích trong nhiều bài đúng hơn.",
+          "en": "Version 0.13.2 repairs what a second test of 0.13.1 found: walking through a door in SimLab 3D no longer gets you stuck, the library reads well with the chat open, and formulas and explanations in many lessons are more accurate."
+        },
+        "added": [],
+        "improved": [
+          {
+            "vi": "Trong SimLab 3D, thẻ hướng dẫn bài Chuyển động ném xiên nhắc lấy thước dây trước khi bắn và nói rõ góc nào bắn xa nhất ở trạm.",
+            "en": "In SimLab 3D the guide of Projectile motion tells you to take the tape measure before you fire, and says which angle reaches farthest at the station.",
+            "area": "ui"
+          }
+        ],
+        "fixed": [
+          {
+            "vi": "SimLab 3D: bấm mở cửa rồi đi tới ngay không còn bị kẹt ở cửa; bước lùi khỏi tủ đồ được ngay; trò chơi không còn khựng lúc mặt trời lặn hoặc mọc.",
+            "en": "SimLab 3D: walking on right after you open a door no longer gets you stuck in it, you can step back from the wardrobe at once, and the game no longer halts at sunset or sunrise.",
+            "area": "ui"
+          },
+          {
+            "vi": "SimLab 3D: phân số có số thập phân viết đúng trên bảng, đề kiểm tra và phần giải thích bằng tiếng Việt; bảng công thức ở hành lang ghi đúng F = m·a.",
+            "en": "SimLab 3D: fractions with decimal numbers are written rightly in Vietnamese on boards, test papers and explanations, and the formula panel in the corridor says F = m·a.",
+            "area": "ui"
+          },
+          {
+            "vi": "SimLab 3D: màn hình hướng dẫn trên tường, dòng nhắc phím và bảng kết quả dễ đọc hơn; bài Định luật Ôm và Suất điện động chỉnh kim đồng hồ về 0 trước khi cắm.",
+            "en": "SimLab 3D: the wall screen, the key prompt and the results panel are easier to read, and Ohm’s law and the EMF of a cell zero the meters before plugging them in.",
+            "area": "ui"
+          },
+          {
+            "vi": "Tên bài trong thư viện không còn bị số bài đè lên khi mở khung trò chuyện hoặc dùng cỡ chữ lớn.",
+            "en": "Lesson names in the library are no longer covered by their lesson numbers when the chat is open or the text is large.",
+            "area": "ui"
+          },
+          {
+            "vi": "Lời giải viết đúng bình phương của số rất nhỏ và số âm, và hiện đúng chỉ số dưới như trong sách.",
+            "en": "Worked solutions write squares of very small and of negative numbers rightly, and show subscripts as in the textbook.",
+            "area": "ui"
+          },
+          {
+            "vi": "Bài Chuyển động tròn đều và Định luật Kepler vẽ đúng vệt chuyển động ở mọi tốc độ.",
+            "en": "Uniform circular motion and Kepler’s laws draw the track rightly at every speed.",
+            "area": "ui"
+          },
+          {
+            "vi": "Bài Đột biến điểm giải thích đúng thay đổi của chuỗi protein, kể cả khi thêm hoặc mất trọn bộ ba.",
+            "en": "Point mutations explain the change of the protein chain rightly, also when whole codons are inserted or deleted.",
+            "area": "ui"
+          },
+          {
+            "vi": "Lập công thức phân tử: các phần trăm không khớp với công thức nào thì bài báo lại, thay vì đưa ra một công thức sai.",
+            "en": "Molecular formula: percentages that fit no formula are reported instead of answered with a wrong one.",
+            "area": "ui"
+          },
+          {
+            "vi": "Ròng rọc và Điện trường không còn đứng yên vì một thông số đang ẩn; xe ben, diều và vài bài khác báo khi góc hoặc lực nhập vào không có nghĩa.",
+            "en": "Pulleys and Electric field are no longer stopped by a setting you cannot see; the tipper bed, the kite and a few others say so when an angle or force has no meaning.",
+            "area": "ui"
+          },
+          {
+            "vi": "Thẻ Khoa học của Con lắc, Lò xo và vài bài khác chỉ ghi đã đối chiếu khi thật sự có phép đối chiếu.",
+            "en": "The Science Cards of the pendulum, the spring and a few others claim a cross-check only when one was made.",
+            "area": "ui"
+          },
+          {
+            "vi": "Mở lại một bài trong Lịch sử ngay sau khi đổi thông số thì giữ đúng giá trị vừa đổi.",
+            "en": "Reopening a lesson from the history right after a change keeps the value you just set.",
+            "area": "ui"
+          },
+          {
+            "vi": "AI Teacher hiện và đọc đúng các công thức có số mũ.",
+            "en": "AI Teacher shows and reads formulas with powers rightly.",
+            "area": "teacher"
+          }
+        ],
+        "security": [
+          {
+            "vi": "Bộ lọc an toàn của AI Teacher và khung trò chuyện nhận ra thêm nhiều cách viết của câu cầu cứu, yêu cầu nguy hiểm và số điện thoại.",
+            "en": "The safety filter of AI Teacher and of the chat recognises more ways of writing a cry for help, a dangerous request and a phone number.",
+            "area": "security"
+          }
+        ],
+        "performance": [],
+        "changed": [],
+        "deprecated": [],
+        "knownIssues": [
+          {
+            "vi": "Phần lớn bài Hóa học và Sinh học chưa chuyển sang thanh thời gian chung; các bài đó vẫn chạy như trước.",
+            "en": "Most Chemistry and Biology lessons are not on the shared time bar yet; they work as before.",
+            "area": "ui"
+          },
+          {
+            "vi": "Nội dung khoa học ghi \"Đang chờ giáo viên duyệt\" vẫn đang chờ giáo viên xem lại.",
+            "en": "Science content marked \"Awaiting teacher review\" is still waiting for a teacher to read it.",
+            "area": "ui"
+          }
+        ]
+      },
+      "notesReady": true,
+      "learnerHighlights": [
+        {
+          "vi": "SimLab 3D: đi qua cửa không bị kẹt; phân số và bảng hướng dẫn hiện đúng.",
+          "en": "SimLab 3D: no more getting stuck in doors; fractions and guide screens show rightly.",
+          "area": "ui"
+        },
+        {
+          "vi": "Tên bài trong thư viện dễ đọc khi mở khung trò chuyện.",
+          "en": "Lesson names in the library read well with the chat open.",
+          "area": "ui"
+        },
+        {
+          "vi": "Lời giải viết đúng bình phương và chỉ số dưới.",
+          "en": "Worked solutions write squares and subscripts rightly.",
+          "area": "ui"
+        },
+        {
+          "vi": "Đột biến điểm, Lập công thức phân tử và nhiều Thẻ Khoa học chính xác hơn.",
+          "en": "Point mutations, Molecular formula and many Science Cards are more accurate.",
+          "area": "ui"
+        },
+        {
+          "vi": "AI Teacher hiện và đọc đúng công thức có số mũ.",
+          "en": "AI Teacher shows and reads formulas with powers rightly.",
+          "area": "teacher"
+        }
+      ]
+    },
+    {
       "version": "0.13.1",
-      "status": "merged-not-released",
-      "statusNote": "Bản sửa của phần web kèm hình 3D dựng lại của 18 bài Vật lí, chuẩn bị ngày 28/12/2026 sau khi thử bản 0.13.0 đã cài (người dùng: \"Hiện đã cài bản 0.13. Em tự cấp quyền và test, sau đó phản biện và lên kế hoạch nâng cấp tiếp\"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) không đổi, nên chỉ phần web lên 0.13.1 và người đang dùng 0.13.0 cập nhật được ngay trong ứng dụng.",
+      "status": "released",
+      "statusNote": "Phát hành 29/12/2026 lúc 07:24 giờ Việt Nam (00:24 UTC) từ main @ 7ee97cf5 (lượt Release 52411414217, người dùng tự chạy). Bản sửa của phần web kèm hình 3D dựng lại của 18 bài Vật lí, chuẩn bị sau khi thử bản 0.13.0 đã cài. Phần lõi (src-tauri) không đổi, nên chỉ phần web lên 0.13.1 và người đang dùng 0.13.0 cập nhật được ngay trong ứng dụng. Người dùng đã cài bản này sáng 29/12/2026.",
       "channel": "github",
       "dates": {
         "devStart": null,
@@ -191,7 +348,7 @@
         "lastCommit": "2026-12-29T00:17:10+07:00",
         "merged": "2026-12-28T18:16:38Z",
         "built": null,
-        "released": null,
+        "released": "2026-12-29T00:24:31Z",
         "tagged": null
       },
       "evidence": [
@@ -201,17 +358,19 @@
         "Tối ưu: PR #501, số đo ở docs/PERFORMANCE.md",
         "Hình 3D Vật lí: PR #502; ảnh trước và sau chụp trên RTX 5060, cả giao diện tối, tiếng Anh, mức Thấp và Cao",
         "Các lỗi gặp khi thử 0.13.0: bảng kéo thanh trượt (src/app/sim/ParamsPanel.tsx), thông báo bộ nhớ (src/perf/memory.ts), danh mục thí nghiệm (game/src/platform/ui/ExperimentCatalog.ts)",
-        "merged: PR #502 mergedAt 2026-12-28T18:16:38Z, commit 36dfcbd0 (gh pr view 502); PR này chứa trọn PR #503"
+        "merged: PR #502 mergedAt 2026-12-28T18:16:38Z, commit 36dfcbd0 (gh pr view 502); PR này chứa trọn PR #503",
+        "released: GitHub Release v0.13.1 published_at 2026-12-29T00:24:31Z, tag v0.13.1 → 7ee97cf5, không phải bản nháp hay bản thử; web-bundle.zip 106946976 byte; web-update.json: webVersion 0.13.1, minNative 0.13.0, minRequired 0.12.0, chữ ký v1 và v2 đúng với khóa công khai (kiểm sáng 29/12/2026)"
       ],
       "tests": [
         "CI của PR #502 (lượt 52349664361, 6815ae63): Vitest 9183 đạt, 3 bỏ qua; SimLab 3D 7569 đạt; Rust Windows 312, Ubuntu 306; test trình duyệt 421 (2D), 162 (3D), 1 đo tốc độ",
-        "Thử trên trình duyệt với RTX 5060 trước khi gộp; chưa thử trong ứng dụng đã đóng gói khi viết dòng này"
+        "Thử trên trình duyệt với RTX 5060 trước khi gộp",
+        "Bản đã cài từ bộ cài phát hành (SHA-256 trùng với tệp trên GitHub), thử bằng tay sáng 29/12/2026 trên RTX 5060: bài 3D, SimLab 3D, AI Teacher, lưu và mở tệp chạy được; các lỗi gặp ghi ở bản 0.13.2"
       ],
       "refs": {
-        "tag": null,
-        "tagSha": null,
-        "releaseUrl": null,
-        "prs": [501, 502, 503],
+        "tag": "v0.13.1",
+        "tagSha": "7ee97cf53b6604692934940e00d17e061f81d74e",
+        "releaseUrl": "https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.1",
+        "prs": [501, 502, 503, 505, 507],
         "commits": ["86eebf20", "204352bd"],
         "branches": ["perf/481-speed", "feat/3d-physics", "fix/first-minutes"]
       },

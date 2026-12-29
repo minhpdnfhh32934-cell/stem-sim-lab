@@ -2,9 +2,43 @@
 
 Mọi thay đổi đáng chú ý của SimLab (tên cũ: STEM Sim Lab), bản mới nhất ở trên. Định dạng theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), số phiên bản dạng `x.y.z`. Tệp này được tạo từ `release-notes/versions.json` bằng `npm run release-notes`. Đừng sửa tay. Lịch sử đầy đủ kèm bằng chứng: [VERSION\_HISTORY.md](VERSION_HISTORY.md).
 
-## 0.13.1 - Đã gộp, chưa phát hành
+## [Unreleased] - 0.13.2 (Đang xét duyệt)
 
-_Bản sửa của phần web kèm hình 3D dựng lại của 18 bài Vật lí, chuẩn bị ngày 28/12/2026 sau khi thử bản 0.13.0 đã cài (người dùng: "Hiện đã cài bản 0.13. Em tự cấp quyền và test, sau đó phản biện và lên kế hoạch nâng cấp tiếp"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) không đổi, nên chỉ phần web lên 0.13.1 và người đang dùng 0.13.0 cập nhật được ngay trong ứng dụng._
+_Bản sửa lỗi của phần web, chuẩn bị ngày 29/12/2026 sau khi người dùng cài 0.13.1 ("Đã cài bản cập nhật mới. Em kiểm và sửa lỗi"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) không đổi, nên người đang dùng 0.13.0 hoặc 0.13.1 cập nhật được ngay trong ứng dụng._
+
+Bản 0.13.2 sửa các lỗi tìm thấy khi thử lại bản 0.13.1: đi qua cửa trong SimLab 3D không còn bị kẹt, thư viện đọc được khi mở khung trò chuyện, công thức và lời giải thích trong nhiều bài đúng hơn.
+
+### Improved
+
+- Trong SimLab 3D, thẻ hướng dẫn bài Chuyển động ném xiên nhắc lấy thước dây trước khi bắn và nói rõ góc nào bắn xa nhất ở trạm.
+
+### Fixed
+
+- SimLab 3D: bấm mở cửa rồi đi tới ngay không còn bị kẹt ở cửa; bước lùi khỏi tủ đồ được ngay; trò chơi không còn khựng lúc mặt trời lặn hoặc mọc.
+- SimLab 3D: phân số có số thập phân viết đúng trên bảng, đề kiểm tra và phần giải thích bằng tiếng Việt; bảng công thức ở hành lang ghi đúng F = m·a.
+- SimLab 3D: màn hình hướng dẫn trên tường, dòng nhắc phím và bảng kết quả dễ đọc hơn; bài Định luật Ôm và Suất điện động chỉnh kim đồng hồ về 0 trước khi cắm.
+- Tên bài trong thư viện không còn bị số bài đè lên khi mở khung trò chuyện hoặc dùng cỡ chữ lớn.
+- Lời giải viết đúng bình phương của số rất nhỏ và số âm, và hiện đúng chỉ số dưới như trong sách.
+- Bài Chuyển động tròn đều và Định luật Kepler vẽ đúng vệt chuyển động ở mọi tốc độ.
+- Bài Đột biến điểm giải thích đúng thay đổi của chuỗi protein, kể cả khi thêm hoặc mất trọn bộ ba.
+- Lập công thức phân tử: các phần trăm không khớp với công thức nào thì bài báo lại, thay vì đưa ra một công thức sai.
+- Ròng rọc và Điện trường không còn đứng yên vì một thông số đang ẩn; xe ben, diều và vài bài khác báo khi góc hoặc lực nhập vào không có nghĩa.
+- Thẻ Khoa học của Con lắc, Lò xo và vài bài khác chỉ ghi đã đối chiếu khi thật sự có phép đối chiếu.
+- Mở lại một bài trong Lịch sử ngay sau khi đổi thông số thì giữ đúng giá trị vừa đổi.
+- AI Teacher hiện và đọc đúng các công thức có số mũ.
+
+### Security
+
+- Bộ lọc an toàn của AI Teacher và khung trò chuyện nhận ra thêm nhiều cách viết của câu cầu cứu, yêu cầu nguy hiểm và số điện thoại.
+
+### Known Issues
+
+- Phần lớn bài Hóa học và Sinh học chưa chuyển sang thanh thời gian chung; các bài đó vẫn chạy như trước.
+- Nội dung khoa học ghi "Đang chờ giáo viên duyệt" vẫn đang chờ giáo viên xem lại.
+
+## [0.13.1] - 2026-12-29
+
+_Phát hành 29/12/2026 lúc 07:24 giờ Việt Nam (00:24 UTC) từ main @ 7ee97cf5 (lượt Release 52411414217, người dùng tự chạy). Bản sửa của phần web kèm hình 3D dựng lại của 18 bài Vật lí, chuẩn bị sau khi thử bản 0.13.0 đã cài. Phần lõi (src-tauri) không đổi, nên chỉ phần web lên 0.13.1 và người đang dùng 0.13.0 cập nhật được ngay trong ứng dụng. Người dùng đã cài bản này sáng 29/12/2026._
 
 Bản 0.13.1 có hình 3D dựng lại của 18 bài Vật lí và sửa những chỗ dễ gặp trong vài phút đầu: hình 3D hầu như không còn biến mất khi kéo thanh trượt, cột thông số không nhảy, SimLab 3D không báo nhầm bộ nhớ đầy; ứng dụng cũng nhẹ hơn.
 
@@ -1012,6 +1046,7 @@ Bản đầu tiên của STEM Sim Lab (tên cũ của SimLab): mô phỏng Vật
 
 - Bản này không có bộ cài phát hành công khai; chỉ có bản dựng thử trên GitHub Actions.
 
+[0.13.1]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.1
 [0.13.0]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.0
 [0.12.5]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.5
 [0.12.4]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.4
