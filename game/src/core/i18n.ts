@@ -51,11 +51,9 @@ export interface Texts {
 /** Translations of interface text, by language and key (the English is in the code). */
 export type Catalogs = Readonly<Partial<Record<Language, Readonly<Record<string, string>>>>>;
 
-const DECIMAL_KEY = 'number.decimal';
-
 /** The numbers of a shown text as the language writes them: "5.42 m" or "5,42 m". Never for a stored one. */
 export const decimal = (text: string, texts: Texts): string =>
-  text.replace(/(\d)\.(?=\d)/g, `$1${texts.ui(DECIMAL_KEY, '.')}`);
+  text.replace(/(\d)\.(?=\d)/g, `$1${texts.ui('number.decimal', '.')}`);
 
 /** `params` with each value that is a decimal number and nothing else written with `mark`. */
 function written(params: TextParams, mark: string): TextParams {
@@ -72,7 +70,7 @@ export function createTexts(catalogs: Catalogs, current: () => Language): Texts 
   return {
     ui: (key, english, params) => {
       const own = catalogs[current()];
-      const mark = params && own?.[DECIMAL_KEY];
+      const mark = params && own?.['number.decimal'];
       return fill(own?.[key] ?? english, mark ? written(params, mark) : params);
     },
     of: (content, field) => {
