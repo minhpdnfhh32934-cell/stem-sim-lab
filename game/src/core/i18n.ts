@@ -55,12 +55,16 @@ export type Catalogs = Readonly<Partial<Record<Language, Readonly<Record<string,
 export const decimal = (text: string, texts: Texts): string =>
   text.replace(/(\d)\.(?=\d)/g, `$1${texts.ui('number.decimal', '.')}`);
 
+/** Placeholders for what a player typed: "3.14" is somebody's name there, never a number. */
+const TYPED = new Set(['name', 'host', 'computer']);
+
 /** `params` with each value that is a decimal number and nothing else written with `mark`. */
 function written(params: TextParams, mark: string): TextParams {
   return Object.fromEntries(
     Object.entries(params).map(([name, value]) => {
       const text = String(value);
-      return [name, /^[+−-]?\d+\.\d+$/.test(text) ? text.replace('.', mark) : value];
+      const number = !TYPED.has(name) && /^[+−-]?\d+\.\d+$/.test(text);
+      return [name, number ? text.replace('.', mark) : value];
     }),
   );
 }

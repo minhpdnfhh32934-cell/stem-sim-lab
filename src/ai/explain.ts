@@ -87,6 +87,9 @@ export function withoutCopiedSteps(text: string, solution: Solution): string {
 /** Numbers written in TeX as the free-text reader knows them: "8{,}011 \\cdot 10^{-16}". */
 const readable = (text: string) =>
   text
+    // A decimal comma and nothing else: with four digits after it the reader has the one reading
+    // 4.5 for "4{,}5", never 45.
+    .replace(/\{,\}(\d+)/g, (_, digits: string) => `,${digits.padEnd(4, '0')}`)
     .replace(/\{([,.])\}/g, '$1')
     // Only before a power of ten: "3 \\cdot 1000" would be read as 3·10^00.
     .replace(/ *\\(?:cdot|times) *(?=10 *\^)/g, '·')

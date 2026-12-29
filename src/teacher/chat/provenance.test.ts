@@ -7,6 +7,7 @@ import {
   chipNumbers,
   contextNumbers,
   givenNumbers,
+  sameNumber,
   unverifiedNumbers,
 } from './provenance';
 
@@ -72,6 +73,22 @@ describe('what counts as a stated value', () => {
     expect(unverified('$q = 1{,}6 \\cdot 10^{-19}$ C', 'q = 1,6.10^-19 C')).toEqual([]);
     expect(unverified('$v = 7{,}77\\ \\text{m/s}$', given)).toEqual(['7,77 m/s']);
     expect(unverified('$A = 235$, $Z = 92$', 'Hạt nhân $^{235}_{92}U$')).toEqual([]);
+  });
+
+  it('a braced comma is a decimal one: 4{,}5 is never 45, in either direction', () => {
+    expect(unverified('$h = 4{,}5$ m', 'h = 45 m')).toEqual(['4,5 m']);
+    expect(unverified('$h = 45$ m', '$h = 4{,}5$ m')).toEqual(['45 m']);
+    expect(unverified('$h = 4{,}5$ m', 'h = 4,5 m')).toEqual([]);
+    expect(unverified('$q = 1{,}6 \\cdot 10^{-19}$ C', 'q = 16.10^-19 C')).toEqual([
+      '1,6 × 10⁻¹⁹ C',
+    ]);
+    // English thousands: "1{,}200" is still 1200.
+    expect(unverified('$m = 1{,}200$ kg', 'm = 1200 kg')).toEqual([]);
+  });
+
+  it('a tiny number is never taken for a given zero', () => {
+    expect(unverified('$q = 7{,}77 \\cdot 10^{-19}$ C', 'Cho q = 0 C')).toEqual(['7,77 × 10⁻¹⁹ C']);
+    expect(sameNumber(0, 0)).toBe(true);
   });
 
   it('a TeX number the AI invented in a chat saved by an older version is still not given', () => {

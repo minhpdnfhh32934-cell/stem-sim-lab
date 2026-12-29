@@ -83,3 +83,8 @@ export function closeTeacher(): void {
     useNavigationStore.getState().returnFromTeacher();
   }
 }
+
+// Clearing the conversation (a new epoch) also forgets the question kept unsent with it.
+useChatStore.subscribe((s, before) => {
+  if (s.epoch !== before.epoch) useTeacherStore.setState({ unsent: '' });
+});

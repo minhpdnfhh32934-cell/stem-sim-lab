@@ -65,6 +65,13 @@ const VULGAR: Record<string, string> = {
   '¾': '3/4',
 };
 
+/** Stands for the braced comma of "4{,}5" in a plain answer: a decimal sign and nothing else. */
+const TEX_DECIMAL = '\u066b';
+
+/** `numbersIn` of one written number; "4{,}5" is 4.5, never 45 (four digits have one reading). */
+const valuesOf = (token: string): number[] =>
+  numbersIn(token.replace(/\u066b(\d+)/g, (_, digits: string) => `,${digits.padEnd(4, '0')}`));
+
 export function plainAnswer(text: string): string {
   return (
     text
@@ -78,6 +85,9 @@ export function plainAnswer(text: string): string {
       .replace(/\\approx/g, '≈')
       .replace(/\\[a-zA-Z]+|\\[,;:! ]/g, ' ')
       // The comma of "9{,}8" and the power of "10^{-3}" stay with their number; "^{235}U" has none.
+      // Before three digits it may also be a thousands comma ("1{,}200" in English).
+      .replace(/\{([,.])\}(?=\d{3}(?!\d))/g, '$1')
+      .replace(/\{[,.]\}(?=\d)/g, TEX_DECIMAL)
       .replace(/\{([,.])\}/g, '$1')
       .replace(/(?<=[\p{L}\p{N})}\]])\^\{([^{}]*)\}/gu, '^$1')
       .replace(/[{}$`]|\*\*|__/g, ' ')
@@ -219,7 +229,9 @@ const STEP_LABEL =
 /** "m/s^2" → "m/s²": a listed number is shown the way it was written. */
 function display(text: string): string {
   const sup = Object.fromEntries(Object.entries(SUPERSCRIPTS).map(([k, v]) => [v, k]));
-  return text.replace(/\^(-?\d+)/g, (_, d: string) => d.replace(/./g, (c) => sup[c] ?? c));
+  return text
+    .replace(/\u066b/g, ',')
+    .replace(/\^(-?\d+)/g, (_, d: string) => d.replace(/./g, (c) => sup[c] ?? c));
 }
 
 interface Mention {
@@ -241,9 +253,9 @@ function unitAfter(rest: string): string | null {
 }
 
 /** "3.10^8", "1,6 × 10^-19", "10^-14" (after plainAnswer). */
-const POWERS = /(?:(\d+(?:[.,]\d+)?)\s*[.×x*·]\s*)?10\s*\^\s*\(?\s*(-?\d+)\s*\)?/gu;
+const POWERS = /(?:(\d+(?:[.,\u066b]\d+)?)\s*[.×x*·]\s*)?10\s*\^\s*\(?\s*(-?\d+)\s*\)?/gu;
 /** "12", "0,5", "1.200", "200 000". */
-const NUMBER = /\d+(?:[.,]\d+)*(?: \d{3}(?!\d))*/gu;
+const NUMBER = /\d+(?:[.,\u066b]\d+)*(?: \d{3}(?!\d))*/gu;
 
 /** Numbers of an answer that state a value (see the file comment). */
 export function answerNumbers(answer: string): Mention[] {
@@ -257,7 +269,7 @@ export function answerNumbers(answer: string): Mention[] {
     const start = m.index;
     if (start > 0 && /[\p{L}\d^]/u.test(text[start - 1] ?? '')) continue;
     const exp = Number(m[2]);
-    const mantissa = m[1] ? numbersIn(m[1]) : [1];
+    const mantissa = m[1] ? valuesOf(m[1]) : [1];
     const end = start + m[0].length;
     taken.push([start, end]);
     const unit = unitAfter(text.slice(end));
@@ -268,7 +280,7 @@ export function answerNumbers(answer: string): Mention[] {
   }
   // Small fractions are formula coefficients: "1/2 mv²", "3/4", "\frac{1}{2}" (read as "(1)/(2)").
   for (const m of text.matchAll(
-    /(?<![\p{L}\p{N}.,])\(?(\d{1,2})\)?\s*\/\s*\(?(\d{1,2})\)?(?![\d.,])/gu,
+    /(?<![\p{L}\p{N}.,\u066b])\(?(\d{1,2})\)?\s*\/\s*\(?(\d{1,2})\)?(?![\d.,\u066b])/gu,
   )) {
     if (Number(m[1]) <= 10 && Number(m[2]) <= 10) taken.push([m.index, m.index + m[0].length]);
   }
@@ -288,9 +300,9 @@ export function answerNumbers(answer: string): Mention[] {
     const line = before.slice(before.lastIndexOf('\n') + 1);
     if (/^[\s>*#\-•+]*$/u.test(line) && /^[.)]\s/.test(rest)) continue;
     if (STEP_LABEL.test(before)) continue;
-    const values = numbersIn(token);
+    const values = valuesOf(token);
     if (values.every((v) => v === 0)) continue;
-    const decimal = /[.,]/.test(token);
+    const decimal = /[.,\u066b]/.test(token);
     // After "=" but followed by an operator, it is an operand ("= 1 × 3³ = 27"): the result is
     // the value after the last "=".
     const stated =
@@ -322,20 +334,20 @@ export function contextNumbers(
       if (m.index > 0 && /[\p{L}\d^]/u.test(text[m.index - 1] ?? '')) continue;
       taken.push([m.index, m.index + m[0].length]);
       const exp = Number(m[2]);
-      for (const v of m[1] ? numbersIn(m[1]) : [1]) out.push(v * 10 ** exp);
+      for (const v of m[1] ? valuesOf(m[1]) : [1]) out.push(v * 10 ** exp);
     }
     for (const m of text.matchAll(NUMBER)) {
       if (taken.some(([a, b]) => m.index >= a && m.index < b)) continue;
       if (/[\p{L}_^]/u.test(text[m.index - 1] ?? '')) continue;
-      out.push(...numbersIn(m[0]));
+      out.push(...valuesOf(m[0]));
     }
   }
   return out;
 }
 
-/** Same number, rounding included (1 %), as in src/ai/explain.ts. */
+/** Same number, rounding included (1 %), as in src/ai/explain.ts: no floor, or 0 is any tiny charge. */
 export function sameNumber(a: number, b: number): boolean {
-  return Math.abs(a - b) <= 0.01 * Math.max(Math.abs(a), Math.abs(b), 1e-12);
+  return Math.abs(a - b) <= 0.01 * Math.max(Math.abs(a), Math.abs(b));
 }
 
 /** How many unverified numbers the chip shows (it stays one line or two); the record keeps all. */

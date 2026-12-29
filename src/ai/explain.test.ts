@@ -230,6 +230,11 @@ describe('numbers written in an explanation', () => {
     expect(g.unknownNumbers).toEqual([]);
     expect((await explained('Vật rơi trong $t = 7{,}77$ s.')).unknownNumbers).toEqual([7.77]);
     expect((await explained('Lực là $F = 3 \\cdot 1000$ N.')).unknownNumbers).toEqual([1000]);
+    // The lesson falls from 45 m: a braced comma is a decimal one, so this is 4.5 and wrong.
+    expect(solution.answers.length).toBeGreaterThan(0);
+    expect((await explained('Độ cao là $h = 45$ m.')).unknownNumbers).toEqual([]);
+    expect((await explained('Độ cao là $h = 4{,}5$ m.')).unknownNumbers).toEqual([4.5]);
+    expect((await explained('Độ cao là $h = 4{,}50$ m.')).unknownNumbers).toEqual([4.5]);
   });
 
   it('shows a faithful explanation as verified', async () => {

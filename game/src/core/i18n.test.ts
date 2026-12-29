@@ -42,6 +42,8 @@ describe('texts', () => {
     for (const kept of ['192.168.1.5', '0.13.2', 'v1.5', '3']) {
       expect(vi.ui('at', '{t}', { t: kept })).toBe(`dừng ở t = ${kept} s`);
     }
+    // Two players may be called "3.14" and "3,14".
+    expect(vi.ui('who', '{name} · {t}', { name: '3.14', t: '3.14' })).toBe('3.14 · 3,14');
     expect(decimal('−2.50 m', vi)).toBe('−2,50 m');
     expect(decimal('−2.50 m', ENGLISH)).toBe('−2.50 m');
   });
