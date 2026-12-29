@@ -336,6 +336,36 @@ describe('hands before the camera', () => {
     },
   );
 
+  it.each([7, 10, 25])(
+    'a hand gone before the game read its fist: the other one puts the item down (%i readings a second)',
+    async (hz) => {
+      const { frames, held } = await holding(1);
+      const ticks = Math.round(60 / hz);
+      const gone = { uses: 2, usesByHand: [1, 1] } as const;
+      frames(ticks * 3, { ...gone, closed: [false, false], opened: [0, 1] });
+      expect(held()).toBe(true);
+      frames(ticks * 3, { uses: 3, usesByHand: [1, 2], closed: [false, true], opened: [0, 1] });
+      expect(held()).toBe(true);
+      frames(ticks, { uses: 3, usesByHand: [1, 2], closed: [false, false], opened: [0, 2] });
+      expect(held()).toBe(false);
+    },
+  );
+
+  it.each([7, 10, 25])(
+    'a swing cancels the putting down: the hand that took the item may open (%i readings a second)',
+    async (hz) => {
+      const { frames, held } = await holding(1);
+      const ticks = Math.round(60 / hz);
+      const both = { uses: 2, usesByHand: [1, 1], items: 1 } as const;
+      frames(ticks * 3, { ...both, items: 0, closed: [true, true] });
+      frames(ticks * 3, { ...both, closed: [true, true] });
+      // Opened after a swing it is not told to have opened (`HandPlay.opened`).
+      frames(ticks * 3, { ...both, closed: [false, true] });
+      frames(ticks * 3, { ...both, closed: [false, false], opened: [0, 1] });
+      expect(held()).toBe(true);
+    },
+  );
+
   it('does not let go of what the mouse or a key holds down', async () => {
     const { game, frames } = await holding();
     game.input.press('jump');

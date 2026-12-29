@@ -104,14 +104,11 @@ export class HandInput implements GameSystem {
   private walking = false;
   /** Commands that accumulated while a menu or panel was showing are not played after it closes. */
   private hidden = false;
-  /** The fist that waits for its hand to open; once that hand is lost, the other hand's openings from then on count. */
-  private waits: {
-    hand: 0 | 1;
-    id: number;
-    otherOpened: number;
-    wasClosed: boolean;
-    lost: boolean;
-  } | null = null;
+  /**
+   * The fist that waits for its hand to open, to put down what is held. That hand gone (its fist closed no
+   * more, nor told to have opened), the other one's next opening does it: `otherOpened` are those before.
+   */
+  private waits: { hand: 0 | 1; id: number; otherOpened: number } | null = null;
 
   private asked: HandChoice | null = null;
   /**
@@ -190,35 +187,27 @@ export class HandInput implements GameSystem {
     for (const i of [0, 1] as const) {
       if (play.usesByHand[i] <= before.usesByHand[i]) continue;
       if (held) {
-        const other: 0 | 1 = i === 0 ? 1 : 0;
-        this.waits ??= {
-          hand: i,
-          id: play.usesByHand[i],
-          otherOpened: play.opened[other],
-          wasClosed: play.closed[i] === true,
-          lost: false,
-        };
+        this.waits ??= { hand: i, id: play.usesByHand[i], otherOpened: Infinity };
       } else if (this.takeHold(i, play)) {
         this.stand();
         return;
       } else this.use();
     }
     if (this.waits) {
-      const { hand, id, wasClosed } = this.waits;
-      const other: 0 | 1 = hand === 0 ? 1 : 0;
-      const ownerOpened = play.opened[hand] >= id;
-      // The owner seen again with its fist closed holds the item again.
-      if (this.waits.lost && play.closed[hand]) this.waits.lost = false;
-      if (wasClosed && !play.closed[hand] && !this.waits.lost && !ownerOpened) {
-        // Only openings after the loss count: an earlier one was not meant for this item.
-        this.waits.lost = true;
-        this.waits.otherOpened = play.opened[other];
-      }
-      const otherOpenedAfterLoss = this.waits.lost && play.opened[other] > this.waits.otherOpened;
-      if (ownerOpened || otherOpenedAfterLoss) {
+      const { waits } = this;
+      const other = waits.hand === 0 ? 1 : 0;
+      const openings = play.opened[other];
+      if (play.closed[waits.hand] || before.closed[waits.hand]) waits.otherOpened = openings;
+      // Gone before the game saw it closed: from the other hand's fist on.
+      else if (play.closed[other]) waits.otherOpened = Math.min(waits.otherOpened, openings);
+      if (play.opened[waits.hand] >= waits.id || openings > waits.otherOpened) {
         this.waits = null;
         this.use();
       }
+    }
+    // A swing cancels it: the hand that swung is not told to have opened.
+    if (play.throws > before.throws || play.jumps > before.jumps || play.items !== before.items) {
+      this.waits = null;
     }
     if (this.asked) {
       this.stand();
@@ -333,8 +322,7 @@ export class HandInput implements GameSystem {
   private answer(asked: HandChoice, { pointer }: HandPlay): void {
     const { interaction, actions } = this.game;
     if ((this.picked?.hand ?? pointer) !== pointer) this.picked = null;
-    const aimed = () =>
-      interaction.focusedPart === asked.part && interaction.heldId === asked.held;
+    const aimed = () => interaction.focusedPart === asked.part && interaction.heldId === asked.held;
     // Looked away while something plays: what waits for its end is dropped, not kept for a look back.
     if (!aimed()) {
       this.cancel();

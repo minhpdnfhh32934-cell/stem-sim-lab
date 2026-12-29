@@ -15,7 +15,7 @@ import {
 } from '@/input/hand/testing';
 import type { HandFrame, Point3, TapFrame } from '@/input/hand/types';
 import { FRAME_ACTIVITY } from '@/learn/useBreakReminder';
-import { bootTestGame } from '../../../game/src/game/testing';
+import { bootTestGame, lookAt, placePlayer } from '../../../game/src/game/testing';
 import { HandInput } from '../../../game/src/platform/handInput';
 import { aimAt, assemble } from '../../../game/src/platform/handPlayTesting';
 import type { SimlabHand } from '../../../game/src/platform/net/simlabHost';
@@ -122,6 +122,7 @@ function showSlots(
   hands: readonly (HandFrame | null | 'missed')[],
   slotBoxes: readonly [{ w: number; h: number }, { w: number; h: number }] = [BOX, BOX],
   every = 40,
+  first: readonly [boolean, boolean] = [false, false],
 ): void {
   const pointers = control.start.mock.lastCall?.[1];
   if (!pointers) throw new Error('no hand pointers');
@@ -140,7 +141,7 @@ function showSlots(
     boxes: boxes.length > 0 ? boxes : [BOX],
     slotBoxes,
     tracked,
-    first: [false, false],
+    first,
   };
   for (const tap of taps) tap(frame as unknown as TapFrame);
 }
@@ -1441,6 +1442,35 @@ describe.each([7, 10, 25])('out of step with the game (%i readings a second)', (
     expect(game.handles.dragging).toBe(false);
     expect(hands.choice).toBeNull();
     expect(Math.abs(gate() - from)).toBeGreaterThan(0.1);
+  });
+
+  it('what waits to be put down is, by the other hand, though its own went between two frames', () => {
+    frames(90); // the ball settles
+    placePlayer(game, [-3, 0, -3.8]);
+    lookAt(game, [-3, 0.94, -4.6]);
+    const BALL = 'phys-kinematics/steel-ball';
+    live(drawnHand('open'), hz);
+    live(fist(), SURE);
+    live(drawnHand('open'), hz);
+    expect(game.interaction.heldId).toBe(BALL);
+    live(fist(), SURE - 1);
+    show(fist(), 1, every);
+    show('missed', 1, every);
+    show(drawnHand('open'), 1, every, NEW);
+    const { closed, usesByHand, opened } = gameHand.play() ?? {};
+    expect([closed, usesByHand, opened]).toEqual([[false, false], [2, 0], [1, 0]]);
+    const other = (hand: HandFrame, readings: number) => {
+      for (let k = 0; k < readings; k++) {
+        showSlots([null, hand], [BOX, BOX], every);
+        frames(Math.round(60 / hz));
+      }
+    };
+    frames(1);
+    other(drawnHand('open'), hz);
+    other(fist(), SURE);
+    expect(game.interaction.heldId).toBe(BALL);
+    other(drawnHand('open'), SURE + 1);
+    expect(game.interaction.heldId).toBeNull();
   });
 
   it.each([0, 1, 2])(
