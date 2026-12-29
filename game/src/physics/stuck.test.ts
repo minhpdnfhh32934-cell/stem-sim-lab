@@ -154,6 +154,47 @@ describe('stepping back from what the player walked against', () => {
     game.dispose();
   });
 
+  it('stops at the edge of a screen on the wall, not inside it', async () => {
+    const game = await start('physics-lab');
+    const screen = game.world.entity('phys-optics/wall-screen')!;
+    const [width, , depth] = screen.item.visual.size;
+    const [x, , z] = screen.pose.position;
+    const [, turn, , w] = screen.pose.rotation;
+    const facing = 2 * Math.atan2(turn, w);
+    const out = [Math.sin(facing), Math.cos(facing)] as const;
+    const along = [out[1], -out[0]] as const;
+    const radius = game.config.player.radius;
+    for (const degrees of [14, 24]) {
+      // At the wall beside it, walking at the wall and by this little towards the screen.
+      const a = (degrees * Math.PI) / 180;
+      const off = depth / 2 + 0.33;
+      const aside = -(width / 2 + 0.6);
+      placePlayer(
+        game,
+        [x + out[0] * off + along[0] * aside, 0, z + out[1] * off + along[1] * aside],
+        Math.atan2(
+          out[0] * Math.cos(a) - along[0] * Math.sin(a),
+          out[1] * Math.cos(a) - along[1] * Math.sin(a),
+        ),
+      );
+      frames(game, 6);
+      game.input.press('moveForward');
+      let nearest = Infinity;
+      for (let i = 0; i < 600; i++) {
+        game.update(H);
+        const at = game.state.player.position;
+        const front = (at[0] - x) * out[0] + (at[2] - z) * out[1] - depth / 2;
+        const side = Math.abs((at[0] - x) * along[0] + (at[2] - z) * along[1]) - width / 2;
+        nearest = Math.min(nearest, Math.hypot(Math.max(front, 0), Math.max(side, 0)));
+      }
+      game.input.release('moveForward');
+      frames(game, 10);
+      expect(nearest, `${degrees}°`).toBeGreaterThan(radius - 0.005);
+      expect(nearest, `${degrees}°`).toBeLessThan(radius + 0.03); // they did reach it
+    }
+    game.dispose();
+  });
+
   it('goes along it without a shake when they walk at it aslant', async () => {
     const game = await start('preparation-room');
     for (const degrees of [5, 12, 22, 30]) {

@@ -457,6 +457,7 @@ export class PhysicsSystem
   private doorway: Cuboid | null = null;
   /** Shapes reused for climb clearance queries (headroom, clutter, floor drop). */
   private climbCapsule: Capsule | null = null;
+  private stepCapsule: Capsule | null = null;
   private climbFootprint: Cylinder | null = null;
   private readonly climbFeet: Vec3 = [0, 0, 0];
   private snapEnabled = true;
@@ -851,6 +852,7 @@ export class PhysicsSystem
     this.ray = null;
     this.doorway = null;
     this.climbCapsule = null;
+    this.stepCapsule = null;
     this.climbFootprint = null;
     this.roomBodies.clear();
     this.player = null;
@@ -2782,7 +2784,8 @@ export class PhysicsSystem
    * player could not step back from the wardrobe, nor pass a door's edge (2026-12-29). The answer
    * is taken only if it does gain more, the little off taken back: against a wall the player stands
    * still. Counted in, that little hid at a walk the way around a door's edge; left in, the player
-   * shook by it along a wall (2026-12-30).
+   * shook by it along a wall (2026-12-30). It is taken back only into free room: at the edge of a
+   * thin thing on a wall (a wall screen) it led into it, a little more with every frame.
    */
   private freeStep(
     player: PlayerBody,
@@ -2819,8 +2822,33 @@ export class PhysicsSystem
     const freeX = free.x - back * nx;
     const freeZ = free.z - back * nz;
     if (freeX * x + freeZ * z <= gained) return;
-    this.movement.x = freeX;
-    this.movement.z = freeZ;
+    const kept = back > 0 && !this.isFree(player, rapier, freeX, freeZ);
+    this.movement.x = kept ? free.x : freeX;
+    this.movement.z = kept ? free.z : freeZ;
+  }
+
+  /** Whether the player's capsule, clear of the floor, touches nothing this far from where it is. */
+  private isFree(player: PlayerBody, rapier: Rapier, dx: number, dz: number): boolean {
+    const cap = (this.stepCapsule ??= new rapier.Capsule(player.halfHeight, 1));
+    cap.halfHeight = player.collider.halfHeight();
+    cap.radius = player.collider.radius() + 0.004; // less than FREE_BY and the controller's skin
+    const at = player.body.translation(this.queryAt);
+    at.x += dx;
+    at.y += 0.03;
+    at.z += dz;
+    this.queryTurn.x = 0;
+    this.queryTurn.y = 0;
+    this.queryTurn.z = 0;
+    this.queryTurn.w = 1;
+    const flags = rapier.QueryFilterFlags.EXCLUDE_SENSORS;
+    return !this.world?.intersectionWithShape(
+      at,
+      this.queryTurn,
+      cap,
+      flags,
+      PLAYER_GROUPS,
+      player.collider,
+    );
   }
 
   /**
