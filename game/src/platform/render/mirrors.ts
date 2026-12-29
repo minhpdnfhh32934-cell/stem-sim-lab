@@ -122,14 +122,17 @@ export class Mirrors {
   /**
    * `hidden`: what the reflection must not show (the first-person hands); `reflecting`: told as a
    * reflection starts (true) and ends (false), e.g. to lift the body's first-person cut; `warm`:
-   * makes the programs of what is reflected, for a reflection's target, off the frame (never
-   * rejects). Until it has, the glass is plain, as at Low: a reflection drawn at once linked them
+   * makes the programs of what is reflected, for a reflection's target, off the frame while
+   * `wanted` (never rejects). Until it has, the glass is plain, as at Low: a reflection drawn at once linked them
    * in its frame (4.3–5.8 s at Medium with an empty shader cache, RTX 5060 laptop, 2026-12-29).
    */
   constructor(
     private readonly hidden: THREE.Object3D,
     private readonly reflecting?: (on: boolean) => void,
-    private readonly warm?: (target: THREE.WebGLRenderTarget) => Promise<void>,
+    private readonly warm?: (
+      target: THREE.WebGLRenderTarget,
+      wanted: () => boolean,
+    ) => Promise<void>,
   ) {}
 
   /** The device's glass (null: WebGL's Reflector): every mirror made again with it. */
@@ -206,7 +209,9 @@ export class Mirrors {
   private make(id: string, reflector: Glass): void {
     // (WebGPU's glass made its own.)
     const making =
-      this.warm && reflector instanceof Reflector ? this.warm(reflector.getRenderTarget()) : null;
+      this.warm && reflector instanceof Reflector
+        ? this.warm(reflector.getRenderTarget(), () => this.reflectors.get(id) === reflector)
+        : null;
     this.making.set(id, making);
     void making?.then(() => {
       if (this.making.get(id) === making) this.making.set(id, null);

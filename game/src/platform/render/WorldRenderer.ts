@@ -943,7 +943,7 @@ export class WorldRenderer implements GameSystem {
     this.mirrors = new Mirrors(
       this.hands.group,
       (on) => this.body.reflecting(on),
-      (target) => this.compileReflected(target),
+      (target, wanted) => this.compileReflected(target, wanted),
     );
     this.experiment = new ExperimentView(game);
     // A launcher's trail and marks made for a scene being attached: compiled with it (holdForAttach).
@@ -1896,7 +1896,22 @@ export class WorldRenderer implements GameSystem {
     issueAll = false,
     /** A mirror's target, for what it reflects; none: where the frame draws. */
     mirror: THREE.WebGLRenderTarget | null = null,
+    /** False once no one needs them any more: it stops at its next wait. */
+    wanted: () => boolean = () => true,
   ): Promise<number> {
+    const ended = () => this.renderer !== renderer || !wanted();
+    // Under High the frame draws into the composer's target, whose programs are not the canvas's:
+    // compiled for it. The target before is bound again whatever `compile` throws, or the frames
+    // to come would draw into this one.
+    const into = <T>(compile: () => T): T => {
+      const before = renderer.getRenderTarget();
+      if (mirror ?? this.post) renderer.setRenderTarget(mirror ?? this.post?.target ?? null);
+      try {
+        return compile();
+      } finally {
+        renderer.setRenderTarget(before);
+      }
+    };
     // One object per program (programKey.ts): the others compile nothing more. A hall's ~1400
     // objects (Phase N1) were each taken through three's program choice twice (compile, then
     // compileAsync on every batch issued), in tasks of their own while the door waited.
@@ -1913,13 +1928,8 @@ export class WorldRenderer implements GameSystem {
     let slice = performance.now();
     for (let from = 0; from < objects.length; from += step) {
       const some = objects.slice(from, from + step);
-      // Under High the frame draws into the composer's target, whose programs are not the
-      // canvas's: compiled for it.
-      const target = renderer.getRenderTarget();
-      if (mirror ?? this.post) renderer.setRenderTarget(mirror ?? this.post?.target ?? null);
       const before = renderer.info.programs?.length ?? 0;
-      renderer.compile(standInRoot(some), this.camera, lights); // issued: the GPU process compiles them
-      renderer.setRenderTarget(target);
+      into(() => renderer.compile(standInRoot(some), this.camera, lights)); // issued: the GPU process compiles them
       const now = (renderer.info.programs?.length ?? 0) - before;
       added += now;
       issued = issued.concat(some);
@@ -1930,7 +1940,7 @@ export class WorldRenderer implements GameSystem {
           await new Promise((done) => setTimeout(done, 0)); // a batch per task
           slice = performance.now();
         }
-        if (this.renderer !== renderer) return waited;
+        if (ended()) return waited;
         continue;
       }
       // Asked too soon whether a program is ready, Chromium waits for it to be (its program info
@@ -1941,12 +1951,9 @@ export class WorldRenderer implements GameSystem {
         await new Promise((done) => setTimeout(done, wait));
         waited += wait;
       }
-      if (this.renderer !== renderer) return waited;
-      if (mirror ?? this.post) renderer.setRenderTarget(mirror ?? this.post?.target ?? null);
-      const compiled = renderer.compileAsync(standInRoot(issued), this.camera, lights);
-      renderer.setRenderTarget(target);
-      await compiled;
-      if (this.renderer !== renderer) return waited;
+      if (ended()) return waited;
+      await into(() => renderer.compileAsync(standInRoot(issued), this.camera, lights));
+      if (ended()) return waited;
       slice = performance.now();
       issued = [];
       added = 0;
@@ -2171,8 +2178,13 @@ export class WorldRenderer implements GameSystem {
    * tone mapping make other programs than the screen's, which its first reflection linked in one
    * frame (2026-12-29). Hidden parts too, and rooms asleep or behind a shut door: they are shown in
    * front of it later. At once under the entry's light, in batches while the game is played.
+   * `wanted`: false once the mirror is gone, its target freed. Programs that could not be made are
+   * told, and the mirror then reflects without them, as it did before 2026-12-29.
    */
-  private async compileReflected(target: THREE.WebGLRenderTarget): Promise<void> {
+  private async compileReflected(
+    target: THREE.WebGLRenderTarget,
+    wanted: () => boolean,
+  ): Promise<void> {
     const renderer = this.renderer;
     if (!renderer) return;
     const all = meshesIn([this.scene]);
@@ -2185,10 +2197,15 @@ export class WorldRenderer implements GameSystem {
         } finally {
           renderer.setRenderTarget(null); // the canvas again, as between frames
         }
-      } else await this.compileOnly(renderer, all, COMPILE_BATCH, this.scene, false, target);
+      } else
+        await this.compileOnly(renderer, all, COMPILE_BATCH, this.scene, false, target, wanted);
       // Each frame drawn meanwhile puts its materials back on the screen's programs, the only ones
       // compileAsync asks about: every program is asked.
-      while (this.renderer === renderer && renderer.info.programs?.some((p) => !programReady(p))) {
+      while (
+        this.renderer === renderer &&
+        wanted() &&
+        renderer.info.programs?.some((p) => !programReady(p))
+      ) {
         await nextFrame();
       }
       if (this.renderer === renderer) this.keepPrograms(renderer);
