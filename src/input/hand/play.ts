@@ -625,13 +625,21 @@ export function createHandPlay(): {
         const slot = slots[i];
         const s = slot.state;
         if (hand) {
+          // A picture kept below for what comes next: nothing came for longer than a slip.
+          if (slot.awaySince !== null && t - slot.awaySince > SAME_FIST + HAIR) {
+            slot.fist.back = null;
+          }
           slot.awaySince = hand.pose === 'low' ? (slot.awaySince ?? t) : null;
           one(i, hand, reaches[i], t, aspect);
         } else {
           slot.awaySince ??= t;
-          // Lost before its third reading, it was that fist again all the same.
-          if (slot.fist.back && isSame(slot.fist, t)) stillFist(slot.fist);
-          noFist(slot.fist, t);
+          const { fist } = slot;
+          // One picture of a fist after an opened hand may be misread: what comes next tells.
+          if (!fist.opened || fist.back?.seen !== 1) {
+            // Lost before its third reading, it was that fist again all the same.
+            if (fist.back && isSame(fist, t)) stillFist(fist);
+            noFist(fist, t);
+          }
           if (s) s.observed = null;
           if (hand === null) {
             // Gone as an open hand drew the view down: the arm let down too fast to be seen low. Not

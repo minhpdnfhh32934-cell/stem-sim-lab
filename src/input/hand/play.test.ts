@@ -845,6 +845,23 @@ describe('hands as a game pad', () => {
     expect(show(1, fist()).uses).toBe(2);
   });
 
+  it.each([...SLOW_TO_FULL, 30])(
+    'an opened hand misread once as a fist, then missed once, gives the next press all the same (%i a second)',
+    (hz) => {
+      for (const more of [0, 1, 2]) {
+        const { read, show } = playing(1 / hz);
+        expect(show(1, fist()).uses).toBe(1);
+        const until = Math.ceil(0.51 * hz);
+        const told = Math.max(3, Math.ceil(0.12 * hz) + 1) + more;
+        for (let k = 0; k < told; k++) read(hand('open'));
+        read(fist());
+        read(undefined);
+        for (let k = told + 2; k < Math.max(until, told + 3); k++) read(hand('open'));
+        expect(show(0.6, fist()).uses).toBe(2);
+      }
+    },
+  );
+
   it('an open hand raised to look does not throw the view up', () => {
     const { show, move } = playing();
     move(0.6, 1.1, 0.5, down('open'));
