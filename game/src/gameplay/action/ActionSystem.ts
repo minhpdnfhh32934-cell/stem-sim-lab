@@ -72,6 +72,8 @@ export interface ActionSystemDeps {
    * run), the player held between them too; null when they do not.
    */
   pace?: () => number | null;
+  /** The way (m) those several actions take the player between two of them, or null. */
+  way?: () => Readonly<Vec3> | null;
   /** What the player holds now: a two-handed action fits it (`ActionSequence.twoHand`). */
   held?: () => WorldEntity | null;
   /**
@@ -289,10 +291,11 @@ export class ActionSystem implements GameSystem {
   /**
    * While the player steps up to what the hands will work (out of their reach when it started):
    * the way along the floor to where they stand to work it (m; reused, read it at once), else null.
+   * (Between the actions of one press: back from doors about to open.)
    */
   get step(): Readonly<Vec3> | null {
     const p = this.playing;
-    if (!p) return null;
+    if (!p) return this.deps.way?.() ?? null;
     if (p.climb?.phase === 'approach') {
       const { position } = this.deps.state.player;
       const { approach } = p.climb.plan;

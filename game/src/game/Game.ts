@@ -576,6 +576,7 @@ export class Game {
       procedures: content.procedures,
       climb: this.player,
       pace: () => this.procedures.running?.run.pace ?? null,
+      way: () => this.procedures.way,
       // Two-handed fitting: what is held, where the apparatus takes it, physics carrying it there —
       // a ball into the launcher, a piece onto its mount (fitted, hung), a part into a board. Not in
       // the assembly close-up: its own hand fits there, at once.
@@ -701,6 +702,7 @@ export class Game {
       actions: this.actions,
       occupied: () => occupied() || this.interaction.heldId !== null,
       moving: (entityId) => this.hinges.swinging(entityId),
+      wayClear: (entityId) => this.hinges.wayClear(entityId),
       reducedMotion: core.reducedMotion ?? (() => false),
       doors: this.doors,
       log: log.child('Procedures'),

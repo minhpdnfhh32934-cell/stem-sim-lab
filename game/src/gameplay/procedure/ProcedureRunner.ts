@@ -46,6 +46,8 @@ export interface ProcedureRunnerDeps {
   occupied: () => boolean;
   /** Whether an item's leaves are still swinging (the wardrobe's doors). */
   moving: (entityId: string) => boolean;
+  /** The way (m) that takes the player clear of an item's leaves opening; null: clear, or none. */
+  wayClear: (entityId: string) => Readonly<Vec3> | null;
   /** Turn the view at once, without the gentle turn. */
   reducedMotion: () => boolean;
 }
@@ -72,6 +74,8 @@ interface Active extends RunningRun {
   waited: number;
   /** What the hands work now: the view turns to it. */
   at: WorldEntity | null;
+  /** Standing in the way of its doors, the player steps back from it first. */
+  back: boolean;
   /** Where the player looked at the press: given back at the end. */
   readonly yaw: number;
   readonly pitch: number;
@@ -156,6 +160,12 @@ export class ProcedureRunner {
   /** The run going on, or null. */
   get running(): RunningRun | null {
     return this.active;
+  }
+
+  /** The way (m) the player steps back now from doors about to open, or null. */
+  get way(): Readonly<Vec3> | null {
+    const a = this.active;
+    return a?.back && a.at ? this.deps.wayClear(a.at.id) : null;
   }
 
   update(dt: number): void {
@@ -260,7 +270,8 @@ export class ProcedureRunner {
     }
     const step = p.steps[this.next(p, first, last)];
     const now = step ? this.deed(p, step) : null;
-    return now?.refused ?? null;
+    // In the way of the doors: the run steps back first.
+    return now?.refused && this.deps.wayClear(now.entity.id) === null ? now.refused : null;
   }
 
   private start(p: ProcedureDefinition, run: ProcedureRun, first: number, last: number): void {
@@ -280,6 +291,7 @@ export class ProcedureRunner {
       tries: 0,
       waited: 0,
       at: null,
+      back: false,
       yaw: player.yaw,
       pitch: player.pitch,
       stickFree: false,
@@ -336,6 +348,12 @@ export class ProcedureRunner {
     }
     const deed = this.deed(a.procedure, a.step);
     if (deed) a.at = deed.entity;
+    // In the way of the doors to open: back from them first (against something, not for ever).
+    a.back = !!deed?.refused && a.waited < DOORS_S && this.deps.wayClear(deed.entity.id) !== null;
+    if (a.back) {
+      a.waited += dt;
+      return;
+    }
     // No nearer after a few goes (another player keeps turning the water off), or refused: the
     // refusal has said why.
     if (!deed || a.tries++ >= MAX_TRIES) this.stop(this.halfway());

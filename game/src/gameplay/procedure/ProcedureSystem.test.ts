@@ -677,9 +677,61 @@ describe('one press does every step of a run', () => {
       'Put on the protective gear',
       `Not yet. Next: ${GEAR}`,
     ]);
-    // In the doors' way, they cannot open: said before the press.
+    // In the doors' way: the press steps back first; opened alone, they wait for the player to.
     placePlayer(game, [-1.9, 0, -1.2]);
-    expect(asked(WARDROBE)[1]).toMatch(/step back/i);
+    expect(asked(WARDROBE)[1]).toBeNull();
+    expect(game.interaction.refusal(WARDROBE, 'open')).toMatch(/step back/i);
+  });
+
+  // Walked up to until it stopped them, the wardrobe's doors had no room to open (2026-12-29).
+  it.each([
+    [-1.8, -1.2],
+    [-1.9, -0.7],
+    [-2.1, -1.2],
+    [-2.1, -1.7],
+  ])('dresses from right against the wardrobe (%s, %s): a step back first', async (x, z) => {
+    const { game, blocked } = await start();
+    doSteps(game, 'lab-coat');
+    placePlayer(game, [x, 0, z]);
+    lookAt(game, WARDROBE_AT);
+    frames(game, 0.1);
+    expect(game.interaction.primaryAction(WARDROBE)?.id).toBe('do-steps');
+    expect(game.interaction.perform(WARDROBE, 'do-steps')).toBe(true);
+    const { position } = game.state.player;
+    let far = x;
+    let t = 0;
+    for (; game.procedures.running && t < 20; t += H) {
+      game.update(H);
+      if (game.hinges.fraction(WARDROBE) === 0) {
+        far = Math.max(far, position[0]);
+        expect(position[2]).toBeCloseTo(z, 2); // straight back
+      }
+    }
+    expect(t).toBeLessThan(7);
+    expect(blocked).toEqual([]);
+    expect(view(game).status).toBe('ready');
+    expect(far).toBeGreaterThan(x + 0.05);
+    expect(far).toBeLessThan(-1.4); // no further than the doors take
+  });
+
+  it('says why when there is no room to step back', async () => {
+    const { game, blocked } = await start();
+    doSteps(game, 'lab-coat');
+    const stand = game.world.entity(`${PREP}/chair`)!.item;
+    game.world.spawn(
+      entityFromPlacement(
+        PREP,
+        { id: 'chair-behind', item: 'chair', position: [-1.45, 0, -1.2], rotationY: 0, params: {} },
+        stand,
+      ),
+    );
+    placePlayer(game, [-2.05, 0, -1.2]);
+    lookAt(game, WARDROBE_AT);
+    frames(game, 0.1);
+    expect(game.interaction.perform(WARDROBE, 'do-steps')).toBe(true);
+    expect(untilDone(game)).toBeLessThan(3);
+    expect(blocked).toEqual(['Step back to open it.']);
+    expect(stepId(game)).toBe('lab-coat');
   });
 
   it('stops when the player walks away: water off, and the next press goes on from there', async () => {

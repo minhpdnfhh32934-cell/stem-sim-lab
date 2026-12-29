@@ -1,5 +1,6 @@
 import { Disposables } from '../../core/EventBus';
 import type { Logger } from '../../core/Logger';
+import type { Vec3 } from '../../core/math';
 import type { Registry } from '../../core/Registry';
 import type { GameSystem } from '../../core/SystemRunner';
 import type { ProcedureProgress } from '../../game/GameState';
@@ -122,6 +123,11 @@ export class ProcedureSystem implements GameSystem {
         this.cancel(this.deps.texts.ui('procedure.leftStation', 'You left the station.')),
       ),
     );
+  }
+
+  /** The way (m) a run of steps moves the player now (back from doors about to open), or null. */
+  get way(): Readonly<Vec3> | null {
+    return this.runner.way;
   }
 
   update(dt: number): void {
