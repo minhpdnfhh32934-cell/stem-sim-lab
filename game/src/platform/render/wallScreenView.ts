@@ -345,8 +345,8 @@ export class WallScreenView {
     y = 25 * u;
     // Whole sentences, from the step before the one to do now: they do not all fit.
     const now = guide.steps.findIndex((_, i) => ticks[i] !== true);
-    for (let i = Math.max(0, now - 1); i < guide.steps.length; i++) {
-      const step = guide.steps[i]!;
+    for (const [i, step] of guide.steps.entries()) {
+      if (i < now - 1) continue;
       const done = ticks[i] === true;
       c.font = `400 ${(1.8 * u).toFixed(0)}px ${FONT}`;
       const instruction = t.of(step, 'instruction');
