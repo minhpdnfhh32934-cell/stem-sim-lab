@@ -392,11 +392,7 @@ export class HandInput implements GameSystem {
         this.grip.x = hold.to.x - hold.x;
         this.grip.y = hold.to.y - hold.y;
         this.slid = hold;
-      } else if (
-        hold.state === 'still' &&
-        opened[hold.hand] >= hold.id &&
-        this.aimedAt(hold)
-      ) {
+      } else if (hold.state === 'still' && opened[hold.hand] >= hold.id && this.aimedAt(hold)) {
         // Nothing else to do there: the mouse's click on the part.
         if (interaction.primaryAction(hold.target)) this.use();
         else input.tap('throw');
