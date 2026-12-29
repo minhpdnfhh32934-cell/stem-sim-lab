@@ -1424,3 +1424,6 @@ hai thứ tiếng nằm trong `scene3d.ts` / `Xxx3DView.tsx` của mỗi bài.
   với liên kết hoàn toàn”. Số liệu của sách vẫn cho f = 94 : 1 566 (pending).
 - **AUD2-GAME-1 · Chat phòng LAN của SimLab 3D** (`game/src/platform/ui/ChatView.ts`): câu trả lời khi tin có dấu hiệu khủng hoảng
   (`chat.crisis`: 111, Ngày Mai 096 306 1414, 115, theo `docs/LEGAL_COMPLIANCE.md` §4) và câu từ chối tên (`room.nameBlocked`) (pending).
+- **REV3-7 · Lập công thức phân tử** (`src/chemistry/organic/`): công thức tìm được từ tỉ lệ x : y : z cũng phải cho lại từng phần trăm
+  trong đề (lệch không quá 0,15; đề chỉ cho số nguyên thì không quá 0,5), nếu không thì ghi “Công thức tính được không cho lại các phần
+  trăm đã nhập: hãy kiểm tra lại phần trăm khối lượng và M.” (C 41 %, H 6,6 %, O 52,4 %, M = 180 không còn ra C₆H₁₂O₆) (pending).
