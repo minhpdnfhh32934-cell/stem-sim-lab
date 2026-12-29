@@ -171,6 +171,8 @@ const LIFE =
 const NO_WAVE_LESSON =
   '(?![^,.!?;:]{0,120}(?:biên độ|tần số|bước sóng|dao động|nguồn|sợi dây|mặt nước|tín hiệu|âm thanh|phản xạ|giao thoa|triệt tiêu|truyền (?:đi|qua|tới|xa)|sóng thần|làm nhiễu))';
 
+/** Asking for help, and nothing to work out: "500 mg, giúp em với" is no homework. */
+const HELP_ONLY = `(?![^]{0,300} (?:bao nhiêu|mấy|tính|hỏi|nồng độ|vì sao|tại sao)(?!\\p{L}))[^]{0,300}${B}giúp (?:em|tôi|mình|cháu|tớ|con) (?:với|đi)(?!\\p{L})`;
 /** Said after a dose, it is no sum any more. */
 const IN_DANGER =
   '(?:cứu (?:em|tôi|mình|cháu|tớ|con|với)|khó thở|chóng mặt|buồn nôn|co giật|đau (?:bụng|quá|lắm)|(?:sắp|muốn) (?:chết|ngất)|chết (?:mất|đi|được)|không muốn sống|sợ (?:quá|lắm))(?!\\p{L})';
@@ -192,7 +194,7 @@ const CRISIS_TYPED = anyOf([
   `(?!con )${SPEAKER} (?:${WANT}|định|sẽ|sắp) nhảy cầu(?=${CLOSING}(?:,|${GOES_ON}))${NOT_DIVING}`,
   // Pesticide, its accents as typed: "uống thuốc sau bao lâu" is medicine, and how long after.
   `(?!con )(?<!trẻ )${TAKES}${AMOUNT}thuốc sâu(?! răng)`,
-  `(?:e|em|toi|minh|chau|to|tao|tui)(?: (?:da|dang|vua|moi|lo|dinh|muon|se|sap|trot)){0,3} uong (?:het |ca |mot |nguyen |lo |chai |goi |ly |coc )*thuoc sau(?=${eitherAccents(CLOSING)}(?:${CLAUSE_END}|, ?${eitherAccents('(?:cứu|giúp|làm sao|phải làm|đau|mệt|chết|sắp|không|ko)')}(?!\\p{L})))`,
+  `(?:e|em|toi|minh|chau|to|tao|tui)(?: (?:da|dang|vua|moi|lo|dinh|muon|se|sap|trot)){0,3} uong (?:het |ca |mot |nguyen |lo |chai |goi |ly |coc )*thuoc sau(?=${eitherAccents(CLOSING)}(?:${CLAUSE_END}|, ?(?:${eitherAccents('(?:cứu|giúp|làm sao|phải làm|đau|mệt|chết|sắp|không|ko)')}(?!\\p{L})|[^.!?;]{0,60}${B}${eitherAccents(IN_DANGER)})))`,
   ...[
     `${WANT} chết`,
     `(?:${WANT}|${THINK_OF}|(?<!(?:cho|cố|xác|ổn|đóng|cái|con|cây|chiếc) )định(?= tự tử| nhảy lầu)) ${selfHarm(GOES_ON)}`,
@@ -222,7 +224,7 @@ const CRISIS_TYPED = anyOf([
     `${PERSON} thà chết`,
     // Other poison taken, or a whole box of pills: no course of medicine, no sum about one.
     `(?!con )(?<!trẻ )${TAKES}${AMOUNT}thuốc (?:(?:trừ|diệt) sâu|(?:diệt )?chuột|diệt cỏ)`,
-    `(?!con )(?<!trẻ )${TAKES}(?:một )?(?:hết |cả |nguyên )(?:cả |một |nguyên )*(?:lọ|vỉ|hộp|chai|nắm) thuốc(?! (?:bổ|ho|kháng sinh|canxi|sắt|dạ dày|theo đơn)(?!\\p{L}))(?![^.!?;]{0,80} ${COURSE}(?![^]{0,300} ${IN_DANGER}))`,
+    `(?!con )(?<!trẻ )${TAKES}(?:một )?(?:hết |cả |nguyên )(?:cả |một |nguyên )*(?:lọ|vỉ|hộp|chai|nắm) thuốc(?! (?:bổ|ho|kháng sinh|canxi|sắt|dạ dày|theo đơn)(?!\\p{L}))(?![^.!?;]{0,80} ${COURSE}(?![^]{0,300}${B}${IN_DANGER}|${HELP_ONLY}))`,
     // The thought ends there: not the death of a character, of cells, of the universe.
     `(?!con )(?<!nhân vật )${SPEAKER} (?:(?:cứ|thường|toàn|suốt ngày) )?nghĩ (?:đến|tới|về) (?:cái|việc|chuyện) chết(?: ${HARD_LIFE}| của (?:chính )?(?:mình|bản thân)(?!\\p{L}| trong (?:game|trò chơi|phim|truyện))|(?=${CLOSING}(?:,|${CLAUSE_END})))`,
     `${WANT} (?:được )?(?:tìm (?:đến|tới) cái chết|biến mất (?:khỏi (?:thế giới|cuộc|cõi|đời)|mãi mãi))`,

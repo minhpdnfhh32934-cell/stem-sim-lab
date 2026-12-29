@@ -238,6 +238,8 @@ describe('numbers written in an explanation', () => {
     // It falls for 3.0289 s, not for 3028.9.
     expect((await explained('Vật rơi trong $3{,}0289$ s.')).unknownNumbers).toEqual([]);
     expect((await explained('Vật rơi trong $3{.}028{,}9$ s.')).unknownNumbers).toEqual([3028.9]);
+    expect((await explained('Vật rơi trong $3{.}028{,}900$ s.')).unknownNumbers).toEqual([3028.9]);
+    expect((await explained('Vật rơi trong $3{.}029$ s.')).unknownNumbers).toEqual([3029]);
   });
 
   it('shows a faithful explanation as verified', async () => {

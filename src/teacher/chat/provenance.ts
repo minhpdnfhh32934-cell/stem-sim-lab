@@ -30,6 +30,7 @@
  * ("2 tế bào con", "là 2 bước"), formula parts ("H2O", "x²", "2π", "1/2 mv²") and 0.
  */
 import { numbersIn } from '@/ai/numbers';
+import { withBracedNumbers } from '@/physics/common/tex';
 import type { ChatMessageRecord } from './chatStore';
 import { numberWordValues } from './numberWords';
 
@@ -65,25 +66,27 @@ const VULGAR: Record<string, string> = {
   '¾': '3/4',
 };
 
-/** Stands for the braced comma of "4{,}5" in a plain answer: a decimal sign and nothing else. */
-const TEX_DECIMAL = '\u066b';
-
 /**
- * `numbersIn` of one written number; "4{,}5" is 4.5, never 45, and "4{.}500{,}5" is 4500.5. Two
- * decimal signs make no number at all: nothing equals it.
+ * The braced separators of a TeX number in a plain answer, each with one meaning and the sign it
+ * was written with: thousands, decimal comma, decimal point.
  */
-function valuesOf(token: string): number[] {
-  const [whole = '', digits, more] = token.split(TEX_DECIMAL);
-  if (digits === undefined) return numbersIn(token);
-  return [
-    more === undefined ? Number(`${whole.replace(/\D/g, '')}.${digits.replace(/\D/g, '')}`) : NaN,
-  ];
-}
+const SEPARATORS: Record<string, string> = { '\ue000': '.', '\ue001': ',', '\ue002': '.' };
+
+/** `numbersIn` of one written number; a TeX one has one value: "4{,}5" is 4.5, never 45. */
+const valuesOf = (token: string): number[] =>
+  /[\ue000-\ue002]/.test(token)
+    ? [Number(token.replace(/\ue000/g, '').replace(/[\ue001\ue002]/, '.'))]
+    : numbersIn(token);
 
 export function plainAnswer(text: string): string {
   return (
-    text
-      .normalize('NFC')
+    withBracedNumbers(
+      text.normalize('NFC'),
+      ({ whole, point, decimals }) =>
+        whole.replace(/\./g, '\ue000') +
+        (point && (point === ',' ? '\ue001' : '\ue002')) +
+        decimals,
+    )
       // "½gt²": the fraction characters as the fractions they are (formula coefficients).
       .replace(/[½⅓⅔¼¾]/gu, (c) => ` ${VULGAR[c] ?? c}`)
       .replace(TAG, ' ')
@@ -92,11 +95,7 @@ export function plainAnswer(text: string): string {
       .replace(/\\(?:cdot|times)/g, '×')
       .replace(/\\approx/g, '≈')
       .replace(/\\[a-zA-Z]+|\\[,;:! ]/g, ' ')
-      // The comma of "9{,}8" and the power of "10^{-3}" stay with their number; "^{235}U" has none.
-      // Before three digits it may also be a thousands comma ("1{,}200" in English).
-      .replace(/\{([,.])\}(?=\d{3}(?!\d))/g, '$1')
-      .replace(/\{[,.]\}(?=\d)/g, TEX_DECIMAL)
-      .replace(/\{([,.])\}/g, '$1')
+      // The power of "10^{-3}" stays with its number; "^{235}U" has none.
       .replace(/(?<=[\p{L}\p{N})}\]])\^\{([^{}]*)\}/gu, '^$1')
       .replace(/[{}$`]|\*\*|__/g, ' ')
       .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (s) => `^${s.replace(/./gu, (c) => SUPERSCRIPTS[c] ?? c)}`)
@@ -238,7 +237,7 @@ const STEP_LABEL =
 function display(text: string): string {
   const sup = Object.fromEntries(Object.entries(SUPERSCRIPTS).map(([k, v]) => [v, k]));
   return text
-    .replace(/\u066b/g, ',')
+    .replace(/[\ue000-\ue002]/g, (c) => SEPARATORS[c] ?? c)
     .replace(/\^(-?\d+)/g, (_, d: string) => d.replace(/./g, (c) => sup[c] ?? c));
 }
 
@@ -261,9 +260,10 @@ function unitAfter(rest: string): string | null {
 }
 
 /** "3.10^8", "1,6 × 10^-19", "10^-14" (after plainAnswer). */
-const POWERS = /(?:(\d+(?:[.,\u066b]\d+)?)\s*[.×x*·]\s*)?10\s*\^\s*\(?\s*(-?\d+)\s*\)?/gu;
+const POWERS =
+  /(?:(\d+(?:[.,]\d+|(?:[\ue000-\ue002]\d+)+)?)\s*[.×x*·]\s*)?10\s*\^\s*\(?\s*(-?\d+)\s*\)?/gu;
 /** "12", "0,5", "1.200", "200 000". */
-const NUMBER = /\d+(?:[.,\u066b]\d+)*(?: \d{3}(?!\d))*/gu;
+const NUMBER = /\d+(?:[\ue000-\ue002]\d+)+|\d+(?:[.,]\d+)*(?: \d{3}(?!\d))*/gu;
 
 /** Numbers of an answer that state a value (see the file comment). */
 export function answerNumbers(answer: string): Mention[] {
@@ -288,7 +288,7 @@ export function answerNumbers(answer: string): Mention[] {
   }
   // Small fractions are formula coefficients: "1/2 mv²", "3/4", "\frac{1}{2}" (read as "(1)/(2)").
   for (const m of text.matchAll(
-    /(?<![\p{L}\p{N}.,\u066b])\(?(\d{1,2})\)?\s*\/\s*\(?(\d{1,2})\)?(?![\d.,\u066b])/gu,
+    /(?<![\p{L}\p{N}.,\ue000-\ue002])\(?(\d{1,2})\)?\s*\/\s*\(?(\d{1,2})\)?(?![\d.,\ue000-\ue002])/gu,
   )) {
     if (Number(m[1]) <= 10 && Number(m[2]) <= 10) taken.push([m.index, m.index + m[0].length]);
   }
@@ -310,7 +310,7 @@ export function answerNumbers(answer: string): Mention[] {
     if (STEP_LABEL.test(before)) continue;
     const values = valuesOf(token);
     if (values.every((v) => v === 0)) continue;
-    const decimal = /[.,\u066b]/.test(token);
+    const decimal = /[.,\ue000-\ue002]/.test(token);
     // After "=" but followed by an operator, it is an operand ("= 1 × 3³ = 27"): the result is
     // the value after the last "=".
     const stated =

@@ -1,5 +1,5 @@
 import { fromSI } from '@/core/units';
-import { fmtQty, texNumbers } from '@/physics/common/tex';
+import { fmtQty, texNumbers, withBracedNumbers } from '@/physics/common/tex';
 import type { Answer, Solution } from '@/physics/types';
 import { outputIsSafe } from '@/safety/moderation';
 import { numbersIn, numberTokens } from './numbers';
@@ -86,14 +86,11 @@ export function withoutCopiedSteps(text: string, solution: Solution): string {
 
 /** Numbers written in TeX as the free-text reader knows them: "8{,}011 \\cdot 10^{-16}". */
 const readable = (text: string) =>
-  text
-    // A decimal comma and nothing else, the dots before it thousands: with no dot and four digits
-    // after it the reader has the one reading 4.5 for "4{,}5", never 45.
-    .replace(
-      /(\d+(?:\{?\.\}?\d{3})*)\{,\}(\d+)/g,
-      (_, whole: string, digits: string) => `${whole.replace(/\D/g, '')},${digits.padEnd(4, '0')}`,
-    )
-    .replace(/\{([,.])\}/g, '$1')
+  // Without thousands dots and with four decimals the reader has one reading: 4.5 for "4{,}5".
+  withBracedNumbers(
+    text,
+    ({ whole, decimals }) => whole.replace(/\./g, '') + (decimals && `,${decimals.padEnd(4, '0')}`),
+  )
     // Only before a power of ten: "3 \\cdot 1000" would be read as 3·10^00.
     .replace(/ *\\(?:cdot|times) *(?=10 *\^)/g, '·')
     .replace(/\^\{([^{}]*)\}/g, '^$1');

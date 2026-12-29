@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkNumbers, sourceNumbers } from '@/teacher/board/provenance';
+import { texNum } from '@/physics/common/tex';
 import fixtures from './provenance.fixtures.json';
 import {
   MAX_LISTED,
@@ -85,8 +86,29 @@ describe('what counts as a stated value', () => {
     expect(unverified('$h = 4{.}500{,}5$ m', '$h = 4{,}5$ m')).toEqual(['4.500,5 m']);
     expect(unverified('$h = 4{.}500{,}5$ m', 'h = 4500,5 m')).toEqual([]);
     expect(unverified('$h = 3{,}0{,}75$ m', 'h = 75 m')).toHaveLength(1);
-    // English thousands: "1{,}200" is still 1200.
-    expect(unverified('$m = 1{,}200$ kg', 'm = 1200 kg')).toEqual([]);
+    // Also with three digits after it, and with the thousands before it.
+    expect(unverified('$t = 3{.}028{,}900$ s', 't = 3,0289 s')).toEqual(['3.028,900 s']);
+    expect(unverified('$t = 3{.}028{,}900$ s', 't = 3028,9 s')).toEqual([]);
+    expect(unverified('$m = 1{,}200$ kg', 'm = 1200 kg')).toEqual(['1,200 kg']);
+    expect(unverified('$m = 1{,}200$ kg', 'm = 1,2 kg')).toEqual([]);
+    expect(unverified('$E = 35{.}950$ V/m', 'E = 35950 V/m')).toEqual([]);
+    expect(unverified('$x = 35{.}950$ m', '$x = 35{,}95$ m')).toEqual(['35.950 m']);
+    expect(unverified('$4{.}500{,}5 \\cdot 10^{2}$ m', 'x = 450050 m')).toEqual([]);
+  });
+
+  it('reads back every number the app itself writes in TeX, with one meaning', () => {
+    for (const v of [
+      0.05, 0.5, 4.5, 9.81, 12.25, 35.95, 100, 1200, 4500.5, 35950, 1.6e-19, 8.011e-16,
+    ]) {
+      const tex = texNum('vi', v, 6);
+      const read = contextNumbers([`$x = ${tex}$ m`]);
+      if (tex.includes('{'))
+        expect(
+          read.map((n) => Number(n.toPrecision(6))),
+          tex,
+        ).toEqual([v]);
+      else expect(read, tex).toContain(v);
+    }
   });
 
   it('a tiny number is never taken for a given zero', () => {
