@@ -107,7 +107,7 @@ describe('the city through a whole day', () => {
       });
       return lights;
     };
-    return { sun: sun as THREE.DirectionalLight, at };
+    return { sun: sun, at };
   };
 
   it.each(['simple', 'full'] as const)('has the same lights at every hour (%s)', (detail) => {
