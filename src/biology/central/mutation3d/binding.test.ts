@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { analyzeMutation, mutate, mutatedTranslation, type Mutation } from '../dogma';
+import {
+  analyzeMutation,
+  codingToMrna,
+  mutate,
+  mutatedTranslation,
+  translate,
+  type Mutation,
+  type Translation,
+} from '../dogma';
 import { EFFECT } from '../state';
 import {
   beadNames,
@@ -149,10 +157,110 @@ describe('3D point-mutation model', () => {
         expect(vi.includes('Protein không đổi'), tag).toBe(
           a === b && model.mutated.t.stopIndex >= 0,
         );
-        expect(vi.includes('thêm/mất amino acid'), tag).toBe(a !== b);
+        expect(/thêm\/mất amino acid|bị thay bằng/.test(vi), tag).toBe(a !== b);
       }
       expect(seen).toBeGreaterThan(1000);
     }
+  });
+
+  it('three bases inside a codon can replace an amino acid: none is added or lost', () => {
+    const model = mutationModel3d('ATGCAATAA', ins(4, 'TGT'));
+    expect([model.normal.t.protein, model.mutated.t.protein]).toEqual(['MQ', 'ML']);
+    const { vi, en } = effectOf(model).desc;
+    expect(vi).toContain('1 amino acid bị thay bằng 1 amino acid khác');
+    expect(en).toContain('1 amino acid is replaced by 1 different one');
+    expect(vi).not.toContain('thêm/mất amino acid');
+  });
+
+  it('every kind of change: the sentence says what the two chains show', () => {
+    const bases = ['A', 'C', 'G', 'T'];
+    const longer = (list: string[]) => list.flatMap((s) => bases.map((b) => s + b));
+    const pieces = [bases, longer(bases), longer(longer(bases)), ['ATGCAA', 'CAAT', 'TAACAT']];
+    /** Shared start and end of the chains taken away: what was replaced by what. */
+    const difference = (a: string, b: string) => {
+      let p = 0;
+      while (p < Math.min(a.length, b.length) && a[p] === b[p]) p++;
+      let q = 0;
+      while (q < Math.min(a.length, b.length) - p && a.at(-1 - q) === b.at(-1 - q)) q++;
+      return [a.length - p - q, b.length - p - q] as const;
+    };
+    /** The bases read, from AUG to the last codon. */
+    const read = (s: { mrna: string; t: Translation }) =>
+      s.t.start < 0 ? '' : s.mrna.slice(s.t.start, s.t.start + 3 * s.t.codons.length);
+    const wrong = new Set<string>();
+    const met = new Set<string>();
+    // The default gene; the reviewer's; repeats around both ends; no stop codon; no start codon.
+    for (const coding of [
+      CODING,
+      'ATGCAATAA',
+      'AATGATGAAATAATAAG',
+      'CATGAAACC',
+      'ATGTTTCAATG',
+      'ACGCAATAA',
+    ]) {
+      const changes: Mutation[] = [];
+      for (let pos = 0; pos < coding.length; pos++) {
+        for (const b of bases) changes.push(sub(pos, b));
+        for (const b of pieces.flat()) changes.push(ins(pos, b));
+        for (let n = 1; pos + n <= coding.length; n++) changes.push(del(pos, n));
+      }
+      for (const m of changes) {
+        const model = mutationModel3d(coding, m);
+        const { t: n } = model.normal;
+        const { t } = model.mutated;
+        const { desc } = effectOf(model);
+        const both = `${desc.vi} | ${desc.en}`;
+        met.add(model.effect);
+        const check = (ok: boolean, what: string) => {
+          if (!ok)
+            wrong.add(
+              `${what}: ${coding} ${JSON.stringify(m)} ${model.effect} ${n.protein}→${t.protein} ${desc.vi}`,
+            );
+        };
+        const says = (vi: RegExp, en: RegExp, holds: boolean, always = false) => {
+          check(vi.test(desc.vi) === en.test(desc.en), `languages ${String(vi)}`);
+          const said = vi.test(desc.vi);
+          check(always ? said === holds : !said || holds, String(vi));
+        };
+        const [lost, added] = difference(n.protein, t.protein);
+        const codon = n.codons.find((c) => m.pos >= c.pos && m.pos < c.pos + 3);
+        const now = t.codons.find((c) => m.pos >= c.pos && m.pos < c.pos + 3);
+        // The chain shown is the lesson's own rule: from the first AUG.
+        check(t.protein === translate(codingToMrna(model.mutated.coding)).protein, 'first AUG');
+        const kept = n.protein === t.protein && n.start >= 0 && n.stopIndex < 0 === t.stopIndex < 0;
+        says(
+          /[Pp]rotein không đổi|không đổi trình tự protein/,
+          /protein (sequence )?is unchanged/,
+          kept,
+          !['unchanged', 'none', 'startGain', 'startLoss'].includes(model.effect),
+        );
+        says(/thêm\/mất amino acid/, /amino acids are added\/lost/, (lost === 0) !== (added === 0));
+        says(/^Một amino acid bị thay/, /^One amino acid is replaced/, lost === 1 && added === 1);
+        const swap = /(\d+) amino acid bị thay bằng (\d+)/.exec(desc.vi);
+        if (swap) check(Number(swap[1]) === lost && Number(swap[2]) === added, 'numbers replaced');
+        says(/ngắn lại/, /shortened|cut short/, t.protein.length < n.protein.length);
+        says(/kéo dài/, /extended/, t.protein.length > n.protein.length);
+        says(
+          /cùng amino acid/,
+          /same amino acid/,
+          !!codon && !!now && !now.entry?.stop && codon.entry?.aa === now.entry?.aa,
+        );
+        says(
+          /vẫn là bộ ba kết thúc/,
+          /still a stop codon/,
+          !!codon?.entry?.stop && !!now?.entry?.stop,
+        );
+        const none = n.start < 0 && model.effect !== 'unchanged';
+        says(/không có bộ ba mở đầu/, /no AUG start codon/, none, true);
+        says(/tạo ra một bộ ba AUG/, /creates one/, none && t.start >= 0, true);
+        check(!/undefined|NaN/.test(both), 'text');
+        // A start codon lost in a run of equal bases (AATG) that is still there is not lost.
+        if (model.effect === 'startLoss')
+          check(read(model.mutated) !== read(model.normal), 'start');
+      }
+    }
+    expect([...wrong].slice(0, 12), `${String(wrong.size)} wrong`).toEqual([]);
+    expect([...met].sort()).toEqual(Object.keys(EFFECT).sort());
   });
 
   it('silent: identical chains, nothing highlighted', () => {

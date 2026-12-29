@@ -247,7 +247,8 @@ export function analyzeMutation(coding: string, m: Mutation): MutationAnalysis {
   if (mutated === coding) return { effect: 'unchanged', before, after: afterFull, firstChange };
   const S = before.start;
   if (S < 0) return { effect: 'none', before, after: afterFull, firstChange };
-  const cdsEnd = before.stopIndex >= 0 ? S + 3 * (before.stopIndex + 1) : coding.length;
+  // Without a stop codon the reading runs off the end: bases added there are read too.
+  const cdsEnd = before.stopIndex >= 0 ? S + 3 * (before.stopIndex + 1) : Infinity;
   // Does the mutation hit the bases of the start codon [S, S+3)? An insertion exactly at S goes
   // in front of the A and leaves the ATG intact.
   const touchesStart =
@@ -256,8 +257,14 @@ export function analyzeMutation(coding: string, m: Mutation): MutationAnalysis {
       : m.kind === 'insertion'
         ? m.pos > S && m.pos < S + 3
         : m.pos < S + 3 && m.pos + m.count > S;
-  if (touchesStart && mutated.slice(S, S + 3) !== 'ATG')
-    return { effect: 'startLoss', before, after: afterFull, firstChange };
+  if (touchesStart && mutated.slice(S, S + 3) !== 'ATG') {
+    // In a run such as AATG a base lost "from" the start codon is as well one lost in front of it:
+    // when AUG…stop reads as before, nothing of it is lost.
+    const read = (dna: string, t: Translation) =>
+      t.stopIndex >= 0 ? dna.slice(t.start, t.start + 3 * (t.stopIndex + 1)) : dna.slice(t.start);
+    const kept = afterFull.start >= 0 && read(mutated, afterFull) === read(coding, before);
+    return { effect: kept ? 'outsideCds' : 'startLoss', before, after: afterFull, firstChange };
+  }
   const upstream = !touchesStart && (m.kind === 'insertion' ? m.pos <= S : m.pos < S);
   if (upstream || m.pos >= cdsEnd) {
     // An upstream indel only moves the AUG: it is now expected at S + shift. A different first

@@ -131,10 +131,23 @@ describe('mutations around the start codon (default lesson sequence)', () => {
     expect(analyzeMutation(SEQ, { kind: 'substitution', pos: 4, base: 'C' }).effect).toBe(
       'startLoss',
     );
-    expect(analyzeMutation(SEQ, { kind: 'deletion', pos: 2, count: 2 }).effect).toBe('startLoss');
+    expect(analyzeMutation(SEQ, { kind: 'deletion', pos: 2, count: 3 }).effect).toBe('startLoss');
     expect(analyzeMutation(SEQ, { kind: 'insertion', pos: 4, bases: 'C' }).effect).toBe(
       'startLoss',
     );
+  });
+
+  it('an ATG still there is not lost: TACATG without its CA is TATG, as without its AC', () => {
+    const [ca, ac] = [2, 1].map((pos) => analyzeMutation(SEQ, { kind: 'deletion', pos, count: 2 }));
+    expect(ca?.effect).toBe('outsideCds');
+    expect(ca?.after.protein).toBe('MAFKGW');
+    expect(ca).toEqual(ac);
+  });
+
+  it('bases added after a frame without a stop codon are read too', () => {
+    const a = analyzeMutation('ATGAAA', { kind: 'insertion', pos: 6, bases: 'GGC' });
+    expect(a.effect).toBe('inFrameIndel');
+    expect(a.after.protein).toBe('MKG');
   });
 
   it('an upstream change that creates a new AUG in front is not called a start loss', () => {
