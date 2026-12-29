@@ -523,10 +523,15 @@ function card(hooke: boolean) {
           'Engine dùng nghiệm giải tích chính xác của phương trình dao động để cập nhật từng bước (không có sai số cắt cụt). Lực cản cách mức tắt dần tới hạn chưa tới một phần mười triệu (1 − γ/ω₀ < 10⁻⁷): chu kì nhạy tới mức số thực của máy tính không đủ chữ số để kiểm chứng độc lập, nên chu kì không kiểm chứng bằng Dormand–Prince.',
           'The engine steps with the exact analytic solution (no truncation error). The damping is within one part in ten million of critical (1 − γ/ω₀ < 10⁻⁷): the period is so sensitive that the computer’s numbers keep too few digits for an independent check, so the period is not cross-checked with Dormand–Prince.',
         )
-      : L(
-          'Engine dùng nghiệm giải tích chính xác của phương trình dao động để cập nhật từng bước (không có sai số cắt cụt); chu kì kiểm chứng bằng Dormand–Prince.',
-          'The engine steps with the exact analytic solution (no truncation error); the period is cross-checked with Dormand–Prince.',
-        );
+      : numericPeriod(q) === null
+        ? L(
+            'Engine dùng nghiệm giải tích chính xác của phương trình dao động để cập nhật từng bước (không có sai số cắt cụt). Vật không dao động nên không có chu kì để kiểm chứng.',
+            'The engine steps with the exact analytic solution (no truncation error). The mass does not oscillate, so there is no period to cross-check.',
+          )
+        : L(
+            'Engine dùng nghiệm giải tích chính xác của phương trình dao động để cập nhật từng bước (không có sai số cắt cụt); chu kì kiểm chứng bằng Dormand–Prince.',
+            'The engine steps with the exact analytic solution (no truncation error); the period is cross-checked with Dormand–Prince.',
+          );
     return {
       title: hooke
         ? L('Lò xo – định luật Hooke', "Springs – Hooke's law")

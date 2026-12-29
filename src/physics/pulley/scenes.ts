@@ -501,8 +501,8 @@ function card(): ScienceCardData {
     ),
     confidence: 'exact',
     confidenceNote: L(
-      'Gia tốc không đổi từng đoạn; thời gian dịch chuyển kiểm chứng bằng Dormand–Prince.',
-      'Piecewise-constant acceleration; travel time cross-checked with Dormand–Prince.',
+      'Gia tốc không đổi từng đoạn; khi hệ chuyển động, thời gian dịch chuyển được kiểm chứng bằng Dormand–Prince.',
+      'Piecewise-constant acceleration; when the blocks move, the travel time is cross-checked with Dormand–Prince.',
     ),
     method: L(
       'Cập nhật chính xác từng đoạn, Δt = 1/240 s.',

@@ -379,8 +379,8 @@ export const dumpBed: PhysicsScene = {
     ),
     confidence: 'exact',
     confidenceNote: L(
-      'Nghiệm chuyển động được so với sự kiện mép đuôi tích phân bằng DOPRI5 và các thành phần lực.',
-      'Motion is checked against a DOPRI5 tail-edge event and force components.',
+      'Góc tới hạn được so với cách chia đôi trên các thành phần lực; khi thùng trượt, chuyển động được so với sự kiện mép đuôi tích phân bằng DOPRI5.',
+      'The critical angle is checked by bisection on the force components; when the crate slides, its motion is checked against a DOPRI5 tail-edge event.',
     ),
     method: L(
       'Giữa các sự kiện, engine phys.incline dùng gia tốc không đổi chính xác.',

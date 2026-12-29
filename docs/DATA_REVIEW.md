@@ -1427,3 +1427,9 @@ hai thứ tiếng nằm trong `scene3d.ts` / `Xxx3DView.tsx` của mỗi bài.
 - **REV3-7 · Lập công thức phân tử** (`src/chemistry/organic/`): công thức tìm được từ tỉ lệ x : y : z cũng phải cho lại từng phần trăm
   trong đề (lệch không quá 0,15; đề chỉ cho số nguyên thì không quá 0,5), nếu không thì ghi “Công thức tính được không cho lại các phần
   trăm đã nhập: hãy kiểm tra lại phần trăm khối lượng và M.” (C 41 %, H 6,6 %, O 52,4 %, M = 180 không còn ra C₆H₁₂O₆) (pending).
+- **REV3-13 · Con lắc đơn có lực cản** (`src/physics/pendulum/scenes.ts`): phương trình góc nhỏ trên Thẻ Khoa học có thêm số hạng cản
+  −c·α̇ như mô phỏng; T₀ ghi riêng là “Chu kì góc nhỏ khi không có lực cản” (pending).
+- **REV3-14 · Thẻ Khoa học chỉ nhận đã kiểm chứng khi có kiểm chứng** (`src/physics/*/scenes.ts`): con lắc quay tròn hoặc đứng yên và vật
+  gắn lò xo không dao động ghi “không có chu kì để đối chiếu / để kiểm chứng”; mặt phẳng nghiêng, xe kéo, xe trôi, xe ben, ròng rọc,
+  máng trượt, va chạm và hai dây treo ghi rõ điều kiện (“khi vật chuyển động”, “khi F > 0”, “khi hai vật va chạm”, “với hai dây”…)
+  (pending).

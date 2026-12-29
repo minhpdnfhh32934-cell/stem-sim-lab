@@ -430,8 +430,8 @@ function card(horizontal: boolean) {
       ),
       confidence: 'exact',
       confidenceNote: L(
-        'Gia tốc không đổi từng đoạn; thời điểm dừng/đổi chiều được xác định chính xác; đáp số kiểm chứng bằng Dormand–Prince.',
-        'Piecewise-constant acceleration; stop/reversal instants located exactly; answers cross-checked with Dormand–Prince.',
+        'Gia tốc không đổi từng đoạn; thời điểm dừng/đổi chiều được xác định chính xác. Khi vật chuyển động, thời gian và tốc độ được kiểm chứng bằng Dormand–Prince.',
+        'Piecewise-constant acceleration; stop/reversal instants located exactly. When the block moves, its time and speed are cross-checked with Dormand–Prince.',
       ),
       method: L(
         'Cập nhật chính xác từng đoạn, Δt = 1/240 s.',

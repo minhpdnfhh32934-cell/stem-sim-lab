@@ -420,8 +420,8 @@ function card(): ScienceCardData {
     ],
     confidence: 'exact',
     confidenceNote: L(
-      'Tốc độ tính từ bảo toàn cơ năng; kiểm chứng bằng tích phân Dormand–Prince phương trình chuyển động có ràng buộc.',
-      'Speeds follow from energy conservation, cross-checked by Dormand–Prince integration of the constrained motion.',
+      'Tốc độ tính từ bảo toàn cơ năng; khi vật trượt tới điểm thấp nhất, tốc độ ở đó được kiểm chứng bằng tích phân Dormand–Prince phương trình chuyển động có ràng buộc.',
+      'Speeds follow from energy conservation; when the body slides to the lowest point, its speed there is cross-checked by Dormand–Prince integration of the constrained motion.',
     ),
     method: L(
       'RK4 với 8 bước con mỗi Δt = 1/240 s; độ trôi cơ năng được theo dõi liên tục.',
