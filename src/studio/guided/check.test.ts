@@ -1,3 +1,4 @@
+import electrochem from '@data/electrochem_kntt.json';
 import { describe, expect, it } from 'vitest';
 import { buildStudioContext } from '../aiContext';
 import { buildReport } from '../report';
@@ -151,6 +152,18 @@ describe('the answer sheet in the action log', () => {
       startOrder(levels.id, order),
     );
   });
+});
+
+it('a saved order outlives an item taken out of the lesson (Hg²⁺, 0.13.2)', () => {
+  const lesson = guidedScenarios().find((s) => s.id === 'guided.hh12-electrolysis')!;
+  const saved = ['au', 'hg', 'ag', 'cu', 'h', 'h2o'].map((id, i) => ({
+    op: ANSWER_OP,
+    arg: `cathode:${id}=${String(i)}`,
+    at: 1,
+  }));
+  const back = readSheet(lesson.id, guidedOf(lesson)!, saved);
+  expect(orderOf(back['cathode'] ?? {})).toEqual(['au', 'ag', 'cu', 'h', 'h2o']);
+  expect(back['cathode']).toEqual({ au: '0', ag: '1', cu: '2', h: '3', h2o: '4' });
 });
 
 describe('scoring', () => {
@@ -323,4 +336,14 @@ describe('wording', () => {
       expect(told(s, createSession(s, 0), 'vi')).toContain('Chưa kiểm tra các hoạt động.');
     }
   });
+});
+
+it('electrolysis: the ions are reduced in the order of the app’s own standard potentials', () => {
+  const lesson = guidedScenarios().find((s) => s.id === 'guided.hh12-electrolysis');
+  const order = guidedOf(lesson!)!.activities.find((a) => a.id === 'cathode');
+  if (order?.kind !== 'order') throw new Error('cathode');
+  const potential = (id: string) => electrochem.items.find((c) => c.id.toLowerCase() === id)?.E_V;
+  const known = order.items.map((i) => potential(i.id)).filter((e) => e !== undefined);
+  expect(known.length).toBeGreaterThanOrEqual(3);
+  expect(known).toEqual([...known].sort((a, b) => b - a));
 });

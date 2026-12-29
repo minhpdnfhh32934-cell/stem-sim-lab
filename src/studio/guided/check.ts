@@ -118,9 +118,9 @@ function rowIds(a: GuidedActivity): string[] {
 }
 
 /** Whether `value` may answer a row of `a` (any row: every row offers the same values). */
-function allowed(a: GuidedActivity, value: string): boolean {
+function allowed(a: GuidedActivity, value: string, places = 0): boolean {
   // Only canonical positions ("2", never "02"): scoring compares the stored strings.
-  if (a.kind === 'order') return /^(0|[1-9]\d*)$/.test(value) && Number(value) < a.items.length;
+  if (a.kind === 'order') return /^(0|[1-9]\d*)$/.test(value) && Number(value) < places;
   if (a.kind === 'match') return a.pairs.some((p) => p.id === value);
   return a.groups.some((g) => g.id === value);
 }
@@ -128,7 +128,8 @@ function allowed(a: GuidedActivity, value: string): boolean {
 /**
  * The sheet rebuilt from the stored log. Entries for unknown activities, rows or values are
  * ignored (storage and files are untrusted); an order that is not a whole permutation of its items
- * falls back to the start order, so an order activity always has an answer.
+ * falls back to the start order, so an order activity always has an answer. An item since taken out
+ * of the lesson only leaves its place: the others keep their saved order.
  */
 export function readSheet(
   scenarioId: string,
@@ -136,13 +137,16 @@ export function readSheet(
   actions: readonly ActionRecord[],
 ): Sheet {
   const raw: Sheet = {};
-  for (const act of actions) {
-    if (act.op !== ANSWER_OP || act.arg === null) continue;
+  const entries = actions.flatMap((act) => {
+    if (act.op !== ANSWER_OP || act.arg === null) return [];
     const m = /^([a-z0-9-]+):([a-z0-9-]+)=([a-z0-9-]+)$/.exec(act.arg);
-    if (!m) continue;
-    const [, activityId = '', row = '', value = ''] = m;
+    return m ? [{ activityId: m[1] ?? '', row: m[2] ?? '', value: m[3] ?? '' }] : [];
+  });
+  for (const { activityId, row, value } of entries) {
     const a = b.activities.find((x) => x.id === activityId);
-    if (!a || !rowIds(a).includes(row) || !allowed(a, value)) continue;
+    if (!a || !rowIds(a).includes(row)) continue;
+    const saved = entries.filter((e) => e.activityId === activityId).map((e) => e.row);
+    if (!allowed(a, value, new Set([...rowIds(a), ...saved]).size)) continue;
     (raw[activityId] ??= {})[row] = value;
   }
   const sheet: Sheet = {};
@@ -151,7 +155,7 @@ export function readSheet(
     if (a.kind === 'order') {
       const positions = new Set(Object.values(answers));
       const whole = a.items.every((i) => i.id in answers) && positions.size === a.items.length;
-      sheet[a.id] = whole ? answers : orderAnswers(startOrder(scenarioId, a));
+      sheet[a.id] = orderAnswers(whole ? orderOf(answers) : startOrder(scenarioId, a));
     } else {
       sheet[a.id] = answers;
     }

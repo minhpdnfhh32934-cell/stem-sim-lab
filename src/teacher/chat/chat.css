@@ -159,6 +159,8 @@
 }
 .chat-panel__header {
   display: flex;
+  /* Larger text: the buttons go to a second row, or the close button would lie outside the panel. */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -290,6 +292,8 @@
 }
 .chat-panel__header-actions {
   display: flex;
+  flex: 1 1 0;
+  justify-content: flex-end;
   gap: 4px;
   align-items: center;
 }

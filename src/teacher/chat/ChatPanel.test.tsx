@@ -5,6 +5,7 @@ import { useAiStore } from '@/ai/aiStore';
 import { setTransportForTests, type LlmTransport } from '@/ai/transport';
 import type { ChatRequest, ChatResponse } from '@/ai/types';
 import { ChatPanel } from './ChatPanel';
+import { useTeacherStore } from '@/teacher/teacherStore';
 import { useChatStore } from './chatStore';
 
 // The AI is a scripted fake: these tests check the chat screen, not a real model.
@@ -37,6 +38,7 @@ describe('AI Teacher chat panel', () => {
       thinkEnabled: false,
       answering: false,
     });
+    useTeacherStore.setState({ unsent: '' });
   });
   afterEach(() => {
     setTransportForTests(null);
@@ -67,6 +69,55 @@ describe('AI Teacher chat panel', () => {
       expect(calls).toHaveLength(1);
     });
     expect(typing.at(-1)).toBe(false);
+  });
+
+  it('what is typed and not sent is there again when the panel comes back; sent, it is gone', async () => {
+    const user = userEvent.setup();
+    const bubble = render(<ChatPanel teacherPage={false} showScreenContext={false} />);
+    await user.type(screen.getByLabelText('Nhập câu hỏi'), 'Vì sao trời');
+    bubble.unmount();
+    render(<ChatPanel teacherPage showScreenContext={false} />);
+    expect(screen.getByLabelText('Nhập câu hỏi')).toHaveValue('Vì sao trời');
+    expect(localStorage.getItem('stemsim.chat') ?? '').not.toContain('Vì sao trời');
+    await user.type(screen.getByLabelText('Nhập câu hỏi'), ' xanh?{Enter}');
+    await waitFor(() => {
+      expect(calls).toHaveLength(1);
+    });
+    expect(useTeacherStore.getState().unsent).toBe('');
+  });
+
+  it('clearing the conversation forgets what was typed and not sent, a blocked address too', async () => {
+    const user = userEvent.setup();
+    const bubble = render(<ChatPanel teacherPage={false} showScreenContext={false} />);
+    await user.type(
+      screen.getByLabelText('Nhập câu hỏi'),
+      'Em là learner@example.com, giúp em{Enter}',
+    );
+    expect(calls).toHaveLength(0);
+    bubble.unmount();
+    act(() => {
+      useChatStore.getState().clearMessages();
+    });
+    render(<ChatPanel teacherPage showScreenContext={false} />);
+    expect(screen.getByLabelText('Nhập câu hỏi')).toHaveValue('');
+  });
+
+  it('a quick button keeps the question being typed', async () => {
+    const user = userEvent.setup();
+    useTeacherStore.setState({ unsent: 'Alen là gì?' });
+    useChatStore.setState({
+      messages: [
+        { id: 'q', role: 'user', content: 'Rơi tự do là gì?' },
+        { id: 'a', role: 'assistant', content: 'Là chuyển động chỉ dưới tác dụng của trọng lực.' },
+      ],
+    });
+    render(<ChatPanel teacherPage showScreenContext={false} />);
+    await user.click(screen.getByRole('button', { name: 'Chậm hơn' }));
+    await waitFor(() => {
+      expect(calls).toHaveLength(1);
+    });
+    expect(screen.getByLabelText('Nhập câu hỏi')).toHaveValue('Alen là gì?');
+    expect(useTeacherStore.getState().unsent).toBe('Alen là gì?');
   });
 
   it('quick buttons ("Chậm hơn"…) wait until there is an answer to rework', () => {

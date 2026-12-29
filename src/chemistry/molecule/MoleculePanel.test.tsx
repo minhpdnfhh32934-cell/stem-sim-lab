@@ -1,6 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { moleculeById, unpairedOn } from '../data/molecules';
+import { BondTable } from './BondTable';
 import { MoleculePanel } from './MoleculePanel';
 import { pickAtom, selectMolecule, useMoleculeStore } from './store';
 
@@ -30,4 +31,14 @@ describe('molecule panel: an odd electron is said, not rounded away (#255 review
     expect(container).toHaveTextContent('= 2 cặp electron tự do trên O.');
     expect(container).not.toHaveTextContent('độc thân');
   });
+});
+
+it('BF₃ is a molecule: its bonds are covalent although Δχ is above 1.7', () => {
+  act(() => {
+    selectMolecule('bf3');
+  });
+  const { container } = render(<BondTable />);
+  const kinds = [...container.querySelectorAll('tbody tr td:last-child')].map((c) => c.textContent);
+  expect(kinds).toHaveLength(3);
+  for (const kind of kinds) expect(kind).toMatch(/^cộng hóa trị phân cực/);
 });

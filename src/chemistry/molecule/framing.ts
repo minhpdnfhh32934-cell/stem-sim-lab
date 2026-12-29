@@ -41,13 +41,33 @@ function centreLobes(m: Molecule): { atom: number; at: THREE.Vector3[]; sum: THR
  * The axis of the molecule that stands upright in the picture, or null when it keeps the
  * orientation of the data: the lone pairs of the centre on top, so the pyramid of NH₃ is seen from
  * the side instead of from its tip (057); the axis of five or six electron domains (PCl₅, XeF₂,
- * SF₆), which the ideal VSEPR coordinates lay along z, straight at the viewer.
+ * SF₆), which the ideal VSEPR coordinates lay along z, straight at the viewer; and z for a linear
+ * molecule with a double or triple bond (CO₂), whose sticks lie side by side along z: one hid the other.
  */
 function uprightAxis(m: Molecule): THREE.Vector3 | null {
   const { atom, sum } = centreLobes(m);
   if (sum.length() > 0.3) return sum.clone().normalize();
   const v = vsepr(m, atom);
-  return m.geometry_method === 'vsepr-ideal' && v.n + v.e >= 5 ? new THREE.Vector3(0, 0, 1) : null;
+  const onX = m.atoms.every((a) => Math.hypot(a.xyz[1], a.xyz[2]) < 0.3);
+  return (m.geometry_method === 'vsepr-ideal' && v.n + v.e >= 5) ||
+    (onX && m.bonds.some((b) => b.order > 1))
+    ? new THREE.Vector3(0, 0, 1)
+    : null;
+}
+
+/** The side the sticks of a double or triple bond are laid out on (data's frame): in the plane of a
+ *  neighbouring atom when possible. */
+export function bondOffset(m: Molecule, b: Molecule['bonds'][number]): THREE.Vector3 {
+  const at = (i: number) => new THREE.Vector3(...(m.atoms[i]?.xyz ?? [0, 0, 0]));
+  const p = at(b.a);
+  const dir = at(b.b).sub(p).normalize();
+  const other =
+    neighbors(m, b.a).find((j) => j !== b.b) ?? neighbors(m, b.b).find((j) => j !== b.a);
+  let off = other === undefined ? new THREE.Vector3(0, 0, 1) : at(other).sub(p);
+  off.sub(dir.clone().multiplyScalar(off.dot(dir)));
+  if (off.lengthSq() < 1e-6) off = new THREE.Vector3(1, 0, 0).cross(dir);
+  if (off.lengthSq() < 1e-6) off = new THREE.Vector3(0, 1, 0).cross(dir);
+  return off.normalize();
 }
 
 /** The turn from the data's frame to the picture's. */
@@ -148,6 +168,9 @@ export function openingView(m: Molecule, lobes = true): THREE.Vector3 {
   return best;
 }
 
+/** Length of the dipole arrow's head (MoleculeViewer). */
+export const ARROW_HEAD = 0.35;
+
 /** The net dipole arrow (towards δ−) in the data's frame, or null when the molecule has none. */
 export function dipoleArrow(
   m: Molecule,
@@ -155,8 +178,18 @@ export function dipoleArrow(
   const pol = polarity(m);
   if (pol.verdict !== 'polar' && pol.verdict !== 'weak') return null;
   const dir = new THREE.Vector3(...pol.vector).normalize();
-  const length = 1.1 + Math.min(1.4, pol.magnitude);
-  return { start: dir.clone().multiplyScalar(-length / 2), dir, length };
+  const half = (1.1 + Math.min(1.4, pol.magnitude)) / 2;
+  // The head comes out of every ball that lies on the arrow's line (H–Cl: it ended inside Cl).
+  let tip = half;
+  for (const a of m.atoms) {
+    const p = new THREE.Vector3(...a.xyz);
+    const along = p.dot(dir);
+    const r = atomRadius(a.el);
+    const off = Math.sqrt(Math.max(0, p.lengthSq() - along ** 2));
+    if (off < r + 0.11 && along + r > half - ARROW_HEAD)
+      tip = Math.max(tip, along + r + ARROW_HEAD + 0.05);
+  }
+  return { start: dir.clone().multiplyScalar(-half), dir, length: half + tip };
 }
 
 /** The six ends of a ball along the axes. */

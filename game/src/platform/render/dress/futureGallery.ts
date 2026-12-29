@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { translateRoom } from '../../../world/campus';
 import type { RoomDefinition } from '../../../world/definitions';
 import { rod } from '../props/parts';
 import {
@@ -22,7 +23,22 @@ const PORTAL_MARGIN = 0.02;
 const WARM = new THREE.Color('#f2a33a');
 const ELECTRIC = new THREE.Color('#34c6f4');
 
-export function futureGallery(room: RoomDefinition, sizeOf: SizeOf): DressPart[] {
+/** The gallery's low corner where rooms.json has it: every place in this file is measured there. */
+export const HOME = [-5, 0, -2] as const;
+
+/**
+ * The gallery's dressing. Entered from the hall, the campus draws the wing somewhere else: it is
+ * dressed at home and then moved to where the room stands.
+ */
+export function futureGallery(placed: RoomDefinition, sizeOf: SizeOf): DressPart[] {
+  const [x, y, z] = placed.bounds.min;
+  const [dx, dy, dz] = [x - HOME[0], y - HOME[1], z - HOME[2]];
+  const parts = atHome(translateRoom(placed, [-dx, -dy, -dz]), sizeOf);
+  for (const { geometry } of parts) geometry.translate(dx, dy, dz);
+  return parts;
+}
+
+function atHome(room: RoomDefinition, sizeOf: SizeOf): DressPart[] {
   const out = new Pieces();
   const { min, max } = room.bounds;
   const height = max[1] - min[1];

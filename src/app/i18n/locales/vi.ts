@@ -1148,12 +1148,12 @@ const vi = {
       'Dán đề Vật lý rồi bấm Tự dựng cảnh: bạn chọn chủ đề và tự nhập số liệu của đề. Phân tích đề bằng AI chưa có trên điện thoại.',
     stageTitle: 'Khung mô phỏng',
     stageBody:
-      'Space để chạy/dừng, R để đặt lại. Kéo vật bằng chuột để can thiệp (Thẻ Khoa học sẽ chuyển sang "gần đúng").',
+      'Khi mở một chủ đề: Space để chạy/dừng, R để đặt lại. Kéo vật bằng chuột để can thiệp (Thẻ Khoa học sẽ chuyển sang "gần đúng").',
     stageBodyTouch:
-      'Nút ▶ ở thanh thời gian để chạy/dừng, nút ↺ để đặt lại. Kéo vật trên khung để can thiệp (Thẻ Khoa học sẽ chuyển sang "gần đúng").',
+      'Khi mở một chủ đề: nút ▶ ở thanh thời gian để chạy/dừng, nút ↺ để đặt lại. Kéo vật trên khung để can thiệp (Thẻ Khoa học sẽ chuyển sang "gần đúng").',
     inspectorTitle: 'Thuộc tính & Thẻ Khoa học',
     inspectorBody:
-      'Chỉnh thông số ở đây. Thẻ Khoa học cho biết mô hình, phương trình, giả định, độ tin cậy và nguồn.',
+      'Khi mở một chủ đề, bạn chỉnh thông số ở cột bên phải. Thẻ Khoa học cho biết mô hình, phương trình, giả định, độ tin cậy và nguồn.',
     fileTitle: 'Lưu, mở, xuất',
     fileBody:
       'Lưu mô phỏng thành tệp .stemsim, xuất ảnh PNG, và mở trang Nguồn & Giả định để biết số liệu và công thức lấy từ đâu. F5: chế độ trình chiếu.',
@@ -1168,7 +1168,7 @@ const vi = {
     datasets: 'Bộ dữ liệu',
     references: 'Tài liệu tham khảo',
     current: 'Chủ đề đang mở',
-    noCurrent: 'Chưa mở chủ đề nào.',
+    noCurrent: 'Chưa có Thẻ Khoa học nào (chưa mở chủ đề, hoặc thông số chưa hợp lệ).',
     pending: 'chờ duyệt',
     verified: 'đã duyệt',
     items: '{n} mục',

@@ -205,7 +205,7 @@
       "theory": "identical",
       "classes": [
         {
-          "max": 0,
+          "max": 0.5,
           "label": "New combinations (not identical)",
           "vi": {
             "label": "Tổ hợp mới (không giống nhau)"

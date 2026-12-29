@@ -219,6 +219,11 @@ const KIND_NAME: Record<string, LocalizedText> = {
   biomass: L('Tháp sinh khối', 'Pyramid of biomass'),
   energy: L('Tháp năng lượng', 'Pyramid of energy'),
 };
+/** Units with Vietnamese words in the data. */
+const UNIT_NAME: Record<string, LocalizedText> = {
+  'kcal/m²/năm': L('kcal/m²/năm', 'kcal/m²/year'),
+  'cá thể/0,1 ha': L('cá thể/0,1 ha', 'individuals/0.1 ha'),
+};
 const LEVEL_TOKEN = ['--chart-3', '--chart-6', '--chart-2', '--chart-4'];
 
 export function PyramidStage() {
@@ -240,7 +245,7 @@ export function PyramidStage() {
         <span className="chem-chip">{Lz(KIND_NAME[p.kind] ?? L(p.kind, p.kind))}</span>
       </div>
       <div className="bio-scroll heredity">
-        <p className="heredity__cross">{`${Lz(p.place)} (${p.unit})`}</p>
+        <p className="heredity__cross">{`${Lz(p.place)} (${Lz(UNIT_NAME[p.unit] ?? L(p.unit, p.unit))})`}</p>
         <ol className="eco-pyramid" aria-label={Lz(KIND_NAME[p.kind] ?? L(p.kind, p.kind))}>
           {[...p.levels].reverse().map((l) => (
             <li key={l.level} className="eco-pyramid__row">

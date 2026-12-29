@@ -1442,3 +1442,8 @@ hai thứ tiếng nằm trong `scene3d.ts` / `Xxx3DView.tsx` của mỗi bài.
 - **REV3-15 · Ném xiên trong SimLab 3D** (`game/src/content/experiments|questions/projectile-motion.json`): nòng bệ phóng cao hơn sàn
   nên câu “góc 45° xa nhất” chỉ nói cho ba góc 30°, 45°, 60° ở v₀ = 8 m/s, và lời khuyên ghi góc 30° rơi xa hơn góc 60° ở trạm; hướng dẫn
   nhắc lấy thước dây ở ngăn PM1 trước khi bắn (pending).
+- **REV3-16 · Điện phân: thứ tự bị khử ở cathode** (`src/studio/guided/lessons/hh12b16Electrolysis.ts`, bài HH12-GL-8): bỏ ion Hg²⁺
+  khỏi hoạt động sắp xếp; các ion còn lại được test so với thế điện cực chuẩn trong `data/electrochem_kntt.json`. Giáo viên có thể yêu cầu
+  đưa Hg²⁺ trở lại kèm nguồn (pending).
+- **REV3-17 · Tên loại liên kết trong phân tử có Δχ ≥ 1,7** (`src/chemistry/molecule/labels.ts`): BF₃, HF và các phân tử tương tự ghi
+  “cộng hóa trị phân cực (ngoại lệ của quy tắc Δχ ≥ 1,7)” thay cho “ion”; màu thanh liên kết theo loại phân cực (pending).

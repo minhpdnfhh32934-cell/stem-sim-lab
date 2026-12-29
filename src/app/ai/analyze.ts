@@ -5,7 +5,7 @@ import { sim } from '@/app/sim/runtime';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { DEFAULT_MODELS, DEFAULT_PROVIDER, useAiStore } from '@/ai/aiStore';
 import { getReading, putReading, type Reading } from '@/ai/cache';
-import { httpErrorCode, isLocalMessage } from '@/ai/errorKind';
+import { httpErrorCode, httpStatus, isLocalMessage } from '@/ai/errorKind';
 import { manualDraft, type Draft } from '@/ai/draft';
 import { analyzeProblem, type Stage } from '@/ai/pipeline';
 import { getTransport, type LlmTransport } from '@/ai/transport';
@@ -212,7 +212,8 @@ function errorOf(e: unknown, onLocal = false): { code: AnalyzeErrorCode; detail:
     return { code: err.message, detail: '' };
   }
   if (err.code !== 'cancelled' && (onLocal || isLocalMessage(err.message))) return localError(err);
-  if (err.code === 'http') return { code: analyzeHttpCode(err.message), detail: err.message };
+  if (err.code === 'http')
+    return { code: analyzeHttpCode(err.message), detail: String(httpStatus(err.message) || '') };
   return { code: err.code, detail: err.message };
 }
 

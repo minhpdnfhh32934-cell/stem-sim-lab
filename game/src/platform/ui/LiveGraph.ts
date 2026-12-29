@@ -110,13 +110,21 @@ export class LiveGraph {
       for (const t of ax.ticks) {
         root.append(
           svg('line', { x1: sx(t), x2: sx(t), y1: PAD.top, y2: H - PAD.bottom, class: 'grid' }),
-          svg('text', { x: sx(t), y: H - PAD.bottom + 14, class: 'tick x' }, tickLabel(t, ax.step)),
+          svg(
+            'text',
+            { x: sx(t), y: H - PAD.bottom + 14, class: 'tick x' },
+            tickLabel(t, ax.step, this.texts),
+          ),
         );
       }
       for (const t of ay.ticks) {
         root.append(
           svg('line', { x1: PAD.left, x2: W - PAD.right, y1: sy(t), y2: sy(t), class: 'grid' }),
-          svg('text', { x: PAD.left - 6, y: sy(t) + 4, class: 'tick y' }, tickLabel(t, ay.step)),
+          svg(
+            'text',
+            { x: PAD.left - 6, y: sy(t) + 4, class: 'tick y' },
+            tickLabel(t, ay.step, this.texts),
+          ),
         );
       }
       root.append(

@@ -72,26 +72,26 @@ describe('walking at a door, looking a little past its middle', () => {
     const door = game.world.entity(doorId)!;
     const [x, , z] = door.pose.position;
     const missed: string[] = [];
-    for (const [aside, look] of [
-      [0, 0.1],
-      [0.36, -0.15],
-      [0.24, -0.3],
-      [-0.36, 0.15],
-      [-0.36, 0.3],
-      [-0.12, -0.15],
+    for (const [back, aside, look] of [
+      [1.3, 0, 0.1],
+      [1.3, 0.36, -0.15],
+      [1.3, -0.36, 0.3],
+      [0.5, -0.12, 0.42],
+      [0.8, 0, -0.4],
+      [1.1, 0, 0.5],
     ] as const) {
-      placePlayer(game, [x - 1.3 * way, 0, z + aside], Math.atan2(-1.5 * way, aside - look));
+      placePlayer(game, [x - back * way, 0, z + aside], Math.atan2(-1.5 * way, aside - look));
       frames(game, 10);
       expect(game.interaction.perform(door.id, 'travel')).toBe(true);
+      game.input.press('run'); // the pace of the game's default setting
+      game.input.press('moveForward'); // at once: against the leaf while the way is made ready
       untilIdle(game);
       await flush(); // what is behind it is attached
-      expect(game.doors.state(door.id)).toBe('opening');
-      game.input.press('run'); // the pace of the game's default setting
       walk(game, 'moveForward', 150);
       game.input.release('run');
       const at = game.state.player.position;
       if ((at[0] - x) * way < 0.7) {
-        missed.push(`${aside}/${look}: ${at[0].toFixed(2)}, ${at[2].toFixed(2)}`);
+        missed.push(`${back}/${aside}/${look}: ${at[0].toFixed(2)}, ${at[2].toFixed(2)}`);
       }
       await game.scenes.load(sceneId); // the door shut again
       frames(game, 2);

@@ -23,6 +23,14 @@ export const BOND_TYPE = {
   polar: L('cộng hóa trị phân cực', 'polar covalent'),
   ionic: L('ion', 'ionic'),
 };
+/** In a molecule the 1.7 rule has exceptions (HF, BF₃): the bond is covalent all the same. */
+export const MOLECULE_BOND_TYPE = {
+  ...BOND_TYPE,
+  ionic: L(
+    'cộng hóa trị phân cực (ngoại lệ của quy tắc Δχ ≥ 1,7)',
+    'polar covalent (an exception to the Δχ ≥ 1.7 rule)',
+  ),
+};
 const ORDER_NAMES: Record<number, LocalizedText> = {
   1: L('đơn', 'single'),
   2: L('đôi', 'double'),

@@ -250,7 +250,7 @@ export const hygrometer = defineBio('hygrometer', (kit) => {
   const turn = bindNumberAttr(needle, 'transform', (a) => `rotate(${a} 70 80)`);
   const parameter = kit.owned();
   const set = parameterRow(kit, kit.host, parameter);
-  const temperature = inputRow(kit.host, 'temperature');
+  const temperature = inputRow(kit, kit.host, 'temperature');
   const choose = choices(kit, kit.host, parameter);
   return {
     draw(f) {

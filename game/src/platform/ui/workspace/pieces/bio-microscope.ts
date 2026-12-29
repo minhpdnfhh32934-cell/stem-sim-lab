@@ -258,7 +258,7 @@ export const nosepiece = defineBio('nosepiece', (kit) => {
   S('path', { d: 'M70 4 l-6 10 h12 z', class: 'bio-marker' }, root);
   const turn = bindNumberAttr(turret, 'transform', (a) => `rotate(${a} 70 70)`);
   const magnification = liveRow(kit, kit.host, 'magnification');
-  const eyepiece = inputRow(kit.host, 'eyepiece');
+  const eyepiece = inputRow(kit, kit.host, 'eyepiece');
   const choose = choices(kit, kit.host, kit.owned());
   return {
     draw(f) {
@@ -280,7 +280,7 @@ export const focusKnob = defineBio('focus-knob', (kit) => {
   S('rect', { x: 46, y: 14, width: 8, height: 18, rx: 2, class: 'bio-index' }, knob);
   const turn = bindNumberAttr(knob, 'transform', (a) => `rotate(${a} 50 50)`);
   const offset = liveRow(kit, kit.host, 'offset');
-  const start = inputRow(kit.host, 'focusStart');
+  const start = inputRow(kit, kit.host, 'focusStart');
   const choose = choices(kit, kit.host, kit.owned());
   return {
     draw(f) {
@@ -389,7 +389,7 @@ export const eyepieceField = defineBio('eyepiece-field', (kit) => {
   count.setAttribute('aria-live', 'polite');
   const legend = el('ul', 'bio-legend');
   kit.host.append(frame, bar, classes, count, legend);
-  const fieldNumber = inputRow(kit.host, 'fieldNumber');
+  const fieldNumber = inputRow(kit, kit.host, 'fieldNumber');
 
   let measuring = false;
   let inspecting = false;
@@ -472,13 +472,13 @@ export const eyepieceField = defineBio('eyepiece-field', (kit) => {
       let text = '';
       if (measuring && live) {
         text = texts.ui('bio.fieldDiameter', 'Field of view {length}', {
-          length: valueText(fov, 'µm'),
+          length: valueText(fov, 'µm', texts),
         });
         if (f.completed) {
-          text += ` · ${texts.ui('bio.cellsCounted', '{n} cells counted', { n: valueText(n, '') })}`;
+          text += ` · ${texts.ui('bio.cellsCounted', '{n} cells counted', { n: valueText(n, '', texts) })}`;
           if (n > 0) {
             text += ` · ${texts.ui('bio.cellLength', 'Length from the count {length}', {
-              length: valueText(length, 'µm'),
+              length: valueText(length, 'µm', texts),
             })}`;
           }
         }
