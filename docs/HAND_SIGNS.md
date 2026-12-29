@@ -196,6 +196,19 @@ lần đọc mỗi giây (xòe, nắm, chỉ, không rõ, bị cắt, mất dấ
 đúng: chưa thấy hở quá 0,5 giây thì một nắm tay chỉ là một lần bấm; xòe chắc 0,7 giây rồi nắm thì luôn là một lần bấm; 0,7 giây sau lần đọc nắm
 cuối cùng thì không giữ gì nữa. Các chuỗi đó, chạy thêm với nhiều hạt giống khác, tìm ra năm trường hợp cùng loại nữa, đã sửa.
 
+Lượt soát sau đó thấy các sửa trên làm mất bớt lần bấm: tay đã xòe, một hình đọc nhầm là nắm rồi ngay sau đó mất một hình, thì nắm tay thật
+liền sau bị coi là nắm tay cũ. Nay một hình nắm lẻ loi như vậy đợi hình sau mới tính. Phát 4.000 cú nắm **mô phỏng** nhanh liên tiếp qua `play.ts` ở
+30 lần đọc mỗi giây, nhiễu nhẹ: mất 0,35 % trước các sửa, 1,45 % sau chúng, 0,45 % bây giờ; nhiễu nặng như webcam: 18,3 → 23,3 → 19,6 %; không thêm
+lần bấm đôi nào đáng kể (dưới 0,03 %). Đo bằng một script thử, không nằm trong repo.
+
+**Còn yếu, đã biết, hiếm và ít hại:**
+
+- Mất dấu nắm tay một thoáng (0,2 giây) ngay trước lúc máy đứng hình 0,5–1 giây, rồi quay lại mà còn đọc không chắc: có thể thành một lần
+  bấm E nữa, vì tổng thời gian mất dấu đã quá 0,5 giây.
+- Game đứng hình đúng lúc, trong một khung hình, tay vừa nắm vừa kéo vừa mở: game chỉ thấy một cú nắm rồi mở, nên làm việc
+  của cú nắm (như mở các nút chọn) thay vì kéo bộ phận.
+- Bảng vừa đóng mà bàn tay đó chưa được thấy xòe từ lúc ấy (đang chỉ, đang bị cắt, hay nắm lại ngay): nắm tay đầu tiên không bấm gì, cú sau thì có.
+
 **Người mô phỏng** (chương trình điều khiển game thật qua `play.ts`, 40 lần mỗi việc) nhắm và bấm E vào một vật 4 cm, khi luật này và phần
 sửa của game cùng chạy: trung vị 10,0 → 3,2 giây khi đọc tay tốt và đã quen, 9,1 → 3,4 giây với kiểu đọc của webcam và người mới; trúng
 ngay lần nắm đầu 33 → 90 % và 18 → 95 % (`docs/GAME.md`). Đi tới chỗ cần tới thì không nhanh hơn. Đây là tay giả lập.
