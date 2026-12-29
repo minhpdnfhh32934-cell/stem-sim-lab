@@ -97,8 +97,6 @@ export interface KnowledgeDocument {
 }
 
 interface ChatState {
-  /** What is typed and not sent, kept while the panel is closed; in memory only. */
-  unsent: string;
   engine: ChatEngine;
   /** True once the learner picked the engine themselves (the default is only a suggestion). */
   engineChosen: boolean;
@@ -261,7 +259,6 @@ export const useChatStore = create<ChatState>()(
       includeScreen: false,
       webLookup: false,
       saveHistory: true,
-      unsent: '',
       messages: [],
       documents: [],
       memoryLength: 'medium',

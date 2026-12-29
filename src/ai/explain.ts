@@ -88,7 +88,8 @@ export function withoutCopiedSteps(text: string, solution: Solution): string {
 const readable = (text: string) =>
   text
     .replace(/\{([,.])\}/g, '$1')
-    .replace(/ *\\(?:cdot|times) */g, '·')
+    // Only before a power of ten: "3 \\cdot 1000" would be read as 3·10^00.
+    .replace(/ *\\(?:cdot|times) *(?=10 *\^)/g, '·')
     .replace(/\^\{([^{}]*)\}/g, '^$1');
 
 /**

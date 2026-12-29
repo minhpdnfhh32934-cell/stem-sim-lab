@@ -77,9 +77,9 @@ export function plainAnswer(text: string): string {
       .replace(/\\(?:cdot|times)/g, '×')
       .replace(/\\approx/g, '≈')
       .replace(/\\[a-zA-Z]+|\\[,;:! ]/g, ' ')
-      // The comma of "9{,}8" and the power of "10^{-3}" stay with their number.
+      // The comma of "9{,}8" and the power of "10^{-3}" stay with their number; "^{235}U" has none.
       .replace(/\{([,.])\}/g, '$1')
-      .replace(/\^\{([^{}]*)\}/g, '^$1')
+      .replace(/(?<=[\p{L}\p{N})}\]])\^\{([^{}]*)\}/gu, '^$1')
       .replace(/[{}$`]|\*\*|__/g, ' ')
       .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (s) => `^${s.replace(/./gu, (c) => SUPERSCRIPTS[c] ?? c)}`)
       .replace(/[−–—]/g, '-')
@@ -381,7 +381,13 @@ export function givenNumbers(
   ];
   for (const r of records) {
     if (r.role !== 'assistant') continue;
-    const flagged = contextNumbers(r.unverifiedNumbers ?? unverifiedNumbers(r.content, given));
+    const flagged = contextNumbers([
+      ...(r.unverifiedNumbers ?? []),
+      // Also what was saved before 0.13.2, whose reader cut "7{,}77" in two.
+      ...(r.unverifiedNumbers && !/\{[,.]\}/.test(r.content)
+        ? []
+        : unverifiedNumbers(r.content, given)),
+    ]);
     given.push(
       ...contextNumbers([r.content]).filter((v) => !flagged.some((f) => sameNumber(f, v))),
     );

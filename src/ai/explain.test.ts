@@ -229,6 +229,7 @@ describe('numbers written in an explanation', () => {
     const g = await explained('Gia tốc rơi là $g = 9{,}81$ m/s², tức $9{,}81 \\cdot 10^{0}$ m/s².');
     expect(g.unknownNumbers).toEqual([]);
     expect((await explained('Vật rơi trong $t = 7{,}77$ s.')).unknownNumbers).toEqual([7.77]);
+    expect((await explained('Lực là $F = 3 \\cdot 1000$ N.')).unknownNumbers).toEqual([1000]);
   });
 
   it('shows a faithful explanation as verified', async () => {

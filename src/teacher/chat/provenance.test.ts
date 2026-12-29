@@ -6,6 +6,7 @@ import {
   answerNumbers,
   chipNumbers,
   contextNumbers,
+  givenNumbers,
   unverifiedNumbers,
 } from './provenance';
 
@@ -70,6 +71,18 @@ describe('what counts as a stated value', () => {
     expect(unverified('$h = 1{,}25\\ \\text{m}$, $g = 9{,}8\\ \\text{m/s}^2$', given)).toEqual([]);
     expect(unverified('$q = 1{,}6 \\cdot 10^{-19}$ C', 'q = 1,6.10^-19 C')).toEqual([]);
     expect(unverified('$v = 7{,}77\\ \\text{m/s}$', given)).toEqual(['7,77 m/s']);
+    expect(unverified('$A = 235$, $Z = 92$', 'Hạt nhân $^{235}_{92}U$')).toEqual([]);
+  });
+
+  it('a TeX number the AI invented in a chat saved by an older version is still not given', () => {
+    const saved = {
+      id: 'a',
+      role: 'assistant' as const,
+      content: '$v = 7{,}77\\ \\text{m/s}$',
+      unverifiedNumbers: ['7', '77 m/s'],
+    };
+    expect(givenNumbers('Ô tô đi được bao xa?', [saved], [])).not.toContain(7.77);
+    expect(unverifiedNumbers('v = 7,77 m/s', givenNumbers('', [saved], []))).toEqual(['7,77 m/s']);
   });
 
   it('values after "=", "≈", "khoảng", decimals and large numbers count', () => {

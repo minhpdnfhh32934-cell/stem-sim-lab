@@ -5,6 +5,7 @@ import { useAiStore } from '@/ai/aiStore';
 import { setTransportForTests, type LlmTransport } from '@/ai/transport';
 import type { ChatRequest, ChatResponse } from '@/ai/types';
 import { ChatPanel } from './ChatPanel';
+import { useTeacherStore } from '@/teacher/teacherStore';
 import { useChatStore } from './chatStore';
 
 // The AI is a scripted fake: these tests check the chat screen, not a real model.
@@ -37,6 +38,7 @@ describe('AI Teacher chat panel', () => {
       thinkEnabled: false,
       answering: false,
     });
+    useTeacherStore.setState({ unsent: '' });
   });
   afterEach(() => {
     setTransportForTests(null);
@@ -81,7 +83,7 @@ describe('AI Teacher chat panel', () => {
     await waitFor(() => {
       expect(calls).toHaveLength(1);
     });
-    expect(useChatStore.getState().unsent).toBe('');
+    expect(useTeacherStore.getState().unsent).toBe('');
   });
 
   it('quick buttons ("Chậm hơn"…) wait until there is an answer to rework', () => {

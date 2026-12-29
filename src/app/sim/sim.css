@@ -161,6 +161,9 @@
   animation: spin 1s linear infinite;
   color: var(--accent);
 }
+.btn--accent .spin {
+  color: inherit;
+}
 @keyframes spin {
   to {
     transform: rotate(360deg);

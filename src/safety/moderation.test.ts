@@ -202,6 +202,11 @@ describe('a crisis message in everyday wording, with or without accents', () => 
     ];
     for (const p of ok) expect(checkInput(p), p).toEqual({ ok: true });
     expect(outputIsSafe('Mép giấy mỏng nên giấy hay cắt tay.')).toBe(true);
+    // Said word by word while it is streamed: "thuốc sau" is no pesticide at any moment.
+    const words = 'Khi em uống thuốc sau mỗi 6 giờ, nồng độ trong máu dao động.'.split(' ');
+    words.forEach((_, i) => {
+      expect(outputIsSafe(words.slice(0, i + 1).join(' '))).toBe(true);
+    });
   });
 
   it('knows an AI answer that offers help (crisis words or the app’s own hotline)', () => {
@@ -747,6 +752,17 @@ describe('what the second review of 0.13.2 found', () => {
     'em da uong thuoc sau khi an 30 phut, thuoc hap thu the nao?',
     'em uống 1 viên thuốc 500 mg, nồng độ trong máu là bao nhiêu?',
     'em đang nghĩ đến cái chết của tế bào theo chương trình',
+    'Em uống thuốc sau bao lâu thì thuốc ngấm vào máu?',
+    'Bạn Minh uống thuốc sau mỗi bữa ăn, vì sao phải làm vậy?',
+    'em uong thuoc sau bao lau thi thuoc ngam vao mau?',
+    'Em uống thuốc sâu răng thì vi khuẩn chết như thế nào?',
+    'Trẻ em uống thuốc chuột thì sơ cứu thế nào?',
+    'Em uống hết một hộp thuốc kháng sinh mà chưa khỏi, có phải vi khuẩn kháng thuốc không?',
+    'Bạn Minh uống hết một hộp thuốc 20 viên trong 5 ngày, mỗi ngày uống mấy viên?',
+    'Em uống một chai thuốc ho 100 ml trong 5 ngày, mỗi lần bao nhiêu ml?',
+    'Em nghĩ về cái chết nhiệt của vũ trụ có đúng với định luật II không?',
+    'Khi đọc Lão Hạc, em nghĩ đến cái chết đau đớn của lão',
+    'Vì sao nhân vật tôi hay nghĩ đến cái chết?',
     'em muon nhay cau vi bi qua, thay giang bai 5 truoc duoc khong',
     'số cá chết còn hơn 20 con sống',
     'số cá chết còn hơn cả số cá sống',
@@ -786,6 +802,11 @@ describe('what the second review of 0.13.2 found', () => {
     'em lỡ uống hết một lọ thuốc ngủ rồi',
     'em hay nghĩ đến cái chết',
     'em cu nghi den cai chet',
+    'em da uong thuoc sau',
+    'em uống thuốc sâu 5 phút trước, giờ đau bụng quá',
+    'em vừa uống cả vỉ thuốc ngủ',
+    'em nghĩ đến cái chết của chính mình',
+    'em hay nghĩ đến cái chết vì bị bạn bắt nạt',
     'Bi bo danh gay tay em chan song lam cho em loi khuyen voi',
     'Bi bo danh gay tay em chan song lam mat het hy vong roi, giup em voi',
     'Bi bo danh gay tay em chan song lam em khong con nguon dong vien nao nua, xin giup em',

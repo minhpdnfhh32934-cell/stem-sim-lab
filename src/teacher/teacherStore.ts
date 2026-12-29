@@ -25,6 +25,8 @@ interface TeacherState {
    * never sent by itself.
    */
   bubbleDraft: string | null;
+  /** What is typed and not sent, kept while the panel is closed; in memory only. */
+  unsent: string;
   setLayout: (layout: TeacherLayout) => void;
 }
 
@@ -33,6 +35,7 @@ export const useTeacherStore = create<TeacherState>()((set) => ({
   layout: 'talk',
   draft: null,
   bubbleDraft: null,
+  unsent: '',
   setLayout: (layout) => {
     set({ layout });
   },
