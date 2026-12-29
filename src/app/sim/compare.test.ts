@@ -84,87 +84,91 @@ describe('before / after compare', () => {
     [uniformCircularMotion, new CircularEngine(), { mode: 2, T: 3600 }, [100, 1000], 3600],
     [uniformCircularMotion, new CircularEngine(), { mode: 2, T: 43200 }, [1000], 43200],
     [keplerOrbit, new KeplerEngine(), { T: 5400 }, [1000], 5400],
-  ])('endless: the trail stays on its path: $id %#', (scene, engine, extra, speeds, lap) => {
-    const p = { ...scene.defaults, ...extra };
-    const cam = new Camera();
-    cam.resize(900, 560);
-    cam.fit(scene.view(p));
-    const px = (pt: { x: number; y: number }) => cam.toScreen(pt.x, pt.y);
-    const metre = px({ x: 1, y: 0 }).sx - px({ x: 0, y: 0 }).sx;
-    const { trail, exactState } = scene;
-    const off = offPath[scene.id];
-    if (!trail || !off) throw new Error('no trail');
-    for (const speed of speeds) {
-      const history = new History();
-      history.setWindowed(true);
-      history.setTimeScale(speed);
-      engine.reset(p);
-      const out = new Float64Array(engine.stateSize);
-      const seconds = Math.min(199, 60000 / speed);
-      for (let k = 0; k <= seconds * 60; k++) {
-        while (engine.time() < (k * speed) / 60 - 1e-9) engine.step();
-        engine.readState(out);
-        history.push(engine.time(), out);
-      }
-      const index = new Map(history.states.map((s, i) => [s, i]));
-      /** The recorded samples the trail joins, and how many places it had to work out. */
-      const joined = new Set<number>();
-      let worked = 0;
-      const watched = {
-        ...scene,
-        trail: (s: Float64Array, q: Params) => {
-          worked++;
-          const i = index.get(s);
-          if (i !== undefined) joined.add(i);
-          return trail(s, q);
-        },
-      };
-      const tracks = recordedTracks(history, watched, p);
-      let strayed = 0;
-      for (const track of tracks)
-        track.slice(1).forEach((b, i) => {
-          const a = track[i] ?? b;
-          for (const pt of [b, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }])
-            strayed = Math.max(strayed, Math.abs(off(pt.x, pt.y, p)) * metre);
+  ])(
+    'endless: the trail stays on its path: $id %#',
+    (scene, engine, extra, speeds, lap) => {
+      const p = { ...scene.defaults, ...extra };
+      const cam = new Camera();
+      cam.resize(900, 560);
+      cam.fit(scene.view(p));
+      const px = (pt: { x: number; y: number }) => cam.toScreen(pt.x, pt.y);
+      const metre = px({ x: 1, y: 0 }).sx - px({ x: 0, y: 0 }).sx;
+      const { trail, exactState } = scene;
+      const off = offPath[scene.id];
+      if (!trail || !off) throw new Error('no trail');
+      for (const speed of speeds) {
+        const history = new History();
+        history.setWindowed(true);
+        history.setTimeScale(speed);
+        engine.reset(p);
+        const out = new Float64Array(engine.stateSize);
+        const seconds = Math.min(199, 60000 / speed);
+        for (let k = 0; k <= seconds * 60; k++) {
+          while (engine.time() < (k * speed) / 60 - 1e-9) engine.step();
+          engine.readState(out);
+          history.push(engine.time(), out);
+        }
+        const index = new Map(history.states.map((s, i) => [s, i]));
+        /** The recorded samples the trail joins, and how many places it had to work out. */
+        const joined = new Set<number>();
+        let worked = 0;
+        const watched = {
+          ...scene,
+          trail: (s: Float64Array, q: Params) => {
+            worked++;
+            const i = index.get(s);
+            if (i !== undefined) joined.add(i);
+            return trail(s, q);
+          },
+        };
+        const tracks = recordedTracks(history, watched, p);
+        let strayed = 0;
+        for (const track of tracks)
+          track.slice(1).forEach((b, i) => {
+            const a = track[i] ?? b;
+            for (const pt of [b, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }])
+              strayed = Math.max(strayed, Math.abs(off(pt.x, pt.y, p)) * metre);
+          });
+        expect(strayed, `×${String(speed)}`).toBeLessThan(1);
+        const last = trail(history.states.at(-1) ?? out, p)[0];
+        expect(tracks.at(-1)?.at(-1)).toEqual(last);
+        // The whole latest lap shows, wherever its samples fell.
+        const lines = tracks.map((track) => track.map(px));
+        for (let i = 0; exactState && i < 100; i++) {
+          const t = history.duration - (lap * i) / 100;
+          const [pt] = trail(exactState(p, t), p);
+          if (pt && t >= 0)
+            expect(Math.min(...lines.map((line) => distance(px(pt), line)))).toBeLessThan(1);
+        }
+        const points = tracks.flat().length;
+        if (exactState) {
+          // One lap in 720 parts, its two ends and the body.
+          expect(points, `×${String(speed)}`).toBeLessThan(724);
+          continue;
+        }
+        // From the samples: the latest minute is there, with no hole where a swing could hide.
+        const { times, duration } = history;
+        const minute = [...joined]
+          .sort((a, b) => a - b)
+          .filter((i) => (times[i] ?? 0) > duration - 60);
+        expect(minute.at(-1)).toBe(history.length - 1);
+        const holes = minute.slice(1).map((i, k) => {
+          const before = minute[k] ?? 0;
+          return i === before + 1 ? 0 : (times[i] ?? 0) - (times[before] ?? 0);
         });
-      expect(strayed, `×${String(speed)}`).toBeLessThan(1);
-      const last = trail(history.states.at(-1) ?? out, p)[0];
-      expect(tracks.at(-1)?.at(-1)).toEqual(last);
-      // The whole latest lap shows, wherever its samples fell.
-      const lines = tracks.map((track) => track.map(px));
-      for (let i = 0; exactState && i < 100; i++) {
-        const t = history.duration - (lap * i) / 100;
-        const [pt] = trail(exactState(p, t), p);
-        if (pt && t >= 0)
-          expect(Math.min(...lines.map((line) => distance(px(pt), line)))).toBeLessThan(1);
+        expect(Math.max(0, ...holes), `×${String(speed)}`).toBeLessThan(0.06);
+        // Its first sample is the minute's own, or no more than a hole behind it.
+        const start = history.indexAt(Math.max(0, duration - 60)) + 1;
+        expect((times[minute[0] ?? 0] ?? 0) - (times[start] ?? 0)).toBeLessThan(0.06);
+        // Halving stops once a line is on the path, and is not done again at the next frame.
+        expect(points, `×${String(speed)}`).toBeLessThan('L' in extra ? 5000 : 2700);
+        worked = 0;
+        recordedTracks(history, watched, p);
+        expect(worked, `×${String(speed)}, again`).toBeLessThan(130);
       }
-      const points = tracks.flat().length;
-      if (exactState) {
-        // One lap in 720 parts, its two ends and the body.
-        expect(points, `×${String(speed)}`).toBeLessThan(724);
-        continue;
-      }
-      // From the samples: the latest minute is there, with no hole where a swing could hide.
-      const { times, duration } = history;
-      const minute = [...joined]
-        .sort((a, b) => a - b)
-        .filter((i) => (times[i] ?? 0) > duration - 60);
-      expect(minute.at(-1)).toBe(history.length - 1);
-      const holes = minute.slice(1).map((i, k) => {
-        const before = minute[k] ?? 0;
-        return i === before + 1 ? 0 : (times[i] ?? 0) - (times[before] ?? 0);
-      });
-      expect(Math.max(0, ...holes), `×${String(speed)}`).toBeLessThan(0.06);
-      // Its first sample is the minute's own, or no more than a hole behind it.
-      const start = history.indexAt(Math.max(0, duration - 60)) + 1;
-      expect((times[minute[0] ?? 0] ?? 0) - (times[start] ?? 0)).toBeLessThan(0.06);
-      // Halving stops once a line is on the path, and is not done again at the next frame.
-      expect(points, `×${String(speed)}`).toBeLessThan('L' in extra ? 5000 : 2700);
-      worked = 0;
-      recordedTracks(history, watched, p);
-      expect(worked, `×${String(speed)}, again`).toBeLessThan(130);
-    }
-  });
+    },
+    60_000,
+  ); // hours of a pendulum, step by step: more than 15 s on GitHub's machines
 
   it.each([
     // With the two ends of its path along x.

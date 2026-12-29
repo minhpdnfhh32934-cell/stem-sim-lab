@@ -842,7 +842,7 @@ describe('what the second review of 0.13.2 found', () => {
           `${'k mun song x '.repeat(846)}bien do ${'đ'.repeat(8800)}`,
           `${'e mun tu tu di '.repeat(1333)}đ!`,
         ],
-        200,
+        500, // 25 ms here; GitHub's machines, busy with other tests, take ten times that
       ),
     ).toEqual([]);
   });

@@ -326,9 +326,8 @@ function withoutCells(n: string, by: 'learner' | 'ai'): string {
 function crisisIn(text: string, by: 'learner' | 'ai'): boolean {
   // Line by line too: a line break ends a clause, and `normalize` turns it into a space.
   const lines = text.split(/[\r\n]+/).map((line) => withoutCells(normalize(line), by));
-  return [...lines, withoutCells(lines.join(' '), by)].some(
-    (part) => CRISIS.test(part) || CRISIS_TYPED.test(part),
-  );
+  const parts = lines.length > 1 ? [...lines, withoutCells(lines.join(' '), by)] : lines;
+  return parts.some((part) => CRISIS.test(part) || CRISIS_TYPED.test(part));
 }
 
 /** "How do I …", "teach me to …": somebody asks for the way, or wants to do it. */
