@@ -1068,7 +1068,7 @@ html:not([data-device='computer']) .results-main {
   pointer-events: none;
 }
 
-#app:has(.results-panel:not(.hidden)) :is(.hotbar, .hotbar-label),
+#app:has(.results-panel:not(.hidden)) :is(.hotbar, .hotbar-label, .explain-hint),
 #app:has(.inventory-panel:not(.hidden)) :is(.results-panel, .hud-hint, .hotbar, .hotbar-label) {
   display: none;
 }
