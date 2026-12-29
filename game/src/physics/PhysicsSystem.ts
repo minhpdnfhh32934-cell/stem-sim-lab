@@ -112,6 +112,10 @@ const IMPACT_MIN = 0.7;
 const IMPACT_QUIET_S = 0.08;
 /** A step that loses at most this share of the move it wanted is a free one (`detectStop`). */
 const FREE_LOSS = 0.1;
+/** A step that gains less than this share of the way it wanted is asked for again (`freeStep`)… */
+const NO_GAIN = 0.02;
+/** …this far (m) off the floor and off what it touches. */
+const FREE_BY = 0.001;
 /** A pour spout further than this (m) from its item's axis is held ahead of the view (grab). */
 const SPOUT_OFF_AXIS = 0.005;
 
@@ -495,6 +499,7 @@ export class PhysicsSystem
   // Reused Rapier vectors so stepping does not allocate.
   private readonly desired = { x: 0, y: 0, z: 0 };
   private readonly movement = { x: 0, y: 0, z: 0 };
+  private readonly freed = { x: 0, y: 0, z: 0 };
   private readonly next = { x: 0, y: 0, z: 0 };
   private readonly t = { x: 0, y: 0, z: 0 };
   private readonly q = { x: 0, y: 0, z: 0, w: 1 };
@@ -1881,7 +1886,7 @@ export class PhysicsSystem
     );
   }
 
-  /** Before a step: a leaf whose fraction changed is sent there, and Rapier moves it in the step. */
+  /** Before a step: a leaf whose fraction changed is put there; a hinged one is turned in the step. */
   private moveLeaves(): void {
     for (const leaf of this.leaves.values()) {
       if (leaf.f === leaf.applied) continue;
@@ -1889,7 +1894,9 @@ export class PhysicsSystem
       this.leafAt.x = leaf.closed[0] + leaf.slide[0] * leaf.f;
       this.leafAt.y = leaf.closed[1] + leaf.slide[1] * leaf.f;
       this.leafAt.z = leaf.closed[2] + leaf.slide[2] * leaf.f;
-      leaf.body.setNextKinematicTranslation(this.leafAt);
+      // Placed, not driven there: the character controller carries whoever touches a driven body
+      // along with it, and a door sliding open took the player into its pocket (2026-12-29).
+      leaf.body.setTranslation(this.leafAt, true);
     }
     for (const swing of this.swings.values()) {
       if (swing.f === swing.applied) continue;
@@ -2714,16 +2721,56 @@ export class PhysicsSystem
     );
     controller.computedMovement(this.movement);
     this.detectStop(h, controller);
+    const standing = this.grounded;
     // Still rising from a jump: not on the ground, though it is still within the controller's
     // reach of it (else the next step would take the rise away and snap the capsule back down).
     this.grounded = this.verticalSpeed > 0 ? false : controller.computedGrounded();
     // Rising into a ceiling (or a shelf): the rise ends there, the fall begins.
     if (this.desired.y > 0 && this.movement.y < this.desired.y * 0.5) this.verticalSpeed = 0;
+    if (standing && this.grounded) this.freeStep(player, controller, rapier);
     const t = player.body.translation(this.t);
     this.next.x = t.x + this.movement.x;
     this.next.y = t.y + this.movement.y;
     this.next.z = t.z + this.movement.z;
     player.body.setNextKinematicTranslation(this.next);
+  }
+
+  /**
+   * A walking step that gained nothing, asked for once more just off the floor and off the first
+   * thing touched. Standing on the floor, the controller may take what the capsule touches for an
+   * obstacle even to a step leading away from it, or stay at a corner it should slide around: the
+   * player could not step back from the wardrobe, nor pass a door's edge (2026-12-29). The answer
+   * is taken only if it does go the way wanted: against a wall the player stands still.
+   */
+  private freeStep(
+    player: PlayerBody,
+    controller: KinematicCharacterController,
+    rapier: Rapier,
+  ): void {
+    const { x, z } = this.desired;
+    const enough = NO_GAIN * (x * x + z * z);
+    if (enough === 0 || this.movement.x * x + this.movement.z * z >= enough) return;
+    this.desired.y = FREE_BY;
+    for (let i = 0; i < controller.numComputedCollisions(); i++) {
+      const n = controller.computedCollision(i)?.normal1;
+      const across = n ? Math.hypot(n.x, n.z) : 0;
+      if (!n || across < 0.5) continue; // the floor
+      // Along it, not into it, and a little off.
+      const off = FREE_BY - Math.min(0, (x * n.x + z * n.z) / across);
+      this.desired.x += (n.x / across) * off;
+      this.desired.z += (n.z / across) * off;
+      break;
+    }
+    controller.computeColliderMovement(
+      player.collider,
+      this.desired,
+      rapier.QueryFilterFlags.EXCLUDE_SENSORS,
+      PLAYER_GROUPS,
+    );
+    const free = controller.computedMovement(this.freed);
+    if (free.x * x + free.z * z < enough) return;
+    this.movement.x = free.x;
+    this.movement.z = free.z;
   }
 
   /**
