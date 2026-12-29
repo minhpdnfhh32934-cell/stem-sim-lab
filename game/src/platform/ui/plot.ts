@@ -1,3 +1,5 @@
+import { decimal, ENGLISH, type Texts } from '../../core/i18n';
+
 /** A plot axis: its drawn range and the tick values on it ("nice" 1/2/2.5/5 × 10ⁿ steps). */
 export interface Axis {
   readonly min: number;
@@ -45,12 +47,12 @@ export function extent(values: ArrayLike<number>, count: number): [number, numbe
 }
 
 /** A tick label with as many decimals as the step needs (no float noise like 0.30000000004). */
-export function tickLabel(value: number, step: number): string {
+export function tickLabel(value: number, step: number, texts: Texts = ENGLISH): string {
   const decimals = Math.max(0, Math.min(6, -Math.floor(Math.log10(step) + 1e-9)));
   const text = value.toFixed(
     step % 1 === 0 ? 0 : decimals + (Number.isInteger(step * 10 ** decimals) ? 0 : 1),
   );
-  return text === '-0' || /^-0\.0*$/.test(text) ? text.slice(1) : text;
+  return decimal(text === '-0' || /^-0\.0*$/.test(text) ? text.slice(1) : text, texts);
 }
 
 /** Linear map from [a0, a1] to [b0, b1]. */

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Disposables } from '../../core/EventBus';
-import type { Texts } from '../../core/i18n';
+import { decimal, type Texts } from '../../core/i18n';
 import type { Vec3 } from '../../core/math';
 import type { Game } from '../../game/Game';
 import {
@@ -937,14 +937,14 @@ export class ExperimentView {
       const v = session.parameters[p.id] ?? NaN;
       // shortcut: a symbol-less parameter is named by its preset (all shipped ones have presets);
       // one without presets would show a bare number, give it a symbol then.
-      const value = p.symbol === undefined ? parameterValue(p, v, t) : formatQuantity(v, p.unit);
+      const value = p.symbol === undefined ? parameterValue(p, v, t) : formatQuantity(v, p.unit, t);
       setting(p.symbol, value, turned ? AMBER : INK);
     }
     // What the apparatus supplied to the run (e.g. the launch height, the bob's mass).
     for (const [id, shown] of supplied) {
       const value = run?.inputs[id];
       if (value !== undefined && shown.desk !== false) {
-        setting(shown.symbol, formatQuantity(value, shown.unit), INK);
+        setting(shown.symbol, formatQuantity(value, shown.unit, t), INK);
       }
     }
 
@@ -968,7 +968,7 @@ export class ExperimentView {
         leftEnd,
       );
       ctx.fillStyle = INK;
-      ctx.fillText(`t = ${run.time.toFixed(2)} s`, column.x * u, 16 * u);
+      ctx.fillText(`t = ${decimal(run.time.toFixed(2), t)} s`, column.x * u, 16 * u);
       lines.forEach(([label, value], i) => {
         ctx.fillStyle = DIM;
         ctx.fillText(label, column.x * u, (ROWS_TOP + i * ROW_PITCH) * u);
@@ -1079,14 +1079,14 @@ export class ExperimentView {
     ctx.fillStyle = DIM;
     ctx.font = `500 ${2.4 * u}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
-    for (const t of ax.ticks) {
-      line(ctx, sx(t), top, sx(t), bottom);
-      ctx.fillText(tickLabel(t, ax.step), sx(t), bottom + 3.4 * u);
+    for (const tick of ax.ticks) {
+      line(ctx, sx(tick), top, sx(tick), bottom);
+      ctx.fillText(tickLabel(tick, ax.step, t), sx(tick), bottom + 3.4 * u);
     }
     ctx.textAlign = 'right';
-    for (const t of ay.ticks) {
-      line(ctx, left, sy(t), right, sy(t));
-      ctx.fillText(tickLabel(t, ay.step), left - 1.2 * u, sy(t) + 0.8 * u);
+    for (const tick of ay.ticks) {
+      line(ctx, left, sy(tick), right, sy(tick));
+      ctx.fillText(tickLabel(tick, ay.step, t), left - 1.2 * u, sy(tick) + 0.8 * u);
     }
     ctx.textAlign = 'left';
     ctx.fillText(data.xLabel, right - 9 * u, H - 1.5 * u);
@@ -1125,7 +1125,10 @@ export function deskReadings(
   return definition.measurements
     .filter((m) => m.variable !== 'time')
     .slice(0, 2)
-    .map((m) => [m.symbol ?? t.of(m, 'label'), formatQuantity(sample[m.variable] ?? NaN, m.unit)]);
+    .map((m) => [
+      m.symbol ?? t.of(m, 'label'),
+      formatQuantity(sample[m.variable] ?? NaN, m.unit, t),
+    ]);
 }
 
 /** A session's state as its desk screen names it, in capitals. */

@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { bundledContent } from '../../content';
 import strings from '../../content/strings.json';
-import { createTexts, ENGLISH, type Texts } from '../../core/i18n';
+import { createTexts, decimal, ENGLISH, type Texts } from '../../core/i18n';
 import type { StationView } from '../../gameplay/experiment/StationSystem';
 import { runCsv } from '../../simulation/csv';
 import { type ExperimentDefinition, ExperimentDefinitionSchema } from '../../simulation/experiment';
 import { ExperimentSession } from '../../simulation/ExperimentSession';
 import { readings } from '../../simulation/measurement';
+import { springModel } from '../../simulation/models/spring';
 import { titrationModel } from '../../simulation/models/titration';
 import { ExperimentView } from '../render/ExperimentView';
 import { DebugPanel } from './DebugPanel';
@@ -119,7 +120,8 @@ const VI = createTexts(strings, () => 'vi');
 
 /** A titration station with completed runs at these settings, the last one current. */
 function station(definition = titration, ...settings: Record<string, number>[]) {
-  const session = new ExperimentSession('lab/titration', definition, titrationModel);
+  const model = definition.id === 'hookes-law' ? springModel : titrationModel;
+  const session = new ExperimentSession('lab/titration', definition, model);
   session.setReady(true);
   for (const s of settings.length ? settings : [{}]) {
     session.reset();
@@ -165,7 +167,7 @@ describe('the titration views never show the HCl concentration', () => {
     it(`results panel (${language}): one run, a comparison, the run list`, () => {
       const { panel, root } = panelFor(view, texts);
       const single = root.dump();
-      expect(single).toContain(readings(titration, record)[0]!.text); // the burette reading
+      expect(single).toContain(decimal(readings(titration, record)[0]!.text, texts)); // the burette reading
       expect(single).not.toMatch(LEAK);
       expect(root.all().some((n) => n.dataset.answer === 'acid-concentration')).toBe(true);
       expect(root.all().some((n) => n.dataset.result === 'acid-concentration')).toBe(false);
@@ -225,6 +227,45 @@ describe('the titration views never show the HCl concentration', () => {
     expect(line).toContain('endpoint-volume=');
     expect(line).not.toContain('acid-concentration');
     expect(line).not.toMatch(LEAK);
+  });
+});
+
+describe('the decimal mark', () => {
+  const hooke = ExperimentDefinitionSchema.parse(
+    (bundledContent.experiments as { id: string }[]).find((e) => e.id === 'hookes-law'),
+  );
+  // Three loads on one spring: a table, readings, a swing measured, graphs, a line fitted.
+  const { session, view } = station(
+    hooke,
+    ...[0.1, 0.2, 0.3].map((mass) => ({ mass, offset: 0.02 })),
+  );
+  type Inner = { toggle(s: unknown, r: unknown): void; analysing: boolean; render(): void };
+
+  for (const [language, texts, wrong, right] of [
+    ['en', ENGLISH, /\d,\d/, /\d\.\d/],
+    ['vi', VI, /\d\.\d/, /\d,\d/],
+  ] as const) {
+    it(`is the language's in one run, a comparison and the analysis (${language})`, () => {
+      const { panel, root } = panelFor(view, texts);
+      const inner = panel as unknown as Inner;
+      const check = () => {
+        const seen = root.all().map((n) => n.data);
+        expect(seen.filter((s) => wrong.test(s))).toEqual([]);
+        expect(seen.filter((s) => right.test(s)).length).toBeGreaterThan(20);
+      };
+      check();
+      for (const r of session.history.slice(0, 2)) inner.toggle(session, r);
+      check();
+      inner.analysing = true;
+      inner.render();
+      check();
+    });
+  }
+
+  it('is a point in the CSV and the record, whatever the language', () => {
+    const record = session.history[0]!;
+    expect(runCsv(record)).toMatch(/\d\.\d/);
+    expect(readings(hooke, record)[0]!.text).toMatch(/^\d\.\d+$/);
   });
 });
 

@@ -169,7 +169,7 @@ export class TabletView {
       c.fillStyle = '#ecd2b4';
       c.textAlign = 'right';
       c.fillText(
-        `${t.ui('tablet.simulated', 'Simulated')}: ${off.symbol ?? off.id} = ${formatQuantity(session.parameters[off.id] ?? off.default, off.unit)}`,
+        `${t.ui('tablet.simulated', 'Simulated')}: ${off.symbol ?? off.id} = ${formatQuantity(session.parameters[off.id] ?? off.default, off.unit, t)}`,
         96 * u,
         16 * u,
       );
@@ -208,7 +208,7 @@ export class TabletView {
       c.textAlign = 'left';
       c.font = `600 ${4.4 * u}px ${FONT}`;
       if (last !== undefined && Number.isFinite(last)) {
-        c.fillText(`${series.label} = ${formatQuantity(last, series.unit)}`, 6 * u, top + 5 * u);
+        c.fillText(`${series.label} = ${formatQuantity(last, series.unit, t)}`, 6 * u, top + 5 * u);
       }
     } else {
       c.fillStyle = 'rgba(238,244,250,0.55)';

@@ -1,4 +1,4 @@
-import { ENGLISH, type Texts } from '../../core/i18n';
+import { decimal, ENGLISH, type Texts } from '../../core/i18n';
 import {
   type ExperimentDefinition,
   type ExperimentParameter,
@@ -58,13 +58,19 @@ export const withClass = (text: string, label: string | null) =>
  * three would show fewer than two significant figures (0.0012 mol/L, not 0.001); "—" for none;
  * a whole number for a count (`integer`).
  */
-export function formatResult(value: number | null, unit: string, integer = false): string {
+export function formatResult(
+  value: number | null,
+  unit: string,
+  integer = false,
+  texts: Texts = ENGLISH,
+): string {
   if (value === null) return '—';
   if (integer) return `${value.toFixed(0).replace('-', '−')} ${unit}`.trim();
   // The decimals that show two significant figures: 1 − ⌊log₁₀|v|⌋ (−∞ for ±∞; none for 0, NaN),
   // of v at two figures, so 0.009998 and 0.0100 both show as 0.010 (one power of ten).
   const two = value ? 1 - Math.floor(Math.log10(Math.abs(Number(value.toPrecision(2))))) : 0;
-  return `${value.toFixed(Math.min(100, Math.max(3, two))).replace('-', '−')} ${unit}`;
+  const text = decimal(value.toFixed(Math.min(100, Math.max(3, two))), texts);
+  return `${text.replace('-', '−')} ${unit}`;
 }
 
 /**
@@ -163,7 +169,9 @@ export function resultSummary(
     pairs.push([
       r.symbol ?? texts.of(r, 'label'),
       withClass(
-        r.format === 'integer' ? formatResult(value, r.unit, true) : formatQuantity(value, r.unit),
+        r.format === 'integer'
+          ? formatResult(value, r.unit, true)
+          : formatQuantity(value, r.unit, texts),
         resultClass(r, value, texts),
       ),
     ]);
@@ -172,10 +180,10 @@ export function resultSummary(
 }
 
 /** "0.00 %", "< 0.01 %" for what rounding would hide, "—" when not measured. */
-export function formatError(errorPercent: number | null): string {
+export function formatError(errorPercent: number | null, texts: Texts = ENGLISH): string {
   if (errorPercent === null) return '—';
-  if (errorPercent > 0 && errorPercent < 0.005) return '< 0.01 %';
-  return `${errorPercent.toFixed(2)} %`;
+  if (errorPercent > 0 && errorPercent < 0.005) return decimal('< 0.01 %', texts);
+  return `${decimal(errorPercent.toFixed(2), texts)} %`;
 }
 
 // ---- run history ------------------------------------------------------------------------------
@@ -196,7 +204,7 @@ export function parameterValue(
   texts: Texts = ENGLISH,
 ): string {
   const preset = p.presets.find((s) => Math.abs(s.value - value) < 1e-9);
-  return preset ? texts.of(preset, 'label') : formatQuantity(value, p.unit);
+  return preset ? decimal(texts.of(preset, 'label'), texts) : formatQuantity(value, p.unit, texts);
 }
 
 /** A setting as shown in run lists: "L 1.5 m", "θ₀ 30 °", "g Earth". */
@@ -218,10 +226,13 @@ export function parameterText(
 export const suppliedInputs = (
   definition: ExperimentDefinition,
   run: RunData,
+  texts: Texts = ENGLISH,
 ): (readonly [name: string, value: string])[] =>
   shownInputs(definition).flatMap(([id, shown]) => {
     const value = run.inputs[id];
-    return value === undefined ? [] : [[shown.symbol, formatQuantity(value, shown.unit)] as const];
+    return value === undefined
+      ? []
+      : [[shown.symbol, formatQuantity(value, shown.unit, texts)] as const];
   });
 
 /** A run's settings, from its own inputs: "#3 · L 1.5 m · θ₀ 30 ° · g Earth". */
