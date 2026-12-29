@@ -154,6 +154,18 @@ describe('the answer sheet in the action log', () => {
   });
 });
 
+it('a saved order outlives an item taken out of the lesson (Hg²⁺, 0.13.2)', () => {
+  const lesson = guidedScenarios().find((s) => s.id === 'guided.hh12-electrolysis')!;
+  const saved = ['au', 'hg', 'ag', 'cu', 'h', 'h2o'].map((id, i) => ({
+    op: ANSWER_OP,
+    arg: `cathode:${id}=${String(i)}`,
+    at: 1,
+  }));
+  const back = readSheet(lesson.id, guidedOf(lesson)!, saved);
+  expect(orderOf(back['cathode'] ?? {})).toEqual(['au', 'ag', 'cu', 'h', 'h2o']);
+  expect(back['cathode']).toEqual({ au: '0', ag: '1', cu: '2', h: '3', h2o: '4' });
+});
+
 describe('scoring', () => {
   it('order: each item by its exact place', () => {
     const ids = order.items.map((i) => i.id);

@@ -186,6 +186,22 @@ describe('asking about what was circled on the board', () => {
     expect(screen.getByLabelText('Nhập câu hỏi')).toHaveValue('Alen trội là gì?');
   });
 
+  it('nor is a question another screen wrote for the learner', async () => {
+    useTeacherStore.setState({ draft: 'Thoi phân bào là gì?' });
+    render(<ChatPanel teacherPage showScreenContext={false} />);
+    act(() => {
+      window.dispatchEvent(new Event('stemsim:board-ask'));
+    });
+    await settled();
+    await waitFor(() => {
+      expect(useChatStore.getState().messages).toHaveLength(2);
+    });
+    expect(useChatStore.getState().messages[0]?.content).toBe(
+      'Thầy giải thích giúp em chỗ em vừa khoanh với ạ.',
+    );
+    expect(screen.getByLabelText('Nhập câu hỏi')).toHaveValue('Thoi phân bào là gì?');
+  });
+
   it('quick buttons say they are quick buttons, with or without a selection', async () => {
     useChatStore.setState({
       messages: [

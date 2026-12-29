@@ -68,9 +68,17 @@ const VULGAR: Record<string, string> = {
 /** Stands for the braced comma of "4{,}5" in a plain answer: a decimal sign and nothing else. */
 const TEX_DECIMAL = '\u066b';
 
-/** `numbersIn` of one written number; "4{,}5" is 4.5, never 45 (four digits have one reading). */
-const valuesOf = (token: string): number[] =>
-  numbersIn(token.replace(/\u066b(\d+)/g, (_, digits: string) => `,${digits.padEnd(4, '0')}`));
+/**
+ * `numbersIn` of one written number; "4{,}5" is 4.5, never 45, and "4{.}500{,}5" is 4500.5. Two
+ * decimal signs make no number at all: nothing equals it.
+ */
+function valuesOf(token: string): number[] {
+  const [whole = '', digits, more] = token.split(TEX_DECIMAL);
+  if (digits === undefined) return numbersIn(token);
+  return [
+    more === undefined ? Number(`${whole.replace(/\D/g, '')}.${digits.replace(/\D/g, '')}`) : NaN,
+  ];
+}
 
 export function plainAnswer(text: string): string {
   return (
@@ -347,7 +355,12 @@ export function contextNumbers(
 
 /** Same number, rounding included (1 %), as in src/ai/explain.ts: no floor, or 0 is any tiny charge. */
 export function sameNumber(a: number, b: number): boolean {
-  return Math.abs(a - b) <= 0.01 * Math.max(Math.abs(a), Math.abs(b));
+  // Finite only: Infinity ≤ Infinity would match anything.
+  return (
+    Number.isFinite(a) &&
+    Number.isFinite(b) &&
+    Math.abs(a - b) <= 0.01 * Math.max(Math.abs(a), Math.abs(b))
+  );
 }
 
 /** How many unverified numbers the chip shows (it stays one line or two); the record keeps all. */

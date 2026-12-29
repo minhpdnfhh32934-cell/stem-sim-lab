@@ -235,6 +235,9 @@ describe('numbers written in an explanation', () => {
     expect((await explained('Độ cao là $h = 45$ m.')).unknownNumbers).toEqual([]);
     expect((await explained('Độ cao là $h = 4{,}5$ m.')).unknownNumbers).toEqual([4.5]);
     expect((await explained('Độ cao là $h = 4{,}50$ m.')).unknownNumbers).toEqual([4.5]);
+    // It falls for 3.0289 s, not for 3028.9.
+    expect((await explained('Vật rơi trong $3{,}0289$ s.')).unknownNumbers).toEqual([]);
+    expect((await explained('Vật rơi trong $3{.}028{,}9$ s.')).unknownNumbers).toEqual([3028.9]);
   });
 
   it('shows a faithful explanation as verified', async () => {

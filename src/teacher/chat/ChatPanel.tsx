@@ -96,8 +96,8 @@ export function ChatPanel({
   const chosenEngine = useAnalysisEngine();
   const engine = engineKind(chosenEngine);
   const [draft, setDraft] = useState(() => useTeacherStore.getState().unsent);
-  /** The question this panel opened with, typed elsewhere: only the learner's own send sends it. */
-  const [kept] = useState(draft);
+  /** The question put into the box, not typed here: only the learner's own send sends it. */
+  const [kept, setKept] = useState(draft);
   useEffect(() => {
     useTeacherStore.setState({ unsent: draft });
   }, [draft]);
@@ -140,7 +140,10 @@ export function ChatPanel({
   const [lastOffered, setLastOffered] = useState<string | null>(null);
   if (offered !== lastOffered) {
     setLastOffered(offered);
-    if (offered !== null) setDraft(offered);
+    if (offered !== null) {
+      setDraft(offered);
+      setKept(offered);
+    }
   }
   useEffect(() => {
     if (offered === null) return;
@@ -248,7 +251,7 @@ export function ChatPanel({
     const cleared = () => useChatStore.getState().epoch !== epoch;
     chat.addMessage(userMessage);
     // Only what was sent leaves the box: a chip's or the board's question keeps the typed one.
-    setDraft((typed) => (typed.trim() === shown ? '' : typed));
+    setDraft((typed) => (prompt === undefined && typed.trim() === shown ? '' : typed));
     const answer = startAnswer();
     const controller = answer.controller;
     try {

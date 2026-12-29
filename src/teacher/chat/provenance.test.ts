@@ -82,6 +82,9 @@ describe('what counts as a stated value', () => {
     expect(unverified('$q = 1{,}6 \\cdot 10^{-19}$ C', 'q = 16.10^-19 C')).toEqual([
       '1,6 × 10⁻¹⁹ C',
     ]);
+    expect(unverified('$h = 4{.}500{,}5$ m', '$h = 4{,}5$ m')).toEqual(['4.500,5 m']);
+    expect(unverified('$h = 4{.}500{,}5$ m', 'h = 4500,5 m')).toEqual([]);
+    expect(unverified('$h = 3{,}0{,}75$ m', 'h = 75 m')).toHaveLength(1);
     // English thousands: "1{,}200" is still 1200.
     expect(unverified('$m = 1{,}200$ kg', 'm = 1200 kg')).toEqual([]);
   });
@@ -89,6 +92,8 @@ describe('what counts as a stated value', () => {
   it('a tiny number is never taken for a given zero', () => {
     expect(unverified('$q = 7{,}77 \\cdot 10^{-19}$ C', 'Cho q = 0 C')).toEqual(['7,77 × 10⁻¹⁹ C']);
     expect(sameNumber(0, 0)).toBe(true);
+    // Nor does a number too large to hold stand for every other.
+    expect(unverified('v = 753 km/h', 'x = 10^400')).toEqual(['753 km/h']);
   });
 
   it('a TeX number the AI invented in a chat saved by an older version is still not given', () => {
