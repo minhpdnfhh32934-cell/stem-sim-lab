@@ -179,6 +179,40 @@ describe('hands as a game pad', () => {
     },
   );
 
+  it.each([7, 10, 15, 20, 25, 30])(
+    'nor once it is read as a fist often enough in all, but never in a row (%i readings a second)',
+    (hz) => {
+      const lost = Math.floor(0.12 * hz) + 1;
+      const between: [string, (p: ReturnType<typeof playing>) => void][] = [
+        ['unsure', ({ read }) => read(hand('unsure'))],
+        ['cut off by the edge', ({ read }) => read(hand(null))],
+        ['no sign', ({ read }) => read(hand('none'))],
+        ['open', ({ read }) => read(hand('open'))],
+        ['below the picture', ({ read }) => read(hand('low', 0.5, 1.02))],
+        ['missed for longer than a sign takes', ({ show }) => show(lost / hz, undefined)],
+        ['given up', ({ read }) => read(null)],
+        ['no picture for longer than a second', ({ skip }) => skip(1.5)],
+      ];
+      for (const away of [hand('unsure'), hand(null), undefined])
+        for (const [what, interrupt] of between) {
+          const p = playing(1 / hz);
+          p.show(1, fist());
+          p.show(3, away);
+          for (const pause of [interrupt, () => undefined]) {
+            p.read(fist());
+            p.read(fist());
+            pause(p);
+          }
+          const { uses, opened } = p.show(0.6, hand('open'));
+          expect([what, uses, opened]).toEqual([what, 1, [0, 0]]);
+          // Shown for as long without a doubt in between, it is a fist, and it opens.
+          const { usesByHand } = p.show(0.6, fist());
+          expect(p.show(0.6, hand('open')).opened).toEqual(usesByHand);
+          expect(usesByHand).toEqual([2, 0]);
+        }
+    },
+  );
+
   it.each(RATES)(
     'changing the reach for a second hand does not move a straight walk border (%i readings a second)',
     (hz) => {

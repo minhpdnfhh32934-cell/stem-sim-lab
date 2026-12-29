@@ -270,6 +270,16 @@ describe.each(RATES)('the same readings at any frame rate (%i a second)', (hz) =
     },
   );
 
+  it('a fist nobody could read for long puts down as it opens only if it is seen closed again', () => {
+    const [two, one] = [2 / hz, 1 / hz];
+    const again = (what: string, ...seen: Step[]) =>
+      alike(what, [[...TAKE, ['grab', 0.8], ['unsure', 3], ...seen, ['open', 1]]]);
+    for (const kind of ['unsure', 'edge', 'none', 'open', 'low'] as const)
+      expect(again(kind, ['grab', two], [kind, one], ['grab', two])).toEqual(['take']);
+    expect(again('missed', ['grab', two], ['missed', 0.3], ['grab', two])).toEqual(['take']);
+    expect(again('seen closed', ['grab', 0.6])).toEqual(['take', 'put down']);
+  });
+
   it('whatever two hands do, with stalls too', { timeout: 60_000 }, () => {
     let seed = 20261229 + hz;
     const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

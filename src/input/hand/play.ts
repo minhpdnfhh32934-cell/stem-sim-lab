@@ -278,7 +278,8 @@ interface Slot {
   held: Held | null;
   /**
    * Since when, in how many pictures and when last it was read as a fist; begun anew over `SAME_WALK`
-   * without one. Null: never, or another steady sign came after.
+   * without one, and until it has been shown for long enough after any other picture. Null: never, or
+   * another steady sign came after.
    */
   clenched: { since: number; seen: number; last: number } | null;
 }
@@ -415,6 +416,7 @@ export function createHandPlay(): {
     const slot = slots[i];
     const { filter, fist } = slot;
     let s = slot.state;
+    const anew = !s;
     if (!s || s.missed) {
       filter.x.reset();
       filter.y.reset();
@@ -449,11 +451,21 @@ export function createHandPlay(): {
     if (s.missed || s.sign !== 'look' || letDown) s.open = at;
     if (!s.missed) s.aside = Math.abs(at.x - s.at.x) > Math.abs(at.y - s.at.y);
     s.at = at;
-    const lost = s.missed && t - s.seen > SHOWN;
+    const lost = anew || (s.missed && t - s.seen > SHOWN);
     s.seen = t;
     const sunk = (at.y - s.rest.y) / reach.h;
     if (lost || Math.abs(sunk) > REST_BAND) s.rest = { y: at.y, since: t };
     const still = t - s.rest.since >= RESTED;
+    // Once shown it is that fist, read now and then. Until then it is shown as one that presses is
+    // (`weigh`), without a doubt in between: a few misread pictures make up no fist that then opens.
+    const was = slot.clenched;
+    const sure = !!was && isShown(was, was.last);
+    if (hand.pose === 'grab') {
+      slot.clenched =
+        isClosed(was, t) && (sure || !lost)
+          ? { ...was, seen: was.seen + 1, last: t }
+          : { since: t, seen: 1, last: t };
+    } else if (!sure) slot.clenched = null;
 
     // The arm let down to rest: the player stands at once, and the view an open hand drew on the way
     // goes back. Its sign ends a moment later: a hand held low may dip under the edge once.
@@ -474,12 +486,6 @@ export function createHandPlay(): {
       }
       if (hand.place) slot.swings.read(hand.place, false);
       return;
-    }
-    if (hand.pose === 'grab') {
-      const { clenched } = slot;
-      slot.clenched = isClosed(clenched, t)
-        ? { ...clenched, seen: clenched.seen + 1, last: t }
-        : { since: t, seen: 1, last: t };
     }
     // Its wrist below the picture, an open hand rests as a palm below it does, the sign kept: the view
     // it drew on the way down goes back, and the way up again draws nothing until the arm is still.
