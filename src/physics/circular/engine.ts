@@ -5,6 +5,22 @@ import { circular, stateAt, type Circular } from './model';
 /** State: [φ, x, y, vx, vy, ax, ay]. */
 export const CE = { phi: 0, x: 1, y: 2, vx: 3, vy: 4, ax: 5, ay: 6 } as const;
 
+function write(c: Circular, t: number, out: Float64Array): Float64Array {
+  const s = stateAt(c, t);
+  out[CE.phi] = s.phi;
+  out[CE.x] = s.x;
+  out[CE.y] = s.y;
+  out[CE.vx] = s.vx;
+  out[CE.vy] = s.vy;
+  out[CE.ax] = s.ax;
+  out[CE.ay] = s.ay;
+  return out;
+}
+
+/** `PhysicsScene.exactState` of the scene this engine runs. */
+export const circularState = (p: Params, t: number): Float64Array =>
+  write(circular(p), t, new Float64Array(7));
+
 /**
  * Uniform circular motion, exact: the phase is φ₀ + ω·t with t = n·Δt from the step count,
  * so nothing accumulates and radius and speed stay constant to rounding. Nothing can be
@@ -35,14 +51,7 @@ export class CircularEngine implements SimulationEngine<Params> {
   }
 
   readState(out: Float64Array): void {
-    const s = stateAt(this.c, this.time());
-    out[CE.phi] = s.phi;
-    out[CE.x] = s.x;
-    out[CE.y] = s.y;
-    out[CE.vx] = s.vx;
-    out[CE.vy] = s.vy;
-    out[CE.ax] = s.ax;
-    out[CE.ay] = s.ay;
+    write(this.c, this.time(), out);
   }
 
   writeState(_s: Float64Array, t: number): void {

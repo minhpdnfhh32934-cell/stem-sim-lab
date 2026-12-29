@@ -549,5 +549,9 @@ export const energyConservation: PhysicsScene = {
   ],
   view,
   draw,
-  trail: (s) => [{ x: s[TS.x] ?? 0, y: s[TS.y] ?? 0 }],
+  // The height from x, so a place between two samples is on the track too.
+  trail: (s, p) => {
+    const x = s[TS.x] ?? 0;
+    return [{ x, y: trackFor(p).f(x) }];
+  },
 };
