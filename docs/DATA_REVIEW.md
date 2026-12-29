@@ -1439,3 +1439,6 @@ hai thứ tiếng nằm trong `scene3d.ts` / `Xxx3DView.tsx` của mỗi bài.
   đi” và nói thêm khi protein không đổi, khi có bộ ba kết thúc sớm hoặc mất bộ ba kết thúc; đổi bộ ba kết thúc này thành bộ ba kết thúc
   khác ghi “vẫn là bộ ba kết thúc”; trình tự vốn không có AUG mà đột biến tạo ra AUG ghi “Tạo bộ ba mở đầu”; mất nucleotide mà ATG vẫn
   còn nguyên (TACATG mất CA thành TATG) không gọi là mất bộ ba mở đầu, protein không đổi (pending).
+- **REV3-15 · Ném xiên trong SimLab 3D** (`game/src/content/experiments|questions/projectile-motion.json`): nòng bệ phóng cao hơn sàn
+  nên câu “góc 45° xa nhất” chỉ nói cho ba góc 30°, 45°, 60° ở v₀ = 8 m/s, và lời khuyên ghi góc 30° rơi xa hơn góc 60° ở trạm; hướng dẫn
+  nhắc lấy thước dây ở ngăn PM1 trước khi bắn (pending).
