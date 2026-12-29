@@ -95,7 +95,10 @@ export function ChatPanel({
   // local runtime stays local, also before one is picked).
   const chosenEngine = useAnalysisEngine();
   const engine = engineKind(chosenEngine);
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState(() => useChatStore.getState().unsent);
+  useEffect(() => {
+    useChatStore.setState({ unsent: draft });
+  }, [draft]);
   const [inBox, setInBox] = useState(false);
   const composing = inBox && draft.trim() !== '';
   useEffect(() => {

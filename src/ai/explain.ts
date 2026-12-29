@@ -84,6 +84,13 @@ export function withoutCopiedSteps(text: string, solution: Solution): string {
   return rest;
 }
 
+/** Numbers written in TeX as the free-text reader knows them: "8{,}011 \\cdot 10^{-16}". */
+const readable = (text: string) =>
+  text
+    .replace(/\{([,.])\}/g, '$1')
+    .replace(/ *\\(?:cdot|times) */g, '·')
+    .replace(/\^\{([^{}]*)\}/g, '^$1');
+
 /**
  * Asks the LLM to explain, in words, results the engine already computed (§2.1 b).
  * The reply is checked: any number not produced by the engine makes it "unverified".
@@ -119,7 +126,7 @@ ${steps.join('\n')}`;
     cfg.signal,
   );
   const unknown = unknownNumbers(
-    withoutCopiedSteps(resp.content, solution),
+    readable(withoutCopiedSteps(resp.content, solution)),
     allowedNumbers(solution, problemText),
   );
   const text = resp.content.trim();

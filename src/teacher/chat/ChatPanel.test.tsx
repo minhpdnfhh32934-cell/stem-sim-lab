@@ -69,6 +69,21 @@ describe('AI Teacher chat panel', () => {
     expect(typing.at(-1)).toBe(false);
   });
 
+  it('what is typed and not sent is there again when the panel comes back; sent, it is gone', async () => {
+    const user = userEvent.setup();
+    const bubble = render(<ChatPanel teacherPage={false} showScreenContext={false} />);
+    await user.type(screen.getByLabelText('Nhập câu hỏi'), 'Vì sao trời');
+    bubble.unmount();
+    render(<ChatPanel teacherPage showScreenContext={false} />);
+    expect(screen.getByLabelText('Nhập câu hỏi')).toHaveValue('Vì sao trời');
+    expect(localStorage.getItem('stemsim.chat') ?? '').not.toContain('Vì sao trời');
+    await user.type(screen.getByLabelText('Nhập câu hỏi'), ' xanh?{Enter}');
+    await waitFor(() => {
+      expect(calls).toHaveLength(1);
+    });
+    expect(useChatStore.getState().unsent).toBe('');
+  });
+
   it('quick buttons ("Chậm hơn"…) wait until there is an answer to rework', () => {
     render(<ChatPanel teacherPage showScreenContext={false} />);
     expect(screen.queryByRole('button', { name: 'Chậm hơn' })).not.toBeInTheDocument();

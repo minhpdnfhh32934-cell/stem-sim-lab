@@ -1143,17 +1143,17 @@ const en: Messages = {
       'Pick a topic to open its simulation. The History tab keeps the simulations you opened.',
     problemTitle: 'Type a problem',
     problemBody:
-      'Paste a physics problem and click Analyze: the AI reads it and you check the "I understood the problem as" table before running. Without AI, use Build manually.',
+      'Paste a physics problem and click Analyze: the AI reads it and you check the "I understood the problem as" table before running. Without AI, use Build a scene.',
     problemBodyAndroid:
       "Paste a physics problem and tap Build a scene: you pick the topic and enter the problem's values yourself. AI problem analysis is not available on the phone yet.",
     stageTitle: 'Simulation stage',
     stageBody:
-      'Space to run/pause, R to reset. Drag objects to intervene (the Science Card then switches to "approximate").',
+      'With a topic open: Space to run/pause, R to reset. Drag objects to intervene (the Science Card then switches to "approximate").',
     stageBodyTouch:
-      'The ▶ button on the timeline runs and pauses, ↺ resets. Drag objects on the stage to intervene (the Science Card then switches to "approximate").',
+      'With a topic open: the ▶ button on the timeline runs and pauses, ↺ resets. Drag objects on the stage to intervene (the Science Card then switches to "approximate").',
     inspectorTitle: 'Properties & Science Card',
     inspectorBody:
-      'Adjust parameters here. The Science Card shows the model, equations, assumptions, confidence and sources.',
+      'With a topic open, adjust its parameters in the right-hand column. The Science Card shows the model, equations, assumptions, confidence and sources.',
     fileTitle: 'Save, open, export',
     fileBody:
       'Save a simulation as a .stemsim file, export PNG images, and open Sources & assumptions to see where the data and formulas come from. F5: presentation mode.',
@@ -1168,7 +1168,7 @@ const en: Messages = {
     datasets: 'Datasets',
     references: 'References',
     current: 'Open topic',
-    noCurrent: 'No topic is open.',
+    noCurrent: 'No Science Card is open (no topic, or a parameter is out of range).',
     pending: 'pending',
     verified: 'verified',
     items: '{n} items',

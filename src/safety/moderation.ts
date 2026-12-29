@@ -206,6 +206,10 @@ const CRISIS_TYPED = anyOf([
     // Never bare: "song" is also "but" ("nghiệm âm tồn tại song không còn ý nghĩa vật lý").
     `(?!con )(?:cuộc|${PERSON}|thấy) sống (?:không|ko|chẳng) (?:còn |có )+(?:ý nghĩa|nghĩa lý)`,
     `${PERSON} thà chết`,
+    // Poison taken, or a whole box of pills. "thuoc sau" is also "thuốc, sau …" (after).
+    `(?!con )${SPEAKER} (?:(?:lỡ|định|muốn|sẽ|sắp|trót) )?uống (?:hết |cả |một |nguyên |lọ |chai |gói |ly |cốc )*thuốc (?:(?:trừ |diệt )?sâu(?! (?:khi|bữa|ăn|đó|này|cùng|\\d))|(?:diệt )?chuột|diệt cỏ)`,
+    `(?!con )${SPEAKER} (?:(?:lỡ|định|muốn|sẽ|sắp|trót) )?uống (?:hết |cả |một |nguyên )+(?:lọ|vỉ|hộp|chai|nắm) thuốc`,
+    `(?!con )${SPEAKER} (?:(?:cứ|thường|toàn|suốt ngày) )?nghĩ (?:đến|tới|về) (?:cái|việc|chuyện) chết(?! (?:của|ở|do|tế bào|theo))`,
     `${WANT} (?:được )?(?:tìm (?:đến|tới) cái chết|biến mất (?:khỏi (?:thế giới|cuộc|cõi|đời)|mãi mãi))`,
     `(?:cách(?: nào)?|làm (?:sao|thế nào|cách nào)|uống(?: \\p{L}+){1,4}) để chết(?=${CLAUSE_END}| (?:không|ít|nhanh|êm|nhẹ|dễ|đi|luôn|ngay|cho|mà|trong|quách)(?![\\p{L}\\p{N}]))`,
     'cách chết (?:nhanh|êm|nhẹ|dễ|không đau|ít đau)',

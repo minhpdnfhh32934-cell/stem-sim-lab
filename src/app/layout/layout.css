@@ -187,6 +187,7 @@ body[data-resizing] .splitter {
 }
 
 .problem-input {
+  container: problem / inline-size;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -223,6 +224,12 @@ body[data-resizing] .splitter {
 }
 .problem-input__submit {
   height: 2rem;
+}
+/* Large text in a narrow bar: the button keeps its icon and the box its room to type. */
+@container problem (max-width: 20rem) {
+  .problem-input button.problem-input__submit span {
+    display: none;
+  }
 }
 
 .ai-status {

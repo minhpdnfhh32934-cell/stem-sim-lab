@@ -65,6 +65,13 @@ describe('what counts as a stated value', () => {
     expect(unverified(answer, question)).toEqual(['2 s']);
   });
 
+  it('a given value the AI wrote in TeX is the given value', () => {
+    const given = 'Vật rơi từ độ cao h = 1,25 m, g = 9,8 m/s². Tính vận tốc chạm đất.';
+    expect(unverified('$h = 1{,}25\\ \\text{m}$, $g = 9{,}8\\ \\text{m/s}^2$', given)).toEqual([]);
+    expect(unverified('$q = 1{,}6 \\cdot 10^{-19}$ C', 'q = 1,6.10^-19 C')).toEqual([]);
+    expect(unverified('$v = 7{,}77\\ \\text{m/s}$', given)).toEqual(['7,77 m/s']);
+  });
+
   it('values after "=", "≈", "khoảng", decimals and large numbers count', () => {
     expect(unverified('Vận tốc ≈ 3 m/s, khoảng 7 phút.')).toEqual(['3 m/s', '7 phút']);
     expect(unverified('x = 4')).toEqual(['4']);

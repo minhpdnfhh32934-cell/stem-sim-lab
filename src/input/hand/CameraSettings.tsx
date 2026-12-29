@@ -96,7 +96,7 @@ export function CameraSettings() {
           </button>
         </div>
         <p className="muted">{t('hand.settings.cameraHint')}</p>
-        <label className={`chat-toggle${preview ? ' is-on' : ''}`}>
+        <label className={`chat-toggle chat-settings__web${preview ? ' is-on' : ''}`}>
           <input
             type="checkbox"
             checked={preview}

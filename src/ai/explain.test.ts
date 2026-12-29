@@ -215,6 +215,22 @@ describe('numbers written in an explanation', () => {
     }
   });
 
+  it('reads the numbers of an explanation written in TeX', async () => {
+    const solution = await defaultSolution('freeFall');
+    const explained = async (content: string) =>
+      explainSolution('Rơi tự do', '', solution, {
+        transport: {
+          chat: () => Promise.resolve({ content, model: 'm', durationMs: 1 }),
+        } as unknown as LlmTransport,
+        provider: 'gemini',
+        model: 'm',
+        timeoutSecs: 30,
+      });
+    const g = await explained('Gia tốc rơi là $g = 9{,}81$ m/s², tức $9{,}81 \\cdot 10^{0}$ m/s².');
+    expect(g.unknownNumbers).toEqual([]);
+    expect((await explained('Vật rơi trong $t = 7{,}77$ s.')).unknownNumbers).toEqual([7.77]);
+  });
+
   it('shows a faithful explanation as verified', async () => {
     const solution = await defaultSolution('uniformMotion');
     const content = faithful(solution, ',', 'vi');

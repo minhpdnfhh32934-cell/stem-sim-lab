@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useAnalyzeStore } from '@/app/ai/analyze';
 import { CATALOG } from '@/app/catalog';
 import { CURRICULUM } from '@/app/curriculum';
+import { translate } from '@/app/i18n';
 import { LeftSidebar } from '@/app/layout/LeftSidebar';
 import { HomeScreen } from '@/app/learner/HomeScreen';
 import { LandingScreen } from '@/app/learner/LandingScreen';
@@ -236,6 +238,24 @@ describe('library grade switch', () => {
       `${availableCount(12, 'biology')} chủ đề lớp 12`,
     );
     expect(screen.getByRole('button', { name: 'DNA → mRNA → Protein · Sinh học' })).toBeVisible();
+  });
+});
+
+describe('home while the AI reads a problem', () => {
+  afterEach(() => {
+    useAnalyzeStore.setState({ phase: 'idle', stage: null });
+  });
+
+  it('says what is being done and can be stopped', () => {
+    useAiStore.setState({ provider: 'gemini', status: 'ok' });
+    useWorkspaceStore.setState({ problemText: 'Vật rơi từ độ cao 20 m.' });
+    useAnalyzeStore.setState({ phase: 'running', stage: 'extract' });
+    render(<HomeScreen />);
+    expect(screen.getByRole('status')).toHaveTextContent(translate('vi', 'analyze.stage.extract'));
+    expect(screen.queryByRole('button', { name: 'Phân tích đề' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Hủy phân tích' }));
+    expect(useAnalyzeStore.getState().phase).toBe('idle');
+    expect(screen.getByRole('button', { name: 'Phân tích đề' })).toBeEnabled();
   });
 });
 
