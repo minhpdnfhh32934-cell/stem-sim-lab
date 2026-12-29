@@ -115,7 +115,7 @@ const FREE_LOSS = 0.1;
 /** A step that gains less than this share of the way it wanted is asked for again (`freeStep`)… */
 const NO_GAIN = 0.02;
 /** …this far (m) off the floor and off what it touches. */
-const FREE_BY = 0.001;
+const FREE_BY = 0.005;
 /** A pour spout further than this (m) from its item's axis is held ahead of the view (grab). */
 const SPOUT_OFF_AXIS = 0.005;
 
@@ -447,6 +447,8 @@ export class PhysicsSystem
     string,
     { body: RigidBody; halfHeight: number; x: number; z: number; applied: boolean }
   >();
+  /** The leaves of walk-through doors asked to open and not open yet (`besideLeaf`). */
+  private readonly opening = new Set<Leaf>();
   /** Hinged leaves by their item's entity id: turned inside the step, like door leaves. */
   private readonly swings = new Map<string, Swing>();
   private readonly leafTurn = { x: 0, y: 0, z: 0, w: 1 };
@@ -578,6 +580,16 @@ export class PhysicsSystem
       }),
     );
     s.add(events.subscribe('SceneUnloaded', () => this.clearScene()));
+    s.add(
+      events.subscribe('DoorChanged', ({ doorIds, state }) => {
+        for (const id of doorIds) {
+          const leaf = this.leaves.get(id);
+          if (!leaf) continue;
+          if (state === 'preparing' || state === 'opening') this.opening.add(leaf);
+          else this.opening.delete(leaf);
+        }
+      }),
+    );
     s.add(events.subscribe('SceneAttached', ({ sceneId }) => this.attachRooms(sceneId)));
     s.add(events.subscribe('SceneDetached', ({ sceneId }) => this.detachRooms(sceneId)));
   }
@@ -826,6 +838,7 @@ export class PhysicsSystem
     this.rollers.clear();
     this.underfoot.clear();
     this.leaves.clear();
+    this.opening.clear();
     this.agents.clear();
     this.entityByBody.clear();
     this.entityByCollider.clear();
@@ -2463,6 +2476,8 @@ export class PhysicsSystem
     this.uprighting.delete(entry);
     this.driven.delete(entry);
     this.watched.delete(entry);
+    const leaf = this.leaves.get(entityId);
+    if (leaf) this.opening.delete(leaf);
     this.leaves.delete(entityId);
     this.entityByBody.delete(entry.body.handle);
     this.world?.removeRigidBody(entry.body); // also removes its colliders
@@ -2727,12 +2742,36 @@ export class PhysicsSystem
     this.grounded = this.verticalSpeed > 0 ? false : controller.computedGrounded();
     // Rising into a ceiling (or a shelf): the rise ends there, the fall begins.
     if (this.desired.y > 0 && this.movement.y < this.desired.y * 0.5) this.verticalSpeed = 0;
+    const leaf = this.opening.size > 0 ? this.leafMet(controller) : null;
     if (standing && this.grounded) this.freeStep(player, controller, rapier);
+    if (leaf) this.besideLeaf(leaf);
     const t = player.body.translation(this.t);
     this.next.x = t.x + this.movement.x;
     this.next.y = t.y + this.movement.y;
     this.next.z = t.z + this.movement.z;
     player.body.setNextKinematicTranslation(this.next);
+  }
+
+  /** The leaf still to open that the controller's last move touched, or null. */
+  private leafMet(controller: KinematicCharacterController): Leaf | null {
+    for (let i = 0; i < controller.numComputedCollisions(); i++) {
+      const body = controller.computedCollision(i)?.collider?.parent()?.handle;
+      for (const leaf of this.opening) if (leaf.body.handle === body) return leaf;
+    }
+    return null;
+  }
+
+  /**
+   * A player walking against a door that is about to open waits before it: not taken along the leaf
+   * towards its pocket, past the doorway, by the little their view is off the door's middle.
+   */
+  private besideLeaf({ slide }: Leaf): void {
+    const { movement } = this;
+    const along = movement.x * slide[0] + movement.z * slide[2];
+    if (along <= 0) return;
+    const k = along / (slide[0] ** 2 + slide[2] ** 2);
+    movement.x -= k * slide[0];
+    movement.z -= k * slide[2];
   }
 
   /**
