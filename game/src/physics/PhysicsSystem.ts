@@ -2744,8 +2744,8 @@ export class PhysicsSystem
     if (this.desired.y > 0 && this.movement.y < this.desired.y * 0.5) this.verticalSpeed = 0;
     const leaf = this.opening.size > 0 ? this.leafMet(controller) : null;
     if (standing && this.grounded) this.freeStep(player, controller, rapier);
-    if (leaf) this.besideLeaf(leaf);
     const t = player.body.translation(this.t);
+    if (leaf) this.besideLeaf(leaf, t);
     this.next.x = t.x + this.movement.x;
     this.next.y = t.y + this.movement.y;
     this.next.z = t.z + this.movement.z;
@@ -2763,12 +2763,13 @@ export class PhysicsSystem
 
   /**
    * A player walking against a door that is about to open waits before it: not taken along the leaf
-   * towards its pocket, past the doorway, by the little their view is off the door's middle.
+   * away from the doorway's middle, and past it, by the little their view is off that middle.
    */
-  private besideLeaf({ slide }: Leaf): void {
+  private besideLeaf({ slide, closed }: Leaf, at: Readonly<{ x: number; z: number }>): void {
     const { movement } = this;
     const along = movement.x * slide[0] + movement.z * slide[2];
-    if (along <= 0) return;
+    const from = (at.x - closed[0]) * slide[0] + (at.z - closed[2]) * slide[2];
+    if (along * from <= 0) return;
     const k = along / (slide[0] ** 2 + slide[2] ** 2);
     movement.x -= k * slide[0];
     movement.z -= k * slide[2];

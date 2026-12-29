@@ -492,6 +492,31 @@ describe("Hooke's law by hand: the run", () => {
     expect(game.state.progression.completedExperiments).toEqual([]); // stopped is not completed
   });
 
+  it('a mass hung on or taken off after a finished run moves the hanger to the new rest at once; the run stays recorded', async () => {
+    const { game } = await assembled();
+    release(game, 0.02); // the hanger alone, 50 g
+    runUntilDone(game);
+    expect(session(game).state).toBe('completed');
+    const kept = { ...session(game).history.at(-1)!.results };
+    const hangsAt = (m: number) => {
+      const rest = stretch(m, 20);
+      expect(view(game).held).toBeCloseTo(rest, 12);
+      const y = HOOK[1] - L0 - rest - 0.055;
+      close(entity(game, 'hanger').pose.position, [HOOK[0], y, HOOK[2]]);
+    };
+    expect(fit(game, 'm50')).toBe(true); // 100 g: 0.049 m, not the run's 0.025 m
+    hangsAt(0.1);
+    expect(session(game).run).toBeNull(); // what draws the spring: the rest, not the run's end
+    release(game, 0.02);
+    runUntilDone(game);
+    expect(act(game, at(PIECES.m50), 'detach')).toBe(true);
+    frames(game, 0.1);
+    hangsAt(0.05);
+    expect(session(game).history).toHaveLength(2);
+    expect(session(game).history[0]?.results).toEqual(kept);
+    expect(session(game).history[1]?.inputs.mass).toBe(0.1);
+  });
+
   it('let go at once it is a static measurement; another spring, the same load: the stiffer stretches less', async () => {
     const { game } = await assembled({ masses: ['m50', 'm200'] });
     release(game, 0); // held at rest

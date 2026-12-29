@@ -4291,6 +4291,11 @@ export class StationSystem implements GameSystem, LiquidRules {
   private resum(station: Station, quiet = false): void {
     const { experiments, entityStates } = this.deps;
     const session = station.session;
+    // Another load on a spring after a run steadies it (RESET): the run's end drew the old load's rest.
+    if (!quiet && station.kind === 'spring' && session.run) {
+      this.reset(station);
+      this.restRelease(station);
+    }
     for (const step of stepsOf(station)) {
       const parameter = step.sums?.parameter;
       if (parameter === undefined) continue;

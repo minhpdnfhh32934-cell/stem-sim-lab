@@ -82,7 +82,8 @@ const ResultSchema = MeasurementSchema.extend({
   answer: z.object({ proportionalTo: z.string().min(1) }).optional(),
   /**
    * Qualitative names for ranges of the value (e.g. "Loses water"), ascending by `max`, shown
-   * beside the number — never instead of it: records, the run history and CSV stay numeric.
+   * beside the number — never instead of it, but for a yes / no (`isYesNo`): records, the run
+   * history and CSV stay numeric.
    */
   classes: z
     .array(ResultClassSchema)
@@ -1482,7 +1483,8 @@ export type ExperimentMilestone = ExperimentDefinition['procedure'][number]['don
 /**
  * The name of the class a result's value falls in ("Loses water"): the first of its ascending
  * `classes` whose `max` the value does not pass, the last without one taking the rest; null
- * without classes or a value. Shown beside the number, never instead of it. It classes the
+ * without classes or a value. Shown beside the number, never instead of it (but for a yes / no:
+ * `isYesNo`). It classes the
  * simulated value, not a rounded display of it (screens round differently), so two values that
  * display alike either side of a boundary can be in different classes.
  */
@@ -1496,6 +1498,13 @@ export function resultClass(
     value === null ? null : result.classes?.find(({ max }) => value <= (max ?? Infinity));
   return named ? texts.of(named, 'label') : null;
 }
+
+/**
+ * A yes / no value: 0 or 1, no unit, its two classes parted at a half. Shown as its word alone;
+ * records and CSV stay numeric.
+ */
+export const isYesNo = ({ unit, classes }: ExperimentDefinition['results'][number]): boolean =>
+  unit === '' && classes?.length === 2 && classes[0]?.max === 0.5;
 
 /** Whether a topic's room is open for play or planned (coming soon). */
 export const TOPIC_STATUSES = ['open', 'planned'] as const;

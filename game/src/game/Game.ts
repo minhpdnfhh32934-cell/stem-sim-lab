@@ -77,6 +77,7 @@ import {
   type FrameCap,
   type GraphicsQuality,
   loadFrameCap,
+  loadCharacter,
   loadGraphicsQuality,
   graphicsQualityChosen,
   loadLanguage,
@@ -95,6 +96,7 @@ import {
   loadVolumes,
   type LookSensitivity,
   type MenuBackground,
+  saveCharacter,
   saveFrameCap,
   saveGraphicsQuality,
   saveLiveHintSeen,
@@ -1260,6 +1262,19 @@ export class Game {
    */
   setCustomCharacter(character: CharacterDefinition): void {
     this.content.characters.put({ ...character, id: CUSTOM_ID });
+  }
+
+  /**
+   * The character chosen last for a new game (a browser preference; a save keeps its own): the first
+   * where none was, or where the one kept is no longer among them. The player's own counts once set.
+   */
+  get chosenCharacter(): string {
+    const ids = this.content.characters.all().map((c) => c.id);
+    return loadCharacter(this.storage, ids, this.log.child('Settings'));
+  }
+
+  chooseCharacter(id: string): void {
+    saveCharacter(this.storage, id, this.log.child('Settings'));
   }
 
   async newGame(characterId: string): Promise<void> {

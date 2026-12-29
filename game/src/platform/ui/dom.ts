@@ -1,4 +1,4 @@
-import { ENGLISH, type Texts } from '../../core/i18n';
+import { decimal, ENGLISH, type Texts } from '../../core/i18n';
 
 /** Creates an element with optional class and text (text, never HTML, so content cannot inject markup). */
 export function el<K extends keyof HTMLElementTagNameMap>(
@@ -52,8 +52,8 @@ export const keyLabel = (code: string | undefined, texts: Texts = ENGLISH): stri
   NAMED_KEYS[code ?? ''] ??
   (code ?? '?').replace(/^Key|^Digit/, '');
 
-/** Compact SI display: 4 significant digits, real minus sign. */
-export function formatQuantity(value: number, unit: string): string {
-  const text = Number(value.toPrecision(4)).toString().replace('-', '−');
+/** Compact SI display: 4 significant digits, real minus sign, the language's decimal mark. */
+export function formatQuantity(value: number, unit: string, texts: Texts = ENGLISH): string {
+  const text = decimal(Number(value.toPrecision(4)).toString(), texts).replace('-', '−');
   return unit ? `${text} ${unit}` : text;
 }

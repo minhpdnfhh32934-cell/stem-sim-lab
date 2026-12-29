@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { extent, niceAxis, scale, tickLabel } from './plot';
+import { bundledContent } from '../../content';
+import { extent, niceAxis, scale, tickLabel, titleLines } from './plot';
 
 describe('plot helpers', () => {
   it('picks round tick steps that cover the data', () => {
@@ -27,6 +28,23 @@ describe('plot helpers', () => {
 
   it('finds the extent of the recorded part of a buffer only', () => {
     expect(extent(new Float64Array([3, -1, 7, 99, 99]), 3)).toEqual([-1, 7]);
+  });
+
+  it('breaks a title too long for one line between words; every graph’s fits in two', () => {
+    expect(titleLines('Height against time')).toEqual(['Height against time']);
+    expect(titleLines('Đường kính vệt nhòe theo khoảng cách từ màn đến thấu kính')).toEqual([
+      'Đường kính vệt nhòe theo khoảng cách từ màn',
+      'đến thấu kính',
+    ]);
+    type Titled = { title: string; vi: { title: string } };
+    for (const { graphs } of bundledContent.experiments as { graphs: Titled[] }[]) {
+      for (const title of graphs.flatMap((g) => [g.title, g.vi.title])) {
+        const lines = titleLines(title);
+        expect(lines.join(' ')).toBe(title);
+        expect(lines.length, title).toBeLessThanOrEqual(2);
+        for (const line of lines) expect(line.length, title).toBeLessThanOrEqual(44);
+      }
+    }
   });
 
   it('labels ticks without float noise', () => {
