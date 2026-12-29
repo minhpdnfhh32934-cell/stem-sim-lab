@@ -111,6 +111,12 @@ describe('toSpeech', () => {
     ['Vận tốc đầu *v*<sub>0</sub> = 5 m/s', 'Vận tốc đầu v_0 = 5 m/s'],
     ['*v*<sup>2</sup> = 25', 'v^2 = 25'],
     ['Dài khoảng**5**-10 m.', 'Dài khoảng5-10 m.'],
+    // Bold glued to a word, never a power.
+    ['Ta có**2 + 3**-4 = 1', 'Ta có 2 + 3-4 = 1'],
+    ['Dài khoảng**5 đến 6**-10 m.', 'Dài khoảng 5 đến 6-10 m.'],
+    ['sin**2 x + cos**2 x = 1', 'sin^2 x + cos^2 x = 1'],
+    ['**Đáp số**: 3**2 = 9', 'Đáp số: 3^2 = 9'],
+    ['Vậy**x = 2**3 = 8**', 'Vậyx = 2^3 = 8'],
     [
       '| Kích thước | * 1-5 μm<br>* Không có màng nhân |',
       '| Kích thước | 1-5 μm Không có màng nhân |',
@@ -138,6 +144,7 @@ describe('toSpeech', () => {
     expect(toSpeech('Vì 10^-4,7 > 10^-7 nên')).toContain('phẩy bảy');
     expect(toSpeech('e^0.5 > 1')).toContain('phẩy năm');
     expect(toSpeech('vmax**2 = 10**3')).toContain('mười mũ ba');
+    expect(toSpeech('Wđ**2 = 10**3')).toContain('mười mũ ba');
     expect(toSpeech('x^2,2.y^2 và 10^0.3.10^2')).not.toContain('phẩy');
     expect(toSpeech('10^-4,7. Vậy')).toContain('phẩy bảy');
   });
@@ -191,6 +198,17 @@ describe('toSpeech', () => {
       ['2x^3', '5 > 3 R²'],
     ] as const)
       expect(toSpeech(`f(x) = ${f},${domain}`)).toBe(toSpeech(`f(x) = ${f}, ${domain}`));
+    // Every piece of a function has one (0.13.1 read "two to the power 3.1").
+    for (const [head, domain] of [
+      ['f(x) = x^2, 0 < x < 1; 2^3', '1 < x < 2'],
+      ['f(x) = x^2, 0 < x < 1; 2^3, 1 < x < 2; 3^2', '2 < x < 4'],
+      ['y = x^2, 0.5 < x < 1.5 và 2^3', '2 ≤ x ≤ 3'],
+    ] as const)
+      expect(toSpeech(`${head},${domain}`.replaceAll(', ', ','))).toBe(
+        toSpeech(`${head}, ${domain}`),
+      );
+    for (const range of ['f(x) = x^2; 10^-4,7 < x < 10^-3', '10^-5,2 < x < 1; 10^-4,7 < y < 1'])
+      expect(toSpeech(range)).toContain('mười mũ trừ bốn phẩy bảy nhỏ hơn');
     const long = `x^2,5 > ${'10·'.repeat(3000)}x`;
     const from = performance.now();
     toSpeech(long);
