@@ -5,7 +5,7 @@ import type { ScienceCardData } from '@/science-card/types';
 import { DASH, L, signErrors } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { SYM, both, plain, sym } from '../common/symbols';
-import { fmtQty, texNum, texQty } from '../common/tex';
+import { fmtQty, texNum, texQty, texSquare } from '../common/tex';
 import { arrow, circle, line, polygon, text } from '../render/draw';
 import type {
   Answer,
@@ -215,8 +215,6 @@ function solve(p: Params, locale: Locale): Solution {
   const R = resultant(q);
   const n = (v: number) => texNum(locale, v);
   const Q = (v: number, u: string) => texQty(locale, v, u);
-  // A power of ten needs brackets before it is squared.
-  const square = (v: number) => (n(v).includes('^') ? `(${n(v)})^2` : `${n(v)}^2`);
   const S = sym(locale);
   // "3\cos(0^\circ) + 4\cos(90^\circ) + …": each force's size and direction as given.
   const terms = (fn: 'cos' | 'sin') =>
@@ -243,7 +241,7 @@ function solve(p: Params, locale: Locale): Solution {
         'Kiểm lại bằng quy tắc hình bình hành (α là góc giữa hai lực):',
         'Check with the parallelogram rule (α is the angle between the forces):',
       ),
-      tex: `${S.resultant} = \\sqrt{F_1^2 + F_2^2 + 2F_1F_2\\cos\\alpha} = \\sqrt{${square(q.F[0] ?? 0)} + ${square(q.F[1] ?? 0)} + 2\\cdot ${n(q.F[0] ?? 0)}\\cdot ${n(q.F[1] ?? 0)}\\cos ${Q(alpha, 'deg')}} = ${Q(resultantByAngles(q), 'N')}`,
+      tex: `${S.resultant} = \\sqrt{F_1^2 + F_2^2 + 2F_1F_2\\cos\\alpha} = \\sqrt{${texSquare(locale, q.F[0] ?? 0)} + ${texSquare(locale, q.F[1] ?? 0)} + 2\\cdot ${n(q.F[0] ?? 0)}\\cdot ${n(q.F[1] ?? 0)}\\cos ${Q(alpha, 'deg')}} = ${Q(resultantByAngles(q), 'N')}`,
     });
   }
   const notes: LocalizedText[] = [];

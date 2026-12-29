@@ -5,6 +5,7 @@ import { CHALLENGES } from '@/learn/challenges';
 import { graphDataWithGuides } from '@/app/sim/data';
 import { basketDopriAnalysis, basketRun } from '@/physics/projectile/basketPhysics';
 import { PS } from '@/physics/projectile/engine';
+import { sliderEnds, sliderSweep } from './testing';
 import { compareCheck } from './tolerance';
 import '@/workers/engines';
 import { OPT_IN_3D } from '@/biology/view3d/prefs';
@@ -373,6 +374,29 @@ describe('physics registry', () => {
       }
     }
   });
+
+  it('KaTeX renders the worked steps at the ends of every slider, and squares what it says', async () => {
+    // A wire of 0.5 mm: "5 \\cdot 10^{-4}^2" stopped KaTeX (double superscript); "-5^2" is −25.
+    const katex = (await import('katex')).default;
+    const wrong: string[] = [];
+    for (const id of sceneIds()) {
+      const s = await loadScene(id);
+      for (const p of [...sliderEnds(s), ...sliderSweep(s, 10)]) {
+        if (s.usesGravity && !('g' in p)) p.g = 9.81;
+        if (s.validate?.(p).length) continue;
+        for (const { tex } of s.solve(p, 'vi').steps) {
+          if (!tex) continue;
+          try {
+            katex.renderToString(tex, { strict: 'ignore' });
+          } catch (e) {
+            wrong.push(`${id}: ${String(e)}`);
+          }
+          if (/-\d[\d{},.]*\^\{?2/.test(tex)) wrong.push(`${id}: ${tex}`);
+        }
+      }
+    }
+    expect([...new Set(wrong)].slice(0, 20)).toEqual([]);
+  }, 60_000);
 
   it('a parameter label does not repeat the symbol shown after it (UI-16)', async () => {
     const SUBS = '₀₁₂₃₄₅₆₇₈₉';

@@ -30,6 +30,12 @@ export function texNum(locale: Locale, value: number, sig = 4): string {
   return plain(Number(value.toPrecision(sig)));
 }
 
+/** A number squared: "5^2", but "(-5)^2" and "(5 \cdot 10^{-4})^2" (KaTeX stops at two superscripts). */
+export function texSquare(locale: Locale, value: number): string {
+  const n = texNum(locale, value);
+  return /[-^]/.test(n) ? `(${n})^2` : `${n}^2`;
+}
+
 /** A number as `texNum` writes it: "35{.}950", "9{,}81", "9.81", "8{,}011 \cdot 10^{-16}". */
 const TEX_NUM = /(\d+(?:\{\.\}\d{3})*(?:(?:\{,\}|\.)\d+)?)(?:\s*\\cdot\s*10\^\{(-?\d+)\})?/g;
 

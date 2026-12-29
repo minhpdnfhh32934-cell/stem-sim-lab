@@ -15,6 +15,7 @@ import { PhysicsCaptionSummary } from '../view3d/CaptionSummary';
 import type { SceneKit } from '@/biology/view3d/kit';
 import { effectiveTier, usePerfStore } from '@/perf/perfStore';
 import { COARSE_PIXELS } from '@/ui/three/useThreeHost';
+import { Subscripted } from '@/ui/Subscripted';
 import { EYE, usePlace } from '../view3d/place';
 import { stretchText } from '../wave/waveScale';
 import { L } from '../common/scene-helpers';
@@ -148,7 +149,9 @@ export default function Interference3DView() {
       }}
       top={
         <>
-          <span className="chem-chip mono">{header}</span>
+          <span className="chem-chip mono">
+            <Subscripted text={header} />
+          </span>
           {!tooFine && (
             <span className="chem-chip chem-chip--approx">
               {S > 1

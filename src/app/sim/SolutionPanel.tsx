@@ -187,7 +187,9 @@ export function SolutionSteps({
     <ol className="solution__steps">
       {steps.slice(0, count).map((step, i) => (
         <li key={i}>
-          <p>{L(step.text)}</p>
+          <p>
+            <Subscripted text={L(step.text)} />
+          </p>
           {step.tex && <Equation tex={step.tex} />}
         </li>
       ))}
