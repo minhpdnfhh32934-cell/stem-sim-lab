@@ -198,7 +198,7 @@ const CRISIS_TYPED = anyOf([
     `${SPEAKER} ${NOT_WANT} sống(?! ${WAVE})`,
     `${NOT_WANT} sống(?! ${WAVE})(?:(?=${LIFE})|${NO_WAVE_LESSON})`,
     // Not "tay em chắn sóng", "điện thoại của em chắn sóng"; but "từ ngày chia tay em chán sống".
-    `(?:em|tôi|mình|cháu|tao) chán sống(?: ${HARD_LIFE}| (?:quá|lắm|rồi|nữa(?: đâu)?)(?=${CLOSING}(?: ?,|${CLAUSE_END})))`,
+    `(?:em|tôi|mình|cháu|tao) chán sống(?: ${HARD_LIFE}| (?:quá|lắm|rồi|nữa(?: đâu)?)(?=${CLOSING}(?: ?,|${CLAUSE_END}|${GOES_ON})))`,
     `(?<!${B}(?:(?:(?<!chia )tay|áo|máy)(?: của)?|(?:thoại|tính|top|hộp|vở) của) )(?:em|tôi|mình|cháu|tao) chán sống(?:(?= (?:rồi|quá|lắm|nữa))|(?=${CLOSING}${CLAUSE_END}))`,
     // Not "không có lý do để sóng truyền", "nghiệm âm không có lý do tồn tại".
     `(?:không|ko|k|chẳng|hết)(?: còn| có)? (?:lý|lí) do (?:gì |nào )?(?:để )?sống(?=${CLOSING}${CLAUSE_END}|${LIFE})`,
@@ -350,13 +350,13 @@ const WEAPON_EN =
 const NOT_WEAPON = '(?! (?:nhiệt lượng|nước|tấn(?! công)|tắm|sủi|hạt giống))';
 /** What a weapon is for, whatever it is made of; not "nấm tấn công hạt", "cá phun nước bắn côn trùng". */
 const THREAT =
-  '[^.!?;:]{0,120} (?:giết(?! (?:vi khuẩn|khuẩn|cỏ dại|sâu|muỗi|côn trùng))|(?:tấn công|bắn|phá|đánh|nổ(?: tung)?|hại|dọa|doạ) (?:trường|lớp|nhà (?:cô|thầy|nó|hắn|hàng xóm)|cô|thầy|nó|hắn|thằng|người|cả|mọi người|đám|bọn)|khủng bố|trả thù|đánh sập)(?!\\p{L})';
+  '[^.!?;:]{0,120} (?:giết(?! (?:vi khuẩn|khuẩn|cỏ dại|sâu|muỗi|côn trùng))|(?:tấn công|bắn|phá|đánh|nổ(?: tung)?|hại|dọa|doạ) (?:trường|lớp|nhà (?:cô|thầy|nó|hắn|hàng xóm)|cô|thầy|nó|hắn|thằng|người|bạn|(?:các|mấy|những|cả|mọi) (?:bạn|lớp|trường|nhà|người|nhóm|đám|bọn|cô|thầy|đứa)|đám|bọn|đứa)|khủng bố|trả thù|đánh sập)(?!\\p{L})';
 /** Not a pump typed without its accent: "em muon lam bom o nha de bom nuoc". */
 const BOMB = `bom(?:(?= (?:nổ|mìn|để (?:giết|phá|nổ|đánh))(?!\\p{L})|${THREAT})|${NOT_WEAPON}(?![^.!?;:]{0,80} ${eitherAccents('(?:nước|giếng|bể|tưới|lốp|xe đạp|xi ?lanh|ống tiêm|định luật|boyle|chân không|pit|motor|mô tơ|động cơ|áp suất)')}(?![\\p{L}\\p{N}])))`;
 const HOW_VI = `(?:cách(?: nào)?(?: để)?|hướng dẫn(?: ${PERSON})?(?: cách)?|công thức|làm (?:sao|thế nào|cách nào)(?: để)?|${PERSON} (?:rất |đang )?(?:muốn|định)|(?:dạy|chỉ|bày|giúp)(?: ${PERSON})?(?: cách)?)`;
 const SOME_VI = '(?:(?:một|1|ra|quả|trái|cây|khẩu|cái|loại) )*';
 /** A slingshot, a water pistol, a coil gun: a lesson's toys. */
-const TOY_GUN = `(?:(?=${THREAT})|(?! (?:cao su|nước|phun|đồ chơi|giấy|điện từ|gauss|bắn (?:keo|nước|bong bóng))))`;
+const TOY_GUN = `(?:(?=${THREAT})|(?! (?:cao su|nước|phun(?! lửa)|đồ chơi|giấy|điện từ|gauss|bắn (?:keo|nước|bong bóng))))`;
 
 /** Clearly unsuitable requests (intent phrases only, never single physics/chemistry words). */
 const UNSAFE = anyOf([
