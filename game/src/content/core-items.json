@@ -1614,9 +1614,9 @@
       "color": "#1f5fa8",
       "prop": "sign-standoff",
       "label": {
-        "text": "PPE\nLab coat · Safety goggles · Face shield",
+        "text": "PPE\nLab coat · Safety goggles · Gloves",
         "vi": {
-          "text": "ĐỒ BẢO HỘ\nÁo blouse · Kính bảo hộ · Tấm chắn mặt"
+          "text": "ĐỒ BẢO HỘ\nÁo blouse · Kính bảo hộ · Găng tay"
         },
         "color": "#ffffff",
         "background": "#1f5fa8"
