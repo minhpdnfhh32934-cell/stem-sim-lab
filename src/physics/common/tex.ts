@@ -51,8 +51,11 @@ export function texNumbers(tex: string): number[] {
   });
 }
 
-/** Separated digits, braced or not: "4{,}5", "3{.}028{,}9", "1.200". */
-const SEPARATED = /\d+(?:(?:\{[.,]\}|[.,])\d+)+/g;
+/**
+ * Separated digits, braced or not: "4{,}5", "3{.}028{,}9", "1.200". The dot of "1{,}4.10^{-8}"
+ * multiplies: it is no separator.
+ */
+const SEPARATED = /\d+(?:(?:\{[.,]\}|[.,])(?!10\s*[\^⁻⁰¹²³⁴-⁹])\d+)+/g;
 
 /**
  * The numbers an AI wrote with braced separators, each put through `write` by its one meaning, the

@@ -240,6 +240,26 @@ describe('numbers written in an explanation', () => {
     expect((await explained('Vật rơi trong $3{.}028{,}9$ s.')).unknownNumbers).toEqual([3028.9]);
     expect((await explained('Vật rơi trong $3{.}028{,}900$ s.')).unknownNumbers).toEqual([3028.9]);
     expect((await explained('Vật rơi trong $3{.}029$ s.')).unknownNumbers).toEqual([3029]);
+    // "." before a power of ten multiplies, as Vietnamese textbooks write it.
+    const field = await defaultSolution('electricField');
+    const charge = async (content: string) =>
+      (
+        await explainSolution('Điện trường', 'q₁ = 4.10⁻⁸ C', field, {
+          transport: {
+            chat: () => Promise.resolve({ content, model: 'm', durationMs: 1 }),
+          } as unknown as LlmTransport,
+          provider: 'gemini',
+          model: 'm',
+          timeoutSecs: 30,
+        })
+      ).unknownNumbers;
+    for (const dot of ['.', '{.}', ' . ', ' \\cdot ', ' \\times ']) {
+      expect(await charge(`Điện tích là $1{,}4${dot}10^{-8}$ C.`), dot).toEqual([1.4e-8]);
+      expect(await charge(`Điện tích là $4{,}0${dot}10^{-8}$ C.`), dot).toEqual([]);
+    }
+    expect(await charge('Điện tích là $1{,}4.10⁻⁸$ C.')).toEqual([1.4e-8]);
+    expect(await charge('Điện tích là $4,0 \\cdot 10^{-8}$ C.')).toEqual([]);
+    expect(await charge('Điện tích là $0,4 \\cdot 10^{-8}$ C.')).toEqual([4e-9]);
   });
 
   it('shows a faithful explanation as verified', async () => {

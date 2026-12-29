@@ -88,11 +88,12 @@ export function withoutCopiedSteps(text: string, solution: Solution): string {
 const readable = (text: string) =>
   // Without thousands dots and with four decimals the reader has one reading: 4.5 for "4{,}5".
   withBracedNumbers(
-    text,
+    // So has a plain comma before a power written in TeX: "108,89 \\cdot 10^{-11}".
+    text.replace(/(\d)([.,])(?=\d+ *(?:\\(?:cdot|times)|\{\.\}|[.×x*·]) *10 *\^\{)/g, '$1{$2}'),
     ({ whole, decimals }) => whole.replace(/\./g, '') + (decimals && `,${decimals.padEnd(4, '0')}`),
   )
     // Only before a power of ten: "3 \\cdot 1000" would be read as 3·10^00.
-    .replace(/ *\\(?:cdot|times) *(?=10 *\^)/g, '·')
+    .replace(/ *(?:\\(?:cdot|times)|\{\.\}) *(?=10 *\^)/g, '·')
     .replace(/\^\{([^{}]*)\}/g, '^$1');
 
 /**

@@ -94,6 +94,9 @@ describe('what counts as a stated value', () => {
     expect(unverified('$E = 35{.}950$ V/m', 'E = 35950 V/m')).toEqual([]);
     expect(unverified('$x = 35{.}950$ m', '$x = 35{,}95$ m')).toEqual(['35.950 m']);
     expect(unverified('$4{.}500{,}5 \\cdot 10^{2}$ m', 'x = 450050 m')).toEqual([]);
+    // "." before a power of ten multiplies.
+    expect(unverified('$q = 1{,}4.10^{-8}$ C', 'q = 4.10^-8 C')).toEqual(['1,4.10⁻⁸ C']);
+    expect(unverified('$q = 1{,}4.10^{-8}$ C', 'q = 1,4.10^-8 C')).toEqual([]);
   });
 
   it('reads back every number the app itself writes in TeX, with one meaning', () => {

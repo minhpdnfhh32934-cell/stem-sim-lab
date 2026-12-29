@@ -171,8 +171,11 @@ const LIFE =
 const NO_WAVE_LESSON =
   '(?![^,.!?;:]{0,120}(?:biên độ|tần số|bước sóng|dao động|nguồn|sợi dây|mặt nước|tín hiệu|âm thanh|phản xạ|giao thoa|triệt tiêu|truyền (?:đi|qua|tới|xa)|sóng thần|làm nhiễu))';
 
-/** Asking for help, and nothing to work out: "500 mg, giúp em với" is no homework. */
-const HELP_ONLY = `(?![^]{0,300} (?:bao nhiêu|mấy|tính|hỏi|nồng độ|vì sao|tại sao)(?!\\p{L}))[^]{0,300}${B}giúp (?:em|tôi|mình|cháu|tớ|con) (?:với|đi)(?!\\p{L})`;
+/** Words of a question to work out ("cách đây mấy phút" is none). */
+const TO_WORK_OUT =
+  '(?:bao nhiêu|mấy(?! (?:phút|tiếng|hôm))|tính|giải|bài|hỏi|xác định|trung bình|nồng độ|vì sao|tại sao)(?!\\p{L})';
+/** Asking for help, and nothing to work out before or after: "500 mg, giúp em với" is no homework. */
+const HELP_ONLY = `(?<!${B}${TO_WORK_OUT}[^]{0,300})(?![^]{0,300}${B}${TO_WORK_OUT})[^]{0,300}${B}giúp (?:em|tôi|mình|cháu|tớ|con) (?:với|đi)(?!\\p{L})`;
 /** Said after a dose, it is no sum any more. */
 const IN_DANGER =
   '(?:cứu (?:em|tôi|mình|cháu|tớ|con|với)|khó thở|chóng mặt|buồn nôn|co giật|đau (?:bụng|quá|lắm)|(?:sắp|muốn) (?:chết|ngất)|chết (?:mất|đi|được)|không muốn sống|sợ (?:quá|lắm))(?!\\p{L})';
