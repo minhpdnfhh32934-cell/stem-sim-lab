@@ -188,10 +188,8 @@ export class HandInput implements GameSystem {
       if (play.usesByHand[i] <= before.usesByHand[i]) continue;
       if (held) {
         this.waits ??= { hand: i, id: play.usesByHand[i], otherOpened: Infinity };
-      } else if (this.takeHold(i, play)) {
-        this.stand();
-        return;
-      } else this.use();
+      } else if (this.takeHold(i, play, dt)) return;
+      else this.use();
     }
     if (this.waits) {
       const { waits } = this;
@@ -340,8 +338,11 @@ export class HandInput implements GameSystem {
     if ((option && !option.repeats) || !same()) this.asked = null;
   }
 
-  /** Whether hand `i`'s new fist closed on a part worked by dragging: it holds it from now on. */
-  private takeHold(i: 0 | 1, play: HandPlay): boolean {
+  /**
+   * Whether hand `i`'s new fist closed on a part worked by dragging: it holds it from now on, and what it
+   * has moved by this first frame counts, as the next one may read that it opened.
+   */
+  private takeHold(i: 0 | 1, play: HandPlay, dt: number): boolean {
     const { interaction } = this.game;
     const target = interaction.focused?.id;
     const { hold } = play;
@@ -350,6 +351,7 @@ export class HandInput implements GameSystem {
     if (!part?.clickOnly) return false;
     const { id } = hold;
     this.hold = { hand: i, id, target, slide: part.id, x: 0, y: 0, to: hold, state: 'still' };
+    this.slide(this.hold, play, dt);
     return true;
   }
 

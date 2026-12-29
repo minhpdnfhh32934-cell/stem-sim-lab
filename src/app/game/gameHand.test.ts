@@ -1444,6 +1444,21 @@ describe.each([7, 10, 25])('out of step with the game (%i readings a second)', (
     expect(Math.abs(gate() - from)).toBeGreaterThan(0.1);
   });
 
+  it('a pull read with the closing moves the part, though the next frame reads the opening', () => {
+    aimAtGate();
+    const from = gate();
+    live(fist(), SURE - 1);
+    show(fist(), 1, every);
+    show(fist(0.2), 1, every);
+    frames(1);
+    show(moved(drawnHand('open'), 0.2), SURE, every); // the game stands still meanwhile
+    expect(gameHand.play()).toMatchObject({ hold: null, opened: [1, 0] });
+    frames(3);
+    expect(game.handles.dragging).toBe(false);
+    expect(hands.choice).toBeNull();
+    expect(Math.abs(gate() - from)).toBeGreaterThan(0.1);
+  });
+
   it('what waits to be put down is, by the other hand, though its own went between two frames', () => {
     frames(90); // the ball settles
     placePlayer(game, [-3, 0, -3.8]);
