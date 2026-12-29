@@ -344,6 +344,60 @@
         }
       },
       {
+        "id": "zero-ammeter",
+        "instruction": "Check the ammeter's needle is on 0. If not: left-click it on the board to take it off, set it down, left-click its zero screw until 0, plug it back.",
+        "refusal": "Zero the ammeter with its screw.",
+        "vi": {
+          "instruction": "Kiểm tra kim ampe kế ở vạch 0. Nếu chưa: nhấp chuột trái vào nó trên bảng để tháo ra, đặt xuống, nhấp chuột trái vào vít chỉnh 0 tới khi kim về 0, rồi cắm lại.",
+          "refusal": "Hãy chỉnh 0 ampe kế bằng vít của nó."
+        },
+        "place": "ammeter",
+        "onto": "board",
+        "by": "adjust",
+        "adjust": {
+          "kind": "zero",
+          "of": "turn",
+          "tolerance": 0.25,
+          "standard": "Needle on 0, within ±0.25 of a division",
+          "notice": "The ammeter was not zeroed: its needle started off 0, so every I read on it carries that offset.",
+          "vi": {
+            "notice": "Ampe kế chưa được chỉnh 0: kim của nó lệch khỏi 0 từ đầu, nên mọi giá trị I đọc trên nó đều mang độ lệch đó.",
+            "standard": "Kim ở vạch 0, lệch không quá ±0,25 vạch chia"
+          },
+          "shifts": {
+            "input": "ammeterZero",
+            "per": 0.1
+          }
+        }
+      },
+      {
+        "id": "zero-voltmeter",
+        "instruction": "Check the voltmeter's needle is on 0. If not: left-click it on the board to take it off, set it down, press G on its zero screw until 0, plug it back.",
+        "refusal": "Zero the voltmeter with its screw.",
+        "vi": {
+          "instruction": "Kiểm tra kim vôn kế ở vạch 0. Nếu chưa: nhấp chuột trái vào nó trên bảng để tháo ra, đặt xuống, nhấn G vào vít chỉnh 0 tới khi kim về 0, rồi cắm lại.",
+          "refusal": "Hãy chỉnh 0 vôn kế bằng vít của nó."
+        },
+        "place": "voltmeter",
+        "onto": "board",
+        "by": "adjust",
+        "adjust": {
+          "kind": "zero",
+          "of": "turn",
+          "tolerance": 0.25,
+          "standard": "Needle on 0, within ±0.25 of a division",
+          "notice": "The voltmeter was not zeroed: its needle started off 0, so every U read on it — E included — carries that offset.",
+          "vi": {
+            "notice": "Vôn kế chưa được chỉnh 0: kim của nó lệch khỏi 0 từ đầu, nên mọi giá trị U đọc trên nó — kể cả E — đều mang độ lệch đó.",
+            "standard": "Kim ở vạch 0, lệch không quá ±0,25 vạch chia"
+          },
+          "shifts": {
+            "input": "voltmeterZero",
+            "per": 0.5
+          }
+        }
+      },
+      {
         "id": "cell",
         "instruction": "Plug a cell into the board — a new 1.5 V cell, a used one, or the two new cells in their holder — and lead it round the loop: it is the source.",
         "refusal": "Plug the cell in as the loop's source first.",
@@ -424,60 +478,6 @@
           "of": "source",
           "polarity": true,
           "range": "voltmeterResolution"
-        }
-      },
-      {
-        "id": "zero-ammeter",
-        "instruction": "Check the ammeter's needle is on 0. If not: left-click it on the board to take it off, set it down, left-click its zero screw until 0, plug it back.",
-        "refusal": "Zero the ammeter with its screw.",
-        "vi": {
-          "instruction": "Kiểm tra kim ampe kế ở vạch 0. Nếu chưa: nhấp chuột trái vào nó trên bảng để tháo ra, đặt xuống, nhấp chuột trái vào vít chỉnh 0 tới khi kim về 0, rồi cắm lại.",
-          "refusal": "Hãy chỉnh 0 ampe kế bằng vít của nó."
-        },
-        "place": "ammeter",
-        "onto": "board",
-        "by": "adjust",
-        "adjust": {
-          "kind": "zero",
-          "of": "turn",
-          "tolerance": 0.25,
-          "standard": "Needle on 0, within ±0.25 of a division",
-          "notice": "The ammeter was not zeroed: its needle started off 0, so every I read on it carries that offset.",
-          "vi": {
-            "notice": "Ampe kế chưa được chỉnh 0: kim của nó lệch khỏi 0 từ đầu, nên mọi giá trị I đọc trên nó đều mang độ lệch đó.",
-            "standard": "Kim ở vạch 0, lệch không quá ±0,25 vạch chia"
-          },
-          "shifts": {
-            "input": "ammeterZero",
-            "per": 0.1
-          }
-        }
-      },
-      {
-        "id": "zero-voltmeter",
-        "instruction": "Check the voltmeter's needle is on 0. If not: left-click it on the board to take it off, set it down, press G on its zero screw until 0, plug it back.",
-        "refusal": "Zero the voltmeter with its screw.",
-        "vi": {
-          "instruction": "Kiểm tra kim vôn kế ở vạch 0. Nếu chưa: nhấp chuột trái vào nó trên bảng để tháo ra, đặt xuống, nhấn G vào vít chỉnh 0 tới khi kim về 0, rồi cắm lại.",
-          "refusal": "Hãy chỉnh 0 vôn kế bằng vít của nó."
-        },
-        "place": "voltmeter",
-        "onto": "board",
-        "by": "adjust",
-        "adjust": {
-          "kind": "zero",
-          "of": "turn",
-          "tolerance": 0.25,
-          "standard": "Needle on 0, within ±0.25 of a division",
-          "notice": "The voltmeter was not zeroed: its needle started off 0, so every U read on it — E included — carries that offset.",
-          "vi": {
-            "notice": "Vôn kế chưa được chỉnh 0: kim của nó lệch khỏi 0 từ đầu, nên mọi giá trị U đọc trên nó — kể cả E — đều mang độ lệch đó.",
-            "standard": "Kim ở vạch 0, lệch không quá ±0,25 vạch chia"
-          },
-          "shifts": {
-            "input": "voltmeterZero",
-            "per": 0.5
-          }
         }
       }
     ],

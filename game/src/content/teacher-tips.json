@@ -1464,6 +1464,30 @@
         "en": "Lay the Leads next to the Circuit baseboard ready for connections."
       }
     },
+    "setup.zero-ammeter": {
+      "how": {
+        "vi": "Chỉnh 0 khi Ampe kế 0–3 A còn đặt trên bàn: nhắm vào vít chỉnh 0 và nhấp chuột trái 3 lần cho kim về vạch 0.",
+        "en": "Zero the Ammeter 0–3 A while it sits on the bench: aim at its zero screw and left-click 3 times until the needle is on 0."
+      },
+      "caution": {
+        "vi": "Nhìn thẳng vuông góc với mặt đồng hồ ở ngang tầm mắt (sai lệch trong ±0,25 vạch chia) để tránh sai số thị sai.",
+        "en": "Look straight down at eye level (within ±0.25 division) so parallax does not fool your zeroing."
+      },
+      "tip": {
+        "vi": "Chỉnh chậm từng chút một; nếu vặn lố thì xoay nhẹ ngược lại chứ đừng ấn mạnh vào vít.",
+        "en": "Make tiny turns—if you overshoot, back off gently instead of forcing the screw."
+      }
+    },
+    "setup.zero-voltmeter": {
+      "how": {
+        "vi": "Chỉnh 0 khi Vôn kế 0–15 V còn đặt trên bàn: nhắm vào vít chỉnh 0 và nhấn G hai lần cho kim trùng vạch 0.",
+        "en": "Zero the Voltmeter 0–15 V while it sits on the bench: aim at its zero screw and press G twice until the needle is on 0."
+      },
+      "caution": {
+        "vi": "Cũng nhìn thẳng góc ngang tầm mắt để kim trùng vạch 0 trong giới hạn ±0,25 vạch chia.",
+        "en": "Sight perpendicularly at eye level to get the needle within ±0.25 division of zero."
+      }
+    },
     "setup.cell": {
       "how": {
         "vi": "Cắm Pin vào bảng mạch và nối vào mạch chính; đây chính là nguồn điện cần đo E và r.",
@@ -1528,30 +1552,6 @@
       "tip": {
         "vi": "Khi khóa K còn mở (I = 0), vôn kế chỉ ngay suất điện động hở mạch E của pin.",
         "en": "With Switch K open (I = 0), the voltmeter already shows the cell's open-circuit EMF E."
-      }
-    },
-    "setup.zero-ammeter": {
-      "how": {
-        "vi": "Chỉnh 0 khi Ampe kế 0–3 A còn đặt trên bàn: nhắm vào vít chỉnh 0 và nhấp chuột trái 3 lần cho kim về vạch 0.",
-        "en": "Zero the Ammeter 0–3 A while it sits on the bench: aim at its zero screw and left-click 3 times until the needle is on 0."
-      },
-      "caution": {
-        "vi": "Nhìn thẳng vuông góc với mặt đồng hồ ở ngang tầm mắt (sai lệch trong ±0,25 vạch chia) để tránh sai số thị sai.",
-        "en": "Look straight down at eye level (within ±0.25 division) so parallax does not fool your zeroing."
-      },
-      "tip": {
-        "vi": "Chỉnh chậm từng chút một; nếu vặn lố thì xoay nhẹ ngược lại chứ đừng ấn mạnh vào vít.",
-        "en": "Make tiny turns—if you overshoot, back off gently instead of forcing the screw."
-      }
-    },
-    "setup.zero-voltmeter": {
-      "how": {
-        "vi": "Chỉnh 0 khi Vôn kế 0–15 V còn đặt trên bàn: nhắm vào vít chỉnh 0 và nhấn G hai lần cho kim trùng vạch 0.",
-        "en": "Zero the Voltmeter 0–15 V while it sits on the bench: aim at its zero screw and press G twice until the needle is on 0."
-      },
-      "caution": {
-        "vi": "Cũng nhìn thẳng góc ngang tầm mắt để kim trùng vạch 0 trong giới hạn ±0,25 vạch chia.",
-        "en": "Sight perpendicularly at eye level to get the needle within ±0.25 division of zero."
       }
     },
     "note.rheostat": {
@@ -6348,6 +6348,26 @@
         "en": "Lay the Leads beside the Circuit baseboard ready for wiring."
       }
     },
+    "setup.zero-ammeter": {
+      "how": {
+        "vi": "Nhắm vào vít chỉnh 0 ở phía dưới mặt Ampe kế 0–3 A: nhấn G để tăng, bấm chuột trái để giảm, cho kim nằm đúng vạch 0.",
+        "en": "Aim at the zero screw on the lower front of the Ammeter 0–3 A: G raises, left click lowers, until the needle rests squarely on 0."
+      },
+      "caution": {
+        "vi": "Nhìn thẳng vuông góc với mặt chia độ ở ngang tầm mắt (lệch không quá ±0,25 vạch chia).",
+        "en": "Sight squarely at eye level to zero within ±0.25 division."
+      }
+    },
+    "setup.zero-voltmeter": {
+      "how": {
+        "vi": "Nhắm vào vít chỉnh 0 ở phía dưới mặt Vôn kế 0–15 V: nhấn G để tăng, bấm chuột trái để giảm, cho kim trùng khít vạch 0.",
+        "en": "Aim at the zero screw on the lower front of the Voltmeter 0–15 V: G raises, left click lowers, until the needle sits cleanly on 0."
+      },
+      "caution": {
+        "vi": "Chỉnh nhẹ tay và đọc thẳng góc ở ngang tầm mắt.",
+        "en": "Turn gently and read perpendicularly at eye level."
+      }
+    },
     "setup.resistors": {
       "how": {
         "vi": "Cắm điện trở R1 (rồi thêm R2 nếu muốn) và nối thành mạch đơn, nối tiếp hoặc song song vào nhánh nguồn.",
@@ -6382,26 +6402,6 @@
       "how": {
         "vi": "Mắc Vôn kế 0–15 V song song hai đầu đoạn mạch điện trở, cực + (đỏ) hướng về cực + của nguồn: không có vôn kế thì không đọc được U.",
         "en": "Connect the Voltmeter 0–15 V in parallel across the resistor network with red + toward the supply's +: without it U cannot be read."
-      }
-    },
-    "setup.zero-ammeter": {
-      "how": {
-        "vi": "Nhắm vào vít chỉnh 0 ở phía dưới mặt Ampe kế 0–3 A: nhấn G để tăng, bấm chuột trái để giảm, cho kim nằm đúng vạch 0.",
-        "en": "Aim at the zero screw on the lower front of the Ammeter 0–3 A: G raises, left click lowers, until the needle rests squarely on 0."
-      },
-      "caution": {
-        "vi": "Nhìn thẳng vuông góc với mặt chia độ ở ngang tầm mắt (lệch không quá ±0,25 vạch chia).",
-        "en": "Sight squarely at eye level to zero within ±0.25 division."
-      }
-    },
-    "setup.zero-voltmeter": {
-      "how": {
-        "vi": "Nhắm vào vít chỉnh 0 ở phía dưới mặt Vôn kế 0–15 V: nhấn G để tăng, bấm chuột trái để giảm, cho kim trùng khít vạch 0.",
-        "en": "Aim at the zero screw on the lower front of the Voltmeter 0–15 V: G raises, left click lowers, until the needle sits cleanly on 0."
-      },
-      "caution": {
-        "vi": "Chỉnh nhẹ tay và đọc thẳng góc ở ngang tầm mắt.",
-        "en": "Turn gently and read perpendicularly at eye level."
       }
     },
     "run": {

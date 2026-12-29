@@ -2993,6 +2993,15 @@ button.slot:focus-visible {
   pointer-events: auto;
 }
 
+/* A long experiment name in the list never widens the panel past the screen. */
+.demo-picker {
+  min-width: 0;
+}
+
+.demo-select {
+  max-width: 100%;
+}
+
 .task-line kbd {
   margin-right: 2px;
 }
