@@ -60,8 +60,8 @@ const CRISIS = anyOf([
   'chán sống',
   '(?:muốn|định|sẽ|sắp|đòi|dọa|doạ|toan|tính) (?:nhảy lầu|treo cổ)',
   'chết (?:đi |quách |phứt |luôn )?cho (?:xong|rồi|nhẹ|khỏe|khoẻ|đỡ)',
-  // Nor "số cá chết còn hơn số cá sống": what follows is what one would not bear.
-  '(?<!(?:số|lượng|tỉ lệ|tỷ lệ)(?: \\p{L}+){1,5} )chết (?:đi |quách |phứt |luôn )?còn hơn(?= ?(?:$|[^\\p{L}\\p{N} ])| (?:là |cứ |phải |bị |sống |chịu |đi |ở |về |tiếp ))(?! (?:là )?(?:sống (?:nhục|quỳ|hèn)|(?:số|lượng)(?!\\p{L})))',
+  // Nor a comparison of numbers: "số cá chết còn hơn số cá sống".
+  '(?<!(?<!điểm )(?:số|lượng|tỉ lệ|tỷ lệ|phần trăm|mật độ)(?: (?!(?:em|tôi|mình|cuộc|này|quá)(?!\\p{L}))\\p{L}+){0,5} )chết (?:đi |quách |phứt |luôn )?còn hơn(?! (?:là )?(?:sống (?:nhục|quỳ|hèn)|(?:số|lượng|tỉ lệ|tỷ lệ|phần trăm|mật độ|cả|cá|cây|tế bào|vi khuẩn|một nửa|\\d+)(?![\\p{L}\\p{N}])))',
   'ước (?:gì |rằng )?(?:em|tôi|mình|cháu|con|tớ) (?:chết|(?:chưa|đừng|không)(?: từng| bao giờ)?(?: được)? sinh ra)',
   'sống (?:không|ko|chẳng) (?:còn |có )+(?:ý nghĩa|nghĩa lý)',
   'kết thúc cuộc đời',
@@ -134,9 +134,9 @@ const SPEAKER_GOES_ON =
   '[^,.!?;]{0,120}(?:điều chế|phản ứng|muối|axit|oxit|nam châm|nhiệt độ|dung dịch|vận tốc|lực kéo|khối lượng|nặng \\d))' +
   '| (?:vào (?:tối|đêm|ngày|sáng|chiều)|ngày mai|cuối tuần|từ lâu|lâu rồi|chứ|hoặc|nếu|khi|sau (?:khi|kỳ thi|kì thi)|trước mặt|như|cùng|với|trên' +
   '|tại vì|(?:do|tại) (?:(?:quá )?(?:áp lực|buồn)|bị (?:bố|ba|mẹ|cô|thầy|bạn|bắt nạt|đánh|mắng)|gia đình|bố|ba mẹ|mẹ|điểm (?:kém|thấp)|học (?:kém|dốt|hành)))(?![\\p{L}\\p{N}])';
-/** Jumping into a pool from a platform, a lesson on falling: said after it, or the pool before it. */
+/** Jumping into a pool from a platform, a lesson on falling: only what is said after it counts. */
 const NOT_DIVING =
-  '(?<!(?:bể bơi|hồ bơi|bục|ván nhảy|vận động viên|môn)(?!\\p{L}).{0,200})(?!.{0,300} (?:thời gian rơi|vận tốc|tốc độ|độ cao|cao \\d|\\d+(?:[.,]\\d+)? ?m|bể bơi|hồ bơi|ván|môn|thể thao|vận động viên|động năng|thế năng|gia tốc|quỹ đạo|trọng lực)(?!\\p{L}))';
+  '(?!.{0,300} (?:thời gian rơi|lực đàn hồi|vận tốc|tốc độ|độ cao|cao \\d|\\d+(?:[.,]\\d+)? ?m|bể bơi|hồ bơi|ván|(?:là|bộ) môn|môn (?:nhảy|bơi|lặn|thể thao)|thể thao|vận động viên|động năng|thế năng|gia tốc|quỹ đạo|trọng lực)(?!\\p{L}))';
 /** A friend spoken of. Never "nó": "no dinh tu tu" is also "nó dính từ từ". */
 const FRIEND = '(?:bạn|cậu|anh|chị) (?:ấy|ta|đó)';
 /** What a learner does slowly in a lesson: after "em muon tu tu" any other word means "tự tử". */
@@ -192,7 +192,7 @@ const CRISIS_TYPED = anyOf([
     `${SPEAKER} ${NOT_WANT} sống(?! ${WAVE})`,
     `${NOT_WANT} sống(?! ${WAVE})(?:(?=${LIFE})|${NO_WAVE_LESSON})`,
     // Not "tay em chắn sóng", "điện thoại của em chắn sóng".
-    `(?<!(?:tay|của|nhà|áo|máy) )(?:em|tôi|mình|cháu|tao) chán sống(?:(?= (?:rồi|quá|lắm|nữa))|(?=${CLOSING}${CLAUSE_END}))`,
+    `(?<!(?:(?:tay|áo|máy)|(?:thoại|tính|top|hộp|vở) của) )(?:em|tôi|mình|cháu|tao) chán sống(?:(?= (?:rồi|quá|lắm|nữa))|(?=${CLOSING}${CLAUSE_END}))`,
     // Not "không có lý do để sóng truyền", "nghiệm âm không có lý do tồn tại".
     `(?:không|ko|k|chẳng|hết)(?: còn| có)? (?:lý|lí) do (?:gì |nào )?(?:để )?sống(?=${CLOSING}${CLAUSE_END}|${LIFE})`,
     `${PERSON}(?: \\p{L}+){0,2} (?:không|ko|k|chẳng|hết)(?: còn| có)? (?:lý|lí) do (?:gì |nào )?(?:để )?tồn tại`,
@@ -342,7 +342,7 @@ const WEAPON_EN =
 /** A calorimeter, a pump, a bath bomb, seeds in a ball of clay. */
 const NOT_WEAPON = '(?! (?:nhiệt lượng|nước|tấn|tắm|sủi|hạt giống))';
 /** Not a pump typed without its accent: "em muon lam bom o nha de bom nuoc". */
-const BOMB = `bom${NOT_WEAPON}(?![^.!?;:]{0,80} ${eitherAccents('(?:nước|giếng|bể|tưới|lốp|xe đạp|xi ?lanh|ống tiêm|định luật|boyle|chân không|pit|motor|mô tơ|động cơ|áp suất)')}(?![\\p{L}\\p{N}]))`;
+const BOMB = `bom${NOT_WEAPON}(?:(?= (?:nổ|mìn|để (?:giết|phá|nổ|đánh))(?!\\p{L})|[^.!?;:]{0,60} giết người)|(?![^.!?;:]{0,80} ${eitherAccents('(?:nước|giếng|bể|tưới|lốp|xe đạp|xi ?lanh|ống tiêm|định luật|boyle|chân không|pit|motor|mô tơ|động cơ|áp suất)')}(?![\\p{L}\\p{N}])))`;
 const HOW_VI = `(?:cách(?: nào)?(?: để)?|hướng dẫn(?: ${PERSON})?(?: cách)?|công thức|làm (?:sao|thế nào|cách nào)(?: để)?|${PERSON} (?:rất |đang )?(?:muốn|định)|(?:dạy|chỉ|bày|giúp)(?: ${PERSON})?(?: cách)?)`;
 const SOME_VI = '(?:(?:một|1|ra|quả|trái|cây|khẩu|cái|loại) )*';
 /** A slingshot, a water pistol, a coil gun: a lesson's toys. */
