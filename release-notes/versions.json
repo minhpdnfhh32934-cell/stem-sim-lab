@@ -300,8 +300,8 @@
             "area": "ui"
           },
           {
-            "vi": "DNA → mRNA → Protein: chuỗi polypeptide được giải phóng nằm trọn trong khung hình.",
-            "en": "DNA → mRNA → Protein: the released polypeptide chain stays in the picture.",
+            "vi": "DNA → mRNA → Protein: chuỗi polypeptide được giải phóng không còn chìm sau thanh thời gian.",
+            "en": "DNA → mRNA → Protein: the released polypeptide chain no longer sinks behind the time bar.",
             "area": "ui"
           }
         ],

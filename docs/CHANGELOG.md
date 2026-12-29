@@ -29,7 +29,7 @@ Bản 0.13.2 sửa các lỗi tìm thấy khi thử lại bản 0.13.1: đi qua 
 - AI Teacher hiện và đọc đúng các công thức có số mũ.
 - Khung trò chuyện giữ câu đang gõ dở khi đóng hoặc phóng to, và nút đóng luôn bấm được ở cỡ chữ lớn; trang chủ của Virtual Lab cho biết AI đang đọc đề và có nút hủy.
 - Phân tử 3D: liên kết đôi và ba của CO₂, C₂H₂, HCN hiện rõ từ góc nhìn đầu tiên, mũi tên phân cực không còn chìm trong nguyên tử; BF₃ và HF ghi đúng là liên kết cộng hóa trị.
-- DNA → mRNA → Protein: chuỗi polypeptide được giải phóng nằm trọn trong khung hình.
+- DNA → mRNA → Protein: chuỗi polypeptide được giải phóng không còn chìm sau thanh thời gian.
 
 ### Security
 

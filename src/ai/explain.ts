@@ -1,5 +1,5 @@
 import { fromSI } from '@/core/units';
-import { fmtQty, texNumbers, withBracedNumbers } from '@/physics/common/tex';
+import { fmtQty, texNumbers } from '@/physics/common/tex';
 import type { Answer, Solution } from '@/physics/types';
 import { outputIsSafe } from '@/safety/moderation';
 import { numbersIn, numberTokens } from './numbers';
@@ -84,18 +84,6 @@ export function withoutCopiedSteps(text: string, solution: Solution): string {
   return rest;
 }
 
-/** Numbers written in TeX as the free-text reader knows them: "8{,}011 \\cdot 10^{-16}". */
-const readable = (text: string) =>
-  // Without thousands dots and with four decimals the reader has one reading: 4.5 for "4{,}5".
-  withBracedNumbers(
-    // So has a plain comma before a power written in TeX: "108,89 \\cdot 10^{-11}".
-    text.replace(/(\d)([.,])(?=\d+ *(?:\\(?:cdot|times)|\{\.\}|[.×x*·]) *10 *\^\{)/g, '$1{$2}'),
-    ({ whole, decimals }) => whole.replace(/\./g, '') + (decimals && `,${decimals.padEnd(4, '0')}`),
-  )
-    // Only before a power of ten: "3 \\cdot 1000" would be read as 3·10^00.
-    .replace(/ *(?:\\(?:cdot|times)|\{\.\}) *(?=10 *\^)/g, '·')
-    .replace(/\^\{([^{}]*)\}/g, '^$1');
-
 /**
  * Asks the LLM to explain, in words, results the engine already computed (§2.1 b).
  * The reply is checked: any number not produced by the engine makes it "unverified".
@@ -131,7 +119,7 @@ ${steps.join('\n')}`;
     cfg.signal,
   );
   const unknown = unknownNumbers(
-    readable(withoutCopiedSteps(resp.content, solution)),
+    withoutCopiedSteps(resp.content, solution),
     allowedNumbers(solution, problemText),
   );
   const text = resp.content.trim();

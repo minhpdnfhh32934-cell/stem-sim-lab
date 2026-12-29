@@ -215,53 +215,6 @@ describe('numbers written in an explanation', () => {
     }
   });
 
-  it('reads the numbers of an explanation written in TeX', async () => {
-    const solution = await defaultSolution('freeFall');
-    const explained = async (content: string) =>
-      explainSolution('Rơi tự do', '', solution, {
-        transport: {
-          chat: () => Promise.resolve({ content, model: 'm', durationMs: 1 }),
-        } as unknown as LlmTransport,
-        provider: 'gemini',
-        model: 'm',
-        timeoutSecs: 30,
-      });
-    const g = await explained('Gia tốc rơi là $g = 9{,}81$ m/s², tức $9{,}81 \\cdot 10^{0}$ m/s².');
-    expect(g.unknownNumbers).toEqual([]);
-    expect((await explained('Vật rơi trong $t = 7{,}77$ s.')).unknownNumbers).toEqual([7.77]);
-    expect((await explained('Lực là $F = 3 \\cdot 1000$ N.')).unknownNumbers).toEqual([1000]);
-    // The lesson falls from 45 m: a braced comma is a decimal one, so this is 4.5 and wrong.
-    expect(solution.answers.length).toBeGreaterThan(0);
-    expect((await explained('Độ cao là $h = 45$ m.')).unknownNumbers).toEqual([]);
-    expect((await explained('Độ cao là $h = 4{,}5$ m.')).unknownNumbers).toEqual([4.5]);
-    expect((await explained('Độ cao là $h = 4{,}50$ m.')).unknownNumbers).toEqual([4.5]);
-    // It falls for 3.0289 s, not for 3028.9.
-    expect((await explained('Vật rơi trong $3{,}0289$ s.')).unknownNumbers).toEqual([]);
-    expect((await explained('Vật rơi trong $3{.}028{,}9$ s.')).unknownNumbers).toEqual([3028.9]);
-    expect((await explained('Vật rơi trong $3{.}028{,}900$ s.')).unknownNumbers).toEqual([3028.9]);
-    expect((await explained('Vật rơi trong $3{.}029$ s.')).unknownNumbers).toEqual([3029]);
-    // "." before a power of ten multiplies, as Vietnamese textbooks write it.
-    const field = await defaultSolution('electricField');
-    const charge = async (content: string) =>
-      (
-        await explainSolution('Điện trường', 'q₁ = 4.10⁻⁸ C', field, {
-          transport: {
-            chat: () => Promise.resolve({ content, model: 'm', durationMs: 1 }),
-          } as unknown as LlmTransport,
-          provider: 'gemini',
-          model: 'm',
-          timeoutSecs: 30,
-        })
-      ).unknownNumbers;
-    for (const dot of ['.', '{.}', ' . ', ' \\cdot ', ' \\times ']) {
-      expect(await charge(`Điện tích là $1{,}4${dot}10^{-8}$ C.`), dot).toEqual([1.4e-8]);
-      expect(await charge(`Điện tích là $4{,}0${dot}10^{-8}$ C.`), dot).toEqual([]);
-    }
-    expect(await charge('Điện tích là $1{,}4.10⁻⁸$ C.')).toEqual([1.4e-8]);
-    expect(await charge('Điện tích là $4,0 \\cdot 10^{-8}$ C.')).toEqual([]);
-    expect(await charge('Điện tích là $0,4 \\cdot 10^{-8}$ C.')).toEqual([4e-9]);
-  });
-
   it('shows a faithful explanation as verified', async () => {
     const solution = await defaultSolution('uniformMotion');
     const content = faithful(solution, ',', 'vi');

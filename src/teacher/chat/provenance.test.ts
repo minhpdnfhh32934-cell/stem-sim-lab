@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { checkNumbers, sourceNumbers } from '@/teacher/board/provenance';
-import { texNum } from '@/physics/common/tex';
 import fixtures from './provenance.fixtures.json';
 import {
   MAX_LISTED,
   answerNumbers,
   chipNumbers,
   contextNumbers,
-  givenNumbers,
-  sameNumber,
   unverifiedNumbers,
 } from './provenance';
 
@@ -66,70 +63,6 @@ describe('what counts as a stated value', () => {
   it('a computed result is unverified, the given data is not', () => {
     const answer = 'Cho h = 20 m, g = 10 m/s². Ta có t = √(2·20/10) = 2 s.';
     expect(unverified(answer, question)).toEqual(['2 s']);
-  });
-
-  it('a given value the AI wrote in TeX is the given value', () => {
-    const given = 'Vật rơi từ độ cao h = 1,25 m, g = 9,8 m/s². Tính vận tốc chạm đất.';
-    expect(unverified('$h = 1{,}25\\ \\text{m}$, $g = 9{,}8\\ \\text{m/s}^2$', given)).toEqual([]);
-    expect(unverified('$q = 1{,}6 \\cdot 10^{-19}$ C', 'q = 1,6.10^-19 C')).toEqual([]);
-    expect(unverified('$v = 7{,}77\\ \\text{m/s}$', given)).toEqual(['7,77 m/s']);
-    expect(unverified('$A = 235$, $Z = 92$', 'Hạt nhân $^{235}_{92}U$')).toEqual([]);
-  });
-
-  it('a braced comma is a decimal one: 4{,}5 is never 45, in either direction', () => {
-    expect(unverified('$h = 4{,}5$ m', 'h = 45 m')).toEqual(['4,5 m']);
-    expect(unverified('$h = 45$ m', '$h = 4{,}5$ m')).toEqual(['45 m']);
-    expect(unverified('$h = 4{,}5$ m', 'h = 4,5 m')).toEqual([]);
-    expect(unverified('$q = 1{,}6 \\cdot 10^{-19}$ C', 'q = 16.10^-19 C')).toEqual([
-      '1,6 × 10⁻¹⁹ C',
-    ]);
-    expect(unverified('$h = 4{.}500{,}5$ m', '$h = 4{,}5$ m')).toEqual(['4.500,5 m']);
-    expect(unverified('$h = 4{.}500{,}5$ m', 'h = 4500,5 m')).toEqual([]);
-    expect(unverified('$h = 3{,}0{,}75$ m', 'h = 75 m')).toHaveLength(1);
-    // Also with three digits after it, and with the thousands before it.
-    expect(unverified('$t = 3{.}028{,}900$ s', 't = 3,0289 s')).toEqual(['3.028,900 s']);
-    expect(unverified('$t = 3{.}028{,}900$ s', 't = 3028,9 s')).toEqual([]);
-    expect(unverified('$m = 1{,}200$ kg', 'm = 1200 kg')).toEqual(['1,200 kg']);
-    expect(unverified('$m = 1{,}200$ kg', 'm = 1,2 kg')).toEqual([]);
-    expect(unverified('$E = 35{.}950$ V/m', 'E = 35950 V/m')).toEqual([]);
-    expect(unverified('$x = 35{.}950$ m', '$x = 35{,}95$ m')).toEqual(['35.950 m']);
-    expect(unverified('$4{.}500{,}5 \\cdot 10^{2}$ m', 'x = 450050 m')).toEqual([]);
-    // "." before a power of ten multiplies.
-    expect(unverified('$q = 1{,}4.10^{-8}$ C', 'q = 4.10^-8 C')).toEqual(['1,4.10⁻⁸ C']);
-    expect(unverified('$q = 1{,}4.10^{-8}$ C', 'q = 1,4.10^-8 C')).toEqual([]);
-  });
-
-  it('reads back every number the app itself writes in TeX, with one meaning', () => {
-    for (const v of [
-      0.05, 0.5, 4.5, 9.81, 12.25, 35.95, 100, 1200, 4500.5, 35950, 1.6e-19, 8.011e-16,
-    ]) {
-      const tex = texNum('vi', v, 6);
-      const read = contextNumbers([`$x = ${tex}$ m`]);
-      if (tex.includes('{'))
-        expect(
-          read.map((n) => Number(n.toPrecision(6))),
-          tex,
-        ).toEqual([v]);
-      else expect(read, tex).toContain(v);
-    }
-  });
-
-  it('a tiny number is never taken for a given zero', () => {
-    expect(unverified('$q = 7{,}77 \\cdot 10^{-19}$ C', 'Cho q = 0 C')).toEqual(['7,77 × 10⁻¹⁹ C']);
-    expect(sameNumber(0, 0)).toBe(true);
-    // Nor does a number too large to hold stand for every other.
-    expect(unverified('v = 753 km/h', 'x = 10^400')).toEqual(['753 km/h']);
-  });
-
-  it('a TeX number the AI invented in a chat saved by an older version is still not given', () => {
-    const saved = {
-      id: 'a',
-      role: 'assistant' as const,
-      content: '$v = 7{,}77\\ \\text{m/s}$',
-      unverifiedNumbers: ['7', '77 m/s'],
-    };
-    expect(givenNumbers('Ô tô đi được bao xa?', [saved], [])).not.toContain(7.77);
-    expect(unverifiedNumbers('v = 7,77 m/s', givenNumbers('', [saved], []))).toEqual(['7,77 m/s']);
   });
 
   it('values after "=", "≈", "khoảng", decimals and large numbers count', () => {

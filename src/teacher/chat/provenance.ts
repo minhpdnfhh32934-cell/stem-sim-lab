@@ -30,7 +30,6 @@
  * ("2 tế bào con", "là 2 bước"), formula parts ("H2O", "x²", "2π", "1/2 mv²") and 0.
  */
 import { numbersIn } from '@/ai/numbers';
-import { withBracedNumbers } from '@/physics/common/tex';
 import type { ChatMessageRecord } from './chatStore';
 import { numberWordValues } from './numberWords';
 
@@ -66,27 +65,10 @@ const VULGAR: Record<string, string> = {
   '¾': '3/4',
 };
 
-/**
- * The braced separators of a TeX number in a plain answer, each with one meaning and the sign it
- * was written with: thousands, decimal comma, decimal point.
- */
-const SEPARATORS: Record<string, string> = { '\ue000': '.', '\ue001': ',', '\ue002': '.' };
-
-/** `numbersIn` of one written number; a TeX one has one value: "4{,}5" is 4.5, never 45. */
-const valuesOf = (token: string): number[] =>
-  /[\ue000-\ue002]/.test(token)
-    ? [Number(token.replace(/\ue000/g, '').replace(/[\ue001\ue002]/, '.'))]
-    : numbersIn(token);
-
 export function plainAnswer(text: string): string {
   return (
-    withBracedNumbers(
-      text.normalize('NFC'),
-      ({ whole, point, decimals }) =>
-        whole.replace(/\./g, '\ue000') +
-        (point && (point === ',' ? '\ue001' : '\ue002')) +
-        decimals,
-    )
+    text
+      .normalize('NFC')
       // "½gt²": the fraction characters as the fractions they are (formula coefficients).
       .replace(/[½⅓⅔¼¾]/gu, (c) => ` ${VULGAR[c] ?? c}`)
       .replace(TAG, ' ')
@@ -95,8 +77,6 @@ export function plainAnswer(text: string): string {
       .replace(/\\(?:cdot|times)/g, '×')
       .replace(/\\approx/g, '≈')
       .replace(/\\[a-zA-Z]+|\\[,;:! ]/g, ' ')
-      // The power of "10^{-3}" stays with its number; "^{235}U" has none.
-      .replace(/(?<=[\p{L}\p{N})}\]])\^\{([^{}]*)\}/gu, '^$1')
       .replace(/[{}$`]|\*\*|__/g, ' ')
       .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (s) => `^${s.replace(/./gu, (c) => SUPERSCRIPTS[c] ?? c)}`)
       .replace(/[−–—]/g, '-')
@@ -236,9 +216,7 @@ const STEP_LABEL =
 /** "m/s^2" → "m/s²": a listed number is shown the way it was written. */
 function display(text: string): string {
   const sup = Object.fromEntries(Object.entries(SUPERSCRIPTS).map(([k, v]) => [v, k]));
-  return text
-    .replace(/[\ue000-\ue002]/g, (c) => SEPARATORS[c] ?? c)
-    .replace(/\^(-?\d+)/g, (_, d: string) => d.replace(/./g, (c) => sup[c] ?? c));
+  return text.replace(/\^(-?\d+)/g, (_, d: string) => d.replace(/./g, (c) => sup[c] ?? c));
 }
 
 interface Mention {
@@ -260,10 +238,9 @@ function unitAfter(rest: string): string | null {
 }
 
 /** "3.10^8", "1,6 × 10^-19", "10^-14" (after plainAnswer). */
-const POWERS =
-  /(?:(\d+(?:[.,]\d+|(?:[\ue000-\ue002]\d+)+)?)\s*[.×x*·]\s*)?10\s*\^\s*\(?\s*(-?\d+)\s*\)?/gu;
+const POWERS = /(?:(\d+(?:[.,]\d+)?)\s*[.×x*·]\s*)?10\s*\^\s*\(?\s*(-?\d+)\s*\)?/gu;
 /** "12", "0,5", "1.200", "200 000". */
-const NUMBER = /\d+(?:[\ue000-\ue002]\d+)+|\d+(?:[.,]\d+)*(?: \d{3}(?!\d))*/gu;
+const NUMBER = /\d+(?:[.,]\d+)*(?: \d{3}(?!\d))*/gu;
 
 /** Numbers of an answer that state a value (see the file comment). */
 export function answerNumbers(answer: string): Mention[] {
@@ -277,7 +254,7 @@ export function answerNumbers(answer: string): Mention[] {
     const start = m.index;
     if (start > 0 && /[\p{L}\d^]/u.test(text[start - 1] ?? '')) continue;
     const exp = Number(m[2]);
-    const mantissa = m[1] ? valuesOf(m[1]) : [1];
+    const mantissa = m[1] ? numbersIn(m[1]) : [1];
     const end = start + m[0].length;
     taken.push([start, end]);
     const unit = unitAfter(text.slice(end));
@@ -288,7 +265,7 @@ export function answerNumbers(answer: string): Mention[] {
   }
   // Small fractions are formula coefficients: "1/2 mv²", "3/4", "\frac{1}{2}" (read as "(1)/(2)").
   for (const m of text.matchAll(
-    /(?<![\p{L}\p{N}.,\ue000-\ue002])\(?(\d{1,2})\)?\s*\/\s*\(?(\d{1,2})\)?(?![\d.,\ue000-\ue002])/gu,
+    /(?<![\p{L}\p{N}.,])\(?(\d{1,2})\)?\s*\/\s*\(?(\d{1,2})\)?(?![\d.,])/gu,
   )) {
     if (Number(m[1]) <= 10 && Number(m[2]) <= 10) taken.push([m.index, m.index + m[0].length]);
   }
@@ -308,9 +285,9 @@ export function answerNumbers(answer: string): Mention[] {
     const line = before.slice(before.lastIndexOf('\n') + 1);
     if (/^[\s>*#\-•+]*$/u.test(line) && /^[.)]\s/.test(rest)) continue;
     if (STEP_LABEL.test(before)) continue;
-    const values = valuesOf(token);
+    const values = numbersIn(token);
     if (values.every((v) => v === 0)) continue;
-    const decimal = /[.,\ue000-\ue002]/.test(token);
+    const decimal = /[.,]/.test(token);
     // After "=" but followed by an operator, it is an operand ("= 1 × 3³ = 27"): the result is
     // the value after the last "=".
     const stated =
@@ -342,25 +319,20 @@ export function contextNumbers(
       if (m.index > 0 && /[\p{L}\d^]/u.test(text[m.index - 1] ?? '')) continue;
       taken.push([m.index, m.index + m[0].length]);
       const exp = Number(m[2]);
-      for (const v of m[1] ? valuesOf(m[1]) : [1]) out.push(v * 10 ** exp);
+      for (const v of m[1] ? numbersIn(m[1]) : [1]) out.push(v * 10 ** exp);
     }
     for (const m of text.matchAll(NUMBER)) {
       if (taken.some(([a, b]) => m.index >= a && m.index < b)) continue;
       if (/[\p{L}_^]/u.test(text[m.index - 1] ?? '')) continue;
-      out.push(...valuesOf(m[0]));
+      out.push(...numbersIn(m[0]));
     }
   }
   return out;
 }
 
-/** Same number, rounding included (1 %), as in src/ai/explain.ts: no floor, or 0 is any tiny charge. */
+/** Same number, rounding included (1 %), as in src/ai/explain.ts. */
 export function sameNumber(a: number, b: number): boolean {
-  // Finite only: Infinity ≤ Infinity would match anything.
-  return (
-    Number.isFinite(a) &&
-    Number.isFinite(b) &&
-    Math.abs(a - b) <= 0.01 * Math.max(Math.abs(a), Math.abs(b))
-  );
+  return Math.abs(a - b) <= 0.01 * Math.max(Math.abs(a), Math.abs(b), 1e-12);
 }
 
 /** How many unverified numbers the chip shows (it stays one line or two); the record keeps all. */
@@ -406,13 +378,7 @@ export function givenNumbers(
   ];
   for (const r of records) {
     if (r.role !== 'assistant') continue;
-    const flagged = contextNumbers([
-      ...(r.unverifiedNumbers ?? []),
-      // Also what was saved before 0.13.2, whose reader cut "7{,}77" in two.
-      ...(r.unverifiedNumbers && !/\{[,.]\}/.test(r.content)
-        ? []
-        : unverifiedNumbers(r.content, given)),
-    ]);
+    const flagged = contextNumbers(r.unverifiedNumbers ?? unverifiedNumbers(r.content, given));
     given.push(
       ...contextNumbers([r.content]).filter((v) => !flagged.some((f) => sameNumber(f, v))),
     );

@@ -51,32 +51,6 @@ export function texNumbers(tex: string): number[] {
   });
 }
 
-/**
- * Separated digits, braced or not: "4{,}5", "3{.}028{,}9", "1.200". The dot of "1{,}4.10^{-8}"
- * multiplies: it is no separator.
- */
-const SEPARATED = /\d+(?:(?:\{[.,]\}|[.,])(?!10\s*[\^⁻⁰¹²³⁴-⁹])\d+)+/g;
-
-/**
- * The numbers an AI wrote with braced separators, each put through `write` by its one meaning, the
- * same as `texNumbers`: "{,}" is the decimal mark, "{.}" before three digits groups thousands.
- * What has no such meaning ("3{,}0{,}75") stays as it stands.
- */
-export function withBracedNumbers(
-  text: string,
-  write: (number: { whole: string; decimals: string; point: string }) => string,
-): string {
-  return text.replace(SEPARATED, (token) => {
-    if (!token.includes('{')) return token;
-    const written = token.replace(/[{}]/g, '');
-    if (/^[1-9]\d{0,2}(?:\.\d{3})+$/.test(written)) {
-      return write({ whole: written, decimals: '', point: '' });
-    }
-    const m = /^(\d+(?:\.\d{3})*)(,)(\d+)$/.exec(written) ?? /^(\d+)(\.)(\d+)$/.exec(written);
-    return m ? write({ whole: m[1] ?? '', point: m[2] ?? '', decimals: m[3] ?? '' }) : token;
-  });
-}
-
 /** The written number tokens of a TeX string, as they stand ("35{.}950", "1{,}6 \cdot 10^{-19}"). */
 export const texTokens = (tex: string): string[] => [...tex.matchAll(TEX_NUM)].map((m) => m[0]);
 
