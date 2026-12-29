@@ -148,6 +148,37 @@ describe('hands as a game pad', () => {
     },
   );
 
+  it.each([7, 10, 15, 20, 25, 30])(
+    'nor is it told to have opened as it comes back open, or once read as a fist: only closed again (%i readings a second)',
+    (hz) => {
+      for (const away of [hand(null), hand('unsure'), undefined])
+        for (const seconds of [1.2, 1.5, 3]) {
+          const { read, show } = playing(1 / hz);
+          show(1, fist());
+          expect(show(seconds, away).closed).toEqual([false, false]);
+          expect(show(0.5, hand('open')).opened).toEqual([0, 0]);
+
+          const misread = playing(1 / hz);
+          misread.show(1, fist());
+          misread.show(seconds, away);
+          misread.read(fist());
+          expect(misread.show(0.5, hand('open')).opened).toEqual([0, 0]);
+
+          show(0.6, hand('open'));
+          const { uses, closed } = show(0.6, fist());
+          expect([uses, closed]).toEqual([2, [true, false]]);
+          expect(read(hand('open')).opened).toEqual([0, 0]);
+          expect(show(0.5, hand('open')).opened).toEqual([2, 0]);
+        }
+      // At the edge for as long, then seen closed: the same fist, and it opens.
+      const { show } = playing(1 / hz);
+      show(1, fist());
+      show(3, hand(null));
+      expect(show(0.5, fist())).toMatchObject({ uses: 1, closed: [true, false] });
+      expect(show(0.5, hand('open')).opened).toEqual([1, 0]);
+    },
+  );
+
   it.each(RATES)(
     'changing the reach for a second hand does not move a straight walk border (%i readings a second)',
     (hz) => {
