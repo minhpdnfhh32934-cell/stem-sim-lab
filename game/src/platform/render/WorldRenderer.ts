@@ -2214,12 +2214,12 @@ export class WorldRenderer implements GameSystem {
       // the corridor, 2026-12-29). Under the entry's light its first frames do it. The player's
       // own head and arms too, which no other view draws; not the hands, nor another glass.
       while (this.warming) await nextFrame(); // never in place of a door's or a room's
-      if (entering || this.renderer !== renderer) return;
+      if (entering || this.renderer !== renderer || !wanted()) return;
       const apart = new Set(meshesIn([this.hands.group, this.mirrors.group]));
       const shown = all.filter(
         (o) => (o.layers.isEnabled(0) || o.layers.isEnabled(SELF_LAYER)) && !apart.has(o),
       );
-      await this.warmDraw(this.firstDraws(renderer, shown), null, WARM_BYTES, undefined, target);
+      await this.warmDraw(this.firstDraws(renderer, shown), null, WARM_BYTES, wanted, target);
     } catch (error) {
       this.game.log.warn('What a mirror reflects did not compile', error);
     }

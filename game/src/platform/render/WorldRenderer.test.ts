@@ -927,6 +927,47 @@ describe('the programs of what a mirror reflects (2026-12-29)', () => {
     expect(device.compileAsync).not.toHaveBeenCalled();
     expect(bind).not.toHaveBeenCalled();
   });
+
+  it('are not drawn into its target once the mirror is gone (2026-12-30)', async () => {
+    // Medium changed to Low in the warm-up: the freed target got framebuffers again, no one's.
+    const device = deviceOf(
+      () => undefined,
+      () => Promise.resolve(),
+    ); // a batch drawn on it would throw
+    const r = made(device) as unknown as {
+      scene: THREE.Scene;
+      compileOnly: () => Promise<number>;
+      firstDraws: (_: unknown, objects: THREE.Object3D[]) => THREE.Object3D[];
+      compileReflected: (target: THREE.WebGLRenderTarget, wanted: () => boolean) => Promise<void>;
+      warmStep: (device: unknown, dt: number) => void;
+      warming: unknown;
+    };
+    vi.spyOn(r, 'compileOnly').mockResolvedValue(0);
+    const first = vi.spyOn(r, 'firstDraws').mockImplementation((_, objects) => objects);
+    r.scene.add(...parts());
+
+    // Gone while its first draws go on.
+    let wanted = true;
+    const drawing = r.compileReflected(mirror, () => wanted);
+    await vi.waitFor(() => {
+      expect(r.warming).not.toBeNull();
+    });
+    wanted = false;
+    r.warmStep(device, 1 / 60);
+    await drawing;
+    expect(r.warming).toBeNull();
+
+    // Gone while it waits for another warm-up to end.
+    first.mockClear();
+    wanted = true;
+    r.warming = {};
+    const waiting = r.compileReflected(mirror, () => wanted);
+    await new Promise((done) => setTimeout(done, 40));
+    wanted = false;
+    r.warming = null;
+    await waiting;
+    expect(first).not.toHaveBeenCalled();
+  });
 });
 
 // The laptop's, the lab tablet's and the wall screen's panels over the world (#481).
