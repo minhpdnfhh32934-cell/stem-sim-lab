@@ -7,6 +7,7 @@ import { runCsv } from '../../simulation/csv';
 import { type ExperimentDefinition, ExperimentDefinitionSchema } from '../../simulation/experiment';
 import { ExperimentSession } from '../../simulation/ExperimentSession';
 import { readings } from '../../simulation/measurement';
+import { thinLensModel } from '../../simulation/models/lens';
 import { springModel } from '../../simulation/models/spring';
 import { titrationModel } from '../../simulation/models/titration';
 import { ExperimentView } from '../render/ExperimentView';
@@ -120,7 +121,9 @@ const VI = createTexts(strings, () => 'vi');
 
 /** A titration station with completed runs at these settings, the last one current. */
 function station(definition = titration, ...settings: Record<string, number>[]) {
-  const model = definition.id === 'hookes-law' ? springModel : titrationModel;
+  const model =
+    { 'hookes-law': springModel, 'converging-lens': thinLensModel }[definition.id] ??
+    titrationModel;
   const session = new ExperimentSession('lab/titration', definition, model);
   session.setReady(true);
   for (const s of settings.length ? settings : [{}]) {
@@ -276,6 +279,19 @@ describe('the decimal mark', () => {
     expect(lines(0.1)).toEqual([0, 0]); // one point: a line from it to itself
     expect(lines(0.1, 0.1)).toEqual([0, 0]);
     expect(lines(0.1, 0.2)).toEqual([1, 1]);
+  });
+
+  it('the analysis names a group once: "f = 0.20 m", not "f f = 0.20 m"', () => {
+    const lens = ExperimentDefinitionSchema.parse(
+      (bundledContent.experiments as { id: string }[]).find((e) => e.id === 'converging-lens'),
+    );
+    const { panel, root } = panelFor(station(lens, {}).view, ENGLISH);
+    const inner = panel as unknown as Inner;
+    inner.analysing = true;
+    inner.render();
+    const seen = root.all().map((n) => n.data);
+    expect(seen.some((s) => /f = 0\.\d+ m/.test(s))).toBe(true);
+    expect(seen.filter((s) => s.includes('f f ='))).toEqual([]);
   });
 
   it('is a point in the CSV and the record, whatever the language', () => {

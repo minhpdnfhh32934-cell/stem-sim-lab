@@ -710,7 +710,7 @@ export class ResultsPanel {
         .map((id, i) => {
           const p = definition.parameters.find((q) => q.id === id);
           const v = values[i] ?? NaN;
-          return p ? `${p.symbol ?? t.of(p, 'label')} ${parameterValue(p, v, t)}` : `${id} ${v}`;
+          return p ? parameterText(p, v, t) : `${id} ${v}`;
         })
         .join(' · ');
     const keys = [...new Map(rows.map((r) => [r.groupKey, r.group])).entries()].sort(
