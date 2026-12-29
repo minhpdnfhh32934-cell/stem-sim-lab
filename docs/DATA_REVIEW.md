@@ -1434,7 +1434,7 @@ hai thứ tiếng nằm trong `scene3d.ts` / `Xxx3DView.tsx` của mỗi bài.
   máng trượt, va chạm và hai dây treo ghi rõ điều kiện (“khi vật chuyển động”, “khi F > 0”, “khi hai vật va chạm”, “với hai dây”…)
   (pending).
 - **REV3-8 · Đột biến điểm: câu giải thích theo đúng hai chuỗi protein** (`src/biology/central/state.ts`, `mutation3d/facts.ts`,
-  `dogma.ts`): thêm/mất bội số của 3 nucleotide ở giữa một bộ ba có thể *thay* amino acid (ATGCAATAA thêm TGT trước vị trí 5: Met–Gln
+  `dogma.ts`): thêm/mất bội số của 3 nucleotide ở giữa một bộ ba có thể _thay_ amino acid (ATGCAATAA thêm TGT trước vị trí 5: Met–Gln
   thành Met–Leu), khi đó ghi “… n amino acid bị thay bằng m amino acid khác”; dịch khung ghi “khung đọc bị lệch từ vị trí đột biến trở
   đi” và nói thêm khi protein không đổi, khi có bộ ba kết thúc sớm hoặc mất bộ ba kết thúc; đổi bộ ba kết thúc này thành bộ ba kết thúc
   khác ghi “vẫn là bộ ba kết thúc”; trình tự vốn không có AUG mà đột biến tạo ra AUG ghi “Tạo bộ ba mở đầu”; mất nucleotide mà ATG vẫn
