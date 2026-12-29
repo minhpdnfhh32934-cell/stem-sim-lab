@@ -6,7 +6,6 @@ import {
   mutatedTranslation,
   translate,
   type Mutation,
-  type Translation,
 } from '../dogma';
 import { EFFECT } from '../state';
 import {
@@ -184,15 +183,13 @@ describe('3D point-mutation model', () => {
       while (q < Math.min(a.length, b.length) - p && a.at(-1 - q) === b.at(-1 - q)) q++;
       return [a.length - p - q, b.length - p - q] as const;
     };
-    /** The bases read, from AUG to the last codon. */
-    const read = (s: { mrna: string; t: Translation }) =>
-      s.t.start < 0 ? '' : s.mrna.slice(s.t.start, s.t.start + 3 * s.t.codons.length);
     const wrong = new Set<string>();
     const met = new Set<string>();
-    // The default gene; the reviewer's; repeats around both ends; no stop codon; no start codon.
+    // The default gene; the reviewers'; repeats around both ends; no stop codon; no start codon.
     for (const coding of [
       CODING,
       'ATGCAATAA',
+      'ATGAAATAAATGAAATAA',
       'AATGATGAAATAATAAG',
       'CATGAAACC',
       'ATGTTTCAATG',
@@ -254,9 +251,9 @@ describe('3D point-mutation model', () => {
         says(/không có bộ ba mở đầu/, /no AUG start codon/, none, true);
         says(/tạo ra một bộ ba AUG/, /creates one/, none && t.start >= 0, true);
         check(!/undefined|NaN/.test(both), 'text');
-        // A start codon lost in a run of equal bases (AATG) that is still there is not lost.
+        // With all from the ATG on still there (AATG without either A), the start codon is not lost.
         if (model.effect === 'startLoss')
-          check(read(model.mutated) !== read(model.normal), 'start');
+          check(!model.mutated.coding.endsWith(coding.slice(n.start)), 'start');
       }
     }
     expect([...wrong].slice(0, 12), `${String(wrong.size)} wrong`).toEqual([]);
