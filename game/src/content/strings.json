@@ -615,7 +615,7 @@
     "results.history": "Lịch sử các lần chạy",
     "results.runs": "Các lần chạy",
     "results.runsEmpty": "Mỗi lần chạy bạn hoàn tất hoặc dừng sẽ được giữ ở đây.",
-    "results.runsHint": "Đánh dấu một lần chạy để xem, 2–{limit} lần để so sánh. Esc giải phóng chuột; Tab và Space cũng dùng được.",
+    "results.runsHint": "Đánh dấu một lần chạy để xem, 2–{limit} lần để so sánh. Bấm Tab để chuyển ô, Space để đánh dấu hoặc bấm nút.",
     "results.workOut": "Tự tính: {quantity}",
     "results.workOutHint": "Dùng số đọc {reading} của lần chạy này; giữ đủ mọi chữ số, không làm tròn.",
     "results.answerField": "Giá trị {quantity} của bạn, tính bằng {unit}",

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Game } from '../../game/Game';
 import type { ExperimentGuide } from '../../gameplay/storage/guide';
 import type { WorldEntity } from '../../world/World';
+import { wrap } from './phoneView';
 
 /** The bezel round the picture (m). */
 const BEZEL = 0.04;
@@ -342,24 +343,29 @@ export class WallScreenView {
     text(t.ui('wallScreen.steps', 'Steps'), mid, 21 * u, 2.2 * u, ACCENT, 700);
     const ticks = wallScreen.ticks(guide);
     y = 25 * u;
-    guide.steps.forEach((step, i) => {
-      if (y > H - 2 * u) return;
+    // Whole sentences, from the step before the one to do now: they do not all fit.
+    const now = guide.steps.findIndex((_, i) => ticks[i] !== true);
+    for (let i = Math.max(0, now - 1); i < guide.steps.length; i++) {
+      const step = guide.steps[i]!;
       const done = ticks[i] === true;
-      c.fillStyle = done ? DONE : PANEL;
-      c.fillRect(mid, y - 1.6 * u, 1.6 * u, 1.6 * u);
-      text(
+      c.font = `400 ${(1.8 * u).toFixed(0)}px ${FONT}`;
+      const instruction = t.of(step, 'instruction');
+      const lines = wrap(
+        c,
         step.optional
-          ? `${t.ui('guide.optional', 'Optional — can be skipped')}: ${t.of(step, 'instruction')}`
-          : t.of(step, 'instruction'),
-        mid + 2.6 * u,
-        y,
-        1.8 * u,
-        done ? DIM : INK,
-        400,
+          ? `${t.ui('guide.optional', 'Optional — can be skipped')}: ${instruction}`
+          : instruction,
         W - mid - 5 * u,
       );
-      y += 3 * u;
-    });
+      if (y + (lines.length - 1) * 2.3 * u > H - 2 * u) break;
+      c.fillStyle = done ? DONE : PANEL;
+      c.fillRect(mid, y - 1.6 * u, 1.6 * u, 1.6 * u);
+      for (const line of lines) {
+        text(line, mid + 2.6 * u, y, 1.8 * u, done ? DIM : INK);
+        y += 2.3 * u;
+      }
+      y += 0.8 * u;
+    }
   }
 
   /** How many of the guide's stocked pieces are on their shelves now (null: none is stocked). */

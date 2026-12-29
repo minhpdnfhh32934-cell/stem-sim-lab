@@ -205,7 +205,10 @@ export function parameterText(
   value: number,
   texts: Texts = ENGLISH,
 ): string {
-  return `${p.symbol ?? texts.of(p, 'label')} ${parameterValue(p, value, texts)}`;
+  const shown = parameterValue(p, value, texts);
+  // A preset may name its quantity itself: "f = 0.10 m", not "f f = 0.10 m".
+  if (p.symbol && shown.startsWith(`${p.symbol} =`)) return shown;
+  return `${p.symbol ?? texts.of(p, 'label')} ${shown}`;
 }
 
 /**

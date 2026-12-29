@@ -601,7 +601,7 @@ export class ResultsPanel {
           ? t.ui('results.runsEmpty', 'Each run you finish or stop is kept here.')
           : t.ui(
               'results.runsHint',
-              'Tick a run to view it, 2–{limit} to compare. Esc frees the mouse; Tab and Space work too.',
+              'Tick a run to view it, 2–{limit} to compare. Tab moves on, Space ticks or presses.',
               { limit: COMPARE_LIMIT },
             ),
       ),
