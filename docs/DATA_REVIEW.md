@@ -1424,3 +1424,21 @@ hai thứ tiếng nằm trong `scene3d.ts` / `Xxx3DView.tsx` của mỗi bài.
   với liên kết hoàn toàn”. Số liệu của sách vẫn cho f = 94 : 1 566 (pending).
 - **AUD2-GAME-1 · Chat phòng LAN của SimLab 3D** (`game/src/platform/ui/ChatView.ts`): câu trả lời khi tin có dấu hiệu khủng hoảng
   (`chat.crisis`: 111, Ngày Mai 096 306 1414, 115, theo `docs/LEGAL_COMPLIANCE.md` §4) và câu từ chối tên (`room.nameBlocked`) (pending).
+- **REV3-7 · Lập công thức phân tử** (`src/chemistry/organic/`): công thức tìm được từ tỉ lệ x : y : z cũng phải cho lại từng phần trăm
+  trong đề (lệch không quá 0,15; đề chỉ cho số nguyên thì không quá 0,5), nếu không thì ghi “Công thức tính được không cho lại các phần
+  trăm đã nhập: hãy kiểm tra lại phần trăm khối lượng và M.” (C 41 %, H 6,6 %, O 52,4 %, M = 180 không còn ra C₆H₁₂O₆) (pending).
+- **REV3-13 · Con lắc đơn có lực cản** (`src/physics/pendulum/scenes.ts`): phương trình góc nhỏ trên Thẻ Khoa học có thêm số hạng cản
+  −c·α̇ như mô phỏng; T₀ ghi riêng là “Chu kì góc nhỏ khi không có lực cản” (pending).
+- **REV3-14 · Thẻ Khoa học chỉ nhận đã kiểm chứng khi có kiểm chứng** (`src/physics/*/scenes.ts`): con lắc quay tròn hoặc đứng yên và vật
+  gắn lò xo không dao động ghi “không có chu kì để đối chiếu / để kiểm chứng”; mặt phẳng nghiêng, xe kéo, xe trôi, xe ben, ròng rọc,
+  máng trượt, va chạm và hai dây treo ghi rõ điều kiện (“khi vật chuyển động”, “khi F > 0”, “khi hai vật va chạm”, “với hai dây”…)
+  (pending).
+- **REV3-8 · Đột biến điểm: câu giải thích theo đúng hai chuỗi protein** (`src/biology/central/state.ts`, `mutation3d/facts.ts`,
+  `dogma.ts`): thêm/mất bội số của 3 nucleotide ở giữa một bộ ba có thể _thay_ amino acid (ATGCAATAA thêm TGT trước vị trí 5: Met–Gln
+  thành Met–Leu), khi đó ghi “… n amino acid bị thay bằng m amino acid khác”; dịch khung ghi “khung đọc bị lệch từ vị trí đột biến trở
+  đi” và nói thêm khi protein không đổi, khi có bộ ba kết thúc sớm hoặc mất bộ ba kết thúc; đổi bộ ba kết thúc này thành bộ ba kết thúc
+  khác ghi “vẫn là bộ ba kết thúc”; trình tự vốn không có AUG mà đột biến tạo ra AUG ghi “Tạo bộ ba mở đầu”; mất nucleotide mà ATG vẫn
+  còn nguyên (TACATG mất CA thành TATG) không gọi là mất bộ ba mở đầu, protein không đổi (pending).
+- **REV3-15 · Ném xiên trong SimLab 3D** (`game/src/content/experiments|questions/projectile-motion.json`): nòng bệ phóng cao hơn sàn
+  nên câu “góc 45° xa nhất” chỉ nói cho ba góc 30°, 45°, 60° ở v₀ = 8 m/s, và lời khuyên ghi góc 30° rơi xa hơn góc 60° ở trạm; hướng dẫn
+  nhắc lấy thước dây ở ngăn PM1 trước khi bắn (pending).

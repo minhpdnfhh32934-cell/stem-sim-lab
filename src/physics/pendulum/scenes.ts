@@ -484,10 +484,20 @@ function card(p: Params): ScienceCardData {
         label: L('Phi tuyến (chính xác)', 'Nonlinear (exact model)'),
       },
       {
-        tex: '\\ddot{\\alpha} \\approx -\\frac{g}{l}\\alpha,\\quad T_0 = 2\\pi\\sqrt{l/g}',
+        tex: `\\ddot{\\alpha} \\approx -\\frac{g}{l}\\alpha${damped ? ' - c\\,\\dot{\\alpha}' : ',\\quad T_0 = 2\\pi\\sqrt{l/g}'}`,
         label: L('Gần đúng góc nhỏ', 'Small-angle approximation'),
       },
-      ...(damped ? [] : [{ tex: 'T = 4\\sqrt{l/g}\\,K(\\sin(\\alpha_0/2))' }]),
+      ...(damped
+        ? [
+            {
+              tex: 'T_0 = 2\\pi\\sqrt{l/g}',
+              label: L('Chu kì góc nhỏ khi không có lực cản', 'Small-angle period without damping'),
+            },
+          ]
+        : []),
+      ...(damped || maxAngle(q) === null
+        ? []
+        : [{ tex: 'T = 4\\sqrt{l/g}\\,K(\\sin(\\alpha_0/2))' }]),
     ],
     assumptions: [
       L(
@@ -514,10 +524,15 @@ function card(p: Params): ScienceCardData {
           'Có lực cản: không có nghiệm giải tích đóng; kết quả là tích phân số RK4 bước rất nhỏ.',
           'With damping there is no closed form; results are fine-step RK4 integration.',
         )
-      : L(
-          'Chu kì đo từ mô phỏng khớp công thức tích phân elliptic (kiểm chứng Dormand–Prince, sai lệch < 10⁻⁹).',
-          'The simulated period matches the elliptic-integral formula (Dormand–Prince check, deviation < 10⁻⁹).',
-        ),
+      : numericPeriodPendulum(q) === null
+        ? L(
+            'Con lắc không dao động qua lại (quay tròn hoặc đứng yên) nên không có chu kì để đối chiếu; góc và tốc độ là tích phân số RK4 bước rất nhỏ, cơ năng được theo dõi liên tục.',
+            'The pendulum does not swing to and fro (it loops or hangs still), so there is no period to compare; the angle and speed are fine-step RK4 integration with the energy monitored throughout.',
+          )
+        : L(
+            'Chu kì đo từ mô phỏng khớp công thức tích phân elliptic (kiểm chứng Dormand–Prince, sai lệch < 10⁻⁹).',
+            'The simulated period matches the elliptic-integral formula (Dormand–Prince check, deviation < 10⁻⁹).',
+          ),
     ...(damped ? { estimatedError: 1e-9 } : {}),
     method: L(
       'RK4 với 8 bước con mỗi Δt = 1/240 s (h ≈ 0,52 ms); mô hình góc nhỏ dùng nghiệm chính xác.',

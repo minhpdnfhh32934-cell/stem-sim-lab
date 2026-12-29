@@ -215,8 +215,8 @@ export const coastingCart: PhysicsScene = {
     ),
     confidence: 'exact',
     confidenceNote: L(
-      'Nghiệm đóng của chuyển động thẳng đều được kiểm bằng nghiệm sự kiện DOPRI5 và engine phys.incline.',
-      'The closed-form uniform-motion result is checked by a DOPRI5 event solution and the phys.incline engine.',
+      'Nghiệm đóng của chuyển động thẳng đều được kiểm bằng engine phys.incline và, khi v₀ > 0, bằng nghiệm sự kiện DOPRI5.',
+      'The closed-form uniform-motion result is checked by the phys.incline engine and, when v₀ > 0, by a DOPRI5 event solution.',
     ),
     method: L(
       'Engine dùng nghiệm chính xác gia tốc không đổi từng bước; trạng thái dừng ở vạch đích.',

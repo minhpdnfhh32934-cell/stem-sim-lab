@@ -316,9 +316,9 @@
     },
     {
       "id": "run",
-      "instruction": "Aim at the launcher, press E (Pull the cord); watch the ball land.",
+      "instruction": "Take the tape measure from shelf PM1 and hook it on the launcher's foot. Then aim at the launcher, press E (Pull the cord); watch the ball land.",
       "vi": {
-        "instruction": "Nhắm vào bệ phóng, nhấn E (Giật dây cò); quan sát bóng cho tới khi chạm sàn."
+        "instruction": "Lấy thước dây ở ngăn PM1, móc vào chân bệ phóng. Rồi nhắm vào bệ phóng, nhấn E (Giật dây cò); quan sát bóng cho tới khi chạm sàn."
       },
       "done": {
         "kind": "completed"
@@ -326,9 +326,9 @@
     },
     {
       "id": "results",
-      "instruction": "Aim at the tape measure, press E: read the range R and compare with theory.",
+      "instruction": "Aim at the tape measure on the launcher's foot (from shelf PM1), press E: read the range R and compare with theory.",
       "vi": {
-        "instruction": "Nhắm vào thước dây, nhấn E: đọc tầm xa R và so sánh với lý thuyết."
+        "instruction": "Nhắm vào thước dây ở chân bệ phóng (lấy ở ngăn PM1), nhấn E: đọc tầm xa R và so sánh với lý thuyết."
       },
       "done": {
         "kind": "viewed"
@@ -376,9 +376,9 @@
       "id": "vary",
       "phase": "results",
       "milestone": "repeated",
-      "text": "Load the next ball, change only θ (try 30° and 60°) and fire again. 45° reaches farthest.",
+      "text": "Load the next ball, keep v₀ at 8 m/s, change only θ (30°, then 60°) and fire again. Of the three, 45° reaches farthest.",
       "vi": {
-        "text": "Nạp quả bóng tiếp theo, chỉ đổi θ (thử 30° và 60°) rồi bắn lại. Góc 45° cho tầm xa lớn nhất."
+        "text": "Nạp quả bóng tiếp theo, giữ v₀ = 8 m/s, chỉ đổi θ (30° rồi 60°) và bắn lại. Trong ba góc, 45° cho tầm xa lớn nhất."
       }
     }
   ],

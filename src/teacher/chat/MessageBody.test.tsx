@@ -105,6 +105,11 @@ describe('MessageBody: multiplication signs and emphasis', () => {
     '2*3*v₀ + 2*3*½',
     '2\\*cos(a) + 2*cos( b )',
     'a ** 2 + b ** 2',
+    // A power glued to its operands: "23 + 42 = 24" with a bold middle until 0.13.1.
+    '2**3 + 4**2 = 24',
+    'x**2 + y**2 = r**2',
+    '(a+b)**2 - 10**-3',
+    'sin**2 x + cos**2 x = 1',
     // A superscript also opens a factor: a root, a fraction, a nuclide.
     'R = 1,2*10⁻¹⁵*³√27',
     'W = 100*4*¹/₂',
@@ -119,6 +124,24 @@ describe('MessageBody: multiplication signs and emphasis', () => {
     render(<MessageBody content={line} />);
     expect(document.body.textContent).toBe(line);
     expect(document.querySelector('em')).toBeNull();
+  });
+
+  it.each([
+    ['**Đáp án: 10**3 m**', 'Đáp án: 10**3 m', ['Đáp án: 10**3 m']],
+    ['Vậy **W = 2**3 + 4**2 = 24** nhé', 'Vậy W = 2**3 + 4**2 = 24 nhé', ['W = 2**3 + 4**2 = 24']],
+    ['Vậy **W = 2**3 + 4**2** nhé', 'Vậy W = 2**3 + 4**2 nhé', ['W = 2**3 + 4**2']],
+    ['**Đáp án: x**2**', 'Đáp án: x**2', ['Đáp án: x**2']],
+    ['Vậy **S = x**2 + y**2**.', 'Vậy S = x**2 + y**2.', ['S = x**2 + y**2']],
+    ['**S = (a+b)**2** nhé', 'S = (a+b)**2 nhé', ['S = (a+b)**2']],
+    ['**Bước** x**2** và **y**', 'Bước x2 và y', ['Bước', '2', 'y']],
+    ['**a**: 2**3 và **b**: 3**2', 'a: 2**3 và b: 3**2', ['a', 'b']],
+    ['Ta có**2 + 3**-4 = 1', 'Ta có2 + 3-4 = 1', ['2 + 3']],
+    ['Khoảng **5**-10 m', 'Khoảng 5-10 m', ['5']],
+    ['**Bước** 2 và **3** vật', 'Bước 2 và 3 vật', ['Bước', '3']],
+  ])('%s: a power and bold on one line', (line, text, strong) => {
+    render(<MessageBody content={line} />);
+    expect(document.body.textContent).toBe(text);
+    expect([...document.querySelectorAll('strong')].map((b) => b.textContent)).toEqual(strong);
   });
 
   it('keeps them inside a bold result', () => {

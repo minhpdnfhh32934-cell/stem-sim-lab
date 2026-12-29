@@ -4,6 +4,7 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { fmtQty } from '@/physics/common/tex';
 import { Equation } from '@/science-card/Equation';
+import { Subscripted } from '@/ui/Subscripted';
 import { bodyActive } from './pick';
 import { sim } from './runtime';
 import { useSimStore } from './simStore';
@@ -35,7 +36,7 @@ export function ObjectPanel() {
         {props.map((pr) => (
           <div key={L(pr.symbol)} className="object-panel__row">
             <dt>
-              {L(pr.label)} <Equation tex={L(pr.symbol)} display={false} />
+              <Subscripted text={L(pr.label)} /> <Equation tex={L(pr.symbol)} display={false} />
             </dt>
             <dd className="mono">
               {Number.isFinite(pr.value) ? fmtQty(locale, pr.value, pr.unit, 4) : '—'}

@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 import { DIM } from '@/core/units';
-import { L, gravityParam, signErrors } from '../../common/scene-helpers';
+import { L, gravityParam, signErrors, slantErrors } from '../../common/scene-helpers';
 import { SRC, sgk10 } from '../../common/sources';
 import { SYM, both, sym } from '../../common/symbols';
 import { texQty } from '../../common/tex';
@@ -320,7 +320,8 @@ export const dumpBed: PhysicsScene = {
     return out;
   },
   validate: (p) => [
-    ...signErrors(dumpBed.params, p, ['m'], ['d', 'muS', 'muK', 'g']),
+    ...signErrors(dumpBed.params, p, ['m', 'g'], ['d', 'muS', 'muK']),
+    ...slantErrors(dumpBed.params, p, 'theta'),
     ...((p.muK ?? 0.3) <= (p.muS ?? 0.4)
       ? []
       : [
@@ -378,8 +379,8 @@ export const dumpBed: PhysicsScene = {
     ),
     confidence: 'exact',
     confidenceNote: L(
-      'Nghiệm chuyển động được so với sự kiện mép đuôi tích phân bằng DOPRI5 và các thành phần lực.',
-      'Motion is checked against a DOPRI5 tail-edge event and force components.',
+      'Góc tới hạn được so với cách chia đôi trên các thành phần lực; khi thùng trượt, chuyển động được so với sự kiện mép đuôi tích phân bằng DOPRI5.',
+      'The critical angle is checked by bisection on the force components; when the crate slides, its motion is checked against a DOPRI5 tail-edge event.',
     ),
     method: L(
       'Giữa các sự kiện, engine phys.incline dùng gia tốc không đổi chính xác.',

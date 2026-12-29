@@ -247,7 +247,8 @@ export function analyzeMutation(coding: string, m: Mutation): MutationAnalysis {
   if (mutated === coding) return { effect: 'unchanged', before, after: afterFull, firstChange };
   const S = before.start;
   if (S < 0) return { effect: 'none', before, after: afterFull, firstChange };
-  const cdsEnd = before.stopIndex >= 0 ? S + 3 * (before.stopIndex + 1) : coding.length;
+  // Without a stop codon the reading runs off the end: bases added there are read too.
+  const cdsEnd = before.stopIndex >= 0 ? S + 3 * (before.stopIndex + 1) : Infinity;
   // Does the mutation hit the bases of the start codon [S, S+3)? An insertion exactly at S goes
   // in front of the A and leaves the ATG intact.
   const touchesStart =
@@ -256,20 +257,19 @@ export function analyzeMutation(coding: string, m: Mutation): MutationAnalysis {
       : m.kind === 'insertion'
         ? m.pos > S && m.pos < S + 3
         : m.pos < S + 3 && m.pos + m.count > S;
-  if (touchesStart && mutated.slice(S, S + 3) !== 'ATG')
-    return { effect: 'startLoss', before, after: afterFull, firstChange };
-  const upstream = !touchesStart && (m.kind === 'insertion' ? m.pos <= S : m.pos < S);
+  // Where the original AUG stands once an indel in front of it has moved it.
+  const moved = S + mutated.length - coding.length;
+  // All up to the ATG, not the ATG alone: AATGATG without its AAT has another ATG in the old place.
+  const lost = touchesStart && mutated.slice(0, S + 3) !== coding.slice(0, S + 3);
+  // In a run such as AATG a base lost "from" the start codon is as well one lost in front of it:
+  // the very same DNA. An AUG further on, even one that reads the same, is another start codon.
+  const inFront = lost && moved >= 0 && mutated.slice(moved) === coding.slice(S);
+  if (lost && !inFront) return { effect: 'startLoss', before, after: afterFull, firstChange };
+  const upstream = inFront || (!touchesStart && (m.kind === 'insertion' ? m.pos <= S : m.pos < S));
   if (upstream || m.pos >= cdsEnd) {
-    // An upstream indel only moves the AUG: it is now expected at S + shift. A different first
-    // AUG means the change created a new start codon in front of the old one.
-    const shift = !upstream
-      ? 0
-      : m.kind === 'insertion'
-        ? m.bases.length
-        : m.kind === 'deletion'
-          ? -m.count
-          : 0;
-    const effect = afterFull.start === S + shift ? 'outsideCds' : 'startGain';
+    // An upstream indel only moves the AUG. A different first AUG means the change created a new
+    // start codon in front of the old one.
+    const effect = afterFull.start === (upstream ? moved : S) ? 'outsideCds' : 'startGain';
     return { effect, before, after: afterFull, firstChange };
   }
   // Keep the original reading frame for the mutated sequence.

@@ -17,6 +17,16 @@ import { compareCheck } from '../tolerance';
 const deg = (d: number) => (d * Math.PI) / 180;
 
 describe('projectile — closed form', () => {
+  it('a throw to the left has a range, never a negative one', () => {
+    const s = horizontalProjectile.solve(
+      { ...horizontalProjectile.defaults, v0: -15, h0: 45, g: 9.81 },
+      'vi',
+    );
+    const range = s.answers.find((a) => a.id === 'range');
+    expect(range?.value).toBeCloseTo(45.434, 2);
+    expect(compareCheck(range?.value ?? 0, range?.check ?? NaN).agrees).toBe(true);
+  });
+
   it('textbook horizontal throw: h = 45 m, v0 = 10 m/s, g = 10 → t = 3 s, L = 30 m', () => {
     const r = projectile({ v0: 10, angle: 0, h0: 45, g: 10 });
     expect(r.flightTime).toBeCloseTo(3, 12);

@@ -365,6 +365,60 @@
         }
       },
       {
+        "id": "zero-ammeter",
+        "instruction": "Before plugging the ammeter in, aim at its zero screw (lower front): G raises, left click lowers, until the needle is on 0.",
+        "refusal": "Zero the ammeter with its screw.",
+        "vi": {
+          "instruction": "Trước khi cắm ampe kế, nhắm vào vít chỉnh 0 (phía dưới mặt): nhấn G để tăng, bấm chuột trái để giảm, cho kim về vạch 0.",
+          "refusal": "Hãy chỉnh 0 ampe kế bằng vít của nó."
+        },
+        "place": "ammeter",
+        "onto": "board",
+        "by": "adjust",
+        "adjust": {
+          "kind": "zero",
+          "of": "turn",
+          "tolerance": 0.25,
+          "standard": "Needle on 0, within ±0.25 of a division",
+          "notice": "The ammeter was not zeroed: its needle started off 0, so every I read on it carries that offset.",
+          "vi": {
+            "notice": "Ampe kế chưa được chỉnh 0: kim của nó lệch khỏi 0 từ đầu, nên mọi giá trị I đọc trên nó đều mang độ lệch đó.",
+            "standard": "Kim ở vạch 0, lệch không quá ±0,25 vạch chia"
+          },
+          "shifts": {
+            "input": "ammeterZero",
+            "per": 0.1
+          }
+        }
+      },
+      {
+        "id": "zero-voltmeter",
+        "instruction": "Before plugging the voltmeter in, aim at its zero screw (lower front): G raises, left click lowers, until the needle is on 0.",
+        "refusal": "Zero the voltmeter with its screw.",
+        "vi": {
+          "instruction": "Trước khi cắm vôn kế, nhắm vào vít chỉnh 0 (phía dưới mặt): nhấn G để tăng, bấm chuột trái để giảm, cho kim về vạch 0.",
+          "refusal": "Hãy chỉnh 0 vôn kế bằng vít của nó."
+        },
+        "place": "voltmeter",
+        "onto": "board",
+        "by": "adjust",
+        "adjust": {
+          "kind": "zero",
+          "of": "turn",
+          "tolerance": 0.25,
+          "standard": "Needle on 0, within ±0.25 of a division",
+          "notice": "The voltmeter was not zeroed: its needle started off 0, so every U read on it carries that offset.",
+          "vi": {
+            "notice": "Vôn kế chưa được chỉnh 0: kim của nó lệch khỏi 0 từ đầu, nên mọi giá trị U đọc trên nó đều mang độ lệch đó.",
+            "standard": "Kim ở vạch 0, lệch không quá ±0,25 vạch chia"
+          },
+          "shifts": {
+            "input": "voltmeterZero",
+            "per": 0.5
+          }
+        }
+      },
+      {
         "id": "resistors",
         "instruction": "Plug R1 in (then R2) and lead them into the supply's loop: R1 alone, R1 and R2 one after the other (series) or side by side (parallel). R1 is the first plugged in.",
         "refusal": "Wire the resistors into the supply's loop first.",
@@ -434,60 +488,6 @@
           "polarity": true
         },
         "optional": true
-      },
-      {
-        "id": "zero-ammeter",
-        "instruction": "Before plugging the ammeter in, aim at its zero screw (lower front): G raises, left click lowers, until the needle is on 0.",
-        "refusal": "Zero the ammeter with its screw.",
-        "vi": {
-          "instruction": "Trước khi cắm ampe kế, nhắm vào vít chỉnh 0 (phía dưới mặt): nhấn G để tăng, bấm chuột trái để giảm, cho kim về vạch 0.",
-          "refusal": "Hãy chỉnh 0 ampe kế bằng vít của nó."
-        },
-        "place": "ammeter",
-        "onto": "board",
-        "by": "adjust",
-        "adjust": {
-          "kind": "zero",
-          "of": "turn",
-          "tolerance": 0.25,
-          "standard": "Needle on 0, within ±0.25 of a division",
-          "notice": "The ammeter was not zeroed: its needle started off 0, so every I read on it carries that offset.",
-          "vi": {
-            "notice": "Ampe kế chưa được chỉnh 0: kim của nó lệch khỏi 0 từ đầu, nên mọi giá trị I đọc trên nó đều mang độ lệch đó.",
-            "standard": "Kim ở vạch 0, lệch không quá ±0,25 vạch chia"
-          },
-          "shifts": {
-            "input": "ammeterZero",
-            "per": 0.1
-          }
-        }
-      },
-      {
-        "id": "zero-voltmeter",
-        "instruction": "Before plugging the voltmeter in, aim at its zero screw (lower front): G raises, left click lowers, until the needle is on 0.",
-        "refusal": "Zero the voltmeter with its screw.",
-        "vi": {
-          "instruction": "Trước khi cắm vôn kế, nhắm vào vít chỉnh 0 (phía dưới mặt): nhấn G để tăng, bấm chuột trái để giảm, cho kim về vạch 0.",
-          "refusal": "Hãy chỉnh 0 vôn kế bằng vít của nó."
-        },
-        "place": "voltmeter",
-        "onto": "board",
-        "by": "adjust",
-        "adjust": {
-          "kind": "zero",
-          "of": "turn",
-          "tolerance": 0.25,
-          "standard": "Needle on 0, within ±0.25 of a division",
-          "notice": "The voltmeter was not zeroed: its needle started off 0, so every U read on it carries that offset.",
-          "vi": {
-            "notice": "Vôn kế chưa được chỉnh 0: kim của nó lệch khỏi 0 từ đầu, nên mọi giá trị U đọc trên nó đều mang độ lệch đó.",
-            "standard": "Kim ở vạch 0, lệch không quá ±0,25 vạch chia"
-          },
-          "shifts": {
-            "input": "voltmeterZero",
-            "per": 0.5
-          }
-        }
       }
     ],
     "assembly": {
@@ -917,14 +917,31 @@
       "vi": {
         "question": "Hai điện trở R1 = {resistance1} Ω và R2 = {resistance2} Ω mắc nối tiếp vào hiệu điện thế {voltage} V. Tìm cường độ dòng điện và hiệu điện thế giữa hai đầu R1."
       },
-      "set": { "voltage": 12, "resistance1": 470, "resistance2": 1000, "configuration": 1 },
-      "find": [{ "theory": "current" }, { "theory": "voltage1" }],
+      "set": {
+        "voltage": 12,
+        "resistance1": 470,
+        "resistance2": 1000,
+        "configuration": 1
+      },
+      "find": [
+        {
+          "theory": "current"
+        },
+        {
+          "theory": "voltage1"
+        }
+      ],
       "steps": [
         {
           "say": "In series the resistances add.",
-          "vi": { "say": "Mắc nối tiếp thì điện trở tương đương bằng tổng các điện trở." },
+          "vi": {
+            "say": "Mắc nối tiếp thì điện trở tương đương bằng tổng các điện trở."
+          },
           "write": "R = R1 + R2 = {resistance1} + {resistance2} = {@equivalentResistance} Ω",
-          "check": { "expr": "resistance1+resistance2", "equals": "equivalentResistance" }
+          "check": {
+            "expr": "resistance1+resistance2",
+            "equals": "equivalentResistance"
+          }
         },
         {
           "say": "Ohm’s law for the whole circuit gives the current, the same in both resistors.",
@@ -932,13 +949,21 @@
             "say": "Định luật Ôm cho cả đoạn mạch cho cường độ dòng điện, như nhau trong hai điện trở."
           },
           "write": "I = U/R = {voltage}/{@equivalentResistance} ≈ {@current} A",
-          "check": { "expr": "voltage/@equivalentResistance", "equals": "current" }
+          "check": {
+            "expr": "voltage/@equivalentResistance",
+            "equals": "current"
+          }
         },
         {
           "say": "Ohm’s law for R1 alone.",
-          "vi": { "say": "Định luật Ôm cho riêng R1." },
+          "vi": {
+            "say": "Định luật Ôm cho riêng R1."
+          },
           "write": "U1 = I·R1 = {@current}·{resistance1} ≈ {@voltage1} V",
-          "check": { "expr": "@current*resistance1", "equals": "voltage1" }
+          "check": {
+            "expr": "@current*resistance1",
+            "equals": "voltage1"
+          }
         }
       ]
     },
@@ -948,8 +973,21 @@
       "vi": {
         "question": "Hai điện trở R1 = {resistance1} Ω và R2 = {resistance2} Ω mắc song song vào hiệu điện thế {voltage} V. Tìm điện trở tương đương và cường độ dòng điện mạch chính."
       },
-      "set": { "voltage": 6, "resistance1": 100, "resistance2": 220, "configuration": 2 },
-      "find": [{ "theory": "equivalentResistance", "symbol": "R" }, { "theory": "current" }],
+      "set": {
+        "voltage": 6,
+        "resistance1": 100,
+        "resistance2": 220,
+        "configuration": 2
+      },
+      "find": [
+        {
+          "theory": "equivalentResistance",
+          "symbol": "R"
+        },
+        {
+          "theory": "current"
+        }
+      ],
       "steps": [
         {
           "say": "In parallel the reciprocals add: the result is smaller than either resistor.",
@@ -968,7 +1006,10 @@
             "say": "Dòng điện mạch chính bằng U chia R — cũng bằng tổng các dòng nhánh U/R1 và U/R2."
           },
           "write": "I = U/R = {voltage}/{@equivalentResistance} ≈ {@current} A",
-          "check": { "expr": "voltage/@equivalentResistance", "equals": "current" }
+          "check": {
+            "expr": "voltage/@equivalentResistance",
+            "equals": "current"
+          }
         }
       ]
     }

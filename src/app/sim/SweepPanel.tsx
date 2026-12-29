@@ -9,6 +9,7 @@ import type { Answer, ParamDef, PhysicsScene } from '@/physics/types';
 import { XYChart } from '@/ui/charts/XYChart';
 import { EmptyState } from '@/ui/EmptyState';
 import { NumberField } from '@/ui/NumberField';
+import { Subscripted } from '@/ui/Subscripted';
 import { useSimStore } from './simStore';
 import {
   SWEEP_MAX_STEPS,
@@ -251,10 +252,10 @@ function SweepChart({ result, def, answer }: Done) {
           <thead>
             <tr>
               <th scope="col">
-                {L(def.label)} ({unitLabel(xUnit, locale)})
+                <Subscripted text={L(def.label)} /> ({unitLabel(xUnit, locale)})
               </th>
               <th scope="col">
-                {L(answer.label)} ({unitLabel(answer.unit, locale)})
+                <Subscripted text={L(answer.label)} /> ({unitLabel(answer.unit, locale)})
               </th>
             </tr>
           </thead>

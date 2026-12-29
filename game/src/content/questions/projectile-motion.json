@@ -13,10 +13,10 @@
     {
       "id": "time-range",
       "name": "Flight time and range",
-      "advice": "On level ground learn t = 2v₀·sin θ/g and L = v₀²·sin 2θ/g. Try at the station: 45° goes farthest, and 30° and 60° land at the same place. Trap: v₀·sin θ/g is only the time to the top.",
+      "advice": "On level ground learn t = 2v₀·sin θ/g and L = v₀²·sin 2θ/g: 45° goes farthest, and 30° and 60° land at the same place. At the station the barrel is above the floor, so 30° lands farther than 60°. Trap: v₀·sin θ/g is only the time to the top.",
       "vi": {
         "name": "Thời gian bay và tầm xa",
-        "advice": "Trên mặt phẳng ngang, nhớ t = 2v₀·sin θ/g và L = v₀²·sin 2θ/g. Thử trên trạm: góc 45° bay xa nhất, góc 30° và 60° rơi cùng một chỗ. Lỗi hay gặp: v₀·sin θ/g chỉ là thời gian lên đến đỉnh."
+        "advice": "Trên mặt phẳng ngang, nhớ t = 2v₀·sin θ/g và L = v₀²·sin 2θ/g: góc 45° bay xa nhất, góc 30° và 60° rơi cùng một chỗ. Ở trạm, nòng cao hơn sàn nên góc 30° rơi xa hơn góc 60°. Lỗi hay gặp: v₀·sin θ/g chỉ là thời gian lên đến đỉnh."
       }
     },
     {

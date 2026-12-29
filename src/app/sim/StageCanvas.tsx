@@ -21,7 +21,7 @@ import {
   writeBlockLabels,
 } from '@/physics/render/draw';
 import type { BodyDef, PhysicsScene, ThemeColors } from '@/physics/types';
-import { earlierPlaces, latestLap, useCompareStore } from './compare';
+import { endlessTracks, useCompareStore } from './compare';
 import { measureSegment } from './measure';
 import { TOUCH_SLACK, pickBody } from './pick';
 import { pinchStep, type Point } from './pinch';
@@ -318,20 +318,20 @@ export function StageCanvas({
       if (sstate.trail && scene.trail) {
         const h = sim.history;
         const end = sstate.scrubTime !== null ? h.indexAt(sstate.scrubTime) + 1 : h.length;
-        const lap = scene.endless
-          ? latestLap(h, end, scene.period?.(p))
-          : { from: 0, stride: Math.max(1, Math.floor(end / 600)) };
-        const { from, stride } = lap;
-        const tracks: { x: number; y: number }[][] = [];
-        for (let i = from; i < end; i += stride) {
-          const s = h.states[i];
-          if (!s) continue;
-          scene.trail(s, p).forEach((pt, k) => {
-            (tracks[k] ??= []).push(pt);
-          });
+        const tracks: { x: number; y: number }[][] = scene.endless
+          ? endlessTracks(h, scene, p, end, state, sim.renderTime)
+          : [];
+        if (!scene.endless) {
+          const stride = Math.max(1, Math.floor(end / 600));
+          for (let i = 0; i < end; i += stride) {
+            const s = h.states[i];
+            if (!s) continue;
+            scene.trail(s, p).forEach((pt, k) => {
+              (tracks[k] ??= []).push(pt);
+            });
+          }
+          scene.trail(state, p).forEach((pt, k) => (tracks[k] ??= []).push(pt));
         }
-        scene.trail(state, p).forEach((pt, k) => (tracks[k] ??= []).push(pt));
-        for (const tr of earlierPlaces(h, scene, p, lap)) polyline(c, cam, tr, colors.accent, 1.6);
         for (const tr of tracks) polyline(c, cam, tr, colors.accent, 1.6);
       }
       scene.draw({

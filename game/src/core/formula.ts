@@ -98,6 +98,10 @@ interface Atom {
   readonly kind: 'number' | 'quantity' | 'word' | 'group' | 'root';
 }
 
+/** A decimal point, or the comma `decimalComma` made of it, with its digit after it. */
+const decimalMark = (src: string, j: number) =>
+  /[.,]/.test(src[j] ?? '') && DIGIT.test(src[j + 1] ?? '');
+
 /** The atom starting at `i`, or null (an operator, a space, punctuation). */
 function atomAt(src: string, i: number): Atom | null {
   const c = src[i] ?? '';
@@ -117,7 +121,7 @@ function atomAt(src: string, i: number): Atom | null {
   }
   if (DIGIT.test(c)) {
     let j = i;
-    while (DIGIT.test(src[j] ?? '') || (src[j] === '.' && DIGIT.test(src[j + 1] ?? ''))) j++;
+    while (DIGIT.test(src[j] ?? '') || decimalMark(src, j)) j++;
     return { start: i, end: j, raw: src.slice(i, j), kind: 'number' };
   }
   if (LETTER.test(c)) {
@@ -289,7 +293,7 @@ function written(src: string, start: number, end: number, offset: number): Run[]
       } else {
         while (
           j < end &&
-          /[\p{L}0-9.−-]/u.test(src[j] ?? '') &&
+          (/[\p{L}0-9.−-]/u.test(src[j] ?? '') || decimalMark(src, j)) &&
           !(j > i + 1 && /[−-]/u.test(src[j] ?? ''))
         )
           j++;

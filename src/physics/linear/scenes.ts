@@ -3,7 +3,7 @@ import type { Locale } from '@/app/i18n/types';
 import { dopri5 } from '@/core/ode/dopri5';
 import { DIM } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
-import { L } from '../common/scene-helpers';
+import { L, signErrors } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { fmtQty, texNum, texQty } from '../common/tex';
 import { niceStep } from '../render/camera';
@@ -508,6 +508,7 @@ const common = (accel: boolean) => ({
   autoDefaults: (p: Params, src: Record<string, 'problem' | 'default' | 'user'>): Params =>
     src.tEnd === 'default' ? { ...p, tEnd: autoTimeSpan(p, accel) } : p,
   suggestedSpeed: (p: Params) => autoSpeed(p.tEnd ?? 10),
+  validate: (p: Params) => signErrors([tEnd], p, ['tEnd']),
 });
 
 export const uniformMotion: PhysicsScene = {

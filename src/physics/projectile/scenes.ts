@@ -13,7 +13,7 @@ import {
   signErrors,
 } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
-import { fmtQty, texNum, texQty } from '../common/tex';
+import { fmtQty, texNum, texQty, texSquare } from '../common/tex';
 import type {
   Answer,
   BodyDef,
@@ -390,7 +390,7 @@ function draw(
         cam,
         r.range / 2,
         0,
-        `L = ${fmtQty(opts.locale, r.range, 'm', 3)}`,
+        `L = ${fmtQty(opts.locale, Math.abs(r.range), 'm', 3)}`,
         c.muted,
         'center',
         { x: 0, y: 34 },
@@ -750,18 +750,18 @@ function solveGeneral(p: Params, locale: Locale, kind: ProjectileKind): Solution
       'Vật chạm đất khi y = 0, lấy nghiệm dương:',
       'The object lands when y = 0 (positive root):',
     ),
-    tex: `t = \\frac{v_{0y} + \\sqrt{v_{0y}^2 + 2 g h_0}}{g} = \\frac{${n(r.vy0)} + \\sqrt{${n(r.vy0)}^2 + 2\\cdot ${n(g)}\\cdot ${n(h0)}}}{${n(g)}} = ${q(r.flightTime, 's')}`,
+    tex: `t = \\frac{v_{0y} + \\sqrt{v_{0y}^2 + 2 g h_0}}{g} = \\frac{${n(r.vy0)} + \\sqrt{${texSquare(locale, r.vy0)} + 2\\cdot ${n(g)}\\cdot ${n(h0)}}}{${n(g)}} = ${q(r.flightTime, 's')}`,
   });
   if (kind !== 'free') {
     steps.push({
       text: L('Tầm xa:', 'Range:'),
-      tex: `L = v_{0x}\\, t = ${n(r.vx0)}\\cdot ${n(r.flightTime)} = ${q(r.range, 'm')}`,
+      tex: `L = ${r.vx0 < 0 ? '|v_{0x}|' : 'v_{0x}'}\\, t = ${n(Math.abs(r.vx0))}\\cdot ${n(r.flightTime)} = ${q(Math.abs(r.range), 'm')}`,
     });
   }
   if (r.vy0 > 0) {
     steps.push({
       text: L('Độ cao cực đại (khi v_y = 0):', 'Maximum height (when v_y = 0):'),
-      tex: `H = h_0 + \\frac{v_{0y}^2}{2g} = ${n(h0)} + \\frac{${n(r.vy0)}^2}{2\\cdot ${n(g)}} = ${q(r.maxHeight, 'm')}`,
+      tex: `H = h_0 + \\frac{v_{0y}^2}{2g} = ${n(h0)} + \\frac{${texSquare(locale, r.vy0)}}{2\\cdot ${n(g)}} = ${q(r.maxHeight, 'm')}`,
     });
   }
   steps.push({
@@ -769,7 +769,7 @@ function solveGeneral(p: Params, locale: Locale, kind: ProjectileKind): Solution
       'Tốc độ khi chạm đất (bảo toàn cơ năng):',
       'Speed at impact (conservation of mechanical energy):',
     ),
-    tex: `v = \\sqrt{v_0^2 + 2 g h_0} = \\sqrt{${n(inp.v0)}^2 + 2\\cdot ${n(g)}\\cdot ${n(h0)}} = ${q(r.impactSpeed, 'm/s')}`,
+    tex: `v = \\sqrt{v_0^2 + 2 g h_0} = \\sqrt{${texSquare(locale, inp.v0)} + 2\\cdot ${n(g)}\\cdot ${n(h0)}} = ${q(r.impactSpeed, 'm/s')}`,
   });
 
   const answers: Answer[] = [
@@ -788,9 +788,10 @@ function solveGeneral(p: Params, locale: Locale, kind: ProjectileKind): Solution
     answers.push({
       id: 'range',
       label: L('Tầm xa', 'Range'),
-      value: r.range,
+      // A distance: thrown to the left, the body lands at a negative x.
+      value: Math.abs(r.range),
       unit: 'm',
-      check: chk.range,
+      check: Math.abs(chk.range),
     });
   }
   answers.push(
@@ -830,7 +831,7 @@ function solveGeneral(p: Params, locale: Locale, kind: ProjectileKind): Solution
         'Góc ném cho tầm xa lớn nhất với v₀ và h₀ này:',
         'The launch angle that gives the longest range for this v₀ and h₀:',
       ),
-      tex: `\\tan\\alpha = \\frac{v_0}{\\sqrt{v_0^2 + 2 g h_0}} = \\frac{${n(inp.v0)}}{\\sqrt{${n(inp.v0)}^2 + 2\\cdot ${n(g)}\\cdot ${n(h0)}}} \\;\\Rightarrow\\; \\alpha = ${q(best, 'deg')}`,
+      tex: `\\tan\\alpha = \\frac{v_0}{\\sqrt{v_0^2 + 2 g h_0}} = \\frac{${n(inp.v0)}}{\\sqrt{${texSquare(locale, inp.v0)} + 2\\cdot ${n(g)}\\cdot ${n(h0)}}} \\;\\Rightarrow\\; \\alpha = ${q(best, 'deg')}`,
     });
   }
   return { answers, steps };
@@ -1461,7 +1462,7 @@ function solveVariant(p: Params, locale: Locale, id: 'droneDrop' | 'tableEdge'):
         `Giữa tấm đích cách điểm thả D = ${fmtQty('vi', D, 'm', 4)} theo phương ngang; để rơi vào đó (L = D) phải thả từ độ cao:`,
         `The middle of the mat is D = ${fmtQty('en', D, 'm', 4)} away horizontally; to land there (L = D) the drop height must be:`,
       ),
-      tex: `h_0 = \\frac{g D^2}{2 v_0^2} = \\frac{${n(inp.g)}\\cdot ${n(D)}^2}{2\\cdot ${n(inp.v0)}^2} = ${texQty(locale, height, 'm')}`,
+      tex: `h_0 = \\frac{g D^2}{2 v_0^2} = \\frac{${n(inp.g)}\\cdot ${texSquare(locale, D)}}{2\\cdot ${texSquare(locale, inp.v0)}} = ${texQty(locale, height, 'm')}`,
     });
   }
   return { answers, steps };

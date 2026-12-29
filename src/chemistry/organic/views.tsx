@@ -47,6 +47,10 @@ const REFUSAL: Record<Exclude<FormulaResult, { ok: true }>['reason'], LocalizedT
     'Phân tử khối không phải là bội của khối lượng công thức đơn giản nhất: hãy kiểm tra lại M.',
     'The molar mass is not a multiple of the simplest formula’s mass: check M.',
   ),
+  mismatch: L(
+    'Công thức tính được không cho lại các phần trăm đã nhập: hãy kiểm tra lại phần trăm khối lượng và M.',
+    'The formula worked out does not give the percentages entered: check them and M.',
+  ),
 };
 
 const NO_BAND = L('Bảng 10.2 không ghi', 'Not in Table 10.2');

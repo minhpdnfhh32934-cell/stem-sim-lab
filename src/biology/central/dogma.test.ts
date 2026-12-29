@@ -6,10 +6,12 @@ import {
   codingToMrna,
   codonEntry,
   complement,
+  mutate,
   mutatedTranslation,
   strandDirection,
   transcribeTemplate,
   translate,
+  type Mutation,
 } from './dogma';
 import { parseInput } from './state';
 
@@ -131,10 +133,96 @@ describe('mutations around the start codon (default lesson sequence)', () => {
     expect(analyzeMutation(SEQ, { kind: 'substitution', pos: 4, base: 'C' }).effect).toBe(
       'startLoss',
     );
-    expect(analyzeMutation(SEQ, { kind: 'deletion', pos: 2, count: 2 }).effect).toBe('startLoss');
+    expect(analyzeMutation(SEQ, { kind: 'deletion', pos: 2, count: 3 }).effect).toBe('startLoss');
     expect(analyzeMutation(SEQ, { kind: 'insertion', pos: 4, bases: 'C' }).effect).toBe(
       'startLoss',
     );
+  });
+
+  it('an ATG still there is not lost: TACATG without its CA is TATG, as without its AC', () => {
+    const [ca, ac] = [2, 1].map((pos) => analyzeMutation(SEQ, { kind: 'deletion', pos, count: 2 }));
+    expect(ca?.effect).toBe('outsideCds');
+    expect(ca?.after.protein).toBe('MAFKGW');
+    expect(ca).toEqual(ac);
+  });
+
+  it('a start codon destroyed is lost, though the same frame comes again further on', () => {
+    const a = analyzeMutation('ATGAAATAAATGAAATAA', { kind: 'substitution', pos: 0, base: 'C' });
+    expect(a.effect).toBe('startLoss');
+    expect(a.after).toMatchObject({ start: 9, protein: 'MK' });
+  });
+
+  it('start loss: exactly when no way of making the same DNA leaves the ATG alone', () => {
+    const bases = ['A', 'C', 'G', 'T'];
+    const longer = (list: string[]) => list.flatMap((w) => bases.map((b) => w + b));
+    const words = [bases, longer(bases), longer(longer(bases))].flat();
+    const wrong: string[] = [];
+    const met = { startLoss: 0, outsideCds: 0, startGain: 0, other: 0 };
+    for (const gene of [
+      SEQ,
+      CODING,
+      // The same frame twice or more, right behind one another and with bases in front of each.
+      'ATGAAATAAATGAAATAA',
+      'ATATGGCTAAATATGGCTAA',
+      'GATGCATGCATGCTAGATGCATGCATGCTAG',
+      'ATGATGATGTAA',
+      'AATGATGAAATAATAAG',
+      'AAATGAAATGAAATGA',
+      // Repeats around the ATG; no stop codon.
+      'ATATATGTGTGCATAA',
+      'CATGAAACC',
+      'ATGTTTCAATG',
+    ]) {
+      const S = gene.indexOf('ATG');
+      const at = Array.from({ length: gene.length + 1 }, (_, i) => i);
+      const edits: Mutation[] = [
+        ...at
+          .slice(0, -1)
+          .flatMap((pos) => bases.map((base): Mutation => ({ kind: 'substitution', pos, base }))),
+        ...at.flatMap((pos) => words.map((w): Mutation => ({ kind: 'insertion', pos, bases: w }))),
+        ...[1, 2, 3].flatMap((count) =>
+          at.slice(0, -count).map((pos): Mutation => ({ kind: 'deletion', pos, count })),
+        ),
+      ];
+      for (const m of edits) {
+        const dna = mutate(gene, m);
+        if (dna === gene) continue;
+        // Every place where an edit of this kind and size gives this very DNA.
+        const size = Math.abs(dna.length - gene.length);
+        const places = at.filter((p) =>
+          m.kind === 'substitution'
+            ? p === m.pos
+            : m.kind === 'insertion'
+              ? gene.slice(0, p) + dna.slice(p, p + size) + gene.slice(p) === dna
+              : p + size <= gene.length && gene.slice(0, p) + gene.slice(p + size) === dna,
+        );
+        const ends = (p: number) =>
+          m.kind === 'insertion' ? p : p + (m.kind === 'deletion' ? size : 1);
+        const front = places.some((p) => ends(p) <= S);
+        const behind = places.some((p) => p >= S + 3);
+        const { effect, after } = analyzeMutation(gene, m);
+        const right =
+          !front && !behind
+            ? effect === 'startLoss'
+            : behind
+              ? effect !== 'startLoss'
+              : // Only in front: the old ATG is the first one still, or a new one stands before it.
+                effect ===
+                (dna.indexOf('ATG') === S + dna.length - gene.length ? 'outsideCds' : 'startGain');
+        const same =
+          effect !== 'outsideCds' || after.protein === translate(codingToMrna(gene)).protein;
+        if (!right || !same) wrong.push(`${gene} ${JSON.stringify(m)} ${effect}`);
+        met[effect in met ? (effect as keyof typeof met) : 'other']++;
+      }
+    }
+    expect(wrong.slice(0, 12), `${String(wrong.length)} wrong`).toEqual([]);
+    expect(Math.min(...Object.values(met))).toBeGreaterThan(50);
+  });
+
+  it('bases added after a frame without a stop codon are read too', () => {
+    const a = analyzeMutation('ATGAAA', { kind: 'insertion', pos: 6, bases: 'GGC' });
+    expect(a.effect).toBe('inFrameIndel');
+    expect(a.after.protein).toBe('MKG');
   });
 
   it('an upstream change that creates a new AUG in front is not called a start loss', () => {

@@ -5,7 +5,7 @@ import type { ScienceCardData } from '@/science-card/types';
 import { L, gravityParam, massParam, signErrors } from '../common/scene-helpers';
 import { SRC, sgk10 } from '../common/sources';
 import { SYM, both, plain, sym } from '../common/symbols';
-import { fmtQty, texNum, texQty } from '../common/tex';
+import { fmtQty, texNum, texQty, texSquare } from '../common/tex';
 import { arrow, circle, line, polygon, polyline, text, vectorScale } from '../render/draw';
 import type {
   Answer,
@@ -311,11 +311,11 @@ function solve(p: Params, locale: Locale): Solution {
         'Chọn mốc thế năng tại mặt đất (y = 0). Không có ma sát nên cơ năng bảo toàn:',
         'Take U = 0 at the ground (y = 0). Without friction, mechanical energy is conserved:',
       ),
-      tex: `${sym(locale).mechanical} = mgh_0 + \\tfrac{1}{2} m v_0^2 = ${n(m)}\\cdot ${n(g)}\\cdot ${n(y0)} + \\tfrac{1}{2}\\cdot ${n(m)}\\cdot ${n(v0)}^2 = ${Q(E, 'J')}`,
+      tex: `${sym(locale).mechanical} = mgh_0 + \\tfrac{1}{2} m v_0^2 = ${n(m)}\\cdot ${n(g)}\\cdot ${n(y0)} + \\tfrac{1}{2}\\cdot ${n(m)}\\cdot ${texSquare(locale, v0)} = ${Q(E, 'J')}`,
     },
     {
       text: L('Tại điểm thấp nhất của máng:', 'At the lowest point of the track:'),
-      tex: `v = \\sqrt{v_0^2 + 2g(h_0 - h_{min})} = \\sqrt{${n(v0)}^2 + 2\\cdot ${n(g)}\\cdot(${n(y0)} - ${n(hMin)})} = ${Q(vLow, 'm/s')}`,
+      tex: `v = \\sqrt{v_0^2 + 2g(h_0 - h_{min})} = \\sqrt{${texSquare(locale, v0)} + 2\\cdot ${n(g)}\\cdot(${n(y0)} - ${n(hMin)})} = ${Q(vLow, 'm/s')}`,
     },
     {
       text: L('Độ cao lớn nhất vật có thể đạt tới (v = 0):', 'Highest point reachable (v = 0):'),
@@ -420,8 +420,8 @@ function card(): ScienceCardData {
     ],
     confidence: 'exact',
     confidenceNote: L(
-      'Tốc độ tính từ bảo toàn cơ năng; kiểm chứng bằng tích phân Dormand–Prince phương trình chuyển động có ràng buộc.',
-      'Speeds follow from energy conservation, cross-checked by Dormand–Prince integration of the constrained motion.',
+      'Tốc độ tính từ bảo toàn cơ năng; khi vật trượt tới điểm thấp nhất, tốc độ ở đó được kiểm chứng bằng tích phân Dormand–Prince phương trình chuyển động có ràng buộc.',
+      'Speeds follow from energy conservation; when the body slides to the lowest point, its speed there is cross-checked by Dormand–Prince integration of the constrained motion.',
     ),
     method: L(
       'RK4 với 8 bước con mỗi Δt = 1/240 s; độ trôi cơ năng được theo dõi liên tục.',
@@ -549,5 +549,9 @@ export const energyConservation: PhysicsScene = {
   ],
   view,
   draw,
-  trail: (s) => [{ x: s[TS.x] ?? 0, y: s[TS.y] ?? 0 }],
+  // The height from x, so a place between two samples is on the track too.
+  trail: (s, p) => {
+    const x = s[TS.x] ?? 0;
+    return [{ x, y: trackFor(p).f(x) }];
+  },
 };
