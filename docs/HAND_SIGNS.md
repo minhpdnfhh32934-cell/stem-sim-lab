@@ -214,7 +214,8 @@ sửa của game cùng chạy: trung vị 10,0 → 3,2 giây khi đọc tay tố
 ngay lần nắm đầu 33 → 90 % và 18 → 95 % (`docs/GAME.md`). Đi tới chỗ cần tới thì không nhanh hơn. Đây là tay giả lập.
 
 **Nối hai nửa (SimLab và game).** `HandPlay` có hai bản khai báo, `src/app/game/gameHand.ts` và `game/src/platform/net/simlabHost.ts`; `gameHand.test.ts` làm
-typecheck báo lỗi khi hai bản khác nhau. `src/app/game/handPlaysGame.test.ts` đưa khớp của một bàn tay **vẽ** (không phải người) qua đúng mạng và luật của app vào game không
+typecheck báo lỗi khi hai bản khác nhau. Game nhận mọi lần đọc trong giây vừa qua theo thứ tự (`readings`) và đi qua từng lần một, nên kết quả không phụ
+thuộc tốc độ khung hình (`src/app/game/handFrames.test.ts`). `src/app/game/handPlaysGame.test.ts` đưa khớp của một bàn tay **vẽ** (không phải người) qua đúng mạng và luật của app vào game không
 màn hình: kéo quả nặng rồi thả, đặt cổng quang vào một vạch, chọn một trong hai việc, lấy viên bi nằm cạnh tâm ngắm.
 
 **Chưa có người thật nào thử những thay đổi này**, kể cả việc kéo bằng nắm tay.
