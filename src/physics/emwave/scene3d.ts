@@ -253,6 +253,8 @@ export function buildEmScene(
         [SPAN / 2 + 1.3, 0, 0],
       ],
       fitMargin: 1.02,
+      // The source's name hangs below the lowest point of the frame: off the caption.
+      ...(texts.source ? { labelInsets: { bottom: 22 } } : {}),
     },
     setTime: place,
     state: () => {

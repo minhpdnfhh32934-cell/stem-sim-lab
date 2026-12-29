@@ -452,6 +452,23 @@ test('the open chat takes its own column: it never covers the simulation (user r
   expect(outside).toEqual([]);
   expect(await overflow(page)).toBeLessThanOrEqual(0);
 
+  // The narrow library still reads: no topic name under its lesson numbers (0.13.1 had 12 of 17).
+  await page.locator('.sidebar').getByRole('radio', { name: 'Lớp 10' }).click();
+  const rows = page.locator('.tree__topic--button:has(.tree__lessons)');
+  await expect(rows.first()).toBeVisible();
+  const covered = await rows.evaluateAll((all) =>
+    all
+      .filter((row) => {
+        const name = document.createRange();
+        name.selectNodeContents(row.querySelector('.tree__topic-title') as Element);
+        const a = name.getBoundingClientRect();
+        const b = (row.querySelector('.tree__lessons') as Element).getBoundingClientRect();
+        return a.right > b.left && b.right > a.left && a.bottom > b.top + 1 && b.bottom > a.top + 1;
+      })
+      .map((row) => row.textContent),
+  );
+  expect(covered).toEqual([]);
+
   // Closed: the learner's widths come back.
   await page.getByRole('button', { name: 'Đóng chat' }).first().click();
   await expect.poll(async () => (await box('.shell__center')).width).toBe(before.width);
