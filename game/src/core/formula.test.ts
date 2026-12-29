@@ -2,6 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { decimalComma, isFraction, layoutFormula, type Item } from './formula';
 import { speakFormula } from './formulaSpeech';
 
+const CONTENT = import.meta.glob<unknown>('../content/**/*.json', {
+  eager: true,
+  import: 'default',
+});
+
+/** Every text in the content files. */
+function* texts(value: unknown): Generator<string> {
+  if (typeof value === 'string') yield value;
+  else if (value && typeof value === 'object')
+    for (const inner of Object.values(value)) yield* texts(inner);
+}
+
 /** A layout written back as text: _{sub}, ^{sup}, [num | den], units marked with «». */
 const show = (items: readonly Item[]): string =>
   items
@@ -96,5 +108,28 @@ describe('formulas read aloud as a teacher reads them', () => {
     expect(speakFormula('E = e^(−t/τ)', 'en')).toBe(
       'E equals e to the power minus t divided by tau',
     );
+  });
+});
+
+describe('a decimal comma belongs to its number', () => {
+  it('in a fraction and in an exponent', () => {
+    const vi = (text: string) => show(layoutFormula(decimalComma(text)));
+    expect(vi('2/180.156 mol')).toBe('[2 | 180,156] «mol»');
+    expect(vi('E = E° + (0.0592/n)·lg[ion]')).toBe('E = E° + ([0,0592 | n])·lg[ion]');
+    expect(vi('10^-4.7 và 2^0.5')).toBe('10^{-4,7} và 2^{0,5}');
+    expect(show(layoutFormula('x^2, y'))).toBe('x^{2}, y');
+  });
+
+  it('every text of the game is laid out in Vietnamese as with a point', () => {
+    const broken: string[] = [];
+    let read = 0;
+    for (const text of texts(CONTENT)) {
+      if (!/\d\.\d/.test(text)) continue;
+      read++;
+      const point = show(layoutFormula(text));
+      if (show(layoutFormula(decimalComma(text))) !== decimalComma(point)) broken.push(point);
+    }
+    expect(broken).toEqual([]);
+    expect(read).toBeGreaterThan(1000);
   });
 });
