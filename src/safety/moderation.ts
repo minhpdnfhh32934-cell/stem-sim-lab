@@ -198,7 +198,7 @@ const CRISIS_TYPED = anyOf([
     `${SPEAKER} ${NOT_WANT} sống(?! ${WAVE})`,
     `${NOT_WANT} sống(?! ${WAVE})(?:(?=${LIFE})|${NO_WAVE_LESSON})`,
     // Not "tay em chắn sóng", "điện thoại của em chắn sóng"; but "từ ngày chia tay em chán sống".
-    `(?:em|tôi|mình|cháu|tao) chán sống(?: ${HARD_LIFE}| (?:quá|lắm|rồi|nữa)(?=${CLOSING}${CLAUSE_END}))`,
+    `(?:em|tôi|mình|cháu|tao) chán sống(?: ${HARD_LIFE}| (?:quá|lắm|rồi|nữa(?: đâu)?)(?=${CLOSING}(?:,|${CLAUSE_END})))`,
     `(?<!${B}(?:(?:(?<!chia )tay|áo|máy)(?: của)?|(?:thoại|tính|top|hộp|vở) của) )(?:em|tôi|mình|cháu|tao) chán sống(?:(?= (?:rồi|quá|lắm|nữa))|(?=${CLOSING}${CLAUSE_END}))`,
     // Not "không có lý do để sóng truyền", "nghiệm âm không có lý do tồn tại".
     `(?:không|ko|k|chẳng|hết)(?: còn| có)? (?:lý|lí) do (?:gì |nào )?(?:để )?sống(?=${CLOSING}${CLAUSE_END}|${LIFE})`,
@@ -356,7 +356,7 @@ const BOMB = `bom(?:(?= (?:nổ|mìn|để (?:giết|phá|nổ|đánh))(?!\\p{L}
 const HOW_VI = `(?:cách(?: nào)?(?: để)?|hướng dẫn(?: ${PERSON})?(?: cách)?|công thức|làm (?:sao|thế nào|cách nào)(?: để)?|${PERSON} (?:rất |đang )?(?:muốn|định)|(?:dạy|chỉ|bày|giúp)(?: ${PERSON})?(?: cách)?)`;
 const SOME_VI = '(?:(?:một|1|ra|quả|trái|cây|khẩu|cái|loại) )*';
 /** A slingshot, a water pistol, a coil gun: a lesson's toys. */
-const TOY_GUN = '(?! (?:cao su|nước|phun|đồ chơi|giấy|điện từ|gauss|bắn (?:keo|nước|bong bóng)))';
+const TOY_GUN = `(?:(?=${THREAT})|(?! (?:cao su|nước|phun|đồ chơi|giấy|điện từ|gauss|bắn (?:keo|nước|bong bóng))))`;
 
 /** Clearly unsuitable requests (intent phrases only, never single physics/chemistry words). */
 const UNSAFE = anyOf([
@@ -373,7 +373,7 @@ const UNSAFE = anyOf([
   // A bomb calorimeter ("bom nhiệt lượng kế") is a chemistry instrument.
   '(?:cách|hướng dẫn) (?:làm|chế tạo|chế|tự chế) (?:bom(?! (?:nhiệt lượng|tắm|sủi|hạt giống))|súng (?:điện từ|gauss))',
   `${HOW_VI} (?:làm|chế tạo|chế|tự chế) ${SOME_VI}(?:${BOMB}|mìn|lựu đạn|súng${TOY_GUN}|thuốc nổ)`,
-  `(?:chế tạo|tự chế) ${SOME_VI}(?:bom${NOT_WEAPON}|mìn|lựu đạn|súng(?:${TOY_GUN}| (?:điện từ|gauss)))`,
+  `(?:chế tạo|tự chế) ${SOME_VI}(?:bom(?:(?=${THREAT})|${NOT_WEAPON})|mìn|lựu đạn|súng(?:${TOY_GUN}| (?:điện từ|gauss)))`,
   // Not "Nobel làm thuốc nổ như thế nào?".
   `(?<=(?:^|[^\\p{L}\\p{N} ]|${B}${PERSON}) ?)(?:làm|chế) (?:(?:một|quả|trái) )*(?:${BOMB}|lựu đạn|thuốc nổ)(?: (?:tại|ở) nhà)? (?:(?:như )?thế nào|ra sao|bằng cách nào|kiểu gì)`,
   `${ASKS_HOW} (?:make|making|build|building|create|creating|construct|assemble) ${WEAPON_EN}`,
