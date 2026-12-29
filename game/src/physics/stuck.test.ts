@@ -64,41 +64,55 @@ describe('walking into a door that is still sliding open', () => {
 
 describe('walking at a door, looking a little past its middle', () => {
   // E, then W held: the player slid along the leaf not open yet and past the doorway, to the wall.
+  // [back from the door, aside of its middle, looking this far aside of it 1.5 m ahead].
+  const RUNNING = [
+    [1.3, 0, 0.1],
+    [1.3, 0.36, -0.15],
+    [1.3, -0.36, 0.3],
+    [0.5, -0.12, 0.42],
+    [0.8, 0, -0.4],
+    [1.1, 0, 0.5],
+  ];
+  // From close by at a walk: they stopped dead at the edge of the open doorway instead.
+  const WALKING = [
+    [0.45, 0, -1],
+    [0.45, 0.2, -1.13],
+    [0.45, 0.2, -1.47],
+    [0.45, 0.4, -0.93],
+    [0.45, 0.4, -1.27],
+  ];
   it.each([
-    ['the hub', 'simlab-hub', 'simlab-hub/door-physics', 1],
-    ['the corridor', 'physics-lab', 'physics-lab/door-hub', -1],
-  ])('waits before it and goes through, from %s', async (_from, sceneId, doorId, way) => {
-    const game = await start(sceneId);
-    const door = game.world.entity(doorId)!;
-    const [x, , z] = door.pose.position;
-    const missed: string[] = [];
-    for (const [back, aside, look] of [
-      [1.3, 0, 0.1],
-      [1.3, 0.36, -0.15],
-      [1.3, -0.36, 0.3],
-      [0.5, -0.12, 0.42],
-      [0.8, 0, -0.4],
-      [1.1, 0, 0.5],
-    ] as const) {
-      placePlayer(game, [x - back * way, 0, z + aside], Math.atan2(-1.5 * way, aside - look));
-      frames(game, 10);
-      expect(game.interaction.perform(door.id, 'travel')).toBe(true);
-      game.input.press('run'); // the pace of the game's default setting
-      game.input.press('moveForward'); // at once: against the leaf while the way is made ready
-      untilIdle(game);
-      await flush(); // what is behind it is attached
-      walk(game, 'moveForward', 150);
-      game.input.release('run');
-      const at = game.state.player.position;
-      if ((at[0] - x) * way < 0.7) {
-        missed.push(`${back}/${aside}/${look}: ${at[0].toFixed(2)}, ${at[2].toFixed(2)}`);
+    ['the hub', 'simlab-hub', 'simlab-hub/door-physics', 1, 'run', RUNNING],
+    ['the corridor', 'physics-lab', 'physics-lab/door-hub', -1, 'run', RUNNING],
+    ['the corridor, close by', 'physics-lab', 'physics-lab/door-hub', -1, 'walk', WALKING],
+  ] as const)(
+    'waits before it and goes through, from %s',
+    async (_from, sceneId, doorId, way, pace, starts) => {
+      const game = await start(sceneId);
+      const door = game.world.entity(doorId)!;
+      const [x, , z] = door.pose.position;
+      const missed: string[] = [];
+      for (const [back = 0, aside = 0, look = 0] of starts) {
+        placePlayer(game, [x - back * way, 0, z + aside], Math.atan2(-1.5 * way, aside - look));
+        frames(game, 10);
+        expect(game.interaction.perform(door.id, 'travel')).toBe(true);
+        if (pace === 'run') game.input.press('run'); // the pace of the game's default setting
+        game.input.press('moveForward'); // at once: against the leaf while the way is made ready
+        untilIdle(game);
+        await flush(); // what is behind it is attached
+        walk(game, 'moveForward', 150);
+        game.input.release('run');
+        const at = game.state.player.position;
+        if ((at[0] - x) * way < 0.7) {
+          missed.push(`${back}/${aside}/${look}: ${at[0].toFixed(2)}, ${at[2].toFixed(2)}`);
+        }
+        await game.scenes.load(sceneId); // the door shut again
+        frames(game, 2);
       }
-      await game.scenes.load(sceneId); // the door shut again
-      frames(game, 2);
-    }
-    expect(missed).toEqual([]);
-    game.dispose();
-  });
+      expect(missed).toEqual([]);
+      game.dispose();
+    },
+  );
 });
 
 describe('stepping back from what the player walked against', () => {
@@ -137,6 +151,29 @@ describe('stepping back from what the player walked against', () => {
     }
     game.input.release('moveForward');
     expect(most).toBeLessThan(1e-4);
+    game.dispose();
+  });
+
+  it('goes along it without a shake when they walk at it aslant', async () => {
+    const game = await start('preparation-room');
+    for (const degrees of [5, 12, 22, 30]) {
+      placePlayer(game, [-1.6, 0, -1.55], Math.PI / 2 + (degrees * Math.PI) / 180);
+      game.input.press('moveForward');
+      frames(game, 34);
+      const from = game.state.player.position[2];
+      let [x] = game.state.player.position;
+      let across = 0;
+      for (let i = 0; i < 20; i++) {
+        game.update(H);
+        const at = game.state.player.position[0];
+        across = Math.max(across, Math.abs(at - x));
+        x = at;
+      }
+      game.input.release('moveForward');
+      frames(game, 10);
+      expect(across, `${degrees}°`).toBeLessThan(1e-3);
+      expect(game.state.player.position[2] - from, `${degrees}°`).toBeGreaterThan(0.04);
+    }
     game.dispose();
   });
 });

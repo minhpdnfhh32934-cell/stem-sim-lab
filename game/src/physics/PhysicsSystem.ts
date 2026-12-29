@@ -2780,7 +2780,9 @@ export class PhysicsSystem
    * thing touched. Standing on the floor, the controller may take what the capsule touches for an
    * obstacle even to a step leading away from it, or stay at a corner it should slide around: the
    * player could not step back from the wardrobe, nor pass a door's edge (2026-12-29). The answer
-   * is taken only if it does go the way wanted: against a wall the player stands still.
+   * is taken only if it does gain more, the little off taken back: against a wall the player stands
+   * still. Counted in, that little hid at a walk the way around a door's edge; left in, the player
+   * shook by it along a wall (2026-12-30).
    */
   private freeStep(
     player: PlayerBody,
@@ -2789,16 +2791,21 @@ export class PhysicsSystem
   ): void {
     const { x, z } = this.desired;
     const enough = NO_GAIN * (x * x + z * z);
-    if (enough === 0 || this.movement.x * x + this.movement.z * z >= enough) return;
+    const gained = this.movement.x * x + this.movement.z * z;
+    if (enough === 0 || gained >= enough) return;
     this.desired.y = FREE_BY;
+    let nx = 0;
+    let nz = 0;
     for (let i = 0; i < controller.numComputedCollisions(); i++) {
       const n = controller.computedCollision(i)?.normal1;
       const across = n ? Math.hypot(n.x, n.z) : 0;
       if (!n || across < 0.5) continue; // the floor
+      nx = n.x / across;
+      nz = n.z / across;
       // Along it, not into it, and a little off.
-      const off = FREE_BY - Math.min(0, (x * n.x + z * n.z) / across);
-      this.desired.x += (n.x / across) * off;
-      this.desired.z += (n.z / across) * off;
+      const off = FREE_BY - Math.min(0, x * nx + z * nz);
+      this.desired.x += nx * off;
+      this.desired.z += nz * off;
       break;
     }
     controller.computeColliderMovement(
@@ -2808,9 +2815,12 @@ export class PhysicsSystem
       PLAYER_GROUPS,
     );
     const free = controller.computedMovement(this.freed);
-    if (free.x * x + free.z * z < enough) return;
-    this.movement.x = free.x;
-    this.movement.z = free.z;
+    const back = Math.min(FREE_BY, Math.max(0, free.x * nx + free.z * nz)); // as far as it went off
+    const freeX = free.x - back * nx;
+    const freeZ = free.z - back * nz;
+    if (freeX * x + freeZ * z <= gained) return;
+    this.movement.x = freeX;
+    this.movement.z = freeZ;
   }
 
   /**
