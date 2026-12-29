@@ -113,8 +113,8 @@ export class HandInput implements GameSystem {
   private asked: HandChoice | null = null;
   /**
    * What was pressed in the choice, done as the next frame begins, like a key, or once what plays has
-   * ended; and which hand the pointer was then (`HandPlay.cursor`; null: the mouse's): it is not done
-   * for another one.
+   * ended; and which hand pressed it (`HandPlay.cursor`; null: none, the mouse): it is not done for
+   * another one.
    */
   private picked: { readonly option: HandOption; readonly hand: number | null } | null = null;
   /** Seconds played, and when a fist was last told that nothing is there. */
@@ -138,8 +138,9 @@ export class HandInput implements GameSystem {
     return this.asked;
   }
 
-  pick(option: HandOption): void {
-    this.picked = { option, hand: this.seen?.cursor?.revision ?? null };
+  /** `hand`: null for the mouse; else the hand that is the pointer now, if one is. */
+  pick(option: HandOption, hand = this.seen?.cursor?.revision ?? null): void {
+    this.picked = { option, hand };
   }
 
   cancel(): void {

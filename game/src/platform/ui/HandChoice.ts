@@ -27,7 +27,7 @@ export class HandChoiceView implements GameSystem {
     if (choice === this.shown) return;
     this.shown = choice;
     this.root.classList.toggle('hidden', choice === null);
-    const button = (className: string, label: string, onClick: () => void) => {
+    const button = (className: string, label: string, onClick: (event: Event) => void) => {
       const b = el('button', `menu-button ${className}`, label);
       b.type = 'button';
       b.addEventListener('click', onClick);
@@ -35,7 +35,10 @@ export class HandChoiceView implements GameSystem {
     };
     this.root.replaceChildren(
       ...(choice?.options ?? []).map((option) =>
-        button('hand-choice-option', option.label, () => this.hands.pick(option)),
+        // A real mouse's click (or a key's) is no hand's: what the hands' pointer sends is never trusted.
+        button('hand-choice-option', option.label, ({ isTrusted }) =>
+          isTrusted ? this.hands.pick(option, null) : this.hands.pick(option),
+        ),
       ),
       ...(choice
         ? [

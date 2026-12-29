@@ -19,6 +19,8 @@ import { bootTestGame, lookAt, placePlayer } from '../../../game/src/game/testin
 import { HandInput } from '../../../game/src/platform/handInput';
 import { aimAt, assemble } from '../../../game/src/platform/handPlayTesting';
 import type { SimlabHand } from '../../../game/src/platform/net/simlabHost';
+import { type FakeEl, fakeDocument } from '../../../game/src/platform/ui/fakeDom';
+import { HandChoiceView } from '../../../game/src/platform/ui/HandChoice';
 // Drawn 3D hands as the real MediaPipe read them (no person). Unlike a synthetic hand, whose joints lie
 // on straight rays from the wrist, they have a palm, as the hands the sign network learnt from.
 import drawn from '../../../tests/fixtures/gestures/drawn-hands.json';
@@ -1531,6 +1533,28 @@ describe.each([7, 10, 25])('out of step with the game (%i readings a second)', (
     busy.mockReturnValue(false);
     live(drawnHand('open'), 1);
     expect(done).toEqual(['trigger']);
+    busy.mockRestore();
+  });
+
+  it('what the real mouse pressed is done, whichever hand has the pointer by then', () => {
+    askAtMagnet();
+    vi.stubGlobal('document', fakeDocument());
+    const app = document.createElement('div');
+    new HandChoiceView(app, game, hands).update();
+    vi.unstubAllGlobals();
+    const button = (app as unknown as FakeEl).children[0]?.children[0];
+    const busy = vi.spyOn(game.actions, 'busy', 'get').mockReturnValue(true);
+    expect(gameHand.play('panel')?.cursor).not.toBeNull();
+    // The pointer's own click is no trusted one (handCursor.ts): that hand's, and dropped with it.
+    for (const isTrusted of [false, true]) {
+      button?.fire('click', { isTrusted });
+      show(drawnHand('open'), 1, every, NEW);
+      live(drawnHand('open'), 3);
+      busy.mockReturnValue(false);
+      live(drawnHand('open'), 1);
+      expect(done).toEqual(isTrusted ? ['trigger'] : []);
+      busy.mockReturnValue(true);
+    }
     busy.mockRestore();
   });
 
