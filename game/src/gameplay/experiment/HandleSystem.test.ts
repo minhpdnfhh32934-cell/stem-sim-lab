@@ -225,6 +225,24 @@ describe('sliding apparatus parts by hand (the air track: its fitted pieces, Pha
     expect(game.handles.dragging).toBe(false);
   });
 
+  it('the button let go of and pressed again within one frame takes the part anew, from where it stands', async () => {
+    const { game, view } = await atTheAirTrack();
+    lookAt(game, glider(game, 0));
+    frames(game);
+    game.input.press('throw');
+    frames(game, 1);
+    lookAt(game, glider(game, 0.3));
+    frames(game);
+    game.input.release('throw');
+    game.input.press('throw');
+    lookAt(game, glider(game, 0.32));
+    frames(game, 1);
+    expect(view().pose.sample.distance).toBeCloseTo(0.3, 2);
+    lookAt(game, glider(game, 0.42));
+    frames(game);
+    expect(view().pose.sample.distance).toBeCloseTo(0.4, 2);
+  });
+
   it('tells a strike at an end once, at the hand’s speed; a slow touch is soft, a crawl silent', async () => {
     const { game, view } = await atTheAirTrack();
     const hits: GameEvents['HandleHitLimit'][] = [];

@@ -75,6 +75,8 @@ interface Drag extends Aimed {
   atEnd: boolean;
   /** A fitted piece's slide: whether the station took a setting from this hold yet. */
   taken: boolean;
+  /** Taken by a hand before the camera (the mouse's button may hold it on). */
+  readonly hand: boolean;
 }
 
 /**
@@ -357,8 +359,8 @@ export class HandleSystem implements GameSystem {
   }
 
   private grab(aimed: Aimed): void {
-    // Pressed again while it is held (the mouse takes it over from a hand): the same hold goes on.
-    if (this.drag) return;
+    // The mouse takes it over from a hand, or that hand closes on it again: the same hold goes on.
+    if (this.drag?.hand) return;
     if (isSlide(aimed.handle)) {
       this.grabSlide(aimed, aimed.handle);
       return;
@@ -377,6 +379,7 @@ export class HandleSystem implements GameSystem {
       value: now,
       atEnd: now <= low || now >= high,
       taken: false,
+      hand: this.deps.input.grip !== null,
       fine: false,
       fineBase: now,
       fineAlong: 0,
@@ -421,6 +424,7 @@ export class HandleSystem implements GameSystem {
       value: now,
       atEnd: now <= low || now >= high,
       taken: false,
+      hand: this.deps.input.grip !== null,
       fine: false,
       fineBase: now,
       fineAlong: 0,
