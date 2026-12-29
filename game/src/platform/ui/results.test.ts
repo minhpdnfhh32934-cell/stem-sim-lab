@@ -27,6 +27,7 @@ import {
   runLabels,
   runOutcome,
   runSettings,
+  suppliedInputs,
   toggleRun,
   withClass,
 } from './results';
@@ -52,6 +53,12 @@ describe('results presentation data', () => {
     expect(range.errorPercent).toBeLessThan(1e-9);
     expect(rows[2]!.errorPercent).toBeLessThan(0.01); // apex between steps, ≤ g·dt²/8
     expect(formatError(rows[1]!.errorPercent)).toMatch(/^(0\.00 %|< 0\.01 %)$/);
+  });
+
+  it("names what the apparatus supplied by its symbol, never an adjustment by its input's id", () => {
+    const off = { ...inputs, height: 0.59, tapeZero: 0, tapeSkew: 30 };
+    const run = new ExperimentRuntime('r', definition, projectileModel, off);
+    expect(suppliedInputs(definition, run)).toEqual([['h', '0.59 m']]);
   });
 
   it('claims no measurement for a stopped run', () => {

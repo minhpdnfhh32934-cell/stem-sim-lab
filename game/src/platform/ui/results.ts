@@ -3,6 +3,7 @@ import {
   type ExperimentDefinition,
   type ExperimentParameter,
   resultClass,
+  shownInputs,
   shownResults,
   theoryShown,
 } from '../../simulation/experiment';
@@ -206,6 +207,19 @@ export function parameterText(
 ): string {
   return `${p.symbol ?? texts.of(p, 'label')} ${parameterValue(p, value, texts)}`;
 }
+
+/**
+ * What the apparatus supplied to a run, as its symbol and value ("h", "0.59 m"). An input without a
+ * symbol (how far a piece is off its mark, a lead's sense) is told by the setup's notices, not here.
+ */
+export const suppliedInputs = (
+  definition: ExperimentDefinition,
+  run: RunData,
+): (readonly [name: string, value: string])[] =>
+  shownInputs(definition).flatMap(([id, shown]) => {
+    const value = run.inputs[id];
+    return value === undefined ? [] : [[shown.symbol, formatQuantity(value, shown.unit)] as const];
+  });
 
 /** A run's settings, from its own inputs: "#3 · L 1.5 m · θ₀ 30 ° · g Earth". */
 export function runSettings(run: RunData, sequence: number, texts: Texts = ENGLISH): string {

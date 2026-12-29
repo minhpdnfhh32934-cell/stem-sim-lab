@@ -37,6 +37,7 @@ import {
   runLabels,
   runOutcome,
   runSettings,
+  suppliedInputs,
   toggleRun,
   withClass,
 } from './results';
@@ -1187,14 +1188,8 @@ export class ResultsPanel {
         el('dd', undefined, formatQuantity(run.inputs[p.id] ?? NaN, p.unit)),
       );
     }
-    for (const [id, value] of Object.entries(run.inputs)) {
-      if (definition.parameters.some((p) => p.id === id)) continue;
-      const shown = definition.inputs[id];
-      if (shown?.hidden) continue; // the student works it out
-      params.append(
-        el('dt', undefined, shown?.symbol ?? id),
-        el('dd', undefined, formatQuantity(value, shown?.unit ?? '')),
-      );
+    for (const [name, value] of suppliedInputs(definition, run)) {
+      params.append(el('dt', undefined, name), el('dd', undefined, value));
     }
 
     const table = el('table', 'results-table');
