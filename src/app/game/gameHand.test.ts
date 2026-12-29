@@ -1528,6 +1528,29 @@ describe.each([7, 10, 25])('out of step with the game (%i readings a second)', (
     expect(game.handles.dragging).toBe(false);
   });
 
+  it.each(['is replaced', 'opens'])(
+    'the part does not jump as the mouse takes it over from a hand that %s',
+    (how) => {
+      aimAtGate();
+      live(fist(), SURE);
+      live(fist(0.05), 1);
+      game.input.press('throw');
+      live(fist(0.2), 2); // pulled on, the view still on its way after the part
+      const open = moved(drawnHand('open'), 0.2);
+      if (how === 'is replaced') show(fist(0.2), 1, every, NEW);
+      else {
+        live(open, SURE - 1);
+        show(open, 1, every);
+      }
+      expect(gameHand.play()?.hold).toBeNull();
+      frames(1); // the rest of the hand's way
+      const at = gate();
+      frames(20);
+      expect(game.handles.dragging).toBe(true);
+      expect(Math.abs(gate() - at)).toBeLessThan(1e-3);
+    },
+  );
+
   it('the mouse button let go of does not take the part from a hand that drags it', () => {
     aimAtGate();
     live(fist(), SURE);

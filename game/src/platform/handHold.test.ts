@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Game } from '../game/Game';
 import { lookAt } from '../game/testing';
 import { fistActions } from './handInput';
-import { aimAt, assemble, bootHands, type Hands } from './handPlayTesting';
+import { aimAt, assemble, bootHands, STILL, type Hands } from './handPlayTesting';
 
 const PENDULUM = 'phys-waves/pendulum';
 const BOB = `${PENDULUM}-bob`;
@@ -80,6 +80,28 @@ describe('a part slid by a closed hand', () => {
     expect(Math.abs(drawn())).toBeLessThan(45);
     hands.open();
     expect(state()).toBe('running');
+  });
+
+  it('dragged by the mouse with the camera on, stands where the mouse has it', () => {
+    const drag = (on: boolean) => {
+      game.stations.slideByHand(GATE, 'slide', 0);
+      hands.play = on ? STILL : null;
+      aim(GATE);
+      hands.frames(2);
+      game.input.press('throw');
+      hands.frames(3);
+      game.state.player.yaw += 0.03; // the aim leaves the part: it lies just beside it now
+      const at = Array.from({ length: 12 }, () => {
+        hands.frames(1);
+        return gate();
+      });
+      game.input.release('throw');
+      hands.frames(2);
+      return at;
+    };
+    const off = drag(false);
+    expect(Math.abs(off[0] ?? 0)).toBeGreaterThan(0.02);
+    for (const [i, value] of drag(true).entries()) expect(value).toBeCloseTo(off[i] ?? 0, 6);
   });
 
   it('covers the whole track in one comfortable movement, and a slow hand sets a graduation', () => {

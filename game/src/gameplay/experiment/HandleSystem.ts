@@ -276,16 +276,18 @@ export class HandleSystem implements GameSystem {
       this.view();
       this.line(drag);
       const { range } = drag.handle;
+      const along = valueNearestRay(this.origin, this.axis, this.eye, this.dir);
       let wanted: number;
       if (input.grip) wanted = drag.value + this.byHand(drag, input.grip, dt);
       else {
-        const along = valueNearestRay(this.origin, this.axis, this.eye, this.dir);
         if (along === null) return;
         wanted = along + drag.offset;
       }
       const value = clamp(wanted, range[0], range[1]);
       const speed = strikeSpeed(drag, drag.value, wanted, value, range, dt);
       drag.value = value;
+      // The mouse may take it over from the hand: it goes on from here, without a jump.
+      if (input.grip && along !== null) drag.offset = value - along;
       if (speed !== null && speed >= HANDLE_HIT_SOFT) this.struck(drag, value, speed);
       this.apply(drag, view, value);
       return;
@@ -485,6 +487,12 @@ export class HandleSystem implements GameSystem {
     const value = clamp(wanted, slide.range[0], slide.range[1]);
     const speed = slide.arc ? null : strikeSpeed(drag, drag.value, wanted, value, slide.range, dt);
     drag.value = value;
+    if (input.grip) {
+      // The mouse goes on from here too (as in `update`).
+      const along = this.along(slide);
+      if (along !== null) drag.offset = value - along;
+      drag.fine = false;
+    }
     if (speed !== null && speed >= HANDLE_HIT_SOFT) {
       this.line(drag);
       this.struck(drag, value, speed);
@@ -607,7 +615,7 @@ export class HandleSystem implements GameSystem {
 
   /** The fitted piece's slide the view passes nearest to, within reach and its radius. */
   private aimSlide(entity: WorldEntity, slides: readonly HandSlide[]): Aimed | null {
-    this.view();
+    this.view(true);
     let best: Aimed | null = null;
     let nearest = this.deps.reach;
     for (const slide of slides) {
@@ -672,7 +680,7 @@ export class HandleSystem implements GameSystem {
     const handles = entity?.item.bench?.handles;
     const view = entity && handles ? this.benchView(entity.id) : null;
     if (!entity || !handles || !view) return null;
-    this.view();
+    this.view(true);
     let best: Aimed | null = null;
     let nearest = this.deps.reach;
     for (const handle of handles) {
@@ -700,10 +708,13 @@ export class HandleSystem implements GameSystem {
     return view?.kind === 'bench' ? view : null;
   }
 
-  /** The eye and the view's direction now. */
-  private view(): void {
+  /**
+   * The eye and the view's direction now. A part being dragged goes by the view itself: bent to what
+   * lies beside it (`near`), with the camera on, the view would follow the part it moves.
+   */
+  private view(near = false): void {
     // The eye's view, or the mouse's ray through the assembly view (Phase N8a).
-    aimRay(this.deps.state, this.eye, this.dir);
+    aimRay(this.deps.state, this.eye, this.dir, near);
   }
 
   /** The part's track in the world: `origin` and `axis`, from the rig's frame. */
