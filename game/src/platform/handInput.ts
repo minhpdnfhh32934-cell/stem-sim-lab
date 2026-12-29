@@ -3,7 +3,7 @@ import type { GameSystem } from '../core/SystemRunner';
 import type { Game } from '../game/Game';
 import type { InteractionAction } from '../gameplay/interaction/InteractionSystem';
 import { MAX_PITCH } from '../gameplay/player/PlayerSystem';
-import { simlabGame, type HandPlay, type SimlabHand } from './net/simlabHost';
+import { simlabGame, type HandPlay, type HandReading, type SimlabHand } from './net/simlabHost';
 
 /** A turn of 1 from the hands turns the view this fast, walking or on the spot (rad/s, at 1×). */
 const TURN_RATE = 1.6;
@@ -35,7 +35,7 @@ interface Hold {
   readonly slide: string;
   /**
    * How much of the palm's movement the part has made, and how far the palm is, both from where the fist
-   * closed (`HandPlay.hold`): the game may read it only when the palm has gone on.
+   * closed (`HandReading.hold`).
    */
   x: number;
   y: number;
@@ -98,7 +98,8 @@ export interface HandChoice {
 export class HandInput implements GameSystem {
   readonly id = 'hand-input';
   readonly readsInput = true;
-  private seen: HandPlay | null = null;
+  /** The last reading gone through. */
+  private seen: (HandReading & Partial<HandPlay>) | null = null;
   /** The part of the look not yet shown. */
   private readonly owed = { x: 0, y: 0 };
   private walking = false;
@@ -169,66 +170,39 @@ export class HandInput implements GameSystem {
       this.letGo();
       return;
     }
-    let before = this.hidden ? play : (this.seen ?? play);
+    // Only what the hands ask for from now on, unless the world was shown in the frame before too.
+    const readings = play.readings ?? [play];
+    let before = (this.hidden ? null : this.seen) ?? readings.at(-1) ?? play;
     if (before.person !== play.person) {
       // Another person: what the one before asked for last, or still holds, is not theirs.
       this.letGo();
-      before = play;
+      before = readings.find(({ person }) => person === play.person) ?? play;
     }
     this.hidden = false;
-    this.seen = play;
-
-    if (this.hold) {
-      this.slide(this.hold, play, dt);
-      return;
+    this.seen = before;
+    if (!this.game.interaction.heldEntity) this.waits = null;
+    const slides = this.hold?.state === 'slides';
+    // Each reading since the last frame in its turn, so what the hands do is the same at any frame rate.
+    for (const next of readings.slice(readings.indexOf(before) + 1)) {
+      const last = this.seen;
+      this.seen = next;
+      if (this.heed(last, next)) break;
     }
-    if (this.slid && this.slideOn(this.slid, play)) return;
-    const held = this.game.interaction.heldEntity;
-    if (!held) this.waits = null;
-    for (const i of [0, 1] as const) {
-      if (play.usesByHand[i] <= before.usesByHand[i]) continue;
-      if (held) {
-        this.waits ??= { hand: i, id: play.usesByHand[i], otherOpened: Infinity };
-      } else if (this.takeHold(i, play, dt)) return;
-      else this.use();
-    }
-    if (this.waits) {
-      const { waits } = this;
-      const other = waits.hand === 0 ? 1 : 0;
-      const openings = play.opened[other];
-      if (play.closed[waits.hand] || before.closed[waits.hand]) waits.otherOpened = openings;
-      // Gone before the game saw it closed: from the other hand's fist on.
-      else if (play.closed[other]) waits.otherOpened = Math.min(waits.otherOpened, openings);
-      if (play.opened[waits.hand] >= waits.id || openings > waits.otherOpened) {
-        this.waits = null;
-        this.use();
-      }
-    }
-    // A swing cancels it: the hand that swung is not told to have opened.
-    if (play.throws > before.throws || play.jumps > before.jumps || play.items !== before.items) {
-      this.waits = null;
-    }
-    if (this.asked) {
+    if (this.hold || this.asked || input.grip) {
       this.stand();
+      if (slides && this.hold) this.pull(this.hold, dt);
       return;
     }
-    for (let items = play.items - before.items; items !== 0; items -= Math.sign(items)) {
-      this.game.inventory.step(items > 0 ? 1 : -1);
-    }
-    if (play.jumps > before.jumps) input.tap('jump');
-    // `throw` is also the left click of empty hands, and the trigger of the fire extinguisher.
-    if (play.throws > before.throws && held?.item.physical.throwable) input.tap('throw');
-    if (play.walk !== 0) {
+    const now = this.seen;
+    if (now.walk !== 0) {
       this.walking = true;
       input.stickX = 0;
-      input.stickY = -play.walk;
+      input.stickY = -now.walk;
       input.turnPitch -= state.player.pitch * Math.min(1, LEVEL * dt);
     } else if (this.walking) this.stopWalking();
     // With auto-run the run key walks: it is held for as long as the hands do not run.
-    input.handRun = this.game.controls.runMode === 'auto' ? play.walk !== 0 && !play.run : play.run;
+    input.handRun = this.game.controls.runMode === 'auto' ? now.walk !== 0 && !now.run : now.run;
 
-    this.owed.x += (play.lookX - before.lookX) * LOOK.x;
-    this.owed.y += (play.lookY - before.lookY) * LOOK.y;
     const part = Math.min(1, FOLLOW * dt);
     const x = this.owed.x * part;
     const sense = (config.input.invertY ? 1 : -1) * this.game.controls.lookSensitivity;
@@ -239,16 +213,64 @@ export class HandInput implements GameSystem {
     this.owed.x -= x;
     this.owed.y -= y;
     // Past its limit the view does not follow: an arm let down takes back only what was seen.
-    if (end !== to) this.owed.y = clamp(this.owed.y, 0, play.fall * LOOK.y);
+    if (end !== to) this.owed.y = clamp(this.owed.y, 0, now.fall * LOOK.y);
     // As mouse pixels: the look sensitivity (PlayerSystem) applies to them as to the mouse's.
     const px = 1 / config.input.mouseSensitivity;
-    input.addLook((x + play.turn * TURN_RATE * dt) * px, y * px);
+    input.addLook((x + now.turn * TURN_RATE * dt) * px, y * px);
   }
 
   dispose(): void {
     this.letGo();
     this.cancel();
     this.hidden = false;
+  }
+
+  /**
+   * What the hands ask for in the reading `now`, the one after `before`. True: the world answers it first
+   * (a thing pressed is in the hand from then on), and the readings after it wait for the next frame.
+   */
+  private heed(before: HandReading, now: HandReading): boolean {
+    if (this.hold) return this.follow(this.hold, now);
+    if (this.slid && this.slideOn(this.slid, now)) return true;
+    const { interaction, inventory, input } = this.game;
+    const held = interaction.heldEntity;
+    const [thrown, jumped] = [now.throws > before.throws, now.jumps > before.jumps];
+    const swung = thrown || jumped || now.items !== before.items;
+    let asks = swung;
+    for (const i of [0, 1] as const) {
+      if (now.usesByHand[i] <= before.usesByHand[i]) continue;
+      if (held) this.waits ??= { hand: i, id: now.usesByHand[i], otherOpened: Infinity };
+      else if (this.takeHold(i, now)) return asks;
+      else {
+        this.use();
+        asks = true;
+      }
+    }
+    // A swing cancels it: the hand that swung is not told to have opened.
+    if (swung) this.waits = null;
+    const { waits } = this;
+    if (waits) {
+      const other = waits.hand === 0 ? 1 : 0;
+      const openings = now.opened[other];
+      if (now.closed[waits.hand]) waits.otherOpened = openings;
+      // Its closing was never read (no frame for over a second): from the other hand's fist on.
+      else if (now.closed[other]) waits.otherOpened = Math.min(waits.otherOpened, openings);
+      if (now.opened[waits.hand] >= waits.id || openings > waits.otherOpened) {
+        this.waits = null;
+        this.use();
+        asks = true;
+      }
+    }
+    if (this.asked) return true;
+    for (let items = now.items - before.items; items !== 0; items -= Math.sign(items)) {
+      inventory.step(items > 0 ? 1 : -1);
+    }
+    if (jumped) input.tap('jump');
+    // `throw` is also the left click of empty hands, and the trigger of the fire extinguisher.
+    if (thrown && held?.item.physical.throwable) input.tap('throw');
+    this.owed.x += (now.lookX - before.lookX) * LOOK.x;
+    this.owed.y += (now.lookY - before.lookY) * LOOK.y;
+    return asks;
   }
 
   /**
@@ -339,20 +361,15 @@ export class HandInput implements GameSystem {
     if ((option && !option.repeats) || !same()) this.asked = null;
   }
 
-  /**
-   * Whether hand `i`'s new fist closed on a part worked by dragging: it holds it from now on, and what it
-   * has moved by this first frame counts, as the next one may read that it opened.
-   */
-  private takeHold(i: 0 | 1, play: HandPlay, dt: number): boolean {
+  /** Whether hand `i`'s new fist closed on a part worked by dragging: it holds it from now on. */
+  private takeHold(i: 0 | 1, { hold, usesByHand }: HandReading): boolean {
     const { interaction } = this.game;
     const target = interaction.focused?.id;
-    const { hold } = play;
-    if (target === undefined || hold?.hand !== i || hold.id !== play.usesByHand[i]) return false;
+    if (target === undefined || hold?.hand !== i || hold.id !== usesByHand[i]) return false;
     const part = interaction.clickAction(target);
     if (!part?.clickOnly) return false;
     const { id } = hold;
     this.hold = { hand: i, id, target, slide: part.id, x: 0, y: 0, to: hold, state: 'still' };
-    this.slide(this.hold, play, dt);
     return true;
   }
 
@@ -362,11 +379,12 @@ export class HandInput implements GameSystem {
     return interaction.focused?.id === target && interaction.clickAction(target)?.id === slide;
   }
 
-  /** A frame of a hand closed on a part: it slides, or the hand opened (or is lost) and lets go. */
-  private slide(hold: Hold, play: HandPlay, dt: number): void {
-    const { input, handles, interaction } = this.game;
-    this.stand();
-    const now = play.hold;
+  /**
+   * A reading of a hand closed on a part: it goes on, takes the part along, or the hand opened (or is lost)
+   * and lets go. True: the world answers first.
+   */
+  private follow(hold: Hold, { hold: now, opened }: HandReading): boolean {
+    const { input, interaction } = this.game;
     if (now?.hand !== hold.hand || now.id !== hold.id) {
       this.hold = null;
       if (hold.state === 'slides') {
@@ -376,29 +394,34 @@ export class HandInput implements GameSystem {
         this.slid = hold;
       } else if (
         hold.state === 'still' &&
-        play.opened[hold.hand] >= hold.id &&
+        opened[hold.hand] >= hold.id &&
         this.aimedAt(hold)
       ) {
         // Nothing else to do there: the mouse's click on the part.
         if (interaction.primaryAction(hold.target)) this.use();
         else input.tap('throw');
       }
-      return;
+      return true;
     }
     hold.to = now;
-    if (hold.state === 'still') {
-      const far = Math.hypot(now.x - hold.x, now.y - hold.y);
-      if (far < GRIP_START) return;
-      // Something else is aimed at by now, or the mouse holds its own button: this fist takes nothing.
-      if (this.aimedAt(hold) && !input.isHeld('throw')) {
-        const start = GRIP_START / far;
-        hold.x += (now.x - hold.x) * start;
-        hold.y += (now.y - hold.y) * start;
-        this.grab(hold);
-      } else hold.state = 'over';
-      return;
+    if (hold.state !== 'still') return false;
+    const far = Math.hypot(now.x, now.y);
+    if (far < GRIP_START) return false;
+    // Something else is aimed at by now, or the mouse holds its own button: this fist takes nothing.
+    if (!this.aimedAt(hold) || input.isHeld('throw')) {
+      hold.state = 'over';
+      return false;
     }
-    if (hold.state === 'over') return;
+    hold.x = (now.x * GRIP_START) / far;
+    hold.y = (now.y * GRIP_START) / far;
+    this.grab(hold);
+    return true;
+  }
+
+  /** A frame of the part going with the hand, and of the view after it. */
+  private pull(hold: Hold, dt: number): void {
+    const { input, handles } = this.game;
+    const { to } = hold;
     if (!handles.heldAt(this.part)) {
       this.dropHold();
       hold.state = 'over';
@@ -406,8 +429,8 @@ export class HandInput implements GameSystem {
       return;
     }
     const share = Math.min(1, FOLLOW * dt);
-    this.grip.x = (now.x - hold.x) * share;
-    this.grip.y = (now.y - hold.y) * share;
+    this.grip.x = (to.x - hold.x) * share;
+    this.grip.y = (to.y - hold.y) * share;
     hold.x += this.grip.x;
     hold.y += this.grip.y;
     const { position, eyeHeight, yaw, pitch } = this.game.state.player;
@@ -431,11 +454,10 @@ export class HandInput implements GameSystem {
     input.tap('throw');
   }
 
-  /** The fist that slid a part is told again after a slip (`HandPlay.hold`): it slides it on, if it may. */
-  private slideOn(slid: Hold, play: HandPlay): boolean {
+  /** The fist that slid a part is told again after a slip (`HandReading.hold`): it slides it on, if it may. */
+  private slideOn(slid: Hold, { hold: now }: HandReading): boolean {
     const { interaction, input } = this.game;
     const { hand, id, target } = slid;
-    const now = play.hold;
     if (now?.hand !== hand || now.id !== id) return false;
     this.slid = null;
     const part = this.aimedAt(slid) ? interaction.clickAction(target) : null;

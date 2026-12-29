@@ -32,6 +32,11 @@ export interface GameHand {
 /** What the game gets: the commands, and while a panel is shown, a pointer of one hand. */
 export interface GameHandPlay extends HandPlay {
   /**
+   * The readings of the last second in order, the last one last: the game goes through those that came
+   * since its last frame one by one, so what they ask for is the same however they fall into frames.
+   */
+  readings?: readonly HandPlay[];
+  /**
    * Over a panel only: where the hand points on the game's view (0..1 from its top-left corner, as in
    * a mirror) and whether it is closed (a fist, a pinch, a hand closed as around a cup: `grasp.ts`).
    */
@@ -79,6 +84,8 @@ export const useGameHandStore = create<Signs>()(() => ({ ...NO_SIGNS, practised:
 const pointers = createVirtualPointers();
 let reader: ReturnType<typeof createHandPlay> | null = null;
 let now: HandPlay | null = null;
+/** The readings up to `now` that are not `STALE`, each with when its picture was taken. */
+let recent: { readonly at: number; readonly play: HandPlay }[] = [];
 /** When the picture behind `now` was taken. */
 let takenAt = 0;
 let untap: (() => void) | null = null;
@@ -107,6 +114,7 @@ function stop(): void {
   reader = null;
   practice = null;
   now = null;
+  recent = [];
   lowAt = Number.NEGATIVE_INFINITY;
   unclearSince = null;
   lowered.fill(false);
@@ -145,6 +153,7 @@ function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
   ];
   now = play.update(hands, reaches, t, frame.aspect, frame.newPerson === true, frame.first);
   takenAt = frame.sentAt;
+  recent = [...recent.filter(({ at }) => takenAt - at < STALE), { at: takenAt, play: now }];
   const { walk, run } = now;
   const turn = now.turn !== 0;
   const signs = play.signs();
@@ -273,7 +282,11 @@ export const gameHand: GameHand = {
       (shows === 'world' && lastShows !== null && lastShows !== 'world');
     if (hiddenEdge) {
       reader?.requireNewWalk();
-      if (now) now = { ...now, walk: 0, run: false, turn: 0, hold: null };
+      if (now) {
+        now = { ...now, walk: 0, run: false, turn: 0, hold: null };
+        // What the hands did before is not for what the game shows now.
+        recent = [{ at: takenAt, play: now }];
+      }
       useGameHandStore.setState({ signs: [], walk: 0, run: false, turn: false });
     }
     lastShows = shows;
@@ -292,6 +305,7 @@ export const gameHand: GameHand = {
     const pressed = !!pointer?.pressed || !cursorOpen;
     return {
       ...now,
+      readings: recent.map(({ play }) => play),
       cursor: pointer?.source
         ? { x: pointer.x, y: pointer.y, pressed, revision: cursorRevision }
         : null,

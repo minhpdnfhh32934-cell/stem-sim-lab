@@ -34,10 +34,10 @@ function host(): SimlabRooms | null {
 }
 
 /**
- * What the player's hands ask for, read by SimLab from the camera (src/input/hand/play.ts). SimLab's
- * typecheck fails when this copy and its own differ (src/app/game/gameHand.test.ts).
+ * What the player's hands ask for in one reading of the camera, told by SimLab (src/input/hand/play.ts).
+ * SimLab's typecheck fails when this copy and its own differ (src/app/game/gameHand.test.ts).
  */
-export interface HandPlay {
+export interface HandReading {
   /**
    * Whose hands these are: another number after each change of person, and each start. The counts and
    * ways below go on from the person before: what they rose by in between is nobody's command.
@@ -59,7 +59,10 @@ export interface HandPlay {
   readonly usesByHand: readonly [number, number];
   /** Each hand whose fist is still current: no other sign since, and read as one within 1 s. */
   readonly closed: readonly boolean[];
-  /** For each hand, the last use id seen to open without a swing; one only lost from sight has not opened. */
+  /**
+   * For each hand, the last use id seen to open while it was current (`closed`), without a swing; one
+   * only lost from sight has not opened.
+   */
   readonly opened: readonly [number, number];
   /** Swings of a fist since the start: forward (a throw), quickly up (a jump). */
   readonly throws: number;
@@ -79,6 +82,15 @@ export interface HandPlay {
     readonly x: number;
     readonly y: number;
   } | null;
+}
+
+/** The last reading, with what is told of it to each frame of the game. */
+export interface HandPlay extends HandReading {
+  /**
+   * The readings of the last second, in order, this one last, each the same object from frame to frame:
+   * several may come between two frames, and what they ask for is done in their order. None: only this one.
+   */
+  readonly readings?: readonly HandReading[];
   /**
    * Over a panel only (`play('panel')`): where one hand points on the view, 0..1 from its top-left
    * corner, and whether it is closed (handCursor.ts). A pointer, never a joint or a picture.

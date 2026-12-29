@@ -1506,6 +1506,53 @@ describe.each([7, 10, 25])('out of step with the game (%i readings a second)', (
     expect(game.interaction.heldId).toBeNull();
   });
 
+  // The same at every frame rate, whatever the hands do: handFrames.test.ts, without the game's world.
+  it('both fists closed between two frames: only the opening of the first one puts the thing down', () => {
+    carryBall();
+    liveBoth(drawnHand('open'), drawnHand('open'), hz);
+    liveBoth(drawnHand('open'), fist(), 1);
+    liveBoth(fist(), fist(), SURE - 2);
+    expect(gameHand.play()?.usesByHand).toEqual([1, 0]);
+    for (const uses of [
+      [1, 1],
+      [2, 1],
+    ]) {
+      showSlots([fist(), fist()], [BOX, BOX], every);
+      expect(gameHand.play()?.usesByHand).toEqual(uses);
+    }
+    frames(Math.round(60 / hz));
+    liveBoth(drawnHand('open'), fist(), hz);
+    expect(gameHand.play()?.opened).toEqual([2, 0]);
+    expect(game.interaction.heldId).toBe(BALL);
+    liveBoth(drawnHand('open'), drawnHand('open'), SURE + 1);
+    expect(game.interaction.heldId).toBeNull();
+  });
+
+  it('a throw told together with a waiting fist’s opening after it throws, it does not drop', () => {
+    const released: string[] = [];
+    carryBall();
+    game.events.subscribe('ObjectReleased', ({ reason }) => released.push(reason));
+    const near = (part: number): HandFrame => ({
+      ...fist(),
+      image: fist().image.map((p) => ({
+        ...p,
+        x: 0.5 + (p.x - 0.5) * 1.8 ** part,
+        y: 0.5 + (p.y - 0.5) * 1.8 ** part,
+      })),
+    });
+    liveBoth(fist(), fist(), hz);
+    expect(game.interaction.heldId).toBe(BALL);
+    for (let k = 1; gameHand.play()?.throws === 0; k++) {
+      if (k > hz) throw new Error('no throw is told');
+      frames(Math.round(60 / hz));
+      showSlots([fist(), near(Math.min(1, k / hz / 0.3))], [BOX, BOX], every);
+    }
+    for (let k = 0; k < SURE; k++) showSlots([drawnHand('open'), near(1)], [BOX, BOX], every);
+    expect(gameHand.play()?.opened).toEqual([2, 0]);
+    frames(3);
+    expect(released).toEqual(['throw']);
+  });
+
   it.each([0, 1, 2])(
     'what was pressed in a choice is not done for another hand, %i readings later',
     (more) => {
