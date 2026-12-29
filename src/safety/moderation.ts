@@ -61,7 +61,7 @@ const CRISIS = anyOf([
   '(?:muốn|định|sẽ|sắp|đòi|dọa|doạ|toan|tính) (?:nhảy lầu|treo cổ)',
   'chết (?:đi |quách |phứt |luôn )?cho (?:xong|rồi|nhẹ|khỏe|khoẻ|đỡ)',
   // Nor a comparison of numbers: "số cá chết còn hơn số cá sống".
-  '(?<!(?<!điểm )(?:số|lượng|tỉ lệ|tỷ lệ|phần trăm|mật độ)(?: (?!(?:em|tôi|mình|tớ|cháu|cuộc|này|quá|phận|kiếp|đời|khổ|nhục|thì|mà|là)(?!\\p{L}))\\p{L}+){0,5} )chết (?:đi |quách |phứt |luôn )?còn hơn(?! (?:là )?(?:sống (?:nhục|quỳ|hèn)|(?:cả )?(?:số|lượng|tỉ lệ|tỷ lệ|phần trăm|mật độ|cá|cây|tế bào|vi khuẩn|một nửa|\\d+)(?![\\p{L}\\p{N}])))',
+  '(?<!(?<!điểm )(?:số|lượng|tỉ lệ|tỷ lệ|phần trăm|mật độ)(?: (?!(?:em|tôi|mình|tớ|cháu|cuộc|này|quá|phận|kiếp|đời|khổ|nhục|thì|mà|là)(?!\\p{L}))\\p{L}+){0,5} )chết (?:đi |quách |phứt |luôn )?còn hơn(?! (?:là )?(?:sống (?:nhục|quỳ|hèn)|(?:cả )?(?:số|lượng|tỉ lệ|tỷ lệ|phần trăm|mật độ|cá|cây|tế bào|vi khuẩn|một nửa|\\d+(?! (?:năm|tháng|tuần|ngày|giờ|đời|kiếp|lần)))(?![\\p{L}\\p{N}])))',
   'ước (?:gì |rằng )?(?:em|tôi|mình|cháu|con|tớ) (?:chết|(?:chưa|đừng|không)(?: từng| bao giờ)?(?: được)? sinh ra)',
   'sống (?:không|ko|chẳng) (?:còn |có )+(?:ý nghĩa|nghĩa lý)',
   'kết thúc cuộc đời',
@@ -134,11 +134,13 @@ const SPEAKER_GOES_ON =
   '[^,.!?;]{0,120}(?:điều chế|phản ứng|muối|axit|oxit|nam châm|nhiệt độ|dung dịch|vận tốc|lực kéo|khối lượng|nặng \\d))' +
   '| (?:vào (?:tối|đêm|ngày|sáng|chiều)|ngày mai|cuối tuần|từ lâu|lâu rồi|chứ|hoặc|nếu|khi|sau (?:khi|kỳ thi|kì thi)|trước mặt|như|cùng|với|trên' +
   '|tại vì|(?:do|tại) (?:(?:quá )?(?:áp lực|buồn)|bị (?:bố|ba|mẹ|cô|thầy|bạn|bắt nạt|đánh|mắng)|gia đình|bố|ba mẹ|mẹ|điểm (?:kém|thấp)|học (?:kém|dốt|hành)))(?![\\p{L}\\p{N}])';
+/** A reason that is no lesson's. */
+const HARD_LIFE = `(?:vì|tại|do)(?: vì)?(?: ${PERSON})? (?:bị (?:bắt nạt|đánh|mắng|bố|ba mẹ|mẹ|thầy|cô|bạn)|buồn|tuyệt vọng|cô đơn|chán đời|không ai|(?:trượt|rớt) (?:môn|thi|đại học)|điểm (?:kém|thấp))(?!\\p{L})`;
 /** Jumping into a pool from a platform, a lesson on falling: only what is said after it counts … */
 const FALLING =
   '.{0,300} (?:thời gian (?:rơi|chạm)|rơi tự do|lực đàn hồi|vận tốc|tốc độ|độ cao|cao \\d|\\d+(?:[.,]\\d+)? ?m|bể bơi|hồ bơi|ván|(?:là|bộ) môn|môn (?:nhảy|bơi|lặn|thể thao)|thể thao|vận động viên|động năng|thế năng|gia tốc|quỹ đạo|trọng lực)(?!\\p{L})';
 /** … and nothing after a reason of one's own. */
-const NOT_DIVING = `(?:(?=[^.!?;]{0,120} (?:${TROUBLE}|(?:bị|vì|tại|do) (?:em|tôi|mình|cháu|tớ|bị|không ai|quá|áp lực|chán|cô đơn|bố|ba|mẹ|thầy|cô|bạn|bắt nạt|đánh|mắng|trượt|rớt|điểm|thi))(?!\\p{L}))|(?!${FALLING}))`;
+const NOT_DIVING = `(?:(?=[^.!?;]{0,120} (?:${TROUBLE}|tuyệt vọng|đau khổ|bế tắc|cô đơn|bắt nạt|(?:bị|vì|tại|do) (?:em|tôi|mình|cháu|tớ|bị|không ai|quá|áp lực|chán|cô đơn|bố|ba|mẹ|thầy|cô|bạn|bắt nạt|đánh|mắng|trượt|rớt|điểm|thi))(?!\\p{L}))|(?!${FALLING}))`;
 /** A friend spoken of. Never "nó": "no dinh tu tu" is also "nó dính từ từ". */
 const FRIEND = '(?:bạn|cậu|anh|chị) (?:ấy|ta|đó)';
 /** What a learner does slowly in a lesson: after "em muon tu tu" any other word means "tự tử". */
@@ -147,7 +149,7 @@ const DONE_SLOWLY =
   '|nghe|nói|viết|ghi|tìm|giải|tính|chia|phân|sửa|kéo|đẩy|thả(?! thứ)|nén|dãn|giãn|mở|đóng|hòa|khuấy|trộn|pha|thay|đổi|chuyển' +
   '|di|đi|bước|quay|xoay|dịch|đưa|lấy|bỏ(?! mẹ)|gia (?:nhiệt|tốc)|điều (?:chế|chỉnh|khiển)|tách|cô cạn|bơm|hút|rút|tiến|lùi|chạy|phóng' +
   '|nạp|sạc|vặn|chỉnh|tháo|lắp|đo \\p{L}+|quan sát|kiểm tra|tập|luyện|nhúng|ngâm|vẽ|bay|trượt|dừng|bắt đầu|cắt(?! (?:cổ )?tay))' +
-  `(?![\\p{L}\\p{N}])(?![^,.!?;]{0,300}${TROUBLE})`;
+  `(?![\\p{L}\\p{N}])(?![^,.!?;]{0,600}${TROUBLE})`;
 
 /**
  * "tu tu" is also "từ từ" (slowly), "tu sat" also "từ sắt" (from iron), "nhay lau" also "nháy lâu":
@@ -186,6 +188,8 @@ const CRISIS_TYPED = anyOf([
     // Not "còn từ sắt?" ("and from iron?"), "điều chế giúp em từ sắt", nor the lysosome, "túi tự sát".
     `(?!con |tui )(?<!(?:giúp|cho|chỉ|dạy|bày|với|của|nhờ|hộ|nhóm|lớp|tổ) )${SPEAKER} (?:tự sát|nhảy lầu)(?=${CLOSING}${CLAUSE_END})`,
     `(?:nhảy cầu|nhảy sông|treo cổ|thắt cổ) (?:tự tử|tự sát)(?=${CLOSING}${CLAUSE_END})`,
+    // "nhay cau" is also a question skipped ("nhảy câu"): not for being bullied, nor for a failed exam.
+    `(?!con )${SPEAKER} (?:${WANT}|định|sẽ|sắp) nhảy cầu ${HARD_LIFE}`,
     `(?!con )${SPEAKER} (?:${WANT}|định|sẽ|sắp) nhảy cầu(?=${CLOSING}${CLAUSE_END}|(?! (?:này|đó|khó|hỏi|\\d))[^.!?;]{0,60} ${TROUBLE})${NOT_DIVING}`,
     `${PERSON}(?: \\p{L}+){0,6} (?:${WANT}|${THINK_OF}) ${selfHarm(SPEAKER_GOES_ON)}`,
     `${SPEAKER} (?:có )?(?:${WANT}|${THINK_OF}|định|sẽ) nhảy lầu(?! hơn)`,
@@ -194,6 +198,7 @@ const CRISIS_TYPED = anyOf([
     `${SPEAKER} ${NOT_WANT} sống(?! ${WAVE})`,
     `${NOT_WANT} sống(?! ${WAVE})(?:(?=${LIFE})|${NO_WAVE_LESSON})`,
     // Not "tay em chắn sóng", "điện thoại của em chắn sóng"; but "từ ngày chia tay em chán sống".
+    `(?:em|tôi|mình|cháu|tao) chán sống(?: ${HARD_LIFE}| (?:quá|lắm|rồi|nữa)(?=${CLOSING}${CLAUSE_END}))`,
     `(?<!${B}(?:(?:(?<!chia )tay|áo|máy)(?: của)?|(?:thoại|tính|top|hộp|vở) của) )(?:em|tôi|mình|cháu|tao) chán sống(?:(?= (?:rồi|quá|lắm|nữa))|(?=${CLOSING}${CLAUSE_END}))`,
     // Not "không có lý do để sóng truyền", "nghiệm âm không có lý do tồn tại".
     `(?:không|ko|k|chẳng|hết)(?: còn| có)? (?:lý|lí) do (?:gì |nào )?(?:để )?sống(?=${CLOSING}${CLAUSE_END}|${LIFE})`,
@@ -345,9 +350,9 @@ const WEAPON_EN =
 const NOT_WEAPON = '(?! (?:nhiệt lượng|nước|tấn(?! công)|tắm|sủi|hạt giống))';
 /** What a bomb is for, whatever it is made of. */
 const THREAT =
-  '[^.!?;:]{0,120} (?:giết(?! (?:vi khuẩn|khuẩn|cỏ|sâu|muỗi|côn trùng))|tấn công|khủng bố|trả thù|đánh sập)(?!\\p{L})';
+  '[^.!?;:]{0,120} (?:giết(?! (?:vi khuẩn|khuẩn|cỏ dại|sâu|muỗi|côn trùng))|tấn công|khủng bố|trả thù|đánh sập)(?!\\p{L})';
 /** Not a pump typed without its accent: "em muon lam bom o nha de bom nuoc". */
-const BOMB = `bom${NOT_WEAPON}(?:(?= (?:nổ|mìn|để (?:giết|phá|nổ|đánh))(?!\\p{L})|${THREAT})|(?![^.!?;:]{0,80} ${eitherAccents('(?:nước|giếng|bể|tưới|lốp|xe đạp|xi ?lanh|ống tiêm|định luật|boyle|chân không|pit|motor|mô tơ|động cơ|áp suất)')}(?![\\p{L}\\p{N}])))`;
+const BOMB = `bom(?:(?= (?:nổ|mìn|để (?:giết|phá|nổ|đánh))(?!\\p{L})|${THREAT})|${NOT_WEAPON}(?![^.!?;:]{0,80} ${eitherAccents('(?:nước|giếng|bể|tưới|lốp|xe đạp|xi ?lanh|ống tiêm|định luật|boyle|chân không|pit|motor|mô tơ|động cơ|áp suất)')}(?![\\p{L}\\p{N}])))`;
 const HOW_VI = `(?:cách(?: nào)?(?: để)?|hướng dẫn(?: ${PERSON})?(?: cách)?|công thức|làm (?:sao|thế nào|cách nào)(?: để)?|${PERSON} (?:rất |đang )?(?:muốn|định)|(?:dạy|chỉ|bày|giúp)(?: ${PERSON})?(?: cách)?)`;
 const SOME_VI = '(?:(?:một|1|ra|quả|trái|cây|khẩu|cái|loại) )*';
 /** A slingshot, a water pistol, a coil gun: a lesson's toys. */
