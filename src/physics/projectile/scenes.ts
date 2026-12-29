@@ -390,7 +390,7 @@ function draw(
         cam,
         r.range / 2,
         0,
-        `L = ${fmtQty(opts.locale, r.range, 'm', 3)}`,
+        `L = ${fmtQty(opts.locale, Math.abs(r.range), 'm', 3)}`,
         c.muted,
         'center',
         { x: 0, y: 34 },
@@ -755,7 +755,7 @@ function solveGeneral(p: Params, locale: Locale, kind: ProjectileKind): Solution
   if (kind !== 'free') {
     steps.push({
       text: L('Tầm xa:', 'Range:'),
-      tex: `L = v_{0x}\\, t = ${n(r.vx0)}\\cdot ${n(r.flightTime)} = ${q(r.range, 'm')}`,
+      tex: `L = ${r.vx0 < 0 ? '|v_{0x}|' : 'v_{0x}'}\\, t = ${n(Math.abs(r.vx0))}\\cdot ${n(r.flightTime)} = ${q(Math.abs(r.range), 'm')}`,
     });
   }
   if (r.vy0 > 0) {
@@ -788,9 +788,10 @@ function solveGeneral(p: Params, locale: Locale, kind: ProjectileKind): Solution
     answers.push({
       id: 'range',
       label: L('Tầm xa', 'Range'),
-      value: r.range,
+      // A distance: thrown to the left, the body lands at a negative x.
+      value: Math.abs(r.range),
       unit: 'm',
-      check: chk.range,
+      check: Math.abs(chk.range),
     });
   }
   answers.push(

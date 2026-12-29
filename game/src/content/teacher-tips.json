@@ -6804,8 +6804,8 @@
         "en": "Aim at the Tape measure and press E to read range R and compare with R = v0²·sin(2α)/g (the barrel is 0.62 m up, so R is a little larger)."
       },
       "tip": {
-        "vi": "Bắn 3 lần ở cùng góc lấy trung bình tầm xa, rồi thử đổi sang góc 45° để kiểm chứng tầm xa cực đại; xong nhớ cất đồ về kệ.",
-        "en": "Average three shots per angle and test 45° for maximum range, then return all pieces neatly to their shelves."
+        "vi": "Bắn 3 lần ở cùng góc lấy trung bình tầm xa, rồi thử các góc quanh 45° để tìm góc cho tầm xa lớn nhất (nòng cao hơn sàn nên góc đó nhỏ hơn 45° một chút); xong nhớ cất đồ về kệ.",
+        "en": "Average three shots per angle and try angles around 45° for the longest range (the barrel is above the floor, so it is a little below 45°), then return all pieces neatly to their shelves."
       }
     },
     "note.load": {

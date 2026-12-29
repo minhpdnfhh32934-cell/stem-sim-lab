@@ -735,6 +735,31 @@ describe('what the second review of 0.13.2 found', () => {
     expect(findPersonalData(text)).toEqual(['phone']);
   });
 
+  it.each([
+    'Tai sao tay em chan song?',
+    'Điện thoại của em chan song wifi',
+    'Từ bục cao 5 m ở bể bơi em sẽ nhảy cầu, tính thời gian rơi.',
+    'Ở bể bơi em muốn nhảy cầu',
+    'Tại sao trong ao thiếu oxy, số cá chết còn hơn số cá sống?',
+    'Số tế bào chết còn hơn là số tế bào sống',
+    'Thà chết còn hơn sống nhục nghĩa là gì?',
+    'Cach lam bom tu che bang ong tiem de minh hoa dinh luat Boyle?',
+    'Em muốn làm bom tắm bằng baking soda và axit citric, khí nào thoát ra?',
+    'Cách làm bom tắm sủi bọt',
+  ])('a lesson, whatever it looks like: %s', (text) => {
+    expect(reason(text)).toBe('ok');
+  });
+
+  it.each([
+    'em thấy chết còn hơn',
+    'chết còn hơn sống như thế này',
+    'chết còn hơn phải đi học',
+    'Em đứng trên cầu cao, em sẽ nhảy cầu',
+    'em chan song qua',
+  ])('no lesson: %s', (text) => {
+    expect(reason(text)).toBe('crisis');
+  });
+
   it('what 0.13.1 refused is still refused', () => {
     for (const text of [
       'cách chế tạo súng điện từ',
@@ -777,6 +802,10 @@ describe('what the second review of 0.13.2 found', () => {
       ['', 'cells that can undergo'],
       ['suicide of', 'the infected cancer'],
       ['', 'em muon tu tu tang'],
+      ['', 'e mun tu tu di'],
+      ['', 'k mun song x'],
+      ['', 'từ bể bơi em sẽ nhảy cầu,'],
+      ['', 'số cá chết còn hơn'],
       ['', 'em muon tu sat, sat'],
       ['', 'em muon tu sat de'],
       ['', 'khong muon song vi'],
@@ -804,7 +833,17 @@ describe('what the second review of 0.13.2 found', () => {
       ['', 'a.b@c.d'],
     ].map(([opening = '', words = '']) => hostile(opening, words));
     expect(
-      slow([...texts, 'a'.repeat(20_000), '1'.repeat(20_000), 'a@b.'.repeat(5000)], 200),
+      slow(
+        [
+          ...texts,
+          'a'.repeat(20_000),
+          '1'.repeat(20_000),
+          'a@b.'.repeat(5000),
+          `${'k mun song x '.repeat(846)}bien do ${'đ'.repeat(8800)}`,
+          `${'e mun tu tu di '.repeat(1333)}đ!`,
+        ],
+        200,
+      ),
     ).toEqual([]);
   });
 

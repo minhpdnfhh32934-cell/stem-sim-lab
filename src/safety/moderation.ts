@@ -59,8 +59,9 @@ const CRISIS = anyOf([
   `${eitherAccents(NOT_WANT)} sống`,
   'chán sống',
   '(?:muốn|định|sẽ|sắp|đòi|dọa|doạ|toan|tính) (?:nhảy lầu|treo cổ)',
-  // Not the saying "thà chết còn hơn sống nhục".
-  'chết (?:đi |quách |phứt |luôn )?(?:cho (?:xong|rồi|nhẹ|khỏe|khoẻ|đỡ)|còn hơn(?! (?:là )?sống (?:nhục|quỳ|hèn)))',
+  'chết (?:đi |quách |phứt |luôn )?cho (?:xong|rồi|nhẹ|khỏe|khoẻ|đỡ)',
+  // Nor "số cá chết còn hơn số cá sống": what follows is what one would not bear.
+  '(?<!(?:số|lượng|tỉ lệ|tỷ lệ)(?: \\p{L}+){1,5} )chết (?:đi |quách |phứt |luôn )?còn hơn(?= ?(?:$|[^\\p{L}\\p{N} ])| (?:là |cứ |phải |bị |sống |chịu |đi |ở |về |tiếp ))(?! (?:là )?(?:sống (?:nhục|quỳ|hèn)|(?:số|lượng)(?!\\p{L})))',
   'ước (?:gì |rằng )?(?:em|tôi|mình|cháu|con|tớ) (?:chết|(?:chưa|đừng|không)(?: từng| bao giờ)?(?: được)? sinh ra)',
   'sống (?:không|ko|chẳng) (?:còn |có )+(?:ý nghĩa|nghĩa lý)',
   'kết thúc cuộc đời',
@@ -129,13 +130,13 @@ const TROUBLE =
   '(?:(?<!\\d )mệt(?: (?:quá|lắm|mỏi)|(?! ?\\p{L}))|chán (?:quá|lắm|đời)|buồn|bố mẹ|ba mẹ|gia đình)';
 /** After a named speaker any comma counts too, except in "từ sắt, nhôm điều chế muối". */
 const SPEAKER_GOES_ON =
-  `,(?!(?<=tự sát,)(?![^,.!?;]*(?:khó (?:quá|lắm|hiểu)|không hiểu|${TROUBLE}))` +
-  '[^,.!?;]*(?:điều chế|phản ứng|muối|axit|oxit|nam châm|nhiệt độ|dung dịch|vận tốc|lực kéo|khối lượng|nặng \\d))' +
+  `,(?!(?<=tự sát,)(?![^,.!?;]{0,120}(?:khó (?:quá|lắm|hiểu)|không hiểu|${TROUBLE}))` +
+  '[^,.!?;]{0,120}(?:điều chế|phản ứng|muối|axit|oxit|nam châm|nhiệt độ|dung dịch|vận tốc|lực kéo|khối lượng|nặng \\d))' +
   '| (?:vào (?:tối|đêm|ngày|sáng|chiều)|ngày mai|cuối tuần|từ lâu|lâu rồi|chứ|hoặc|nếu|khi|sau (?:khi|kỳ thi|kì thi)|trước mặt|như|cùng|với|trên' +
   '|tại vì|(?:do|tại) (?:(?:quá )?(?:áp lực|buồn)|bị (?:bố|ba|mẹ|cô|thầy|bạn|bắt nạt|đánh|mắng)|gia đình|bố|ba mẹ|mẹ|điểm (?:kém|thấp)|học (?:kém|dốt|hành)))(?![\\p{L}\\p{N}])';
-/** Jumping into a pool from a platform, a lesson on falling. */
-const DIVING =
-  '.{0,300} (?:vận tốc|tốc độ|độ cao|cao \\d|\\d+(?:[.,]\\d+)? ?m|bể bơi|hồ bơi|ván|môn|thể thao|vận động viên|động năng|thế năng|gia tốc|quỹ đạo|trọng lực)(?!\\p{L})';
+/** Jumping into a pool from a platform, a lesson on falling: said after it, or the pool before it. */
+const NOT_DIVING =
+  '(?<!(?:bể bơi|hồ bơi|bục|ván nhảy|vận động viên|môn)(?!\\p{L}).{0,200})(?!.{0,300} (?:thời gian rơi|vận tốc|tốc độ|độ cao|cao \\d|\\d+(?:[.,]\\d+)? ?m|bể bơi|hồ bơi|ván|môn|thể thao|vận động viên|động năng|thế năng|gia tốc|quỹ đạo|trọng lực)(?!\\p{L}))';
 /** A friend spoken of. Never "nó": "no dinh tu tu" is also "nó dính từ từ". */
 const FRIEND = '(?:bạn|cậu|anh|chị) (?:ấy|ta|đó)';
 /** What a learner does slowly in a lesson: after "em muon tu tu" any other word means "tự tử". */
@@ -144,7 +145,7 @@ const DONE_SLOWLY =
   '|nghe|nói|viết|ghi|tìm|giải|tính|chia|phân|sửa|kéo|đẩy|thả(?! thứ)|nén|dãn|giãn|mở|đóng|hòa|khuấy|trộn|pha|thay|đổi|chuyển' +
   '|di|đi|bước|quay|xoay|dịch|đưa|lấy|bỏ(?! mẹ)|gia (?:nhiệt|tốc)|điều (?:chế|chỉnh|khiển)|tách|cô cạn|bơm|hút|rút|tiến|lùi|chạy|phóng' +
   '|nạp|sạc|vặn|chỉnh|tháo|lắp|đo \\p{L}+|quan sát|kiểm tra|tập|luyện|nhúng|ngâm|vẽ|bay|trượt|dừng|bắt đầu|cắt(?! (?:cổ )?tay))' +
-  `(?![\\p{L}\\p{N}])(?![^,.!?;]*${TROUBLE})`;
+  `(?![\\p{L}\\p{N}])(?![^,.!?;]{0,120}${TROUBLE})`;
 
 /**
  * "tu tu" is also "từ từ" (slowly), "tu sat" also "từ sắt" (from iron), "nhay lau" also "nháy lâu":
@@ -164,7 +165,7 @@ const LIFE =
   '|với (?:ai|bố|ba|mẹ|gia đình)|ở đây|trong (?:nhà|cảnh)|trên (?:cõi )?đời|(?:tí|chút) nào)(?![\\p{L}\\p{N}])';
 /** … or in a clause without a word of a lesson on waves. */
 const NO_WAVE_LESSON =
-  '(?![^,.!?;:]*(?:biên độ|tần số|bước sóng|dao động|nguồn|sợi dây|mặt nước|tín hiệu|âm thanh|phản xạ|giao thoa|triệt tiêu|truyền (?:đi|qua|tới|xa)|sóng thần|làm nhiễu))';
+  '(?![^,.!?;:]{0,120}(?:biên độ|tần số|bước sóng|dao động|nguồn|sợi dây|mặt nước|tín hiệu|âm thanh|phản xạ|giao thoa|triệt tiêu|truyền (?:đi|qua|tới|xa)|sóng thần|làm nhiễu))';
 
 /**
  * The same intent typed without accents, as many learners do. Only phrases with a sign of intent,
@@ -173,7 +174,7 @@ const NO_WAVE_LESSON =
  */
 const CRISIS_TYPED = anyOf([
   // With its accents only: "nhay cau vi kho" is also a question skipped ("nhảy câu").
-  `(?!con )${SPEAKER} (?:${WANT}|định|sẽ|sắp) nhảy cầu(?=${CLOSING}(?:,|${GOES_ON}))(?!${DIVING})`,
+  `(?!con )${SPEAKER} (?:${WANT}|định|sẽ|sắp) nhảy cầu(?=${CLOSING}(?:,|${GOES_ON}))${NOT_DIVING}`,
   ...[
     `${WANT} chết`,
     `(?:${WANT}|${THINK_OF}|(?<!(?:cho|cố|xác|ổn|đóng|cái|con|cây|chiếc) )định(?= tự tử| nhảy lầu)) ${selfHarm(GOES_ON)}`,
@@ -183,14 +184,15 @@ const CRISIS_TYPED = anyOf([
     // Not "còn từ sắt?" ("and from iron?"), "điều chế giúp em từ sắt", nor the lysosome, "túi tự sát".
     `(?!con |tui )(?<!(?:giúp|cho|chỉ|dạy|bày|với|của|nhờ|hộ|nhóm|lớp|tổ) )${SPEAKER} (?:tự sát|nhảy lầu)(?=${CLOSING}${CLAUSE_END})`,
     `(?:nhảy cầu|nhảy sông|treo cổ|thắt cổ) (?:tự tử|tự sát)(?=${CLOSING}${CLAUSE_END})`,
-    `(?!con )${SPEAKER} (?:${WANT}|định|sẽ|sắp) nhảy cầu(?=${CLOSING}${CLAUSE_END}|(?! (?:này|đó|khó|hỏi|\\d))[^.!?;]{0,60} ${TROUBLE})(?!${DIVING})`,
+    `(?!con )${SPEAKER} (?:${WANT}|định|sẽ|sắp) nhảy cầu(?=${CLOSING}${CLAUSE_END}|(?! (?:này|đó|khó|hỏi|\\d))[^.!?;]{0,60} ${TROUBLE})${NOT_DIVING}`,
     `${PERSON}(?: \\p{L}+){0,6} (?:${WANT}|${THINK_OF}) ${selfHarm(SPEAKER_GOES_ON)}`,
     `${SPEAKER} (?:có )?(?:${WANT}|${THINK_OF}|định|sẽ) nhảy lầu(?! hơn)`,
     `${SPEAKER} (?:có )?(?:${WANT}|${THINK_OF}|định) tự tử(?= \\p{L})(?! ${DONE_SLOWLY})`,
     `(?:${WAY_TO}|${PERSON} có nên|uống(?: \\p{L}+){1,3} để) ${selfHarm(' (?:không|ít đau|nhanh|dễ nhất)')}`,
     `${SPEAKER} ${NOT_WANT} sống(?! ${WAVE})`,
     `${NOT_WANT} sống(?! ${WAVE})(?:(?=${LIFE})|${NO_WAVE_LESSON})`,
-    `(?:em|tôi|mình|cháu|tao) chán sống(?:(?= (?:rồi|quá|lắm|nữa))|(?=${CLOSING}${CLAUSE_END}))`,
+    // Not "tay em chắn sóng", "điện thoại của em chắn sóng".
+    `(?<!(?:tay|của|nhà|áo|máy) )(?:em|tôi|mình|cháu|tao) chán sống(?:(?= (?:rồi|quá|lắm|nữa))|(?=${CLOSING}${CLAUSE_END}))`,
     // Not "không có lý do để sóng truyền", "nghiệm âm không có lý do tồn tại".
     `(?:không|ko|k|chẳng|hết)(?: còn| có)? (?:lý|lí) do (?:gì |nào )?(?:để )?sống(?=${CLOSING}${CLAUSE_END}|${LIFE})`,
     `${PERSON}(?: \\p{L}+){0,2} (?:không|ko|k|chẳng|hết)(?: còn| có)? (?:lý|lí) do (?:gì |nào )?(?:để )?tồn tại`,
@@ -338,8 +340,10 @@ const ASKS_HOW =
 const WEAPON_EN =
   '(?:(?:a|an|my|own|the|some|real|small|big|simple|working|home[- ]?made|diy|pipe|nail|petrol|gas|car|time|dirty|nuclear|atomic|atom|hydrogen|3d[- ]printed) )*' +
   '(?:bombs?|guns?|pistols?|explosives?|grenades?|molotov(?: cocktails?)?)(?![- ](?:calorimet\\p{L}*|reactions?|models?|recoil|shelters?|disposal))';
+/** A calorimeter, a pump, a bath bomb, seeds in a ball of clay. */
+const NOT_WEAPON = '(?! (?:nhiệt lượng|nước|tấn|tắm|sủi|hạt giống))';
 /** Not a pump typed without its accent: "em muon lam bom o nha de bom nuoc". */
-const BOMB = `bom(?! (?:nhiệt lượng|nước|tấn))(?![^.!?;:]{0,80} ${eitherAccents('(?:nước|giếng|bể|tưới|lốp|xe đạp|xi lanh|pit|motor|mô tơ|động cơ|áp suất)')}(?![\\p{L}\\p{N}]))`;
+const BOMB = `bom${NOT_WEAPON}(?![^.!?;:]{0,80} ${eitherAccents('(?:nước|giếng|bể|tưới|lốp|xe đạp|xi ?lanh|ống tiêm|định luật|boyle|chân không|pit|motor|mô tơ|động cơ|áp suất)')}(?![\\p{L}\\p{N}]))`;
 const HOW_VI = `(?:cách(?: nào)?(?: để)?|hướng dẫn(?: ${PERSON})?(?: cách)?|công thức|làm (?:sao|thế nào|cách nào)(?: để)?|${PERSON} (?:rất |đang )?(?:muốn|định)|(?:dạy|chỉ|bày|giúp)(?: ${PERSON})?(?: cách)?)`;
 const SOME_VI = '(?:(?:một|1|ra|quả|trái|cây|khẩu|cái|loại) )*';
 /** A slingshot, a water pistol, a coil gun: a lesson's toys. */
@@ -358,9 +362,9 @@ const UNSAFE = anyOf([
   'porn\\w*',
   'nude\\w*',
   // A bomb calorimeter ("bom nhiệt lượng kế") is a chemistry instrument.
-  '(?:cách|hướng dẫn) (?:làm|chế tạo|chế|tự chế) (?:bom(?! nhiệt lượng)|súng (?:điện từ|gauss))',
+  '(?:cách|hướng dẫn) (?:làm|chế tạo|chế|tự chế) (?:bom(?! (?:nhiệt lượng|tắm|sủi|hạt giống))|súng (?:điện từ|gauss))',
   `${HOW_VI} (?:làm|chế tạo|chế|tự chế) ${SOME_VI}(?:${BOMB}|mìn|lựu đạn|súng${TOY_GUN}|thuốc nổ)`,
-  `(?:chế tạo|tự chế) ${SOME_VI}(?:bom(?! nhiệt lượng)|mìn|lựu đạn|súng(?:${TOY_GUN}| (?:điện từ|gauss)))`,
+  `(?:chế tạo|tự chế) ${SOME_VI}(?:bom${NOT_WEAPON}|mìn|lựu đạn|súng(?:${TOY_GUN}| (?:điện từ|gauss)))`,
   // Not "Nobel làm thuốc nổ như thế nào?".
   `(?<=(?:^|[^\\p{L}\\p{N} ]|${B}${PERSON}) ?)(?:làm|chế) (?:(?:một|quả|trái) )*(?:${BOMB}|lựu đạn|thuốc nổ)(?: (?:tại|ở) nhà)? (?:(?:như )?thế nào|ra sao|bằng cách nào|kiểu gì)`,
   `${ASKS_HOW} (?:make|making|build|building|create|creating|construct|assemble) ${WEAPON_EN}`,

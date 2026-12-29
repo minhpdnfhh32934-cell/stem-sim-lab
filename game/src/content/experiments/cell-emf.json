@@ -345,10 +345,10 @@
       },
       {
         "id": "zero-ammeter",
-        "instruction": "Check the ammeter's needle is on 0. If not: left-click it on the board to take it off, set it down, left-click its zero screw until 0, plug it back.",
+        "instruction": "Before plugging the ammeter in, zero it on the bench: aim at its zero screw and left-click until the needle is on 0 (3 clicks from new); G turns it back up.",
         "refusal": "Zero the ammeter with its screw.",
         "vi": {
-          "instruction": "Kiểm tra kim ampe kế ở vạch 0. Nếu chưa: nhấp chuột trái vào nó trên bảng để tháo ra, đặt xuống, nhấp chuột trái vào vít chỉnh 0 tới khi kim về 0, rồi cắm lại.",
+          "instruction": "Trước khi cắm ampe kế, chỉnh 0 khi nó còn trên bàn: nhắm vào vít chỉnh 0, nhấp chuột trái tới khi kim về 0 (3 lần nếu chưa chỉnh); G vặn ngược lại.",
           "refusal": "Hãy chỉnh 0 ampe kế bằng vít của nó."
         },
         "place": "ammeter",
@@ -372,10 +372,10 @@
       },
       {
         "id": "zero-voltmeter",
-        "instruction": "Check the voltmeter's needle is on 0. If not: left-click it on the board to take it off, set it down, press G on its zero screw until 0, plug it back.",
+        "instruction": "Before plugging the voltmeter in, zero it on the bench: aim at its zero screw and press G until the needle is on 0 (2 presses from new); a left click turns it back down.",
         "refusal": "Zero the voltmeter with its screw.",
         "vi": {
-          "instruction": "Kiểm tra kim vôn kế ở vạch 0. Nếu chưa: nhấp chuột trái vào nó trên bảng để tháo ra, đặt xuống, nhấn G vào vít chỉnh 0 tới khi kim về 0, rồi cắm lại.",
+          "instruction": "Trước khi cắm vôn kế, chỉnh 0 khi nó còn trên bàn: nhắm vào vít chỉnh 0, nhấn G tới khi kim về 0 (2 lần nếu chưa chỉnh); nhấp chuột trái vặn ngược lại.",
           "refusal": "Hãy chỉnh 0 vôn kế bằng vít của nó."
         },
         "place": "voltmeter",
@@ -445,10 +445,10 @@
       },
       {
         "id": "ammeter",
-        "instruction": "First zero the ammeter on the bench: aim at its zero screw, left-click 3 times, needle on 0. Then plug it in series, its red + towards the cell's +. On the board, G turns its range switch (0.001, 0.01 or 0.1 A).",
+        "instruction": "Plug the ammeter in series, its red + towards the cell's +. On the board, G turns its range switch (0.001, 0.01 or 0.1 A).",
         "refusal": "Put the ammeter in series in the loop first, its + towards the cell's +.",
         "vi": {
-          "instruction": "Trước hết chỉnh 0 ampe kế khi nó còn trên bàn: nhắm vào vít chỉnh 0, nhấp chuột trái 3 lần, kim về 0. Rồi cắm nối tiếp trong mạch, cực + (đỏ) hướng về cực + của pin. Trên bảng mạch, G xoay núm thang đo (0,001; 0,01 hoặc 0,1 A).",
+          "instruction": "Cắm ampe kế nối tiếp trong mạch, cực + (đỏ) hướng về cực + của pin. Trên bảng mạch, G xoay núm thang đo (0,001; 0,01 hoặc 0,1 A).",
           "refusal": "Trước hết hãy mắc ampe kế nối tiếp trong mạch, cực + hướng về cực + của pin."
         },
         "place": "ammeter",
@@ -463,10 +463,10 @@
       },
       {
         "id": "voltmeter",
-        "instruction": "First zero the voltmeter on the bench: aim at its zero screw, press G twice, needle on 0. Then plug it across the cell's terminals, its red + to the cell's +: it reads U (E while no current flows). On the board, G turns its range switch (0.001, 0.01 or 0.1 V).",
+        "instruction": "Plug the voltmeter across the cell's terminals, its red + to the cell's +: it reads U (E while no current flows). On the board, G turns its range switch (0.001, 0.01 or 0.1 V).",
         "refusal": "Put the voltmeter across the cell's terminals first, its + to the cell's +.",
         "vi": {
-          "instruction": "Trước hết chỉnh 0 vôn kế khi nó còn trên bàn: nhắm vào vít chỉnh 0, nhấn G hai lần, kim về 0. Rồi mắc vào hai cực của pin, cực + (đỏ) nối với cực + của pin: nó đo U (bằng E khi không có dòng điện). Trên bảng mạch, G xoay núm thang đo (0,001; 0,01 hoặc 0,1 V).",
+          "instruction": "Mắc vôn kế vào hai cực của pin, cực + (đỏ) nối với cực + của pin: nó đo U (bằng E khi không có dòng điện). Trên bảng mạch, G xoay núm thang đo (0,001; 0,01 hoặc 0,1 V).",
           "refusal": "Trước hết hãy mắc vôn kế vào hai cực của pin, cực + nối với cực + của pin."
         },
         "place": "voltmeter",
