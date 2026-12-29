@@ -24,7 +24,7 @@ export interface HandPlay {
   uses: number;
   /** Cumulative use id for each hand, so the game can keep fist ownership separate. */
   usesByHand: readonly [number, number];
-  /** Each hand whose fist is still current; an unseen or low hand expires after SAME_WALK. */
+  /** Each hand whose fist is still current: no other sign since, and read as one within SAME_WALK. */
   closed: readonly boolean[];
   /** For each hand the last fist id seen to open without a swing; one only lost from sight has not opened. */
   opened: readonly [number, number];
@@ -273,8 +273,8 @@ interface Slot {
   /** Its fist still closed, by its number (0: none, or it has swung). */
   closed: number;
   held: Held | null;
-  /** A raw fist reading stays closed through misses until another steady sign is confirmed. */
-  clenched: boolean;
+  /** When it was last read as a fist, for sure or not (null: never, or another steady sign came after). */
+  clenched: number | null;
 }
 
 const newSlot = (): Slot => ({
@@ -288,7 +288,7 @@ const newSlot = (): Slot => ({
   fist: { over: Number.NEGATIVE_INFINITY, back: null, doubt: null, opened: false, swung: false },
   closed: 0,
   held: null,
-  clenched: false,
+  clenched: null,
 });
 
 /** Back at `t` it is the same fist after a slip: no new press, whatever has become of the hand since. */
@@ -386,7 +386,7 @@ export function createHandPlay(): {
     fist.over += gap;
     if (fist.back) fist.back.since += gap;
     fist.doubt = null;
-    slots[i] = { ...newSlot(), swings, closed, clenched, fist };
+    slots[i] = { ...newSlot(), swings, closed, clenched: clenched && clenched + gap, fist };
   };
 
   const one = (
@@ -459,7 +459,7 @@ export function createHandPlay(): {
       if (hand.place) slot.swings.read(hand.place, false);
       return;
     }
-    if (hand.pose === 'grab') slot.clenched = true;
+    if (hand.pose === 'grab') slot.clenched = t;
     // Its wrist below the picture, an open hand rests as a palm below it does, the sign kept: the view
     // it drew on the way down goes back, and the way up again draws nothing until the arm is still.
     if (letDown) {
@@ -523,7 +523,7 @@ export function createHandPlay(): {
         slot.swings.forget();
       } else if (slot.held) slot.held = { ...slot.held, since: t, read: t, borne: t };
       s.sign = shown;
-      if (shown !== null) slot.clenched = shown === 'use';
+      if (shown !== null && shown !== 'use') slot.clenched = null;
       s.doubt = null;
       s.way = 'straight';
       const made = slot.walk;
@@ -556,7 +556,7 @@ export function createHandPlay(): {
     if (still) s.fall = Math.min(s.fall, Math.max(0, sunk));
     if (shown === s.sign) s.borne = t;
     if (shown !== null && shown === s.sign && shown !== 'use' && isShown(s.next, t))
-      slot.clenched = false;
+      slot.clenched = null;
     if (shown === s.sign) slot.lastSign = s.sign;
     if (pose === 'grab' && s.sign === 'use') stillFist(fist);
     const hold = slot.held;
@@ -656,12 +656,9 @@ export function createHandPlay(): {
         }
         if (slot.held && slot.state?.sign === 'use' && t - slot.held.borne > SAME_FIST + HAIR)
           slot.held = null;
-        if (slot.awaySince !== null && t - slot.awaySince > SAME_WALK) {
-          slot.clenched = false;
-          if (slot.gate) {
-            slot.gate = null;
-            slot.lastSign = null;
-          }
+        if (slot.gate && slot.awaySince !== null && t - slot.awaySince > SAME_WALK) {
+          slot.gate = null;
+          slot.lastSign = null;
         }
         if (slot.state && t - slot.state.borne > MISSED) slot.state.sign = null;
       }
@@ -672,6 +669,8 @@ export function createHandPlay(): {
       )?.state;
       const way = walker?.way ?? 'straight';
       const right = walker ? walker.from.x - walker.at.x : 0;
+      const isClosed = ({ clenched }: Slot) =>
+        clenched !== null && t - clenched <= SAME_WALK + HAIR;
       const [h0, h1] = slots.map((slot) => (slot.state?.sign === 'use' ? slot.held : null));
       const hand = h1 && !(h0 && h0.since <= h1.since) ? 1 : 0;
       const hold = hand ? h1 : h0;
@@ -685,7 +684,7 @@ export function createHandPlay(): {
         fall: slots.reduce((sum, { state }) => sum + (state?.fall ?? 0), 0),
         uses,
         usesByHand: [...usesByHand],
-        closed: [slots[0].clenched, slots[1].clenched],
+        closed: slots.map(isClosed),
         opened: [...opened],
         hold: hold ? { hand, id: hold.id, x: hold.x, y: hold.y } : null,
         throws: swung.push,

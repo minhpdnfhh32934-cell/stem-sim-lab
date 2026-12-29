@@ -137,6 +137,18 @@ describe('hands as a game pad', () => {
   );
 
   it.each(RATES)(
+    'a hand in the picture, but read as a fist no more, is not closed after SAME_WALK (%i readings a second)',
+    (hz) => {
+      for (const kind of ['unsure', null] as const) {
+        const { show } = playing(1 / hz);
+        expect(show(1, fist()).closed).toEqual([true, false]);
+        expect(show(0.8, hand(kind)).closed).toEqual([true, false]);
+        expect(show(0.5, hand(kind))).toMatchObject({ closed: [false, false], opened: [0, 0] });
+      }
+    },
+  );
+
+  it.each(RATES)(
     'changing the reach for a second hand does not move a straight walk border (%i readings a second)',
     (hz) => {
       const play = createHandPlay();

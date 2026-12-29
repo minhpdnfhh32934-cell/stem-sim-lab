@@ -57,7 +57,7 @@ type GameHand = import('./gameHand').GameHand;
 const { useGameStore } = await import('./gameStore');
 
 /** A drawn hand in the square picture `show` tells of, moved down by `dy`. */
-function drawnHand(pose: 'point' | 'open', dy = 0): HandFrame {
+function drawnHand(pose: 'point' | 'open' | 'grab', dy = 0): HandFrame {
   const { image, aspect } = drawn[pose];
   const points = image.map(([x = 0, y = 0, z = 0]): Point3 => ({ x: x * aspect, y: y + dy, z }));
   return { ...makePointingHand(), image: points };
@@ -1461,32 +1461,48 @@ describe.each([7, 10, 25])('out of step with the game (%i readings a second)', (
     expect(Math.abs(gate() - from)).toBeGreaterThan(0.1);
   });
 
-  it('what waits to be put down is, by the other hand, though its own went between two frames', () => {
+  const BALL = 'phys-kinematics/steel-ball';
+  /** The steel ball in the player's hand, taken by the first hand's fist, open again. */
+  const carryBall = () => {
     frames(90); // the ball settles
     placePlayer(game, [-3, 0, -3.8]);
     lookAt(game, [-3, 0.94, -4.6]);
-    const BALL = 'phys-kinematics/steel-ball';
     live(drawnHand('open'), hz);
     live(fist(), SURE);
     live(drawnHand('open'), hz);
     expect(game.interaction.heldId).toBe(BALL);
+  };
+  const liveBoth = (first: HandFrame | null, second: HandFrame | null, readings: number) => {
+    for (let k = 0; k < readings; k++) {
+      showSlots([first, second], [BOX, BOX], every);
+      frames(Math.round(60 / hz));
+    }
+  };
+
+  it('what waits to be put down is, by the other hand, though its own went between two frames', () => {
+    carryBall();
     live(fist(), SURE - 1);
     show(fist(), 1, every);
     show('missed', 1, every);
     show(drawnHand('open'), 1, every, NEW);
     const { closed, usesByHand, opened } = gameHand.play() ?? {};
     expect([closed, usesByHand, opened]).toEqual([[false, false], [2, 0], [1, 0]]);
-    const other = (hand: HandFrame, readings: number) => {
-      for (let k = 0; k < readings; k++) {
-        showSlots([null, hand], [BOX, BOX], every);
-        frames(Math.round(60 / hz));
-      }
-    };
     frames(1);
-    other(drawnHand('open'), hz);
-    other(fist(), SURE);
+    liveBoth(null, drawnHand('open'), hz);
+    liveBoth(null, fist(), SURE);
     expect(game.interaction.heldId).toBe(BALL);
-    other(drawnHand('open'), SURE + 1);
+    liveBoth(null, drawnHand('open'), SURE + 1);
+    expect(game.interaction.heldId).toBeNull();
+  });
+
+  it('what waits to be put down is, by the other hand, though its own stays and is read as no sign', () => {
+    carryBall();
+    live(drawnHand('grab'), SURE);
+    liveBoth(unsureHand(), drawnHand('open'), 2 * hz);
+    expect(gameHand.play()).toMatchObject({ usesByHand: [2, 0], opened: [1, 0] });
+    liveBoth(unsureHand(), fist(), SURE);
+    expect(game.interaction.heldId).toBe(BALL);
+    liveBoth(unsureHand(), drawnHand('open'), SURE + 1);
     expect(game.interaction.heldId).toBeNull();
   });
 
