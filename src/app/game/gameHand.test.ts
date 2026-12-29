@@ -1620,6 +1620,38 @@ describe.each([7, 10, 25])('out of step with the game (%i readings a second)', (
     },
   );
 
+  it('a part the hand moved settles on its graduation, though the mouse held it last', () => {
+    aimAtGate();
+    const slide = game.stations.handSlides(GATE)?.find(({ id }) => id === 'slide');
+    const notch = slide?.notch ?? Number.NaN;
+    const off = () => Math.abs(gate() - Math.round(gate() / notch) * notch);
+    /** At 15 frames a second a part has come to where the hand is within one. */
+    let due = 0;
+    const slow = (hand: HandFrame, readings: number) => {
+      for (let k = 0; k < readings; k++) {
+        show(hand, 1, every);
+        for (due += 15 / hz; due >= 1; due--) game.update(1 / 15);
+      }
+    };
+    slow(fist(), SURE);
+    let dx = 0.1;
+    slow(fist(dx), 5 * hz);
+    while (off() < notch / 20 || off() > notch / 4) slow(fist((dx += 0.0005)), 5 * hz);
+    expect(game.handles.dragging).toBe(true);
+    game.input.press('throw');
+    slow(fist(dx), hz);
+    const at = gate();
+    slow(moved(drawnHand('open'), dx), SURE); // no longer: an open hand draws the view, and the part with it
+    game.update(1 / 15);
+    expect(gameHand.play()?.hold).toBeNull();
+    expect(game.handles.dragging).toBe(true);
+    expect(gate()).toBeCloseTo(at, 9);
+    game.input.release('throw');
+    game.update(1 / 15);
+    expect(game.handles.dragging).toBe(false);
+    expect(off()).toBeLessThan(1e-9);
+  });
+
   it('the mouse button let go of does not take the part from a hand that drags it', () => {
     aimAtGate();
     live(fist(), SURE);

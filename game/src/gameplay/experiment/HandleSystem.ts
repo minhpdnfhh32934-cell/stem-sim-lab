@@ -357,6 +357,8 @@ export class HandleSystem implements GameSystem {
   }
 
   private grab(aimed: Aimed): void {
+    // Pressed again while it is held (the mouse takes it over from a hand): the same hold goes on.
+    if (this.drag) return;
     if (isSlide(aimed.handle)) {
       this.grabSlide(aimed, aimed.handle);
       return;
