@@ -141,7 +141,7 @@ export function diffusionCard3d(): ScienceCardData {
       ),
       L(
         'Hạt chuyển động Brown (bước ngẫu nhiên theo mô hình bước Gauss của bài, gieo theo nút "Chạy lại"); khi máy bật giảm chuyển động, hạt chỉ di chuyển lúc đi qua màng.',
-        'The particles jitter by Brownian steps (the lesson’s Gaussian step, seeded by "Chạy lại"); with reduced motion they move only when they cross.',
+        'The particles jitter by Brownian steps (the lesson’s Gaussian step, seeded by "Restart"); with reduced motion they move only when they cross.',
       ),
       BLOCKED_NOTE,
       L(

@@ -121,6 +121,7 @@ Bản 0.13.2 sửa các lỗi tìm thấy khi thử lại bản 0.13.1: đi qua 
 - SimLab 3D: bấm mở cửa rồi đi tới ngay không còn bị kẹt ở cửa; bước lùi khỏi tủ đồ được ngay; trò chơi không còn khựng lúc mặt trời lặn hoặc mọc.
 - SimLab 3D: phân số có số thập phân viết đúng trên bảng, đề kiểm tra và phần giải thích bằng tiếng Việt; bảng công thức ở hành lang ghi đúng F = m·a.
 - SimLab 3D: màn hình hướng dẫn trên tường, dòng nhắc phím và bảng kết quả dễ đọc hơn; bài Định luật Ôm và Suất điện động chỉnh kim đồng hồ về 0 trước khi cắm.
+- SimLab 3D: kết quả, bảng so sánh và đồ thị bằng tiếng Việt dùng dấu phẩy thập phân; đổi quả nặng sau khi đo xong thì lò xo về đúng vị trí ngay; nhân vật chọn lần trước được nhớ.
 - Tên bài trong thư viện không còn bị số bài đè lên khi mở khung trò chuyện hoặc dùng cỡ chữ lớn.
 - Lời giải viết đúng bình phương của số rất nhỏ và số âm, và hiện đúng chỉ số dưới như trong sách.
 - Bài Chuyển động tròn đều và Định luật Kepler vẽ đúng vệt chuyển động ở mọi tốc độ.
@@ -130,6 +131,9 @@ Bản 0.13.2 sửa các lỗi tìm thấy khi thử lại bản 0.13.1: đi qua 
 - Thẻ Khoa học của Con lắc, Lò xo và vài bài khác chỉ ghi đã đối chiếu khi thật sự có phép đối chiếu.
 - Mở lại một bài trong Lịch sử ngay sau khi đổi thông số thì giữ đúng giá trị vừa đổi.
 - AI Teacher hiện và đọc đúng các công thức có số mũ.
+- Khung trò chuyện giữ câu đang gõ dở khi đóng hoặc phóng to, và nút đóng luôn bấm được ở cỡ chữ lớn; trang chủ của Virtual Lab cho biết AI đang đọc đề và có nút hủy.
+- Phân tử 3D: liên kết đôi và ba của CO₂, C₂H₂, HCN hiện rõ từ góc nhìn đầu tiên, mũi tên phân cực không còn chìm trong nguyên tử; BF₃ và HF ghi đúng là liên kết cộng hóa trị.
+- DNA → mRNA → Protein: chuỗi polypeptide được giải phóng nằm trọn trong khung hình.
 
 **Bảo mật**
 
@@ -2139,6 +2143,7 @@ Gom từ các ghi chú có area teacher, voice, gemma và api, cũ nhất ở tr
 - **0.12.5** (Đã phát hành, thay đổi): Trên điện thoại Android, AI Teacher, Kết nối AI, Gemma và giọng đọc trên máy hiện rõ "chưa có trên điện thoại" thay vì báo lỗi; "Tự dựng cảnh" là nút chính của ô đề bài. Các mô phỏng vẫn dùng đầy đủ.
 - **0.13.0** (Đã phát hành, sửa lỗi): Bảng và khung trò chuyện của AI Teacher giữ đủ dấu nhân, vẽ đúng công thức, bảng và đoạn mã.
 - **0.13.2** (Đang xét duyệt, sửa lỗi): AI Teacher hiện và đọc đúng các công thức có số mũ.
+- **0.13.2** (Đang xét duyệt, sửa lỗi): Khung trò chuyện giữ câu đang gõ dở khi đóng hoặc phóng to, và nút đóng luôn bấm được ở cỡ chữ lớn; trang chủ của Virtual Lab cho biết AI đang đọc đề và có nút hủy.
 
 ### Giọng nói
 

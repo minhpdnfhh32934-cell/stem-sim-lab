@@ -636,6 +636,9 @@ export function observe(scene: PhysicsScene, poe: Poe, params: Params): PoeOutco
     });
     // A ratio that is not one of the choices (more than 5 % away) has no right answer.
     if (!(bestErr < Math.log(1.05))) correct = -1;
+    // "Unchanged" is no rounding: 4.5 % more is not the same.
+    const best = poe.choices[correct];
+    if (best?.kind === 'ratio' && best.ratio === 1 && !(Math.abs(r - 1) < SAME)) correct = -1;
   }
   return { before, after, correct };
 }

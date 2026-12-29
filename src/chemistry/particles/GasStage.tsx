@@ -31,8 +31,8 @@ function cardFor(mode: GasMode): ScienceCardData {
       'Two-dimensional gas of hard disks with elastic collisions (kinetic energy and momentum conserved); specular walls.',
     ),
     L(
-      'Đơn vị rút gọn: đường kính đĩa = 1, khối lượng = 1, k_BT = 1. Tốc độ được đổi sang m/s bằng σ = √(RT/M).',
-      'Reduced units: disk diameter = 1, mass = 1, k_BT = 1. Speeds are converted to m/s with σ = √(RT/M).',
+      'Đơn vị rút gọn: đường kính đĩa = 1, khối lượng = 1, k_{B}T = 1. Tốc độ được đổi sang m/s bằng σ = √(RT/M).',
+      'Reduced units: disk diameter = 1, mass = 1, k_{B}T = 1. Speeds are converted to m/s with σ = √(RT/M).',
     ),
   ];
   if (mode === 'maxwell') {

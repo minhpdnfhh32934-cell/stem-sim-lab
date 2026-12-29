@@ -2,6 +2,7 @@ import { Suspense, lazy, useMemo } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { XYChart } from '@/ui/charts/XYChart';
+import { cx } from '@/ui/cx';
 import { L, usePublishCard } from '../common';
 import { MoreInBasic, Range } from '../ui';
 import { useNo3dNotice, useNo3dReason } from '../view3d/support';
@@ -52,7 +53,7 @@ function MichaelisMenten2D({ notice }: { notice: string | undefined }) {
         {notice && <No3dNotice text={notice} />}
         <Enzyme3DSwitch />
       </div>
-      <div className="bio-stage-chart">
+      <div className={cx('bio-stage-chart', st.view !== 'rate' && 'bio-stage-chart--low')}>
         {st.view === 'rate' ? (
           <XYChart
             x={rateData.x}

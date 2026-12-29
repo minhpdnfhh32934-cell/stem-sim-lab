@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { TWIST } from './bdna';
-import { dogmaClock, dogmaModel3d, momentAt } from './binding';
+import { dogmaClock, dogmaModel3d, momentAt, STEP } from './binding';
 import {
+  beadPose,
   CONTEXT,
   dnaPlace,
   dnaPose,
@@ -24,6 +25,24 @@ const turn = (p: Vec3, a: number): Vec3 => [
   p[1] * Math.cos(a) - p[2] * Math.sin(a),
   p[1] * Math.sin(a) + p[2] * Math.cos(a),
 ];
+
+describe('dogma 3D layout: the free chain', () => {
+  it('drifts aside, no lower than it hung (it sank behind the play bar)', () => {
+    for (const code of ['ATGGCTAAAGGCTAA', `ATG${'GCTAAAGGC'.repeat(6)}TAA`]) {
+      const model = dogmaModel3d(code);
+      const clock = dogmaClock(model);
+      const end = momentAt(clock, clock.total);
+      const at: Vec3 = [0, 0, 0];
+      const hung: Vec3 = [0, 0, 0];
+      for (let k = 0; k < model.t.protein.length; k++) {
+        beadPose(model, { ...end, f: STEP.ARRIVE }, k, hung);
+        beadPose(model, end, k, at);
+        expect(at[1]).toBeGreaterThan(hung[1] - 0.05);
+        expect(at[0]).toBeLessThan(hung[0] - 1);
+      }
+    }
+  });
+});
 
 describe('dogma 3D layout: the rigid stretches of the helix', () => {
   it('pairs outside the bubble sit where the resting helix, turned as one piece, puts them', () => {

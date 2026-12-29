@@ -5,7 +5,7 @@ import type { MechanismFrame, ReactionCategory } from '../data/reactions';
 export const CATEGORY: Record<ReactionCategory, LocalizedText> = {
   synthesis: L('Hóa hợp', 'Synthesis'),
   combustion: L('Đốt cháy', 'Combustion'),
-  acidBase: L('Axit – bazơ', 'Acid–base'),
+  acidBase: L('Acid – base', 'Acid–base'),
   precipitation: L('Tạo kết tủa', 'Precipitation'),
   redox: L('Oxi hóa – khử', 'Redox'),
   decomposition: L('Phân hủy', 'Decomposition'),

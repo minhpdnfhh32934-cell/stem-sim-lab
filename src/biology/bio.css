@@ -216,6 +216,10 @@
 .bio-stage-chart .chart {
   height: 100%;
 }
+/* Room for a second row of chips (the time course of an enzyme). */
+.bio-stage-chart--low {
+  top: 6.2rem;
+}
 /* The controls over a 2D plot stay on top when they wrap onto a second row (the time course adds
    a chip): the plot below must never take their clicks. */
 .bio-view > .chem-overlay {

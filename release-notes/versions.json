@@ -240,6 +240,11 @@
             "area": "ui"
           },
           {
+            "vi": "SimLab 3D: kết quả, bảng so sánh và đồ thị bằng tiếng Việt dùng dấu phẩy thập phân; đổi quả nặng sau khi đo xong thì lò xo về đúng vị trí ngay; nhân vật chọn lần trước được nhớ.",
+            "en": "SimLab 3D: results, comparisons and graphs in Vietnamese use the decimal comma, a spring goes to its new rest at once when you change the load after a run, and the character you chose last is remembered.",
+            "area": "ui"
+          },
+          {
             "vi": "Tên bài trong thư viện không còn bị số bài đè lên khi mở khung trò chuyện hoặc dùng cỡ chữ lớn.",
             "en": "Lesson names in the library are no longer covered by their lesson numbers when the chat is open or the text is large.",
             "area": "ui"
@@ -283,6 +288,21 @@
             "vi": "AI Teacher hiện và đọc đúng các công thức có số mũ.",
             "en": "AI Teacher shows and reads formulas with powers rightly.",
             "area": "teacher"
+          },
+          {
+            "vi": "Khung trò chuyện giữ câu đang gõ dở khi đóng hoặc phóng to, và nút đóng luôn bấm được ở cỡ chữ lớn; trang chủ của Virtual Lab cho biết AI đang đọc đề và có nút hủy.",
+            "en": "The chat keeps a half-typed question when you close or enlarge it, its close button can be reached with large text, and the home of Virtual Lab shows that the AI is reading a problem, with a way to stop it.",
+            "area": "teacher"
+          },
+          {
+            "vi": "Phân tử 3D: liên kết đôi và ba của CO₂, C₂H₂, HCN hiện rõ từ góc nhìn đầu tiên, mũi tên phân cực không còn chìm trong nguyên tử; BF₃ và HF ghi đúng là liên kết cộng hóa trị.",
+            "en": "3D molecules: the double and triple bonds of CO₂, C₂H₂ and HCN are seen from the first view, the dipole arrow no longer ends inside an atom, and BF₃ and HF are rightly called covalent.",
+            "area": "ui"
+          },
+          {
+            "vi": "DNA → mRNA → Protein: chuỗi polypeptide được giải phóng nằm trọn trong khung hình.",
+            "en": "DNA → mRNA → Protein: the released polypeptide chain stays in the picture.",
+            "area": "ui"
           }
         ],
         "security": [
