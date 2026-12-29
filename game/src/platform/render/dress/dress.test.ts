@@ -5,8 +5,10 @@ import { Registry } from '../../../core/Registry';
 import { buildContent } from '../../../game/content';
 import { BUILT_IN_BEHAVIORS } from '../../../gameplay/interaction/behaviors';
 import { BUILT_IN_MODELS } from '../../../simulation/models';
+import { translateRoom } from '../../../world/campus';
 import type { RoomDefinition } from '../../../world/definitions';
 import { onWall, wallFrames, WallPlan } from './frame';
+import { HOME } from './futureGallery';
 import { dressRoom } from './index';
 
 // Room styles (Phase U): the dressing stays inside its room, out of its doorways, behind or clear
@@ -73,6 +75,7 @@ describe('room dressing', { timeout: 30_000 }, () => {
       ]),
     );
     const { min, max } = room.bounds;
+    expect(min).toEqual(HOME); // where its places are measured
     for (const v of all) {
       expect(v.x).toBeGreaterThanOrEqual(min[0] - 1e-6);
       expect(v.x).toBeLessThanOrEqual(max[0] + 1e-6);
@@ -105,6 +108,28 @@ describe('room dressing', { timeout: 30_000 }, () => {
         expect(v.z).toBeGreaterThanOrEqual(min[2] - 1e-6);
         expect(v.z).toBeLessThanOrEqual(max[2] + 1e-6);
       }
+    },
+  );
+
+  const moving = styled.filter((r) => r.style === 'future-gallery');
+  it.each(moving.map((r) => [r.id, r] as const))(
+    '%s: the same dressing wherever the campus puts it (the Physics wing entered from the hall)',
+    (_, room) => {
+      const offset = [18.25, 0, -3] as const;
+      const [here, there] = [room, translateRoom(room, offset)].map((r) => dressRoom(r, sizeOf));
+      expect(there?.map((p) => p.finish)).toEqual(here?.map((p) => p.finish));
+      here?.forEach(({ finish, geometry }, i) => {
+        const [a, b] = [geometry, there?.[i]?.geometry].map((g) => g?.getAttribute('position'));
+        expect(b?.count, finish).toBe(a?.count);
+        let gap = 0;
+        for (let k = 0; a && b && k < a.count; k++) {
+          for (let c = 0; c < 3; c++) {
+            const moved = b.getComponent(k, c) - a.getComponent(k, c) - (offset[c] ?? 0);
+            gap = Math.max(gap, Math.abs(moved));
+          }
+        }
+        expect(gap, finish).toBeLessThan(1e-3);
+      });
     },
   );
 
