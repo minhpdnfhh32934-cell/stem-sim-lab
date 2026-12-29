@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CircularEngine } from '@/physics/circular/engine';
+import { CircularEngine, circularState } from '@/physics/circular/engine';
+import { MODE } from '@/physics/circular/model';
 import { uniformCircularMotion } from '@/physics/circular/scenes';
 import { KeplerEngine } from '@/physics/kepler/engine';
 import { A } from '@/physics/kepler/model';
@@ -10,7 +11,7 @@ import { Camera } from '@/physics/render/camera';
 import { TrackEngine, trackFor } from '@/physics/track/engine';
 import { energyConservation } from '@/physics/track/scenes';
 import type { ParamDef, Params } from '@/physics/types';
-import { changedParams, earlierPlaces, recordedTracks } from './compare';
+import { changedParams, earlierPlaces, endlessTracks, recordedTracks } from './compare';
 import { History } from './history';
 
 const def = (key: string): ParamDef => ({
@@ -105,7 +106,20 @@ describe('before / after compare', () => {
         engine.readState(out);
         history.push(engine.time(), out);
       }
-      const tracks = recordedTracks(history, scene, p);
+      const index = new Map(history.states.map((s, i) => [s, i]));
+      /** The recorded samples the trail joins, and how many places it had to work out. */
+      const joined = new Set<number>();
+      let worked = 0;
+      const watched = {
+        ...scene,
+        trail: (s: Float64Array, q: Params) => {
+          worked++;
+          const i = index.get(s);
+          if (i !== undefined) joined.add(i);
+          return trail(s, q);
+        },
+      };
+      const tracks = recordedTracks(history, watched, p);
       let strayed = 0;
       for (const track of tracks)
         track.slice(1).forEach((b, i) => {
@@ -124,8 +138,75 @@ describe('before / after compare', () => {
         if (pt && t >= 0)
           expect(Math.min(...lines.map((line) => distance(px(pt), line)))).toBeLessThan(1);
       }
-      expect(tracks.flat().length, `×${String(speed)}`).toBeLessThan(5000);
+      const points = tracks.flat().length;
+      if (exactState) {
+        // One lap in 720 parts, its two ends and the body.
+        expect(points, `×${String(speed)}`).toBeLessThan(724);
+        continue;
+      }
+      // From the samples: the latest minute is there, with no hole where a swing could hide.
+      const { times, duration } = history;
+      const minute = [...joined]
+        .sort((a, b) => a - b)
+        .filter((i) => (times[i] ?? 0) > duration - 60);
+      expect(minute.at(-1)).toBe(history.length - 1);
+      const holes = minute.slice(1).map((i, k) => {
+        const before = minute[k] ?? 0;
+        return i === before + 1 ? 0 : (times[i] ?? 0) - (times[before] ?? 0);
+      });
+      expect(Math.max(0, ...holes), `×${String(speed)}`).toBeLessThan(0.06);
+      // Its first sample is the minute's own, or no more than a hole behind it.
+      const start = history.indexAt(Math.max(0, duration - 60)) + 1;
+      expect((times[minute[0] ?? 0] ?? 0) - (times[start] ?? 0)).toBeLessThan(0.06);
+      // Halving stops once a line is on the path, and is not done again at the next frame.
+      expect(points, `×${String(speed)}`).toBeLessThan('L' in extra ? 5000 : 2700);
+      worked = 0;
+      recordedTracks(history, watched, p);
+      expect(worked, `×${String(speed)}, again`).toBeLessThan(130);
     }
+  });
+
+  it.each([
+    // With the two ends of its path along x.
+    [uniformCircularMotion, { mode: MODE.period, r: 1 }, -1, 1],
+    [keplerOrbit, { e: 0.9 }, -1.9, 0.1],
+  ])('any period above 0 gives one lap to draw: $id', (scene, extra, farthest, nearest) => {
+    const { exactState, trail } = scene;
+    const off = offPath[scene.id];
+    if (!exactState || !trail || !off) throw new Error('no closed form');
+    for (const T of [5e-324, 1e-300, 1e-16, 1e-14, 1e-9, 1e-3, 1, 1e6, 1e300])
+      for (const t of [0, 1, 1234.5]) {
+        const p = { ...scene.defaults, ...extra, T };
+        let calls = 0;
+        const counted = {
+          ...scene,
+          exactState: (q: Params, at: number) => {
+            if (++calls > 1000) throw new Error(`T = ${String(T)}, t = ${String(t)}: no end`);
+            return exactState(q, at);
+          },
+        };
+        const history = new History();
+        history.setWindowed(true);
+        history.push(0, exactState(p, 0));
+        if (t > 0) history.push(t, exactState(p, t));
+        const [track = []] = recordedTracks(history, counted, p);
+        expect(track.at(-1)).toEqual(trail(exactState(p, t), p)[0]);
+        // Below that the engine's own numbers have no place left for the body.
+        if (T >= 1e-300)
+          for (const pt of track) expect(Math.abs(off(pt.x, pt.y, p))).toBeLessThan(1e-9);
+        // The whole lap is there.
+        if (T >= 1e-300 && t >= T) {
+          const xs = track.map((pt) => pt.x);
+          expect(Math.min(...xs)).toBeCloseTo(farthest, 3);
+          expect(Math.max(...xs)).toBeCloseTo(nearest, 3);
+        }
+      }
+  });
+
+  it('a run that starts over has no trail until its first sample', () => {
+    const p = uniformCircularMotion.defaults;
+    const was = circularState({ ...p, r: 5 }, 3);
+    expect(endlessTracks(new History(), uniformCircularMotion, p, 0, was, 3)).toEqual([]);
   });
 
   /**

@@ -355,8 +355,12 @@ describe('StageCanvas while the run is paused (#402)', () => {
     grid.lines = [];
     unmount();
     mount([], { trail: (s) => [{ x: s[0] ?? 0, y: 0 }] });
-    // From the closed form, one turn (T = 2πr/v = 628,3 s) before the time shown: φ = vt/r.
-    const phi = (grid.lines.at(-1) ?? []).slice(0, -1).map((pt) => pt.x);
+    // From the closed form, one turn (T = 2πr/v = 628,3 s) before the time shown: φ = vt/r, but for
+    // whole turns (the same places).
+    const turn = 2 * Math.PI;
+    const drawn = (grid.lines.at(-1) ?? []).slice(0, -1).map((pt) => pt.x);
+    const turns = Math.round((20 - turn - (drawn[0] ?? 0)) / turn);
+    const phi = drawn.map((x) => x + turns * turn);
     expect(phi[0]).toBeCloseTo(20 - 2 * Math.PI, 9);
     expect(phi.at(-1)).toBeGreaterThan(19.99);
     expect(Math.max(...phi.slice(1).map((x, k) => x - (phi[k] ?? 0)))).toBeLessThan(0.01);

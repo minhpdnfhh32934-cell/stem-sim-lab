@@ -140,10 +140,13 @@ function lapStates(
   const at = (time: number) => exactState(engineParams?.(params) ?? params, time);
   const lap = period(params);
   const step = lap / LAP_POINTS;
-  const from = Math.max(0, t - lap);
+  // Every later lap is drawn as the second, the same path: far into a run the steps of a tiny lap
+  // are lost in rounding, and counting them never came to the end.
+  const end = t < lap ? t : lap + (t % lap);
+  const from = Math.max(0, end - lap);
   const states = [at(from)];
   // On multiples of the step: the same places from one frame to the next.
-  for (let k = Math.floor(from / step) + 1; k * step < t; k++) states.push(at(k * step));
+  for (let k = Math.floor(from / step) + 1; k * step < end; k++) states.push(at(k * step));
   return states;
 }
 
@@ -165,6 +168,8 @@ export function endlessTracks(
   t: number,
 ): Pt[][] {
   const { trail } = scene;
+  // Started over and nothing answered yet: `now` and `t` are still the run before.
+  if (end === 0) return [];
   const lap = lapStates(scene, params, t);
   if (lap && trail) {
     const tracks: Pt[][] = [];

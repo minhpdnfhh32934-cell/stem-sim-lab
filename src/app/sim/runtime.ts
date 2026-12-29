@@ -312,8 +312,10 @@ class SimRuntime {
     // A frame that arrives while the learner replays a moment keeps the replayed picture and time.
     const replaying = useSimStore.getState().scrubTime !== null;
     if (!replaying) {
-      const out = this.renderState ?? new Float64Array(f.curr.length);
-      lerpState(f.prev, f.curr, f.alpha, out);
+      // A line between two steps of a fast lap leaves its path, and the trail (`endlessTracks`).
+      const exact = this.scene?.period ? this.replayState(f.renderTime) : null;
+      const out = exact ?? this.renderState ?? new Float64Array(f.curr.length);
+      if (!exact) lerpState(f.prev, f.curr, f.alpha, out);
       this.renderState = out;
       this.renderTime = f.renderTime;
     }
@@ -502,7 +504,10 @@ class SimRuntime {
     this.updateCard();
   }
 
-  /** A replayed moment: exact where the scene has a closed form and nobody touched the run. */
+  /**
+   * The state at a replayed moment (or an orbit's, between two steps): exact where the scene has a
+   * closed form and nobody touched the run.
+   */
   private replayState(t: number): Float64Array | null {
     const { scene, intervened } = useSimStore.getState();
     return scene?.exactState && !intervened
