@@ -142,6 +142,7 @@ const parameterDial: BehaviorDefinition<z.infer<typeof DialParams>> = {
         get label() {
           return texts.ui('action.raise', 'Raise {quantity}', quantity());
         },
+        repeats: true,
         isAvailable: () => true,
         perform: send(context, { stationId, command: 'adjust', parameter, direction: 1 }),
       },
@@ -150,6 +151,7 @@ const parameterDial: BehaviorDefinition<z.infer<typeof DialParams>> = {
         get label() {
           return texts.ui('action.lower', 'Lower {quantity}', quantity());
         },
+        repeats: true,
         isAvailable: () => true,
         perform: send(context, { stationId, command: 'adjust', parameter, direction: -1 }),
       },
@@ -658,6 +660,7 @@ const piece: BehaviorDefinition<z.infer<typeof PieceParams>> = {
         get label() {
           return texts.ui('action.turnUp', 'Turn the {name} up', name());
         },
+        repeats: true,
         isAvailable: turnable,
         perform: ask('turn-up'),
       },
@@ -669,6 +672,7 @@ const piece: BehaviorDefinition<z.infer<typeof PieceParams>> = {
         // A screw on the piece itself (a meter's zero, Phase N) sits beside Grab (E) and its turn
         // up (G): a left click turns it down.
         click: entity.item.screw !== undefined,
+        repeats: true,
         isAvailable: turnable,
         perform: ask('turn-down'),
       },

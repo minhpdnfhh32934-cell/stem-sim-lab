@@ -21,6 +21,7 @@ import { createBrowserStorage } from './platform/storage';
 import { DebugPanel } from './platform/ui/DebugPanel';
 import { PerfOverlay } from './platform/ui/PerfOverlay';
 import { el } from './platform/ui/dom';
+import { HandChoiceView } from './platform/ui/HandChoice';
 import { Hud } from './platform/ui/Hud';
 import { InventoryView } from './platform/ui/InventoryView';
 import { LaptopView } from './platform/ui/LaptopView';
@@ -150,10 +151,10 @@ async function start(app: HTMLElement, opening: IntroPhases, gpu: string | null)
       const audio = new AudioLoader(g, settings);
       // LAN rooms (Phase M): only under the dev server (npm run dev:lan); the menu says so otherwise.
       const rooms = new LanRooms(g);
-      // A panel is open: the gamepad and the hands leave the world alone.
       // The room's chat line and voice (2026-11-12); the chat line has the mouse while typing.
       let chat: ChatView | null = null;
-      const panelOpen = (): boolean =>
+      let hands: HandInput | null = null;
+      const panelShown = (): boolean =>
         (chat?.shown ?? false) ||
         inventory.shown ||
         laptop.shown ||
@@ -166,8 +167,11 @@ async function start(app: HTMLElement, opening: IntroPhases, gpu: string | null)
         inspect.shown ||
         dialogue.shown ||
         paper.shown;
+      // A panel is open: the gamepad leaves the world alone (the hands: `panelHasMouse`).
+      const panelOpen = (): boolean => (hands?.choice ?? null) !== null || panelShown();
       // A panel has the mouse (or the finger): no pause for a freed mouse, no touch controls. A
       // station's results too, but those only close by looking away: whoever looks must still turn.
+      // The hands close them with their pointer (2026-12-28): an open hand would look away at once.
       const panelHasMouse = (): boolean => hud.resultsShown || panelOpen();
       chat = new ChatView(app, g, rooms, panelHasMouse, () => input.lockPointer());
       // Inside SimLab no voice (user decision 19/11/2026, simlabHost.ts): no microphone at all.
@@ -177,11 +181,12 @@ async function start(app: HTMLElement, opening: IntroPhases, gpu: string | null)
       // Touch buttons shown only while they can act: asked again each time the prompt is drawn.
       const touch = device === 'computer' ? null : new TouchControls(app, g, device, panelHasMouse);
       if (touch) hud.onPrompt = () => touch.promptChanged();
+      // Hands before the camera, read by SimLab around the game (2026-12-17).
+      hands = new HandInput(g, () => hud.resultsShown || panelShown());
       return [
         input,
         gamepad,
-        // Hands before the camera, read by SimLab around the game (2026-12-17).
-        new HandInput(g, panelOpen),
+        hands,
         renderer,
         ahead,
         audio,
@@ -203,8 +208,10 @@ async function start(app: HTMLElement, opening: IntroPhases, gpu: string | null)
         ...(touch ? [touch, new TiltLook(g)] : []),
         testSetup,
         paper,
+        // What a fist asks where a thing offers more than one action (2026-12-28).
+        new HandChoiceView(app, g, hands),
         // Over a panel the hand is a pointer (2026-12-18): its mark over every panel.
-        new HandCursor(app, g, viewport, panelOpen),
+        new HandCursor(app, g, viewport, panelHasMouse),
         settings,
         // The look sensitivity, the tilt, the gamepad's buttons: a section of the settings.
         new ControlSettings(g, settings, device, deviceMode, (mode) =>

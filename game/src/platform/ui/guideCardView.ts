@@ -1,4 +1,5 @@
 import type { Texts } from '../../core/i18n';
+import type { Game } from '../../game/Game';
 import type { GuideCard } from '../../gameplay/experiment/guideCard';
 import type { GuideKey } from '../../simulation/experiment';
 import { el, keyLabel } from './dom';
@@ -12,10 +13,24 @@ const WHY_AFTER_MS = 20_000;
 export interface CardKeys {
   readonly interact: string | undefined;
   readonly secondary: string | undefined;
+  /** The hands before the camera play: the chips name their signs. */
+  readonly hands: boolean;
 }
+
+/** The keys a card names now. */
+export const cardKeys = ({ config, input }: Game): CardKeys => ({
+  interact: config.input.bindings.interact[0],
+  secondary: config.input.bindings.secondary[0],
+  hands: input.handsOn,
+});
 
 /** A key chip's words: a key's cap, or a gesture in the current language. */
 export function keyChip(key: GuideKey, keys: CardKeys, texts: Texts): string {
+  if (keys.hands && key !== 'look') {
+    return key === 'drag'
+      ? texts.ui('key.fistDrag', 'Make a fist and drag')
+      : texts.ui('key.fist', 'Fist');
+  }
   switch (key) {
     case 'interact':
       return keyLabel(keys.interact, texts);
@@ -45,6 +60,8 @@ export class GuideCardView {
   private readonly head = el('span', 'guide-card-step');
   private readonly note = el('p', 'guide-card-note hidden');
   private readonly action = el('p', 'guide-card-action');
+  /** Every step's sentence names the keys: said once what a hand does for them. */
+  private readonly hands = el('p', 'guide-card-hands hidden');
   private readonly whyButton = el('button', 'guide-card-why-toggle');
   private readonly why = el('p', 'guide-card-why hidden');
   private card: GuideCard | null = null;
@@ -67,7 +84,7 @@ export class GuideCardView {
       this.whyOpen = !this.whyOpen;
       this.draw();
     });
-    this.root.append(this.head, this.note, this.action, this.whyButton, this.why);
+    this.root.append(this.head, this.note, this.action, this.hands, this.whyButton, this.why);
   }
 
   /**
@@ -127,6 +144,11 @@ export class GuideCardView {
     }
     parts.push(el('span', 'guide-card-text', card.action));
     this.action.replaceChildren(...parts);
+    const byHand = this.keys().hands && !card.done;
+    this.hands.textContent = byHand
+      ? t.ui('guide.card.hands', 'Where it says E, G or the left mouse button: make a fist.')
+      : '';
+    this.hands.classList.toggle('hidden', !byHand);
     const why = card.why;
     this.whyButton.classList.toggle('hidden', why === null);
     this.whyButton.textContent = this.whyOpen
@@ -146,6 +168,7 @@ export class GuideCardView {
     this.head.classList.remove('hidden');
     this.note.classList.add('hidden');
     this.action.replaceChildren(el('span', 'guide-card-text', card.action));
+    this.hands.classList.add('hidden');
     this.whyButton.classList.add('hidden');
     this.why.classList.add('hidden');
   }

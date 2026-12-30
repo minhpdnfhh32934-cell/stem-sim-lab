@@ -18,6 +18,14 @@ export class InputState {
   stickY = 0;
   /** The run key as the hands before the camera hold it: letting it go never lets go of a real key. */
   handRun = false;
+  /**
+   * How far a closed hand before the camera drew the part it holds this frame, right and down, in
+   * widths and heights of its reach (HandleSystem); null: no hand holds one, a part follows the view.
+   * It holds the part by itself, not by the mouse's button, which stays the mouse's to press.
+   */
+  grip: { x: number; y: number } | null = null;
+  /** Hands before the camera play now: what they aim at may lie a little beside (InteractionSystem). */
+  handsOn = false;
   /** Turns this frame in radians, as the device turned (a gyroscope): left and up positive. */
   turnYaw = 0;
   turnPitch = 0;
@@ -25,6 +33,11 @@ export class InputState {
   press(action: InputAction): void {
     if (!this.held.has(action)) this.pressed.add(action);
     this.held.add(action);
+  }
+
+  /** A press of a hand before the camera: nothing holds it, so nothing of a real key is let go of. */
+  tap(action: InputAction): void {
+    if (!this.held.has(action)) this.pressed.add(action);
   }
 
   release(action: InputAction): void {
@@ -59,6 +72,8 @@ export class InputState {
     this.stickX = 0;
     this.stickY = 0;
     this.handRun = false;
+    this.grip = null;
+    this.handsOn = false;
     this.endFrame();
   }
 }

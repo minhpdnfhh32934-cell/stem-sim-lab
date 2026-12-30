@@ -334,8 +334,11 @@ GPU chỉ khi tên model của renderer WebGL2 trên từng canvas của task m�
 nếu thiếu canvas hoặc có renderer không rõ, worker dùng CPU và không truyền canvas cho task. Card tích hợp, phần mềm
 và renderer bị che tên luôn dùng CPU. Nếu khởi tạo task bằng GPU lỗi, worker báo lỗi để trang tạo một worker mới
 chỉ dùng CPU; nó không thử lại trong worker cũ. MediaPipe vẫn đưa mỗi khung hình qua một ngữ cảnh WebGL nhỏ để đổi
-định dạng (thư viện bản 1.2.3 không có cách khác). Tần số tối đa theo mức chất lượng: Cao 30, Vừa 30, Thấp 20 khung hình/giây (trang ghi dữ liệu giữ Thấp 10 như trước); tính xong một khung
-thì gửi ngay ảnh mới nhất của camera, không chờ hết nhịp và không gửi một ảnh hai lần. Khi 8 khung liên
+định dạng (thư viện bản 1.2.3 không có cách khác). Tần số tối đa theo mức chất lượng: Cao 30, Vừa 30, Thấp 20 khung hình/giây (trang ghi dữ liệu giữ Thấp 10 như trước); mỗi ảnh mới
+của camera được xét ngay khi nó tới (hay khi tính xong khung trước): đủ nhịp thì gửi luôn, còn quá sớm thì bỏ qua và chờ ảnh sau, không gửi một ảnh
+cũ hay một ảnh hai lần (`nextDue`, 28/12/2026). Mỗi ảnh gửi đi vẫn tốn trọn một nhịp và chỉ một khung được tính một lúc, nên máy
+chậm không bị giao nhiều việc hơn trước. Tính trên máy với camera giả 30 ảnh/giây, tuổi trung bình của ảnh lúc gửi: ở 20 lần/giây 16,5 → 2 ms;
+ở 30 lần/giây có lúc trang bị khựng 5,0 → 2,2 ms; chưa đo bằng camera thật. Khi 8 khung liên
 tiếp chậm hơn 1,5 lần nhịp của nó, tracker tự hạ một bậc (30 → 20 → 10); khi số khung vừa với
 bậc trên nhiều hơn số khung trễ 30 khung thì lên lại (trang ghi dữ liệu vẫn cần 30 khung liên tiếp). Nó **không** hạ mức chất lượng của sân khấu và không đụng tới mô phỏng; thanh trạng
 thái (và `PerfNotes` khi trình chiếu) nói "Nhận dạng tay chậm lại để máy chạy kịp". Trong bài học, vai và cánh

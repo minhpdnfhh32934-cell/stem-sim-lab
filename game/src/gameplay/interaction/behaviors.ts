@@ -87,6 +87,7 @@ const inspect: BehaviorDefinition<object> = {
       get label() {
         return texts.ui('action.inspect', 'Inspect');
       },
+      extra: true,
       isAvailable: () => true,
       perform: () => {
         events.publish('ItemInspected', { entityId: entity.id, itemId: entity.item.id });

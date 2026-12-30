@@ -1,4 +1,5 @@
 import { createOneEuro } from './oneEuro';
+import { MISSED } from './times';
 import { HAND, type HandFrame, POSE, type PoseFrame } from './types';
 
 /** The part of the camera's picture (fractions of it) that stands for the whole stage. */
@@ -46,7 +47,7 @@ const REAL = 0.2;
  * A hand out of view for no longer than this (s) is taken as still there: the tracker misses a
  * turned or quick hand for a few frames, and each time the body it held fell.
  */
-export const GRACE = 0.35;
+export const GRACE = MISSED;
 /** The stage is about this much wider than high: equal moves of the hand look equal on it. */
 const STAGE = 1.6;
 /** As `armOf`: below this the tracker only guesses where the joint is. */

@@ -329,6 +329,15 @@ Legal list: `docs/LEGAL_COMPLIANCE.md` §2l.
   open (pressed at once, the thing was put down before it could be thrown); a swing cancels it, and a
   hand lost from sight has not opened. A push counts only if the palm itself grew: fingers that open make
   the hand larger too, and threw what was held 51 times in 56.
+- **Experiments by a fist (user decision 28/12/2026):** a fist on a part the mouse drags holds it, and it
+  follows the closed hand (`HandPlay.hold`) until the hand opens; on a thing with more than one action it
+  opens large buttons for the hand's pointer, on one with a single action it does that at once (a moving
+  thing is caught at once). With nothing usable in the aim it takes the nearest usable thing in sight within
+  3 degrees, lit up before (a part to drag: outlined; `pickNear`; a true aim always wins), and the view
+  follows an open hand only while it is not in doubt, so a closing fist does not move it. `HandPlay` has two
+  copies, SimLab's (`play.ts`, `gameHand.ts`) and the game's (`simlabHost.ts`): `gameHand.test.ts` fails the
+  typecheck when they differ, and `src/app/game/handPlaysGame.test.ts` plays the headless game from the
+  joints of a drawn hand. No real person has tried these rules yet: never claim more.
 - Training data (Q7, Q9): recorded by the 4 team members, each with a consent form signed by the
   student **and** a parent, and by **1 adult volunteer** (user decision 15/12/2026; 5 people, the
   minimum the evaluation accepts), with their own signed consent; joint coordinates only (no
