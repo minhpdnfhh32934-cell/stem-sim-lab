@@ -307,8 +307,8 @@ export const gameHand: GameHand = {
     // pointer, as the camera panel says.
     const off = !isOn() || (practice && !panel) || performance.now() - takenAt >= STALE;
     if (!now || off) {
-      // The game goes on from the first reading after this one: a fist of the practice is not for it.
-      recent = [];
+      // The game goes on from this reading: a fist of the practice is not for it, one told next is.
+      recent = recent.slice(-1);
       return null;
     }
     const pointer =

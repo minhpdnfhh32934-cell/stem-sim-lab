@@ -34,6 +34,7 @@ export class InputState {
   press(action: InputAction): void {
     if (!this.held.has(action)) this.pressed.add(action);
     this.held.add(action);
+    this.taps.delete(action);
   }
 
   /** A press of a hand before the camera: nothing holds it, so nothing of a real key is let go of. */

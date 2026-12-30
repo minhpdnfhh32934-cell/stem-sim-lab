@@ -538,6 +538,10 @@ describe('hands before the camera', () => {
     input.tap('jump');
     input.dropTaps();
     expect([input.wasPressed('interact'), input.wasPressed('jump')]).toEqual([true, false]);
+    input.tap('jump');
+    input.press('jump');
+    input.dropTaps();
+    expect(input.wasPressed('jump')).toBe(true);
   });
 
   it('the camera goes off in the main menu, and stays on from room to room', async () => {

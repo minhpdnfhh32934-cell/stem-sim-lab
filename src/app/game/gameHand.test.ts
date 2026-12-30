@@ -1705,6 +1705,18 @@ describe.each([7, 10, 15, 25, 30])('out of step with the game (%i readings a sec
     expect(presses).toEqual(['interact']);
   });
 
+  it.each([0, 1])('a fist that is sure only after the practice presses once (%i frames after it)', (n) => {
+    practiseAgain();
+    live(drawnHand('open'), hz);
+    live(fist(), SURE - 1);
+    skipPractice();
+    presses.length = 0;
+    frames(n);
+    show(fist(), 1, every);
+    frames(3);
+    expect(presses).toEqual(['interact']);
+  });
+
   it('the camera stood still for over a second: the next fist presses, once, and none is made up for', () => {
     live(drawnHand('open'), hz);
     t += 1500; // no reading
