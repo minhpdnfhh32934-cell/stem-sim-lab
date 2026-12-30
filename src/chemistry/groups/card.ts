@@ -1,4 +1,5 @@
 import type { ScienceCardData } from '@/science-card/types';
+import { TEMPERATURE_NOTE } from '../temperature';
 import { GROUPS_SOURCE } from './model';
 import { L } from './text';
 
@@ -39,7 +40,7 @@ export function iaCard(): ScienceCardData {
         label: L('Nhiệt phân NaHCO₃ (tr. 114)', 'Heating NaHCO₃ (p. 114)'),
       },
     ],
-    assumptions: [fromBook],
+    assumptions: [fromBook, TEMPERATURE_NOTE],
     validity: L(
       'Các số liệu ở điều kiện sách nêu (Bảng 24.1, 24.2).',
       'The data as stated in Tables 24.1 and 24.2.',
@@ -75,6 +76,7 @@ export function iiaCard(): ScienceCardData {
     ],
     assumptions: [
       fromBook,
+      TEMPERATURE_NOTE,
       L(
         'Độ tan đo ở 20 °C, riêng Ca(NO₃)₂ ở 30 °C như chú thích của sách.',
         'Solubilities are at 20 °C, Ca(NO₃)₂ at 30 °C as the book’s footnote says.',

@@ -13,6 +13,10 @@
   margin: 0;
   font-size: var(--text-content);
 }
+/* Every value with a state behind it in the same room: the line at t° stays straight. */
+.groups-view--heated .bar-list__row {
+  grid-template-columns: minmax(120px, 160px) 1fr 9.5rem;
+}
 .groups-note {
   margin: 0;
   color: var(--text-muted);

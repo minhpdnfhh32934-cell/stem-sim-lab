@@ -7,8 +7,10 @@ import { usePublishCard } from '@/modules/usePublishCard';
 import { ChoiceGroup } from '@/ui/ModuleControls';
 import { DH } from '../DH';
 import { formatFormula } from '../formula';
+import { STATE_NAME, stateAt, sweepRange, temperatureText } from '../temperature';
 import { BarList, type Bar } from '@/ui/charts/BarList';
 import { IA_TITLE, IIA_TITLE, iaCard, iiaCard } from './card';
+import { groupIAClock, groupIIAClock } from './clock';
 import {
   ANIONS,
   CARBONATE_DH,
@@ -31,6 +33,8 @@ import {
   IIA_PROPS,
   IIA_TABS,
   SALTS,
+  iaMarks,
+  iiaMarks,
   setIa,
   setIia,
   useIaStore,
@@ -87,10 +91,24 @@ function show(locale: Locale, p: IaProp, v: number): string {
 
 const useLocale = () => useSettingsStore((s) => s.locale);
 
-/** A property down group IA or IIA, with the trend in words. */
-function TrendView({ metals, prop }: { metals: readonly SBlockMetal[]; prop: IaProp }) {
+/**
+ * A property down group IA or IIA, with the trend in words. The charts of the melting and boiling
+ * points (`marks`: theirs) have the line at t° and each metal's state there.
+ */
+function TrendView({
+  metals,
+  prop,
+  marks,
+  t,
+}: {
+  metals: readonly SBlockMetal[];
+  prop: IaProp;
+  marks: readonly number[];
+  t: number;
+}) {
   const Lz = useLocalized();
   const locale = useLocale();
+  const heated = marks.length > 0;
   const rows = metals.flatMap((m) => {
     const v = value(m, prop);
     return v === null ? [] : [{ m, v }];
@@ -99,15 +117,22 @@ function TrendView({ metals, prop }: { metals: readonly SBlockMetal[]; prop: IaP
     id: m.id,
     label: `${m.id} · ${m.name}`,
     value: v,
-    text: show(locale, prop, v),
+    text: `${show(locale, prop, v)}${heated ? ` · ${Lz(STATE_NAME[stateAt(t, m)])}` : ''}`,
   }));
   const first = rows[0]?.m.id ?? '';
   const last = rows.at(-1)?.m.id ?? '';
   const words = trendText(trend(rows.map((r) => r.v)), first, last);
   return (
-    <div className="groups-view">
+    <div className={heated ? 'groups-view groups-view--heated' : 'groups-view'}>
       <h3 className="groups-view__head">{`${Lz(PROP_NAME[prop])}: ${Lz(words)}`}</h3>
-      <BarList bars={bars} label={Lz(PROP_NAME[prop])} />
+      <BarList
+        bars={bars}
+        label={Lz(PROP_NAME[prop])}
+        {...(heated && {
+          max: sweepRange(marks).to,
+          mark: { value: t, text: `t° = ${temperatureText(locale, t)}` },
+        })}
+      />
       {prop === 'E' && (
         <p className="groups-note">
           {Lz(
@@ -212,7 +237,7 @@ function WaterTable({
 
 export function IaStage() {
   const Lz = useLocalized();
-  const prop = useIaStore((s) => s.prop);
+  const { prop, temperatureC } = useIaStore();
   const card = useMemo(() => iaCard(), []);
   usePublishCard(card);
   return (
@@ -222,7 +247,7 @@ export function IaStage() {
           <strong className="stage__hud-title">{Lz(IA_TITLE)}</strong>
         </span>
       </div>
-      <TrendView metals={GROUP_IA} prop={prop} />
+      <TrendView metals={GROUP_IA} prop={prop} marks={iaMarks({ prop })} t={temperatureC} />
     </div>
   );
 }
@@ -239,6 +264,7 @@ export function IaPanel() {
         name={(p) => Lz(PROP_NAME[p])}
         onPick={(p) => {
           setIa({ prop: p });
+          groupIAClock.open();
         }}
       />
       <ul className="groups-panel__list">
@@ -444,7 +470,7 @@ function ThermalView() {
 
 export function IiaStage() {
   const Lz = useLocalized();
-  const { tab, prop } = useIiaStore();
+  const { tab, prop, temperatureC } = useIiaStore();
   const card = useMemo(() => iiaCard(), []);
   usePublishCard(card);
   return (
@@ -456,7 +482,12 @@ export function IiaStage() {
         <span className="chem-chip">{Lz(IIA_TAB_NAME[tab])}</span>
       </div>
       {tab === 'trends' ? (
-        <TrendView metals={GROUP_IIA} prop={prop} />
+        <TrendView
+          metals={GROUP_IIA}
+          prop={prop}
+          marks={iiaMarks({ tab, prop })}
+          t={temperatureC}
+        />
       ) : tab === 'solubility' ? (
         <SolubilityView />
       ) : (
@@ -478,6 +509,7 @@ export function IiaPanel() {
         name={(t) => Lz(IIA_TAB_NAME[t])}
         onPick={(t) => {
           setIia({ tab: t });
+          groupIIAClock.open();
         }}
         segmented
       />
@@ -489,6 +521,7 @@ export function IiaPanel() {
           name={(p) => Lz(PROP_NAME[p])}
           onPick={(p) => {
             setIia({ prop: p });
+            groupIIAClock.open();
           }}
         />
       )}
