@@ -315,6 +315,7 @@ export class CityView {
   dispose(): void {
     for (const thing of this.owned) thing.dispose();
     this.owned.length = 0;
+    this.sun.dispose(); // with its shadow map
     this.scene.clear();
   }
 

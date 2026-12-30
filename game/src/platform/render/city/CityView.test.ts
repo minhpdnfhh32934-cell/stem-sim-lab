@@ -90,6 +90,16 @@ describe('the city under the glass', () => {
     expect(disposed.size).toBe(instanced.length);
     expect(view.scene.children).toHaveLength(0);
   });
+
+  it('frees its sun’s shadow map (High: 4096²) with it', () => {
+    const view = new (CityView as unknown as new (detail: CityDetail) => CityView)('full');
+    const sun = view.scene.children.find((o) => o instanceof THREE.DirectionalLight)!;
+    const map = new THREE.WebGLRenderTarget(1, 1);
+    const freed = vi.spyOn(map, 'dispose');
+    sun.shadow.map = map; // as three makes it at its first draw
+    view.dispose();
+    expect(freed).toHaveBeenCalledTimes(1);
+  });
 });
 
 // A light that comes or goes gives every lit material another program: 7 or 8 of the city's were made

@@ -19,6 +19,7 @@ import {
 } from './WorldRenderer';
 import { oldPhysicsHall } from '../../game/parkedPhysics';
 import { SELF_LAYER } from './body/BodyModel';
+import { CityView } from './city/CityView';
 import { PaintedTexture } from './paintedTexture';
 
 // Characterization: the lights setLighting gives each world scene — since phase UX2 each room's own
@@ -1115,5 +1116,145 @@ describe('a world entry in sight of a mirror', () => {
       view.renderer = null;
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('a renderer gone, a city that fails, a lost context (2026-12-30)', () => {
+  interface Parts {
+    renderer: unknown;
+    warming: { batch: number } | null;
+    readonly settling: Set<string>;
+    holdForAttach(roomId: string, objects: THREE.Object3D[]): void;
+    precompile(sceneId: string): Promise<void>;
+    compileOnly(): Promise<number>;
+    firstDraws(renderer: unknown, objects: THREE.Object3D[]): THREE.Object3D[];
+    warmDraw(objects: THREE.Object3D[]): Promise<number>;
+    warmStep(renderer: unknown, dt: number): void;
+    loadCity(sceneId: string, room: object, detail: 'full'): void;
+    dropCity(): void;
+    city: { view: unknown } | null;
+    readonly cityRetry: number;
+    environment: THREE.Texture | null;
+    pmrem: { dispose(): void } | null;
+    readonly roomEnvironments: Map<string, THREE.Texture>;
+    reflectedRoom: string | null;
+    shadowCache: { invalidate(): void } | null;
+    applyQuality(): void;
+    contextRestored(): void;
+  }
+  const make = () => {
+    const world = new WorldRenderer({} as HTMLElement, game, {} as HTMLCanvasElement);
+    renderers.push(world);
+    return world as unknown as Parts;
+  };
+  const box = () => new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  const device = {
+    autoClear: true,
+    shadowMap: {},
+    dispose() {},
+    info: { programs: [] },
+    properties: { get: () => ({ currentProgram: {} }) },
+    getSize() {},
+    setScissorTest() {},
+    setScissor() {},
+    setViewport() {},
+    clearDepth() {},
+    render() {},
+  };
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('an attach does not wait for a warm-up once the renderer is gone', async () => {
+    await game.newGame('researcher-male');
+    await game.scenes.load('physics-lab');
+    vi.stubGlobal('requestAnimationFrame', (go: () => void) => setTimeout(go, 0));
+    const view = make();
+    view.renderer = device;
+    let compiled = () => {};
+    const compile = vi
+      .spyOn(view, 'compileOnly')
+      .mockImplementation(() => new Promise((done) => (compiled = () => done(0))));
+    vi.spyOn(view, 'firstDraws').mockImplementation((_, objects) => objects);
+    const room = game.world.roomsOf('physics-lab')[0]!.id;
+    const sign = box();
+    view.settling.add(room);
+    view.holdForAttach(room, [sign]);
+    const attached = view.precompile('physics-lab').then(() => 'attached');
+    await vi.waitFor(() => {
+      expect(compile).toHaveBeenCalled();
+    });
+    (renderers.pop() as WorldRenderer).dispose();
+    compiled();
+    const late = new Promise((done) => setTimeout(done, 300, 'still waiting'));
+    expect(await Promise.race([attached, late])).toBe('attached');
+    expect(view.warming).toBeNull();
+  });
+
+  it('gives each object of a warm-up its own layers back, whichever batch it is in', () => {
+    const view = make();
+    view.renderer = device;
+    const objects = Array.from({ length: 60 }, (_, i) => {
+      const object = box();
+      object.layers.mask = i + 1;
+      return object;
+    });
+    void view.warmDraw(objects);
+    let frames = 0;
+    for (; frames < 100 && view.warming; frames++) view.warmStep(device, 1 / 60);
+    expect(view.warming).toBeNull();
+    expect(frames).toBeGreaterThan(5); // more than one batch
+    expect(objects.map((o) => o.layers.mask)).toEqual(objects.map((_, i) => i + 1));
+  });
+
+  it.each(['its programs', 'a texture', null])('frees a city that failed at %s', async (at) => {
+    const view = make();
+    view.renderer = {
+      ...device,
+      initTexture: () => {
+        throw new Error('no memory');
+      },
+    };
+    const compile = vi.spyOn(view, 'compileOnly').mockResolvedValue(0);
+    if (at === 'its programs') compile.mockRejectedValue(new Error('no program'));
+    const city = {
+      scene: new THREE.Scene(),
+      textures: at === 'a texture' ? [new THREE.Texture()] : [],
+      place() {},
+      update() {},
+      dispose: vi.fn(),
+    };
+    vi.spyOn(CityView, 'load').mockResolvedValue(city as unknown as CityView);
+    view.loadCity('simlab-hub', { bounds: { min: [0, 0, 0], max: [9, 3, 9] } }, 'full');
+    await vi.waitFor(() => {
+      expect(view.cityRetry > 0 || view.city?.view === city).toBe(true);
+    });
+    expect(view.cityRetry > 0).toBe(at !== null); // asked for again
+    expect(city.dispose).toHaveBeenCalledTimes(at === null ? 0 : 1);
+    view.dropCity();
+    expect(city.dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it('makes anew what it had drawn once and kept, after a lost context', () => {
+    const view = make();
+    const [room, captured] = [new THREE.Texture(), new THREE.Texture()];
+    const pmrem = { dispose: vi.fn() };
+    const freed = [room, captured].map((texture) => vi.spyOn(texture, 'dispose'));
+    const apply = vi.spyOn(view, 'applyQuality').mockImplementation(() => {
+      expect(view.environment).toBeNull(); // the generated room is made again, not used as it was
+    });
+    view.environment = room;
+    view.pmrem = pmrem;
+    view.roomEnvironments.set('phys-optics', captured);
+    view.reflectedRoom = 'phys-optics';
+    const invalidate = vi.fn();
+    view.shadowCache = { invalidate };
+    view.contextRestored();
+    for (const dispose of freed) expect(dispose).toHaveBeenCalledTimes(1);
+    expect(pmrem.dispose).toHaveBeenCalledTimes(1);
+    expect([view.pmrem, view.reflectedRoom, view.roomEnvironments.size]).toEqual([null, null, 0]);
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect(invalidate).toHaveBeenCalledTimes(1);
   });
 });

@@ -454,6 +454,8 @@ export class WorldRenderer implements GameSystem {
   private entering = false;
   /** The loaded scene's first-frame preparation (prepareEntry), awaited by the entry. */
   private entryReady: Promise<void> = Promise.resolve();
+  /** The layers of the warm-up's batch of the frame, given back after its draw (warmStep). */
+  private readonly warmMasks: number[] = [];
   /** Objects being drawn once before they are shown (warmDraw), a batch a frame. */
   private warming: {
     objects: THREE.Object3D[];
@@ -1002,7 +1004,7 @@ export class WorldRenderer implements GameSystem {
     const resize = () => this.resize();
     window.addEventListener('resize', resize);
     this.subscriptions.add(() => window.removeEventListener('resize', resize));
-    const restored = () => this.mirrors.remake(); // a restored context has no programs
+    const restored = () => this.contextRestored();
     this.canvas.addEventListener('webglcontextrestored', restored);
     this.subscriptions.add(() => this.canvas.removeEventListener('webglcontextrestored', restored));
     this.observeDevicePixels();
@@ -1018,6 +1020,17 @@ export class WorldRenderer implements GameSystem {
     this.body.attach(s);
     this.experiment.attach(s);
     this.followAssembly(s);
+  }
+
+  /** A restored context has no programs, and nothing once drawn into a texture and kept. */
+  private contextRestored(): void {
+    this.mirrors.remake();
+    this.environment?.dispose();
+    this.environment = null;
+    this.pmrem?.dispose();
+    this.pmrem = null;
+    this.dropRoomReflections(); // the generated room is made anew, the captured ones as visited
+    this.shadowCache?.invalidate();
   }
 
   /** The device drawing now (null before init and after dispose). */
@@ -2298,6 +2311,7 @@ export class WorldRenderer implements GameSystem {
     wanted: () => boolean = () => true,
     into: THREE.WebGLRenderTarget | null = null,
   ): Promise<number> {
+    if (!this.renderer) return Promise.resolve(0); // gone meanwhile: no frame would ever end it
     const w = this.warming;
     w?.done(w.frames); // superseded (a second attach): its objects are shown unwarmed
     const pace = targetMs === null ? warmPace(this.frameDt) : ENTRY_WARM_PACE;
@@ -2358,11 +2372,11 @@ export class WorldRenderer implements GameSystem {
       w.bytes * w.pace,
     );
     let shadows = false; // a shadow program or caster of a kind not drawn yet
-    const masks: number[] = []; // held out of sight, or shown already (what a mirror shows)
+    const { warmMasks: masks } = this; // held out of sight, or shown already (what a mirror shows)
     for (let i = w.next; i < end; i++) {
       const object = w.objects[i];
       if (!object) continue;
-      masks[i] = object.layers.mask;
+      masks[i - w.next] = object.layers.mask;
       object.layers.set(WARM_LAYER);
       object.frustumCulled = false;
       if (object.castShadow) {
@@ -2412,7 +2426,7 @@ export class WorldRenderer implements GameSystem {
       for (let i = w.next; i < end; i++) {
         const object = w.objects[i];
         if (!object) continue;
-        object.layers.mask = masks[i] ?? 1;
+        object.layers.mask = masks[i - w.next] ?? 1;
         object.frustumCulled = w.culled[i] ?? true;
       }
       w.next = end;
@@ -4210,29 +4224,27 @@ export class WorldRenderer implements GameSystem {
     void import('./city/CityView')
       .then(async ({ CityView, CITY_DEPTH }) => {
         const view = await CityView.load(import.meta.env.BASE_URL, detail);
-        if (this.city !== city || !device || this.device !== device) {
-          view.dispose();
-          return;
-        } // left, or another preset or device
-        const [x0, x1, z0, z1] = glassRect(room);
-        view.place((x0 + x1) / 2, room.bounds.min[1] - CITY_DEPTH, (z0 + z1) / 2);
-        view.update(this.camera, this.game.state.world.clockS, 0);
-        // Its programs, for where it is drawn (under High the composer's target, not the canvas):
-        // no stall at the first look down. A few at a time: all eight at once held a frame on the
-        // walk to the hub's door for up to 0.3 s (RTX 5060, empty shader cache, 2026-12-29).
-        if (renderer) await this.compileOnly(renderer, meshesIn([view.scene]), 1, view.scene);
-        // Its textures one a frame, so the first look down does not stall on them: all at once
-        // they took one frame of 180–260 ms on an RTX 5070 (High; 2026-11-14).
-        for (const texture of view.textures) {
-          if (this.city !== city || this.device !== device) break;
-          device.initTexture(texture);
-          await new Promise((next) => requestAnimationFrame(next));
+        try {
+          // Left, or another preset or device.
+          if (this.city !== city || !device || this.device !== device) return;
+          const [x0, x1, z0, z1] = glassRect(room);
+          view.place((x0 + x1) / 2, room.bounds.min[1] - CITY_DEPTH, (z0 + z1) / 2);
+          view.update(this.camera, this.game.state.world.clockS, 0);
+          // Its programs, for where it is drawn (under High the composer's target, not the canvas):
+          // no stall at the first look down. A few at a time: all eight at once held a frame on the
+          // walk to the hub's door for up to 0.3 s (RTX 5060, empty shader cache, 2026-12-29).
+          if (renderer) await this.compileOnly(renderer, meshesIn([view.scene]), 1, view.scene);
+          // Its textures one a frame, so the first look down does not stall on them: all at once
+          // they took one frame of 180–260 ms on an RTX 5070 (High; 2026-11-14).
+          for (const texture of view.textures) {
+            if (this.city !== city || this.device !== device) break;
+            device.initTexture(texture);
+            await new Promise((next) => requestAnimationFrame(next));
+          }
+          if (this.city === city) city.view = view;
+        } finally {
+          if (city.view !== view) view.dispose(); // left meanwhile, or a step of it failed
         }
-        if (this.city !== city) {
-          view.dispose();
-          return;
-        }
-        city.view = view;
       })
       .catch((error: unknown) => {
         this.game.log.warn('The city under the glass could not be loaded', error);
