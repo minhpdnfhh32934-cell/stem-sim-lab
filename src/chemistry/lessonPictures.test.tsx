@@ -165,7 +165,7 @@ describe('what the canvases write', () => {
     // C1–C4 have boiled (butane at −0,5 °C), C5–C10 have melted.
     expect(written().filter((w) => w === 'khí')).toHaveLength(4);
     expect(written().filter((w) => w === 'lỏng')).toHaveLength(6);
-    expect(written()).toContain('0 °C');
+    expect(screen.getByText('propane, 0 °C: khí')).toBeInTheDocument();
     cleanup();
     setHap({ tab: 'compare', temperatureC: -30 });
     draw(<HapStage />);

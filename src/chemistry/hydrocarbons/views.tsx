@@ -8,9 +8,9 @@ import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { SliderField } from '@/ui/SliderField';
-import { haloText, L } from '../common';
+import { L } from '../common';
 import { formatFormula } from '../formula';
-import { drawTemperature, STATE_NAME, stateAt, temperatureText } from '../temperature';
+import { clearOfLine, drawTemperature, STATE_NAME, stateAt, temperatureText } from '../temperature';
 import { hcCard, TITLE } from './card';
 import { hydrocarbonsClock } from './clock';
 import {
@@ -42,7 +42,7 @@ const chosenOf = (cls: ClassId, n: number) => {
 
 /**
  * Boiling and melting points of the class's members against their carbon count (the book's table),
- * with the line at t° and the state of each straight-chain member there.
+ * with the line at t° and, under its carbon count, each straight-chain member's state there.
  */
 function TableChart() {
   const Lz = useLocalized();
@@ -64,26 +64,27 @@ function TableChart() {
       const tLo = Math.floor(Math.min(...ts) / 50) * 50;
       const tHi = Math.ceil(Math.max(...ts) / 50) * 50;
       const X = (n: number) => pad.l + ((n - nLo) / (nHi - nLo)) * w;
-      const Y = (t: number) => pad.t + h - ((t - tLo) / (tHi - tLo)) * h;
+      const Y = (v: number) => pad.t + h - ((v - tLo) / (tHi - tLo)) * h;
       ctx.font = '12px system-ui, sans-serif';
       ctx.strokeStyle = css('--border');
       ctx.fillStyle = css('--text-muted');
       ctx.textAlign = 'right';
-      for (let t = tLo; t <= tHi; t += 50) {
+      for (let v = tLo; v <= tHi; v += 50) {
         ctx.beginPath();
-        ctx.moveTo(pad.l, Y(t));
-        ctx.lineTo(pad.l + w, Y(t));
+        ctx.moveTo(pad.l, Y(v));
+        ctx.lineTo(pad.l + w, Y(v));
         ctx.stroke();
-        ctx.fillText(formatNumber(locale, t), pad.l - 6, Y(t) + 4);
+        if (clearOfLine(Y(v) - Y(t))) ctx.fillText(formatNumber(locale, v), pad.l - 6, Y(v) + 4);
       }
       ctx.textAlign = 'center';
       for (let k = Math.ceil(nLo); k <= nHi; k++) ctx.fillText(String(k), X(k), pad.t + h + 16);
-      ctx.fillText(Lz(L('Số nguyên tử C', 'Number of C atoms')), pad.l + w / 2, pad.t + h + 34);
+      ctx.fillText(Lz(L('Số nguyên tử C', 'Number of C atoms')), pad.l + w / 2, pad.t + h + 44);
       ctx.save();
       ctx.translate(14, pad.t + h / 2);
       ctx.rotate(-Math.PI / 2);
       ctx.fillText('t (°C)', 0, 0);
       ctx.restore();
+      drawTemperature(ctx, css, formatNumber(locale, t), [pad.l, Y(t)], [pad.l + w, Y(t)]);
       const series = [
         { key: 'bp_C' as const, colour: css('--chart-4') },
         { key: 'mp_C' as const, colour: css('--chart-1') },
@@ -127,13 +128,10 @@ function TableChart() {
         }
         ctx.lineWidth = 1;
       }
-      drawTemperature(ctx, css, temperatureText(locale, t), [pad.l, Y(t)], [pad.l + w, Y(t)]);
       ctx.fillStyle = css('--text');
       ctx.textAlign = 'center';
-      for (const r of rows.filter((m) => m.straight)) {
-        const word = Lz(STATE_NAME[stateAt(t, r)]);
-        haloText(ctx, css('--bg-stage'), word, X(r.carbons), Y(t) + (Y(t) - pad.t < 20 ? 16 : -7));
-      }
+      for (const r of rows.filter((m) => m.straight))
+        ctx.fillText(Lz(STATE_NAME[stateAt(t, r)]), X(r.carbons), pad.t + h + 30);
       // The legend carries the chosen member's name and values.
       ctx.textAlign = 'left';
       let lx = pad.l + 8;

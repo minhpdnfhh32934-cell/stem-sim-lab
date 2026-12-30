@@ -101,7 +101,13 @@ export function temperatureClock<K extends string, S extends Record<K, number>>(
   );
 }
 
-/** The line at t° across a canvas chart, its value written where the line starts. */
+/** An axis number `dy` px from the line at t° gives its room to the line's own value. */
+export const clearOfLine = (dy: number) => Math.abs(dy) > 13;
+
+/**
+ * The line at t° across a canvas chart, its value written where the line starts: among the axis
+ * numbers left of a level line, above an upright one. Drawn before the chart's words, never over them.
+ */
 export function drawTemperature(
   ctx: CanvasRenderingContext2D,
   css: (name: string) => string,

@@ -90,8 +90,8 @@ function PropertiesView() {
     ({ ctx, width, height, css }) => {
       // Boiling points of Bảng 8.1 as bars, 0 °C marked; the line at t° and each amine's state there.
       const left = 150;
-      const top = 40;
-      const rowH = Math.min(34, (height - top - 30) / AMINE_TABLE.length);
+      const top = 36;
+      const rowH = Math.min(34, (height - top - 22) / AMINE_TABLE.length);
       const { from: lo, to: hi } = sweepRange(AMINE_MARKS);
       ctx.font = '13px system-ui, sans-serif';
       const value = (a: (typeof AMINE_TABLE)[number]) =>
@@ -107,7 +107,7 @@ function PropertiesView() {
       const X = (t: number) => left + ((t - lo) / (hi - lo)) * w;
       ctx.fillStyle = css('--text');
       ctx.textAlign = 'left';
-      ctx.fillText(Lz(L('Nhiệt độ sôi (Bảng 8.1)', 'Boiling points (Table 8.1)')), left, 16);
+      ctx.fillText(Lz(L('Nhiệt độ sôi (Bảng 8.1)', 'Boiling points (Table 8.1)')), left, 12);
       AMINE_TABLE.forEach((a, i) => {
         const y = top + i * rowH;
         ctx.fillStyle = css(a.name === 'aniline' ? '--chart-4' : '--chart-1');
@@ -124,7 +124,7 @@ function PropertiesView() {
       ctx.textAlign = 'center';
       ctx.fillText('0 °C', X(0), top + rowH * AMINE_TABLE.length + 16);
       const foot: [number, number] = [X(t), top + rowH * AMINE_TABLE.length];
-      drawTemperature(ctx, css, temperatureText(locale, t), [X(t), top - 6], foot);
+      drawTemperature(ctx, css, temperatureText(locale, t), [X(t), top - 4], foot);
       // The words last: the line passes behind them.
       ctx.fillStyle = css('--text');
       AMINE_TABLE.forEach((a, i) => {
