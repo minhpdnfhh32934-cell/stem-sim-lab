@@ -1,3 +1,4 @@
+import { G } from '../../ambient/laws';
 import type { ZoneColors } from '../../zones';
 import { type Pieces, wallBox, type WallFrame } from '../frame';
 import { painted } from '../paint';
@@ -19,7 +20,6 @@ export const mark = (metres: number): number => START - metres;
 /** The lane's paint, and the two throws that meet: grey, so that the topic's amber stands on it. */
 const GREY = '#747b83';
 
-const G = 9.81;
 /** The furthest throw (m): the speed of all three is √(g · FURTHEST). */
 export const FURTHEST = 11;
 const SPEED = Math.sqrt(G * FURTHEST);
