@@ -62,7 +62,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 8px;
+  padding: 0 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--bg-panel);
@@ -87,7 +87,8 @@
   flex: 1 0 auto;
   /* Fills the frame (#205 B7: it used half the stage, its cells 47 × 33 at 1366 × 768). */
   grid-template-columns: repeat(18, minmax(2.1rem, 1fr));
-  grid-template-rows: auto repeat(7, minmax(2.4rem, 1fr)) 8px repeat(2, minmax(2.4rem, 1fr));
+  /* The nine rows fit above the time bar at 1366 × 768 (#495). */
+  grid-template-rows: auto repeat(7, minmax(2.3rem, 1fr)) 8px repeat(2, minmax(2.3rem, 1fr));
   gap: 3px;
   min-height: 0;
 }
@@ -130,7 +131,7 @@
   align-items: center;
   justify-content: center;
   min-width: 0;
-  padding: 2px 0;
+  padding: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg-panel);
@@ -256,8 +257,9 @@
   grid-row: 2 / span 3;
   grid-column: 3 / span 10;
   align-self: center;
-  /* Three rows of 40 px targets reach into the gaps rather than stretch every row of the table. */
-  margin: -3px var(--space-2);
+  /* Three rows of 40 px targets reach into the gap below and the row of group numbers above (nothing
+     to press there) rather than stretch every row of the table. */
+  margin: -11px var(--space-2) -3px;
 }
 .shell:not([data-compact]) ul.pt__legend {
   display: grid;
@@ -392,7 +394,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 1px;
 }
 .econf__sub-row {
   display: flex;
@@ -1149,7 +1151,7 @@
 }
 .tit-figure {
   flex: none;
-  width: min(20rem, 40%);
+  width: min(18.5rem, 40%);
   height: auto;
 }
 .tit-glass {
@@ -1175,7 +1177,7 @@
 }
 .tit-label {
   fill: var(--text-muted);
-  /* SVG units (#205 A1): the picture is drawn at about 1.4 times its size at 100 %. */
+  /* SVG units (#205 A1): the picture is drawn at about 1.3 times its size at 100 %. */
   font-size: 13px;
 }
 .tit-readout {
