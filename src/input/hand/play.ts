@@ -348,8 +348,8 @@ export function createHandPlay(): {
   signs(): readonly Sign[];
   /** The reliable, current sign for each hand slot, without borrowing the other hand's sign. */
   signsForHands(): readonly [Sign | null, Sign | null];
-  /** Gate each hand with its current sign while the world is hidden. */
-  requireNewWalk(): void;
+  /** Gate each hand with its current sign: its world is gone. `shown`: for the next, an open hand's fist is new. */
+  requireNewWalk(shown?: boolean): void;
   /**
    * The game shows nothing of the hands now: what they have drawn is not given back. A pause in the
    * middle of an arm let down so leaves the view where it was: nobody can tell that from a look down.
@@ -358,7 +358,7 @@ export function createHandPlay(): {
 } {
   const slots: [Slot, Slot] = [newSlot(), newSlot()];
   const drawn = { x: 0, y: 0 };
-  /** The last picture taken while the world was hidden: a sign begun by then is gated too. */
+  /** The last picture before `requireNewWalk`: a sign begun by then is gated too. */
   let hidden = Number.NEGATIVE_INFINITY;
   let uses = 0;
   const usesByHand: [number, number] = [0, 0];
@@ -533,7 +533,7 @@ export function createHandPlay(): {
       }
     }
     if (shown !== s.sign && isShown(s.next, t)) {
-      // Begun before the world was shown again: as a sign made by then.
+      // Begun in the world before: as a sign made by then.
       const begun = s.next.since <= hidden;
       const gated = begun || slot.gate?.fist;
       if (begun) slot.gate = shown && { sign: shown, fist: true, rest: null };
@@ -724,13 +724,14 @@ export function createHandPlay(): {
         items: swung.right - swung.left,
       };
     },
-    requireNewWalk() {
+    requireNewWalk(shown = false) {
       hidden = last;
       for (const slot of slots) {
         const { state: s, awaySince } = slot;
         const away = awaySince !== null && last - awaySince > SAME_WALK;
         const sign = away ? null : (s?.sign ?? slot.lastSign ?? slot.gate?.sign);
-        slot.gate = sign ? { sign, fist: true, rest: null } : null;
+        const open = s?.next.sign === 'look' && isShown(s.next, last);
+        slot.gate = sign ? { sign, fist: !(shown && open), rest: null } : null;
         slot.walk = null;
         slot.held = null;
         if (s) {

@@ -86,8 +86,8 @@ function playing(dt = DT) {
     settle: () => {
       play.settle();
     },
-    requireNewWalk: () => {
-      play.requireNewWalk();
+    requireNewWalk: (shown?: boolean) => {
+      play.requireNewWalk(shown);
     },
   };
 }
@@ -455,6 +455,28 @@ describe('hands as a game pad', () => {
         const { lookX } = show(1, hand(over, 0.7));
         expect(lookX).toBeCloseTo(over === 'open' ? 0.4 : 0, 1);
         expect(show(1, fist(0.7))).toMatchObject({ uses: 1, hold: { id: 1 } });
+      }
+    },
+  );
+
+  it.each(SLOW_TO_FULL)(
+    'the next fist of a hand open as the world comes back is a press, also at once (%i a second)',
+    (hz) => {
+      const [open, unsure] = [hand('open'), hand('unsure')];
+      for (const [uses, ...over] of [
+        [1, open],
+        [1, unsure],
+        // Closed over the panel, and misread as the world comes back.
+        [0, fist(), fist(), open],
+        [0, fist(), fist(), unsure],
+      ] as const) {
+        const { read, show, requireNewWalk } = playing(1 / hz);
+        show(1, open);
+        requireNewWalk(); // the panel opens
+        show(1, open);
+        for (const seen of over) read(seen);
+        requireNewWalk(true); // it closes
+        expect(show(1, fist()).uses).toBe(uses);
       }
     },
   );
