@@ -191,7 +191,12 @@ describe('hands as a game pad', () => {
         ['below the picture', ({ read }) => read(hand('low', 0.5, 1.02))],
         ['missed for longer than a sign takes', ({ show }) => show(lost / hz, undefined)],
         ['given up', ({ read }) => read(null)],
-        ['no picture for longer than a second', ({ skip }) => skip(1.5)],
+        [
+          'no picture for longer than a second',
+          ({ skip }) => {
+            skip(1.5);
+          },
+        ],
       ];
       for (const away of [hand('unsure'), hand(null), undefined])
         for (const [what, interrupt] of between) {
