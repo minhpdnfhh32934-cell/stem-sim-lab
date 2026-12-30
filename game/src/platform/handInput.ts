@@ -142,8 +142,9 @@ export class HandInput implements GameSystem {
   }
 
   /**
-   * Which world is shown now: another number in each scene and after each menu, panel or choice, null while
-   * one covers it. What the hands do is for the world shown as it is read: SimLab asks as a reading comes
+   * Which world is shown now: one more through a door, two more or above after a menu, a panel or a choice
+   * (its coming and its going each count; SimLab lets a walk go on through a door only), null while one
+   * covers it. What the hands do is for the world shown as it is read: SimLab asks as a reading comes
    * (`HandReading.world`), the game in every frame. It is asked for, not told: a panel (or a pause) that
    * comes and goes with no reading and no frame in between is not seen.
    */

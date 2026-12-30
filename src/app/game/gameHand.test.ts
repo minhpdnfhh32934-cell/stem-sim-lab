@@ -1701,30 +1701,37 @@ describe.each([7, 10, 15, 25, 30])('out of step with the game (%i readings a sec
     expect(presses).toEqual(['interact', 'interact']);
   });
 
-  it.each(['the player goes through a door', 'the chat is opened and closed'])(
-    'a walk ends as %s, until a new sign',
-    async (what) => {
-      const step = await throughTheDoor();
-      live(drawnHand('point'), hz);
-      expect(game.input.stickY).toBe(-1);
-      if (what === 'the player goes through a door') {
-        step();
-        frames(1);
-        expect(inTheHub()).toBe(true);
-      } else {
-        chat(() => {
-          show(drawnHand('point'), 1, every);
-        });
-      }
-      frames(1);
-      expect(game.input.stickY).toBe(0);
-      live(drawnHand('point'), hz);
-      expect(game.input.stickY).toBe(0);
-      live(drawnHand('open'), hz);
-      live(drawnHand('point'), hz);
-      expect(game.input.stickY).toBe(-1);
-    },
-  );
+  it('a walk ends as the chat is opened and closed, until a new sign', () => {
+    live(drawnHand('point'), hz);
+    expect(game.input.stickY).toBe(-1);
+    chat(() => {
+      show(drawnHand('point'), 1, every);
+    });
+    frames(1);
+    expect(game.input.stickY).toBe(0);
+    live(drawnHand('point'), hz);
+    expect(game.input.stickY).toBe(0);
+    live(drawnHand('open'), hz);
+    live(drawnHand('point'), hz);
+    expect(game.input.stickY).toBe(-1);
+  });
+
+  // User decision 18/12/2026: only a palm below the picture, or another sign, stops a walk.
+  it('a walk goes on through a door, and a fist made of that hand presses there', async () => {
+    const step = await throughTheDoor();
+    live(drawnHand('point'), hz);
+    expect(game.input.stickY).toBe(-1);
+    step();
+    frames(1);
+    expect(inTheHub()).toBe(true);
+    live(drawnHand('point'), 1);
+    expect(game.input.stickY).toBe(-1);
+    live(drawnHand('point'), hz);
+    expect(game.input.stickY).toBe(-1);
+    presses.length = 0;
+    live(fist(), SURE + 1);
+    expect([game.input.stickY, presses]).toEqual([0, ['interact']]);
+  });
 
   // The next fist asks at the magnet again; looking at the ceiling it is E.
   it.each([
