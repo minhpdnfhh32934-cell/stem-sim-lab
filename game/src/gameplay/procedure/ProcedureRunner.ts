@@ -349,13 +349,19 @@ export class ProcedureRunner {
       a.waited += dt;
       return;
     }
-    // No nearer after a few goes (another player keeps turning the water off), or refused: the
-    // refusal has said why.
-    if (!deed || !this.near(deed.entity) || a.tries++ >= MAX_TRIES) {
+    // No nearer after a few goes (another player keeps turning the water off), or its doors not
+    // open yet: nothing is taken out through them. A refusal says why itself.
+    if (
+      !deed ||
+      !this.near(deed.entity) ||
+      a.tries++ >= MAX_TRIES ||
+      (deed.refused === null && deed.action === actionOf(a.step) && this.swinging(a))
+    ) {
       this.stop(this.halfway());
       return;
     }
     a.at = deed.entity;
+    a.waited = 0; // doors asked to open have their whole time again
     if (!this.deps.interaction.perform(deed.entity.id, deed.action)) this.stop(null);
   }
 

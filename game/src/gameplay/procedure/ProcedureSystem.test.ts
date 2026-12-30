@@ -733,6 +733,30 @@ describe('one press does every step of a run', () => {
     expect(view(game).status).toBe('ready');
   });
 
+  // The wait ran out just as the leaves set off: the coat came through them (2026-12-30).
+  it('takes nothing out through doors that set off as the wait for them ends', async () => {
+    let halfway = 0;
+    for (let held = 1; held < 3; held += 0.2) {
+      const { game } = await start();
+      doSteps(game, 'lab-coat');
+      const open: number[] = [];
+      game.events.subscribe('EquipmentChanged', () => open.push(game.hinges.fraction(WARDROBE)));
+      const leaves = vi.spyOn(game.hinges, 'update').mockReturnValue(); // someone in their way
+      pressWardrobe(game);
+      frames(game, held);
+      leaves.mockRestore();
+      untilDone(game);
+      if (open.length === 0) {
+        halfway++;
+        frames(game, 2); // they open all the same: one more press does the rest
+        pressWardrobe(game);
+        untilDone(game);
+      }
+      expect(open).toEqual([1, 1, 1]);
+    }
+    expect(halfway).toBeGreaterThan(0);
+  });
+
   it.each([
     ['shut', false],
     ['opened by another player', true],

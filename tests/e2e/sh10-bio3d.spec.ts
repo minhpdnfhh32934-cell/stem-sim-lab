@@ -116,8 +116,13 @@ test('Khái quát về virus: capsid, envelope switch, a part card, five stages'
   // A tap in the middle picks something inside (core or capsid), never empty space.
   const box = await view.locator('canvas').boundingBox();
   if (!box) throw new Error('no canvas');
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await expect.poll(async () => (await hook(page))?.state?.selected ?? null).not.toBeNull();
+  // (Taps count from the new picture's first frame on: a slow runner may tap before it.)
+  await expect(async () => {
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect
+      .poll(async () => (await hook(page))?.state?.selected ?? null, { timeout: 1500 })
+      .not.toBeNull();
+  }).toPass({ timeout: 30_000 });
 
   const steps = page.locator('.virus-steps');
   await expect(steps.getByText(/Giai đoạn 1: Hấp phụ\./)).toBeVisible();
