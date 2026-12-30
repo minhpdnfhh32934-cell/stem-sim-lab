@@ -2747,7 +2747,7 @@ export class PhysicsSystem
     const leaf = this.opening.size > 0 ? this.leafMet(controller) : null;
     if (standing && this.grounded) this.freeStep(player, controller, rapier);
     const t = player.body.translation(this.t);
-    if (leaf) this.besideLeaf(leaf, t);
+    if (leaf) this.besideLeaf(leaf, t, player, controller, rapier);
     this.next.x = t.x + this.movement.x;
     this.next.y = t.y + this.movement.y;
     this.next.z = t.z + this.movement.z;
@@ -2765,16 +2765,37 @@ export class PhysicsSystem
 
   /**
    * A player walking against a door that is about to open waits before it: not taken along the leaf
-   * away from the doorway's middle, and past it, by the little their view is off that middle.
+   * away from the doorway's middle, and past it, by the little their view is off that middle. The
+   * rest of the step alone can lead into the edge of a leaf half open (up to 0.22 m, 2026-12-30): not
+   * into free room, it is asked of the controller, which leads round that edge.
    */
-  private besideLeaf({ slide, closed }: Leaf, at: Readonly<{ x: number; z: number }>): void {
-    const { movement } = this;
+  private besideLeaf(
+    { slide, closed }: Leaf,
+    at: Readonly<{ x: number; z: number }>,
+    player: PlayerBody,
+    controller: KinematicCharacterController,
+    rapier: Rapier,
+  ): void {
+    const { movement, desired } = this;
     const along = movement.x * slide[0] + movement.z * slide[2];
     const from = (at.x - closed[0]) * slide[0] + (at.z - closed[2]) * slide[2];
     if (along * from <= 0) return;
     const k = along / (slide[0] ** 2 + slide[2] ** 2);
     movement.x -= k * slide[0];
     movement.z -= k * slide[2];
+    if (this.isFree(player, rapier, movement.x, movement.z)) return;
+    desired.x = movement.x;
+    desired.y = FREE_BY;
+    desired.z = movement.z;
+    controller.computeColliderMovement(
+      player.collider,
+      desired,
+      rapier.QueryFilterFlags.EXCLUDE_SENSORS,
+      PLAYER_GROUPS,
+    );
+    const round = controller.computedMovement(this.freed);
+    movement.x = round.x;
+    movement.z = round.z;
   }
 
   /**

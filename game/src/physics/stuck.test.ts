@@ -115,6 +115,45 @@ describe('walking at a door, looking a little past its middle', () => {
   );
 });
 
+describe('walking at a leaf half open', () => {
+  // Its edge is passed sideways: held off that way as before a shut leaf, the player was led up to
+  // 0.22 m into it (21 of 210 walks, 2026-12-30). [aside of its middle, looking this far aside (rad)].
+  it('stops at its edge or goes round it, never into it', async () => {
+    const game = await start('simlab-hub');
+    const door = game.world.entity('simlab-hub/door-physics')!;
+    const [x, , z] = door.pose.position;
+    const [width, , depth] = door.item.visual.size;
+    const { radius } = game.config.player;
+    game.events.publish('DoorChanged', { doorIds: [door.id, door.id], state: 'opening' });
+    game.physics.setDoorOpening(door.id, 0.5);
+    frames(game, 2);
+    const middle = z - door.item.door!.travel / 2; // it slides towards −z
+    for (const [aside = 0, look = 0] of [
+      [-0.36, -0.8],
+      [-0.18, -0.8],
+      [0.12, 0],
+      [0.06, -0.15],
+      [0.3, 0.4],
+    ]) {
+      placePlayer(game, [x - 0.6, 0, z + aside], -Math.PI / 2 + look);
+      frames(game, 3);
+      game.input.press('moveForward');
+      let nearest = Infinity;
+      for (let i = 0; i < 50; i++) {
+        game.update(H);
+        const at = game.state.player.position;
+        const front = Math.abs(at[0] - x) - depth / 2;
+        const side = Math.abs(at[2] - middle) - width / 2;
+        nearest = Math.min(nearest, Math.hypot(Math.max(front, 0), Math.max(side, 0)));
+      }
+      game.input.release('moveForward');
+      expect(nearest, `${aside}, ${look}`).toBeGreaterThan(radius - 0.005);
+      expect(nearest, `${aside}, ${look}`).toBeLessThan(radius + 0.03); // they did reach it
+    }
+    game.dispose();
+  });
+});
+
 describe('stepping back from what the player walked against', () => {
   it('leaves the wardrobe’s front from wherever they reached it', async () => {
     const game = await start('preparation-room');
