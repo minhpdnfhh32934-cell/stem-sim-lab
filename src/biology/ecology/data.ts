@@ -16,6 +16,17 @@ import { useLogistic, useLv } from './store';
 /** Top of the N(t) chart: above K, and above the start when N₀ > K (the curve falls to K). */
 export const logisticTop = (N0: number, K: number): number => Math.max(1.3 * K, 1.05 * N0);
 
+/** The exponential shown on the logistic chart; once it leaves the y range it has no chart value. */
+export function logisticExponentialAt(
+  N0: number,
+  r: number,
+  t: number,
+  top: number,
+): number | null {
+  const value = exponential(N0, r, t);
+  return value <= top ? value : null;
+}
+
 export function useLogisticData(page = 0) {
   const st = useLogistic();
   return useMemo(() => {
@@ -24,10 +35,7 @@ export function useLogisticData(page = 0) {
     const logi = t.map((x) => logistic(st.N0, st.r, st.K, x));
     const top = logisticTop(st.N0, st.K);
     // The exponential curve leaves the chart quickly; cut it at the chart's top.
-    const expo = t.map((x) => {
-      const v = exponential(st.N0, st.r, x);
-      return v > top ? null : v;
-    });
+    const expo = t.map((x) => logisticExponentialAt(st.N0, st.r, x, top));
     const tStar = logisticInflection(st.N0, st.r, st.K);
     return { t, logi, expo, tStar };
   }, [st.N0, st.r, st.K, st.tEnd, page]);

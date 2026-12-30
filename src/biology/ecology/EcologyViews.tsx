@@ -10,8 +10,8 @@ import { useShow3d } from '../view3d/support';
 import { Bio3DToolbar } from '../view3d/switch';
 import { LogisticChips, LvChips } from './chips';
 import { useLogisticPlayback, useLvPlayback } from './clock';
-import { logisticTop, useLogisticData, useLvData, useLvRun } from './data';
-import { exponential, logistic } from './ecology';
+import { logisticExponentialAt, logisticTop, useLogisticData, useLvData, useLvRun } from './data';
+import { logistic } from './ecology';
 import { useLogistic3D } from './logistic3d/store';
 import { LOGISTIC_CARD, LOGISTIC_CARD_3D } from './logisticCard';
 import { sampleAt } from './lv3d/binding';
@@ -66,7 +66,7 @@ function Logistic2D() {
             {
               label: Lz(L('Hàm mũ N₀eʳᵗ (không giới hạn)', 'Exponential N₀eʳᵗ (unlimited)')),
               y: d.expo,
-              at: (t) => exponential(st.N0, st.r, t),
+              at: (t) => logisticExponentialAt(st.N0, st.r, t, logisticTop(st.N0, st.K)),
               dash: true,
               color: 1,
             },

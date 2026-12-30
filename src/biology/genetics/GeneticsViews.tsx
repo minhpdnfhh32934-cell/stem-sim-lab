@@ -16,7 +16,7 @@ import { mendelDraw } from './mendelRun';
 import { InvalidGenotype } from './MendelNotice';
 import { Mendel3DSwitch } from './mendel3d/Mendel3DSwitch';
 import { MENDEL_STEPS, MENDEL_TOTAL, stepIndexAt, stepProgress } from './mendel3d/binding';
-import { STEP_NAME, STEP_NOTE } from './mendel3d/components';
+import { STEP_NAME, STEP_NOTE, STEP_NOTE_2D } from './mendel3d/components';
 import { useMendel3D } from './mendel3d/store';
 import {
   expectedHeterozygosity,
@@ -102,6 +102,7 @@ function MendelPage({ notice }: { notice: string | undefined }) {
   // The step of the time bar; in "Thụ tinh" the cells of the square are filled one by one.
   const k = useMendel3D((s) => stepIndexAt(s.t));
   const step = MENDEL_STEPS[k] ?? 'offspring';
+  const note = { ...STEP_NOTE, ...STEP_NOTE_2D }[step];
   const cells = 4 ** st.loci;
   const filled = useMendel3D((s) => Math.floor(stepProgress(s.t, 2) * cells + 1e-9));
   const read = useMemo(() => {
@@ -144,7 +145,7 @@ function MendelPage({ notice }: { notice: string | undefined }) {
         P: {st.p1} × {st.p2}
       </p>
       <p className="small">
-        <strong>{Lz(STEP_NAME[step])}.</strong> {Lz(STEP_NOTE[step])}
+        <strong>{Lz(STEP_NAME[step])}.</strong> {Lz(note)}
       </p>
       <div className="bio-grid">
         <div>

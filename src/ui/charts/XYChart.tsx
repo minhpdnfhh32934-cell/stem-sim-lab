@@ -16,7 +16,7 @@ export interface XYSeries {
   /** y values aligned with `x`; null = gap. */
   y: (number | null)[];
   /** The formula behind `y`: the legend writes its value at the marked x, not the nearest sample. */
-  at?: (x: number) => number;
+  at?: (x: number) => number | null;
   /** Draw as points only (e.g. Monte Carlo samples) instead of a line. */
   points?: boolean;
   /** A line with a marker on every value (a few measured values joined, e.g. one per period). */

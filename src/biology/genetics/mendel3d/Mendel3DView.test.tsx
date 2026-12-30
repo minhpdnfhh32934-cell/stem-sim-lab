@@ -13,7 +13,13 @@ import { MendelPanel, MendelStage } from '../GeneticsViews';
 import { mendelDraw } from '../mendelRun';
 import { useMendel } from '../store';
 import { MENDEL_TOTAL, stepEnd } from './binding';
-import { COLOUR_NOTE, MENDEL_ILLUSTRATION, STEP_NOTE, mendelCard3d } from './components';
+import {
+  COLOUR_NOTE,
+  MENDEL_ILLUSTRATION,
+  STEP_NOTE,
+  STEP_NOTE_2D,
+  mendelCard3d,
+} from './components';
 import { Mendel3DView } from './Mendel3DView';
 import { useMendel3D } from './store';
 
@@ -349,6 +355,8 @@ describe('the lesson: 3D by default, 2D on request or when 3D cannot be drawn', 
     expect(container).toHaveTextContent(STEP_NOTE.meiosis.vi);
     at(stepEnd(1));
     expect([cells(), heads()]).toEqual([0, ['AB', 'Ab', 'aB', 'ab']]);
+    expect(container).toHaveTextContent(STEP_NOTE_2D.gametes.vi);
+    expect(STEP_NOTE_2D.gametes.en).toContain('row and column labels');
     at((stepEnd(1) + stepEnd(2)) / 2);
     expect(cells()).toBe(8);
     at(stepEnd(2));
@@ -356,6 +364,8 @@ describe('the lesson: 3D by default, 2D on request or when 3D cannot be drawn', 
     expect(ratio()).not.toBeVisible();
     at(MENDEL_TOTAL);
     expect(ratio()).toBeVisible();
+    expect(container).toHaveTextContent(STEP_NOTE_2D.offspring.vi);
+    expect(STEP_NOTE_2D.offspring.en).toContain('ratio table');
   });
 
   it('the 2D page shows the model’s notice for a genotype it cannot read', () => {
