@@ -138,6 +138,7 @@ Problem text ──► src/ai/pipeline.ts ──► LlmTransport ──► Rust 
 ```
 first run ──► AgeGate (src/safety) ──► Rust safety_* (safety.json) ──► ai_chat / ai_set_key check
 problem ──► moderation.checkInput ──► (blocked: incident kind+time, crisis card) ──► AI ──► outputIsSafe
+        └─► moderation.mayNeedSupport ──► support card beside the conversation; still sent, never logged
 ```
 
 - **Rules in Rust** (`src-tauri/src/safety.rs`), so the page cannot open the AI by itself:

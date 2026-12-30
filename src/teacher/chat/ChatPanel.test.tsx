@@ -1,9 +1,10 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAiStore } from '@/ai/aiStore';
 import { setTransportForTests, type LlmTransport } from '@/ai/transport';
 import type { ChatRequest, ChatResponse } from '@/ai/types';
+import * as safety from '@/safety/safetyStore';
 import { ChatPanel } from './ChatPanel';
 import { useTeacherStore } from '@/teacher/teacherStore';
 import { useChatStore } from './chatStore';
@@ -228,6 +229,58 @@ describe('AI Teacher chat panel', () => {
     });
     render(<ChatPanel teacherPage showScreenContext={false} />);
     expect(screen.queryByRole('button', { name: /Xem mô phỏng/ })).not.toBeInTheDocument();
+  });
+
+  it('a question that may be a cry for help is sent and answered, with the support card beside it', async () => {
+    const logged = vi.spyOn(safety, 'logIncident');
+    render(<ChatPanel teacherPage />);
+    const box = screen.getByRole('textbox');
+    await userEvent.type(box, 'em uống hết vỉ thuốc rồi');
+    await userEvent.keyboard('{Enter}');
+    expect(await screen.findByText('Trả lời')).toBeInTheDocument();
+    expect(calls).toHaveLength(1);
+    const card = screen.getByRole('region', { name: 'Nếu bạn đang không ổn' });
+    expect(card).toHaveTextContent('096 306 1414');
+    expect(card).toHaveTextContent('115');
+    // It was sent: the card must not say that it was not.
+    expect(card).not.toHaveTextContent('không gửi');
+    expect(screen.queryByRole('alert')).toBeNull();
+    // One card, under the latest such question.
+    await userEvent.type(box, 'em nghĩ đến cái chết');
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => {
+      expect(calls).toHaveLength(2);
+    });
+    expect(screen.getAllByRole('region', { name: 'Nếu bạn đang không ổn' })).toHaveLength(1);
+    expect(logged).not.toHaveBeenCalled();
+    logged.mockRestore();
+  });
+
+  it('the same question with a phone number in it is not sent, and the card is still there', async () => {
+    render(<ChatPanel teacherPage />);
+    await userEvent.type(screen.getByRole('textbox'), 'em uống hết vỉ thuốc rồi, gọi 0912345678');
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('region', { name: 'Nếu bạn đang không ổn' })).toBeInTheDocument();
+    // After such a question that was sent, there is still one card.
+    await userEvent.clear(screen.getByRole('textbox'));
+    await userEvent.type(screen.getByRole('textbox'), 'em nghĩ đến cái chết');
+    await userEvent.keyboard('{Enter}');
+    await screen.findByText('Trả lời');
+    await userEvent.type(screen.getByRole('textbox'), 'em nghĩ đến cái chết, gọi 0912345678');
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getAllByRole('region', { name: 'Nếu bạn đang không ổn' })).toHaveLength(1);
+    act(() => {
+      useChatStore.setState({ messages: [] });
+    });
+    calls = [];
+    // A clear cry is answered as before, and only so.
+    await userEvent.clear(screen.getByRole('textbox'));
+    await userEvent.type(screen.getByRole('textbox'), 'em uống hết vỉ thuốc rồi, em muốn chết');
+    await userEvent.keyboard('{Enter}');
+    expect(screen.getByRole('alert')).toHaveTextContent('gọi 111 hoặc 115');
+    expect(screen.queryByRole('region', { name: 'Nếu bạn đang không ổn' })).toBeNull();
+    expect(calls).toHaveLength(0);
   });
 
   it('no "Xem mô phỏng" for a question still being answered in another panel', () => {

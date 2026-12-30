@@ -1494,3 +1494,7 @@ CELL3D-6, CELL3D-7, AUD-G6, SH10-VIR-3, PHY3D-21 và SH12-3D-1…SH12-3D-4 (hìn
 - **R3D-osmosis-1 · Thẩm thấu:** “Màu dung dịch nhạt dần khi nồng độ giảm.”
 - **R3D-osmosis-2 (câu mới 29/12/2026, chú thích, thẻ hạt chất tan và Thẻ Khoa học):** “Khoảng cách giữa các hạt chất tan chỉ là định tính; nồng độ C do mô hình tính.” (60 hạt nằm cả trong ống nối ở đáy nên thưa ra ít hơn mức giảm của C = C₀h₀/h_L).
 - **R3D-atom-1 · Thành phần của nguyên tử (SGK HH10 KNTT Bài 1):** “Hình minh họa, không theo tỉ lệ: chỉ số hạt là đúng (Z proton, N neutron trong hạt nhân, các electron ở vỏ). Đám mây mờ, chỗ của các hạt và sự lay động lúc đầu chỉ để minh họa; electron chưa xếp theo lớp (Bài 3).”
+
+### SAFE — thẻ hỗ trợ khi chưa chắc (30/12/2026, pending)
+
+- **SAFE-1 · Câu chữ:** khi một câu hỏi có thể là lời kêu cứu nhưng cũng có thể chỉ là bài tập về thuốc, câu hỏi vẫn được gửi và trả lời như thường, bên cạnh có thẻ “Nếu bạn đang không ổn”: “Nếu đây chỉ là câu hỏi bài học, bạn cứ bỏ qua thẻ này; còn nếu bạn hoặc ai đó đang không ổn, hãy nói với một người lớn bạn tin tưởng hoặc gọi:”, rồi hai số đã có trong thẻ cũ (Ngày Mai, 115), “Số điện thoại được kiểm tra tháng 10/2026.” (`safety.crisis.maybe*` trong `vi.ts`, `en.ts`; `src/safety/CrisisCard.tsx`). TODO: giáo viên hoặc người làm tư vấn tâm lí học đường đọc câu chữ, và xem thẻ có hiện quá thường xuyên với câu hỏi bài học không.

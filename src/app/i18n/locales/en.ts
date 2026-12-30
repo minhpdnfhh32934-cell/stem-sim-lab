@@ -1307,6 +1307,10 @@ const en: Messages = {
       ngayMai: 'Ngày Mai support line: 096 306 1414 (13:00–20:30, Wednesday to Sunday).',
       emergency: 'If you or someone else is in danger right now: call emergency 115.',
       note: 'Numbers checked in October 2026. The app does not send this text anywhere.',
+      maybeTitle: 'If you are not OK',
+      maybeBody:
+        'If this is just a question for class, ignore this card; if you or someone else is not OK, talk to an adult you trust or call:',
+      maybeNote: 'Numbers checked in October 2026.',
     },
     privacy: {
       title: 'Privacy & safe AI use',

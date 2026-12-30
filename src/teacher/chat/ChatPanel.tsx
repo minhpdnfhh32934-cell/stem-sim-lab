@@ -7,12 +7,14 @@ import {
   Settings2,
   Square,
 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useWorkspaceStore, type SettingsSection } from '@/app/workspaceStore';
 import { useChatStore, type ChatMessageRecord } from './chatStore';
 import { ChatComposer, type QuickAction } from './ChatComposer';
 import { ChatHeader } from './ChatHeader';
+import { CrisisCard } from '@/safety/CrisisCard';
+import { mayNeedSupport } from '@/safety/moderation';
 import { ChatMessageView } from './ChatMessageView';
 import { ChatNotices } from './ChatNotices';
 import { MessageBody } from './MessageBody';
@@ -52,6 +54,8 @@ interface ChatFailure {
   section: SettingsSection | null;
   /** What "Hỏi lại" asks again (null: asking again would not help). */
   retry: RetryAsk | null;
+  /** The question was not sent (a phone number in it), and may be a cry for help. */
+  support?: boolean;
 }
 /** A failed question (it has no answer) or a failed "Viết tiếp" of an answer. */
 type RetryAsk =
@@ -199,7 +203,13 @@ export function ChatPanel({
     // history and saved with the conversation. It stays in the box, so it can be changed.
     const blocked = questionBlock(question, locale);
     if (blocked) {
-      setError({ text: blocked.message, section: null, retry: null });
+      setError({
+        text: blocked.message,
+        section: null,
+        retry: null,
+        // A clear cry has its own answer.
+        support: blocked.message !== t('chat.errors.crisis') && mayNeedSupport(question),
+      });
       return;
     }
     quietBeforeAsking();
@@ -411,6 +421,11 @@ export function ChatPanel({
     void submit(retry.shown, retry.prompt, retry.options);
   };
   const lastMessage = chat.messages[chat.messages.length - 1];
+  // Under the latest question that may be a cry for help; the question is sent and answered.
+  const support = useMemo(
+    () => chat.messages.findLast((m) => m.role === 'user' && mayNeedSupport(m.content)),
+    [chat.messages],
+  );
   // "Viết tiếp" belongs to the lesson's answer even after questions about the board (asides).
   const lastLessonAnswer = chat.messages.findLast(
     (m) => m.role === 'assistant' && m.mode !== 'aside',
@@ -590,17 +605,19 @@ export function ChatPanel({
           </div>
         ) : (
           chat.messages.map((message, index) => (
-            <ChatMessageView
-              key={message.id}
-              message={message}
-              index={index}
-              messages={chat.messages}
-              canContinue={message === lastMessage || message === lastLessonAnswer}
-              unread={unread.includes(message.id)}
-              busy={busy}
-              engine={engine}
-              onContinue={onContinue}
-            />
+            <Fragment key={message.id}>
+              <ChatMessageView
+                message={message}
+                index={index}
+                messages={chat.messages}
+                canContinue={message === lastMessage || message === lastLessonAnswer}
+                unread={unread.includes(message.id)}
+                busy={busy}
+                engine={engine}
+                onContinue={onContinue}
+              />
+              {message === support && !error?.support && <CrisisCard doubtful />}
+            </Fragment>
           ))
         )}
         {busy && streaming !== null && (
@@ -668,6 +685,7 @@ export function ChatPanel({
             )}
           </div>
         )}
+        {error?.support && <CrisisCard doubtful />}
         {stopped && !pending && !error && (
           <p className="chat-panel__stopped" role="status">
             <Square size={13} aria-hidden="true" />
