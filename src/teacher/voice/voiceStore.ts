@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { keptIfRoom } from '@/app/storage';
 
 export type VoiceStyle = 'vui' | 'am' | 'lanh' | 'hai';
 
@@ -100,7 +101,7 @@ export const useVoiceStore = create<VoiceState>()(
     {
       name: 'stemsim.teacher-voice',
       version: 2,
-      storage: createJSONStorage(() => localStorage),
+      storage: keptIfRoom(),
       // v2 adds the voice source, speed and Gemini voice; v1 choices are kept.
       migrate: (state) => ({
         engine: 'system',

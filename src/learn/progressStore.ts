@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { keptIfRoom } from '@/app/storage';
 
 /**
  * Learning progress, kept on this computer only (`stemsim.progress`). Healthy motivation
@@ -56,7 +57,7 @@ export const useProgressStore = create<ProgressState>()(
     {
       name: 'stemsim.progress',
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: keptIfRoom(),
       partialize: ({ visited, challenges, predictions, practice }) => ({
         visited,
         challenges,

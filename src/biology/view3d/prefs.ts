@@ -5,7 +5,8 @@
  * the kit (#302) open in 2D, whose picture also holds the lesson's chart, and offer 3D.
  */
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { keptIfRoom } from '@/app/storage';
 
 /**
  * Biology lessons whose 3D view uses this kit's 3D / 2D choice. Mitosis and meiosis keep theirs in
@@ -160,7 +161,7 @@ export const useBio3DPrefs = create<Bio3DPrefs>()(
   persist(() => ({ off: [] as Bio3DLesson[], on: [] as Bio3DLesson[] }), {
     name: 'stemsim.bio3d',
     version: 1,
-    storage: createJSONStorage(() => localStorage),
+    storage: keptIfRoom(),
     // A stored list from another version or a hand edit keeps only known lessons.
     merge: (persisted, current) => {
       const p = persisted as Partial<Bio3DPrefs> | undefined;

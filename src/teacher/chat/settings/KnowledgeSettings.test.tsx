@@ -42,6 +42,16 @@ describe('KnowledgeSettings, native Open dialog', () => {
     expect(useChatStore.getState().documents[0]?.name).toBe('notes.md');
   });
 
+  it('says so when there is no room to keep the file (it works until SimLab closes)', async () => {
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    await pick({ name: 'notes.md', text: '# Ghi chú' });
+    expect(await screen.findByRole('alert')).toHaveTextContent(tr('chatSettings.fileNotKept'));
+    expect(useChatStore.getState().documents).toHaveLength(1);
+    write.mockRestore();
+  });
+
   it('refuses a file with another extension', async () => {
     await pick({ name: 'bai.pdf', text: 'x' });
     expect(await screen.findByRole('alert')).toHaveTextContent(tr('chatSettings.supportedFiles'));

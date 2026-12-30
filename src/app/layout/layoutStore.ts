@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { keptIfRoom } from '@/app/storage';
 
 export type LeftTab = 'library' | 'history';
 export type BottomTab = 'graphs' | 'solution' | 'challenge' | 'log' | 'sweep' | 'data';
@@ -104,7 +105,7 @@ export const useLayoutStore = create<LayoutState>()(
       // Still version 1: a version bump would drop every saved size whenever an older copy of the
       // app reads them.
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: keptIfRoom(),
       partialize: (s): PersistedLayout => ({
         leftWidth: s.leftWidth,
         rightWidth: s.rightWidth,
