@@ -165,7 +165,6 @@ function showSlots(
 
 async function gameWithHandInput() {
   let panel = false;
-  gameHand.start();
   const inputs: HandInput[] = [];
   const { game } = await bootTestGame({
     platformSystems: (g) => {
@@ -175,6 +174,7 @@ async function gameWithHandInput() {
   });
   const [hands] = inputs;
   if (!hands) throw new Error('no hands');
+  gameHand.start(); // as from the pause menu: the main menu turns the camera off
   await game.newGame('researcher-male');
   await game.scenes.load('physics-lab');
   for (let i = 0; i < 30; i++) game.update(1 / 60);
@@ -522,11 +522,11 @@ describe('hand control of SimLab 3D', () => {
     'a fist begun over a panel cannot use until it opens in the world (%i readings a second)',
     async (hz) => {
       let panel = false;
-      gameHand.start();
-      skipPractice();
       const { game } = await bootTestGame({
         platformSystems: (g) => [new HandInput(g, () => panel, () => gameHand)],
       });
+      gameHand.start();
+      skipPractice();
       await game.newGame('researcher-male');
       await game.scenes.load('physics-lab');
       for (let i = 0; i < 30; i++) game.update(1 / 60);
@@ -572,11 +572,11 @@ describe('hand control of SimLab 3D', () => {
 
   it('a fist that opened to a walk before a panel can press E again after it closes', async () => {
     let panel = false;
-    gameHand.start();
-    skipPractice();
     const { game } = await bootTestGame({
       platformSystems: (g) => [new HandInput(g, () => panel, () => gameHand)],
     });
+    gameHand.start();
+    skipPractice();
     await game.newGame('researcher-male');
     await game.scenes.load('physics-lab');
     for (let i = 0; i < 30; i++) game.update(1 / 60);
@@ -1685,6 +1685,23 @@ describe.each([7, 10, 15, 25, 30])('out of step with the game (%i readings a sec
     expect([inTheHub(), presses]).toEqual([true, []]);
     liveBoth(drawnHand('open'), drawnHand('open'), hz);
     liveBoth(drawnHand('open'), fist(), hz);
+    expect(presses).toEqual(['interact']);
+  });
+
+  it('a fist of the practice, told just before it is skipped, presses nothing in the world', () => {
+    practiseAgain();
+    live(drawnHand('open'), hz);
+    show(drawnHand('open'), 1, every);
+    show(fist(), SURE, every); // told before the game's next frame
+    expect(gameHand.play()).toBeNull();
+    show(drawnHand('open'), SURE, every);
+    show(fist(), SURE, every);
+    skipPractice();
+    presses.length = 0;
+    frames(3);
+    expect(presses).toEqual([]);
+    live(drawnHand('open'), hz);
+    live(fist(), SURE + 1);
     expect(presses).toEqual(['interact']);
   });
 

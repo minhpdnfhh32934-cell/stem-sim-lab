@@ -529,6 +529,17 @@ describe('hands before the camera', () => {
     next();
   });
 
+  it('through a door a key pressed in that frame stays pressed, also with a fist beside it', async () => {
+    const { game } = await setup();
+    const { input } = game;
+    input.press('interact');
+    input.release('interact');
+    input.tap('interact');
+    input.tap('jump');
+    input.dropTaps();
+    expect([input.wasPressed('interact'), input.wasPressed('jump')]).toEqual([true, false]);
+  });
+
   it('the camera goes off in the main menu, and stays on from room to room', async () => {
     const { game, stops } = await setup();
     const before = stops();

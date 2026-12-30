@@ -38,7 +38,8 @@ export class InputState {
 
   /** A press of a hand before the camera: nothing holds it, so nothing of a real key is let go of. */
   tap(action: InputAction): void {
-    if (this.held.has(action)) return;
+    // A key pressed in this frame stays the key's, also when it was let go of again.
+    if (this.held.has(action) || this.pressed.has(action)) return;
     this.pressed.add(action);
     this.taps.add(action);
   }

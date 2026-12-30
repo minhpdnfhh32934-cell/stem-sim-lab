@@ -188,7 +188,7 @@ function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
     });
     drill = practice.read(away ? ['rest', null] : seen, t, now.hold);
     if (!drill.step) {
-      practice = null;
+      practised();
       useGameHandStore.setState({ practised: true });
     }
   }
@@ -256,9 +256,15 @@ function practise(): void {
   useGameHandStore.setState({ practice: PRACTICE_START });
 }
 
+/** The game counts from the last reading on: a fist of the practice presses nothing. */
+function practised(): void {
+  practice = null;
+  recent = recent.slice(-1);
+}
+
 /** "Bỏ qua": the hands play at once. */
 export function skipPractice(): void {
-  practice = null;
+  practised();
   useGameHandStore.setState({ practice: null, practised: true });
 }
 
