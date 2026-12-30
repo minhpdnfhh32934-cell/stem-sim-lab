@@ -342,7 +342,13 @@ export function buildChromosomeScene(
   points.push([0, 0, -1], [0, 0, 1]);
   return {
     kit,
-    bounds: { center: [(right - width - 1.1) / 2, -0.2, 0], radius: width + 1.5, points },
+    bounds: {
+      center: [(right - width - 1.1) / 2, -0.2, 0],
+      radius: width + 1.5,
+      points,
+      // Turned upright, a letter pushed off another one hangs below the last gene.
+      labelInsets: { bottom: 34 },
+    },
     setTime,
     lettersBelow: letters.map((label, i) => ({ gene: genes[i]?.gene ?? '', label })),
     state: () => ({

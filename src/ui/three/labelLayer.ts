@@ -25,6 +25,8 @@ export type Hull = readonly (readonly [number, number, number])[];
 export interface LabelObstacles {
   /** Data a label box never covers (the chromosomes). */
   avoid?: readonly Hull[];
+  /** `LayoutOptions.keep`: at the edge, over the data, rather than left out. */
+  keep?: boolean;
   /** Separate subjects (cells): a leader never crosses one that does not hold its part. */
   regions?: readonly Hull[];
   /** Screen boxes (px, canvas coordinates) a label box never covers (tags over the picture). */
@@ -182,6 +184,7 @@ export class LabelLayer {
       layoutLabels(anchors, safe, {
         cap,
         avoid: [...rects(obstacles.avoid), ...(obstacles.rects ?? [])],
+        keep: obstacles.keep ?? false,
         regions: rects(obstacles.regions),
         edge: obstacles.edge ?? 0,
       }).map((p) => [p.id, p]),
