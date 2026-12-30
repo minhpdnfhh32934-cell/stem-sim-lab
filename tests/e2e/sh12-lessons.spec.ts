@@ -16,18 +16,16 @@ test('lac operon: lactose, a damaged lacI, a damaged operator', async ({ page },
     { timeout: 20_000 },
   );
   const verdict = page.locator('.operon__verdict');
-  await expect(verdict).toHaveText('Các gene cấu trúc không được phiên mã');
+  await expect(verdict).toHaveText('Kết quả: các gene cấu trúc không được phiên mã');
   await expect(page.locator('.operon__repressor')).toBeVisible();
   await openingRunOver(page);
-  await expect(verdict).toHaveText('Các gene cấu trúc không được phiên mã');
+  await expect(verdict).toHaveText('Kết quả: các gene cấu trúc không được phiên mã');
   await page.screenshot({ path: testInfo.outputPath('off.png') });
 
   const lactose = page.getByRole('radiogroup', { name: 'Lactose trong môi trường' });
   await lactose.getByRole('radio', { name: 'Có', exact: true }).click();
-  // It plays on another state too: transcribed once RNA polymerase is on its way.
-  await expect(verdict).toHaveText('Các gene cấu trúc không được phiên mã');
   await openingRunOver(page);
-  await expect(verdict).toHaveText('Các gene cấu trúc được phiên mã');
+  await expect(verdict).toHaveText('Kết quả: các gene cấu trúc được phiên mã');
   await expect(page.locator('.operon__enzymes li')).toHaveCount(3);
   await page.screenshot({ path: testInfo.outputPath('on.png') });
 
@@ -37,7 +35,7 @@ test('lac operon: lactose, a damaged lacI, a damaged operator', async ({ page },
     .getByRole('radio', { name: 'Bị hỏng' })
     .click();
   await openingRunOver(page);
-  await expect(verdict).toHaveText('Các gene cấu trúc được phiên mã');
+  await expect(verdict).toHaveText('Kết quả: các gene cấu trúc được phiên mã');
   await expect(page.locator('.operon__reason')).toContainText('Vùng O bị hỏng');
 
   const overflow = await page.evaluate(

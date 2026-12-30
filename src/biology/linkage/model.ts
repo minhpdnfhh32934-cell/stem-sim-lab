@@ -25,6 +25,18 @@ export function gameteShares(f: number): Record<Gamete, number> {
   return { BV: par, bv: par, Bv: rec, bV: rec };
 }
 
+/** F1 female only: the male's meiosis does make four sperm. */
+export const ONE_EGG = {
+  vi: 'Mỗi lần giảm phân, ruồi cái chỉ cho một trứng: các giao tử vẽ ở đây là những loại có thể có, không phải bốn trứng của một tế bào.',
+  en: 'One meiosis in a female fly makes only one egg: the gametes drawn here are the possible kinds, not four eggs of one cell.',
+};
+
+/** Under the picture of a cell with a crossover. */
+export const ONE_CROSSOVER = {
+  vi: 'Hình vẽ một tế bào có trao đổi chéo; tế bào không trao đổi chéo chỉ cho BV hoặc bv.',
+  en: 'The picture is a cell with a crossover; a cell without one gives only BV or bv.',
+};
+
 /** Testcross with bv/bv: each offspring class shows the heterozygous parent's gamete. */
 export const PHENOTYPE: Record<Gamete, { vi: string; en: string }> = {
   BV: { vi: 'thân xám, cánh dài', en: 'grey body, long wings' },

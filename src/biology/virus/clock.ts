@@ -2,10 +2,11 @@ import { storeClock } from '@/modules/clock';
 import { STAGES, STAGE_TEXT } from './parts';
 import { restoreVirus, useVirus, type VirusState } from './store';
 
-const stageAt = (at: number) => Math.min(STAGES.length - 1, Math.floor(at));
+/** At a whole number the stage before it is done, and its own picture and sentence stay. */
+const stageAt = (at: number) => Math.max(0, Math.ceil(at) - 1);
 
 export const placeOf = ({ course, stage }: Pick<VirusState, 'course' | 'stage'>): number =>
-  course ?? stage;
+  course ?? (stage === 0 ? 0 : stage + 1);
 
 /** The five stages one after another, 4 s each to read them: their lengths are not data. */
 export const virusClock = storeClock(

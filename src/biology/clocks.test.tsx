@@ -3,7 +3,7 @@
  * end and stops, a scrub shows what the lesson's own model gives there, the learner's own change
  * ends the run, an older file opens and reduced motion starts nothing.
  */
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ModuleView } from '@/modules/types';
 import { withReducedMotion } from '@/ui/three/testing';
@@ -210,13 +210,17 @@ describe('a scrub shows what the lesson’s model gives there', () => {
     const { container } = render(<OperonStage />);
     const verdict = () => container.querySelector('.operon__verdict')?.textContent;
     const enzymes = () => [...container.querySelectorAll('.operon__enzymes li')].filter(seen);
-    expect(verdict()).toBe('Các gene cấu trúc không được phiên mã');
+    const reason = () => container.querySelector('.operon__reason')?.textContent;
+    // The outcome and its reason agree from the first moment on.
+    expect(verdict()).toBe('Kết quả: các gene cấu trúc được phiên mã');
+    expect(reason()).toMatch(/phiên mã các gene cấu trúc/);
+    expect(container.querySelectorAll('.operon__gene--on')).toHaveLength(0);
     expect(enzymes()).toHaveLength(0);
     cleanup();
     operonClock.seek(3);
     const after = render(<OperonStage />).container;
     expect(after.querySelector('.operon__verdict')?.textContent).toBe(
-      'Các gene cấu trúc được phiên mã',
+      'Kết quả: các gene cấu trúc được phiên mã',
     );
     expect(after.querySelectorAll('.operon__gene--on')).toHaveLength(3);
     // Without lactose they never are, wherever the bar stands.
@@ -228,6 +232,18 @@ describe('a scrub shows what the lesson’s model gives there', () => {
       expect(off.querySelector('.operon__verdict')?.textContent).toMatch(/không được/);
       expect(off.querySelector('.operon__mrna')).toBeNull();
     }
+  });
+
+  it('gene linkage in 2D: the four gametes are kinds of eggs, not four eggs of one cell', () => {
+    restoreLinkage({ tab: 'testcross', parent: 'female', cells: 0.34 });
+    const { container } = render(<LinkageStage />);
+    expect(container).toHaveTextContent('ruồi cái chỉ cho một trứng');
+    expect(container).toHaveTextContent('tế bào không trao đổi chéo chỉ cho BV hoặc bv');
+    act(() => {
+      restoreLinkage({ parent: 'male' });
+    });
+    expect(container).not.toHaveTextContent('chỉ cho một trứng');
+    expect(container).not.toHaveTextContent('Hình vẽ một tế bào có trao đổi chéo');
   });
 
   it('chromosome mutations: from the chromosome before to the model’s chromosome after', () => {

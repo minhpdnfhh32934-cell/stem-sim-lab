@@ -41,6 +41,15 @@ const Operon3DView = lazy(() =>
   import('./operon3d/Operon3DView').then((m) => ({ default: m.Operon3DView })),
 );
 
+/** What the model ends with: the picture beside it may still be telling how it comes about. */
+const OUTCOME = (transcribed: boolean) =>
+  transcribed
+    ? L('Kết quả: các gene cấu trúc được phiên mã', 'Outcome: the structural genes are transcribed')
+    : L(
+        'Kết quả: các gene cấu trúc không được phiên mã',
+        'Outcome: the structural genes are not transcribed',
+      );
+
 const REASON: Record<OperonReason, LocalizedText> = {
   repressed: L(
     'Không có lactose: protein ức chế liên kết với vùng O, RNA polymerase không phiên mã được các gene cấu trúc.',
@@ -153,7 +162,6 @@ export function OperonStage() {
   const steps = storyOf(r);
   const now = newMoment();
   momentAt(steps, r, storyTime(steps, input.course), now);
-  const transcribing = (now.transcribedTo ?? 0) > region('lacZ').from;
   usePublishCard(OPERON_CARD);
   const { show3d } = useShow3d('lacOperon');
   const title = (
@@ -177,18 +185,7 @@ export function OperonStage() {
                 )}
               </span>
               <span className={cx('chem-chip', !r.transcribed && 'chem-chip--approx')}>
-                {Lz(
-                  // The outcome: the 3D view may still be telling how it comes about.
-                  r.transcribed
-                    ? L(
-                        'Kết quả: các gene cấu trúc được phiên mã',
-                        'Outcome: the structural genes are transcribed',
-                      )
-                    : L(
-                        'Kết quả: các gene cấu trúc không được phiên mã',
-                        'Outcome: the structural genes are not transcribed',
-                      ),
-                )}
+                {Lz(OUTCOME(r.transcribed))}
               </span>
             </>
           }
@@ -214,17 +211,10 @@ export function OperonStage() {
         <p
           className={cx(
             'operon__verdict',
-            transcribing ? 'operon__verdict--on' : 'operon__verdict--off',
+            r.transcribed ? 'operon__verdict--on' : 'operon__verdict--off',
           )}
         >
-          {Lz(
-            transcribing
-              ? L('Các gene cấu trúc được phiên mã', 'The structural genes are transcribed')
-              : L(
-                  'Các gene cấu trúc không được phiên mã',
-                  'The structural genes are not transcribed',
-                ),
-          )}
+          {Lz(OUTCOME(r.transcribed))}
         </p>
         <p className="operon__reason">
           {Lz(REASON[r.reason])} {Lz(MOTION)}

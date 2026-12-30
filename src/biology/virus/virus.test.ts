@@ -18,6 +18,7 @@ import {
 import { HOST, R, cycleAt } from './cycle';
 import { PART_TEXT, STAGES, STAGE_TEXT, VIRUS_PARTS, partsShown } from './parts';
 import { buildVirusScene } from './scene';
+import { placeOf } from './clock';
 import { restoreVirus, setEnveloped, setStage, useVirus } from './store';
 
 afterEach(() => {
@@ -124,6 +125,21 @@ describe('parts and stages (SGK Sinh học 10 KNTT, Bài 24)', () => {
 });
 
 describe('store', () => {
+  it('a picked stage shows what it does, not the picture before it', () => {
+    const picked = (i: number) => {
+      setStage(i);
+      expect(useVirus.getState().stage).toBe(i);
+      return cycleAt(placeOf(useVirus.getState()));
+    };
+    expect(picked(0).coat).toEqual(cycleAt(1).coat);
+    expect(picked(0).coat).not.toEqual(cycleAt(0).coat);
+    expect(picked(2).cores.length).toBeGreaterThan(1);
+    expect(picked(4)).toEqual(cycleAt(5));
+    // A file knows only the stage.
+    restoreVirus({ stage: 2 });
+    expect(placeOf(useVirus.getState())).toBe(3);
+  });
+
   it('removing the envelope drops a picked spike; stages are clamped; files are checked', () => {
     useVirus.setState({ enveloped: true, selected: 'spikes', stage: 0 });
     setEnveloped(false);

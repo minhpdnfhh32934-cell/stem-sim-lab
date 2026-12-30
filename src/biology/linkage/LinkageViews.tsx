@@ -19,6 +19,8 @@ import { MeiosisPicture } from './MeiosisPicture';
 import {
   COUNT_LABELS,
   GAMETES,
+  ONE_CROSSOVER,
+  ONE_EGG,
   PARENTAL,
   PHENOTYPE,
   frequencyFromCells,
@@ -89,6 +91,8 @@ function TestcrossView() {
             )}
       </p>
       <p className="heredity__note">
+        {parent === 'female' && `${Lz(ONE_EGG)} `}
+        {f > 0 && `${Lz(ONE_CROSSOVER)} `}
         {Lz(
           L(
             'Ở phép lai phân tích, cá thể bv/bv chỉ cho một loại giao tử bv, nên tỉ lệ kiểu hình ở Fa bằng tỉ lệ các loại giao tử của cá thể F1. Tần số hoán vị gene luôn nhỏ hơn hoặc bằng 50 %.',

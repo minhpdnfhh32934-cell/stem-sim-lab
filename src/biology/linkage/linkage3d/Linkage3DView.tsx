@@ -12,7 +12,7 @@ import type { SceneKit } from '@/biology/view3d/kit';
 import { storyTime } from '@/biology/view3d/primitives/story';
 import { L } from '../../common';
 import { linkageStory } from '../clock';
-import { PHENOTYPE, frequencyFromCells } from '../model';
+import { ONE_EGG, PHENOTYPE, frequencyFromCells } from '../model';
 import { useLinkage } from '../store';
 import { VIEW_DIR } from './layout';
 import { buildLinkageScene } from './scene';
@@ -32,12 +32,6 @@ const DRAWN = L(
 const DRAWN_NONE = L(
   'Minh họa: tế bào, ruồi Fa đều vẽ con cái, hình dạng, kích thước, chuyển động.',
   'Illustration: the cell, Fa flies all drawn as females, shapes, sizes and motion.',
-);
-
-/** F1 female only: the male's meiosis does make four sperm. */
-const ONE_EGG = L(
-  'Mỗi lần giảm phân, ruồi cái chỉ cho một trứng: các giao tử vẽ ở đây là những loại có thể có, không phải bốn trứng của một tế bào.',
-  'One meiosis in a female fly makes only one egg: the gametes drawn here are the possible kinds, not four eggs of one cell.',
 );
 
 export function Linkage3DView({ top, label }: { top: ReactNode; label: string }) {
