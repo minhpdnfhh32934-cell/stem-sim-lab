@@ -232,24 +232,65 @@ export function selectionCard(
   }
 }
 
+/** How many amino acids of `a` gave way to how many of `b` (what both ends share left out). */
+function replaced(a: string, b: string): [number, number] {
+  const n = Math.min(a.length, b.length);
+  let head = 0;
+  while (head < n && a[head] === b[head]) head++;
+  let tail = 0;
+  while (tail < n - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
+  return [a.length - head - tail, b.length - head - tail];
+}
+
 /**
- * The effect's name and description, for the 3D view and the 2D page. Whole codons added or lost
- * can also create a stop codon, remove the normal one or leave every amino acid as it was: that is
- * said too, from the two chains (`prematureStop` is only where the stop sits).
+ * The effect's name and description, for the 3D view and the 2D page. What a kind of mutation
+ * usually does is not always what this one did (a stop codon still read as stop, an amino acid
+ * replaced by three added bases, a stop codon created or lost): the words follow the two chains.
  */
 export function effectOf(model: MutationModel3D): { name: LocalizedText; desc: LocalizedText } {
   const e = EFFECT[model.effect];
-  if (model.effect !== 'inFrameIndel') return e;
   const { normal, mutated } = model;
+  if (model.effect === 'none' && mutated.t.start >= 0)
+    return {
+      name: both('Tạo bộ ba mở đầu', 'New start codon'),
+      desc: both(
+        'Trình tự ban đầu không có bộ ba mở đầu AUG; đột biến tạo ra một bộ ba AUG nên dịch mã bắt đầu từ đó.',
+        'The original sequence has no AUG start codon; the mutation creates one, so translation starts there.',
+      ),
+    };
+  if (model.effect === 'silent') {
+    const codon = codonAt(model, 'normal', model.m.pos);
+    if (codon && !codon.entry?.stop) return e;
+    return {
+      name: e.name,
+      desc: codon
+        ? both(
+            'Bộ ba mới vẫn là bộ ba kết thúc: protein không đổi.',
+            'The new codon is still a stop codon: the protein is unchanged.',
+          )
+        : both(
+            'Nucleotide này không thuộc bộ ba nào được dịch mã: protein không đổi.',
+            'This base belongs to no codon that is translated: the protein is unchanged.',
+          ),
+    };
+  }
+  if (model.effect !== 'inFrameIndel' && model.effect !== 'frameshift') return e;
   const same = model.firstChange < 0;
-  const desc = same
-    ? both(
-        'Thêm hoặc mất trọn bộ ba, khung đọc giữ nguyên.',
-        'Whole codons inserted or deleted, the frame is kept.',
-      )
-    : e.desc;
+  const [lost, added] = replaced(normal.t.protein, mutated.t.protein);
+  const desc =
+    model.effect === 'frameshift' || (!same && (lost === 0 || added === 0))
+      ? e.desc
+      : same
+        ? both(
+            'Thêm hoặc mất trọn bộ ba, khung đọc giữ nguyên.',
+            'Whole codons inserted or deleted, the frame is kept.',
+          )
+        : both(
+            `Khung đọc phía sau giữ nguyên; so với chuỗi bình thường, ${String(lost)} amino acid bị thay bằng ${String(added)} amino acid khác.`,
+            `The frame after the change is kept; compared with the normal chain, ${String(lost)} amino acid${lost === 1 ? ' is' : 's are'} replaced by ${String(added)} different one${added === 1 ? '' : 's'}.`,
+          );
   const more =
-    same && mutated.t.stopIndex >= 0
+    same && normal.t.stopIndex < 0 === mutated.t.stopIndex < 0
       ? both(' Protein không đổi.', ' The protein is unchanged.')
       : prematureStop(model) && mutated.t.protein.length < normal.t.protein.length
         ? both(

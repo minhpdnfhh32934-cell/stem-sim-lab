@@ -106,7 +106,7 @@ export function ReactionStage() {
     return (
       <div className="chem-view">
         <div className="rx-card">
-          <p className="econf__label">{Lz(r.name)}</p>
+          <p className="econf__label econf__label--keep-case">{Lz(r.name)}</p>
           <EquationText r={r} className="rx-eq--big" />
           <p>
             <strong>{Lz(L('Điều kiện: ', 'Conditions: '))}</strong>

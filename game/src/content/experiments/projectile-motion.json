@@ -376,9 +376,9 @@
       "id": "vary",
       "phase": "results",
       "milestone": "repeated",
-      "text": "Load the next ball, change only θ (try 30° and 60°) and fire again. 45° reaches farthest.",
+      "text": "Load the next ball, keep v₀ at 8 m/s, change only θ (30°, then 60°) and fire again. Of the three, 45° reaches farthest.",
       "vi": {
-        "text": "Nạp quả bóng tiếp theo, chỉ đổi θ (thử 30° và 60°) rồi bắn lại. Góc 45° cho tầm xa lớn nhất."
+        "text": "Nạp quả bóng tiếp theo, giữ v₀ = 8 m/s, chỉ đổi θ (30° rồi 60°) và bắn lại. Trong ba góc, 45° cho tầm xa lớn nhất."
       }
     }
   ],

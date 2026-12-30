@@ -6,7 +6,7 @@ import { GUIDED_BASE, L } from './base';
  * against the pages on 17/11/2026: egg laying, ovoviviparity and live birth with the book's groups
  * (tr. 172), the four stages of human sexual reproduction (Hình 27.3), fertilisation and the
  * reaction that lets only one sperm in (Hình 27.6, the prediction), the yellow body and the
- * hormones of birth (oxytocin, prostagladin; Hình 27.8). SH11-GL-19.
+ * hormones of birth (oxytocin, prostaglandin; Hình 27.8). SH11-GL-19.
  */
 export const sh11b27AnimalReproduction: StudioScenario = {
   ...GUIDED_BASE,
@@ -147,7 +147,7 @@ export const sh11b27AnimalReproduction: StudioScenario = {
             id: 'de-con',
             text: L('Đẻ con', 'Birth'),
             why: L(
-              'Oxytocin và prostagladin làm tử cung co bóp, đẩy thai ra ngoài.',
+              'Oxytocin và prostaglandin làm tử cung co bóp, đẩy thai ra ngoài.',
               'Oxytocin and prostaglandin make the uterus contract and push the baby out.',
             ),
           },
@@ -256,7 +256,7 @@ export const sh11b27AnimalReproduction: StudioScenario = {
           },
           {
             id: 'prostagladin',
-            left: L('Prostagladin', 'Prostaglandin'),
+            left: L('Prostaglandin', 'Prostaglandin'),
             right: L(
               'Do nhau thai tiết, hỗ trợ oxytocin làm tử cung co mạnh hơn',
               'Released by the placenta, helps oxytocin make stronger contractions',

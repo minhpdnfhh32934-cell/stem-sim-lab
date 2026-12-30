@@ -547,12 +547,12 @@ function card(p: Params): ScienceCardData {
     confidence: 'exact',
     confidenceNote: rough
       ? L(
-          'Thời điểm va chạm được giải chính xác; vận tốc sau va chạm kiểm chứng bằng cách tính độc lập trong hệ quy chiếu khối tâm; quãng đường và thời gian dừng kiểm chứng bằng tích phân số DOPRI5 độc lập.',
-          'The collision instant is solved exactly; post-collision velocities are cross-checked in the centre-of-mass frame, and the stopping distances and times by independent DOPRI5 integrations.',
+          'Thời điểm va chạm được giải chính xác; khi hai vật va chạm, vận tốc sau đó được kiểm chứng bằng cách tính độc lập trong hệ quy chiếu khối tâm; quãng đường và thời gian dừng kiểm chứng bằng tích phân số DOPRI5 độc lập.',
+          'The collision instant is solved exactly; when the bodies collide, their velocities after it are cross-checked in the centre-of-mass frame, and the stopping distances and times by independent DOPRI5 integrations.',
         )
       : L(
-          'Thời điểm va chạm được giải chính xác; vận tốc sau va chạm kiểm chứng bằng cách tính độc lập trong hệ quy chiếu khối tâm.',
-          'The collision instant is solved exactly; post-collision velocities are cross-checked independently in the centre-of-mass frame.',
+          'Thời điểm va chạm được giải chính xác; khi hai vật va chạm, vận tốc sau đó được kiểm chứng bằng cách tính độc lập trong hệ quy chiếu khối tâm.',
+          'The collision instant is solved exactly; when the bodies collide, their velocities after it are cross-checked independently in the centre-of-mass frame.',
         ),
     method: rough
       ? L(

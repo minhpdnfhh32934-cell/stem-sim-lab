@@ -7,13 +7,14 @@ import { WallScreenView } from './wallScreenView';
 // current room (never sticking to the first wall screen found in the world) and rebinds immediately
 // on room switches; WallScreenSystem keeps per-room choices separate.
 
-function stubCanvas2d() {
+function stubCanvas2d(width: (text: string) => number = () => 0) {
   const texts: string[] = [];
   const context = new Proxy(
     {
       fillText: (s: string) => {
         texts.push(s);
       },
+      measureText: (s: string) => ({ width: width(s) }),
     },
     {
       get: (target, key) =>
@@ -130,6 +131,24 @@ describe('WallScreenView per-room binding (Phase N11)', () => {
     view.update(0.016);
     expect(texts).toHaveLength(languageCount);
 
+    view.dispose();
+    game.dispose();
+  });
+
+  it('writes the steps of a guide whole, line under line, from the step to do now', async () => {
+    const { texts } = stubCanvas2d((s) => s.length * 10);
+    const { game } = await bootTestGame();
+    await game.newGame('researcher-male');
+    await game.scenes.load('physics-lab');
+    const view = new WallScreenView(new THREE.Group(), game);
+    game.state.player.roomId = 'phys-electricity';
+    game.wallScreen.choose('ohms-law', 'phys-electricity');
+    const guide = game.wallScreen.guideOf('physics-lab', 'ohms-law')!;
+    const long = guide.steps.find((s) => s.instruction.length > 60)!;
+    texts.length = 0;
+    view.update(0.016);
+    expect(texts).not.toContain(long.instruction);
+    expect(texts.join(' ')).toContain(guide.steps[0]!.instruction);
     view.dispose();
     game.dispose();
   });

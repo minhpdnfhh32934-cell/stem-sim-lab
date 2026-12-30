@@ -3,15 +3,17 @@ import {
   Award,
   Camera,
   GraduationCap,
+  LoaderCircle,
   PencilRuler,
   Play,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { earnedBadges } from '@/learn/progress';
 import { useProgressStore } from '@/learn/progressStore';
 import { useId, type KeyboardEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { openManual, useAnalyzeStore } from '@/app/ai/analyze';
+import { cancelAnalyze, openManual, useAnalyzeStore } from '@/app/ai/analyze';
 import { usePhotoCapture } from '@/app/ai/usePhotoCapture';
 import { submitProblem } from '@/app/ai/submit';
 import { useT, type MessageKey } from '@/app/i18n';
@@ -22,6 +24,7 @@ import { openLessonSim, openTopic, subjectOf } from '@/app/topics';
 import { SUBJECTS, useWorkspaceStore, type Subject } from '@/app/workspaceStore';
 import { useAiStore } from '@/ai/aiStore';
 import { cx } from '@/ui/cx';
+import { IconButton } from '@/ui/IconButton';
 import { openTeacher } from '@/teacher/teacherStore';
 import { TEACHER_BLOCK_TEXT, useTeacherBlock } from '@/safety/safetyStore';
 import { useAnalysisEngine } from '@/app/ai/engineChoice';
@@ -196,6 +199,7 @@ function ProblemBox() {
     useShallow((s) => ({ problemText: s.problemText, setProblemText: s.setProblemText })),
   );
   const running = useAnalyzeStore((s) => s.phase === 'running');
+  const stage = useAnalyzeStore((s) => s.stage);
   const ai = useAiStore(useShallow((s) => ({ provider: s.provider, status: s.status })));
   // Read on this computer (Gemma or a chosen local runtime): no API key needed.
   const onDevice = useAnalysisEngine() !== 'cloud';
@@ -241,7 +245,16 @@ function ProblemBox() {
         onKeyDown={onKeyDown}
       />
       <div className="home__problem-actions">
-        {!android && (
+        {running && (
+          <>
+            <span className="btn btn--accent" role="status">
+              <LoaderCircle className="spin" size={16} strokeWidth={1.75} aria-hidden="true" />
+              {stage ? t(`analyze.stage.${stage}`) : t('home.analyze')}
+            </span>
+            <IconButton icon={X} label={t('topbar.cancelAnalyze')} onClick={cancelAnalyze} />
+          </>
+        )}
+        {!android && !running && (
           <button
             type="button"
             className="btn btn--accent"

@@ -187,6 +187,7 @@ body[data-resizing] .splitter {
 }
 
 .problem-input {
+  container: problem / inline-size;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -223,6 +224,12 @@ body[data-resizing] .splitter {
 }
 .problem-input__submit {
   height: 2rem;
+}
+/* Large text in a narrow bar: the button keeps its icon and the box its room to type. */
+@container problem (max-width: 20rem) {
+  .problem-input button.problem-input__submit span {
+    display: none;
+  }
 }
 
 .ai-status {
@@ -1145,25 +1152,40 @@ body[data-resizing] .splitter {
   /* --text-muted: >= 4.5:1 also on the current row's --accent-soft background. */
   color: var(--text-muted);
 }
-/* Every topic keeps a slot for its mark (✓, "14/15 ✓", award): the mark never takes the title's
-   room, so a title keeps its lines when its topic is opened (UI-42; wider fonts made it wrap). */
+/* A row is one line while the name, "Bài 12", "3D" and the mark fit; else the name takes the whole
+   first line and the rest stands under it (user report 30/12/2026: names broke beside free room). */
 .tree__topic--button {
-  position: relative;
-  padding-right: calc(var(--space-2) + 3.5rem);
+  flex-wrap: wrap;
+  row-gap: 0;
 }
-.tree__topic--button .tree__mark {
-  position: absolute;
-  top: 50%;
-  right: var(--space-2);
-  margin-left: 0;
-  transform: translateY(-50%);
+.tree__topic--button .tree__topic-title {
+  flex: 0 1 auto;
+}
+.tree__meta {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.tree__mark[data-state='new'] {
+  visibility: hidden;
 }
 .tree__mark[data-state='complete'] {
   color: var(--conf-exact);
 }
 .tree__steps {
+  display: grid;
+  justify-items: end;
+  min-height: 1lh;
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
+}
+.tree__steps::after {
+  content: attr(data-room);
+  height: 0;
+  visibility: hidden;
 }
 
 /* A fade at the bottom edge while more content is below (useScrollCue): a panel that scrolls

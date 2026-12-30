@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { pickTex } from '@/core/data/dataset';
 import { pendulumPeriodExact } from '@/core/math/special';
 import { PE, PendulumEngine, pendulumInput } from './engine';
 import { drawn } from '../field/testing';
@@ -392,5 +393,31 @@ describe('phase space: the separatrix E = 2mgL (#54 item 3)', () => {
     const g = simplePendulum.graphs.find((d) => d.id === 'phase');
     expect(g?.x?.period).toBeCloseTo(2 * Math.PI, 12);
     expect(g?.guides?.(simplePendulum.defaults)).toHaveLength(2);
+  });
+});
+
+describe('the Science Card says only what holds for these settings', () => {
+  const card = (p: Params) =>
+    simplePendulum.scienceCard({ ...simplePendulum.defaults, g: 9.81, ...p });
+  const tex = (p: Params) => card(p).equations.map((e) => pickTex(e.tex, 'vi'));
+
+  it('damped: the small-angle equation has the damping too, and T₀ is the undamped one', () => {
+    const [full, small, period] = tex({ theta0: (5 * Math.PI) / 180, c: 1 });
+    for (const e of [full, small]) expect(e).toContain('- c\\,\\dot{\\alpha}');
+    expect(small).not.toContain('T_0');
+    expect(period).toContain('T_0');
+    expect(tex({ c: 0 }).join(' ')).not.toContain('\\dot{\\alpha}');
+  });
+
+  it('claims the period check only when the pendulum swings', () => {
+    const note = (p: Params) => card(p).confidenceNote?.en ?? '';
+    expect(note({ L: 1, theta0: 0.5, omega0: 0, c: 0 })).toContain('Dormand–Prince check');
+    // Round and round at 8 rad/s, and hanging still: there is no period to compare.
+    for (const p of [
+      { L: 1, theta0: 0, omega0: 8, c: 0 },
+      { L: 1, theta0: 0, omega0: 0, c: 0 },
+    ])
+      expect(note(p)).not.toContain('Dormand');
+    expect(tex({ L: 1, theta0: 0, omega0: 8, c: 0 }).join(' ')).not.toContain('K(');
   });
 });

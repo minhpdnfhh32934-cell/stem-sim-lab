@@ -1,6 +1,13 @@
 import { Fragment, type ReactNode } from 'react';
 import { Equation } from '@/science-card/Equation';
-import { ITALIC, displayDelimiters, FORMULA, parseMessage, tableCells } from './messageParse';
+import {
+  ITALIC,
+  STAR_POWER,
+  displayDelimiters,
+  FORMULA,
+  parseMessage,
+  tableCells,
+} from './messageParse';
 
 /** Code or a formula: its stars and dollar signs mark nothing else. */
 const PIECE = '```[^`\\n]+```|`[^`\\n]+`|' + FORMULA;
@@ -8,18 +15,19 @@ const PIECE = '```[^`\\n]+```|`[^`\\n]+`|' + FORMULA;
  * Bold: pieces, italics and spaces at its edges may stand inside, never another `**`. Before a
  * space the opening mark must start the text: "a ** 2 + b ** 2" is a power. The `(?!…)` leaves one
  * way to read a piece: with two, each formula after a `**` not closed yet (an answer coming in)
- * doubles the time.
+ * doubles the time. The mark of a power ("2**3") neither opens nor closes bold.
  */
 const BOLD =
   String.raw`(?:\*\*(?=\S)|(?<=^\s*)\*\*)(?=[^*\n]|\*[^*])` +
-  String.raw`(?:${PIECE}|(?!${PIECE}|\*\*)[^\n]|\*(?=\*\*(?!\*)))+?\*\*(?!\*)`;
-const INLINE = new RegExp(`(${PIECE}|${BOLD})`, 'g');
+  String.raw`(?:${PIECE}|${STAR_POWER.source}|(?!${PIECE}|\*\*)[^\n]|\*(?=\*\*(?!\*)))+?(?!${STAR_POWER.source})\*\*(?!\*)`;
+const INLINE = new RegExp(`(${PIECE}|${STAR_POWER.source}|${BOLD})`, 'gu');
 
 function renderInline(text: string, keyPrefix: string): ReactNode[] {
   // One split, left to right: split kind by kind, the marks of one paired across another's.
   return text.split(INLINE).flatMap((part, i): ReactNode[] => {
     const key = `${keyPrefix}-${i}`;
     if (i % 2 === 0) return renderSpans(part, key);
+    if (part.trim() === '**') return [part];
     if (part.startsWith('**'))
       return [<strong key={key}>{renderInline(part.slice(2, -2), key)}</strong>];
     if (part.startsWith('`')) return [<code key={key}>{part.replace(/^`+|`+$/g, '')}</code>];

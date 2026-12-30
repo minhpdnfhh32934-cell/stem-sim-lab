@@ -3,6 +3,7 @@ import { createEngine } from '@/core/sim/engine';
 import { EngineRunner, isRunnerError, type Frame } from '@/core/sim/runner';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
+import { endlessTracks } from './compare';
 import { useRunLog } from './runLog';
 import { InProcessHost, type SimulationHost } from '@/workers/host';
 import type { FromWorker, ToWorker } from '@/workers/protocol';
@@ -85,6 +86,46 @@ describe('values past a slider (a file, a problem)', () => {
     await sim.open('uniformMotion', { params: { xB: 120e3 }, sources: { xB: 'problem' } });
     expect(useSimStore.getState().params.xB).toBe(120e3);
     expect(useSimStore.getState().sources.xB).toBe('problem');
+  });
+});
+
+describe('a fast orbit', () => {
+  it.each([
+    // 32 turns a second: the line between two steps passes 9 % inside the circle.
+    ['uniformCircularMotion', { r: 0.1, v: 20 }, (x: number, y: number) => Math.hypot(x, y) - 0.1],
+    // The ellipse about the Sun at one focus: r = a(1 − e²)/(1 + e·cos θ).
+    [
+      'keplerOrbit',
+      { T: 0.05, e: 0.6 },
+      (x: number, y: number) => {
+        const r = Math.hypot(x, y);
+        return r - 0.64 / (1 + (0.6 * x) / r);
+      },
+    ],
+  ])('%s: the body and the end of its trail stay on the path', async (id, params, off) => {
+    await sim.open(id, { params });
+    useWorkspaceStore.setState({ speed: 1 });
+    sim.togglePlay();
+    let between = 0;
+    for (let i = 0; i < 200; i++) {
+      sim.tick(0.01875);
+      const { scene, params: p } = useSimStore.getState();
+      const [state, latest] = [sim.renderState, sim.latest];
+      if (!scene?.trail || !state || !latest) throw new Error('nothing drawn');
+      if (sim.renderTime < latest.t) between++;
+      const { history, renderTime } = sim;
+      const [track = []] = endlessTracks(history, scene, p, history.length, state, renderTime);
+      expect(track.at(-1)).toEqual(scene.trail(state, p)[0]);
+      for (const pt of track.slice(-3)) expect(Math.abs(off(pt.x, pt.y))).toBeLessThan(1e-12);
+      // What the graphs and tables read stays the engine's own state.
+      expect(history.states.at(-1)).toEqual(latest.curr);
+    }
+    expect(between).toBeGreaterThan(50);
+    sim.togglePlay();
+    sim.tick(0.01875);
+    // Paused, picture and numbers are one state of the engine.
+    expect(sim.renderTime).toBe(sim.latest?.t);
+    expect(sim.renderState).toEqual(sim.latest?.curr);
   });
 });
 

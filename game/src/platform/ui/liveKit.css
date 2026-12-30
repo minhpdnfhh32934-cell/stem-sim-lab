@@ -750,6 +750,12 @@ body.live-ui .menu-dialog-backdrop .menu-dialog-title {
   font-weight: 700;
 }
 
+/* The delete question on the glass: in the page's ink, not pale red. */
+.menu.live .play-row-warn {
+  color: var(--l-text-strong);
+  font-weight: 700;
+}
+
 /* ---- 15. A short, wide screen (a phone held sideways): the pages' heads and labels smaller ---- */
 @media (height <= 520px) and (width >= 600px) {
   .menu.live .play-stage .stage-title {
@@ -791,12 +797,6 @@ body.live-ui .menu-dialog-backdrop .menu-dialog-title {
     padding: 8px var(--space-5);
     background: var(--panel);
     backdrop-filter: blur(12px);
-  }
-
-  /* The delete question on the glass: in the page's ink, not pale red. */
-  .menu.live .play-row-warn {
-    color: var(--l-text-strong);
-    font-weight: 700;
   }
 
   .menu.live .controls-head {

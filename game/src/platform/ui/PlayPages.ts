@@ -367,9 +367,12 @@ export class SoloPage {
     const facts: HTMLElement[] = [];
     if (summary?.scene) facts.push(fact('◎', summary.scene));
     if (summary) {
-      facts.push(
-        fact('✓', t.ui('solo.completed', '{n} experiments completed', { n: summary.completed })),
-      );
+      const n = summary.completed;
+      const done =
+        n === 1
+          ? t.ui('solo.completedOne', '{n} experiment completed', { n })
+          : t.ui('solo.completed', '{n} experiments completed', { n });
+      facts.push(fact('✓', done));
     }
     if (summary?.character) facts.push(fact('☺', summary.character));
     const ago = playedAgo(this.game, slot.playedAt);

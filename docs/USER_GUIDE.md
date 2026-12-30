@@ -269,8 +269,8 @@ lớp nào?"; bạn đổi lại bất cứ lúc nào bằng thanh **Lớp 10 ·
 viện.
 
 - **Một lớp:** chủ đề nằm dưới tên chương của sách giáo khoa _Kết nối tri thức với cuộc sống_ lớp đó,
-  theo thứ tự trong sách, kèm số bài (ví dụ "Bài 4–5, 7"). Dòng **"Theo SGK Kết nối tri thức · Đang
-  chờ giáo viên duyệt"** nhắc rằng cách xếp này do SimLab đề xuất từ mục lục chính thức
+  theo thứ tự trong sách, kèm số bài (ví dụ "Bài 4–5, 7"). Dòng **"SGK Kết nối tri thức · chờ giáo
+  viên duyệt"** nhắc rằng cách xếp này do SimLab đề xuất từ mục lục chính thức
   (`docs/CURRICULUM_KNTT.md`) và chưa được giáo viên duyệt (`docs/DATA_REVIEW.md`, mục 12).
 - **Tất cả:** mọi chủ đề như trước, kể cả các chủ đề chưa xếp được vào lớp nào.
 - Môn nào chưa có chủ đề ở lớp đang chọn (ví dụ Sinh học lớp 11) hiện câu "Chưa có chủ đề …" và nút

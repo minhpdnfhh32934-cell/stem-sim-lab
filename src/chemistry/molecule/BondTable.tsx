@@ -3,7 +3,7 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { L } from '../common';
 import { bondPolarity, deltaEn, distance, moleculeById } from '../data/molecules';
-import { BOND_TYPE } from './labels';
+import { MOLECULE_BOND_TYPE } from './labels';
 import { pickBond, useMoleculeStore } from './store';
 
 /** Every bond of the molecule: order, length, Δχ and type. Click a row to highlight it. */
@@ -51,7 +51,7 @@ export function BondTable() {
                 <td>{b.aromatic ? f(1.5) : b.order}</td>
                 <td className="num">{f(distance(m, b.a, b.b))}</td>
                 <td className="num">{d === null ? '—' : f(d, 3)}</td>
-                <td>{d === null ? '—' : Lz(BOND_TYPE[bondPolarity(d)])}</td>
+                <td>{d === null ? '—' : Lz(MOLECULE_BOND_TYPE[bondPolarity(d)])}</td>
               </tr>
             );
           })}

@@ -315,6 +315,7 @@ describe('StageCanvas while the run is paused (#402)', () => {
     });
     sim.history.clear();
     for (let i = 0; i <= 199 * 60; i++) sim.history.push(i / 60, Float64Array.of(i / 60));
+    sim.renderState = Float64Array.of(199);
     grid.lines = [];
     unmount();
     mount([], { trail: (s) => [{ x: s[0] ?? 0, y: 0 }] });
@@ -333,6 +334,7 @@ describe('StageCanvas while the run is paused (#402)', () => {
     // A swing that dies away: past the first minute nothing moves.
     for (let i = 0; i <= 150 * 60; i++)
       sim.history.push(i / 60, Float64Array.of(i < 3600 ? Math.sin(i / 20) : 0));
+    sim.renderState = Float64Array.of(0);
     grid.lines = [];
     unmount();
     mount([], { trail: (s) => [{ x: s[0] ?? 0, y: 0 }] });
@@ -348,11 +350,20 @@ describe('StageCanvas while the run is paused (#402)', () => {
     });
     sim.history.clear();
     for (let i = 0; i <= 1000; i++) sim.history.push(i * 2, Float64Array.of(i * 2));
+    sim.renderTime = 2000;
+    sim.renderState = Float64Array.of(20);
     grid.lines = [];
     unmount();
     mount([], { trail: (s) => [{ x: s[0] ?? 0, y: 0 }] });
-    // T = 2πr/v = 628,3 s.
-    expect(grid.lines.at(-1)?.[0]?.x).toBe(1370);
+    // From the closed form, one turn (T = 2πr/v = 628,3 s) before the time shown: φ = vt/r, but for
+    // whole turns (the same places).
+    const turn = 2 * Math.PI;
+    const drawn = (grid.lines.at(-1) ?? []).slice(0, -1).map((pt) => pt.x);
+    const turns = Math.round((20 - turn - (drawn[0] ?? 0)) / turn);
+    const phi = drawn.map((x) => x + turns * turn);
+    expect(phi[0]).toBeCloseTo(20 - 2 * Math.PI, 9);
+    expect(phi.at(-1)).toBeGreaterThan(19.99);
+    expect(Math.max(...phi.slice(1).map((x, k) => x - (phi[k] ?? 0)))).toBeLessThan(0.01);
   });
 
   it('zooming with the wheel', () => {

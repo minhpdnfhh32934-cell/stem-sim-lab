@@ -51,7 +51,6 @@ const count = (p: Params) => Math.min(3, Math.max(1, Math.round(p.n ?? 2)));
 function validate(p: Params): LocalizedText[] {
   const errors: LocalizedText[] = [];
   const s = fieldSetup(p);
-  if (!(s.k > 0)) errors.push(L('Hằng số k phải lớn hơn 0.', 'k must be greater than 0.'));
   if (plates(p)) {
     if (!(s.plates.d > 0)) {
       errors.push(
@@ -63,6 +62,7 @@ function validate(p: Params): LocalizedText[] {
     }
     return errors;
   }
+  if (!(s.k > 0)) errors.push(L('Hằng số k phải lớn hơn 0.', 'k must be greater than 0.'));
   // Only charges at one place are refused: any distance > 0 is physics (the drawing adapts).
   s.charges.forEach((a, i) => {
     s.charges.slice(i + 1).forEach((b, j) => {

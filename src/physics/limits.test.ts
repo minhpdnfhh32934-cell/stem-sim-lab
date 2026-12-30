@@ -4,6 +4,8 @@ import { DIM, toSI } from '@/core/units';
 import '@/workers/engines';
 import { applyAutoDefaults } from './autoDefaults';
 import { loadScene, sceneIds } from './registry';
+import { sliderSweep } from './testing';
+import { compareCheck } from './tolerance';
 import type { ParamDef, Params, ParamSource, PhysicsScene } from './types';
 
 /** The defaults, then each other choice and toggle in turn: another set-up shows other numbers. */
@@ -66,6 +68,8 @@ async function faults(scene: PhysicsScene, given: Params, def: ParamDef): Promis
     for (const a of scene.solve(p, 'vi').answers) {
       finite(a.id, [a.value, a.check ?? 0]);
       if (a.value < 0 && /lực căng/i.test(a.label.vi)) found.push(`${a.id}: a string pushes`);
+      if (a.check !== undefined && !compareCheck(a.value, a.check, a.checkTol).agrees)
+        found.push(`${a.id}: ${a.value}, its check says ${a.check}`);
     }
   });
   run('card', () => scene.scienceCard(p));
@@ -89,4 +93,51 @@ describe('a number past its slider (120 km between two cars, g = 0, a hand-edite
       }
     expect(wrong).toEqual([]);
   });
+});
+
+describe('a number the picture has no meaning for is refused by its name', () => {
+  const deg = Math.PI / 180;
+  it.each([
+    ['dumpBed', 'theta', -30 * deg],
+    ['dumpBed', 'theta', 100 * deg],
+    ['dumpBed', 'g', 0],
+    ['cargoTow', 'F', -10],
+    ['kiteBalance', 'theta', 120 * deg],
+    ['forceComposition', 'F2', -3],
+  ])('%s: %s = %s', async (id, key, value) => {
+    const scene = await loadScene(id);
+    const refused = scene.validate?.({ ...scene.defaults, g: 9.81, [key]: value }) ?? [];
+    const { vi, en } = scene.params.find((d) => d.key === key)?.label ?? { vi: '?', en: '?' };
+    expect(refused).toHaveLength(1);
+    expect(refused[0]?.vi.startsWith(vi), refused[0]?.vi).toBe(true);
+    expect(refused[0]?.en.startsWith(en), refused[0]?.en).toBe(true);
+  });
+});
+
+describe('a setting the chosen set-up hides', () => {
+  it('never stops the lesson: only what the learner can see is refused', async () => {
+    const wrong: string[] = [];
+    let tried = 0;
+    for (const id of sceneIds()) {
+      const scene = await loadScene(id);
+      if (!scene.params.some((d) => d.when)) continue;
+      const others = sliderSweep(scene, 200, 6);
+      for (const [i, p] of sliderSweep(scene, 200, 5).entries()) {
+        const hidden = scene.params.filter((d) => d.when?.(p) === false);
+        // Any value of the hidden ones: on their sliders, then past them (0 and negative too).
+        for (const change of [(v: number) => v, (v: number) => -v, () => 0, (v: number) => 5 * v]) {
+          const q = { ...p };
+          for (const { key, kind } of hidden) {
+            const v = others[i]?.[key] ?? 0;
+            q[key] = kind === 'number' ? change(v) : v;
+          }
+          tried++;
+          const [seen, now] = [p, q].map((x) => JSON.stringify(scene.validate?.(x) ?? []));
+          if (seen !== now) wrong.push(`${id} ${JSON.stringify(q)}: ${seen} became ${now}`);
+        }
+      }
+    }
+    expect(wrong.slice(0, 5)).toEqual([]);
+    expect(tried).toBeGreaterThan(5000);
+  }, 60_000);
 });

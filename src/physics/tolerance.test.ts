@@ -62,13 +62,23 @@ describe('every physics scene: its checks agree over a slider sweep and the slid
 
   it('no answer reads "chưa khớp", and no check goes missing', async () => {
     const misses: string[] = [];
+    const claims = new Map<string, string>();
     const seen = new Map<string, { checked: number; missing: string[] }>();
     let checked = 0;
     for (const id of sceneIds()) {
       const scene = await loadScene(id);
       for (const p of [...sliderSweep(scene, 300, 119), ...sliderEnds(scene)]) {
         if ((scene.validate?.(p) ?? []).length > 0) continue;
-        for (const a of scene.solve(p, 'vi').answers) {
+        const { answers } = scene.solve(p, 'vi');
+        // "Cross-checked" on the card with nothing checked: true only when it says so.
+        const note = scene.scienceCard(p).confidenceNote?.en ?? '';
+        if (
+          /check|matches/i.test(note) &&
+          !/\b(when|unless|with two|no period)\b/i.test(note) &&
+          answers.every((a) => a.check === undefined)
+        )
+          claims.set(id, `${id} ${JSON.stringify(p)}: ${note}`);
+        for (const a of answers) {
           const s = seen.get(`${id}.${a.id}`) ?? { checked: 0, missing: [] };
           seen.set(`${id}.${a.id}`, s);
           if (a.check === undefined) {
@@ -85,6 +95,7 @@ describe('every physics scene: its checks agree over a slider sweep and the slid
       }
     }
     expect(misses).toEqual([]);
+    expect([...claims.values()]).toEqual([]);
     expect(checked).toBeGreaterThan(10_000);
     const lost = [...seen]
       .filter(([key, s]) => s.checked > 0 && s.missing.length > 0 && !(key in CONDITIONAL_CHECK))

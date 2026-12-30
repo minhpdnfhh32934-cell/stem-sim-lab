@@ -362,7 +362,7 @@ export function GpuSettings() {
             {t('chatSettings.gpu.vramLow', {
               vram: formatVram(locale, choiceAdapter.dedicatedMb),
               model: model.id,
-              size: model.sizeLabel,
+              size: locale === 'en' ? model.sizeLabel.replace(',', '.') : model.sizeLabel,
             })}
           </span>
         </p>

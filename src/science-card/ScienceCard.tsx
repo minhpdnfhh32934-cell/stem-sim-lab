@@ -13,6 +13,7 @@ import { formatNumber } from '@/app/i18n';
 import { formatDeviation } from '@/app/sim/numbers';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { ConfidenceBadge, ReviewBadge } from '@/ui/Badges';
+import { Subscripted } from '@/ui/Subscripted';
 import { Equation } from './Equation';
 import type { ScienceCardData } from './types';
 
@@ -43,7 +44,11 @@ export function ScienceCard({
           <dd className="science-card__equations">
             {card.equations.map((eq) => (
               <div key={L(eq.tex)} className="science-card__equation">
-                {eq.label && <span className="science-card__eq-label">{L(eq.label)}</span>}
+                {eq.label && (
+                  <span className="science-card__eq-label">
+                    <Subscripted text={L(eq.label)} />
+                  </span>
+                )}
                 <Equation tex={L(eq.tex)} />
               </div>
             ))}
@@ -60,7 +65,9 @@ export function ScienceCard({
           <dd>
             <ul>
               {card.assumptions.map((a) => (
-                <li key={a.vi}>{L(a)}</li>
+                <li key={a.vi}>
+                  <Subscripted text={L(a)} />
+                </li>
               ))}
             </ul>
           </dd>
@@ -73,7 +80,9 @@ export function ScienceCard({
             <Ruler size={13} strokeWidth={1.75} aria-hidden="true" />
             {t('science.validity')}
           </dt>
-          <dd>{L(card.validity)}</dd>
+          <dd>
+            <Subscripted text={L(card.validity)} />
+          </dd>
         </>
       )}
 
@@ -84,8 +93,16 @@ export function ScienceCard({
             {t('science.method')}
           </dt>
           <dd>
-            {card.method && <p>{L(card.method)}</p>}
-            {card.confidenceNote && <p>{L(card.confidenceNote)}</p>}
+            {card.method && (
+              <p>
+                <Subscripted text={L(card.method)} />
+              </p>
+            )}
+            {card.confidenceNote && (
+              <p>
+                <Subscripted text={L(card.confidenceNote)} />
+              </p>
+            )}
             {card.estimatedError !== undefined && (
               <p className="mono">
                 {t('science.estimatedError', {

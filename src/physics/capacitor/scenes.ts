@@ -5,7 +5,7 @@ import { DIM, fromSI } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
 import { L, signErrors } from '../common/scene-helpers';
 import { SRC, sgkVl11 } from '../common/sources';
-import { fmtQty, texNum, texQty } from '../common/tex';
+import { fmtQty, texNum, texQty, texSquare } from '../common/tex';
 import { line, text } from '../render/draw';
 import type {
   Answer,
@@ -288,7 +288,7 @@ function solve(p: Params, locale: Locale): Solution {
     },
     {
       text: L('Năng lượng của bộ tụ (21.9):', 'The energy of the bank (21.9):'),
-      tex: `W = \\frac{CU^2}{2} = \\frac{${n(C)}\\cdot ${n(b.U)}^2}{2} = ${Q(W, 'mJ')}`,
+      tex: `W = \\frac{CU^2}{2} = \\frac{${n(C)}\\cdot ${texSquare(locale, b.U)}}{2} = ${Q(W, 'mJ')}`,
     },
   ];
   const notes: LocalizedText[] = [];

@@ -98,10 +98,10 @@ export class MainMenu implements GameSystem {
     /** The app's opening: the live background waits for it before its heavy work. */
     private readonly opening: IntroPhases,
   ) {
-    this.characterId = game.content.characters.all()[0]?.id ?? '';
     // The player's own character, if they made one in this browser.
     const own = storedCustom();
     if (own) game.setCustomCharacter(own);
+    this.characterId = game.chosenCharacter;
   }
 
   init(): void {
@@ -161,6 +161,7 @@ export class MainMenu implements GameSystem {
       (chosen) => {
         if (chosen) {
           this.characterId = chosen;
+          this.game.chooseCharacter(chosen);
           this.render();
           this.paintPortrait(true);
         }

@@ -27,11 +27,15 @@
   font-size: var(--text-sm);
   line-height: 1.35;
 }
-.lesson-sims .tabs__list {
+.lesson-sims .tabs__list,
+.bottom-panel .tabs__list {
   overflow-x: auto;
   scrollbar-width: thin;
   /* The underline ends 1 px below the tabs: without this the row would also scroll up and down. */
   padding-bottom: 1px;
+}
+.bottom-panel .tabs__tab {
+  flex: none;
 }
 .lesson-sims .tabs__tab {
   flex: none;
@@ -42,7 +46,8 @@
   padding-inline: var(--space-2);
 }
 /* The scrolling row clips what lies outside it: the focus ring goes inside the tab. */
-.lesson-sims .tabs__tab:focus-visible {
+.lesson-sims .tabs__tab:focus-visible,
+.bottom-panel .tabs__tab:focus-visible {
   outline-offset: -2px;
 }
 /* Presentation: clear of the exit button, as the HUD. */
@@ -155,6 +160,9 @@
 .spin {
   animation: spin 1s linear infinite;
   color: var(--accent);
+}
+.btn--accent .spin {
+  color: inherit;
 }
 @keyframes spin {
   to {

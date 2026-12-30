@@ -18,7 +18,7 @@ import type {
   WorldBounds,
 } from '../types';
 import { numericSpeedRatio } from './check';
-import { KE } from './engine';
+import { KE, keplerState } from './engine';
 import { SLICE_STEPS, nameSide, sliceAt, sliceShare, velocityScale } from './kepler3d';
 import { A, aphelion, arc, orbit, perihelion, sectorArea, semiMinor, speedRatio } from './model';
 
@@ -245,6 +245,7 @@ export const keplerOrbit: PhysicsScene = {
   engineId: 'phys.kepler',
   endless: true,
   period: (p) => orbit(p).T,
+  exactState: keplerState,
   title: L('Định luật II Kepler', 'Kepler’s second law'),
   required: ['e'],
   usesGravity: false,

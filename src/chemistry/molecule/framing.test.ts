@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { lonePairDirections, moleculeById, type Molecule } from '../data/molecules';
+import { lonePairDirections, MOLECULES, moleculeById, type Molecule } from '../data/molecules';
 import {
+  atomRadius,
+  ARROW_HEAD,
+  bondOffset,
   clearance,
   dipoleArrow,
   frameBetweenChips,
@@ -57,6 +60,35 @@ describe('the opening view of a molecule', () => {
       expect(clearance(m, openingView(m))).toBeGreaterThan(id === 'xef2' ? 0.6 : 0.95);
     },
   );
+
+  it.each(['co2', 'c2h2', 'hcn', 'n2', 'o2', 'co', 'no'])(
+    '%s: the sticks of a double or triple bond are seen side by side, not one behind the other',
+    (id) => {
+      const m = mol(id);
+      for (const b of m.bonds.filter((x) => x.order > 1)) {
+        const apart = bondOffset(m, b).applyQuaternion(standing(m));
+        expect(apart.projectOnPlane(openingView(m)).length()).toBeGreaterThan(0.8);
+      }
+    },
+  );
+
+  it('no ball hides the head of a dipole arrow, in any molecule', () => {
+    let arrows = 0;
+    for (const m of MOLECULES) {
+      const arrow = dipoleArrow(m);
+      if (!arrow) continue;
+      arrows += 1;
+      for (const a of m.atoms) {
+        const p = new THREE.Vector3(...a.xyz).sub(arrow.start);
+        const along = p.dot(arrow.dir);
+        const off = Math.sqrt(Math.max(0, p.lengthSq() - along ** 2));
+        const r = atomRadius(a.el);
+        const reach = off < r ? along + Math.sqrt(r * r - off * off) : -Infinity;
+        expect(reach, `${m.id} ${a.el}`).toBeLessThan(arrow.length - ARROW_HEAD);
+      }
+    }
+    expect(arrows).toBeGreaterThan(20);
+  });
 
   it('H₂O with its dipole arrow lies between the two rows of chips (058)', () => {
     const host = stage();

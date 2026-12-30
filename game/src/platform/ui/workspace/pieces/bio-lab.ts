@@ -168,7 +168,7 @@ function clockPiece(kind: string, inputs: readonly string[], variables: readonly
     kit.host.append(lcd);
     const variable = bound(kit, 'variable', '');
     const shown = bindings(kit, 'input');
-    const rows = (shown.length ? shown : inputs).map((id) => inputRow(kit.host, id));
+    const rows = (shown.length ? shown : inputs).map((id) => inputRow(kit, kit.host, id));
     const owned = kit.owned();
     const choose = owned ? choices(kit, kit.host, owned) : null;
     const write = bindNumber(lcd, clockText);
@@ -297,7 +297,7 @@ export const reactionTube = defineBio('reaction-tube', (kit) => {
   const max = new RunMax();
   const substrate = liveRow(kit, kit.host, 'substrate');
   const conversion = liveRow(kit, kit.host, 'conversion');
-  const mixture = inputRow(kit.host, 'mixtureVolume');
+  const mixture = inputRow(kit, kit.host, 'mixtureVolume');
   return {
     draw(f) {
       const rate = num(f.s, 'rate');

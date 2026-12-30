@@ -1,6 +1,6 @@
 # SimLab — Version History & Release Notes
 
-Lịch sử phiên bản và ghi chú phát hành của SimLab (tên cũ: STEM Sim Lab). Tạo tự động từ `release-notes/versions.json` bằng `npm run release-notes`. Đừng sửa tay. Bằng chứng được kiểm lần cuối ngày 29/12/2026.
+Lịch sử phiên bản và ghi chú phát hành của SimLab (tên cũ: STEM Sim Lab). Tạo tự động từ `release-notes/versions.json` bằng `npm run release-notes`. Đừng sửa tay. Bằng chứng được kiểm lần cuối ngày 30/12/2026.
 
 ## I. Tổng quan lịch sử SimLab
 
@@ -10,12 +10,13 @@ Dự án bắt đầu ngày 28/09/2026: Phase 0–7 (khung app, lõi tính toán
 
 Tài liệu này được tạo tự động từ release-notes/versions.json (npm run release-notes). Mọi mốc thời gian lấy từ git, GitHub (PR, Actions, Releases) và tài liệu trong repo; ô ghi 'Chưa xác minh được' nghĩa là chưa có bằng chứng, không có nghĩa là việc đó không xảy ra. Giờ được đổi sang giờ Việt Nam (UTC+7); giá trị gốc nằm trong versions.json.
 
-- Số phiên bản ghi nhận: 28 (0.1.0 → 0.13.1).
-- Đã phát hành trên GitHub: 0.2.0 (05/10/2026), 0.3.0 (06/10/2026), 0.4.1 (12/10/2026), 0.5.0 (13/10/2026), 0.5.2 (13/10/2026), 0.6.0 (19/10/2026), 0.7.0 (20/10/2026), 0.7.1 (22/10/2026), 0.8.1 (13/11/2026), 0.8.2 (14/11/2026), 0.9.0 (16/11/2026), 0.9.1 (16/11/2026), 0.10.0 (17/11/2026), 0.11.0 (18/11/2026), 0.12.0 (20/11/2026), 0.12.1 (21/11/2026), 0.12.2 (30/11/2026), 0.12.3 (03/12/2026), 0.12.4 (08/12/2026), 0.12.5 (11/12/2026), 0.13.0 (28/12/2026).
-- Đã gộp, chưa phát hành: 0.5.1, 0.8.0, 0.13.1.
+- Số phiên bản ghi nhận: 30 (0.1.0 → 0.13.3).
+- Đã phát hành trên GitHub: 0.2.0 (05/10/2026), 0.3.0 (06/10/2026), 0.4.1 (12/10/2026), 0.5.0 (13/10/2026), 0.5.2 (13/10/2026), 0.6.0 (19/10/2026), 0.7.0 (20/10/2026), 0.7.1 (22/10/2026), 0.8.1 (13/11/2026), 0.8.2 (14/11/2026), 0.9.0 (16/11/2026), 0.9.1 (16/11/2026), 0.10.0 (17/11/2026), 0.11.0 (18/11/2026), 0.12.0 (20/11/2026), 0.12.1 (21/11/2026), 0.12.2 (30/11/2026), 0.12.3 (03/12/2026), 0.12.4 (08/12/2026), 0.12.5 (11/12/2026), 0.13.0 (28/12/2026), 0.13.1 (29/12/2026), 0.13.2 (30/12/2026).
+- Đã gộp, chưa phát hành: 0.5.1, 0.8.0.
+- Đang xét duyệt: 0.13.3.
 - Bản phát triển, không phát hành: 0.1.0.
 - Chưa xác minh: 0.4.0, 0.4.2, 0.4.3.
-- Phiên bản mới nhất trong dữ liệu: 0.13.1 (Đã gộp, chưa phát hành).
+- Phiên bản mới nhất trong dữ liệu: 0.13.3 (Đang xét duyệt).
 
 ## II. Dòng thời gian phát triển từ bản gốc
 
@@ -50,7 +51,9 @@ Cũ nhất ở trên. Cột "Ngày phát hành" chỉ ghi ngày khi có GitHub R
 | 0.12.4 | Đã phát hành | 08/12/2026 (đã xác minh) | [#388](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/388), [#389](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/389), [#394](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/394), [#395](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/395), [#396](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/396), [#397](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/397), [#398](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/398), [#400](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/400) | [v0.12.4](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.4) |
 | 0.12.5 | Đã phát hành | 11/12/2026 (đã xác minh) | [#401](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/401), [#403](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/403), [#404](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/404), [#405](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/405), [#406](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/406), [#407](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/407), [#408](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/408), [#409](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/409), [#410](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/410), [#411](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/411), [#414](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/414), [#415](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/415), [#416](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/416), [#417](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/417), [#418](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/418), [#421](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/421) | [v0.12.5](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.5) |
 | 0.13.0 | Đã phát hành | 28/12/2026 (đã xác minh) | [#474](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/474), [#478](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/478), [#480](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/480), [#482](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/482), [#483](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/483), [#484](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/484), [#485](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/485), [#486](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/486), [#489](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/489), [#490](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/490), [#491](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/491), [#493](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/493), [#494](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/494), [#496](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/496), [#497](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/497), [#498](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/498), [#499](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/499) | [v0.13.0](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.0) |
-| 0.13.1 | Đã gộp, chưa phát hành | Chưa phát hành | [#501](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/501), [#502](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/502), [#503](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/503) | — |
+| 0.13.1 | Đã phát hành | 29/12/2026 (đã xác minh) | [#501](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/501), [#502](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/502), [#503](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/503), [#505](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/505), [#507](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/507) | [v0.13.1](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.1) |
+| 0.13.2 | Đã phát hành | 30/12/2026 (đã xác minh) | [#509](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/509), [#511](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/511) | [v0.13.2](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.2) |
+| 0.13.3 | Đang xét duyệt | Chưa phát hành | — | — |
 
 ### Các mốc phát triển
 
@@ -91,13 +94,128 @@ Cũ nhất ở trên. Cột "Ngày phát hành" chỉ ghi ngày khi có GitHub R
 
 ## III. Chi tiết từng phiên bản
 
-### 0.13.1 (Đã gộp, chưa phát hành)
+### 0.13.3 (Đang xét duyệt)
+
+Bản 0.13.3 xếp lại cột thư viện: tên bài dùng hết bề ngang của cột, không còn gãy dòng khi bên phải vẫn trống, nên một màn hình thấy được nhiều bài hơn.
+
+- Trạng thái: Đang xét duyệt.
+- Kênh phân phối: GitHub Releases: bộ cài Windows và cập nhật trong app.
+- Ghi chú trạng thái: Bản sửa nhỏ của phần web, chuẩn bị sáng 30/12/2026 sau khi người dùng cài 0.13.2 và gửi ảnh cột thư viện ("các dòng chữ đang bị kéo xuống và làm dư nhiều chỗ trống"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) không đổi, nên người đang dùng 0.13.0 trở lên cập nhật được ngay trong ứng dụng.
+- Ghi chú công khai: đã duyệt để công bố (hiện trong hộp "Có gì mới").
+
+| Mốc | Thời điểm (giờ VN) | Giá trị gốc |
+| --- | --- | --- |
+| Bắt đầu phát triển | 30/12/2026 | `2026-12-30` |
+| Commit đầu tiên | 30/12/2026 10:06 | `2026-12-30T10:06:33+07:00` |
+| Commit cuối cùng | 30/12/2026 10:06 | `2026-12-30T10:06:33+07:00` |
+| Gộp vào nhánh (merge) | Chưa xác minh được | — |
+| Dựng bộ cài (GitHub Actions) | Chưa xác minh được | — |
+| Phát hành (GitHub Release) | Chưa xác minh được | — |
+| Tạo tag | Chưa xác minh được | — |
+
+**Cải tiến**
+
+- Cột thư viện: tên bài ngắn, số bài, nhãn 3D và dấu đã mở nằm trên một dòng; ghi chú về sách giáo khoa gọn trong một dòng khi cột rộng như mặc định.
+
+**Sửa lỗi**
+
+- Cột thư viện: tên bài không còn bị gãy dòng sớm, và không còn bị nhãn 3D đè lên ở cỡ chữ lớn hoặc khi mở khung trò chuyện.
+- Thư viện phản ứng: tên phản ứng giữ đúng cách viết công thức (AgCl, không còn thành AGCL).
+
+**Vấn đề đã biết**
+
+- Phần lớn bài Hóa học và Sinh học chưa chuyển sang thanh thời gian chung; các bài đó vẫn chạy như trước.
+- Nội dung khoa học ghi "Đang chờ giáo viên duyệt" vẫn đang chờ giáo viên xem lại.
+
+**Điểm nổi bật trong app**
+
+- Cột thư viện gọn hơn: tên bài không còn gãy dòng khi bên phải vẫn trống.
+- Tên phản ứng viết đúng công thức, ví dụ AgCl.
+
+**Bằng chứng**
+
+- Bản trước: tag v0.13.2 → 11b5415a; nhánh fix/0133-library tách từ đó
+- firstCommit: f9fb6236 2026-12-30T10:06:33+07:00, lastCommit: f9fb6236 2026-12-30T10:06:33+07:00 (git log --no-merges 11b5415a..HEAD, trước commit ghi chú này)
+- Phần lõi: git diff --stat v0.13.2 HEAD -- src-tauri chỉ có Cargo.lock và .cargo/audit.toml: bốn gói chỉ dùng trên Linux (zbus, zbus\_macros, zvariant, zvariant\_utils) lên bản vá của RUSTSEC-2026-0740 và RUSTSEC-2026-0741; cargo tree cho Windows và Android không đổi gói nào
+- Cột thư viện: đo 108 trạng thái (ba môn, bốn mục lớp, bốn bề rộng, ba cỡ chữ, hai ngôn ngữ) trước và sau khi sửa trong trình duyệt có thanh cuộn thật; test tests/e2e/layout.spec.ts
+
+### 0.13.2 (Đã phát hành)
+
+Bản 0.13.2 sửa các lỗi tìm thấy khi thử lại bản 0.13.1: đi qua cửa trong SimLab 3D không còn bị kẹt, thư viện đọc được khi mở khung trò chuyện, công thức và lời giải thích trong nhiều bài đúng hơn.
+
+- Trạng thái: Đã phát hành.
+- Kênh phân phối: GitHub Releases: bộ cài Windows và cập nhật trong app.
+- Ghi chú trạng thái: Phát hành sáng 30/12/2026 từ main @ 11b5415a (lượt Release 52657163264, người dùng tự chạy; lượt chạy xong lúc 09:08 giờ Việt Nam, 02:08 UTC). Bản sửa lỗi của phần web, chuẩn bị sau khi người dùng cài 0.13.1 ("Đã cài bản cập nhật mới. Em kiểm và sửa lỗi"). Phần lõi (src-tauri) không đổi, nên người đang dùng 0.13.0 hoặc 0.13.1 cập nhật được ngay trong ứng dụng. Người dùng đã cài bản này sáng 30/12/2026.
+- Ghi chú công khai: đã duyệt để công bố (hiện trong hộp "Có gì mới").
+
+| Mốc | Thời điểm (giờ VN) | Giá trị gốc |
+| --- | --- | --- |
+| Bắt đầu phát triển | 29/12/2026 | `2026-12-29` |
+| Commit đầu tiên | 29/12/2026 08:31 | `2026-12-29T08:31:20+07:00` |
+| Commit cuối cùng | 30/12/2026 04:51 | `2026-12-30T04:51:48+07:00` |
+| Gộp vào nhánh (merge) | 30/12/2026 05:23 | `2026-12-29T22:23:36Z` |
+| Dựng bộ cài (GitHub Actions) | Chưa xác minh được | — |
+| Phát hành (GitHub Release) | 30/12/2026 09:08 | `2026-12-30T02:08:41Z` |
+| Tạo tag | Chưa xác minh được | — |
+
+**Cải tiến**
+
+- Trong SimLab 3D, thẻ hướng dẫn bài Chuyển động ném xiên nhắc lấy thước dây trước khi bắn và nói rõ góc nào bắn xa nhất ở trạm.
+
+**Sửa lỗi**
+
+- SimLab 3D: bấm mở cửa rồi đi tới ngay không còn bị kẹt ở cửa; bước lùi khỏi tủ đồ được ngay; trò chơi không còn khựng lúc mặt trời lặn hoặc mọc.
+- SimLab 3D: phân số có số thập phân viết đúng trên bảng, đề kiểm tra và phần giải thích bằng tiếng Việt; bảng công thức ở hành lang ghi đúng F = m·a.
+- SimLab 3D: màn hình hướng dẫn trên tường, dòng nhắc phím và bảng kết quả dễ đọc hơn; bài Định luật Ôm và Suất điện động chỉnh kim đồng hồ về 0 trước khi cắm.
+- SimLab 3D: kết quả, bảng so sánh và đồ thị bằng tiếng Việt dùng dấu phẩy thập phân; đổi quả nặng sau khi đo xong thì lò xo về đúng vị trí ngay; nhân vật chọn lần trước được nhớ.
+- Tên bài trong thư viện không còn bị số bài đè lên khi mở khung trò chuyện hoặc dùng cỡ chữ lớn.
+- Lời giải viết đúng bình phương của số rất nhỏ và số âm, và hiện đúng chỉ số dưới như trong sách.
+- Bài Chuyển động tròn đều và Định luật Kepler vẽ đúng vệt chuyển động ở mọi tốc độ.
+- Bài Đột biến điểm giải thích đúng thay đổi của chuỗi protein, kể cả khi thêm hoặc mất trọn bộ ba.
+- Lập công thức phân tử: các phần trăm không khớp với công thức nào thì bài báo lại, thay vì đưa ra một công thức sai.
+- Ròng rọc và Điện trường không còn đứng yên vì một thông số đang ẩn; xe ben, diều và vài bài khác báo khi góc hoặc lực nhập vào không có nghĩa.
+- Thẻ Khoa học của Con lắc, Lò xo và vài bài khác chỉ ghi đã đối chiếu khi thật sự có phép đối chiếu.
+- Mở lại một bài trong Lịch sử ngay sau khi đổi thông số thì giữ đúng giá trị vừa đổi.
+- AI Teacher hiện và đọc đúng các công thức có số mũ.
+- Khung trò chuyện giữ câu đang gõ dở khi đóng hoặc phóng to, và nút đóng luôn bấm được ở cỡ chữ lớn; trang chủ của Virtual Lab cho biết AI đang đọc đề và có nút hủy.
+- Phân tử 3D: liên kết đôi và ba của CO₂, C₂H₂, HCN hiện rõ từ góc nhìn đầu tiên, mũi tên phân cực không còn chìm trong nguyên tử; BF₃ và HF ghi đúng là liên kết cộng hóa trị.
+- DNA → mRNA → Protein: chuỗi polypeptide được giải phóng không còn chìm sau thanh thời gian.
+
+**Bảo mật**
+
+- Bộ lọc an toàn của AI Teacher và khung trò chuyện nhận ra thêm nhiều cách viết của câu cầu cứu, yêu cầu nguy hiểm và số điện thoại.
+
+**Vấn đề đã biết**
+
+- Phần lớn bài Hóa học và Sinh học chưa chuyển sang thanh thời gian chung; các bài đó vẫn chạy như trước.
+- Nội dung khoa học ghi "Đang chờ giáo viên duyệt" vẫn đang chờ giáo viên xem lại.
+
+**Điểm nổi bật trong app**
+
+- SimLab 3D: đi qua cửa không bị kẹt; phân số và bảng hướng dẫn hiện đúng.
+- Tên bài trong thư viện dễ đọc khi mở khung trò chuyện.
+- Lời giải viết đúng bình phương và chỉ số dưới.
+- Đột biến điểm, Lập công thức phân tử và nhiều Thẻ Khoa học chính xác hơn.
+- AI Teacher hiện và đọc đúng công thức có số mũ.
+
+**Bằng chứng**
+
+- Bản trước: tag v0.13.1 → 7ee97cf5; nhánh fix/0132 tách từ đó
+- firstCommit: e840a45d 2026-12-29T08:31:20+07:00, lastCommit: 3cddfee1 2026-12-29T17:10:50+07:00 (git log --no-merges 7ee97cf5..HEAD, trước commit ghi chú này)
+- Phần lõi không đổi: git diff --stat v0.13.1 HEAD -- src-tauri không có dòng nào
+- Nguồn các lỗi: thử tay bản 0.13.1 đã cài; Codex soát lại PR #499 và PR #501 sáng 29/12/2026 rồi soát nhánh fix/0132; thử phá bản 0.13.1 trên RTX 5060
+- Kẹt ở cửa và đứng hình lúc mặt trời lặn: game/src/physics/stuck.test.ts, game/src/platform/render/city/CityView.test.ts
+- merged: PR cuối của bản này là #511, commit 11b5415a 2026-12-30T05:23:36+07:00
+- released: bước "softprops/action-gh-release" của lượt Release 52657163264 (công bố GitHub Release) xong lúc 2026-12-30T02:08:41Z (gh run view --json jobs); giờ published\_at của GitHub Release chưa đọc được; tag v0.13.2 → 11b5415a (git rev-parse)
+- lastCommit sau PR #511: 78f7e8f0 (git log --no-merges v0.13.1..v0.13.2)
+
+### 0.13.1 (Đã phát hành)
 
 Bản 0.13.1 có hình 3D dựng lại của 18 bài Vật lí và sửa những chỗ dễ gặp trong vài phút đầu: hình 3D hầu như không còn biến mất khi kéo thanh trượt, cột thông số không nhảy, SimLab 3D không báo nhầm bộ nhớ đầy; ứng dụng cũng nhẹ hơn.
 
-- Trạng thái: Đã gộp, chưa phát hành.
+- Trạng thái: Đã phát hành.
 - Kênh phân phối: GitHub Releases: bộ cài Windows và cập nhật trong app.
-- Ghi chú trạng thái: Bản sửa của phần web kèm hình 3D dựng lại của 18 bài Vật lí, chuẩn bị ngày 28/12/2026 sau khi thử bản 0.13.0 đã cài (người dùng: "Hiện đã cài bản 0.13. Em tự cấp quyền và test, sau đó phản biện và lên kế hoạch nâng cấp tiếp"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) không đổi, nên chỉ phần web lên 0.13.1 và người đang dùng 0.13.0 cập nhật được ngay trong ứng dụng.
+- Ghi chú trạng thái: Phát hành 29/12/2026 lúc 07:24 giờ Việt Nam (00:24 UTC) từ main @ 7ee97cf5 (lượt Release 52411414217, người dùng tự chạy). Bản sửa của phần web kèm hình 3D dựng lại của 18 bài Vật lí, chuẩn bị sau khi thử bản 0.13.0 đã cài. Phần lõi (src-tauri) không đổi, nên chỉ phần web lên 0.13.1 và người đang dùng 0.13.0 cập nhật được ngay trong ứng dụng. Người dùng đã cài bản này sáng 29/12/2026.
 - Ghi chú công khai: đã duyệt để công bố (hiện trong hộp "Có gì mới").
 
 | Mốc | Thời điểm (giờ VN) | Giá trị gốc |
@@ -107,7 +225,7 @@ Bản 0.13.1 có hình 3D dựng lại của 18 bài Vật lí và sửa những
 | Commit cuối cùng | 29/12/2026 00:17 | `2026-12-29T00:17:10+07:00` |
 | Gộp vào nhánh (merge) | 29/12/2026 01:16 | `2026-12-28T18:16:38Z` |
 | Dựng bộ cài (GitHub Actions) | Chưa xác minh được | — |
-| Phát hành (GitHub Release) | Chưa xác minh được | — |
+| Phát hành (GitHub Release) | 29/12/2026 07:24 | `2026-12-29T00:24:31Z` |
 | Tạo tag | Chưa xác minh được | — |
 
 **Cải tiến**
@@ -156,6 +274,7 @@ Bản 0.13.1 có hình 3D dựng lại của 18 bài Vật lí và sửa những
 - Hình 3D Vật lí: PR #502; ảnh trước và sau chụp trên RTX 5060, cả giao diện tối, tiếng Anh, mức Thấp và Cao
 - Các lỗi gặp khi thử 0.13.0: bảng kéo thanh trượt (src/app/sim/ParamsPanel.tsx), thông báo bộ nhớ (src/perf/memory.ts), danh mục thí nghiệm (game/src/platform/ui/ExperimentCatalog.ts)
 - merged: PR #502 mergedAt 2026-12-28T18:16:38Z, commit 36dfcbd0 (gh pr view 502); PR này chứa trọn PR #503
+- released: GitHub Release v0.13.1 published\_at 2026-12-29T00:24:31Z, tag v0.13.1 → 7ee97cf5, không phải bản nháp hay bản thử; web-bundle.zip 106946976 byte; web-update.json: webVersion 0.13.1, minNative 0.13.0, minRequired 0.12.0, chữ ký v1 và v2 đúng với khóa công khai (kiểm sáng 29/12/2026)
 
 ### 0.13.0 (Đã phát hành)
 
@@ -2072,6 +2191,8 @@ Gom từ các ghi chú có area teacher, voice, gemma và api, cũ nhất ở tr
 - **0.12.4** (Đã phát hành, cải tiến): Màn hình thấp như điện thoại xoay ngang (rộng dưới 1100 px): khung trò chuyện mở cạnh bài học hẹp lại để mô phỏng vẫn có chỗ, ô nhập câu hỏi và các nút nằm trên một hàng khi đủ chỗ; trang AI Teacher đặt quả cầu bên cạnh khung trò chuyện (và bảng, khi mở bảng), cả trang cuộn được và các nút yêu cầu nhanh ("Giải thích lại", "Chậm hơn"…) nằm trên một hàng cuộn ngang.
 - **0.12.5** (Đã phát hành, thay đổi): Trên điện thoại Android, AI Teacher, Kết nối AI, Gemma và giọng đọc trên máy hiện rõ "chưa có trên điện thoại" thay vì báo lỗi; "Tự dựng cảnh" là nút chính của ô đề bài. Các mô phỏng vẫn dùng đầy đủ.
 - **0.13.0** (Đã phát hành, sửa lỗi): Bảng và khung trò chuyện của AI Teacher giữ đủ dấu nhân, vẽ đúng công thức, bảng và đoạn mã.
+- **0.13.2** (Đã phát hành, sửa lỗi): AI Teacher hiện và đọc đúng các công thức có số mũ.
+- **0.13.2** (Đã phát hành, sửa lỗi): Khung trò chuyện giữ câu đang gõ dở khi đóng hoặc phóng to, và nút đóng luôn bấm được ở cỡ chữ lớn; trang chủ của Virtual Lab cho biết AI đang đọc đề và có nút hủy.
 
 ### Giọng nói
 
@@ -2085,7 +2206,7 @@ Gom từ các ghi chú có area teacher, voice, gemma và api, cũ nhất ở tr
 - **0.6.0** (Đã phát hành, sửa lỗi): Giọng đọc chạy trên máy không bao giờ nạp lại vào card đồ họa vừa gặp lỗi; khi card lỗi, giọng chuyển sang CPU.
 - **0.6.0** (Đã phát hành, vấn đề đã biết): Trên máy không có card đồ họa rời, giọng đọc trên máy chạy bằng CPU và chậm hơn lời nói nên có quãng chờ giữa các đoạn; ở bản này quãng chờ còn dài hơn trước (trung vị 7,3 s → 8,4 s mỗi câu, đo trên 19 câu).
 - **0.6.0** (Đã phát hành, vấn đề đã biết): Giọng MMS không có ngữ điệu, cảm xúc thật; chưa có người nghe chấm độ tự nhiên.
-- **0.13.1** (Đã gộp, chưa phát hành, sửa lỗi): Giọng đọc của AI Teacher đọc đúng số mũ có dấu phẩy.
+- **0.13.1** (Đã phát hành, sửa lỗi): Giọng đọc của AI Teacher đọc đúng số mũ có dấu phẩy.
 
 ### Gemma chạy trên máy (local)
 
@@ -2203,6 +2324,7 @@ Mô phỏng 3D Sinh học xuất hiện lần đầu ở phiên bản 0.6.0 (Đ�
 - **0.13.0**: Thử phá 163 chủ đề qua ba lượt cửa sổ (thường, nhỏ, nhỏ với 3D): 9928 thao tác, không chủ đề nào hỏng
 - **0.13.0**: Đợt sửa lỗi (PR #499), máy A 25/12/2026: Vitest 8841 đạt, 3 bỏ qua như trước; CI của PR: Rust Windows và Ubuntu, giao diện, game, test trình duyệt 2D và 3D
 - **0.13.1**: CI của PR #502 (lượt 52349664361, 6815ae63): Vitest 9183 đạt, 3 bỏ qua; SimLab 3D 7569 đạt; Rust Windows 312, Ubuntu 306; test trình duyệt 421 (2D), 162 (3D), 1 đo tốc độ
+- **0.13.1**: Bản đã cài từ bộ cài phát hành (SHA-256 trùng với tệp trên GitHub), thử bằng tay sáng 29/12/2026 trên RTX 5060: bài 3D, SimLab 3D, AI Teacher, lưu và mở tệp chạy được; các lỗi gặp ghi ở bản 0.13.2
 
 ## VI. Lịch sử bảo mật, hiệu năng và kết quả kiểm thử
 
@@ -2233,6 +2355,7 @@ Mô phỏng 3D Sinh học xuất hiện lần đầu ở phiên bản 0.6.0 (Đ�
 - **0.12.4** (Đã phát hành): Cập nhật một thư viện của phần lõi để vá hai lỗi bảo mật mới được công bố.
 - **0.13.0** (Đã phát hành): Tăng cường quyền riêng tư: giọng đọc "Tự động" ưu tiên giọng đọc ngay trên máy; camera chụp đề tự tắt khi cửa sổ bị ẩn hoặc thu nhỏ; khi chưa có AI nào sẵn sàng trả lời thì câu hỏi không được gửi đi tra cứu. Cập nhật một thư viện có cảnh báo bảo mật.
 - **0.13.0** (Đã phát hành): Nhận ra nhiều cách nói hơn khi bạn gặp khủng hoảng, cả khi gõ không dấu, và hiện ngay số điện thoại hỗ trợ; lời nhắn đó không gửi tới AI. Phần nói về dữ liệu gửi đi trong Cài đặt đã viết lại cho đúng với những gì ứng dụng thật sự gửi.
+- **0.13.2** (Đã phát hành): Bộ lọc an toàn của AI Teacher và khung trò chuyện nhận ra thêm nhiều cách viết của câu cầu cứu, yêu cầu nguy hiểm và số điện thoại.
 
 ### Hiệu năng
 
@@ -2245,7 +2368,7 @@ Mô phỏng 3D Sinh học xuất hiện lần đầu ở phiên bản 0.6.0 (Đ�
 - **0.12.5** (Đã phát hành): APK cho điện thoại nhẹ hơn: không còn video giới thiệu SimLab 3D (nút xem video ẩn trên điện thoại) và không còn phần chạy AI trên máy. Bộ cài máy tính bỏ một tệp trùng.
 - **0.13.0** (Đã phát hành): Nhẹ hơn: phần lớn bài 3D mở ra đứng hình ngắn hơn nhiều, SimLab ngừng vẽ khi cửa sổ thu nhỏ, Cài đặt và khung trò chuyện chỉ tải khi bạn mở, hình vẽ không quá 60 khung mỗi giây.
 - **0.13.0** (Đã phát hành): Gemma tự rời bộ nhớ card đồ họa sau 5 phút không dùng (đổi được trong Cài đặt).
-- **0.13.1** (Đã gộp, chưa phát hành): Bài Phiêu bạt di truyền, thử thách Cộng hưởng, đồ thị, khung trò chuyện và phòng Động học của SimLab 3D chạy nhẹ hơn; kết quả tính không đổi.
+- **0.13.1** (Đã phát hành): Bài Phiêu bạt di truyền, thử thách Cộng hưởng, đồ thị, khung trò chuyện và phòng Động học của SimLab 3D chạy nhẹ hơn; kết quả tính không đổi.
 
 ### Kết quả kiểm thử
 
@@ -2431,21 +2554,30 @@ Mô phỏng 3D Sinh học xuất hiện lần đầu ở phiên bản 0.6.0 (Đ�
 - Thử phá 163 chủ đề qua ba lượt cửa sổ (thường, nhỏ, nhỏ với 3D): 9928 thao tác, không chủ đề nào hỏng
 - Đợt sửa lỗi (PR #499), máy A 25/12/2026: Vitest 8841 đạt, 3 bỏ qua như trước; CI của PR: Rust Windows và Ubuntu, giao diện, game, test trình duyệt 2D và 3D
 
-**0.13.1** (Đã gộp, chưa phát hành)
+**0.13.1** (Đã phát hành)
 
 - CI của PR #502 (lượt 52349664361, 6815ae63): Vitest 9183 đạt, 3 bỏ qua; SimLab 3D 7569 đạt; Rust Windows 312, Ubuntu 306; test trình duyệt 421 (2D), 162 (3D), 1 đo tốc độ
-- Thử trên trình duyệt với RTX 5060 trước khi gộp; chưa thử trong ứng dụng đã đóng gói khi viết dòng này
+- Thử trên trình duyệt với RTX 5060 trước khi gộp
+- Bản đã cài từ bộ cài phát hành (SHA-256 trùng với tệp trên GitHub), thử bằng tay sáng 29/12/2026 trên RTX 5060: bài 3D, SimLab 3D, AI Teacher, lưu và mở tệp chạy được; các lỗi gặp ghi ở bản 0.13.2
+
+**0.13.2** (Đã phát hành)
+
+- Test của từng phần sửa chạy trên máy A; toàn bộ chạy ở CI của PR
+
+**0.13.3** (Đang xét duyệt)
+
+- Test của cột thư viện chạy trên máy A; toàn bộ chạy ở CI của PR
 
 ## VII. Những vấn đề chưa hoàn thành
 
-### Vấn đề đã biết của bản mới nhất (0.13.1, Đã gộp, chưa phát hành)
+### Vấn đề đã biết của bản mới nhất (0.13.3, Đang xét duyệt)
 
 - Phần lớn bài Hóa học và Sinh học chưa chuyển sang thanh thời gian chung; các bài đó vẫn chạy như trước.
 - Nội dung khoa học ghi "Đang chờ giáo viên duyệt" vẫn đang chờ giáo viên xem lại.
 
 ### Phiên bản chưa phát hành hoặc chưa xác minh
 
-- **0.13.1** (Đã gộp, chưa phát hành): Bản sửa của phần web kèm hình 3D dựng lại của 18 bài Vật lí, chuẩn bị ngày 28/12/2026 sau khi thử bản 0.13.0 đã cài (người dùng: "Hiện đã cài bản 0.13. Em tự cấp quyền và test, sau đó phản biện và lên kế hoạch nâng cấp tiếp"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) không đổi, nên chỉ phần web lên 0.13.1 và người đang dùng 0.13.0 cập nhật được ngay trong ứng dụng.
+- **0.13.3** (Đang xét duyệt): Bản sửa nhỏ của phần web, chuẩn bị sáng 30/12/2026 sau khi người dùng cài 0.13.2 và gửi ảnh cột thư viện ("các dòng chữ đang bị kéo xuống và làm dư nhiều chỗ trống"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) không đổi, nên người đang dùng 0.13.0 trở lên cập nhật được ngay trong ứng dụng.
 - **0.8.0** (Đã gộp, chưa phát hành): PR phiên bản (#92) gộp vào main ngày 28/10/2026; không phát hành riêng. Toàn bộ nội dung gộp vào 0.8.1 (issue #194, kế hoạch người dùng đã duyệt). Bộ cài 0.8.0 chỉ dùng cho máy demo 07/11/2026. notesReady giữ false để hộp "Có gì mới" không hiện hai lần cùng một nội dung.
 - **0.5.1** (Đã gộp, chưa phát hành): Không có tag v0.5.1 và không có GitHub Release riêng; bộ cài lõi 0.5.1 được phát hành lần đầu kèm Release v0.5.2. Gói Microsoft Store 0.5.1.0 đã gửi duyệt ngày 13/10/2026 và được chọn giữ lại; chưa có tài liệu nào cho thấy app đã lên Store.
 - **0.4.3** (Chưa xác minh): Nhãn nội bộ, chưa bao giờ là số phiên bản trong package.json (commit cbb176a nâng thẳng 0.4.1 → 0.5.0). Không có tag, Release hay ZIP. Nội dung, trừ bảng giảng LessonBoard đã bị thay, đến với người dùng trong 0.5.0.
@@ -2455,7 +2587,7 @@ Mô phỏng 3D Sinh học xuất hiện lần đầu ở phiên bản 0.6.0 (Đ�
 
 ### Điểm chưa xác minh được
 
-- Ngày tạo tag: mọi tag từ v0.2.0 tới v0.13.0 (21 tag) là tag nhẹ (lightweight), nên git không lưu thời điểm tạo tag; dates.tagged để trống. Cần audit log của GitHub, log của bước phát hành hoặc chủ repo xác nhận.
+- Ngày tạo tag: mọi tag từ v0.2.0 tới v0.13.1 (22 tag) là tag nhẹ (lightweight), nên git không lưu thời điểm tạo tag; dates.tagged để trống. Cần audit log của GitHub, log của bước phát hành hoặc chủ repo xác nhận.
 - 0.1.0: có hai bản dựng thử (artifact) ngày 29/09/2026 nhưng không có tag hay GitHub Release; cần quyết định có nhắc bản này trong ghi chú phát hành công khai hay không.
 - 0.4.0: chỉ có tên tệp ZIP, hàng PROGRESS 'fork-0.4.0' và CLAUDE.md; chưa mở ZIP để xem package.json, và chưa biết ZIP được gửi cho ai, ngày nào (ngày sửa tệp không phải ngày phân phối).
 - 0.4.2 và 0.4.3: chỉ là nhãn trong tài liệu, chưa bao giờ là số phiên bản thật. Số test của 0.4.3 mâu thuẫn: PROGRESS ghi 491 unit, 48 E2E, Rust 63 + 57; mô tả PR #8 ghi 484 test, E2E 48/48, Rust 58 test.
@@ -2469,7 +2601,9 @@ Kho mã: [https://github.com/minhpdnfhh32934-cell/stem-sim-lab](https://github.c
 
 | Phiên bản | Tag | Commit của tag | GitHub Release | PR | Commit (đầu → cuối) | Nhánh |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.13.1 | — | — | — | [#501](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/501), [#502](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/502), [#503](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/503) | `86eebf20` → `204352bd` | `perf/481-speed`, `feat/3d-physics`, `fix/first-minutes` |
+| 0.13.3 | — | — | — | — | `f9fb6236` | `fix/0133-library` |
+| 0.13.2 | `v0.13.2` | `11b5415a9aeff4f5df173c5d985f17221cb7b69e` | [Release v0.13.2](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.2) | [#509](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/509), [#511](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/511) | `e840a45d` → `78f7e8f0` | `fix/0132`, `fix/0132-app` |
+| 0.13.1 | `v0.13.1` | `7ee97cf53b6604692934940e00d17e061f81d74e` | [Release v0.13.1](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.1) | [#501](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/501), [#502](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/502), [#503](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/503), [#505](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/505), [#507](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/507) | `86eebf20` → `204352bd` | `perf/481-speed`, `feat/3d-physics`, `fix/first-minutes` |
 | 0.13.0 | `v0.13.0` | `b3b92ad59f1aab36af3789a80eaffd58a3464118` | [Release v0.13.0](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.0) | [#474](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/474), [#478](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/478), [#480](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/480), [#482](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/482), [#483](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/483), [#484](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/484), [#485](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/485), [#486](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/486), [#489](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/489), [#490](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/490), [#491](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/491), [#493](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/493), [#494](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/494), [#496](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/496), [#497](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/497), [#498](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/498), [#499](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/499) | `2f0c32f0` → `5c4cbf32` | `release/0.13.0`, `fix/audit-1225` |
 | 0.12.5 | `v0.12.5` | `f97e5f1407e3499eb0376b48d05cdd05884d7074` | [Release v0.12.5](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.5) | [#401](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/401), [#403](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/403), [#404](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/404), [#405](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/405), [#406](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/406), [#407](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/407), [#408](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/408), [#409](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/409), [#410](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/410), [#411](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/411), [#414](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/414), [#415](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/415), [#416](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/416), [#417](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/417), [#418](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/418), [#421](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/421) | `ea8e2dfe` → `35c0f843` | `feat/arch-pipeline-view`, `feat/402-0-measure`, `feat/402-1-phone-tests`, `feat/402-2-android-files`, `feat/402-3-ai-honest`, `feat/402-4-battery`, `feat/402-5a-apk-size`, `feat/402-5b-unused-files`, `train/402-wave1`, `release/0.12.5` |
 | 0.12.4 | `v0.12.4` | `b245036d79544e6bb6b7e5cb2fd6aed489827dde` | [Release v0.12.4](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.4) | [#388](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/388), [#389](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/389), [#394](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/394), [#395](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/395), [#396](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/396), [#397](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/397), [#398](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/398), [#400](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/400) | `9c4f4f64` → `19c381f7` | `docs/0.12.3-released`, `fix/studio-biology-e2e-flaky`, `fix/serde-json-rustsec`, `fix/phone-ui`, `feat/android-release-signing`, `fix/game-spelling-hoa`, `train/merge-394-395-396-397`, `release/0.12.4` |

@@ -23,7 +23,7 @@ import {
   type Molecule,
 } from '../data/molecules';
 import { GroupFilter } from './GroupFilter';
-import { BOND_TYPE, POLARITY, orderName } from './labels';
+import { MOLECULE_BOND_TYPE, POLARITY, orderName } from './labels';
 import { useMoleculeStore, type MoleculeTopic } from './store';
 
 /** Molecule facts, the VSEPR description of its centre and the current measurement. */
@@ -165,7 +165,7 @@ function Selection({ m, atoms, bond }: { m: Molecule; atoms: number[]; bond: num
           </tr>
           <tr>
             <th scope="row">{Lz(L('Loại', 'Type'))}</th>
-            <td>{d === null ? '—' : Lz(BOND_TYPE[bondPolarity(d)])}</td>
+            <td>{d === null ? '—' : Lz(MOLECULE_BOND_TYPE[bondPolarity(d)])}</td>
           </tr>
         </tbody>
       </table>

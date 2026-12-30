@@ -1,12 +1,14 @@
-import { ENGLISH, type Texts } from '../../core/i18n';
+import { decimal, ENGLISH, type Texts } from '../../core/i18n';
 import {
   type ExperimentDefinition,
   type ExperimentParameter,
+  isYesNo,
   resultClass,
   shownInputs,
   shownResults,
   theoryShown,
 } from '../../simulation/experiment';
+import { type Analysis, analysisColumns } from '../../simulation/analysis';
 import type { RunData, RunRecord } from '../../simulation/RunRecord';
 import { formatQuantity } from './dom';
 
@@ -25,6 +27,8 @@ export interface ResultRow {
   /** The result's class of each value, to show beside it (`resultClass`). */
   readonly theoryClass: string | null;
   readonly measuredClass: string | null;
+  /** Shown as its class alone (`isYesNo`). */
+  readonly yesNo: boolean;
 }
 
 export interface Series {
@@ -58,13 +62,30 @@ export const withClass = (text: string, label: string | null) =>
  * three would show fewer than two significant figures (0.0012 mol/L, not 0.001); "—" for none;
  * a whole number for a count (`integer`).
  */
-export function formatResult(value: number | null, unit: string, integer = false): string {
+export function formatResult(
+  value: number | null,
+  unit: string,
+  integer = false,
+  texts: Texts = ENGLISH,
+): string {
   if (value === null) return '—';
   if (integer) return `${value.toFixed(0).replace('-', '−')} ${unit}`.trim();
   // The decimals that show two significant figures: 1 − ⌊log₁₀|v|⌋ (−∞ for ±∞; none for 0, NaN),
   // of v at two figures, so 0.009998 and 0.0100 both show as 0.010 (one power of ten).
   const two = value ? 1 - Math.floor(Math.log10(Math.abs(Number(value.toPrecision(2))))) : 0;
-  return `${value.toFixed(Math.min(100, Math.max(3, two))).replace('-', '−')} ${unit}`;
+  const text = decimal(value.toFixed(Math.min(100, Math.max(3, two))), texts);
+  return `${text.replace('-', '−')} ${unit}`;
+}
+
+/** A row's value as the tables write it: its class beside it, or alone for a yes / no. */
+export function rowText(
+  row: Omit<ResultRow, 'id' | 'label' | 'errorPercent'>,
+  of: 'theory' | 'measured',
+  texts: Texts = ENGLISH,
+): string {
+  const named = row[`${of}Class`];
+  if (named && row.yesNo) return named;
+  return withClass(formatResult(row[of], row.unit, row.integer, texts), named);
 }
 
 /**
@@ -97,6 +118,7 @@ export function resultRows(
       errorPercent,
       theoryClass: resultClass(r, t, texts),
       measuredClass: resultClass(r, m, texts),
+      yesNo: isYesNo(r),
     };
   });
 }
@@ -160,22 +182,44 @@ export function resultSummary(
     if (seen.has(key)) continue;
     seen.add(key);
     const value = results[r.id] ?? NaN;
+    const named = resultClass(r, value, texts);
+    const text =
+      r.format === 'integer'
+        ? formatResult(value, r.unit, true)
+        : formatQuantity(value, r.unit, texts);
     pairs.push([
       r.symbol ?? texts.of(r, 'label'),
-      withClass(
-        r.format === 'integer' ? formatResult(value, r.unit, true) : formatQuantity(value, r.unit),
-        resultClass(r, value, texts),
-      ),
+      named && isYesNo(r) ? named : withClass(text, named),
     ]);
   }
   return pairs;
 }
 
 /** "0.00 %", "< 0.01 %" for what rounding would hide, "—" when not measured. */
-export function formatError(errorPercent: number | null): string {
+export function formatError(errorPercent: number | null, texts: Texts = ENGLISH): string {
   if (errorPercent === null) return '—';
-  if (errorPercent > 0 && errorPercent < 0.005) return '< 0.01 %';
-  return `${errorPercent.toFixed(2)} %`;
+  if (errorPercent > 0 && errorPercent < 0.005) return decimal('< 0.01 %', texts);
+  return `${decimal(errorPercent.toFixed(2), texts)} %`;
+}
+
+/**
+ * The heads of an analysis table: "U (V)". A setting measured in the same table under the same
+ * symbol (the supply's voltage beside the voltmeter's) says that it is the one set.
+ */
+export function analysisHeads(
+  definition: ExperimentDefinition,
+  analysis: Analysis,
+  texts: Texts = ENGLISH,
+): string[] {
+  const columns = analysisColumns(definition, analysis);
+  return columns.map((c) => {
+    const twice = columns.some((o) => o !== c && o.symbol === c.symbol && o.unit === c.unit);
+    const symbol =
+      twice && c.source === 'input'
+        ? texts.ui('analysis.setColumn', '{symbol} set', { symbol: c.symbol })
+        : c.symbol;
+    return c.unit ? `${symbol} (${c.unit})` : symbol;
+  });
 }
 
 // ---- run history ------------------------------------------------------------------------------
@@ -196,7 +240,7 @@ export function parameterValue(
   texts: Texts = ENGLISH,
 ): string {
   const preset = p.presets.find((s) => Math.abs(s.value - value) < 1e-9);
-  return preset ? texts.of(preset, 'label') : formatQuantity(value, p.unit);
+  return preset ? decimal(texts.of(preset, 'label'), texts) : formatQuantity(value, p.unit, texts);
 }
 
 /** A setting as shown in run lists: "L 1.5 m", "θ₀ 30 °", "g Earth". */
@@ -205,7 +249,10 @@ export function parameterText(
   value: number,
   texts: Texts = ENGLISH,
 ): string {
-  return `${p.symbol ?? texts.of(p, 'label')} ${parameterValue(p, value, texts)}`;
+  const shown = parameterValue(p, value, texts);
+  // A preset may name its quantity itself: "f = 0.10 m", not "f f = 0.10 m".
+  if (p.symbol && shown.startsWith(`${p.symbol} =`)) return shown;
+  return `${p.symbol ?? texts.of(p, 'label')} ${shown}`;
 }
 
 /**
@@ -215,10 +262,13 @@ export function parameterText(
 export const suppliedInputs = (
   definition: ExperimentDefinition,
   run: RunData,
+  texts: Texts = ENGLISH,
 ): (readonly [name: string, value: string])[] =>
   shownInputs(definition).flatMap(([id, shown]) => {
     const value = run.inputs[id];
-    return value === undefined ? [] : [[shown.symbol, formatQuantity(value, shown.unit)] as const];
+    return value === undefined
+      ? []
+      : [[shown.symbol, formatQuantity(value, shown.unit, texts)] as const];
   });
 
 /** A run's settings, from its own inputs: "#3 · L 1.5 m · θ₀ 30 ° · g Earth". */

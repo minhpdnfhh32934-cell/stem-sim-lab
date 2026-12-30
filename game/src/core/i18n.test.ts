@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { createTexts, ENGLISH, fill, type Language, localized, placeholders } from './i18n';
+import {
+  createTexts,
+  decimal,
+  ENGLISH,
+  fill,
+  type Language,
+  localized,
+  placeholders,
+} from './i18n';
 
 const catalogs = { vi: { hello: 'Xin chào', count: '{name}: {n} lần chạy' } };
 
@@ -23,6 +31,21 @@ describe('texts', () => {
       'rơi tự do: 3 lần chạy',
     );
     expect(fill('{n} runs of {name}', { n: 3 })).toBe('3 runs of {name}');
+  });
+
+  it('writes a decimal number with the language’s mark: a placeholder’s value, or a formatted one', () => {
+    const vi = createTexts({ vi: { at: 'dừng ở t = {t} s', 'number.decimal': ',' } }, () => 'vi');
+    expect(vi.ui('at', 'stopped at t = {t} s', { t: '0.50' })).toBe('dừng ở t = 0,50 s');
+    expect(vi.ui('at', 'stopped at t = {t} s', { t: -1.5 })).toBe('dừng ở t = -1,5 s');
+    expect(ENGLISH.ui('at', 'stopped at t = {t} s', { t: '0.50' })).toBe('stopped at t = 0.50 s');
+    // Only a number: an address, a version or a text of the content stays as it is.
+    for (const kept of ['192.168.1.5', '0.13.2', 'v1.5', '3']) {
+      expect(vi.ui('at', '{t}', { t: kept })).toBe(`dừng ở t = ${kept} s`);
+    }
+    // Two players may be called "3.14" and "3,14".
+    expect(vi.ui('who', '{name} · {t}', { name: '3.14', t: '3.14' })).toBe('3.14 · 3,14');
+    expect(decimal('−2.50 m', vi)).toBe('−2,50 m');
+    expect(decimal('−2.50 m', ENGLISH)).toBe('−2.50 m');
   });
 
   it('reads content’s own translation of a field, else its English', () => {

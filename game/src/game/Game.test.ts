@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bundledContent } from '../content';
 import type { Vec3 } from '../core/math';
+import { CUSTOM_ID } from '../gameplay/character';
 import { SAVE_VERSION, type SaveData } from '../persistence/saveData';
 import { MemorySaveStorage } from '../persistence/SaveSystem';
 import { BootError, Game } from './Game';
@@ -489,6 +490,28 @@ describe('Game language', () => {
     }
     expect(storage.data.get('simlab.settings.graphics')).toBe('medium');
     expect(first.game.hasSavedGame()).toBe(false); // not part of a save
+  });
+
+  it('remembers the character chosen last, the player’s own too; one it does not know is the first', async () => {
+    const storage = new MemorySaveStorage();
+    const { game } = await bootTestGame({ storage });
+    const [first, second] = game.content.characters.all().map((c) => c.id);
+    expect(game.chosenCharacter).toBe(first);
+    game.chooseCharacter(second!);
+    game.dispose();
+    const again = (await bootTestGame({ storage })).game;
+    expect(again.chosenCharacter).toBe(second);
+    expect(again.hasSavedGame()).toBe(false); // a preference, no part of a save
+    // The player's own: known once the menu has given it to the game, else the first again.
+    again.chooseCharacter(CUSTOM_ID);
+    expect(again.chosenCharacter).toBe(first);
+    again.setCustomCharacter(again.content.characters.get(second!));
+    expect(again.chosenCharacter).toBe(CUSTOM_ID);
+    for (const damaged of ['', '{"id":', 'nobody']) {
+      storage.write('simlab.settings.character', damaged);
+      expect(again.chosenCharacter).toBe(first);
+    }
+    again.dispose();
   });
 
   it('points a first-time player to the live menu background until it has been shown, once', async () => {

@@ -364,15 +364,14 @@ export function beadPose(m: DogmaModel3D, mo: DogmaMoment, k: number, out: Vec3)
     acceptorAt(m, s - 1, _a);
     chainOffset(k, _b);
     let dx = 0;
-    let dy = 0;
     let dz = 0;
     if (stop && mo.f >= STEP.ARRIVE) {
       const v = smooth((mo.f - STEP.ARRIVE) / (1 - STEP.ARRIVE));
-      dx = -1.6 * v;
-      dy = -2.6 * v;
-      dz = 1.8 * v;
+      // Aside, not down: lower, the free chain left the picture behind the play bar.
+      dx = -2.4 * v;
+      dz = 0.6 * v;
     }
-    return setVec(out, _a[0] + _b[0] + dx, _a[1] + _b[1] + dy, _a[2] + _b[2] + dz);
+    return setVec(out, _a[0] + _b[0] + dx, _a[1] + _b[1], _a[2] + _b[2] + dz);
   }
   acceptorAt(m, s, _a);
   if (k === 0) return setVec(out, _a[0], _a[1], _a[2]);

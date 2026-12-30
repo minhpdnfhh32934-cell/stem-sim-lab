@@ -95,7 +95,12 @@ export function ChatPanel({
   // local runtime stays local, also before one is picked).
   const chosenEngine = useAnalysisEngine();
   const engine = engineKind(chosenEngine);
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState(() => useTeacherStore.getState().unsent);
+  /** The question put into the box, not typed here: only the learner's own send sends it. */
+  const [kept, setKept] = useState(draft);
+  useEffect(() => {
+    useTeacherStore.setState({ unsent: draft });
+  }, [draft]);
   const [inBox, setInBox] = useState(false);
   const composing = inBox && draft.trim() !== '';
   useEffect(() => {
@@ -135,7 +140,10 @@ export function ChatPanel({
   const [lastOffered, setLastOffered] = useState<string | null>(null);
   if (offered !== lastOffered) {
     setLastOffered(offered);
-    if (offered !== null) setDraft(offered);
+    if (offered !== null) {
+      setDraft(offered);
+      setKept(offered);
+    }
   }
   useEffect(() => {
     if (offered === null) return;
@@ -242,7 +250,8 @@ export function ChatPanel({
     const epoch = useChatStore.getState().epoch;
     const cleared = () => useChatStore.getState().epoch !== epoch;
     chat.addMessage(userMessage);
-    setDraft('');
+    // Only what was sent leaves the box: a chip's or the board's question keeps the typed one.
+    setDraft((typed) => (prompt === undefined && typed.trim() === shown ? '' : typed));
     const answer = startAnswer();
     const controller = answer.controller;
     try {
@@ -425,8 +434,9 @@ export function ChatPanel({
     askAboutBoard.current = () => {
       // A picture no AI here reads needs the learner's own words (the default question would ask
       // about nothing the AI receives).
-      if (!boardAsk || (boardInWords && !draft.trim())) return;
-      void submit(draft.trim() || t('board.ask.defaultQuestion'), undefined, {
+      const own = draft === kept ? '' : draft.trim();
+      if (!boardAsk || (boardInWords && !own)) return;
+      void submit(own || t('board.ask.defaultQuestion'), undefined, {
         selection: boardAsk,
       });
     };

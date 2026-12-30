@@ -152,3 +152,15 @@ describe('predict – observe – explain', () => {
     expect(changedValue(dragPoe, dragParams, drag)).toBe(comparison?.after);
   });
 });
+
+it('"unchanged" is no rounding: 4.5 % longer is not the same fall time', async () => {
+  const scene = await loadScene('freeFall');
+  const poe = POES.find((p) => p.id === 'freeFall.h0')!;
+  const same = { kind: 'ratio' as const, ratio: 1 };
+  const lesson = { ...poe, choices: [{ kind: 'ratio' as const, ratio: 4 }, same] };
+  // Thrown down at 30 m/s, the height hardly matters any more, but it does.
+  const out = observe(scene, lesson, { ...scene.defaults, h0: 10, v0: 30 })!;
+  expect(out.after / out.before).toBeGreaterThan(1.001);
+  expect(Math.abs(Math.log(out.after / out.before))).toBeLessThan(Math.log(1.05));
+  expect(out.correct).toBe(-1);
+});

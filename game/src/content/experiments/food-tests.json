@@ -144,7 +144,7 @@
       "format": "integer",
       "theory": "positive",
       "classes": [
-        { "max": 0, "label": "Negative", "vi": { "label": "Âm tính" } },
+        { "max": 0.5, "label": "Negative", "vi": { "label": "Âm tính" } },
         { "label": "Positive", "vi": { "label": "Dương tính" } }
       ]
     }

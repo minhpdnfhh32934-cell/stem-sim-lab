@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { CircularEngine } from '@/physics/circular/engine';
+import { CircularEngine, circularState } from '@/physics/circular/engine';
+import { MODE } from '@/physics/circular/model';
 import { uniformCircularMotion } from '@/physics/circular/scenes';
 import { KeplerEngine } from '@/physics/kepler/engine';
+import { A } from '@/physics/kepler/model';
 import { keplerOrbit } from '@/physics/kepler/scenes';
 import { PendulumEngine } from '@/physics/pendulum/engine';
 import { simplePendulum } from '@/physics/pendulum/scenes';
 import { Camera } from '@/physics/render/camera';
-import { TrackEngine } from '@/physics/track/engine';
+import { TrackEngine, trackFor } from '@/physics/track/engine';
 import { energyConservation } from '@/physics/track/scenes';
 import type { ParamDef, Params } from '@/physics/types';
-import { changedParams, earlierPlaces, recordedTracks } from './compare';
+import { changedParams, earlierPlaces, endlessTracks, recordedTracks } from './compare';
 import { History } from './history';
 
 const def = (key: string): ParamDef => ({
@@ -43,14 +45,37 @@ describe('before / after compare', () => {
     expect(recordedTracks(history, {}, {})).toEqual([]);
   });
 
-  // Farthest a recorded sample lies from the line drawn, on a 900 × 560 stage. Spread over the
-  // whole run, the pendulum's lines were 31 px off its arc after 199 s.
-  const usual = [0.5, 1, 2, 10];
+  /** How far a place lies off the path the body can take (m). */
+  const offPath: Record<string, (x: number, y: number, p: Params) => number> = {
+    simplePendulum: (x, y, p) => Math.hypot(x, y) - (p.L ?? 1),
+    uniformCircularMotion: (x, y, p) => Math.hypot(x, y) - (p.r ?? 1),
+    energyConservation: (x, y, p) => {
+      const tr = trackFor(p);
+      return (y - tr.f(x)) / Math.hypot(1, tr.df(x));
+    },
+    // The ellipse about the Sun, which stands at one focus.
+    keplerOrbit: (x, y, { e = 0 }) => {
+      const r = Math.hypot(x, y);
+      return r - (A * (1 - e * e)) / (1 + (e * x) / r);
+    },
+  };
+
+  /**
+   * Measured on a 900 × 560 stage. Spread over the whole run, the pendulum's lines were 31 px off its
+   * arc after 199 s; of a turn of 0.1 s only two places were joined: a diameter.
+   */
+  const usual = [0.25, 0.5, 1, 2, 10, 100, 1000];
   it.each([
     [simplePendulum, new PendulumEngine(), {}, usual, 0],
+    [simplePendulum, new PendulumEngine(), { L: 0.1 }, usual, 0],
     [uniformCircularMotion, new CircularEngine(), {}, usual, Math.PI],
+    // The fastest laps: 10 turns a second.
+    [uniformCircularMotion, new CircularEngine(), { mode: 3, f: 10 }, usual, 0.1],
+    [uniformCircularMotion, new CircularEngine(), { mode: 3, f: 7.3, dir: -1 }, usual, 1 / 7.3],
     [energyConservation, new TrackEngine(), {}, usual, 0],
+    [energyConservation, new TrackEngine(), { shape: 1, v0: 6 }, [1, 10], 0],
     [keplerOrbit, new KeplerEngine(), {}, usual, 12],
+    [keplerOrbit, new KeplerEngine(), { T: 4, e: 0.9 }, usual, 4],
     // The slowest orbit on the slider: one whole lap must still show.
     [keplerOrbit, new KeplerEngine(), { T: 60, e: 0.9 }, usual, 60],
     // Laps longer than a minute: both sliders at their slow end, a clock's minute and hour hands,
@@ -59,53 +84,146 @@ describe('before / after compare', () => {
     [uniformCircularMotion, new CircularEngine(), { mode: 2, T: 3600 }, [100, 1000], 3600],
     [uniformCircularMotion, new CircularEngine(), { mode: 2, T: 43200 }, [1000], 43200],
     [keplerOrbit, new KeplerEngine(), { T: 5400 }, [1000], 5400],
-  ])('endless: the latest lap stays on its path: $id %#', (scene, engine, extra, speeds, lap) => {
-    const p = { ...scene.defaults, ...extra };
-    const cam = new Camera();
-    cam.resize(900, 560);
-    cam.fit(scene.view(p));
-    const { trail } = scene;
-    if (!trail) throw new Error('no trail');
-    for (const speed of speeds) {
-      const history = new History();
-      history.setWindowed(true);
-      history.setTimeScale(speed);
-      engine.reset(p);
-      const out = new Float64Array(engine.stateSize);
-      for (let k = 0; k <= 199 * 60; k++) {
-        while (engine.time() < (k * speed) / 60 - 1e-9) engine.step();
-        engine.readState(out);
-        history.push(engine.time(), out);
-      }
-      // Which samples the trail joins: a stand-in trail that says the number of its sample.
-      const index = new Map(history.states.map((s, i) => [s, i]));
-      const numbered = { ...scene, trail: (s: Float64Array) => [{ x: index.get(s) ?? -1, y: 0 }] };
-      const kept = (recordedTracks(history, numbered, p)[0] ?? []).map((pt) => pt.x);
-      const at = (i: number) => {
-        const pt = trail(history.states[i] ?? out, p)[0] ?? { x: 0, y: 0 };
-        return cam.toScreen(pt.x, pt.y);
-      };
-      let off = 0;
-      kept.slice(1).forEach((next, j) => {
-        const first = kept[j] ?? 0;
-        const [a, b] = [at(first), at(next)];
-        const len = Math.hypot(b.sx - a.sx, b.sy - a.sy) || 1;
-        for (let i = first + 1; i < next; i++) {
-          const c = at(i);
-          const cross = (c.sx - a.sx) * (b.sy - a.sy) - (c.sy - a.sy) * (b.sx - a.sx);
-          off = Math.max(off, Math.abs(cross) / len);
+  ])(
+    'endless: the trail stays on its path: $id %#',
+    (scene, engine, extra, speeds, lap) => {
+      const p = { ...scene.defaults, ...extra };
+      const cam = new Camera();
+      cam.resize(900, 560);
+      cam.fit(scene.view(p));
+      const px = (pt: { x: number; y: number }) => cam.toScreen(pt.x, pt.y);
+      const metre = px({ x: 1, y: 0 }).sx - px({ x: 0, y: 0 }).sx;
+      const { trail, exactState } = scene;
+      const off = offPath[scene.id];
+      if (!trail || !off) throw new Error('no trail');
+      for (const speed of speeds) {
+        const history = new History();
+        history.setWindowed(true);
+        history.setTimeScale(speed);
+        engine.reset(p);
+        const out = new Float64Array(engine.stateSize);
+        const seconds = Math.min(199, 60000 / speed);
+        for (let k = 0; k <= seconds * 60; k++) {
+          while (engine.time() < (k * speed) / 60 - 1e-9) engine.step();
+          engine.readState(out);
+          history.push(engine.time(), out);
         }
-      });
-      expect(off, `×${String(speed)}`).toBeLessThan(1);
-      expect(kept.at(-1)).toBe(history.length - 1);
-      const shown = history.duration - (history.times[kept[0] ?? 0] ?? 0);
-      expect(shown, `×${String(speed)}`).toBeGreaterThan(Math.max(59.9, lap - 1e-6));
-      expect(kept.length).toBeLessThan(2300);
-    }
+        const index = new Map(history.states.map((s, i) => [s, i]));
+        /** The recorded samples the trail joins, and how many places it had to work out. */
+        const joined = new Set<number>();
+        let worked = 0;
+        const watched = {
+          ...scene,
+          trail: (s: Float64Array, q: Params) => {
+            worked++;
+            const i = index.get(s);
+            if (i !== undefined) joined.add(i);
+            return trail(s, q);
+          },
+        };
+        const tracks = recordedTracks(history, watched, p);
+        let strayed = 0;
+        for (const track of tracks)
+          track.slice(1).forEach((b, i) => {
+            const a = track[i] ?? b;
+            for (const pt of [b, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }])
+              strayed = Math.max(strayed, Math.abs(off(pt.x, pt.y, p)) * metre);
+          });
+        expect(strayed, `×${String(speed)}`).toBeLessThan(1);
+        const last = trail(history.states.at(-1) ?? out, p)[0];
+        expect(tracks.at(-1)?.at(-1)).toEqual(last);
+        // The whole latest lap shows, wherever its samples fell.
+        const lines = tracks.map((track) => track.map(px));
+        for (let i = 0; exactState && i < 100; i++) {
+          const t = history.duration - (lap * i) / 100;
+          const [pt] = trail(exactState(p, t), p);
+          if (pt && t >= 0)
+            expect(Math.min(...lines.map((line) => distance(px(pt), line)))).toBeLessThan(1);
+        }
+        const points = tracks.flat().length;
+        if (exactState) {
+          // One lap in 720 parts, its two ends and the body.
+          expect(points, `×${String(speed)}`).toBeLessThan(724);
+          continue;
+        }
+        // From the samples: the latest minute is there, with no hole where a swing could hide.
+        const { times, duration } = history;
+        const minute = [...joined]
+          .sort((a, b) => a - b)
+          .filter((i) => (times[i] ?? 0) > duration - 60);
+        expect(minute.at(-1)).toBe(history.length - 1);
+        const holes = minute.slice(1).map((i, k) => {
+          const before = minute[k] ?? 0;
+          return i === before + 1 ? 0 : (times[i] ?? 0) - (times[before] ?? 0);
+        });
+        expect(Math.max(0, ...holes), `×${String(speed)}`).toBeLessThan(0.06);
+        // Its first sample is the minute's own, or no more than a hole behind it.
+        const start = history.indexAt(Math.max(0, duration - 60)) + 1;
+        expect((times[minute[0] ?? 0] ?? 0) - (times[start] ?? 0)).toBeLessThan(0.06);
+        // Halving stops once a line is on the path, and is not done again at the next frame.
+        expect(points, `×${String(speed)}`).toBeLessThan('L' in extra ? 5000 : 2700);
+        worked = 0;
+        recordedTracks(history, watched, p);
+        expect(worked, `×${String(speed)}, again`).toBeLessThan(130);
+      }
+    },
+    60_000,
+  ); // hours of a pendulum, step by step: more than 15 s on GitHub's machines
+
+  it.each([
+    // With the two ends of its path along x.
+    [uniformCircularMotion, { mode: MODE.period, r: 1 }, -1, 1],
+    [keplerOrbit, { e: 0.9 }, -1.9, 0.1],
+  ])('any period above 0 gives one lap to draw: $id', (scene, extra, farthest, nearest) => {
+    const { exactState, trail } = scene;
+    const off = offPath[scene.id];
+    if (!exactState || !trail || !off) throw new Error('no closed form');
+    for (const T of [5e-324, 1e-300, 1e-16, 1e-14, 1e-9, 1e-3, 1, 1e6, 1e300])
+      for (const t of [0, 1, 1234.5]) {
+        const p = { ...scene.defaults, ...extra, T };
+        let calls = 0;
+        const counted = {
+          ...scene,
+          exactState: (q: Params, at: number) => {
+            if (++calls > 1000) throw new Error(`T = ${String(T)}, t = ${String(t)}: no end`);
+            return exactState(q, at);
+          },
+        };
+        const history = new History();
+        history.setWindowed(true);
+        history.push(0, exactState(p, 0));
+        if (t > 0) history.push(t, exactState(p, t));
+        const [track = []] = recordedTracks(history, counted, p);
+        expect(track.at(-1)).toEqual(trail(exactState(p, t), p)[0]);
+        // Below that the engine's own numbers have no place left for the body.
+        if (T >= 1e-300)
+          for (const pt of track) expect(Math.abs(off(pt.x, pt.y, p))).toBeLessThan(1e-9);
+        // The whole lap is there.
+        if (T >= 1e-300 && t >= T) {
+          const xs = track.map((pt) => pt.x);
+          expect(Math.min(...xs)).toBeCloseTo(farthest, 3);
+          expect(Math.max(...xs)).toBeCloseTo(nearest, 3);
+        }
+      }
   });
 
-  /** A pendulum played for `seconds` at 60 beats a second; `pull`: where a hand takes it, and when. */
-  function swung(extra: Params, seconds: number, speed = 1, pull?: { at: number; angle: number }) {
+  it('a run that starts over has no trail until its first sample', () => {
+    const p = uniformCircularMotion.defaults;
+    const was = circularState({ ...p, r: 5 }, 3);
+    expect(endlessTracks(new History(), uniformCircularMotion, p, 0, was, 3)).toEqual([]);
+  });
+
+  /**
+   * A pendulum played for `seconds` at 60 beats a second, then on for `then`; `pull`: where a hand
+   * takes it, and when.
+   */
+  function swung(
+    extra: Params,
+    seconds: number,
+    speed = 1,
+    pull?: { at: number; angle: number },
+    then: { seconds: number; speed: number } = { seconds: 0, speed },
+  ) {
     const p = { ...simplePendulum.defaults, ...extra };
     const engine = new PendulumEngine();
     const history = new History();
@@ -113,14 +231,17 @@ describe('before / after compare', () => {
     history.setTimeScale(speed);
     engine.reset(p);
     const out = new Float64Array(engine.stateSize);
-    for (let k = 0; k <= seconds * 60; k++) {
+    for (let k = 0; k <= (seconds + then.seconds) * 60; k++) {
+      const on = k - seconds * 60;
+      if (on > 0) history.setTimeScale(then.speed);
+      const at = on > 0 ? seconds * speed + (on * then.speed) / 60 : (k * speed) / 60;
       // Held there for half a second, then let go.
       if (pull && k === pull.at * 60) {
         const [x, y] = [Math.sin(pull.angle), -Math.cos(pull.angle)];
         engine.input({ kind: 'dragStart', body: 0, x, y });
       }
       if (pull && k === pull.at * 60 + 30) engine.input({ kind: 'dragEnd', body: 0 });
-      while (engine.time() < (k * speed) / 60 - 1e-9) engine.step();
+      while (engine.time() < at - 1e-9) engine.step();
       engine.readState(out);
       history.push(engine.time(), out);
     }
@@ -176,6 +297,28 @@ describe('before / after compare', () => {
     // The latest minute alone is 1200 at ×1.
     expect(points).toBeLessThan(3000);
   });
+
+  it.each([
+    [0.25, 60, 10, 3],
+    [0.1, 100, 4, 5],
+    [1, 60, 10, 20],
+  ])(
+    'played slowly, then fast: the fast part shows where it swung: ×%s %s s, then ×%s %s s',
+    (speed, seconds, faster, more) => {
+      const { missed, tracks } = swung({ c: 0.05 }, seconds, speed, undefined, {
+        seconds: more,
+        speed: faster,
+      });
+      expect(missed).toBeLessThan(1);
+      const track = tracks.at(-1) ?? [];
+      const mid = track.slice(1).map((b, i) => {
+        const a = track[i] ?? b;
+        return Math.hypot((a.x + b.x) / 2, (a.y + b.y) / 2);
+      });
+      // Every line lies on the arc of the 1 m string: 1 px is about 4 mm.
+      expect(Math.min(...mid)).toBeGreaterThan(0.996);
+    },
+  );
 
   it('a run played on, or another one, never shows the places of the last question', () => {
     const scene = {

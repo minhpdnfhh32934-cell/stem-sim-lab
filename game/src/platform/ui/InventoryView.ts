@@ -532,7 +532,7 @@ export class InventoryView implements GameSystem {
           t.ui('inventory.amount', '{count} in this slot, up to {stack} · mass {mass}', {
             count: stack.placements.length,
             stack: item.inventory?.stack ?? 1,
-            mass: formatQuantity(item.physical.massKg, 'kg'),
+            mass: formatQuantity(item.physical.massKg, 'kg', t),
           }),
         ),
       );

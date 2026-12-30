@@ -55,7 +55,7 @@ export function DataPanel() {
     const h = sim.history;
     const rows = h.states.map((s, i) => [h.times[i] ?? 0, ...cols.map((c) => c.value(s, params))]);
     const csv = toCsv(['t (s)', ...cols.map((c) => c.header)], rows, table.note ?? undefined);
-    void exportCsv(scene.id, csv);
+    void exportCsv(L(scene.title), csv);
   };
 
   // One formatter per column (t first): same decimals down a column, round-off noise as 0.

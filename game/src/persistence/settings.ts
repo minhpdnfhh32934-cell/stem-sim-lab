@@ -242,6 +242,19 @@ export const saveMenuBackground = (
   log: Logger,
 ): void => save(storage, log, MENU_BACKGROUND, background);
 
+/** Who a new game is played as (one of `ids`): the one chosen last, the first until one is. */
+const character = (ids: readonly string[]): Setting<string> => ({
+  key: 'simlab.settings.character',
+  options: ids,
+  fallback: ids[0] ?? '',
+  name: 'the character',
+  fallbackName: 'the first one',
+});
+export const loadCharacter = (storage: SaveStorage, ids: readonly string[], log: Logger): string =>
+  load(storage, log, character(ids));
+export const saveCharacter = (storage: SaveStorage, id: string, log: Logger): void =>
+  save(storage, log, character([]), id);
+
 /**
  * How this browser plays (Phú 2026-11-30, Settings › Controls): as the device is found ('auto'),
  * as a computer (keyboard and mouse) or as a phone or tablet (touch buttons). Read once at start:
