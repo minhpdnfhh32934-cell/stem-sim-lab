@@ -303,37 +303,34 @@ function TopicButton({
         void openTopic(id);
       }}
     >
-      <span className="tree__topic-title">{title}</span>
-      {lessons && (
-        <>
-          {/* The space keeps "… đều Bài 4–5" apart in the accessible name. */}{' '}
-          <span className="tree__lessons">{lessons}</span>
-        </>
-      )}
-      <span className="tree__view" data-view={view} aria-hidden="true">
-        {t(VIEW_MARKS[view].badge)}
+      {/* The space keeps "… đều Bài 4–5" apart in the accessible name. */}
+      <span className="tree__topic-title">{title}</span>{' '}
+      <span className="tree__meta">
+        {lessons && <span className="tree__lessons">{lessons}</span>}
+        <span className="tree__view" data-view={view} aria-hidden="true">
+          {t(VIEW_MARKS[view].badge)}
+        </span>
+        {/* Drawn unseen before the topic is opened: its room is kept, so opening moves nothing. */}
+        <span className="tree__mark" data-state={status.state} aria-hidden="true">
+          {status.state !== 'complete' && status.total > 1 && (
+            <span className="tree__steps">
+              {status.done}/{status.total}
+            </span>
+          )}
+          {status.state === 'complete' ? (
+            <Award size={14} strokeWidth={2} />
+          ) : (
+            <Check size={14} strokeWidth={2.25} />
+          )}
+        </span>
       </span>
       <span id={viewId} hidden>
         {t(VIEW_MARKS[view].said)}
       </span>
       {text && (
-        <>
-          <span className="tree__mark" data-state={status.state} aria-hidden="true">
-            {status.state === 'opened' && status.total > 1 && (
-              <span className="tree__steps">
-                {status.done}/{status.total}
-              </span>
-            )}
-            {status.state === 'complete' ? (
-              <Award size={14} strokeWidth={2} />
-            ) : (
-              <Check size={14} strokeWidth={2.25} />
-            )}
-          </span>
-          <span id={descId} hidden>
-            {text}
-          </span>
-        </>
+        <span id={descId} hidden>
+          {text}
+        </span>
       )}
     </button>
   );

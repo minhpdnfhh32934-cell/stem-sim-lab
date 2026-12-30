@@ -543,7 +543,7 @@
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
-/* "Theo SGK Kết nối tri thức · Đang chờ giáo viên duyệt" under the switch. */
+/* "SGK Kết nối tri thức · chờ giáo viên duyệt" under the switch. */
 .level-note {
   margin: 0;
   padding: var(--space-1) var(--space-3) 0;
@@ -552,19 +552,9 @@
 }
 /* "Bài 4–5, 7" after a topic in a grade view. */
 .tree__lessons {
-  flex: none;
   color: var(--text-muted);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
-}
-/* It stands under the title: beside it, the title kept 0-80 px, broke after every word and lay
-   under the lesson numbers (chat open, or 140 % text). */
-.tree__topic--button:has(.tree__lessons) {
-  flex-wrap: wrap;
-  row-gap: 0;
-}
-.tree__topic--button:has(.tree__lessons) .tree__topic-title {
-  flex-basis: 100%;
 }
 
 /* ---------- Basic / Advanced switch ---------- */

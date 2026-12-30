@@ -306,6 +306,28 @@ test('library: a selected title keeps its line; a checkbox sits by its label (UI
   expect((await box(label)).height).toBeGreaterThanOrEqual(40);
 });
 
+test('library: a name breaks only when the whole row is too narrow for it', async ({ page }) => {
+  await openLab(page);
+  for (const grade of ['Lớp 10', 'Tất cả']) {
+    await page.locator('.sidebar').getByRole('radio', { name: grade }).click();
+    const early = await page.locator('.tree__topic--button').evaluateAll((rows) =>
+      rows
+        .filter((row) => {
+          const title = row.querySelector<HTMLElement>('.tree__topic-title')!;
+          const lines = title.getClientRects()[0]!.height;
+          title.style.whiteSpace = 'nowrap';
+          title.style.flexShrink = '0';
+          const whole = title.getBoundingClientRect();
+          title.removeAttribute('style');
+          const room = row.clientWidth - 2 * parseFloat(getComputedStyle(row).paddingLeft);
+          return lines > whole.height * 1.5 && whole.width <= room;
+        })
+        .map((row) => row.textContent),
+    );
+    expect(early, grade).toEqual([]);
+  }
+});
+
 for (const fontScale of [1.25, 1.4])
   test(`library at ${fontScale}× font: a title keeps its line when it gets its mark (UI-42)`, async ({
     page,

@@ -65,7 +65,7 @@ test('subject cards and the grade switch (Grade → Subject → Topic)', async (
   // Grade 10: physics topics under the textbook chapters, with lessons and the pending label.
   await page.getByRole('radio', { name: 'Vật lý' }).click();
   await grades.getByRole('radio', { name: 'Lớp 10' }).click();
-  await expect(library).toContainText('Theo SGK Kết nối tri thức · Đang chờ giáo viên duyệt');
+  await expect(library).toContainText('SGK Kết nối tri thức · chờ giáo viên duyệt');
   const kinematics = library.locator('.tree__chapter', { hasText: 'Chương II. Động học' });
   await expect(
     kinematics.getByRole('button', { name: 'Chuyển động thẳng đều Bài 4–5, 7' }),
