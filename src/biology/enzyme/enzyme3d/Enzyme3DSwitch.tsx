@@ -19,7 +19,7 @@ export function Enzyme3DSwitch() {
           { id: '2d', label: L('2D', '2D') },
         ]}
         onChange={(v) => {
-          if (v === '2d') useEnzyme3D.setState({ selected: null, playing: false });
+          if (v === '2d') useEnzyme3D.setState({ selected: null });
           useEnzyme.setState({ view3d: v === '3d' });
         }}
       />
