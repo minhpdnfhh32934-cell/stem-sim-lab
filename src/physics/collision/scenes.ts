@@ -271,7 +271,8 @@ const graphs: GraphDef[] = [
   {
     id: 'energy',
     title: L('Động năng của hệ', 'Total kinetic energy'),
-    yLabel: L('W_đ (J)', 'K (J)'),
+    // In words: an axis name is drawn as plain text, without subscripts.
+    yLabel: L('Động năng (J)', 'K (J)'),
     series: [
       {
         id: 'K',
