@@ -2,9 +2,29 @@
 
 Mọi thay đổi đáng chú ý của SimLab (tên cũ: STEM Sim Lab), bản mới nhất ở trên. Định dạng theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), số phiên bản dạng `x.y.z`. Tệp này được tạo từ `release-notes/versions.json` bằng `npm run release-notes`. Đừng sửa tay. Lịch sử đầy đủ kèm bằng chứng: [VERSION\_HISTORY.md](VERSION_HISTORY.md).
 
-## [Unreleased] - 0.13.2 (Đang xét duyệt)
+## [Unreleased] - 0.13.3 (Đang xét duyệt)
 
-_Bản sửa lỗi của phần web, chuẩn bị ngày 29/12/2026 sau khi người dùng cài 0.13.1 ("Đã cài bản cập nhật mới. Em kiểm và sửa lỗi"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) không đổi, nên người đang dùng 0.13.0 hoặc 0.13.1 cập nhật được ngay trong ứng dụng._
+_Bản sửa nhỏ của phần web, chuẩn bị sáng 30/12/2026 sau khi người dùng cài 0.13.2 và gửi ảnh cột thư viện ("các dòng chữ đang bị kéo xuống và làm dư nhiều chỗ trống"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) không đổi, nên người đang dùng 0.13.0 trở lên cập nhật được ngay trong ứng dụng._
+
+Bản 0.13.3 xếp lại cột thư viện: tên bài dùng hết bề ngang của cột, không còn gãy dòng khi bên phải vẫn trống, nên một màn hình thấy được nhiều bài hơn.
+
+### Improved
+
+- Cột thư viện: tên bài ngắn, số bài, nhãn 3D và dấu đã mở nằm trên một dòng; ghi chú về sách giáo khoa gọn trong một dòng ở cỡ chữ thường.
+
+### Fixed
+
+- Cột thư viện: tên bài không còn bị gãy dòng sớm, và không còn bị nhãn 3D đè lên ở cỡ chữ lớn hoặc khi mở khung trò chuyện.
+- Thư viện phản ứng: tên phản ứng giữ đúng cách viết công thức (AgCl, không còn thành AGCL).
+
+### Known Issues
+
+- Phần lớn bài Hóa học và Sinh học chưa chuyển sang thanh thời gian chung; các bài đó vẫn chạy như trước.
+- Nội dung khoa học ghi "Đang chờ giáo viên duyệt" vẫn đang chờ giáo viên xem lại.
+
+## [0.13.2] - 2026-12-30
+
+_Phát hành sáng 30/12/2026 từ main @ 11b5415a (lượt Release 52657163264, người dùng tự chạy; lượt chạy xong lúc 09:08 giờ Việt Nam, 02:08 UTC). Bản sửa lỗi của phần web, chuẩn bị sau khi người dùng cài 0.13.1 ("Đã cài bản cập nhật mới. Em kiểm và sửa lỗi"). Phần lõi (src-tauri) không đổi, nên người đang dùng 0.13.0 hoặc 0.13.1 cập nhật được ngay trong ứng dụng. Người dùng đã cài bản này sáng 30/12/2026._
 
 Bản 0.13.2 sửa các lỗi tìm thấy khi thử lại bản 0.13.1: đi qua cửa trong SimLab 3D không còn bị kẹt, thư viện đọc được khi mở khung trò chuyện, công thức và lời giải thích trong nhiều bài đúng hơn.
 
@@ -1050,6 +1070,7 @@ Bản đầu tiên của STEM Sim Lab (tên cũ của SimLab): mô phỏng Vật
 
 - Bản này không có bộ cài phát hành công khai; chỉ có bản dựng thử trên GitHub Actions.
 
+[0.13.2]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.2
 [0.13.1]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.1
 [0.13.0]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.0
 [0.12.5]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.12.5
