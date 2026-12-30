@@ -1,4 +1,5 @@
 import type { ScienceCardData } from '@/science-card/types';
+import { TEMPERATURE_NOTE } from '../temperature';
 import { L } from '../common';
 import { DER_SOURCE } from './model';
 
@@ -44,6 +45,7 @@ export function hapCard(): ScienceCardData {
         'Zaitsev’s rule (pp. 116, 124): the halogen (or the –OH group) leaves preferably with a hydrogen of the neighbouring carbon of higher degree. A carbon’s degree is the number of carbon atoms bonded to it; the app counts it from the carbon chain and applies the book’s rule as stated.',
       ),
       EQUATIONS,
+      TEMPERATURE_NOTE,
     ],
     validity: L(
       'Các chất trong bảng của sách và các ví dụ, câu hỏi về phản ứng tách của Bài 19, 20.',

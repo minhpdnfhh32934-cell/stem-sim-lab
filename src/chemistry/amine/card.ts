@@ -1,5 +1,6 @@
 import type { LocalizedText } from '@/core/data/dataset';
 import type { ScienceCardData } from '@/science-card/types';
+import { TEMPERATURE_NOTE } from '../temperature';
 import { ELEMENTS_SOURCE } from '../data/elements';
 import { NITROGEN_SOURCE } from './model';
 
@@ -43,6 +44,7 @@ export function amineCard(): ScienceCardData {
         'The isomer list holds the saturated open-chain amines with at most 4 carbon atoms; melting and boiling points are the book’s Table 8.1.',
       ),
       molarNote,
+      TEMPERATURE_NOTE,
     ],
     validity: L(
       'Alkylamine no, mạch hở, đơn chức và aniline như các ví dụ của Bài 8.',

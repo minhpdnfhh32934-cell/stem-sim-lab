@@ -8,9 +8,11 @@ import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { SliderField } from '@/ui/SliderField';
-import { L } from '../common';
+import { haloText, L } from '../common';
 import { formatFormula } from '../formula';
+import { drawTemperature, STATE_NAME, stateAt, temperatureText } from '../temperature';
 import { hcCard, TITLE } from './card';
+import { hydrocarbonsClock } from './clock';
 import {
   CLASSES,
   HC_REACTIONS,
@@ -21,9 +23,10 @@ import {
   formulaOf,
   hydrogens,
   molarMass,
+  type ClassId,
   type HcReaction,
 } from './model';
-import { N_MAX, setHc, useHcStore } from './store';
+import { N_MAX, seriesOf, setHc, useHcStore } from './store';
 import './hydrocarbons.css';
 
 const Hc3DView = lazy(() => import('./Hc3DView').then((m) => ({ default: m.Hc3DView })));
@@ -31,15 +34,22 @@ const Hc3DView = lazy(() => import('./Hc3DView').then((m) => ({ default: m.Hc3DV
 const side = (terms: HcReaction['reactants']) =>
   terms.map((t) => `${t.coef > 1 ? String(t.coef) : ''}${formatFormula(t.formula)}`).join(' + ');
 
-/** Boiling and melting points of the class's members against their carbon count (the book's table). */
+/** The chosen n on the curves: its straight-chain member, else the first one of the table. */
+const chosenOf = (cls: ClassId, n: number) => {
+  const rows = seriesOf(cls).filter((r) => r.carbons === n);
+  return rows.find((r) => r.straight) ?? rows[0];
+};
+
+/**
+ * Boiling and melting points of the class's members against their carbon count (the book's table),
+ * with the line at t° and the state of each straight-chain member there.
+ */
 function TableChart() {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
-  const { cls, n } = useHcStore();
-  const rows = MEMBERS.filter((m) => m.class === cls && m.in_series);
-  // The chosen n on the curves: its straight-chain member, else the first one of the table.
-  const chosen =
-    rows.find((r) => r.carbons === n && r.straight) ?? rows.find((r) => r.carbons === n);
+  const { cls, n, temperatureC: t } = useHcStore();
+  const rows = seriesOf(cls);
+  const chosen = chosenOf(cls, n);
   const bpText = chosen ? `${formatNumber(locale, chosen.bp_C)} °C` : '';
   const mpText = chosen ? `${formatNumber(locale, chosen.mp_C)} °C` : '';
   const ref = useCanvas(
@@ -117,6 +127,13 @@ function TableChart() {
         }
         ctx.lineWidth = 1;
       }
+      drawTemperature(ctx, css, temperatureText(locale, t), [pad.l, Y(t)], [pad.l + w, Y(t)]);
+      ctx.fillStyle = css('--text');
+      ctx.textAlign = 'center';
+      for (const r of rows.filter((m) => m.straight)) {
+        const word = Lz(STATE_NAME[stateAt(t, r)]);
+        haloText(ctx, css('--bg-stage'), word, X(r.carbons), Y(t) + (Y(t) - pad.t < 20 ? 16 : -7));
+      }
       // The legend carries the chosen member's name and values.
       ctx.textAlign = 'left';
       let lx = pad.l + 8;
@@ -137,7 +154,7 @@ function TableChart() {
       }
     },
     false,
-    [cls, n, locale],
+    [cls, n, t, locale],
   );
   return (
     <canvas
@@ -156,7 +173,9 @@ function TableChart() {
 
 export function HcStage() {
   const Lz = useLocalized();
-  const cls = useHcStore((s) => s.cls);
+  const locale = useSettingsStore((s) => s.locale);
+  const { cls, n, temperatureC: t } = useHcStore();
+  const chosen = chosenOf(cls, n);
   const card = useMemo(() => hcCard(), []);
   usePublishCard(card);
   const c = classOf(cls);
@@ -174,6 +193,11 @@ export function HcStage() {
           {c.n_min})
         </span>
       </span>
+      {chosen && (
+        <span className="chem-chip">
+          {`${chosen.name}, ${temperatureText(locale, t)}: ${Lz(STATE_NAME[stateAt(t, chosen)])}`}
+        </span>
+      )}
       <Bio3DToolbar lesson="hydrocarbons" />
     </>
   );
@@ -210,6 +234,7 @@ export function HcPanel() {
             className="segmented__item"
             onClick={() => {
               setHc({ cls: x.id });
+              hydrocarbonsClock.open();
             }}
           >
             {Lz(x.name)}

@@ -8,9 +8,19 @@ import { useCanvas } from '@/ui/canvas/useCanvas';
 import { ChoiceGroup } from '@/ui/ModuleControls';
 import { formatFormula } from '../formula';
 import { SmilesPicture } from '../molecule/SmilesPicture';
+import { drawTemperature, STATE_NAME, stateAt, sweepRange, temperatureText } from '../temperature';
+import { haloText } from '../common';
 import { AMINE_TITLE, L, amineCard } from './card';
+import { amineClock } from './clock';
 import { AMINE_TABLE, amineIsomers, type Amine } from './model';
-import { AMINE_TABS, isomerKey, setAmine, useAmineStore, type AmineTab } from './store';
+import {
+  AMINE_MARKS,
+  AMINE_TABS,
+  isomerKey,
+  setAmine,
+  useAmineStore,
+  type AmineTab,
+} from './store';
 import './amine.css';
 
 const TAB_NAME: Record<AmineTab, LocalizedText> = {
@@ -75,37 +85,35 @@ function NamesView() {
 function PropertiesView() {
   const Lz = useLocalized();
   const { locale } = useFmt();
+  const t = useAmineStore((s) => s.temperatureC);
   const ref = useCanvas(
     ({ ctx, width, height, css }) => {
-      // Boiling points of Bảng 8.1 as bars, 0 °C marked.
+      // Boiling points of Bảng 8.1 as bars, 0 °C marked; the line at t° and each amine's state there.
       const left = 150;
       const top = 40;
       const rowH = Math.min(34, (height - top - 30) / AMINE_TABLE.length);
-      const lo = -20;
-      const hi = 200;
+      const { from: lo, to: hi } = sweepRange(AMINE_MARKS);
       ctx.font = '13px system-ui, sans-serif';
       const value = (a: (typeof AMINE_TABLE)[number]) =>
         `${formatNumber(locale, a.bp_C)} °C${a.name === 'aniline' ? Lz(L(' · amine thơm', ' · aromatic amine')) : ''}`;
       // Room for the longest value beside the longest bar.
       const room = Math.max(...AMINE_TABLE.map((a) => ctx.measureText(value(a)).width));
-      const w = width - left - room - 10;
+      const states = Math.max(
+        ...(['solid', 'liquid', 'gas'] as const).map(
+          (s) => ctx.measureText(Lz(STATE_NAME[s])).width,
+        ),
+      );
+      const w = width - left - room - states - 26;
       const X = (t: number) => left + ((t - lo) / (hi - lo)) * w;
       ctx.fillStyle = css('--text');
       ctx.textAlign = 'left';
       ctx.fillText(Lz(L('Nhiệt độ sôi (Bảng 8.1)', 'Boiling points (Table 8.1)')), left, 16);
       AMINE_TABLE.forEach((a, i) => {
         const y = top + i * rowH;
-        ctx.fillStyle = css('--text');
-        ctx.textAlign = 'right';
-        ctx.fillText(a.name, left - 8, y + rowH / 2 + 4);
         ctx.fillStyle = css(a.name === 'aniline' ? '--chart-4' : '--chart-1');
         const x0 = X(0);
         const x1 = X(a.bp_C);
         ctx.fillRect(Math.min(x0, x1), y + 4, Math.abs(x1 - x0), rowH - 8);
-        ctx.fillStyle = css('--text');
-        // A value below 0 °C is written right of the zero line, clear of the name column.
-        ctx.textAlign = 'left';
-        ctx.fillText(value(a), Math.max(x0, x1) + 6, y + rowH / 2 + 4);
       });
       ctx.strokeStyle = css('--text-muted');
       ctx.beginPath();
@@ -115,9 +123,22 @@ function PropertiesView() {
       ctx.fillStyle = css('--text-muted');
       ctx.textAlign = 'center';
       ctx.fillText('0 °C', X(0), top + rowH * AMINE_TABLE.length + 16);
+      const foot: [number, number] = [X(t), top + rowH * AMINE_TABLE.length];
+      drawTemperature(ctx, css, temperatureText(locale, t), [X(t), top - 6], foot);
+      // The words last: the line passes behind them.
+      ctx.fillStyle = css('--text');
+      AMINE_TABLE.forEach((a, i) => {
+        const y = top + (i + 0.5) * rowH + 4;
+        ctx.textAlign = 'right';
+        ctx.fillText(a.name, left - 8, y);
+        ctx.fillText(Lz(STATE_NAME[stateAt(t, a)]), width - 10, y);
+        // A value below 0 °C is written right of the zero line, clear of the name column.
+        ctx.textAlign = 'left';
+        haloText(ctx, css('--bg-stage'), value(a), X(Math.max(0, a.bp_C)) + 6, y);
+      });
     },
     false,
-    [locale],
+    [locale, t],
   );
   return (
     <div className="amine-view">
@@ -270,6 +291,7 @@ export function AminePanel() {
         name={(t) => Lz(TAB_NAME[t])}
         onPick={(t) => {
           setAmine({ tab: t });
+          amineClock.open();
         }}
         segmented
       />

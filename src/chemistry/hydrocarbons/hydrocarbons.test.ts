@@ -70,7 +70,7 @@ describe('hydrocarbons (HH11 Bài 15–17)', () => {
 
   it('the store keeps n inside the series, and the card cites chapter 4', () => {
     setHc({ cls: 'arene', n: 2 });
-    expect(useHcStore.getState()).toEqual({ cls: 'arene', n: 6 });
+    expect(useHcStore.getState()).toMatchObject({ cls: 'arene', n: 6 });
     setHc({ cls: 'alkane', n: 99 });
     expect(useHcStore.getState().n).toBe(10);
     setHc({ n: 3 });

@@ -9,7 +9,9 @@ import { SliderField } from '@/ui/SliderField';
 import { sci } from '@/ui/sciNumber';
 import { haloText, L } from '../common';
 import { formatFormula } from '../formula';
+import { drawTemperature, STATE_NAME, stateAt, temperatureText } from '../temperature';
 import { CA_TITLE, HAP_TITLE, caCard, hapCard } from './card';
+import { halideAlcoholPhenolClock } from './clock';
 import {
   ACIDS,
   BONDS,
@@ -91,8 +93,11 @@ function useSolubilityText() {
 const side = (terms: DerReaction['reactants']) =>
   terms.map((t) => `${t.coef > 1 ? String(t.coef) : ''}${formatFormula(t.formula)}`).join(' + ');
 
-/** The book's side-by-side comparison: one bar per compound, boiling point from 0 °C. */
-function CompareChart({ cmp }: { cmp: Comparison }) {
+/**
+ * The book's side-by-side comparison: one bar per compound, boiling point from 0 °C. With `t`: the
+ * line at t° and, beside each bar, whether its compound boils below it.
+ */
+function CompareChart({ cmp, t }: { cmp: Comparison; t?: number }) {
   const Lz = useLocalized();
   const { locale, n } = useFmt();
   const solText = useSolubilityText();
@@ -157,9 +162,17 @@ function CompareChart({ cmp }: { cmp: Comparison }) {
           .join(' · ');
         if (extra) ctx.fillText(extra, x, pad.t + h + 54);
       });
+      if (t === undefined) return;
+      drawTemperature(ctx, css, temperatureText(locale, t), [pad.l, Y(t)], [pad.l + w, Y(t)]);
+      ctx.fillStyle = css('--text');
+      ctx.textAlign = 'left';
+      cmp.rows.forEach((r, i) => {
+        const word = Lz(STATE_NAME[stateAt(t, { bp_C: r.bp_C })]);
+        haloText(ctx, css('--bg-stage'), word, pad.l + slot * (i + 0.5) + bw / 2 + 8, Y(t) - 7);
+      });
     },
     false,
-    [cmp, locale],
+    [cmp, t, locale],
   );
   return (
     <canvas
@@ -171,13 +184,18 @@ function CompareChart({ cmp }: { cmp: Comparison }) {
   );
 }
 
-/** Boiling point against the number of C atoms for the book's series (filled: open-chain members). */
+/**
+ * Boiling point against the number of C atoms for the book's series (filled: open-chain members).
+ * With `t`: the line at t°, the compounds below it have boiled.
+ */
 function SeriesChart({
   classes,
   strong,
+  t,
 }: {
   classes: readonly CompoundClass[];
   strong?: CompoundClass;
+  t?: number;
 }) {
   const Lz = useLocalized();
   const { locale, n } = useFmt();
@@ -257,9 +275,18 @@ function SeriesChart({
         lx += ctx.measureText(label).width + 18;
         ctx.font = '12px system-ui, sans-serif';
       }
+      if (t === undefined) return;
+      drawTemperature(ctx, css, temperatureText(locale, t), [pad.l, Y(t)], [pad.l + w, Y(t)]);
+      ctx.fillStyle = css('--text');
+      ctx.textAlign = 'left';
+      const side = (word: string, y: number) => {
+        haloText(ctx, css('--bg-stage'), word, pad.l + 6, y);
+      };
+      if (Y(t) - pad.t > 20) side(`↑ ${Lz(STATE_NAME.notBoiled)}`, Y(t) - 7);
+      if (pad.t + h - Y(t) > 20) side(`↓ ${Lz(STATE_NAME.boiled)}`, Y(t) + 16);
     },
     false,
-    [classes, strong, locale],
+    [classes, strong, t, locale],
   );
   return (
     <canvas
@@ -466,7 +493,7 @@ const CH6_SERIES: readonly CompoundClass[] = ['aldehyde', 'ketone', 'acid'];
 
 export function HapStage() {
   const Lz = useLocalized();
-  const tab = useHapStore((s) => s.tab);
+  const { tab, temperatureC: t } = useHapStore();
   const card = useMemo(() => hapCard(), []);
   usePublishCard(card);
   return (
@@ -484,8 +511,8 @@ export function HapStage() {
               : L('Quy tắc Zaitsev (tr. 116, 124)', 'Zaitsev’s rule (pp. 116, 124)'),
         )}
       />
-      {tab === 'compare' && CMP5 && <CompareChart cmp={CMP5} />}
-      {tab === 'alcohols' && <SeriesChart classes={CH5_SERIES} />}
+      {tab === 'compare' && CMP5 && <CompareChart cmp={CMP5} t={t} />}
+      {tab === 'alcohols' && <SeriesChart classes={CH5_SERIES} t={t} />}
       {tab === 'zaitsev' && <ZaitsevView />}
     </div>
   );
@@ -573,6 +600,7 @@ export function HapPanel() {
         value={tab}
         onPick={(t) => {
           setHap({ tab: t });
+          halideAlcoholPhenolClock.open();
         }}
       />
       {tab === 'zaitsev' && (
