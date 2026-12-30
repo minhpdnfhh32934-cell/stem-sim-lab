@@ -1,3 +1,4 @@
+import { Disposables } from '../core/EventBus';
 import { clamp, type Vec3 } from '../core/math';
 import type { GameSystem } from '../core/SystemRunner';
 import type { Game } from '../game/Game';
@@ -103,8 +104,7 @@ export class HandInput implements GameSystem {
   /** The part of the look not yet shown. */
   private readonly owed = { x: 0, y: 0 };
   private walking = false;
-  /** Commands that accumulated while a menu or panel was showing are not played after it closes. */
-  private hidden = false;
+  private readonly subscriptions = new Disposables();
   /**
    * The fist that waits for its hand to open, to put down what is held. That hand gone (its fist closed no
    * more, nor told to have opened), the other one's next opening does it: `otherOpened` are those before.
@@ -133,6 +133,13 @@ export class HandInput implements GameSystem {
     private readonly panelOpen: () => boolean,
     private readonly read: SimlabHand['play'] = (shows) => simlabGame()?.hand?.play(shows) ?? null,
   ) {}
+
+  init(): void {
+    // SimLab is told at once: both may be over again before the next frame.
+    for (const type of ['PauseChanged', 'SceneLoading'] as const) {
+      this.subscriptions.add(this.game.events.subscribe(type, () => this.read('menu')));
+    }
+  }
 
   /** The choice a fist opened, or null. To all others it is a panel. */
   get choice(): HandChoice | null {
@@ -166,24 +173,20 @@ export class HandInput implements GameSystem {
     if (!play || shows !== 'world') {
       // What the hands did meanwhile is not made up for later.
       this.seen = play;
-      if (shows !== 'world') this.hidden = true;
       this.letGo();
       return;
     }
-    // Only what the hands ask for from now on, unless the world was shown in the frame before too.
-    const readings = play.readings ?? [play];
-    let before = (this.hidden ? null : this.seen) ?? readings.at(-1) ?? play;
-    if (before.person !== play.person) {
-      // Another person: what the one before asked for last, or still holds, is not theirs.
-      this.letGo();
-      before = readings.find(({ person }) => person === play.person) ?? play;
-    }
-    this.hidden = false;
+    // New is what came after the last reading gone through (none yet: after this one), and is for the
+    // world as it is shown now.
+    const reached = this.seen ?? play;
+    const before = reached.n > play.from.n ? reached : play.from;
+    // What the hands held until then is not held on either.
+    if (before !== this.seen) this.letGo();
     this.seen = before;
     if (!this.game.interaction.heldEntity) this.waits = null;
     const slides = this.hold?.state === 'slides';
     // Each reading since the last frame in its turn, so what the hands do is the same at any frame rate.
-    for (const next of readings.slice(readings.indexOf(before) + 1)) {
+    for (const next of (play.readings ?? [play]).filter(({ n }) => n > before.n)) {
       const last = this.seen;
       this.seen = next;
       if (this.heed(last, next)) break;
@@ -220,9 +223,9 @@ export class HandInput implements GameSystem {
   }
 
   dispose(): void {
+    this.subscriptions.dispose();
     this.letGo();
     this.cancel();
-    this.hidden = false;
   }
 
   /**
@@ -284,6 +287,7 @@ export class HandInput implements GameSystem {
     const [only] = options;
     if (options.length > 1) {
       this.asked = { target, part: interaction.focusedPart, held: interaction.heldId, options };
+      this.read('panel'); // SimLab is told at once: it may be closed again before the next frame
     } else if (target !== null && only) {
       // By its own key, so that a refusal and a hand that acts are as with the key.
       if (only.id === interaction.primaryAction(target)?.id) input.tap('interact');

@@ -1,33 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { bootTestGame, lookAt, placePlayer } from '../game/testing';
 import { HandInput } from './handInput';
+import { STILL, telling, type Made } from './handPlayTesting';
 import type { HandPlay } from './net/simlabHost';
 
 const H = 1 / 60;
-const STILL: HandPlay = {
-  person: 1,
-  walk: 0,
-  run: false,
-  turn: 0,
-  lookX: 0,
-  lookY: 0,
-  fall: 0,
-  uses: 0,
-  usesByHand: [0, 0],
-  closed: [false, false],
-  opened: [0, 0],
-  throws: 0,
-  jumps: 0,
-  items: 0,
-  hold: null,
-  cursor: null,
-  pointer: 0,
-};
 
 async function setup() {
-  let now: HandPlay | null = STILL;
+  let now: Made | null = STILL;
+  let readings = 0;
   let told = '';
   let panel = false;
+  const tell = telling(() => now);
   // Registered as main.ts does: hands read after the player has moved would be read in vain.
   const { game } = await bootTestGame({
     platformSystems: (g) => [
@@ -36,7 +20,7 @@ async function setup() {
         () => panel,
         (shows) => {
           told = shows;
-          return now;
+          return tell(shows);
         },
       ),
     ],
@@ -51,6 +35,7 @@ async function setup() {
       const next = { ...STILL, ...play };
       now = {
         ...next,
+        n: ++readings,
         usesByHand: play.usesByHand ?? [next.uses, 0],
       };
     }

@@ -76,7 +76,7 @@ describe('what a fist asks', () => {
     hands.play = null;
     hands.frames(2);
     expect(hands.asked).toBeNull();
-    hands.play = play;
+    hands.set(play!); // told anew: readings never go back
     expect(done).toEqual([]);
   });
 
@@ -97,7 +97,7 @@ describe('what a fist asks', () => {
     expect(hands.asked).toBeNull();
     game.resume();
     hands.panel = false;
-    hands.play = play;
+    hands.set(play!); // told anew: readings never go back
     hands.frames(10);
     expect(done).toEqual([]);
     expect(hands.asked).toBeNull();

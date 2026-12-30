@@ -5,6 +5,8 @@ import type { GameSignPose } from './types';
 
 /** What the hands ask of SimLab 3D now. The game gets only this: no camera, no joints. */
 export interface HandPlay {
+  /** The number of this reading: a later one's is greater, over a change of person and a start too. */
+  n: number;
   /**
    * Whose hands these are: another number after each change of person, and each start. The counts and
    * ways below go on from the person before: what they rose by in between is nobody's command.
@@ -319,8 +321,9 @@ const noFist = (fist: LastFist, t: number): void => {
   fist.back = null;
 };
 
-/** One number for every person and every start, so that none comes twice. */
+/** One number for every person and every start, and one for every reading, so that none comes twice. */
 let people = 0;
+let readings = 0;
 
 /**
  * Hands and arms as a game pad for SimLab 3D. Both hands mean the same, so one hand is enough: an
@@ -703,6 +706,7 @@ export function createHandPlay(): {
       const hand = h1 && !(h0 && h0.since <= h1.since) ? 1 : 0;
       const hold = hand ? h1 : h0;
       return {
+        n: ++readings,
         person,
         walk: walker && way !== 'side' ? (walker.sign === 'back' ? -1 : 1) : 0,
         run: walker?.sign === 'walk' && walker.pace === 'run',

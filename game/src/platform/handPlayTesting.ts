@@ -7,11 +7,15 @@ import { bootTestGame, lookAt, placePlayer } from '../game/testing';
 import { headingOf } from '../gameplay/interaction/hold';
 import type { StockSlot } from '../gameplay/storage/stock';
 import { HandInput } from './handInput';
-import type { HandPlay } from './net/simlabHost';
+import type { HandPlay, SimlabHand } from './net/simlabHost';
 
 const H = 1 / 60;
 
-export const STILL: HandPlay = {
+/** A reading a test makes up. */
+export type Made = Omit<HandPlay, 'from'>;
+
+export const STILL: Made = {
+  n: 0,
   person: 1,
   walk: 0,
   run: false,
@@ -31,13 +35,26 @@ export const STILL: HandPlay = {
   pointer: 0,
 };
 
+/** The game is told of `now` as SimLab does it (`HandPlay.from`: src/app/game/gameHand.ts). */
+export function telling(now: () => Made | null): SimlabHand['play'] {
+  let from: Made | null = null;
+  let shown: string | null = null;
+  return (shows) => {
+    const play = now();
+    if (shows !== shown || play?.person !== from?.person) from = play;
+    shown = shows;
+    return play && { ...play, from: from ?? play };
+  };
+}
+
 type Side = 0 | 1;
 const put = <T>(pair: readonly [T, T], i: Side, value: T): [T, T] =>
   i === 0 ? [value, pair[1]] : [pair[0], value];
 
 /** What SimLab would say of two hands (src/input/hand/play.ts), driven by a test. */
 export class Hands {
-  play: HandPlay | null = STILL;
+  play: Made | null = STILL;
+  private readings = 0;
   panel = false;
 
   constructor(
@@ -50,7 +67,7 @@ export class Hands {
   }
 
   set(change: Partial<HandPlay>): void {
-    this.play = { ...(this.play ?? STILL), ...change };
+    this.play = { ...(this.play ?? STILL), ...change, n: ++this.readings };
   }
 
   close(hand: Side = 0): void {
@@ -124,7 +141,7 @@ export async function bootHands(scene = 'physics-lab'): Promise<{ game: Game; ha
       const input = new HandInput(
         g,
         () => on.hands?.panel === true,
-        () => on.hands?.play ?? null,
+        telling(() => on.hands?.play ?? null),
       );
       inputs.push(input);
       return [input];

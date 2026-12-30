@@ -245,6 +245,40 @@ describe('hand control of SimLab 3D', () => {
     },
   );
 
+  it.each<[string, (on: Awaited<ReturnType<typeof gameWithHandInput>>) => unknown]>([
+    [
+      'a panel opens and closes',
+      ({ panel }) => {
+        panel(true);
+        gameHand.play('panel'); // the pointer's own look (handCursor.ts)
+        panel(false);
+      },
+    ],
+    [
+      'the game is paused and goes on',
+      ({ game }) => {
+        game.pause();
+        game.resume();
+      },
+    ],
+    ['another scene is entered', ({ game }) => game.scenes.load('physics-lab')],
+  ])('a walk stops as %s, also between two frames, until a new sign', async (_, change) => {
+    const on = await gameWithHandInput();
+    const point = (readings: number) => {
+      for (let i = 0; i < readings; i++) on.frame(10, drawnHand('point'), null);
+    };
+    point(6);
+    expect(on.game.input.stickY).toBe(-1);
+    await change(on);
+    on.update();
+    expect(on.game.input.stickY).toBe(0);
+    point(6);
+    expect(on.game.input.stickY).toBe(0);
+    for (let i = 0; i < 6; i++) on.frame(10, drawnHand('open'), null);
+    point(6);
+    expect(on.game.input.stickY).toBe(-1);
+  });
+
   it.each([10, 20, 30])(
     'an open-palm sign over a panel re-arms a fresh point (%i readings a second)',
     async (hz) => {
@@ -1385,6 +1419,8 @@ describe.each([7, 10, 25])('out of step with the game (%i readings a second)', (
 
   let game: Awaited<ReturnType<typeof gameWithHandInput>>['game'];
   let hands: HandInput;
+  let panel: (open: boolean) => void;
+  let presses: string[];
   let done: string[];
 
   /** So many readings, each with the frames of the game until the next one. */
@@ -1405,7 +1441,7 @@ describe.each([7, 10, 25])('out of step with the game (%i readings a second)', (
   const fist = (dx = 0) => moved(makeFistHand(), dx);
 
   beforeEach(async () => {
-    ({ game, hands } = await gameWithHandInput());
+    ({ game, hands, panel, presses } = await gameWithHandInput());
     done = [];
   });
 
@@ -1526,6 +1562,105 @@ describe.each([7, 10, 25])('out of step with the game (%i readings a second)', (
     expect(game.interaction.heldId).toBe(BALL);
     liveBoth(drawnHand('open'), drawnHand('open'), SURE + 1);
     expect(game.interaction.heldId).toBeNull();
+  });
+
+  /** Both fists are told between two frames: the first one's press is done, the other's waits a frame. */
+  const pressTwice = () => {
+    liveBoth(drawnHand('open'), drawnHand('open'), hz);
+    liveBoth(fist(), drawnHand('open'), 1);
+    liveBoth(fist(), fist(), SURE - 2);
+    for (let k = 0; k < 2; k++) showSlots([fist(), fist()], [BOX, BOX], every);
+    expect(gameHand.play()?.usesByHand).toEqual([1, 1]);
+    frames(1);
+  };
+
+  // The next fist asks at the magnet again; looking at the ceiling it is E.
+  it.each([
+    ['“Never mind”', 0, true, 0],
+    ['“Never mind” and a look away', 1.2, false, 1],
+  ])('what waits as a fist asks is not done after %s, before the next frame', (_, up, asks, e) => {
+    assemble(game, SPEED);
+    game.events.subscribe('InteractionPerformed', ({ actionId }) => done.push(actionId));
+    const open = drawnHand('open');
+    for (const pointer of [true, false]) {
+      aimAt(game, SPEED, `${SPEED}-magnet`);
+      gameHand.start();
+      liveBoth(open, open, hz);
+      liveBoth(fist(), open, SURE);
+      liveBoth(open, open, 1);
+      liveBoth(open, fist(), SURE - 2);
+      // The first hand's opening asks; the other one's fist, told in the same frame, waits.
+      for (let k = 0; k < 2; k++) showSlots([open, fist()], [BOX, BOX], every);
+      expect(gameHand.play()).toMatchObject({ usesByHand: [1, 1], opened: [1, 0] });
+      frames(1);
+      expect(hands.choice?.options[0]?.id).toBe('trigger');
+      if (pointer) gameHand.play('panel'); // the pointer's own look, as the frame ends (handCursor.ts)
+      hands.cancel();
+      game.state.player.pitch += up; // the mouse, in the frame that asked
+      game.interaction.update(0);
+      presses.length = 0;
+      frames(3);
+      liveBoth(open, fist(), SURE);
+      liveBoth(open, open, hz);
+      expect([hands.choice, presses, done]).toEqual([null, [], []]);
+      // A fist closed anew is one again.
+      liveBoth(open, fist(), SURE);
+      liveBoth(open, open, SURE);
+      expect([hands.choice !== null, presses.length]).toEqual([asks, e]);
+      hands.cancel();
+      frames(3);
+      presses.length = 0;
+    }
+  });
+
+  it.each<[string, () => unknown]>([
+    [
+      'a panel opens and closes',
+      () => {
+        panel(true);
+        gameHand.play('panel');
+        panel(false);
+      },
+    ],
+    [
+      'the game is paused and goes on',
+      () => {
+        game.pause();
+        game.resume();
+      },
+    ],
+    ['another scene is entered', () => game.scenes.load('physics-lab')],
+    [
+      'the camera goes off and on',
+      () => {
+        gameHand.stop();
+        gameHand.start();
+        showSlots([fist(), fist()], [BOX, BOX], every);
+      },
+    ],
+    [
+      'another person comes',
+      () => {
+        show(fist(), 1, every, NEW, true);
+      },
+    ],
+  ])('what waits for the next frame is not done if %s before it', async (_, change) => {
+    pressTwice();
+    expect(presses).toEqual(['interact']);
+    await change();
+    frames(3);
+    expect(presses).toEqual(['interact']);
+    liveBoth(drawnHand('open'), drawnHand('open'), hz);
+    liveBoth(drawnHand('open'), fist(), hz);
+    expect(presses).toEqual(['interact', 'interact']);
+  });
+
+  it('what waits for the next frame is done in it, if nothing came between', () => {
+    pressTwice();
+    frames(1);
+    expect(presses).toEqual(['interact', 'interact']);
+    frames(5);
+    expect(presses).toEqual(['interact', 'interact']);
   });
 
   it('a throw told together with a waiting fist’s opening after it throws, it does not drop', () => {

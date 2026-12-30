@@ -38,6 +38,8 @@ function host(): SimlabRooms | null {
  * SimLab's typecheck fails when this copy and its own differ (src/app/game/gameHand.test.ts).
  */
 export interface HandReading {
+  /** Its number: a later one's is greater, over a change of person and a start too. */
+  readonly n: number;
   /**
    * Whose hands these are: another number after each change of person, and each start. The counts and
    * ways below go on from the person before: what they rose by in between is nobody's command.
@@ -87,10 +89,15 @@ export interface HandReading {
 /** The last reading, with what is told of it to each frame of the game. */
 export interface HandPlay extends HandReading {
   /**
-   * The readings of the last second, in order, this one last, each the same object from frame to frame:
-   * several may come between two frames, and what they ask for is done in their order. None: only this one.
+   * The readings of the last second, in order, this one last: several may come between two frames, and
+   * what they ask for is done in their order. None: only this one.
    */
   readonly readings?: readonly HandReading[];
+  /**
+   * What the hands did up to this reading is not for the world as it is shown now: it was another
+   * person's, or done before a panel or a menu was opened or closed. What comes after it counts from it.
+   */
+  readonly from: HandReading;
   /**
    * Over a panel only (`play('panel')`): where one hand points on the view, 0..1 from its top-left
    * corner, and whether it is closed (handCursor.ts). A pointer, never a joint or a picture.
