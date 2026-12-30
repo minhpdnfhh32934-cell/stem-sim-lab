@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "product": "SimLab",
   "repository": "https://github.com/minhpdnfhh32934-cell/stem-sim-lab",
-  "evidenceCheckedAt": "2026-12-29",
+  "evidenceCheckedAt": "2026-12-30",
   "overview": [
     "SimLab (tên cũ: STEM Sim Lab) là ứng dụng desktop mô phỏng Vật lý, Hóa học và Sinh học cho người học, chạy ngay trên máy (Tauri 2 + React). Mọi con số của mô phỏng do chương trình tính bằng mô hình ghi trong Thẻ Khoa học; AI đọc đề, giải thích và trả lời câu hỏi bằng lời.",
     "Dự án bắt đầu ngày 28/09/2026: Phase 0–7 (khung app, lõi tính toán, Vật lý, AI đọc đề, Hóa học, Sinh học, dự án và bộ cài Windows) xong trong hai ngày đầu. Tiếp theo là giai đoạn 3b (học bằng khám phá, an toàn khi dùng AI, hai bộ cài), bản fork 'Thầy AI' (09–12/10/2026) mà nay là AI Teacher, rồi đổi tên thành SimLab ở 0.5.0 và đợt rà soát toàn diện G0–G5 cho 0.6.0. Bản 0.7.0 và 0.7.1 đưa cả 11 bài Sinh học lên hình 3D. Bản 0.8.0 (không phát hành riêng) và 0.8.1 (13/11/2026) bám sách Kết nối tri thức, thêm nhiều bài mới và thay toàn bộ giao diện bằng Bàn thí nghiệm. Bản 0.9.0 quay về giao diện cửa sổ quen thuộc; 0.9.0, 0.10.0 và 0.11.0 lần lượt thêm các bài lí thuyết lớp 10, 11 và 12. Bản 0.13.0 và 0.13.1 thêm mô phỏng Vật lí 10 từ đời thật và dựng lại hình 3D của 18 bài Vật lí.",
@@ -181,17 +181,102 @@
   ],
   "versions": [
     {
-      "version": "0.13.2",
+      "version": "0.13.3",
       "status": "in-review",
-      "statusNote": "Bản sửa lỗi của phần web, chuẩn bị ngày 29/12/2026 sau khi người dùng cài 0.13.1 (\"Đã cài bản cập nhật mới. Em kiểm và sửa lỗi\"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) không đổi, nên người đang dùng 0.13.0 hoặc 0.13.1 cập nhật được ngay trong ứng dụng.",
+      "statusNote": "Bản sửa nhỏ của phần web, chuẩn bị sáng 30/12/2026 sau khi người dùng cài 0.13.2 và gửi ảnh cột thư viện (\"các dòng chữ đang bị kéo xuống và làm dư nhiều chỗ trống\"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) không đổi, nên người đang dùng 0.13.0 trở lên cập nhật được ngay trong ứng dụng.",
+      "channel": "github",
+      "dates": {
+        "devStart": "2026-12-30",
+        "firstCommit": "2026-12-30T10:06:33+07:00",
+        "lastCommit": "2026-12-30T10:06:33+07:00",
+        "merged": null,
+        "built": null,
+        "released": null,
+        "tagged": null
+      },
+      "evidence": [
+        "Bản trước: tag v0.13.2 → 11b5415a; nhánh fix/0133-library tách từ đó",
+        "firstCommit: f9fb6236 2026-12-30T10:06:33+07:00, lastCommit: f9fb6236 2026-12-30T10:06:33+07:00 (git log --no-merges 11b5415a..HEAD, trước commit ghi chú này)",
+        "Phần lõi: git diff --stat v0.13.2 HEAD -- src-tauri chỉ có Cargo.lock và .cargo/audit.toml: bốn gói chỉ dùng trên Linux (zbus, zbus_macros, zvariant, zvariant_utils) lên bản vá của RUSTSEC-2026-0740 và RUSTSEC-2026-0741; cargo tree cho Windows và Android không đổi gói nào",
+        "Cột thư viện: đo 108 trạng thái (ba môn, bốn mục lớp, bốn bề rộng, ba cỡ chữ, hai ngôn ngữ) trước và sau khi sửa trong trình duyệt có thanh cuộn thật; test tests/e2e/layout.spec.ts"
+      ],
+      "tests": ["Test của cột thư viện chạy trên máy A; toàn bộ chạy ở CI của PR"],
+      "refs": {
+        "tag": null,
+        "tagSha": null,
+        "releaseUrl": null,
+        "prs": [],
+        "commits": ["f9fb6236"],
+        "branches": ["fix/0133-library"]
+      },
+      "publicNotes": {
+        "summary": {
+          "vi": "Bản 0.13.3 xếp lại cột thư viện: tên bài dùng hết bề ngang của cột, không còn gãy dòng khi bên phải vẫn trống, nên một màn hình thấy được nhiều bài hơn.",
+          "en": "Version 0.13.3 tidies the library column: lesson names use its whole width and no longer break while there is free room beside them, so more lessons fit on a screen."
+        },
+        "added": [],
+        "improved": [
+          {
+            "vi": "Cột thư viện: tên bài ngắn, số bài, nhãn 3D và dấu đã mở nằm trên một dòng; ghi chú về sách giáo khoa gọn trong một dòng khi cột rộng như mặc định.",
+            "en": "Library column: a short lesson name, its lesson number, the 3D mark and the opened mark share one line; the note about the textbooks fits on one line in Vietnamese at the default width and text size.",
+            "area": "ui"
+          }
+        ],
+        "fixed": [
+          {
+            "vi": "Cột thư viện: tên bài không còn bị gãy dòng sớm, và không còn bị nhãn 3D đè lên ở cỡ chữ lớn hoặc khi mở khung trò chuyện.",
+            "en": "Library column: lesson names no longer break too early, and the 3D mark no longer lies over them with large text or with the chat open.",
+            "area": "ui"
+          },
+          {
+            "vi": "Thư viện phản ứng: tên phản ứng giữ đúng cách viết công thức (AgCl, không còn thành AGCL).",
+            "en": "Reaction library: a reaction’s name keeps its formula as written (AgCl, no longer AGCL).",
+            "area": "ui"
+          }
+        ],
+        "security": [],
+        "performance": [],
+        "changed": [],
+        "deprecated": [],
+        "knownIssues": [
+          {
+            "vi": "Phần lớn bài Hóa học và Sinh học chưa chuyển sang thanh thời gian chung; các bài đó vẫn chạy như trước.",
+            "en": "Most Chemistry and Biology lessons are not on the shared time bar yet; they work as before.",
+            "area": "ui"
+          },
+          {
+            "vi": "Nội dung khoa học ghi \"Đang chờ giáo viên duyệt\" vẫn đang chờ giáo viên xem lại.",
+            "en": "Science content marked \"Awaiting teacher review\" is still waiting for a teacher to read it.",
+            "area": "ui"
+          }
+        ]
+      },
+      "notesReady": true,
+      "learnerHighlights": [
+        {
+          "vi": "Cột thư viện gọn hơn: tên bài không còn gãy dòng khi bên phải vẫn trống.",
+          "en": "A tidier library column: lesson names no longer break beside free room.",
+          "area": "ui"
+        },
+        {
+          "vi": "Tên phản ứng viết đúng công thức, ví dụ AgCl.",
+          "en": "Reaction names keep their formulas, such as AgCl.",
+          "area": "ui"
+        }
+      ]
+    },
+    {
+      "version": "0.13.2",
+      "status": "released",
+      "statusNote": "Phát hành sáng 30/12/2026 từ main @ 11b5415a (lượt Release 52657163264, người dùng tự chạy; lượt chạy xong lúc 09:08 giờ Việt Nam, 02:08 UTC). Bản sửa lỗi của phần web, chuẩn bị sau khi người dùng cài 0.13.1 (\"Đã cài bản cập nhật mới. Em kiểm và sửa lỗi\"). Phần lõi (src-tauri) không đổi, nên người đang dùng 0.13.0 hoặc 0.13.1 cập nhật được ngay trong ứng dụng. Người dùng đã cài bản này sáng 30/12/2026.",
       "channel": "github",
       "dates": {
         "devStart": "2026-12-29",
         "firstCommit": "2026-12-29T08:31:20+07:00",
-        "lastCommit": "2026-12-29T17:10:50+07:00",
-        "merged": null,
+        "lastCommit": "2026-12-30T04:51:48+07:00",
+        "merged": "2026-12-29T22:23:36Z",
         "built": null,
-        "released": null,
+        "released": "2026-12-30T02:08:41Z",
         "tagged": null
       },
       "evidence": [
@@ -199,16 +284,19 @@
         "firstCommit: e840a45d 2026-12-29T08:31:20+07:00, lastCommit: 3cddfee1 2026-12-29T17:10:50+07:00 (git log --no-merges 7ee97cf5..HEAD, trước commit ghi chú này)",
         "Phần lõi không đổi: git diff --stat v0.13.1 HEAD -- src-tauri không có dòng nào",
         "Nguồn các lỗi: thử tay bản 0.13.1 đã cài; Codex soát lại PR #499 và PR #501 sáng 29/12/2026 rồi soát nhánh fix/0132; thử phá bản 0.13.1 trên RTX 5060",
-        "Kẹt ở cửa và đứng hình lúc mặt trời lặn: game/src/physics/stuck.test.ts, game/src/platform/render/city/CityView.test.ts"
+        "Kẹt ở cửa và đứng hình lúc mặt trời lặn: game/src/physics/stuck.test.ts, game/src/platform/render/city/CityView.test.ts",
+        "merged: PR cuối của bản này là #511, commit 11b5415a 2026-12-30T05:23:36+07:00",
+        "released: bước \"softprops/action-gh-release\" của lượt Release 52657163264 (công bố GitHub Release) xong lúc 2026-12-30T02:08:41Z (gh run view --json jobs); giờ published_at của GitHub Release chưa đọc được; tag v0.13.2 → 11b5415a (git rev-parse)",
+        "lastCommit sau PR #511: 78f7e8f0 (git log --no-merges v0.13.1..v0.13.2)"
       ],
       "tests": ["Test của từng phần sửa chạy trên máy A; toàn bộ chạy ở CI của PR"],
       "refs": {
-        "tag": null,
-        "tagSha": null,
-        "releaseUrl": null,
-        "prs": [],
-        "commits": ["e840a45d", "3cddfee1"],
-        "branches": ["fix/0132"]
+        "tag": "v0.13.2",
+        "tagSha": "11b5415a9aeff4f5df173c5d985f17221cb7b69e",
+        "releaseUrl": "https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.2",
+        "prs": [509, 511],
+        "commits": ["e840a45d", "78f7e8f0"],
+        "branches": ["fix/0132", "fix/0132-app"]
       },
       "publicNotes": {
         "summary": {

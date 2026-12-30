@@ -3130,7 +3130,7 @@ const vi = {
     topicCount: '{count} chủ đề lớp {grade}',
     topicCountOne: '1 chủ đề lớp {grade}',
     suggested: 'Gợi ý cho lớp {grade}',
-    source: 'Theo SGK Kết nối tri thức · Đang chờ giáo viên duyệt',
+    source: 'SGK Kết nối tri thức · chờ giáo viên duyệt',
     label: 'Lớp',
     foundation: 'Nền tảng',
     general: 'Đại cương',

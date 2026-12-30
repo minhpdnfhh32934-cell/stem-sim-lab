@@ -182,12 +182,12 @@ describe('library grade switch', () => {
         .getAllByRole('radio')
         .map((r) => r.textContent),
     ).toEqual(['Lớp 10', 'Lớp 11', 'Lớp 12', 'Tất cả']);
-    expect(screen.queryByText(/Đang chờ giáo viên duyệt/)).toBeNull();
+    expect(screen.queryByText(/chờ giáo viên duyệt/)).toBeNull();
     expect(screen.getByRole('list', { name: 'Vật lý' })).not.toHaveAttribute('aria-describedby');
     await user.click(within(grades).getByRole('radio', { name: 'Lớp 10' }));
     expect(useProfileStore.getState().grade).toBe(10);
     expect(screen.getByRole('list', { name: 'Vật lý' })).toHaveAccessibleDescription(
-      'Theo SGK Kết nối tri thức · Đang chờ giáo viên duyệt',
+      'SGK Kết nối tri thức · chờ giáo viên duyệt',
     );
     const chapter = screen.getByRole('button', { name: /Chương II\. Động học/ }).closest('li');
     expect(
@@ -231,9 +231,7 @@ describe('library grade switch', () => {
     useProfileStore.setState({ grade: 12, interests: [], lastTopic: null });
     render(<HomeScreen />);
     expect(screen.getByRole('heading', { name: 'Gợi ý cho lớp 12' })).toBeInTheDocument();
-    expect(
-      screen.getByText('Theo SGK Kết nối tri thức · Đang chờ giáo viên duyệt'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('SGK Kết nối tri thức · chờ giáo viên duyệt')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Sinh học/ })).toHaveTextContent(
       `${availableCount(12, 'biology')} chủ đề lớp 12`,
     );

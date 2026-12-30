@@ -377,6 +377,10 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+/* A name with a formula in it: upper case would turn "AgCl" into "AGCL". */
+.econf__label--keep-case {
+  text-transform: none;
+}
 .econf__boxes {
   /* One column per subshell kind (s, p, d, f), one row per energy level. */
   display: grid;
