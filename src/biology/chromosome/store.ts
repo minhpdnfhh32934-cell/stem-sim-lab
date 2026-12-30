@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { courseOf, type Told } from '../storyClock';
 import {
   BOOK_ALLOPOLYPLOID,
   HUMAN_2N,
@@ -11,7 +12,7 @@ import {
 export const CHROMOSOME_TABS = ['structure', 'number', 'down'] as const;
 export type ChromosomeTab = (typeof CHROMOSOME_TABS)[number];
 
-export interface ChromosomeState {
+export interface ChromosomeState extends Told {
   tab: ChromosomeTab;
   structure: Structure;
   twoN: number;
@@ -28,6 +29,7 @@ export const useChromosome = create<ChromosomeState>()(() => ({
   numberType: 'trisomy',
   aTwoN: BOOK_ALLOPOLYPLOID.a_2n,
   bTwoN: BOOK_ALLOPOLYPLOID.b_2n,
+  course: null,
 }));
 
 /** A 2n: an even whole number from 2 to 200. */
@@ -36,6 +38,7 @@ const even = (v: unknown, keep: number): number =>
     ? Math.min(200, Math.max(2, 2 * Math.round(v / 2)))
     : keep;
 
+/** The learner's change, a file's (untrusted) inputs or the clock's place in the change. */
 export function restoreChromosome(patch: Partial<Record<keyof ChromosomeState, unknown>>): void {
   const s = useChromosome.getState();
   useChromosome.setState({
@@ -51,5 +54,6 @@ export function restoreChromosome(patch: Partial<Record<keyof ChromosomeState, u
       : s.numberType,
     aTwoN: even(patch.aTwoN, s.aTwoN),
     bTwoN: even(patch.bTwoN, s.bTwoN),
+    course: courseOf(patch.course),
   });
 }

@@ -3,22 +3,76 @@
   width: 100%;
   height: 260px;
 }
+/* A bar that leaves goes out of the pyramid's own box, never over the page. */
 .eco-pyramid {
+  /* Beside the widest bar: where the energy that is not passed on leaves. */
+  --beside: 4rem;
+  overflow-x: clip;
   display: grid;
   gap: 4px;
   margin: 0;
-  padding: 0;
+  padding: 0 var(--beside);
   list-style: none;
 }
+/* A plant and what the zone does to it, side by side. */
+.eco-state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.eco-plant {
+  flex: none;
+  height: 64px;
+  --plant: var(--chart-3);
+}
+.eco-plant--lowStress,
+.eco-plant--highStress {
+  --plant: color-mix(in srgb, var(--chart-3) 45%, var(--chart-2));
+}
+.eco-plant--below,
+.eco-plant--above {
+  --plant: var(--text-muted);
+}
+.eco-plant__stem {
+  fill: none;
+  stroke: var(--plant);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.eco-plant__leaf {
+  fill: var(--plant);
+}
+.eco-plant__pot {
+  fill: var(--chart-4);
+}
+/* Energy going up: a bar rises out of the one below, the part that stays behind drifts off. */
 .eco-pyramid__row {
+  position: relative;
   display: grid;
   justify-items: center;
   gap: 2px;
 }
 .eco-pyramid__bar {
   display: block;
+  width: var(--bar);
   height: 26px;
   border-radius: var(--radius-sm);
+  background: var(--level);
+  opacity: var(--up);
+}
+.eco-pyramid__bar--rising {
+  position: relative;
+  transform: translateY(calc(210% * (1 - var(--up))));
+}
+.eco-pyramid__lost {
+  position: absolute;
+  top: 0;
+  right: calc((100% - var(--bar)) / 2);
+  height: 26px;
+  border-radius: var(--radius-sm);
+  background: var(--level);
+  opacity: calc(0.6 * min(1, 2 * (1 - var(--left))));
+  transform: translateX(calc(var(--beside) * var(--left)));
 }
 .eco-pyramid__label {
   font-size: var(--text-content);

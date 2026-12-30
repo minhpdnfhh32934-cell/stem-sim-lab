@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type CSSProperties } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -7,9 +7,13 @@ import type { LocalizedText } from '@/core/data/dataset';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
 import { useShow3d } from '@/biology/view3d/support';
 import { ActionRow } from '@/ui/ModuleControls';
+import { cx } from '@/ui/cx';
 import { L, usePublishCard } from '../common';
 import { SEXLINKED_CARD, SEXLINKED_TITLE } from '../heredityCards';
 import { Segmented } from '../ui';
+import { shown, storyTime } from '../view3d/primitives/story';
+import { MOTION } from '../view3d/texts';
+import { CROSS_STORY, crossClock } from './clock';
 import {
   BOOK_CROSSES,
   FATHERS,
@@ -19,9 +23,11 @@ import {
   genotype,
   motherGametes,
   sonShare,
+  type Child,
   type Father,
   type Mother,
 } from './model';
+import { grown, intoChild, intoGametes } from './sexlinked3d/layout';
 
 const SexLinked3DView = lazy(() =>
   import('./sexlinked3d/SexLinked3DView').then((m) => ({ default: m.SexLinked3DView })),
@@ -44,12 +50,27 @@ const CROSS_NAME: Record<string, LocalizedText> = {
 export function SexLinkedStage() {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
-  const { mother, father } = useSexLinked();
+  const { mother, father, course } = useSexLinked();
   usePublishCard(SEXLINKED_CARD);
   const children = cross(mother, father);
   const pct = (x: number) => `${formatNumber(locale, 100 * x, { maximumFractionDigits: 1 })} %`;
   const eggs = motherGametes(mother);
   const sperms = [father, 'Y'] as const;
+  // The same moments as the 3D view's: the gametes, then the four pairs one after another.
+  const t = storyTime(CROSS_STORY, course);
+  const gametes = shown(intoGametes(t));
+  /** A class is counted once the last of its cells of the cross is there. */
+  const lastBorn = (c: Child) =>
+    Math.min(
+      ...eggs.flatMap((e, i) =>
+        sperms.map((s, j) => {
+          const male = s === 'Y';
+          const same =
+            male === (c.sex === 'male') && (male ? e : [e, s].sort().join('')) === c.alleles;
+          return same ? grown(t, i * sperms.length + j) : 1;
+        }),
+      ),
+    );
   const { show3d } = useShow3d('sexLinkage');
   const title = (
     <span className="chem-chip">
@@ -86,7 +107,7 @@ export function SexLinkedStage() {
             <tr>
               <th scope="col">{Lz(L('Trứng / tinh trùng', 'Egg / sperm'))}</th>
               {sperms.map((s, j) => (
-                <th key={j} scope="col">
+                <th key={j} scope="col" style={gametes}>
                   {gameteText(s)}
                 </th>
               ))}
@@ -95,18 +116,38 @@ export function SexLinkedStage() {
           <tbody>
             {eggs.map((e, i) => (
               <tr key={i}>
-                <th scope="row">{gameteText(e)}</th>
+                <th scope="row" style={gametes}>
+                  {gameteText(e)}
+                </th>
                 {sperms.map((s, j) => {
                   const male = s === 'Y';
                   const alleles = male ? e : [e, s].sort().join('');
                   const dominant = alleles.includes('A');
+                  const child = i * sperms.length + j;
+                  const met = intoChild(t, child);
+                  const born = grown(t, child);
                   return (
                     <td
                       key={j}
-                      className={dominant ? 'heredity__cell' : 'heredity__cell heredity__cell--rec'}
+                      className={cx(
+                        'heredity__cell',
+                        !dominant && born > 0 && 'heredity__cell--rec',
+                      )}
                     >
-                      <span>{`${male ? '♂' : '♀'} ${genotype(alleles, male)}`}</span>
-                      <span className="heredity__trait">
+                      {met < 1 && (
+                        <span
+                          className="heredity__meeting"
+                          aria-hidden="true"
+                          style={{ '--apart': 1 - met, ...shown(met) } as CSSProperties}
+                        >
+                          <span>{gameteText(e)}</span>
+                          <span>{gameteText(s)}</span>
+                        </span>
+                      )}
+                      <span
+                        style={shown(met < 1 ? 0 : 1)}
+                      >{`${male ? '♂' : '♀'} ${genotype(alleles, male)}`}</span>
+                      <span className="heredity__trait" style={shown(born)}>
                         {Lz(dominant ? TRAIT.dominant : TRAIT.recessive)}
                       </span>
                     </td>
@@ -118,14 +159,14 @@ export function SexLinkedStage() {
         </table>
         <ul className="heredity__result" aria-label={Lz(L('Kết quả đời con', 'Offspring'))}>
           {children.map((c) => (
-            <li key={`${c.sex}${c.alleles}`}>
+            <li key={`${c.sex}${c.alleles}`} style={shown(lastBorn(c))}>
               <span className="mono">{pct(c.fraction)}</span>{' '}
               {`${c.sex === 'male' ? '♂' : '♀'} ${genotype(c.alleles, c.sex === 'male')}`}:{' '}
               {Lz(c.dominant ? TRAIT.dominant : TRAIT.recessive)}
             </li>
           ))}
         </ul>
-        <p className="heredity__note">
+        <p className="heredity__note" style={shown(grown(t, 3))}>
           {Lz(
             L(
               `Con đực : con cái = ${pct(sonShare(children))} : ${pct(1 - sonShare(children))}, tức 1 : 1.`,
@@ -133,6 +174,7 @@ export function SexLinkedStage() {
             ),
           )}
         </p>
+        <p className="small muted">{Lz(MOTION)}</p>
       </div>
     </div>
   );
@@ -151,6 +193,7 @@ export function SexLinkedPanel() {
           options={MOTHERS.map((m) => ({ id: m, label: L(motherText(m), motherText(m)) }))}
           onChange={(m) => {
             restoreSexLinked({ mother: m });
+            crossClock.open();
           }}
         />
       </div>
@@ -162,6 +205,7 @@ export function SexLinkedPanel() {
           options={FATHERS.map((f) => ({ id: f, label: L(fatherText(f), fatherText(f)) }))}
           onChange={(f) => {
             restoreSexLinked({ father: f });
+            crossClock.open();
           }}
         />
       </div>
@@ -172,6 +216,7 @@ export function SexLinkedPanel() {
         onPick={(id) => {
           const c = BOOK_CROSSES.find((x) => x.id === id);
           if (c) restoreSexLinked({ mother: c.mother, father: c.father });
+          crossClock.open();
         }}
       />
       <p className="small">

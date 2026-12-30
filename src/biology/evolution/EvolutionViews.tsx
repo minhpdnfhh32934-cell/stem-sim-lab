@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -7,6 +8,7 @@ import { cx } from '@/ui/cx';
 import { L, usePublishCard } from '../common';
 import { Segmented } from '../ui';
 import { EVOLUTION_CARD, EVOLUTION_TITLE } from './card';
+import { evolutionClock, periodsGone } from './clock';
 import {
   CYTOCHROME_C,
   EARTH_FORMED_MYA,
@@ -18,7 +20,13 @@ import {
   geoName,
   when,
 } from './model';
-import { EVOLUTION_TABS, restoreEvolution, useEvolution, type EvolutionTab } from './store';
+import {
+  EVOLUTION_TABS,
+  OLDEST_FIRST,
+  restoreEvolution,
+  useEvolution,
+  type EvolutionTab,
+} from './store';
 import '../bio.css';
 import '../heredity.css';
 import './evolution.css';
@@ -69,6 +77,7 @@ function TimescaleView() {
   const Lz = useLocalized();
   const n = useN();
   const id = useEvolution((s) => s.period);
+  const at = useEvolution(periodsGone);
   const p = GEOLOGIC.find((x) => x.id === id);
   // Older periods last much longer: each band's width shows its share of the Phanerozoic only, so
   // that the short periods stay readable; the two earliest eons are drawn as one block each.
@@ -89,16 +98,21 @@ function TimescaleView() {
         role="group"
         aria-label={Lz(L('Các kỉ, từ cổ đến nay', 'Periods, oldest first'))}
       >
-        {[...GEOLOGIC].reverse().map((x) => (
+        {OLDEST_FIRST.map((x, i) => (
           <button
             key={x.id}
             type="button"
             className={cx(
               'evo-strip__band',
               `evo-strip__band--${x.eon.toLowerCase()}`,
-              x.id === id && 'evo-strip__band--on',
+              x.id === id ? 'evo-strip__band--on' : i < at && 'evo-strip__band--past',
             )}
-            style={x.eon === 'Phanerozoic' ? { flexGrow: duration(x) / span } : undefined}
+            style={
+              {
+                flexGrow: x.eon === 'Phanerozoic' ? duration(x) / span : undefined,
+                '--gone': Math.min(1, Math.max(0, at - i)),
+              } as CSSProperties
+            }
             aria-pressed={x.id === id}
             onClick={() => {
               restoreEvolution({ period: x.id });
@@ -176,6 +190,7 @@ export function EvolutionPanel() {
         options={EVOLUTION_TABS.map((t) => ({ id: t, label: TAB_NAME[t] }))}
         onChange={(t) => {
           restoreEvolution({ tab: t });
+          evolutionClock.open();
         }}
       />
       <p className="small">

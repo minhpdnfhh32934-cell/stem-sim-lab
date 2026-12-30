@@ -1,14 +1,13 @@
 /**
  * The 3D view of "Đột biến nhiễm sắc thể", structure tab (three.js side, loaded when the learner
  * picks 3D): the lesson's own mutation (`useChromosome`), the gene orders of Hình 12.1. The change
- * plays once on opening and after each choice.
+ * stands where the time bar has it (`course`).
  */
 import { useMemo, type ReactNode } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import type { SceneKit } from '@/biology/view3d/kit';
-import { StoryPlayer } from '@/biology/view3d/primitives/StoryPlayer';
-import { useStory } from '@/biology/view3d/primitives/story';
+import { stepAt, storyTime } from '@/biology/view3d/primitives/story';
 import { L } from '../../common';
 import { useChromosome } from '../store';
 import { planOf, storyOf } from './change';
@@ -24,7 +23,7 @@ export function Chromosome3DView({ top, label }: { top: ReactNode; label: string
   const Lz = useLocalized();
   const structure = useChromosome((s) => s.structure);
   const steps = useMemo(() => storyOf(planOf(structure)), [structure]);
-  const story = useStory(steps, structure);
+  const course = useChromosome((s) => s.course);
   const texts: ChromosomeTexts = {
     before: Lz(L('Trước', 'Before')),
     after: Lz(L('Sau', 'After')),
@@ -41,15 +40,13 @@ export function Chromosome3DView({ top, label }: { top: ReactNode; label: string
         build: (kit: SceneKit) => buildChromosomeScene(kit, { structure, texts }),
         buildKey: JSON.stringify([structure, texts]),
         label,
-        time: story.t,
-        clock: story.playing ? story.now : undefined,
+        time: storyTime(steps, course),
         viewDir: VIEW_DIR,
       }}
       top={top}
-      bottom={<StoryPlayer story={story} steps={steps} />}
       caption={
         <>
-          <strong>{Lz(steps[story.step]?.text ?? L('', ''))}</strong> {Lz(CAPTION)}
+          <strong>{Lz(steps[stepAt(steps, course)]?.text ?? L('', ''))}</strong> {Lz(CAPTION)}
         </>
       }
     />

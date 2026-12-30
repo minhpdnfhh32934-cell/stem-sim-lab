@@ -1,7 +1,7 @@
 /**
  * The 3D view of "Liên kết gene và hoán vị gene", testcross tab (three.js side, loaded when the
- * learner picks 3D): the lesson's own F1 parent and crossover share (`useLinkage`), played in four
- * steps from prophase I to the offspring Fa.
+ * learner picks 3D): the lesson's own F1 parent and crossover share (`useLinkage`), along the
+ * four steps of the time bar from prophase I to the offspring Fa.
  */
 import type { ReactNode } from 'react';
 import { formatNumber } from '@/app/i18n';
@@ -9,12 +9,12 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import type { SceneKit } from '@/biology/view3d/kit';
-import { StepPlayer } from '@/biology/view3d/primitives/StepPlayer';
-import { useStepPlayback } from '@/biology/view3d/primitives/stepPlayback';
+import { storyTime } from '@/biology/view3d/primitives/story';
 import { L } from '../../common';
+import { linkageStory } from '../clock';
 import { PHENOTYPE, frequencyFromCells } from '../model';
 import { useLinkage } from '../store';
-import { STEPS, TOTAL, VIEW_DIR } from './layout';
+import { VIEW_DIR } from './layout';
 import { buildLinkageScene } from './scene';
 
 const COLOURS = L(
@@ -40,27 +40,10 @@ const ONE_EGG = L(
   'One meiosis in a female fly makes only one egg: the gametes drawn here are the possible kinds, not four eggs of one cell.',
 );
 
-const STEP_NAME = {
-  prophase: L('Kì đầu I: bắt đôi', 'Prophase I: pairing'),
-  crossing: L('Trao đổi chéo', 'Crossing over'),
-  gametes: L('Bốn loại giao tử', 'Four kinds of gamete'),
-  offspring: L('Đời con Fa', 'Offspring Fa'),
-} as const;
-/** Without crossing over. */
-const STEP_NAME_NONE = {
-  ...STEP_NAME,
-  crossing: L('Không trao đổi chéo', 'No crossing over'),
-  gametes: L('Hai loại giao tử', 'Two kinds of gamete'),
-} as const;
-const playerSteps = (crossing: boolean) =>
-  STEPS.map((s) => ({ name: (crossing ? STEP_NAME : STEP_NAME_NONE)[s.id], end: s.end }));
-const WITH = playerSteps(true);
-const WITHOUT = playerSteps(false);
-
 export function Linkage3DView({ top, label }: { top: ReactNode; label: string }) {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
-  const { parent, cells } = useLinkage();
+  const { parent, cells, course } = useLinkage();
   const crossing = parent === 'male' ? 0 : cells;
   const f = frequencyFromCells(crossing);
   // Two decimals, as in the 2D view: the shares shown add up to 100 %.
@@ -69,8 +52,6 @@ export function Linkage3DView({ top, label }: { top: ReactNode; label: string })
     `${percent(crossing)} tế bào có trao đổi chéo → f = ${percent(f)}`,
     `cells with a crossover: ${percent(crossing)} → f = ${percent(f)}`,
   );
-  // Another parent, or crossing over at all, is another story; another share only moves the columns.
-  const playback = useStepPlayback(TOTAL, `${parent}|${String(f > 0)}`, f);
   return (
     <Bio3DView
       lesson="geneLinkage"
@@ -87,8 +68,7 @@ export function Linkage3DView({ top, label }: { top: ReactNode; label: string })
           }),
         buildKey: `${String(f)}|${parent}|${locale}`,
         label,
-        time: playback.t,
-        clock: playback.playing ? playback.now : undefined,
+        time: storyTime(linkageStory({ parent, cells }), course),
         viewDir: VIEW_DIR,
         aspect: 1.7,
       }}
@@ -97,13 +77,6 @@ export function Linkage3DView({ top, label }: { top: ReactNode; label: string })
           {top}
           <span className="chem-chip">{Lz(frequency)}</span>
         </>
-      }
-      bottom={
-        <StepPlayer
-          playback={playback}
-          steps={f > 0 ? WITH : WITHOUT}
-          play={L('Phát giảm phân và phép lai phân tích', 'Play meiosis and the testcross')}
-        />
       }
       caption={[
         COLOURS,
