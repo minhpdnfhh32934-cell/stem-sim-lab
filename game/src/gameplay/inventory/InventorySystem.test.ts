@@ -4,7 +4,7 @@ import type { Vec3 } from '../../core/math';
 import type { Game } from '../../game/Game';
 import type { GameEvents } from '../../game/GameEvents';
 import { bootTestGame, flush, lookAt, placePlayer, untilIdle } from '../../game/testing';
-import { basesAsBefore } from '../../game/stockTesting';
+import { basesAsBefore, takeFromShelf } from '../../game/stockTesting';
 import type { SaveData } from '../../persistence/saveData';
 import { MemorySaveStorage } from '../../persistence/SaveSystem';
 import { arrivalPose } from '../../world/arrival';
@@ -323,6 +323,64 @@ describe('carrying across scenes', () => {
     run(game, 2);
     // Left in the hub, it is back at its placement: dynamic poses are not saved (as before).
     expect(distance(game.physics.body(BALL)!.position, BALL_REST)).toBeLessThan(0.01);
+  });
+});
+
+describe('a tablet put away in one room and taken out in another', () => {
+  const TABLET = 'phys-kinematics/tablet-1';
+  /** A new game with the tablet taken from its dock and put away there (Q). */
+  async function carrying(storage = new MemorySaveStorage()) {
+    const { game } = await bootTestGame({ storage });
+    await game.newGame('researcher-male');
+    await game.scenes.load('physics-lab');
+    run(game, 0.5);
+    takeFromShelf(game, TABLET);
+    run(game, 0.5);
+    press(game, 'stow');
+    expect(game.inventory.holds(TABLET)).toBe(true);
+    return game;
+  }
+  /** Q brings it into the hands, by the player, and there it stays. */
+  function expectInHands(game: Game) {
+    press(game, 'stow');
+    expect(game.interaction.heldId).toBe(TABLET);
+    run(game, 1);
+    expect(game.interaction.heldId).toBe(TABLET);
+    const [x, , z] = game.world.entity(TABLET)!.pose.position;
+    const [px, , pz] = game.state.player.position;
+    expect(Math.hypot(x - px, z - pz)).toBeLessThan(1);
+  }
+
+  it('comes into the hands in another room of the same scene, and in another scene', async () => {
+    const game = await carrying();
+    placePlayer(game, [0, 0, 0]);
+    run(game, 0.3);
+    expectInHands(game);
+    press(game, 'stow');
+    await game.scenes.load('simlab-hub');
+    run(game, 0.3);
+    expectInHands(game);
+    game.interaction.drop();
+    run(game, 1);
+    await game.scenes.load('physics-lab');
+    run(game, 1);
+    // Left where its own scene was not there: back in its dock, not under the floor.
+    expect(game.stock.isStored(TABLET)).toBe(true);
+    expect(game.world.entity(TABLET)).toBeUndefined();
+  });
+
+  it('comes into the hands after Continue too', async () => {
+    const storage = new MemorySaveStorage();
+    const game = await carrying(storage);
+    placePlayer(game, [0, 0, 0]);
+    run(game, 0.3);
+    expect(game.save()?.ok).toBe(true);
+    await flush();
+    game.dispose();
+    const { game: again } = await bootTestGame({ storage });
+    expect((await again.continueGame()).ok).toBe(true);
+    run(again, 0.5);
+    expectInHands(again);
   });
 });
 

@@ -75,8 +75,11 @@ export interface ContainerHomes {
 
 interface Tracked {
   readonly entity: WorldEntity;
-  /** Session frame − scene frame for its scene (a neighbour's campus offset), fixed at spawn. */
-  readonly offset: Vec3;
+  /**
+   * Session frame − scene frame for its scene (a neighbour's campus offset), fixed at spawn; null
+   * for a thing taken out of the bag where its own scene is not resident (looked up when kept).
+   */
+  readonly offset: Vec3 | null;
   /** Its placement pose, session frame. */
   readonly position: Vec3;
   readonly rotation: Quat;
@@ -225,11 +228,8 @@ export class ContainerSave implements GameSystem, ContainerHomes {
     if (!found || !keptAt(entity.item, found.placement)) return;
     const { position: at, rotation } = entity.pose;
     const [px, py, pz] = found.placement.position;
-    const session = this.deps.world?.room(found.room.id);
-    const offset: Vec3 = session
-      ? ([0, 1, 2].map(
-          (i) => (session.bounds.min[i] ?? 0) - (found.room.bounds.min[i] ?? 0),
-        ) as Vec3)
+    const offset: Vec3 | null = this.deps.world
+      ? this.offsetOf(found.room)
       : [at[0] - px, at[1] - (py + entity.item.visual.size[1] / 2), at[2] - pz];
     const stock = stocked(entity.item, found.placement);
     this.tracked.set(entity.id, {
@@ -240,13 +240,30 @@ export class ContainerSave implements GameSystem, ContainerHomes {
       stock,
     });
     const saved = this.deps.state.world.objects[entity.id];
-    if (!saved) return;
+    if (!saved || !offset) return;
     for (let i = 0; i < 3; i++) at[i] = (saved.position[i] ?? 0) + (offset[i] ?? 0);
     for (let i = 0; i < 4; i++) rotation[i] = saved.rotation[i] ?? 0;
   }
 
-  /** Its pose now, in its scene's coordinates, into `world.objects`. */
-  private keep({ entity, offset }: Tracked): void {
+  /** Session frame − scene frame of a room's scene now, or null: it is not resident. */
+  private offsetOf(room: RoomDefinition): Vec3 | null {
+    const session = this.deps.world?.room(room.id);
+    if (!session) return null;
+    const [a, b] = [session.bounds.min, room.bounds.min];
+    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  }
+
+  /**
+   * Its pose now, in its scene's coordinates, into `world.objects`; none for a thing lying where
+   * its own scene is not resident: it has no place there, so it goes home (its shelf, its placement).
+   */
+  private keep({ entity, offset: fixed }: Tracked): void {
+    const home = this.deps.rooms.tryGet(entity.roomId);
+    const offset = fixed ?? (home ? this.offsetOf(home) : null);
+    if (!offset) {
+      this.forget(entity.id);
+      return;
+    }
     const [x, y, z] = entity.pose.position;
     const [qx, qy, qz, qw] = entity.pose.rotation;
     this.deps.state.world.objects[entity.id] = {
