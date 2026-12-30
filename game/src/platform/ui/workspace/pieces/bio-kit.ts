@@ -1,4 +1,4 @@
-import type { Texts } from '../../../../core/i18n';
+import { decimal, type Texts } from '../../../../core/i18n';
 import type { SessionState } from '../../../../simulation/ExperimentSession';
 import {
   type ExperimentDefinition,
@@ -96,8 +96,8 @@ export function resultValue(f: Frame, id: string): number {
 }
 
 /** The text of a variable's value in its unit (a dash for none). */
-export function valueText(value: number, unit: string): string {
-  return Number.isFinite(value) ? formatQuantity(value, unit) : '—';
+export function valueText(value: number, unit: string, texts: Texts): string {
+  return Number.isFinite(value) ? formatQuantity(value, unit, texts) : '—';
 }
 
 // ---- write only on change ---------------------------------------------------------------------
@@ -356,14 +356,14 @@ export function liveRow(kit: Kit, parent: HTMLElement, variable: string): (f: Fr
       row.append(name, ' ', el('span', 'bio-symbol', m?.symbol ?? ''), ' ', output);
       parent.append(row);
       const unit = m?.unit ?? '';
-      write = bindNumber(output, (v) => valueText(v, unit));
+      write = bindNumber(output, (v) => valueText(v, unit, kit.texts));
     }
     write(num(f.s, variable));
   };
 }
 
 /** One fixed input as a labelled row: "M_eye 10 ×"; none for a hidden input. */
-export function inputRow(parent: HTMLElement, id: string): (f: Frame) => void {
+export function inputRow(kit: Kit, parent: HTMLElement, id: string): (f: Frame) => void {
   let write: ((value: number) => void) | null = null;
   return (f) => {
     if (!write) {
@@ -374,7 +374,7 @@ export function inputRow(parent: HTMLElement, id: string): (f: Frame) => void {
         const row = el('p', 'bio-row');
         row.append(el('span', 'bio-symbol', shown.symbol), ' ', output);
         parent.append(row);
-        write = bindNumber(output, (v) => valueText(v, shown.unit));
+        write = bindNumber(output, (v) => valueText(v, shown.unit, kit.texts));
       }
     }
     write(inputValue(f, id));
@@ -409,7 +409,7 @@ export function parameterRow(kit: Kit, parent: HTMLElement, id: string): (f: Fra
         const row = el('p', 'bio-row');
         row.append(el('span', 'bio-name', kit.texts.of(param, 'label')), ' ', output);
         parent.append(row);
-        write = bindNumber(output, (v) => valueText(v, param.unit));
+        write = bindNumber(output, (v) => valueText(v, param.unit, kit.texts));
       }
     }
     write(num(f.p, id));
@@ -436,7 +436,7 @@ export function resultRow(kit: Kit, parent: HTMLElement, id: string): (f: Frame)
         parent.append(row);
         write = bindNumber(output, (v) => {
           const named = resultClass(result, Number.isFinite(v) ? v : null, kit.texts);
-          return valueText(v, result.unit) + (named ? ` · ${named}` : '');
+          return valueText(v, result.unit, kit.texts) + (named ? ` · ${named}` : '');
         });
       }
     }
@@ -566,7 +566,10 @@ export function choices(
         input.value = String(preset.value);
         const made = icon ? icon(preset, f) : null;
         if (made) label.append(made.node);
-        label.append(input, el('span', 'bio-choice-label', texts.of(preset, 'label')));
+        label.append(
+          input,
+          el('span', 'bio-choice-label', decimal(texts.of(preset, 'label'), texts)),
+        );
         group.append(label);
         const option = {
           value: preset.value,

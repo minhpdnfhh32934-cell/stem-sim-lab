@@ -429,7 +429,7 @@ function handset(c: CanvasRenderingContext2D, x: number, y: number, u: number, t
 }
 
 /** Text broken into lines that fit `width`. */
-function wrap(c: CanvasRenderingContext2D, text: string, width: number): string[] {
+export function wrap(c: CanvasRenderingContext2D, text: string, width: number): string[] {
   const lines: string[] = [];
   let line = '';
   for (const word of text.split(' ')) {

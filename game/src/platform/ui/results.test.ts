@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { bundledContent } from '../../content';
+import strings from '../../content/strings.json';
 import { createTexts } from '../../core/i18n';
 import { benchFixture, ohmModel } from '../../game/benchFixture';
 import {
   type ExperimentDefinition,
   ExperimentDefinitionSchema,
+  isYesNo,
   resultClass,
 } from '../../simulation/experiment';
 import { runCsv } from '../../simulation/csv';
@@ -14,6 +16,7 @@ import { ellipticK, pendulumModel } from '../../simulation/models/pendulum';
 import { projectileModel } from '../../simulation/models/projectile';
 import type { RunRecord } from '../../simulation/RunRecord';
 import {
+  analysisHeads,
   changedSettings,
   COMPARE_LIMIT,
   comparisonGraphs,
@@ -22,11 +25,13 @@ import {
   graphData,
   graphFor,
   resultRows,
+  rowText,
   resultsColumn,
   resultSummary,
   runLabels,
   runOutcome,
   runSettings,
+  suppliedInputs,
   toggleRun,
   withClass,
 } from './results';
@@ -40,6 +45,24 @@ const inputs = { velocity: 12, angle: 45, gravity: 9.81, height: 0 };
 const pendulum = parse('pendulum');
 const swingInputs = { length: 1, angle: 20, gravity: 9.81, mass: 0.5, omega0: 0 };
 
+describe('the analysis table’s heads', () => {
+  const vi = createTexts(strings, () => 'vi');
+
+  it('name a setting and what was measured of it apart; the others are the symbol and unit', () => {
+    const ohms = parse('ohms-law');
+    const heads = (texts?: typeof vi) => analysisHeads(ohms, ohms.analyses[0]!, texts);
+    expect(heads().slice(3, 6)).toEqual(['U set (V)', 'U (V)', 'I (A)']);
+    expect(heads(vi).slice(3, 6)).toEqual(['U đặt (V)', 'U (V)', 'I (A)']);
+    for (const { id } of bundledContent.experiments as { id: string }[]) {
+      const d = parse(id);
+      for (const a of d.analyses) {
+        const all = analysisHeads(d, a, vi);
+        expect([...new Set(all)], `${id}/${a.id}`).toEqual(all);
+      }
+    }
+  });
+});
+
 describe('results presentation data', () => {
   it('puts theory, measurement and error side by side for a completed run', () => {
     const run = new ExperimentRuntime('r', definition, projectileModel, inputs);
@@ -52,6 +75,12 @@ describe('results presentation data', () => {
     expect(range.errorPercent).toBeLessThan(1e-9);
     expect(rows[2]!.errorPercent).toBeLessThan(0.01); // apex between steps, ≤ g·dt²/8
     expect(formatError(rows[1]!.errorPercent)).toMatch(/^(0\.00 %|< 0\.01 %)$/);
+  });
+
+  it("names what the apparatus supplied by its symbol, never an adjustment by its input's id", () => {
+    const off = { ...inputs, height: 0.59, tapeZero: 0, tapeSkew: 30 };
+    const run = new ExperimentRuntime('r', definition, projectileModel, off);
+    expect(suppliedInputs(definition, run)).toEqual([['h', '0.59 m']]);
   });
 
   it('claims no measurement for a stopped run', () => {
@@ -350,6 +379,34 @@ describe('result classes and table values', () => {
     expect(resultClass({ ...current, classes: [{ max: 1, label: 'Low' }] }, 2)).toBeNull();
     expect(withClass('0.3 A', 'Strong')).toBe('0.3 A (Strong)');
     expect(withClass('0.3 A', null)).toBe('0.3 A');
+  });
+
+  it('shows a yes / no value as its word alone, in one run, a comparison and a summary', () => {
+    const flags = (bundledContent.experiments as { id: string }[]).flatMap(({ id }) =>
+      parse(id)
+        .results.filter(isYesNo)
+        .map((r) => `${id}/${r.id}`),
+    );
+    // A count (the karyotype's Y chromosomes) and a probability (the cross's p) keep their number.
+    expect(flags.sort()).toEqual([
+      'cell-division/identical',
+      'converging-lens/sharp',
+      'food-tests/positive',
+      'inclined-plane/slides',
+      'refraction/tir',
+    ]);
+    const lens = parse('converging-lens');
+    expect(Object.fromEntries(resultSummary(lens, { sharp: 1 }))).toMatchObject({
+      'Sharp image on the screen': 'Yes',
+    });
+    expect(Object.fromEntries(resultSummary(lens, { sharp: 0 }, vi))).toMatchObject({
+      'Ảnh rõ nét trên màn': 'Không',
+    });
+    const row = { unit: '', integer: false, theory: 1, measured: 0, yesNo: true };
+    const named = { ...row, theoryClass: 'Yes', measuredClass: 'No' };
+    expect([rowText(named, 'theory'), rowText(named, 'measured')]).toEqual(['Yes', 'No']);
+    expect(rowText({ ...named, yesNo: false }, 'measured')).toMatch(/^0\.000 +\(No\)$/);
+    expect(rowText({ ...named, measured: null, measuredClass: null }, 'measured')).toBe('—');
   });
 
   it('writes table values to three decimals, keeping two significant figures of a small one', () => {

@@ -796,9 +796,11 @@ const COMPARE = '[ \\t]*[<>≤≥]=?';
 const NO_WORD = String.raw`(?!(?:khi|hay|do|if|when|for|and|or|so)(?!\p{L}))`;
 // What an expression is made of: signs, digits, one-letter symbols, "ab", "sin"; never "nên", "pH".
 const EXPRESSION = String.raw`(?:[^\p{L}\n.,;:=⇒→]|[.,](?=\d)|Δ?(?:${NO_WORD}[a-z]{1,4}|(?![a-z])\p{L})(?!\p{L}))*`;
+// A function's earlier piece with its domain: "f(x) = x^2,0 < x < 1; " before "2^3,1 < x < 2".
+const PIECE_BEFORE = String.raw`(?:\p{L}\(\p{L}\)|(?<!\p{L})y)[ \t]*=(?:[^\n.]|\.\d){0,200}[<>≤≥](?:[^\n.;]|\.\d){0,60}(?:;|(?<!\p{L})(?:và|hoặc))[ \t]*`;
 // "10^-4,7 < x < 10^-3": the comparison itself starts with a power of a number, so no function
-// stands before the comma. Not "x + 2^2,1 < x < 3" nor "f(x) = 2^2,1 < x < 3".
-const NUMBER_POWER = String.raw`(?<![\p{L}\d.,_^)}\]]|[=+\-−·⋅×*/√][ \t]*)\d+(?:[.,]\d+)?\^[+\-−]?\d+`;
+// stands before the comma. Not "x + 2^2,1 < x < 3" nor "f(x) = 2^2,1 < x < 3", nor a next piece.
+const NUMBER_POWER = String.raw`(?<![\p{L}\d.,_^)}\]]|[=+\-−·⋅×*/√][ \t]*|${PIECE_BEFORE})\d+(?:[.,]\d+)?\^[+\-−]?\d+`;
 /**
  * The comma of "f(x) = x^2,1 < x/2 < 3": x² and where it holds. After a power, a number that is
  * compared belongs to the exponent only when the other side is numbers alone ("10^-4,7 > 10^-7",
@@ -806,7 +808,7 @@ const NUMBER_POWER = String.raw`(?<![\p{L}\d.,_^)}\]]|[=+\-−·⋅×*/√][ \t]
  * "f(x) =" it is always the domain.
  */
 export const DOMAIN_COMMA =
-  String.raw`(?<!${NUMBER_POWER}),(?=\d+${COMPARE}(?!(?<!\p{L}\(\p{L}\)[ \t]*=[^\n.;]{0,120})${NUMERIC}(?:${COMPARE}${NUMERIC})*` +
+  String.raw`(?<!${NUMBER_POWER}),(?=\d+(?:[.,]\d+)?${COMPARE}(?!(?<!\p{L}\(\p{L}\)[ \t]*=[^\n.;]{0,120})${NUMERIC}(?:${COMPARE}${NUMERIC})*` +
   String.raw`(?![\p{L}\d^({[]|[.,]\d|[ \t]*[+\-−·⋅×*/|√<>≤≥]|[ \t]+(?![ \t])(?:[({[]${EXPRESSION}[)}\]]|(?:sin|cos|tan|cot|log|ln|lg|exp)(?!\p{L})|${EXPRESSION}[<>≤≥]|Δ?[a-zα-ωDEGIOQRUXYZ](?!\p{L})))))`;
 const DOMAIN_AFTER_POWER = new RegExp(String.raw`(?<=\^[+\-−]?\d+)${DOMAIN_COMMA}`, 'gu');
 

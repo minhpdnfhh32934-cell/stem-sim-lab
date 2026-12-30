@@ -112,6 +112,10 @@ const IMPACT_MIN = 0.7;
 const IMPACT_QUIET_S = 0.08;
 /** A step that loses at most this share of the move it wanted is a free one (`detectStop`). */
 const FREE_LOSS = 0.1;
+/** A step that gains less than this share of the way it wanted is asked for again (`freeStep`)… */
+const NO_GAIN = 0.02;
+/** …this far (m) off the floor and off what it touches. */
+const FREE_BY = 0.005;
 /** A pour spout further than this (m) from its item's axis is held ahead of the view (grab). */
 const SPOUT_OFF_AXIS = 0.005;
 
@@ -443,6 +447,8 @@ export class PhysicsSystem
     string,
     { body: RigidBody; halfHeight: number; x: number; z: number; applied: boolean }
   >();
+  /** The leaves of walk-through doors asked to open and not open yet (`besideLeaf`). */
+  private readonly opening = new Set<Leaf>();
   /** Hinged leaves by their item's entity id: turned inside the step, like door leaves. */
   private readonly swings = new Map<string, Swing>();
   private readonly leafTurn = { x: 0, y: 0, z: 0, w: 1 };
@@ -495,6 +501,7 @@ export class PhysicsSystem
   // Reused Rapier vectors so stepping does not allocate.
   private readonly desired = { x: 0, y: 0, z: 0 };
   private readonly movement = { x: 0, y: 0, z: 0 };
+  private readonly freed = { x: 0, y: 0, z: 0 };
   private readonly next = { x: 0, y: 0, z: 0 };
   private readonly t = { x: 0, y: 0, z: 0 };
   private readonly q = { x: 0, y: 0, z: 0, w: 1 };
@@ -573,6 +580,16 @@ export class PhysicsSystem
       }),
     );
     s.add(events.subscribe('SceneUnloaded', () => this.clearScene()));
+    s.add(
+      events.subscribe('DoorChanged', ({ doorIds, state }) => {
+        for (const id of doorIds) {
+          const leaf = this.leaves.get(id);
+          if (!leaf) continue;
+          if (state === 'preparing' || state === 'opening') this.opening.add(leaf);
+          else this.opening.delete(leaf);
+        }
+      }),
+    );
     s.add(events.subscribe('SceneAttached', ({ sceneId }) => this.attachRooms(sceneId)));
     s.add(events.subscribe('SceneDetached', ({ sceneId }) => this.detachRooms(sceneId)));
   }
@@ -821,6 +838,7 @@ export class PhysicsSystem
     this.rollers.clear();
     this.underfoot.clear();
     this.leaves.clear();
+    this.opening.clear();
     this.agents.clear();
     this.entityByBody.clear();
     this.entityByCollider.clear();
@@ -1881,7 +1899,7 @@ export class PhysicsSystem
     );
   }
 
-  /** Before a step: a leaf whose fraction changed is sent there, and Rapier moves it in the step. */
+  /** Before a step: a leaf whose fraction changed is put there; a hinged one is turned in the step. */
   private moveLeaves(): void {
     for (const leaf of this.leaves.values()) {
       if (leaf.f === leaf.applied) continue;
@@ -1889,7 +1907,9 @@ export class PhysicsSystem
       this.leafAt.x = leaf.closed[0] + leaf.slide[0] * leaf.f;
       this.leafAt.y = leaf.closed[1] + leaf.slide[1] * leaf.f;
       this.leafAt.z = leaf.closed[2] + leaf.slide[2] * leaf.f;
-      leaf.body.setNextKinematicTranslation(this.leafAt);
+      // Placed, not driven there: the character controller carries whoever touches a driven body
+      // along with it, and a door sliding open took the player into its pocket (2026-12-29).
+      leaf.body.setTranslation(this.leafAt, true);
     }
     for (const swing of this.swings.values()) {
       if (swing.f === swing.applied) continue;
@@ -2456,6 +2476,8 @@ export class PhysicsSystem
     this.uprighting.delete(entry);
     this.driven.delete(entry);
     this.watched.delete(entry);
+    const leaf = this.leaves.get(entityId);
+    if (leaf) this.opening.delete(leaf);
     this.leaves.delete(entityId);
     this.entityByBody.delete(entry.body.handle);
     this.world?.removeRigidBody(entry.body); // also removes its colliders
@@ -2714,16 +2736,81 @@ export class PhysicsSystem
     );
     controller.computedMovement(this.movement);
     this.detectStop(h, controller);
+    const standing = this.grounded;
     // Still rising from a jump: not on the ground, though it is still within the controller's
     // reach of it (else the next step would take the rise away and snap the capsule back down).
     this.grounded = this.verticalSpeed > 0 ? false : controller.computedGrounded();
     // Rising into a ceiling (or a shelf): the rise ends there, the fall begins.
     if (this.desired.y > 0 && this.movement.y < this.desired.y * 0.5) this.verticalSpeed = 0;
+    const leaf = this.opening.size > 0 ? this.leafMet(controller) : null;
+    if (standing && this.grounded) this.freeStep(player, controller, rapier);
     const t = player.body.translation(this.t);
+    if (leaf) this.besideLeaf(leaf, t);
     this.next.x = t.x + this.movement.x;
     this.next.y = t.y + this.movement.y;
     this.next.z = t.z + this.movement.z;
     player.body.setNextKinematicTranslation(this.next);
+  }
+
+  /** The leaf still to open that the controller's last move touched, or null. */
+  private leafMet(controller: KinematicCharacterController): Leaf | null {
+    for (let i = 0; i < controller.numComputedCollisions(); i++) {
+      const body = controller.computedCollision(i)?.collider?.parent()?.handle;
+      for (const leaf of this.opening) if (leaf.body.handle === body) return leaf;
+    }
+    return null;
+  }
+
+  /**
+   * A player walking against a door that is about to open waits before it: not taken along the leaf
+   * away from the doorway's middle, and past it, by the little their view is off that middle.
+   */
+  private besideLeaf({ slide, closed }: Leaf, at: Readonly<{ x: number; z: number }>): void {
+    const { movement } = this;
+    const along = movement.x * slide[0] + movement.z * slide[2];
+    const from = (at.x - closed[0]) * slide[0] + (at.z - closed[2]) * slide[2];
+    if (along * from <= 0) return;
+    const k = along / (slide[0] ** 2 + slide[2] ** 2);
+    movement.x -= k * slide[0];
+    movement.z -= k * slide[2];
+  }
+
+  /**
+   * A walking step that gained nothing, asked for once more just off the floor and off the first
+   * thing touched. Standing on the floor, the controller may take what the capsule touches for an
+   * obstacle even to a step leading away from it, or stay at a corner it should slide around: the
+   * player could not step back from the wardrobe, nor pass a door's edge (2026-12-29). The answer
+   * is taken only if it does go the way wanted: against a wall the player stands still.
+   */
+  private freeStep(
+    player: PlayerBody,
+    controller: KinematicCharacterController,
+    rapier: Rapier,
+  ): void {
+    const { x, z } = this.desired;
+    const enough = NO_GAIN * (x * x + z * z);
+    if (enough === 0 || this.movement.x * x + this.movement.z * z >= enough) return;
+    this.desired.y = FREE_BY;
+    for (let i = 0; i < controller.numComputedCollisions(); i++) {
+      const n = controller.computedCollision(i)?.normal1;
+      const across = n ? Math.hypot(n.x, n.z) : 0;
+      if (!n || across < 0.5) continue; // the floor
+      // Along it, not into it, and a little off.
+      const off = FREE_BY - Math.min(0, (x * n.x + z * n.z) / across);
+      this.desired.x += (n.x / across) * off;
+      this.desired.z += (n.z / across) * off;
+      break;
+    }
+    controller.computeColliderMovement(
+      player.collider,
+      this.desired,
+      rapier.QueryFilterFlags.EXCLUDE_SENSORS,
+      PLAYER_GROUPS,
+    );
+    const free = controller.computedMovement(this.freed);
+    if (free.x * x + free.z * z < enough) return;
+    this.movement.x = free.x;
+    this.movement.z = free.z;
   }
 
   /**

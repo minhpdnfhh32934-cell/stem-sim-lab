@@ -99,14 +99,9 @@ export const hh12b16Electrolysis: StudioScenario = {
             why: L('Đứng sau Au³⁺ trong dãy điện hóa.', 'Next after Au³⁺ in the series.'),
           },
           {
-            id: 'hg',
-            text: L('Hg²⁺', 'Hg²⁺'),
-            why: L('Đứng sau Ag⁺.', 'Next after Ag⁺.'),
-          },
-          {
             id: 'cu',
             text: L('Cu²⁺', 'Cu²⁺'),
-            why: L('Đứng sau Hg²⁺.', 'Next after Hg²⁺.'),
+            why: L('Đứng sau Ag⁺.', 'Next after Ag⁺.'),
           },
           {
             id: 'h',

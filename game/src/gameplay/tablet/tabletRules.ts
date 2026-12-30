@@ -1,4 +1,4 @@
-import type { Texts } from '../../core/i18n';
+import { decimal, type Texts } from '../../core/i18n';
 import {
   type ExperimentDefinition,
   type ExperimentParameter,
@@ -118,7 +118,7 @@ export function simulationChoices(
 ): SimulationChoice[] {
   const choices = parameter.presets.map((preset) => ({
     value: preset.value,
-    label: texts.of(preset, 'label'),
+    label: decimal(texts.of(preset, 'label'), texts),
     real: preset.value === parameter.default,
   }));
   return [...choices.filter((c) => c.real), ...choices.filter((c) => !c.real)];

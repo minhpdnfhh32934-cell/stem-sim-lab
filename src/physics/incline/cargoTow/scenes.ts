@@ -262,7 +262,7 @@ export const cargoTow: PhysicsScene = {
   params: [totalMassParam, forceParam, lengthParam, gravityParam],
   defaults: CARGO_TOW_DEFAULTS,
   engineParams: cargoEngineParams,
-  validate: (p) => signErrors(cargoTow.params, p, ['m', 'length'], ['g']),
+  validate: (p) => signErrors(cargoTow.params, p, ['m', 'length'], ['F', 'g']),
   scienceCard: () => ({
     title: L('Định luật II Newton', "Newton's second law"),
     model: L(
@@ -296,8 +296,8 @@ export const cargoTow: PhysicsScene = {
     ),
     confidence: 'exact',
     confidenceNote: L(
-      'Nghiệm đóng được so với engine phys.incline và tích phân DOPRI5 cho sự kiện đến vạch.',
-      'The closed form is compared with the phys.incline engine and a DOPRI5 finish-line event.',
+      'Nghiệm đóng được so với engine phys.incline và, khi F > 0, với tích phân DOPRI5 cho sự kiện đến vạch.',
+      'The closed form is compared with the phys.incline engine and, when F > 0, with a DOPRI5 finish-line event.',
     ),
     method: L(
       'Engine dùng bước gia tốc không đổi chính xác; xe dừng tại mép đường.',

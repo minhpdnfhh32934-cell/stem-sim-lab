@@ -405,10 +405,15 @@ export class MultiplayerPage {
     this.renderChoice(usable);
 
     this.status.textContent = !this.rooms.available
-      ? t.ui(
-          'room.unavailable',
-          'Multiplayer needs the room server: start the game with “npm run preview:lan” (after npm run build) or “npm run dev:lan” on one computer, then open the address it shows on the others (same network).',
-        )
+      ? import.meta.env.DEV
+        ? t.ui(
+            'room.unavailable',
+            'Multiplayer needs the room server: start the game with “npm run preview:lan” (after npm run build) or “npm run dev:lan” on one computer, then open the address it shows on the others (same network).',
+          )
+        : t.ui(
+            'room.notRunning',
+            'The room server is not running, so playing together does not work now. In the SimLab app it starts by itself: go back to SimLab, then open the game again.',
+          )
       : this.rooms.lost
         ? t.ui('room.lost', 'The connection to the room server was lost: reload the page.')
         : this.refusalText(this.rooms.refusal);

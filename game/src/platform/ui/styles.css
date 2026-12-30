@@ -145,6 +145,13 @@ body,
   text-shadow: 0 1px 2px #000;
 }
 
+/* On a white wall or bench, white words need something behind them. */
+.hud-prompt:not(:empty) {
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: rgb(14 20 30 / 62%);
+}
+
 .hud-prompt kbd,
 .hotbar-label kbd {
   display: inline-block;
@@ -1008,6 +1015,10 @@ html:not([data-device='computer']) .results-main {
   font-weight: 600;
 }
 
+.results-graphs .graph-title.long {
+  font-size: 11px;
+}
+
 .results-graphs .tick.x {
   text-anchor: middle;
 }
@@ -1068,7 +1079,7 @@ html:not([data-device='computer']) .results-main {
   pointer-events: none;
 }
 
-#app:has(.results-panel:not(.hidden)) :is(.hotbar, .hotbar-label),
+#app:has(.results-panel:not(.hidden)) :is(.hotbar, .hotbar-label, .explain-hint),
 #app:has(.inventory-panel:not(.hidden)) :is(.results-panel, .hud-hint, .hotbar, .hotbar-label) {
   display: none;
 }
@@ -2991,6 +3002,15 @@ button.slot:focus-visible {
   font-size: var(--text-md);
   line-height: 1.4;
   pointer-events: auto;
+}
+
+/* A long experiment name in the list never widens the panel past the screen. */
+.demo-picker {
+  min-width: 0;
+}
+
+.demo-select {
+  max-width: 100%;
 }
 
 .task-line kbd {

@@ -107,6 +107,8 @@ interface Drawn {
   /** The gauges' liquid heights and signed arrows: one, or one per species. */
   fill: number | Record<string, number>;
   arrow: number | Record<string, number>;
+  /** Predator and prey: the bright point on the phase board, as shares of its x and y axes. */
+  bead?: [number, number];
 }
 const drawn = <K extends keyof Drawn>(key: K): Drawn[K] => {
   const s = window.__simlabBio3d?.state() as Drawn | null | undefined;
@@ -260,6 +262,7 @@ describe.each([
       Number((text ?? '').split(' = ')[1]?.replace(',', '.').replace('−', '-'));
     /** Liquid height per unit written beside it, one per gauge: the same at every beat. */
     const scale: number[] = [];
+    const axes: number[] = [];
     const arrows = new Set<string>();
     everyBeat(300, slow, () => {
       const [fill, arrow] = [each(drawn('fill')), each(drawn('arrow'))];
@@ -269,6 +272,12 @@ describe.each([
         expect(output()).toContain(` · ${String(number)}`);
         const height = (fill[k] ?? NaN) / read(number);
         expect(height / (scale[k] ??= height)).toBeCloseTo(1, 2);
+        // The bright point stands at the coordinates written, not at the next ones.
+        const share = drawn('bead')?.[k];
+        if (share !== undefined) {
+          const axis = share / read(number);
+          expect(axis / (axes[k] ??= axis)).toBeCloseTo(1, 2);
+        }
         // A short arrow is hidden (0); one that shows points the way the rate written says.
         if (!arrow[k]) return;
         expect(Math.sign(arrow[k])).toBe(Math.sign(read(rate)));

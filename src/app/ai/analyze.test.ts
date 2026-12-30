@@ -69,6 +69,8 @@ describe('AI controller', () => {
     setTransportForTests(transport({ chat: () => Promise.reject(new AiError('http', message)) }));
     await analyze('Một vật rơi tự do từ độ cao 20 m.');
     expect(useAnalyzeStore.getState().error?.code).toBe(code);
+    // The learner reads the status at most, never the server's own words.
+    expect(useAnalyzeStore.getState().error?.detail).toMatch(/^\d*$/);
   });
 
   // A local runtime's error, whatever status or code it carries, is never explained as a cloud

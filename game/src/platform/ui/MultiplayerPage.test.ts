@@ -12,7 +12,11 @@ const check = (text: string): LineCheck =>
   text.includes('muốn chết') ? 'crisis' : text.includes('0912') ? 'personalData' : 'ok';
 
 /** The page inside SimLab (its flag is read once, as the module loads), the room server up. */
-async function page(played: SaveSlot[] = [], open: { id: string; name: string }[] = []) {
+async function page(
+  played: SaveSlot[] = [],
+  open: { id: string; name: string }[] = [],
+  available = true,
+) {
   vi.resetModules();
   vi.stubEnv('VITE_SIMLAB_EMBED', '1');
   vi.stubGlobal('document', fakeDocument());
@@ -34,7 +38,7 @@ async function page(played: SaveSlot[] = [], open: { id: string; name: string }[
     slots: { list: () => played, get: (id: string) => played.find((s) => s.id === id) },
   } as unknown as Game;
   const rooms = {
-    available: true,
+    available,
     lost: false,
     rooms: open.map((r) => ({ ...r, host: 'An', players: 1, max: 8 })),
     refusal: null,
@@ -66,12 +70,23 @@ async function page(played: SaveSlot[] = [], open: { id: string; name: string }[
     root.all('multiplayer-play')[0]!.fire('click');
     return { asked: field !== undefined, status: status() };
   };
-  return { create, replay, name: name!, onPlay, kept };
+  return { create, replay, status, name: name!, onPlay, kept };
 }
 
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+});
+
+describe('without a room server', () => {
+  it('a learner is told what to do in the app; the commands are for a development build', async () => {
+    vi.stubEnv('DEV', false);
+    const { status } = await page([], [], false);
+    expect(status()).toMatch(/^The room server is not running.*open the game again\.$/);
+    expect(status()).not.toContain('npm');
+    vi.stubEnv('DEV', true);
+    expect((await page([], [], false)).status()).toContain('npm run dev:lan');
+  });
 });
 
 describe('names on the Multiplayer page inside SimLab', () => {

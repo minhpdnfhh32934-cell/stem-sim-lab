@@ -130,6 +130,40 @@ describe('organic chemistry basics (HH11 Bài 10, 12, 13)', () => {
     expect(wrong).toEqual([]);
   });
 
+  it('refuses percentages that are not those of the formula the ratio gives', () => {
+    // Near 1 : 2 : 1 with M = 180, but glucose has 40 % C, not 41 %.
+    for (const o of [52.4, null])
+      expect(molecularFormula({ percent: pct(41, 6.6, o), M: 180 })).toEqual({
+        ok: false,
+        reason: 'mismatch',
+      });
+    // The answer always gives the typed percentages back, however rough the ratio was.
+    let found = 0;
+    for (let c = 380; c <= 420; c++)
+      for (let h = 60; h <= 73; h++) {
+        const r = molecularFormula({ percent: pct(c / 10, h / 10, null), M: 180 });
+        if (!r.ok) continue;
+        found++;
+        const back = massPercent(r.molecular);
+        const at = `${String(c / 10)} ${String(h / 10)} ${formulaText(r.molecular)}`;
+        const tol = c % 10 || h % 10 ? 0.15 : 0.5;
+        expect(Math.abs(back.C - c / 10), at).toBeLessThanOrEqual(tol + 1e-9);
+        expect(Math.abs(back.H - h / 10), at).toBeLessThanOrEqual(tol + 1e-9);
+      }
+    expect(found).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ['ethanol', pct(52, 13, 35), 46, 'C2H6O'],
+    ['ethanol, oxygen left as the rest', pct(52, 13, null), 46, 'C2H6O'],
+    ['ethene', pct(86, 14, 0), 28, 'C2H4'],
+    ['glucose, C and H to one decimal', pct(40, 6.7, 53.3), 180, 'C6H12O6'],
+  ])('%s: whole-number percentages still work', (_, percent, M, formula) => {
+    const r = molecularFormula({ percent, M });
+    if (!r.ok) throw new Error(r.reason);
+    expect(formulaText(r.molecular)).toBe(formula);
+  });
+
   it('refuses instead of guessing: percentages over 100, no whole ratio, M not a multiple', () => {
     expect(molecularFormula({ percent: pct(80, 30, null), M: 100 })).toEqual({
       ok: false,

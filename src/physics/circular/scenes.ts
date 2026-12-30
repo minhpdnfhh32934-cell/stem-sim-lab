@@ -21,7 +21,7 @@ import type {
   WorldBounds,
 } from '../types';
 import { numericPeriod } from './check';
-import { CE } from './engine';
+import { CE, circularState } from './engine';
 import { MODE, circular } from './model';
 
 /** The parameter holding the given quantity, indexed by `mode`. */
@@ -313,6 +313,7 @@ export const uniformCircularMotion: PhysicsScene = {
   engineId: 'phys.circular',
   endless: true,
   period: (p) => circular(p).T,
+  exactState: circularState,
   title: L('Chuyển động tròn đều', 'Uniform circular motion'),
   // Only the given quantity of the chosen mode is asked for (`when`).
   required: ['r', ...GIVEN],

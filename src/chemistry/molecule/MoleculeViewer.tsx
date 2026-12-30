@@ -10,13 +10,14 @@ import {
   deltaEn,
   lonePairDirections,
   lonePairs,
-  neighbors,
   partialSigns,
   type Molecule,
   type Vec3,
 } from '../data/molecules';
 import {
+  ARROW_HEAD,
   atomRadius,
+  bondOffset,
   dipoleArrow,
   frameBetweenChips,
   LOBE_GAP,
@@ -304,20 +305,7 @@ export function MoleculeViewer(props: Props) {
       if (!A || !B) return;
       const p = v(A.xyz);
       const q = v(B.xyz);
-      const dir = new THREE.Vector3().subVectors(q, p).normalize();
-      // Offset direction for multiple bonds: in the plane of a neighbouring atom when possible.
-      const other =
-        neighbors(molecule, b.a).find((j) => j !== b.b) ??
-        neighbors(molecule, b.b).find((j) => j !== b.a);
-      let off = new THREE.Vector3(0, 0, 1);
-      if (other !== undefined) {
-        const o = molecule.atoms[other];
-        if (o) off = new THREE.Vector3().subVectors(v(o.xyz), p);
-      }
-      off.sub(dir.clone().multiplyScalar(off.dot(dir)));
-      if (off.lengthSq() < 1e-6) off = new THREE.Vector3(1, 0, 0).cross(dir);
-      if (off.lengthSq() < 1e-6) off = new THREE.Vector3(0, 1, 0).cross(dir);
-      off.normalize();
+      const off = bondOffset(molecule, b);
       const selected = selectedBond === k;
       const color = selected ? token('--stage-accent') || '#2f62d8' : bondColor;
       const material = mat(color);
@@ -334,7 +322,8 @@ export function MoleculeViewer(props: Props) {
       if (polarityColors && !selected) {
         const d = deltaEn(molecule, b);
         const type = d === null ? 'nonpolar' : bondPolarity(d);
-        const c = type === 'ionic' ? '--chart-4' : type === 'polar' ? '--chart-2' : '--text-faint';
+        // Every entry is a molecule: a bond above the 1.7 rule (HF, BF₃) is polar covalent too.
+        const c = type === 'nonpolar' ? '--text-faint' : '--chart-2';
         mA = mat(token(c) || bondColor);
         mB = mA;
       }
@@ -396,7 +385,7 @@ export function MoleculeViewer(props: Props) {
           net.start,
           net.length,
           token('--chart-4') || '#d55e00',
-          0.35,
+          ARROW_HEAD,
           0.22,
         )
       : null;

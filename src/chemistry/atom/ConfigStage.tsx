@@ -63,7 +63,8 @@ export function ConfigStage() {
   const z = usePeriodicStore((s) => s.selected);
   const e = elementByZ(z);
   const exception = e ? isAufbauException(e) : false;
-  const predicted = useMemo(() => configString(shellOrder(aufbauPrediction(z))), [z]);
+  const foreseen = useMemo(() => aufbauPrediction(z), [z]);
+  const predicted = configString(shellOrder(foreseen));
   if (!e) return null;
   const shells = electronsPerShell(e);
   const outer = shells[shells.length - 1] ?? 0;
@@ -118,7 +119,10 @@ export function ConfigStage() {
         {energyOrder(e.configuration).map(([n, l, k], i, all) => (
           <div
             key={`${n}${l}`}
-            className={cx('econf__sub', exception && (l === 'd' || l === 's') && 'is-exception')}
+            className={cx(
+              'econf__sub',
+              foreseen.find(([a, b]) => a === n && b === l)?.[2] !== k && 'is-exception',
+            )}
             style={{ gridColumn: 'spdf'.indexOf(l) + 1, gridRow: all.length - i }}
           >
             <div className="econf__sub-row" role="img" aria-label={`${n}${l} ${k} electron`}>

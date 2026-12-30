@@ -1693,6 +1693,11 @@ Khi một vật được ném xiên với vận tốc ban đầu $v_0$ dưới g
     expect(subtitlePieces('10^1,10^2')).toContainEqual({ text: '1', script: 'sup' });
     expect(subtitlePieces('2.10^5,3.10^6')).toContainEqual({ text: '5', script: 'sup' });
     expect(subtitlePieces('10^2,10³')).toContainEqual({ text: '2', script: 'sup' });
+    // The second piece of a function keeps its lower bound on the line.
+    expect(subtitlePieces('f(x) = x^2,0 < x < 1; 2^3,1 < x < 2')).toContainEqual({
+      text: '3',
+      script: 'sup',
+    });
     // The domain after a power is no decimal part of its exponent, whatever stands between its bounds.
     for (const inside of ['x', 'x/2', '2x', 'x + 1', '|x|', '2 sin x'])
       expect(subtitlePieces(`f(x) = x^2,1 < ${inside} < 3`)).toEqual([

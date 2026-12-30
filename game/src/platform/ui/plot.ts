@@ -1,3 +1,5 @@
+import { decimal, ENGLISH, type Texts } from '../../core/i18n';
+
 /** A plot axis: its drawn range and the tick values on it ("nice" 1/2/2.5/5 × 10ⁿ steps). */
 export interface Axis {
   readonly min: number;
@@ -32,6 +34,12 @@ export function niceAxis(min: number, max: number, count = 5): Axis {
   return { min: round(lo), max: round(hi), step, ticks };
 }
 
+/** A graph's title in lines of at most `width` characters, broken between words. */
+export function titleLines(title: string, width = 44): string[] {
+  const at = title.length > width ? title.lastIndexOf(' ', width) : -1;
+  return at < 0 ? [title] : [title.slice(0, at), ...titleLines(title.slice(at + 1), width)];
+}
+
 /** Lowest and highest of the first `count` values. */
 export function extent(values: ArrayLike<number>, count: number): [number, number] {
   let lo = Infinity;
@@ -45,12 +53,12 @@ export function extent(values: ArrayLike<number>, count: number): [number, numbe
 }
 
 /** A tick label with as many decimals as the step needs (no float noise like 0.30000000004). */
-export function tickLabel(value: number, step: number): string {
+export function tickLabel(value: number, step: number, texts: Texts = ENGLISH): string {
   const decimals = Math.max(0, Math.min(6, -Math.floor(Math.log10(step) + 1e-9)));
   const text = value.toFixed(
     step % 1 === 0 ? 0 : decimals + (Number.isInteger(step * 10 ** decimals) ? 0 : 1),
   );
-  return text === '-0' || /^-0\.0*$/.test(text) ? text.slice(1) : text;
+  return decimal(text === '-0' || /^-0\.0*$/.test(text) ? text.slice(1) : text, texts);
 }
 
 /** Linear map from [a0, a1] to [b0, b1]. */

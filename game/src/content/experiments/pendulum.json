@@ -357,7 +357,7 @@
   "vi": {
     "name": "Con lắc đơn",
     "description": "Quả nặng gắn trên thanh cứng nhẹ được thả từ trạng thái nghỉ ở góc θ₀ và dao động dưới tác dụng của trọng lực, không có ma sát hay lực cản không khí. Góc và vận tốc góc của nó được đo trong ba dao động toàn phần; chu kỳ đo được được so sánh với công thức góc nhỏ và với lý thuyết chính xác.",
-    "note": "Lý thuyết: T₀ = 2π√(L/g) là chu kỳ khi góc nhỏ, chỉ chính xác khi θ₀ → 0; dao động rộng hơn thì lâu hơn (1.7 % ở 30°, 7.3 % ở 60°). Chu kỳ chính xác của con lắc lý tưởng này là T = 4√(L/g)·K(sin(θmax/2)), với K là tích phân elliptic đầy đủ loại một. Chu kỳ được đo giữa các lần qua vị trí cân bằng trong ba dao động. Khối lượng quả nặng làm thay đổi năng lượng, không làm thay đổi chuyển động."
+    "note": "Lý thuyết: T₀ = 2π√(L/g) là chu kỳ khi góc nhỏ, chỉ chính xác khi θ₀ → 0; dao động rộng hơn thì lâu hơn (1,7 % ở 30°, 7,3 % ở 60°). Chu kỳ chính xác của con lắc lý tưởng này là T = 4√(L/g)·K(sin(θmax/2)), với K là tích phân elliptic đầy đủ loại một. Chu kỳ được đo giữa các lần qua vị trí cân bằng trong ba dao động. Khối lượng quả nặng làm thay đổi năng lượng, không làm thay đổi chuyển động."
   },
   "procedure": [
     {

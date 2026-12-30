@@ -51,10 +51,32 @@ export interface Texts {
 /** Translations of interface text, by language and key (the English is in the code). */
 export type Catalogs = Readonly<Partial<Record<Language, Readonly<Record<string, string>>>>>;
 
+/** The numbers of a shown text as the language writes them: "5.42 m" or "5,42 m". Never for a stored one. */
+export const decimal = (text: string, texts: Texts): string =>
+  text.replace(/(\d)\.(?=\d)/g, `$1${texts.ui('number.decimal', '.')}`);
+
+/** Placeholders for what a player typed: "3.14" is somebody's name there, never a number. */
+const TYPED = new Set(['name', 'host', 'computer']);
+
+/** `params` with each value that is a decimal number and nothing else written with `mark`. */
+function written(params: TextParams, mark: string): TextParams {
+  return Object.fromEntries(
+    Object.entries(params).map(([name, value]) => {
+      const text = String(value);
+      const number = !TYPED.has(name) && /^[+−-]?\d+\.\d+$/.test(text);
+      return [name, number ? text.replace('.', mark) : value];
+    }),
+  );
+}
+
 /** Texts in whatever language `current` gives at each call, so one instance follows a change. */
 export function createTexts(catalogs: Catalogs, current: () => Language): Texts {
   return {
-    ui: (key, english, params) => fill(catalogs[current()]?.[key] ?? english, params),
+    ui: (key, english, params) => {
+      const own = catalogs[current()];
+      const mark = params && own?.['number.decimal'];
+      return fill(own?.[key] ?? english, mark ? written(params, mark) : params);
+    },
     of: (content, field) => {
       const fields = content as Readonly<Record<string, unknown>>;
       const own = fields[current()] as Readonly<Record<string, unknown>> | undefined;

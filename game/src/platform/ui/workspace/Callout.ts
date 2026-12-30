@@ -1,4 +1,4 @@
-import type { Texts } from '../../../core/i18n';
+import { decimal, type Texts } from '../../../core/i18n';
 import type { StationView } from '../../../gameplay/experiment/StationSystem';
 import type { ExperimentParameter, WorkspacePiece } from '../../../simulation/experiment';
 import { formatUncertainty, readings } from '../../../simulation/measurement';
@@ -88,7 +88,7 @@ export class Callout {
         if (!spec || value === undefined || spec.desk === false || spec.hidden === true) continue;
         fixed.append(
           el('dt', undefined, spec.symbol),
-          el('dd', undefined, formatQuantity(value, spec.unit)),
+          el('dd', undefined, formatQuantity(value, spec.unit, t)),
         );
       } else {
         const entry = this.readout(shown, view);
@@ -131,7 +131,7 @@ export class Callout {
           this.controller.refusal('adjust', c.parameter.id, Number(b.dataset.direction)) !== null;
         if (b.disabled !== off) b.disabled = off;
       }
-      const text = formatQuantity(value, c.parameter.unit);
+      const text = formatQuantity(value, c.parameter.unit, this.texts);
       if (c.value.textContent !== text) c.value.textContent = text;
       const reason = why ?? '';
       if (c.reason.textContent !== reason) c.reason.textContent = reason;
@@ -174,7 +174,7 @@ export class Callout {
           if (input.checked)
             this.controller.send({ command: 'set', parameter: parameter.id, value: preset.value });
         });
-        label.append(input, el('span', undefined, t.of(preset, 'label')));
+        label.append(input, el('span', undefined, decimal(t.of(preset, 'label'), t)));
         chips.append(label);
         control.radios.push({ input, value: preset.value });
       }
@@ -219,7 +219,7 @@ export class Callout {
       const unit = m?.unit ?? '';
       read = (v) => {
         const x = v.kind === 'bench' && v.session.run ? v.pose.sample[shown.variable] : undefined;
-        return x !== undefined && Number.isFinite(x) ? formatQuantity(x, unit) : NO_VALUE;
+        return x !== undefined && Number.isFinite(x) ? formatQuantity(x, unit, t) : NO_VALUE;
       };
     } else if ('result' in shown) {
       const r = definition.results.find((x) => x.id === shown.result);
@@ -227,7 +227,7 @@ export class Callout {
       name = r.symbol ?? t.of(r, 'label');
       read = (v) => {
         const x = v.session.run?.status === 'completed' ? v.session.run.results?.[r.id] : undefined;
-        return x !== undefined && Number.isFinite(x) ? formatQuantity(x, r.unit) : NO_VALUE;
+        return x !== undefined && Number.isFinite(x) ? formatQuantity(x, r.unit, t) : NO_VALUE;
       };
     } else if ('parameter' in shown) {
       const p = definition.parameters.find((x) => x.id === shown.parameter);
@@ -237,6 +237,7 @@ export class Callout {
         formatQuantity(
           v.session.run?.inputs[p.id] ?? v.session.parameters[p.id] ?? Number.NaN,
           p.unit,
+          t,
         );
     } else if ('instrument' in shown) {
       const instrument = definition.instruments.find((i) => i.result === shown.instrument);

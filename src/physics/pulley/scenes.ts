@@ -501,8 +501,8 @@ function card(): ScienceCardData {
     ),
     confidence: 'exact',
     confidenceNote: L(
-      'Gia tốc không đổi từng đoạn; thời gian dịch chuyển kiểm chứng bằng Dormand–Prince.',
-      'Piecewise-constant acceleration; travel time cross-checked with Dormand–Prince.',
+      'Gia tốc không đổi từng đoạn; khi hệ chuyển động, thời gian dịch chuyển được kiểm chứng bằng Dormand–Prince.',
+      'Piecewise-constant acceleration; when the blocks move, the travel time is cross-checked with Dormand–Prince.',
     ),
     method: L(
       'Cập nhật chính xác từng đoạn, Δt = 1/240 s.',
@@ -531,11 +531,12 @@ const mass = (key: 'm1' | 'm2', sym: string): ParamDef => ({
 const notAtwood = (p: Params) => Math.round(p.config ?? 0) !== 0;
 
 function validate(p: Params): LocalizedText[] {
-  const wrong = signErrors(pulley.params, p, ['m1', 'm2'], ['muS', 'muK', 'travel', 'g']);
+  const wrong = signErrors(pulley.params, p, ['m1', 'm2', 'travel'], ['muS', 'muK', 'g']);
   if (wrong.length > 0) return wrong;
   const q = pulleyInput(p);
   const errs = q.config === 2 ? slantErrors(pulley.params, p, 'theta') : [];
-  if (q.muK > q.muS + 1e-12)
+  // The Atwood machine has no friction and hides both coefficients.
+  if (q.config !== 0 && q.muK > q.muS + 1e-12)
     errs.push(
       L(
         'Hệ số ma sát trượt phải ≤ hệ số ma sát nghỉ.',

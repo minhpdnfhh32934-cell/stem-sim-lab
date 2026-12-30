@@ -1,9 +1,8 @@
-import type { Texts } from '../../core/i18n';
+import { decimal, type Texts } from '../../core/i18n';
 import { missingFor } from '../../gameplay/experiment/assembly';
 import type { StationView } from '../../gameplay/experiment/StationSystem';
 import {
   type AnalysisRow,
-  analysisColumns,
   analysisQuantity,
   analysisRows,
   fitLine,
@@ -22,23 +21,24 @@ import {
 } from '../../simulation/measurement';
 import type { RunData, RunRecord } from '../../simulation/RunRecord';
 import { type Attrs, el, formatQuantity, svg } from './dom';
-import { extent, niceAxis, scale, tickLabel } from './plot';
+import { extent, niceAxis, scale, tickLabel, titleLines } from './plot';
 import {
+  analysisHeads,
   COMPARE_LIMIT,
   type ComparisonGraph,
   comparisonGraphs,
   formatError,
-  formatResult,
   type GraphData,
   graphFor,
   parameterText,
   parameterValue,
   resultRows,
+  rowText,
   runLabels,
   runOutcome,
   runSettings,
+  suppliedInputs,
   toggleRun,
-  withClass,
 } from './results';
 
 /** Series colours; series are also named in a legend, never told apart by colour alone. */
@@ -91,6 +91,7 @@ interface AnswerState {
 
 /** Nice axes with their quantity and unit, a polyline per line, theory marks across the plot. */
 function plot(
+  texts: Texts,
   attrs: Attrs,
   title: string,
   axes: { x: string; y: string },
@@ -121,17 +122,26 @@ function plot(
   const sx = scale(ax.min, ax.max, PAD.left, W - PAD.right);
   const sy = scale(ay.min, ay.max, H - PAD.bottom, PAD.top);
 
-  root.append(svg('text', { x: PAD.left, y: 14, class: 'graph-title' }, title));
+  const heading = titleLines(title);
+  heading.forEach((line, i) => {
+    const y = heading.length === 1 ? 14 : 11 + i * 11;
+    const long = heading.length === 1 ? '' : ' long';
+    root.append(svg('text', { x: PAD.left, y, class: `graph-title${long}` }, line));
+  });
   for (const t of ax.ticks) {
     root.append(
       svg('line', { x1: sx(t), x2: sx(t), y1: PAD.top, y2: H - PAD.bottom, class: 'grid' }),
-      svg('text', { x: sx(t), y: H - PAD.bottom + 14, class: 'tick x' }, tickLabel(t, ax.step)),
+      svg(
+        'text',
+        { x: sx(t), y: H - PAD.bottom + 14, class: 'tick x' },
+        tickLabel(t, ax.step, texts),
+      ),
     );
   }
   for (const t of ay.ticks) {
     root.append(
       svg('line', { x1: PAD.left, x2: W - PAD.right, y1: sy(t), y2: sy(t), class: 'grid' }),
-      svg('text', { x: PAD.left - 6, y: sy(t) + 4, class: 'tick y' }, tickLabel(t, ay.step)),
+      svg('text', { x: PAD.left - 6, y: sy(t) + 4, class: 'tick y' }, tickLabel(t, ay.step, texts)),
     );
   }
   root.append(
@@ -184,6 +194,7 @@ function plot(
 function drawGraph(g: GraphData, t: Texts): SVGSVGElement {
   const color = (i: number) => COLORS[i % COLORS.length] ?? '#ffffff';
   const root = plot(
+    t,
     {
       'aria-label': t.ui('results.graphLabel', '{title}: {series} against {x}', {
         title: g.title,
@@ -217,8 +228,9 @@ function drawGraph(g: GraphData, t: Texts): SVGSVGElement {
 }
 
 /** Runs overlaid, each in its own style, with each run's own theory mark. */
-function drawComparison(g: ComparisonGraph): SVGSVGElement {
+function drawComparison(g: ComparisonGraph, t: Texts): SVGSVGElement {
   return plot(
+    t,
     { 'aria-label': `${g.title}: ${g.lines.map((l) => l.label).join(', ')}`, 'data-compare': g.id },
     g.title,
     { x: g.xLabel, y: g.yLabel },
@@ -275,13 +287,16 @@ function keyed(color: string, dash: string, text: string): HTMLLIElement {
 }
 
 /** A fitted or recorded value to `digits` significant figures; "—" where there is none. */
-const sig = (value: number | null, digits = 5) =>
-  value === null || !Number.isFinite(value)
-    ? '—'
-    : String(Number(value.toPrecision(digits))).replace('-', '−');
+const sigIn =
+  (texts: Texts) =>
+  (value: number | null, digits = 5) =>
+    value === null || !Number.isFinite(value)
+      ? '—'
+      : decimal(String(Number(value.toPrecision(digits))), texts).replace('-', '−');
 
 /** A signed percentage with two decimals: "+0.06", "−1.20". */
-const signed = (percent: number) => `${percent < 0 ? '−' : '+'}${Math.abs(percent).toFixed(2)}`;
+const signedIn = (texts: Texts) => (percent: number) =>
+  `${percent < 0 ? '−' : '+'}${decimal(Math.abs(percent).toFixed(2), texts)}`;
 
 /** Hands the file to the browser's own download (nothing leaves the machine). */
 function download(name: string, text: string): void {
@@ -292,10 +307,6 @@ function download(name: string, text: string): void {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
-
-/** A table value (`formatResult`), its class beside it where the result names one. */
-const show = (value: number | null, unit: string, label: string | null, integer = false) =>
-  withClass(formatResult(value, unit, integer), label);
 
 const noteFor = (definition: ExperimentDefinition, t: Texts) =>
   el(
@@ -324,7 +335,7 @@ const noteFor = (definition: ExperimentDefinition, t: Texts) =>
   );
 
 /** A reading as its instrument shows it: "6.52 m". */
-const shown = (r: Reading) => `${r.text.replace('-', '−')} ${r.unit}`;
+const shown = (r: Reading, t: Texts) => `${decimal(r.text, t).replace('-', '−')} ${r.unit}`;
 
 /**
  * Each instrument's reading of a completed run, then what the reading and its uncertainty mean
@@ -340,21 +351,21 @@ function readingTables(definition: ExperimentDefinition, run: RunData, t: Texts)
     const table = el('table', 'results-table results-reading');
     table.dataset.reading = r.result;
     const rows: [string, string, string][] = [
-      [t.ui('results.reading', 'Reading'), 'reading', shown(r)],
+      [t.ui('results.reading', 'Reading'), 'reading', shown(r, t)],
       [
         t.ui('results.resolution', 'Resolution d'),
         'resolution',
-        formatQuantity(r.resolution, r.unit),
+        formatQuantity(r.resolution, r.unit, t),
       ],
       [
         t.ui('results.uncertainty', 'Standard uncertainty u = d/√12'),
         'uncertainty',
-        `${formatUncertainty(r.uncertainty)} ${r.unit}`,
+        `${decimal(formatUncertainty(r.uncertainty), t)} ${r.unit}`,
       ],
       [
         t.ui('results.bound', 'Largest rounding error d/2'),
         'bound',
-        formatQuantity(r.bound, r.unit),
+        formatQuantity(r.bound, r.unit, t),
       ],
     ];
     for (const [label, name, value] of rows) {
@@ -600,7 +611,7 @@ export class ResultsPanel {
           ? t.ui('results.runsEmpty', 'Each run you finish or stop is kept here.')
           : t.ui(
               'results.runsHint',
-              'Tick a run to view it, 2–{limit} to compare. Esc frees the mouse; Tab and Space work too.',
+              'Tick a run to view it, 2–{limit} to compare. Tab moves on, Space ticks or presses.',
               { limit: COMPARE_LIMIT },
             ),
       ),
@@ -649,6 +660,8 @@ export class ResultsPanel {
   private analysis(view: StationView): HTMLElement[] {
     const { definition, session } = view;
     const t = this.texts;
+    const sig = sigIn(t);
+    const signed = signedIn(t);
     const analyses = definition.analyses;
     const chosenId = this.chosen.get(session);
     const analysis = analyses.find((a) => a.id === chosenId) ?? analyses[0];
@@ -697,7 +710,7 @@ export class ResultsPanel {
         .map((id, i) => {
           const p = definition.parameters.find((q) => q.id === id);
           const v = values[i] ?? NaN;
-          return p ? `${p.symbol ?? t.of(p, 'label')} ${parameterValue(p, v, t)}` : `${id} ${v}`;
+          return p ? parameterText(p, v, t) : `${id} ${v}`;
         })
         .join(' · ');
     const keys = [...new Map(rows.map((r) => [r.groupKey, r.group])).entries()].sort(
@@ -741,13 +754,12 @@ export class ResultsPanel {
     const choose = el('label', 'analysis-choose', `${t.ui('analysis.groupLabel', 'Runs with')}: `);
     choose.append(select);
 
-    const columns = analysisColumns(definition, analysis);
     const table = el('table', 'results-table analysis-table');
     const header = el('tr');
     header.append(
       el('th', undefined, t.ui('analysis.use', 'Fit')),
       el('th', undefined, t.ui('analysis.run', 'Run')),
-      ...columns.map((c) => el('th', undefined, c.unit ? `${c.symbol} (${c.unit})` : c.symbol)),
+      ...analysisHeads(definition, analysis, t).map((head) => el('th', undefined, head)),
     );
     table.append(header);
     for (const row of inGroup) {
@@ -797,8 +809,10 @@ export class ResultsPanel {
         attrs: { 'data-line': 'fit' },
       });
     }
-    if (theory !== null && theoryB !== null && used.length > 0) {
-      const [lo, hi] = extent(xs, used.length);
+    // From one x (one run, or runs of one setting) no line can be drawn, so none is named.
+    const [lo, hi] = extent(xs, used.length);
+    const theoryDrawn = theory !== null && theoryB !== null && lo < hi;
+    if (theoryDrawn) {
       lines.push({
         x: Float64Array.of(lo, hi),
         y: Float64Array.of(theory * lo + theoryB, theory * hi + theoryB),
@@ -812,6 +826,7 @@ export class ResultsPanel {
     const graphs = el('div', 'results-graphs');
     graphs.append(
       plot(
+        t,
         {
           'aria-label': title,
           'data-analysis': analysis.id,
@@ -835,7 +850,7 @@ export class ResultsPanel {
         ),
       );
     }
-    if (theory !== null && theoryB !== null && used.length > 0) {
+    if (theoryDrawn) {
       const params = {
         y: y.symbol,
         x: x.symbol,
@@ -888,7 +903,7 @@ export class ResultsPanel {
           'r2',
           fit.r2 === null
             ? t.ui('analysis.noR2', 'not defined: every point has the same {y}', { y: y.symbol })
-            : fit.r2.toFixed(6),
+            : decimal(fit.r2.toFixed(6), t),
         ],
         [
           t.ui('analysis.theorySlope', '{label} in the model, {symbol}_theory', symbols),
@@ -1184,17 +1199,11 @@ export class ResultsPanel {
     for (const p of definition.parameters) {
       params.append(
         el('dt', undefined, p.symbol ?? t.of(p, 'label')),
-        el('dd', undefined, formatQuantity(run.inputs[p.id] ?? NaN, p.unit)),
+        el('dd', undefined, formatQuantity(run.inputs[p.id] ?? NaN, p.unit, t)),
       );
     }
-    for (const [id, value] of Object.entries(run.inputs)) {
-      if (definition.parameters.some((p) => p.id === id)) continue;
-      const shown = definition.inputs[id];
-      if (shown?.hidden) continue; // the student works it out
-      params.append(
-        el('dt', undefined, shown?.symbol ?? id),
-        el('dd', undefined, formatQuantity(value, shown?.unit ?? '')),
-      );
+    for (const [name, value] of suppliedInputs(definition, run, t)) {
+      params.append(el('dt', undefined, name), el('dd', undefined, value));
     }
 
     const table = el('table', 'results-table');
@@ -1217,9 +1226,9 @@ export class ResultsPanel {
       tr.dataset.result = row.id;
       tr.append(
         el('th', undefined, row.label),
-        el('td', 'theory', show(row.theory, row.unit, row.theoryClass, row.integer)),
-        el('td', 'measured', show(row.measured, row.unit, row.measuredClass, row.integer)),
-        el('td', 'error', formatError(row.errorPercent)),
+        el('td', 'theory', rowText(row, 'theory', t)),
+        el('td', 'measured', rowText(row, 'measured', t)),
+        el('td', 'error', formatError(row.errorPercent, t)),
       );
       table.append(tr);
     }
@@ -1295,6 +1304,8 @@ export class ResultsPanel {
     const config = definition.oscillation;
     if (!config || run.status === 'running') return [];
     const t = this.texts;
+    const sig = sigIn(t);
+    const signed = signedIn(t);
     const m = oscillationOf(run);
     const head = el(
       'h3',
@@ -1406,7 +1417,8 @@ export class ResultsPanel {
         const fitted = curve(m.decay.amplitude0, m.decay.rate);
         lines.push({ ...fitted, count: 41, color: BLUE, dash: '', attrs: { 'data-line': 'fit' } });
       }
-      if (rate !== null && a0 !== null) {
+      const theoryDrawn = rate !== null && a0 !== null && ts.length > 1; // one peak: no line
+      if (theoryDrawn) {
         const envelope = curve(a0, rate);
         lines.push({
           ...envelope,
@@ -1420,6 +1432,7 @@ export class ResultsPanel {
       const box = el('div', 'results-graphs');
       box.append(
         plot(
+          t,
           { 'aria-label': title, 'data-oscillation': 'peaks', 'data-points': m.peaks.length },
           title,
           { x: 't (s)', y: 'A (m)' },
@@ -1439,7 +1452,7 @@ export class ResultsPanel {
           keyed(BLUE, '', t.ui('oscillation.legendFit', 'Fitted through the peaks: A₀·e^(−σt)')),
         );
       }
-      if (rate !== null && a0 !== null) {
+      if (theoryDrawn) {
         legend.append(
           keyed(
             AMBER,
@@ -1580,6 +1593,7 @@ export class ResultsPanel {
       const title = t.of(s, 'title');
       grid.append(
         plot(
+          t,
           {
             'aria-label': t.ui(
               'results.scatterLabel',
@@ -1676,16 +1690,12 @@ export class ResultsPanel {
         const row = list[k];
         const td = el('td');
         td.append(
-          el(
-            'span',
-            'measured',
-            show(row?.measured ?? null, r.unit, row?.measuredClass ?? null, row?.integer),
-          ),
+          el('span', 'measured', row ? rowText(row, 'measured', t) : '—'),
           el(
             'small',
             'theory',
             t.ui('results.theoryValue', 'theory {value}', {
-              value: show(row?.theory ?? null, r.unit, row?.theoryClass ?? null, row?.integer),
+              value: row ? rowText(row, 'theory', t) : '—',
             }),
           ),
         );
@@ -1711,8 +1721,12 @@ export class ResultsPanel {
         const r = list[k];
         const td = el('td');
         td.append(
-          el('span', 'reading', r ? shown(r) : '—'),
-          el('small', 'uncertainty', r ? `u ${formatUncertainty(r.uncertainty)} ${r.unit}` : ''),
+          el('span', 'reading', r ? shown(r, t) : '—'),
+          el(
+            'small',
+            'uncertainty',
+            r ? `u ${decimal(formatUncertainty(r.uncertainty), t)} ${r.unit}` : '',
+          ),
         );
         tr.append(td);
       }
@@ -1720,7 +1734,7 @@ export class ResultsPanel {
     });
 
     const grid = el('div', 'results-graphs');
-    for (const g of graphs) grid.append(drawComparison(g));
+    for (const g of graphs) grid.append(drawComparison(g, t));
 
     return [
       el(

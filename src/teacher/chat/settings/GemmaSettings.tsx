@@ -115,6 +115,7 @@ function GemmaProgress({
  */
 export function GemmaSettings() {
   const t = useT();
+  const locale = useSettingsStore((s) => s.locale);
   const gemmaModel = useChatStore((s) => s.gemmaModel);
   const setGemmaModel = useChatStore((s) => s.setGemmaModel);
   const [gpu, setGpu] = useState<boolean | null>(null);
@@ -261,7 +262,8 @@ export function GemmaSettings() {
                   <span className="chat-settings__model-copy">
                     <strong>{t(GEMMA_LABELS[item.id] ?? 'chatSettings.gemma1b')}</strong>
                     <small>
-                      {item.id} · {item.sizeLabel}
+                      {item.id} ·{' '}
+                      {locale === 'en' ? item.sizeLabel.replace(',', '.') : item.sizeLabel}
                     </small>
                   </span>
                   {item.id === 'gemma3-1b' && (

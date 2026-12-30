@@ -157,9 +157,10 @@ export const ITALIC =
   /((?<![\p{L}\p{N})\]*°%′])\*(?=[^\s*])[^*\n]*?(?<=[^\s*])\*(?:(?![\p{L}\p{N}*(])|(?<=(?<![|!])\*\p{L}(?:[^*\s]{0,8}|[\p{L} ]{0,40})\*)(?=\())|\*(?=[^\s*])[^*\n\d⁰¹²³⁴-⁹]*?(?<=[^\s*])\*(?=[⁰¹²³⁴-⁹ⁱⁿ₀-₉ₐ-ₜᵢ-ᵪⱼ])(?!¹[/⁄]|[⁰¹²³⁴-⁹ⁿ]+(?:\s*[√∛∜]|[/⁄][₀-ₜ])))/gu;
 
 /**
- * "2**3", "x ** 2": a power written the programmers' way ("^" on the board and in the voice), never a
- * bold mark ("**Bước** 2", "là**5**", "**5**-10 m"; "**Đáp án: 10**3 m**" holds a power). Read before
- * the bold marks are taken out.
+ * "2**3", "x ** 2", "sin**2 x": a power written the programmers' way ("^" on the board and in the
+ * voice), never a bold mark ("**Bước** 2", "là**5**", "**5**-10 m"; "**Đáp án: 10**3 m**" and
+ * "**W = 2**3 + 4**2**" hold powers, and "**Đáp án: x**2**", where bold is open already). Read before the bold marks are taken out. A mark glued to a
+ * Vietnamese word opens bold ("Ta có**2 + 3**-4"): no symbol has an accent, but "đ" ("Wđ**2").
  */
 export const STAR_POWER =
-  /(?<=[\p{N})]|(?<![\p{L}\p{N}]|\*\*)\p{L})(?:\*\*|[ \t]+\*\*[ \t]+)(?=[-−]?\d)(?![-−]?[\d.,]+\*\*)(?:(?<!(?<![\p{L}\p{N})\]*])\*\*(?=[^\s*])[^*\n]*\*\*[ \t]*|\p{L}\p{L}\*\*[-−]?[\d.,]+(?:[ \t]*[\p{L}°%][^\s*=+]*)?\*\*[ \t]*)|(?=[^*\n]*[^\s*]\*\*(?![^\s.,;:!?)\]…”])))/gu;
+  /(?<=[\p{N})]|(?<![\p{L}\p{N}]|\*\*)(?:\p{L}|sin|cos|tan|cot|ln|log))(?:\*\*|[ \t]+\*\*[ \t]+)(?=[-−]?\d)(?:(?![-−]?[\d.,]+\*\*)|(?<=\p{N}\*\*)|(?<=(?<![\p{L}\p{N})\]*])\*\*(?=[^\s*])(?:[^*\n]|(?<=[\p{L}\p{N})])\*\*(?=[-−]?\d))*[\p{L})]\*\*))(?:(?<!(?<![\p{L}\p{N})\]*])\*\*(?=[^\s*])[^*\n]*\*\*[ \t]*|\p{L}\p{L}\*\*[-−]?[\d.,]+(?:[ \t]*[\p{L}°%][^\s*=+]*)?\*\*[ \t]*|(?=\p{Script=Latin})[^\p{ASCII}đĐ]\p{L}*\*\*(?=[\p{L}\p{N}])[^*\n]*\*\*[ \t]*)|(?=(?:[^*\n]|(?<=[\p{L}\p{N})])\*\*(?=[-−]?\d))*[^\s*]\*\*(?![^\s.,;:!?)\]…”])))/gu;

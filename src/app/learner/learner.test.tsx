@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useAnalyzeStore } from '@/app/ai/analyze';
 import { CATALOG } from '@/app/catalog';
 import { CURRICULUM } from '@/app/curriculum';
+import { translate } from '@/app/i18n';
 import { LeftSidebar } from '@/app/layout/LeftSidebar';
 import { HomeScreen } from '@/app/learner/HomeScreen';
 import { LandingScreen } from '@/app/learner/LandingScreen';
@@ -180,12 +182,12 @@ describe('library grade switch', () => {
         .getAllByRole('radio')
         .map((r) => r.textContent),
     ).toEqual(['Lớp 10', 'Lớp 11', 'Lớp 12', 'Tất cả']);
-    expect(screen.queryByText(/Đang chờ giáo viên duyệt/)).toBeNull();
+    expect(screen.queryByText(/chờ giáo viên duyệt/)).toBeNull();
     expect(screen.getByRole('list', { name: 'Vật lý' })).not.toHaveAttribute('aria-describedby');
     await user.click(within(grades).getByRole('radio', { name: 'Lớp 10' }));
     expect(useProfileStore.getState().grade).toBe(10);
     expect(screen.getByRole('list', { name: 'Vật lý' })).toHaveAccessibleDescription(
-      'Theo SGK Kết nối tri thức · Đang chờ giáo viên duyệt',
+      'SGK Kết nối tri thức · chờ giáo viên duyệt',
     );
     const chapter = screen.getByRole('button', { name: /Chương II\. Động học/ }).closest('li');
     expect(
@@ -229,13 +231,29 @@ describe('library grade switch', () => {
     useProfileStore.setState({ grade: 12, interests: [], lastTopic: null });
     render(<HomeScreen />);
     expect(screen.getByRole('heading', { name: 'Gợi ý cho lớp 12' })).toBeInTheDocument();
-    expect(
-      screen.getByText('Theo SGK Kết nối tri thức · Đang chờ giáo viên duyệt'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('SGK Kết nối tri thức · chờ giáo viên duyệt')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Sinh học/ })).toHaveTextContent(
       `${availableCount(12, 'biology')} chủ đề lớp 12`,
     );
     expect(screen.getByRole('button', { name: 'DNA → mRNA → Protein · Sinh học' })).toBeVisible();
+  });
+});
+
+describe('home while the AI reads a problem', () => {
+  afterEach(() => {
+    useAnalyzeStore.setState({ phase: 'idle', stage: null });
+  });
+
+  it('says what is being done and can be stopped', () => {
+    useAiStore.setState({ provider: 'gemini', status: 'ok' });
+    useWorkspaceStore.setState({ problemText: 'Vật rơi từ độ cao 20 m.' });
+    useAnalyzeStore.setState({ phase: 'running', stage: 'extract' });
+    render(<HomeScreen />);
+    expect(screen.getByRole('status')).toHaveTextContent(translate('vi', 'analyze.stage.extract'));
+    expect(screen.queryByRole('button', { name: 'Phân tích đề' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Hủy phân tích' }));
+    expect(useAnalyzeStore.getState().phase).toBe('idle');
+    expect(screen.getByRole('button', { name: 'Phân tích đề' })).toBeEnabled();
   });
 });
 

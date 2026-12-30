@@ -124,15 +124,15 @@ describe('assembly data (Phase N2)', () => {
     expect(problems(raw)).toEqual([
       'workspace.circuit.volts: "resistance1" is not owned by the supply',
       'workspace.setup: one switch is RUN: not two',
-      'workspace.setup.3.connect: a "load" names its resistances (and configuration), only it',
-      'workspace.setup.4.onto: a wired piece goes onto the board "board"',
-      'workspace.setup.5.connect: a "connect" step has a "connect", and only it',
-      'workspace.setup.6.connect: a "connect" step has a "connect", and only it',
+      'workspace.setup.5.connect: a "load" names its resistances (and configuration), only it',
+      'workspace.setup.6.onto: a wired piece goes onto the board "board"',
+      'workspace.setup.7.connect: a "connect" step has a "connect", and only it',
+      'workspace.setup.8.connect: a "connect" step has a "connect", and only it',
     ]);
     const bare = ohmsLaw();
     delete bare.workspace!.circuit;
     expect(problems(bare)).toContain(
-      `workspace.setup.3.by: "connect" needs the workspace's "circuit"`,
+      `workspace.setup.5.by: "connect" needs the workspace's "circuit"`,
     );
   });
 
@@ -150,11 +150,11 @@ describe('assembly data (Phase N2)', () => {
     step(emf, 'voltmeter').connect = { as: 'series', of: 'source', range: 'speed' };
     (emf.workspace!.circuit as Record<string, string>).supply = 'leads';
     expect(problems(emf)).toEqual([
-      'workspace.setup.6.connect: no parameter "speed"',
+      'workspace.setup.8.connect: no parameter "speed"',
       'workspace.circuit: a circuit names its "supply" and its "volts", or neither',
-      'workspace.setup.2.connect: a "source" is for a circuit without a "supply"',
-      'workspace.setup.3.connect: two resistances need a "configuration"',
-      'workspace.setup.6.connect: "of" says what an "across" piece is across',
+      'workspace.setup.4.connect: a "source" is for a circuit without a "supply"',
+      'workspace.setup.5.connect: two resistances need a "configuration"',
+      'workspace.setup.8.connect: "of" says what an "across" piece is across',
     ]);
     const power = shipped('electrical-power');
     step(power, 'ammeter').connect = { as: 'source' };

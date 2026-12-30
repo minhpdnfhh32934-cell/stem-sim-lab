@@ -476,7 +476,7 @@ export default function Throw3DView() {
                   : null,
               L:
                 !isBasketShot && Math.abs(r.vx0) > 1e-9 * Math.max(1, inp.v0)
-                  ? `L = ${fmtQty(locale, r.range, 'm', 3)}`
+                  ? `L = ${fmtQty(locale, Math.abs(r.range), 'm', 3)}`
                   : null,
               v: 'v',
               a: 'a',

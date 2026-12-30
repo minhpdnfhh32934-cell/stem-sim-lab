@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { sim } from './runtime';
@@ -21,9 +21,13 @@ const reading = () => screen.getByRole('status').textContent;
 
 beforeEach(() => {
   useSettingsStore.setState({ locale: 'vi' });
+  // The clock stands still: a busy machine that held one frame for over the runner's 8 ms budget
+  // dropped the rest of that frame's time (slow motion, as meant), and 1 s read 0,987 s (CI).
+  vi.spyOn(performance, 'now').mockReturnValue(0);
 });
 afterEach(() => {
   sim.shutdown();
+  vi.restoreAllMocks();
 });
 
 describe('stopwatch', () => {

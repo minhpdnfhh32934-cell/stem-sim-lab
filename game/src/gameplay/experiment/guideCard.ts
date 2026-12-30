@@ -1,4 +1,4 @@
-import type { Texts } from '../../core/i18n';
+import { decimal, type Texts } from '../../core/i18n';
 import {
   MOUNTING,
   WIRING,
@@ -461,21 +461,21 @@ export function guideMilestones(definition: ExperimentDefinition): ReadonlySet<s
 }
 
 /** A number as the guide writes it: at most four significant digits, no trailing zeros. */
-const num = (value: number) => String(Number(value.toPrecision(4)));
+const num = (value: number, texts: Texts) => decimal(String(Number(value.toPrecision(4))), texts);
 
 /** The values a setting may take, as the guide lists them: its presets, else its range. */
 export function settingChoices(parameter: ExperimentParameter, texts: Texts): string {
   if (parameter.presets.length > 0) {
-    return parameter.presets.map((p) => texts.of(p, 'label')).join(', ');
+    return decimal(parameter.presets.map((p) => texts.of(p, 'label')).join(', '), texts);
   }
-  return `${num(parameter.min)}–${num(parameter.max)}${parameter.unit ? ` ${parameter.unit}` : ''}`;
+  return `${num(parameter.min, texts)}–${num(parameter.max, texts)}${parameter.unit ? ` ${parameter.unit}` : ''}`;
 }
 
 /** A setting's value, as the guide writes it. */
 export function settingValue(parameter: ExperimentParameter, value: number, texts: Texts): string {
   const preset = parameter.presets.find((p) => p.value === value);
-  if (preset) return texts.of(preset, 'label');
-  return `${num(value)}${parameter.unit ? ` ${parameter.unit}` : ''}`;
+  if (preset) return decimal(texts.of(preset, 'label'), texts);
+  return `${num(value, texts)}${parameter.unit ? ` ${parameter.unit}` : ''}`;
 }
 
 /** A setting's name as the guide writes it ("Power P"). */

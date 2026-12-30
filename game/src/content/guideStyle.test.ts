@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ExperimentDefinitionSchema, type ExperimentDefinition } from '../simulation/experiment';
 import freeFall from './experiments/free-fall.json';
 import inclinedPlane from './experiments/inclined-plane.json';
+import projectile from './experiments/projectile-motion.json';
 
 // The guide card's style (docs/guide-style.md), checked on the experiments written for it (the
 // pilots): one short imperative action per step, its key chip, a one-line "Why?", in English and
@@ -106,5 +107,14 @@ describe('guide card texts of the pilot experiments (docs/guide-style.md)', () =
         if (s.target !== undefined) expect(pieces.has(s.target), `${d.id}/${s.id}`).toBe(true);
       }
     }
+  });
+});
+
+describe("the projectile's guide card", () => {
+  it('says which shelf the tape is on, and to hook it, before the shot it reads', () => {
+    const steps = ExperimentDefinitionSchema.parse(projectile).procedure;
+    const run = steps.find((step) => step.id === 'run');
+    expect(run?.instruction).toMatch(/tape measure from shelf PM1 and hook it/);
+    expect(run?.vi?.instruction).toMatch(/thước dây ở ngăn PM1, móc vào chân bệ phóng/);
   });
 });

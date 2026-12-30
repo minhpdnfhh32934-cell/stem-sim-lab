@@ -359,8 +359,8 @@ function card(p: Params): ScienceCardData {
     ),
     confidence: 'exact',
     confidenceNote: L(
-      'Công thức đúng của bài toán cân bằng; kiểm chứng bằng cách giải trực tiếp hệ hai phương trình chiếu (quy tắc Cramer).',
-      'Exact balance formulas, cross-checked by solving the two component equations directly (Cramer’s rule).',
+      'Công thức đúng của bài toán cân bằng; với hai dây, kiểm chứng bằng cách giải trực tiếp hệ hai phương trình chiếu (quy tắc Cramer).',
+      'Exact balance formulas; with two strings, cross-checked by solving the two component equations directly (Cramer’s rule).',
     ),
     method: h.two
       ? L(

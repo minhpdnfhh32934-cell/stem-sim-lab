@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { DAY_S } from '../../../world/clock';
 import { type CityDetail, CityView, quietAbort, shareTextures } from './CityView';
 import type { Placed } from './layout';
 
@@ -88,6 +89,46 @@ describe('the city under the glass', () => {
     view.dispose();
     expect(disposed.size).toBe(instanced.length);
     expect(view.scene.children).toHaveLength(0);
+  });
+});
+
+// A light that comes or goes gives every lit material another program: 7 or 8 of the city's were made
+// in the one frame at 18:00 and at 06:00 (up to 1.4 s, RTX 5060 laptop, 2026-12-29).
+describe('the city through a whole day', () => {
+  const dayOf = (detail: CityDetail) => {
+    const view = new (CityView as unknown as new (detail: CityDetail) => CityView)(detail);
+    const sun = view.scene.children.find((o) => o instanceof THREE.DirectionalLight)!;
+    const camera = new THREE.PerspectiveCamera();
+    const at = (hour: number) => {
+      view.update(camera, (hour / 24) * DAY_S, 0);
+      const lights: string[] = [];
+      view.scene.traverseVisible((o) => {
+        if (o instanceof THREE.Light) lights.push(`${o.type} ${o.castShadow}`);
+      });
+      return lights;
+    };
+    return { sun: sun, at };
+  };
+
+  it.each(['simple', 'full'] as const)('has the same lights at every hour (%s)', (detail) => {
+    const { sun, at } = dayOf(detail);
+    const noon = at(12);
+    expect(noon).toHaveLength(2);
+    expect(sun.intensity).toBeGreaterThan(3);
+    for (const hour of [17.9, 18, 18.1, 22, 0, 5.9, 6, 6.1]) expect(at(hour)).toEqual(noon);
+    at(22);
+    expect(sun.intensity).toBe(0); // no light from a sun under the horizon
+  });
+
+  it('draws the shadows of a sun that has set once at most (a city first seen by night)', () => {
+    const { sun, at } = dayOf('full');
+    at(22);
+    expect(sun.shadow.needsUpdate).toBe(true); // its map is there, whatever hour it is loaded at
+    sun.shadow.needsUpdate = false; // drawn
+    for (const hour of [23, 0, 2, 4]) at(hour);
+    expect(sun.shadow.needsUpdate).toBe(false);
+    at(8);
+    expect(sun.shadow.needsUpdate).toBe(true);
   });
 });
 

@@ -133,8 +133,8 @@ export const EFFECT: Record<MutationEffect, { name: LocalizedText; desc: Localiz
   frameshift: {
     name: L('Đột biến dịch khung', 'Frameshift mutation'),
     desc: L(
-      'Thêm/mất số nucleotide không phải bội số của 3: mọi bộ ba từ vị trí đột biến trở đi bị đọc sai.',
-      'Insertion/deletion not a multiple of 3: every codon after the mutation is read differently.',
+      'Thêm/mất số nucleotide không phải bội số của 3: khung đọc bị lệch từ vị trí đột biến trở đi.',
+      'Insertion/deletion not a multiple of 3: the reading frame is shifted from the mutation on.',
     ),
   },
   inFrameIndel: {
@@ -147,8 +147,8 @@ export const EFFECT: Record<MutationEffect, { name: LocalizedText; desc: Localiz
   outsideCds: {
     name: L('Ngoài vùng mã hóa', 'Outside the coding region'),
     desc: L(
-      'Đột biến nằm ngoài đoạn từ AUG đến bộ ba kết thúc: không đổi trình tự protein.',
-      'The mutation lies outside AUG…stop: the protein sequence is unchanged.',
+      'Đoạn từ AUG đến bộ ba kết thúc vẫn như cũ: không đổi trình tự protein.',
+      'The stretch AUG…stop is as it was: the protein sequence is unchanged.',
     ),
   },
   unchanged: {

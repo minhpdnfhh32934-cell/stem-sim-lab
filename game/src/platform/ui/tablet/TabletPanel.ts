@@ -1,5 +1,6 @@
 import './tablet.css';
 import { Disposables } from '../../../core/EventBus';
+import { decimal } from '../../../core/i18n';
 import type { GameSystem } from '../../../core/SystemRunner';
 import type { Game } from '../../../game/Game';
 import type { StationView } from '../../../gameplay/experiment/StationSystem';
@@ -283,8 +284,8 @@ export class TabletPanel implements GameSystem {
               .map((p) => {
                 const value = view?.session.parameters[p.id] ?? p.default;
                 const preset = p.presets.find((s) => s.value === value);
-                const name = preset ? ` (${t.of(preset, 'label')})` : '';
-                return `${p.symbol ?? t.of(p, 'label')} = ${formatQuantity(value, p.unit)}${name}`;
+                const name = preset ? ` (${decimal(t.of(preset, 'label'), t)})` : '';
+                return `${p.symbol ?? t.of(p, 'label')} = ${formatQuantity(value, p.unit, t)}${name}`;
               })
               .join(', '),
           });
@@ -531,7 +532,7 @@ export class TabletPanel implements GameSystem {
         button.setAttribute('aria-pressed', String(current));
         button.append(
           el('span', 'lab-tablet-choice-name', choice.label),
-          el('span', 'lab-tablet-choice-value', formatQuantity(choice.value, p.unit)),
+          el('span', 'lab-tablet-choice-value', formatQuantity(choice.value, p.unit, t)),
           el(
             'span',
             'lab-tablet-badge',

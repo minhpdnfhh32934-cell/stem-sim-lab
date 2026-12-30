@@ -94,30 +94,40 @@ export type FormulaResult =
       /** The percentages were too rounded for the ratio alone: the whole numbers come from M. */
       viaM: boolean;
     }
-  | { ok: false; reason: 'sum' | 'noWhole' | 'notMultiple' | 'empty' };
+  | { ok: false; reason: 'sum' | 'noWhole' | 'notMultiple' | 'mismatch' | 'empty' };
 
 /** How far from a whole number a ratio may be (the percentages are rounded to two decimals). */
 export const WHOLE_TOL = 0.06;
 
 /**
- * How far the percentages of a formula found with M may be from the ones given, and their sum
- * from 100: three values rounded to one decimal miss it by up to 0.15.
+ * How far the percentages of the formula found may be from the ones given, and their sum from
+ * 100: three values rounded to one decimal miss it by up to 0.15.
  */
 const PERCENT_TOL = 0.15;
+/** The same for a problem that gives whole numbers only (52 % C, 13 % H). */
+const WHOLE_PERCENT_TOL = 0.5;
+
+/** Whether a formula gives back every percentage given ("the rest" follows from the others). */
+function givesBack(f: Record<El, number>, given: FormulaInput['percent']): boolean {
+  const typed = ELEMENTS.flatMap((e) => (given[e] === null ? [] : [[e, given[e]] as const]));
+  const tol = typed.every(([, v]) => Number.isInteger(v)) ? WHOLE_PERCENT_TOL : PERCENT_TOL;
+  const back = massPercent(f);
+  return typed.every(([e, v]) => Math.abs(back[e] - v) <= tol);
+}
 
 /**
  * The atoms counted from M (x = %C·M/1200, …), for percentages too rounded for the ratio: kept
  * only when they give back M and every percentage.
  */
-function countsFromM(percent: Record<El, number>, M: number): Record<El, number> | null {
+function countsFromM(
+  percent: Record<El, number>,
+  { percent: given, M }: FormulaInput,
+): Record<El, number> | null {
   const c = Object.fromEntries(
     ELEMENTS.map((e) => [e, Math.round((percent[e] * M) / (100 * (MASS[e] ?? Number.NaN)))]),
   ) as Record<El, number>;
   const mass = ELEMENTS.reduce((s, e) => s + c[e] * (MASS[e] ?? 0), 0);
-  const back = massPercent(c);
-  const fits = ELEMENTS.every(
-    (e) => c[e] > 0 === percent[e] > 0 && Math.abs(back[e] - percent[e]) <= PERCENT_TOL,
-  );
+  const fits = ELEMENTS.every((e) => c[e] > 0 === percent[e] > 0) && givesBack(c, given);
   return fits && Math.abs(mass - M) <= 0.5 ? c : null;
 }
 
@@ -126,8 +136,8 @@ const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
 /**
  * Bài 12 (tr. 72): x : y : z = %C/12,0 : %H/1,0 : %O/16,0 → the simplest whole numbers p : q : r
  * (divide by the smallest, then the smallest whole k ≤ 8 that makes all whole) → CpHqOr; n = M /
- * (its mass) must be a whole number, and CxHyOz = (CpHqOr)n. When the rounded percentages allow no
- * such ratio, `countsFromM` decides.
+ * (its mass) must be a whole number, and CxHyOz = (CpHqOr)n, which must give the percentages back.
+ * When the rounded percentages allow no such ratio, `countsFromM` decides.
  */
 export function molecularFormula(input: FormulaInput): FormulaResult {
   const given = ELEMENTS.filter((e) => input.percent[e] !== null);
@@ -148,8 +158,8 @@ export function molecularFormula(input: FormulaInput): FormulaResult {
     El,
     number
   >;
-  const fromMOr = (reason: 'noWhole' | 'notMultiple'): FormulaResult => {
-    const molecular = countsFromM(percent, input.M);
+  const fromMOr = (reason: 'noWhole' | 'notMultiple' | 'mismatch'): FormulaResult => {
+    const molecular = countsFromM(percent, input);
     if (!molecular) return { ok: false, reason };
     const n = ELEMENTS.map((e) => molecular[e]).reduce(gcd);
     const simplest = Object.fromEntries(ELEMENTS.map((e) => [e, molecular[e] / n])) as Record<
@@ -177,6 +187,7 @@ export function molecularFormula(input: FormulaInput): FormulaResult {
     El,
     number
   >;
+  if (!givesBack(molecular, input.percent)) return fromMOr('mismatch');
   return { ok: true, percent, moles, ratio, k, simplest, simplestMass, n, molecular, viaM: false };
 }
 

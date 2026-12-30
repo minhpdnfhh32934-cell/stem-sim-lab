@@ -7,7 +7,7 @@ import { DIM, type Dimension } from '@/core/units';
 import type { ScienceCardData } from '@/science-card/types';
 import { DASH, L } from '../common/scene-helpers';
 import { SRC, sgkVl11 } from '../common/sources';
-import { fmtQty, texNum, texQty } from '../common/tex';
+import { fmtQty, texNum, texQty, texSquare } from '../common/tex';
 import { arrow, circle, line, polygon, text } from '../render/draw';
 import type {
   Answer,
@@ -190,7 +190,7 @@ function solve(p: Params, locale: Locale): Solution {
   const steps = [
     {
       text: L('Tiết diện thẳng của dây hình trụ:', 'The cross-section of the round wire:'),
-      tex: `S = \\frac{\\pi d^2}{4} = \\frac{\\pi\\cdot ${n(w.d)}^2}{4} = ${Q(S, 'mm^2')}`,
+      tex: `S = \\frac{\\pi d^2}{4} = \\frac{\\pi\\cdot ${texSquare(locale, w.d)}}{4} = ${Q(S, 'mm^2')}`,
     },
     {
       text: L(
