@@ -16,7 +16,6 @@ const STILL: Record<string, string> = {
 const WAITING = new Set<string>([
   'isotopes',
   'redox',
-  'reactionEnthalpy',
   'halogens',
   'hydrogenHalides',
   'bohrModel',
