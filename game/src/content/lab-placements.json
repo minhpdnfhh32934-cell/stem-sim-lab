@@ -2834,7 +2834,7 @@
       },
       {
         "id": "shelf-ef",
-        "item": "station-shelf",
+        "item": "station-shelf-dark",
         "position": [-4.05, 0, 18.775],
         "rotationY": 3.14159,
         "params": {
@@ -4628,7 +4628,7 @@
       },
       {
         "id": "shelf-rf",
-        "item": "station-shelf",
+        "item": "station-shelf-dark",
         "position": [40.55, 0, -6.775],
         "params": {
           "cabinet": "RF"
@@ -4739,7 +4739,7 @@
       },
       {
         "id": "shelf-mr",
-        "item": "station-shelf",
+        "item": "station-shelf-dark",
         "position": [45.55, 0, -6.775],
         "params": {
           "cabinet": "MR"
@@ -4819,7 +4819,7 @@
       },
       {
         "id": "shelf-cl",
-        "item": "station-shelf",
+        "item": "station-shelf-dark",
         "position": [41.75, 0, 6.775],
         "rotationY": 3.14159,
         "params": {
@@ -4932,7 +4932,7 @@
       },
       {
         "id": "shelf-ds",
-        "item": "station-shelf",
+        "item": "station-shelf-dark",
         "position": [46.35, 0, 6.775],
         "rotationY": 3.14159,
         "params": {
@@ -7077,7 +7077,7 @@
       },
       {
         "id": "shelf-rt",
-        "item": "station-shelf",
+        "item": "station-shelf-dark",
         "position": [33.6, 0, 16.025],
         "rotationY": 3.14159,
         "params": {

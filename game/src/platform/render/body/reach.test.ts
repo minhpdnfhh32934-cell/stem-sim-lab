@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Game } from '../../../game/Game';
-import { bootTestGame, lookAt, placePlayer, untilIdle } from '../../../game/testing';
+import { bootTestGame, lookAt, placePlayer, untilIdle, washHands } from '../../../game/testing';
 import { handPoint } from '../../../gameplay/action/handPoint';
-import { leanDirection } from '../../../gameplay/player/lean';
+import { eyeOf, leanDirection } from '../../../gameplay/player/lean';
 import { PALM_DROP } from './BodyModel';
 import type { WorldEntity } from '../../../world/World';
 import { BodyView } from './BodyView';
@@ -70,14 +70,13 @@ describe('a hand is at what it works when the action takes effect (Phú: no soap
     const { game } = await bootTestGame();
     await game.newGame('researcher-male');
     act(game, `${PREP}/notice-board`, 'inspect');
-    act(game, `${PREP}/wardrobe`, 'open');
-    act(game, `${PREP}/lab-coat`, 'wear');
-    act(game, `${PREP}/safety-goggles`, 'wear');
     // Where the e2e player stands at the basin: 0.8 m from the wall, the reach the game allows.
     placePlayer(game, [-0.45, 0, -7.6]);
     if (action === 'take-soap') {
       act(game, `${HALL}/faucet`, 'water-on');
+      lookAt(game, handPoint(game.world.entity(`${HALL}/wash-basin`)!, game.world, [0, 0, 0]));
       act(game, `${HALL}/wash-basin`, 'wash');
+      for (let i = 0; i < 70; i++) game.update(1 / 60); // a step of 1 s, looked at
     }
     const entity = game.world.entity(`${HALL}/${item}`)!;
     const at = handPoint(entity, game.world, [0, 0, 0]);
@@ -98,7 +97,7 @@ describe('the eyes go down to the hands working in front of the body (Phú: ever
   it('buttoning the coat: both hands are in the view, and the view comes back up after', async () => {
     const { game } = await bootTestGame();
     await game.newGame('researcher-female');
-    act(game, `${PREP}/notice-board`, 'inspect');
+    washHands(game);
     act(game, `${PREP}/wardrobe`, 'open');
     const { view, frame, palm, seen } = drawn(game);
     const coat = game.world.entity(`${PREP}/lab-coat`)!;
@@ -113,6 +112,41 @@ describe('the eyes go down to the hands working in front of the body (Phú: ever
     while (game.actions.current && frames++ < 900) frame();
     for (let i = 0; i < 60; i++) frame();
     expect(Math.abs(game.state.player.glance)).toBeLessThan(0.01);
+    view.dispose();
+    game.dispose();
+  });
+});
+
+describe('the gear put on by one press', () => {
+  it('is taken by a hand that reaches it, the eyes staying out of the wardrobe', async () => {
+    const { game } = await bootTestGame();
+    await game.newGame('researcher-male');
+    washHands(game);
+    // In front of the wardrobe, clear of its doors (they swing out 0.6 m).
+    placePlayer(game, [-1.3, 0, -1.2]);
+    lookAt(game, [-2.6, 1.2, -1.2]);
+    const { view, frame, palm } = drawn(game);
+    const wardrobe = game.world.entity(`${PREP}/wardrobe`)!;
+    const front = wardrobe.pose.position[0] + 0.3; // its doors, shut, are the plane x = front
+    expect(game.interaction.perform(wardrobe.id, 'do-steps')).toBe(true);
+    const reached = new Map<string, number>();
+    let nearest = Infinity;
+    for (let i = 0; i < 1800 && game.procedures.running; i++) {
+      frame();
+      const p = game.state.player;
+      const eye = eyeOf(p, [0, 0, 0]);
+      nearest = Math.min(nearest, eye[0] - front);
+      const current = game.actions.current;
+      if (!current?.sequence.on.wornOn) continue;
+      const at = new THREE.Vector3(...handPoint(current.target, game.world, [0, 0, 0]));
+      if (current.sequence.id === 'coat-on') at.y += 0.2; // by its hanger: the key's own offset
+      const id = current.sequence.id;
+      reached.set(id, Math.min(reached.get(id) ?? Infinity, palm().distanceTo(at)));
+    }
+    expect(game.procedures.running).toBeNull();
+    expect([...reached.keys()]).toEqual(['coat-on', 'goggles-on', 'gloves-on']);
+    for (const [id, far] of reached) expect(far, id).toBeLessThan(0.12);
+    expect(nearest).toBeGreaterThan(0.17);
     view.dispose();
     game.dispose();
   });

@@ -993,18 +993,29 @@ function checkProcedure(p: ProcedureDefinition, c: Content, code: CodeRegistries
       problems.push(`${path}: no "${itemId}" is placed in scene "${p.scene}"`);
     }
   };
+  const offers = (itemId: string, action: string | undefined, path: string) => {
+    if (action !== undefined && !actionsOf(itemId).includes(action)) {
+      problems.push(`${path}: no "${itemId}" in the scene offers action "${action}"`);
+    }
+  };
   p.requiredEquipment.forEach((id, i) => wearable(id, `${where}.requiredEquipment.${i}`));
   p.steps.forEach((step, i) => {
     const path = `${where}.steps.${i}`;
-    if (step.kind === 'wear') wearable(step.item, path);
-    if (step.kind === 'state') isPlaced(step.condition.item, `${path}.condition`);
-    if (step.kind === 'perform') {
-      if (!actionsOf(step.item).includes(step.action)) {
-        problems.push(`${path}: no "${step.item}" in the scene offers action "${step.action}"`);
-      }
-      step.requires.forEach((r, j) => isPlaced(r.item, `${path}.requires.${j}`));
+    if (step.kind === 'state') {
+      isPlaced(step.condition.item, `${path}.condition`);
+      offers(step.condition.item, step.action, path);
+      return;
     }
+    if (step.kind === 'wear') wearable(step.item, path);
+    else offers(step.item, step.action, path);
+    step.requires.forEach((r, j) => {
+      isPlaced(r.item, `${path}.requires.${j}`);
+      offers(r.item, r.action, `${path}.requires.${j}`);
+    });
   });
+  p.runs.forEach((run, i) =>
+    run.at.forEach((item, j) => isPlaced(item, `${where}.runs.${i}.at.${j}`)),
+  );
   return problems;
 }
 

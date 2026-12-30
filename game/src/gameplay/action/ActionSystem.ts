@@ -67,6 +67,13 @@ export interface ActionSystemDeps {
   procedures: Registry<ProcedureDefinition>;
   /** Real bench-climb driver for targets above standing reach (PlayerSystem). */
   climb?: ActionClimbDriver;
+  /**
+   * How many times faster the hands go while they do several actions from one press (a procedure's
+   * run), the player held between them too; null when they do not.
+   */
+  pace?: () => number | null;
+  /** The way (m) those several actions take the player between two of them, or null. */
+  way?: () => Readonly<Vec3> | null;
   /** What the player holds now: a two-handed action fits it (`ActionSequence.twoHand`). */
   held?: () => WorldEntity | null;
   /**
@@ -154,11 +161,6 @@ export interface PlayingAction {
  */
 const ARM = 0.58;
 const LEAN_MAX = 0.6;
-/**
- * AFFORDANCE: how near (m, feet to where the hand works, along the floor) the player steps before
- * an action whose hands go to its target first: within an arm's reach, the lean doing the rest.
- */
-const STAND = 0.5;
 /** The step in gives up when it stops getting nearer this long (a counter in the way; s), or after MAX. */
 const STALL_S = 0.2;
 /** m/s: nearer more slowly than this is not getting there. */
@@ -289,10 +291,11 @@ export class ActionSystem implements GameSystem {
   /**
    * While the player steps up to what the hands will work (out of their reach when it started):
    * the way along the floor to where they stand to work it (m; reused, read it at once), else null.
+   * (Between the actions of one press: back from doors about to open.)
    */
   get step(): Readonly<Vec3> | null {
     const p = this.playing;
-    if (!p) return null;
+    if (!p) return this.deps.way?.() ?? null;
     if (p.climb?.phase === 'approach') {
       const { position } = this.deps.state.player;
       const { approach } = p.climb.plan;
@@ -303,13 +306,18 @@ export class ActionSystem implements GameSystem {
     }
     if (!p.step) return null;
     const far = this.far(p.target);
-    const scale = Math.max(0, far - STAND) / Math.max(far, 1e-6);
+    const scale = Math.max(0, far - p.sequence.stand) / Math.max(far, 1e-6);
     this.toward[0] *= scale;
     this.toward[2] *= scale;
     return this.toward;
   }
 
   get busy(): boolean {
+    return this.holding || (this.deps.pace?.() ?? null) !== null;
+  }
+
+  /** `busy` for the action playing alone: false between the actions of one press. */
+  get holding(): boolean {
     const p = this.playing;
     return (
       p !== null &&
@@ -356,6 +364,12 @@ export class ActionSystem implements GameSystem {
       if (started) c.phase = 'down';
       else this.playing = null;
     }
+  }
+
+  /** Lets go of whatever plays at once: an effect not yet made never is. */
+  drop(): void {
+    this.stopPlaying();
+    this.working = null;
   }
 
   /**
@@ -490,14 +504,14 @@ export class ActionSystem implements GameSystem {
       // Getting nearer at a walk, or held up (a counter in the way, sliding along its edge).
       step.stall = step.nearest - far >= GAIN * dt ? 0 : step.stall + dt;
       step.nearest = Math.min(step.nearest, far);
-      if (far > STAND && step.stall < STALL_S && step.spent < STEP_MAX_S) return; // its clock waits
+      if (far > p.sequence.stand && step.stall < STALL_S && step.spent < STEP_MAX_S) return; // its clock waits
       p.step = null;
       if (p.pending) {
         this.planHere(p);
         p.pending = null;
       }
     }
-    p.t += dt;
+    p.t += dt * (this.deps.pace?.() ?? 1);
     if (p.twoHand) this.followHands(p.twoHand, p.t, p.effect !== null);
     if (p.effect && p.t >= (p.effectAt ?? 0)) {
       const effect = p.effect;
@@ -733,7 +747,7 @@ export class ActionSystem implements GameSystem {
     }
     const steps = sequence.stepIn && sequence.waits && startsAtTarget(sequence);
     const far = steps ? this.far(target) : 0;
-    const step = far > STAND ? { nearest: far, stall: 0, spent: 0 } : null;
+    const step = far > sequence.stand ? { nearest: far, stall: 0, spent: 0 } : null;
     // Stepping up first, the hands plan from where the step ends (the piece held as it walks).
     const pending = step && timing.twoHand ? timing.twoHand.kind : null;
     if (pending) timing.twoHand = null;

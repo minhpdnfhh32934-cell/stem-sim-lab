@@ -42,6 +42,7 @@ const { radius } = resolveConfig().player;
 /** What a player works at or fetches from, worked from its front (+z of its turn). */
 const FRONTED = new Set([
   'station-shelf',
+  'station-shelf-dark',
   'deep-shelf',
   'tablet-dock',
   'whiteboard',

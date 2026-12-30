@@ -3,7 +3,7 @@ import { EMBLEM } from './emblemShape';
 
 // Decorative art of the main menu, drawn here (no image files): the emblem above the name and
 // the science glyphs that now and then cross the sky. Both are aria-hidden and take no clicks;
-// their motion is CSS only (styles.css), off under prefers-reduced-motion, and stops when the
+// their motion is CSS only (styles.css), off when less motion is asked for, and stops when the
 // menu is hidden. The emblem's numbers are in emblemShape.ts (the hub's 3D emblem shares them).
 
 const { cyan: CYAN, pale: PALE, warm: WARM } = EMBLEM.colors;

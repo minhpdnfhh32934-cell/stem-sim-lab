@@ -30,19 +30,19 @@ describe('the darkroom glow', () => {
 
   it('runs the spark along the path at its speed, the glows within their ranges', () => {
     const { palette, glow, spark } = setUp();
-    glow.update(1, () => true); // 2.4 m along the first leg
+    const laser = palette.finish('laser-green').emissiveIntensity;
+    glow.update(1, () => true); // 1.6 m along the first leg
     expect(spark.position.x).toBeCloseTo(0, 9);
-    expect(spark.position.z).toBeCloseTo(2.4, 9);
-    glow.update(1.5, () => true); // 6 m: the first turn
+    expect(spark.position.z).toBeCloseTo(1.6, 9);
+    glow.update(2.75, () => true); // 6 m: the first turn
     expect(spark.position.z).toBeCloseTo(6, 9);
+    expect(spark.scale.x).toBe(1); // no pulse
     for (const finish of SPECTRUM) {
       const k = palette.finish(finish).emissiveIntensity;
-      expect(k).toBeGreaterThanOrEqual(0.72 - 1e-9);
+      expect(k).toBeGreaterThanOrEqual(0.85 - 1e-9);
       expect(k).toBeLessThanOrEqual(1 + 1e-9);
     }
-    const laser = palette.finish('laser-green').emissiveIntensity;
-    expect(laser).toBeGreaterThan(0.7);
-    expect(laser).toBeLessThanOrEqual(1);
+    expect(palette.finish('laser-green').emissiveIntensity).toBe(laser); // steady
   });
 
   it('holds still while its room sleeps, and forgets a cleared group', () => {
@@ -60,5 +60,18 @@ describe('the darkroom glow', () => {
     glow.update(2, () => true);
     expect(spark.position.toArray()).toEqual([0, 3, 0]);
     expect(palette.finish('spectrum-red').emissiveIntensity).toBe(1);
+  });
+
+  it('follows reduced motion asked for during play, and no more', () => {
+    const { glow, spark } = setUp();
+    glow.update(1, () => true);
+    glow.still = true;
+    glow.update(1, () => true);
+    expect(spark.visible).toBe(false);
+    expect(spark.position.z).toBeCloseTo(1.6, 9);
+    glow.still = false;
+    glow.update(1, () => true);
+    expect(spark.visible).toBe(true);
+    expect(spark.position.z).toBeCloseTo(3.2, 9);
   });
 });

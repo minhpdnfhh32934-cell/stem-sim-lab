@@ -54,7 +54,9 @@ Open http://localhost:5173, choose a character, **New game**. Click the view to 
 - **Procedures** (`src/gameplay/procedure/ProcedureSystem.test.ts`): the cleanroom entry against
   the real game — every step in order, out-of-order refusals with reasons, the door gate (also
   with PPE taken off again), timed steps cancelled by looking away or leaving, repeated actions,
-  the wardrobe container rule, save/continue mid-procedure, new game reset. Procedure content
+  the wardrobe container rule, save/continue mid-procedure, new game reset; and the runs, one
+  press each (all steps in order and in time, stopped by walking off, paused, the water turned
+  off by another player, a save made in the middle or in the old order). Procedure content
   validation is in `src/game/content.test.ts`, the v1→v2 save migration in
   `src/persistence/persistence.test.ts`, the PPE cabinet's open collider in
   `src/physics/PhysicsSystem.test.ts`. Phase 6A adds: the exit door (PPE refused, reset on
@@ -122,8 +124,7 @@ Open http://localhost:5173, choose a character, **New game**. Click the view to 
   beside it), the player walks through it into the cleanroom corridor and back, the wall beside
   it blocks, counts stay constant across scene changes. `preparation.spec.ts`: the hub door refuses entry with the
   next instruction; then the whole cleanroom entry played with mouse and keyboard (refusals
-  shown, wardrobe, PPE, faucet and water, soap, four timed rubs, rinse, towels, sanitizer,
-  gloves), entering the hub, the v2 autosave contents, and Continue after a reload. Playwright projects: `dev` (Vite dev server, debug panel),
+  shown, one press at the basin, one at the wardrobe), entering the hub, the v2 autosave contents, and Continue after a reload. Playwright projects: `dev` (Vite dev server, debug panel),
   `dev-timed` (the same server; see below) and `production` (`npm run build` + `vite preview`; checks the menu loads without Rapier, the
   Rapier chunk arrives on New game, and physics-driven movement works — by sizes and behaviour,
   not file names; `renderer.production.spec.ts`: the menu loads without three.js, the renderer's

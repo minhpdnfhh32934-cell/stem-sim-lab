@@ -981,7 +981,7 @@ html:is([data-device='phone'], [data-device='tablet']) .menu-live-hint {
 }
 
 /* Less motion asked for: no flights, stamps or shines; the colours still change. */
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .menu.live *,
   .menu.live *::before,
   .menu.live *::after,

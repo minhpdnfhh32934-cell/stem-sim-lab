@@ -1,5 +1,6 @@
 import type { Disposables } from '../../core/EventBus';
 import { listen } from '../BrowserInput';
+import { prefersReducedMotion } from '../render/assemblyHandTimeline';
 import { el } from './dom';
 
 /** Points the trail bends through behind the cursor, front to back; one line segment each. */
@@ -72,7 +73,7 @@ export class CursorTrail {
   private readonly xs = new Float64Array(TRAIL_POINTS);
   private readonly ys = new Float64Array(TRAIL_POINTS);
   private readonly fine = matchMedia('(pointer: fine)');
-  private readonly reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  private readonly reduced = prefersReducedMotion();
   private x = 0;
   private y = 0;
   /** Pointer travel (px) since the last frame. */
@@ -112,7 +113,7 @@ export class CursorTrail {
   update(dt: number): void {
     if (!this.placed) return;
     // Turned off (reduced motion, no fine pointer): out at once, written out once.
-    const off = !this.fine.matches || this.reduced.matches;
+    const off = !this.fine.matches || this.reduced;
     const travel = this.moved;
     const strength = off
       ? 0

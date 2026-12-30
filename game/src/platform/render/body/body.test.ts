@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { PlayerState } from '../../../game/GameState';
-import { bootTestGame, untilIdle } from '../../../game/testing';
+import { bootTestGame, untilIdle, washHands } from '../../../game/testing';
 import { bundledContent } from '../../../content';
 import { CharacterDefinitionSchema } from '../../../gameplay/character';
 import { holdPoint } from '../../../gameplay/interaction/hold';
@@ -594,7 +594,7 @@ describe('the body acting out an action (Phase H-3)', () => {
     const { game } = await bootTestGame();
     await game.newGame('researcher-male');
     const PREP = 'preparation-room';
-    expect(game.interaction.perform(`${PREP}/notice-board`, 'inspect')).toBe(true);
+    washHands(game); // the entry's steps before the PPE
     expect(game.interaction.perform(`${PREP}/wardrobe`, 'open')).toBe(true);
     untilIdle(game);
     expect(game.interaction.perform(`${PREP}/lab-coat`, 'wear')).toBe(true);

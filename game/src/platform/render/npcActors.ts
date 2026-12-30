@@ -58,7 +58,8 @@ export class NpcActors {
   /** Where their other hand steadies the apparatus in a two-handed job (world, m), this frame. */
   private readonly steady = new THREE.Vector3();
   private time = 0;
-  private readonly reduced = prefersReducedMotion();
+  /** Less motion asked for: it may change during play. */
+  reduced = prefersReducedMotion();
 
   constructor(
     private readonly parent: THREE.Object3D,

@@ -209,6 +209,49 @@ là dựng đồ vật của cả mười phòng, cơ thể nhân vật và trì
 mỗi điểm ảnh là việc của CPU, đo xen kẽ bốn lượt trước máy phóng: `main` 86 ms một khung, có bóng 104 ms, tắt bóng 89 ms. Trên 100 ms
 một khung, thời gian trong game chạy chậm lại. Rẽ nhánh trong shader không giúp: trình vẽ bằng CPU tính mọi nhánh.
 
+## Thiết kế lại các phòng của SimLab 3D (29/12/2026)
+
+Đo xen kẽ bản cũ → bản mới, mỗi bản hai lượt (viết a / b), RTX 5060, cửa sổ 1600×900, bỏ giới hạn khung. Laptop đang chạy việc
+khác: cùng một bản, hai lượt có khi chênh nhau 50 %. Ở mức Thấp card đổi giữa hai mức xung: cùng một hình khi 0,2 khi 0,9 ms, ở
+cả hai bản.
+
+| Chỗ đứng         | Lệnh vẽ, Vừa | Nghìn tam giác, Vừa | Card vẽ, Vừa (ms)         | Card vẽ, Thấp (ms)        | Khung, Vừa (ms)       | Khung, Thấp (ms)      |
+| ---------------- | ------------ | ------------------- | ------------------------- | ------------------------- | --------------------- | --------------------- |
+| Phòng chuẩn bị   | 150 → 154    | 42 → 49             | 0,61 / 0,61 → 0,69 / 0,70 | 0,19 / 0,19 → 0,23 / 0,23 | 2,9 / 3,3 → 2,7 / 3,4 | 2,5 / 1,7 → 2,5 / 2,6 |
+| Phòng giáo viên  | 52 → 54      | 32 → 35             | 0,52 / 0,53 → 0,72 / 0,70 | 0,15 / 0,16 → 0,24 / 0,24 | 1,3 / 1,6 → 2,3 / 1,8 | 1,3 / 1,4 → 2,0 / 1,8 |
+| Sảnh, lối vào    | 172 → 170    | 1183 → 941          | 2,35 / 2,38 → 2,32 / 2,82 | 0,30 / 0,30 → 0,34 / 0,35 | 3,3 / 3,6 → 2,8 / 4,0 | 2,4 / 2,3 → 2,4 / 2,5 |
+| Sảnh, góc tây    | 104 → 101    | 1156 → 914          | 1,64 / 1,64 → 2,07 / 2,24 | 0,23 / 0,24 → 0,31 / 0,32 | 3,2 / 3,0 → 3,5 / 3,4 | 1,3 / 1,6 → 1,6 / 2,2 |
+| Hành lang Vật lý | 208 → 206    | 40 → 55             | 0,82 / 0,82 → 0,75 / 0,78 | 0,24 / 0,24 → 0,22 / 0,25 | 4,0 / 4,1 → 4,2 / 4,1 | 3,4 / 3,4 → 3,9 / 4,4 |
+| Động học         | 182 → 176    | 87 → 125            | 0,68 / 0,68 → 0,72 / 0,72 | 0,21 / 0,21 → 0,20 / 0,95 | 4,9 / 5,5 → 5,8 / 5,1 | 4,0 / 3,9 → 4,2 / 5,0 |
+| Điện học         | 324 → 314    | 122 → 142           | 0,62 / 1,23 → 0,76 / 0,76 | 0,90 / 0,19 → 0,92 / 0,93 | 6,4 / 6,4 → 6,3 / 7,1 | 4,7 / 5,3 → 4,5 / 5,7 |
+| Động lực học     | 249 → 239    | 139 → 169           | 1,26 / 0,63 → 0,79 / 0,78 | 0,19 / 0,92 → 0,21 / 1,00 | 5,9 / 6,0 → 6,4 / 6,0 | 4,4 / 4,6 → 4,0 / 5,2 |
+| Năng lượng       | 140 → 133    | 73 → 96             | 0,60 / 0,58 → 0,71 / 0,73 | 0,20 / 0,20 → 0,22 / 0,22 | 4,6 / 4,5 → 5,8 / 4,4 | 3,6 / 4,4 → 3,3 / 3,9 |
+| Quang học        | 130 → 125    | 77 → 81             | 0,57 / 0,57 → 0,69 / 0,71 | 0,18 / 0,18 → 0,17 / 0,18 | 4,4 / 4,2 → 5,3 / 4,5 | 2,8 / 3,9 → 3,4 / 4,4 |
+| Chất lưu, Nhiệt  | 273 → 257    | 134 → 159           | 1,22 / 0,63 → 1,51 / 0,75 | 0,20 / 0,18 → 0,19 / 0,93 | 6,4 / 5,4 → 7,0 / 6,5 | 4,5 / 4,5 → 4,9 / 5,7 |
+| Dao động & Sóng  | 165 → 154    | 87 → 114            | 0,60 / 0,62 → 0,78 / 0,78 | 0,20 / 0,18 → 0,24 / 0,24 | 5,0 / 4,8 → 5,1 / 4,8 | 3,1 / 4,7 → 2,5 / 5,1 |
+| Từ trường        | 178 → 167    | 87 → 106            | 0,60 / 0,60 → 0,75 / 0,75 | 0,19 / 0,87 → 0,20 / 0,93 | 5,2 / 5,0 → 4,8 / 5,6 | 3,1 / 4,6 → 3,4 / 4,8 |
+
+- **Nhẹ hơn:** ít hơn 1 đến 17 lệnh vẽ ở mọi phòng của khu Vật lí; sảnh mức Vừa bớt 242 nghìn tam giác.
+- **Nặng hơn:** thêm 2 đến 4 lệnh vẽ ở phòng chuẩn bị, hành lang sạch, phòng giáo viên (sảnh mức Thấp thêm 1 đến 3); thêm 4 đến
+  38 nghìn tam giác ở khu Vật lí; card vẽ lâu hơn khoảng 0,1 ms ở phần lớn các phòng, góc sảnh mức Vừa 0,5 ms. Khung hình: trung vị
+  +4 % ở mức Vừa, +6 % ở mức Thấp, nhỏ hơn chênh lệch giữa hai lượt của cùng một bản.
+- Đo riêng CPU ở ba chỗ trông chậm hơn (phòng giáo viên, góc sảnh, bệ phóng; mức Thấp), hai bản liền nhau: bản mới ngang bản cũ.
+- **Nắng qua cửa sổ và sàn bóng** chỉ vẽ từ mức Vừa; mức Thấp giữ màu tường, cửa sổ, cây và các hình định luật.
+- **Chưa đo trên card tích hợp:** ở đó phần card vẽ thêm có thể tốn gấp nhiều lần.
+- **Sau lượt sửa máy vẽ (29/12/2026)** đo lại sáu chỗ, không chỗ nào chậm hơn 10 % so với trung bình hai lượt ở bảng. Khung mức
+  Vừa: phòng chuẩn bị 3,3 / 3,0 ms, lối vào sảnh 3,8 / 3,6, hành lang Vật lý 3,9, Động học 5,3, Điện học 6,5, Chất lưu, Nhiệt 6,1.
+  Khung mức Thấp, cùng thứ tự: 1,7, 2,2, 3,7, 4,4, 4,8, 4,3 ms.
+- **Khung chậm nhất khi máy chưa có chương trình vẽ nào lưu sẵn** (hồ sơ trình duyệt mới, mức Vừa, RTX 5060):
+  - vào game rồi nhìn gương lần đầu 28 đến 53 ms; từ hành lang quay lại nhìn gương 335 → 149 đến 183 ms (vẽ trước vài vật mỗi
+    khung), có một lượt 509 ms lúc máy bận;
+  - đi tới cửa sảnh, ngang bồn rửa tay: 127 đến 365 ms qua nhiều lượt của ba lần đo khác nhau (trước khi sửa, một lượt: 216 ms).
+    Thành phố dưới sàn kính nay nạp khi người chơi còn cách sảnh 4 m và có hình khoảng 0,6 s sau khi bấm mở cửa, trước lúc cửa
+    mở đủ để nhìn vào; trước đó sàn đen khoảng 0,7 s sau bước chân đầu tiên;
+  - đứng ở sảnh lúc mặt trời lặn hoặc mọc: 986 đến 1425 ms → 19 đến 22 ms. Đèn mặt trời của thành phố trước đó bị tắt hẳn, số đèn
+    đổi nên mọi chương trình vẽ biên dịch lại trong một khung; nay đèn vẫn còn và chỉ giảm độ sáng về 0.
+- **Chưa sửa:** đổi mức chất lượng lần đầu trong lúc chơi vẫn đứng hình: Vừa → Thấp 1,5 s, Vừa → Cao 8 s (mọi vật liệu biên dịch
+  trong một khung). Các lần đổi lại về sau dưới 50 ms.
+
 ## Lượt tối ưu trước ngày nộp (#481, 25/12/2026)
 
 **Hình 3D**

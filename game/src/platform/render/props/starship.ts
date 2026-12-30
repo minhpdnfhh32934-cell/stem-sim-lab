@@ -18,7 +18,7 @@ const SEAMS = [0.32, 1.05, 1.95];
 
 /**
  * A starship door's leaf (it slides towards +x; its meeting edge at −x): a hull panel in the item's
- * colour; along the meeting edge a dark groove, recessed, a cyan light strip down its middle (the
+ * colour; along the meeting edge a dark groove, recessed, a calm cyan light strip down its middle (the
  * two leaves' grooves make the door's lit seam); dark seams across both faces; a raised steel
  * inset panel with a narrow window; a dark kick band at the floor.
  */
@@ -40,7 +40,7 @@ const leaf: PropBuilder = ([w = 0, h = 0, d = 0]) => {
       ...SEAMS.flatMap((y) => seam(bottom + y)),
       span(x0 + GROOVE, bottom, -t + 0.003, w / 2, bottom + 0.12, t - 0.003),
     ]),
-    part('glow-cyan', false, [
+    part('seam-cyan', false, [
       span(
         x0 + GROOVE / 2 - STRIP / 2,
         bottom + 0.15,

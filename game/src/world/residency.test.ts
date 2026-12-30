@@ -448,10 +448,12 @@ describe('walking into a neighbour scene', () => {
   it('runs the entered scene’s procedure: steps that already hold complete on the way in', async () => {
     const { game } = await start('simlab-hub');
     const p = game.content.procedures.get('cleanroom-entry');
-    game.state.progression.procedures[p.id] = { completed: ['read-rules'], entered: false };
+    const upToCoat = p.steps.findIndex((s) => s.id === 'lab-coat');
+    const completed = p.steps.slice(0, upToCoat).map((s) => s.id);
+    game.state.progression.procedures[p.id] = { completed, entered: false };
     game.equipment.wear('lab-coat'); // put on in the hub: the procedure is not done here
     expect(game.procedures.activeProcedure()).toBeNull();
-    expect(game.state.progression.procedures[p.id]?.completed).toEqual(['read-rules']);
+    expect(game.state.progression.procedures[p.id]?.completed).toEqual(completed);
     expect(await game.scenes.attach('preparation-room')).toBeNull();
     const done = watch(game, ['ProcedureStepCompleted']);
 

@@ -451,7 +451,7 @@ describe('door-gated visibility (awake but hidden)', () => {
 
     // DarkroomGlow advances again once visible.
     glow.update(1, (id) => sleep.isVisible(id));
-    expect(spark.position.z).toBeCloseTo(4.4, 9);
+    expect(spark.position.z).toBeCloseTo(3.6, 9);
   });
 });
 

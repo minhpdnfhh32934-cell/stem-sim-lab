@@ -46,6 +46,8 @@ describe('outlines', () => {
     const outlines = new Outlines();
     expect(outlines.maskMaterial.colorWrite).toBe(false);
     expect(outlines.maskMaterial.stencilZPass).toBe(THREE.ReplaceStencilOp);
+    // Also where something lies on the object: a notice board's papers are not drawn over.
+    expect(outlines.maskMaterial.stencilZFail).toBe(THREE.ReplaceStencilOp);
     for (const m of [outlines.amberMaterial, outlines.darkMaterial]) {
       expect(m.stencilFunc).toBe(THREE.NotEqualStencilFunc);
       expect(m.blending).toBe(THREE.NormalBlending); // added light washed out on a light ground

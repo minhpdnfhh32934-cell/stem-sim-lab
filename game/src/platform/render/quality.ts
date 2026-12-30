@@ -20,7 +20,7 @@ export interface QualityConfig {
   /**
    * Image-based light from a generated room (three's RoomEnvironment, prefiltered once): metals
    * and glossy surfaces reflect a soft room instead of only the lights. 0: none. The hemisphere
-   * light gives way in proportion (`HEMISPHERE_GIVES_WAY` in WorldRenderer), so the room is not
+   * light gives way in proportion (`HEMISPHERE_GIVES_WAY` in shellLook), so the room is not
    * lit twice: High keeps Medium's brightness.
    */
   environment: number;

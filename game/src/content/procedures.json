@@ -12,9 +12,9 @@
     "exits": ["preparation-room/door-teacher"],
     "stages": [
       { "id": "briefing", "label": "Briefing", "vi": { "label": "Tìm hiểu quy định" } },
-      { "id": "gowning", "label": "Gowning", "vi": { "label": "Mặc đồ bảo hộ" } },
       { "id": "handwashing", "label": "Hand washing", "vi": { "label": "Rửa tay" } },
       { "id": "disinfection", "label": "Hand disinfection", "vi": { "label": "Sát khuẩn tay" } },
+      { "id": "gowning", "label": "Gowning", "vi": { "label": "Mặc đồ bảo hộ" } },
       { "id": "gloving", "label": "Gloves", "vi": { "label": "Găng tay" } }
     ],
     "requiredEquipment": ["lab-coat", "safety-goggles", "nitrile-gloves"],
@@ -29,28 +29,13 @@
         "vi": { "instruction": "Đọc quy định vào phòng sạch trên bảng thông báo." }
       },
       {
-        "id": "lab-coat",
-        "stage": "gowning",
-        "kind": "wear",
-        "item": "lab-coat",
-        "instruction": "Open the wardrobe and put on a lab coat.",
-        "vi": { "instruction": "Mở tủ đồ và mặc áo blouse." }
-      },
-      {
-        "id": "goggles",
-        "stage": "gowning",
-        "kind": "wear",
-        "item": "safety-goggles",
-        "instruction": "Put on safety goggles from the wardrobe.",
-        "vi": { "instruction": "Đeo kính bảo hộ lấy từ tủ đồ." }
-      },
-      {
         "id": "water-on",
         "stage": "handwashing",
         "kind": "state",
         "condition": { "item": "faucet", "key": "running", "value": true },
-        "instruction": "At the hand-wash basin in the corridor, turn on the water.",
-        "vi": { "instruction": "Tại bồn rửa tay ở hành lang, mở nước." }
+        "action": "water-on",
+        "instruction": "Turn on the water.",
+        "vi": { "instruction": "Mở nước." }
       },
       {
         "id": "wet-hands",
@@ -58,18 +43,20 @@
         "kind": "perform",
         "item": "wash-basin",
         "action": "wash",
+        "durationS": 1,
         "hands": "wet",
         "requires": [
           {
             "item": "faucet",
             "key": "running",
             "value": true,
+            "action": "water-on",
             "message": "Turn on the water first.",
             "vi": { "message": "Hãy mở nước trước." }
           }
         ],
-        "instruction": "Wet your hands under the running water.",
-        "vi": { "instruction": "Làm ướt tay dưới vòi nước đang chảy." }
+        "instruction": "Wet your hands under the water.",
+        "vi": { "instruction": "Làm ướt tay dưới vòi nước." }
       },
       {
         "id": "take-soap",
@@ -78,8 +65,8 @@
         "item": "soap-dispenser",
         "action": "take-soap",
         "hands": "soap",
-        "instruction": "Take soap from the dispenser.",
-        "vi": { "instruction": "Lấy xà phòng từ bình." }
+        "instruction": "Take soap.",
+        "vi": { "instruction": "Lấy xà phòng." }
       },
       {
         "id": "rub-palms",
@@ -100,8 +87,8 @@
         "action": "wash",
         "durationS": 1,
         "hands": "rub-backs",
-        "instruction": "Rub the back of each hand with the other palm.",
-        "vi": { "instruction": "Chà mu mỗi bàn tay bằng lòng bàn tay kia." }
+        "instruction": "Rub the backs of your hands.",
+        "vi": { "instruction": "Chà mu bàn tay." }
       },
       {
         "id": "rub-fingers",
@@ -111,8 +98,8 @@
         "action": "wash",
         "durationS": 1,
         "hands": "rub-fingers",
-        "instruction": "Rub between your fingers with the fingers interlaced.",
-        "vi": { "instruction": "Đan các ngón tay vào nhau và chà kẽ ngón." }
+        "instruction": "Rub between your fingers.",
+        "vi": { "instruction": "Đan ngón tay, chà các kẽ ngón." }
       },
       {
         "id": "rub-thumbs",
@@ -131,24 +118,27 @@
         "kind": "perform",
         "item": "wash-basin",
         "action": "wash",
+        "durationS": 1,
         "hands": "rinse",
         "requires": [
           {
             "item": "faucet",
             "key": "running",
             "value": true,
+            "action": "water-on",
             "message": "Turn on the water to rinse.",
             "vi": { "message": "Hãy mở nước để xả sạch." }
           }
         ],
-        "instruction": "Rinse the soap off under the running water.",
-        "vi": { "instruction": "Xả sạch xà phòng dưới vòi nước đang chảy." }
+        "instruction": "Rinse the soap off.",
+        "vi": { "instruction": "Xả sạch xà phòng." }
       },
       {
         "id": "water-off",
         "stage": "handwashing",
         "kind": "state",
         "condition": { "item": "faucet", "key": "running", "value": false },
+        "action": "water-off",
         "instruction": "Turn off the water.",
         "vi": { "instruction": "Khóa nước." }
       },
@@ -170,16 +160,83 @@
         "action": "sanitize",
         "durationS": 1.5,
         "hands": "sanitize",
-        "instruction": "Rub hand sanitizer over both hands until they are dry.",
-        "vi": { "instruction": "Xoa dung dịch sát khuẩn lên cả hai tay cho đến khi khô." }
+        "instruction": "Rub in hand sanitizer until it is dry.",
+        "vi": { "instruction": "Xoa dung dịch sát khuẩn cho đến khi khô." }
+      },
+      {
+        "id": "lab-coat",
+        "stage": "gowning",
+        "kind": "wear",
+        "item": "lab-coat",
+        "requires": [
+          {
+            "item": "wardrobe",
+            "key": "open",
+            "value": true,
+            "action": "open"
+          }
+        ],
+        "instruction": "Put on the lab coat.",
+        "vi": { "instruction": "Mặc áo blouse." }
+      },
+      {
+        "id": "goggles",
+        "stage": "gowning",
+        "kind": "wear",
+        "item": "safety-goggles",
+        "requires": [
+          {
+            "item": "wardrobe",
+            "key": "open",
+            "value": true,
+            "action": "open"
+          }
+        ],
+        "instruction": "Put on the safety goggles.",
+        "vi": { "instruction": "Đeo kính bảo hộ." }
       },
       {
         "id": "gloves",
         "stage": "gloving",
         "kind": "wear",
         "item": "nitrile-gloves",
-        "instruction": "Put on gloves from the glove dispenser.",
-        "vi": { "instruction": "Đeo găng tay lấy từ hộp găng." }
+        "requires": [
+          {
+            "item": "wardrobe",
+            "key": "open",
+            "value": true,
+            "action": "open"
+          }
+        ],
+        "instruction": "Put on the gloves.",
+        "vi": { "instruction": "Đeo găng tay." }
+      }
+    ],
+    "runs": [
+      {
+        "id": "wash-hands",
+        "label": "Wash your hands",
+        "instruction": "Wash your hands at the basin in the corridor: one press does every step.",
+        "vi": {
+          "label": "Rửa tay",
+          "instruction": "Rửa tay tại bồn rửa ở hành lang: bấm một lần là làm hết các bước."
+        },
+        "from": "water-on",
+        "to": "sanitize",
+        "pace": 1.6
+      },
+      {
+        "id": "gear",
+        "label": "Put on the protective gear",
+        "instruction": "Put on the coat, goggles and gloves at the wardrobe: one press does it all.",
+        "vi": {
+          "label": "Mặc đồ bảo hộ",
+          "instruction": "Mặc áo blouse, đeo kính và găng tay tại tủ đồ: bấm một lần là mặc hết."
+        },
+        "from": "lab-coat",
+        "to": "gloves",
+        "at": ["wardrobe"],
+        "pace": 1.6
       }
     ]
   }

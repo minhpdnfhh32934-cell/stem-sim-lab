@@ -136,9 +136,11 @@ const SPINE_TO_EYE = 0.33;
  * side and NEAR_CUT.side above and below. A shoulder, an arm raised past the face to a high hook or
  * the chest looked down at filled the whole view (Phú 2026-12-10). A box, not one plane across the
  * view: that cut the forearms too, reaching out to a bench, and left floating hands in open sleeves.
- * Mirrors draw the whole body (`reflecting`).
+ * Mirrors draw the whole body (`reflecting`). Its two front corners are taken off slantwise,
+ * NEAR_CUT.corner from the eye: they reached further out than its front, into the forearm of a hand
+ * holding a tablet, and opened a hole in the sleeve.
  */
-export const NEAR_CUT = { ahead: 0.26, behind: 0.35, side: 0.22 } as const;
+export const NEAR_CUT = { ahead: 0.26, behind: 0.35, side: 0.22, corner: 0.21 } as const;
 /**
  * On its feet or seated, the cut never reaches below this line on the chest (a share of the height,
  * above the coat's collar at 0.856 and a zip jacket's stand-up collar at 0.872, under the head's
@@ -372,11 +374,11 @@ export class BodyView {
     new THREE.MeshStandardMaterial({ roughness: 0.8 }),
   );
   /**
-   * The first-person cut (`NEAR_CUT`): what of the body lies inside all seven (their intersection,
+   * The first-person cut (`NEAR_CUT`): what of the body lies inside all nine (their intersection,
    * the box about the eye, above the chest's CUT_FLOOR) is not drawn — every material but those in
    * UNCUT. The first, ahead, cuts nothing while a mirror's reflection is drawn.
    */
-  readonly nearCut = [0, 1, 2, 3, 4, 5, 6].map(
+  readonly nearCut = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(
     () => new THREE.Plane(new THREE.Vector3(0, 0, -1), NO_CUT),
   );
   /** The first plane's constant for the player's view this frame (put back after a reflection). */
@@ -1004,13 +1006,13 @@ export class BodyView {
 
   /**
    * The first-person cut's planes for `camera`'s view (NEAR_CUT), each with the box on its negative
-   * side: ahead, behind, right, left, up, down. Sets `eye`.
+   * side: ahead, behind, right, left, up, down; its front corners last. Sets `eye`.
    */
   private cutBox(camera: THREE.Camera): void {
     camera.updateMatrixWorld(true);
     this.eye.setFromMatrixPosition(camera.matrixWorld);
     const e = this.eye;
-    const { ahead, behind, side } = NEAR_CUT;
+    const { ahead, behind, side, corner } = NEAR_CUT;
     const planes = this.nearCut;
     // The view's axes: x right, y up, −z ahead.
     for (let k = 0; k < 3; k++) {
@@ -1025,6 +1027,14 @@ export class BodyView {
       if (plus) plus.constant = -along - far;
       minus?.normal.copy(viewAxis).negate();
       if (minus) minus.constant = along - near;
+    }
+    for (const s of SIDES) {
+      const slant = planes[s < 0 ? 7 : 8];
+      if (!slant) continue;
+      viewAxis.setFromMatrixColumn(camera.matrixWorld, 2).negate();
+      slant.normal.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(s).add(viewAxis);
+      slant.normal.normalize();
+      slant.constant = -slant.normal.dot(e) - corner;
     }
     this.cut = planes[0]?.constant ?? NO_CUT;
   }

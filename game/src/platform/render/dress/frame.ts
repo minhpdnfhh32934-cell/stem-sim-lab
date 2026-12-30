@@ -42,6 +42,13 @@ export function wallFrames(room: RoomDefinition): WallFrame[] {
   });
 }
 
+/** The wall facing the doorway: opposite the room's first opening (else the east one). */
+export function facingWall(room: RoomDefinition): Wall {
+  const opposite = { west: 'east', east: 'west', north: 'south', south: 'north' } as const;
+  const door = room.openings[0]?.wall;
+  return door ? opposite[door] : 'east';
+}
+
 /** A rectangle on a wall: along a0…a1, up y0…y1 (above the floor). */
 export interface Patch {
   readonly a0: number;
@@ -149,7 +156,13 @@ export class WallPlan {
   }
 }
 
-/** A box on a wall, in world coordinates: along a0…a1, up y0…y1, out d0…d1 from the face. */
+/** A wall's paint in pieces this small (m): the windows' and lamps' light falls off softly on it. */
+export const PATCH = 0.6;
+
+/**
+ * A box on a wall, in world coordinates: along a0…a1, up y0…y1, out d0…d1 from the face; its face in
+ * pieces of at most `patch` (m) for colours that change over it.
+ */
 export function wallBox(
   f: WallFrame,
   a0: number,
@@ -158,12 +171,15 @@ export function wallBox(
   y1: number,
   d0: number,
   d1: number,
+  patch = Infinity,
 ): THREE.BufferGeometry {
   const [a, y, d] = [(a0 + a1) / 2, f.floor + (y0 + y1) / 2, f.at + f.inward * ((d0 + d1) / 2)];
   const [la, ly, ld] = [a1 - a0, y1 - y0, d1 - d0];
+  const pieces = (length: number) => Math.ceil(length / patch - 1e-6) || 1; // wherever it stands
+  const [na, ny] = [pieces(la), pieces(ly)];
   return f.alongX
-    ? new THREE.BoxGeometry(la, ly, ld).translate(a, y, d)
-    : new THREE.BoxGeometry(ld, ly, la).translate(d, y, a);
+    ? new THREE.BoxGeometry(la, ly, ld, na, ny, 1).translate(a, y, d)
+    : new THREE.BoxGeometry(ld, ly, la, 1, ny, na).translate(d, y, a);
 }
 
 /** The point at (a, y, d) of a wall, in world coordinates. */

@@ -140,9 +140,20 @@ body,
   left: 50%;
   top: calc(50% + 28px);
   transform: translateX(-50%);
+  /* On a plate like the hint's: it is read over white shelves and worktops too. The text keeps its
+     place and its width, the padding goes round it. */
+  width: max-content;
+  max-width: calc(50% + 24px);
+  margin-top: -6px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: var(--panel);
   text-align: center;
   font-size: 15px;
-  text-shadow: 0 1px 2px #000;
+}
+
+.hud-prompt:empty {
+  display: none;
 }
 
 /* On a white wall or bench, white words need something behind them. */
@@ -295,7 +306,7 @@ body,
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .hud-toasts,
   .hud-toasts > *,
   .hud-toasts > .hud-toast-leaving {
@@ -484,7 +495,7 @@ body,
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .protocol-detail,
   .protocol-step.settled .protocol-marker {
     animation: none;
@@ -534,11 +545,12 @@ body,
   background: var(--accent-bright);
 }
 
-/* A timed step's progress in the middle above the hotbar (and the hint over it): its
-   instruction, and a wide bar filling as the step is done (Hud.showProgress). */
+/* The step being done (washing the hands, putting on the gear): its instruction, and a wide bar
+   filling as it goes on (Hud.showProgress). In the hotbar's place, which nothing uses meanwhile:
+   clear of the hands at work, the crosshair and the prompt. */
 .hud-progress {
   position: absolute;
-  bottom: calc(var(--hotbar-top) + 76px);
+  bottom: 16px;
   left: 50%;
   transform: translateX(-50%);
   width: min(360px, calc(100% - 32px));
@@ -572,6 +584,10 @@ body,
 /* Over the Explain key's hint (ExplainView: the same line above the hotbar), never on it. */
 #app:has(.explain-hint:not(.hidden)) .hud-hands {
   bottom: calc(var(--hotbar-top) + 112px);
+}
+
+#app:has(.hud-progress:not(.hidden)) :is(.hotbar, .hotbar-label) {
+  visibility: hidden;
 }
 
 .hud-progress-label {
@@ -1099,14 +1115,16 @@ html:not([data-device='computer']) .results-main {
 
 .hotbar-label {
   position: absolute;
-  bottom: calc(var(--hotbar-top) + 6px);
+  bottom: calc(var(--hotbar-top) + 4px);
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
   max-width: calc(100% - 32px);
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--panel);
   font-size: var(--text-sm);
   text-align: center;
-  text-shadow: 0 1px 2px #000;
 }
 
 .hotbar-label:empty {
@@ -1769,7 +1787,11 @@ button.slot:focus-visible {
   );
 }
 
-@media (prefers-reduced-motion: reduce), (pointer: coarse), (pointer: none) {
+:root[data-motion='reduce'] .menu-trail {
+  display: none;
+}
+
+@media (pointer: coarse), (pointer: none) {
   .menu-trail {
     display: none;
   }
@@ -1777,7 +1799,7 @@ button.slot:focus-visible {
 
 /* No motion at all: the stars and the emblem stand still, the glyphs (hidden at rest) stay away.
    `.menu-sky .menu-meteor` outranks `.menu-meteor.flask` and the others, which name the motion. */
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .menu-stars,
   .menu-sky .menu-meteor,
   .emblem-orbit,
@@ -2073,7 +2095,7 @@ button.slot:focus-visible {
   border-color: var(--line-strong);
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .menu-button {
     transition: none;
   }
@@ -2855,15 +2877,17 @@ button.slot:focus-visible {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  @keyframes promo-flash {
-    from {
-      opacity: 1;
-    }
+:root[data-motion='reduce'] .promo-flash.show {
+  animation-name: promo-fade;
+}
 
-    to {
-      opacity: 0;
-    }
+@keyframes promo-fade {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
   }
 }
 
@@ -3473,7 +3497,7 @@ button.slot:focus-visible {
     border-left: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .char-page {
     transition: none;
   }
@@ -4658,7 +4682,7 @@ button.slot:focus-visible {
   margin: 4px 0;
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .paper-ink-fresh > path,
   .paper-pen {
     animation-duration: 0.01s;
@@ -4791,7 +4815,7 @@ button.slot:focus-visible {
     transform: translate(60px, -140px) scale(1.8);
   }
 }
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .hud-sleep span {
     animation: none;
     opacity: 0.8;
@@ -5374,7 +5398,7 @@ button.slot:focus-visible {
   opacity: 0.35;
   cursor: default;
 }
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .laptop-boot *,
   .laptop-fade-in {
     animation-duration: 0.01s !important;
@@ -5474,7 +5498,7 @@ button.slot:focus-visible {
     opacity: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .emergency-flash.on {
     animation-duration: 0.3s;
   }
@@ -5794,20 +5818,13 @@ html:not([data-device='computer']) #app:has(.hud > .results-panel:not(.hidden)) 
     top: calc(50% + 20px);
   }
 
-  /* A timed step: its bar takes the hotbar's place for the second it lasts, clear of the plate,
-     the crosshair and the prompt. */
   .hud-progress {
-    bottom: 16px;
     gap: 4px;
     padding: 6px 12px 8px;
   }
 
   .hud-progress-label {
     font-size: var(--text-sm);
-  }
-
-  #app:has(.hud-progress:not(.hidden)) :is(.hotbar, .hotbar-label) {
-    visibility: hidden;
   }
 
   /* The Explain view: the panel narrower, the labels smaller and the hotbar away (no item is used
@@ -5953,7 +5970,7 @@ html:not([data-device='computer']) #app:has(.hud > .results-panel:not(.hidden)) 
    door that is not open yet) reaches the selected item's name, which steps aside meanwhile. */
 @media (height <= 350px) {
   .hud-prompt {
-    top: calc(50% + 14px);
+    top: calc(50% + 12px);
   }
 
   #app:has(.hud-prompt small + small) .hotbar-label {
@@ -6341,7 +6358,7 @@ html:not([data-device='computer']) #app:has(.hud > .results-panel:not(.hidden)) 
 }
 
 /* Reduced motion: the emblem and the name at once, still; a short fade. */
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .app-intro *,
   .app-intro .emblem-orbit,
   .app-intro .emblem-flight,
@@ -6378,7 +6395,7 @@ html:not([data-device='computer']) #app:has(.hud > .results-panel:not(.hidden)) 
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .laptop-orbit-spin {
     animation: none;
   }
@@ -6419,7 +6436,7 @@ html:not([data-device='computer']) #app:has(.hud > .results-panel:not(.hidden)) 
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .hint-dot {
     animation: none;
   }
@@ -7026,7 +7043,7 @@ html:not([data-device='computer']) #app:has(.hud > .results-panel:not(.hidden)) 
   font-size: var(--text-xs);
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .guide-card.finished {
     animation: none;
   }
@@ -7334,7 +7351,7 @@ html:not([data-device='computer']) #app:has(.hud > .results-panel:not(.hidden)) 
   display: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .assembly-tile.next {
     animation: none;
   }

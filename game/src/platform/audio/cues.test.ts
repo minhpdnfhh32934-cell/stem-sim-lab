@@ -83,11 +83,11 @@ describe('when the game makes which sound, and where (SoundCues)', () => {
     game.input.press('moveForward');
     frame(120); // 2 s at 2.2 m/s: about 6 steps of 0.7 m
     game.input.release('moveForward');
-    const steps = ids().filter((id) => id === 'step-vinyl');
+    const steps = ids().filter((id) => id === 'step-wood');
     expect(steps.length).toBeGreaterThanOrEqual(4);
     expect(steps.length).toBeLessThanOrEqual(8);
     // At the feet: one to each side, by turns.
-    const xs = played.filter((p) => p.id === 'step-vinyl').map((p) => p.at?.[0] ?? 0);
+    const xs = played.filter((p) => p.id === 'step-wood').map((p) => p.at?.[0] ?? 0);
     const centre = xs.reduce((a, b) => a + b, 0) / xs.length;
     for (let i = 1; i < xs.length; i++) {
       expect(Math.sign((xs[i] ?? 0) - centre)).not.toBe(Math.sign((xs[i - 1] ?? 0) - centre));

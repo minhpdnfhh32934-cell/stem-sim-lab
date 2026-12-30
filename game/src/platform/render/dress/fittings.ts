@@ -30,13 +30,26 @@ interface StyleFit {
   readonly signFace: number;
   /** Smoke detectors on its ceiling (not under glazing). */
   readonly detectors: boolean;
+  /** Its sockets go over a bench or cabinet that stands against the wall. */
+  readonly counters?: boolean;
 }
 
+const PLAIN: StyleFit = {
+  face: 0,
+  socket: 0.3,
+  signTop: -0.05,
+  signFace: 0,
+  detectors: true,
+  counters: true,
+};
+
 const FIT: Record<RoomStyle, StyleFit> = {
-  plain: { face: 0, socket: 0.3, signTop: -0.05, signFace: 0, detectors: true },
-  // On the hull panels (0.012 m), in the lower row; a sign over a 2.6 m doorway crosses the steel
-  // ledge (2.64–2.7 m, 0.035 m out), so it stands in front of it, under the cornice.
-  'starship-deck': { face: 0.014, socket: 0.72, signTop: 4.4, signFace: 0.04, detectors: true },
+  plain: PLAIN,
+  hall: PLAIN,
+  home: PLAIN,
+  clean: PLAIN,
+  // On the hull panels (0.012 m), in the lower row; nothing on these walls stands out further.
+  'starship-deck': { face: 0.014, socket: 0.72, signTop: 4.4, signFace: 0.014, detectors: true },
   'future-gallery': { face: 0.014, socket: 0.72, signTop: 3.8, signFace: 0.04, detectors: true },
   // On the rounded lower panels (0.013 m); signs under the service pipes (3.0 m).
   'orbital-module': { face: 0.014, socket: 0.65, signTop: 2.85, signFace: 0.014, detectors: true },
@@ -86,7 +99,7 @@ export function fittings(
       for (let k = 0; k + 1 < edges.length; k++) {
         const a = ((edges[k] ?? 0) + (edges[k + 1] ?? 0)) / 2;
         if (a - last < SOCKET_STEP - 1e-6) continue;
-        const counter = room.style === 'plain' ? plan.topOf(a - 0.1, a + 0.1, 1.2) : 0;
+        const counter = fit.counters ? plan.topOf(a - 0.1, a + 0.1, 1.2) : 0;
         const y = counter > 0.6 ? counter + 0.15 : fit.socket;
         const patch = {
           a0: a - SOCKET[0] / 2,

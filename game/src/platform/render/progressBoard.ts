@@ -34,7 +34,12 @@ export class ProgressBoard {
   private canvas: HTMLCanvasElement | null = null;
   private context: CanvasRenderingContext2D | null = null;
   private texture: THREE.CanvasTexture | null = null;
-  private readonly material = new THREE.MeshBasicMaterial({ toneMapped: false });
+  /**
+   * With a picture from the start: its program is then the one compiled ahead. The first picture
+   * set in play linked another in its frame, behind the hub's own (50–110 ms, 2026-12-29).
+   */
+  private readonly blank = new THREE.DataTexture(new Uint8Array([11, 18, 27, 255]), 1, 1);
+  private readonly material = new THREE.MeshBasicMaterial({ map: this.blank, toneMapped: false });
   private readonly mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.material);
   private boardId: string | null = null;
   private shown = '';
@@ -99,6 +104,7 @@ export class ProgressBoard {
     this.mesh.geometry.dispose();
     this.material.dispose();
     this.texture?.dispose();
+    this.blank.dispose();
   }
 
   private find() {

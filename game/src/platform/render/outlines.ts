@@ -4,7 +4,8 @@ import { setNodeLook } from './nodeLooks';
 /**
  * The outline round what the held object can act on, and round a task step's object (Phase A
  * contract A2, its §12 amendment 4): three draws per outlined mesh, no post-processing pass.
- * - A mask: the mesh again, writing 1 into the stencil where it is seen (no colour, no depth).
+ * - A mask: the mesh again, writing 1 into the stencil all over its silhouette, also behind what
+ *   lies on it (no colour, no depth): the papers on a notice board were filled with the shells.
  * - Two shells: the mesh pushed out along its smoothed normals (`outlineNormal`) by a width that
  *   grows with distance (about constant on screen), drawn only where the stencil is not 1, outside
  *   the object's own silhouette: a wide amber one, then a narrow dark one over its inner part. The
@@ -164,6 +165,7 @@ export class Outlines {
     stencilRef: STENCIL_REF,
     stencilFunc: THREE.AlwaysStencilFunc,
     stencilZPass: THREE.ReplaceStencilOp,
+    stencilZFail: THREE.ReplaceStencilOp,
   });
   readonly amberMaterial = shellMaterial(AMBER, 1, this.amberUniforms);
   readonly darkMaterial = shellMaterial(DARK, DARK_OPACITY, this.darkUniforms);

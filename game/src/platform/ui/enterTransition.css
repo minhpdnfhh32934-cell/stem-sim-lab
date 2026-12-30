@@ -344,7 +344,7 @@
 }
 
 /* Reduced motion: still, no streaks; it fades in and out. */
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .enter-transition *,
   .enter-transition *::before,
   .enter-transition *::after {

@@ -8,6 +8,7 @@ import {
   type GraphicsQuality,
   MENU_BACKGROUNDS,
 } from '../../persistence/settings';
+import { prefersReducedMotion } from '../render/assemblyHandTimeline';
 import { QUALITY } from '../render/quality';
 import {
   checkUltra,
@@ -77,7 +78,6 @@ export class SettingsPanel implements GameSystem {
   /** The highlight that slides to the chosen tab (one element, so its moves are animated). */
   private readonly indicator = el('span', 'settings-tab-indicator');
   private placed = false;
-  private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
   /** A selector shown, or of a new width: scrolled to its choice at once. */
   private readonly resized = new ResizeObserver(() => this.follow(false));
   private readonly languages = el('fieldset', 'menu-choice settings-language');
@@ -368,7 +368,7 @@ export class SettingsPanel implements GameSystem {
       const width = s.track.clientWidth;
       if (width === 0) continue; // not shown: followed again when it is (its size changes)
       const moved = index !== s.shown;
-      const smooth = slide && moved && s.shown !== -1 && !this.still.matches;
+      const smooth = slide && moved && s.shown !== -1 && !prefersReducedMotion();
       s.shown = index;
       s.width = width;
       s.track.scrollTo({ left: index * width, behavior: smooth ? 'smooth' : 'auto' });

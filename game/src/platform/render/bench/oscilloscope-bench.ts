@@ -67,7 +67,7 @@ function rig(item: ItemDefinition): BenchRig {
   // board: its screen's centre is where the trace is drawn.
   scope.position.set(SCOPE.x, BASE + SCOPE.height / 2, 0);
   const pieces = oscilloscopePieces();
-  const body = own(new THREE.MeshStandardMaterial({ color: '#3b4652', ...LOOKS.painted }));
+  const body = own(new THREE.MeshStandardMaterial({ color: '#2e5f8c', ...LOOKS.painted }));
   for (const [finish, list] of Object.entries(pieces)) {
     const spec: { color: string; look: keyof typeof LOOKS } = FINISHES[finish as Finish];
     const material =

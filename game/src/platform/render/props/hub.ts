@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { Prop } from '../../../gameplay/props';
 import { EMBLEM } from '../../ui/emblemShape';
 import { loft, slab } from '../assembly';
+import { OCULUS_PANE, RAIL } from '../dress/glazing';
+import { Leaves } from '../dress/leaves';
 import { box, drum, part, type PropBuilder, rod, sphere } from './parts';
 
 // The hub's architecture and furniture (docs: Z3 §3.3). Sizes come from the items; the details
@@ -70,30 +72,22 @@ const beam: PropBuilder = ([w = 0, h = 0, d = 0]) => {
 };
 
 /**
- * A high window band, its back on the wall (−z): the sky (`outside-sky`, painted by the time of day)
- * in a frame of the item's colour — head, sill and a mullion every ≈ 1.5 m — standing out from the
- * pane by half the depth. On the wall, so no shadow.
+ * A high window band's two rails, its back on the wall (−z). The panes and mullions behind them are
+ * the hall's dressing (dress/hall.ts), a ring of sky all round. On the wall, so no shadow.
  */
 const clerestory: PropBuilder = ([w = 0, h = 0, d = 0]) => {
-  const rail = Math.min(0.1, h / 8);
-  const m = Math.min(0.08, w / 20);
-  const bays = Math.max(1, Math.round(w / 1.5));
-  const mullions = Array.from({ length: bays + 1 }, (_, i) =>
-    box(m, h - 2 * rail, d, -w / 2 + m / 2 + ((w - m) * i) / bays, 0, 0),
-  );
+  const rail = Math.min(RAIL, h / 8);
   return [
-    part('outside-sky', false, [box(w - 2 * m, h - 2 * rail, d / 2, 0, 0, -d / 4)]),
     part('body', false, [
       box(w, rail, d, 0, (h - rail) / 2, 0),
       box(w, rail, d, 0, (rail - h) / 2, 0),
-      ...mullions,
     ]),
   ];
 };
 
 /**
- * A round roof light (cylinder item, its top the ceiling): a glowing disc (radius 0.42 × the
- * diameter) recessed in a dark band, ringed by a dark rim.
+ * A round roof light (cylinder item, its top the ceiling): a glowing ring round its opening (the
+ * hall's key light), in a dark band, ringed by a dark rim. The pane of sky is in dress/hall.ts.
  */
 const oculus: PropBuilder = ([w = 0, h = 0]) => {
   const r = w / 2;
@@ -102,7 +96,11 @@ const oculus: PropBuilder = ([w = 0, h = 0]) => {
   const rim = r - tube - 0.01; // the rim's centre line
   const band = new THREE.RingGeometry(disc, rim, 72).rotateX(Math.PI / 2); // facing down
   return [
-    part('body', false, [drum(disc, disc, h / 2 - 0.06, h / 2 - 0.02, 72)]),
+    part('body', false, [
+      new THREE.RingGeometry(0.985 * OCULUS_PANE * r, disc, 72)
+        .rotateX(Math.PI / 2) // facing down
+        .translate(0, h / 2 - 0.06, 0),
+    ]),
     // No shadow: the hall's key light hangs under it.
     part('frame-dark', false, [
       new THREE.TorusGeometry(rim, tube, 8, 72)
@@ -390,8 +388,8 @@ const benchSeat: PropBuilder = ([w = 0, h = 0, d = 0]) => {
 };
 
 /**
- * A planter (cylinder item): a tapered pot with a lip (the item's colour), and foliage of three
- * faceted crowns of different sizes, the highest just under the box's top.
+ * A planter (cylinder item): a tapered pot with a lip (the item's colour), and a shrub of three
+ * leafy crowns of different sizes, the highest just under the box's top.
  */
 const planter: PropBuilder = ([w = 0, h = 0]) => {
   const [r, bottom, top] = [w / 2, -h / 2, h / 2];
@@ -399,26 +397,56 @@ const planter: PropBuilder = ([w = 0, h = 0]) => {
   const lip = 0.08 * pot;
   // [x, z, radius] × r, and how far below the box's top each crown's top is, × h.
   const crowns = [
-    [0.14, 0.1, 0.72, 0.02],
-    [-0.34, -0.2, 0.56, 0.12],
-    [0.2, -0.4, 0.52, 0.16],
+    [0.12, 0.1, 0.68, 0.03],
+    [-0.32, -0.2, 0.52, 0.13],
+    [0.18, -0.38, 0.48, 0.17],
   ];
+  const leaves = new Leaves();
+  const [out, tip] = [new THREE.Vector3(), new THREE.Vector3()];
+  const cores = crowns.map(([x = 0, z = 0, radius = 0, below = 0], i) => {
+    const middle = new THREE.Vector3(x * r, top - below * h - radius * r, z * r);
+    // Leaves all over a ball, by the golden angle, drooping out of it; a dark core behind them.
+    for (let k = 0; k < LEAVES; k++) {
+      const up = 1 - (1.8 * (k + 0.5)) / LEAVES;
+      const [flat, turn] = [Math.sqrt(1 - up * up), 2.39996 * k + i];
+      out.set(flat * Math.cos(turn), up, flat * Math.sin(turn));
+      tip.set(out.x + 0.5 * Math.sin(5 * k), out.y - 0.9, out.z + 0.5 * Math.cos(7 * k));
+      const from = middle.clone().addScaledVector(out, 0.68 * radius * r);
+      leaves.add(from, tip, out, 0.5 * radius * r * (0.8 + 0.4 * Math.abs(Math.sin(3 * k))));
+    }
+    return new THREE.IcosahedronGeometry(0.72 * radius * r, 1).translate(
+      middle.x,
+      middle.y,
+      middle.z,
+    );
+  });
+  // Ground cover over the earth, inside the lip.
+  const earth = bottom + pot;
+  for (let k = 0; k < LEAVES; k++) {
+    const [far, turn] = [0.76 * r * Math.sqrt((k + 0.5) / LEAVES), 2.39996 * k];
+    out.set(0.4 * Math.sin(5 * k), 1, 0.4 * Math.cos(7 * k));
+    tip.set(Math.cos(3 * k), 0.35, Math.sin(3 * k));
+    leaves.add(
+      new THREE.Vector3(far * Math.cos(turn), earth, far * Math.sin(turn)),
+      tip,
+      out,
+      0.2 * r,
+    );
+  }
   return [
     part('body', true, [
       drum(0.78 * r, 0.94 * r, bottom, bottom + pot - lip),
       drum(r, r, bottom + pot - lip, bottom + pot),
     ]),
-    part(
-      'foliage',
-      true,
-      crowns.map(([x = 0, z = 0, radius = 0, below = 0], i) =>
-        new THREE.IcosahedronGeometry(radius * r, 1)
-          .rotateY(i)
-          .translate(x * r, top - below * h - radius * r, z * r),
-      ),
-    ),
+    part('foliage', true, [
+      drum(0.9 * r, 0.9 * r, earth, earth + 0.01),
+      ...cores,
+      leaves.geometry(),
+    ]),
   ];
 };
+/** Leaves on a crown of a planter's shrub. */
+const LEAVES = 90;
 
 /**
  * A pendant lamp hung from the ceiling (the box's top) by a steel cable from a ceiling cup: a wide

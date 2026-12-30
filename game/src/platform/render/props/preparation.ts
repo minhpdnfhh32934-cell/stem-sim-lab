@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Prop } from '../../../gameplay/props';
+import { painted } from '../dress/paint';
 import { loft, type Outline, slab } from '../assembly';
 import { sweep } from './hub';
 import { box, drum, part, type PropBuilder, type PropPart, rod, sphere } from './parts';
@@ -242,24 +243,41 @@ const chairFrame: PropBuilder = ([w = 0, h = 0, d = 0]) => {
 };
 
 /**
- * A pinboard on the wall (its back at −z) in the item's colour, in an aluminium frame, with a few
- * blank white sheets pinned to it (what it says is read by inspecting it).
+ * A pinboard on the wall (its back at −z) in the item's colour, in an aluminium frame, with three
+ * sheets in soft colours pinned to it, ruled with lines, no letters (what it says is read by
+ * inspecting it).
  */
 const noticeBoard: PropBuilder = ([w = 0, h = 0, d = 0]) => {
   const [back, f] = [-d / 2, Math.min(0.025, w / 12, h / 12)];
   const board = d / 2 - 0.008; // the board's face, inside the frame's
+  const [iw, ih] = [w - 2 * f, h - 2 * f];
   const sheets: G[] = [];
-  const [sw, sh] = [Math.min(0.15, w / 5), Math.min(0.21, h / 2.5)];
   const layout = [
-    [-0.3, 0.12],
-    [-0.08, 0.1],
-    [0.15, 0.14],
-    [-0.2, -0.17],
-    [0.25, -0.12],
-  ];
-  for (const [u = 0, t = 0] of layout) {
-    const [x, y] = [u * (w - 2 * f - sw), t * (h - 2 * f - sh) * 2];
-    sheets.push(box(sw, sh, 0.002, x, y, board + 0.001));
+    // centre (of the board), size (of it), leaning, paper, its heading's colour, lines
+    [-0.29, 0.02, 0.27, 0.74, 0.03, '#f6efd9', '#2e5f8c', 7],
+    [0.03, 0.09, 0.24, 0.56, -0.025, '#dcebf3', '#3d7a6a', 5],
+    [0.32, -0.04, 0.26, 0.66, 0.02, '#f7ddd2', '#8a5a7a', 6],
+  ] as const;
+  for (const [u, t, su, st, lean, paper, heading, lines] of layout) {
+    const [sw, sh, z] = [su * iw, st * ih, board + 0.001];
+    const line = (from: number, to: number, y: number, tall: number, colour: string) =>
+      painted(
+        new THREE.PlaneGeometry((to - from) * sw, tall * sh).translate(
+          ((from + to) / 2) * sw,
+          y * sh,
+          z + 0.0015,
+        ),
+        colour,
+      );
+    const sheet = [
+      painted(box(sw, sh, 0.002, 0, 0, z), paper),
+      line(-0.4, 0.16, 0.34, 0.06, heading),
+      ...Array.from({ length: lines }, (_, i) =>
+        line(-0.4, i % 3 === 2 ? 0.1 : 0.4, 0.2 - (i * 0.6) / (lines - 1), 0.018, '#8d949c'),
+      ),
+      painted(rod(0.008, v(0, 0.45 * sh, z), v(0, 0.45 * sh, d / 2), 8), heading), // its pin
+    ];
+    for (const g of sheet) sheets.push(g.rotateZ(lean).translate(u * iw, t * ih, 0));
   }
   return [
     part('body', false, [span(-w / 2 + f, -h / 2 + f, back, w / 2 - f, h / 2 - f, board)]),
@@ -269,7 +287,7 @@ const noticeBoard: PropBuilder = ([w = 0, h = 0, d = 0]) => {
       span(-w / 2, -h / 2 + f, back, -w / 2 + f, h / 2 - f, d / 2),
       span(w / 2 - f, -h / 2 + f, back, w / 2, h / 2 - f, d / 2),
     ]),
-    part('linen', false, sheets),
+    part('paint', false, sheets),
   ];
 };
 

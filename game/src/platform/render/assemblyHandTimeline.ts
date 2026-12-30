@@ -1,5 +1,6 @@
 import { HAND_PHASES, HAND_PROFILES, type HandPhase } from '../../gameplay/action/twoHand';
 import type { AttachKind } from '../../simulation/experiment';
+import { simlabStillMotion } from '../net/simlabHost';
 
 /**
  * Detailed first-person hand animation timeline for assembly view actions (insert, screw, clip,
@@ -147,8 +148,10 @@ function smooth(x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/** Whether the environment asks for reduced motion (safe in headless/Node tests). */
+/** Whether SimLab's setting, or without it the system's, asks for reduced motion (safe in Node tests). */
 export function prefersReducedMotion(): boolean {
+  const chosen = simlabStillMotion();
+  if (chosen !== null) return chosen;
   const media = (globalThis as { matchMedia?: typeof window.matchMedia }).matchMedia;
   return typeof media === 'function' && media('(prefers-reduced-motion: reduce)').matches;
 }

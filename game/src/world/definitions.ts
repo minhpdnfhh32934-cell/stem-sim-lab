@@ -49,6 +49,7 @@ export type Floor = (typeof FLOORS)[number];
  * How a room is dressed (Phase U): its walls' modelled cladding and decoration, drawn by the
  * renderer's style of that name (`platform/render/dress`). `plain`: the painted shell only.
  * `optics-darkroom` (Phú 2026-12-11): the dark booth's matte blackout finish and its optics displays.
+ * `hall`, `home`, `clean`: the hub, the lived-in rooms before it, the cleanroom corridor.
  */
 export const ROOM_STYLES = [
   'plain',
@@ -57,8 +58,27 @@ export const ROOM_STYLES = [
   'orbital-module',
   'greenhouse',
   'optics-darkroom',
+  'hall',
+  'home',
+  'clean',
 ] as const;
 export type RoomStyle = (typeof ROOM_STYLES)[number];
+
+/**
+ * The topic zones of the Physics wing: one colour family each, on the room's signs, floor line and
+ * coloured wall (the colours: `platform/render/zones.ts`).
+ */
+export const ZONES = [
+  'kinematics',
+  'electricity',
+  'dynamics',
+  'energy',
+  'optics',
+  'matter',
+  'waves',
+  'magnetism',
+] as const;
+export type Zone = (typeof ZONES)[number];
 
 /**
  * The colour of a room's picture on the removed WebGPU path (Phase G2-2, `platform/render/postLook.ts`):
@@ -79,6 +99,8 @@ export const RoomDefinitionSchema = z.object({
   wallColor: ColorSchema.default('#dfe5ea'),
   floor: z.enum(FLOORS).default('vinyl'),
   style: z.enum(ROOM_STYLES).default('plain'),
+  /** The topic zone the room belongs to (a Physics room or its booth); left out, none. */
+  zone: z.enum(ZONES).optional(),
   grade: z.enum(ROOM_GRADES).default('neutral'),
   /**
    * A glass area in the floor over a city far below (Phase V, the hub): its x and z ranges in the
@@ -93,7 +115,7 @@ export const RoomDefinitionSchema = z.object({
    * dark): lit by a dim fill only, no key light and so no shadows of its own (Phú 2026-12-11: in
    * the optics room over its benches' middle, was over its front row, so their fronts read; 6 lux
    * since 2026-12-12, was 3.4), and, while the player stands in it, the renderer's dark-room
-   * ambient (WorldRenderer DARK_ROOM_AMBIENT). Its ceiling is matte black, unlit (a real
+   * ambient (shellLook DARK_ROOM_AMBIENT). Its ceiling is matte black, unlit (a real
    * darkroom's, which reflects no stray light).
    */
   dark: z.boolean().default(false),
