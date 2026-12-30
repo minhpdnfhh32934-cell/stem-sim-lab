@@ -131,8 +131,9 @@ export class ProcedureSystem implements GameSystem {
   }
 
   update(dt: number): void {
-    this.tickTimer(dt * (this.running?.run.pace ?? 1));
+    // The run first: interrupted in the very frame its step would be done, the step is not done.
     this.runner.update(dt);
+    this.tickTimer(dt * (this.running?.run.pace ?? 1));
   }
 
   private tickTimer(dt: number): void {
@@ -449,8 +450,8 @@ export class ProcedureSystem implements GameSystem {
 
   /** Steps complete strictly in order, so progress is the length of the completed prefix. */
   private currentIndex(p: ProcedureDefinition): number {
-    const done = new Set(this.progressOf(p).completed);
-    const index = p.steps.findIndex((s) => !done.has(s.id));
+    const { completed } = this.progressOf(p);
+    const index = p.steps.findIndex((s) => !completed.includes(s.id));
     return index < 0 ? p.steps.length : index;
   }
 

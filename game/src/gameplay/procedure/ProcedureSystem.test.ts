@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { GameEvents } from '../../game/GameEvents';
 import type { Vec3 } from '../../core/math';
 import type { Game } from '../../game/Game';
@@ -732,6 +732,34 @@ describe('one press does every step of a run', () => {
     expect(untilDone(game)).toBeLessThan(3);
     expect(blocked).toEqual(['Step back to open it.']);
     expect(stepId(game)).toBe('lab-coat');
+  });
+
+  // The step's time and what ended the run fell in one frame, and the step counted (2026-12-30).
+  it.each<[string, (game: Game) => void]>([
+    ['someone turns the water off', (game) => game.entityStates.set(FAUCET, 'running', false)],
+    ['the player steps back', (game) => game.input.press('moveBack')],
+    [
+      'something takes the hands',
+      (game) => vi.spyOn(game.interaction, 'heldId', 'get').mockReturnValue('a-beaker'),
+    ],
+  ])('counts no step in the last frame of which %s', async (_, interrupt) => {
+    const { game } = await start();
+    doSteps(game, 'water-on');
+    pressBasin(game);
+    untilStep(game, 'rinse');
+    const done: string[] = [];
+    game.events.subscribe('ProcedureStepCompleted', ({ stepId: id }) => done.push(id));
+    const frame = H * (game.procedures.running?.run.pace ?? 1);
+    const left = () => {
+      const { timer } = view(game);
+      return timer ? timer.duration - timer.elapsed : Infinity;
+    };
+    for (let i = 0; i < 300 && left() > frame; i++) game.update(H);
+    expect(left()).toBeLessThanOrEqual(frame);
+    interrupt(game);
+    game.update(H);
+    expect(done).toEqual([]);
+    expect(stepId(game)).toBe('rinse');
   });
 
   it('stops when the player walks away: water off, and the next press goes on from there', async () => {
