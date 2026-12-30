@@ -153,10 +153,13 @@ function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
     frame.slotBoxes?.[1] ?? fallbackReach,
   ];
   const world = worldOf?.() ?? null;
-  if (world !== now?.world) {
-    // What was begun in the world before ends with it.
+  const before = now?.world ?? null;
+  if (world !== before || now === null) {
+    // What was drawn in the world before ends with it.
     play.settle();
-    play.requireNewWalk(world !== null);
+    // One more is a door (`HandInput.world`): the walk goes on through it. Anything shown over the world ends it.
+    if (world === null || before === null || world !== before + 1)
+      play.requireNewWalk(world !== null);
   }
   now = {
     ...play.update(hands, reaches, t, frame.aspect, frame.newPerson === true, frame.first),
