@@ -197,7 +197,7 @@
       "evidence": [
         "Bản trước: tag v0.13.2 → 11b5415a; nhánh fix/0133-library tách từ đó",
         "firstCommit: f9fb6236 2026-12-30T10:06:33+07:00, lastCommit: f9fb6236 2026-12-30T10:06:33+07:00 (git log --no-merges 11b5415a..HEAD, trước commit ghi chú này)",
-        "Phần lõi không đổi: git diff --stat v0.13.2 HEAD -- src-tauri không có dòng nào",
+        "Phần lõi: git diff --stat v0.13.2 HEAD -- src-tauri chỉ có Cargo.lock và .cargo/audit.toml: bốn gói chỉ dùng trên Linux (zbus, zbus_macros, zvariant, zvariant_utils) lên bản vá của RUSTSEC-2026-0740 và RUSTSEC-2026-0741; cargo tree cho Windows và Android không đổi gói nào",
         "Cột thư viện: đo 108 trạng thái (ba môn, bốn mục lớp, bốn bề rộng, ba cỡ chữ, hai ngôn ngữ) trước và sau khi sửa trong trình duyệt có thanh cuộn thật; test tests/e2e/layout.spec.ts"
       ],
       "tests": ["Test của cột thư viện chạy trên máy A; toàn bộ chạy ở CI của PR"],
@@ -217,8 +217,8 @@
         "added": [],
         "improved": [
           {
-            "vi": "Cột thư viện: tên bài ngắn, số bài, nhãn 3D và dấu đã mở nằm trên một dòng; ghi chú về sách giáo khoa gọn trong một dòng ở cỡ chữ thường.",
-            "en": "Library column: a short lesson name, its lesson number, the 3D mark and the opened mark share one line; the note about the textbooks fits on one line in Vietnamese at normal text size.",
+            "vi": "Cột thư viện: tên bài ngắn, số bài, nhãn 3D và dấu đã mở nằm trên một dòng; ghi chú về sách giáo khoa gọn trong một dòng khi cột rộng như mặc định.",
+            "en": "Library column: a short lesson name, its lesson number, the 3D mark and the opened mark share one line; the note about the textbooks fits on one line in Vietnamese at the default width and text size.",
             "area": "ui"
           }
         ],
@@ -273,10 +273,10 @@
       "dates": {
         "devStart": "2026-12-29",
         "firstCommit": "2026-12-29T08:31:20+07:00",
-        "lastCommit": "2026-12-29T17:10:50+07:00",
+        "lastCommit": "2026-12-30T04:51:48+07:00",
         "merged": "2026-12-29T22:23:36Z",
         "built": null,
-        "released": "2026-12-30T02:08:43Z",
+        "released": "2026-12-30T02:08:41Z",
         "tagged": null
       },
       "evidence": [
@@ -286,7 +286,8 @@
         "Nguồn các lỗi: thử tay bản 0.13.1 đã cài; Codex soát lại PR #499 và PR #501 sáng 29/12/2026 rồi soát nhánh fix/0132; thử phá bản 0.13.1 trên RTX 5060",
         "Kẹt ở cửa và đứng hình lúc mặt trời lặn: game/src/physics/stuck.test.ts, game/src/platform/render/city/CityView.test.ts",
         "merged: PR cuối của bản này là #511, commit 11b5415a 2026-12-30T05:23:36+07:00",
-        "released: tag v0.13.2 → 11b5415a (git rev-parse); giờ ghi ở đây là lúc lượt Release 52657163264 kết thúc thành công (gh run view), chưa đọc giờ published_at của GitHub Release"
+        "released: bước \"softprops/action-gh-release\" của lượt Release 52657163264 (công bố GitHub Release) xong lúc 2026-12-30T02:08:41Z (gh run view --json jobs); giờ published_at của GitHub Release chưa đọc được; tag v0.13.2 → 11b5415a (git rev-parse)",
+        "lastCommit sau PR #511: 78f7e8f0 (git log --no-merges v0.13.1..v0.13.2)"
       ],
       "tests": ["Test của từng phần sửa chạy trên máy A; toàn bộ chạy ở CI của PR"],
       "refs": {
@@ -294,8 +295,8 @@
         "tagSha": "11b5415a9aeff4f5df173c5d985f17221cb7b69e",
         "releaseUrl": "https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.2",
         "prs": [509, 511],
-        "commits": ["e840a45d", "3cddfee1"],
-        "branches": ["fix/0132"]
+        "commits": ["e840a45d", "78f7e8f0"],
+        "branches": ["fix/0132", "fix/0132-app"]
       },
       "publicNotes": {
         "summary": {

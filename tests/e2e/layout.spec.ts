@@ -310,7 +310,9 @@ test('library: a name breaks only when the whole row is too narrow for it', asyn
   await openLab(page);
   for (const grade of ['Lớp 10', 'Tất cả']) {
     await page.locator('.sidebar').getByRole('radio', { name: grade }).click();
-    const early = await page.locator('.tree__topic--button').evaluateAll((rows) =>
+    const topics = page.locator('.tree__topic--button');
+    expect(await topics.count(), grade).toBeGreaterThan(10);
+    const early = await topics.evaluateAll((rows) =>
       rows
         .filter((row) => {
           const title = row.querySelector<HTMLElement>('.tree__topic-title')!;

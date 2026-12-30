@@ -310,11 +310,12 @@ function TopicButton({
         <span className="tree__view" data-view={view} aria-hidden="true">
           {t(VIEW_MARKS[view].badge)}
         </span>
-        {/* Drawn unseen before the topic is opened: its room is kept, so opening moves nothing. */}
+        {/* The mark keeps its widest room ("15/15 ✓") before the topic is opened and once all is
+            done, so no row changes its lines. */}
         <span className="tree__mark" data-state={status.state} aria-hidden="true">
-          {status.state !== 'complete' && status.total > 1 && (
-            <span className="tree__steps">
-              {status.done}/{status.total}
+          {status.total > 1 && (
+            <span className="tree__steps" data-room={`${status.total}/${status.total}`}>
+              {status.state !== 'complete' && `${status.done}/${status.total}`}
             </span>
           )}
           {status.state === 'complete' ? (

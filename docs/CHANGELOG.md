@@ -10,7 +10,7 @@ Bản 0.13.3 xếp lại cột thư viện: tên bài dùng hết bề ngang c�
 
 ### Improved
 
-- Cột thư viện: tên bài ngắn, số bài, nhãn 3D và dấu đã mở nằm trên một dòng; ghi chú về sách giáo khoa gọn trong một dòng ở cỡ chữ thường.
+- Cột thư viện: tên bài ngắn, số bài, nhãn 3D và dấu đã mở nằm trên một dòng; ghi chú về sách giáo khoa gọn trong một dòng khi cột rộng như mặc định.
 
 ### Fixed
 

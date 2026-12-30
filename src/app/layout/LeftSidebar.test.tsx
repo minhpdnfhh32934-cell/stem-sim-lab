@@ -76,7 +76,9 @@ describe('library marks: learned, steps left, complete', () => {
     render(<LeftSidebar />);
     const freeFall = screen.getByRole('button', { name: 'Rơi tự do' });
     expect(freeFall).toHaveAccessibleDescription('Có hình 3D. Đã hoàn thành chủ đề');
-    expect(freeFall.querySelector('.tree__steps')).toBeNull();
+    // No count any more, but its room is kept: the row does not change its lines.
+    expect(freeFall.querySelector('.tree__steps')).toBeEmptyDOMElement();
+    expect(freeFall.querySelector('.tree__steps')).toHaveAttribute('data-room', '15/15');
     expect(freeFall.querySelector('.tree__mark')).toHaveAttribute('data-state', 'complete');
   });
 });
