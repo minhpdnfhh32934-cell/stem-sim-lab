@@ -82,6 +82,14 @@ describe('what a fist asks', () => {
 
   it.each([
     ['the game is paused', () => game.pause()],
+    [
+      'the game is paused, a reading comes and it goes on',
+      () => {
+        game.pause();
+        hands.set({});
+        game.resume();
+      },
+    ],
     ['the camera goes off', () => (hands.play = null)],
     ['another panel opens', () => (hands.panel = true)],
     ['another person comes before the camera', () => hands.set({ person: 7 })],

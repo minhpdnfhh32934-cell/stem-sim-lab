@@ -45,6 +45,8 @@ export interface HandReading {
    * ways below go on from the person before: what they rose by in between is nobody's command.
    */
   readonly person: number;
+  /** The world the game showed as it came (`HandInput.world`): it is for no other. Null: none. */
+  readonly world: number | null;
   /** 1 forward, −1 back (two fingers up), 0 standing or turning on the spot. */
   readonly walk: -1 | 0 | 1;
   readonly run: boolean;
@@ -94,11 +96,6 @@ export interface HandPlay extends HandReading {
    */
   readonly readings?: readonly HandReading[];
   /**
-   * What the hands did up to this reading is not for the world as it is shown now: it was another
-   * person's, or done before a panel or a menu was opened or closed. What comes after it counts from it.
-   */
-  readonly from: HandReading;
-  /**
    * Over a panel only (`play('panel')`): where one hand points on the view, 0..1 from its top-left
    * corner, and whether it is closed (handCursor.ts). A pointer, never a joint or a picture.
    */
@@ -118,10 +115,9 @@ export interface SimlabHand {
   start(): void;
   stop(): void;
   on(): boolean;
-  /**
-   * `shows`: the world, which heeds the hands; or a panel over it, or a menu, which do not (a panel
-   * gets the hand's pointer instead).
-   */
+  /** How SimLab asks the game, as each reading comes, which world it is for (null: no game to ask). */
+  watch(world: (() => number | null) | null): void;
+  /** `shows`: the world; or a menu; or a panel, which gets the hand's pointer. */
   play(shows: 'world' | 'panel' | 'menu'): HandPlay | null;
 }
 

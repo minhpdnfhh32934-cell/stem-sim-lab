@@ -1,29 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import { bootTestGame, lookAt, placePlayer } from '../game/testing';
 import { HandInput } from './handInput';
-import { STILL, telling, type Made } from './handPlayTesting';
+import { STILL } from './handPlayTesting';
 import type { HandPlay } from './net/simlabHost';
 
 const H = 1 / 60;
 
 async function setup() {
-  let now: Made | null = STILL;
+  let now: HandPlay | null = STILL;
   let readings = 0;
   let told = '';
   let panel = false;
-  const tell = telling(() => now);
+  const inputs: HandInput[] = [];
   // Registered as main.ts does: hands read after the player has moved would be read in vain.
   const { game } = await bootTestGame({
-    platformSystems: (g) => [
-      new HandInput(
-        g,
-        () => panel,
-        (shows) => {
-          told = shows;
-          return tell(shows);
-        },
-      ),
-    ],
+    platformSystems: (g) => {
+      const play = (shows: string) => {
+        told = shows;
+        return now;
+      };
+      const simlab = { play, watch: () => undefined };
+      inputs.push(
+        new HandInput(
+          g,
+          () => panel,
+          () => simlab,
+        ),
+      );
+      return inputs;
+    },
   });
   await game.newGame('researcher-male');
   await game.scenes.load('physics-lab');
@@ -36,6 +41,7 @@ async function setup() {
       now = {
         ...next,
         n: ++readings,
+        world: inputs[0]?.world() ?? null,
         usesByHand: play.usesByHand ?? [next.uses, 0],
       };
     }
@@ -44,7 +50,7 @@ async function setup() {
   const openPanel = (open: boolean) => {
     panel = open;
   };
-  return { game, frames, openPanel, told: () => told };
+  return { game, frames, openPanel, told: () => told, world: () => inputs[0]?.world() };
 }
 
 describe('hands before the camera', () => {
@@ -487,6 +493,32 @@ describe('hands before the camera', () => {
         game.resume();
       }),
     ).toBe('world');
+  });
+
+  it('the world shown is another one in each scene and after all that covered it, and none meanwhile', async () => {
+    const { game, openPanel, world } = await setup();
+    const seen = [world()];
+    const next = () => {
+      const now = world();
+      expect(world()).toBe(now); // asked again, it is the same one
+      expect(seen).not.toContain(now);
+      seen.push(now);
+    };
+    for (const [cover, uncover] of [
+      [() => openPanel(true), () => openPanel(false)],
+      [() => game.pause(), () => game.resume()],
+    ] as const) {
+      cover();
+      expect(world()).toBeNull();
+      uncover();
+      next();
+    }
+    const loading = game.scenes.load('physics-lab');
+    expect(world()).toBeNull();
+    await loading;
+    next();
+    game.state.session.sceneId = 'simlab-hub'; // through a door
+    next();
   });
 
   it.each([1, 2] as const)(

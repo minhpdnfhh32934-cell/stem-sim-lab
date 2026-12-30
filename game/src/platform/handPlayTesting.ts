@@ -7,16 +7,14 @@ import { bootTestGame, lookAt, placePlayer } from '../game/testing';
 import { headingOf } from '../gameplay/interaction/hold';
 import type { StockSlot } from '../gameplay/storage/stock';
 import { HandInput } from './handInput';
-import type { HandPlay, SimlabHand } from './net/simlabHost';
+import type { HandPlay } from './net/simlabHost';
 
 const H = 1 / 60;
 
-/** A reading a test makes up. */
-export type Made = Omit<HandPlay, 'from'>;
-
-export const STILL: Made = {
+export const STILL: HandPlay = {
   n: 0,
   person: 1,
+  world: null,
   walk: 0,
   run: false,
   turn: 0,
@@ -35,25 +33,13 @@ export const STILL: Made = {
   pointer: 0,
 };
 
-/** The game is told of `now` as SimLab does it (`HandPlay.from`: src/app/game/gameHand.ts). */
-export function telling(now: () => Made | null): SimlabHand['play'] {
-  let from: Made | null = null;
-  let shown: string | null = null;
-  return (shows) => {
-    const play = now();
-    if (shows !== shown || play?.person !== from?.person) from = play;
-    shown = shows;
-    return play && { ...play, from: from ?? play };
-  };
-}
-
 type Side = 0 | 1;
 const put = <T>(pair: readonly [T, T], i: Side, value: T): [T, T] =>
   i === 0 ? [value, pair[1]] : [pair[0], value];
 
 /** What SimLab would say of two hands (src/input/hand/play.ts), driven by a test. */
 export class Hands {
-  play: Made | null = STILL;
+  play: HandPlay | null = STILL;
   private readings = 0;
   panel = false;
 
@@ -66,8 +52,12 @@ export class Hands {
     for (let i = 0; i < n; i++) this.game.update(H);
   }
 
+  /** A reading comes, for the world shown then, after one with nothing new: what is done takes several. */
   set(change: Partial<HandPlay>): void {
-    this.play = { ...(this.play ?? STILL), ...change, n: ++this.readings };
+    const world = this.input.world();
+    const before = { ...(this.play ?? STILL), n: ++this.readings, world };
+    const now = { ...before, ...change, n: ++this.readings };
+    this.play = { ...now, readings: [before, now] };
   }
 
   close(hand: Side = 0): void {
@@ -141,7 +131,7 @@ export async function bootHands(scene = 'physics-lab'): Promise<{ game: Game; ha
       const input = new HandInput(
         g,
         () => on.hands?.panel === true,
-        telling(() => on.hands?.play ?? null),
+        () => ({ play: () => on.hands?.play ?? null, watch: () => undefined }),
       );
       inputs.push(input);
       return [input];

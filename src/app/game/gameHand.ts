@@ -22,26 +22,24 @@ export interface GameHand {
   stop: () => void;
   /** The camera is on, or coming on. */
   on(): boolean;
-  /**
-   * What the hands ask for now; null while the camera is off. `shows`: where the game is, and only in
-   * its world it heeds the hands.
-   */
+  /** How to ask the game, as each reading comes, which world it is for (null: no game to ask). */
+  watch(world: (() => number | null) | null): void;
+  /** What the hands ask for now; null while the camera is off. `shows`: where the game is. */
   play(shows?: 'world' | 'panel' | 'menu'): GameHandPlay | null;
 }
 
+/** One reading, with the world the game showed as it came: it is for no other. Null: none. */
+export interface GameReading extends HandPlay {
+  world: number | null;
+}
+
 /** What the game gets: the commands, and while a panel is shown, a pointer of one hand. */
-export interface GameHandPlay extends HandPlay {
+export interface GameHandPlay extends GameReading {
   /**
    * The readings of the last second in order, the last one last: the game goes through those that came
    * since its last frame one by one, so what they ask for is the same however they fall into frames.
    */
-  readings?: readonly HandPlay[];
-  /**
-   * The reading the game counts from: what the hands did up to it was another person's, or done before
-   * a panel or a menu was opened or closed. Which readings are still new is told by their numbers and
-   * this one alone.
-   */
-  from: HandPlay;
+  readings?: readonly GameReading[];
   /**
    * Over a panel only: where the hand points on the game's view (0..1 from its top-left corner, as in
    * a mirror) and whether it is closed (a fist, a pinch, a hand closed as around a cup: `grasp.ts`).
@@ -88,12 +86,11 @@ const NO_SIGNS: Omit<Signs, 'practised'> = {
 export const useGameHandStore = create<Signs>()(() => ({ ...NO_SIGNS, practised: false }));
 
 const pointers = createVirtualPointers();
-let reader: ReturnType<typeof createHandPlay> | null = null;
-let now: HandPlay | null = null;
+/** `GameHand.watch`. */
+let worldOf: (() => number | null) | null = null;
+let now: GameReading | null = null;
 /** The readings up to `now` that are not `STALE`, each with when its picture was taken. */
-let recent: { readonly at: number; readonly play: HandPlay }[] = [];
-/** `GameHandPlay.from`: null only while `now` is. */
-let from: HandPlay | null = null;
+let recent: { readonly at: number; readonly play: GameReading }[] = [];
 /** When the picture behind `now` was taken. */
 let takenAt = 0;
 let untap: (() => void) | null = null;
@@ -112,24 +109,19 @@ let cursorNew = false;
 let cursorRevision = 0;
 /** Another hand takes the pointer only when this much larger in the picture (nearer): no flip-flop. */
 const NEARER = 1.3;
-/** Where the game was last shown; a return from a panel or menu needs a new walk sign. */
-let lastShows: 'world' | 'panel' | 'menu' | null = null;
 let practice: ReturnType<typeof createHandPractice> | null = null;
 
 function stop(): void {
   untap?.();
   untap = null;
-  reader = null;
   practice = null;
   now = null;
   recent = [];
-  from = null;
   lowAt = Number.NEGATIVE_INFINITY;
   unclearSince = null;
   lowered.fill(false);
   cursorHand = null;
   cursorNew = false;
-  lastShows = null;
   useGameHandStore.setState(NO_SIGNS);
   handControl().stop();
 }
@@ -160,9 +152,16 @@ function read(play: ReturnType<typeof createHandPlay>, frame: TapFrame): void {
     frame.slotBoxes?.[0] ?? fallbackReach,
     frame.slotBoxes?.[1] ?? fallbackReach,
   ];
-  const person = now?.person;
-  now = play.update(hands, reaches, t, frame.aspect, frame.newPerson === true, frame.first);
-  if (now.person !== person) from = now;
+  const world = worldOf?.() ?? null;
+  if (world !== now?.world) {
+    // What was begun in the world before ends with it.
+    play.settle();
+    play.requireNewWalk(world !== null);
+  }
+  now = {
+    ...play.update(hands, reaches, t, frame.aspect, frame.newPerson === true, frame.first),
+    world,
+  };
   takenAt = frame.sentAt;
   recent = [...recent.filter(({ at }) => takenAt - at < STALE), { at: takenAt, play: now }];
   const { walk, run } = now;
@@ -262,7 +261,7 @@ export function skipPractice(): void {
 
 /** "Làm quen lại", while the camera is on. */
 export function practiseAgain(): void {
-  if (reader) practise();
+  if (untap) practise();
 }
 
 const isOn = (): boolean => {
@@ -277,7 +276,6 @@ export const gameHand: GameHand = {
     // A try that failed ends first.
     stop();
     const play = createHandPlay();
-    reader = play;
     untap = handControl().tap((frame) => {
       read(play, frame);
     });
@@ -286,17 +284,10 @@ export const gameHand: GameHand = {
   },
   stop,
   on: isOn,
+  watch(world) {
+    worldOf = world;
+  },
   play(shows = 'world') {
-    if (shows !== 'world') reader?.settle();
-    const hiddenEdge =
-      (shows !== 'world' && (lastShows === null || lastShows === 'world')) ||
-      (shows === 'world' && lastShows !== null && lastShows !== 'world');
-    if (hiddenEdge) {
-      reader?.requireNewWalk();
-      if (now) from = now = { ...now, walk: 0, run: false, turn: 0, hold: null };
-      useGameHandStore.setState({ signs: [], walk: 0, run: false, turn: false });
-    }
-    lastShows = shows;
     const panel = shows === 'panel';
     if (panel !== useGameHandStore.getState().panel) {
       useGameHandStore.setState({ panel });
@@ -306,7 +297,7 @@ export const gameHand: GameHand = {
     // While practising the world gets nothing, so the player does not walk off; a panel gets its
     // pointer, as the camera panel says.
     const off = !isOn() || (practice && !panel) || performance.now() - takenAt >= STALE;
-    if (!now || !from || off) return null;
+    if (!now || off) return null;
     const pointer =
       panel && cursorHand !== null && !cursorNew ? pointers[cursorHand].getState() : null;
     // Not yet seen open, the hand counts as closed: the game waits for it to open before a press.
@@ -314,7 +305,6 @@ export const gameHand: GameHand = {
     return {
       ...now,
       readings: recent.map(({ play }) => play),
-      from,
       cursor: pointer?.source
         ? { x: pointer.x, y: pointer.y, pressed, revision: cursorRevision }
         : null,

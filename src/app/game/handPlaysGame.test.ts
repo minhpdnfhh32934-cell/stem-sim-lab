@@ -63,7 +63,7 @@ beforeEach(async () => {
   ({ game } = await bootTestGame({
     platformSystems: (g) => {
       const otherPanel = () => false; // as main.ts: its own choice is not one of them
-      input = new HandInput(g, otherPanel, (shows) => gameHand.play(shows));
+      input = new HandInput(g, otherPanel, () => gameHand);
       return [input];
     },
   }));

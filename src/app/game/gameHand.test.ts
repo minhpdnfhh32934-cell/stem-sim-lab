@@ -25,7 +25,7 @@ import { HandChoiceView } from '../../../game/src/platform/ui/HandChoice';
 // on straight rays from the wrist, they have a palm, as the hands the sign network learnt from.
 import drawn from '../../../tests/fixtures/gestures/drawn-hands.json';
 
-const signOverride = vi.hoisted(() => ({ pose: undefined as 'two' | 'grab' | undefined }));
+const signOverride = vi.hoisted(() => ({ pose: undefined as 'two' | 'grab' | 'none' | undefined }));
 vi.mock('@/input/hand/signs', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/input/hand/signs')>();
   return {
@@ -78,8 +78,23 @@ function noisyAt(hz: number, count: number, target: 'point' | 'two'): void {
   }
 }
 
+/** Where the game is, for a test that has none. */
+let where: 'world' | 'panel' | 'menu';
+let worlds = 0;
+const world = () => (where === 'world' ? worlds : null);
+/** The game there now, and what it takes from the hands: nothing they did in another world (handInput.ts). */
+function shown(at: typeof where = 'world') {
+  if (at !== where) worlds++;
+  where = at;
+  const play = gameHand.play(at);
+  if (!play || play.world === world()) return play;
+  return { ...play, walk: 0, run: false, turn: 0, hold: null };
+}
+
 beforeEach(() => {
   signOverride.pose = undefined;
+  where = 'world';
+  gameHand.watch(world);
   useGameStore.setState({ open: true });
   // The practice before playing has its own tests below: these play at once.
   useGameHandStore.setState({ practised: true });
@@ -154,7 +169,7 @@ async function gameWithHandInput() {
   const inputs: HandInput[] = [];
   const { game } = await bootTestGame({
     platformSystems: (g) => {
-      inputs.push(new HandInput(g, () => panel, (shows) => gameHand.play(shows)));
+      inputs.push(new HandInput(g, () => panel, () => gameHand));
       return inputs;
     },
   });
@@ -221,6 +236,11 @@ expectTypeOf<GameHand>().toExtend<SimlabHand>();
 expectTypeOf<SimlabHand>().toExtend<GameHand>();
 
 describe('hand control of SimLab 3D', () => {
+  /** A reading while the game shows no world: what is over before the next one, or a frame, is not seen. */
+  const meanwhile = () => {
+    show(drawnHand('point'), 1, 100);
+  };
+
   it.each([10, 20, 30])(
     'misses before a panel do not resume the old point sign (%i readings a second)',
     async (hz) => {
@@ -250,7 +270,7 @@ describe('hand control of SimLab 3D', () => {
       'a panel opens and closes',
       ({ panel }) => {
         panel(true);
-        gameHand.play('panel'); // the pointer's own look (handCursor.ts)
+        meanwhile();
         panel(false);
       },
     ],
@@ -258,10 +278,18 @@ describe('hand control of SimLab 3D', () => {
       'the game is paused and goes on',
       ({ game }) => {
         game.pause();
+        meanwhile();
         game.resume();
       },
     ],
-    ['another scene is entered', ({ game }) => game.scenes.load('physics-lab')],
+    [
+      'another scene is entered',
+      ({ game }) => {
+        const loading = game.scenes.load('physics-lab');
+        meanwhile();
+        return loading;
+      },
+    ],
   ])('a walk stops as %s, also between two frames, until a new sign', async (_, change) => {
     const on = await gameWithHandInput();
     const point = (readings: number) => {
@@ -395,6 +423,15 @@ describe('hand control of SimLab 3D', () => {
     },
   );
 
+  it('with no game to ask, what the hands do is for no world', () => {
+    gameHand.start();
+    show(makePointingHand());
+    expect(gameHand.play()?.world).toBe(world());
+    gameHand.watch(null);
+    show(makePointingHand(), 1);
+    expect(gameHand.play()?.world).toBeNull();
+  });
+
   it('the camera stopped and started again counts as another person', () => {
     gameHand.start();
     show(drawnHand('open'));
@@ -432,9 +469,9 @@ describe('hand control of SimLab 3D', () => {
     (hz) => {
       useGameHandStore.setState({ practised: false });
       gameHand.start();
-      gameHand.play('menu');
+      shown('menu');
       expect(useGameHandStore.getState().practice?.step).toBe('walk');
-      gameHand.play('world');
+      shown('world');
 
       show(makePointingHand(), Math.ceil(hz * 0.8), 1000 / hz);
       expect(useGameHandStore.getState().practice?.step).toBe('back');
@@ -446,7 +483,7 @@ describe('hand control of SimLab 3D', () => {
 
       expect(useGameHandStore.getState().practice?.step).toBe('look');
       skipPractice();
-      expect(gameHand.play()).toMatchObject({ walk: -1 });
+      expect(shown()).toMatchObject({ walk: -1 });
     },
   );
 
@@ -456,13 +493,13 @@ describe('hand control of SimLab 3D', () => {
       gameHand.start();
       const point = makePointingHand();
       show(point, Math.ceil(hz * 0.6), 1000 / hz);
-      expect(gameHand.play()?.walk).toBe(1);
-      gameHand.play('panel');
-      gameHand.play('world');
+      expect(shown()?.walk).toBe(1);
+      shown('panel');
+      shown('world');
 
       show(null, hz + 2, 1000 / hz);
       show(point, Math.ceil(hz * 0.6), 1000 / hz);
-      expect(gameHand.play()).toMatchObject({ walk: 1 });
+      expect(shown()).toMatchObject({ walk: 1 });
     },
   );
 
@@ -472,12 +509,12 @@ describe('hand control of SimLab 3D', () => {
       gameHand.start();
       const point = makePointingHand();
       show(point, Math.ceil(hz * 0.6), 1000 / hz);
-      gameHand.play('panel');
+      shown('panel');
       show(palmAt(point, 1.02), Math.ceil(hz * 1.1) + 1, 1000 / hz);
-      gameHand.play('world');
+      shown('world');
 
       show(point, Math.ceil(hz * 0.6), 1000 / hz);
-      expect(gameHand.play()).toMatchObject({ walk: 1 });
+      expect(shown()).toMatchObject({ walk: 1 });
     },
   );
 
@@ -488,7 +525,7 @@ describe('hand control of SimLab 3D', () => {
       gameHand.start();
       skipPractice();
       const { game } = await bootTestGame({
-        platformSystems: (g) => [new HandInput(g, () => panel, (shows) => gameHand.play(shows))],
+        platformSystems: (g) => [new HandInput(g, () => panel, () => gameHand)],
       });
       await game.newGame('researcher-male');
       await game.scenes.load('physics-lab');
@@ -538,7 +575,7 @@ describe('hand control of SimLab 3D', () => {
     gameHand.start();
     skipPractice();
     const { game } = await bootTestGame({
-      platformSystems: (g) => [new HandInput(g, () => panel, (shows) => gameHand.play(shows))],
+      platformSystems: (g) => [new HandInput(g, () => panel, () => gameHand)],
     });
     await game.newGame('researcher-male');
     await game.scenes.load('physics-lab');
@@ -687,22 +724,22 @@ describe('hand control of SimLab 3D', () => {
     (hz) => {
       gameHand.start();
       const point = makePointingHand();
-      gameHand.play('panel');
+      shown('panel');
       show(point, Math.ceil(hz * 0.6), 1000 / hz);
       for (let i = 1; i <= Math.ceil(hz * 0.5); i++)
         show(moved(point, (0.2 * i) / Math.ceil(hz * 0.5), 0), 1, 1000 / hz);
-      gameHand.play('world');
+      shown('world');
 
       for (let i = 0; i < hz * 2; i++) {
         if (i % 5 === 4) show('missed', 1, 1000 / hz);
         else if (i % 7 === 6) show(drawnHand('open'), 1, 1000 / hz);
         else show(moved(point, 0.2, 0), 1, 1000 / hz);
-        expect(gameHand.play()).toMatchObject({ walk: 0, turn: 0 });
+        expect(shown()).toMatchObject({ walk: 0, turn: 0 });
       }
 
       show(drawnHand('open'), Math.ceil(hz * 0.6), 1000 / hz);
       show(moved(point, 0.2, 0), Math.ceil(hz * 0.6), 1000 / hz);
-      expect(gameHand.play()).toMatchObject({ walk: 1, turn: 0 });
+      expect(shown()).toMatchObject({ walk: 1, turn: 0 });
     },
   );
 
@@ -816,25 +853,25 @@ describe('hand control of SimLab 3D', () => {
       };
       gameHand.start();
       read('point');
-      expect(gameHand.play()?.walk).toBe(1);
+      expect(shown()?.walk).toBe(1);
 
-      gameHand.play('panel');
+      shown('panel');
       read('point');
-      gameHand.play('panel');
-      expect(gameHand.play('world')?.walk).toBe(0);
+      shown('panel');
+      expect(shown('world')?.walk).toBe(0);
       read('two');
-      expect(gameHand.play()?.walk).toBe(-1);
+      expect(shown()?.walk).toBe(-1);
 
       gameHand.stop();
       gameHand.start();
       read('two');
-      expect(gameHand.play()?.walk).toBe(-1);
-      gameHand.play('panel');
+      expect(shown()?.walk).toBe(-1);
+      shown('panel');
       read('two');
-      gameHand.play('panel');
-      expect(gameHand.play('world')?.walk).toBe(0);
+      shown('panel');
+      expect(shown('world')?.walk).toBe(0);
       read('point');
-      expect(gameHand.play()?.walk).toBe(1);
+      expect(shown()?.walk).toBe(1);
     },
   );
 
@@ -842,48 +879,48 @@ describe('hand control of SimLab 3D', () => {
     const hz = 10;
     gameHand.start();
     noisyAt(hz, hz, 'point');
-    expect(gameHand.play()?.walk).toBe(1);
+    expect(shown()?.walk).toBe(1);
 
     show('missed', 4, 1000 / hz);
-    gameHand.play('panel');
-    expect(gameHand.play('world')?.walk).toBe(0);
+    shown('panel');
+    expect(shown('world')?.walk).toBe(0);
     noisyAt(hz, hz * 2, 'point');
-    expect(gameHand.play()?.walk).toBe(0);
+    expect(shown()?.walk).toBe(0);
   });
 
   it('a fist started over a panel stays closed until it is seen open', () => {
     gameHand.start();
     show(drawnHand('open'), 1, 100);
-    gameHand.play('panel');
+    shown('panel');
     show(makeFistHand(), 2, 100);
-    expect(gameHand.play('panel')).toMatchObject({ uses: 0, closed: [true, false] });
+    expect(shown('panel')).toMatchObject({ uses: 0, closed: [true, false] });
 
-    gameHand.play('world');
+    shown('world');
     show(makeFistHand(), 1, 100);
-    expect(gameHand.play()).toMatchObject({ closed: [true, false] });
+    expect(shown()).toMatchObject({ closed: [true, false] });
 
     show(drawnHand('open'), 6, 100);
-    expect(gameHand.play()?.closed).toEqual([false, false]);
+    expect(shown()?.closed).toEqual([false, false]);
     show(makeFistHand(), 6, 100);
-    expect(gameHand.play()?.uses).toBe(1);
+    expect(shown()?.uses).toBe(1);
   });
 
   it('a fist held as a panel opens holds nothing there, nor after it closes, until closed anew', () => {
     gameHand.start();
     show(makeFistHand());
-    expect(gameHand.play()).toMatchObject({ uses: 1, hold: { hand: 0, id: 1 } });
+    expect(shown()).toMatchObject({ uses: 1, hold: { hand: 0, id: 1 } });
     // The game asks before the next picture comes.
-    expect(gameHand.play('panel')?.hold).toBeNull();
+    expect(shown('panel')?.hold).toBeNull();
     show(makeFistHand());
-    expect(gameHand.play()?.hold).toBeNull();
+    expect(shown()?.hold).toBeNull();
     show(makeFistHand());
-    expect(gameHand.play()?.hold).toBeNull();
+    expect(shown()?.hold).toBeNull();
     show(makePointingHand(), 20);
     show(makeFistHand());
-    expect(gameHand.play()?.hold).toMatchObject({ hand: 0, id: 2 });
+    expect(shown()?.hold).toMatchObject({ hand: 0, id: 2 });
     show(null);
     show(null, 10);
-    expect(gameHand.play()?.hold).toBeNull();
+    expect(shown()?.hold).toBeNull();
   });
 
   it('a pointer first after 0.5 seconds keeps the walk origin within SAME_WALK', () => {
@@ -936,10 +973,10 @@ describe('hand control of SimLab 3D', () => {
       gameHand.start();
       show(open(0.35), 20);
       for (let y = 0.35; y < 0.5; y += 0.03) show(open(y), 1);
-      const drawn = gameHand.play(shows)?.lookY ?? 0;
+      const drawn = shown(shows)?.lookY ?? 0;
       expect(drawn).toBeGreaterThan(0.1);
       show(null, 1);
-      expect(gameHand.play()?.lookY).toBeCloseTo(shows === 'world' ? 0 : drawn, 1);
+      expect(shown()?.lookY).toBeCloseTo(shows === 'world' ? 0 : drawn, 1);
       gameHand.stop();
     }
   });
@@ -1352,16 +1389,16 @@ describe('the practice before playing SimLab 3D by hand', () => {
   it('over a game panel the hand is its pointer, and the practice waits for the panel to close', () => {
     useGameHandStore.setState({ practised: false });
     gameHand.start();
-    gameHand.play('panel');
+    shown('panel');
     show(makePointingHand(), 25);
     // The camera panel says the hand is the pointer: so it is, and the pointing made no step pass.
-    expect(gameHand.play('panel')).toMatchObject({ cursor: { x: 0.5, y: 0.5, pressed: false } });
+    expect(shown('panel')).toMatchObject({ cursor: { x: 0.5, y: 0.5, pressed: false } });
     expect(step()).toBe('walk');
     // Back in the world the held sign from the panel is still not a fresh walk sign.
-    expect(gameHand.play('world')).toBeNull();
+    expect(shown('world')).toBeNull();
     show(makePointingHand(), 25);
     expect(step()).toBe('walk');
-    expect(gameHand.play('world')).toBeNull();
+    expect(shown('world')).toBeNull();
     // Show another sign, then make a new walk sign in the world.
     show(drawnHand('open'), 25);
     expect(step()).toBe('walk');
@@ -1369,7 +1406,7 @@ describe('the practice before playing SimLab 3D by hand', () => {
     expect(step()).toBe('back');
     showAsTwo(makePointingHand());
     expect(step()).toBe('look');
-    expect(gameHand.play('world')).toBeNull();
+    expect(shown('world')).toBeNull();
   });
 
   it('the app guide says the panel keeps the hand pointer during practice', () => {
@@ -1408,7 +1445,7 @@ describe('the practice before playing SimLab 3D by hand', () => {
  * a frame before the reading it waits for. What the game has not read yet, or has queued, belongs to a
  * place and to a hand: here through SimLab's side and the game's, nothing in between left out.
  */
-describe.each([7, 10, 25])('out of step with the game (%i readings a second)', (hz) => {
+describe.each([7, 10, 15, 25, 30])('out of step with the game (%i readings a second)', (hz) => {
   const every = 1000 / hz;
   const PENDULUM = 'phys-waves/pendulum';
   const GATE = `${PENDULUM}-light-gate`;
@@ -1564,15 +1601,130 @@ describe.each([7, 10, 25])('out of step with the game (%i readings a second)', (
     expect(game.interaction.heldId).toBeNull();
   });
 
+  /** A reading while the game shows no world. */
+  const meanwhile = () => {
+    showSlots([fist(), fist()], [BOX, BOX], every);
+  };
+
   /** Both fists are told between two frames: the first one's press is done, the other's waits a frame. */
-  const pressTwice = () => {
+  const pressTwice = (before = () => {}) => {
     liveBoth(drawnHand('open'), drawnHand('open'), hz);
     liveBoth(fist(), drawnHand('open'), 1);
     liveBoth(fist(), fist(), SURE - 2);
     for (let k = 0; k < 2; k++) showSlots([fist(), fist()], [BOX, BOX], every);
     expect(gameHand.play()?.usesByHand).toEqual([1, 1]);
+    before();
     frames(1);
   };
+
+  /** In the next frame the player is through the door to the hub: no loading, another scene. */
+  const throughTheDoor = async () => {
+    expect(await game.scenes.attach('simlab-hub')).toBeNull();
+    const [x, , z] = game.scenes.offsetOf('simlab-hub') ?? [0, 0, 0];
+    const hub = game.content.scenes.get('simlab-hub');
+    if (hub.kind !== 'world') throw new Error('no hub');
+    const { position } = hub.spawn;
+    return () => {
+      placePlayer(game, [position[0] + x, 0, position[2] + z], 0, 1.2);
+    };
+  };
+  const inTheHub = () => game.state.session.sceneId === 'simlab-hub';
+  /** The LAN chat opened with Enter, a reading, closed with Esc: all before the next frame. */
+  const chat = (reading: () => void) => {
+    panel(true);
+    reading();
+    panel(false);
+  };
+
+  it.each<[string, (meanwhile: () => void) => unknown]>([
+    [
+      'the game goes on after a pause',
+      (meanwhile) => {
+        game.pause();
+        meanwhile();
+        game.resume();
+      },
+    ],
+    [
+      'a scene has loaded',
+      async (meanwhile) => {
+        const loading = game.scenes.load('physics-lab');
+        meanwhile();
+        await loading;
+      },
+    ],
+    ['the chat is closed', chat],
+  ])('a fist begun once %s presses in the very next frame, once', async (_, cover) => {
+    for (const [drawnMeanwhile, pose] of [
+      [0, undefined],
+      [1, undefined],
+      [0, 'none'],
+      [1, 'none'],
+    ] as const) {
+      signOverride.pose = pose; // the hand is open, or makes no sign
+      live(drawnHand('open'), hz);
+      presses.length = 0;
+      await cover(() => {
+        show(drawnHand('open'), SURE, every);
+        frames(drawnMeanwhile);
+      });
+      signOverride.pose = undefined;
+      show(fist(), SURE, every);
+      expect(presses).toEqual([]);
+      frames(1);
+      expect(presses).toEqual(['interact']);
+      live(fist(), hz);
+      expect(presses).toEqual(['interact']);
+    }
+  });
+
+  it('two fists told before the door: what is not yet done as the player is through it is not done there', async () => {
+    const step = await throughTheDoor();
+    pressTwice(step);
+    expect([inTheHub(), presses]).toEqual([true, ['interact']]);
+    frames(3);
+    expect(presses).toEqual(['interact']);
+    liveBoth(drawnHand('open'), drawnHand('open'), hz);
+    liveBoth(drawnHand('open'), fist(), hz);
+    expect(presses).toEqual(['interact', 'interact']);
+  });
+
+  it('two fists told, then the chat opened and closed: what waits for the next frame is not done', () => {
+    pressTwice();
+    chat(() => {
+      showSlots([fist(), fist()], [BOX, BOX], every);
+    });
+    frames(3);
+    expect(presses).toEqual(['interact']);
+    liveBoth(drawnHand('open'), drawnHand('open'), hz);
+    liveBoth(drawnHand('open'), fist(), hz);
+    expect(presses).toEqual(['interact', 'interact']);
+  });
+
+  it.each(['the player goes through a door', 'the chat is opened and closed'])(
+    'a walk ends as %s, until a new sign',
+    async (what) => {
+      const step = await throughTheDoor();
+      live(drawnHand('point'), hz);
+      expect(game.input.stickY).toBe(-1);
+      if (what === 'the player goes through a door') {
+        step();
+        frames(1);
+        expect(inTheHub()).toBe(true);
+      } else {
+        chat(() => {
+          show(drawnHand('point'), 1, every);
+        });
+      }
+      frames(1);
+      expect(game.input.stickY).toBe(0);
+      live(drawnHand('point'), hz);
+      expect(game.input.stickY).toBe(0);
+      live(drawnHand('open'), hz);
+      live(drawnHand('point'), hz);
+      expect(game.input.stickY).toBe(-1);
+    },
+  );
 
   // The next fist asks at the magnet again; looking at the ceiling it is E.
   it.each([
@@ -1618,7 +1770,7 @@ describe.each([7, 10, 25])('out of step with the game (%i readings a second)', (
       'a panel opens and closes',
       () => {
         panel(true);
-        gameHand.play('panel');
+        meanwhile();
         panel(false);
       },
     ],
@@ -1626,10 +1778,18 @@ describe.each([7, 10, 25])('out of step with the game (%i readings a second)', (
       'the game is paused and goes on',
       () => {
         game.pause();
+        meanwhile();
         game.resume();
       },
     ],
-    ['another scene is entered', () => game.scenes.load('physics-lab')],
+    [
+      'another scene is entered',
+      () => {
+        const loading = game.scenes.load('physics-lab');
+        meanwhile();
+        return loading;
+      },
+    ],
     [
       'the camera goes off and on',
       () => {

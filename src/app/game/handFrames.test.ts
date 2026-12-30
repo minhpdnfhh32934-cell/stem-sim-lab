@@ -184,8 +184,9 @@ function played(readings: readonly Reading[], gap: () => number, phase = 1): str
   const hands = new HandInput(
     game,
     () => false,
-    (shows) => gameHand.play(shows),
+    () => gameHand,
   );
+  hands.init();
   const end = (readings.at(-1)?.at ?? 0) + 900;
   let k = 0;
   let before = 0;
