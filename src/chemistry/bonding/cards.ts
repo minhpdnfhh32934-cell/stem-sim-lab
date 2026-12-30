@@ -1,5 +1,6 @@
 import type { Source } from '@/core/data/dataset';
 import type { ScienceCardData } from '@/science-card/types';
+import { TEMPERATURE_NOTE } from '../temperature';
 import { L } from '../common';
 import { ELEMENTS_SOURCE } from '../data/elements';
 import { HYDRIDES_SOURCE } from '../data/hydrides';
@@ -190,6 +191,7 @@ export const FORCES_CARD: ScienceCardData = {
     },
   ],
   assumptions: [
+    TEMPERATURE_NOTE,
     L(
       'Từ chu kì 3 trở đi, trong mỗi nhóm phân tử càng lớn (càng nhiều electron) thì tương tác van der Waals càng mạnh, nhiệt độ sôi càng cao.',
       'From period 3 on, within each group the larger the molecule (the more electrons), the stronger the van der Waals forces and the higher the boiling point.',

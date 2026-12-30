@@ -1,6 +1,7 @@
 import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { L } from '../common';
+import { intermolecularForcesClock } from './clock';
 import { CovalentBottom, CovalentPanel, CovalentStage } from './CovalentViews';
 import { ForcesBottom, ForcesPanel, ForcesStage } from './ForcesViews';
 import { IonicPanel, IonicStage } from './IonicViews';
@@ -40,5 +41,6 @@ export const intermolecularForces: ModuleView = {
   Panel: ForcesPanel,
   Bottom: ForcesBottom,
   bottomTitle: L('Số liệu và nguồn', 'Data and sources'),
-  state: bindStore(useBondingStore, ['unit'], applyBonding),
+  state: bindStore(useBondingStore, ['unit', 'temperatureC'], applyBonding),
+  clock: intermolecularForcesClock,
 };
