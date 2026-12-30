@@ -1,5 +1,4 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { XYChartProps } from '@/ui/charts/XYChart';
@@ -49,13 +48,9 @@ describe('periodic table search', () => {
     expect(chart?.series[0]?.y[index]).toBe(PROPERTIES.ie.value(meitnerium!));
   });
 
-  it('the English category legend stays clear of the group numbers', () => {
+  it('the longest English category does not break after its hyphen (two lines, not three)', () => {
     useSettingsStore.setState({ locale: 'en' });
     render(<PeriodicStage />);
     expect(screen.getByText('Post\u2011transition metal')).toBeInTheDocument();
-    const css = readFileSync('src/chemistry/chem.css', 'utf8');
-    expect(css).toMatch(
-      /\.shell:not\(\[data-compact\]\) \.pt__legend\s*\{[^}]*margin:\s*-3px var\(--space-2\);/s,
-    );
   });
 });

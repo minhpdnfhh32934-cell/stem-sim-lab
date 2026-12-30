@@ -2,7 +2,40 @@
 
 Mọi thay đổi đáng chú ý của SimLab (tên cũ: STEM Sim Lab), bản mới nhất ở trên. Định dạng theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), số phiên bản dạng `x.y.z`. Tệp này được tạo từ `release-notes/versions.json` bằng `npm run release-notes`. Đừng sửa tay. Lịch sử đầy đủ kèm bằng chứng: [VERSION\_HISTORY.md](VERSION_HISTORY.md).
 
-## [Unreleased] - 0.14.0 (Đang xét duyệt)
+## [Unreleased] - 0.15.0 (Đang xét duyệt)
+
+_Bản cho máy tính, làm theo yêu cầu của người dùng chiều 30/12/2026 ("tiếp tục hoàn thiện các công việc còn lại cho tới khi xong toàn bộ thì up lên bản 0.15"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) có đổi cách lưu tệp, nên người đang dùng bản cũ cần cài bộ cài mới._
+
+Bản 0.15.0 cho máy tính: thêm 40 bài Hóa học và Sinh học tự chuyển động trên thanh thời gian chung, chơi SimLab 3D bằng tay trước camera dễ hơn, và lưu tệp an toàn hơn. Bản này cần cài bộ cài mới.
+
+### Added
+
+- Thêm 40 bài Hóa học và Sinh học tự chạy khi mở, trên cùng một thanh thời gian: bấm chạy, dừng, kéo tới lui hoặc đi từng bước. Trên máy đã chọn giảm chuyển động, bài mở ra ở trạng thái dừng.
+- SimLab 3D bằng tay trước camera: nắm tay lại để kéo các bộ phận mà chuột kéo được; khi một vật có nhiều việc để làm, trò chơi hiện bảng cho bạn chọn. Đây vẫn là tính năng thử nghiệm.
+- AI Teacher: khi câu hỏi có thể là lời kêu cứu, một thẻ ghi số điện thoại hỗ trợ hiện cạnh câu hỏi; câu hỏi của bạn vẫn được gửi.
+
+### Improved
+
+- Điều khiển SimLab 3D bằng tay: nắm tay chọn vật gần hướng nhìn nhất, gợi ý trên màn hình ghi tên cử chỉ, phần luyện tập có thêm bước kéo rồi thả, và cú nắm tay trước một cánh cửa không còn làm việc ở phòng bên kia.
+- Hình 3D ở cửa sổ nhỏ: các bài enzyme, khuếch tán và thẩm thấu giữ hình đủ lớn; tên bộ phận của tế bào không mất khi phóng to.
+- Giao diện tiếng Anh ghi nguồn tham khảo bằng tiếng Anh.
+- Báo cáo của Science Studio hiện thành tiêu đề, danh sách và bảng dễ đọc.
+
+### Fixed
+
+- Lưu tệp: bản đang có trên máy chỉ được thay khi bản mới đã ghi xong; mất điện giữa chừng không còn làm hỏng cả hai.
+- Khi bộ nhớ của ứng dụng đầy, bài học vẫn mở được và SimLab nói rõ điều gì chưa lưu được.
+- SimLab 3D: vật lấy ra khỏi túi về đúng tay bạn dù đang ở phòng nào; thẻ nhiệm vụ theo đúng bước đang làm; đồ thị chỉ ghi "Trực tiếp" khi thí nghiệm đang chạy; số trên thước và đồng hồ viết theo ngôn ngữ đang dùng (0,5).
+- AI Teacher: biểu tượng chỉ báo "đã trả lời" khi thật sự có câu trả lời.
+- Bài khuếch tán: màng không có lỗ thì thẻ ghi rõ không có gì đi qua, không còn ghi là gần cân bằng.
+
+### Known Issues
+
+- SimLab 3D: lần đầu đổi sang chất lượng hình Cao khi đang chơi, hình có thể đứng hơn mười giây.
+- 18 bài Hóa học chưa chuyển sang thanh thời gian chung; các bài đó vẫn dùng như trước.
+- Nội dung khoa học ghi "Đang chờ giáo viên duyệt" vẫn đang chờ giáo viên xem lại.
+
+## 0.14.0 - Đã gộp, chưa phát hành
 
 _Bản cho máy tính, chuẩn bị chiều 30/12/2026 theo yêu cầu của người dùng ("hoàn thiện các công việc còn lại để xuất bản 0.14 cho buổi chiều nay"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) chỉ đổi bốn gói dùng trên Linux, nên người đang dùng 0.13.0 trở lên cập nhật được ngay trong ứng dụng._
 
@@ -1098,7 +1131,6 @@ Bản đầu tiên của STEM Sim Lab (tên cũ của SimLab): mô phỏng Vật
 
 - Bản này không có bộ cài phát hành công khai; chỉ có bản dựng thử trên GitHub Actions.
 
-[Unreleased]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/508
 [0.13.2]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.2
 [0.13.1]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.1
 [0.13.0]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.0

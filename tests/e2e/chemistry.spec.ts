@@ -174,3 +174,61 @@ test('equilibrium: the energy diagram follows Eₐ and is labelled qualitative, 
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('periodic table: the last row stands above the time bar, the legend clear of the group numbers', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.addInitScript(() => {
+    const key = 'stemsim.settings';
+    const saved = JSON.parse(localStorage.getItem(key) ?? '{"state":{},"version":3}') as {
+      state: object;
+    };
+    localStorage.setItem(
+      key,
+      JSON.stringify({ ...saved, state: { ...saved.state, locale: 'en' } }),
+    );
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: /Virtual Lab/ }).click();
+  await page.getByRole('radio', { name: 'Chemistry' }).click();
+  await page.getByRole('button', { name: /^Periodic table/ }).click();
+  const legend = page.locator('.pt__legend');
+  await expect(legend).toBeVisible({ timeout: 20_000 });
+  const { last, bar, touching } = await page.evaluate(() => {
+    /** The boxes of its lines of text: 16 px high around signs of about 9 px. */
+    const lines = (e: Element) => {
+      const range = document.createRange();
+      const words = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+      const all: DOMRect[] = [];
+      while (words.nextNode()) {
+        range.selectNodeContents(words.currentNode);
+        all.push(...range.getClientRects());
+      }
+      return all;
+    };
+    const numbers = [...document.querySelectorAll('.pt *')]
+      .filter((e) => !e.children.length && /^([3-9]|1[0-2])$/.test(e.textContent.trim()))
+      .flatMap(lines);
+    const top = Math.min(...numbers.map((n) => n.top));
+    const names = [...document.querySelectorAll('.pt__legend-item')].flatMap(lines);
+    const lr = [...document.querySelectorAll('main button')].find((e) =>
+      /103\s*Lr/.test(e.textContent),
+    );
+    return {
+      last: lr?.getBoundingClientRect().bottom ?? Infinity,
+      bar: document.querySelector('input[type="range"]')?.getBoundingClientRect().top ?? 0,
+      touching: Math.max(
+        ...numbers
+          .filter((n) => n.top < top + 4)
+          .flatMap((n) =>
+            names
+              .filter((a) => a.left < n.right && a.right > n.left && a.bottom > n.top)
+              .map((a) => n.bottom - a.top),
+          ),
+      ),
+    };
+  });
+  expect(last).toBeLessThanOrEqual(bar);
+  expect(touching).toBeLessThan(3);
+});
