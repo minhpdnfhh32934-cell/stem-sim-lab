@@ -5,10 +5,12 @@ import { lessonsForTopic, openLesson } from '@/studio/lessons';
 import { L, usePublishCard } from '../common';
 import { nistEnthalpy } from '../data/enthalpy';
 import { EquationText } from '../reaction/Equation';
+import { STATE_NAME, stateAt, temperatureText } from '../temperature';
 import { HYDROGEN_HALIDES_CARD } from './cards';
 import { bondEnthalpyFromFormation, HALOGEN_ROWS, silverHalideReaction } from './halogens';
 import { deg, num } from './format';
-import { selectHalogen, useHalogenStore } from './store';
+import { PhaseStrip } from './PhaseStrip';
+import { HX_MARKS, selectHalogen, useHalogenStore } from './store';
 import '../chem.css';
 import './halogen.css';
 
@@ -17,12 +19,15 @@ const CHLORIDE_LESSON = 'chemistry.chloride-silver-nitrate';
 
 const maxBond = Math.max(...HALOGEN_ROWS.map((r) => r.hx.bond_energy_kj_mol));
 
-/** H–X bond energies (the book's Bảng 22.1) and the acid-strength trend, then the halide tests. */
+/**
+ * H–X bond energies (the book's Bảng 22.1) beside the boiling points (Bảng 22.2) with the line at
+ * t°, the acid-strength trend, then the halide tests.
+ */
 export function HydrogenHalideStage() {
   usePublishCard(HYDROGEN_HALIDES_CARD);
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
-  const z = useHalogenStore((s) => s.z);
+  const { z, hxTemperatureC: t } = useHalogenStore();
   const lesson = lessonsForTopic('reactionLibrary', []).find((s) => s.id === CHLORIDE_LESSON);
   // One neutral line for the salts the verified library lacks, not a warning each.
   const missing = HALOGEN_ROWS.filter((r) => !silverHalideReaction(r.symbol))
@@ -30,10 +35,21 @@ export function HydrogenHalideStage() {
     .join(', ');
   return (
     <div className="chem-view">
-      <h3 className="hh10-title">
-        {Lz(L('Năng lượng liên kết H–X (SGK Bảng 22.1)', 'H–X bond energy (SGK Table 22.1)'))}
-      </h3>
-      <ul className="hal-bars" aria-label={Lz(L('Năng lượng liên kết H–X', 'H–X bond energy'))}>
+      <div className="hal-bars__heads">
+        <h3 className="hh10-title">
+          {Lz(L('Năng lượng liên kết H–X (SGK Bảng 22.1)', 'H–X bond energy (SGK Table 22.1)'))}
+        </h3>
+        <h3 className="hh10-title">
+          {Lz(L('Nhiệt độ sôi (SGK Bảng 22.2)', 'Boiling point (SGK Table 22.2)'))}
+          {` · t° = ${temperatureText(locale, t)}`}
+        </h3>
+      </div>
+      <ul
+        className="hal-bars"
+        aria-label={Lz(
+          L('Năng lượng liên kết H–X và nhiệt độ sôi', 'H–X bond energy and boiling point'),
+        )}
+      >
         {HALOGEN_ROWS.map((r) => (
           <li key={r.z} className={r.z === z ? 'is-active' : undefined}>
             <span className="hal-bars__name">{r.hx.formula}</span>
@@ -45,6 +61,10 @@ export function HydrogenHalideStage() {
             </span>
             <span className="hal-bars__value mono">
               {num(locale, r.hx.bond_energy_kj_mol)} kJ/mol
+            </span>
+            <PhaseStrip t={t} marks={HX_MARKS} of={{ bp_C: r.hx.boiling_c }} />
+            <span className="hal-bars__state">
+              {`${deg(locale, r.hx.boiling_c)} °C · ${Lz(STATE_NAME[stateAt(t, { bp_C: r.hx.boiling_c })])}`}
             </span>
           </li>
         ))}

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { AMINO_ACIDS, amineIsomers } from './model';
+import { checkedTemperature, sweepRange } from '../temperature';
+import { AMINE_TABLE, AMINO_ACIDS, amineIsomers } from './model';
 
 /* ───────── Amine (Bài 8) ───────── */
 
@@ -11,12 +12,22 @@ export interface AmineState {
   /** Carbons of CnH2n+3N (1–4) and the chosen isomer (its groups joined by commas). */
   n: number;
   pick: string;
+  /** t° of the boiling-point chart, °C. */
+  temperatureC: number;
 }
+
+/** The boiling points of Bảng 8.1, °C: what the chart of the properties shows. */
+export const AMINE_MARKS = AMINE_TABLE.map((a) => a.bp_C);
 
 const keyOf = (groups: readonly string[]) => groups.join(',');
 
 /** Opens on the isomers of C3H9N (question 2, tr. 36), on propylamine. */
-export const useAmineStore = create<AmineState>()(() => ({ tab: 'names', n: 3, pick: 'propyl' }));
+export const useAmineStore = create<AmineState>()(() => ({
+  tab: 'names',
+  n: 3,
+  pick: 'propyl',
+  temperatureC: sweepRange(AMINE_MARKS).rest,
+}));
 
 export function setAmine(patch: Partial<Record<keyof AmineState, unknown>>): void {
   const s = useAmineStore.getState();
@@ -30,6 +41,7 @@ export function setAmine(patch: Partial<Record<keyof AmineState, unknown>>): voi
     tab: AMINE_TABS.includes(patch.tab as AmineTab) ? (patch.tab as AmineTab) : s.tab,
     n,
     pick: keys.includes(wanted) ? wanted : (keys[0] ?? s.pick),
+    temperatureC: checkedTemperature(AMINE_MARKS, patch.temperatureC, s.temperatureC),
   });
 }
 

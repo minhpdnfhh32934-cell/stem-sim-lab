@@ -1498,3 +1498,13 @@ CELL3D-6, CELL3D-7, AUD-G6, SH10-VIR-3, PHY3D-21 và SH12-3D-1…SH12-3D-4 (hìn
 ### SAFE — thẻ hỗ trợ khi chưa chắc (30/12/2026, pending)
 
 - **SAFE-1 · Câu chữ:** khi một câu hỏi có thể là lời kêu cứu nhưng cũng có thể chỉ là bài tập về thuốc, câu hỏi vẫn được gửi và trả lời như thường, bên cạnh có thẻ “Nếu bạn đang không ổn”: “Nếu đây chỉ là câu hỏi bài học, bạn cứ bỏ qua thẻ này; còn nếu bạn hoặc ai đó đang không ổn, hãy nói với một người lớn bạn tin tưởng hoặc gọi:”, rồi hai số đã có trong thẻ cũ (Ngày Mai, 115), “Số điện thoại được kiểm tra tháng 10/2026.” (`safety.crisis.maybe*` trong `vi.ts`, `en.ts`; `src/safety/CrisisCard.tsx`). TODO: giáo viên hoặc người làm tư vấn tâm lí học đường đọc câu chữ, và xem thẻ có hiện quá thường xuyên với câu hỏi bài học không.
+
+### CLK3 — nhiệt độ tự tăng trong tám bài Hóa học (#495, 30/12/2026)
+
+- **review_status:** "pending"
+- **Files:** `src/chemistry/temperature.ts` (dùng chung) và `clock.ts` của từng bài: `groupIA`, `groupIIA`, `halogens`, `hydrogenHalides`, `hydrocarbons`, `halideAlcoholPhenol`, `amine`, `intermolecularForces`. Không thêm số liệu nào: mọi nhiệt độ lấy từ bảng đã có của bài.
+- **CLK3-H1 · Thẻ Khoa học của cả tám bài:** “Khi chạy, nhiệt độ t° tự tăng: đó là một thông số, không phải thời gian đun nóng. Thể của mỗi chất ở t° được suy ra bằng cách so t° với nhiệt độ nóng chảy và nhiệt độ sôi ghi trong bảng; chất mà bảng không ghi thì không suy ra.” Bảng của sách không ghi áp suất; giáo viên xem có cần nói “ở áp suất thường” không.
+- **CLK3-H2 · Tên thể:** “rắn / lỏng / khí” khi bảng ghi cả hai điểm; “chưa sôi / đã sôi” khi bảng chỉ ghi nhiệt độ sôi. Đúng tại điểm nóng chảy hoặc điểm sôi thì ghi thể sau khi chuyển (lỏng, khí hoặc đã sôi).
+- **CLK3-H3 · Ethyne:** bảng của sách ghi nhiệt độ sôi (−83 °C) thấp hơn nhiệt độ nóng chảy (−81 °C); giữa hai giá trị này ứng dụng ghi “không rõ”, không gọi là lỏng.
+- **CLK3-H4 · SnH₄ và H₂Te:** chưa có nhiệt độ sôi có nguồn nên không có điểm trên đồ thị và không được nói là đã sôi hay chưa.
+- **CLK3-H5 · Khoảng nhiệt độ:** từ dưới điểm thấp nhất đến trên điểm cao nhất đang hiện, làm tròn ra ngoài theo 50 °C; bài mở ra dừng ở 25 °C nếu 25 °C nằm giữa các điểm, nếu không thì ở giữa khoảng. Đó là lựa chọn trình bày, không phải số liệu.

@@ -5,14 +5,17 @@ import type { LocalizedText } from '@/core/data/dataset';
 import { XYChart } from '@/ui/charts/XYChart';
 import { L, usePublishCard } from '../common';
 import { formatFormula } from '../formula';
+import { STATE_NAME, stateAt, temperatureText } from '../temperature';
 import { HALOGENS_CARD } from './cards';
 import { deg, num, outerShell, STATE } from './format';
 import { HALOGEN_ROWS, type HalogenRow } from './halogens';
+import { PhaseStrip } from './PhaseStrip';
 import {
   HALOGEN_PROPERTIES,
   selectHalogen,
   selectHalogenProperty,
   useHalogenStore,
+  X2_MARKS,
   type HalogenProperty,
 } from './store';
 import '../chem.css';
@@ -63,15 +66,18 @@ const PROPERTY: Record<
   },
 };
 
-/** F, Cl, Br, I side by side with the book's values. */
+/** F, Cl, Br, I side by side with the book's values, and the state of each at t°. */
 export function HalogenStage() {
   usePublishCard(HALOGENS_CARD);
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
-  const z = useHalogenStore((s) => s.z);
+  const { z, temperatureC: t } = useHalogenStore();
   return (
     <div className="chem-view">
-      <h3 className="hh10-title">{Lz(L('Nhóm VIIA: F, Cl, Br, I', 'Group VIIA: F, Cl, Br, I'))}</h3>
+      <h3 className="hh10-title">
+        {Lz(L('Nhóm VIIA: F, Cl, Br, I', 'Group VIIA: F, Cl, Br, I'))}
+        {` · t° = ${temperatureText(locale, t)}`}
+      </h3>
       <ol className="hal-row">
         {HALOGEN_ROWS.map((r) => (
           <li key={r.z} className={`hal-card${r.z === z ? ' is-active' : ''}`}>
@@ -86,7 +92,9 @@ export function HalogenStage() {
               <span className="hal-card__el">{r.symbol}</span>
               <span className="hal-card__sub">{outerShell(r.z)}</span>
               <span className="hal-card__sub">
-                {formatFormula(`${r.symbol}2`)} · {Lz(STATE[r.state])} · {Lz(r.colour)}
+                {formatFormula(`${r.symbol}2`)} ·{' '}
+                {Lz(L('ở điều kiện thường', 'under ordinary conditions'))}: {Lz(STATE[r.state])} ·{' '}
+                {Lz(r.colour)}
               </span>
             </button>
             <dl className="hal-card__facts">
@@ -101,6 +109,11 @@ export function HalogenStage() {
               <dt>{Lz(T_S)}</dt>
               <dd>{deg(locale, r.boiling_c)} °C</dd>
             </dl>
+            <p className="hal-card__state">
+              <PhaseStrip t={t} marks={X2_MARKS} of={{ mp_C: r.melting_c, bp_C: r.boiling_c }} />
+              {Lz(L('ở t°: ', 'at t°: '))}
+              {Lz(STATE_NAME[stateAt(t, { mp_C: r.melting_c, bp_C: r.boiling_c })])}
+            </p>
           </li>
         ))}
       </ol>

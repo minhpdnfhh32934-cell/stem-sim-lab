@@ -6,6 +6,7 @@ import { XYChart } from '@/ui/charts/XYChart';
 import { L, usePublishCard } from '../common';
 import { HYDRIDES, type BoilingPoint } from '../data/hydrides';
 import { prettyFormula } from '../data/molecules';
+import { STATE_NAME, stateAt, sweepRange, temperatureText } from '../temperature';
 import { FORCES_CARD } from './cards';
 import {
   boilingPointIn,
@@ -17,7 +18,7 @@ import {
   type HydrideGroup,
   valueIn,
 } from './hydrides';
-import { useBondingStore, type TempUnit } from './store';
+import { HYDRIDE_MARKS, useBondingStore, type TempUnit } from './store';
 
 const SOURCE_NAME: Record<BoilingPoint['source'], string> = {
   sgk: 'SGK',
@@ -37,9 +38,12 @@ const unitText = (unit: TempUnit) => (unit === 'K' ? 'K' : '°C');
 
 export function ForcesStage() {
   const Lz = useLocalized();
-  const unit = useBondingStore((s) => s.unit);
+  const locale = useSettingsStore((s) => s.locale);
+  const { unit, temperatureC: t } = useBondingStore();
   usePublishCard(FORCES_CARD);
-  const series = useMemo(
+  const zero = unit === 'K' ? 273.15 : 0;
+  const { from, to } = sweepRange(HYDRIDE_MARKS);
+  const curves = useMemo(
     () =>
       HYDRIDE_GROUPS.map((g) => {
         const s = hydrideSeries(g);
@@ -54,6 +58,19 @@ export function ForcesStage() {
       }),
     [Lz, unit],
   );
+  // The line at t° across the chart: a dot below it is a compound that has boiled.
+  const series = useMemo(
+    () => [
+      ...curves,
+      { label: unit === 'K' ? 'T' : 't°', y: PERIODS.map(() => t + zero), dash: true },
+    ],
+    [curves, unit, t, zero],
+  );
+  // Period 2, where the hydrogen bonds are.
+  const second = HYDRIDE_GROUPS.flatMap((g) => hydrideSeries(g)[0]?.hydride ?? []).map(
+    (h) =>
+      `${prettyFormula(h.formula)} ${Lz(STATE_NAME[stateAt(t, { bp_C: boilingPointIn(h, 'C') })])}`,
+  );
   const anomalous = HYDRIDE_GROUPS.filter((g) => period2Anomaly(g) === true).map((g) =>
     prettyFormula(hydrideSeries(g)[0]?.hydride.formula ?? ''),
   );
@@ -64,6 +81,9 @@ export function ForcesStage() {
         <span className="chem-chip chem-chip--qual">
           {Lz(L('Sôi cao bất thường ở chu kì 2: ', 'Unusually high at period 2: '))}
           {anomalous.join(', ')}
+        </span>
+        <span className="chem-chip bond-view__temperature">
+          {`${temperatureText(locale, t, unit)}: ${second.join(', ')}`}
         </span>
         {missing.length > 0 && (
           <span className="chem-chip">
@@ -78,6 +98,8 @@ export function ForcesStage() {
         xLabel={Lz(L('Chu kì', 'Period'))}
         yLabel={Lz(L('Nhiệt độ sôi', 'Boiling point'))}
         yUnit={unitText(unit)}
+        yMin={from + zero}
+        yMax={to + zero}
         xIntegers
         csvName={Lz(L('nhiet-do-soi-hydride', 'hydride-boiling-points'))}
       />

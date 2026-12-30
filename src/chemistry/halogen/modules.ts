@@ -1,13 +1,19 @@
 import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { L } from '../common';
+import { halogensClock, hydrogenHalidesClock } from './clock';
 import { HalogenBottom, HalogenPanel, HalogenStage } from './HalogenViews';
 import {
   HydrogenHalideBottom,
   HydrogenHalidePanel,
   HydrogenHalideStage,
 } from './HydrogenHalideViews';
-import { selectHalogen, selectHalogenProperty, useHalogenStore } from './store';
+import {
+  selectHalogen,
+  selectHalogenProperty,
+  setHalogenTemperature,
+  useHalogenStore,
+} from './store';
 
 /** HH10 Bài 21 "Nhóm halogen". */
 export const halogens: ModuleView = {
@@ -16,10 +22,12 @@ export const halogens: ModuleView = {
   Panel: HalogenPanel,
   Bottom: HalogenBottom,
   bottomTitle: L('Xu hướng từ F đến I', 'Trend from F to I'),
-  state: bindStore(useHalogenStore, ['z', 'property'], (p) => {
+  state: bindStore(useHalogenStore, ['z', 'property', 'temperatureC'], (p) => {
     selectHalogen(p.z);
     selectHalogenProperty(p.property);
+    setHalogenTemperature(p);
   }),
+  clock: halogensClock,
 };
 
 /** HH10 Bài 22 "Hydrogen halide · Muối halide". */
@@ -32,7 +40,9 @@ export const hydrogenHalides: ModuleView = {
     'Hydrogen halide (SGK Bảng 22.1, 22.2)',
     'Hydrogen halides (SGK Table 22.1, 22.2)',
   ),
-  state: bindStore(useHalogenStore, ['z'], (p) => {
+  state: bindStore(useHalogenStore, ['z', 'hxTemperatureC'], (p) => {
     selectHalogen(p.z);
+    setHalogenTemperature(p);
   }),
+  clock: hydrogenHalidesClock,
 };

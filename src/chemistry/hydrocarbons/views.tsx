@@ -10,7 +10,9 @@ import { useCanvas } from '@/ui/canvas/useCanvas';
 import { SliderField } from '@/ui/SliderField';
 import { L } from '../common';
 import { formatFormula } from '../formula';
+import { clearOfLine, drawTemperature, STATE_NAME, stateAt, temperatureText } from '../temperature';
 import { hcCard, TITLE } from './card';
+import { hydrocarbonsClock } from './clock';
 import {
   CLASSES,
   HC_REACTIONS,
@@ -21,9 +23,10 @@ import {
   formulaOf,
   hydrogens,
   molarMass,
+  type ClassId,
   type HcReaction,
 } from './model';
-import { N_MAX, setHc, useHcStore } from './store';
+import { N_MAX, seriesOf, setHc, useHcStore } from './store';
 import './hydrocarbons.css';
 
 const Hc3DView = lazy(() => import('./Hc3DView').then((m) => ({ default: m.Hc3DView })));
@@ -31,15 +34,22 @@ const Hc3DView = lazy(() => import('./Hc3DView').then((m) => ({ default: m.Hc3DV
 const side = (terms: HcReaction['reactants']) =>
   terms.map((t) => `${t.coef > 1 ? String(t.coef) : ''}${formatFormula(t.formula)}`).join(' + ');
 
-/** Boiling and melting points of the class's members against their carbon count (the book's table). */
+/** The chosen n on the curves: its straight-chain member, else the first one of the table. */
+const chosenOf = (cls: ClassId, n: number) => {
+  const rows = seriesOf(cls).filter((r) => r.carbons === n);
+  return rows.find((r) => r.straight) ?? rows[0];
+};
+
+/**
+ * Boiling and melting points of the class's members against their carbon count (the book's table),
+ * with the line at t° and, under its carbon count, each straight-chain member's state there.
+ */
 function TableChart() {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
-  const { cls, n } = useHcStore();
-  const rows = MEMBERS.filter((m) => m.class === cls && m.in_series);
-  // The chosen n on the curves: its straight-chain member, else the first one of the table.
-  const chosen =
-    rows.find((r) => r.carbons === n && r.straight) ?? rows.find((r) => r.carbons === n);
+  const { cls, n, temperatureC: t } = useHcStore();
+  const rows = seriesOf(cls);
+  const chosen = chosenOf(cls, n);
   const bpText = chosen ? `${formatNumber(locale, chosen.bp_C)} °C` : '';
   const mpText = chosen ? `${formatNumber(locale, chosen.mp_C)} °C` : '';
   const ref = useCanvas(
@@ -54,26 +64,27 @@ function TableChart() {
       const tLo = Math.floor(Math.min(...ts) / 50) * 50;
       const tHi = Math.ceil(Math.max(...ts) / 50) * 50;
       const X = (n: number) => pad.l + ((n - nLo) / (nHi - nLo)) * w;
-      const Y = (t: number) => pad.t + h - ((t - tLo) / (tHi - tLo)) * h;
+      const Y = (v: number) => pad.t + h - ((v - tLo) / (tHi - tLo)) * h;
       ctx.font = '12px system-ui, sans-serif';
       ctx.strokeStyle = css('--border');
       ctx.fillStyle = css('--text-muted');
       ctx.textAlign = 'right';
-      for (let t = tLo; t <= tHi; t += 50) {
+      for (let v = tLo; v <= tHi; v += 50) {
         ctx.beginPath();
-        ctx.moveTo(pad.l, Y(t));
-        ctx.lineTo(pad.l + w, Y(t));
+        ctx.moveTo(pad.l, Y(v));
+        ctx.lineTo(pad.l + w, Y(v));
         ctx.stroke();
-        ctx.fillText(formatNumber(locale, t), pad.l - 6, Y(t) + 4);
+        if (clearOfLine(Y(v) - Y(t))) ctx.fillText(formatNumber(locale, v), pad.l - 6, Y(v) + 4);
       }
       ctx.textAlign = 'center';
       for (let k = Math.ceil(nLo); k <= nHi; k++) ctx.fillText(String(k), X(k), pad.t + h + 16);
-      ctx.fillText(Lz(L('Số nguyên tử C', 'Number of C atoms')), pad.l + w / 2, pad.t + h + 34);
+      ctx.fillText(Lz(L('Số nguyên tử C', 'Number of C atoms')), pad.l + w / 2, pad.t + h + 44);
       ctx.save();
       ctx.translate(14, pad.t + h / 2);
       ctx.rotate(-Math.PI / 2);
       ctx.fillText('t (°C)', 0, 0);
       ctx.restore();
+      drawTemperature(ctx, css, formatNumber(locale, t), [pad.l, Y(t)], [pad.l + w, Y(t)]);
       const series = [
         { key: 'bp_C' as const, colour: css('--chart-4') },
         { key: 'mp_C' as const, colour: css('--chart-1') },
@@ -117,6 +128,10 @@ function TableChart() {
         }
         ctx.lineWidth = 1;
       }
+      ctx.fillStyle = css('--text');
+      ctx.textAlign = 'center';
+      for (const r of rows.filter((m) => m.straight))
+        ctx.fillText(Lz(STATE_NAME[stateAt(t, r)]), X(r.carbons), pad.t + h + 30);
       // The legend carries the chosen member's name and values.
       ctx.textAlign = 'left';
       let lx = pad.l + 8;
@@ -133,11 +148,11 @@ function TableChart() {
       if (rows.some((r) => !r.straight)) {
         ctx.fillStyle = css('--text-muted');
         ctx.textAlign = 'right';
-        ctx.fillText(Lz(L('○ đồng phân khác', '○ other isomer')), pad.l + w, pad.t + h + 34);
+        ctx.fillText(Lz(L('○ đồng phân khác', '○ other isomer')), pad.l + w, pad.t + h + 44);
       }
     },
     false,
-    [cls, n, locale],
+    [cls, n, t, locale],
   );
   return (
     <canvas
@@ -156,7 +171,9 @@ function TableChart() {
 
 export function HcStage() {
   const Lz = useLocalized();
-  const cls = useHcStore((s) => s.cls);
+  const locale = useSettingsStore((s) => s.locale);
+  const { cls, n, temperatureC: t } = useHcStore();
+  const chosen = chosenOf(cls, n);
   const card = useMemo(() => hcCard(), []);
   usePublishCard(card);
   const c = classOf(cls);
@@ -174,6 +191,11 @@ export function HcStage() {
           {c.n_min})
         </span>
       </span>
+      {chosen && (
+        <span className="chem-chip">
+          {`${chosen.name}, ${temperatureText(locale, t)}: ${Lz(STATE_NAME[stateAt(t, chosen)])}`}
+        </span>
+      )}
       <Bio3DToolbar lesson="hydrocarbons" />
     </>
   );
@@ -210,6 +232,7 @@ export function HcPanel() {
             className="segmented__item"
             onClick={() => {
               setHc({ cls: x.id });
+              hydrocarbonsClock.open();
             }}
           >
             {Lz(x.name)}

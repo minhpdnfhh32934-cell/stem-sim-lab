@@ -1,4 +1,5 @@
 import type { ScienceCardData } from '@/science-card/types';
+import { TEMPERATURE_NOTE } from '../temperature';
 import { L } from '../common';
 import { HC_SOURCE } from './model';
 
@@ -27,6 +28,7 @@ export function hcCard(): ScienceCardData {
       },
     ],
     assumptions: [
+      TEMPERATURE_NOTE,
       L(
         'Nhiệt độ nóng chảy, nhiệt độ sôi và khối lượng riêng ở 20 °C lấy nguyên từ Bảng 15.2, 16.2, 17.1 (sách ghi nguồn PubChem). Đồ thị nối các chất mạch không nhánh; đồng phân, chất có nhánh vẽ chấm rỗng.',
         'Melting points, boiling points and densities at 20 °C are taken from Tables 15.2, 16.2 and 17.1 (the book cites PubChem). The chart joins the straight-chain members; isomers and branched ones are hollow dots.',

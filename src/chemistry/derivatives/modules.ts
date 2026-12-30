@@ -2,6 +2,7 @@ import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { L } from '../common';
 import { CA_TITLE, HAP_TITLE } from './card';
+import { halideAlcoholPhenolClock } from './clock';
 import { setCa, setHap, useCaStore, useHapStore } from './store';
 import { CaBottom, CaPanel, CaStage, HapBottom, HapPanel, HapStage } from './views';
 
@@ -12,7 +13,8 @@ export const halideAlcoholPhenol: ModuleView = {
   Panel: HapPanel,
   Bottom: HapBottom,
   bottomTitle: L('Bảng và phản ứng trong SGK', 'Tables and reactions in the textbook'),
-  state: bindStore(useHapStore, ['tab', 'elimination'], setHap),
+  state: bindStore(useHapStore, ['tab', 'elimination', 'temperatureC'], setHap),
+  clock: halideAlcoholPhenolClock,
 };
 
 /** HH11 Chương 6, Bài 23–24: carbonyl compounds, carboxylic acids. */
