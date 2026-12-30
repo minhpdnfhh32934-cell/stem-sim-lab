@@ -30,9 +30,15 @@ export function useOrbState(typing: boolean): OrbState {
 
   useEffect(() => {
     let done = 0;
+    let before = useChatStore.getState().messages;
     const unsubscribe = useChatStore.subscribe((s, prev) => {
-      if (s.answering && !prev.answering) setJustAnswered(false);
-      if (prev.answering && !s.answering) {
+      if (s.answering && !prev.answering) {
+        setJustAnswered(false);
+        before = s.messages;
+      }
+      // An answer (or its continued part) came: a question that failed or was stopped has none.
+      const answered = s.messages !== before && s.messages.at(-1)?.role === 'assistant';
+      if (prev.answering && !s.answering && answered) {
         setJustAnswered(true);
         window.clearTimeout(done);
         done = window.setTimeout(() => {
