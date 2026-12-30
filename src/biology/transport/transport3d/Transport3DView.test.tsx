@@ -11,6 +11,7 @@ import { diffusionOsmosis } from '../../modules';
 import { resetWebgl2Cache } from '../../view3d/support';
 import { MOTION } from '../../view3d/texts';
 import { osmosisData } from '../osmosisData';
+import { transportClock } from '../clock';
 import { useTransport } from '../store';
 import { DiffusionOsmosisPanel, DiffusionOsmosisStage } from '../TransportViews';
 import {
@@ -95,7 +96,7 @@ beforeEach(() => {
   useTransport.setState(DEFAULTS);
   useTransport3D.setState({
     t: 0,
-    playing: false,
+    page: 0,
     selected: null,
     camera: 'overview',
     viewNonce: 0,
@@ -110,6 +111,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  transportClock.play(false);
   cleanup();
   vi.restoreAllMocks();
   usePerfStore.setState({ preference: 'auto', benchmark: null, degraded: false });
@@ -126,15 +128,11 @@ describe('Transport3DView — diffusion', () => {
   it('controls with accessible names; counts, readout and the picture’s words come from the model', () => {
     const { factory } = fakeRenderer();
     render(<Transport3DView createRenderer={factory} />);
-    for (const name of ['Đặt lại góc nhìn', 'Hiện tên', 'Phát', 'Chạy lại'])
+    for (const name of ['Đặt lại góc nhìn', 'Hiện tên', 'Chạy lại'])
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     for (const name of ['3D', '2D', 'Khuếch tán', 'Thẩm thấu'])
       expect(screen.getByRole('radio', { name })).toBeInTheDocument();
-    const m = diffusionModel3d(DIFF);
-    expect(screen.getByRole('slider', { name: 'Thời gian' })).toHaveAttribute(
-      'max',
-      String(m.tEnd),
-    );
+    expect(transportClock.get()?.to).toBe(diffusionModel3d(DIFF).tEnd);
     expect(counts()).toBe('Ngăn 1: 160 hạt · Ngăn 2: 0 hạt');
     expect(readout()).toBe('t = 0 phút · C₁ = 10 mM · C₂ = 0 mM');
     // 10 mM × 1 mL = 10 µmol over 160 particles.
@@ -149,13 +147,13 @@ describe('Transport3DView — diffusion', () => {
     expect(useTransport3D.getState().active).toBe(true);
   });
 
-  it('the time slider: each side’s count is Fick’s law at that t', () => {
+  it('the time bar: each side’s count is Fick’s law at that t', () => {
     const { factory } = fakeRenderer();
     render(<Transport3DView createRenderer={factory} />);
     const m = diffusionModel3d(DIFF);
     for (const t of [0.5, 2, 5, m.tEnd]) {
-      fireEvent.change(screen.getByRole('slider', { name: 'Thời gian' }), {
-        target: { value: String(t) },
+      act(() => {
+        transportClock.goTo(t);
       });
       const f = diffusionFrameAt(m, t);
       expect(f.n1 + f.n2).toBe(160);
@@ -224,23 +222,17 @@ describe('Transport3DView — diffusion', () => {
     expect(document.querySelector('.m3d__caption')).not.toHaveTextContent(TINT_NOTE.vi);
   });
 
-  it('play from the end goes on (#205 C5); "Chạy lại" plays from t = 0; Basic hides the scale', () => {
+  it('"Chạy lại" plays from t = 0; Basic hides the scale', () => {
     const { factory } = fakeRenderer();
     const { unmount } = render(<Transport3DView createRenderer={factory} />);
-    const m = diffusionModel3d(DIFF);
     act(() => {
-      useTransport3D.setState({ t: m.tEnd });
+      useTransport3D.setState({ t: 3, page: 2 });
     });
-    // Endless: from the end of the span the run goes on into the next one (it used to restart).
-    fireEvent.click(screen.getByRole('button', { name: 'Phát' }));
-    expect(useTransport3D.getState()).toMatchObject({ playing: true, t: m.tEnd });
-    fireEvent.click(screen.getByRole('button', { name: 'Tạm dừng' }));
-    act(() => {
-      useTransport3D.setState({ t: 3 });
-    });
+    expect(readout()).toContain(`t = ${vi10(2 * diffusionModel3d(DIFF).tEnd + 3)} phút`);
     fireEvent.click(screen.getByRole('button', { name: 'Chạy lại' }));
     expect(useTransport.getState().run).toBe(1);
-    expect(useTransport3D.getState()).toMatchObject({ playing: true, t: 0, page: 0 });
+    expect(useTransport3D.getState()).toMatchObject({ t: 0, page: 0 });
+    expect(transportClock.get()?.playing).toBe(true);
     unmount();
     useSettingsStore.setState({ uiMode: 'basic' });
     render(<Transport3DView createRenderer={fakeRenderer().factory} />);
@@ -273,11 +265,12 @@ describe('Transport3DView — osmosis', () => {
     expect(useTransport3D.getState()).toMatchObject({ t: 0, selected: null });
     expect(screen.getByText(/Π₀ = iC₀RT/)).toBeInTheDocument();
     const m = osmosisModel3d(osmosisData(DEFAULTS));
-    const slider = screen.getByRole('slider', { name: 'Thời gian' });
-    expect(slider).toHaveAttribute('max', String(m.tEnd));
-    expect(slider).toHaveAttribute('step', String(m.tEnd / 240));
+    // It plays by itself, from its own start.
+    expect(transportClock.get()).toMatchObject({ playing: true, at: 0, to: m.tEnd });
     const t = m.traj.t[120] ?? 0;
-    fireEvent.change(slider, { target: { value: String(t) } });
+    act(() => {
+      transportClock.goTo(t);
+    });
     const f = osmosisFrameAt(m, t);
     expect(readout()).toBe(
       `t = ${vi10(f.t)} s · h_L = ${vi10(f.hL * 100)} cm · h_R = ${vi10(f.hR * 100)} cm · Δh = ${vi10(f.dh * 100)} cm`,
@@ -366,7 +359,7 @@ describe('the lesson: 3D by default, 2D on request or when 3D cannot be drawn', 
     expect(container.querySelector('.tr3d')).toBeNull();
   });
 
-  it('the 2D picture shows the 3D view’s moment and has its time bar', () => {
+  it('the 2D picture shows the moment of the time bar', () => {
     useTransport.setState({ view3d: false });
     useTransport3D.setState({ t: 1 });
     const { container } = renderLesson();
@@ -375,11 +368,6 @@ describe('the lesson: 3D by default, 2D on request or when 3D cannot be drawn', 
     expect(container.querySelector('canvas.chem-canvas')?.getAttribute('aria-label')).toContain(
       `ngăn 1 có ${String(f.n1)} hạt`,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Phát' }));
-    expect(useTransport3D.getState().playing).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Tạm dừng' }));
-    fireEvent.change(screen.getByRole('slider', { name: 'Thời gian' }), { target: { value: '2' } });
-    expect(useTransport3D.getState()).toMatchObject({ t: 2, playing: false });
   });
 
   it('display quality Low: the 2D pictures with the notice; the 3D view never starts', () => {

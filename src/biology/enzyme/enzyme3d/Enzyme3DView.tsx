@@ -2,19 +2,21 @@
  * The 3D view of "Động học enzyme": a glass reaction volume with a representative set of
  * enzymes, each free (E) or holding substrate (ES), inhibitor (EI) or both (ESI) in the model's
  * proportions, and the free substrate, product and inhibitor particles at a stated scale. The
- * 'rate' plot's view shows the steady state at an [S] cursor; the time course's view scrubs t.
+ * 'rate' plot's view shows the steady state at an [S] cursor, the time course's view the moment t:
+ * both are the place on the time bar.
  * The scene comes from `scene.ts`, every value shown from the lesson's model (`binding.ts`,
  * `facts.ts`); shapes, places and the particles' drift are illustration. Renders on demand
  * (frames only while playing or moving; frame times feed the overload ladder), one renderer per
  * quality tier, the 2D page when WebGL is missing or lost; everything is freed on unmount.
  */
-import { Focus, Pause, Play, Tags, X } from 'lucide-react';
+import { Focus, Tags, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
 import * as THREE from 'three';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
+import { useClockPlaying } from '@/modules/useClockSpeed';
 import { effectiveTier, usePerfStore, useTierConfig } from '@/perf/perfStore';
 import { prefersReducedMotion } from '@/ui/three/availability';
 import { measureInsets } from '@/ui/three/insets';
@@ -32,10 +34,10 @@ import { Segmented } from '../../ui';
 import { ExpandableCaption } from '../../view3d/ExpandableCaption';
 import { ROLES, type BioRole } from '../../view3d/palette';
 import { EnzymeChips } from '../chips';
+import { enzymeClock } from '../clock';
 import { useEnzyme } from '../store';
 import {
   ENZYMES_DRAWN,
-  PLAY_SECONDS,
   defaultCursor,
   formsOf,
   frameAt,
@@ -247,7 +249,7 @@ function Enzyme3DScene({
   const camera = useEnzyme3D((s) => s.camera);
   const closeOn = useEnzyme3D((s) => s.closeOn) ?? CLOSE_DEFAULT;
   const labelsChoice = useEnzyme3D((s) => s.labels);
-  const playing = useEnzyme3D((s) => s.playing);
+  const playing = useClockPlaying(enzymeClock);
   const t = useEnzyme3D((s) => s.t);
   const sCursor = useEnzyme3D((s) => s.s);
   // "Hiện tên": on by default (the forms over the enzymes are the model's counts).
@@ -273,7 +275,7 @@ function Enzyme3DScene({
   useEffect(() => {
     useEnzyme3D.setState({ active: true });
     return () => {
-      useEnzyme3D.setState({ active: false, playing: false });
+      useEnzyme3D.setState({ active: false });
     };
   }, []);
 
@@ -469,11 +471,6 @@ function Enzyme3DScene({
       }
       if (s.camera !== prev.camera || s.viewNonce !== prev.viewNonce)
         frameCamera(h, s.camera, true);
-      // Play stopped: a product still on its way out of a pocket takes its place.
-      if (prev.playing && !s.playing) {
-        sc.setCycle(null);
-        sc.setFrame(frameRef.current);
-      }
       h.request();
     });
     return () => {
@@ -493,32 +490,30 @@ function Enzyme3DScene({
     if (!sc) return;
     // While playing, new products come out of ES pockets (illustration, not when scrubbed or
     // with reduced motion).
-    sc.setFrame(frame, useEnzyme3D.getState().playing && !prefersReducedMotion());
+    sc.setFrame(frame, (enzymeClock.get()?.playing ?? false) && !prefersReducedMotion());
     hostRt.current?.request();
   }, [frame, hostRt]);
 
-  // Play: the [S] cursor sweeps up to the top, or t runs to the end; free particles drift
-  // (illustration, never with reduced motion). Frames only while playing.
+  // While the time bar plays, free particles drift (illustration, never with reduced motion).
   useFrameLoop(playing, (dt) => {
-    const m = modelRef.current;
-    const ui = useEnzyme3D.getState();
     if (!prefersReducedMotion()) {
       phaseRef.current += dt;
-      sceneRef.current?.setCycle(ui.camera === 'close' ? closeEnzyme() : null);
+      sceneRef.current?.setCycle(useEnzyme3D.getState().camera === 'close' ? closeEnzyme() : null);
       sceneRef.current?.setPhase(phaseRef.current);
     } else {
       // Motion was turned down while it played: nothing stays half-way through a turn.
       sceneRef.current?.setCycle(null);
     }
-    const top = m.view === 'time' ? m.tEnd : m.sTop;
-    const now = m.view === 'time' ? ui.t : (ui.s ?? defaultCursor(m));
-    const next = Math.min(top, now + (dt * top) / PLAY_SECONDS);
-    const end = next >= top;
-    if (m.view === 'time') useEnzyme3D.setState({ t: next, playing: !end });
-    else useEnzyme3D.setState({ s: next, playing: !end });
     hostRt.current?.request();
-    return !end;
+    return true;
   });
+  // It stopped: a product still on its way out of a pocket takes its place.
+  useEffect(() => {
+    if (playing) return;
+    sceneRef.current?.setCycle(null);
+    sceneRef.current?.setFrame(frameRef.current);
+    hostRt.current?.request();
+  }, [playing, hostRt]);
 
   useLayoutEffect(() => {
     hostRt.current?.relayout();
@@ -547,17 +542,6 @@ function Enzyme3DScene({
 
   /** The close-up's enzyme shows its turn while the lesson plays: only one that holds substrate. */
   const turning = camera === 'close' && forms[closeOn] === 'ES' && !prefersReducedMotion();
-  const time = model.view === 'time';
-  const top = time ? model.tEnd : model.sTop;
-  const play = () => {
-    useEnzyme3D.setState((s) => {
-      if (s.playing) return { playing: false };
-      // From the start again once the end is reached.
-      if (time) return { playing: true, t: s.t >= model.tEnd ? 0 : s.t };
-      const at = s.s ?? defaultCursor(model);
-      return { playing: true, s: at >= model.sTop ? 0 : at };
-    });
-  };
 
   return (
     <div className="bio-view m3d enz3d" data-lesson="enzyme">
@@ -616,31 +600,6 @@ function Enzyme3DScene({
         <div className="m3d__bottom" data-inset="bottom">
           <div className="enz3d__row">
             <div className="bio3d__player">
-              <IconButton
-                icon={Play}
-                altIcon={Pause}
-                showAlt={playing}
-                size="lg"
-                variant="solid"
-                label={playing ? Lz(L('Tạm dừng', 'Pause')) : Lz(L('Phát', 'Play'))}
-                onClick={play}
-              />
-              <input
-                type="range"
-                aria-label={
-                  time
-                    ? Lz(L('Thời gian', 'Time'))
-                    : Lz(L('Nồng độ cơ chất [S]', 'Substrate concentration [S]'))
-                }
-                min={0}
-                max={top}
-                step={top / 400}
-                value={frame.x}
-                onChange={(e) => {
-                  const v = Number(e.target.value);
-                  useEnzyme3D.setState(time ? { t: v, playing: false } : { s: v, playing: false });
-                }}
-              />
               <output>{Lz(readout(frame, fmt))}</output>
             </div>
             <ExpandableCaption

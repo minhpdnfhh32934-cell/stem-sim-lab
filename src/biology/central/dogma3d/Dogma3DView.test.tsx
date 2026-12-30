@@ -9,9 +9,10 @@ import { fakeRenderer } from '@/ui/three/testing';
 import { resetWebgl2Cache } from '../../view3d/support';
 import { centralDogma } from '../../modules';
 import { codingToMrna, complement } from '../dogma';
+import { centralDogmaClock } from '../clock';
 import { useDogmaStore } from '../state';
 import { CentralDogmaPanel, CentralDogmaStage } from '../views';
-import { STEP, dogmaClock, dogmaModel3d, keyTime } from './binding';
+import { dogmaClock, dogmaModel3d, keyTime } from './binding';
 import { dogmaCard3d } from './components';
 import { Dogma3DView } from './Dogma3DView';
 import { useDogma3D } from './store';
@@ -66,20 +67,16 @@ beforeEach(() => {
   useDogmaStore.setState({
     input: INPUT,
     strand: 'coding',
-    step: 0,
-    playing: false,
     view3d: true,
   });
   useDogma3D.setState({
     t: 0,
-    playing: false,
     selected: null,
     camera: 'follow',
     viewNonce: 0,
     webglFailed: false,
     active: false,
     labels: null,
-    speed: 1,
   });
   useSettingsStore.setState({ uiMode: 'advanced', locale: 'vi' });
   usePerfStore.setState({ preference: 'medium', benchmark, degraded: false });
@@ -88,6 +85,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  centralDogmaClock.play(false);
   cleanup();
   vi.restoreAllMocks();
   usePerfStore.setState({ preference: 'auto', benchmark: null, degraded: false });
@@ -100,22 +98,14 @@ describe('Dogma3DView', () => {
   it('renders the controls with accessible names; the picture is described from the model', () => {
     const { factory } = fakeRenderer();
     render(<Dogma3DView createRenderer={factory} />);
-    for (const name of [
-      'Bước trước',
-      'Phát',
-      'Bước tiếp theo',
-      'Phát lại từ đầu',
-      'Đặt lại góc nhìn',
-      'Hiện tên và chữ cái',
-    ])
+    for (const name of ['Đặt lại góc nhìn', 'Hiện tên và chữ cái'])
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
-    for (const name of ['3D', '2D', 'Theo dõi', 'Toàn cảnh', '1×'])
+    for (const name of ['3D', '2D', 'Theo dõi', 'Toàn cảnh'])
       expect(screen.getByRole('radio', { name })).toBeInTheDocument();
     expect(screen.getByRole('img')).toHaveAttribute(
       'aria-label',
       expect.stringMatching(/^Chuỗi xoắn kép DNA 26 cặp nucleotide\. RNA polymerase tháo xoắn/),
     );
-    expect(screen.getByRole('slider', { name: /Thời điểm/ })).toBeInTheDocument();
     const strip = screen.getByRole('group', { name: 'Các giai đoạn' });
     expect(
       within(strip)
@@ -126,12 +116,10 @@ describe('Dogma3DView', () => {
     expect(useDogma3D.getState().active).toBe(true);
   });
 
-  it('Basic mode: no speed choice, names and letters on', () => {
+  it('Basic mode: names and letters on', () => {
     useSettingsStore.setState({ uiMode: 'basic' });
     const { factory } = fakeRenderer();
     render(<Dogma3DView createRenderer={factory} />);
-    expect(screen.queryByRole('radio', { name: '1×' })).toBeNull();
-    expect(screen.getByRole('slider', { name: /Thời điểm/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Hiện tên và chữ cái' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -167,22 +155,6 @@ describe('Dogma3DView', () => {
     expect(screen.getByText('Chuỗi polypeptide: 6 amino acid')).toBeInTheDocument();
   });
 
-  it('while it plays, the slider tells the count of the chip, at once', () => {
-    const { factory } = fakeRenderer();
-    render(<Dogma3DView createRenderer={factory} />);
-    // The second amino acid has just joined the chain.
-    act(() => {
-      const t = clock.tlStart + (1 + STEP.ARRIVE) * clock.perCodon + 0.005;
-      useDogma3D.setState({ t, playing: true });
-    });
-    const said = 'Chuỗi polypeptide: 2 amino acid';
-    expect(screen.getByText(said)).toBeInTheDocument();
-    expect(screen.getByRole('slider', { name: /Thời điểm/ })).toHaveAttribute(
-      'aria-valuetext',
-      said,
-    );
-  });
-
   it('marks translation as soon as it begins, also after a long transcription', () => {
     const long = 'ATG' + 'GCT'.repeat(70) + 'TAA';
     useDogmaStore.setState({ input: long });
@@ -190,28 +162,21 @@ describe('Dogma3DView', () => {
     const { factory } = fakeRenderer();
     render(<Dogma3DView createRenderer={factory} />);
     act(() => {
-      useDogma3D.setState({ t: tlStart + 0.005, playing: true });
+      useDogma3D.setState({ t: tlStart + 0.05 });
+      centralDogmaClock.play(true);
     });
     expect(screen.getByText('Dịch mã', { selector: 'strong' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Dịch mã' })).toHaveAttribute('aria-current', 'step');
   });
 
-  it('the step buttons go through transcription, then codon by codon; the slider scrubs', () => {
+  it('a phase of the strip moves the time bar to its start', () => {
     const { factory } = fakeRenderer();
     render(<Dogma3DView createRenderer={factory} />);
-    const next = screen.getByRole('button', { name: 'Bước tiếp theo' });
-    fireEvent.click(next);
-    expect(useDogma3D.getState().t).toBe(clock.tlStart);
-    fireEvent.click(next);
-    expect(useDogma3D.getState().t).toBe(keyTime(clock, 0));
-    fireEvent.click(screen.getByRole('button', { name: 'Bước trước' }));
-    expect(useDogma3D.getState().t).toBe(clock.tlStart);
-    fireEvent.change(screen.getByRole('slider', { name: /Thời điểm/ }), {
-      target: { value: String(keyTime(clock, 3)) },
-    });
-    // The clock writes the 2D page's step.
-    expect(useDogmaStore.getState().step).toBe(3);
-    expect(caption()).toContain('Ribosome ở bộ ba thứ 4/7: AAA → Lys (Lysine)');
+    fireEvent.click(screen.getByRole('button', { name: 'Dịch mã' }));
+    expect(centralDogmaClock.get()).toMatchObject({ playing: false, text: { vi: 'Dịch mã 1/7' } });
+    expect(caption()).toContain('Ribosome ở bộ ba thứ 1/7');
+    fireEvent.click(screen.getByRole('button', { name: 'Phiên mã' }));
+    expect(useDogma3D.getState().t).toBe(0);
   });
 
   it('a picked base shows its name, partner, 1-based position, codon and amino acid', () => {
@@ -284,7 +249,7 @@ describe('3D Science Card', () => {
   });
 });
 
-describe('the lesson: 3D by default, 2D keeps the codon, 2D when 3D cannot be drawn', () => {
+describe('the lesson: 3D by default, 2D at the same moment, 2D when 3D cannot be drawn', () => {
   beforeEach(() => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   });
@@ -297,38 +262,32 @@ describe('the lesson: 3D by default, 2D keeps the codon, 2D when 3D cannot be dr
       </>,
     );
 
-  it('3D → 2D → 3D keeps the codon being translated', async () => {
-    useDogmaStore.setState({ step: 3 });
+  it('3D and 2D show the same moment of the time bar', async () => {
+    useDogma3D.setState({ t: keyTime(clock, 3) });
     const { container } = renderLesson();
     await waitFor(() => {
       expect(container.querySelector('.dogma3d canvas')).not.toBeNull();
     });
-    // 3D opens on the 2D page's codon; the parts list follows the 3D view.
-    expect(useDogma3D.getState().t).toBe(keyTime(clock, 3));
     expect(screen.getByRole('group', { name: 'Các thành phần' })).toBeInTheDocument();
+    const words = 'Ribosome ở bộ ba thứ 4/7: AAA → Lys (Lysine)';
+    expect(caption()).toContain(words);
     fireEvent.click(screen.getByRole('radio', { name: '2D' }));
     expect(container.querySelector('.dogma3d')).toBeNull();
-    expect(screen.getByText('Ribosome ở bộ ba thứ 4/7')).toBeInTheDocument();
     expect(useDogmaStore.getState().view3d).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: 'Bộ ba sau' }));
-    expect(useDogmaStore.getState().step).toBe(4);
-    fireEvent.click(screen.getByRole('radio', { name: '3D' }));
-    await waitFor(() => {
-      expect(container.querySelector('.dogma3d canvas')).not.toBeNull();
-    });
-    expect(useDogma3D.getState().t).toBe(keyTime(clock, 4));
-    expect(caption()).toContain('Ribosome ở bộ ba thứ 5/7: GGC → Gly (Glycine)');
-    // A place in transcription is kept when it still shows the same (first) codon.
+    expect(screen.getByText(new RegExp(`^${words.replace(/[()]/g, '\\$&')}`))).toBeInTheDocument();
+    expect(screen.getByText('Met–Ala–Phe–Lys')).toBeInTheDocument();
+    expect(container.querySelector('.seq-codon--active')).toHaveTextContent('AAALys');
+    // While it is transcribed, the page writes the mRNA made so far, and no chain.
     act(() => {
-      useDogma3D.setState({ t: clock.txEnd / 3 });
+      useDogma3D.setState({ t: 13 * clock.perBase + 0.01 });
     });
-    expect(useDogmaStore.getState().step).toBe(0);
-    fireEvent.click(screen.getByRole('radio', { name: '2D' }));
+    expect(screen.getByText(`5′-${codingToMrna(CODING).slice(0, 13)}…`)).toBeInTheDocument();
+    expect(screen.getByText('mRNA: 13/26 nucleotide')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: '3D' }));
     await waitFor(() => {
       expect(container.querySelector('.dogma3d canvas')).not.toBeNull();
     });
-    expect(useDogma3D.getState().t).toBe(clock.txEnd / 3);
+    expect(useDogma3D.getState().t).toBe(13 * clock.perBase + 0.01);
   });
 
   it('display quality Low: the 2D page with its notice; the 3D view never starts', () => {
@@ -343,7 +302,7 @@ describe('the lesson: 3D by default, 2D keeps the codon, 2D when 3D cannot be dr
   });
 
   it('the GPU context is lost: the 2D page takes over at the same codon', async () => {
-    useDogmaStore.setState({ step: 2 });
+    useDogma3D.setState({ t: keyTime(clock, 2) });
     const { container } = renderLesson();
     await waitFor(() => {
       expect(container.querySelector('.dogma3d canvas')).not.toBeNull();
@@ -354,18 +313,19 @@ describe('the lesson: 3D by default, 2D keeps the codon, 2D when 3D cannot be dr
     });
     await screen.findByText(/Máy này chưa vẽ được 3D/);
     expect(r.disposed).toBe(1);
-    expect(screen.getByText('Ribosome ở bộ ba thứ 3/7')).toBeInTheDocument();
+    expect(screen.getByText(/^Ribosome ở bộ ba thứ 3\/7/)).toBeInTheDocument();
   });
 
   it('the 2D page gives the anticodon of a sense codon only (no tRNA reads a stop codon)', () => {
-    useDogmaStore.setState({ view3d: false, step: 0 });
+    useDogmaStore.setState({ view3d: false });
+    useDogma3D.setState({ t: keyTime(clock, 0) });
     renderLesson();
-    expect(screen.getByText(/Anticodon của tRNA:/)).toHaveTextContent('UAC');
+    expect(screen.getByText(/tRNA mang bộ ba đối mã UAC/)).toBeInTheDocument();
     act(() => {
-      useDogmaStore.setState({ step: 6 });
+      useDogma3D.setState({ t: clock.total });
     });
-    expect(screen.getByText(/bộ ba kết thúc: không có amino acid/)).toBeInTheDocument();
-    expect(screen.queryByText(/Anticodon của tRNA:/)).toBeNull();
+    expect(screen.getByText(/UAA là bộ ba kết thúc — không có tRNA nào đến/)).toBeInTheDocument();
+    expect(screen.getByText('Met–Ala–Phe–Lys–Gly–Trp')).toBeInTheDocument();
   });
 
   it('3D on/off is saved with the lesson’s inputs', () => {

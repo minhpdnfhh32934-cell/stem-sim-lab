@@ -3,6 +3,7 @@ import type { ModuleView } from '@/modules/types';
 import { L } from '../common';
 import { ElementDetails } from '../periodic/ElementDetails';
 import { restorePeriodic, usePeriodicStore } from '../periodic/store';
+import { bohrClock } from './bohrClock';
 import { MAX_N, useBohrStore } from './bohrStore';
 import { orbitalById } from './hydrogen';
 import { stepN, useOrbitalStore } from './orbitalStore';
@@ -27,6 +28,7 @@ export const bohrModel: ModuleView = {
   Panel: BohrPanel,
   Bottom: SpectrumBottom,
   bottomTitle: L('Phổ vạch của hydrogen', 'Hydrogen line spectrum'),
+  clock: bohrClock,
   state: combineBindings({
     element: bindStore(usePeriodicStore, ['selected'], restorePeriodic),
     levels: bindStore(useBohrStore, ['nLower', 'nUpper'], (p) => {

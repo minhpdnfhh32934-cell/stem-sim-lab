@@ -1,12 +1,17 @@
 import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
+import { centralDogmaClock, pointMutationClock } from './central/clock';
 import { useDogmaStore } from './central/state';
 import { STAGES, type Division } from './division/division';
-import { PAIR_CHOICES, SPEEDS, useDivisionStore, type DivisionState } from './division/state';
-import { setDivisionState } from './division/stageIndex';
+import { DIVISION, meiosisClock, mitosisClock } from './division/clock';
+import { PAIR_CHOICES, type DivisionState } from './division/state';
+import { logisticClock, lvClock } from './ecology/clock';
 import { useLogistic, useLv } from './ecology/store';
+import { enzymeClock } from './enzyme/clock';
 import { useEnzyme } from './enzyme/store';
+import { driftClock, hwClock, mendelClock } from './genetics/clock';
 import { useDrift, useHw, useMendel } from './genetics/store';
+import { transportClock } from './transport/clock';
 import { useTransport } from './transport/store';
 import {
   restoreDogma,
@@ -70,10 +75,9 @@ const intIn = (v: number, lo: number, hi: number) => Number.isInteger(v) && v >=
 
 /**
  * Files (and history entries) are untrusted input: drop values the views cannot show — 2n
- * outside the selector, a stage index outside this division's stages, unknown cell types and
- * speeds — and record which division the restored stage index belongs to.
+ * outside the selector, a stage index outside this division's stages, unknown cell types.
  */
-function restoreDivision(kind: Division, patch: Partial<DivisionState>): void {
+function restoreDivision(kind: Division, patch: Partial<DivisionState & { index: number }>): void {
   const clean = { ...patch };
   if (clean.pairs !== undefined && !(PAIR_CHOICES as readonly number[]).includes(clean.pairs))
     delete clean.pairs;
@@ -82,25 +86,23 @@ function restoreDivision(kind: Division, patch: Partial<DivisionState>): void {
   const cellType: unknown = clean.cellType;
   if (cellType !== undefined && cellType !== 'animal' && cellType !== 'plant')
     delete clean.cellType;
-  if (clean.speed !== undefined && !(SPEEDS as readonly number[]).includes(clean.speed))
-    delete clean.speed;
   const notBoolean = (v: unknown) => v !== undefined && typeof v !== 'boolean';
   if (notBoolean(clean.view3d)) delete clean.view3d;
   if (notBoolean(clean.meiosisView3d)) delete clean.meiosisView3d;
   if (notBoolean(clean.crossover)) delete clean.crossover;
-  setDivisionState(kind, clean);
+  DIVISION[kind].store.setState(clean);
 }
 
 const division = bindStore(
-  useDivisionStore,
-  ['pairs', 'crossover', 'seed', 'index', 'meiosisView3d', 'speed'],
+  DIVISION.meiosis.store,
+  ['pairs', 'crossover', 'seed', 'index', 'meiosisView3d'],
   (patch) => {
     restoreDivision('meiosis', patch);
   },
 );
 const mitosisState = bindStore(
-  useDivisionStore,
-  ['pairs', 'crossover', 'seed', 'index', 'cellType', 'view3d', 'speed'],
+  DIVISION.mitosis.store,
+  ['pairs', 'crossover', 'seed', 'index', 'cellType', 'view3d'],
   (patch) => {
     restoreDivision('mitosis', patch);
   },
@@ -117,6 +119,7 @@ export const mitosis: ModuleView = {
   Panel: MitosisPanel,
   Bottom: MitosisBottom,
   bottomTitle: L('Bảng số lượng', 'Counts table'),
+  clock: mitosisClock,
   state: mitosisState,
 };
 export const meiosis: ModuleView = {
@@ -125,6 +128,7 @@ export const meiosis: ModuleView = {
   Panel: MeiosisPanel,
   Bottom: MeiosisBottom,
   bottomTitle: L('Bảng số lượng', 'Counts table'),
+  clock: meiosisClock,
   state: division,
 };
 export const centralDogma: ModuleView = {
@@ -133,6 +137,7 @@ export const centralDogma: ModuleView = {
   Panel: CentralDogmaPanel,
   Bottom: CodeTableBottom,
   bottomTitle: L('Bảng mã di truyền', 'Genetic code'),
+  clock: centralDogmaClock,
   state: dogma,
 };
 export const pointMutation: ModuleView = {
@@ -141,18 +146,21 @@ export const pointMutation: ModuleView = {
   Panel: MutationPanel,
   Bottom: CodeTableBottom,
   bottomTitle: L('Bảng mã di truyền', 'Genetic code'),
+  clock: pointMutationClock,
   state: dogma,
 };
 export const mendel: ModuleView = {
   title: L('Di truyền Mendel', 'Mendelian genetics'),
   Stage: MendelStage,
   Panel: MendelPanel,
+  clock: mendelClock,
   state: bindStore(useMendel, ['loci', 'dominance', 'p1', 'p2', 'n', 'view3d'], restoreMendel),
 };
 export const hardyWeinberg: ModuleView = {
   title: L('Định luật Hardy–Weinberg', 'Hardy–Weinberg principle'),
   Stage: HardyWeinbergStage,
   Panel: HardyWeinbergPanel,
+  clock: hwClock,
   state: bindStore(useHw, ['AA', 'Aa', 'aa', 'N'], restoreHardyWeinberg),
 };
 export const geneticDrift: ModuleView = {
@@ -161,6 +169,7 @@ export const geneticDrift: ModuleView = {
   Panel: DriftPanel,
   Bottom: DriftBottom,
   bottomTitle: L('Tỉ lệ dị hợp trung bình', 'Mean heterozygosity'),
+  clock: driftClock,
   state: bindStore(useDrift, ['N', 'p0', 'generations', 'runs', 'seed'], restoreDrift),
 };
 export const logisticGrowth: ModuleView = {
@@ -169,6 +178,7 @@ export const logisticGrowth: ModuleView = {
   Panel: LogisticPanel,
   Bottom: LogisticBottom,
   bottomTitle: L('Tốc độ tăng theo số cá thể', 'Growth rate vs population size'),
+  clock: logisticClock,
   state: bindStore(useLogistic, ['N0', 'r', 'K', 'tEnd'], restoreLogistic),
 };
 export const lotkaVolterra: ModuleView = {
@@ -177,6 +187,7 @@ export const lotkaVolterra: ModuleView = {
   Panel: LotkaVolterraPanel,
   Bottom: LotkaVolterraBottom,
   bottomTitle: L('Số cá thể theo thời gian', 'Populations over time'),
+  clock: lvClock,
   state: bindStore(
     useLv,
     ['alpha', 'beta', 'delta', 'gamma', 'x0', 'y0', 'tEnd'],
@@ -189,6 +200,7 @@ export const michaelisMenten: ModuleView = {
   Panel: MichaelisMentenPanel,
   Bottom: MichaelisMentenBottom,
   bottomTitle: L('Đồ thị Lineweaver–Burk', 'Lineweaver–Burk plot'),
+  clock: enzymeClock,
   state: bindStore(
     useEnzyme,
     ['vmax', 'km', 'kind', 'inhibitor', 'ki', 's0', 'view', 'view3d'],
@@ -201,6 +213,7 @@ export const diffusionOsmosis: ModuleView = {
   Panel: DiffusionOsmosisPanel,
   Bottom: DiffusionOsmosisBottom,
   bottomTitle: L('Diễn biến theo thời gian', 'Time course'),
+  clock: transportClock,
   state: bindStore(
     useTransport,
     ['mode', 'pores', 'particles', 'c1', 'c2', 'v1', 'v2', 'pa', 'c0', 'i', 'tC', 'h0', 'view3d'],

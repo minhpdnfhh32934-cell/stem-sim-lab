@@ -11,6 +11,7 @@ import { fakeRenderer, withReducedMotion } from '@/ui/three/testing';
 import { michaelisMenten } from '../../modules';
 import { ROLES } from '../../view3d/palette';
 import { resetWebgl2Cache } from '../../view3d/support';
+import { enzymeClock } from '../clock';
 import { MichaelisMentenPanel, MichaelisMentenStage } from '../EnzymeViews';
 import { useEnzyme } from '../store';
 import { enzymeModel3d, formsOf, frameAt } from './binding';
@@ -90,7 +91,6 @@ beforeEach(() => {
   useEnzyme3D.setState({
     t: 0,
     s: null,
-    playing: false,
     selected: null,
     camera: 'overview',
     viewNonce: 0,
@@ -105,6 +105,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  enzymeClock.play(false);
   cleanup();
   vi.restoreAllMocks();
   usePerfStore.setState({ preference: 'auto', benchmark: null, degraded: false });
@@ -120,11 +121,10 @@ describe('Enzyme3DView', () => {
   it('controls with accessible names; counts, scale and the picture’s words come from the model', () => {
     const { factory } = fakeRenderer();
     render(<Enzyme3DView createRenderer={factory} />);
-    for (const name of ['Đặt lại góc nhìn', 'Hiện tên và dạng enzyme', 'Phát'])
+    for (const name of ['Đặt lại góc nhìn', 'Hiện tên và dạng enzyme'])
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     for (const name of ['3D', '2D', 'Toàn cảnh', 'Cận cảnh enzyme', 'v theo [S]'])
       expect(screen.getByRole('radio', { name })).toBeInTheDocument();
-    expect(screen.getByRole('slider', { name: 'Nồng độ cơ chất [S]' })).toHaveValue('6');
     // [S] = 6 mM = Km_app: v = Vmax/2 → 12 of 24 enzymes hold substrate; E : EI = 1 : 2.
     expect(counts()).toBe('ES 12 · EI 8 · tự do 4');
     expect(screen.getByText('1 hạt = 0,2 mM')).toBeInTheDocument();
@@ -144,8 +144,8 @@ describe('Enzyme3DView', () => {
   it('the [S] cursor: the forms follow v/Vmax; the cursor never leaves the plot’s range', () => {
     const { factory } = fakeRenderer();
     render(<Enzyme3DView createRenderer={factory} />);
-    fireEvent.change(screen.getByRole('slider', { name: 'Nồng độ cơ chất [S]' }), {
-      target: { value: '20' },
+    act(() => {
+      enzymeClock.seek(25);
     });
     expect(useEnzyme3D.getState().s).toBe(20);
     // s = 10, i = 2: ES = round(24 · 10/13) = 18; E : EI = 1 : 2 of the other 6.
@@ -211,15 +211,16 @@ describe('Enzyme3DView', () => {
     expect(card).toHaveTextContent('→ under half a particle, 1 is drawn (1 particle = 100 mM).');
   });
 
-  it('time view: the time slider; S + P particles stay [S]₀’s; a product particle’s card', () => {
+  it('time view: S + P particles stay [S]₀’s; a product particle’s card', () => {
     useEnzyme.setState({ view: 'time' });
     const { factory } = fakeRenderer();
     render(<Enzyme3DView createRenderer={factory} />);
     const m = enzymeModel3d({ ...DEFAULTS, view: 'time' });
     expect(m.pool0).toBe(100);
-    const slider = screen.getByRole('slider', { name: 'Thời gian' });
-    expect(slider).toHaveAttribute('max', String(m.tEnd));
-    fireEvent.change(slider, { target: { value: String(m.tEnd / 2) } });
+    expect(enzymeClock.get()?.to).toBe(m.tEnd);
+    act(() => {
+      useEnzyme3D.setState({ t: m.tEnd / 2 });
+    });
     const f = frameAt(m, m.tEnd / 2);
     expect(f.particles.S + f.particles.P).toBe(100);
     act(() => {
@@ -231,14 +232,6 @@ describe('Enzyme3DView', () => {
       `→ ${String(f.particles.P)} hạt; S + P = 100 hạt (1 hạt = 0,1 mM).`,
     );
     expect(caption()).toContain('S + P không đổi');
-    // Play from the end starts again at 0.
-    act(() => {
-      useEnzyme3D.setState({ t: m.tEnd });
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Phát' }));
-    expect(useEnzyme3D.getState()).toMatchObject({ playing: true, t: 0 });
-    fireEvent.click(screen.getByRole('button', { name: 'Tạm dừng' }));
-    expect(useEnzyme3D.getState().playing).toBe(false);
   });
 
   it('Basic mode: names and forms on', () => {
@@ -285,7 +278,9 @@ describe('Enzyme3DView', () => {
     const { factory, made } = fakeRenderer();
     render(<Enzyme3DView createRenderer={factory} />);
     fireEvent.click(screen.getByRole('radio', { name: 'Cận cảnh enzyme' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Phát' }));
+    act(() => {
+      enzymeClock.play(true);
+    });
     const leaving = () => {
       const scene = vi.mocked(made[0]!.render).mock.lastCall![0] as THREE.Scene;
       return scene.getObjectByName('enzyme-turn-product')?.visible;
@@ -297,7 +292,7 @@ describe('Enzyme3DView', () => {
     beat();
     beat();
     restore();
-    expect(useEnzyme3D.getState().playing).toBe(true);
+    expect(enzymeClock.get()?.playing).toBe(true);
     expect(leaving()).toBe(false);
   });
 
@@ -440,6 +435,8 @@ describe('the lesson: 3D by default, 2D on request or when 3D cannot be drawn', 
     expect(useEnzyme.getState().view3d).toBe(false);
     expect(michaelisMenten.state?.get()).toMatchObject({ view3d: false });
     expect(container.querySelector('.bio-stage-chart')).not.toBeNull();
+    // The same place on the time bar, in both.
+    expect(container.querySelector('.bio-caption')).toHaveTextContent('[S] = 6 mM · v = 5 mM/phút');
     fireEvent.click(screen.getByRole('radio', { name: '3D' }));
     await waitFor(() => {
       expect(container.querySelector('.enz3d canvas')).not.toBeNull();

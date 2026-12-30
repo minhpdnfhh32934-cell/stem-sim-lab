@@ -31,10 +31,10 @@ describe('what a hand-edited file may put into the atom lessons', () => {
       { nLower: 1.5, nUpper: 4 },
     ]) {
       bohrModel.state?.set({ levels });
-      expect(useBohrStore.getState()).toEqual({ nLower: 2, nUpper: 3 });
+      expect(useBohrStore.getState()).toMatchObject({ nLower: 2, nUpper: 3 });
     }
     bohrModel.state?.set({ element: { selected: 1 }, levels: { nLower: 1, nUpper: 7 } });
-    expect(useBohrStore.getState()).toEqual({ nLower: 1, nUpper: 7 });
+    expect(useBohrStore.getState()).toMatchObject({ nLower: 1, nUpper: 7 });
     expect(usePeriodicStore.getState().selected).toBe(1);
   });
 

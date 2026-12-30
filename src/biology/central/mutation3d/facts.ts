@@ -14,6 +14,7 @@ import {
   codonAt,
   inBulge,
   lostStop,
+  mutationAt,
   prematureStop,
   strandOf,
   type HelixId,
@@ -45,6 +46,37 @@ export function changeChip(model: MutationModel3D, fmt: Fmt): LocalizedText {
   return both(
     `Mất ${fmt(m.count)} nucleotide (${lost}) từ vị trí ${p}`,
     `${fmt(m.count)} base(s) (${lost}) deleted from position ${p}`,
+  );
+}
+
+/** A step of the story, on the time bar. */
+export function stepName(model: MutationModel3D, step: number): LocalizedText {
+  if (step <= 0) return both('DNA bình thường', 'Normal DNA');
+  const read = mutationAt(model, step).mutated.t.codons.length;
+  if (step === 1) return both('DNA thay đổi', 'The DNA changes');
+  return both(
+    `Bộ ba ${read}/${model.mutated.t.codons.length}`,
+    `Codon ${read}/${model.mutated.t.codons.length}`,
+  );
+}
+
+/** What has happened by a step before the last one (after it: `effectOf`). */
+export function stepCaption(model: MutationModel3D, step: number, fmt: Fmt): LocalizedText {
+  if (step <= 0)
+    return both(
+      'Hai DNA còn giống nhau: đột biến chưa xảy ra.',
+      'The two DNAs are still the same: the mutation has not happened yet.',
+    );
+  const c = mutationAt(model, step).mutated.t.codons.at(-1);
+  if (step === 1 || !c)
+    return both(
+      'DNA đã thay đổi. Tiếp theo, đọc từng bộ ba của mRNA đột biến từ chỗ đó.',
+      'The DNA has changed. Next, the mutated mRNA is read codon by codon from there.',
+    );
+  const r = codonReading(c);
+  return both(
+    `Bộ ba thứ ${fmt(c.index + 1)} của mRNA đột biến: ${r.vi}.`,
+    `Codon ${fmt(c.index + 1)} of the mutated mRNA: ${r.en}.`,
   );
 }
 

@@ -57,11 +57,21 @@ export async function openTopic(
     .click();
 }
 
+/** The shared time bar of the open lesson (#495). A lesson plays when it opens: `reset` puts it at its start, still. */
+export function timeBar(page: Page) {
+  const bar = page.locator('.timeline');
+  return {
+    play: bar.getByRole('button', { name: 'Chạy (Space)' }),
+    pause: bar.getByRole('button', { name: 'Tạm dừng (Space)' }),
+    step: bar.getByRole('button', { name: 'Bước tiếp theo (.)' }),
+    reset: bar.getByRole('button', { name: 'Đặt lại (R)' }),
+    slider: bar.getByRole('slider'),
+    speed: bar.getByRole('combobox'),
+    text: bar.locator('output'),
+  };
+}
+
 /** A lesson on the shared time bar plays once when it opens (#495): waits until it stands still. */
 export async function openingRunOver(page: Page): Promise<void> {
-  await expect(page.locator('.timeline').getByRole('button', { name: 'Chạy (Space)' })).toBeEnabled(
-    {
-      timeout: 40_000,
-    },
-  );
+  await expect(timeBar(page).play).toBeEnabled({ timeout: 40_000 });
 }

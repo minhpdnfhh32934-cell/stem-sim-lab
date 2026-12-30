@@ -3,12 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mitosis } from '../modules';
 import { DivisionBottom, DivisionPanel } from './DivisionViews';
+import { DIVISION } from './clock';
 import { STAGES } from './division';
-import { setDivisionState } from './stageIndex';
 import { PAIR_CHOICES, cardFor, useDivisionStore } from './state';
 
 beforeEach(() => {
-  setDivisionState('mitosis', { pairs: 2, index: 0, playing: false });
+  DIVISION.mitosis.clock.reset();
+  DIVISION.meiosis.clock.reset();
+  useDivisionStore.setState({ pairs: 2 });
 });
 
 describe('2n selector', () => {
@@ -47,13 +49,12 @@ describe('2D counts table', () => {
     expect(buttons[0]).toHaveAttribute('aria-current', 'step');
     buttons[3]!.focus();
     await user.keyboard('{Enter}');
-    expect(useDivisionStore.getState()).toMatchObject({ index: 3, playing: false });
+    expect(DIVISION.mitosis.store.getState().index).toBe(3);
     expect(buttons[3]).toHaveAttribute('aria-current', 'step');
   });
 
   it('a row that counts the daughter cells says that the cytoplasm has divided', () => {
     for (const kind of ['mitosis', 'meiosis'] as const) {
-      setDivisionState(kind, { pairs: 2, index: 0, playing: false });
       const { unmount } = render(<DivisionBottom kind={kind} />);
       const rows = screen.getAllByRole('row').slice(1);
       expect(rows).toHaveLength(STAGES[kind].length);

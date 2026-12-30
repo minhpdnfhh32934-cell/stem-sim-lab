@@ -2,7 +2,7 @@ declare const process: { env: Record<string, string | undefined> };
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { logistic, logisticInflection } from '../../src/biology/ecology/ecology';
 import { lotkaVolterra } from '../../src/biology/ecology/ecology';
-import { openLab } from './nav';
+import { openLab, timeBar } from './nav';
 import { expectNoticesBelow, showOverloadNotices } from './overload';
 
 /**
@@ -10,8 +10,7 @@ import { expectNoticesBelow, showOverloadNotices } from './overload';
  * over to the classic window: the runs without end of the 3D habitats and of diffusion & osmosis
  * (#205 C5), the dialogs that load on first use while a lesson runs (#205 C5), biology at 100 %
  * and 140 % (#205 B8), labels (#205 A5) and the overload notices. What each test checks is
- * unchanged; the run is driven from the classic player on the
- * stage ("Phát" / "Tạm dừng" / "Phát lại từ đầu", or the "Chạy lại" chip) instead of the bench edge.
+ * unchanged; the run is driven from the shared time bar (#495), or the "Chạy lại" chip.
  * WebGL runs in software (SwiftShader), never on the GPU (see mitosis3d.spec.ts).
  */
 test.use({
@@ -95,17 +94,18 @@ test('logistic growth 3D: the run goes on past its span, then stands at K (#205 
   await expect(view.locator('canvas')).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => frames(page), { timeout: 15_000 }).toBeGreaterThan(0);
 
-  // The end of the first span (paused there); "Phát" goes on to the next span.
+  // The end of the first span (paused there); Play goes on to the next span.
   const player = view.locator('.bio3d__player');
-  const slider = player.getByRole('slider', { name: 'Thời gian t' });
-  await slider.fill(String(LESSON.tEnd));
-  await player.getByRole('button', { name: 'Phát', exact: true }).click();
+  const bar = timeBar(page);
+  await bar.slider.fill(String(LESSON.tEnd));
+  await bar.play.click();
   await expect
     .poll(async () => (await habitatState<LogiState>(page))?.t ?? 0, { timeout: 30_000 })
     .toBeGreaterThan(LESSON.tEnd + 1);
-  await player.getByRole('button', { name: 'Tạm dừng', exact: true }).click();
-  await expect(slider).toHaveAttribute('min', String(LESSON.tEnd));
-  await expect(slider).toHaveAttribute('max', String(2 * LESSON.tEnd));
+  await bar.pause.click();
+  // The bar shows one span at a time; its readout, the whole time.
+  await expect(bar.slider).toHaveAttribute('max', String(LESSON.tEnd));
+  await expect(bar.text).toHaveText(/^t = [3-5]\d/);
   const s = await habitatState<LogiState>(page);
   if (!s) throw new Error('no state');
   // The exact N(t) at the time shown: by then the herd stands at K.
@@ -113,16 +113,17 @@ test('logistic growth 3D: the run goes on past its span, then stands at K (#205 
   expect(s.drawn).toBe(Math.round(N(s.t) / s.per));
   expect(s.drawn).toBe(s.kSlots);
 
-  // "Tới t*" goes back to the span holding the inflection; "Phát lại từ đầu" plays from t = 0.
+  // "Tới t*" goes back to the span holding the inflection; Reset and Play run from t = 0.
   const tStar = logisticInflection(LESSON.N0, LESSON.r, LESSON.K);
   await player.getByRole('button', { name: /Tới t\*/ }).click();
   await expect(player.locator('output')).toHaveText(`t = ${vi(tStar, 3)} · N = ${vi(500, 4)}`);
-  await expect(slider).toHaveAttribute('min', '0');
-  await player.getByRole('button', { name: 'Phát lại từ đầu' }).click();
+  await expect(bar.text).toHaveText(`t = ${vi(tStar, 2)}`);
+  await bar.reset.click();
+  await bar.play.click();
   await expect
     .poll(async () => (await habitatState<LogiState>(page))?.t ?? Infinity)
     .toBeLessThan(tStar);
-  await expect(player.getByRole('button', { name: 'Tạm dừng', exact: true })).toBeVisible();
+  await expect(bar.pause).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -145,18 +146,16 @@ test('predator–prey 3D: the run goes on past its span, computed from its last 
   await expect(view.locator('canvas')).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => frames(page), { timeout: 15_000 }).toBeGreaterThan(0);
 
-  // The end of the first span (paused there); "Phát" goes on to the next span, it does not stop
+  // The end of the first span (paused there); Play goes on to the next span, it does not stop
   // or start again from t = 0.
-  const player = view.locator('.bio3d__player');
-  const slider = player.getByRole('slider', { name: 'Thời gian t' });
-  await slider.fill('30');
-  await player.getByRole('button', { name: 'Phát', exact: true }).click();
+  const bar = timeBar(page);
+  await bar.slider.fill('30');
+  await bar.play.click();
   await expect
     .poll(async () => (await habitatState<LvState>(page))?.t ?? 0, { timeout: 30_000 })
     .toBeGreaterThan(31);
-  await player.getByRole('button', { name: 'Tạm dừng', exact: true }).click();
-  await expect(slider).toHaveAttribute('min', '30');
-  await expect(slider).toHaveAttribute('max', '60');
+  await bar.pause.click();
+  await expect(bar.text).toHaveText(/^t = 3\d/);
 
   // The moment shown is the run computed in one go over both spans: never an interpolation.
   const s = await habitatState<LvState>(page);
@@ -194,15 +193,18 @@ const n1At = (t: number) => {
   return q - Math.floor(q) >= 0.5 ? Math.ceil(q) : Math.floor(q);
 };
 
-/** Time and span of the 3D view's endless run (its store). */
+/** Time from the start and span of the endless run (the lesson's clock). */
 const run3d = (page: Page) =>
   page.evaluate(async () => {
-    const mod = '/src/biology/transport/transport3d/store.ts';
-    const { useTransport3D } = (await import(/* @vite-ignore */ mod)) as {
+    const load = (m: string) => import(/* @vite-ignore */ m) as Promise<Record<string, unknown>>;
+    const { useTransport3D } = (await load('/src/biology/transport/transport3d/store.ts')) as {
       useTransport3D: { getState(): { t: number; page: number } };
     };
-    const s = useTransport3D.getState();
-    return { t: s.t, page: s.page };
+    const { transportClock } = (await load('/src/biology/transport/clock.ts')) as {
+      transportClock: { get(): { to: number } | null };
+    };
+    const { t, page: span } = useTransport3D.getState();
+    return { t: span * (transportClock.get()?.to ?? NaN) + t, page: span };
   });
 
 test('diffusion & osmosis 3D: the run goes on past its span (#205 C5)', async ({ page }) => {
@@ -211,22 +213,20 @@ test('diffusion & osmosis 3D: the run goes on past its span (#205 C5)', async ({
   await mediumQuality(page);
   await openBiology(page, 'Khuếch tán & thẩm thấu');
   await expect(page.locator('.tr3d canvas')).toBeVisible({ timeout: 30_000 });
-  const player = page.locator('.tr3d .bio3d__player');
-  const time = page.getByRole('slider', { name: 'Thời gian' });
+  const bar = timeBar(page);
 
-  // Diffusion: from the end of the first span "Phát" goes on; the counts follow Fick past it.
-  await time.focus();
+  // Diffusion: from the end of the first span Play goes on; the counts follow Fick past it.
+  await bar.slider.focus();
   await page.keyboard.press('End');
   const end = (await run3d(page)).t;
   expect(end).toBeGreaterThan(0);
-  await player.getByRole('button', { name: 'Phát', exact: true }).click();
+  await bar.play.click();
   await expect
     .poll(async () => (await run3d(page)).t, { timeout: 30_000 })
     .toBeGreaterThan(1.05 * end);
-  await player.getByRole('button', { name: 'Tạm dừng', exact: true }).click();
+  await bar.pause.click();
   const at = await run3d(page);
   expect(at.page).toBe(1);
-  expect(Number(await time.getAttribute('min'))).toBeCloseTo(end, 9);
   const n1 = n1At(at.t);
   await expect(page.locator('.tr3d__counts')).toHaveText(
     `Ngăn 1: ${String(n1)} hạt · Ngăn 2: ${String(160 - n1)} hạt`,
@@ -242,15 +242,15 @@ test('diffusion & osmosis 3D: the run goes on past its span (#205 C5)', async ({
   await page.getByRole('radio', { name: 'Thẩm thấu' }).click();
   await expect(page.locator('.tr3d[data-mode="osmosis"] canvas')).toBeVisible();
   expect((await run3d(page)).page).toBe(0);
-  await time.focus();
+  await bar.slider.focus();
   await page.keyboard.press('End');
   const oEnd = (await run3d(page)).t;
   const first = (await transportHook<{ hL: number }>(page, 'heights'))!;
-  await player.getByRole('button', { name: 'Phát', exact: true }).click();
+  await bar.play.click();
   await expect
     .poll(async () => (await run3d(page)).t, { timeout: 30_000 })
     .toBeGreaterThan(1.05 * oEnd);
-  await player.getByRole('button', { name: 'Tạm dừng', exact: true }).click();
+  await bar.pause.click();
   expect((await run3d(page)).page).toBe(1);
   const h = (await transportHook<{ hL: number; hR: number; drawnL: number; drawnR: number }>(
     page,
@@ -269,7 +269,6 @@ test('diffusion & osmosis 3D: the run goes on past its span (#205 C5)', async ({
   await page.getByRole('button', { name: 'Chạy lại' }).click();
   await expect.poll(async () => (await run3d(page)).page).toBe(0);
   expect((await run3d(page)).t).toBeLessThan(oEnd);
-  await expect(time).toHaveAttribute('min', '0');
   expect(errors).toEqual([]);
 });
 

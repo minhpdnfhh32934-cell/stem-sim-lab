@@ -13,9 +13,8 @@ import {
   useDivisionStore,
   useStages,
 } from './state';
-import { setDivisionState } from './stageIndex';
-import { DivisionControls } from './controls';
-import { useDivisionPlay } from './useDivisionPlay';
+import { DIVISION, useStageIndex } from './clock';
+import { DivisionChips } from './controls';
 import {
   STAGES,
   countsOf,
@@ -236,10 +235,7 @@ export function DivisionStage({
   const card = useMemo(() => cardFor(kind), [kind]);
   usePublishCard(card);
   const stages = useStages(kind);
-  const index = useDivisionStore((st) => st.index);
-  useDivisionPlay(kind, stages.length);
-  const i = Math.min(index, stages.length - 1);
-  const s = stages[i];
+  const s = stages[useStageIndex(kind)];
 
   const canvasRef = useCanvas(
     (d) => {
@@ -253,7 +249,7 @@ export function DivisionStage({
     <div className="bio-view">
       <canvas ref={canvasRef} className="chem-canvas" aria-label={Lz(STAGE_NAME_2D[s.stage])} />
       <div className="chem-overlay">
-        <DivisionControls kind={kind} stages={stages} index={i} />
+        <DivisionChips s={s} />
         {toolbar}
         {notice && <No3dNotice text={notice} />}
       </div>
@@ -273,7 +269,7 @@ export function DivisionPanel({ kind }: { kind: Division }) {
           className="chem-form__fit"
           value={pairs}
           onChange={(e) => {
-            setDivisionState(kind, { pairs: Number(e.target.value), index: 0 });
+            useDivisionStore.setState({ pairs: Number(e.target.value) });
           }}
         >
           {PAIR_CHOICES.map((n) => (
@@ -330,7 +326,7 @@ export function DivisionPanel({ kind }: { kind: Division }) {
 export function DivisionBottom({ kind }: { kind: Division }) {
   const Lz = useLocalized();
   const stages = useStages(kind);
-  const { index } = useDivisionStore();
+  const index = useStageIndex(kind);
   return (
     <div className="chem-block">
       <table className="chem-table">
@@ -363,7 +359,7 @@ export function DivisionBottom({ kind }: { kind: Division }) {
                 key={s.stage}
                 className={cx(k === index && 'is-active')}
                 onClick={() => {
-                  setDivisionState(kind, { index: k, playing: false });
+                  DIVISION[kind].goTo(k);
                 }}
               >
                 <th scope="row">

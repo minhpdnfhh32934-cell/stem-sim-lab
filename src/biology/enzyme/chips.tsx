@@ -3,6 +3,7 @@ import { useLocalized } from '@/app/i18n/localized';
 import { L } from '../common';
 import { useFmt } from '../fmt';
 import { Segmented } from '../ui';
+import { enzymeClock } from './clock';
 import { paramsOf, useEnzymeData } from './data';
 import { apparent } from './enzyme';
 import { useEnzyme } from './store';
@@ -25,6 +26,7 @@ export function EnzymeChips() {
         ]}
         onChange={(view) => {
           useEnzyme.setState({ view });
+          enzymeClock.open();
         }}
       />
       <span className="chem-chip">

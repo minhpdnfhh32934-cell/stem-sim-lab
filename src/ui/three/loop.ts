@@ -7,7 +7,6 @@
  * the Advanced status bar and Tệp → "Thông tin máy"); null again once it stops.
  */
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import type { StoreApi, UseBoundStore } from 'zustand';
 import { FrameMonitor } from '@/perf/frameMonitor';
 import { cancelFrame, frameClock, requestFrame } from '@/perf/frames';
 import { report3dOverload, usePerfStore } from '@/perf/perfStore';
@@ -89,7 +88,7 @@ export function useFrameLoop(running: boolean, onFrame: (dt: number) => unknown)
   }, [running]);
 }
 
-/** The playback part of a lesson's transient 3D store. */
+/** Where a lesson stands on its time bar, and whether that moves. */
 export interface PlaybackState {
   t: number;
   playing: boolean;
@@ -98,24 +97,3 @@ export interface PlaybackState {
 /** A store's time as its bars and texts show it: ten steps a second while it plays, exact when it stands. */
 export const shownTime = ({ t, playing }: PlaybackState): number =>
   playing ? Math.floor(t * 10) / 10 : t;
-
-/**
- * Plays a store's time `t` from where it is to `total` at `speed` × real time while its
- * `playing` is true; stops (playing = false) at the end.
- */
-export function usePlayback<S extends PlaybackState>(
-  store: UseBoundStore<StoreApi<S>>,
-  total: number,
-  speed: number,
-): void {
-  const playing = store((s) => s.playing);
-  useFrameLoop(playing, (dt) => {
-    const next = store.getState().t + dt * speed;
-    if (next >= total) {
-      store.setState({ t: total, playing: false } as Partial<S>);
-      return false;
-    }
-    store.setState({ t: next } as Partial<S>);
-    return true;
-  });
-}

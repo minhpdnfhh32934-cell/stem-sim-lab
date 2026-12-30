@@ -1,6 +1,6 @@
 declare const process: { env: Record<string, string | undefined> };
 import { expect, test, type Page } from '@playwright/test';
-import { openLab } from './nav';
+import { openLab, timeBar } from './nav';
 
 /**
  * The 3D view of "DNA → mRNA → Protein". WebGL runs in software (SwiftShader) for every test of
@@ -86,10 +86,11 @@ test('DNA → mRNA → protein 3D: a picked base shows the model’s pair and co
   }));
   expect(box).toBeGreaterThan(0.95 * panel);
   const caption = page.locator('.m3d__caption');
+  await timeBar(page).reset.click();
   await expect(caption).toContainText('RNA polymerase tháo xoắn đoạn DNA đầu tiên');
 
   // Step to the finished mRNA, then to the first codon read (the default gene's AUG).
-  const next = page.getByRole('button', { name: 'Bước tiếp theo' });
+  const next = timeBar(page).step;
   await next.click();
   await next.click();
   await expect.poll(() => hook(page, 'phase')).toBe('translation');

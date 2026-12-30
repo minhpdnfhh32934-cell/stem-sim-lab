@@ -1,4 +1,6 @@
 import { useMemo } from 'react';
+import { ModuleTimeline } from '@/app/layout/ModuleTimeline';
+import { mitosisClock } from '@/biology/division/clock';
 import { Mitosis3DParts } from '@/biology/division/mitosis3d/panels';
 import { MitosisStage } from '@/biology/division/views';
 import type { StepProps } from '../flow/types';
@@ -23,6 +25,8 @@ export function ModelStep(props: StepProps) {
       <div className="bio-studio__model">
         <MitosisStage />
       </div>
+      {/* The lab's time bar stays in the lab: here the model has its own. */}
+      <ModuleTimeline clock={mitosisClock} />
       <Mitosis3DParts />
       <div className="bio-studio__panels">
         <StageRecorder {...props} b={b} />

@@ -9,30 +9,22 @@
  * ladder), one renderer per quality tier, the 2D page when WebGL is missing or lost; everything
  * is freed on unmount.
  */
-import {
-  ChevronLeft,
-  ChevronRight,
-  Dices,
-  Focus,
-  Pause,
-  Play,
-  RotateCcw,
-  Tags,
-  X,
-} from 'lucide-react';
+import { Dices, Focus, Tags, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
 import * as THREE from 'three';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
+import { clockWrites } from '@/modules/clock';
+import { useClockPlaying } from '@/modules/useClockSpeed';
 import { effectiveTier, usePerfStore, useTierConfig } from '@/perf/perfStore';
 import { prefersReducedMotion } from '@/ui/three/availability';
 import { easeInOut } from '@/ui/three/camera';
 import { measureInsets } from '@/ui/three/insets';
 import { LabelLayer } from '@/ui/three/labelLayer';
 import { LABEL_EDGE } from '@/ui/three/labels';
-import { usePlayback, shownTime } from '@/ui/three/loop';
+import { shownTime } from '@/ui/three/loop';
 import { quality3d } from '@/ui/three/quality3d';
 import { webglRenderer, type RendererFactory } from '@/ui/three/renderer';
 import { TagLayer } from '@/ui/three/tagLayer';
@@ -43,6 +35,7 @@ import { L, usePublishCard } from '../../common';
 import { useCardHeadFit } from '../../division/mitosis3d/partCardHead';
 import { perFigure } from '../../view3d/texts';
 import { Segmented } from '../../ui';
+import { mendelClock } from '../clock';
 import { CHI_VERDICT, drawLabel } from '../mendelCard';
 import { InvalidGenotype } from '../MendelNotice';
 import { mendelDraw, type MendelDraw } from '../mendelRun';
@@ -50,6 +43,7 @@ import { useMendel } from '../store';
 import {
   MENDEL_STEPS,
   MENDEL_TOTAL,
+  STEP_SECONDS,
   fieldCapFor,
   fieldOf,
   stepEnd,
@@ -203,7 +197,8 @@ function PartInfo({
 /** Four step buttons, filled up to the moment shown; a button shows its step complete. */
 function StepStrip() {
   const Lz = useLocalized();
-  const t = useMendel3D(shownTime);
+  const playing = useClockPlaying(mendelClock);
+  const t = useMendel3D((s) => shownTime({ t: s.t, playing }));
   const current = useMendel3D((s) => stepIndexAt(s.t));
   return (
     <div className="m3d__stages" role="group" aria-label={Lz(L('Các bước', 'Steps'))}>
@@ -215,7 +210,7 @@ function StepStrip() {
           aria-current={k === current ? 'step' : undefined}
           style={{ '--fill': stepProgress(t, k) } as CSSProperties}
           onClick={() => {
-            useMendel3D.setState({ t: stepEnd(k), playing: false });
+            mendelClock.seek(stepEnd(k));
           }}
         >
           {Lz(STEP_NAME[id])}
@@ -235,7 +230,7 @@ function DrawButton({ fmt }: { fmt: Fmt }) {
       className="btn btn--accent"
       onClick={() => {
         useMendel.setState((s) => ({ ran: true, seed: s.seed + 1 }));
-        useMendel3D.setState({ t: MENDEL_TOTAL, playing: false });
+        mendelClock.seek(MENDEL_TOTAL);
       }}
     >
       <Dices size={15} aria-hidden="true" /> {Lz(drawLabel(fmt.int(n)))}
@@ -318,8 +313,6 @@ function Mendel3DScene({
   const selected = useMendel3D((s) => s.selected);
   const camera = useMendel3D((s) => s.camera);
   const labelsChoice = useMendel3D((s) => s.labels);
-  const playing = useMendel3D((s) => s.playing);
-  const atEnd = useMendel3D((s) => s.t >= MENDEL_TOTAL);
   // "Hiện tên và chữ cái": on by default (the genotypes are the lesson's table).
   const labelsOn = labelsChoice ?? true;
   const stepIndex = useMendel3D((s) => stepIndexAt(s.t));
@@ -347,7 +340,7 @@ function Mendel3DScene({
   useEffect(() => {
     useMendel3D.setState({ active: true });
     return () => {
-      useMendel3D.setState({ active: false, playing: false });
+      useMendel3D.setState({ active: false });
     };
   }, []);
 
@@ -517,7 +510,7 @@ function Mendel3DScene({
     sc.setField(fieldRef.current);
     shownField.current = fieldRef.current;
     // The time the picture shows: a jump between steps glides there (illustration; the step,
-    // caption and every number follow the store at once), playing moves it directly.
+    // caption and every number follow the store at once), playing and dragging move it directly.
     let shown = ui.t;
     let glide: { from: number; to: number; start: number } | null = null;
     let raf = 0;
@@ -538,7 +531,7 @@ function Mendel3DScene({
       else stopGlide();
     };
     const showTime = (target: number, jump: boolean) => {
-      if (jump || prefersReducedMotion() || Math.abs(target - shown) < 1e-6) {
+      if (jump || glide || prefersReducedMotion() || Math.abs(target - shown) < STEP_SECONDS / 4) {
         stopGlide();
         shown = target;
         sc.setTime(target);
@@ -560,14 +553,15 @@ function Mendel3DScene({
     framedModel.current = model;
     h.request();
     const unsub = useMendel3D.subscribe((s, prev) => {
-      if (s.t !== prev.t) showTime(s.t, s.playing || prev.playing);
+      const playing = clockWrites();
+      if (s.t !== prev.t) showTime(s.t, playing);
       // A jump to another step (not playing) in "Toàn cảnh": the camera glides to that step's
       // frame; playing, another mode or "Đặt lại góc nhìn" go back to the mode's own frame.
-      const jumped = s.t !== prev.t && !s.playing && !prev.playing;
+      const jumped = s.t !== prev.t && !playing;
       const k = stepIndexAt(s.t);
       const want = k >= MENDEL_STEPS.length - 1 ? null : k;
       const reframe = s.camera !== prev.camera || s.viewNonce !== prev.viewNonce;
-      if (reframe || (s.playing && !prev.playing)) {
+      if (reframe || playing) {
         const was = stepViewRef.current;
         stepViewRef.current = null;
         if (was !== null && !reframe) frameCamera(h, s.camera, true);
@@ -605,8 +599,6 @@ function Mendel3DScene({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [field, hostRt]);
 
-  usePlayback(useMendel3D, MENDEL_TOTAL, 1);
-
   useLayoutEffect(() => {
     hostRt.current?.relayout();
   }, [selected, field, hostRt]);
@@ -632,13 +624,6 @@ function Mendel3DScene({
     hostRt.current?.request();
   }, [labelsOn, Lz, locale, hostRt]);
 
-  const play = () => {
-    useMendel3D.setState((s) => ({ playing: !s.playing, t: s.t >= MENDEL_TOTAL ? 0 : s.t }));
-  };
-  const goTo = (k: number) => {
-    useMendel3D.setState({ t: stepEnd(k), playing: false });
-  };
-
   return (
     <div className="bio-view m3d men3d" data-lesson="mendel">
       <div
@@ -650,44 +635,7 @@ function Mendel3DScene({
       />
       <div ref={hudRef} className="m3d__hud">
         <div className="chem-overlay m3d__top" data-inset="top">
-          <>
-            <IconButton
-              icon={ChevronLeft}
-              size="lg"
-              label={Lz(L('Bước trước', 'Previous step'))}
-              disabled={stepIndex === 0}
-              onClick={() => {
-                goTo(stepIndex - 1);
-              }}
-            />
-            <IconButton
-              icon={Play}
-              altIcon={Pause}
-              showAlt={playing}
-              size="lg"
-              variant="solid"
-              label={playing ? Lz(L('Tạm dừng', 'Pause')) : Lz(L('Phát', 'Play'))}
-              onClick={play}
-            />
-            <IconButton
-              icon={ChevronRight}
-              size="lg"
-              label={Lz(L('Bước tiếp theo', 'Next step'))}
-              disabled={atEnd}
-              onClick={() => {
-                goTo(useMendel3D.getState().t >= stepEnd(stepIndex) ? stepIndex + 1 : stepIndex);
-              }}
-            />
-            <IconButton
-              icon={RotateCcw}
-              size="lg"
-              label={Lz(L('Phát lại từ đầu', 'Replay from the start'))}
-              onClick={() => {
-                useMendel3D.setState({ t: 0, playing: !prefersReducedMotion() });
-              }}
-            />
-            <ClassLegend model={model} />
-          </>
+          <ClassLegend model={model} />
         </div>
         <div className="m3d__side" data-inset="corner">
           <div className="m3d__side-row">

@@ -18,7 +18,7 @@ export function EnergyDiagram({ eaf, ear }: { eaf: number; ear: number }) {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const l = energyLevels(eaf, ear);
-  const g = diagramGeometry(l, 22, 146);
+  const g = diagramGeometry(l, 22, 136);
   const kj = (j: number) =>
     `${formatNumber(locale, j / 1000, { maximumSignificantDigits: 3 }).replace(/^-/, '−')} kJ/mol`;
   const text = {
@@ -50,12 +50,12 @@ export function EnergyDiagram({ eaf, ear }: { eaf: number; ear: number }) {
           )}
         </span>
       </figcaption>
-      <svg className="eq-energy__svg" viewBox="0 0 320 176" role="img" aria-label={summary}>
-        <path className="eq-energy__axis" d="M12 160 L12 12 M12 160 L312 160" />
+      <svg className="eq-energy__svg" viewBox="0 0 320 166" role="img" aria-label={summary}>
+        <path className="eq-energy__axis" d="M12 150 L12 12 M12 150 L312 150" />
         <text className="eq-energy__text" x="16" y="14">
           E
         </text>
-        <text className="eq-energy__text" x="310" y="172" textAnchor="end">
+        <text className="eq-energy__text" x="310" y="162" textAnchor="end">
           {Lz(L('Tiến trình phản ứng', 'Reaction progress'))}
         </text>
         <path className="eq-energy__ref" d={`M90 ${String(g.yr)} L306 ${String(g.yr)}`} />

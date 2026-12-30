@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import { C } from '@/core/constants';
-import { prefersReducedMotion } from '@/ui/three/availability';
 import { molarMass } from '../formula';
 import { Gas2D, TYPE_A, TYPE_B, TYPE_C, TYPE_D } from './gas';
 
@@ -19,7 +18,6 @@ export interface GasState {
   /** Activation energy (kJ/mol). */
   eaKJ: number;
   reversible: boolean;
-  running: boolean;
   /** "Theo dõi một hạt" (#195): one particle of the model drawn with its recent path. */
   follow: boolean;
   /** Bumps whenever the simulation is rebuilt or sampled (UI refresh). */
@@ -34,8 +32,6 @@ export const useGasStore = create<GasState>()(() => ({
   start: 'equal',
   eaKJ: 5,
   reversible: false,
-  // With reduced motion the lesson opens paused (#205 C3).
-  running: !prefersReducedMotion(),
   follow: false,
   version: 0,
 }));
@@ -108,6 +104,34 @@ export function resetGas(): void {
   useGasStore.setState((st) => ({ version: st.version + 1 }));
 }
 
+/**
+ * The gas always advances by the same step (reduced time), however often the screen draws: the
+ * disks' collisions are found step by step, so a step tied to the frame rate gave another count of
+ * collisions on every screen.
+ */
+export const GAS_STEP = 1 / 30;
+const STEPS_PER_SAMPLE = 6;
+
+const stepsOf = (time: number) => Math.round(time / GAS_STEP);
+
+/** Runs the gas on to `time`. It never goes back (#495): the only way back is a new start, at 0. */
+export function moveGas(time: number): void {
+  const g = gasRuntime.gas;
+  if (!g) return;
+  const want = stepsOf(time);
+  if (want <= 0 && g.time > 0) {
+    resetGas();
+    return;
+  }
+  const { follow } = useGasStore.getState();
+  for (let at = stepsOf(g.time); at < want; at++) {
+    g.advance(GAS_STEP);
+    // Counted from the gas's own time: a pause or a restart does not move the samples.
+    if ((at + 1) % STEPS_PER_SAMPLE === 0) sample();
+    if (follow) recordTrail();
+  }
+}
+
 /** Records counts and speeds (called a few times per simulated time unit). */
 export function sample(): void {
   const g = gasRuntime.gas;
@@ -126,3 +150,6 @@ export function sample(): void {
     for (const c of h.counts) c.splice(0, c.length - 2000);
   }
 }
+
+// A gas from the start: the time bar asks for its moment before the stage is on screen.
+resetGas();

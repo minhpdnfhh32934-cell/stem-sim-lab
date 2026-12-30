@@ -2,15 +2,15 @@
  * "Con mồi – vật ăn thịt (Lotka–Volterra)" in 3D: prey and predators in one habitat whose
  * numbers follow the computed trajectory, two columns x(t), y(t) on one scale and the phase-plane
  * board behind the meadow. Over the picture: the lesson's chips (as over its 2D plot) and the
- * drawing scale. Under it the time slider drawn over the x(t) and y(t) curves themselves (it steps
- * through the computed samples), the moment's numbers and the framing ("Toàn cảnh" or "Cận cảnh
+ * drawing scale. Under it the x(t) and y(t) curves with the moment of the time bar on them (the
+ * nearest computed sample), the moment's numbers and the framing ("Toàn cảnh" or "Cận cảnh
  * đàn"); the time chart under the stage marks the same moment. A tap on an animal, the columns or
  * the board opens its card and moves in on it (either framing button closes the card). In the
  * corner: "Hiện tên". Animals, places, motion, clover, plants and the board's look are
  * illustration (caption); every number is the model's.
  */
-import { Pause, Play, RotateCcw, Tags, X } from 'lucide-react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Tags, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { useTierConfig } from '@/perf/perfStore';
 import { IconButton } from '@/ui/IconButton';
@@ -20,19 +20,17 @@ import { useCardHeadFit } from '../../division/mitosis3d/partCardHead';
 import { useFmt } from '../../fmt';
 import { Segmented } from '../../ui';
 import { Bio3DView, type SceneSpec } from '../../view3d/Bio3DView';
-import { usePlayback, type Playback } from '../../view3d/playback';
 import { useScrollMore } from '../../view3d/useScrollMore';
 import { LvChips } from '../chips';
-import { useLvData } from '../data';
+import { useLvPlayback } from '../clock';
+import { useLvData, useLvRun } from '../data';
 import { useLv } from '../store';
 import {
-  advanceLvRun,
   curvePoints,
   figureCap,
   lvModel3d,
   momentAt,
   parseSelection,
-  playSeconds,
   selectionId,
   type LvModel3D,
   type LvMoment,
@@ -60,18 +58,8 @@ const path = (pts: [number, number][]) =>
     .map(([u, v], i) => `${i ? 'L' : 'M'}${(u * 100).toFixed(2)} ${(100 - v * 100).toFixed(2)}`)
     .join(' ');
 
-/** The x(t) and y(t) curves behind the time slider (SVG on the columns' scale). */
-function CurveTrack({
-  model,
-  moment,
-  playback,
-  label,
-}: {
-  model: LvModel3D;
-  moment: LvMoment;
-  playback: Playback;
-  label: string;
-}) {
+/** The x(t) and y(t) curves of the span on the time bar (SVG on the columns' scale). */
+function CurveTrack({ model, moment }: { model: LvModel3D; moment: LvMoment }) {
   const curves = useMemo(() => {
     const c = curvePoints(model);
     return { prey: path(c.prey), predators: path(c.predators) };
@@ -79,7 +67,6 @@ function CurveTrack({
   // The span shown starts at t₀ (0, or where an endless run's span starts).
   const t0 = model.traj.t[0] ?? 0;
   const u = model.tEnd > 0 ? (moment.t - t0) / model.tEnd : 0;
-  const steps = Math.max(1, model.traj.t.length - 1);
   const dot = (v: number, kind: 'prey' | 'predators') => (
     <i
       className={`lv3d__dot lv3d__dot--${kind}`}
@@ -96,17 +83,6 @@ function CurveTrack({
         {dot(moment.fill.prey, 'prey')}
         {dot(moment.fill.predators, 'predators')}
       </div>
-      <input
-        type="range"
-        aria-label={label}
-        min={t0}
-        max={t0 + model.tEnd}
-        step={model.tEnd / steps}
-        value={moment.t}
-        onChange={(e) => {
-          playback.setT(Number(e.target.value) - t0);
-        }}
-      />
     </div>
   );
 }
@@ -131,47 +107,24 @@ function Framing({ camera, picked }: { camera: LvCameraMode; picked: boolean }) 
   );
 }
 
-function TimePlayer({
-  playback,
+function TimeRow({
   model,
   moment,
   fmt,
   camera,
   picked,
 }: {
-  playback: Playback;
   model: LvModel3D;
   moment: LvMoment;
   fmt: Fmt;
   camera: LvCameraMode;
   picked: boolean;
 }) {
-  const Lz = useLocalized();
   const camera3d = <Framing camera={camera} picked={picked} />;
   return (
     <>
       <div className="bio3d__player lv3d__player">
-        <IconButton
-          icon={Play}
-          altIcon={Pause}
-          showAlt={playback.playing}
-          size="lg"
-          variant="solid"
-          label={playback.playing ? Lz(L('Tạm dừng', 'Pause')) : Lz(L('Phát', 'Play'))}
-          onClick={playback.toggle}
-        />
-        <IconButton
-          icon={RotateCcw}
-          size="lg"
-          label={Lz(L('Phát lại từ đầu', 'Replay from the start'))}
-          onClick={playback.replay}
-        />
-        <CurveTrack
-          model={model}
-          moment={moment}
-          playback={playback}
-          label={Lz(L('Thời gian t', 'Time t'))}
-        />
+        <CurveTrack model={model} moment={moment} />
         <output aria-live="off">{readout(moment, fmt)}</output>
         {camera3d}
       </div>
@@ -231,9 +184,17 @@ export function Lv3DView() {
   const Lz = useLocalized();
   const fmt = useFmt();
   const st = useLv();
-  const { p, traj, drift } = useLvData();
+  const { p } = useLvData();
   const tier = useTierConfig();
   const cap = figureCap(tier.maxParticles);
+  // Endless (#205 C5): at the end of the span the next one is computed by DOPRI5 from its last
+  // sample and plays on; other inputs start a new run.
+  const playback = useLvPlayback();
+  const { traj, drift, seen, page: span } = useLvRun();
+  const model = useMemo(
+    () => lvModel3d({ p, traj, tEnd: st.tEnd, drift, seen }, cap),
+    [p, traj, st.tEnd, drift, seen, cap],
+  );
   const modelKey = JSON.stringify([
     st.alpha,
     st.beta,
@@ -244,47 +205,16 @@ export function Lv3DView() {
     st.tEnd,
     cap,
   ]);
-  // Endless (#205 C5): at the end of the span the next one is computed by DOPRI5 from its last
-  // sample and plays on; other inputs start a new run.
-  const playback = usePlayback(st.tEnd, {
-    start: 0,
-    autoplay: true,
-    seconds: playSeconds(st.tEnd),
-    endless: true,
-    runKey: modelKey,
-  });
-  const run = useMemo(
-    () =>
-      advanceLvRun(useLv3D.getState().run, {
-        key: modelKey,
-        page: playback.page,
-        p,
-        first: traj,
-        firstDrift: drift,
-      }),
-    [modelKey, playback.page, p, traj, drift],
-  );
-  useEffect(() => {
-    useLv3D.setState({ run });
-  }, [run]);
-  const model = useMemo(
-    () => lvModel3d({ p, traj: run.traj, tEnd: st.tEnd, drift: run.drift, seen: run.seen }, cap),
-    [p, run, st.tEnd, cap],
-  );
-  const t0 = run.traj.t[0] ?? 0;
+  const t0 = traj.t[0] ?? 0;
   const moment = momentAt(model, t0 + playback.t);
   const selected = useLv3D((s) => s.selected);
   const camera = useLv3D((s) => s.camera);
   // "Hiện tên": on unless the learner turned it off.
   const labelsOn = useLv3D((s) => s.labels) ?? true;
 
-  // The chart under the stage marks the computed sample shown while this view is on screen.
-  useLayoutEffect(() => {
-    useLv3D.setState({ t: moment.t, active: true });
-  }, [moment.t]);
   useEffect(
     () => () => {
-      useLv3D.setState({ active: false, selected: null });
+      useLv3D.setState({ selected: null });
     },
     [],
   );
@@ -323,7 +253,7 @@ export function Lv3DView() {
   const scene: SceneSpec = {
     build: (kit) => buildLvHabitat(kit, { model, texts }),
     // A new span is a new stretch of computed samples (and maybe wider scales): built again.
-    buildKey: JSON.stringify([modelKey, run.page, model.per, texts]),
+    buildKey: JSON.stringify([modelKey, span, model.per, texts]),
     label: Lz(
       L(
         `Con mồi và vật ăn thịt: ${readout(moment, fmt)}; ${String(moment.shown.prey)} hình con mồi, ${String(moment.shown.predators)} hình vật ăn thịt (${scale}); cân bằng (x*, y*) = (${fmt(model.eq.x, 4)}; ${fmt(model.eq.y, 4)}).`,
@@ -371,8 +301,7 @@ export function Lv3DView() {
         />
       }
       bottom={
-        <TimePlayer
-          playback={playback}
+        <TimeRow
           model={model}
           moment={moment}
           fmt={fmt}

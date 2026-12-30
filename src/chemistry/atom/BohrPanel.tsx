@@ -19,7 +19,8 @@ export function BohrPanel() {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const z = usePeriodicStore((s) => s.selected);
-  const { nLower, nUpper } = useBohrStore();
+  const nLower = useBohrStore((s) => s.nLower);
+  const nUpper = useBohrStore((s) => s.nUpper);
   const f = (v: number, d = 6) => formatNumber(locale, v, { maximumSignificantDigits: d });
   const ns = Array.from({ length: MAX_N }, (_, i) => i + 1);
 

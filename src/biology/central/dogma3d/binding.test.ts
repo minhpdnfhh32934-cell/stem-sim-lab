@@ -15,7 +15,6 @@ import {
   rungAt,
   stepAt,
   stepMoments,
-  syncedTime,
   windowFor,
 } from './binding';
 
@@ -112,18 +111,11 @@ describe('3D dogma binding: every base, codon and amino acid from the lesson’s
     expect(chainAt(m, early)).toEqual([0, 1]);
   });
 
-  it('3D ↔ 2D keep the step: key times map back to their step; a matching 3D time is kept', () => {
+  it('key times map back to their step; the Step button goes from one to the next', () => {
     const c = dogmaClock(m);
-    for (let s = 0; s < c.steps; s++) {
-      expect(stepAt(c, keyTime(c, s))).toBe(s);
-      expect(syncedTime(c, 0, s)).toBe(s === 0 ? 0 : keyTime(c, s));
-      expect(syncedTime(c, keyTime(c, s), s)).toBe(keyTime(c, s));
-    }
-    // During transcription the 2D page stays on the first codon.
+    for (let s = 0; s < c.steps; s++) expect(stepAt(c, keyTime(c, s))).toBe(s);
     expect(stepAt(c, c.txEnd / 2)).toBe(0);
-    expect(syncedTime(c, c.txEnd / 2, 0)).toBe(c.txEnd / 2);
-    expect(syncedTime(c, c.txEnd / 2, 3)).toBe(keyTime(c, 3));
-    // Step buttons: start, finished mRNA, then each codon.
+    // Start, finished mRNA, then each codon.
     expect(stepMoments(c)).toEqual([0, c.tlStart, ...m.t.codons.map((_, s) => keyTime(c, s))]);
   });
 
@@ -134,7 +126,6 @@ describe('3D dogma binding: every base, codon and amino acid from the lesson’s
     expect(c.total).toBe(c.tlStart);
     expect(momentAt(c, c.total).phase).toBe('release');
     expect(chainAt(none, momentAt(c, c.total))).toEqual([]);
-    expect(syncedTime(c, 1, 0)).toBe(1);
   });
 });
 

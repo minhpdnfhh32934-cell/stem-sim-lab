@@ -1,6 +1,6 @@
 declare const process: { env: Record<string, string | undefined> };
 import { expect, test, type Page } from '@playwright/test';
-import { openLab } from './nav';
+import { openLab, openingRunOver } from './nav';
 
 /**
  * The 3D view of "Di truyền Mendel". WebGL runs in software (SwiftShader) for every test of this
@@ -83,6 +83,8 @@ test('Mendel 3D: the ratio from the model, a picked cell’s card, a draw, the 2
   });
   await openMendel(page);
   await expect(page.locator('.science-card')).toContainText('Di truyền Mendel 3D');
+  // The cross plays once, to its offspring.
+  await openingRunOver(page);
   // The lesson's default AaBb × AaBb: the model's reduced ratio, shown once.
   await expect(page.getByText('9 : 3 : 3 : 1', { exact: true })).toBeVisible();
   expect(await hook(page, 'ratio')).toBe('9 : 3 : 3 : 1');

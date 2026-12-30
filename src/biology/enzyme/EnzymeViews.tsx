@@ -1,5 +1,7 @@
 import { Suspense, lazy, useMemo } from 'react';
+import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
+import { useSettingsStore } from '@/app/settings/settingsStore';
 import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { XYChart } from '@/ui/charts/XYChart';
 import { cx } from '@/ui/cx';
@@ -11,8 +13,10 @@ import { ENZYME_CARD } from './enzymeCard';
 import { useEnzyme, type EnzymeState } from './store';
 import { EnzymeChips } from './chips';
 import { KIND_NAME, noInhibitor, paramsOf, useEnzymeData } from './data';
+import { defaultCursor, frameAt } from './enzyme3d/binding';
 import { Enzyme3DSwitch } from './enzyme3d/Enzyme3DSwitch';
-import { useEnzyme3D } from './enzyme3d/store';
+import { readout } from './enzyme3d/facts';
+import { enzyme3dFor, useEnzyme3D } from './enzyme3d/store';
 import '../bio.css';
 import { No3dNotice } from '../view3d/No3dNotice';
 
@@ -42,9 +46,13 @@ function MichaelisMenten2D({ notice }: { notice: string | undefined }) {
   usePublishCard(ENZYME_CARD);
   const Lz = useLocalized();
   const st = useEnzyme();
-  const app = apparent(paramsOf(st));
   const inhibited = st.kind !== 'none';
   const { rateData, timeData } = useEnzymeData();
+  // The place on the time bar, at which the model gives every number.
+  const model = enzyme3dFor(st);
+  const x = useEnzyme3D((s) => (st.view === 'time' ? s.t : (s.s ?? defaultCursor(model))));
+  const frame = frameAt(model, x);
+  const locale = useSettingsStore((s) => s.locale);
   const rateOf = (p: EnzymeParams) => (s: number) => rate(p, s);
   return (
     <div className="bio-view">
@@ -87,7 +95,8 @@ function MichaelisMenten2D({ notice }: { notice: string | undefined }) {
                 color: 2,
               },
             ]}
-            marker={app.km}
+            marker={frame.x}
+            markerY={frame.v}
             xLabel="[S]"
             xUnit="mM"
             yLabel={Lz(L('Tốc độ v', 'Rate v'))}
@@ -99,9 +108,20 @@ function MichaelisMenten2D({ notice }: { notice: string | undefined }) {
           <XYChart
             x={timeData.x}
             series={[
-              { label: Lz(L('Cơ chất [S]', 'Substrate [S]')), y: timeData.s },
-              { label: Lz(L('Sản phẩm [P]', 'Product [P]')), y: timeData.p, color: 3 },
+              {
+                label: Lz(L('Cơ chất [S]', 'Substrate [S]')),
+                y: timeData.s,
+                at: (t) => frameAt(model, t).S,
+              },
+              {
+                label: Lz(L('Sản phẩm [P]', 'Product [P]')),
+                y: timeData.p,
+                at: (t) => frameAt(model, t).P,
+                color: 3,
+              },
             ]}
+            marker={frame.x}
+            markerY={frame.S}
             xLabel={Lz(L('Thời gian', 'Time'))}
             xUnit={Lz(L('phút', 'min'))}
             yLabel={Lz(L('Nồng độ', 'Concentration'))}
@@ -111,11 +131,20 @@ function MichaelisMenten2D({ notice }: { notice: string | undefined }) {
         )}
       </div>
       <p className="bio-caption">
+        <strong>
+          {Lz(
+            readout(frame, {
+              int: (v) => formatNumber(locale, v),
+              sig: (v, d) => formatNumber(locale, v, { maximumSignificantDigits: d }),
+            }),
+          )}
+        </strong>
+        {'. '}
         {Lz(
           st.view === 'rate'
             ? L(
-                'Đường thẳng đứng đánh dấu Km (biểu kiến): tại đó v = Vmax/2.',
-                'The vertical line marks (apparent) Km, where v = Vmax/2.',
+                'Đường thẳng đứng đánh dấu [S] đang xét. Khi [S] = Km (biểu kiến) thì v = Vmax/2 (biểu kiến).',
+                'The vertical line marks the [S] looked at. When [S] = (apparent) Km, v = (apparent) Vmax/2.',
               )
             : L(
                 'Lúc đầu [S] lớn nên v ≈ Vmax (giảm gần tuyến tính); khi [S] < Km tốc độ giảm dần.',

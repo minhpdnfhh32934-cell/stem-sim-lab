@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { osmosisData } from '../osmosisData';
+import { transportClock } from '../clock';
+import { useTransport } from '../store';
 import { fickTimeEnd, osmosisTrajectory } from '../transport';
 import { diffusionFrameAt, diffusionModel3d } from './diffusion';
 import { WALK_KNOTS, knotOf } from './diffusionLayout';
 import { advanceOsmosis, osmosisFrameAt, sampleIndex } from './osmosis';
-import { pageOf, shownMoment } from './run';
+import { useTransport3D } from './store';
 
 const DIFF = { particles: 160, pores: 4, c1: 10, c2: 0, v1: 1, v2: 1, pa: 0.2, run: 0 };
 /** The lesson's osmosis defaults (store.ts) and an arm that runs dry. */
@@ -42,18 +44,26 @@ describe('osmosis 3D: the endless run (#205 C5)', () => {
 
 describe('diffusion 3D: the endless run (#205 C5)', () => {
   it('an input that changes the length of the spans keeps the moment on screen', () => {
-    const shown = (s: { t: number; page: number; span: number }, span: number) =>
-      shownMoment(s.t, pageOf(s, span), span);
+    const T = () =>
+      useTransport3D.getState().page * transportClock.get()!.to + useTransport3D.getState().t;
     // t = 6.25 min of 12.5, then P·A five times larger: spans of 2.5 min, and t is in the third.
-    const short = fickTimeEnd(1, 1, 1);
-    expect(short).toBeCloseTo(2.5, 9);
-    expect(pageOf({ t: 6.25, page: 0, span: 12.5 }, short)).toBe(2);
-    expect(shown({ t: 6.25, page: 0, span: 12.5 }, short)).toBe(6.25);
+    expect(fickTimeEnd(1, 1, 1)).toBeCloseTo(2.5, 9);
+    transportClock.goTo(6.25);
+    useTransport.setState({ pa: 1 });
+    expect(useTransport3D.getState().page).toBe(2);
+    expect(T()).toBeCloseTo(6.25, 9);
     // On the second span, then longer ones: no jump to the start of a span not reached yet.
-    expect(shown({ t: 15, page: 1, span: 12.5 }, 25)).toBe(15);
-    // The slider at the end of a span stays there.
-    expect(shown({ t: 12.5, page: 0, span: 12.5 }, 12.5)).toBe(12.5);
-    expect(pageOf({ t: 12.5, page: 0, span: 12.5 }, 12.5)).toBe(0);
+    useTransport.setState({ pa: 0.2 });
+    transportClock.goTo(15);
+    useTransport.setState({ pa: 0.1 });
+    expect(T()).toBeCloseTo(15, 9);
+    // The end of a span stays there, and Play goes on into the next one.
+    transportClock.seek(25);
+    expect(useTransport3D.getState()).toMatchObject({ page: 0, t: 25 });
+    transportClock.play(true);
+    expect(useTransport3D.getState()).toMatchObject({ page: 1, t: 0 });
+    transportClock.play(false);
+    useTransport.setState({ pa: 0.2 });
   });
 
   it('counts after tEnd follow the formula and settle at the equilibrium split', () => {

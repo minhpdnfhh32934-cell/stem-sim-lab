@@ -1,20 +1,24 @@
 /**
  * Transient state of the 3D view of "Đột biến điểm" (not saved, not tracked by undo): the picked
- * part, the camera mode and the name labels. Saved inputs (the DNA, the mutation, 3D on/off) live
- * in the dogma store, shared with "DNA → mRNA → Protein".
+ * part, the camera mode, the name labels and the step on the time bar (`t`, shared with the 2D
+ * page). Saved inputs (the DNA, the mutation, 3D on/off) live in the dogma store, shared with
+ * "DNA → mRNA → Protein".
  */
 import type { LocalizedText } from '@/core/data/dataset';
 import type { Mutation } from '../dogma';
 import { createLesson3DStore } from '../../view3d/lessonStore';
 import { mutationOf, parseInput, useDogmaStore, type DogmaState } from '../state';
-import { mutationModel3d, type MutationModel3D } from './binding';
+import { mutationModel3d, mutationSteps, type MutationModel3D } from './binding';
 import type { MutationSelection } from './components';
 
 export type MutationCameraMode = 'overview' | 'site';
 
 export const useMutation3D = createLesson3DStore<MutationSelection, MutationCameraMode, object>(
   'overview',
-  {},
+  {
+    // The time bar at its end: what the mutation has done.
+    t: Infinity,
+  },
 );
 
 let last: { key: string; model: MutationModel3D } | null = null;
@@ -23,6 +27,12 @@ export function mutation3dFor(coding: string, m: Mutation): MutationModel3D {
   const key = JSON.stringify([coding, m]);
   if (last?.key !== key) last = { key, model: mutationModel3d(coding, m) };
   return last.model;
+}
+
+/** The step of the time bar: every one done until the bar says otherwise. */
+export function useMutationStep(model: MutationModel3D | null): number {
+  const steps = model ? mutationSteps(model) : 0;
+  return useMutation3D((s) => Math.min(steps, Math.floor(s.t + 1e-6)));
 }
 
 /** The lesson's coding strand and mutation now (null when either cannot be read). */

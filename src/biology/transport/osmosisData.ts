@@ -38,6 +38,9 @@ const lastOsmosis = lastResult((c0: number, i: number, tC: number, h0: number) =
   osmosisData({ c0, i, tC, h0 }),
 );
 
+/** The same for the whole lesson (the last result is kept). */
+export const osmosisOf = (st: OsmosisInputs) => lastOsmosis(st.c0, st.i, st.tC, st.h0);
+
 export function useOsmosis() {
   const c0 = useTransport((s) => s.c0);
   const i = useTransport((s) => s.i);

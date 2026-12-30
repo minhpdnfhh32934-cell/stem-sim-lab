@@ -243,6 +243,17 @@ export const STAGE3D_NAME: Record<Stage3D, LocalizedText> = {
   cytokinesis: L('Phân chia tế bào chất', 'Cytokinesis'),
 };
 
+/** The same names on the stage strip and the time bar. */
+export const STAGE3D_SHORT: Record<Stage3D, LocalizedText> = {
+  g1: L('Trung gian G1', 'Interphase G1'),
+  g2: L('Trung gian G2', 'Interphase G2'),
+  prophase: L('Kì đầu', 'Prophase'),
+  metaphase: L('Kì giữa', 'Metaphase'),
+  anaphase: L('Kì sau', 'Anaphase'),
+  telophase: L('Kì cuối', 'Telophase'),
+  cytokinesis: L('Chia tế bào chất', 'Cytokinesis'),
+};
+
 const NOTES: Record<CellType, Record<Stage3D, LocalizedText>> = {
   animal: {
     g1: L(

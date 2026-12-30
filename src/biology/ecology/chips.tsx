@@ -3,8 +3,7 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { L } from '../common';
 import { useFmt } from '../fmt';
-import { useLogisticData, useLvData } from './data';
-import { useLv3D } from './lv3d/store';
+import { useLogisticData, useLvData, useLvRun } from './data';
 import { LV_DRIFT_WARN } from './ecology';
 import { useLogistic } from './store';
 
@@ -40,10 +39,9 @@ export function LogisticChips() {
 export function LvChips() {
   const Lz = useLocalized();
   const fmt = useFmt();
-  const data = useLvData();
-  const { eq } = data;
-  // The 3D habitat's endless run: V's drift since t = 0 over every span played (#205 C5).
-  const drift = useLv3D((s) => (s.active ? s.run?.drift : undefined)) ?? data.drift;
+  const { eq } = useLvData();
+  // V's drift since t = 0 over every span played (#205 C5).
+  const { drift } = useLvRun();
   // The accuracy check is for Advanced; Basic sees it when the result is no longer reliable.
   const advanced = useSettingsStore((s) => s.uiMode === 'advanced');
   return (

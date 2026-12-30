@@ -97,20 +97,14 @@ export const STAGE_NOTE: Record<StageId, LocalizedText> = {
 
 export interface DivisionState {
   pairs: number;
-  index: number;
-  playing: boolean;
   crossover: boolean;
   seed: number;
-  /** Mitosis 3D view: cell type, 3D on/off (2D fallback stays available), playback speed. */
+  /** Mitosis 3D view: cell type, 3D on/off (2D fallback stays available). */
   cellType: CellType;
   view3d: boolean;
-  speed: number;
-  /** Meiosis 3D view on/off (its own choice; the speed is shared with mitosis). */
+  /** Meiosis 3D view on/off (its own choice). */
   meiosisView3d: boolean;
 }
-
-/** Playback speeds offered by the 3D view. */
-export const SPEEDS = [0.5, 1, 2] as const;
 
 /**
  * Homologous pairs offered by the 2n selector (2n = 2 … 8). The 3D picture is drawn for these
@@ -120,13 +114,10 @@ export const PAIR_CHOICES = [1, 2, 3, 4] as const;
 
 export const useDivisionStore = create<DivisionState>()(() => ({
   pairs: 2,
-  index: 0,
-  playing: false,
   crossover: true,
   seed: 1,
   cellType: 'animal',
   view3d: true,
-  speed: 1,
   meiosisView3d: true,
 }));
 

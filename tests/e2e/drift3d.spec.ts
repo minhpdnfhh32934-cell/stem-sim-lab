@@ -2,7 +2,7 @@ declare const process: { env: Record<string, string | undefined> };
 import { expect, test, type Page } from '@playwright/test';
 import { driftRuns } from '../../src/biology/genetics/population';
 import { apportion } from '../../src/biology/view3d/sampling';
-import { openLab } from './nav';
+import { openLab, timeBar } from './nav';
 
 /**
  * The 3D archipelago of "Phiêu bạt di truyền": one island per run of the lesson's own model (the
@@ -126,7 +126,7 @@ test('genetic drift 3D: the archipelago follows the model’s runs through the g
   await expect.poll(() => frames(page), { timeout: 15_000 }).toBeGreaterThan(0);
 
   const player = view.locator('.bio3d__player');
-  const slider = player.getByRole('slider', { name: 'Thế hệ' });
+  const { slider } = timeBar(page);
   const fates = view.locator('[data-chip="fates"]');
   let runs = driftRuns(LESSON);
 

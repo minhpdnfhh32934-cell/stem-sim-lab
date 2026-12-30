@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { prefersReducedMotion } from '@/ui/three/availability';
 import {
   SYSTEMS,
   equilibriumConstant,
@@ -15,6 +14,12 @@ export interface EqEvent {
   label: { vi: string; en: string };
 }
 
+interface Leg {
+  t: number;
+  c: Record<string, number>;
+  T: number;
+}
+
 export interface EqState {
   systemId: string;
   kinetics: Kinetics;
@@ -23,7 +28,10 @@ export interface EqState {
   /** Live concentrations and time. */
   c: Record<string, number>;
   t: number;
-  running: boolean;
+  /** Where the run starts and what every disturbance made of it: any moment follows from these. */
+  legs: Leg[];
+  /** The furthest moment of this run (s): the time bar's range does not shrink while it is dragged. */
+  reached: number;
   history: { t: number[]; c: Record<string, number[]> };
   events: EqEvent[];
   version: number;
@@ -42,6 +50,8 @@ export const T_MAX = 800;
 
 /** Wall-clock budget of one animation tick; the numerical path stops early after it. */
 const STEP_BUDGET_MS = 25;
+/** Time between two samples of the chart (s), also across a jump of the time bar. */
+const SAMPLE_S = 0.1;
 
 export function systemOf(id: string): EquilibriumSystem {
   return SYSTEMS.find((s) => s.id === id) ?? (SYSTEMS[0] as EquilibriumSystem);
@@ -68,8 +78,8 @@ export const useEqStore = create<EqState>()(() => {
     initial: init,
     c: { ...init },
     t: 0,
-    // With reduced motion the lesson opens paused (#205 C3).
-    running: !prefersReducedMotion(),
+    legs: [{ t: 0, c: init, T: 298.15 }],
+    reached: 0,
     history: emptyHistory(s, init),
     events: [],
     version: 0,
@@ -90,11 +100,11 @@ export function resetEq(
     initial,
     c: { ...initial },
     t: 0,
+    legs: [{ t: 0, c: initial, T: patch.T ?? st.T }],
+    reached: 0,
     history: emptyHistory(s, initial),
     events: [],
     version: st.version + 1,
-    // A restart runs again; with reduced motion it keeps the learner's choice (#205 C3).
-    running: prefersReducedMotion() ? st.running : true,
     stalled: false,
   });
 }
@@ -107,19 +117,60 @@ export function resetEq(
 export function stepEq(dt: number): void {
   const st = useEqStore.getState();
   const s = systemOf(st.systemId);
-  const r = integrate(s, st.kinetics, st.T, st.c, st.t, dt, dt, {
+  const r = integrate(s, st.kinetics, st.T, st.c, st.t, dt, Math.min(dt, SAMPLE_S), {
     deadline: performance.now() + STEP_BUDGET_MS,
   });
   const t = r.t[r.t.length - 1] ?? st.t;
   if (!(t > st.t)) return;
   const history = st.history;
-  history.t.push(t);
-  for (const sp of speciesOf(s)) (history.c[sp] ??= []).push(r.final[sp] ?? 0);
+  history.t.push(...r.t.slice(1));
+  for (const sp of speciesOf(s))
+    (history.c[sp] ??= []).push(...r.c.slice(1).map((c) => c[sp] ?? 0));
   if (history.t.length > 3000) {
-    history.t.splice(0, 1);
-    for (const arr of Object.values(history.c)) arr.splice(0, 1);
+    const old = history.t.length - 3000;
+    history.t.splice(0, old);
+    for (const arr of Object.values(history.c)) arr.splice(0, old);
   }
-  useEqStore.setState({ c: r.final, t, version: st.version + 1 });
+  useEqStore.setState({
+    c: r.final,
+    t,
+    reached: Math.max(st.reached, t),
+    version: st.version + 1,
+  });
+}
+
+/** Moves the run to `time`: back to the last change before it, then on by the same kinetics. */
+export function moveEq(time: number): void {
+  const st = useEqStore.getState();
+  if (time < st.t) {
+    const leg = st.legs.findLast((x) => x.t <= time) ?? st.legs[0];
+    if (!leg) return;
+    const { history } = st;
+    const later = history.t.findIndex((t) => t > leg.t);
+    if (later >= 0) for (const list of [history.t, ...Object.values(history.c)]) list.splice(later);
+    if (history.t.length === 0) arrive(leg);
+    else useEqStore.setState({ c: { ...leg.c }, T: leg.T, t: leg.t, version: st.version + 1 });
+  }
+  for (;;) {
+    const { t, legs } = useEqStore.getState();
+    if (t >= time) return;
+    const next = legs.find((x) => x.t > t && x.t <= time);
+    const to = next?.t ?? time;
+    stepEq(to - t);
+    const now = useEqStore.getState();
+    // The step ran out of its time budget: the run is as far as it could be computed.
+    if (now.t < to - 1e-9) return;
+    if (!next) return;
+    arrive(next);
+  }
+}
+
+/** The mixture as a disturbance leaves it, at its own moment: a jump on the chart. */
+function arrive({ c, T, t }: Leg) {
+  const { history, systemId, version } = useEqStore.getState();
+  history.t.push(t);
+  for (const sp of speciesOf(systemOf(systemId))) (history.c[sp] ??= []).push(c[sp] ?? 0);
+  useEqStore.setState({ c: { ...c }, T, t, version: version + 1 });
 }
 
 /** Le Chatelier disturbances (applied instantly, recorded on the timeline). */
@@ -149,15 +200,13 @@ export function disturb(
         ? { vi: 'Nén: thể tích ½ (áp suất ×2)', en: 'Compress: ½ volume (×2 pressure)' }
         : { vi: 'Giãn: thể tích ×2', en: 'Expand: ×2 volume' };
   }
-  const s = systemOf(st.systemId);
-  st.history.t.push(st.t);
-  for (const sp of speciesOf(s)) (st.history.c[sp] ??= []).push(c[sp] ?? 0);
+  // Gone back to an earlier moment, the run takes another way from here.
   useEqStore.setState({
-    c,
-    T,
-    events: [...st.events, { t: st.t, label }],
-    version: st.version + 1,
+    legs: [...st.legs.filter((x) => x.t < st.t), { t: st.t, c, T }],
+    events: [...st.events.filter((x) => x.t <= st.t), { t: st.t, label }],
+    reached: st.t,
   });
+  arrive({ c, T, t: st.t });
 }
 
 export function currentQK(): { Q: number; K: number } {

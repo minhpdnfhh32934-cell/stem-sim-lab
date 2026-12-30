@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { withReducedMotion } from '@/ui/three/testing';
 import { GasStage } from './GasStage';
 import { Gas2D } from './gas';
+import { gasClock } from './gasClock';
 import { gasRuntime, resetGas, useGasStore } from './gasStore';
 import { maxwellBoltzmann } from './modules';
 
@@ -27,22 +28,54 @@ describe('a hand-edited file', () => {
   });
 });
 
-describe('GasStage on open (#205 C3)', () => {
-  it('runs, as before', () => {
-    useGasStore.setState({ running: false });
-    render(<GasStage mode="maxwell" />);
-    expect(useGasStore.getState().running).toBe(true);
-  });
+describe('the gas on the time bar (#495)', () => {
+  const moment = () => {
+    const g = gasRuntime.gas;
+    return [g?.time, ...Array.from(g?.x ?? [])];
+  };
 
-  it('opens paused with reduced motion, even when it was left running', () => {
+  it('opens running, and paused with reduced motion even when it was left running', () => {
+    gasClock.open();
+    expect(gasClock.get()?.playing).toBe(true);
     const restore = withReducedMotion();
     try {
-      useGasStore.setState({ running: true });
-      render(<GasStage mode="collision" />);
-      expect(useGasStore.getState().running).toBe(false);
+      gasClock.open();
+      expect(gasClock.get()?.playing).toBe(false);
     } finally {
       restore();
     }
+  });
+
+  it('runs on to a later moment by the same steps; the only way back is the start', () => {
+    useGasStore.setState({ mode: 'collision', n: 60 });
+    resetGas();
+    gasClock.play(true);
+    for (let i = 0; i < 60; i++) gasClock.advance(1 / 60);
+    gasClock.play(false);
+    const played = moment();
+    expect(played[0]).toBeCloseTo(6, 1);
+    gasClock.seek(3);
+    expect(moment()).toEqual(played);
+    gasClock.seek(0);
+    expect(gasRuntime.gas?.time).toBe(0);
+    expect(gasRuntime.history.t).toEqual([0]);
+    gasClock.seek(played[0] ?? NaN);
+    expect(moment()).toEqual(played);
+    expect(gasClock.get()?.text.vi).toBe('t = 6,0 τ');
+    gasClock.reset();
+    expect(gasRuntime.gas?.time).toBe(0);
+  });
+
+  it('never reaches the end of the bar: its range grows before', () => {
+    useGasStore.setState({ mode: 'collision', n: 50 });
+    resetGas();
+    for (const t of [53, 59, 60, 113, 120]) {
+      gasClock.seek(t);
+      const frame = gasClock.get();
+      expect(frame?.at).toBeCloseTo(t, 6);
+      expect(frame?.to).toBeGreaterThan(t);
+    }
+    resetGas();
   });
 });
 
@@ -81,10 +114,12 @@ describe('GasStage paused (#402)', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as never);
     try {
       render(<GasStage mode="maxwell" />);
-      expect(useGasStore.getState().running).toBe(true);
+      act(() => {
+        gasClock.play(true);
+      });
       expect(queue.size).toBeGreaterThan(0);
       act(() => {
-        useGasStore.setState({ running: false });
+        gasClock.play(false);
       });
       expect(queue.size).toBe(0);
       const before = drawn;
@@ -100,88 +135,47 @@ describe('GasStage paused (#402)', () => {
   });
 });
 
-describe('GasStage on any screen (#481)', () => {
+describe('the gas on any screen (#481)', () => {
   it.each([60, 165, 240])('advances by the same steps on a %i Hz screen', (hz) => {
-    let queue = new Map<number, FrameRequestCallback>();
-    let id = 0;
-    let now = performance.now() + hz * 100_000;
-    vi.spyOn(performance, 'now').mockImplementation(() => now);
-    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
-      queue.set(++id, cb);
-      return id;
-    });
-    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((n) => {
-      queue.delete(n);
-    });
+    useGasStore.setState({ mode: 'collision', n: 60 });
+    resetGas();
     const steps: number[] = [];
-    vi.spyOn(Gas2D.prototype, 'advance').mockImplementation((dt) => {
+    const advance = Object.getOwnPropertyDescriptor(Gas2D.prototype, 'advance')?.value as (
+      this: Gas2D,
+      dt: number,
+    ) => void;
+    vi.spyOn(Gas2D.prototype, 'advance').mockImplementation(function (this: Gas2D, dt) {
       steps.push(dt);
+      advance.call(this, dt);
     });
     try {
-      const view = render(<GasStage mode="collision" />);
-      act(() => {
-        for (let i = 0; i < hz * 2; i++) {
-          now += 1000 / hz;
-          const due = [...queue.values()];
-          queue = new Map();
-          for (const cb of due) cb(now);
-        }
-      });
-      view.unmount();
+      gasClock.play(true);
+      for (let i = 0; i < hz * 2; i++) gasClock.advance(1 / hz);
       // 6 reduced units a second, in steps of 1/30: 360 steps in 2 s.
       expect(new Set(steps)).toEqual(new Set([1 / 30]));
-      expect(Math.abs(steps.length - 360)).toBeLessThanOrEqual(6);
+      expect(Math.abs(steps.length - 360)).toBeLessThanOrEqual(1);
     } finally {
+      gasClock.play(false);
       vi.restoreAllMocks();
     }
   });
-});
 
-describe('GasStage samples (#481)', () => {
-  it('fall on the same times after a restart and a pause', () => {
-    let queue = new Map<number, FrameRequestCallback>();
-    let id = 0;
-    let now = performance.now() + 1e8;
-    vi.spyOn(performance, 'now').mockImplementation(() => now);
-    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
-      queue.set(++id, cb);
-      return id;
-    });
-    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((n) => {
-      queue.delete(n);
-    });
+  it('takes its samples at the same times after a restart and a pause', () => {
     const frames = (n: number) => {
-      act(() => {
-        for (let i = 0; i < n; i++) {
-          now += 1000 / 60;
-          const due = [...queue.values()];
-          queue = new Map();
-          for (const cb of due) cb(now);
-        }
-      });
+      for (let i = 0; i < n; i++) gasClock.advance(1 / 60);
     };
-    try {
-      const view = render(<GasStage mode="collision" />);
-      frames(7);
-      act(() => {
-        resetGas();
-      });
-      frames(7);
-      act(() => {
-        useGasStore.setState({ running: false });
-      });
-      act(() => {
-        useGasStore.setState({ running: true });
-      });
-      frames(30);
-      const t = gasRuntime.history.t;
-      expect(t.length).toBeGreaterThan(15);
-      t.forEach((x, i) => {
-        expect(x).toBeCloseTo(0.2 * i, 9);
-      });
-      view.unmount();
-    } finally {
-      vi.restoreAllMocks();
-    }
+    gasClock.play(true);
+    frames(7);
+    resetGas();
+    frames(7);
+    gasClock.play(false);
+    gasClock.play(true);
+    frames(30);
+    gasClock.play(false);
+    const t = gasRuntime.history.t;
+    expect(t.length).toBeGreaterThan(15);
+    t.forEach((x, i) => {
+      expect(x).toBeCloseTo(0.2 * i, 9);
+    });
   });
 });
