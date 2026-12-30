@@ -27,6 +27,7 @@ export const MURRAY: Source = {
   id: 'murray-dermott',
   citation:
     'C. D. Murray, S. F. Dermott — Solar System Dynamics, Cambridge University Press 1999, chương 2 (bài toán hai vật, phương trình Kepler)',
+  en: 'C. D. Murray, S. F. Dermott — Solar System Dynamics, Cambridge University Press 1999, chapter 2 (the two-body problem, Kepler’s equation)',
 };
 
 const EXTENSION = L(

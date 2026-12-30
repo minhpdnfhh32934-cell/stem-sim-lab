@@ -5,7 +5,7 @@ import {
   type MessageKey,
   type MessageParams,
 } from '@/app/i18n';
-import type { Source } from '@/core/data/dataset';
+import { citationIn, type Source } from '@/core/data/dataset';
 import { fmtQty } from '@/physics/common/tex';
 import type { StudioScenario } from './scenario';
 import {
@@ -217,7 +217,10 @@ export function reportBlocks(input: ReportInput): ReportBlock[] {
     unique.length > 0
       ? {
           kind: 'list',
-          items: unique.map((s) => (s.url ? `${s.citation} — ${s.url}` : s.citation)),
+          items: unique.map((s) => {
+            const line = citationIn(s, locale);
+            return s.url ? `${line} — ${s.url}` : line;
+          }),
         }
       : { kind: 'p', text: tr('studio.report.noSources') },
   );

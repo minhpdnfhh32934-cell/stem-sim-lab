@@ -69,12 +69,14 @@ export const sh10b25VirusDiseases: StudioScenario = {
       id: 'who-hiv-aids',
       citation:
         'World Health Organization — HIV and AIDS, fact sheet, 27 July 2026: “HIV can also be transmitted to a child during pregnancy and delivery.” (mẹ truyền HIV cho con cả khi sinh)',
+      en: 'World Health Organization — HIV and AIDS, fact sheet, 27 July 2026: “HIV can also be transmitted to a child during pregnancy and delivery.”',
       url: 'https://www.who.int/news-room/fact-sheets/detail/hiv-aids',
     },
     {
       id: 'he-2016-rsv-sbph',
       citation:
         'D.-C. He, J. Zhan, Z.-B. Cheng, L.-H. Xie — Viruliferous rate of small brown planthopper is a good indicator of rice stripe disease epidemics, Scientific Reports 6 (2016) 21376 (vector của virus sọc lá lúa: rầy nâu nhỏ Laodelphax striatellus)',
+      en: 'D.-C. He, J. Zhan, Z.-B. Cheng, L.-H. Xie — Viruliferous rate of small brown planthopper is a good indicator of rice stripe disease epidemics, Scientific Reports 6 (2016) 21376 (vector of the rice stripe virus: the small brown planthopper Laodelphax striatellus)',
       url: 'https://doi.org/10.1038/srep21376',
     },
   ],

@@ -228,6 +228,7 @@ function solve(p: Params, locale: Locale): Solution {
 const PRACTICAL = {
   ...sgk10(22),
   citation: `${sgk10(22).citation} (mới lấy tên bài và số trang từ mục lục, chưa đối chiếu nội dung với sách)`,
+  en: `${sgk10(22).citation} (lesson title and pages from the table of contents only, not yet checked against the book)`,
 };
 
 function card(p: Params): ScienceCardData {

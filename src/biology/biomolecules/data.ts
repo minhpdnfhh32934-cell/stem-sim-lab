@@ -76,7 +76,10 @@ export type BioBond = Biomolecule['bonds'][number];
 
 const dataset = loadDataset('biomolecules', BiomoleculeSchema, raw);
 export const BIOMOLECULES: readonly Biomolecule[] = dataset.items;
-export const BIOMOLECULES_SOURCE: Source = dataset.source;
+export const BIOMOLECULES_SOURCE: Source = {
+  ...dataset.source,
+  en: 'Chemical structures: PubChem (NCBI), each molecule with its CID, SMILES taken on 15/11/2026; 3D structures made with RDKit 2026.03.6 (ETKDG v3 + MMFF94), one conformer in the gas phase; the carbon chain of palmitic acid is stretched straight (every C–C–C–C torsion angle = 180°)',
+};
 
 export function moleculesOf(group: GroupId): Biomolecule[] {
   return BIOMOLECULES.filter((m) => m.group === group);

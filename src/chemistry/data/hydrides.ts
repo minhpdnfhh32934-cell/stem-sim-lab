@@ -32,4 +32,7 @@ export type Hydride = z.infer<typeof HydrideSchema>;
 
 const dataset = loadDataset('hydrides', HydrideSchema, raw);
 export const HYDRIDES: readonly Hydride[] = dataset.items;
-export const HYDRIDES_SOURCE: Source = dataset.source;
+export const HYDRIDES_SOURCE: Source = {
+  ...dataset.source,
+  en: 'Normal boiling points: the textbook SGK Hóa học 10 Kết nối tri thức (Table 13.1 p. 65; Table 22.2 p. 113) for the substances it lists; for the others: NIST Chemistry WebBook, SRD 69 (P. J. Linstrom, W. G. Mallard, eds.), or PubChem (NCBI), Boiling Point entries of the Hazardous Substances Data Bank, with the original document of each value. NIST/PubChem are also given as a second source for the substances in the book. Read on 15–16/11/2026.',
+};

@@ -74,7 +74,11 @@ export const CSRC = {
     citation: 'RDKit: Open-source cheminformatics (ETKDG conformer + MMFF94 optimisation)',
     url: 'https://www.rdkit.org',
   },
-  codata: { id: 'codata', citation: 'CODATA 2022 (NIST) — hằng số vật lý' },
+  codata: {
+    id: 'codata',
+    citation: 'CODATA 2022 (NIST) — hằng số vật lý',
+    en: 'CODATA 2022 (NIST) — physical constants',
+  },
 } satisfies Record<string, Source>;
 
 export { usePublishCard } from '@/modules/usePublishCard';

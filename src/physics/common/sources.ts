@@ -11,6 +11,7 @@ export const SRC = {
     id: 'sgk-vl10-kntt',
     citation:
       'Sách giáo khoa Vật lí 10, bộ Kết nối tri thức với cuộc sống, NXB Giáo dục Việt Nam (bài và trang ghi trên Thẻ Khoa học của từng bài)',
+    en: 'Sách giáo khoa Vật lí 10, bộ Kết nối tri thức với cuộc sống, NXB Giáo dục Việt Nam (each lesson’s Science Card names its lesson and pages)',
   },
   sgk11: {
     id: 'sgk-vl11',
@@ -24,6 +25,7 @@ export const SRC = {
     id: 'landau-mechanics',
     citation:
       'L. D. Landau, E. M. Lifshitz — Mechanics (Course of Theoretical Physics, Vol. 1), §11: chu kì con lắc qua tích phân elliptic',
+    en: 'L. D. Landau, E. M. Lifshitz — Mechanics (Course of Theoretical Physics, Vol. 1), §11: the period of a pendulum by an elliptic integral',
   },
   hairer: {
     id: 'hairer-wanner',
@@ -38,11 +40,13 @@ export const SRC = {
   codata: {
     id: 'codata',
     citation: 'CODATA 2022 (NIST) — hằng số vật lý',
+    en: 'CODATA 2022 (NIST) — physical constants',
   },
   hallidayCircular: {
     id: 'halliday-circular',
     citation:
       'D. Halliday, R. Resnick, J. Walker — Fundamentals of Physics, Wiley — ch. 4 (chuyển động tròn đều), ch. 6 (lực hướng tâm)',
+    en: 'D. Halliday, R. Resnick, J. Walker — Fundamentals of Physics, Wiley — ch. 4 (uniform circular motion), ch. 6 (centripetal force)',
   },
   sgk11knttWaves: {
     id: 'sgk-vl11-kntt-song',
@@ -53,11 +57,13 @@ export const SRC = {
     id: 'halliday-waves',
     citation:
       'D. Halliday, R. Resnick, J. Walker — Fundamentals of Physics, Wiley — ch. 16 (sóng trên dây, sóng dừng)',
+    en: 'D. Halliday, R. Resnick, J. Walker — Fundamentals of Physics, Wiley — ch. 16 (waves on a string, standing waves)',
   },
   hallidayInterference: {
     id: 'halliday-interference',
     citation:
       'D. Halliday, R. Resnick, J. Walker — Fundamentals of Physics, Wiley — ch. 17 (giao thoa theo hiệu đường đi, phách)',
+    en: 'D. Halliday, R. Resnick, J. Walker — Fundamentals of Physics, Wiley — ch. 17 (interference by path difference, beats)',
   },
   sgk11kntt: {
     id: 'sgk-vl11-kntt',
@@ -68,46 +74,55 @@ export const SRC = {
     id: 'halliday-electric',
     citation:
       'D. Halliday, R. Resnick, J. Walker — Fundamentals of Physics, Wiley — ch. 21 (định luật Coulomb), ch. 22 (điện trường), ch. 24 (điện thế), ch. 25 (tụ điện)',
+    en: 'D. Halliday, R. Resnick, J. Walker — Fundamentals of Physics, Wiley — ch. 21 (Coulomb’s law), ch. 22 (electric field), ch. 24 (electric potential), ch. 25 (capacitors)',
   },
   hallidayEm: {
     id: 'halliday-em',
     citation:
       'D. Halliday, R. Resnick, J. Walker — Fundamentals of Physics, Wiley — ch. 33 (sóng điện từ, thang sóng điện từ)',
+    en: 'D. Halliday, R. Resnick, J. Walker — Fundamentals of Physics, Wiley — ch. 33 (electromagnetic waves, the electromagnetic spectrum)',
   },
   hallidayCircuits: {
     id: 'halliday-circuits',
     citation:
       'D. Halliday, R. Resnick, J. Walker — Fundamentals of Physics, Wiley — ch. 26 (dòng điện, điện trở), ch. 27 (mạch điện, suất điện động, điện trở trong)',
+    en: 'D. Halliday, R. Resnick, J. Walker — Fundamentals of Physics, Wiley — ch. 26 (current, resistance), ch. 27 (circuits, emf, internal resistance)',
   },
   hallidayDrag: {
     id: 'halliday-drag',
     citation:
       'D. Halliday, R. Resnick, J. Walker — Fundamentals of Physics, Wiley — ch. 6 (lực cản, tốc độ giới hạn), ch. 14 (lực đẩy Archimedes)',
+    en: 'D. Halliday, R. Resnick, J. Walker — Fundamentals of Physics, Wiley — ch. 6 (drag, terminal speed), ch. 14 (Archimedes’ buoyant force)',
   },
   lamb: {
     id: 'lamb-hydrodynamics',
     citation:
       'H. Lamb — Hydrodynamics, 6th ed. (1932), ch. VI: quả cầu chuyển động trong chất lỏng lí tưởng có khối lượng kèm theo bằng nửa khối lượng chất lỏng bị chiếm chỗ',
+    en: 'H. Lamb — Hydrodynamics, 6th ed. (1932), ch. VI: a sphere moving in an ideal liquid has an added mass of half the mass of the liquid it displaces',
   },
   isa: {
     id: 'iso-2533',
     citation:
       'ISO 2533:1975 Standard Atmosphere — không khí ở mực nước biển, 15 °C: ρ = 1,225 kg/m³, μ = 1,7894·10⁻⁵ Pa·s',
+    en: 'ISO 2533:1975 Standard Atmosphere — air at sea level, 15 °C: ρ = 1.225 kg/m³, μ = 1.7894·10⁻⁵ Pa·s',
   },
   iapwsWater: {
     id: 'iapws-water',
     citation:
       'IAPWS 2008 (độ nhớt) và IAPWS-95 (khối lượng riêng, nguồn thứ hai sau SGK) — nước ở 20 °C, 101 325 Pa: μ = 1,0016 mPa·s, ρ = 998,21 kg/m³ (SGK Vật lí 10 Bảng 34.2 ghi 999 kg/m³, giá trị app dùng)',
+    en: 'IAPWS 2008 (viscosity) and IAPWS-95 (density, second source after the textbook) — water at 20 °C, 101 325 Pa: μ = 1.0016 mPa·s, ρ = 998.21 kg/m³ (the textbook Vật lí 10, Table 34.2, gives 999 kg/m³, the value the app uses)',
   },
   hoerner: {
     id: 'hoerner-drag',
     citation:
       'S. F. Hoerner — Fluid-Dynamic Drag (1965): hệ số cản của quả cầu nhẵn gần như không đổi (≈ 0,47) khi 10³ < Re < 2·10⁵',
+    en: 'S. F. Hoerner — Fluid-Dynamic Drag (1965): the drag coefficient of a smooth sphere is nearly constant (≈ 0.47) for 10³ < Re < 2·10⁵',
   },
   sciamReaction: {
     id: 'sciam-reaction-2012',
     citation:
       'D. Yuhas — Speedy Science: How Fast Can You React?, Scientific American, 24/5/2012 (thí nghiệm thước rơi; thời gian phản xạ trung bình 150–300 ms), scientificamerican.com/article/bring-science-home-reaction-time',
+    en: 'D. Yuhas — Speedy Science: How Fast Can You React?, Scientific American, 24 May 2012 (falling-ruler experiment; mean reaction time 150–300 ms), scientificamerican.com/article/bring-science-home-reaction-time',
   },
 } satisfies Record<string, Source>;
 
