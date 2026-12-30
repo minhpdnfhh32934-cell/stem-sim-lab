@@ -15,6 +15,7 @@ import {
   sphereDirections,
   type V3,
 } from './geometry';
+import { HOST, R, cycleAt } from './cycle';
 import { PART_TEXT, STAGES, STAGE_TEXT, VIRUS_PARTS, partsShown } from './parts';
 import { buildVirusScene } from './scene';
 import { restoreVirus, setEnveloped, setStage, useVirus } from './store';
@@ -313,5 +314,30 @@ describe('3D virus', () => {
     sc2.select?.('spikes');
     expect(sc2.state?.()).toMatchObject({ selected: null });
     naked.kit.dispose();
+  });
+});
+
+describe('the small picture of the five stages', () => {
+  const inHost = ([x, y]: readonly [number, number]) =>
+    x > HOST.x && x < HOST.x + HOST.w && y > HOST.y && y < HOST.y + HOST.h;
+
+  it('does what the text says: attaches, injects its DNA, is copied, packed, and leaves', () => {
+    expect(cycleAt(0).cores).toEqual([cycleAt(0).coat]);
+    const attached = cycleAt(1);
+    expect(attached.coat[1] + R).toBe(HOST.y);
+    expect(attached.cores).toEqual([attached.coat]);
+    const injected = cycleAt(2);
+    expect(injected.cores.map(inHost)).toEqual([true]);
+    // The coat stays outside, to the end.
+    for (const at of [2, 3, 4, 5]) expect(cycleAt(at).coat).toEqual(attached.coat);
+    const copied = cycleAt(3);
+    expect(copied.coats.map((c) => c.built)).toEqual(copied.cores.map(() => 1));
+    expect([...copied.cores, ...copied.coats.map((c) => c.at)].every(inHost)).toBe(true);
+    expect(injected.coats.every((c) => c.built === 0)).toBe(true);
+    for (const at of [4, 5]) {
+      const whole = cycleAt(at);
+      expect(whole.cores).toEqual(whole.coats.map((c) => c.at));
+      expect(whole.cores.every(inHost)).toBe(at === 4);
+    }
   });
 });

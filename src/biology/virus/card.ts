@@ -25,8 +25,8 @@ export const virusIllustration3d = (enveloped: boolean) =>
 export const VIRUS_CARD: ScienceCardData = {
   title: L('Cấu tạo của virus', 'The structure of a virus'),
   model: L(
-    'Sơ đồ định tính một hạt virus (virion) hình đa diện: lõi nucleic acid và vỏ protein (vỏ capsid); một số virus động vật có thêm vỏ ngoài là màng kép phospholipid với các gai glycoprotein. Năm giai đoạn nhân lên chỉ trình bày bằng chữ.',
-    'A qualitative diagram of one polyhedral virus particle (virion): a nucleic acid core and a protein coat (the capsid); some animal viruses also have an envelope, a phospholipid bilayer with glycoprotein spikes. The five stages of multiplication are given in words only.',
+    'Sơ đồ định tính một hạt virus (virion) hình đa diện: lõi nucleic acid và vỏ protein (vỏ capsid); một số virus động vật có thêm vỏ ngoài là màng kép phospholipid với các gai glycoprotein. Năm giai đoạn nhân lên trình bày bằng chữ, kèm một hình nhỏ minh họa theo cách của thể thực khuẩn.',
+    'A qualitative diagram of one polyhedral virus particle (virion): a nucleic acid core and a protein coat (the capsid); some animal viruses also have an envelope, a phospholipid bilayer with glycoprotein spikes. The five stages of multiplication are given in words, with a small illustration of the way a bacteriophage does it.',
   ),
   equations: [],
   assumptions: [
