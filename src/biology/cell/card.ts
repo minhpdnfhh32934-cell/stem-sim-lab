@@ -12,6 +12,12 @@ export const CELL_ILLUSTRATION = L(
   'Illustration — not to scale; the number of organelles drawn is only illustrative.',
 );
 
+/** The same for the 3D picture, which is drawn cut open and moves. */
+export const CELL_ILLUSTRATION_3D = L(
+  `${CELL_ILLUSTRATION.vi} Tế bào vẽ cắt mở cho thấy bên trong; chuyển động cũng là minh họa.`,
+  `${CELL_ILLUSTRATION.en} The cell is drawn cut open to show the inside; the motion is illustrative too.`,
+);
+
 const MODEL: Record<CellKind, LocalizedText> = {
   bacterium: L(
     'Sơ đồ định tính một tế bào vi khuẩn điển hình (nhân sơ): chưa có màng nhân; bào quan duy nhất trong tế bào chất là ribosome, không có bào quan có màng bao bọc.',

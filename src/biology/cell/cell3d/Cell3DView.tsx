@@ -7,7 +7,8 @@ import type { ReactNode } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { Bio3DView } from '../../view3d/Bio3DView';
 import type { SceneKit } from '../../view3d/kit';
-import { CELL_ILLUSTRATION } from '../card';
+import { useLivingMotion } from '../../view3d/primitives/livingMotion';
+import { CELL_ILLUSTRATION_3D } from '../card';
 import { CELL_KIND_NAME, PARTS, partsFor, type PartId } from '../parts';
 import { useCell } from '../store';
 import { buildCellScene } from './scene';
@@ -21,6 +22,7 @@ export function Cell3DView({ tools, showNames }: { tools?: ReactNode; showNames:
   const names = showNames
     ? Object.fromEntries(partsFor(kind).map((id) => [id, Lz(PARTS[id].name)]))
     : null;
+  const motion = useLivingMotion();
   const nameKey = names ? Object.values(names).join('|') : '';
   return (
     <Bio3DView
@@ -35,9 +37,15 @@ export function Cell3DView({ tools, showNames }: { tools?: ReactNode; showNames:
         },
         selected,
         callouts: names,
+        running: motion.running,
       }}
-      tools={tools}
-      caption={Lz(CELL_ILLUSTRATION)}
+      tools={
+        <>
+          {motion.button}
+          {tools}
+        </>
+      }
+      caption={Lz(CELL_ILLUSTRATION_3D)}
     />
   );
 }

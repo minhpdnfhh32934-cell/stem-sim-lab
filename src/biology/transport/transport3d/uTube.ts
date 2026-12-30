@@ -9,8 +9,7 @@
 import * as THREE from 'three';
 import { TUBE } from './osmosis';
 
-/** Bend radius of the tube's axis: just over the bore, so the glass never folds on itself. */
-export const U_BEND = 0.72;
+export const U_BEND = TUBE.bend;
 /** Inner face of the glass wall and the liquid's radius, as shares of the bore radius. */
 export const GLASS_INNER = 0.955;
 export const LIQUID_SHARE = 0.94;

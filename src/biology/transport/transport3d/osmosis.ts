@@ -51,16 +51,18 @@ export interface OsmosisFrame {
 export const TUBE = {
   a: 2.5,
   r: 0.62,
+  /** Bend radius of the tube's axis: just over the bore, so the glass never folds on itself. */
+  bend: 0.72,
   /** Scene height of the tallest liquid the model reaches (with head room above it). */
   height: 8.5,
   /** Glass above the tallest liquid. */
   headroom: 0.9,
   /** Ruler (x, right of the water arm) and the Δh bracket (x, between the arms). */
-  rulerX: 4.1,
+  rulerX: 4.5,
   bracketX: 0,
   /** Solute and water particle radii (illustration). */
-  soluteR: 0.1,
-  waterR: 0.11,
+  soluteR: 0.13,
+  waterR: 0.13,
 } as const;
 
 /** Solute particles drawn: a fixed sample (the solute never crosses, so it never changes). */
@@ -139,19 +141,26 @@ export const levelY = (m: OsmosisModel3D, h: number): number => h * m.perMetre;
 /** Top of the glass arms (scene units). */
 export const tubeTop = (): number => TUBE.height + TUBE.headroom;
 
-/** Fixed places of the solute sample in the solution column: radius share, angle, height share. */
+/**
+ * Fixed places of the solute sample in the solution: radius share, angle, share of the way along
+ * the tube from the membrane to the surface.
+ */
 export const SOLUTE_PLACES: readonly [number, number, number][] = (() => {
   const rand = rng(90_001);
   return Array.from({ length: SOLUTE_DRAWN }, (_, k) => {
-    // Height shares spread evenly (stratified), jittered within their layer.
+    // Shares of the way spread evenly (stratified), jittered within their layer.
     const v = (k + 0.15 + 0.7 * rand()) / SOLUTE_DRAWN;
     return [Math.sqrt(rand()), rand() * 2 * Math.PI, v] as [number, number, number];
   });
 })();
 
+/** Closest a solute particle's centre comes to the membrane (x = 0): it never touches it. */
+const SOLUTE_STOP = 0.32;
+
 /**
- * Solute particle j at a frame: in the solution arm (x = −a), between the bottom channel's top
- * and the liquid's surface; `phase` (s of animation) adds a small illustrative wobble.
+ * Solute particle j at a frame: in the solution, which is equally strong from the membrane along
+ * the channel, round the bend and up the arm (x = −a) to the surface; `phase` (s of animation)
+ * adds a small illustrative wobble.
  */
 export function soluteAt(
   m: OsmosisModel3D,
@@ -164,11 +173,19 @@ export function soluteAt(
   const pr = TUBE.soluteR;
   const room = TUBE.r * 0.9 - pr;
   const a = ang + 0.35 * Math.sin(phase * 0.9 + j);
-  const top = levelY(m, f.hL);
-  const span = Math.max(0, top - 2 * pr);
-  const y = pr + v * span + 0.04 * Math.sin(phase * 1.7 + j * 2.3);
-  out[0] = -TUBE.a + rr * room * Math.cos(a);
-  out[1] = top > 2 * pr ? Math.min(top - pr, Math.max(pr, y)) : top / 2;
+  const b = TUBE.bend;
+  const channel = TUBE.a - b - SOLUTE_STOP;
+  const arc = (b * Math.PI) / 2;
+  const armStart = b - TUBE.r;
+  const arm = Math.max(0, levelY(m, f.hL) - pr - armStart);
+  const way = channel + arc + arm;
+  const s = Math.min(way, Math.max(0, v * way + 0.04 * Math.sin(phase * 1.7 + j * 2.3)));
+  /** Turn of the tube there: 0 along the channel, π/2 up the arm. */
+  const turn = Math.min(arc, Math.max(0, s - channel)) / b;
+  /** From the bend's centre line: the particle's place across the bore. */
+  const side = rr * room * Math.cos(a) - b;
+  out[0] = -SOLUTE_STOP - Math.min(channel, s) + side * Math.sin(turn);
+  out[1] = armStart + Math.max(0, s - channel - arc) + side * Math.cos(turn);
   out[2] = rr * room * Math.sin(a);
   return out;
 }

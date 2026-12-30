@@ -1,22 +1,25 @@
 /**
  * The three.js scene of the osmosis half of "Khuếch tán & thẩm thấu" in 3D: a glass U-tube (one
- * continuous tube along the U, `uTube.ts`) on a stand, a semipermeable membrane disc at the
- * bottom junction, the solution (left) and pure water (right) at the model's heights — each
- * liquid one tube capped by a concave meniscus whose lowest point is the exact level (the standard
- * reading; the rim rising to the glass is illustration), clipped where that rim meets the wall —
- * on one vertical scale with a cm ruler (a plate with engraved marks; numbers drawn by the
- * page), the Δh bracket, the starting level, the solute sample (the particle recipe's cube) spread
- * over the solution column and illustrative water molecules crossing the membrane (`osmosis.ts`).
+ * continuous tube along the U, `uTube.ts`) clamped in a steel stand on a dark base, a semipermeable
+ * membrane disc held between two flanges at the bottom junction, the coloured solution (left) and
+ * pure water (right) at the model's heights — each liquid one tube capped by a concave meniscus
+ * whose lowest point is the exact level (the standard reading; the rim rising to the glass is
+ * illustration), clipped where that rim meets the wall — on one vertical scale with a cm ruler (a
+ * plate with engraved marks, in the plane of the tube's axis; numbers drawn by the page), the Δh
+ * bracket, the starting level, the solute sample (the particle recipe's cube) spread over the
+ * solution, up to the membrane, and illustrative water molecules crossing the membrane (`osmosis.ts`).
  * `setFrame`/`setPhase` allocate nothing; one SceneKit owns every geometry and material.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { drawStats, type DrawStats } from '@/ui/three/drawStats';
+import { mixLinear } from '@/ui/three/color';
 import { glass, roundedBox } from '@/ui/three/materials';
 import { visibleHits } from '@/ui/three/pick';
 import type { TagLayer } from '@/ui/three/tagLayer';
 import { NEUTRAL, SceneKit } from '../../view3d/kit';
 import { ROLES, structureColor } from '../../view3d/palette';
+import { addStandShadow, castMetal, prismGeometry } from '../../view3d/primitives/glassTank';
 import {
   fibrousMembrane,
   glassMeshes,
@@ -68,17 +71,19 @@ export interface OsmosisScene {
 const { a: A, r: R } = TUBE;
 /** Liquid radius inside the glass. */
 const LR = R * LIQUID_SHARE;
-/** The membrane disc's radius (a little wider than the glass). */
-const MEMBRANE_R = R * 1.05;
+/** The membrane disc's radius: its edge shows between the two flanges. */
+const MEMBRANE_R = R * 1.16;
 /**
  * How far the meniscus' rim rises above its lowest point (illustration). The lowest point is the
  * model's level — where a learner reads a concave water meniscus.
  */
 export const MENISCUS = 0.07;
-/** The stand: saddles under the channel, the base slab, room around the subject. */
-export const STAND = { saddle: 0.2, slab: 0.24, margin: 0.55 } as const;
+/** The stand: the tube's clearance over the tray, the tray, the base block, room around. */
+export const STAND = { saddle: 0.32, tray: 0.14, block: 0.4, margin: 0.55 } as const;
 /** The ruler plate: half width and depth, room above its top mark, mark lengths. */
-export const PLATE = { hw: 0.3, hd: 0.07, above: 0.4, major: 0.3, minor: 0.15 } as const;
+export const PLATE = { hw: 0.85, hd: 0.07, above: 0.4, major: 0.3, minor: 0.16 } as const;
+/** How much of the solute's colour the solution takes at its starting concentration. */
+const TINT = 0.9;
 
 type Side = 'solution' | 'water';
 
@@ -102,9 +107,12 @@ export function buildOsmosisScene(m: OsmosisModel3D, o: SceneOptions): OsmosisSc
   // ── Materials (theme tokens; the palette's roles) ────────────────────────────────────
   const muted = tok('--text-muted');
   // Liquids are tints, not roles: the solution takes the solute's hue, pure water the 2D's.
+  const water = tok('--chart-1');
+  const plain = new THREE.Color(mixLinear(water, tok('--bg-stage'), 0.85));
+  const strong = new THREE.Color(tok(ROLES.solute.token));
   const tints: Record<Side, string> = {
     solution: tok(ROLES.solute.token),
-    water: tok('--chart-1'),
+    water,
   };
   const surfacePlanes: Record<Side, THREE.Plane> = {
     solution: new THREE.Plane(new THREE.Vector3(0, -1, 0), 0),
@@ -116,7 +124,7 @@ export function buildOsmosisScene(m: OsmosisModel3D, o: SceneOptions): OsmosisSc
       glass(c, {
         opacity,
         roughness: 0.12,
-        rim: { color: c, alpha: 0.3, strength: 0.35, power: 2.2 },
+        rim: { color: c, alpha: 0.5, strength: 0.4, power: 2 },
       }),
     );
     // Each liquid ends at its own surface (renderer.localClippingEnabled; the meniscus closes
@@ -132,8 +140,15 @@ export function buildOsmosisScene(m: OsmosisModel3D, o: SceneOptions): OsmosisSc
   const waterMat = kit.solid(tok(ROLES.water.token), { roughness: 0.25, clearcoat: 0.6 });
   const inkMat = kit.solid(tok('--text'), { roughness: 0.5 });
   const faintMat = kit.solid(muted, { roughness: 0.5 });
-  const plateMat = kit.solid(tok('--border'), { roughness: 0.55, clearcoat: 0.2 });
-  const standMat = kit.solid(tok('--border-strong'), { roughness: 0.6, clearcoat: 0.2 });
+  // White on the light stage; on the dark one light enough to stand out from it.
+  const plateMat = kit.solid(mixLinear(tok('--bg-panel'), muted, 0.12), { roughness: 0.5 });
+  const cast = castMetal(kit);
+  const steel = kit.solid(tok('--place-steel'), { roughness: 0.32, metalness: 0.7 });
+  // Rods and flanges a shade darker than the tray, to stand out on the pale stage.
+  const rodMat = kit.solid(mixLinear(tok('--place-steel'), tok('--place-ink'), 0.5), {
+    roughness: 0.3,
+    metalness: 0.8,
+  });
   const accent = tok('--stage-accent');
   const haloMat = kit.glass(accent, {
     opacity: 0.1,
@@ -154,7 +169,7 @@ export function buildOsmosisScene(m: OsmosisModel3D, o: SceneOptions): OsmosisSc
   for (const g of glassParts) g.dispose();
   // The far wall's faint back face and the wall's inner face on High only (two more see-through
   // layers over the tall tube cost software and integrated GPUs); the rim still draws the tube.
-  glassMeshes(kit, glassware(kit), glassGeo, 5, high);
+  glassMeshes(kit, glassware(kit, { ink: true, edge: true }), glassGeo, 5, high);
   if (high) {
     const inner = shellLook(kit, structureColor(tok, 'glass'), {
       radius: 1,
@@ -182,8 +197,10 @@ export function buildOsmosisScene(m: OsmosisModel3D, o: SceneOptions): OsmosisSc
     };
     return mesh;
   };
-  const leftLiquid = liquidTube(-1, 'solution', 0.26);
-  const rightLiquid = liquidTube(1, 'water', 0.22);
+  const leftLiquid = liquidTube(-1, 'solution', 0.42);
+  const rightLiquid = liquidTube(1, 'water', 0.3);
+  const solutionMat = leftLiquid.material as THREE.MeshStandardMaterial;
+  const tint = new THREE.Color();
   // The recipe's bowl has its rim at y = 0; lifted so its lowest point is at y = 0 (the level).
   const menisci = kit.instanced(
     meniscusGeometry(kit, LR, MENISCUS).translate(0, MENISCUS, 0),
@@ -230,32 +247,90 @@ export function buildOsmosisScene(m: OsmosisModel3D, o: SceneOptions): OsmosisSc
   });
   rings.instanceMatrix.needsUpdate = true;
 
-  // ── The stand: a base slab with two saddles under the channel (one merged mesh) ──────
+  // ── The stand: a dark block with a steel tray, saddles under the channel, and a portal of
+  // steel rods behind the tube whose clips hold both arms above every level ────────────────
   const baseTop = -2 * R - STAND.saddle;
-  const baseBottom = baseTop - STAND.slab;
-  const baseX0 = -A - R - STAND.margin;
+  const plateTop = levelY(m, m.rulerCm / 100) + PLATE.above;
+  const blockTop = baseTop - STAND.tray;
+  const baseBottom = blockTop - STAND.block;
+  const rodX = -A - R - 0.75;
+  const baseX0 = rodX - STAND.margin;
   const baseX1 = TUBE.rulerX + PLATE.hw + STAND.margin;
   const baseCx = (baseX0 + baseX1) / 2;
-  const baseHz = R + STAND.margin;
-  const block = (cx: number, cy: number, hx: number, hy: number, hz: number) =>
-    roundedBox(Math.max(8, kit.seg), 6).scale(hx, hy, hz).translate(cx, cy, 0);
-  const standParts = [
-    block(baseCx, (baseTop + baseBottom) / 2, (baseX1 - baseX0) / 2, STAND.slab / 2, baseHz),
+  const baseHx = (baseX1 - baseX0) / 2;
+  const baseHz = R + STAND.margin + 0.25;
+  const slab = (out: number, y0: number, y1: number) =>
+    prismGeometry(kit, { hx: baseHx + out, hz: baseHz + out, r: 0.35 + out }, y0, y1);
+  const tray = kit.mesh(slab(-0.12, blockTop, baseTop), steel);
+  const block = kit.mesh(slab(0, baseBottom, blockTop), cast);
+  tray.position.x = block.position.x = baseCx;
+  const merged = (parts: THREE.BufferGeometry[], mat: THREE.Material) => {
+    const mesh = kit.mesh(kit.geometry(mergeGeometries(parts)), mat);
+    for (const g of parts) g.dispose();
+    mesh.raycast = () => undefined;
+    return mesh;
+  };
+  const rod = (r: number, length: number) => new THREE.CylinderGeometry(r, r, length, 16);
+  // The clips sit in the empty glass above the tallest level.
+  const clipY = top - 0.4;
+  const rodZ = -R - 0.32;
+  const rodTop = clipY + 0.45;
+  const barX1 = A + 0.35;
+  const steelParts = [
+    rod(0.1, rodTop - baseTop).translate(rodX, (rodTop + baseTop) / 2, rodZ),
+    rod(0.075, barX1 - rodX + 0.35)
+      .rotateZ(Math.PI / 2)
+      .translate((barX1 + rodX - 0.35) / 2, clipY, rodZ),
+    ...[-A, A].flatMap((x) => [
+      // The clip's band round the glass and its shank to the bar.
+      new THREE.CylinderGeometry(R + 0.05, R + 0.05, 0.2, sides, 1, true).translate(x, clipY, 0),
+      new THREE.TorusGeometry(R + 0.05, 0.035, 6, sides)
+        .rotateX(Math.PI / 2)
+        .translate(x, clipY + 0.1, 0),
+      new THREE.TorusGeometry(R + 0.05, 0.035, 6, sides)
+        .rotateX(Math.PI / 2)
+        .translate(x, clipY - 0.1, 0),
+      rod(0.06, 0.3)
+        .rotateX(Math.PI / 2)
+        .translate(x, clipY, rodZ + 0.15),
+    ]),
+    // The two flanges that hold the membrane.
     ...[-1, 1].map((s) =>
-      block(s * (A - 0.9), baseTop + STAND.saddle / 2, 0.22, STAND.saddle / 2 + 0.02, R * 0.8),
+      new THREE.TorusGeometry(R * 1.07, 0.06, 8, sides)
+        .rotateY(Math.PI / 2)
+        .translate(s * 0.14, -R, 0),
     ),
   ];
-  const stand = kit.mesh(kit.geometry(mergeGeometries(standParts)), standMat);
-  for (const g of standParts) g.dispose();
-  stand.raycast = () => undefined;
-  kit.shadow(baseBottom - 0.02, (baseX1 - baseX0) / 2 + 0.6, baseHz + 0.6, 0.22).position.x =
+  const frameMesh = merged(steelParts, rodMat);
+  const box3 = (x: number, y: number, z: number, w: number, h: number, d: number) =>
+    new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+  const castParts = [
+    // Saddles under the channel, the boss that joins rod and bar, the rod's foot.
+    ...[-1, 1].map((s) =>
+      box3(s * (A - 1.05), baseTop + STAND.saddle / 2, 0, 0.34, STAND.saddle + 0.05, 1.1),
+    ),
+    box3(rodX, clipY, rodZ, 0.34, 0.34, 0.34),
+    rod(0.24, 0.16).translate(rodX, baseTop + 0.08, rodZ),
+    // The ruler's foot and its dark back plate, seen as a border.
+    box3(
+      TUBE.rulerX,
+      (plateTop + baseTop) / 2 + 0.03,
+      -PLATE.hd - 0.02,
+      2 * PLATE.hw + 0.12,
+      plateTop - baseTop + 0.06,
+      0.06,
+    ),
+    box3(TUBE.rulerX, baseTop + 0.12, 0, 2 * PLATE.hw + 0.2, 0.24, 0.5),
+  ];
+  const fittings = merged(castParts, cast);
+  for (const mesh of [tray, block]) mesh.raycast = () => undefined;
+  addStandShadow(kit, { hx: baseHx, hz: baseHz, r: 0.35 }, baseBottom - 0.02, 1.6).position.x =
     baseCx;
 
   // ── Ruler: a plate standing on the base, marks engraved at the model's scale ─────────
   const ticks = rulerTicks(m);
   const minor = rulerMinorTicks(m);
-  const plateTop = levelY(m, m.rulerCm / 100) + PLATE.above;
-  const plate = kit.mesh(kit.roundedBox(6), plateMat);
+  const plate = kit.mesh(kit.geometry(new THREE.BoxGeometry(2, 2, 2)), plateMat);
   plate.scale.set(PLATE.hw, (plateTop - baseTop) / 2, PLATE.hd);
   plate.position.set(TUBE.rulerX, (plateTop + baseTop) / 2, 0);
   plate.raycast = () => undefined;
@@ -307,10 +382,10 @@ export function buildOsmosisScene(m: OsmosisModel3D, o: SceneOptions): OsmosisSc
   const waterAtNow = new Float32Array(WATER_DRAWN * 3);
 
   // ── Shadow maps (High on a discrete GPU): molecules and the ruler onto the stand ─────
-  const shadowRadius = Math.hypot((baseX1 - baseX0) / 2, top - baseTop, baseHz);
+  const shadowRadius = Math.hypot(baseHx, top - baseTop, baseHz);
   if (kit.groundShadows([baseCx, baseTop, 0], shadowRadius)) {
-    stand.receiveShadow = true;
-    for (const mesh of [solutes, waters, plate]) mesh.castShadow = true;
+    tray.receiveShadow = true;
+    for (const mesh of [solutes, waters, plate, frameMesh, fittings]) mesh.castShadow = true;
   }
 
   // ── Selection: a halo (molecule) or an accent ring (column surface, membrane) ────────
@@ -426,6 +501,11 @@ export function buildOsmosisScene(m: OsmosisModel3D, o: SceneOptions): OsmosisSc
     const yr = levelY(m, f.hR);
     setSurface('solution', 0, -A, yl);
     setSurface('water', 1, A, yr);
+    // The solution pales as it thins: its tint follows C / C₀.
+    tint.lerpColors(plain, strong, m.p.c0 > 0 ? (TINT * f.c) / m.p.c0 : 0);
+    solutionMat.color.copy(tint);
+    menisci.setColorAt(0, tint);
+    if (menisci.instanceColor) menisci.instanceColor.needsUpdate = true;
     menisci.instanceMatrix.needsUpdate = true;
     menisci.boundingSphere = null;
     const lo = Math.min(yl, yr);
@@ -437,11 +517,10 @@ export function buildOsmosisScene(m: OsmosisModel3D, o: SceneOptions): OsmosisSc
     box(ink, 1, bx, yl, 0.3 * k, 0.035 * k);
     box(ink, 2, bx, yr, 0.3 * k, 0.035 * k);
     ink.instanceMatrix.needsUpdate = true;
-    // Faint guides: from each surface across to the bracket.
+    // Faint guides in the plane of the tube: each surface is read off the ruler's marks.
     const fromL = -A + R;
-    const fromR = A - R;
-    box(guides, 0, (bx + fromL) / 2, yl, (bx - fromL) * k, 0.015 * k);
-    box(guides, 1, (bx + fromR) / 2, yr, (fromR - bx) * k, 0.015 * k);
+    box(guides, 0, (left + fromL) / 2, yl, left - fromL, 0.03);
+    box(guides, 1, (left + bx) / 2, yr, left - bx, 0.03);
     guides.instanceMatrix.needsUpdate = true;
     placeMolecules();
     placeSelection();
@@ -480,14 +559,16 @@ export function buildOsmosisScene(m: OsmosisModel3D, o: SceneOptions): OsmosisSc
     const yl = levelY(m, f.hL);
     const yr = levelY(m, f.hR);
     const out: LabelAnchor[] = [
-      { id: 'solution', point: [-A - R, Math.max(yl * 0.75, 0), R] },
-      { id: 'water', point: [A + R, Math.max(yr * 0.6, 0), R] },
+      // Low on the column (h₀ ≤ h_L ≤ 2h₀): never on the h₀ mark.
+      { id: 'solution', point: [-A - 0.6 * R, yl * 0.15, 0.8 * R] },
+      { id: 'water', point: [A + 0.6 * R, Math.max(yr * 0.6, 0), 0.8 * R] },
       // On the disc's upper front (not its lowest point, which sits over the stand).
       { id: 'semipermeable', point: [0, -R + 0.45 * MEMBRANE_R, 0.75 * MEMBRANE_R] },
       { id: 'ruler', point: [TUBE.rulerX, plateTop, PLATE.hd] },
-      { id: 'startLevel', point: [-A + R, startY, R] },
+      // On the arm's outer side: the Δh tag is between the arms.
+      { id: 'startLevel', point: [-A - R, startY, 0] },
     ];
-    read(soluteAtNow, 0, haloAt);
+    read(soluteAtNow, Math.round(0.55 * SOLUTE_DRAWN), haloAt);
     out.push({ id: 'solute', point: [haloAt.x, haloAt.y - TUBE.soluteR, haloAt.z] });
     read(waterAtNow, Math.floor(WATER_DRAWN / 3), haloAt);
     out.push({ id: 'waterMolecule', point: [haloAt.x, haloAt.y - TUBE.waterR, haloAt.z] });
@@ -501,9 +582,12 @@ export function buildOsmosisScene(m: OsmosisModel3D, o: SceneOptions): OsmosisSc
     const yr = levelY(m, f.hR);
     if (Math.abs(yl - yr) > 0.02) {
       const words = text.dh(f.dh * 100);
-      layer.add(words, TUBE.bracketX + 0.2, (yl + yr) / 2, 0, 'word', words.length);
+      // Cells of 10 px for letters of about 7: as wide as the tag, or it takes a ruler number's place.
+      const cells = Math.ceil(words.length * 0.75);
+      layer.add(words, TUBE.bracketX, (yl + yr) / 2, 0, 'word', cells);
     }
-    const numbersX = TUBE.rulerX + PLATE.hw + 0.3;
+    // On the plate, right of the marks.
+    const numbersX = TUBE.rulerX + PLATE.major / 2;
     for (const cm of ticks) {
       const words = text.tick(cm);
       layer.add(words, numbersX, levelY(m, cm / 100), PLATE.hd, 'tick', words.length);
@@ -532,7 +616,7 @@ export function buildOsmosisScene(m: OsmosisModel3D, o: SceneOptions): OsmosisSc
     },
     framePoints() {
       const pts: Vec3[] = [];
-      for (const x of [baseX0, TUBE.rulerX + PLATE.hw + 1])
+      for (const x of [baseX0, baseX1])
         for (const y of [baseBottom, top + lipT]) for (const z of [-R, R]) pts.push([x, y, z]);
       return pts;
     },

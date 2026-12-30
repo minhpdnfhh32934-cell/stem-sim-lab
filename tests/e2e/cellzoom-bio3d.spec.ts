@@ -78,9 +78,27 @@ test('cell → DNA 3D: six levels, scale bars and the not-to-scale glide', async
   await expect(page.getByText('Tế bào nhân thực — cấp 1/6')).toBeVisible();
 
   // "Phóng to": the chip says "not to scale" while the camera glides, then level 2.
+  // The page itself watches for the chip from before the click: drawn in software, the click came
+  // back after 1.3 s (trace, 29/12/2026), the 700 ms glide and its chip already over.
+  await page.evaluate(() => {
+    const w = window as unknown as { __chipSeen?: boolean };
+    new MutationObserver((_, observer) => {
+      const chip = [...document.querySelectorAll('.bio3d[data-lesson="cellToDna"] *')].find(
+        (e) => e.textContent === 'Chuyển cảnh giữa hai cấp — không theo tỉ lệ',
+      );
+      // As strict as `toBeVisible`: not `visibility: hidden`, and a box with a size.
+      const box = chip?.getBoundingClientRect();
+      if (!chip?.checkVisibility({ visibilityProperty: true }) || !box?.width || !box.height)
+        return;
+      w.__chipSeen = true;
+      observer.disconnect();
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
   const zoomIn = view.getByRole('button', { name: 'Phóng to' });
   await zoomIn.click();
-  await expect(view.getByText('Chuyển cảnh giữa hai cấp — không theo tỉ lệ')).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __chipSeen?: boolean }).__chipSeen))
+    .toBe(true);
   await expect(view.getByText('Cấp 2/6 · Nhân tế bào')).toBeVisible();
   await expect.poll(async () => (await hook(page))?.state?.level).toBe('nucleus');
   await expect(view.getByText('Chuyển cảnh giữa hai cấp — không theo tỉ lệ')).toHaveCount(0);

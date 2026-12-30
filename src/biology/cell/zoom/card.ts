@@ -77,12 +77,12 @@ const coreOu = lengthText(SIZES.coreParticleNmOu.value);
 
 const CAPTION: Record<ZoomLevel, LocalizedText> = {
   cell: {
-    vi: `Tế bào vẽ đường kính ${cell.vi} (một giá trị trong khoảng ${cellMin.vi} – ${cellMax.vi} của SGK), nhân ${nucleus.vi} đúng tỉ lệ; các bào quan khác là minh họa.`,
-    en: `The cell is drawn ${cell.en} across (a value within the textbook’s ${cellMin.en} – ${cellMax.en}), the ${nucleus.en} nucleus to scale; the other organelles are illustration.`,
+    vi: `Tế bào vẽ cắt mở, đường kính ${cell.vi} (một giá trị trong khoảng ${cellMin.vi} – ${cellMax.vi} của SGK), nhân ${nucleus.vi} đúng tỉ lệ; các bào quan khác là minh họa.`,
+    en: `The cell is drawn cut open, ${cell.en} across (a value within the textbook’s ${cellMin.en} – ${cellMax.en}), the ${nucleus.en} nucleus to scale; the other organelles are illustration.`,
   },
   nucleus: L(
-    'Màng nhân, lỗ màng nhân, hạch nhân (nhân con) và chất nhiễm sắc: hình dạng và số lượng là minh họa.',
-    'Envelope, pores, nucleolus and chromatin: shapes and numbers are illustration.',
+    'Nhân vẽ cắt mở. Màng nhân, lỗ màng nhân, hạch nhân (nhân con) và chất nhiễm sắc: hình dạng và số lượng là minh họa.',
+    'The nucleus is drawn cut open. Envelope, pores, nucleolus and chromatin: shapes and numbers are illustration.',
   ),
   chromosome: L(
     'Chỉ bề rộng chromatid theo số đo; chiều dài hai cánh là minh họa.',
@@ -152,8 +152,8 @@ const EXTRA: Record<ZoomLevel, readonly LocalizedText[]> = {
   fibre: [NO_30NM],
   nucleosome: [
     {
-      vi: `Bán kính trục DNA quấn quanh lõi histone trong hình = (${fibre.vi} − ${dna.vi}) / 2, tính từ hai số đo của SGK. Các histone vẽ cùng một màu, không tô riêng từng loại. DNA vẽ thành ống trơn, không vẽ từng cặp base.`,
-      en: `In the picture, the wrapped DNA’s axis radius = (${fibre.en} − ${dna.en}) / 2, computed from the two textbook sizes. The histones share one colour (the kinds are not told apart). The DNA is drawn as a smooth tube, without base pairs.`,
+      vi: `Bán kính trục DNA quấn quanh lõi histone trong hình = (${fibre.vi} − ${dna.vi}) / 2, tính từ hai số đo của SGK. Trong hình 3D, hai sắc của các histone chỉ để dễ nhìn, không chỉ loại histone; DNA là hai sợi xoắn quanh nhau, không vẽ từng cặp nucleotide.`,
+      en: `In the picture, the wrapped DNA’s axis radius = (${fibre.en} − ${dna.en}) / 2, computed from the two textbook sizes. In the 3D picture, the two tones of the histones only help the eye (they are not the kinds of histone), and the DNA is two strands wound around each other: its single base pairs are not drawn.`,
     },
     NO_30NM,
   ],

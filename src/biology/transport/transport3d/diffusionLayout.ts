@@ -22,10 +22,10 @@ export const BOX = {
   hy: 2.5,
   hz: 2.5,
   /** Half thickness of the membrane slab. */
-  mh: 0.1,
+  mh: 0.14,
   /** Particle radius and pore radius (illustration). */
-  r: 0.12,
-  poreR: 0.36,
+  r: 0.15,
+  poreR: 0.42,
   /** How far before a pore a crossing particle lines up with its channel. */
   gap: 0.32,
 } as const;
