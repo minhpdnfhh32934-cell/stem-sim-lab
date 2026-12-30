@@ -225,6 +225,49 @@ describe('createHandControl', () => {
     s.control.stop();
   });
 
+  it('sends a camera picture as it comes, never one left over, and one at a time', async () => {
+    for (const [tier, latency, count] of [
+      ['high', 8, 60],
+      ['low', 8, 40],
+      ['low', 28, 40],
+      // Slower than the camera: the rest of the time the computer is reading.
+      ['high', 48, 40],
+    ] as const) {
+      const s = setup({ tier: () => tier });
+      let now = 0;
+      // A camera of 30 pictures a second.
+      Object.defineProperty(s.video, 'currentTime', {
+        get: () => Math.floor(now / (1000 / 30) + 1e-9) / 30,
+      });
+      const started = s.control.start(2);
+      await flush();
+      const w = s.workers[0]!;
+      w.reply({ kind: 'ready' });
+      await started;
+      const ages: number[] = [];
+      let answerAt = Infinity;
+      for (; now < 2000; now++) {
+        if (now >= answerAt) {
+          answerAt = Infinity;
+          w.reply({ kind: 'result', id: w.frames().length, hands: [], pose: null });
+        }
+        const before = w.frames().length;
+        s.advance(1);
+        await vi.advanceTimersByTimeAsync(1);
+        if (w.frames().length > before) {
+          expect(w.frames()).toHaveLength(before + 1);
+          expect(answerAt).toBe(Infinity);
+          answerAt = now + latency;
+          ages.push(now - s.video.currentTime * 1000);
+        }
+      }
+      expect(Math.abs(ages.length - count)).toBeLessThanOrEqual(3);
+      if (latency < 33) expect(Math.max(...ages.slice(2))).toBeLessThanOrEqual(6);
+      s.control.stop();
+      resetHandRuntime();
+    }
+  });
+
   it('turns a result into the virtual pointer and clears it when the hand leaves', async () => {
     const s = setup();
     const w = await startReady(s);

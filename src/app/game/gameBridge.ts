@@ -83,6 +83,7 @@ export function installGameBridge(): () => void {
   w.simlabRooms = simlabRooms;
   w.simlabGame = simlabGame;
   return () => {
+    gameHand.watch(null);
     if (w.simlabRooms === simlabRooms) delete w.simlabRooms;
     if (w.simlabGame === simlabGame) delete w.simlabGame;
   };

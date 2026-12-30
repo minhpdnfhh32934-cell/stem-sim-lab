@@ -148,6 +148,84 @@ tay hạ xuống vẫn đi. Đi nhầm lúc không làm gì gần như không đ
   (`docs/GAME.md`): đổi luật năm hướng mà không đọc bàn tay bị cắt thì 6,7 %. Đo bằng một script thử trên máy phát
   triển, không nằm trong repo.
 
+## Luật đọc dấu sửa ngày 28/12/2026 (không train lại mạng)
+
+Người dùng thấy chơi bằng tay "còn quá khó" và chậm. Hai mạng giữ nguyên; chỉ luật trong `src/input/hand/play.ts` đổi:
+
+- **Hình đứng yên khi tay khép lại.** Góc nhìn không đi theo tay ở những lần đọc không chắc là tay xòe. Trước đây tay đang nắm
+  lại vẫn kéo hình đi, vật nhỏ trượt khỏi tâm và lần bấm E trượt theo. Tay xòe chỉ bị cắt đầu ngón ở mép trên hay hai bên thì
+  hình vẫn đi theo.
+- **Lần đọc không chắc không còn là phiếu cho dấu cũ** khi tay đang đổi dấu (trừ lúc đang nắm: nắm là một lần bấm).
+- **Báo nắm tay đang giữ và đi bao xa** (`HandPlay.hold`), để game kéo núm và bộ phận. Nó hết khi tay mở; khi quá 0,5 giây không
+  đọc chắc được là tay nắm (kể cả vì mép trên hay hai bên hình cắt mất một phần bàn tay; chỉ cổ tay ra dưới mép dưới thì không
+  sao); khi mất dấu tay quá 0,35 giây; khi lòng bàn tay xuống dưới mép dưới đủ ba lần đọc; hay khi một bàn tay khác vào chỗ đó.
+  Máy đọc chậm thì hết ở lần đọc đầu tiên sau mốc đó. Các mốc nằm ở `src/input/hand/times.ts`.
+
+Đo bằng cách phát lại tọa độ tay của 36 người **để học** của IPN Hand (12 người để chấm không được mở) qua `play.ts`
+trước và sau, bằng một công cụ thử trên máy phát triển, không nằm trong repo. Mạng dáng tay đã học từ chính 36 người này, nên số trên
+người lạ có thể kém hơn. Video được đọc 15 lần mỗi giây; cột 30 là nội suy.
+
+| Đo (trước → sau)                                        | 30 lần đọc/giây | 15            | 7,5           |
+| ------------------------------------------------------- | --------------- | ------------- | ------------- |
+| Giơ ngón trỏ tới lúc đi, trung bình                     | 480 → 448 ms    | 489 → 456 ms  | 674 → 608 ms  |
+| Tay nghỉ: hình giật, lần mỗi phút                       | 0,62 → 0,13     | 0,58 → 0,09   | 0,31 → 0,05   |
+| Cử chỉ khác: hình giật, lần mỗi phút                    | 2,92 → 1,15     | 2,94 → 1,07   | 1,83 → 0,41   |
+| Đang chỉ ngón trỏ thì bị ngắt, lần mỗi phút (kém đi)    | 6,02 → 6,40     | 5,58 → 5,78   | 5,22 → 5,34   |
+| Tay nghỉ: đi nhầm, phần thời gian (kém đi)              | 3,97 → 4,12 %   | 4,03 → 4,18 % | 3,75 → 3,76 % |
+| Chỉ bằng hai ngón: đi hoặc lùi, phần thời gian (kém đi) | 19,5 → 21,1 %   | 19,0 → 20,1 % | 14,9 → 15,8 % |
+| Bấm E nhầm lúc nghỉ, lần mỗi phút                       | 0,76 → 0,76     | 0,80 → 0,79   | 0,59 → 0,59   |
+| Cử chỉ khác: bấm E nhầm, lần mỗi phút                   | 2,53 → 2,50     | 2,44 → 2,39   | 1,89 → 1,85   |
+
+Trung vị từ lúc giơ ngón tới lúc đi gần như không đổi (0,20–0,37 giây): phần được là ở những lần chậm. Đã thử rút thời gian giữ dấu từ
+0,12 xuống 0,09 giây: không nhanh hơn trên những người này, mà bấm E nhầm lúc đang chỉ tăng 23 %, nên không dùng.
+
+**Sửa thêm ngày 29/12/2026, sau khi Codex soát và một lượt soát nữa** (cột "sau" ở bảng trên là số đo lại với các sửa này): lúc nào thì
+thôi giữ có một luật như trên; tay lỡ hở được tính từ lần đọc đầu tiên thấy hở tới lần đọc đầu tiên thấy nắm lại, nên ở 7,5 lần đọc mỗi giây ba lần
+đọc hở (0,4 giây) vẫn là một nắm tay, và một lần đọc không chắc lúc tay đang mở không làm việc đếm bắt đầu lại; máy đứng hình quá một
+giây thì nắm tay vẫn đang nắm là nắm tay cũ, kể cả khi vừa mất dấu tay ngay trước đó, hay khi quay lại nó bị mép hình cắt hoặc đọc không chắc một
+lúc (hình như vậy không nói gì về nắm tay; khoảng không có hình nào không tính là hở); một bàn tay khác vào chỗ của tay trước không làm nốt
+cú nắm đang dở và không mở nắm thay nó. Trên thước đo này không số nào kém đi: bấm E nhầm ít hơn một chút, cú vung nhận được và thời gian từ lúc giơ ngón tới lúc đi giữ nguyên. Đã thử cho bàn tay mới
+bắt đầu lại từ đầu hẳn (cả bước đi lẫn cú vung), nhưng phần lớn "bàn tay mới" là chính tay đó vừa đưa nhanh và bị mất một hình: bị ngắt lúc
+đang đi tăng 10–16 % và cú vung nhận được giảm 12–15 %, nên bước đi và cú vung vẫn đi tiếp như sau một lần mất dấu. Thước đo này
+không có ai kéo bằng nắm tay, nên việc giữ và thả chỉ được kiểm bằng test ở 7, 10 và 25 lần đọc mỗi giây.
+
+Codex soát lần hai tìm thêm bảy chỗ quanh cùng mấy luật này. Nguyên nhân chung: điều biết về một bàn tay nằm rải ở nhiều biến, mỗi biến được xóa
+ở một chỗ riêng, nên cùng một hình mà nghĩa khác đi sau một lần đứng hình, sau khi mất dấu hay khi có tay khác vào thay. Nay mỗi bàn tay có một hồ
+sơ, làm mới ở một chỗ, và "vẫn là nắm tay đó" chỉ tính từ điều đã thấy. `play.test.ts` thêm 1.000 chuỗi ngẫu nhiên ở mỗi nhịp 7, 10 và 25
+lần đọc mỗi giây (xòe, nắm, chỉ, không rõ, bị cắt, mất dấu, đứng hình tới 2 giây, tay khác, người khác, bảng mở hay đóng), kiểm ba điều luôn phải
+đúng: chưa thấy hở quá 0,5 giây thì một nắm tay chỉ là một lần bấm; xòe chắc 0,7 giây rồi nắm thì luôn là một lần bấm; 0,7 giây sau lần đọc nắm
+cuối cùng thì không giữ gì nữa. Các chuỗi đó, chạy thêm với nhiều hạt giống khác, tìm ra năm trường hợp cùng loại nữa, đã sửa.
+
+Lượt soát sau đó thấy các sửa trên làm mất bớt lần bấm: tay đã xòe, một hình đọc nhầm là nắm rồi ngay sau đó mất một hình, thì nắm tay thật
+liền sau bị coi là nắm tay cũ. Nay một hình nắm lẻ loi như vậy đợi hình sau mới tính. Phát 4.000 cú nắm **mô phỏng** nhanh liên tiếp qua `play.ts` ở
+30 lần đọc mỗi giây, nhiễu nhẹ: mất 0,35 % trước các sửa, 1,45 % sau chúng, 0,45 % bây giờ; nhiễu nặng như webcam: 18,3 → 23,3 → 19,6 %; không thêm
+lần bấm đôi nào đáng kể (dưới 0,03 %). Đo bằng một script thử, không nằm trong repo.
+
+**Còn yếu, đã biết, hiếm và ít hại:**
+
+- Mất dấu nắm tay một thoáng (0,2 giây) ngay trước lúc máy đứng hình 0,5–1 giây, rồi quay lại mà còn đọc không chắc: có thể thành một lần
+  bấm E nữa, vì tổng thời gian mất dấu đã quá 0,5 giây.
+- Game đứng hình đúng lúc, trong một khung hình, tay vừa nắm vừa kéo vừa mở: game chỉ thấy một cú nắm rồi mở, nên làm việc
+  của cú nắm (như mở các nút chọn) thay vì kéo bộ phận.
+- Bảng vừa đóng (hay vừa qua cửa) mà bàn tay đó đang không xòe rõ và chưa được thấy xòe từ lúc ấy (đang chỉ, đang bị cắt, đang nắm dở): nắm tay
+  đầu tiên không bấm gì, cú sau thì có. Tay đang xòe rõ lúc bảng đóng thì nắm ngay cũng là một cú bấm.
+- Một bảng (hay bảng tạm dừng) mở rồi đóng lại giữa hai lần hỏi, khi không có lần đọc và không có khung hình nào xen vào, thì không ai thấy: việc tay
+  đang làm đi tiếp như chưa có bảng nào.
+
+**Người mô phỏng** (chương trình điều khiển game thật qua `play.ts`, 40 lần mỗi việc) nhắm và bấm E vào một vật 4 cm, khi luật này và phần
+sửa của game cùng chạy: trung vị 10,0 → 3,2 giây khi đọc tay tốt và đã quen, 9,1 → 3,4 giây với kiểu đọc của webcam và người mới; trúng
+ngay lần nắm đầu 33 → 90 % và 18 → 95 % (`docs/GAME.md`). Đi tới chỗ cần tới thì không nhanh hơn. Đây là tay giả lập.
+
+**Nối hai nửa (SimLab và game).** `HandPlay` có hai bản khai báo, `src/app/game/gameHand.ts` và `game/src/platform/net/simlabHost.ts`; `gameHand.test.ts` làm
+typecheck báo lỗi khi hai bản khác nhau. Game nhận mọi lần đọc trong giây vừa qua theo thứ tự (`readings`) và đi qua từng lần một, nên kết quả không phụ
+thuộc tốc độ khung hình (`src/app/game/handFrames.test.ts`). Lần đọc nào còn mới do hai số quyết định: số thứ tự `n` lớn hơn lần cuối game đã đi qua, và
+`world` đúng là cảnh đang hiện. `world` là câu trả lời của game (`HandInput.world`) khi SimLab hỏi đúng lúc lần đọc đó tới: mỗi cảnh, và mỗi lần cảnh hiện lại
+sau một bảng, là một số khác; đang bị che thì không có số. Qua một cánh cửa số tăng đúng 1: lệnh cũ bị bỏ nhưng bước đi vẫn tiếp tục (quyết định 18/12/2026: chỉ hạ tay hẳn
+hay dấu khác mới dừng); sau một bảng số tăng từ 2 trở lên và phải làm dấu mới. `src/app/game/handPlaysGame.test.ts` đưa khớp của một bàn tay **vẽ** (không phải người) qua đúng mạng và luật của app vào game không
+màn hình: kéo quả nặng rồi thả, đặt cổng quang vào một vạch, chọn một trong hai việc, lấy viên bi nằm cạnh tâm ngắm.
+
+**Chưa có người thật nào thử những thay đổi này**, kể cả việc kéo bằng nắm tay.
+
 ## Cú vung của nắm tay (thử nghiệm, 18/12/2026)
 
 Đẩy tới trước, vung sang trái, sang phải, vung nhanh lên: một mạng nhỏ thứ hai (3.317 con số) đọc đường đi

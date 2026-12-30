@@ -75,6 +75,8 @@ interface Drag extends Aimed {
   atEnd: boolean;
   /** A fitted piece's slide: whether the station took a setting from this hold yet. */
   taken: boolean;
+  /** Taken by a hand before the camera (the mouse's button may hold it on). */
+  readonly hand: boolean;
 }
 
 /**
@@ -85,6 +87,18 @@ export const HANDLE_HIT_SOFT = 0.15;
 export const HANDLE_HIT_HARD = 0.6;
 /** A fitted piece's slide under fine adjust (Shift held) moves this share of what the view does. */
 export const FINE_ADJUST = 0.25;
+
+/** A closed hand moved this much of its reach takes a part along its whole track (`InputState.grip`). */
+const HAND_SPAN = 0.5;
+/**
+ * It does so from this speed on (reach/s). Slower, the part moves less, down to SLOW of it, or on a
+ * scale down to one graduation for NOTCH of reach: a hand in the air is steadied, not only slowed.
+ */
+const HAND_QUICK = 0.3;
+const HAND_SLOW = 0.15;
+const HAND_NOTCH = 0.01;
+/** A track seen shorter than this share of its length runs away from the eye: up is away then. */
+const END_ON = 0.15;
 
 /**
  * Where a slide let go at `value` settles (owner's decision 2026-12-05): on its scale's nearest
@@ -170,7 +184,8 @@ export function nearestSetting(p: ExperimentParameter, value: number): number {
  * Apparatus parts slid by hand (Phú 2026-11-30: "cầm vật di chuyển qua lại ở trong khung đường
  * đó, không thể cầm ra ngoài"): an item's `bench.handles`. Aimed at on its apparatus, a part is
  * offered first ("Drag the glider"); the left mouse button held (Phú 2026-11-30: no E), the view
- * slides it along its track, never off it; striking an end fast is told (HandleHitLimit).
+ * slides it along its track, never off it; striking an end fast is told (HandleHitLimit). A closed
+ * hand before the camera holds the part as that button does, and moves it itself (`InputState.grip`).
  * A part that is a parameter sets it with the desk's own command (`ExperimentCommand` set: the
  * station's rules, locks and other players as for the dial), snapped to a setting; one drawn from
  * a model variable is left where the hand puts it (`stations.placeByHand`) until a run starts from
@@ -187,6 +202,9 @@ export class HandleSystem implements GameSystem {
   private readonly origin: Vec3 = [0, 0, 0];
   private readonly axis: Vec3 = [0, 0, 0];
   private readonly point: Vec3 = [0, 0, 0];
+  /** Where a track's point and the next one are seen (`seen`). */
+  private readonly from: Vec3 = [0, 0, 0];
+  private readonly to: Vec3 = [0, 0, 0];
   /** What the HUD was last told (HandleAimChanged): the part aimed at, and whether it slides. */
   private told: { handle: BenchHandle | null; sliding: boolean } = { handle: null, sliding: false };
   private readonly normal: Vec3 = [0, 0, 0];
@@ -213,6 +231,19 @@ export class HandleSystem implements GameSystem {
     return this.drag !== null;
   }
 
+  private get holding(): boolean {
+    const { input } = this.deps;
+    return input.grip !== null || input.isHeld('throw');
+  }
+
+  /** Where the part being slid is (world, into `out`); false when none is. */
+  heldAt(out: Vec3): boolean {
+    if (!this.drag) return false;
+    this.trackPoint(this.drag, this.drag.value);
+    for (let i = 0; i < 3; i++) out[i] = this.point[i] ?? 0;
+    return true;
+  }
+
   /** Whether the part slid or aimed at takes fine adjust (Shift): a fitted piece's line slide. */
   get fineAdjustable(): boolean {
     const handle = this.drag?.handle ?? this.aimed?.handle;
@@ -235,7 +266,7 @@ export class HandleSystem implements GameSystem {
     if (drag) {
       const view = this.benchView(drag.entity.id);
       if (
-        !input.isHeld('throw') ||
+        !this.holding ||
         state.session.phase !== 'playing' ||
         !view ||
         view.session.state === 'running'
@@ -246,13 +277,19 @@ export class HandleSystem implements GameSystem {
       }
       this.view();
       this.line(drag);
-      const along = valueNearestRay(this.origin, this.axis, this.eye, this.dir);
-      if (along === null) return;
       const { range } = drag.handle;
-      const wanted = along + drag.offset;
+      const along = valueNearestRay(this.origin, this.axis, this.eye, this.dir);
+      let wanted: number;
+      if (input.grip) wanted = drag.value + this.byHand(drag, input.grip, dt);
+      else {
+        if (along === null) return;
+        wanted = along + drag.offset;
+      }
       const value = clamp(wanted, range[0], range[1]);
       const speed = strikeSpeed(drag, drag.value, wanted, value, range, dt);
       drag.value = value;
+      // The mouse may take it over from the hand: it goes on from here, without a jump.
+      if (input.grip && along !== null) drag.offset = value - along;
       if (speed !== null && speed >= HANDLE_HIT_SOFT) this.struck(drag, value, speed);
       this.apply(drag, view, value);
       return;
@@ -322,6 +359,8 @@ export class HandleSystem implements GameSystem {
   }
 
   private grab(aimed: Aimed): void {
+    // The mouse takes it over from a hand, or that hand closes on it again: the same hold goes on.
+    if (this.drag?.hand) return;
     if (isSlide(aimed.handle)) {
       this.grabSlide(aimed, aimed.handle);
       return;
@@ -340,6 +379,7 @@ export class HandleSystem implements GameSystem {
       value: now,
       atEnd: now <= low || now >= high,
       taken: false,
+      hand: this.deps.input.grip !== null,
       fine: false,
       fineBase: now,
       fineAlong: 0,
@@ -374,7 +414,8 @@ export class HandleSystem implements GameSystem {
     // A swing drawn (the pendulum's bob) follows the view itself: it goes where it is drawn. A part
     // turned about a pivot (the launcher's barrel) keeps its offset, as a line does: taken anywhere
     // within its aim's reach, it does not jump to the view's angle about the pivot.
-    const follows = slide.arc && slide.id === 'draw';
+    // Held by a closed hand it moves from where it is, whatever the view does.
+    const follows = slide.arc && slide.id === 'draw' && !this.deps.input.grip;
     const offset = follows || along === null ? 0 : now - along;
     this.drag = {
       ...aimed,
@@ -383,6 +424,7 @@ export class HandleSystem implements GameSystem {
       value: now,
       atEnd: now <= low || now >= high,
       taken: false,
+      hand: this.deps.input.grip !== null,
       fine: false,
       fineBase: now,
       fineAlong: 0,
@@ -404,7 +446,7 @@ export class HandleSystem implements GameSystem {
   private updateSlide(drag: Drag, slide: HandSlide, dt: number): void {
     const { state, input, stations } = this.deps;
     const id = drag.entity.id;
-    if (!input.isHeld('throw') || state.session.phase !== 'playing' || !stations.handSlides(id)) {
+    if (!this.holding || state.session.phase !== 'playing' || !stations.handSlides(id)) {
       this.drag = null;
       // Held and let go where it stood (a hanger already at the distance wanted): its setting is
       // taken there, as when it is slid (its step done). A swing and a draw took it at the grab.
@@ -444,13 +486,38 @@ export class HandleSystem implements GameSystem {
       return;
     }
     this.view();
+    const wanted = input.grip
+      ? drag.value + this.byHand(drag, input.grip, dt)
+      : this.byView(drag, slide);
+    if (wanted === null) return;
+    const value = clamp(wanted, slide.range[0], slide.range[1]);
+    const speed = slide.arc ? null : strikeSpeed(drag, drag.value, wanted, value, slide.range, dt);
+    drag.value = value;
+    if (input.grip) {
+      // The mouse goes on from here too (as in `update`).
+      const along = this.along(slide);
+      if (along !== null) drag.offset = value - along;
+      drag.fine = false;
+    }
+    if (speed !== null && speed >= HANDLE_HIT_SOFT) {
+      this.line(drag);
+      this.struck(drag, value, speed);
+    }
+    if (value !== drag.last && stations.slideByHand(id, slide.id, value)) {
+      drag.last = value;
+      drag.taken = true;
+    }
+  }
+
+  /** The value the view takes a slide held to (not yet inside its range), or null: it cannot tell. */
+  private byView(drag: Drag, slide: HandSlide): number | null {
     let along = this.along(slide);
-    if (along === null) return;
+    if (along === null) return null;
     // An angle about a pivot goes on past ±180° from where it was (no wrap round to the far end).
     if (slide.arc) along += 360 * Math.round((drag.value - drag.offset - along) / 360);
     // Fine adjust while Shift is held (a line, not a swing): taken up or let go mid-drag, the part
     // goes on from where it is, without a jump.
-    const fine = !slide.arc && slide.id !== 'draw' && input.isHeld('run');
+    const fine = !slide.arc && slide.id !== 'draw' && this.deps.input.isHeld('run');
     if (fine !== drag.fine) {
       drag.fine = fine;
       if (fine) {
@@ -460,20 +527,61 @@ export class HandleSystem implements GameSystem {
         drag.offset = drag.value - along;
       }
     }
-    const wanted = fine
-      ? drag.fineBase + (along - drag.fineAlong) * FINE_ADJUST
-      : along + drag.offset;
-    const value = clamp(wanted, slide.range[0], slide.range[1]);
-    const speed = slide.arc ? null : strikeSpeed(drag, drag.value, wanted, value, slide.range, dt);
-    drag.value = value;
-    if (speed !== null && speed >= HANDLE_HIT_SOFT) {
-      this.line(drag);
-      this.struck(drag, value, speed);
+    return fine ? drag.fineBase + (along - drag.fineAlong) * FINE_ADJUST : along + drag.offset;
+  }
+
+  /**
+   * How far (its units) a closed hand moves the part this frame: the hand's movement along the track
+   * as the player sees it there (a swing: along its arc).
+   */
+  private byHand(drag: Drag, grip: { x: number; y: number }, dt: number): number {
+    const { handle, value } = drag;
+    const [low, high] = handle.range;
+    // A step along the track, inside it, seen from the eye: how far right and down it goes.
+    const step = (value > (low + high) / 2 ? -1 : 1) * (high - low) * 1e-3;
+    this.trackPoint(drag, value);
+    const from = this.seen(this.from);
+    this.trackPoint(drag, value + step);
+    const to = this.seen(this.to);
+    if (!from || !to || dt <= 0) return 0;
+    let x = this.to[0] - this.from[0];
+    let y = this.to[1] - this.from[1];
+    const length = Math.hypot(this.to[2] - this.from[2], x * this.from[2], y * this.from[2]);
+    const across = Math.hypot(x, y) * this.from[2];
+    if (across < END_ON * length || across === 0) {
+      x = 0;
+      y = this.to[2] > this.from[2] ? -1 : 1;
     }
-    if (value !== drag.last && stations.slideByHand(id, slide.id, value)) {
-      drag.last = value;
-      drag.taken = true;
+    const way = ((grip.x * x + grip.y * y) / Math.hypot(x, y)) * Math.sign(step);
+    const all = (high - low) / HAND_SPAN;
+    const notch = isSlide(handle) ? handle.notch : undefined;
+    const slow = notch === undefined ? HAND_SLOW : Math.min(HAND_SLOW, notch / HAND_NOTCH / all);
+    return way * all * clamp(Math.hypot(grip.x, grip.y) / dt / HAND_QUICK, slow, 1);
+  }
+
+  /** Where `point` is seen: right and down of the view's middle (tangents) and how deep (m), or false. */
+  private seen(out: Vec3): boolean {
+    const { eye, dir, point } = this;
+    for (let i = 0; i < 3; i++) out[i] = (point[i] ?? 0) - (eye[i] ?? 0);
+    const depth = dot(out, dir);
+    const level = Math.hypot(dir[0], dir[2]);
+    if (depth < 0.05 || level < 1e-6) return false;
+    const right = (out[2] * dir[0] - out[0] * dir[2]) / level;
+    const up = out[1] * level - ((out[0] * dir[0] + out[2] * dir[2]) / level) * dir[1];
+    out[0] = right / depth;
+    out[1] = -up / depth;
+    out[2] = depth;
+    return true;
+  }
+
+  /** A part's point at value `v` of its track (world, into `point`). */
+  private trackPoint(aimed: Aimed, v: number): void {
+    if (isSlide(aimed.handle)) {
+      this.slidePoint(aimed.handle, v);
+      return;
     }
+    this.line(aimed);
+    for (let i = 0; i < 3; i++) this.point[i] = (this.origin[i] ?? 0) + (this.axis[i] ?? 0) * v;
   }
 
   /**
@@ -513,7 +621,7 @@ export class HandleSystem implements GameSystem {
 
   /** The fitted piece's slide the view passes nearest to, within reach and its radius. */
   private aimSlide(entity: WorldEntity, slides: readonly HandSlide[]): Aimed | null {
-    this.view();
+    this.view(true);
     let best: Aimed | null = null;
     let nearest = this.deps.reach;
     for (const slide of slides) {
@@ -578,7 +686,7 @@ export class HandleSystem implements GameSystem {
     const handles = entity?.item.bench?.handles;
     const view = entity && handles ? this.benchView(entity.id) : null;
     if (!entity || !handles || !view) return null;
-    this.view();
+    this.view(true);
     let best: Aimed | null = null;
     let nearest = this.deps.reach;
     for (const handle of handles) {
@@ -606,10 +714,13 @@ export class HandleSystem implements GameSystem {
     return view?.kind === 'bench' ? view : null;
   }
 
-  /** The eye and the view's direction now. */
-  private view(): void {
+  /**
+   * The eye and the view's direction now. A part being dragged goes by the view itself: bent to what
+   * lies beside it (`near`), with the camera on, the view would follow the part it moves.
+   */
+  private view(near = false): void {
     // The eye's view, or the mouse's ray through the assembly view (Phase N8a).
-    aimRay(this.deps.state, this.eye, this.dir);
+    aimRay(this.deps.state, this.eye, this.dir, near);
   }
 
   /** The part's track in the world: `origin` and `axis`, from the rig's frame. */

@@ -106,8 +106,8 @@ function setup() {
     },
   );
   /** One frame with the hand at (x, y) of the view, closed or not; null: no hand. */
-  const frame = (at: { x: number; y: number; pressed: boolean } | null) => {
-    cursor = at;
+  const frame = (at: { x: number; y: number; pressed: boolean; revision?: number } | null) => {
+    cursor = at && { revision: 1, ...at };
     hand.update();
   };
   const openPanel = (open: boolean) => {
@@ -174,7 +174,7 @@ describe('the hand as a pointer over a panel', () => {
     const { frame } = setup();
     const button = new Box('button');
     under = button;
-    const owned = (at: typeof AT, revision: number) => ({ ...at, revision }) as HandPlay['cursor'];
+    const owned = (at: typeof AT, revision: number) => ({ ...at, revision });
 
     frame(owned(AT, 1));
     frame(owned(CLOSED, 1));

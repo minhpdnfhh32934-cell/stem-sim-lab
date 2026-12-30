@@ -22,6 +22,17 @@ const QUICK_SLOTS = 1.3;
 export const FAST_PATIENCE = 30;
 
 /**
+ * A camera picture has just come (`now`, ms): when the next one is due if this one is sent, or null:
+ * too early at this rate, and it is passed over. Sent later it would be old; the next one is taken as it
+ * comes. Half a slot of slack takes every picture of a camera as quick as the rate, and makes up for a late
+ * one; each one sent still costs a whole slot, so no more go out than the rate allows.
+ */
+export function nextDue(now: number, dueAt: number, hz: number): number | null {
+  const slot = 1000 / hz;
+  return now < dueAt - slot / 2 ? null : Math.max(dueAt, now - slot / 2) + slot;
+}
+
+/**
  * Own overload ladder of the tracker: it lowers how often the hand is read, never the
  * simulation (the stage keeps its tier), and climbs back once frames are quick again (the first
  * ones are slow while the models warm up). `slowed` is true whenever the rate is below what the
