@@ -1,6 +1,6 @@
 declare const process: { env: Record<string, string | undefined> };
 import { expect, test, type Page } from '@playwright/test';
-import { openLab } from './nav';
+import { openLab, openingRunOver } from './nav';
 
 /**
  * SH10 KNTT Bài 5 and Bài 24 in 3D (#255 round 1g): the biomolecule ball-and-stick and the
@@ -125,6 +125,10 @@ test('Khái quát về virus: capsid, envelope switch, a part card, five stages'
   }).toPass({ timeout: 30_000 });
 
   const steps = page.locator('.virus-steps');
+  // The five stages run once on the time bar when the lesson opens (#495).
+  await openingRunOver(page);
+  await expect(steps.getByText(/Giai đoạn 5: Giải phóng\./)).toBeVisible();
+  await steps.getByRole('radio', { name: '1. Hấp phụ' }).click();
   await expect(steps.getByText(/Giai đoạn 1: Hấp phụ\./)).toBeVisible();
   await steps.getByRole('button', { name: 'Giai đoạn sau' }).click();
   await expect(steps.getByText(/Giai đoạn 2: Xâm nhập\./)).toBeVisible();
