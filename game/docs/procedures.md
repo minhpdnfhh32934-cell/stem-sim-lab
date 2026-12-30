@@ -86,10 +86,12 @@ sounds and the progress are the same; ProcedureSystem stays the only authority. 
   turns gently to what they work (at once with reduced motion) and back at the end; the HUD shows the
   step being done and its number ("4/11 · Rub your palms together."), no prompt and no outline;
 - a step refused for a `requires` that does not hold performs that requirement's `action` first (a LAN
-  peer turned the water off, shut the wardrobe), at most a few times;
+  peer turned the water off, shut the wardrobe), at most a few times; in the way of doors to open, or
+  that a peer opened, the player steps back first (at most 1.5 s, else it is refused);
 - a walking key pressed anew (or the stick pushed again), something else taking the hands (a thing
-  held, the phone, a fall), another scene or a refusal **stops** it (`ProcedureRunEnded`): the hand's
-  action is dropped, and the later `state` steps are brought about at once, so the water is off. The
+  held, the phone, a fall), what it is done at gone or over 4.5 m away, another scene or a refusal
+  **stops** it (`ProcedureRunEnded`), looked at before the step's time is counted: the hand's action is
+  dropped, and the later `state` steps are brought about at once, so the water is off. The
   next press goes on from the step it had reached. The same happens on loading a save made halfway.
 - a pause only pauses it.
 
@@ -114,6 +116,7 @@ may refuse it with a reason; refused actions do nothing and publish `ActionBlock
 | Current step's `requires` not met (wash with the water off)  | the requirement's `message`                |
 | Timed step already running                                   | `Already in progress: keep looking at it.` |
 | Garment in a closed container (behaviour's own `blocked()`)  | `Open the wardrobe first.`                 |
+| …opened by a peer, its leaves held shut by the player        | `Step back to open it.`                    |
 
 `<next instruction>` is the run's own while its press is still to come, else the step's.
 Repeating a completed step is allowed and counts for nothing (reading the notice board again).
