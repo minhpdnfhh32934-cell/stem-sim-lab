@@ -275,6 +275,11 @@
   padding: var(--space-3) 0;
 }
 
+/* The first column as wide as the check box is here (below), or it covers "#1". */
+.lab-tablet .results-run {
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+}
+
 .lab-tablet :is(.results-run-box, .results-csv) {
   min-width: 32px;
   min-height: 32px;

@@ -1334,6 +1334,7 @@
     "tablet.loading": "Đang tải…",
     "tablet.loadFailed": "Không tải được đồ thị: hãy thử lại.",
     "tablet.graphLead": "Trực tiếp: lần chạy đang diễn ra, đúng như được đo.",
+    "tablet.graphLeadEnded": "Lần chạy gần nhất, đúng như đã được đo.",
     "tablet.guideLead": "Các bước của {name}, được đánh dấu theo những gì đã làm ở bộ thí nghiệm.",
     "tablet.allDone": "Đã hoàn thành mọi bước.",
     "tablet.simTitle": "Mô phỏng",

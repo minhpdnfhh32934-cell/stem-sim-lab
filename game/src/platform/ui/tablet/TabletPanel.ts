@@ -6,6 +6,7 @@ import type { Game } from '../../../game/Game';
 import type { StationView } from '../../../gameplay/experiment/StationSystem';
 import { guideSteps, nextStep } from '../../../gameplay/storage/guide';
 import {
+  graphLead,
   simulatedParameters,
   simulationChoices,
   stateText,
@@ -41,6 +42,7 @@ export class TabletPanel implements GameSystem {
   private readonly tabButtons = new Map<TabletTab, HTMLButtonElement>();
   private readonly closeButton = el('button', 'lab-tablet-close');
   private readonly body = el('div', 'lab-tablet-body');
+  private readonly graphLead = el('p', 'lab-tablet-lead');
   private readonly status = el('p', 'lab-tablet-status');
   private readonly subscriptions = new Disposables();
   private open = false;
@@ -429,19 +431,11 @@ export class TabletPanel implements GameSystem {
       void this.load();
       return;
     }
-    const t = this.game.texts;
     if (this.tab === 'graph') {
       graph.show(view);
+      this.showGraphLead(view);
       results.showPart('results');
-      this.body.replaceChildren(
-        el(
-          'p',
-          'lab-tablet-lead',
-          t.ui('tablet.graphLead', 'Live: the run in progress, as it is measured.'),
-        ),
-        graph.root,
-        results.root,
-      );
+      this.body.replaceChildren(this.graphLead, graph.root, results.root);
     } else {
       results.showPart('all');
       this.body.replaceChildren(results.root);
@@ -457,7 +451,14 @@ export class TabletPanel implements GameSystem {
     if (!view || !this.results?.visible) return;
     if (ended) this.game.tablet.resultsShown();
     if (ended || this.results.followsCurrentRun) this.results.show(view);
-    if (ended && this.tab === 'graph') this.graph?.show(view);
+    if (ended && this.tab === 'graph') {
+      this.graph?.show(view);
+      this.showGraphLead(view);
+    }
+  }
+
+  private showGraphLead(view: StationView): void {
+    this.graphLead.textContent = graphLead(view.session.state, this.game.texts);
   }
 
   // ---- Guide -----------------------------------------------------------------------------------

@@ -138,6 +138,19 @@ export function stateText(state: SessionState, texts: Texts): string {
   }
 }
 
+/** The line over the Graph tab: what its graph is of (no run yet: the graph itself says so). */
+export function graphLead(state: SessionState, texts: Texts): string {
+  switch (state) {
+    case 'running':
+      return texts.ui('tablet.graphLead', 'Live: the run in progress, as it is measured.');
+    case 'stopped':
+    case 'completed':
+      return texts.ui('tablet.graphLeadEnded', 'The last run, as it was measured.');
+    default:
+      return '';
+  }
+}
+
 /**
  * A number that changes whenever a simulated setting of the session changes (the screen draws
  * again then); nothing allocated.
