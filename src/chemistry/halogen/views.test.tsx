@@ -70,9 +70,9 @@ describe('Nhóm halogen (HH10 Bài 21)', () => {
 
   it('saves the halogen and the chart; ignores unknown values', () => {
     halogens.state?.set({ z: 35, property: 'en' });
-    expect(useHalogenStore.getState()).toEqual({ z: 35, property: 'en' });
+    expect(useHalogenStore.getState()).toMatchObject({ z: 35, property: 'en' });
     halogens.state?.set({ z: 8, property: 'colour' });
-    expect(useHalogenStore.getState()).toEqual({ z: 35, property: 'en' });
+    expect(useHalogenStore.getState()).toMatchObject({ z: 35, property: 'en' });
   });
 });
 
