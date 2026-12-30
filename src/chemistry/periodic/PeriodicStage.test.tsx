@@ -52,7 +52,7 @@ describe('periodic table search', () => {
   it('the English category legend stays clear of the group numbers', () => {
     useSettingsStore.setState({ locale: 'en' });
     render(<PeriodicStage />);
-    expect(screen.getByText('Post-transition metal')).toBeInTheDocument();
+    expect(screen.getByText('Post\u2011transition metal')).toBeInTheDocument();
     const css = readFileSync('src/chemistry/chem.css', 'utf8');
     expect(css).toMatch(
       /\.shell:not\(\[data-compact\]\) \.pt__legend\s*\{[^}]*margin:\s*-3px var\(--space-2\);/s,

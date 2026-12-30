@@ -8,7 +8,8 @@ export const CATEGORY_LABEL: Record<Category, LocalizedText> = {
   alkaliMetal: L('Kim loại kiềm', 'Alkali metal'),
   alkalineEarthMetal: L('Kim loại kiềm thổ', 'Alkaline earth metal'),
   transitionMetal: L('Kim loại chuyển tiếp', 'Transition metal'),
-  postTransitionMetal: L('Kim loại yếu', 'Post-transition metal'),
+  // No break after this hyphen (U+2011): on three lines the name went over the group numbers.
+  postTransitionMetal: L('Kim loại yếu', 'Post\u2011transition metal'),
   metalloid: L('Á kim', 'Metalloid'),
   nonmetal: L('Phi kim', 'Nonmetal'),
   halogen: L('Halogen', 'Halogen'),
