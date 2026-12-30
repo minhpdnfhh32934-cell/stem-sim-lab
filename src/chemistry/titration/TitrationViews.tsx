@@ -1,5 +1,5 @@
 import { Minus, Plus } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -9,7 +9,16 @@ import { NumberField } from '@/ui/NumberField';
 import { PHENOLPHTHALEIN } from '../aqueous/model';
 import { L, usePublishCard } from '../common';
 import { titrationCard } from './card';
-import { LIMITS, addedVolume, maxVolume, setTitration, useTitrationStore } from './store';
+import { titrationClock } from './clock';
+import {
+  LIMITS,
+  VOLUME_STEPS,
+  addedVolume,
+  maxVolume,
+  setTitration,
+  useTitrationStore,
+  volumeDecimals,
+} from './store';
 import {
   INDICATORS,
   curve,
@@ -71,10 +80,15 @@ function phaseText(ind: Indicator, value: number, one: (v: number) => string): L
   return L(`${c.vi} (${span})`, `${c.en} (${span})`);
 }
 
-function Flask({ colour, level, burette }: { colour: string; level: number; burette: number }) {
+/** Drops drawn over a whole run of the burette (an illustration). */
+const DROPS = 48;
+
+/** `level`: the share of the burette's volume that is in the beaker. */
+function Flask({ colour, level, running }: { colour: string; level: number; running: boolean }) {
   const Lz = useLocalized();
   // Beaker liquid from y = 248 up; burette liquid from y = 20 down to its level.
   const liquidTop = 248 - 18 - 22 * level;
+  const burette = 1 - level;
   return (
     <svg
       className="tit-figure"
@@ -92,6 +106,14 @@ function Flask({ colour, level, burette }: { colour: string; level: number; bure
       />
       <rect className="tit-stopcock" x="84" y="160" width="32" height="7" rx="2" />
       <path className="tit-glass" d="M96 167 L104 167 L101 182 L99 182 Z" />
+      {running && (
+        <circle
+          className="tit-burette-liquid"
+          cx="100"
+          cy={182 + (liquidTop - 182) * ((level * DROPS) % 1)}
+          r="3"
+        />
+      )}
       <text className="tit-label" x="114" y="30">
         NaOH
       </text>
@@ -125,10 +147,12 @@ export function TitrationStage() {
   const vMax = maxVolume(st);
   const vb = addedVolume(st);
   const value = pH(st, vb);
-  const step = vMax / 2000;
   const nudge = vMax / 200;
-  // Volumes to the slider's resolution (6 decimals at V_eq = 0,001 mL, none at 10⁵ mL).
-  const vol = (v: number) => fixed(v, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)));
+  const vol = (v: number) => fixed(v, volumeDecimals(vMax));
+  const running = useSyncExternalStore(
+    titrationClock.subscribe,
+    () => titrationClock.get()?.playing ?? false,
+  );
   // Equivalence from the chemistry (floating-point tolerance only): V_eq is always on the grid.
   const where =
     Math.abs(vb - veq) <= 1e-9 * veq
@@ -165,9 +189,9 @@ export function TitrationStage() {
         </span>
       </div>
       <div className="tit-stage">
-        <Flask colour={solutionColour(ind, value)} level={vb / vMax} burette={1 - vb / vMax} />
+        <Flask colour={solutionColour(ind, value)} level={vb / vMax} running={running} />
         <div className="tit-readout">
-          <p className="tit-ph" aria-live="polite">
+          <p className="tit-ph" aria-live={running ? 'off' : 'polite'}>
             pH = <strong className="mono">{fixed(value)}</strong>
           </p>
           <p>
@@ -196,7 +220,7 @@ export function TitrationStage() {
                 type="range"
                 min={0}
                 max={vMax}
-                step={step}
+                step={vMax / VOLUME_STEPS}
                 value={vb}
                 onChange={(e) => {
                   setTitration({ vb: Number(e.target.value) });

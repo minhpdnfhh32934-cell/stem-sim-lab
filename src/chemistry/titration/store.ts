@@ -13,7 +13,8 @@ export const LIMITS = {
   va: { min: 1, max: 100 },
 } as const;
 
-const DEFAULTS: TitrationState = { ca: 0.1, va: 10, cb: 0.1, vb: 0, indicator: 'phenolphthalein' };
+/** V_b: the burette's end, where the opening run goes from 0. */
+const DEFAULTS: TitrationState = { ca: 0.1, va: 10, cb: 0.1, vb: 20, indicator: 'phenolphthalein' };
 
 export const useTitrationStore = create<TitrationState>()(() => ({ ...DEFAULTS }));
 
@@ -21,6 +22,12 @@ export const useTitrationStore = create<TitrationState>()(() => ({ ...DEFAULTS }
 export function maxVolume(t: Titration): number {
   return 2 * equivalenceVolume(t);
 }
+
+/** The burette is read to a 2000th of its range (V_eq is on that grid)… */
+export const VOLUME_STEPS = 2000;
+/** … so its volumes are written with these decimals: 6 at V_eq = 0.001 mL, none at 10⁵ mL. */
+export const volumeDecimals = (vMax: number) =>
+  Math.max(0, Math.ceil(-Math.log10(vMax / VOLUME_STEPS) - 1e-9));
 
 /** The added volume the views use: a stored V_b beyond the current burette range shows its end. */
 export function addedVolume(s: TitrationState): number {

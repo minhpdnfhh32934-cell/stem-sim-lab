@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openLab } from './nav';
+import { openingRunOver, openLab } from './nav';
 
 const TOPICS = [
   'Thành phần của nguyên tử',
@@ -140,7 +140,10 @@ test('titration: dragging the NaOH volume changes the pH and the indicator, fits
   await openChemistry(page);
   await page.getByRole('button', { name: 'Chuẩn độ acid – base', exact: true }).click();
   const readout = page.locator('.tit-readout');
-  await expect(readout.getByText('1,00', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(readout).toBeVisible({ timeout: 20_000 });
+  await openingRunOver(page);
+  await page.getByRole('slider', { name: /Thể tích NaOH/ }).fill('0');
+  await expect(readout.getByText('1,00', { exact: true })).toBeVisible();
   await expect(readout.getByText(/không màu/)).toBeVisible();
   await page.getByRole('slider', { name: /Thể tích NaOH/ }).fill('12');
   await expect(readout.getByText(/hồng tím/)).toBeVisible();

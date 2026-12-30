@@ -680,8 +680,8 @@ Khi dùng AI:
 - **Thư viện phản ứng:** chọn phản ứng ở cột phải. Phản ứng có cơ chế có thanh phát: tua từng bước,
   xoay 3D; liên kết đứt màu cam, liên kết tạo màu xanh lá.
 - **Cân bằng phương trình:** gõ ví dụ `Fe + O2 -> Fe2O3`. Điện tích: `Fe^3+`, `SO4^2-`.
-- **Chuẩn độ acid – base** (chương Phản ứng hóa học): HCl trong cốc, NaOH từ buret, 25 °C. Kéo thanh
-  **thể tích NaOH đã thêm** (hoặc bấm hai nút ±) để thấy pH, màu chất chỉ thị (màu minh họa) và câu
+- **Chuẩn độ acid – base** (chương Phản ứng hóa học): HCl trong cốc, NaOH từ buret, 25 °C. Thanh thời
+  gian cho buret chảy từ 0 đến hết. Kéo thanh **thể tích NaOH đã thêm** (hoặc bấm hai nút ±) để thấy pH, màu chất chỉ thị (màu minh họa) và câu
   "trước / tại / sau điểm tương đương". Đồ thị pH theo thể tích có chấm điểm tương đương và hai đường
   nét đứt là khoảng đổi màu của chất chỉ thị. Chế độ Nâng cao chọn được chất chỉ thị (methyl da cam,
   methyl đỏ, bromothymol xanh, phenolphthalein); Cơ bản chỉ hiện nồng độ và thể tích. Hiện chỉ có
