@@ -1,6 +1,7 @@
 import { bindStore, combineBindings } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { L } from '../common';
+import { elementClock } from '../periodic/clock';
 import { ElementDetails } from '../periodic/ElementDetails';
 import { restorePeriodic, usePeriodicStore } from '../periodic/store';
 import { MAX_N, useBohrStore } from './bohrStore';
@@ -19,6 +20,7 @@ export const electronConfiguration: ModuleView = {
   Stage: ConfigStage,
   Panel: ElementDetails,
   state: bindStore(usePeriodicStore, ['selected'], restorePeriodic),
+  clock: elementClock,
 };
 
 export const bohrModel: ModuleView = {
