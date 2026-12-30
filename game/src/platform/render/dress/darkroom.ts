@@ -276,6 +276,23 @@ const arc = (cx: number, cy: number, r: number, t0: number, t1: number, n = 16) 
     return new THREE.Vector3(cx + r * Math.cos(t), cy + r * Math.sin(t), 0);
   });
 
+/**
+ * The two slits as drawn (m on the wall, from the drawing's middle): where the slits and the screen
+ * stand, half the slits' distance, half the screen's height, and the wavelength their fronts are apart.
+ */
+export const SLITS = { x: -0.55, half: 0.25, screen: 0.8, edge: 0.58, lambda: 0.09 } as const;
+/** The bright bands on that screen: every order that falls on it. */
+export const ORDERS = [-2, -1, 0, 1, 2] as const;
+/**
+ * Where the band of order m is on the screen: where the ways from the two slits differ by just mλ, on
+ * a branch of the hyperbola round them (the screen stands too near for mλD/d).
+ */
+export function brightBand(m: number): number {
+  const { x, half, screen, lambda } = SLITS;
+  const a = (m * lambda) / 2;
+  return a * Math.sqrt(1 + (screen - x) ** 2 / (half ** 2 - a ** 2));
+}
+
 type Diagram = (out: Pieces, place: THREE.Matrix4) => void;
 
 /** Adds pieces in a finish, placed on the wall. */
@@ -353,30 +370,27 @@ const DIAGRAMS: Diagram[] = [
   },
   // Two slits: their circular wavefronts overlapping, bright fringes on the screen.
   (out, place) => {
-    const [bx, s] = [-0.55, 0.13];
+    const { x: bx, half: s, screen, edge, lambda } = SLITS;
     const fronts: THREE.BufferGeometry[] = [];
-    for (const sy of [s, -s]) {
-      for (const r of [0.18, 0.36, 0.54, 0.72])
-        fronts.push(tube(arc(bx, sy, r, -1.0, 1.0, 14), false, 0.006));
+    for (const side of [1, -1]) {
+      for (let n = 1; n <= 8; n++) {
+        const r = n * lambda;
+        const outer = Math.asin(Math.min(0.84, (0.6 - s) / r)); // not past the drawing's edge
+        fronts.push(tube(arc(bx, side * s, r, -side, side * outer, 14), false, 0.005));
+      }
     }
     put(out, 'emblem-cyan', place, [
       bar(bx, 0.6, bx, s + 0.04, 0.03),
       bar(bx, s - 0.04, bx, -s + 0.04, 0.03),
       bar(bx, -s - 0.04, bx, -0.6, 0.03),
-      bar(0.8, 0.58, 0.8, -0.58, 0.02),
+      bar(screen, edge, screen, -edge, 0.02),
       ...fronts,
       ...arrow(-0.95, 0, -0.65, 0),
     ]);
-    const fringes = [-2, -1, 0, 1, 2].map((k) =>
-      bar(
-        0.8,
-        k * 0.2 - (0.06 - 0.01 * Math.abs(k)),
-        0.8,
-        k * 0.2 + (0.06 - 0.01 * Math.abs(k)),
-        0.045,
-        0.006,
-      ),
-    );
+    const fringes = ORDERS.map((m) => {
+      const [y, h] = [brightBand(m), 0.06 - 0.01 * Math.abs(m)];
+      return bar(screen, y - h, screen, y + h, 0.045, 0.006);
+    });
     put(out, 'emblem-warm', place, fringes);
   },
   // A wave and its wavelength λ.

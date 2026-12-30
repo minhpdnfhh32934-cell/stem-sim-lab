@@ -8,6 +8,7 @@ import { BUILT_IN_MODELS } from '../../../simulation/models';
 import { translateRoom } from '../../../world/campus';
 import type { RoomDefinition } from '../../../world/definitions';
 import { footprint, onWall, wallFrames, WallPlan } from './frame';
+import { brightBand, ORDERS, SLITS } from './darkroom';
 import { HOME } from './futureGallery';
 import { dressRoom } from './index';
 import { mark } from './zones/kinematics';
@@ -66,6 +67,17 @@ describe('room dressing', { timeout: 30_000 }, () => {
     for (const m of [5, 10, 15, 20]) {
       expect(at(`range-marker-${m}`)).toBe(room.bounds.min[2] + mark(m));
     }
+  });
+
+  it('draws every bright band of the two slits, where their waves arrive in step', () => {
+    const { x, half, screen, edge, lambda } = SLITS;
+    const way = (slit: number, y: number) => Math.hypot(screen - x, y - slit);
+    for (const m of ORDERS) {
+      const y = brightBand(m);
+      expect(way(-half, y) - way(half, y)).toBeCloseTo(m * lambda, 12);
+      expect(Math.abs(y)).toBeLessThan(edge);
+    }
+    expect(brightBand(Math.max(...ORDERS) + 1)).toBeGreaterThan(edge); // the next is off the screen
   });
 
   it('builds the future gallery inside its bounds and keeps the walking lane open', () => {
