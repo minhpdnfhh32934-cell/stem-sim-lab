@@ -128,8 +128,9 @@ describe('Game flow', () => {
       'preparation-room',
       'cleanroom-corridor',
     ]);
-    expect(game.world.entityCount).toBe(56); // UX3: + door hardware 7, + ceiling details 10; H-1: + a mirror
-    expect(game.interaction.count).toBe(21); // UX3: the waste bin (used gloves) is no longer decor
+    // UX3: + door hardware 7, + ceiling details 10; H-1: + a mirror; + gloves in the wardrobe
+    expect(game.world.entityCount).toBe(57);
+    expect(game.interaction.count).toBe(22); // UX3: the waste bin (used gloves) is no longer decor
     expect(storage.data.has('simlab.save.slot-1')).toBe(true); // autosaved on entering the world
   });
 
@@ -154,9 +155,9 @@ describe('Game flow', () => {
     // It slides open, one leaf at a time: 0.6 + 0.2 (LEAF_GAP_S) + 0.6 s = 84 frames.
     for (let i = 0; i < 90; i++) game.update(1 / 60);
     expect(game.doors.state('preparation-room/door-teacher')).toBe('open');
-    // Both scenes are there: the Preparation Room (21) and the Teacher Room (door, desk,
+    // Both scenes are there: the Preparation Room (22) and the Teacher Room (door, desk,
     // chair, computer, cabinet and bed; the washroom door, toilet and sink of its bathroom: 9).
-    expect(game.interaction.count).toBe(30);
+    expect(game.interaction.count).toBe(31);
 
     // Walk east through the doorway, 1 m into the Teacher Room (its west face at frame x 3.25).
     game.state.player.pitch = 0;
@@ -686,10 +687,16 @@ describe('Game language', () => {
     game.setLanguage('vi');
     await game.newGame('researcher-male');
     const { interaction, procedures, stations } = game;
+    const shield = 'preparation-room/face-shield';
+    const wear = interaction.primaryAction(shield)!;
+    expect(wear.label).toBe('Trang bị tấm chắn mặt');
+    expect(interaction.blockedReason(shield, wear)).toBe('Hãy mở tủ đồ trước.');
     const coat = 'preparation-room/lab-coat';
-    const wear = interaction.primaryAction(coat)!;
-    expect(wear.label).toBe('Trang bị áo blouse');
-    expect(interaction.blockedReason(coat, wear)).toBe('Hãy mở tủ đồ trước.');
+    const gear = interaction.primaryAction(coat)!;
+    expect(gear.label).toBe('Mặc đồ bảo hộ');
+    expect(interaction.blockedReason(coat, gear)).toBe(
+      'Chưa đến lúc. Tiếp theo: Đọc quy định vào phòng sạch trên bảng thông báo.',
+    );
     expect(interaction.primaryAction('preparation-room/door-teacher')?.label).toBe(
       'Đến phòng giáo viên',
     );

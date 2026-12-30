@@ -15,6 +15,7 @@ export type TransportPart =
   | 'compartment1'
   | 'compartment2'
   | 'membrane'
+  | 'sealed'
   | 'pore'
   | 'particle'
   | 'solution'
@@ -43,8 +44,18 @@ export const DIFFUSION_ILLUSTRATION = L(
 
 /** The only spatial scale of the diffusion picture. */
 export const VOLUME_NOTE = L(
-  'Bề rộng hai ngăn theo tỉ lệ V₁ : V₂ (tỉ lệ không gian duy nhất trên hình); kích thước hạt và lỗ là minh họa.',
-  'The two sides’ widths are in the ratio V₁ : V₂ (the picture’s only spatial scale); particle and pore sizes are illustration.',
+  'Bề rộng hai ngăn theo tỉ lệ V₁ : V₂; kích thước hạt và lỗ là minh họa.',
+  'The two sides’ widths are in the ratio V₁ : V₂; particle and pore sizes are illustration.',
+);
+
+/** The water's tint is data too (each side's concentration). */
+export const TINT_NOTE = L(
+  'Màu nước mỗi ngăn đậm nhạt theo nồng độ của ngăn đó.',
+  'Each side’s water is tinted by its concentration.',
+);
+export const SOLUTION_TINT_NOTE = L(
+  'Màu dung dịch nhạt dần khi nồng độ giảm.',
+  'The solution pales as its concentration falls.',
 );
 
 /** The pores are the picture's, not the model's. */
@@ -61,14 +72,14 @@ export const NET_NOTE = L(
 
 /** The faint water dots of the High tier. */
 export const WATER_DOTS_NOTE = L(
-  'Ở chất lượng hiển thị Cao, các chấm nhỏ mờ là phân tử nước — chỉ là minh họa: không đếm, không theo số lượng thật.',
-  'On High display quality the small faint dots are water molecules — illustration only: not counted, not their real number.',
+  'Chấm nhỏ mờ (chất lượng Cao) là phân tử nước: minh họa, không đếm.',
+  'The small faint dots (High quality) are water molecules: illustration, not counted.',
 );
 
 /** A membrane without pores. */
 export const BLOCKED_NOTE = L(
-  'Màng không có lỗ: trên hình không hạt nào qua được, số hạt giữ như lúc đầu. Đồ thị vẫn theo định luật Fick với PA đã chọn.',
-  'A membrane without pores: no particle can cross on the picture, the counts stay as they started. The chart still follows Fick’s law with the PA chosen.',
+  'Màng không có lỗ: trên hình không hạt nào qua được, hai ngăn giữ như lúc đầu. Đồ thị vẫn theo định luật Fick với PA đã chọn.',
+  'A membrane without pores: no particle can cross on the picture, the two sides stay as they started. The chart still follows Fick’s law with the PA chosen.',
 );
 
 /** The required illustration labels of the osmosis view. */
@@ -82,9 +93,15 @@ export const WATER_NOTE = L(
   'The water molecules crossing the membrane are illustration: they move with the amount of water that has crossed, not in real numbers.',
 );
 
+/** The particles share the channel and the bend with the arm, the model's volume is the arm's. */
+export const SPACING_NOTE = L(
+  'Khoảng cách giữa các hạt chất tan chỉ là định tính; nồng độ C do mô hình tính.',
+  'The spacing of the solute particles is only qualitative; the concentration C is the model’s.',
+);
+
 export const SOLUTE_NOTE = L(
-  `${String(SOLUTE_DRAWN)} hạt chất tan là mẫu đại diện; số hạt không đổi vì chất tan không qua được màng bán thấm. Cột dung dịch dâng lên nên các hạt giãn ra, như nồng độ C = C₀h₀/h_L.`,
-  `The ${String(SOLUTE_DRAWN)} solute particles are a representative sample; their number never changes because the solute cannot cross the semipermeable membrane. As the solution column rises they spread out, as the concentration C = C₀h₀/h_L.`,
+  `${String(SOLUTE_DRAWN)} hạt chất tan là mẫu đại diện; số hạt không đổi vì chất tan không qua được màng bán thấm. Cột dung dịch dâng lên nên các hạt giãn ra. ${SPACING_NOTE.vi}`,
+  `The ${String(SOLUTE_DRAWN)} solute particles are a representative sample; their number never changes because the solute cannot cross the semipermeable membrane. As the solution column rises they spread out. ${SPACING_NOTE.en}`,
 );
 
 /** "Minh họa — không phải tỉ lệ/hình dạng thật" (the same words as the other 3D views). */
@@ -98,6 +115,7 @@ export const PART_NAMES: Record<TransportPart, LocalizedText> = {
   compartment1: L('Ngăn 1', 'Side 1'),
   compartment2: L('Ngăn 2', 'Side 2'),
   membrane: L('Màng có lỗ', 'Porous membrane'),
+  sealed: L('Màng không có lỗ', 'Membrane without pores'),
   pore: L('Lỗ màng', 'Pore'),
   particle: L('Hạt chất tan', 'Solute particle'),
   solution: L('Dung dịch', 'Solution'),
@@ -131,6 +149,7 @@ export function diffusionCard3d(): ScienceCardData {
       DIFFUSION_ILLUSTRATION,
       SCALE_NOTE,
       VOLUME_NOTE,
+      TINT_NOTE,
       PORES_NOTE,
       NET_NOTE,
       WATER_DOTS_NOTE,
@@ -162,6 +181,7 @@ export function osmosisCard3d(): ScienceCardData {
     assumptions: [
       ...base.assumptions,
       OSMOSIS_SCALE_NOTE,
+      SOLUTION_TINT_NOTE,
       WATER_NOTE,
       SOLUTE_NOTE,
       MOTION,

@@ -2,12 +2,13 @@
 
 A **procedure** is an ordered, data-defined list of steps the player must do before an entrance
 opens. The shipped one is **cleanroom entry** (`src/content/procedures.json`): read the rules,
-put on a lab coat and safety goggles from the wardrobe, wash hands at the corridor basin, rub in
-hand sanitizer, put on gloves, then go through the door to the clean area (SIMLAB Hub).
+wash hands at the corridor basin and rub in hand sanitizer (one press), put on the lab coat,
+safety goggles and gloves at the wardrobe (one press), then go through the door to the clean area
+(SIMLAB Hub).
 
 > It is a **simplified, illustrative teaching sequence**, not a certified cleanroom,
-> laboratory-safety or infection-control protocol. Durations (2 s per rubbing motion, 3 s for
-> sanitizer) are shortened game timings, not recommendations.
+> laboratory-safety or infection-control protocol. Durations (under 1 s per rubbing motion, 1–2 s for
+> the sanitizer) are shortened game timings, not recommendations.
 
 ## Model — `src/gameplay/procedure/procedure.ts`
 
@@ -17,15 +18,20 @@ ProcedureDefinition {
   scene            world scene where it is done (preparation-room)
   entrance         entity id of the door it gates (cleanroom-corridor/door-hub)
   exits[]          doors out of the preparation area (preparation-room/door-teacher)
-  stages[]         { id, label } for the HUD (Briefing, Gowning, Hand washing, …)
+  stages[]         { id, label } for the HUD (Briefing, Hand washing, …, Gowning)
   requiredEquipment[]  item ids that must be worn *when entering* (checked live)
   steps[]          ordered; each { id, stage, instruction, hands? } plus one of:
-    wear     { item }                         done when the item is worn
-    state    { condition: {item, key, value} } done when an entity of the item has that state
+    wear     { item, requires? }              done when the item is worn
+    state    { condition: {item, key, value}, action? }
+                                              done when an entity of the item has that state
     perform  { item, action, durationS = 0,   done when the action is performed on the item
-               requires: [{item,key,value,message}] }   (and held for durationS seconds)
+               requires: [{item,key,value,action?,message}] }   (and held for durationS seconds)
+  runs[]           steps one press does alone: { id, label, instruction, from, to, at[], pace }
 }
 ```
+
+`action` on a `state` step or a `requires` says what a run performs to bring that state about
+(turn on the water, open the wardrobe); every step of a run must say it.
 
 `hands` names a first-person hand motion (`wet`, `soap`, `rub-palms`, `rub-backs`,
 `rub-fingers`, `rub-thumbs`, `rinse`, `dry`, `sanitize`) the renderer acts out.
@@ -35,7 +41,7 @@ entrance that is not a door placed in the scene, an exit that is not one (or is 
 required equipment or `wear` steps whose item is not wearable PPE placed in the scene,
 `state`/`requires` items that are not placed, `perform` steps whose item does not offer that
 action (actions come from the behaviours' `actionIds`), duplicate step ids, unknown stages,
-durations outside 0–60 s.
+durations outside 0–60 s, runs whose steps do not exist, overlap or do not say their action.
 
 ## State machine — `src/gameplay/procedure/ProcedureSystem.ts`
 
@@ -68,6 +74,36 @@ Per step:
   anything else or leaving the scene cancels it (`ProcedureStepCancelled` with a reason); pressing
   again during the timer is refused ("Already in progress: keep looking at it.").
 
+### One press, several steps — `src/gameplay/procedure/ProcedureRunner.ts`
+
+A **run** (`wash-hands`: `water-on` … `sanitize`; `gear`: `lab-coat` … `gloves`) is offered on every
+item of its steps, and on those of `at` (the wardrobe), in place of the steps' single actions: E is
+"Wash your hands" / "Put on the protective gear", G keeps Open and Inspect. The runner only does what
+presses would: `InteractionSystem.perform` for each step, so the guard below, the hand sequences, the
+sounds and the progress are the same; ProcedureSystem stays the only authority. While it goes on:
+
+- the player stands (`ActionSystem.busy`), their hands go `pace` times faster than by hand, the view
+  turns gently to what they work (at once with reduced motion) and back at the end; the HUD shows the
+  step being done and its number ("4/11 · Rub your palms together."), no prompt and no outline;
+- a step refused for a `requires` that does not hold performs that requirement's `action` first (a LAN
+  peer turned the water off, shut the wardrobe), at most a few times; in the way of doors to open, or
+  that a peer opened, the player steps back first (at most 1.5 s, else it is refused);
+- a walking key pressed anew (or the stick pushed again), something else taking the hands (a thing
+  held, the phone, a fall), what it is done at gone or over 4.5 m away, another scene or a refusal
+  **stops** it (`ProcedureRunEnded`), looked at before the step's time is counted: the hand's action is
+  dropped, and the later `state` steps are brought about at once, so the water is off. The
+  next press goes on from the step it had reached. The same happens on loading a save made halfway.
+- a pause only pauses it.
+
+Its press is refused, with the reason in the prompt, before its turn ("Not yet. Next: …"), when its
+things are not all near (the glove box by the clean area's door, while the coat still hangs in the
+wardrobe) and when its first action cannot be done (in the way of the wardrobe's doors). Once the
+procedure is done, it is offered again only while two or more of its pieces of equipment are off.
+
+The hands are washed **before** the gear goes on, since the gloves go on clean hands and all the gear
+is in the wardrobe. A save of the old order (coat and goggles first) goes on: the first step not done
+in the new order comes next, and what is worn counts when its turn comes.
+
 Rules are one **action guard** (`InteractionSystem.addGuard`). Before any action runs the guard
 may refuse it with a reason; refused actions do nothing and publish `ActionBlocked`:
 
@@ -80,11 +116,14 @@ may refuse it with a reason; refused actions do nothing and publish `ActionBlock
 | Current step's `requires` not met (wash with the water off)  | the requirement's `message`                |
 | Timed step already running                                   | `Already in progress: keep looking at it.` |
 | Garment in a closed container (behaviour's own `blocked()`)  | `Open the wardrobe first.`                 |
+| …opened by a peer, its leaves held shut by the player        | `Step back to open it.`                    |
 
+`<next instruction>` is the run's own while its press is still to come, else the step's.
 Repeating a completed step is allowed and counts for nothing (reading the notice board again).
-Coat and goggles may go on in either order; gloves only after hand hygiene.
+Coat, goggles and gloves may go on in any order, all of them only after hand hygiene.
 
 Events: `ProcedureStepStarted`, `ProcedureStepCancelled`, `ProcedureStepCompleted`,
+`ProcedureRunStarted`, `ProcedureRunEnded` (`done`, or why it stopped),
 `ProcedureReady` (once per transition into ready), `ProcedureEntered`, `ActionBlocked`,
 `EquipmentChanged`.
 
@@ -94,7 +133,7 @@ n/total, next step, stage label, missing equipment, running timer, last hand mot
 ## Leaving: the exit and de-gowning (Phase 6A)
 
 Areas, as the world has them: the **preparation area** is the Preparation Room scene — the
-Preparation Room (wardrobe) and the cleanroom corridor (wash station, glove dispenser); the
+Preparation Room (wardrobe) and the cleanroom corridor (wash station, a second glove box); the
 **clean area** is everything behind the entrance — the hub and the laboratories. The Teacher Room
 is outside both.
 
@@ -131,7 +170,8 @@ is outside both.
 
 - Garments (`"params": { "container": "wardrobe" }`): **Put on** hides the object from its spot
   (`taken` state); looking at the empty spot offers **Put back**. Both need the container open.
-- Dispensers (`"params": { "dispenser": true }`, the glove box): **Put on**; the box stays.
+- Dispensers (`"params": { "dispenser": true }`, the glove boxes: one in the wardrobe, one in the
+  corridor for a fresh pair by the clean area's door): **Put on**; the box stays.
   Disposable PPE (item `disposable`: the gloves) has no **Take off** anywhere: once worn it is used,
   and the `waste-bin` behaviour (the corridor's pedal bin) offers **Discard used …** — removed
   for good (`EquipmentChanged` with `discarded`, the notice "Discarded: …, used"). The save is
@@ -175,4 +215,5 @@ tinted shield (face).
 - De-gowning has no enforced order (gloves first, coat last) and no hand washing after it; only
   "no PPE through the exit" is a rule. Re-gloving after taking gloves off inside the preparation
   area needs no new hand hygiene (no contamination model).
-- A timed step needs continued focus; there is no "hold E" input.
+- A timed step by itself needs continued focus; there is no "hold E" input. (In a run the player
+  stands at it: it needs none.)

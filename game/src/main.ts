@@ -9,10 +9,12 @@ import { BrowserInput } from './platform/BrowserInput';
 import { AppIntro, type IntroPhases } from './platform/ui/AppIntro';
 import { detectDevice } from './platform/device';
 import { GamepadInput } from './platform/gamepad';
+import { markMotion } from './platform/motion';
 import { HandInput } from './platform/handInput';
 import { HandCursor } from './platform/handCursor';
 import { TiltLook } from './platform/tilt';
 import { ControlSettings } from './platform/ui/ControlSettings';
+import { prefersReducedMotion } from './platform/render/assemblyHandTimeline';
 import { RendererHost, webgl2Gpu } from './platform/render/RendererHost';
 import { createRunHistoryDb } from './platform/runHistoryDb';
 import { createBrowserStorage } from './platform/storage';
@@ -75,6 +77,7 @@ async function start(app: HTMLElement, opening: IntroPhases, gpu: string | null)
     // A neighbour scene comes in a few placements a frame, its door still shut (SceneManager):
     // a frame between slices (back-to-back timers ran several slices in one frame).
     pause: () => new Promise((done) => requestAnimationFrame(() => done())),
+    reducedMotion: prefersReducedMotion,
     history: createRunHistoryDb(),
     config: {
       debug: { enabled: import.meta.env.DEV, logLevel: import.meta.env.DEV ? 'debug' : 'info' },
@@ -250,6 +253,7 @@ function showFatalError(app: HTMLElement, error: unknown): void {
   app.replaceChildren(box);
 }
 
+markMotion();
 const app = document.getElementById('app');
 // Probe the WebGL 2 GPU name once at start (N11, 2026-12-14) so the opening and RendererHost
 // agree on whether this machine starts at Low without creating a second probe context.

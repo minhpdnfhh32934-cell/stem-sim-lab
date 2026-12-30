@@ -181,15 +181,138 @@
   ],
   "versions": [
     {
-      "version": "0.13.3",
+      "version": "0.14.0",
       "status": "in-review",
-      "statusNote": "Bản sửa nhỏ của phần web, chuẩn bị sáng 30/12/2026 sau khi người dùng cài 0.13.2 và gửi ảnh cột thư viện (\"các dòng chữ đang bị kéo xuống và làm dư nhiều chỗ trống\"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) không đổi, nên người đang dùng 0.13.0 trở lên cập nhật được ngay trong ứng dụng.",
+      "statusNote": "Bản cho máy tính, chuẩn bị chiều 30/12/2026 theo yêu cầu của người dùng (\"hoàn thiện các công việc còn lại để xuất bản 0.14 cho buổi chiều nay\"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) chỉ đổi bốn gói dùng trên Linux, nên người đang dùng 0.13.0 trở lên cập nhật được ngay trong ứng dụng.",
+      "channel": "github",
+      "dates": {
+        "devStart": "2026-12-25",
+        "firstCommit": "2026-12-25T06:50:53+07:00",
+        "lastCommit": "2026-12-30T15:11:26+07:00",
+        "merged": null,
+        "built": null,
+        "released": null,
+        "tagged": null
+      },
+      "evidence": [
+        "devStart: yêu cầu của người dùng sáng 25/12/2026 (thiết kế 3D mới cho SimLab 3D, một nút rửa tay, một nút mặc đồ bảo hộ)",
+        "firstCommit: 29312df4 2026-12-25T06:50:53+07:00, lastCommit: 51553467 2026-12-30T15:11:26+07:00 (git log --no-merges v0.13.2..HEAD, trước commit ghi chú này)",
+        "Phần lõi: git diff --stat v0.13.2 HEAD -- src-tauri chỉ có Cargo.lock và .cargo/audit.toml",
+        "Phần làm lại điều khiển bằng tay (feat/hand-rework) không nằm trong bản này: soát chéo 30/12/2026 chưa cho gộp."
+      ],
+      "tests": [
+        "Test đơn vị của ứng dụng và của SimLab 3D chạy trên máy A; toàn bộ chạy ở CI của PR"
+      ],
+      "refs": {
+        "tag": null,
+        "tagSha": null,
+        "releaseUrl": null,
+        "prs": [508, 513, 517],
+        "commits": ["51553467"],
+        "branches": ["feat/3d-biology", "feat/game-3d"]
+      },
+      "publicNotes": {
+        "summary": {
+          "vi": "Bản 0.14.0 cho máy tính: SimLab 3D có diện mạo mới ở sảnh và khu Vật lí, rửa tay và mặc đồ bảo hộ chỉ cần một lần bấm, và mười bài Sinh học, Hóa học có hình 3D dựng lại.",
+          "en": "Version 0.14.0 for computers: SimLab 3D has a new look in its hall and Physics area, one press washes your hands and one press puts on the safety gear, and ten Biology and Chemistry lessons have rebuilt 3D pictures."
+        },
+        "added": [
+          {
+            "vi": "SimLab 3D: bấm một lần ở bồn rửa, nhân vật tự làm đủ các bước rửa tay; bấm một lần ở tủ đồ, nhân vật tự mặc áo, đeo kính và găng tay. Bạn đi chỗ khác lúc nào cũng được, lần bấm sau làm tiếp phần còn lại.",
+            "en": "SimLab 3D: one press at the basin and your character does every step of washing the hands; one press at the wardrobe and they put on the coat, goggles and gloves. Walk away whenever you like: the next press does what is left.",
+            "area": "ui"
+          }
+        ],
+        "improved": [
+          {
+            "vi": "SimLab 3D có diện mạo mới ở sảnh và khu Vật lí: nắng qua cửa sổ, cây xanh, bàn và kệ mới, sàn phản chiếu ánh đèn, và các định luật chuyển động ngay trên tường (ném vật, bình thông nhau, la bàn quanh nam châm…). Các hình trên tường là hình minh họa.",
+            "en": "SimLab 3D has a new look in its hall and Physics area: sun through the windows, plants, new benches and shelves, floors that reflect the lamps, and laws of physics moving on the walls (throws, communicating vessels, compasses around a magnet…). The pictures on the walls are illustrations.",
+            "area": "ui"
+          },
+          {
+            "vi": "Hình 3D dựng lại cho chín bài Sinh học (tế bào nhân sơ và nhân thực, từ tế bào đến DNA, virus, operon lac, đột biến nhiễm sắc thể, liên kết gene, di truyền liên kết giới tính, động học enzyme, khuếch tán và thẩm thấu) và bài Thành phần của nguyên tử.",
+            "en": "Rebuilt 3D pictures for nine Biology lessons (prokaryotic and eukaryotic cells, from cell to DNA, viruses, the lac operon, chromosome mutations, gene linkage, sex linkage, enzyme kinetics, diffusion and osmosis) and for the lesson on what an atom is made of.",
+            "area": "ui"
+          },
+          {
+            "vi": "Cột thư viện: tên bài ngắn, số bài, nhãn 3D và dấu đã mở nằm trên một dòng khi cột đủ rộng; ghi chú về sách giáo khoa gọn trong một dòng khi cột rộng như mặc định.",
+            "en": "Library column: a short lesson name, its lesson number, the 3D mark and the opened mark share one line when the column is wide enough; the note about the textbooks fits on one line in Vietnamese at the default width and text size.",
+            "area": "ui"
+          }
+        ],
+        "fixed": [
+          {
+            "vi": "SimLab 3D: nhân vật không đi lọt vào mép cánh cửa đang mở và không rung khi đi dọc tường.",
+            "en": "SimLab 3D: your character no longer walks into the edge of an opening door, nor shakes when walking along a wall.",
+            "area": "ui"
+          },
+          {
+            "vi": "Cột thư viện: tên bài không còn bị gãy dòng sớm, và không còn bị nhãn 3D đè lên ở cỡ chữ lớn hoặc khi mở khung trò chuyện.",
+            "en": "Library column: lesson names no longer break too early, and the 3D mark no longer lies over them with large text or with the chat open.",
+            "area": "ui"
+          },
+          {
+            "vi": "Thư viện phản ứng: tên phản ứng giữ đúng cách viết công thức (AgCl, không còn thành AGCL).",
+            "en": "Reaction library: a reaction’s name keeps its formula as written (AgCl, no longer AGCL).",
+            "area": "ui"
+          }
+        ],
+        "security": [],
+        "performance": [],
+        "changed": [],
+        "deprecated": [],
+        "knownIssues": [
+          {
+            "vi": "SimLab 3D: lần đổi chất lượng hình đầu tiên khi đang chơi có thể làm hình đứng vài giây.",
+            "en": "SimLab 3D: the first change of picture quality while playing can freeze the picture for a few seconds.",
+            "area": "ui"
+          },
+          {
+            "vi": "Phần lớn bài Hóa học và Sinh học chưa chuyển sang thanh thời gian chung; các bài đó vẫn chạy như trước.",
+            "en": "Most Chemistry and Biology lessons are not on the shared time bar yet; they work as before.",
+            "area": "ui"
+          },
+          {
+            "vi": "Nội dung khoa học ghi \"Đang chờ giáo viên duyệt\" vẫn đang chờ giáo viên xem lại.",
+            "en": "Science content marked \"Awaiting teacher review\" is still waiting for a teacher to read it.",
+            "area": "ui"
+          }
+        ]
+      },
+      "notesReady": true,
+      "learnerHighlights": [
+        {
+          "vi": "SimLab 3D có diện mạo mới: nắng qua cửa sổ, cây xanh, bàn kệ mới, định luật chuyển động trên tường.",
+          "en": "SimLab 3D has a new look: sun through the windows, plants, new benches, laws moving on the walls.",
+          "area": "ui"
+        },
+        {
+          "vi": "SimLab 3D: bấm một lần để rửa tay, một lần để mặc đồ bảo hộ.",
+          "en": "SimLab 3D: one press washes your hands, one press puts on the safety gear.",
+          "area": "ui"
+        },
+        {
+          "vi": "Chín bài Sinh học và bài Thành phần của nguyên tử có hình 3D dựng lại.",
+          "en": "Nine Biology lessons and the lesson on the atom have rebuilt 3D pictures.",
+          "area": "ui"
+        },
+        {
+          "vi": "Cột thư viện gọn hơn: tên bài không còn gãy dòng khi bên phải vẫn trống.",
+          "en": "A tidier library column: lesson names no longer break beside free room.",
+          "area": "ui"
+        }
+      ]
+    },
+    {
+      "version": "0.13.3",
+      "status": "merged-not-released",
+      "statusNote": "Bản sửa nhỏ của phần web, chuẩn bị sáng 30/12/2026 sau khi người dùng cài 0.13.2 và gửi ảnh cột thư viện (\"các dòng chữ đang bị kéo xuống và làm dư nhiều chỗ trống\"). Chưa có GitHub Release khi viết dòng này. Phần lõi trên Windows không đổi, nên người đang dùng 0.13.0 trở lên cập nhật được ngay trong ứng dụng.",
       "channel": "github",
       "dates": {
         "devStart": "2026-12-30",
         "firstCommit": "2026-12-30T10:06:33+07:00",
         "lastCommit": "2026-12-30T10:06:33+07:00",
-        "merged": null,
+        "merged": "2026-12-30T11:35:07+07:00",
         "built": null,
         "released": null,
         "tagged": null
@@ -198,14 +321,15 @@
         "Bản trước: tag v0.13.2 → 11b5415a; nhánh fix/0133-library tách từ đó",
         "firstCommit: f9fb6236 2026-12-30T10:06:33+07:00, lastCommit: f9fb6236 2026-12-30T10:06:33+07:00 (git log --no-merges 11b5415a..HEAD, trước commit ghi chú này)",
         "Phần lõi: git diff --stat v0.13.2 HEAD -- src-tauri chỉ có Cargo.lock và .cargo/audit.toml: bốn gói chỉ dùng trên Linux (zbus, zbus_macros, zvariant, zvariant_utils) lên bản vá của RUSTSEC-2026-0740 và RUSTSEC-2026-0741; cargo tree cho Windows và Android không đổi gói nào",
-        "Cột thư viện: đo 108 trạng thái (ba môn, bốn mục lớp, bốn bề rộng, ba cỡ chữ, hai ngôn ngữ) trước và sau khi sửa trong trình duyệt có thanh cuộn thật; test tests/e2e/layout.spec.ts"
+        "Cột thư viện: đo 108 trạng thái (ba môn, bốn mục lớp, bốn bề rộng, ba cỡ chữ, hai ngôn ngữ) trước và sau khi sửa trong trình duyệt có thanh cuộn thật; test tests/e2e/layout.spec.ts",
+        "merged: ad6727c3 2026-12-30T11:35:07+07:00 (git log --merges origin/main, PR #512)"
       ],
       "tests": ["Test của cột thư viện chạy trên máy A; toàn bộ chạy ở CI của PR"],
       "refs": {
         "tag": null,
         "tagSha": null,
         "releaseUrl": null,
-        "prs": [],
+        "prs": [512],
         "commits": ["f9fb6236"],
         "branches": ["fix/0133-library"]
       },
@@ -217,8 +341,8 @@
         "added": [],
         "improved": [
           {
-            "vi": "Cột thư viện: tên bài ngắn, số bài, nhãn 3D và dấu đã mở nằm trên một dòng; ghi chú về sách giáo khoa gọn trong một dòng khi cột rộng như mặc định.",
-            "en": "Library column: a short lesson name, its lesson number, the 3D mark and the opened mark share one line; the note about the textbooks fits on one line in Vietnamese at the default width and text size.",
+            "vi": "Cột thư viện: tên bài ngắn, số bài, nhãn 3D và dấu đã mở nằm trên một dòng khi cột đủ rộng; ghi chú về sách giáo khoa gọn trong một dòng khi cột rộng như mặc định.",
+            "en": "Library column: a short lesson name, its lesson number, the 3D mark and the opened mark share one line when the column is wide enough; the note about the textbooks fits on one line in Vietnamese at the default width and text size.",
             "area": "ui"
           }
         ],

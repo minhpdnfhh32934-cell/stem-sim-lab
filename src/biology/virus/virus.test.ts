@@ -1,15 +1,19 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { drawStats } from '@/ui/three/drawStats';
+import { DEFAULT_VIEW } from '@/ui/three/frame';
 import { expectAllFreed, testKit } from '../view3d/testing';
-import { VIRUS_CARD } from './card';
+import { VIRUS_CARD, virusIllustration, virusIllustration3d } from './card';
 import {
   ICOSAHEDRON_FACES,
+  VIRUS_OPENING,
   VIRUS_SIZE,
+  capsidRadius,
   capsomereCentres,
   coreCoil,
   icosahedronVertices,
   sphereDirections,
+  type V3,
 } from './geometry';
 import { PART_TEXT, STAGES, STAGE_TEXT, VIRUS_PARTS, partsShown } from './parts';
 import { buildVirusScene } from './scene';
@@ -81,6 +85,15 @@ describe('icosahedral capsid (illustration)', () => {
 });
 
 describe('parts and stages (SGK Sinh học 10 KNTT, Bài 24)', () => {
+  it('the captions name spikes only where they are drawn', () => {
+    for (const caption of [virusIllustration, virusIllustration3d]) {
+      expect(caption(true).vi).toContain('gai');
+      expect(caption(true).en).toContain('spike');
+      expect(caption(false).vi).not.toContain('gai');
+      expect(caption(false).en).not.toContain('spike');
+    }
+  });
+
   it('every virus has a core and a capsid; envelope and spikes only when enveloped', () => {
     expect(partsShown(false)).toEqual(['core', 'capsid']);
     expect(partsShown(true)).toEqual(VIRUS_PARTS);
@@ -128,6 +141,10 @@ describe('store', () => {
   });
 });
 
+/** The screen's right of a camera, in the scene. */
+const rightOf = (camera: THREE.Camera) =>
+  new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+
 describe('3D virus', () => {
   it.each([true, false])('enveloped %s: builds, names its parts, frees everything', (enveloped) => {
     for (const tier of ['low', 'medium', 'high'] as const) {
@@ -144,17 +161,136 @@ describe('3D virus', () => {
     }
   });
 
-  it('draw calls: core, capsid (+ envelope shell, stalks, heads)', () => {
+  it('draw calls: core, capsid wall, two kinds of unit (+ envelope, lipids, spikes)', () => {
     for (const enveloped of [false, true]) {
       const { kit } = testKit('medium');
       buildVirusScene(kit, { enveloped, names: null });
-      const calls = drawStats(kit.scene).calls;
+      const { calls, triangles } = drawStats(kit.scene);
       kit.dispose();
-      expect(calls).toBe(enveloped ? 2 + 2 + 2 : 2);
+      expect(calls).toBe(enveloped ? 4 + 3 : 4);
+      expect(triangles).toBeLessThan(60_000);
     }
   });
 
-  it('a tap goes through the envelope to the capsid; select marks a part', () => {
+  it('cut open: a unit on every place but those of the opening, and spikes stand outside', () => {
+    const { kit } = testKit('medium');
+    buildVirusScene(kit, { enveloped: true, names: null });
+    const m = new THREE.Matrix4();
+    const at = new THREE.Vector3();
+    const open = new THREE.Vector3(...VIRUS_OPENING.towards).normalize();
+    const units: V3[] = [];
+    let spikes = 0;
+    kit.scene.updateMatrixWorld(true);
+    kit.scene.traverse((o) => {
+      if (!(o instanceof THREE.InstancedMesh)) return;
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, m);
+        at.setFromMatrixPosition(m.premultiply(o.matrixWorld));
+        const r = at.length();
+        if (r <= VIRUS_SIZE.capsid + 1e-6 && o.count < 92) units.push(at.toArray());
+        else if (o.count === VIRUS_SIZE.spikes) {
+          expect(r).toBeCloseTo(VIRUS_SIZE.envelope, 5);
+          expect(at.angleTo(open)).toBeGreaterThan(VIRUS_OPENING.envelope);
+          spikes++;
+        }
+      }
+    });
+    expect(units.length).toBeGreaterThan(60);
+    const angle = (c: V3) => at.set(...c).angleTo(open);
+    for (const u of units) expect(angle(u)).toBeGreaterThan(VIRUS_OPENING.capsid);
+    // Every other place of the shell carries its unit (the rim of the hole cuts through some).
+    for (const c of capsomereCentres(VIRUS_SIZE.capsid, VIRUS_SIZE.facets))
+      if (angle(c) > VIRUS_OPENING.capsid + 0.08)
+        expect(Math.min(...units.map((u) => dist(u, c)))).toBeLessThan(1e-6);
+    expect(spikes).toBe(VIRUS_SIZE.spikes);
+    kit.dispose();
+  });
+
+  it('spikes sway on their feet; the name of a spike keeps to one that stands out, also behind', () => {
+    const { kit } = testKit('medium');
+    const names = Object.fromEntries(partsShown(true).map((p) => [p, p]));
+    const sc = buildVirusScene(kit, { enveloped: true, names });
+    const spikes: THREE.InstancedMesh[] = [];
+    kit.scene.traverse((o) => {
+      if (o instanceof THREE.InstancedMesh && o.count === VIRUS_SIZE.spikes)
+        spikes.push(o as THREE.InstancedMesh);
+    });
+    const [mesh] = spikes;
+    if (!mesh) throw new Error('no spikes');
+    const still = [...mesh.instanceMatrix.array];
+    for (let i = 0; i < 40; i++) sc.tick?.(0.2);
+    const moved = [...mesh.instanceMatrix.array].map((v, i) => Math.abs(v - (still[i] ?? 0)));
+    expect(Math.max(...moved)).toBeGreaterThan(0.01);
+    moved.forEach((v, i) => {
+      if (i % 16 > 11) expect(v).toBe(0);
+    });
+    const camera = new THREE.PerspectiveCamera();
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * 2 * Math.PI;
+      camera.position.set(12 * Math.sin(a), 5, 12 * Math.cos(a));
+      camera.lookAt(0, 0, 0);
+      camera.updateMatrixWorld();
+      const spike = sc.callouts?.(camera).find((c) => c.id === 'spikes');
+      if (!spike) throw new Error('no name');
+      const v = new THREE.Vector3(...spike.point);
+      // On the names' side of the virus: its line never crosses the whole picture …
+      expect(rightOf(camera).dot(v)).toBeGreaterThan(0.6);
+      // … and not hidden behind the ball.
+      const front = camera.position.clone().normalize().dot(v);
+      if (front < 0)
+        expect(Math.sqrt(v.lengthSq() - front * front)).toBeGreaterThan(VIRUS_SIZE.envelope);
+    }
+    kit.dispose();
+  });
+
+  it.each([true, false])(
+    'enveloped %s: from every side a name ends on what is seen',
+    (enveloped) => {
+      const { kit } = testKit('medium');
+      const names = Object.fromEntries(partsShown(enveloped).map((p) => [p, p]));
+      const sc = buildVirusScene(kit, { enveloped, names });
+      kit.scene.updateMatrixWorld(true);
+      const open = new THREE.Vector3(...VIRUS_OPENING.towards).normalize();
+      const camera = new THREE.PerspectiveCamera();
+      const look = (x: number, y: number, z: number) => {
+        camera.position.set(x, y, z).setLength(13);
+        camera.lookAt(0, 0, 0);
+        camera.updateMatrixWorld();
+        return sc.callouts?.(camera) ?? [];
+      };
+      expect(look(...DEFAULT_VIEW).map((c) => c.id)).toEqual(partsShown(enveloped));
+      const ray = new THREE.Raycaster();
+      const wrong: string[] = [];
+      for (const y of [-8, 0, 2, 5, 8, 12, 17, 24])
+        for (let k = 0; k < 48; k++) {
+          const a = (k / 48) * 2 * Math.PI;
+          for (const c of look(12 * Math.sin(a), y, 12 * Math.cos(a))) {
+            const v = new THREE.Vector3(...c.point);
+            if (c.id === 'envelope' && v.angleTo(open) < VIRUS_OPENING.envelope - 0.01)
+              wrong.push(`${k}/${y}: no envelope there`);
+            if (c.id !== 'core' && c.id !== 'capsid') continue;
+            ray.set(camera.position, v.clone().sub(camera.position).normalize());
+            const hit = sc.pick?.(ray);
+            // A thin spike in front hides next to nothing.
+            if (hit !== c.id && hit !== 'spikes') wrong.push(`${k}/${y}: ${c.id} behind ${hit}`);
+          }
+        }
+      // Only the cut edge of the envelope is in the way here.
+      if (enveloped) expect(look(-5, 2, 11).map((c) => c.id)).not.toContain('capsid');
+      expect(wrong).toEqual([]);
+      kit.dispose();
+    },
+  );
+
+  it('the wall under the units is the same rounded icosahedron', () => {
+    for (const c of capsomereCentres(VIRUS_SIZE.capsid, VIRUS_SIZE.facets)) {
+      const l = len(c);
+      const d: V3 = [c[0] / l, c[1] / l, c[2] / l];
+      expect(capsidRadius(VIRUS_SIZE.capsid, d)).toBeCloseTo(l, 9);
+    }
+  });
+
+  it('a tap reaches the capsid through the opening of the envelope; select marks a part', () => {
     const { kit } = testKit('medium');
     const sc = buildVirusScene(kit, { enveloped: true, names: null });
     kit.scene.updateMatrixWorld(true);
@@ -164,7 +300,7 @@ describe('3D virus', () => {
       b[2] > a[2] ? b : a,
     );
     expect(sc.pick?.(ray(front[0], front[1]))).toBe('capsid');
-    // Through a gap between capsomeres: the core inside, never the envelope in front.
+    // Never the envelope: it is open there.
     expect(['core', 'capsid']).toContain(sc.pick?.(ray(0, 0)));
     expect(sc.pick?.(ray(30, 30))).toBeNull();
     sc.select?.('capsid');

@@ -665,7 +665,7 @@
   transform: translateX(4px);
 }
 
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .settings-tab,
   .settings-tab.active .settings-tab-icon,
   .settings-pane > *,

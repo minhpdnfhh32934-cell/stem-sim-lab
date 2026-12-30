@@ -457,6 +457,7 @@ export class PhysicsSystem
   private doorway: Cuboid | null = null;
   /** Shapes reused for climb clearance queries (headroom, clutter, floor drop). */
   private climbCapsule: Capsule | null = null;
+  private stepCapsule: Capsule | null = null;
   private climbFootprint: Cylinder | null = null;
   private readonly climbFeet: Vec3 = [0, 0, 0];
   private snapEnabled = true;
@@ -851,6 +852,7 @@ export class PhysicsSystem
     this.ray = null;
     this.doorway = null;
     this.climbCapsule = null;
+    this.stepCapsule = null;
     this.climbFootprint = null;
     this.roomBodies.clear();
     this.player = null;
@@ -2745,7 +2747,7 @@ export class PhysicsSystem
     const leaf = this.opening.size > 0 ? this.leafMet(controller) : null;
     if (standing && this.grounded) this.freeStep(player, controller, rapier);
     const t = player.body.translation(this.t);
-    if (leaf) this.besideLeaf(leaf, t);
+    if (leaf) this.besideLeaf(leaf, t, player, controller, rapier);
     this.next.x = t.x + this.movement.x;
     this.next.y = t.y + this.movement.y;
     this.next.z = t.z + this.movement.z;
@@ -2763,16 +2765,37 @@ export class PhysicsSystem
 
   /**
    * A player walking against a door that is about to open waits before it: not taken along the leaf
-   * away from the doorway's middle, and past it, by the little their view is off that middle.
+   * away from the doorway's middle, and past it, by the little their view is off that middle. The
+   * rest of the step alone can lead into the edge of a leaf half open (up to 0.22 m, 2026-12-30): not
+   * into free room, it is asked of the controller, which leads round that edge.
    */
-  private besideLeaf({ slide, closed }: Leaf, at: Readonly<{ x: number; z: number }>): void {
-    const { movement } = this;
+  private besideLeaf(
+    { slide, closed }: Leaf,
+    at: Readonly<{ x: number; z: number }>,
+    player: PlayerBody,
+    controller: KinematicCharacterController,
+    rapier: Rapier,
+  ): void {
+    const { movement, desired } = this;
     const along = movement.x * slide[0] + movement.z * slide[2];
     const from = (at.x - closed[0]) * slide[0] + (at.z - closed[2]) * slide[2];
     if (along * from <= 0) return;
     const k = along / (slide[0] ** 2 + slide[2] ** 2);
     movement.x -= k * slide[0];
     movement.z -= k * slide[2];
+    if (this.isFree(player, rapier, movement.x, movement.z)) return;
+    desired.x = movement.x;
+    desired.y = FREE_BY;
+    desired.z = movement.z;
+    controller.computeColliderMovement(
+      player.collider,
+      desired,
+      rapier.QueryFilterFlags.EXCLUDE_SENSORS,
+      PLAYER_GROUPS,
+    );
+    const round = controller.computedMovement(this.freed);
+    movement.x = round.x;
+    movement.z = round.z;
   }
 
   /**
@@ -2780,7 +2803,10 @@ export class PhysicsSystem
    * thing touched. Standing on the floor, the controller may take what the capsule touches for an
    * obstacle even to a step leading away from it, or stay at a corner it should slide around: the
    * player could not step back from the wardrobe, nor pass a door's edge (2026-12-29). The answer
-   * is taken only if it does go the way wanted: against a wall the player stands still.
+   * is taken only if it does gain more, the little off taken back: against a wall the player stands
+   * still. Counted in, that little hid at a walk the way around a door's edge; left in, the player
+   * shook by it along a wall (2026-12-30). It is taken back only into free room: at the edge of a
+   * thin thing on a wall (a wall screen) it led into it, a little more with every frame.
    */
   private freeStep(
     player: PlayerBody,
@@ -2789,16 +2815,21 @@ export class PhysicsSystem
   ): void {
     const { x, z } = this.desired;
     const enough = NO_GAIN * (x * x + z * z);
-    if (enough === 0 || this.movement.x * x + this.movement.z * z >= enough) return;
+    const gained = this.movement.x * x + this.movement.z * z;
+    if (enough === 0 || gained >= enough) return;
     this.desired.y = FREE_BY;
+    let nx = 0;
+    let nz = 0;
     for (let i = 0; i < controller.numComputedCollisions(); i++) {
       const n = controller.computedCollision(i)?.normal1;
       const across = n ? Math.hypot(n.x, n.z) : 0;
       if (!n || across < 0.5) continue; // the floor
+      nx = n.x / across;
+      nz = n.z / across;
       // Along it, not into it, and a little off.
-      const off = FREE_BY - Math.min(0, (x * n.x + z * n.z) / across);
-      this.desired.x += (n.x / across) * off;
-      this.desired.z += (n.z / across) * off;
+      const off = FREE_BY - Math.min(0, x * nx + z * nz);
+      this.desired.x += nx * off;
+      this.desired.z += nz * off;
       break;
     }
     controller.computeColliderMovement(
@@ -2808,9 +2839,37 @@ export class PhysicsSystem
       PLAYER_GROUPS,
     );
     const free = controller.computedMovement(this.freed);
-    if (free.x * x + free.z * z < enough) return;
-    this.movement.x = free.x;
-    this.movement.z = free.z;
+    const back = Math.min(FREE_BY, Math.max(0, free.x * nx + free.z * nz)); // as far as it went off
+    const freeX = free.x - back * nx;
+    const freeZ = free.z - back * nz;
+    if (freeX * x + freeZ * z <= gained) return;
+    const kept = back > 0 && !this.isFree(player, rapier, freeX, freeZ);
+    this.movement.x = kept ? free.x : freeX;
+    this.movement.z = kept ? free.z : freeZ;
+  }
+
+  /** Whether the player's capsule, clear of the floor, touches nothing this far from where it is. */
+  private isFree(player: PlayerBody, rapier: Rapier, dx: number, dz: number): boolean {
+    const cap = (this.stepCapsule ??= new rapier.Capsule(player.halfHeight, 1));
+    cap.halfHeight = player.collider.halfHeight();
+    cap.radius = player.collider.radius() + 0.004; // less than FREE_BY and the controller's skin
+    const at = player.body.translation(this.queryAt);
+    at.x += dx;
+    at.y += 0.03;
+    at.z += dz;
+    this.queryTurn.x = 0;
+    this.queryTurn.y = 0;
+    this.queryTurn.z = 0;
+    this.queryTurn.w = 1;
+    const flags = rapier.QueryFilterFlags.EXCLUDE_SENSORS;
+    return !this.world?.intersectionWithShape(
+      at,
+      this.queryTurn,
+      cap,
+      flags,
+      PLAYER_GROUPS,
+      player.collider,
+    );
   }
 
   /**

@@ -3,6 +3,7 @@ import { checkInput, outputIsSafe, type InputCheck } from '@/safety/moderation';
 import type { IncidentKind } from '@/safety/safety';
 import { logIncident } from '@/safety/safetyStore';
 import { isAndroid } from '@/app/android/platform';
+import { prefersReducedMotion } from '@/ui/three/availability';
 import { gameHand, type GameHand } from './gameHand';
 import { closeGame } from './gameStore';
 
@@ -60,6 +61,8 @@ export interface SimlabGame {
   readonly android: boolean;
   /** Hand control by camera (user decision 17/12/2026); none on Android, which asks for no camera. */
   readonly hand: GameHand | null;
+  /** Less motion asked for: Settings → Giao diện → Chuyển động, or the system's choice. */
+  stillMotion(): boolean;
 }
 
 const simlabGame: SimlabGame = {
@@ -71,6 +74,7 @@ const simlabGame: SimlabGame = {
   get hand() {
     return isAndroid() ? null : gameHand;
   },
+  stillMotion: prefersReducedMotion,
 };
 
 /** Puts the checks and the way back where the game's frame finds them; returns the undo. */

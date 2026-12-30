@@ -8,6 +8,9 @@ import type { WorldEntity } from '../../world/World';
 import { boundingRadius } from '../item';
 import { MARGIN_M, type PlayerCapsule } from './DoorSystem';
 
+/** AFFORDANCE: a step back out of opening leaves is at most this long (m), tried this finely. */
+const STEP_BACK_M = 1;
+const STEP_M = 0.05;
 const EPS = 1e-9;
 
 /** The physics side of hinged leaves, implemented by the physics system (like DoorDriver). */
@@ -27,6 +30,11 @@ export interface HingeState {
    * kinematic leaf would shove it, so the close is refused. False without the physics query.
    */
   blockedShut(entityId: string): boolean;
+  /**
+   * The way (m, along the floor; reused, read it at once) straight off its front that takes the
+   * player clear of its leaves opening, or null: they are clear now, or not within STEP_BACK_M.
+   */
+  wayClear(entityId: string): Readonly<Vec3> | null;
 }
 
 export interface HingeSystemDeps {
@@ -67,6 +75,9 @@ export class HingeSystem implements GameSystem, HingeState {
   private readonly subscriptions = new Disposables();
   /** The foot of the cylinder round what the player holds (scratch for `meetsHeld`). */
   private readonly heldFeet: Vec3 = [0, 0, 0];
+  /** `wayClear`'s answer, and the feet it tries. */
+  private readonly way: Vec3 = [0, 0, 0];
+  private readonly wayFeet: Vec3 = [0, 0, 0];
 
   constructor(private readonly deps: HingeSystemDeps) {}
 
@@ -118,9 +129,33 @@ export class HingeSystem implements GameSystem, HingeState {
     return this.swings.get(entityId)?.f ?? 0;
   }
 
+  /** Whether its leaves are on their way now. */
+  swinging(entityId: string): boolean {
+    const swing = this.swings.get(entityId);
+    return swing !== undefined && this.moving.has(swing);
+  }
+
   clear(entityId: string, open: boolean): boolean {
     const swing = this.swings.get(entityId);
     return !swing || !this.meets(swing, open ? 1 : 0);
+  }
+
+  wayClear(entityId: string): Readonly<Vec3> | null {
+    const swing = this.swings.get(entityId);
+    if (!swing || !this.meets(swing, 1)) return null;
+    const { position, radius, halfHeight } = this.deps.player;
+    const q = swing.entity.pose.rotation;
+    const yaw = 2 * Math.atan2(q[1], q[3]); // a placement turns about +y only
+    const { way, wayFeet } = this;
+    wayFeet[1] = position[1];
+    for (let m = STEP_M; m <= STEP_BACK_M; m += STEP_M) {
+      way[0] = Math.sin(yaw) * m; // its front: where its leaves swing out to
+      way[2] = Math.cos(yaw) * m;
+      wayFeet[0] = position[0] + way[0];
+      wayFeet[2] = position[2] + way[2];
+      if (!this.sweeps(swing, 1, wayFeet, radius, halfHeight)) return way;
+    }
+    return null;
   }
 
   blockedShut(entityId: string): boolean {

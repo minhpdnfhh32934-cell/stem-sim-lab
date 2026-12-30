@@ -4,6 +4,7 @@ import type { BenchPose, PieceState } from '../../../gameplay/experiment/Station
 import { ItemDefinitionSchema } from '../../../gameplay/item';
 import { quantize } from '../../../simulation/measurement';
 import { buoyancyModel } from '../../../simulation/models/buoyancy';
+import { WORKTOP } from '../props/labs';
 import {
   BORE,
   buoyancyRig,
@@ -98,6 +99,25 @@ function build() {
 }
 
 describe('buoyancy rig bench model', () => {
+  it('stands a slate plate behind the measuring cylinder: level and scale show on a pale worktop', () => {
+    const { named } = build();
+    const tray = named('tray');
+    tray.geometry.computeBoundingBox();
+    const glass = named('glass');
+    glass.geometry.computeBoundingBox();
+    const [plate, cylinder] = [tray.geometry.boundingBox!, glass.geometry.boundingBox!];
+    expect(plate.max.y).toBeGreaterThan(cylinder.max.y - 0.002); // as tall as its mouth
+    // Nothing of it, over the tray's rim, reaches the glass: the learner sees the scale in front.
+    const at = tray.geometry.getAttribute('position');
+    for (let i = 0; i < at.count; i++)
+      if (at.getY(i) > 0.01) expect(at.getZ(i)).toBeLessThan(cylinder.min.z);
+    // Between the two: far darker than the worktop, paler than the scale's ink before it.
+    const light = (c: THREE.Color) => c.r + c.g + c.b;
+    const plateLight = light((tray.material as THREE.MeshStandardMaterial).color);
+    expect(plateLight).toBeLessThan(light(new THREE.Color(WORKTOP)) / 3);
+    expect(plateLight).toBeGreaterThan(light(new THREE.Color('#1d2731')) * 3);
+  });
+
   it('draws the stand and jack plates as the entity’s mesh, its parts in a few meshes, in its box', () => {
     const { frame, rig, root, painted, named } = build();
     expect((root.children[0] as THREE.Mesh).geometry).toBe(frame.body);

@@ -65,6 +65,11 @@ export interface InteractionAction {
    * the target's primary action (e.g. Inspect on a wall board) and G takes this offer.
    */
   readonly afterTarget?: boolean;
+  /**
+   * Ids of the target's own actions an offer does the work of: not offered beside it while it is
+   * available (one press washes the hands: no "turn on the water" as well). They still perform.
+   */
+  readonly instead?: readonly string[];
   perform(): void;
 }
 
@@ -350,6 +355,12 @@ export class InteractionSystem implements GameSystem, Hands {
       if (reason) return reason;
     }
     return null;
+  }
+
+  /** Why a target's own action cannot be done now, or null (also when it is not available). */
+  refusal(targetId: string, actionId: string): string | null {
+    const action = this.interactables.get(targetId)?.actions.find((a) => a.id === actionId);
+    return action?.isAvailable() ? this.blockedReason(targetId, action) : null;
   }
 
   unregister(id: string): void {
@@ -880,6 +891,7 @@ export class InteractionSystem implements GameSystem, Hands {
   private availableAction(id: string, index: number, clicks = false): InteractionAction | null {
     const holding = this.held !== null;
     let seen = 0;
+    let instead: readonly string[] | undefined;
     // Offered by another system (empty hands), ahead of the target's own actions; an exclusive
     // one (ask the teacher who follows) is then the only action: the other offers (Assemble, N8)
     // are hidden with the target's own. A click-only one counts for a click alone.
@@ -897,12 +909,14 @@ export class InteractionSystem implements GameSystem, Hands {
           continue;
         }
         if (action.clickOnly === true && !clicks) continue;
+        instead ??= action.instead;
         if (seen++ === index) return action;
       }
     }
     const target = this.interactables.get(id);
     for (const action of target?.actions ?? []) {
       if ((action.withHeld === true) !== holding || !action.isAvailable()) continue;
+      if (instead?.includes(action.id)) continue;
       if (action.clickOnly === true && !clicks) continue;
       if (target && !this.actionAllowed(target, action.id)) continue;
       if (seen++ === index) return action;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkInput, outputIsSafe } from '@/safety/moderation';
-import { CELL_ILLUSTRATION, cellCard } from './card';
+import { CELL_ILLUSTRATION_3D, cellCard } from './card';
 import { CELL_KINDS, CELL_KIND_NAME, PARTS, partsFor, type CellKind, type PartId } from './parts';
 
 const texts = (id: PartId) => {
@@ -122,7 +122,7 @@ describe('cell Science Card', () => {
         CELL_KIND_NAME[kind],
       ];
     });
-    for (const t of [...all, CELL_ILLUSTRATION])
+    for (const t of [...all, CELL_ILLUSTRATION_3D])
       for (const s of t ? [t.vi, t.en] : []) {
         expect(checkInput(s), s).toEqual({ ok: true });
         expect(outputIsSafe(s), s).toBe(true);

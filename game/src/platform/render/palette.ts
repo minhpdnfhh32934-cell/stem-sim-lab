@@ -1,21 +1,11 @@
 import * as THREE from 'three';
-import type { MATERIALS } from '../../gameplay/item';
 import { GLASSWARE, LOOKS } from './looks';
-
-type Look = (typeof MATERIALS)[number];
-
-interface FinishSpec {
-  readonly color: string;
-  readonly look: Look;
-  /** Glows in its own colour × this (a `light` look glows × 1). */
-  readonly glow?: number;
-  /** See-through looks: instead of the look's own opacity. */
-  readonly opacity?: number;
-  /** Clear lab glassware: a filter and a sheen pass on High (looks.ts GLASSWARE_LOOK). */
-  readonly glassware?: boolean;
-  /** Explicit roughness override (e.g. matte black blackout surfaces: roughness 1, no reflection). */
-  readonly roughness?: number;
-}
+import { AMBIENT_FINISHES } from './palette/ambient';
+import { HALL_FINISHES } from './palette/hall';
+import { LIGHT_FINISHES } from './palette/light';
+import { ROOMS_FINISHES } from './palette/rooms';
+import type { FinishSpec, Look } from './palette/spec';
+import { THINGS_FINISHES } from './palette/things';
 
 /**
  * The finishes props are drawn in besides their body (props/*): one shared palette, so the rooms
@@ -135,6 +125,14 @@ export const FINISHES = {
   // Magnetism & Nuclear's zone colour (N11 phase 2b, 2026-12-15): door outline, stripe, shelf signs.
   'gallery-red': { color: '#d94848', look: 'light' },
   'gallery-display': { color: '#17232d', look: 'satin' },
+  // Painted sheet metal and plaster in any colours, one draw for all: each piece brings its own
+  // (dress/paint.ts). Semi-matte (roughness 0.6), so a lamp's glint never blooms on it.
+  paint: { color: '#ffffff', look: 'matte', vertexColors: true },
+  ...ROOMS_FINISHES,
+  ...HALL_FINISHES,
+  ...THINGS_FINISHES,
+  ...AMBIENT_FINISHES,
+  ...LIGHT_FINISHES,
 } as const satisfies Record<string, FinishSpec>;
 
 export type Finish = keyof typeof FINISHES;
@@ -154,15 +152,7 @@ export class Palette {
   finish(finish: Finish): THREE.MeshStandardMaterial {
     let material = this.finishes.get(finish);
     if (!material) {
-      const spec: FinishSpec = FINISHES[finish];
-      material = make(
-        spec.color,
-        spec.look,
-        spec.glow,
-        spec.opacity,
-        spec.glassware,
-        spec.roughness,
-      );
+      material = make(FINISHES[finish]);
       material.userData.finish = finish; // its High surface (surfaces.ts)
       this.finishes.set(finish, material);
     }
@@ -174,7 +164,7 @@ export class Palette {
     const key = `${color}:${look}`;
     let material = this.surfaces.get(key);
     if (!material) {
-      material = make(color, look);
+      material = make({ color, look });
       material.userData.look = look; // its High surface (surfaces.ts)
       this.surfaces.set(key, material);
     }
@@ -189,19 +179,14 @@ export class Palette {
   }
 }
 
-function make(
-  color: string,
-  look: Look,
-  glow = look === 'light' ? 1 : 0,
-  opacity?: number,
-  glassware = false,
-  roughness?: number,
-) {
+function make({ color, look, opacity, roughness, ...spec }: FinishSpec) {
+  const glow = spec.glow ?? (look === 'light' ? 1 : 0);
   return new THREE.MeshStandardMaterial({
     color,
     ...LOOKS[look],
     ...(roughness !== undefined ? { roughness, metalness: 0, envMapIntensity: 0 } : {}),
-    ...(glassware ? { name: GLASSWARE } : {}),
+    ...(spec.glassware ? { name: GLASSWARE } : {}),
+    ...(spec.vertexColors ? { vertexColors: true } : {}),
     ...(glow > 0 ? { emissive: color, emissiveIntensity: glow } : {}),
     ...(opacity === undefined ? {} : { opacity }),
     // See-through: no depth write, so what is inside (liquid in glass, the ball in its halo) shows.

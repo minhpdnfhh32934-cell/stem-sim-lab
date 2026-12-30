@@ -52,6 +52,22 @@ import { translateRoom } from '../../world/campus';
 import { ATTACH_SHARE, ATTACH_SLICE_MAX_MS, ATTACH_SLICE_MS } from '../../world/SceneManager';
 import { sliceAfter, Slicer } from '../../core/slicer';
 import { FLOOR_SURFACES, SHELL_SURFACES, Surfaces } from './surfaces';
+import {
+  CEILING,
+  CEILING_GLOW,
+  DARK_CEILING,
+  DARK_ROOM_AMBIENT,
+  EXPOSURE,
+  floorColorOf,
+  FLOOR_ROUGHNESS,
+  HEMISPHERE_GIVES_WAY,
+  INDOOR_AMBIENT,
+  SKIRTING_ROUGHNESS,
+  skirtingOf,
+  SWITCHED_OFF_AMBIENT,
+  UNLIT_AMBIENT,
+  WALL_ROUGHNESS,
+} from './shellLook';
 import { ModelDetail } from './detail';
 import type * as PostModule from './post';
 import type { Post, PostOptions } from './post';
@@ -68,7 +84,7 @@ import { capacitorRemainsParts } from './props/elec';
 import { RUPTURED_KEY } from '../../gameplay/circuit/CircuitSystem';
 import { buildPendulumFrame, type PendulumFrame } from './pendulumModel';
 import { buildTowerFrame, type TowerFrame } from './towerModel';
-import { SHADOW_LAYER } from './body/BodyModel';
+import { SELF_LAYER, SHADOW_LAYER } from './body/BodyModel';
 import { BodyView } from './body/BodyView';
 import { LOOKS } from './looks';
 import { CardReaders } from './cardReaders';
@@ -113,23 +129,40 @@ import {
 import { type ExplainAnchor, ExplainFraming } from './explainFraming';
 import { AssemblyStage } from './assemblyStage';
 import { type StudioRect, StudioView } from './studioView';
+import { watchMotion } from '../motion';
 import { prefersReducedMotion } from './assemblyHandTimeline';
+import { AMBIENTS, type AmbientTools } from './ambient';
+import { LifeWatch } from './ambient/life';
 import { DarkroomGlow } from './darkroomGlow';
 import { type DressPart, dressRoom } from './dress';
 import { laserPath } from './dress/darkroom';
 import { fittings } from './dress/fittings';
+import { type Lamp, mirrorFloor, showMirror, wallMap } from './floorMirror';
 import { paintSky } from './sky';
+import { SkyGlass } from './skyGlass';
 import type * as CityModule from './city/CityView';
 import { around, glassGrid, glassPane, type Rect } from './glassFloor';
 import {
   type Footprint,
+  type Pool,
+  drawSun,
   setRoomShade,
   setRoomShadeStrength,
   shadeMap,
   shadeRoomsOf,
   withoutRoomShade,
 } from './roomShade';
-import { baseboards, tileImage, tiles } from './roomShell';
+import { Eyes, StationLight } from './roomMood';
+import {
+  baseboards,
+  ceilingImage,
+  floorImage,
+  type FloorLook,
+  floorLook,
+  layImage,
+  type ShellImage,
+} from './roomShell';
+import { panesOf, roofOf, Sunlight, type SunPane, type SunRoof } from './sunlight';
 import { WaterStreams } from './water';
 
 type StandardMesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
@@ -146,19 +179,21 @@ const roomLit = (m: THREE.Material | THREE.Material[]): m is RoomLitMaterial =>
 interface SceneRooms {
   readonly group: THREE.Group;
   readonly materials: readonly THREE.Material[];
-  /** Its floors' and ceilings' tiles (one texture per slab size). */
-  readonly textures: readonly THREE.Texture[];
   /** What they were built from: High's fittings come and go with the preset. */
   readonly rooms: readonly RoomDefinition[];
   readonly enhanced: boolean;
+  /** The floors that show a sheen, but on Low. */
+  readonly shiny: readonly (readonly [THREE.MeshStandardMaterial, RoomDefinition])[];
   /** Its glass floor, if it has one drawn (High): where it is, and the city's detail. */
   readonly glass: {
     readonly box: THREE.Box3;
     readonly detail: CityModule.CityDetail;
-    /** Its room: the city is drawn while the player is in it (walls hide it from anywhere else). */
+    /** Its room: the city is drawn while the room is (walls and a shut door hide both). */
     readonly roomId: string;
     readonly room: RoomDefinition;
   } | null;
+  /** Its windows and its roof light, for the sun (sunlight.ts). */
+  readonly windows: { readonly panes: readonly SunPane[]; readonly roof: SunRoof | null };
 }
 
 interface EntityView {
@@ -225,13 +260,8 @@ const JOINED_PROUD = 0.006;
 /** Framed in the assembly view, views farther than this × the apparatus's radius are hidden (N8c). */
 const ISOLATE_MARGIN = 1.1;
 const DEG = Math.PI / 180;
-const CEILING = '#f7f8fa';
-/** A darkened room's ceiling (rooms.json `dark`): matte black, as a darkroom's. */
-const DARK_CEILING = '#121519';
 /** A lit sign's glow (its label's `lit`). */
 const LIT_SIGN = 0.85;
-/** Enhanced rooms' skirting: one dark painted trim for every room. */
-const SKIRTING = '#3d434a';
 /** A layer no camera or light renders: objects wait in it while their shaders compile. */
 /** The longest a world load waits for High's chunk and surfaces (highReady). */
 const HIGH_WAIT_MS = 20_000;
@@ -288,13 +318,6 @@ const WAKE_BYTES = 2e6;
 const ENTRY_WARM_MS = 40;
 const ENTRY_WARM_PACE = 8;
 /**
- * Enhanced scenes: the ceiling's own soft glow (emissive, its colour × this). No light here reaches
- * a downward face but the hemisphere's ground, so the whitest paint rendered darker than the walls
- * (113 against 167–179 of 255); 0.2 brings it level with them and below the lamps at every graphics
- * quality (measured, P3.11), standing in for the lamps' light and the bounce off the walls.
- */
-const CEILING_GLOW = 0.2;
-/**
  * High: the generated room light (RoomEnvironment) turned about x. Its brightest panel lies 31°
  * above the horizon towards +z, so unturned it lit every surface facing +z from the front: the
  * pendulum bay's back wall and sign were 24 % brighter than under Medium, a veil. Turned 40°, the
@@ -302,36 +325,6 @@ const CEILING_GLOW = 0.2;
  * (measured, docs/phase-high-clarity-report.md).
  */
 const ROOM_LIGHT_TILT = -40 * DEG;
-/**
- * The hemisphere light dims by this much per unit of room light, so the room is not lit twice:
- * High keeps Medium's brightness. Measured: the factor that brings matte walls to Medium's
- * brightness (median of 10 wall patches in four views, 3.8–5.1; ceilings need less, floors more).
- * 3, set by eye (P3.5), left every surface brighter.
- */
-const HEMISPHERE_GIVES_WAY = 4.9;
-/**
- * Enhanced scenes: the hemisphere's share, the soft light the rooms' own lights bounce about; the
- * room lights (world/lighting.ts) are the key. Below it shadowed sides went black. 0.55 in phase
- * UX2 (set on the RTX 5070 Laptop stills); 0.8 since Phase T-1a (Phú, 2026-11-05: every lab
- * clearly lit, no dim corners): walls far from a key — the 18 m Physics Lab's west end, its
- * whiteboard — were dark grey. Flatter shading, traded for seeing everything.
- */
-const INDOOR_AMBIENT = 0.8;
-/**
- * The hemisphere's share while the player stands in a dark room (rooms.json `dark`: the optics
- * darkroom), whatever the preset's room light. Its walls are navy and charcoal, its ceiling black,
- * and its one fill keeps inside them; under High its own captured light (the reflections)
- * is near black too, so the 0.41 left after giving way to it lit almost nothing (2026-12-12: the
- * booth read as black walls at High). Its glow (spectrum, laser, signs) is emissive and still
- * stands out. A look value, set on the RTX 5070 Laptop stills.
- */
-const DARK_ROOM_AMBIENT = 1.6;
-/**
- * The share of the indirect light (ambient, environment, reflections) a room keeps with its lights
- * switched off, and of Low's sun and fill where the player stands in one: daylight through the door
- * and the corridor. A look value.
- */
-const SWITCHED_OFF_AMBIENT = 0.12;
 const BLACK = new THREE.Color(0x000000);
 /** A set-down's see-through copy: pale and unlit, so it reads as "here", not as an object. */
 const GHOST = new THREE.MeshBasicMaterial({
@@ -377,9 +370,14 @@ const BOARD_VIEW = { from: [0.55, 0, 1.75], to: [0.55, -0.2, 0] } as const satis
   to: Vec3;
 };
 
+/**
+ * How near its room (m) the city loads: a step after the door attached the room's scene (PREPARE_M,
+ * 5 m), so that the GPU process does not link the programs of both in one wait of the frame.
+ */
+const CITY_NEAR_M = 4;
 /** How long after a failed load the city is asked for again (s). */
 const CITY_RETRY_S = 5;
-/** How long the city stays loaded after the player leaves its room (s): a doorway's step back. */
+/** How long the city stays loaded after the player leaves its room and door (s). */
 const CITY_LINGER = 2;
 /**
  * Paused or in the main menu nothing moves (systems run with dt 0), and behind the laptop, the lab
@@ -439,6 +437,8 @@ export class WorldRenderer implements GameSystem {
    * and uploaded again; a load (a new session frame) forgets them.
    */
   private readonly dresses = new Map<string, DressPart[]>();
+  /** The walls so dressed, as their floors show them (floorMirror.ts), by dressing. */
+  private readonly wallMaps = new WeakMap<DressPart[], Uint8Array>();
   /** The renderer's prefilter (pmremOf), made with its first environment. */
   private pmrem: THREE.PMREMGenerator | null = null;
   /** Work for idle time (prewarmNeighbours), and the idle callback waiting to run it. */
@@ -455,6 +455,8 @@ export class WorldRenderer implements GameSystem {
   private entering = false;
   /** The loaded scene's first-frame preparation (prepareEntry), awaited by the entry. */
   private entryReady: Promise<void> = Promise.resolve();
+  /** The layers of the warm-up's batch of the frame, given back after its draw (warmStep). */
+  private readonly warmMasks: number[] = [];
   /** Objects being drawn once before they are shown (warmDraw), a batch a frame. */
   private warming: {
     objects: THREE.Object3D[];
@@ -478,6 +480,8 @@ export class WorldRenderer implements GameSystem {
     bytes: number;
     /** False once its room sleeps again or wakes anew: it ends there, touching nothing more. */
     wanted: () => boolean;
+    /** A mirror's target its objects are drawn into; null: where the frame draws. */
+    into: THREE.WebGLRenderTarget | null;
     /** When its last batch was drawn (ms, performance.now), under a covering screen. */
     lastAt: number | null;
     done: (frames: number) => void;
@@ -563,6 +567,22 @@ export class WorldRenderer implements GameSystem {
   private readonly palette = new Palette();
   /** The optics darkroom's slow light: its spectrum's flow, the laser's shimmer and spark. */
   private readonly darkroomGlow = new DarkroomGlow(this.palette, prefersReducedMotion());
+  /** The decorations that move by themselves, and what they know of the play. */
+  private readonly ambients = AMBIENTS.map((make) => make());
+  /** What is seen through the rooms' windows (their dressing's `outside-sky`). */
+  private readonly skyGlass = new SkyGlass(prefersReducedMotion());
+  /** The sun through them, and the room it was last looked for in (undefined: look again). */
+  private readonly sunlight = new Sunlight(prefersReducedMotion());
+  private sunRoom: string | null | undefined;
+  /** The exposure where the player stands, and the light over the station in use. */
+  private readonly eyes = new Eyes(prefersReducedMotion());
+  private readonly stationLight = new StationLight(prefersReducedMotion());
+  private readonly ambientTools: AmbientTools = {
+    palette: this.palette,
+    still: prefersReducedMotion(),
+    sizeOf: (id) => this.game.content.items.tryGet(id)?.visual.size,
+  };
+  private readonly life: LifeWatch;
   /** Whether a room is drawn now (visible, not asleep or hidden behind a shut door): made once, read every frame. */
   private readonly roomVisible = (roomId: string) => this.sleep.isVisible(roomId);
   /** Whether the room at a spot is drawn now (outside every room: drawn), made once. */
@@ -620,12 +640,12 @@ export class WorldRenderer implements GameSystem {
   } | null = null;
   /**
    * Which scene's glass floor each glass-floored room has (its city loads while the player is in
-   * that room: Phú 2026-11-08, no city loaded anywhere else).
+   * that room or at its door: Phú 2026-11-08, no city loaded anywhere else).
    */
   private readonly glassRooms = new Map<string, string>();
   /** Seconds before a city that failed to load is asked for again. */
   private cityRetry = 0;
-  /** How long the player has been out of the city's room (s): it is freed after CITY_LINGER. */
+  /** How long the player has been away from the city's room (s): it is freed after CITY_LINGER. */
   private cityAway = 0;
   private readonly cityFrustum = new THREE.Frustum();
   private readonly cityMatrix = new THREE.Matrix4();
@@ -814,11 +834,8 @@ export class WorldRenderer implements GameSystem {
   private readonly bufferSize = new THREE.Vector2();
   /** The eye (bobbed, before a shake) the mirrors measure their range from this frame. */
   private readonly mirrorEye = new THREE.Vector3();
-  /** The tile images of floors and ceilings (enhanced), drawn on first use and kept. */
-  private tileImages: {
-    floor: THREE.Texture | null;
-    ceiling: THREE.Texture | null;
-  } | null = null;
+  /** The pictures of floors and ceilings (enhanced), one for all rooms alike, kept once made. */
+  private readonly shellImages = new Map<FloorLook | 'ceiling', ShellImage | null>();
   /** The prefiltered room light (graphics quality), made once on first use, then kept. */
   private environment: THREE.Texture | null = null;
   /** High: each room's reflections, captured from it once (startCapture, captureStep), while it is resident. */
@@ -866,6 +883,7 @@ export class WorldRenderer implements GameSystem {
     /** Whether a panel lies over the whole view (RendererHost). */
     private readonly coversWorld: () => boolean = () => false,
   ) {
+    this.life = new LifeWatch(game, coversWorld);
     this.camera = new THREE.PerspectiveCamera(game.config.graphics.fov, 1, 0.05, 200);
     this.camera.rotation.order = 'YXZ';
     this.hands = new HandsView(game);
@@ -987,13 +1005,14 @@ export class WorldRenderer implements GameSystem {
     const resize = () => this.resize();
     window.addEventListener('resize', resize);
     this.subscriptions.add(() => window.removeEventListener('resize', resize));
-    const restored = () => this.mirrors.remake(); // a restored context has no programs
+    const restored = () => this.contextRestored();
     this.canvas.addEventListener('webglcontextrestored', restored);
     this.subscriptions.add(() => this.canvas.removeEventListener('webglcontextrestored', restored));
     this.observeDevicePixels();
     this.resize();
 
     const s = this.subscriptions;
+    s.add(watchMotion(() => this.followMotion()));
     this.followScenes(s);
     s.add(this.game.addAttachSettle((sceneId) => this.precompile(sceneId)));
     // A world entry is shown once its scene is ready for its first frame (prepareEntry).
@@ -1003,6 +1022,29 @@ export class WorldRenderer implements GameSystem {
     this.body.attach(s);
     this.experiment.attach(s);
     this.followAssembly(s);
+  }
+
+  /** A restored context has no programs, and nothing once drawn into a texture and kept. */
+  private contextRestored(): void {
+    this.mirrors.remake();
+    this.environment?.dispose();
+    this.environment = null;
+    this.pmrem?.dispose();
+    this.pmrem = null;
+    this.dropRoomReflections(); // the generated room is made anew, the captured ones as visited
+    this.shadowCache?.invalidate();
+  }
+
+  /** Less motion asked for, or no more: what moves by itself follows during play too. */
+  private followMotion(): void {
+    const still = prefersReducedMotion();
+    this.darkroomGlow.still = still;
+    this.skyGlass.still = still;
+    this.sunlight.still = still;
+    this.eyes.still = still;
+    this.stationLight.still = still;
+    this.ambientTools.still = still;
+    this.npcActors.reduced = still;
   }
 
   /** The device drawing now (null before init and after dispose). */
@@ -1123,6 +1165,8 @@ export class WorldRenderer implements GameSystem {
       this.skyPaintedAt = clockS;
       paintSky(this.palette.finish('outside-sky'), clockS);
     }
+    this.skyGlass.update(clockS, dt * (1 - this.life.quiet));
+    this.followSun(clockS, dt);
     const device = this.device;
     if (!device) return;
     const p = this.game.state.player;
@@ -1240,6 +1284,13 @@ export class WorldRenderer implements GameSystem {
     for (const view of this.hingedViews) this.turnLeaves(view);
     this.water.update(dt);
     this.darkroomGlow.update(dt, this.roomVisible);
+    this.life.update(dt);
+    this.stationLight.update(dt, this.life);
+    device.toneMappingExposure = this.eyes.update(
+      dt,
+      this.game.world.roomAt(feet[0], feet[2])?.dark === true,
+    );
+    for (const ambient of this.ambients) ambient.update(dt, this.life, this.roomVisible);
     const carry = p.carry;
     for (const view of this.dynamicViews) {
       const { group, entity } = view;
@@ -1325,6 +1376,7 @@ export class WorldRenderer implements GameSystem {
     // Phase N8a: the inspect window's piece or the completed model, in its rectangle, over it all.
     if (this.studio.active) {
       withoutRoomShade(() => {
+        device.toneMappingExposure = EXPOSURE; // it stands in no room, dark or lit
         this.studio.render(device, this.host.clientWidth, this.host.clientHeight);
       });
     }
@@ -1346,7 +1398,10 @@ export class WorldRenderer implements GameSystem {
     if (this.renderer) this.warmStep(this.renderer, dt);
     this.syncCity(dt);
     const city = this.cityInView();
-    if (city) city.update(this.camera, this.game.state.world.clockS, dt);
+    // Its traffic stands with less motion asked for.
+    if (city) {
+      city.update(this.camera, this.game.state.world.clockS, this.ambientTools.still ? 0 : dt);
+    }
     const background = this.scene.background;
     if (city) this.scene.background = null; // a colour background would clear the city away
     this.shadowArmed = true;
@@ -1644,13 +1699,20 @@ export class WorldRenderer implements GameSystem {
   }
 
   /**
-   * The city follows the player: loaded when they stand in a glass-floored room, freed CITY_LINGER
-   * seconds after they leave it (a step back through the doorway keeps it). No allocation: per frame.
+   * The city follows the player: loaded when they stand in a glass-floored room or within CITY_NEAR_M
+   * of it, its scene attached for the door ahead (there when the door opens: loaded from the first
+   * step inside, the glass was black for 0.7 s), freed CITY_LINGER seconds after they are farther.
    */
   private syncCity(dt: number): void {
-    const roomId = this.game.state.player.roomId;
-    const sceneId = roomId === null ? undefined : this.glassRooms.get(roomId);
-    const glass = sceneId === undefined ? null : (this.sceneRooms.get(sceneId)?.glass ?? null);
+    const [x, , z] = this.game.state.player.position;
+    let sceneId: string | undefined;
+    let glass: SceneRooms['glass'] = null;
+    for (const id of this.glassRooms.values()) {
+      const floor = this.sceneRooms.get(id)?.glass;
+      if (!floor || planDistance(floor.room, x, z) > CITY_NEAR_M) continue;
+      sceneId = id;
+      glass = floor;
+    }
     if (this.cityRetry > 0) this.cityRetry -= dt;
     if (glass && sceneId !== undefined) {
       this.cityAway = 0;
@@ -1665,11 +1727,11 @@ export class WorldRenderer implements GameSystem {
     if (this.cityAway > CITY_LINGER) this.dropCity();
   }
 
-  /** The city, if loaded, the player in its glass floor's room and the glass in the camera's view. */
+  /** The city, if loaded, its glass floor's room drawn and the glass in the camera's view. */
   private cityInView(): CityModule.CityView | null {
     const view = this.city?.view;
     const glass = this.city ? this.sceneRooms.get(this.city.sceneId)?.glass : null;
-    if (!view || !glass || this.game.state.player.roomId !== glass.roomId) return null;
+    if (!view || !glass || !this.roomVisible(glass.roomId)) return null;
     this.camera.updateMatrixWorld();
     this.cityMatrix.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
     return this.cityFrustum.setFromProjectionMatrix(this.cityMatrix).intersectsBox(glass.box)
@@ -2156,8 +2218,9 @@ export class WorldRenderer implements GameSystem {
     const renderer = this.renderer;
     if (!renderer) return;
     const all = meshesIn([this.scene]);
+    const { entering } = this;
     try {
-      if (this.entering) {
+      if (entering) {
         renderer.setRenderTarget(target);
         try {
           renderer.compile(standInRoot(distinctPrograms(all)), this.camera, this.scene);
@@ -2176,6 +2239,17 @@ export class WorldRenderer implements GameSystem {
         await nextFrame();
       }
       if (this.renderer === renderer) this.keepPrograms(renderer);
+      // Then what it shows drawn there once, a few a frame: the driver's work at a first draw with
+      // these programs, 0.33 s of the first reflection's frame (RTX 5060 laptop, Medium, back from
+      // the corridor, 2026-12-29). Under the entry's light its first frames do it. The player's
+      // own head and arms too, which no other view draws; not the hands, nor another glass.
+      while (this.warming) await nextFrame(); // never in place of a door's or a room's
+      if (entering || this.renderer !== renderer || !wanted()) return;
+      const apart = new Set(meshesIn([this.hands.group, this.mirrors.group]));
+      const shown = all.filter(
+        (o) => (o.layers.isEnabled(0) || o.layers.isEnabled(SELF_LAYER)) && !apart.has(o),
+      );
+      await this.warmDraw(this.firstDraws(renderer, shown), null, WARM_BYTES, wanted, target);
     } catch (error) {
       this.game.log.warn('What a mirror reflects did not compile', error);
     }
@@ -2252,7 +2326,9 @@ export class WorldRenderer implements GameSystem {
     targetMs: number | null = null,
     bytes = WARM_BYTES,
     wanted: () => boolean = () => true,
+    into: THREE.WebGLRenderTarget | null = null,
   ): Promise<number> {
+    if (!this.renderer) return Promise.resolve(0); // gone meanwhile: no frame would ever end it
     const w = this.warming;
     w?.done(w.frames); // superseded (a second attach): its objects are shown unwarmed
     const pace = targetMs === null ? warmPace(this.frameDt) : ENTRY_WARM_PACE;
@@ -2269,6 +2345,7 @@ export class WorldRenderer implements GameSystem {
         targetMs,
         bytes,
         wanted,
+        into,
         lastAt: null,
         done,
       };
@@ -2312,9 +2389,11 @@ export class WorldRenderer implements GameSystem {
       w.bytes * w.pace,
     );
     let shadows = false; // a shadow program or caster of a kind not drawn yet
+    const { warmMasks: masks } = this; // held out of sight, or shown already (what a mirror shows)
     for (let i = w.next; i < end; i++) {
       const object = w.objects[i];
       if (!object) continue;
+      masks[i - w.next] = object.layers.mask;
       object.layers.set(WARM_LAYER);
       object.frustumCulled = false;
       if (object.castShadow) {
@@ -2332,7 +2411,8 @@ export class WorldRenderer implements GameSystem {
     renderer.shadowMap.autoUpdate = shadows; // else no shadow pass: its programs are there
     if (shadows) this.shadowCache?.invalidate(); // a cached map draws only when asked
     // Into the composer's target under High: the programs a target draws with are not the canvas's.
-    if (this.post) renderer.setRenderTarget(this.post.target);
+    const target = w.into ?? this.post?.target ?? null;
+    if (target) renderer.setRenderTarget(target);
     renderer.setScissorTest(true);
     renderer.setScissor(0, 0, 1, 1);
     renderer.setViewport(0, 0, 1, 1);
@@ -2343,14 +2423,14 @@ export class WorldRenderer implements GameSystem {
         // The frame's own time since the last batch (the game's update, the page): the batch takes
         // its share of the whole (sliceAfter), so slow frames do not stretch the warm-up out.
         const done = performance.now();
-        const target = w.lastAt === null ? w.targetMs : sliceAfter(began - w.lastAt, w.targetMs);
-        w.batch = entryWarmBatch(end - w.next, done - began, target);
+        const slice = w.lastAt === null ? w.targetMs : sliceAfter(began - w.lastAt, w.targetMs);
+        w.batch = entryWarmBatch(end - w.next, done - began, slice);
         w.lastAt = done;
       }
     } finally {
       // The renderer and the batch as they were, whatever the draw did (a throw ends the warm-up).
       renderer.setScissorTest(false);
-      if (this.post) renderer.setRenderTarget(null);
+      if (target) renderer.setRenderTarget(null);
       renderer.setViewport(0, 0, this.canvasSize.x, this.canvasSize.y);
       for (const light of this.shadowLights) {
         light.shadow.camera.layers.set(0);
@@ -2363,7 +2443,7 @@ export class WorldRenderer implements GameSystem {
       for (let i = w.next; i < end; i++) {
         const object = w.objects[i];
         if (!object) continue;
-        object.layers.set(PENDING_LAYER);
+        object.layers.mask = masks[i - w.next] ?? 1;
         object.frustumCulled = w.culled[i] ?? true;
       }
       w.next = end;
@@ -2431,6 +2511,9 @@ export class WorldRenderer implements GameSystem {
     this.dropCity();
     this.dropRoomReflections(false);
     for (const id of [...this.views.keys()]) this.removeEntity(id);
+    for (const ambient of this.ambients) ambient.dispose();
+    this.skyGlass.dispose();
+    for (const image of this.shellImages.values()) image?.texture.dispose();
     this.reveals.dispose();
     this.water.dispose();
     // The batches, then what they and the views shared: prop parts, then their materials.
@@ -2514,6 +2597,7 @@ export class WorldRenderer implements GameSystem {
    */
   private followScenes(s: Disposables): void {
     const { events, world } = this.game;
+    this.life.follow(s);
     s.add(
       events.subscribe('SceneLoaded', ({ sceneId }) => {
         this.bob.reset(); // nothing walked into the new scene
@@ -2989,6 +3073,10 @@ export class WorldRenderer implements GameSystem {
   private setLighting(mode: 'basic' | 'enhanced'): void {
     this.enhanced = mode === 'enhanced';
     this.roomLit = this.enhanced && QUALITY[this.game.graphicsQuality].roomLights;
+    // Low is drawn without the sun and the floors' sheen: its cards would pay for every pixel.
+    drawSun(this.roomLit);
+    for (const { shiny } of this.sceneRooms.values())
+      for (const [floor, room] of shiny) this.shineFloor(floor, room);
     this.hemisphere.color.set(this.enhanced ? '#f2f6ff' : '#ffffff');
     this.hemisphere.groundColor.set(this.enhanced ? '#a9a8a4' : '#56606b');
     // Hidden lights are left out of the shaders; only a change of preset or model changes them.
@@ -3000,7 +3088,7 @@ export class WorldRenderer implements GameSystem {
     if (device) {
       // Filmic tone mapping keeps lit walls from clipping to white (enhanced scenes only).
       device.toneMapping = this.enhanced ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
-      device.toneMappingExposure = 1.05;
+      device.toneMappingExposure = EXPOSURE;
     }
     for (const { group } of this.sceneRooms.values()) this.shadeShells(group);
     this.placeLights();
@@ -3131,7 +3219,8 @@ export class WorldRenderer implements GameSystem {
       }
     }
     this.contact.visible = this.enhanced;
-    setRoomShadeStrength(this.enhanced ? q.roomShade : 0, this.enhanced ? q.roomBounce : 0);
+    if (this.enhanced) setRoomShadeStrength(q.roomShade, q.roomBounce, 1);
+    else setRoomShadeStrength(0, 0, 0);
     // High: the room the player stands in, captured upright; otherwise the generated room, tilted.
     const captured =
       q.roomReflections && this.reflectedRoom !== null
@@ -3178,7 +3267,7 @@ export class WorldRenderer implements GameSystem {
     this.hemisphere.intensity =
       this.roomLit && here?.dark === true
         ? DARK_ROOM_AMBIENT
-        : (this.roomLit ? INDOOR_AMBIENT : this.enhanced ? 1.25 : 1.6) -
+        : (this.roomLit ? INDOOR_AMBIENT : UNLIT_AMBIENT[this.enhanced ? 'enhanced' : 'basic']) -
           HEMISPHERE_GIVES_WAY * environment;
     this.scene.environmentIntensity = environment;
   }
@@ -3562,6 +3651,7 @@ export class WorldRenderer implements GameSystem {
     const twin = m.clone();
     twin.aoMap = this.unlit;
     twin.aoMapIntensity = 1 - SWITCHED_OFF_AMBIENT;
+    showMirror(twin, m.defines?.FLOOR_MIRROR !== undefined); // a floor's sheen goes out with its lamps
     return twin;
   }
 
@@ -3843,6 +3933,59 @@ export class WorldRenderer implements GameSystem {
     return null;
   }
 
+  /** The picture a floor or the ceilings are laid with, made on first use. */
+  private shellImage(look: FloorLook | 'ceiling'): ShellImage | null {
+    let image = this.shellImages.get(look);
+    if (image === undefined) {
+      image = look === 'ceiling' ? ceilingImage() : floorImage(look);
+      this.shellImages.set(look, image);
+    }
+    return image;
+  }
+
+  /**
+   * Floors show their sheen: not on Low, nor on a software renderer (drawn without the shade its
+   * shader is part of).
+   */
+  private get floorsShine(): boolean {
+    return this.roomLit && !this.game.softwareRenderer;
+  }
+
+  /**
+   * The sheen of a room's floor: its walls and lamps, seen in it (floorMirror.ts). Where floors
+   * show none, not even the walls' map is made.
+   */
+  private shineFloor(floor: THREE.MeshStandardMaterial, room: RoomDefinition): void {
+    if (!this.floorsShine || floor.userData.floorMirror !== undefined) {
+      showMirror(floor, this.floorsShine);
+      return;
+    }
+    const lamps = room.placements.flatMap((p): Lamp[] => {
+      const visual = this.game.content.items.tryGet(p.item)?.visual;
+      if (visual?.material !== 'light' || p.position[1] < room.bounds.max[1] - 0.3) return [];
+      const [w, , d] = visual.size;
+      const turned = Math.abs(Math.sin(p.rotationY)) > 0.5;
+      return [[p.position[0], p.position[2], (turned ? d : w) / 2, (turned ? w : d) / 2]];
+    });
+    mirrorFloor(floor, room, this.wallsOf(room), lamps, this.skyGlass.low);
+  }
+
+  /** The sun through the windows of the rooms there are, by the hour. */
+  private followSun(clockS: number, dt: number): void {
+    const { roomId } = this.game.state.player;
+    if (roomId !== this.sunRoom) {
+      this.sunRoom = roomId;
+      const windows = [...this.sceneRooms.values()].map((scene) => scene.windows);
+      const roof = windows.find((w) => w.roof)?.roof ?? null;
+      this.sunlight.look(
+        windows.flatMap((w) => w.panes),
+        roof,
+        roomId,
+      );
+    }
+    this.sunlight.update(clockS, dt, this.roomLit, this.life.quiet);
+  }
+
   /**
    * Floor, ceiling and wall boxes per room of scene `sceneId` from `roomSlabs`, the shapes physics
    * collides with, in that scene's lighting (`enhanced`).
@@ -3853,19 +3996,21 @@ export class WorldRenderer implements GameSystem {
     const { city } = QUALITY[this.game.graphicsQuality];
     let glass: SceneRooms['glass'] = null;
     let glassScene: RoomDefinition | null = null;
+    const panes: SunPane[] = [];
+    let roof: SunRoof | null = null;
     const all: THREE.Material[] = [];
-    const textures: THREE.Texture[] = [];
+    const shiny: [THREE.MeshStandardMaterial, RoomDefinition][] = [];
     for (const room of rooms) {
       // Enhanced: matte paint on walls and ceiling, a sealed floor with a little sheen under the
       // sun, the ceiling's glow; basic keeps the look every room had (fully rough, no glow).
       const materials = {
         wall: new THREE.MeshStandardMaterial({
           color: room.wallColor,
-          roughness: enhanced ? 0.92 : 1,
+          roughness: enhanced ? WALL_ROUGHNESS : 1,
         }),
         floor: new THREE.MeshStandardMaterial({
-          color: room.floorColor,
-          roughness: enhanced ? 0.62 : 1,
+          color: enhanced ? floorColorOf(room) : room.floorColor,
+          roughness: enhanced ? FLOOR_ROUGHNESS : 1,
         }),
         // A darkened room's ceiling is matte black and never glows (Phú 2026-12-11: the optics
         // darkroom); its emissive stays black, so relight's intensity changes nothing there.
@@ -3890,7 +4035,7 @@ export class WorldRenderer implements GameSystem {
       const hole = enhanced && room.glassFloor && city !== 'none' ? glassRect(room) : null;
       for (const { part, center, halfExtents: h } of slabs) {
         if (part === 'floor' && hole) {
-          this.layGlassFloor(group, room, materials.floor, textures, center, h, hole);
+          this.layGlassFloor(group, room, materials.floor, center, h, hole);
           glass = {
             box: glassBox(hole, room.bounds.min[1]),
             detail: city === 'full' ? 'full' : 'simple',
@@ -3901,15 +4046,12 @@ export class WorldRenderer implements GameSystem {
           continue;
         }
         const geometry = new THREE.BoxGeometry(2 * h[0], 2 * h[1], 2 * h[2]);
-        // Enhanced: floors in 0.6 m tiles, ceilings in 0.6 m panels (their top/bottom face spans
-        // the slab, so the texture repeats once per tile).
+        // Enhanced: the floor as it is laid, the ceiling in 0.6 m panels.
         if (enhanced && part !== 'wall') {
-          this.tileImages ??= { floor: tileImage(false), ceiling: tileImage(true) };
-          const image = this.tileImages[part];
+          const image = this.shellImage(part === 'floor' ? floorLook(room) : 'ceiling');
           if (image) {
-            const map = tiles(image, 2 * h[0], 2 * h[2]);
-            materials[part].map = map;
-            textures.push(map);
+            layImage(geometry, image, 2 * h[0], 2 * h[2]);
+            materials[part].map = image.texture;
           }
         }
         const mesh = new THREE.Mesh(geometry, materials[part]);
@@ -3918,10 +4060,13 @@ export class WorldRenderer implements GameSystem {
         mesh.userData.roomId = room.id; // its light goes with the room's (applyDarkness)
         group.add(mesh);
       }
-      // Enhanced: a dark skirting where the walls meet the floor (a room's one more draw).
+      // Enhanced: a skirting where the walls meet the floor (a room's one more draw).
       const skirting = enhanced ? baseboards(room, slabs) : null;
       if (skirting) {
-        const trim = new THREE.MeshStandardMaterial({ color: SKIRTING, roughness: 0.55 });
+        const trim = new THREE.MeshStandardMaterial({
+          color: skirtingOf(room),
+          roughness: SKIRTING_ROUGHNESS,
+        });
         trim.userData.surface = SHELL_SURFACES.skirting;
         all.push(trim);
         const mesh = new THREE.Mesh(skirting, trim);
@@ -3931,13 +4076,24 @@ export class WorldRenderer implements GameSystem {
       }
       // Its style's cladding and decoration (Phase U): a draw per finish, in the shared palette.
       for (const { finish, geometry } of this.dressOf(room)) {
-        const mesh = new THREE.Mesh(geometry, this.palette.finish(finish));
+        const material =
+          finish === 'outside-sky' ? this.skyGlass.material : this.palette.finish(finish);
+        if (finish === 'outside-sky') {
+          panes.push(...panesOf(room, geometry));
+          roof ??= roofOf(room, geometry);
+        }
+        const mesh = new THREE.Mesh(geometry, material);
         mesh.userData.part = 'skirting'; // receives shadows, casts none
         mesh.userData.roomId = room.id;
         group.add(mesh);
       }
+      if (enhanced && shinyFloor(room)) {
+        shiny.push([materials.floor, room]);
+        this.shineFloor(materials.floor, room);
+      }
       if (room.style === 'optics-darkroom')
         this.darkroomGlow.add(room.id, group, laserPath(room), all);
+      for (const ambient of this.ambients) ambient.add(room, group, all, this.ambientTools);
       if (enhanced && QUALITY[this.game.graphicsQuality].modelDetail)
         this.addFittings(group, room, rooms);
     }
@@ -3948,8 +4104,10 @@ export class WorldRenderer implements GameSystem {
     this.rooms.add(group);
     this.darknessDirty = true;
     this.shadeSoon();
-    this.sceneRooms.set(sceneId, { group, materials: all, textures, rooms, enhanced, glass });
-    // Its city is loaded when the player walks onto the glass's room (`syncCity`), not with the
+    const windows = { panes, roof };
+    this.sceneRooms.set(sceneId, { group, materials: all, rooms, enhanced, shiny, glass, windows });
+    this.sunRoom = undefined;
+    // Its city is loaded when the player comes to the glass's room (`syncCity`), not with the
     // scene: a neighbour scene attached while the player is elsewhere brings no city.
     if (glass && glassScene) this.glassRooms.set(glass.roomId, sceneId);
   }
@@ -3962,12 +4120,17 @@ export class WorldRenderer implements GameSystem {
   private shadeRooms(): void {
     this.shadeAt = Infinity;
     const things: Footprint[] = [];
+    const pools: Pool[] = [];
+    const rooms = [...this.sceneRooms.values()].flatMap((scene) => scene.rooms);
+    // The topic rooms' apparatus in a pool of light each.
+    const lit = new Map(rooms.filter((r) => r.zone && !r.dark).map((r) => [r.id, r]));
     for (const entity of this.game.world.allEntities()) {
       const f = footprint(entity);
       if (f) things.push(f);
+      const room = lit.get(entity.roomId);
+      if (room && entity.item.tags.includes('apparatus')) pools.push({ at: boxOf(entity), room });
     }
-    const rooms = [...this.sceneRooms.values()].flatMap((scene) => scene.rooms);
-    setRoomShade(shadeMap(rooms, things));
+    setRoomShade(shadeMap(rooms, things, pools));
   }
 
   /** High's fittings in a room (dress/fittings.ts): a draw per finish, like its dressing. */
@@ -4018,7 +4181,6 @@ export class WorldRenderer implements GameSystem {
     group: THREE.Group,
     room: RoomDefinition,
     floor: THREE.MeshStandardMaterial,
-    textures: THREE.Texture[],
     center: readonly number[],
     h: readonly number[],
     hole: Rect,
@@ -4026,6 +4188,8 @@ export class WorldRenderer implements GameSystem {
     const [cx = 0, cy = 0, cz = 0] = center;
     const [hx = 0, hy = 0, hz = 0] = h;
     const slab: Rect = [cx - hx, cx + hx, cz - hz, cz + hz];
+    const image = this.shellImage(floorLook(room));
+    if (image) floor.map = image.texture;
     for (const [x0, x1, z0, z1] of around(slab, hole)) {
       const geometry = new THREE.BoxGeometry(x1 - x0, 2 * hy, z1 - z0).translate(
         (x0 + x1) / 2,
@@ -4038,20 +4202,18 @@ export class WorldRenderer implements GameSystem {
       for (let i = 0; i < p.count; i++) {
         uv.setXY(i, (p.getX(i) - slab[0]) / (2 * hx), 1 - (p.getZ(i) - slab[2]) / (2 * hz));
       }
+      if (image) layImage(geometry, image, 2 * hx, 2 * hz);
       const mesh = new THREE.Mesh(geometry, floor);
       mesh.userData.part = 'floor';
       mesh.userData.roomId = room.id;
       group.add(mesh);
     }
-    this.tileImages ??= { floor: tileImage(false), ceiling: tileImage(true) };
-    if (this.tileImages.floor && !floor.map) {
-      floor.map = tiles(this.tileImages.floor, 2 * hx, 2 * hz);
-      textures.push(floor.map);
-    }
     const top = room.bounds.min[1];
     const glassMaterial = this.palette.finish('floor-glass');
     // Looked down through, clear glass shows what is under it: the room's reflection only faint.
     glassMaterial.envMapIntensity = 0.3;
+    // Nor a ceiling light as a point: High's bloom made a spark of it, over the hands before the glass.
+    glassMaterial.roughness = 0.3;
     const pane = new THREE.Mesh(glassPane(hole, top), glassMaterial);
     pane.userData.roomId = room.id; // no part: it neither casts nor receives a shadow
     const grid = new THREE.Mesh(glassGrid(hole, top), this.palette.finish('frame-dark'));
@@ -4079,33 +4241,27 @@ export class WorldRenderer implements GameSystem {
     void import('./city/CityView')
       .then(async ({ CityView, CITY_DEPTH }) => {
         const view = await CityView.load(import.meta.env.BASE_URL, detail);
-        if (this.city !== city || !device || this.device !== device) {
-          view.dispose();
-          return;
-        } // left, or another preset or device
-        const [x0, x1, z0, z1] = glassRect(room);
-        view.place((x0 + x1) / 2, room.bounds.min[1] - CITY_DEPTH, (z0 + z1) / 2);
-        view.update(this.camera, this.game.state.world.clockS, 0);
-        // Its programs, for where it is drawn (under High the composer's target, not the canvas):
-        // no stall at the first look down.
-        if (renderer) {
-          if (this.post) renderer.setRenderTarget(this.post.target);
-          const compiled = renderer.compileAsync(view.scene, view.camera);
-          renderer.setRenderTarget(null);
-          await compiled;
+        try {
+          // Left, or another preset or device.
+          if (this.city !== city || !device || this.device !== device) return;
+          const [x0, x1, z0, z1] = glassRect(room);
+          view.place((x0 + x1) / 2, room.bounds.min[1] - CITY_DEPTH, (z0 + z1) / 2);
+          view.update(this.camera, this.game.state.world.clockS, 0);
+          // Its programs, for where it is drawn (under High the composer's target, not the canvas):
+          // no stall at the first look down. A few at a time: all eight at once held a frame on the
+          // walk to the hub's door for up to 0.3 s (RTX 5060, empty shader cache, 2026-12-29).
+          if (renderer) await this.compileOnly(renderer, meshesIn([view.scene]), 1, view.scene);
+          // Its textures one a frame, so the first look down does not stall on them: all at once
+          // they took one frame of 180–260 ms on an RTX 5070 (High; 2026-11-14).
+          for (const texture of view.textures) {
+            if (this.city !== city || this.device !== device) break;
+            device.initTexture(texture);
+            await new Promise((next) => requestAnimationFrame(next));
+          }
+          if (this.city === city) city.view = view;
+        } finally {
+          if (city.view !== view) view.dispose(); // left meanwhile, or a step of it failed
         }
-        // Its textures one a frame, so the first look down does not stall on them: all at once
-        // they took one frame of 180–260 ms on an RTX 5070 (High; 2026-11-14).
-        for (const texture of view.textures) {
-          if (this.city !== city || this.device !== device) break;
-          device.initTexture(texture);
-          await new Promise((next) => requestAnimationFrame(next));
-        }
-        if (this.city !== city) {
-          view.dispose();
-          return;
-        }
-        city.view = view;
       })
       .catch((error: unknown) => {
         this.game.log.warn('The city under the glass could not be loaded', error);
@@ -4130,7 +4286,7 @@ export class WorldRenderer implements GameSystem {
   private clearRooms(sceneId?: string): void {
     this.shadeSoon();
     if (sceneId === undefined) setRoomShade(null); // another scene's, or none at all
-    for (const [id, { group, materials, textures }] of [...this.sceneRooms]) {
+    for (const [id, { group, materials }] of [...this.sceneRooms]) {
       if (sceneId !== undefined && id !== sceneId) continue;
       if (this.city?.sceneId === id) this.dropCity();
       for (const [room, scene] of [...this.glassRooms])
@@ -4139,13 +4295,14 @@ export class WorldRenderer implements GameSystem {
         if (child instanceof THREE.Mesh) (child.geometry as THREE.BufferGeometry).dispose();
       }
       this.darkroomGlow.drop(group);
+      for (const ambient of this.ambients) ambient.drop(group);
       group.removeFromParent();
       for (const material of materials) material.dispose();
-      for (const texture of textures) texture.dispose();
       for (const [room, ceiling] of [...this.ceilings]) {
         if (materials.includes(ceiling)) this.ceilings.delete(room);
       }
       this.sceneRooms.delete(id);
+      this.sunRoom = undefined;
     }
   }
 
@@ -4450,7 +4607,7 @@ export class WorldRenderer implements GameSystem {
       this.experiment.addRig(entity, group);
     }
     this.containers.mount(entity, group, mesh); // after the rig: a bench readout is found by name
-    this.reveals.add(entity, group, material, this.residentRoom(entity.roomId)?.dark === true);
+    this.reveals.add(entity, group, material);
     this.finishes.adopt(group);
     this.adoptHigh(group);
     // What never moves keeps its matrices until something changes them (stillMatrices.ts: a move
@@ -4986,7 +5143,8 @@ export class WorldRenderer implements GameSystem {
    * An attaching scene's rooms' dressings built a room a frame while its entities spawn, not in
    * SceneAttached's frame. In idle time (before 2026-12-13) they could wait behind the neighbours'
    * props and labels and be built in that frame anyway: ~37 ms of a door's 195 ms task (RTX 5070
-   * laptop, profiled; N11 loading).
+   * laptop, profiled; N11 loading). Then their walls as the floors show them, a room a frame too
+   * (~4 ms each; not where they show none).
    */
   private async dressAhead(rooms: readonly RoomDefinition[]): Promise<void> {
     for (const room of rooms) {
@@ -4994,6 +5152,22 @@ export class WorldRenderer implements GameSystem {
       if (!this.attaching.has(room.id)) return; // attached already, or given up
       this.dressOf(room);
     }
+    for (const room of this.floorsShine ? rooms.filter(shinyFloor) : []) {
+      await nextFrame();
+      if (!this.attaching.has(room.id)) return;
+      this.wallsOf(room);
+    }
+  }
+
+  /** `room`'s walls as its floor shows them, read off its dressing the first time. */
+  private wallsOf(room: RoomDefinition): Uint8Array {
+    const dress = this.dressOf(room);
+    let walls = this.wallMaps.get(dress);
+    if (!walls) {
+      walls = wallMap(room, dress, (finish) => this.palette.finish(finish).color);
+      this.wallMaps.set(dress, walls);
+    }
+    return walls;
   }
 
   /** `room`'s dressing where it is in the session frame, built the first time (dresses). */
@@ -5244,6 +5418,11 @@ export function warmEnd(
   return end;
 }
 
+/** How far (m) a place on the plan is from a room (0: in it). */
+function planDistance({ bounds: { min, max } }: RoomDefinition, x: number, z: number): number {
+  return Math.hypot(Math.max(min[0] - x, 0, x - max[0]), Math.max(min[2] - z, 0, z - max[2]));
+}
+
 /** Bytes of `object`'s textures not on the GPU yet: its first draw uploads them. */
 /** What is drawn under `roots` (each object with a material, the roots too). */
 function meshesIn(roots: readonly THREE.Object3D[]): THREE.Object3D[] {
@@ -5428,12 +5607,23 @@ export function decorMode(quality: GraphicsQuality, on: boolean): DecorMode {
   return QUALITY[quality].roomLights ? 'small' : 'batched';
 }
 
+/** A lit room's sealed floor; the darkrooms' and the closed subjects' keep the look they have. */
+const shinyFloor = ({ dark, style }: RoomDefinition): boolean =>
+  !dark && style !== 'orbital-module' && style !== 'greenhouse';
+
 /** What `entity` covers of its floor: a still thing standing on it, no door. */
 function footprint({ item, pose }: WorldEntity): Footprint | null {
-  const [w, h, d] = item.visual.size;
-  const [x, y, z] = pose.position;
+  const h = item.visual.size[1];
+  const y = pose.position[1];
   if (item.physical.body !== 'static' || item.door || item.slider) return null;
   if (h < 0.25 || y - h / 2 > 0.15) return null;
+  return boxOf({ item, pose });
+}
+
+/** An entity's box seen from above. */
+function boxOf({ item, pose }: Pick<WorldEntity, 'item' | 'pose'>): Footprint {
+  const [w, , d] = item.visual.size;
+  const [x, , z] = pose.position;
   const [, qy, , qw] = pose.rotation;
   return { x, z, hx: w / 2, hz: d / 2, yaw: 2 * Math.atan2(qy, qw) };
 }

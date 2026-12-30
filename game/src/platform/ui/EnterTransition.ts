@@ -1,4 +1,5 @@
 import './enterTransition.css';
+import { prefersReducedMotion } from '../render/assemblyHandTimeline';
 import { el } from './dom';
 import { emblem } from './menuArt';
 
@@ -76,7 +77,7 @@ export class EnterTransition {
       this.white,
     );
     parent.append(this.root);
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = prefersReducedMotion();
     this.covered = new Promise((resolve) => {
       this.reveal = resolve;
       this.coverTimer = window.setTimeout(resolve, still ? COVER_MS_STILL : COVER_MS);
@@ -100,7 +101,7 @@ export class EnterTransition {
       ready.catch(() => undefined),
       new Promise<void>((resolve) => (timer = window.setTimeout(resolve, READY_WAIT_MS))),
     ]).finally(() => window.clearTimeout(timer));
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (prefersReducedMotion()) {
       void shown.then(() => this.close('opening', STILL_MS));
       return;
     }

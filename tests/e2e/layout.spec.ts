@@ -327,6 +327,22 @@ test('library: a name breaks only when the whole row is too narrow for it', asyn
         .map((row) => row.textContent),
     );
     expect(early, grade).toEqual([]);
+    // Whatever the count says, and once it is gone, the row keeps its lines (0.13.3).
+    const moved = await topics.evaluateAll((rows) =>
+      rows
+        .filter((row) => {
+          const steps = row.querySelector<HTMLElement>('.tree__steps');
+          if (!steps) return false;
+          const total = steps.dataset.room!.split('/')[1]!;
+          const heights = [`1/${total}`, `${total}/${total}`, ''].map((count) => {
+            steps.textContent = count;
+            return row.getBoundingClientRect().height;
+          });
+          return Math.max(...heights) - Math.min(...heights) > 0.5;
+        })
+        .map((row) => row.textContent),
+    );
+    expect(moved, grade).toEqual([]);
   }
 });
 

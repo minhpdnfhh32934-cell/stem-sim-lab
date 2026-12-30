@@ -45,15 +45,18 @@ import {
 } from './binding';
 import {
   CLOSE_DEFAULT,
+  DOT_GAP,
   FOV,
   VIEW_DIR,
   aroundFrame,
   defaultInsets,
   enzymeFrame,
+  lengthOf,
   placeEnzymeCamera,
 } from './camera';
 import {
   CAMERA_NAME,
+  CYCLE_NOTE,
   ENZYME_ILLUSTRATION,
   ENZYME_PARTS,
   ENZYME_SCALE_NOTE,
@@ -201,10 +204,10 @@ function PartInfo({
 }
 
 /** Colour and shape cue of each role on the picture, and the particle scale. */
-function Legend({ model, fmt }: { model: EnzymeModel3D; fmt: Fmt }) {
+function Legend({ model, turning, fmt }: { model: EnzymeModel3D; turning: boolean; fmt: Fmt }) {
   const Lz = useLocalized();
   const roles: (BioRole & EnzymePart)[] = ['substrate'];
-  if (model.view === 'time') roles.push('product');
+  if (model.view === 'time' || turning) roles.push('product');
   if (model.p.kind !== 'none') roles.push('inhibitor');
   return (
     <span className="chem-chip bio-legend enz3d__legend">
@@ -232,7 +235,6 @@ function Enzyme3DScene({
 }) {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
-  const uiMode = useSettingsStore((s) => s.uiMode);
   const tier = useTierConfig();
   const tierName = usePerfStore(effectiveTier);
   const theme = useResolvedTheme();
@@ -240,9 +242,9 @@ function Enzyme3DScene({
     int: (v) => formatNumber(locale, v),
     sig: (v, d) => formatNumber(locale, v, { maximumSignificantDigits: d }),
   };
-  const basic = uiMode === 'basic';
   const selected = useEnzyme3D((s) => s.selected);
   const camera = useEnzyme3D((s) => s.camera);
+  const closeOn = useEnzyme3D((s) => s.closeOn) ?? CLOSE_DEFAULT;
   const labelsChoice = useEnzyme3D((s) => s.labels);
   const playing = useEnzyme3D((s) => s.playing);
   const t = useEnzyme3D((s) => s.t);
@@ -284,10 +286,7 @@ function Enzyme3DScene({
   // the picture uses the stage's full width.
   const insetsOf = (host: HTMLElement) =>
     measureInsets(host, hudRef.current, defaultInsets(host.clientHeight), 2);
-  const closeEnzyme = () => {
-    const sel = useEnzyme3D.getState().selected;
-    return sel?.kind === 'enzyme' ? sel.index : CLOSE_DEFAULT;
-  };
+  const closeEnzyme = () => useEnzyme3D.getState().closeOn ?? CLOSE_DEFAULT;
   const placement = (h: ThreeHost, mode: EnzymeCameraMode, dir: Vec3) =>
     placeEnzymeCamera(
       enzymeFrame(mode, closeEnzyme()),
@@ -320,8 +319,22 @@ function Enzyme3DScene({
     tags.begin(h.camera, w, hh, safe);
     sc.tags(tags, (f) => Lz(FORM_SHORT[f]));
     tags.end();
+    const eye = h.camera.position;
     layer.update(
-      sc.labelAnchors().map((a) => ({ id: a.id, text: Lz(ENZYME_PARTS[a.id]), point: a.point })),
+      sc
+        .labelAnchors(useEnzyme3D.getState().camera === 'close' ? closeEnzyme() : undefined, {
+          eye,
+          gap: lengthOf(DOT_GAP, eye.length(), hh),
+        })
+        .map((a) => ({
+          id: a.id,
+          text: Lz(ENZYME_PARTS[a.id]),
+          point: a.point,
+          // The dot covers the whole particle: it takes its colour.
+          ...(a.id === 'substrate' || a.id === 'product' || a.id === 'inhibitor'
+            ? { color: `var(${ROLES[a.id].token})` }
+            : {}),
+        })),
       h.camera,
       w,
       hh,
@@ -360,7 +373,16 @@ function Enzyme3DScene({
       if (!sc || !h) return;
       const hit = sc.pick(ray);
       const at = hit ? sc.focusPoint(hit) : null;
-      if (!at) return;
+      if (!hit || !at) return;
+      // An enzyme's close-up (by keyboard: the camera choice).
+      if (hit.kind === 'enzyme') {
+        useEnzyme3D.setState((s) => ({
+          selected: hit,
+          camera: 'close',
+          viewNonce: s.viewNonce + 1,
+        }));
+        return;
+      }
       const p = placeEnzymeCamera(
         aroundFrame(at, 1.8),
         h.width(),
@@ -447,7 +469,10 @@ function Enzyme3DScene({
       if (s.camera !== prev.camera || s.viewNonce !== prev.viewNonce)
         frameCamera(h, s.camera, true);
       // Play stopped: a product still on its way out of a pocket takes its place.
-      if (prev.playing && !s.playing) sc.setFrame(frameRef.current);
+      if (prev.playing && !s.playing) {
+        sc.setCycle(null);
+        sc.setFrame(frameRef.current);
+      }
       h.request();
     });
     return () => {
@@ -478,7 +503,11 @@ function Enzyme3DScene({
     const ui = useEnzyme3D.getState();
     if (!prefersReducedMotion()) {
       phaseRef.current += dt;
+      sceneRef.current?.setCycle(ui.camera === 'close' ? closeEnzyme() : null);
       sceneRef.current?.setPhase(phaseRef.current);
+    } else {
+      // Motion was turned down while it played: nothing stays half-way through a turn.
+      sceneRef.current?.setCycle(null);
     }
     const top = m.view === 'time' ? m.tEnd : m.sTop;
     const now = m.view === 'time' ? ui.t : (ui.s ?? defaultCursor(m));
@@ -515,6 +544,8 @@ function Enzyme3DScene({
     hostRt.current?.request();
   }, [labelsOn, Lz, locale, hostRt]);
 
+  /** The close-up's enzyme shows its turn while the lesson plays: only one that holds substrate. */
+  const turning = camera === 'close' && forms[closeOn] === 'ES' && !prefersReducedMotion();
   const time = model.view === 'time';
   const top = time ? model.tEnd : model.sTop;
   const play = () => {
@@ -563,21 +594,20 @@ function Enzyme3DScene({
             />
             <Enzyme3DSwitch />
           </div>
-          {!basic && (
-            <div className="m3d__side-row">
-              <Segmented<EnzymeCameraMode>
-                label={L('Góc nhìn', 'View')}
-                value={camera}
-                options={[
-                  { id: 'overview', label: CAMERA_NAME.overview },
-                  { id: 'close', label: CAMERA_NAME.close },
-                ]}
-                onChange={(v) => {
-                  useEnzyme3D.setState((s) => ({ camera: v, viewNonce: s.viewNonce + 1 }));
-                }}
-              />
-            </div>
-          )}
+          {/* In Basic too: the only way to the close-up without a double click. */}
+          <div className="m3d__side-row">
+            <Segmented<EnzymeCameraMode>
+              label={L('Góc nhìn', 'View')}
+              value={camera}
+              options={[
+                { id: 'overview', label: CAMERA_NAME.overview },
+                { id: 'close', label: CAMERA_NAME.close },
+              ]}
+              onChange={(v) => {
+                useEnzyme3D.setState((s) => ({ camera: v, viewNonce: s.viewNonce + 1 }));
+              }}
+            />
+          </div>
         </div>
         {selected && (
           <PartInfo model={model} frame={frame} forms={forms} selected={selected} fmt={fmt} />
@@ -622,13 +652,20 @@ function Enzyme3DScene({
               )}{' '}
               <strong className="mono enz3d__counts">{Lz(countsText(model, frame, fmt))}</strong>
             </span>
-            <Legend model={model} fmt={fmt} />
+            <Legend model={model} turning={turning} fmt={fmt} />
           </div>
           <p className="m3d__caption">
-            <strong>{Lz(VIEW_NAME[model.view])}.</strong> {Lz(VIEW_NOTE[model.view])}{' '}
+            <strong>{Lz(VIEW_NAME[model.view])}.</strong>{' '}
+            {Lz(turning ? CYCLE_NOTE : VIEW_NOTE[model.view])}{' '}
             <span className="muted">
               {Lz(ENZYME_SCALE_NOTE)} {Lz(ENZYME_ILLUSTRATION)} {Lz(LOCK_KEY_SHORT)}{' '}
-              {Lz(L('Bấm vào enzyme hay hạt để xem chi tiết.', 'Click an enzyme or a particle.'))}
+              {camera === 'overview' &&
+                Lz(
+                  L(
+                    'Bấm vào enzyme hay hạt để xem chi tiết; bấm đúp một enzyme để xem cận cảnh.',
+                    'Click an enzyme or a particle; double-click an enzyme for its close-up.',
+                  ),
+                )}
             </span>
           </p>
         </div>

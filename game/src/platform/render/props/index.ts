@@ -42,6 +42,7 @@ import { ROOM_PROPS } from './rooms';
 import { SOUND_FREQUENCY_PROPS } from './sound-frequency';
 import { STARSHIP_PROPS } from './starship';
 import { STORAGE_PROPS } from './storage';
+import { THINGS_PROPS } from './things';
 import { WASHROOM_PROPS } from './washroom';
 
 export type { Hinge, PropBuilder, PropPart } from './parts';
@@ -68,6 +69,7 @@ export const PROP_BUILDERS: Partial<Record<Prop, PropBuilder>> = {
   ...CIRCUIT_PROPS,
   ...LAPTOP_PROPS,
   ...STORAGE_PROPS,
+  ...THINGS_PROPS,
   ...PILOT_PROPS,
   ...OPTICS_PROPS,
   ...ELEC_PROPS,

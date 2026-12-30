@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bootTestGame, placePlayer, untilIdle } from '../../game/testing';
+import { bootTestGame, placePlayer, untilIdle, washHands } from '../../game/testing';
 import { ActionSequenceSchema, type HandSample, sampleHand, sampleLean } from './action';
 
 const H = 1 / 60;
@@ -72,8 +72,7 @@ describe('actions acted out in the game (ActionSystem)', () => {
   async function prep() {
     const { game } = await bootTestGame();
     await game.newGame('researcher-male');
-    // The cleanroom entry's first step (its rules: read before the PPE), then the wardrobe.
-    expect(game.interaction.perform(`${PREP}/notice-board`, 'inspect')).toBe(true);
+    washHands(game); // the cleanroom entry's steps before the PPE, then the wardrobe
     expect(game.interaction.perform(`${PREP}/wardrobe`, 'open')).toBe(true);
     untilIdle(game);
     return game;

@@ -16,6 +16,7 @@ import {
   type OsmosisData,
   type Vec3,
 } from './osmosis';
+import { halfAxis } from './uTube';
 
 type Inputs = { c0: number; i: number; tC: number; h0: number };
 /** The lesson's data, as the 2D and 3D views get it (same tEnd and 240 samples). */
@@ -77,18 +78,32 @@ describe('osmosis in 3D', () => {
     }
   });
 
-  it('the solute stays in the solution column, its count constant, spreading as the column rises', () => {
+  it('the solute stays on its side of the membrane, its count constant, spreading as the column rises', () => {
     const d = data();
     const m = osmosisModel3d(d);
     const p: Vec3 = [0, 0, 0];
+    /** Points of the solution's half of the tube's axis, close together. */
+    const axis = (top: number) => {
+      const pts = halfAxis(-1, top, 40);
+      return pts.flatMap((q, i) => {
+        const next = pts[i + 1] ?? q;
+        return Array.from({ length: 50 }, (_, k): [number, number] => [
+          q.x + ((next.x - q.x) * k) / 50,
+          q.y + ((next.y - q.y) * k) / 50,
+        ]);
+      });
+    };
     const spread = (t: number) => {
       const f = osmosisFrameAt(m, t);
+      const line = axis(levelY(m, f.hL));
       let lo = Infinity;
       let hi = -Infinity;
       for (let j = 0; j < SOLUTE_DRAWN; j++) {
         soluteAt(m, f, j, 3.7, p);
-        expect(Math.hypot(p[0] + TUBE.a, p[2])).toBeLessThanOrEqual(TUBE.r);
-        expect(p[1]).toBeGreaterThanOrEqual(0);
+        // Inside the bore, whether in the channel, the bend or the arm.
+        const off = Math.min(...line.map(([x, y]) => Math.hypot(p[0] - x, p[1] - y, p[2])));
+        expect(off).toBeLessThanOrEqual(TUBE.r);
+        expect(p[0]).toBeLessThan(-2 * TUBE.soluteR);
         expect(p[1]).toBeLessThanOrEqual(levelY(m, f.hL));
         lo = Math.min(lo, p[1]);
         hi = Math.max(hi, p[1]);
@@ -98,6 +113,9 @@ describe('osmosis in 3D', () => {
     const start = spread(0);
     const end = spread(d.tEnd);
     expect(end.span).toBeGreaterThan(start.span);
+    // Some of it stands at the membrane, which it cannot pass.
+    const near = Array.from({ length: SOLUTE_DRAWN }, (_, j) => soluteAt(m, end.f, j, 0, p)[0]);
+    expect(Math.max(...near)).toBeGreaterThan(-0.6);
     // c = c₀h₀/h_L: the same amount of solute in a taller column.
     expect(end.f.c * end.f.hL).toBeCloseTo(start.f.c * start.f.hL, 12);
   });

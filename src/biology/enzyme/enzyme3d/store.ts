@@ -1,7 +1,7 @@
 /**
  * Transient state of the 3D view of "Động học enzyme" (not saved, not tracked by undo): the time
  * of the time course `t` (min), the [S] cursor `s` (mM; null = the apparent Km), playback, the
- * picked enzyme or particle, the camera mode and the name labels. Saved inputs (the model's
+ * picked enzyme or particle, the camera mode, the close-up's enzyme and the name labels. Saved inputs (the model's
  * parameters, the plot shown, 3D on/off) live in the lesson's store (`useEnzyme`).
  */
 import { createLesson3DStore } from '../../view3d/lessonStore';
@@ -13,8 +13,24 @@ export type EnzymeCameraMode = 'overview' | 'close';
 export const useEnzyme3D = createLesson3DStore<
   EnzymeSelection,
   EnzymeCameraMode,
-  { s: number | null }
->('overview', { s: null });
+  {
+    s: number | null;
+    /** The enzyme the close-up shows; null = the default one. */
+    closeOn: number | null;
+  }
+>('overview', { s: null, closeOn: null });
+
+// The close-up stays on its enzyme whatever else is picked or cleared: another one only when that
+// one is picked, or when the close-up is opened again without a pick.
+useEnzyme3D.subscribe((s, prev) => {
+  const closeOn =
+    s.selected?.kind === 'enzyme'
+      ? s.selected.index
+      : s.camera === 'close' && prev.camera !== 'close'
+        ? null
+        : s.closeOn;
+  if (closeOn !== s.closeOn) useEnzyme3D.setState({ closeOn });
+});
 
 let last: { key: string; model: EnzymeModel3D } | null = null;
 /** The 3D model of the lesson's inputs (the last one is kept). */

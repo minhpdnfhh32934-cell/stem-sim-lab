@@ -10,7 +10,7 @@ import { L, usePublishCard } from '../common';
 import { Segmented } from '../ui';
 import { Bio3DToolbar } from '../view3d/switch';
 import { useShow3d } from '../view3d/support';
-import { VIRUS_CARD, VIRUS_ILLUSTRATION } from './card';
+import { VIRUS_CARD, virusIllustration } from './card';
 import { drawVirus } from './draw2d';
 import { PART_TEXT, STAGES, STAGE_TEXT, partsShown } from './parts';
 import { setEnveloped, setStage, useVirus } from './store';
@@ -103,7 +103,7 @@ function Virus2D({ names, label }: { names: Record<string, string> | null; label
         <span className="chem-chip chem-chip--qual">{Lz(L('Định tính', 'Qualitative'))}</span>
         <Bio3DToolbar lesson="virusStructure" />
       </div>
-      <p className="bio-caption">{Lz(VIRUS_ILLUSTRATION)}</p>
+      <p className="bio-caption">{Lz(virusIllustration(enveloped))}</p>
     </div>
   );
 }

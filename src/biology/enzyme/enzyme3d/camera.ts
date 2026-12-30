@@ -12,6 +12,7 @@ import {
   type ViewTangents,
 } from '@/ui/three/camera';
 import { safeTangents, type Insets } from '@/ui/three/frame';
+import { ENZYME_ORDER } from './binding';
 import { ENZYME_PLACES, LAYOUT, boxCorners, type Vec3 } from './layout';
 
 export const FOV = 34;
@@ -22,6 +23,9 @@ export const VIEW_DIR: Vec3 = (() => {
   const l = Math.hypot(...v);
   return [v[0] / l, v[1] / l, v[2] / l];
 })();
+
+/** Least room between the dots of two names (px, in the middle of the picture). */
+export const DOT_GAP = 22;
 
 export const MIN_DISTANCE = 2.2;
 const MAX_DISTANCE = 120;
@@ -73,25 +77,21 @@ export function aroundFrame(at: Vec3, r: number): CameraFrame {
   return pointsFrame(pts);
 }
 
-/** The enzyme "Cận cảnh" shows without a pick: of the front row, the one nearest the middle. */
-export const CLOSE_DEFAULT = (() => {
-  let best = 0;
-  let bestD = Infinity;
-  ENZYME_PLACES.forEach((e, k) => {
-    const d = Math.hypot(e.center[0], e.center[1] - LAYOUT.hy * 0.5) - e.center[2];
-    if (d < bestD) {
-      bestD = d;
-      best = k;
-    }
-  });
-  return best;
-})();
+/**
+ * The enzyme "Cận cảnh" shows without a pick: of those in front and not at an end, the first to
+ * hold substrate (`ENZYME_ORDER`), so it is at work (ES) whenever an enzyme there is.
+ */
+export const CLOSE_DEFAULT =
+  ENZYME_ORDER.find((k) => {
+    const [x, , z] = ENZYME_PLACES[k]?.center ?? [0, 0, -1];
+    return z > 0 && Math.abs(x) < LAYOUT.hx * 0.6;
+  }) ?? 0;
 
 /** What the camera frames for a mode (`enzyme`: the enzyme of the close view). */
 export function enzymeFrame(mode: 'overview' | 'close', enzyme: number): CameraFrame {
   if (mode === 'close') {
     const e = ENZYME_PLACES[enzyme] ?? ENZYME_PLACES[CLOSE_DEFAULT];
-    return aroundFrame(e?.center ?? [0, 0, 0], LAYOUT.enzymeR * 1.5);
+    return aroundFrame(e?.center ?? [0, 0, 0], LAYOUT.enzymeR * 1.2);
   }
   return pointsFrame(boxCorners());
 }
@@ -100,6 +100,10 @@ export function viewTangents(width: number, height: number, insets: Insets): Vie
   const t = safeTangents(FOV, width, height, insets);
   return { h: t.h, up: t.v, down: t.v };
 }
+
+/** The length (scene units) that is `px` pixels long on a picture `height` high, `distance` away. */
+export const lengthOf = (px: number, distance: number, height: number): number =>
+  (px * 2 * distance * Math.tan((FOV * Math.PI) / 360)) / Math.max(1, height);
 
 /** Where the camera goes to show a frame; it may zoom in close and out past the overview. */
 export function placeEnzymeCamera(

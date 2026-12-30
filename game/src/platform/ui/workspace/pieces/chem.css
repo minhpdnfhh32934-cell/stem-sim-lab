@@ -196,7 +196,7 @@
     transform: translateY(-40px);
   }
 }
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .chem-art .chem-drop,
   .chem-art .chem-bubbles circle {
     animation: none;

@@ -382,6 +382,27 @@ function gestureTargets(g: Gesture, t: number, seed: number, out: Targets): Targ
   return out;
 }
 
+/** The hub's teacher (npcs.json): he alone stands at ease, with a smile. */
+const TEACHER = 'teacher-quang';
+
+/**
+ * At ease, laid over the idle gesture: his weight on the right leg (that hip up, the other knee
+ * bent and turned out), the shoulders level over it, the left forearm across his waist, and the
+ * head drifting 3° to either side in 11 s.
+ */
+function atEase(t: number, out: Targets): void {
+  put(out, 'hips', 0, 0, 0.055);
+  put(out, 'spine', 0, 0, -0.075);
+  put(out, 'neck', 0, 0, 0.02);
+  put(out, 'thighR', 0, -0.06, -0.055);
+  put(out, 'thighL', 0.19, 0.2, -0.085);
+  put(out, 'shinL', -0.34, 0, 0);
+  put(out, 'footL', 0.15, 0, 0);
+  put(out, 'upperArmL', 0.1, 0, -0.1);
+  put(out, 'foreArmL', 1.28, 0, 0.5);
+  put(out, 'head', 0, 0.052 * Math.sin((2 * Math.PI * t) / 11), 0.02);
+}
+
 /** The lab coat's white, as the profile's coat (in the common room) wears it. */
 const COAT_WHITE = '#f7f8fa';
 
@@ -473,7 +494,8 @@ export class Actor {
       this.materials[key].opacity = opacity;
       this.materials[key].depthWrite = false;
     }
-    this.model = buildBody(bodyShapeOf(a), this.materials, shadowMaterial, this.outline);
+    const shape = { ...bodyShapeOf(a), grin: character.id === TEACHER };
+    this.model = buildBody(shape, this.materials, shadowMaterial, this.outline);
     this.group = this.model.group;
     this.group.name = `actor-${character.id}`;
     for (const mesh of this.model.meshes) {
@@ -645,6 +667,8 @@ export class Actor {
     const targets = posing
       ? poseTargets(this.character.profile.pose, time + this.seed, this.targets)
       : gestureTargets(view.gesture, time, this.seed, this.targets);
+    const standing = view.speed === 0 && !view.sit && view.gesture === 'idle';
+    if (standing && this.character.id === TEACHER) atEase(time, targets);
     if (view.speed > 0) {
       // Walking: legs and arms swing with the stride, the body bobbing at each step. Running
       // (called up): a longer stride, the knees high, the arms bent and pumping, the body leaning

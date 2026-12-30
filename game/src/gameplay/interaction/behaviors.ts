@@ -287,17 +287,23 @@ const wear: BehaviorDefinition<z.infer<typeof WearParams>> = {
     item.category === 'ppe' && item.wornOn ? null : '"wear" needs category "ppe" and "wornOn"',
   // Disposable PPE (gloves) is used once worn: it goes into a waste bin, never back here.
   createActions: (context, { container, dispenser }) => {
-    const { entity, entityStates, equipment, texts } = context;
+    const { entity, entityStates, equipment, texts, hinges } = context;
     const itemId = entity.item.id;
     const item = () => ({ item: texts.of(entity.item, 'displayName').toLowerCase() });
     const containerId = container ? `${entity.roomId}/${container}` : null;
     const taken = () => entityStates.get(entity.id, 'taken') === true;
-    const closed = () =>
-      containerId !== null && entityStates.get(containerId, 'open') !== true
-        ? texts.ui('action.openFirst', 'Open the {container} first.', {
-            container: context.nameOf(containerId).toLowerCase(),
-          })
+    const closed = () => {
+      if (containerId === null) return null;
+      if (entityStates.get(containerId, 'open') !== true) {
+        return texts.ui('action.openFirst', 'Open the {container} first.', {
+          container: context.nameOf(containerId).toLowerCase(),
+        });
+      }
+      // Opened by another player, its leaves wait for this one, in their way: shut before them yet.
+      return hinges?.clear(containerId, true) === false
+        ? texts.ui('action.standClearOpen', 'Step back to open it.')
         : null;
+    };
     return [
       {
         id: 'wear',

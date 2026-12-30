@@ -6,6 +6,7 @@ import {
   loadMenuBackground,
 } from '../../persistence/settings';
 import { type OpeningSound, playOpening } from '../audio/opening';
+import { prefersReducedMotion } from '../render/assemblyHandTimeline';
 import { bootGraphicsQuality } from '../render/qualityWatch';
 import { webgl2Gpu } from '../render/RendererHost';
 import { createBrowserStorage } from '../storage';
@@ -37,7 +38,7 @@ export interface IntroPhases {
  */
 export const COVER_WAIT_MS = 15000;
 
-/** Inputs to `AppIntro.rocketWanted` (defaults read the browser's URL, media query, storage and GPU). */
+/** Inputs to `AppIntro.rocketWanted` (defaults read the browser's URL, the motion asked for, storage and GPU). */
 export interface RocketWantedOptions {
   readonly gpu?: string | null;
   readonly search?: string;
@@ -201,7 +202,7 @@ export class AppIntro {
     parent.append(this.root);
     window.addEventListener('keydown', this.skip, true);
     this.root.addEventListener('pointerdown', this.skip);
-    this.sound = playOpening(matchMedia('(prefers-reduced-motion: reduce)').matches);
+    this.sound = playOpening(prefersReducedMotion());
   }
 
   /** Off for automated browsers unless asked for; the address can turn it on or off. */
@@ -221,8 +222,7 @@ export class AppIntro {
   static rocketWanted(options?: RocketWantedOptions): boolean {
     const asked = new URLSearchParams(options?.search ?? location.search).get('intro');
     if (asked === 'rocket') return true;
-    const reduced =
-      options?.reducedMotion ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = options?.reducedMotion ?? prefersReducedMotion();
     if (asked === 'emblem' || reduced) return false;
     const storage = options?.storage ?? createBrowserStorage().storage;
     const log = Logger.create('warn').child('opening');
@@ -258,7 +258,7 @@ export class AppIntro {
   private maybeEnd(): void {
     // The cover ends when the prologue draws (release), not here.
     if (this.covering || !this.ready || this.ending || !this.root.isConnected) return;
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = prefersReducedMotion();
     const left = (still ? MIN_MS_STILL : MIN_MS) - (performance.now() - this.started);
     if (this.skipped || left <= 0) this.end();
     else window.setTimeout(() => this.maybeEnd(), left);
@@ -272,7 +272,7 @@ export class AppIntro {
     if (this.skipped) this.sound?.fade();
     this.release();
     this.root.classList.add('leaving');
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (prefersReducedMotion()) {
       const fade = this.root.animate([{ opacity: 0 }], {
         duration: LEAVE_MS_STILL,
         fill: 'forwards',

@@ -244,7 +244,7 @@ export class Particles {
             vec2 q = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * p;
             float n = fbm(q * 3.2 + vSeed * 19.0 + vec2(0.0, uTime * 0.06));
             float r = length(p) * 2.0 + (n - 0.5) * 0.7;
-            float a = vAlpha * smoothstep(1.0, 0.3, r) * (0.55 + 0.6 * n);
+            float a = vAlpha * (1.0 - smoothstep(0.3, 1.0, r)) * (0.55 + 0.6 * n);
             // Lit from above, darker below and in its folds: a volume, not a disc.
             float lit = clamp(0.58 + (-p.y) * 0.85 + (n - 0.5) * 0.55, 0.3, 1.25);
           #elif defined(FLAME)
@@ -253,9 +253,9 @@ export class Particles {
             float sway = sin(uTime * 9.0 + vSeed * 40.0 + y * 6.0) * 0.08 * y;
             float width = mix(0.42, 0.06, pow(y, 0.8));
             float d = length(vec2((p.x - sway) / max(width, 0.02), (y - 0.38) * 2.2));
-            float a = vAlpha * smoothstep(1.0, 0.35, d);
+            float a = vAlpha * (1.0 - smoothstep(0.35, 1.0, d));
           #else
-            float a = vAlpha * smoothstep(1.0, 0.2, length(p) * 2.0);
+            float a = vAlpha * (1.0 - smoothstep(0.2, 1.0, length(p) * 2.0));
           #endif
           #ifdef SOFT
             // Hidden behind the opaque scene, and fading as it nears the surface behind it.

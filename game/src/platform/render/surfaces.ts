@@ -177,6 +177,7 @@ export const FINISH_SURFACES: Partial<Record<Finish, SurfaceId>> = {
   'worktop-white': 'plastic-white',
   'seat-white': 'plastic-white',
   hull: 'plastic-white',
+  paint: 'plastic-white', // the wall panels that were `hull`, in any colour
   stone: 'floor-stone',
   wood: 'wood',
   'wood-light': 'wood',

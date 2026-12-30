@@ -1,11 +1,15 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Disposables } from '../../core/EventBus';
 import type { Vec3 } from '../../core/math';
 import type { Game } from '../../game/Game';
 import { bootTestGame, placePlayer } from '../../game/testing';
+import type { RoomDefinition } from '../../world/definitions';
 import { roomSlabs, WALL_THICKNESS } from '../../world/roomGeometry';
+import { AMBIENTS } from './ambient';
 import { dressRoom } from './dress';
+import { laserPath } from './dress/darkroom';
+import { Palette } from './palette';
 import { QUALITY } from './quality';
 import { WorldRenderer } from './WorldRenderer';
 import { oldPhysicsHall } from '../../game/parkedPhysics';
@@ -69,6 +73,16 @@ async function hubWithRenderer(): Promise<{ game: Game; view: Rooms }> {
   return { game, view };
 }
 
+/** The moving decorations' meshes in a room (ambient/). */
+const ambientMeshes = (game: Game, room: RoomDefinition) => {
+  const group = new THREE.Group();
+  const sizeOf = (id: string) => game.content.items.tryGet(id)?.visual.size;
+  for (const make of AMBIENTS) {
+    make().add(room, group, [], { palette: new Palette(), still: false, sizeOf });
+  }
+  return group.children.length;
+};
+
 /** A scene's shell meshes: each room's slabs and, enhanced, its skirting (one more mesh). */
 /** A scene's shell meshes: each room's slabs, its skirting and its style's dressing (a draw per finish). */
 const slabs = (game: Game, sceneId: string) =>
@@ -79,7 +93,8 @@ const slabs = (game: Game, sceneId: string) =>
       1 +
       dressRoom(room, (id) => game.content.items.tryGet(id)?.visual.size).length +
       // The optics darkroom's spark on its laser (Phú 2026-12-11, darkroomGlow.ts): one more.
-      (room.style === 'optics-darkroom' ? 1 : 0) +
+      (room.style === 'optics-darkroom' && laserPath(room).length >= 2 ? 1 : 0) +
+      ambientMeshes(game, room) +
       // A glass floor over the city (a level that draws one): its slab in four pieces round the
       // hole, the pane and its grid — five more.
       (room.glassFloor && QUALITY[game.graphicsQuality].city !== 'none' ? 5 : 0),

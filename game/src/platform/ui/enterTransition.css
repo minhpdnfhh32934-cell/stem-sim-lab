@@ -221,6 +221,16 @@
   animation: enter-out 0.25s ease-in forwards;
 }
 
+/* The first entry can hold the light for seconds (the shaders are compiled under it): the status
+   line comes back on it, so that it never looks stuck. */
+.enter-transition.whiteout .enter-status {
+  position: relative;
+  z-index: 6;
+  font-size: 16px;
+  color: rgb(var(--surface-bottom-rgb) / 80%);
+  animation: enter-rise 0.4s ease-out 1.2s both;
+}
+
 /* Cleared: only the light is left over the world, and it fades, easing up a little. */
 .enter-transition.clearing > :not(.enter-white) {
   visibility: hidden;
@@ -344,7 +354,7 @@
 }
 
 /* Reduced motion: still, no streaks; it fades in and out. */
-@media (prefers-reduced-motion: reduce) {
+:root[data-motion='reduce'] {
   .enter-transition *,
   .enter-transition *::before,
   .enter-transition *::after {

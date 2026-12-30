@@ -56,6 +56,19 @@ describe('hand control of the game', () => {
   });
 });
 
+describe("the game's motion", () => {
+  it("follows SimLab's own setting, read when the game asks", () => {
+    const w = window as unknown as { simlabGame?: { stillMotion: () => boolean } };
+    const uninstall = installGameBridge();
+    document.documentElement.dataset.motion = 'reduce';
+    expect(w.simlabGame?.stillMotion()).toBe(true);
+    document.documentElement.dataset.motion = 'full';
+    expect(w.simlabGame?.stillMotion()).toBe(false);
+    delete document.documentElement.dataset.motion;
+    uninstall();
+  });
+});
+
 describe('the game learns it is in the Android copy from SimLab (#402)', () => {
   it('the flag follows the Android mark on <html>; the desktop copy keeps the trailer', () => {
     const w = window as unknown as { simlabGame?: { android: boolean } };

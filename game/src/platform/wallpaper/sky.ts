@@ -33,7 +33,7 @@ void main() {
   vec3 cell = floor(d * 260.0);
   float h = starHash(cell);
   vec3 centre = (cell + 0.5 + 0.35 * (vec3(starHash(cell + 1.3), starHash(cell + 2.7), starHash(cell + 4.1)) - 0.5)) / 260.0;
-  float star = step(0.985, h) * smoothstep(0.0022, 0.0, length(d - normalize(centre)));
+  float star = step(0.985, h) * (1.0 - smoothstep(0.0, 0.0022, length(d - normalize(centre))));
   float twinkle = 0.6 + 0.4 * sin(uTime * (1.5 + 3.0 * h) + h * 40.0);
   col += vec3(0.85, 0.9, 1.0) * star * twinkle * (0.6 + 2.5 * step(0.997, h)) * smoothstep(0.02, 0.2, up);
   // The moon and its halo.
