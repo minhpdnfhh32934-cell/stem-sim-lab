@@ -14,7 +14,6 @@ const STILL: Record<string, string> = {
 
 /** Not on the shared time bar yet: #495, phases 2 to 6. This list only gets shorter. */
 const WAITING = new Set<string>([
-  'atomComposition',
   'isotopes',
   'periodTrends',
   'redox',

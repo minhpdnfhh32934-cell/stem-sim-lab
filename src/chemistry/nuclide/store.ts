@@ -5,11 +5,20 @@ import { electronRange, N_MAX, Z_MAX, Z_MIN } from './composition';
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(v)));
 
+export interface CompositionState {
+  z: number;
+  n: number;
+  electrons: number;
+  /** How far the atom is built, 1 … z (null: all of it, the learner's own atom). Not saved. */
+  at: number | null;
+}
+
 /** "Thành phần của nguyên tử": protons Z, neutrons N, electrons. Opens on ¹²C. */
-export const useCompositionStore = create<{ z: number; n: number; electrons: number }>(() => ({
+export const useCompositionStore = create<CompositionState>(() => ({
   z: 6,
   n: 6,
   electrons: 6,
+  at: null,
 }));
 
 /** N of the element's most abundant natural isotope (every Z ≤ 36 has one). */
@@ -18,19 +27,26 @@ function commonN(z: number): number {
   return top ? top.a - z : 0;
 }
 
+/** The atom on screen: the learner's, or on the way there the neutral atom of each element. */
+export function shownAtom(s: CompositionState): Pick<CompositionState, 'z' | 'n' | 'electrons'> {
+  if (s.at === null) return { z: s.z, n: s.n, electrons: s.electrons };
+  const z = Math.floor(s.at);
+  return { z, n: commonN(z), electrons: z };
+}
+
 /**
- * Sets Z, N and the electrons within the sliders' ranges. A new Z (without its own N) takes the N
+ * Sets Z, N and the electrons of the atom on screen, within the sliders' ranges. A new Z (without its own N) takes the N
  * of its most abundant natural isotope and keeps the charge, so the learner lands on a real atom.
  */
 export function setComposition(patch: { z?: unknown; n?: unknown; electrons?: unknown }): void {
-  const s = useCompositionStore.getState();
+  const s = shownAtom(useCompositionStore.getState());
   const num = (v: unknown, fallback: number) =>
     typeof v === 'number' && Number.isFinite(v) ? v : fallback;
   const z = clamp(num(patch.z, s.z), Z_MIN, Z_MAX);
   const n = clamp(num(patch.n, z === s.z ? s.n : commonN(z)), 0, N_MAX);
   const [lo, hi] = electronRange(z);
   const electrons = clamp(num(patch.electrons, z - (s.z - s.electrons)), lo, hi);
-  useCompositionStore.setState({ z, n, electrons });
+  useCompositionStore.setState({ z, n, electrons, at: null });
 }
 
 /** "Nguyên tố hóa học và đồng vị": the element, and the average typed in the reverse problem. */

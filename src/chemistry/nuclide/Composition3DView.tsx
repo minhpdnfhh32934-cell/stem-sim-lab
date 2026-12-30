@@ -1,9 +1,10 @@
 /**
  * The 3D view of "Thành phần của nguyên tử" (three.js side, loaded when the learner picks 3D):
- * the same illustration as the 2D picture, not to scale. The lesson has no time bar: the particles
- * stir for a moment, then the view sleeps.
+ * the same illustration as the 2D picture, not to scale. The particles of a new atom stir for a
+ * moment, then the view sleeps.
  */
 import { useState, type ReactNode } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { useLocalized } from '@/app/i18n/localized';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import type { SceneKit } from '@/biology/view3d/kit';
@@ -11,7 +12,7 @@ import { prefersReducedMotion } from '@/ui/three/availability';
 import { L } from '../common';
 import { atom3d } from './atom3d';
 import { buildAtomScene } from './scene3d';
-import { useCompositionStore } from './store';
+import { shownAtom, useCompositionStore } from './store';
 
 const CAPTION = L(
   'Hình minh họa, không theo tỉ lệ: chỉ số hạt là đúng (Z proton, N neutron trong hạt nhân, các electron ở vỏ). Đám mây mờ, chỗ của các hạt và sự lay động lúc đầu chỉ để minh họa; electron chưa xếp theo lớp (Bài 3).',
@@ -20,7 +21,7 @@ const CAPTION = L(
 
 export function Composition3DView({ top, label }: { top: ReactNode; label: string }) {
   const Lz = useLocalized();
-  const { z, n, electrons } = useCompositionStore();
+  const { z, n, electrons } = useCompositionStore(useShallow(shownAtom));
   const atom = atom3d(z, n, electrons);
   const key = `${String(z)}|${String(n)}|${String(electrons)}`;
   /** The atom whose first stirring is over: it is drawn no more until something changes. */

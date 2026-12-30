@@ -44,11 +44,11 @@ describe('Thành phần của nguyên tử (HH10 Bài 1)', () => {
     fireEvent.change(screen.getByRole('slider', { name: 'Số electron' }), {
       target: { value: '7' },
     });
-    expect(useCompositionStore.getState()).toEqual({ z: 6, n: 6, electrons: 7 });
+    expect(useCompositionStore.getState()).toMatchObject({ z: 6, n: 6, electrons: 7 });
     fireEvent.change(screen.getByRole('slider', { name: 'Số proton Z' }), {
       target: { value: '17' },
     });
-    expect(useCompositionStore.getState()).toEqual({ z: 17, n: 18, electrons: 18 });
+    expect(useCompositionStore.getState()).toMatchObject({ z: 17, n: 18, electrons: 18 });
     expect(screen.getByText(/ion âm \(anion\)/)).toHaveTextContent('³⁵₁₇Cl⁻');
   });
 
@@ -80,7 +80,7 @@ describe('Thành phần của nguyên tử (HH10 Bài 1)', () => {
 
   it('a saved file is clamped to the sliders', () => {
     atomComposition.state?.set({ z: 99, n: -4, electrons: 1 });
-    expect(useCompositionStore.getState()).toEqual({ z: 36, n: 0, electrons: 33 });
+    expect(useCompositionStore.getState()).toMatchObject({ z: 36, n: 0, electrons: 33 });
   });
 });
 

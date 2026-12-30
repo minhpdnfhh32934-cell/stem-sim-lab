@@ -1,6 +1,7 @@
 import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { L } from '../common';
+import { compositionClock } from './clock';
 import { CompositionBottom, CompositionPanel, CompositionStage } from './CompositionViews';
 import { IsotopeBottom, IsotopePanel, IsotopeStage } from './IsotopeViews';
 import {
@@ -18,6 +19,7 @@ export const atomComposition: ModuleView = {
   Bottom: CompositionBottom,
   bottomTitle: L('Khối lượng các hạt', 'Particle masses'),
   state: bindStore(useCompositionStore, ['z', 'n', 'electrons'], setComposition),
+  clock: compositionClock,
 };
 
 /** HH10 Bài 2 "Nguyên tố hóa học": isotopes and the average atomic mass. */
