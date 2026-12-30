@@ -2,15 +2,45 @@
 
 Mọi thay đổi đáng chú ý của SimLab (tên cũ: STEM Sim Lab), bản mới nhất ở trên. Định dạng theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), số phiên bản dạng `x.y.z`. Tệp này được tạo từ `release-notes/versions.json` bằng `npm run release-notes`. Đừng sửa tay. Lịch sử đầy đủ kèm bằng chứng: [VERSION\_HISTORY.md](VERSION_HISTORY.md).
 
-## [Unreleased] - 0.13.3 (Đang xét duyệt)
+## [Unreleased] - 0.14.0 (Đang xét duyệt)
 
-_Bản sửa nhỏ của phần web, chuẩn bị sáng 30/12/2026 sau khi người dùng cài 0.13.2 và gửi ảnh cột thư viện ("các dòng chữ đang bị kéo xuống và làm dư nhiều chỗ trống"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) không đổi, nên người đang dùng 0.13.0 trở lên cập nhật được ngay trong ứng dụng._
+_Bản cho máy tính, chuẩn bị chiều 30/12/2026 theo yêu cầu của người dùng ("hoàn thiện các công việc còn lại để xuất bản 0.14 cho buổi chiều nay"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) chỉ đổi bốn gói dùng trên Linux, nên người đang dùng 0.13.0 trở lên cập nhật được ngay trong ứng dụng._
+
+Bản 0.14.0 cho máy tính: SimLab 3D có diện mạo mới ở sảnh và khu Vật lí, rửa tay và mặc đồ bảo hộ chỉ cần một lần bấm, cầm và kéo dụng cụ bằng tay trước camera dễ hơn, và mười bài Sinh học, Hóa học có hình 3D dựng lại.
+
+### Added
+
+- SimLab 3D: bấm một lần ở bồn rửa, nhân vật tự làm đủ các bước rửa tay; bấm một lần ở tủ đồ, nhân vật tự mặc áo, đeo kính và găng tay. Bạn đi chỗ khác lúc nào cũng được, lần bấm sau làm tiếp phần còn lại.
+- SimLab 3D bằng tay trước camera: nắm tay lại để kéo các bộ phận mà chuột kéo được; khi một vật có nhiều việc để làm, trò chơi hiện bảng cho bạn chọn.
+
+### Improved
+
+- SimLab 3D có diện mạo mới ở sảnh và khu Vật lí: nắng qua cửa sổ, cây xanh, bàn và kệ mới, sàn phản chiếu ánh đèn, và các định luật chuyển động ngay trên tường (ném vật, bình thông nhau, la bàn quanh nam châm…). Các hình trên tường là hình minh họa.
+- Hình 3D dựng lại cho chín bài Sinh học (tế bào nhân sơ và nhân thực, từ tế bào đến DNA, virus, operon lac, đột biến nhiễm sắc thể, liên kết gene, di truyền liên kết giới tính, động học enzyme, khuếch tán và thẩm thấu) và bài Thành phần của nguyên tử.
+- Điều khiển SimLab 3D bằng tay dễ hơn: nắm tay chọn vật gần hướng nhìn nhất, gợi ý trên màn hình ghi tên cử chỉ, và phần luyện tập có thêm bước kéo rồi thả. Đây vẫn là tính năng thử nghiệm.
+- Cột thư viện: tên bài ngắn, số bài, nhãn 3D và dấu đã mở nằm trên một dòng khi cột đủ rộng; ghi chú về sách giáo khoa gọn trong một dòng khi cột rộng như mặc định.
+
+### Fixed
+
+- SimLab 3D: nhân vật không đi lọt vào mép cánh cửa đang mở và không rung khi đi dọc tường.
+- Cột thư viện: tên bài không còn bị gãy dòng sớm, và không còn bị nhãn 3D đè lên ở cỡ chữ lớn hoặc khi mở khung trò chuyện.
+- Thư viện phản ứng: tên phản ứng giữ đúng cách viết công thức (AgCl, không còn thành AGCL).
+
+### Known Issues
+
+- SimLab 3D: lần đổi chất lượng hình đầu tiên khi đang chơi có thể làm hình đứng vài giây.
+- Phần lớn bài Hóa học và Sinh học chưa chuyển sang thanh thời gian chung; các bài đó vẫn chạy như trước.
+- Nội dung khoa học ghi "Đang chờ giáo viên duyệt" vẫn đang chờ giáo viên xem lại.
+
+## 0.13.3 - Đã gộp, chưa phát hành
+
+_Bản sửa nhỏ của phần web, chuẩn bị sáng 30/12/2026 sau khi người dùng cài 0.13.2 và gửi ảnh cột thư viện ("các dòng chữ đang bị kéo xuống và làm dư nhiều chỗ trống"). Chưa có GitHub Release khi viết dòng này. Phần lõi trên Windows không đổi, nên người đang dùng 0.13.0 trở lên cập nhật được ngay trong ứng dụng._
 
 Bản 0.13.3 xếp lại cột thư viện: tên bài dùng hết bề ngang của cột, không còn gãy dòng khi bên phải vẫn trống, nên một màn hình thấy được nhiều bài hơn.
 
 ### Improved
 
-- Cột thư viện: tên bài ngắn, số bài, nhãn 3D và dấu đã mở nằm trên một dòng; ghi chú về sách giáo khoa gọn trong một dòng khi cột rộng như mặc định.
+- Cột thư viện: tên bài ngắn, số bài, nhãn 3D và dấu đã mở nằm trên một dòng khi cột đủ rộng; ghi chú về sách giáo khoa gọn trong một dòng khi cột rộng như mặc định.
 
 ### Fixed
 
@@ -1070,6 +1100,7 @@ Bản đầu tiên của STEM Sim Lab (tên cũ của SimLab): mô phỏng Vật
 
 - Bản này không có bộ cài phát hành công khai; chỉ có bản dựng thử trên GitHub Actions.
 
+[Unreleased]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/508
 [0.13.2]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.2
 [0.13.1]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.1
 [0.13.0]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.0
