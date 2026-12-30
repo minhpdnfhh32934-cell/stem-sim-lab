@@ -54,7 +54,7 @@ Cũ nhất ở trên. Cột "Ngày phát hành" chỉ ghi ngày khi có GitHub R
 | 0.13.1 | Đã phát hành | 29/12/2026 (đã xác minh) | [#501](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/501), [#502](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/502), [#503](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/503), [#505](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/505), [#507](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/507) | [v0.13.1](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.1) |
 | 0.13.2 | Đã phát hành | 30/12/2026 (đã xác minh) | [#509](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/509), [#511](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/511) | [v0.13.2](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.2) |
 | 0.13.3 | Đã gộp, chưa phát hành | Chưa phát hành | [#512](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/512) | — |
-| 0.14.0 | Đang xét duyệt | Chưa phát hành | [#508](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/508), [#513](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/513) | — |
+| 0.14.0 | Đang xét duyệt | Chưa phát hành | [#508](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/508), [#513](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/513), [#517](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/517) | — |
 
 ### Các mốc phát triển
 
@@ -2667,7 +2667,7 @@ Kho mã: [https://github.com/minhpdnfhh32934-cell/stem-sim-lab](https://github.c
 
 | Phiên bản | Tag | Commit của tag | GitHub Release | PR | Commit (đầu → cuối) | Nhánh |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.14.0 | — | — | — | [#508](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/508), [#513](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/513) | `e779e87c` | `feat/3d-biology`, `feat/game-3d`, `feat/hand-rework` |
+| 0.14.0 | — | — | — | [#508](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/508), [#513](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/513), [#517](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/517) | `e779e87c` → `db409c97` | `feat/3d-biology`, `feat/game-3d`, `feat/hand-rework` |
 | 0.13.3 | — | — | — | [#512](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/512) | `f9fb6236` | `fix/0133-library` |
 | 0.13.2 | `v0.13.2` | `11b5415a9aeff4f5df173c5d985f17221cb7b69e` | [Release v0.13.2](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.2) | [#509](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/509), [#511](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/511) | `e840a45d` → `78f7e8f0` | `fix/0132`, `fix/0132-app` |
 | 0.13.1 | `v0.13.1` | `7ee97cf53b6604692934940e00d17e061f81d74e` | [Release v0.13.1](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.1) | [#501](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/501), [#502](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/502), [#503](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/503), [#505](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/505), [#507](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/507) | `86eebf20` → `204352bd` | `perf/481-speed`, `feat/3d-physics`, `fix/first-minutes` |

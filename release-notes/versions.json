@@ -206,8 +206,8 @@
         "tag": null,
         "tagSha": null,
         "releaseUrl": null,
-        "prs": [508, 513],
-        "commits": ["e779e87c"],
+        "prs": [508, 513, 517],
+        "commits": ["e779e87c", "db409c97"],
         "branches": ["feat/3d-biology", "feat/game-3d", "feat/hand-rework"]
       },
       "publicNotes": {
