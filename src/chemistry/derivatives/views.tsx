@@ -242,6 +242,15 @@ function SeriesChart({
       ctx.restore();
       if (t !== undefined)
         drawTemperature(ctx, css, formatNumber(locale, t), [pad.l, Y(t)], [pad.l + w, Y(t)]);
+      if (t !== undefined) {
+        ctx.fillStyle = css('--text');
+        ctx.textAlign = 'left';
+        const side = (word: string, y: number) => {
+          haloText(ctx, css('--bg-stage'), word, pad.l + 6, y);
+        };
+        if (Y(t) - pad.t > 20) side(`↑ ${Lz(STATE_NAME.notBoiled)}`, Y(t) - 7);
+        if (pad.t + h - Y(t) > 20) side(`↓ ${Lz(STATE_NAME.boiled)}`, Y(t) + 16);
+      }
       let lx = pad.l + 8;
       for (const cls of classes) {
         const colour = css(CLASS_TOKEN[cls]);
@@ -285,14 +294,6 @@ function SeriesChart({
         lx += ctx.measureText(label).width + 18;
         ctx.font = '12px system-ui, sans-serif';
       }
-      if (t === undefined) return;
-      ctx.fillStyle = css('--text');
-      ctx.textAlign = 'left';
-      const side = (word: string, y: number) => {
-        haloText(ctx, css('--bg-stage'), word, pad.l + 6, y);
-      };
-      if (Y(t) - pad.t > 20) side(`↑ ${Lz(STATE_NAME.notBoiled)}`, Y(t) - 7);
-      if (pad.t + h - Y(t) > 20) side(`↓ ${Lz(STATE_NAME.boiled)}`, Y(t) + 16);
     },
     false,
     [classes, strong, t, locale],

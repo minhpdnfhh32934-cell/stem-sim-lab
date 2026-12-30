@@ -82,7 +82,9 @@ export function ForcesStage() {
           {Lz(L('Sôi cao bất thường ở chu kì 2: ', 'Unusually high at period 2: '))}
           {anomalous.join(', ')}
         </span>
-        <span className="chem-chip">{`${temperatureText(locale, t, unit)}: ${second.join(', ')}`}</span>
+        <span className="chem-chip bond-view__temperature">
+          {`${temperatureText(locale, t, unit)}: ${second.join(', ')}`}
+        </span>
         {missing.length > 0 && (
           <span className="chem-chip">
             {Lz(L('Chưa có số liệu có nguồn: ', 'No sourced value: '))}

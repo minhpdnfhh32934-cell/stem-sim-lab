@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import ionsRaw from '@data/ions.json';
 import { CONFIDENCE_LEVELS } from '@/science-card/types';
 import { elementBySymbol } from '../data/elements';
@@ -8,12 +8,14 @@ import { IONS } from '../data/ions';
 import { MOLECULES, paulingDelta, prettyFormula } from '../data/molecules';
 import { COVALENT_CARD, FORCES_CARD, IONIC_CARD, OCTET_CARD } from './cards';
 import { CovalentBottom, CovalentPanel } from './CovalentViews';
-import { ForcesBottom, ForcesPanel } from './ForcesViews';
+import { ForcesBottom, ForcesPanel, ForcesStage } from './ForcesViews';
 import { IonicPanel, IonicStage } from './IonicViews';
 import { LewisDrawing } from './LewisDrawing';
 import { covalentBond, intermolecularForces, ionicBond, octetRule } from './modules';
 import { OctetPanel, OctetStage } from './OctetViews';
 import { applyBonding, useBondingStore } from './store';
+
+vi.mock('@/ui/charts/XYChart', () => ({ XYChart: () => null }));
 
 const DEFAULTS = {
   octet: 'h2o',
@@ -21,6 +23,7 @@ const DEFAULTS = {
   metal: 'Na',
   nonmetal: 'Cl',
   unit: 'C' as const,
+  temperatureC: useBondingStore.getState().temperatureC,
 };
 
 afterEach(() => {
@@ -156,6 +159,14 @@ describe('LewisDrawing', () => {
 });
 
 describe('panels', () => {
+  it('keeps the changing temperature chip on its own flex row', () => {
+    const { container } = render(<ForcesStage />);
+    const chip = container.querySelector('.bond-view__temperature');
+    expect(chip).toBeInTheDocument();
+    expect(chip).toHaveClass('chem-chip');
+    expect(chip?.parentElement).toHaveClass('bond-view__chips');
+  });
+
   it('octet: counts per atom and the exception found for BF₃', () => {
     const { container } = render(
       <>

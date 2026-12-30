@@ -92,7 +92,9 @@ export function HalogenStage() {
               <span className="hal-card__el">{r.symbol}</span>
               <span className="hal-card__sub">{outerShell(r.z)}</span>
               <span className="hal-card__sub">
-                {formatFormula(`${r.symbol}2`)} · {Lz(STATE[r.state])} · {Lz(r.colour)}
+                {formatFormula(`${r.symbol}2`)} ·{' '}
+                {Lz(L('ở điều kiện thường', 'under ordinary conditions'))}: {Lz(STATE[r.state])} ·{' '}
+                {Lz(r.colour)}
               </span>
             </button>
             <dl className="hal-card__facts">
