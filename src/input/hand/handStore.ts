@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { keptIfRoom } from '@/app/storage';
 import type { HandPose } from './types';
 
 export type HandStatus = 'off' | 'starting' | 'on' | 'error';
@@ -69,6 +70,7 @@ export const useHandStore = create<HandState>()(
     {
       name: 'stemsim.hand',
       version: 1,
+      storage: keptIfRoom(),
       partialize: (s): HandSettings => ({
         deviceId: s.deviceId,
         preview: s.preview,

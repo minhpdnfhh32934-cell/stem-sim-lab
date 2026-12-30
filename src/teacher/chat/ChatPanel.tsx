@@ -9,8 +9,14 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSettingsStore } from '@/app/settings/settingsStore';
-import { useWorkspaceStore, type SettingsSection } from '@/app/workspaceStore';
-import { useChatStore, type ChatMessageRecord } from './chatStore';
+import { useWorkspaceStore } from '@/app/workspaceStore';
+import {
+  useChatStore,
+  type ChatFailure,
+  type ChatMessageRecord,
+  type RetryAsk,
+  type SubmitOptions,
+} from './chatStore';
 import { ChatComposer, type QuickAction } from './ChatComposer';
 import { ChatHeader } from './ChatHeader';
 import { ChatMessageView } from './ChatMessageView';
@@ -18,12 +24,7 @@ import { ChatNotices } from './ChatNotices';
 import { MessageBody } from './MessageBody';
 import { useChatVoice } from './useChatVoice';
 import { useBoardStore } from '@/teacher/board/boardStore';
-import {
-  askable,
-  asksInWords,
-  selectionExcerpt,
-  type BoardSelection,
-} from '@/teacher/board/selection';
+import { askable, asksInWords, selectionExcerpt } from '@/teacher/board/selection';
 import { BOARD_ASK_EVENT } from '@/teacher/board/boardAsk';
 import { stopSpeaking } from '@/teacher/voice/speak';
 import {
@@ -42,33 +43,6 @@ import { engineKind, useAnalysisEngine } from '@/app/ai/engineChoice';
 import { openTopic, useOpenTopic } from '@/app/topics';
 import { latestTopic } from './topicLink';
 import { usePictureReader } from './pictureReader';
-
-/**
- * What went wrong with the last answer: the learner's sentence, the Settings page that helps,
- * and "Hỏi lại" when asking again may work (one click, one new request — never automatic).
- */
-interface ChatFailure {
-  text: string;
-  section: SettingsSection | null;
-  /** What "Hỏi lại" asks again (null: asking again would not help). */
-  retry: RetryAsk | null;
-}
-/** A failed question (it has no answer) or a failed "Viết tiếp" of an answer. */
-type RetryAsk =
-  | { kind: 'ask'; id: string; shown: string; prompt: string | undefined; options: SubmitOptions }
-  | { kind: 'continue'; id: string };
-
-/** How a question is sent, besides its text. */
-interface SubmitOptions {
-  /**
-   * Sent by a quick button ("Giải thích lại", "Chậm hơn"…): a request about the last answer,
-   * never an answer to the teacher's check question (turnKind). Said by the caller, never guessed
-   * from the instruction it sends.
-   */
-  quickAction?: boolean;
-  /** About part of the board the learner circled ("Khoanh để hỏi"): answered in the chat. */
-  selection?: BoardSelection;
-}
 
 export function ChatPanel({
   compact = false,
@@ -120,7 +94,11 @@ export function ChatPanel({
     setLocalBusy(value);
     useChatStore.setState({ answering: value });
   };
-  const [error, setError] = useState<ChatFailure | null>(null);
+  // In the store, like the conversation: making the chat larger mounts another panel.
+  const error = chat.failure;
+  const setError = (failure: ChatFailure | null) => {
+    useChatStore.setState({ failure });
+  };
   /** The on-device answer as it is being written (null when nothing is streaming). */
   const [streaming, setStreaming] = useState<string | null>(null);
   const messagesEnd = useRef<HTMLDivElement>(null);
@@ -458,7 +436,6 @@ export function ChatPanel({
     const { messages, summary, summarySkip } = useChatStore.getState();
     chat.clearMessages();
     useChatStore.setState({ stopped: false });
-    setError(null);
     if (messages.length === 0) return;
     // One click must not lose a conversation: "Hoàn tác" brings it back while nothing new was asked.
     const UNDO_MS = 8000;

@@ -230,6 +230,21 @@ describe('on-device voice: where it runs', () => {
     expect(loads()).toEqual(['webgpu']);
   });
 
+  it('finishes a loaded download when storage cannot save its ready flag', async () => {
+    const nativeSetItem = localStorage.setItem.bind(localStorage);
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation((key, value) => {
+      if (key === 'stemsim.voice-model') throw new Error('storage full');
+      nativeSetItem(key, value);
+    });
+    try {
+      await expect(voice.downloadLocalVoice(() => undefined)).resolves.toBeUndefined();
+      expect(loads()).toHaveLength(1);
+      expect(setItem).toHaveBeenCalledWith('stemsim.voice-model', 'Xenova/mms-tts-vie');
+    } finally {
+      setItem.mockRestore();
+    }
+  });
+
   it('runs on the CPU when only an integrated card is known', async () => {
     gpu.useGpuStore.setState({ status: AMD_ONLY });
     await voice.synthesizeLocal('xin chào', new AbortController().signal);

@@ -7,6 +7,7 @@ import { runCsv } from '../../simulation/csv';
 import { type ExperimentDefinition, ExperimentDefinitionSchema } from '../../simulation/experiment';
 import { ExperimentSession } from '../../simulation/ExperimentSession';
 import { readings } from '../../simulation/measurement';
+import { charlesModel } from '../../simulation/models/gasLaws';
 import { thinLensModel } from '../../simulation/models/lens';
 import { springModel } from '../../simulation/models/spring';
 import { titrationModel } from '../../simulation/models/titration';
@@ -122,8 +123,9 @@ const VI = createTexts(strings, () => 'vi');
 /** A titration station with completed runs at these settings, the last one current. */
 function station(definition = titration, ...settings: Record<string, number>[]) {
   const model =
-    { 'hookes-law': springModel, 'converging-lens': thinLensModel }[definition.id] ??
-    titrationModel;
+    { 'hookes-law': springModel, 'converging-lens': thinLensModel, charles: charlesModel }[
+      definition.id
+    ] ?? titrationModel;
   const session = new ExperimentSession('lab/titration', definition, model);
   session.setReady(true);
   for (const s of settings.length ? settings : [{}]) {
@@ -292,6 +294,32 @@ describe('the decimal mark', () => {
     const seen = root.all().map((n) => n.data);
     expect(seen.some((s) => /f = 0\.\d+ m/.test(s))).toBe(true);
     expect(seen.filter((s) => s.includes('f f ='))).toEqual([]);
+  });
+
+  /** Every text of the analysis of these runs, in one language. */
+  const analysed = (view: StationView, texts: Texts) => {
+    const { panel, root } = panelFor(view, texts);
+    const inner = panel as unknown as Inner;
+    inner.analysing = true;
+    inner.render();
+    return root.all().map((n) => n.data);
+  };
+
+  it('is the language’s in the symbol of the slope too (Charles: t₀ + 273,15)', () => {
+    const charles = ExperimentDefinitionSchema.parse(
+      (bundledContent.experiments as { id: string }[]).find((e) => e.id === 'charles'),
+    );
+    const { view } = station(charles, { bathTemperature: 40 }, { bathTemperature: 80 });
+    const seen = analysed(view, VI);
+    expect(seen.filter((s) => s.includes('273,15')).length).toBeGreaterThan(2);
+    expect(seen.filter((s) => /\d\.\d/.test(s))).toEqual([]);
+  });
+
+  it('the analysis counts one run as "1 run", and shows no rounding of the fit as a number', () => {
+    expect(analysed(station(hooke, { mass: 0.1 }).view, ENGLISH).join()).toContain('(1 run)');
+    const seen = analysed(view, ENGLISH);
+    expect(seen.join()).toContain('(3 runs)');
+    expect(seen.filter((s) => /\de[-−+]?\d/.test(s))).toEqual([]);
   });
 
   it('is a point in the CSV and the record, whatever the language', () => {

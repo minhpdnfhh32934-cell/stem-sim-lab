@@ -129,6 +129,8 @@ describe('Enzyme3DView', () => {
     expect(counts()).toBe('ES 12 · EI 8 · tự do 4');
     expect(screen.getByText('1 hạt = 0,2 mM')).toBeInTheDocument();
     expect(screen.getByText('[S] = 6 mM · v = 5 mM/phút')).toBeInTheDocument();
+    // One line until it is opened, so that it does not cover the tank in a small window.
+    expect(document.querySelector('.m3d__caption')).toHaveClass('bio3d__caption--compact');
     expect(caption()).toContain(ENZYME_ILLUSTRATION.vi);
     expect(caption()).toContain(ENZYME_SCALE_NOTE.vi);
     expect(caption()).toContain(LOCK_KEY_SHORT.vi);

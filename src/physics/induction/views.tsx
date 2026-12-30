@@ -27,6 +27,7 @@ import {
   phase0,
   piFraction,
   threePhaseAt,
+  timeUnit,
   type Generator,
 } from './model';
 import {
@@ -197,6 +198,8 @@ function GeneratorView() {
   const { t, threePhase } = s;
   const E0 = peakEmf(g);
   const T = period(g);
+  const { per, unit } = timeUnit(T);
+  const time = (at: number) => `t = ${n(at * per, 2)} ${unit}`;
   const ref = useCanvas(
     ({ ctx, width, height, css }) => {
       const [fa, fb] = twoFrames(width, height);
@@ -206,7 +209,7 @@ function GeneratorView() {
         css,
         { x: 24, y: fa.y, w: fa.x + fa.w * 0.55 - 24, h: fa.h - 20 },
         { B: g.B, deg: angle, name: 'α' },
-        Lz(L(`t = ${n(t * 1e3, 2)} ms`, `t = ${n(t * 1e3, 2)} ms`)),
+        time(t),
       );
       // e(t) over two periods, and N·Φ(t) below it.
       const x0 = fa.x + fa.w * 0.55 + 70;
@@ -216,7 +219,7 @@ function GeneratorView() {
       const bot = { x: x0, y: fa.y + hTop + 50, w: right - x0, h: fa.h - hTop - 50 };
       const span = 2 * T;
       const eMax = Math.max(E0, 1e-12) * 1.15;
-      const a = axes(ctx, css, locale, top, [0, span], [-eMax, eMax], { x: '', y: 'e (V)' }, 1e3);
+      const a = axes(ctx, css, locale, top, [0, span], [-eMax, eMax], { x: '', y: 'e (V)' }, per);
       const curve = (fn: (x: number) => number, token: string, dash: number[] = []) => {
         ctx.strokeStyle = css(token);
         ctx.lineWidth = 2;
@@ -249,8 +252,8 @@ function GeneratorView() {
         bot,
         [0, span],
         [-phiMax, phiMax],
-        { x: 't (ms)', y: 'NΦ (Wb)' },
-        1e3,
+        { x: `t (${unit})`, y: 'NΦ (Wb)' },
+        per,
       );
       ctx.strokeStyle = css('--chart-2');
       ctx.lineWidth = 2;
@@ -283,8 +286,8 @@ function GeneratorView() {
       role="img"
       aria-label={Lz(
         L(
-          `Suất điện động xoay chiều: E₀ = ${n(E0, 2)} V, T = ${n(T * 1e3, 2)} ms; lúc t = ${n(t * 1e3, 2)} ms, e = ${n(emfAt(g, t), 2)} V`,
-          `Alternating e.m.f.: E₀ = ${n(E0, 2)} V, T = ${n(T * 1e3, 2)} ms; at t = ${n(t * 1e3, 2)} ms, e = ${n(emfAt(g, t), 2)} V`,
+          `Suất điện động xoay chiều: E₀ = ${n(E0, 2)} V, T = ${n(T * per, 2)} ${unit}; lúc ${time(t)}, e = ${n(emfAt(g, t), 2)} V`,
+          `Alternating e.m.f.: E₀ = ${n(E0, 2)} V, T = ${n(T * per, 2)} ${unit}; at ${time(t)}, e = ${n(emfAt(g, t), 2)} V`,
         ),
       )}
     />
@@ -295,7 +298,8 @@ export function InductionStage() {
   const Lz = useLocalized();
   const { n } = useFmt();
   const tab = useInductionStore((s) => s.tab);
-  const T = useInductionStore((s) => 1000 / s.f);
+  const T = useInductionStore((s) => 1 / s.f);
+  const { per, unit } = timeUnit(T);
   const speed = useClockSpeed(inductionClock);
   const card = useMemo(() => inductionCard(), []);
   usePublishCard(card);
@@ -311,8 +315,8 @@ export function InductionStage() {
           tab === 'flux'
             ? L('Chuyển tiếp minh họa', 'Illustrative transition')
             : L(
-                `Chu kì ${n(T, 2)} ms chiếu trong ${n(PERIOD_ON_SCREEN / speed)} s`,
-                `Period of ${n(T, 2)} ms shown in ${n(PERIOD_ON_SCREEN / speed)} s`,
+                `Chu kì ${n(T * per, 2)} ${unit} chiếu trong ${n(PERIOD_ON_SCREEN / speed)} s`,
+                `Period of ${n(T * per, 2)} ${unit} shown in ${n(PERIOD_ON_SCREEN / speed)} s`,
               ),
         )}
       </span>
@@ -448,10 +452,11 @@ function EmfNow({ g }: { g: Generator }) {
   const Lz = useLocalized();
   const { n } = useFmt();
   const t = useInductionStore((s) => s.t);
-  const ms = n(t * 1e3, 2);
+  const { per, unit } = timeUnit(period(g));
+  const at = `${n(t * per, 2)} ${unit}`;
   return (
     <>
-      <dt>{Lz(L(`e lúc t = ${ms} ms`, `e at t = ${ms} ms`))}</dt>
+      <dt>{Lz(L(`e lúc t = ${at}`, `e at t = ${at}`))}</dt>
       <dd className="mono">{`${n(emfAt(g, t), 2)} V`}</dd>
     </>
   );
@@ -462,6 +467,7 @@ function GeneratorPanel() {
   const { n } = useFmt();
   // Not the time: the boxes and most numbers stand still while the coil turns.
   const g = useInductionStore(useShallow(generatorOf));
+  const { per, unit } = timeUnit(period(g));
   const threePhase = useInductionStore((s) => s.threePhase);
   return (
     <>
@@ -517,7 +523,7 @@ function GeneratorPanel() {
         <dt>ω</dt>
         <dd className="mono">{`${n(omega(g), 2)} rad/s`}</dd>
         <dt>T</dt>
-        <dd className="mono">{`${n(period(g) * 1e3, 3)} ms`}</dd>
+        <dd className="mono">{`${n(period(g) * per, 3)} ${unit}`}</dd>
         <dt>E₀ = NBSω</dt>
         <dd className="mono induction-panel__peak">{`${n(peakEmf(g), 2)} V`}</dd>
         <dt>{Lz(L('Hiệu dụng E = E₀/√2', 'Effective E = E₀/√2'))}</dt>
@@ -586,13 +592,14 @@ export function InductionBottom() {
     );
   }
   const T = period(g);
+  const { per, unit } = timeUnit(T);
   return (
     <DataTable
       className="induction-table"
       caption={Lz(L('Một chu kì của máy phát', 'One period of the generator'))}
-      head={['t (ms)', 'NΦ (Wb)', 'e (V)']}
+      head={[`t (${unit})`, 'NΦ (Wb)', 'e (V)']}
       rows={[0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1].map((k) => [
-        n(k * T * 1e3, 3),
+        n(k * T * per, 3),
         n(g.N * fluxAt(g, k * T), 4),
         n(emfAt(g, k * T), 2),
       ])}

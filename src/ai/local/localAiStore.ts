@@ -13,7 +13,8 @@
  */
 import { BUILTIN_SELECTION } from '../builtin/types';
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { keptIfRoom } from '@/app/storage';
 import { aiErrorKind, type AiErrorKind } from '../errorKind';
 import { toAiError, type AiError } from '../types';
 import { getLocalClient } from './client';
@@ -234,7 +235,7 @@ export function sanitizeLocalAi(old: unknown): Persisted {
 const STORE_NAME = 'stemsim.local-ai';
 const STORE_VERSION = 1;
 
-const storage = createJSONStorage<Persisted>(() => localStorage);
+const storage = keptIfRoom<Persisted>();
 
 /** JSON with object keys sorted: the same data always gives the same text. */
 function canonical(v: unknown): string {
@@ -392,11 +393,7 @@ export const useLocalAiStore = create<LocalAiState>()(
         const clean = cleaned;
         cleaned = null;
         if (!state || !clean) return;
-        try {
-          void storage?.setItem(STORE_NAME, { state: clean, version: STORE_VERSION });
-        } catch {
-          // Storage unavailable: the cleaned data stays in memory, and is saved on the next change.
-        }
+        void storage?.setItem(STORE_NAME, { state: clean, version: STORE_VERSION });
       },
     },
   ),

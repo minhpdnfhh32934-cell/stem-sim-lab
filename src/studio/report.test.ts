@@ -90,6 +90,7 @@ describe('studio report builder', () => {
     expect(md).toContain('> [gemma] AI nói thêm');
     expect(md).toContain('Dự đoán khớp với kết quả mô phỏng.');
     expect(md).toContain('Halliday, Fundamentals of Physics');
+    expect(md).not.toContain('phys.projectile');
     const engineAt = md.indexOf('## Số đo từ mô phỏng');
     const aiAt = md.indexOf('## Văn bản do AI viết');
     expect(md.slice(engineAt, aiAt)).not.toContain('AI nói thêm');
@@ -139,7 +140,9 @@ describe('studio report builder', () => {
     const md = buildReport({ scenario: sc, session: s, locale: 'vi', generatedAt: 0 });
     expect(md).toContain('## Kết quả từ thư viện dữ liệu của ứng dụng');
     expect(md).toContain('- Hiện tượng (thư viện): Kết tủa trắng AgCl');
-    expect(md).toContain('reactions/agcl');
+    expect(md).toContain('Tạo kết tủa AgCl');
+    // The record's id is the program's own name for it.
+    expect(md).not.toContain('reactions/agcl');
     expect(md).not.toContain('## Số đo từ mô phỏng');
     expect(md).not.toContain('| Đại lượng |');
   });

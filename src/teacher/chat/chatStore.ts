@@ -1,7 +1,10 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { keptIfRoom } from '@/app/storage';
 import { DEFAULT_MODELS, DEFAULT_PROVIDER, PROVIDERS } from '@/ai/aiStore';
 import type { Provider } from '@/ai/types';
+import type { SettingsSection } from '@/app/workspaceStore';
+import type { BoardSelection } from '@/teacher/board/selection';
 
 /**
  * Who answers: an online provider (`cloud`), the Gemma model inside the app (`gemma`) or a
@@ -80,6 +83,32 @@ export interface ChatMessageRecord {
    */
   boardRef?: BoardRef;
 }
+/** How a question is sent, besides its text. */
+export interface SubmitOptions {
+  /**
+   * Sent by a quick button ("Giải thích lại", "Chậm hơn"…): a request about the last answer,
+   * never an answer to the teacher's check question (turnKind). Said by the caller, never guessed
+   * from the instruction it sends.
+   */
+  quickAction?: boolean;
+  /** About part of the board the learner circled ("Khoanh để hỏi"): answered in the chat. */
+  selection?: BoardSelection;
+}
+
+/**
+ * What went wrong with the last answer: the learner's sentence, the Settings page that helps,
+ * and "Hỏi lại" when asking again may work (one click, one new request — never automatic).
+ */
+export interface ChatFailure {
+  text: string;
+  section: SettingsSection | null;
+  /** What "Hỏi lại" asks again (null: asking again would not help). */
+  retry: RetryAsk | null;
+}
+/** A failed question (it has no answer) or a failed "Viết tiếp" of an answer. */
+export type RetryAsk =
+  | { kind: 'ask'; id: string; shown: string; prompt: string | undefined; options: SubmitOptions }
+  | { kind: 'continue'; id: string };
 /** AI-written summary of the turns that no longer fit the context budget (kept on this computer). */
 export interface ChatSummary {
   text: string;
@@ -129,6 +158,8 @@ interface ChatState {
   stopAnswer: (() => void) | null;
   /** The last answer was stopped by the learner: the chat says so (not persisted). */
   stopped: boolean;
+  /** Why the last question has no answer, until something new is asked (not persisted). */
+  failure: ChatFailure | null;
   /**
    * Which conversation this is: "Xóa cuộc trò chuyện" moves to the next one (not persisted). An
    * answer or summary that was being written for an earlier conversation is dropped.
@@ -267,6 +298,7 @@ export const useChatStore = create<ChatState>()(
       answering: false,
       stopAnswer: null,
       stopped: false,
+      failure: null,
       epoch: 0,
       setEngine: (engine) => {
         const s = get();
@@ -298,7 +330,13 @@ export const useChatStore = create<ChatState>()(
       updateMessage: (id, patch) =>
         set({ messages: get().messages.map((m) => (m.id === id ? { ...m, ...patch } : m)) }),
       clearMessages: () =>
-        set({ messages: [], summary: null, summarySkip: null, epoch: get().epoch + 1 }),
+        set({
+          messages: [],
+          summary: null,
+          summarySkip: null,
+          failure: null,
+          epoch: get().epoch + 1,
+        }),
       setMemoryLength: (memoryLength) =>
         set({ memoryLength: memoryLength === 'long' ? 'long' : 'medium' }),
       setSummary: (summary) => set({ summary }),
@@ -312,7 +350,7 @@ export const useChatStore = create<ChatState>()(
       name: 'stemsim.teacher-chat',
       // v5 adds the memory length, the summary and "save history"; v6 the local runtime engine.
       version: 6,
-      storage: createJSONStorage(() => localStorage),
+      storage: keptIfRoom(),
       migrate: (state, version) =>
         migrateV6(version >= 4 ? state : migrateChatSettings(state)) as ChatState,
       partialize: ({

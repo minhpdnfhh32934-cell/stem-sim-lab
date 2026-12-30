@@ -32,6 +32,7 @@ export const KRANE: Source = {
   id: 'krane-nuclear',
   citation:
     'K. S. Krane — Introductory Nuclear Physics, Wiley 1988, chương 3 (bán kính hạt nhân R = R₀A^(1/3), R₀ ≈ 1,2 fm)',
+  en: 'K. S. Krane — Introductory Nuclear Physics, Wiley 1988, chapter 3 (nuclear radius R = R₀A^(1/3), R₀ ≈ 1.2 fm)',
 };
 
 /** CODATA 2022 particle masses (kg) and the atomic mass constant 1 u (data/constants.json). */

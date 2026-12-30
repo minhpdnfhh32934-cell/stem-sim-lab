@@ -1,6 +1,7 @@
 import { formatNumber, type Locale } from '@/app/i18n';
 import { storeClock } from '@/modules/clock';
 import { L } from './card';
+import { timeUnit } from './model';
 import { between, setInduction, useInductionStore } from './store';
 
 const n = (locale: Locale, v: number, d: number) =>
@@ -37,7 +38,8 @@ export const inductionClock = storeClock(
       };
     }
     const T = 1 / s.f;
-    const text = (locale: Locale) => `t = ${n(locale, s.t * 1e3, s.f < 1 ? 0 : 2)} ms`;
+    const { per, unit } = timeUnit(T);
+    const text = (locale: Locale) => `t = ${n(locale, s.t * per, 2)} ${unit}`;
     return {
       kind: 'time',
       at: s.t,

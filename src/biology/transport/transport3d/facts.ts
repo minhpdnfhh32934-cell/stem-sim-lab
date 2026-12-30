@@ -14,6 +14,7 @@ import {
   SOLUTE_NOTE,
   WATER_NOTE,
   type TransportSelection,
+  BLOCKED_NOTE,
 } from './components';
 import { SOLUTE_DRAWN, WATER_DRAWN, type OsmosisFrame, type OsmosisModel3D } from './osmosis';
 
@@ -162,10 +163,12 @@ function diffusionCard(
             `Lúc t = ${t} phút: C${sub} = ${c} mM (định luật Fick); trên hình ${nn} hạt.`,
             `At t = ${t} min: C${sub} = ${c} mM (Fick’s law); ${nn} particles drawn.`,
           ),
-          L(
-            `Cân bằng: C₁ = C₂ = ${fmt.sig(m.ceq, 3)} mM — mật độ hạt hai ngăn như nhau.`,
-            `Equilibrium: C₁ = C₂ = ${fmt.sig(m.ceq, 3)} mM — the same particle density on both sides.`,
-          ),
+          m.blocked
+            ? BLOCKED_NOTE
+            : L(
+                `Cân bằng: C₁ = C₂ = ${fmt.sig(m.ceq, 3)} mM — mật độ hạt hai ngăn như nhau.`,
+                `Equilibrium: C₁ = C₂ = ${fmt.sig(m.ceq, 3)} mM — the same particle density on both sides.`,
+              ),
         ],
       };
     }

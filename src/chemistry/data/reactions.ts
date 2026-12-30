@@ -67,7 +67,10 @@ export type ReactionCategory = Reaction['category'];
 
 const dataset = loadDataset('reactions', ReactionSchema, raw);
 export const REACTIONS: readonly Reaction[] = dataset.items;
-export const REACTIONS_SOURCE: Source = dataset.source;
+export const REACTIONS_SOURCE: Source = {
+  ...dataset.source,
+  en: 'A reaction library selected after the Vietnamese textbooks Hóa học 10–12 (2018 curriculum) and Clayden, Organic Chemistry (2nd ed.); 3D structures of the mechanism steps made with RDKit 2026.03.6',
+};
 
 export function reactionById(id: string): Reaction | undefined {
   return REACTIONS.find((r) => r.id === id);

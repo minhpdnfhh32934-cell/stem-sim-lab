@@ -19,9 +19,14 @@ export const pickTex = (tex: LocalizedTex, locale: keyof LocalizedText): string 
 export const SourceSchema = z.object({
   id: z.string().min(1),
   citation: z.string().min(1),
+  /** The line for the English interface, where `citation` has Vietnamese remarks of our own. */
+  en: z.string().min(1).optional(),
   url: z.url().optional(),
 });
 export type Source = z.infer<typeof SourceSchema>;
+
+export const citationIn = (source: Source, locale: keyof LocalizedText): string =>
+  (locale === 'en' && source.en) || source.citation;
 
 /** Wraps an item schema into the common dataset envelope. */
 export function datasetSchema<T extends z.ZodType>(item: T) {

@@ -61,6 +61,8 @@ export interface ThreeHostOptions {
   onLayout?: (host: ThreeHost, insetsChanged: boolean) => void;
   /** Orbit/zoom changed the camera; runs before the requested frame is drawn. */
   onCameraChange?: (host: ThreeHost) => void;
+  /** The learner turned the view and it has come to rest (not for a zoom or a move by the app). */
+  onTurned?: (host: ThreeHost) => void;
   /** The renderer could not start, or its GPU context was lost (never retried). */
   onFail: () => void;
   /** A tap (not a drag, not a pinch) on the canvas: the ray under the pointer. */
@@ -141,6 +143,8 @@ export class ThreeHost {
   private following = false;
   /** The learner is dragging the camera (orbit or pinch) right now. */
   private held = false;
+  /** They turned it since it last came to rest. */
+  private turning = false;
   private readonly cleanups: (() => void)[] = [];
   private disposed = false;
   private disposeScene: (() => void) | null = null;
@@ -215,6 +219,7 @@ export class ThreeHost {
     };
     const onEnd = () => {
       this.held = false;
+      this.request();
     };
     this.controls.addEventListener('change', onChange);
     this.controls.addEventListener('start', onStart);
@@ -589,7 +594,11 @@ export class ThreeHost {
       c.maxPolarAngle = Math.acos(THREE.MathUtils.clamp(down, -1, 1));
     }
     // Damping: keeps gliding (and asking for frames through 'change') until it settles.
-    this.controls.update();
+    if (this.controls.update()) this.turning = !tw;
+    else if (this.turning && !this.held) {
+      this.turning = false;
+      this.opts().onTurned?.(this);
+    }
     if (!scene) return;
     if (fx) {
       // Parts may have turned see-through since the last frame (fades): keep them out of AO.

@@ -13,6 +13,7 @@ import type { Bio3DScene, SceneKit } from './kit';
 import { BIO3D_LESSONS, set3d, useBio3DHealth, useBio3DPrefs } from './prefs';
 import type { RendererFactory, RendererLike } from './renderer';
 import { resetWebgl2Cache } from './support';
+import { KEY_ORBIT_STEP } from '@/ui/three/camera';
 import { ThreeHost } from '@/ui/three/useThreeHost';
 import { Bio3DSwitch } from './switch';
 
@@ -588,6 +589,51 @@ describe('framing a rebuilt subject', () => {
       moleculeOutline(mol('glycerol')),
     );
     expect(seen).toBe(true);
+  });
+
+  it('a long subject turned across the view is fitted again, and comes nearer once turned back', async () => {
+    const r = fakeRenderer();
+    const ends: Vec[] = [
+      [0, 0, -5],
+      [0, 0, 5],
+    ];
+    const view = render(
+      <Bio3DCanvas
+        lesson="biomolecules"
+        build={(kit) => {
+          kit.mesh(kit.sphere(), kit.solid('#808080'));
+          return { kit, bounds: { center: [0, 0, 0], radius: 5, points: ends } };
+        }}
+        buildKey="long"
+        label="x"
+        viewDir={[0, 0.3, 1]}
+        createRenderer={r.factory}
+      />,
+    );
+    await settle();
+    const away = () => vi.mocked(r.made[0]!.render).mock.lastCall?.[1]?.position.length() ?? NaN;
+    const turn = async (key: string) => {
+      for (let k = 0; k < Math.round(Math.PI / 2 / KEY_ORBIT_STEP); k++)
+        fireEvent.keyDown(view.getByRole('img'), { key });
+      // The orbit glides to rest, then the camera to its new place.
+      for (let last = NaN, still = 0; still < 5; last = away()) {
+        await act(() => new Promise((res) => setTimeout(res, 60)));
+        still = away() === last ? still + 1 : 0;
+      }
+    };
+    const opening = away();
+    await turn('ArrowLeft');
+    expect(inView('biomolecules', ends)).toBe(true);
+    expect(away()).toBeGreaterThan(1.1 * opening);
+    await turn('ArrowRight');
+    expect(away() / opening).toBeCloseTo(1, 1);
+    // A learner who zoomed in keeps the distance they chose.
+    fireEvent.wheel(r.made[0]!.domElement, { deltaY: -400 });
+    await settle();
+    expect(away()).toBeLessThan(opening);
+    await turn('ArrowLeft');
+    expect(away()).toBeLessThan(opening);
+    view.unmount();
   });
 
   /** A tower of height h (m) in a real place, seen from a standing eye. */

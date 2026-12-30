@@ -99,7 +99,8 @@ function VersionSection({ entry, first }: { entry: ReleaseEntry; first: boolean 
   return (
     <section className="whatsnew__version" aria-labelledby={headingId}>
       <h3 id={headingId}>{t('whatsnew.version', { version: entry.version })}</h3>
-      <ReleaseDate entry={entry} />
+      {/* No date recorded yet: nothing here; the version history says that it is not known. */}
+      {entry.dates.released && <ReleaseDate entry={entry} />}
       <p className="whatsnew__summary">{L(n.summary)}</p>
       {highlights.length > 0 && (
         <>

@@ -17,6 +17,7 @@ const vi = {
     captionSummary: {
       general: 'Hình minh họa · mở rộng để xem chi tiết',
       place: 'Hình minh họa · Nền: ảnh chụp thật',
+      short: 'Hình minh họa',
     },
     placeCaption: {
       photo: 'Nền là ảnh chụp thật.',
@@ -1708,10 +1709,10 @@ const vi = {
       noPrediction: 'Chưa có dự đoán.',
       engine: 'Số đo từ mô phỏng',
       engineNote:
-        'Mọi số trong mục này do mô phỏng "{title}" (engine {model}) tính; không có số nào do AI hay người học nhập.',
+        'Mọi số trong mục này do mô phỏng "{title}" tính; không có số nào do AI hay người học nhập.',
       engineFacts: 'Kết quả từ thư viện dữ liệu của ứng dụng',
       libraryNote:
-        'Mọi nội dung trong mục này chép từ thư viện dữ liệu ("{title}", {model}) hoặc là kết quả kiểm tra tự động của ứng dụng; không có nội dung nào do AI hay người học viết, và không có số đo nào.',
+        'Mọi nội dung trong mục này chép từ thư viện dữ liệu ("{title}") hoặc là kết quả kiểm tra tự động của ứng dụng; không có nội dung nào do AI hay người học viết, và không có số đo nào.',
       noEngine: 'Chưa chạy thí nghiệm.',
       condition: 'Điều kiện {id}: {inputs}',
       col: {
@@ -1745,7 +1746,7 @@ const vi = {
       scenario:
         'Nội dung bài “{title}” (mục tiêu, câu hỏi, gợi ý, kết luận tham khảo) — chưa được kiểm duyệt',
       teacher: 'Nội dung bài “{title}” do giáo viên soạn — chưa được kiểm duyệt',
-      record: 'Dữ liệu “{title}” ({model}) — chưa được kiểm duyệt',
+      record: 'Dữ liệu “{title}”{model} — chưa được kiểm duyệt',
       guided: '“{title}”, chép từ nội dung bài học — chưa được kiểm duyệt',
     },
     ask: {
@@ -1804,7 +1805,7 @@ const vi = {
       },
       loadFailed: 'Mình chưa mở được mô phỏng này. Em thử lại sau nhé.',
       noRun: 'Chưa có số đo. Quay lại bước Thí nghiệm và chạy thí nghiệm.',
-      tableCaption: 'Số đo do mô phỏng tính (engine {model})',
+      tableCaption: 'Số đo do mô phỏng tính',
       col: {
         quantity: 'Đại lượng',
       },
@@ -1812,7 +1813,7 @@ const vi = {
       crossCheck: 'Kiểm tra chéo với lời giải giải tích: lệch lớn nhất {gap}.',
       timeAxis: 'Thời gian t',
       openInLab: 'Chạy {id} trong Virtual Lab',
-      fact: '{q} (mô phỏng {model}): {value}',
+      fact: '{q} (do mô phỏng tính): {value}',
       ratioOf: 'Tỉ số B/A — {q}',
     },
     guided: {
@@ -2586,6 +2587,8 @@ const vi = {
     fileNotText:
       'Mình chưa đọc được chữ trong tệp này. Bạn mở tệp, lưu lại với mã UTF-8 rồi thêm lần nữa nhé.',
     libraryFull: 'Thư viện cá nhân đã đạt giới hạn 1,5 triệu ký tự.',
+    fileNotKept:
+      'Chỗ lưu của SimLab đã đầy: tệp này dùng được đến khi em đóng SimLab. Muốn giữ lại, em xóa bớt tệp hoặc cuộc trò chuyện cũ rồi thêm lại nhé.',
     tooManyFiles: 'Thư viện đã có 20 tệp. Em xóa bớt một tệp rồi thêm lại nhé.',
     supportedFiles: 'Hỗ trợ .txt, .md, .csv, .json',
     noDocs: 'Chưa có tài liệu cá nhân. Thêm tệp để dùng làm nguồn tham khảo.',

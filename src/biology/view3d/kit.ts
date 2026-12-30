@@ -92,7 +92,9 @@ export interface Bio3DScene {
    * What the callouts keep clear of (world hulls; asked right after `callouts`) in the framing
    * shown (`frames` key; undefined: the whole subject).
    */
-  calloutObstacles?: (view: string | undefined) => Pick<LabelObstacles, 'avoid' | 'regions'>;
+  calloutObstacles?: (
+    view: string | undefined,
+  ) => Pick<LabelObstacles, 'avoid' | 'regions' | 'keep'>;
   /** Names this picture has room for when that is more than the tier's cap (a labelled diagram). */
   calloutCap?: number;
   /**

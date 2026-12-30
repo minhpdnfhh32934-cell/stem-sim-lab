@@ -30,14 +30,14 @@ export function unverifiedItems(
   return items;
 }
 
-/** The same wording wherever an item is listed (report, AI Teacher context). */
-export function unverifiedLabel(item: UnverifiedItem, locale: Locale): string {
+/** The same wording wherever an item is listed; `withId` (AI Teacher context) names the record. */
+export function unverifiedLabel(item: UnverifiedItem, locale: Locale, withId = false): string {
   const title = item.title[locale];
   if (item.kind === 'record') {
     // A guided lesson's check is the lesson's own content: its internal model id means nothing.
     const key =
       item.model === GUIDED_MODEL ? 'studio.unverified.guided' : 'studio.unverified.record';
-    return translate(locale, key, { title, model: item.model });
+    return translate(locale, key, { title, model: withId ? ` (${item.model})` : '' });
   }
   return translate(
     locale,

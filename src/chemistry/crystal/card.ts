@@ -9,6 +9,7 @@ export const KITTEL: Source = {
   id: 'kittel-sscp',
   citation:
     'C. Kittel — Introduction to Solid State Physics, 8th ed., Wiley 2005, chương 1 (cấu trúc tinh thể)',
+  en: 'C. Kittel — Introduction to Solid State Physics, 8th ed., Wiley 2005, chapter 1 (crystal structure)',
 };
 
 export function crystalCard(id: CrystalId): ScienceCardData {

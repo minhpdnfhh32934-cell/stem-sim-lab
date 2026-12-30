@@ -30,6 +30,7 @@ import { TagLayer } from '@/ui/three/tagLayer';
 import { ThreeHost, useThreeHost, type QualityInEffect } from '@/ui/three/useThreeHost';
 import { L, usePublishCard } from '../../common';
 import { useCardHeadFit } from '../../division/mitosis3d/partCardHead';
+import { ExpandableCaption } from '../../view3d/ExpandableCaption';
 import { ROLES, type BioRole } from '../../view3d/palette';
 import { TransportChips } from '../chips';
 import {
@@ -523,8 +524,44 @@ function Transport3DScene({
         </div>
         {selected && <PartInfo view={view} selected={selected} fmt={fmt} />}
         <div className="m3d__bottom" data-inset="bottom">
-          <TransportPlayer run={run} fmt={fmt} />
           <div className="tr3d__row">
+            <TransportPlayer run={run} fmt={fmt} />
+            <ExpandableCaption
+              className="m3d__caption"
+              caption={
+                isDiffusion ? (
+                  <>
+                    <strong>{Lz(L('Khuếch tán.', 'Diffusion.'))}</strong>{' '}
+                    {Lz(DIFFUSION_ILLUSTRATION)}{' '}
+                    <span className="muted">
+                      {/* Without a pore the tint is the start's, as the notice above says. */}
+                      {!view.model.blocked && <>{Lz(TINT_NOTE)} </>}
+                      {tierName === 'high' && <>{Lz(WATER_DOTS_NOTE)} </>}
+                      {Lz(VOLUME_NOTE)} {Lz(SCALE_NOTE)}{' '}
+                      {Lz(
+                        L(
+                          'Bấm vào màng, lỗ, hạt hay một ngăn để xem chi tiết.',
+                          'Click the membrane, a pore, a particle or a side.',
+                        ),
+                      )}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <strong>{Lz(L('Thẩm thấu.', 'Osmosis.'))}</strong> {Lz(OSMOSIS_SCALE_NOTE)}{' '}
+                    <span className="muted">
+                      {Lz(SOLUTION_TINT_NOTE)} {Lz(SPACING_NOTE)} {Lz(WATER_NOTE)}{' '}
+                      {Lz(
+                        L(
+                          'Bấm vào một cột, màng hay một hạt để xem chi tiết.',
+                          'Click a column, the membrane or a particle.',
+                        ),
+                      )}
+                    </span>
+                  </>
+                )
+              }
+            />
             {isDiffusion ? (
               <>
                 <span className="chem-chip">
@@ -547,8 +584,8 @@ function Transport3DScene({
                 <span className="chem-chip">
                   {Lz(
                     L(
-                      `Chất tan: ${fmt.int(SOLUTE_DRAWN)} hạt (không đổi) · C = ${fmt.sig(view.frame.c, 3)} mM`,
-                      `Solute: ${fmt.int(SOLUTE_DRAWN)} particles (constant) · C = ${fmt.sig(view.frame.c, 3)} mM`,
+                      `${fmt.int(SOLUTE_DRAWN)} hạt chất tan · C = ${fmt.sig(view.frame.c, 3)} mM`,
+                      `${fmt.int(SOLUTE_DRAWN)} solute particles · C = ${fmt.sig(view.frame.c, 3)} mM`,
                     ),
                   )}
                 </span>
@@ -561,38 +598,6 @@ function Transport3DScene({
               </>
             )}
           </div>
-          <p className="m3d__caption">
-            {isDiffusion ? (
-              <>
-                <strong>{Lz(L('Khuếch tán.', 'Diffusion.'))}</strong> {Lz(DIFFUSION_ILLUSTRATION)}{' '}
-                <span className="muted">
-                  {/* Without a pore the tint is the start's, as the notice above says. */}
-                  {!view.model.blocked && <>{Lz(TINT_NOTE)} </>}
-                  {tierName === 'high' && <>{Lz(WATER_DOTS_NOTE)} </>}
-                  {Lz(VOLUME_NOTE)} {Lz(SCALE_NOTE)}{' '}
-                  {Lz(
-                    L(
-                      'Bấm vào màng, lỗ, hạt hay một ngăn để xem chi tiết.',
-                      'Click the membrane, a pore, a particle or a side.',
-                    ),
-                  )}
-                </span>
-              </>
-            ) : (
-              <>
-                <strong>{Lz(L('Thẩm thấu.', 'Osmosis.'))}</strong> {Lz(OSMOSIS_SCALE_NOTE)}{' '}
-                <span className="muted">
-                  {Lz(SOLUTION_TINT_NOTE)} {Lz(SPACING_NOTE)} {Lz(WATER_NOTE)}{' '}
-                  {Lz(
-                    L(
-                      'Bấm vào một cột, màng hay một hạt để xem chi tiết.',
-                      'Click a column, the membrane or a particle.',
-                    ),
-                  )}
-                </span>
-              </>
-            )}
-          </p>
         </div>
       </div>
     </div>

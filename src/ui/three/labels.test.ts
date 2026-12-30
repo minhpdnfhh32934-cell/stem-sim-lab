@@ -110,4 +110,19 @@ describe('layoutLabels', () => {
     });
     expect(none).toEqual([]);
   });
+
+  it('keep: zoomed in, a name with no room beside the subject goes to the edge of its own side', () => {
+    const safe = { left: 0, top: 0, right: 600, bottom: 300 };
+    const all = [anchor('a', 200, 120), anchor('b', 420, 120), anchor('c', 430, 125)];
+    const o = { avoid: [{ left: 40, top: 0, right: 560, bottom: 300 }], keep: true, edge: 4 };
+    const placed = layoutLabels(all, safe, o);
+    expect(placed.map((p) => [p.id, p.side, p.x]).sort()).toEqual([
+      ['a', 'left', 4],
+      ['b', 'right', 516],
+      ['c', 'right', 516],
+    ]);
+    const size = () => ({ w: 80, h: 20 });
+    for (const p of placed)
+      for (const q of placed) if (p !== q) expect(overlaps(p, q, size)).toBe(false);
+  });
 });

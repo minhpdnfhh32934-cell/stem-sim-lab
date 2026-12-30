@@ -200,6 +200,8 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     kept: number | null;
   } | null>(null);
   const framedPoseRef = useRef<{ position: Vec3; target: Vec3 } | null>(null);
+  /** The learner turned the subject so that it no longer fitted: the camera stepped back. */
+  const steppedBackRef = useRef(false);
   // The latest props for the effects below (layout effects run before them).
   useLayoutEffect(() => {
     buildRef.current = props.build;
@@ -253,6 +255,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
   const frame = (h: ThreeHost, dir: 'view' | null, animate = false) => {
     const s = sceneRef.current;
     if (!s) return;
+    if (dir === 'view') steppedBackRef.current = false;
     const f = frameOf(s);
     const d =
       dir === 'view'
@@ -347,6 +350,35 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
     }
   };
 
+  /**
+   * A framing holds from one side only: a long subject turned upright went under the controls. Once
+   * turned it is fitted again from where it is seen now, and comes nearer again when turned back.
+   * A learner who zoomed chose the distance; in a real place they stand where they stand.
+   */
+  const refitTurned = (h: ThreeHost) => {
+    const s = sceneRef.current;
+    const pose = framedPoseRef.current;
+    if (!s || !pose || eye !== undefined || cameraModeRef.current === 'follow') return;
+    const b = frameOf(s).bounds;
+    if (!b.points?.length || b.fitEye !== undefined) return;
+    const { position, target } = h.pose();
+    const far = (p: Vec3, t: Vec3) => Math.hypot(p[0] - t[0], p[1] - t[1], p[2] - t[2]);
+    const framed = far(pose.position, pose.target);
+    if (Math.abs(far(position, target) - framed) > 1e-3 * framed) return;
+    const fits = pointsInView(
+      b.points,
+      target,
+      position,
+      FOV,
+      h.width(),
+      h.height(),
+      addInsets(h.currentInsets(), b.labelInsets),
+    );
+    if (fits && !steppedBackRef.current) return;
+    steppedBackRef.current = true;
+    frame(h, null, true);
+  };
+
   /** Screen boxes (canvas px) of the scene's own labels: the callouts never cover them. */
   const sceneLabelRects = (host: HTMLElement): Rect[] => {
     const layer = host.querySelector('.bio3d__labels');
@@ -437,6 +469,7 @@ export function Bio3DCanvas(props: Bio3DCanvasProps) {
         frame(h, null, byCard);
       },
       onCameraChange: resizeFollowWindow,
+      onTurned: refitTurned,
       onFail: () => {
         useBio3DHealth.setState({ failed: true });
       },

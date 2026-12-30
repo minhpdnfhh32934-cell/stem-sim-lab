@@ -12,6 +12,7 @@ import { useLocalized } from '@/app/i18n/localized';
 import { formatNumber } from '@/app/i18n';
 import { formatDeviation } from '@/app/sim/numbers';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { citationIn } from '@/core/data/dataset';
 import { ConfidenceBadge, ReviewBadge } from '@/ui/Badges';
 import { Subscripted } from '@/ui/Subscripted';
 import { Equation } from './Equation';
@@ -129,7 +130,7 @@ export function ScienceCard({
               {card.sources
                 .filter((s, i, all) => all.findIndex((o) => o.id === s.id) === i)
                 .map((s) => (
-                  <li key={s.id}>{s.citation}</li>
+                  <li key={s.id}>{citationIn(s, locale)}</li>
                 ))}
             </ul>
           </dd>

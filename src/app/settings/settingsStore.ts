@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { keptIfRoom } from '@/app/storage';
 import type { Locale } from '@/app/i18n/types';
 import { DEFAULT_GRAVITY, GRAVITY_PRESETS, type GravityPreset } from '@/core/constants';
 
@@ -84,7 +85,7 @@ export const useSettingsStore = create<SettingsState>()(
     {
       name: 'stemsim.settings',
       version: 3,
-      storage: createJSONStorage(() => localStorage),
+      storage: keptIfRoom(),
       // v1 had no uiMode: people who used the app before keep the full (advanced) layout they know.
       // v3: the default g follows the textbook, 9,8 m/s² (user decision 16/11/2026); a g still at
       // the old default 9,81 moves with it, any other choice stays. `motion` (#195) needs no

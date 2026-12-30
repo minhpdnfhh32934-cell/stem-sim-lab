@@ -386,7 +386,11 @@ export async function downloadLocalVoice(
   if (opfsAvailable() && !(await repoStored(LOCAL_VOICE.repo))) {
     throw new Error('storage: the voice model could not be saved on this computer');
   }
-  localStorage.setItem(FLAG, LOCAL_VOICE.repo);
+  try {
+    localStorage.setItem(FLAG, LOCAL_VOICE.repo);
+  } catch {
+    /* The downloaded model is still saved; only its ready flag could not be stored. */
+  }
 }
 
 /**

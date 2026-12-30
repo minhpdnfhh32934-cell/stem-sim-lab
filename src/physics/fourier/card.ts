@@ -9,6 +9,7 @@ export const KREYSZIG: Source = {
   id: 'kreyszig-aem',
   citation:
     'E. Kreyszig — Advanced Engineering Mathematics, 10th ed., Wiley 2011, chương 11 (chuỗi Fourier, hiện tượng Gibbs)',
+  en: 'E. Kreyszig — Advanced Engineering Mathematics, 10th ed., Wiley 2011, chapter 11 (Fourier series, the Gibbs phenomenon)',
 };
 
 export const TITLE = L('Họa âm và chuỗi Fourier', 'Harmonics and Fourier series');

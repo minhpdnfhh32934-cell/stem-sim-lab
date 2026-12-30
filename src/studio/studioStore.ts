@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { keptIfRoom } from '@/app/storage';
 import type { StudioScenario, StudioSubject } from './scenario';
 import {
   createSession,
@@ -92,7 +93,7 @@ export const useStudioStore = create<StudioState>()(
     {
       name: 'stemsim.studio',
       version: STUDIO_STORE_VERSION,
-      storage: createJSONStorage(() => localStorage),
+      storage: keptIfRoom(),
       partialize: ({ tab, sessions, picked, guideSeen }) => ({ tab, sessions, picked, guideSeen }),
       migrate: (persisted, version) => migrateStudio(persisted, version),
       // Same-version data is validated too: a hand-edited or damaged record is dropped.

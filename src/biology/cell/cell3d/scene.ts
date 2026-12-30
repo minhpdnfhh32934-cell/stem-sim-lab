@@ -698,7 +698,7 @@ export function buildCellScene(kit: SceneKit, o: CellSceneOptions): Bio3DScene {
             }
             return seen;
           },
-          calloutObstacles: () => ({ avoid: around }),
+          calloutObstacles: () => ({ avoid: around, keep: true }),
           calloutCap: callouts.length,
         }
       : {}),

@@ -20,6 +20,7 @@ import {
   readings,
 } from '../../simulation/measurement';
 import type { RunData, RunRecord } from '../../simulation/RunRecord';
+import { figures } from '../../simulation/workedExample';
 import { type Attrs, el, formatQuantity, svg } from './dom';
 import { extent, niceAxis, scale, tickLabel, titleLines } from './plot';
 import {
@@ -289,10 +290,15 @@ function keyed(color: string, dash: string, text: string): HTMLLIElement {
 /** A fitted or recorded value to `digits` significant figures; "—" where there is none. */
 const sigIn =
   (texts: Texts) =>
-  (value: number | null, digits = 5) =>
-    value === null || !Number.isFinite(value)
-      ? '—'
-      : decimal(String(Number(value.toPrecision(digits))), texts).replace('-', '−');
+  (value: number | null, digits = 5) => {
+    if (value === null || !Number.isFinite(value)) return '—';
+    const text = String(Number(value.toPrecision(digits)));
+    return decimal(text.includes('e') ? figures(value, digits) : text, texts).replace('-', '−');
+  };
+
+/** `value`, or 0 where it is only the rounding of numbers as large as `of`. */
+const settled = (value: number, of: number): number =>
+  Math.abs(value) < 1e-12 * Math.abs(of) ? 0 : value;
 
 /** A signed percentage with two decimals: "+0.06", "−1.20". */
 const signedIn = (texts: Texts) => (percent: number) =>
@@ -731,17 +737,19 @@ export class ResultsPanel {
     const x = analysisQuantity(definition, analysis.x);
     const y = analysisQuantity(definition, analysis.y);
     const slope = analysis.slope;
+    const slopeSymbol = decimal(slope.symbol, t);
 
     const select = el('select', 'analysis-group');
     select.setAttribute('aria-label', t.ui('analysis.groupLabel', 'Runs with'));
     for (const [key, values] of keys) {
+      const n = rows.filter((r) => r.groupKey === key).length;
+      const filled = { value: groupText(values), n };
       const option = el(
         'option',
         undefined,
-        t.ui('analysis.groupOption', '{value} ({n} runs)', {
-          value: groupText(values),
-          n: rows.filter((r) => r.groupKey === key).length,
-        }),
+        n === 1
+          ? t.ui('analysis.groupOptionOne', '{value} ({n} run)', filled)
+          : t.ui('analysis.groupOption', '{value} ({n} runs)', filled),
       );
       option.value = key;
       option.selected = key === groupKey;
@@ -854,7 +862,7 @@ export class ResultsPanel {
       const params = {
         y: y.symbol,
         x: x.symbol,
-        symbol: slope.symbol,
+        symbol: slopeSymbol,
         value: `${sig(theory)} ${slope.unit}`,
         b: `${sig(theoryB)} ${y.unit}`,
       };
@@ -879,8 +887,9 @@ export class ResultsPanel {
 
     const outcome: HTMLElement[] = [];
     if (fit.status === 'fitted') {
-      const symbols = { symbol: slope.symbol, label: t.of(slope, 'label') };
-      const difference = theory === null ? null : fit.slope - theory;
+      const symbols = { symbol: slopeSymbol, label: t.of(slope, 'label') };
+      const difference = theory === null ? null : settled(fit.slope - theory, theory);
+      const intercept = settled(fit.intercept, Math.max(...ys.map(Math.abs)));
       const rowsShown: [string, string, string][] = [
         [
           t.ui('analysis.points', 'Points used'),
@@ -890,14 +899,14 @@ export class ResultsPanel {
         [
           t.ui('analysis.equation', 'Fitted line'),
           'equation',
-          `${y.symbol} = ${sig(fit.slope)} ${slope.unit} · ${x.symbol} ${fit.intercept < 0 ? '−' : '+'} ${sig(Math.abs(fit.intercept))} ${y.unit}`,
+          `${y.symbol} = ${sig(fit.slope)} ${slope.unit} · ${x.symbol} ${intercept < 0 ? '−' : '+'} ${sig(Math.abs(intercept))} ${y.unit}`,
         ],
         [
           t.ui('analysis.slope', '{label} from the fit, {symbol}_exp', symbols),
           'slope',
-          `${sig(fit.slope)}${fit.slopeError === null ? '' : ` ± ${sig(fit.slopeError, 2)}`} ${slope.unit}`,
+          `${sig(fit.slope)}${fit.slopeError === null ? '' : ` ± ${sig(settled(fit.slopeError, fit.slope), 2)}`} ${slope.unit}`,
         ],
-        [t.ui('analysis.intercept', 'Intercept b'), 'intercept', `${sig(fit.intercept)} ${y.unit}`],
+        [t.ui('analysis.intercept', 'Intercept b'), 'intercept', `${sig(intercept)} ${y.unit}`],
         [
           'R²',
           'r2',
@@ -935,13 +944,13 @@ export class ResultsPanel {
         const error =
           fit.slopeError === null ? null : (derived.numerator * fit.slopeError) / fit.slope ** 2;
         const expected = theoryValue(inGroup, derived.theory);
-        const off = expected === null ? null : value - expected;
+        const off = expected === null ? null : settled(value - expected, expected);
         const names = { symbol: derived.symbol, label: t.of(derived, 'label') };
         rowsShown.push(
           [
             t.ui('analysis.derived', '{label}, from the slope', names),
             'derived',
-            `${sig(value)}${error === null ? '' : ` ± ${sig(error, 2)}`} ${derived.unit}`,
+            `${sig(value)}${error === null ? '' : ` ± ${sig(settled(error, value), 2)}`} ${derived.unit}`,
           ],
           [
             t.ui('analysis.derivedTheory', '{label}, in the model', names),
@@ -1034,7 +1043,7 @@ export class ResultsPanel {
         t.ui(
           'analysis.note',
           'Ordinary least squares: the straight line y = a·x + b with the smallest sum of squared vertical distances to the points, b left free — not forced through 0, so an offset in the data shows as b instead of tilting the slope. ± is the standard error of the slope (from 3 points). R² is the share of the spread of y the line accounts for: it says how close the points lie to a line, not that the physical model is right. A b other than 0 can come from an offset in the measurement, a systematic error or the limits of the model; the data alone cannot say which. The slope through several runs ({symbol}_exp) is not the ratio y/x of any one run, nor the value set in the model ({symbol}_theory).',
-          { symbol: slope.symbol },
+          { symbol: slopeSymbol },
         ),
       ),
       ...(analysis.note ? [el('p', 'results-note', t.of(analysis, 'note'))] : []),

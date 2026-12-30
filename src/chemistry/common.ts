@@ -29,16 +29,19 @@ export const CSRC = {
     id: 'sgk-hh10',
     citation:
       'Sách giáo khoa Hóa học 10 (Chương trình GDPT 2018), NXB Giáo dục Việt Nam — cấu tạo nguyên tử, bảng tuần hoàn, liên kết hóa học',
+    en: 'Sách giáo khoa Hóa học 10 (Chương trình GDPT 2018), NXB Giáo dục Việt Nam — atomic structure, the periodic table, chemical bonds',
   },
   sgk11: {
     id: 'sgk-hh11',
     citation:
       'Sách giáo khoa Hóa học 11 (Chương trình GDPT 2018), NXB Giáo dục Việt Nam — cân bằng hóa học, hydrocarbon, dẫn xuất halogen, alcohol, carboxylic acid',
+    en: 'Sách giáo khoa Hóa học 11 (Chương trình GDPT 2018), NXB Giáo dục Việt Nam — chemical equilibrium, hydrocarbons, halogen derivatives, alcohols, carboxylic acids',
   },
   sgk12: {
     id: 'sgk-hh12',
     citation:
       'Sách giáo khoa Hóa học 12 (Chương trình GDPT 2018), NXB Giáo dục Việt Nam — ester, pin điện hóa, kim loại',
+    en: 'Sách giáo khoa Hóa học 12 (Chương trình GDPT 2018), NXB Giáo dục Việt Nam — esters, electrochemical cells, metals',
   },
   iupacTable: {
     id: 'iupac-pt',
@@ -74,7 +77,11 @@ export const CSRC = {
     citation: 'RDKit: Open-source cheminformatics (ETKDG conformer + MMFF94 optimisation)',
     url: 'https://www.rdkit.org',
   },
-  codata: { id: 'codata', citation: 'CODATA 2022 (NIST) — hằng số vật lý' },
+  codata: {
+    id: 'codata',
+    citation: 'CODATA 2022 (NIST) — hằng số vật lý',
+    en: 'CODATA 2022 (NIST) — physical constants',
+  },
 } satisfies Record<string, Source>;
 
 export { usePublishCard } from '@/modules/usePublishCard';

@@ -260,7 +260,8 @@ function Chart({
       plotRef.current = plot;
       shownT.current = useSimStore.getState().scrubTime ?? now[0].at(-1) ?? undefined;
       restLegend(plot, shownT.current);
-      plot.root.querySelectorAll('.u-legend .u-label').forEach(subscriptElement);
+      // The legend is mounted beside the plot, not in its root.
+      legendRef.current?.querySelectorAll('.u-label').forEach(subscriptElement);
       setPlotArea(plot.over);
       ro = new ResizeObserver(() => {
         plot.setSize({ width: host.clientWidth, height: Math.max(120, host.clientHeight) });
