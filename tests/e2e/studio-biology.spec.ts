@@ -73,7 +73,7 @@ async function openMitosisTopic(page: Page): Promise<void> {
 async function openStudioBiology(page: Page): Promise<void> {
   await enterStudio(page);
   await page.getByRole('tab', { name: 'Sinh học' }).click();
-  await expect(page.getByRole('heading', { name: /^Nguyên phân 3D/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: /^Nguyên phân 3D/ })).toBeVisible();
 }
 
 const next = (page: Page) => page.getByRole('button', { name: /^Tiếp:/ });
@@ -108,7 +108,7 @@ test('Biology Studio: mitosis lesson end to end, session kept, lab settings give
     'aria-selected',
     'true',
   );
-  await expect(page.getByRole('heading', { name: /^Nguyên phân 3D/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: /^Nguyên phân 3D/ })).toBeVisible();
 
   // Predict: one of the model's stages.
   await expect(next(page)).toBeDisabled();
