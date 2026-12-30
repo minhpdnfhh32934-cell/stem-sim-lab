@@ -14,6 +14,8 @@ test('aqueous equilibria: HCl 0,1 M is pH 1 (litmus red), NaOH 0,01 M is pH 12 (
     timeout: 20_000,
   });
   // Pure water: neutral, litmus violet.
+  await page.getByRole('radio', { name: 'Cho pH' }).click();
+  await page.getByRole('textbox', { name: 'pH' }).fill('7');
   await expect(page.getByText('Quỳ tím', { exact: true })).toBeVisible();
   await page.getByRole('radio', { name: 'Acid, base mạnh' }).click();
   await page.getByRole('radio', { name: 'HCl' }).click();

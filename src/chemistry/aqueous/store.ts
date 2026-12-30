@@ -13,14 +13,18 @@ export interface AqueousState {
   c: number;
 }
 
-export const C_RANGE = { min: 1e-6, max: 1 } as const;
+/** Down to where the water's own ions hold the pH at 7, so a dilution reaches it from either side. */
+export const C_RANGE = { min: 1e-8, max: 1 } as const;
 
-/** Opens on pure water at 25 °C, pH 7. */
+/** The pH of a strong acid or base of concentration c. */
+export const strongPH = (solute: Solute, c: number) => phOf(strongSolutionH(solute, c));
+
+/** Opens on NaOH diluted as far as the lesson goes: the opening run leads there from 1 mol/L. */
 export const useAqueousStore = create<AqueousState>()(() => ({
-  given: 'pH',
-  pH: 7,
-  solute: 'HCl',
-  c: 0.1,
+  given: 'solution',
+  pH: strongPH('NaOH', C_RANGE.min),
+  solute: 'NaOH',
+  c: C_RANGE.min,
 }));
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -41,7 +45,7 @@ export function setAqueous(patch: Partial<Record<keyof AqueousState, unknown>>):
     typeof patch.pH === 'number' && Number.isFinite(patch.pH) ? clamp(patch.pH, 0, 14) : s.pH;
   // A strong solution sets the pH from its concentration.
   if (given === 'solution' && (patch.solute !== undefined || patch.c !== undefined || patch.given))
-    pH = phOf(strongSolutionH(solute, c));
+    pH = strongPH(solute, c);
   useAqueousStore.setState({ given, solute, c, pH });
 }
 

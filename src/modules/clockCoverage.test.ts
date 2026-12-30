@@ -24,7 +24,6 @@ const WAITING = new Set<string>([
   'bondPolarity',
   'reactionLibrary',
   'equationBalancing',
-  'aqueousEquilibrium',
   'nitrogenSulfur',
   'hydrocarbons',
   'halideAlcoholPhenol',
