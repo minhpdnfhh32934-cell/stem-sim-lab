@@ -183,7 +183,7 @@
     {
       "version": "0.13.3",
       "status": "in-review",
-      "statusNote": "Bản sửa nhỏ của phần web, chuẩn bị sáng 30/12/2026 sau khi người dùng cài 0.13.2 và gửi ảnh cột thư viện (\"các dòng chữ đang bị kéo xuống và làm dư nhiều chỗ trống\"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) không đổi, nên người đang dùng 0.13.0 trở lên cập nhật được ngay trong ứng dụng.",
+      "statusNote": "Bản sửa nhỏ của phần web, chuẩn bị sáng 30/12/2026 sau khi người dùng cài 0.13.2 và gửi ảnh cột thư viện (\"các dòng chữ đang bị kéo xuống và làm dư nhiều chỗ trống\"). Chưa có GitHub Release khi viết dòng này. Phần lõi trên Windows không đổi, nên người đang dùng 0.13.0 trở lên cập nhật được ngay trong ứng dụng.",
       "channel": "github",
       "dates": {
         "devStart": "2026-12-30",
@@ -217,8 +217,8 @@
         "added": [],
         "improved": [
           {
-            "vi": "Cột thư viện: tên bài ngắn, số bài, nhãn 3D và dấu đã mở nằm trên một dòng; ghi chú về sách giáo khoa gọn trong một dòng khi cột rộng như mặc định.",
-            "en": "Library column: a short lesson name, its lesson number, the 3D mark and the opened mark share one line; the note about the textbooks fits on one line in Vietnamese at the default width and text size.",
+            "vi": "Cột thư viện: tên bài ngắn, số bài, nhãn 3D và dấu đã mở nằm trên một dòng khi cột đủ rộng; ghi chú về sách giáo khoa gọn trong một dòng khi cột rộng như mặc định.",
+            "en": "Library column: a short lesson name, its lesson number, the 3D mark and the opened mark share one line when the column is wide enough; the note about the textbooks fits on one line in Vietnamese at the default width and text size.",
             "area": "ui"
           }
         ],
