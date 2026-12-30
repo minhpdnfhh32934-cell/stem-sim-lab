@@ -16,6 +16,7 @@ export const SRC = {
   sgk11: {
     id: 'sgk-vl11',
     citation: 'Sách giáo khoa Vật lí 11 (Chương trình GDPT 2018), NXB Giáo dục Việt Nam — Dao động',
+    en: 'Sách giáo khoa Vật lí 11 (Chương trình GDPT 2018), NXB Giáo dục Việt Nam — oscillations',
   },
   halliday: {
     id: 'halliday',
@@ -52,6 +53,7 @@ export const SRC = {
     id: 'sgk-vl11-kntt-song',
     citation:
       'Sách giáo khoa Vật lí 11, bộ Kết nối tri thức với cuộc sống (Chương trình GDPT 2018), NXB Giáo dục Việt Nam — Sóng',
+    en: 'Sách giáo khoa Vật lí 11, bộ Kết nối tri thức với cuộc sống (Chương trình GDPT 2018), NXB Giáo dục Việt Nam — waves',
   },
   hallidayWaves: {
     id: 'halliday-waves',
