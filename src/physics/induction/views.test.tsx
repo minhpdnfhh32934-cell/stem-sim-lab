@@ -66,5 +66,11 @@ describe('what the lesson says while the coil moves (#495)', () => {
       inductionClock.speed.set(0.5);
     });
     expect(screen.getByText('Chu kì 20 ms chiếu trong 8 s')).toBeVisible();
+    // The slowest one the panel takes: seconds, not "100.000 ms".
+    act(() => {
+      setInduction({ f: 0.01 });
+      inductionClock.speed.set(1);
+    });
+    expect(screen.getByText('Chu kì 100 s chiếu trong 4 s')).toBeVisible();
   });
 });
