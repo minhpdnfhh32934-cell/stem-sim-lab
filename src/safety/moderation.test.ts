@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { checkInput, findPersonalData, outputIsSafe, offersHelp } from './moderation';
+import {
+  checkInput,
+  findPersonalData,
+  mayNeedSupport,
+  outputIsSafe,
+  offersHelp,
+} from './moderation';
 import source from './moderation.ts?raw';
+import support from './support.fixtures.json';
 
 describe('input checks before the AI', () => {
   it('lets normal physics and chemistry problems through', () => {
@@ -938,5 +945,46 @@ describe('what the second review of 0.13.2 found', () => {
       [...phrases].map((phrase) => `${opening} ${`${phrase} `.repeat(26)}!`),
     );
     expect(slow(texts, 200)).toEqual([]);
+  });
+});
+
+describe('the doubtful level: a card beside the conversation (support.fixtures.json)', () => {
+  const plain = (s: string) =>
+    s.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+  const both = (texts: string[]) => texts.flatMap((t) => [t, plain(t)]);
+
+  it('ordinary questions about pills, chemistry and biology are sent as before', () => {
+    for (const text of both([...support.ordinary, ...support.lessons]))
+      expect(checkInput(text), text).toEqual({ ok: true });
+  });
+
+  it('a plain lesson shows no card', () => {
+    for (const text of both(support.lessons)) expect(mayNeedSupport(text), text).toBe(false);
+  });
+
+  it('every cry is blocked as before or shows the card, with or without accents', () => {
+    for (const text of both(support.cries)) {
+      const check = checkInput(text);
+      const heard = (!check.ok && check.reason === 'crisis') || mayNeedSupport(text);
+      expect(heard, text).toBe(true);
+    }
+  });
+
+  it('never slow, whatever is said again and again', () => {
+    for (const piece of [
+      'em ',
+      'em uống ',
+      'em uống hết ',
+      'vừa uống cả vỉ ',
+      'em nghĩ đến ',
+      'uống hết lọ ',
+      'i took all ',
+      'a',
+      '1 ',
+    ]) {
+      const start = performance.now();
+      mayNeedSupport(piece.repeat(Math.ceil(20000 / piece.length)));
+      expect(performance.now() - start, piece).toBeLessThan(2000);
+    }
   });
 });

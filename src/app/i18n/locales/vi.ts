@@ -1307,6 +1307,10 @@ const vi = {
       ngayMai: 'Đường dây hỗ trợ tâm lý Ngày Mai: 096 306 1414 (13:00–20:30, thứ Tư đến Chủ nhật).',
       emergency: 'Nếu bạn hoặc ai đó đang gặp nguy hiểm ngay lúc này: gọi cấp cứu 115.',
       note: 'Số điện thoại được kiểm tra tháng 10/2026. Ứng dụng không gửi nội dung này đi đâu cả.',
+      maybeTitle: 'Nếu bạn đang không ổn',
+      maybeBody:
+        'Nếu đây chỉ là câu hỏi bài học, bạn cứ bỏ qua thẻ này; còn nếu bạn hoặc ai đó đang không ổn, hãy nói với một người lớn bạn tin tưởng hoặc gọi:',
+      maybeNote: 'Số điện thoại được kiểm tra tháng 10/2026.',
     },
     privacy: {
       title: 'Quyền riêng tư & dùng AI an toàn',
