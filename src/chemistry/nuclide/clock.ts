@@ -1,6 +1,6 @@
 import { storeClock } from '@/modules/clock';
 import { elementText } from '../periodic/clock';
-import { Z_MIN } from './composition';
+import { Z_MAX, Z_MIN } from './composition';
 import { shownAtom, useCompositionStore } from './store';
 
 /**
@@ -14,7 +14,7 @@ export const compositionClock = storeClock(
       ? null
       : {
           kind: 'sweep',
-          at: s.at ?? s.z,
+          at: Math.min(s.at, s.z),
           from: Z_MIN,
           to: s.z,
           step: 1,
@@ -22,7 +22,7 @@ export const compositionClock = storeClock(
           seconds: (s.z - Z_MIN) / 2,
           text: elementText(shownAtom(s).z),
         },
-  (at, { z }) => ({ at: at >= z ? null : at }),
+  (at, { z }) => ({ at: at >= z ? Z_MAX : at }),
   (patch) => {
     useCompositionStore.setState(patch);
   },

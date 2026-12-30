@@ -257,9 +257,8 @@
   grid-row: 2 / span 3;
   grid-column: 3 / span 10;
   align-self: center;
-  /* Three rows of 40 px targets reach into the gap below and the row of group numbers above (nothing
-     to press there) rather than stretch every row of the table. */
-  margin: -11px var(--space-2) -3px;
+  /* Three rows of 40 px targets reach into the gaps rather than stretch every row of the table. */
+  margin: -3px var(--space-2);
 }
 .shell:not([data-compact]) ul.pt__legend {
   display: grid;

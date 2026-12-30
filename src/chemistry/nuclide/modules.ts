@@ -18,7 +18,7 @@ export const atomComposition: ModuleView = {
   Panel: CompositionPanel,
   Bottom: CompositionBottom,
   bottomTitle: L('Khối lượng các hạt', 'Particle masses'),
-  state: bindStore(useCompositionStore, ['z', 'n', 'electrons'], setComposition),
+  state: bindStore(useCompositionStore, ['z', 'n', 'electrons', 'at'], setComposition),
   clock: compositionClock,
 };
 

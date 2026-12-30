@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { inputsOf } from '@/modules/binding';
@@ -215,7 +215,7 @@ describe('every position is the lesson’s own model', () => {
     act(() => {
       setComposition({ electrons: 2 });
     });
-    expect(useCompositionStore.getState()).toEqual({ z: 3, n: 4, electrons: 2, at: null });
+    expect(useCompositionStore.getState()).toEqual({ z: 3, n: 4, electrons: 2, at: 36 });
     // Hydrogen has nothing before it.
     act(() => {
       setComposition({ z: 1 });
@@ -309,6 +309,20 @@ describe('every position is the lesson’s own model', () => {
     });
     expect(clockOf(aqueousEquilibrium).get()).toBeNull();
   });
+
+  it('dilution: changing solute during the opening run keeps the learner’s final concentration', () => {
+    setAqueous({ given: 'solution', solute: 'NaOH', c: 1e-8 });
+    render(<AqueousPanel />);
+    act(() => {
+      clockOf(aqueousEquilibrium).open();
+    });
+    run(aqueousEquilibrium, 1);
+    fireEvent.click(screen.getByRole('radio', { name: 'HCl' }));
+    run(aqueousEquilibrium, 9);
+    expect(useAqueousStore.getState().c).toBe(1e-8);
+    expect(useAqueousStore.getState().pH).toBe(phOf(strongSolutionH('HCl', 1e-8)));
+    expect(frame(aqueousEquilibrium).playing).toBe(false);
+  });
 });
 
 describe('files saved before the time bar', () => {
@@ -327,6 +341,6 @@ describe('files saved before the time bar', () => {
     clockOf(view).rest();
     view.state?.set(state);
     run(view, 5);
-    expect(view.state?.get()).toEqual(state);
+    expect(view.state?.get()).toMatchObject(state);
   });
 });

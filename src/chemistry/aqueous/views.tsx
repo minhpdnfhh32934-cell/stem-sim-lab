@@ -245,6 +245,7 @@ export function AqueousPanel() {
             aria-checked={given === g.id}
             className="segmented__item"
             onClick={() => {
+              aqueousClock.rest();
               setAqueous({ given: g.id });
               aqueousClock.open();
             }}
@@ -288,6 +289,7 @@ export function AqueousPanel() {
                 aria-checked={solute === x}
                 className="segmented__item"
                 onClick={() => {
+                  aqueousClock.rest();
                   setAqueous({ solute: x });
                   aqueousClock.open();
                 }}

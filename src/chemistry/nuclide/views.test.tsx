@@ -7,11 +7,11 @@ import { COMPOSITION_CARD, ISOTOPE_CARD } from './cards';
 import { CompositionBottom, CompositionPanel, CompositionStage } from './CompositionViews';
 import { IsotopePanel, IsotopeStage } from './IsotopeViews';
 import { atomComposition, isotopes } from './modules';
-import { useCompositionStore, useIsotopeStore } from './store';
+import { shownAtom, useCompositionStore, useIsotopeStore } from './store';
 
 afterEach(() => {
   act(() => {
-    useCompositionStore.setState({ z: 6, n: 6, electrons: 6 });
+    useCompositionStore.setState({ z: 6, n: 6, electrons: 6, at: 36 });
     useIsotopeStore.setState({ z: 17, average: 35.45 });
     useSettingsStore.setState({ locale: 'vi', uiMode: 'basic' });
   });
@@ -81,6 +81,19 @@ describe('Thành phần của nguyên tử (HH10 Bài 1)', () => {
   it('a saved file is clamped to the sliders', () => {
     atomComposition.state?.set({ z: 99, n: -4, electrons: 1 });
     expect(useCompositionStore.getState()).toMatchObject({ z: 36, n: 0, electrons: 33 });
+  });
+
+  it('a saved file keeps the atom shown on the time bar', () => {
+    act(() => {
+      atomComposition.clock?.seek(3);
+    });
+    const saved = atomComposition.state?.get();
+    expect(saved).toMatchObject({ z: 6, n: 6, electrons: 6, at: 3 });
+    act(() => {
+      useCompositionStore.setState({ z: 6, n: 6, electrons: 6, at: 36 });
+      atomComposition.state?.set(saved ?? {});
+    });
+    expect(shownAtom(useCompositionStore.getState())).toEqual({ z: 3, n: 4, electrons: 3 });
   });
 });
 
