@@ -1,8 +1,8 @@
 /**
  * Transient state of the genetic drift 3D view (not saved, not tracked by undo): the picked
  * island or figure, the framing (the whole archipelago or one island close up), the island the
- * close-up frames, the name callouts, and `t` = the generation shown while the view is `active`
- * (the heterozygosity chart under the picture marks it). The model's inputs live in `useDrift`.
+ * close-up frames, the name callouts, and the place on the time bar (`t` = generations), shared with
+ * the 2D charts. The model's inputs live in `useDrift`.
  */
 import { createLesson3DStore } from '../../view3d/lessonStore';
 import type { DriftSelection } from './binding';

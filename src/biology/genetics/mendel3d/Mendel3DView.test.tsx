@@ -8,6 +8,7 @@ import type { RendererLike } from '@/ui/three/renderer';
 import { fakeRenderer } from '@/ui/three/testing';
 import { mendel } from '../../modules';
 import { resetWebgl2Cache } from '../../view3d/support';
+import { mendelClock } from '../clock';
 import { MendelPanel, MendelStage } from '../GeneticsViews';
 import { mendelDraw } from '../mendelRun';
 import { useMendel } from '../store';
@@ -70,7 +71,6 @@ beforeEach(() => {
   });
   useMendel3D.setState({
     t: MENDEL_TOTAL,
-    playing: false,
     selected: null,
     camera: 'overview',
     viewNonce: 0,
@@ -85,6 +85,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  mendelClock.play(false);
   cleanup();
   vi.restoreAllMocks();
   usePerfStore.setState({ preference: 'auto', benchmark: null, degraded: false });
@@ -97,15 +98,7 @@ describe('Mendel3DView', () => {
   it('controls with accessible names; the cross and its ratio come from the model', () => {
     const { factory } = fakeRenderer();
     render(<Mendel3DView createRenderer={factory} />);
-    for (const name of [
-      'Đặt lại góc nhìn',
-      'Hiện tên và chữ cái',
-      'Phát',
-      'Bước trước',
-      'Bước tiếp theo',
-      'Phát lại từ đầu',
-      'Tạo ngẫu nhiên 1.000 con lai',
-    ])
+    for (const name of ['Đặt lại góc nhìn', 'Hiện tên và chữ cái', 'Tạo ngẫu nhiên 1.000 con lai'])
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     for (const name of ['3D', '2D', 'Toàn cảnh', 'Bảng Punnett'])
       expect(screen.getByRole('radio', { name })).toBeInTheDocument();
@@ -125,37 +118,22 @@ describe('Mendel3DView', () => {
     expect(useMendel3D.getState().active).toBe(true);
   });
 
-  it('the steps: a button shows its step complete; Next and Previous walk them', () => {
+  it('the steps: a button moves the time bar to its step, complete', () => {
     const { factory } = fakeRenderer();
     render(<Mendel3DView createRenderer={factory} />);
+    mendelClock.play(true);
     fireEvent.click(screen.getByRole('button', { name: 'Giao tử' }));
-    expect(useMendel3D.getState().t).toBe(stepEnd(1));
+    expect(mendelClock.get()).toMatchObject({ playing: false, at: stepEnd(1) });
     expect(caption()).toContain(STEP_NOTE.gametes.vi);
     expect(screen.getByRole('button', { name: 'Giao tử' })).toHaveAttribute('aria-current', 'step');
-    fireEvent.click(screen.getByRole('button', { name: 'Bước tiếp theo' }));
-    expect(useMendel3D.getState().t).toBe(stepEnd(2));
-    fireEvent.click(screen.getByRole('button', { name: 'Bước trước' }));
-    expect(useMendel3D.getState().t).toBe(stepEnd(1));
-    act(() => {
-      useMendel3D.setState({ t: 0 });
-    });
-    expect(caption()).toContain(STEP_NOTE.meiosis.vi);
-    expect(screen.getByRole('button', { name: 'Bước trước' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Bước tiếp theo' }));
-    expect(useMendel3D.getState().t).toBe(stepEnd(0));
-    // Just past a step while it plays: back to that step, not to the one before it.
-    act(() => {
-      useMendel3D.setState({ t: stepEnd(1) + 0.05, playing: true });
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Bước trước' }));
-    expect(useMendel3D.getState().t).toBe(stepEnd(1));
   });
 
   it('while it plays, the marked step is the one the caption tells, at once', () => {
     const { factory } = fakeRenderer();
     render(<Mendel3DView createRenderer={factory} />);
     act(() => {
-      useMendel3D.setState({ t: stepEnd(0) + 0.02, playing: true });
+      useMendel3D.setState({ t: stepEnd(0) + 0.02 });
+      mendelClock.play(true);
     });
     expect(caption()).toContain(STEP_NOTE.gametes.vi);
     expect(screen.getByRole('button', { name: 'Giao tử' })).toHaveAttribute('aria-current', 'step');
@@ -350,6 +328,34 @@ describe('the lesson: 3D by default, 2D on request or when 3D cannot be drawn', 
     act(() => {
       useMendel3D.setState({ webglFailed: false });
     });
+  });
+
+  it('the 2D page fills its table as the time bar goes, the ratios last', () => {
+    useMendel.setState({ view3d: false });
+    const { container } = renderLesson();
+    const cells = () =>
+      [...container.querySelectorAll('.punnett td')].filter((c) => c.textContent !== '·').length;
+    const heads = () =>
+      [...container.querySelectorAll('.punnett tbody th')].map((c) => c.textContent);
+    const ratio = () => screen.getByText('9 : 3 : 3 : 1', { exact: true });
+    const at = (t: number) => {
+      act(() => {
+        useMendel3D.setState({ t });
+      });
+    };
+    at(0);
+    expect([cells(), heads()]).toEqual([0, ['·', '·', '·', '·']]);
+    expect(ratio()).not.toBeVisible();
+    expect(container).toHaveTextContent(STEP_NOTE.meiosis.vi);
+    at(stepEnd(1));
+    expect([cells(), heads()]).toEqual([0, ['AB', 'Ab', 'aB', 'ab']]);
+    at((stepEnd(1) + stepEnd(2)) / 2);
+    expect(cells()).toBe(8);
+    at(stepEnd(2));
+    expect(cells()).toBe(16);
+    expect(ratio()).not.toBeVisible();
+    at(MENDEL_TOTAL);
+    expect(ratio()).toBeVisible();
   });
 
   it('the 2D page shows the model’s notice for a genotype it cannot read', () => {

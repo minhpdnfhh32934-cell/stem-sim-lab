@@ -2,21 +2,25 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Profiler, type ComponentType } from 'react';
 import type * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ModuleTimeline } from '@/app/layout/ModuleTimeline';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { BenchmarkResult } from '@/perf/benchmark';
 import { usePerfStore } from '@/perf/perfStore';
 import { withReducedMotion } from '@/ui/three/testing';
 import { Chromosome3DView } from '../chromosome/chromosome3d/Chromosome3DView';
+import { logisticClock, lvClock } from '../ecology/clock';
 import { Logistic3DView } from '../ecology/logistic3d/Logistic3DView';
 import { useLogistic3D } from '../ecology/logistic3d/store';
 import { Lv3DView } from '../ecology/lv3d/Lv3DView';
 import { useLv3D } from '../ecology/lv3d/store';
+import { driftClock, hwClock } from '../genetics/clock';
 import { Drift3DView } from '../genetics/drift3d/Drift3DView';
 import { HardyWeinberg3DView } from '../genetics/hw3d/HardyWeinberg3DView';
 import { Linkage3DView } from '../linkage/linkage3d/Linkage3DView';
 import { Operon3DView } from '../operon/operon3d/Operon3DView';
 import { SexLinked3DView } from '../sexlinked/sexlinked3d/SexLinked3DView';
 import { useBio3DHealth } from './prefs';
+import type { SpanClock } from './spanClock';
 import { resetWebgl2Cache } from './support';
 
 vi.mock('@/ui/charts/uplot', () => ({
@@ -115,7 +119,7 @@ const drawn = <K extends keyof Drawn>(key: K): Drawn[K] => {
   if (!s) throw new Error('no scene');
   return s[key];
 };
-/** The generation written beside the slider. */
+/** The generation written under the picture. */
 const written = () =>
   Number(
     /Thế hệ (\d+)\//.exec(document.querySelector('.bio3d__player output')?.textContent ?? '')?.[1],
@@ -124,42 +128,63 @@ const written = () =>
 interface Lesson {
   name: string;
   View: ComponentType;
-  /** The picture's moment, and the one the texts and the chart under it show. */
+  clock: SpanClock;
+  /** The picture's moment, and the time bar's (generations: the one written under the picture). */
   picture: () => number;
   page: () => number;
 }
+/** Both ecology lessons play spans of 30 time units; the predator–prey picture is at a sample. */
+const runTime = (store: typeof useLogistic3D | typeof useLv3D) => {
+  const { t, page } = store.getState();
+  return page * 30 + t;
+};
 const LESSONS: Lesson[] = [
   {
     name: 'Hardy–Weinberg',
     View: HardyWeinberg3DView,
+    clock: hwClock,
     picture: () => drawn('generation'),
     page: written,
   },
-  { name: 'genetic drift', View: Drift3DView, picture: () => drawn('generation'), page: written },
+  {
+    name: 'genetic drift',
+    View: Drift3DView,
+    clock: driftClock,
+    picture: () => drawn('generation'),
+    page: written,
+  },
   {
     name: 'logistic growth',
     View: Logistic3DView,
+    clock: logisticClock,
     picture: () => drawn('t'),
-    page: () => useLogistic3D.getState().t,
+    page: () => runTime(useLogistic3D),
   },
   {
     name: 'predator and prey',
     View: Lv3DView,
+    clock: lvClock,
     picture: () => drawn('t'),
-    page: () => useLv3D.getState().t,
+    page: () => runTime(useLv3D),
   },
 ];
 
-const playButton = () => screen.queryByRole('button', { name: /^Phát( các thế hệ)?$/ });
+const playButton = () => screen.queryByRole('button', { name: /^Chạy \(/ });
+const PAUSE = /^Tạm dừng/;
 const press = (name: string | RegExp) => {
   fireEvent.click(screen.getByRole('button', { name }));
 };
-/** Shows the lesson and lets it play (some open playing). */
-function open(View: ComponentType, onRender: () => void = () => undefined) {
+/** Opens the lesson as the shell does, over its time bar, and lets it play. */
+function open(View: ComponentType, clock: SpanClock, onRender: () => void = () => undefined) {
+  clock.reset();
+  clock.open();
   render(
-    <Profiler id="lesson" onRender={onRender}>
-      <View />
-    </Profiler>,
+    <>
+      <Profiler id="lesson" onRender={onRender}>
+        <View />
+      </Profiler>
+      <ModuleTimeline clock={clock} />
+    </>,
   );
   beats(3);
   const play = playButton();
@@ -177,38 +202,41 @@ function everyBeat(n: number, slow: number, read: () => void) {
     });
 }
 
-describe.each(LESSONS.slice(0, 2))('$name counts its generations (#481)', ({ View, picture }) => {
-  it.each([1, 7])(
-    'the picture is never at another generation than the page (React: %i)',
-    (slow) => {
-      open(View);
-      const seen: number[] = [];
-      everyBeat(300, slow, () => {
-        expect(picture()).toBe(written());
-        if (seen.at(-1) !== written()) seen.push(written());
-      });
-      expect(seen.length).toBeGreaterThan(2);
-      // The page follows at once: with React answering every beat, no generation is passed over.
-      if (slow === 1) expect(seen).toEqual(seen.map((_, i) => (seen[0] ?? 0) + i));
-    },
-  );
+describe.each(LESSONS.slice(0, 2))(
+  '$name counts its generations (#481)',
+  ({ View, clock, picture }) => {
+    it.each([1, 7])(
+      'the picture is never at another generation than the page (React: %i)',
+      (slow) => {
+        open(View, clock);
+        const seen: number[] = [];
+        everyBeat(300, slow, () => {
+          expect(picture()).toBe(written());
+          if (seen.at(-1) !== written()) seen.push(written());
+        });
+        expect(seen.length).toBeGreaterThan(2);
+        // The page follows at once: with React answering every beat, no generation is passed over.
+        if (slow === 1) expect(seen).toEqual(seen.map((_, i) => (seen[0] ?? 0) + i));
+      },
+    );
 
-  it('React renders for a new generation, and only then', () => {
-    let commits = 0;
-    open(View, () => {
-      commits++;
+    it('React renders for a new generation, and only then', () => {
+      let commits = 0;
+      open(View, clock, () => {
+        commits++;
+      });
+      beats(6);
+      commits = 0;
+      const from = written();
+      beats(200);
+      expect(written()).toBeGreaterThan(from);
+      expect(commits).toBe(written() - from);
     });
-    beats(6);
-    commits = 0;
-    const from = written();
-    beats(200);
-    expect(written()).toBeGreaterThan(from);
-    expect(commits).toBe(written() - from);
-  });
-});
+  },
+);
 
 it('genetic drift: as many fixed and lost islands in the picture as in the chips, every beat', () => {
-  open(Drift3DView);
+  open(Drift3DView, driftClock);
   const chip = (fate: string) =>
     Number(
       /\d+/.exec(
@@ -228,12 +256,17 @@ it('genetic drift: as many fixed and lost islands in the picture as in the chips
 });
 
 describe.each([
-  { ...LESSONS[2], View: Logistic3DView, tags: ['.logi3d__moment'] },
-  { ...LESSONS[3], View: Lv3DView, tags: ['.lv3d__value--prey', '.lv3d__value--predators'] },
-])('$name runs on without a count (#481)', ({ View, picture = () => NaN, tags }) => {
+  { ...LESSONS[2], View: Logistic3DView, clock: logisticClock, tags: ['.logi3d__moment'] },
+  {
+    ...LESSONS[3],
+    View: Lv3DView,
+    clock: lvClock,
+    tags: ['.lv3d__value--prey', '.lv3d__value--predators'],
+  },
+])('$name runs on without a count (#481)', ({ View, clock, picture = () => NaN, tags }) => {
   it('moves the picture every beat and the page at most ten times a second', () => {
     let commits = 0;
-    open(View, () => {
+    open(View, clock, () => {
       commits++;
     });
     beats(6);
@@ -253,7 +286,7 @@ describe.each([
   });
 
   it.each([1, 7])('writes and counts what the page says, every beat (React: %i)', (slow) => {
-    open(View);
+    open(View, clock);
     const output = () => document.querySelector('.bio3d__player output')?.textContent ?? '';
     const said = new Set<string>();
     const each = (v: number | Record<string, number>) =>
@@ -295,50 +328,54 @@ describe.each([
   });
 });
 
-describe.each(LESSONS)('$name while it plays (#481)', ({ View, picture, page }) => {
+describe.each(LESSONS)('$name while it plays (#481)', ({ View, clock, picture, page }) => {
+  /** The time of the bar and of the picture: exact, or the nearest sample (0.0375 apart). */
+  const same = () => {
+    expect(Math.abs(page() - picture())).toBeLessThan(0.02);
+  };
+
   it('the picture and the page show the same moment as soon as it is paused', () => {
-    open(View);
+    open(View, clock);
     for (let round = 0; round < 4; round++) {
       // Paused on the very beat the picture moved on.
       const before = picture();
       for (let i = 0; i < 200 && picture() === before; i++) beats(1);
       expect(picture()).toBeGreaterThan(before);
-      press('Tạm dừng');
-      const shown = page();
-      expect(shown).toBe(picture());
+      press(PAUSE);
+      same();
+      const shown = [page(), picture()];
       beats(3);
-      expect([page(), picture()]).toEqual([shown, shown]);
-      press(/^Phát( các thế hệ)?$/);
+      expect([page(), picture()]).toEqual(shown);
+      press(/^Chạy \(/);
     }
   });
 
   it('a scrub while it plays, and the start again, show exactly that moment', () => {
-    open(View);
+    open(View, clock);
     beats(100);
     const slider = screen.getByRole<HTMLInputElement>('slider');
     fireEvent.change(slider, { target: { value: slider.min } });
     beats(3);
     expect(playButton()).not.toBeNull();
-    expect([page(), picture()]).toEqual([Number(slider.min), Number(slider.min)]);
-    press(/^Phát( các thế hệ)?$/);
-    beats(100);
+    expect([page(), picture()]).toEqual([0, 0]);
+    press(/^Chạy \(/);
+    beats(130);
     expect(picture()).toBeGreaterThan(0);
-    press(/^Phát lại/);
-    beats(1);
-    press('Tạm dừng');
-    expect(page()).toBe(picture());
-    expect(picture()).toBeLessThan(1);
+    press(/^Đặt lại \(/);
+    beats(3);
+    expect(playButton()).not.toBeNull();
+    expect([page(), picture()]).toEqual([0, 0]);
   });
 
   it('with reduced motion the picture still follows the time, and stands exact', () => {
     const restore = withReducedMotion();
     try {
-      open(View);
+      open(View, clock);
       const before = picture();
-      beats(100);
+      beats(130);
       expect(picture()).toBeGreaterThan(before);
-      press('Tạm dừng');
-      expect(page()).toBe(picture());
+      press(PAUSE);
+      same();
     } finally {
       restore();
     }
@@ -372,23 +409,23 @@ it.each([
 });
 
 it('genetic drift stops at its last generation, in the picture and on the page', () => {
-  open(Drift3DView);
+  open(Drift3DView, driftClock);
   beats(140, 100);
   expect(playButton()).not.toBeNull();
   expect([written(), drawn('generation')]).toEqual([150, 150]);
 });
 
 describe.each([
-  { name: 'logistic growth', View: Logistic3DView, store: useLogistic3D, seconds: 10 },
-  { name: 'predator and prey', View: Lv3DView, store: useLv3D, seconds: 45 },
-])('$name past the end of a span (#205 C5)', ({ View, store, seconds }) => {
+  { ...LESSONS[2], View: Logistic3DView, clock: logisticClock, store: useLogistic3D, seconds: 10 },
+  { ...LESSONS[3], View: Lv3DView, clock: lvClock, store: useLv3D, seconds: 45 },
+])('$name past the end of a span (#205 C5)', ({ View, clock, store, seconds }) => {
   it('goes on into the next one, never back, even when React answers late', () => {
-    open(View);
-    const slider = () => screen.getByRole<HTMLInputElement>('slider');
-    const end = Number(slider().max);
+    open(View, clock);
+    const end = Number(screen.getByRole<HTMLInputElement>('slider').max);
+    const { page } = store.getState();
     // Beats of 100 ms, three before each answer of React.
     let last = 0;
-    for (let i = 0; i < (seconds * 10) / 3 + 12 && Number(slider().min) === 0; i++)
+    for (let i = 0; i < (seconds * 10) / 3 + 12 && store.getState().page === page; i++)
       act(() => {
         for (let k = 0; k < 3; k++) {
           beat(100);
@@ -397,10 +434,10 @@ describe.each([
           last = t;
         }
       });
-    expect(Number(slider().min)).toBeCloseTo(end, 6);
+    expect(store.getState().page).toBe(1);
     beats(5, 100);
-    press('Tạm dừng');
-    expect(store.getState().t).toBe(drawn('t'));
+    press(PAUSE);
+    expect(Math.abs(end + store.getState().t - drawn('t'))).toBeLessThan(0.02);
     expect(drawn('t')).toBeGreaterThan(end);
   });
 });

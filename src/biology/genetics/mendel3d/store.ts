@@ -2,7 +2,7 @@
  * Transient state of the 3D view of "Di truyền Mendel" (not saved, not tracked by undo): the
  * moment of the four illustrative steps, the picked part, the camera mode and the name labels.
  * Saved inputs (the cross, n, 3D on/off) live in the lesson's store (`useMendel`). The view
- * opens on the outcome (the last step complete), like the 2D page.
+ * stands on the outcome (the last step complete) until the time bar moves it, like the 2D page.
  */
 import { createLesson3DStore } from '../../view3d/lessonStore';
 import { GenotypeError } from '../mendel';

@@ -9,10 +9,12 @@ import { MoreInBasic, Range } from '../ui';
 import { useShow3d } from '../view3d/support';
 import { Bio3DToolbar } from '../view3d/switch';
 import { LogisticChips, LvChips } from './chips';
-import { logisticTop, useLogisticData, useLvData } from './data';
+import { useLogisticPlayback, useLvPlayback } from './clock';
+import { logisticTop, useLogisticData, useLvData, useLvRun } from './data';
 import { exponential, logistic } from './ecology';
 import { useLogistic3D } from './logistic3d/store';
 import { LOGISTIC_CARD, LOGISTIC_CARD_3D } from './logisticCard';
+import { sampleAt } from './lv3d/binding';
 import { useLv3D } from './lv3d/store';
 import { LV_CARD, LV_CARD_3D } from './lvCard';
 import { phaseClickStart, useLogistic, useLv, type LogisticState, type LvState } from './store';
@@ -42,7 +44,10 @@ export function LogisticStage() {
 function Logistic2D() {
   const Lz = useLocalized();
   const st = useLogistic();
-  const d = useLogisticData();
+  // The moment of the time bar, in the span it lies in (#205 C5).
+  const page = useLogistic3D((s) => s.page);
+  const T = useLogistic3D((s) => s.t) + page * st.tEnd;
+  const d = useLogisticData(page);
   return (
     <div className="bio-view">
       <div className="chem-overlay">
@@ -72,7 +77,8 @@ function Logistic2D() {
               color: 2,
             },
           ]}
-          marker={Number.isFinite(d.tStar) && d.tStar <= st.tEnd ? d.tStar : null}
+          marker={T}
+          markerY={logistic(st.N0, st.r, st.K, T)}
           xLabel={Lz(L('Thời gian t', 'Time t'))}
           yLabel={Lz(L('Số cá thể N', 'Population size N'))}
           yMin={0}
@@ -148,9 +154,7 @@ export function LogisticPanel() {
 export function LogisticBottom() {
   const Lz = useLocalized();
   const st = useLogistic();
-  // The moment the 3D habitat shows (its N(t) is marked on the chart while it is on screen);
-  // the 2D page marks K/2, where growth is fastest.
-  const shown = useLogistic3D((s) => (s.active ? s.t : null));
+  const { t, page } = useLogisticPlayback();
   const data = useMemo(() => {
     const n = 200;
     const top = Math.max(st.K, st.N0) * 1.1;
@@ -160,15 +164,15 @@ export function LogisticBottom() {
   }, [st.K, st.N0, st.r]);
   const label = Lz(L('dN/dt = rN(1 − N/K)', 'dN/dt = rN(1 − N/K)'));
   const series = useMemo(() => [{ label, y: data.y, at: data.at }], [label, data]);
-  const marker =
-    // The 3D habitat's time: an endless run goes on past tEnd (#205 C5).
-    shown === null ? st.K / 2 : logistic(st.N0, st.r, st.K, Math.max(0, shown));
+  // N at the moment of the time bar.
+  const now = logistic(st.N0, st.r, st.K, page * st.tEnd + t);
   return (
     <div className="gas-bottom gas-bottom--single">
       <XYChart
         x={data.x}
         series={series}
-        marker={marker}
+        marker={now}
+        markerY={data.at(now)}
         xLabel={Lz(L('Số cá thể N', 'Population size N'))}
         yLabel="dN/dt"
       />
@@ -197,7 +201,10 @@ export function LotkaVolterraStage() {
 function LotkaVolterra2D() {
   const Lz = useLocalized();
   const fmt = useFmt();
-  const { traj, eq } = useLvData();
+  const { eq } = useLvData();
+  const { traj } = useLvRun();
+  // The computed sample nearest the moment of the time bar, as in the 3D habitat.
+  const k = sampleAt(traj, (traj.t[0] ?? 0) + useLv3D((s) => s.t));
   const xMax = Math.max(...traj.x, eq.x) * 1.1;
   const yMax = Math.max(...traj.y, eq.y) * 1.1;
   const labels = {
@@ -292,9 +299,16 @@ function LotkaVolterra2D() {
         Y(traj.y[0] ?? 0) + ((traj.y[0] ?? 0) < eq.y ? 16 : -8),
       );
       ctx.textAlign = 'start';
+      // Where the run is now.
+      ctx.fillStyle = css('--stage-accent');
+      ctx.strokeStyle = css('--bg-stage');
+      ctx.beginPath();
+      ctx.arc(X(traj.x[k] ?? 0), Y(traj.y[k] ?? 0), 7, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.stroke();
     },
     false,
-    [traj, xMax, yMax, eq, labels.x, labels.y, labels.eq, labels.start, fmt],
+    [traj, k, xMax, yMax, eq, labels.x, labels.y, labels.eq, labels.start, fmt],
   );
   return (
     <div className="bio-view">
@@ -410,12 +424,10 @@ export function LotkaVolterraPanel() {
 
 export function LotkaVolterraBottom() {
   const Lz = useLocalized();
-  const data = useLvData();
-  // While the 3D habitat is on screen: the span it plays (an endless run's latest, #205 C5) and
-  // the moment it shows (the computed sample nearest its time) are marked.
-  const span = useLv3D((s) => (s.active ? s.run : null));
-  const traj = span?.traj ?? data.traj;
-  const shown = useLv3D((s) => (s.active ? s.t : null));
+  // The span on the time bar (#205 C5), and the computed sample nearest its moment.
+  const { traj } = useLvRun();
+  const { t } = useLvPlayback();
+  const k = sampleAt(traj, (traj.t[0] ?? 0) + t);
   return (
     <div className="gas-bottom gas-bottom--single">
       <XYChart
@@ -424,7 +436,7 @@ export function LotkaVolterraBottom() {
           { label: Lz(L('Con mồi x', 'Prey x')), y: traj.x },
           { label: Lz(L('Vật ăn thịt y', 'Predators y')), y: traj.y, color: 3 },
         ]}
-        marker={shown}
+        marker={traj.t[k] ?? null}
         xLabel={Lz(L('Thời gian t', 'Time t'))}
         yLabel={Lz(L('Số cá thể', 'Population'))}
         yMin={0}

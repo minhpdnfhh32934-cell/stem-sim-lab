@@ -15,10 +15,13 @@ import { CHI_VERDICT, MENDEL_CARD, drawLabel } from './mendelCard';
 import { mendelDraw } from './mendelRun';
 import { InvalidGenotype } from './MendelNotice';
 import { Mendel3DSwitch } from './mendel3d/Mendel3DSwitch';
+import { MENDEL_STEPS, MENDEL_TOTAL, stepIndexAt, stepProgress } from './mendel3d/binding';
+import { STEP_NAME, STEP_NOTE } from './mendel3d/components';
 import { useMendel3D } from './mendel3d/store';
 import {
   expectedHeterozygosity,
   hardyWeinberg,
+  matingRun,
   randomMating,
   testHardyWeinberg,
 } from './population';
@@ -35,9 +38,11 @@ import {
 import { MoreInBasic, Range } from '../ui';
 import { useNo3dNotice, useNo3dReason, useShow3d } from '../view3d/support';
 import { Bio3DFigure, Bio3DToolbar } from '../view3d/switch';
+import { hwClock, mendelClock, useDriftGeneration } from './clock';
 import { DriftChips } from './driftChips';
 import { DRIFT_CARD, DRIFT_CARD_3D } from './driftCard';
-import { useDrift3D } from './drift3d/store';
+import { HW_GENERATIONS, generationAt } from './hw3d/binding';
+import { useHw3D } from './hw3d/store';
 import { HW_CARD, HW_CARD_3D } from './hwCard';
 import { useDriftRuns } from './driftData';
 import '../bio.css';
@@ -84,6 +89,9 @@ export function MendelStage() {
   return <MendelPage notice={notice} />;
 }
 
+/** A part of the table that the step of the time bar has not reached. */
+const HIDDEN = '·';
+
 /** The 2D page: the Punnett table, the ratios and the Monte Carlo table. */
 function MendelPage({ notice }: { notice: string | undefined }) {
   usePublishCard(MENDEL_CARD);
@@ -91,6 +99,11 @@ function MendelPage({ notice }: { notice: string | undefined }) {
   const locale = useSettingsStore((s) => s.locale);
   const st = useMendel();
   const loci = lociOf(st);
+  // The step of the time bar; in "Thụ tinh" the cells of the square are filled one by one.
+  const k = useMendel3D((s) => stepIndexAt(s.t));
+  const step = MENDEL_STEPS[k] ?? 'offspring';
+  const cells = 4 ** st.loci;
+  const filled = useMendel3D((s) => Math.floor(stepProgress(s.t, 2) * cells + 1e-9));
   const read = useMemo(() => {
     try {
       return { ok: true as const, result: cross(st.p1, st.p2, loci) };
@@ -130,6 +143,9 @@ function MendelPage({ notice }: { notice: string | undefined }) {
       <p className="rx-eq rx-eq--big">
         P: {st.p1} × {st.p2}
       </p>
+      <p className="small">
+        <strong>{Lz(STEP_NAME[step])}.</strong> {Lz(STEP_NOTE[step])}
+      </p>
       <div className="bio-grid">
         <div>
           <p className="econf__label">{Lz(L('Bảng Punnett', 'Punnett square'))}</p>
@@ -139,7 +155,7 @@ function MendelPage({ notice }: { notice: string | undefined }) {
                 <th scope="col">♀ \ ♂</th>
                 {result.punnett.cols.map((g, j) => (
                   <th key={j} scope="col">
-                    {g}
+                    {k > 0 ? g : HIDDEN}
                   </th>
                 ))}
               </tr>
@@ -147,18 +163,28 @@ function MendelPage({ notice }: { notice: string | undefined }) {
             <tbody>
               {result.punnett.rows.map((g, i) => (
                 <tr key={i}>
-                  <th scope="row">{g}</th>
-                  {result.punnett.cells[i]?.map((c, j) => (
-                    <td key={j} className={`punnett-cell punnett-cell--${hue(phenotype(c, loci))}`}>
-                      {c}
-                    </td>
-                  ))}
+                  <th scope="row">{k > 0 ? g : HIDDEN}</th>
+                  {result.punnett.cells[i]?.map((c, j, row) =>
+                    i * row.length + j < filled ? (
+                      <td
+                        key={j}
+                        className={`punnett-cell punnett-cell--${hue(phenotype(c, loci))}`}
+                      >
+                        {c}
+                      </td>
+                    ) : (
+                      <td key={j} className="punnett-cell">
+                        {HIDDEN}
+                      </td>
+                    ),
+                  )}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <div>
+        {/* Counted from the whole square: it keeps its room until then. */}
+        <div style={step === 'offspring' ? undefined : { visibility: 'hidden' }}>
           <p className="econf__label">{Lz(L('Tỉ lệ kiểu gene', 'Genotype ratio'))}</p>
           <p className="mono">{genKeys.map((k, i) => `${genRatio[i] ?? 0} ${k}`).join(' : ')}</p>
           <p className="econf__label">{Lz(L('Tỉ lệ kiểu hình', 'Phenotype ratio'))}</p>
@@ -203,6 +229,7 @@ function MonteCarlo() {
         className="btn btn--accent"
         onClick={() => {
           useMendel.setState((s) => ({ ran: true, seed: s.seed + 1 }));
+          mendelClock.seek(MENDEL_TOTAL);
         }}
       >
         <Dices size={15} aria-hidden="true" /> {Lz(drawLabel(formatNumber(locale, st.n)))}
@@ -379,7 +406,15 @@ export function HardyWeinbergStage() {
   const st = useHw();
   // Basic keeps the verdict; the test's numbers are Advanced.
   const advanced = useSettingsStore((s) => s.uiMode === 'advanced');
-  const t = testHardyWeinberg(st.AA, st.Aa, st.aa);
+  // The generation of the time bar, as in the 3D figure: 0 is the learner's population, the next
+  // ones are rounds of random mating.
+  const g = useHw3D((s) => generationAt(s.t));
+  const run = useMemo(
+    () => matingRun({ AA: st.AA, Aa: st.Aa, aa: st.aa }, st.N, HW_GENERATIONS, rng(st.seed)),
+    [st.AA, st.Aa, st.aa, st.N, st.seed],
+  );
+  const shown = run[g] ?? st;
+  const t = testHardyWeinberg(shown.AA, shown.Aa, shown.aa);
   // |v| < 1e-12 is floating-point noise (e.g. χ² of a perfect fit), shown as 0.
   const f = (v: number, d = 4) =>
     formatNumber(locale, Math.abs(v) < 1e-12 ? 0 : v, { maximumSignificantDigits: d });
@@ -427,10 +462,16 @@ export function HardyWeinbergStage() {
             </thead>
             <tbody>
               <tr>
-                <th scope="row">{Lz(L('Quan sát', 'Observed'))}</th>
-                <td className="num">{st.AA}</td>
-                <td className="num">{st.Aa}</td>
-                <td className="num">{st.aa}</td>
+                <th scope="row">
+                  {Lz(
+                    g === 0
+                      ? L('Quan sát', 'Observed')
+                      : L(`Thế hệ ${g} (mô phỏng)`, `Generation ${g} (simulated)`),
+                  )}
+                </th>
+                <td className="num">{shown.AA}</td>
+                <td className="num">{shown.Aa}</td>
+                <td className="num">{shown.aa}</td>
               </tr>
               <tr>
                 <th scope="row">{Lz(L('Kì vọng (H–W)', 'Expected (H–W)'))}</th>
@@ -488,10 +529,13 @@ export function HardyWeinbergStage() {
             // No individuals, no gene pool: there is nothing to mate.
             disabled={t.n === 0}
             onClick={() => {
+              const { p } = testHardyWeinberg(st.AA, st.Aa, st.aa);
               useHw.setState((s) => ({
                 seed: s.seed + 1,
-                sample: randomMating(s.N, t.p, rng(s.seed + 1)),
+                sample: randomMating(s.N, p, rng(s.seed + 1)),
               }));
+              // It is generation 1 of the new run.
+              hwClock.goTo(1);
             }}
           >
             <Dices size={15} aria-hidden="true" />{' '}
@@ -524,6 +568,8 @@ export function HardyWeinbergPanel() {
       max={HW_COUNT_MAX}
       onChange={(v) => {
         useHw.setState({ [k]: Math.max(0, Math.min(HW_COUNT_MAX, v)), sample: null });
+        // The population just typed is generation 0.
+        hwClock.reset();
       }}
     />
   );
@@ -568,6 +614,7 @@ function Drift2D() {
   const fmt = useFmt();
   const runs = useDriftRuns();
   const st = useDrift();
+  const g = useDriftGeneration();
   const canvasRef = useCanvas(
     ({ ctx, width, height, css }) => {
       const x0 = 56;
@@ -599,20 +646,26 @@ function Drift2D() {
       const colors = ['--chart-1', '--chart-2', '--chart-3', '--chart-4', '--chart-5'].map(css);
       runs.forEach((traj, k) => {
         ctx.strokeStyle = colors[k % colors.length] ?? '#888';
-        ctx.globalAlpha = 0.75;
-        ctx.beginPath();
-        traj.forEach((p, t) => {
-          const x = x0 + (t / st.generations) * w;
-          const y = y0 + h * (1 - p);
-          if (t === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        });
-        ctx.stroke();
+        // Up to the generation of the time bar; the rest of the run stays faint.
+        for (const [alpha, upTo] of [
+          [0.15, st.generations],
+          [0.75, g],
+        ] as const) {
+          ctx.globalAlpha = alpha;
+          ctx.beginPath();
+          traj.slice(0, upTo + 1).forEach((p, t) => {
+            const x = x0 + (t / st.generations) * w;
+            const y = y0 + h * (1 - p);
+            if (t === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+        }
       });
       ctx.globalAlpha = 1;
     },
     false,
-    [runs, st.generations, fmt],
+    [runs, g, st.generations, fmt],
   );
   return (
     <div className="bio-view">
@@ -671,8 +724,7 @@ export function DriftBottom() {
   const Lz = useLocalized();
   const runs = useDriftRuns();
   const st = useDrift();
-  // The generation the 3D archipelago shows (marked on the chart while it is on screen).
-  const shown = useDrift3D((s) => (s.active ? s.t : null));
+  const shown = useDriftGeneration();
   const data = useMemo(() => {
     const x = Array.from({ length: st.generations + 1 }, (_, t) => t);
     const mean = x.map(
