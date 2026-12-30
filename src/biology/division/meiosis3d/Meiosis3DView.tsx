@@ -1,27 +1,17 @@
-import {
-  ChevronLeft,
-  ChevronRight,
-  Focus,
-  GraduationCap,
-  Pause,
-  Play,
-  RotateCcw,
-  Tags,
-  X,
-} from 'lucide-react';
+import { Focus, GraduationCap, Tags, X } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
 import * as THREE from 'three';
 import { useLocalized } from '@/app/i18n/localized';
 import { formatNumber, useT } from '@/app/i18n';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
+import { useClockPlaying } from '@/modules/useClockSpeed';
 import { effectiveTier, usePerfStore, useTierConfig } from '@/perf/perfStore';
 import { useTeacherBlock } from '@/safety/safetyStore';
 import { openTeacherWithQuestion } from '@/teacher/teacherStore';
-import { prefersReducedMotion } from '@/ui/three/availability';
 import { measureInsets } from '@/ui/three/insets';
 import { LabelLayer } from '@/ui/three/labelLayer';
-import { usePlayback, shownTime } from '@/ui/three/loop';
+import { shownTime } from '@/ui/three/loop';
 import { quality3d } from '@/ui/three/quality3d';
 import { webglRenderer, type RendererFactory, type RendererLike } from '@/ui/three/renderer';
 import { ThreeHost, useThreeHost, type QualityInEffect } from '@/ui/three/useThreeHost';
@@ -31,7 +21,8 @@ import { L, usePublishCard } from '../../common';
 import { Segmented } from '../../ui';
 import { divisionPalette } from '../division3d/palette';
 import { useCardHeadFit } from '../mitosis3d/partCardHead';
-import { SPEEDS, useDivisionStore } from '../state';
+import { meiosisClock } from '../clock';
+import { useDivisionStore } from '../state';
 import {
   CHROMOSOME_FOCUS,
   FOV,
@@ -123,18 +114,14 @@ function useTimeline(): MeiosisTimeline {
   return meiosisTimelineFor(pairs, crossover, seed);
 }
 
-function goToStage(tl: MeiosisTimeline, index: number) {
-  const stage = MEIOSIS_STAGES_3D[Math.max(0, Math.min(MEIOSIS_STAGES_3D.length - 1, index))];
-  if (stage) useMeiosis3D.setState({ t: tl.keyTime(stage), playing: false });
-}
-
 /**
  * Stage strip: twelve buttons, filled up to the current time. The accessible name is the visible
  * (short) text; the full stage name is the tooltip.
  */
 function StageStrip({ tl }: { tl: MeiosisTimeline }) {
   const Lz = useLocalized();
-  const t = useMeiosis3D(shownTime);
+  const playing = useClockPlaying(meiosisClock);
+  const t = useMeiosis3D((s) => shownTime({ t: s.t, playing }));
   const current = tl.stageAt(t).index;
   return (
     <div className="m3d__stages" role="group" aria-label={Lz(L('Các kì', 'Stages'))}>
@@ -151,7 +138,7 @@ function StageStrip({ tl }: { tl: MeiosisTimeline }) {
               title={full === short ? undefined : full}
               style={{ '--fill': fill } as CSSProperties}
               onClick={() => {
-                goToStage(tl, k);
+                meiosisClock.seek(tl.keyTime(w.id));
               }}
             >
               {short}
@@ -287,9 +274,7 @@ export function Meiosis3DView({
   createRenderer?: RendererFactory;
 }) {
   const Lz = useLocalized();
-  const locale = useSettingsStore((s) => s.locale);
   const uiMode = useSettingsStore((s) => s.uiMode);
-  const speed = useDivisionStore((s) => s.speed);
   const tier = useTierConfig();
   const tierName = usePerfStore(effectiveTier);
   const theme = useResolvedTheme();
@@ -297,8 +282,6 @@ export function Meiosis3DView({
   const card = useMemo(() => meiosisCard3d(), []);
   usePublishCard(card);
   const stageIndex = useMeiosis3D((s) => tl.stageAt(s.t).index);
-  const playing = useMeiosis3D((s) => s.playing);
-  const atEnd = useMeiosis3D((s) => s.t >= tl.total);
   const selected = useMeiosis3D((s) => s.selected);
   const camera = useMeiosis3D((s) => s.camera);
   const labelsChoice = useMeiosis3D((s) => s.labels);
@@ -313,7 +296,7 @@ export function Meiosis3DView({
   useEffect(() => {
     useMeiosis3D.setState({ active: true });
     return () => {
-      useMeiosis3D.setState({ active: false, playing: false });
+      useMeiosis3D.setState({ active: false });
     };
   }, []);
   // Basic mode has no camera choice: always the overview (and its chromosome framing, which
@@ -434,7 +417,7 @@ export function Meiosis3DView({
       }
     },
     onFail: () => {
-      useMeiosis3D.setState({ webglFailed: true, playing: false });
+      useMeiosis3D.setState({ webglFailed: true });
     },
     onFrame: (h) => {
       drawLabels(h);
@@ -586,23 +569,6 @@ export function Meiosis3DView({
     hostRt.current?.request();
   }, [labelsOn, Lz, hostRt]);
 
-  usePlayback(useMeiosis3D, tl.total, speed);
-
-  const fmtSpeed = (v: number) => `${formatNumber(locale, v)}×`;
-  const play = () => {
-    useMeiosis3D.setState((s) => ({ playing: !s.playing, t: s.t >= tl.total ? 0 : s.t }));
-  };
-  const speedControl = !basic && (
-    <Segmented
-      label={L('Tốc độ', 'Speed')}
-      value={String(speed)}
-      options={SPEEDS.map((v) => ({ id: String(v), label: L(fmtSpeed(v), fmtSpeed(v)) }))}
-      onChange={(v) => {
-        useDivisionStore.setState({ speed: Number(v) });
-      }}
-    />
-  );
-
   return (
     <div className="bio-view m3d mei3d" data-lesson="meiosis">
       <div
@@ -614,45 +580,6 @@ export function Meiosis3DView({
       />
       <div ref={hudRef} className="m3d__hud">
         <div className="chem-overlay m3d__top" data-inset="top">
-          <>
-            <IconButton
-              icon={ChevronLeft}
-              size="lg"
-              label={Lz(L('Bước trước', 'Previous step'))}
-              disabled={stageIndex === 0}
-              onClick={() => {
-                goToStage(tl, stageIndex - 1);
-              }}
-            />
-            <IconButton
-              icon={Play}
-              altIcon={Pause}
-              showAlt={playing}
-              size="lg"
-              variant="solid"
-              label={playing ? Lz(L('Tạm dừng', 'Pause')) : Lz(L('Phát', 'Play'))}
-              onClick={play}
-            />
-            <IconButton
-              icon={ChevronRight}
-              size="lg"
-              label={Lz(L('Bước tiếp theo', 'Next step'))}
-              disabled={stageIndex >= MEIOSIS_STAGES_3D.length - 1}
-              onClick={() => {
-                goToStage(tl, stageIndex + 1);
-              }}
-            />
-            <IconButton
-              icon={RotateCcw}
-              size="lg"
-              label={Lz(L('Phát lại từ đầu', 'Replay from the start'))}
-              onClick={() => {
-                useMeiosis3D.setState({ t: 0, playing: !prefersReducedMotion() });
-              }}
-            />
-            {speedControl}
-          </>
-
           {/* One chip (name and counts), as in mitosis: it keeps the top bar a row shorter. */}
           <span className="chem-chip">
             <strong>{Lz(MEIOSIS_STAGE_NAME[stage])}</strong>
@@ -711,16 +638,14 @@ export function Meiosis3DView({
             <strong>{Lz(MEIOSIS_STAGE_NAME[stage])}.</strong> {Lz(MEIOSIS_STAGE_NOTE[stage])}{' '}
             <span className="muted">
               {Lz(MEIOSIS_ILLUSTRATION)}{' '}
-              {atEnd
-                ? Lz(L('Hết — bấm Phát để xem lại.', 'Done — press Play to watch again.'))
-                : Lz(
-                    pointerHint(
-                      L(
-                        'Kéo để xoay, cuộn để phóng to; bấm vào một bộ phận để xem tên và chức năng (bấm lần nữa vào NST để xem từng chromatid).',
-                        'Drag to rotate, scroll to zoom; click a part to see its name and function (click a chromosome again to see one chromatid).',
-                      ),
-                    ),
-                  )}
+              {Lz(
+                pointerHint(
+                  L(
+                    'Kéo để xoay, cuộn để phóng to; bấm vào một bộ phận để xem tên và chức năng (bấm lần nữa vào NST để xem từng chromatid).',
+                    'Drag to rotate, scroll to zoom; click a part to see its name and function (click a chromosome again to see one chromatid).',
+                  ),
+                ),
+              )}
             </span>
           </p>
         </div>

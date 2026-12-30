@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ModuleTimeline } from '@/app/layout/ModuleTimeline';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useApplyTheme } from '@/app/theme/useApplyTheme';
 import { useWorkspaceStore } from '@/app/workspaceStore';
@@ -9,7 +10,7 @@ import { FrameMonitor } from '@/perf/frameMonitor';
 import { effectiveTier, usePerfStore } from '@/perf/perfStore';
 import { DivisionStage } from '../DivisionViews';
 import { STAGES } from '../division';
-import { setDivisionState } from '../stageIndex';
+import { DIVISION, mitosisClock } from '../clock';
 import { STAGE_NAME_2D, useDivisionStore } from '../state';
 import { MitosisBottom, MitosisPanel, MitosisStage } from '../views';
 import { STAGE3D_NAME, stageNote } from './components';
@@ -80,10 +81,10 @@ function fakeRenderer() {
 }
 
 beforeEach(() => {
-  setDivisionState('mitosis', { pairs: 2, index: 0, cellType: 'animal', view3d: true, speed: 1 });
+  mitosisClock.play(false);
+  useDivisionStore.setState({ pairs: 2, cellType: 'animal', view3d: true });
   useMitosis3D.setState({
     t: 0,
-    playing: false,
     selected: null,
     camera: 'overview',
     viewNonce: 0,
@@ -97,24 +98,22 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const step = () => {
+  act(() => {
+    mitosisClock.step();
+  });
+};
 const stageLabel = () => screen.getByRole('img').getAttribute('aria-label') ?? '';
 
 describe('Mitosis3DView', () => {
   it('renders the controls with accessible names', () => {
     const { factory } = fakeRenderer();
     render(<Mitosis3DView createRenderer={factory} />);
-    for (const name of [
-      'Bước trước',
-      'Phát',
-      'Bước tiếp theo',
-      'Phát lại từ đầu',
-      'Đặt lại góc nhìn',
-    ])
-      expect(screen.getByRole('button', { name })).toBeInTheDocument();
-    for (const name of ['Động vật', 'Thực vật', '3D', '2D', 'Toàn cảnh', 'Cận cảnh NST', '1×'])
+    expect(screen.getByRole('button', { name: 'Đặt lại góc nhìn' })).toBeInTheDocument();
+    for (const name of ['Động vật', 'Thực vật', '3D', '2D', 'Toàn cảnh', 'Cận cảnh NST'])
       expect(screen.getByRole('radio', { name })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: '0,5×' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Bước trước' })).toBeDisabled();
+    // The shared time bar moves it: no player of its own (#495).
+    expect(screen.queryByRole('button', { name: /Phát|Chạy|Tạm dừng|Bước/ })).toBeNull();
     expect(useMitosis3D.getState().active).toBe(true);
   });
 
@@ -128,10 +127,10 @@ describe('Mitosis3DView', () => {
     });
     expect(stageLabel()).toMatch(/^Kì giữa\. /);
     expect(screen.getByText('1 tế bào · 4 NST kép')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Bước tiếp theo' }));
+    step();
     expect(stageLabel()).toMatch(/^Kì sau\. /);
     expect(screen.getByText('1 tế bào · 8 NST đơn')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Bước tiếp theo' }));
+    step();
     expect(stageLabel()).toMatch(/^Kì cuối\. /);
     expect(screen.getByText('1 tế bào · 2 nhân · mỗi nhân 4 NST đơn')).toBeInTheDocument();
     // Early telophase: the envelopes are still forming, so there are no two nuclei yet.
@@ -142,12 +141,13 @@ describe('Mitosis3DView', () => {
     act(() => {
       useMitosis3D.setState({ t: tl.keyTime('telophase') });
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Bước tiếp theo' }));
+    step();
     expect(stageLabel()).toMatch(/^Phân chia tế bào chất\. /);
     expect(
       screen.getByText('Sau khi chia: 2 tế bào con · mỗi tế bào 4 NST đơn'),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Bước tiếp theo' })).toBeDisabled();
+    step();
+    expect(useMitosis3D.getState().t).toBe(tl.total);
     // The stage strip marks the current stage.
     const strip = screen.getByRole('group', { name: 'Các kì' });
     expect(within(strip).getByRole('button', { name: 'Chia tế bào chất' })).toHaveAttribute(
@@ -160,23 +160,6 @@ describe('Mitosis3DView', () => {
     await waitFor(() => {
       expect(made[0]?.render).toHaveBeenCalled();
     });
-  });
-
-  it('play / pause toggles playback; replay starts from the beginning', () => {
-    const { factory } = fakeRenderer();
-    render(<Mitosis3DView createRenderer={factory} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Phát' }));
-    expect(useMitosis3D.getState().playing).toBe(true);
-    expect(screen.getByRole('button', { name: 'Tạm dừng' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Tạm dừng' }));
-    expect(useMitosis3D.getState().playing).toBe(false);
-    act(() => {
-      useMitosis3D.setState({ t: 10 });
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Phát lại từ đầu' }));
-    expect(useMitosis3D.getState()).toMatchObject({ t: 0, playing: true });
-    fireEvent.click(screen.getByRole('radio', { name: '2×' }));
-    expect(useDivisionStore.getState().speed).toBe(2);
   });
 
   it('toggling animal / plant changes the cell parts', () => {
@@ -258,7 +241,7 @@ describe('Mitosis3DView', () => {
   });
 
   it('plant cell: the stage label, caption and Science Card name the plant cell and its parts', () => {
-    setDivisionState('mitosis', { cellType: 'plant' });
+    useDivisionStore.setState({ cellType: 'plant' });
     const { factory } = fakeRenderer();
     render(<Mitosis3DView createRenderer={factory} />);
     expect(stageLabel()).toBe(`${STAGE3D_NAME.g1.vi}. ${stageNote('g1', 'plant').vi}`);
@@ -333,11 +316,13 @@ describe('Mitosis3DView', () => {
     expect(built.m - start.m - 1).toBe(initial.m);
     // Five replays, stepping through every stage: nothing is created or freed.
     for (let r = 0; r < 5; r++) {
-      fireEvent.click(screen.getByRole('button', { name: 'Phát lại từ đầu' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Tạm dừng' }));
-      for (let k = 0; k < STAGES_3D.length - 1; k++)
-        fireEvent.click(screen.getByRole('button', { name: 'Bước tiếp theo' }));
-      expect(screen.getByRole('button', { name: 'Bước tiếp theo' })).toBeDisabled();
+      act(() => {
+        mitosisClock.reset();
+      });
+      for (const id of STAGES_3D) {
+        step();
+        expect(stageLabel().startsWith(STAGE3D_NAME[id].vi)).toBe(true);
+      }
     }
     const replayed = probe();
     expect(between(built.g, replayed.g)).toEqual([]);
@@ -431,41 +416,6 @@ describe('Mitosis3DView', () => {
     }
   });
 
-  it('with reduced motion, "Phát lại từ đầu" goes back to the start without playing', () => {
-    const queries: string[] = [];
-    Object.defineProperty(window, 'matchMedia', {
-      configurable: true,
-      value: (query: string) => {
-        queries.push(query);
-        return {
-          matches: query.includes('prefers-reduced-motion: reduce'),
-          media: query,
-          onchange: null,
-          addEventListener: () => undefined,
-          removeEventListener: () => undefined,
-          addListener: () => undefined,
-          removeListener: () => undefined,
-          dispatchEvent: () => false,
-        };
-      },
-    });
-    try {
-      const { factory } = fakeRenderer();
-      render(<Mitosis3DView createRenderer={factory} />);
-      act(() => {
-        useMitosis3D.setState({ t: 12, playing: false });
-      });
-      fireEvent.click(screen.getByRole('button', { name: 'Phát lại từ đầu' }));
-      expect(useMitosis3D.getState()).toMatchObject({ t: 0, playing: false });
-      expect(queries).toContain('(prefers-reduced-motion: reduce)');
-      // Play still plays: the learner asked for it.
-      fireEvent.click(screen.getByRole('button', { name: 'Phát' }));
-      expect(useMitosis3D.getState().playing).toBe(true);
-    } finally {
-      delete (window as { matchMedia?: unknown }).matchMedia;
-    }
-  });
-
   it('zoom stays outside the cell and within the far limit; "Đặt lại góc nhìn" restores the view', async () => {
     const { factory, made } = fakeRenderer();
     render(<Mitosis3DView createRenderer={factory} />);
@@ -551,7 +501,12 @@ describe('Mitosis3DView', () => {
     vi.spyOn(performance, 'now').mockReturnValue(1000);
     const record = vi.spyOn(FrameMonitor.prototype, 'record');
     const { factory } = fakeRenderer();
-    render(<Mitosis3DView createRenderer={factory} />);
+    render(
+      <>
+        <Mitosis3DView createRenderer={factory} />
+        <ModuleTimeline clock={mitosisClock} />
+      </>,
+    );
     const flush = (now: number) => {
       const due = frames.splice(0);
       act(() => {
@@ -559,7 +514,7 @@ describe('Mitosis3DView', () => {
       });
     };
     act(() => {
-      useMitosis3D.setState({ playing: true });
+      mitosisClock.play(true);
     });
     // A slow frame (0.5 s): the monitor sees 0.5 s, playback moves at most 0.1 s.
     flush(1500);
@@ -620,6 +575,7 @@ describe('the module shows the 2D picture when 3D cannot be drawn', () => {
         <MitosisStage />
         <MitosisPanel />
         <MitosisBottom />
+        <ModuleTimeline clock={mitosisClock} />
       </>,
     );
     return { ...view, shown };
@@ -629,7 +585,6 @@ describe('the module shows the 2D picture when 3D cannot be drawn', () => {
     expect(container.querySelector('.m3d')).toBeNull();
     expect(container.querySelector('canvas.chem-canvas')).not.toBeNull();
     expect(screen.getByText(notice)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Bước tiếp theo' })).toBeEnabled();
     // 3D is still the learner's choice (the switch shows it); it just cannot be drawn.
     expect(screen.getByRole('radio', { name: '3D' })).toHaveAttribute('aria-checked', 'true');
     expect(useDivisionStore.getState().view3d).toBe(true);
@@ -659,9 +614,7 @@ describe('the module shows the 2D picture when 3D cannot be drawn', () => {
   });
 
   it('the GPU context is lost while 3D is shown: the 2D picture takes over', async () => {
-    // The 3D view is at metaphase; the 2D index is still the G1 left from before.
     useMitosis3D.setState({ t: timelineFor(2, 'animal').keyTime('metaphase') });
-    expect(useDivisionStore.getState().index).toBe(0);
     const { container, shown } = renderModule();
     await waitFor(() => {
       expect(container.querySelector('.m3d canvas')).not.toBeNull();
@@ -678,13 +631,13 @@ describe('the module shows the 2D picture when 3D cannot be drawn', () => {
     const r = gl.made[0]!;
     expect(container.querySelector('.m3d canvas')).toBe(r.canvas);
     act(() => {
-      useMitosis3D.setState({ playing: true });
+      mitosisClock.play(true);
     });
     act(() => {
       r.canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
     });
     await screen.findByText(/Máy này chưa vẽ được 3D/);
-    expect(useMitosis3D.getState()).toMatchObject({ webglFailed: true, playing: false });
+    expect(useMitosis3D.getState().webglFailed).toBe(true);
     expect(shown).toEqual([true, false]);
     // The lost renderer is released and its canvas removed; no new one is tried.
     expect(r.disposed).toBe(1);
@@ -692,7 +645,6 @@ describe('the module shows the 2D picture when 3D cannot be drawn', () => {
     expect(gl.made).toHaveLength(1);
     expect2dPicture(container, /Máy này chưa vẽ được 3D \(WebGL\), nên dùng hình 2D/);
     // The 2D picture opens at the stage the 3D view was showing.
-    expect(useDivisionStore.getState().index).toBe(STAGES.mitosis.indexOf('metaphase'));
     expect(screen.getByText('Kì giữa', { selector: 'strong' })).toBeInTheDocument();
   });
 
@@ -714,7 +666,7 @@ describe('the module shows the 2D picture when 3D cannot be drawn', () => {
     let now = 1000;
     vi.spyOn(performance, 'now').mockImplementation(() => now);
     act(() => {
-      useMitosis3D.setState({ playing: true });
+      mitosisClock.play(true);
     });
     // Two rungs: fewer pixels first (still 3D), then the lower tier.
     let coarse3d = false;
@@ -737,7 +689,6 @@ describe('the module shows the 2D picture when 3D cannot be drawn', () => {
     // The 2D picture shows the stage the 3D playback had reached.
     const stage = tl.stageAt(useMitosis3D.getState().t).stage;
     expect(stage).toBe('telophase');
-    expect(useDivisionStore.getState().index).toBe(index2dOf(stage));
     expect(
       screen.getByText('Kì cuối và phân chia tế bào chất', { selector: 'strong' }),
     ).toBeInTheDocument();
@@ -757,10 +708,6 @@ describe('3D / 2D switch keeps the stage', () => {
     // jsdom has no 2D canvas: the 2D stage draws nothing (its controls still work).
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   });
-
-  const next = () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Bước tiếp theo' }));
-  };
 
   it('maps every 3D stage to a 2D stage and back', () => {
     expect(STAGES_3D.map((s) => STAGES.mitosis[index2dOf(s)])).toEqual([
@@ -783,70 +730,24 @@ describe('3D / 2D switch keeps the stage', () => {
     ]);
   });
 
-  it('3D → 2D → 3D, also after a meiosis visit', () => {
+  it('3D → 2D → 3D shows the same moment, also after a meiosis visit', () => {
     const tl = timelineFor(2, 'animal');
-    // The meiosis view writes its own stage index first.
-    const meiosis = render(<DivisionStage kind="meiosis" />);
-    for (let k = 0; k < 3; k++) next();
-    expect(useDivisionStore.getState().index).toBe(3);
-    meiosis.unmount();
-    // Mitosis in 3D at anaphase → 2D.
     act(() => {
-      useMitosis3D.setState({ t: tl.keyTime('anaphase') });
+      mitosisClock.seek(tl.keyTime('anaphase'));
     });
     const { factory } = fakeRenderer();
     const view = render(<Mitosis3DView createRenderer={factory} />);
     fireEvent.click(screen.getByRole('radio', { name: '2D' }));
-    expect(useDivisionStore.getState()).toMatchObject({
-      view3d: false,
-      index: STAGES.mitosis.indexOf('anaphase'),
-    });
+    expect(useDivisionStore.getState().view3d).toBe(false);
     view.unmount();
-    // The 2D mitosis view keeps that stage (the meiosis visit does not reset it).
+    // Meiosis has its own place.
+    act(() => {
+      DIVISION.meiosis.goTo(3);
+    });
     render(<DivisionStage kind="mitosis" toolbar={<Mitosis3DSwitch />} />);
-    expect(useDivisionStore.getState().index).toBe(STAGES.mitosis.indexOf('anaphase'));
     expect(screen.getByText('Kì sau', { selector: 'strong' })).toBeInTheDocument();
-    // 2D telophase → 3D: the end of cytokinesis (two daughter cells).
-    next();
     fireEvent.click(screen.getByRole('radio', { name: '3D' }));
     expect(useDivisionStore.getState().view3d).toBe(true);
-    expect(useMitosis3D.getState().t).toBe(tl.keyTime('cytokinesis'));
-  });
-
-  it('3D telophase → 2D telophase', () => {
-    const tl = timelineFor(2, 'animal');
-    act(() => {
-      useMitosis3D.setState({ t: tl.keyTime('telophase') });
-    });
-    const { factory } = fakeRenderer();
-    render(<Mitosis3DView createRenderer={factory} />);
-    fireEvent.click(screen.getByRole('radio', { name: '2D' }));
-    expect(useDivisionStore.getState().index).toBe(STAGES.mitosis.indexOf('telophase'));
-  });
-
-  it('2D → 3D ignores a stage index left by the meiosis view', () => {
-    setDivisionState('mitosis', { view3d: false, index: 4 });
-    const meiosis = render(<DivisionStage kind="meiosis" />);
-    // The meiosis view starts at its first stage, then the learner steps on.
-    expect(useDivisionStore.getState().index).toBe(0);
-    for (let k = 0; k < 5; k++) next();
-    meiosis.unmount();
-    render(<Mitosis3DSwitch />);
-    fireEvent.click(screen.getByRole('radio', { name: '3D' }));
-    expect(useMitosis3D.getState().t).toBe(timelineFor(2, 'animal').keyTime('g1'));
-  });
-
-  it('the 2D fallback (3D on but not drawable) keeps its own stage when 2D is picked', () => {
-    const tl = timelineFor(2, 'animal');
-    // An old 3D time from an earlier visit; the 3D view is not on screen.
-    useMitosis3D.setState({ t: tl.keyTime('anaphase'), active: false });
-    render(<DivisionStage kind="mitosis" toolbar={<Mitosis3DSwitch />} />);
-    for (let k = 0; k < 3; k++) next();
-    expect(useDivisionStore.getState().index).toBe(STAGES.mitosis.indexOf('metaphase'));
-    fireEvent.click(screen.getByRole('radio', { name: '2D' }));
-    expect(useDivisionStore.getState()).toMatchObject({
-      view3d: false,
-      index: STAGES.mitosis.indexOf('metaphase'),
-    });
+    expect(useMitosis3D.getState().t).toBeCloseTo(tl.keyTime('anaphase'), 3);
   });
 });

@@ -10,7 +10,7 @@ import type { ChatRequest } from '@/ai/types';
 import { useNavigationStore } from '@/app/navigationStore';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { closeTeacher, useTeacherStore } from '@/teacher/teacherStore';
-import { setDivisionState } from '../stageIndex';
+import { useDivisionStore } from '../state';
 import { COMPONENTS, STAGE3D_NAME } from './components';
 import { Mitosis3DView, type RendererFactory } from './Mitosis3DView';
 import { Mitosis3DParts } from './panels';
@@ -105,10 +105,9 @@ beforeEach(() => {
     webLookup: false,
     includeScreen: true,
   });
-  setDivisionState('mitosis', { pairs: 2, index: 0, cellType: 'animal', view3d: true, speed: 1 });
+  useDivisionStore.setState({ pairs: 2, cellType: 'animal', view3d: true });
   useMitosis3D.setState({
     t: timelineFor(2, 'animal').keyTime('metaphase'),
-    playing: false,
     selected: null,
     camera: 'overview',
     viewNonce: 0,
@@ -233,7 +232,7 @@ describe('"Hỏi thầy về bộ phận này" in the 3D mitosis view', () => {
 
   it('names the plant cell and the stage on screen, in English too', () => {
     useSettingsStore.setState({ locale: 'en' });
-    setDivisionState('mitosis', { cellType: 'plant' });
+    useDivisionStore.setState({ cellType: 'plant' });
     useMitosis3D.setState({ t: timelineFor(2, 'plant').keyTime('cytokinesis') });
     renderView();
     fireEvent.click(

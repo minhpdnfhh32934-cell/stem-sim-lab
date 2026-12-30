@@ -13,7 +13,7 @@ import type { RendererLike } from '@/ui/three/renderer';
 import { meiosis } from '../../modules';
 import { DivisionPanel, DivisionStage } from '../DivisionViews';
 import { STAGES } from '../division';
-import { setDivisionState } from '../stageIndex';
+import { DIVISION, meiosisClock } from '../clock';
 import { STAGE_NAME_2D, useDivisionStore } from '../state';
 import { MeiosisBottom, MeiosisPanel, MeiosisStage } from '../views';
 import { MEIOSIS_STAGE_NAME, drillSelection, meiosisCard3d } from './components';
@@ -61,17 +61,10 @@ const debug = () =>
   (window as unknown as { __simlab3d?: Record<string, Meiosis3DDebug> }).__simlab3d?.meiosis;
 
 beforeEach(() => {
-  setDivisionState('meiosis', {
-    pairs: 2,
-    index: 0,
-    crossover: true,
-    seed: 1,
-    meiosisView3d: true,
-    speed: 1,
-  });
+  meiosisClock.play(false);
+  useDivisionStore.setState({ pairs: 2, crossover: true, seed: 1, meiosisView3d: true });
   useMeiosis3D.setState({
     t: 0,
-    playing: false,
     selected: null,
     camera: 'overview',
     viewNonce: 0,
@@ -86,6 +79,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const step = () => {
+  act(() => {
+    meiosisClock.step();
+  });
+};
 const stageLabel = () => screen.getByRole('img').getAttribute('aria-label') ?? '';
 const tl2 = () => meiosisTimelineFor(2, true, 1);
 
@@ -93,16 +91,11 @@ describe('Meiosis3DView', () => {
   it('renders the controls with accessible names; the picture is labelled with the stage', () => {
     const { factory } = fakeRenderer();
     render(<Meiosis3DView createRenderer={factory} />);
-    for (const name of [
-      'Bước trước',
-      'Phát',
-      'Bước tiếp theo',
-      'Phát lại từ đầu',
-      'Đặt lại góc nhìn',
-      'Hiện tên các bộ phận',
-    ])
+    // The shared time bar moves it: no player of its own (#495).
+    expect(screen.queryByRole('button', { name: /Phát|Chạy|Tạm dừng|Bước/ })).toBeNull();
+    for (const name of ['Đặt lại góc nhìn', 'Hiện tên các bộ phận'])
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
-    for (const name of ['3D', '2D', 'Toàn cảnh', 'Cận cảnh NST', '1×'])
+    for (const name of ['3D', '2D', 'Toàn cảnh', 'Cận cảnh NST'])
       expect(screen.getByRole('radio', { name })).toBeInTheDocument();
     expect(stageLabel()).toMatch(/^Kì trung gian \(pha G1\)\. /);
     // Twelve stage buttons; the accessible name is the visible text.
@@ -115,11 +108,10 @@ describe('Meiosis3DView', () => {
     expect(screen.getByText(/Minh họa — không phải tỉ lệ\/hình dạng thật\./)).toBeInTheDocument();
   });
 
-  it('Basic mode hides the speed and the camera choice', () => {
+  it('Basic mode hides the camera choice', () => {
     useSettingsStore.setState({ uiMode: 'basic' });
     const { factory } = fakeRenderer();
     render(<Meiosis3DView createRenderer={factory} />);
-    expect(screen.queryByRole('radio', { name: '1×' })).toBeNull();
     expect(screen.queryByRole('radio', { name: 'Cận cảnh NST' })).toBeNull();
     expect(screen.getByRole('radio', { name: '3D' })).toBeInTheDocument();
     // Name labels are on by default in Basic mode.
@@ -142,12 +134,12 @@ describe('Meiosis3DView', () => {
       useMeiosis3D.setState({ t: tl.keyTime('telophase1') });
     });
     expect(screen.getByText('1 tế bào · 2 nhân · mỗi nhân 2 NST kép')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Bước tiếp theo' }));
+    step();
     expect(stageLabel()).toMatch(/^Phân chia tế bào chất I\. /);
     expect(
       screen.getByText('Sau khi chia: 2 tế bào con · mỗi tế bào 2 NST kép'),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Bước tiếp theo' }));
+    step();
     expect(screen.getByText('2 tế bào · mỗi tế bào 2 NST kép')).toBeInTheDocument();
     const strip = screen.getByRole('group', { name: 'Các kì' });
     fireEvent.click(within(strip).getByRole('button', { name: 'Kì sau II' }));
@@ -158,7 +150,7 @@ describe('Meiosis3DView', () => {
     expect(
       screen.getByText('Sau khi chia: 4 tế bào con · mỗi tế bào 2 NST đơn · 4 loại giao tử'),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Bước tiếp theo' })).toBeDisabled();
+    expect(meiosisClock.get()).toMatchObject({ at: tl.total });
   });
 
   it('a picked chromatid lists its DNA pieces from the model', () => {
@@ -427,7 +419,6 @@ describe('the module shows the 2D picture when 3D cannot be drawn', () => {
     await screen.findByText(/Máy này chưa vẽ được 3D/);
     expect(r.disposed).toBe(1);
     expect2dPicture(container, /Máy này chưa vẽ được 3D \(WebGL\), nên dùng hình 2D/);
-    expect(useDivisionStore.getState().index).toBe(STAGES.meiosis.indexOf('metaphase2'));
     expect(screen.getByText('Kì giữa II', { selector: 'strong' })).toBeInTheDocument();
   });
 
@@ -486,38 +477,29 @@ describe('3D / 2D switch keeps the stage (meiosis has its own index map)', () =>
     const { factory } = fakeRenderer();
     const view = render(<Meiosis3DView createRenderer={factory} />);
     fireEvent.click(screen.getByRole('radio', { name: '2D' }));
-    expect(useDivisionStore.getState()).toMatchObject({
-      meiosisView3d: false,
-      index: STAGES.meiosis.indexOf('anaphase1'),
+    expect(useDivisionStore.getState().meiosisView3d).toBe(false);
+    act(() => {
+      DIVISION.mitosis.goTo(4);
     });
     view.unmount();
-    const twoD = render(<DivisionStage kind="meiosis" toolbar={<Meiosis3DSwitch />} />);
+    render(<DivisionStage kind="meiosis" toolbar={<Meiosis3DSwitch />} />);
     expect(
       screen.getByText(MEIOSIS_STAGE_NAME.anaphase1.vi, { selector: 'strong' }),
     ).toBeInTheDocument();
-    // 2D telophase I → 3D: the end of cytokinesis I (two daughter cells).
-    fireEvent.click(screen.getByRole('button', { name: 'Bước tiếp theo' }));
     fireEvent.click(screen.getByRole('radio', { name: '3D' }));
     expect(useDivisionStore.getState().meiosisView3d).toBe(true);
-    expect(useMeiosis3D.getState().t).toBe(tl.keyTime('cytokinesis1'));
-    twoD.unmount();
-    // A stage index left by the mitosis view is not a meiosis stage.
-    setDivisionState('mitosis', { index: 4 });
-    useDivisionStore.setState({ meiosisView3d: false });
-    render(<Meiosis3DSwitch />);
-    fireEvent.click(screen.getByRole('radio', { name: '3D' }));
-    expect(useMeiosis3D.getState().t).toBe(tl.keyTime('g1'));
+    expect(useMeiosis3D.getState().t).toBe(tl.keyTime('anaphase1'));
   });
 });
 
 describe('meiosis module state (files, history, undo)', () => {
   it('saves and restores the 3D choice; a non-boolean from a file is ignored', () => {
-    useDivisionStore.setState({ meiosisView3d: false, speed: 2 });
+    useDivisionStore.setState({ meiosisView3d: false });
     const saved = meiosis.state!.get();
-    expect(saved).toMatchObject({ meiosisView3d: false, speed: 2 });
-    useDivisionStore.setState({ meiosisView3d: true, speed: 1 });
+    expect(saved).toMatchObject({ meiosisView3d: false });
+    useDivisionStore.setState({ meiosisView3d: true });
     meiosis.state!.set(saved);
-    expect(useDivisionStore.getState()).toMatchObject({ meiosisView3d: false, speed: 2 });
+    expect(useDivisionStore.getState().meiosisView3d).toBe(false);
     meiosis.state!.set({ meiosisView3d: 'yes', crossover: 1 });
     expect(useDivisionStore.getState()).toMatchObject({ meiosisView3d: false, crossover: true });
   });

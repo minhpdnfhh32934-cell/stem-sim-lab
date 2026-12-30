@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { setDivisionState } from '../stageIndex';
+import { mitosisClock } from '../clock';
+import { useDivisionStore } from '../state';
 import { Mitosis3DBottom } from './panels';
 import { timelineFor, useMitosis3D } from './store';
 import { STAGES_3D, type CellType } from './timeline';
@@ -31,15 +32,16 @@ const cellsOf = (row: HTMLElement) =>
   [...row.querySelectorAll('th, td')].map((c) => c.textContent.trim());
 
 beforeEach(() => {
-  setDivisionState('mitosis', { pairs: 2, index: 0, cellType: 'animal', view3d: true, speed: 1 });
-  useMitosis3D.setState({ t: 0, playing: false, selected: null, active: true });
+  useDivisionStore.setState({ pairs: 2, cellType: 'animal', view3d: true });
+  mitosisClock.play(false);
+  useMitosis3D.setState({ t: 0, selected: null, active: true });
 });
 
 describe('3D counts table (Mitosis3DBottom)', () => {
   for (const type of ['animal', 'plant'] as CellType[]) {
     it(`${type}: every row and column matches the textbook (2n = 2, 4, 6, 8, 46)`, () => {
       for (const p of [1, 2, 3, 4, 23]) {
-        setDivisionState('mitosis', { pairs: p, cellType: type });
+        useDivisionStore.setState({ pairs: p, cellType: type });
         const view = render(<Mitosis3DBottom />);
         const [head, ...rows] = screen.getAllByRole('row');
         expect(cellsOf(head!)).toEqual([
@@ -80,10 +82,11 @@ describe('3D counts table (Mitosis3DBottom)', () => {
     });
     expect(active()).toEqual(['Kì sau']);
     act(() => {
-      useMitosis3D.setState({ playing: true });
+      mitosisClock.play(true);
     });
     fireEvent.click(screen.getByRole('rowheader', { name: 'Kì cuối' }));
-    expect(useMitosis3D.getState()).toMatchObject({ t: tl.keyTime('telophase'), playing: false });
+    expect(useMitosis3D.getState().t).toBeCloseTo(tl.keyTime('telophase'), 3);
+    expect(mitosisClock.get()?.playing).toBe(false);
     expect(active()).toEqual(['Kì cuối']);
   });
 
@@ -103,10 +106,10 @@ describe('3D counts table (Mitosis3DBottom)', () => {
     expect(buttons[0]).toHaveAttribute('aria-current', 'step');
     buttons[4]!.focus();
     await user.keyboard('{Enter}');
-    expect(useMitosis3D.getState()).toMatchObject({ t: tl.keyTime('anaphase'), playing: false });
+    expect(useMitosis3D.getState().t).toBeCloseTo(tl.keyTime('anaphase'), 3);
     expect(buttons[4]).toHaveAttribute('aria-current', 'step');
     buttons[2]!.focus();
     await user.keyboard(' ');
-    expect(useMitosis3D.getState().t).toBe(tl.keyTime('prophase'));
+    expect(useMitosis3D.getState().t).toBeCloseTo(tl.keyTime('prophase'), 3);
   });
 });

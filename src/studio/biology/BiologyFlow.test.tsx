@@ -23,7 +23,7 @@ beforeEach(() => {
   useSettingsStore.setState({ locale: 'vi', uiMode: 'basic' });
   useStudioStore.setState({ tab: 'biology', sessions: {} });
   useProgressStore.getState().reset();
-  useMitosis3D.setState({ t: 0, selected: null, active: false, playing: false });
+  useMitosis3D.setState({ t: 0, selected: null, active: false });
   useDivisionStore.setState({ pairs: 3, cellType: 'plant', view3d: false });
 });
 
@@ -192,6 +192,8 @@ describe('Biology Studio on the 3D mitosis model', () => {
     act(() => {
       useDivisionStore.setState({ cellType: 'animal' });
     });
+    // The lab's bar is not here: the model brings its own, and it does not run by itself.
+    expect(screen.getByRole('button', { name: 'Chạy (Space)' })).toBeInTheDocument();
     await user.click(record);
     expect(engineRecords()).toHaveLength(1);
     expect(useStudioStore.getState().sessions[ID]?.verdict?.match).toBe(true);
@@ -201,7 +203,6 @@ describe('Biology Studio on the 3D mitosis model', () => {
       pairs: 3,
       cellType: 'plant',
       view3d: false,
-      playing: false,
     });
     expect(useMitosis3D.getState()).toMatchObject({ cellLocked: false, t: 7, camera: 'closeup' });
   });
