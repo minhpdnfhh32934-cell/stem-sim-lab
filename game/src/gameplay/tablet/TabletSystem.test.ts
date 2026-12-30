@@ -17,7 +17,7 @@ import { offered } from '../experiment/assembly';
 import type { StationView } from '../experiment/StationSystem';
 import { InputState } from '../player/InputState';
 import { slotTarget } from '../storage/StockSystem';
-import { guideSteps, nextStep } from '../storage/guide';
+import { guideSteps } from '../storage/guide';
 import {
   graphLead,
   hasReadings,
@@ -514,7 +514,5 @@ describe('tablet rules', () => {
       { kind: 'procedure', text: 'Set L.', done: false },
       { kind: 'procedure', text: 'Run.', done: false },
     ]);
-    expect(nextStep(steps)).toBe(1);
-    expect(nextStep(steps.map((s) => ({ ...s, done: true })))).toBe(3);
   });
 });

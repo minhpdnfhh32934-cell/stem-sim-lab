@@ -4,7 +4,7 @@ import { decimal } from '../../../core/i18n';
 import type { GameSystem } from '../../../core/SystemRunner';
 import type { Game } from '../../../game/Game';
 import type { StationView } from '../../../gameplay/experiment/StationSystem';
-import { guideSteps, nextStep } from '../../../gameplay/storage/guide';
+import { guideSteps } from '../../../gameplay/storage/guide';
 import {
   graphLead,
   simulatedParameters,
@@ -466,7 +466,12 @@ export class TabletPanel implements GameSystem {
   private renderGuide(view: StationView): void {
     const t = this.game.texts;
     const steps = guideSteps(view, t);
-    const next = nextStep(steps);
+    // Before a run the open setup step comes first; after one, only what the station asks for.
+    const toSet =
+      view.session.run || view.next >= view.checklist.length
+        ? -1
+        : view.setup.findIndex((s) => !s.done);
+    const next = toSet < 0 ? view.setup.length + view.next : toSet;
     const list = el('ol', 'lab-tablet-steps');
     steps.forEach((step, i) => {
       const row = el('li', 'lab-tablet-step');
@@ -492,7 +497,7 @@ export class TabletPanel implements GameSystem {
         ),
       ),
       list,
-      ...(next >= steps.length
+      ...(view.next >= view.checklist.length
         ? [el('p', 'lab-tablet-done', t.ui('tablet.allDone', 'Every step is done.'))]
         : []),
     );

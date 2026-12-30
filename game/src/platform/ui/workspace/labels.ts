@@ -32,6 +32,7 @@ export function workspaceLabels(t: Texts) {
     view: t.ui('workspace.view', 'View'),
     notebook: t.ui('workspace.notebook', 'Notebook'),
     graph: t.ui('workspace.graph', 'Live graph'),
+    graphEnded: t.ui('workspace.graphEnded', 'Graph'),
     noGraph: t.ui('workspace.noGraph', 'Nothing to plot yet: press RUN.'),
     runs: t.ui('workspace.runs', 'Runs'),
     noRuns: t.ui('workspace.noRuns', 'No runs yet.'),

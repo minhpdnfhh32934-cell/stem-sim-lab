@@ -138,17 +138,17 @@ export function stateText(state: SessionState, texts: Texts): string {
   }
 }
 
+export function graphIsLive(state: SessionState): boolean {
+  return state === 'running';
+}
+
 /** The line over the Graph tab: what its graph is of (no run yet: the graph itself says so). */
 export function graphLead(state: SessionState, texts: Texts): string {
-  switch (state) {
-    case 'running':
-      return texts.ui('tablet.graphLead', 'Live: the run in progress, as it is measured.');
-    case 'stopped':
-    case 'completed':
-      return texts.ui('tablet.graphLeadEnded', 'The last run, as it was measured.');
-    default:
-      return '';
-  }
+  if (graphIsLive(state))
+    return texts.ui('tablet.graphLead', 'Live: the run in progress, as it is measured.');
+  if (state === 'stopped' || state === 'completed')
+    return texts.ui('tablet.graphLeadEnded', 'The last run, as it was measured.');
+  return '';
 }
 
 /**

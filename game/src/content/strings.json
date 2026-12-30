@@ -740,6 +740,7 @@
     "workspace.view": "Chế độ xem",
     "workspace.notebook": "Sổ ghi chép",
     "workspace.graph": "Đồ thị trực tiếp",
+    "workspace.graphEnded": "Đồ thị",
     "workspace.noGraph": "Chưa có gì để vẽ: hãy nhấn CHẠY.",
     "workspace.runs": "Các lần chạy",
     "workspace.noRuns": "Chưa có lần chạy nào.",

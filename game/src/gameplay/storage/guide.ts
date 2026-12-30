@@ -959,9 +959,3 @@ export function guideSteps(
     })),
   ];
 }
-
-/** The first step not yet done (its index), or the count when all are done. */
-export function nextStep(steps: readonly GuideLine[]): number {
-  const i = steps.findIndex((s) => !s.done);
-  return i < 0 ? steps.length : i;
-}
