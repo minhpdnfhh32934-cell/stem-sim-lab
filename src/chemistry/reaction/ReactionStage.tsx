@@ -1,18 +1,7 @@
-import {
-  ArrowRightLeft,
-  Info,
-  Pause,
-  Play,
-  SkipBack,
-  SkipForward,
-  Spline,
-  Tag,
-  TriangleAlert,
-} from 'lucide-react';
-import { useEffect, useMemo, useRef } from 'react';
+import { ArrowRightLeft, Info, Spline, Tag, TriangleAlert } from 'lucide-react';
+import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLocalized } from '@/app/i18n/localized';
-import { cancelFrame, frameClock, requestFrame } from '@/perf/frames';
 import { IconButton } from '@/ui/IconButton';
 import { cx } from '@/ui/cx';
 import { L, usePublishCard } from '../common';
@@ -23,9 +12,9 @@ import { openTopic } from '@/app/topics';
 import { requestMolecule } from '../molecule/store';
 import { reactionCard } from './card';
 import { EquationText } from './Equation';
-import { FRAME_KIND, ILLUSTRATIVE } from './labels';
+import { ILLUSTRATIVE, kindNote } from './labels';
 import { MechanismViewer } from './MechanismViewer';
-import { useReactionStore } from './store';
+import { lastPosition, useReactionStore } from './store';
 import '../chem.css';
 
 /** Species of the reaction that exist in the 3D molecule library (link to view them). */
@@ -52,7 +41,6 @@ export function ReactionStage() {
     useShallow((s) => ({
       id: s.id,
       t: s.t,
-      playing: s.playing,
       stepPause: s.stepPause,
       arrows: s.arrows,
       labels: s.labels,
@@ -62,44 +50,13 @@ export function ReactionStage() {
   const card = useMemo(() => (r ? reactionCard(r) : null), [r]);
   usePublishCard(card);
   const mech = r?.mechanism ?? null;
-  const last = mech ? mech.frames.length - 1 : 0;
-
-  // Playback: 0.45 key frames per second, holding 1.2 s on each key frame when requested.
-  const hold = useRef(0);
-  useEffect(() => {
-    if (!st.playing || !mech) return;
-    let raf = 0;
-    let prev = frameClock();
-    const tick = (now: number) => {
-      const dt = Math.min(0.1, (now - prev) / 1000);
-      prev = now;
-      const s = useReactionStore.getState();
-      if (hold.current > 0) {
-        hold.current -= dt;
-      } else {
-        let next = s.t + dt * 0.45 * s.speed;
-        if (Math.floor(next) > Math.floor(s.t) && s.stepPause) {
-          next = Math.floor(next);
-          hold.current = 1.2;
-        }
-        if (next >= last) {
-          useReactionStore.setState({ t: last, playing: false });
-          return;
-        }
-        useReactionStore.setState({ t: next });
-      }
-      raf = requestFrame(tick);
-    };
-    raf = requestFrame(tick);
-    return () => {
-      cancelFrame(raf);
-    };
-  }, [st.playing, mech, last]);
+  const last = lastPosition(st.id);
 
   if (!r) return null;
   const frameIndex = Math.round(st.t);
   const atKey = Math.abs(st.t - frameIndex) < 1e-6;
   const frame = mech?.frames[Math.min(last, Math.floor(st.t))];
+  const kind = frame && kindNote(frame.label, frame.kind);
 
   if (!mech) {
     const mols = libraryMolecules(r);
@@ -107,7 +64,7 @@ export function ReactionStage() {
       <div className="chem-view">
         <div className="rx-card">
           <p className="econf__label econf__label--keep-case">{Lz(r.name)}</p>
-          <EquationText r={r} className="rx-eq--big" />
+          <EquationText r={r} className="rx-eq--big" counted={Math.floor(st.t + 1e-6)} />
           <p>
             <strong>{Lz(L('Điều kiện: ', 'Conditions: '))}</strong>
             {Lz(r.conditions)}
@@ -175,12 +132,20 @@ export function ReactionStage() {
             useReactionStore.setState((s) => ({ labels: !s.labels }));
           }}
         />
+        <IconButton
+          icon={ArrowRightLeft}
+          label={Lz(L('Dừng ở mỗi bước khi chạy', 'Pause on each step while playing'))}
+          active={st.stepPause}
+          onClick={() => {
+            useReactionStore.setState((s) => ({ stepPause: !s.stepPause }));
+          }}
+        />
       </div>
       <div className="rx-status" data-inset="top">
         {frame && (
           <span className={cx('chem-chip', frame.kind === 'ts' && 'chem-chip--approx')}>
             {atKey
-              ? `${frameIndex + 1}/${last + 1} · ${Lz(frame.label)}`
+              ? `${frameIndex + 1}/${last + 1} · ${Lz(frame.label)}${kind ? ` (${Lz(kind)})` : ''}`
               : Lz(L('Đang chuyển bước…', 'Moving between steps…'))}
             {atKey &&
               frame.kind === 'ts' &&
@@ -198,61 +163,6 @@ export function ReactionStage() {
           <span className="rx-swatch rx-swatch--partial" />{' '}
           {Lz(L('liên kết một phần', 'partial bond'))}
         </span>
-      </div>
-
-      <div
-        className="rx-player"
-        data-inset="bottom"
-        role="group"
-        aria-label={Lz(L('Điều khiển cơ chế', 'Mechanism controls'))}
-      >
-        <IconButton
-          icon={SkipBack}
-          label={Lz(L('Bước trước', 'Previous step'))}
-          disabled={st.t <= 0}
-          onClick={() => {
-            useReactionStore.setState({ t: Math.max(0, Math.ceil(st.t) - 1), playing: false });
-          }}
-        />
-        <IconButton
-          icon={st.playing ? Pause : Play}
-          label={st.playing ? Lz(L('Tạm dừng', 'Pause')) : Lz(L('Phát', 'Play'))}
-          variant="solid"
-          onClick={() => {
-            useReactionStore.setState((s) => ({ playing: !s.playing, t: s.t >= last ? 0 : s.t }));
-          }}
-        />
-        <IconButton
-          icon={SkipForward}
-          label={Lz(L('Bước sau', 'Next step'))}
-          disabled={st.t >= last}
-          onClick={() => {
-            useReactionStore.setState({
-              t: Math.min(last, Math.floor(st.t) + 1),
-              playing: false,
-            });
-          }}
-        />
-        <input
-          type="range"
-          min={0}
-          max={last}
-          step={0.01}
-          value={st.t}
-          aria-label={Lz(L('Tiến trình phản ứng', 'Reaction progress'))}
-          onChange={(e) => {
-            useReactionStore.setState({ t: Number(e.target.value), playing: false });
-          }}
-        />
-        <IconButton
-          icon={ArrowRightLeft}
-          label={Lz(L('Dừng ở mỗi bước khi phát', 'Pause on each step while playing'))}
-          active={st.stepPause}
-          onClick={() => {
-            useReactionStore.setState((s) => ({ stepPause: !s.stepPause }));
-          }}
-        />
-        <span className="rx-player__kind">{frame ? Lz(FRAME_KIND[frame.kind]) : ''}</span>
       </div>
     </div>
   );

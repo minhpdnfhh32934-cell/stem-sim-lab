@@ -1,6 +1,7 @@
 import { useLocalized } from '@/app/i18n/localized';
 import { cx } from '@/ui/cx';
 import { L } from '../common';
+import { reactionClock } from './clock';
 import { reactionById, sideTotals, stepChanges } from '../data/reactions';
 import { kindNote } from './labels';
 import { useReactionStore } from './store';
@@ -8,14 +9,17 @@ import { useReactionStore } from './store';
 /** Mechanism steps with the bonds that break/form, or the conservation table. */
 export function ReactionBottom() {
   const Lz = useLocalized();
-  const { id, t } = useReactionStore();
+  // While a mechanism plays between two frames nothing changes here.
+  const step = useReactionStore((s) => Math.floor(s.t + 1e-6));
+  const id = useReactionStore((s) => s.id);
   const r = reactionById(id);
   if (!r) return null;
   const mech = r.mechanism;
   if (!mech) {
-    const a = sideTotals(r.reactants);
-    const b = sideTotals(r.products);
-    const els = [...new Set([...a.counts.keys(), ...b.counts.keys()])];
+    const els = [...sideTotals([...r.reactants, ...r.products]).counts.keys()];
+    // The count so far: the first `step` substances of the equation, left to right.
+    const a = sideTotals(r.reactants.slice(0, step));
+    const b = sideTotals(r.products.slice(0, Math.max(0, step - r.reactants.length)));
     return (
       <div className="chem-block">
         <table className="chem-table">
@@ -51,7 +55,7 @@ export function ReactionBottom() {
       </div>
     );
   }
-  const current = Math.min(mech.frames.length - 1, Math.floor(t + 1e-9));
+  const current = Math.min(mech.frames.length - 1, step);
   const name = (f: (typeof mech.frames)[number], map: number) =>
     `${f.atoms.find((a) => a.map === map)?.el ?? '?'}${map}`;
   return (
@@ -77,7 +81,7 @@ export function ReactionBottom() {
               <button
                 type="button"
                 onClick={() => {
-                  useReactionStore.setState({ t: i, playing: false });
+                  reactionClock.seek(i);
                 }}
               >
                 <strong>

@@ -788,6 +788,9 @@
 .rx-eq__plus {
   color: var(--text-muted);
 }
+.rx-eq__later {
+  opacity: 0.45;
+}
 .rx-card {
   max-width: 44rem;
 }
@@ -822,30 +825,6 @@
 .rx-swatch--partial {
   background: var(--stage-accent);
   opacity: 0.6;
-}
-.rx-player {
-  position: absolute;
-  right: var(--space-4);
-  bottom: var(--space-3);
-  left: var(--space-4);
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--bg-panel) 92%, transparent);
-  box-shadow: var(--shadow-sm);
-}
-.rx-player input[type='range'] {
-  flex: 1;
-  min-width: 6rem;
-  accent-color: var(--accent);
-}
-.rx-player__kind {
-  min-width: 7rem;
-  color: var(--text-muted);
-  font-size: var(--text-xs);
 }
 .rx-list {
   max-height: 16rem;

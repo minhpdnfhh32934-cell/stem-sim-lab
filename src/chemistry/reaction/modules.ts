@@ -1,6 +1,7 @@
 import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { L } from '../common';
+import { reactionClock } from './clock';
 import { BalancePanel } from './BalancePanel';
 import { BalanceStage } from './BalanceStage';
 import { ReactionBottom } from './ReactionBottom';
@@ -14,6 +15,7 @@ export const reactionLibrary: ModuleView = {
   Panel: ReactionPanel,
   Bottom: ReactionBottom,
   bottomTitle: L('Các bước và liên kết thay đổi', 'Steps and bond changes'),
+  clock: reactionClock,
   state: bindStore(useReactionStore, ['id', 'arrows', 'labels', 'stepPause'], (p) => {
     const { id, ...rest } = p;
     useReactionStore.setState(rest);
