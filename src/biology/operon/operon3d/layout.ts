@@ -107,7 +107,7 @@ export interface OperonPlacement {
 export const LACTOSE_SHOWN = 6;
 
 /** Where a free repressor floats, above the regulator gene and the promoter. */
-const FREE: Vec3 = [middle('P') - 0.6, 2.75, 0.4];
+export const FREE: Vec3 = [middle('P') - 0.6, 2.75, 0.4];
 /** Where the polymerase ends its run: the end of lacA. */
 const RUN_END = region('lacA').to;
 

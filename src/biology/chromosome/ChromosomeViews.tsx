@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -11,6 +11,11 @@ import { LabeledNumber } from '@/ui/ModuleControls';
 import { L, usePublishCard } from '../common';
 import { CHROMOSOME_CARD, CHROMOSOME_TITLE } from '../heredityCards';
 import { Segmented } from '../ui';
+import { gone, stepAt } from '../view3d/primitives/story';
+import { MOTION } from '../view3d/texts';
+import { planOf, storyOf } from './chromosome3d/change';
+import { ChromosomePicture } from './ChromosomePicture';
+import { chromosomeClock } from './clock';
 import {
   CHIMP_2N,
   DOWN_BY_AGE,
@@ -68,49 +73,30 @@ const NUMBER_NAME: Record<NumberType, LocalizedText> = {
   tetraploid: L('Tứ bội (4n)', 'Tetraploid (4n)'),
 };
 
-/** Genes as beads; changed letters are marked. */
-function Chromosome({ genes, against }: { genes: string; against: string }) {
-  return (
-    <span className="heredity__chromosome">
-      {Array.from(genes).map((g, i) => (
-        <span
-          key={i}
-          className={against.includes(g) ? 'heredity__gene' : 'heredity__gene heredity__gene--new'}
-        >
-          {g}
-        </span>
-      ))}
-    </span>
-  );
-}
-
 function StructureView() {
   const Lz = useLocalized();
   const s = useChromosome((st) => st.structure);
+  const course = useChromosome((st) => st.course);
   const { before, after } = structureChange(s);
-  const all = before.join('');
+  const steps = useMemo(() => storyOf(planOf(s)), [s]);
+  const step = Lz(steps[stepAt(steps, course)]?.text ?? L('', ''));
+  // Until the pieces have joined, the lower row is not yet the chromosome after.
+  const done = gone(course, 2) === 1;
   return (
     <div className="bio-scroll heredity">
       <p className="heredity__cross">{`${Lz(STRUCTURE_NAME[s])} (${Lz(L('Hình 12.1', 'Figure 12.1'))})`}</p>
-      <div className="heredity__rows">
-        <span className="heredity__row-label">{Lz(L('Trước', 'Before'))}</span>
-        <span className="heredity__row">
-          {before.map((g) => (
-            <Chromosome key={g} genes={g} against={g} />
-          ))}
-        </span>
-        <span className="heredity__row-label">{Lz(L('Sau', 'After'))}</span>
-        <span className="heredity__row heredity__row--after">
-          {after.map((g, i) => (
-            <Chromosome
-              key={i}
-              genes={g}
-              against={s === 'translocation' ? (before[i] ?? '') : all}
-            />
-          ))}
-        </span>
-      </div>
-      <p className="heredity__note">{Lz(STRUCTURE_NOTE[s])}</p>
+      <ChromosomePicture
+        structure={s}
+        course={course}
+        label={`${Lz(L('Trước', 'Before'))}: ${before.join(', ')}. ${step}`}
+      />
+      <p className="heredity__verdict heredity__step">{step}</p>
+      <p className="heredity__cross mono">
+        {`${Lz(L('Trước', 'Before'))}: ${before.join(' · ')} → ${Lz(L('Sau', 'After'))}: ${done ? after.join(' · ') : '…'}`}
+      </p>
+      <p className="heredity__note">
+        {Lz(STRUCTURE_NOTE[s])} {Lz(MOTION)}
+      </p>
     </div>
   );
 }
@@ -246,6 +232,7 @@ export function ChromosomePanel() {
         options={CHROMOSOME_TABS.map((t) => ({ id: t, label: TAB_NAME[t] }))}
         onChange={(t) => {
           restoreChromosome({ tab: t });
+          chromosomeClock.open();
         }}
       />
       {tab === 'structure' && (
@@ -257,6 +244,7 @@ export function ChromosomePanel() {
             options={STRUCTURES.map((s) => ({ id: s, label: STRUCTURE_NAME[s] }))}
             onChange={(s) => {
               restoreChromosome({ structure: s });
+              chromosomeClock.open();
             }}
           />
         </div>

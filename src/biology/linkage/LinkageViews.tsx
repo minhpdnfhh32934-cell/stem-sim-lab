@@ -11,9 +11,16 @@ import { LabeledNumber } from '@/ui/ModuleControls';
 import { L, usePublishCard } from '../common';
 import { LINKAGE_CARD, LINKAGE_TITLE } from '../heredityCards';
 import { Segmented } from '../ui';
+import { shown, stepAt, storyTime } from '../view3d/primitives/story';
+import { MOTION } from '../view3d/texts';
+import { linkageClock, linkageStory } from './clock';
+import { rising } from './linkage3d/layout';
+import { MeiosisPicture } from './MeiosisPicture';
 import {
   COUNT_LABELS,
   GAMETES,
+  ONE_CROSSOVER,
+  ONE_EGG,
   PARENTAL,
   PHENOTYPE,
   frequencyFromCells,
@@ -41,26 +48,34 @@ const crossText = (parent: 'male' | 'female') =>
 function TestcrossView() {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
-  const { parent, cells } = useLinkage();
+  const { parent, cells, course } = useLinkage();
   const f = parent === 'male' ? 0 : frequencyFromCells(cells);
   const shares = gameteShares(f);
   const pct = (x: number) => `${formatNumber(locale, 100 * x, { maximumFractionDigits: 2 })} %`;
+  const story = linkageStory({ parent, cells });
+  const t = storyTime(story, course);
+  // The bars grow together, so they always keep the ratio of the shares; the numbers come last.
+  const risen = rising(t);
+  const done = risen === 1;
   const bars: Bar[] = GAMETES.filter((g) => shares[g] > 0).map((g) => ({
     id: g,
     label: `${g}/bv · ${Lz(PHENOTYPE[g])}`,
-    value: shares[g],
-    text: pct(shares[g]),
+    value: shares[g] * risen,
+    text: done ? pct(shares[g]) : '',
     strong: !PARENTAL.includes(g),
   }));
   return (
     <div className="bio-scroll heredity">
       <p className="heredity__cross">{crossText(parent)}</p>
-      <BarList
-        bars={bars}
-        max={1}
-        label={Lz(L('Tỉ lệ kiểu hình ở Fa', 'Shares of the Fa classes'))}
-      />
-      <p className="heredity__verdict">
+      <div className="heredity__meiosis">
+        <MeiosisPicture f={f} t={t} label={Lz(story[stepAt(story, course)]?.text ?? L('', ''))} />
+        <BarList
+          bars={bars}
+          max={1}
+          label={Lz(L('Tỉ lệ kiểu hình ở Fa', 'Shares of the Fa classes'))}
+        />
+      </div>
+      <p className="heredity__verdict" style={shown(done ? 1 : 0)}>
         {parent === 'male'
           ? Lz(
               L(
@@ -76,12 +91,15 @@ function TestcrossView() {
             )}
       </p>
       <p className="heredity__note">
+        {parent === 'female' && `${Lz(ONE_EGG)} `}
+        {f > 0 && `${Lz(ONE_CROSSOVER)} `}
         {Lz(
           L(
             'Ở phép lai phân tích, cá thể bv/bv chỉ cho một loại giao tử bv, nên tỉ lệ kiểu hình ở Fa bằng tỉ lệ các loại giao tử của cá thể F1. Tần số hoán vị gene luôn nhỏ hơn hoặc bằng 50 %.',
             'In a testcross the bv/bv parent gives only bv gametes, so the Fa shares equal the F1 parent’s gamete shares. The recombination frequency is never above 50 %.',
           ),
-        )}
+        )}{' '}
+        {Lz(MOTION)}
       </p>
     </div>
   );
@@ -208,6 +226,7 @@ export function LinkagePanel() {
         options={LINKAGE_TABS.map((t) => ({ id: t, label: TAB_NAME[t] }))}
         onChange={(t) => {
           restoreLinkage({ tab: t });
+          linkageClock.open();
         }}
       />
       {tab === 'testcross' ? (
@@ -225,6 +244,7 @@ export function LinkagePanel() {
               ]}
               onChange={(p) => {
                 restoreLinkage({ parent: p });
+                linkageClock.open();
               }}
             />
           </div>

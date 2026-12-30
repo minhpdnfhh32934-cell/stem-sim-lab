@@ -1,14 +1,13 @@
 /**
  * The 3D view of "Điều hòa biểu hiện gene: operon lac" (three.js side, loaded when the learner
  * picks 3D): the lesson's own store and `operon()` result, drawn by `layout` + `scene`. The story
- * that leads to the result plays once on opening and after each change.
+ * that leads to the result stands where the time bar has it (`course`).
  */
 import type { ReactNode } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import type { SceneKit } from '@/biology/view3d/kit';
-import { StoryPlayer } from '@/biology/view3d/primitives/StoryPlayer';
-import { useStory } from '@/biology/view3d/primitives/story';
+import { stepAt, storyTime } from '@/biology/view3d/primitives/story';
 import { L } from '../../common';
 import { operon } from '../model';
 import { useOperon } from '../store';
@@ -22,12 +21,11 @@ const CAPTION = L(
 
 export function Operon3DView({ top, label }: { top: ReactNode; label: string }) {
   const Lz = useLocalized();
-  const { lactose, lacI, operator } = useOperon();
+  const { lactose, lacI, operator, course } = useOperon();
   const input = { lactose, lacI, operator };
   const result = operon(input);
   const steps = storyOf(result);
   const key = JSON.stringify(input);
-  const story = useStory(steps, key);
   const texts: OperonTexts = {
     lacI: Lz(L('Gene điều hòa lacI', 'Regulator gene lacI')),
     operon: Lz(L('Operon lac', 'lac operon')),
@@ -45,16 +43,14 @@ export function Operon3DView({ top, label }: { top: ReactNode; label: string }) 
         build: (kit: SceneKit) => buildOperonScene(kit, { input, result, texts }),
         buildKey: JSON.stringify([key, texts]),
         label,
-        time: story.t,
-        clock: story.playing ? story.now : undefined,
+        time: storyTime(steps, course),
         viewDir: [-0.5, 0.36, 1],
         aspect: 2,
       }}
       top={top}
-      bottom={<StoryPlayer story={story} steps={steps} />}
       caption={
         <>
-          <strong>{Lz(steps[story.step]?.text ?? L('', ''))}</strong> {Lz(CAPTION)}
+          <strong>{Lz(steps[stepAt(steps, course)]?.text ?? L('', ''))}</strong> {Lz(CAPTION)}
         </>
       }
     />

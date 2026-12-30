@@ -1,10 +1,11 @@
 import { create } from 'zustand';
+import { courseOf, type Told } from '../storyClock';
 import { BOOK_CELLS_WITH_CROSSOVER, BOOK_COUNTS } from './model';
 
 export const LINKAGE_TABS = ['testcross', 'counts'] as const;
 export type LinkageTab = (typeof LINKAGE_TABS)[number];
 
-export interface LinkageState {
+export interface LinkageState extends Told {
   tab: LinkageTab;
   /** The F1 parent of the testcross: the male (no crossing over) or the female. */
   parent: 'male' | 'female';
@@ -19,8 +20,10 @@ export const useLinkage = create<LinkageState>()(() => ({
   parent: 'female',
   cells: BOOK_CELLS_WITH_CROSSOVER,
   counts: [...BOOK_COUNTS],
+  course: null,
 }));
 
+/** The learner's change, a file's (untrusted) inputs or the clock's place in the cross. */
 export function restoreLinkage(patch: Partial<Record<keyof LinkageState, unknown>>): void {
   const s = useLinkage.getState();
   const counts =
@@ -39,5 +42,6 @@ export function restoreLinkage(patch: Partial<Record<keyof LinkageState, unknown
         ? Math.min(1, Math.max(0, patch.cells))
         : s.cells,
     counts,
+    course: courseOf(patch.course),
   });
 }

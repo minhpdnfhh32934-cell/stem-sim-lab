@@ -18,28 +18,34 @@
 .operon__verdict--off {
   color: var(--chart-4);
 }
-.operon__reason,
-.operon__free {
+/* How it comes about: one step at a time, two lines kept so nothing below moves. */
+.operon__step {
   margin: 0;
+  min-height: 3em;
+  font-size: var(--text-content);
+  line-height: 1.5;
+}
+.operon__reason {
+  margin: 0;
+  color: var(--text-muted);
   font-size: var(--text-content);
 }
-.operon__free {
-  color: var(--text-muted);
+/* The DNA's boxes in the middle; the repressor above it, RNA polymerase and the mRNA below. */
+.operon__picture {
+  --dna: 104px;
+  position: relative;
+  height: calc(var(--dna) + var(--target) + 72px);
 }
-.operon__dna {
-  display: flex;
-  align-items: stretch;
-  gap: 2px;
-  padding: var(--space-6) 0 var(--space-6);
-  overflow-x: auto;
+.operon__picture > span {
+  position: absolute;
+  white-space: nowrap;
 }
 .operon__gene {
-  position: relative;
+  top: var(--dna);
   display: grid;
   place-items: center;
-  min-width: 72px;
-  min-height: var(--target);
-  padding: 0 var(--space-3);
+  height: var(--target);
+  overflow: hidden;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
@@ -48,9 +54,6 @@
 }
 .operon__gene--reg {
   border-style: dashed;
-}
-.operon__gene--z {
-  min-width: 96px;
 }
 .operon__gene--on {
   border-color: var(--chart-1);
@@ -61,33 +64,40 @@
   text-decoration: line-through;
 }
 .operon__gap {
-  flex: 0 0 var(--space-6);
-  align-self: center;
+  top: calc(var(--dna) + var(--target) / 2);
   border-top: 2px dashed var(--border-strong);
 }
 .operon__repressor,
+.operon__allolactose,
 .operon__pol {
-  position: absolute;
-  left: 50%;
   transform: translateX(-50%);
   padding: 2px var(--space-2);
+  border: 1px solid var(--molecule);
   border-radius: var(--radius-sm);
-  font-family: inherit;
+  background: color-mix(in srgb, var(--molecule) 25%, var(--bg-panel));
   font-size: var(--text-xs);
-  white-space: nowrap;
+  line-height: 18px;
 }
 .operon__repressor {
-  top: -28px;
-  background: var(--chart-4);
-  color: var(--bg-panel);
+  bottom: calc(100% - var(--dna) + 2px + 28px * var(--lift));
+  --molecule: var(--chart-4);
 }
+/* On the repressor once bound, above it before. */
+.operon__allolactose {
+  bottom: calc(100% - var(--dna) + 26px + 28px * var(--lift) + 24px * var(--free));
+  --molecule: var(--chart-2);
+}
+/* Kept whole at both ends of the DNA. */
 .operon__pol {
-  bottom: -28px;
-  background: var(--chart-2);
-  color: var(--bg-panel);
+  top: calc(var(--dna) + var(--target) + 4px + 20px * var(--away));
+  left: clamp(3.75rem, var(--x), 100% - 3.75rem);
+  --molecule: var(--chart-5);
 }
-.operon__pol--moving {
-  left: 120%;
+.operon__mrna {
+  top: calc(var(--dna) + var(--target) + 36px);
+  overflow: hidden;
+  border-top: 3px solid var(--chart-1);
+  font-size: var(--text-xs);
 }
 .operon__enzymes {
   display: grid;

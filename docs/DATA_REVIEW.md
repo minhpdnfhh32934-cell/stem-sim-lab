@@ -1311,6 +1311,32 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
   `strongSolutionH` đã có, test đối chiếu tới 10⁻⁸. Bài mở ở phần “Acid, base mạnh” với NaOH (trước đây: cho pH = 7).
 - **TODO:** Nhờ giáo viên xem chữ và câu mới ở CLK3-I4, và cách mở bài ở CLK3-I3, CLK3-I5, CLK3-I6.
 
+### CLK3 — chín bài Sinh học trên thanh thời gian chung (#495, 30/12/2026)
+
+Mọi mục đều `pending`. Bài tự chạy một lần khi mở, bằng thanh thời gian chung thay cho nút phát riêng. Thứ tự các bước là của bài học;
+độ dài mỗi bước, đường đi và nhịp là minh họa nên thanh không ghi thời gian. Số ở mọi vị trí do mô hình hay dữ liệu có sẵn của bài tính.
+Files: `clock.ts` của mỗi bài trong `src/biology/`, `src/biology/storyClock.ts`.
+
+- **CLK3-lacOperon (SGK SH12 KNTT Bài 3):** hình 2D nay theo cùng diễn biến với hình 3D (các vùng của DNA dài như hình 3D: minh họa).
+  Câu “Các gene cấu trúc được phiên mã” chỉ hiện khi RNA polymerase đã qua vùng O.
+- **CLK3-chromosomeMutation (Bài 12, Hình 12.1):** hình 2D vẽ đoạn NST đứt rồi mất, lặp, quay hay chuyển, cùng lời bốn bước của
+  R3D-chromosomeMutation-2; dòng “Sau: …” chỉ hiện khi các đoạn đã nối xong.
+- **CLK3-geneLinkage (Bài 11, Hình 11.1–11.3):** hình 2D mới: một tế bào giảm phân (bắt đôi, trao đổi chéo hay không, bốn giao tử), giao tử
+  bv của cá thể lai phân tích tới bên từng giao tử (“BV/bv” …). Bốn giao tử là các loại có thể có như R3D-geneLinkage-4. Số % chỉ hiện khi
+  các thanh đã lên hết.
+- **CLK3-sexLinkage (Bài 10):** trong bảng, trứng và tinh trùng của từng ô gặp nhau lần lượt; mỗi loại con chỉ được liệt kê khi các ô của nó đã có.
+- **CLK3-ecosystemEnergy (Bài 29, Hình 29.6):** câu mới “không lên bậc trên: … kcal/m²/năm” = năng lượng của bậc dưới trừ bậc trên, tính từ hai
+  số của bài. Nhờ giáo viên xem cách nói này: đây là phần chênh giữa hai số của tháp, bài không nêu nó đi đâu. Chỉ tháp năng lượng chuyển động.
+- **CLK3-ecologicalFactors (Bài 23, Hình 23.5):** nhiệt độ chạy từ −10 °C (cận dưới của ô nhập) tới nhiệt độ của bài; hình cái cây rủ
+  xuống theo đường cong minh họa, đổi màu theo khoảng (thuận lợi, ức chế, ngoài giới hạn). Câu mới “hình cái cây cũng là minh họa”.
+- **CLK3-evolutionEvidence (Bài 22, Bảng 22.1):** dải địa chất sáng dần từ kỉ cổ nhất tới nay. Mỗi kỉ ở trên màn hình lâu như nhau, không theo độ
+  dài thật (độ dài thật đọc ở dòng “Thời gian”). Phần “Bằng chứng phân tử” là bảng số nên đứng yên.
+- **CLK3-cellToDna:** sáu cấp lần lượt hiện ra, mỗi cấp lâu như nhau; lúc phóng vào cấp sau có nhãn “không theo tỉ lệ” như nút “Phóng to”.
+- **CLK3-virusStructure (SGK SH10 KNTT Bài 24, tr. 143–144):** hình nhỏ mới của năm giai đoạn, chỉ vẽ điều lời của bài đã nói về thể thực khuẩn:
+  bám, bơm DNA và để vỏ ở ngoài, tạo bốn bản sao, lắp ráp, thoát ra. Câu mới “Hình nhỏ chỉ minh họa ở thể thực khuẩn; hình
+  lớn không đổi theo giai đoạn.” (bỏ câu nhắc lại “mỗi loại virus có cơ chế riêng”, đã có ở giai đoạn 2). Virus có vỏ ngoài không có hình nhỏ riêng vì bài không nêu vỏ ngoài mới lấy từ đâu. Nhờ giáo viên xem hình có gây hiểu
+  nhầm (thể thực khuẩn vẽ hình khối đơn giản, không có đuôi) không.
+
 ### AUD — đợt kiểm lại toàn bộ bản máy tính (24/12/2026)
 
 - **review_status:** "pending"

@@ -16,6 +16,7 @@ import { useFmt } from '../../fmt';
 import { useShow3d } from '../../view3d/support';
 import { Bio3DToolbar } from '../../view3d/switch';
 import { TRANSITION, levelCaption, levelCard } from './card';
+import { GLIDE_FROM, isGliding } from './clock';
 import { drawZoom } from './draw2d';
 import {
   LEVELS,
@@ -87,12 +88,13 @@ export function ZoomButtons({ glide }: { glide: boolean }) {
   const Lz = useLocalized();
   const level = useCellZoom((s) => s.level);
   const moving = useCellZoom((s) => s.moving);
+  const gliding = useCellZoom(isGliding);
   const next = LEVEL_NAME[levelInfo(level + 1).id];
   return (
     <div className="zoom__buttons">
       {/* Floats above the buttons: showing it never resizes a bar the 3D camera keeps clear of
           (a resize mid-glide would turn the glide into a jump). */}
-      {moving && <span className="chem-chip chem-chip--qual zoom__moving">{Lz(TRANSITION)}</span>}
+      {gliding && <span className="chem-chip chem-chip--qual zoom__moving">{Lz(TRANSITION)}</span>}
       <button type="button" className="btn" disabled={moving || level === 0} onClick={zoomOut}>
         <ZoomOut size={18} aria-hidden="true" />
         {Lz(L('Thu nhỏ', 'Zoom out'))}
@@ -116,15 +118,17 @@ export function ZoomButtons({ glide }: { glide: boolean }) {
 function Zoom2D() {
   const Lz = useLocalized();
   const level = useCellZoom((s) => s.level);
+  // How far into the next level's spot the time bar has it (0 … 1).
+  const into = useCellZoom((s) => Math.max(0, (s.gone - GLIDE_FROM) / (1 - GLIDE_FROM)));
   const names = useNames(level);
   const len = useLength();
   const bar = len(levelInfo(level).barNm);
   const ref = useCanvas(
     (d) => {
-      drawZoom(d, level, names, bar);
+      drawZoom(d, level, names, bar, into);
     },
     false,
-    [level, names, bar],
+    [level, names, bar, into],
   );
   return (
     <div className="bio-view zoom2d">

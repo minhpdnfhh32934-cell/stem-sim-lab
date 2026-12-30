@@ -1,11 +1,16 @@
+import type { CSSProperties } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { LocalizedText } from '@/core/data/dataset';
 import { useCanvas } from '@/ui/canvas/useCanvas';
+import { cx } from '@/ui/cx';
 import { LabeledNumber } from '@/ui/ModuleControls';
 import { L, usePublishCard } from '../common';
+import { gone, shown } from '../view3d/primitives/story';
+import { MOTION } from '../view3d/texts';
 import { PYRAMID_CARD, PYRAMID_TITLE, TOLERANCE_CARD, TOLERANCE_TITLE } from './card';
+import { pyramidClock } from './clock';
 import {
   EFFICIENCY_AVERAGE,
   EFFICIENCY_RANGE,
@@ -16,7 +21,7 @@ import {
   zoneAt,
   type Zone,
 } from './model';
-import { restorePyramid, restoreTolerance, usePyramid, useTolerance } from './store';
+import { T_RANGE, restorePyramid, restoreTolerance, usePyramid, useTolerance } from './store';
 import '../bio.css';
 import '../heredity.css';
 import './ecology12.css';
@@ -48,6 +53,46 @@ const useN = () => {
 
 /* ───────── Bài 23: the tolerance curve ───────── */
 
+/** The bell of Hình 23.5: 0 at the limits, flat over the optimum. A shape, not data (0…1). */
+function photosynthesis(t: number): number {
+  const g = TOLERANCE;
+  if (t <= g.lower_limit || t >= g.upper_limit) return 0;
+  if (t >= g.optimum_from && t <= g.optimum_to) return 1;
+  const s =
+    t < g.optimum_from
+      ? (t - g.lower_limit) / (g.optimum_from - g.lower_limit)
+      : (g.upper_limit - t) / (g.upper_limit - g.optimum_to);
+  return Math.sin((s * Math.PI) / 2);
+}
+
+/** A plant that hangs its leaves as the curve falls (illustration), coloured by the zone. */
+function Plant({ t }: { t: number }) {
+  const droop = 1 - photosynthesis(t);
+  return (
+    <svg className={`eco-plant eco-plant--${zoneAt(t)}`} viewBox="-30 -58 60 72" aria-hidden="true">
+      <path
+        className="eco-plant__stem"
+        d={`M0 0C0 -20 ${String(3 * droop)} -30 ${String(8 * droop)} ${String(12 * droop - 50)}`}
+      />
+      {[-14, -26, -38].map((y, i) => (
+        <g key={y} transform={`translate(${String(droop * (1 + i))} ${String(y + droop * i * 2)})`}>
+          <path
+            className="eco-plant__leaf"
+            d="M0 0Q12 -11 24 0Q12 7 0 0"
+            transform={`rotate(${String(75 * droop - 20)})`}
+          />
+          <path
+            className="eco-plant__leaf"
+            d="M0 0Q-12 -11 -24 0Q-12 7 0 0"
+            transform={`rotate(${String(20 - 75 * droop)})`}
+          />
+        </g>
+      ))}
+      <path className="eco-plant__pot" d="M-13 0H13L10 13H-10Z" />
+    </svg>
+  );
+}
+
 export function ToleranceStage() {
   const Lz = useLocalized();
   const n = useN();
@@ -60,8 +105,7 @@ export function ToleranceStage() {
     ({ ctx, width, height, css }) => {
       // A bell shape between the limits, flat on top over the optimum (an illustration of
       // Hình 23.5); the zones and the marker carry the book's numbers.
-      const lo = -10;
-      const hi = 50;
+      const [lo, hi] = T_RANGE;
       const x0 = 40;
       const x1 = width - 20;
       const base = height - 66;
@@ -79,22 +123,13 @@ export function ToleranceStage() {
         ctx.fillRect(X(a), top, X(b) - X(a), base - top);
       }
       ctx.globalAlpha = 1;
-      const level = (v: number) => {
-        if (v <= g.lower_limit || v >= g.upper_limit) return 0;
-        if (v >= g.optimum_from && v <= g.optimum_to) return 1;
-        const s =
-          v < g.optimum_from
-            ? (v - g.lower_limit) / (g.optimum_from - g.lower_limit)
-            : (g.upper_limit - v) / (g.upper_limit - g.optimum_to);
-        return Math.sin((s * Math.PI) / 2);
-      };
+      const level = (v: number) => base - photosynthesis(v) * (base - top - 10);
       ctx.strokeStyle = css('--chart-4');
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       for (let v = g.lower_limit; v <= g.upper_limit; v += 0.25) {
-        const y = base - level(v) * (base - top - 10);
-        if (v === g.lower_limit) ctx.moveTo(X(v), y);
-        else ctx.lineTo(X(v), y);
+        if (v === g.lower_limit) ctx.moveTo(X(v), level(v));
+        else ctx.lineTo(X(v), level(v));
       }
       ctx.stroke();
       ctx.strokeStyle = css('--text-muted');
@@ -131,18 +166,21 @@ export function ToleranceStage() {
         });
       }
       // The learner's temperature.
-      const cx = X(Math.min(hi, Math.max(lo, t)));
+      const at = X(t);
       ctx.strokeStyle = css('--accent');
       ctx.lineWidth = 2;
       ctx.setLineDash([5, 4]);
       ctx.beginPath();
-      ctx.moveTo(cx, top);
-      ctx.lineTo(cx, base);
+      ctx.moveTo(at, top);
+      ctx.lineTo(at, base);
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = css('--accent');
+      ctx.beginPath();
+      ctx.arc(at, level(t), 5, 0, 2 * Math.PI);
+      ctx.fill();
       ctx.font = 'bold 13px system-ui, sans-serif';
-      ctx.fillText(`${n(t)} °C`, cx, base + 54);
+      ctx.fillText(`${n(t)} °C`, at, base + 54);
     },
     false,
     [t, locale],
@@ -171,12 +209,15 @@ export function ToleranceStage() {
             L(`${n(t)} °C: ${ZONE_TEXT[zone].vi}`, `${n(t)} °C: ${ZONE_TEXT[zone].en}`),
           )}
         />
-        <p className="heredity__verdict eco-zone">{Lz(ZONE_TEXT[zone])}</p>
+        <div className="eco-state">
+          <Plant t={t} />
+          <p className="heredity__verdict eco-zone">{Lz(ZONE_TEXT[zone])}</p>
+        </div>
         <p className="heredity__note">
           {Lz(
             L(
-              `Ví dụ của sách (tr. 125): thực vật quang hợp tốt ở ${n(g.optimum_from)} – ${n(g.optimum_to)} °C; cây ngừng quang hợp và hô hấp ở nhiệt độ thấp hơn ${n(g.lower_limit)} °C hoặc cao hơn ${n(g.upper_limit)} °C. Đường cong chỉ minh họa hình dạng của Hình 23.5.`,
-              `The book’s example (p. 125): plants photosynthesise best at ${n(g.optimum_from)} – ${n(g.optimum_to)} °C and stop photosynthesising and respiring below ${n(g.lower_limit)} °C or above ${n(g.upper_limit)} °C. The curve only shows the shape of Figure 23.5.`,
+              `Ví dụ của sách (tr. 125): thực vật quang hợp tốt ở ${n(g.optimum_from)} – ${n(g.optimum_to)} °C; cây ngừng quang hợp và hô hấp ở nhiệt độ thấp hơn ${n(g.lower_limit)} °C hoặc cao hơn ${n(g.upper_limit)} °C. Đường cong chỉ minh họa hình dạng của Hình 23.5; hình cái cây cũng là minh họa.`,
+              `The book’s example (p. 125): plants photosynthesise best at ${n(g.optimum_from)} – ${n(g.optimum_to)} °C and stop photosynthesising and respiring below ${n(g.lower_limit)} °C or above ${n(g.upper_limit)} °C. The curve only shows the shape of Figure 23.5; the plant is an illustration too.`,
             ),
           )}
         </p>
@@ -194,8 +235,8 @@ export function TolerancePanel() {
         label={Lz(L('Nhiệt độ môi trường (°C)', 'Temperature (°C)'))}
         value={t}
         step={1}
-        min={-10}
-        max={50}
+        min={T_RANGE[0]}
+        max={T_RANGE[1]}
         onChange={(v) => {
           restoreTolerance({ t: v });
         }}
@@ -229,13 +270,17 @@ const LEVEL_TOKEN = ['--chart-3', '--chart-6', '--chart-2', '--chart-4'];
 export function PyramidStage() {
   const Lz = useLocalized();
   const n = useN();
-  const id = usePyramid((s) => s.pyramid);
+  const { pyramid: id, course } = usePyramid();
   const p = PYRAMIDS.find((x) => x.id === id);
   usePublishCard(PYRAMID_CARD);
   if (!p) return null;
   const max = Math.max(...p.levels.map((l) => l.value));
   const eff = p.kind === 'energy' ? efficiencies(p) : [];
   const pct = (x: number) => `${n(100 * x)} %`;
+  /** How far the energy of level k + 1 has come up from the level below (other pyramids: there). */
+  const up = (k: number) => (p.kind === 'energy' ? gone(course, k) : 1);
+  const width = (value: number) => `max(6px, ${String((100 * value) / max)}%)`;
+  const unit = Lz(UNIT_NAME[p.unit] ?? L(p.unit, p.unit));
   return (
     <div className="bio-view">
       <div className="chem-overlay">
@@ -245,22 +290,42 @@ export function PyramidStage() {
         <span className="chem-chip">{Lz(KIND_NAME[p.kind] ?? L(p.kind, p.kind))}</span>
       </div>
       <div className="bio-scroll heredity">
-        <p className="heredity__cross">{`${Lz(p.place)} (${Lz(UNIT_NAME[p.unit] ?? L(p.unit, p.unit))})`}</p>
+        <p className="heredity__cross">{`${Lz(p.place)} (${unit})`}</p>
         <ol className="eco-pyramid" aria-label={Lz(KIND_NAME[p.kind] ?? L(p.kind, p.kind))}>
-          {[...p.levels].reverse().map((l) => (
-            <li key={l.level} className="eco-pyramid__row">
-              <span
-                className="eco-pyramid__bar"
-                style={{
-                  width: `max(6px, ${(100 * l.value) / max}%)`,
-                  background: `var(${LEVEL_TOKEN[l.level - 1] ?? '--chart-1'})`,
-                }}
-              />
-              <span className="eco-pyramid__label">{`${Lz(l.name)}: ${n(l.value, 0)}`}</span>
-            </li>
-          ))}
+          {[...p.levels].reverse().map((l) => {
+            const left = l.level < p.levels.length ? up(l.level) : 1;
+            // The bar has come up before its label is written where it passed.
+            const risen = up(l.level - 1);
+            const above = p.levels.find((x) => x.level === l.level + 1)?.value ?? 0;
+            return (
+              <li
+                key={l.level}
+                className="eco-pyramid__row"
+                style={
+                  {
+                    '--level': `var(${LEVEL_TOKEN[l.level - 1] ?? '--chart-1'})`,
+                    '--bar': width(l.value),
+                    '--up': Math.min(1, risen / 0.7),
+                    // What the level above does not get leaves while the rest goes up.
+                    '--left': left,
+                  } as CSSProperties
+                }
+              >
+                {left > 0 && left < 1 && (
+                  <span className="eco-pyramid__lost" style={{ width: width(l.value - above) }} />
+                )}
+                <span
+                  className={cx('eco-pyramid__bar', l.level > 1 && 'eco-pyramid__bar--rising')}
+                />
+                <span
+                  className="eco-pyramid__label"
+                  style={shown((risen - 0.7) / 0.3)}
+                >{`${Lz(l.name)}: ${n(l.value, 0)}`}</span>
+              </li>
+            );
+          })}
         </ol>
-        <p className="heredity__verdict eco-shape">
+        <p className="heredity__verdict eco-shape" style={shown(up(p.levels.length - 1))}>
           {Lz(
             upright(p)
               ? L(
@@ -276,8 +341,8 @@ export function PyramidStage() {
         {eff.length > 0 && (
           <ul className="heredity__result eco-efficiency">
             {eff.map((e, i) => (
-              <li key={i}>
-                {`${Lz(L('Bậc', 'Level'))} ${i + 1} → ${i + 2}: H = ${n(p.levels[i + 1]?.value ?? 0, 0)} / ${n(p.levels[i]?.value ?? 0, 0)} ≈ ${pct(e)}`}
+              <li key={i} style={shown(up(i + 1))}>
+                {`${Lz(L('Bậc', 'Level'))} ${i + 1} → ${i + 2}: H = ${n(p.levels[i + 1]?.value ?? 0, 0)} / ${n(p.levels[i]?.value ?? 0, 0)} ≈ ${pct(e)}; ${Lz(L('không lên bậc trên', 'not passed on'))}: ${n((p.levels[i]?.value ?? 0) - (p.levels[i + 1]?.value ?? 0), 0)} ${unit}`}
               </li>
             ))}
           </ul>
@@ -289,6 +354,7 @@ export function PyramidStage() {
               `Ecological efficiency averages about ${pct(EFFICIENCY_AVERAGE)}, in practice ${pct(EFFICIENCY_RANGE[0])} – ${pct(EFFICIENCY_RANGE[1])} (pp. 158–159).`,
             ),
           )}
+          {p.kind === 'energy' && ` ${Lz(MOTION)}`}
         </p>
       </div>
     </div>
@@ -306,6 +372,7 @@ export function PyramidPanel() {
           value={id}
           onChange={(e) => {
             restorePyramid({ pyramid: e.target.value });
+            pyramidClock.open();
           }}
         >
           {PYRAMIDS.map((p) => (

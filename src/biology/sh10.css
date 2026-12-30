@@ -161,6 +161,33 @@
 .virus-steps p {
   margin: 0;
 }
+/* The stage as a small picture, its sentence beside it. */
+.virus-steps__stage {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+.virus-cycle {
+  display: block;
+  width: 100%;
+}
+.virus-cycle__host {
+  fill: var(--accent-soft);
+  stroke: var(--border-strong);
+  stroke-width: 2;
+}
+.virus-cycle__coat {
+  fill: color-mix(in srgb, var(--chart-2) 35%, var(--bg-panel));
+  stroke: var(--chart-2);
+  stroke-width: 1.5;
+}
+.virus-cycle__core {
+  fill: none;
+  stroke: var(--subject-biology);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
 
 /* Bài 21: the culture as figures in a dish, beside its curve. */
 .mg-growth {

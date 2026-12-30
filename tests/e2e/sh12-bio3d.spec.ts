@@ -1,6 +1,6 @@
 declare const process: { env: Record<string, string | undefined> };
 import { expect, test, type Page } from '@playwright/test';
-import { openTopic } from './nav';
+import { openTopic, openingRunOver } from './nav';
 
 /**
  * Round 6h of #302: the Sinh học 12 lessons in 3D. What is bound, free or transcribed comes from
@@ -55,7 +55,7 @@ test('Operon lac in 3D: repressed without lactose, transcribed with it', async (
   await expect(view.getByText('Các gene cấu trúc được phiên mã')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('operon-3d.png') });
   await view.getByRole('radio', { name: '2D' }).click();
-  await expect(page.locator('.operon__dna')).toBeVisible();
+  await expect(page.locator('.operon__picture')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -75,8 +75,8 @@ test('Di truyền giới tính in 3D: Morgan’s cross, four cells, sons get the
   const s = await state<S>(page, 'sexLinkage');
   expect(s?.cells.every((c) => c.dominant)).toBe(true);
   expect(s?.cells.filter((c) => c.sex === 'male').map((c) => c.alleles)).toEqual(['A', 'A']);
-  // The cross plays in four steps; the last one shows the children with their names.
-  await view.getByRole('button', { name: 'Đời con', exact: true }).click();
+  // The cross plays in four steps on the time bar; the last one shows the children with names.
+  await openingRunOver(page);
   await expect(view.getByText('XᴬXᵃ · mắt đỏ · 1/4').first()).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('sexlinked-3d.png') });
   expect(errors).toEqual([]);
@@ -97,8 +97,8 @@ test('Liên kết gene in 3D: the bivalent crosses over; the columns are 41,5 : 
   // Opens on the F1 female, 34 % of cells crossing over (Hình 11.2–11.3).
   const h = (await state<S>(page, 'geneLinkage'))?.heights ?? [];
   expect(h.map((x) => Math.round(x * 100) / 1000)).toEqual([0.415, 0.415, 0.085, 0.085]);
-  // Meiosis plays in four steps; the last one shows the columns with their shares.
-  await view.getByRole('button', { name: 'Đời con Fa', exact: true }).click();
+  // Meiosis plays in four steps on the time bar; the last one shows the columns with their shares.
+  await openingRunOver(page);
   await expect(view.getByText('41,5 %').first()).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('linkage-3d.png') });
   expect(errors).toEqual([]);
