@@ -92,7 +92,8 @@ float mirrored( vec3 r ) {
   float above = mix( 0.72, 1.05, smoothstep( 0.0, 0.7, r.y ) );
   float below = mix( 0.62, 0.2, smoothstep( - 0.95, - 0.04, r.y ) );
   vec2 q = r.xz / max( r.y, 0.05 );
-  float lamp = smoothstep( 0.34, 0.24, abs( abs( q.x ) - 0.75 ) ) * smoothstep( 1.2, 1.05, abs( q.y ) );
+  float lamp = ( 1.0 - smoothstep( 0.24, 0.34, abs( abs( q.x ) - 0.75 ) ) )
+    * ( 1.0 - smoothstep( 1.05, 1.2, abs( q.y ) ) );
   return mix( below, above, smoothstep( - 0.05, 0.03, r.y ) ) + 1.1 * lamp * step( 0.0, r.y );
 }`;
 
