@@ -564,6 +564,7 @@
     "analysis.head": "{experiment} — phân tích dữ liệu",
     "analysis.empty": "Chưa có lần chạy hoàn tất: mỗi lần chạy tự kết thúc sẽ thêm một điểm vào đây.",
     "analysis.groupOption": "{value} ({n} lần chạy)",
+    "analysis.groupOptionOne": "{value} ({n} lần chạy)",
     "analysis.hint": "Mỗi lần chạy hoàn tất với {group} cho một điểm, đọc từ bản ghi của chính nó. Bỏ chọn một lần chạy để loại nó khỏi phép khớp. Lần chạy bị dừng chưa tự kết thúc nên không được liệt kê.",
     "analysis.use": "Khớp",
     "analysis.run": "Lần chạy",
