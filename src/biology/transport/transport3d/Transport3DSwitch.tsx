@@ -19,7 +19,7 @@ export function Transport3DSwitch() {
           { id: '2d', label: L('2D', '2D') },
         ]}
         onChange={(v) => {
-          if (v === '2d') useTransport3D.setState({ selected: null, playing: false });
+          if (v === '2d') useTransport3D.setState({ selected: null });
           useTransport.setState({ view3d: v === '3d' });
         }}
       />

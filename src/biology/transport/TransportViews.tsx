@@ -6,7 +6,6 @@ import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { XYChart } from '@/ui/charts/XYChart';
 import { prefersReducedMotion } from '@/ui/three/availability';
-import { useFrameLoop } from '@/ui/three/loop';
 import { L, usePublishCard } from '../common';
 import { useFmt } from '../fmt';
 import { MoreInBasic, Range } from '../ui';
@@ -23,10 +22,10 @@ import type { DiffusionFrame, DiffusionModel3D } from './transport3d/diffusion';
 import { diffusionPlan } from './transport3d/diffusionLayout';
 import { diffusionPicture, osmosisPicture, type Fmt } from './transport3d/facts';
 import type { OsmosisFrame, OsmosisModel3D } from './transport3d/osmosis';
-import { advanceTransport, pageOf, shownMoment, useTransportRun } from './transport3d/run';
+import { useTransportRun } from './transport3d/run';
 import { useTransport3D } from './transport3d/store';
 import { Transport3DSwitch } from './transport3d/Transport3DSwitch';
-import { TransportPlayer } from './transport3d/TransportPlayer';
+import { TransportReadout } from './transport3d/TransportReadout';
 import '../bio.css';
 import { No3dNotice } from '../view3d/No3dNotice';
 
@@ -194,13 +193,8 @@ function DiffusionOsmosis2D({ notice }: { notice: string | undefined }) {
   usePublishCard(mode === 'diffusion' ? DIFFUSION_CARD : OSMOSIS_CARD);
   const Lz = useLocalized();
   const fmt = useViewFmt();
-  // The 3D view's clock and model: the same moment in both pictures.
+  // The 3D view's model: the same moment of the time bar in both pictures.
   const run = useTransportRun();
-  const playing = useTransport3D((s) => s.playing);
-  useFrameLoop(playing, (dt) => {
-    advanceTransport(dt, run.span);
-    return true;
-  });
   const { view } = run;
   return (
     <div className="bio-view tr2d">
@@ -216,7 +210,7 @@ function DiffusionOsmosis2D({ notice }: { notice: string | undefined }) {
           <OsmosisCanvas model={view.model} frame={view.frame} />
         )}
       </div>
-      <TransportPlayer run={run} fmt={fmt} />
+      <TransportReadout run={run} fmt={fmt} />
       {view.mode === 'diffusion' && (
         <p className="m3d__caption">
           {Lz(DIFFUSION_ILLUSTRATION)} {view.model.blocked && Lz(BLOCKED_NOTE)}
@@ -388,9 +382,7 @@ export function DiffusionOsmosisBottom() {
   const st = useTransport();
   const osm = useOsmosis();
   // The run on the stage: the span it is in and the moment it shows.
-  const run = useTransport3D();
-  const { t, osmosis } = run;
-  const page = pageOf(run, st.mode === 'diffusion' ? fickTimeEnd(st.v1, st.v2, st.pa) : osm.tEnd);
+  const { t, page, osmosis } = useTransport3D();
   const traj = page > 0 && osmosis ? osmosis.traj : osm.traj;
   const fick = useMemo(() => {
     const tEnd = fickTimeEnd(st.v1, st.v2, st.pa);
@@ -405,7 +397,7 @@ export function DiffusionOsmosisBottom() {
       <div className="gas-bottom gas-bottom--single">
         <XYChart
           x={fick.x}
-          marker={shownMoment(t, page, fick.tEnd)}
+          marker={page * fick.tEnd + t}
           series={[
             { label: 'C₁', y: fick.c1, at: (m) => fick.at(m).c1 },
             { label: 'C₂', y: fick.c2, at: (m) => fick.at(m).c2, color: 3 },
@@ -427,7 +419,7 @@ export function DiffusionOsmosisBottom() {
     <div className="gas-bottom gas-bottom--single">
       <XYChart
         x={traj.t}
-        marker={shownMoment(t, page, osm.tEnd)}
+        marker={page * osm.tEnd + t}
         series={[
           { label: 'Δh(t)', y: dh },
           {
