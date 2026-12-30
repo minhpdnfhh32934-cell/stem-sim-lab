@@ -209,7 +209,7 @@ export class SkyGlass {
   private readonly sun: [number, number, number] = [0, 1, 0];
 
   /** `still`: less motion asked for, the clouds stand. */
-  constructor(private readonly still: boolean) {
+  constructor(public still: boolean) {
     const { material, uniforms } = this;
     material.customProgramCacheKey = () => 'sky-glass';
     material.onBeforeCompile = (shader) => {

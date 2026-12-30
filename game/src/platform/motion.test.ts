@@ -27,6 +27,7 @@ describe("the page's motion", () => {
       vi.stubGlobal('matchMedia', () => ({
         matches: system,
         addEventListener: (_: string, change: () => void) => changes.push(change),
+        removeEventListener: (_: string, change: () => void) => drop(change),
       }));
       vi.stubGlobal(
         'MutationObserver',
@@ -37,13 +38,25 @@ describe("the page's motion", () => {
             expect(options.attributeFilter).toEqual(['data-motion']);
             changes.push(this.change);
           }
+          disconnect() {
+            drop(this.change);
+          }
         },
       );
-      (await import('./motion')).markMotion();
+      const motion = await import('./motion');
+      motion.markMotion();
+      return motion;
     };
+    const drop = (change: () => void) => changes.splice(changes.lastIndexOf(change), 1);
     const changed = () => changes.forEach((change) => change());
 
-    await start(true);
+    const { watchMotion } = await start(true);
+    expect(changes).toHaveLength(2);
+    const told = vi.fn(); // the renderer's: what moves by itself follows during play
+    const stop = watchMotion(told);
+    changes.forEach((change) => change());
+    expect(told).toHaveBeenCalledTimes(2);
+    stop();
     expect(changes).toHaveLength(2);
     expect(page.dataset.motion).toBe('reduce'); // SimLab's, though the system asks for nothing
     simlab = false;

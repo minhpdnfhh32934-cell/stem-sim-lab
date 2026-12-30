@@ -15,8 +15,8 @@ import { joinedVessels } from './vessels';
 /** What a decoration is built with. */
 export interface AmbientTools {
   readonly palette: Palette;
-  /** Less motion asked for: it stands in its best still pose and never moves. */
-  readonly still: boolean;
+  /** Less motion asked for: it stands in its best still pose. It may change during play. */
+  still: boolean;
   readonly sizeOf: SizeOf;
 }
 

@@ -31,7 +31,8 @@ export class DarkroomGlow {
 
   constructor(
     private readonly palette: Palette,
-    private readonly still: boolean,
+    /** Less motion asked for: it may change during play. */
+    public still: boolean,
   ) {}
 
   /**
@@ -75,12 +76,14 @@ export class DarkroomGlow {
 
   /** The glow and the sparks moved on by dt (s), while a darkroom is awake. */
   update(dt: number, awake: (roomId: string) => boolean): void {
-    if (this.still || this.sparks.length === 0) return;
     let any = false;
     for (let i = 0; i < this.sparks.length; i++) {
-      if (awake(this.sparks[i]?.roomId ?? '')) any = true;
+      const spark = this.sparks[i];
+      if (!spark) continue;
+      spark.mesh.visible = !this.still;
+      if (awake(spark.roomId)) any = true;
     }
-    if (!any) return;
+    if (!any || this.still) return;
     this.time += dt;
     const t = this.time;
     this.spectrum ??= SPECTRUM.map((finish) => this.palette.finish(finish));

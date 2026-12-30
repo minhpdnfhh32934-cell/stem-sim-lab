@@ -61,4 +61,17 @@ describe('the darkroom glow', () => {
     expect(spark.position.toArray()).toEqual([0, 3, 0]);
     expect(palette.finish('spectrum-red').emissiveIntensity).toBe(1);
   });
+
+  it('follows reduced motion asked for during play, and no more', () => {
+    const { glow, spark } = setUp();
+    glow.update(1, () => true);
+    glow.still = true;
+    glow.update(1, () => true);
+    expect(spark.visible).toBe(false);
+    expect(spark.position.z).toBeCloseTo(1.6, 9);
+    glow.still = false;
+    glow.update(1, () => true);
+    expect(spark.visible).toBe(true);
+    expect(spark.position.z).toBeCloseTo(3.2, 9);
+  });
 });

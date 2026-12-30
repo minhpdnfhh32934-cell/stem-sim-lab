@@ -194,7 +194,7 @@ export class Sunlight {
   private readonly way = new THREE.Vector2();
 
   /** `still`: less motion asked for; its patches lie still, and step as the player changes rooms. */
-  constructor(private readonly still: boolean) {}
+  constructor(public still: boolean) {}
 
   /** The windows of the rooms there are, the player's room first. */
   look(panes: readonly SunPane[], roof: SunRoof | null, roomId: string | null): void {

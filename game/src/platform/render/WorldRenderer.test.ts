@@ -1119,7 +1119,7 @@ describe('a world entry in sight of a mirror', () => {
   });
 });
 
-describe('a renderer gone, a city that fails, a lost context (2026-12-30)', () => {
+describe('a renderer gone, a city that fails, a lost context, a setting changed (2026-12-30)', () => {
   interface Parts {
     renderer: unknown;
     warming: { batch: number } | null;
@@ -1141,6 +1141,11 @@ describe('a renderer gone, a city that fails, a lost context (2026-12-30)', () =
     shadowCache: { invalidate(): void } | null;
     applyQuality(): void;
     contextRestored(): void;
+    readonly ambientTools: { readonly still: boolean };
+    followMotion(): void;
+    syncCity(): void;
+    cityInView(): unknown;
+    drawFrame(device: unknown, dt: number): void;
   }
   const make = () => {
     const world = new WorldRenderer({} as HTMLElement, game, {} as HTMLCanvasElement);
@@ -1256,5 +1261,32 @@ describe('a renderer gone, a city that fails, a lost context (2026-12-30)', () =
     expect([view.pmrem, view.reflectedRoom, view.roomEnvironments.size]).toEqual([null, null, 0]);
     expect(apply).toHaveBeenCalledTimes(1);
     expect(invalidate).toHaveBeenCalledTimes(1);
+  });
+
+  it('what moves by itself follows reduced motion during play, the city’s traffic too', () => {
+    let still = false;
+    vi.stubGlobal('matchMedia', () => ({ matches: still }));
+    const view = make();
+    const moving = view as unknown as Record<string, { still?: boolean; reduced?: boolean }>;
+    const asked = () =>
+      [
+        'darkroomGlow',
+        'skyGlass',
+        'sunlight',
+        'eyes',
+        'stationLight',
+        'ambientTools',
+        'npcActors',
+      ].map((part) => moving[part]?.still ?? moving[part]?.reduced);
+    const city = { scene: new THREE.Scene(), camera: null, update: vi.fn() };
+    vi.spyOn(view, 'syncCity').mockImplementation(() => undefined);
+    vi.spyOn(view, 'cityInView').mockReturnValue(city);
+    for (const less of [false, true, false]) {
+      still = less;
+      view.followMotion();
+      expect(asked()).toEqual(Array(7).fill(less));
+      view.drawFrame(device, 0.5);
+      expect(city.update.mock.lastCall?.[2]).toBe(less ? 0 : 0.5);
+    }
   });
 });

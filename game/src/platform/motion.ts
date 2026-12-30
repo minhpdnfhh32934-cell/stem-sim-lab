@@ -12,10 +12,18 @@ export function markMotion(): void {
     document.documentElement.dataset.motion = prefersReducedMotion() ? 'reduce' : 'full';
   };
   mark();
-  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', mark);
-  if (!simlabGame()) return;
+  watchMotion(mark);
+}
+
+/** Calls `changed` whenever less motion may be asked for, or no more, until its answer is called. */
+export function watchMotion(changed: () => void): () => void {
+  const system = matchMedia('(prefers-reduced-motion: reduce)');
+  system.addEventListener('change', changed);
   // SimLab writes its choice on its own <html>: only the moment is taken from there.
-  new MutationObserver(mark).observe(window.parent.document.documentElement, {
-    attributeFilter: ['data-motion'],
-  });
+  const simlab = simlabGame() ? new MutationObserver(changed) : null;
+  simlab?.observe(window.parent.document.documentElement, { attributeFilter: ['data-motion'] });
+  return () => {
+    system.removeEventListener('change', changed);
+    simlab?.disconnect();
+  };
 }

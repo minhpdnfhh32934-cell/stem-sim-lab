@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { RoomDefinition } from '../../../world/definitions';
 import type { SizeOf } from '../dress';
 import { painted } from '../dress/paint';
-import type { Ambient } from './index';
+import type { Ambient, AmbientTools } from './index';
 import { Show } from './show';
 
 /** A law of physics drawn as one mesh, moved in its vertex shader. */
@@ -190,8 +190,16 @@ const ease = (x: number) => x * x * (3 - 2 * x);
 export function lawPiece(law: Law): Ambient {
   let room: RoomDefinition | null = null;
   let mesh: THREE.Mesh<THREE.BufferGeometry, LawMaterial> | null = null;
+  let asked: AmbientTools | null = null;
   let still = false;
   let show = new Show(law.seconds, law.againS);
+  /** From its rest, or stood in its still pose. */
+  const begin = (uniforms: LawMaterial['uniforms'], tools: AmbientTools) => {
+    ({ still } = tools);
+    show = new Show(law.seconds, law.againS);
+    law.pose(uniforms, still ? law.stillAt : -1, 1, 0);
+    if (mesh && law.hidden) mesh.visible = false;
+  };
   return {
     add(into, group, materials, tools) {
       if (!law.isIn(into)) return;
@@ -206,13 +214,13 @@ export function lawPiece(law: Law): Ambient {
       mesh.userData = { part: 'skirting', roomId: into.id }; // receives shadows, casts none
       group.add(mesh);
       room = into;
-      ({ still } = tools);
-      show = new Show(law.seconds, law.againS);
-      law.pose(material.uniforms, still ? law.stillAt : -1, 1, 0);
-      if (law.hidden) mesh.visible = false;
+      asked = tools;
+      begin(material.uniforms, tools);
     },
     update(dt, life, awake) {
-      if (!mesh || !room || still) return;
+      if (!mesh || !room || !asked) return;
+      if (asked.still !== still) begin(mesh.material.uniforms, asked);
+      if (still) return;
       show.update(dt, life, room);
       if (!awake(room.id)) return;
       law.pose(mesh.material.uniforms, show.t, 1 - ease(life.quiet), dt);

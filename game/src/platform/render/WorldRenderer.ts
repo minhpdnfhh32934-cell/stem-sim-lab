@@ -129,6 +129,7 @@ import {
 import { type ExplainAnchor, ExplainFraming } from './explainFraming';
 import { AssemblyStage } from './assemblyStage';
 import { type StudioRect, StudioView } from './studioView';
+import { watchMotion } from '../motion';
 import { prefersReducedMotion } from './assemblyHandTimeline';
 import { AMBIENTS, type AmbientTools } from './ambient';
 import { LifeWatch } from './ambient/life';
@@ -1011,6 +1012,7 @@ export class WorldRenderer implements GameSystem {
     this.resize();
 
     const s = this.subscriptions;
+    s.add(watchMotion(() => this.followMotion()));
     this.followScenes(s);
     s.add(this.game.addAttachSettle((sceneId) => this.precompile(sceneId)));
     // A world entry is shown once its scene is ready for its first frame (prepareEntry).
@@ -1031,6 +1033,18 @@ export class WorldRenderer implements GameSystem {
     this.pmrem = null;
     this.dropRoomReflections(); // the generated room is made anew, the captured ones as visited
     this.shadowCache?.invalidate();
+  }
+
+  /** Less motion asked for, or no more: what moves by itself follows during play too. */
+  private followMotion(): void {
+    const still = prefersReducedMotion();
+    this.darkroomGlow.still = still;
+    this.skyGlass.still = still;
+    this.sunlight.still = still;
+    this.eyes.still = still;
+    this.stationLight.still = still;
+    this.ambientTools.still = still;
+    this.npcActors.reduced = still;
   }
 
   /** The device drawing now (null before init and after dispose). */
@@ -1384,7 +1398,10 @@ export class WorldRenderer implements GameSystem {
     if (this.renderer) this.warmStep(this.renderer, dt);
     this.syncCity(dt);
     const city = this.cityInView();
-    if (city) city.update(this.camera, this.game.state.world.clockS, dt);
+    // Its traffic stands with less motion asked for.
+    if (city) {
+      city.update(this.camera, this.game.state.world.clockS, this.ambientTools.still ? 0 : dt);
+    }
     const background = this.scene.background;
     if (city) this.scene.background = null; // a colour background would clear the city away
     this.shadowArmed = true;

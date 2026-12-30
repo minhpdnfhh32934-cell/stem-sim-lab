@@ -113,7 +113,7 @@ function setUp(make: () => Ambient, still = false) {
       ambient.update(0.1, life, () => awake);
     }
   };
-  return { ambient, palette, materials, group, meshes, pose, play };
+  return { ambient, palette, tools, materials, group, meshes, pose, play };
 }
 
 describe('the moving decorations', () => {
@@ -224,6 +224,29 @@ describe('the moving decorations', () => {
       expect((meshes[0]?.geometry.index?.count ?? 0) / 3, make.name).toBeLessThan(8000);
     }
   });
+});
+
+describe('the moving decorations, the setting changed during play', () => {
+  it.each(AMBIENTS.map((make, i) => [make.name || `ambient ${i}`, make] as const))(
+    'follow reduced motion asked for, and no more: %s',
+    (_, make) => {
+      const { meshes, tools, pose, play } = setUp(make);
+      const roomId = String(meshes[0]?.userData.roomId);
+      play(1, 0, roomId);
+      tools.still = true;
+      play(0.1, 0, roomId);
+      const posed = pose();
+      // Its best still pose; the magnet and the charge stop where they are on their round.
+      if (!/compassWall|chargeArrows/.test(make.name)) {
+        expect(posed).toBe(setUp(make, true).pose());
+      }
+      play(5, 0, roomId);
+      expect(pose()).toBe(posed);
+      tools.still = false;
+      for (let s = 0; s < 10 && pose() === posed; s++) play(1, 0, roomId);
+      expect(pose()).not.toBe(posed);
+    },
+  );
 });
 
 describe.each([sample, ...AMBIENTS].map((make, i) => [make.name || `ambient ${i}`, make] as const))(

@@ -15,7 +15,7 @@ export class Eyes {
   /** 0 used to the light … 1 to the dark; null: not opened yet (a save in a dark room starts used to it). */
   private used: number | null = null;
 
-  constructor(private readonly still: boolean) {}
+  constructor(public still: boolean) {}
 
   update(dt: number, dark: boolean): number {
     if (this.used === null || this.still) this.used = dark ? 1 : 0;
@@ -40,7 +40,7 @@ export class StationLight {
   private z = 0;
   private gain = 0;
 
-  constructor(private readonly still: boolean) {}
+  constructor(public still: boolean) {}
 
   update(dt: number, { station, run }: Pick<Life, 'station' | 'run'>): void {
     const near = station !== null && station.distance < NEAR_M ? station : null;
