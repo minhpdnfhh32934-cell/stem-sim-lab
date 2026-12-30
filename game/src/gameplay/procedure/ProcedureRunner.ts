@@ -85,7 +85,7 @@ interface Active extends RunningRun {
   fresh: boolean;
 }
 
-/** AFFORDANCE: a run's things are all this near the player (m, along the floor), or it cannot start. */
+/** AFFORDANCE: a run's things are all this near the player (m, along the floor), or it does not go on. */
 const NEAR_M = 4.5;
 /** Something performed this often for one step without the step being done: given up. */
 const MAX_TRIES = 4;
@@ -180,7 +180,7 @@ export class ProcedureRunner {
       this.stop(null);
       return;
     }
-    if (this.leaves(a) || this.deps.occupied()) {
+    if (this.leaves(a) || this.deps.occupied() || (a.at && !this.near(a.at))) {
       this.stop(this.halfway());
       return;
     }
@@ -259,19 +259,15 @@ export class ProcedureRunner {
   /** Why it cannot start now, or null. */
   private blocked(p: ProcedureDefinition, first: number, last: number): string | null {
     if (this.rules.currentIndex(p) < first) return this.rules.notYet(p);
-    const { position } = this.deps.state.player;
     for (let i = first; i <= last; i++) {
       const step = p.steps[i];
       if (!step || !this.isLeft(p, i)) continue;
-      const entity = this.nearest(p, stepItem(step));
-      if (!entity) continue;
-      const [x, , z] = entity.pose.position;
-      if (Math.hypot(x - position[0], z - position[2]) > NEAR_M) return this.rules.notYet(p);
+      if (!this.near(this.nearest(p, stepItem(step)))) return this.rules.notYet(p);
     }
     const step = p.steps[this.next(p, first, last)];
-    const now = step ? this.deed(p, step) : null;
+    const refused = step ? this.deed(p, step)?.refused : null;
     // In the way of the doors: the run steps back first.
-    return now?.refused && this.deps.wayClear(now.entity.id) === null ? now.refused : null;
+    return step && refused && !this.inWay(p, step) ? refused : null;
   }
 
   private start(p: ProcedureDefinition, run: ProcedureRun, first: number, last: number): void {
@@ -342,22 +338,35 @@ export class ProcedureRunner {
   }
 
   private work(a: Active, dt: number): void {
-    if (this.swinging(a) && a.waited < DOORS_S) {
-      a.waited += dt;
-      return;
-    }
     const deed = this.deed(a.procedure, a.step);
-    if (deed) a.at = deed.entity;
-    // In the way of the doors to open: back from them first (against something, not for ever).
-    a.back = !!deed?.refused && a.waited < DOORS_S && this.deps.wayClear(deed.entity.id) !== null;
-    if (a.back) {
+    // In the way of the doors to open, or opened by another player and kept shut by this one: back
+    // from them first (against something, not for ever).
+    const doors = deed?.refused ? this.inWay(a.procedure, a.step) : null;
+    const waits = a.waited < DOORS_S && (doors !== null || this.swinging(a));
+    a.back = waits && doors !== null;
+    if (waits) {
+      a.at = doors ?? a.at;
       a.waited += dt;
       return;
     }
     // No nearer after a few goes (another player keeps turning the water off), or refused: the
     // refusal has said why.
-    if (!deed || a.tries++ >= MAX_TRIES) this.stop(this.halfway());
-    else if (!this.deps.interaction.perform(deed.entity.id, deed.action)) this.stop(null);
+    if (!deed || !this.near(deed.entity) || a.tries++ >= MAX_TRIES) {
+      this.stop(this.halfway());
+      return;
+    }
+    a.at = deed.entity;
+    if (!this.deps.interaction.perform(deed.entity.id, deed.action)) this.stop(null);
+  }
+
+  /** The item the step needs open whose leaves the player is in the way of, with room to step back. */
+  private inWay(p: ProcedureDefinition, step: ProcedureStep): WorldEntity | null {
+    if (step.kind === 'state') return null;
+    for (const need of step.requires) {
+      const entity = this.nearest(p, need.item);
+      if (entity && this.deps.wayClear(entity.id)) return entity;
+    }
+    return null;
   }
 
   /** Whether doors the step needs open are still on their way. */
@@ -368,6 +377,13 @@ export class ProcedureRunner {
       if (entity && this.deps.moving(entity.id)) return true;
     }
     return false;
+  }
+
+  /** Whether it is (still) in the world, near the player. */
+  private near(entity: WorldEntity | null): boolean {
+    const at = entity && this.deps.world.entity(entity.id)?.pose.position;
+    const [x, , z] = this.deps.state.player.position;
+    return !!at && Math.hypot(at[0] - x, at[2] - z) <= NEAR_M;
   }
 
   /** The entity of `itemId` in the procedure's own scene nearest to the player. */

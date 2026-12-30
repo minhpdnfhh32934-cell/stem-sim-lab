@@ -714,7 +714,29 @@ describe('one press does every step of a run', () => {
     expect(far).toBeLessThan(-1.4); // no further than the doors take
   });
 
-  it('says why when there is no room to step back', async () => {
+  // Its state said open and its leaves were shut: all three were put on through them (2026-12-30).
+  it('steps back from doors another player opened, and takes nothing out before they are', async () => {
+    const { game, blocked } = await start();
+    doSteps(game, 'lab-coat');
+    placePlayer(game, [-2.08, 0, -1.2]);
+    lookAt(game, WARDROBE_AT);
+    game.entityStates.set(WARDROBE, 'open', true); // as another player's state arrives
+    frames(game, 1);
+    expect(game.hinges.fraction(WARDROBE)).toBe(0); // they wait for this player
+    expect(game.interaction.refusal(`${PREP}/lab-coat`, 'wear')).toBe('Step back to open it.');
+    const open: number[] = [];
+    game.events.subscribe('EquipmentChanged', () => open.push(game.hinges.fraction(WARDROBE)));
+    expect(game.interaction.perform(WARDROBE, 'do-steps')).toBe(true);
+    untilDone(game);
+    expect(open).toEqual([1, 1, 1]);
+    expect(blocked).toEqual([]);
+    expect(view(game).status).toBe('ready');
+  });
+
+  it.each([
+    ['shut', false],
+    ['opened by another player', true],
+  ])('says why when there is no room to step back, the wardrobe %s', async (_, open) => {
     const { game, blocked } = await start();
     doSteps(game, 'lab-coat');
     const stand = game.world.entity(`${PREP}/chair`)!.item;
@@ -727,11 +749,13 @@ describe('one press does every step of a run', () => {
     );
     placePlayer(game, [-2.05, 0, -1.2]);
     lookAt(game, WARDROBE_AT);
+    if (open) game.entityStates.set(WARDROBE, 'open', true);
     frames(game, 0.1);
     expect(game.interaction.perform(WARDROBE, 'do-steps')).toBe(true);
     expect(untilDone(game)).toBeLessThan(3);
     expect(blocked).toEqual(['Step back to open it.']);
     expect(stepId(game)).toBe('lab-coat');
+    expect(game.equipment.worn).toEqual([]);
   });
 
   // The step's time and what ended the run fell in one frame, and the step counted (2026-12-30).
@@ -760,6 +784,34 @@ describe('one press does every step of a run', () => {
     game.update(H);
     expect(done).toEqual([]);
     expect(stepId(game)).toBe('rinse');
+  });
+
+  it('stops once the player is no longer at the basin, or the basin is gone', async () => {
+    const { game } = await start();
+    doSteps(game, 'water-on');
+    pressBasin(game);
+    untilStep(game, 'rub-backs');
+    placePlayer(game, [12, 0, 3]);
+    untilDone(game, 0.1);
+    expect(stepId(game)).toBe('rub-backs');
+    expect(running(game)).toBe(false);
+
+    pressBasin(game);
+    untilStep(game, 'rub-fingers');
+    frames(game, 0.3);
+    game.world.despawn(`${HALL}/wash-basin`);
+    untilDone(game, 0.1);
+    expect(stepId(game)).toBe('rub-fingers');
+  });
+
+  it('does not start without one of its things', async () => {
+    const { game, blocked } = await start();
+    doSteps(game, 'water-on');
+    game.world.despawn(`${HALL}/soap-dispenser`);
+    face(game, AT_BASIN, FAUCET_AT, FAUCET);
+    expect(game.interaction.perform(FAUCET, 'do-steps')).toBe(false);
+    expect(blocked).toEqual([`Not yet. Next: ${WASH}`]);
+    expect(game.procedures.running).toBeNull();
   });
 
   it('stops when the player walks away: water off, and the next press goes on from there', async () => {
