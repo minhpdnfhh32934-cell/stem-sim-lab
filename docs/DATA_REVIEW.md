@@ -1265,6 +1265,26 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
 - **Họa âm:** số họa âm N tăng dần, mỗi giây hai họa âm; đây là thứ tự cộng, không phải thời gian của sóng.
 - **TODO:** Nhờ giáo viên xem các chữ “Đang đổi”, “Từ 1 sang 2: … %” và “Cả quá trình chiếu trong … s”.
 
+### CLK3 — bảy bài Hóa học có chỉ số hoặc thông số tự chạy trên thanh thời gian (#495, 30/12/2026)
+
+- **review_status:** "pending"
+- **Files:** `clock.ts` trong `src/chemistry/periodic/`, `nuclide/`, `periodTrends/`, `thermo/`, `titration/`, `aqueous/`;
+  test `src/chemistry/sweepClocks.test.tsx`. Thanh không ghi giây ở bài nào; không thêm số liệu nào.
+- **CLK3-1 · Bảng tuần hoàn, Cấu hình electron:** nguyên tố được chọn chạy theo Z, mỗi giây ba nguyên tố; mọi giá trị và
+  cấu hình (Cr, Cu… cũng vậy) đọc từ `data/elements.json`.
+- **CLK3-2 · Thành phần của nguyên tử:** Z đi từ 1 tới nguyên tử đang chọn. Trên đường đi, hình vẽ nguyên tử trung hòa của
+  đồng vị phổ biến nhất trong bảng đồng vị; cuối cùng là đúng nguyên tử (hoặc ion) học sinh đã đặt.
+- **CLK3-3 · Oxide và hydroxide trong chu kì 3:** bài mở ở Cl (trước đây ở Na) để lần chạy đầu đi từ Na tới Cl.
+- **CLK3-4 · Biến thiên enthalpy:** chữ mới “Đã phản ứng: … %”, “Nhiệt tỏa ra” / “Nhiệt thu vào”; nhiệt = phần đã phản
+  ứng × |ΔrH°298|. Câu mới trên Thẻ Khoa học: “… không vẽ năng lượng hoạt hóa. Khi mới phản ứng được một phần, mức
+  enthalpy của hệ mới đi được đúng phần đó của ΔrH, và nhiệt tỏa ra hoặc thu vào (áp suất không đổi) cũng bằng đúng phần đó.”
+- **CLK3-5 · Chuẩn độ acid – base:** thể tích NaOH chạy từ 0 tới hai lần V_tđ, pH và màu theo `titration.ts`; giọt rơi chỉ
+  vẽ khi đang chạy, là minh họa. Bài mở ở cuối buret (trước đây ở 0 mL).
+- **CLK3-6 · Cân bằng trong dung dịch nước:** acid hoặc base mạnh được pha loãng từ 1 tới 10⁻⁸ mol/L (giới hạn dưới của ô
+  nồng độ trước đây là 10⁻⁶), để thấy pH tiến về 7 mà không vượt qua và phenolphthalein mất màu; pH tính bằng
+  `strongSolutionH` đã có, test đối chiếu tới 10⁻⁸. Bài mở ở phần “Acid, base mạnh” với NaOH (trước đây: cho pH = 7).
+- **TODO:** Nhờ giáo viên xem chữ và câu mới ở CLK3-4, và cách mở bài ở CLK3-3, CLK3-5, CLK3-6.
+
 ### AUD — đợt kiểm lại toàn bộ bản máy tính (24/12/2026)
 
 - **review_status:** "pending"
