@@ -29,6 +29,7 @@ import { IconButton } from '@/ui/IconButton';
 import { L, usePublishCard } from '../../common';
 import { useCardHeadFit } from '../../division/mitosis3d/partCardHead';
 import { Segmented } from '../../ui';
+import { ExpandableCaption } from '../../view3d/ExpandableCaption';
 import { ROLES, type BioRole } from '../../view3d/palette';
 import { EnzymeChips } from '../chips';
 import { useEnzyme } from '../store';
@@ -613,36 +614,54 @@ function Enzyme3DScene({
           <PartInfo model={model} frame={frame} forms={forms} selected={selected} fmt={fmt} />
         )}
         <div className="m3d__bottom" data-inset="bottom">
-          <div className="bio3d__player">
-            <IconButton
-              icon={Play}
-              altIcon={Pause}
-              showAlt={playing}
-              size="lg"
-              variant="solid"
-              label={playing ? Lz(L('Tạm dừng', 'Pause')) : Lz(L('Phát', 'Play'))}
-              onClick={play}
-            />
-            <input
-              type="range"
-              aria-label={
-                time
-                  ? Lz(L('Thời gian', 'Time'))
-                  : Lz(L('Nồng độ cơ chất [S]', 'Substrate concentration [S]'))
-              }
-              min={0}
-              max={top}
-              step={top / 400}
-              value={frame.x}
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                useEnzyme3D.setState(time ? { t: v, playing: false } : { s: v, playing: false });
-              }}
-            />
-            <output>{Lz(readout(frame, fmt))}</output>
-          </div>
-
           <div className="enz3d__row">
+            <div className="bio3d__player">
+              <IconButton
+                icon={Play}
+                altIcon={Pause}
+                showAlt={playing}
+                size="lg"
+                variant="solid"
+                label={playing ? Lz(L('Tạm dừng', 'Pause')) : Lz(L('Phát', 'Play'))}
+                onClick={play}
+              />
+              <input
+                type="range"
+                aria-label={
+                  time
+                    ? Lz(L('Thời gian', 'Time'))
+                    : Lz(L('Nồng độ cơ chất [S]', 'Substrate concentration [S]'))
+                }
+                min={0}
+                max={top}
+                step={top / 400}
+                value={frame.x}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  useEnzyme3D.setState(time ? { t: v, playing: false } : { s: v, playing: false });
+                }}
+              />
+              <output>{Lz(readout(frame, fmt))}</output>
+            </div>
+            <ExpandableCaption
+              className="m3d__caption"
+              caption={
+                <>
+                  <strong>{Lz(VIEW_NAME[model.view])}.</strong>{' '}
+                  {Lz(turning ? CYCLE_NOTE : VIEW_NOTE[model.view])}{' '}
+                  <span className="muted">
+                    {Lz(ENZYME_SCALE_NOTE)} {Lz(ENZYME_ILLUSTRATION)} {Lz(LOCK_KEY_SHORT)}{' '}
+                    {camera === 'overview' &&
+                      Lz(
+                        L(
+                          'Bấm vào enzyme hay hạt để xem chi tiết; bấm đúp một enzyme để xem cận cảnh.',
+                          'Click an enzyme or a particle; double-click an enzyme for its close-up.',
+                        ),
+                      )}
+                  </span>
+                </>
+              }
+            />
             <span className="chem-chip">
               {Lz(
                 L(
@@ -654,20 +673,6 @@ function Enzyme3DScene({
             </span>
             <Legend model={model} turning={turning} fmt={fmt} />
           </div>
-          <p className="m3d__caption">
-            <strong>{Lz(VIEW_NAME[model.view])}.</strong>{' '}
-            {Lz(turning ? CYCLE_NOTE : VIEW_NOTE[model.view])}{' '}
-            <span className="muted">
-              {Lz(ENZYME_SCALE_NOTE)} {Lz(ENZYME_ILLUSTRATION)} {Lz(LOCK_KEY_SHORT)}{' '}
-              {camera === 'overview' &&
-                Lz(
-                  L(
-                    'Bấm vào enzyme hay hạt để xem chi tiết; bấm đúp một enzyme để xem cận cảnh.',
-                    'Click an enzyme or a particle; double-click an enzyme for its close-up.',
-                  ),
-                )}
-            </span>
-          </p>
         </div>
       </div>
     </div>

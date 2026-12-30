@@ -17,6 +17,7 @@ const vi = {
     captionSummary: {
       general: 'Hình minh họa · mở rộng để xem chi tiết',
       place: 'Hình minh họa · Nền: ảnh chụp thật',
+      short: 'Hình minh họa',
     },
     placeCaption: {
       photo: 'Nền là ảnh chụp thật.',

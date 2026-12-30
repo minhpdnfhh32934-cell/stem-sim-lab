@@ -30,15 +30,8 @@ export function EnzymeChips() {
       <span className="chem-chip">
         <span>
           {/* Written as in the sliders, hints and chart legend (UI-51). */}
-          Vmax
-          {inhibited ? Lz(L(' (biểu kiến)', ' (apparent)')) : ''} = {fmt(app.vmax)} mM/
-          {Lz(L('phút', 'min'))}
-        </span>
-      </span>
-      <span className="chem-chip">
-        <span>
-          Km
-          {inhibited ? Lz(L(' (biểu kiến)', ' (apparent)')) : ''} = {fmt(app.km)} mM
+          {inhibited ? Lz(L('Biểu kiến: ', 'Apparent: ')) : ''}Vmax = {fmt(app.vmax)} mM/
+          {Lz(L('phút', 'min'))} · Km = {fmt(app.km)} mM
         </span>
       </span>
       {st.view === 'time' && (

@@ -15,6 +15,7 @@ const en: Messages = {
     captionSummary: {
       general: 'Illustration · expand for details',
       place: 'Illustration · Background: real photo',
+      short: 'Illustration',
     },
     placeCaption: {
       photo: 'The background is a real photo.',

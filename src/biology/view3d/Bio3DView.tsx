@@ -8,14 +8,14 @@
  *   the same top-right corner as every 3D view: the 3D/2D switch, the lesson's tools (the name
  *   labels' toggle), then "Đặt lại góc nhìn".
  */
-import { ChevronDown, ChevronUp, Focus } from 'lucide-react';
-import { useId, useRef, useState, type ReactNode } from 'react';
-import { useT } from '@/app/i18n';
+import { Focus } from 'lucide-react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { IconButton } from '@/ui/IconButton';
 import { L } from '../common';
 import { Bio3DCanvas, type Bio3DCameraMode, type Bio3DFollowCamera } from './Bio3DCanvas';
 import type { LookPreset } from '@/ui/three/lighting';
+import { ExpandableCaption } from './ExpandableCaption';
 import type { Bio3DScene, SceneKit, Vec3 } from './kit';
 import type { Bio3DLesson } from './prefs';
 import type { RendererFactory } from './renderer';
@@ -63,35 +63,6 @@ function ResetView({ onReset }: { onReset: () => void }) {
       tooltipSide="left"
       onClick={onReset}
     />
-  );
-}
-
-function ExpandableCaption({ caption, summary }: { caption: ReactNode; summary: ReactNode }) {
-  const t = useT();
-  const id = useId();
-  const [expanded, setExpanded] = useState(false);
-  return (
-    <p
-      className={`bio3d__caption bio3d__caption--compact${expanded ? ' bio3d__caption--expanded' : ''}`}
-    >
-      <span className="bio3d__caption-text" aria-hidden="true">
-        {expanded ? caption : summary}
-      </span>
-      <span id={id} className="sr-only">
-        {caption}
-      </span>
-      <IconButton
-        icon={expanded ? ChevronUp : ChevronDown}
-        size="lg"
-        className="bio3d__caption-toggle"
-        label={t(expanded ? 'sim3d.placeCaption.showShort' : 'sim3d.placeCaption.showFull')}
-        aria-expanded={expanded}
-        aria-controls={id}
-        onClick={() => {
-          setExpanded((value) => !value);
-        }}
-      />
-    </p>
   );
 }
 

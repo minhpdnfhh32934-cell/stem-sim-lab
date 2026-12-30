@@ -511,6 +511,8 @@
       'bottom';
   }
   .m3d__side {
+    flex-flow: row wrap;
+    justify-content: flex-end;
     justify-self: end;
   }
 }
@@ -1218,6 +1220,11 @@
 .enz3d__row > * {
   pointer-events: auto;
 }
+/* The player's row holds the short caption too when that leaves the player a real slider. A fixed
+   basis: the readout's changing length never moves the caption to another row. */
+.enz3d__row > .bio3d__player {
+  flex: 1 1 24rem;
+}
 
 /* 3D diffusion & osmosis (src/biology/transport/transport3d): the counts and the role legend
    under the player. */
@@ -1238,6 +1245,9 @@
 }
 .tr3d__row > * {
   pointer-events: auto;
+}
+.tr3d__row > .bio3d__player {
+  flex: 1 1 33rem;
 }
 /* The 2D pictures: controls, picture and time bar one under the other, none over another. */
 .tr2d {
