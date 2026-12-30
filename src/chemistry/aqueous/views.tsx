@@ -11,6 +11,7 @@ import { SliderField } from '@/ui/SliderField';
 import { sci } from '@/ui/sciNumber';
 import { haloText, L } from '../common';
 import { aqueousCard, TITLE } from './card';
+import { aqueousClock } from './clock';
 import {
   EVERYDAY,
   LITMUS,
@@ -244,7 +245,9 @@ export function AqueousPanel() {
             aria-checked={given === g.id}
             className="segmented__item"
             onClick={() => {
+              aqueousClock.rest();
               setAqueous({ given: g.id });
+              aqueousClock.open();
             }}
           >
             {Lz(g.label)}
@@ -286,7 +289,9 @@ export function AqueousPanel() {
                 aria-checked={solute === x}
                 className="segmented__item"
                 onClick={() => {
+                  aqueousClock.rest();
                   setAqueous({ solute: x });
+                  aqueousClock.open();
                 }}
               >
                 {x}

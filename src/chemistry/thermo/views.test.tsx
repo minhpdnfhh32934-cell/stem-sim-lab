@@ -24,7 +24,7 @@ describe('Biến thiên enthalpy của phản ứng (HH10 Bài 17)', () => {
     expect(screen.getByRole('note')).toHaveTextContent('ΔrH < 0: phản ứng tỏa nhiệt.');
     expect(
       screen.getByRole('img', {
-        name: 'Sơ đồ: sản phẩm thấp hơn chất đầu, ΔrH°298 = −890,2 kJ',
+        name: 'Sơ đồ: sản phẩm thấp hơn chất đầu, ΔrH°298 = −890,2 kJ. Nhiệt tỏa ra: 890,2 kJ',
       }),
     ).toBeInTheDocument();
     expect(screen.getByText('Minh họa, không theo tỉ lệ')).toBeInTheDocument();

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useMemo, type ReactNode } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -25,7 +26,7 @@ import {
   type ParticleKind,
 } from './composition';
 import { electronDots, ELECTRON_R, NUCLEON_R, nucleons } from './picture';
-import { setComposition, useCompositionStore } from './store';
+import { setComposition, shownAtom, useCompositionStore } from './store';
 import '../chem.css';
 import './nuclide.css';
 
@@ -48,7 +49,7 @@ const KIND_NAME: Record<AtomKind, LocalizedText> = {
 };
 
 function useComposition(): Composition {
-  const { z, n, electrons } = useCompositionStore();
+  const { z, n, electrons } = useCompositionStore(useShallow(shownAtom));
   return useMemo(() => composition(z, n, electrons), [z, n, electrons]);
 }
 

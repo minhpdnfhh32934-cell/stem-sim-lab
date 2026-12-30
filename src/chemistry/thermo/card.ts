@@ -40,8 +40,8 @@ export const ENTHALPY_CARD: ScienceCardData = {
       'The result is given to the decimals of the least precise value used.',
     ),
     L(
-      'Sơ đồ năng lượng chỉ minh họa chiều của biến thiên enthalpy, không theo tỉ lệ.',
-      'The energy diagram only shows the direction of the enthalpy change; it is not to scale.',
+      'Sơ đồ năng lượng chỉ minh họa chiều của biến thiên enthalpy, không theo tỉ lệ và không vẽ năng lượng hoạt hóa. Khi mới phản ứng được một phần, mức enthalpy của hệ mới đi được đúng phần đó của ΔrH, và nhiệt tỏa ra hoặc thu vào (áp suất không đổi) cũng bằng đúng phần đó.',
+      'The energy diagram only shows the direction of the enthalpy change; it is not to scale and leaves out the activation energy. When only a share has reacted, the system’s enthalpy has gone that share of ΔrH, and the heat released or absorbed (at constant pressure) is that share of it too.',
     ),
   ],
   validity: L(

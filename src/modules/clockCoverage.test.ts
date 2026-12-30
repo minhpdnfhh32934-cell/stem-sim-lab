@@ -14,19 +14,12 @@ const STILL: Record<string, string> = {
 
 /** Not on the shared time bar yet: #495, phases 2 to 6. This list only gets shorter. */
 const WAITING = new Set<string>([
-  'periodicTable',
-  'atomComposition',
   'isotopes',
-  'periodTrends',
   'redox',
-  'reactionEnthalpy',
-  'electronConfiguration',
   'orbitals',
   'vsepr',
   'bondPolarity',
   'equationBalancing',
-  'acidBaseTitration',
-  'aqueousEquilibrium',
   'nitrogenSulfur',
   'carbonylAcid',
   'cellToDna',
