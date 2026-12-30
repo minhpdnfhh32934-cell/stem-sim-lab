@@ -61,8 +61,6 @@ beforeEach(() => {
   useDogmaStore.setState({
     input: INPUT,
     strand: 'coding',
-    step: 0,
-    playing: false,
     kind: 'substitution',
     pos: 13,
     bases: 'T',
@@ -76,6 +74,7 @@ beforeEach(() => {
     webglFailed: false,
     active: false,
     labels: null,
+    t: Infinity,
   });
   useSettingsStore.setState({ uiMode: 'advanced', locale: 'vi' });
   usePerfStore.setState({ preference: 'medium', benchmark, degraded: false });
@@ -112,6 +111,26 @@ describe('Mutation3DView', () => {
       'DNA bình thường (26 cặp nucleotide) và DNA đột biến (26 cặp): Thay A bằng T ở vị trí 13. Protein bình thường 6 amino acid, protein đột biến 3 amino acid.',
     );
     expect(useMutation3D.getState().active).toBe(true);
+  });
+
+  it('before the end of the time bar, only what has happened is told', () => {
+    const { factory } = fakeRenderer();
+    render(<Mutation3DView createRenderer={factory} />);
+    act(() => {
+      useMutation3D.setState({ t: 0 });
+    });
+    expect(screen.getAllByText('Met–Ala–Phe–Lys–Gly–Trp', { exact: true })).toHaveLength(2);
+    expect(screen.queryByText(EFFECT.nonsense.name.vi)).toBeNull();
+    expect(caption()).toContain('Hai DNA còn giống nhau');
+    act(() => {
+      useMutation3D.setState({ t: 1.4 });
+    });
+    expect(caption()).toContain('DNA đã thay đổi.');
+    expect(screen.getByText('Met–Ala–Phe', { exact: true })).toBeInTheDocument();
+    act(() => {
+      useMutation3D.setState({ t: 2 });
+    });
+    expect(caption()).toContain(EFFECT.nonsense.desc.vi);
   });
 
   it('Basic mode: names and letters on, with the colour legend of the bases', () => {
@@ -275,9 +294,19 @@ describe('the lesson: 3D by default, 2D on request or when 3D cannot be drawn', 
     expect(container.querySelector('.mut3d')).toBeNull();
     expect(useDogmaStore.getState().view3d).toBe(false);
     expect(pointMutation.state?.get()).toMatchObject({ view3d: false });
-    // The 2D page: the same effect, its own rows.
+    // The 2D page: the same effect, its own rows, and the same step of the time bar.
     expect(screen.getByText(`${EFFECT.nonsense.name.vi}:`)).toBeInTheDocument();
     expect(screen.getByText('Met–Ala–Phe', { exact: true })).toBeInTheDocument();
+    act(() => {
+      useMutation3D.setState({ t: 1 });
+    });
+    expect(container.querySelector('.seq-base--mut')).toHaveTextContent('T');
+    expect(container.querySelectorAll('.seq-codon--stop')).toHaveLength(1);
+    expect(screen.queryByText(`${EFFECT.nonsense.name.vi}:`)).toBeNull();
+    act(() => {
+      useMutation3D.setState({ t: 0 });
+    });
+    expect(container.querySelector('.seq-base--mut')).toBeNull();
     fireEvent.click(screen.getByRole('radio', { name: '3D' }));
     await waitFor(() => {
       expect(container.querySelector('.mut3d canvas')).not.toBeNull();

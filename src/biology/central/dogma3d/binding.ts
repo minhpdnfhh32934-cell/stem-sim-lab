@@ -85,14 +85,14 @@ export const TIMING = {
 /**
  * Shares of one translation step: the ribosome moves on to the codon (0 → MOVE), the tRNA with
  * the matching anticodon comes in (→ ARRIVE), its amino acid joins the chain (→ JOIN), the
- * previous tRNA leaves (→ 1). KEY is the moment that stands for the step (the 2D view's step).
+ * previous tRNA leaves (→ 1). KEY is the moment that stands for the step.
  */
 export const STEP = { MOVE: 0.2, ARRIVE: 0.55, JOIN: 0.8, KEY: 0.9 } as const;
 
 export interface DogmaClock {
   /** Base pairs (= mRNA length). */
   n: number;
-  /** Codons read in translation (the 2D view's steps), 0 without an AUG. */
+  /** Codons read in translation, 0 without an AUG. */
   steps: number;
   perBase: number;
   /** End of transcription (the last base is added). */
@@ -138,7 +138,7 @@ export interface DogmaMoment {
   bubble: number;
   /** 0 … 1: the last bases of the mRNA leaving the DNA (release). */
   release: number;
-  /** Translation: the codon being read (the 2D view's step); −1 before translation. */
+  /** Translation: the codon being read; −1 before translation. */
   step: number;
   /** Progress within the step, 0 … 1. */
   f: number;
@@ -188,7 +188,7 @@ export function momentAt(c: DogmaClock, time: number): DogmaMoment {
   };
 }
 
-/** The 2D view's step at a time (0 before translation: the 2D page opens on the first codon). */
+/** The codon read at a time (0 before translation). */
 export function stepAt(c: DogmaClock, time: number): number {
   const m = momentAt(c, time);
   return m.phase === 'translation' ? m.step : 0;
@@ -202,18 +202,7 @@ export function keyTime(c: DogmaClock, step: number): number {
 }
 
 /**
- * Time to show when the 3D view opens on a 2D step: the 3D time it had when it still shows that
- * step (the learner's place in transcription is kept), otherwise the step's key moment.
- */
-export function syncedTime(c: DogmaClock, t3d: number, step: number): number {
-  const t = Math.min(c.total, Math.max(0, t3d));
-  if (c.steps === 0) return t;
-  const s = Math.min(c.steps - 1, Math.max(0, step));
-  return stepAt(c, t) === s ? t : keyTime(c, s);
-}
-
-/**
- * Moments the "previous / next step" buttons go to: the start, the finished mRNA, then each
+ * Moments the Step button goes to: the start, the finished mRNA, then each
  * codon's key moment.
  */
 export function stepMoments(c: DogmaClock): number[] {

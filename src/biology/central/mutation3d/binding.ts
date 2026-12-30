@@ -61,6 +61,8 @@ export interface MutationModel3D {
   gap: { from: number; to: number } | null;
   /** Slot the site is centred on: both helices turn so that it faces the viewer. */
   site: number;
+  /** The mutated mRNA is still being read (`mutationAt`): its chain ends there for now only. */
+  reading?: boolean;
 }
 
 function strand3d(coding: string, t: Translation, slot: Float64Array): Strand3D {
@@ -161,7 +163,8 @@ export function changedBeads(model: MutationModel3D, helix: HelixId): number[] {
   const own = beadNames(strandOf(model, helix).t);
   const other = beadNames(strandOf(model, helix === 'normal' ? 'mutated' : 'normal').t);
   const out: number[] = [];
-  for (let k = from; k < own.length; k++) if (own[k] !== other[k]) out.push(k);
+  const end = model.reading ? Math.min(own.length, other.length) : own.length;
+  for (let k = from; k < end; k++) if (own[k] !== other[k]) out.push(k);
   return out;
 }
 
@@ -259,4 +262,37 @@ export function windowFor(n: number, site: number, max: number): { from: number;
 /** Whether a base at `slot` is drawn in the window [from, to) (a bulge base counts with its neighbours). */
 export function slotShown(slot: number, win: { from: number; to: number }): boolean {
   return Math.ceil(slot) >= win.from && Math.floor(slot) < win.to;
+}
+
+/** Codons of the mutated mRNA that end before the change: read as before. */
+const readBefore = (model: MutationModel3D): number =>
+  model.mutated.t.codons.filter((c) => c.pos + 3 <= model.m.pos).length;
+
+/**
+ * Steps from the normal DNA (0) to what the mutation has done: the base pairs change (1), then the
+ * codons of the mutated mRNA are read one by one from there on.
+ */
+export const mutationSteps = (model: MutationModel3D): number =>
+  1 + model.mutated.t.codons.length - readBefore(model);
+
+/** The model as it stands at a step: the same bases, codons and amino acids, as far as read. */
+export function mutationAt(model: MutationModel3D, step: number): MutationModel3D {
+  if (step >= mutationSteps(model)) return model;
+  if (step <= 0)
+    return {
+      ...model,
+      mutated: model.normal,
+      effect: 'unchanged',
+      firstChange: -1,
+      marks: [],
+      bulge: null,
+      gap: null,
+    };
+  const codons = model.mutated.t.codons.slice(0, readBefore(model) + step - 1);
+  return {
+    ...model,
+    // A stop codon is the last one read.
+    mutated: { ...model.mutated, t: { ...model.mutated.t, codons, stopIndex: -1 } },
+    reading: true,
+  };
 }
