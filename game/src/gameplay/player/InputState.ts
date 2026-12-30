@@ -8,6 +8,7 @@ import type { InputAction } from '../../core/config';
 export class InputState {
   private readonly held = new Set<InputAction>();
   private readonly pressed = new Set<InputAction>();
+  private readonly taps = new Set<InputAction>();
   lookDeltaX = 0;
   lookDeltaY = 0;
   /**
@@ -37,7 +38,14 @@ export class InputState {
 
   /** A press of a hand before the camera: nothing holds it, so nothing of a real key is let go of. */
   tap(action: InputAction): void {
-    if (!this.held.has(action)) this.pressed.add(action);
+    if (this.held.has(action)) return;
+    this.pressed.add(action);
+    this.taps.add(action);
+  }
+
+  /** Forgets what a hand pressed in this frame. */
+  dropTaps(): void {
+    for (const action of this.taps) this.pressed.delete(action);
   }
 
   release(action: InputAction): void {
@@ -60,6 +68,7 @@ export class InputState {
   /** Called once after all systems updated: clears per-frame edges and look delta. */
   endFrame(): void {
     this.pressed.clear();
+    this.taps.clear();
     this.lookDeltaX = 0;
     this.lookDeltaY = 0;
     this.turnYaw = 0;

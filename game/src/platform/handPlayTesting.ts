@@ -131,7 +131,11 @@ export async function bootHands(scene = 'physics-lab'): Promise<{ game: Game; ha
       const input = new HandInput(
         g,
         () => on.hands?.panel === true,
-        () => ({ play: () => on.hands?.play ?? null, watch: () => undefined }),
+        () => ({
+          play: () => on.hands?.play ?? null,
+          watch: () => undefined,
+          stop: () => undefined,
+        }),
       );
       inputs.push(input);
       return [input];

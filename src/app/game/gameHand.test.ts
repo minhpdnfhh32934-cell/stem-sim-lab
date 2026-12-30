@@ -1678,15 +1678,28 @@ describe.each([7, 10, 15, 25, 30])('out of step with the game (%i readings a sec
     }
   });
 
-  it('two fists told before the door: what is not yet done as the player is through it is not done there', async () => {
+  it('two fists told before the door: neither is done behind it, not even in the frame of the door', async () => {
     const step = await throughTheDoor();
     pressTwice(step);
-    expect([inTheHub(), presses]).toEqual([true, ['interact']]);
     frames(3);
-    expect(presses).toEqual(['interact']);
+    expect([inTheHub(), presses]).toEqual([true, []]);
     liveBoth(drawnHand('open'), drawnHand('open'), hz);
     liveBoth(drawnHand('open'), fist(), hz);
-    expect(presses).toEqual(['interact', 'interact']);
+    expect(presses).toEqual(['interact']);
+  });
+
+  it('the camera stood still for over a second: the next fist presses, once, and none is made up for', () => {
+    live(drawnHand('open'), hz);
+    t += 1500; // no reading
+    frames(90);
+    expect(gameHand.play()).toBeNull();
+    presses.length = 0;
+    show(drawnHand('open'), 1, every);
+    show(fist(), SURE + 1, every); // told before the game's next frame
+    frames(3);
+    expect(presses).toEqual(['interact']);
+    live(fist(), hz);
+    expect(presses).toEqual(['interact']);
   });
 
   it('two fists told, then the chat opened and closed: what waits for the next frame is not done', () => {
@@ -1724,6 +1737,8 @@ describe.each([7, 10, 15, 25, 30])('out of step with the game (%i readings a sec
     step();
     frames(1);
     expect(inTheHub()).toBe(true);
+    frames(2); // no reading there yet: no stop in the doorway
+    expect(game.input.stickY).toBe(-1);
     live(drawnHand('point'), 1);
     expect(game.input.stickY).toBe(-1);
     live(drawnHand('point'), hz);

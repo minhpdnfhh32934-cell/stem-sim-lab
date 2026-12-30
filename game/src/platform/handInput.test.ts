@@ -11,6 +11,7 @@ async function setup() {
   let readings = 0;
   let told = '';
   let panel = false;
+  let stops = 0;
   const inputs: HandInput[] = [];
   // Registered as main.ts does: hands read after the player has moved would be read in vain.
   const { game } = await bootTestGame({
@@ -19,7 +20,7 @@ async function setup() {
         told = shows;
         return now;
       };
-      const simlab = { play, watch: () => undefined };
+      const simlab = { play, watch: () => undefined, stop: () => stops++ };
       inputs.push(
         new HandInput(
           g,
@@ -50,7 +51,14 @@ async function setup() {
   const openPanel = (open: boolean) => {
     panel = open;
   };
-  return { game, frames, openPanel, told: () => told, world: () => inputs[0]?.world() };
+  return {
+    game,
+    frames,
+    openPanel,
+    told: () => told,
+    stops: () => stops,
+    world: () => inputs[0]?.world(),
+  };
 }
 
 describe('hands before the camera', () => {
@@ -519,6 +527,15 @@ describe('hands before the camera', () => {
     next();
     game.state.session.sceneId = 'simlab-hub'; // through a door
     next();
+  });
+
+  it('the camera goes off in the main menu, and stays on from room to room', async () => {
+    const { game, stops } = await setup();
+    const before = stops();
+    await game.scenes.load('simlab-hub');
+    expect(stops()).toBe(before);
+    await game.scenes.load('main-menu');
+    expect(stops()).toBe(before + 1);
   });
 
   it.each([1, 2] as const)(

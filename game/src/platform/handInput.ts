@@ -1,3 +1,4 @@
+import { Disposables } from '../core/EventBus';
 import { clamp, type Vec3 } from '../core/math';
 import type { GameSystem } from '../core/SystemRunner';
 import type { Game } from '../game/Game';
@@ -128,17 +129,25 @@ export class HandInput implements GameSystem {
   private slid: Hold | null = null;
   private readonly grip = { x: 0, y: 0 };
   private readonly part: Vec3 = [0, 0, 0];
+  private readonly undo = new Disposables();
 
   constructor(
     private readonly game: Game,
     /** A panel other than the choice of this system is open. */
     private readonly panelOpen: () => boolean,
-    private readonly simlab: () => Pick<SimlabHand, 'play' | 'watch'> | null = () =>
+    private readonly simlab: () => Pick<SimlabHand, 'play' | 'watch' | 'stop'> | null = () =>
       simlabGame()?.hand ?? null,
   ) {}
 
   init(): void {
-    this.simlab()?.watch(this.world);
+    // Through a door in the middle of a frame: what a hand pressed was for the room it left.
+    this.undo.add(this.game.events.subscribe('SceneEntered', () => this.game.input.dropTaps()));
+    // Back in the main menu nobody plays: the camera goes off, as SimLab does when a lesson is left.
+    this.undo.add(
+      this.game.events.subscribe('SceneLoaded', ({ kind }) => {
+        if (kind === 'menu') this.simlab()?.stop();
+      }),
+    );
   }
 
   /**
@@ -180,7 +189,9 @@ export class HandInput implements GameSystem {
     const { phase, paused } = state.session;
     const world = this.world();
     const menu = phase !== 'playing' || paused;
-    const play = this.simlab()?.play(menu ? 'menu' : world === null ? 'panel' : 'world') ?? null;
+    const simlab = this.simlab();
+    simlab?.watch(this.world);
+    const play = simlab?.play(menu ? 'menu' : world === null ? 'panel' : 'world') ?? null;
     input.handsOn = play !== null;
     // Asked here, of a hand that plays, and of that person: else what was pressed is forgotten with it.
     const another = (this.seen ?? play)?.person !== play?.person;
@@ -195,8 +206,11 @@ export class HandInput implements GameSystem {
     // Only what was read in this world, of the person who is there now, is for it.
     const ours = (reading: HandReading) =>
       reading.world === world && reading.person === play.person;
-    this.seen ??= play;
-    if (!ours(this.seen)) this.letGo();
+    // From where the counts go on: the first reading here, also after the camera stood still.
+    this.seen ??= play.readings?.find(ours) ?? play;
+    // Through a door the walk goes on until the hands are read there (never long: `play` goes stale).
+    if (!ours(this.seen))
+      this.letGo(this.seen.world === world - 1 && this.seen.person === play.person);
     if (!this.game.interaction.heldEntity) this.waits = null;
     const slides = this.hold?.state === 'slides';
     // Each reading since the last frame in its turn, so what the hands do is the same at any frame rate.
@@ -240,6 +254,7 @@ export class HandInput implements GameSystem {
   }
 
   dispose(): void {
+    this.undo.dispose();
     this.letGo();
     this.cancel();
   }
@@ -490,11 +505,12 @@ export class HandInput implements GameSystem {
   }
 
   /** The camera off, a menu open or the game closing: nothing the hands held stays held. */
-  private letGo(): void {
+  private letGo(walksOn = false): void {
     this.dropHold();
     this.slid = null;
-    this.stand();
     this.waits = null;
+    if (walksOn) this.owed.x = this.owed.y = 0;
+    else this.stand();
   }
 
   private stand(): void {

@@ -220,7 +220,7 @@ ngay lần nắm đầu 33 → 90 % và 18 → 95 % (`docs/GAME.md`). Đi tới 
 typecheck báo lỗi khi hai bản khác nhau. Game nhận mọi lần đọc trong giây vừa qua theo thứ tự (`readings`) và đi qua từng lần một, nên kết quả không phụ
 thuộc tốc độ khung hình (`src/app/game/handFrames.test.ts`). Lần đọc nào còn mới do hai số quyết định: số thứ tự `n` lớn hơn lần cuối game đã đi qua, và
 `world` đúng là cảnh đang hiện. `world` là câu trả lời của game (`HandInput.world`) khi SimLab hỏi đúng lúc lần đọc đó tới: mỗi cảnh, và mỗi lần cảnh hiện lại
-sau một bảng, là một số khác; đang bị che thì không có số. Qua một cánh cửa số tăng đúng 1: lệnh cũ bị bỏ nhưng bước đi vẫn tiếp tục (quyết định 18/12/2026: chỉ hạ tay hẳn
+sau một bảng, là một số khác; đang bị che thì không có số. Qua một cánh cửa số tăng đúng 1: lệnh cũ bị bỏ, cả lệnh vừa bấm đúng khung hình đi qua cửa (`InputState.dropTaps`), nhưng bước đi vẫn tiếp tục (quyết định 18/12/2026: chỉ hạ tay hẳn
 hay dấu khác mới dừng); sau một bảng số tăng từ 2 trở lên và phải làm dấu mới. `src/app/game/handPlaysGame.test.ts` đưa khớp của một bàn tay **vẽ** (không phải người) qua đúng mạng và luật của app vào game không
 màn hình: kéo quả nặng rồi thả, đặt cổng quang vào một vạch, chọn một trong hai việc, lấy viên bi nằm cạnh tâm ngắm.
 

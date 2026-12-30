@@ -300,7 +300,11 @@ export const gameHand: GameHand = {
     // While practising the world gets nothing, so the player does not walk off; a panel gets its
     // pointer, as the camera panel says.
     const off = !isOn() || (practice && !panel) || performance.now() - takenAt >= STALE;
-    if (!now || off) return null;
+    if (!now || off) {
+      // The game goes on from the first reading after this one: a fist of the practice is not for it.
+      recent = [];
+      return null;
+    }
     const pointer =
       panel && cursorHand !== null && !cursorNew ? pointers[cursorHand].getState() : null;
     // Not yet seen open, the hand counts as closed: the game waits for it to open before a press.

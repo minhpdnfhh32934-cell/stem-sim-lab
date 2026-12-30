@@ -160,7 +160,7 @@ function world() {
     phone: { out: false },
     papers: { chosen: null },
     actions: { busy: false },
-    events: { publish: () => undefined },
+    events: { publish: () => undefined, subscribe: () => () => undefined },
     texts: { ui: (_: string, text: string) => text },
   } as unknown as Game;
   const update = () => {
