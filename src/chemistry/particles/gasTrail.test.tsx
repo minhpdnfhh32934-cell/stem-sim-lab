@@ -5,7 +5,7 @@ import { GasStage } from './GasStage';
 import { FOLLOWED, TRAIL_TAU, gasRuntime, recordTrail, resetGas, useGasStore } from './gasStore';
 
 afterEach(() => {
-  useGasStore.setState({ follow: false, running: false, mode: 'maxwell' });
+  useGasStore.setState({ follow: false, mode: 'maxwell' });
 });
 
 describe('"Theo dõi một hạt" (#195 step 6)', () => {

@@ -6,38 +6,25 @@ import {
   Minimize2,
   Maximize2,
   Minus,
-  Pause,
-  Play,
   Plus,
-  RotateCcw,
   Snowflake,
   TriangleAlert,
 } from 'lucide-react';
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { LocalizedText } from '@/core/data/dataset';
-import { cancelFrame, frameClock, requestFrame } from '@/perf/frames';
 import type { ScienceCardData } from '@/science-card/types';
 import { XYChart } from '@/ui/charts/XYChart';
-import { IconButton } from '@/ui/IconButton';
 import { LabeledNumber } from '@/ui/ModuleControls';
 import { prefersReducedMotion } from '@/ui/three/availability';
 import { CSRC, L, usePublishCard } from '../common';
 import { EnergyDiagram } from './EnergyDiagram';
 import { energyLevels } from './energyLevels';
 import { SYSTEMS, equationOf, shiftDirection, speciesOf } from './equilibrium';
-import {
-  EA_MAX_KJ,
-  K_MAX,
-  currentQK,
-  disturb,
-  resetEq,
-  stepEq,
-  systemOf,
-  useEqStore,
-} from './eqStore';
+import { eqClock } from './eqClock';
+import { EA_MAX_KJ, K_MAX, currentQK, disturb, resetEq, systemOf, useEqStore } from './eqStore';
 import '../chem.css';
 
 const CARD: ScienceCardData = {
@@ -125,39 +112,6 @@ export function EquilibriumStage() {
   const st = useEqStore();
   const s = systemOf(st.systemId);
   const species = speciesOf(s);
-
-  // Reopened with reduced motion, the lesson waits for "Chạy" (#205 C3).
-  useEffect(() => {
-    if (prefersReducedMotion()) useEqStore.setState({ running: false });
-  }, []);
-
-  useEffect(() => {
-    if (!st.running) return;
-    let raf = 0;
-    let prev = frameClock();
-    let acc = 0;
-    const tick = (now: number) => {
-      acc += Math.min(0.1, (now - prev) / 1000);
-      prev = now;
-      // 1 simulated second per 0.5 real second, updated at ~15 Hz.
-      if (acc > 1 / 15 && document.visibilityState === 'visible') {
-        try {
-          stepEq(acc * 2);
-        } catch {
-          // Pause with a message instead of letting the animation loop die.
-          useEqStore.setState({ running: false, stalled: true });
-          return;
-        }
-        acc = 0;
-      }
-      raf = requestFrame(tick);
-    };
-    raf = requestFrame(tick);
-    return () => {
-      cancelFrame(raf);
-    };
-  }, [st.running]);
-
   const { Q, K } = currentQK();
   const dir = shiftDirection(Q, K, 2e-3);
   const f = (v: number, d = 3) =>
@@ -171,24 +125,6 @@ export function EquilibriumStage() {
       <div className="chem-toolbar">
         <span className="rx-eq rx-eq--chip">{equationOf(s)}</span>
 
-        <>
-          <IconButton
-            icon={st.running ? Pause : Play}
-            label={st.running ? Lz(L('Tạm dừng', 'Pause')) : Lz(L('Chạy', 'Run'))}
-            variant="solid"
-            onClick={() => {
-              useEqStore.setState((x) => ({ running: !x.running, stalled: false }));
-            }}
-          />
-          <IconButton
-            icon={RotateCcw}
-            label={Lz(L('Làm lại', 'Restart'))}
-            onClick={() => {
-              resetEq();
-            }}
-          />
-        </>
-
         <span className="chem-chip">
           t = {f(st.t, 4)} s · T = {f(st.T, 4)} K
         </span>
@@ -199,8 +135,8 @@ export function EquilibriumStage() {
           <span>
             {Lz(
               L(
-                'Mình chưa tính kịp phản ứng với các hằng số này nên đã tạm dừng. Hãy giảm k hoặc nhiệt độ rồi bấm Làm lại.',
-                'This reaction could not be computed with these constants, so it is paused. Lower k or the temperature, then press Restart.',
+                'Mình chưa tính kịp phản ứng với các hằng số này nên đã tạm dừng. Hãy giảm k hoặc nhiệt độ rồi bấm Đặt lại.',
+                'This reaction could not be computed with these constants, so it is paused. Lower k or the temperature, then press Reset.',
               ),
             )}
           </span>
@@ -321,6 +257,12 @@ export function EquilibriumStage() {
   );
 }
 
+/** A changed input is a new run from t = 0. */
+function rerun(patch: Parameters<typeof resetEq>[0]) {
+  resetEq(patch);
+  if (!prefersReducedMotion()) eqClock.play(true);
+}
+
 export function EquilibriumPanel() {
   const Lz = useLocalized();
   const st = useEqStore();
@@ -350,7 +292,7 @@ export function EquilibriumPanel() {
         <select
           value={st.systemId}
           onChange={(e) => {
-            resetEq({ systemId: e.target.value });
+            rerun({ systemId: e.target.value });
           }}
         >
           {SYSTEMS.map((x) => (
@@ -361,16 +303,16 @@ export function EquilibriumPanel() {
         </select>
       </label>
       {num(L('k thuận (298 K)', 'k forward (298 K)'), st.kinetics.kf0, (v) => {
-        resetEq({ kinetics: { ...st.kinetics, kf0: v } });
+        rerun({ kinetics: { ...st.kinetics, kf0: v } });
       })}
       {num(L('k nghịch (298 K)', 'k reverse (298 K)'), st.kinetics.kr0, (v) => {
-        resetEq({ kinetics: { ...st.kinetics, kr0: Math.max(1e-6, v) } });
+        rerun({ kinetics: { ...st.kinetics, kr0: Math.max(1e-6, v) } });
       })}
       {num(
         L('Eₐ thuận (kJ/mol)', 'Eₐ forward (kJ/mol)'),
         st.kinetics.eaf / 1000,
         (v) => {
-          resetEq({ kinetics: { ...st.kinetics, eaf: v * 1000 } });
+          rerun({ kinetics: { ...st.kinetics, eaf: v * 1000 } });
         },
         5,
         EA_MAX_KJ,
@@ -379,7 +321,7 @@ export function EquilibriumPanel() {
         L('Eₐ nghịch (kJ/mol)', 'Eₐ reverse (kJ/mol)'),
         st.kinetics.ear / 1000,
         (v) => {
-          resetEq({ kinetics: { ...st.kinetics, ear: v * 1000 } });
+          rerun({ kinetics: { ...st.kinetics, ear: v * 1000 } });
         },
         5,
         EA_MAX_KJ,
@@ -387,7 +329,7 @@ export function EquilibriumPanel() {
       {speciesOf(s).map((sp) => (
         <span key={sp}>
           {num(L(`[${sp}] ban đầu (M)`, `Initial [${sp}] (M)`), st.initial[sp] ?? 0, (v) => {
-            resetEq({ initial: { ...st.initial, [sp]: v } });
+            rerun({ initial: { ...st.initial, [sp]: v } });
           })}
         </span>
       ))}
