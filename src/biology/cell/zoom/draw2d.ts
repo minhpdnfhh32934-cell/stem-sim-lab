@@ -356,13 +356,15 @@ export interface Drawn2D {
 /**
  * Draws level `index`: the picture, the next level's spot (dashed accent ring), the part names
  * (`names`, or null: none) and the scale bar with its text. The names stand beside the picture,
- * each with a line to its part; a picture as wide as the canvas has them at the parts.
+ * each with a line to its part; a picture as wide as the canvas has them at the parts. `into`: how
+ * far the picture has grown towards that spot (0 … 1), then without names or bar (not to scale).
  */
 export function drawZoom(
   d: DrawContext,
   index: number,
   names: Readonly<Partial<Record<ZoomPart, string>>> | null,
   barText: string,
+  into = 0,
 ): Drawn2D {
   const { ctx, width, height, css } = d;
   const info = levelInfo(index);
@@ -371,9 +373,18 @@ export function drawZoom(
   // The chromosome's arms differ in length: its middle is above the centromere (y = 0).
   const mid = info.id === 'chromosome' ? (DRAWN.armNm[1] - DRAWN.armNm[0]) / 2 : 0;
   const p = new Pen(ctx, width / 2, TOP + (height - TOP - BOTTOM) / 2 + mid * s, s);
-  DRAW[info.id](p, css);
-
   const spot = zoomSpot(info.id);
+  const barPx = info.barNm * s;
+  ctx.save();
+  if (spot && into > 0) {
+    const [x, y] = [p.X(spot.center[0]), p.Y(spot.center[1])];
+    // At the end the ring is as large as the canvas is high.
+    const grow = (height / (2.3 * spot.radiusNm * s)) ** into;
+    ctx.translate(x + (width / 2 - x) * into, y + (height / 2 - y) * into);
+    ctx.scale(grow, grow);
+    ctx.translate(-x, -y);
+  }
+  DRAW[info.id](p, css);
   if (spot) {
     ctx.setLineDash([6, 4]);
     ctx.strokeStyle = css('--accent');
@@ -382,6 +393,8 @@ export function drawZoom(
     ctx.stroke();
     ctx.setLineDash([]);
   }
+  ctx.restore();
+  if (into > 0) return { pxPerNm: s, barPx };
 
   const named = LEVEL_PARTS[info.id].flatMap((part): SideName[] => {
     const at = ANCHOR_2D[info.id][part];
@@ -408,7 +421,6 @@ export function drawZoom(
     }
 
   // Scale bar: exactly barNm at this picture's scale, under the picture.
-  const barPx = info.barNm * s;
   const y = height - BOTTOM + 24;
   const x0 = width / 2 - barPx / 2;
   ctx.strokeStyle = css('--text');

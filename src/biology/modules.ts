@@ -20,6 +20,7 @@ import {
 } from './restoreBounds';
 import { CellPanel, CellStage } from './cell/CellViews';
 import { restoreCell, useCell } from './cell/store';
+import { zoomClock } from './cell/zoom/clock';
 import { CellZoomPanel, CellZoomStage } from './cell/zoom/ZoomViews';
 import { restoreZoom, useCellZoom } from './cell/zoom/store';
 import {
@@ -220,4 +221,5 @@ export const cellToDna: ModuleView = {
   Panel: CellZoomPanel,
   // Files are untrusted: restoreZoom ignores a `level` that is not one of the six.
   state: bindStore(useCellZoom, ['level'], restoreZoom),
+  clock: zoomClock,
 };
