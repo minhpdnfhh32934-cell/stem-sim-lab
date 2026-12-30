@@ -1265,6 +1265,31 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
 - **Họa âm:** số họa âm N tăng dần, mỗi giây hai họa âm; đây là thứ tự cộng, không phải thời gian của sóng.
 - **TODO:** Nhờ giáo viên xem các chữ “Đang đổi”, “Từ 1 sang 2: … %” và “Cả quá trình chiếu trong … s”.
 
+### CLK3 — mười sáu bài Hóa học và Sinh học vốn có nút chạy riêng, nay trên thanh thời gian (#495, 30/12/2026)
+
+- **review_status:** "pending"
+- **Chung:** mô hình và số liệu không đổi; chỉ nút điều khiển chuyển sang thanh thời gian. Mọi hình và số đọc theo mô
+  hình tại đúng vị trí của thanh.
+- **CLK3-1, `src/chemistry/particles/`:** hộp khí (Maxwell–Boltzmann, va chạm) ghi thời gian theo τ và chỉ chạy tới, vì
+  chạy lùi sẽ là một lần chạy khác; phản ứng thuận nghịch kéo lùi được, chỗ học sinh thêm chất hay đổi nhiệt độ giữ
+  nguyên thời điểm.
+- **CLK3-2, `src/chemistry/atom/bohrClock.ts`:** electron của mô hình Bohr chỉ ghi “Chuyển động minh họa”, không ghi thời gian.
+- **CLK3-3, `src/chemistry/reaction/clock.ts`:** phản ứng có cơ chế ghi “Bước a → b / n”; phản ứng không có cơ chế chỉ đếm
+  nguyên tử của từng chất từ vế trái sang vế phải, ghi “Đã đếm k/n chất”, không vẽ đường đi của nguyên tử.
+- **CLK3-4, `src/biology/division/clock.ts`, `src/biology/central/clock.ts`:** nguyên phân, giảm phân ghi tên kì; DNA →
+  mRNA → protein ghi “Phiên mã k/n” (nucleotide) và “Dịch mã k/n” (bộ ba). Nhịp là minh họa, không ghi thời gian.
+- **CLK3-5, `src/biology/central/mutation3d/facts.ts`:** đột biến điểm đi theo bước: “DNA bình thường”, “DNA thay đổi”, rồi
+  “Bộ ba k/n” của mRNA đột biến. Câu mới: “Hai DNA còn giống nhau: đột biến chưa xảy ra.”, “DNA đã thay đổi. Tiếp
+  theo, đọc từng bộ ba của mRNA đột biến từ chỗ đó.”. Tên và mô tả hậu quả chỉ hiện ở bước cuối.
+- **CLK3-6, `src/biology/genetics/clock.ts`, `GeneticsViews.tsx`:** Mendel đi bốn bước có sẵn (bảng 2D nay điền dần, tỉ lệ
+  hiện ở bước “Con lai”); Hardy–Weinberg và phiêu bạt ghi “Thế hệ g/n”, bảng 2D có hàng “Thế hệ g (mô phỏng)” của lần
+  ngẫu phối.
+- **CLK3-7, `src/biology/enzyme/`:** đồ thị tốc độ tăng dần [S] từ 0; câu mới dưới đồ thị: “Đường thẳng đứng đánh dấu [S]
+  đang xét. Khi [S] = Km (biểu kiến) thì v = Vmax/2 (biểu kiến).”
+- **CLK3-8, `src/biology/transport/clock.ts`:** khuếch tán ghi phút của định luật Fick; thẩm thấu ghi “s (minh họa)” vì độ
+  thấm của màng là giá trị minh họa.
+- **TODO:** Nhờ giáo viên xem các chữ trong ngoặc kép ở trên, nhất là CLK3-3, CLK3-5 và CLK3-7.
+
 ### AUD — đợt kiểm lại toàn bộ bản máy tính (24/12/2026)
 
 - **review_status:** "pending"

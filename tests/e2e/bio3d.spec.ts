@@ -1,6 +1,6 @@
 declare const process: { env: Record<string, string | undefined> };
 import { expect, test, type Page } from '@playwright/test';
-import { openLab } from './nav';
+import { openLab, timeBar } from './nav';
 
 /**
  * The 3D views of the biology lessons (every lesson besides mitosis, meiosis, DNA → mRNA →
@@ -123,18 +123,15 @@ test('logistic 3D: the habitat follows the model; rebuilding for new inputs free
   await expect3d(page, 'logistic', 30_000);
   // The chips are the 2D view's (same text).
   await expect(page.getByText('Sức chứa K = 1.000')).toBeVisible();
-  // Pause, go to the end: N(t = 30) of the exact solution.
+  // Go to the end (the bar pauses the run): N(t = 30) of the exact solution.
   const player = page.locator('.bio3d__player');
-  await player
-    .getByRole('button', { name: /Tạm dừng|Phát/ })
-    .first()
-    .click();
-  await player.getByRole('slider').fill('30');
+  const time = timeBar(page).slider;
+  await time.fill('30');
   // N(t) of the exact solution (N₀ = 10, r = 0,5, K = 1 000), as the view formats it.
   const vi = new Intl.NumberFormat('vi-VN', { maximumSignificantDigits: 4 });
   const N = (t: number) => 1000 / (1 + (1000 / 10 - 1) * Math.exp(-0.5 * t));
   await expect(player.locator('output')).toContainText(`t = 30 · N = ${vi.format(N(30))}`);
-  await player.getByRole('slider').fill('9');
+  await time.fill('9');
   await expect(player.locator('output')).toContainText(`t = 9 · N = ${vi.format(N(9))}`);
   const before = await page.evaluate(() => window.__simlabBio3d?.info() ?? null);
   const slider = page.getByRole('slider', { name: /Sức chứa K/ });

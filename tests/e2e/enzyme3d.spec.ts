@@ -1,6 +1,6 @@
 declare const process: { env: Record<string, string | undefined> };
 import { expect, test, type Page } from '@playwright/test';
-import { openLab } from './nav';
+import { openLab, openingRunOver, timeBar } from './nav';
 
 /**
  * The 3D view of "Động học enzyme". WebGL runs in software (SwiftShader) for every test of this
@@ -76,6 +76,8 @@ test('enzyme 3D: forms from the model, a picked enzyme’s card, the time course
   });
   await openEnzyme(page);
   await expect(page.locator('.science-card')).toContainText('Động học enzyme 3D');
+  // [S] is turned up once, to where the lesson stands.
+  await openingRunOver(page);
   // The lesson's default (competitive, Km = 2, [I] = 2, Kᵢ = 1): the cursor opens at the
   // apparent Km = 6 mM, where v = Vmax/2 — 12 of the 24 enzymes hold substrate.
   await expect(page.locator('.enz3d__counts')).toHaveText('ES 12 · EI 8 · tự do 4');
@@ -142,14 +144,14 @@ test('enzyme 3D: forms from the model, a picked enzyme’s card, the time course
   await card.getByRole('button', { name: 'Bỏ chọn' }).click();
 
   // The [S] cursor at the top of the plot (20 mM): ES = round(24 · 10/13) = 18.
-  await page.getByRole('slider', { name: 'Nồng độ cơ chất [S]' }).fill('20');
+  await timeBar(page).slider.fill('20');
   await expect(page.locator('.enz3d__counts')).toHaveText('ES 18 · EI 4 · tự do 2');
 
   // The time course: S + P particles always add up to [S]₀'s (10 mM = 100 particles of 0,1 mM).
   await page.getByRole('radio', { name: '[S] theo thời gian' }).click();
   await expect(page.getByText('1 hạt = 0,1 mM')).toBeVisible();
   expect(await hook(page, 'pool0')).toBe(100);
-  const time = page.getByRole('slider', { name: 'Thời gian' });
+  const time = timeBar(page).slider;
   for (const t of ['0.5', '1.5', '3']) {
     await time.fill(t);
     await expect(page.locator('.bio3d__player output')).toContainText(

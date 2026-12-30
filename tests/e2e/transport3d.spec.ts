@@ -1,6 +1,6 @@
 declare const process: { env: Record<string, string | undefined> };
 import { expect, test, type Page } from '@playwright/test';
-import { openLab } from './nav';
+import { openLab, timeBar } from './nav';
 
 /**
  * The 3D view of "Khuếch tán & thẩm thấu". WebGL runs in software (SwiftShader) for every test of
@@ -89,6 +89,7 @@ test('diffusion & osmosis 3D: Fick counts, a picked particle, the U-tube’s hei
   });
   await openTransport(page);
   await expect(page.locator('.science-card')).toContainText('Khuếch tán qua màng 3D');
+  await timeBar(page).reset.click();
   await expect(page.locator('.tr3d__counts')).toHaveText('Ngăn 1: 160 hạt · Ngăn 2: 0 hạt');
   expect(await hook(page, 'counts')).toEqual({ n1: 160, n2: 0, left: 160, right: 0 });
   await expect(page.locator('.m3d__caption')).toContainText(
@@ -96,7 +97,7 @@ test('diffusion & osmosis 3D: Fick counts, a picked particle, the U-tube’s hei
   );
 
   // Scrub: each side holds Fick's count, and the particles drawn agree.
-  const time = page.getByRole('slider', { name: 'Thời gian' });
+  const time = timeBar(page).slider;
   for (const t of ['1', '2.5', '6']) {
     await time.fill(t);
     const n1 = n1At(Number(t));

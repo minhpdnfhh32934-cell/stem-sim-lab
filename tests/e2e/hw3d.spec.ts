@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { matingRun, testHardyWeinberg } from '../../src/biology/genetics/population';
 import { rng } from '../../src/biology/genetics/stats';
 import { apportion, drawScale } from '../../src/biology/view3d/sampling';
-import { openLab } from './nav';
+import { openLab, timeBar } from './nav';
 
 /**
  * The 3D habitat of "Định luật Hardy–Weinberg": the generation slider shows the model's run of
@@ -128,6 +128,7 @@ test('Hardy–Weinberg 3D: the habitat follows the model through the generations
   const chip = (g: string) => view.locator(`[data-genotype="${g}"] strong`);
   const player = view.locator('.bio3d__player');
 
+  await timeBar(page).reset.click();
   // Generation 0: the learner's counts, drawn one figure per 10 individuals (1 000 > 150).
   await expect(chip('AA')).toHaveText(vi(START.AA));
   const per = drawScale(N, MEDIUM_CAP);
@@ -163,7 +164,7 @@ test('Hardy–Weinberg 3D: the habitat follows the model through the generations
   const run = matingRun(START, N, 3, rng(1));
   const g3 = run[3];
   if (!g3) throw new Error('no generation 3');
-  await player.getByRole('slider', { name: 'Thế hệ' }).fill('3');
+  await timeBar(page).slider.fill('3');
   await expect(player.locator('output')).toContainText(`Thế hệ 3/10 · N = ${vi(N)}`);
   await expect(chip('AA')).toHaveText(vi(g3.AA));
   await expect(chip('Aa')).toHaveText(vi(g3.Aa));
@@ -227,7 +228,7 @@ test('Hardy–Weinberg 3D: the habitat follows the model through the generations
   await expect(v3.locator('[data-chip="pq"]')).toHaveText('p = — · q = —');
   await expect(v3.locator('[data-chip="empty"]')).toHaveText('Chưa có cá thể nào');
   await expect(page.getByRole('button', { name: 'Cho ngẫu phối 1 thế hệ' })).toBeDisabled();
-  await v3.locator('.bio3d__player').getByRole('slider', { name: 'Thế hệ' }).fill('3');
+  await timeBar(page).slider.fill('3');
   await expect(v3.locator('.bio3d__player output')).toContainText('Thế hệ 3/10 · N = 0');
   await expect.poll(async () => (await state(page))?.generation).toBe(3);
   expect((await state(page))?.drawn).toEqual({ AA: 0, Aa: 0, aa: 0 });

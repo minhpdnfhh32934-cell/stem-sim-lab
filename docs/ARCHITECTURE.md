@@ -170,7 +170,8 @@ module?{state}}` (Zod schema in `src/app/project/snapshot.ts`). Only **inputs** 
   time), a `sweep` (a parameter by itself) or `steps` (an illustrated order: its text never shows a time).
   `openModule` and tab picks call `open()`: one run up to where the lesson stood, none with reduced motion. The
   clock is never saved; its writes are no undo step (`clockWrites()`), and a value the learner sets while it plays
-  pauses it. `clockCoverage.test.ts` lists the modules that stand still, each with its reason, and those that
+  pauses it. Endless runs of joined spans (population growth, diffusion) and generations share `spanClock`
+  (`src/biology/view3d/spanClock.ts`). `clockCoverage.test.ts` lists the modules that stand still, each with its reason, and those that
   still wait for a clock.
 - Overload: `FrameMonitor` → `reportOverload()` lowers the drawing tier one step (`perfStore.degraded`);
   memory watchdog in `src/perf/memory.ts`. See docs/PERFORMANCE.md.

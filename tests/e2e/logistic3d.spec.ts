@@ -2,7 +2,7 @@ declare const process: { env: Record<string, string | undefined> };
 import { expect, test, type Page } from '@playwright/test';
 import { logistic, logisticInflection } from '../../src/biology/ecology/ecology';
 import { drawScale } from '../../src/biology/view3d/sampling';
-import { openLab } from './nav';
+import { openLab, timeBar } from './nav';
 
 /**
  * The 3D habitat of "Tăng trưởng logistic": the time slider scrubs the exact solution N(t), the
@@ -122,7 +122,7 @@ test('logistic growth 3D: the habitat follows N(t) of the exact solution', async
 
   // Scrub to t = 12 (the slider stops the playback): the model's N(12) everywhere.
   const player = view.locator('.bio3d__player');
-  const slider = player.getByRole('slider', { name: 'Thời gian t' });
+  const { slider } = timeBar(page);
   await slider.fill('12');
   await expect(player.locator('output')).toHaveText(`t = 12 · N = ${vi(N(12), 4)}`);
   await expect.poll(async () => (await state(page))?.t).toBe(12);

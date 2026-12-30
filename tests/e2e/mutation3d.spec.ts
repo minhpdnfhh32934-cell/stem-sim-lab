@@ -1,6 +1,6 @@
 declare const process: { env: Record<string, string | undefined> };
 import { expect, test, type Page } from '@playwright/test';
-import { openLab } from './nav';
+import { openLab, openingRunOver } from './nav';
 
 /**
  * The 3D view of "Đột biến điểm". WebGL runs in software (SwiftShader) for every test of this
@@ -72,6 +72,8 @@ test('point mutation 3D: the effect from the model, a picked bead, a picked pair
   });
   await openMutation(page);
   await expect(page.locator('.science-card')).toContainText('Đột biến điểm 3D');
+  // The mutation plays once, to what it did.
+  await openingRunOver(page);
   // The lesson's default (AAA → TAA at position 13): EFFECT.nonsense, the mutated protein.
   await expect(page.getByText('Đột biến vô nghĩa')).toBeVisible();
   await expect(page.getByText('Met–Ala–Phe', { exact: true })).toBeVisible();
