@@ -180,6 +180,17 @@ describe('Transport3DView — diffusion', () => {
       `Lúc t = 2 phút: C₁ = ${vi10(f.c1)} mM (định luật Fick); trên hình ${String(f.n1)} hạt.`,
     );
     expect(card).toHaveTextContent('Cân bằng: C₁ = C₂ = 5 mM');
+    // Without a pore nothing crosses: the card never promises an equilibrium.
+    act(() => {
+      useTransport.setState({ pores: 0 });
+      useTransport3D.setState({ t: 2, selected: { kind: 'compartment', side: 1 } });
+    });
+    expect(card).not.toHaveTextContent('Cân bằng');
+    expect(card).toHaveTextContent('không hạt nào qua được');
+    act(() => {
+      useTransport.setState({ pores: 4 });
+      useTransport3D.setState({ t: 2, selected: { kind: 'compartment', side: 1 } });
+    });
     act(() => {
       useTransport3D.setState({ selected: { kind: 'pore', index: 2 } });
     });
