@@ -73,4 +73,12 @@ describe('what the lesson says while the coil moves (#495)', () => {
     });
     expect(screen.getByText('Chu kì 100 s chiếu trong 4 s')).toBeVisible();
   });
+
+  it('a slow generator never writes 0 s for a later moment', () => {
+    render(<InductionPanel />);
+    act(() => {
+      setInduction({ tab: 'generator', f: 1, t: 1 / 240 });
+    });
+    expect(screen.getByText('e lúc t = 0,004 s')).toBeVisible();
+  });
 });

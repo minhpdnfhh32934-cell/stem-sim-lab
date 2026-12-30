@@ -198,8 +198,8 @@ function GeneratorView() {
   const { t, threePhase } = s;
   const E0 = peakEmf(g);
   const T = period(g);
-  const { per, unit } = timeUnit(T);
-  const time = (at: number) => `t = ${n(at * per, 2)} ${unit}`;
+  const { per, unit, digits } = timeUnit(T);
+  const time = (at: number) => `t = ${n(at * per, digits)} ${unit}`;
   const ref = useCanvas(
     ({ ctx, width, height, css }) => {
       const [fa, fb] = twoFrames(width, height);
@@ -452,8 +452,8 @@ function EmfNow({ g }: { g: Generator }) {
   const Lz = useLocalized();
   const { n } = useFmt();
   const t = useInductionStore((s) => s.t);
-  const { per, unit } = timeUnit(period(g));
-  const at = `${n(t * per, 2)} ${unit}`;
+  const { per, unit, digits } = timeUnit(period(g));
+  const at = `${n(t * per, digits)} ${unit}`;
   return (
     <>
       <dt>{Lz(L(`e lúc t = ${at}`, `e at t = ${at}`))}</dt>

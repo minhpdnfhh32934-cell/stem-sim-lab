@@ -8,6 +8,8 @@ const vi = {
     tagline: 'Mô phỏng Vật lý · Hóa học · Sinh học',
     name: 'SimLab',
     loadFailed: 'Mình chưa mở được phần này. Em thử mở lại nhé.',
+    storageFull:
+      'Chỗ lưu của SimLab đã đầy: những gì em làm từ bây giờ có thể mất khi đóng ứng dụng. Em xóa bớt tài liệu hoặc cuộc trò chuyện ở AI Teacher để có chỗ nhé.',
     partFailed: 'Mình chưa hiện được phần này. Các phần khác của SimLab vẫn dùng bình thường.',
     retry: 'Thử lại',
     windowFailed: 'Mình chưa hiện được màn hình này. Em mở lại SimLab nhé.',

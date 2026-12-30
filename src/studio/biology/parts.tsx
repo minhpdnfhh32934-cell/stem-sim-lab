@@ -4,6 +4,7 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { card3d } from '@/biology/division/mitosis3d/components';
 import type { CellType } from '@/biology/division/mitosis3d/timeline';
+import { citationIn } from '@/core/data/dataset';
 import type { EngineFact, EngineQuantity } from '../session';
 
 export function BindingError() {
@@ -19,7 +20,8 @@ export function BindingError() {
 export function DataNote({ cellType }: { cellType: CellType }) {
   const t = useT();
   const card = card3d(cellType);
-  const list = card.sources.map((s) => s.citation).join('; ');
+  const locale = useSettingsStore((s) => s.locale);
+  const list = card.sources.map((s) => citationIn(s, locale)).join('; ');
   return (
     <p className={`studio-review studio-review--${card.reviewStatus}`}>
       <Clock3 size={14} aria-hidden="true" />

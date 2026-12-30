@@ -104,6 +104,8 @@ export interface ChatFailure {
   section: SettingsSection | null;
   /** What "Hỏi lại" asks again (null: asking again would not help). */
   retry: RetryAsk | null;
+  /** The question was not sent (a phone number in it), and may be a cry for help. */
+  support?: boolean;
 }
 /** A failed question (it has no answer) or a failed "Viết tiếp" of an answer. */
 export type RetryAsk =
@@ -276,6 +278,23 @@ function migrateChatSettings(old: unknown): {
   };
 }
 
+const SAVED = 'stemsim.teacher-chat';
+
+/**
+ * Takes the conversation out of the saved copy by itself: with a full storage the whole new state
+ * may find no room (`keptIfRoom`), and a conversation the learner deleted would come back.
+ */
+function forgetSavedChat() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVED) ?? 'null') as { state?: object } | null;
+    if (!saved?.state) return;
+    const state = { ...saved.state, messages: [], summary: null };
+    localStorage.setItem(SAVED, JSON.stringify({ ...saved, state }));
+  } catch {
+    /* storage blocked, or nothing readable in it */
+  }
+}
+
 export const useChatStore = create<ChatState>()(
   persist(
     (set, get) => ({
@@ -324,19 +343,24 @@ export const useChatStore = create<ChatState>()(
       setThinkEnabled: (thinkEnabled) => set({ thinkEnabled }),
       setIncludeScreen: (includeScreen) => set({ includeScreen }),
       setWebLookup: (webLookup) => set({ webLookup }),
-      setSaveHistory: (saveHistory) => set({ saveHistory }),
+      setSaveHistory: (saveHistory) => {
+        if (!saveHistory) forgetSavedChat();
+        set({ saveHistory });
+      },
       addMessage: (message) =>
         set({ messages: [...get().messages, message].slice(-STORED_MESSAGES) }),
       updateMessage: (id, patch) =>
         set({ messages: get().messages.map((m) => (m.id === id ? { ...m, ...patch } : m)) }),
-      clearMessages: () =>
+      clearMessages: () => {
+        forgetSavedChat();
         set({
           messages: [],
           summary: null,
           summarySkip: null,
           failure: null,
           epoch: get().epoch + 1,
-        }),
+        });
+      },
       setMemoryLength: (memoryLength) =>
         set({ memoryLength: memoryLength === 'long' ? 'long' : 'medium' }),
       setSummary: (summary) => set({ summary }),
@@ -347,7 +371,7 @@ export const useChatStore = create<ChatState>()(
       removeDocument: (id) => set({ documents: get().documents.filter((d) => d.id !== id) }),
     }),
     {
-      name: 'stemsim.teacher-chat',
+      name: SAVED,
       // v5 adds the memory length, the summary and "save history"; v6 the local runtime engine.
       version: 6,
       storage: keptIfRoom(),

@@ -104,7 +104,8 @@ export function parseSources(text: string, previous: readonly Source[] = []): Pa
     let id = same?.id;
     for (let n = sources.length + 1; !id || taken.has(id); n++) id = `teacher-${String(n)}`;
     taken.add(id);
-    sources.push(url ? { id, citation, url } : { id, citation });
+    const en = same?.en;
+    sources.push({ id, citation, ...(en && { en }), ...(url && { url }) });
   });
   return { sources, badLines };
 }

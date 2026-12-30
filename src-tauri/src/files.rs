@@ -156,13 +156,19 @@ fn replace_file(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
         file.sync_all()
     };
     // Nothing to protect yet, and a school's hand-in folder may let learners create files but not
-    // rename or delete them.
+    // rename or delete them. `create_new`: a file that appears meanwhile is never cut.
     if matches!(path.try_exists(), Ok(false)) {
-        let written = std::fs::File::create(path).and_then(fill);
-        if written.is_err() {
-            let _ = std::fs::remove_file(path);
+        match std::fs::File::create_new(path) {
+            Ok(file) => {
+                let written = fill(file);
+                if written.is_err() {
+                    let _ = std::fs::remove_file(path);
+                }
+                return written.map_err(|e| e.to_string());
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(e) => return Err(e.to_string()),
         }
-        return written.map_err(|e| e.to_string());
     }
     // A name nobody uses: a file already there may be the copy an interrupted save left.
     let mut n = 0;
@@ -180,6 +186,7 @@ fn replace_file(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
         }
     };
     let mut cut = false;
+    let mut moved = false;
     let written = fill(copy).and_then(|()| match std::fs::rename(&tmp, path) {
         // Refused in such a folder, or while another program holds the file open: write into the
         // file itself.
@@ -192,14 +199,23 @@ fn replace_file(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
             if let Err(held @ std::fs::TryLockError::WouldBlock) = file.try_lock() {
                 return Err(held.into());
             }
+            // The room for the new text first: a full disk refuses here, the old text still whole.
+            let new = bytes.len() as u64;
+            if new > file.metadata()?.len() {
+                file.set_len(new)?;
+            }
             cut = true;
-            file.set_len(0)?;
+            file.set_len(new)?;
             fill(file)
         }
-        renamed => renamed,
+        renamed => {
+            moved = renamed.is_ok();
+            renamed
+        }
     });
     // A drive that goes away while the file itself is written: the copy is then the only whole one.
-    if written.is_ok() || !cut {
+    // (Once moved the name is free, and may be the copy of another save by now.)
+    if !moved && (written.is_ok() || !cut) {
         let _ = std::fs::remove_file(&tmp);
     }
     written.map_err(|e| e.to_string())
@@ -379,6 +395,21 @@ mod tests {
         assert_eq!(saved, Ok(()));
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "new");
         assert!(!dir.join("bài.csv.simlab-tmp").exists());
+
+        // The same with a text longer than the old one.
+        let held = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(3)
+            .open(&path)
+            .unwrap();
+        let saved = replace_file(&path, b"a much longer new text");
+        drop(held);
+        assert_eq!(saved, Ok(()));
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            "a much longer new text"
+        );
+        replace_file(&path, b"new").unwrap();
 
         // Others may only read it (1): refused, and the old text stays.
         let held = std::fs::OpenOptions::new()

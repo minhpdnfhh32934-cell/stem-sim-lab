@@ -55,6 +55,12 @@ describe('authoring draft', () => {
     expect(codes).toContain('enLines');
   });
 
+  it('keeps the English line of a source whose line did not change', () => {
+    const source = { id: 'sgk', citation: 'SGK Sinh học 10, bài 16', en: 'Biology 10, lesson 16' };
+    expect(parseSources('SGK Sinh học 10, bài 16', [source]).sources).toEqual([source]);
+    expect(parseSources('SGK Sinh học 10, bài 17', [source]).sources[0]?.en).toBeUndefined();
+  });
+
   it('parses sources one per line and rejects a broken link', () => {
     const r = parseSources('SGK Vật lí 10 | https://example.org/vl10\n\nGhi chép lớp');
     expect(r.sources).toEqual([

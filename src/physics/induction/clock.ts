@@ -38,8 +38,8 @@ export const inductionClock = storeClock(
       };
     }
     const T = 1 / s.f;
-    const { per, unit } = timeUnit(T);
-    const text = (locale: Locale) => `t = ${n(locale, s.t * per, 2)} ${unit}`;
+    const { per, unit, digits } = timeUnit(T);
+    const text = (locale: Locale) => `t = ${n(locale, s.t * per, digits)} ${unit}`;
     return {
       kind: 'time',
       at: s.t,

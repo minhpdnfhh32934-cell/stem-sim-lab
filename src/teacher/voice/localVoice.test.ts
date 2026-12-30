@@ -239,6 +239,7 @@ describe('on-device voice: where it runs', () => {
     try {
       await expect(voice.downloadLocalVoice(() => undefined)).resolves.toBeUndefined();
       expect(loads()).toHaveLength(1);
+      expect(await voice.localVoiceStatus()).toBe('ready');
       expect(setItem).toHaveBeenCalledWith('stemsim.voice-model', 'Xenova/mms-tts-vie');
     } finally {
       setItem.mockRestore();

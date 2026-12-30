@@ -6,6 +6,8 @@ const en: Messages = {
     tagline: 'Physics · Chemistry · Biology simulations',
     name: 'SimLab',
     loadFailed: 'I could not open this yet. Please try again.',
+    storageFull:
+      'SimLab has no room left to save: what you do from now on may be lost when the app closes. Delete some documents or the conversation in AI Teacher to make room.',
     partFailed: 'I could not show this part. The rest of SimLab still works.',
     retry: 'Try again',
     windowFailed: 'I could not show this screen. Please open SimLab again.',
