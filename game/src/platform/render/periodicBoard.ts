@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import raw from '../../content/periodic-table.json';
+import { decimal } from '../../core/i18n';
 import {
   type Category,
   KJ_PER_MOL_PER_EV,
@@ -497,7 +498,7 @@ export class PeriodicBoard {
     const pad = s * 0.07;
     const fit = (text: string, size: number, weight: number, cx: number, cy: number) => {
       c.font = `${weight} ${Math.round(size * s)}px ${FONT}`;
-      c.fillText(text, cx, cy, s - 2 * pad);
+      c.fillText(decimal(text, this.game.texts), cx, cy, s - 2 * pad);
     };
     c.textAlign = 'left';
     fit(String(e.z), 0.15, 700, x + pad, y + s * 0.12);
@@ -637,7 +638,7 @@ export class PeriodicBoard {
       c.fillText(label, 7 * u, y, 86 * u);
       c.fillStyle = PAPER;
       c.font = `500 ${Math.round(3.5 * u)}px ${FONT}`;
-      c.fillText(value, 7 * u, y + 4 * u, 86 * u);
+      c.fillText(decimal(value, t), 7 * u, y + 4 * u, 86 * u);
       y += lineH;
     }
     c.fillStyle = DIM;

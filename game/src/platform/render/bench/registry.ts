@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type { BenchPose } from '../../../gameplay/experiment/StationSystem';
+import type { Texts } from '../../../core/i18n';
 import type { ItemDefinition } from '../../../gameplay/item';
 import { airTrack } from './air-track';
 import { buoyancyRig } from './buoyancy-rig';
@@ -101,9 +102,10 @@ export interface BenchRig {
 }
 
 export interface BenchModel {
-  frame(item: ItemDefinition, painted: THREE.MeshStandardMaterial): BenchFrame;
+  /** `texts`: how its printed figures are written (0,5 in Vietnamese); English without it. */
+  frame(item: ItemDefinition, painted: THREE.MeshStandardMaterial, texts?: Texts): BenchFrame;
   /** The parts drawn from the run, for an apparatus that has any. */
-  rig?(item: ItemDefinition): BenchRig;
+  rig?(item: ItemDefinition, texts?: Texts): BenchRig;
   /** The model variables its rig reads from the pose (checked against each bench's model). */
   readonly reads?: readonly string[];
   /**

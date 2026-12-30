@@ -4826,7 +4826,7 @@ export class WorldRenderer implements GameSystem {
   private benchFrame(item: ItemDefinition, painted: THREE.MeshStandardMaterial): BenchFrame | null {
     const key = item.bench?.model ?? '';
     const model = benchModel(key);
-    if (model) return model.frame(item, painted);
+    if (model) return model.frame(item, painted, this.game.texts);
     if (!this.unknownBenches.has(key)) {
       this.unknownBenches.add(key);
       this.game.log.warn(`No bench model "${key}" (item "${item.id}"): drawn as its box`);
