@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bundledContent } from '../../../content';
+import { createTexts } from '../../../core/i18n';
 import { Registry } from '../../../core/Registry';
 import { buildContent, type RawContent } from '../../../game/content';
 import { BUILT_IN_BEHAVIORS } from '../../../gameplay/interaction/behaviors';
@@ -190,4 +191,31 @@ describe('bench models', () => {
       expect([...changed]).toEqual([]);
     },
   );
+});
+
+describe('the figures printed on the benches', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('are written as the language writes them: 0,5 in Vietnamese', () => {
+    const printed: string[] = [];
+    const calls: ProxyHandler<object> = {
+      get: (_, key) => (text: string) => {
+        if (key === 'fillText') printed.push(text);
+        return { width: 0, addColorStop: () => undefined, data: new Uint8ClampedArray(4) };
+      },
+      set: () => true,
+    };
+    vi.stubGlobal('document', {
+      createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, calls) }),
+    });
+    const texts = createTexts({ vi: { 'number.decimal': ',' } }, () => 'vi');
+    const painted = new THREE.MeshStandardMaterial();
+    for (const item of parsed(items)) {
+      const model = item.bench && benchModel(item.bench.model);
+      model?.frame(item, painted, texts).dispose();
+      model?.rig?.(item, texts).dispose();
+    }
+    expect(printed).toEqual(expect.arrayContaining(['0,1', '1,4', '0,5 kg']));
+    expect(printed.filter((text) => /\d\.\d/.test(text))).toEqual([]);
+  });
 });

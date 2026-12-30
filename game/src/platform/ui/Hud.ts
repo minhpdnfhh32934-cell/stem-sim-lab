@@ -466,6 +466,8 @@ export class Hud implements GameSystem {
         );
       }),
     );
+    // Going on: "you stopped halfway" is no longer true.
+    s.add(events.subscribe('ProcedureRunStarted', () => this.withdraw('procedure')));
     s.add(
       events.subscribe('ProcedureRunEnded', ({ procedureId, runId, done, reason }) => {
         const run = content.procedures.get(procedureId).runs.find((r) => r.id === runId);

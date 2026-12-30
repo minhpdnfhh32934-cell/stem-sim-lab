@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Disposables } from '../../core/EventBus';
+import { decimal } from '../../core/i18n';
 import type { Game } from '../../game/Game';
 import type { GameEvents } from '../../game/GameEvents';
 import {
@@ -692,7 +693,7 @@ export class CircuitView {
         const resolution = rangeResolution(spec, mounted.setting);
         // Its text made only when the reading or the range moved (a steady circuit: never).
         if (!unchanged(part.screen, r.amps, r.volts, resolution ?? -1)) {
-          const text = meterText(spec.kind, r, spec, resolution);
+          const text = decimal(meterText(spec.kind, r, spec, resolution), this.game.texts);
           const tall = part.screen.canvas.height > part.screen.canvas.width;
           this.write(part.screen, tall ? text.split(' ') : [text], '#7dff9a');
         }
@@ -719,7 +720,10 @@ export class CircuitView {
     if (unchanged(view.supply, s.volts, s.amps, s.limited ? 1 : 0)) return;
     this.write(
       view.supply,
-      [`${s.volts.toFixed(1)} V`, `${s.amps.toFixed(2)} A${s.limited ? ' CC' : ''}`],
+      [
+        decimal(`${s.volts.toFixed(1)} V`, this.game.texts),
+        decimal(`${s.amps.toFixed(2)} A${s.limited ? ' CC' : ''}`, this.game.texts),
+      ],
       s.limited ? '#ff8a65' : '#ff5a4f',
     );
   }

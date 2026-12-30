@@ -43,6 +43,7 @@ export class FakeEl {
   setAttribute() {}
   removeEventListener() {}
   remove() {}
+  getAnimations = () => [];
   focus() {}
   blur() {}
   querySelector(selector: string): FakeEl | null {

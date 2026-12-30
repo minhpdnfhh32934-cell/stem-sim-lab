@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { decimal, ENGLISH, type Texts } from '../../../core/i18n';
 import type { BenchPose, PieceState } from '../../../gameplay/experiment/StationSystem';
 import type { ItemDefinition } from '../../../gameplay/item';
 import { Assembly, at, slab, swaps } from '../assembly';
@@ -254,7 +255,7 @@ function frame(item: ItemDefinition, _painted: THREE.MeshStandardMaterial): Benc
  * and release stop), the clamp's cross rod under it, and the block with its masses and label.
  * `pose` only assigns, skipping what has not changed.
  */
-function rig(item: ItemDefinition): BenchRig {
+function rig(item: ItemDefinition, texts: Texts = ENGLISH): BenchRig {
   const kit = new Assembly();
   const { keep, own, mesh, copies } = kit;
   const textures: THREE.Texture[] = [];
@@ -317,7 +318,9 @@ function rig(item: ItemDefinition): BenchRig {
       const x = (u1 - GATE_U - cm / 100) * s; // the canvas's left edge is the ramp's top end
       const tall = (cm % 10 === 0 ? 18 : cm % 5 === 0 ? 12 : 7) * k;
       ctx.fillRect(x - 1, 0, 2, tall);
-      if (cm % 10 === 0 && cm > 0) ctx.fillText((cm / 100).toFixed(1), x, rulerPx - 6 * k);
+      if (cm % 10 === 0 && cm > 0) {
+        ctx.fillText(decimal((cm / 100).toFixed(1), texts), x, rulerPx - 6 * k);
+      }
     }
   });
   if (marks) textures.push(marks.texture);
@@ -511,7 +514,7 @@ function rig(item: ItemDefinition): BenchRig {
         ctx.fillStyle = '#1d2731';
         ctx.font = tagFont;
         ctx.textAlign = 'center';
-        ctx.fillText(`${+m.toFixed(2)} kg`, 64, Math.round(tagPx * 0.73));
+        ctx.fillText(decimal(`${+m.toFixed(2)} kg`, texts), 64, Math.round(tagPx * 0.73));
         tag.texture.needsUpdate = true;
       }
     }

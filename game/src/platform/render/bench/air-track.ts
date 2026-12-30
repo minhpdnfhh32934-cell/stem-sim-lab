@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { decimal, ENGLISH, type Texts } from '../../../core/i18n';
 import type { BenchPose, PieceState } from '../../../gameplay/experiment/StationSystem';
 import type { ItemDefinition } from '../../../gameplay/item';
 import { decimals, quantize } from '../../../simulation/measurement';
@@ -139,7 +140,7 @@ function beam(): G {
 }
 
 /** The ruler's marks: null without a 2D canvas (tests), the strip is then plain. */
-function rulerTexture(): THREE.CanvasTexture | null {
+function rulerTexture(texts: Texts): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   const h = Math.round((RULER.px * RULER.height) / RULER.length); // the strip's proportions
@@ -160,7 +161,7 @@ function rulerTexture(): THREE.CanvasTexture | null {
     c.fillRect(x - 1, 0, 2, tall);
     if (cm % 10 === 0)
       c.fillText(
-        (cm / 100).toFixed(1),
+        decimal((cm / 100).toFixed(1), texts),
         Math.min(Math.max(x, 20 * k), RULER.px - 20 * k),
         h - 5 * k,
       );
@@ -176,7 +177,11 @@ function rulerTexture(): THREE.CanvasTexture | null {
  * rubber (feet, launcher, buffer face, hose, air holes, timer bezels and keys), the bright metal
  * (feet stems, plunger, pusher, air inlet), the timer's case, the ruler and the windows' panels.
  */
-function frame(item: ItemDefinition): BenchFrame {
+function frame(
+  item: ItemDefinition,
+  _painted: THREE.MeshStandardMaterial,
+  texts: Texts = ENGLISH,
+): BenchFrame {
   const kit = new Assembly();
   const { keep, own, mesh } = kit;
   const origin = trackOrigin(item);
@@ -265,7 +270,7 @@ function frame(item: ItemDefinition): BenchFrame {
   };
   part('plastic', plastics, vertexColours(LOOKS.plastic));
   part('metal', metal, vertexColours(LOOKS.metal));
-  const marks = rulerTexture();
+  const marks = rulerTexture(texts);
   const ruler = mesh(
     keep(
       new THREE.PlaneGeometry(RULER.length, RULER.height).translate(

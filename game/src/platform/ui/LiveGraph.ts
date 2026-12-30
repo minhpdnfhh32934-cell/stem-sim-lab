@@ -1,6 +1,7 @@
 import './liveGraph.css';
 import type { Texts } from '../../core/i18n';
 import type { StationView } from '../../gameplay/experiment/StationSystem';
+import { graphIsLive } from '../../gameplay/tablet/tabletRules';
 import { el, svg } from './dom';
 import { extent, niceAxis, scale, tickLabel } from './plot';
 import { graphFor } from './results';
@@ -82,7 +83,8 @@ export class LiveGraph {
     }
     this.root.classList.remove('hidden');
     const data = run && run.sampleCount > 0 ? graphFor(definition, run, spec, this.texts) : null;
-    setText(this.caption, `${labels.graph}: ${this.texts.of(spec, 'title')}`);
+    const graphLabel = graphIsLive(view.session.state) ? labels.graph : labels.graphEnded;
+    setText(this.caption, `${graphLabel}: ${this.texts.of(spec, 'title')}`);
     setText(this.empty, labels.noGraph);
     this.empty.classList.toggle('hidden', data !== null);
     if (!data) {

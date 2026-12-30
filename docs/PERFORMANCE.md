@@ -249,8 +249,13 @@ cả hai bản.
     mở đủ để nhìn vào; trước đó sàn đen khoảng 0,7 s sau bước chân đầu tiên;
   - đứng ở sảnh lúc mặt trời lặn hoặc mọc: 986 đến 1425 ms → 19 đến 22 ms. Đèn mặt trời của thành phố trước đó bị tắt hẳn, số đèn
     đổi nên mọi chương trình vẽ biên dịch lại trong một khung; nay đèn vẫn còn và chỉ giảm độ sáng về 0.
-- **Chưa sửa:** đổi mức chất lượng lần đầu trong lúc chơi vẫn đứng hình: Vừa → Thấp 1,5 s, Vừa → Cao 8 s (mọi vật liệu biên dịch
-  trong một khung). Các lần đổi lại về sau dưới 50 ms.
+- **Lần đầu vào thế giới sau khi cài (30/12/2026):** màn trắng 5,4 đến 9,2 s → 3,5 đến 4,5 s (bốn lượt mỗi bản, xen kẽ, hồ sơ
+  trình duyệt mới, "Chơi tiếp" ở khu Vật lí, mức Vừa, RTX 5060, máy đang bận việc khác). Phần lớn thời gian đó trang ngồi chờ card
+  biên dịch chương trình vẽ. Nay 47 chương trình của những gì ở gần làm dưới màn trắng (trước: 67); chương trình của các phòng ở xa
+  làm dần sau khi màn trắng tan. Đứng yên 10 giây đầu không có khung nào quá 40 ms; chưa đo lúc chạy ngay sang phòng xa.
+- **Chưa sửa:** đổi mức chất lượng lần đầu trong lúc chơi vẫn đứng hình: Vừa → Cao 8 đến 12 s, rồi Cao → Thấp 1,7 s (mọi vật liệu
+  biên dịch lại). Đã thử giữ hình cũ trong lúc biên dịch trước (một lượt đo): trang còn chạy được 5,3 s rồi vẫn đứng 7,3 s, tổng
+  thời gian chờ như cũ, nên không giữ cách này. Các lần đổi lại về sau 0,2 s.
 
 ## Lượt tối ưu trước ngày nộp (#481, 25/12/2026)
 
