@@ -348,7 +348,7 @@ function SolubilityView() {
   const s = solubility(metal, anion);
   const at30 = measuredAt30(anion, metal);
   return (
-    <div className="groups-view">
+    <div className="groups-view groups-view--grid">
       <table className="groups-grid">
         <caption>
           {Lz(

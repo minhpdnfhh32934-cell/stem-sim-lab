@@ -109,6 +109,7 @@ export function HalogenStage() {
             </dl>
             <p className="hal-card__state">
               <PhaseStrip t={t} marks={X2_MARKS} of={{ mp_C: r.melting_c, bp_C: r.boiling_c }} />
+              {Lz(L('ở t°: ', 'at t°: '))}
               {Lz(STATE_NAME[stateAt(t, { mp_C: r.melting_c, bp_C: r.boiling_c })])}
             </p>
           </li>

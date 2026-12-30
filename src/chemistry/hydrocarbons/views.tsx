@@ -148,7 +148,7 @@ function TableChart() {
       if (rows.some((r) => !r.straight)) {
         ctx.fillStyle = css('--text-muted');
         ctx.textAlign = 'right';
-        ctx.fillText(Lz(L('○ đồng phân khác', '○ other isomer')), pad.l + w, pad.t + h + 34);
+        ctx.fillText(Lz(L('○ đồng phân khác', '○ other isomer')), pad.l + w, pad.t + h + 44);
       }
     },
     false,
