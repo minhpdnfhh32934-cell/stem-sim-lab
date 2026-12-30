@@ -39,14 +39,14 @@ describe('the practice over SimLab 3D', () => {
     useHandStore.setState({ status: 'on', poses: [] });
     useGameHandStore.setState({ practice: PRACTICE_START });
     render(<GameHandPanel />);
-    expect(screen.getByText('Làm quen trước khi chơi · bước 1/6')).toBeInTheDocument();
-    expect(said()).toHaveTextContent(/^Làm quen trước khi chơi · bước 1\/6 Giơ thẳng ngón trỏ/);
+    expect(screen.getByText('Làm quen trước khi chơi · bước 1/5')).toBeInTheDocument();
+    expect(said()).toHaveTextContent(/^Làm quen trước khi chơi · bước 1\/5 Giơ thẳng ngón trỏ/);
     // No hand in view is what the last step asks for: the panel does not ask for one.
     expect(screen.queryByText('Đưa một hoặc hai bàn tay vào khung hình.')).toBeNull();
     act(() => {
       useGameHandStore.setState({ practice: { step: 'rest', held: 0.5, tip: true } });
     });
-    expect(said()).toHaveTextContent(/bước 6\/6 Hạ tay xuống.* Mẹo: hạ hẳn tay/);
+    expect(said()).toHaveTextContent(/bước 5\/5 Hạ tay xuống.* Mẹo: hạ hẳn tay/);
     expect(drawn().getByText('Camera thấy rồi, giữ yên nhé…')).toBeInTheDocument();
     expect(document.querySelector('.hand-practice__held')).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Bỏ qua' }));
@@ -64,7 +64,7 @@ describe('the practice over SimLab 3D', () => {
       useHandStore.setState({ status: 'on' });
     });
     expect(said()).toBe(region);
-    expect(region).toHaveTextContent(/^Làm quen trước khi chơi · bước 1\/6 Giơ thẳng ngón trỏ/);
+    expect(region).toHaveTextContent(/^Làm quen trước khi chơi · bước 1\/5 Giơ thẳng ngón trỏ/);
     act(() => {
       useGameHandStore.setState({ panel: true });
     });
@@ -73,7 +73,7 @@ describe('the practice over SimLab 3D', () => {
     act(() => {
       useGameHandStore.setState({ panel: false });
     });
-    expect(region).toHaveTextContent(/bước 1\/6/);
+    expect(region).toHaveTextContent(/bước 1\/5/);
     // That the camera reads the sign is said too.
     act(() => {
       useGameHandStore.setState({ practice: { step: 'walk', held: 0.3, tip: false } });
@@ -85,25 +85,10 @@ describe('the practice over SimLab 3D', () => {
     useHandStore.setState({ status: 'on', poses: [] });
     useGameHandStore.setState({ practice: { step: 'back', held: 0, tip: false } });
     render(<GameHandPanel />);
-    expect(screen.getByText('Làm quen trước khi chơi · bước 2/6')).toBeInTheDocument();
+    expect(screen.getByText('Làm quen trước khi chơi · bước 2/5')).toBeInTheDocument();
     expect(
       screen.getByText('Giơ ngón trỏ và ngón giữa lên thành chữ V. Đây là dấu để lùi.'),
     ).toBeInTheDocument();
-  });
-
-  it('the pull says to let go once the fist has moved far enough, and never to hold still', () => {
-    useHandStore.setState({ status: 'on', poses: [] });
-    useGameHandStore.setState({ practice: { step: 'drag', held: 0.5, tip: false } });
-    render(<GameHandPanel />);
-    expect(screen.getByText('Làm quen trước khi chơi · bước 5/6')).toBeInTheDocument();
-    expect(drawn().getByText(/^Nắm tay, đưa tay sang bên/)).toBeInTheDocument();
-    expect(document.querySelector('.hand-practice__held')).not.toBeNull();
-    expect(said()).not.toHaveTextContent('Kéo được rồi');
-    act(() => {
-      useGameHandStore.setState({ practice: { step: 'drag', held: 1, tip: false } });
-    });
-    expect(said()).toHaveTextContent(/Kéo được rồi! Giờ xòe tay để thả\.$/);
-    expect(screen.queryByText('Camera thấy rồi, giữ yên nhé…')).toBeNull();
   });
 
   it('says when every step has passed; "Làm quen lại" asks again', () => {

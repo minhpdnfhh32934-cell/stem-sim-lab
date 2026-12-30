@@ -60,7 +60,6 @@ export function rotate(q: Readonly<Quat>, v: Readonly<Vec3>, out: Vec3): Vec3 {
 
 const localOrigin: Vec3 = [0, 0, 0];
 const localDir: Vec3 = [0, 0, 0];
-const localPoint: Vec3 = [0, 0, 0];
 
 /**
  * Distance along a ray (unit `dir`) to an oriented box, or null when it misses or lies behind
@@ -89,74 +88,6 @@ export function rayBox(
     slab(localOrigin[1], localDir[1], halfExtents[1]) &&
     slab(localOrigin[2], localDir[2], halfExtents[2]);
   return hit ? tNear : null;
-}
-
-/** A box's edge is taken this much (of its size) inside it, so that a ray to it meets the box. */
-const JUST_INSIDE = 1 - 1e-6;
-/** How far inside its edge (m) a box is looked at (`nearBox`): flush there with it, others are met first. */
-const NEAR_INSIDE_M = 0.005;
-const SIDES = [-JUST_INSIDE, JUST_INSIDE] as const;
-/** The axis along an edge of a box, and the two across it. */
-const EDGES = [
-  [0, 1, 2],
-  [1, 2, 0],
-  [2, 0, 1],
-] as const;
-
-/**
- * The cosine of the least angle between the ray (unit `dir`) and a point of an oriented box: 1 where it
- * meets the box, below 0 for a box behind the origin. Beside the ray that point is on an edge, and along
- * each edge it is found at once. `out`: the unit direction to it, or to the point a few mm further in
- * where its angle's cosine is `limit` or more. No allocation.
- */
-export function nearBox(
-  origin: Readonly<Vec3>,
-  dir: Readonly<Vec3>,
-  center: Readonly<Vec3>,
-  halfExtents: Readonly<Vec3>,
-  rotation: Readonly<Quat>,
-  out: Vec3,
-  limit = -1,
-): number {
-  if (rayBox(origin, dir, center, halfExtents, rotation) !== null) {
-    for (let i = 0; i < 3; i++) out[i] = dir[i] ?? 0;
-    return 1;
-  }
-  // `rayBox` leaves both in the box's own axes: the origin seen from its middle, and the ray.
-  let least = -1;
-  for (const [i, j, k] of EDGES) {
-    const middle = -localOrigin[i];
-    const half = halfExtents[i] * JUST_INSIDE;
-    for (const sideJ of SIDES) {
-      for (const sideK of SIDES) {
-        const y = sideJ * halfExtents[j] - localOrigin[j];
-        const z = sideK * halfExtents[k] - localOrigin[k];
-        const ahead = y * localDir[j] + z * localDir[k];
-        const off = y * y + z * z;
-        const x = clamp(
-          (ahead > 0 ? off / ahead : Infinity) * localDir[i],
-          middle - half,
-          middle + half,
-        );
-        const cos = (ahead + x * localDir[i]) / Math.sqrt(off + x * x);
-        if (!(cos > least)) continue;
-        least = cos;
-        localPoint[i] = x;
-        localPoint[j] = y;
-        localPoint[k] = z;
-      }
-    }
-  }
-  for (const i of [0, 1, 2] as const) {
-    const inside = Math.max(halfExtents[i] * 0.8, halfExtents[i] - NEAR_INSIDE_M);
-    out[i] = clamp(localPoint[i] + localOrigin[i], -inside, inside) - localOrigin[i];
-  }
-  const cos = out[0] * localDir[0] + out[1] * localDir[1] + out[2] * localDir[2];
-  const further = cos >= limit * Math.hypot(out[0], out[1], out[2]);
-  rotate(rotation, further ? out : localPoint, out);
-  const length = Math.hypot(out[0], out[1], out[2]) || 1;
-  for (let i = 0; i < 3; i++) out[i] = (out[i] ?? 0) / length;
-  return least;
 }
 
 export function clamp(value: number, min: number, max: number): number {

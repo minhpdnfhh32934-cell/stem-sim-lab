@@ -42,15 +42,15 @@ on a whiteboard.
 
 physics, chemistry, biology, simulation, learning
 
-## What's new — 0.14.0
+## What's new — 0.13.1
 
-Version 0.14.0:
+Version 0.13.1:
 
 - 21 new grade 10 physics simulations from real life: basketball, shot put, a drone drop, the falling ruler, a kite…
-- 18 physics lessons, 9 biology lessons and the lesson on the atom have rebuilt 3D pictures: pendulums, waves, magnets, cells, DNA, viruses…
+- 18 physics lessons have rebuilt 3D pictures, closer to real equipment: pendulums, waves, capacitors, magnets, gases, nuclei…
 - Many lessons move by themselves on one time bar: play, pause, scrub and choose the speed.
 - Use your hand in front of the camera to hold things in physics lessons and to walk in SimLab 3D. The camera is on only after you press a button; pictures are read on your PC, never sent and never saved.
-- SimLab 3D has a new look and 37 physics experiments; one press washes your hands, one press puts on the safety gear. The Chemistry and Biology rooms are closed for now.
+- SimLab 3D focuses on its rebuilt Physics area with 37 experiments; the Chemistry and Biology rooms are closed for now.
 - Lighter, with hundreds of wrong or hard-to-read places in the lessons fixed.
 
 ## System requirements (suggested)

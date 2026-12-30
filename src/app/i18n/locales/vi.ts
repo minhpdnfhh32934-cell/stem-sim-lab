@@ -3406,7 +3406,7 @@ const vi = {
       unclear:
         'Mình chưa nhìn rõ tay: đưa cả bàn tay vào khung hình, gần camera hơn, lòng bàn tay hướng về camera.',
       look: 'Xòe tay: nhìn quanh. Đưa tay về phía muốn nhìn.',
-      use: 'Nắm tay: cầm hoặc dùng. Nắm vào núm hay bộ phận kéo được thì giữ tay nắm rồi đưa tay để kéo, xòe tay để thả. Đang cầm đồ thì nắm rồi mở tay để đặt xuống. Thử nghiệm, khi tay vẫn nắm: đẩy mạnh tới trước để ném, vung sang bên để đổi ô đồ, vung lên để nhảy.',
+      use: 'Nắm tay: cầm hoặc dùng. Đang cầm đồ thì nắm rồi mở tay để đặt xuống. Thử nghiệm, khi tay vẫn nắm: đẩy mạnh tới trước để ném, vung sang bên để đổi ô đồ, vung lên để nhảy.',
       noCamera:
         'Mình chưa tìm thấy camera. Hãy cắm camera, hoặc về SimLab, mở Cài đặt → Camera và cử chỉ để chọn camera khác.',
       panel:
@@ -3417,16 +3417,13 @@ const vi = {
         back: 'Giơ ngón trỏ và ngón giữa lên thành chữ V. Đây là dấu để lùi.',
         look: 'Xòe cả bàn tay. Đây là dấu để nhìn quanh.',
         use: 'Nắm chặt bàn tay. Đây là dấu để cầm hoặc dùng đồ.',
-        drag: 'Nắm tay, đưa tay sang bên rồi xòe tay ra. Trong game, nắm tay vào núm hay bộ phận kéo được rồi đưa tay là kéo nó đi, xòe tay là thả.',
         rest: 'Hạ tay xuống, ra khỏi khung hình. Như vậy là đứng yên, nghỉ tay.',
         hold: 'Camera thấy rồi, giữ yên nhé…',
-        pulled: 'Kéo được rồi! Giờ xòe tay để thả.',
         tip: {
           walk: 'Mẹo: lại gần camera hơn, quay lòng bàn tay về phía camera và giơ thẳng cả ngón trỏ.',
           back: 'Mẹo: lại gần camera hơn, quay lòng bàn tay về phía camera và giơ thẳng ngón trỏ cùng ngón giữa thành chữ V.',
           look: 'Mẹo: lại gần camera hơn, quay lòng bàn tay về phía camera và mở hết các ngón.',
           use: 'Mẹo: lại gần camera hơn, gập hết các ngón và để cả bàn tay trong khung hình.',
-          drag: 'Mẹo: kéo chậm thôi, tay vẫn nắm chặt và ở trong khung hình, rồi xòe hết các ngón.',
           rest: 'Mẹo: hạ hẳn tay xuống dưới, đến khi camera không còn thấy tay.',
         },
         done: 'Xong phần làm quen! Giờ tay của bạn điều khiển trò chơi.',

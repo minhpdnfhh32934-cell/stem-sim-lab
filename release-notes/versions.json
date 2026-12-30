@@ -188,16 +188,17 @@
       "dates": {
         "devStart": "2026-12-25",
         "firstCommit": "2026-12-25T06:50:53+07:00",
-        "lastCommit": "2026-12-30T11:41:47+07:00",
+        "lastCommit": "2026-12-30T15:11:26+07:00",
         "merged": null,
         "built": null,
         "released": null,
         "tagged": null
       },
       "evidence": [
-        "devStart: yêu cầu của người dùng sáng 25/12/2026 (thiết kế 3D mới cho SimLab 3D, một nút rửa tay, một nút mặc đồ bảo hộ, cải thiện điều khiển bằng tay)",
-        "firstCommit: 29312df4 2026-12-25T06:50:53+07:00, lastCommit: e779e87c 2026-12-30T11:41:47+07:00 (git log --no-merges v0.13.2..HEAD, trước commit ghi chú này)",
-        "Phần lõi: git diff --stat v0.13.2 HEAD -- src-tauri chỉ có Cargo.lock và .cargo/audit.toml"
+        "devStart: yêu cầu của người dùng sáng 25/12/2026 (thiết kế 3D mới cho SimLab 3D, một nút rửa tay, một nút mặc đồ bảo hộ)",
+        "firstCommit: 29312df4 2026-12-25T06:50:53+07:00, lastCommit: 51553467 2026-12-30T15:11:26+07:00 (git log --no-merges v0.13.2..HEAD, trước commit ghi chú này)",
+        "Phần lõi: git diff --stat v0.13.2 HEAD -- src-tauri chỉ có Cargo.lock và .cargo/audit.toml",
+        "Phần làm lại điều khiển bằng tay (feat/hand-rework) không nằm trong bản này: soát chéo 30/12/2026 chưa cho gộp."
       ],
       "tests": [
         "Test đơn vị của ứng dụng và của SimLab 3D chạy trên máy A; toàn bộ chạy ở CI của PR"
@@ -207,23 +208,18 @@
         "tagSha": null,
         "releaseUrl": null,
         "prs": [508, 513, 517],
-        "commits": ["e779e87c", "db409c97"],
-        "branches": ["feat/3d-biology", "feat/game-3d", "feat/hand-rework"]
+        "commits": ["51553467"],
+        "branches": ["feat/3d-biology", "feat/game-3d"]
       },
       "publicNotes": {
         "summary": {
-          "vi": "Bản 0.14.0 cho máy tính: SimLab 3D có diện mạo mới ở sảnh và khu Vật lí, rửa tay và mặc đồ bảo hộ chỉ cần một lần bấm, cầm và kéo dụng cụ bằng tay trước camera dễ hơn, và mười bài Sinh học, Hóa học có hình 3D dựng lại.",
-          "en": "Version 0.14.0 for computers: SimLab 3D has a new look in its hall and Physics area, one press washes your hands and one press puts on the safety gear, holding and pulling apparatus with your hand in front of the camera is easier, and ten Biology and Chemistry lessons have rebuilt 3D pictures."
+          "vi": "Bản 0.14.0 cho máy tính: SimLab 3D có diện mạo mới ở sảnh và khu Vật lí, rửa tay và mặc đồ bảo hộ chỉ cần một lần bấm, và mười bài Sinh học, Hóa học có hình 3D dựng lại.",
+          "en": "Version 0.14.0 for computers: SimLab 3D has a new look in its hall and Physics area, one press washes your hands and one press puts on the safety gear, and ten Biology and Chemistry lessons have rebuilt 3D pictures."
         },
         "added": [
           {
             "vi": "SimLab 3D: bấm một lần ở bồn rửa, nhân vật tự làm đủ các bước rửa tay; bấm một lần ở tủ đồ, nhân vật tự mặc áo, đeo kính và găng tay. Bạn đi chỗ khác lúc nào cũng được, lần bấm sau làm tiếp phần còn lại.",
             "en": "SimLab 3D: one press at the basin and your character does every step of washing the hands; one press at the wardrobe and they put on the coat, goggles and gloves. Walk away whenever you like: the next press does what is left.",
-            "area": "ui"
-          },
-          {
-            "vi": "SimLab 3D bằng tay trước camera: nắm tay lại để kéo các bộ phận mà chuột kéo được; khi một vật có nhiều việc để làm, trò chơi hiện bảng cho bạn chọn.",
-            "en": "SimLab 3D by hand in front of the camera: close your fist to pull the parts the mouse can drag; where a thing offers more than one action, the game shows a list to choose from.",
             "area": "ui"
           }
         ],
@@ -236,11 +232,6 @@
           {
             "vi": "Hình 3D dựng lại cho chín bài Sinh học (tế bào nhân sơ và nhân thực, từ tế bào đến DNA, virus, operon lac, đột biến nhiễm sắc thể, liên kết gene, di truyền liên kết giới tính, động học enzyme, khuếch tán và thẩm thấu) và bài Thành phần của nguyên tử.",
             "en": "Rebuilt 3D pictures for nine Biology lessons (prokaryotic and eukaryotic cells, from cell to DNA, viruses, the lac operon, chromosome mutations, gene linkage, sex linkage, enzyme kinetics, diffusion and osmosis) and for the lesson on what an atom is made of.",
-            "area": "ui"
-          },
-          {
-            "vi": "Điều khiển SimLab 3D bằng tay dễ hơn: nắm tay chọn vật gần hướng nhìn nhất, gợi ý trên màn hình ghi tên cử chỉ, và phần luyện tập có thêm bước kéo rồi thả. Đây vẫn là tính năng thử nghiệm.",
-            "en": "Playing SimLab 3D by hand is easier: a fist takes the thing nearest to where you look, the hints on screen name the signs, and the practice has a step for pulling and letting go. This is still a trial feature.",
             "area": "ui"
           },
           {
@@ -298,11 +289,6 @@
         {
           "vi": "SimLab 3D: bấm một lần để rửa tay, một lần để mặc đồ bảo hộ.",
           "en": "SimLab 3D: one press washes your hands, one press puts on the safety gear.",
-          "area": "ui"
-        },
-        {
-          "vi": "Cầm và kéo dụng cụ trong SimLab 3D bằng tay trước camera dễ hơn.",
-          "en": "Holding and pulling things in SimLab 3D with your hand in front of the camera is easier.",
           "area": "ui"
         },
         {

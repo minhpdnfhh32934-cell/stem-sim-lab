@@ -211,7 +211,6 @@ export class AssemblySystem implements GameSystem {
         return texts.ui('action.assemble', 'Assemble');
       },
       withHeld,
-      extra: withHeld,
       isAvailable: () => true,
       perform: () => {
         this.open(target);

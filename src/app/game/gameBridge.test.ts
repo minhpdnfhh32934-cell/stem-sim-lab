@@ -9,7 +9,6 @@ vi.mock('@/safety/safetyStore', () => ({
 }));
 
 const { installGameBridge, simlabRooms } = await import('./gameBridge');
-const { gameHand } = await import('./gameHand');
 
 afterEach(() => {
   logged.length = 0;
@@ -54,14 +53,6 @@ describe('hand control of the game', () => {
     expect(w.simlabGame?.hand).toBeNull();
     usePlatformStore.setState({ android: false });
     uninstall();
-  });
-
-  it('a game that is closed is not asked any more which world it shows', () => {
-    const watch = vi.spyOn(gameHand, 'watch');
-    const uninstall = installGameBridge();
-    expect(watch).not.toHaveBeenCalled();
-    uninstall();
-    expect(watch.mock.calls).toEqual([[null]]);
   });
 });
 

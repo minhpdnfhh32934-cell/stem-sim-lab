@@ -2,14 +2,7 @@ import type { GameConfig } from '../../core/config';
 import { Disposables, type EventBus } from '../../core/EventBus';
 import type { Texts } from '../../core/i18n';
 import type { Logger } from '../../core/Logger';
-import {
-  directionFromYawPitch,
-  nearBox,
-  type Quat,
-  rayBox,
-  rotate,
-  type Vec3,
-} from '../../core/math';
+import { directionFromYawPitch, type Quat, rayBox, rotate, type Vec3 } from '../../core/math';
 import type { Registry } from '../../core/Registry';
 import type { GameSystem } from '../../core/SystemRunner';
 import type { GameEvents } from '../../game/GameEvents';
@@ -77,13 +70,6 @@ export interface InteractionAction {
    * available (one press washes the hands: no "turn on the water" as well). They still perform.
    */
   readonly instead?: readonly string[];
-  /**
-   * A closer look or a slower way to the same thing (its text, its 3D model, the assembly view with a
-   * piece in hand): a fist before the camera does not ask about it while E can do its action (handInput.ts).
-   */
-  readonly extra?: boolean;
-  /** Done over and over (a knob turned a step): a fist's choice stays open for the next one. */
-  readonly repeats?: boolean;
   perform(): void;
 }
 
@@ -106,8 +92,6 @@ export interface Interactable {
   readonly parts?: readonly AimPart[];
   /** Bounding sphere radius covering `halfExtents` and any protruding `parts`. */
   readonly boundRadius?: number;
-  /** What of it the aim is on, for one target that is many things (a circuit board's part or hole). */
-  readonly aimedPart?: string;
   readonly actions: readonly InteractionAction[];
 }
 
@@ -166,12 +150,6 @@ const DOOR_JAMB_M = 0.1;
 const DOOR_HEAD_M = 0.175;
 /** A target counts as hidden only if a surface is this much (m) in front of it. */
 const OCCLUSION_TOLERANCE = 0.01;
-/**
- * How far beside the aim a fist before the camera still takes a thing (the lead's choice of 28/12/2026, to be confirmed by the user), as
- * the cosine of 3°, and how many things are tried there before none is.
- */
-const NEAR_COS = Math.cos((3 * Math.PI) / 180);
-const NEAR_TRIES = 4;
 /** How many boxes the aim goes through to a part on a part (`updateFocus`): `outerIds`' size. */
 const MAX_AIM_LEVELS = 3;
 /** A held object this far (m) from its hold point for this long (s) is let go (stuck). */
@@ -180,9 +158,6 @@ const HOLD_BREAK_SECONDS = 0.5;
 /** How often (s) a held object's see-through copy asks where a set-down would put it. */
 const GHOST_EVERY = 0.05;
 const ZERO: Readonly<Vec3> = [0, 0, 0];
-
-/** A part that is the target's body (a light gate's U), not only where one of its knobs is. */
-const isBody = (part: AimPart): boolean => part.actions === undefined;
 
 type ReleaseReason = GameEvents['ObjectReleased']['reason'];
 
@@ -234,9 +209,6 @@ export class InteractionSystem implements GameSystem, Hands {
   private readonly subscriptions = new Disposables();
   private readonly eye: Vec3 = [0, 0, 0];
   private readonly dir: Vec3 = [0, 0, 0];
-  /** The aim bent to a thing beside it (`pickNear`, `session.handAim`), and one box's (scratch). */
-  private readonly bent: Vec3 = [0, 0, 0];
-  private readonly toward: Vec3 = [0, 0, 0];
   /** A part's centre in the world (`Interactable.parts`), written in place. */
   private readonly partAt: Vec3 = [0, 0, 0];
   private readonly holdTarget: Vec3 = [0, 0, 0];
@@ -404,12 +376,6 @@ export class InteractionSystem implements GameSystem, Hands {
 
   get focused(): Interactable | null {
     return this.focusedId === null ? null : (this.interactables.get(this.focusedId) ?? null);
-  }
-
-  /** What is aimed at to the part (a knob's box, a board's part or hole): equal only for the same. */
-  get focusedPart(): string | null {
-    const target = this.focused;
-    return target && `${target.id} ${this.focusedPartMask} ${target.aimedPart ?? ''}`;
   }
 
   /** The action `interact` would perform on a target now, or null if none is available. */
@@ -690,8 +656,7 @@ export class InteractionSystem implements GameSystem, Hands {
       this.updateHeld(this.held, dt);
       return;
     }
-    // A part a closed hand holds moves while the view stands still: it keeps the focus.
-    if (!input.grip) this.updateFocus();
+    this.updateFocus();
     if (input.wasPressed('interact')) this.interact();
     else if (input.wasPressed('secondary')) this.interact(true);
     else if (input.wasPressed('throw')) this.click();
@@ -1113,103 +1078,12 @@ export class InteractionSystem implements GameSystem, Hands {
   }
 
   private updateFocus(): void {
-    const { state, input } = this.deps;
     // The eye's view, or the mouse's ray through the assembly view (Phase N8a); on no 3D view, none.
-    if (state.session.handAim) state.session.handAim = null;
-    if (!aimRay(state, this.eye, this.dir)) {
+    if (!aimRay(this.deps.state, this.eye, this.dir)) {
       if (this.focusedId !== null) this.setFocus(null);
       return;
     }
-    let bestId = this.pick();
-    if (input.handsOn && !state.session.aim && !this.usable(bestId)) {
-      bestId = this.pickNear() ?? bestId;
-    }
-    const best = bestId !== null ? (this.interactables.get(bestId) ?? null) : null;
-    const nextMask = best?.parts ? this.hitActionMask(best, best.parts) : 0;
-    if (bestId !== this.focusedId) {
-      this.focusedPartMask = nextMask;
-      this.setFocus(bestId);
-    } else if (nextMask !== this.focusedPartMask) {
-      this.focusedPartMask = nextMask;
-      if (bestId !== null) this.deps.events.publish('InteractionPartChanged', { entityId: bestId });
-    }
-  }
 
-  /**
-   * The usable thing nearest the aim within 3° that is seen and in reach, or null: found as if the
-   * eye looked straight at it (`dir` and `session.handAim` are then that ray), so whatever hides a
-   * thing from the aim hides it here too.
-   */
-  private pickNear(): string | null {
-    const { session } = this.deps.state;
-    // What the aim itself meets was asked already.
-    let past = 1;
-    for (let n = 0; n < NEAR_TRIES; n++) {
-      let best = NEAR_COS;
-      let found = false;
-      for (const target of this.interactables.values()) {
-        const { center, halfExtents, rotation, parts } = target;
-        const dx = center[0] - this.eye[0];
-        const dy = center[1] - this.eye[1];
-        const dz = center[2] - this.eye[2];
-        const within =
-          this.deps.config.player.reach +
-          (target.boundRadius ?? Math.hypot(halfExtents[0], halfExtents[1], halfExtents[2]));
-        if (dx * dx + dy * dy + dz * dz > within * within || target.id === this.held?.id) continue;
-        // All that `rayTarget` meets: its parts and, unless they are its body, the box of its body.
-        const boxes = parts?.length ?? 0;
-        for (let i = parts?.some(isBody) ? 0 : -1; i < boxes; i++) {
-          const part = parts?.[i];
-          if (part) this.placePart(target, part);
-          const cos = nearBox(
-            this.eye,
-            this.dir,
-            part ? this.partAt : center,
-            part ? part.halfExtents : halfExtents,
-            rotation,
-            this.toward,
-            NEAR_COS,
-          );
-          if (cos <= best || cos >= past) continue;
-          best = cos;
-          found = true;
-          for (let k = 0; k < 3; k++) this.bent[k] = this.toward[k] ?? 0;
-        }
-      }
-      if (!found) break;
-      past = best;
-      session.handAim = this.bent;
-      aimRay(this.deps.state, this.eye, this.dir);
-      const id = this.pick();
-      if (this.usable(id)) return id;
-      session.handAim = null;
-      aimRay(this.deps.state, this.eye, this.dir);
-    }
-    return null;
-  }
-
-  /** Whether there is something to do with a target the ray meets, more than to look closer. */
-  private usable(id: string | null): boolean {
-    const target = id === null ? undefined : this.interactables.get(id);
-    if (!target) return false;
-    // Asked as if it were aimed at already: a knob's actions count only where the ray meets the knob.
-    const { focusedId, focusedPartMask } = this;
-    this.focusedId = target.id;
-    this.focusedPartMask = target.parts ? this.hitActionMask(target, target.parts) : 0;
-    let found = false;
-    for (let index = 0; !found; index++) {
-      const action = this.availableAction(target.id, index, true);
-      if (!action) break;
-      if (action.extra === true) continue;
-      found = this.held === null || this.blockedReason(target.id, action) === null;
-    }
-    this.focusedId = focusedId;
-    this.focusedPartMask = focusedPartMask;
-    return found;
-  }
-
-  /** The target the ray (`eye`, `dir`) meets first, or null. */
-  private pick(): string | null {
     // shortcut: linear scan of the loaded scene; add a per-room spatial index when scenes
     // hold several thousand interactables.
     let bestId: string | null = null;
@@ -1264,7 +1138,15 @@ export class InteractionSystem implements GameSystem, Hands {
         bestId = null;
       }
     }
-    return bestId;
+    const best = bestId !== null ? (this.interactables.get(bestId) ?? null) : null;
+    const nextMask = best?.parts ? this.hitActionMask(best, best.parts) : 0;
+    if (bestId !== this.focusedId) {
+      this.focusedPartMask = nextMask;
+      this.setFocus(bestId);
+    } else if (nextMask !== this.focusedPartMask) {
+      this.focusedPartMask = nextMask;
+      if (bestId !== null) this.deps.events.publish('InteractionPartChanged', { entityId: bestId });
+    }
   }
 
   /**
@@ -1383,8 +1265,15 @@ export class InteractionSystem implements GameSystem, Hands {
     const parts = target.parts;
     if (!parts)
       return rayBox(this.eye, this.dir, target.center, target.halfExtents, target.rotation);
+    let hasBody = false;
+    for (let i = 0; i < parts.length; i++) {
+      if (parts[i]?.actions === undefined) {
+        hasBody = true;
+        break;
+      }
+    }
     const partD = this.partsAlong(target, parts);
-    if (parts.some(isBody)) return partD;
+    if (hasBody) return partD;
     const bodyD = rayBox(this.eye, this.dir, target.center, target.halfExtents, target.rotation);
     if (bodyD === null) return partD;
     if (partD === null) return bodyD;

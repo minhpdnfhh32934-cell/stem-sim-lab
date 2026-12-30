@@ -46,11 +46,6 @@ export interface SessionState {
    */
   aim?: { origin: Vec3; dir: Vec3; off: boolean } | null;
   /**
-   * With the hands before the camera on, the unit direction to the thing just beside the view's own
-   * ray that a fist takes (`InteractionSystem` its only writer); null or absent: straight ahead.
-   */
-  handAim?: Vec3 | null;
-  /**
    * A conversation with a person of the world (`NpcSystem` its only writer, Phase Y): who, what
    * is shown — their greeting, their choices, their farewell — and which of their lines; null or
    * absent when none is: the player then stands still, as at a workspace.

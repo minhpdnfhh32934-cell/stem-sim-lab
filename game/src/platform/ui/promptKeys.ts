@@ -1,5 +1,3 @@
-import type { Texts } from '../../core/i18n';
-
 /**
  * What the HUD prompt offers on a target with empty hands, key by key (no DOM: the HUD renders it).
  * A part dragged with the left button held (a click-only action) comes first; E and the second key
@@ -45,45 +43,6 @@ export function promptKeys<A extends PromptAction>(
   }
   if (secondary) {
     out.push({ key: 'secondary', label: secondary.label, click: false, blocked: null });
-  }
-  return out;
-}
-
-/** One line of the prompt for the hands before the camera: which sign, and what it does. */
-export interface HandSign {
-  /** `fist`: closed; `drag`: closed and moved; `tap`: closed and opened again in place. */
-  readonly sign: 'fist' | 'drag' | 'tap';
-  readonly label: string;
-  readonly blocked: string | null;
-}
-
-/** The sign's cap in the prompt. */
-export const signName = (sign: HandSign['sign'], t: Texts): string =>
-  sign === 'fist'
-    ? t.ui('key.fist', 'Fist')
-    : sign === 'drag'
-      ? t.ui('key.fistDrag', 'Make a fist and drag')
-      : t.ui('key.fistTap', 'Close, then open');
-
-/**
- * The prompt while the hands play, by sign instead of by key: a part that slides is held by the
- * closed hand, so what a press does there (and with something in hand, `held`) is done as the hand
- * opens. More than one label is a choice the fist opens (handInput.ts).
- */
-export function handSigns(
-  part: string | null,
-  labels: readonly string[],
-  blocked: string | null,
-  held = false,
-): HandSign[] {
-  const out: HandSign[] = [];
-  if (part !== null) out.push({ sign: 'drag', label: part, blocked: null });
-  if (labels.length > 0) {
-    out.push({
-      sign: held || part !== null ? 'tap' : 'fist',
-      label: labels.join(' / '),
-      blocked,
-    });
   }
   return out;
 }

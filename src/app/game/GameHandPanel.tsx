@@ -25,11 +25,6 @@ export function GameHandPanel() {
       })
     : '';
   const sign = step ? t(`game.hand.practice.${step}`) : '';
-  // A sign is held still; the fist that is pulled has gone far enough and may open.
-  const read =
-    step === 'drag'
-      ? practice?.held === 1 && t('game.hand.practice.pulled')
-      : step && practice.held > 0 && t('game.hand.practice.hold');
   const tip = step && practice.tip ? t(`game.hand.practice.tip.${step}`) : '';
   // Said while the camera panel shows it: a game panel over it, and it is said again once it closes.
   const told = useHandStore((s) => s.status === 'on') && !panel;
@@ -42,7 +37,7 @@ export function GameHandPanel() {
           <>
             <span>{`${title} ${sign}`}</span>
             {tip && <span>{` ${tip}`}</span>}
-            {read && <span>{` ${read}`}</span>}
+            {practice.held > 0 && <span>{` ${t('game.hand.practice.hold')}`}</span>}
           </>
         )}
         {told && practice && !step && t('game.hand.practice.done')}
@@ -60,7 +55,9 @@ export function GameHandPanel() {
           <div className="hand-practice" aria-hidden="true">
             <p className="hand-panel__line">{title}</p>
             <p className="hand-practice__sign">{sign}</p>
-            {read && <p className="hand-panel__hint">{read}</p>}
+            {practice.held > 0 && (
+              <p className="hand-panel__hint">{t('game.hand.practice.hold')}</p>
+            )}
             {practice.held > 0 && !prefersReducedMotion() && (
               <span
                 className="hand-practice__held"

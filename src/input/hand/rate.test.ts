@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRate, FAST_PATIENCE, nextDue, SLOW_PATIENCE, TIER_HZ } from './rate';
+import { createRate, FAST_PATIENCE, SLOW_PATIENCE, TIER_HZ } from './rate';
 
 const slowFrames = (r: ReturnType<typeof createRate>, n: number) => {
   for (let i = 0; i < n; i++) r.record(1500 / r.hz() + 5);
@@ -96,50 +96,5 @@ describe('createRate', () => {
     r.setTier('low');
     expect(r.hz()).toBe(TIER_HZ.low);
     expect(r.slowed()).toBe(false);
-  });
-});
-
-describe('nextDue: which camera pictures are read', () => {
-  /** The times at which these pictures are sent, taken or passed over as they come. */
-  const sent = (times: readonly number[], hz: number) => {
-    let due = 0;
-    return times.filter((now) => {
-      const next = nextDue(now, due, hz);
-      due = next ?? due;
-      return next !== null;
-    });
-  };
-  const camera = (n: number, fps = 30) => Array.from({ length: n }, (_, k) => (k * 1000) / fps);
-
-  it('takes every picture of a camera as quick as the rate, however uneven they come', () => {
-    const shaken = camera(300).map((t, k) => t + [0, 6, -5, 3, -6][k % 5]!);
-    expect(sent(shaken, 30)).toHaveLength(300);
-    // A slower camera too: nothing is waited for.
-    expect(sent(camera(150, 15), 30)).toHaveLength(150);
-  });
-
-  it('at a lower rate takes two of three, or one of three', () => {
-    expect(sent(camera(300), 20)).toHaveLength(200);
-    // Half a slot of slack at the start: one more.
-    expect(sent(camera(300), 10)).toHaveLength(101);
-  });
-
-  it('one that came late makes none of the next ones wait', () => {
-    const late = camera(60).map((t, k) => (k === 20 ? t + 30 : t));
-    expect(sent(late, 30)).toHaveLength(60);
-  });
-
-  it('no stretch of time holds more than the rate gives it, and two pictures', () => {
-    let seed = 3;
-    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (const hz of [10, 20, 30]) {
-      let t = 0;
-      // As quick as 1000 a second, with stops: worse than any camera.
-      const times = Array.from({ length: 4000 }, () => (t += random() ** 4 * 60 + 1));
-      const all = sent(times, hz);
-      for (let i = 0; i < all.length; i += 7)
-        for (let j = i; j < all.length; j += 5)
-          expect(j - i + 1).toBeLessThanOrEqual(((all[j]! - all[i]!) * hz) / 1000 + 2 + 1e-6);
-    }
   });
 });

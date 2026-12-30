@@ -33,22 +33,10 @@ function host(): SimlabRooms | null {
   }
 }
 
-/**
- * What the player's hands ask for in one reading of the camera, told by SimLab (src/input/hand/play.ts).
- * SimLab's typecheck fails when this copy and its own differ (src/app/game/gameHand.test.ts).
- */
-export interface HandReading {
-  /** Its number: a later one's is greater, over a change of person and a start too. */
-  readonly n: number;
-  /**
-   * Whose hands these are: another number after each change of person, and each start. The counts and
-   * ways below go on from the person before: what they rose by in between is nobody's command.
-   */
-  readonly person: number;
-  /** The world the game showed as it came (`HandInput.world`): it is for no other. Null: none. */
-  readonly world: number | null;
-  /** 1 forward, −1 back (two fingers up), 0 standing or turning on the spot. */
-  readonly walk: -1 | 0 | 1;
+/** What the player's hands ask for, read by SimLab from the camera (src/input/hand/play.ts). */
+export interface HandPlay {
+  /** 1 forward, 0 standing or turning on the spot (hands never step back: the S key and the gamepad do). */
+  readonly walk: number;
   readonly run: boolean;
   /** Turning, walking or on the spot: < 0 left, > 0 right, 0 straight on (× `TURN_RATE` in handInput.ts). */
   readonly turn: number;
@@ -61,40 +49,15 @@ export interface HandReading {
   readonly uses: number;
   /** Cumulative use id for each hand, so the game can keep fist ownership separate. */
   readonly usesByHand: readonly [number, number];
-  /** Each hand whose fist is still current: no other sign since, and read as one within 1 s. */
+  /** Each hand whose fist is still current; an unseen or low hand expires after SAME_WALK. */
   readonly closed: readonly boolean[];
-  /**
-   * For each hand, the last use id seen to open while it was current (`closed`), without a swing; one
-   * only lost from sight has not opened.
-   */
+  /** For each hand, the last use id seen to open without a swing; one only lost from sight has not opened. */
   readonly opened: readonly [number, number];
   /** Swings of a fist since the start: forward (a throw), quickly up (a jump). */
   readonly throws: number;
   readonly jumps: number;
   /** Sideways swings of a fist: to the right less to the left, one hotbar slot each. */
   readonly items: number;
-  /**
-   * The fist closed now (its number as in `usesByHand`) and how far its palm has moved since it
-   * closed, right and down as the player sees it, in widths and heights of reach. Null: no fist; the
-   * hand opened or was let down; it was not read for sure as a fist for 0.5 s, or not seen for 0.35 s;
-   * or another hand is in its place. One that slips open for 0.5 s at most comes back with its
-   * number. A later fist of the other hand does not take over one still closed.
-   */
-  readonly hold: {
-    readonly hand: 0 | 1;
-    readonly id: number;
-    readonly x: number;
-    readonly y: number;
-  } | null;
-}
-
-/** The last reading, with what is told of it to each frame of the game. */
-export interface HandPlay extends HandReading {
-  /**
-   * The readings of the last second, in order, this one last: several may come between two frames, and
-   * what they ask for is done in their order. None: only this one.
-   */
-  readonly readings?: readonly HandReading[];
   /**
    * Over a panel only (`play('panel')`): where one hand points on the view, 0..1 from its top-left
    * corner, and whether it is closed (handCursor.ts). A pointer, never a joint or a picture.
@@ -103,11 +66,8 @@ export interface HandPlay extends HandReading {
     readonly x: number;
     readonly y: number;
     readonly pressed: boolean;
-    /** Another number: another hand took the pointer. */
-    readonly revision: number;
+    readonly revision?: number;
   } | null;
-  /** `cursor.revision` also while there is no cursor: only a hand that takes the pointer changes it. */
-  readonly pointer: number;
 }
 
 /** SimLab's hand control by camera: the game never sees the camera, only what the hands ask. */
@@ -115,9 +75,10 @@ export interface SimlabHand {
   start(): void;
   stop(): void;
   on(): boolean;
-  /** How SimLab asks the game, as each reading comes, which world it is for (null: no game to ask). */
-  watch(world: (() => number | null) | null): void;
-  /** `shows`: the world; or a menu; or a panel, which gets the hand's pointer. */
+  /**
+   * `shows`: the world, which heeds the hands; or a panel over it, or a menu, which do not (a panel
+   * gets the hand's pointer instead).
+   */
   play(shows: 'world' | 'panel' | 'menu'): HandPlay | null;
 }
 

@@ -97,7 +97,7 @@ Cũ nhất ở trên. Cột "Ngày phát hành" chỉ ghi ngày khi có GitHub R
 
 ### 0.14.0 (Đang xét duyệt)
 
-Bản 0.14.0 cho máy tính: SimLab 3D có diện mạo mới ở sảnh và khu Vật lí, rửa tay và mặc đồ bảo hộ chỉ cần một lần bấm, cầm và kéo dụng cụ bằng tay trước camera dễ hơn, và mười bài Sinh học, Hóa học có hình 3D dựng lại.
+Bản 0.14.0 cho máy tính: SimLab 3D có diện mạo mới ở sảnh và khu Vật lí, rửa tay và mặc đồ bảo hộ chỉ cần một lần bấm, và mười bài Sinh học, Hóa học có hình 3D dựng lại.
 
 - Trạng thái: Đang xét duyệt.
 - Kênh phân phối: GitHub Releases: bộ cài Windows và cập nhật trong app.
@@ -108,7 +108,7 @@ Bản 0.14.0 cho máy tính: SimLab 3D có diện mạo mới ở sảnh và khu
 | --- | --- | --- |
 | Bắt đầu phát triển | 25/12/2026 | `2026-12-25` |
 | Commit đầu tiên | 25/12/2026 06:50 | `2026-12-25T06:50:53+07:00` |
-| Commit cuối cùng | 30/12/2026 11:41 | `2026-12-30T11:41:47+07:00` |
+| Commit cuối cùng | 30/12/2026 15:11 | `2026-12-30T15:11:26+07:00` |
 | Gộp vào nhánh (merge) | Chưa xác minh được | — |
 | Dựng bộ cài (GitHub Actions) | Chưa xác minh được | — |
 | Phát hành (GitHub Release) | Chưa xác minh được | — |
@@ -117,13 +117,11 @@ Bản 0.14.0 cho máy tính: SimLab 3D có diện mạo mới ở sảnh và khu
 **Tính năng mới**
 
 - SimLab 3D: bấm một lần ở bồn rửa, nhân vật tự làm đủ các bước rửa tay; bấm một lần ở tủ đồ, nhân vật tự mặc áo, đeo kính và găng tay. Bạn đi chỗ khác lúc nào cũng được, lần bấm sau làm tiếp phần còn lại.
-- SimLab 3D bằng tay trước camera: nắm tay lại để kéo các bộ phận mà chuột kéo được; khi một vật có nhiều việc để làm, trò chơi hiện bảng cho bạn chọn.
 
 **Cải tiến**
 
 - SimLab 3D có diện mạo mới ở sảnh và khu Vật lí: nắng qua cửa sổ, cây xanh, bàn và kệ mới, sàn phản chiếu ánh đèn, và các định luật chuyển động ngay trên tường (ném vật, bình thông nhau, la bàn quanh nam châm…). Các hình trên tường là hình minh họa.
 - Hình 3D dựng lại cho chín bài Sinh học (tế bào nhân sơ và nhân thực, từ tế bào đến DNA, virus, operon lac, đột biến nhiễm sắc thể, liên kết gene, di truyền liên kết giới tính, động học enzyme, khuếch tán và thẩm thấu) và bài Thành phần của nguyên tử.
-- Điều khiển SimLab 3D bằng tay dễ hơn: nắm tay chọn vật gần hướng nhìn nhất, gợi ý trên màn hình ghi tên cử chỉ, và phần luyện tập có thêm bước kéo rồi thả. Đây vẫn là tính năng thử nghiệm.
 - Cột thư viện: tên bài ngắn, số bài, nhãn 3D và dấu đã mở nằm trên một dòng khi cột đủ rộng; ghi chú về sách giáo khoa gọn trong một dòng khi cột rộng như mặc định.
 
 **Sửa lỗi**
@@ -142,15 +140,15 @@ Bản 0.14.0 cho máy tính: SimLab 3D có diện mạo mới ở sảnh và khu
 
 - SimLab 3D có diện mạo mới: nắng qua cửa sổ, cây xanh, bàn kệ mới, định luật chuyển động trên tường.
 - SimLab 3D: bấm một lần để rửa tay, một lần để mặc đồ bảo hộ.
-- Cầm và kéo dụng cụ trong SimLab 3D bằng tay trước camera dễ hơn.
 - Chín bài Sinh học và bài Thành phần của nguyên tử có hình 3D dựng lại.
 - Cột thư viện gọn hơn: tên bài không còn gãy dòng khi bên phải vẫn trống.
 
 **Bằng chứng**
 
-- devStart: yêu cầu của người dùng sáng 25/12/2026 (thiết kế 3D mới cho SimLab 3D, một nút rửa tay, một nút mặc đồ bảo hộ, cải thiện điều khiển bằng tay)
-- firstCommit: 29312df4 2026-12-25T06:50:53+07:00, lastCommit: e779e87c 2026-12-30T11:41:47+07:00 (git log --no-merges v0.13.2..HEAD, trước commit ghi chú này)
+- devStart: yêu cầu của người dùng sáng 25/12/2026 (thiết kế 3D mới cho SimLab 3D, một nút rửa tay, một nút mặc đồ bảo hộ)
+- firstCommit: 29312df4 2026-12-25T06:50:53+07:00, lastCommit: 51553467 2026-12-30T15:11:26+07:00 (git log --no-merges v0.13.2..HEAD, trước commit ghi chú này)
 - Phần lõi: git diff --stat v0.13.2 HEAD -- src-tauri chỉ có Cargo.lock và .cargo/audit.toml
+- Phần làm lại điều khiển bằng tay (feat/hand-rework) không nằm trong bản này: soát chéo 30/12/2026 chưa cho gộp.
 
 ### 0.13.3 (Đã gộp, chưa phát hành)
 
@@ -2667,7 +2665,7 @@ Kho mã: [https://github.com/minhpdnfhh32934-cell/stem-sim-lab](https://github.c
 
 | Phiên bản | Tag | Commit của tag | GitHub Release | PR | Commit (đầu → cuối) | Nhánh |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.14.0 | — | — | — | [#508](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/508), [#513](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/513), [#517](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/517) | `e779e87c` → `db409c97` | `feat/3d-biology`, `feat/game-3d`, `feat/hand-rework` |
+| 0.14.0 | — | — | — | [#508](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/508), [#513](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/513), [#517](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/517) | `51553467` | `feat/3d-biology`, `feat/game-3d` |
 | 0.13.3 | — | — | — | [#512](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/512) | `f9fb6236` | `fix/0133-library` |
 | 0.13.2 | `v0.13.2` | `11b5415a9aeff4f5df173c5d985f17221cb7b69e` | [Release v0.13.2](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.2) | [#509](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/509), [#511](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/511) | `e840a45d` → `78f7e8f0` | `fix/0132`, `fix/0132-app` |
 | 0.13.1 | `v0.13.1` | `7ee97cf53b6604692934940e00d17e061f81d74e` | [Release v0.13.1](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.1) | [#501](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/501), [#502](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/502), [#503](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/503), [#505](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/505), [#507](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/507) | `86eebf20` → `204352bd` | `perf/481-speed`, `feat/3d-physics`, `fix/first-minutes` |
