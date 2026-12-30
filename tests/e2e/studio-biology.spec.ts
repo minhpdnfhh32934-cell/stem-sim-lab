@@ -177,8 +177,11 @@ test('Biology Studio: mitosis lesson end to end, session kept, lab settings give
   const report = page.getByLabel('Bản xem trước báo cáo');
   await expect(report).toContainText('Số đo từ mô phỏng');
   await expect(report).toContainText('Người học chọn: Kì giữa');
-  await expect(report).toContainText(/Số tâm động nằm trên mặt phẳng xích đạo\s*\|\s*A\s*\|\s*4\b/);
-  await expect(report).toContainText(/Số NST kép\s*\|\s*A\s*\|\s*4\b/);
+  const onPlate = report.getByRole('row', {
+    name: /Số tâm động nằm trên mặt phẳng xích đạo A 4\b/,
+  });
+  await expect(onPlate).toBeVisible();
+  await expect(report.getByRole('row', { name: /Số NST kép A 4\b/ })).toBeVisible();
   expect(await overflowX(page)).toBeLessThanOrEqual(0);
 
   // The regular Mitosis topic opens with the learner's own settings.
@@ -196,9 +199,7 @@ test('Biology Studio: mitosis lesson end to end, session kept, lab settings give
   await page.reload();
   await openStudioBiology(page);
   await expect(page.locator('.studio-steps [aria-current="step"]')).toContainText('Báo cáo');
-  await expect(page.getByLabel('Bản xem trước báo cáo')).toContainText(
-    /Số tâm động nằm trên mặt phẳng xích đạo\s*\|\s*A\s*\|\s*4\b/,
-  );
+  await expect(onPlate).toBeVisible();
   expect(await overflowX(page)).toBeLessThanOrEqual(0);
 
   expect(aiCalls).toEqual([]);

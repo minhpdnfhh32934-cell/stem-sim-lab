@@ -277,7 +277,7 @@ function MeasureTable({ ev }: { ev: EngineEvidence }) {
   const cell = (q: EngineQuantity | undefined) => (q ? fmtQty(locale, q.value, q.unit) : '—');
   return (
     <table className="studio-table">
-      <caption>{t('studio.physics.tableCaption', { model: ev.model })}</caption>
+      <caption>{t('studio.physics.tableCaption')}</caption>
       <thead>
         <tr>
           <th scope="col">{t('studio.physics.col.quantity')}</th>
@@ -410,7 +410,6 @@ export function Facts({ session }: StepProps) {
       {t('studio.physics.fact', {
         q: L(ratio.label),
         value: formatNumber(locale, ratio.value, { maximumSignificantDigits: 4 }),
-        model: ev.model,
       })}
     </p>
   );

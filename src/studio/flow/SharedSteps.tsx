@@ -14,7 +14,7 @@ import { saveFile, slugify } from '@/app/project/fileio';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { Source } from '@/core/data/dataset';
 import { dismissToast, toast } from '@/ui/toast';
-import { buildReport } from '../report';
+import { buildReport, reportBlocks, type ReportBlock, type ReportInput } from '../report';
 import { ReviewNote } from '../ReviewNote';
 import { computedLabel, learnerText, MAX_NOTE, predictionLabel, withLearnerText } from '../session';
 import { useStudioStore } from '../studioStore';
@@ -154,7 +154,54 @@ export function ConcludeStep({ plugin, ...props }: WithPlugin) {
   );
 }
 
-/** Save/Report: a Markdown report built only from this session's evidence (view, save, copy). */
+/** One block of the report on screen (the saved file writes the same blocks as Markdown). */
+function ReportPart({ block: b }: { block: ReportBlock }) {
+  switch (b.kind) {
+    case 'h1':
+      return <h4>{b.text}</h4>;
+    case 'h2':
+      return <h5>{b.text}</h5>;
+    case 'p':
+      return <p>{b.text}</p>;
+    case 'note':
+      return <p className="studio-report__note">{b.text}</p>;
+    case 'quote':
+      return <blockquote>{b.text}</blockquote>;
+    case 'list':
+      return (
+        <ul>
+          {b.items.map((item, i) => (
+            <li key={i}>{item}</li>
+          ))}
+        </ul>
+      );
+    case 'table':
+      return (
+        <table className="studio-table">
+          <thead>
+            <tr>
+              {b.head.map((h) => (
+                <th key={h} scope="col">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {b.rows.map((row, i) => (
+              <tr key={i}>
+                {row.map((cell, k) => (
+                  <td key={k}>{cell}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      );
+  }
+}
+
+/** Save/Report: a report built only from this session's evidence (view, save, copy). */
 export function ReportStep({ plugin, ...props }: WithPlugin) {
   const t = useT();
   const L = useLocalized();
@@ -182,17 +229,17 @@ export function ReportStep({ plugin, ...props }: WithPlugin) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load, scenario, session.inputs]);
 
-  const report = useMemo(
-    () =>
-      buildReport({
-        scenario,
-        session,
-        locale,
-        modelSources: sources,
-        generatedAt: session.completedAt ?? session.updatedAt,
-      }),
+  const input = useMemo<ReportInput>(
+    () => ({
+      scenario,
+      session,
+      locale,
+      modelSources: sources,
+      generatedAt: session.completedAt ?? session.updatedAt,
+    }),
     [scenario, session, locale, sources],
   );
+  const blocks = useMemo(() => reportBlocks(input), [input]);
 
   const onSave = async () => {
     try {
@@ -200,7 +247,7 @@ export function ReportStep({ plugin, ...props }: WithPlugin) {
         name: `${slugify(L(scenario.title))}.md`,
         filterName: 'Markdown',
         extensions: ['md'],
-        contents: report,
+        contents: buildReport(input),
       });
       if (saved) toast(t('project.saved', { name: saved }), 'success');
     } catch (e) {
@@ -236,7 +283,7 @@ export function ReportStep({ plugin, ...props }: WithPlugin) {
   };
 
   const onCopy = async () => {
-    const ok = await copyText(report);
+    const ok = await copyText(buildReport(input, 'text'));
     toast(t(ok ? 'studio.report.copied' : 'studio.report.copyFailed'), ok ? 'success' : 'error');
   };
 
@@ -249,9 +296,11 @@ export function ReportStep({ plugin, ...props }: WithPlugin) {
         </p>
       )}
 
-      <pre className="studio-report" tabIndex={0} aria-label={t('studio.report.preview')}>
-        {report}
-      </pre>
+      <section className="studio-report" tabIndex={0} aria-label={t('studio.report.preview')}>
+        {blocks.map((block, i) => (
+          <ReportPart key={i} block={block} />
+        ))}
+      </section>
       <div className="studio-actions">
         <button
           type="button"

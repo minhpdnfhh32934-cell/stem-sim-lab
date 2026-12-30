@@ -101,7 +101,7 @@ export function reportBlocks(input: ReportInput): ReportBlock[] {
   const noEngine = g('studio.report.noEngine', 'studio.guided.report.noEngine');
   if (runs.length === 0) blocks.push({ kind: 'p', text: tr(noEngine) });
   for (const run of runs) {
-    const params = { model: run.model, title: L(run.title) };
+    const params = { title: L(run.title) };
     blocks.push({
       kind: 'note',
       text:

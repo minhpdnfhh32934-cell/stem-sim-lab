@@ -1718,10 +1718,10 @@ const en: Messages = {
       noPrediction: 'No prediction yet.',
       engine: 'Measurements from the simulation',
       engineNote:
-        'Every number in this section was computed by the "{title}" simulation (engine {model}); none was entered by an AI or the learner.',
+        'Every number in this section was computed by the "{title}" simulation; none was entered by an AI or the learner.',
       engineFacts: 'Results from the app’s data library',
       libraryNote:
-        'Everything in this section is copied from the data library ("{title}", {model}) or is an automatic check made by the app; nothing was written by an AI or the learner, and there are no measurements.',
+        'Everything in this section is copied from the data library ("{title}") or is an automatic check made by the app; nothing was written by an AI or the learner, and there are no measurements.',
       noEngine: 'The experiment has not been run yet.',
       condition: 'Condition {id}: {inputs}',
       col: {
@@ -1756,7 +1756,7 @@ const en: Messages = {
       scenario:
         'Lesson text of “{title}” (objectives, questions, hints, reference conclusion) — not yet reviewed',
       teacher: 'Lesson text of “{title}”, written by a teacher — not yet reviewed',
-      record: 'Data “{title}” ({model}) — not yet reviewed',
+      record: 'Data “{title}”{model} — not yet reviewed',
       guided: '“{title}”, copied from the lesson — not yet reviewed',
     },
     ask: {
@@ -1817,7 +1817,7 @@ const en: Messages = {
       },
       loadFailed: 'This simulation could not be opened. Please try again later.',
       noRun: 'No measurements yet. Go back to the Experiment step and run it.',
-      tableCaption: 'Measurements computed by the simulation (engine {model})',
+      tableCaption: 'Measurements computed by the simulation',
       col: {
         quantity: 'Quantity',
       },
@@ -1825,7 +1825,7 @@ const en: Messages = {
       crossCheck: 'Cross-check with the analytic solution: largest difference {gap}.',
       timeAxis: 'Time t',
       openInLab: 'Run {id} in Virtual Lab',
-      fact: '{q} (simulation {model}): {value}',
+      fact: '{q} (computed by the simulation): {value}',
       ratioOf: 'B/A ratio — {q}',
     },
     guided: {
@@ -2606,6 +2606,8 @@ const en: Messages = {
     fileNotText:
       'I could not read the text in this file yet. Open it, save it again as UTF-8, then add it once more.',
     libraryFull: 'The personal library reached its 1.5-million-character limit.',
+    fileNotKept:
+      'SimLab’s storage is full: this file works until you close SimLab. To keep it, remove some files or an old conversation, then add it again.',
     tooManyFiles: 'The library already has 20 files. Remove one, then add this one again.',
     supportedFiles: 'Supports .txt, .md, .csv, .json',
     noDocs: 'No personal files yet. Add one to use it as a reference.',
