@@ -10,7 +10,6 @@ export interface Lesson3DUi<Sel, Cam extends string> {
   t: number;
   /** Endless lessons (#205 C5): how many whole spans the run has behind it. */
   page: number;
-  playing: boolean;
   selected: Sel | null;
   camera: Cam;
   /** Incremented to ask the view to re-frame the camera ("Đặt lại góc nhìn"). */
@@ -31,7 +30,6 @@ export function createLesson3DStore<Sel, Cam extends string, Extra extends objec
   return create<Lesson3DUi<Sel, Cam> & Extra>()(() => ({
     t: 0,
     page: 0,
-    playing: false,
     selected: null,
     camera,
     viewNonce: 0,

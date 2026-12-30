@@ -15,7 +15,10 @@ export type MutationCameraMode = 'overview' | 'site';
 
 export const useMutation3D = createLesson3DStore<MutationSelection, MutationCameraMode, object>(
   'overview',
-  {},
+  {
+    // The time bar at its end: what the mutation has done.
+    t: Infinity,
+  },
 );
 
 let last: { key: string; model: MutationModel3D } | null = null;

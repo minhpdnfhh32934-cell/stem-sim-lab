@@ -96,7 +96,6 @@ export const pointMutationClock = afterPicture(
 // A new sequence is read from its beginning; a new mutation shows at once what it has done.
 let coding = currentCoding();
 let run = mutationRun();
-useMutation3D.setState({ t: Infinity });
 useDogmaStore.subscribe(() => {
   const typed = currentCoding();
   if (typed !== null && typed !== coding) {
