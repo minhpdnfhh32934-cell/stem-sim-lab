@@ -82,13 +82,13 @@ describe('energy diagram labels', () => {
 
   it('never puts a label on a level line, on another label or outside the drawing', () => {
     for (const [eaf, ear] of PAIRS) {
-      const g = diagramGeometry(energyLevels(eaf * 1e3, ear * 1e3), 22, 146);
+      const g = diagramGeometry(energyLevels(eaf * 1e3, ear * 1e3), 22, 136);
       for (const [locale, text] of Object.entries(TEXTS)) {
         const boxes = Object.values(diagramLabels(g, text)).map((l) => l.box);
         const where = `${String(eaf)}/${String(ear)} ${locale}`;
         for (const b of boxes) {
           expect(b.y0, where).toBeGreaterThanOrEqual(0);
-          expect(b.y1, where).toBeLessThanOrEqual(158);
+          expect(b.y1, where).toBeLessThanOrEqual(148);
           for (const [y, x0, x1] of levelLines(g)) {
             const crosses = x1 >= b.x0 && x0 <= b.x1 && y >= b.y0 - 1 && y <= b.y1 + 1;
             expect(crosses, `${where}: line y=${String(y)}`).toBe(false);
@@ -105,7 +105,7 @@ describe('energy diagram labels', () => {
   });
 
   it('keeps a span label inside its span when there is room (default 50/70)', () => {
-    const g = diagramGeometry(energyLevels(50e3, 70e3), 22, 146);
+    const g = diagramGeometry(energyLevels(50e3, 70e3), 22, 136);
     const l = diagramLabels(g, TEXTS.vi);
     expect(l.eaf.y).toBe((g.yr + g.yp) / 2 + 4);
     expect(l.ear.y).toBe((g.yq + g.yp) / 2 + 4);

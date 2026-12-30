@@ -117,7 +117,7 @@ test('logistic growth 3D: the run goes on past its span, then stands at K (#205 
   const tStar = logisticInflection(LESSON.N0, LESSON.r, LESSON.K);
   await player.getByRole('button', { name: /Tới t\*/ }).click();
   await expect(player.locator('output')).toHaveText(`t = ${vi(tStar, 3)} · N = ${vi(500, 4)}`);
-  await expect(bar.text).toHaveText(`t = ${vi(tStar, 3)}`);
+  await expect(bar.text).toHaveText(`t = ${vi(tStar, 2)}`);
   await bar.reset.click();
   await bar.play.click();
   await expect

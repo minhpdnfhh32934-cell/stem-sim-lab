@@ -994,7 +994,7 @@
 .eq-bar__track {
   position: relative;
   width: 3rem;
-  height: 7rem;
+  height: 6.5rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg-sunken);
@@ -1028,6 +1028,10 @@
 }
 .eq-dir--none {
   color: var(--text-muted);
+}
+/* Close to its buttons: with the time bar below, their second row still shows whole at 1366×768. */
+.eq-body + .econf__label {
+  margin: 0 0 4px;
 }
 .eq-actions {
   display: flex;
