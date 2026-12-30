@@ -4,6 +4,7 @@
  * the story for its outcome, so the setter of a lesson drops the course with every other input.
  */
 import { storeClock, type ModuleClock } from '@/modules/clock';
+import { afterPicture } from '@/modules/clockParts';
 import { L } from './common';
 import { stepAt, storySeconds, type StoryStep } from './view3d/primitives/story';
 
@@ -16,21 +17,13 @@ export interface Told {
 export const courseOf = (v: unknown): number | null =>
   typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null;
 
-/** The 3D view is still loading, or has no picture yet: the story waits for it. */
-const noPictureYet = () =>
-  document.querySelector('.stage__skeleton, .bio3d__gl[data-waiting]') !== null;
-
-export function waitsForPicture(clock: ModuleClock): ModuleClock {
-  return { ...clock, advance: (dt) => noPictureYet() || clock.advance(dt) };
-}
-
 /** `stepsOf`: the story of the part on screen (null: nothing moves there). */
 export function storyClock<S extends Told>(
   store: Parameters<typeof storeClock<S>>[0],
   stepsOf: (s: S) => readonly StoryStep[] | null,
   write: (patch: Partial<S>) => void,
 ): ModuleClock {
-  return waitsForPicture(
+  return afterPicture(
     storeClock<S>(
       store,
       (s) => {

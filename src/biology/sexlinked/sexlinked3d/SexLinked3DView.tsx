@@ -7,9 +7,9 @@ import type { ReactNode } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import type { SceneKit } from '@/biology/view3d/kit';
-import { storyTime } from '@/biology/view3d/primitives/story';
+import { useStory } from '@/biology/view3d/useStory';
 import { L } from '../../common';
-import { CROSS_STORY } from '../clock';
+import { CROSS_STORY, crossClock } from '../clock';
 import { useSexLinked } from '../store';
 import { VIEW_DIR } from './layout';
 import { buildSexLinkedScene } from './scene';
@@ -21,7 +21,9 @@ const CAPTION = L(
 
 export function SexLinked3DView({ top, label }: { top: ReactNode; label: string }) {
   const Lz = useLocalized();
-  const { mother, father, course } = useSexLinked();
+  const mother = useSexLinked((s) => s.mother);
+  const father = useSexLinked((s) => s.father);
+  const story = useStory(useSexLinked, crossClock, CROSS_STORY);
   const cross = `${mother}|${father}`;
   const texts = {
     red: Lz(L('mắt đỏ', 'red eyes')),
@@ -39,7 +41,8 @@ export function SexLinked3DView({ top, label }: { top: ReactNode; label: string 
         build: (kit: SceneKit) => buildSexLinkedScene(kit, { mother, father, texts }),
         buildKey: `${cross}|${texts.eggs}`,
         label,
-        time: storyTime(CROSS_STORY, course),
+        time: story.time,
+        clock: story.clock,
         viewDir: VIEW_DIR,
         aspect: 1.7,
       }}

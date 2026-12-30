@@ -8,6 +8,7 @@ import { Suspense, lazy, useEffect, useMemo, type ReactNode } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { StageSkeleton } from '@/app/sim/StageSkeleton';
+import { citationIn } from '@/core/data/dataset';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { cx } from '@/ui/cx';
 import { IconButton } from '@/ui/IconButton';
@@ -185,6 +186,7 @@ export function CellZoomStage() {
 
 function Fact({ fact }: { fact: LevelFact }): ReactNode {
   const Lz = useLocalized();
+  const locale = useSettingsStore((s) => s.locale);
   const value = useFactValue();
   const s = SIZES[fact.key];
   const where = s.pages.length
@@ -196,7 +198,7 @@ function Fact({ fact }: { fact: LevelFact }): ReactNode {
         {Lz(fact.label)}: {value(fact)}
       </strong>
       <span className="small muted">
-        {sourceOf(fact.key).citation} — {where}
+        {citationIn(sourceOf(fact.key), locale)} — {where}
       </span>
     </li>
   );

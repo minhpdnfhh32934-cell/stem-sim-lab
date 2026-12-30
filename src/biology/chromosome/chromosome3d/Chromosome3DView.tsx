@@ -7,8 +7,9 @@ import { useMemo, type ReactNode } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import type { SceneKit } from '@/biology/view3d/kit';
-import { stepAt, storyTime } from '@/biology/view3d/primitives/story';
+import { useStory } from '@/biology/view3d/useStory';
 import { L } from '../../common';
+import { chromosomeClock } from '../clock';
 import { useChromosome } from '../store';
 import { planOf, storyOf } from './change';
 import { VIEW_DIR } from './layout';
@@ -23,7 +24,7 @@ export function Chromosome3DView({ top, label }: { top: ReactNode; label: string
   const Lz = useLocalized();
   const structure = useChromosome((s) => s.structure);
   const steps = useMemo(() => storyOf(planOf(structure)), [structure]);
-  const course = useChromosome((s) => s.course);
+  const story = useStory(useChromosome, chromosomeClock, steps);
   const texts: ChromosomeTexts = {
     before: Lz(L('Trước', 'Before')),
     after: Lz(L('Sau', 'After')),
@@ -40,13 +41,14 @@ export function Chromosome3DView({ top, label }: { top: ReactNode; label: string
         build: (kit: SceneKit) => buildChromosomeScene(kit, { structure, texts }),
         buildKey: JSON.stringify([structure, texts]),
         label,
-        time: storyTime(steps, course),
+        time: story.time,
+        clock: story.clock,
         viewDir: VIEW_DIR,
       }}
       top={top}
       caption={
         <>
-          <strong>{Lz(steps[stepAt(steps, course)]?.text ?? L('', ''))}</strong> {Lz(CAPTION)}
+          <strong>{Lz(steps[story.step]?.text ?? L('', ''))}</strong> {Lz(CAPTION)}
         </>
       }
     />

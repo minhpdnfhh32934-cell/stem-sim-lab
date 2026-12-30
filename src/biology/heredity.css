@@ -134,7 +134,7 @@
   gap: var(--space-4);
 }
 .meiosis {
-  font-size: 0.42px;
+  font-size: 0.47px;
 }
 .meiosis__cell {
   fill: var(--accent-soft);

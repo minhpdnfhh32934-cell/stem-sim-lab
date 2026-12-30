@@ -7,8 +7,9 @@ import type { ReactNode } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import type { SceneKit } from '@/biology/view3d/kit';
-import { stepAt, storyTime } from '@/biology/view3d/primitives/story';
+import { useStory } from '@/biology/view3d/useStory';
 import { L } from '../../common';
+import { operonClock } from '../clock';
 import { operon } from '../model';
 import { useOperon } from '../store';
 import { storyOf } from './layout';
@@ -21,10 +22,13 @@ const CAPTION = L(
 
 export function Operon3DView({ top, label }: { top: ReactNode; label: string }) {
   const Lz = useLocalized();
-  const { lactose, lacI, operator, course } = useOperon();
+  const lactose = useOperon((s) => s.lactose);
+  const lacI = useOperon((s) => s.lacI);
+  const operator = useOperon((s) => s.operator);
   const input = { lactose, lacI, operator };
   const result = operon(input);
   const steps = storyOf(result);
+  const story = useStory(useOperon, operonClock, steps);
   const key = JSON.stringify(input);
   const texts: OperonTexts = {
     lacI: Lz(L('Gene điều hòa lacI', 'Regulator gene lacI')),
@@ -43,14 +47,15 @@ export function Operon3DView({ top, label }: { top: ReactNode; label: string }) 
         build: (kit: SceneKit) => buildOperonScene(kit, { input, result, texts }),
         buildKey: JSON.stringify([key, texts]),
         label,
-        time: storyTime(steps, course),
+        time: story.time,
+        clock: story.clock,
         viewDir: [-0.5, 0.36, 1],
         aspect: 2,
       }}
       top={top}
       caption={
         <>
-          <strong>{Lz(steps[stepAt(steps, course)]?.text ?? L('', ''))}</strong> {Lz(CAPTION)}
+          <strong>{Lz(steps[story.step]?.text ?? L('', ''))}</strong> {Lz(CAPTION)}
         </>
       }
     />

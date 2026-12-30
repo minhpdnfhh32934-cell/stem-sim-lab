@@ -47,11 +47,11 @@ const CROSS_NAME: Record<string, LocalizedText> = {
   'reciprocal-f1': L('Lai nghịch: F1 × F1', 'Reciprocal: F1 × F1'),
 };
 
-export function SexLinkedStage() {
+/** The 2D page: the cross fills in as the time bar goes on. */
+function SexLinked2D() {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const { mother, father, course } = useSexLinked();
-  usePublishCard(SEXLINKED_CARD);
   const children = cross(mother, father);
   const pct = (x: number) => `${formatNumber(locale, 100 * x, { maximumFractionDigits: 1 })} %`;
   const eggs = motherGametes(mother);
@@ -71,6 +71,91 @@ export function SexLinkedStage() {
         }),
       ),
     );
+  return (
+    <div className="bio-scroll heredity">
+      <p className="heredity__cross">{`♀ ${motherText(mother)} × ♂ ${fatherText(father)}`}</p>
+      <table className="heredity__punnett">
+        <caption>
+          {Lz(L('Sơ đồ lai (mỗi giao tử chiếm 1/2)', 'The cross (each gamete 1/2)'))}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">{Lz(L('Trứng / tinh trùng', 'Egg / sperm'))}</th>
+            {sperms.map((s, j) => (
+              <th key={j} scope="col" style={gametes}>
+                {gameteText(s)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {eggs.map((e, i) => (
+            <tr key={i}>
+              <th scope="row" style={gametes}>
+                {gameteText(e)}
+              </th>
+              {sperms.map((s, j) => {
+                const male = s === 'Y';
+                const alleles = male ? e : [e, s].sort().join('');
+                const dominant = alleles.includes('A');
+                const child = i * sperms.length + j;
+                const met = intoChild(t, child);
+                const born = grown(t, child);
+                return (
+                  <td
+                    key={j}
+                    className={cx('heredity__cell', !dominant && born > 0 && 'heredity__cell--rec')}
+                  >
+                    {met < 1 && (
+                      <span
+                        className="heredity__meeting"
+                        aria-hidden="true"
+                        style={{ '--apart': 1 - met, ...shown(met) } as CSSProperties}
+                      >
+                        <span>{gameteText(e)}</span>
+                        <span>{gameteText(s)}</span>
+                      </span>
+                    )}
+                    <span
+                      style={shown(met < 1 ? 0 : 1)}
+                    >{`${male ? '♂' : '♀'} ${genotype(alleles, male)}`}</span>
+                    <span className="heredity__trait" style={shown(born)}>
+                      {Lz(dominant ? TRAIT.dominant : TRAIT.recessive)}
+                    </span>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <ul className="heredity__result" aria-label={Lz(L('Kết quả đời con', 'Offspring'))}>
+        {children.map((c) => (
+          <li key={`${c.sex}${c.alleles}`} style={shown(lastBorn(c))}>
+            <span className="mono">{pct(c.fraction)}</span>{' '}
+            {`${c.sex === 'male' ? '♂' : '♀'} ${genotype(c.alleles, c.sex === 'male')}`}:{' '}
+            {Lz(c.dominant ? TRAIT.dominant : TRAIT.recessive)}
+          </li>
+        ))}
+      </ul>
+      <p className="heredity__note" style={shown(grown(t, 3))}>
+        {Lz(
+          L(
+            `Con đực : con cái = ${pct(sonShare(children))} : ${pct(1 - sonShare(children))}, tức 1 : 1.`,
+            `Males : females = ${pct(sonShare(children))} : ${pct(1 - sonShare(children))}, that is 1 : 1.`,
+          ),
+        )}
+      </p>
+      <p className="small muted">{Lz(MOTION)}</p>
+    </div>
+  );
+}
+
+export function SexLinkedStage() {
+  const Lz = useLocalized();
+  const mother = useSexLinked((s) => s.mother);
+  const father = useSexLinked((s) => s.father);
+  usePublishCard(SEXLINKED_CARD);
   const { show3d } = useShow3d('sexLinkage');
   const title = (
     <span className="chem-chip">
@@ -97,85 +182,7 @@ export function SexLinkedStage() {
         {title}
         <Bio3DToolbar lesson="sexLinkage" />
       </div>
-      <div className="bio-scroll heredity">
-        <p className="heredity__cross">{`♀ ${motherText(mother)} × ♂ ${fatherText(father)}`}</p>
-        <table className="heredity__punnett">
-          <caption>
-            {Lz(L('Sơ đồ lai (mỗi giao tử chiếm 1/2)', 'The cross (each gamete 1/2)'))}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">{Lz(L('Trứng / tinh trùng', 'Egg / sperm'))}</th>
-              {sperms.map((s, j) => (
-                <th key={j} scope="col" style={gametes}>
-                  {gameteText(s)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {eggs.map((e, i) => (
-              <tr key={i}>
-                <th scope="row" style={gametes}>
-                  {gameteText(e)}
-                </th>
-                {sperms.map((s, j) => {
-                  const male = s === 'Y';
-                  const alleles = male ? e : [e, s].sort().join('');
-                  const dominant = alleles.includes('A');
-                  const child = i * sperms.length + j;
-                  const met = intoChild(t, child);
-                  const born = grown(t, child);
-                  return (
-                    <td
-                      key={j}
-                      className={cx(
-                        'heredity__cell',
-                        !dominant && born > 0 && 'heredity__cell--rec',
-                      )}
-                    >
-                      {met < 1 && (
-                        <span
-                          className="heredity__meeting"
-                          aria-hidden="true"
-                          style={{ '--apart': 1 - met, ...shown(met) } as CSSProperties}
-                        >
-                          <span>{gameteText(e)}</span>
-                          <span>{gameteText(s)}</span>
-                        </span>
-                      )}
-                      <span
-                        style={shown(met < 1 ? 0 : 1)}
-                      >{`${male ? '♂' : '♀'} ${genotype(alleles, male)}`}</span>
-                      <span className="heredity__trait" style={shown(born)}>
-                        {Lz(dominant ? TRAIT.dominant : TRAIT.recessive)}
-                      </span>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <ul className="heredity__result" aria-label={Lz(L('Kết quả đời con', 'Offspring'))}>
-          {children.map((c) => (
-            <li key={`${c.sex}${c.alleles}`} style={shown(lastBorn(c))}>
-              <span className="mono">{pct(c.fraction)}</span>{' '}
-              {`${c.sex === 'male' ? '♂' : '♀'} ${genotype(c.alleles, c.sex === 'male')}`}:{' '}
-              {Lz(c.dominant ? TRAIT.dominant : TRAIT.recessive)}
-            </li>
-          ))}
-        </ul>
-        <p className="heredity__note" style={shown(grown(t, 3))}>
-          {Lz(
-            L(
-              `Con đực : con cái = ${pct(sonShare(children))} : ${pct(1 - sonShare(children))}, tức 1 : 1.`,
-              `Males : females = ${pct(sonShare(children))} : ${pct(1 - sonShare(children))}, that is 1 : 1.`,
-            ),
-          )}
-        </p>
-        <p className="small muted">{Lz(MOTION)}</p>
-      </div>
+      <SexLinked2D />
     </div>
   );
 }

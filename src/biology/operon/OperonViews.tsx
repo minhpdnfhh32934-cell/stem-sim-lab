@@ -154,14 +154,56 @@ function OperonPicture({
   );
 }
 
-/** "Điều hòa biểu hiện gene": the operon, on or off, and how it gets there. */
-export function OperonStage() {
+/** The 2D page: the picture, the enzymes and the sentence of the step follow the time bar. */
+function Operon2D() {
   const Lz = useLocalized();
   const input = useOperon();
   const r = operon(input);
   const steps = storyOf(r);
   const now = newMoment();
   momentAt(steps, r, storyTime(steps, input.course), now);
+  return (
+    <div className="bio-scroll operon">
+      <p className="operon__env">
+        {Lz(
+          input.lactose
+            ? L('Môi trường có lactose', 'Lactose present')
+            : L('Môi trường không có lactose', 'No lactose'),
+        )}
+      </p>
+      <OperonPicture input={input} result={r} now={now} />
+      <p className="operon__step">{Lz(steps[stepAt(steps, input.course)]?.text ?? L('', ''))}</p>
+      <p
+        className={cx(
+          'operon__verdict',
+          r.transcribed ? 'operon__verdict--on' : 'operon__verdict--off',
+        )}
+      >
+        {Lz(OUTCOME(r.transcribed))}
+      </p>
+      <p className="operon__reason">
+        {Lz(REASON[r.reason])} {Lz(MOTION)}
+      </p>
+      {r.transcribed && (
+        <ul className="operon__enzymes" aria-label={Lz(L('Enzyme được tổng hợp', 'Enzymes made'))}>
+          {STRUCTURAL_GENES.map((g, k) => (
+            <li key={g.gene} style={shown(now.enzymes[k] ?? 0)}>
+              <span className="mono">{g.gene}</span> → {g.enzyme}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** "Điều hòa biểu hiện gene": the operon, on or off, and how it gets there. */
+export function OperonStage() {
+  const Lz = useLocalized();
+  const lactose = useOperon((s) => s.lactose);
+  const lacI = useOperon((s) => s.lacI);
+  const operator = useOperon((s) => s.operator);
+  const r = operon({ lactose, lacI, operator });
   usePublishCard(OPERON_CARD);
   const { show3d } = useShow3d('lacOperon');
   const title = (
@@ -179,7 +221,7 @@ export function OperonStage() {
               {title}
               <span className="chem-chip">
                 {Lz(
-                  input.lactose
+                  lactose
                     ? L('Môi trường có lactose', 'Lactose present')
                     : L('Môi trường không có lactose', 'No lactose'),
                 )}
@@ -198,40 +240,7 @@ export function OperonStage() {
         {title}
         <Bio3DToolbar lesson="lacOperon" />
       </div>
-      <div className="bio-scroll operon">
-        <p className="operon__env">
-          {Lz(
-            input.lactose
-              ? L('Môi trường có lactose', 'Lactose present')
-              : L('Môi trường không có lactose', 'No lactose'),
-          )}
-        </p>
-        <OperonPicture input={input} result={r} now={now} />
-        <p className="operon__step">{Lz(steps[stepAt(steps, input.course)]?.text ?? L('', ''))}</p>
-        <p
-          className={cx(
-            'operon__verdict',
-            r.transcribed ? 'operon__verdict--on' : 'operon__verdict--off',
-          )}
-        >
-          {Lz(OUTCOME(r.transcribed))}
-        </p>
-        <p className="operon__reason">
-          {Lz(REASON[r.reason])} {Lz(MOTION)}
-        </p>
-        {r.transcribed && (
-          <ul
-            className="operon__enzymes"
-            aria-label={Lz(L('Enzyme được tổng hợp', 'Enzymes made'))}
-          >
-            {STRUCTURAL_GENES.map((g, k) => (
-              <li key={g.gene} style={shown(now.enzymes[k] ?? 0)}>
-                <span className="mono">{g.gene}</span> → {g.enzyme}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <Operon2D />
     </div>
   );
 }

@@ -42,16 +42,16 @@ trên bảng trắng.
 
 vật lý, hóa học, sinh học, mô phỏng, học tập
 
-## Có gì mới (What's new) — bản 0.14.0
+## Có gì mới (What's new) — bản 0.15.0
 
-Bản 0.14.0:
+Bản 0.15.0:
 
 - 21 mô phỏng Vật lí 10 mới từ đời thật: ném bóng rổ, ném tạ, drone thả hàng, thước rơi, diều…
 - 18 bài Vật lí, 9 bài Sinh học và bài Thành phần của nguyên tử có hình 3D dựng lại: con lắc, sóng, nam châm, tế bào, DNA, virus…
-- Nhiều bài tự chuyển động trên một thanh thời gian: chạy, dừng, tua và chọn tốc độ.
+- Hầu hết các bài tự chuyển động trên một thanh thời gian: chạy, dừng, tua và chọn tốc độ.
 - Dùng bàn tay trước camera để cầm vật trong bài Vật lí và đi lại trong SimLab 3D. Camera chỉ bật khi bạn bấm nút; hình ảnh đọc ngay trên máy, không gửi đi và không lưu.
 - SimLab 3D có diện mạo mới và 37 thí nghiệm Vật lí; bấm một lần để rửa tay, một lần để mặc đồ bảo hộ. Phòng Hóa học và Sinh học tạm đóng.
-- Nhẹ hơn, và đã sửa hàng trăm chỗ sai hoặc khó đọc trong các bài.
+- Nhẹ hơn, lưu tệp an toàn hơn, và đã sửa hàng trăm chỗ sai hoặc khó đọc trong các bài.
 
 ## Yêu cầu hệ thống (gợi ý)
 

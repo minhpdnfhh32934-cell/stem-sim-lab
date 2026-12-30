@@ -9,9 +9,9 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { Bio3DView } from '@/biology/view3d/Bio3DView';
 import type { SceneKit } from '@/biology/view3d/kit';
-import { storyTime } from '@/biology/view3d/primitives/story';
+import { useStory } from '@/biology/view3d/useStory';
 import { L } from '../../common';
-import { linkageStory } from '../clock';
+import { linkageClock, linkageStory } from '../clock';
 import { ONE_EGG, PHENOTYPE, frequencyFromCells } from '../model';
 import { useLinkage } from '../store';
 import { VIEW_DIR } from './layout';
@@ -42,7 +42,9 @@ const DRAWN_NONE = L(
 export function Linkage3DView({ top, label }: { top: ReactNode; label: string }) {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
-  const { parent, cells, course } = useLinkage();
+  const parent = useLinkage((s) => s.parent);
+  const cells = useLinkage((s) => s.cells);
+  const story = useStory(useLinkage, linkageClock, linkageStory({ parent, cells }));
   const crossing = parent === 'male' ? 0 : cells;
   const f = frequencyFromCells(crossing);
   // Two decimals, as in the 2D view: the shares shown add up to 100 %.
@@ -67,7 +69,8 @@ export function Linkage3DView({ top, label }: { top: ReactNode; label: string })
           }),
         buildKey: `${String(f)}|${parent}|${locale}`,
         label,
-        time: storyTime(linkageStory({ parent, cells }), course),
+        time: story.time,
+        clock: story.clock,
         viewDir: VIEW_DIR,
         aspect: 1.7,
       }}

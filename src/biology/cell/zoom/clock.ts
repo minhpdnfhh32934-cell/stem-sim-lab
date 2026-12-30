@@ -1,6 +1,6 @@
 import { storeClock } from '@/modules/clock';
 import { L } from '../../common';
-import { waitsForPicture } from '../../storyClock';
+import { afterPicture } from '@/modules/clockParts';
 import { LEVELS } from './levels';
 import { restoreZoom, useCellZoom, type CellZoomState } from './store';
 
@@ -14,7 +14,7 @@ export const isGliding = ({ moving, gone }: Pick<CellZoomState, 'moving' | 'gone
   moving || gone > GLIDE_FROM;
 
 /** From the cell down to the DNA, one level after another. */
-export const zoomClock = waitsForPicture(
+export const zoomClock = afterPicture(
   storeClock(
     useCellZoom,
     ({ level, gone }) => {

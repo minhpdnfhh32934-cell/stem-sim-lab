@@ -1,6 +1,8 @@
 import { useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
+import { useSettingsStore } from '@/app/settings/settingsStore';
 import { formatFormula } from '@/chemistry/formula';
+import { citationIn } from '@/core/data/dataset';
 import { ReviewBadge } from '@/ui/Badges';
 import { equationString } from '../chemistry/library';
 import { withReagent, withSwappedTarget, withTarget } from './bindingDraft';
@@ -17,6 +19,7 @@ interface Props {
 export function ChemistryFields({ draft, onChange }: Props) {
   const t = useT();
   const L = useLocalized();
+  const locale = useSettingsStore((s) => s.locale);
   const b = draft.binding;
   if (b.kind !== 'chemistry') return null;
   const targets = chemistryTargets();
@@ -45,7 +48,7 @@ export function ChemistryFields({ draft, onChange }: Props) {
           <ReviewBadge status={record.review_status} />
           <ul className="muted small">
             {record.sources.map((s) => (
-              <li key={s.id}>{s.citation}</li>
+              <li key={s.id}>{citationIn(s, locale)}</li>
             ))}
           </ul>
         </div>
