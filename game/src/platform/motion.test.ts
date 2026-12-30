@@ -14,6 +14,7 @@ describe("the page's motion", () => {
     const changes: (() => void)[] = [];
     const page = { dataset: {} as Record<string, string> };
     const host = {};
+    let frame = new EventTarget();
     const start = async (embedded: boolean) => {
       vi.resetModules();
       changes.length = 0;
@@ -23,7 +24,8 @@ describe("the page's motion", () => {
         simlabGame: { back: vi.fn(), stillMotion: () => simlab },
         document: { documentElement: host },
       };
-      vi.stubGlobal('window', { parent });
+      frame = Object.assign(new EventTarget(), { parent });
+      vi.stubGlobal('window', frame);
       vi.stubGlobal('matchMedia', () => ({
         matches: system,
         addEventListener: (_: string, change: () => void) => changes.push(change),
@@ -63,6 +65,10 @@ describe("the page's motion", () => {
     system = true;
     changed();
     expect(page.dataset.motion).toBe('full');
+    // The game's frame goes, SimLab's page stays: nothing of the game may be left on it (2026-12-30).
+    watchMotion(told);
+    frame.dispatchEvent(new Event('pagehide'));
+    expect(changes).toEqual([]);
 
     await start(false);
     expect(changes).toHaveLength(1);

@@ -22,8 +22,12 @@ export function watchMotion(changed: () => void): () => void {
   // SimLab writes its choice on its own <html>: only the moment is taken from there.
   const simlab = simlabGame() ? new MutationObserver(changed) : null;
   simlab?.observe(window.parent.document.documentElement, { attributeFilter: ['data-motion'] });
-  return () => {
+  const stop = () => {
     system.removeEventListener('change', changed);
     simlab?.disconnect();
+    window.removeEventListener('pagehide', stop);
   };
+  // SimLab's page outlives the game's frame: a watcher left on it kept the whole closed game.
+  if (simlab) window.addEventListener('pagehide', stop);
+  return stop;
 }
