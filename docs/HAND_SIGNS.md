@@ -207,7 +207,10 @@ lần bấm đôi nào đáng kể (dưới 0,03 %). Đo bằng một script th�
   bấm E nữa, vì tổng thời gian mất dấu đã quá 0,5 giây.
 - Game đứng hình đúng lúc, trong một khung hình, tay vừa nắm vừa kéo vừa mở: game chỉ thấy một cú nắm rồi mở, nên làm việc
   của cú nắm (như mở các nút chọn) thay vì kéo bộ phận.
-- Bảng vừa đóng mà bàn tay đó chưa được thấy xòe từ lúc ấy (đang chỉ, đang bị cắt, hay nắm lại ngay): nắm tay đầu tiên không bấm gì, cú sau thì có.
+- Bảng vừa đóng (hay vừa qua cửa) mà bàn tay đó đang không xòe rõ và chưa được thấy xòe từ lúc ấy (đang chỉ, đang bị cắt, đang nắm dở): nắm tay
+  đầu tiên không bấm gì, cú sau thì có. Tay đang xòe rõ lúc bảng đóng thì nắm ngay cũng là một cú bấm.
+- Một bảng (hay bảng tạm dừng) mở rồi đóng lại giữa hai lần hỏi, khi không có lần đọc và không có khung hình nào xen vào, thì không ai thấy: việc tay
+  đang làm đi tiếp như chưa có bảng nào.
 
 **Người mô phỏng** (chương trình điều khiển game thật qua `play.ts`, 40 lần mỗi việc) nhắm và bấm E vào một vật 4 cm, khi luật này và phần
 sửa của game cùng chạy: trung vị 10,0 → 3,2 giây khi đọc tay tốt và đã quen, 9,1 → 3,4 giây với kiểu đọc của webcam và người mới; trúng
@@ -215,7 +218,9 @@ ngay lần nắm đầu 33 → 90 % và 18 → 95 % (`docs/GAME.md`). Đi tới 
 
 **Nối hai nửa (SimLab và game).** `HandPlay` có hai bản khai báo, `src/app/game/gameHand.ts` và `game/src/platform/net/simlabHost.ts`; `gameHand.test.ts` làm
 typecheck báo lỗi khi hai bản khác nhau. Game nhận mọi lần đọc trong giây vừa qua theo thứ tự (`readings`) và đi qua từng lần một, nên kết quả không phụ
-thuộc tốc độ khung hình (`src/app/game/handFrames.test.ts`). `src/app/game/handPlaysGame.test.ts` đưa khớp của một bàn tay **vẽ** (không phải người) qua đúng mạng và luật của app vào game không
+thuộc tốc độ khung hình (`src/app/game/handFrames.test.ts`). Lần đọc nào còn mới do hai số quyết định: số thứ tự `n` lớn hơn lần cuối game đã đi qua, và
+`world` đúng là cảnh đang hiện. `world` là câu trả lời của game (`HandInput.world`) khi SimLab hỏi đúng lúc lần đọc đó tới: mỗi cảnh, và mỗi lần cảnh hiện lại
+sau một bảng, là một số khác; đang bị che thì không có số. `src/app/game/handPlaysGame.test.ts` đưa khớp của một bàn tay **vẽ** (không phải người) qua đúng mạng và luật của app vào game không
 màn hình: kéo quả nặng rồi thả, đặt cổng quang vào một vạch, chọn một trong hai việc, lấy viên bi nằm cạnh tâm ngắm.
 
 **Chưa có người thật nào thử những thay đổi này**, kể cả việc kéo bằng nắm tay.
