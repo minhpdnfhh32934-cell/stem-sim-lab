@@ -21,6 +21,11 @@ const COLOURS = L(
   'Màu cam: phần NST mang B, V; màu xanh: phần mang b, v (dải đậm: allele trội, dải sáng: allele lặn).',
   'Orange: the parts of the chromosomes carrying B, V; blue: those carrying b, v (dark band: dominant allele, light band: recessive).',
 );
+/** The one line under the picture: what its colours and heights mean, and that it is a drawing. */
+const SUMMARY = L(
+  'Hình minh họa · Cam: phần mang B, V · Xanh: phần mang b, v · Độ cao cột: tỉ lệ giao tử',
+  'Illustration · Orange: parts with B, V · Blue: parts with b, v · Column height: gamete share',
+);
 const COLUMNS = L(
   'Độ cao cột là tỉ lệ giao tử do app tính, cũng là tỉ lệ kiểu hình ở Fa.',
   'Column height: the share of that gamete, computed by the app, also the share of its class in Fa.',
@@ -113,6 +118,7 @@ export function Linkage3DView({ top, label }: { top: ReactNode; label: string })
       ]
         .map(Lz)
         .join(' ')}
+      captionSummary={Lz(SUMMARY)}
     />
   );
 }
