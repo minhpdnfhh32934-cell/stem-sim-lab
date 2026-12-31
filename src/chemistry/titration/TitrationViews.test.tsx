@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { pickTex } from '@/core/data/dataset';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { titrationClock } from './clock';
 import { acidBaseTitration } from './modules';
 import { addedVolume, setTitration, useTitrationStore } from './store';
 import { titrationCard } from './card';
@@ -169,4 +170,20 @@ describe('titration module', () => {
       }
     }
   });
+});
+
+it('a concentration typed while the opening run plays ends it: the volume is the one it runs to', () => {
+  act(() => {
+    setTitration({ ca: 0.1, va: 10, cb: 0.1, vb: 20 });
+    titrationClock.open();
+    titrationClock.advance(2);
+  });
+  expect(useTitrationStore.getState().vb).toBeLessThan(20);
+  render(<TitrationPanel />);
+  const [field] = screen.getAllByRole('textbox');
+  if (!field) throw new Error('no number box');
+  fireEvent.change(field, { target: { value: '0,05' } });
+  fireEvent.blur(field);
+  expect(useTitrationStore.getState()).toMatchObject({ ca: 0.05, vb: 20 });
+  expect(titrationClock.get()?.playing).toBe(false);
 });

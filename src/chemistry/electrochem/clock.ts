@@ -39,9 +39,19 @@ export function metalTest({
   return metalWith(m, reagent, couple(salt));
 }
 
-/** Null when nothing reacts: nothing moves then. */
+/** E° < the limit, but the metal is hardly seen to react: the book's rule alone decides here. */
+export function onlyMayReact(s: Pick<MetalState, 'metal' | 'reagent' | 'salt'>): boolean {
+  const { id, reacts_with_water_lesson: lesson } = couple(s.metal);
+  return (
+    (metalTest(s)?.reacts ?? false) &&
+    ((s.reagent === 'water' && lesson === undefined && id !== 'Mg') ||
+      (s.reagent === 'acid' && id === 'Pb'))
+  );
+}
+
+/** Null when nothing reacts, or hardly anything would be seen to: nothing moves then. */
 export function metalStory(s: MetalState): readonly StoryStep[] | null {
-  if (s.tab !== 'reactions' || !metalTest(s)?.reaction) return null;
+  if (s.tab !== 'reactions' || !metalTest(s)?.reaction || onlyMayReact(s)) return null;
   return [LEAVES, s.reagent === 'salt' ? PLATED : HYDROGEN];
 }
 

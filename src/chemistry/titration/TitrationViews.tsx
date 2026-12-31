@@ -275,6 +275,8 @@ export function TitrationPanel() {
           max={lim.max}
           step={key === 'va' ? 1 : 0.01}
           onChange={(v) => {
+            // An opening run ends first: its volume belongs to the old burette.
+            titrationClock.rest();
             setTitration({ [key]: v });
           }}
         />

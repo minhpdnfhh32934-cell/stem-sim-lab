@@ -186,7 +186,7 @@ describe('what the canvases write', () => {
     expect(screen.getByText('t° = 100 °C')).toBeInTheDocument();
   });
 
-  it('glycine: the ion that moves is written under it', () => {
+  it('glycine: the ion that moves is named above the strip', () => {
     for (const [pH, form] of [
       [1, '⁺H₃N–CH₂–COOH'],
       [6, '⁺H₃N–CH₂–COO⁻'],
@@ -194,7 +194,9 @@ describe('what the canvases write', () => {
     ] as const) {
       setAminoAcid({ tab: 'aminoAcids', pH });
       draw(<AminoAcidStage />);
-      expect(written(), `pH ${pH}`).toContain(form);
+      expect(
+        screen.getByRole('heading', { name: new RegExp(`: ${form.replace('+', '\\+')}$`) }),
+      ).toBeInTheDocument();
       cleanup();
       vi.restoreAllMocks();
     }

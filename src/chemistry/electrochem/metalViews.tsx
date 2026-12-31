@@ -9,7 +9,7 @@ import { GROUP_IA, GROUP_IIA, TRANSITION } from '../groups/model';
 import { gone } from '@/biology/view3d/primitives/story';
 import { AlphaCanvas } from './AlphaCanvas';
 import { AT_ONCE, L, METAL_TITLE, metalCard } from './card';
-import { metalClock, metalTest } from './clock';
+import { metalClock, metalTest, onlyMayReact } from './clock';
 import { drawMarks, exchange, marksAt, standing, type Plate } from './exchange';
 import { volts } from './format';
 import {
@@ -121,11 +121,8 @@ function ReactionsView() {
       </div>
     );
   }
-  // E° < the limit, but the metal is hardly seen to react: the book's rule alone decides here.
-  const onlyMayReact =
-    test.reacts &&
-    ((reagent === 'water' && water === undefined && m.id !== 'Mg') ||
-      (reagent === 'acid' && m.id === 'Pb'));
+  const mayOnly = onlyMayReact({ metal, reagent, salt });
+  const shown = mayOnly ? null : test.reaction;
   const against = test.against;
   const compare = `E°(${coupleLabel(m)}) = ${volts(locale, m)} V ${test.reacts ? '<' : '>'} E°(${coupleLabel(against)}) = ${volts(locale, against)} V`;
   const what =
@@ -166,8 +163,8 @@ function ReactionsView() {
             ctx,
             css,
             marksAt(
-              test.reaction ? exchange(test.reaction) : standing(m, against),
-              test.reaction
+              shown ? exchange(shown) : standing(m, against),
+              shown
                 ? { leave: gone(course, 0), wire: 1, take: gone(course, 1) }
                 : { leave: 0, wire: 1, take: 0 },
               plate,
@@ -181,7 +178,7 @@ function ReactionsView() {
         <dt>{Lz(L('Kết luận', 'Verdict'))}</dt>
         <dd className="metal-verdict">
           {Lz(
-            onlyMayReact
+            mayOnly
               ? L('Có thể phản ứng (xét theo E°)', 'May react (judging by E°)')
               : test.reacts
                 ? L('Có phản ứng', 'Reacts')
@@ -197,7 +194,7 @@ function ReactionsView() {
           </>
         )}
       </dl>
-      {onlyMayReact && (
+      {mayOnly && (
         <p className="ec-note">
           {Lz(
             L(

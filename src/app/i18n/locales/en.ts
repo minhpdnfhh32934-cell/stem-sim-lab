@@ -585,7 +585,7 @@ const en: Messages = {
     off: 'Off',
   },
   timeline: {
-    time: 'Simulation time',
+    time: 'Simulation position',
     regionLabel: 'Time controls',
     play: 'Play (Space)',
     pause: 'Pause (Space)',

@@ -588,7 +588,7 @@ const vi = {
     off: 'Tắt',
   },
   timeline: {
-    time: 'Thời gian mô phỏng',
+    time: 'Vị trí của mô phỏng',
     regionLabel: 'Điều khiển thời gian',
     play: 'Chạy (Space)',
     pause: 'Tạm dừng (Space)',

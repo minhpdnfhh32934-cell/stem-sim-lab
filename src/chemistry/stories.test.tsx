@@ -292,6 +292,11 @@ describe('electrodes and metals: one round of the ionic equation (#495)', () => 
     });
     expect(metalStory(useMetalStore.getState())).toBeNull();
     expect(metalClock.get()).toBeNull();
+    // Al in water: the rule says it may, the page says almost nothing is seen; so nothing moves.
+    act(() => {
+      setMetal({ metal: 'Al', reagent: 'water' });
+    });
+    expect(metalStory(useMetalStore.getState())).toBeNull();
     act(() => {
       setMetal({ metal: 'Fe', reagent: 'salt', salt: 'Cu' });
     });
