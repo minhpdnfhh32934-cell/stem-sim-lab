@@ -709,6 +709,8 @@ const milestoneKey = (m: ExperimentMilestone) =>
         : m.kind;
 
 const setupKey = (step: string) => `setup.${step}`;
+/** A station reset since its last completed run: kept in a save, or a Continue says it is all done. */
+const RESTARTED = 'restarted';
 
 /** The guide's milestones of a definition (`guideMilestones`), worked out once. */
 const guideMilestoneCache = new WeakMap<ExperimentDefinition, ReadonlySet<string>>();
@@ -1058,7 +1060,11 @@ export class StationSystem implements GameSystem, LiquidRules {
     s.add(
       events.subscribe('ExperimentCompleted', ({ sessionId }) => {
         const station = this.stations.get(sessionId);
-        if (station) this.mark(station, 'completed');
+        if (!station) return;
+        if (this.deps.entityStates.get(station.id, RESTARTED) === true) {
+          this.deps.entityStates.set(station.id, RESTARTED, false);
+        }
+        this.mark(station, 'completed');
       }),
     );
     // A run started by hand on its piece (a trigger, a release, a switch: `runPieceOf`) is its
@@ -2915,7 +2921,8 @@ export class StationSystem implements GameSystem, LiquidRules {
       }
       entityStates.set(station.id, `param.${p.id}`, station.session.parameters[p.id] ?? p.default);
     }
-    this.progress.set(station.id, new Set(['restarted'])); // all to do again, though done before
+    this.progress.delete(station.id);
+    entityStates.set(station.id, RESTARTED, true); // all to do again, though done before
     for (const m of guideMilestonesOf(station.session.definition)) {
       if (entityStates.get(station.id, `milestone.${m}`) === true) {
         entityStates.set(station.id, `milestone.${m}`, false);
@@ -7659,7 +7666,7 @@ export class StationSystem implements GameSystem, LiquidRules {
     const steps = definition.procedure;
     const done = this.progress.get(station.id);
     const completed = done?.has('completed') ?? false;
-    if (!run && !completed && !done?.has('restarted')) {
+    if (!run && !completed && this.deps.entityStates.get(station.id, RESTARTED) !== true) {
       const before = this.deps.state.progression.completedExperiments;
       if (before.includes(definition.id)) return steps.length;
     }
@@ -7674,9 +7681,13 @@ export class StationSystem implements GameSystem, LiquidRules {
 
   private describe(station: Station): StationView {
     const done = this.progress.get(station.id);
+    const running = station.session.state === 'running';
     const checklist = station.session.definition.procedure.map((step) => ({
       instruction: this.deps.texts.of(step, 'instruction'),
-      done: done?.has(milestoneKey(step.done)) ?? false,
+      done:
+        (done?.has(milestoneKey(step.done)) ?? false) &&
+        // A run in progress has still to end and to be read, whatever an earlier one did.
+        !(running && (step.done.kind === 'completed' || step.done.kind === 'viewed')),
     }));
     const definition = station.session.definition;
     const physical = this.physical(station);

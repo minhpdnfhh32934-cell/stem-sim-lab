@@ -56,4 +56,23 @@ describe('a full localStorage', () => {
     expect(localStorage.getItem(key)).not.toContain('chuyện riêng');
     useChatStore.setState({ documents: [] });
   });
+
+  it('history turned off and a deleted document stay so, even when the new state finds no room', () => {
+    const key = 'stemsim.teacher-chat';
+    const chat = useChatStore.getState();
+    chat.addDocument({ id: 'd1', name: 'riêng.md', content: 'nhật ký của em' } as never);
+    const room = localStorage.getItem(key)?.length ?? 0;
+    const setItem = localStorage.setItem.bind(localStorage);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation((k, v) => {
+      if (v.length > room + 1) throw new DOMException('full', 'QuotaExceededError');
+      setItem(k, v);
+    });
+    chat.addDocument({ id: 'd2', name: 'dài.md', content: 'x'.repeat(room + 1) } as never);
+    chat.removeDocument('d1');
+    chat.setSaveHistory(false);
+    const saved = JSON.parse(localStorage.getItem(key) ?? 'null') as { state: object };
+    expect(saved.state).toMatchObject({ saveHistory: false, documents: [] });
+    expect(useChatStore.getState().documents.map((d) => d.id)).toEqual(['d2']);
+    useChatStore.setState({ documents: [], saveHistory: true });
+  });
 });

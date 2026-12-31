@@ -80,11 +80,15 @@ function sourceLine(s: Source): string {
 
 export type ParsedSources = { sources: Source[]; badLines: number[] };
 
-/** Parses the sources field; ids of unchanged sources are kept, new ones get `teacher-n`. */
+/** A citation without the mark that joins it to its link. */
+const bare = (citation: string) => citation.replace(/[\s|—–:-]+$/, '');
+
+/** Parses the sources field; ids of unchanged sources are kept, new ones get a free `teacher-n`. */
 export function parseSources(text: string, previous: readonly Source[] = []): ParsedSources {
   const sources: Source[] = [];
   const badLines: number[] = [];
-  const taken = new Set<string>();
+  const used = new Set<Source>();
+  const taken = new Set(previous.map((p) => p.id));
   text.split('\n').forEach((raw, i) => {
     const line = raw.trim();
     if (!line) return;
@@ -98,14 +102,21 @@ export function parseSources(text: string, previous: readonly Source[] = []): Pa
         return;
       }
       url = last;
-      citation = line.slice(0, line.length - last.length).replace(/[\s|—–:-]+$/, '') || last;
+      citation = bare(line.slice(0, line.length - last.length)) || last;
     }
-    const same = previous.find((p) => p.citation === citation && p.url === url && !taken.has(p.id));
-    let id = same?.id;
-    for (let n = sources.length + 1; !id || taken.has(id); n++) id = `teacher-${String(n)}`;
+    const same = previous.find(
+      (p) => (url ? bare(p.citation) : p.citation) === citation && p.url === url && !used.has(p),
+    );
+    if (same) {
+      used.add(same);
+      sources.push(same);
+      return;
+    }
+    let n = sources.length + 1;
+    while (taken.has(`teacher-${String(n)}`)) n++;
+    const id = `teacher-${String(n)}`;
     taken.add(id);
-    const en = same?.en;
-    sources.push({ id, citation, ...(en && { en }), ...(url && { url }) });
+    sources.push({ id, citation, ...(url && { url }) });
   });
   return { sources, badLines };
 }

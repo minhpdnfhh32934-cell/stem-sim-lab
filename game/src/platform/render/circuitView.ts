@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Disposables } from '../../core/EventBus';
-import { decimal } from '../../core/i18n';
+import { decimal, decimalMark } from '../../core/i18n';
 import type { Game } from '../../game/Game';
 import type { GameEvents } from '../../game/GameEvents';
 import {
@@ -86,12 +86,15 @@ interface Screen {
    * for it (`unchanged`), its text being made only when what it shows can have changed.
    */
   readonly from: [number, number, number];
+  /** The decimal mark its text was made with (the language may change while the numbers hold). */
+  mark: string;
 }
 
-/** Whether a screen's numbers are the ones it was last drawn from; else keeps the new ones. */
-function unchanged(screen: Screen, a: number, b: number, c: number): boolean {
+/** Whether a screen's numbers and their mark are the ones it was last drawn from; else keeps the new ones. */
+function unchanged(screen: Screen, mark: string, a: number, b: number, c: number): boolean {
   const from = screen.from;
-  if (from[0] === a && from[1] === b && from[2] === c) return true;
+  if (screen.mark === mark && from[0] === a && from[1] === b && from[2] === c) return true;
+  screen.mark = mark;
   from[0] = a;
   from[1] = b;
   from[2] = c;
@@ -401,7 +404,7 @@ export class CircuitView {
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     const material = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false });
-    return { canvas, context, texture, material, shown: '', from: [NaN, NaN, NaN] };
+    return { canvas, context, texture, material, shown: '', from: [NaN, NaN, NaN], mark: '' };
   }
 
   private write(screen: Screen, lines: readonly string[], ink: string): void {
@@ -691,8 +694,9 @@ export class CircuitView {
         // the value the tablet and results show; else the circuit's own solve, live.
         this.game.stations.boardMeter(board.entity.id, i, r);
         const resolution = rangeResolution(spec, mounted.setting);
+        const mark = decimalMark(this.game.texts);
         // Its text made only when the reading or the range moved (a steady circuit: never).
-        if (!unchanged(part.screen, r.amps, r.volts, resolution ?? -1)) {
+        if (!unchanged(part.screen, mark, r.amps, r.volts, resolution ?? -1)) {
           const text = decimal(meterText(spec.kind, r, spec, resolution), this.game.texts);
           const tall = part.screen.canvas.height > part.screen.canvas.width;
           this.write(part.screen, tall ? text.split(' ') : [text], '#7dff9a');
@@ -717,7 +721,7 @@ export class CircuitView {
       }
     }
     const s = this.game.circuits.supply(board, this.supplied);
-    if (unchanged(view.supply, s.volts, s.amps, s.limited ? 1 : 0)) return;
+    if (unchanged(view.supply, decimalMark(this.game.texts), s.volts, s.amps, s.limited ? 1 : 0)) return;
     this.write(
       view.supply,
       [

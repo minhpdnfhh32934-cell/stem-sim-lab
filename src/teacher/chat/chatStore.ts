@@ -281,14 +281,16 @@ function migrateChatSettings(old: unknown): {
 const SAVED = 'stemsim.teacher-chat';
 
 /**
- * Takes the conversation out of the saved copy by itself: with a full storage the whole new state
- * may find no room (`keptIfRoom`), and a conversation the learner deleted would come back.
+ * Changes the saved copy by itself: with a full storage the whole new state may find no room
+ * (`keptIfRoom`), and what the learner deleted or turned off would come back.
  */
-function forgetSavedChat() {
+function changeSaved(change: (saved: Partial<ChatState>) => Partial<ChatState>) {
   try {
-    const saved = JSON.parse(localStorage.getItem(SAVED) ?? 'null') as { state?: object } | null;
+    const saved = JSON.parse(localStorage.getItem(SAVED) ?? 'null') as {
+      state?: Partial<ChatState>;
+    } | null;
     if (!saved?.state) return;
-    const state = { ...saved.state, messages: [], summary: null };
+    const state = { ...saved.state, ...change(saved.state) };
     localStorage.setItem(SAVED, JSON.stringify({ ...saved, state }));
   } catch {
     /* storage blocked, or nothing readable in it */
@@ -344,7 +346,7 @@ export const useChatStore = create<ChatState>()(
       setIncludeScreen: (includeScreen) => set({ includeScreen }),
       setWebLookup: (webLookup) => set({ webLookup }),
       setSaveHistory: (saveHistory) => {
-        if (!saveHistory) forgetSavedChat();
+        if (!saveHistory) changeSaved(() => ({ saveHistory, messages: [], summary: null }));
         set({ saveHistory });
       },
       addMessage: (message) =>
@@ -352,7 +354,7 @@ export const useChatStore = create<ChatState>()(
       updateMessage: (id, patch) =>
         set({ messages: get().messages.map((m) => (m.id === id ? { ...m, ...patch } : m)) }),
       clearMessages: () => {
-        forgetSavedChat();
+        changeSaved(() => ({ messages: [], summary: null }));
         set({
           messages: [],
           summary: null,
@@ -368,7 +370,11 @@ export const useChatStore = create<ChatState>()(
         const docs = get().documents.filter((d) => d.name !== document.name);
         set({ documents: [...docs, document] });
       },
-      removeDocument: (id) => set({ documents: get().documents.filter((d) => d.id !== id) }),
+      removeDocument: (id) => {
+        const rest = (documents: KnowledgeDocument[] = []) => documents.filter((d) => d.id !== id);
+        changeSaved(({ documents }) => ({ documents: rest(documents) }));
+        set({ documents: rest(get().documents) });
+      },
     }),
     {
       name: SAVED,

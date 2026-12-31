@@ -156,7 +156,8 @@ fn replace_file(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
         file.sync_all()
     };
     // Nothing to protect yet, and a school's hand-in folder may let learners create files but not
-    // rename or delete them. `create_new`: a file that appears meanwhile is never cut.
+    // rename or delete them. `create_new`: a file that appears meanwhile is somebody else's; the
+    // save is refused (saving again asks whether to replace it).
     if matches!(path.try_exists(), Ok(false)) {
         match std::fs::File::create_new(path) {
             Ok(file) => {
@@ -166,7 +167,6 @@ fn replace_file(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
                 }
                 return written.map_err(|e| e.to_string());
             }
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
             Err(e) => return Err(e.to_string()),
         }
     }

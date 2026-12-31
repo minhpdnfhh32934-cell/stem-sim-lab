@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { decimal, ENGLISH, type Texts } from '../../../core/i18n';
+import { decimal, decimalMark, ENGLISH, type Texts } from '../../../core/i18n';
 import type { BenchPose, PieceState } from '../../../gameplay/experiment/StationSystem';
 import type { ItemDefinition } from '../../../gameplay/item';
 import { Assembly, at, slab, swaps } from '../assembly';
@@ -482,6 +482,7 @@ function rig(item: ItemDefinition, texts: Texts = ENGLISH): BenchRig {
   let angle = NaN;
   let surface = -1;
   let mass = NaN;
+  let massMark = '';
   let length = NaN;
   let slid = NaN;
   const pose = (p: BenchPose) => {
@@ -504,8 +505,10 @@ function rig(item: ItemDefinition, texts: Texts = ENGLISH): BenchRig {
       strip.material = pad.material = surfaces[k] ?? idle;
     }
     const m = finite(parameters.mass, IDLE.mass);
-    if (m !== mass) {
+    const mark = decimalMark(texts);
+    if (m !== mass || mark !== massMark) {
       mass = m;
+      massMark = mark;
       discs.count = Math.min(MASSES, Math.max(0, Math.round((m - CARRIER_KG) / MASS_KG)));
       if (tag) {
         const { ctx } = tag;

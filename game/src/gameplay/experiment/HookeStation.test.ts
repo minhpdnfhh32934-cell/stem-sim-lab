@@ -705,9 +705,20 @@ describe("Hooke's law by hand: the run", () => {
     // Its results never read and the run discarded: they are no step any more.
     expect(act(again, at(PIECES.hanger), 'steady')).toBe(true);
     expect(view(again).next).toBe(view(again).checklist.length);
-    // Reset station: from the start.
+    release(again, 0.05); // a third run, moving: its results are not to be read yet
+    expect(view(again).next).toBe(3);
+    runUntilDone(again);
+    expect(view(again).next).toBe(4);
+    // Reset station: from the start, also after a Continue.
     expect(again.stations.resetStation(STAND)).toBe(true);
     expect(view(again).next).toBe(0);
+    expect(again.save()?.ok).toBe(true);
+    await flush();
+    again.dispose();
+    const { game: third } = await bootTestGame({ storage, content: oldPhysicsHall() });
+    expect((await third.continueGame()).ok).toBe(true);
+    frames(third, 0.5);
+    expect(view(third).next).toBe(0);
   });
 
   it('the active station where its desk stood and beside it is the spring stand, its pieces fitted', async () => {
