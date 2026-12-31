@@ -924,8 +924,9 @@ Progress log: `docs/PROGRESS.md`.
   (`storeClock`, `src/modules/clock.ts`; kinds `time` / `sweep` / `steps`) on the shared `TimeBar`, never with
   a play button or loop of its own. Opening a lesson plays it once (not with reduced motion). `steps` is an
   illustration: no time in its text. `src/modules/clockCoverage.test.ts`: a module without a clock needs a
-  reason there; its waiting list only gets shorter. Shared pieces: `src/modules/clockParts.ts` (`afterPicture`,
-  `withStops`), `spanClock` (runs and generations), `storyClock` + `useStory` (biology told in steps; in 3D the
+  reason there. Shared pieces: `src/modules/clockParts.ts` (`afterPicture`,
+  `withStops`), `spanClock` (runs and generations), `storyClock` (biology and chemistry told in steps; the
+  store's `course` is never saved, and every other input drops it) + `useStory` (biology; in 3D the
   scene reads the moment on every beat, React at most 10 times a second, #481). Call `rest()` before the learner
   changes another input. A picked step shows what it does (its end), and a sentence about the end of a running
   story starts with "Kết quả:".
