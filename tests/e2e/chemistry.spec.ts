@@ -195,6 +195,9 @@ test('periodic table: the last row stands above the time bar, the legend clear o
   await page.getByRole('button', { name: /^Periodic table/ }).click();
   const legend = page.locator('.pt__legend');
   await expect(legend).toBeVisible({ timeout: 20_000 });
+  // The app is drawn in Windows' Segoe UI; the fallback of the Linux runner is far wider and breaks the
+  // lines above the table. Arial has the same widths on both (Liberation Sans on Linux).
+  await page.addStyleTag({ content: ':root { --font-sans: Arial, sans-serif !important; }' });
   const { last, bar, touching } = await page.evaluate(() => {
     /** The boxes of its lines of text: 16 px high around signs of about 9 px. */
     const lines = (e: Element) => {
