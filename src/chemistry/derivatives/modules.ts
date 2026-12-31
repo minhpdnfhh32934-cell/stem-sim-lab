@@ -2,7 +2,7 @@ import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { L } from '../common';
 import { CA_TITLE, HAP_TITLE } from './card';
-import { halideAlcoholPhenolClock } from './clock';
+import { carbonylAcidClock, halideAlcoholPhenolClock } from './clock';
 import { setCa, setHap, useCaStore, useHapStore } from './store';
 import { CaBottom, CaPanel, CaStage, HapBottom, HapPanel, HapStage } from './views';
 
@@ -24,5 +24,6 @@ export const carbonylAcid: ModuleView = {
   Panel: CaPanel,
   Bottom: CaBottom,
   bottomTitle: L('Bảng và phản ứng trong SGK', 'Tables and reactions in the textbook'),
-  state: bindStore(useCaStore, ['tab', 'series', 'acid', 'C'], setCa),
+  state: bindStore(useCaStore, ['tab', 'series', 'acid', 'C', 'temperatureC'], setCa),
+  clock: carbonylAcidClock,
 };

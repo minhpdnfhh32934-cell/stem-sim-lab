@@ -1,7 +1,7 @@
 import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { L } from '../common';
-import { compositionClock } from './clock';
+import { compositionClock, isotopeClock } from './clock';
 import { CompositionBottom, CompositionPanel, CompositionStage } from './CompositionViews';
 import { IsotopeBottom, IsotopePanel, IsotopeStage } from './IsotopeViews';
 import {
@@ -35,4 +35,5 @@ export const isotopes: ModuleView = {
       useIsotopeStore.setState({ average: p.average });
     }
   }),
+  clock: isotopeClock,
 };

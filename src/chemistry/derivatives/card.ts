@@ -89,6 +89,11 @@ export function caCard(): ScienceCardData {
         'Phần trăm phân li tính từ hằng số Kₐ của Bảng 24.3 bằng nghiệm đúng của phương trình trên, bỏ qua H⁺ do nước phân li (ở mọi nồng độ app cho chọn, [H⁺] lớn hơn 10⁻⁶ M). Ở 0,1 M, app đặt cạnh số in trong sách.',
         'The percentage dissociated is computed from Table 24.3’s Kₐ with the exact root of the equation above, neglecting the H⁺ from water (at every concentration offered, [H⁺] exceeds 10⁻⁶ M). At 0.1 M the app shows the book’s printed value beside it.',
       ),
+      TEMPERATURE_NOTE,
+      L(
+        'Khi chạy ở phần Tính acid, nồng độ C tự giảm: dung dịch được pha loãng dần. C là một thông số, không phải thời gian.',
+        'While the Acidity part plays, the concentration C falls by itself: the solution is diluted. C is a parameter, not a time.',
+      ),
       EQUATIONS,
     ],
     validity: L(

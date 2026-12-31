@@ -58,13 +58,25 @@ export interface CaState {
   acid: string;
   /** Analytical concentration (mol/L). */
   C: number;
+  /** t° of the two boiling-point charts, °C. */
+  temperatureC: number;
 }
+
+/** The boiling points a part's chart shows, °C. */
+export const caMarks = ({ tab }: Pick<CaState, 'tab'>): readonly number[] =>
+  (tab === 'compare'
+    ? (COMPARISONS.find((c) => c.chapter === 6)?.rows ?? [])
+    : tab === 'series'
+      ? COMPOUNDS.filter((c) => (CA_SERIES as readonly string[]).includes(c.class))
+      : []
+  ).map((r) => r.bp_C);
 
 export const useCaStore = create<CaState>()(() => ({
   tab: 'compare',
   series: 'acid',
   acid: 'CH3COOH',
   C: 0.1,
+  temperatureC: sweepRange(caMarks({ tab: 'compare' })).rest,
 }));
 
 export function setCa(patch: Partial<Record<keyof CaState, unknown>>): void {
@@ -73,8 +85,10 @@ export function setCa(patch: Partial<Record<keyof CaState, unknown>>): void {
     typeof patch.C === 'number' && Number.isFinite(patch.C)
       ? Math.min(C_MAX, Math.max(C_MIN, patch.C))
       : s.C;
+  const tab = pick(patch.tab, CA_TABS, s.tab);
   useCaStore.setState({
-    tab: pick(patch.tab, CA_TABS, s.tab),
+    tab,
+    temperatureC: checkedTemperature(caMarks({ tab }), patch.temperatureC, s.temperatureC),
     series: pick(patch.series, CA_SERIES, s.series),
     acid: pick(
       patch.acid,

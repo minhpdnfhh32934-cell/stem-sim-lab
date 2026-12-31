@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { Told } from '@/biology/storyClock';
 import { elementByZ } from '../data/elements';
 import { isotopesOf } from '../data/isotopes';
 import { electronRange, N_MAX, Z_MAX, Z_MIN } from './composition';
@@ -54,14 +55,23 @@ export function setComposition(patch: {
   useCompositionStore.setState({ z, n, electrons, at: Math.max(Z_MIN, num(patch.at, Z_MAX)) });
 }
 
-/** "Nguyên tố hóa học và đồng vị": the element, and the average typed in the reverse problem. */
-export const useIsotopeStore = create<{ z: number; average: number }>(() => ({
+/**
+ * "Nguyên tố hóa học và đồng vị": the element, and the average typed in the reverse problem.
+ * `course`: the place in the drawing of the sample (null: all of it). Never saved.
+ */
+export interface IsotopeState extends Told {
+  z: number;
+  average: number;
+}
+
+export const useIsotopeStore = create<IsotopeState>(() => ({
   z: 17,
   average: elementByZ(17)?.atomic_weight ?? 35.45,
+  course: null,
 }));
 
 /** Picks an element with natural isotopes; the reverse problem starts from its atomic weight. */
 export function selectIsotopeElement(z: unknown): void {
   if (typeof z !== 'number' || !isotopesOf(z)) return;
-  useIsotopeStore.setState({ z, average: elementByZ(z)?.atomic_weight ?? 0 });
+  useIsotopeStore.setState({ z, average: elementByZ(z)?.atomic_weight ?? 0, course: null });
 }

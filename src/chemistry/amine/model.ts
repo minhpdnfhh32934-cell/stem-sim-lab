@@ -2,6 +2,7 @@ import { z } from 'zod';
 import raw from '@data/nitrogen_organic_kntt.json';
 import { loadDataset, ReviewStatusSchema, type Source } from '@/core/data/dataset';
 import { ALKYLS, molecular, type Alkyl } from '../ester/model';
+import { ease } from '@/biology/division/division3d/math';
 import { molarMass } from '../formula';
 
 /**
@@ -182,6 +183,15 @@ export const aminoAcid = (id: string) => AMINO_ACIDS.find((a) => a.id === id);
 export function glycineMigration(pH: number): 'cathode' | 'none' | 'anode' {
   if (Math.abs(pH - GLYCINE_NEUTRAL_PH) < 0.5) return 'none';
   return pH < GLYCINE_NEUTRAL_PH ? 'cathode' : 'anode';
+}
+
+/**
+ * Where the strip draws glycine, −1 (cathode) … 1 (anode): only the side is the book's. The spot
+ * slides there while the pH passes from 0.5 to 1 unit away from pH 6.
+ */
+export function glycinePlace(pH: number): number {
+  const d = pH - GLYCINE_NEUTRAL_PH;
+  return Math.sign(d) * ease(Math.min(1, Math.max(0, (Math.abs(d) - 0.5) / 0.5)));
 }
 
 const PREFIX = ['', '', 'di', 'tri', 'tetra', 'penta', 'hexa'] as const;

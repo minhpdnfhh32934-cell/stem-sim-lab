@@ -4,7 +4,7 @@
  */
 import { formatNumber, type Locale } from '@/app/i18n';
 import type { LocalizedText } from '@/core/data/dataset';
-import { storeClock } from '@/modules/clock';
+import { storeClock, type Track } from '@/modules/clock';
 import { niceStep } from '@/physics/common/chart2d';
 import { haloText, L } from './common';
 
@@ -67,7 +67,29 @@ export const temperatureText = (locale: Locale, t: number, unit: TemperatureUnit
     ? `${formatNumber(locale, t + 273.15, { maximumFractionDigits: 0 })} K`
     : `${formatNumber(locale, t)} °C`;
 
-/** The clock of a lesson that keeps its temperature (°C) in `key`; no marks: nothing to heat here. */
+/** The run of the temperature over `marks`, now at `at` °C; no marks: nothing to heat here. */
+export function temperatureTrack(
+  marks: readonly number[],
+  at: number,
+  unit: TemperatureUnit = 'C',
+): Track | null {
+  if (marks.length === 0) return null;
+  const { from, to } = sweepRange(marks);
+  const text = (locale: Locale) =>
+    `${unit === 'K' ? 'T' : 't°'} = ${temperatureText(locale, at, unit)}`;
+  return {
+    kind: 'sweep',
+    at,
+    from,
+    to,
+    step: niceStep((to - from) / 40),
+    fine: 1,
+    seconds: 10,
+    text: L(text('vi'), text('en')),
+  };
+}
+
+/** The clock of a lesson that keeps its temperature (°C) in `key`. */
 export function temperatureClock<K extends string, S extends Record<K, number>>(
   store: { getState(): S; subscribe(listener: () => void): () => void },
   key: K,
@@ -77,25 +99,7 @@ export function temperatureClock<K extends string, S extends Record<K, number>>(
 ) {
   return storeClock<S>(
     store,
-    (s) => {
-      const m = marks(s);
-      if (m.length === 0) return null;
-      const { from, to } = sweepRange(m);
-      const at = s[key];
-      const u = unit(s);
-      const text = (locale: Locale) =>
-        `${u === 'K' ? 'T' : 't°'} = ${temperatureText(locale, at, u)}`;
-      return {
-        kind: 'sweep',
-        at,
-        from,
-        to,
-        step: niceStep((to - from) / 40),
-        fine: 1,
-        seconds: 10,
-        text: L(text('vi'), text('en')),
-      };
-    },
+    (s) => temperatureTrack(marks(s), s[key], unit(s)),
     (t) => ({ [key]: t }) as Partial<S>,
     write,
   );

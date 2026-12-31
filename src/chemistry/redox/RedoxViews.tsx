@@ -10,6 +10,7 @@ import { formatFormula } from '../formula';
 import { IonNote } from '../reaction/IonNote';
 import { gone } from '@/biology/view3d/primitives/story';
 import { REDOX_CARD } from './card';
+import { redoxClock } from './clock';
 import { ElectronTransfer } from './ElectronTransfer';
 import { OxFormula } from './OxFormula';
 import type { OxNote } from './oxidation';
@@ -242,6 +243,7 @@ export function RedoxPanel() {
           value={id}
           onChange={(e) => {
             selectRedoxReaction(e.target.value);
+            redoxClock.open();
           }}
         >
           {kinds.map((k) => {

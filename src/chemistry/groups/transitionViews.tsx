@@ -11,7 +11,7 @@ import { formatFormula } from '../formula';
 import { ILLUSTRATIVE } from '../reaction/labels';
 import { BarList, type Bar } from '@/ui/charts/BarList';
 import { TM_TITLE, tmCard } from './card';
-import { lostFrom } from './clock';
+import { lostFrom, transitionClock } from './clock';
 import {
   BE_MELTING_POINT,
   HEAVY_METAL_MIN_DENSITY,
@@ -287,6 +287,7 @@ export function TmPanel() {
         name={(t) => Lz(TAB_NAME[t])}
         onPick={(t) => {
           setTm({ tab: t });
+          transitionClock.open();
         }}
         segmented
       />

@@ -1583,3 +1583,23 @@ CELL3D-6, CELL3D-7, AUD-G6, SH10-VIR-3, PHY3D-21 và SH12-3D-1…SH12-3D-4 (hìn
 - **CLK3-H3 · Ethyne:** bảng của sách ghi nhiệt độ sôi (−83 °C) thấp hơn nhiệt độ nóng chảy (−81 °C); giữa hai giá trị này ứng dụng ghi “không rõ”, không gọi là lỏng.
 - **CLK3-H4 · SnH₄ và H₂Te:** chưa có nhiệt độ sôi có nguồn nên không có điểm trên đồ thị và không được nói là đã sôi hay chưa.
 - **CLK3-H5 · Khoảng nhiệt độ:** từ dưới điểm thấp nhất đến trên điểm cao nhất đang hiện, làm tròn ra ngoài theo 50 °C; bài mở ra dừng ở 25 °C nếu 25 °C nằm giữa các điểm, nếu không thì ở giữa khoảng. Đó là lựa chọn trình bày, không phải số liệu.
+
+### CLK3-S — diễn biến minh họa của 18 bài Hóa học (#495, 31/12/2026)
+
+- **review_status:** "pending"
+- **Files:** `clock.ts` hoặc `story.ts` của từng bài trong `src/chemistry/`. Không thêm số liệu nào: số hạt, hệ số, điện tích và số oxi hóa lấy từ dữ liệu và phép cân bằng có sẵn (`stories.test.tsx` kiểm tra bảo toàn ở mọi vị trí của thanh thời gian).
+- **CLK3-S1 · Quy tắc octet, Liên kết ion, Liên kết cộng hóa trị:** các nguyên tử lại gần nhau rồi electron ghép đôi hoặc được nhường: thứ tự minh họa; đường đi của electron không phải quỹ đạo.
+- **CLK3-S2 · Tinh thể:** các hạt hiện theo từng số hạng của phép đếm (đỉnh góp 1/8, mặt 1/2…), rồi “Cắt bỏ phần ngoài ô”: thứ tự để đếm, không phải cách tinh thể lớn lên.
+- **CLK3-S3 · Hình học phân tử (VSEPR), Phân cực của liên kết:** từng cặp electron, từng lưỡng cực liên kết hiện ra rồi cộng thành lưỡng cực của phân tử.
+- **CLK3-S4 · Hình dạng orbital:** mỗi chấm là một lần đo vị trí electron ở một nguyên tử khác nhau cùng trạng thái, không phải đường đi của một electron.
+- **CLK3-S5 · Phản ứng oxi hóa – khử:** “Minh họa cách đếm electron theo số oxi hóa (một quy ước), không phải đường đi thật của electron.”
+- **CLK3-S6 · Cân bằng phương trình:** các hệ số tăng dần tới bộ hệ số đã giải đúng; cột “=” / “≠” cho từng nguyên tố. Thứ tự thêm chỉ để dễ theo dõi, không phải phương pháp giải của sách.
+- **CLK3-S7 · Nitrogen và sulfur:** nguyên tử N (S) đi trên trục số oxi hóa; “mỗi nguyên tử N đã nhường k/n electron”.
+- **CLK3-S8 · Kim loại chuyển tiếp:** electron rời 4s trước rồi tới 3d (câu của sách, tr. 131), mỗi lần một electron; các ô 3d vẽ theo quy tắc Hund.
+- **CLK3-S9 · Thế điện cực và pin, Tính chất của kim loại:** một lượt của phương trình ion đã cân bằng; “Minh họa: thật ra các bước này xảy ra cùng lúc”. Quy tắc α được vẽ dần theo chiều của nó.
+- **CLK3-S10 · Phức chất (Bài 29):** sơ đồ phẳng đếm phối tử; với Cu²⁺ và NH₃, OH⁻ và NH₃ được vẽ đi vào từ dung dịch, H₂O và OH⁻ đi ra. Nhờ giáo viên xem lời “Sơ đồ phẳng để đếm phối tử, không phải dạng hình học…”.
+- **CLK3-S11 · Ester:** liên kết bị cắt nằm giữa C của nhóm C=O và O, như cơ chế thư viện ghi cho ethyl acetate; câu “với gốc tert-butyl trong acid, cơ chế có thể khác” cần giáo viên xác nhận.
+- **CLK3-S12 · Đồng vị:** máy rút ngẫu nhiên 100 rồi 10 000 nguyên tử theo phần trăm trong bảng (hạt giống cố định); số khối trung bình của mẫu tiến về Ā. Đây không phải số đo.
+- **CLK3-S13 · Hợp chất carbonyl, carboxylic acid:** t° tự tăng ở hai đồ thị nhiệt độ sôi (như CLK3-H); ở phần Tính acid, C giảm từ 1 tới 10⁻³ mol/L và phần trăm phân li tính từ Kₐ của Bảng 24.3.
+- **CLK3-S14 · Amino acid:** pH tự tăng từ 0 tới 14; glycine chỉ đổi phía theo ví dụ của sách (tr. 43), quãng đường trên hình không có ý nghĩa.
+- **TODO:** Nhờ giáo viên xem các câu trong ngoặc kép và CLK3-S10, CLK3-S11.

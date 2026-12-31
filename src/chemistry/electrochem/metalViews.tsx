@@ -9,7 +9,7 @@ import { GROUP_IA, GROUP_IIA, TRANSITION } from '../groups/model';
 import { gone } from '@/biology/view3d/primitives/story';
 import { AlphaCanvas } from './AlphaCanvas';
 import { AT_ONCE, L, METAL_TITLE, metalCard } from './card';
-import { metalTest } from './clock';
+import { metalClock, metalTest } from './clock';
 import { drawMarks, exchange, marksAt, standing, type Plate } from './exchange';
 import { volts } from './format';
 import {
@@ -330,6 +330,7 @@ function ReactionsPanel() {
         items={TEST_METALS}
         onPick={(id) => {
           setMetal({ metal: id });
+          metalClock.open();
         }}
       />
       <ChoiceGroup
@@ -339,6 +340,7 @@ function ReactionsPanel() {
         name={(r) => Lz(REAGENT_NAME[r])}
         onPick={(r) => {
           setMetal({ reagent: r });
+          metalClock.open();
         }}
       />
       {reagent === 'salt' && (
@@ -428,6 +430,7 @@ export function MetalPanel() {
         name={(t) => Lz(TAB_NAME[t])}
         onPick={(t) => {
           setMetal({ tab: t });
+          metalClock.open();
         }}
         segmented
       />

@@ -154,9 +154,9 @@ describe('Nguyên tố hóa học và đồng vị (HH10 Bài 2)', () => {
 
   it('a saved file: an element without natural isotopes is ignored, the average kept', () => {
     isotopes.state?.set({ z: 43, average: 99 });
-    expect(useIsotopeStore.getState()).toEqual({ z: 17, average: 99 });
+    expect(useIsotopeStore.getState()).toMatchObject({ z: 17, average: 99 });
     isotopes.state?.set({ z: 29 });
-    expect(useIsotopeStore.getState()).toEqual({ z: 29, average: 63.546 });
+    expect(useIsotopeStore.getState()).toMatchObject({ z: 29, average: 63.546 });
   });
 });
 

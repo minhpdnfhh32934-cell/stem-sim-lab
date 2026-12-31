@@ -9,6 +9,7 @@ import { ActionRow, ChoiceGroup } from '@/ui/ModuleControls';
 import { gone } from '@/biology/view3d/primitives/story';
 import { AlphaCanvas } from './AlphaCanvas';
 import { AT_ONCE, EC_TITLE, L, electrochemCard } from './card';
+import { electrochemClock } from './clock';
 import { drawMarks, exchange, marksAt } from './exchange';
 import { emfText, volts } from './format';
 import {
@@ -311,6 +312,7 @@ function SeriesPanel() {
         items={PAIRABLE}
         onPick={(id) => {
           setElectrochem({ a: id });
+          electrochemClock.open();
         }}
       />
       <CoupleSelect
@@ -319,6 +321,7 @@ function SeriesPanel() {
         items={PAIRABLE}
         onPick={(id) => {
           setElectrochem({ b: id });
+          electrochemClock.open();
         }}
       />
       <ActionRow
@@ -374,6 +377,7 @@ function CellPanel() {
         items={ELECTRODES}
         onPick={(id) => {
           setElectrochem({ x: id });
+          electrochemClock.open();
         }}
       />
       <CoupleSelect
@@ -382,6 +386,7 @@ function CellPanel() {
         items={ELECTRODES}
         onPick={(id) => {
           setElectrochem({ y: id });
+          electrochemClock.open();
         }}
       />
       <ActionRow
@@ -448,6 +453,7 @@ export function ElectrochemPanel() {
         name={(t) => Lz(TAB_NAME[t])}
         onPick={(t) => {
           setElectrochem({ tab: t });
+          electrochemClock.open();
         }}
         segmented
       />

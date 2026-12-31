@@ -18,7 +18,29 @@
 }
 .ester-eq {
   display: grid;
-  gap: var(--space-1);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+  align-items: center;
+}
+.ester-row {
+  display: block;
+  width: 100%;
+}
+.ester-row rect {
+  fill: var(--bg-panel);
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+}
+.ester-row .ester-row__acyl rect {
+  stroke: var(--chart-1);
+}
+.ester-row .ester-row__alkoxy rect {
+  stroke: var(--chart-2);
+}
+.ester-row text {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-anchor: middle;
 }
 .ester-eq h3 {
   margin: 0;
@@ -26,8 +48,9 @@
   color: var(--text-muted);
 }
 .ester-eq__text {
+  grid-column: 1 / -1;
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.25rem;
 }
 .ester-fats {
   grid-template-columns: minmax(0, 1fr) auto;

@@ -11,7 +11,7 @@ import { haloText, L } from '../common';
 import { formatFormula } from '../formula';
 import { clearOfLine, drawTemperature, STATE_NAME, stateAt } from '../temperature';
 import { CA_TITLE, HAP_TITLE, caCard, hapCard } from './card';
-import { halideAlcoholPhenolClock } from './clock';
+import { carbonylAcidClock, halideAlcoholPhenolClock } from './clock';
 import {
   ACIDS,
   BONDS,
@@ -458,6 +458,10 @@ function AcidChart() {
         ctx.beginPath();
         ctx.arc(X(C), Y(p), 5, 0, 2 * Math.PI);
         ctx.fill();
+        ctx.font = '600 13px system-ui, sans-serif';
+        ctx.textAlign = X(C) > pad.l + w - 70 ? 'right' : 'left';
+        const beside = ctx.textAlign === 'right' ? -10 : 10;
+        haloText(ctx, css('--bg-stage'), `${n(p, 2)} %`, X(C) + beside, Y(p) - 10);
       }
       ctx.font = '12px system-ui, sans-serif';
     },
@@ -530,7 +534,7 @@ export function HapStage() {
 
 export function CaStage() {
   const Lz = useLocalized();
-  const { tab, series } = useCaStore();
+  const { tab, series, temperatureC: t } = useCaStore();
   const card = useMemo(() => caCard(), []);
   usePublishCard(card);
   return (
@@ -548,8 +552,8 @@ export function CaStage() {
               : L('Hằng số Kₐ của Bảng 24.3', 'Kₐ of Table 24.3'),
         )}
       />
-      {tab === 'compare' && CMP6 && <CompareChart cmp={CMP6} />}
-      {tab === 'series' && <SeriesChart classes={CH6_SERIES} strong={series} />}
+      {tab === 'compare' && CMP6 && <CompareChart cmp={CMP6} t={t} />}
+      {tab === 'series' && <SeriesChart classes={CH6_SERIES} strong={series} t={t} />}
       {tab === 'acid' && <AcidChart />}
     </div>
   );
@@ -704,6 +708,7 @@ export function CaPanel() {
         value={tab}
         onPick={(t) => {
           setCa({ tab: t });
+          carbonylAcidClock.open();
         }}
       />
       {tab === 'compare' && (

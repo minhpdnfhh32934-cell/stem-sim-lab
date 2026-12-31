@@ -2,7 +2,7 @@ import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { AminoAcidBottom, AminoAcidPanel, AminoAcidStage } from './aminoAcidViews';
 import { AA_TITLE, AMINE_TITLE, L } from './card';
-import { amineClock } from './clock';
+import { amineClock, aminoAcidClock } from './clock';
 import { setAmine, setAminoAcid, useAmineStore, useAminoAcidStore } from './store';
 import { AmineBottom, AminePanel, AmineStage } from './views';
 
@@ -25,4 +25,5 @@ export const aminoAcidPeptide: ModuleView = {
   Bottom: AminoAcidBottom,
   bottomTitle: L('Bảng 9.1 của SGK', 'The textbook’s Table 9.1'),
   state: bindStore(useAminoAcidStore, ['tab', 'aa', 'pH', 'sequence'], setAminoAcid),
+  clock: aminoAcidClock,
 };

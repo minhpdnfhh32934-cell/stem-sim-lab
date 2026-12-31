@@ -84,6 +84,10 @@ export function aminoAcidCard(): ScienceCardData {
         'Electrophoresis follows the book’s glycine example: near pH 6 it hardly moves, below it moves to the cathode, above to the anode.',
       ),
       L(
+        'Khi chạy, pH tự tăng: đó là một thông số, không phải thời gian. Hình chỉ cho biết glycine đi về phía nào, không cho biết đi được bao xa hay nhanh chậm.',
+        'While it plays, the pH rises by itself: it is a parameter, not a time. The picture shows only which way glycine moves, not how far or how fast.',
+      ),
+      L(
         'Tyr chỉ dùng làm tên trong ví dụ thủy phân của sách; sách không in cấu tạo của nó nên app không tính công thức khi peptide có Tyr.',
         'Tyr is only a name in the book’s hydrolysis example; the book prints no structure for it, so the app computes no formula when a peptide holds Tyr.',
       ),

@@ -111,6 +111,10 @@ export const ISOTOPE_CARD: ScienceCardData = {
       'When the table’s percentages do not add up to exactly 100 % (rounded values, or an isotope missing from the table), Ā is divided by their sum and the screen shows that sum.',
     ),
     L(
+      'Các nguyên tử trên hình do máy rút ngẫu nhiên theo phần trăm trong bảng (mỗi nguyên tố luôn cho cùng một mẫu), không phải số đo: mẫu ít nguyên tử có thể lệch Ā, mẫu càng nhiều nguyên tử càng gần Ā.',
+      'The atoms on the picture are drawn at random by the computer from the table’s percentages (an element always gives the same sample), not measured: a small sample can be off Ā, a larger one comes closer.',
+    ),
+    L(
       'Bài toán ngược được giải hai cách: với số khối, như sách giáo khoa (gần đúng; với La, V, In lệch xa bảng), và với khối lượng thực của đồng vị (khớp bảng). Ā phải nằm giữa hai số khối, hoặc giữa hai khối lượng.',
       'The reverse problem is solved two ways: with mass numbers, as the textbook does (an approximation; far from the table for La, V, In), and with the isotopes’ real masses (matches the table). Ā must lie between the two mass numbers, or the two masses.',
     ),
