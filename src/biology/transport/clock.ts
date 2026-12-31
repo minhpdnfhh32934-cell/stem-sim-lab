@@ -3,7 +3,7 @@ import { formatNumber } from '@/app/i18n';
 import { L } from '../common';
 import { niceStep } from '../fmt';
 import { spanClock } from '../view3d/spanClock';
-import { osmosisOf } from './osmosisData';
+import { OSMOSIS_SAMPLES, osmosisOf } from './osmosisData';
 import { useTransport, type TransportState } from './store';
 import { fickTimeEnd } from './transport';
 import { useTransport3D } from './transport3d/store';
@@ -24,9 +24,13 @@ export const transportClock = spanClock({
   keepsTime: true,
   track: (T, s) => {
     const say = (locale: 'vi' | 'en') => formatNumber(locale, T, { maximumSignificantDigits: 3 });
+    const span = spanOf(s);
     return {
       kind: 'time',
-      step: niceStep(spanOf(s), 20),
+      // Osmosis stands on its computed samples: the bar's moment is the picture's and the chart's.
+      ...(s.mode === 'diffusion'
+        ? { step: niceStep(span, 20) }
+        : { step: span / 20, fine: span / OSMOSIS_SAMPLES }),
       text:
         s.mode === 'diffusion'
           ? L(`t = ${say('vi')} phút`, `t = ${say('en')} min`)

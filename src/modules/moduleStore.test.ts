@@ -24,3 +24,16 @@ it('a lesson opens at the learner’s quality, however slow the one before it wa
   await opening;
   expect(usePerfStore.getState()).toMatchObject({ coarse: false, degraded: false });
 });
+
+it('the lesson left behind ends its opening run first: the next one may share its choice', async () => {
+  const rest = vi.fn();
+  const lesson = { title: { vi: 'Bài', en: 'Lesson' }, Stage: () => null };
+  const first = openModule('electronConfiguration');
+  arrive({ ...lesson, clock: { open: vi.fn(), rest } } as unknown as ModuleView);
+  await first;
+  const next = openModule('bohrModel');
+  expect(rest).not.toHaveBeenCalled();
+  arrive(lesson);
+  await next;
+  expect(rest).toHaveBeenCalledTimes(1);
+});

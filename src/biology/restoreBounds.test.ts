@@ -3,6 +3,8 @@ import { useDogmaStore } from './central/state';
 import { LV_START_MAX, phaseClickStart, useLogistic, useLv } from './ecology/store';
 import { useEnzyme } from './enzyme/store';
 import { hwModel3d, LEGIBLE_BEADS, LEGIBLE_FIGURES } from './genetics/hw3d/binding';
+import { useHw3D } from './genetics/hw3d/store';
+import { restoreHardyWeinberg } from './restoreBounds';
 import { useDrift, useHw, useMendel } from './genetics/store';
 import type { ModuleView } from '@/modules/types';
 import {
@@ -261,4 +263,12 @@ describe('biology project restore bounds', () => {
     expect(useDogmaStore.getState().count).toBe(3);
     expect(useDogmaStore.getState().view3d).toBe(false);
   });
+});
+
+it('a saved population opens on the counts it holds, not on a generation bred from them', () => {
+  useHw3D.setState({ t: 10 });
+  useHw.setState({ sample: { AA: 1, Aa: 2, aa: 3 } });
+  restoreHardyWeinberg({ AA: 100, Aa: 0, aa: 0, N: 1000 });
+  expect(useHw3D.getState()).toMatchObject({ t: 0, page: 0 });
+  expect(useHw.getState()).toMatchObject({ AA: 100, Aa: 0, aa: 0, sample: null });
 });

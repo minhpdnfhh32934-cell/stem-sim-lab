@@ -136,8 +136,16 @@ export function selectionCard(
       ),
     ];
     if (form === 'ES') {
-      const v = fmt.sig(frame.v, 3);
-      const vmax = fmt.sig(m.p.vmax, 3);
+      // Digits enough for the numbers written to round to the count drawn.
+      const as = (x: number, d: number) => Number(x.toPrecision(d));
+      let d = 3;
+      while (
+        d < 9 &&
+        Math.round((ENZYMES_DRAWN * as(frame.v, d)) / as(m.p.vmax, d)) !== frame.counts.ES
+      )
+        d++;
+      const v = fmt.sig(frame.v, d);
+      const vmax = fmt.sig(m.p.vmax, d);
       const es = fmt.int(frame.counts.ES);
       lines.push(
         L(

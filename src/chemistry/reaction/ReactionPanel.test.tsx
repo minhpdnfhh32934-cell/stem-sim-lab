@@ -1,7 +1,9 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { reactionById } from '../data/reactions';
+import { reactionClock } from './clock';
 import { ReactionPanel } from './ReactionPanel';
-import { selectReaction } from './store';
+import { lastPosition, selectReaction } from './store';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -21,4 +23,17 @@ it('brings the open reaction into view in its list', () => {
   const list = screen.getByRole('listbox');
   expect(within(list).getByRole('option', { selected: true })).toBeInTheDocument();
   expect(list.scrollTop).toBe(415);
+});
+
+it('another reaction chosen during the opening run stays inside its own steps', () => {
+  selectReaction('esterification');
+  render(<ReactionPanel />);
+  reactionClock.open();
+  // The run stands where the next reaction rests: the numbers alone do not tell the two apart.
+  const next = lastPosition('h2-o2');
+  while ((reactionClock.get()?.at ?? next) < next) reactionClock.advance(1 / 60);
+  const name = reactionById('h2-o2')?.name.vi ?? '';
+  fireEvent.click(screen.getByText(name));
+  reactionClock.rest();
+  expect(reactionClock.get()).toMatchObject({ at: next, to: next });
 });

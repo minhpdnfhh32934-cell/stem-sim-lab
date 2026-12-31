@@ -66,7 +66,9 @@ export function splitTotal(weights: readonly number[], total: number): number[] 
  * Vmax = kcat[E]t), the rest shared between E, EI and ESI in the model's fractions.
  */
 export function enzymeCounts(p: EnzymeParams, S: number, n = ENZYMES_DRAWN): EnzymeCounts {
-  const es = Math.min(n, Math.max(0, Math.round((n * rate(p, Math.max(0, S))) / p.vmax)));
+  // 1e-9: a half (24 × 0.625/10 = 1.5) is rounded up as it is written, not as a double holds it.
+  const share = (n * rate(p, Math.max(0, S))) / p.vmax;
+  const es = Math.min(n, Math.max(0, Math.round(share + 1e-9)));
   const f = enzymeSpecies(p, S);
   const [e = 0, ei = 0, esi = 0] = splitTotal([f.E, f.EI, f.ESI], n - es);
   return { E: e, ES: es, EI: ei, ESI: esi };

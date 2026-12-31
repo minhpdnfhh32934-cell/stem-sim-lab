@@ -33,7 +33,7 @@ export function spanClock<S>(lesson: {
   /** Other inputs keep the time itself, not its share of the span. */
   keepsTime?: boolean;
   /** The words of time `T` of the whole run, its kind, and what the Step button moves by. */
-  track: (T: number, s: S) => Pick<Track, 'kind' | 'step' | 'text'>;
+  track: (T: number, s: S) => Pick<Track, 'kind' | 'step' | 'fine' | 'text'>;
 }): SpanClock {
   const { inputs, place, endless } = lesson;
   const span = () => Math.max(1e-9, lesson.span(inputs.getState()));
@@ -75,7 +75,7 @@ export function spanClock<S>(lesson: {
         from: 0,
         to: span(),
         // Smooth on the screen, and whole steps stay whole.
-        fine: track.step / Math.ceil((2000 * track.step) / span()),
+        fine: track.fine ?? track.step / Math.ceil((2000 * track.step) / span()),
         seconds: lesson.seconds(s),
         loop: endless,
       };

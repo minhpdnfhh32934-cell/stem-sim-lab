@@ -544,7 +544,7 @@ export function HardyWeinbergStage() {
           </button>
           {st.sample && (
             <p className="small">
-              {Lz(L('Thế hệ sau (mô phỏng, N = ', 'Next generation (simulated, N = '))}
+              {Lz(L('Thế hệ 1 (mô phỏng, N = ', 'Generation 1 (simulated, N = '))}
               {formatNumber(locale, st.N)}): AA {formatNumber(locale, st.sample.AA)} · Aa{' '}
               {formatNumber(locale, st.sample.Aa)} · aa {formatNumber(locale, st.sample.aa)} → χ² ={' '}
               {f(testHardyWeinberg(st.sample.AA, st.sample.Aa, st.sample.aa).test.chi2, 3)}

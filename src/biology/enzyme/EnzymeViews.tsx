@@ -147,8 +147,8 @@ function MichaelisMenten2D({ notice }: { notice: string | undefined }) {
                 'The vertical line marks the [S] looked at. When [S] = (apparent) Km, v = (apparent) Vmax/2.',
               )
             : L(
-                'Lúc đầu [S] lớn nên v ≈ Vmax (giảm gần tuyến tính); khi [S] < Km tốc độ giảm dần.',
-                'At first [S] is large so v ≈ Vmax (almost linear); once [S] < Km the rate slows down.',
+                'Khi [S] còn lớn hơn Km nhiều thì v ≈ Vmax ([S] giảm gần tuyến tính); khi [S] < Km tốc độ giảm dần.',
+                'While [S] is much larger than Km, v ≈ Vmax ([S] falls almost linearly); once [S] < Km the rate slows down.',
               ),
         )}
       </p>

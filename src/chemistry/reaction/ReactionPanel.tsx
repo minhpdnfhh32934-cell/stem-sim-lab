@@ -94,6 +94,8 @@ export function ReactionPanel() {
               role="option"
               aria-selected={x.id === id}
               onClick={() => {
+                // The reaction left ends its run first: its last step is not one of the next.
+                reactionClock.rest();
                 selectReaction(x.id);
                 reactionClock.open();
               }}

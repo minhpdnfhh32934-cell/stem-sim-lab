@@ -5,11 +5,20 @@ import { centralDogmaClock, goToPhase, pointMutationClock } from './central/cloc
 import { stepMoments } from './central/dogma3d/binding';
 import { currentCoding, dogma3dFor, useDogma3D } from './central/dogma3d/store';
 import { mutationAt, mutationModel3d, mutationSteps } from './central/mutation3d/binding';
+import { stepCaption, stepName } from './central/mutation3d/facts';
 import { useMutation3D } from './central/mutation3d/store';
 import { useDogmaStore } from './central/state';
+import { lvClock } from './ecology/clock';
+import { LV_SAMPLES } from './ecology/data';
+import { lotkaVolterra } from './ecology/ecology';
+import { sampleAt } from './ecology/lv3d/binding';
+import { useLv3D } from './ecology/lv3d/store';
+import { useLv } from './ecology/store';
 import { enzymeClock } from './enzyme/clock';
 import { apparent } from './enzyme/enzyme';
 import { paramsOf, sTopOf } from './enzyme/data';
+import { enzymeModel3d, formsOf, frameAt } from './enzyme/enzyme3d/binding';
+import { selectionCard } from './enzyme/enzyme3d/facts';
 import { useEnzyme3D } from './enzyme/enzyme3d/store';
 import { useEnzyme } from './enzyme/store';
 import { mendelClock } from './genetics/clock';
@@ -21,11 +30,19 @@ import { transportClock } from './transport/clock';
 import { osmosisOf } from './transport/osmosisData';
 import { useTransport } from './transport/store';
 import { fickTimeEnd } from './transport/transport';
+import { osmosisModel3d, sampleIndex } from './transport/transport3d/osmosis';
 import { useTransport3D } from './transport/transport3d/store';
 
-const stores = [useDogmaStore, useEnzyme, useMendel, useTransport] as const;
+const stores = [useDogmaStore, useEnzyme, useMendel, useTransport, useLv] as const;
 const start = stores.map((s) => s.getState());
-const places = [useDogma3D, useMutation3D, useEnzyme3D, useMendel3D, useTransport3D] as const;
+const places = [
+  useDogma3D,
+  useMutation3D,
+  useEnzyme3D,
+  useMendel3D,
+  useTransport3D,
+  useLv3D,
+] as const;
 const placed = places.map((s) => s.getState());
 const clocks = [centralDogmaClock, pointMutationClock, mendelClock, enzymeClock, transportClock];
 
@@ -195,4 +212,74 @@ describe('biology lessons on the time bar (#495)', () => {
       restore();
     }
   });
+});
+
+describe('one moment on the bar, the picture and the chart', () => {
+  it('predator–prey: every stop of the bar is a computed sample', () => {
+    useLv.setState({ tEnd: 100 });
+    const { alpha, beta, delta, gamma, x0, y0, tEnd } = useLv.getState();
+    const traj = lotkaVolterra({ alpha, beta, delta, gamma }, x0, y0, tEnd, LV_SAMPLES);
+    lvClock.reset();
+    for (let i = 0; i < 5; i++) {
+      lvClock.step();
+      const { t } = useLv3D.getState();
+      expect(traj.t[sampleAt(traj, t)]).toBeCloseTo(t, 9);
+      expect(t).toBeGreaterThan(0);
+    }
+    lvClock.seek(41.337);
+    const { t } = useLv3D.getState();
+    expect(traj.t[sampleAt(traj, t)]).toBeCloseTo(t, 9);
+  });
+
+  it('osmosis: every stop of the bar is a computed sample', () => {
+    useTransport.setState({ mode: 'osmosis' });
+    const m = osmosisModel3d(osmosisOf(useTransport.getState()));
+    transportClock.reset();
+    for (let i = 0; i < 20; i++) {
+      transportClock.step();
+      const { t } = useTransport3D.getState();
+      expect(m.traj.t[sampleIndex(m, t)]).toBeCloseTo(t, 9);
+      expect(t).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('point mutation: the words of the first step', () => {
+  const say = (v: number) => String(v);
+  it('the same base again is no change', () => {
+    const run = mutationModel3d('ATGGCTTGCAAATAA', {
+      kind: 'substitution',
+      pos: 3,
+      base: 'G',
+    });
+    expect(run.effect).toBe('unchanged');
+    expect(stepName(run, 1).vi).toBe('DNA không đổi');
+    expect(stepCaption(run, 1, say).en).toContain('unchanged');
+  });
+
+  it('a start codon lost: the DNA changes, no codon is counted', () => {
+    useDogmaStore.setState({ input: 'ATGGCTTGCAAATAA', kind: 'substitution', pos: 1, bases: 'C' });
+    expect(pointMutationClock.get()?.text.vi).toBe('DNA thay đổi');
+  });
+});
+
+it('an enzyme card’s numbers round to the count drawn, at any [S]', () => {
+  const m = enzymeModel3d({ ...useEnzyme.getState(), view: 'rate' });
+  const fmt = { sig: (v: number, d: number) => v.toPrecision(d), int: String } as never;
+  let seen = 0;
+  for (let s = 0.05; s < 20; s += 0.05) {
+    const frame = frameAt(m, s);
+    const forms = formsOf(frame.counts);
+    const index = forms.indexOf('ES');
+    if (index < 0) continue;
+    const line = selectionCard(m, frame, forms, { kind: 'enzyme', index }, fmt)
+      ?.lines.map((l) => /round\((\d+) × ([\d.e+-]+)\/([\d.e+-]+)\) = (\d+)/.exec(l.en))
+      .find(Boolean);
+    if (!line) continue;
+    seen++;
+    expect(Math.round((Number(line[1]) * Number(line[2])) / Number(line[3])), line[0]).toBe(
+      Number(line[4]),
+    );
+  }
+  expect(seen).toBeGreaterThan(100);
 });

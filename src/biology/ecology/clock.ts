@@ -4,6 +4,7 @@ import { L } from '../common';
 import { useClockPlayback } from '../view3d/playback';
 import { spanClock } from '../view3d/spanClock';
 import { useLogistic3D } from './logistic3d/store';
+import { LV_SAMPLES } from './data';
 import { playSeconds } from './lv3d/binding';
 import { useLv3D } from './lv3d/store';
 import { useLogistic, useLv } from './store';
@@ -31,6 +32,7 @@ export const logisticClock = spanClock({
   track,
 });
 
+/** The bar stands on the computed samples: its moment is the one the picture and the chart show. */
 export const lvClock = spanClock({
   inputs: useLv,
   place: useLv3D,
@@ -38,7 +40,7 @@ export const lvClock = spanClock({
   span: (s) => s.tEnd,
   seconds: (s) => playSeconds(s.tEnd),
   endless: true,
-  track,
+  track: (T, s) => ({ ...track(T, s), step: s.tEnd / 32, fine: s.tEnd / LV_SAMPLES }),
 });
 
 export function useLogisticPlayback() {

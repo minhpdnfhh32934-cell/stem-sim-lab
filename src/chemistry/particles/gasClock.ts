@@ -16,8 +16,7 @@ const words = (locale: Locale, t: number) =>
 
 let lastUi = 0;
 
-/** The hard-disk gas of both particle lessons: it runs until paused, and only forward. */
-export const gasClock = storeClock<GasState & { time?: number }>(
+const clock = storeClock<GasState & { time?: number }>(
   useGasStore,
   () => {
     const g = gasRuntime.gas;
@@ -45,3 +44,13 @@ export const gasClock = storeClock<GasState & { time?: number }>(
     useGasStore.setState((s) => ({ version: s.version + 1 }));
   },
 );
+
+/** The hard-disk gas of both particle lessons: it runs until paused, and only forward. */
+export const gasClock: typeof clock = {
+  ...clock,
+  play: (on) => {
+    clock.play(on);
+    // The panels follow a few times a second: paused, they show the moment the gas stands at.
+    if (!on) useGasStore.setState((s) => ({ version: s.version + 1 }));
+  },
+};

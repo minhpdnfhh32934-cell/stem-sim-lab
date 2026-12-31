@@ -53,7 +53,10 @@ export function changeChip(model: MutationModel3D, fmt: Fmt): LocalizedText {
 export function stepName(model: MutationModel3D, step: number): LocalizedText {
   if (step <= 0) return both('DNA bình thường', 'Normal DNA');
   const read = mutationAt(model, step).mutated.t.codons.length;
-  if (step === 1) return both('DNA thay đổi', 'The DNA changes');
+  if (step === 1)
+    return model.effect === 'unchanged'
+      ? both('DNA không đổi', 'The DNA stays the same')
+      : both('DNA thay đổi', 'The DNA changes');
   return both(
     `Bộ ba ${read}/${model.mutated.t.codons.length}`,
     `Codon ${read}/${model.mutated.t.codons.length}`,
@@ -68,6 +71,11 @@ export function stepCaption(model: MutationModel3D, step: number, fmt: Fmt): Loc
       'The two DNAs are still the same: the mutation has not happened yet.',
     );
   const c = mutationAt(model, step).mutated.t.codons.at(-1);
+  if (step === 1 && model.effect === 'unchanged')
+    return both(
+      'Nucleotide mới giống nucleotide cũ: DNA không đổi.',
+      'The new base is the same as the old one: the DNA is unchanged.',
+    );
   if (step === 1 || !c)
     return both(
       'DNA đã thay đổi. Tiếp theo, đọc từng bộ ba của mRNA đột biến từ chỗ đó.',

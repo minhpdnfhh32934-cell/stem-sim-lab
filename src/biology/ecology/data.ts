@@ -41,6 +41,9 @@ export function useLogisticData(page = 0) {
   }, [st.N0, st.r, st.K, st.tEnd, page]);
 }
 
+/** Computed samples of a predator–prey run over its span. */
+export const LV_SAMPLES = 800;
+
 const lastLv = lastResult(
   (
     alpha: number,
@@ -52,7 +55,7 @@ const lastLv = lastResult(
     tEnd: number,
   ) => {
     const p = { alpha, beta, delta, gamma };
-    const traj = lotkaVolterra(p, x0, y0, tEnd, 800);
+    const traj = lotkaVolterra(p, x0, y0, tEnd, LV_SAMPLES);
     return { p, traj, drift: lvDrift(p, traj), eq: lvEquilibrium(p) };
   },
 );

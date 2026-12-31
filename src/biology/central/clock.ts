@@ -85,7 +85,7 @@ export const pointMutationClock = afterPicture(
         step: 1,
         // About 1.4 s a codon; a long gene goes faster.
         seconds: steps * Math.max(0.3, Math.min(1.4, 20 / steps)),
-        text: stepName(run, Math.floor(t + 1e-6)),
+        text: stepName(run, Math.floor(Math.min(t, steps) + 1e-6)),
       };
     },
     (t) => ({ t }),

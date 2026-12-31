@@ -1282,6 +1282,9 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
 - **CLK3-O5, `src/biology/central/mutation3d/facts.ts`:** đột biến điểm đi theo bước: “DNA bình thường”, “DNA thay đổi”, rồi
   “Bộ ba k/n” của mRNA đột biến. Câu mới: “Hai DNA còn giống nhau: đột biến chưa xảy ra.”, “DNA đã thay đổi. Tiếp
   theo, đọc từng bộ ba của mRNA đột biến từ chỗ đó.”. Tên và mô tả hậu quả chỉ hiện ở bước cuối.
+- **CLK3-O5b, cùng tệp (31/12/2026, sau soát chéo):** thay một nucleotide bằng chính nó thì bước 1 là “DNA không đổi” và lời “Nucleotide mới giống nucleotide cũ: DNA không đổi.”
+- **CLK3-O7b, `src/biology/enzyme/EnzymeViews.tsx`:** câu dưới đồ thị [S](t) đổi thành “Khi [S] còn lớn hơn Km nhiều thì v ≈ Vmax ([S] giảm gần tuyến tính); khi [S] < Km tốc độ giảm dần.” (trước đây câu này nói v ≈ Vmax lúc đầu với mọi [S] ban đầu).
+- **CLK3-O6b, `src/biology/genetics/GeneticsViews.tsx`:** kết quả “Cho ngẫu phối 1 thế hệ” được ghi là “Thế hệ 1”, không còn “Thế hệ sau” (thanh thời gian có thể đang ở thế hệ khác).
 - **CLK3-O6, `src/biology/genetics/clock.ts`, `GeneticsViews.tsx`:** Mendel đi bốn bước có sẵn (bảng 2D nay điền dần, tỉ lệ
   hiện ở bước “Con lai”); Hardy–Weinberg và phiêu bạt ghi “Thế hệ g/n”, bảng 2D có hàng “Thế hệ g (mô phỏng)” của lần
   ngẫu phối.

@@ -576,7 +576,7 @@ function Mutation3DScene({
             />
           </div>
         </div>
-        {selected && <PartInfo model={model} selected={selected} />}
+        {selected && <PartInfo model={shown} selected={selected} />}
         <div className="m3d__bottom" data-inset="bottom">
           <Proteins model={shown} />
           <p className="m3d__caption">

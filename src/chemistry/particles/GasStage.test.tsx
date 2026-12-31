@@ -46,6 +46,15 @@ describe('the gas on the time bar (#495)', () => {
     }
   });
 
+  it('paused, the panels are told of the moment the gas stands at', () => {
+    gasClock.play(true);
+    gasClock.advance(1 / 60);
+    gasClock.advance(1 / 60); // too soon after the last word to the panels
+    const { version } = useGasStore.getState();
+    gasClock.play(false);
+    expect(useGasStore.getState().version).toBeGreaterThan(version);
+  });
+
   it('runs on to a later moment by the same steps; the only way back is the start', () => {
     useGasStore.setState({ mode: 'collision', n: 60 });
     resetGas();

@@ -15,6 +15,7 @@ import {
   type LogisticState,
   type LvState,
 } from './ecology/store';
+import { useHw3D } from './genetics/hw3d/store';
 import { useEnzyme, type EnzymeState } from './enzyme/store';
 import { useTransport, type TransportState } from './transport/store';
 
@@ -89,7 +90,9 @@ export function restoreHardyWeinberg(patch: Partial<HwState>): void {
     dropUnless(clean, key, wholeInRange(0, Number.MAX_SAFE_INTEGER));
   // GeneticsViews.tsx: N input uses min={10}, max={100000}, and is a whole number.
   dropUnless(clean, 'N', wholeInRange(10, 100000));
-  useHw.setState(clean);
+  // A file holds the counts observed: they are shown, not a generation bred from them.
+  useHw.setState({ ...clean, sample: null });
+  useHw3D.setState({ t: 0, page: 0 });
 }
 
 export function restoreDrift(patch: Partial<DriftState>): void {
