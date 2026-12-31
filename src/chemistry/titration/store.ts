@@ -40,12 +40,13 @@ const volumeDecimals = (vMax: number) =>
 
 /**
  * The added volume the views use: a stored V_b beyond the current burette range shows its end, and
- * one that is V_eq but for floating-point round-off (V_eq is always on the grid) is V_eq.
+ * one that is V_eq but for round-off (V_eq is always on the grid; the time bar's places have 12
+ * digits) is V_eq.
  */
 export function addedVolume(s: TitrationState): number {
   const veq = equivalenceVolume(s);
   const vb = Math.min(s.vb, maxVolume(s));
-  return Math.abs(vb - veq) <= 1e-12 * veq ? veq : vb;
+  return Math.abs(vb - veq) <= 1e-11 * veq ? veq : vb;
 }
 
 export const atEquivalence = (s: TitrationState): boolean =>

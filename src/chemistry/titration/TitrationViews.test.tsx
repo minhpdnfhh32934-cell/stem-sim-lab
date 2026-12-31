@@ -259,7 +259,7 @@ it('whatever is typed, the numbers written agree with what is said of them', () 
       const [added, needed] = [addedVolume(s), veq].map((v) => fixedText('en', v, places));
       // The side of equivalence, from the volume as it was set.
       const over = Math.min(s.vb, maxVolume(s)) - veq;
-      const side = Math.abs(over) <= 1e-12 * veq ? 0 : Math.sign(over);
+      const side = Math.abs(over) <= 1e-11 * veq ? 0 : Math.sign(over);
       expect(atEquivalence(s), why).toBe(side === 0);
       expect(added === needed, why).toBe(side === 0);
       const value = pH(s, addedVolume(s));
@@ -271,6 +271,32 @@ it('whatever is typed, the numbers written agree with what is said of them', () 
       }
     }
   }
+});
+
+it('the slider, the time bar and the + button all reach equivalence', () => {
+  const values = [0.001, 0.007, 0.03, 0.09, 0.123, 0.3, 0.77, 1];
+  for (const ca of values)
+    for (const cb of values)
+      for (const va of [1, 3.3, 10, 48.9, 76.67, 100]) {
+        setTitration({ ca, va, cb });
+        const there = (how: string) => {
+          expect(atEquivalence(useTitrationStore.getState()), `${how} ${ca} ${va} ${cb}`).toBe(
+            true,
+          );
+        };
+        const vMax = maxVolume({ ca, va, cb });
+        setTitration({ vb: (vMax / VOLUME_STEPS) * (VOLUME_STEPS / 2) });
+        there('slider');
+        titrationClock.reset();
+        for (let i = 0; i < 20; i++) titrationClock.step();
+        there('steps');
+        titrationClock.seek(vMax / 2);
+        there('scrub');
+        setTitration({ vb: 0 });
+        for (let i = 0; i < 100; i++)
+          setTitration({ vb: addedVolume(useTitrationStore.getState()) + vMax / 200 });
+        there('+');
+      }
 });
 
 it('a very small excess of NaOH is an excess, not equivalence', () => {
