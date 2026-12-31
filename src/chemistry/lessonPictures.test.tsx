@@ -188,9 +188,11 @@ describe('what the canvases write', () => {
 
   it('glycine: the ion that moves is named above the strip', () => {
     for (const [pH, form] of [
-      [1, '⁺H₃N–CH₂–COOH'],
-      [6, '⁺H₃N–CH₂–COO⁻'],
-      [12, 'H₂N–CH₂–COO⁻'],
+      [1, 'ion di chuyển là ⁺H₃N–CH₂–COOH'],
+      [6, 'chủ yếu là ion lưỡng cực ⁺H₃N–CH₂–COO⁻'],
+      // At pH 7 the zwitterion still predominates: only the ion that moves is named.
+      [7, 'ion di chuyển là H₂N–CH₂–COO⁻'],
+      [12, 'ion di chuyển là H₂N–CH₂–COO⁻'],
     ] as const) {
       setAminoAcid({ tab: 'aminoAcids', pH });
       draw(<AminoAcidStage />);
