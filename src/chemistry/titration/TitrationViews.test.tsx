@@ -188,9 +188,28 @@ it('a concentration typed while the opening run plays ends it: the volume is the
   expect(titrationClock.get()?.playing).toBe(false);
 });
 
+it('a pH is written on its own side of the limit it is compared with', () => {
+  setTitration({ ca: 0.1, va: 10, cb: 0.001, indicator: 'phenolphthalein' });
+  setTitration({ vb: 1002 });
+  const { container } = render(<TitrationStage />);
+  const shown = Number(
+    container.querySelector('.tit-ph strong')?.textContent.replace(',', '.') ?? NaN,
+  );
+  expect(container).toHaveTextContent('pH < 8,3');
+  expect(shown).toBeLessThan(8.3);
+  expect(shown).toBeCloseTo(8.3, 2);
+});
+
 it('two volumes that differ are never written as the same number', () => {
   setTitration({ ca: 0.1, va: 10.001, cb: 0.1, vb: 10 });
   const { container } = render(<TitrationStage />);
   expect(container).toHaveTextContent('10,001 mL');
   expect(container).toHaveTextContent('10,000 mL');
+});
+
+it('even when they differ by a billionth', () => {
+  setTitration({ ca: 0.1, va: 10, cb: 0.1, vb: 10 - 2e-8 });
+  const { container } = render(<TitrationStage />);
+  expect(container).toHaveTextContent('10,00000000 mL');
+  expect(container).toHaveTextContent('9,99999998 mL');
 });

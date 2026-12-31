@@ -3,7 +3,7 @@ import { fieldText } from '@/ui/fieldText';
 import { L } from '../common';
 import { storyClock } from '../storyClock';
 import type { StoryStep } from '../view3d/primitives/story';
-import { PYRAMIDS, type Pyramid } from './model';
+import { PYRAMIDS, zoneAt, type Pyramid } from './model';
 import { T_RANGE, restorePyramid, restoreTolerance, usePyramid, useTolerance } from './store';
 
 /** The temperature rises through the zones of the tolerance curve. */
@@ -16,7 +16,7 @@ export const toleranceClock = storeClock(
     to: T_RANGE[1],
     step: 5,
     seconds: 15,
-    text: L(`t° = ${fieldText('vi', t)} °C`, `t° = ${fieldText('en', t)} °C`),
+    text: L(`t° = ${fieldText('vi', t, zoneAt)} °C`, `t° = ${fieldText('en', t, zoneAt)} °C`),
   }),
   (t) => ({ t }),
   restoreTolerance,

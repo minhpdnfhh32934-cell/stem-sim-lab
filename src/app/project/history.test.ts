@@ -5,6 +5,7 @@ import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { goHome, openTopic } from '@/app/topics';
 import { useMendel } from '@/biology/genetics/store';
+import { selectMolecule } from '@/chemistry/molecule/store';
 import { closeModule, openModule } from '@/modules/moduleStore';
 import { inductionClock } from '@/physics/induction/clock';
 import { setInduction } from '@/physics/induction/store';
@@ -286,4 +287,15 @@ describe('a lesson that runs until paused (#495)', () => {
     expect(update.mock.calls[0]?.[1]).toContain('"gN": 300');
     closeModule();
   });
+});
+
+it('a lesson that opens with its own molecule is saved with it', async () => {
+  selectMolecule('co2');
+  await openModule('vsepr');
+  await vi.waitFor(() => {
+    expect(update).toHaveBeenCalled();
+  }, 4000);
+  const saved = parseSnapshot(update.mock.calls.at(-1)?.[1] ?? '');
+  expect(JSON.stringify(saved)).toContain('"nh3"');
+  closeModule();
 });

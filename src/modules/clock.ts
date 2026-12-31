@@ -79,13 +79,15 @@ let writing = false;
  */
 export const clockWrites = (): boolean => writing;
 
-/** Writes a lesson makes on its own as it opens: no undo step either. */
-export function notByLearner(write: () => void): void {
-  writing = true;
+let startingUp = false;
+/** Is a lesson setting what it opens with? No undo step, but the history keeps it. */
+export const opensWith = (): boolean => startingUp;
+export function openWith(write: () => void): void {
+  startingUp = true;
   try {
     write();
   } finally {
-    writing = false;
+    startingUp = false;
   }
 }
 
@@ -114,11 +116,12 @@ export function storeClock<S extends object>(
 
   const now = () => track(store.getState());
   const set = (patch: Partial<S>, byLearner = false) => {
-    if (byLearner) write(patch);
-    else
-      notByLearner(() => {
-        write(patch);
-      });
+    writing = !byLearner;
+    try {
+      write(patch);
+    } finally {
+      writing = false;
+    }
     const s = store.getState();
     placed = Object.fromEntries(Object.keys(patch).map((k) => [k, s[k as keyof S]])) as Partial<S>;
   };

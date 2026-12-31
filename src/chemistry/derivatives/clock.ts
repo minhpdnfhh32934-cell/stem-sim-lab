@@ -1,5 +1,6 @@
-import { formatNumber, type Locale } from '@/app/i18n';
+import type { Locale } from '@/app/i18n';
 import { storeClock } from '@/modules/clock';
+import { fieldText } from '@/ui/fieldText';
 import { L } from '../common';
 import { temperatureClock, temperatureTrack } from '../temperature';
 import { C_MAX, C_MIN } from './model';
@@ -13,8 +14,7 @@ export const halideAlcoholPhenolClock = temperatureClock(
   setHap,
 );
 
-const concentration = (locale: Locale, C: number) =>
-  `C = ${formatNumber(locale, C, { maximumSignificantDigits: 3 })} mol/L`;
+const concentration = (locale: Locale, C: number) => `C = ${fieldText(locale, C)} mol/L`;
 
 /**
  * The compounds of the chart on screen boil one after another; the acid is diluted from 1 M, tenfold

@@ -64,12 +64,12 @@ export function polarityStory(id: string): readonly StoryStep[] | null {
           L('Momen của các liên kết', 'The bond dipoles'),
           charged
             ? L(
-                'Liên kết có Δχ ≠ 0 có một momen, hướng về δ−; điện tích hình thức góp thêm một momen',
-                'A bond with Δχ ≠ 0 has a dipole, pointing to δ−; the formal charges add one more',
+                'Liên kết có Δχ ≠ 0 có một momen, hướng về nguyên tử có độ âm điện lớn hơn; điện tích hình thức góp thêm một momen',
+                'A bond with Δχ ≠ 0 has a dipole, pointing to the more electronegative atom; the formal charges add one more',
               )
             : L(
-                'Mỗi liên kết có Δχ ≠ 0 có một momen, hướng về δ−',
-                'Each bond with Δχ ≠ 0 has a dipole, pointing to δ−',
+                'Mỗi liên kết có Δχ ≠ 0 có một momen, hướng về nguyên tử có độ âm điện lớn hơn',
+                'Each bond with Δχ ≠ 0 has a dipole, pointing to the more electronegative atom',
               ),
         )
       : step(

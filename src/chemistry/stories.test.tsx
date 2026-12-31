@@ -321,6 +321,18 @@ describe('electrodes and metals: one round of the ionic equation (#495)', () => 
       expect(new Set(end.map((m) => `${String(m.x)} ${String(m.y)}`)).size, x.atom).toBe(
         end.length,
       );
+      // Nor on the way up.
+      for (const take of PLACES) {
+        const h2 = marksAt(x, { leave: 1, wire: 1, take }, plate, { ...plate, out: 1 }).filter(
+          (m) => m.text === 'H2',
+        );
+        h2.forEach((a, k) => {
+          for (const b of h2.slice(k + 1))
+            expect(Math.hypot(a.x - b.x, a.y - b.y), `${x.atom} ${String(take)}`).toBeGreaterThan(
+              18,
+            );
+        });
+      }
     }
   });
 
@@ -564,6 +576,7 @@ describe('carboxylic acids and amino acids: a parameter turned by itself (#495)'
     for (let i = 0; i < 400; i++) carbonylAcidClock.advance(0.1);
     expect(carbonylAcidClock.get()?.playing).toBe(false);
     expect(useCaStore.getState().C).toBe(0.1234);
+    expect(carbonylAcidClock.get()?.text.vi).toBe('C = 0,1234 mol/L');
   });
 
   it('the boiling-point charts of Chương 6 are heated past every compound they show', () => {

@@ -122,7 +122,13 @@ function codonLine(model: MutationModel3D, helix: HelixId, i: number, fmt: Fmt):
       `In codon ${fmt(c.index + 1)} of the ${h.en} mRNA: ${r.en}.`,
     );
   }
-  return strandOf(model, helix).t.start < 0
+  const { start } = strandOf(model, helix).t;
+  if (model.reading && helix === 'mutated' && start >= 0 && i >= start)
+    return both(
+      'mRNA đột biến chưa được đọc tới đây.',
+      'The mutated mRNA is not read this far yet.',
+    );
+  return start < 0
     ? both('mRNA này không có bộ ba mở đầu AUG.', 'This mRNA has no AUG start codon.')
     : both(
         'Nằm ngoài khung đọc: không được dịch mã.',

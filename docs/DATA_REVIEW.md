@@ -1607,11 +1607,11 @@ CELL3D-6, CELL3D-7, AUD-G6, SH10-VIR-3, PHY3D-21 và SH12-3D-1…SH12-3D-4 (hìn
 ### CLK3-R — câu chữ sửa sau lần soát chéo ngày 31/12/2026
 
 - **review_status:** "pending"
-- **CLK3-R1 · Cấu hình electron, Bảng tuần hoàn:** với Z > 103, cấu hình trong bảng được ghi là “tính theo lý thuyết”, không phải kết quả đo.
-- **CLK3-R2 · Đột biến điểm 3D:** khi hai chuỗi còn đang được dịch, thẻ nói “chưa được đọc tới bộ ba thứ n” thay vì đã so sánh kết quả.
+- **CLK3-R1 · Cấu hình electron, Bảng tuần hoàn:** với Z > 103, cấu hình trong bảng được ghi là “tính theo lý thuyết”, không phải kết quả đo; Thẻ Khoa học nói cùng ý đó.
+- **CLK3-R2 · Đột biến điểm 3D:** khi hai chuỗi còn đang được dịch, thẻ nói “chưa được đọc tới bộ ba thứ n”, “mRNA đột biến chưa được đọc tới đây” thay vì đã so sánh kết quả.
 - **CLK3-R3 · Hình dạng orbital:** f_xyz được cắt theo mặt phẳng x = y (chứa trục z), vì ba mặt phẳng tọa độ đều là mặt nút của nó. Số phép đo ghi trên hình bằng đúng số chấm đang vẽ.
 - **CLK3-R4 · Kim loại chuyển tiếp:** “Các ô chỉ đếm electron theo quy tắc của sách, không phải cấu hình của một ion trung gian.” Chỉ cấu hình của ion cuối (M²⁺, M³⁺) được nêu tên.
-- **CLK3-R5 · Phân cực của liên kết:** các mũi tên dùng chung một thang nên dài tỉ lệ với Δχ; O₃ nói “Mọi liên kết có Δχ = 0” rồi “Các điện tích hình thức tạo một momen, hướng về phía điện tích âm”; với ion, các momen không được cộng.
+- **CLK3-R5 · Phân cực của liên kết:** các mũi tên dùng chung một thang nên dài tỉ lệ với Δχ; O₃ nói “Mọi liên kết có Δχ = 0” rồi “Các điện tích hình thức tạo một momen, hướng về phía điện tích âm”; với ion, các momen không được cộng. Mỗi mũi tên “hướng về nguyên tử có độ âm điện lớn hơn” (nhãn δ của nguyên tử là tổng các liên kết của nó).
 - **CLK3-R6 · Amino acid:** tiêu đề của hình điện di nêu “ion di chuyển là …”, vì ở pH 7 glycine vẫn chủ yếu là ion lưỡng cực.
 - **CLK3-R7 · Phức chất:** trong lúc phối tử đang đổi, hình không mang công thức của phức nào.
 - **CLK3-R8 · Cân bằng phương trình:** “Minh họa: app tự chọn thứ tự thêm hệ số; chỉ bộ hệ số cuối cùng là lời giải.”

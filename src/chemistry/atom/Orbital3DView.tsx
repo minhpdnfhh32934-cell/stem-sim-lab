@@ -15,8 +15,8 @@ import { measured } from './orbitalClock';
 import { useOrbitalStore } from './orbitalStore';
 
 const CAPTION = L(
-  'Mỗi chấm là một vị trí có thể tìm thấy electron, lấy mẫu theo mật độ xác suất |ψ|² của nghiệm chính xác cho nguyên tử hydrogen: chấm càng dày, xác suất càng lớn. Đây không phải quỹ đạo chuyển động của electron. Màu là dấu (pha) của ψ, không phải điện tích. Khung chứa 99 % xác suất.',
-  'Each dot is a place where the electron may be found, sampled from the probability density |ψ|² of the exact hydrogen solution: the denser the dots, the likelier. This is not a path of the electron. The colour is the sign (phase) of ψ, not charge. The box holds 99 % of the probability.',
+  'Mỗi chấm là một vị trí có thể tìm thấy electron, lấy mẫu theo mật độ xác suất |ψ|² của nghiệm chính xác cho nguyên tử hydrogen: chấm càng dày, xác suất càng lớn. Đây không phải quỹ đạo chuyển động của electron. Màu là dấu (pha) của ψ, không phải điện tích. Hình cầu vừa khít trong khung chứa 99 % xác suất.',
+  'Each dot is a place where the electron may be found, sampled from the probability density |ψ|² of the exact hydrogen solution: the denser the dots, the likelier. This is not a path of the electron. The colour is the sign (phase) of ψ, not charge. The sphere that fits in the box holds 99 % of the probability.',
 );
 
 export function Orbital3DView({ top }: { top: ReactNode }) {

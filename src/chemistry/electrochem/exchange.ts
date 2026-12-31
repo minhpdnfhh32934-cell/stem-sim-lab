@@ -108,10 +108,10 @@ export function marksAt(
       const at = near(cathode, i);
       const end =
         text === 'H2'
-          ? // Side by side at the surface, the third above it.
+          ? // Two at the surface, the third below: no way crosses another's.
             {
               x: cathode.x + cathode.out * (EDGE + ROW * (i % 2)),
-              y: cathode.liquid + 6 - ROW * Math.floor(i / 2),
+              y: cathode.liquid + 6 + ROW * Math.floor(i / 2),
             }
           : /[+-]$/.test(text)
             ? far(cathode, i)

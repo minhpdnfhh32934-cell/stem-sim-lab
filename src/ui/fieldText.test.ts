@@ -15,6 +15,14 @@ describe('number field text (UI-17)', () => {
     expect(fieldText('vi', 30 * (1 + 1e-15))).toBe('30');
   });
 
+  it('as many digits as keep what the page says of the number true', () => {
+    const acid = (pH: number) => pH < 7;
+    expect(fieldText('vi', 6.9999999)).toBe('7');
+    expect(fieldText('vi', 6.9999999, acid)).toBe('6,9999999');
+    expect(fieldText('en', 7 - 1 / 3e5, acid)).toBe('6.999997');
+    expect(fieldText('vi', 4.123456789, acid)).toBe('4,123');
+  });
+
   it('one "." or "," is the decimal mark, in either language; every typed digit is kept', () => {
     for (const [text, v] of [
       ['0.125', 0.125],

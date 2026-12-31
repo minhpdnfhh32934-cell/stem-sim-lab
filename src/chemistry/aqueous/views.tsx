@@ -13,6 +13,7 @@ import { haloText, L } from '../common';
 import { aqueousCard, TITLE } from './card';
 import { aqueousClock } from './clock';
 import {
+  saidOfPH,
   shownPH,
   EVERYDAY,
   LITMUS,
@@ -257,7 +258,8 @@ export function AqueousPanel() {
       {given === 'pH' && (
         <SliderField
           label="pH"
-          value={Number(pH.toFixed(4))}
+          value={pH}
+          says={saidOfPH}
           step={0.01}
           min={0}
           max={14}

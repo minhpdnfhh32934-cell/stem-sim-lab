@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { inputsOf } from '@/modules/binding';
-import { clockWrites } from '@/modules/clock';
+import { clockWrites, opensWith } from '@/modules/clock';
 import { useModuleStore } from '@/modules/moduleStore';
 import type { ModuleStateBinding, ModuleView } from '@/modules/types';
 import type { ParamSource, Params } from '@/physics/types';
@@ -79,7 +79,12 @@ export class UndoHistory {
     const now = this.target.read();
     // A lesson that plays moves its own time: only the learner's changes are steps.
     // Nor is one that lands where undo would go back to: an opening run stopped at its own moment.
-    if (this.applying || clockWrites() || JSON.stringify(now) === JSON.stringify(this.current)) {
+    if (
+      this.applying ||
+      clockWrites() ||
+      opensWith() ||
+      JSON.stringify(now) === JSON.stringify(this.current)
+    ) {
       this.current = now;
       return;
     }

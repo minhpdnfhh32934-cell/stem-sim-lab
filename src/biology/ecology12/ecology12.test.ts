@@ -42,5 +42,7 @@ it('19.99 °C is written as it is: it is still below the best range', () => {
   restoreTolerance({ t: 19.99 });
   expect(toleranceClock.get()?.text.vi).toBe('t° = 19,99 °C');
   expect(zoneAt(19.99)).toBe('lowStress');
+  restoreTolerance({ t: 19.9999999 });
+  expect(toleranceClock.get()?.text.vi).toBe('t° = 19,9999999 °C');
   restoreTolerance({ t: 25 });
 });

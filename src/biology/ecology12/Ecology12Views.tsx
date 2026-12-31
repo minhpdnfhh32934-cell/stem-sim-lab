@@ -181,7 +181,7 @@ export function ToleranceStage() {
       ctx.arc(at, level(t), 5, 0, 2 * Math.PI);
       ctx.fill();
       ctx.font = 'bold 13px system-ui, sans-serif';
-      ctx.fillText(`${fieldText(locale, t)} °C`, at, base + 54);
+      ctx.fillText(`${fieldText(locale, t, zoneAt)} °C`, at, base + 54);
     },
     false,
     [t, locale],
@@ -208,8 +208,8 @@ export function ToleranceStage() {
           role="img"
           aria-label={Lz(
             L(
-              `${fieldText('vi', t)} °C: ${ZONE_TEXT[zone].vi}`,
-              `${fieldText('en', t)} °C: ${ZONE_TEXT[zone].en}`,
+              `${fieldText('vi', t, zoneAt)} °C: ${ZONE_TEXT[zone].vi}`,
+              `${fieldText('en', t, zoneAt)} °C: ${ZONE_TEXT[zone].en}`,
             ),
           )}
         />
@@ -241,6 +241,7 @@ export function TolerancePanel() {
         step={1}
         min={T_RANGE[0]}
         max={T_RANGE[1]}
+        says={zoneAt}
         onChange={(v) => {
           toleranceClock.rest();
           restoreTolerance({ t: v });

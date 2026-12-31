@@ -385,4 +385,16 @@ it('a codon the mutated mRNA has not been read to yet is not said to be missing'
   expect(says(1, 'bead')).toContain('chưa dịch mã tới đây');
   expect(says(1, 'bead')).not.toContain('khác nhau');
   expect(says(2, 'bead')).toContain('giống nhau');
+  // Nor a base pair of the mutated DNA ahead of it.
+  const pair = (step: number) =>
+    selectionCard(mutationAt(model, step), { kind: 'pair', helix: 'mutated', index: 9 }, String)
+      ?.lines.map((l) => l.vi)
+      .join(' ');
+  expect(pair(1)).toContain('chưa được đọc tới đây');
+  expect(pair(1)).not.toContain('ngoài khung đọc');
+  expect(
+    selectionCard(model, { kind: 'pair', helix: 'mutated', index: 9 }, String)
+      ?.lines.map((l) => l.vi)
+      .join(' '),
+  ).toContain('Thuộc bộ ba thứ 4');
 });

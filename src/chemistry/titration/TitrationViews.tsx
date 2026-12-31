@@ -151,8 +151,16 @@ export function TitrationStage() {
   const atEquivalence = Math.abs(vb - veq) <= 1e-9 * veq;
   // As many decimals as tell the two volumes apart, unless they are the same.
   let decimals = volumeDecimals(vMax);
-  while (!atEquivalence && decimals < 9 && fixed(vb, decimals) === fixed(veq, decimals)) decimals++;
+  while (!atEquivalence && decimals < 15 && fixed(vb, decimals) === fixed(veq, decimals))
+    decimals++;
   const vol = (v: number) => fixed(v, decimals);
+  // Nor may the pH be written on the other side of a limit of the indicator's colour.
+  const phase = (v: number) => {
+    const { from, to } = indicatorAt(ind, v);
+    return `${String(from)} ${String(to)}`;
+  };
+  let places = 2;
+  while (places < 15 && phase(Number(value.toFixed(places))) !== phase(value)) places++;
   const running = useSyncExternalStore(
     titrationClock.subscribe,
     () => titrationClock.get()?.playing ?? false,
@@ -192,7 +200,7 @@ export function TitrationStage() {
         <Flask colour={solutionColour(ind, value)} level={vb / vMax} running={running} />
         <div className="tit-readout">
           <p className="tit-ph" aria-live={running ? 'off' : 'polite'}>
-            pH = <strong className="mono">{fixed(value)}</strong>
+            pH = <strong className="mono">{fixed(value, places)}</strong>
           </p>
           <p>
             <strong>{Lz(ind.name)}</strong>: {Lz(phaseText(ind, value, (v) => fixed(v, 1)))}

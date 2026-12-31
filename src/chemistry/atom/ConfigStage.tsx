@@ -27,8 +27,8 @@ const SHELL_LETTERS = ['K', 'L', 'M', 'N', 'O', 'P', 'Q'];
 const CARD: ScienceCardData = {
   title: L('Cấu hình electron', 'Electron configuration'),
   model: L(
-    'Cấu hình electron trạng thái cơ bản của nguyên tử tự do, lấy từ bảng dữ liệu thực nghiệm (NIST). Không suy ra từ quy tắc Aufbau.',
-    'Ground-state configuration of the free atom, taken from the experimental data table (NIST). Not derived from the Aufbau rule.',
+    'Cấu hình electron trạng thái cơ bản của nguyên tử tự do, lấy từ bảng dữ liệu (NIST): kết quả thực nghiệm tới Z = 103, tính theo lý thuyết với Z lớn hơn. Không suy ra từ quy tắc Aufbau.',
+    'Ground-state configuration of the free atom, taken from the data table (NIST): experimental up to Z = 103, theoretical above. Not derived from the Aufbau rule.',
   ),
   equations: [
     {
@@ -42,8 +42,8 @@ const CARD: ScienceCardData = {
       "Orbital boxes are filled by Hund's rule (maximum unpaired electrons) within each subshell.",
     ),
     L(
-      'Với Cr, Cu, Mo, Ag, Pd, Au… cấu hình thực tế khác dự đoán Aufbau; app luôn hiển thị cấu hình thực tế.',
-      'For Cr, Cu, Mo, Ag, Pd, Au… the real configuration differs from the Aufbau prediction; the app always shows the real one.',
+      'Với Cr, Cu, Mo, Ag, Pd, Au… cấu hình thực tế khác dự đoán Aufbau; app luôn hiển thị cấu hình ghi trong bảng dữ liệu.',
+      'For Cr, Cu, Mo, Ag, Pd, Au… the real configuration differs from the Aufbau prediction; the app always shows the one in the data table.',
     ),
     L(
       `Cấu hình của các nguyên tố siêu nặng (Z > ${LAST_MEASURED_Z}) là dự đoán lý thuyết.`,

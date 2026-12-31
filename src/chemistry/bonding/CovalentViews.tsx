@@ -90,7 +90,7 @@ export function CovalentStage() {
           numbered
           near={ease(gone(course, 0))}
           share={share}
-          label={`${Lz(L('Công thức Lewis', 'Lewis structure'))} ${formula}: σ ${String(t.sigma)}, π ${String(t.pi)}`}
+          label={`${Lz(L('Công thức Lewis', 'Lewis structure'))} ${formula}: σ ${String(t.sigma)}/${String(all.sigma)}, π ${String(t.pi)}/${String(all.pi)}`}
         />
       </div>
     </div>

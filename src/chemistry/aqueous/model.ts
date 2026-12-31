@@ -98,14 +98,14 @@ export function phenolphthaleinOf(pH: number): PhenolColour {
   return 'edge';
 }
 
-/** A pH to two decimals, or to as many as keep it on its own side of 7 and of every colour limit. */
+/** What the lesson says of a pH: its side of 7 and of every colour limit. */
+export const saidOfPH = (pH: number) =>
+  [mediumOf(pH), litmusOf(pH), phenolphthaleinOf(pH)].join(' ');
+
+/** A pH to two decimals, or to as many as keep what is said of it true. */
 export function shownPH(pH: number): number {
-  const same = (x: number) =>
-    mediumOf(x) === mediumOf(pH) &&
-    litmusOf(x) === litmusOf(pH) &&
-    phenolphthaleinOf(x) === phenolphthaleinOf(pH);
   let d = 2;
-  while (d < 12 && !same(Number(pH.toFixed(d)))) d++;
+  while (d < 12 && saidOfPH(Number(pH.toFixed(d))) !== saidOfPH(pH)) d++;
   return Number(pH.toFixed(d));
 }
 

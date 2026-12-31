@@ -68,8 +68,8 @@ function cardFor(topic: MoleculeTopic, m: Molecule): ScienceCardData {
   if (topic === 'bondPolarity') {
     assumptions.push(
       L(
-        'Khi chạy: đám mây ở mỗi liên kết (minh họa cặp electron chung) lệch nhiều hơn khi Δχ lớn hơn; mũi tên mỗi liên kết có độ dài tỉ lệ với Δχ và được nối đuôi nhau để cộng. Phân tử có điện tích hình thức có thêm một mũi tên cho phần điện tích đó.',
-        'When it runs: the cloud on each bond (an illustration of the shared pair) leans more when Δχ is larger; each bond’s arrow is as long as its Δχ is large, and the arrows are put head to tail to add them up. A molecule with formal charges has one more arrow for that part.',
+        'Khi chạy: đám mây ở mỗi liên kết (minh họa cặp electron chung) lệch nhiều hơn khi Δχ lớn hơn; mũi tên mỗi liên kết có độ dài tỉ lệ với Δχ và được nối đuôi nhau để cộng (với ion thì không cộng: mũi tên ở nguyên trên liên kết). Phân tử có điện tích hình thức có thêm một mũi tên cho phần điện tích đó.',
+        'When it runs: the cloud on each bond (an illustration of the shared pair) leans more when Δχ is larger; each bond’s arrow is as long as its Δχ is large, and the arrows are put head to tail to add them up (not for an ion: its arrows stay on their bonds). A molecule with formal charges has one more arrow for that part.',
       ),
       L(
         'Loại liên kết theo hiệu độ âm điện Pauling: Δχ < 0,4 cộng hóa trị không phân cực; 0,4 ≤ Δχ < 1,7 phân cực; Δχ ≥ 1,7 ion (quy ước SGK).',

@@ -3,14 +3,21 @@ import { formatNumber } from '@/app/i18n';
 /**
  * What the field shows when not being edited: at most 6 significant digits, decimal comma in
  * Vietnamese. A number that does not end there was computed (T = π s): 4 digits, as on the stage.
+ * `says`: what the page says of the number (acid or base, below or in the best range); it gets as
+ * many digits as keep that true of what is written.
  */
-export function fieldText(locale: 'vi' | 'en', value: number): string {
+export function fieldText(
+  locale: 'vi' | 'en',
+  value: number,
+  says?: (value: number) => unknown,
+): string {
   const short = Number(value.toPrecision(6));
   const computed = Math.abs(value) < 1000 && Math.abs(short - value) > 1e-9 * Math.abs(value);
-  return formatNumber(locale, computed ? Number(value.toPrecision(4)) : short, {
-    maximumSignificantDigits: 6,
-    useGrouping: false,
-  });
+  let shown = computed ? Number(value.toPrecision(4)) : short;
+  let digits = 6;
+  while (says && digits < 17 && says(shown) !== says(value))
+    shown = Number(value.toPrecision(++digits));
+  return formatNumber(locale, shown, { maximumSignificantDigits: digits, useGrouping: false });
 }
 
 /**
