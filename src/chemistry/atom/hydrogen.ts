@@ -82,8 +82,8 @@ export interface RealOrbital {
   label: string;
   /** Real spherical harmonic from Cartesian direction (x, y, z)/r. */
   angular: (x: number, y: number, z: number) => number;
-  /** Plane where the orbital's lobes are best seen. */
-  plane: 'xz' | 'xy' | 'yz';
+  /** Plane where the orbital's lobes are best seen ('x=y': the plane of the z axis and that line). */
+  plane: 'xz' | 'xy' | 'yz' | 'x=y';
 }
 
 const PI = Math.PI;
@@ -149,7 +149,8 @@ export const REAL_ORBITALS: RealOrbital[] = [
     id: 'fxyz',
     l: 3,
     label: 'f_{xyz}',
-    plane: 'xy',
+    // Its xy, xz and yz planes are all nodes: nothing would be seen there.
+    plane: 'x=y',
     angular: (x, y, z) => 0.5 * s(105 / PI) * x * y * z,
   },
   {

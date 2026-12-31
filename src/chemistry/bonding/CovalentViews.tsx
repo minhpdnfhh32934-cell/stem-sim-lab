@@ -50,6 +50,7 @@ export function CovalentStage() {
     [m, lines],
   );
   const t = sigmaPiTotals(rows);
+  const all = sigmaPiTotals(covalentBonds(m));
   const formula = prettyFormula(m.display_formula);
   return (
     <div className="chem-view bond-view">
@@ -58,9 +59,21 @@ export function CovalentStage() {
           <strong>{formula}</strong>
         </span>
         <span className="chem-chip chem-chip--qual">
-          {Lz(L('Liên kết σ: ', 'σ bonds: '))}
-          {t.sigma} · {Lz(L('liên kết π: ', 'π bonds: '))}
-          {t.pi}
+          {course === null ? (
+            <>
+              {Lz(L('Liên kết σ: ', 'σ bonds: '))}
+              {t.sigma} · {Lz(L('liên kết π: ', 'π bonds: '))}
+              {t.pi}
+            </>
+          ) : (
+            // The panel and the table count the finished molecule: said here as well.
+            Lz(
+              L(
+                `Đã vẽ: ${String(t.sigma)}/${String(all.sigma)} σ · ${String(t.pi)}/${String(all.pi)} π`,
+                `Drawn: ${String(t.sigma)}/${String(all.sigma)} σ · ${String(t.pi)}/${String(all.pi)} π`,
+              ),
+            )
+          )}
         </span>
         <span className="chem-chip">
           {Lz(

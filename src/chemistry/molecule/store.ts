@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import type { Told } from '@/biology/storyClock';
+import { notByLearner } from '@/modules/clock';
 import type { FunctionalGroup } from './groups';
 
 export type MoleculeTopic = 'molecule3d' | 'vsepr' | 'bondPolarity';
@@ -84,8 +85,10 @@ const START: Record<MoleculeTopic, string> = {
 
 /** What a molecule topic opens with: its own molecule, or the one asked for. */
 export function startTopic(topic: MoleculeTopic): void {
-  configureFor(topic);
-  selectMolecule(consumePendingMolecule() ?? START[topic]);
+  notByLearner(() => {
+    configureFor(topic);
+    selectMolecule(consumePendingMolecule() ?? START[topic]);
+  });
 }
 
 /** Molecules offered as quick picks for each topic. */

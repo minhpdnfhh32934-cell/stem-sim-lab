@@ -1,4 +1,5 @@
 import { lazy, Suspense, type CSSProperties } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { useLocalized } from '@/app/i18n/localized';
 import { StageSkeleton } from '@/app/sim/StageSkeleton';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
@@ -247,7 +248,10 @@ export function OperonStage() {
 
 export function OperonPanel() {
   const Lz = useLocalized();
-  const { lactose, lacI, operator } = useOperon();
+  // Not the moment of the story: the panel stands still while it plays (#481).
+  const { lactose, lacI, operator } = useOperon(
+    useShallow(({ lactose, lacI, operator }) => ({ lactose, lacI, operator })),
+  );
   return (
     <div className="chem-form operon-panel">
       <div className="operon-panel__field">

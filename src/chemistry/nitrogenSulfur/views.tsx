@@ -6,9 +6,10 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { LocalizedText } from '@/core/data/dataset';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { DH } from '../DH';
-import { L } from '../common';
+import { AT_ONCE, L } from '../common';
 import { formatFormula, ionHint } from '../formula';
 import { signed } from '../redox/oxidation';
+import type { Change } from '../redox/redox';
 import { refusalText } from '../redox/refusal';
 import { gone, stepAt } from '@/biology/view3d/primitives/story';
 import { ease } from '@/biology/division/division3d/math';
@@ -78,6 +79,10 @@ function useOnAxis() {
   return { r, list, on: list[story ? stepAt(story, course) : 0] };
 }
 
+/** "2 S (H₂S)": the atoms of one change, and the substances they are in at first. */
+const carrier = (c: Change) =>
+  `${String(c.atoms)} ${c.el} (${c.fromSpecies.map(formatFormula).join(', ')})`;
+
 export function NsStage() {
   const Lz = useLocalized();
   const card = useMemo(() => nsCard(), []);
@@ -108,18 +113,14 @@ export function NsStage() {
             <Equation r={move.r} />
             {' · '}
             {Lz(
-              move.on.to > move.on.from
-                ? L(
-                    `mỗi nguyên tử ${element} đã nhường ${String(move.on.done)}/${String(move.on.n)} electron`,
-                    `each ${element} atom has given ${String(move.on.done)}/${String(move.on.n)} electrons`,
-                  )
-                : L(
-                    `mỗi nguyên tử ${element} đã nhận ${String(move.on.done)}/${String(move.on.n)} electron`,
-                    `each ${element} atom has taken ${String(move.on.done)}/${String(move.on.n)} electrons`,
-                  ),
+              L(
+                `${carrier(move.on)}: mỗi nguyên tử đã ${move.on.to > move.on.from ? 'nhường' : 'nhận'} ${String(move.on.done)}/${String(move.on.n)} electron`,
+                `${carrier(move.on)}: each atom has ${move.on.to > move.on.from ? 'given' : 'taken'} ${String(move.on.done)}/${String(move.on.n)} electrons`,
+              ),
             )}
           </span>
         )}
+        {move && move.list.length > 1 && <span className="chem-chip">{Lz(AT_ONCE)}</span>}
       </div>
       <div
         className="ns-axis"
@@ -392,7 +393,7 @@ export function NsBottom() {
                   aria-pressed={reaction === r.id}
                   onClick={() => {
                     setNs({ reaction: r.id });
-                    nsClock.play(true);
+                    nsClock.open();
                   }}
                 >
                   {Lz(L('Xem', 'Show'))}

@@ -35,15 +35,18 @@ const TAB_NAME: Record<AaTab, LocalizedText> = {
   peptide: L('Peptide', 'Peptides'),
 };
 const MIGRATION: Record<ReturnType<typeof glycineMigration>, LocalizedText> = {
-  cathode: L('Dạng cation, di chuyển về cực âm (−)', 'A cation, moving to the cathode (−)'),
+  cathode: L('Cation di chuyển về cực âm (−)', 'The cation moves to the cathode (−)'),
   none: L('Ion lưỡng cực, hầu như không di chuyển', 'A zwitterion, hardly moving'),
-  anode: L('Dạng anion, di chuyển về cực dương (+)', 'An anion, moving to the anode (+)'),
+  anode: L('Anion di chuyển về cực dương (+)', 'The anion moves to the anode (+)'),
 };
-/** The form glycine is in: a proton gained on –NH₂, lost from –COOH. */
-const FORM: Record<ReturnType<typeof glycineMigration>, string> = {
-  cathode: '⁺H₃N–CH₂–COOH',
-  none: '⁺H₃N–CH₂–COO⁻',
-  anode: 'H₂N–CH₂–COO⁻',
+/**
+ * What the strip follows: the ion that moves, never "the form glycine is in" (at pH 7 it is still
+ * mostly the zwitterion, though a little anion moves).
+ */
+const FORM: Record<ReturnType<typeof glycineMigration>, LocalizedText> = {
+  cathode: L('ion di chuyển là ⁺H₃N–CH₂–COOH', 'the ion that moves is ⁺H₃N–CH₂–COOH'),
+  none: L('chủ yếu là ion lưỡng cực ⁺H₃N–CH₂–COO⁻', 'mostly the zwitterion ⁺H₃N–CH₂–COO⁻'),
+  anode: L('ion di chuyển là H₂N–CH₂–COO⁻', 'the ion that moves is H₂N–CH₂–COO⁻'),
 };
 
 function useFmt() {
@@ -116,8 +119,8 @@ function AminoAcidsView() {
         <h3 className="amine-view__head">
           {Lz(
             L(
-              `Glycine trong điện trường ở pH ${n(pH, 1)}: ${FORM[way]}`,
-              `Glycine in an electric field at pH ${n(pH, 1)}: ${FORM[way]}`,
+              `Glycine trong điện trường ở pH ${n(pH, 1)}: ${FORM[way].vi}`,
+              `Glycine in an electric field at pH ${n(pH, 1)}: ${FORM[way].en}`,
             ),
           )}
         </h3>
@@ -127,8 +130,8 @@ function AminoAcidsView() {
           role="img"
           aria-label={Lz(
             L(
-              `pH ${n(pH, 1)}: ${FORM[way]}. ${MIGRATION[way].vi}`,
-              `pH ${n(pH, 1)}: ${FORM[way]}. ${MIGRATION[way].en}`,
+              `pH ${n(pH, 1)}: ${FORM[way].vi}. ${MIGRATION[way].vi}`,
+              `pH ${n(pH, 1)}: ${FORM[way].en}. ${MIGRATION[way].en}`,
             ),
           )}
         />
@@ -232,6 +235,7 @@ function AminoAcidsPanel() {
         min={0}
         max={14}
         onChange={(v) => {
+          aminoAcidClock.rest(); // also when it was just passing this pH
           setAminoAcid({ pH: v });
         }}
       />

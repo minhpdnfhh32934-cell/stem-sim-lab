@@ -765,6 +765,7 @@ export function CaPanel() {
             step={0.001}
             value={C}
             onChange={(v) => {
+              carbonylAcidClock.rest(); // also when it was just passing this C
               setCa({ C: v });
             }}
           />

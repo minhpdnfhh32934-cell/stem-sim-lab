@@ -12,6 +12,7 @@ import {
   energyOrder,
   hundBoxes,
   isAufbauException,
+  LAST_MEASURED_Z,
   shellOrder,
   shorthand,
   unpairedElectrons,
@@ -45,8 +46,8 @@ const CARD: ScienceCardData = {
       'For Cr, Cu, Mo, Ag, Pd, Au… the real configuration differs from the Aufbau prediction; the app always shows the real one.',
     ),
     L(
-      'Cấu hình của các nguyên tố siêu nặng (Z > 103) là dự đoán lý thuyết.',
-      'Configurations of superheavy elements (Z > 103) are theoretical predictions.',
+      `Cấu hình của các nguyên tố siêu nặng (Z > ${LAST_MEASURED_Z}) là dự đoán lý thuyết.`,
+      `Configurations of superheavy elements (Z > ${LAST_MEASURED_Z}) are theoretical predictions.`,
     ),
   ],
   confidence: 'exact',
@@ -98,10 +99,15 @@ export function ConfigStage() {
           <TriangleAlert size={15} strokeWidth={1.75} aria-hidden="true" />
           <span>
             {Lz(
-              L(
-                `Ngoại lệ: cấu hình thực tế của ${e.symbol} khác dự đoán theo quy tắc Aufbau (${predicted}). App dùng cấu hình thực tế từ bảng dữ liệu.`,
-                `Exception: the real configuration of ${e.symbol} differs from the Aufbau prediction (${predicted}). The app uses the real configuration from the data table.`,
-              ),
+              e.z > LAST_MEASURED_Z
+                ? L(
+                    `Ngoại lệ: cấu hình mà lý thuyết tính được cho ${e.symbol} khác dự đoán theo quy tắc Aufbau (${predicted}). App dùng cấu hình này từ bảng dữ liệu.`,
+                    `Exception: the configuration theory gives for ${e.symbol} differs from the Aufbau prediction (${predicted}). The app uses it from the data table.`,
+                  )
+                : L(
+                    `Ngoại lệ: cấu hình thực tế của ${e.symbol} khác dự đoán theo quy tắc Aufbau (${predicted}). App dùng cấu hình thực tế từ bảng dữ liệu.`,
+                    `Exception: the real configuration of ${e.symbol} differs from the Aufbau prediction (${predicted}). The app uses the real configuration from the data table.`,
+                  ),
             )}
           </span>
         </p>

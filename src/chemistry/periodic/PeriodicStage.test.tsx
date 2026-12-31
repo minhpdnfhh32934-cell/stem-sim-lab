@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { XYChartProps } from '@/ui/charts/XYChart';
 import { ELEMENTS } from '../data/elements';
+import { elementClock } from './clock';
 import { PeriodicStage } from './PeriodicStage';
 import { TrendBottom } from './TrendBottom';
 import { PROPERTIES, usePeriodicStore } from './store';
@@ -36,6 +37,21 @@ describe('periodic table search', () => {
     expect(found('20')).toBe(20);
     expect(found('sắt')).toBe(26);
     expect(found('sodium')).toBe(11);
+  });
+
+  it('an element searched for as the opening run passes it stays chosen', () => {
+    render(<PeriodicStage />);
+    act(() => {
+      elementClock.open();
+      while (usePeriodicStore.getState().selected < 2) elementClock.advance(0.05);
+    });
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '2' } });
+    expect(elementClock.get()?.playing).toBe(false);
+    act(() => {
+      elementClock.rest();
+      elementClock.advance(1);
+    });
+    expect(usePeriodicStore.getState().selected).toBe(2);
   });
 
   it('the trend chart carries values through element 118', () => {

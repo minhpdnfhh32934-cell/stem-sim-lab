@@ -52,7 +52,10 @@ export function spanClock<S>(lesson: {
       const T = page * length + t;
       if (span() === length) return;
       length = span();
-      place.setState(within(T));
+      const to = within(T);
+      // A lesson that stands on computed samples stands on one of the new run's.
+      const { fine } = lesson.track(T, inputs.getState());
+      place.setState(fine ? { ...to, t: Math.round(to.t / fine) * fine } : to);
       return;
     }
     // A longer or shorter span keeps the moment's share of it.

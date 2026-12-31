@@ -204,12 +204,18 @@ function LigandRing() {
   const Lz = useLocalized();
   const s = useComplexReactionStore();
   const row = shownComplexes(s);
-  const now = row[complexAt(s.course, row.length)] ?? row[0];
-  if (!now) return null;
+  const at = complexAt(s.course, row.length);
+  const now = at === null ? undefined : row[at];
+  const metal = row[0];
+  if (!metal) return null;
   const { width, height, x, y } = RING;
   return (
     <figure className="cx-ring">
-      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={complexText(now)}>
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-label={now ? complexText(now) : Lz(L('Đang đổi phối tử', 'Ligands changing'))}
+      >
         {ligandsAt(row, s.course).map((l, i) => (
           <g
             key={i}
@@ -224,7 +230,7 @@ function LigandRing() {
         ))}
         <circle cx={x} cy={y} r="20" />
         <text x={x} y={y + 5} className="cx-ring__metal">
-          {metalText(now)}
+          {metalText(metal)}
         </text>
       </svg>
       <figcaption>

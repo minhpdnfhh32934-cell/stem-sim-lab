@@ -79,6 +79,16 @@ let writing = false;
  */
 export const clockWrites = (): boolean => writing;
 
+/** Writes a lesson makes on its own as it opens: no undo step either. */
+export function notByLearner(write: () => void): void {
+  writing = true;
+  try {
+    write();
+  } finally {
+    writing = false;
+  }
+}
+
 /**
  * The clock of a lesson whose position is a number in its store. `track` describes the part on
  * screen (null: nothing moves there); `place` gives the fields that put it at a position, `write`
@@ -104,12 +114,11 @@ export function storeClock<S extends object>(
 
   const now = () => track(store.getState());
   const set = (patch: Partial<S>, byLearner = false) => {
-    writing = !byLearner;
-    try {
-      write(patch);
-    } finally {
-      writing = false;
-    }
+    if (byLearner) write(patch);
+    else
+      notByLearner(() => {
+        write(patch);
+      });
     const s = store.getState();
     placed = Object.fromEntries(Object.keys(patch).map((k) => [k, s[k as keyof S]])) as Partial<S>;
   };

@@ -242,6 +242,18 @@ describe('one moment on the bar, the picture and the chart', () => {
       expect(t).toBeGreaterThan(0);
     }
   });
+
+  it('osmosis: another solution keeps the time, on a sample of the new run', () => {
+    useTransport.setState({ mode: 'osmosis', i: 1 });
+    transportClock.reset();
+    transportClock.step();
+    const before = useTransport3D.getState().t;
+    useTransport.setState({ i: 2 });
+    const m = osmosisModel3d(osmosisOf(useTransport.getState()));
+    const { t } = useTransport3D.getState();
+    expect(m.traj.t[sampleIndex(m, t)]).toBeCloseTo(t, 9);
+    expect(Math.abs(t - before)).toBeLessThanOrEqual(m.tEnd / 240);
+  });
 });
 
 describe('point mutation: the words of the first step', () => {

@@ -279,12 +279,16 @@ function migrateChatSettings(old: unknown): {
 }
 
 const SAVED = 'stemsim.teacher-chat';
+const NO_HISTORY = { messages: undefined, summary: undefined };
 
 /**
  * Changes the saved copy by itself: with a full storage the whole new state may find no room
- * (`keptIfRoom`), and what the learner deleted or turned off would come back.
+ * (`keptIfRoom`), and what the learner deleted or turned off would come back. What is emptied is left
+ * out, not written as empty: this copy never needs more room than the one it replaces.
  */
-function changeSaved(change: (saved: Partial<ChatState>) => Partial<ChatState>) {
+function changeSaved(
+  change: (saved: Partial<ChatState>) => { [K in keyof ChatState]?: ChatState[K] | undefined },
+) {
   try {
     const saved = JSON.parse(localStorage.getItem(SAVED) ?? 'null') as {
       state?: Partial<ChatState>;
@@ -346,7 +350,7 @@ export const useChatStore = create<ChatState>()(
       setIncludeScreen: (includeScreen) => set({ includeScreen }),
       setWebLookup: (webLookup) => set({ webLookup }),
       setSaveHistory: (saveHistory) => {
-        if (!saveHistory) changeSaved(() => ({ saveHistory, messages: [], summary: null }));
+        if (!saveHistory) changeSaved(() => ({ saveHistory, ...NO_HISTORY }));
         set({ saveHistory });
       },
       addMessage: (message) =>
@@ -354,7 +358,7 @@ export const useChatStore = create<ChatState>()(
       updateMessage: (id, patch) =>
         set({ messages: get().messages.map((m) => (m.id === id ? { ...m, ...patch } : m)) }),
       clearMessages: () => {
-        changeSaved(() => ({ messages: [], summary: null }));
+        changeSaved(() => NO_HISTORY);
         set({
           messages: [],
           summary: null,
@@ -371,7 +375,10 @@ export const useChatStore = create<ChatState>()(
         set({ documents: [...docs, document] });
       },
       removeDocument: (id) => {
-        const rest = (documents: KnowledgeDocument[] = []) => documents.filter((d) => d.id !== id);
+        // The saved copy may still hold the document this one replaced: same name, another id.
+        const name = get().documents.find((d) => d.id === id)?.name;
+        const rest = (documents: KnowledgeDocument[] = []) =>
+          documents.filter((d) => d.id !== id && d.name !== name);
         changeSaved(({ documents }) => ({ documents: rest(documents) }));
         set({ documents: rest(get().documents) });
       },

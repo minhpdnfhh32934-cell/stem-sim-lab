@@ -188,7 +188,8 @@ export function MoleculeStage({ topic }: { topic: MoleculeTopic }) {
   const saying = st.course === null ? undefined : story?.[stepAt(story, st.course)]?.text;
   const pose =
     topic === 'bondPolarity'
-      ? { open: 1, lean: step(0), dipoles: step(1), sum: step(2) }
+      ? // An ion's bond dipoles are not added up: they stay on their bonds.
+        { open: 1, lean: step(0), dipoles: step(1), sum: (story?.length ?? 0) > 2 ? step(2) : 0 }
       : { open: step(0), lean: 1, dipoles: 1, sum: 1 };
 
   return (
@@ -234,7 +235,7 @@ export function MoleculeStage({ topic }: { topic: MoleculeTopic }) {
               }, 150);
             }}
             onChange={(e) => {
-              useMoleculeStore.setState({ query: e.target.value });
+              useMoleculeStore.setState({ query: e.target.value, course: null });
               setSmiles({ state: 'idle' });
               setOpen(true);
             }}

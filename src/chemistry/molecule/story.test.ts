@@ -81,6 +81,14 @@ describe('bond polarity: the dipoles are added up (#495)', () => {
     expect(polarityStory('h2')).toHaveLength(1);
     expect(polarityStory('h2o')).toHaveLength(3);
   });
+
+  it('says only what is drawn: ozone has no leaning pair, ethanol leans only where Δχ ≠ 0', () => {
+    const words = (id: string) => polarityStory(id)?.map((s) => s.text.vi) ?? [];
+    expect(words('o3')[0]).toContain('Δχ = 0');
+    expect(words('o3')[1]).toContain('điện tích hình thức');
+    expect(words('c2h5oh')[0]).toContain('Δχ ≠ 0');
+    expect(moments(mol('o3')).every((p) => p.bond === null)).toBe(true);
+  });
 });
 
 describe('their clocks', () => {

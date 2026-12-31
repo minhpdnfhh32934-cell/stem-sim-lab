@@ -2,7 +2,8 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { ELEMENTS } from '../data/elements';
 import { L } from '../common';
-import { selectElement, usePeriodicStore } from './store';
+import { pickElement } from './clock';
+import { usePeriodicStore } from './store';
 
 /** Compact element selector shared by the atom modules. */
 export function ElementPicker({ max = 118 }: { max?: number }) {
@@ -15,7 +16,7 @@ export function ElementPicker({ max = 118 }: { max?: number }) {
       <select
         value={Math.min(z, max)}
         onChange={(e) => {
-          selectElement(Number(e.target.value));
+          pickElement(Number(e.target.value));
         }}
       >
         {ELEMENTS.filter((e) => e.z <= max).map((e) => (

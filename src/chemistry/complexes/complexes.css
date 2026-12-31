@@ -106,7 +106,7 @@
   gap: var(--space-4);
 }
 .cx-ring {
-  flex: 1 1 320px;
+  flex: 1 1 360px;
   max-width: 440px;
   margin: 0;
 }

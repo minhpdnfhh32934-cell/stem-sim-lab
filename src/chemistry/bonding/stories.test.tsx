@@ -60,10 +60,10 @@ describe('the stories of Bài 10–12 (#495)', () => {
       return chip();
     });
     expect(seen).toEqual([
-      'Liên kết σ: 0 · liên kết π: 0',
-      'Liên kết σ: 0 · liên kết π: 0',
-      'Liên kết σ: 1 · liên kết π: 0',
-      'Liên kết σ: 1 · liên kết π: 1',
+      'Đã vẽ: 0/1 σ · 0/2 π',
+      'Đã vẽ: 0/1 σ · 0/2 π',
+      'Đã vẽ: 1/1 σ · 0/2 π',
+      'Đã vẽ: 1/1 σ · 1/2 π',
       'Liên kết σ: 1 · liên kết π: 2',
     ]);
     expect(useBondingStore.getState().covalentCourse).toBeNull();

@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -123,6 +123,15 @@ describe('numbers typed into the biology panels', () => {
     expect(useDogmaStore.getState().pos).toBe(26);
     await type('Số nucleotide mất', '3.5');
     expect(useDogmaStore.getState().count).toBe(4);
+  });
+
+  it('linkage: 0,04 % of cells stays 0,04 %, as the four classes it gives', async () => {
+    useLinkage.setState({ tab: 'testcross', parent: 'female' });
+    render(<LinkagePanel />);
+    await type('Tỉ lệ tế bào có trao đổi chéo (%)', '0,04');
+    const box = screen.getByLabelText('Tỉ lệ tế bào có trao đổi chéo (%)');
+    fireEvent.blur(box);
+    expect(box).toHaveValue('0,04');
   });
 
   it('linkage: 1.200 flies are 1200', async () => {

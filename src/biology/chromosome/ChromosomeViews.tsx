@@ -1,4 +1,5 @@
 import { lazy, Suspense, useMemo } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -223,7 +224,17 @@ export function ChromosomeStage() {
 
 export function ChromosomePanel() {
   const Lz = useLocalized();
-  const { tab, structure, twoN, numberType, aTwoN, bTwoN } = useChromosome();
+  // Not the moment of the story: the panel stands still while it plays (#481).
+  const { tab, structure, twoN, numberType, aTwoN, bTwoN } = useChromosome(
+    useShallow(({ tab, structure, twoN, numberType, aTwoN, bTwoN }) => ({
+      tab,
+      structure,
+      twoN,
+      numberType,
+      aTwoN,
+      bTwoN,
+    })),
+  );
   return (
     <div className="chem-form">
       <Segmented<ChromosomeTab>

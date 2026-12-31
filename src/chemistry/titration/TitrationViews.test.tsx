@@ -187,3 +187,10 @@ it('a concentration typed while the opening run plays ends it: the volume is the
   expect(useTitrationStore.getState()).toMatchObject({ ca: 0.05, vb: 20 });
   expect(titrationClock.get()?.playing).toBe(false);
 });
+
+it('two volumes that differ are never written as the same number', () => {
+  setTitration({ ca: 0.1, va: 10.001, cb: 0.1, vb: 10 });
+  const { container } = render(<TitrationStage />);
+  expect(container).toHaveTextContent('10,001 mL');
+  expect(container).toHaveTextContent('10,000 mL');
+});

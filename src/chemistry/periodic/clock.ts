@@ -33,3 +33,9 @@ export const elementClock = storeClock(
     if (selected !== undefined) selectElement(selected);
   },
 );
+
+/** The learner's own choice: the run ends, also when it was just passing that element. */
+export function pickElement(z: number): void {
+  elementClock.rest();
+  selectElement(z);
+}

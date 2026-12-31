@@ -378,6 +378,17 @@ describe('free fall by hand: the guide after the assembly', () => {
       key: 'drag',
       text: 'Drop again from another height, e.g. 0.5 m, and compare t.',
     });
+    // Another run: its results are still to read, whatever was read of the first one.
+    const readStep = () =>
+      view(game).checklist.find((s) => s.instruction.startsWith('Open the results'))?.done;
+    expect(trigger(game)).toBe(true); // the ball back on the magnet
+    expect(readStep()).toBe(true);
+    expect(trigger(game)).toBe(true);
+    runUntilDone(game);
+    expect(readStep()).toBe(false);
+    expect(game.assembly.guide(TOWER)).toMatchObject({ kind: 'results' });
+    expect(game.stations.readResults(TOWER)).toBe(true);
+    expect(readStep()).toBe(true);
   });
 
   it('a setting the procedure asks for on a knob comes first: optional, the run named', async () => {

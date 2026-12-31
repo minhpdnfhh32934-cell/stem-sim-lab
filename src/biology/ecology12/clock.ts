@@ -1,5 +1,5 @@
-import { formatNumber } from '@/app/i18n';
 import { storeClock } from '@/modules/clock';
+import { fieldText } from '@/ui/fieldText';
 import { L } from '../common';
 import { storyClock } from '../storyClock';
 import type { StoryStep } from '../view3d/primitives/story';
@@ -16,7 +16,7 @@ export const toleranceClock = storeClock(
     to: T_RANGE[1],
     step: 5,
     seconds: 15,
-    text: L(`t° = ${formatNumber('vi', t)} °C`, `t° = ${formatNumber('en', t)} °C`),
+    text: L(`t° = ${fieldText('vi', t)} °C`, `t° = ${fieldText('en', t)} °C`),
   }),
   (t) => ({ t }),
   restoreTolerance,

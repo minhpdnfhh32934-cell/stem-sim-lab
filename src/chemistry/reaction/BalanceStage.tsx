@@ -135,7 +135,8 @@ function ResultView({ eq, result }: { eq: ParsedEquation; result: BalanceResult 
   }
   const c = result.coefficients;
   // The coefficients on screen: the answer, or how far the story has come to it.
-  const { whole, growing } = coefficientsAt(c, balanceRun(text), course);
+  const run = balanceRun(text);
+  const { whole, growing } = coefficientsAt(c, run, course);
   const side = (list: typeof eq.reactants, offset: number) =>
     list
       .map(
@@ -165,6 +166,16 @@ function ResultView({ eq, result }: { eq: ParsedEquation; result: BalanceResult 
       <p className="rx-eq rx-eq--big" aria-live={course === null ? 'polite' : 'off'}>
         {side(eq.reactants, 0)} {eq.reversible ? '⇌' : '→'} {side(eq.products, eq.reactants.length)}
       </p>
+      {run && (
+        <p className="small muted" style={course === null ? { visibility: 'hidden' } : undefined}>
+          {Lz(
+            L(
+              'Minh họa: app tự chọn thứ tự thêm hệ số; chỉ bộ hệ số cuối cùng là lời giải.',
+              'Illustration: the app chooses the order of adding; only the final coefficients are the answer.',
+            ),
+          )}
+        </p>
+      )}
       {givenOk !== null && (
         // "Above" are the right ones only once the story is over.
         <p

@@ -448,7 +448,15 @@ export function MoleculeViewer(props: Props) {
     // The polarity lesson: a shared pair on every bond, then the bond dipoles (drawn over the balls).
     const parts = polarityColors ? moments(molecule) : [];
     const ends = polarityColors ? chain(molecule) : [];
-    const biggest = Math.max(1e-9, ...parts.map((p) => p.v.length()));
+    // One scale for all, as long as every arrow stays within its bond: lengths compare as Δχ do.
+    const bondOf = (k: number | null) => {
+      const b = k === null ? undefined : molecule.bonds[k];
+      const [A, B] = [b && molecule.atoms[b.a], b && molecule.atoms[b.b]];
+      return A && B
+        ? { mid: v(A.xyz).lerp(v(B.xyz), 0.5), room: v(A.xyz).distanceTo(v(B.xyz)) * 0.9 }
+        : { mid: new THREE.Vector3(), room: 1 };
+    };
+    const scale = Math.min(...parts.map((p) => bondOf(p.bond).room / Math.max(1e-9, p.v.length())));
     const cloudMat = polarityColors
       ? mat(token('--chart-3') || '#009e73', { transparent: true, depthWrite: false })
       : null;
@@ -479,11 +487,8 @@ export function MoleculeViewer(props: Props) {
     const arrows = !partMat
       ? []
       : parts.map(({ v: part, bond }, i) => {
-          const b = bond === null ? undefined : molecule.bonds[bond];
-          const [A, B] = [b && molecule.atoms[b.a], b && molecule.atoms[b.b]];
-          const mid = A && B ? v(A.xyz).lerp(v(B.xyz), 0.5) : new THREE.Vector3();
-          const room = A && B ? v(A.xyz).distanceTo(v(B.xyz)) * 0.9 : 1;
-          const half = part.clone().multiplyScalar(room / biggest / 2);
+          const { mid } = bondOf(bond);
+          const half = part.clone().multiplyScalar(scale / 2);
           const start = mid.clone().sub(half);
           const tip = mid.clone().add(half);
           return {

@@ -81,7 +81,7 @@ export function marksAt(
   corners: readonly (readonly [number, number])[] = [],
 ): Mark[] {
   const near = (p: Plate, i: number) => ({
-    x: p.x + p.out * (EDGE + (i >= ROWS ? ROW : 0)),
+    x: p.x + p.out * (EDGE + Math.floor(i / ROWS) * ROW),
     y: p.row + (i % ROWS) * ROW,
   });
   const far = (p: Plate, i: number) => ({ ...near(p, i), x: near(p, i).x + p.out * 30 });
@@ -108,7 +108,11 @@ export function marksAt(
       const at = near(cathode, i);
       const end =
         text === 'H2'
-          ? { x: at.x, y: cathode.liquid + 6 }
+          ? // Side by side at the surface, the third above it.
+            {
+              x: cathode.x + cathode.out * (EDGE + ROW * (i % 2)),
+              y: cathode.liquid + 6 - ROW * Math.floor(i / 2),
+            }
           : /[+-]$/.test(text)
             ? far(cathode, i)
             : at;

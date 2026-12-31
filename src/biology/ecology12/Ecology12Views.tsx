@@ -5,12 +5,13 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { LocalizedText } from '@/core/data/dataset';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { cx } from '@/ui/cx';
+import { fieldText } from '@/ui/fieldText';
 import { LabeledNumber } from '@/ui/ModuleControls';
 import { L, usePublishCard } from '../common';
 import { gone, shown } from '../view3d/primitives/story';
 import { MOTION } from '../view3d/texts';
 import { PYRAMID_CARD, PYRAMID_TITLE, TOLERANCE_CARD, TOLERANCE_TITLE } from './card';
-import { pyramidClock } from './clock';
+import { pyramidClock, toleranceClock } from './clock';
 import {
   EFFICIENCY_AVERAGE,
   EFFICIENCY_RANGE,
@@ -180,7 +181,7 @@ export function ToleranceStage() {
       ctx.arc(at, level(t), 5, 0, 2 * Math.PI);
       ctx.fill();
       ctx.font = 'bold 13px system-ui, sans-serif';
-      ctx.fillText(`${n(t)} °C`, at, base + 54);
+      ctx.fillText(`${fieldText(locale, t)} °C`, at, base + 54);
     },
     false,
     [t, locale],
@@ -206,7 +207,10 @@ export function ToleranceStage() {
           className="eco-curve"
           role="img"
           aria-label={Lz(
-            L(`${n(t)} °C: ${ZONE_TEXT[zone].vi}`, `${n(t)} °C: ${ZONE_TEXT[zone].en}`),
+            L(
+              `${fieldText('vi', t)} °C: ${ZONE_TEXT[zone].vi}`,
+              `${fieldText('en', t)} °C: ${ZONE_TEXT[zone].en}`,
+            ),
           )}
         />
         <div className="eco-state">
@@ -238,6 +242,7 @@ export function TolerancePanel() {
         min={T_RANGE[0]}
         max={T_RANGE[1]}
         onChange={(v) => {
+          toleranceClock.rest();
           restoreTolerance({ t: v });
         }}
       />

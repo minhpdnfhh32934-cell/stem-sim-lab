@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { STORED_MESSAGES, useChatStore } from './chatStore';
 
 describe('conversation memory settings', () => {
@@ -132,5 +132,44 @@ describe('conversation memory settings', () => {
     expect(messages).toHaveLength(STORED_MESSAGES);
     expect(messages[0]?.id).toBe('5');
     useChatStore.getState().clearMessages();
+  });
+});
+
+describe('with a full storage', () => {
+  const KEY = 'stemsim.teacher-chat';
+  const saved = () =>
+    (JSON.parse(localStorage.getItem(KEY) ?? '{}') as { state: Record<string, unknown> }).state;
+  /** From now on nothing may take more room than what is saved already. */
+  const fill = () => {
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called with its own `this` below
+    const write = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k, v) {
+      if (v.length > (this.getItem(k) ?? '').length) throw new Error('QuotaExceededError');
+      write.call(this, k, v);
+    });
+  };
+  afterEach(() => {
+    vi.restoreAllMocks();
+    useChatStore.setState(useChatStore.getInitialState(), true);
+  });
+
+  it('"save history" off stays off, also with no history to make room', () => {
+    useChatStore.setState({ saveHistory: true, messages: [], summary: null });
+    fill();
+    useChatStore.getState().setSaveHistory(false);
+    expect(saved().saveHistory).toBe(false);
+  });
+
+  it('deleting a document also deletes the saved one it had replaced', () => {
+    const doc = (id: string, text: string) =>
+      ({ id, name: 'bai.txt', text }) as unknown as Parameters<
+        ReturnType<typeof useChatStore.getState>['addDocument']
+      >[0];
+    useChatStore.getState().addDocument(doc('old', 'short'));
+    fill();
+    useChatStore.getState().addDocument(doc('new', 'much longer '.repeat(50)));
+    expect(JSON.stringify(saved().documents)).toContain('"old"');
+    useChatStore.getState().removeDocument('new');
+    expect(saved().documents).toEqual([]);
   });
 });

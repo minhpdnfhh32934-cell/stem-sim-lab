@@ -45,8 +45,8 @@ const CARD: ScienceCardData = {
       'Colours show the sign (phase) of ψ, not charge.',
     ),
     L(
-      'Khi chạy, mỗi chấm là kết quả của một lần đo vị trí electron, mỗi lần ở một nguyên tử hydrogen khác cùng trạng thái: vị trí được rút ngẫu nhiên theo |ψ|². Thứ tự các chấm không phải đường đi của electron. Lát cắt 2D chỉ vẽ những lần đo rơi đúng vào mặt phẳng cắt.',
-      'When it runs, each dot is one measurement of the electron’s position, each time in another hydrogen atom in the same state: the position is drawn at random from |ψ|². The order of the dots is not a path of the electron. The 2D slice shows only the measurements that fall in its plane.',
+      'Khi chạy, mỗi chấm là kết quả của một lần đo vị trí electron, mỗi lần ở một nguyên tử hydrogen khác cùng trạng thái: vị trí được rút ngẫu nhiên theo |ψ|². Thứ tự các chấm không phải đường đi của electron. Ở lát cắt 2D, vị trí được rút ngẫu nhiên theo |ψ|² ngay trong mặt phẳng của nó.',
+      'When it runs, each dot is one measurement of the electron’s position, each time in another hydrogen atom in the same state: the position is drawn at random from |ψ|². The order of the dots is not a path of the electron. On the 2D slice the positions are drawn at random from |ψ|² within its own plane.',
     ),
   ],
   confidence: 'exact',
@@ -202,7 +202,8 @@ function OrbitalSlice() {
   const smooth = Math.max(0, 2 * gone(course, 1) - 1);
 
   const axes: [string, string] =
-    orbital.plane === 'xz' ? ['x', 'z'] : orbital.plane === 'xy' ? ['x', 'y'] : ['y', 'z'];
+    orbital.plane === 'x=y' ? ['x = y', 'z'] : [orbital.plane.charAt(0), orbital.plane.charAt(1)];
+  const plane = orbital.plane === 'x=y' ? 'x = y' : orbital.plane;
 
   const canvasRef = useCanvas(
     ({ ctx, width, height, css }) => {
@@ -215,7 +216,7 @@ function OrbitalSlice() {
       ctx.globalAlpha = smooth;
       ctx.drawImage(image, x0, y0, size, size);
       ctx.globalAlpha = 1 - 0.7 * smooth;
-      for (let k = 0; dots && k < Math.min(shown, dots.count); k++) {
+      for (let k = 0; dots && k < shown; k++) {
         ctx.fillStyle = mode === 'density' || (dots.signs[k] ?? 1) > 0 ? plus : minus;
         const px = x0 + (((dots.u[k] ?? 0) / extent + 1) / 2) * size;
         const py = y0 + ((1 - (dots.v[k] ?? 0) / extent) / 2) * size;
@@ -236,7 +237,9 @@ function OrbitalSlice() {
       ctx.setLineDash([]);
       ctx.fillStyle = css('--text-muted');
       ctx.font = '12px sans-serif';
-      ctx.fillText(axes[0], x0 + size - 12, y0 + size / 2 - 6);
+      ctx.textAlign = 'right';
+      ctx.fillText(axes[0], x0 + size - 5, y0 + size / 2 - 6);
+      ctx.textAlign = 'left';
       ctx.fillText(axes[1], x0 + size / 2 + 6, y0 + 14);
       // Scale bar: a round number of a₀
       const perA0 = size / (2 * extent);
@@ -271,8 +274,8 @@ function OrbitalSlice() {
           <Equation tex={`\\psi(${n}${orbital.label})`} display={false} />
           {Lz(
             L(
-              ` · mặt phẳng ${axes.join('')} · ${nodesRadial} nút xuyên tâm, ${orbital.l} mặt nút góc`,
-              ` · ${axes.join('')} plane · ${nodesRadial} radial, ${orbital.l} angular nodes`,
+              ` · mặt phẳng ${plane} · ${nodesRadial} nút xuyên tâm, ${orbital.l} mặt nút góc`,
+              ` · ${plane} plane · ${nodesRadial} radial, ${orbital.l} angular nodes`,
             ),
           )}
         </span>

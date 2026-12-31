@@ -147,6 +147,8 @@ function residueLine(model: MutationModel3D, helix: HelixId, k: number, fmt: Fmt
       `${head.en}: ${e.three} (${e.name}), from codon ${c.codon}.`,
     );
   }
+  if (model.reading && helix === 'mutated')
+    return both(`${head.vi}: chưa dịch mã tới đây.`, `${head.en}: not translated this far yet.`);
   return t.start < 0
     ? both(
         `${head.vi}: không có — mRNA ${h.vi} không có bộ ba mở đầu AUG.`,
@@ -243,7 +245,14 @@ export function selectionCard(
             `The codon with the same number on the ${oh.en} mRNA: ${r.en}.`,
           ),
         );
-      } else
+      } else if (model.reading && sel.helix === 'normal')
+        lines.push(
+          both(
+            `Ở bước này, mRNA ${oh.vi} chưa được đọc tới bộ ba thứ ${fmt(c.index + 1)}.`,
+            `At this step the ${oh.en} mRNA has not been read as far as codon ${fmt(c.index + 1)}.`,
+          ),
+        );
+      else
         lines.push(
           both(
             `mRNA ${oh.vi} không có bộ ba thứ ${fmt(c.index + 1)} trong khung đọc.`,
@@ -263,9 +272,13 @@ export function selectionCard(
         lines: [
           residueLine(model, 'normal', k, fmt),
           residueLine(model, 'mutated', k, fmt),
-          same
-            ? both('Hai chuỗi giống nhau ở vị trí này.', 'Both chains are the same here.')
-            : both('Hai chuỗi khác nhau ở vị trí này.', 'The chains differ here.'),
+          ...(model.reading && b === undefined
+            ? []
+            : [
+                same
+                  ? both('Hai chuỗi giống nhau ở vị trí này.', 'Both chains are the same here.')
+                  : both('Hai chuỗi khác nhau ở vị trí này.', 'The chains differ here.'),
+              ]),
         ],
       };
     }

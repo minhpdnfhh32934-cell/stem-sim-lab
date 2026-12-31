@@ -64,6 +64,19 @@ describe('Biến thiên enthalpy của phản ứng (HH10 Bài 17)', () => {
     expect(screen.getByRole('note')).not.toHaveClass('chem-note--warn');
   });
 
+  it('the heat so far is rounded once, from the exact ΔrH; at the end it is ΔrH itself', () => {
+    const heat = () => screen.getByRole('img').getAttribute('aria-label');
+    act(() => {
+      useEnthalpyStore.setState({ id: 'nh4cl-decomp', reacted: 0.4 });
+    });
+    render(<EnthalpyStage />);
+    expect(heat()).toContain('Nhiệt thu vào: 70,5 kJ'); // 0.4 × 176.35, not 0.4 × 176.4
+    act(() => {
+      useEnthalpyStore.setState({ reacted: 1 });
+    });
+    expect(heat()).toContain('Nhiệt thu vào: 176,4 kJ');
+  });
+
   it('English: the sums say products and reactants', () => {
     act(() => {
       useSettingsStore.setState({ locale: 'en' });

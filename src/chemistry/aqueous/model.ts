@@ -98,6 +98,17 @@ export function phenolphthaleinOf(pH: number): PhenolColour {
   return 'edge';
 }
 
+/** A pH to two decimals, or to as many as keep it on its own side of 7 and of every colour limit. */
+export function shownPH(pH: number): number {
+  const same = (x: number) =>
+    mediumOf(x) === mediumOf(pH) &&
+    litmusOf(x) === litmusOf(pH) &&
+    phenolphthaleinOf(x) === phenolphthaleinOf(pH);
+  let d = 2;
+  while (d < 12 && !same(Number(pH.toFixed(d)))) d++;
+  return Number(pH.toFixed(d));
+}
+
 /** pH-paper colour at a pH (nearest whole pH of the printed 1–14 scale). */
 export function paperColourOf(pH: number): string {
   const i = Math.min(14, Math.max(1, Math.round(pH))) - 1;

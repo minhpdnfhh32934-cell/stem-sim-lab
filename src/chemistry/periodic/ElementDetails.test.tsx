@@ -33,6 +33,14 @@ describe('ElementDetails Aufbau exception (#402: a finger has no hover)', () => 
     );
   });
 
+  it('darmstadtium: the configuration is from theory, never called measured', () => {
+    usePeriodicStore.setState({ selected: 110 });
+    const { container } = render(<ElementDetails />);
+    const note = container.querySelector('.el-card__note')?.textContent;
+    expect(note).toContain('tính theo lý thuyết');
+    expect(note).not.toContain('thực nghiệm');
+  });
+
   it('has no note for carbon', () => {
     const { container } = render(<ElementDetails />);
     expect(container.querySelector('.el-card__note')).toBeNull();

@@ -1075,6 +1075,8 @@ export class StationSystem implements GameSystem, LiquidRules {
     s.add(
       events.subscribe('ExperimentStarted', ({ sessionId }) => {
         const station = this.stations.get(sessionId);
+        // The new run's results are still to read, whatever was read of an earlier one.
+        if (station) this.progress.get(station.id)?.delete('viewed');
         const way = station ? runPieceOf(station.session.definition)?.way : undefined;
         if (!station || way === undefined || way === 'drive') return;
         for (const step of stepsBeforeRun(station.session.definition)) {

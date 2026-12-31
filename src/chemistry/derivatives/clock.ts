@@ -35,7 +35,8 @@ export const carbonylAcidClock = storeClock<CaState>(
           text: L(concentration('vi', s.C), concentration('en', s.C)),
         }
       : temperatureTrack(caMarks(s), s.temperatureC),
+  // 12 digits: 0.1234 mol/L typed is 0.1234 again after an opening run.
   (at, { tab }) =>
-    tab === 'acid' ? { C: Number((C_MAX * 10 ** -at).toPrecision(3)) } : { temperatureC: at },
+    tab === 'acid' ? { C: Number((C_MAX * 10 ** -at).toPrecision(12)) } : { temperatureC: at },
   setCa,
 );

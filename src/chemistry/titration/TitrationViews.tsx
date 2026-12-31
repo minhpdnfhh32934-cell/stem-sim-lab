@@ -148,24 +148,24 @@ export function TitrationStage() {
   const vb = addedVolume(st);
   const value = pH(st, vb);
   const nudge = vMax / 200;
-  const vol = (v: number) => fixed(v, volumeDecimals(vMax));
+  const atEquivalence = Math.abs(vb - veq) <= 1e-9 * veq;
+  // As many decimals as tell the two volumes apart, unless they are the same.
+  let decimals = volumeDecimals(vMax);
+  while (!atEquivalence && decimals < 9 && fixed(vb, decimals) === fixed(veq, decimals)) decimals++;
+  const vol = (v: number) => fixed(v, decimals);
   const running = useSyncExternalStore(
     titrationClock.subscribe,
     () => titrationClock.get()?.playing ?? false,
   );
   // Equivalence from the chemistry (floating-point tolerance only): V_eq is always on the grid.
-  const where =
-    Math.abs(vb - veq) <= 1e-9 * veq
-      ? L(
-          'Tại điểm tương đương: acid và base vừa đủ phản ứng.',
-          'At the equivalence point: acid and base have just reacted completely.',
-        )
-      : vb < veq
-        ? L(
-            'Trước điểm tương đương: HCl còn dư.',
-            'Before the equivalence point: HCl is in excess.',
-          )
-        : L('Sau điểm tương đương: NaOH dư.', 'After the equivalence point: NaOH is in excess.');
+  const where = atEquivalence
+    ? L(
+        'Tại điểm tương đương: acid và base vừa đủ phản ứng.',
+        'At the equivalence point: acid and base have just reacted completely.',
+      )
+    : vb < veq
+      ? L('Trước điểm tương đương: HCl còn dư.', 'Before the equivalence point: HCl is in excess.')
+      : L('Sau điểm tương đương: NaOH dư.', 'After the equivalence point: NaOH is in excess.');
 
   return (
     <div className="chem-view">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { expectAllFreed, testKit } from '@/biology/view3d/testing';
-import { orbitalById, psi, radiusContaining } from './hydrogen';
+import { orbitalById, psi, radiusContaining, REAL_ORBITALS } from './hydrogen';
 import { inPlane, sampleCloud, sampleSlice } from './orbital3d';
 import { measured, orbitalClock } from './orbitalClock';
 import { buildOrbitalScene } from './orbitalScene3d';
@@ -83,6 +83,15 @@ describe('the story of the measurements (#495)', () => {
         id,
       ).toBeLessThan(0.035);
     }
+  });
+
+  it('every orbital of the lesson gives all the points asked for, in space and in its slice', () => {
+    for (const o of REAL_ORBITALS)
+      for (const n of [o.l + 1, 6]) {
+        const extent = radiusContaining(n, o.l, 0.99) * 1.05;
+        expect(sampleSlice(n, o, 300, extent).count, `${String(n)} ${o.id}`).toBe(300);
+        expect(sampleCloud(n, o, 300).count, `${String(n)} ${o.id}`).toBe(300);
+      }
   });
 
   it('counts from none to all, and the learner’s orbital is shown whole', () => {

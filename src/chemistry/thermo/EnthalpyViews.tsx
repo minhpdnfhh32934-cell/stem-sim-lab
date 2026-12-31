@@ -41,7 +41,17 @@ function useResult() {
  * Two enthalpy levels, and the system's own level on its way between them: it moves by the share
  * that has reacted, and the heat bar grows by the same share. An illustration, not to scale.
  */
-function LevelDiagram({ exo, dH, decimals }: { exo: boolean; dH: number; decimals: number }) {
+function LevelDiagram({
+  exo,
+  exact,
+  dH,
+  decimals,
+}: {
+  exo: boolean;
+  exact: number;
+  dH: number;
+  decimals: number;
+}) {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const reacted = useEnthalpyStore((s) => s.reacted);
@@ -49,7 +59,7 @@ function LevelDiagram({ exo, dH, decimals }: { exo: boolean; dH: number; decimal
   const [yr, yp] = exo ? [top, bottom] : [bottom, top];
   const y = yr + (yp - yr) * reacted;
   const down = Math.sign(yp - yr);
-  const heat = `${kj(locale, Math.abs(dH) * reacted, decimals)} kJ`;
+  const heat = `${kj(locale, Math.abs(exact) * reacted, decimals)} kJ`;
   const heatName = Lz(
     exo ? L('Nhiệt tỏa ra', 'Heat released') : L('Nhiệt thu vào', 'Heat absorbed'),
   );
@@ -191,7 +201,9 @@ export function EnthalpyStage() {
             <strong>{dH}</strong>
           </dd>
         </dl>
-        {kind !== 'none' && <LevelDiagram exo={kind === 'exothermic'} dH={res.dH} decimals={d} />}
+        {kind !== 'none' && (
+          <LevelDiagram exo={kind === 'exothermic'} exact={res.dHExact} dH={res.dH} decimals={d} />
+        )}
       </div>
       {rounded && (
         <p className="small muted">

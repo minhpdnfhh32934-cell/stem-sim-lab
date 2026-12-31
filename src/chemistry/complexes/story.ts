@@ -47,9 +47,16 @@ export const complexStory = (s: Pick<ComplexReactionState, 'tab'>): readonly Sto
     ? CU_STEPS.slice(1).map((x) => step(5, x.how))
     : [step(5, L('Phối tử mới thế phối tử cũ', 'New ligands replace the old'))];
 
-/** Which complex of the row is on screen at `course` (null: the last one). */
-export const complexAt = (course: number | null, count: number) =>
-  course === null ? count - 1 : Math.min(count - 1, Math.floor(course + 0.5));
+/**
+ * Which complex of the row is whole at `course` (null: none, its ligands are changing). A ligand is
+ * bound for the first quarter of a step (an old one) or the last (a new one), see `ligandsAt`.
+ */
+export function complexAt(course: number | null, count: number): number | null {
+  if (course === null) return count - 1;
+  const k = Math.min(count - 2, Math.floor(course));
+  const u = course - k;
+  return u < 0.25 ? k : u > 0.75 ? k + 1 : null;
+}
 
 export const RING = { width: 360, height: 156, x: 180, y: 78, r: 52, side: 26, gap: 25 } as const;
 

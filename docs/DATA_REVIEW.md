@@ -1594,7 +1594,7 @@ CELL3D-6, CELL3D-7, AUD-G6, SH10-VIR-3, PHY3D-21 và SH12-3D-1…SH12-3D-4 (hìn
 - **CLK3-S4 · Hình dạng orbital:** mỗi chấm là một lần đo vị trí electron ở một nguyên tử khác nhau cùng trạng thái, không phải đường đi của một electron.
 - **CLK3-S5 · Phản ứng oxi hóa – khử:** “Minh họa cách đếm electron theo số oxi hóa (một quy ước), không phải đường đi thật của electron.”
 - **CLK3-S6 · Cân bằng phương trình:** các hệ số tăng dần tới bộ hệ số đã giải đúng; cột “=” / “≠” cho từng nguyên tố. Thứ tự thêm chỉ để dễ theo dõi, không phải phương pháp giải của sách.
-- **CLK3-S7 · Nitrogen và sulfur:** nguyên tử N (S) đi trên trục số oxi hóa; “mỗi nguyên tử N đã nhường k/n electron”.
+- **CLK3-S7 · Nitrogen và sulfur:** nguyên tử N (S) đi trên trục số oxi hóa; “2 S (H₂S): mỗi nguyên tử đã nhường k/n electron”.
 - **CLK3-S8 · Kim loại chuyển tiếp:** electron rời 4s trước rồi tới 3d (câu của sách, tr. 131), mỗi lần một electron; các ô 3d vẽ theo quy tắc Hund.
 - **CLK3-S9 · Thế điện cực và pin, Tính chất của kim loại:** một lượt của phương trình ion đã cân bằng; “Minh họa: thật ra các bước này xảy ra cùng lúc”. Quy tắc α được vẽ dần theo chiều của nó.
 - **CLK3-S10 · Phức chất (Bài 29):** sơ đồ phẳng đếm phối tử; với Cu²⁺ và NH₃, OH⁻ và NH₃ được vẽ đi vào từ dung dịch, H₂O và OH⁻ đi ra. Nhờ giáo viên xem lời “Sơ đồ phẳng để đếm phối tử, không phải dạng hình học…”.
@@ -1602,4 +1602,17 @@ CELL3D-6, CELL3D-7, AUD-G6, SH10-VIR-3, PHY3D-21 và SH12-3D-1…SH12-3D-4 (hìn
 - **CLK3-S12 · Đồng vị:** máy rút ngẫu nhiên 100 rồi 10 000 nguyên tử theo phần trăm trong bảng (hạt giống cố định); số khối trung bình của mẫu tiến về Ā. Đây không phải số đo.
 - **CLK3-S13 · Hợp chất carbonyl, carboxylic acid:** t° tự tăng ở hai đồ thị nhiệt độ sôi (như CLK3-H); ở phần Tính acid, C giảm từ 1 tới 10⁻³ mol/L và phần trăm phân li tính từ Kₐ của Bảng 24.3.
 - **CLK3-S14 · Amino acid:** pH tự tăng từ 0 tới 14; glycine chỉ đổi phía theo ví dụ của sách (tr. 43), quãng đường trên hình không có ý nghĩa.
-- **TODO:** Nhờ giáo viên xem các câu trong ngoặc kép và CLK3-S10, CLK3-S11.
+- **TODO:** Nhờ giáo viên xem các câu trong ngoặc kép và CLK3-S10, CLK3-S11, CLK3-R1 đến CLK3-R9.
+
+### CLK3-R — câu chữ sửa sau lần soát chéo ngày 31/12/2026
+
+- **review_status:** "pending"
+- **CLK3-R1 · Cấu hình electron, Bảng tuần hoàn:** với Z > 103, cấu hình trong bảng được ghi là “tính theo lý thuyết”, không phải kết quả đo.
+- **CLK3-R2 · Đột biến điểm 3D:** khi hai chuỗi còn đang được dịch, thẻ nói “chưa được đọc tới bộ ba thứ n” thay vì đã so sánh kết quả.
+- **CLK3-R3 · Hình dạng orbital:** f_xyz được cắt theo mặt phẳng x = y (chứa trục z), vì ba mặt phẳng tọa độ đều là mặt nút của nó. Số phép đo ghi trên hình bằng đúng số chấm đang vẽ.
+- **CLK3-R4 · Kim loại chuyển tiếp:** “Các ô chỉ đếm electron theo quy tắc của sách, không phải cấu hình của một ion trung gian.” Chỉ cấu hình của ion cuối (M²⁺, M³⁺) được nêu tên.
+- **CLK3-R5 · Phân cực của liên kết:** các mũi tên dùng chung một thang nên dài tỉ lệ với Δχ; O₃ nói “Mọi liên kết có Δχ = 0” rồi “Các điện tích hình thức tạo một momen, hướng về phía điện tích âm”; với ion, các momen không được cộng.
+- **CLK3-R6 · Amino acid:** tiêu đề của hình điện di nêu “ion di chuyển là …”, vì ở pH 7 glycine vẫn chủ yếu là ion lưỡng cực.
+- **CLK3-R7 · Phức chất:** trong lúc phối tử đang đổi, hình không mang công thức của phức nào.
+- **CLK3-R8 · Cân bằng phương trình:** “Minh họa: app tự chọn thứ tự thêm hệ số; chỉ bộ hệ số cuối cùng là lời giải.”
+- **CLK3-R9 · Liên kết cộng hóa trị:** khi đang vẽ, dòng đếm ghi “Đã vẽ: a/b σ · c/d π”.

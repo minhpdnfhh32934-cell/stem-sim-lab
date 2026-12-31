@@ -1,4 +1,5 @@
 import { lazy, Suspense, type CSSProperties } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -189,7 +190,8 @@ export function SexLinkedStage() {
 
 export function SexLinkedPanel() {
   const Lz = useLocalized();
-  const { mother, father } = useSexLinked();
+  // Not the moment of the story: the panel stands still while it plays (#481).
+  const { mother, father } = useSexLinked(useShallow(({ mother, father }) => ({ mother, father })));
   return (
     <div className="chem-form">
       <div className="heredity-field">

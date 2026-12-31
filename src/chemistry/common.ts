@@ -93,3 +93,9 @@ export const CSRC = {
 } satisfies Record<string, Source>;
 
 export { usePublishCard } from '@/modules/usePublishCard';
+
+/** The steps of a picture are one after another only to be seen. */
+export const AT_ONCE = L(
+  'Minh họa: thật ra các bước này xảy ra cùng lúc',
+  'Illustration: in fact these steps happen at the same time',
+);

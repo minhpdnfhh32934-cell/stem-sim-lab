@@ -1,8 +1,9 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ModuleClock } from '@/modules/clock';
 import { aminoAcidClock } from './amine/clock';
 import { glycineMigration, glycinePlace } from './amine/model';
+import { AminoAcidPanel } from './amine/aminoAcidViews';
 import { setAminoAcid, useAminoAcidStore } from './amine/store';
 import { balance, conservationMatrix, parseEquation } from './balance';
 import { complexReactions } from './complexes/modules';
@@ -35,7 +36,7 @@ import { nsClock, nsStory } from './nitrogenSulfur/clock';
 import { changesOf, MOVING } from './nitrogenSulfur/model';
 import { nitrogenSulfur } from './nitrogenSulfur/modules';
 import { setNs, useNsStore } from './nitrogenSulfur/store';
-import { NsStage } from './nitrogenSulfur/views';
+import { NsBottom, NsStage } from './nitrogenSulfur/views';
 import { averageMass } from './nuclide/average';
 import { isotopeClock, isotopeStory } from './nuclide/clock';
 import { IsotopeStage } from './nuclide/IsotopeViews';
@@ -199,7 +200,7 @@ describe('nitrogen and sulfur: along the axis (#495)', () => {
       nsClock.seek(0);
     });
     render(<NsStage />);
-    expect(screen.getByText(/đã nhường 0\/5 electron/)).toBeInTheDocument();
+    expect(screen.getByText(/đã nhường 0\/5 electron/)).toHaveTextContent('N (NH₃): mỗi nguyên tử');
     act(() => {
       nsClock.seek(1);
     });
@@ -212,6 +213,35 @@ describe('nitrogen and sulfur: along the axis (#495)', () => {
       nitrogenSulfur.state?.set({ element: 'N', selected: 'n2', extraN: [], extraS: [] });
     });
     expect(useNsStore.getState()).toMatchObject({ element: 'N', reaction: 'haber' });
+  });
+
+  it('SO₂ + 2H₂S: which S atoms, and that both changes happen at once', () => {
+    act(() => {
+      setNs({ element: 'S', reaction: 'so2-h2s' });
+      nsClock.seek(0.5);
+    });
+    render(<NsStage />);
+    expect(screen.getByText(/2 S \(H₂S\): mỗi nguyên tử đã nhường/)).toBeInTheDocument();
+    expect(screen.getByText(/xảy ra cùng lúc/)).toBeInTheDocument();
+    act(() => {
+      nsClock.seek(1.5);
+    });
+    expect(screen.getByText(/1 S \(SO₂\): mỗi nguyên tử đã nhận/)).toBeInTheDocument();
+  });
+
+  it('"Xem" plays the reaction, but not with reduced motion', () => {
+    render(<NsStage />);
+    const { container } = render(<NsBottom />);
+    const watch = () => {
+      const b = within(container).getAllByRole('button', { name: 'Xem' })[1];
+      if (b) fireEvent.click(b);
+      return nsClock.get()?.playing;
+    };
+    expect(watch()).toBe(true);
+    document.documentElement.dataset.motion = 'reduce';
+    expect(watch()).toBe(false);
+    expect(useNsStore.getState().course).toBeNull();
+    delete document.documentElement.dataset.motion;
   });
 });
 
@@ -239,7 +269,10 @@ describe('transition metals: 4s before 3d (#495)', () => {
       transitionClock.seek(1.4);
     });
     render(<TmStage />);
-    expect(screen.getByText('Fe⁺: [Ar]3d⁶4s¹')).toBeInTheDocument();
+    // The configuration named is the finished ion's; Fe⁺ is never given one.
+    expect(screen.getByText('Fe³⁺: [Ar]3d⁵')).toBeInTheDocument();
+    expect(screen.queryByText(/Fe⁺:/)).toBeNull();
+    expect(screen.getByText(/^Đã nhường 1\/3 electron/)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '4s: 1 electron' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '3d: 6 electron' })).toBeInTheDocument();
     act(() => {
@@ -283,6 +316,11 @@ describe('electrodes and metals: one round of the ionic equation (#495)', () => 
       for (const u of PLACES)
         for (const now of [at(u, 0, 0), at(1, u, 0), at(1, 1, u)])
           expect(now, `${x.atom} ${String(u)}`).toEqual(start);
+      // At the end no particle hides another: three H₂ are seen as three.
+      const end = marksAt(x, { leave: 1, wire: 1, take: 1 }, plate, { ...plate, out: 1 });
+      expect(new Set(end.map((m) => `${String(m.x)} ${String(m.y)}`)).size, x.atom).toBe(
+        end.length,
+      );
     }
   });
 
@@ -351,7 +389,15 @@ describe('ligands change places (#495)', () => {
     CU_STEPS.forEach((s, k) => {
       expect(bound(row, k === 2 ? null : k, true)).toEqual(own(s.id));
     });
-    expect([0, 0.4, 0.6, 1.4, 1.6, null].map((c) => complexAt(c, 3))).toEqual([0, 0, 1, 1, 2, 2]);
+    expect([0, 0.4, 0.6, 1.4, 1.6, null].map((c) => complexAt(c, 3))).toEqual([
+      0,
+      null,
+      null,
+      null,
+      null,
+      2,
+    ]);
+    expect([0, 0.2, 0.8, 1.2, 1.8].map((c) => complexAt(c, 3))).toEqual([0, 0, 1, 1, 2]);
     const still = (c: number) =>
       ligandsAt(row, c)
         .filter((l) => l.bound && l.ligand === 'H2O')
@@ -510,6 +556,14 @@ describe('carboxylic acids and amino acids: a parameter turned by itself (#495)'
     }
     expect(useCaStore.getState().C).toBe(1e-3);
     expect(runToEnd(carbonylAcidClock)).toMatchObject({ playing: false, at: 3 });
+    // A concentration typed with four digits is the same after an opening run.
+    act(() => {
+      setCa({ C: 0.1234 });
+    });
+    carbonylAcidClock.open();
+    for (let i = 0; i < 400; i++) carbonylAcidClock.advance(0.1);
+    expect(carbonylAcidClock.get()?.playing).toBe(false);
+    expect(useCaStore.getState().C).toBe(0.1234);
   });
 
   it('the boiling-point charts of Chương 6 are heated past every compound they show', () => {
@@ -538,5 +592,14 @@ describe('carboxylic acids and amino acids: a parameter turned by itself (#495)'
       setAminoAcid({ tab: 'peptide' });
     });
     expect(aminoAcidClock.get()).toBeNull();
+  });
+
+  it('the learner’s own value stops the run, even the one it is just passing', () => {
+    aminoAcidClock.seek(0);
+    aminoAcidClock.play(true);
+    render(<AminoAcidPanel />);
+    const field = screen.getByLabelText(/^pH của môi trường/);
+    fireEvent.change(field, { target: { value: '3' } });
+    expect(aminoAcidClock.get()).toMatchObject({ playing: false, at: 3 });
   });
 });

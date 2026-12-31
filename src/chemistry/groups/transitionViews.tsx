@@ -8,7 +8,6 @@ import { ChoiceGroup, LabeledNumber } from '@/ui/ModuleControls';
 import { gone } from '@/biology/view3d/primitives/story';
 import { hundBoxes } from '../data/elements';
 import { formatFormula } from '../formula';
-import { ILLUSTRATIVE } from '../reaction/labels';
 import { BarList, type Bar } from '@/ui/charts/BarList';
 import { TM_TITLE, tmCard } from './card';
 import { lostFrom, transitionClock } from './clock';
@@ -129,8 +128,8 @@ function IonsView() {
   // Electrons that have left, and how far the next one is on its way out.
   const lost = course === null ? charge : Math.min(charge, Math.floor(course + 1e-9));
   const u = lost < charge ? gone(course, lost) : 0;
-  const ion = ionConfiguration(m.configuration, lost);
-  const sup = ['', '⁺', '²⁺', '³⁺'][lost] ?? '';
+  const ion = ionConfiguration(m.configuration, charge);
+  const sup = ['', '⁺', '²⁺', '³⁺'][charge] ?? '';
   return (
     <div className="groups-view">
       <p className="groups-ion">
@@ -141,7 +140,16 @@ function IonsView() {
         </span>
       </p>
       {ion && <IonBoxes atom={m.configuration} lost={lost} u={u} />}
-      {course !== null && <p className="groups-note">{Lz(ILLUSTRATIVE)}</p>}
+      {course !== null && (
+        <p className="groups-note">
+          {Lz(
+            L(
+              `Đã nhường ${String(lost)}/${String(charge)} electron. Các ô chỉ đếm electron theo quy tắc của sách, không phải cấu hình của một ion trung gian.`,
+              `${String(lost)}/${String(charge)} electrons have left. The boxes only count electrons by the book’s rule; they are not the configuration of an ion on the way.`,
+            ),
+          )}
+        </p>
+      )}
       <p className="groups-note">
         {Lz(
           L(

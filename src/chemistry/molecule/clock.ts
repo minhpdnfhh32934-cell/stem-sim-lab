@@ -26,7 +26,8 @@ export function vseprStory(id: string): readonly StoryStep[] | null {
 export function polarityStory(id: string): readonly StoryStep[] | null {
   const m = moleculeById(id);
   if (!m) return null;
-  if (!moments(m).length)
+  const parts = moments(m);
+  if (!parts.length)
     return [
       step(
         4,
@@ -38,20 +39,47 @@ export function polarityStory(id: string): readonly StoryStep[] | null {
       ),
     ];
   const { verdict } = polarity(m);
+  const [polar, charged] = [parts.some((p) => p.bond !== null), parts.some((p) => p.bond === null)];
   const steps = [
-    step(
-      3.5,
-      L('Cặp electron chung lệch đi', 'The shared pairs lean'),
-      L(
-        'Cặp electron chung lệch về nguyên tử hút mạnh hơn',
-        'The shared pair leans to the atom that pulls harder',
-      ),
-    ),
-    step(
-      3,
-      L('Momen của mỗi liên kết', 'A dipole on each bond'),
-      L('Mỗi liên kết có một momen, hướng về δ−', 'Each bond has a dipole, pointing to δ−'),
-    ),
+    polar
+      ? step(
+          3.5,
+          L('Cặp electron chung lệch đi', 'The shared pairs lean'),
+          L(
+            'Ở liên kết có Δχ ≠ 0, cặp electron chung lệch về nguyên tử hút mạnh hơn',
+            'In a bond with Δχ ≠ 0 the shared pair leans to the atom that pulls harder',
+          ),
+        )
+      : step(
+          3.5,
+          L('Δχ = 0: cặp electron ở giữa', 'Δχ = 0: pairs in the middle'),
+          L(
+            'Mọi liên kết có Δχ = 0: cặp electron chung ở giữa',
+            'Every bond has Δχ = 0: the shared pairs stay in the middle',
+          ),
+        ),
+    polar
+      ? step(
+          3,
+          L('Momen của các liên kết', 'The bond dipoles'),
+          charged
+            ? L(
+                'Liên kết có Δχ ≠ 0 có một momen, hướng về δ−; điện tích hình thức góp thêm một momen',
+                'A bond with Δχ ≠ 0 has a dipole, pointing to δ−; the formal charges add one more',
+              )
+            : L(
+                'Mỗi liên kết có Δχ ≠ 0 có một momen, hướng về δ−',
+                'Each bond with Δχ ≠ 0 has a dipole, pointing to δ−',
+              ),
+        )
+      : step(
+          3,
+          L('Momen của điện tích hình thức', 'Dipole of the formal charges'),
+          L(
+            'Các điện tích hình thức tạo một momen, hướng về phía điện tích âm',
+            'The formal charges make a dipole, pointing to the negative side',
+          ),
+        ),
   ];
   return verdict === 'ion' || verdict === 'unknown'
     ? steps

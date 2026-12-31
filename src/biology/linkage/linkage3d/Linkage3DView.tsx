@@ -48,7 +48,8 @@ export function Linkage3DView({ top, label }: { top: ReactNode; label: string })
   const crossing = parent === 'male' ? 0 : cells;
   const f = frequencyFromCells(crossing);
   // Two decimals, as in the 2D view: the shares shown add up to 100 %.
-  const percent = (x: number) => `${formatNumber(locale, 100 * x, { maximumFractionDigits: 2 })} %`;
+  const percent = (x: number) =>
+    `${formatNumber(locale, 100 * x, { maximumSignificantDigits: 4 })} %`;
   const frequency = L(
     `${percent(crossing)} tế bào có trao đổi chéo → f = ${percent(f)}`,
     `cells with a crossover: ${percent(crossing)} → f = ${percent(f)}`,

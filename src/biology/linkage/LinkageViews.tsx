@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -51,7 +52,7 @@ function TestcrossView() {
   const { parent, cells, course } = useLinkage();
   const f = parent === 'male' ? 0 : frequencyFromCells(cells);
   const shares = gameteShares(f);
-  const pct = (x: number) => `${formatNumber(locale, 100 * x, { maximumFractionDigits: 2 })} %`;
+  const pct = (x: number) => `${formatNumber(locale, 100 * x, { maximumSignificantDigits: 4 })} %`;
   const story = linkageStory({ parent, cells });
   const t = storyTime(story, course);
   // The bars grow together, so they always keep the ratio of the shares; the numbers come last.
@@ -217,7 +218,10 @@ export function LinkageStage() {
 
 export function LinkagePanel() {
   const Lz = useLocalized();
-  const { tab, parent, cells, counts } = useLinkage();
+  // Not the moment of the story: the panel stands still while it plays (#481).
+  const { tab, parent, cells, counts } = useLinkage(
+    useShallow(({ tab, parent, cells, counts }) => ({ tab, parent, cells, counts })),
+  );
   return (
     <div className="chem-form">
       <Segmented<LinkageTab>
@@ -251,7 +255,7 @@ export function LinkagePanel() {
           {parent === 'female' && (
             <LabeledNumber
               label={Lz(L('Tỉ lệ tế bào có trao đổi chéo (%)', 'Cells with a crossover (%)'))}
-              value={Math.round(cells * 1000) / 10}
+              value={Number((cells * 100).toPrecision(12))}
               step={1}
               min={0}
               max={100}

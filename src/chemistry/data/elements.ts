@@ -129,7 +129,10 @@ export function aufbauPrediction(z: number): Subshell[] {
   return out;
 }
 
-/** True when the element's real configuration differs from the Aufbau prediction. */
+/** The configurations of heavier elements are theoretical predictions, not measured. */
+export const LAST_MEASURED_Z = 103;
+
+/** True when the element's configuration in the data differs from the Aufbau prediction. */
 export function isAufbauException(e: ElementData): boolean {
   const key = (c: readonly Subshell[]) =>
     shellOrder(c)
