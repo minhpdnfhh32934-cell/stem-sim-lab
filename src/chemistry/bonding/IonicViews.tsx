@@ -1,4 +1,4 @@
-import { ArrowRight, TriangleAlert } from 'lucide-react';
+import { TriangleAlert } from 'lucide-react';
 import { useMemo } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
@@ -6,82 +6,21 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import { openTopic } from '@/app/topics';
 import { L, usePublishCard } from '../common';
 import { selectCrystal } from '../crystal/store';
-import { configString, electronsPerShell, type ElementData, type Subshell } from '../data/elements';
+import { configString, type ElementData } from '../data/elements';
 import { BOND_TYPE } from '../molecule/labels';
+import { ILLUSTRATIVE } from '../reaction/labels';
 import { IONIC_CARD } from './cards';
 import { ANIONS, CATIONS, ionConfiguration, ionicCompound, ionLabel } from './ionic';
-import { useBondingStore } from './store';
+import { IonicPicture } from './IonicPicture';
+import { applyBonding, useBondingStore } from './store';
 import '../chem.css';
 import './bonding.css';
 
-function perShell(conf: readonly Subshell[]): number[] {
-  const shells = Array.from({ length: Math.max(0, ...conf.map(([n]) => n)) }, () => 0);
-  for (const [n, , k] of conf) shells[n - 1] = (shells[n - 1] ?? 0) + k;
-  return shells;
-}
-
-/**
- * Electron shells as rings with their electrons (illustration of the configuration table).
- * `marked` electrons of the outer shell are drawn hollow: the ones that leave or arrive. `rings` is
- * the largest number of shells beside it: atom and ion are drawn on one scale, so an ion that lost
- * its outer shell looks smaller.
- */
-function ShellDiagram({
-  shells,
-  rings,
-  marked,
-  label,
-}: {
-  shells: number[];
-  rings: number;
-  marked: number;
-  label: string;
-}) {
-  const R0 = 16;
-  const DR = 12;
-  const size = 2 * (R0 + DR * (rings - 1)) + 8;
-  const c = size / 2;
-  return (
-    <svg
-      className="shells"
-      viewBox={`0 0 ${String(size)} ${String(size)}`}
-      role="img"
-      aria-label={label}
-    >
-      <circle className="shells__core" cx={c} cy={c} r={7} />
-      {shells.map((n, s) => {
-        const r = R0 + DR * s;
-        const outer = s === shells.length - 1;
-        return (
-          <g key={s}>
-            <circle className="shells__ring" cx={c} cy={c} r={r} />
-            {Array.from({ length: n }, (_, k) => {
-              const a = (2 * Math.PI * k) / n - Math.PI / 2;
-              const moving = outer && k >= n - marked;
-              return (
-                <circle
-                  key={k}
-                  className={moving ? 'shells__e shells__e--moving' : 'shells__e'}
-                  cx={c + r * Math.cos(a)}
-                  cy={c + r * Math.sin(a)}
-                  r={3}
-                />
-              );
-            })}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-function IonColumn({ e, charge, rings }: { e: ElementData; charge: number; rings: number }) {
+function IonColumn({ e, charge }: { e: ElementData; charge: number }) {
   const Lz = useLocalized();
   const ion = ionConfiguration(e, charge);
   const n = Math.abs(charge);
   const ionName = ionLabel(e.symbol, charge);
-  const shellsAtom = electronsPerShell(e);
-  const shellsIon = perShell(ion);
   const step =
     charge > 0
       ? `${e.symbol} → ${ionName} + ${String(n)}e`
@@ -89,21 +28,6 @@ function IonColumn({ e, charge, rings }: { e: ElementData; charge: number; rings
   return (
     <div className="ionic__col">
       <p className="ionic__step">{step}</p>
-      <div className="ionic__pair">
-        <ShellDiagram
-          shells={shellsAtom}
-          rings={rings}
-          marked={charge > 0 ? n : 0}
-          label={`${e.symbol} (${shellsAtom.join(', ')})`}
-        />
-        <ArrowRight size={18} aria-hidden="true" />
-        <ShellDiagram
-          shells={shellsIon}
-          rings={rings}
-          marked={charge < 0 ? n : 0}
-          label={`${ionName} (${shellsIon.join(', ')})`}
-        />
-      </div>
       <p className="ionic__conf">
         {e.symbol}: {configString(e.configuration)}
       </p>
@@ -131,12 +55,7 @@ export function IonicStage() {
   const Lz = useLocalized();
   usePublishCard(IONIC_CARD);
   const k = useCompound();
-  const rings = Math.max(
-    electronsPerShell(k.metal).length,
-    electronsPerShell(k.nonmetal).length,
-    perShell(ionConfiguration(k.metal, k.cationCharge)).length,
-    perShell(ionConfiguration(k.nonmetal, k.anionCharge)).length,
-  );
+  const course = useBondingStore((s) => s.ionicCourse);
   const balance = `${String(k.cations)} × (${signed(k.cationCharge)}) + ${String(k.anions)} × (${signed(k.anionCharge)}) = 0`;
   return (
     <div className="chem-view bond-view">
@@ -145,15 +64,21 @@ export function IonicStage() {
           <strong>{k.formula}</strong>
         </span>
         <span className="chem-chip">
-          {Lz(L('Hình minh họa các lớp electron', 'Illustration of the electron shells'))}
+          {Lz(
+            course === null
+              ? L('Hình minh họa các lớp electron', 'Illustration of the electron shells')
+              : ILLUSTRATIVE,
+          )}
         </span>
       </div>
       <div className="ionic">
+        <IonicPicture k={k} course={course} />
         <div className="ionic__row">
-          <IonColumn e={k.metal} charge={k.cationCharge} rings={rings} />
-          <IonColumn e={k.nonmetal} charge={k.anionCharge} rings={rings} />
+          <IonColumn e={k.metal} charge={k.cationCharge} />
+          <IonColumn e={k.nonmetal} charge={k.anionCharge} />
         </div>
         <p className="ionic__balance" aria-label={Lz(L('Cân bằng điện tích', 'Charge balance'))}>
+          {course !== null && Lz(L('Kết quả: ', 'Outcome: '))}
           {balance} → <strong>{k.formula}</strong>
         </p>
       </div>
@@ -176,7 +101,7 @@ export function IonicPanel() {
         <select
           value={metal}
           onChange={(e) => {
-            useBondingStore.setState({ metal: e.target.value });
+            applyBonding({ metal: e.target.value });
           }}
         >
           {CATIONS.map((i) => (
@@ -191,7 +116,7 @@ export function IonicPanel() {
         <select
           value={nonmetal}
           onChange={(e) => {
-            useBondingStore.setState({ nonmetal: e.target.value });
+            applyBonding({ nonmetal: e.target.value });
           }}
         >
           {ANIONS.map((i) => (

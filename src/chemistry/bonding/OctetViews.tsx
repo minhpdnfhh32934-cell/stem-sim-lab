@@ -1,9 +1,12 @@
 import { useMemo } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
+import { ease } from '@/biology/division/division3d/math';
+import { gone } from '@/biology/view3d/primitives/story';
 import type { LocalizedText } from '@/core/data/dataset';
 import { ReviewBadge } from '@/ui/Badges';
 import { L, usePublishCard } from '../common';
 import { moleculeById, prettyFormula, type Molecule } from '../data/molecules';
+import { ILLUSTRATIVE } from '../reaction/labels';
 import { OCTET_CARD } from './cards';
 import { LewisDrawing } from './LewisDrawing';
 import { MoleculeChips } from './MoleculeChips';
@@ -14,7 +17,7 @@ import {
   type AtomCount,
   type OctetVerdict,
 } from './octet';
-import { useBondingStore } from './store';
+import { applyBonding, useBondingStore } from './store';
 import '../chem.css';
 import './bonding.css';
 
@@ -32,12 +35,13 @@ function useOctetMolecule(): Molecule {
   return m;
 }
 
-/** "B: 6 electron (ít hơn 8)" for every atom that breaks the rule. */
-function exceptionText(Lz: (t: LocalizedText) => string, bad: readonly AtomCount[]): string {
-  const e = Lz(L('electron', 'electrons'));
-  const lines = bad.map((c) => `${c.el}: ${String(c.total)} ${e} (${Lz(VERDICT[c.verdict])})`);
-  return [...new Set(lines)].join('; ');
-}
+/** "B: 6 electron (ít hơn 8)": what one atom has around it. */
+const countText = (Lz: (t: LocalizedText) => string, c: AtomCount) =>
+  `${c.el}: ${String(c.total)} ${Lz(L('electron', 'electrons'))} (${Lz(VERDICT[c.verdict])})`;
+
+/** The same for every atom that breaks the rule. */
+const exceptionText = (Lz: (t: LocalizedText) => string, bad: readonly AtomCount[]) =>
+  [...new Set(bad.map((c) => countText(Lz, c)))].join('; ');
 
 export function OctetStage() {
   const Lz = useLocalized();
@@ -46,14 +50,28 @@ export function OctetStage() {
   const counts = useMemo(() => octetCounts(m), [m]);
   const bad = counts.filter((c) => c.verdict !== 'ok');
   const formula = prettyFormula(m.display_formula);
+  const course = useBondingStore((s) => s.octetCourse);
+  const running = course !== null;
+  // The third step takes the atoms one after another.
+  const counting = running && course > 2;
+  const counted = counting
+    ? counts[Math.min(counts.length - 1, Math.ceil((course - 2) * counts.length) - 1)]
+    : undefined;
+  const outcome = running ? Lz(L('Kết quả: ', 'Outcome: ')) : '';
+  const share = ease(gone(course, 1));
   return (
     <div className="chem-view bond-view">
       <div className="chem-overlay">
         <span className="chem-chip">
           <strong>{formula}</strong>
         </span>
-        {bad.length === 0 ? (
+        {counted ? (
+          <span className={`chem-chip chem-chip--${counted.verdict === 'ok' ? 'qual' : 'approx'}`}>
+            {countText(Lz, counted)}
+          </span>
+        ) : bad.length === 0 ? (
           <span className="chem-chip chem-chip--qual">
+            {outcome}
             {Lz(
               L(
                 'Mọi nguyên tử đạt octet (H: 2 electron)',
@@ -63,18 +81,22 @@ export function OctetStage() {
           </span>
         ) : (
           <span className="chem-chip chem-chip--approx">
+            {outcome}
             {Lz(L('Ngoại lệ — ', 'Exception — '))}
             {exceptionText(Lz, bad)}
           </span>
         )}
         <span className="chem-chip">
-          {Lz(L('Hình minh họa kiểu Lewis', 'Lewis-style illustration'))}
+          {Lz(running ? ILLUSTRATIVE : L('Hình minh họa kiểu Lewis', 'Lewis-style illustration'))}
         </span>
       </div>
       <div className="bond-view__figure">
         <LewisDrawing
           molecule={m}
-          highlight={bad.map((c) => c.index)}
+          highlight={counted ? [counted.index] : running ? [] : bad.map((c) => c.index)}
+          ringMet={counted?.verdict === 'ok'}
+          near={ease(gone(course, 0))}
+          share={() => share}
           label={`${Lz(L('Công thức Lewis', 'Lewis structure'))} ${formula}`}
         />
       </div>
@@ -105,7 +127,7 @@ export function OctetPanel() {
         value={m.id}
         label={L('Phân tử và ion', 'Molecules and ions')}
         onPick={(octet) => {
-          useBondingStore.setState({ octet });
+          applyBonding({ octet });
         }}
       />
       <div>

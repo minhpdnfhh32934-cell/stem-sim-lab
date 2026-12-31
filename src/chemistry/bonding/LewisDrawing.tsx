@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { lerp } from '@/biology/division/division3d/math';
 import type { Molecule } from '../data/molecules';
 import { lewisLayout } from './lewis';
 
@@ -11,6 +12,10 @@ const HALF_CHAR = 7.2;
 const HALF_LINE = 9;
 /** Between a bond's end and the label it ends at. */
 const CLEAR = 4;
+/** How far the outermost atom starts from its place, px: the margin of the drawing holds it. */
+const APART = 20;
+/** Half the distance between the two electrons of a shared pair, along its bond. */
+const HALF_PAIR = 4;
 
 /** How far from an atom's centre a bond in direction (ux, uy) stops, clear of a numbered label. */
 function trimOf(chars: number, order: number, ux: number, uy: number): number {
@@ -25,6 +30,9 @@ function trimOf(chars: number, order: number, ux: number, uy: number): number {
  * non-bonding electrons as dots (pairs and a lone unpaired electron), formal charges, and rings
  * around `highlight` atoms. `bondLabels` writes a short text at each bond's middle (σ/π);
  * `numbered` writes each atom's number ("C1"), as the bond table names it.
+ *
+ * On the way to the molecule: `near` 0…1 brings the atoms to their places, `share(i)` 0…1 the two
+ * electrons of the i-th line of every bond from their atoms to the middle; there they are the line.
  */
 export function LewisDrawing({
   molecule,
@@ -32,15 +40,27 @@ export function LewisDrawing({
   highlight = [],
   bondLabels,
   numbered = false,
+  ringMet = false,
+  near = 1,
+  share = () => 1,
 }: {
   molecule: Molecule;
   label: string;
   highlight?: readonly number[];
   bondLabels?: readonly string[];
   numbered?: boolean;
+  /** The ringed atom keeps the rule: not the colour of an exception. */
+  ringMet?: boolean;
+  near?: number;
+  share?: (line: number) => number;
 }) {
   const layout = useMemo(() => lewisLayout(molecule), [molecule]);
-  const { points, width, height, dots } = layout;
+  const { width, height, dots } = layout;
+  const spread = (1 - near) * Math.min(0.5, (2 * APART) / Math.max(width - 88, height - 88, 1));
+  const points = layout.points.map((p) => ({
+    x: p.x + (p.x - width / 2) * spread,
+    y: p.y + (p.y - height / 2) * spread,
+  }));
   return (
     <svg
       className="lewis"
@@ -70,16 +90,33 @@ export function LewisDrawing({
         const labelOff = text ? 9 + Math.abs(uy) * text.length * 3.6 + Math.abs(ux) * 6 : 0;
         return (
           <g key={k}>
-            {lines.map((off) => (
-              <line
-                key={off}
-                className="lewis__bond"
-                x1={p.x + ux * ta - uy * off}
-                y1={p.y + uy * ta + ux * off}
-                x2={q.x - ux * tb - uy * off}
-                y2={q.y - uy * tb + ux * off}
-              />
-            ))}
+            {lines.map((off, i) => {
+              const u = share(i);
+              if (u >= 1)
+                return (
+                  <line
+                    key={off}
+                    className="lewis__bond"
+                    x1={p.x + ux * ta - uy * off}
+                    y1={p.y + uy * ta + ux * off}
+                    x2={q.x - ux * tb - uy * off}
+                    y2={q.y - uy * tb + ux * off}
+                  />
+                );
+              const from = (trimmed: number) => Math.max(DOT_AT, trimmed);
+              return [
+                lerp(from(ta), len / 2 - HALF_PAIR, u),
+                lerp(len - from(tb), len / 2 + HALF_PAIR, u),
+              ].map((along, atom) => (
+                <circle
+                  key={`${String(off)} ${String(atom)}`}
+                  className="lewis__dot lewis__dot--shared"
+                  cx={p.x + ux * along - uy * off}
+                  cy={p.y + uy * along + ux * off}
+                  r={DOT_R}
+                />
+              ));
+            })}
             {text && (
               <text
                 className="lewis__bond-label"
@@ -99,7 +136,14 @@ export function LewisDrawing({
         if (!p) return null;
         return (
           <g key={i}>
-            {highlight.includes(i) && <circle className="lewis__ring" cx={p.x} cy={p.y} r={30} />}
+            {highlight.includes(i) && (
+              <circle
+                className={ringMet ? 'lewis__ring lewis__ring--met' : 'lewis__ring'}
+                cx={p.x}
+                cy={p.y}
+                r={30}
+              />
+            )}
             {(dots[i] ?? []).map((g, k) => {
               const cx = p.x + Math.cos(g.angle) * DOT_AT;
               const cy = p.y - Math.sin(g.angle) * DOT_AT;

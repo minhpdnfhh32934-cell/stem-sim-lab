@@ -3,15 +3,18 @@ import { useMemo } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { ease } from '@/biology/division/division3d/math';
+import { gone } from '@/biology/view3d/primitives/story';
 import { ReviewBadge } from '@/ui/Badges';
 import { L, usePublishCard } from '../common';
 import { moleculeById, prettyFormula, type Molecule } from '../data/molecules';
 import { BOND_TYPE, orderName } from '../molecule/labels';
+import { ILLUSTRATIVE } from '../reaction/labels';
 import { COVALENT_CARD } from './cards';
 import { COVALENT_MOLECULES, covalentBonds, sigmaPiTotals, type BondRow } from './covalent';
 import { LewisDrawing } from './LewisDrawing';
 import { MoleculeChips } from './MoleculeChips';
-import { useBondingStore } from './store';
+import { applyBonding, useBondingStore } from './store';
 import '../chem.css';
 import './bonding.css';
 
@@ -23,7 +26,8 @@ function useCovalentMolecule(): Molecule {
 }
 
 /** "σ", "σ + π", "σ + 2π". */
-const sigmaPiText = (r: BondRow) => (r.pi === 0 ? 'σ' : `σ + ${r.pi > 1 ? String(r.pi) : ''}π`);
+const sigmaPiText = (r: Pick<BondRow, 'sigma' | 'pi'>) =>
+  r.sigma === 0 ? '' : r.pi === 0 ? 'σ' : `σ + ${r.pi > 1 ? String(r.pi) : ''}π`;
 
 const bondName = (m: Molecule, r: BondRow) =>
   `${m.atoms[r.a]?.el ?? '?'}${String(r.a + 1)}–${m.atoms[r.b]?.el ?? '?'}${String(r.b + 1)}`;
@@ -32,7 +36,19 @@ export function CovalentStage() {
   const Lz = useLocalized();
   const m = useCovalentMolecule();
   usePublishCard(COVALENT_CARD);
-  const rows = useMemo(() => covalentBonds(m), [m]);
+  const course = useBondingStore((s) => s.covalentCourse);
+  const share = (line: number) => ease(gone(course, line + 1));
+  /** Only the lines already drawn count: σ first, then π. */
+  const lines = [0, 1, 2].filter((i) => share(i) >= 1).length;
+  const rows = useMemo(
+    () =>
+      covalentBonds(m).map((r) => ({
+        ...r,
+        sigma: Math.min(r.sigma, lines),
+        pi: Math.min(r.pi, Math.max(0, lines - 1)),
+      })),
+    [m, lines],
+  );
   const t = sigmaPiTotals(rows);
   const formula = prettyFormula(m.display_formula);
   return (
@@ -47,7 +63,11 @@ export function CovalentStage() {
           {t.pi}
         </span>
         <span className="chem-chip">
-          {Lz(L('Hình minh họa kiểu Lewis', 'Lewis-style illustration'))}
+          {Lz(
+            course === null
+              ? L('Hình minh họa kiểu Lewis', 'Lewis-style illustration')
+              : ILLUSTRATIVE,
+          )}
         </span>
       </div>
       <div className="bond-view__figure">
@@ -55,6 +75,8 @@ export function CovalentStage() {
           molecule={m}
           bondLabels={rows.map(sigmaPiText)}
           numbered
+          near={ease(gone(course, 0))}
+          share={share}
           label={`${Lz(L('Công thức Lewis', 'Lewis structure'))} ${formula}: σ ${String(t.sigma)}, π ${String(t.pi)}`}
         />
       </div>
@@ -75,7 +97,7 @@ export function CovalentPanel() {
         value={m.id}
         label={L('Phân tử mẫu', 'Sample molecules')}
         onPick={(covalent) => {
-          useBondingStore.setState({ covalent });
+          applyBonding({ covalent });
         }}
       />
       <div>

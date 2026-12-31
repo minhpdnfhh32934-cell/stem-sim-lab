@@ -31,6 +31,11 @@ export const KNTT = {
   ),
 } satisfies Record<string, Source>;
 
+/** How the pictures move (#495): an order to look at, not a course in time. */
+const LEWIS_STORY = L(
+  'Khi chạy, các nguyên tử lại gần nhau rồi các electron độc thân ghép thành cặp dùng chung: đó là thứ tự minh họa để dễ theo dõi, không phải diễn biến thật theo thời gian. Mỗi nguyên tử bắt đầu với đúng số electron mà nó góp vào công thức Lewis (đã tính điện tích hình thức), nên tổng số electron không đổi.',
+  'When it runs, the atoms come together and their single electrons pair up: an illustrative order that is easy to follow, not the real course in time. Each atom starts with exactly the electrons it brings to the Lewis structure (its formal charge counted), so the total number of electrons never changes.',
+);
 const PICTURE = L(
   'Hình vẽ kiểu Lewis là minh họa: vị trí nguyên tử lấy từ tọa độ 2D của dữ liệu cấu trúc (RDKit), không phải hình học thật của phân tử.',
   'The Lewis-style drawing is an illustration: atom positions are the structure data’s 2D depiction (RDKit), not the real molecular geometry.',
@@ -68,6 +73,7 @@ export const OCTET_CARD: ScienceCardData = {
       'Each species uses one Lewis structure (one resonance form) generated from SMILES by RDKit.',
     ),
     PICTURE,
+    LEWIS_STORY,
   ],
   validity: L(
     'Theo SGK, quy tắc octet chỉ đúng với các nguyên tố chu kì 2 và một số nguyên tử kim loại, phi kim điển hình; ngoài ra có các ngoại lệ (ví dụ PCl₅).',
@@ -114,6 +120,10 @@ export const IONIC_CARD: ScienceCardData = {
     L(
       'Bảng ion giữ các nhóm 1, 2, 13, 15–17; bỏ các nguyên tố á kim (As, Te) và không có đồng vị bền (Fr, Ra, At). SGK in sẵn ion của Li, Na, K, Be, Mg, Ca, Al, O, S, F, Cl, Br; ion của Rb, Cs, Sr, Ba, N, P, Se, I lấy theo OpenStax.',
       'The ion table keeps groups 1, 2, 13, 15–17; metalloids (As, Te) and elements without a stable isotope (Fr, Ra, At) are left out. The textbook prints the ions of Li, Na, K, Be, Mg, Ca, Al, O, S, F, Cl, Br; those of Rb, Cs, Sr, Ba, N, P, Se, I follow OpenStax.',
+    ),
+    L(
+      'Hình vẽ đủ số nguyên tử của một công thức. Electron rỗng ruột là electron được nhường và nhận; đường đi của chúng và việc các ion lại gần nhau là minh họa, không phải quỹ đạo hay cách các ion xếp trong tinh thể.',
+      'The picture holds all the atoms of one formula unit. The hollow electrons are the ones given and taken; their way and the ions coming together are an illustration, not trajectories or the arrangement of the ions in the crystal.',
     ),
   ],
   validity: L(
@@ -164,6 +174,11 @@ export const COVALENT_CARD: ScienceCardData = {
       'Pauling electronegativities come from the app’s periodic table, read to 2 decimals.',
     ),
     PICTURE,
+    LEWIS_STORY,
+    L(
+      'Liên kết σ được vẽ trước, liên kết π vẽ sau chỉ để đếm cho rõ; ứng dụng không mô phỏng sự xen phủ orbital.',
+      'The σ bonds are drawn first and the π bonds after them only to make the count clear; the app does not simulate the overlap of orbitals.',
+    ),
   ],
   confidence: 'qualitative',
   confidenceNote: L(

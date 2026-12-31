@@ -7,6 +7,7 @@ import { HYDRIDES } from '../data/hydrides';
 import { IONS } from '../data/ions';
 import { MOLECULES, paulingDelta, prettyFormula } from '../data/molecules';
 import { COVALENT_CARD, FORCES_CARD, IONIC_CARD, OCTET_CARD } from './cards';
+import { ionicClock } from './clock';
 import { CovalentBottom, CovalentPanel } from './CovalentViews';
 import { ForcesBottom, ForcesPanel, ForcesStage } from './ForcesViews';
 import { IonicPanel, IonicStage } from './IonicViews';
@@ -24,6 +25,9 @@ const DEFAULTS = {
   nonmetal: 'Cl',
   unit: 'C' as const,
   temperatureC: useBondingStore.getState().temperatureC,
+  octetCourse: null,
+  ionicCourse: null,
+  covalentCourse: null,
 };
 
 afterEach(() => {
@@ -204,17 +208,29 @@ describe('panels', () => {
 
   it('ionic: atom and ion are drawn on one scale, so Na⁺ is smaller than Na (053)', () => {
     const { container } = render(<IonicStage />);
-    const pictures = [...container.querySelectorAll('svg.shells')];
-    expect(pictures).toHaveLength(4);
-    expect(new Set(pictures.map((p) => p.getAttribute('viewBox'))).size).toBe(1);
-    const outer = (label: string) =>
+    const outer = (kind: string) =>
       Math.max(
-        ...[...screen.getByRole('img', { name: label }).querySelectorAll('.shells__ring')].map(
-          (c) => Number(c.getAttribute('r')),
-        ),
+        ...[
+          ...container.querySelectorAll(
+            `[data-atom="${kind}"] .shells__ring:not(.shells__ring--empty)`,
+          ),
+        ].map((c) => Number(c.getAttribute('r'))),
       );
-    expect(outer('Na⁺ (2, 8)')).toBeLessThan(outer('Na (2, 8, 1)'));
-    expect(outer('Cl⁻ (2, 8, 8)')).toBe(outer('Cl (2, 8, 7)'));
+    act(() => {
+      ionicClock.seek(0);
+    });
+    const box = container.querySelector('svg.shells')?.getAttribute('viewBox');
+    const atoms = [outer('metal'), outer('nonmetal')];
+    expect(
+      screen.getByRole('img', { name: '1 Na (2, 8, 1) · 1 Cl (2, 8, 7)' }),
+    ).toBeInTheDocument();
+    act(() => {
+      ionicClock.seek(1);
+    });
+    expect(screen.getByRole('img', { name: '1 Na⁺ (2, 8) · 1 Cl⁻ (2, 8, 8)' })).toBeInTheDocument();
+    expect(container.querySelector('svg.shells')?.getAttribute('viewBox')).toBe(box);
+    expect(outer('metal')).toBeLessThan(atoms[0] ?? 0);
+    expect(outer('nonmetal')).toBe(atoms[1]);
   });
 
   it('covalent: σ/π totals and the HF exception in the bond table', () => {
