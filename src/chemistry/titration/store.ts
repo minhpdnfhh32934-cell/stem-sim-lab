@@ -45,7 +45,7 @@ const volumeDecimals = (vMax: number) =>
 export function addedVolume(s: TitrationState): number {
   const veq = equivalenceVolume(s);
   const vb = Math.min(s.vb, maxVolume(s));
-  return Math.abs(vb - veq) <= 1e-9 * veq ? veq : vb;
+  return Math.abs(vb - veq) <= 1e-12 * veq ? veq : vb;
 }
 
 export const atEquivalence = (s: TitrationState): boolean =>

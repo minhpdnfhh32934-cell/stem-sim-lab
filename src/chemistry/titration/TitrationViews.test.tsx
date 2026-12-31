@@ -257,16 +257,26 @@ it('whatever is typed, the numbers written agree with what is said of them', () 
       const why = JSON.stringify(s);
       const places = volumePlaces(s);
       const [added, needed] = [addedVolume(s), veq].map((v) => fixedText('en', v, places));
-      expect(added === needed, why).toBe(atEquivalence(s));
+      // The side of equivalence, from the volume as it was set.
+      const over = Math.min(s.vb, maxVolume(s)) - veq;
+      const side = Math.abs(over) <= 1e-12 * veq ? 0 : Math.sign(over);
+      expect(atEquivalence(s), why).toBe(side === 0);
+      expect(added === needed, why).toBe(side === 0);
       const value = pH(s, addedVolume(s));
       for (const ind of INDICATORS) {
         const shown = Number(fixedText('en', value, pHPlaces(ind, value)).replace('−', '-'));
-        expect(Math.sign(shown - 7), why).toBe(
-          atEquivalence(s) ? 0 : Math.sign(addedVolume(s) - veq),
-        );
+        expect(Math.sign(shown - 7), why).toBe(side);
         const [is, reads] = [indicatorAt(ind, value), indicatorAt(ind, shown)];
         expect([reads.from, reads.to], why).toEqual([is.from, is.to]);
       }
     }
   }
+});
+
+it('a very small excess of NaOH is an excess, not equivalence', () => {
+  setTitration({ ca: 0.99997, va: 20.0006, cb: 1 });
+  setTitration({ vb: 20 });
+  const { container } = render(<TitrationStage />);
+  expect(container).toHaveTextContent('NaOH dư');
+  expect(container.querySelector('.tit-ph')).toHaveTextContent('pH = 7,001');
 });
