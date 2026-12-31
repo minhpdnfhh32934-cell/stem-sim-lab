@@ -213,3 +213,13 @@ it('even when they differ by a billionth', () => {
   expect(container).toHaveTextContent('10,00000000 mL');
   expect(container).toHaveTextContent('9,99999998 mL');
 });
+
+it('just short of equivalence neither the bar nor the pH reads as if it were there', () => {
+  setTitration({ ca: 0.001, va: 9.99, cb: 0.001 });
+  setTitration({ vb: 9.99 * 1.001 });
+  setTitration({ va: 10 });
+  const { container } = render(<TitrationStage />);
+  expect(container).toHaveTextContent('HCl còn dư');
+  expect(container.querySelector('.tit-ph')).toHaveTextContent('pH = 6,999');
+  expect(titrationClock.get()?.text.vi).toBe('V(NaOH) = 9,99999 mL');
+});

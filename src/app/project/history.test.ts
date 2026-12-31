@@ -5,8 +5,8 @@ import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { goHome, openTopic } from '@/app/topics';
 import { useMendel } from '@/biology/genetics/store';
-import { selectMolecule } from '@/chemistry/molecule/store';
-import { closeModule, openModule } from '@/modules/moduleStore';
+import { selectMolecule, useMoleculeStore } from '@/chemistry/molecule/store';
+import { closeModule, openModule, useModuleStore } from '@/modules/moduleStore';
 import { inductionClock } from '@/physics/induction/clock';
 import { setInduction } from '@/physics/induction/store';
 import { clearHistory, historyBackend, initHistory, latestEntry } from './history';
@@ -297,5 +297,24 @@ it('a lesson that opens with its own molecule is saved with it', async () => {
   }, 4000);
   const saved = parseSnapshot(update.mock.calls.at(-1)?.[1] ?? '');
   expect(JSON.stringify(saved)).toContain('"nh3"');
+  // Asked for again while it is open, the learner's own molecule stays.
+  selectMolecule('co2');
+  await openModule('vsepr');
+  expect(useMoleculeStore.getState().id).toBe('co2');
+  closeModule();
+  await openModule('vsepr');
+  expect(useMoleculeStore.getState().id).toBe('nh3');
+  closeModule();
+});
+
+it('a lesson shown again (after AI Teacher) keeps the molecule the learner chose', async () => {
+  await openModule('molecule3d');
+  expect(useMoleculeStore.getState().id).toBe('c2h5oh');
+  selectMolecule('ch4');
+  const Stage = useModuleStore.getState().active?.view.Stage;
+  if (!Stage) throw new Error('no stage');
+  render(createElement(Stage)).unmount();
+  render(createElement(Stage));
+  expect(useMoleculeStore.getState().id).toBe('ch4');
   closeModule();
 });

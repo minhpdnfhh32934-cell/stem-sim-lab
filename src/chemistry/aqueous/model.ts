@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import raw from '@data/acid_base_kntt.json';
+import { decimalsFor } from '@/ui/fieldText';
 import {
   loadDataset,
   LocalizedTextSchema,
@@ -104,8 +105,7 @@ export const saidOfPH = (pH: number) =>
 
 /** A pH to two decimals, or to as many as keep what is said of it true. */
 export function shownPH(pH: number): number {
-  let d = 2;
-  while (d < 12 && saidOfPH(Number(pH.toFixed(d))) !== saidOfPH(pH)) d++;
+  const d = decimalsFor(pH, 2, saidOfPH);
   return Number(pH.toFixed(d));
 }
 

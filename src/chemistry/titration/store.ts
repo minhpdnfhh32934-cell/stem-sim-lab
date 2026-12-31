@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { formatNumber, type Locale } from '@/app/i18n';
 import { INDICATORS, equivalenceVolume, type Titration } from './titration';
 
 export interface TitrationState extends Titration {
@@ -26,13 +27,35 @@ export function maxVolume(t: Titration): number {
 /** The burette is read to a 2000th of its range (V_eq is on that grid)… */
 export const VOLUME_STEPS = 2000;
 /** … so its volumes are written with these decimals: 6 at V_eq = 0.001 mL, none at 10⁵ mL. */
-export const volumeDecimals = (vMax: number) =>
+const volumeDecimals = (vMax: number) =>
   Math.max(0, Math.ceil(-Math.log10(vMax / VOLUME_STEPS) - 1e-9));
 
 /** The added volume the views use: a stored V_b beyond the current burette range shows its end. */
 export function addedVolume(s: TitrationState): number {
   return Math.min(s.vb, maxVolume(s));
 }
+
+/** From the chemistry (floating-point tolerance only): V_eq is always on the grid. */
+export function atEquivalence(s: TitrationState): boolean {
+  const veq = equivalenceVolume(s);
+  return Math.abs(addedVolume(s) - veq) <= 1e-9 * veq;
+}
+
+/** The decimals of the volumes: as many as tell V_b and V_eq apart, unless they are the same. */
+export function volumePlaces(s: TitrationState): number {
+  const [vb, veq] = [addedVolume(s), equivalenceVolume(s)];
+  let d = volumeDecimals(maxVolume(s));
+  while (!atEquivalence(s) && d < 15 && vb.toFixed(d) === veq.toFixed(d)) d++;
+  return d;
+}
+
+/** `d` decimals. 'negative': a pH of −4·10⁻¹⁵ (1 mol/L HCl) prints "0,00", not "-0,00". */
+export const fixedText = (locale: Locale, v: number, d: number) =>
+  formatNumber(locale, Number(v.toFixed(d)), {
+    minimumFractionDigits: d,
+    maximumFractionDigits: d,
+    signDisplay: 'negative',
+  });
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 

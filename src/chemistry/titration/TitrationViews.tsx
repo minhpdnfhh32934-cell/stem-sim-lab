@@ -5,6 +5,7 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { LocalizedText } from '@/core/data/dataset';
 import { XYChart } from '@/ui/charts/XYChart';
+import { decimalsFor } from '@/ui/fieldText';
 import { NumberField } from '@/ui/NumberField';
 import { PHENOLPHTHALEIN } from '../aqueous/model';
 import { L, usePublishCard } from '../common';
@@ -14,10 +15,12 @@ import {
   LIMITS,
   VOLUME_STEPS,
   addedVolume,
+  atEquivalence,
+  fixedText,
   maxVolume,
   setTitration,
   useTitrationStore,
-  volumeDecimals,
+  volumePlaces,
 } from './store';
 import {
   INDICATORS,
@@ -27,6 +30,7 @@ import {
   indicatorOf,
   pH,
   type Indicator,
+  type Titration,
 } from './titration';
 import '../chem.css';
 
@@ -47,15 +51,19 @@ function useFormat() {
   const locale = useSettingsStore((s) => s.locale);
   return {
     locale,
-    // 'negative': a pH of −4·10⁻¹⁵ (1 mol/L HCl) prints "0,00", not "-0,00".
-    fixed: (v: number, d = 2) =>
-      formatNumber(locale, v, {
-        minimumFractionDigits: d,
-        maximumFractionDigits: d,
-        signDisplay: 'negative',
-      }),
+    fixed: (v: number, d: number) => fixedText(locale, v, d),
     sig: (v: number) => formatNumber(locale, v, { maximumSignificantDigits: 4 }),
   };
+}
+
+/** A pH stays on its own side of the indicator's limits and of the pH at equivalence. */
+function pHPlaces(t: Titration, ind: Indicator, value: number): number {
+  const even = pH(t, equivalenceVolume(t));
+  const there = Math.abs(value - even) <= 1e-9;
+  return decimalsFor(value, 2, (v) => {
+    const { from, to } = indicatorAt(ind, v);
+    return `${String(from)} ${String(to)} ${there ? '' : String(Math.sign(v - even))}`;
+  });
 }
 
 function phaseText(ind: Indicator, value: number, one: (v: number) => string): LocalizedText {
@@ -148,25 +156,13 @@ export function TitrationStage() {
   const vb = addedVolume(st);
   const value = pH(st, vb);
   const nudge = vMax / 200;
-  const atEquivalence = Math.abs(vb - veq) <= 1e-9 * veq;
-  // As many decimals as tell the two volumes apart, unless they are the same.
-  let decimals = volumeDecimals(vMax);
-  while (!atEquivalence && decimals < 15 && fixed(vb, decimals) === fixed(veq, decimals))
-    decimals++;
-  const vol = (v: number) => fixed(v, decimals);
-  // Nor may the pH be written on the other side of a limit of the indicator's colour.
-  const phase = (v: number) => {
-    const { from, to } = indicatorAt(ind, v);
-    return `${String(from)} ${String(to)}`;
-  };
-  let places = 2;
-  while (places < 15 && phase(Number(value.toFixed(places))) !== phase(value)) places++;
+  const places = volumePlaces(st);
+  const vol = (v: number) => fixed(v, places);
   const running = useSyncExternalStore(
     titrationClock.subscribe,
     () => titrationClock.get()?.playing ?? false,
   );
-  // Equivalence from the chemistry (floating-point tolerance only): V_eq is always on the grid.
-  const where = atEquivalence
+  const where = atEquivalence(st)
     ? L(
         'Tại điểm tương đương: acid và base vừa đủ phản ứng.',
         'At the equivalence point: acid and base have just reacted completely.',
@@ -200,7 +196,7 @@ export function TitrationStage() {
         <Flask colour={solutionColour(ind, value)} level={vb / vMax} running={running} />
         <div className="tit-readout">
           <p className="tit-ph" aria-live={running ? 'off' : 'polite'}>
-            pH = <strong className="mono">{fixed(value, places)}</strong>
+            pH = <strong className="mono">{fixed(value, pHPlaces(st, ind, value))}</strong>
           </p>
           <p>
             <strong>{Lz(ind.name)}</strong>: {Lz(phaseText(ind, value, (v) => fixed(v, 1)))}
@@ -331,6 +327,7 @@ export function TitrationBottom() {
   const st = useTitrationStore();
   const { ca, va, cb, indicator } = st;
   const advanced = useSettingsStore((s) => s.uiMode === 'advanced');
+  const locale = useSettingsStore((s) => s.locale);
   const data = useMemo(() => {
     const t = { ca, va, cb };
     const ind = indicatorOf(indicator);
@@ -352,8 +349,14 @@ export function TitrationBottom() {
     };
     return {
       x: c.v,
+      xWrite: (vb: number) => fixedText(locale, vb, volumePlaces({ ...t, vb, indicator })),
       series: [
-        { label: 'pH', y: c.pH, at: (v: number) => pH(t, v) },
+        {
+          label: 'pH',
+          y: c.pH,
+          at: (v: number) => pH(t, v),
+          write: (y: number) => fixedText(locale, y, pHPlaces(t, ind, y)),
+        },
         {
           label: Lz(L('Điểm tương đương', 'Equivalence point')),
           y: c.v.map((v, i) => (v === veq ? (c.pH[i] ?? null) : null)),
@@ -364,12 +367,13 @@ export function TitrationBottom() {
         ...(advanced ? ind.ranges : ind.ranges.slice(0, 1)).flatMap(bands),
       ],
     };
-  }, [ca, va, cb, indicator, advanced, Lz]);
+  }, [ca, va, cb, indicator, advanced, Lz, locale]);
   return (
     <div className="gas-bottom gas-bottom--single tit-chart">
       <XYChart
         x={data.x}
         series={data.series}
+        xWrite={data.xWrite}
         xLabel={Lz(L('Thể tích NaOH đã thêm (mL)', 'NaOH added (mL)'))}
         yLabel="pH"
         yMin={0}

@@ -4,7 +4,7 @@ import { moleculeById, polarity, MOLECULES, type Molecule } from '../data/molecu
 import { polarityClock, polarityStory, vseprClock, vseprStory } from './clock';
 import { dipoleArrow } from './framing';
 import { bondPolarity } from './modules';
-import { pickAtom, QUICK_MOLECULES, selectMolecule, useMoleculeStore } from './store';
+import { pickAtom, QUICK_MOLECULES, selectMolecule, startTopic, useMoleculeStore } from './store';
 import { chain, crowd, moments } from './story';
 
 const mol = (id: string): Molecule => {
@@ -93,6 +93,7 @@ describe('bond polarity: the dipoles are added up (#495)', () => {
 
 describe('their clocks', () => {
   it('open with their own molecule and run to its end', () => {
+    startTopic('vsepr');
     vseprClock.open();
     expect(useMoleculeStore.getState()).toMatchObject({ id: 'nh3', lonePairs: true, course: 0 });
     for (let i = 0; i < 60; i++) vseprClock.advance(0.1);

@@ -1,13 +1,14 @@
-import { formatNumber, type Locale } from '@/app/i18n';
+import type { Locale } from '@/app/i18n';
 import { storeClock } from '@/modules/clock';
 import { L } from '../common';
 import {
   VOLUME_STEPS,
   addedVolume,
+  fixedText,
   maxVolume,
   setTitration,
   useTitrationStore,
-  volumeDecimals,
+  volumePlaces,
 } from './store';
 
 /** The burette runs from 0 to its end (twice the equivalence volume): a volume, not a time. */
@@ -16,9 +17,8 @@ export const titrationClock = storeClock(
   (s) => {
     const to = maxVolume(s);
     const vb = addedVolume(s);
-    const d = volumeDecimals(to);
-    const text = (locale: Locale) =>
-      `V(NaOH) = ${formatNumber(locale, vb, { minimumFractionDigits: d, maximumFractionDigits: d })} mL`;
+    const d = volumePlaces(s);
+    const text = (locale: Locale) => `V(NaOH) = ${fixedText(locale, vb, d)} mL`;
     return {
       kind: 'sweep',
       at: vb,

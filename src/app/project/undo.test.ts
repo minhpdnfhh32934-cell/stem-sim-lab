@@ -186,6 +186,7 @@ describe('undo around the opening run of a lesson', () => {
     selectMolecule('co2');
     useModuleStore.setState({ active: { id: 'vsepr', view: vsepr } });
     const off = initUndo();
+    vsepr.start?.();
     vseprClock.open();
     expect(useMoleculeStore.getState().id).toBe('nh3');
     vseprClock.rest();

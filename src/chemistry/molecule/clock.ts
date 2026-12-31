@@ -3,7 +3,7 @@ import type { StoryStep } from '@/biology/view3d/primitives/story';
 import type { ModuleClock } from '@/modules/clock';
 import { L, step } from '../common';
 import { moleculeById, polarity } from '../data/molecules';
-import { startTopic, useMoleculeStore, type MoleculeState, type MoleculeTopic } from './store';
+import { useMoleculeStore, type MoleculeState } from './store';
 import { crowd, moments } from './story';
 
 const SPREAD = [
@@ -96,26 +96,14 @@ export function polarityStory(id: string): readonly StoryStep[] | null {
       ];
 }
 
-const clockOf = (
-  topic: MoleculeTopic,
-  story: (id: string) => readonly StoryStep[] | null,
-): ModuleClock => {
-  const clock = storyClock<MoleculeState>(
+const clockOf = (story: (id: string) => readonly StoryStep[] | null): ModuleClock =>
+  storyClock<MoleculeState>(
     useMoleculeStore,
     (s) => (s.query.trim() ? null : story(s.id)),
     ({ course = null }) => {
       useMoleculeStore.setState({ course });
     },
   );
-  return {
-    ...clock,
-    // Its molecule first: the opening run is that molecule's.
-    open: () => {
-      startTopic(topic);
-      clock.open();
-    },
-  };
-};
 
-export const vseprClock = clockOf('vsepr', vseprStory);
-export const polarityClock = clockOf('bondPolarity', polarityStory);
+export const vseprClock = clockOf(vseprStory);
+export const polarityClock = clockOf(polarityStory);

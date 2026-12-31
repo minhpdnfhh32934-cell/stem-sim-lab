@@ -3,7 +3,7 @@ import type { ModuleView } from '@/modules/types';
 import { L } from '../common';
 import { BondTable } from './BondTable';
 import { polarityClock, vseprClock } from './clock';
-import { useMoleculeStore } from './store';
+import { startTopic, useMoleculeStore } from './store';
 import {
   Molecule3dPanel,
   Molecule3dStage,
@@ -25,6 +25,9 @@ export const molecule3d: ModuleView = {
   Bottom: BondTable,
   bottomTitle,
   state,
+  start: () => {
+    startTopic('molecule3d');
+  },
 };
 export const vsepr: ModuleView = {
   title: L('Hình học phân tử (VSEPR)', 'Molecular geometry (VSEPR)'),
@@ -33,6 +36,9 @@ export const vsepr: ModuleView = {
   Bottom: BondTable,
   bottomTitle,
   state,
+  start: () => {
+    startTopic('vsepr');
+  },
   clock: vseprClock,
 };
 export const bondPolarity: ModuleView = {
@@ -42,5 +48,8 @@ export const bondPolarity: ModuleView = {
   Bottom: BondTable,
   bottomTitle,
   state,
+  start: () => {
+    startTopic('bondPolarity');
+  },
   clock: polarityClock,
 };

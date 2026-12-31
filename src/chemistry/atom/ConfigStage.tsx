@@ -27,8 +27,8 @@ const SHELL_LETTERS = ['K', 'L', 'M', 'N', 'O', 'P', 'Q'];
 const CARD: ScienceCardData = {
   title: L('Cấu hình electron', 'Electron configuration'),
   model: L(
-    'Cấu hình electron trạng thái cơ bản của nguyên tử tự do, lấy từ bảng dữ liệu (NIST): kết quả thực nghiệm tới Z = 103, tính theo lý thuyết với Z lớn hơn. Không suy ra từ quy tắc Aufbau.',
-    'Ground-state configuration of the free atom, taken from the data table (NIST): experimental up to Z = 103, theoretical above. Not derived from the Aufbau rule.',
+    'Cấu hình electron trạng thái cơ bản của nguyên tử tự do, lấy từ bảng dữ liệu (NIST). Không suy ra từ quy tắc Aufbau.',
+    'Ground-state configuration of the free atom, taken from the data table (NIST). Not derived from the Aufbau rule.',
   ),
   equations: [
     {

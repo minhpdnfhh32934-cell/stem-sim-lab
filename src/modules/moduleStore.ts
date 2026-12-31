@@ -30,8 +30,11 @@ export async function openModule(id: string): Promise<void> {
     // Only now: the lesson before it runs, and is measured, until this one is there.
     usePerfStore.setState({ degraded: false, coarse: false });
     // Its opening run ends where it was going: the next lesson may share its choice (the element).
-    useModuleStore.getState().active?.view.clock?.rest();
+    const before = useModuleStore.getState().active?.view;
+    before?.clock?.rest();
     useModuleStore.setState({ active: { id, view }, loading: false });
+    // Asked for again while it is open: what the learner chose stays.
+    if (before !== view) view.start?.();
     view.clock?.open();
   } catch (e) {
     if (mine !== seq) return;
