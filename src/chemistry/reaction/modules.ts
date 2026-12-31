@@ -7,7 +7,8 @@ import { BalanceStage } from './BalanceStage';
 import { ReactionBottom } from './ReactionBottom';
 import { ReactionPanel } from './ReactionPanel';
 import { ReactionStage } from './ReactionStage';
-import { selectReaction, useReactionStore } from './store';
+import { balanceClock } from './balanceStory';
+import { selectReaction, useReactionStore, writeEquation } from './store';
 
 export const reactionLibrary: ModuleView = {
   title: L('Thư viện phản ứng', 'Reaction library'),
@@ -27,5 +28,8 @@ export const equationBalancing: ModuleView = {
   title: L('Cân bằng phương trình', 'Equation balancing'),
   Stage: BalanceStage,
   Panel: BalancePanel,
-  state: bindStore(useReactionStore, ['equation']),
+  clock: balanceClock,
+  state: bindStore(useReactionStore, ['equation'], ({ equation }) => {
+    if (typeof equation === 'string') writeEquation(equation);
+  }),
 };

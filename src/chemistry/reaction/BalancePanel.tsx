@@ -1,7 +1,7 @@
 import { useLocalized } from '@/app/i18n/localized';
 import { L } from '../common';
 import { formatEquationText } from '../formula';
-import { useReactionStore } from './store';
+import { useReactionStore, writeEquation } from './store';
 import '../chem.css';
 
 const EXAMPLES = [
@@ -35,7 +35,7 @@ export function BalancePanel() {
             type="button"
             aria-pressed={ex === text}
             onClick={() => {
-              useReactionStore.setState({ equation: ex });
+              writeEquation(ex);
             }}
           >
             {formatEquationText(ex)}

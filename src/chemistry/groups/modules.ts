@@ -1,7 +1,7 @@
 import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { IA_TITLE, IIA_TITLE, TM_TITLE } from './card';
-import { groupIAClock, groupIIAClock } from './clock';
+import { groupIAClock, groupIIAClock, transitionClock } from './clock';
 import { IaBottom, IaPanel, IaStage, IiaBottom, IiaPanel, IiaStage } from './sblockViews';
 import { setIa, setIia, setTm, useIaStore, useIiaStore, useTmStore } from './store';
 import { L } from './text';
@@ -37,4 +37,5 @@ export const transitionMetals: ModuleView = {
   Bottom: TmBottom,
   bottomTitle: L('Bảng số liệu của SGK', 'Data from the textbook'),
   state: bindStore(useTmStore, ['tab', 'prop', 'metal', 'charge', 'v'], setTm),
+  clock: transitionClock,
 };

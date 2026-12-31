@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { Told } from '@/biology/storyClock';
 import { checkedTemperature, sweepRange } from '../temperature';
 import {
   ANIONS,
@@ -102,7 +103,8 @@ export const TM_PROPS = ['mp', 'density', 'conductivity', 'thermal', 'hardness']
 export type TmProp = (typeof TM_PROPS)[number];
 export const TM_IDS = TRANSITION.map((m) => m.id);
 
-export interface TmState {
+/** `course`: the place in the story of the ion (null: the ion). Never saved. */
+export interface TmState extends Told {
   tab: TmTab;
   prop: TmProp;
   metal: string;
@@ -118,9 +120,10 @@ export const useTmStore = create<TmState>()(() => ({
   metal: 'Fe',
   charge: 2,
   v: 5,
+  course: null,
 }));
 
-export function setTm(patch: Partial<Record<keyof TmState, unknown>>): void {
+export function setTm(patch: Partial<Record<Exclude<keyof TmState, 'course'>, unknown>>): void {
   const s = useTmStore.getState();
   useTmStore.setState({
     tab: one(TM_TABS, patch.tab, s.tab),
@@ -128,5 +131,6 @@ export function setTm(patch: Partial<Record<keyof TmState, unknown>>): void {
     metal: one(TM_IDS, patch.metal, s.metal),
     charge: Math.round(num(patch.charge, 1, 7, s.charge)),
     v: num(patch.v, 0, 25, s.v),
+    course: null,
   });
 }

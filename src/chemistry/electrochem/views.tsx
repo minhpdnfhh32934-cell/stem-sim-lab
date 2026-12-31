@@ -6,8 +6,10 @@ import type { LocalizedText } from '@/core/data/dataset';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { ActionRow, ChoiceGroup } from '@/ui/ModuleControls';
+import { gone } from '@/biology/view3d/primitives/story';
 import { AlphaCanvas } from './AlphaCanvas';
-import { EC_TITLE, L, electrochemCard } from './card';
+import { AT_ONCE, EC_TITLE, L, electrochemCard } from './card';
+import { drawMarks, exchange, marksAt } from './exchange';
 import { emfText, volts } from './format';
 import {
   BOOK_CELLS,
@@ -51,7 +53,7 @@ function useLocale(): Locale {
 function SeriesView() {
   const Lz = useLocalized();
   const locale = useLocale();
-  const { a, b } = useElectrochemStore();
+  const { a, b, course } = useElectrochemStore();
   const ca = couple(a);
   const cb = couple(b);
   const r = reaction(ca, cb);
@@ -61,6 +63,7 @@ function SeriesView() {
         first={ca}
         second={cb}
         r={r}
+        u={gone(course, 0)}
         label={Lz(
           L(
             `Dãy điện hóa: ${coupleLabel(ca)} ${volts(locale, ca)} V, ${coupleLabel(cb)} ${volts(locale, cb)} V`,
@@ -91,7 +94,7 @@ function SeriesView() {
 function CellView() {
   const Lz = useLocalized();
   const locale = useLocale();
-  const { x, y } = useElectrochemStore();
+  const { x, y, course } = useElectrochemStore();
   const c = cell(couple(x), couple(y));
   const ref = useCanvas(
     ({ ctx, width, css }) => {
@@ -127,7 +130,7 @@ function CellView() {
         // Outside: the salt bridge passes on the inner side of each electrode.
         ctx.fillText(side.element, xc + (xc === xl ? -30 : 30), 130);
         ctx.font = '13px system-ui, sans-serif';
-        ctx.fillText(`${termText(side.ox[0]?.[1] ?? '')} 1 M`, xc, bottom - 14);
+        ctx.fillText(`${termText(side.ox[0]?.[1] ?? '')} 1 M`, xc, bottom - 5);
       }
       // Salt bridge.
       ctx.strokeStyle = css('--text-muted');
@@ -155,6 +158,22 @@ function CellView() {
       ctx.lineTo(xr, 44);
       ctx.lineTo(xr, 110);
       ctx.stroke();
+      // The electrons pass behind the meter.
+      const marks = marksAt(
+        exchange(c.reaction),
+        { leave: gone(course, 0), wire: gone(course, 1), take: gone(course, 2) },
+        { x: xl, top: 110, liquid, row: 186, out: -1 },
+        { x: xr, top: 110, liquid, row: 186, out: 1 },
+        [
+          [xl, 110],
+          [xl, 44],
+          [xr, 44],
+          [xr, 110],
+        ],
+      );
+      drawMarks(ctx, css, marks);
+      ctx.fillStyle = css('--bg-stage');
+      ctx.fillRect(cx - 60, 22, 120, 44);
       ctx.strokeRect(cx - 60, 22, 120, 44);
       ctx.fillStyle = css('--text');
       ctx.font = 'bold 18px system-ui, sans-serif';
@@ -190,7 +209,7 @@ function CellView() {
       ctx.fillText(cathodeText(c.cathode), xr, bottom + 48);
     },
     false,
-    [x, y, locale],
+    [x, y, locale, course],
   );
   if (!c) {
     return (
@@ -230,6 +249,7 @@ function CellView() {
 export function ElectrochemStage() {
   const Lz = useLocalized();
   const tab = useElectrochemStore((s) => s.tab);
+  const told = useElectrochemStore((s) => s.course !== null);
   const card = useMemo(() => electrochemCard(), []);
   usePublishCard(card);
   return (
@@ -239,6 +259,7 @@ export function ElectrochemStage() {
           <strong className="stage__hud-title">{Lz(EC_TITLE)}</strong>
         </span>
         <span className="chem-chip">{Lz(TAB_NAME[tab])}</span>
+        {told && tab === 'cell' && <span className="chem-chip">{Lz(AT_ONCE)}</span>}
       </div>
       {tab === 'series' ? <SeriesView /> : <CellView />}
     </div>

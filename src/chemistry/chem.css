@@ -922,7 +922,29 @@
   letter-spacing: 0.02em;
 }
 .rx-table {
-  max-width: 24rem;
+  max-width: 34rem;
+}
+/* Left and right side of the equation, one bar each: as long as each other once they agree. */
+.chem-table .rx-bars {
+  width: 50%;
+  vertical-align: middle;
+}
+.rx-bars span {
+  display: block;
+  height: 7px;
+  margin: 2px 0;
+  border-radius: 2px;
+  background: var(--chart-1);
+}
+.rx-bars span + span {
+  background: var(--chart-4);
+}
+.rx-bars__same {
+  color: var(--success);
+  font-weight: 700;
+}
+.rx-bars__not {
+  color: var(--text-muted);
 }
 .rx-list button {
   align-items: center;

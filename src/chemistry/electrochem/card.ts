@@ -6,6 +6,12 @@ export const L = (vi: string, en: string): LocalizedText => ({ vi, en });
 
 export const EC_TITLE = L('Thế điện cực và nguồn điện hóa học', 'Electrode potentials and cells');
 
+/** The steps of a picture are one after another only to be seen. */
+export const AT_ONCE = L(
+  'Minh họa: thật ra các bước này xảy ra cùng lúc',
+  'Illustration: in fact these steps happen at the same time',
+);
+
 export function electrochemCard(): ScienceCardData {
   return {
     title: EC_TITLE,

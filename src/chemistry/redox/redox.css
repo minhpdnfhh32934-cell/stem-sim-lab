@@ -53,17 +53,17 @@
   align-self: flex-end;
 }
 .redox-facts {
-  display: grid;
-  gap: var(--space-1);
+  columns: 2;
   margin: var(--space-3) 0;
   font-size: var(--text-content);
 }
 .redox-facts dt {
-  margin-top: var(--space-2);
+  break-after: avoid;
   font-weight: 600;
 }
 .redox-facts dd {
-  margin: 0;
+  break-inside: avoid;
+  margin: 0 0 var(--space-3);
 }
 .redox-half {
   display: flex;
@@ -77,4 +77,45 @@
   min-width: 2.5rem;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
+}
+/* The electrons of the equation going from the atoms that give them to those that take them. */
+.redox-move {
+  margin: var(--space-3) 0 0;
+}
+.redox-move svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.redox-move text {
+  fill: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.redox-move .redox-move__n {
+  fill: var(--accent);
+  font-size: 13px;
+}
+.redox-move circle {
+  fill: var(--bg-panel);
+  stroke-width: 2;
+}
+.redox-move__giver circle {
+  stroke: var(--chart-1);
+}
+.redox-move__taker circle {
+  stroke: var(--chart-4);
+}
+.redox-move circle.redox-move__e {
+  fill: var(--chart-3);
+  stroke: var(--bg-stage);
+  stroke-width: 1;
+}
+.redox-move figcaption {
+  margin-top: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.redox-move figcaption strong {
+  color: var(--text);
 }

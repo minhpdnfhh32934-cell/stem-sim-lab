@@ -2,6 +2,7 @@ import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { L } from '../common';
 import { TITLE } from './card';
+import { nsClock } from './clock';
 import { setNs, useNsStore } from './store';
 import { NsBottom, NsPanel, NsStage } from './views';
 
@@ -12,5 +13,6 @@ export const nitrogenSulfur: ModuleView = {
   Panel: NsPanel,
   Bottom: NsBottom,
   bottomTitle: L('Phản ứng trong SGK', 'Reactions in the textbook'),
-  state: bindStore(useNsStore, ['element', 'selected', 'extraN', 'extraS'], setNs),
+  clock: nsClock,
+  state: bindStore(useNsStore, ['element', 'selected', 'reaction', 'extraN', 'extraS'], setNs),
 };

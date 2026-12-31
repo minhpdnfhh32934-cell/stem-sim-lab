@@ -1,6 +1,7 @@
 import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { EC_TITLE, L, METAL_TITLE } from './card';
+import { electrochemClock, metalClock } from './clock';
 import { setMetal, useMetalStore } from './metalStore';
 import { MetalBottom, MetalPanel, MetalStage } from './metalViews';
 import { setElectrochem, useElectrochemStore } from './store';
@@ -13,6 +14,7 @@ export const electrodePotential: ModuleView = {
   Panel: ElectrochemPanel,
   Bottom: ElectrochemBottom,
   bottomTitle: L('Bảng 15.1 của SGK', 'The textbook’s Table 15.1'),
+  clock: electrochemClock,
   state: bindStore(useElectrochemStore, ['tab', 'a', 'b', 'x', 'y'], setElectrochem),
 };
 
@@ -23,5 +25,6 @@ export const metalProperties: ModuleView = {
   Panel: MetalPanel,
   Bottom: MetalBottom,
   bottomTitle: L('Bảng số liệu của SGK', 'Data from the textbook'),
+  clock: metalClock,
   state: bindStore(useMetalStore, ['tab', 'metal', 'reagent', 'salt'], setMetal),
 };

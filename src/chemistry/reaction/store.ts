@@ -1,7 +1,9 @@
 import { create } from 'zustand';
+import type { Told } from '@/biology/storyClock';
 import { reactionById, type ReactionCategory } from '../data/reactions';
 
-export interface ReactionState {
+/** `course`: the place in the balancer's story (null: balanced). Never saved. */
+export interface ReactionState extends Told {
   id: string;
   /**
    * Position on the time bar: the mechanism's frame (fractional between two), or without a
@@ -27,7 +29,13 @@ export const useReactionStore = create<ReactionState>()(() => ({
   query: '',
   category: 'all',
   equation: 'Fe + O2 -> Fe2O3',
+  course: null,
 }));
+
+/** An equation typed or picked: its own answer, the story of the one before it is left. */
+export function writeEquation(equation: string): void {
+  useReactionStore.setState({ equation, course: null });
+}
 
 /** The last position: the products of the mechanism, or every substance counted. */
 export function lastPosition(id: string): number {

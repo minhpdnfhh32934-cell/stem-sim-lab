@@ -19,6 +19,8 @@
 .ns-axis__tick {
   position: absolute;
   top: 8px;
+  /* Clear of the atom on the line. */
+  padding-top: 6px;
   transform: translateX(-50%);
   color: var(--text-muted);
 }
@@ -127,4 +129,34 @@
   text-align: left;
   border-bottom: 1px solid var(--border);
   vertical-align: top;
+}
+/* The element's atoms going along the axis in the chosen reaction. */
+.ns-move {
+  position: absolute;
+  top: -2px;
+  height: 6px;
+  border-radius: 3px;
+  background: currentColor;
+}
+.ns-move--up {
+  color: var(--chart-1);
+}
+.ns-move--down {
+  color: var(--chart-4);
+}
+.ns-move__atom {
+  position: absolute;
+  top: 1px;
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: var(--bg-panel);
+  font-weight: 700;
+}
+.ns-table .btn[aria-pressed='true'] {
+  background: var(--accent-soft);
 }

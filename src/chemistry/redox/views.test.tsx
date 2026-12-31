@@ -133,6 +133,7 @@ describe('Phản ứng oxi hóa – khử (HH10 Bài 15)', () => {
     expect(useRedoxStore.getState()).toEqual({
       id: 'ostwald',
       equation: 'NH3 + O2 -> NO + H2O',
+      course: null,
     });
     redox.state?.set({ id: 'no-such-reaction' });
     expect(useRedoxStore.getState().id).toBe('ostwald');
