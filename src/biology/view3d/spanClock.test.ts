@@ -54,7 +54,8 @@ describe('population lessons on the time bar (#495)', () => {
     lvClock.play(false);
     lvClock.seek(30);
     lvClock.step();
-    expect(useLv3D.getState()).toMatchObject({ page: 4, t: 1 });
+    // A step is 1/32 of the span: 25 of its 800 computed samples.
+    expect(useLv3D.getState()).toMatchObject({ page: 4, t: 30 / 32 });
   });
 
   it('other inputs are another run: its first span, at the same share of it', () => {

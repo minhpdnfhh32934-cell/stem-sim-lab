@@ -721,7 +721,8 @@ export class CircuitView {
       }
     }
     const s = this.game.circuits.supply(board, this.supplied);
-    if (unchanged(view.supply, decimalMark(this.game.texts), s.volts, s.amps, s.limited ? 1 : 0)) return;
+    if (unchanged(view.supply, decimalMark(this.game.texts), s.volts, s.amps, s.limited ? 1 : 0))
+      return;
     this.write(
       view.supply,
       [
