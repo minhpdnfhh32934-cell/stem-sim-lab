@@ -55,7 +55,7 @@ Cũ nhất ở trên. Cột "Ngày phát hành" chỉ ghi ngày khi có GitHub R
 | 0.13.2 | Đã phát hành | 30/12/2026 (đã xác minh) | [#509](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/509), [#511](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/511) | [v0.13.2](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.2) |
 | 0.13.3 | Đã gộp, chưa phát hành | Chưa phát hành | [#512](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/512) | — |
 | 0.14.0 | Đã gộp, chưa phát hành | Chưa phát hành | [#508](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/508), [#513](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/513), [#517](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/517) | — |
-| 0.15.0 | Đang xét duyệt | Chưa phát hành | — | — |
+| 0.15.0 | Đang xét duyệt | Chưa phát hành | [#518](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/518) | — |
 
 ### Các mốc phát triển
 
@@ -98,7 +98,7 @@ Cũ nhất ở trên. Cột "Ngày phát hành" chỉ ghi ngày khi có GitHub R
 
 ### 0.15.0 (Đang xét duyệt)
 
-Bản 0.15.0 cho máy tính: thêm 40 bài Hóa học và Sinh học tự chuyển động trên thanh thời gian chung, chơi SimLab 3D bằng tay trước camera dễ hơn, và lưu tệp an toàn hơn. Bản này cần cài bộ cài mới.
+Bản 0.15.0 cho máy tính: thêm 58 bài Hóa học và Sinh học tự chuyển động trên thanh thời gian chung, chơi SimLab 3D bằng tay trước camera dễ hơn, và lưu tệp an toàn hơn. Bản này cần cài bộ cài mới.
 
 - Trạng thái: Đang xét duyệt.
 - Kênh phân phối: GitHub Releases: bộ cài Windows và cập nhật trong app.
@@ -109,7 +109,7 @@ Bản 0.15.0 cho máy tính: thêm 40 bài Hóa học và Sinh học tự chuy�
 | --- | --- | --- |
 | Bắt đầu phát triển | 30/12/2026 | `2026-12-30` |
 | Commit đầu tiên | 30/12/2026 16:41 | `2026-12-30T16:41:48+07:00` |
-| Commit cuối cùng | 31/12/2026 04:44 | `2026-12-31T04:44:48+07:00` |
+| Commit cuối cùng | 31/12/2026 10:01 | `2026-12-31T10:01:06+07:00` |
 | Gộp vào nhánh (merge) | Chưa xác minh được | — |
 | Dựng bộ cài (GitHub Actions) | Chưa xác minh được | — |
 | Phát hành (GitHub Release) | Chưa xác minh được | — |
@@ -117,7 +117,7 @@ Bản 0.15.0 cho máy tính: thêm 40 bài Hóa học và Sinh học tự chuy�
 
 **Tính năng mới**
 
-- Thêm 40 bài Hóa học và Sinh học tự chạy khi mở, trên cùng một thanh thời gian: bấm chạy, dừng, kéo tới lui hoặc đi từng bước. Trên máy đã chọn giảm chuyển động, bài mở ra ở trạng thái dừng.
+- Thêm 58 bài Hóa học và Sinh học tự chạy khi mở, trên cùng một thanh thời gian: bấm chạy, dừng, kéo tới lui hoặc đi từng bước. Trên máy đã chọn giảm chuyển động, bài mở ra ở trạng thái dừng.
 - SimLab 3D bằng tay trước camera: nắm tay lại để kéo các bộ phận mà chuột kéo được; khi một vật có nhiều việc để làm, trò chơi hiện bảng cho bạn chọn. Đây vẫn là tính năng thử nghiệm.
 - AI Teacher: khi câu hỏi có thể là lời kêu cứu, một thẻ ghi số điện thoại hỗ trợ hiện cạnh câu hỏi; câu hỏi của bạn vẫn được gửi.
 
@@ -139,12 +139,11 @@ Bản 0.15.0 cho máy tính: thêm 40 bài Hóa học và Sinh học tự chuy�
 **Vấn đề đã biết**
 
 - SimLab 3D: lần đầu đổi sang chất lượng hình Cao khi đang chơi, hình có thể đứng hơn mười giây.
-- 18 bài Hóa học chưa chuyển sang thanh thời gian chung; các bài đó vẫn dùng như trước.
 - Nội dung khoa học ghi "Đang chờ giáo viên duyệt" vẫn đang chờ giáo viên xem lại.
 
 **Điểm nổi bật trong app**
 
-- Thêm 40 bài Hóa học và Sinh học tự chuyển động: chạy, dừng, kéo tới lui trên một thanh thời gian.
+- Thêm 58 bài Hóa học và Sinh học tự chuyển động: chạy, dừng, kéo tới lui trên một thanh thời gian.
 - SimLab 3D bằng tay trước camera (thử nghiệm): nắm tay để cầm và kéo dụng cụ dễ hơn.
 - SimLab 3D: túi đồ, thẻ nhiệm vụ và đồ thị theo đúng việc bạn đang làm.
 - Lưu tệp an toàn hơn: bản cũ chỉ được thay khi bản mới đã ghi xong.
@@ -153,7 +152,7 @@ Bản 0.15.0 cho máy tính: thêm 40 bài Hóa học và Sinh học tự chuy�
 **Bằng chứng**
 
 - devStart: yêu cầu của người dùng chiều 30/12/2026
-- firstCommit: 8158d5c2 2026-12-30T16:41:48+07:00, lastCommit: 67e4130b 2026-12-31T04:44:48+07:00 (git log --no-merges origin/main..HEAD, trước commit ghi chú này)
+- firstCommit: 8158d5c2 2026-12-30T16:41:48+07:00, lastCommit: 8344575f 2026-12-31T10:01:06+07:00 (git log --no-merges origin/main..HEAD, trước commit ghi chú này)
 - Phần lõi: src-tauri/src/files.rs (lưu tệp: ghi bản mới trọn vẹn rồi mới thay bản cũ), nên số phiên bản của phần lõi cũng lên 0.15.0
 - Cách đọc số mới trong câu trả lời của AI không nằm trong bản này: soát chéo 31/12/2026 chưa cho gộp.
 
@@ -2705,7 +2704,6 @@ Mô phỏng 3D Sinh học xuất hiện lần đầu ở phiên bản 0.6.0 (Đ�
 ### Vấn đề đã biết của bản mới nhất (0.15.0, Đang xét duyệt)
 
 - SimLab 3D: lần đầu đổi sang chất lượng hình Cao khi đang chơi, hình có thể đứng hơn mười giây.
-- 18 bài Hóa học chưa chuyển sang thanh thời gian chung; các bài đó vẫn dùng như trước.
 - Nội dung khoa học ghi "Đang chờ giáo viên duyệt" vẫn đang chờ giáo viên xem lại.
 
 ### Phiên bản chưa phát hành hoặc chưa xác minh
@@ -2736,7 +2734,7 @@ Kho mã: [https://github.com/minhpdnfhh32934-cell/stem-sim-lab](https://github.c
 
 | Phiên bản | Tag | Commit của tag | GitHub Release | PR | Commit (đầu → cuối) | Nhánh |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.15.0 | — | — | — | — | `67e4130b` | `release/0.15.0` |
+| 0.15.0 | — | — | — | [#518](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/518) | `8344575f` | `release/0.15.0` |
 | 0.14.0 | — | — | — | [#508](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/508), [#513](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/513), [#517](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/517) | `51553467` | `feat/3d-biology`, `feat/game-3d` |
 | 0.13.3 | — | — | — | [#512](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/512) | `f9fb6236` | `fix/0133-library` |
 | 0.13.2 | `v0.13.2` | `11b5415a9aeff4f5df173c5d985f17221cb7b69e` | [Release v0.13.2](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.2) | [#509](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/509), [#511](https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/511) | `e840a45d` → `78f7e8f0` | `fix/0132`, `fix/0132-app` |

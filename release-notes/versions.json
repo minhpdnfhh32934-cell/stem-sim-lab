@@ -188,7 +188,7 @@
       "dates": {
         "devStart": "2026-12-30",
         "firstCommit": "2026-12-30T16:41:48+07:00",
-        "lastCommit": "2026-12-31T04:44:48+07:00",
+        "lastCommit": "2026-12-31T10:01:06+07:00",
         "merged": null,
         "built": null,
         "released": null,
@@ -196,7 +196,7 @@
       },
       "evidence": [
         "devStart: yêu cầu của người dùng chiều 30/12/2026",
-        "firstCommit: 8158d5c2 2026-12-30T16:41:48+07:00, lastCommit: 67e4130b 2026-12-31T04:44:48+07:00 (git log --no-merges origin/main..HEAD, trước commit ghi chú này)",
+        "firstCommit: 8158d5c2 2026-12-30T16:41:48+07:00, lastCommit: 8344575f 2026-12-31T10:01:06+07:00 (git log --no-merges origin/main..HEAD, trước commit ghi chú này)",
         "Phần lõi: src-tauri/src/files.rs (lưu tệp: ghi bản mới trọn vẹn rồi mới thay bản cũ), nên số phiên bản của phần lõi cũng lên 0.15.0",
         "Cách đọc số mới trong câu trả lời của AI không nằm trong bản này: soát chéo 31/12/2026 chưa cho gộp."
       ],
@@ -207,19 +207,19 @@
         "tag": null,
         "tagSha": null,
         "releaseUrl": null,
-        "prs": [],
-        "commits": ["67e4130b"],
+        "prs": [518],
+        "commits": ["8344575f"],
         "branches": ["release/0.15.0"]
       },
       "publicNotes": {
         "summary": {
-          "vi": "Bản 0.15.0 cho máy tính: thêm 40 bài Hóa học và Sinh học tự chuyển động trên thanh thời gian chung, chơi SimLab 3D bằng tay trước camera dễ hơn, và lưu tệp an toàn hơn. Bản này cần cài bộ cài mới.",
-          "en": "Version 0.15.0 for computers: 40 more Chemistry and Biology lessons move by themselves on the shared time bar, playing SimLab 3D by hand in front of the camera is easier, and saving files is safer. This version needs the new installer."
+          "vi": "Bản 0.15.0 cho máy tính: thêm 58 bài Hóa học và Sinh học tự chuyển động trên thanh thời gian chung, chơi SimLab 3D bằng tay trước camera dễ hơn, và lưu tệp an toàn hơn. Bản này cần cài bộ cài mới.",
+          "en": "Version 0.15.0 for computers: 58 more Chemistry and Biology lessons move by themselves on the shared time bar, playing SimLab 3D by hand in front of the camera is easier, and saving files is safer. This version needs the new installer."
         },
         "added": [
           {
-            "vi": "Thêm 40 bài Hóa học và Sinh học tự chạy khi mở, trên cùng một thanh thời gian: bấm chạy, dừng, kéo tới lui hoặc đi từng bước. Trên máy đã chọn giảm chuyển động, bài mở ra ở trạng thái dừng.",
-            "en": "40 more Chemistry and Biology lessons play when they open, on one shared time bar: play, pause, drag back and forth, or go step by step. With reduced motion on, they open paused.",
+            "vi": "Thêm 58 bài Hóa học và Sinh học tự chạy khi mở, trên cùng một thanh thời gian: bấm chạy, dừng, kéo tới lui hoặc đi từng bước. Trên máy đã chọn giảm chuyển động, bài mở ra ở trạng thái dừng.",
+            "en": "58 more Chemistry and Biology lessons play when they open, on one shared time bar: play, pause, drag back and forth, or go step by step. With reduced motion on, they open paused.",
             "area": "ui"
           },
           {
@@ -293,11 +293,6 @@
             "area": "ui"
           },
           {
-            "vi": "18 bài Hóa học chưa chuyển sang thanh thời gian chung; các bài đó vẫn dùng như trước.",
-            "en": "18 Chemistry lessons are not on the shared time bar yet; they work as before.",
-            "area": "ui"
-          },
-          {
             "vi": "Nội dung khoa học ghi \"Đang chờ giáo viên duyệt\" vẫn đang chờ giáo viên xem lại.",
             "en": "Science content marked \"Awaiting teacher review\" is still waiting for a teacher to read it.",
             "area": "ui"
@@ -307,8 +302,8 @@
       "notesReady": true,
       "learnerHighlights": [
         {
-          "vi": "Thêm 40 bài Hóa học và Sinh học tự chuyển động: chạy, dừng, kéo tới lui trên một thanh thời gian.",
-          "en": "40 more Chemistry and Biology lessons move by themselves: play, pause and drag on one time bar.",
+          "vi": "Thêm 58 bài Hóa học và Sinh học tự chuyển động: chạy, dừng, kéo tới lui trên một thanh thời gian.",
+          "en": "58 more Chemistry and Biology lessons move by themselves: play, pause and drag on one time bar.",
           "area": "ui"
         },
         {

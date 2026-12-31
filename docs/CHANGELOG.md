@@ -6,11 +6,11 @@ Mọi thay đổi đáng chú ý của SimLab (tên cũ: STEM Sim Lab), bản m�
 
 _Bản cho máy tính, làm theo yêu cầu của người dùng chiều 30/12/2026 ("tiếp tục hoàn thiện các công việc còn lại cho tới khi xong toàn bộ thì up lên bản 0.15"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) có đổi cách lưu tệp, nên người đang dùng bản cũ cần cài bộ cài mới._
 
-Bản 0.15.0 cho máy tính: thêm 40 bài Hóa học và Sinh học tự chuyển động trên thanh thời gian chung, chơi SimLab 3D bằng tay trước camera dễ hơn, và lưu tệp an toàn hơn. Bản này cần cài bộ cài mới.
+Bản 0.15.0 cho máy tính: thêm 58 bài Hóa học và Sinh học tự chuyển động trên thanh thời gian chung, chơi SimLab 3D bằng tay trước camera dễ hơn, và lưu tệp an toàn hơn. Bản này cần cài bộ cài mới.
 
 ### Added
 
-- Thêm 40 bài Hóa học và Sinh học tự chạy khi mở, trên cùng một thanh thời gian: bấm chạy, dừng, kéo tới lui hoặc đi từng bước. Trên máy đã chọn giảm chuyển động, bài mở ra ở trạng thái dừng.
+- Thêm 58 bài Hóa học và Sinh học tự chạy khi mở, trên cùng một thanh thời gian: bấm chạy, dừng, kéo tới lui hoặc đi từng bước. Trên máy đã chọn giảm chuyển động, bài mở ra ở trạng thái dừng.
 - SimLab 3D bằng tay trước camera: nắm tay lại để kéo các bộ phận mà chuột kéo được; khi một vật có nhiều việc để làm, trò chơi hiện bảng cho bạn chọn. Đây vẫn là tính năng thử nghiệm.
 - AI Teacher: khi câu hỏi có thể là lời kêu cứu, một thẻ ghi số điện thoại hỗ trợ hiện cạnh câu hỏi; câu hỏi của bạn vẫn được gửi.
 
@@ -32,7 +32,6 @@ Bản 0.15.0 cho máy tính: thêm 40 bài Hóa học và Sinh học tự chuy�
 ### Known Issues
 
 - SimLab 3D: lần đầu đổi sang chất lượng hình Cao khi đang chơi, hình có thể đứng hơn mười giây.
-- 18 bài Hóa học chưa chuyển sang thanh thời gian chung; các bài đó vẫn dùng như trước.
 - Nội dung khoa học ghi "Đang chờ giáo viên duyệt" vẫn đang chờ giáo viên xem lại.
 
 ## 0.14.0 - Đã gộp, chưa phát hành
@@ -1131,6 +1130,7 @@ Bản đầu tiên của STEM Sim Lab (tên cũ của SimLab): mô phỏng Vật
 
 - Bản này không có bộ cài phát hành công khai; chỉ có bản dựng thử trên GitHub Actions.
 
+[Unreleased]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/pull/518
 [0.13.2]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.2
 [0.13.1]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.1
 [0.13.0]: https://github.com/minhpdnfhh32934-cell/stem-sim-lab/releases/tag/v0.13.0
