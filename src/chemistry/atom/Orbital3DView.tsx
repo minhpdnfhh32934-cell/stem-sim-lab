@@ -11,6 +11,7 @@ import { L } from '../common';
 import { orbitalById } from './hydrogen';
 import { CLOUD_POINTS, sampleCloud } from './orbital3d';
 import { buildOrbitalScene } from './orbitalScene3d';
+import { measured } from './orbitalClock';
 import { useOrbitalStore } from './orbitalStore';
 
 const CAPTION = L(
@@ -21,7 +22,7 @@ const CAPTION = L(
 export function Orbital3DView({ top }: { top: ReactNode }) {
   const Lz = useLocalized();
   const tier = usePerfStore(effectiveTier);
-  const { n, orbital: id, mode } = useOrbitalStore();
+  const { n, orbital: id, mode, course } = useOrbitalStore();
   const orbital = orbitalById(id);
   const cloud = useMemo(() => sampleCloud(n, orbital, CLOUD_POINTS[tier]), [n, orbital, tier]);
   return (
@@ -37,6 +38,7 @@ export function Orbital3DView({ top }: { top: ReactNode }) {
           ),
         ),
         viewDir: [0.8, 0.45, 1],
+        time: measured(course, cloud.count),
       }}
       top={top}
       // The picture stays centred: the corner is counted from the top, not from the right.

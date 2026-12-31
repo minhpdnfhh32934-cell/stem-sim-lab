@@ -159,6 +159,28 @@ export function countTerms(cell: UnitCell): { kind: SiteKind; share: number; sit
   return out.sort((a, b) => a.kind.localeCompare(b.kind) || a.share - b.share);
 }
 
+/** The sites one count term after another ("8 × 1/8", then "+ 1"): the order they are shown in. */
+export function sitesByTerm(cell: UnitCell): Site[] {
+  return countTerms(cell).flatMap((t) =>
+    cell.sites.filter((s) => s.kind === t.kind && near(s.share, t.share)),
+  );
+}
+
+/** The faces of the drawn cell around its middle: a point p is inside while n·p ≤ d for each. */
+export function cellFaces(id: CrystalId): { n: Vec3; d: number }[] {
+  const pair = (n: Vec3, d: number) => [
+    { n, d },
+    { n: n.map((x) => -x) as Vec3, d },
+  ];
+  if (id !== 'hcp')
+    return [...pair([1, 0, 0], 0.5), ...pair([0, 1, 0], 0.5), ...pair([0, 0, 1], 0.5)];
+  // The sides of the hexagon lie √3/2 from its middle, turned 30° from its corners.
+  const sides = [1, 3, 5].flatMap((k) =>
+    pair([Math.cos((k * Math.PI) / 6), Math.sin((k * Math.PI) / 6), 0], Math.sqrt(3) / 2),
+  );
+  return [...sides, ...pair([0, 0, 1], HCP_C / 2)];
+}
+
 /** The infinite lattice as a basis repeated along three translations (Cartesian, units of a). */
 function lattice(id: CrystalId): { basis: { kind: SiteKind; p: Vec3 }[]; t: [Vec3, Vec3, Vec3] } {
   const cube: [Vec3, Vec3, Vec3] = [

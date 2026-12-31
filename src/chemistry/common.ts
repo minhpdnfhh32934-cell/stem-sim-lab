@@ -1,6 +1,14 @@
+import type { StoryStep } from '@/biology/view3d/primitives/story';
 import type { LocalizedText, Source } from '@/core/data/dataset';
 
 export const L = (vi: string, en: string): LocalizedText => ({ vi, en });
+
+/** A step of a lesson's story (#495): its name on the time bar (under 30 letters), what it shows. */
+export const step = (seconds: number, name: LocalizedText, text = name): StoryStep => ({
+  seconds,
+  name,
+  text,
+});
 
 /** Canvas text on a halo of the stage's colour: a line behind it never crosses its letters. */
 export function haloText(

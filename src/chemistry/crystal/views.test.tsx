@@ -1,5 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { crystalAt, crystalClock, crystalStory } from './clock';
+import { countLine } from './count';
+import { CRYSTALS, sitesByTerm, unitCell, type CrystalId, type SiteKind } from './lattice';
+import { crystalStructure } from './modules';
 import { selectCrystal, useCrystalStore } from './store';
 import { CrystalPanel } from './views';
 
@@ -31,5 +35,35 @@ describe('crystal panel (#54 item 8)', () => {
     expect(useCrystalStore.getState().id).toBe('bcc');
     selectCrystal('fcc');
     expect(useCrystalStore.getState().id).toBe('fcc');
+  });
+
+  it('the count adds up term by term with the particles shown, and a choice shows it whole', () => {
+    const line = (id: CrystalId, course: number | null, kind: SiteKind = 'M') =>
+      countLine(id, kind, Math.floor(crystalAt(id, course).shown + 1e-9));
+    expect([0, 0.5, 1, 2, 3].map((c) => line('bcc', c))).toEqual([
+      '0',
+      '4 × 1/8 = 1/2',
+      '8 × 1/8 = 1',
+      '8 × 1/8 + 1 = 2',
+      '8 × 1/8 + 1 = 2',
+    ]);
+    expect(line('hcp', 1.5)).toBe('12 × 1/6 + 1 × 1/2 = 5/2');
+    expect(line('nacl', 2, 'Na')).toBe('0');
+    for (const id of CRYSTALS) {
+      const n = crystalStory(id).length;
+      expect(crystalAt(id, n - 1)).toEqual({ shown: unitCell(id).sites.length, cut: 0 });
+      expect(crystalAt(id, null)).toEqual({ shown: unitCell(id).sites.length, cut: 1 });
+      expect(sitesByTerm(unitCell(id))).toHaveLength(unitCell(id).sites.length);
+      for (const s of crystalStory(id)) expect(s.text.vi).not.toContain(' : ');
+    }
+    act(() => {
+      crystalClock.seek(0.5);
+    });
+    expect(useCrystalStore.getState().course).toBe(0.5);
+    expect(crystalStructure.state?.get()).toEqual({ id: 'bcc' });
+    act(() => {
+      selectCrystal('nacl');
+    });
+    expect(useCrystalStore.getState()).toMatchObject({ id: 'nacl', course: null });
   });
 });

@@ -1,6 +1,6 @@
 import { storyClock } from '@/biology/storyClock';
 import type { StoryStep } from '@/biology/view3d/primitives/story';
-import { L } from '../common';
+import { L, step } from '../common';
 import { moleculeById } from '../data/molecules';
 import { temperatureClock } from '../temperature';
 import { applyBonding, HYDRIDE_MARKS, useBondingStore, type BondingState } from './store';
@@ -14,18 +14,12 @@ export const intermolecularForcesClock = temperatureClock(
   (s) => s.unit,
 );
 
-const step = (seconds: number, vi: string, en: string): StoryStep => ({
-  seconds,
-  text: L(vi, en),
-  name: L(vi, en),
-});
-
-const TOGETHER = step(2.5, 'Các nguyên tử lại gần nhau', 'The atoms come together');
+const TOGETHER = step(2.5, L('Các nguyên tử lại gần nhau', 'The atoms come together'));
 
 export const OCTET_STORY = [
   TOGETHER,
-  step(3, 'Góp electron thành cặp dùng chung', 'Electrons pair up and are shared'),
-  step(4, 'Đếm electron quanh từng nguyên tử', 'The electrons around each atom are counted'),
+  step(3, L('Góp thành cặp dùng chung', 'Electrons pair up')),
+  step(4, L('Đếm quanh từng nguyên tử', 'Counted atom by atom')),
 ] as const;
 
 /** σ first, then π, as many as the molecule's highest bond order asks for. */
@@ -33,19 +27,15 @@ export function covalentStory(covalent: string): readonly StoryStep[] {
   const order = Math.max(1, ...(moleculeById(covalent)?.bonds ?? []).map((b) => b.order));
   return [
     TOGETHER,
-    step(3, 'Liên kết σ hình thành', 'The σ bonds form'),
-    step(3, 'Liên kết π hình thành', 'The π bonds form'),
-    step(3, 'Liên kết π thứ hai hình thành', 'The second π bond forms'),
+    step(3, L('Liên kết σ hình thành', 'The σ bonds form')),
+    step(3, L('Liên kết π hình thành', 'The π bonds form')),
+    step(3, L('Liên kết π thứ hai', 'The second π bond')),
   ].slice(0, 1 + order);
 }
 
 export const IONIC_STORY = [
-  step(
-    4,
-    'Kim loại nhường, phi kim nhận electron',
-    'The metal gives electrons, the non-metal takes them',
-  ),
-  step(3, 'Các ion trái dấu hút nhau', 'The opposite ions attract'),
+  step(4, L('Nhường và nhận electron', 'Electrons given and taken')),
+  step(3, L('Ion trái dấu hút nhau', 'Opposite ions attract')),
 ] as const;
 
 /** Each lesson keeps its own place: leaving one in the middle does not start another there. */

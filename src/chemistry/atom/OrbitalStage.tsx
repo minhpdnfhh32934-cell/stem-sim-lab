@@ -1,16 +1,20 @@
 import { lazy, Suspense, useMemo } from 'react';
+import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
 import { StageSkeleton } from '@/app/sim/StageSkeleton';
-import { useTierConfig } from '@/perf/perfStore';
+import { effectiveTier, usePerfStore, useTierConfig } from '@/perf/perfStore';
 import type { ScienceCardData } from '@/science-card/types';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { CSRC, L, usePublishCard } from '../common';
 import { orbitalById, psi, radiusContaining } from './hydrogen';
+import { CLOUD_POINTS, inPlane, sampleSlice } from './orbital3d';
+import { measured } from './orbitalClock';
 import { useOrbitalStore } from './orbitalStore';
 import { Equation } from '@/science-card/Equation';
 import { Bio3DToolbar } from '@/biology/view3d/switch';
 import { useShow3d } from '@/biology/view3d/support';
+import { gone } from '@/biology/view3d/primitives/story';
 import '../chem.css';
 
 const CARD: ScienceCardData = {
@@ -40,6 +44,10 @@ const CARD: ScienceCardData = {
       'Màu sắc thể hiện dấu (pha) của ψ, không phải điện tích.',
       'Colours show the sign (phase) of ψ, not charge.',
     ),
+    L(
+      'Khi chạy, mỗi chấm là kết quả của một lần đo vị trí electron, mỗi lần ở một nguyên tử hydrogen khác cùng trạng thái: vị trí được rút ngẫu nhiên theo |ψ|². Thứ tự các chấm không phải đường đi của electron. Lát cắt 2D chỉ vẽ những lần đo rơi đúng vào mặt phẳng cắt.',
+      'When it runs, each dot is one measurement of the electron’s position, each time in another hydrogen atom in the same state: the position is drawn at random from |ψ|². The order of the dots is not a path of the electron. The 2D slice shows only the measurements that fall in its plane.',
+    ),
   ],
   confidence: 'exact',
   confidenceNote: L(
@@ -57,6 +65,24 @@ const CARD_3D: ScienceCardData = {
     'Analytic solution of the Schrödinger equation for hydrogen: ψ = Rₙₗ(r)·Yₗₘ(θ, φ) (real orbitals). The picture is a cloud of points sampled from |ψ|².',
   ),
 };
+
+/** "250 phép đo": how many of the dots are there; nothing once the picture is whole. */
+function MeasuredChip({ total }: { total: number }) {
+  const Lz = useLocalized();
+  const course = useOrbitalStore((s) => s.course);
+  if (course === null) return null;
+  const n = measured(course, total);
+  return (
+    <span className="chem-chip mono">
+      {Lz(
+        L(
+          `${formatNumber('vi', n)} phép đo vị trí electron`,
+          `${formatNumber('en', n)} measured positions`,
+        ),
+      )}
+    </span>
+  );
+}
 
 type RGB = [number, number, number];
 function parseColor(c: string): RGB {
@@ -82,21 +108,31 @@ const Orbital3DView = lazy(() =>
   import('./Orbital3DView').then((m) => ({ default: m.Orbital3DView })),
 );
 
+/** Measured positions of the 2D story. */
+const SLICE_POINTS = 3000;
+
 /** The orbital as a 3D probability cloud (on request) or the 2D slice. */
 export function OrbitalStage() {
   const Lz = useLocalized();
   const { show3d } = useShow3d('orbitals');
   usePublishCard(show3d ? CARD_3D : CARD);
   const { n, orbital: orbitalId } = useOrbitalStore();
+  const tier = usePerfStore(effectiveTier);
   if (!show3d) return <OrbitalSlice />;
   return (
     <Suspense fallback={<StageSkeleton />}>
       <Orbital3DView
         top={
-          <span className="chem-chip">
-            <Equation tex={`\\psi(${String(n)}${orbitalById(orbitalId).label})`} display={false} />
-            {Lz(L(' · đám mây xác suất |ψ|²', ' · probability cloud |ψ|²'))}
-          </span>
+          <>
+            <span className="chem-chip">
+              <Equation
+                tex={`\\psi(${String(n)}${orbitalById(orbitalId).label})`}
+                display={false}
+              />
+              {Lz(L(' · đám mây xác suất |ψ|²', ' · probability cloud |ψ|²'))}
+            </span>
+            <MeasuredChip total={CLOUD_POINTS[tier]} />
+          </>
         }
       />
     </Suspense>
@@ -108,7 +144,7 @@ function OrbitalSlice() {
   const Lz = useLocalized();
   const theme = useResolvedTheme();
   const tier = useTierConfig();
-  const { n, orbital: orbitalId, mode } = useOrbitalStore();
+  const { n, orbital: orbitalId, mode, course } = useOrbitalStore();
   const orbital = orbitalById(orbitalId);
   const extent = useMemo(() => radiusContaining(n, orbital.l, 0.99) * 1.05, [n, orbital.l]);
 
@@ -127,9 +163,7 @@ function OrbitalSlice() {
       for (let i = 0; i < res; i++) {
         const u = ((i + 0.5) / res) * 2 * extent - extent;
         const v = extent - ((j + 0.5) / res) * 2 * extent;
-        const [x, y, z] =
-          orbital.plane === 'xz' ? [u, 0, v] : orbital.plane === 'xy' ? [u, v, 0] : [0, u, v];
-        const p = psi(n, orbital, x, y, z);
+        const p = psi(n, orbital, ...inPlane(orbital, u, v));
         const val = mode === 'density' ? p * p : p;
         vals[j * res + i] = val;
         vmax = Math.max(vmax, Math.abs(val));
@@ -157,6 +191,16 @@ function OrbitalSlice() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n, orbital, mode, extent, theme, tier.sphereSegments]);
 
+  // The measurements of the story, sampled only once it is told.
+  const told = course !== null;
+  const dots = useMemo(
+    () => (told ? sampleSlice(n, orbital, SLICE_POINTS, extent) : null),
+    [told, n, orbital, extent],
+  );
+  const shown = measured(course, SLICE_POINTS);
+  // Among very many dots the smooth picture comes out: the same |ψ|², computed.
+  const smooth = Math.max(0, 2 * gone(course, 1) - 1);
+
   const axes: [string, string] =
     orbital.plane === 'xz' ? ['x', 'z'] : orbital.plane === 'xy' ? ['x', 'y'] : ['y', 'z'];
 
@@ -166,8 +210,18 @@ function OrbitalSlice() {
       const size = Math.min(width - 40, height - 70);
       const x0 = (width - size) / 2;
       const y0 = (height - size) / 2 + 22;
+      const [plus, minus] = [css('--chart-1'), css('--chart-4')];
       ctx.imageSmoothingEnabled = true;
+      ctx.globalAlpha = smooth;
       ctx.drawImage(image, x0, y0, size, size);
+      ctx.globalAlpha = 1 - 0.7 * smooth;
+      for (let k = 0; dots && k < Math.min(shown, dots.count); k++) {
+        ctx.fillStyle = mode === 'density' || (dots.signs[k] ?? 1) > 0 ? plus : minus;
+        const px = x0 + (((dots.u[k] ?? 0) / extent + 1) / 2) * size;
+        const py = y0 + ((1 - (dots.v[k] ?? 0) / extent) / 2) * size;
+        ctx.fillRect(px - 1.5, py - 1.5, 3, 3);
+      }
+      ctx.globalAlpha = 1;
       ctx.strokeStyle = css('--border-strong');
       ctx.strokeRect(x0, y0, size, size);
       // Axes through the nucleus
@@ -200,7 +254,7 @@ function OrbitalSlice() {
       ctx.fillText(`${nice} a₀`, bx, by - 6);
     },
     false,
-    [image, extent, axes.join()],
+    [image, extent, axes.join(), dots, shown, smooth, mode],
   );
 
   const nodesRadial = n - orbital.l - 1;
@@ -232,6 +286,7 @@ function OrbitalSlice() {
               )
             : Lz(L('Đậm: |ψ|² lớn (thang căn bậc hai)', 'Dark: high |ψ|² (square-root scale)'))}
         </span>
+        <MeasuredChip total={SLICE_POINTS} />
         <Bio3DToolbar lesson="orbitals" />
       </div>
     </div>

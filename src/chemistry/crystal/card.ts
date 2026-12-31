@@ -42,6 +42,10 @@ export function crystalCard(id: CrystalId): ScienceCardData {
         'Hình không theo tỉ lệ: chưa có hằng số mạng có nguồn; cỡ quả cầu trên hình chỉ để nhìn rõ (ion Na⁺ và Cl⁻ cũng vậy).',
         'Not to scale: no sourced lattice constant yet; the sphere sizes only make the picture readable (Na⁺ and Cl⁻ too).',
       ),
+      L(
+        'Khi chạy, các hạt hiện dần theo từng số hạng của phép đếm, rồi phần nằm ngoài ô bị cắt bỏ: đó là thứ tự để đếm, không phải cách tinh thể lớn lên.',
+        'When it runs, the particles appear one term of the count after another, then what lies outside the cell is cut away: an order for counting, not how a crystal grows.',
+      ),
     ],
     validity: L(
       'Tinh thể lí tưởng, không khuyết tật, một ô mạng.',

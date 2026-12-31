@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
+import { ease } from '@/biology/division/division3d/math';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { L, usePublishCard } from '../common';
 import { crystalCard } from './card';
+import { crystalAt } from './clock';
 import { countLine, shareText } from './count';
 import { CrystalViewer } from './CrystalViewer';
 import {
@@ -16,7 +18,7 @@ import {
 } from './lattice';
 import { legend } from './look';
 import { CRYSTAL_NAME, KIND_NAME, SHORT_NAME } from './names';
-import { useCrystalStore } from './store';
+import { selectCrystal, useCrystalStore } from './store';
 // The stage's chips (.chem-overlay, .chem-chip) are styled there: this lesson can be the first
 // chemistry topic opened.
 import '../chem.css';
@@ -41,7 +43,12 @@ export function CrystalStage() {
   const card = useMemo(() => crystalCard(id), [id]);
   usePublishCard(card);
   const [failed, setFailed] = useState(false);
-  const counts = KINDS[id].map((k) => `${countLine(id, k)} ${Lz(KIND_NAME[k])}`).join('; ');
+  const course = useCrystalStore((s) => s.course);
+  const { shown, cut } = crystalAt(id, course);
+  // Only a particle that is all there is counted.
+  const counts = KINDS[id]
+    .map((k) => `${countLine(id, k, Math.floor(shown + 1e-9))} ${Lz(KIND_NAME[k])}`)
+    .join('; ');
   return (
     <div className="chem-view chem-view--flush">
       {failed ? (
@@ -56,6 +63,8 @@ export function CrystalStage() {
       ) : (
         <CrystalViewer
           cell={cell}
+          shown={shown}
+          cut={ease(cut)}
           label={`${Lz(CRYSTAL_NAME[id])}: ${counts}`}
           onFail={() => {
             setFailed(true);
@@ -77,6 +86,10 @@ export function CrystalStage() {
         </span>
         <span className="chem-chip chem-chip--approx">{Lz(NOT_TO_SCALE)}</span>
       </div>
+      <p className="chem-chip crystal__count">
+        {Lz(L('Đếm trong ô: ', 'Counted in the cell: '))}
+        {counts}
+      </p>
     </div>
   );
 }
@@ -103,7 +116,7 @@ export function CrystalPanel() {
             className="segmented__item"
             title={Lz(CRYSTAL_NAME[c])}
             onClick={() => {
-              useCrystalStore.setState({ id: c });
+              selectCrystal(c);
             }}
           >
             {Lz(SHORT_NAME[c])}

@@ -4,7 +4,7 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import { Equation } from '@/science-card/Equation';
 import { L } from '../common';
 import { REAL_ORBITALS, levelEnergyEv, meanRadius, orbitalById } from './hydrogen';
-import { MAX_ORBITAL_N, useOrbitalStore, type OrbitalMode } from './orbitalStore';
+import { MAX_ORBITAL_N, showOrbital, useOrbitalStore, type OrbitalMode } from './orbitalStore';
 
 const L_NAMES = ['s', 'p', 'd', 'f'];
 
@@ -24,7 +24,7 @@ export function OrbitalPanel() {
           onChange={(e) => {
             const nn = Number(e.target.value);
             // Keep l < n: fall back to s when the orbital is not allowed.
-            useOrbitalStore.setState({ n: nn, orbital: current.l < nn ? orbital : 's' });
+            showOrbital({ n: nn, orbital: current.l < nn ? orbital : 's' });
           }}
         >
           {Array.from({ length: MAX_ORBITAL_N }, (_, i) => i + 1).map((v) => (
@@ -43,7 +43,7 @@ export function OrbitalPanel() {
             aria-checked={o.id === orbital}
             className="orbital-picker__item"
             onClick={() => {
-              useOrbitalStore.setState({ orbital: o.id });
+              showOrbital({ orbital: o.id });
             }}
           >
             <Equation tex={`${n}${o.label}`} display={false} />

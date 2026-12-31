@@ -4,6 +4,8 @@ import { useShallow } from 'zustand/react/shallow';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { ease } from '@/biology/division/division3d/math';
+import { gone, stepAt } from '@/biology/view3d/primitives/story';
 import type { LocalizedText } from '@/core/data/dataset';
 import type { ScienceCardData } from '@/science-card/types';
 import { IconButton } from '@/ui/IconButton';
@@ -16,6 +18,8 @@ import {
   prettyFormula,
   type Molecule,
 } from '../data/molecules';
+import { ILLUSTRATIVE } from '../reaction/labels';
+import { polarityStory, vseprStory } from './clock';
 import { METHOD_LABEL } from './labels';
 import { MoleculeViewer } from './MoleculeViewer';
 import { inspectSmiles } from './rdkit';
@@ -53,8 +57,20 @@ function cardFor(topic: MoleculeTopic, m: Molecule): ScienceCardData {
       ),
     );
   }
+  if (topic === 'vsepr') {
+    assumptions.push(
+      L(
+        'Khi chạy, các cặp electron bắt đầu chen về một phía rồi đẩy nhau tới đúng vị trí trong dữ liệu của phân tử. Đường đi là minh họa; góc và độ dài trong bảng là của phân tử đã ổn định.',
+        'When it runs, the electron pairs start crowded on one side and push each other to exactly their places in the molecule’s data. The way there is an illustration; the angles and lengths in the table are those of the settled molecule.',
+      ),
+    );
+  }
   if (topic === 'bondPolarity') {
     assumptions.push(
+      L(
+        'Khi chạy: đám mây ở mỗi liên kết (minh họa cặp electron chung) lệch nhiều hơn khi Δχ lớn hơn; mũi tên mỗi liên kết có độ dài tỉ lệ với Δχ và được nối đuôi nhau để cộng. Phân tử có điện tích hình thức có thêm một mũi tên cho phần điện tích đó.',
+        'When it runs: the cloud on each bond (an illustration of the shared pair) leans more when Δχ is larger; each bond’s arrow is as long as its Δχ is large, and the arrows are put head to tail to add them up. A molecule with formal charges has one more arrow for that part.',
+      ),
       L(
         'Loại liên kết theo hiệu độ âm điện Pauling: Δχ < 0,4 cộng hóa trị không phân cực; 0,4 ≤ Δχ < 1,7 phân cực; Δχ ≥ 1,7 ion (quy ước SGK).',
         'Bond type from the Pauling difference: Δχ < 0.4 non-polar; 0.4 ≤ Δχ < 1.7 polar; Δχ ≥ 1.7 ionic (textbook convention).',
@@ -128,6 +144,7 @@ export function MoleculeStage({ topic }: { topic: MoleculeTopic }) {
       labels: s.labels,
       dipole: s.dipole,
       query: s.query,
+      course: s.course,
     })),
   );
   const molecule = moleculeById(st.id) ?? moleculeById('h2o');
@@ -165,6 +182,14 @@ export function MoleculeStage({ topic }: { topic: MoleculeTopic }) {
 
   if (!molecule) return null;
   const showSmiles = st.query.trim() !== '' && results.length === 0;
+  const step = (i: number) => ease(gone(st.course, i));
+  // While the story runs, its sentence stands in the place of the hint.
+  const story = topic === 'bondPolarity' ? polarityStory(st.id) : vseprStory(st.id);
+  const saying = st.course === null ? undefined : story?.[stepAt(story, st.course)]?.text;
+  const pose =
+    topic === 'bondPolarity'
+      ? { open: 1, lean: step(0), dipoles: step(1), sum: step(2) }
+      : { open: step(0), lean: 1, dipoles: 1, sum: 1 };
 
   return (
     <div className="chem-view chem-view--flush">
@@ -180,6 +205,7 @@ export function MoleculeStage({ topic }: { topic: MoleculeTopic }) {
           selectedBond={st.bond}
           polarityColors={topic === 'bondPolarity'}
           numbered
+          pose={pose}
           onPickAtom={pickAtom}
           onPickBond={pickBond}
           ariaLabel={`${Lz(molecule.name)} — ${prettyFormula(molecule.display_formula)}`}
@@ -282,15 +308,19 @@ export function MoleculeStage({ topic }: { topic: MoleculeTopic }) {
       </div>
       {!showSmiles && (
         <div className="mol-footer" data-inset="bottom">
-          <span className="chem-chip">{Lz(METHOD_LABEL[molecule.geometry_method])}</span>
+          <span className="chem-chip">
+            {Lz(st.course === null ? METHOD_LABEL[molecule.geometry_method] : ILLUSTRATIVE)}
+          </span>
           <span className="chem-chip">
             {Lz(
-              touchFirst()
-                ? L('Kéo để xoay · chụm hai ngón để phóng to', 'Drag to rotate · pinch to zoom')
-                : L(
-                    'Kéo để xoay · lăn chuột để phóng to · Shift+nhấp để đo',
-                    'Drag to rotate · wheel to zoom · Shift+click to measure',
-                  ),
+              saying
+                ? saying
+                : touchFirst()
+                  ? L('Kéo để xoay · chụm hai ngón để phóng to', 'Drag to rotate · pinch to zoom')
+                  : L(
+                      'Kéo để xoay · lăn chuột để phóng to · Shift+nhấp để đo',
+                      'Drag to rotate · wheel to zoom · Shift+click to measure',
+                    ),
             )}
           </span>
         </div>

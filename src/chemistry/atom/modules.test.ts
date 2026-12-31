@@ -14,13 +14,13 @@ afterEach(() => {
 describe('what a hand-edited file may put into the atom lessons', () => {
   it('orbitals: n within 1…6, a known orbital with l < n, a known mode', () => {
     orbitals.state?.set({ n: 1e9, orbital: 'nope', mode: 'x' });
-    expect(useOrbitalStore.getState()).toEqual({ n: 6, orbital: 's', mode: 'psi' });
+    expect(useOrbitalStore.getState()).toEqual({ n: 6, orbital: 's', mode: 'psi', course: null });
     orbitals.state?.set({ n: Infinity });
     expect(useOrbitalStore.getState().n).toBe(6);
     orbitals.state?.set({ n: 2, orbital: 'dz2', mode: 'density' });
-    expect(useOrbitalStore.getState()).toEqual({ n: 2, orbital: 's', mode: 'density' });
+    expect(useOrbitalStore.getState()).toMatchObject({ n: 2, orbital: 's', mode: 'density' });
     orbitals.state?.set({ n: 3, orbital: 'dz2', mode: 'psi' });
-    expect(useOrbitalStore.getState()).toEqual({ n: 3, orbital: 'dz2', mode: 'psi' });
+    expect(useOrbitalStore.getState()).toMatchObject({ n: 3, orbital: 'dz2', mode: 'psi' });
   });
 
   it('Bohr model: two levels of the list, the lower one below', () => {

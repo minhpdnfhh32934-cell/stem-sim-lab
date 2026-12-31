@@ -1,6 +1,7 @@
 import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { L } from '../common';
+import { crystalClock } from './clock';
 import { selectCrystal, useCrystalStore } from './store';
 import { CrystalPanel, CrystalStage } from './views';
 
@@ -11,4 +12,5 @@ export const crystalStructure: ModuleView = {
   state: bindStore(useCrystalStore, ['id'], (p) => {
     selectCrystal(p.id);
   }),
+  clock: crystalClock,
 };

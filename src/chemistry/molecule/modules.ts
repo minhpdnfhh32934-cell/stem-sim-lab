@@ -2,6 +2,7 @@ import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { L } from '../common';
 import { BondTable } from './BondTable';
+import { polarityClock, vseprClock } from './clock';
 import { useMoleculeStore } from './store';
 import {
   Molecule3dPanel,
@@ -13,7 +14,9 @@ import {
 } from './views';
 
 const bottomTitle = L('Bảng liên kết', 'Bonds');
-const state = bindStore(useMoleculeStore, ['id', 'lonePairs', 'labels', 'dipole']);
+const state = bindStore(useMoleculeStore, ['id', 'lonePairs', 'labels', 'dipole'], (patch) => {
+  useMoleculeStore.setState({ ...patch, course: null });
+});
 
 export const molecule3d: ModuleView = {
   title: L('Phân tử 3D', '3D molecules'),
@@ -30,6 +33,7 @@ export const vsepr: ModuleView = {
   Bottom: BondTable,
   bottomTitle,
   state,
+  clock: vseprClock,
 };
 export const bondPolarity: ModuleView = {
   title: L('Độ phân cực liên kết', 'Bond polarity'),
@@ -38,4 +42,5 @@ export const bondPolarity: ModuleView = {
   Bottom: BondTable,
   bottomTitle,
   state,
+  clock: polarityClock,
 };

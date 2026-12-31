@@ -7,7 +7,8 @@ import { restorePeriodic, usePeriodicStore } from '../periodic/store';
 import { bohrClock } from './bohrClock';
 import { MAX_N, useBohrStore } from './bohrStore';
 import { orbitalById } from './hydrogen';
-import { stepN, useOrbitalStore } from './orbitalStore';
+import { orbitalClock } from './orbitalClock';
+import { showOrbital, stepN, useOrbitalStore } from './orbitalStore';
 import { BohrPanel } from './BohrPanel';
 import { BohrStage } from './BohrStage';
 import { ConfigStage } from './ConfigStage';
@@ -54,9 +55,10 @@ export const orbitals: ModuleView = {
     // A hand-edited file: `factorial(n)` never ends for a huge n, and an unknown orbital is s.
     const s = useOrbitalStore.getState();
     const n = p.n !== undefined && Number.isInteger(p.n) ? p.n : s.n;
-    useOrbitalStore.setState({
+    showOrbital({
       ...stepN(n, orbitalById(p.orbital ?? s.orbital).id, 0),
       mode: p.mode === 'psi' || p.mode === 'density' ? p.mode : s.mode,
     });
   }),
+  clock: orbitalClock,
 };
