@@ -5,7 +5,6 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { LocalizedText } from '@/core/data/dataset';
 import { XYChart } from '@/ui/charts/XYChart';
-import { decimalsFor } from '@/ui/fieldText';
 import { NumberField } from '@/ui/NumberField';
 import { PHENOLPHTHALEIN } from '../aqueous/model';
 import { L, usePublishCard } from '../common';
@@ -18,6 +17,7 @@ import {
   atEquivalence,
   fixedText,
   maxVolume,
+  pHPlaces,
   setTitration,
   useTitrationStore,
   volumePlaces,
@@ -30,7 +30,6 @@ import {
   indicatorOf,
   pH,
   type Indicator,
-  type Titration,
 } from './titration';
 import '../chem.css';
 
@@ -54,16 +53,6 @@ function useFormat() {
     fixed: (v: number, d: number) => fixedText(locale, v, d),
     sig: (v: number) => formatNumber(locale, v, { maximumSignificantDigits: 4 }),
   };
-}
-
-/** A pH stays on its own side of the indicator's limits and of the pH at equivalence. */
-function pHPlaces(t: Titration, ind: Indicator, value: number): number {
-  const even = pH(t, equivalenceVolume(t));
-  const there = Math.abs(value - even) <= 1e-9;
-  return decimalsFor(value, 2, (v) => {
-    const { from, to } = indicatorAt(ind, v);
-    return `${String(from)} ${String(to)} ${there ? '' : String(Math.sign(v - even))}`;
-  });
 }
 
 function phaseText(ind: Indicator, value: number, one: (v: number) => string): LocalizedText {
@@ -196,7 +185,7 @@ export function TitrationStage() {
         <Flask colour={solutionColour(ind, value)} level={vb / vMax} running={running} />
         <div className="tit-readout">
           <p className="tit-ph" aria-live={running ? 'off' : 'polite'}>
-            pH = <strong className="mono">{fixed(value, pHPlaces(st, ind, value))}</strong>
+            pH = <strong className="mono">{fixed(value, pHPlaces(ind, value))}</strong>
           </p>
           <p>
             <strong>{Lz(ind.name)}</strong>: {Lz(phaseText(ind, value, (v) => fixed(v, 1)))}
@@ -355,7 +344,7 @@ export function TitrationBottom() {
           label: 'pH',
           y: c.pH,
           at: (v: number) => pH(t, v),
-          write: (y: number) => fixedText(locale, y, pHPlaces(t, ind, y)),
+          write: (y: number) => fixedText(locale, y, pHPlaces(ind, y)),
         },
         {
           label: Lz(L('Điểm tương đương', 'Equivalence point')),

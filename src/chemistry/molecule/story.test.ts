@@ -111,6 +111,9 @@ describe('their clocks', () => {
     expect(useMoleculeStore.getState().course).toBeNull();
     useMoleculeStore.setState({ query: 'CCO' });
     expect(polarityClock.get()).toBeNull();
+    // The next lesson opens on its own molecule, not on that text.
+    startTopic('vsepr');
+    expect(vseprClock.get()).not.toBeNull();
   });
 
   it('a file opens on the finished molecule', () => {

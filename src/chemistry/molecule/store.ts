@@ -39,6 +39,8 @@ function configureFor(topic: MoleculeTopic): void {
     bond: null,
     lonePairs: topic === 'vsepr',
     dipole: topic === 'bondPolarity',
+    // A text searched in the lesson before would stand in front of this one's molecule.
+    query: '',
     course: null,
   });
 }

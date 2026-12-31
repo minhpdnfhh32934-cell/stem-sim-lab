@@ -4,8 +4,19 @@ import { pickTex } from '@/core/data/dataset';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { titrationClock } from './clock';
 import { acidBaseTitration } from './modules';
-import { addedVolume, setTitration, useTitrationStore } from './store';
+import {
+  VOLUME_STEPS,
+  addedVolume,
+  atEquivalence,
+  fixedText,
+  maxVolume,
+  pHPlaces,
+  setTitration,
+  useTitrationStore,
+  volumePlaces,
+} from './store';
 import { titrationCard } from './card';
+import { INDICATORS, equivalenceVolume, indicatorAt, pH } from './titration';
 import { TitrationBottom, TitrationPanel, TitrationStage } from './TitrationViews';
 
 const chart = vi.hoisted(() => ({ labels: [] as string[] }));
@@ -222,4 +233,40 @@ it('just short of equivalence neither the bar nor the pH reads as if it were the
   expect(container).toHaveTextContent('HCl còn dư');
   expect(container.querySelector('.tit-ph')).toHaveTextContent('pH = 6,999');
   expect(titrationClock.get()?.text.vi).toBe('V(NaOH) = 9,99999 mL');
+});
+
+it('whatever is typed, the numbers written agree with what is said of them', () => {
+  // A fixed sequence: typed values of up to four digits, volumes around equivalence.
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const typed = (lo: number, hi: number) =>
+    Number((lo * (hi / lo) ** random()).toPrecision(1 + Math.floor(random() * 4)));
+  for (let n = 0; n < 4000; n++) {
+    setTitration({ ca: typed(0.001, 1), va: typed(1, 100), cb: typed(0.001, 1) });
+    const t = useTitrationStore.getState();
+    const veq = equivalenceVolume(t);
+    const near = [
+      (maxVolume(t) / VOLUME_STEPS) * (VOLUME_STEPS / 2 + Math.floor(random() * 5) - 2),
+      // Left there from another concentration.
+      Number(veq.toPrecision(2 + Math.floor(random() * 5))),
+      typed(veq / 100, 2 * veq),
+    ];
+    for (const vb of near) {
+      setTitration({ vb });
+      const s = useTitrationStore.getState();
+      const why = JSON.stringify(s);
+      const places = volumePlaces(s);
+      const [added, needed] = [addedVolume(s), veq].map((v) => fixedText('en', v, places));
+      expect(added === needed, why).toBe(atEquivalence(s));
+      const value = pH(s, addedVolume(s));
+      for (const ind of INDICATORS) {
+        const shown = Number(fixedText('en', value, pHPlaces(ind, value)).replace('−', '-'));
+        expect(Math.sign(shown - 7), why).toBe(
+          atEquivalence(s) ? 0 : Math.sign(addedVolume(s) - veq),
+        );
+        const [is, reads] = [indicatorAt(ind, value), indicatorAt(ind, shown)];
+        expect([reads.from, reads.to], why).toEqual([is.from, is.to]);
+      }
+    }
+  }
 });
