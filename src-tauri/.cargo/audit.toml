@@ -21,7 +21,7 @@
 # D-Bus backend of the opener plugin, which is not compiled for Windows (`cargo tree -i zbus
 # --target x86_64-pc-windows-msvc` prints nothing). The app code does not use D-Bus.
 #
-#   tauri-plugin-opener 2.7.3 -> zbus 5.19.2 (and zbus_macros 5.19.2)
+#   tauri-plugin-opener 2.7.3 -> zbus 5.19.3 (and zbus_macros 5.19.3)
 #     -> zvariant 5.15.2 -> zvariant_derive 5.15.0; zbus_names 4.3.4 -> zvariant
 #
 # The crates were merged into zbus 6.0.0 (its `wire` module), but no tauri-plugin-opener uses
