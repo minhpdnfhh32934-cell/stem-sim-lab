@@ -12,6 +12,7 @@ import {
   ohOf,
   phOf,
   phenolphthaleinOf,
+  shownPH,
   strongSolutionH,
 } from './model';
 import { setAqueous, setFromH, setFromOH, useAqueousStore } from './store';
@@ -95,4 +96,11 @@ describe('equilibria in aqueous solution (HH11 Bài 2)', () => {
     expect(ids).toContain('sgk-hh11-b2');
     expect(aqueousCard().sources[0]?.citation).toContain('tr. 16–26');
   });
+});
+
+it('a pH is shown on its own side of 7 and of the colour limits', () => {
+  expect(shownPH(phOf(strongSolutionH('NaOH', 1e-6)))).toBe(8.004); // pink, "pH > 8"
+  expect(shownPH(6.9996)).toBe(6.9996);
+  expect(shownPH(7)).toBe(7);
+  expect(shownPH(3.14159)).toBe(3.14);
 });

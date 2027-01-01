@@ -60,6 +60,7 @@ describe('AI Teacher chat panel with an online provider', () => {
       thinkEnabled: false,
       webLookup: false,
       answering: false,
+      failure: null,
       verifierProvider: 'groq',
     });
     useWorkspaceStore.setState({ settingsOpen: false, settingsSection: 'appearance' });
@@ -85,6 +86,21 @@ describe('AI Teacher chat panel with an online provider', () => {
       settingsOpen: true,
       settingsSection: 'ai',
     });
+  });
+
+  it('the notice stays when the chat is made larger, until something new is asked', async () => {
+    replies = [new AiError('missingKey', '')];
+    setTransportForTests(fake());
+    const user = userEvent.setup();
+    const bubble = render(<ChatPanel compact />);
+    await user.type(screen.getByRole('textbox', { name: 'Nhập câu hỏi' }), 'Lực là gì?{Enter}');
+    const said = (await screen.findByRole('alert')).textContent;
+    bubble.unmount();
+    render(<ChatPanel teacherPage showScreenContext={false} />);
+    expect(screen.getByRole('alert')).toHaveTextContent(said);
+    await user.type(screen.getByRole('textbox', { name: 'Nhập câu hỏi' }), 'Lực là gì?{Enter}');
+    expect(await screen.findByText('Trả lời')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('a quota error shows no machine text; "Hỏi lại" asks once more, on the learner’s click', async () => {

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { toleranceClock } from './clock';
 import { EFFICIENCY_RANGE, PYRAMIDS, efficiencies, upright, zoneAt } from './model';
+import { restoreTolerance } from './store';
 
 const pyramid = (id: string) => {
   const p = PYRAMIDS.find((x) => x.id === id);
@@ -34,4 +36,13 @@ describe('ecology (SH12 Bài 23, 29)', () => {
       expect(x).toBeLessThanOrEqual(EFFICIENCY_RANGE[1]);
     }
   });
+});
+
+it('19.99 °C is written as it is: it is still below the best range', () => {
+  restoreTolerance({ t: 19.99 });
+  expect(toleranceClock.get()?.text.vi).toBe('t° = 19,99 °C');
+  expect(zoneAt(19.99)).toBe('lowStress');
+  restoreTolerance({ t: 19.9999999 });
+  expect(toleranceClock.get()?.text.vi).toBe('t° = 19,9999999 °C');
+  restoreTolerance({ t: 25 });
 });

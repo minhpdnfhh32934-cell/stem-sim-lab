@@ -96,3 +96,50 @@
   text-align: left;
   border-bottom: 1px solid var(--border);
 }
+.cx-step--now {
+  border-color: var(--accent);
+}
+.cx-swap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+.cx-ring {
+  flex: 1 1 360px;
+  max-width: 440px;
+  margin: 0;
+}
+.cx-ring svg {
+  display: block;
+  width: 100%;
+}
+.cx-ring line {
+  stroke: var(--text-muted);
+  stroke-width: 2;
+}
+.cx-ring circle {
+  fill: var(--chart-2);
+}
+.cx-ring rect {
+  fill: var(--bg-panel);
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+.cx-ring__ligand--on rect {
+  stroke: var(--chart-1);
+}
+.cx-ring text {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+.cx-ring .cx-ring__metal {
+  fill: var(--bg-panel);
+  font-size: 13px;
+}
+.cx-ring figcaption {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}

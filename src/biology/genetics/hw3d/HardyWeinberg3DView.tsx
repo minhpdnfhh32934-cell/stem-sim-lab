@@ -1,14 +1,14 @@
 /**
  * "Định luật Hardy–Weinberg" in 3D: the population in its habitat (a figure above the lesson's
  * chart and table). Over the picture: the shown generation's genotype counts, p and q and the
- * drawing scale; under it the generation slider (0 = the learner's numbers, then simulated rounds
- * of random mating, `binding.ts`). A tap on an animal or on the gene pool opens its card. In the
+ * drawing scale; the time bar goes through the generations (0 = the learner's numbers, then
+ * simulated rounds of random mating, `binding.ts`). A tap on an animal or on the gene pool opens its card. In the
  * corner: "Hiện tên" (name callouts on the picture) and the framing, the whole population or a
  * close-up of a few animals beside the gene pool. The animals, plants and motion are
  * illustration (caption); every number is the model's.
  */
-import { Pause, Play, RotateCcw, Tags, X } from 'lucide-react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Tags, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useTierConfig } from '@/perf/perfStore';
@@ -19,7 +19,7 @@ import { Segmented } from '../../ui';
 import { useCardHeadFit } from '../../division/mitosis3d/partCardHead';
 import { useFmt } from '../../fmt';
 import { Bio3DFigureBody, type SceneSpec } from '../../view3d/Bio3DView';
-import { usePlayback, type Playback } from '../../view3d/playback';
+import { useHwPlayback } from '../clock';
 import { useHw } from '../store';
 import {
   ALLELES_OF,
@@ -49,8 +49,6 @@ import { HW_VIEW } from './layout';
 import { buildHwHabitat } from './scene';
 import { useHw3D, type HwCameraMode } from './store';
 
-/** Real seconds per generation while playing. */
-const SECONDS_PER_GENERATION = 1.6;
 /** The animals move on their own for this long after a change, then the picture rests. */
 const LIVELY_MS = 6000;
 
@@ -117,14 +115,12 @@ function Framing({ camera }: { camera: HwCameraMode }) {
   );
 }
 
-function GenerationPlayer({
-  playback,
+function GenerationRow({
   model,
   g,
   fmt,
   camera,
 }: {
-  playback: Playback;
   model: HwModel3D;
   g: number;
   fmt: Fmt;
@@ -136,36 +132,6 @@ function GenerationPlayer({
   return (
     <>
       <div className="bio3d__player hw3d__player">
-        <IconButton
-          icon={Play}
-          altIcon={Pause}
-          showAlt={playback.playing}
-          size="lg"
-          variant="solid"
-          label={
-            playback.playing
-              ? Lz(L('Tạm dừng', 'Pause'))
-              : Lz(L('Phát các thế hệ', 'Play the generations'))
-          }
-          onClick={playback.toggle}
-        />
-        <IconButton
-          icon={RotateCcw}
-          size="lg"
-          label={Lz(L('Phát lại từ thế hệ 0', 'Replay from generation 0'))}
-          onClick={playback.replay}
-        />
-        <input
-          type="range"
-          aria-label={Lz(L('Thế hệ', 'Generation'))}
-          min={0}
-          max={HW_GENERATIONS}
-          step={1}
-          value={g}
-          onChange={(e) => {
-            playback.setT(Number(e.target.value));
-          }}
-        />
         <output aria-live="off">
           {Lz(L('Thế hệ', 'Generation'))} {g}/{HW_GENERATIONS} · N = {fmt(n, 6)}
         </output>
@@ -235,28 +201,13 @@ export function HardyWeinberg3DView() {
     [st.AA, st.Aa, st.aa, st.N, st.seed, cap, beads],
   );
   const modelKey = JSON.stringify([st.AA, st.Aa, st.aa, st.N, st.seed, cap, beads]);
-  const playback = usePlayback(HW_GENERATIONS, {
-    start: 0,
-    seconds: HW_GENERATIONS * SECONDS_PER_GENERATION,
-    counts: generationAt,
-  });
+  const playback = useHwPlayback();
   const g = generationAt(playback.t);
   const gen = model.generations[g];
   const selected = useHw3D((s) => s.selected);
   const camera = useHw3D((s) => s.camera);
   // "Hiện tên": on unless the learner turned it off.
   const labelsOn = useHw3D((s) => s.labels) ?? true;
-
-  // "Cho ngẫu phối 1 thế hệ" (under the figure) made a new generation: show it (generation 1).
-  const setT = useRef(playback.setT);
-  useLayoutEffect(() => {
-    setT.current = playback.setT;
-  });
-  const lastSample = useRef(st.sample);
-  useEffect(() => {
-    if (st.sample && st.sample !== lastSample.current) setT.current(1);
-    lastSample.current = st.sample;
-  }, [st.sample]);
 
   // A figure's slot holds another individual in another generation or population.
   useEffect(() => {
@@ -336,9 +287,7 @@ export function HardyWeinberg3DView() {
           }}
         />
       }
-      bottom={
-        <GenerationPlayer playback={playback} model={model} g={g} fmt={fmt} camera={camera} />
-      }
+      bottom={<GenerationRow model={model} g={g} fmt={fmt} camera={camera} />}
       info={selected ? <PartCard model={model} g={g} selected={selected} fmt={fmt} /> : undefined}
       caption={Lz(CAPTION)}
     />

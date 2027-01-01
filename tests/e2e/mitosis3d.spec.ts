@@ -1,6 +1,6 @@
 declare const process: { env: Record<string, string | undefined> };
 import { expect, test, type Page } from '@playwright/test';
-import { openLab } from './nav';
+import { openLab, timeBar } from './nav';
 
 const STAGES = ['g1', 'g2', 'prophase', 'metaphase', 'anaphase', 'telophase', 'cytokinesis'];
 
@@ -46,6 +46,8 @@ async function openMitosis(page: Page, quality: 'medium' | 'high' = 'medium'): P
   await page.getByRole('radio', { name: 'Sinh học' }).click();
   await page.getByRole('button', { name: 'Nguyên phân', exact: true }).click();
   await expect(page.locator('.m3d canvas')).toBeVisible({ timeout: 20_000 });
+  // It plays by itself when it opens: back to G1, still.
+  await timeBar(page).reset.click();
   await expect3dReady(page);
   return renderer;
 }
@@ -115,10 +117,11 @@ test('mitosis 3D: plays through every stage, switches cell type, no leaks on rep
   const seen = new Set<string>();
   for (let play = 1; ; play++) {
     seen.clear();
-    await page.getByRole('radio', { name: '2×' }).click();
-    // The first time from the paused start; after a reopen the replay restarts at G1 and plays.
-    if (play === 1) await page.getByRole('button', { name: 'Phát', exact: true }).click();
-    else await page.getByRole('button', { name: 'Phát lại từ đầu' }).click();
+    const bar = timeBar(page);
+    await bar.speed.selectOption('2');
+    // After a reopen it plays already: from G1 again.
+    await bar.reset.click();
+    await bar.play.click();
     const last = await pollUntil(
       async () => {
         const s = await stage(page);
@@ -129,10 +132,7 @@ test('mitosis 3D: plays through every stage, switches cell type, no leaks on rep
       40_000,
     );
     // Playing stops at the end of cytokinesis; no frame is timed after that, so no later swap.
-    if (last === 'cytokinesis')
-      await expect(page.getByRole('button', { name: 'Phát', exact: true })).toBeVisible({
-        timeout: 15_000,
-      });
+    if (last === 'cytokinesis') await expect(bar.play).toBeVisible({ timeout: 15_000 });
     const swapped = await switchedTo2d(page);
     if (swapped && play < MAX_PLAYS) {
       test.info().annotations.push({
@@ -168,19 +168,14 @@ test('mitosis 3D: plays through every stage, switches cell type, no leaks on rep
   // Replay 10 times (stepping through every stage): GPU resources must not grow. Every
   // measurement is taken at the same moment (end of cytokinesis, after one full pass), so the
   // same geometries and shader programs have been drawn each time.
-  const next = page.getByRole('button', { name: 'Bước tiếp theo' });
+  const next = timeBar(page).step;
   const pass = async () => {
-    await page.getByRole('button', { name: 'Phát lại từ đầu' }).click();
-    await page.getByRole('button', { name: 'Tạm dừng' }).click();
-    // On a loaded machine the replay can leave G1 before the pause lands (seen 2026-10-20: the
-    // sixth step then waited on a disabled button): the steps always start from G1.
     await strip(page).getByRole('button', { name: 'Trung gian G1' }).click();
     for (let k = 0; k < STAGES.length - 1; k++) {
       await next.click();
       await page.waitForTimeout(60);
     }
-    await expect(next).toBeDisabled();
-    expect(await stage(page)).toBe('cytokinesis');
+    await expect.poll(() => stage(page)).toBe('cytokinesis');
     await page.waitForTimeout(100);
     const now = await info(page);
     return { geometries: now?.geometries, programs: now?.programs };
@@ -727,9 +722,9 @@ const twoFrames = (page: Page) =>
  * stage reached.
  */
 async function timedPlay(page: Page) {
-  // The stage strip pauses at the start of prophase; "Phát" plays from there.
+  // The stage strip pauses at the start of prophase; Play goes on from there.
   await strip(page).getByRole('button', { name: 'Kì đầu' }).click();
-  await page.getByRole('button', { name: 'Phát', exact: true }).click();
+  await timeBar(page).play.click();
   await page.evaluate(() => {
     const s = { frames: [] as number[], calls: 0, triangles: 0, running: true };
     window.__m3dPerf = s;
@@ -894,12 +889,12 @@ test('mitosis 3D performance: 2n = 8 at High quality within the draw and frame b
     postFx: 'none',
     gpu: 'software',
   });
-  await page.getByRole('radio', { name: '2×' }).click();
+  await timeBar(page).speed.selectOption('2');
   // Warm-up, not timed: every stage drawn once, step by step (no playing, so the overload ladder
   // sees no frame), so shader programs and the 2n = 8 shapes are built before any frame is timed.
   await strip(page).getByRole('button', { name: 'Trung gian G1' }).click();
   for (let k = 0; k < STAGES.length - 1; k++) {
-    await page.getByRole('button', { name: 'Bước tiếp theo' }).click();
+    await timeBar(page).step.click();
     await twoFrames(page);
   }
   expect(await stage(page)).toBe('cytokinesis');

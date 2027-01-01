@@ -3,6 +3,7 @@ import { lazy, Suspense, useMemo } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { StageSkeleton } from '@/app/sim/StageSkeleton';
+import { citationIn } from '@/core/data/dataset';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { cx } from '@/ui/cx';
 import { IconButton } from '@/ui/IconButton';
@@ -102,6 +103,7 @@ function Cell2D() {
  */
 export function CellPanel() {
   const Lz = useLocalized();
+  const locale = useSettingsStore((s) => s.locale);
   const kind = useCell((s) => s.kind);
   const selected = useCell((s) => s.selected);
   const info = selected ? PARTS[selected] : null;
@@ -140,7 +142,7 @@ export function CellPanel() {
             <strong>{Lz(info.name)}</strong>
             <p>{Lz(info.role)}</p>
             <p className="small muted">
-              {Lz(L('Nguồn', 'Source'))}: {info.source.citation} ·{' '}
+              {Lz(L('Nguồn', 'Source'))}: {citationIn(info.source, locale)} ·{' '}
               {Lz(L('chờ giáo viên duyệt', 'awaiting teacher review'))}
             </p>
           </div>

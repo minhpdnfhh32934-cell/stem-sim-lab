@@ -6,7 +6,7 @@ import {
   ReviewStatusSchema,
   type Source,
 } from '@/core/data/dataset';
-import { analyzeRedox, type RedoxAnalysis } from '../redox/redox';
+import { analyzeRedox, type Change, type RedoxAnalysis } from '../redox/redox';
 import { oxidationNumbers, type OxRefusal } from '../redox/oxidation';
 
 /**
@@ -99,3 +99,12 @@ export function place(el: Element, formula: string): Placement {
 
 /** The redox reading of each reaction of the lessons (the book's questions on tr. 31, 35, 45, 46). */
 export const analyse = (r: NsReaction): RedoxAnalysis => analyzeRedox(r);
+
+/** How the axis' own element changes in a reaction; empty when it keeps its number. */
+export function changesOf(r: NsReaction): readonly Change[] {
+  const a = analyse(r);
+  return a.kind === 'redox' ? [...a.oxidised, ...a.reduced].filter((c) => c.el === r.element) : [];
+}
+
+/** The reactions that can be shown on the axis. */
+export const MOVING: readonly NsReaction[] = NS_REACTIONS.filter((r) => changesOf(r).length > 0);

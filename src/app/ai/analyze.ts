@@ -97,6 +97,8 @@ export interface AnalyzeState {
   fallback: boolean;
   unsupported: { reason: string; parts: string[] } | null;
   error: { code: AnalyzeErrorCode; detail: string } | null;
+  /** The problem as it was submitted: the box can be edited since. */
+  submitted: string;
 }
 
 export const useAnalyzeStore = create<AnalyzeState>()(() => ({
@@ -112,6 +114,7 @@ export const useAnalyzeStore = create<AnalyzeState>()(() => ({
   fallback: false,
   unsupported: null,
   error: null,
+  submitted: '',
 }));
 
 export interface ResolvedAi {
@@ -241,6 +244,7 @@ export async function analyze(text: string, opts: { fresh?: boolean } = {}): Pro
     fallback: false,
     unsupported: null,
     error: null,
+    submitted: text,
   });
   try {
     const blocked = await safetyBlock(text);
@@ -407,6 +411,7 @@ export function closeAnalyze(): void {
     moduleId: null,
     unsupported: null,
     error: null,
+    submitted: '',
   });
 }
 

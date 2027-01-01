@@ -41,7 +41,8 @@ export function useLength(): (nm: number) => string {
 export function zoomIn(glide: boolean): void {
   const { level, moving } = useCellZoom.getState();
   if (moving || level >= LEVELS.length - 1) return;
-  if (glide && !prefersReducedMotion()) useCellZoom.setState({ moving: true });
+  // Its own glide, not the time bar's: that one stops.
+  if (glide && !prefersReducedMotion()) useCellZoom.setState({ moving: true, gone: 0 });
   else setZoomLevel(level + 1);
 }
 

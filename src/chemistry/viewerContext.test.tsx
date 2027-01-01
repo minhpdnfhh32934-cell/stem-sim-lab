@@ -62,7 +62,10 @@ const viewers: [string, () => ReactElement][] = [
         <div />
       ),
   ],
-  ['CrystalViewer', () => <CrystalViewer cell={unitCell('nacl')} label="c" onFail={() => {}} />],
+  [
+    'CrystalViewer',
+    () => <CrystalViewer cell={unitCell('nacl')} shown={27} cut={1} label="c" onFail={() => {}} />,
+  ],
   [
     'MechanismViewer',
     () =>
@@ -125,9 +128,11 @@ describe('chemistry 3D viewers hand their WebGL context back (#402)', () => {
 
   it('a rebuild (another crystal) releases the old context first', () => {
     const { rerender } = render(
-      <CrystalViewer cell={unitCell('nacl')} label="c" onFail={() => {}} />,
+      <CrystalViewer cell={unitCell('nacl')} shown={27} cut={1} label="c" onFail={() => {}} />,
     );
-    rerender(<CrystalViewer cell={unitCell('fcc')} label="c" onFail={() => {}} />);
+    rerender(
+      <CrystalViewer cell={unitCell('fcc')} shown={14} cut={1} label="c" onFail={() => {}} />,
+    );
     expect(calls).toEqual(['dispose', 'forceContextLoss']);
   });
 });

@@ -79,10 +79,12 @@ export class BrowserInput implements GameSystem {
         input.addLook(event.movementX, event.movementY);
     });
     // Mouse buttons map to bindings as `Mouse<button>` (Mouse0 = left), only while the mouse is
-    // captured — the click that captures it is not also a game action.
+    // captured — the click that captures it is not also a game action. Only a real mouse's: what the
+    // hands' pointer presses on a panel (handCursor.ts, never trusted) is nothing done to the world.
     listen(l, document, 'mousedown', (event) => {
       const action = this.actionByCode.get(`Mouse${event.button}`);
       if (
+        event.isTrusted &&
         action &&
         document.pointerLockElement === this.surface &&
         !this.game.state.session.paused
@@ -92,7 +94,7 @@ export class BrowserInput implements GameSystem {
     });
     listen(l, document, 'mouseup', (event) => {
       const action = this.actionByCode.get(`Mouse${event.button}`);
-      if (action) input.release(action);
+      if (event.isTrusted && action) input.release(action);
     });
     // The right button pours (`pour`), so the page's own menu must not open while it is captured.
     // Not verified in a real browser: R does the same, and is listed first.

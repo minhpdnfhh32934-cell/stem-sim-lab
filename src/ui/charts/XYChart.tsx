@@ -16,7 +16,9 @@ export interface XYSeries {
   /** y values aligned with `x`; null = gap. */
   y: (number | null)[];
   /** The formula behind `y`: the legend writes its value at the marked x, not the nearest sample. */
-  at?: (x: number) => number;
+  at?: (x: number) => number | null;
+  /** How the legend writes a value of its own (default: 4 digits), as the page writes it. */
+  write?: (y: number) => string;
   /** Draw as points only (e.g. Monte Carlo samples) instead of a line. */
   points?: boolean;
   /** A line with a marker on every value (a few measured values joined, e.g. one per period). */
@@ -40,6 +42,8 @@ export interface XYChartProps {
   marker?: number | null;
   /** A dot on the marker at this y (the point of a curve a running lesson has reached). */
   markerY?: number;
+  /** The same for the x value. */
+  xWrite?: (x: number) => string;
   xUnit?: string;
   yUnit?: string;
   yMin?: number;
@@ -81,6 +85,7 @@ export function XYChart(props: XYChartProps) {
     yLabel,
     marker,
     markerY,
+    xWrite,
     xUnit,
     yUnit,
     yMin,
@@ -98,8 +103,8 @@ export function XYChart(props: XYChartProps) {
   const plotRef = useRef<uPlotType | null>(null);
   const graphHz = useTierConfig().graphHz;
   const shown = useMemo(
-    () => ({ x, series, marker, markerY, version }),
-    [x, series, marker, markerY, version],
+    () => ({ x, series, marker, markerY, version, xWrite }),
+    [x, series, marker, markerY, version, xWrite],
   );
   /**
    * What the chart must show, and what it was last drawn with. The legend and the marker read
@@ -141,8 +146,8 @@ export function XYChart(props: XYChartProps) {
               : { maximumSignificantDigits: 4 },
           ),
       };
-      const fmt = (v: number | null | undefined, unit?: string) =>
-        v === null || v === undefined ? '—' : `${nf.format(v)}${unit ? ` ${unit}` : ''}`;
+      const fmt = (v: number | null | undefined, unit?: string, write = nf.format) =>
+        v === null || v === undefined ? '—' : `${write(v)}${unit ? ` ${unit}` : ''}`;
       const opts: uPlotType.Options = {
         width: host.clientWidth || 600,
         height: height ?? Math.max(140, host.clientHeight || 200),
@@ -199,7 +204,7 @@ export function XYChart(props: XYChartProps) {
             value: (u, v: number | null) => {
               const now = drawn.current;
               const exact = now.series.some((s) => s.at) ? (m: number) => m : undefined;
-              return fmt(legendValue(u, v, now.marker, exact), xUnit);
+              return fmt(legendValue(u, v, now.marker, exact), xUnit, now.xWrite);
             },
           },
           ...series.map((s, i) => {
@@ -218,8 +223,10 @@ export function XYChart(props: XYChartProps) {
                 s.points || s.markers
                   ? { show: true, size: s.markers ? 7 : 5, fill: stroke }
                   : { show: false },
-              value: (u: uPlotType, v: number | null) =>
-                fmt(legendValue(u, v, drawn.current.marker, drawn.current.series[i]?.at), yUnit),
+              value: (u: uPlotType, v: number | null) => {
+                const now = drawn.current.series[i];
+                return fmt(legendValue(u, v, drawn.current.marker, now?.at), yUnit, now?.write);
+              },
             };
           }),
         ],

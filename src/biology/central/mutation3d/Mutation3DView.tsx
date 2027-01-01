@@ -1,7 +1,7 @@
 /**
  * The 3D view of "Đột biến điểm": the normal and the mutated DNA as two double helices one above
  * the other, their mRNAs with codon brackets and the two protein chains side by side, with the
- * changed base pairs outlined. The scene comes from `scene.ts`, every value shown from the lesson's
+ * changed base pairs outlined, as far as the step of the time bar. The scene comes from `scene.ts`, every value shown from the lesson's
  * model (`binding.ts`, `facts.ts`, `EFFECT`). Picking a base pair of the normal DNA moves the
  * mutation there (the panel's "Vị trí", saved and undoable). Renders on demand (a frame per
  * change; frames only while the outlines pulse after a change, never under reduced motion; frame
@@ -31,8 +31,10 @@ import { L, usePublishCard } from '../../common';
 import { Segmented } from '../../ui';
 import { useCardHeadFit } from '../../division/mitosis3d/partCardHead';
 import { InvalidSequence } from '../DogmaViews';
+import { pointMutationClock } from '../clock';
+import type { Translation } from '../dogma';
 import { useDogmaStore } from '../state';
-import { proteinText, windowFor, type HelixId, type MutationModel3D } from './binding';
+import { mutationAt, proteinText, windowFor, type HelixId, type MutationModel3D } from './binding';
 import {
   FOV,
   VIEW_DIR,
@@ -48,7 +50,7 @@ import {
   mutationCard3d,
   type MutationSelection,
 } from './components';
-import { changeChip, effectOf, pictureLabel, selectionCard } from './facts';
+import { changeChip, effectOf, pictureLabel, selectionCard, stepCaption, stepName } from './facts';
 import type { Vec3 } from './layout';
 import { Mutation3DSwitch } from './Mutation3DSwitch';
 import { PULSE_PERIOD, buildMutationScene, type MutationScene } from './scene';
@@ -57,6 +59,7 @@ import {
   currentMutation,
   mutation3dFor,
   useMutation3D,
+  useMutationStep,
   type MutationCameraMode,
 } from './store';
 import '../../bio.css';
@@ -188,19 +191,19 @@ function PartInfo({ model, selected }: { model: MutationModel3D; selected: Mutat
 /** Both proteins as the 2D page writes them, one above the other. */
 function Proteins({ model }: { model: MutationModel3D }) {
   const Lz = useLocalized();
-  const rows: [HelixId, string][] = [
-    ['normal', proteinText(model.normal.t)],
-    ['mutated', proteinText(model.mutated.t)],
+  const rows: [HelixId, Translation][] = [
+    ['normal', model.normal.t],
+    ['mutated', model.mutated.t],
   ];
   return (
     <div className="mut3d__proteins">
-      {rows.map(([h, text]) => (
+      {rows.map(([h, t]) => (
         <p key={h} className="mut3d__protein">
           <span className="mut3d__protein-label">
             {Lz(h === 'normal' ? MUTATION_PARTS.normalProtein : MUTATION_PARTS.mutatedProtein)}
           </span>
-          {text ? (
-            <span className="seq">{text}</span>
+          {t.start >= 0 ? (
+            <span className="seq">{proteinText(t) || '…'}</span>
           ) : (
             <span className="muted">
               {Lz(L('Không có bộ ba mở đầu AUG.', 'No AUG start codon.'))}
@@ -233,7 +236,11 @@ function Mutation3DScene({
   // "Hiện tên": on by default in Basic mode.
   const labelsOn = labelsChoice ?? basic;
   const effect = effectOf(model);
-  const warn = model.effect !== 'silent' && model.effect !== 'outsideCds';
+  /** The picture at the step of the time bar; the cards tell of the whole mutation. */
+  const step = useMutationStep(model);
+  const shown = useMemo(() => mutationAt(model, step), [model, step]);
+  const done = shown === model;
+  const warn = done && model.effect !== 'silent' && model.effect !== 'outsideCds';
   const hostRef = useRef<HTMLDivElement>(null);
   const hudRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<MutationScene | null>(null);
@@ -242,6 +249,8 @@ function Mutation3DScene({
   useLayoutEffect(() => {
     modelRef.current = model;
   });
+  /** The mutation the camera was framed for: its steps leave the learner's view alone. */
+  const drawnRef = useRef<MutationModel3D | null>(null);
 
   // On screen.
   useEffect(() => {
@@ -356,7 +365,10 @@ function Mutation3DScene({
     onTap: (ray) => {
       const sc = sceneRef.current;
       if (!sc) return;
-      applyPick(sc.pick(ray));
+      const hit = sc.pick(ray);
+      pointMutationClock.play(false);
+      // Before the change the lower DNA is still the normal one.
+      applyPick(hit?.kind === 'pair' && step === 0 ? { ...hit, helix: 'normal' } : hit);
     },
     onDoubleTap: (ray) => {
       const sc = sceneRef.current;
@@ -412,7 +424,7 @@ function Mutation3DScene({
   });
   // The outlines pulse a few times after each change of the mutation (never with reduced motion).
   const [pulsed, setPulsed] = useState<MutationModel3D | null>(null);
-  const pulsing = pulsed !== model && !prefersReducedMotion();
+  const pulsing = step > 0 && pulsed !== model && !prefersReducedMotion();
   const pulse = useRef<{ model: MutationModel3D | null; t: number }>({ model: null, t: 0 });
   useFrameLoop(pulsing, (dt) => {
     const sc = sceneRef.current;
@@ -434,7 +446,7 @@ function Mutation3DScene({
   useEffect(() => {
     const h = hostRt.current;
     if (!h) return;
-    const sc = buildMutationScene(model, {
+    const sc = buildMutationScene(shown, {
       tier: tierName,
       segments: tier.sphereSegments,
       maxBasePairs: quality.maxInstances,
@@ -442,7 +454,8 @@ function Mutation3DScene({
       hdr: quality.bloom,
       accents: quality.accents,
     });
-    const before = sceneRef.current;
+    const before = sceneRef.current !== null && drawnRef.current !== model;
+    drawnRef.current = model;
     sceneRef.current = sc;
     // A longer or shorter DNA is a wider or narrower picture: the free area is measured for it.
     if (before) h.relayout();
@@ -475,7 +488,7 @@ function Mutation3DScene({
     };
     // frameCamera and placement only read refs and the model.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model, tier, tierName, theme, createRenderer]);
+  }, [shown, tier, tierName, theme, createRenderer]);
 
   useLayoutEffect(() => {
     hostRt.current?.relayout();
@@ -509,12 +522,12 @@ function Mutation3DScene({
         className="m3d__gl"
         role="img"
         tabIndex={0}
-        aria-label={Lz(pictureLabel(model, fmt))}
+        aria-label={Lz(done ? pictureLabel(model, fmt) : stepCaption(model, step, fmt))}
       />
       <div ref={hudRef} className="m3d__hud">
         <div className="chem-overlay m3d__top" data-inset="top">
           <span className={cx('chem-chip', warn && 'chem-chip--approx')}>
-            <strong>{Lz(effect.name)}</strong>
+            <strong>{Lz(done ? effect.name : stepName(model, step))}</strong>
           </span>
           <span className="chem-chip">{Lz(changeChip(model, fmt))}</span>
           <span className="chem-chip bio-legend dogma3d__legend">
@@ -563,11 +576,11 @@ function Mutation3DScene({
             />
           </div>
         </div>
-        {selected && <PartInfo model={model} selected={selected} />}
+        {selected && <PartInfo model={shown} selected={selected} />}
         <div className="m3d__bottom" data-inset="bottom">
-          <Proteins model={model} />
+          <Proteins model={shown} />
           <p className="m3d__caption">
-            {Lz(effect.desc)}{' '}
+            {Lz(done ? effect.desc : stepCaption(model, step, fmt))}{' '}
             <span className="muted">
               {Lz(MUTATION_ILLUSTRATION)}{' '}
               {Lz(

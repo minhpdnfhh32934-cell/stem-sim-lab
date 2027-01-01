@@ -1,12 +1,16 @@
+import { useMemo } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { useCanvas } from '@/ui/canvas/useCanvas';
 import { NumberField } from '@/ui/NumberField';
 import { L, usePublishCard } from '../common';
 import { elementByZ, formatAtomicWeight, superscript, type ElementData } from '../data/elements';
 import { ISOTOPE_ELEMENTS, isotopesOf, type Isotope } from '../data/isotopes';
 import { abundanceGap, averageMass, twoIsotopeAbundances } from './average';
 import { ISOTOPE_CARD } from './cards';
+import { isotopeClock } from './clock';
+import { DRAWN, drawnAt, sampleOf, tally } from './sample';
 import { selectIsotopeElement, useIsotopeStore } from './store';
 import '../chem.css';
 import './nuclide.css';
@@ -15,9 +19,11 @@ const isotopeName = (e: ElementData, i: Isotope) => `${superscript(i.a)}${e.symb
 
 function useSelected(): { element: ElementData; isotopes: Isotope[] } | null {
   const z = useIsotopeStore((s) => s.z);
-  const element = elementByZ(z);
-  const isotopes = isotopesOf(z)?.isotopes;
-  return element && isotopes ? { element, isotopes } : null;
+  return useMemo(() => {
+    const element = elementByZ(z);
+    const isotopes = isotopesOf(z)?.isotopes;
+    return element && isotopes ? { element, isotopes } : null;
+  }, [z]);
 }
 
 function useNumbers() {
@@ -26,10 +32,53 @@ function useNumbers() {
     locale,
     /** Abundances and masses as the table gives them (no rounding beyond 6 decimals). */
     raw: (v: number) => formatNumber(locale, v, { maximumFractionDigits: 6 }),
+    mean: (v: number) =>
+      formatNumber(locale, v, { minimumFractionDigits: 3, maximumFractionDigits: 3 }),
     avg: (v: number) => formatNumber(locale, v, { maximumSignificantDigits: 7 }),
     /** Two decimals; four beside a trace isotope (He: 99,9999 %, not "100 %"). */
     pct: (v: number) => formatNumber(locale, v, { maximumFractionDigits: v > 1 && v < 99 ? 2 : 4 }),
   };
+}
+
+const COLOURS = [1, 2, 3, 4, 5, 6, 7].map((n) => `--chart-${n}`);
+const colourOf = (k: number) => COLOURS[k % COLOURS.length] ?? '--chart-1';
+const COLUMNS = 20;
+
+/** The first atoms of the sample, each with its mass number. */
+function SamplePicture({
+  isotopes,
+  sample,
+  n,
+}: {
+  isotopes: readonly Isotope[];
+  sample: Uint8Array;
+  n: number;
+}) {
+  const shown = Math.min(DRAWN, n);
+  const ref = useCanvas(
+    ({ ctx, width, height, css }) => {
+      const cell = Math.min(width / COLUMNS, height / (DRAWN / COLUMNS));
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < DRAWN; i++) {
+        const x = ((i % COLUMNS) + 0.5) * cell;
+        const y = (Math.floor(i / COLUMNS) + 0.5) * cell;
+        const k = sample[i] ?? 0;
+        ctx.beginPath();
+        ctx.arc(x, y, Math.max(1, cell / 2 - 1.5), 0, 2 * Math.PI);
+        ctx.strokeStyle = css(i < shown ? colourOf(k) : '--border');
+        ctx.stroke();
+        if (i >= shown) continue;
+        ctx.fillStyle = css('--text');
+        ctx.fillText(String(isotopes[k]?.a ?? ''), x, y + 1);
+      }
+    },
+    false,
+    [isotopes, sample, shown],
+  );
+  return <canvas ref={ref} className="iso-sample__atoms" aria-hidden="true" />;
 }
 
 /** The element's natural isotopes as bars, and its average atomic mass computed two ways. */
@@ -38,8 +87,15 @@ export function IsotopeStage() {
   const Lz = useLocalized();
   const f = useNumbers();
   const sel = useSelected();
+  const course = useIsotopeStore((s) => s.course);
+  const sample = useMemo(
+    () => (sel && sel.isotopes.length > 1 ? sampleOf(sel.isotopes, sel.element.z) : null),
+    [sel],
+  );
   if (!sel) return null;
   const { element: e, isotopes } = sel;
+  const n = drawnAt(course);
+  const drawn = sample && tally(isotopes, sample, n);
   const byA = averageMass(isotopes, 'massNumber');
   const byMass = averageMass(isotopes, 'mass');
   const alias = f.locale === 'vi' ? e.aliases_vi[0] : undefined;
@@ -59,17 +115,48 @@ export function IsotopeStage() {
           ),
         )}
       </p>
-      <ul className="iso-bars" aria-label={Lz(L('Phần trăm số nguyên tử', 'Atom percentages'))}>
-        {isotopes.map((i) => (
-          <li key={i.a}>
-            <span className="iso-bars__name">{isotopeName(e, i)}</span>
-            <span className="iso-bars__track" aria-hidden="true">
-              <span className="iso-bars__fill" style={{ width: `${i.abundance_pct}%` }} />
-            </span>
-            <span className="iso-bars__value mono">{f.raw(i.abundance_pct)} %</span>
-          </li>
-        ))}
-      </ul>
+      <div className="iso-row">
+        <ul className="iso-bars" aria-label={Lz(L('Phần trăm số nguyên tử', 'Atom percentages'))}>
+          {isotopes.map((i, k) => (
+            <li key={i.a}>
+              <span className="iso-bars__name">{isotopeName(e, i)}</span>
+              <span className="iso-bars__track" aria-hidden="true">
+                <span
+                  className="iso-bars__fill"
+                  style={{ width: `${i.abundance_pct}%`, background: `var(${colourOf(k)})` }}
+                />
+                {drawn && n > 0 && (
+                  <span
+                    className="iso-bars__sample"
+                    style={{ left: `${(100 * (drawn.counts[k] ?? 0)) / n}%` }}
+                  />
+                )}
+              </span>
+              <span className="iso-bars__value mono">{f.raw(i.abundance_pct)} %</span>
+            </li>
+          ))}
+        </ul>
+        {sample && drawn && (
+          <figure className="iso-sample">
+            <SamplePicture isotopes={isotopes} sample={sample} n={n} />
+            <figcaption>
+              {Lz(
+                L(
+                  `Máy rút ngẫu nhiên ${f.raw(n)} nguyên tử theo phần trăm trong bảng: số khối trung bình `,
+                  `${f.raw(n)} atoms drawn at random by the computer from the table’s percentages: mean mass number `,
+                ),
+              )}
+              <strong className="mono">{drawn.mean === null ? '—' : f.mean(drawn.mean)}</strong>.{' '}
+              {Lz(
+                L(
+                  `Hình vẽ ${DRAWN} nguyên tử đầu; vạch trên mỗi thanh là phần trăm trong mẫu.`,
+                  `The picture shows the first ${DRAWN}; the mark on each bar is the sample’s percentage.`,
+                ),
+              )}
+            </figcaption>
+          </figure>
+        )}
+      </div>
       <dl className="iso-avg">
         <dt>
           {Lz(L('Ā theo số khối (như sách giáo khoa)', 'Ā from mass numbers (as the textbook)'))}
@@ -129,6 +216,7 @@ export function IsotopePanel() {
           value={z}
           onChange={(ev) => {
             selectIsotopeElement(Number(ev.target.value));
+            isotopeClock.open();
           }}
         >
           {ISOTOPE_ELEMENTS.map((x) => {
@@ -164,7 +252,7 @@ export function IsotopePanel() {
               value={average}
               step={0.01}
               onChange={(v) => {
-                useIsotopeStore.setState({ average: v });
+                useIsotopeStore.setState({ average: v, course: null });
               }}
             />
           </label>

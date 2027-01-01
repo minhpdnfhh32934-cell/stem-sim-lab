@@ -1,7 +1,7 @@
 /**
- * Texts of the 3D view of "Di truyền Mendel": names of the parts on the picture, the four steps,
- * what is illustration, the 3D Science Card and the selection type. Vietnamese is the source of
- * truth; every new text is listed in docs/DATA_REVIEW.md (MEN3D-*, review_status: pending) —
+ * Texts for the Mendel views: names of the parts on the 3D picture, the four steps and their 2D
+ * table notes, what is illustration, the 3D Science Card and the selection type. Vietnamese is the
+ * source of truth; every new text is listed in docs/DATA_REVIEW.md (MEN3D-*, review_status: pending) —
  * sources: SGK Sinh học 12, Campbell Biology.
  */
 import type { LocalizedText } from '@/core/data/dataset';
@@ -81,6 +81,18 @@ export const STEP_NOTE: Record<MendelStep, LocalizedText> = {
     'Offspring are coloured by phenotype class; the liquid in each cylinder stands as high as the exact probability of its phenotype (marks at 1/4, 1/2, 3/4 and 1).',
   ),
 };
+
+/** Notes for the 2D table page, where the 3D picture's labels and cylinders are not shown. */
+export const STEP_NOTE_2D = {
+  gametes: L(
+    'Mỗi giao tử mang một allele của mỗi gene; nhãn hàng và cột cho biết các loại giao tử của từng bố mẹ.',
+    "Each gamete carries one allele of each gene; the row and column labels show each parent's gamete types.",
+  ),
+  offspring: L(
+    'Mỗi ô cho thấy kiểu gene con lai từ hai giao tử; màu và bảng tỉ lệ bên cạnh tóm tắt các nhóm kiểu hình.',
+    'Each cell shows the offspring genotype from two gametes; the colours and the ratio table summarise the phenotype classes.',
+  ),
+} as const;
 
 /** The camera choices: everything, or the Punnett square with the gametes. */
 export const CAMERA_NAME = {

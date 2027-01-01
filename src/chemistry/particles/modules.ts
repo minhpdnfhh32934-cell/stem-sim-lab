@@ -2,9 +2,11 @@ import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { L } from '../common';
 import { EquilibriumBottom, EquilibriumPanel, EquilibriumStage } from './EquilibriumViews';
+import { eqClock } from './eqClock';
 import { EA_MAX_KJ, K_MAX, resetEq, systemOf, T_MAX, T_MIN, useEqStore } from './eqStore';
 import { speciesOf, type Kinetics } from './equilibrium';
 import { GasBottom } from './GasBottom';
+import { gasClock } from './gasClock';
 import { GASES, resetGas, useGasStore } from './gasStore';
 import { GasPanel } from './GasPanel';
 import { CollisionStage, MaxwellStage } from './views';
@@ -32,6 +34,7 @@ export const maxwellBoltzmann: ModuleView = {
   Panel: GasPanel,
   Bottom: GasBottom,
   bottomTitle: L('Phân bố tốc độ', 'Speed distribution'),
+  clock: gasClock,
   state: gasState,
 };
 export const collisionTheory: ModuleView = {
@@ -40,6 +43,7 @@ export const collisionTheory: ModuleView = {
   Panel: GasPanel,
   Bottom: GasBottom,
   bottomTitle: L('Số hạt theo thời gian', 'Particles over time'),
+  clock: gasClock,
   state: gasState,
 };
 export const chemicalEquilibrium: ModuleView = {
@@ -48,6 +52,7 @@ export const chemicalEquilibrium: ModuleView = {
   Panel: EquilibriumPanel,
   Bottom: EquilibriumBottom,
   bottomTitle: L('Nồng độ theo thời gian', 'Concentrations over time'),
+  clock: eqClock,
   state: bindStore(useEqStore, ['systemId', 'kinetics', 'T', 'initial'], (p) => {
     // A hand-edited file (null or partial objects) is merged onto the current values field by
     // field, inside the panel's ranges (the energy diagram needs Eₐ ≥ 0).

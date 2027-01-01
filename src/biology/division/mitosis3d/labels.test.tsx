@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { layoutLabels, overlaps, type LabelAnchor } from '@/ui/three/labels';
 import { fakeRenderer } from '@/ui/three/testing';
-import { setDivisionState } from '../stageIndex';
+import { useDivisionStore } from '../state';
 import { COMPONENTS, GUIDE_NAMES, componentVisible } from './components';
 import { Mitosis3DView } from './Mitosis3DView';
 import { stateFor, timelineFor, useMitosis3D } from './store';
@@ -16,10 +16,9 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(SIZE.h);
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(90);
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(22);
-  setDivisionState('mitosis', { pairs: 2, index: 0, cellType: 'animal', view3d: true, speed: 1 });
+  useDivisionStore.setState({ pairs: 2, cellType: 'animal', view3d: true });
   useMitosis3D.setState({
     t: 0,
-    playing: false,
     selected: null,
     camera: 'overview',
     viewNonce: 0,

@@ -55,6 +55,23 @@ describe('authoring draft', () => {
     expect(codes).toContain('enLines');
   });
 
+  it('keeps the English line of a source whose line did not change', () => {
+    const source = { id: 'sgk', citation: 'SGK Sinh học 10, bài 16', en: 'Biology 10, lesson 16' };
+    expect(parseSources('SGK Sinh học 10, bài 16', [source]).sources).toEqual([source]);
+    expect(parseSources('SGK Sinh học 10, bài 17', [source]).sources[0]?.en).toBeUndefined();
+    // A new line above it takes a free id, not its own.
+    const kept = { ...source, id: 'teacher-1' };
+    expect(parseSources('Ghi chép lớp\nSGK Sinh học 10, bài 16', [kept]).sources).toEqual([
+      { id: 'teacher-2', citation: 'Ghi chép lớp' },
+      kept,
+    ]);
+    // Nor does the mark before a link make it another source.
+    const linked = { ...source, citation: 'Trang của NASA:', url: 'https://example.org/nasa' };
+    expect(parseSources('Trang của NASA: | https://example.org/nasa', [linked]).sources).toEqual([
+      linked,
+    ]);
+  });
+
   it('parses sources one per line and rejects a broken link', () => {
     const r = parseSources('SGK Vật lí 10 | https://example.org/vl10\n\nGhi chép lớp');
     expect(r.sources).toEqual([

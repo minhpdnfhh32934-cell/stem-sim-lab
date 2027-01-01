@@ -20,7 +20,7 @@ export function Mutation3DSwitch() {
         ]}
         onChange={(v) => {
           if (v === '2d') useMutation3D.setState({ selected: null });
-          useDogmaStore.setState({ view3d: v === '3d', playing: false });
+          useDogmaStore.setState({ view3d: v === '3d' });
         }}
       />
     </div>

@@ -12,7 +12,7 @@ export function TrendBottom() {
   const prop = isNumeric(colorBy) ? colorBy : 'en';
   const p = PROPERTIES[prop];
   const { x, y } = useMemo(() => {
-    const els = ELEMENTS.filter((e) => e.z <= 103);
+    const els = ELEMENTS;
     return { x: els.map((e) => e.z), y: els.map((e) => p.value(e)) };
   }, [p]);
   const series = useMemo(() => [{ label: Lz(p.label), y }], [Lz, p, y]);

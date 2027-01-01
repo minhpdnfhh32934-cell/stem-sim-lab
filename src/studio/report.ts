@@ -5,7 +5,7 @@ import {
   type MessageKey,
   type MessageParams,
 } from '@/app/i18n';
-import type { Source } from '@/core/data/dataset';
+import { citationIn, type Source } from '@/core/data/dataset';
 import { fmtQty } from '@/physics/common/tex';
 import type { StudioScenario } from './scenario';
 import {
@@ -101,7 +101,7 @@ export function reportBlocks(input: ReportInput): ReportBlock[] {
   const noEngine = g('studio.report.noEngine', 'studio.guided.report.noEngine');
   if (runs.length === 0) blocks.push({ kind: 'p', text: tr(noEngine) });
   for (const run of runs) {
-    const params = { model: run.model, title: L(run.title) };
+    const params = { title: L(run.title) };
     blocks.push({
       kind: 'note',
       text:
@@ -217,7 +217,10 @@ export function reportBlocks(input: ReportInput): ReportBlock[] {
     unique.length > 0
       ? {
           kind: 'list',
-          items: unique.map((s) => (s.url ? `${s.citation} — ${s.url}` : s.citation)),
+          items: unique.map((s) => {
+            const line = citationIn(s, locale);
+            return s.url ? `${line} — ${s.url}` : line;
+          }),
         }
       : { kind: 'p', text: tr('studio.report.noSources') },
   );

@@ -320,6 +320,24 @@ describe('XYChart with the real uPlot', () => {
   const legend = () =>
     [...document.querySelectorAll('.u-legend .u-value')].map((e) => e.textContent);
 
+  it('the legend writes a value as the page writes it, when told how', async () => {
+    const chart = (
+      <XYChart
+        x={V}
+        series={[
+          { label: 'pH', y: V.map(pHAt(0.1)), at: () => 8.29995, write: (y) => y.toFixed(5) },
+        ]}
+        xWrite={(x) => x.toFixed(3)}
+        xLabel="V"
+        yLabel="pH"
+        marker={10}
+      />
+    );
+    await mounted(chart);
+    await tick(0);
+    expect(legend()).toEqual(['10.000', '8.29995']);
+  });
+
   it('the legend never tells of data the curves do not show yet', async () => {
     const view = await mounted(chartOf(0.05));
     view.rerender(chartOf(0.1));

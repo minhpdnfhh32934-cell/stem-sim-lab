@@ -144,6 +144,10 @@ export function ionConfiguration(configuration: string, charge: number): string 
   return `[Ar]3d${d}${s > 0 ? `4s${s}` : ''}`;
 }
 
+/** Electrons in 3d or 4s of a configuration ("[Ar]3d64s2": 6 and 2; the text has no gaps). */
+export const inSubshell = (configuration: string, l: '3d' | '4s'): number =>
+  Number((l === '4s' ? /4s(\d+)$/ : /3d(\d+?)(?:4s\d+)?$/).exec(configuration)?.[1] ?? 0);
+
 /** tr. 132: C(FeSO₄) = 5·C(KMnO₄)·V(KMnO₄)/V(FeSO₄), from 10FeSO₄ + 2KMnO₄ + 8H₂SO₄ → … */
 export function feso4Concentration(vKmno4_mL: number): number {
   const t = TITRATION;

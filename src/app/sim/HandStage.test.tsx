@@ -1,5 +1,5 @@
 import { renderHook, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resetHandRuntime, useHandStore } from '@/input/hand/handStore';
 import type { BodyDef, PhysicsScene } from '@/physics/types';
 import { HandPanel } from './HandStage';
@@ -33,6 +33,25 @@ describe('HandPanel', () => {
     expect(screen.getByRole('button', { name: 'Tắt camera' })).toBeInTheDocument();
     view.unmount();
     expect(useHandStore.getState().status).toBe('off');
+  });
+
+  it('turns off when unmounted even if saving hand settings fails', () => {
+    useHandStore.setState({ status: 'on', poses: [] });
+    const view = render(<HandPanel />);
+    const nativeSetItem = localStorage.setItem.bind(localStorage);
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation((key, value) => {
+      if (key === 'stemsim.hand') throw new Error('storage full');
+      nativeSetItem(key, value);
+    });
+    try {
+      expect(() => {
+        view.unmount();
+      }).not.toThrow();
+      expect(setItem).toHaveBeenCalledWith('stemsim.hand', expect.any(String));
+      expect(useHandStore.getState().status).toBe('off');
+    } finally {
+      setItem.mockRestore();
+    }
   });
 
   it('says what each hand does, once when both do the same', () => {

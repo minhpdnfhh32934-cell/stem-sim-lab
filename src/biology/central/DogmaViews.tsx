@@ -1,22 +1,14 @@
-import {
-  ArrowLeftRight,
-  ChevronLeft,
-  ChevronRight,
-  Pause,
-  Play,
-  TriangleAlert,
-} from 'lucide-react';
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { ArrowLeftRight, TriangleAlert } from 'lucide-react';
+import { useMemo, type ReactNode } from 'react';
+import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
+import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { LocalizedText } from '@/core/data/dataset';
-import { pageCovered } from '@/perf/frames';
 import { cx } from '@/ui/cx';
-import { IconButton } from '@/ui/IconButton';
 import { LabeledNumber } from '@/ui/ModuleControls';
 import { L, usePublishCard } from '../common';
 import {
   GENETIC_CODE,
-  anticodon,
   codingToMrna,
   codonEntry,
   complement,
@@ -26,8 +18,12 @@ import {
 import { dogmaCard, mutationOf, parseInput, useDogmaStore } from './state';
 import '../bio.css';
 import { No3dNotice } from '../view3d/No3dNotice';
-import { changedCodons, mutationModel3d, type MutationModel3D } from './mutation3d/binding';
-import { effectOf } from './mutation3d/facts';
+import { chainNewest, momentAt, type DogmaMoment } from './dogma3d/binding';
+import { countsChip, momentCaption } from './dogma3d/facts';
+import { dogma3dFor, useDogma3D } from './dogma3d/store';
+import { changedCodons, mutationAt, type MutationModel3D } from './mutation3d/binding';
+import { effectOf, stepCaption, stepName } from './mutation3d/facts';
+import { mutation3dFor, useMutationStep } from './mutation3d/store';
 
 function CodonTrack({
   mrna,
@@ -72,6 +68,7 @@ function CodonTrack({
   );
 }
 
+/** `upTo`: the last codon read so far, while the mRNA is still being read. */
 function ProteinChain({ t, upTo }: { t: Translation; upTo?: number | undefined }) {
   const Lz = useLocalized();
   const list = t.codons.filter((c) => !c.entry?.stop && (upTo === undefined || c.index <= upTo));
@@ -81,7 +78,7 @@ function ProteinChain({ t, upTo }: { t: Translation; upTo?: number | undefined }
     );
   return (
     <span className="seq">
-      {list.map((c) => c.entry?.three ?? '?').join('–')}
+      {list.map((c) => c.entry?.three ?? '?').join('–') || '…'}
       {t.stopIndex < 0 && upTo === undefined && (
         <span className="muted">
           {' '}
@@ -117,29 +114,10 @@ export function DogmaStage({
   /** Why this 2D page is shown instead of the 3D view, when it is not the learner's choice. */
   notice?: string | undefined;
 }) {
-  const Lz = useLocalized();
   const card = useMemo(() => dogmaCard(mode), [mode]);
   usePublishCard(card);
   const st = useDogmaStore();
   const parsed = useMemo(() => parseInput(st.input, st.strand), [st.input, st.strand]);
-
-  const coding = parsed.ok ? parsed.coding : '';
-  const mrna = codingToMrna(coding);
-  const t = useMemo(() => translate(mrna), [mrna]);
-  const steps = t.codons.length;
-
-  useEffect(() => {
-    if (!st.playing) return;
-    const id = window.setInterval(() => {
-      if (pageCovered() || document.hidden) return;
-      const s = useDogmaStore.getState();
-      if (s.step >= steps - 1) useDogmaStore.setState({ playing: false });
-      else useDogmaStore.setState({ step: s.step + 1 });
-    }, 900);
-    return () => {
-      window.clearInterval(id);
-    };
-  }, [st.playing, steps]);
 
   if (!parsed.ok) {
     return (
@@ -150,114 +128,118 @@ export function DogmaStage({
     );
   }
 
-  if (mode === 'mutation') {
-    const m = mutationOf(st, coding.length);
-    // The 3D view's model: both views read the same mutation, codons and effect from it.
-    const model = m ? mutationModel3d(coding, m) : null;
-    return (
-      <div className="bio-scroll">
-        {(toolbar ?? notice) && (
-          <div className="chem-toolbar">
-            {toolbar}
-            {notice && <No3dNotice text={notice} />}
-          </div>
-        )}
-        <div className="seq-row">
-          <span className="seq-row__label">
-            {Lz(L('DNA bình thường (mạch bổ sung)', 'Normal DNA (coding strand)'))}
-          </span>
-          <span className="seq">5′-{coding}-3′</span>
-        </div>
-        {m && (
-          <div className="seq-row">
-            <span className="seq-row__label">{Lz(L('DNA đột biến', 'Mutated DNA'))}</span>
-            <span className="seq">
-              5′-
-              <MutatedStrand coding={coding} m={m} />
-              -3′
-            </span>
-          </div>
-        )}
-        <div className="seq-row">
-          <span className="seq-row__label">{Lz(L('mRNA bình thường', 'Normal mRNA'))}</span>
-          <CodonTrack mrna={mrna} t={t} />
-        </div>
-        {model && (
-          <div className="seq-row">
-            <span className="seq-row__label">{Lz(L('mRNA đột biến', 'Mutated mRNA'))}</span>
-            <CodonTrack
-              mrna={model.mutated.mrna}
-              t={model.mutated.t}
-              changed={new Set(changedCodons(model))}
-            />
-          </div>
-        )}
-        <div className="seq-row">
-          <span className="seq-row__label">{Lz(L('Protein bình thường', 'Normal protein'))}</span>
-          <ProteinChain t={t} />
-        </div>
-        {model && (
-          <div className="seq-row">
-            <span className="seq-row__label">{Lz(L('Protein đột biến', 'Mutated protein'))}</span>
-            <ProteinChain t={model.mutated.t} />
-          </div>
-        )}
-        {model && <EffectNote model={model} />}
-      </div>
-    );
-  }
+  const extra = (toolbar ?? notice) && (
+    <>
+      {toolbar}
+      {notice && <No3dNotice text={notice} />}
+    </>
+  );
+  if (mode === 'dogma') return <DogmaPage coding={parsed.coding} extra={extra} />;
+  const m = mutationOf(st, parsed.coding.length);
+  // The 3D view's model: both views read the same mutation, codons and effect from it.
+  return (
+    <MutationPage
+      coding={parsed.coding}
+      model={m ? mutation3dFor(parsed.coding, m) : null}
+      extra={extra}
+    />
+  );
+}
 
-  const active = Math.min(st.step, Math.max(0, steps - 1));
+/** The normal and the mutated DNA, mRNA and protein, as far as the step of the time bar. */
+function MutationPage({
+  coding,
+  model,
+  extra,
+}: {
+  coding: string;
+  model: MutationModel3D | null;
+  extra: ReactNode;
+}) {
+  const Lz = useLocalized();
+  const locale = useSettingsStore((s) => s.locale);
+  const step = useMutationStep(model);
+  const shown = useMemo(() => model && mutationAt(model, step), [model, step]);
+  const mrna = codingToMrna(coding);
+  const t = useMemo(() => translate(mrna), [mrna]);
+  return (
+    <div className="bio-scroll">
+      {extra && <div className="chem-toolbar">{extra}</div>}
+      <div className="seq-row">
+        <span className="seq-row__label">
+          {Lz(L('DNA bình thường (mạch bổ sung)', 'Normal DNA (coding strand)'))}
+        </span>
+        <span className="seq">5′-{coding}-3′</span>
+      </div>
+      {model && (
+        <div className="seq-row">
+          <span className="seq-row__label">{Lz(L('DNA đột biến', 'Mutated DNA'))}</span>
+          <span className="seq">
+            5′-
+            {step > 0 ? <MutatedStrand coding={coding} m={model.m} /> : coding}
+            -3′
+          </span>
+        </div>
+      )}
+      <div className="seq-row">
+        <span className="seq-row__label">{Lz(L('mRNA bình thường', 'Normal mRNA'))}</span>
+        <CodonTrack mrna={mrna} t={t} />
+      </div>
+      {shown && (
+        <div className="seq-row">
+          <span className="seq-row__label">{Lz(L('mRNA đột biến', 'Mutated mRNA'))}</span>
+          <CodonTrack
+            mrna={shown.mutated.mrna}
+            t={shown.mutated.t}
+            changed={new Set(changedCodons(shown))}
+          />
+        </div>
+      )}
+      <div className="seq-row">
+        <span className="seq-row__label">{Lz(L('Protein bình thường', 'Normal protein'))}</span>
+        <ProteinChain t={t} />
+      </div>
+      {shown && (
+        <div className="seq-row">
+          <span className="seq-row__label">{Lz(L('Protein đột biến', 'Mutated protein'))}</span>
+          <ProteinChain t={shown.mutated.t} upTo={shown.reading ? Infinity : undefined} />
+        </div>
+      )}
+      {model &&
+        (shown === model ? (
+          <EffectNote model={model} />
+        ) : (
+          <p className="chem-note" role="note">
+            <span>
+              <strong>{Lz(stepName(model, step))}:</strong>{' '}
+              {Lz(stepCaption(model, step, (v) => formatNumber(locale, v)))}
+            </span>
+          </p>
+        ))}
+    </div>
+  );
+}
+
+/** Both strands, the mRNA and the polypeptide at the moment of the time bar. */
+function DogmaPage({ coding, extra }: { coding: string; extra: ReactNode }) {
+  const Lz = useLocalized();
+  const locale = useSettingsStore((s) => s.locale);
+  const { model, clock } = dogma3dFor(coding);
+  const fmt = (v: number) => formatNumber(locale, v);
+  // One value a selector: the page is drawn again when a base or a codon is added, not every frame.
+  const useMoment = <T extends string | number>(read: (mo: DogmaMoment) => T) =>
+    useDogma3D((s) => read(momentAt(clock, s.t)));
+  const phase = useMoment((mo) => mo.phase);
+  const made = useMoment((mo) => mo.made);
+  const step = useMoment((mo) => mo.step);
+  const newest = useMoment((mo) => chainNewest(model, mo));
+  const counts = useMoment((mo) => Lz(countsChip(model, mo, fmt)));
+  const caption = useMoment((mo) => Lz(momentCaption(model, mo, fmt)));
   return (
     <div className="bio-scroll">
       <div className="chem-toolbar">
-        <>
-          <IconButton
-            icon={ChevronLeft}
-            label={Lz(L('Bộ ba trước', 'Previous codon'))}
-            disabled={active <= 0}
-            onClick={() => {
-              useDogmaStore.setState({ step: Math.max(0, active - 1), playing: false });
-            }}
-          />
-          <IconButton
-            icon={st.playing ? Pause : Play}
-            label={
-              st.playing
-                ? Lz(L('Tạm dừng', 'Pause'))
-                : Lz(L('Dịch mã từng bước', 'Translate step by step'))
-            }
-            variant="solid"
-            disabled={steps === 0}
-            onClick={() => {
-              useDogmaStore.setState((s) => ({
-                playing: !s.playing,
-                step: s.step >= steps - 1 ? 0 : s.step,
-              }));
-            }}
-          />
-          <IconButton
-            icon={ChevronRight}
-            label={Lz(L('Bộ ba sau', 'Next codon'))}
-            disabled={active >= steps - 1}
-            onClick={() => {
-              useDogmaStore.setState({ step: Math.min(steps - 1, active + 1), playing: false });
-            }}
-          />
-        </>
-
-        <span className="chem-chip">
-          {steps
-            ? Lz(
-                L(
-                  `Ribosome ở bộ ba thứ ${active + 1}/${steps}`,
-                  `Ribosome at codon ${active + 1}/${steps}`,
-                ),
-              )
-            : Lz(L('Không có bộ ba mở đầu AUG', 'No AUG start codon'))}
-        </span>
-        {toolbar}
-        {notice && <No3dNotice text={notice} />}
+        <span className="chem-chip">{counts}</span>
+        {extra}
       </div>
       <div className="seq-row">
         <span className="seq-row__label">
@@ -281,35 +263,17 @@ export function DogmaStage({
       </p>
       <div className="seq-row">
         <span className="seq-row__label">{Lz(L('mRNA (5′→3′)', 'mRNA (5′→3′)'))}</span>
-        <CodonTrack mrna={mrna} t={t} active={steps ? active : undefined} />
+        {phase === 'transcription' ? (
+          <span className="seq">5′-{model.mrna.slice(0, made)}…</span>
+        ) : (
+          <CodonTrack mrna={model.mrna} t={model.t} active={step} />
+        )}
       </div>
       <div className="seq-row">
         <span className="seq-row__label">{Lz(L('Chuỗi polypeptide', 'Polypeptide'))}</span>
-        <ProteinChain t={t} upTo={steps ? active : undefined} />
+        <ProteinChain t={model.t} upTo={newest} />
       </div>
-      {t.codons[active] && (
-        <p className="small">
-          {Lz(L('Bộ ba ', 'Codon '))}
-          <strong className="mono">{t.codons[active].codon}</strong>
-          {' → '}
-          {t.codons[active].entry?.stop
-            ? Lz(
-                L(
-                  'bộ ba kết thúc: không có amino acid, chuỗi được giải phóng.',
-                  'stop codon: no amino acid, the chain is released.',
-                ),
-              )
-            : `${t.codons[active].entry?.three ?? '?'} (${t.codons[active].entry?.name ?? ''})`}
-          {/* No tRNA reads a stop codon: no anticodon then. */}
-          {!t.codons[active].entry?.stop && (
-            <>
-              {'. '}
-              {Lz(L('Anticodon của tRNA: ', 'tRNA anticodon: '))}
-              <span className="mono">{anticodon(t.codons[active].codon)}</span>
-            </>
-          )}
-        </p>
-      )}
+      <p className="small">{caption}</p>
     </div>
   );
 }
@@ -382,7 +346,7 @@ export function DogmaPanel({ mode }: { mode: 'dogma' | 'mutation' }) {
           spellCheck={false}
           value={st.input}
           onChange={(e) => {
-            useDogmaStore.setState({ input: e.target.value, step: 0, playing: false });
+            useDogmaStore.setState({ input: e.target.value });
           }}
         />
       </label>
@@ -404,7 +368,7 @@ export function DogmaPanel({ mode }: { mode: 'dogma' | 'mutation' }) {
             aria-checked={st.strand === id}
             className="segmented__item"
             onClick={() => {
-              useDogmaStore.setState({ strand: id, step: 0 });
+              useDogmaStore.setState({ strand: id });
             }}
           >
             {Lz(label)}

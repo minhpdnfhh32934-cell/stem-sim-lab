@@ -27,7 +27,11 @@ export function KnowledgeSettings() {
     const total = others.reduce((n, d) => n + d.text.length, 0);
     if (total + text.length > 1_500_000) throw new Error(t('chatSettings.libraryFull'));
     if (others.length >= 20) throw new Error(t('chatSettings.tooManyFiles'));
-    chat.addDocument({ id: crypto.randomUUID(), name, text, addedAt: Date.now() });
+    const id = crypto.randomUUID();
+    chat.addDocument({ id, name, text, addedAt: Date.now() });
+    // The store lets a refused write pass; a document must not vanish without a word.
+    if (!localStorage.getItem('stemsim.teacher-chat')?.includes(id))
+      throw new Error(t('chatSettings.fileNotKept'));
   };
 
   const checkExtension = (name: string) => {

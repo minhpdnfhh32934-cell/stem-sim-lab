@@ -1,9 +1,9 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { LvChips } from './chips';
+import * as data from './data';
 import { LV_DRIFT_WARN } from './ecology';
-import { useLv3D } from './lv3d/store';
 
 const drift = () => screen.queryByText(/Sai lệch của đại lượng bảo toàn V/);
 const show = (uiMode: 'basic' | 'advanced') => {
@@ -13,7 +13,7 @@ const show = (uiMode: 'basic' | 'advanced') => {
 
 afterEach(() => {
   cleanup();
-  useLv3D.setState(useLv3D.getInitialState());
+  vi.restoreAllMocks();
   useSettingsStore.setState(useSettingsStore.getInitialState());
 });
 
@@ -26,11 +26,11 @@ it('Basic keeps the accuracy check out of the picture; Advanced shows it', () =>
 });
 
 it('Basic is told when the result is no longer reliable', () => {
-  const { run } = useLv3D.getState();
-  useLv3D.setState({
-    active: true,
-    run: { ...run, drift: 2 * LV_DRIFT_WARN } as NonNullable<typeof run>,
-  });
+  const useLvRun = data.useLvRun;
+  vi.spyOn(data, 'useLvRun').mockImplementation(() => ({
+    ...useLvRun(),
+    drift: 2 * LV_DRIFT_WARN,
+  }));
   show('basic');
   expect(drift()).toHaveTextContent('đường đi kém tin cậy');
 });

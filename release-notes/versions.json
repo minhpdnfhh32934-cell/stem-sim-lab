@@ -181,15 +181,163 @@
   ],
   "versions": [
     {
-      "version": "0.14.0",
+      "version": "0.15.0",
       "status": "in-review",
+      "statusNote": "Bản cho máy tính, làm theo yêu cầu của người dùng chiều 30/12/2026 (\"tiếp tục hoàn thiện các công việc còn lại cho tới khi xong toàn bộ thì up lên bản 0.15\"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) có đổi cách lưu tệp, nên người đang dùng bản cũ cần cài bộ cài mới.",
+      "channel": "github",
+      "dates": {
+        "devStart": "2026-12-30",
+        "firstCommit": "2026-12-30T16:41:48+07:00",
+        "lastCommit": "2026-12-31T10:01:06+07:00",
+        "merged": null,
+        "built": null,
+        "released": null,
+        "tagged": null
+      },
+      "evidence": [
+        "devStart: yêu cầu của người dùng chiều 30/12/2026",
+        "firstCommit: 8158d5c2 2026-12-30T16:41:48+07:00, lastCommit: 8344575f 2026-12-31T10:01:06+07:00 (git log --no-merges origin/main..HEAD, trước commit ghi chú này)",
+        "Phần lõi: src-tauri/src/files.rs (lưu tệp: ghi bản mới trọn vẹn rồi mới thay bản cũ), nên số phiên bản của phần lõi cũng lên 0.15.0",
+        "Cách đọc số mới trong câu trả lời của AI không nằm trong bản này: soát chéo 31/12/2026 chưa cho gộp."
+      ],
+      "tests": [
+        "Test đơn vị của ứng dụng, của SimLab 3D và của phần lõi chạy trên máy A; toàn bộ chạy ở CI của PR"
+      ],
+      "refs": {
+        "tag": null,
+        "tagSha": null,
+        "releaseUrl": null,
+        "prs": [518],
+        "commits": ["8344575f"],
+        "branches": ["release/0.15.0"]
+      },
+      "publicNotes": {
+        "summary": {
+          "vi": "Bản 0.15.0 cho máy tính: thêm 58 bài Hóa học và Sinh học tự chuyển động trên thanh thời gian chung, chơi SimLab 3D bằng tay trước camera dễ hơn, và lưu tệp an toàn hơn. Bản này cần cài bộ cài mới.",
+          "en": "Version 0.15.0 for computers: 58 more Chemistry and Biology lessons move by themselves on the shared time bar, playing SimLab 3D by hand in front of the camera is easier, and saving files is safer. This version needs the new installer."
+        },
+        "added": [
+          {
+            "vi": "Thêm 58 bài Hóa học và Sinh học tự chạy khi mở, trên cùng một thanh thời gian: bấm chạy, dừng, kéo tới lui hoặc đi từng bước. Trên máy đã chọn giảm chuyển động, bài mở ra ở trạng thái dừng.",
+            "en": "58 more Chemistry and Biology lessons play when they open, on one shared time bar: play, pause, drag back and forth, or go step by step. With reduced motion on, they open paused.",
+            "area": "ui"
+          },
+          {
+            "vi": "SimLab 3D bằng tay trước camera: nắm tay lại để kéo các bộ phận mà chuột kéo được; khi một vật có nhiều việc để làm, trò chơi hiện bảng cho bạn chọn. Đây vẫn là tính năng thử nghiệm.",
+            "en": "SimLab 3D by hand in front of the camera: close your fist to pull the parts the mouse can drag; where a thing offers more than one action, the game shows a list to choose from. This is still a trial feature.",
+            "area": "ui"
+          },
+          {
+            "vi": "AI Teacher: khi câu hỏi có thể là lời kêu cứu, một thẻ ghi số điện thoại hỗ trợ hiện cạnh câu hỏi; câu hỏi của bạn vẫn được gửi.",
+            "en": "AI Teacher: when a question may be a cry for help, a card with support phone numbers appears beside it; your question is still sent.",
+            "area": "teacher"
+          }
+        ],
+        "improved": [
+          {
+            "vi": "Điều khiển SimLab 3D bằng tay: nắm tay chọn vật gần hướng nhìn nhất, gợi ý trên màn hình ghi tên cử chỉ, phần luyện tập có thêm bước kéo rồi thả, và cú nắm tay trước một cánh cửa không còn làm việc ở phòng bên kia.",
+            "en": "SimLab 3D by hand: a fist takes the thing nearest to where you look, the hints on screen name the signs, the practice has a step for pulling and letting go, and a fist made before a door no longer acts in the room behind it.",
+            "area": "ui"
+          },
+          {
+            "vi": "Hình 3D ở cửa sổ nhỏ: các bài enzyme, khuếch tán và thẩm thấu giữ hình đủ lớn; tên bộ phận của tế bào không mất khi phóng to.",
+            "en": "3D pictures in a small window: the enzyme, diffusion and osmosis lessons keep their picture large enough; the names of a cell’s parts stay when you zoom in.",
+            "area": "ui"
+          },
+          {
+            "vi": "Giao diện tiếng Anh ghi nguồn tham khảo bằng tiếng Anh.",
+            "en": "The English interface gives the sources in English.",
+            "area": "ui"
+          },
+          {
+            "vi": "Báo cáo của Science Studio hiện thành tiêu đề, danh sách và bảng dễ đọc.",
+            "en": "A Science Studio report is shown as headings, lists and tables that are easy to read.",
+            "area": "ui"
+          }
+        ],
+        "fixed": [
+          {
+            "vi": "Lưu tệp: bản đang có trên máy chỉ được thay khi bản mới đã ghi xong; mất điện giữa chừng không còn làm hỏng cả hai.",
+            "en": "Saving a file: the copy on your disk is replaced only once the new one is complete; a power cut half way no longer spoils both.",
+            "area": "ui"
+          },
+          {
+            "vi": "Khi bộ nhớ của ứng dụng đầy, bài học vẫn mở được và SimLab nói rõ điều gì chưa lưu được.",
+            "en": "When the app’s storage is full, lessons still open and SimLab says what could not be kept.",
+            "area": "ui"
+          },
+          {
+            "vi": "SimLab 3D: vật lấy ra khỏi túi về đúng tay bạn dù đang ở phòng nào; thẻ nhiệm vụ theo đúng bước đang làm; đồ thị chỉ ghi \"Trực tiếp\" khi thí nghiệm đang chạy; số trên thước và đồng hồ viết theo ngôn ngữ đang dùng (0,5).",
+            "en": "SimLab 3D: a thing taken out of the bag comes into your hands in whatever room you are; the task card follows the step you are on; the graph says \"Live\" only while a run goes on; rulers and meters write numbers in your language.",
+            "area": "ui"
+          },
+          {
+            "vi": "AI Teacher: biểu tượng chỉ báo \"đã trả lời\" khi thật sự có câu trả lời.",
+            "en": "AI Teacher: the orb says \"answered\" only when an answer has come.",
+            "area": "teacher"
+          },
+          {
+            "vi": "Bài khuếch tán: màng không có lỗ thì thẻ ghi rõ không có gì đi qua, không còn ghi là gần cân bằng.",
+            "en": "Diffusion: with no pore in the membrane, the card says that nothing crosses, no longer that it nears equilibrium.",
+            "area": "ui"
+          }
+        ],
+        "security": [],
+        "performance": [],
+        "changed": [],
+        "deprecated": [],
+        "knownIssues": [
+          {
+            "vi": "SimLab 3D: lần đầu đổi sang chất lượng hình Cao khi đang chơi, hình có thể đứng hơn mười giây.",
+            "en": "SimLab 3D: the first change to High picture quality while playing can freeze the picture for more than ten seconds.",
+            "area": "ui"
+          },
+          {
+            "vi": "Nội dung khoa học ghi \"Đang chờ giáo viên duyệt\" vẫn đang chờ giáo viên xem lại.",
+            "en": "Science content marked \"Awaiting teacher review\" is still waiting for a teacher to read it.",
+            "area": "ui"
+          }
+        ]
+      },
+      "notesReady": true,
+      "learnerHighlights": [
+        {
+          "vi": "Thêm 58 bài Hóa học và Sinh học tự chuyển động: chạy, dừng, kéo tới lui trên một thanh thời gian.",
+          "en": "58 more Chemistry and Biology lessons move by themselves: play, pause and drag on one time bar.",
+          "area": "ui"
+        },
+        {
+          "vi": "SimLab 3D bằng tay trước camera (thử nghiệm): nắm tay để cầm và kéo dụng cụ dễ hơn.",
+          "en": "SimLab 3D by hand in front of the camera (trial): holding and pulling apparatus with a fist is easier.",
+          "area": "ui"
+        },
+        {
+          "vi": "SimLab 3D: túi đồ, thẻ nhiệm vụ và đồ thị theo đúng việc bạn đang làm.",
+          "en": "SimLab 3D: the bag, the task card and the graph follow what you are doing.",
+          "area": "ui"
+        },
+        {
+          "vi": "Lưu tệp an toàn hơn: bản cũ chỉ được thay khi bản mới đã ghi xong.",
+          "en": "Safer saving: the old copy is replaced only once the new one is complete.",
+          "area": "ui"
+        },
+        {
+          "vi": "AI Teacher hiện số điện thoại hỗ trợ khi câu hỏi có thể là lời kêu cứu.",
+          "en": "AI Teacher shows support phone numbers when a question may be a cry for help.",
+          "area": "teacher"
+        }
+      ]
+    },
+    {
+      "version": "0.14.0",
+      "status": "merged-not-released",
       "statusNote": "Bản cho máy tính, chuẩn bị chiều 30/12/2026 theo yêu cầu của người dùng (\"hoàn thiện các công việc còn lại để xuất bản 0.14 cho buổi chiều nay\"). Chưa có GitHub Release khi viết dòng này. Phần lõi (src-tauri) chỉ đổi bốn gói dùng trên Linux, nên người đang dùng 0.13.0 trở lên cập nhật được ngay trong ứng dụng.",
       "channel": "github",
       "dates": {
         "devStart": "2026-12-25",
         "firstCommit": "2026-12-25T06:50:53+07:00",
         "lastCommit": "2026-12-30T15:11:26+07:00",
-        "merged": null,
+        "merged": "2026-12-30T15:58:00+07:00",
         "built": null,
         "released": null,
         "tagged": null
@@ -198,7 +346,8 @@
         "devStart: yêu cầu của người dùng sáng 25/12/2026 (thiết kế 3D mới cho SimLab 3D, một nút rửa tay, một nút mặc đồ bảo hộ)",
         "firstCommit: 29312df4 2026-12-25T06:50:53+07:00, lastCommit: 51553467 2026-12-30T15:11:26+07:00 (git log --no-merges v0.13.2..HEAD, trước commit ghi chú này)",
         "Phần lõi: git diff --stat v0.13.2 HEAD -- src-tauri chỉ có Cargo.lock và .cargo/audit.toml",
-        "Phần làm lại điều khiển bằng tay (feat/hand-rework) không nằm trong bản này: soát chéo 30/12/2026 chưa cho gộp."
+        "Phần làm lại điều khiển bằng tay (feat/hand-rework) không nằm trong bản này: soát chéo 30/12/2026 chưa cho gộp.",
+        "merged: 20f05737 2026-12-30T15:58:00+07:00 (git log --merges origin/main, PR #517)"
       ],
       "tests": [
         "Test đơn vị của ứng dụng và của SimLab 3D chạy trên máy A; toàn bộ chạy ở CI của PR"

@@ -860,8 +860,8 @@ export function buildZoomScene(kit: SceneKit, o: ZoomSceneOptions): Bio3DScene {
   // it keeps its name.
   const { cut } = b;
   const out = new THREE.Vector3(...OUT);
-  // The scale bar and its label belong to the framed subject.
-  const points = [...b.outline, ...bar.corners.map((p): Vec3 => [...p])];
+  // The scale bar and its label belong to the framed subject (its corners move with the camera).
+  const points = [...b.outline, ...bar.corners];
   const ups = points.map(up);
   const center = onScreen([0, 0, 0], 0, (Math.max(...ups) + Math.min(...ups)) / 2);
   return {
@@ -883,7 +883,7 @@ export function buildZoomScene(kit: SceneKit, o: ZoomSceneOptions): Bio3DScene {
                   (c) => c.id === cut.wall || seenOverWall(c.point, camera.position, out, cut.rims),
                 )
               : callouts,
-          calloutObstacles: () => ({ avoid: [b.outline, bar.corners] }),
+          calloutObstacles: () => ({ avoid: [b.outline, bar.corners], keep: true }),
         }
       : {}),
     state: () => ({

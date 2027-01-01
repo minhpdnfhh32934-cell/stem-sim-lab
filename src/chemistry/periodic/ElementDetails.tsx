@@ -1,12 +1,14 @@
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { citationIn } from '@/core/data/dataset';
 import { ReviewBadge } from '@/ui/Badges';
 import {
   ELEMENTS_SOURCE,
   elementByZ,
   formatAtomicWeight,
   isAufbauException,
+  LAST_MEASURED_Z,
   shorthand,
 } from '../data/elements';
 import { L } from '../common';
@@ -84,14 +86,19 @@ export function ElementDetails() {
         <p className="el-card__note">
           *{' '}
           {Lz(
-            L(
-              'Cấu hình thực nghiệm khác với dự đoán theo quy tắc Aufbau',
-              'The measured configuration differs from the Aufbau prediction',
-            ),
+            e.z > LAST_MEASURED_Z
+              ? L(
+                  'Cấu hình tính theo lý thuyết khác với dự đoán theo quy tắc Aufbau',
+                  'The configuration from theory differs from the Aufbau prediction',
+                )
+              : L(
+                  'Cấu hình thực nghiệm khác với dự đoán theo quy tắc Aufbau',
+                  'The measured configuration differs from the Aufbau prediction',
+                ),
           )}
         </p>
       )}
-      <p className="el-card__source" data-tip={ELEMENTS_SOURCE.citation}>
+      <p className="el-card__source" data-tip={citationIn(ELEMENTS_SOURCE, locale)}>
         {Lz(SOURCE)}
       </p>
     </div>

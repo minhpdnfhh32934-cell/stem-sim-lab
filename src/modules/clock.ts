@@ -79,6 +79,18 @@ let writing = false;
  */
 export const clockWrites = (): boolean => writing;
 
+let startingUp = false;
+/** Is a lesson setting what it opens with? No undo step, but the history keeps it. */
+export const opensWith = (): boolean => startingUp;
+export function openWith(write: () => void): void {
+  startingUp = true;
+  try {
+    write();
+  } finally {
+    startingUp = false;
+  }
+}
+
 /**
  * The clock of a lesson whose position is a number in its store. `track` describes the part on
  * screen (null: nothing moves there); `place` gives the fields that put it at a position, `write`

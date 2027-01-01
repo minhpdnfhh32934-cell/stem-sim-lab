@@ -6,6 +6,7 @@ import { ELEMENTS_SOURCE } from '../data/elements';
 import { ENTHALPY_REFERENCES } from '../data/enthalpy';
 import { HALOGEN_SOURCES } from '../data/halogens';
 import { REACTIONS_SOURCE } from '../data/reactions';
+import { TEMPERATURE_NOTE } from '../temperature';
 
 const READER = 'https://taphuan.nxbgd.vn/tap-huan/doc-sach/sgk-hoa-hoc-10.4700854983';
 
@@ -47,6 +48,7 @@ export const HALOGENS_CARD: ScienceCardData = {
     },
   ],
   assumptions: [
+    TEMPERATURE_NOTE,
     L(
       'Bán kính nguyên tử theo sách là một nửa khoảng cách trung bình giữa hai hạt nhân gần nhau nhất (SGK tr. 35); bảng nguyên tố của app dùng bán kính cộng hóa trị (Cordero 2008), chỉ để đối chiếu.',
       'The book’s atomic radius is half the mean distance between two nearest nuclei (SGK p. 35); the app’s element table uses covalent radii (Cordero 2008), shown only as a cross-check.',
@@ -95,6 +97,7 @@ export const HYDROGEN_HALIDES_CARD: ScienceCardData = {
     },
   ],
   assumptions: [
+    TEMPERATURE_NOTE,
     L(
       'Màn hình dùng năng lượng liên kết của sách; giá trị Hess từ NIST chỉ để đối chiếu (bảng dưới, chế độ Nâng cao) và lệch sách dưới 2 kJ/mol.',
       'The screen uses the book’s bond energies; the Hess values from NIST are only a cross-check (bottom table, Advanced mode) and differ from the book by less than 2 kJ/mol.',

@@ -81,7 +81,7 @@ export function buildStudioContext(
       ? []
       : [
           tr('studio.ai.unverified'),
-          ...pending.map((item) => `- ${unverifiedLabel(item, locale)}`),
+          ...pending.map((item) => `- ${unverifiedLabel(item, locale, true)}`),
         ];
 
   // Latest run first: it is the one the learner is most likely asking about.

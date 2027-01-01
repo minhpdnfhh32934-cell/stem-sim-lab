@@ -2,12 +2,11 @@
  * "Phiêu bạt di truyền" in 3D: an archipelago, one island per Wright–Fisher run of the lesson
  * (the same seed as the 2D chart). Over the picture: "Chạy lại", how many islands have fixed or
  * lost A at the generation shown, the theory P(fix) = p₀, the beads' key and the drawing scale.
- * Under it the generation slider (0 … the lesson's generations) and the framing (every island, or
- * one island close up). A tap on an island or an animal opens its card and frames that island
+ * Under it the generation of the time bar and the framing (every island, or one island close up). A tap on an island or an animal opens its card and frames that island
  * close up beside it ("Toàn cảnh" closes the card). In the corner: "Hiện tên" (name callouts). Islands, animals, plants and motion are illustration (caption); every number
  * is the model's.
  */
-import { Dices, Pause, Play, RotateCcw, Tags, X } from 'lucide-react';
+import { Tags, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { useTierConfig } from '@/perf/perfStore';
@@ -18,8 +17,9 @@ import { useCardHeadFit } from '../../division/mitosis3d/partCardHead';
 import { useFmt } from '../../fmt';
 import { Segmented } from '../../ui';
 import { Bio3DView, type SceneSpec } from '../../view3d/Bio3DView';
-import { usePlayback, type Playback } from '../../view3d/playback';
 import { useScrollMore } from '../../view3d/useScrollMore';
+import { useDriftPlayback } from '../clock';
+import { RunAgain } from '../driftChips';
 import { useDriftRuns } from '../driftData';
 import { useDrift } from '../store';
 import {
@@ -50,23 +50,12 @@ import { useDrift3D, type DriftCameraMode } from './store';
 /** The animals hop on their own for this long after a change, then the picture rests. */
 const LIVELY_MS = 5000;
 
-/** Real seconds to play every generation (about 12 s for the default 150). */
-const playSeconds = (generations: number) => Math.min(24, Math.max(8, generations * 0.08));
-
 function Chips({ model, g, fmt }: { model: DriftModel3D; g: number; fmt: Fmt }) {
   const Lz = useLocalized();
   const s = summaryText(model, g);
   return (
     <>
-      <button
-        type="button"
-        className="btn btn--accent"
-        onClick={() => {
-          useDrift.setState((st) => ({ seed: st.seed + 1 }));
-        }}
-      >
-        <Dices size={15} aria-hidden="true" /> {Lz(L('Chạy lại', 'Run again'))}
-      </button>
+      <RunAgain />
       <span className="chem-chip drift3d__chip" data-chip="fates">
         <span data-fate="fixed">
           <i className="hw3d__bead hw3d__bead--A" aria-hidden="true" /> {Lz(s.fixed)}
@@ -92,14 +81,12 @@ function Chips({ model, g, fmt }: { model: DriftModel3D; g: number; fmt: Fmt }) 
   );
 }
 
-function GenerationPlayer({
-  playback,
+function GenerationRow({
   model,
   g,
   fmt,
   camera,
 }: {
-  playback: Playback;
   model: DriftModel3D;
   g: number;
   fmt: Fmt;
@@ -124,36 +111,6 @@ function GenerationPlayer({
   return (
     <>
       <div className="bio3d__player drift3d__player">
-        <IconButton
-          icon={Play}
-          altIcon={Pause}
-          showAlt={playback.playing}
-          size="lg"
-          variant="solid"
-          label={
-            playback.playing
-              ? Lz(L('Tạm dừng', 'Pause'))
-              : Lz(L('Phát các thế hệ', 'Play the generations'))
-          }
-          onClick={playback.toggle}
-        />
-        <IconButton
-          icon={RotateCcw}
-          size="lg"
-          label={Lz(L('Phát lại từ thế hệ 0', 'Replay from generation 0'))}
-          onClick={playback.replay}
-        />
-        <input
-          type="range"
-          aria-label={Lz(L('Thế hệ', 'Generation'))}
-          min={0}
-          max={model.generations}
-          step={1}
-          value={g}
-          onChange={(e) => {
-            playback.setT(Number(e.target.value));
-          }}
-        />
         <output aria-live="off">
           {Lz(L('Thế hệ', 'Generation'))} {g}/{model.generations} · H̄ = {fmt(s.meanH, 3)}
         </output>
@@ -234,12 +191,7 @@ export function Drift3DView() {
     [runs, st.N, st.p0, st.generations, st.runs, st.seed, cap],
   );
   const modelKey = JSON.stringify([st.N, st.p0, st.generations, st.runs, st.seed, cap]);
-  const playback = usePlayback(model.generations, {
-    start: 0,
-    autoplay: true,
-    seconds: playSeconds(model.generations),
-    counts: (t) => generationAt(t, model.generations),
-  });
+  const playback = useDriftPlayback();
   const g = generationAt(playback.t, model.generations);
   const selected = useDrift3D((s) => s.selected);
   const camera = useDrift3D((s) => s.camera);
@@ -247,13 +199,9 @@ export function Drift3DView() {
   // "Hiện tên": on unless the learner turned it off.
   const labelsOn = useDrift3D((s) => s.labels) ?? true;
 
-  // The chart under the picture marks the generation shown while this view is on screen.
-  useEffect(() => {
-    useDrift3D.setState({ t: g, active: true });
-  }, [g]);
   useEffect(
     () => () => {
-      useDrift3D.setState({ active: false, selected: null });
+      useDrift3D.setState({ selected: null });
     },
     [],
   );
@@ -338,9 +286,7 @@ export function Drift3DView() {
           }}
         />
       }
-      bottom={
-        <GenerationPlayer playback={playback} model={model} g={g} fmt={fmt} camera={shownCamera} />
-      }
+      bottom={<GenerationRow model={model} g={g} fmt={fmt} camera={shownCamera} />}
       info={selected ? <PartCard model={model} g={g} selected={selected} fmt={fmt} /> : undefined}
       caption={Lz(CAPTION)}
     />

@@ -51,9 +51,12 @@ export interface Texts {
 /** Translations of interface text, by language and key (the English is in the code). */
 export type Catalogs = Readonly<Partial<Record<Language, Readonly<Record<string, string>>>>>;
 
+/** The language's decimal mark. */
+export const decimalMark = (texts: Texts): string => texts.ui('number.decimal', '.');
+
 /** The numbers of a shown text as the language writes them: "5.42 m" or "5,42 m". Never for a stored one. */
 export const decimal = (text: string, texts: Texts): string =>
-  text.replace(/(\d)\.(?=\d)/g, `$1${texts.ui('number.decimal', '.')}`);
+  text.replace(/(\d)\.(?=\d)/g, `$1${decimalMark(texts)}`);
 
 /** Placeholders for what a player typed: "3.14" is somebody's name there, never a number. */
 const TYPED = new Set(['name', 'host', 'computer']);

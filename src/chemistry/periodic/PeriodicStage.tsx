@@ -6,16 +6,10 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { cx } from '@/ui/cx';
 import { CATEGORIES, ELEMENTS, type ElementData } from '../data/elements';
+import { pickElement } from './clock';
 import { CATEGORY_LABEL, COLOR_BY, gridPosition, matchesQuery } from './layout';
 import { L } from '../common';
-import {
-  PROPERTIES,
-  isNumeric,
-  propertyRange,
-  selectElement,
-  usePeriodicStore,
-  type ColorBy,
-} from './store';
+import { PROPERTIES, isNumeric, propertyRange, usePeriodicStore, type ColorBy } from './store';
 import '../chem.css';
 
 /** Interactive periodic table (§6.3): click an element, colour by a property. */
@@ -62,7 +56,7 @@ export function PeriodicStage() {
               const hit =
                 ELEMENTS.find((el) => el.symbol.toLowerCase() === s || String(el.z) === s) ??
                 ELEMENTS.find((el) => matchesQuery(el, q));
-              if (hit) selectElement(hit.z);
+              if (hit) pickElement(hit.z);
             }}
           />
         </label>
@@ -127,7 +121,7 @@ export function PeriodicStage() {
                   ...(ramp !== null ? { '--t': ramp.toFixed(3) } : {}),
                 }}
                 onClick={() => {
-                  selectElement(e.z);
+                  pickElement(e.z);
                 }}
               >
                 <span className="pt-cell__z">{e.z}</span>

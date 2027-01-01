@@ -1,6 +1,7 @@
 import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { L } from '../common';
+import { periodTrendClock } from './clock';
 import { PeriodTrendBottom, PeriodTrendPanel, PeriodTrendStage } from './PeriodTrendViews';
 import { selectPeriod3Element, usePeriodTrendStore } from './store';
 
@@ -14,4 +15,5 @@ export const periodTrends: ModuleView = {
   state: bindStore(usePeriodTrendStore, ['z'], (p) => {
     selectPeriod3Element(p.z);
   }),
+  clock: periodTrendClock,
 };

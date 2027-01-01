@@ -244,6 +244,8 @@ describe('reflection by hand', () => {
     expect(r.reflection).toBeCloseTo(55, 9);
     expect(r.reflected).toBeCloseTo(65, 9);
     expect(session(game).history).toHaveLength(2);
+    // The second run's results are read too: those of the first do not count for it.
+    expect(act(game, at(PIECES.disc), 'view-results')).toBe(true);
     // Every step of the checklist ticked from what the hands did, but reading the board.
     expect(
       view(game)

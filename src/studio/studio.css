@@ -363,9 +363,28 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--bg-sunken);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
+}
+.studio-report > * {
+  margin: 0 0 var(--space-2);
+}
+.studio-report > h4 {
+  font-size: var(--text-lg);
+}
+.studio-report > h5 {
+  margin-top: var(--space-4);
+  font-size: var(--text-content);
+}
+.studio-report > ul {
+  padding-left: var(--space-5);
+}
+.studio-report > blockquote {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--border-strong);
   white-space: pre-wrap;
+}
+.studio-report__note {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
 }
 @media (max-width: 700px) {
   .studio {

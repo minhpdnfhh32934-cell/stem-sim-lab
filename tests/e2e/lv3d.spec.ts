@@ -2,7 +2,7 @@ declare const process: { env: Record<string, string | undefined> };
 import { expect, test, type Page } from '@playwright/test';
 import { lotkaVolterra } from '../../src/biology/ecology/ecology';
 import { drawScale } from '../../src/biology/view3d/sampling';
-import { openLab } from './nav';
+import { openLab, timeBar } from './nav';
 
 /**
  * The 3D habitat of "Con mồi – vật ăn thịt (Lotka–Volterra)": the time slider steps through the
@@ -109,7 +109,7 @@ test('predator–prey 3D: the habitat follows the computed trajectory', async ({
 
   // Scrub to t = 12 (sample 320; the slider stops the playback): the sample's x and y everywhere.
   const player = view.locator('.bio3d__player');
-  const slider = player.getByRole('slider', { name: 'Thời gian t' });
+  const { slider } = timeBar(page);
   for (const [t, k] of [
     [12, 320],
     [20.25, 540],

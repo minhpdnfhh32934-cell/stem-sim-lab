@@ -309,7 +309,7 @@ export class ExperimentView {
     else if (springStand) this.addSpring(entity, group, springStand);
     else if (bench) {
       // Kept without moving parts too: its screens still follow a run live (update).
-      const model = benchModel(bench.model)?.rig?.(entity.item) ?? null;
+      const model = benchModel(bench.model)?.rig?.(entity.item, this.game.texts) ?? null;
       if (model) group.add(model.group);
       const view = this.game.stations.view(entity.id);
       const pose = view?.kind === 'bench' ? view.pose : null;
@@ -607,7 +607,8 @@ export class ExperimentView {
         const half = i % 5 === 0;
         ctx.fillRect(0, y - k, (half ? 28 : 16) * k, 2 * k);
         if (half) {
-          ctx.fillText((i * step).toFixed(step < 0.1 ? 2 : 1), canvas.width - 4 * k, y + 8 * k);
+          const figure = decimal((i * step).toFixed(step < 0.1 ? 2 : 1), this.game.texts);
+          ctx.fillText(figure, canvas.width - 4 * k, y + 8 * k);
         }
       }
     }

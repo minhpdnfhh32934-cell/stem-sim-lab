@@ -1,5 +1,5 @@
 import { Minus, Plus } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
@@ -9,7 +9,19 @@ import { NumberField } from '@/ui/NumberField';
 import { PHENOLPHTHALEIN } from '../aqueous/model';
 import { L, usePublishCard } from '../common';
 import { titrationCard } from './card';
-import { LIMITS, addedVolume, maxVolume, setTitration, useTitrationStore } from './store';
+import { titrationClock } from './clock';
+import {
+  LIMITS,
+  VOLUME_STEPS,
+  addedVolume,
+  atEquivalence,
+  fixedText,
+  maxVolume,
+  pHPlaces,
+  setTitration,
+  useTitrationStore,
+  volumePlaces,
+} from './store';
 import {
   INDICATORS,
   curve,
@@ -38,13 +50,7 @@ function useFormat() {
   const locale = useSettingsStore((s) => s.locale);
   return {
     locale,
-    // 'negative': a pH of −4·10⁻¹⁵ (1 mol/L HCl) prints "0,00", not "-0,00".
-    fixed: (v: number, d = 2) =>
-      formatNumber(locale, v, {
-        minimumFractionDigits: d,
-        maximumFractionDigits: d,
-        signDisplay: 'negative',
-      }),
+    fixed: (v: number, d: number) => fixedText(locale, v, d),
     sig: (v: number) => formatNumber(locale, v, { maximumSignificantDigits: 4 }),
   };
 }
@@ -71,10 +77,15 @@ function phaseText(ind: Indicator, value: number, one: (v: number) => string): L
   return L(`${c.vi} (${span})`, `${c.en} (${span})`);
 }
 
-function Flask({ colour, level, burette }: { colour: string; level: number; burette: number }) {
+/** Drops drawn over a whole run of the burette (an illustration). */
+const DROPS = 48;
+
+/** `level`: the share of the burette's volume that is in the beaker. */
+function Flask({ colour, level, running }: { colour: string; level: number; running: boolean }) {
   const Lz = useLocalized();
   // Beaker liquid from y = 248 up; burette liquid from y = 20 down to its level.
   const liquidTop = 248 - 18 - 22 * level;
+  const burette = 1 - level;
   return (
     <svg
       className="tit-figure"
@@ -92,6 +103,14 @@ function Flask({ colour, level, burette }: { colour: string; level: number; bure
       />
       <rect className="tit-stopcock" x="84" y="160" width="32" height="7" rx="2" />
       <path className="tit-glass" d="M96 167 L104 167 L101 182 L99 182 Z" />
+      {running && (
+        <circle
+          className="tit-burette-liquid"
+          cx="100"
+          cy={182 + (liquidTop - 182) * ((level * DROPS) % 1)}
+          r="3"
+        />
+      )}
       <text className="tit-label" x="114" y="30">
         NaOH
       </text>
@@ -125,23 +144,21 @@ export function TitrationStage() {
   const vMax = maxVolume(st);
   const vb = addedVolume(st);
   const value = pH(st, vb);
-  const step = vMax / 2000;
   const nudge = vMax / 200;
-  // Volumes to the slider's resolution (6 decimals at V_eq = 0,001 mL, none at 10⁵ mL).
-  const vol = (v: number) => fixed(v, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)));
-  // Equivalence from the chemistry (floating-point tolerance only): V_eq is always on the grid.
-  const where =
-    Math.abs(vb - veq) <= 1e-9 * veq
-      ? L(
-          'Tại điểm tương đương: acid và base vừa đủ phản ứng.',
-          'At the equivalence point: acid and base have just reacted completely.',
-        )
-      : vb < veq
-        ? L(
-            'Trước điểm tương đương: HCl còn dư.',
-            'Before the equivalence point: HCl is in excess.',
-          )
-        : L('Sau điểm tương đương: NaOH dư.', 'After the equivalence point: NaOH is in excess.');
+  const places = volumePlaces(st);
+  const vol = (v: number) => fixed(v, places);
+  const running = useSyncExternalStore(
+    titrationClock.subscribe,
+    () => titrationClock.get()?.playing ?? false,
+  );
+  const where = atEquivalence(st)
+    ? L(
+        'Tại điểm tương đương: acid và base vừa đủ phản ứng.',
+        'At the equivalence point: acid and base have just reacted completely.',
+      )
+    : vb < veq
+      ? L('Trước điểm tương đương: HCl còn dư.', 'Before the equivalence point: HCl is in excess.')
+      : L('Sau điểm tương đương: NaOH dư.', 'After the equivalence point: NaOH is in excess.');
 
   return (
     <div className="chem-view">
@@ -165,10 +182,10 @@ export function TitrationStage() {
         </span>
       </div>
       <div className="tit-stage">
-        <Flask colour={solutionColour(ind, value)} level={vb / vMax} burette={1 - vb / vMax} />
+        <Flask colour={solutionColour(ind, value)} level={vb / vMax} running={running} />
         <div className="tit-readout">
-          <p className="tit-ph" aria-live="polite">
-            pH = <strong className="mono">{fixed(value)}</strong>
+          <p className="tit-ph" aria-live={running ? 'off' : 'polite'}>
+            pH = <strong className="mono">{fixed(value, pHPlaces(ind, value))}</strong>
           </p>
           <p>
             <strong>{Lz(ind.name)}</strong>: {Lz(phaseText(ind, value, (v) => fixed(v, 1)))}
@@ -196,7 +213,7 @@ export function TitrationStage() {
                 type="range"
                 min={0}
                 max={vMax}
-                step={step}
+                step={vMax / VOLUME_STEPS}
                 value={vb}
                 onChange={(e) => {
                   setTitration({ vb: Number(e.target.value) });
@@ -251,6 +268,8 @@ export function TitrationPanel() {
           max={lim.max}
           step={key === 'va' ? 1 : 0.01}
           onChange={(v) => {
+            // An opening run ends first: its volume belongs to the old burette.
+            titrationClock.rest();
             setTitration({ [key]: v });
           }}
         />
@@ -297,6 +316,7 @@ export function TitrationBottom() {
   const st = useTitrationStore();
   const { ca, va, cb, indicator } = st;
   const advanced = useSettingsStore((s) => s.uiMode === 'advanced');
+  const locale = useSettingsStore((s) => s.locale);
   const data = useMemo(() => {
     const t = { ca, va, cb };
     const ind = indicatorOf(indicator);
@@ -318,8 +338,14 @@ export function TitrationBottom() {
     };
     return {
       x: c.v,
+      xWrite: (vb: number) => fixedText(locale, vb, volumePlaces({ ...t, vb, indicator })),
       series: [
-        { label: 'pH', y: c.pH, at: (v: number) => pH(t, v) },
+        {
+          label: 'pH',
+          y: c.pH,
+          at: (v: number) => pH(t, v),
+          write: (y: number) => fixedText(locale, y, pHPlaces(ind, y)),
+        },
         {
           label: Lz(L('Điểm tương đương', 'Equivalence point')),
           y: c.v.map((v, i) => (v === veq ? (c.pH[i] ?? null) : null)),
@@ -330,12 +356,13 @@ export function TitrationBottom() {
         ...(advanced ? ind.ranges : ind.ranges.slice(0, 1)).flatMap(bands),
       ],
     };
-  }, [ca, va, cb, indicator, advanced, Lz]);
+  }, [ca, va, cb, indicator, advanced, Lz, locale]);
   return (
     <div className="gas-bottom gas-bottom--single tit-chart">
       <XYChart
         x={data.x}
         series={data.series}
+        xWrite={data.xWrite}
         xLabel={Lz(L('Thể tích NaOH đã thêm (mL)', 'NaOH added (mL)'))}
         yLabel="pH"
         yMin={0}

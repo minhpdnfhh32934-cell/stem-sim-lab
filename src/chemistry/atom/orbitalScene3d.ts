@@ -1,7 +1,8 @@
 /**
  * The 3D scene of "Orbital nguyên tử hydrogen" (three.js, on the biology scene kit; 1 world unit =
  * 1 a₀): the cloud of `orbital3d` in one draw call (ψ > 0 --chart-1, ψ < 0 --chart-4, as in 2D;
- * |ψ|² mode one colour), the nucleus at the centre and the x, y, z axes. Static: drawn on change.
+ * |ψ|² mode one colour), the nucleus at the centre and the x, y, z axes. `setTime(n)` shows the
+ * first n points (the measurements of the lesson's story), nothing else moves.
  * Model y is up on the page of the 2D slice; here the model's z is the world's up axis.
  */
 import * as THREE from 'three';
@@ -9,7 +10,8 @@ import type { Bio3DScene, SceneKit } from '@/biology/view3d/kit';
 import type { Cloud } from './orbital3d';
 
 export interface OrbitalScene extends Bio3DScene {
-  state(): { points: number; positive: number; extent: number };
+  /** `shown`: how many of the points are there now. */
+  state(): { points: number; positive: number; extent: number; shown: number };
 }
 
 export function buildOrbitalScene(
@@ -69,9 +71,14 @@ export function buildOrbitalScene(
     );
   }
 
+  let shown = cloud.count;
   return {
     kit,
     bounds: { center: [0, 0, 0], radius: L },
-    state: () => ({ points: cloud.count, positive, extent: L }),
+    setTime: (n) => {
+      shown = Math.min(cloud.count, Math.max(0, Math.floor(n)));
+      geo.setDrawRange(0, shown);
+    },
+    state: () => ({ points: cloud.count, positive, extent: L, shown }),
   };
 }

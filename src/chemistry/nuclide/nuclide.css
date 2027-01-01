@@ -94,7 +94,38 @@
   gap: var(--space-2);
   font-size: var(--text-content);
 }
+.iso-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+.iso-row .iso-bars {
+  flex: 1 1 300px;
+}
+.iso-sample {
+  flex: 0 1 440px;
+  margin: 0;
+}
+.iso-sample__atoms {
+  display: block;
+  width: 100%;
+  height: 112px;
+}
+.iso-sample figcaption {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+.iso-bars__sample {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1.5px;
+  background: var(--text);
+}
 .iso-bars__track {
+  position: relative;
   height: 16px;
   border-radius: var(--radius-sm);
   background: var(--bg-sunken);
@@ -108,6 +139,9 @@
 }
 .iso-bars__value {
   text-align: right;
+}
+.iso-avg dt {
+  margin-top: 0;
 }
 .iso-avg {
   max-width: 640px;

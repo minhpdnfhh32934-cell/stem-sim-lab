@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { coordination, countInCell, countTerms, packingFraction, unitCell } from './lattice';
+import {
+  cellFaces,
+  coordination,
+  countInCell,
+  countTerms,
+  CRYSTALS,
+  packingFraction,
+  unitCell,
+} from './lattice';
 
 describe('unit cells counted by geometry (#54 item 8)', () => {
   it('particles inside one cell: BCC 2, FCC 4, HCP 6, NaCl 4 Na⁺ + 4 Cl⁻', () => {
@@ -50,5 +58,32 @@ describe('unit cells counted by geometry (#54 item 8)', () => {
   it('draws 12 cube edges, 18 prism edges', () => {
     expect(unitCell('fcc').edges).toHaveLength(12);
     expect(unitCell('hcp').edges).toHaveLength(18);
+  });
+
+  it('the faces cut every ball to its share: the picture shows the parts that are counted (#495)', () => {
+    for (const id of CRYSTALS) {
+      const cell = unitCell(id);
+      const mid = [0, 1, 2].map((c) => {
+        const x = cell.sites.map((s) => s.p[c] ?? 0);
+        return (Math.min(...x) + Math.max(...x)) / 2;
+      });
+      const faces = cellFaces(id);
+      const N = 24;
+      const grid = Array.from({ length: N }, (_, i) => ((i + 0.5) / N) * 2 - 1);
+      for (const s of cell.sites) {
+        let all = 0;
+        let inside = 0;
+        for (const x of grid)
+          for (const y of grid)
+            for (const z of grid) {
+              if (x * x + y * y + z * z > 1) continue;
+              all++;
+              const p = [x, y, z].map((q, c) => (s.p[c] ?? 0) - (mid[c] ?? 0) + 0.15 * q);
+              if (faces.every(({ n, d }) => n.reduce((t, q, c) => t + q * (p[c] ?? 0), 0) <= d))
+                inside++;
+            }
+        expect(Math.abs(inside / all - s.share), `${id} ${s.p.join()}`).toBeLessThan(0.02);
+      }
+    }
   });
 });

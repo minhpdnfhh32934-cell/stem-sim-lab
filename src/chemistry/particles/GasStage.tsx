@@ -1,4 +1,4 @@
-import { Crosshair, Pause, Play, RotateCcw } from 'lucide-react';
+import { Crosshair } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { formatNumber } from '@/app/i18n';
@@ -6,20 +6,13 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { ScienceCardData } from '@/science-card/types';
 import { useCanvas } from '@/ui/canvas/useCanvas';
-import { cancelFrame, frameClock, requestFrame } from '@/perf/frames';
+import { useClockPlaying } from '@/modules/useClockSpeed';
 import { prefersReducedMotion } from '@/ui/three/availability';
 import { IconButton } from '@/ui/IconButton';
 import { CSRC, L, usePublishCard } from '../common';
 import { TYPE_A, TYPE_B, TYPE_C, TYPE_D } from './gas';
-import {
-  FOLLOWED,
-  gasRuntime,
-  recordTrail,
-  resetGas,
-  sample,
-  useGasStore,
-  type GasMode,
-} from './gasStore';
+import { gasClock } from './gasClock';
+import { FOLLOWED, gasRuntime, resetGas, useGasStore, type GasMode } from './gasStore';
 import '../chem.css';
 
 const TYPE_COLOR = ['--chart-1', '--chart-4', '--chart-3', '--chart-2'];
@@ -108,21 +101,12 @@ function cardFor(mode: GasMode): ScienceCardData {
   };
 }
 
-/**
- * The gas always advances by the same step (reduced time), however often the screen draws: the
- * disks' collisions are found step by step, so a step tied to the frame rate gave another count of
- * collisions on every screen.
- */
-const GAS_STEP = 1 / 30;
-const STEPS_PER_SAMPLE = 6;
-
 /** Particle view shared by the Maxwell–Boltzmann and collision-theory modules. */
 export function GasStage({ mode }: { mode: GasMode }) {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const st = useGasStore(
     useShallow((s) => ({
-      running: s.running,
       follow: s.follow,
       version: s.version,
       T: s.T,
@@ -130,47 +114,15 @@ export function GasStage({ mode }: { mode: GasMode }) {
       n: s.n,
     })),
   );
+  const running = useClockPlaying(gasClock);
   const card = useMemo(() => cardFor(mode), [mode]);
   usePublishCard(card);
   const still = prefersReducedMotion();
 
   useEffect(() => {
-    // Opens running, or paused with reduced motion (#205 C3).
-    useGasStore.setState({ mode, running: !prefersReducedMotion() });
+    useGasStore.setState({ mode });
     resetGas();
   }, [mode]);
-
-  // Simulation loop: ~6 reduced time units per real second, sampled 5×/unit.
-  useEffect(() => {
-    if (!st.running) return;
-    let raf = 0;
-    let prev = frameClock();
-    let acc = 0;
-    let lastUi = 0;
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - prev) / 1000);
-      prev = now;
-      const g = gasRuntime.gas;
-      if (g && document.visibilityState === 'visible') {
-        acc += dt * 6;
-        for (; acc >= GAS_STEP; acc -= GAS_STEP) {
-          g.advance(GAS_STEP);
-          // Counted from the gas's own time: a pause or a restart does not move the samples.
-          if (Math.round(g.time / GAS_STEP) % STEPS_PER_SAMPLE === 0) sample();
-        }
-        if (useGasStore.getState().follow) recordTrail();
-        if (now - lastUi > 250) {
-          lastUi = now;
-          useGasStore.setState((s) => ({ version: s.version + 1 }));
-        }
-      }
-      raf = requestFrame(tick);
-    };
-    raf = requestFrame(tick);
-    return () => {
-      cancelFrame(raf);
-    };
-  }, [st.running]);
 
   const overlayRef = useRef<HTMLDivElement>(null);
   const canvasRef = useCanvas(
@@ -235,11 +187,11 @@ export function GasStage({ mode }: { mode: GasMode }) {
       }
     },
     // Paused, the model does not move: no frame loop (#402: battery).
-    st.running,
+    running,
     // `follow`: a paused or still (reduced motion) picture redraws when it is turned on or off.
     // A canvas that does not animate (paused, or reduced motion) redraws on each UI tick and reset
     // (`version`, ~4×/s while running) instead of freezing on its first picture.
-    [mode, st.follow, st.running && !still ? 0 : st.version],
+    [mode, st.follow, running && !still ? 0 : st.version],
   );
 
   const g = gasRuntime.gas;
@@ -248,32 +200,15 @@ export function GasStage({ mode }: { mode: GasMode }) {
     <div className="chem-view chem-view--flush">
       <canvas ref={canvasRef} className="chem-canvas" aria-label={Lz(card.title)} />
       <div className="chem-overlay" ref={overlayRef}>
-        <>
-          <IconButton
-            icon={st.running ? Pause : Play}
-            label={st.running ? Lz(L('Tạm dừng', 'Pause')) : Lz(L('Chạy', 'Run'))}
-            variant="solid"
-            onClick={() => {
-              useGasStore.setState((s) => ({ running: !s.running }));
-            }}
-          />
-          <IconButton
-            icon={RotateCcw}
-            label={Lz(L('Làm lại từ đầu', 'Restart'))}
-            onClick={() => {
-              resetGas();
-            }}
-          />
-          <IconButton
-            icon={Crosshair}
-            label={Lz(L('Theo dõi một hạt', 'Follow one particle'))}
-            active={st.follow}
-            onClick={() => {
-              gasRuntime.trail = [];
-              useGasStore.setState((s) => ({ follow: !s.follow }));
-            }}
-          />
-        </>
+        <IconButton
+          icon={Crosshair}
+          label={Lz(L('Theo dõi một hạt', 'Follow one particle'))}
+          active={st.follow}
+          onClick={() => {
+            gasRuntime.trail = [];
+            useGasStore.setState((s) => ({ follow: !s.follow }));
+          }}
+        />
 
         {g && (
           <span className="chem-chip">

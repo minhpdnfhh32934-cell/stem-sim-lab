@@ -1,66 +1,14 @@
-/**
- * Stage stepping of the division lessons' 2D pictures: the previous / play / next buttons and the
- * chips (stage name, counts per cell, colour legend). The 3D views have their own playback.
- */
-import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
-
+/** What a division lesson's 2D picture says: stage name, counts per cell, colour legend. */
 import { useLocalized } from '@/app/i18n/localized';
-import { IconButton } from '@/ui/IconButton';
 import { L } from '../common';
-import { countsOf, type Division, type StageState } from './division';
-import { setDivisionState } from './stageIndex';
-import { STAGE_NAME_2D, useDivisionStore } from './state';
+import { countsOf, type StageState } from './division';
+import { STAGE_NAME_2D } from './state';
 
-export function DivisionControls({
-  kind,
-  stages,
-  index,
-}: {
-  kind: Division;
-  stages: StageState[];
-  index: number;
-}) {
+export function DivisionChips({ s }: { s: StageState }) {
   const Lz = useLocalized();
-  const playing = useDivisionStore((s) => s.playing);
-  const s = stages[index];
-  if (!s) return null;
   const c = countsOf(s);
   return (
     <>
-      <>
-        <IconButton
-          icon={ChevronLeft}
-          label={Lz(L('Bước trước', 'Previous step'))}
-          disabled={index === 0}
-          onClick={() => {
-            setDivisionState(kind, { index: Math.max(0, index - 1), playing: false });
-          }}
-        />
-        <IconButton
-          icon={playing ? Pause : Play}
-          label={playing ? Lz(L('Tạm dừng', 'Pause')) : Lz(L('Phát', 'Play'))}
-          variant="solid"
-          onClick={() => {
-            const x = useDivisionStore.getState();
-            setDivisionState(kind, {
-              playing: !x.playing,
-              index: x.index >= stages.length - 1 ? 0 : x.index,
-            });
-          }}
-        />
-        <IconButton
-          icon={ChevronRight}
-          label={Lz(L('Bước tiếp theo', 'Next step'))}
-          disabled={index >= stages.length - 1}
-          onClick={() => {
-            setDivisionState(kind, {
-              index: Math.min(stages.length - 1, index + 1),
-              playing: false,
-            });
-          }}
-        />
-      </>
-
       <span className="chem-chip">
         <strong>{Lz(STAGE_NAME_2D[s.stage])}</strong>
       </span>

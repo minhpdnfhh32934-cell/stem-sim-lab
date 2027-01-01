@@ -7,10 +7,13 @@ import { X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useT } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
+import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { BSRC } from '@/biology/common';
 import { CSRC } from '@/chemistry/common';
-import type { LocalizedText, Source } from '@/core/data/dataset';
+import { MOLECULES_SOURCE } from '@/chemistry/data/molecules';
+import { REACTIONS_SOURCE } from '@/chemistry/data/reactions';
+import { citationIn, type LocalizedText, type Source } from '@/core/data/dataset';
 import { SRC } from '@/physics/common/sources';
 import { ReviewBadge } from '@/ui/Badges';
 import { IconButton } from '@/ui/IconButton';
@@ -56,11 +59,17 @@ interface DatasetRow {
 const DATASETS: DatasetRow[] = [
   { name: L('Hằng số vật lý', 'Physical constants'), file: 'data/constants.json', ...constants },
   { name: L('118 nguyên tố', '118 elements'), file: 'data/elements.json', ...elements },
-  { name: L('Phân tử 3D', '3D molecules'), file: 'data/molecules.json', ...molecules },
+  {
+    name: L('Phân tử 3D', '3D molecules'),
+    file: 'data/molecules.json',
+    ...molecules,
+    source: MOLECULES_SOURCE,
+  },
   {
     name: L('Phản ứng và cơ chế', 'Reactions and mechanisms'),
     file: 'data/reactions.json',
     ...reactions,
+    source: REACTIONS_SOURCE,
   },
   { name: L('Bảng mã di truyền', 'Genetic code'), file: 'data/genetic_code.json', ...geneticCode },
 ];
@@ -72,9 +81,10 @@ const REFERENCES: { subject: LocalizedText; list: Source[] }[] = [
 ];
 
 function Citation({ s }: { s: Source }) {
+  const locale = useSettingsStore((st) => st.locale);
   return (
     <>
-      {s.citation}
+      {citationIn(s, locale)}
       {s.url && (
         <>
           {' '}

@@ -8,7 +8,7 @@ import { listen } from '../BrowserInput';
 import { DemoPicker } from './DemoPicker';
 import { el, keyLabel } from './dom';
 import { FrameRedraw } from './frameRedraw';
-import { GuideCardView } from './guideCardView';
+import { cardKeys, GuideCardView } from './guideCardView';
 import { ensureRightStack, releaseRightStack } from './rightStack';
 
 /**
@@ -27,6 +27,8 @@ export class TaskPanel implements GameSystem {
   private readonly subscriptions = new Disposables();
   private readonly demo: DemoPicker;
   private open = false;
+  /** Whether the card names the hands' signs now (else the keys). */
+  private handsShown = false;
   /** The followed step's "what to do now" card (docs/guide-style.md). */
   private readonly card: GuideCardView;
   private readonly advance = new CardAdvance();
@@ -43,10 +45,7 @@ export class TaskPanel implements GameSystem {
     this.card = new GuideCardView(
       'task-card',
       () => game.texts,
-      () => ({
-        interact: game.config.input.bindings.interact[0],
-        secondary: game.config.input.bindings.secondary[0],
-      }),
+      () => cardKeys(game),
     );
   }
 
@@ -99,9 +98,13 @@ export class TaskPanel implements GameSystem {
 
   /** Opens the list on its key while playing in a lab with tasks. */
   update(): void {
+    const { input, state } = this.game;
+    if (input.handsOn !== this.handsShown) {
+      this.handsShown = input.handsOn;
+      this.redraw.mark();
+    }
     this.redraw.flush();
     this.demo.update();
-    const { input, state } = this.game;
     if (
       input.wasPressed('tasks') &&
       !this.open &&

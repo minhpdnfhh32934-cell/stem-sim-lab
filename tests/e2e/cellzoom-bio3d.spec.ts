@@ -59,6 +59,8 @@ async function openZoom(page: Page, errors: string[], fontScale = 1): Promise<vo
   await expect(page.locator('.bio3d[data-lesson="cellToDna"] canvas')).toBeVisible({
     timeout: 60_000,
   });
+  // The time bar goes down by itself (#495): these tests start at the first level, standing still.
+  await page.locator('.timeline').getByRole('button', { name: 'Đặt lại (R)' }).click();
 }
 
 test('cell → DNA 3D: six levels, scale bars and the not-to-scale glide', async ({ page }) => {
@@ -162,6 +164,23 @@ test('cell → DNA: reduced motion steps at once; the 2D picture has the same le
   // Back to 3D for the next tests on this machine (the choice is remembered per device).
   await flat.getByRole('radio', { name: '3D' }).click();
   await expect(view.locator('canvas')).toBeVisible({ timeout: 30_000 });
+  expect(errors).toEqual([]);
+});
+
+test('cell → DNA 3D: the time bar goes down to the double helix by itself', async ({ page }) => {
+  test.setTimeout(150_000);
+  const errors: string[] = [];
+  await openZoom(page, errors);
+  const view = page.locator('.bio3d[data-lesson="cellToDna"]');
+  const bar = page.locator('.timeline');
+  await bar.getByRole('button', { name: 'Chạy (Space)' }).click();
+  await expect(view.getByText(/^Cấp 2\/6/)).toBeVisible({ timeout: 40_000 });
+  await expect.poll(async () => (await hook(page))?.state?.level).toBe('nucleus');
+  await bar.getByRole('button', { name: 'Bước tiếp theo (.)' }).click();
+  await expect(view.getByText(/^Cấp 3\/6/)).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Chạy (Space)' })).toBeVisible();
+  await bar.getByRole('slider').press('End');
+  await expect.poll(async () => (await hook(page))?.state?.level).toBe('dna');
   expect(errors).toEqual([]);
 });
 

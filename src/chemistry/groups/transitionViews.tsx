@@ -5,9 +5,12 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { LocalizedText } from '@/core/data/dataset';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { ChoiceGroup, LabeledNumber } from '@/ui/ModuleControls';
+import { gone } from '@/biology/view3d/primitives/story';
+import { hundBoxes } from '../data/elements';
 import { formatFormula } from '../formula';
 import { BarList, type Bar } from '@/ui/charts/BarList';
 import { TM_TITLE, tmCard } from './card';
+import { lostFrom, transitionClock } from './clock';
 import {
   BE_MELTING_POINT,
   HEAVY_METAL_MIN_DENSITY,
@@ -15,6 +18,7 @@ import {
   TITRATION,
   TRANSITION,
   feso4Concentration,
+  inSubshell,
   ionConfiguration,
   type TransitionMetal,
 } from './model';
@@ -118,11 +122,14 @@ function TrendsView() {
 
 function IonsView() {
   const Lz = useLocalized();
-  const { metal, charge } = useTmStore();
+  const { metal, charge, course } = useTmStore();
   const m = TRANSITION.find((x) => x.id === metal);
   if (!m) return null;
+  // Electrons that have left, and how far the next one is on its way out.
+  const lost = course === null ? charge : Math.min(charge, Math.floor(course + 1e-9));
+  const u = lost < charge ? gone(course, lost) : 0;
   const ion = ionConfiguration(m.configuration, charge);
-  const sup = charge === 2 ? '²⁺' : '³⁺';
+  const sup = ['', '⁺', '²⁺', '³⁺'][charge] ?? '';
   return (
     <div className="groups-view">
       <p className="groups-ion">
@@ -132,6 +139,17 @@ function IonsView() {
           {ion ? `${m.id}${sup}: ${configText(ion)}` : '—'}
         </span>
       </p>
+      {ion && <IonBoxes atom={m.configuration} lost={lost} u={u} />}
+      {course !== null && (
+        <p className="groups-note">
+          {Lz(
+            L(
+              `Đã nhường ${String(lost)}/${String(charge)} electron. Các ô chỉ đếm electron theo quy tắc của sách, không phải cấu hình của một ion trung gian.`,
+              `${String(lost)}/${String(charge)} electrons have left. The boxes only count electrons by the book’s rule; they are not the configuration of an ion on the way.`,
+            ),
+          )}
+        </p>
+      )}
       <p className="groups-note">
         {Lz(
           L(
@@ -141,6 +159,54 @@ function IonsView() {
         )}
       </p>
       <OxidationTable />
+    </div>
+  );
+}
+
+/** 3d and 4s as boxes: what is left of them, a dashed arrow where an electron has gone. */
+function IonBoxes({ atom, lost, u }: { atom: string; lost: number; u: number }) {
+  const count = (k: number, l: '3d' | '4s') => inSubshell(ionConfiguration(atom, k) ?? '', l);
+  return (
+    <div className="ion-boxes">
+      {(['3d', '4s'] as const).map((l) => {
+        const orbital = l === '3d' ? 'd' : 's';
+        const boxes = (n: number) => hundBoxes(orbital, n);
+        const [now, first] = [boxes(count(lost, l)), boxes(count(0, l))];
+        const leaving = u > 0 && lostFrom(atom, lost) === l;
+        const after = leaving ? boxes(count(lost, l) - 1) : now;
+        return (
+          <div key={l} className="ion-boxes__sub">
+            <div
+              className="ion-boxes__row"
+              role="img"
+              aria-label={`${l}: ${String(count(lost, l))} electron`}
+            >
+              {now.map((n, i) => (
+                <span key={i} className="ion-boxes__box" aria-hidden="true">
+                  {Array.from({ length: first[i] ?? 0 }, (_, e) => {
+                    const here = e < n;
+                    const goes = here && e >= (after[i] ?? 0);
+                    return (
+                      <span
+                        key={e}
+                        className={here ? undefined : 'ion-boxes__gone'}
+                        style={
+                          goes
+                            ? { transform: `translateY(${String(-44 * u)}px)`, opacity: 1 - u }
+                            : undefined
+                        }
+                      >
+                        {e === 0 ? '↑' : '↓'}
+                      </span>
+                    );
+                  })}
+                </span>
+              ))}
+            </div>
+            <span>{l}</span>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -229,6 +295,7 @@ export function TmPanel() {
         name={(t) => Lz(TAB_NAME[t])}
         onPick={(t) => {
           setTm({ tab: t });
+          transitionClock.open();
         }}
         segmented
       />

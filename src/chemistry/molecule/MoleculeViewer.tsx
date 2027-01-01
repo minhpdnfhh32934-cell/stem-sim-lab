@@ -27,7 +27,21 @@ import {
   subjectPoints,
 } from './framing';
 import { visibleLabels } from './labelOverlap';
+import { chain, crowd, moments } from './story';
 import { NoWebgl } from './NoWebgl';
+
+/** Where the picture is in the lesson's story, each 0…1; 1, 1, 1, 1 is the finished molecule. */
+export interface Pose {
+  /** The electron pairs round the centre spread out. */
+  open: number;
+  /** The shared pairs lean to the atom that pulls harder. */
+  lean: number;
+  /** The bond dipoles are there in place of the shared pairs. */
+  dipoles: number;
+  /** They have been put head to tail, and their sum is drawn. */
+  sum: number;
+}
+const DONE: Pose = { open: 1, lean: 1, dipoles: 1, sum: 1 };
 
 export interface ViewerOptions {
   lonePairs: boolean;
@@ -40,6 +54,7 @@ export interface ViewerOptions {
   polarityColors?: boolean;
   /** Labels carry the atom's number ("C1", "H3"), as the bond table and the measurements do. */
   numbered?: boolean;
+  pose?: Pose;
 }
 
 interface Props extends ViewerOptions {
@@ -56,11 +71,13 @@ interface Viewer {
   controls: OrbitControls;
   sphereGeo: THREE.SphereGeometry;
   cylGeo: THREE.CylinderGeometry;
+  coneGeo: THREE.ConeGeometry;
   mat: (
     color: string,
     opts?: Partial<THREE.MeshStandardMaterialParameters>,
   ) => THREE.MeshStandardMaterial;
   request: () => void;
+  pose: (p: Pose) => void;
   pickables: THREE.Object3D[];
   placeLabels: () => void;
   /** Puts the camera so that the molecule fits between the chips (`turned`: from its own side). */
@@ -80,6 +97,9 @@ interface SavedView {
 }
 
 const BOND_R = 0.075;
+const UP = new THREE.Vector3(0, 1, 0);
+/** A shared pair (illustration): its width, and how far it leans for each unit of Δχ, at most. */
+const CLOUD = { r: 0.24, lean: 0.2, max: 0.3 };
 
 function atomColor(el: string): string {
   return elementBySymbol(el)?.jmol_color ?? '#ff1493';
@@ -101,7 +121,10 @@ export function MoleculeViewer(props: Props) {
   // Keeps the camera when only the selection or display options change.
   const viewRef = useRef<SavedView | null>(null);
   const cbRef = useRef({ atom: props.onPickAtom, bond: props.onPickBond });
+  const { open, lean, dipoles, sum } = props.pose ?? DONE;
+  const poseRef = useRef<Pose>(DONE);
   useEffect(() => {
+    poseRef.current = { open, lean, dipoles, sum };
     cbRef.current = { atom: props.onPickAtom, bond: props.onPickBond };
   });
 
@@ -148,6 +171,7 @@ export function MoleculeViewer(props: Props) {
     const seg = Math.max(8, tier.sphereSegments);
     const sphereGeo = new THREE.SphereGeometry(1, seg, Math.round(seg * 0.75));
     const cylGeo = new THREE.CylinderGeometry(BOND_R, BOND_R, 1, Math.max(6, seg / 2), 1);
+    const coneGeo = new THREE.ConeGeometry(0.12, ARROW_HEAD, Math.max(8, seg / 2));
     // Kept for the viewer's life: a colour used again costs no new program.
     const matCache = new Map<string, THREE.MeshStandardMaterial>();
     const mat = (color: string, opts: Partial<THREE.MeshStandardMaterialParameters> = {}) => {
@@ -180,8 +204,10 @@ export function MoleculeViewer(props: Props) {
       controls,
       sphereGeo,
       cylGeo,
+      coneGeo,
       mat,
       request,
+      pose: () => undefined,
       pickables: [],
       placeLabels: () => undefined,
       fit: () => undefined,
@@ -231,6 +257,7 @@ export function MoleculeViewer(props: Props) {
       renderer.domElement.removeEventListener('pointerup', onUp);
       sphereGeo.dispose();
       cylGeo.dispose();
+      coneGeo.dispose();
       for (const m of matCache.values()) m.dispose();
       renderer.dispose();
       // Hand the WebGL context back now (browsers cap live contexts; a phone has few to spare).
@@ -245,7 +272,7 @@ export function MoleculeViewer(props: Props) {
     const labelHost = labelRef.current;
     const viewer = viewerRef.current;
     if (!host || !labelHost || !viewer) return;
-    const { scene, camera, controls, sphereGeo, cylGeo, mat } = viewer;
+    const { scene, camera, controls, sphereGeo, cylGeo, coneGeo, mat } = viewer;
     const css = getComputedStyle(document.documentElement);
     const token = (n: string) => css.getPropertyValue(n).trim();
 
@@ -256,13 +283,25 @@ export function MoleculeViewer(props: Props) {
     viewer.pickables = pickables;
     const v = (p: Vec3) => new THREE.Vector3(p[0], p[1], p[2]);
 
+    // What turns about the central atom together with one of its neighbours, or one lone pair.
+    const spread = crowd(molecule);
+    const hub = v(molecule.atoms[spread?.centre ?? 0]?.xyz ?? [0, 0, 0]);
+    const hinge = (from: THREE.Quaternion) => {
+      const g = new THREE.Group();
+      group.add(g);
+      return { g, from };
+    };
+    const arms = new Map([...(spread?.atoms ?? [])].map(([i, q]) => [i, hinge(q)]));
+    const lobes = (spread?.lobes ?? []).map(hinge);
+    const armOf = (atom: number) => arms.get(atom)?.g ?? group;
+
     // Atoms
     const atomMeshes: THREE.Mesh[] = molecule.atoms.map((a, i) => {
       const mesh = new THREE.Mesh(sphereGeo, mat(atomColor(a.el)));
       mesh.scale.setScalar(atomRadius(a.el));
       mesh.position.copy(v(a.xyz));
       mesh.userData = { atom: i };
-      group.add(mesh);
+      armOf(i).add(mesh);
       pickables.push(mesh);
       return mesh;
     });
@@ -279,7 +318,7 @@ export function MoleculeViewer(props: Props) {
       const m = new THREE.Mesh(sphereGeo, halo);
       m.scale.setScalar(atomRadius(a.el) * 1.35);
       m.position.copy(v(a.xyz));
-      group.add(m);
+      armOf(i).add(m);
     }
 
     // Bonds
@@ -288,7 +327,7 @@ export function MoleculeViewer(props: Props) {
       p: THREE.Vector3,
       q: THREE.Vector3,
       material: THREE.Material,
-      userData: object,
+      userData: { bond: number },
     ) => {
       const d = new THREE.Vector3().subVectors(q, p);
       const mesh = new THREE.Mesh(cylGeo, material);
@@ -296,7 +335,8 @@ export function MoleculeViewer(props: Props) {
       mesh.position.copy(p).addScaledVector(d, 0.5);
       mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
       mesh.userData = userData;
-      group.add(mesh);
+      const b = molecule.bonds[userData.bond];
+      armOf(b && b.a === spread?.centre ? b.b : (b?.a ?? -1)).add(mesh);
       pickables.push(mesh);
     };
     molecule.bonds.forEach((b, k) => {
@@ -366,30 +406,122 @@ export function MoleculeViewer(props: Props) {
       });
       molecule.atoms.forEach((a, i) => {
         if (a.el === 'H' || lonePairs(molecule, i) === 0) return;
-        for (const d of lonePairDirections(molecule, i)) {
+        for (const [k, d] of lonePairDirections(molecule, i).entries()) {
           const lobe = new THREE.Mesh(sphereGeo, lpMat);
           lobe.scale.set(LOBE_R, LOBE_R, 0.3);
           const dir = v(d).normalize();
           lobe.position.copy(v(a.xyz)).addScaledVector(dir, atomRadius(a.el) + LOBE_GAP);
           lobe.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
-          group.add(lobe);
+          (i === spread?.centre ? (lobes[k]?.g ?? group) : armOf(i)).add(lobe);
         }
       });
     }
 
     // Net dipole arrow (towards δ−)
     const net = dipole ? dipoleArrow(molecule) : null;
-    const arrow = net
-      ? new THREE.ArrowHelper(
-          net.dir,
-          net.start,
-          net.length,
-          token('--chart-4') || '#d55e00',
-          ARROW_HEAD,
-          0.22,
-        )
+    /** An arrow `wide` times as thick as a bond; `put` lays it from one point to another. */
+    const makeArrow = (material: THREE.Material, wide: number, order = 0) => {
+      const g = new THREE.Group();
+      const shaft = new THREE.Mesh(cylGeo, material);
+      const head = new THREE.Mesh(coneGeo, material);
+      shaft.renderOrder = order;
+      head.renderOrder = order;
+      g.add(shaft, head);
+      group.add(g);
+      const along = new THREE.Vector3();
+      return (from: THREE.Vector3, to: THREE.Vector3) => {
+        along.subVectors(to, from);
+        const length = along.length();
+        g.visible = length > 1e-3;
+        if (!g.visible) return;
+        g.position.copy(from);
+        g.quaternion.setFromUnitVectors(UP, along.divideScalar(length));
+        const k = Math.min(1, length / (1.8 * ARROW_HEAD));
+        shaft.scale.set(wide, length - ARROW_HEAD * k, wide);
+        shaft.position.y = shaft.scale.y / 2;
+        head.scale.setScalar(k);
+        head.position.y = length - (ARROW_HEAD * k) / 2;
+      };
+    };
+    const putNet = net ? makeArrow(mat(token('--chart-4') || '#d55e00'), 0.5) : null;
+
+    // The polarity lesson: a shared pair on every bond, then the bond dipoles (drawn over the balls).
+    const parts = polarityColors ? moments(molecule) : [];
+    const ends = polarityColors ? chain(molecule) : [];
+    // One scale for all, as long as every arrow stays within its bond: lengths compare as Δχ do.
+    const bondOf = (k: number | null) => {
+      const b = k === null ? undefined : molecule.bonds[k];
+      const [A, B] = [b && molecule.atoms[b.a], b && molecule.atoms[b.b]];
+      return A && B
+        ? { mid: v(A.xyz).lerp(v(B.xyz), 0.5), room: v(A.xyz).distanceTo(v(B.xyz)) * 0.9 }
+        : { mid: new THREE.Vector3(), room: 1 };
+    };
+    const scale = Math.min(...parts.map((p) => bondOf(p.bond).room / Math.max(1e-9, p.v.length())));
+    const cloudMat = polarityColors
+      ? mat(token('--chart-3') || '#009e73', { transparent: true, depthWrite: false })
       : null;
-    if (arrow) group.add(arrow);
+    const clouds = !cloudMat
+      ? []
+      : molecule.bonds.flatMap((b, k) => {
+          const [A, B] = [molecule.atoms[b.a], molecule.atoms[b.b]];
+          if (!A || !B) return [];
+          const p = v(A.xyz);
+          const along = v(B.xyz).sub(p);
+          const mesh = new THREE.Mesh(sphereGeo, cloudMat);
+          mesh.scale.set(CLOUD.r, along.length() * 0.42, CLOUD.r);
+          mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), along.clone().normalize());
+          group.add(mesh);
+          const part = parts.find((m) => m.bond === k)?.v ?? new THREE.Vector3();
+          const shift = Math.min(CLOUD.max, part.length() * CLOUD.lean) * along.length();
+          return [
+            {
+              mesh,
+              mid: p.addScaledVector(along, 0.5),
+              lean: part.clone().normalize().multiplyScalar(shift),
+            },
+          ];
+        });
+    const partMat = polarityColors
+      ? mat(token('--chart-1') || '#0072b2', { depthTest: false, transparent: true })
+      : null;
+    const arrows = !partMat
+      ? []
+      : parts.map(({ v: part, bond }, i) => {
+          const { mid } = bondOf(bond);
+          const half = part.clone().multiplyScalar(scale / 2);
+          const start = mid.clone().sub(half);
+          const tip = mid.clone().add(half);
+          return {
+            put: makeArrow(partMat, 0.35, 2),
+            start,
+            tip,
+            end: ends[i] ?? { from: start, to: tip },
+          };
+        });
+    const still = new THREE.Quaternion();
+    const [a0, a1] = [new THREE.Vector3(), new THREE.Vector3()];
+    viewer.pose = (p) => {
+      for (const { g, from } of [...arms.values(), ...lobes]) {
+        g.quaternion.copy(from).slerp(still, p.open);
+        g.position.copy(hub).sub(a0.copy(hub).applyQuaternion(g.quaternion));
+      }
+      for (const c of clouds) c.mesh.position.copy(c.mid).addScaledVector(c.lean, p.lean);
+      if (cloudMat) cloudMat.opacity = 0.5 * (1 - p.dipoles);
+      for (const c of clouds) c.mesh.visible = p.dipoles < 1;
+      // First each arrow goes to its place in the chain, then the sum grows from its tail.
+      const move = Math.min(1, p.sum / 0.65);
+      const total = Math.max(0, (p.sum - 0.65) / 0.35);
+      // A single dipole is the sum itself: it turns into it.
+      if (partMat) partMat.opacity = arrows.length === 1 ? 1 - total : 1;
+      for (const w of arrows) {
+        a0.lerpVectors(w.start, w.end.from, move);
+        a1.lerpVectors(w.tip, w.end.to, move);
+        w.put(a0, a1.lerpVectors(a0, a1, p.dipoles));
+      }
+      if (net) putNet?.(net.start, a1.copy(net.start).addScaledVector(net.dir, net.length * total));
+      viewer.request();
+    };
+    viewer.pose(poseRef.current);
 
     // The camera: the molecule, its lone pairs and its arrow between the chips over the canvas.
     const points = subjectPoints(molecule, { lonePairs: showLp, dipole });
@@ -446,7 +578,7 @@ export function MoleculeViewer(props: Props) {
       const boxes = atomMeshes.map((m, i) => {
         const el = labelEls[i];
         if (!el || el.hidden) return null;
-        tmp.copy(m.position).applyQuaternion(group.quaternion).project(camera);
+        m.getWorldPosition(tmp).project(camera);
         // Behind the camera: hidden, and it must not hide a visible label.
         if (tmp.z >= 1) {
           el.style.opacity = '0';
@@ -471,6 +603,7 @@ export function MoleculeViewer(props: Props) {
 
     viewer.request();
     return () => {
+      viewer.pose = () => undefined;
       viewRef.current = {
         id: molecule.id,
         shown,
@@ -479,7 +612,6 @@ export function MoleculeViewer(props: Props) {
         touched: viewer.touched,
       };
       scene.remove(group);
-      arrow?.dispose();
       labelHost.replaceChildren();
     };
   }, [
@@ -494,6 +626,10 @@ export function MoleculeViewer(props: Props) {
     tier,
     theme,
   ]);
+
+  useEffect(() => {
+    viewerRef.current?.pose({ open, lean, dipoles, sum });
+  }, [open, lean, dipoles, sum]);
 
   if (failed) return <NoWebgl />;
   return (

@@ -105,6 +105,7 @@ học không ghi trạng thái (phần lớn bài Vật lí) cũng hiện huy hi
 | MEN3D-5      | Thẻ Khoa học (3D)  | Giả thiết của `mendelCard3d`: minh họa, chuyển động minh họa, câu về màu, cá thể trừu tượng, mỗi gen một cặp NST và giảm phân giản lược, trội không hoàn toàn là nhóm riêng, "Chính xác (lấy từ mô hình): …", 1 hình = k con lai (k = 1, 2, 5 × 10ⁿ; chia theo phần dư lớn nhất)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `src/biology/genetics/mendel3d/components.ts`                                                                                                         | SGK Sinh học 12 (`BSRC.sgk12`); Campbell Biology (`BSRC.campbell`)                                                                                                                                                             | pending    | –           | –    | Số con lai ngẫu nhiên giống hệt bảng 2D (cùng hạt giống)                                                                                                                                                                                                                                              |
 | MEN3D-6      | Hình 3D            | Cách vẽ 0.7.1 "bàn thí nghiệm": bảng Punnett là khay có một ô lõm cho mỗi ô và hai rãnh đầu hàng/đầu cột nơi giao tử nằm; bố mẹ (màng trong suốt, NST có vân nhám) đứng trên bệ thấp, mẹ bên trái, bố phía sau; con lai rơi vào ô; không có khúc xạ kính ở mọi mức chất lượng                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `src/biology/genetics/mendel3d/bench.ts`, `layout.ts`, `scene.ts`                                                                                     | SGK Sinh học 12 (`BSRC.sgk12`); Campbell Biology (`BSRC.campbell`)                                                                                                                                                             | pending    | –           | –    | Khay, bệ, cách rơi là minh họa                                                                                                                                                                                                                                                                        |
 | MEN3D-7      | Hình 3D            | Cột kiểu hình 0.7.1: ống đong thủy tinh thành dày, mức chất lỏng màu nhóm = xác suất chính xác × thang 1, vạch khắc 1/4, 1/2, 3/4, 1 (số ở lề trái); kiểu gen trong ô chỉ hiện khi phóng to hoặc khi bấm ô; giao tử ♂ ghi giao tử và xác suất thành hai dòng                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | `src/biology/genetics/mendel3d/scene.ts`, `components.ts`                                                                                             | SGK Sinh học 12 (`BSRC.sgk12`); Campbell Biology (`BSRC.campbell`)                                                                                                                                                             | pending    | –           | –    | Chỉ mức chất lỏng mang số liệu                                                                                                                                                                                                                                                                        |
+| MEN3D-8 | Câu chữ (2D) | Giao tử: mỗi giao tử mang một allele của mỗi gene; hàng và cột xác định giao tử của bố mẹ. Con lai: ô cho kiểu gene, màu phân biệt kiểu hình; bảng bên cạnh tóm tắt các nhóm kiểu hình. | `src/biology/genetics/GeneticsViews.tsx`, `components.ts` | SGK Sinh học 12 (`BSRC.sgk12`); Campbell Biology (`BSRC.campbell`) | pending | – | – | Chỉ mô tả bảng 2D; không nhắc đến số cạnh giao tử, ống đong hoặc chất lỏng. |
 | ENZ3D-1      | Công thức (3D)     | Tỉ lệ các dạng enzyme (cân bằng nhanh, một hằng số Kᵢ): không ức chế E : ES = 1 : s; cạnh tranh E : ES : EI = 1 : s : i; không cạnh tranh E : ES : EI : ESI = 1 : s : i : s·i; phi cạnh tranh E : ES : ESI = 1 : s : s·i (s = [S]/Km, i = [I]/Kᵢ); [ES]/[E]tổng = v/Vmax vì v = kcat·[ES], Vmax = kcat·[E]tổng                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | `src/biology/enzyme/enzyme.ts` (`enzymeSpecies`)                                                                                                      | Cornish-Bowden (`BSRC.cornish`)                                                                                                                                                                                                | pending    | –           | –    | Test: tổng = 1; phần ES = v/Vmax của công thức trong bài với mọi kiểu ức chế                                                                                                                                                                                                                          |
 | ENZ3D-2      | Hình 3D            | Cách vẽ "Động học enzyme" 3D: 24 enzyme (mẫu đại diện) trong hộp kính; số enzyme ES = làm tròn(24 · v/Vmax), E, EI, ESI chia phần còn lại theo phần dư lớn nhất; enzyme là khối tròn gồ ghề có khe ở trung tâm hoạt động (hình hoạt họa "ổ khóa – chìa khóa"); chất ức chế cạnh tranh nằm trong khe; không cạnh tranh: vị trí khác (vòng ở cạnh bên) trên mọi enzyme; phi cạnh tranh: vòng chỉ hiện khi enzyme đã gắn cơ chất                                                                                                                                                                                                                                                                                                                                                                                         | `src/biology/enzyme/enzyme3d/layout.ts`, `scene.ts`                                                                                                   | Cornish-Bowden (`BSRC.cornish`); SGK Sinh học 10 (`BSRC.sgk10`)                                                                                                                                                                | pending    | –           | –    | Minh họa; số enzyme mỗi dạng lấy từ mô hình (chỉ làm tròn)                                                                                                                                                                                                                                            |
 | ENZ3D-3      | Thang hạt (3D)     | 1 hạt = x mM (x = 1, 2 hoặc 5 × 10ⁿ nhỏ nhất để có tối đa 150 hạt, như nhau ở mọi mức chất lượng); đồ thị v theo [S]: hạt S = làm tròn([S]/x), không vẽ P (tốc độ ban đầu); theo thời gian: hạt S và P chia từ làm tròn([S]₀/x) theo phần dư lớn nhất, [P] = [S]₀ − [S](t), hạt cơ chất đổi thành hạt sản phẩm tại chỗ (khi đang phát: ra từ khe của một phức hợp ES, ENZ3D-8); enzyme không cùng thang ([E] ≪ [S]); [I] tự do = [I] đã chọn; có chất ức chế thì luôn vẽ ít nhất 1 hạt: khi chưa tới nửa hạt, thang ghi thêm “I: vẽ ít nhất 1 hạt”, thẻ ghi “chưa tới nửa hạt, vẫn vẽ 1 hạt”                                                                                                                                                                                                                                                                                                                                                                          | `src/biology/enzyme/enzyme3d/binding.ts`                                                                                                              | Schnell–Mendoza (`BSRC.schnell`); Cornish-Bowden (`BSRC.cornish`)                                                                                                                                                              | pending    | –           | –    | Test: S + P vẽ = số hạt của [S]₀ ở mọi thời điểm                                                                                                                                                                                                                                                      |
@@ -1265,6 +1266,80 @@ Khi viết code mà gặp giá trị, phản ứng hay cơ chế không chắc c
 - **Họa âm:** số họa âm N tăng dần, mỗi giây hai họa âm; đây là thứ tự cộng, không phải thời gian của sóng.
 - **TODO:** Nhờ giáo viên xem các chữ “Đang đổi”, “Từ 1 sang 2: … %” và “Cả quá trình chiếu trong … s”.
 
+### CLK3 — mười sáu bài Hóa học và Sinh học vốn có nút chạy riêng, nay trên thanh thời gian (#495, 30/12/2026)
+
+- **review_status:** "pending"
+- **Chung:** mô hình và số liệu không đổi; chỉ nút điều khiển chuyển sang thanh thời gian. Mọi hình và số đọc theo mô
+  hình tại đúng vị trí của thanh.
+- **CLK3-O1, `src/chemistry/particles/`:** hộp khí (Maxwell–Boltzmann, va chạm) ghi thời gian theo τ và chỉ chạy tới, vì
+  chạy lùi sẽ là một lần chạy khác; phản ứng thuận nghịch kéo lùi được, chỗ học sinh thêm chất hay đổi nhiệt độ giữ
+  nguyên thời điểm.
+- **CLK3-O2, `src/chemistry/atom/bohrClock.ts`:** electron của mô hình Bohr chỉ ghi “Chuyển động minh họa”, không ghi thời gian.
+- **CLK3-O3, `src/chemistry/reaction/clock.ts`:** phản ứng có cơ chế ghi “Bước a → b / n”; phản ứng không có cơ chế chỉ đếm
+  nguyên tử của từng chất từ vế trái sang vế phải, ghi “Đã đếm k/n chất”, không vẽ đường đi của nguyên tử.
+- **CLK3-O4, `src/biology/division/clock.ts`, `src/biology/central/clock.ts`:** nguyên phân, giảm phân ghi tên kì; DNA →
+  mRNA → protein ghi “Phiên mã k/n” (nucleotide) và “Dịch mã k/n” (bộ ba). Nhịp là minh họa, không ghi thời gian.
+- **CLK3-O5, `src/biology/central/mutation3d/facts.ts`:** đột biến điểm đi theo bước: “DNA bình thường”, “DNA thay đổi”, rồi
+  “Bộ ba k/n” của mRNA đột biến. Câu mới: “Hai DNA còn giống nhau: đột biến chưa xảy ra.”, “DNA đã thay đổi. Tiếp
+  theo, đọc từng bộ ba của mRNA đột biến từ chỗ đó.”. Tên và mô tả hậu quả chỉ hiện ở bước cuối.
+- **CLK3-O5b, cùng tệp (31/12/2026, sau soát chéo):** thay một nucleotide bằng chính nó thì bước 1 là “DNA không đổi” và lời “Nucleotide mới giống nucleotide cũ: DNA không đổi.”
+- **CLK3-O7b, `src/biology/enzyme/EnzymeViews.tsx`:** câu dưới đồ thị [S](t) đổi thành “Khi [S] còn lớn hơn Km nhiều thì v ≈ Vmax ([S] giảm gần tuyến tính); khi [S] < Km tốc độ giảm dần.” (trước đây câu này nói v ≈ Vmax lúc đầu với mọi [S] ban đầu).
+- **CLK3-O6b, `src/biology/genetics/GeneticsViews.tsx`:** kết quả “Cho ngẫu phối 1 thế hệ” được ghi là “Thế hệ 1”, không còn “Thế hệ sau” (thanh thời gian có thể đang ở thế hệ khác).
+- **CLK3-O6, `src/biology/genetics/clock.ts`, `GeneticsViews.tsx`:** Mendel đi bốn bước có sẵn (bảng 2D nay điền dần, tỉ lệ
+  hiện ở bước “Con lai”); Hardy–Weinberg và phiêu bạt ghi “Thế hệ g/n”, bảng 2D có hàng “Thế hệ g (mô phỏng)” của lần
+  ngẫu phối.
+- **CLK3-O7, `src/biology/enzyme/`:** đồ thị tốc độ tăng dần [S] từ 0; câu mới dưới đồ thị: “Đường thẳng đứng đánh dấu [S]
+  đang xét. Khi [S] = Km (biểu kiến) thì v = Vmax/2 (biểu kiến).”
+- **CLK3-O8, `src/biology/transport/clock.ts`:** khuếch tán ghi phút của định luật Fick; thẩm thấu ghi “s (minh họa)” vì độ
+  thấm của màng là giá trị minh họa.
+- **TODO:** Nhờ giáo viên xem các chữ trong ngoặc kép ở trên, nhất là CLK3-O3, CLK3-O5 và CLK3-O7.
+
+### CLK3 — bảy bài Hóa học có chỉ số hoặc thông số tự chạy trên thanh thời gian (#495, 30/12/2026)
+
+- **review_status:** "pending"
+- **Files:** `clock.ts` trong `src/chemistry/periodic/`, `nuclide/`, `periodTrends/`, `thermo/`, `titration/`, `aqueous/`;
+  test `src/chemistry/sweepClocks.test.tsx`. Thanh không ghi giây ở bài nào; không thêm số liệu nào.
+- **CLK3-I1 · Bảng tuần hoàn, Cấu hình electron:** nguyên tố được chọn chạy theo Z, mỗi giây ba nguyên tố; mọi giá trị và
+  cấu hình (Cr, Cu… cũng vậy) đọc từ `data/elements.json`.
+- **CLK3-I2 · Thành phần của nguyên tử:** Z đi từ 1 tới nguyên tử đang chọn. Trên đường đi, hình vẽ nguyên tử trung hòa của
+  đồng vị phổ biến nhất trong bảng đồng vị; cuối cùng là đúng nguyên tử (hoặc ion) học sinh đã đặt.
+- **CLK3-I3 · Oxide và hydroxide trong chu kì 3:** bài mở ở Cl (trước đây ở Na) để lần chạy đầu đi từ Na tới Cl.
+- **CLK3-I4 · Biến thiên enthalpy:** chữ mới “Đã phản ứng: … %”, “Nhiệt tỏa ra” / “Nhiệt thu vào”; nhiệt = phần đã phản
+  ứng × |ΔrH°298|. Câu mới trên Thẻ Khoa học: “… không vẽ năng lượng hoạt hóa. Khi mới phản ứng được một phần, mức
+  enthalpy của hệ mới đi được đúng phần đó của ΔrH, và nhiệt tỏa ra hoặc thu vào (áp suất không đổi) cũng bằng đúng phần đó.”
+- **CLK3-I5 · Chuẩn độ acid – base:** thể tích NaOH chạy từ 0 tới hai lần V_tđ, pH và màu theo `titration.ts`; giọt rơi chỉ
+  vẽ khi đang chạy, là minh họa. Bài mở ở cuối buret (trước đây ở 0 mL).
+- **CLK3-I6 · Cân bằng trong dung dịch nước:** acid hoặc base mạnh được pha loãng từ 1 tới 10⁻⁸ mol/L (giới hạn dưới của ô
+  nồng độ trước đây là 10⁻⁶), để thấy pH tiến về 7 mà không vượt qua và phenolphthalein mất màu; pH tính bằng
+  `strongSolutionH` đã có, test đối chiếu tới 10⁻⁸. Bài mở ở phần “Acid, base mạnh” với NaOH (trước đây: cho pH = 7).
+- **TODO:** Nhờ giáo viên xem chữ và câu mới ở CLK3-I4, và cách mở bài ở CLK3-I3, CLK3-I5, CLK3-I6.
+
+### CLK3 — chín bài Sinh học trên thanh thời gian chung (#495, 30/12/2026)
+
+Mọi mục đều `pending`. Bài tự chạy một lần khi mở, bằng thanh thời gian chung thay cho nút phát riêng. Thứ tự các bước là của bài học;
+độ dài mỗi bước, đường đi và nhịp là minh họa nên thanh không ghi thời gian. Số ở mọi vị trí do mô hình hay dữ liệu có sẵn của bài tính.
+Files: `clock.ts` của mỗi bài trong `src/biology/`, `src/biology/storyClock.ts`.
+
+- **CLK3-lacOperon (SGK SH12 KNTT Bài 3):** hình 2D nay theo cùng diễn biến với hình 3D (các vùng của DNA dài như hình 3D: minh họa).
+  Câu “Các gene cấu trúc được phiên mã” chỉ hiện khi RNA polymerase đã qua vùng O.
+- **CLK3-chromosomeMutation (Bài 12, Hình 12.1):** hình 2D vẽ đoạn NST đứt rồi mất, lặp, quay hay chuyển, cùng lời bốn bước của
+  R3D-chromosomeMutation-2; dòng “Sau: …” chỉ hiện khi các đoạn đã nối xong.
+- **CLK3-geneLinkage (Bài 11, Hình 11.1–11.3):** hình 2D mới: một tế bào giảm phân (bắt đôi, trao đổi chéo hay không, bốn giao tử), giao tử
+  bv của cá thể lai phân tích tới bên từng giao tử (“BV/bv” …). Bốn giao tử là các loại có thể có như R3D-geneLinkage-4. Số % chỉ hiện khi
+  các thanh đã lên hết.
+- **CLK3-sexLinkage (Bài 10):** trong bảng, trứng và tinh trùng của từng ô gặp nhau lần lượt; mỗi loại con chỉ được liệt kê khi các ô của nó đã có.
+- **CLK3-ecosystemEnergy (Bài 29, Hình 29.6):** câu mới “không lên bậc trên: … kcal/m²/năm” = năng lượng của bậc dưới trừ bậc trên, tính từ hai
+  số của bài. Nhờ giáo viên xem cách nói này: đây là phần chênh giữa hai số của tháp, bài không nêu nó đi đâu. Chỉ tháp năng lượng chuyển động.
+- **CLK3-ecologicalFactors (Bài 23, Hình 23.5):** nhiệt độ chạy từ −10 °C (cận dưới của ô nhập) tới nhiệt độ của bài; hình cái cây rủ
+  xuống theo đường cong minh họa, đổi màu theo khoảng (thuận lợi, ức chế, ngoài giới hạn). Câu mới “hình cái cây cũng là minh họa”.
+- **CLK3-evolutionEvidence (Bài 22, Bảng 22.1):** dải địa chất sáng dần từ kỉ cổ nhất tới nay. Mỗi kỉ ở trên màn hình lâu như nhau, không theo độ
+  dài thật (độ dài thật đọc ở dòng “Thời gian”). Phần “Bằng chứng phân tử” là bảng số nên đứng yên.
+- **CLK3-cellToDna:** sáu cấp lần lượt hiện ra, mỗi cấp lâu như nhau; lúc phóng vào cấp sau có nhãn “không theo tỉ lệ” như nút “Phóng to”.
+- **CLK3-virusStructure (SGK SH10 KNTT Bài 24, tr. 143–144):** hình nhỏ mới của năm giai đoạn, chỉ vẽ điều lời của bài đã nói về thể thực khuẩn:
+  bám, bơm DNA và để vỏ ở ngoài, tạo bốn bản sao, lắp ráp, thoát ra. Câu mới “Hình nhỏ chỉ minh họa ở thể thực khuẩn; hình
+  lớn không đổi theo giai đoạn.” (bỏ câu nhắc lại “mỗi loại virus có cơ chế riêng”, đã có ở giai đoạn 2). Virus có vỏ ngoài không có hình nhỏ riêng vì bài không nêu vỏ ngoài mới lấy từ đâu. Nhờ giáo viên xem hình có gây hiểu
+  nhầm (thể thực khuẩn vẽ hình khối đơn giản, không có đuôi) không.
+
 ### AUD — đợt kiểm lại toàn bộ bản máy tính (24/12/2026)
 
 - **review_status:** "pending"
@@ -1473,7 +1548,7 @@ CELL3D-6, CELL3D-7, AUD-G6, SH10-VIR-3, PHY3D-21 và SH12-3D-1…SH12-3D-4 (hìn
 - **R3D-sexLinkage-1 · Di truyền liên kết giới tính (SGK SH12 KNTT Bài 10, tr. 50–53):** chú thích “NST màu cam nhận từ mẹ, màu xanh nhận từ bố: con đực luôn nhận X từ mẹ. Dải trên X là allele (A đậm, a sáng); Y không mang allele của gene này. Hình dạng, kích thước và chuyển động chỉ để minh họa.”
 - **R3D-sexLinkage-2:** tên bốn bước “Bố mẹ / Giao tử / Thụ tinh / Đời con”; bốn cặp trứng và tinh trùng gặp nhau lần lượt chỉ để dễ theo dõi, mỗi ô vẫn là 1/4.
 - **R3D-sexLinkage-3:** ruồi giấm (con cái to hơn, bụng nhọn; con đực nhỏ hơn, bụng tròn và sẫm ở cuối; mắt đỏ hoặc mắt trắng) là hình cách điệu, chưa có nguồn riêng cho hình dạng: giáo viên xem.
-- **R3D-geneLinkage-1 · Liên kết gene (SGK SH12 KNTT Bài 11, Hình 11.1–11.3, tr. 54–59):** chú thích “Màu cam: phần NST mang B, V; màu xanh: phần mang b, v (dải đậm: allele trội, dải sáng: allele lặn). Độ cao cột là tỉ lệ giao tử do app tính, cũng là tỉ lệ kiểu hình ở Fa. Minh họa: một tế bào có trao đổi chéo (tế bào không trao đổi chéo chỉ cho BV hoặc bv), ruồi Fa đều vẽ con cái, hình dạng, kích thước, chuyển động.” và nhãn “… % tế bào có trao đổi chéo → f = … %”.
+- **R3D-geneLinkage-1 · Liên kết gene (SGK SH12 KNTT Bài 11, Hình 11.1–11.3, tr. 54–59):** chú thích “Màu cam: phần NST mang B, V; màu xanh: phần mang b, v (dải đậm: allele trội, dải sáng: allele lặn). Độ cao cột là tỉ lệ giao tử do app tính, cũng là tỉ lệ kiểu hình ở Fa. Minh họa: một tế bào có trao đổi chéo (tế bào không trao đổi chéo chỉ cho BV hoặc bv), ruồi Fa đều vẽ con cái, hình dạng, kích thước, chuyển động.” và nhãn “… % tế bào có trao đổi chéo → f = … %”. Câu một dòng hiện sẵn (30/12/2026; chú thích đủ mở bằng nút mũi tên): “Hình minh họa · Cam: phần mang B, V · Xanh: phần mang b, v · Độ cao cột: tỉ lệ giao tử”.
 - **R3D-geneLinkage-2:** tên bốn bước “Kì đầu I: bắt đôi / Trao đổi chéo (hoặc Không trao đổi chéo) / Bốn loại giao tử (hoặc Hai loại giao tử) / Đời con Fa”. Bốn cột lên cùng một nhịp nên lúc nào cũng đúng tỉ lệ với nhau; số % chỉ hiện khi cột đã đủ cao.
 - **R3D-geneLinkage-3:** ruồi Fa trên bốn cột (thân xám hay đen, cánh dài hay cụt) là hình cách điệu, đều vẽ con cái; Fa thật có cả đực và cái.
 - **R3D-geneLinkage-4 (câu mới 29/12/2026, chỉ khi F1 là con cái):** “Mỗi lần giảm phân, ruồi cái chỉ cho một trứng: các giao tử vẽ ở đây là những loại có thể có, không phải bốn trứng của một tế bào.” TODO: nguồn trích dẫn (chưa ai đối chiếu) và giáo viên duyệt; có cần nói thêm về các thể cực không.
@@ -1494,3 +1569,50 @@ CELL3D-6, CELL3D-7, AUD-G6, SH10-VIR-3, PHY3D-21 và SH12-3D-1…SH12-3D-4 (hìn
 - **R3D-osmosis-1 · Thẩm thấu:** “Màu dung dịch nhạt dần khi nồng độ giảm.”
 - **R3D-osmosis-2 (câu mới 29/12/2026, chú thích, thẻ hạt chất tan và Thẻ Khoa học):** “Khoảng cách giữa các hạt chất tan chỉ là định tính; nồng độ C do mô hình tính.” (60 hạt nằm cả trong ống nối ở đáy nên thưa ra ít hơn mức giảm của C = C₀h₀/h_L).
 - **R3D-atom-1 · Thành phần của nguyên tử (SGK HH10 KNTT Bài 1):** “Hình minh họa, không theo tỉ lệ: chỉ số hạt là đúng (Z proton, N neutron trong hạt nhân, các electron ở vỏ). Đám mây mờ, chỗ của các hạt và sự lay động lúc đầu chỉ để minh họa; electron chưa xếp theo lớp (Bài 3).”
+
+### SAFE — thẻ hỗ trợ khi chưa chắc (30/12/2026, pending)
+
+- **SAFE-1 · Câu chữ:** khi một câu hỏi có thể là lời kêu cứu nhưng cũng có thể chỉ là bài tập về thuốc, câu hỏi vẫn được gửi và trả lời như thường, bên cạnh có thẻ “Nếu bạn đang không ổn”: “Nếu đây chỉ là câu hỏi bài học, bạn cứ bỏ qua thẻ này; còn nếu bạn hoặc ai đó đang không ổn, hãy nói với một người lớn bạn tin tưởng hoặc gọi:”, rồi hai số đã có trong thẻ cũ (Ngày Mai, 115), “Số điện thoại được kiểm tra tháng 10/2026.” (`safety.crisis.maybe*` trong `vi.ts`, `en.ts`; `src/safety/CrisisCard.tsx`). TODO: giáo viên hoặc người làm tư vấn tâm lí học đường đọc câu chữ, và xem thẻ có hiện quá thường xuyên với câu hỏi bài học không.
+
+### CLK3 — nhiệt độ tự tăng trong tám bài Hóa học (#495, 30/12/2026)
+
+- **review_status:** "pending"
+- **Files:** `src/chemistry/temperature.ts` (dùng chung) và `clock.ts` của từng bài: `groupIA`, `groupIIA`, `halogens`, `hydrogenHalides`, `hydrocarbons`, `halideAlcoholPhenol`, `amine`, `intermolecularForces`. Không thêm số liệu nào: mọi nhiệt độ lấy từ bảng đã có của bài.
+- **CLK3-H1 · Thẻ Khoa học của cả tám bài:** “Khi chạy, nhiệt độ t° tự tăng: đó là một thông số, không phải thời gian đun nóng. Thể của mỗi chất ở t° được suy ra bằng cách so t° với nhiệt độ nóng chảy và nhiệt độ sôi ghi trong bảng; chất mà bảng không ghi thì không suy ra.” Bảng của sách không ghi áp suất; giáo viên xem có cần nói “ở áp suất thường” không.
+- **CLK3-H2 · Tên thể:** “rắn / lỏng / khí” khi bảng ghi cả hai điểm; “chưa sôi / đã sôi” khi bảng chỉ ghi nhiệt độ sôi. Đúng tại điểm nóng chảy hoặc điểm sôi thì ghi thể sau khi chuyển (lỏng, khí hoặc đã sôi).
+- **CLK3-H3 · Ethyne:** bảng của sách ghi nhiệt độ sôi (−83 °C) thấp hơn nhiệt độ nóng chảy (−81 °C); giữa hai giá trị này ứng dụng ghi “không rõ”, không gọi là lỏng.
+- **CLK3-H4 · SnH₄ và H₂Te:** chưa có nhiệt độ sôi có nguồn nên không có điểm trên đồ thị và không được nói là đã sôi hay chưa.
+- **CLK3-H5 · Khoảng nhiệt độ:** từ dưới điểm thấp nhất đến trên điểm cao nhất đang hiện, làm tròn ra ngoài theo 50 °C; bài mở ra dừng ở 25 °C nếu 25 °C nằm giữa các điểm, nếu không thì ở giữa khoảng. Đó là lựa chọn trình bày, không phải số liệu.
+
+### CLK3-S — diễn biến minh họa của 18 bài Hóa học (#495, 31/12/2026)
+
+- **review_status:** "pending"
+- **Files:** `clock.ts` hoặc `story.ts` của từng bài trong `src/chemistry/`. Không thêm số liệu nào: số hạt, hệ số, điện tích và số oxi hóa lấy từ dữ liệu và phép cân bằng có sẵn (`stories.test.tsx` kiểm tra bảo toàn ở mọi vị trí của thanh thời gian).
+- **CLK3-S1 · Quy tắc octet, Liên kết ion, Liên kết cộng hóa trị:** các nguyên tử lại gần nhau rồi electron ghép đôi hoặc được nhường: thứ tự minh họa; đường đi của electron không phải quỹ đạo.
+- **CLK3-S2 · Tinh thể:** các hạt hiện theo từng số hạng của phép đếm (đỉnh góp 1/8, mặt 1/2…), rồi “Cắt bỏ phần ngoài ô”: thứ tự để đếm, không phải cách tinh thể lớn lên.
+- **CLK3-S3 · Hình học phân tử (VSEPR), Phân cực của liên kết:** từng cặp electron, từng lưỡng cực liên kết hiện ra rồi cộng thành lưỡng cực của phân tử.
+- **CLK3-S4 · Hình dạng orbital:** mỗi chấm là một lần đo vị trí electron ở một nguyên tử khác nhau cùng trạng thái, không phải đường đi của một electron.
+- **CLK3-S5 · Phản ứng oxi hóa – khử:** “Minh họa cách đếm electron theo số oxi hóa (một quy ước), không phải đường đi thật của electron.”
+- **CLK3-S6 · Cân bằng phương trình:** các hệ số tăng dần tới bộ hệ số đã giải đúng; cột “=” / “≠” cho từng nguyên tố. Thứ tự thêm chỉ để dễ theo dõi, không phải phương pháp giải của sách.
+- **CLK3-S7 · Nitrogen và sulfur:** nguyên tử N (S) đi trên trục số oxi hóa; “2 S (H₂S): mỗi nguyên tử đã nhường k/n electron”.
+- **CLK3-S8 · Kim loại chuyển tiếp:** electron rời 4s trước rồi tới 3d (câu của sách, tr. 131), mỗi lần một electron; các ô 3d vẽ theo quy tắc Hund.
+- **CLK3-S9 · Thế điện cực và pin, Tính chất của kim loại:** một lượt của phương trình ion đã cân bằng; “Minh họa: thật ra các bước này xảy ra cùng lúc”. Quy tắc α được vẽ dần theo chiều của nó.
+- **CLK3-S10 · Phức chất (Bài 29):** sơ đồ phẳng đếm phối tử; với Cu²⁺ và NH₃, OH⁻ và NH₃ được vẽ đi vào từ dung dịch, H₂O và OH⁻ đi ra. Nhờ giáo viên xem lời “Sơ đồ phẳng để đếm phối tử, không phải dạng hình học…”.
+- **CLK3-S11 · Ester:** liên kết bị cắt nằm giữa C của nhóm C=O và O, như cơ chế thư viện ghi cho ethyl acetate; câu “với gốc tert-butyl trong acid, cơ chế có thể khác” cần giáo viên xác nhận.
+- **CLK3-S12 · Đồng vị:** máy rút ngẫu nhiên 100 rồi 10 000 nguyên tử theo phần trăm trong bảng (hạt giống cố định); số khối trung bình của mẫu tiến về Ā. Đây không phải số đo.
+- **CLK3-S13 · Hợp chất carbonyl, carboxylic acid:** t° tự tăng ở hai đồ thị nhiệt độ sôi (như CLK3-H); ở phần Tính acid, C giảm từ 1 tới 10⁻³ mol/L và phần trăm phân li tính từ Kₐ của Bảng 24.3.
+- **CLK3-S14 · Amino acid:** pH tự tăng từ 0 tới 14; glycine chỉ đổi phía theo ví dụ của sách (tr. 43), quãng đường trên hình không có ý nghĩa.
+- **TODO:** Nhờ giáo viên xem các câu trong ngoặc kép và CLK3-S10, CLK3-S11, CLK3-R1 đến CLK3-R9.
+
+### CLK3-R — câu chữ sửa sau lần soát chéo ngày 31/12/2026
+
+- **review_status:** "pending"
+- **CLK3-R1 · Cấu hình electron, Bảng tuần hoàn:** với Z > 103, cấu hình trong bảng được ghi là “tính theo lý thuyết”, không phải kết quả đo; Thẻ Khoa học nói cùng ý đó.
+- **CLK3-R2 · Đột biến điểm 3D:** khi hai chuỗi còn đang được dịch, thẻ nói “chưa được đọc tới bộ ba thứ n”, “mRNA đột biến chưa được đọc tới đây” thay vì đã so sánh kết quả.
+- **CLK3-R3 · Hình dạng orbital:** f_xyz được cắt theo mặt phẳng x = y (chứa trục z), vì ba mặt phẳng tọa độ đều là mặt nút của nó. Số phép đo ghi trên hình bằng đúng số chấm đang vẽ.
+- **CLK3-R4 · Kim loại chuyển tiếp:** “Các ô chỉ đếm electron theo quy tắc của sách, không phải cấu hình của một ion trung gian.” Chỉ cấu hình của ion cuối (M²⁺, M³⁺) được nêu tên.
+- **CLK3-R5 · Phân cực của liên kết:** các mũi tên dùng chung một thang nên dài tỉ lệ với Δχ; O₃ nói “Mọi liên kết có Δχ = 0” rồi “Các điện tích hình thức tạo một momen, hướng về phía điện tích âm”; với ion, các momen không được cộng. Mỗi mũi tên “hướng về nguyên tử có độ âm điện lớn hơn” (nhãn δ của nguyên tử là tổng các liên kết của nó).
+- **CLK3-R6 · Amino acid:** tiêu đề của hình điện di nêu “ion di chuyển là …”, vì ở pH 7 glycine vẫn chủ yếu là ion lưỡng cực.
+- **CLK3-R7 · Phức chất:** trong lúc phối tử đang đổi, hình không mang công thức của phức nào.
+- **CLK3-R8 · Cân bằng phương trình:** “Minh họa: app tự chọn thứ tự thêm hệ số; chỉ bộ hệ số cuối cùng là lời giải.”
+- **CLK3-R9 · Liên kết cộng hóa trị:** khi đang vẽ, dòng đếm ghi “Đã vẽ: a/b σ · c/d π”.

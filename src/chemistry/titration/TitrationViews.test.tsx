@@ -2,9 +2,21 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { pickTex } from '@/core/data/dataset';
 import { useSettingsStore } from '@/app/settings/settingsStore';
+import { titrationClock } from './clock';
 import { acidBaseTitration } from './modules';
-import { addedVolume, setTitration, useTitrationStore } from './store';
+import {
+  VOLUME_STEPS,
+  addedVolume,
+  atEquivalence,
+  fixedText,
+  maxVolume,
+  pHPlaces,
+  setTitration,
+  useTitrationStore,
+  volumePlaces,
+} from './store';
 import { titrationCard } from './card';
+import { INDICATORS, equivalenceVolume, indicatorAt, pH } from './titration';
 import { TitrationBottom, TitrationPanel, TitrationStage } from './TitrationViews';
 
 const chart = vi.hoisted(() => ({ labels: [] as string[] }));
@@ -169,4 +181,128 @@ describe('titration module', () => {
       }
     }
   });
+});
+
+it('a concentration typed while the opening run plays ends it: the volume is the one it runs to', () => {
+  act(() => {
+    setTitration({ ca: 0.1, va: 10, cb: 0.1, vb: 20 });
+    titrationClock.open();
+    titrationClock.advance(2);
+  });
+  expect(useTitrationStore.getState().vb).toBeLessThan(20);
+  render(<TitrationPanel />);
+  const [field] = screen.getAllByRole('textbox');
+  if (!field) throw new Error('no number box');
+  fireEvent.change(field, { target: { value: '0,05' } });
+  fireEvent.blur(field);
+  expect(useTitrationStore.getState()).toMatchObject({ ca: 0.05, vb: 20 });
+  expect(titrationClock.get()?.playing).toBe(false);
+});
+
+it('a pH is written on its own side of the limit it is compared with', () => {
+  setTitration({ ca: 0.1, va: 10, cb: 0.001, indicator: 'phenolphthalein' });
+  setTitration({ vb: 1002 });
+  const { container } = render(<TitrationStage />);
+  const shown = Number(
+    container.querySelector('.tit-ph strong')?.textContent.replace(',', '.') ?? NaN,
+  );
+  expect(container).toHaveTextContent('pH < 8,3');
+  expect(shown).toBeLessThan(8.3);
+  expect(shown).toBeCloseTo(8.3, 2);
+});
+
+it('two volumes that differ are never written as the same number', () => {
+  setTitration({ ca: 0.1, va: 10.001, cb: 0.1, vb: 10 });
+  const { container } = render(<TitrationStage />);
+  expect(container).toHaveTextContent('10,001 mL');
+  expect(container).toHaveTextContent('10,000 mL');
+});
+
+it('even when they differ by a billionth', () => {
+  setTitration({ ca: 0.1, va: 10, cb: 0.1, vb: 10 - 2e-8 });
+  const { container } = render(<TitrationStage />);
+  expect(container).toHaveTextContent('10,00000000 mL');
+  expect(container).toHaveTextContent('9,99999998 mL');
+});
+
+it('just short of equivalence neither the bar nor the pH reads as if it were there', () => {
+  setTitration({ ca: 0.001, va: 9.99, cb: 0.001 });
+  setTitration({ vb: 9.99 * 1.001 });
+  setTitration({ va: 10 });
+  const { container } = render(<TitrationStage />);
+  expect(container).toHaveTextContent('HCl còn dư');
+  expect(container.querySelector('.tit-ph')).toHaveTextContent('pH = 6,999');
+  expect(titrationClock.get()?.text.vi).toBe('V(NaOH) = 9,99999 mL');
+});
+
+it('whatever is typed, the numbers written agree with what is said of them', () => {
+  // A fixed sequence: typed values of up to four digits, volumes around equivalence.
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const typed = (lo: number, hi: number) =>
+    Number((lo * (hi / lo) ** random()).toPrecision(1 + Math.floor(random() * 4)));
+  for (let n = 0; n < 4000; n++) {
+    setTitration({ ca: typed(0.001, 1), va: typed(1, 100), cb: typed(0.001, 1) });
+    const t = useTitrationStore.getState();
+    const veq = equivalenceVolume(t);
+    const near = [
+      (maxVolume(t) / VOLUME_STEPS) * (VOLUME_STEPS / 2 + Math.floor(random() * 5) - 2),
+      // Left there from another concentration.
+      Number(veq.toPrecision(2 + Math.floor(random() * 5))),
+      typed(veq / 100, 2 * veq),
+    ];
+    for (const vb of near) {
+      setTitration({ vb });
+      const s = useTitrationStore.getState();
+      const why = JSON.stringify(s);
+      const places = volumePlaces(s);
+      const [added, needed] = [addedVolume(s), veq].map((v) => fixedText('en', v, places));
+      // The side of equivalence, from the volume as it was set.
+      const over = Math.min(s.vb, maxVolume(s)) - veq;
+      const side = Math.abs(over) <= 1e-11 * veq ? 0 : Math.sign(over);
+      expect(atEquivalence(s), why).toBe(side === 0);
+      expect(added === needed, why).toBe(side === 0);
+      const value = pH(s, addedVolume(s));
+      for (const ind of INDICATORS) {
+        const shown = Number(fixedText('en', value, pHPlaces(ind, value)).replace('−', '-'));
+        expect(Math.sign(shown - 7), why).toBe(side);
+        const [is, reads] = [indicatorAt(ind, value), indicatorAt(ind, shown)];
+        expect([reads.from, reads.to], why).toEqual([is.from, is.to]);
+      }
+    }
+  }
+});
+
+it('the slider, the time bar and the + button all reach equivalence', () => {
+  const values = [0.001, 0.007, 0.03, 0.09, 0.123, 0.3, 0.77, 1];
+  for (const ca of values)
+    for (const cb of values)
+      for (const va of [1, 3.3, 10, 48.9, 76.67, 100]) {
+        setTitration({ ca, va, cb });
+        const there = (how: string) => {
+          expect(atEquivalence(useTitrationStore.getState()), `${how} ${ca} ${va} ${cb}`).toBe(
+            true,
+          );
+        };
+        const vMax = maxVolume({ ca, va, cb });
+        setTitration({ vb: (vMax / VOLUME_STEPS) * (VOLUME_STEPS / 2) });
+        there('slider');
+        titrationClock.reset();
+        for (let i = 0; i < 20; i++) titrationClock.step();
+        there('steps');
+        titrationClock.seek(vMax / 2);
+        there('scrub');
+        setTitration({ vb: 0 });
+        for (let i = 0; i < 100; i++)
+          setTitration({ vb: addedVolume(useTitrationStore.getState()) + vMax / 200 });
+        there('+');
+      }
+});
+
+it('a very small excess of NaOH is an excess, not equivalence', () => {
+  setTitration({ ca: 0.99997, va: 20.0006, cb: 1 });
+  setTitration({ vb: 20 });
+  const { container } = render(<TitrationStage />);
+  expect(container).toHaveTextContent('NaOH dư');
+  expect(container.querySelector('.tit-ph')).toHaveTextContent('pH = 7,001');
 });

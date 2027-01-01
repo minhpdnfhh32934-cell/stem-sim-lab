@@ -112,3 +112,18 @@ export function ionLabel(symbol: string, charge: number): string {
   const n = Math.abs(charge);
   return `${symbol}${n > 1 ? (sup[n] ?? '') : ''}${charge > 0 ? '⁺' : '⁻'}`;
 }
+
+/**
+ * The atoms of one formula unit in a row, metal and non-metal in turn as far as their numbers
+ * allow (illustration: not the arrangement in the crystal).
+ */
+export function rowOf(metals: number, nonmetals: number): ('metal' | 'nonmetal')[] {
+  const row: ('metal' | 'nonmetal')[] = [];
+  for (let m = metals, n = nonmetals; m + n > 0;) {
+    const metal = m > n || (m === n && row.at(-1) !== 'metal');
+    row.push(metal ? 'metal' : 'nonmetal');
+    if (metal) m -= 1;
+    else n -= 1;
+  }
+  return row;
+}

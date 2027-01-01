@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { keptIfRoom } from '@/app/storage';
 import type { Provider } from './types';
 
 export type ProviderChoice = Provider | 'off';
@@ -145,7 +146,7 @@ export const useAiStore = create<AiSettingsState>()(
     {
       name: 'stemsim.ai',
       version: 4,
-      storage: createJSONStorage(() => localStorage),
+      storage: keptIfRoom(),
       migrate: migrateAiSettings,
       partialize: ({ provider, models, timeoutSecs, dailyCap, fallback }) => ({
         provider,

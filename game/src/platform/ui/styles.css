@@ -681,16 +681,25 @@ body,
   display: none;
 }
 
-html:not([data-device='computer']) .results-close {
+html:not([data-device='computer']) .results-close,
+.hud.by-hand .results-close {
   display: block;
   position: absolute;
   right: 0;
   bottom: calc(100% + 6px);
+  background: var(--panel); /* it stands over the scene, not over the panel */
   pointer-events: auto;
 }
 
-html:not([data-device='computer']) .results-main {
+html:not([data-device='computer']) .results-main,
+.hud.by-hand .results-main {
   pointer-events: auto;
+}
+
+/* The hands before the camera are a pointer over the results too: a button for a hand in the air. */
+.hud.by-hand .results-close {
+  min-width: 128px;
+  min-height: 54px;
 }
 
 .results-panel :focus-visible {
@@ -6962,7 +6971,8 @@ html:not([data-device='computer']) #app:has(.hud > .results-panel:not(.hidden)) 
   color: var(--ink-strong);
 }
 
-.guide-card-why {
+.guide-card-why,
+.guide-card-hands {
   margin: 0;
   color: var(--ink-dim);
   font-size: var(--text-sm);
@@ -7527,6 +7537,44 @@ html:not([data-device='computer']) #app:has(.hud > .results-panel:not(.hidden)) 
 .hud-snap.hidden {
   display: none;
 }
+
+/* What a fist asks (HandChoice.ts): under the crosshair and its prompt, sized for a hand in the air. */
+.hand-choice {
+  position: absolute;
+  top: calc(50% + 96px);
+  left: 50%;
+  z-index: 8;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  width: min(752px, calc(100% - 32px));
+  padding: 16px;
+  border: 1px solid var(--line-frame);
+  border-radius: var(--radius-lg);
+  /* Solid: the hints under it would show through its words. */
+  background: rgb(var(--surface-top-rgb));
+  transform: translateX(-50%);
+}
+
+/* While it asks, the prompt above would still name the signs of the world. */
+.hand-choice.hidden,
+#app:has(.hand-choice:not(.hidden)) .hud-prompt {
+  display: none;
+}
+
+.hand-choice-option {
+  flex: 1 1 200px;
+  max-width: 340px;
+  min-height: 72px;
+}
+
+.hand-choice-none {
+  flex: 0 0 auto;
+  min-width: 96px;
+  min-height: 72px;
+}
+
 /* The hand's pointer over a panel (handCursor.ts): never takes a click itself. */
 .hand-cursor {
   position: fixed;

@@ -9,7 +9,9 @@ import { SliderField } from '@/ui/SliderField';
 import { sci } from '@/ui/sciNumber';
 import { haloText, L } from '../common';
 import { formatFormula } from '../formula';
+import { clearOfLine, drawTemperature, STATE_NAME, stateAt } from '../temperature';
 import { CA_TITLE, HAP_TITLE, caCard, hapCard } from './card';
+import { carbonylAcidClock, halideAlcoholPhenolClock } from './clock';
 import {
   ACIDS,
   BONDS,
@@ -91,8 +93,11 @@ function useSolubilityText() {
 const side = (terms: DerReaction['reactants']) =>
   terms.map((t) => `${t.coef > 1 ? String(t.coef) : ''}${formatFormula(t.formula)}`).join(' + ');
 
-/** The book's side-by-side comparison: one bar per compound, boiling point from 0 °C. */
-function CompareChart({ cmp }: { cmp: Comparison }) {
+/**
+ * The book's side-by-side comparison: one bar per compound, boiling point from 0 °C. With `t`: the
+ * line at t° and, beside each bar, whether its compound boils below it.
+ */
+function CompareChart({ cmp, t }: { cmp: Comparison; t?: number }) {
   const Lz = useLocalized();
   const { locale, n } = useFmt();
   const solText = useSolubilityText();
@@ -104,18 +109,19 @@ function CompareChart({ cmp }: { cmp: Comparison }) {
       const bps = cmp.rows.map((r) => r.bp_C);
       const lo = Math.min(0, Math.floor((Math.min(...bps) - 10) / 50) * 50);
       const hi = Math.ceil((Math.max(...bps) + 10) / 50) * 50;
-      const Y = (t: number) => pad.t + h - ((t - lo) / (hi - lo)) * h;
+      const Y = (v: number) => pad.t + h - ((v - lo) / (hi - lo)) * h;
       ctx.font = '12px system-ui, sans-serif';
       ctx.textAlign = 'right';
-      for (let t = lo; t <= hi; t += 50) {
+      for (let v = lo; v <= hi; v += 50) {
         ctx.strokeStyle = css('--border');
-        ctx.lineWidth = t === 0 ? 2 : 1;
+        ctx.lineWidth = v === 0 ? 2 : 1;
         ctx.beginPath();
-        ctx.moveTo(pad.l, Y(t));
-        ctx.lineTo(pad.l + w, Y(t));
+        ctx.moveTo(pad.l, Y(v));
+        ctx.lineTo(pad.l + w, Y(v));
         ctx.stroke();
         ctx.fillStyle = css('--text-muted');
-        ctx.fillText(formatNumber(locale, t), pad.l - 6, Y(t) + 4);
+        if (t === undefined || clearOfLine(Y(v) - Y(t)))
+          ctx.fillText(formatNumber(locale, v), pad.l - 6, Y(v) + 4);
       }
       ctx.save();
       ctx.translate(14, pad.t + h / 2);
@@ -131,6 +137,20 @@ function CompareChart({ cmp }: { cmp: Comparison }) {
         const y1 = Y(r.bp_C);
         ctx.fillStyle = css(CLASS_TOKEN[r.class]);
         ctx.fillRect(x - bw / 2, Math.min(y0, y1), bw, Math.max(2, Math.abs(y1 - y0)));
+      });
+      if (t !== undefined) {
+        const y = Y(t);
+        drawTemperature(ctx, css, formatNumber(locale, t), [pad.l, y], [pad.l + w, y]);
+        ctx.fillStyle = css('--text');
+        ctx.textAlign = 'left';
+        cmp.rows.forEach((r, i) => {
+          const word = Lz(STATE_NAME[stateAt(t, { bp_C: r.bp_C })]);
+          haloText(ctx, css('--bg-stage'), word, pad.l + slot * (i + 0.5) + bw / 2 + 8, y - 7);
+        });
+      }
+      cmp.rows.forEach((r, i) => {
+        const x = pad.l + slot * (i + 0.5);
+        const y1 = Y(r.bp_C);
         ctx.fillStyle = css('--text');
         ctx.textAlign = 'center';
         ctx.font = '600 13px system-ui, sans-serif';
@@ -159,7 +179,7 @@ function CompareChart({ cmp }: { cmp: Comparison }) {
       });
     },
     false,
-    [cmp, locale],
+    [cmp, t, locale],
   );
   return (
     <canvas
@@ -171,13 +191,18 @@ function CompareChart({ cmp }: { cmp: Comparison }) {
   );
 }
 
-/** Boiling point against the number of C atoms for the book's series (filled: open-chain members). */
+/**
+ * Boiling point against the number of C atoms for the book's series (filled: open-chain members).
+ * With `t`: the line at t°, the compounds below it have boiled.
+ */
 function SeriesChart({
   classes,
   strong,
+  t,
 }: {
   classes: readonly CompoundClass[];
   strong?: CompoundClass;
+  t?: number;
 }) {
   const Lz = useLocalized();
   const { locale, n } = useFmt();
@@ -194,17 +219,18 @@ function SeriesChart({
       const tLo = Math.floor(Math.min(0, ...ts) / 50) * 50;
       const tHi = Math.ceil(Math.max(...ts) / 50) * 50;
       const X = (v: number) => pad.l + ((v - nLo) / (nHi - nLo)) * w;
-      const Y = (t: number) => pad.t + h - ((t - tLo) / (tHi - tLo)) * h;
+      const Y = (v: number) => pad.t + h - ((v - tLo) / (tHi - tLo)) * h;
       ctx.font = '12px system-ui, sans-serif';
       ctx.strokeStyle = css('--border');
       ctx.fillStyle = css('--text-muted');
       ctx.textAlign = 'right';
-      for (let t = tLo; t <= tHi; t += 50) {
+      for (let v = tLo; v <= tHi; v += 50) {
         ctx.beginPath();
-        ctx.moveTo(pad.l, Y(t));
-        ctx.lineTo(pad.l + w, Y(t));
+        ctx.moveTo(pad.l, Y(v));
+        ctx.lineTo(pad.l + w, Y(v));
         ctx.stroke();
-        ctx.fillText(formatNumber(locale, t), pad.l - 6, Y(t) + 4);
+        if (t === undefined || clearOfLine(Y(v) - Y(t)))
+          ctx.fillText(formatNumber(locale, v), pad.l - 6, Y(v) + 4);
       }
       ctx.textAlign = 'center';
       for (let v = Math.ceil(nLo); v <= nHi; v++) ctx.fillText(String(v), X(v), pad.t + h + 16);
@@ -214,6 +240,17 @@ function SeriesChart({
       ctx.rotate(-Math.PI / 2);
       ctx.fillText(Lz(L('nhiệt độ sôi (°C)', 'boiling point (°C)')), 0, 0);
       ctx.restore();
+      if (t !== undefined)
+        drawTemperature(ctx, css, formatNumber(locale, t), [pad.l, Y(t)], [pad.l + w, Y(t)]);
+      if (t !== undefined) {
+        ctx.fillStyle = css('--text');
+        ctx.textAlign = 'left';
+        const side = (word: string, y: number) => {
+          haloText(ctx, css('--bg-stage'), word, pad.l + 6, y);
+        };
+        if (Y(t) - pad.t > 20) side(`↑ ${Lz(STATE_NAME.notBoiled)}`, Y(t) - 7);
+        if (pad.t + h - Y(t) > 20) side(`↓ ${Lz(STATE_NAME.boiled)}`, Y(t) + 16);
+      }
       let lx = pad.l + 8;
       for (const cls of classes) {
         const colour = css(CLASS_TOKEN[cls]);
@@ -259,7 +296,7 @@ function SeriesChart({
       }
     },
     false,
-    [classes, strong, locale],
+    [classes, strong, t, locale],
   );
   return (
     <canvas
@@ -421,6 +458,10 @@ function AcidChart() {
         ctx.beginPath();
         ctx.arc(X(C), Y(p), 5, 0, 2 * Math.PI);
         ctx.fill();
+        ctx.font = '600 13px system-ui, sans-serif';
+        ctx.textAlign = X(C) > pad.l + w - 70 ? 'right' : 'left';
+        const beside = ctx.textAlign === 'right' ? -10 : 10;
+        haloText(ctx, css('--bg-stage'), `${n(p, 2)} %`, X(C) + beside, Y(p) - 10);
       }
       ctx.font = '12px system-ui, sans-serif';
     },
@@ -466,7 +507,7 @@ const CH6_SERIES: readonly CompoundClass[] = ['aldehyde', 'ketone', 'acid'];
 
 export function HapStage() {
   const Lz = useLocalized();
-  const tab = useHapStore((s) => s.tab);
+  const { tab, temperatureC: t } = useHapStore();
   const card = useMemo(() => hapCard(), []);
   usePublishCard(card);
   return (
@@ -484,8 +525,8 @@ export function HapStage() {
               : L('Quy tắc Zaitsev (tr. 116, 124)', 'Zaitsev’s rule (pp. 116, 124)'),
         )}
       />
-      {tab === 'compare' && CMP5 && <CompareChart cmp={CMP5} />}
-      {tab === 'alcohols' && <SeriesChart classes={CH5_SERIES} />}
+      {tab === 'compare' && CMP5 && <CompareChart cmp={CMP5} t={t} />}
+      {tab === 'alcohols' && <SeriesChart classes={CH5_SERIES} t={t} />}
       {tab === 'zaitsev' && <ZaitsevView />}
     </div>
   );
@@ -493,7 +534,7 @@ export function HapStage() {
 
 export function CaStage() {
   const Lz = useLocalized();
-  const { tab, series } = useCaStore();
+  const { tab, series, temperatureC: t } = useCaStore();
   const card = useMemo(() => caCard(), []);
   usePublishCard(card);
   return (
@@ -511,8 +552,8 @@ export function CaStage() {
               : L('Hằng số Kₐ của Bảng 24.3', 'Kₐ of Table 24.3'),
         )}
       />
-      {tab === 'compare' && CMP6 && <CompareChart cmp={CMP6} />}
-      {tab === 'series' && <SeriesChart classes={CH6_SERIES} strong={series} />}
+      {tab === 'compare' && CMP6 && <CompareChart cmp={CMP6} t={t} />}
+      {tab === 'series' && <SeriesChart classes={CH6_SERIES} strong={series} t={t} />}
       {tab === 'acid' && <AcidChart />}
     </div>
   );
@@ -573,6 +614,7 @@ export function HapPanel() {
         value={tab}
         onPick={(t) => {
           setHap({ tab: t });
+          halideAlcoholPhenolClock.open();
         }}
       />
       {tab === 'zaitsev' && (
@@ -666,6 +708,7 @@ export function CaPanel() {
         value={tab}
         onPick={(t) => {
           setCa({ tab: t });
+          carbonylAcidClock.open();
         }}
       />
       {tab === 'compare' && (
@@ -722,6 +765,7 @@ export function CaPanel() {
             step={0.001}
             value={C}
             onChange={(v) => {
+              carbonylAcidClock.rest(); // also when it was just passing this C
               setCa({ C: v });
             }}
           />

@@ -1,9 +1,12 @@
 import { Search } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
+import { useSettingsStore } from '@/app/settings/settingsStore';
+import { citationIn } from '@/core/data/dataset';
 import { ReviewBadge } from '@/ui/Badges';
 import { L } from '../common';
 import { REACTIONS, findReactions, reactionById, type ReactionCategory } from '../data/reactions';
+import { reactionClock } from './clock';
 import { EquationText } from './Equation';
 import { CATEGORY } from './labels';
 import { selectReaction, useReactionStore } from './store';
@@ -24,7 +27,10 @@ const FILTERS: (ReactionCategory | 'all' | 'mechanism')[] = [
 /** Reaction list (search + category) and the selected reaction's facts and sources. */
 export function ReactionPanel() {
   const Lz = useLocalized();
-  const { id, query, category } = useReactionStore();
+  const locale = useSettingsStore((s) => s.locale);
+  const id = useReactionStore((s) => s.id);
+  const query = useReactionStore((s) => s.query);
+  const category = useReactionStore((s) => s.category);
   const r = reactionById(id);
   const list = findReactions(query).filter((x) =>
     category === 'all'
@@ -88,7 +94,10 @@ export function ReactionPanel() {
               role="option"
               aria-selected={x.id === id}
               onClick={() => {
+                // The reaction left ends its run first: its last step is not one of the next.
+                reactionClock.rest();
                 selectReaction(x.id);
+                reactionClock.open();
               }}
             >
               <span>{Lz(x.name)}</span>
@@ -110,7 +119,7 @@ export function ReactionPanel() {
             <strong>{Lz(L('Điều kiện: ', 'Conditions: '))}</strong>
             {Lz(r.conditions)}
           </p>
-          <p className="small muted">{r.sources.map((s) => s.citation).join(' · ')}</p>
+          <p className="small muted">{r.sources.map((s) => citationIn(s, locale)).join(' · ')}</p>
         </div>
       )}
     </div>

@@ -119,7 +119,7 @@ describe('derivatives (HH11 Bài 19–24)', () => {
 
   it('stores keep their choices inside the offered values; cards cite chapters 5 and 6', () => {
     setHap({ tab: 'zaitsev', elimination: 'pentan-2-ol' });
-    expect(useHapStore.getState()).toEqual({ tab: 'zaitsev', elimination: 'pentan-2-ol' });
+    expect(useHapStore.getState()).toMatchObject({ tab: 'zaitsev', elimination: 'pentan-2-ol' });
     setHap({ tab: 'nope', elimination: 'nope' });
     expect(useHapStore.getState().tab).toBe('zaitsev');
     setCa({ C: 50, acid: 'HCOOH' });

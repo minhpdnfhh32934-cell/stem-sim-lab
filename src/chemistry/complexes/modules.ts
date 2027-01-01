@@ -2,6 +2,7 @@ import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { L, REACTIONS_TITLE, STRUCTURE_TITLE } from './card';
 import { setComplex, setComplexReaction, useComplexReactionStore, useComplexStore } from './store';
+import { complexReactionClock } from './story';
 import {
   ColourBottom,
   ReactionsPanel,
@@ -27,5 +28,6 @@ export const complexReactions: ModuleView = {
   Panel: ReactionsPanel,
   Bottom: ColourBottom,
   bottomTitle: L('Màu sắc của phức chất', 'Colours of complexes'),
+  clock: complexReactionClock,
   state: bindStore(useComplexReactionStore, ['tab', 'substitution'], setComplexReaction),
 };

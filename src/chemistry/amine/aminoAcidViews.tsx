@@ -9,6 +9,7 @@ import { ActionRow, ChoiceGroup, LabeledNumber } from '@/ui/ModuleControls';
 import { formatFormula } from '../formula';
 import { SmilesPicture } from '../molecule/SmilesPicture';
 import { AA_TITLE, L, aminoAcidCard } from './card';
+import { aminoAcidClock } from './clock';
 import {
   AMINO_ACIDS,
   BOOK_PEPTIDES,
@@ -16,6 +17,7 @@ import {
   aminoAcid,
   fragments,
   glycineMigration,
+  glycinePlace,
   peptide,
 } from './model';
 import {
@@ -33,15 +35,18 @@ const TAB_NAME: Record<AaTab, LocalizedText> = {
   peptide: L('Peptide', 'Peptides'),
 };
 const MIGRATION: Record<ReturnType<typeof glycineMigration>, LocalizedText> = {
-  cathode: L('Dạng cation, di chuyển về cực âm (−)', 'A cation, moving to the cathode (−)'),
+  cathode: L('Cation di chuyển về cực âm (−)', 'The cation moves to the cathode (−)'),
   none: L('Ion lưỡng cực, hầu như không di chuyển', 'A zwitterion, hardly moving'),
-  anode: L('Dạng anion, di chuyển về cực dương (+)', 'An anion, moving to the anode (+)'),
+  anode: L('Anion di chuyển về cực dương (+)', 'The anion moves to the anode (+)'),
 };
-/** The form glycine is in: a proton gained on –NH₂, lost from –COOH. */
-const FORM: Record<ReturnType<typeof glycineMigration>, string> = {
-  cathode: '⁺H₃N–CH₂–COOH',
-  none: '⁺H₃N–CH₂–COO⁻',
-  anode: 'H₂N–CH₂–COO⁻',
+/**
+ * What the strip follows: the ion that moves, never "the form glycine is in" (at pH 7 it is still
+ * mostly the zwitterion, though a little anion moves).
+ */
+const FORM: Record<ReturnType<typeof glycineMigration>, LocalizedText> = {
+  cathode: L('ion di chuyển là ⁺H₃N–CH₂–COOH', 'the ion that moves is ⁺H₃N–CH₂–COOH'),
+  none: L('chủ yếu là ion lưỡng cực ⁺H₃N–CH₂–COO⁻', 'mostly the zwitterion ⁺H₃N–CH₂–COO⁻'),
+  anode: L('ion di chuyển là H₂N–CH₂–COO⁻', 'the ion that moves is H₂N–CH₂–COO⁻'),
 };
 
 function useFmt() {
@@ -70,7 +75,7 @@ function AminoAcidsView() {
       ctx.fillStyle = css('--chart-4');
       ctx.fillText('+', x1 + 24, y + 7);
       const mid = (x0 + x1) / 2;
-      const shift = way === 'none' ? 0 : way === 'cathode' ? -(mid - x0) * 0.6 : (x1 - mid) * 0.6;
+      const shift = glycinePlace(pH) * (mid - x0) * 0.6;
       ctx.strokeStyle = css('--text-muted');
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
@@ -82,12 +87,23 @@ function AminoAcidsView() {
       ctx.beginPath();
       ctx.arc(mid + shift, y, 14, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = css('--text');
-      ctx.font = '600 14px system-ui, sans-serif';
-      ctx.fillText(FORM[way], mid + shift, y + 46);
+      if (way !== 'none') {
+        // The side it moves to.
+        const to = way === 'cathode' ? -1 : 1;
+        const tip = mid + shift + to * 52;
+        ctx.strokeStyle = css('--accent');
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(mid + shift + to * 20, y);
+        ctx.lineTo(tip, y);
+        ctx.moveTo(tip - to * 9, y - 7);
+        ctx.lineTo(tip, y);
+        ctx.lineTo(tip - to * 9, y + 7);
+        ctx.stroke();
+      }
     },
     false,
-    [way],
+    [pH],
   );
   if (!a) return null;
   return (
@@ -103,8 +119,8 @@ function AminoAcidsView() {
         <h3 className="amine-view__head">
           {Lz(
             L(
-              `Glycine trong điện trường ở pH ${n(pH, 1)}`,
-              `Glycine in an electric field at pH ${n(pH, 1)}`,
+              `Glycine trong điện trường ở pH ${n(pH, 1)}: ${FORM[way].vi}`,
+              `Glycine in an electric field at pH ${n(pH, 1)}: ${FORM[way].en}`,
             ),
           )}
         </h3>
@@ -114,8 +130,8 @@ function AminoAcidsView() {
           role="img"
           aria-label={Lz(
             L(
-              `pH ${n(pH, 1)}: ${FORM[way]}. ${MIGRATION[way].vi}`,
-              `pH ${n(pH, 1)}: ${FORM[way]}. ${MIGRATION[way].en}`,
+              `pH ${n(pH, 1)}: ${FORM[way].vi}. ${MIGRATION[way].vi}`,
+              `pH ${n(pH, 1)}: ${FORM[way].en}. ${MIGRATION[way].en}`,
             ),
           )}
         />
@@ -219,6 +235,7 @@ function AminoAcidsPanel() {
         min={0}
         max={14}
         onChange={(v) => {
+          aminoAcidClock.rest(); // also when it was just passing this pH
           setAminoAcid({ pH: v });
         }}
       />
@@ -302,6 +319,7 @@ export function AminoAcidPanel() {
         name={(t) => Lz(TAB_NAME[t])}
         onPick={(t) => {
           setAminoAcid({ tab: t });
+          aminoAcidClock.open();
         }}
         segmented
       />

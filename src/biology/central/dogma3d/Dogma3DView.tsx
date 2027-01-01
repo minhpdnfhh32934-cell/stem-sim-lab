@@ -1,24 +1,24 @@
 /**
  * The 3D view of "DNA → mRNA → Protein": the learner's DNA as a double helix, transcription by
- * RNA polymerase, then translation on a ribosome — one clock, played, stepped or scrubbed. The
+ * RNA polymerase, then translation on a ribosome — one clock, moved by the time bar. The
  * scene comes from `scene.ts`, every value shown from the lesson's model (`binding.ts`,
  * `facts.ts`). Renders on demand (a frame per change, every frame only while playing; frame
  * times feed the overload ladder), one renderer per quality tier, the 2D page when WebGL is
  * missing or lost; everything is freed on unmount.
  */
-import { ChevronLeft, ChevronRight, Focus, Pause, Play, RotateCcw, Tags, X } from 'lucide-react';
+import { Focus, Tags, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
 import * as THREE from 'three';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
+import { useClockPlaying } from '@/modules/useClockSpeed';
 import { effectiveTier, usePerfStore, useTierConfig } from '@/perf/perfStore';
-import { prefersReducedMotion } from '@/ui/three/availability';
 import { measureInsets } from '@/ui/three/insets';
 import { LabelLayer } from '@/ui/three/labelLayer';
 import { LABEL_EDGE } from '@/ui/three/labels';
-import { usePlayback, shownTime } from '@/ui/three/loop';
+import { shownTime } from '@/ui/three/loop';
 import { quality3d } from '@/ui/three/quality3d';
 import { webglRenderer, type RendererFactory } from '@/ui/three/renderer';
 import { TagLayer } from '@/ui/three/tagLayer';
@@ -28,16 +28,10 @@ import { cx } from '@/ui/cx';
 import { L, usePublishCard } from '../../common';
 import { Segmented } from '../../ui';
 import { useCardHeadFit } from '../../division/mitosis3d/partCardHead';
+import { centralDogmaClock, goToPhase } from '../clock';
 import { InvalidSequence } from '../DogmaViews';
 import { parseInput, useDogmaStore } from '../state';
-import {
-  momentAt,
-  stepAt,
-  stepMoments,
-  syncedTime,
-  type DogmaClock,
-  type DogmaModel3D,
-} from './binding';
+import { momentAt, stepAt, type DogmaClock, type DogmaModel3D } from './binding';
 import {
   FOV,
   VIEW_DIR,
@@ -58,7 +52,7 @@ import { Dogma3DSwitch } from './Dogma3DSwitch';
 import { countsChip, momentCaption, phaseOf, pictureLabel, selectionCard } from './facts';
 import type { Vec3 } from './layout';
 import { buildDogmaScene, type DogmaScene } from './scene';
-import { DOGMA_SPEEDS, dogma3dFor, useDogma3D } from './store';
+import { dogma3dFor, useDogma3D } from './store';
 import '../../bio.css';
 import { pointerHint } from '@/ui/pointer';
 
@@ -81,8 +75,6 @@ export interface Dogma3DDebug {
 
 /** Width / height of what the follow camera frames. */
 const FRAME_ASPECT = 1.1;
-/** Two moments closer than this (s) are the same step. */
-const EPS = 0.05;
 
 function tokenReader(): (name: string) => string {
   const css = getComputedStyle(document.documentElement);
@@ -115,14 +107,11 @@ export function Dogma3DView({
   return <Dogma3DScene coding={parsed.coding} createRenderer={createRenderer} />;
 }
 
-function goTo(t: number) {
-  useDogma3D.setState({ t, playing: false });
-}
-
 /** Transcription and translation, each filled as far as the clock has gone. */
 function PhaseStrip({ clock }: { clock: DogmaClock }) {
   const Lz = useLocalized();
-  const t = useDogma3D(shownTime);
+  const playing = useClockPlaying(centralDogmaClock);
+  const t = useDogma3D((s) => shownTime({ t: s.t, playing }));
   const phases = [
     { id: 'transcription' as const, start: 0, end: clock.tlStart },
     ...(clock.steps > 0
@@ -143,7 +132,7 @@ function PhaseStrip({ clock }: { clock: DogmaClock }) {
             aria-current={p.id === current ? 'step' : undefined}
             style={{ '--fill': fill } as CSSProperties}
             onClick={() => {
-              goTo(p.start);
+              goToPhase(p.start);
             }}
           >
             {Lz(PHASE_NAME[p.id])}
@@ -151,27 +140,6 @@ function PhaseStrip({ clock }: { clock: DogmaClock }) {
         );
       })}
     </div>
-  );
-}
-
-/** The time slider (the clock is illustrative; the readout is the model's position). */
-function Scrubber({ clock, said }: { clock: DogmaClock; said: string }) {
-  const Lz = useLocalized();
-  const t = useDogma3D(shownTime);
-  return (
-    <input
-      type="range"
-      className="dogma3d__scrub"
-      aria-label={Lz(L('Thời điểm (kéo để tua)', 'Moment (drag to scrub)'))}
-      aria-valuetext={said}
-      min={0}
-      max={clock.total}
-      step={clock.total / 1000}
-      value={t}
-      onChange={(e) => {
-        goTo(Number(e.target.value));
-      }}
-    />
   );
 }
 
@@ -254,11 +222,8 @@ function Dogma3DScene({
   const { model, clock } = useMemo(() => dogma3dFor(coding), [coding]);
   const fmt = (v: number) => formatNumber(locale, v);
   const basic = uiMode === 'basic';
-  const playing = useDogma3D((s) => s.playing);
-  const atEnd = useDogma3D((s) => s.t >= clock.total);
   const selected = useDogma3D((s) => s.selected);
   const camera = useDogma3D((s) => s.camera);
-  const speed = useDogma3D((s) => s.speed);
   const labelsChoice = useDogma3D((s) => s.labels);
   // "Hiện tên": on by default in Basic mode.
   const labelsOn = labelsChoice ?? basic;
@@ -266,7 +231,6 @@ function Dogma3DScene({
   const counts = useDogma3D((s) => Lz(countsChip(model, momentAt(clock, s.t), fmt)));
   const label = useDogma3D((s) => Lz(pictureLabel(model, momentAt(clock, s.t), fmt)));
   const phase = useDogma3D((s) => phaseOf(momentAt(clock, s.t)));
-  const moments = useMemo(() => stepMoments(clock), [clock]);
   const hostRef = useRef<HTMLDivElement>(null);
   const hudRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<DogmaScene | null>(null);
@@ -275,34 +239,13 @@ function Dogma3DScene({
     model: null,
   });
 
-  // On screen: the parts list follows it. The clock opens on the 2D page's codon.
+  // On screen: the parts list follows it.
   useEffect(() => {
-    useDogma3D.setState((s) => ({
-      active: true,
-      t: syncedTime(clock, s.t, useDogmaStore.getState().step),
-    }));
+    useDogma3D.setState({ active: true });
     return () => {
-      useDogma3D.setState({ active: false, playing: false });
+      useDogma3D.setState({ active: false });
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // A new sequence starts from the beginning.
-  const codingRef = useRef(coding);
-  useEffect(() => {
-    if (codingRef.current === coding) return;
-    codingRef.current = coding;
-    useDogma3D.setState({ t: 0, playing: false, selected: null });
-  }, [coding]);
-  // The 2D page reads the same codon: the clock writes the step while it plays.
-  useEffect(
-    () =>
-      useDogma3D.subscribe((s, prev) => {
-        if (s.t === prev.t) return;
-        const step = stepAt(clock, s.t);
-        if (useDogmaStore.getState().step !== step) useDogmaStore.setState({ step });
-      }),
-    [clock],
-  );
 
   const insetsOf = (host: HTMLElement) =>
     measureInsets(host, hudRef.current, defaultInsets(host.clientHeight), FRAME_ASPECT);
@@ -449,7 +392,7 @@ function Dogma3DScene({
       if (p) h.place(p);
     },
     onFail: () => {
-      useDogma3D.setState({ webglFailed: true, playing: false });
+      useDogma3D.setState({ webglFailed: true });
     },
     onFrame: (h) => {
       // A zoom that moved the view: the labels follow on the next frame (drawn from that pose).
@@ -504,7 +447,7 @@ function Dogma3DScene({
           };
         },
         phase: () => momentAt(clock, useDogma3D.getState().t).phase,
-        step: () => useDogmaStore.getState().step,
+        step: () => stepAt(clock, useDogma3D.getState().t),
         window: () => sceneRef.current?.window() ?? null,
         quality: () => h.qualityInEffect(),
         basePoint: (s, i) => toPage(sceneRef.current?.basePoint(s, i) ?? null),
@@ -600,86 +543,17 @@ function Dogma3DScene({
     hostRt.current?.request();
   }, [labelsOn, Lz, hostRt]);
 
-  usePlayback(useDogma3D, clock.total, speed);
-
-  const fmtSpeed = (v: number) => `${formatNumber(locale, v)}×`;
-  const play = () => {
-    useDogma3D.setState((s) => ({ playing: !s.playing, t: s.t >= clock.total ? 0 : s.t }));
-  };
-  const step = (dir: -1 | 1) => {
-    const t = useDogma3D.getState().t;
-    if (dir > 0) {
-      const next = moments.find((x) => x > t + EPS);
-      goTo(next ?? clock.total);
-    } else {
-      const before = moments.filter((x) => x < t - EPS);
-      goTo(before.at(-1) ?? 0);
-    }
-  };
   const visible = (sel: DogmaSelection) => {
     const sc = sceneRef.current;
     if (!sc) return true;
     return sel.kind === 'part' ? sc.partVisible(sel.part) : sc.focusPoint(sel) !== null;
   };
-  const atStart = useDogma3D((s) => s.t <= 0);
-  const speedControl = !basic && (
-    <Segmented
-      label={L('Tốc độ', 'Speed')}
-      value={String(speed)}
-      options={DOGMA_SPEEDS.map((v) => ({
-        id: String(v),
-        label: L(fmtSpeed(v), fmtSpeed(v)),
-      }))}
-      onChange={(v) => {
-        useDogma3D.setState({ speed: Number(v) });
-      }}
-    />
-  );
 
   return (
     <div className="bio-view m3d dogma3d" data-lesson="centralDogma">
       <div ref={hostRef} className="m3d__gl" role="img" tabIndex={0} aria-label={label} />
       <div ref={hudRef} className="m3d__hud">
         <div className="chem-overlay m3d__top" data-inset="top">
-          <>
-            <IconButton
-              icon={ChevronLeft}
-              size="lg"
-              label={Lz(L('Bước trước', 'Previous step'))}
-              disabled={atStart}
-              onClick={() => {
-                step(-1);
-              }}
-            />
-            <IconButton
-              icon={Play}
-              altIcon={Pause}
-              showAlt={playing}
-              size="lg"
-              variant="solid"
-              label={playing ? Lz(L('Tạm dừng', 'Pause')) : Lz(L('Phát', 'Play'))}
-              onClick={play}
-            />
-            <IconButton
-              icon={ChevronRight}
-              size="lg"
-              label={Lz(L('Bước tiếp theo', 'Next step'))}
-              disabled={atEnd}
-              onClick={() => {
-                step(1);
-              }}
-            />
-            <IconButton
-              icon={RotateCcw}
-              size="lg"
-              label={Lz(L('Phát lại từ đầu', 'Replay from the start'))}
-              onClick={() => {
-                useDogma3D.setState({ t: 0, playing: !prefersReducedMotion() });
-              }}
-            />
-            {speedControl}
-          </>
-
           <span className="chem-chip">
             <strong>{Lz(PHASE_NAME[phase])}</strong>
           </span>
@@ -732,24 +606,19 @@ function Dogma3DScene({
         </div>
         {selected && <PartInfo model={model} selected={selected} visible={visible} />}
         <div className="m3d__bottom" data-inset="bottom">
-          <div className="dogma3d__timeline">
-            <PhaseStrip clock={clock} />
-            <Scrubber clock={clock} said={counts} />
-          </div>
+          <PhaseStrip clock={clock} />
           <p className="m3d__caption">
             {caption}{' '}
             <span className="muted">
               {Lz(DOGMA_ILLUSTRATION)}{' '}
-              {atEnd
-                ? Lz(L('Hết — bấm Phát để xem lại.', 'Done — press Play to watch again.'))
-                : Lz(
-                    pointerHint(
-                      L(
-                        'Kéo để xoay, cuộn để phóng to (phóng gần để đọc chữ cái); bấm vào một base, bộ ba, tRNA hay amino acid để xem chi tiết.',
-                        'Drag to rotate, scroll to zoom (zoom in to read the letters); click a base, codon, tRNA or amino acid for details.',
-                      ),
-                    ),
-                  )}
+              {Lz(
+                pointerHint(
+                  L(
+                    'Kéo để xoay, cuộn để phóng to (phóng gần để đọc chữ cái); bấm vào một base, bộ ba, tRNA hay amino acid để xem chi tiết.',
+                    'Drag to rotate, scroll to zoom (zoom in to read the letters); click a base, codon, tRNA or amino acid for details.',
+                  ),
+                ),
+              )}
             </span>
           </p>
         </div>

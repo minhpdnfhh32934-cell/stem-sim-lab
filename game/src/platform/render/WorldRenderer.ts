@@ -1998,14 +1998,13 @@ export class WorldRenderer implements GameSystem {
    * (swaps) linked at their first use instead, in a long frame (9.6–70 ms on an RTX 5070, labs
    * bench). What is shown compiles here too, in parallel, for the first frame.
    */
-  private compileHidden(): void {
+  private compileHidden(objects?: THREE.Object3D[]): void {
     const renderer = this.renderer;
     if (!renderer) return;
-    const objects: THREE.Object3D[] = [];
-    this.scene.traverse((object) => {
-      if ((object as Partial<THREE.Mesh>).material) objects.push(object);
-    });
-    this.standIns(this.scene, objects);
+    if (!objects) {
+      objects = meshesIn([this.scene]);
+      this.standIns(this.scene, objects);
+    }
     this.compileOnly(renderer, objects).catch((error: unknown) =>
       this.game.log.warn('Hidden parts did not compile', error),
     );
@@ -2097,17 +2096,20 @@ export class WorldRenderer implements GameSystem {
     renderer.getDrawingBufferSize(this.bufferSize);
     this.mirrors.setScale(this.mirrorScale, this.bufferSize.x, this.bufferSize.y);
     const all: THREE.Object3D[] = [];
+    // The rooms asleep, seen by no one yet: their programs are made once the light has cleared.
+    const asleep: THREE.Object3D[] = [];
     const pending: THREE.Object3D[] = [];
     const masks: number[] = [];
     this.scene.traverse((object) => {
       if (!(object as Partial<THREE.Mesh>).material) return;
-      all.push(object);
+      const list = object.layers.mask === 1 << ASLEEP_LAYER ? asleep : all;
+      list.push(object);
+      swapCopies(object, list);
       if (!object.layers.isEnabled(0)) return; // asleep, or drawn by another camera only
       pending.push(object);
       masks.push(object.layers.mask);
       object.layers.set(PENDING_LAYER);
     });
-    this.standIns(this.scene, all);
     try {
       const screen = this.compileReady(renderer, all);
       // Then, for its own target, what a mirror near reflects (compileReflected).
@@ -2162,9 +2164,11 @@ export class WorldRenderer implements GameSystem {
     // Radeon 610M, the Physics Lab at Low, with 13–25 ms of script in that frame).
     // Not on a software rasteriser (SwiftShader): there the GPU is the CPU, and the two frames and the
     // wait only added ~3 s under the light (2026-12-14).
-    if (this.game.softwareRenderer) return;
-    for (let i = 0; i < ENTRY_SHOWN_FRAMES && entry === this.entries; i++) await nextFrame();
-    if (entry === this.entries && this.renderer === renderer) await gpuDrained(renderer);
+    if (!this.game.softwareRenderer) {
+      for (let i = 0; i < ENTRY_SHOWN_FRAMES && entry === this.entries; i++) await nextFrame();
+      if (entry === this.entries && this.renderer === renderer) await gpuDrained(renderer);
+    }
+    if (entry === this.entries && this.renderer === renderer) this.compileHidden(asleep);
   }
 
   /**
@@ -2257,13 +2261,7 @@ export class WorldRenderer implements GameSystem {
 
   /** Copies of `root`'s parts in the materials they switch to later (swaps), to compile. */
   private standIns(root: THREE.Object3D, out: THREE.Object3D[]): void {
-    root.traverse((object) => {
-      for (const material of swapsOf(object)) {
-        const copy = (object as THREE.Mesh).clone(false); // an instanced part stays instanced
-        copy.material = material;
-        out.push(copy);
-      }
-    });
+    root.traverse((object) => swapCopies(object, out));
   }
 
   /**
@@ -4826,7 +4824,7 @@ export class WorldRenderer implements GameSystem {
   private benchFrame(item: ItemDefinition, painted: THREE.MeshStandardMaterial): BenchFrame | null {
     const key = item.bench?.model ?? '';
     const model = benchModel(key);
-    if (model) return model.frame(item, painted);
+    if (model) return model.frame(item, painted, this.game.texts);
     if (!this.unknownBenches.has(key)) {
       this.unknownBenches.add(key);
       this.game.log.warn(`No bench model "${key}" (item "${item.id}"): drawn as its box`);
@@ -5433,6 +5431,15 @@ function meshesIn(roots: readonly THREE.Object3D[]): THREE.Object3D[] {
     });
   }
   return out;
+}
+
+/** Adds copies of `object` in the materials it switches to later (swaps), to compile. */
+function swapCopies(object: THREE.Object3D, out: THREE.Object3D[]): void {
+  for (const material of swapsOf(object)) {
+    const copy = (object as THREE.Mesh).clone(false); // an instanced part stays instanced
+    copy.material = material;
+    out.push(copy);
+  }
 }
 
 /**

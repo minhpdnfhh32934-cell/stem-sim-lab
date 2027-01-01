@@ -12,88 +12,22 @@ const STILL: Record<string, string> = {
   cellStructure: 'no data on how the organelles move',
 };
 
-/** Not on the shared time bar yet: #495, phases 2 to 6. This list only gets shorter. */
-const WAITING = new Set<string>([
-  'periodicTable',
-  'atomComposition',
-  'isotopes',
-  'periodTrends',
-  'redox',
-  'reactionEnthalpy',
-  'halogens',
-  'hydrogenHalides',
-  'electronConfiguration',
-  'bohrModel',
-  'orbitals',
-  'vsepr',
-  'bondPolarity',
-  'reactionLibrary',
-  'equationBalancing',
-  'acidBaseTitration',
-  'aqueousEquilibrium',
-  'nitrogenSulfur',
-  'hydrocarbons',
-  'halideAlcoholPhenol',
-  'carbonylAcid',
-  'maxwellBoltzmann',
-  'collisionTheory',
-  'chemicalEquilibrium',
-  'mitosis',
-  'meiosis',
-  'centralDogma',
-  'pointMutation',
-  'mendel',
-  'hardyWeinberg',
-  'geneticDrift',
-  'logisticGrowth',
-  'lotkaVolterra',
-  'michaelisMenten',
-  'diffusionOsmosis',
-  'cellToDna',
-  'lacOperon',
-  'sexLinkage',
-  'geneLinkage',
-  'chromosomeMutation',
-  'evolutionEvidence',
-  'ecologicalFactors',
-  'ecosystemEnergy',
-  'virusStructure',
-  'crystalStructure',
-  'octetRule',
-  'ionicBond',
-  'covalentBond',
-  'intermolecularForces',
-  'esterLipid',
-  'amine',
-  'aminoAcidPeptide',
-  'electrodePotential',
-  'metalProperties',
-  'groupIA',
-  'groupIIA',
-  'transitionMetals',
-  'complexReactions',
-]);
-
 const guided = new Set<string>(GUIDED_TOPICS);
 const ids = moduleIds().filter((id) => !guided.has(id));
 
 describe('every module moves, or says why it stands still (#495)', () => {
-  it('has a clock, a reason, or a place in the waiting list', async () => {
+  it('has a clock or a reason', async () => {
     const missing: string[] = [];
     const done: string[] = [];
     for (const id of ids) {
       const { clock } = await loadModule(id);
       if (clock) {
-        if (id in STILL || WAITING.has(id)) done.push(id);
-      } else if (!(id in STILL) && !WAITING.has(id)) missing.push(id);
+        if (id in STILL) done.push(id);
+      } else if (!(id in STILL)) missing.push(id);
     }
     expect(missing).toEqual([]);
-    expect(done, 'has a clock now: take it off the lists').toEqual([]);
-    expect(
-      Object.keys(STILL)
-        .concat([...WAITING])
-        .filter((id) => !ids.includes(id)),
-    ).toEqual([]);
+    expect(done, 'has a clock now: take it off the list').toEqual([]);
+    expect(Object.keys(STILL).filter((id) => !ids.includes(id))).toEqual([]);
   }, 60_000);
 
   it('a clock moves the lesson and gives back what it was told; only a law in time shows a time', async () => {

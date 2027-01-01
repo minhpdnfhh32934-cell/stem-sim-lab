@@ -9,6 +9,7 @@ import { reactionById } from '../data/reactions';
 import type { EnthalpyReference, Phase } from '../data/enthalpy';
 import { formatFormula } from '../formula';
 import { ENTHALPY_CARD } from './card';
+import { enthalpyClock } from './clock';
 import { ENTHALPY_REACTION_IDS, reactionEnthalpy, type EnthalpyTerm } from './enthalpy';
 import { selectEnthalpyReaction, useEnthalpyStore } from './store';
 import '../chem.css';
@@ -36,11 +37,41 @@ function useResult() {
   return useMemo(() => reactionEnthalpy(id), [id]);
 }
 
-/** Two enthalpy levels and the ΔrH arrow; an illustration, not to scale. */
-function LevelDiagram({ exo, label }: { exo: boolean; label: string }) {
+/**
+ * Two enthalpy levels, and the system's own level on its way between them: it moves by the share
+ * that has reacted, and the heat bar grows by the same share. An illustration, not to scale.
+ */
+function LevelDiagram({
+  exo,
+  exact,
+  dH,
+  decimals,
+}: {
+  exo: boolean;
+  exact: number;
+  dH: number;
+  decimals: number;
+}) {
   const Lz = useLocalized();
+  const locale = useSettingsStore((s) => s.locale);
+  const reacted = useEnthalpyStore((s) => s.reacted);
   const [top, bottom] = [40, 140];
   const [yr, yp] = exo ? [top, bottom] : [bottom, top];
+  const y = yr + (yp - yr) * reacted;
+  const down = Math.sign(yp - yr);
+  const heat = `${kj(locale, Math.abs(exact) * reacted, decimals)} kJ`;
+  const heatName = Lz(
+    exo ? L('Nhiệt tỏa ra', 'Heat released') : L('Nhiệt thu vào', 'Heat absorbed'),
+  );
+  /** The corner no level or arrow uses: above the products when they are low, else below them. */
+  const heatY = exo ? top : 104;
+  const total = `${kj(locale, dH, decimals)} kJ`;
+  const label = Lz(
+    L(
+      `Sơ đồ: sản phẩm ${exo ? 'thấp' : 'cao'} hơn chất đầu, ΔrH°298 = ${total}`,
+      `Diagram: products ${exo ? 'below' : 'above'} the reactants, ΔrH°298 = ${total}`,
+    ),
+  );
   return (
     <figure className="dh-figure">
       <figcaption className="eq-energy__head">
@@ -51,7 +82,12 @@ function LevelDiagram({ exo, label }: { exo: boolean; label: string }) {
           {Lz(L('Minh họa, không theo tỉ lệ', 'Illustration, not to scale'))}
         </span>
       </figcaption>
-      <svg className="dh-svg" viewBox="0 0 320 180" role="img" aria-label={label}>
+      <svg
+        className="dh-svg"
+        viewBox="0 0 320 180"
+        role="img"
+        aria-label={`${label}. ${heatName}: ${heat}`}
+      >
         <path className="dh-axis" d="M20 168 L20 12" />
         <text className="dh-text" x="26" y="16">
           H
@@ -65,19 +101,28 @@ function LevelDiagram({ exo, label }: { exo: boolean; label: string }) {
           {Lz(L('Sản phẩm', 'Products'))}
         </text>
         <path className="dh-guide" d={`M130 ${String(yr)} L170 ${String(yr)}`} />
-        <path
-          className={`dh-arrow ${exo ? 'dh-arrow--exo' : 'dh-arrow--endo'}`}
-          d={`M160 ${String(yr)} L160 ${String(yp + (exo ? -6 : 6))}`}
+        {Math.abs(y - yr) > 8 && (
+          <path
+            className={`dh-arrow ${exo ? 'dh-arrow--exo' : 'dh-arrow--endo'}`}
+            d={`M160 ${String(yr)} V${String(y - 6 * down)} M154 ${String(y - 8 * down)} L160 ${String(y)} L166 ${String(y - 8 * down)}`}
+          />
+        )}
+        <path className="dh-level dh-level--now" d={`M130 ${String(y)} H190`} />
+        <text className="dh-text" x="240" y={heatY} textAnchor="middle">
+          {heatName}
+        </text>
+        <text className="dh-text" x="240" y={heatY + 18} textAnchor="middle">
+          {heat}
+        </text>
+        <rect className="dh-heat" x="190" y={heatY + 26} width="100" height="10" />
+        <rect
+          className={`dh-heat ${exo ? 'dh-heat--exo' : 'dh-heat--endo'}`}
+          x="190"
+          y={heatY + 26}
+          width={100 * reacted}
+          height="10"
         />
-        <path
-          className={`dh-head ${exo ? 'dh-arrow--exo' : 'dh-arrow--endo'}`}
-          d={
-            exo
-              ? `M154 ${String(yp - 8)} L160 ${String(yp)} L166 ${String(yp - 8)}`
-              : `M154 ${String(yp + 8)} L160 ${String(yp)} L166 ${String(yp + 8)}`
-          }
-        />
-        <text className="dh-text" x="152" y={(yr + yp) / 2 + 4} textAnchor="end">
+        <text className="dh-text" x="122" y={(yr + yp) / 2 + 4} textAnchor="end">
           Δ
           <tspan className="dh-sub" dy="4">
             r
@@ -157,15 +202,7 @@ export function EnthalpyStage() {
           </dd>
         </dl>
         {kind !== 'none' && (
-          <LevelDiagram
-            exo={kind === 'exothermic'}
-            label={Lz(
-              L(
-                `Sơ đồ: sản phẩm ${kind === 'exothermic' ? 'thấp' : 'cao'} hơn chất đầu, ΔrH°298 = ${dH}`,
-                `Diagram: products ${kind === 'exothermic' ? 'below' : 'above'} the reactants, ΔrH°298 = ${dH}`,
-              ),
-            )}
-          />
+          <LevelDiagram exo={kind === 'exothermic'} exact={res.dHExact} dH={res.dH} decimals={d} />
         )}
       </div>
       {rounded && (
@@ -209,6 +246,7 @@ export function EnthalpyPanel() {
           value={id}
           onChange={(e) => {
             selectEnthalpyReaction(e.target.value);
+            enthalpyClock.open();
           }}
         >
           {ENTHALPY_REACTION_IDS.map((rid) => {

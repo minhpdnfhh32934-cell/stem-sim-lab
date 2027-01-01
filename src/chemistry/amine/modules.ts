@@ -2,6 +2,7 @@ import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { AminoAcidBottom, AminoAcidPanel, AminoAcidStage } from './aminoAcidViews';
 import { AA_TITLE, AMINE_TITLE, L } from './card';
+import { amineClock, aminoAcidClock } from './clock';
 import { setAmine, setAminoAcid, useAmineStore, useAminoAcidStore } from './store';
 import { AmineBottom, AminePanel, AmineStage } from './views';
 
@@ -12,7 +13,8 @@ export const amine: ModuleView = {
   Panel: AminePanel,
   Bottom: AmineBottom,
   bottomTitle: L('Bảng 8.1 của SGK', 'The textbook’s Table 8.1'),
-  state: bindStore(useAmineStore, ['tab', 'n', 'pick'], setAmine),
+  state: bindStore(useAmineStore, ['tab', 'n', 'pick', 'temperatureC'], setAmine),
+  clock: amineClock,
 };
 
 /** HH12 Bài 9: amino acids, glycine in an electric field, peptides. */
@@ -23,4 +25,5 @@ export const aminoAcidPeptide: ModuleView = {
   Bottom: AminoAcidBottom,
   bottomTitle: L('Bảng 9.1 của SGK', 'The textbook’s Table 9.1'),
   state: bindStore(useAminoAcidStore, ['tab', 'aa', 'pH', 'sequence'], setAminoAcid),
+  clock: aminoAcidClock,
 };

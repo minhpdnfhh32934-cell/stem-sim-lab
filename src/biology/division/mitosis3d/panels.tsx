@@ -1,6 +1,7 @@
 import { useLocalized } from '@/app/i18n/localized';
 import { cx } from '@/ui/cx';
 import { L } from '../../common';
+import { mitosisClock } from '../clock';
 import { useDivisionStore } from '../state';
 import { COMPONENTS, STAGE3D_NAME, componentsFor } from './components';
 import { timelineFor, useMitosis3D } from './store';
@@ -96,7 +97,7 @@ export function Mitosis3DBottom() {
                 key={id}
                 className={cx(k === current && 'is-active')}
                 onClick={() => {
-                  useMitosis3D.setState({ t: tl.keyTime(id), playing: false });
+                  mitosisClock.seek(tl.keyTime(id));
                 }}
               >
                 <th scope="row">

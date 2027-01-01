@@ -201,6 +201,8 @@ export class InventorySystem implements GameSystem {
     entity.pose.position[1] = position[1] + height - MAX_CARRIED_RADIUS; // high: over benches
     entity.pose.position[2] = position[2];
     stack.placements.pop();
+    // In the bag it stood nowhere: never back at the place kept from where it was put away.
+    Reflect.deleteProperty(state.world.objects, id);
     // Spawned and held in one go: no physics step sees it overlap the player (held objects
     // ignore the player's capsule).
     world.spawn(entity);

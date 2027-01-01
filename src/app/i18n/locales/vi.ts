@@ -8,6 +8,8 @@ const vi = {
     tagline: 'Mô phỏng Vật lý · Hóa học · Sinh học',
     name: 'SimLab',
     loadFailed: 'Mình chưa mở được phần này. Em thử mở lại nhé.',
+    storageFull:
+      'Chỗ lưu của SimLab đã đầy: những gì em làm từ bây giờ có thể mất khi đóng ứng dụng. Em xóa bớt tài liệu hoặc cuộc trò chuyện ở AI Teacher để có chỗ nhé.',
     partFailed: 'Mình chưa hiện được phần này. Các phần khác của SimLab vẫn dùng bình thường.',
     retry: 'Thử lại',
     windowFailed: 'Mình chưa hiện được màn hình này. Em mở lại SimLab nhé.',
@@ -17,6 +19,7 @@ const vi = {
     captionSummary: {
       general: 'Hình minh họa · mở rộng để xem chi tiết',
       place: 'Hình minh họa · Nền: ảnh chụp thật',
+      short: 'Hình minh họa',
     },
     placeCaption: {
       photo: 'Nền là ảnh chụp thật.',
@@ -585,7 +588,7 @@ const vi = {
     off: 'Tắt',
   },
   timeline: {
-    time: 'Thời gian mô phỏng',
+    time: 'Vị trí của mô phỏng',
     regionLabel: 'Điều khiển thời gian',
     play: 'Chạy (Space)',
     pause: 'Tạm dừng (Space)',
@@ -1306,6 +1309,10 @@ const vi = {
       ngayMai: 'Đường dây hỗ trợ tâm lý Ngày Mai: 096 306 1414 (13:00–20:30, thứ Tư đến Chủ nhật).',
       emergency: 'Nếu bạn hoặc ai đó đang gặp nguy hiểm ngay lúc này: gọi cấp cứu 115.',
       note: 'Số điện thoại được kiểm tra tháng 10/2026. Ứng dụng không gửi nội dung này đi đâu cả.',
+      maybeTitle: 'Nếu bạn đang không ổn',
+      maybeBody:
+        'Nếu đây chỉ là câu hỏi bài học, bạn cứ bỏ qua thẻ này; còn nếu bạn hoặc ai đó đang không ổn, hãy nói với một người lớn bạn tin tưởng hoặc gọi:',
+      maybeNote: 'Số điện thoại được kiểm tra tháng 10/2026.',
     },
     privacy: {
       title: 'Quyền riêng tư & dùng AI an toàn',
@@ -1708,10 +1715,10 @@ const vi = {
       noPrediction: 'Chưa có dự đoán.',
       engine: 'Số đo từ mô phỏng',
       engineNote:
-        'Mọi số trong mục này do mô phỏng "{title}" (engine {model}) tính; không có số nào do AI hay người học nhập.',
+        'Mọi số trong mục này do mô phỏng "{title}" tính; không có số nào do AI hay người học nhập.',
       engineFacts: 'Kết quả từ thư viện dữ liệu của ứng dụng',
       libraryNote:
-        'Mọi nội dung trong mục này chép từ thư viện dữ liệu ("{title}", {model}) hoặc là kết quả kiểm tra tự động của ứng dụng; không có nội dung nào do AI hay người học viết, và không có số đo nào.',
+        'Mọi nội dung trong mục này chép từ thư viện dữ liệu ("{title}") hoặc là kết quả kiểm tra tự động của ứng dụng; không có nội dung nào do AI hay người học viết, và không có số đo nào.',
       noEngine: 'Chưa chạy thí nghiệm.',
       condition: 'Điều kiện {id}: {inputs}',
       col: {
@@ -1745,7 +1752,7 @@ const vi = {
       scenario:
         'Nội dung bài “{title}” (mục tiêu, câu hỏi, gợi ý, kết luận tham khảo) — chưa được kiểm duyệt',
       teacher: 'Nội dung bài “{title}” do giáo viên soạn — chưa được kiểm duyệt',
-      record: 'Dữ liệu “{title}” ({model}) — chưa được kiểm duyệt',
+      record: 'Dữ liệu “{title}”{model} — chưa được kiểm duyệt',
       guided: '“{title}”, chép từ nội dung bài học — chưa được kiểm duyệt',
     },
     ask: {
@@ -1804,7 +1811,7 @@ const vi = {
       },
       loadFailed: 'Mình chưa mở được mô phỏng này. Em thử lại sau nhé.',
       noRun: 'Chưa có số đo. Quay lại bước Thí nghiệm và chạy thí nghiệm.',
-      tableCaption: 'Số đo do mô phỏng tính (engine {model})',
+      tableCaption: 'Số đo do mô phỏng tính',
       col: {
         quantity: 'Đại lượng',
       },
@@ -1812,7 +1819,7 @@ const vi = {
       crossCheck: 'Kiểm tra chéo với lời giải giải tích: lệch lớn nhất {gap}.',
       timeAxis: 'Thời gian t',
       openInLab: 'Chạy {id} trong Virtual Lab',
-      fact: '{q} (mô phỏng {model}): {value}',
+      fact: '{q} (do mô phỏng tính): {value}',
       ratioOf: 'Tỉ số B/A — {q}',
     },
     guided: {
@@ -2586,6 +2593,8 @@ const vi = {
     fileNotText:
       'Mình chưa đọc được chữ trong tệp này. Bạn mở tệp, lưu lại với mã UTF-8 rồi thêm lần nữa nhé.',
     libraryFull: 'Thư viện cá nhân đã đạt giới hạn 1,5 triệu ký tự.',
+    fileNotKept:
+      'Chỗ lưu của SimLab đã đầy: tệp này dùng được đến khi em đóng SimLab. Muốn giữ lại, em xóa bớt tệp hoặc cuộc trò chuyện cũ rồi thêm lại nhé.',
     tooManyFiles: 'Thư viện đã có 20 tệp. Em xóa bớt một tệp rồi thêm lại nhé.',
     supportedFiles: 'Hỗ trợ .txt, .md, .csv, .json',
     noDocs: 'Chưa có tài liệu cá nhân. Thêm tệp để dùng làm nguồn tham khảo.',
@@ -3406,7 +3415,7 @@ const vi = {
       unclear:
         'Mình chưa nhìn rõ tay: đưa cả bàn tay vào khung hình, gần camera hơn, lòng bàn tay hướng về camera.',
       look: 'Xòe tay: nhìn quanh. Đưa tay về phía muốn nhìn.',
-      use: 'Nắm tay: cầm hoặc dùng. Đang cầm đồ thì nắm rồi mở tay để đặt xuống. Thử nghiệm, khi tay vẫn nắm: đẩy mạnh tới trước để ném, vung sang bên để đổi ô đồ, vung lên để nhảy.',
+      use: 'Nắm tay: cầm hoặc dùng. Nắm vào núm hay bộ phận kéo được thì giữ tay nắm rồi đưa tay để kéo, xòe tay để thả. Đang cầm đồ thì nắm rồi mở tay để đặt xuống. Thử nghiệm, khi tay vẫn nắm: đẩy mạnh tới trước để ném, vung sang bên để đổi ô đồ, vung lên để nhảy.',
       noCamera:
         'Mình chưa tìm thấy camera. Hãy cắm camera, hoặc về SimLab, mở Cài đặt → Camera và cử chỉ để chọn camera khác.',
       panel:
@@ -3417,13 +3426,16 @@ const vi = {
         back: 'Giơ ngón trỏ và ngón giữa lên thành chữ V. Đây là dấu để lùi.',
         look: 'Xòe cả bàn tay. Đây là dấu để nhìn quanh.',
         use: 'Nắm chặt bàn tay. Đây là dấu để cầm hoặc dùng đồ.',
+        drag: 'Nắm tay, đưa tay sang bên rồi xòe tay ra. Trong game, nắm tay vào núm hay bộ phận kéo được rồi đưa tay là kéo nó đi, xòe tay là thả.',
         rest: 'Hạ tay xuống, ra khỏi khung hình. Như vậy là đứng yên, nghỉ tay.',
         hold: 'Camera thấy rồi, giữ yên nhé…',
+        pulled: 'Kéo được rồi! Giờ xòe tay để thả.',
         tip: {
           walk: 'Mẹo: lại gần camera hơn, quay lòng bàn tay về phía camera và giơ thẳng cả ngón trỏ.',
           back: 'Mẹo: lại gần camera hơn, quay lòng bàn tay về phía camera và giơ thẳng ngón trỏ cùng ngón giữa thành chữ V.',
           look: 'Mẹo: lại gần camera hơn, quay lòng bàn tay về phía camera và mở hết các ngón.',
           use: 'Mẹo: lại gần camera hơn, gập hết các ngón và để cả bàn tay trong khung hình.',
+          drag: 'Mẹo: kéo chậm thôi, tay vẫn nắm chặt và ở trong khung hình, rồi xòe hết các ngón.',
           rest: 'Mẹo: hạ hẳn tay xuống dưới, đến khi camera không còn thấy tay.',
         },
         done: 'Xong phần làm quen! Giờ tay của bạn điều khiển trò chơi.',

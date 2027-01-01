@@ -65,6 +65,10 @@ export function reactionsCard(): ScienceCardData {
     ],
     assumptions: [
       L(
+        'Sơ đồ phối tử chỉ đếm: số phối tử rời ra và gắn vào đúng theo phương trình; hình vòng phẳng không phải dạng hình học, thứ tự không phải cơ chế.',
+        'The ligand scheme only counts: the ligands that leave and join are the equation’s; the flat ring is no geometry and the order no mechanism.',
+      ),
+      L(
         'Màu sắc ghi bằng chữ như sách nêu; app không tô màu.',
         'Colours are given in words as the book does; the app paints none.',
       ),

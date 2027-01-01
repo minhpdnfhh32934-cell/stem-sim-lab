@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { keptIfRoom } from '@/app/storage';
 import type { BenchmarkResult } from './benchmark';
 import {
   TIERS,
@@ -67,7 +68,7 @@ export const usePerfStore = create<PerfState>()(
     {
       name: 'stemsim.perf',
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      storage: keptIfRoom(),
       partialize: ({ preference, benchmark }) => ({ preference, benchmark }),
     },
   ),

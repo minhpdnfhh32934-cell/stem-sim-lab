@@ -11,7 +11,10 @@ import { SliderField } from '@/ui/SliderField';
 import { sci } from '@/ui/sciNumber';
 import { haloText, L } from '../common';
 import { aqueousCard, TITLE } from './card';
+import { aqueousClock } from './clock';
 import {
+  saidOfPH,
+  shownPH,
   EVERYDAY,
   LITMUS,
   PHENOLPHTHALEIN,
@@ -57,6 +60,9 @@ const PHENOL_NAME: Record<PhenolColour, LocalizedText> = {
 const litmusCss = (c: LitmusColour) => (c === 'between' ? 'transparent' : LITMUS.colours[c]);
 const phenolCss = (c: PhenolColour) =>
   c === 'pink' ? PHENOLPHTHALEIN.colours.pink : PHENOLPHTHALEIN.colours.colourless;
+
+const pHText = (locale: 'vi' | 'en', pH: number) =>
+  formatNumber(locale, shownPH(pH), { maximumFractionDigits: 12 });
 
 export function AqueousStage() {
   const Lz = useLocalized();
@@ -166,11 +172,7 @@ export function AqueousStage() {
       ctx.textAlign = 'center';
       ctx.fillStyle = css('--accent');
       ctx.font = '600 13px system-ui, sans-serif';
-      ctx.fillText(
-        `pH = ${formatNumber(locale, Number(pH.toFixed(2)))}`,
-        xm,
-        rowTop + rows.length * rowH + 16,
-      );
+      ctx.fillText(`pH = ${pHText(locale, pH)}`, xm, rowTop + rows.length * rowH + 16);
     },
     false,
     [pH, locale],
@@ -184,8 +186,8 @@ export function AqueousStage() {
         role="img"
         aria-label={Lz(
           L(
-            `Thang pH: dung dịch có pH ${formatNumber('vi', Number(pH.toFixed(2)))}`,
-            `pH scale: the solution has pH ${formatNumber('en', Number(pH.toFixed(2)))}`,
+            `Thang pH: dung dịch có pH ${pHText('vi', pH)}`,
+            `pH scale: the solution has pH ${pHText('en', pH)}`,
           ),
         )}
       />
@@ -244,7 +246,9 @@ export function AqueousPanel() {
             aria-checked={given === g.id}
             className="segmented__item"
             onClick={() => {
+              aqueousClock.rest();
               setAqueous({ given: g.id });
+              aqueousClock.open();
             }}
           >
             {Lz(g.label)}
@@ -254,11 +258,13 @@ export function AqueousPanel() {
       {given === 'pH' && (
         <SliderField
           label="pH"
-          value={Number(pH.toFixed(4))}
+          value={pH}
+          says={saidOfPH}
           step={0.01}
           min={0}
           max={14}
           onChange={(v) => {
+            aqueousClock.rest();
             setAqueous({ pH: v });
           }}
         />
@@ -286,7 +292,9 @@ export function AqueousPanel() {
                 aria-checked={solute === x}
                 className="segmented__item"
                 onClick={() => {
+                  aqueousClock.rest();
                   setAqueous({ solute: x });
+                  aqueousClock.open();
                 }}
               >
                 {x}
@@ -301,6 +309,7 @@ export function AqueousPanel() {
               min={C_RANGE.min}
               max={C_RANGE.max}
               onChange={(v) => {
+                aqueousClock.rest();
                 setAqueous({ c: v });
               }}
             />
@@ -309,7 +318,7 @@ export function AqueousPanel() {
       )}
       <dl className="aqueous-panel__results">
         <dt>pH</dt>
-        <dd className="mono">{formatNumber(locale, Number(pH.toFixed(2)))}</dd>
+        <dd className="mono">{pHText(locale, pH)}</dd>
         <dt>[H⁺]</dt>
         <dd className="mono">{sci(locale, h)} mol/L</dd>
         <dt>[OH⁻]</dt>

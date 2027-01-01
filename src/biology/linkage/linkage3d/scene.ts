@@ -335,6 +335,8 @@ export function buildLinkageScene(
     kind.center.set(0.5, 0);
     kind.element.style.whiteSpace = 'pre';
     kind.element.style.textAlign = 'center';
+    kind.element.style.lineHeight = '1.15';
+    kind.element.style.padding = '1px 4px';
     const share = kit.label(texts.percent(c.share), [c.x, 0, 0], 'strong');
     // The last of the cell's gametes of this kind (none: with the last of all).
     const k = places.map((g) => g.gamete).lastIndexOf(c.gamete);
@@ -488,7 +490,16 @@ export function buildLinkageScene(
   ];
   return {
     kit,
-    bounds: { center: [0.3, 2.6, 0], radius: 9, points },
+    bounds: {
+      center: [0.3, 2.6, 0],
+      radius: 9,
+      points,
+      // The phenotypes hang below the last point, on two rows when neighbours do not fit side by
+      // side: as high as the text size of the page.
+      get labelInsets() {
+        return { bottom: 54 * (Number(tok('--font-scale')) || 1) };
+      },
+    },
     setTime,
     state: () => ({
       crossover,

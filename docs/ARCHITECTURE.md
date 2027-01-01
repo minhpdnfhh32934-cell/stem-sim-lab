@@ -138,6 +138,7 @@ Problem text ──► src/ai/pipeline.ts ──► LlmTransport ──► Rust 
 ```
 first run ──► AgeGate (src/safety) ──► Rust safety_* (safety.json) ──► ai_chat / ai_set_key check
 problem ──► moderation.checkInput ──► (blocked: incident kind+time, crisis card) ──► AI ──► outputIsSafe
+        └─► moderation.mayNeedSupport ──► support card beside the conversation; still sent, never logged
 ```
 
 - **Rules in Rust** (`src-tauri/src/safety.rs`), so the page cannot open the AI by itself:
@@ -170,8 +171,10 @@ module?{state}}` (Zod schema in `src/app/project/snapshot.ts`). Only **inputs** 
   time), a `sweep` (a parameter by itself) or `steps` (an illustrated order: its text never shows a time).
   `openModule` and tab picks call `open()`: one run up to where the lesson stood, none with reduced motion. The
   clock is never saved; its writes are no undo step (`clockWrites()`), and a value the learner sets while it plays
-  pauses it. `clockCoverage.test.ts` lists the modules that stand still, each with its reason, and those that
-  still wait for a clock.
+  pauses it. Endless runs of joined spans (population growth, diffusion) and generations share `spanClock`
+  (`src/biology/view3d/spanClock.ts`). `clockCoverage.test.ts` lists the modules that stand still, each with its reason.
+  Biology and chemistry lessons told in steps share `storyClock` (`src/biology/storyClock.ts`): the
+  store's `course` counts steps, and the 2D picture and the 3D view read the same moment from it (`storyTime`).
 - Overload: `FrameMonitor` → `reportOverload()` lowers the drawing tier one step (`perfStore.degraded`);
   memory watchdog in `src/perf/memory.ts`. See docs/PERFORMANCE.md.
 

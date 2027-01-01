@@ -14,9 +14,11 @@ import {
 import { halogens, hydrogenHalides } from './modules';
 import { useHalogenStore } from './store';
 
+const DEFAULT_TEMPERATURE_C = useHalogenStore.getState().temperatureC;
+
 afterEach(() => {
   act(() => {
-    useHalogenStore.setState({ z: 17, property: 'radius' });
+    useHalogenStore.setState({ z: 17, property: 'radius', temperatureC: DEFAULT_TEMPERATURE_C });
     useSettingsStore.setState({ locale: 'vi', uiMode: 'basic' });
   });
 });
@@ -26,9 +28,11 @@ describe('Nhóm halogen (HH10 Bài 21)', () => {
     const { container } = render(<HalogenStage />);
     const cards = container.querySelectorAll('.hal-card');
     expect(cards).toHaveLength(4);
-    expect(cards[0]).toHaveTextContent('F2s² 2p⁵F₂ · Khí · Lục nhạtr72 pmχ3,98');
+    expect(cards[0]).toHaveTextContent(
+      'F2s² 2p⁵F₂ · ở điều kiện thường: Khí · Lục nhạtr72 pmχ3,98',
+    );
     expect(cards[0]).toHaveTextContent('Nóng chảy−219,6 °CSôi−188,1 °C');
-    expect(cards[2]).toHaveTextContent('Br₂ · Lỏng · Nâu đỏ');
+    expect(cards[2]).toHaveTextContent('Br₂ · ở điều kiện thường: Lỏng · Nâu đỏ');
     // Cl: 12,9676 eV × 96,4853 kJ/mol per eV ≈ 1 251 kJ/mol (4 significant digits).
     expect(cards[1]).toHaveTextContent('I₁1.251 kJ/mol');
     expect(screen.getByText(/Tính oxi hóa giảm dần từ fluorine đến iodine/)).toBeInTheDocument();
@@ -43,8 +47,30 @@ describe('Nhóm halogen (HH10 Bài 21)', () => {
     expect(container).not.toHaveTextContent('Nóng chảy');
     expect(container.querySelector('button dl')).toBeNull();
     expect(
-      screen.getByRole('button', { name: /^F ?2s² 2p⁵ ?F₂ · Gas · Pale green$/ }),
+      screen.getByRole('button', {
+        name: /^F ?2s² 2p⁵ ?F₂ · under ordinary conditions: Gas · Pale green$/,
+      }),
     ).toBeInTheDocument();
+  });
+
+  it('labels the book state at ordinary conditions in both languages when t° differs', () => {
+    act(() => {
+      useHalogenStore.setState({ temperatureC: -250 });
+    });
+    const { container } = render(<HalogenStage />);
+    const f = container.querySelector('.hal-card');
+    expect(f?.querySelectorAll('.hal-card__sub')[1]).toHaveTextContent(
+      'F₂ · ở điều kiện thường: Khí · Lục nhạt',
+    );
+    expect(f?.querySelector('.hal-card__state')).toHaveTextContent('ở t°: rắn');
+
+    act(() => {
+      useSettingsStore.setState({ locale: 'en' });
+    });
+    expect(f?.querySelectorAll('.hal-card__sub')[1]).toHaveTextContent(
+      'F₂ · under ordinary conditions: Gas · Pale green',
+    );
+    expect(f?.querySelector('.hal-card__state')).toHaveTextContent('at t°: solid');
   });
 
   it('outer shell from the element table', () => {
@@ -70,9 +96,9 @@ describe('Nhóm halogen (HH10 Bài 21)', () => {
 
   it('saves the halogen and the chart; ignores unknown values', () => {
     halogens.state?.set({ z: 35, property: 'en' });
-    expect(useHalogenStore.getState()).toEqual({ z: 35, property: 'en' });
+    expect(useHalogenStore.getState()).toMatchObject({ z: 35, property: 'en' });
     halogens.state?.set({ z: 8, property: 'colour' });
-    expect(useHalogenStore.getState()).toEqual({ z: 35, property: 'en' });
+    expect(useHalogenStore.getState()).toMatchObject({ z: 35, property: 'en' });
   });
 });
 

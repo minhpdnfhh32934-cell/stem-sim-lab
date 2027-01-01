@@ -1,6 +1,14 @@
+import type { StoryStep } from '@/biology/view3d/primitives/story';
 import type { LocalizedText, Source } from '@/core/data/dataset';
 
 export const L = (vi: string, en: string): LocalizedText => ({ vi, en });
+
+/** A step of a lesson's story (#495): its name on the time bar (under 30 letters), what it shows. */
+export const step = (seconds: number, name: LocalizedText, text = name): StoryStep => ({
+  seconds,
+  name,
+  text,
+});
 
 /** Canvas text on a halo of the stage's colour: a line behind it never crosses its letters. */
 export function haloText(
@@ -29,16 +37,19 @@ export const CSRC = {
     id: 'sgk-hh10',
     citation:
       'Sách giáo khoa Hóa học 10 (Chương trình GDPT 2018), NXB Giáo dục Việt Nam — cấu tạo nguyên tử, bảng tuần hoàn, liên kết hóa học',
+    en: 'Sách giáo khoa Hóa học 10 (Chương trình GDPT 2018), NXB Giáo dục Việt Nam — atomic structure, the periodic table, chemical bonds',
   },
   sgk11: {
     id: 'sgk-hh11',
     citation:
       'Sách giáo khoa Hóa học 11 (Chương trình GDPT 2018), NXB Giáo dục Việt Nam — cân bằng hóa học, hydrocarbon, dẫn xuất halogen, alcohol, carboxylic acid',
+    en: 'Sách giáo khoa Hóa học 11 (Chương trình GDPT 2018), NXB Giáo dục Việt Nam — chemical equilibrium, hydrocarbons, halogen derivatives, alcohols, carboxylic acids',
   },
   sgk12: {
     id: 'sgk-hh12',
     citation:
       'Sách giáo khoa Hóa học 12 (Chương trình GDPT 2018), NXB Giáo dục Việt Nam — ester, pin điện hóa, kim loại',
+    en: 'Sách giáo khoa Hóa học 12 (Chương trình GDPT 2018), NXB Giáo dục Việt Nam — esters, electrochemical cells, metals',
   },
   iupacTable: {
     id: 'iupac-pt',
@@ -74,7 +85,17 @@ export const CSRC = {
     citation: 'RDKit: Open-source cheminformatics (ETKDG conformer + MMFF94 optimisation)',
     url: 'https://www.rdkit.org',
   },
-  codata: { id: 'codata', citation: 'CODATA 2022 (NIST) — hằng số vật lý' },
+  codata: {
+    id: 'codata',
+    citation: 'CODATA 2022 (NIST) — hằng số vật lý',
+    en: 'CODATA 2022 (NIST) — physical constants',
+  },
 } satisfies Record<string, Source>;
 
 export { usePublishCard } from '@/modules/usePublishCard';
+
+/** The steps of a picture are one after another only to be seen. */
+export const AT_ONCE = L(
+  'Minh họa: thật ra các bước này xảy ra cùng lúc',
+  'Illustration: in fact these steps happen at the same time',
+);

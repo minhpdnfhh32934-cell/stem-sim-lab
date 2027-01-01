@@ -19,6 +19,7 @@ export function SliderField({
   step,
   unit,
   integer,
+  says,
   onChange,
 }: {
   label: string;
@@ -30,6 +31,8 @@ export function SliderField({
   unit?: string | undefined;
   /** A count of whole things (see `NumberField`). */
   integer?: boolean | undefined;
+  /** See `fieldText`. */
+  says?: ((v: number) => unknown) | undefined;
   onChange: (v: number) => void;
 }) {
   const t = useT();
@@ -62,7 +65,7 @@ export function SliderField({
         <input
           type="range"
           aria-label={label}
-          aria-valuetext={unit ? `${fieldText(locale, value)} ${unit}` : fieldText(locale, value)}
+          aria-valuetext={`${fieldText(locale, value, says)}${unit ? ` ${unit}` : ''}`}
           min={min}
           max={max}
           step={step}
@@ -81,6 +84,7 @@ export function SliderField({
             min={min}
             max={max}
             integer={integer}
+            says={says}
             onChange={set}
           />
           {unit && (

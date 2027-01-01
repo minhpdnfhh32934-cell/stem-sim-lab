@@ -3,6 +3,7 @@ import { lazy, Suspense, useMemo } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { StageSkeleton } from '@/app/sim/StageSkeleton';
+import { citationIn } from '@/core/data/dataset';
 import { useCanvas } from '@/ui/canvas/useCanvas';
 import { cx } from '@/ui/cx';
 import { IconButton } from '@/ui/IconButton';
@@ -11,9 +12,11 @@ import { Segmented } from '../ui';
 import { Bio3DToolbar } from '../view3d/switch';
 import { useShow3d } from '../view3d/support';
 import { VIRUS_CARD, virusIllustration } from './card';
+import { placeOf } from './clock';
 import { drawVirus } from './draw2d';
 import { PART_TEXT, STAGES, STAGE_TEXT, partsShown } from './parts';
 import { setEnveloped, setStage, useVirus } from './store';
+import { VirusCycle } from './VirusCycle';
 import '../bio.css';
 import '../sh10.css';
 
@@ -111,6 +114,7 @@ function Virus2D({ names, label }: { names: Record<string, string> | null; label
 /** Inspector: with or without an envelope, then the parts (a click opens the part's card). */
 export function VirusPanel() {
   const Lz = useLocalized();
+  const locale = useSettingsStore((s) => s.locale);
   const enveloped = useVirus((s) => s.enveloped);
   const selected = useVirus((s) => s.selected);
   const info = selected ? PART_TEXT[selected] : null;
@@ -153,7 +157,7 @@ export function VirusPanel() {
             <strong>{Lz(info.name)}</strong>
             <p>{Lz(info.text)}</p>
             <p className="small muted">
-              {Lz(L('Nguồn', 'Source'))}: {info.source.citation} ·{' '}
+              {Lz(L('Nguồn', 'Source'))}: {citationIn(info.source, locale)} ·{' '}
               {Lz(L('chờ giáo viên duyệt', 'awaiting teacher review'))}
             </p>
           </div>
@@ -172,10 +176,11 @@ export function VirusPanel() {
   );
 }
 
-/** Bottom panel: the five stages of multiplication, one at a time (text only). */
+/** Bottom panel: the five stages of multiplication, one at a time, in words and a small picture. */
 export function VirusBottom() {
   const Lz = useLocalized();
   const stage = useVirus((s) => s.stage);
+  const at = useVirus(placeOf);
   const id = STAGES[stage] ?? STAGES[0];
   return (
     <div className="virus-steps">
@@ -213,17 +218,20 @@ export function VirusBottom() {
           }}
         />
       </div>
-      <p aria-live="polite">
-        <strong>
-          {Lz(L('Giai đoạn', 'Stage'))} {stage + 1}: {Lz(STAGE_TEXT[id].name)}.
-        </strong>{' '}
-        {Lz(STAGE_TEXT[id].text)}
-      </p>
+      <div className="virus-steps__stage">
+        <VirusCycle at={at} label={Lz(STAGE_TEXT[id].name)} />
+        <p aria-live="polite">
+          <strong>
+            {Lz(L('Giai đoạn', 'Stage'))} {stage + 1}: {Lz(STAGE_TEXT[id].name)}.
+          </strong>{' '}
+          {Lz(STAGE_TEXT[id].text)}
+        </p>
+      </div>
       <p className="small muted">
         {Lz(
           L(
-            'Hình bên trên là cấu tạo của virus, không đổi theo giai đoạn. Virus nhân lên trong tế bào chủ qua năm giai đoạn; mỗi loại virus có cơ chế riêng. Nguồn: SGK Sinh học 10 KNTT, tr. 143–144 · chờ giáo viên duyệt.',
-            'The picture above shows the parts of a virus and does not change with the stage. A virus multiplies inside its host cell in five stages; each kind of virus has its own way. Source: SGK Sinh học 10 KNTT, pp. 143–144 · awaiting teacher review.',
+            'Hình nhỏ chỉ minh họa ở thể thực khuẩn; hình lớn không đổi theo giai đoạn. Nguồn: SGK Sinh học 10 KNTT, tr. 143–144 · chờ giáo viên duyệt.',
+            'Small picture: a bacteriophage, an illustration; the large one stays the same. Source: SGK Sinh học 10 KNTT, pp. 143–144 · awaiting teacher review.',
           ),
         )}
       </p>

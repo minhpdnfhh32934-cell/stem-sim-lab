@@ -29,6 +29,17 @@ describe('resetStation (Phase N11)', () => {
     for (let i = 0; i < 60; i++) game.update(H);
   }, 60_000);
 
+  it('in a new game every experiment starts at its first step', () => {
+    let seen = 0;
+    for (const { id } of game.world.allEntities()) {
+      const station = game.stations.view(id);
+      if (!station) continue;
+      seen++;
+      expect(station.next, id).toBe(0);
+    }
+    expect(seen).toBeGreaterThan(20);
+  });
+
   it('returns loose, held, staged and fitted pieces to their shelves, restores base home pose, clears setup, and keeps run history', () => {
     const base = game.world.entity(SPEED)!;
     const homePos: [number, number, number] = [...base.pose.position];

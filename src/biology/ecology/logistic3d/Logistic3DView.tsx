@@ -1,16 +1,16 @@
 /**
  * "Tăng trưởng logistic" in 3D: the population in its habitat filling up as N(t) of the exact
  * solution grows towards K (or falls to it when N₀ > K). Over the picture: the lesson's chips
- * (the same as over its 2D chart) and the drawing scale. Under it the time slider drawn over the
- * N(t) curve itself (on the gauge's scale, K dashed, t* marked), "Tới t*", the moment's numbers
+ * (the same as over its 2D chart) and the drawing scale. Under it the N(t) curve with the moment of
+ * the time bar on it (on the gauge's scale, K dashed, t* marked), "Tới t*", the moment's numbers
  * and the framing ("Toàn cảnh" or "Cận cảnh đàn"); the dN/dt chart under the stage marks the same
  * moment. A tap on an animal, the column or the clover opens its card and moves in on what it
  * picked, beside the card (either framing button closes the card). In the corner: "Hiện tên"
  * (name callouts). Animals, places, fence, clover, plants and motion are illustration (caption);
  * every number is the model's.
  */
-import { Crosshair, Pause, Play, RotateCcw, Tags, X } from 'lucide-react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Crosshair, Tags, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocalized } from '@/app/i18n/localized';
 import { useTierConfig } from '@/perf/perfStore';
 import { IconButton } from '@/ui/IconButton';
@@ -20,9 +20,9 @@ import { useCardHeadFit } from '../../division/mitosis3d/partCardHead';
 import { useFmt } from '../../fmt';
 import { Segmented } from '../../ui';
 import { Bio3DView, type SceneSpec } from '../../view3d/Bio3DView';
-import { usePlayback, type Playback } from '../../view3d/playback';
 import { useScrollMore } from '../../view3d/useScrollMore';
 import { LogisticChips } from '../chips';
+import { logisticClock, useLogisticPlayback } from '../clock';
 import { useLogistic } from '../store';
 import {
   curvePoints,
@@ -51,23 +51,11 @@ import { LOGI_VIEW } from './layout';
 import { buildLogisticHabitat } from './scene';
 import { useLogistic3D, type LogiCameraMode } from './store';
 
-/** Real seconds the whole time span plays in. */
-const SECONDS = 10;
 /** The animals move on their own for this long after a change, then the picture rests. */
 const LIVELY_MS = 6000;
 
-/** The N(t) curve behind the time slider (SVG, stretched to the track; strokes stay thin). */
-function CurveTrack({
-  model,
-  moment,
-  playback,
-  label,
-}: {
-  model: LogisticModel3D;
-  moment: LogisticMoment;
-  playback: Playback;
-  label: string;
-}) {
+/** The N(t) curve of the span on the time bar (SVG, stretched to the track; strokes stay thin). */
+function CurveTrack({ model, moment }: { model: LogisticModel3D; moment: LogisticMoment }) {
   const path = useMemo(
     () =>
       curvePoints(model)
@@ -93,17 +81,6 @@ function CurveTrack({
           style={{ left: `${(u * 100).toFixed(2)}%`, top: `${((1 - v) * 100).toFixed(2)}%` }}
         />
       </div>
-      <input
-        type="range"
-        aria-label={label}
-        min={model.t0}
-        max={model.t0 + model.tEnd}
-        step={model.tEnd / 400}
-        value={moment.t}
-        onChange={(e) => {
-          playback.setT(Number(e.target.value) - model.t0);
-        }}
-      />
     </div>
   );
 }
@@ -128,15 +105,13 @@ function Framing({ camera, picked }: { camera: LogiCameraMode; picked: boolean }
   );
 }
 
-function TimePlayer({
-  playback,
+function TimeRow({
   model,
   moment,
   fmt,
   camera,
   picked,
 }: {
-  playback: Playback;
   model: LogisticModel3D;
   moment: LogisticMoment;
   fmt: Fmt;
@@ -150,21 +125,6 @@ function TimePlayer({
   return (
     <>
       <div className="bio3d__player logi3d__player">
-        <IconButton
-          icon={Play}
-          altIcon={Pause}
-          showAlt={playback.playing}
-          size="lg"
-          variant="solid"
-          label={playback.playing ? Lz(L('Tạm dừng', 'Pause')) : Lz(L('Phát', 'Play'))}
-          onClick={playback.toggle}
-        />
-        <IconButton
-          icon={RotateCcw}
-          size="lg"
-          label={Lz(L('Phát lại từ đầu', 'Replay from the start'))}
-          onClick={playback.replay}
-        />
         <button
           type="button"
           className="btn logi3d__star-btn"
@@ -181,17 +141,12 @@ function TimePlayer({
                 ),
           )}
           onClick={() => {
-            playback.seek(model.tStar);
+            logisticClock.goTo(model.tStar);
           }}
         >
           <Crosshair size={15} aria-hidden="true" /> {Lz(L('Tới t*', 'Go to t*'))}
         </button>
-        <CurveTrack
-          model={model}
-          moment={moment}
-          playback={playback}
-          label={Lz(L('Thời gian t', 'Time t'))}
-        />
+        <CurveTrack model={model} moment={moment} />
         <output aria-live="off">{readout(moment, fmt)}</output>
         {camera3d}
       </div>
@@ -255,13 +210,7 @@ export function Logistic3DView() {
   const cap = figureCap(tier.maxParticles);
   const modelKey = JSON.stringify([st.N0, st.r, st.K, st.tEnd, cap]);
   // Endless (#205 C5): span after span of the exact N(t), towards K and then at K.
-  const playback = usePlayback(st.tEnd, {
-    start: 0,
-    autoplay: true,
-    seconds: SECONDS,
-    endless: true,
-    runKey: modelKey,
-  });
+  const playback = useLogisticPlayback();
   const t0 = playback.page * st.tEnd;
   // Closed form, cheap: no memo (the React compiler memoizes the component).
   const model = logisticModel3d({ N0: st.N0, r: st.r, K: st.K, tEnd: st.tEnd }, cap, t0);
@@ -271,13 +220,9 @@ export function Logistic3DView() {
   // "Hiện tên": on unless the learner turned it off.
   const labelsOn = useLogistic3D((s) => s.labels) ?? true;
 
-  // The chart under the stage marks the moment shown while this view is on screen.
-  useLayoutEffect(() => {
-    useLogistic3D.setState({ t: moment.t, active: true });
-  }, [moment.t]);
   useEffect(
     () => () => {
-      useLogistic3D.setState({ active: false, selected: null });
+      useLogistic3D.setState({ selected: null });
     },
     [],
   );
@@ -367,8 +312,7 @@ export function Logistic3DView() {
         />
       }
       bottom={
-        <TimePlayer
-          playback={playback}
+        <TimeRow
           model={model}
           moment={moment}
           fmt={fmt}

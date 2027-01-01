@@ -17,8 +17,8 @@ import { setElectrochem } from './electrochem/store';
 import { ElectrochemStage } from './electrochem/views';
 import { setEster } from './ester/store';
 import { EsterBottom } from './ester/views';
-import { setIia, setTm } from './groups/store';
-import { IaBottom, IiaBottom, IiaStage } from './groups/sblockViews';
+import { setIa, setIia, setTm } from './groups/store';
+import { IaBottom, IaStage, IiaBottom, IiaStage } from './groups/sblockViews';
 import { TmBottom, TmStage } from './groups/transitionViews';
 import { MEMBERS } from './hydrocarbons/model';
 import { setHc } from './hydrocarbons/store';
@@ -159,15 +159,46 @@ describe('what the canvases write', () => {
     expect(written().some((t) => /tan [\d,]+ g\/100 g nước$/.test(t))).toBe(true);
   });
 
-  it('glycine: the ion that moves is written under it', () => {
+  it('the temperature line: each substance is in the state of its own points at every t°', () => {
+    setHc({ cls: 'alkane', temperatureC: 0 });
+    draw(<HcStage />);
+    // C1–C4 have boiled (butane at −0,5 °C), C5–C10 have melted.
+    expect(written().filter((w) => w === 'khí')).toHaveLength(4);
+    expect(written().filter((w) => w === 'lỏng')).toHaveLength(6);
+    expect(screen.getByText('propane, 0 °C: khí')).toBeInTheDocument();
+    cleanup();
+    setHap({ tab: 'compare', temperatureC: -30 });
+    draw(<HapStage />);
+    expect(written().filter((w) => / sôi$/.test(w))).toEqual(['đã sôi', 'chưa sôi', 'chưa sôi']);
+    cleanup();
+    setAmine({ tab: 'properties', temperatureC: -10 });
+    draw(<AmineStage />);
+    expect(written().filter((w) => w === 'lỏng')).toHaveLength(6);
+    expect(
+      written().filter((w) => w === 'rắn'),
+      'aniline melts at −6 °C',
+    ).toHaveLength(1);
+    cleanup();
+    setIa({ prop: 'mp', temperatureC: 100 });
+    render(<IaStage />);
+    expect(screen.getByText('97,8 °C · lỏng')).toBeInTheDocument();
+    expect(screen.getByText('180,5 °C · rắn')).toBeInTheDocument();
+    expect(screen.getByText('t° = 100 °C')).toBeInTheDocument();
+  });
+
+  it('glycine: the ion that moves is named above the strip', () => {
     for (const [pH, form] of [
-      [1, '⁺H₃N–CH₂–COOH'],
-      [6, '⁺H₃N–CH₂–COO⁻'],
-      [12, 'H₂N–CH₂–COO⁻'],
+      [1, 'ion di chuyển là ⁺H₃N–CH₂–COOH'],
+      [6, 'chủ yếu là ion lưỡng cực ⁺H₃N–CH₂–COO⁻'],
+      // At pH 7 the zwitterion still predominates: only the ion that moves is named.
+      [7, 'ion di chuyển là H₂N–CH₂–COO⁻'],
+      [12, 'ion di chuyển là H₂N–CH₂–COO⁻'],
     ] as const) {
       setAminoAcid({ tab: 'aminoAcids', pH });
       draw(<AminoAcidStage />);
-      expect(written(), `pH ${pH}`).toContain(form);
+      expect(
+        screen.getByRole('heading', { name: new RegExp(`: ${form.replace('+', '\\+')}$`) }),
+      ).toBeInTheDocument();
       cleanup();
       vi.restoreAllMocks();
     }

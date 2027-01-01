@@ -31,6 +31,7 @@ import { IconButton } from '@/ui/IconButton';
 import { NumberField } from '@/ui/NumberField';
 import { AiContentBar } from '@/safety/AiContentBar';
 import { CrisisCard } from '@/safety/CrisisCard';
+import { mayNeedSupport } from '@/safety/moderation';
 import { openGate } from '@/safety/safetyStore';
 import {
   analyze,
@@ -103,6 +104,12 @@ export function ProblemDialog() {
       {phase === 'error' && <ErrorView />}
     </dialog>
   );
+}
+
+/** The support card above the result of a problem that may be a cry for help (it was read as usual). */
+function MaybeSupport() {
+  const doubtful = useAnalyzeStore((s) => s.mode === 'ai' && mayNeedSupport(s.submitted));
+  return doubtful && <CrisisCard doubtful />;
 }
 
 /** Topic picker of the manual mode: every available topic, grouped by subject. */
@@ -263,6 +270,7 @@ function DraftReview({ draft, scene }: { draft: Draft; scene: PhysicsScene }) {
   return (
     <>
       <div className="dialog__body problem-review">
+        <MaybeSupport />
         <p className="muted">{mode === 'manual' ? t('analyze.manualIntro') : t('analyze.intro')}</p>
 
         {mode === 'manual' ? (
@@ -587,6 +595,7 @@ function UnsupportedView() {
   return (
     <>
       <div className="dialog__body problem-review">
+        <MaybeSupport />
         <p>{t('analyze.unsupportedBody')}</p>
         {unsupported?.reason && (
           <p className="muted">{t('analyze.reason', { reason: unsupported.reason })}</p>
@@ -703,6 +712,7 @@ function ErrorView() {
   return (
     <>
       <div className="dialog__body problem-review">
+        <MaybeSupport />
         <p className="problem-review__error" role="alert">
           <CircleAlert size={16} strokeWidth={1.75} aria-hidden="true" />
           {t(`analyze.error.${code}`, { detail, max: MAX_PROBLEM_CHARS })}

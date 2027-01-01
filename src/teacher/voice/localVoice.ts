@@ -34,6 +34,8 @@ export const LOCAL_VOICE = {
 };
 
 const FLAG = 'stemsim.voice-model';
+/** The same until SimLab closes, for when the flag finds no room. */
+let downloadedNow = false;
 /** "wasm" forces the CPU (tests, the listening-pack tool); absent = the app decides. */
 const DEVICE_KEY = 'stemsim.voice-device';
 
@@ -47,9 +49,9 @@ export type LocalVoiceDevicePreference = 'auto' | 'wasm';
  * an older APK downloaded.
  */
 export async function localVoiceStatus(): Promise<LocalVoiceStatus> {
-  let flagged = false;
+  let flagged = downloadedNow;
   try {
-    flagged = localStorage.getItem(FLAG) === LOCAL_VOICE.repo;
+    flagged ||= localStorage.getItem(FLAG) === LOCAL_VOICE.repo;
   } catch {
     /* storage blocked */
   }
@@ -386,7 +388,12 @@ export async function downloadLocalVoice(
   if (opfsAvailable() && !(await repoStored(LOCAL_VOICE.repo))) {
     throw new Error('storage: the voice model could not be saved on this computer');
   }
-  localStorage.setItem(FLAG, LOCAL_VOICE.repo);
+  downloadedNow = true;
+  try {
+    localStorage.setItem(FLAG, LOCAL_VOICE.repo);
+  } catch {
+    /* The downloaded model is still saved; only its ready flag could not be stored. */
+  }
 }
 
 /**
@@ -396,6 +403,7 @@ export async function downloadLocalVoice(
  */
 export async function deleteLocalVoice(): Promise<void> {
   deletions++;
+  downloadedNow = false;
   try {
     localStorage.removeItem(FLAG);
   } catch {

@@ -703,6 +703,11 @@ export class CircuitSystem implements GameSystem {
             ]
           : [w / 2, h / 2, d / 2],
         rotation: entity.pose.rotation,
+        get aimedPart() {
+          const spot = board.aim;
+          const part = spot?.kind === 'part' ? board.state.parts[spot.index] : undefined;
+          return part?.id ?? JSON.stringify(spot);
+        },
         actions: this.actionsOf(board),
       }),
     );
@@ -998,6 +1003,9 @@ export class CircuitSystem implements GameSystem {
               return texts.ui('circuit.turnRound', 'Turn it round (swap + and −)');
           }
         },
+        get repeats() {
+          return kind() === 'rheostat';
+        },
         isAvailable: () => free() && works() && partActionAllowed('work'),
         blocked: () => onFire() ?? rule('work'),
         perform: () => this.work(board, 1),
@@ -1008,6 +1016,9 @@ export class CircuitSystem implements GameSystem {
           return kind() === 'rheostat'
             ? texts.ui('circuit.rheostatDown', 'Slide down (less resistance)')
             : texts.ui('circuit.rangeSwitch', 'Turn the range switch');
+        },
+        get repeats() {
+          return kind() === 'rheostat';
         },
         isAvailable: () =>
           free() && (kind() === 'rheostat' || ranged()) && partActionAllowed('work-down'),
@@ -1031,6 +1042,7 @@ export class CircuitSystem implements GameSystem {
         get label() {
           return texts.ui('circuit.voltsUp', 'Raise the supply voltage');
         },
+        repeats: true,
         isAvailable: panel,
         blocked: ruined,
         perform: () => this.setVolts(board, 1),
@@ -1040,6 +1052,7 @@ export class CircuitSystem implements GameSystem {
         get label() {
           return texts.ui('circuit.voltsDown', 'Lower the supply voltage');
         },
+        repeats: true,
         isAvailable: panel,
         perform: () => this.setVolts(board, -1),
       },

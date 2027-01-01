@@ -33,7 +33,20 @@ vi.mock('@/ui/charts/uplot', () => ({
         cursor = {};
         data: unknown[][] = [[]];
         setLegend() {}
-        constructor(opts: { series: { label?: string; dash?: number[] }[] }, data: unknown[][]) {
+        constructor(
+          opts: {
+            series: { label?: string; dash?: number[] }[];
+            legend: { mount: (u: unknown, el: HTMLElement) => void };
+          },
+          data: unknown[][],
+        ) {
+          const legend = document.createElement('table');
+          for (const s of opts.series) {
+            const label = legend.insertRow().insertCell();
+            label.className = 'u-label';
+            label.textContent = s.label ?? '';
+          }
+          opts.legend.mount(this, legend);
           created.push(opts.series.map((s) => s.label ?? ''));
           dashes.push(opts.series.map((s) => s.dash ?? null));
           datasets.push(data);
@@ -87,6 +100,18 @@ describe('GraphPanel: a curve that can lie on another is dashed (UI-23)', () => 
     expect(dash[labels.indexOf('E')]).toBeNull();
     await chartFor(freeFall, { ...freeFall.defaults, g: 9.81 });
     expect((dashes.at(-1) ?? []).every((d) => d === null)).toBe(true);
+  });
+});
+
+describe('GraphPanel: the legend beside the plot', () => {
+  it('writes the index of E_y as a subscript, not with an underscore', async () => {
+    useSimStore.setState({ scene: electricField, params: electricField.defaults });
+    const view = render(<GraphPanel />);
+    await waitFor(() => {
+      expect(view.container.querySelectorAll('.u-label sub')).toHaveLength(1);
+    });
+    const labels = [...view.container.querySelectorAll('.u-label')].map((e) => e.innerHTML);
+    expect(labels).toEqual(['t', 'E', 'Eₓ', 'E<sub>y</sub>']);
   });
 });
 

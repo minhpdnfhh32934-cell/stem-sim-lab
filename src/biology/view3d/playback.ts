@@ -6,8 +6,13 @@
  * whenever it stands or a new span begins (#481).
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { StoreApi, UseBoundStore } from 'zustand';
+import type { ModuleClock } from '@/modules/clock';
+import { noPictureYet } from '@/modules/clockParts';
+import { useClockPlaying } from '@/modules/useClockSpeed';
 import { prefersReducedMotion } from '@/ui/three/availability';
 import { useFrameLoop } from '@/ui/three/loop';
+import type { SpanPlace } from './spanClock';
 
 export interface Playback {
   /**
@@ -37,9 +42,6 @@ export interface Playback {
 
 /** Real seconds between the times React shows while the lesson plays. */
 const SHOW_EVERY = 0.1;
-
-/** The view still says "Đang tải mô phỏng…": `ThreeHost` marks its element until a picture is drawn. */
-const noPictureYet = () => document.querySelector('.bio3d__gl[data-waiting]') !== null;
 
 /**
  * `duration` of model time played in `seconds` of real time. Starts at `start` (default the end:
@@ -166,5 +168,32 @@ export function usePlayback(
       setPage(k);
       setPlaying(false);
     },
+  };
+}
+
+/**
+ * The same reading of a lesson that the shared time bar moves (#495, `spanClock`): `span` of model
+ * time in `seconds`, the place in the lesson's own store.
+ */
+export function useClockPlayback(
+  clock: ModuleClock,
+  place: UseBoundStore<StoreApi<SpanPlace>>,
+  opts: { span: number; seconds: number; counts?: (t: number) => number },
+): Pick<Playback, 't' | 'now' | 'page' | 'playing'> {
+  const { span, seconds, counts } = opts;
+  const playing = useClockPlaying(clock);
+  const every = (span * SHOW_EVERY) / seconds;
+  const page = place((s) => s.page);
+  const t = place((s) =>
+    !playing ? s.t : counts ? counts(s.t) : Math.floor(s.t / every + 1e-6) * every,
+  );
+  return {
+    t,
+    now: () => {
+      const s = place.getState();
+      return s.page === page ? s.t : span;
+    },
+    page,
+    playing,
   };
 }

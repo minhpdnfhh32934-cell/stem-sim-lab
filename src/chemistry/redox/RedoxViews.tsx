@@ -8,7 +8,10 @@ import { L, usePublishCard } from '../common';
 import { matchLibrary, reactionById, REACTIONS } from '../data/reactions';
 import { formatFormula } from '../formula';
 import { IonNote } from '../reaction/IonNote';
+import { gone } from '@/biology/view3d/primitives/story';
 import { REDOX_CARD } from './card';
+import { redoxClock } from './clock';
+import { ElectronTransfer } from './ElectronTransfer';
 import { OxFormula } from './OxFormula';
 import type { OxNote } from './oxidation';
 import { refusalText } from './refusal';
@@ -161,6 +164,7 @@ export function RedoxStage() {
   usePublishCard(REDOX_CARD);
   const Lz = useLocalized();
   const sel = useAnalysis();
+  const course = useRedoxStore((s) => s.course);
   if (!sel) return null;
   const { species } = sel.analysis;
   const side = (which: 'reactant' | 'product') =>
@@ -193,6 +197,9 @@ export function RedoxStage() {
             ),
           )}
         </p>
+      )}
+      {sel.analysis.kind === 'redox' && (
+        <ElectronTransfer changes={sel.analysis} u={gone(course, 0)} />
       )}
       <Verdict analysis={sel.analysis} />
     </div>
@@ -236,6 +243,7 @@ export function RedoxPanel() {
           value={id}
           onChange={(e) => {
             selectRedoxReaction(e.target.value);
+            redoxClock.open();
           }}
         >
           {kinds.map((k) => {

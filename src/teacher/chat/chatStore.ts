@@ -1,7 +1,10 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { keptIfRoom } from '@/app/storage';
 import { DEFAULT_MODELS, DEFAULT_PROVIDER, PROVIDERS } from '@/ai/aiStore';
 import type { Provider } from '@/ai/types';
+import type { SettingsSection } from '@/app/workspaceStore';
+import type { BoardSelection } from '@/teacher/board/selection';
 
 /**
  * Who answers: an online provider (`cloud`), the Gemma model inside the app (`gemma`) or a
@@ -80,6 +83,34 @@ export interface ChatMessageRecord {
    */
   boardRef?: BoardRef;
 }
+/** How a question is sent, besides its text. */
+export interface SubmitOptions {
+  /**
+   * Sent by a quick button ("Giải thích lại", "Chậm hơn"…): a request about the last answer,
+   * never an answer to the teacher's check question (turnKind). Said by the caller, never guessed
+   * from the instruction it sends.
+   */
+  quickAction?: boolean;
+  /** About part of the board the learner circled ("Khoanh để hỏi"): answered in the chat. */
+  selection?: BoardSelection;
+}
+
+/**
+ * What went wrong with the last answer: the learner's sentence, the Settings page that helps,
+ * and "Hỏi lại" when asking again may work (one click, one new request — never automatic).
+ */
+export interface ChatFailure {
+  text: string;
+  section: SettingsSection | null;
+  /** What "Hỏi lại" asks again (null: asking again would not help). */
+  retry: RetryAsk | null;
+  /** The question was not sent (a phone number in it), and may be a cry for help. */
+  support?: boolean;
+}
+/** A failed question (it has no answer) or a failed "Viết tiếp" of an answer. */
+export type RetryAsk =
+  | { kind: 'ask'; id: string; shown: string; prompt: string | undefined; options: SubmitOptions }
+  | { kind: 'continue'; id: string };
 /** AI-written summary of the turns that no longer fit the context budget (kept on this computer). */
 export interface ChatSummary {
   text: string;
@@ -129,6 +160,8 @@ interface ChatState {
   stopAnswer: (() => void) | null;
   /** The last answer was stopped by the learner: the chat says so (not persisted). */
   stopped: boolean;
+  /** Why the last question has no answer, until something new is asked (not persisted). */
+  failure: ChatFailure | null;
   /**
    * Which conversation this is: "Xóa cuộc trò chuyện" moves to the next one (not persisted). An
    * answer or summary that was being written for an earlier conversation is dropped.
@@ -245,6 +278,29 @@ function migrateChatSettings(old: unknown): {
   };
 }
 
+const SAVED = 'stemsim.teacher-chat';
+const NO_HISTORY = { messages: undefined, summary: undefined };
+
+/**
+ * Changes the saved copy by itself: with a full storage the whole new state may find no room
+ * (`keptIfRoom`), and what the learner deleted or turned off would come back. What is emptied is left
+ * out, not written as empty: this copy never needs more room than the one it replaces.
+ */
+function changeSaved(
+  change: (saved: Partial<ChatState>) => { [K in keyof ChatState]?: ChatState[K] | undefined },
+) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVED) ?? 'null') as {
+      state?: Partial<ChatState>;
+    } | null;
+    if (!saved?.state) return;
+    const state = { ...saved.state, ...change(saved.state) };
+    localStorage.setItem(SAVED, JSON.stringify({ ...saved, state }));
+  } catch {
+    /* storage blocked, or nothing readable in it */
+  }
+}
+
 export const useChatStore = create<ChatState>()(
   persist(
     (set, get) => ({
@@ -267,6 +323,7 @@ export const useChatStore = create<ChatState>()(
       answering: false,
       stopAnswer: null,
       stopped: false,
+      failure: null,
       epoch: 0,
       setEngine: (engine) => {
         const s = get();
@@ -292,13 +349,24 @@ export const useChatStore = create<ChatState>()(
       setThinkEnabled: (thinkEnabled) => set({ thinkEnabled }),
       setIncludeScreen: (includeScreen) => set({ includeScreen }),
       setWebLookup: (webLookup) => set({ webLookup }),
-      setSaveHistory: (saveHistory) => set({ saveHistory }),
+      setSaveHistory: (saveHistory) => {
+        if (!saveHistory) changeSaved(() => ({ saveHistory, ...NO_HISTORY }));
+        set({ saveHistory });
+      },
       addMessage: (message) =>
         set({ messages: [...get().messages, message].slice(-STORED_MESSAGES) }),
       updateMessage: (id, patch) =>
         set({ messages: get().messages.map((m) => (m.id === id ? { ...m, ...patch } : m)) }),
-      clearMessages: () =>
-        set({ messages: [], summary: null, summarySkip: null, epoch: get().epoch + 1 }),
+      clearMessages: () => {
+        changeSaved(() => NO_HISTORY);
+        set({
+          messages: [],
+          summary: null,
+          summarySkip: null,
+          failure: null,
+          epoch: get().epoch + 1,
+        });
+      },
       setMemoryLength: (memoryLength) =>
         set({ memoryLength: memoryLength === 'long' ? 'long' : 'medium' }),
       setSummary: (summary) => set({ summary }),
@@ -306,13 +374,20 @@ export const useChatStore = create<ChatState>()(
         const docs = get().documents.filter((d) => d.name !== document.name);
         set({ documents: [...docs, document] });
       },
-      removeDocument: (id) => set({ documents: get().documents.filter((d) => d.id !== id) }),
+      removeDocument: (id) => {
+        // The saved copy may still hold the document this one replaced: same name, another id.
+        const name = get().documents.find((d) => d.id === id)?.name;
+        const rest = (documents: KnowledgeDocument[] = []) =>
+          documents.filter((d) => d.id !== id && d.name !== name);
+        changeSaved(({ documents }) => ({ documents: rest(documents) }));
+        set({ documents: rest(get().documents) });
+      },
     }),
     {
-      name: 'stemsim.teacher-chat',
+      name: SAVED,
       // v5 adds the memory length, the summary and "save history"; v6 the local runtime engine.
       version: 6,
-      storage: createJSONStorage(() => localStorage),
+      storage: keptIfRoom(),
       migrate: (state, version) =>
         migrateV6(version >= 4 ? state : migrateChatSettings(state)) as ChatState,
       partialize: ({

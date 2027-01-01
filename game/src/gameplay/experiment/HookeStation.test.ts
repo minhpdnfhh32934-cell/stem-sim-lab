@@ -675,11 +675,50 @@ describe("Hooke's law by hand: the run", () => {
     expect(again.entityStates.get(STAND, 'setup.sensor')).toBe(false);
     expect(v.checklist.map((s) => s.done)).toEqual(ticks);
     expect(v.runBlock).toBeNull();
-    // Reading the board is no state of the stand (never in a save): the objective starts there,
-    // then moves past the assembly and the zeroing to letting go of the hanger.
-    expect(v.next).toBe(0);
+    // Reading the board is no state of the stand (never in a save), but the assembly and the
+    // zeroing after it are done: the objective is letting go of the hanger, not the board.
+    expect(v.next).toBe(3);
     expect(act(again, at('spring-instructions'), 'inspect')).toBe(true);
     expect(view(again).next).toBe(3);
+  });
+
+  it('the board never read: the step shown follows the work, and Continue shows it all done', async () => {
+    const storage = new MemorySaveStorage();
+    const { game } = await assembled({ masses: HALF_KG }, storage);
+    expect(view(game).next).toBe(3); // let go
+    release(game, 0.05);
+    expect(view(game).next).toBe(3);
+    runUntilDone(game);
+    expect(view(game).next).toBe(4); // read the results
+    expect(view(game).checklist[0]?.done).toBe(false);
+    expect(game.save()?.ok).toBe(true);
+    await flush();
+    game.dispose();
+    const { game: again } = await bootTestGame({ storage, content: oldPhysicsHall() });
+    expect((await again.continueGame()).ok).toBe(true);
+    frames(again, 0.5);
+    expect(view(again).next).toBe(view(again).checklist.length);
+    release(again, 0.05); // run once more: its own steps again
+    expect(view(again).next).toBe(3);
+    runUntilDone(again);
+    expect(view(again).next).toBe(4);
+    // Its results never read and the run discarded: they are no step any more.
+    expect(act(again, at(PIECES.hanger), 'steady')).toBe(true);
+    expect(view(again).next).toBe(view(again).checklist.length);
+    release(again, 0.05); // a third run, moving: its results are not to be read yet
+    expect(view(again).next).toBe(3);
+    runUntilDone(again);
+    expect(view(again).next).toBe(4);
+    // Reset station: from the start, also after a Continue.
+    expect(again.stations.resetStation(STAND)).toBe(true);
+    expect(view(again).next).toBe(0);
+    expect(again.save()?.ok).toBe(true);
+    await flush();
+    again.dispose();
+    const { game: third } = await bootTestGame({ storage, content: oldPhysicsHall() });
+    expect((await third.continueGame()).ok).toBe(true);
+    frames(third, 0.5);
+    expect(view(third).next).toBe(0);
   });
 
   it('the active station where its desk stood and beside it is the spring stand, its pieces fitted', async () => {

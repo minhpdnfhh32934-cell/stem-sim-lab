@@ -6,6 +6,8 @@ const en: Messages = {
     tagline: 'Physics · Chemistry · Biology simulations',
     name: 'SimLab',
     loadFailed: 'I could not open this yet. Please try again.',
+    storageFull:
+      'SimLab has no room left to save: what you do from now on may be lost when the app closes. Delete some documents or the conversation in AI Teacher to make room.',
     partFailed: 'I could not show this part. The rest of SimLab still works.',
     retry: 'Try again',
     windowFailed: 'I could not show this screen. Please open SimLab again.',
@@ -15,6 +17,7 @@ const en: Messages = {
     captionSummary: {
       general: 'Illustration · expand for details',
       place: 'Illustration · Background: real photo',
+      short: 'Illustration',
     },
     placeCaption: {
       photo: 'The background is a real photo.',
@@ -582,7 +585,7 @@ const en: Messages = {
     off: 'Off',
   },
   timeline: {
-    time: 'Simulation time',
+    time: 'Simulation position',
     regionLabel: 'Time controls',
     play: 'Play (Space)',
     pause: 'Pause (Space)',
@@ -1307,6 +1310,10 @@ const en: Messages = {
       ngayMai: 'Ngày Mai support line: 096 306 1414 (13:00–20:30, Wednesday to Sunday).',
       emergency: 'If you or someone else is in danger right now: call emergency 115.',
       note: 'Numbers checked in October 2026. The app does not send this text anywhere.',
+      maybeTitle: 'If you are not OK',
+      maybeBody:
+        'If this is just a question for class, ignore this card; if you or someone else is not OK, talk to an adult you trust or call:',
+      maybeNote: 'Numbers checked in October 2026.',
     },
     privacy: {
       title: 'Privacy & safe AI use',
@@ -1717,10 +1724,10 @@ const en: Messages = {
       noPrediction: 'No prediction yet.',
       engine: 'Measurements from the simulation',
       engineNote:
-        'Every number in this section was computed by the "{title}" simulation (engine {model}); none was entered by an AI or the learner.',
+        'Every number in this section was computed by the "{title}" simulation; none was entered by an AI or the learner.',
       engineFacts: 'Results from the app’s data library',
       libraryNote:
-        'Everything in this section is copied from the data library ("{title}", {model}) or is an automatic check made by the app; nothing was written by an AI or the learner, and there are no measurements.',
+        'Everything in this section is copied from the data library ("{title}") or is an automatic check made by the app; nothing was written by an AI or the learner, and there are no measurements.',
       noEngine: 'The experiment has not been run yet.',
       condition: 'Condition {id}: {inputs}',
       col: {
@@ -1755,7 +1762,7 @@ const en: Messages = {
       scenario:
         'Lesson text of “{title}” (objectives, questions, hints, reference conclusion) — not yet reviewed',
       teacher: 'Lesson text of “{title}”, written by a teacher — not yet reviewed',
-      record: 'Data “{title}” ({model}) — not yet reviewed',
+      record: 'Data “{title}”{model} — not yet reviewed',
       guided: '“{title}”, copied from the lesson — not yet reviewed',
     },
     ask: {
@@ -1816,7 +1823,7 @@ const en: Messages = {
       },
       loadFailed: 'This simulation could not be opened. Please try again later.',
       noRun: 'No measurements yet. Go back to the Experiment step and run it.',
-      tableCaption: 'Measurements computed by the simulation (engine {model})',
+      tableCaption: 'Measurements computed by the simulation',
       col: {
         quantity: 'Quantity',
       },
@@ -1824,7 +1831,7 @@ const en: Messages = {
       crossCheck: 'Cross-check with the analytic solution: largest difference {gap}.',
       timeAxis: 'Time t',
       openInLab: 'Run {id} in Virtual Lab',
-      fact: '{q} (simulation {model}): {value}',
+      fact: '{q} (computed by the simulation): {value}',
       ratioOf: 'B/A ratio — {q}',
     },
     guided: {
@@ -2605,6 +2612,8 @@ const en: Messages = {
     fileNotText:
       'I could not read the text in this file yet. Open it, save it again as UTF-8, then add it once more.',
     libraryFull: 'The personal library reached its 1.5-million-character limit.',
+    fileNotKept:
+      'SimLab’s storage is full: this file works until you close SimLab. To keep it, remove some files or an old conversation, then add it again.',
     tooManyFiles: 'The library already has 20 files. Remove one, then add this one again.',
     supportedFiles: 'Supports .txt, .md, .csv, .json',
     noDocs: 'No personal files yet. Add one to use it as a reference.',
@@ -3422,7 +3431,7 @@ const en: Messages = {
       unclear:
         'I cannot see your hand clearly: bring the whole hand into the picture, closer to the camera, palm towards it.',
       look: 'Open hand: look round. Move it to where you want to look.',
-      use: 'Fist: grab or use. Holding something, close and open your hand to put it down. Trial, with the hand still closed: push it forward to throw, swing it sideways to change the item slot, swing it up to jump.',
+      use: 'Fist: grab or use. On a knob or a part that slides, keep your hand closed and move it to pull, open it to let go. Holding something, close and open your hand to put it down. Trial, with the hand still closed: push it forward to throw, swing it sideways to change the item slot, swing it up to jump.',
       noCamera:
         'I could not find a camera. Plug one in, or go back to SimLab and choose another one in Settings → Camera and gestures.',
       panel:
@@ -3433,13 +3442,16 @@ const en: Messages = {
         back: 'Raise your index and middle fingers in a V. This sign steps back.',
         look: 'Open your whole hand. This sign looks round.',
         use: 'Make a tight fist. This sign grabs or uses things.',
+        drag: 'Make a fist, move it to one side, then open your hand. In the game, a fist closed on a knob or a part that slides pulls it along as you move, and opening your hand lets go.',
         rest: 'Lower your arm out of the picture. That stands still and rests your arm.',
         hold: 'The camera sees it, hold still…',
+        pulled: 'You have pulled it! Now open your hand to let go.',
         tip: {
           walk: 'Tip: come closer to the camera, turn your palm towards it and raise the whole index finger.',
           back: 'Tip: come closer to the camera, turn your palm towards it and raise your index and middle fingers in a V.',
           look: 'Tip: come closer to the camera, turn your palm towards it and spread all your fingers.',
           use: 'Tip: come closer to the camera, fold all your fingers and keep your whole hand in the picture.',
+          drag: 'Tip: pull slowly, with your hand still closed and inside the picture, then spread all your fingers.',
           rest: 'Tip: lower your hand all the way, until the camera no longer sees it.',
         },
         done: 'Practice done! Your hands now control the game.',

@@ -9,6 +9,7 @@ export const KITTEL: Source = {
   id: 'kittel-sscp',
   citation:
     'C. Kittel — Introduction to Solid State Physics, 8th ed., Wiley 2005, chương 1 (cấu trúc tinh thể)',
+  en: 'C. Kittel — Introduction to Solid State Physics, 8th ed., Wiley 2005, chapter 1 (crystal structure)',
 };
 
 export function crystalCard(id: CrystalId): ScienceCardData {
@@ -40,6 +41,10 @@ export function crystalCard(id: CrystalId): ScienceCardData {
       L(
         'Hình không theo tỉ lệ: chưa có hằng số mạng có nguồn; cỡ quả cầu trên hình chỉ để nhìn rõ (ion Na⁺ và Cl⁻ cũng vậy).',
         'Not to scale: no sourced lattice constant yet; the sphere sizes only make the picture readable (Na⁺ and Cl⁻ too).',
+      ),
+      L(
+        'Khi chạy, các hạt hiện dần theo từng số hạng của phép đếm, rồi phần nằm ngoài ô bị cắt bỏ: đó là thứ tự để đếm, không phải cách tinh thể lớn lên.',
+        'When it runs, the particles appear one term of the count after another, then what lies outside the cell is cut away: an order for counting, not how a crystal grows.',
       ),
     ],
     validity: L(

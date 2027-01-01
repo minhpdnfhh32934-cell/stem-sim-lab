@@ -61,7 +61,7 @@ export function legendValue(
   u: uPlotType,
   v: number | null,
   x: number | null | undefined,
-  at: ((x: number) => number) | undefined,
+  at: ((x: number) => number | null) | undefined,
 ): number | null {
   return at && x !== null && x !== undefined && !pointed(u) ? at(x) : v;
 }

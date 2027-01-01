@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openTopic } from './nav';
+import { openTopic, timeBar } from './nav';
 
 test.use({ viewport: { width: 1366, height: 768 } });
 
@@ -28,7 +28,7 @@ test('Theo dõi một hạt: one particle and its recent path, labelled as an il
   await expect.poll(() => trail(page), { timeout: 10_000 }).toBeGreaterThan(10);
   // The same size as the stage's other icon buttons (they grow to 40 px on touch screens).
   const box = await follow.boundingBox();
-  const restart = await main.getByRole('button', { name: 'Làm lại từ đầu' }).boundingBox();
+  const restart = await timeBar(page).reset.boundingBox();
   expect(box?.height).toBe(restart?.height);
   await page.screenshot({ path: 'test-results/follow-particle.png' });
   await follow.click();

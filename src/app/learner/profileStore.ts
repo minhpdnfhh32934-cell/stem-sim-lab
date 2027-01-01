@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { keptIfRoom } from '@/app/storage';
 import { GRADES, type Grade } from '@/app/curriculum';
 import type { Subject } from '@/app/workspaceStore';
 
@@ -78,7 +79,7 @@ export const useProfileStore = create<ProfileState>()(
     {
       name: 'stemsim.profile',
       version: 2,
-      storage: createJSONStorage(() => localStorage),
+      storage: keptIfRoom(),
       // v1 had no grade: people who used the app before see every topic. Nothing can change
       // the level any more, so a v1 "Đại cương" (never available) goes back to "Nền tảng".
       migrate: (old) => ({ ...(old as object), grade: 'all', level: 'foundation' }),

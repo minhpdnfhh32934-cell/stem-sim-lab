@@ -54,7 +54,7 @@ export interface PlacedLabel {
 const ASCENT = 9;
 const DESCENT = 3;
 const CHAR_W = 6;
-const AXIS_Y = 160;
+const AXIS_Y = 150;
 
 /** Horizontal parts of the drawing as [y, x0, x1]: reactants + dashed reference, hump top, products. */
 export function levelLines(g: { yr: number; yp: number; yq: number }): [number, number, number][] {

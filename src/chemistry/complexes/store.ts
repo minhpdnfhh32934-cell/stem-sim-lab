@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { Told } from '@/biology/storyClock';
 import { COMPLEXES, SUBSTITUTIONS } from './model';
 
 /* ───────── Bài 28: structure ───────── */
@@ -24,7 +25,8 @@ export function setComplex(patch: Partial<Record<keyof ComplexState, unknown>>):
 export const REACTION_TABS = ['signs', 'substitution'] as const;
 export type ReactionTab = (typeof REACTION_TABS)[number];
 
-export interface ComplexReactionState {
+/** `course`: the place in the story of the open part (null: its end). Never saved. */
+export interface ComplexReactionState extends Told {
   tab: ReactionTab;
   substitution: string;
 }
@@ -33,10 +35,11 @@ export interface ComplexReactionState {
 export const useComplexReactionStore = create<ComplexReactionState>()(() => ({
   tab: 'signs',
   substitution: 'cu',
+  course: null,
 }));
 
 export function setComplexReaction(
-  patch: Partial<Record<keyof ComplexReactionState, unknown>>,
+  patch: Partial<Record<Exclude<keyof ComplexReactionState, 'course'>, unknown>>,
 ): void {
   const s = useComplexReactionStore.getState();
   useComplexReactionStore.setState({
@@ -44,5 +47,6 @@ export function setComplexReaction(
     substitution: SUBSTITUTIONS.some((x) => x.id === patch.substitution)
       ? (patch.substitution as string)
       : s.substitution,
+    course: null,
   });
 }

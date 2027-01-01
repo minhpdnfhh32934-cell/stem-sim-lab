@@ -22,7 +22,10 @@ export const osmosisParams = (st: OsmosisInputs): OsmosisParams => ({
 /** The lesson's osmosis inputs (its store). */
 export type OsmosisInputs = Pick<TransportState, 'c0' | 'i' | 'tC' | 'h0'>;
 
-/** Parameters, equilibrium, Π₀, the chart's time range and its 240-sample trajectory (pure). */
+/** Computed samples of h_L(t) over the time range. */
+export const OSMOSIS_SAMPLES = 240;
+
+/** Parameters, equilibrium, Π₀, the chart's time range and its trajectory (pure). */
 export function osmosisData(st: OsmosisInputs) {
   const p = osmosisParams(st);
   const eq = osmosisEquilibrium(p);
@@ -30,13 +33,16 @@ export function osmosisData(st: OsmosisInputs) {
   // Relaxation rate of the linearised equation → about 6 time constants.
   const k = LP * (2 * RHO * C.gn + pi0 / p.h0);
   const tEnd = 6 / k;
-  const traj = osmosisTrajectory(p, tEnd, 240);
+  const traj = osmosisTrajectory(p, tEnd, OSMOSIS_SAMPLES);
   return { p, eq, pi0, tEnd, traj };
 }
 
 const lastOsmosis = lastResult((c0: number, i: number, tC: number, h0: number) =>
   osmosisData({ c0, i, tC, h0 }),
 );
+
+/** The same for the whole lesson (the last result is kept). */
+export const osmosisOf = (st: OsmosisInputs) => lastOsmosis(st.c0, st.i, st.tC, st.h0);
 
 export function useOsmosis() {
   const c0 = useTransport((s) => s.c0);

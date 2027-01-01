@@ -1,42 +1,35 @@
 import { describe, expect, it } from 'vitest';
 import { bootTestGame, lookAt, placePlayer } from '../game/testing';
 import { HandInput } from './handInput';
+import { STILL } from './handPlayTesting';
 import type { HandPlay } from './net/simlabHost';
 
 const H = 1 / 60;
-const STILL: HandPlay = {
-  walk: 0,
-  run: false,
-  turn: 0,
-  lookX: 0,
-  lookY: 0,
-  fall: 0,
-  uses: 0,
-  usesByHand: [0, 0],
-  closed: [false, false],
-  opened: [0, 0],
-  throws: 0,
-  jumps: 0,
-  items: 0,
-  cursor: null,
-};
 
 async function setup() {
   let now: HandPlay | null = STILL;
+  let readings = 0;
   let told = '';
   let panel = false;
+  let stops = 0;
+  const inputs: HandInput[] = [];
   // Registered as main.ts does: hands read after the player has moved would be read in vain.
   const { game } = await bootTestGame({
-    platformSystems: (g) => [
-      new HandInput(
-        g,
-        () => panel,
-        (shows) => {
-          told = shows;
-          return now;
-        },
-      ),
-    ],
+    platformSystems: (g) => {
+      const play = (shows: string) => {
+        told = shows;
+        return now;
+      };
+      const simlab = { play, watch: () => undefined, stop: () => stops++ };
+      inputs.push(
+        new HandInput(
+          g,
+          () => panel,
+          () => simlab,
+        ),
+      );
+      return inputs;
+    },
   });
   await game.newGame('researcher-male');
   await game.scenes.load('physics-lab');
@@ -48,6 +41,8 @@ async function setup() {
       const next = { ...STILL, ...play };
       now = {
         ...next,
+        n: ++readings,
+        world: inputs[0]?.world() ?? null,
         usesByHand: play.usesByHand ?? [next.uses, 0],
       };
     }
@@ -56,7 +51,14 @@ async function setup() {
   const openPanel = (open: boolean) => {
     panel = open;
   };
-  return { game, frames, openPanel, told: () => told };
+  return {
+    game,
+    frames,
+    openPanel,
+    told: () => told,
+    stops: () => stops,
+    world: () => inputs[0]?.world(),
+  };
 }
 
 describe('hands before the camera', () => {
@@ -156,6 +158,30 @@ describe('hands before the camera', () => {
     expect(game.input.isHeld('interact')).toBe(false);
     frames(10, { uses: 2 });
     expect(presses).toBe(2);
+  });
+
+  it('what another person asked for and the game has not read yet is not done', async () => {
+    const { game, frames } = await setup();
+    const done: string[] = [];
+    const update = game.interaction.update.bind(game.interaction);
+    game.interaction.update = (dt) => {
+      for (const action of ['interact', 'jump', 'throw'] as const) {
+        if (game.input.wasPressed(action)) done.push(action);
+      }
+      update(dt);
+    };
+    frames(10, { walk: 1 });
+    const { yaw } = game.state.player;
+    const counts = { uses: 1, opened: [1, 0], jumps: 1, throws: 1, items: 1, lookX: 0.5 } as const;
+    const { selected } = game.inventory;
+    frames(30, { ...counts, person: 2 });
+    expect(done).toEqual([]);
+    expect(game.input.stickY).toBe(0);
+    expect(game.inventory.selected).toBe(selected);
+    expect(game.state.player.yaw).toBeCloseTo(yaw, 5);
+    // From there on this person's own commands count.
+    frames(10, { ...counts, uses: 2, person: 2 });
+    expect(done).toEqual(['interact']);
   });
 
   /** The steel ball on its bench, taken by the first fist. */
@@ -309,11 +335,51 @@ describe('hands before the camera', () => {
     },
   );
 
+  it.each([7, 10, 25])(
+    'a hand gone before the game read its fist: the other one puts the item down (%i readings a second)',
+    async (hz) => {
+      const { frames, held } = await holding(1);
+      const ticks = Math.round(60 / hz);
+      const gone = { uses: 2, usesByHand: [1, 1] } as const;
+      frames(ticks * 3, { ...gone, closed: [false, false], opened: [0, 1] });
+      expect(held()).toBe(true);
+      frames(ticks * 3, { uses: 3, usesByHand: [1, 2], closed: [false, true], opened: [0, 1] });
+      expect(held()).toBe(true);
+      frames(ticks, { uses: 3, usesByHand: [1, 2], closed: [false, false], opened: [0, 2] });
+      expect(held()).toBe(false);
+    },
+  );
+
+  it.each([7, 10, 25])(
+    'a swing cancels the putting down: the hand that took the item may open (%i readings a second)',
+    async (hz) => {
+      const { frames, held } = await holding(1);
+      const ticks = Math.round(60 / hz);
+      const both = { uses: 2, usesByHand: [1, 1], items: 1 } as const;
+      frames(ticks * 3, { ...both, items: 0, closed: [true, true] });
+      frames(ticks * 3, { ...both, closed: [true, true] });
+      // Opened after a swing it is not told to have opened (`HandPlay.opened`).
+      frames(ticks * 3, { ...both, closed: [false, true] });
+      frames(ticks * 3, { ...both, closed: [false, false], opened: [0, 1] });
+      expect(held()).toBe(true);
+    },
+  );
+
   it('does not let go of what the mouse or a key holds down', async () => {
     const { game, frames } = await holding();
     game.input.press('jump');
     frames(1, { uses: 1 });
     frames(3, { uses: 1, jumps: 1 });
+    expect(game.input.isHeld('jump')).toBe(true);
+  });
+
+  it('a key pressed right after the hand’s own press is a press of its own, and stays held', async () => {
+    const { game, frames } = await setup();
+    frames(1, {});
+    frames(1, { jumps: 1 });
+    game.input.press('jump'); // the keyboard, before the next frame
+    expect(game.input.wasPressed('jump')).toBe(true);
+    frames(3, { jumps: 1 });
     expect(game.input.isHeld('jump')).toBe(true);
   });
 
@@ -435,6 +501,56 @@ describe('hands before the camera', () => {
         game.resume();
       }),
     ).toBe('world');
+  });
+
+  it('the world shown is another one in each scene and after all that covered it, and none meanwhile', async () => {
+    const { game, openPanel, world } = await setup();
+    const seen = [world()];
+    const next = () => {
+      const now = world();
+      expect(world()).toBe(now); // asked again, it is the same one
+      expect(seen).not.toContain(now);
+      seen.push(now);
+    };
+    for (const [cover, uncover] of [
+      [() => openPanel(true), () => openPanel(false)],
+      [() => game.pause(), () => game.resume()],
+    ] as const) {
+      cover();
+      expect(world()).toBeNull();
+      uncover();
+      next();
+    }
+    const loading = game.scenes.load('physics-lab');
+    expect(world()).toBeNull();
+    await loading;
+    next();
+    game.state.session.sceneId = 'simlab-hub'; // through a door
+    next();
+  });
+
+  it('through a door a key pressed in that frame stays pressed, also with a fist beside it', async () => {
+    const { game } = await setup();
+    const { input } = game;
+    input.press('interact');
+    input.release('interact');
+    input.tap('interact');
+    input.tap('jump');
+    input.dropTaps();
+    expect([input.wasPressed('interact'), input.wasPressed('jump')]).toEqual([true, false]);
+    input.tap('jump');
+    input.press('jump');
+    input.dropTaps();
+    expect(input.wasPressed('jump')).toBe(true);
+  });
+
+  it('the camera goes off in the main menu, and stays on from room to room', async () => {
+    const { game, stops } = await setup();
+    const before = stops();
+    await game.scenes.load('simlab-hub');
+    expect(stops()).toBe(before);
+    await game.scenes.load('main-menu');
+    expect(stops()).toBe(before + 1);
   });
 
   it.each([1, 2] as const)(

@@ -16,7 +16,8 @@ import {
 import { matchLibrary } from '../data/reactions';
 import { formatFormula, ionSuggestion } from '../formula';
 import { IonNote } from './IonNote';
-import { selectReaction, useReactionStore } from './store';
+import { balanceRun, coefficientsAt } from './balanceStory';
+import { selectReaction, useReactionStore, writeEquation } from './store';
 import '../chem.css';
 
 const CARD: ScienceCardData = {
@@ -78,7 +79,7 @@ export function BalanceStage() {
           value={text}
           spellCheck={false}
           onChange={(e) => {
-            useReactionStore.setState({ equation: e.target.value });
+            writeEquation(e.target.value);
           }}
         />
       </label>
@@ -93,12 +94,7 @@ export function BalanceStage() {
       )}
       {outcome.kind === 'result' && (
         <>
-          <IonNote
-            eq={outcome.eq}
-            onFix={(equation) => {
-              useReactionStore.setState({ equation });
-            }}
-          />
+          <IonNote eq={outcome.eq} onFix={writeEquation} />
           <ResultView eq={outcome.eq} result={outcome.result} />
         </>
       )}
@@ -108,6 +104,8 @@ export function BalanceStage() {
 
 function ResultView({ eq, result }: { eq: ParsedEquation; result: BalanceResult }) {
   const Lz = useLocalized();
+  const course = useReactionStore((s) => s.course);
+  const text = useReactionStore((s) => s.equation);
   const species = [...eq.reactants, ...eq.products];
   const match = matchLibrary(
     eq.reactants.map((s) => s.text),
@@ -136,14 +134,24 @@ function ResultView({ eq, result }: { eq: ParsedEquation; result: BalanceResult 
     );
   }
   const c = result.coefficients;
+  // The coefficients on screen: the answer, or how far the story has come to it.
+  const run = balanceRun(text);
+  const { whole, growing } = coefficientsAt(c, run, course);
   const side = (list: typeof eq.reactants, offset: number) =>
     list
       .map(
         (s, i) =>
-          `${(c[offset + i] ?? 1) > 1 ? String(c[offset + i]) : ''}${formatFormula(s.text)}`,
+          `${(whole[offset + i] ?? 1) > 1 ? String(whole[offset + i]) : ''}${formatFormula(s.text)}`,
       )
       .join(' + ');
   const { rows, labels } = conservationMatrix(eq);
+  const atoms = rows.map((row, k) => {
+    const sums = (n: readonly number[]) => {
+      const left = row.slice(0, eq.reactants.length).reduce((s, a, i) => s + a * (n[i] ?? 0), 0);
+      return { left, right: left - row.reduce((s, a, i) => s + a * (n[i] ?? 0), 0) };
+    };
+    return { label: labels[k] ?? '', ...sums(whole), bar: sums(growing), full: sums(c).left };
+  });
   // An omitted coefficient is 1. No verdict while a charge may have been read as a count.
   const given =
     species.some((s) => s.given !== null) && species.every((s) => ionSuggestion(s.text) === null)
@@ -155,11 +163,25 @@ function ResultView({ eq, result }: { eq: ParsedEquation; result: BalanceResult 
     : null;
   return (
     <>
-      <p className="rx-eq rx-eq--big" aria-live="polite">
+      <p className="rx-eq rx-eq--big" aria-live={course === null ? 'polite' : 'off'}>
         {side(eq.reactants, 0)} {eq.reversible ? '⇌' : '→'} {side(eq.products, eq.reactants.length)}
       </p>
+      {run && (
+        <p className="small muted" style={course === null ? { visibility: 'hidden' } : undefined}>
+          {Lz(
+            L(
+              'Minh họa: app tự chọn thứ tự thêm hệ số; chỉ bộ hệ số cuối cùng là lời giải.',
+              'Illustration: the app chooses the order of adding; only the final coefficients are the answer.',
+            ),
+          )}
+        </p>
+      )}
       {givenOk !== null && (
-        <p className={givenOk ? 'small' : 'chem-note chem-note--warn'}>
+        // "Above" are the right ones only once the story is over.
+        <p
+          className={givenOk ? 'small' : 'chem-note chem-note--warn'}
+          style={course === null ? undefined : { visibility: 'hidden' }}
+        >
           {givenOk
             ? Lz(L('Hệ số bạn nhập đúng.', 'Your coefficients are correct.'))
             : Lz(
@@ -180,28 +202,36 @@ function ResultView({ eq, result }: { eq: ParsedEquation; result: BalanceResult 
             <th scope="col" className="num">
               {Lz(L('Vế trái', 'Left'))}
             </th>
+            <th scope="col">
+              <span className="sr-only">{Lz(L('So sánh', 'Compared'))}</span>
+            </th>
             <th scope="col" className="num">
               {Lz(L('Vế phải', 'Right'))}
             </th>
+            <th scope="col" className="rx-bars" aria-hidden="true" />
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, k) => {
-            const left = row
-              .slice(0, eq.reactants.length)
-              .reduce((s, a, i) => s + a * (c[i] ?? 0), 0);
-            const right = -row
-              .slice(eq.reactants.length)
-              .reduce((s, a, i) => s + a * (c[eq.reactants.length + i] ?? 0), 0);
-            const label = labels[k] ?? '';
-            return (
-              <tr key={label}>
-                <th scope="row">{label === 'charge' ? Lz(L('Điện tích', 'Charge')) : label}</th>
-                <td className="num">{left}</td>
-                <td className="num">{right}</td>
-              </tr>
-            );
-          })}
+          {atoms.map(({ label, left, right, bar, full }) => (
+            <tr key={label}>
+              <th scope="row">{label === 'charge' ? Lz(L('Điện tích', 'Charge')) : label}</th>
+              <td className="num">{left}</td>
+              <td className={left === right ? 'rx-bars__same' : 'rx-bars__not'}>
+                {left === right ? '=' : '≠'}
+              </td>
+              <td className="num">{right}</td>
+              <td className="rx-bars" aria-hidden="true">
+                {[bar.left, bar.right].map((v, side) => (
+                  <span
+                    key={side}
+                    style={{
+                      width: `${String(Math.min(100, (Math.abs(v) / Math.max(1, Math.abs(full))) * 100))}%`,
+                    }}
+                  />
+                ))}
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
       {match?.exact ? (

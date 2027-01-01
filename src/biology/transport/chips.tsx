@@ -5,6 +5,7 @@ import { C } from '@/core/constants';
 import { L } from '../common';
 import { useFmt } from '../fmt';
 import { Segmented } from '../ui';
+import { transportClock } from './clock';
 import { RHO, useOsmosis } from './osmosisData';
 import { useTransport } from './store';
 
@@ -24,6 +25,7 @@ export function TransportChips() {
         ]}
         onChange={(mode) => {
           useTransport.setState({ mode });
+          transportClock.open();
         }}
       />
       <button
@@ -31,6 +33,7 @@ export function TransportChips() {
         className="btn"
         onClick={() => {
           useTransport.setState((s) => ({ run: s.run + 1 }));
+          transportClock.play(true);
         }}
       >
         <RotateCcw size={15} aria-hidden="true" /> {Lz(L('Chạy lại', 'Restart'))}

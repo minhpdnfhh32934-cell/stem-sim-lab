@@ -73,7 +73,7 @@ async function openMitosisTopic(page: Page): Promise<void> {
 async function openStudioBiology(page: Page): Promise<void> {
   await enterStudio(page);
   await page.getByRole('tab', { name: 'Sinh học' }).click();
-  await expect(page.getByRole('heading', { name: /^Nguyên phân 3D/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: /^Nguyên phân 3D/ })).toBeVisible();
 }
 
 const next = (page: Page) => page.getByRole('button', { name: /^Tiếp:/ });
@@ -108,7 +108,7 @@ test('Biology Studio: mitosis lesson end to end, session kept, lab settings give
     'aria-selected',
     'true',
   );
-  await expect(page.getByRole('heading', { name: /^Nguyên phân 3D/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: /^Nguyên phân 3D/ })).toBeVisible();
 
   // Predict: one of the model's stages.
   await expect(next(page)).toBeDisabled();
@@ -177,8 +177,11 @@ test('Biology Studio: mitosis lesson end to end, session kept, lab settings give
   const report = page.getByLabel('Bản xem trước báo cáo');
   await expect(report).toContainText('Số đo từ mô phỏng');
   await expect(report).toContainText('Người học chọn: Kì giữa');
-  await expect(report).toContainText(/Số tâm động nằm trên mặt phẳng xích đạo\s*\|\s*A\s*\|\s*4\b/);
-  await expect(report).toContainText(/Số NST kép\s*\|\s*A\s*\|\s*4\b/);
+  const onPlate = report.getByRole('row', {
+    name: /Số tâm động nằm trên mặt phẳng xích đạo A 4\b/,
+  });
+  await expect(onPlate).toBeVisible();
+  await expect(report.getByRole('row', { name: /Số NST kép A 4\b/ })).toBeVisible();
   expect(await overflowX(page)).toBeLessThanOrEqual(0);
 
   // The regular Mitosis topic opens with the learner's own settings.
@@ -196,9 +199,7 @@ test('Biology Studio: mitosis lesson end to end, session kept, lab settings give
   await page.reload();
   await openStudioBiology(page);
   await expect(page.locator('.studio-steps [aria-current="step"]')).toContainText('Báo cáo');
-  await expect(page.getByLabel('Bản xem trước báo cáo')).toContainText(
-    /Số tâm động nằm trên mặt phẳng xích đạo\s*\|\s*A\s*\|\s*4\b/,
-  );
+  await expect(onPlate).toBeVisible();
   expect(await overflowX(page)).toBeLessThanOrEqual(0);
 
   expect(aiCalls).toEqual([]);

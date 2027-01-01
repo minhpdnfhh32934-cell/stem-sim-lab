@@ -9,11 +9,13 @@ export const BSRC = {
     id: 'sgk-sh10',
     citation:
       'Sách giáo khoa Sinh học 10 (Chương trình GDPT 2018), NXB Giáo dục Việt Nam — chu kì tế bào, nguyên phân, giảm phân, trao đổi chất qua màng',
+    en: 'Sách giáo khoa Sinh học 10 (Chương trình GDPT 2018), NXB Giáo dục Việt Nam — the cell cycle, mitosis, meiosis, transport across membranes',
   },
   sgk12: {
     id: 'sgk-sh12',
     citation:
       'Sách giáo khoa Sinh học 12 (Chương trình GDPT 2018), NXB Giáo dục Việt Nam — cơ sở phân tử, quy luật di truyền, di truyền quần thể, sinh thái',
+    en: 'Sách giáo khoa Sinh học 12 (Chương trình GDPT 2018), NXB Giáo dục Việt Nam — molecular basis, laws of inheritance, population genetics, ecology',
   },
   campbell: { id: 'campbell', citation: 'L. A. Urry et al. — Campbell Biology, Pearson' },
   hartl: {

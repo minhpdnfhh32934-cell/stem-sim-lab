@@ -1,3 +1,4 @@
+import { gone } from '@/biology/view3d/primitives/story';
 import { useMemo } from 'react';
 import { formatNumber } from '@/app/i18n';
 import { useLocalized } from '@/app/i18n/localized';
@@ -25,6 +26,7 @@ import {
   triglycerideSmiles,
 } from './model';
 import { TABS, loadQuestion7, setEster, useEsterStore, type Tab } from './store';
+import { boxesAt, esterClock, groupsOf, ROW, RUNS, type Run } from './story';
 import './ester.css';
 
 const TAB_NAME: Record<Tab, LocalizedText> = {
@@ -104,6 +106,26 @@ function NamesView() {
   );
 }
 
+const PIECE_CLASS = ['ester-row__acyl', 'ester-row__alkoxy'];
+
+/** The atoms of one reaction as groups that change partners. */
+function GroupRow({ e, run }: { e: ReturnType<typeof ester>; run: Run }) {
+  const course = useEsterStore((s) => s.course);
+  const boxes = boxesAt(groupsOf(e, run), gone(course, RUNS.indexOf(run)));
+  return (
+    <svg className="ester-row" viewBox={`0 0 400 ${ROW.height}`} aria-hidden="true">
+      {boxes.map((b, i) => (
+        <g key={i} className={PIECE_CLASS[i]}>
+          <rect x={b.x} y={b.y} width={b.width} height={ROW.box} rx="6" />
+          <text x={b.x + b.width / 2} y={b.y + 17}>
+            {formatFormula(b.piece)}
+          </text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 function ReactionsView() {
   const Lz = useLocalized();
   const { acyl, alkyl } = useEsterStore();
@@ -116,14 +138,17 @@ function ReactionsView() {
         <h3>
           {Lz(L('Thủy phân trong môi trường acid (H⁺, t°)', 'Hydrolysis in acid (H⁺, heat)'))}
         </h3>
+        <GroupRow e={e} run="acid" />
         <p className="ester-eq__text">{equation(acidH.left, acidH.right, true)}</p>
       </div>
       <div className="ester-eq">
         <h3>{Lz(L('Thủy phân trong môi trường base (t°)', 'Hydrolysis by a base (heat)'))}</h3>
+        <GroupRow e={e} run="base" />
         <p className="ester-eq__text">{equation(baseH.left, baseH.right, false)}</p>
       </div>
       <div className="ester-eq">
         <h3>{Lz(L('Ester hóa (H₂SO₄ đặc, t°)', 'Esterification (conc. H₂SO₄, heat)'))}</h3>
+        <GroupRow e={e} run="esterification" />
         <p className="ester-eq__text">
           {equation(
             [`${e.acyl.condensed}COOH`, `${e.alkyl.condensed}OH`],
@@ -227,6 +252,16 @@ export function EsterStage() {
           <strong className="stage__hud-title">{Lz(TITLE)}</strong>
         </span>
         <span className="chem-chip">{Lz(TAB_NAME[tab])}</span>
+        {tab === 'reactions' && (
+          <span className="chem-chip">
+            {Lz(
+              L(
+                'Minh họa: các nhóm nguyên tử đổi chỗ',
+                'Illustration: groups of atoms change partners',
+              ),
+            )}
+          </span>
+        )}
       </div>
       {tab === 'names' && <NamesView />}
       {tab === 'reactions' && <ReactionsView />}
@@ -448,6 +483,7 @@ export function EsterPanel() {
         name={(t) => Lz(TAB_NAME[t])}
         onPick={(t) => {
           setEster({ tab: t });
+          esterClock.open();
         }}
         segmented
       />

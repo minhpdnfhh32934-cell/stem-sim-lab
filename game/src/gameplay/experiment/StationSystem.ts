@@ -539,7 +539,7 @@ interface StationViewBase {
   readonly definition: ExperimentDefinition;
   readonly session: ExperimentSession;
   readonly checklist: readonly ChecklistStep[];
-  /** Index of the first step not done (= checklist length when all are). */
+  /** Index of the step to do now (`nextStep`; = checklist length when all are done). */
   readonly next: number;
   /** Why RUN would be refused now, or null. */
   readonly runBlock: string | null;
@@ -709,6 +709,8 @@ const milestoneKey = (m: ExperimentMilestone) =>
         : m.kind;
 
 const setupKey = (step: string) => `setup.${step}`;
+/** A station reset since its last completed run: kept in a save, or a Continue says it is all done. */
+const RESTARTED = 'restarted';
 
 /** The guide's milestones of a definition (`guideMilestones`), worked out once. */
 const guideMilestoneCache = new WeakMap<ExperimentDefinition, ReadonlySet<string>>();
@@ -1058,7 +1060,11 @@ export class StationSystem implements GameSystem, LiquidRules {
     s.add(
       events.subscribe('ExperimentCompleted', ({ sessionId }) => {
         const station = this.stations.get(sessionId);
-        if (station) this.mark(station, 'completed');
+        if (!station) return;
+        if (this.deps.entityStates.get(station.id, RESTARTED) === true) {
+          this.deps.entityStates.set(station.id, RESTARTED, false);
+        }
+        this.mark(station, 'completed');
       }),
     );
     // A run started by hand on its piece (a trigger, a release, a switch: `runPieceOf`) is its
@@ -1069,6 +1075,8 @@ export class StationSystem implements GameSystem, LiquidRules {
     s.add(
       events.subscribe('ExperimentStarted', ({ sessionId }) => {
         const station = this.stations.get(sessionId);
+        // The new run's results are still to read, whatever was read of an earlier one.
+        if (station) this.progress.get(station.id)?.delete('viewed');
         const way = station ? runPieceOf(station.session.definition)?.way : undefined;
         if (!station || way === undefined || way === 'drive') return;
         for (const step of stepsBeforeRun(station.session.definition)) {
@@ -2916,6 +2924,7 @@ export class StationSystem implements GameSystem, LiquidRules {
       entityStates.set(station.id, `param.${p.id}`, station.session.parameters[p.id] ?? p.default);
     }
     this.progress.delete(station.id);
+    entityStates.set(station.id, RESTARTED, true); // all to do again, though done before
     for (const m of guideMilestonesOf(station.session.definition)) {
       if (entityStates.get(station.id, `milestone.${m}`) === true) {
         entityStates.set(station.id, `milestone.${m}`, false);
@@ -7649,13 +7658,39 @@ export class StationSystem implements GameSystem, LiquidRules {
     }
   }
 
+  /**
+   * The step to do now: the first one not done, but never one left behind — a step before the run
+   * once a run was started, the board to read once anything after it is done, the results of a run
+   * that is gone. An experiment completed in an earlier session (a Continue) has none left.
+   */
+  private nextStep(station: Station, checklist: readonly ChecklistStep[]): number {
+    const { run, definition } = station.session;
+    const steps = definition.procedure;
+    const done = this.progress.get(station.id);
+    const completed = done?.has('completed') ?? false;
+    if (!run && !completed && this.deps.entityStates.get(station.id, RESTARTED) !== true) {
+      const before = this.deps.state.progression.completedExperiments;
+      if (before.includes(definition.id)) return steps.length;
+    }
+    const from = run || completed ? steps.findIndex((s) => s.done.kind === 'completed') : 0;
+    const next = steps.findIndex(({ done: { kind } }, i) => {
+      if (i < from || checklist[i]?.done) return false;
+      if (kind === 'inspected') return !checklist.some((step, at) => at > i && step.done);
+      return kind !== 'viewed' || run !== null || !completed;
+    });
+    return next < 0 ? steps.length : next;
+  }
+
   private describe(station: Station): StationView {
     const done = this.progress.get(station.id);
+    const running = station.session.state === 'running';
     const checklist = station.session.definition.procedure.map((step) => ({
       instruction: this.deps.texts.of(step, 'instruction'),
-      done: done?.has(milestoneKey(step.done)) ?? false,
+      done:
+        (done?.has(milestoneKey(step.done)) ?? false) &&
+        // A run in progress has still to end and to be read, whatever an earlier one did.
+        !(running && (step.done.kind === 'completed' || step.done.kind === 'viewed')),
     }));
-    const next = checklist.findIndex((step) => !step.done);
     const definition = station.session.definition;
     const physical = this.physical(station);
     const assembled = physical
@@ -7668,7 +7703,7 @@ export class StationSystem implements GameSystem, LiquidRules {
       definition,
       session: station.session,
       checklist,
-      next: next < 0 ? checklist.length : next,
+      next: this.nextStep(station, checklist),
       runBlock: this.runBlock(station),
       setup: applying(station).map((step) => ({ step, done: this.setupDone(station, step.id) })),
       assembled,

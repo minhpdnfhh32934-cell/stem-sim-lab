@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import raw from '@data/curriculum_kntt.json';
+import { citationIn } from '@/core/data/dataset';
 import { lessonSims, loadScene, sceneIds } from '../registry';
 import { SRC, VL10_LESSONS, VL11_LESSONS, VL12_LESSONS, sgk10, sgkVl11, sgkVl12 } from './sources';
 
@@ -126,5 +127,17 @@ describe('Vật lí 12 KNTT lessons cited by the Science Cards (#255 grade 12)',
       'Sách giáo khoa Vật lí 12, bộ Kết nối tri thức với cuộc sống, NXB Giáo dục Việt Nam — Bài 4 “Nhiệt dung riêng”, tr. 20–23',
     );
     expect(() => sgkVl12(7)).toThrow();
+  });
+});
+
+describe('the source lines in English', () => {
+  it('a work that is not a Vietnamese textbook is cited without Vietnamese words', () => {
+    for (const s of Object.values(SRC)) {
+      const line = citationIn(s, 'en');
+      if (line.startsWith('Sách giáo khoa')) continue; // a Vietnamese book, by its own name
+      expect(line, s.id).not.toMatch(/[ăâđêôơưàáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵấầẩẫậếềểễệốồổỗộ]/i);
+    }
+    expect(citationIn(SRC.hallidayCircular, 'en')).toContain('ch. 6 (centripetal force)');
+    expect(citationIn(SRC.hallidayCircular, 'vi')).toContain('ch. 6 (lực hướng tâm)');
   });
 });

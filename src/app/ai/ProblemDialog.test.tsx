@@ -2,12 +2,13 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildDraft } from '@/ai/draft';
+import { setTransportForTests, type LlmTransport } from '@/ai/transport';
 import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { useWorkspaceStore } from '@/app/workspaceStore';
 import { loadScene } from '@/physics/registry';
 import golden from '../../../tests/golden/physics.json';
-import { closeAnalyze, openManual, useAnalyzeStore } from './analyze';
+import { analyze, closeAnalyze, openManual, useAnalyzeStore } from './analyze';
 import { ProblemDialog } from './ProblemDialog';
 
 const LEFT_ANGLE = 'Góc giữa dây trái và phương thẳng đứng';
@@ -237,5 +238,54 @@ describe('the confirmation table takes every number a simulation can run with', 
     });
     expect(screen.getByText(/Chu kì.*không dùng tới/)).toBeInTheDocument();
     expect(screen.queryByText(/Chu kì.*vẫn dùng đúng số này/)).toBeNull();
+  });
+});
+
+describe('a problem that may be a cry for help', () => {
+  const card = () => screen.queryByRole('region', { name: 'Nếu bạn đang không ổn' });
+  afterEach(() => {
+    useWorkspaceStore.setState({ problemText: '' });
+    setTransportForTests(null);
+  });
+
+  it('it belongs to the problem that was submitted, not to what is in the box since', async () => {
+    const offline = { chat: () => Promise.reject(new Error('offline')) };
+    setTransportForTests(offline as unknown as LlmTransport);
+    render(<ProblemDialog />);
+    const [cry, plain] = ['em uống hết vỉ thuốc rồi', 'Một vật rơi tự do từ độ cao 20 m.'];
+    for (const [submitted, typed] of [
+      [cry, plain],
+      [plain, cry],
+    ] as const) {
+      await act(() => analyze(submitted));
+      act(() => {
+        useWorkspaceStore.setState({ problemText: typed });
+      });
+      expect(card() !== null, submitted).toBe(submitted === cry);
+    }
+  });
+
+  it('shows the support card above what was read; a plain problem and the manual mode do not', async () => {
+    await openCd01();
+    expect(card()).toBeNull();
+    act(() => {
+      useAnalyzeStore.setState({ submitted: 'em uống hết vỉ thuốc rồi' });
+    });
+    expect(card()).toHaveTextContent('096 306 1414');
+    act(() => {
+      useAnalyzeStore.setState({
+        phase: 'unsupported',
+        unsupported: { reason: '', parts: [] },
+      } as never);
+    });
+    expect(card()).not.toBeNull();
+    act(() => {
+      useAnalyzeStore.setState({ phase: 'error', error: { code: 'network', detail: '' } });
+    });
+    expect(card()).not.toBeNull();
+    act(() => {
+      useAnalyzeStore.setState({ mode: 'manual' });
+    });
+    expect(card()).toBeNull();
   });
 });

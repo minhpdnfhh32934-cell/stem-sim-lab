@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openLab } from './nav';
+import { openingRunOver, openLab, timeBar } from './nav';
 
 const TOPICS = [
   'Thành phần của nguyên tử',
@@ -105,7 +105,7 @@ test('reaction mechanism: stepping shows bond changes and the illustrative label
   await page.getByRole('button', { name: 'Thư viện phản ứng đã kiểm chứng', exact: true }).click();
   await page.getByRole('option', { name: /SN2/ }).click();
   await expect(page.getByText('Đứt: C1–Br2', { exact: true })).toBeVisible();
-  await page.getByRole('slider', { name: 'Tiến trình phản ứng' }).fill('0.5');
+  await timeBar(page).slider.fill('0.5');
   await expect(
     page
       .locator('.rx-status')
@@ -140,7 +140,10 @@ test('titration: dragging the NaOH volume changes the pH and the indicator, fits
   await openChemistry(page);
   await page.getByRole('button', { name: 'Chuẩn độ acid – base', exact: true }).click();
   const readout = page.locator('.tit-readout');
-  await expect(readout.getByText('1,00', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(readout).toBeVisible({ timeout: 20_000 });
+  await openingRunOver(page);
+  await page.getByRole('slider', { name: /Thể tích NaOH/ }).fill('0');
+  await expect(readout.getByText('1,00', { exact: true })).toBeVisible();
   await expect(readout.getByText(/không màu/)).toBeVisible();
   await page.getByRole('slider', { name: /Thể tích NaOH/ }).fill('12');
   await expect(readout.getByText(/hồng tím/)).toBeVisible();
@@ -170,4 +173,65 @@ test('equilibrium: the energy diagram follows Eₐ and is labelled qualitative, 
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('periodic table: the last row stands above the time bar, the legend clear of the group numbers', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.addInitScript(() => {
+    const key = 'stemsim.settings';
+    const saved = JSON.parse(localStorage.getItem(key) ?? '{"state":{},"version":3}') as {
+      state: object;
+    };
+    localStorage.setItem(
+      key,
+      JSON.stringify({ ...saved, state: { ...saved.state, locale: 'en' } }),
+    );
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: /Virtual Lab/ }).click();
+  await page.getByRole('radio', { name: 'Chemistry' }).click();
+  await page.getByRole('button', { name: /^Periodic table/ }).click();
+  const legend = page.locator('.pt__legend');
+  await expect(legend).toBeVisible({ timeout: 20_000 });
+  // The app is drawn in Windows' Segoe UI; the fallback of the Linux runner is far wider and breaks the
+  // lines above the table. Arial has the same widths on both (Liberation Sans on Linux).
+  await page.addStyleTag({ content: ':root { --font-sans: Arial, sans-serif !important; }' });
+  const { last, bar, touching } = await page.evaluate(() => {
+    /** The boxes of its lines of text: 16 px high around signs of about 9 px. */
+    const lines = (e: Element) => {
+      const range = document.createRange();
+      const words = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+      const all: DOMRect[] = [];
+      while (words.nextNode()) {
+        range.selectNodeContents(words.currentNode);
+        all.push(...range.getClientRects());
+      }
+      return all;
+    };
+    const numbers = [...document.querySelectorAll('.pt *')]
+      .filter((e) => !e.children.length && /^([3-9]|1[0-2])$/.test(e.textContent.trim()))
+      .flatMap(lines);
+    const top = Math.min(...numbers.map((n) => n.top));
+    const names = [...document.querySelectorAll('.pt__legend-item')].flatMap(lines);
+    const lr = [...document.querySelectorAll('main button')].find((e) =>
+      /103\s*Lr/.test(e.textContent),
+    );
+    return {
+      last: lr?.getBoundingClientRect().bottom ?? Infinity,
+      bar: document.querySelector('input[type="range"]')?.getBoundingClientRect().top ?? 0,
+      touching: Math.max(
+        ...numbers
+          .filter((n) => n.top < top + 4)
+          .flatMap((n) =>
+            names
+              .filter((a) => a.left < n.right && a.right > n.left && a.bottom > n.top)
+              .map((a) => n.bottom - a.top),
+          ),
+      ),
+    };
+  });
+  expect(last).toBeLessThanOrEqual(bar);
+  expect(touching).toBeLessThan(3);
 });

@@ -1,7 +1,7 @@
 /**
  * Transient state of the 3D view of "Động học enzyme" (not saved, not tracked by undo): the time
- * of the time course `t` (min), the [S] cursor `s` (mM; null = the apparent Km), playback, the
- * picked enzyme or particle, the camera mode, the close-up's enzyme and the name labels. Saved inputs (the model's
+ * of the time course `t` (min), the [S] cursor `s` (mM; null = the apparent Km), both on the
+ * time bar and shared with the 2D plots, the picked enzyme or particle, the camera mode, the close-up's enzyme and the name labels. Saved inputs (the model's
  * parameters, the plot shown, 3D on/off) live in the lesson's store (`useEnzyme`).
  */
 import { createLesson3DStore } from '../../view3d/lessonStore';

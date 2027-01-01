@@ -364,7 +364,7 @@ chưa có giáo viên duyệt.
   kì em cho là trả lời câu hỏi. Sau đó làm **Tìm bộ phận theo chức năng**: chọn bộ phận trong hình
   (hoặc trong danh sách), bấm **Trả lời** cho từng chức năng rồi **Kiểm tra**. Trong bài, loại tế bào
   và bộ NST được giữ cố định. Máy không vẽ được 3D (hoặc đặt chất lượng Thấp) thì hiện hình 2D: chuyển
-  kì bằng nút **Bước trước** / **Bước tiếp theo** trên hình và chọn bộ phận trong danh sách **Bộ phận
+  kì bằng thanh thời gian dưới hình và chọn bộ phận trong danh sách **Bộ phận
   tế bào**. Trả lời đủ các chức năng và bấm **Kiểm tra** là sang được bước Quan sát; chức năng nào
   chưa đúng được đánh dấu để em sửa.
 - **Soạn bài:** **Tạo bài mới** → chọn môn → điền phần chữ (tiếng Việt bắt buộc, tiếng Anh không bắt
@@ -677,11 +677,11 @@ Khi dùng AI:
   để đo khoảng cách hoặc góc. Ô **Lọc theo nhóm chức** ở cột phải liệt kê các phân tử hữu cơ có một nhóm
   chức (alcohol, aldehyde, carboxylic acid, ester, amine…); bấm một phân tử để mở hình 3D. Nhóm chức
   được tìm sẵn từ cấu trúc phân tử và đang chờ giáo viên duyệt.
-- **Thư viện phản ứng:** chọn phản ứng ở cột phải. Phản ứng có cơ chế có thanh phát: tua từng bước,
-  xoay 3D; liên kết đứt màu cam, liên kết tạo màu xanh lá.
+- **Thư viện phản ứng:** chọn phản ứng ở cột phải. Phản ứng có cơ chế: thanh thời gian phát và
+  tua từng bước, xoay 3D; liên kết đứt màu cam, liên kết tạo màu xanh lá.
 - **Cân bằng phương trình:** gõ ví dụ `Fe + O2 -> Fe2O3`. Điện tích: `Fe^3+`, `SO4^2-`.
-- **Chuẩn độ acid – base** (chương Phản ứng hóa học): HCl trong cốc, NaOH từ buret, 25 °C. Kéo thanh
-  **thể tích NaOH đã thêm** (hoặc bấm hai nút ±) để thấy pH, màu chất chỉ thị (màu minh họa) và câu
+- **Chuẩn độ acid – base** (chương Phản ứng hóa học): HCl trong cốc, NaOH từ buret, 25 °C. Thanh thời
+  gian cho buret chảy từ 0 đến hết. Kéo thanh **thể tích NaOH đã thêm** (hoặc bấm hai nút ±) để thấy pH, màu chất chỉ thị (màu minh họa) và câu
   "trước / tại / sau điểm tương đương". Đồ thị pH theo thể tích có chấm điểm tương đương và hai đường
   nét đứt là khoảng đổi màu của chất chỉ thị. Chế độ Nâng cao chọn được chất chỉ thị (methyl da cam,
   methyl đỏ, bromothymol xanh, phenolphthalein); Cơ bản chỉ hiện nồng độ và thể tích. Hiện chỉ có
@@ -701,11 +701,11 @@ Khi dùng AI:
 
 ## Sinh học
 
-- **Nguyên phân / Giảm phân:** nhấn ▶ hoặc mũi tên để đi qua từng kì. Chọn bộ NST 2n; ở giảm phân
+- **Nguyên phân / Giảm phân:** thanh thời gian bên dưới phát, dừng và đi qua từng kì. Chọn bộ NST 2n; ở giảm phân
   bật/tắt trao đổi chéo và bấm "Sắp xếp ngẫu nhiên lại" để thấy phân li độc lập. Bảng dưới liệt kê
   số NST, cromatit, tâm động, ADN ở mọi kì.
 - **Nguyên phân 3D:** chủ đề Nguyên phân mở hình 3D (nút **3D / 2D** để đổi). Chọn tế bào **Động
-  vật** hoặc **Thực vật**, bấm Phát hoặc **Bước trước / Bước tiếp theo**, chọn tốc độ; kéo chuột để
+  vật** hoặc **Thực vật**; bấm tên một kì trên hình hay dùng thanh thời gian; kéo chuột để
   xoay, bấm vào một bộ phận (NST kép, tâm động, thoi phân bào, trung thể, thành tế bào…) để đọc chức
   năng của nó. Số NST, cromatit, ADN luôn do mô hình đếm; kích thước, vị trí, thời gian chỉ là minh
   họa. Pha S không vẽ thành bước riêng (G2 đã có NST kép). Khi chất lượng hiển thị là Thấp hoặc máy
@@ -820,10 +820,11 @@ phòng thí nghiệm 3D, em nhìn qua mắt người chơi:
   - Giơ **ngón trỏ** để đi tới. Tính từ chỗ vừa giơ ngón: đưa tay chéo lên trái hoặc phải để vừa đi vừa rẽ, sang hẳn một bên để xoay tại chỗ, lên thẳng để chạy. Hạ tay thấp hơn vẫn đi tới. Muốn dừng thì hạ tay cho lòng bàn tay ra khỏi mép dưới của khung hình.
   - Giơ **ngón trỏ và ngón giữa thành chữ V** để lùi. Tính từ chỗ vừa giơ V: giữ tay ở giữa để lùi thẳng, đưa tay sang hẳn một bên để xoay tại chỗ, chéo lên để vừa lùi vừa rẽ. Lùi không chạy.
   - **Xòe tay** rồi di chuyển để nhìn quanh. Muốn nhìn lên hay xuống thì giơ tay lên xong, dừng một nhịp rồi mới đưa. Muốn quay thêm thì hạ thẳng tay xuống hẳn, rồi giơ lên ở chỗ cũ và xòe lại.
-  - **Nắm tay** là một lần bấm phím E: cầm, mở cửa, bấm nút. Muốn bấm lần nữa thì xòe tay ra nửa giây rồi nắm lại. Đang cầm đồ thì nắm rồi mở tay để đặt xuống.
+  - **Nắm tay** là một lần bấm phím E: cầm, mở cửa, bấm nút. Muốn bấm lần nữa thì xòe tay ra nửa giây rồi nắm lại. Đang cầm đồ thì nắm rồi mở tay để đặt xuống. Ngắm lệch một chút vẫn được: vật nào sáng lên và có lời nhắc thì nắm tay sẽ lấy vật đó. Vật có hai việc trở lên thì hiện các nút lớn: đưa tay tới nút, nắm rồi xòe để chọn.
+  - **Kéo bằng nắm tay:** nắm tay vào núm hay bộ phận kéo được của dụng cụ, giữ tay nắm rồi đưa tay: bộ phận đó đi theo tay. Xòe tay để thả.
   - **Vung nắm tay (thử nghiệm):** tay vẫn nắm mà đẩy mạnh tới trước thì ném vật đang cầm, vung sang trái hay phải thì đổi ô đồ, vung nhanh lên thì nhảy. Đưa tay về chỗ cũ không tính là vung ngược lại. Phần này còn hay bỏ sót, nhất là trên máy chậm; phím và chuột luôn dùng được.
-  - Khi một bảng đang mở (bàn thí nghiệm, túi đồ, máy tính, hội thoại…), bàn tay là con trỏ: nắm tay để bấm, xòe tay để thả, nắm rồi kéo lên xuống để cuộn; lúc đó tay không làm nhân vật đi hay nhìn. Rót, mở túi đồ và kéo bộ phận của dụng cụ thí nghiệm vẫn dùng phím và chuột. Tắt camera bằng nút ở góc dưới bên phải (bấm Esc để hiện chuột) hoặc **Thôi dùng tay**.
-  - Lần đầu bật camera mỗi khi mở SimLab, góc dưới bên phải có phần **làm quen** ngắn: em lần lượt giơ ngón trỏ, giơ ngón trỏ và ngón giữa thành chữ V, xòe tay, nắm tay, rồi hạ tay ra khỏi khung hình. Giữ yên mỗi dáng khoảng nửa giây là qua bước. Lúc này nhân vật đứng yên. Đã quen thì bấm **Bỏ qua**; muốn tập lại thì bấm **Làm quen lại**.
+  - Khi một bảng đang mở (bàn thí nghiệm, túi đồ, máy tính, hội thoại…), bàn tay là con trỏ: nắm tay để bấm, xòe tay để thả, nắm rồi kéo lên xuống để cuộn; lúc đó tay không làm nhân vật đi hay nhìn. Rót và mở túi đồ vẫn dùng phím và chuột. Tắt camera bằng nút ở góc dưới bên phải (bấm Esc để hiện chuột) hoặc **Thôi dùng tay**.
+  - Lần đầu bật camera mỗi khi mở SimLab, góc dưới bên phải có phần **làm quen** ngắn: em lần lượt giơ ngón trỏ, giơ ngón trỏ và ngón giữa thành chữ V, xòe tay, nắm tay, nắm tay đưa sang bên rồi xòe ra (kéo và thả), rồi hạ tay ra khỏi khung hình. Giữ yên mỗi dáng khoảng nửa giây là qua bước; bước kéo thì qua khi em xòe tay. Lúc này nhân vật đứng yên. Đã quen thì bấm **Bỏ qua**; muốn tập lại thì bấm **Làm quen lại**.
 - Bấm **Về SimLab** trong menu chính của trò chơi để quay lại (đang chơi: Esc → **Về màn hình chính** → **Về SimLab**). Lượt chơi được lưu trên máy này.
 
 **Chơi chung trong cùng mạng (LAN):** bấm **Chơi** → **Chơi nhiều người**. Một máy tạo phòng; các máy

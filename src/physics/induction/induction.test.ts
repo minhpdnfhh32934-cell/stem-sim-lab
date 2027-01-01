@@ -13,6 +13,7 @@ import {
   phase0,
   piFraction,
   threePhaseAt,
+  timeUnit,
   type Generator,
 } from './model';
 import { generatorOf, setInduction, useInductionStore } from './store';
@@ -84,5 +85,12 @@ describe('electromagnetic induction (VL12 Bài 16–17)', () => {
     expect(inductionCard().sources.map((s) => s.id)).toEqual(
       expect.arrayContaining([sgkVl12(16).id, sgkVl12(17).id]),
     );
+  });
+
+  it('one step of the clock never reads as 0, at any frequency of the field', () => {
+    for (const f of [0.01, 1, 50, 100, 101, 1000, 1e4]) {
+      const { per, digits } = timeUnit(1 / f);
+      expect(Number((per / f / 24).toFixed(digits)), `${String(f)} Hz`).toBeGreaterThan(0);
+    }
   });
 });

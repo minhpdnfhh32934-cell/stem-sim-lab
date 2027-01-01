@@ -249,8 +249,13 @@ cả hai bản.
     mở đủ để nhìn vào; trước đó sàn đen khoảng 0,7 s sau bước chân đầu tiên;
   - đứng ở sảnh lúc mặt trời lặn hoặc mọc: 986 đến 1425 ms → 19 đến 22 ms. Đèn mặt trời của thành phố trước đó bị tắt hẳn, số đèn
     đổi nên mọi chương trình vẽ biên dịch lại trong một khung; nay đèn vẫn còn và chỉ giảm độ sáng về 0.
-- **Chưa sửa:** đổi mức chất lượng lần đầu trong lúc chơi vẫn đứng hình: Vừa → Thấp 1,5 s, Vừa → Cao 8 s (mọi vật liệu biên dịch
-  trong một khung). Các lần đổi lại về sau dưới 50 ms.
+- **Lần đầu vào thế giới sau khi cài (30/12/2026):** màn trắng 5,4 đến 9,2 s → 3,5 đến 4,5 s (bốn lượt mỗi bản, xen kẽ, hồ sơ
+  trình duyệt mới, "Chơi tiếp" ở khu Vật lí, mức Vừa, RTX 5060, máy đang bận việc khác). Phần lớn thời gian đó trang ngồi chờ card
+  biên dịch chương trình vẽ. Nay 47 chương trình của những gì ở gần làm dưới màn trắng (trước: 67); chương trình của các phòng ở xa
+  làm dần sau khi màn trắng tan. Đứng yên 10 giây đầu không có khung nào quá 40 ms; chưa đo lúc chạy ngay sang phòng xa.
+- **Chưa sửa:** đổi mức chất lượng lần đầu trong lúc chơi vẫn đứng hình: Vừa → Cao 8 đến 12 s, rồi Cao → Thấp 1,7 s (mọi vật liệu
+  biên dịch lại). Đã thử giữ hình cũ trong lúc biên dịch trước (một lượt đo): trang còn chạy được 5,3 s rồi vẫn đứng 7,3 s, tổng
+  thời gian chờ như cũ, nên không giữ cách này. Các lần đổi lại về sau 0,2 s.
 
 ## Lượt tối ưu trước ngày nộp (#481, 25/12/2026)
 
@@ -334,8 +339,11 @@ GPU chỉ khi tên model của renderer WebGL2 trên từng canvas của task m�
 nếu thiếu canvas hoặc có renderer không rõ, worker dùng CPU và không truyền canvas cho task. Card tích hợp, phần mềm
 và renderer bị che tên luôn dùng CPU. Nếu khởi tạo task bằng GPU lỗi, worker báo lỗi để trang tạo một worker mới
 chỉ dùng CPU; nó không thử lại trong worker cũ. MediaPipe vẫn đưa mỗi khung hình qua một ngữ cảnh WebGL nhỏ để đổi
-định dạng (thư viện bản 1.2.3 không có cách khác). Tần số tối đa theo mức chất lượng: Cao 30, Vừa 30, Thấp 20 khung hình/giây (trang ghi dữ liệu giữ Thấp 10 như trước); tính xong một khung
-thì gửi ngay ảnh mới nhất của camera, không chờ hết nhịp và không gửi một ảnh hai lần. Khi 8 khung liên
+định dạng (thư viện bản 1.2.3 không có cách khác). Tần số tối đa theo mức chất lượng: Cao 30, Vừa 30, Thấp 20 khung hình/giây (trang ghi dữ liệu giữ Thấp 10 như trước); mỗi ảnh mới
+của camera được xét ngay khi nó tới (hay khi tính xong khung trước): đủ nhịp thì gửi luôn, còn quá sớm thì bỏ qua và chờ ảnh sau, không gửi một ảnh
+cũ hay một ảnh hai lần (`nextDue`, 28/12/2026). Mỗi ảnh gửi đi vẫn tốn trọn một nhịp và chỉ một khung được tính một lúc, nên máy
+chậm không bị giao nhiều việc hơn trước. Tính trên máy với camera giả 30 ảnh/giây, tuổi trung bình của ảnh lúc gửi: ở 20 lần/giây 16,5 → 2 ms;
+ở 30 lần/giây có lúc trang bị khựng 5,0 → 2,2 ms; chưa đo bằng camera thật. Khi 8 khung liên
 tiếp chậm hơn 1,5 lần nhịp của nó, tracker tự hạ một bậc (30 → 20 → 10); khi số khung vừa với
 bậc trên nhiều hơn số khung trễ 30 khung thì lên lại (trang ghi dữ liệu vẫn cần 30 khung liên tiếp). Nó **không** hạ mức chất lượng của sân khấu và không đụng tới mô phỏng; thanh trạng
 thái (và `PerfNotes` khi trình chiếu) nói "Nhận dạng tay chậm lại để máy chạy kịp". Trong bài học, vai và cánh

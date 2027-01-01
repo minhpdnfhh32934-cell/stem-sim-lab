@@ -8,7 +8,8 @@ import { create } from 'zustand';
 export interface Lesson3DUi<Sel, Cam extends string> {
   /** Playback time in seconds (0 … the lesson's total). */
   t: number;
-  playing: boolean;
+  /** Endless lessons (#205 C5): how many whole spans the run has behind it. */
+  page: number;
   selected: Sel | null;
   camera: Cam;
   /** Incremented to ask the view to re-frame the camera ("Đặt lại góc nhìn"). */
@@ -28,7 +29,7 @@ export function createLesson3DStore<Sel, Cam extends string, Extra extends objec
 ) {
   return create<Lesson3DUi<Sel, Cam> & Extra>()(() => ({
     t: 0,
-    playing: false,
+    page: 0,
     selected: null,
     camera,
     viewNonce: 0,

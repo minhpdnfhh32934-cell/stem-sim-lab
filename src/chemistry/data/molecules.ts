@@ -59,7 +59,10 @@ export type Bond = z.infer<typeof BondSchema>;
 
 const dataset = loadDataset('molecules', MoleculeSchema, raw);
 export const MOLECULES: readonly Molecule[] = dataset.items;
-export const MOLECULES_SOURCE: Source = dataset.source;
+export const MOLECULES_SOURCE: Source = {
+  ...dataset.source,
+  en: '3D structures made with RDKit 2026.03.6 (ETKDG v3 + MMFF94/UFF); hypervalent molecules: ideal VSEPR geometry with bond length = sum of the covalent radii of Cordero 2008. Reference data: NIST CCCBDB (experimental).',
+};
 
 export function moleculeById(id: string): Molecule | undefined {
   return MOLECULES.find((m) => m.id === id);

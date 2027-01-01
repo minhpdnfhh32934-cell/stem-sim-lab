@@ -27,6 +27,14 @@ import {
   useComplexStore,
   type ReactionTab,
 } from './store';
+import {
+  complexAt,
+  complexReactionClock,
+  CU_STEPS,
+  ligandsAt,
+  RING,
+  shownComplexes,
+} from './story';
 import './complexes.css';
 
 const GEOMETRY_NAME: Record<string, LocalizedText> = {
@@ -191,25 +199,70 @@ const TAB_NAME: Record<ReactionTab, LocalizedText> = {
   substitution: L('Thế phối tử', 'Ligand substitution'),
 };
 
-/** The Cu²⁺ experiments of tr. 138–139, in order. */
-const CU_STEPS = [
-  { id: 'cu_h2o_6', how: L('Dung dịch CuSO₄', 'CuSO₄ solution') },
-  { id: 'cu_oh_2_h2o_4', how: L('Nhỏ vài giọt dung dịch NH₃', 'A few drops of NH₃') },
-  { id: 'cu_nh3_4_h2o_2', how: L('Nhỏ dung dịch NH₃ đến dư', 'NH₃ until in excess') },
-] as const;
+/** The complex on screen with its ligands around it, those that come and those that have left. */
+function LigandRing() {
+  const Lz = useLocalized();
+  const s = useComplexReactionStore();
+  const row = shownComplexes(s);
+  const at = complexAt(s.course, row.length);
+  const now = at === null ? undefined : row[at];
+  const metal = row[0];
+  if (!metal) return null;
+  const { width, height, x, y } = RING;
+  return (
+    <figure className="cx-ring">
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-label={now ? complexText(now) : Lz(L('Đang đổi phối tử', 'Ligands changing'))}
+      >
+        {ligandsAt(row, s.course).map((l, i) => (
+          <g
+            key={i}
+            className={l.bound ? 'cx-ring__ligand cx-ring__ligand--on' : 'cx-ring__ligand'}
+          >
+            {l.bound && <line x1={x} y1={y} x2={l.x} y2={l.y} />}
+            <rect x={l.x - 20} y={l.y - 11} width="40" height="22" rx="11" />
+            <text x={l.x} y={l.y + 4}>
+              {ligandText(l.ligand)}
+            </text>
+          </g>
+        ))}
+        <circle cx={x} cy={y} r="20" />
+        <text x={x} y={y + 5} className="cx-ring__metal">
+          {metalText(metal)}
+        </text>
+      </svg>
+      <figcaption>
+        {Lz(
+          L(
+            'Sơ đồ phẳng để đếm phối tử, không phải dạng hình học; thứ tự rời ra và gắn vào chỉ để minh họa.',
+            'A flat scheme to count ligands, not the geometry; the order they leave and join is an illustration.',
+          ),
+        )}
+      </figcaption>
+    </figure>
+  );
+}
 
 function SignsView() {
   const Lz = useLocalized();
+  const course = useComplexReactionStore((s) => s.course);
+  const now = course === null ? -1 : complexAt(course, CU_STEPS.length);
   return (
     <div className="cx-view cx-view--column">
       <h3 className="cx-head">
         {Lz(L('Phức chất của Cu²⁺ (tr. 138–139)', 'Complexes of Cu²⁺ (pp. 138–139)'))}
       </h3>
       <ol className="cx-steps">
-        {CU_STEPS.map((s) => {
+        {CU_STEPS.map((s, i) => {
           const c = complex(s.id);
           return (
-            <li key={s.id} className="cx-step">
+            <li
+              key={s.id}
+              className={i === now ? 'cx-step cx-step--now' : 'cx-step'}
+              aria-current={i === now ? 'step' : undefined}
+            >
               <span className="cx-step__how">{Lz(s.how)}</span>
               <strong className="cx-step__formula">{complexText(c)}</strong>
               <span className="cx-step__colour">{c.colour ? Lz(c.colour) : ''}</span>
@@ -217,6 +270,7 @@ function SignsView() {
           );
         })}
       </ol>
+      <LigandRing />
       <p className="cx-note">
         {Lz(
           L(
@@ -247,24 +301,27 @@ function SubstitutionView() {
   return (
     <div className="cx-view cx-view--column">
       <p className="cx-eq">{substitutionText(s)}</p>
-      <dl className="cx-facts">
-        <dt>{Lz(L('Phối tử bị thế', 'Ligands replaced'))}</dt>
-        <dd>{`${s.leaving_count} ${ligandText(s.leaving)}`}</dd>
-        <dt>{Lz(L('Phối tử mới', 'New ligands'))}</dt>
-        <dd>{`${s.entering_count} ${ligandText(s.entering)}`}</dd>
-        <dt>{Lz(L('Số phối tử', 'Ligand count'))}</dt>
-        <dd className="mono">{`${coordination(before)} → ${coordination(after)}`}</dd>
-        <dt>{Lz(L('Bảo toàn điện tích', 'Charge kept'))}</dt>
-        <dd className="cx-balance">
-          {Lz(substitutionBalanced(s) ? L('Có', 'Yes') : L('Không', 'No'))}
-        </dd>
-        {before.colour && after.colour && (
-          <>
-            <dt>{Lz(L('Màu sắc', 'Colour'))}</dt>
-            <dd>{`${Lz(before.colour)} → ${Lz(after.colour)}`}</dd>
-          </>
-        )}
-      </dl>
+      <div className="cx-swap">
+        <dl className="cx-facts">
+          <dt>{Lz(L('Phối tử bị thế', 'Ligands replaced'))}</dt>
+          <dd>{`${s.leaving_count} ${ligandText(s.leaving)}`}</dd>
+          <dt>{Lz(L('Phối tử mới', 'New ligands'))}</dt>
+          <dd>{`${s.entering_count} ${ligandText(s.entering)}`}</dd>
+          <dt>{Lz(L('Số phối tử', 'Ligand count'))}</dt>
+          <dd className="mono">{`${coordination(before)} → ${coordination(after)}`}</dd>
+          <dt>{Lz(L('Bảo toàn điện tích', 'Charge kept'))}</dt>
+          <dd className="cx-balance">
+            {Lz(substitutionBalanced(s) ? L('Có', 'Yes') : L('Không', 'No'))}
+          </dd>
+          {before.colour && after.colour && (
+            <>
+              <dt>{Lz(L('Màu sắc', 'Colour'))}</dt>
+              <dd>{`${Lz(before.colour)} → ${Lz(after.colour)}`}</dd>
+            </>
+          )}
+        </dl>
+        <LigandRing />
+      </div>
       <p className="cx-note">
         {Lz(
           L(
@@ -307,6 +364,7 @@ export function ReactionsPanel() {
         name={(t) => Lz(TAB_NAME[t])}
         onPick={(t) => {
           setComplexReaction({ tab: t });
+          complexReactionClock.open();
         }}
         segmented
       />
@@ -320,6 +378,7 @@ export function ReactionsPanel() {
           }
           onPick={(sid) => {
             setComplexReaction({ substitution: sid });
+            complexReactionClock.open();
           }}
         />
       )}

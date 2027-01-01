@@ -13,6 +13,7 @@ import { restoreElements, useElements } from './elements/store';
 import { growthClock } from './microbes/clock';
 import { GrowthPanel, GrowthStage } from './microbes/GrowthViews';
 import { restoreGrowth, useGrowth } from './microbes/store';
+import { virusClock } from './virus/clock';
 import { VirusBottom, VirusPanel, VirusStage } from './virus/VirusViews';
 import { restoreVirus, useVirus } from './virus/store';
 
@@ -43,4 +44,5 @@ export const virusStructure: ModuleView = {
   Bottom: VirusBottom,
   bottomTitle: L('Năm giai đoạn nhân lên', 'Five stages of multiplication'),
   state: bindStore(useVirus, ['enveloped', 'stage'], restoreVirus),
+  clock: virusClock,
 };

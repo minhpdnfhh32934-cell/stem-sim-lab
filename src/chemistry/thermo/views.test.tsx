@@ -24,7 +24,7 @@ describe('Biến thiên enthalpy của phản ứng (HH10 Bài 17)', () => {
     expect(screen.getByRole('note')).toHaveTextContent('ΔrH < 0: phản ứng tỏa nhiệt.');
     expect(
       screen.getByRole('img', {
-        name: 'Sơ đồ: sản phẩm thấp hơn chất đầu, ΔrH°298 = −890,2 kJ',
+        name: 'Sơ đồ: sản phẩm thấp hơn chất đầu, ΔrH°298 = −890,2 kJ. Nhiệt tỏa ra: 890,2 kJ',
       }),
     ).toBeInTheDocument();
     expect(screen.getByText('Minh họa, không theo tỉ lệ')).toBeInTheDocument();
@@ -62,6 +62,19 @@ describe('Biến thiên enthalpy của phản ứng (HH10 Bài 17)', () => {
     expect(container).toHaveTextContent('ΔrH°298 = −138,2 − (−314,55) = 176,35 ≈ 176,4 kJ');
     expect(screen.getByRole('note')).toHaveTextContent('ΔrH > 0: phản ứng thu nhiệt.');
     expect(screen.getByRole('note')).not.toHaveClass('chem-note--warn');
+  });
+
+  it('the heat so far is rounded once, from the exact ΔrH; at the end it is ΔrH itself', () => {
+    const heat = () => screen.getByRole('img').getAttribute('aria-label');
+    act(() => {
+      useEnthalpyStore.setState({ id: 'nh4cl-decomp', reacted: 0.4 });
+    });
+    render(<EnthalpyStage />);
+    expect(heat()).toContain('Nhiệt thu vào: 70,5 kJ'); // 0.4 × 176.35, not 0.4 × 176.4
+    act(() => {
+      useEnthalpyStore.setState({ reacted: 1 });
+    });
+    expect(heat()).toContain('Nhiệt thu vào: 176,4 kJ');
   });
 
   it('English: the sums say products and reactants', () => {

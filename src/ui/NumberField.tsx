@@ -17,6 +17,7 @@ export function NumberField({
   min = -Infinity,
   max = Infinity,
   integer = false,
+  says,
   className = 'param__number mono',
 }: {
   label: string;
@@ -32,12 +33,14 @@ export function NumberField({
   max?: number | undefined;
   /** A count of whole things: thousands may be grouped ("1.200", "1 200"); `onChange` gets it rounded. */
   integer?: boolean | undefined;
+  /** What the page says of the number: see `fieldText`. */
+  says?: ((v: number) => unknown) | undefined;
   className?: string;
 }) {
   const t = useT();
   const locale = useSettingsStore((s) => s.locale);
   const hintId = useId();
-  const [text, setText] = useState(() => fieldText(locale, value));
+  const [text, setText] = useState(() => fieldText(locale, value, says));
   const [focused, setFocused] = useState(false);
   // The value the learner typed (null until they type: focusing or an arrow never counts, so a
   // rounded "16,6667" for 16,666… is not "wrong"). When the parent clamped it, say so.
@@ -56,9 +59,9 @@ export function NumberField({
         aria-describedby={
           [describedBy, differs ? hintId : undefined].filter(Boolean).join(' ') || undefined
         }
-        value={focused ? text : fieldText(locale, value)}
+        value={focused ? text : fieldText(locale, value, says)}
         onFocus={() => {
-          setText(fieldText(locale, value));
+          setText(fieldText(locale, value, says));
           setTyped(null);
           setFocused(true);
         }}
@@ -89,11 +92,11 @@ export function NumberField({
         <span id={hintId} className="number-field__hint">
           {bounded
             ? t('params.clampedHint', {
-                value: fieldText(locale, value),
+                value: fieldText(locale, value, says),
                 min: fieldText(locale, min),
                 max: fieldText(locale, max),
               })
-            : fieldText(locale, value)}
+            : fieldText(locale, value, says)}
         </span>
       )}
     </span>

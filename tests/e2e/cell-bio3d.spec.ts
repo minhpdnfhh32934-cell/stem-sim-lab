@@ -77,8 +77,12 @@ test('cell 3D: three cells, a tap opens the part card, names, 3D ↔ 2D', async 
   // the Inspector shows that part's name and function.
   const box = await canvas.boundingBox();
   if (!box) throw new Error('no canvas');
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await expect.poll(async () => (await hook(page))?.state?.selected ?? null).not.toBeNull();
+  // Again if it met no picture: the frame counted above may still be the plant's, and the canvas is
+  // hidden from 150 ms after a change until the new cell is drawn.
+  await expect(async () => {
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    expect((await hook(page))?.state?.selected ?? null).not.toBeNull();
+  }).toPass({ timeout: 30_000 });
   const picked = (await hook(page))?.state?.selected ?? '';
   expect(['membrane', 'cytoplasm']).not.toContain(picked);
   const pressed = panel.locator('.m3d-parts__item[aria-pressed="true"]');

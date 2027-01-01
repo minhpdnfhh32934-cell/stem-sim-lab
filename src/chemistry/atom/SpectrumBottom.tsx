@@ -13,7 +13,8 @@ const VIS_MAX = 750;
 export function SpectrumBottom() {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
-  const { nLower, nUpper } = useBohrStore();
+  const nLower = useBohrStore((s) => s.nLower);
+  const nUpper = useBohrStore((s) => s.nUpper);
   const f = (v: number) =>
     formatNumber(locale, v, { maximumFractionDigits: 2, minimumFractionDigits: 2 });
   const balmer = [3, 4, 5, 6, 7].map((n) => ({ n, nm: transitionWavelength(2, n) * 1e9 }));

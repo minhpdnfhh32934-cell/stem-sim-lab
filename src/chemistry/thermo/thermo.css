@@ -47,8 +47,10 @@
   stroke: var(--text);
   stroke-width: 3;
 }
-.dh-arrow,
-.dh-head {
+.dh-level--now {
+  stroke: var(--stage-accent);
+}
+.dh-arrow {
   fill: none;
   stroke-width: 2;
 }
@@ -57,6 +59,16 @@
 }
 .dh-arrow--endo {
   stroke: var(--chart-1);
+}
+.dh-heat {
+  fill: none;
+  stroke: var(--text-muted);
+}
+.dh-heat--exo {
+  fill: var(--chart-4);
+}
+.dh-heat--endo {
+  fill: var(--chart-1);
 }
 .dh-text {
   fill: var(--text);

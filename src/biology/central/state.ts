@@ -15,8 +15,6 @@ import {
 export interface DogmaState {
   input: string;
   strand: 'coding' | 'template';
-  step: number;
-  playing: boolean;
   kind: 'substitution' | 'insertion' | 'deletion';
   /** 1-based position on the coding strand. */
   pos: number;
@@ -29,8 +27,6 @@ export interface DogmaState {
 export const useDogmaStore = create<DogmaState>()(() => ({
   input: 'TAC ATGGCTTTCAAAGGCTGGTAA GC',
   strand: 'coding',
-  step: 0,
-  playing: false,
   kind: 'substitution',
   pos: 13,
   bases: 'T',

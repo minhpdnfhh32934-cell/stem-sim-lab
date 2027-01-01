@@ -3,6 +3,9 @@ import { sim } from '@/app/sim/runtime';
 import { useSimStore } from '@/app/sim/simStore';
 import { goHome } from '@/app/topics';
 import { useLogistic } from '@/biology/ecology/store';
+import { vseprClock } from '@/chemistry/molecule/clock';
+import { vsepr } from '@/chemistry/molecule/modules';
+import { selectMolecule, useMoleculeStore } from '@/chemistry/molecule/store';
 import { useModuleStore } from '@/modules/moduleStore';
 import { magneticClock } from '@/physics/magnetic/clock';
 import { magneticForce } from '@/physics/magnetic/modules';
@@ -175,6 +178,22 @@ describe('undo around the opening run of a lesson', () => {
     run(30);
     expect(undo()).toBe(true);
     expect([useMagneticStore.getState().B, alpha()]).toEqual([0.05, back]);
+    off();
+    useModuleStore.setState({ active: null });
+  });
+
+  it('a lesson that opens with its own molecule leaves nothing to undo', () => {
+    selectMolecule('co2');
+    useModuleStore.setState({ active: { id: 'vsepr', view: vsepr } });
+    const off = initUndo();
+    vsepr.start?.();
+    vseprClock.open();
+    expect(useMoleculeStore.getState().id).toBe('nh3');
+    vseprClock.rest();
+    expect(useUndoStore.getState()).toEqual({ canUndo: false, canRedo: false });
+    selectMolecule('h2o');
+    expect(undo()).toBe(true);
+    expect(useMoleculeStore.getState().id).toBe('nh3');
     off();
     useModuleStore.setState({ active: null });
   });

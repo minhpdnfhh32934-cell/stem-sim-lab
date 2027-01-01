@@ -3,6 +3,7 @@ import { useLocalized } from '@/app/i18n/localized';
 import { L } from '../common';
 import { useFmt } from '../fmt';
 import { Segmented } from '../ui';
+import { enzymeClock } from './clock';
 import { paramsOf, useEnzymeData } from './data';
 import { apparent } from './enzyme';
 import { useEnzyme } from './store';
@@ -25,20 +26,14 @@ export function EnzymeChips() {
         ]}
         onChange={(view) => {
           useEnzyme.setState({ view });
+          enzymeClock.open();
         }}
       />
       <span className="chem-chip">
         <span>
           {/* Written as in the sliders, hints and chart legend (UI-51). */}
-          Vmax
-          {inhibited ? Lz(L(' (biểu kiến)', ' (apparent)')) : ''} = {fmt(app.vmax)} mM/
-          {Lz(L('phút', 'min'))}
-        </span>
-      </span>
-      <span className="chem-chip">
-        <span>
-          Km
-          {inhibited ? Lz(L(' (biểu kiến)', ' (apparent)')) : ''} = {fmt(app.km)} mM
+          {inhibited ? Lz(L('Biểu kiến: ', 'Apparent: ')) : ''}Vmax = {fmt(app.vmax)} mM/
+          {Lz(L('phút', 'min'))} · Km = {fmt(app.km)} mM
         </span>
       </span>
       {st.view === 'time' && (

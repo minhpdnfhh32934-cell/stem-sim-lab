@@ -77,14 +77,16 @@ describe('unverified data, the same rule in the three studios', () => {
   it('the report and the AI Teacher context list the same items with the same words', () => {
     const rec = mixEvidence(['NaCl', 'AgNO3'], mixOutcome(['NaCl', 'AgNO3']), 1);
     const s = withEngine(createSession(chem, 0), { ...rec, review_status: 'pending' }, null);
-    const labels = unverifiedItems(chem, s).map((i) => unverifiedLabel(i, 'vi'));
-    expect(labels.length).toBeGreaterThan(0);
+    const items = unverifiedItems(chem, s);
+    expect(items.length).toBeGreaterThan(0);
     const report = buildReport({ scenario: chem, session: s, locale: 'vi', generatedAt: 0 });
     const context = studioContextText(chem, s, 'vi');
     expect(report).toContain('## Dữ liệu chưa được kiểm duyệt');
-    for (const l of labels) {
-      expect(report).toContain(`- ${l}`);
-      expect(context).toContain(`- ${l}`);
+    // The AI is told the record's id too; a learner reads only its title.
+    for (const i of items) {
+      expect(report).toContain(`- ${unverifiedLabel(i, 'vi')}`);
+      expect(context).toContain(`- ${unverifiedLabel(i, 'vi', true)}`);
     }
+    expect(report).not.toMatch(/\((reactions|library)/);
   });
 });

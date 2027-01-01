@@ -6,16 +6,22 @@ import { useSettingsStore } from '@/app/settings/settingsStore';
 import type { LocalizedText } from '@/core/data/dataset';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { DH } from '../DH';
-import { L } from '../common';
+import { AT_ONCE, L } from '../common';
 import { formatFormula, ionHint } from '../formula';
 import { signed } from '../redox/oxidation';
+import type { Change } from '../redox/redox';
 import { refusalText } from '../redox/refusal';
+import { gone, stepAt } from '@/biology/view3d/primitives/story';
+import { ease } from '@/biology/division/division3d/math';
 import { nsCard, TITLE } from './card';
+import { nsClock, nsStory } from './clock';
 import {
   AXES,
+  MOVING,
   NS_REACTIONS,
   SUBSTANCES,
   analyse,
+  changesOf,
   place,
   type Element,
   type NsReaction,
@@ -59,11 +65,30 @@ function useAxis() {
   }, [element, extraN, extraS]);
 }
 
+/** The element's atoms on their way along the axis in the chosen reaction. */
+function useOnAxis() {
+  const { reaction, course } = useNsStore();
+  const r = MOVING.find((x) => x.id === reaction);
+  if (!r) return null;
+  const list = changesOf(r).map((c, i) => {
+    const n = Math.abs(c.to - c.from);
+    const u = ease(gone(course, i));
+    return { ...c, n, at: c.from + (c.to - c.from) * u, done: Math.floor(n * u + 1e-9) };
+  });
+  const story = nsStory(reaction);
+  return { r, list, on: list[story ? stepAt(story, course) : 0] };
+}
+
+/** "2 S (H₂S)": the atoms of one change, and the substances they are in at first. */
+const carrier = (c: Change) =>
+  `${String(c.atoms)} ${c.el} (${c.fromSpecies.map(formatFormula).join(', ')})`;
+
 export function NsStage() {
   const Lz = useLocalized();
   const card = useMemo(() => nsCard(), []);
   usePublishCard(card);
   const { element, axis, items } = useAxis();
+  const move = useOnAxis();
   const span = axis.max - axis.min;
   const placed = items.filter((i) => i.placement.ok);
   const refused = items.filter((i) => !i.placement.ok);
@@ -83,6 +108,19 @@ export function NsStage() {
             ),
           )}
         </span>
+        {move?.on && (
+          <span className="chem-chip ns-move__say">
+            <Equation r={move.r} />
+            {' · '}
+            {Lz(
+              L(
+                `${carrier(move.on)}: mỗi nguyên tử đã ${move.on.to > move.on.from ? 'nhường' : 'nhận'} ${String(move.on.done)}/${String(move.on.n)} electron`,
+                `${carrier(move.on)}: each atom has ${move.on.to > move.on.from ? 'given' : 'taken'} ${String(move.on.done)}/${String(move.on.n)} electrons`,
+              ),
+            )}
+          </span>
+        )}
+        {move && move.list.length > 1 && <span className="chem-chip">{Lz(AT_ONCE)}</span>}
       </div>
       <div
         className="ns-axis"
@@ -120,6 +158,26 @@ export function NsStage() {
               {signed(v)}
             </span>
           ))}
+          {move?.list.map((c) => {
+            const pct = (v: number) => ((v - axis.min) / span) * 100;
+            return (
+              <Fragment key={`${String(c.from)}${String(c.to)}`}>
+                <span
+                  className={`ns-move ns-move--${c.to > c.from ? 'up' : 'down'}`}
+                  style={{
+                    left: `${String(pct(Math.min(c.from, c.at)))}%`,
+                    width: `${String(Math.abs(pct(c.at) - pct(c.from)))}%`,
+                  }}
+                />
+                <span
+                  className={`ns-move__atom ns-move--${c.to > c.from ? 'up' : 'down'}`}
+                  style={{ left: `${String(pct(c.at))}%` }}
+                >
+                  {element}
+                </span>
+              </Fragment>
+            );
+          })}
         </div>
         <div className="ns-axis__ends" aria-hidden="true">
           <span>{Lz(L('← tính khử', '← reducing'))}</span>
@@ -297,6 +355,7 @@ export function NsBottom() {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const element = useNsStore((s) => s.element);
+  const reaction = useNsStore((s) => s.reaction);
   return (
     <table className="ns-table">
       <caption className="sr-only">
@@ -310,6 +369,7 @@ export function NsBottom() {
             <DH sub="r" />
           </th>
           <th scope="col">{Lz(L('Số oxi hóa (SimLab tính)', 'Oxidation numbers (computed)'))}</th>
+          <th scope="col">{Lz(L('Trên trục', 'On the axis'))}</th>
         </tr>
       </thead>
       <tbody>
@@ -324,6 +384,21 @@ export function NsBottom() {
             </td>
             <td>
               <Verdict r={r} />
+            </td>
+            <td>
+              {MOVING.includes(r) && (
+                <button
+                  type="button"
+                  className="btn btn--ghost"
+                  aria-pressed={reaction === r.id}
+                  onClick={() => {
+                    setNs({ reaction: r.id });
+                    nsClock.open();
+                  }}
+                >
+                  {Lz(L('Xem', 'Show'))}
+                </button>
+              )}
             </td>
           </tr>
         ))}

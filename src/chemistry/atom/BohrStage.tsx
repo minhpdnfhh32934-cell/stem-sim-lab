@@ -1,12 +1,16 @@
 import { useRef } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { useLocalized } from '@/app/i18n/localized';
 import type { ScienceCardData } from '@/science-card/types';
+import { useClockPlaying } from '@/modules/useClockSpeed';
 import { fontPx } from '@/physics/render/draw';
 import { useCanvas } from '@/ui/canvas/useCanvas';
+import { prefersReducedMotion } from '@/ui/three/availability';
 import { ELEMENTS_SOURCE, electronsPerShell, elementByZ } from '../data/elements';
 import { CSRC, L, usePublishCard } from '../common';
 import { ElementPicker } from '../periodic/ElementPicker';
 import { usePeriodicStore } from '../periodic/store';
+import { bohrClock, shellAngle } from './bohrClock';
 import { bohrLayout } from './bohrLayout';
 import { useBohrStore } from './bohrStore';
 import { transitionWavelength } from './hydrogen';
@@ -60,14 +64,20 @@ export function BohrStage() {
   usePublishCard(CARD);
   const Lz = useLocalized();
   const z = usePeriodicStore((s) => s.selected);
-  const { nLower, nUpper } = useBohrStore();
+  const { nLower, nUpper } = useBohrStore(
+    useShallow((s) => ({ nLower: s.nLower, nUpper: s.nUpper })),
+  );
+  // While it plays the canvas reads the store on every frame, without React.
+  const moving = useClockPlaying(bohrClock) && !prefersReducedMotion();
+  const standing = useBohrStore((s) => (moving ? -1 : s.turn));
   const e = elementByZ(z);
   const shells = e ? electronsPerShell(e) : [];
   const hydrogen = z === 1;
   const overlayRef = useRef<HTMLDivElement>(null);
 
   const canvasRef = useCanvas(
-    ({ ctx, width, height, time, css }) => {
+    ({ ctx, width, height, css }) => {
+      const { turn } = useBohrStore.getState();
       // The chip row overlays the top of the canvas: the picture starts below it.
       const chips = overlayRef.current;
       const top = chips ? chips.offsetTop + chips.offsetHeight + 8 : 64;
@@ -119,7 +129,7 @@ export function BohrStage() {
         ctx.fill();
       };
       if (hydrogen) {
-        const a = time * 0.6;
+        const a = shellAngle(turn, 0, 1);
         drawElectron(cx + radius(nLower - 1) * Math.cos(a), cy + radius(nLower - 1) * Math.sin(a));
         // Transition arrow nUpper → nLower with the photon colour.
         const lam = transitionWavelength(nLower, nUpper) * 1e9;
@@ -148,26 +158,27 @@ export function BohrStage() {
         const my = (y1 + y2) / 2;
         ctx.strokeStyle = col;
         ctx.lineWidth = 2.5;
+        // Whole waves over the round (about one a second): no jump where it starts again.
+        const photon = 2 * Math.PI * 95 * turn;
         ctx.beginPath();
         for (let s = 0; s <= 90; s++) {
           const d = s * 1.4;
           const px =
             mx +
             d * Math.cos(Math.PI / 4) +
-            5 * Math.sin(s * 0.5 - time * 8) * Math.cos(-Math.PI / 4);
+            5 * Math.sin(s * 0.5 - photon) * Math.cos(-Math.PI / 4);
           const py =
             my +
             d * Math.sin(Math.PI / 4) +
-            5 * Math.sin(s * 0.5 - time * 8) * Math.sin(-Math.PI / 4);
+            5 * Math.sin(s * 0.5 - photon) * Math.sin(-Math.PI / 4);
           if (s === 0) ctx.moveTo(px, py);
           else ctx.lineTo(px, py);
         }
         ctx.stroke();
       } else {
         shells.forEach((count2, i) => {
-          const w = 0.5 / (i + 1);
           for (let k = 0; k < count2; k++) {
-            const a = (2 * Math.PI * k) / count2 + time * w;
+            const a = (2 * Math.PI * k) / count2 + shellAngle(turn, i, count2);
             drawElectron(cx + radius(i) * Math.cos(a), cy + radius(i) * Math.sin(a));
           }
           ctx.fillStyle = text;
@@ -176,8 +187,8 @@ export function BohrStage() {
         });
       }
     },
-    true,
-    [z, nLower, nUpper, shells.join(',')],
+    moving,
+    [z, nLower, nUpper, shells.join(','), standing],
   );
 
   return (

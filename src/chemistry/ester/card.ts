@@ -37,6 +37,10 @@ export function esterCard(): ScienceCardData {
     ],
     assumptions: [
       L(
+        'Hình chuyển động xếp lại các nhóm nguyên tử theo chỗ liên kết bị cắt trong cơ chế mà thư viện phản ứng ghi cho ethyl acetate: giữa C của nhóm C=O và O. Đường đi và tốc độ chỉ để minh họa; với gốc tert-butyl trong acid, cơ chế có thể khác.',
+        'The moving picture rearranges groups of atoms by the bond that is cut in the mechanisms the reaction library records for ethyl acetate: between the C of C=O and the O. Paths and speeds are an illustration; with a tert-butyl group in acid the mechanism can differ.',
+      ),
+      L(
         'Tên gọi, ví dụ và câu hỏi theo Bài 1, 2 của sách; danh sách đồng phân gồm các ester no, đơn chức, mạch hở có không quá 5 nguyên tử C.',
         'Names, examples and questions follow lessons 1 and 2 of the book; the isomer list holds the saturated, open-chain esters with at most 5 carbon atoms.',
       ),

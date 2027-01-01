@@ -51,7 +51,7 @@ test('amino acids and peptides: glycine electrophoresis, Val-Gly-Ala', async ({
   await pH.fill('2');
   await pH.press('Enter');
   await expect(page.locator('.amine-panel__migration')).toHaveText(
-    'Dạng cation, di chuyển về cực âm (−)',
+    'Cation di chuyển về cực âm (−)',
   );
   await page.screenshot({ path: testInfo.outputPath('amino-acids.png') });
 

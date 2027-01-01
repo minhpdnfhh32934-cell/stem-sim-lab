@@ -51,6 +51,11 @@ export interface LayoutOptions {
    */
   avoid?: readonly Rect[];
   /**
+   * A label with no room beside `avoid` (the learner zoomed in) goes to the edge, over it, instead
+   * of being left out.
+   */
+  keep?: boolean;
+  /**
    * Screen bounds of separate subjects (cells side by side): a leader never runs across a
    * subject that does not hold its part, so a part's label stays on its own subject's side.
    */
@@ -183,7 +188,11 @@ export function layoutLabels(
   const out: PlacedLabel[] = [];
   /** Labels that would cover data on the side they were tried on. */
   const rejected: LabelAnchor[] = [];
-  const place = (group: LabelAnchor[], side: Side) => {
+  const put = (a: LabelAnchor, x: number, y: number, side: Side) => {
+    const lx = side === 'left' ? x + a.w : x;
+    out.push({ id: a.id, x, y, side, ax: a.x, ay: a.y, lx, ly: y + a.h / 2 });
+  };
+  const place = (group: LabelAnchor[], side: Side, keep = false) => {
     if (group.length === 0) return;
     group.sort((a, b) => a.y - b.y);
     const edge =
@@ -216,12 +225,9 @@ export function layoutLabels(
           ? Math.max(safe.left, Math.min(edge - a.w, safe.right - a.w))
           : Math.min(safe.right - a.w, Math.max(edge, safe.left));
       const x = clear(x0, y, a.w, a.h, side);
-      if (x === null) {
-        rejected.push(a);
-        return;
-      }
-      const lx = side === 'left' ? x + a.w : x;
-      out.push({ id: a.id, x, y, side, ax: a.x, ay: a.y, lx, ly: y + a.h / 2 });
+      if (x !== null) put(a, x, y, side);
+      else if (keep) put(a, side === 'left' ? safe.left : safe.right - a.w, y, side);
+      else rejected.push(a);
     });
   };
   place(left, 'left');
@@ -242,6 +248,23 @@ export function layoutLabels(
     rejected.length = 0;
     place(nextLeft, 'left');
     place(nextRight, 'right');
+  }
+  if (o.keep && rejected.length > 0) {
+    // No room on either side: each at the edge of its own.
+    const placed = new Map(out.map((p) => [p.id, p.side]));
+    const sideOf = (a: LabelAnchor) => placed.get(a.id) ?? (left.includes(a) ? 'left' : 'right');
+    const all = [...left, ...right];
+    out.length = 0;
+    place(
+      all.filter((a) => sideOf(a) === 'left'),
+      'left',
+      true,
+    );
+    place(
+      all.filter((a) => sideOf(a) === 'right'),
+      'right',
+      true,
+    );
   }
   return out;
 }

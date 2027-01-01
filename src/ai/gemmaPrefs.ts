@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { keptIfRoom } from '@/app/storage';
 
 /**
  * How the on-device Gemma runs (Settings → GPU cho Gemma). Which graphics card it uses is
@@ -45,7 +46,7 @@ export const useGemmaPrefs = create<GemmaPrefsState>()(
         const old = saved as Partial<GemmaPrefsState> | null;
         return { ...old, unloadAfterMin: old?.unloadAfterMin || 5 };
       },
-      storage: createJSONStorage(() => localStorage),
+      storage: keptIfRoom(),
       partialize: ({ answerLength, unloadAfterMin }) => ({ answerLength, unloadAfterMin }),
     },
   ),

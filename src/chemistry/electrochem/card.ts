@@ -25,6 +25,10 @@ export function electrochemCard(): ScienceCardData {
     ],
     assumptions: [
       L(
+        'Hình chuyển động vẽ một lượt của phương trình ion đã cân bằng: số nguyên tử, ion và electron đúng theo hệ số. Vị trí, tốc độ và thứ tự các bước chỉ để minh họa; thật ra chúng xảy ra cùng lúc.',
+        'The moving picture draws one round of the balanced ionic equation: its atoms, ions and electrons are the coefficients’. Places, speeds and the order of the steps are an illustration; in fact they happen at the same time.',
+      ),
+      L(
         'Mọi giá trị thế điện cực lấy từ Bảng 15.1 của sách (điều kiện chuẩn); giá trị của cặp 2H₂O/H₂ đo ở pH = 7 nên không đem so sánh với các cặp khác.',
         'Every potential comes from the book’s Table 15.1 (standard conditions); the 2H₂O/H₂ value is at pH 7, so it is not compared with the others.',
       ),
@@ -85,6 +89,10 @@ export function metalCard(): ScienceCardData {
       },
     ],
     assumptions: [
+      L(
+        'Hình chuyển động vẽ một lượt của phương trình ion đã cân bằng: số nguyên tử, ion và electron đúng theo hệ số. Vị trí, tốc độ và thứ tự các bước chỉ để minh họa; thật ra chúng xảy ra cùng lúc.',
+        'The moving picture draws one round of the balanced ionic equation: its atoms, ions and electrons are the coefficients’. Places, speeds and the order of the steps are an illustration; in fact they happen at the same time.',
+      ),
       L(
         'Các quy tắc chỉ dựa vào thế điện cực chuẩn của Bảng 15.1: chúng cho biết phản ứng có thể xảy ra, không cho biết phản ứng nhanh hay chậm.',
         'The rules rest only on Table 15.1’s standard potentials: they tell whether a reaction can happen, not how fast.',

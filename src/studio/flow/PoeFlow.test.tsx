@@ -190,6 +190,10 @@ describe('POE flow with the physics slice', () => {
     expect(report).toHaveTextContent('Số đo từ mô phỏng');
     expect(report).toHaveTextContent(fmtQty('vi', tA?.value ?? NaN, 's'));
     expect(report).toHaveTextContent('Độ cao gấp đôi thì thời gian rơi tăng √2 lần.');
+    // Drawn as a page: headings and a table, not the Markdown of the saved file.
+    expect(within(report).getByRole('heading', { name: 'Số đo từ mô phỏng' })).toBeVisible();
+    expect(within(report).getAllByRole('table').length).toBeGreaterThan(0);
+    expect(report.textContent).not.toMatch(/## |\| ---|phys\./);
     expect(
       useStudioStore.getState().sessions['physics.free-fall-height']?.completedAt,
     ).not.toBeNull();

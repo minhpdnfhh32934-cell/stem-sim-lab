@@ -6,8 +6,12 @@ import type { LocalizedText } from '@/core/data/dataset';
 import { usePublishCard } from '@/modules/usePublishCard';
 import { ActionRow, ChoiceGroup } from '@/ui/ModuleControls';
 import { GROUP_IA, GROUP_IIA, TRANSITION } from '../groups/model';
+import { gone } from '@/biology/view3d/primitives/story';
 import { AlphaCanvas } from './AlphaCanvas';
+import { AT_ONCE } from '../common';
 import { L, METAL_TITLE, metalCard } from './card';
+import { metalClock, metalTest, onlyMayReact } from './clock';
+import { drawMarks, exchange, marksAt, standing, type Plate } from './exchange';
 import { volts } from './format';
 import {
   CONDUCTORS,
@@ -19,7 +23,6 @@ import {
   TEST_METALS,
   couple,
   coupleLabel,
-  metalWith,
   reactionText,
   termText,
   type Couple,
@@ -86,7 +89,7 @@ const metalLabel = (c: Couple, v: string) => `${c.element} (${coupleLabel(c)}, $
 function ReactionsView() {
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
-  const { metal, reagent, salt } = useMetalStore();
+  const { metal, reagent, salt, course } = useMetalStore();
   const m = couple(metal);
   const s = couple(salt);
   const water = m.reacts_with_water_lesson;
@@ -104,7 +107,7 @@ function ReactionsView() {
       </div>
     );
   }
-  const test = metalWith(m, reagent, s);
+  const test = metalTest({ metal, reagent, salt });
   if (!test) {
     return (
       <div className="ec-view">
@@ -119,11 +122,8 @@ function ReactionsView() {
       </div>
     );
   }
-  // E° < the limit, but the metal is hardly seen to react: the book's rule alone decides here.
-  const onlyMayReact =
-    test.reacts &&
-    ((reagent === 'water' && water === undefined && m.id !== 'Mg') ||
-      (reagent === 'acid' && m.id === 'Pb'));
+  const mayOnly = onlyMayReact({ metal, reagent, salt });
+  const shown = mayOnly ? null : test.reaction;
   const against = test.against;
   const compare = `E°(${coupleLabel(m)}) = ${volts(locale, m)} V ${test.reacts ? '<' : '>'} E°(${coupleLabel(against)}) = ${volts(locale, against)} V`;
   const what =
@@ -137,13 +137,49 @@ function ReactionsView() {
         first={m}
         second={against}
         r={test.reaction}
+        moved={course}
+        aside={(ctx, css, x) => {
+          const plate: Plate = { x, top: 96, liquid: 122, row: 136, out: -1 };
+          ctx.save();
+          ctx.globalAlpha = 0.15;
+          ctx.fillStyle = css('--chart-1');
+          ctx.fillRect(x - 105, plate.liquid, 210, 104);
+          ctx.globalAlpha = 1;
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = css('--text-muted');
+          ctx.beginPath();
+          ctx.moveTo(x - 105, 104);
+          ctx.lineTo(x - 105, 226);
+          ctx.lineTo(x + 105, 226);
+          ctx.lineTo(x + 105, 104);
+          ctx.stroke();
+          ctx.fillStyle = css('--text-muted');
+          ctx.fillRect(x - 11, plate.top, 22, 110);
+          ctx.fillStyle = css('--text');
+          ctx.font = '16px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(m.element, x - 28, 112);
+          ctx.restore();
+          drawMarks(
+            ctx,
+            css,
+            marksAt(
+              shown ? exchange(shown) : standing(m, against),
+              shown
+                ? { leave: gone(course, 0), wire: 1, take: gone(course, 1) }
+                : { leave: 0, wire: 1, take: 0 },
+              plate,
+              { ...plate, out: 1 },
+            ),
+          );
+        }}
         label={Lz(L(`So sánh thế điện cực: ${compare}`, `Comparing potentials: ${compare}`))}
       />
       <dl className="ec-result">
         <dt>{Lz(L('Kết luận', 'Verdict'))}</dt>
         <dd className="metal-verdict">
           {Lz(
-            onlyMayReact
+            mayOnly
               ? L('Có thể phản ứng (xét theo E°)', 'May react (judging by E°)')
               : test.reacts
                 ? L('Có phản ứng', 'Reacts')
@@ -159,7 +195,7 @@ function ReactionsView() {
           </>
         )}
       </dl>
-      {onlyMayReact && (
+      {mayOnly && (
         <p className="ec-note">
           {Lz(
             L(
@@ -230,6 +266,7 @@ function PhysicalView() {
 export function MetalStage() {
   const Lz = useLocalized();
   const tab = useMetalStore((s) => s.tab);
+  const told = useMetalStore((s) => s.course !== null);
   const card = useMemo(() => metalCard(), []);
   usePublishCard(card);
   return (
@@ -239,6 +276,7 @@ export function MetalStage() {
           <strong className="stage__hud-title">{Lz(METAL_TITLE)}</strong>
         </span>
         <span className="chem-chip">{Lz(TAB_NAME[tab])}</span>
+        {told && <span className="chem-chip">{Lz(AT_ONCE)}</span>}
       </div>
       {tab === 'reactions' ? <ReactionsView /> : <PhysicalView />}
     </div>
@@ -290,6 +328,7 @@ function ReactionsPanel() {
         items={TEST_METALS}
         onPick={(id) => {
           setMetal({ metal: id });
+          metalClock.open();
         }}
       />
       <ChoiceGroup
@@ -299,6 +338,7 @@ function ReactionsPanel() {
         name={(r) => Lz(REAGENT_NAME[r])}
         onPick={(r) => {
           setMetal({ reagent: r });
+          metalClock.open();
         }}
       />
       {reagent === 'salt' && (
@@ -388,6 +428,7 @@ export function MetalPanel() {
         name={(t) => Lz(TAB_NAME[t])}
         onPick={(t) => {
           setMetal({ tab: t });
+          metalClock.open();
         }}
         segmented
       />

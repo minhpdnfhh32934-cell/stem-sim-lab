@@ -31,13 +31,14 @@
   width: 290px;
   height: 180px;
 }
+/* Leaves room for the reactions under it, with the time bar below, on a 1366x768 window. */
 .amine-chart {
   width: 100%;
-  height: 245px;
+  height: 222px;
 }
 .amine-strip {
   width: 100%;
-  height: 120px;
+  height: 76px;
 }
 .amine-eqs {
   display: grid;

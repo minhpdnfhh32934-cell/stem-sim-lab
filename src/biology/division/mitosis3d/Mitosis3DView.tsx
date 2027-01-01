@@ -1,27 +1,17 @@
-import {
-  ChevronLeft,
-  ChevronRight,
-  Focus,
-  GraduationCap,
-  Pause,
-  Play,
-  RotateCcw,
-  Tags,
-  X,
-} from 'lucide-react';
+import { Focus, GraduationCap, Tags, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
 import * as THREE from 'three';
 import { useLocalized } from '@/app/i18n/localized';
-import { formatNumber, useT } from '@/app/i18n';
+import { useT } from '@/app/i18n';
 import { useTeacherBlock } from '@/safety/safetyStore';
 import { openTeacherWithQuestion } from '@/teacher/teacherStore';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
+import { useClockPlaying } from '@/modules/useClockSpeed';
 import { effectiveTier, usePerfStore, useTierConfig } from '@/perf/perfStore';
-import { prefersReducedMotion } from '@/ui/three/availability';
 import { measureInsets } from '@/ui/three/insets';
 import { LabelLayer } from '@/ui/three/labelLayer';
-import { usePlayback, shownTime } from '@/ui/three/loop';
+import { shownTime } from '@/ui/three/loop';
 import { quality3d } from '@/ui/three/quality3d';
 import { webglRenderer, type RendererFactory, type RendererLike } from '@/ui/three/renderer';
 import { ThreeHost, useThreeHost, type QualityInEffect } from '@/ui/three/useThreeHost';
@@ -30,11 +20,13 @@ import { cx } from '@/ui/cx';
 import { L, usePublishCard } from '../../common';
 import { Segmented } from '../../ui';
 import { divisionPalette } from '../division3d/palette';
-import { SPEEDS, useDivisionStore } from '../state';
+import { mitosisClock } from '../clock';
+import { useDivisionStore } from '../state';
 import {
   CELL_TYPE_NAME,
   COMPONENTS,
   STAGE3D_NAME,
+  STAGE3D_SHORT,
   card3d,
   componentVisible,
   labelName,
@@ -111,35 +103,20 @@ const FRAME_ASPECT = 1.6;
 const insetsOf = (host: HTMLElement, hud: HTMLElement | null): Insets =>
   measureInsets(host, hud, defaultInsets(host.clientHeight), FRAME_ASPECT);
 
-const SHORT: Record<Stage3D, ReturnType<typeof L>> = {
-  g1: L('Trung gian G1', 'Interphase G1'),
-  g2: L('Trung gian G2', 'Interphase G2'),
-  prophase: L('Kì đầu', 'Prophase'),
-  metaphase: L('Kì giữa', 'Metaphase'),
-  anaphase: L('Kì sau', 'Anaphase'),
-  telophase: L('Kì cuối', 'Telophase'),
-  cytokinesis: L('Chia tế bào chất', 'Cytokinesis'),
-};
-
-/** Jumps the playback to a stage's characteristic moment. */
-function goToStage(tl: Timeline, index: number) {
-  const stage = STAGES_3D[Math.max(0, Math.min(STAGES_3D.length - 1, index))];
-  if (stage) useMitosis3D.setState({ t: tl.keyTime(stage), playing: false });
-}
-
 /**
  * Stage strip: one button per stage, filled up to the current time. The accessible name is the
  * visible (short) text; the full stage name is the tooltip.
  */
 function StageStrip({ tl }: { tl: Timeline }) {
   const Lz = useLocalized();
-  const t = useMitosis3D(shownTime);
+  const playing = useClockPlaying(mitosisClock);
+  const t = useMitosis3D((s) => shownTime({ t: s.t, playing }));
   const current = tl.stageAt(t).index;
   return (
     <div className="m3d__stages" role="group" aria-label={Lz(L('Các kì', 'Stages'))}>
       {tl.stages.map((w, k) => {
         const fill = Math.min(1, Math.max(0, (t - w.start) / (w.end - w.start)));
-        const short = Lz(SHORT[w.id]);
+        const short = Lz(STAGE3D_SHORT[w.id]);
         const full = Lz(STAGE3D_NAME[w.id]);
         return (
           <button
@@ -150,7 +127,7 @@ function StageStrip({ tl }: { tl: Timeline }) {
             title={full === short ? undefined : full}
             style={{ '--fill': fill } as CSSProperties}
             onClick={() => {
-              goToStage(tl, k);
+              mitosisClock.seek(tl.keyTime(w.id));
             }}
           >
             {short}
@@ -340,10 +317,8 @@ export function Mitosis3DView({
   createRenderer?: RendererFactory;
 }) {
   const Lz = useLocalized();
-  const locale = useSettingsStore((s) => s.locale);
   const pairs = useDivisionStore((s) => s.pairs);
   const cellType = useDivisionStore((s) => s.cellType);
-  const speed = useDivisionStore((s) => s.speed);
   const tier = useTierConfig();
   const tierName = usePerfStore(effectiveTier);
   const theme = useResolvedTheme();
@@ -351,8 +326,6 @@ export function Mitosis3DView({
   const card = useMemo(() => card3d(cellType), [cellType]);
   usePublishCard(card);
   const stageIndex = useMitosis3D((s) => tl.stageAt(s.t).index);
-  const playing = useMitosis3D((s) => s.playing);
-  const atEnd = useMitosis3D((s) => s.t >= tl.total);
   const selected = useMitosis3D((s) => s.selected);
   const camera = useMitosis3D((s) => s.camera);
   const cellLocked = useMitosis3D((s) => s.cellLocked);
@@ -369,7 +342,7 @@ export function Mitosis3DView({
   useEffect(() => {
     useMitosis3D.setState({ active: true });
     return () => {
-      useMitosis3D.setState({ active: false, playing: false });
+      useMitosis3D.setState({ active: false });
     };
   }, []);
 
@@ -480,7 +453,7 @@ export function Mitosis3DView({
       }
     },
     onFail: () => {
-      useMitosis3D.setState({ webglFailed: true, playing: false });
+      useMitosis3D.setState({ webglFailed: true });
     },
     onFrame: (h) => {
       // A big chromosome set spreads its shape updates over frames: finish them.
@@ -653,24 +626,6 @@ export function Mitosis3DView({
     hostRt.current?.request();
   }, [labelsOn, Lz, hostRt]);
 
-  // Playback (only while playing; frame times feed the overload ladder).
-  usePlayback(useMitosis3D, tl.total, speed);
-
-  const fmtSpeed = (v: number) => `${formatNumber(locale, v)}×`;
-  const play = () => {
-    useMitosis3D.setState((s) => ({ playing: !s.playing, t: s.t >= tl.total ? 0 : s.t }));
-  };
-  const speedControl = (
-    <Segmented
-      label={L('Tốc độ', 'Speed')}
-      value={String(speed)}
-      options={SPEEDS.map((v) => ({ id: String(v), label: L(fmtSpeed(v), fmtSpeed(v)) }))}
-      onChange={(v) => {
-        useDivisionStore.setState({ speed: Number(v) });
-      }}
-    />
-  );
-
   return (
     <div className="bio-view m3d">
       <div
@@ -684,46 +639,6 @@ export function Mitosis3DView({
       {/* Controls over the picture, laid out on a grid so no two boxes ever overlap. */}
       <div ref={hudRef} className="m3d__hud">
         <div className="chem-overlay m3d__top" data-inset="top">
-          <>
-            <IconButton
-              icon={ChevronLeft}
-              size="lg"
-              label={Lz(L('Bước trước', 'Previous step'))}
-              disabled={stageIndex === 0}
-              onClick={() => {
-                goToStage(tl, stageIndex - 1);
-              }}
-            />
-            <IconButton
-              icon={Play}
-              altIcon={Pause}
-              showAlt={playing}
-              size="lg"
-              variant="solid"
-              label={playing ? Lz(L('Tạm dừng', 'Pause')) : Lz(L('Phát', 'Play'))}
-              onClick={play}
-            />
-            <IconButton
-              icon={ChevronRight}
-              size="lg"
-              label={Lz(L('Bước tiếp theo', 'Next step'))}
-              disabled={stageIndex >= STAGES_3D.length - 1}
-              onClick={() => {
-                goToStage(tl, stageIndex + 1);
-              }}
-            />
-            <IconButton
-              icon={RotateCcw}
-              size="lg"
-              label={Lz(L('Phát lại từ đầu', 'Replay from the start'))}
-              onClick={() => {
-                // With reduced motion the replay waits for "Phát" instead of starting by itself.
-                useMitosis3D.setState({ t: 0, playing: !prefersReducedMotion() });
-              }}
-            />
-            {speedControl}
-          </>
-
           {/* One chip (name and counts): two no longer shared a row at 12 px, and the taller bar
               left too little room for the whole cell at 1366 × 768. */}
           <span className="chem-chip">
@@ -795,16 +710,14 @@ export function Mitosis3DView({
             <strong>{Lz(STAGE3D_NAME[stage])}.</strong> {Lz(stageNote(stage, cellType))}{' '}
             <span className="muted">
               {Lz(CELL_TYPE_NAME[cellType])} ·{' '}
-              {atEnd
-                ? Lz(L('Hết — bấm Phát để xem lại.', 'Done — press Play to watch again.'))
-                : Lz(
-                    pointerHint(
-                      L(
-                        'Kéo để xoay, cuộn để phóng to; bấm vào một bộ phận để xem tên và chức năng.',
-                        'Drag to rotate, scroll to zoom; click a part to see its name and function.',
-                      ),
-                    ),
-                  )}
+              {Lz(
+                pointerHint(
+                  L(
+                    'Kéo để xoay, cuộn để phóng to; bấm vào một bộ phận để xem tên và chức năng.',
+                    'Drag to rotate, scroll to zoom; click a part to see its name and function.',
+                  ),
+                ),
+              )}
             </span>
           </p>
         </div>

@@ -1,10 +1,12 @@
 import { create } from 'zustand';
+import type { Told } from '@/biology/storyClock';
 import { ACYLS, ALKYLS, FATTY_ACIDS } from './model';
 
 export const TABS = ['names', 'reactions', 'fats'] as const;
 export type Tab = (typeof TABS)[number];
 
-export interface EsterState {
+/** `course`: the place in the story of the reactions (null: their end). Never saved. */
+export interface EsterState extends Told {
   tab: Tab;
   /** Names tab: an acid and an alcohol, and the n of CnH2nO2 whose isomers are listed. */
   acyl: string;
@@ -34,6 +36,7 @@ export const useEsterStore = create<EsterState>()(() => ({
   fa2: 'stearic',
   fa3: 'stearic',
   fatG: 100,
+  course: null,
 }));
 
 const num = (v: unknown, lo: number, hi: number, old: number) =>
@@ -41,7 +44,9 @@ const num = (v: unknown, lo: number, hi: number, old: number) =>
 const pick = <T extends string>(v: unknown, all: readonly T[], old: T): T =>
   all.includes(v as T) ? (v as T) : old;
 
-export function setEster(patch: Partial<Record<keyof EsterState, unknown>>): void {
+export function setEster(
+  patch: Partial<Record<Exclude<keyof EsterState, 'course'>, unknown>>,
+): void {
   const s = useEsterStore.getState();
   const acids = FATTY_ACIDS.map((a) => a.id);
   useEsterStore.setState({
@@ -64,6 +69,7 @@ export function setEster(patch: Partial<Record<keyof EsterState, unknown>>): voi
     fa2: pick(patch.fa2, acids, s.fa2),
     fa3: pick(patch.fa3, acids, s.fa3),
     fatG: num(patch.fatG, 1e-6, 1e9, s.fatG),
+    course: null,
   });
 }
 

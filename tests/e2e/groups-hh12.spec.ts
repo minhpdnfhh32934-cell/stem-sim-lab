@@ -50,7 +50,10 @@ test('first-row transition metals: Be line, Fe²⁺, the FeSO₄ titration', asy
   await page.screenshot({ path: testInfo.outputPath('tm-mp.png') });
 
   await page.getByRole('radio', { name: 'Ion và số oxi hóa' }).click();
-  await expect(page.locator('.groups-ion__result')).toHaveText('Fe²⁺: [Ar]3d⁶');
+  // The electrons leave one by one first (#495).
+  await expect(page.locator('.groups-ion__result')).toHaveText('Fe²⁺: [Ar]3d⁶', {
+    timeout: 20_000,
+  });
   await page.getByRole('radio', { name: '3+' }).click();
   await expect(page.locator('.groups-ion__result')).toHaveText('Fe³⁺: [Ar]3d⁵');
 

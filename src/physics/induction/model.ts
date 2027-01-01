@@ -38,6 +38,13 @@ export const peakEmf = (g: Generator) => g.N * g.B * g.S * omega(g);
 export const effectiveEmf = (g: Generator) => peakEmf(g) / Math.SQRT2;
 export const period = (g: Generator) => 1 / g.f;
 
+/**
+ * How the generator's times are written: in ms, or in s once its period T (s) is a second long; a
+ * step of the clock (T/24, at most 10 kHz) never reads as 0.
+ */
+export const timeUnit = (T: number) =>
+  T < 1 ? { per: 1e3, unit: 'ms', digits: T < 0.01 ? 4 : 2 } : { per: 1, unit: 's', digits: 3 };
+
 /** Flux through one turn at time t: Φ = BS cos(ωt + α₀). */
 export const fluxAt = (g: Generator, t: number) =>
   g.B * g.S * Math.cos(omega(g) * t + rad(g.alpha0));

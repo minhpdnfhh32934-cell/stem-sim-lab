@@ -1,11 +1,14 @@
 import { bindStore, combineBindings } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { L } from '../common';
+import { elementClock } from '../periodic/clock';
 import { ElementDetails } from '../periodic/ElementDetails';
 import { restorePeriodic, usePeriodicStore } from '../periodic/store';
+import { bohrClock } from './bohrClock';
 import { MAX_N, useBohrStore } from './bohrStore';
 import { orbitalById } from './hydrogen';
-import { stepN, useOrbitalStore } from './orbitalStore';
+import { orbitalClock } from './orbitalClock';
+import { showOrbital, stepN, useOrbitalStore } from './orbitalStore';
 import { BohrPanel } from './BohrPanel';
 import { BohrStage } from './BohrStage';
 import { ConfigStage } from './ConfigStage';
@@ -19,6 +22,7 @@ export const electronConfiguration: ModuleView = {
   Stage: ConfigStage,
   Panel: ElementDetails,
   state: bindStore(usePeriodicStore, ['selected'], restorePeriodic),
+  clock: elementClock,
 };
 
 export const bohrModel: ModuleView = {
@@ -27,6 +31,7 @@ export const bohrModel: ModuleView = {
   Panel: BohrPanel,
   Bottom: SpectrumBottom,
   bottomTitle: L('Phổ vạch của hydrogen', 'Hydrogen line spectrum'),
+  clock: bohrClock,
   state: combineBindings({
     element: bindStore(usePeriodicStore, ['selected'], restorePeriodic),
     levels: bindStore(useBohrStore, ['nLower', 'nUpper'], (p) => {
@@ -50,9 +55,10 @@ export const orbitals: ModuleView = {
     // A hand-edited file: `factorial(n)` never ends for a huge n, and an unknown orbital is s.
     const s = useOrbitalStore.getState();
     const n = p.n !== undefined && Number.isInteger(p.n) ? p.n : s.n;
-    useOrbitalStore.setState({
+    showOrbital({
       ...stepN(n, orbitalById(p.orbital ?? s.orbital).id, 0),
       mode: p.mode === 'psi' || p.mode === 'density' ? p.mode : s.mode,
     });
   }),
+  clock: orbitalClock,
 };

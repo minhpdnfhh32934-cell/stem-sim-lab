@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import reactions from '../../data/reactions.json' with { type: 'json' };
 import { fulfillGemini } from './fakeAi';
-import { enterLab, enterStudio, expectStudioShown } from './nav';
+import { enterLab, enterStudio, expectStudioShown, timeBar } from './nav';
 
 /**
  * Science Studio end to end (brief flows 1–12; acceptance criteria in
@@ -323,7 +323,7 @@ test('biology: stages recorded in the 2D picture match textbook mitosis (2n = 4)
   const current = recorder.getByText(/^Kì đang xem: /);
   const counts = async (stage: string) => {
     for (let i = 0; i < 12 && (await current.innerText()) !== `Kì đang xem: ${stage}`; i++) {
-      await page.getByRole('button', { name: 'Bước tiếp theo' }).click();
+      await timeBar(page).step.click();
     }
     await expect(current).toHaveText(`Kì đang xem: ${stage}`);
     await page.getByRole('button', { name: 'Ghi lại kì này' }).click();

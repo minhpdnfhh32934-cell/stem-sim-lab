@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openTopic } from './nav';
+import { openTopic, openingRunOver } from './nav';
 
 test.use({ viewport: { width: 1366, height: 768 } });
 
@@ -16,13 +16,16 @@ test('lac operon: lactose, a damaged lacI, a damaged operator', async ({ page },
     { timeout: 20_000 },
   );
   const verdict = page.locator('.operon__verdict');
-  await expect(verdict).toHaveText('Các gene cấu trúc không được phiên mã');
+  await expect(verdict).toHaveText('Kết quả: các gene cấu trúc không được phiên mã');
   await expect(page.locator('.operon__repressor')).toBeVisible();
+  await openingRunOver(page);
+  await expect(verdict).toHaveText('Kết quả: các gene cấu trúc không được phiên mã');
   await page.screenshot({ path: testInfo.outputPath('off.png') });
 
   const lactose = page.getByRole('radiogroup', { name: 'Lactose trong môi trường' });
   await lactose.getByRole('radio', { name: 'Có', exact: true }).click();
-  await expect(verdict).toHaveText('Các gene cấu trúc được phiên mã');
+  await openingRunOver(page);
+  await expect(verdict).toHaveText('Kết quả: các gene cấu trúc được phiên mã');
   await expect(page.locator('.operon__enzymes li')).toHaveCount(3);
   await page.screenshot({ path: testInfo.outputPath('on.png') });
 
@@ -31,7 +34,8 @@ test('lac operon: lactose, a damaged lacI, a damaged operator', async ({ page },
     .getByRole('radiogroup', { name: 'Vùng vận hành O' })
     .getByRole('radio', { name: 'Bị hỏng' })
     .click();
-  await expect(verdict).toHaveText('Các gene cấu trúc được phiên mã');
+  await openingRunOver(page);
+  await expect(verdict).toHaveText('Kết quả: các gene cấu trúc được phiên mã');
   await expect(page.locator('.operon__reason')).toContainText('Vùng O bị hỏng');
 
   const overflow = await page.evaluate(
@@ -53,12 +57,15 @@ test('heredity: X-linked cross, linkage, chromosome mutations', async ({ page },
     timeout: 20_000,
   });
   await page.getByRole('button', { name: 'Lai nghịch: F1 × F1' }).click();
+  await openingRunOver(page);
   await expect(page.locator('.heredity__result li')).toHaveCount(4);
   await expect(page.locator('.heredity__note')).toContainText('1 : 1');
   await page.screenshot({ path: testInfo.outputPath('sexlinked.png') });
 
   await openTopic(page, 'Sinh học', 'Liên kết gene và hoán vị gene');
   await expect(page.locator('.bar-list__row')).toHaveCount(4, { timeout: 20_000 });
+  await openingRunOver(page);
+  await expect(page.locator('.bar-list__value').first()).toHaveText('41,5 %');
   await expect(page.locator('.heredity__verdict')).toContainText('17 %');
   await page.screenshot({ path: testInfo.outputPath('linkage.png') });
   await page.getByRole('radio', { name: 'Câu 2 tr. 59' }).click();
@@ -67,9 +74,8 @@ test('heredity: X-linked cross, linkage, chromosome mutations', async ({ page },
 
   await openTopic(page, 'Sinh học', 'Đột biến nhiễm sắc thể');
   await page.getByRole('radio', { name: 'Chuyển đoạn' }).click();
-  await expect(page.locator('.heredity__row--after .heredity__chromosome')).toHaveCount(2, {
-    timeout: 20_000,
-  });
+  await openingRunOver(page);
+  await expect(page.getByText(/Sau: 123defg · abc456/)).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('translocation.png') });
   await page.getByRole('radio', { name: 'Đột biến số lượng' }).click();
   await expect(page.locator('.heredity__cross').first()).toContainText('2n = 46 → 47');
@@ -92,6 +98,9 @@ test('evolution: cytochrome C and the geological timescale', async ({ page }, te
   await expect(page.locator('.bar-list__row')).toHaveCount(8, { timeout: 20_000 });
   await page.screenshot({ path: testInfo.outputPath('cytochrome.png') });
   await page.getByRole('radio', { name: 'Các đại địa chất' }).click();
+  // From the oldest period up to the one the lesson opens on.
+  await expect(page.locator('.evo-detail__name')).toHaveText('Archean (Thái cổ)');
+  await openingRunOver(page);
   await expect(page.locator('.evo-detail__name')).toHaveText('Cretaceous (Phấn trắng)');
   await page.getByRole('button', { name: 'Cambrian' }).click();
   await expect(page.locator('.evo-detail__name')).toHaveText('Cambrian');
@@ -111,6 +120,8 @@ test('ecology: tolerance limits and ecological pyramids', async ({ page }, testI
   page.on('pageerror', (e) => errors.push(String(e)));
   await openTopic(page, 'Sinh học', 'Môi trường và các nhân tố sinh thái');
   await expect(page.locator('.eco-zone')).toContainText('Khoảng thuận lợi', { timeout: 20_000 });
+  await openingRunOver(page);
+  await expect(page.locator('.eco-zone')).toContainText('Khoảng thuận lợi');
   const t = page.getByRole('textbox', { name: /Nhiệt độ môi trường/ });
   await t.fill('45');
   await t.press('Enter');
@@ -123,7 +134,9 @@ test('ecology: tolerance limits and ecological pyramids', async ({ page }, testI
     'Trao đổi vật chất và chuyển hóa năng lượng trong hệ sinh thái',
   );
   await expect(page.locator('.eco-pyramid__row')).toHaveCount(4, { timeout: 20_000 });
+  await openingRunOver(page);
   await expect(page.locator('.eco-efficiency li')).toHaveCount(3);
+  await expect(page.locator('.eco-efficiency li').last()).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('pyramid.png') });
   await page
     .getByRole('combobox', { name: 'Tháp sinh thái (Hình 29.6)' })

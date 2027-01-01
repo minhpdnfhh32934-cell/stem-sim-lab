@@ -23,6 +23,18 @@ const PX_OK: Record<string, string> = {
   'src/chemistry/chem.css .tit-label': 'SVG units, 12.7px on screen (svg-text.spec.ts)',
   'src/chemistry/thermo/thermo.css .dh-text':
     'SVG units (viewBox 320 wide, drawn up to 420px): about 15.8px on screen',
+  'src/chemistry/complexes/complexes.css .cx-ring text':
+    'SVG units (viewBox 360 wide, drawn 360–440px): 12–14.7px on screen',
+  'src/chemistry/complexes/complexes.css .cx-ring .cx-ring__metal':
+    'SVG units (viewBox 360 wide, drawn 360–440px): 13–15.9px on screen',
+  'src/chemistry/ester/ester.css .ester-row text':
+    'SVG units (viewBox 400 wide): 12px on screen from 370px of width on',
+  'src/chemistry/redox/redox.css .redox-move text': 'SVG units, drawn at their own size',
+  'src/chemistry/redox/redox.css .redox-move .redox-move__n': 'SVG units, drawn at their own size',
+  'src/biology/heredity.css .chromo':
+    'SVG units (viewBox 15.2 wide): 12px on screen from 365px of width on, about 20px on the usual stage',
+  'src/biology/heredity.css .meiosis':
+    'SVG units (viewBox 8 wide, drawn 15rem = 210px): 12.3px on screen',
   'src/app/ai/ai.css .guide-art__text':
     'SVG units, ≥ 12px on screen down to 0.8 scale (svg-text.spec.ts)',
 };

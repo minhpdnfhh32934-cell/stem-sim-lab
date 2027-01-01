@@ -17,8 +17,9 @@ import { offered } from '../experiment/assembly';
 import type { StationView } from '../experiment/StationSystem';
 import { InputState } from '../player/InputState';
 import { slotTarget } from '../storage/StockSystem';
-import { guideSteps, nextStep } from '../storage/guide';
+import { guideSteps } from '../storage/guide';
 import {
+  graphLead,
   hasReadings,
   isTablet,
   readableNow,
@@ -422,6 +423,13 @@ describe('TabletSystem', () => {
 });
 
 describe('tablet rules', () => {
+  it('calls the graph live only while the run goes on', () => {
+    expect(graphLead('configured', ENGLISH)).toBe('');
+    expect(graphLead('running', ENGLISH)).toMatch(/^Live/);
+    expect(graphLead('completed', ENGLISH)).toBe('The last run, as it was measured.');
+    expect(graphLead('stopped', ENGLISH)).toBe('The last run, as it was measured.');
+  });
+
   it('offers the gravity presets, Earth (the real lab’s) first, each marked', () => {
     const [gravity] = simulatedParameters(definition);
     expect(gravity?.id).toBe('gravity');
@@ -506,7 +514,5 @@ describe('tablet rules', () => {
       { kind: 'procedure', text: 'Set L.', done: false },
       { kind: 'procedure', text: 'Run.', done: false },
     ]);
-    expect(nextStep(steps)).toBe(1);
-    expect(nextStep(steps.map((s) => ({ ...s, done: true })))).toBe(3);
   });
 });

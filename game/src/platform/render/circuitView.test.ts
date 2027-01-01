@@ -110,6 +110,9 @@ describe('a board’s view', () => {
     expect(once).toBeGreaterThan(0); // the supply's display at least
     view.update(0.016); // nothing changed: nothing written again
     expect(drawn.text).toBe(once);
+    game.setLanguage(game.language === 'vi' ? 'en' : 'vi');
+    view.update(0.016); // the same numbers with the other decimal mark
+    expect(drawn.text).toBeGreaterThan(once);
     view.dispose();
     game.dispose();
   });

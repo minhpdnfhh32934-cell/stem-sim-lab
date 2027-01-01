@@ -14,6 +14,7 @@ import {
   codonAt,
   inBulge,
   lostStop,
+  mutationAt,
   prematureStop,
   strandOf,
   type HelixId,
@@ -45,6 +46,45 @@ export function changeChip(model: MutationModel3D, fmt: Fmt): LocalizedText {
   return both(
     `Mất ${fmt(m.count)} nucleotide (${lost}) từ vị trí ${p}`,
     `${fmt(m.count)} base(s) (${lost}) deleted from position ${p}`,
+  );
+}
+
+/** A step of the story, on the time bar. */
+export function stepName(model: MutationModel3D, step: number): LocalizedText {
+  if (step <= 0) return both('DNA bình thường', 'Normal DNA');
+  const read = mutationAt(model, step).mutated.t.codons.length;
+  if (step === 1)
+    return model.effect === 'unchanged'
+      ? both('DNA không đổi', 'The DNA stays the same')
+      : both('DNA thay đổi', 'The DNA changes');
+  return both(
+    `Bộ ba ${read}/${model.mutated.t.codons.length}`,
+    `Codon ${read}/${model.mutated.t.codons.length}`,
+  );
+}
+
+/** What has happened by a step before the last one (after it: `effectOf`). */
+export function stepCaption(model: MutationModel3D, step: number, fmt: Fmt): LocalizedText {
+  if (step <= 0)
+    return both(
+      'Hai DNA còn giống nhau: đột biến chưa xảy ra.',
+      'The two DNAs are still the same: the mutation has not happened yet.',
+    );
+  const c = mutationAt(model, step).mutated.t.codons.at(-1);
+  if (step === 1 && model.effect === 'unchanged')
+    return both(
+      'Nucleotide mới giống nucleotide cũ: DNA không đổi.',
+      'The new base is the same as the old one: the DNA is unchanged.',
+    );
+  if (step === 1 || !c)
+    return both(
+      'DNA đã thay đổi. Tiếp theo, đọc từng bộ ba của mRNA đột biến từ chỗ đó.',
+      'The DNA has changed. Next, the mutated mRNA is read codon by codon from there.',
+    );
+  const r = codonReading(c);
+  return both(
+    `Bộ ba thứ ${fmt(c.index + 1)} của mRNA đột biến: ${r.vi}.`,
+    `Codon ${fmt(c.index + 1)} of the mutated mRNA: ${r.en}.`,
   );
 }
 
@@ -82,7 +122,13 @@ function codonLine(model: MutationModel3D, helix: HelixId, i: number, fmt: Fmt):
       `In codon ${fmt(c.index + 1)} of the ${h.en} mRNA: ${r.en}.`,
     );
   }
-  return strandOf(model, helix).t.start < 0
+  const { start } = strandOf(model, helix).t;
+  if (model.reading && helix === 'mutated' && start >= 0 && i >= start)
+    return both(
+      'mRNA đột biến chưa được đọc tới đây.',
+      'The mutated mRNA is not read this far yet.',
+    );
+  return start < 0
     ? both('mRNA này không có bộ ba mở đầu AUG.', 'This mRNA has no AUG start codon.')
     : both(
         'Nằm ngoài khung đọc: không được dịch mã.',
@@ -107,6 +153,8 @@ function residueLine(model: MutationModel3D, helix: HelixId, k: number, fmt: Fmt
       `${head.en}: ${e.three} (${e.name}), from codon ${c.codon}.`,
     );
   }
+  if (model.reading && helix === 'mutated')
+    return both(`${head.vi}: chưa dịch mã tới đây.`, `${head.en}: not translated this far yet.`);
   return t.start < 0
     ? both(
         `${head.vi}: không có — mRNA ${h.vi} không có bộ ba mở đầu AUG.`,
@@ -203,7 +251,14 @@ export function selectionCard(
             `The codon with the same number on the ${oh.en} mRNA: ${r.en}.`,
           ),
         );
-      } else
+      } else if (model.reading && sel.helix === 'normal')
+        lines.push(
+          both(
+            `Ở bước này, mRNA ${oh.vi} chưa được đọc tới bộ ba thứ ${fmt(c.index + 1)}.`,
+            `At this step the ${oh.en} mRNA has not been read as far as codon ${fmt(c.index + 1)}.`,
+          ),
+        );
+      else
         lines.push(
           both(
             `mRNA ${oh.vi} không có bộ ba thứ ${fmt(c.index + 1)} trong khung đọc.`,
@@ -223,9 +278,13 @@ export function selectionCard(
         lines: [
           residueLine(model, 'normal', k, fmt),
           residueLine(model, 'mutated', k, fmt),
-          same
-            ? both('Hai chuỗi giống nhau ở vị trí này.', 'Both chains are the same here.')
-            : both('Hai chuỗi khác nhau ở vị trí này.', 'The chains differ here.'),
+          ...(model.reading && b === undefined
+            ? []
+            : [
+                same
+                  ? both('Hai chuỗi giống nhau ở vị trí này.', 'Both chains are the same here.')
+                  : both('Hai chuỗi khác nhau ở vị trí này.', 'The chains differ here.'),
+              ]),
         ],
       };
     }

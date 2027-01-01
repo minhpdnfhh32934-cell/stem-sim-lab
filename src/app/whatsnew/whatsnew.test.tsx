@@ -157,7 +157,7 @@ describe('the "SimLab đã được cập nhật" box after an update', () => {
     // 0.5.1 has no reviewed notes, so it is not listed.
     expect(headings).toEqual(['Phiên bản 0.6.0', 'Phiên bản 0.5.2', 'Phiên bản 0.5.0']);
     const v060 = screen.getByRole('region', { name: 'Phiên bản 0.6.0' });
-    expect(within(v060).getByText('Ngày phát hành: chưa xác minh')).toBeInTheDocument();
+    expect(within(v060).queryByText(/Ngày phát hành/)).not.toBeInTheDocument();
     const v052 = screen.getByRole('region', { name: 'Phiên bản 0.5.2' });
     expect(within(v052).getByText('Ngày phát hành: 13/10/2026')).toBeInTheDocument();
     expect(within(v052).getByText('Nổi bật 0.5.2')).toBeInTheDocument();

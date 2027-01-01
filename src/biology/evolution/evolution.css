@@ -4,7 +4,9 @@
   gap: 2px;
   min-height: 64px;
 }
+/* Turned round: its left edge on screen is its right one here. */
 .evo-strip__band {
+  position: relative;
   flex: 0 0 auto;
   min-width: var(--target);
   min-height: var(--target);
@@ -32,6 +34,19 @@
   background: var(--accent);
   color: var(--bg-panel);
   font-weight: 600;
+}
+/* Gone by at the place of the time bar; in the current one a line fills as it passes. */
+.evo-strip__band--past {
+  background: color-mix(in srgb, var(--accent) 30%, var(--bg-panel));
+}
+.evo-strip__band--on::after {
+  content: '';
+  position: absolute;
+  inset: 3px 3px auto auto;
+  width: calc((100% - 6px) * var(--gone));
+  height: 4px;
+  border-radius: 2px;
+  background: currentColor;
 }
 .evo-detail {
   display: grid;

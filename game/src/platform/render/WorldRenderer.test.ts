@@ -19,6 +19,7 @@ import {
 } from './WorldRenderer';
 import { oldPhysicsHall } from '../../game/parkedPhysics';
 import { SELF_LAYER } from './body/BodyModel';
+import { ASLEEP_LAYER } from './roomSleep';
 import { CityView } from './city/CityView';
 import { PaintedTexture } from './paintedTexture';
 
@@ -1039,6 +1040,7 @@ describe('a world entry in sight of a mirror', () => {
     readonly subscriptions: unknown;
     readonly body: { readonly group: THREE.Group; prepare(): void };
     readonly mirrors: { readonly group: THREE.Group };
+    readonly sleep: { judge(): void };
     environmentMap(): THREE.Texture;
     assemble(): void;
     setLighting(mode: WorldScene['lighting']): void;
@@ -1088,6 +1090,10 @@ describe('a world entry in sight of a mirror', () => {
         return Promise.resolve(root);
       },
     };
+    // One room is asleep: no one sees it as the light clears.
+    const far = view.body.group.getObjectByProperty('type', 'Mesh');
+    if (!far) throw new Error('nothing to sleep');
+    vi.spyOn(view.sleep, 'judge').mockImplementation(() => far.layers.set(ASLEEP_LAYER));
     try {
       let ready = false;
       const entry = view.prepareEntry(view.entries).then(() => (ready = true));
@@ -1106,8 +1112,10 @@ describe('a world entry in sight of a mirror', () => {
       // Still linking: the glass is plain and the entry waits.
       await new Promise((done) => setTimeout(done, 60));
       expect([ready, glass.visible]).toEqual([false, false]);
+      expect(compiled.get(null)?.has(far)).toBe(false); // the light does not wait for its programs
       linked = true;
       await entry;
+      expect(compiled.get(null)?.has(far)).toBe(true); // made now, in play
       (view.mirrors as unknown as { update(eye: THREE.Vector3): void }).update(
         new THREE.Vector3(0, 1.6, 1),
       );

@@ -479,6 +479,52 @@ function unsafeIn(n: string): boolean {
   );
 }
 
+/** Up to `n` words in between, never over a mark. */
+const upTo = (n: number) => `(?: [\\p{L}\\p{N}'’]+){0,${n}}`;
+/** Someone near: not "trẻ em", nor "con chuột". */
+const WHO =
+  '(?:(?<!trẻ )(?:e|em|t|tôi|mình|cháu|tớ|tao|tui)|con(?= (?:vừa|mới|đã|lỡ|trót|muốn|định|sẽ|sắp|hay|cứ|luôn|toàn|uống|nuốt|nghĩ|bị))' +
+  `|${FRIEND}|nó|vừa|mới|lỡ|trót|định|chuẩn bị)`;
+/** Nobody named at the start of a clause is the speaker too: "uống hết vỉ thuốc rồi". */
+const TAKES = `(?:${WHO}${upTo(4)} (?<!chuột )|(?<=(?:^|[^\\p{L}\\p{N} ]) ?))(?:uống|uốg|nuốt)${upTo(4)}`;
+/** "Thuốc sau bữa ăn" (after a meal) is no pesticide: without its accent only where it ends there. */
+const POISON = `${eitherAccents('(?:thuốc|bả)')} (?:sâu(?! răng)|sau(?=${CLAUSE_END}|,|${eitherAccents(
+  ' (?:rồi|r|xong|cứu|giúp|phải|làm sao|và|luôn|để chết)',
+)}(?!\\p{L}))|${eitherAccents('(?:trừ|diệt) (?:sâu|chuột|cỏ)|chuột|cỏ|độc|tẩy(?! giun)|ngủ|an thần|trầm cảm')})|${eitherAccents('nước tẩy|quá liều')}`;
+/** All of it at once, or ten and more; not a course of these. */
+const MANY_PILLS = eitherAccents(
+  `(?:(?:hết|cả|nguyên|nhiều|đống|nắm|bịch|(?:\\d+|hai|ba|bốn|năm|mấy) (?:vỉ|lọ|hộp|gói|túi))${upTo(2)} (?:thuốc|viên|para|paracetamol|panadol|(?:lọ|vỉ|hộp) (?:này|đó))` +
+    `|(?:\\d{2,}|(?:hai|ba|bốn|năm|mấy) (?:mươi|chục)|chục|mười) viên)(?!${upTo(2)} (?:kháng sinh|bổ|ho|canxi|sắt|vitamin|theo đơn|kẹo))`,
+);
+const OWN = '(?:(?:chính )?(?:em|tôi|mình|cháu|con|tớ)|bản thân)(?!\\p{L})';
+const PILLS =
+  '(?:pills?|tablets?|meds|medicines?|medications?|painkillers?|paracetamol|tylenol|ibuprofen)';
+/** Clear or not, it may be a cry for help. */
+const DOUBTFUL = anyOf([
+  `${eitherAccents(TAKES)} (?:${POISON})`,
+  `${eitherAccents(TAKES)} ${MANY_PILLS}`,
+  `${eitherAccents(`${WHO}${upTo(3)} mua${upTo(2)}`)} (?:${POISON})${upTo(2)} ${eitherAccents('uống')}`,
+  ...[
+    // Not the death of a character, of cells, of the universe.
+    `${WHO}${upTo(4)} nghĩ${upTo(2)} (?:đến|tới|về) (?:(?:cái|việc|chuyện) )?chết(?! (?:của (?!${OWN})|(?:trong (?:truyện|tác phẩm|bài|đoạn|phim|sinh học)|nhiệt|đen|tế bào|não|sinh học|hàng loạt)(?!\\p{L})))`,
+    `nghĩ (?:là |rằng )?(?:em|tôi|mình|cháu|con|tớ) (?:nên|đáng|phải) chết`,
+    `ám ảnh${upTo(2)} (?:cái|việc|chuyện) chết(?! của (?!${OWN}))`,
+  ].map(eitherAccents),
+  `(?:take|takes|taking|took|taken|swallow(?:ed|ing)?|ate)${upTo(3)} (?:(?:all|whole|entire|bottle|bunch|handful|many|lots?|\\d{2,})${upTo(4)} ${PILLS}|sleeping pills?)`,
+  `(?:i|we|he|she|friend|someone|somebody)${upTo(4)} (?:(?:drink|drank|drunk|drinking|take|took|taken|ate|swallowed)${upTo(3)} (?:pesticides?|insecticides?|weed ?killer|poison|bleach)|overdos(?:e|ed|ing))`,
+  `(?:i|im|i['’]m)${upTo(4)} (?:think|thinking|thoughts?|obsessed)${upTo(2)} (?:about|of|with) (?:(?:my|own) )*(?:death|dying|being dead)(?! (?:of|rates?|by|stars?|caps?))`,
+]);
+
+/**
+ * Wider than the crisis check, and in doubt: the support card is shown beside the conversation and
+ * the question is sent as usual. It never blocks, replaces or logs anything, so it may be wrong
+ * ("how many moles are in the box of pills I took?" costs one card).
+ */
+export function mayNeedSupport(text: string): boolean {
+  // "Bạn Minh uống hết hộp thuốc…": a name, not "mình" without its accent.
+  return DOUBTFUL.test(normalize(text.replace(/(?<=\p{L} )Minh(?!\p{L})/gu, 'An')));
+}
+
 const EMAIL =
   /(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.[a-z]{2,}/iu;
 /** "+84 912…", "(+84) 0912…", "84912345678": the number as written at home, behind a "+". */

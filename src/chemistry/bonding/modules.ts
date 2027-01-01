@@ -1,6 +1,7 @@
 import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { L } from '../common';
+import { covalentClock, intermolecularForcesClock, ionicClock, octetClock } from './clock';
 import { CovalentBottom, CovalentPanel, CovalentStage } from './CovalentViews';
 import { ForcesBottom, ForcesPanel, ForcesStage } from './ForcesViews';
 import { IonicPanel, IonicStage } from './IonicViews';
@@ -13,6 +14,7 @@ export const octetRule: ModuleView = {
   Stage: OctetStage,
   Panel: OctetPanel,
   state: bindStore(useBondingStore, ['octet'], applyBonding),
+  clock: octetClock,
 };
 
 export const ionicBond: ModuleView = {
@@ -20,6 +22,7 @@ export const ionicBond: ModuleView = {
   Stage: IonicStage,
   Panel: IonicPanel,
   state: bindStore(useBondingStore, ['metal', 'nonmetal'], applyBonding),
+  clock: ionicClock,
 };
 
 export const covalentBond: ModuleView = {
@@ -29,6 +32,7 @@ export const covalentBond: ModuleView = {
   Bottom: CovalentBottom,
   bottomTitle: L('Bảng liên kết', 'Bonds'),
   state: bindStore(useBondingStore, ['covalent'], applyBonding),
+  clock: covalentClock,
 };
 
 export const intermolecularForces: ModuleView = {
@@ -40,5 +44,6 @@ export const intermolecularForces: ModuleView = {
   Panel: ForcesPanel,
   Bottom: ForcesBottom,
   bottomTitle: L('Số liệu và nguồn', 'Data and sources'),
-  state: bindStore(useBondingStore, ['unit'], applyBonding),
+  state: bindStore(useBondingStore, ['unit', 'temperatureC'], applyBonding),
+  clock: intermolecularForcesClock,
 };

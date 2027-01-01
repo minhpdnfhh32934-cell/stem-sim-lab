@@ -1,6 +1,7 @@
 import { bindStore } from '@/modules/binding';
 import type { ModuleView } from '@/modules/types';
 import { L } from '../common';
+import { enthalpyClock } from './clock';
 import { EnthalpyBottom, EnthalpyPanel, EnthalpyStage } from './EnthalpyViews';
 import { selectEnthalpyReaction, useEnthalpyStore } from './store';
 
@@ -14,4 +15,5 @@ export const reactionEnthalpy: ModuleView = {
   state: bindStore(useEnthalpyStore, ['id'], (p) => {
     selectEnthalpyReaction(p.id);
   }),
+  clock: enthalpyClock,
 };

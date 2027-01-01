@@ -1,6 +1,7 @@
 import { useLocalized } from '@/app/i18n/localized';
 import { cx } from '@/ui/cx';
 import { L } from '../../common';
+import { meiosisClock } from '../clock';
 import { useDivisionStore } from '../state';
 import {
   MEIOSIS_ILLUSTRATION,
@@ -106,7 +107,7 @@ export function Meiosis3DBottom() {
                 key={id}
                 className={cx(k === current && 'is-active')}
                 onClick={() => {
-                  useMeiosis3D.setState({ t: tl.keyTime(id), playing: false });
+                  meiosisClock.seek(tl.keyTime(id));
                 }}
               >
                 <th scope="row">

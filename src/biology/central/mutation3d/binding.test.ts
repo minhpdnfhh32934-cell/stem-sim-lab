@@ -13,12 +13,13 @@ import {
   changedBeads,
   changedCodons,
   codonSpan,
+  mutationAt,
   mutationModel3d,
   prematureStop,
   proteinText,
   windowFor,
 } from './binding';
-import { effectOf } from './facts';
+import { effectOf, selectionCard } from './facts';
 
 /** The lesson's default gene: ATG GCT TTC AAA GGC TGG TAA after "TAC". */
 const CODING = 'TACATGGCTTTCAAAGGCTGGTAAGC';
@@ -366,4 +367,34 @@ describe('3D point-mutation model', () => {
     expect(w.to).toBeGreaterThan(1500);
     expect(windowFor(3000, 2990, 600)).toEqual({ from: 2400, to: 3000 });
   });
+});
+
+it('a codon the mutated mRNA has not been read to yet is not said to be missing', () => {
+  const model = mutationModel3d('ATGGCTTGCAAATAA', sub(3, 'G'));
+  const says = (step: number, kind: 'codon' | 'bead') =>
+    selectionCard(
+      mutationAt(model, step),
+      kind === 'codon' ? { kind, helix: 'normal', codon: 1 } : { kind, helix: 'normal', index: 1 },
+      String,
+    )
+      ?.lines.map((l) => l.vi)
+      .join(' ');
+  expect(says(1, 'codon')).toContain('chưa được đọc tới bộ ba thứ 2');
+  expect(says(1, 'codon')).not.toContain('không có bộ ba');
+  expect(says(2, 'codon')).toContain('GCU');
+  expect(says(1, 'bead')).toContain('chưa dịch mã tới đây');
+  expect(says(1, 'bead')).not.toContain('khác nhau');
+  expect(says(2, 'bead')).toContain('giống nhau');
+  // Nor a base pair of the mutated DNA ahead of it.
+  const pair = (step: number) =>
+    selectionCard(mutationAt(model, step), { kind: 'pair', helix: 'mutated', index: 9 }, String)
+      ?.lines.map((l) => l.vi)
+      .join(' ');
+  expect(pair(1)).toContain('chưa được đọc tới đây');
+  expect(pair(1)).not.toContain('ngoài khung đọc');
+  expect(
+    selectionCard(model, { kind: 'pair', helix: 'mutated', index: 9 }, String)
+      ?.lines.map((l) => l.vi)
+      .join(' '),
+  ).toContain('Thuộc bộ ba thứ 4');
 });

@@ -27,6 +27,8 @@ export interface ModuleView {
   Bottom?: ComponentType;
   bottomTitle?: LocalizedText;
   state?: ModuleStateBinding;
+  /** What it opens with, when it was not the open lesson already (never on a mount: it comes back). */
+  start?: () => void;
   /** What moves in the lesson, for the shell's time bar (never saved: `state` is). */
   clock?: ModuleClock;
 }

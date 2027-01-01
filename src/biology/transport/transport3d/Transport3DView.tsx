@@ -17,6 +17,7 @@ import { useLocalized } from '@/app/i18n/localized';
 import { useSettingsStore } from '@/app/settings/settingsStore';
 import { useResolvedTheme } from '@/app/theme/useApplyTheme';
 import type { LocalizedText } from '@/core/data/dataset';
+import { useClockPlaying } from '@/modules/useClockSpeed';
 import { effectiveTier, usePerfStore, useTierConfig } from '@/perf/perfStore';
 import { IconButton } from '@/ui/IconButton';
 import { prefersReducedMotion } from '@/ui/three/availability';
@@ -30,8 +31,10 @@ import { TagLayer } from '@/ui/three/tagLayer';
 import { ThreeHost, useThreeHost, type QualityInEffect } from '@/ui/three/useThreeHost';
 import { L, usePublishCard } from '../../common';
 import { useCardHeadFit } from '../../division/mitosis3d/partCardHead';
+import { ExpandableCaption } from '../../view3d/ExpandableCaption';
 import { ROLES, type BioRole } from '../../view3d/palette';
 import { TransportChips } from '../chips';
+import { transportClock } from '../clock';
 import {
   FOV,
   VIEW_DIR,
@@ -69,10 +72,10 @@ import {
 } from './facts';
 import { SOLUTE_DRAWN, type Vec3 } from './osmosis';
 import { buildOsmosisScene, type OsmosisScene } from './osmosisScene';
-import { advanceTransport, useTransportRun, type TransportRun } from './run';
+import { useTransportRun, type TransportRun } from './run';
 import { useTransport3D } from './store';
 import { Transport3DSwitch } from './Transport3DSwitch';
-import { TransportPlayer } from './TransportPlayer';
+import { TransportReadout } from './TransportReadout';
 import '../../bio.css';
 
 export type { RendererFactory };
@@ -201,7 +204,7 @@ function Transport3DScene({
   run: TransportRun;
   createRenderer: RendererFactory;
 }) {
-  const { mode, diffusion, osmosis, view, span } = run;
+  const { mode, diffusion, osmosis, view } = run;
   const Lz = useLocalized();
   const locale = useSettingsStore((s) => s.locale);
   const uiMode = useSettingsStore((s) => s.uiMode);
@@ -215,7 +218,7 @@ function Transport3DScene({
   const basic = uiMode === 'basic';
   const selected = useTransport3D((s) => s.selected);
   const labelsChoice = useTransport3D((s) => s.labels);
-  const playing = useTransport3D((s) => s.playing);
+  const playing = useClockPlaying(transportClock);
   // "Hiện tên": on by default (the names and counts on the picture are the model's).
   const labelsOn = labelsChoice ?? true;
   const quality = quality3d(tierName, tier);
@@ -448,14 +451,13 @@ function Transport3DScene({
     hostRt.current?.request();
   }, [view, hostRt]);
 
-  // Play: molecules wobble (illustration, never with reduced motion). Frames only while playing.
+  // While the time bar plays, molecules wobble (illustration, never with reduced motion).
   useFrameLoop(playing, (dt) => {
     if (!prefersReducedMotion()) {
       phaseRef.current += dt;
       const sc = sceneRef.current;
       if (sc?.mode === 'osmosis') sc.setPhase(phaseRef.current);
     }
-    advanceTransport(dt, span);
     hostRt.current?.request();
     return true;
   });
@@ -523,8 +525,44 @@ function Transport3DScene({
         </div>
         {selected && <PartInfo view={view} selected={selected} fmt={fmt} />}
         <div className="m3d__bottom" data-inset="bottom">
-          <TransportPlayer run={run} fmt={fmt} />
           <div className="tr3d__row">
+            <TransportReadout run={run} fmt={fmt} />
+            <ExpandableCaption
+              className="m3d__caption"
+              caption={
+                isDiffusion ? (
+                  <>
+                    <strong>{Lz(L('Khuếch tán.', 'Diffusion.'))}</strong>{' '}
+                    {Lz(DIFFUSION_ILLUSTRATION)}{' '}
+                    <span className="muted">
+                      {/* Without a pore the tint is the start's, as the notice above says. */}
+                      {!view.model.blocked && <>{Lz(TINT_NOTE)} </>}
+                      {tierName === 'high' && <>{Lz(WATER_DOTS_NOTE)} </>}
+                      {Lz(VOLUME_NOTE)} {Lz(SCALE_NOTE)}{' '}
+                      {Lz(
+                        L(
+                          'Bấm vào màng, lỗ, hạt hay một ngăn để xem chi tiết.',
+                          'Click the membrane, a pore, a particle or a side.',
+                        ),
+                      )}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <strong>{Lz(L('Thẩm thấu.', 'Osmosis.'))}</strong> {Lz(OSMOSIS_SCALE_NOTE)}{' '}
+                    <span className="muted">
+                      {Lz(SOLUTION_TINT_NOTE)} {Lz(SPACING_NOTE)} {Lz(WATER_NOTE)}{' '}
+                      {Lz(
+                        L(
+                          'Bấm vào một cột, màng hay một hạt để xem chi tiết.',
+                          'Click a column, the membrane or a particle.',
+                        ),
+                      )}
+                    </span>
+                  </>
+                )
+              }
+            />
             {isDiffusion ? (
               <>
                 <span className="chem-chip">
@@ -547,8 +585,8 @@ function Transport3DScene({
                 <span className="chem-chip">
                   {Lz(
                     L(
-                      `Chất tan: ${fmt.int(SOLUTE_DRAWN)} hạt (không đổi) · C = ${fmt.sig(view.frame.c, 3)} mM`,
-                      `Solute: ${fmt.int(SOLUTE_DRAWN)} particles (constant) · C = ${fmt.sig(view.frame.c, 3)} mM`,
+                      `${fmt.int(SOLUTE_DRAWN)} hạt chất tan · C = ${fmt.sig(view.frame.c, 3)} mM`,
+                      `${fmt.int(SOLUTE_DRAWN)} solute particles · C = ${fmt.sig(view.frame.c, 3)} mM`,
                     ),
                   )}
                 </span>
@@ -561,38 +599,6 @@ function Transport3DScene({
               </>
             )}
           </div>
-          <p className="m3d__caption">
-            {isDiffusion ? (
-              <>
-                <strong>{Lz(L('Khuếch tán.', 'Diffusion.'))}</strong> {Lz(DIFFUSION_ILLUSTRATION)}{' '}
-                <span className="muted">
-                  {/* Without a pore the tint is the start's, as the notice above says. */}
-                  {!view.model.blocked && <>{Lz(TINT_NOTE)} </>}
-                  {tierName === 'high' && <>{Lz(WATER_DOTS_NOTE)} </>}
-                  {Lz(VOLUME_NOTE)} {Lz(SCALE_NOTE)}{' '}
-                  {Lz(
-                    L(
-                      'Bấm vào màng, lỗ, hạt hay một ngăn để xem chi tiết.',
-                      'Click the membrane, a pore, a particle or a side.',
-                    ),
-                  )}
-                </span>
-              </>
-            ) : (
-              <>
-                <strong>{Lz(L('Thẩm thấu.', 'Osmosis.'))}</strong> {Lz(OSMOSIS_SCALE_NOTE)}{' '}
-                <span className="muted">
-                  {Lz(SOLUTION_TINT_NOTE)} {Lz(SPACING_NOTE)} {Lz(WATER_NOTE)}{' '}
-                  {Lz(
-                    L(
-                      'Bấm vào một cột, màng hay một hạt để xem chi tiết.',
-                      'Click a column, the membrane or a particle.',
-                    ),
-                  )}
-                </span>
-              </>
-            )}
-          </p>
         </div>
       </div>
     </div>

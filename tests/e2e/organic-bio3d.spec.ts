@@ -35,7 +35,8 @@ test('Hydrocarbon in 3D: propane from molecules.json; heptane has no coordinates
   await expect(page.getByText('propane · C₃H₈', { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole('img', { name: 'propane — C3H8' })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('propane-3d.png') });
-  const n = page.getByRole('slider').first();
+  // By name: the first slider of the page is the time bar's (the temperature, #495).
+  const n = page.getByRole('slider', { name: 'Số nguyên tử carbon n' });
   await n.focus();
   for (let i = 0; i < 4; i++) await n.press('ArrowRight');
   await expect(page.getByText('không tự tạo tọa độ', { exact: false })).toBeVisible();
